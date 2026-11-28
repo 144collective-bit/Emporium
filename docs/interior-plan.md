@@ -86,3 +86,22 @@ Every room takes it, in the room's shared paint (lit from inside: `paint()` in h
 
 Each with the owner's sign-off. The owner's order (2026-11-19): Phase 3 (upstairs) after Phase 1, then the kitchen.
 The plan is complete.
+
+## The polish round (the owner's call, 2026-11-28)
+
+"There are graphic glitches on the stairs to the basement": floorboards in the air on the way down, flickering
+surfaces, seeing through walls, the camera clipping; every room, desktop and phone, the fixes first, then a bigger
+upgrade (its options shown to the owner first). A survey of every room and the stair, from fixed views and from walk
+mode's own camera with him on the steps (`docs/interior-shots/polish-*`).
+
+**Found and fixed** (on the working branch, for the owner's sign-off):
+- *Floorboards in the air*: the room's floor's board lines (home3d.ts `inside()`) ran across the stair's well, so they
+  hung over the den's steps. They stop at the well's edge now.
+- *The camera in his head on the den's steps and all over the basement* (he vanished: walk.ts hides him with the
+  camera under 0.6 off): walk.ts `cameraRoom()` skipped every box under 0.5 up as low clutter, so the basement's walls
+  and the den's steps' boxes (home.ts `homeCamera()`) never stopped it; the south's rolling ground read his head
+  under street level as inside a hill; the camera's floor was held at the street's. Now the house's boxes are never
+  skipped, the hills and the street's floor don't count indoors, the den's steps' tunnel has its west wall to the
+  camera (`DEN_WALLS`), and on the steps (`onDenSteps()`) the camera keeps low behind him as in the tunnels, under the
+  stair over him. On the half landing's two corners, a wall at his back, it comes in close as in any room's corner
+  (tests: home.test.ts, the den's steps).
