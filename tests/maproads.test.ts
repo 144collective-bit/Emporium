@@ -41,7 +41,7 @@ test('every kind has a cross-section, pavements only where people walk beside ca
 
 test('Port Meridian: the sky roads stay up, the motorway comes down to the ground, no ramp is too steep', () => {
   assert.ok(line('ring-east').rise.every((r) => r === DECK_Y));
-  assert.ok(line('sky-ring').rise.every((r) => r === DECK_Y));
+  assert.ok(line('skyway').rise.every((r) => r === DECK_Y));
   assert.ok(line('channel').rise.every((r) => r === -SUNK_Y));
   for (const id of ['ring-north', 'ring-south']) {
     assert.equal(line(id).rise[0], DECK_Y);
@@ -55,19 +55,19 @@ test('Port Meridian: the sky roads stay up, the motorway comes down to the groun
   }
   for (const l of roads.lines) if (l.street.to === undefined && l.street.kind !== 'rail') assert.equal(steepest(l), 0);
   // The railway rides over the sky roads
-  assert.ok(line('railway').rise.every((r) => r === DECK_Y + RAIL_OVER));
+  assert.ok(line('north-line').rise.every((r) => r === DECK_Y + RAIL_OVER));
 });
 
 test('junctions: where streets meet at the same height, never under a sky road or the railway', () => {
   assert.ok(roads.junctions.length > 100, `a city has many junctions (${roads.junctions.length})`);
   const id = (i: number) => roads.lines[i].street.id;
   const pair = (j: { a: number; b: number }) => [id(j.a), id(j.b)];
-  // The sky ring meets its three spokes, and nothing on the ground
-  const sky = roads.junctions.filter((j) => pair(j).includes('sky-ring'));
-  assert.equal(new Set(sky.flatMap(pair).filter((s) => s !== 'sky-ring')).size, 3);
-  assert.ok(sky.every((j) => pair(j).every((s) => s.startsWith('sky-'))));
-  // The railway meets nothing
-  assert.ok(!roads.junctions.some((j) => pair(j).includes('railway')));
+  // The sky road meets the motorway's deck at each end, and nothing on the ground
+  const sky = roads.junctions.filter((j) => pair(j).includes('skyway'));
+  assert.ok(sky.length >= 2);
+  assert.ok(sky.every((j) => pair(j).every((s) => s === 'skyway' || s.startsWith('ring-'))));
+  // The railways meet nothing
+  assert.ok(!roads.junctions.some((j) => pair(j).some((s) => s.endsWith('-line'))));
   // Ground streets bridge the channel: it meets nothing either, until its ramps are built
   assert.ok(!roads.junctions.some((j) => pair(j).includes('channel')));
   // Every ramp joins a road at each end
@@ -106,29 +106,31 @@ test('the road under a point: every level at once, the highest first', () => {
   assert.equal(mouth.length, 1);
   assert.equal(mouth[0].rise, DECK_Y);
   assert.equal(mouth[0].y, groundAt(map, 283, 0) + DECK_Y);
-  // Where the sky ring passes over a street: both, the sky road first; the railway over them is never one
-  const sky = line('sky-ring');
+  // Where the sky road passes over a street: both, the sky road first; the railway over them is never one
+  const sky = line('skyway');
   let stacked = 0;
   for (let d = 0; d < sky.length; d += 3) {
     const p = pointAt(sky, d).p;
     const under = roads.at(p[0], p[1]);
     assert.ok(under.every((s) => s.kind !== 'rail'));
-    // (where a sky spoke joins it, the two are level: that's a junction, not a stack)
-    if (under.length > 1 && !under[1].id.startsWith('sky-')) {
-      assert.ok(under[0].id.startsWith('sky-'));
+    // (where it joins the motorway, the two are level: that's a junction, not a stack)
+    if (under.length > 1 && under.every((s) => !s.id.startsWith('ring-'))) {
+      assert.equal(under[0].id, 'skyway');
       assert.ok(under[1].y < under[0].y - 5);
       stacked++;
     }
   }
-  assert.ok(stacked > 10, 'the sky ring passes over many streets');
+  assert.ok(stacked > 10, 'the sky road passes over many streets');
   // Off every road
   assert.deepEqual(roads.at(430, 430), []);
   // A pavement is a kerb up
-  const av = roads.lines.find((l) => l.street.id.startsWith('ring-2'))!;
+  const av = line('mid-west');
   const mid = pointAt(av, av.length / 2);
-  const side = roads.at(mid.p[0] - mid.dir[1] * (STREET_WIDTH.avenue / 2 + 0.6), mid.p[1] + mid.dir[0] * (STREET_WIDTH.avenue / 2 + 0.6)).find((s) => s.id === av.street.id)!;
+  const [px, pz] = [mid.p[0] - mid.dir[1] * (STREET_WIDTH.avenue / 2 + 0.6), mid.p[1] + mid.dir[0] * (STREET_WIDTH.avenue / 2 + 0.6)];
+  const side = roads.at(px, pz).find((s) => s.id === av.street.id)!;
   assert.ok(side.walk);
-  assert.equal(side.y, groundAt(map, mid.p[0], mid.p[1]) + KERB_H);
+  // (the land's own height where the pavement is: the road may be on a hillside)
+  assert.equal(side.y, groundAt(map, px, pz) + KERB_H);
   // Half way down a ramp is half way between the levels, give or take its ease
   const ramp = line('ring-south');
   const half = pointAt(ramp, ramp.length - RAMP_RUN / 2);

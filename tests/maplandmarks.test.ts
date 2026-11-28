@@ -46,9 +46,9 @@ test('the Circus: the grand roundabout runs round it at the spec\'s radius, clea
       assert.ok(nearestAlong(loop, x, z).off > half + 0.3, `a solid stands clear of the road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     }
   assert.equal(spireColumns(spire.at).length, 4);
-  // Six spokes meet it
+  // Four main roads meet it
   const i = roads.lines.indexOf(loop);
-  assert.ok(roads.meets[i].length >= 6, 'the six spokes join the Circus');
+  assert.ok(roads.meets[i].length >= 4, 'the main roads join the Circus');
   assert.equal(LANDMARKS['meridian-spire'].height, SPIRE_H);
   assert.deepEqual(placeSolids('meridian-spire', spire.at), solids);
   assert.equal(placeSolids('some-other-tower', [0, 0]).length, 1, 'a landmark with no model is the plain shaft');

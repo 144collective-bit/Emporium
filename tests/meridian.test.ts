@@ -1,12 +1,12 @@
-// Port Meridian's map (maps/port-meridian.ts, docs/meridian-plan.md): the road plan as redone (R1), rings and spokes
-// from Meridian Spire. The file is sound as written, the Spire stands in the middle of the Circus, six spokes run
-// out, the rings go round, roads join the roundabouts rather than cross them, the junctions are spaced, the network
-// is one, nothing is a dead end; the river, the railway and the parks keep to their places; and the map file's own
+// Port Meridian's map (maps/port-meridian.ts, docs/meridian-plan.md): the road plan in the manner of the owner's
+// example map (R1): an irregular web, never rings round a centre. The file is sound as written, the Spire stands in
+// the Circus, the main roads bend and meet at angles, the small streets wander, roads join the roundabouts rather
+// than cross them, the junctions are spaced, the network is one, nothing is a dead end; the river, the railway and the parks keep to their places; and the map file's own
 // rules (citymap.ts): the third level, a channel's cut, districts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK, DISTRICT_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, curveOf, districtAt, groundAt, groundOf, inMap, inPoly, inWater, lengthOf, shoreOf, type CityMap, type Pt } from '../src/scripts/city3d/citymap';
-import { CENTRE, CIRCUS_R, HUBS, HUB_R, PORT_MERIDIAN, RINGS, SPOKES, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
+import { CENTRE, CIRCUS_R, HUBS, PORT_MERIDIAN, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { cityAsked, cityOf, destinations } from '../src/scripts/city3d/cities';
 import { nearestOn } from '../src/scripts/city3d/mapedit';
 import { roadsOf } from '../src/scripts/city3d/maproads';
@@ -44,7 +44,7 @@ test('it is a test city for now: reached by the address, never a flight', () => 
   assert.ok(!destinations().some((c) => c.id === PORT_MERIDIAN));
 });
 
-test('Meridian Spire stands in the middle of the Circus, and the plan is laid out from it', () => {
+test('Meridian Spire stands in the middle of the Circus, off the middle of the city', () => {
   const spire = map.places.find((p) => p.id === 'meridian-spire')!;
   assert.deepEqual(spire.at, CENTRE);
   assert.equal(CIRCUS_R, SPIRE.loop, 'the Circus is the Spire\'s own roundabout');
@@ -52,74 +52,110 @@ test('Meridian Spire stands in the middle of the Circus, and the plan is laid ou
   assert.equal(circus.kind, 'avenue');
   assert.ok(closed(circus.pts));
   for (const p of curveOf(circus.pts)) assert.ok(Math.abs(fromCentre(p) - CIRCUS_R) < 1, 'round');
-  // Six spokes, each starting on the Circus and running out
-  assert.equal(SPOKES.length, 6);
-  for (let i = 1; i <= 6; i++) {
-    const first = at(`spoke-${i}-1`);
-    assert.equal(first.kind, 'avenue');
-    assert.ok(Math.abs(fromCentre(first.pts[0]) - CIRCUS_R) < 0.6, `spoke ${i} starts on the Circus`);
-    const pieces = some(`spoke-${i}-`);
-    const far = Math.max(...pieces.flatMap((s) => s.pts.map(fromCentre)));
-    assert.ok(far > 240, `spoke ${i} runs out past the fourth ring (${far.toFixed(0)})`);
-    // It runs outward all the way: never back towards the centre
-    for (const s of pieces) for (let k = 1; k < s.pts.length; k++) assert.ok(fromCentre(s.pts[k]) > fromCentre(s.pts[k - 1]) - 0.5, `${s.id} runs outward`);
-  }
-  // A spoke is a long curve, never a ruled line: it swings off its own straight line somewhere
-  const pts = some('spoke-4-').flatMap((s) => s.pts);
-  const [a, b] = [pts[0], pts[pts.length - 1]];
-  const off = Math.max(...pts.map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1])));
-  assert.ok(off > 6, `it bends (${off.toFixed(1)})`);
+  assert.ok(Math.hypot(CENTRE[0], CENTRE[1]) > 60, 'not the middle of the map');
+  // Four main roads run out of it, each starting on its circle
+  const arms = map.streets.filter((s) => s.kind === 'avenue' && s.id !== 'circus' && [s.pts[0], s.pts[s.pts.length - 1]].some((p) => Math.abs(fromCentre(p) - CIRCUS_R) < 0.8));
+  assert.equal(arms.length, 4);
 });
 
-test('the rings go round the centre, each further out, avenues and streets in turn', () => {
-  RINGS.forEach((r, k) => {
-    const pieces = some(`ring-${k + 1}`).filter((s) => /^ring-\d+(-\d+)?$/.test(s.id));
-    assert.ok(pieces.length > 0, `ring ${k + 1}`);
-    for (const s of pieces) {
-      assert.equal(s.kind, k % 2 ? 'avenue' : 'street');
-      for (const p of s.pts) assert.ok(Math.abs(fromCentre(p) - r) < r * 0.05 + 1, `${s.id} keeps its radius`);
-    }
-    // All the way round: its pieces cover every bearing but the hubs' own gaps
-    const seen = new Set(pieces.flatMap((s) => curveOf(s.pts).map((p) => Math.floor(((Math.atan2(p[1] - CENTRE[1], p[0] - CENTRE[0]) + Math.PI) / (Math.PI * 2)) * 36))));
-    assert.ok(seen.size >= 33, `ring ${k + 1} goes all the way round (${seen.size} of 36)`);
-  });
-  for (let k = 1; k < RINGS.length; k++) assert.ok(RINGS[k] - RINGS[k - 1] >= 40, 'room for a block between rings');
-  assert.ok(RINGS[0] - CIRCUS_R >= 30);
-});
-
-test('the hubs: roundabouts where spokes cross rings, and roads join them rather than cross them', () => {
-  assert.ok(HUBS.length >= 4 && HUBS.length <= 6, 'a few big ones');
-  const hubs = some('hub-');
-  assert.equal(hubs.length, HUBS.length);
-  const centres = hubs.map((h) => {
-    assert.ok(closed(h.pts));
-    const c: Pt = [h.pts.slice(0, -1).reduce((a, p) => a + p[0], 0) / (h.pts.length - 1), h.pts.slice(0, -1).reduce((a, p) => a + p[1], 0) / (h.pts.length - 1)];
-    return c;
-  });
-  // No two roundabouts crowd each other, and none crowds the Circus
-  for (let i = 0; i < centres.length; i++) {
-    assert.ok(fromCentre(centres[i]) > CIRCUS_R + HUB_R + 40);
-    for (let j = i + 1; j < centres.length; j++) assert.ok(Math.hypot(centres[i][0] - centres[j][0], centres[i][1] - centres[j][1]) > 100);
-  }
-  // Nothing but the roundabout itself runs inside one: every other ground street stops at its circle
+test('not rings round a centre: nothing but a roundabout keeps its distance from the Spire or from the middle', () => {
+  // (the owner on the first try: "that's just concentric circles")
+  const round: string[] = [];
   map.streets.forEach((s, n) => {
-    if (s.level !== 0 || s.to !== undefined || s.id.startsWith('hub-') || s.kind === 'channel') return;
-    for (const c of centres) for (const p of curves[n]) assert.ok(Math.hypot(p[0] - c[0], p[1] - c[1]) > HUB_R - 1.2, `${s.id} keeps out of a hub's middle`);
+    if (closed(s.pts) || s.kind === 'rail' || s.id.startsWith('ring-')) return;
+    const line = curves[n];
+    if (lengthOf(line) < 150) return;
+    // (round the Spire or either other roundabout: the centres a plan of rings would be drawn from)
+    for (const c of [CENTRE, ...HUBS.map((h) => h.at)]) {
+      const rs = line.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]));
+      const mean = rs.reduce((x, y) => x + y, 0) / rs.length;
+      const spread = Math.sqrt(rs.reduce((x, y) => x + (y - mean) ** 2, 0) / rs.length);
+      // (how far round that centre it goes: a straight street a long way off keeps its distance too, but turns no angle)
+      const turn = line.slice(1).reduce((t, p, i) => {
+        const d = Math.atan2(p[1] - c[1], p[0] - c[0]) - Math.atan2(line[i][1] - c[1], line[i][0] - c[0]);
+        return t + Math.atan2(Math.sin(d), Math.cos(d));
+      }, 0);
+      if (spread < mean * 0.06 && Math.abs(turn) > 1.2) round.push(`${s.id} circles ${c} at ${mean.toFixed(0)}`);
+    }
   });
-  for (const p of curves.flatMap((c, n) => (map.streets[n].id === 'circus' || map.streets[n].level !== 0 || map.streets[n].kind === 'rail' ? [] : c))) assert.ok(fromCentre(p) > CIRCUS_R - 1.2, 'nothing on the ground crosses the Circus');
-  // Four roads meet at each hub: the spoke each way, the ring each way
-  centres.forEach((c, i) => {
-    const arms = map.streets.filter((s) => !s.id.startsWith('hub-') && [s.pts[0], s.pts[s.pts.length - 1]].some((p) => Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - HUB_R) < 0.8));
-    assert.equal(arms.length, 4, `hub ${i + 1} has four arms`);
-  });
+  assert.deepEqual(round, []);
 });
 
-test('three levels: the channel below, the streets, the sky roads; the motorway a loop round the city', () => {
+test('the main roads bend: each a long curve, none a ruled line, and they meet at angles', () => {
+  const mains = ['north-road', 'west-sweep', 'great-curve', 'spine', 'arrivals-way', 'north-cross', 'mid-west', 'west-side'];
+  for (const id of mains) {
+    const pts = some(id).flatMap((s) => curveOf(s.pts));
+    assert.ok(pts.length > 0, id);
+    // How far it swings off the straight line between its ends
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    const off = Math.max(...pts.map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1])));
+    assert.ok(off > 8, `${id} bends (${off.toFixed(1)} off straight)`);
+  }
+  // The Great Curve is the long one: from the Circus right round to the motorway in the south
+  assert.ok(some('great-curve').reduce((d, s) => d + lengthOf(curveOf(s.pts)), 0) > 500);
+  // The middle road meets the Spine in two T-junctions, not a crossroads
+  const spine = some('spine').flatMap((s) => curveOf(s.pts));
+  const [w, e] = [at('mid-west').pts.at(-1)!, some('mid-east')[0].pts[0]];
+  assert.ok(nearestOn(spine, w).d < 1.5 && nearestOn(spine, e).d < 1.5);
+  assert.ok(Math.hypot(w[0] - e[0], w[1] - e[1]) > 40, 'staggered');
+});
+
+test('the roundabouts: a few, off-centre, and roads join them rather than cross them', () => {
+  assert.ok(HUBS.length >= 2 && HUBS.length <= 5);
+  const rounds = [{ id: 'circus', at: CENTRE, r: CIRCUS_R }, ...HUBS];
+  for (const h of rounds) {
+    const loop = at(h.id);
+    assert.ok(closed(loop.pts));
+    for (const p of curveOf(loop.pts)) assert.ok(Math.abs(Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) - h.r) < 1.2);
+  }
+  for (let i = 0; i < rounds.length; i++) for (let j = i + 1; j < rounds.length; j++) assert.ok(Math.hypot(rounds[i].at[0] - rounds[j].at[0], rounds[i].at[1] - rounds[j].at[1]) > 150, 'far apart');
+  // Nothing on the ground runs inside one: every other street stops at its circle
+  map.streets.forEach((s, n) => {
+    if (s.level !== 0 || s.to !== undefined || rounds.some((h) => h.id === s.id) || s.kind === 'channel') return;
+    for (const h of rounds) for (const p of curves[n]) assert.ok(Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) > h.r - 1.2, `${s.id} keeps out of ${h.id}'s middle`);
+  });
+  // Three or four roads meet at each
+  for (const h of rounds) {
+    const arms = map.streets.filter((s) => s.id !== h.id && [s.pts[0], s.pts[s.pts.length - 1]].some((p) => Math.abs(Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) - h.r) < 0.8));
+    assert.ok(arms.length >= 3 && arms.length <= 5, `${h.id} has ${arms.length} arms`);
+  }
+});
+
+test('the blocks are no two alike: the small streets wander', () => {
+  const small = map.streets.filter((s) => s.id.startsWith('st-'));
+  assert.ok(small.length > 40, `${small.length} small streets`);
+  // Their bearings are spread: no two-way grid (a grid's streets all run one of two ways)
+  const bins = new Array(12).fill(0);
+  let total = 0;
+  for (const s of small) {
+    const line = curveOf(s.pts);
+    for (let i = 1; i < line.length; i++) {
+      const len = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      const a = ((Math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]) % Math.PI) + Math.PI) % Math.PI;
+      bins[Math.min(11, Math.floor((a / Math.PI) * 12))] += len;
+      total += len;
+    }
+  }
+  const top2 = [...bins].sort((x, y) => y - x).slice(0, 2).reduce((x, y) => x + y, 0);
+  assert.ok(top2 / total < 0.6, `no more than three fifths of them run the two commonest ways (${(top2 / total).toFixed(2)})`);
+  assert.ok(bins.filter((b) => b / total > 0.02).length >= 8, 'they run most ways');
+  // And they bend: a run of any length swings off its own straight line
+  const long = small.filter((s) => s.pts.length >= 4);
+  const bent = long.filter((s) => {
+    const pts = curveOf(s.pts);
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    const span = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return Math.max(...pts.map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / span)) > 4;
+  });
+  // (most of them: a short run between two main roads may be near enough straight)
+  assert.ok(bent.length > long.length * 0.6, `${bent.length} of ${long.length} long ones bend`);
+});
+
+test('three levels: the channel below, the streets, the sky road; the motorway a loop round the city', () => {
   assert.equal(at('channel').level, -1);
   assert.equal(at('ring-east').level, 1);
   assert.equal(at('ring-west').level, 0);
-  assert.equal(at('sky-ring').level, 1);
-  assert.ok(closed(at('sky-ring').pts));
+  assert.equal(at('skyway').level, 1);
   for (const lv of [-1, 0, 1]) assert.ok(map.streets.some((s) => s.level === lv));
   // The motorway's four parts meet end to end, and its deck comes down to the ground at each end of its west half
   const loop = ['ring-east', 'ring-south', 'ring-west', 'ring-north'].map(at);
@@ -130,17 +166,13 @@ test('three levels: the channel below, the streets, the sky roads; the motorway 
   assert.equal(loop[1].to, 0);
   assert.equal(loop[3].to, 0);
   assert.ok(loop.reduce((a, s) => a + lengthOf(curveOf(s.pts)), 0) > 2600);
-  // One sky ring and three sky spokes, each from the sky ring out to the motorway
-  const spokes = some('sky-spoke-');
-  assert.equal(spokes.length, 3);
-  const ring = curveOf(at('sky-ring').pts);
+  // The sky road: from the motorway's deck to the motorway's deck, a long snake over the city
+  const sky = at('skyway');
   const motorway = loop.flatMap((s) => curveOf(s.pts));
-  for (const s of spokes) {
-    assert.ok(nearestOn(ring, s.pts[0]).d < 1.5, `${s.id} leaves the sky ring`);
-    assert.ok(nearestOn(motorway, s.pts[s.pts.length - 1]).d < 1.5, `${s.id} reaches the motorway`);
-  }
-  // The sky ring keeps clear of every roundabout below it
-  assert.ok(some('hub-').every((h) => gap(curveOf(h.pts), ring) > 4));
+  assert.ok(nearestOn(motorway, sky.pts[0]).d < 1.5 && nearestOn(motorway, sky.pts[sky.pts.length - 1]).d < 1.5);
+  assert.ok(lengthOf(curveOf(sky.pts)) > 800);
+  // It keeps clear of every roundabout below it
+  for (const h of [{ at: CENTRE, r: CIRCUS_R }, ...HUBS]) assert.ok(nearestOn(curveOf(sky.pts), h.at).d > h.r + 12, 'its piers stand clear of a roundabout');
 });
 
 test('one road network: every road joins the rest', () => {
@@ -171,12 +203,13 @@ test('the junctions are spaced: no two on the same ground road closer than a car
   const roads = roadsOf(map);
   const tight: string[] = [];
   roads.lines.forEach((l, i) => {
-    if (l.street.kind === 'rail' || l.street.kind === 'channel' || l.street.level !== 0 || /breakwater|^yard-|^quay-|^harbour-/.test(l.street.id)) return;
+    if (l.street.kind === 'rail' || l.street.kind === 'channel' || l.street.level !== 0 || /^dock-|^yard-|^quay-|^harbour-/.test(l.street.id)) return;
     const meets = [...roads.meets[i]].sort((a, b) => a - b);
     for (let k = 1; k < meets.length; k++) {
       const d = meets[k] - meets[k - 1];
       // (the same crossing found twice is one; anything else must be a block apart)
-      if (d > 3 && d < 12) tight.push(`${l.street.id}: ${d.toFixed(1)} apart at ${meets[k].toFixed(0)}`);
+      // (a block apart on a main road; a small street's may be nearer, never on top of each other)
+      if (d > 4 && d < (l.street.kind === 'avenue' ? 10 : 5)) tight.push(`${l.street.id}: ${d.toFixed(1)} apart at ${meets[k].toFixed(0)}`);
     }
   });
   assert.deepEqual(tight, []);
@@ -187,7 +220,7 @@ test('the districts: all six characters, each named, each with a road through it
   assert.deepEqual([...new Set(map.districts.map((d) => d.name))].sort(), ['Arrivals', 'Breakwater', 'Ironside', 'Lantern Row', 'The Burn', 'The Spires']);
   for (const d of map.districts) assert.ok(curves.some((c, i) => map.streets[i].level === 0 && c.some((p) => inPoly(d.poly, p))), `${d.id} has a street on the ground`);
   assert.equal(districtAt(map, CENTRE)!.kind, 'towers');
-  assert.equal(districtAt(map, [150, 10])!.kind, 'oldtown', 'Lantern Row faces the harbour');
+  assert.equal(districtAt(map, [180, 20])!.kind, 'oldtown', 'Lantern Row faces the harbour');
 });
 
 test('the arrival: on dry, level land in Arrivals, by its pad, a road beside it', () => {
@@ -202,30 +235,33 @@ test('the arrival: on dry, level land in Arrivals, by its pad, a road beside it'
   for (const [s, i] of roadsOnly) assert.ok(nearestOn(curves[i], pad.at).d > 14 + STREET_WIDTH[s.kind] / 2, `${s.id} keeps off the pad`);
 });
 
-test('the river winds round the north between two rings, and runs out down its channel to the harbour', () => {
+test('the river meanders across the north, and runs out down its channel to the harbour', () => {
   const river = map.water.find((w) => w.id === 'river')!;
   const channel = curveOf(at('channel').pts);
   const sea = shoreOf(map.water.find((w) => w.kind === 'sea')!.poly);
   // The channel takes over where the river stops, and ends in the harbour
   assert.ok(nearestOn(river.poly, channel[0]).d < 12, 'the river runs into its channel');
   assert.ok(inPoly(sea, channel[channel.length - 1]) || nearestOn(sea, channel[channel.length - 1]).d < 8, 'and the channel out to the harbour');
-  // Round the north it keeps between the third and fourth rings, so no ring runs along it
-  for (const p of channel.filter((q) => q[0] < 150)) assert.ok(fromCentre(p) > RINGS[2] + 14 && fromCentre(p) < RINGS[3] - 14, 'the channel keeps between the rings');
   // Streets cross it (bridges), never run along in it: a ground road has a point or two over the water at most
   for (const [s] of roadsOnly) if (s.level === 0) assert.ok(s.pts.filter((p) => inWater(map, p)).length <= 2, `${s.id} runs in the water`);
-  assert.ok(roadsOnly.filter(([s, i]) => s.level === 0 && curves[i].some((p) => inPoly(shoreOf(river.poly), p))).length >= 4, 'several bridges over the river');
+  assert.ok(roadsOnly.filter(([s, i]) => s.level === 0 && curves[i].some((p) => inPoly(shoreOf(river.poly), p))).length >= 3, 'several bridges over the river');
+  for (const id of ['north-road', 'mill-bridge', 'ferry-bridge']) assert.ok(some(id).some((s) => curveOf(s.pts).some((p) => inPoly(shoreOf(river.poly), p))), `${id} crosses the river`);
+  // No main road runs along the river or the channel: it crosses, or keeps a block off
+  for (const [s, i] of roadsOnly) {
+    if (s.kind !== 'avenue' || s.level !== 0) continue;
+    const along = curves[i].filter((p) => nearestOn(channel, p).d < 14 || nearestOn(river.poly, p).d < 6).length;
+    assert.ok(along <= 12, `${s.id} runs along the water (${along} points)`);
+  }
 });
 
-test('the railway: raised, west to east past the Spire, a station at each stop', () => {
-  const rail = at('railway');
-  assert.equal(rail.kind, 'rail');
-  assert.equal(rail.level, 1);
-  assert.ok(rail.pts[0][0] < -300 && rail.pts[rail.pts.length - 1][0] > 180, 'across the city');
+test('the railways: two, raised, a station at each stop', () => {
+  const rails = map.streets.filter((s) => s.kind === 'rail');
+  assert.equal(rails.length, 2);
+  for (const r of rails) assert.equal(r.level, 1);
   const stations = map.places.filter((p) => p.kind === 'station');
-  assert.equal(stations.length, 4);
-  for (const s of stations) assert.ok(nearestOn(curveOf(rail.pts), s.at).d < 1, `${s.name} is on the line`);
-  assert.ok(stations.some((s) => fromCentre(s.at) < 80), 'one by the Spire');
-  assert.ok(nearestOn(curveOf(rail.pts), CENTRE).d > CIRCUS_R + 8, 'it passes the Circus, not through the Spire');
+  assert.ok(stations.length >= 4);
+  for (const s of stations) assert.ok(rails.some((r) => nearestOn(curveOf(r.pts), s.at).d < 1), `${s.name} is on a line`);
+  for (const r of rails) for (const h of [{ at: CENTRE, r: CIRCUS_R }, ...HUBS]) assert.ok(nearestOn(curveOf(r.pts), h.at).d > h.r + 8, 'a viaduct stands clear of a roundabout');
 });
 
 test('parks and plazas: whole blocks, clear of the roads round them', () => {

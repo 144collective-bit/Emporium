@@ -125,7 +125,8 @@ keep it up to date when what it describes changes.
   kept out of the game backup, files in and out, the plan's view) and the
   map file's curves and raised streets.
 - `tests/meridian.test.ts` holds Port Meridian's map (sound as written,
-  the Spire in the Circus, six spokes, the rings, roads joining the hubs
+  the Spire in the Circus, no street circling a roundabout, the main roads
+  bent, the small streets running most ways, roads joining the roundabouts
   not crossing them, junctions spaced, one road network, no dead end, the
   river between its rings, the railway and its stations, parks clear of
   the roads, the arrival on dry level land) and the map file's
