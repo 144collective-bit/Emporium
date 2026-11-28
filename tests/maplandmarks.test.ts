@@ -28,35 +28,33 @@ test('Meridian Spire: the tallest thing in the game, each stage stepping in, a n
   }
   assert.ok(SPIRE.crown.top > y + SPIRE.crown.notch + 10);
   assert.ok(SPIRE.crown.inner < last, 'the notch is inside the shaft');
-  // The shaft stands inside the podium, corners and all; the canopy covers the drive
+  // The shaft stands inside the podium, corners and all; the canopy and the forecourt inside the Circus's inner kerb
   assert.ok(SPIRE.stages[0].half0 * Math.SQRT2 < SPIRE.podium.r + 0.5);
-  assert.ok(SPIRE.canopy.r > SPIRE.loop + spanOf('street') / 2);
-  assert.ok(SPIRE.canopy.y > 3, 'a car passes under it');
-  assert.ok(SPIRE.forecourt > SPIRE.canopy.r);
+  assert.ok(SPIRE.canopy.r < SPIRE.loop - spanOf('avenue') / 2);
+  assert.ok(SPIRE.canopy.y > 3);
+  assert.ok(SPIRE.forecourt > SPIRE.canopy.r && SPIRE.forecourt <= SPIRE.loop - spanOf('avenue') / 2 + 0.5);
 });
 
-test('its drive: the loop road runs round it at the spec\'s radius, clear of the podium and the columns', () => {
-  const loop = roads.lines.find((l) => l.street.id === 'spire-loop')!;
+test('the Circus: the grand roundabout runs round it at the spec\'s radius, clear of the podium and the columns', () => {
+  const loop = roads.lines.find((l) => l.street.id === 'circus')!;
   for (const p of curveOf(loop.street.pts)) assert.ok(Math.abs(Math.hypot(p[0] - spire.at[0], p[1] - spire.at[1]) - SPIRE.loop) < 1.2);
-  const half = spanOf('street') / 2;
+  const half = spanOf('avenue') / 2;
   const solids = spireSolids(spire.at);
   assert.equal(solids.length, 7);
   for (const s of solids)
     for (const [x, z] of [[s[0], s[1]], [s[2], s[1]], [s[2], s[3]], [s[0], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]]) {
-      assert.ok(nearestAlong(loop, x, z).off > half + 0.3, `a solid stands clear of the drive at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      assert.ok(nearestAlong(loop, x, z).off > half + 0.3, `a solid stands clear of the road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     }
   assert.equal(spireColumns(spire.at).length, 4);
-  // Both gates join the loop to a street
-  for (const id of ['spire-gate-south', 'spire-gate-north']) {
-    const i = roads.lines.findIndex((l) => l.street.id === id);
-    assert.ok(roads.meets[i].length >= 2, `${id} meets a road at each end`);
-  }
+  // Six spokes meet it
+  const i = roads.lines.indexOf(loop);
+  assert.ok(roads.meets[i].length >= 6, 'the six spokes join the Circus');
   assert.equal(LANDMARKS['meridian-spire'].height, SPIRE_H);
   assert.deepEqual(placeSolids('meridian-spire', spire.at), solids);
   assert.equal(placeSolids('some-other-tower', [0, 0]).length, 1, 'a landmark with no model is the plain shaft');
 });
 
-test('a lap of the drive: a car goes round the spire under the canopy and never touches it', () => {
+test('a lap of the Circus: a car goes round the Spire and never touches it', () => {
   const world: MapWorld = { roads, solids: spireSolids(spire.at), bounds: [-449, -449, 449, 449] };
   const t = shrikeTune();
   // On the loop's east side, heading north; steer to hold the loop's radius
@@ -76,7 +74,7 @@ test('a lap of the drive: a car goes round the spire under the canopy and never 
     const now = Math.atan2(car.z - spire.at[1], car.x - spire.at[0]);
     turned += Math.atan2(Math.sin(now - was), Math.cos(now - was));
     was = now;
-    assert.ok(Math.abs(r - SPIRE.loop) < STREET_WIDTH.street, `on the drive (${r.toFixed(1)} from the spire)`);
+    assert.ok(Math.abs(r - SPIRE.loop) < STREET_WIDTH.avenue / 2 + 0.5, `on the road (${r.toFixed(1)} from the Spire)`);
   }
   assert.ok(Math.abs(turned) >= Math.PI * 2, 'all the way round');
   assert.equal(hit, 0);

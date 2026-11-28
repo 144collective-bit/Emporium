@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK_Y, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
-import { DASH, JUNCTION_CLEAR, KERB_H, PROFILE, dashesOf, junctionsOf, levelY, markRuns, nearestAlong, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
+import { DASH, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
 const map = portMeridian();
@@ -39,43 +39,37 @@ test('every kind has a cross-section, pavements only where people walk beside ca
   assert.ok(PROFILE.avenue.walk > PROFILE.street.walk && PROFILE.street.walk > PROFILE.lane.walk);
 });
 
-test('Port Meridian: the sky roads stay up, the tunnel comes up at the ring, no ramp is too steep', () => {
-  assert.ok(line('ring-deck').rise.every((r) => r === DECK_Y));
-  assert.ok(line('loop-deck').rise.every((r) => r === DECK_Y));
+test('Port Meridian: the sky roads stay up, the motorway comes down to the ground, no ramp is too steep', () => {
+  assert.ok(line('ring-east').rise.every((r) => r === DECK_Y));
+  assert.ok(line('sky-ring').rise.every((r) => r === DECK_Y));
   assert.ok(line('channel').rise.every((r) => r === -SUNK_Y));
-  const tunnel = line('tunnel');
-  assert.equal(tunnel.rise[0], -SUNK_Y);
-  assert.equal(tunnel.rise[tunnel.rise.length - 1], 0);
+  for (const id of ['ring-north', 'ring-south']) {
+    assert.equal(line(id).rise[0], DECK_Y);
+    assert.equal(line(id).rise.at(-1), 0);
+  }
   const ramps = roads.lines.filter((l) => l.street.to !== undefined);
-  assert.ok(ramps.length >= 16);
+  assert.ok(ramps.length >= 3);
   for (const r of ramps) {
     assert.ok(steepest(r) < 0.42, `${r.street.id} climbs ${steepest(r).toFixed(2)}`);
     assert.ok(r.length > 24, `${r.street.id} is long enough to be a ramp`);
   }
-  for (const l of roads.lines) if (l.street.to === undefined) assert.equal(steepest(l), 0);
+  for (const l of roads.lines) if (l.street.to === undefined && l.street.kind !== 'rail') assert.equal(steepest(l), 0);
+  // The railway rides over the sky roads
+  assert.ok(line('railway').rise.every((r) => r === DECK_Y + RAIL_OVER));
 });
 
-test('two ways off the ring for every district its deck passes, and both ends of each land on a road', () => {
-  const exits = roads.lines.filter((l) => l.street.id.startsWith('exit-'));
-  assert.equal(exits.length, 8);
-  const ring = line('ring-deck');
-  for (const e of exits) {
-    const top = nearestAlong(ring, e.pts[0][0], e.pts[0][1]);
-    assert.ok(top.off < 3, `${e.street.id} leaves the ring`);
-    const foot = roads.at(...e.pts[e.pts.length - 1]).filter((s) => s.id !== e.street.id && Math.abs(s.rise) < 0.5);
-    assert.ok(foot.length > 0, `${e.street.id} lands on a street`);
-  }
-});
-
-test('junctions: where streets meet at the same height, never under a sky road', () => {
-  assert.ok(roads.junctions.length > 200, `a dense city has many junctions (${roads.junctions.length})`);
+test('junctions: where streets meet at the same height, never under a sky road or the railway', () => {
+  assert.ok(roads.junctions.length > 100, `a city has many junctions (${roads.junctions.length})`);
   const id = (i: number) => roads.lines[i].street.id;
-  // The spine crosses the loop on the deck, twice
-  assert.equal(roads.junctions.filter((j) => [id(j.a), id(j.b)].sort().join() === 'loop-deck,spine').length, 2);
-  // The spine passes over The Spires' avenues without meeting them
-  assert.ok(!roads.junctions.some((j) => [id(j.a), id(j.b)].includes('spine') && [id(j.a), id(j.b)].some((s) => s.startsWith('spires-'))));
-  // The channel meets only what comes down into it
-  for (const j of roads.junctions) if ([id(j.a), id(j.b)].includes('channel')) assert.ok(Math.abs(j.rise + SUNK_Y) < 1.3, `${id(j.a)} / ${id(j.b)}`);
+  const pair = (j: { a: number; b: number }) => [id(j.a), id(j.b)];
+  // The sky ring meets its three spokes, and nothing on the ground
+  const sky = roads.junctions.filter((j) => pair(j).includes('sky-ring'));
+  assert.equal(new Set(sky.flatMap(pair).filter((s) => s !== 'sky-ring')).size, 3);
+  assert.ok(sky.every((j) => pair(j).every((s) => s.startsWith('sky-'))));
+  // The railway meets nothing
+  assert.ok(!roads.junctions.some((j) => pair(j).includes('railway')));
+  // Ground streets bridge the channel: it meets nothing either, until its ramps are built
+  assert.ok(!roads.junctions.some((j) => pair(j).includes('channel')));
   // Every ramp joins a road at each end
   for (const l of roads.lines)
     if (l.street.to !== undefined) {
@@ -107,29 +101,36 @@ test('lane markings stop round a junction; dashes fit their run', () => {
 });
 
 test('the road under a point: every level at once, the highest first', () => {
-  // On the ring's deck over the harbour's mouth: the deck alone
+  // On the motorway's deck over the harbour's mouth: the deck alone
   const mouth = roads.at(283, 0).filter((s) => s.kind === 'motorway');
   assert.equal(mouth.length, 1);
   assert.equal(mouth[0].rise, DECK_Y);
   assert.equal(mouth[0].y, groundAt(map, 283, 0) + DECK_Y);
-  // Where the spine runs over the street beneath it
-  const p = pointAt(line('under-spine'), 60).p;
-  const stack = roads.at(p[0], p[1] + 5);
-  const spine = stack.find((s) => s.id === 'spine');
-  const under = roads.at(...p).find((s) => s.id === 'under-spine')!;
-  assert.equal(under.rise, 0);
-  assert.ok(!under.walk);
-  if (spine) assert.ok(stack[0].y >= spine.y);
+  // Where the sky ring passes over a street: both, the sky road first; the railway over them is never one
+  const sky = line('sky-ring');
+  let stacked = 0;
+  for (let d = 0; d < sky.length; d += 3) {
+    const p = pointAt(sky, d).p;
+    const under = roads.at(p[0], p[1]);
+    assert.ok(under.every((s) => s.kind !== 'rail'));
+    // (where a sky spoke joins it, the two are level: that's a junction, not a stack)
+    if (under.length > 1 && !under[1].id.startsWith('sky-')) {
+      assert.ok(under[0].id.startsWith('sky-'));
+      assert.ok(under[1].y < under[0].y - 5);
+      stacked++;
+    }
+  }
+  assert.ok(stacked > 10, 'the sky ring passes over many streets');
   // Off every road
   assert.deepEqual(roads.at(430, 430), []);
   // A pavement is a kerb up
-  const av = line('spires-south');
+  const av = roads.lines.find((l) => l.street.id.startsWith('ring-2'))!;
   const mid = pointAt(av, av.length / 2);
-  const side = roads.at(mid.p[0] - mid.dir[1] * (STREET_WIDTH.avenue / 2 + 0.6), mid.p[1] + mid.dir[0] * (STREET_WIDTH.avenue / 2 + 0.6)).find((s) => s.id === 'spires-south')!;
+  const side = roads.at(mid.p[0] - mid.dir[1] * (STREET_WIDTH.avenue / 2 + 0.6), mid.p[1] + mid.dir[0] * (STREET_WIDTH.avenue / 2 + 0.6)).find((s) => s.id === av.street.id)!;
   assert.ok(side.walk);
   assert.equal(side.y, groundAt(map, mid.p[0], mid.p[1]) + KERB_H);
   // Half way down a ramp is half way between the levels, give or take its ease
-  const ramp = line('exit-yard-south');
+  const ramp = line('ring-south');
   const half = pointAt(ramp, ramp.length - RAMP_RUN / 2);
   assert.ok(Math.abs(half.rise - DECK_Y / 2) < 0.2);
 });

@@ -15,7 +15,7 @@ export const SPIRE = {
   /** The podium: eight-sided, this far to its flats, this high */
   podium: { r: 19, h: 9 },
   /** The canopy over the drive round the podium: a ring from the podium out to here, its underside this high, on columns at its corners */
-  canopy: { r: 29, y: 6.2, t: 0.6, column: 0.9 },
+  canopy: { r: 27, y: 6.2, t: 0.6, column: 0.9 },
   /** The shaft, in stages that step in: each from y0 to y1, half its width at the foot and at the top */
   stages: [
     { y0: 9, y1: 112, half0: 13, half1: 12.2 },
@@ -25,9 +25,9 @@ export const SPIRE = {
   crown: { top: 238, notch: 14, inner: 4.2 },
   /** The lit seam down the north and south faces: this wide, from here up to the crown */
   seam: { w: 3.2, y0: 13 },
-  /** The drive round its foot: the loop road's radius (the map's `spire-loop`) and the paved forecourt's */
-  loop: 25,
-  forecourt: 31,
+  /** The grand roundabout it stands in the middle of: the road's radius (the map's `circus`), and the paved forecourt's inside it */
+  loop: 38,
+  forecourt: 32,
 } as const;
 
 /** The spire's whole height */

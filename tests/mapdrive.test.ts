@@ -146,6 +146,8 @@ test('Port Meridian: every road holds a car along its whole length, at its own h
   const map = portMeridian();
   const w = worldOf(map);
   for (const l of w.roads.lines) {
+    // (the railway's track is nothing to drive on)
+    if (l.street.kind === 'rail') continue;
     let prev: number | null = null;
     for (let d = 0; d <= l.length; d += 2) {
       const p = pointAt(l, d);
@@ -170,7 +172,7 @@ test('Port Meridian: off the ring over the harbour, into the water, and back on 
   // On the ring's deck over the harbour's mouth, pointing out to sea
   const car = newMapCar(283, w.roads.land(283, 0) + DECK_Y, 0, 0);
   for (let i = 0; i < 20; i++) stepMapCar(car, coast, t, DT, w);
-  assert.equal(car.on, 'ring-deck');
+  assert.equal(car.on, 'ring-east');
   let splash = false;
   for (let i = 0; i < 900 && !splash; i++) splash = stepMapCar(car, gas, t, DT, w).splash;
   assert.ok(splash, 'it went in');

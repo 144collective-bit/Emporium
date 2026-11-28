@@ -150,6 +150,17 @@ date when what it describes changes.
 - **The ground's colours are painted into its points** (the open land's,
   or a district's, `DISTRICT_COVER`), under a white grid texture: nothing
   lies on the ground to flicker against a bank.
+- **Port Meridian's plan is rings and spokes** (its road plan redone,
+  `docs/meridian-plan.md` R1; `maps/port-meridian.ts`): everything is
+  worked out from `CENTRE`, `CIRCUS_R`, `RINGS`, `SPOKES` and `HUBS`
+  (`spokeAt()`, `ringAt()`, `between()`: a spoke's bearing at a radius, a
+  ring's radius at a bearing, a share of the way between two spokes). A
+  road never runs through a roundabout: `cutByHubs()` ends it on the
+  circle. Add a street by its ring, spoke and share, not by coordinates,
+  so it lands on what it meets.
+- **A railway** is a street of kind `rail` (never driven: `roadsOf().at()`
+  leaves it out; it rides `RAIL_OVER` above its level, over the sky roads)
+  with `station` places on it. **Parks and plazas** are `zones`.
 - **A city's landmarks** (Port Meridian's Phase 4) are designed, not
   grown: their sizes and what a car runs into are `maplandmarks.ts`
   (DOM-free, `tests/maplandmarks.test.ts`: `LANDMARKS` by place id,

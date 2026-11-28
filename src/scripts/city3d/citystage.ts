@@ -12,10 +12,10 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Batch, fx, liveTex, neon, setGroundLift, toon, updateLights } from './kit';
 import { createPost } from './post';
 import { COVER, KERB, ROAD } from './palette';
-import { STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
+import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
-import { BARRIER_H, DECK, KERB_H, LAMP_H, PROFILE, TUNNEL_H, dashesOf, lampsOf, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
+import { BARRIER_H, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, lampsOf, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -208,7 +208,7 @@ function drawRoads(b: Batch, roads: Roads, h: Heights) {
     const under = (i: number) => roads.under[n][i];
     const air = (i: number) => roads.air[n][i];
     const road = band(laid, -span / 2, span / 2, 0);
-    if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : asphalt);
+    if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : kind === 'rail' ? edge : asphalt);
     if (prof.walk)
       for (const side of [-1, 1]) {
         const walk = band(laid, Math.min(side * w / 2, side * span / 2), Math.max(side * w / 2, side * span / 2), KERB_H);
@@ -295,7 +295,8 @@ function drawLamps(scene: THREE.Scene, b: Batch, lights: Batch, lamps: readonly 
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
   });
-  const pools = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glow, color: POOL.colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }));
+  const pools = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glow, color: POOL.colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  // (never fogged: the haze's colour added onto a pool's clear corners showed each as a pale square from above)
   pools.matrixAutoUpdate = false;
   pools.renderOrder = 2;
   scene.add(fx(pools));
@@ -354,6 +355,10 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
     b.add(g, toon(ROAD.yellow));
     stand(b, x - 17, 0, z, 0.6, 6, 0.6, toon(KERB.grit));
     stand(lights, x - 17, 6, z, 1.2, 0.8, 1.2, neon('#ff5a36'));
+  } else if (p.kind === 'station') {
+    // A station's stand-in: a lit sign on a post by the line
+    stand(b, x, 0, z, 0.4, RAIL_OVER + DECK_Y + 3, 0.4, toon(KERB.grit));
+    stand(lights, x, RAIL_OVER + DECK_Y + 3, z, 3, 0.8, 0.3, neon('#3fe0ff'));
   } else if (p.kind === 'jump') {
     // A jump: a lit wedge's stand-in, pointing the way it throws you
     const g = new THREE.BoxGeometry(5, 0.3, 1.2);

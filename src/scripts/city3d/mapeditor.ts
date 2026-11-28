@@ -15,7 +15,7 @@ import { bootStage, type Stage } from './citystage';
 /** A hill's sizes on the strip: its radius and height in tiles */
 const HILL_SIZES = { Small: [24, 6], Medium: [50, 14], Large: [95, 30] } as const;
 type HillSize = keyof typeof HILL_SIZES;
-const STREET_NAMES: Record<StreetKind, string> = { channel: 'Channel', motorway: 'Motorway', avenue: 'Avenue', street: 'Street', lane: 'Lane', path: 'Path' };
+const STREET_NAMES: Record<StreetKind, string> = { channel: 'Channel', motorway: 'Motorway', avenue: 'Avenue', street: 'Street', rail: 'Rail', lane: 'Lane', path: 'Path' };
 const LEVELS = ['Sunk', 'Ground', 'Raised'] as const;
 /** How near, in pixels, a point being drawn is pulled onto a street, and how near the eraser picks one up */
 const REACH_PX = 12;
@@ -188,6 +188,12 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
       ctx.fillStyle = `${DISTRICT_TINT[d.kind]}55`;
       ctx.fill();
     }
+    // Parks and plazas: whole blocks
+    for (const z of map.zones) {
+      trace(z.poly, true);
+      ctx.fillStyle = z.use === 'park' ? '#2f8a55cc' : z.use === 'plaza' ? '#8a8fb0aa' : '#ffffff22';
+      ctx.fill();
+    }
     for (const w of map.water) {
       trace(shoreOf(w.poly), true);
       ctx.fillStyle = PLAN.water;
@@ -209,6 +215,18 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
           ctx.lineWidth = w + 3;
           ctx.stroke();
         }
+        if (s.kind === 'rail') {
+          // A railway: a pale line with sleepers' dashes over it
+          ctx.strokeStyle = PLAN.text;
+          ctx.lineWidth = Math.max(3, w);
+          ctx.stroke();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = PLAN.off;
+          ctx.lineWidth = Math.max(1.5, w * 0.5);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          continue;
+        }
         if (lv === -1 && s.kind !== 'channel') ctx.setLineDash([w * 1.5, w]);
         ctx.strokeStyle = s.kind === 'path' ? COVER.cartPath : s.kind === 'channel' ? COVER.concrete : lv === -1 ? PLAN.tunnel : ROAD.asphalt;
         ctx.lineWidth = w;
@@ -220,8 +238,8 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
     ctx.textAlign = 'center';
     for (const p of map.places) {
       const [cx, cy] = toScreen(view, W, H, p.at);
-      const [pw, pd] = p.kind === 'airport' ? [40, 24] : p.kind === 'landmark' ? [14, 14] : [5, 5];
-      ctx.fillStyle = COVER.concrete;
+      const [pw, pd] = p.kind === 'airport' ? [40, 24] : p.kind === 'landmark' ? [26, 26] : p.kind === 'station' ? [12, 6] : [5, 5];
+      ctx.fillStyle = p.kind === 'station' ? PLAN.deck : COVER.concrete;
       ctx.fillRect(cx - (pw / 2) * view.scale, cy - (pd / 2) * view.scale, pw * view.scale, pd * view.scale);
       ctx.fillStyle = PLAN.text;
       ctx.fillText(p.name, cx, cy - (pd / 2) * view.scale - 5);

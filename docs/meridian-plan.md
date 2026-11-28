@@ -370,6 +370,59 @@ roundabouts drawn, lanes marked; **R3** slip roads and spirals; **R4**
 driven and tuned. The first plan and Phase 2's roads stand until R1 is
 signed off.
 
+## As built (R1, the road plan redone; the layout waits for the owner's sign-off)
+
+The owner's last answers (2026-11-28): the districts keep their names and
+rough places; six spokes; the railway east to west through the centre with
+a station by the Spire; the open ground stays off-road.
+
+`maps/port-meridian.ts` is written again from a few numbers (`CENTRE`,
+`CIRCUS_R`, `RINGS`, `SPOKES`, `HUBS`), the same every time; 151 streets.
+
+- **The Circus**: Meridian Spire in the middle of a grand roundabout
+  (radius 38, the Spire's own `loop`).
+- **Six spokes**: avenues out from the Circus, each swinging a little as
+  it runs, so it's a long curve. They end on the motorway (two climb to
+  its deck over their last stretch) or, to the east, on the harbour's
+  front.
+- **Four rings** at 78, 126, 176 and 226 tiles, a little out of round,
+  streets and avenues in turn; a fifth, an arc round the west only.
+- **Radial streets between the rings**, one, two then three to a sector,
+  so they're staggered from band to band and meet the rings in
+  T-junctions.
+- **Five hubs**: roundabouts where three spokes cross the second ring and
+  two cross the fourth. A spoke or a ring stops on a roundabout's circle
+  and starts again on its far side (`cutByHubs()`); four arms each.
+- **Sky roads**: one sky ring at 158 tiles and three sky spokes out to the
+  motorway (two meet its deck, the west one comes down to it).
+- **The motorway**: the same line as before, in four parts: its east half
+  on the deck over the harbour's mouth, a ramp down at each end, its west
+  half on the ground.
+- **The river**: in from the hills to the north-west, round the north
+  between the third and fourth rings, then down its concrete channel (a
+  street of kind `channel`, to drive along) to the harbour.
+- **The railway** (a street of kind `rail`: raised, over the sky roads,
+  never driven): west to east past the Spire to the harbour, four stations
+  (West End, Spire Halt, Lantern Row, Harbour).
+- **Parks and plazas** (`zones`): three parks and two plazas, each a whole
+  block.
+- **Lantern Row**: lanes round and across the two sectors that face the
+  harbour. **Breakwater** keeps straight yard roads off its quays.
+- **Lanes by kind**: a motorway 11 tiles wide (three lanes each way and a
+  divider), an avenue 7.2 (two each way), a street 4.
+- The tests hold it: one network, no dead end, every road keeping out of a
+  roundabout's middle, no two junctions on a ground road closer than 12
+  tiles, parks clear of the roads, the river between its rings.
+
+**Not there yet, on purpose (R2 and R3)**: junctions are still two roads
+laid over each other, and a roundabout is a plain loop (R2 builds them:
+pavements cut back, corners rounded, lanes marked, drive on the right); the
+sky ring is reached only by the sky spokes from the motorway, there are no
+slip roads off the motorway, no spirals at the hubs and no way down into
+the channel (R3); the tunnel is gone until R3 says where it belongs; the
+old town's canals went with the old plan; the railway and its stations are
+stand-ins.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

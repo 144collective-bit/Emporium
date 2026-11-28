@@ -15,6 +15,7 @@ export const PROFILE: Record<StreetKind, { walk: number; mark: 'solid' | 'dashes
   motorway: { walk: 0, mark: 'solid' },
   avenue: { walk: 1.8, mark: 'dashes' },
   street: { walk: 1.3, mark: 'dashes' },
+  rail: { walk: 0, mark: 'none' },
   lane: { walk: 0.5, mark: 'none' },
   path: { walk: 0, mark: 'none' },
 };
@@ -46,6 +47,8 @@ export interface RoadLine {
   rise: number[];
   length: number;
 }
+/** How far over its level's height a railway's track runs: clear of the sky roads it crosses */
+export const RAIL_OVER = 5;
 /** How long a piece of a road's line is at most: a straight street gets points along it too, to carry a ramp's ease and the land's rise */
 export const LINE_STEP = 4;
 export function roadLine(street: MapStreet): RoadLine {
@@ -62,7 +65,9 @@ export function roadLine(street: MapStreet): RoadLine {
   const at = [0];
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const length = at[at.length - 1];
-  return { street, pts, at, length, rise: at.map((d) => riseAt(street, d, length)) };
+  // (a railway rides its own viaduct, over the sky roads)
+  const over = street.kind === 'rail' ? RAIL_OVER : 0;
+  return { street, pts, at, length, rise: at.map((d) => riseAt(street, d, length) + over) };
 }
 
 /** The point `d` along a line: where it is, which way the line runs there (a unit vector), how high over the land */
@@ -267,7 +272,8 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       const l = lines[i];
       const n = nearestAlong(l, x, z);
       const kind = l.street.kind;
-      if (n.off > spanOf(kind) / 2) continue;
+      // (a railway's track is nothing to drive or stand on)
+      if (kind === 'rail' || n.off > spanOf(kind) / 2) continue;
       const walk = n.off > STREET_WIDTH[kind] / 2;
       out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
     }

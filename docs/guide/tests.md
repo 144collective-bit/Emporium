@@ -125,8 +125,10 @@ keep it up to date when what it describes changes.
   kept out of the game backup, files in and out, the plan's view) and the
   map file's curves and raised streets.
 - `tests/meridian.test.ts` holds Port Meridian's map (sound as written,
-  three levels, the ring a loop, one road network, no dead end, every
-  district on a street, the arrival on dry level land) and the map file's
+  the Spire in the Circus, six spokes, the rings, roads joining the hubs
+  not crossing them, junctions spaced, one road network, no dead end, the
+  river between its rings, the railway and its stations, parks clear of
+  the roads, the arrival on dry level land) and the map file's
   third level, channels' cuts and districts.
 - `tests/maproads.test.ts` holds the roads' rules (maproads.ts: a ramp's
   eased change of level, junctions only at the same height, markings clear
