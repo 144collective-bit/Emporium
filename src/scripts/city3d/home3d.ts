@@ -1253,9 +1253,11 @@ function inside(into: THREE.Object3D, low: boolean) {
   for (const r of aroundWell(ROOM[0], ROOM[1], ROOM[2], ROOM[3])) iflat(b, r, ON, LAMINATE);
   // (the ceiling, but over the stair's well: open up to the landing's)
   for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN));
-  // (the walnut's boards: fine darker lines along the room, a hair over the floor)
+  // (the walnut's boards: fine darker lines along the room, a hair over the floor; stopped short of the stair's well,
+  // where there's no floor for them to lie on: run across it, they hung in the air over the den's steps)
   b.detail(() => {
-    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, x1, z + 0.006], ON + 0.003, BOARD_LINE);
+    const [wx0, , , wz1] = STAIR.well;
+    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, z - 0.006 < wz1 ? wx0 : x1, z + 0.006], ON + 0.003, BOARD_LINE);
   });
   // The front door (his own colour) in the north wall and the side door in the east one, a hair off the walls
   const dx = HOME.door[0];
