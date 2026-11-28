@@ -1048,3 +1048,16 @@ test('the helipad (docs/compound-plan.md Phase 6e): on the garage\'s roof, insid
   assert.ok(HELIPAD.x - HELIPAD.r > gx0 && HELIPAD.x + HELIPAD.r < gx1 && HELIPAD.z - HELIPAD.r > gz0 && HELIPAD.z + HELIPAD.r < gz1, 'on the roof');
   assert.ok(SLAB_Y + HOME.garageTop + 1 < 6, 'under the Emporium, with its windsock');
 });
+
+test('the polish round (docs/interior-plan.md, 2026-11-28): the tall things on each floor are solid to the walk camera, the low ones not', () => {
+  const lists = { room: [FURNITURE, SLAB_Y], up: [UPSTAIRS, SLAB_Y + UP_Y], base: [BASEMENT, SLAB_Y + BASE_Y] } as const;
+  for (const [lv, [list, floor]] of Object.entries(lists)) {
+    const cam = homeCamera(floor + 0.01);
+    const isBox = (f: { rect: readonly number[]; h: number }) => cam.some((c) => c[0] === f.rect[0] && c[1] === f.rect[1] && c[2] === f.rect[2] && c[3] === f.rect[3] && Math.abs(c[4] - (floor + f.h)) < 1e-9);
+    const tall = list.filter((f) => f.h >= 0.8);
+    assert.ok(tall.length > 0, `something tall on the ${lv} floor`);
+    for (const f of list) assert.equal(isBox(f), f.h >= 0.8, `${f.kind} on the ${lv} floor`);
+  }
+  // (the den's bar's shelf among them: the camera sank into it at the den's steps' foot)
+  assert.ok(BASEMENT.some((f) => f.kind === 'barshelf' && f.h >= 0.8));
+});
