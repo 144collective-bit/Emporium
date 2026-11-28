@@ -105,3 +105,11 @@ mode's own camera with him on the steps (`docs/interior-shots/polish-*`).
   camera (`DEN_WALLS`), and on the steps (`onDenSteps()`) the camera keeps low behind him as in the tunnels, under the
   stair over him. On the half landing's two corners, a wall at his back, it comes in close as in any room's corner
   (tests: home.test.ts, the den's steps).
+- *The camera among the bottles*: with room to pull back it sank into the den's bar's shelf at the steps' foot. The
+  tall things on each floor (0.8 and over: shelves, wardrobes, the fridge, the plants) are solid to it now (home.ts
+  `setRooms()`, `TALL_CAM`); the low ones it looks over.
+- *The camera in his head halfway up the stair*: his head comes up under the room's ceiling at the well's edge, and
+  the camera rising behind him met it at once. Indoors, where a level camera has clearly more room, it eases down to
+  that (walk.ts `flat`, `FLAT_PITCH`); and where straight behind him has clearly more room than over his shoulder
+  (the bar's shelf behind him at the den's steps' foot) it eases in behind him (`centre`; not armed, so the
+  crosshair stays off his head).
