@@ -329,7 +329,7 @@ sets the order (rule 2).
       2026-11-28: the plots (below, the log); the stray hedges are J8b.
 - [ ] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
       land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
-- [ ] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
+- [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
       grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
       post, worn edges), R3 for the lanes' verges and corners.
 - [x] **J3's night side: the twin towers' lawn and podium unlit** (part 2, `h-ends-air` at night): lit only along the
@@ -679,3 +679,9 @@ session.)
 - 2026-11-28, the owner: every looks job (the hunt's H1-H19 and the sweeps) to Ready; the board's ranks kept as the
   order (J9, J8b, the sweeps, speed, exits, then the hunt's cards). Exits 2 ranked ahead of Exits 3. H9's gantry boards
   carry only district and place names already in the city, with arrows: no new copy, no numbers.
+- 2026-11-28, night 8 pass 1 (22:07): J9 (the board's top Ready card, the owner's pick A), Lot 9 (lot9-3d.ts, drawing
+  only): a low grit kerb either side of every lane (dropped where each drive meets it) with a worn verge behind it; the
+  corners where the lanes meet rounded off in gravel (radius 2), the kerb and verge carried round; the five empty pitches
+  a gravel pad worn into the grass round the old slab, the slab cracked, a hook-up post at its front corner. Checked
+  clear of the homes, yards, poles and mailboxes. Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs 755.7 KB,
+  texFull 3383.2. Shots: `h-lot9-air`, a corner, an empty pitch. Merged.
