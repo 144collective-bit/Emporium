@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK_Y, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
-import { DASH, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
+import { CORNER_R, DASH, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, junctionKit, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
 const map = portMeridian();
@@ -136,4 +136,95 @@ test('the road under a point: every level at once, the highest first', () => {
   const ramp = line('ring-south');
   const half = pointAt(ramp, ramp.length - RAMP_RUN / 2);
   assert.ok(Math.abs(half.rise - DECK_Y / 2) < 0.2);
+});
+
+test('lanes: by the road\'s kind, drive on the right; a line parts the two ways', () => {
+  assert.equal(lanesEachWay('motorway'), 3);
+  assert.equal(lanesEachWay('avenue'), 2);
+  assert.equal(lanesEachWay('street'), 1);
+  for (const kind of ['motorway', 'avenue', 'street'] as const) {
+    const lines = laneLines(kind);
+    const half = STREET_WIDTH[kind] / 2;
+    assert.equal(lines.filter((l) => l.centre).length, 1, `${kind} has one line between the two ways`);
+    assert.equal(lines.find((l) => l.centre)!.off, 0);
+    // A dashed line between each pair of lanes going the same way
+    assert.equal(lines.filter((l) => !l.solid && !l.centre).length, (lanesEachWay(kind) - 1) * 2);
+    for (const l of lines) assert.ok(Math.abs(l.off) < half, 'on the carriageway');
+    // The same on both sides
+    for (const l of lines) assert.ok(lines.some((o) => Math.abs(o.off + l.off) < 1e-9 && o.solid === l.solid));
+    // Every lane is wide enough for a car (the Shrike is about a tile wide)
+    const edges = [...new Set([-half, half, ...lines.map((l) => l.off)])].sort((a, b) => a - b);
+    for (let i = 1; i < edges.length; i++) if (edges[i] - edges[i - 1] > 0.5) assert.ok(edges[i] - edges[i - 1] >= 1.4, `${kind}: a lane ${(edges[i] - edges[i - 1]).toFixed(2)} wide`);
+  }
+  assert.ok(laneLines('motorway').some((l) => l.solid && !l.centre), 'a motorway has edge lines');
+  assert.deepEqual(laneLines('lane'), []);
+  assert.deepEqual(laneLines('path'), []);
+});
+
+test('a T-junction: the stem gives way, and the kerb is rounded each side of it', () => {
+  const flat = cleanMap({ id: 't', size: [300, 300], streets: [{ id: 'through', pts: [[-80, 0], [80, 0]] }, { id: 'stem', pts: [[0, 0], [0, 60]] }] })!;
+  const r = roadsOf(flat);
+  const kit = junctionKit(r);
+  const w = STREET_WIDTH.street;
+  assert.equal(kit.corners.length, 2);
+  for (const c of kit.corners) {
+    // Where the two kerbs would meet: half a road out from each middle, on the stem's side
+    assert.ok(Math.abs(Math.abs(c.c[0]) - w / 2) < 1e-6 && Math.abs(c.c[1] - w / 2) < 1e-6);
+    // The round touches each kerb a radius from the corner, and its middle is a radius from both
+    assert.ok(Math.abs(Math.hypot(c.ta[0] - c.c[0], c.ta[1] - c.c[1]) - CORNER_R) < 1e-6);
+    assert.ok(Math.abs(Math.hypot(c.tb[0] - c.c[0], c.tb[1] - c.c[1]) - CORNER_R) < 1e-6);
+    assert.ok(Math.abs(Math.hypot(c.ta[0] - c.o[0], c.ta[1] - c.o[1]) - CORNER_R) < 1e-6);
+    assert.ok(Math.abs(Math.hypot(c.tb[0] - c.o[0], c.tb[1] - c.o[1]) - CORNER_R) < 1e-6);
+    // Its middle is out in the block, never on either carriageway
+    assert.ok(c.o[1] > w / 2 && Math.abs(c.o[0]) > w / 2);
+  }
+  assert.equal(new Set(kit.corners.map((c) => Math.sign(c.c[0]))).size, 2, 'one each side of the stem');
+  // One stop line, on the stem, back from the through road's kerb, facing the traffic coming up to it
+  assert.equal(kit.stops.length, 1);
+  const stop = kit.stops[0];
+  assert.equal(r.lines[stop.line].street.id, 'stem');
+  assert.ok(Math.abs(stop.d - (w / 2 + STOP_BACK)) < 1e-6);
+  assert.equal(stop.way, -1, 'the stem is drawn away from the junction: its traffic comes the other way');
+});
+
+test('a crossing: four rounded corners; the narrower road gives way, both when they\'re alike', () => {
+  const cross = (a: string, b: string) => junctionKit(roadsOf(cleanMap({ id: 'x', size: [300, 300], streets: [{ id: 'a', kind: a, pts: [[-80, 0], [80, 0]] }, { id: 'b', kind: b, pts: [[0, -80], [0, 80]] }] })!));
+  const alike = cross('street', 'street');
+  assert.equal(alike.corners.length, 4);
+  assert.equal(new Set(alike.corners.map((c) => `${Math.sign(c.c[0])},${Math.sign(c.c[1])}`)).size, 4, 'one in each quarter');
+  assert.equal(alike.stops.length, 4, 'a stop line on every arm');
+  const minor = cross('avenue', 'street');
+  assert.equal(minor.corners.length, 4);
+  assert.equal(minor.stops.length, 2, 'only the street gives way');
+  // A lane has too little pavement for... it has some: corners; a path has none: no corners, and nothing stops
+  assert.equal(cross('street', 'path').corners.length, 0);
+  // Two roads end to end are one road carrying on
+  const on = junctionKit(roadsOf(cleanMap({ id: 'o', size: [300, 300], streets: [{ pts: [[-80, 0], [0, 0]] }, { pts: [[0, 0], [80, 0]] }] })!));
+  assert.deepEqual(on, { corners: [], stops: [] });
+  // A sky road over a street is no junction at all
+  const over = junctionKit(roadsOf(cleanMap({ id: 'v', size: [300, 300], streets: [{ level: 1, pts: [[-80, 0], [80, 0]] }, { pts: [[0, -80], [0, 80]] }] })!));
+  assert.deepEqual(over, { corners: [], stops: [] });
+});
+
+test('Port Meridian: every junction has its corners and stop lines, none on a roundabout\'s ring', () => {
+  const kit = junctionKit(roads);
+  assert.ok(kit.corners.length > 500, `${kit.corners.length} corners`);
+  assert.ok(kit.stops.length > 250, `${kit.stops.length} stop lines`);
+  for (const c of kit.corners) {
+    assert.ok(Number.isFinite(c.o[0]) && Number.isFinite(c.o[1]));
+    // A corner's round never reaches onto either road's carriageway
+    for (const i of c.lines) {
+      const l = roads.lines[i];
+      assert.ok(nearestAlong(l, c.o[0], c.o[1]).off > STREET_WIDTH[l.street.kind] / 2 + c.r * 0.55, `a corner of ${l.street.id} keeps off its road`);
+    }
+  }
+  // A roundabout's own ring never stops: the roads that join it do
+  const loops = new Set(['circus', 'south-circus', 'lantern-circus']);
+  assert.ok(kit.stops.every((s) => !loops.has(roads.lines[s.line].street.id)));
+  for (const id of loops) {
+    const i = roads.lines.findIndex((l) => l.street.id === id);
+    assert.ok(roads.junctions.filter((j) => j.a === i || j.b === i).length >= 3, `${id} has roads joining it`);
+  }
+  // Every stop line is on its road, clear of both its ends
+  for (const s of kit.stops) assert.ok(s.d > 1 && s.d < roads.lines[s.line].length - 1);
 });

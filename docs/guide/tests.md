@@ -136,8 +136,8 @@ keep it up to date when what it describes changes.
 - `tests/maproads.test.ts` holds the roads' rules (maproads.ts: a ramp's
   eased change of level, junctions only at the same height, markings clear
   of them, the road under a point on every level) on Port Meridian's map:
-  no ramp too steep, two exits off the ring a district, each landing on a
-  street.
+  no ramp too steep; the lanes by a road's kind; a T's and a crossing's
+  corners and stop lines; none on a roundabout's ring.
 - `tests/mapdrive.test.ts` holds driving in a map city (mapdrive.ts): the
   shared step the same as Sector 7's own, falling off a deck and landing,
   a ramp without a jolt, a jump off a bank, a tunnel's walls, piers at

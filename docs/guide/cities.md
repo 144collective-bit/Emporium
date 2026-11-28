@@ -196,6 +196,16 @@ date when what it describes changes.
   `STAGE_KEY` (`degen-city-stage-v1`, in `BACKUP_KEYS`).
 - **`?shots`** on a map city's address gives the review shots a camera
   (`__stage.look(x, y, z, tx, ty, tz)`).
+- **Lanes and junctions** (R2) are rules too, in `maproads.ts`:
+  `laneLines(kind)` (what's painted along a road; drive on the right) and
+  `junctionKit(roads)` (each junction's rounded kerb `Corner`s and `Stop`
+  lines: who gives way). `roadsOf().at(x, z, pad)` takes a pad, for what's
+  within that of a road's edge. The stage's `drawRoads()` cuts a pavement
+  back where another road's carriageway passes at its height (`refine()`
+  draws the line in short pieces near junctions), fills the corners, paints
+  the stop lines, crossings and lanes, and builds a roundabout's island.
+  Change who gives way or how a corner's rounded in the rules, never in the
+  drawing.
 - **The stage draws the roads from those rules** (`drawRoads()`, the
   `roads` batch, built with `lift: false`, each at its own heights): the
   carriageway (`band()`), pavements `KERB_H` up, markings between the

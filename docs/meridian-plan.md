@@ -480,6 +480,37 @@ still open; Lantern Row's middle, round its plaza and roundabout, could
 take more lanes; the map's smaller side roads are grown, not traced; the
 railways and stations are stand-ins.
 
+## As built (R2, real junctions and roundabouts, 2026-11-28)
+
+The owner signed the layout off for R2 (the west strip left as park and
+open ground, Lantern Row's density about right).
+
+- **The rules** (`maproads.ts`, tested): `laneLines(kind)` is what's painted
+  along a road (drive on the right: a motorway three lanes each way, a lit
+  divider and edge lines; an avenue two each way, a yellow line between the
+  ways; a street one each way, dashes); `junctionKit(roads)` is what each
+  junction is made of: a **rounded kerb corner** each side of a road that
+  ends on another and in each quarter of a crossing (`CORNER_R`), and a
+  **stop line** where a road gives way (a T's stem; at a crossing the
+  narrower road, both when alike; never a roundabout's own ring). Two roads
+  end to end are one road carrying on; a sky road over a street is no
+  junction.
+- **Drawn** (`drawRoads()` in citystage.ts): pavements are **cut back**
+  where another road's carriageway passes (the road's line is drawn in
+  short pieces near its junctions, `refine()`, so the cut is close), the
+  corners filled with a round of pavement, a stop line across the
+  right-hand half of the road with a **crossing** past it on streets and
+  avenues, the lanes painted between junctions, and a **roundabout's
+  island**: a kerbed, planted disc with a thin lit ring (the Circus has the
+  Spire's forecourt). A roundabout's ring has no pavement on its island
+  side and is dashed as one way.
+
+**Not there yet**: where a road meets a roundabout's ring, or two roads
+meet at a slant, the pavement's cut is square, not following the curve; no
+traffic lights or signs; no arrows painted in the lanes; street lamps
+aren't moved off crossings; slip roads, spirals and ways into the channel
+are still R3.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

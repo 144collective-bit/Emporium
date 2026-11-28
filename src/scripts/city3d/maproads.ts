@@ -265,7 +265,8 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       cells.get(k)!.push(i);
     }
   });
-  const at = (x: number, z: number): Surface[] => {
+  /** Every road under a point; with `pad`, every road within that much of its edge too */
+  const at = (x: number, z: number, pad = 0): Surface[] => {
     const out: Surface[] = [];
     const land = groundAt(map, x, z);
     for (const i of cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
@@ -273,7 +274,7 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       const n = nearestAlong(l, x, z);
       const kind = l.street.kind;
       // (a railway's track is nothing to drive or stand on)
-      if (kind === 'rail' || n.off > spanOf(kind) / 2) continue;
+      if (kind === 'rail' || n.off > spanOf(kind) / 2 + pad) continue;
       const walk = n.off > STREET_WIDTH[kind] / 2;
       out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
     }
@@ -282,6 +283,151 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
   return { lines, junctions, marks, meets, at, under, air, piers, wet, ground: dug.ground, cut: dug.cut, land: (x: number, z: number) => groundAt(map, x, z) };
 }
 export type Roads = ReturnType<typeof roadsOf>;
+
+/* ---------- Lanes, and what a junction is made of (docs/meridian-plan.md, R2) ---------- */
+
+/** A line painted along a road: how far off its middle (to the right of the way the road's drawn, in tiles), solid or dashed, and whether it parts the two ways */
+export interface LaneLine {
+  off: number;
+  solid: boolean;
+  centre: boolean;
+}
+/**
+ * The lines painted along a road, by its kind (the owner's call: drive on the right; a motorway three lanes each
+ * way with a divider, an avenue two each way, a street one): the line that parts the two ways, the dashes between
+ * lanes going the same way, and a motorway's edge lines.
+ */
+export function laneLines(kind: StreetKind): LaneLine[] {
+  const w = STREET_WIDTH[kind];
+  if (kind === 'motorway') {
+    const lane = (w / 2 - 0.5) / 3;
+    return [{ off: 0, solid: true, centre: true }, ...[-2, -1, 1, 2].map((n) => ({ off: n * lane, solid: false, centre: false })), ...[-1, 1].map((n) => ({ off: n * (w / 2 - 0.35), solid: true, centre: false }))];
+  }
+  if (kind === 'avenue') return [{ off: 0, solid: true, centre: true }, ...[-1, 1].map((n) => ({ off: (n * w) / 4, solid: false, centre: false }))];
+  if (kind === 'street') return [{ off: 0, solid: false, centre: true }];
+  return [];
+}
+/** How many lanes a road has each way */
+export const lanesEachWay = (kind: StreetKind) => (kind === 'motorway' ? 3 : kind === 'avenue' ? 2 : kind === 'street' || kind === 'lane' ? 1 : 0);
+
+/** A kerb's corner at a junction is rounded to this radius, and a stop line stands this far back from the road it gives way to */
+export const CORNER_R = 2.2;
+export const STOP_BACK = 1;
+/** How near its end a road must meet another to be ending there (a T's stem), not passing through */
+const END = 3;
+
+/** A rounded kerb corner: the quarter of pavement that fills it, a fan round `o` from `ta` to `tb` */
+export interface Corner {
+  /** Where the two kerb lines would meet, the fan's centre, and where the round meets each kerb */
+  c: Pt;
+  o: Pt;
+  ta: Pt;
+  tb: Pt;
+  r: number;
+  /** How high over the land the roads are there */
+  rise: number;
+  /** The two roads (their lines) */
+  lines: [number, number];
+}
+/** A stop line: across the right-hand half of a road, facing the traffic that comes up to the junction */
+export interface Stop {
+  line: number;
+  /** How far along the line it's painted, and whether the traffic it stops runs the way the line's drawn (1) or against it (-1) */
+  d: number;
+  way: 1 | -1;
+}
+
+/** Where two lines meet: each a point and a way */
+function meetOf(p: Pt, u: Pt, q: Pt, v: Pt): Pt | null {
+  const den = u[0] * v[1] - u[1] * v[0];
+  if (Math.abs(den) < 1e-6) return null;
+  const t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den;
+  return [p[0] + u[0] * t, p[1] + u[1] * t];
+}
+const unit = (x: number, z: number): Pt => {
+  const l = Math.hypot(x, z) || 1;
+  return [x / l, z / l];
+};
+
+/**
+ * What every junction of a map's roads is made of: its rounded kerb corners and its stop lines. A road that ends on
+ * another (a T's stem, an arm of a roundabout) gets a corner each side and gives way; where two roads cross, there's
+ * a corner in each of the four quarters and the narrower gives way (both, when they're alike). Two roads that meet
+ * end to end are one road carrying on: no corners. Corners only where both roads have pavements.
+ */
+export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corners: Corner[]; stops: Stop[] } {
+  const corners: Corner[] = [];
+  const stops: Stop[] = [];
+  const closed = (l: RoadLine) => Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) < 0.5;
+  /** A corner between two kerb lines: each a point on it and the way along it leading away from the junction */
+  const corner = (pa: Pt, ua: Pt, pb: Pt, ub: Pt, rise: number, lines: [number, number]) => {
+    const c = meetOf(pa, ua, pb, ub);
+    if (!c) return;
+    const cos = Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]));
+    const theta = Math.acos(cos);
+    // (only where the roads meet near enough square for a round to make sense)
+    if (theta < 0.75 || theta > 2.4) return;
+    const len = CORNER_R / Math.tan(theta / 2);
+    const mid = unit(ua[0] + ub[0], ua[1] + ub[1]);
+    const far = CORNER_R / Math.sin(theta / 2);
+    corners.push({ c, o: [c[0] + mid[0] * far, c[1] + mid[1] * far], ta: [c[0] + ua[0] * len, c[1] + ua[1] * len], tb: [c[0] + ub[0] * len, c[1] + ub[1] * len], r: CORNER_R, rise, lines });
+  };
+  for (const j of roads.junctions) {
+    const [A, B] = [roads.lines[j.a], roads.lines[j.b]];
+    if (A.street.kind === 'rail' || B.street.kind === 'rail' || A.street.kind === 'channel' || B.street.kind === 'channel') continue;
+    const ends = (l: RoadLine, d: number) => !closed(l) && (d < END || d > l.length - END);
+    const [ea, eb] = [ends(A, j.da), ends(B, j.db)];
+    if (ea && eb) continue;
+    const walks = PROFILE[A.street.kind].walk > 0 && PROFILE[B.street.kind].walk > 0;
+    const [wa, wb] = [STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]];
+    const [pa, pb] = [pointAt(A, j.da), pointAt(B, j.db)];
+    const perp = (u: Pt): Pt => [-u[1], u[0]];
+    if (ea !== eb) {
+      // A T: the stem ends on the road that passes through
+      const [E, ie, it, de, we, wt, pe, pt] = ea ? ([A, j.a, j.b, j.da, wa, wb, pa, pb] as const) : ([B, j.b, j.a, j.db, wb, wa, pb, pa] as const);
+      const atStart = de < END;
+      // (the stem's way, leading away from the junction)
+      const ue: Pt = atStart ? pe.dir : [-pe.dir[0], -pe.dir[1]];
+      const ne = perp(ue);
+      const nt = perp(pt.dir);
+      const st = Math.sign(nt[0] * ue[0] + nt[1] * ue[1]) || 1;
+      const kerbT: Pt = [pt.p[0] + nt[0] * st * (wt / 2), pt.p[1] + nt[1] * st * (wt / 2)];
+      if (walks)
+        for (const s of [-1, 1]) {
+          const kerbE: Pt = [pe.p[0] + ne[0] * s * (we / 2), pe.p[1] + ne[1] * s * (we / 2)];
+          const along = Math.sign(pt.dir[0] * ne[0] * s + pt.dir[1] * ne[1] * s) || 1;
+          corner(kerbE, ue, kerbT, [pt.dir[0] * along, pt.dir[1] * along], j.rise, [ie, it]);
+        }
+      // The stem gives way: its stop line stands back from the through road's kerb
+      const back = wt / 2 + STOP_BACK;
+      if (E.length > back * 2 + 4) stops.push({ line: ie, d: atStart ? back : E.length - back, way: atStart ? -1 : 1 });
+    } else {
+      // A crossing: a corner in each quarter
+      const [na, nb] = [perp(pa.dir), perp(pb.dir)];
+      if (walks)
+        for (const sa of [-1, 1])
+          for (const sb of [-1, 1]) {
+            const kerbA: Pt = [pa.p[0] + na[0] * sa * (wa / 2), pa.p[1] + na[1] * sa * (wa / 2)];
+            const kerbB: Pt = [pb.p[0] + nb[0] * sb * (wb / 2), pb.p[1] + nb[1] * sb * (wb / 2)];
+            const alongA = Math.sign(pa.dir[0] * nb[0] * sb + pa.dir[1] * nb[1] * sb) || 1;
+            const alongB = Math.sign(pb.dir[0] * na[0] * sa + pb.dir[1] * na[1] * sa) || 1;
+            corner(kerbA, [pa.dir[0] * alongA, pa.dir[1] * alongA], kerbB, [pb.dir[0] * alongB, pb.dir[1] * alongB], j.rise, [j.a, j.b]);
+          }
+      // The narrower gives way, each side of the crossing; both when they're alike
+      for (const [L, i, d, wo] of [
+        [A, j.a, j.da, wb],
+        [B, j.b, j.db, wa],
+      ] as const) {
+        const mine = STREET_WIDTH[L.street.kind];
+        if (mine > wo || closed(L)) continue;
+        const back = wo / 2 + STOP_BACK;
+        if (d - back > 2) stops.push({ line: i, d: d - back, way: 1 });
+        if (d + back < L.length - 2) stops.push({ line: i, d: d + back, way: -1 });
+      }
+    }
+  }
+  return { corners, stops };
+}
 
 /** Street lamps: how far apart along a road, by its kind (none down a lane, a path or a channel), and how high the lamp's head is */
 export const LAMP_EVERY: Partial<Record<StreetKind, number>> = { motorway: 26, avenue: 20, street: 22 };
