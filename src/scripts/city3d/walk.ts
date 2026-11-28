@@ -240,6 +240,8 @@ function lazyMenu<T extends object>(opens: (keyof T & string)[], load: () => Pro
 const STILL_GAZE = { yaw: 0, pitch: 0 };
 /** His size: everyone's (skeleton.ts `FIGURE_SCALE`) */
 const SCALE = FIGURE_SCALE;
+/** The camera's pitch flattened to under a low ceiling in the house (`flat`) */
+const FLAT_PITCH = 0.05;
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
 const HAND_ON = 0.35;
 /** The quick swap's fade out (ms), as fast travel's */
@@ -531,6 +533,8 @@ export function createWalk(d: WalkDeps) {
   const homeZoom = () => (innerHeight > innerWidth ? WALK_ZOOM.upright : WALK_ZOOM.wide);
   let zoom = homeZoom();
   let camDist = zoom;
+  /** How far the camera has flattened under a low ceiling in the house (0 not, 1 level behind him: below) */
+  let flat = 0;
   let firstPerson = false;
   let aim = false;
   /** Aiming right now: held aim, or the sight brought up by firing (Aim when firing) */
@@ -3030,7 +3034,19 @@ export function createWalk(d: WalkDeps) {
     // (down below ground the camera keeps low behind him, under the roof, instead of pinned to his head: underground.ts)
     // (and on the den's steps under the house's stair: home.ts `onDenSteps()`)
     const lowRoof = !firstPerson && ((pos.y < UNDER_DOWN && UNDER.inZone(pos.x, pos.z) && UNDER.roofed(pos.x, pos.z)) || onDenSteps(pos.x, pos.z, pos.y));
-    const camPitch = firstPerson ? pitch : lowRoof ? THREE.MathUtils.clamp(pitch, -0.12, 0.1) : Math.max(pitch, -0.12);
+    let camPitch = firstPerson ? pitch : lowRoof ? THREE.MathUtils.clamp(pitch, -0.12, 0.1) : Math.max(pitch, -0.12);
+    // (in the house, under a ceiling close over his head (climbing the stair into the well's edge), the camera rising
+    // behind him met it at once and squashed into him: where a level camera has clearly more room it eases down to
+    // that, under the ceiling, and back up as the room opens)
+    let flatWant = 0;
+    if (!firstPerson && camPitch > FLAT_PITCH && inHouse(pos.x, pos.z, pos.y)) {
+      offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
+      const high = cameraRoom(pivot, offset, zoom, 0.35, 0.5);
+      offset.set(Math.sin(yaw) * Math.cos(FLAT_PITCH), Math.sin(FLAT_PITCH), Math.cos(yaw) * Math.cos(FLAT_PITCH));
+      if (cameraRoom(pivot, offset, zoom, 0.35, 0.5) > high + 0.3) flatWant = 1;
+    }
+    flat += (flatWant - flat) * damp(5, dt);
+    if (camPitch > FLAT_PITCH) camPitch += (FLAT_PITCH - camPitch) * flat;
     offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
     const want = firstPerson ? 0 : zoom * (aimNow ? 0.62 : 1);
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)
