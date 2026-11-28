@@ -31,6 +31,7 @@ import {
 import { DOORS, SOLIDS } from '../src/scripts/city3d/solids';
 import { CAR_FREE, CORE_ROADS, LANE, carFree } from '../src/scripts/city3d/layout';
 import { PLAN, distToStreet, inPoly, onSlab } from '../src/scripts/city3d/streetplan';
+import type { Street } from '../src/scripts/city3d/streetplan';
 import { DUMMIES } from '../src/scripts/city3d/combat-sim';
 import { overlaps, pointIn } from './world';
 
@@ -193,7 +194,7 @@ test('lamps along the diagonals stand on the sidewalk', () => {
   assert.ok(DIAGONAL_LAMPS.length >= 12);
   // (measured from each diagonal's centre line: the south-west one is a promenade now, no street, its lamps lining it
   // from its triangles' sidewalks: docs/emporium-plan.md Phase 1)
-  const diags = DIAGONALS.map((d) => ({ id: d.id, kind: 'street' as const, pts: [d.from, d.to], half: LANE, lanes: 1 }));
+  const diags = DIAGONALS.map((d) => ({ id: d.id, kind: 'street', pts: [d.from, d.to], half: LANE, lanes: 1 }) as Street);
   for (const l of DIAGONAL_LAMPS) {
     assert.ok(onSlab(PLAN, l.at), `lamp at ${l.at} is off the sidewalk`);
     const d = Math.min(...diags.map((s) => distToStreet(s, l.at)));

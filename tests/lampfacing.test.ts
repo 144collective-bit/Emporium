@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
+import type { Street } from '../src/scripts/city3d/streetplan';
 import { PARK_LAMPS } from '../src/scripts/city3d/westlake';
 import { SQUARE_LAMPS } from '../src/scripts/city3d/civic';
 import { CREST_LAMPS } from '../src/scripts/city3d/crestmont';
@@ -31,11 +32,16 @@ import { AIRPORT_LAMPS, DECK_LAMPS as AIR_DECK } from '../src/scripts/city3d/air
 import { KART_LAMPS } from '../src/scripts/city3d/kartfacility';
 import { RING_LAMPS, PARK_SIDE_LAMPS, MALL_SIDE_LAMPS } from '../src/scripts/city3d/ringstreet';
 import { UPTOWN_LAMPS } from '../src/scripts/city3d/uptown';
-import { DIAGONAL_LAMPS } from '../src/scripts/city3d/downtown';
+import { DIAGONALS, DIAGONAL_LAMPS } from '../src/scripts/city3d/downtown';
+import { LANE } from '../src/scripts/city3d/layout';
 import { AIRBASE_LAMPS } from '../src/scripts/city3d/airbase';
 const lists: Record<string, readonly (readonly unknown[])[]> = { PARK_LAMPS, SQUARE_LAMPS, CREST_LAMPS, SUN_LAMPS, SUN_PLACE_LAMPS, DOCK_LAMPS, STRIP_LAMPS, VIA_DECK, RAMP_LAMPS, SWING_LAMPS, ENDS_LAMPS, RURAL_LAMPS, AIRBASE_LAMPS, LOT9_LAMPS, SF_PARK, SF_LAMPS, GARDEN_LAMPS, PLAZA_LAMPS, TERRACE_LAMPS, EDGE_LAMPS, MALL_LAMPS, NORTH_LAMPS, PARK_EDGE, STADIUM_LAMPS, AIRPORT_LAMPS, AIR_DECK, KART_LAMPS, RING_LAMPS, PARK_SIDE_LAMPS, MALL_SIDE_LAMPS, UPTOWN_LAMPS, DIAGONAL: DIAGONAL_LAMPS.map((l) => [l.at[0], l.at[1], l.ry]) };
 const NEAR = 3;
-const streets = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp');
+const streets = [
+  ...PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp'),
+  // (the south-west diagonal's promenade, no street now but what its lamps light: docs/emporium-plan.md Phase 1)
+  ...DIAGONALS.filter((d) => d.walk).map((d) => ({ id: d.id, kind: 'street', pts: [d.from, d.to], half: LANE, lanes: 0 }) as Street),
+];
 
 test('every street lamp by a street reaches out over it, not back off it', () => {
   let checked = 0;
