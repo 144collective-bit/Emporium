@@ -75,7 +75,8 @@ keep it up to date when what it describes changes.
     it). The sign atlas (`SIGN_ATLAS` in infill.ts) lays the boards two
     to a row and the blades in rows of 14, growing with the list.
     The owner's three shops, `NAMED_SHOPS`, are spread out: Crypto Coffee
-    (west of the Emporium, café tables), Dave's Validator (north-east
+    (west of the Emporium, café tables: cleared with the centre block for the
+    Emporium complex, its sign kept), Dave's Validator (north-east
     triangle, a tech store with a dish) and the Golden Crumpet (south-west
     triangle, a bakery), each with a neon icon. They're signs only, not
     places, for now.
@@ -104,11 +105,25 @@ keep it up to date when what it describes changes.
     `tests/facade.test.ts`: `PANES`, `baysOf()`, `windowsOf()`), which the
     atlas's painter reads too: change an opening there, never in one of
     the two.
+  - **The Emporium complex's ground** (`docs/emporium-plan.md` Phase 1, the
+    owner's call, 2026-11-28): `ns1` and `ns2` between `ew1` and `ew2`, and
+    `ew2` between them, are closed to cars (layout.ts `CAR_FREE`, `carFree()`;
+    the pieces past them are `ns1p`, `ns2p`, `ew2p`), and the west, centre and
+    east blocks and the square are one block, `mid` (`MID_POLY`, a T), with
+    bollards at its eight ways in (`PLAZA_BOLLARDS`). The south-west diagonal is
+    a promenade, its own block `prom` (`PROMENADE_POLY`; `CAR_DIAGONALS` are the
+    two cars drive). The centre block's infill rows are cleared
+    (`CLEARED_ZONES`), taken out after `fill()` lays them so every other
+    block's buildings are unchanged; Crypto Coffee and the GM water tower went
+    with them (`WATER_TOWER` is null). The old Emporium and the side blocks'
+    places still stand until the complex's later phases.
   - The hangout square (`SQUARE`) is the whole south block, a block from the
-    Emporium: an open plaza (the owner had the stage and its screen taken
+    Emporium (the foot of the complex's T now; still the hangout plaza,
+    `HANGOUT_POLY`): an open plaza (the owner had the stage and its screen taken
     out; don't put them back), with the fountain, benches facing it, kiosks,
     planters, string lights criss-crossing over it and a crowd.
-  - The GM water tower stands on an infill roof (`WATER_TOWER`). The
+  - The GM water tower stood on an infill roof (`WATER_TOWER`, gone with the
+    centre block's rows). The
     target-practice dummies in the old park now stand in the north-west
     pocket park (`PRACTICE`).
   - Footprints are `DOWNTOWN_SOLIDS` in `solids.ts`; tested in

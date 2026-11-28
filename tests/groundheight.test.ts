@@ -241,8 +241,9 @@ test('every layer answers alone where it stands, and nowhere on the open street 
       continue;
     }
     assert.notEqual(L.at(w[0], w[1], w[2], g(w[0], w[1])), null, `${L.id} answers nothing at its own spot`);
-    // (the open street downtown, the Emporium's block's south side: nothing but the street)
-    assert.equal(L.at(30, 44.5, 0, g(30, 44.5)), null, `${L.id} answers on the street`);
+    // (the open street downtown, the Emporium complex's north side: nothing but the street. Its south side was this
+    // until it became the complex's plaza, docs/emporium-plan.md Phase 1)
+    assert.equal(L.at(30, 16.5, 0, g(30, 16.5)), null, `${L.id} answers on the street`);
   }
   KARTS2.surfaceAt = null;
   // A verge: somewhere along the first one's line
@@ -250,7 +251,9 @@ test('every layer answers alone where it stands, and nowhere on the open street 
   let found = false;
   for (let x = EXT[0]; x < EXT[1] && !found; x += 2) for (let z = EXT[0]; z < EXT[1] && !found; z += 2) if (vergeY(x, z) > 0) found = vg.at(x, z, 0, g(x, z)) !== null;
   assert.ok(found, 'the verge layer answers on a bank');
-  assert.equal(baseAt(30, 44.5).base, STREET);
+  assert.equal(baseAt(30, 16.5).base, STREET);
+  // (and the plaza over the closed street is the slab's)
+  assert.equal(baseAt(30, 43).base, SLAB);
 });
 
 test('the order resolves the overlaps: a deck over the water, the tunnel under the highway, the mall and Liberty by height, the flyover over the track', () => {

@@ -12,8 +12,8 @@
  *
  * Coordinates are world units on the ground: [x, z].
  */
-import { BRIDGED_NS, BS, CORE_ROADS, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RIVER, RING_HI, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, ewStreet, nsRuns, nsStreet, type Road } from './layout';
-import { ALLEYS, BLOCKS_DT, DIAGONALS, LANES } from './downtown';
+import { BRIDGED_NS, BS, CAR_FREE, CORE_ROADS, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RIVER, RING_HI, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, ewStreet, nsRuns, nsStreet, type Road } from './layout';
+import { ALLEYS, ALLEYS_CLEARED, BLOCKS_DT, CAR_DIAGONALS, HANGOUT_POLY, LANES } from './downtown';
 import { BENDS, BEND_KERBS, OUTER_BLOCKS, OUTER_PARKS, OUTER_SQUARES, PADS } from './outer';
 import { AIRPORT_AREAS, AIRPORT_CROSSINGS, AIRPORT_STREETS, GA_CROSSINGS, GA_ROAD, GA_STREETS, ROAD } from './airfield';
 import { HALF as HARBOUR_HALF, HARBOUR_STREET } from './harbour';
@@ -344,15 +344,19 @@ export function gridStreets(): Street[] {
     ...NS_ROADS.flatMap((r, i): Street[] => {
       const s = (id: string, z0: number, z1: number): Street => ({ id, kind: kindOf(r), pts: [[r.c, z0], [r.c, z1]], half: r.half, lanes: r.lanes });
       const top = i in SHORT_NS ? Math.min(...crossingsOf(parkway, 0, r.c).map((p) => p[1])) : e0;
-      return BRIDGED_NS.includes(i) ? [s(`ns${i}`, top, e1)] : [s(`ns${i}`, top, RING_HI), s(`ns${i}s`, SOUTH_ROAD, e1)];
+      // (the cross streets stop either side of the Emporium's plaza, and the piece past it is `ns<i>p`: layout.ts
+      // CAR_FREE, docs/emporium-plan.md Phase 1)
+      const north = (z1: number): Street[] => (i in CAR_FREE.ns ? [s(`ns${i}`, top, CAR_FREE.ns[i][0]), s(`ns${i}p`, CAR_FREE.ns[i][1], z1)] : [s(`ns${i}`, top, z1)]);
+      return BRIDGED_NS.includes(i) ? north(e1) : [...north(RING_HI), s(`ns${i}s`, SOUTH_ROAD, e1)];
     }),
     // (and downtown's two small east-west roads stop at the Parkway's east side and start again past the Strip, its
     // boulevard between: `STRIP_GAP`, strip.ts)
     ...EW_ROADS.flatMap((r, i): Street[] => {
       const s = (id: string, x0: number, x1: number): Street => ({ id, kind: kindOf(r), pts: [[x0, r.c], [x1, r.c]], half: r.half, lanes: r.lanes });
-      if (!(i in STRIP_GAP)) return [s(`ew${i}`, e0, e1)];
-      const west = Math.max(...crossingsOf(parkway, 1, r.c).map((p) => p[0]));
-      return [s(`ew${i}`, e0, west), s(ewStreet(i, e1), STRIP_GAP[i][1], e1)];
+      const west = i in STRIP_GAP ? Math.max(...crossingsOf(parkway, 1, r.c).map((p) => p[0])) : e1;
+      // (...and the south one either side of it, `ew<i>p` past it)
+      const runs: Street[] = i in CAR_FREE.ew ? [s(`ew${i}`, e0, CAR_FREE.ew[i][0]), s(`ew${i}p`, CAR_FREE.ew[i][1], west)] : [s(`ew${i}`, e0, west)];
+      return i in STRIP_GAP ? [...runs, s(ewStreet(i, e1), STRIP_GAP[i][1], e1)] : runs;
     }),
   ];
 }
@@ -361,7 +365,7 @@ export function gridStreets(): Street[] {
 export function gridCrossings(): Crossing[] {
   const out: Crossing[] = [];
   NS_ROADS.forEach((nr, i) =>
-    EW_ROADS.forEach((er, j) => out.push({ id: `x${i}-${j}`, at: [nr.c, er.c], streets: [nsStreet(i, er.c), `ew${j}`], lights: CORE_ROADS.includes(nr.c) && CORE_ROADS.includes(er.c) }))
+    EW_ROADS.forEach((er, j) => out.push({ id: `x${i}-${j}`, at: [nr.c, er.c], streets: [nsStreet(i, er.c), ewStreet(j, nr.c)], lights: CORE_ROADS.includes(nr.c) && CORE_ROADS.includes(er.c) }))
   );
   return out;
 }
@@ -421,7 +425,7 @@ export const RING_MEETS: { id: string; at: Pt; street: string; along: 0 | 1 }[] 
 export function cityPlan(): StreetPlan {
   const streets = gridStreets();
   const crossings = gridCrossings();
-  for (const d of DIAGONALS) {
+  for (const d of CAR_DIAGONALS) {
     streets.push({ id: d.id, kind: 'street', pts: [d.from, d.to], half: LANE, lanes: 1 });
     // Each end is a crossing of the grid already (a ring corner, a cross-street junction)
     for (const end of [d.from, d.to]) crossings.find((c) => c.at[0] === end[0] && c.at[1] === end[1])!.streets.push(d.id);
@@ -430,7 +434,7 @@ export function cityPlan(): StreetPlan {
   for (const b of BENDS) {
     streets.push({ id: b.id, kind: 'street', pts: b.pts, half: LANE, lanes: 1 });
     NS_ROADS.forEach((r, i) => crossingsOf(b.pts, 0, r.c).forEach((at, k) => crossings.push({ id: `${b.id}-ns${i}-${k}`, at, streets: [nsStreet(i, at[1]), b.id], lights: false })));
-    EW_ROADS.forEach((r, i) => crossingsOf(b.pts, 1, r.c).forEach((at, k) => crossings.push({ id: `${b.id}-ew${i}-${k}`, at, streets: [`ew${i}`, b.id], lights: false })));
+    EW_ROADS.forEach((r, i) => crossingsOf(b.pts, 1, r.c).forEach((at, k) => crossings.push({ id: `${b.id}-ew${i}-${k}`, at, streets: [ewStreet(i, at[0]), b.id], lights: false })));
   }
   // The airport's drive off the south bank avenue east of the highway, and the forecourt's one-way loop off its end, up
   // over the departures deck and back (airfield.ts)
@@ -539,7 +543,8 @@ export function cityPlan(): StreetPlan {
           [(x0 + x1) / 2, z0],
           [(x0 + x1) / 2, z1],
         ];
-    streets.push({ id: `alley${i}`, kind: 'alley', pts, half: (alongX ? z1 - z0 : x1 - x0) / 2, lanes: 0 });
+    // (named as they were before the centre block's went: docs/emporium-plan.md Phase 1)
+    streets.push({ id: `alley${i + ALLEYS_CLEARED}`, kind: 'alley', pts, half: (alongX ? z1 - z0 : x1 - x0) / 2, lanes: 0 });
   });
   const inside = (b: { poly: Pt[] }, [x, z]: [number, number]) => inPoly(b.poly, [x + BS / 2, z + BS / 2]);
   const blocks: Block[] = [
@@ -547,7 +552,7 @@ export function cityPlan(): StreetPlan {
       const places = Object.entries(SPOT_OF)
         .filter(([k]) => inside(b, SEATS[k]))
         .map(([, id]) => id);
-      const use: BlockUse = b.use === 'infill' ? 'plain' : b.use;
+      const use: BlockUse = b.use === 'infill' || b.use === 'promenade' ? 'plain' : b.use;
       return { id: `dt-${b.id}`, poly: b.poly, use, places: places.length ? places : undefined, walk: WALK_W };
     }),
     // The outer blocks, named after their first plot (or lot), every pad on them listed
@@ -587,6 +592,8 @@ export function cityPlan(): StreetPlan {
   ];
   const plazas: Plaza[] = [
     ...BLOCKS_DT.filter((b) => b.use === 'plaza' || b.use === 'park').map((b): Plaza => ({ id: b.id, kind: b.use === 'plaza' ? 'hangout' : 'park', poly: b.poly })),
+    // (the hangout square, the foot of the Emporium complex's block: docs/emporium-plan.md)
+    { id: 's', kind: 'hangout', poly: HANGOUT_POLY },
     ...OUTER_SQUARES.map((q): Plaza => ({ id: `square-${q.id}`, kind: 'square', poly: square(q.rect[0], q.rect[1], q.rect[2] - q.rect[0], q.rect[3] - q.rect[1]) })),
     ...OUTER_PARKS.map((q): Plaza => ({ id: `park-${q.id}`, kind: 'park', poly: square(q.rect[0], q.rect[1], q.rect[2] - q.rect[0], q.rect[3] - q.rect[1]) })),
   ];

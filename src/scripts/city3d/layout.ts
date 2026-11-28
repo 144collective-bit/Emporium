@@ -134,7 +134,19 @@ export const SHORT_NS: Record<number, number> = { 1: -39, 2: -39 };
 /** ...and where the south's two side streets end, bent in to the re-laid estate (docs/south-plan.md Phase 1b, the
  * owner's pick: ns1s into Endswood Road, ns2s into Marsh Lane, south.ts; their straight runs end at their bends) */
 export const NS_SOUTH_END: Record<number, number> = { 1: 350, 2: 358 };
-export const nsRuns = (i: number, z: number) => (!(i in SHORT_NS) || z > SHORT_NS[i]) && (!(i in NS_SOUTH_END) || z <= NS_SOUTH_END[i]);
+/**
+ * The Emporium complex's car-free stretches (docs/emporium-plan.md Phase 1, the owner's call, 2026-11-28): downtown's
+ * two north-south cross streets between the east-west ones, and the south east-west one between them, paved into one
+ * plaza with the hangout square. Each road's stretch (along it) is closed from crossing to crossing; the piece past it
+ * is a street of its own, `ns<i>p` / `ew<i>p` (`nsStreet()`, `ewStreet()`).
+ */
+export const CAR_FREE: { ns: Record<number, [number, number]>; ew: Record<number, [number, number]> } = {
+  ns: { 1: [CORE_ROADS[0], CORE_ROADS[1]], 2: [CORE_ROADS[0], CORE_ROADS[1]] },
+  ew: { 2: [CORE_ROADS[0], CORE_ROADS[1]] },
+};
+/** Is road `i` along `axis` closed to cars at `v` (along it), strictly between its stretch's crossings */
+export const carFree = (axis: 'ns' | 'ew', i: number, v: number) => i in CAR_FREE[axis] && v > CAR_FREE[axis][i][0] + 1e-6 && v < CAR_FREE[axis][i][1] - 1e-6;
+export const nsRuns = (i: number, z: number) => (!(i in SHORT_NS) || z > SHORT_NS[i]) && (!(i in NS_SOUTH_END) || z <= NS_SOUTH_END[i]) && !carFree('ns', i, z);
 /**
  * The Neon Mile (docs/strip-plan.md Phase 1, strip.ts): downtown's two small east-west roads (`ew1`, `ew2`) stop at
  * the Parkway's east side (x, a hair inside its line: streetplan.ts ends each exactly at its crossing) and start again
@@ -143,13 +155,13 @@ export const nsRuns = (i: number, z: number) => (!(i in SHORT_NS) || z > SHORT_N
 export const STRIP_EAST_X = 252;
 export const STRIP_GAP: Record<number, [number, number]> = { 1: [123.09, STRIP_EAST_X], 2: [123.96, STRIP_EAST_X] };
 /** Does east-west road `i` run at x (not across the Strip) */
-export const ewRuns = (i: number, x: number) => !(i in STRIP_GAP) || x <= STRIP_GAP[i][0] + 0.01 || x >= STRIP_GAP[i][1] - 1e-6;
+export const ewRuns = (i: number, x: number) => (!(i in STRIP_GAP) || x <= STRIP_GAP[i][0] + 0.01 || x >= STRIP_GAP[i][1] - 1e-6) && !carFree('ew', i, x);
 /** The plan's id for east-west road `i` at x (its east piece's, past the Strip) */
-export const ewStreet = (i: number, x: number) => (i in STRIP_GAP && x >= STRIP_GAP[i][1] - 1e-6 ? `ew${i}e` : `ew${i}`);
+export const ewStreet = (i: number, x: number) => (i in STRIP_GAP && x >= STRIP_GAP[i][1] - 1e-6 ? `ew${i}e` : i in CAR_FREE.ew && x >= CAR_FREE.ew[i][1] - 1e-6 ? `ew${i}p` : `ew${i}`);
 /** The Strip's boulevard (strip.ts): its line (z), half its paved width, its planted median's width */
 export const STRIP_BLVD = { z: 30, half: 5.4, median: 4 };
 /** The plan's id for north-south road `i` at z (its south half's, past the river, where it has no bridge) */
-export const nsStreet = (i: number, z: number) => (BRIDGED_NS.includes(i) || z < (RIVER[0] + RIVER[1]) / 2 ? `ns${i}` : `ns${i}s`);
+export const nsStreet = (i: number, z: number) => (BRIDGED_NS.includes(i) || z < (RIVER[0] + RIVER[1]) / 2 ? (i in CAR_FREE.ns && z >= CAR_FREE.ns[i][1] - 1e-6 ? `ns${i}p` : `ns${i}`) : `ns${i}s`);
 /** Roads running east-west, at these z (the south bank avenue only runs east-west) */
 export const EW_ROADS: Road[] = [avenue(RING_LO), ...CORE_ROADS.map(street), avenue(RING_HI), avenue(SOUTH_ROAD)];
 

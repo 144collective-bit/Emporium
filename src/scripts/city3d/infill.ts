@@ -22,7 +22,7 @@
  */
 import * as THREE from 'three';
 import { Batch, canvasTex, FONT_DISPLAY, fx, glowTex, lit, neon, PAL, rng, shadeHex, siteMat, toon } from './kit';
-import { ALLEYS, ALLEY_LAMPS, ALLEY_PIPES, ALLEY_PROPS, DIAGONALS, FLOOR, INFILL, LANES, NAMED_SHOPS, PARKS, SHOP_H, SIGNS, SQUARE, WATER_TOWER, bodyOf, stoopOf, type Infill, type Pt, type SignId } from './downtown';
+import { ALLEYS, ALLEY_LAMPS, ALLEY_PIPES, ALLEY_PROPS, DIAGONALS, FLOOR, INFILL, LANES, NAMED_SHOPS, PARKS, PLAZA_BOLLARDS, SHOP_H, SIGNS, SQUARE, WATER_TOWER, bodyOf, stoopOf, type Infill, type Pt, type SignId } from './downtown';
 import { CORE_ROADS, DOWNTOWN, LANE } from './layout';
 import { BALCONY_DOOR, CASEMENT_BANDS, CELL_W, COLS, LINTEL, PAIR_SASH, PANES, PX, DECK, DOOR_PAINTS, PX_H, PX_W, RECESS, RECESS_PANELS, ROWS, baysOf, deckLife, recessLife, sideOpen, styleOf, windowsOf, type Bays, type FacadeStyle } from './facade';
 import { SOLIDS } from './solids';
@@ -1935,7 +1935,7 @@ export function buildInfill(scene: THREE.Scene, crowd: Idle[], tick: (f: Tick) =
 
   LOW = low;
   for (const f of INFILL) building(b, f, crowd, low);
-  waterTower(b, WATER_TOWER);
+  if (WATER_TOWER) waterTower(b, WATER_TOWER);
 
   // The alleys', lanes' and pocket parks' dressing is too small to see from far away: near only (growth plan Phase 2)
   b.lod = 'near';
@@ -1953,6 +1953,11 @@ export function buildInfill(scene: THREE.Scene, crowd: Idle[], tick: (f: Tick) =
       cyl(b, 0.085, 0.06, x, S + 0.46, z, glow(PAL.warm), 8);
     }
     zigzag(a.box, S + 2.2);
+  }
+  // (and across the Emporium plaza's mouths, the same: docs/emporium-plan.md Phase 1)
+  for (const [x, z] of PLAZA_BOLLARDS) {
+    cyl(b, 0.08, 0.6, x, S, z, INK, 8, 0.09);
+    cyl(b, 0.085, 0.06, x, S + 0.46, z, glow(PAL.warm), 8);
   }
   for (const p of ALLEY_PROPS) {
     const [x0, z0, x1, z1] = p.box;

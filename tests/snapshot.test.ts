@@ -66,7 +66,7 @@ const layout = () =>
       lanes: LANES,
       parks: PARKS,
       square: SQUARE,
-      waterTower: WATER_TOWER.box,
+      waterTower: WATER_TOWER?.box ?? null,
       practice: PRACTICE,
     },
     outer: { parkway: PARKWAY, southside: SOUTHSIDE, squares: OUTER_SQUARES, parks: OUTER_PARKS },

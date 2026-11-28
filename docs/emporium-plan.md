@@ -3,7 +3,7 @@
 The owner's call (2026-11-28): "a large upgrade… a working arcade / entertainment center". Then, wider and taller:
 "make an entire futuristic complex. This will be the most important, detailed build in the city… a monument of glass
 and holograms." CLAUDE.md has long said the Emporium is to be upgraded later; this is that upgrade. Nothing is built
-until the owner signs off a phase; keep this plan up to date. Draft until the owner signs it off.
+until the owner signs off a phase; keep this plan up to date. The design signed off by the owner, 2026-11-28.
 
 ## The owner's answers (2026-11-28)
 
@@ -22,6 +22,7 @@ until the owner signs off a phase; keep this plan up to date. Draft until the ow
 | The four places on the side blocks | Into the complex: Drop 001 and the Workshop in the east tower's podium, the Vault and the post office in the west's. Same panels, prices unchanged |
 | The centre block's shops | All of them go (the hotels, offices, lofts, Crypto Coffee, Slice Pizza and its GM water tower, the 24/7 Mart, the Starlite Diner), and the side blocks' infill rows with them |
 | The way in | A grand glass front facing south over the plaza, with steps and a canopy; doors on every side |
+| The south-west diagonal | A promenade, closed to cars too: with the plaza its end had only hairpin turns left (asked in Phase 1) |
 | The order | The ground and the buildings first (walkable and empty), then the attractions a floor at a time |
 
 ## What stands today (the survey, 2026-11-28)
@@ -212,7 +213,7 @@ site plan) and `section.webp` (the three towers in section).
 
 ## The phases (each with the owner's sign-off)
 
-0. **The design** (this plan): the owner's answers, the survey, the site plan and the section. *To sign off.*
+0. **The design** (this plan): the owner's answers, the survey, the site plan and the section. *Signed off by the owner (2026-11-28).*
 1. **The ground:**
    - **The plaza:** the closed streets and the square paved as one plaza. The crossings are made T-junctions, and
      traffic, the crowd, the taxis, the drones' loop, the lamps and the solids are worked out again.
@@ -221,6 +222,38 @@ site plan) and `section.webp` (the three towers in section).
    - **Unchanged:** the infill elsewhere.
    - **The snapshot:** rewritten for these only.
    - Shots, draw calls and `?bench`.
+
+   *Built (2026-11-28), for the owner's sign-off:*
+   - **The car-free stretches:** layout.ts `CAR_FREE` (`ns1` and `ns2` from `ew1` to `ew2`, `ew2` from `ns1` to `ns2`)
+     with `carFree()`. The pieces past it are streets of their own, `ns1p`, `ns2p` and `ew2p` (`nsStreet()`,
+     `ewStreet()`), and the crossings are made T-junctions from them (streetplan.ts `gridStreets()`,
+     `gridCrossings()`).
+   - **The ground:** downtown.ts's west, centre and east blocks and the square are one block, `mid` (`MID_POLY`, a T
+     with a corner wherever the old blocks had one, so the crowd's crossings start where they did). The square is still
+     the hangout plaza (`HANGOUT_POLY`). world.ts cuts the closed stretches out of the asphalt, the centre lines and the
+     zebras (`plazaGap()`, `cutOut()`).
+   - **The bollards:** `PLAZA_BOLLARDS`, five across each of the eight ways in, solid, drawn as the alleys' are.
+   - **The promenade** (the owner's call when asked): the south-west diagonal (`walk` in `DIAGONALS`, `CAR_DIAGONALS`
+     the others) is a block of its own, `prom` (`PROMENADE_POLY`), from the ring's corner to the plaza's. Its lamps
+     still line it from its triangles' sidewalks.
+   - **The centre block's rows:** cleared (`CLEARED_ZONES`), taken out after they're laid, so every other block's
+     buildings, types and signs are as they were. That's checked against the snapshot: all 25 left are unchanged and
+     the 14 gone were all the centre block's. Crypto Coffee and the GM water tower (`WATER_TOWER`, null now) went with
+     them. Its two alleys went; the rest keep their names (`ALLEYS_CLEARED`).
+   - **Worked out again from the plan:** traffic (routes.ts), the lights, the crowd's walks and crossings, the taxis'
+     kerbs, the ground's height (the plaza is slab).
+   - **The snapshot** was rewritten for exactly these: `ns1`, `ns2` and `ew2` split, `ns1p`, `ns2p` and `ew2p` added,
+     `diag-sw` and the centre block's alleys, infill and water tower gone.
+   - **Still standing:** the old Emporium, the post office, the Vault, Drop 001 and the Workshop (Phase 2 and 3 take
+     them on).
+   - **The drones' first loop** still flies over the four cross streets at 4.4 (combat-sim.ts `DRONE_LOOPS`): to be
+     moved off the complex before the podiums rise (Phase 2).
+   - **Tests:**
+     - `tests/downtown.test.ts`: the plaza's streets closed to cars and on the slab, the promenade, the bollards'
+       gaps. The rest is restated for the cleared block.
+     - `tests/layout.test.ts`: roads off slabs, walked along where they run.
+     - `tests/streetplan.test.ts`, `tests/strip.test.ts`, `tests/routes.test.ts` and `tests/groundheight.test.ts`:
+       the split streets, the cars' diagonals, the open street now north of the complex.
 2. **The podiums and the dome:**
    - **Building:** the three glass podiums, the galleries across the streets, the grand front and the dome.
    - **The four places:** moved into the podiums (their doors and places; prices unchanged), and their old buildings

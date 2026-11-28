@@ -18,9 +18,9 @@ import { WALL, WALL_LAND, WALL_OUTER } from './wall';
 const RIVER_PAST = 30;
 import { Batch, canvasTex, flickerTogether, fx, glowMat, glowTex, lit, neon, PAL, rand, rng, siteMat, toon } from './kit';
 import { TOWER_ZEBRA, ZEBRA as COURT_ZEBRA } from './mall';
-import { BLOCKS, BRIDGED_NS, BS, CENTER_XZ, CORE_ROADS, DISTRICTS, DOWNTOWN, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RING_HI, RIVER, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, type Road } from './layout';
+import { BLOCKS, BRIDGED_NS, BS, CAR_FREE, CENTER_XZ, CORE_ROADS, carFree, DISTRICTS, DOWNTOWN, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RING_HI, RIVER, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, type Road } from './layout';
 import { PLAN, insetPoly, offsetLine, riverBridges, type Pt } from './streetplan';
-import { DIAGONALS, DIAGONAL_LAMPS } from './downtown';
+import { CAR_DIAGONALS, DIAGONAL_LAMPS } from './downtown';
 import { BENDS, BEND_REACH, KERB_RUNS, OUTSIDE, PADS, PROMENADE, offBridges, offFootbridge } from './outer';
 import { TILE, tileKey, tileOf, tilesIn } from './tiles';
 import { outskirtsTrees, wallPines } from './outskirts';
@@ -397,11 +397,24 @@ export const puddleMat = new THREE.MeshBasicMaterial({
 /** Where east-west road `i` doesn't run across the Strip (layout.ts STRIP_GAP): its lines stop short of the Parkway and the east road */
 const stripGap = (i: number): [number, number][] => (i in STRIP_GAP ? [[STRIP_GAP[i][0] - 2, STRIP_GAP[i][1] + 2]] : []);
 /**
+ * Where road `i` is closed to cars for the Emporium's plaza (layout.ts CAR_FREE, docs/emporium-plan.md Phase 1): from the
+ * kerb of the street crossing it at one end to the kerb of the one at the other (the plaza's slab lies over it)
+ */
+function plazaGap(axis: 'ew' | 'ns', i: number): [number, number][] {
+  const span = CAR_FREE[axis][i];
+  if (!span) return [];
+  const cross = (axis === 'ew' ? NS_ROADS : EW_ROADS).find((r) => Math.abs(r.c - span[0]) < 1e-6)!.half;
+  return [[span[0] + cross, span[1] - cross]];
+}
+/** Runs with the gaps taken out */
+const cutOut = (runs: [number, number][], gaps: [number, number][]): [number, number][] =>
+  gaps.reduce((rs, [g0, g1]) => rs.flatMap(([a0, a1]): [number, number][] => (g1 <= a0 || g0 >= a1 ? [[a0, a1]] : [...(g0 > a0 ? [[a0, g0] as [number, number]] : []), ...(g1 < a1 ? [[g1, a1] as [number, number]] : [])])), runs);
+/**
  * Where a grid road's town piece runs (along it): past it, out to the world's edge, it's a country road of its own
  * (rural.ts, docs/highway-plan.md Phase 7; rural3d.ts draws it)
  */
 function townRun(axis: 'ew' | 'ns', i: number): [number, number] {
-  const ids = axis === 'ew' ? [`ew${i}`, `ew${i}e`] : [`ns${i}`, `ns${i}s`];
+  const ids = axis === 'ew' ? [`ew${i}`, `ew${i}p`, `ew${i}e`] : [`ns${i}`, `ns${i}p`, `ns${i}s`];
   const vs = PLAN.streets.filter((s) => ids.includes(s.id)).flatMap((s) => s.pts.map((p) => (axis === 'ew' ? p[0] : p[1])));
   return [Math.min(...vs), Math.max(...vs)];
 }
@@ -418,7 +431,7 @@ function highwayGaps(axis: 'ew' | 'ns', i: number): [number, number][] {
   const road = `${axis}${i}`;
   // (an east-west road past the Strip is its east piece, `ew<i>e`: layout.ts STRIP_GAP)
   // (and a north-south road's south piece past the river, `ns<i>s`: its crossings broke nothing until docs/estate-plan.md Phase 2)
-  const mine = (id: string) => id === road || id === `${road}e` || id === `${road}s`;
+  const mine = (id: string) => id === road || id === `${road}e` || id === `${road}s` || id === `${road}p`;
   const gaps = PLAN.crossings
     .filter((c) => c.streets.some(mine) && c.streets.some((id) => id.startsWith('trench-') || id.startsWith('uptown-') || id.startsWith('mall-') || id.startsWith('crest-') || id.startsWith('docks-') || id.startsWith('sy-') || id.startsWith('strip-') || id.startsWith('sun-') || id.startsWith('ramp-') || id.startsWith('lot9-') || id.startsWith('ends-')))
     .flatMap((c): [number, number][] => {
@@ -1019,7 +1032,7 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
   // (downtown's two small east-west roads not across the Strip: layout.ts STRIP_GAP, strip.ts; its streets are strip3d.ts's)
   EW_ROADS.forEach((r, i) => {
     const [lo, hi] = townRun('ew', i);
-    for (const [a0, a1] of i in STRIP_GAP ? [[lo, STRIP_GAP[i][0]], [STRIP_GAP[i][1], hi]] : [[lo, hi]]) b.box(a0, 0, r.c - r.half, a1 - a0, 0.03, r.half * 2, asphalt);
+    for (const [a0, a1] of cutOut(i in STRIP_GAP ? [[lo, STRIP_GAP[i][0]], [STRIP_GAP[i][1], hi]] : [[lo, hi]], plazaGap('ew', i))) b.box(a0, 0, r.c - r.half, a1 - a0, 0.03, r.half * 2, asphalt);
   });
   // (the north-south roads with no bridge end at the bank avenues: river plan step 1)
   const bridged = (r: Road) => BRIDGED_NS.includes(NS_ROADS.indexOf(r));
@@ -1033,7 +1046,7 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
     } else {
       // (the short ones from the Parkway: docs/mall-plan.md)
       const top = SHORT_NS[NS_ROADS.indexOf(r)] ?? lo;
-      b.box(r.c - r.half, 0.002, top, r.half * 2, 0.03, RING_HI - top, asphalt);
+      for (const [a0, a1] of cutOut([[top, RING_HI]], plazaGap('ns', NS_ROADS.indexOf(r)))) b.box(r.c - r.half, 0.002, a0, r.half * 2, 0.03, a1 - a0, asphalt);
       b.box(r.c - r.half, 0.002, SOUTH_ROAD, r.half * 2, 0.03, hi - SOUTH_ROAD, asphalt);
     }
   }
@@ -1124,7 +1137,8 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
   }
 
   // Diagonals: asphalt wide enough to fill the corners where their sidewalks meet the cross streets' (the kerbs cover the rest)
-  for (const d of DIAGONALS) {
+  // (the cars' only: the south-west one is a promenade's slab now, docs/emporium-plan.md Phase 1)
+  for (const d of CAR_DIAGONALS) {
     const [ax, az] = d.from;
     const [bx, bz] = d.to;
     const len = Math.hypot(bx - ax, bz - az);
@@ -1271,26 +1285,28 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
   const lines = (r: Road) => (r.lanes === 1 ? [{ off: 0, yellow: true }] : [-1, 1].map((sd) => ({ off: sd * (MEDIAN / 2 + LANE), yellow: false })));
   for (const r of EW_ROADS)
     for (const { off, yellow } of lines(r))
-      for (const [a0, a1] of runsBetween(NS_ROADS, [...highwayGaps('ew', EW_ROADS.indexOf(r)), ...stripGap(EW_ROADS.indexOf(r)), ...ruralGaps('ew', EW_ROADS.indexOf(r))]))
+      for (const [a0, a1] of runsBetween(NS_ROADS, [...highwayGaps('ew', EW_ROADS.indexOf(r)), ...stripGap(EW_ROADS.indexOf(r)), ...ruralGaps('ew', EW_ROADS.indexOf(r)), ...plazaGap('ew', EW_ROADS.indexOf(r))]))
         for (let p = a0 + 0.4; p < a1 - 0.3; p += 1.1) (yellow ? dashes : whites).push(m.clone().compose(new THREE.Vector3(p, 0.036, r.c + off), q0, new THREE.Vector3(0.55, 0.01, 0.07)));
   for (const r of NS_ROADS)
     for (const { off, yellow } of lines(r))
-      for (const [a0, a1] of runsBetween(EW_ROADS, [...river(r), ...highwayGaps('ns', NS_ROADS.indexOf(r)), ...ruralGaps('ns', NS_ROADS.indexOf(r))]))
+      for (const [a0, a1] of runsBetween(EW_ROADS, [...river(r), ...highwayGaps('ns', NS_ROADS.indexOf(r)), ...ruralGaps('ns', NS_ROADS.indexOf(r)), ...plazaGap('ns', NS_ROADS.indexOf(r))]))
         for (let p = a0 + 0.4; p < a1 - 0.3; p += 1.1) (yellow ? dashes : whites).push(m.clone().compose(new THREE.Vector3(r.c + off, 0.038, p), q0, new THREE.Vector3(0.07, 0.01, 0.55)));
   for (const nr of NS_ROADS)
     for (const er of EW_ROADS) {
       // A diagonal coming in from one corner: no zebras on the two arms it crosses
-      const diag = DIAGONALS.map((d) => (d.from[0] === nr.c && d.from[1] === er.c ? d.to : d.to[0] === nr.c && d.to[1] === er.c ? d.from : null)).find(Boolean);
+      const diag = CAR_DIAGONALS.map((d) => (d.from[0] === nr.c && d.from[1] === er.c ? d.to : d.to[0] === nr.c && d.to[1] === er.c ? d.from : null)).find(Boolean);
       const sx = diag ? Math.sign(diag[0] - nr.c) : 0;
       const sz = diag ? Math.sign(diag[1] - er.c) : 0;
       // Across the east-west road, either side of the crossing
+      // (none on an arm into the Emporium's plaza: layout.ts CAR_FREE)
+      const [i, j] = [NS_ROADS.indexOf(nr), EW_ROADS.indexOf(er)];
       for (const side of [-1, 1])
-        if (side !== sx)
+        if (side !== sx && !carFree('ew', j, nr.c + side * 4))
           for (let k = er.c - er.half + 0.16; k < er.c + er.half - 0.1; k += 0.32) zebra.push(m.clone().compose(new THREE.Vector3(nr.c + side * (nr.half + 0.45), 0.04, k), q0, new THREE.Vector3(0.55, 0.01, 0.17)));
       // Across the north-south road (where it carries on: not over the river where there's no bridge)
       const ends = bridged(nr) ? 0 : er.c === RING_HI ? 1 : er.c === SOUTH_ROAD ? -1 : 0;
       for (const side of [-1, 1])
-        if (side !== sz && side !== ends)
+        if (side !== sz && side !== ends && !carFree('ns', i, er.c + side * 4))
           for (let k = nr.c - nr.half + 0.16; k < nr.c + nr.half - 0.1; k += 0.32) zebra.push(m.clone().compose(new THREE.Vector3(k, 0.042, er.c + side * (er.half + 0.45)), q0, new THREE.Vector3(0.17, 0.01, 0.55)));
     }
   // A dashed centre line round each bend, clear of the roads it crosses
@@ -1311,7 +1327,7 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
     }
   }
   // A dashed centre line down each diagonal, clear of the crossings at its ends
-  for (const d of DIAGONALS) {
+  for (const d of CAR_DIAGONALS) {
     const [ax, az] = d.from;
     const [bx, bz] = d.to;
     const len = Math.hypot(bx - ax, bz - az);

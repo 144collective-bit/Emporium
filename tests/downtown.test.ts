@@ -10,7 +10,9 @@ import {
   ALLEY_PROPS,
   BLOCKS_DT,
   BOLLARD_R,
+  DIAGONALS,
   DIAGONAL_LAMPS,
+  PLAZA_BOLLARDS,
   DINER_SIGNS,
   HOTEL_SIGNS,
   INFILL,
@@ -27,6 +29,7 @@ import {
   type Rect,
 } from '../src/scripts/city3d/downtown';
 import { DOORS, SOLIDS } from '../src/scripts/city3d/solids';
+import { CAR_FREE, CORE_ROADS, LANE, carFree } from '../src/scripts/city3d/layout';
 import { PLAN, distToStreet, inPoly, onSlab } from '../src/scripts/city3d/streetplan';
 import { DUMMIES } from '../src/scripts/city3d/combat-sim';
 import { overlaps, pointIn } from './world';
@@ -40,7 +43,8 @@ const corners = (b: Rect): [number, number][] => [
 const onBlock = (b: Rect) => BLOCKS_DT.some((k) => corners(b).every((p) => inPoly(k.poly, p)));
 
 test("infill: on its blocks, off the landmarks' lots, the lanes and each other, never near the Emporium's height", () => {
-  assert.ok(INFILL.length >= 30, 'downtown is packed');
+  // (the centre block's rows cleared for the Emporium complex: docs/emporium-plan.md Phase 1)
+  assert.ok(INFILL.length >= 20, 'downtown is packed');
   for (const f of INFILL) {
     assert.ok(f.box[0] < f.box[2] && f.box[1] < f.box[3], 'well formed');
     assert.ok(onBlock(f.box), `infill at ${f.box} is off its block`);
@@ -64,15 +68,17 @@ test("infill: on its blocks, off the landmarks' lots, the lanes and each other, 
   for (let i = 0; i < INFILL.length; i++) for (let j = i + 1; j < INFILL.length; j++) assert.ok(!overlaps(INFILL[i].box, INFILL[j].box), `infill ${i} and ${j} overlap`);
   // A few towers break the skyline, not a wall of them
   const towers = INFILL.filter((f) => f.h > 7);
-  assert.ok(towers.length >= 3 && towers.length <= 6, `${towers.length} towers`);
+  assert.ok(towers.length >= 1 && towers.length <= 6, `${towers.length} towers`);
   assert.ok(towers.every((f) => f.type === 'office' || f.type === 'hotel'));
 });
 
-test("your three shops: Crypto Coffee, Dave's Validator and the Golden Crumpet, once each, spread across downtown", () => {
+test("your shops: Dave's Validator and the Golden Crumpet, once each, spread across downtown (Crypto Coffee cleared with the centre block)", () => {
   assert.deepEqual(SIGNS.coffee.name, 'CRYPTO COFFEE');
   assert.deepEqual(SIGNS.validator.name, "DAVE'S VALIDATOR");
   assert.deepEqual(SIGNS.crumpet.name, 'GOLDEN CRUMPET');
-  const at = NAMED_SHOPS.map((id) => {
+  // (Crypto Coffee stood on the Emporium's block, cleared for the complex: the owner's call, docs/emporium-plan.md)
+  assert.equal(INFILL.filter((f) => f.sign === 'coffee').length, 0);
+  const at = NAMED_SHOPS.filter((id) => id !== 'coffee').map((id) => {
     const found = INFILL.filter((f) => f.sign === id);
     assert.equal(found.length, 1, id);
     assert.equal(found[0].type, 'shop');
@@ -97,7 +103,7 @@ test("your three shops: Crypto Coffee, Dave's Validator and the Golden Crumpet, 
 test('the hotels and diners take turns with their names: no two neighbours on a block face read the same (the polish plan, Phase 2)', () => {
   const hotels = INFILL.filter((f) => f.type === 'hotel');
   const diners = INFILL.filter((f) => f.type === 'diner');
-  assert.ok(hotels.length >= 2 && diners.length >= 2);
+  assert.ok(hotels.length >= 2 && diners.length >= 1);
   for (const f of hotels) assert.ok(HOTEL_SIGNS.includes(f.sign!), `${f.sign} on a hotel`);
   for (const f of diners) assert.ok(DINER_SIGNS.includes(f.sign!), `${f.sign} on a diner`);
   // No two hotels downtown share a name while the list has room for them all; the diners the same
@@ -113,11 +119,11 @@ test('the hotels and diners take turns with their names: no two neighbours on a 
       pairs++;
       assert.notEqual(a.sign, c.sign, `${SIGNS[a.sign!].name} twice side by side at ${a.box} and ${c.box}`);
     }
-  assert.ok(pairs >= 20, `${pairs} neighbouring pairs checked`);
+  assert.ok(pairs >= 12, `${pairs} neighbouring pairs checked`);
 });
 
 test('alleys run between buildings, walkable, with bollards that stop a car', () => {
-  assert.ok(ALLEYS.length >= 3);
+  assert.ok(ALLEYS.length >= 2);
   // The narrowest car you can drive (cars.ts: the City Hatch, 0.98 wide)
   const narrowest = 0.98;
   for (const a of ALLEYS) {
@@ -185,19 +191,61 @@ test('the hangout square: an open plaza, fountain, kiosks and benches inside it,
 
 test('lamps along the diagonals stand on the sidewalk', () => {
   assert.ok(DIAGONAL_LAMPS.length >= 12);
-  const diags = PLAN.streets.filter((s) => s.id.startsWith('diag'));
+  // (measured from each diagonal's centre line: the south-west one is a promenade now, no street, its lamps lining it
+  // from its triangles' sidewalks: docs/emporium-plan.md Phase 1)
+  const diags = DIAGONALS.map((d) => ({ id: d.id, kind: 'street' as const, pts: [d.from, d.to], half: LANE, lanes: 1 }));
   for (const l of DIAGONAL_LAMPS) {
     assert.ok(onSlab(PLAN, l.at), `lamp at ${l.at} is off the sidewalk`);
     const d = Math.min(...diags.map((s) => distToStreet(s, l.at)));
-    assert.ok(d > diags[0].half && d < diags[0].half + 0.8, `lamp at ${l.at} is ${d.toFixed(2)} from its diagonal`);
+    assert.ok(d > LANE && d < LANE + 0.8, `lamp at ${l.at} is ${d.toFixed(2)} from its diagonal`);
   }
 });
 
 test("every landmark's door is near a street a car can use (deliveries reach 9)", () => {
   const roads = PLAN.streets.filter((s) => s.lanes > 0);
-  for (const d of DOORS)
+  // (but the Emporium's and Drop 001's: their streets are the car-free plaza now, the owner's call, and their doors
+  // move into the complex's podiums, reached through the plaza's mouths: docs/emporium-plan.md Phases 1 to 3)
+  for (const d of DOORS.filter((q) => q.id !== 'emporium' && q.id !== 'shop'))
     assert.ok(
       roads.some((s) => distToStreet(s, [d.x, d.z]) < 9),
       `${d.id} is too far from a street`
     );
+});
+
+test("the Emporium's plaza (docs/emporium-plan.md Phase 1): its streets closed to cars, one slab, bollards at every way in", () => {
+  // No street a car drives runs on the closed stretches, and they're the complex's slab
+  const roads = PLAN.streets.filter((q) => q.lanes > 0);
+  for (const [i, [a, b]] of Object.entries(CAR_FREE.ns))
+    for (let z = a + LANE + 0.2; z < b - LANE - 0.2; z += 0.5) {
+      const at: [number, number] = [CORE_ROADS[Number(i) - 1], z];
+      assert.ok(carFree('ns', Number(i), z) && !roads.some((q) => distToStreet(q, at) < q.half), `a street at ${at}`);
+      assert.ok(onSlab(PLAN, at), `no slab at ${at}`);
+    }
+  for (const [i, [a, b]] of Object.entries(CAR_FREE.ew))
+    for (let x = a + LANE + 0.2; x < b - LANE - 0.2; x += 0.5) {
+      const at: [number, number] = [x, CORE_ROADS[Number(i) - 1]];
+      assert.ok(carFree('ew', Number(i), x) && !roads.some((q) => distToStreet(q, at) < q.half), `a street at ${at}`);
+      assert.ok(onSlab(PLAN, at), `no slab at ${at}`);
+    }
+  // The south-west diagonal is a promenade: no street down it, its middle on a slab end to end
+  const walk = DIAGONALS.find((d) => d.walk)!;
+  assert.ok(!PLAN.streets.some((q) => q.id === walk.id));
+  for (let t = 0.25; t < 0.8; t += 0.05) {
+    const at: [number, number] = [walk.from[0] + (walk.to[0] - walk.from[0]) * t, walk.from[1] + (walk.to[1] - walk.from[1]) * t];
+    assert.ok(onSlab(PLAN, at) && !roads.some((q) => distToStreet(q, at) < q.half), `the promenade at ${at}`);
+  }
+  // Bollards: five across each way in (six off the streets, two off the promenade's ends), on the slab, solid; the
+  // gaps between them narrower than any car (the City Hatch, 0.98 wide) and wider than Degen
+  assert.equal(PLAZA_BOLLARDS.length, 8 * 5);
+  for (const [x, z] of PLAZA_BOLLARDS) {
+    assert.ok(onSlab(PLAN, [x, z]), `bollard at ${x}, ${z} is off the slab`);
+    assert.ok(SOLIDS.some((q) => Math.abs((q[0] + q[2]) / 2 - x) < 1e-9 && Math.abs((q[1] + q[3]) / 2 - z) < 1e-9 && q[2] - q[0] <= BOLLARD_R * 2 + 1e-9), `bollard at ${x}, ${z} isn't solid`);
+  }
+  for (let k = 0; k < PLAZA_BOLLARDS.length; k += 5) {
+    const row = PLAZA_BOLLARDS.slice(k, k + 5);
+    for (let i = 1; i < row.length; i++) {
+      const gap = Math.hypot(row[i][0] - row[i - 1][0], row[i][1] - row[i - 1][1]) - BOLLARD_R * 2;
+      assert.ok(gap < 0.98 && gap > 0.17 * 2 + 0.05, `a gap of ${gap.toFixed(2)} at ${row[i]}`);
+    }
+  }
 });
