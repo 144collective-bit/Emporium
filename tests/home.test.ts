@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
-  HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
+  HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
   HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
 import { HALL_W, houseRooms } from '../src/scripts/city3d/homerooms';
@@ -337,12 +337,14 @@ test('he wakes sat on the sofa, its cushion under him, and stands up onto the wa
   assert.ok(Math.abs(Math.cos(m.face - (HOME_WAKE.yaw + Math.PI))) > 0.999);
   assert.ok(inRect(sofa.rect, m.seat!.x, m.seat!.z), 'the seat is on the sofa');
   assert.ok(SOFA_SEAT.h > 0.15 && SOFA_SEAT.h < sofa.h, 'on its cushion, under its back');
-  // On it, not in it (the owner's call, 2026-11-28): his hips over the cushion (0.22, home3d.ts furnish()) by a
+  // On it, not in it (the owner's calls, 2026-11-28): his hips over the cushion (home3d.ts furnish()) by a
   // thigh's half-thickness, as a bench's sitter's are; far enough in that his thighs (about 0.19) lie on it, his knees
   // just over its front edge, not so far his shins go into its front
   const s = seatMark(SOFA_SEAT, SLAB_Y);
   assert.ok(Math.abs(s.x - HOME_WAKE.x) < 1e-9 && Math.abs(s.z - HOME_WAKE.z) < 1e-9, 'still stands up onto HOME_WAKE');
-  assert.ok(s.seat!.y - SLAB_Y - 0.22 > 0.05 && s.seat!.y - SLAB_Y - 0.22 < 0.1, 'hips over the cushion, not in it');
+  assert.ok(s.seat!.y - SLAB_Y - SOFA_CUSHION > 0.05 && s.seat!.y - SLAB_Y - SOFA_CUSHION < 0.1, 'hips over the cushion, not in it');
+  // (and low enough that his feet reach the floor: his shins and feet hang about 0.25 under his hips)
+  assert.ok(SOFA_SEAT.h < 0.26, 'his feet on the floor');
   assert.ok(Math.abs(s.seat!.z - SOFA_SEAT.z) < 1e-9, 'square to the sofa');
   const toFront = s.seat!.x - sofa.rect[0];
   assert.ok(toFront > 0.1 && toFront < 0.19, `knees just over its front edge (hips ${toFront.toFixed(2)} in)`);

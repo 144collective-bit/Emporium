@@ -44,7 +44,7 @@ import { glow, METAL } from './infill';
 import { SHELF, type TrophySlot } from './hometrophies';
 import {
   BASE_CEIL, BASE_Y, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
-  HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS,
+  HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
 import { curtains } from './spawn';
@@ -1570,27 +1570,27 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // arm at its north end (the chaise turns its south end), on a dark plinth; cushions in cognac and cream
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
-    icube(b, [x0, z0, x1 - B, z1], S + 0.06, S + 0.22, SOFA);
+    icube(b, [x0, z0, x1 - B, z1], S + 0.06, S + SOFA_CUSHION, SOFA);
     icube(b, [x1 - B, z0, x1, z1], S + 0.06, S + h, SOFA);
-    icube(b, [x0, z0, x1 - B, z0 + 0.13], S + 0.06, S + 0.32, SOFA);
+    icube(b, [x0, z0, x1 - B, z0 + 0.13], S + 0.06, S + SOFA_CUSHION + 0.1, SOFA);
     b.detail(() => {
       // (the seat's cushions split in three, fine dark lines between them)
       for (let k = 1; k < 3; k++) {
         const z = z0 + 0.13 + ((z1 - z0 - 0.13) * k) / 3;
-        icube(b, [x0 + 0.02, z - 0.004, x1 - B, z + 0.004], S + 0.22, S + 0.223, INK);
+        icube(b, [x0 + 0.02, z - 0.004, x1 - B, z + 0.004], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.003, INK);
       }
       for (const [z, hex] of [[z0 + 0.35, COGNAC], [z0 + 0.72, CREAM], [z1 - 0.55, COGNAC]] as [number, string][])
-        icube(b, [x1 - B - 0.1, z - 0.16, x1 - B, z + 0.16], S + 0.22, S + 0.4, hex);
+        icube(b, [x1 - B - 0.1, z - 0.16, x1 - B, z + 0.16], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.18, hex);
     });
   } else if (kind === 'chaise') {
     // The chaise at the run's south end, reaching toward the media wall: its back along the south side, an arm at its
     // west end, a cream throw over it
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
-    icube(b, [x0, z0, x1, z1 - B], S + 0.06, S + 0.22, SOFA);
+    icube(b, [x0, z0, x1, z1 - B], S + 0.06, S + SOFA_CUSHION, SOFA);
     icube(b, [x0, z1 - B, x1, z1], S + 0.06, S + h, SOFA);
-    icube(b, [x0, z0, x0 + 0.13, z1 - B], S + 0.06, S + 0.32, SOFA);
-    b.detail(() => icube(b, [x0 + 0.25, z0 + 0.02, x0 + 0.55, z1 - B], S + 0.22, S + 0.232, CREAM));
+    icube(b, [x0, z0, x0 + 0.13, z1 - B], S + 0.06, S + SOFA_CUSHION + 0.1, SOFA);
+    b.detail(() => icube(b, [x0 + 0.25, z0 + 0.02, x0 + 0.55, z1 - B], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.012, CREAM));
   } else if (kind === 'armchair') {
     // A cognac leather armchair under the front window, turned to the room: its back to the window, arms, brass feet
     icube(b, [x0 + 0.08, z0 + 0.16, x1 - 0.08, z1], S + 0.07, S + 0.24, COGNAC);

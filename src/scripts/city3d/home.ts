@@ -604,14 +604,16 @@ export function stairRails(y: number): Rect[] {
 const SEAT_X = rx0 + 3.26;
 const SEAT_Z = rz0 + 2.2;
 export const HOME_WAKE = { x: SEAT_X - 0.33, z: SEAT_Z, yaw: Math.PI / 2 };
+/** The lounge's corner sofa's seat cushion, over the floor (home3d.ts `furnish()` draws it and the chaise's at this) */
+export const SOFA_CUSHION = 0.17;
 /**
  * The sofa as a seat (moments.ts `seatMark()`: a bench's mark, `ry` the way the sitter faces, 0 south; he stands up
  * onto `HOME_WAKE`, `MOMENT.stand.bench` in front of it): his hips `h` over the floor, a thigh's half-thickness over
- * its cushion (0.22, home3d.ts `furnish()`), and `back` behind the mark: there, so his thighs (about 0.19) lie on the
- * cushion with his knees over its front edge (the owner's call, 2026-11-28: he was sunk into the cushion, his hips
- * level with its top and his legs in its front). His feet hang a touch over the floor: it's a deep sofa
+ * its cushion, and `back` behind the mark: there, so his thighs (about 0.19) lie on the cushion with his knees over
+ * its front edge. The owner's calls, 2026-11-28: he was sunk into the cushion, his hips level with its top and his
+ * legs in its front, so he was raised onto it; then the seat came down (it was 0.22) so his feet reach the floor
  */
-export const SOFA_SEAT = { x: SEAT_X, z: SEAT_Z, ry: -Math.PI / 2, h: 0.29, back: 0 };
+export const SOFA_SEAT = { x: SEAT_X, z: SEAT_Z, ry: -Math.PI / 2, h: SOFA_CUSHION + 0.07, back: 0 };
 
 /**
  * The room's windows (home3d.ts draws them: the front one over the sofa, the one east of the front door over the
