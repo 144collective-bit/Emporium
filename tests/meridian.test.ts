@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK, DISTRICT_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, curveOf, districtAt, groundAt, groundOf, inMap, inPoly, inWater, lengthOf, shoreOf, type CityMap, type Pt } from '../src/scripts/city3d/citymap';
-import { CENTRE, CIRCUS_R, GROW, HUBS, PORT_MERIDIAN, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
+import { CENTRE, CIRCUS_R, DOCK, GROW, HUBS, PORT_MERIDIAN, ROW, RULES, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { cityAsked, cityOf, destinations } from '../src/scripts/city3d/cities';
 import { nearestOn } from '../src/scripts/city3d/mapedit';
 import { roadsOf } from '../src/scripts/city3d/maproads';
@@ -158,7 +158,9 @@ test('the roundabouts: a few, off-centre, and roads join them rather than cross 
 
 // The small streets' rules (the owner on a web that crossed itself at shallow angles and doubled back: "messy road
 // design... this is the foundation of the city so it has to be right"). Each is held on the finished map.
-const small = map.streets.map((s, i) => [s, i] as const).filter(([s]) => s.id.startsWith('st-'));
+/** Every grown street (the city's `st-`, Lantern Row's `row-`, the port's `dock-`), and the rules it was laid by */
+const rulesOf = (id: string) => RULES[id.split('-')[0]];
+const small = map.streets.map((s, i) => [s, i] as const).filter(([s]) => /^(st|row|dock)-\d+$/.test(s.id));
 /** The way a line runs at its nearest point to p (a unit vector) */
 function wayAt(line: Pt[], p: Pt): Pt {
   let best = 1;
@@ -174,14 +176,21 @@ const angle = (a: Pt, b: Pt) => (Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[
 /** The other ground roads a small street's point is on (within a road's half width) */
 const roadsAt = (p: Pt, but: number) => roadsOnly.filter(([o, j]) => j !== but && o.level === 0 && o.to === undefined && o.kind !== 'channel' && nearestOn(curves[j], p).d < 1.2);
 
-test('small streets: plenty of them, across the city', () => {
-  assert.ok(small.length >= 100, `${small.length} small streets`);
-  assert.ok(small.length <= GROW.most);
-  // (the port and most of Lantern Row have few yet: their yard roads and lanes are a step of their own)
-  for (const [kind, least] of [['towers', 40], ['industry', 12]] as const) {
+test('small streets: plenty of them, in every built part of the city', () => {
+  const by = (prefix: string) => small.filter(([s]) => s.id.startsWith(`${prefix}-`)).length;
+  assert.ok(by('st') >= 100, `${by('st')} city streets`);
+  assert.ok(by('row') >= 25, `${by('row')} lanes in Lantern Row`);
+  assert.ok(by('dock') >= 16, `${by('dock')} yard roads in the port`);
+  assert.ok(by('st') <= GROW.most && by('row') <= ROW.most && by('dock') <= DOCK.most);
+  assert.ok(map.streets.length <= 600);
+  for (const [kind, least] of [['towers', 40], ['industry', 12], ['oldtown', 25], ['port', 16]] as const) {
     const n = small.filter(([s]) => s.pts.some((p) => districtAt(map, p)?.kind === kind)).length;
     assert.ok(n >= least, `${kind} has ${n}`);
   }
+  // Lantern Row is the densest: its blocks are the shortest
+  assert.ok(ROW.gaps[0] < DOCK.gaps[0] && DOCK.gaps[0] < GROW.gaps[0]);
+  // Its lanes are lanes and footways; the port's are streets and lanes
+  assert.ok(small.filter(([s]) => s.id.startsWith('row-')).every(([s]) => s.kind === 'lane' || s.kind === 'path'));
 });
 
 test('small streets: each leaves a road and ends on a road, square to both', () => {
@@ -196,7 +205,7 @@ test('small streets: each leaves a road and ends on a road, square to both', () 
         const a = angle(mine, wayAt(curves[j], end));
         // (the street straight across a crossroads from it, end to end, is no slanted junction)
         if (a < 20 && [o.pts[0], o.pts[o.pts.length - 1]].some((e) => Math.hypot(e[0] - end[0], e[1] - end[1]) < 1.5)) continue;
-        if (a < GROW.meet - 8) slant.push(`${s.id} meets ${o.id} at ${a.toFixed(0)} degrees`);
+        if (a < rulesOf(s.id).meet - 8) slant.push(`${s.id} meets ${o.id} at ${a.toFixed(0)} degrees`);
       }
     }
   }
@@ -215,7 +224,7 @@ test('small streets: none doubles back or kinks; each is one smooth line', () =>
       if (la < 0.3 || lb < 0.3) continue;
       worst = Math.max(worst, (Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)))) * 180) / Math.PI);
     }
-    if (worst > 16) kinked.push(`${s.id} turns ${worst.toFixed(0)} degrees in one piece`);
+    if (worst > rulesOf(s.id).bend * 2.4) kinked.push(`${s.id} turns ${worst.toFixed(0)} degrees in one piece`);
     // And over its whole length it never turns back on itself
     const first: Pt = [line[1][0] - line[0][0], line[1][1] - line[0][1]];
     const last: Pt = [line[line.length - 1][0] - line[line.length - 2][0], line[line.length - 1][1] - line[line.length - 2][1]];
@@ -250,13 +259,14 @@ test('small streets: none runs alongside another road; a block between them', ()
     const line = curves[i];
     for (const p of line) {
       // (clear of its own two ends, where it joins)
-      if (Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) < GROW.clearStart + 4 || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) < GROW.clearStart + 4) continue;
+      const R = rulesOf(s.id);
+      if (Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) < R.clearStart + 4 || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) < R.clearStart + 4) continue;
       for (const [o, j] of roadsOnly) {
         if (j === i || o.level !== 0 || o.to !== undefined || o.kind === 'channel') continue;
         const d = nearestOn(curves[j], p).d;
         // (a street that ends on this one comes up to it, square: that's a junction, not a neighbour)
-        const joins = [o.pts[0], o.pts[o.pts.length - 1]].some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < GROW.aside + 2);
-        if (d < GROW.aside - 4 && !joins) close.push(`${s.id} and ${o.id}`);
+        const joins = [o.pts[0], o.pts[o.pts.length - 1]].some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < R.aside + 2);
+        if (d < R.aside - 4 && !joins) close.push(`${s.id} and ${o.id}`);
       }
     }
   }

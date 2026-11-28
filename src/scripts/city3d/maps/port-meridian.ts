@@ -62,7 +62,6 @@ const MOTORWAY = [
 ];
 /** The land inside the motorway */
 const INSIDE: P[] = [...RING_EAST, ...RING_SOUTH.slice(1), ...RING_WEST.slice(1, -1), ...[...RING_NORTH].reverse().slice(0, -1)];
-const ringLines = () => [curveOf(RING_EAST), curveOf(RING_NORTH), curveOf(RING_SOUTH), curveOf(RING_WEST)];
 /** A point put on the motorway's ground half */
 const onGround = (p: P) => snapTo([curveOf(RING_WEST)], p);
 
@@ -173,6 +172,14 @@ const SOUTH_BANK: P[] = [snapTo([NORTH_LINE], [-166, -262]), [-112, -236], [-72,
 const NORTH_BANK: P[] = [snapTo([NORTH_LINE], [-150, -322]), [-96, -292], [-30, -226], [30, -208], [70, -200], [118, -196], [165, -186], [205, -176], snapTo([curveOf(QUAY_NORTH)], [228, -180])];
 const SOUTH_FRONT: P[] = [snapTo([ARRIVALS_LINE], [-230, 262]), [-222, 316], [-170, 348], [-110, 352], snapTo([curveOf(SOUTH_EAST)], [-46, 334])];
 
+// More for streets to end on: a wharf road round each half of the port by the water, a road inside the motorway in
+// the north-west, and one along The Burn's north edge
+const WHARF_NORTH: P[] = [[208, -330], [250, -322], [286, -302], [296, -250], [290, -206], snapTo([curveOf(QUAY_NORTH)], [224, -198])];
+const WHARF_SOUTH: P[] = [snapTo([curveOf(QUAY_SOUTH)], [230, 140]), [276, 150], [306, 196], [308, 260], [290, 314], [250, 338], [214, 340]];
+const WEST_FRONT: P[] = [snapTo([curveOf(WEST_IN)], [-350, -258]), [-364, -200], [-368, -130], snapTo([curveOf(WEST_OUT)], [-366, -86])];
+const YARD_SOUTH: P[] = [[214, 340], [202, 290], [186, 220], snapTo([EAST_LINE], [176, 172])];
+const BURN_ROAD: P[] = [snapTo([curveOf(SOUTH_EAST)], [-70, 306]), [-20, 284], [70, 268], [150, 280], snapTo([curveOf(YARD_SOUTH)], [198, 275])];
+
 /** A road laid by hand, cut where it meets a roundabout: one street, or a numbered piece each side of one */
 const named = (id: string, kind: string, pts: P[]): Raw[] => cutByCircles(pts).map((p, n, all) => street(all.length > 1 ? `${id}-${n + 1}` : id, kind, 0, p));
 const MAIN: Raw[] = [
@@ -198,6 +205,10 @@ const MAIN: Raw[] = [
   ...named('south-bank', 'street', SOUTH_BANK),
   ...named('north-bank', 'street', NORTH_BANK),
   ...named('south-front', 'street', SOUTH_FRONT),
+  ...named('wharf-north', 'street', WHARF_NORTH),
+  ...named('wharf-south', 'street', WHARF_SOUTH),
+  ...named('west-front', 'street', WEST_FRONT),
+  ...named('burn-road', 'street', BURN_ROAD),
 ];
 
 /* ---------- The river, its channel, the railways, the sky road ---------- */
@@ -260,7 +271,6 @@ const polyOf = (id: string) => DISTRICTS.find((d) => d.id === id)!.poly;
 
 const SPAWN: P = [-340, 250];
 const PAD: P = [-340, 276];
-const YARD_SOUTH: P[] = [[214, 340], [202, 290], [186, 220], snapTo([EAST_LINE], [176, 172])];
 const LOCAL = [
   // Arrivals' own road: off the Arrivals Way, round past the pad's front and back onto it (never a dead end)
   street('arrivals-road', 'street', 0, [snapTo([ARRIVALS_LINE], [-312, 228]), [-320, 242], [-340, 238], [-358, 230], snapTo([ARRIVALS_LINE], [-364, 208])]),
@@ -284,8 +294,10 @@ const offLimits = (p: P) =>
   CIRCLES.some((c) => dist(c.at, p) < c.r + 12) ||
   ZONES.some((z) => inOrNear(z.poly, p, 8)) ||
   dist(p, PAD) < 36 ||
-  !inPoly(INSIDE, p) ||
-  offLines(ringLines(), p) < 24 ||
+  // (outside the motorway's loop, but for the port, whose wharves lie out past its deck)
+  (!inPoly(INSIDE, p) && !['breakwater-north', 'breakwater-south'].some((d) => inOrNear(polyOf(d), p, 12))) ||
+  // (the motorway where it's on the ground or coming down to it: under its deck a street may pass)
+  offLines([curveOf(RING_WEST), curveOf(RING_NORTH), curveOf(RING_SOUTH)], p) < 24 ||
   inOrNear(polyOf('burn'), p, 6);
 
 /**
@@ -293,7 +305,21 @@ const offLimits = (p: P) =>
  * doubled back: "messy road design... this is the foundation of the city so it has to be right"). All in tiles and
  * degrees. tests/meridian.test.ts holds the finished map to them.
  */
-export const GROW = {
+/** A set of rules streets are grown by */
+export interface Rules {
+  step: number;
+  bend: number;
+  min: number;
+  max: number;
+  meet: number;
+  aside: number;
+  clearStart: number;
+  apart: number;
+  gaps: readonly number[];
+  setBack: number;
+  most: number;
+}
+export const GROW: Rules = {
   /** How far a street is traced at a step, and the furthest it bends in one (so it never kinks) */
   step: 4,
   bend: 7,
@@ -313,7 +339,13 @@ export const GROW = {
   setBack: 30,
   /** The most streets grown */
   most: 420,
-} as const;
+};
+/** Lantern Row's lanes (the owner's pick: tight crooked lanes, much denser than the rest): short blocks, lanes that wander */
+export const ROW: Rules = { step: 3, bend: 11, min: 12, max: 130, meet: 56, aside: 8, clearStart: 10, apart: 11, gaps: [20, 18, 18, 18, 20, 20], setBack: 12, most: 170 };
+/** Breakwater's yard roads: straight, close, between the quays and the wharves */
+export const DOCK: Rules = { step: 4, bend: 3, min: 14, max: 150, meet: 66, aside: 9, clearStart: 12, apart: 12, gaps: [24, 22, 22], setBack: 16, most: 130 };
+/** Which rules a grown street was laid by, from its id's first part */
+export const RULES: Record<string, Rules> = { st: GROW, row: ROW, dock: DOCK };
 
 interface Seg {
   a: P;
@@ -374,7 +406,7 @@ const between = (ax: number, az: number, bx: number, bz: number) => {
  * all. Side streets then grow back streets the same way, a block behind the road, and those grow more. So every
  * junction a small street makes is a T, near square, and a block from the next.
  */
-function grow(hand: readonly Raw[]): Raw[] {
+function grow(hand: readonly Raw[], R: Rules, how: { prefix: string; kinds: [string, string]; region(p: P): boolean; crooked: number }, known: P[] | null): { streets: Raw[]; joins: P[] } {
   const near = new Near();
   /** Every junction there is: where roads end or meet, and where each new street starts and ends */
   const joins: P[] = [];
@@ -393,10 +425,13 @@ function grow(hand: readonly Raw[]): Raw[] {
     joins.push(line[0], line[line.length - 1]);
     if (s.kind !== 'motorway' && !ROUNDABOUTS.includes(s)) parents.push({ line, gen: 0, lane: false });
   }
-  // (where two roads laid by hand cross or touch along their length is a junction too)
-  for (let i = 0; i < parents.length; i++)
-    for (let j = i + 1; j < parents.length; j++)
-      for (const p of parents[i].line) if (offLines([parents[j].line], p) < 2.5) joins.push(p);
+  // (where two roads laid by hand cross or touch along their length is a junction too; a later growing is told the
+  // junctions the earlier ones found and made)
+  if (known) joins.push(...known);
+  else
+    for (let i = 0; i < parents.length; i++)
+      for (let j = i + 1; j < parents.length; j++)
+        for (const p of parents[i].line) if (offLines([parents[j].line], p) < 2.5) joins.push(p);
 
   /** The lie of the roads at a point: the direction the nearest main roads run, the nearer counting for more (an angle, as a line) */
   const mains = parents.map((p) => p.line.filter((_, i) => i % 3 === 0 || i === p.line.length - 1));
@@ -413,7 +448,8 @@ function grow(hand: readonly Raw[]): Raw[] {
         cx += w * Math.cos(t);
         sx += w * Math.sin(t);
       }
-    return Math.atan2(sx, cx) / 2;
+    // (crooked: the lie itself wanders from place to place, so an old town's lanes do)
+    return Math.atan2(sx, cx) / 2 + how.crooked * Math.sin(p[0] / 23 + p[1] / 31);
   };
 
   /** Traces a street from `from` heading `dir` (a unit vector); null when it can't be laid by the rules */
@@ -421,7 +457,7 @@ function grow(hand: readonly Raw[]): Raw[] {
     const pts: P[] = [from];
     let [dx, dz] = dir;
     let p = from;
-    for (let run = 0; run < GROW.max; run += GROW.step) {
+    for (let run = 0; run < R.max; run += R.step) {
       // Along or square to the lie of the roads, whichever is nearer the way it's going
       const lie = lieAt(p);
       let turn = Infinity;
@@ -429,50 +465,50 @@ function grow(hand: readonly Raw[]): Raw[] {
         const d = Math.atan2(Math.sin(a - Math.atan2(dz, dx)), Math.cos(a - Math.atan2(dz, dx)));
         if (Math.abs(d) < Math.abs(turn)) turn = d;
       }
-      const most = (GROW.bend * Math.PI) / 180;
+      const most = (R.bend * Math.PI) / 180;
       const way = Math.atan2(dz, dx) + Math.max(-most, Math.min(most, turn));
       [dx, dz] = [Math.cos(way), Math.sin(way)];
-      const q: P = [p[0] + dx * GROW.step, p[1] + dz * GROW.step];
+      const q: P = [p[0] + dx * R.step, p[1] + dz * R.step];
       // Does this step meet a road?
       let hit: { t: number; s: Seg } | null = null;
-      for (const s of near.around(q, GROW.step + 2)) {
+      for (const s of near.around(q, R.step + 2)) {
         const t = hitOf(p, q, s);
         // (not its own parent, just as it leaves)
-        if (t === null || (run < GROW.step * 2 && t < 0.5 && dist(onSeg(s, from), from) < 1)) continue;
+        if (t === null || (run < R.step * 2 && t < 0.5 && dist(onSeg(s, from), from) < 1)) continue;
         if (!hit || t < hit.t) hit = { t, s };
       }
       if (hit) {
         const end: P = [r1(p[0] + (q[0] - p[0]) * hit.t), r1(p[1] + (q[1] - p[1]) * hit.t)];
-        if (between(dx, dz, hit.s.b[0] - hit.s.a[0], hit.s.b[1] - hit.s.a[1]) < GROW.meet) return null;
-        if (run + GROW.step * hit.t < GROW.min || joins.some((j) => dist(j, end) < GROW.apart)) return null;
+        if (between(dx, dz, hit.s.b[0] - hit.s.a[0], hit.s.b[1] - hit.s.a[1]) < R.meet) return null;
+        if (run + R.step * hit.t < R.min || joins.some((j) => dist(j, end) < R.apart)) return null;
         // (a kept point just short of the end would hook the curve as it arrives: the street comes in as it was traced)
         if (pts.length > 1 && dist(pts[pts.length - 1], end) < 7) pts.pop();
         pts.push(end);
         return pts;
       }
-      if (offLimits(q)) return null;
+      if (offLimits(q) || !how.region(q)) return null;
       // Alongside another road without joining it: not laid (but for its own parent, as it leaves)
-      if (run >= GROW.clearStart) {
+      if (run >= R.clearStart) {
         // (a road lying across its way, about to be met square, is fine; one running its way isn't)
-        for (const s of near.around(q, GROW.aside)) if (dist(onSeg(s, q), q) < GROW.aside && between(dx, dz, s.b[0] - s.a[0], s.b[1] - s.a[1]) < GROW.meet) return null;
+        for (const s of near.around(q, R.aside)) if (dist(onSeg(s, q), q) < R.aside && between(dx, dz, s.b[0] - s.a[0], s.b[1] - s.a[1]) < R.meet) return null;
       }
       p = q;
       // (a point every third step is kept: the street is the smooth curve through them)
-      if ((run / GROW.step) % 3 === 2) pts.push([r1(q[0]), r1(q[1])]);
+      if ((run / R.step) % 3 === 2) pts.push([r1(q[0]), r1(q[1])]);
     }
     return null;
   }
 
   const out: Raw[] = [];
-  for (let n = 0; n < parents.length && out.length < GROW.most; n++) {
+  for (let n = 0; n < parents.length && out.length < R.most; n++) {
     const par = parents[n];
-    if (par.gen >= GROW.gaps.length) continue;
-    const gap = GROW.gaps[par.gen];
+    if (par.gen >= R.gaps.length) continue;
+    const gap = R.gaps[par.gen];
     const lengths = [0];
     for (let i = 1; i < par.line.length; i++) lengths.push(lengths[i - 1] + dist(par.line[i], par.line[i - 1]));
     const total = lengths[lengths.length - 1];
     // Along the parent, a street's width apart, first one side then the other, each from a point clear of junctions
-    for (let k = 0, d = par.gen ? GROW.setBack : gap / 2; d < total - GROW.apart && out.length < GROW.most; k++, d += gap / 2) {
+    for (let k = 0, d = par.gen ? R.setBack : gap / 2; d < total - R.apart && out.length < R.most; k++, d += gap / 2) {
       // (each side in turn, half a gap on: junctions on the two sides are staggered, so they're T's, never crossroads)
       const side = (k + n) % 2 ? 1 : -1;
       let i = 1;
@@ -484,17 +520,17 @@ function grow(hand: readonly Raw[]): Raw[] {
       const dir: P = [(-(b[1] - a[1]) / len) * side, ((b[0] - a[0]) / len) * side];
       let start = from;
       let tee: (typeof tees)[number] | null = null;
-      if (joins.some((j) => dist(j, from) < GROW.apart)) {
+      if (joins.some((j) => dist(j, from) < R.apart)) {
         // Too near a junction to make another: but opposite a T already there, it can make that a crossroads
-        tee = tees.find((t) => !t.used && dist(t.at, from) < GROW.apart && t.through[0] * dir[0] + t.through[1] * dir[1] > 0.8 && offLines([par.line], t.at) < 1.5) ?? null;
-        if (!tee || joins.some((j) => j !== tee!.at && dist(j, tee!.at) < GROW.apart)) continue;
+        tee = tees.find((t) => !t.used && dist(t.at, from) < R.apart && t.through[0] * dir[0] + t.through[1] * dir[1] > 0.8 && offLines([par.line], t.at) < 1.5) ?? null;
+        if (!tee || joins.some((j) => j !== tee!.at && dist(j, tee!.at) < R.apart)) continue;
         start = tee.at;
       }
       const pts = trace(start, dir);
       if (!pts) continue;
       if (tee) tee.used = true;
-      const lane = par.gen === 2 || (par.gen === 1 && out.length % 3 === 0);
-      const s = street(`st-${out.length + 1}`, lane ? 'lane' : 'street', 0, pts);
+      const lane = par.gen >= 2 || (par.gen === 1 && out.length % 3 === 0);
+      const s = street(`${how.prefix}-${out.length + 1}`, how.kinds[lane ? 1 : 0], 0, pts);
       out.push(s);
       const line = curveOf(pts);
       near.add(line);
@@ -507,7 +543,7 @@ function grow(hand: readonly Raw[]): Raw[] {
       parents.push({ line, gen: par.gen + 1, lane });
     }
   }
-  return out;
+  return { streets: out, joins };
 }
 
 /** The map's streets, grown once (the growing takes a moment: every call after the first has them already) */
@@ -515,7 +551,18 @@ let grown: Raw[] | null = null;
 
 export const portMeridian = (): CityMap => {
   const hand = [...MOTORWAY, ...ROUNDABOUTS, ...MAIN, ...SKY, ...WATERWAYS, ...RAILWAYS, ...LOCAL];
-  grown ??= grow(hand);
+  if (!grown) {
+    // The city's streets first, then Lantern Row's lanes and the port's yard roads, each by its own rules, each
+    // ending on what was laid before it
+    const [row, docks] = [polyOf('lantern-row'), [polyOf('breakwater-north'), polyOf('breakwater-south')]];
+    // (a little past each district's edge: the roads round it, which its streets end on, run along that edge)
+    const inRow = (p: P) => inOrNear(row, p, 14);
+    const inDocks = (p: P) => docks.some((d) => inOrNear(d, p, 12));
+    const city = grow(hand, GROW, { prefix: 'st', kinds: ['street', 'lane'], region: (p) => !inPoly(row, p) && !docks.some((d) => inPoly(d, p)), crooked: 0 }, null);
+    const lanes = grow([...hand, ...city.streets], ROW, { prefix: 'row', kinds: ['lane', 'path'], region: inRow, crooked: 0.3 }, city.joins);
+    const yards = grow([...hand, ...city.streets, ...lanes.streets], DOCK, { prefix: 'dock', kinds: ['street', 'lane'], region: inDocks, crooked: 0 }, lanes.joins);
+    grown = [...city.streets, ...lanes.streets, ...yards.streets];
+  }
   const map = cleanMap({
     id: PORT_MERIDIAN,
     name: 'Port Meridian',

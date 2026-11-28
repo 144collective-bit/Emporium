@@ -446,18 +446,39 @@ the roads it crossed. It's replaced (`grow()`, its rules `GROW`):
   water and the motorway something to end on: a road on each bank of the
   river, and one inside the motorway across the south.
 
-145 streets. `tests/meridian.test.ts` holds the finished map to each rule:
-square meetings, no kink or doubling back, no crossing, no two side by
-side, junctions a block apart.
+`tests/meridian.test.ts` holds the finished map to each rule: square
+meetings, no kink or doubling back, no crossing, no two side by side,
+junctions a block apart.
+
+### The thin areas filled (the owner's pick, 2026-11-28)
+
+The owner: fill the port, Lantern Row, the west and the south-east; Lantern
+Row as tight crooked lanes, much denser than the rest; The Spires' blocks
+and the mix of crossroads and T-junctions are good as they are. 209 streets
+now.
+
+- **Each area is grown by rules of its own** (`RULES`): the city's (`GROW`,
+  ids `st-`), Lantern Row's (`ROW`, `row-`: lanes and footways, blocks
+  under half the city's, the lie of the roads itself wandering so the lanes
+  do) and the port's (`DOCK`, `dock-`: straight yard roads, close
+  together). The city is grown first, then the lanes, then the yards, each
+  ending on what was laid before; the city's streets stop at the edge of
+  the other two.
+- **More roads laid by hand for streets to end on**: a wharf road round
+  each half of the port by the water (the yard roads run from quay to
+  wharf, under the motorway's deck), a road inside the motorway in the
+  north-west, and one along The Burn's north edge.
+- The tests check each grown street against the rules of its own area, and
+  hold at least 100 city streets, 25 lanes and 16 yard roads.
 
 **Not there yet, on purpose (R2 and R3)**: junctions are still two roads
 laid over each other and a roundabout a plain loop (R2: pavements cut back,
 corners rounded, lanes marked); the Skyway is reached only from the
-motorway, no slip roads, no way down into the channel (R3); **the port,
-most of Lantern Row, the west strip and the south-east have few small
-streets yet** (the port's yard roads and the old town's lanes want rules
-of their own, tighter than the city's); the map's smaller side roads are
-grown, not traced; the railways and stations are stand-ins.
+motorway, no slip roads, no way down into the channel (R3); the west
+strip beside the long park and the far north-west beyond the river are
+still open; Lantern Row's middle, round its plaza and roundabout, could
+take more lanes; the map's smaller side roads are grown, not traced; the
+railways and stations are stand-ins.
 
 ## Still to ask
 

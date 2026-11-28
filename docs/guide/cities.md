@@ -158,7 +158,11 @@ date when what it describes changes.
   end a road at a roundabout's centre and `cutByCircles()` ends it on the
   circle; end one on another with `snapTo()`, on the motorway's ground half
   with `onGround()`, never by a guessed coordinate.
-- **Its small streets are grown by rules** (`grow()`, `GROW`): each leaves
+- **Its small streets are grown by rules** (`grow()`; a set of rules an
+  area: `RULES`, the city's `GROW`, Lantern Row's `ROW`, the port's `DOCK`,
+  grown in that order, each within its `region` and ending on what was laid
+  before; a street's id starts with its area's, `st-`, `row-`, `dock-`):
+  each leaves
   its parent road square, follows the lie of the main roads (`lieAt()`),
   bends a little a step at most, and ends where it meets another road near
   square; it never crosses one, and a line that would meet at a slant, run
