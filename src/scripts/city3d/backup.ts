@@ -30,6 +30,8 @@ export const BACKUP_KEYS = [
   'degen-city-ghosts-v2',
   // (the settings, docs/settings-plan.md: the owner's pick, in the backup)
   'degen-city-settings-v1',
+  // (the stage's settings, other cities' glow: docs/meridian-plan.md)
+  'degen-city-stage-v1',
 ] as const;
 export type BackupKey = (typeof BACKUP_KEYS)[number];
 export const BACKUP_KIND = 'sector7-save';

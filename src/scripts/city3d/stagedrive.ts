@@ -10,6 +10,7 @@ import type { MapControls } from 'three/addons/controls/MapControls.js';
 import { moving, neon, toon } from './kit';
 import { districtAt, type CityMap } from './citymap';
 import type { Roads } from './maproads';
+import { placeSolids } from './maplandmarks';
 import { SHRIKE, carYaw, newMapCar, pitchOf, shrikeTune, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
 
 /** The camera behind the car: how far back and how high, in the open and in a tunnel, and how quickly it comes round */
@@ -92,7 +93,7 @@ export function createStageDrive(d: {
   // What a car can run into: the piers at their own heights, and the landmarks' shafts
   const solids: Solid[] = [
     ...roads.piers.map((p): Solid => [p.x - 0.45, p.z - 0.45, p.x + 0.45, p.z + 0.45, p.foot, p.top]),
-    ...map.places.filter((p) => p.kind === 'landmark').map((p): Solid => [p.at[0] - 7, p.at[1] - 7, p.at[0] + 7, p.at[1] + 7, -10, 110]),
+    ...map.places.filter((p) => p.kind === 'landmark').flatMap((p) => placeSolids(p.id, p.at)),
   ];
   const world: MapWorld = { roads, solids, bounds: [-hx, -hz, hx, hz] };
   const tune = shrikeTune();

@@ -150,6 +150,26 @@ date when what it describes changes.
 - **The ground's colours are painted into its points** (the open land's,
   or a district's, `DISTRICT_COVER`), under a white grid texture: nothing
   lies on the ground to flicker against a bank.
+- **A city's landmarks** (Port Meridian's Phase 4) are designed, not
+  grown: their sizes and what a car runs into are `maplandmarks.ts`
+  (DOM-free, `tests/maplandmarks.test.ts`: `LANDMARKS` by place id,
+  `placeSolids()`; today `SPIRE`, Meridian Spire), their drawing the city's
+  own chunk (`meridian3d.ts`, fetched by the stage when a place has a
+  landmark; one without is the plain stand-in shaft). A tower's windows are
+  one small emissive texture repeated (`windowsTex()`: most panes dark), so
+  it glows as many small lights, within the bloom's rule: never a lit slab,
+  and long lit lines are thin and dim (`neon(colour, 1, about 1.1)`).
+- **A night city's look** (the stage, `SKIES.night`): a teal `FogExp2`
+  haze, a sky dome from the haze's colour to near black, lit things at
+  their night strength (`updateLights(1, 0)`), and the street lamps
+  (`lampsOf()` in maproads.ts: at the kerbs of motorways, avenues and
+  streets; `drawLamps()`: a post, an arm, a small lit head, and one mesh of
+  additive pools stretched along the road for the wet look, in the FX
+  layer). A city with districts is drawn without the tile grid.
+- **Glow** on the stage's bar sets the bloom's strength (`GLOWS`), kept in
+  `STAGE_KEY` (`degen-city-stage-v1`, in `BACKUP_KEYS`).
+- **`?shots`** on a map city's address gives the review shots a camera
+  (`__stage.look(x, y, z, tx, ty, tz)`).
 - **The stage draws the roads from those rules** (`drawRoads()`, the
   `roads` batch, built with `lift: false`, each at its own heights): the
   carriageway (`band()`), pavements `KERB_H` up, markings between the

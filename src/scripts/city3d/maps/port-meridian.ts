@@ -71,6 +71,16 @@ const SPIRES = [
   street('spires-east', 'street', 0, [[40, -150], [42, -80], [40, -20], [40, 58]]),
 ];
 
+/* ---------- Meridian Spire's drive: a loop round its foot under the canopy, joined to the streets north and south ---------- */
+const SPIRE: P = [-36, -48];
+const LOOP_R = 25;
+const AROUND: P[] = Array.from({ length: 12 }, (_, i): P => [Math.round((SPIRE[0] + Math.cos((i / 12) * Math.PI * 2) * LOOP_R) * 10) / 10, Math.round((SPIRE[1] + Math.sin((i / 12) * Math.PI * 2) * LOOP_R) * 10) / 10]);
+const SPIRE_DRIVE = [
+  street('spire-loop', 'street', 0, [...AROUND, AROUND[0]]),
+  street('spire-gate-south', 'street', 0, [[SPIRE[0], SPIRE[1] + LOOP_R], [SPIRE[0], -17]]),
+  street('spire-gate-north', 'street', 0, [[SPIRE[0], SPIRE[1] - LOOP_R], [SPIRE[0] - 1, -83]]),
+];
+
 /* ---------- Lantern Row: the old town, bending round its canals ---------- */
 const LANTERN = [
   street('row-north', 'street', 0, [[40, -80], [90, -95], [150, -90], [200, -100], [250, -140], [280, -175]]),
@@ -146,8 +156,6 @@ const DISTRICTS: { id: string; kind: string; name: string; poly: P[] }[] = [
   { id: 'burn', kind: 'wasteland', name: 'The Burn', poly: [[-386, 20], [-205, 40], [-150, 150], [-110, 300], [-120, 384], [-240, 384], [-252, 215], [-386, 190]] },
   { id: 'arrivals', kind: 'arrivals', name: 'Arrivals', poly: [[-386, 196], [-256, 220], [-244, 384], [-350, 370], [-390, 300]] },
 ];
-const SPIRE: P = [-36, -48];
-
 /** How a district's web is grown: its lattice's step, how far a crossing wanders, how many links are left out, and its two kinds of street */
 interface Web {
   district: string;
@@ -205,7 +213,8 @@ function webOf(w: Web, hand: readonly Raw[]): Raw[] {
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const p: P = [Math.round((x0 + (i + 0.5 + (rnd() - 0.5) * 2 * w.jitter) * w.step) * 10) / 10, Math.round((z0 + (j + 0.5 + (rnd() - 0.5) * 2 * w.jitter) * w.step) * 10) / 10];
-      if (!inPoly(poly, p) || inPoly(SEA, p) || Math.hypot(p[0] - SPIRE[0], p[1] - SPIRE[1]) <= 22) continue;
+      // (nothing inside the spire's own drive: the web ends on its loop)
+      if (!inPoly(poly, p) || inPoly(SEA, p) || Math.hypot(p[0] - SPIRE[0], p[1] - SPIRE[1]) <= LOOP_R + 5) continue;
       const n = nearest(p);
       if (n.d < w.step * 0.42) {
         anchored.add(key(i, j));
@@ -216,7 +225,7 @@ function webOf(w: Web, hand: readonly Raw[]): Raw[] {
   const links = new Set<string>();
   for (const k of nodes.keys()) {
     const [i, j] = [Math.floor(k / 1000), k % 1000];
-    const far = (a: P, b: P) => Math.hypot((a[0] + b[0]) / 2 - SPIRE[0], (a[1] + b[1]) / 2 - SPIRE[1]) > 16;
+    const far = (a: P, b: P) => Math.hypot((a[0] + b[0]) / 2 - SPIRE[0], (a[1] + b[1]) / 2 - SPIRE[1]) > LOOP_R + 3;
     // (never a link between two crossings both on hand-drawn streets: it would run along one, or cut a corner of two)
     const free = (o: number) => nodes.has(o) && !(anchored.has(k) && anchored.has(o)) && rnd() >= w.skip && far(nodes.get(k)!, nodes.get(o)!);
     if (free(key(i + 1, j))) links.add(`${k}:0`);
@@ -258,7 +267,7 @@ function webOf(w: Web, hand: readonly Raw[]): Raw[] {
 }
 
 export const portMeridian = (): CityMap => {
-  const hand = [...BIG, ...RAMPS, ...SPIRES, ...LANTERN, ...BREAKWATER, ...IRONSIDE, ...BURN];
+  const hand = [...BIG, ...RAMPS, ...SPIRES, ...SPIRE_DRIVE, ...LANTERN, ...BREAKWATER, ...IRONSIDE, ...BURN];
   const map = cleanMap({
     id: PORT_MERIDIAN,
     name: 'Port Meridian',

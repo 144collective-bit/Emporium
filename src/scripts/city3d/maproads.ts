@@ -277,6 +277,50 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
 }
 export type Roads = ReturnType<typeof roadsOf>;
 
+/** Street lamps: how far apart along a road, by its kind (none down a lane, a path or a channel), and how high the lamp's head is */
+export const LAMP_EVERY: Partial<Record<StreetKind, number>> = { motorway: 26, avenue: 20, street: 22 };
+export const LAMP_H = 4.2;
+export interface Lamp {
+  /** Its foot: at the road's edge, at the road's own height */
+  x: number;
+  y: number;
+  z: number;
+  /** The way across the road to its middle from the lamp (a unit vector): its arm reaches that way */
+  ax: number;
+  az: number;
+  /** How far its head is from the road's middle */
+  reach: number;
+}
+
+/**
+ * The street lamps of a map's roads: along the motorways, avenues and streets, on alternate sides, at the kerb's
+ * outer edge, none in a tunnel (its roof is lit) and none within a junction's clear.
+ */
+export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land'>): Lamp[] {
+  const out: Lamp[] = [];
+  roads.lines.forEach((l, i) => {
+    const every = LAMP_EVERY[l.street.kind];
+    if (!every) return;
+    const half = spanOf(l.street.kind) / 2;
+    let side = i % 2 ? 1 : -1;
+    for (let d = every / 2; d < l.length; d += every) {
+      side = -side;
+      if (roads.meets[i].some((m) => Math.abs(m - d) < JUNCTION_CLEAR - 1)) continue;
+      let k = 1;
+      while (k < l.pts.length - 1 && l.at[k] < d) k++;
+      if (roads.under[i][k]) continue;
+      const p = pointAt(l, d);
+      // (across the road: the line's way turned a quarter)
+      const ax = -p.dir[1] * side;
+      const az = p.dir[0] * side;
+      const x = p.p[0] - ax * (half - 0.25);
+      const z = p.p[1] - az * (half - 0.25);
+      out.push({ x, z, y: roads.land(p.p[0], p.p[1]) + p.rise + (PROFILE[l.street.kind].walk ? KERB_H : 0), ax, az, reach: half - 0.25 - STREET_WIDTH[l.street.kind] * 0.22 });
+    }
+  });
+  return out;
+}
+
 /** The steepest a line climbs or drops, as a rise over its run (0 for a level street) */
 export function steepest(line: RoadLine) {
   let s = 0;

@@ -283,6 +283,53 @@ glyph set of their own).
   render: the palette, the haze, the density, the outlines and the light
   are what's matched.
 
+## The buildings (the owner's pictures and answers, 2026-11-28)
+
+Four more pictures, for The Spires, to drive through or onto. Two are
+from an existing game: the ideas common to the genre are used (a sheer
+glass shaft, a slab a line passes through, a round tower of rings,
+colour-blocked panels, a tower of screens over a crossing); no building of
+theirs is recreated, and screens show made-up glyphs and patterns, never a
+person or real writing.
+
+- **Four signature buildings in The Spires**: Meridian Spire (a sheer dark
+  glass shaft, a lit seam, a notched crown, a road round its foot); a tower
+  the spine's sky road drives through; a round car park tower you drive up
+  ring by ring to a roof that joins the inner loop; a megablock with a road
+  arcade through its base, facing a plaza crossing with a screen tower over
+  it.
+- **Dark shafts, colour in the light.**
+- **Roads through and onto them**; no insides beyond that for now.
+- **One building first**: Meridian Spire with the haze, the wet roads and
+  the night light, for the owner to judge the style before the rest.
+
+## As built (Phase 4, the first slice: Meridian Spire and the look)
+
+- **Meridian Spire** (`SPIRE` in maplandmarks.ts, DOM-free,
+  `tests/maplandmarks.test.ts`; drawn by meridian3d.ts, the city's own
+  chunk): 238 tiles tall, the tallest thing in the game. An eight-sided
+  glass podium, a ring canopy over the drive on four columns, a shaft in
+  two stages that step in, a lit seam down its north and south faces, two
+  blades and a notch for its crown, a red light on each tip. Its windows are
+  one small texture repeated, most panes dark: it glows as many small
+  lights, never as a lit slab.
+- **Its drive**: `spire-loop`, a street round its foot under the canopy,
+  with a gate north and south onto The Spires' streets; the district's web
+  ends on the loop. A test drives a full lap of it without touching the
+  podium or a column.
+- **The haze**: a cold teal fog that thickens with distance, the sky a
+  dome from the haze's colour at the horizon to near black overhead.
+- **Street lamps** (`lampsOf()` in maproads.ts): sodium lamps at the kerb of
+  every motorway, avenue and street, on alternate sides, clear of the
+  junctions, none in a tunnel. Each has a small lit head and a soft pool of
+  its light stretched along the road, as a wet road gives it back.
+- **Glow** on the bar: Low, Normal, High (the bloom's strength), kept in
+  `degen-city-stage-v1`. Normal is Sector 7's rule.
+- **Not there yet**: the wet look is the lamps' streaks only (no true
+  reflections, no rain); the other three signature buildings; every
+  ordinary tower (The Spires is still open ground between its streets);
+  footbridges, pipes, flying traffic and the docked hull.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

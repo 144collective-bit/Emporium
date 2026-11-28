@@ -9,12 +9,13 @@
  */
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
-import { Batch, liveTex, neon, setGroundLift, toon } from './kit';
+import { Batch, fx, liveTex, neon, setGroundLift, toon, updateLights } from './kit';
 import { createPost } from './post';
 import { COVER, KERB, ROAD } from './palette';
 import { STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
-import { BARRIER_H, DECK, KERB_H, PROFILE, TUNNEL_H, dashesOf, roadsOf, spanOf, type RoadLine, type Roads } from './maproads';
+import { LANDMARKS } from './maplandmarks';
+import { BARRIER_H, DECK, KERB_H, LAMP_H, PROFILE, TUNNEL_H, dashesOf, lampsOf, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -24,11 +25,17 @@ const EDGE = { h: 7, t: 3 } as const;
 const APRON = 600;
 /** The sky and its light, by day and in a city locked to night: the haze the far ground fades into, the sky's and the ground's glow, the sun or the moon */
 const SKIES = {
-  cycle: { sky: '#8fc7e8', up: '#dff1ff', down: '#3a4a40', glow: 1.5, sun: '#fff3da', shine: 1.3 },
-  night: { sky: '#10142e', up: '#8fa0e8', down: '#3a2f52', glow: 3.2, sun: '#b8c6ff', shine: 1.6 },
+  cycle: { sky: '#8fc7e8', high: '#5aa6e0', up: '#dff1ff', down: '#3a4a40', glow: 1.5, sun: '#fff3da', shine: 1.3, haze: 0 },
+  // (the owner's pictures, 2026-11-28: a cold teal haze that swallows the distance, the sky a dark strip overhead)
+  night: { sky: '#0f3440', high: '#041018', up: '#9fc9d2', down: '#2c3038', glow: 1.7, sun: '#b4d8e4', shine: 1.0, haze: 0.0036 },
 } as const;
+/** The glow's settings (the owner's call: Sector 7's rule holds, with a setting to turn it up or down by hand): the bloom's strength at each */
+export const GLOWS = { Low: 0.35, Normal: 0.8, High: 1.5 } as const;
+export type Glow = keyof typeof GLOWS;
+/** Where the stage keeps its settings (in the game's backup: backup.ts `BACKUP_KEYS`) */
+export const STAGE_KEY = 'degen-city-stage-v1';
 /** A district's land by its character, from the ground palette */
-const DISTRICT_COVER: Record<DistrictKind, string> = { port: COVER.concrete, towers: COVER.paving, oldtown: COVER.bare, industry: COVER.gravel, wasteland: COVER.dirt, arrivals: COVER.dryGrass };
+const DISTRICT_COVER: Record<DistrictKind, string> = { port: COVER.concrete, towers: COVER.gravel, oldtown: COVER.bare, industry: COVER.gravel, wasteland: COVER.dirt, arrivals: COVER.dryGrass };
 const WATER = '#2f7fb0';
 /** A zone's land by its use, from the ground palette */
 const ZONE_COVER: Record<ZoneUse, string> = { homes: COVER.garden, shops: COVER.concrete, towers: COVER.paving, works: COVER.gravel, park: COVER.lawn, plaza: COVER.paving };
@@ -181,7 +188,7 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
  */
 function drawRoads(b: Batch, roads: Roads, h: Heights) {
   const asphalt = toon(ROAD.asphalt);
-  const walkway = toon(COVER.concrete);
+  const walkway = toon(KERB.grit);
   const edge = toon(KERB.grit);
   const tube = toon('#2a2c3c');
   for (const p of roads.piers) b.box(p.x - DECK.pier / 2, p.foot, p.z - DECK.pier / 2, DECK.pier, p.top - p.foot, DECK.pier, edge);
@@ -238,6 +245,62 @@ function drawRoads(b: Batch, roads: Roads, h: Heights) {
   });
 }
 
+/** A street lamp's light on the road: how far it reaches across and along (longer along: a wet road's streak), and its colour */
+const POOL = { across: 4.2, along: 7.5, colour: '#ff8a3a' } as const;
+
+/**
+ * The street lamps: a post at the kerb with an arm over the road and a small sodium head (lit, small: within the
+ * bloom's rule), and under each a soft pool of its light stretched along the road, as a wet road gives it back. The
+ * posts go in the roads' batch, the heads in the lights', the pools in one piece of their own.
+ */
+function drawLamps(scene: THREE.Scene, b: Batch, lights: Batch, lamps: readonly Lamp[]) {
+  if (!lamps.length) return;
+  const post = toon('#1a1f2a');
+  const head = neon('#ffb060');
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  lamps.forEach((l, n) => {
+    // (the lamp's own height is the road's as the rules have it: the road is drawn a little over that)
+    const base = l.y + LIFT.street;
+    b.box(l.x - 0.07, base, l.z - 0.07, 0.14, LAMP_H, 0.14, post);
+    // The arm, reaching over the road, and the head under its end
+    const arm = l.reach * 0.55;
+    const mx = l.x + l.ax * (arm / 2);
+    const mz = l.z + l.az * (arm / 2);
+    b.add(new THREE.BoxGeometry(arm, 0.09, 0.09).rotateY(Math.atan2(-l.az, l.ax)).translate(mx, base + LAMP_H, mz), post);
+    const hx = l.x + l.ax * arm;
+    const hz = l.z + l.az * arm;
+    lights.add(new THREE.BoxGeometry(0.5, 0.07, 0.22).rotateY(Math.atan2(-l.az, l.ax)).translate(hx, base + LAMP_H - 0.08, hz), head);
+    // Its pool: a flat four-cornered piece under the head, long the road's way
+    const [tx, tz] = [-l.az, l.ax];
+    const y = base + 0.09;
+    for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      pos.push(hx + l.ax * u * POOL.across + tx * w * POOL.along, y, hz + l.az * u * POOL.across + tz * w * POOL.along);
+      uv.push((u + 1) / 2, (w + 1) / 2);
+    }
+    idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const glow = liveTex(64, 64, (ctx, w, h) => {
+    const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,0.5)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.16)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const pools = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: glow, color: POOL.colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }));
+  pools.matrixAutoUpdate = false;
+  pools.renderOrder = 2;
+  scene.add(fx(pools));
+}
+
 /** The ground: flat where the map is, a mesh following its hills and its channels' cuts where it has any */
 function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: number, z: number) => number) | null) {
   const [w, d] = map.size;
@@ -251,9 +314,10 @@ function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: n
     for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)));
     g.computeVertexNormals();
   }
-  const tex = gridTex(renderer);
+  // (the tile grid is for laying a level out: a city with districts is drawn without it)
+  const tex = map.districts.length ? null : gridTex(renderer);
   const span = GRID.cell * GRID.bold;
-  tex.repeat.set(w / span, d / span);
+  tex?.repeat.set(w / span, d / span);
   // Each point's colour: its district's land, or the open land's (painted into the ground, so nothing lies on it
   // to flicker against a bank)
   const p = g.attributes.position;
@@ -270,7 +334,7 @@ function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: n
     c.toArray(colours, i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  const mesh = new THREE.Mesh(g, toon('#ffffff', { map: tex, vertexColors: true }));
+  const mesh = new THREE.Mesh(g, toon('#ffffff', tex ? { map: tex, vertexColors: true } : { vertexColors: true }));
   mesh.matrixAutoUpdate = false;
   return mesh;
 }
@@ -296,7 +360,7 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
     g.rotateY(p.yaw);
     g.translate(x, LIFT.mark + 0.2, z);
     lights.add(g, neon('#ff5a36'));
-  } else if (p.kind === 'landmark') {
+  } else if (p.kind === 'landmark' && !LANDMARKS[p.id]) {
     // A landmark's stand-in until the city's built: a dark shaft with a lit cap, far taller than a deck
     stand(b, x, 0, z, 14, 110, 14, toon('#1b1d33'));
     stand(lights, x, 110, z, 6, 1.2, 6, neon('#ffc531'));
@@ -304,7 +368,7 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
 }
 
 /** The stage's bar and its hint (stage.css, the arcade kit): the city's name, what it holds, the way back */
-function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => void, drive: (() => void) | null) {
+function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => void, drive: (() => void) | null, glow: { now: string; next(): string }) {
   const edit = location.search.replace(/[?&]edit\b[^&]*/, '');
   const bar = document.createElement('header');
   bar.className = 'stage-bar mk-skin';
@@ -346,7 +410,13 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
     draw.classList.remove('is-main');
     acts.append(go);
   }
-  acts.append(draw, reset, back);
+  // Glow: Low, Normal, High, a press at a time
+  const shine = document.createElement('button');
+  shine.type = 'button';
+  shine.className = 'mk-btn is-small';
+  shine.textContent = `Glow: ${glow.now}`;
+  shine.addEventListener('click', () => (shine.textContent = `Glow: ${glow.next()}`));
+  acts.append(draw, reset, shine, back);
   bar.append(title, acts);
 
   const hint = document.createElement('div');
@@ -409,7 +479,21 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   const scene = new THREE.Scene();
   const sky = SKIES[map.sky];
   scene.background = new THREE.Color(sky.sky);
-  scene.fog = new THREE.Fog(sky.sky, reach * 1.2, reach * 2 + APRON);
+  scene.fog = sky.haze ? new THREE.FogExp2(sky.sky, sky.haze) : new THREE.Fog(sky.sky, reach * 1.2, reach * 2 + APRON);
+  // The sky: the haze's colour at the horizon, darkening overhead (a dome, never fogged or outlined)
+  {
+    const dome = new THREE.SphereGeometry(reach * 1.6 + APRON, 24, 12);
+    const p = dome.attributes.position;
+    const low = new THREE.Color(sky.sky);
+    const high = new THREE.Color(sky.high);
+    const c = new THREE.Color();
+    const cols = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) c.lerpColors(low, high, Math.min(1, Math.max(0, p.getY(i) / (reach * 2.6)))).toArray(cols, i * 3);
+    dome.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    scene.add(fx(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))));
+  }
+  // (lit things burn at their night strength in a city locked to night)
+  updateLights(map.sky === 'night' ? 1 : 0, 0);
   scene.add(new THREE.HemisphereLight(sky.up, sky.down, sky.glow));
   const sun = new THREE.DirectionalLight(sky.sun, sky.shine);
   sun.position.set(-0.5, 1, 0.35);
@@ -450,6 +534,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   for (const w of map.water) roads.add(polyGeo(shoreOf(w.poly), LIFT.water), toon(WATER));
   const net = roadsOf(map);
   drawRoads(roads, net, heights);
+  drawLamps(scene, roads, lights, lampsOf(net));
   for (const p of map.places) addPlace(land, lights, p);
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;
@@ -459,6 +544,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   roads.build(scene, { cast: false, lift: false });
   lights.build(scene, { cast: false });
 
+  let disposed = false;
   const camera = new THREE.PerspectiveCamera(45, 1, 2, reach * 2 + APRON * 2);
   const post = createPost(renderer, scene, camera, { msaa: low ? 0 : 4, bloomScale: 0.5, smaa: false, bloomMips: low ? 3 : 5, thinInk: low, fxaa: low });
 
@@ -505,8 +591,51 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
     camera.updateProjectionMatrix();
     ask();
   }
+  // The review shots (`?shots` on the address): a way to put the camera somewhere and look at something
+  if (/[?&]shots\b/.test(location.search))
+    (window as unknown as { __stage?: unknown }).__stage = {
+      look(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
+        camera.position.set(x, y, z);
+        controls.target.set(tx, ty, tz);
+        camera.lookAt(tx, ty, tz);
+        post.render();
+      },
+    };
   const watch = new ResizeObserver(resize);
   watch.observe(host);
+
+  // The glow: the bloom's strength, as set by hand and kept (the owner's call)
+  const readGlow = (): Glow => {
+    try {
+      const g = JSON.parse(localStorage.getItem(STAGE_KEY) ?? '{}')?.glow;
+      return g in GLOWS ? (g as Glow) : 'Normal';
+    } catch {
+      return 'Normal';
+    }
+  };
+  let glow = readGlow();
+  const setGlow = (g: Glow) => {
+    glow = g;
+    post.bloom.strength = GLOWS[g];
+    try {
+      localStorage.setItem(STAGE_KEY, JSON.stringify({ glow: g }));
+    } catch {}
+    ask();
+  };
+  post.bloom.strength = GLOWS[glow];
+  const nextGlow = () => {
+    const all = Object.keys(GLOWS) as Glow[];
+    setGlow(all[(all.indexOf(glow) + 1) % all.length]);
+    return glow;
+  };
+
+  // A city's own landmarks, drawn by its own chunk once the stage is up (Port Meridian's: meridian3d.ts)
+  if (map.places.some((p) => LANDMARKS[p.id]))
+    void import('./meridian3d').then(({ dressMeridian }) => {
+      if (disposed) return;
+      dressMeridian(scene, map, heights.ground);
+      ask();
+    });
 
   // Driving (stagedrive.ts, its own chunk, fetched on the first Drive): where the map has streets
   let drive: StageDrive | null = null;
@@ -527,7 +656,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
     }
     bar?.driving(drive.toggle());
   }
-  const bar = opts.bar === false ? null : buildBar(root, map, !!opts.test, home, map.streets.length ? toggleDrive : null);
+  const bar = opts.bar === false ? null : buildBar(root, map, !!opts.test, home, map.streets.length ? toggleDrive : null, { now: glow, next: nextGlow });
   root.classList.remove('has-start');
   root.dataset.view = 'stage';
   resize();
@@ -535,7 +664,6 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   // (the lit signs' fonts and the bloom's chunks come in after the first frame: one more once they have)
   setTimeout(ask, 400);
 
-  let disposed = false;
   canvas.addEventListener('webglcontextlost', (e) => {
     // (its own taking down gives the context back on purpose)
     if (disposed) return;

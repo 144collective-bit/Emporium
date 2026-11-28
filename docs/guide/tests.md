@@ -138,5 +138,8 @@ keep it up to date when what it describes changes.
   a ramp without a jolt, a jump off a bank, a tunnel's walls, piers at
   their own height, the water; and that every road of Port Meridian holds
   a car along its whole length.
+- `tests/maplandmarks.test.ts` holds Meridian Spire (its stages stepping
+  in, its drive clear of every solid, a lap of it driven untouched) and
+  the street lamps (at the kerbs, none in a tunnel).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.
