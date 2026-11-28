@@ -472,7 +472,7 @@ export function homeCamera(y: number): CamBox[] {
   // (over the stair's well the room's ceiling, the upstairs' floor and the basement's ceiling are open, the flights
   // and the spine in it solid: docs/house-plan.md Phases 2 and 3; over the hatch the upstairs' ceiling and the roof)
   const roof = (top: number, bottom: number) => aroundHatch(hx0, hz0, hx1, hz1).map((r): CamBox => [...r, top, bottom]);
-  if (lv === 'room') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + CEIL]), [...STAIR.well, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL], ...FLIGHTS_CAMERA];
+  if (lv === 'room') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + CEIL]), [...STAIR.well, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL], ...DEN_WALLS, ...FLIGHTS_CAMERA];
   if (lv === 'up') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + UP_Y - 0.16, -1]), ...roof(SLAB_Y + RIDGE, SLAB_Y + UP_CEIL), ...FLIGHTS_CAMERA];
   if (lv === 'base')
     // (under the ground the city's walls don't reach: the basement's own four, round its room, and the house over it)
@@ -482,6 +482,9 @@ export function homeCamera(y: number): CamBox[] {
       [rx1, hz0 - 1, hx1 + 1, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
       [hx0 - 1, hz0 - 1, hx1 + 1, rz0, SLAB_Y, SLAB_Y + BASE_Y - 1],
       [hx0 - 1, rz1, hx1 + 1, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
+      // (the den's steps' tunnel: its west wall, and the second flight's back closed to the basement)
+      ...DEN_WALLS,
+      [STAIR.b[0], STAIR.well[3] - 0.04, STAIR.b[2], STAIR.well[3], SLAB_Y, SLAB_Y + BASE_Y - 0.2],
       ...FLIGHTS_CAMERA,
     ];
   return [...roof(SLAB_Y + RIDGE, -1), ...FLIGHTS_CAMERA];
@@ -729,6 +732,16 @@ const FLIGHTS_CAMERA: CamBox[] = [
   }),
   [...STAIR.spine, SLAB_Y + UP_Y / 2, SLAB_Y + BASE_Y],
 ];
+/**
+ * The den's steps' tunnel's west wall, under the room's floor, to the camera (the house's shell stops at the slab, so
+ * down there the camera found nothing west of the well and looked through the wall into the basement)
+ */
+const DEN_WALLS: CamBox[] = [[STAIR.well[0] - 0.04, STAIR.well[1], STAIR.well[0], STAIR.well[3], SLAB_Y, SLAB_Y + BASE_Y - 0.2]];
+/**
+ * On the den's steps (in the well, under the room's floor: the stair over them is a roof a head over him), where the
+ * walk camera keeps low behind him, as it does in the tunnels (walk.ts), instead of rising into the flights over him
+ */
+export const onDenSteps = (x: number, z: number, y: number) => inR(STAIR.well, x, z) && y < SLAB_Y - 0.02 && y > SLAB_Y + BASE_Y - 0.1;
 /** Up on the roof (over the house's footprint, above the upstairs)? */
 export const onRoof = (x: number, z: number, y: number) => homeLevel(y) === 'roof' && inFoot(x, z);
 /**
