@@ -1,155 +1,256 @@
-# The Emporium rebuilt: the city's tallest tower, an entertainment centre on every floor (a plan)
+# The Emporium complex: a monument of glass and holograms (a plan)
 
-The owner's call (2026-11-28): "a large upgrade… a working arcade / entertainment center", the Emporium "much wider,
-the same rotating glass design with the scoreboard, the size increased significantly", taking in its neighbours and
-restructuring the roads a little. CLAUDE.md has long said the Emporium is to be upgraded later; this is that upgrade.
-Nothing is built until the owner signs off a phase; keep this plan up to date. Draft until the owner signs it off.
+The owner's call (2026-11-28): "a large upgrade… a working arcade / entertainment center". Then, wider and taller:
+"make an entire futuristic complex. This will be the most important, detailed build in the city… a monument of glass
+and holograms." CLAUDE.md has long said the Emporium is to be upgraded later; this is that upgrade. Nothing is built
+until the owner signs off a phase; keep this plan up to date. Draft until the owner signs it off.
 
 ## The owner's answers (2026-11-28)
 
 | Question | Answer |
 | --- | --- |
-| How big | Every floor walkable; much wider and taller; the same twisting glass and LED scoreboard |
-| The layout | **B**: the whole centre block (`dt-c`), and `ew2` between `ns1` and `ns2` closed to cars as a plaza joining it to the hangout square |
-| How tall | The tallest in the city: a roof about 39, the crown and hologram to about 50 (over Uptown's spire, 45) |
-| What's in it | Arcade cabinets; floor games (a claw machine, air hockey, a dance floor); laser tag against drones; a sky deck and photo booth; pool; darts |
-| Chance games | Skill games only: no slots, roulette or cards (the owner's call, after the question of betting) |
+| How big | A whole futuristic complex, wider and taller, every floor walkable; the most detailed build in the city |
+| Where | Downtown's middle row of blocks (`dt-w`, `dt-c`, `dt-e`), the streets between them, and the hangout square, about 60 by 40 |
+| The streets | `ns1` and `ns2` between `ew1` and `ew2`, and `ew2` between them, closed to cars: the complex is car-free and traffic goes round it |
+| The towers | The main tower (the same twisting glass and LED scoreboard): roof about 60, the crown and hologram to about 75, the city's tallest. Twin towers either side, joined to it by glass sky bridges |
+| Round them | A great glass dome over the grand hall; hologram arches and floating rings over the plaza; hologram billboards orbiting the main tower; a night-time light and hologram show |
+| The glass | Clear blue glass you see the floors through, neon at the crowns |
+| What's in it | Arcade cabinets; floor games (a claw machine, air hockey, a dance floor); laser tag against drones; a sky deck and photo booth; pool; darts. More ideas in the design below, for the owner to keep or change |
+| Chance games | Skill games only: no slots, roulette or cards |
 | Rewards | Dorras and XP (small, capped each day) and trophies for his wall at home: the rules as they are |
 | The market hall | Removed for now (the owner: "we will re-use it later elsewhere") |
-| The centre block's shops | All of them go (the hotels, offices, lofts, Crypto Coffee, Slice Pizza and its GM water tower, the 24/7 Mart, the Starlite Diner) |
-| The way in | A grand glass front facing south over the plaza and the square, with steps and a canopy; side doors on the other streets |
-| The order | The building first (the block, the plaza, the tower walkable and empty), then the attractions a floor at a time |
+| The four places on the side blocks | Into the complex: Drop 001 and the Workshop in the east tower's podium, the Vault and the post office in the west's. Same panels, prices unchanged |
+| The centre block's shops | All of them go (the hotels, offices, lofts, Crypto Coffee, Slice Pizza and its GM water tower, the 24/7 Mart, the Starlite Diner), and the side blocks' infill rows with them |
+| The way in | A grand glass front facing south over the plaza, with steps and a canopy; doors on every side |
+| The order | The ground and the buildings first (walkable and empty), then the attractions a floor at a time |
 
 ## What stands today (the survey, 2026-11-28)
 
 - **The Emporium** (`emporium.ts` `emporium()`, drawn on the old drawing grid and put on its lot by layout.ts
-  `design()`: world = drawing + (14.5, 20.5)): a 9 by 9 lot (x 25.5-34.5, z 31.5-40.5) in the 21 by 21 centre block
-  `dt-c` (x 19.5-40.5, z 19.5-40.5). A podium 2.3 tall with its south-east corner cut for the door; a tower of 12
-  floors (`FH` 0.82: 0.72 clear, under Degen's 0.86), a 4 by 4 plate turned a little each floor (`TWIST` π/3 over the
-  height), roof 12.47, the hologram to about 16.4; the LED wall (`drawWall`, `SHOWS`), the equaliser, claw machines
-  and the prize booth outside. Its door (32.0, 38.0) and `WALK_SPAWN` (31.8, 39.35) are pinned by the snapshot; its
-  place opens the market hall (tycoon-ui.ts `marketView()`).
-- **The rest of `dt-c`**: a north row of hotels and offices (to 9.6), a back row of lofts and shops, Crypto Coffee and
-  Slice Pizza (the GM water tower on its roof) on the west, the 24/7 Mart and the Starlite Diner on the east
-  (downtown.ts `INFILL`, `NAMED_SHOPS`, `WATER_TOWER`).
-- **The streets round it**: `ns1` (x 17), `ns2` (x 43), `ew1` (z 17), `ew2` (z 43), each 3.4 wide, one lane each way,
-  lit crossings at the four corners (`x1-1`, `x2-1`, `x1-2`, `x2-2`), the diagonals meeting three of them.
-- **Its neighbours**: the Signal tower and the flats (north), the post office and the Vault (west), Drop 001 and the
-  Workshop (east), the hangout square (south), the Armoury (south-east). None of them moves.
-- **What's written against its height**: projects.ts `EMPORIUM_ROOF` 12.5 (about 20 tests), other caps at 12 to 12.5,
-  City Hall's test (over the Emporium by 8), the wall's (2.5 times it), the flights' clearances over it (airfield.ts,
-  life.ts's blimp, the helicopter's orbit at 25).
+  `design()`: world = drawing + (14.5, 20.5)):
+  - **Lot:** 9 by 9 (x 25.5-34.5, z 31.5-40.5) in the 21 by 21 centre block `dt-c` (x 19.5-40.5, z 19.5-40.5).
+  - **Podium:** 2.3 tall, its south-east corner cut for the door.
+  - **Tower:** 12 floors (`FH` 0.82: 0.72 clear, under Degen's 0.86); a 4 by 4 plate turned a little each floor
+    (`TWIST` π/3 over the height); roof 12.47, the hologram to about 16.4.
+  - **Show:** the LED wall (`drawWall`, `SHOWS`), the equaliser, claw machines and the prize booth outside.
+  - **Pinned by the snapshot:** its door (32.0, 38.0) and `WALK_SPAWN` (31.8, 39.35).
+  - **Its place** opens the market hall (tycoon-ui.ts `marketView()`).
+- **The side blocks:**
+  - `dt-w` (x 0-14.5, z 19.5-40.5): the post office ('telegram') and the Vault, a back row of five.
+  - `dt-e` (x 45.5-60): Drop 001 ('shop') and the Workshop, a back row.
+- **The streets:** `ns1` (x 17), `ns2` (x 43), `ew1` (z 17), `ew2` (z 43), each 3.4 wide with one lane each way. Lit
+  crossings at the four corners; the diagonals meet three of them. The ring avenues (`ns0`, `ns3`, `ew0`, `ew3`) go
+  round downtown.
+- **The neighbours that stay:** the Signal tower and the flats (north), the Armoury (south-east), the corner parks and
+  their infill, the metro's Downtown station (on `ns3`), the river bus.
+- **What's written against its height:**
+  - projects.ts `EMPORIUM_ROOF` 12.5 (about 20 tests) and other caps at 12 to 12.5.
+  - City Hall's test (over the Emporium by 8) and the wall's (2.5 times it).
+  - The flights' clearances over it (airfield.ts; life.ts's blimp at about 17; the helicopter's orbit at 25).
 
-Shots of today: `docs/emporium-shots/today-*.webp`. The options the owner chose from: `docs/emporium-shots/options.webp`.
+Shots of today: `docs/emporium-shots/today-*.webp`. The first options: `options.webp`. The complex: `site.webp` (the
+site plan) and `section.webp` (the three towers in section).
 
 ## What holds
 
-- **Nothing else moves.** The neighbours' lots, doors and places; every other street; every priced lot (prices don't
-  change). The snapshot is rewritten only for what the owner moves here: the centre block, `ew2`'s middle, the
-  Emporium's door, `WALK_SPAWN` and the infill that goes. **The infill elsewhere stays exactly as it is**: downtown.ts's
-  `fill()` shares its counters across every block, the centre's first, so the centre's rows are taken out without
-  changing what every later block draws (tested against the snapshot).
-- **The tallest, and the most detailed**: over everything in the city, Uptown's spire and the Neon Mile's Orbit
-  included. Every cap written against `EMPORIUM_ROOF` keeps its old number (those districts don't grow); the tests that
-  ask for something over the Emporium (City Hall, the wall, the flights) are rewritten with the owner's go-ahead.
-- **Made-up only**: every game, cabinet, sign and name made up; no brand, no token, no numbers or prices on signs;
-  nobody types text that shows (hi-score tables are you against made-up rivals).
-- **Nothing threatening**: laser tag is against drones only; nothing attacks you.
-- **Rewards**: Dorras and XP only, small and capped each day; trophies on his wall show what you've done and give
+- **Nothing else moves.** These stay as they are:
+  - every neighbour's lot, door and place;
+  - every street outside the complex;
+  - every priced lot (prices don't change).
+
+  The snapshot is rewritten only for what the owner moves here: the three blocks and their infill, the closed
+  streets, the four places' doors and the Emporium's, and `WALK_SPAWN`.
+
+  **The infill elsewhere stays exactly as it is.** downtown.ts's `fill()` shares its counters across every block, so
+  the three blocks' rows are taken out without changing what any other block draws. The snapshot tests this.
+- **The tallest, and the most detailed:** over everything in the city, Uptown's spire (45) and the Neon Mile's Orbit
+  (44) included.
+  - Every cap written against `EMPORIUM_ROOF` keeps its old number: those districts don't grow.
+  - The tests that ask for something over the Emporium (City Hall, the wall, the flights) are rewritten with the
+    owner's go-ahead. The flights are raised over the complex.
+- **Made-up only:** every game, cabinet, sign and name is made up. No brand, no token, no numbers or prices on signs.
+  Nobody types text that shows: hi-score tables are you against made-up rivals.
+- **Nothing threatening:** laser tag is against drones only; nothing attacks you.
+- **Rewards:** Dorras and XP only, small and capped each day. Trophies on his wall show what you've done and give
   nothing. No chance games, nothing bought, no prizes.
-- **Draw calls are the budget**: the tower's outside in its site's batch, its far form for distance; the inside its own
-  lazy chunk, drawn only when you're in it; each game a lazy feature (`lazy()`); phones keep their trims. Measured
-  before and after each phase (`?fps`, `?bench`, the phone tier).
-- **Rules and view split**: every game's rules in a DOM-free file with tests and a seeded generator; the view only
-  draws. Menus in the arcade kit (`.mk`), every card closable, touch controls for every game.
-- **Motion is optional**: under reduced motion the scoreboard, the equaliser and the hologram hold still frames.
+- **Extremely detailed, and still light:** detail is where the eye is, and the budget is kept.
+  - The outside is in its sites' batches. Many copies are instanced: the mullions, the floor edges, the hologram
+    rings. Fine detail draws near only, and a far form for distance.
+  - The inside is its own lazy chunk, and only the floor you're on (and what shows through the glass) is drawn.
+  - Each game is a lazy feature (`lazy()`).
+  - Phones keep their trims.
+  - Measured before and after each phase (`?fps`, `?bench`, the phone tier). Any raise of a budget is the owner's
+    decision, made on purpose.
+- **Minimal bloom:** the holograms are thin lines and soft fills, never a lit slab. The glass is clear, not glowing.
+- **Rules and view split:** every game's rules are in a DOM-free file, with tests and a seeded generator; the view
+  only draws. Menus use the arcade kit (`.mk`), every card can be closed, and every game has touch controls.
+- **Motion is optional:** under reduced motion the scoreboard, the equaliser, the orbiting billboards, the plaza's
+  rings and the hologram hold still frames.
 
-## The design
+## The design (`site.webp`, `section.webp`)
 
-### The block and the plaza
+### The ground: car-free, one plaza
 
-- **The block**: the Emporium takes the whole of `dt-c`. Everything else on it goes.
-- **The plaza**: `ew2` between `ns1` and `ns2` is closed to cars and paved as one with the hangout square (its
-  fountain the Emporium's forecourt).
-  - The crossings `x1-2` and `x2-2` become T-junctions.
-  - Traffic, the crowd's walks and the taxis' kerbs are worked out again from the street plan.
-  - Bollards stand at each end: bikes and walkers through, no cars.
-  - Its lamps become the plaza's.
-- **The podium**: x 20.5-39.5, z 20.5-39.5 (19 by 19), two storeys (3.4).
-  - The grand front is glass from end to end on the south, facing the plaza, with wide steps and a long canopy.
-  - Side doors are on `ns1`, `ns2` and `ew1`.
-  - Its corners are softened, so no straight edge meets the plaza.
+- **The streets:** `ns1` and `ns2` from `ew1` to `ew2`, and `ew2` between them, are closed and paved as one plaza with
+  the hangout square.
+  - **Crossings:** `x1-1` and `x2-1` (on `ew1`) become T-junctions; `x1-2` keeps `ew2`'s west arm, `ns1`'s south arm
+    and its diagonal; `x2-2` keeps `ew2`'s east arm and `ns2`'s south arm.
+  - **Bollards** at every end: walkers and bikes through, no cars.
+  - **Worked out again** from the street plan: traffic, the crowd's walks, the taxis' kerbs, the drones' loop over
+    `ns1`, `ns2`, `ew1` and `ew2`, and the lamps.
+- **The podiums:** three glass podiums, one on each block, three storeys (4.8). Glass galleries cross the closed
+  streets, so the three are one building on the ground.
+  - **Grand front:** the main podium's, south over the plaza: glass end to end, wide steps, a long canopy.
+  - **Doors on every side**, the places' shopfronts among them.
+  - **Edges:** the podiums' corners rounded or chamfered, planting at their feet, so no straight edge meets the plaza
+    (CLAUDE.md, no ruler-straight edges).
+- **The hologram plaza** (the square, joined to the closed streets):
+  - **Arches:** hologram arches over the walk from the grand front.
+  - **Rings:** floating hologram rings turning slowly.
+  - **The fountain** rebuilt in glass and light.
+  - **Kept:** the benches, the trees and the kiosks, re-laid round it.
+  - **The fight demo** keeps a spot in it.
 
-### The tower
+### The main tower
 
-- **The same tower, much bigger**: the twisting glass of today, a square plate of 11 by 11 turned a little more each
-  floor (the full turn as today's, π/3), standing on the podium.
-- **The floors**: 22, each 1.6 apart (1.45 clear: Degen and a jump fit). The roof is about 39. Over the roof rise the
-  crown (a lit open frame) and Degen's hologram (as today, much bigger), to about 50: the skyline's tallest.
-- **The scoreboard**: the LED wall up its south face over most of its height, showing what the arcade has (hi-scores
-  with made-up names, Insert coin, Game on), drawn as today and redrawn only near.
-- **The core**: a round core at its middle, the same on every floor while the plate turns round it.
-  - Two glass lifts with a floor picker (the Endswood towers' `SKY_LIFTS` and skylift-ui.ts pattern: a fade and
-    `rideTo()`).
-  - A stair inside each zone's floors (the house's `STAIR` pattern), so a zone's floors are walked between.
-- **Inside**: built on the house's and the mall's way of doing it:
-  - the floor you're on, read from your height (`GROUND_LAYERS`);
-  - that floor's walls and things in place of the city's solids;
-  - a camera ceiling for each floor.
-  - The glass reads out from the inside: the city all round, the plate turned a little more on each floor.
+- **The same tower, far bigger:** the twisting glass of today, a square plate of 13 by 13 turned a little more each
+  floor (the full turn as today's, π/3), rising through the dome.
+- **34 floors**, each 1.6 apart (1.45 clear: Degen and a jump fit). The roof is about 60.
+- **The crown:** a lit open frame in neon. Degen's hologram stands on it, far bigger than today's, to about 75: the
+  skyline's tallest by far.
+- **Clear blue glass:** every floor's slab, columns and life seen through it, its edges inked. At night the floors glow
+  warm through the blue.
+- **The scoreboard:** the LED wall up its south face over most of its height. It shows the arcade (hi-scores with
+  made-up names, Insert coin, Game on), drawn as today and redrawn only near.
+- **The orbiting hologram show:** hologram billboards circling the tower at three heights (the games' made-up titles,
+  his D, his colours). At night, a light and hologram show at set times: the billboards swing in, the rings over the
+  plaza rise, Degen's hologram dances.
+- **The dome:** a great glass dome over the main podium, the tower rising through its middle. Under it are the grand
+  hall, the mezzanine and the dome gallery.
 
-### What's on each floor (`docs/emporium-shots/section.webp`)
+### The twin towers
+
+- **The same twisting glass**, a 9 by 9 plate, turning the other way from the main tower's, 22 floors. The roof is
+  about 40; each has its own crown.
+- **Sky bridges:** glass bridges join each to the main tower at T8 and T16, over the closed streets. Two walkways at
+  each level. Their floors light as you cross.
+
+### Getting about inside
+
+- **The core:** each tower has a round core at its middle, the same on every floor while the plate turns round it.
+- **Lifts:** glass lifts with a floor picker (the Endswood towers' `SKY_LIFTS` and skylift-ui.ts pattern: a fade and
+  `rideTo()`). The main tower has four, the twins two each.
+- **Stairs:** inside each zone's floors (the house's `STAIR` pattern), so a zone is walked through.
+- **The sky bridges** are walked across.
+- **The inside** follows the house's and the mall's pattern:
+  - the floor you're on is read from your height (`GROUND_LAYERS`);
+  - that floor's walls and things replace the city's solids;
+  - each floor has its own camera ceiling.
+
+### What's on each floor (upper floors provisional; the owner's to change at each phase)
+
+**The main tower**
 
 | Floors | What | The fun |
 | --- | --- | --- |
-| G | **The grand hall** | Rows of cabinets, a snack bar, the hi-score wall, the lifts; the claw machines and booth of today's front, inside |
-| M (mezzanine) | **Floor games** | A claw machine that really grabs (a plushie of a made-up city character for his house), air hockey against the machine, a dance floor where Degen dances the steps you hit |
-| T1-2 | **The Cabinets** | Original games drawn in his style: **Neon Runner** (run and jump across Sector 7's roofs), **Pulse Breaker** (bricks and power-ups), **Trench Dash** (dodge the traffic, grab the coins), **Sky Stack** (stack the tower floor by floor) |
-| T3-4 | **Pool hall and darts** | Pool against the house's player (aim, power, spin); darts (501 and round the clock) |
+| P1 | **The grand hall** (under the dome) | Rows of cabinets, a snack bar, a giant hi-score wall, the lifts |
+| P2 | **The mezzanine** | A claw machine that really grabs (a plushie of a made-up character for his house), air hockey against the machine, a dance floor where Degen dances the steps you hit |
+| P3 | **The dome gallery** | A ring under the glass dome, looking up the tower; seats for the hologram show |
+| T1-4 | **The Cabinets** | Four themed floors of original games in his style: **Neon Runner** (run and jump across Sector 7's roofs), **Pulse Breaker** (bricks and power-ups), **Trench Dash** (dodge the traffic, grab the coins), **Sky Stack** (stack the tower floor by floor), more in time |
 | T5-7 | **Laser tag** | A triple-height arena of ramps and cover; you against drones, rounds against the clock |
-| T8-9 | **Skill alley** | Hoops, rolling lanes, a reaction wall: quick games for a score |
-| T10-11 | **Hall of fame** | Every game's hi-score board (you against made-up rivals), trophy cases, a museum of retro cabinets |
-| T12-14 | **The drone hangar** | Fly a drone out of its doors through rings round the tower, against the clock |
-| T15-16 | **Photo studio and dance club** | Strike an emote under the lights for a comic-style picture to save; a club floor |
-| T17-22 | **Sky lounges** | Quiet floors with the view on every side, seats and a juice bar |
-| Roof | **The sky deck** | The view, the photo booth, the hologram's stage, the drone race's start |
+| T8 | **The bridge lounge** | The first sky bridges, to both twins |
+| T9-10 | **The lanes** | Ten-pin bowling: aim, spin, power |
+| T11-13 | **Hologram mini golf** | Eighteen glowing holes through hologram scenery |
+| T14-15 | **The hall of fame** | Every game's hi-score board (you against made-up rivals), trophy cases |
+| T16 | **The hologram gallery** | The second sky bridges; holograms of the city's landmarks turning slowly |
+| T17-19 | **The drone hangar** | Fly a drone out of its doors through rings round the towers, against the clock |
+| T20-22 | **The free-run course** | Ledges, gaps and walls against the clock, with walk mode's jump and crouch |
+| T23-25 | **Photo studio and dance club** | Strike an emote under the lights for a comic-style picture to save; a club floor |
+| T26-31 | **Sky lounges** | The view on every side, seats, a juice bar, a quiet floor each |
+| T32-34 | **The sky deck** | A glass floor over the drop, the view of the whole city, the photo booth |
+| Roof | **The crown** | The hologram's stage |
 
-- **Your arcade card** (a new part of the save, with its migration and its key in `BACKUP_KEYS`): your plays and best
-  scores, today's challenge (one game a day, a target score), the day's Dorras so far.
-- **Rewards**: a few Dorras and some XP for a score over the game's mark, more for a best and the daily challenge,
-  capped each day. Trophies for his wall at home: a cabinet for each game's top place, a cue, a dart, a laser tag
-  badge.
-- **Free play**: `FREE_FOR_NOW` holds; nothing costs real money, ever.
+**The west tower** (the Vault and the post office in its podium)
+
+| Floors | What | The fun |
+| --- | --- | --- |
+| T1-4 | **The pool hall** | Pool against the house's player (aim, power, spin) |
+| T5-6 | **The darts lounge** | 501 and round the clock |
+| T7, T13-15 | **Skill alley** | Hoops, rolling lanes, a reaction wall, a strength tester |
+| T8, T16 | **Sky bridges** | |
+| T9-12 | **The retro cabinet museum** | Cabinets from the arcade's past, all playable |
+| T17-22 | **Sky lounges**, its crown | |
+
+**The east tower** (Drop 001 and the Workshop in its podium; the Workshop's car bay opens on `ew1`)
+
+| Floors | What | The fun |
+| --- | --- | --- |
+| T1-4 | **Racing simulators** | Sit in a rig; race the kart park's circuits against the clock |
+| T5-7 | **The hologram theatre** | A show of holograms in the round |
+| T8, T16 | **Sky bridges** | |
+| T9-12 | **Rhythm and dance hall** | More rhythm games, the dance floor's big brother |
+| T13-15 | **VR rooms** | Short made-up worlds to look round |
+| T17-22 | **Sky lounges**, its crown | |
+
+### Running through it all
+
+- **Your arcade card:** a new part of the save, with its migration and its key in `BACKUP_KEYS`. It holds your plays
+  and best scores, today's challenge (one game a day, a target score) and the day's Dorras so far.
+- **Rewards:** a few Dorras and some XP for a score over the game's mark, more for a best and the daily challenge,
+  capped each day.
+- **Trophies for his wall at home:** a cabinet for each game's top place, a cue, a dart, a laser tag badge, a pin.
+- **Free play:** `FREE_FOR_NOW` holds; nothing costs real money, ever.
 
 ### What goes
 
-- **The market hall**: the Emporium's panel no longer opens it (`marketView()` kept in the code for its later home).
-  The Getting started step and the mission links that send you there (`guide.ts`, missions-ui.ts `GO_LABEL`) are
+- **The market hall:** the Emporium's panel no longer opens it. `marketView()` stays in the code for its later home.
+  The Getting started step and the mission links that send you there (guide.ts, missions-ui.ts `GO_LABEL`) are
   changed to the arcade.
-- **The centre block's infill**, and the snapshot's record of it.
+- **The three blocks' infill**, and the snapshot's record of it.
+- **The four places' buildings:** the post office, the Vault, Drop 001 and the Workshop, as they move into the
+  podiums.
 
 ## The phases (each with the owner's sign-off)
 
-0. **The design** (this plan): the owner's answers, the survey, the options and the section. *To sign off.*
-1. **The block and the plaza**: clear `dt-c` but for the old Emporium (still standing, on open paving for now), close
-   `ew2`'s middle into the plaza joined to the square, the crossings made T-junctions, traffic, the crowd, the taxis,
-   lamps and the solids worked out again; the infill elsewhere unchanged; the snapshot rewritten for these only.
-   Shots, draw calls, `?bench`.
-2. **The new Emporium outside**: the podium and its grand front, the twisting tower, the scoreboard, the crown, the
-   hologram, its far form; the old one gone; its door, `WALK_SPAWN` and place moved; the market removed; the height
-   tests and the flights rewritten. Not yet open inside (its doors say coming soon). Shots by day and night,
-   phones, `?bench`.
-3. **The inside, walkable and empty**: every floor's floor, glass, core and lifts with the floor picker, the zones'
-   stairs, collisions and camera ceilings, lit and furnished only as halls; the smoke test walks it.
-4. **The grand hall and the arcade card**: the hall's furnishings; the cabinet frame (walk up, F, play, scores, the
-   card, rewards) and the first two cabinets.
-5. **The floor games**: the claw machine, air hockey, the dance floor.
-6. **The Cabinets**: the other two cabinet games, the daily challenge.
-7. **Pool and darts.**
-8. **Laser tag.**
-9. **Skill alley and the hall of fame.**
-10. **The drone hangar and the race.**
-11. **The photo studio, the dance club, the sky lounges and the sky deck.**
-12. **The review**: the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date.
+0. **The design** (this plan): the owner's answers, the survey, the site plan and the section. *To sign off.*
+1. **The ground:**
+   - **The plaza:** the closed streets and the square paved as one plaza. The crossings are made T-junctions, and
+     traffic, the crowd, the taxis, the drones' loop, the lamps and the solids are worked out again.
+   - **The centre block:** its infill cleared. The old Emporium and the side blocks' places still stand, on open
+     paving for now.
+   - **Unchanged:** the infill elsewhere.
+   - **The snapshot:** rewritten for these only.
+   - Shots, draw calls and `?bench`.
+2. **The podiums and the dome:**
+   - **Building:** the three glass podiums, the galleries across the streets, the grand front and the dome.
+   - **The four places:** moved into the podiums (their doors and places; prices unchanged), and their old buildings
+     taken down. The side blocks' infill rows are cleared.
+   - **The hologram plaza:** the arches, the rings and the fountain.
+   - **Still closed:** the inside's floors say coming soon, but the places' shopfronts open.
+3. **The towers outside:**
+   - **Building:** the main tower and the twins, their crowns and the sky bridges.
+   - **The show:** the scoreboard, the orbiting billboards, Degen's hologram and the night show, with their far forms.
+   - **Going:** the old Emporium, and the market.
+   - **Moved:** the Emporium's door, `WALK_SPAWN` and its place.
+   - **Rewritten:** the height tests and the flights.
+   - Shots by day and night, phones, `?bench`.
+4. **The insides, walkable and empty:**
+   - Every floor of all three towers: its floor, glass and core.
+   - The lifts with the floor picker, the zones' stairs, the sky bridges.
+   - Collisions and camera ceilings.
+   - Lit and furnished only as halls. The smoke test walks it.
+5. **The grand hall and the arcade card:** the hall's and the mezzanine's furnishings. The cabinet frame (walk up,
+   press F, play, scores, the card, rewards) and the first two cabinets.
+6. **The floor games:** the claw machine, air hockey, the dance floor.
+7. **The Cabinets:** the other two cabinet games, the daily challenge, the hall of fame.
+8. **Pool and darts.**
+9. **Laser tag.**
+10. **The lanes, skill alley and the retro museum.**
+11. **Hologram mini golf.**
+12. **The drone hangar and the race; the free-run course.**
+13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
+14. **The photo studio, the dance club, the sky lounges and the sky deck.**
+15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
+    (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
 
-Each with the owner's sign-off; the order of 5 to 11 is the owner's to change.
+Each phase is built only with the owner's sign-off. The order of phases 6 to 14 is the owner's to change.
