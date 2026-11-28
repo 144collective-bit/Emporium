@@ -11,30 +11,43 @@
 export type Pt = [number, number];
 
 /** The file's version: raise it with a migration in `cleanMap()` when a shape changes */
-export const MAP_VERSION = 1;
+export const MAP_VERSION = 2;
 
 /** The level's width and depth in tiles: no smaller than a few blocks, no wider than Sector 7's own world */
 export const SIZE_MIN = 64;
 export const SIZE_MAX = 1400;
 
-export type StreetKind = 'avenue' | 'street' | 'lane' | 'path';
-/** A street's whole width in tiles, kerb to kerb, by its kind (a path is for walking and bikes only) */
-export const STREET_WIDTH: Record<StreetKind, number> = { avenue: 6, street: 4, lane: 2.4, path: 1.2 };
+export type StreetKind = 'channel' | 'motorway' | 'avenue' | 'street' | 'lane' | 'path';
+/**
+ * A street's whole width in tiles, kerb to kerb, by its kind (a path is for walking and bikes only; a channel is a
+ * drained flood channel, a wide concrete cut below the ground, always sunk, to drive along)
+ */
+export const STREET_WIDTH: Record<StreetKind, number> = { channel: 22, motorway: 9, avenue: 6, street: 4, lane: 2.4, path: 1.2 };
+/** A street's level: -1 sunk (a channel in the open, anything else a tunnel), 0 on the ground, 1 raised on a deck */
+export type Level = -1 | 0 | 1;
+/** How far below the ground a sunk street runs, and how wide a channel's sloping bank is on each side */
+export const SUNK_Y = 5;
+export const BANK = 7;
 
 /** How high a raised street's deck stands over the ground, in tiles */
 export const DECK_Y = 7;
 
 export type WaterKind = 'river' | 'lake' | 'sea';
 export type ZoneUse = 'homes' | 'shops' | 'towers' | 'works' | 'park' | 'plaza';
-export type PlaceKind = 'airport' | 'landmark';
+export type PlaceKind = 'airport' | 'landmark' | 'safe' | 'jump';
 /** What a city is about, which picks its ground and its light (the plan: one idea a city) */
-export type Theme = 'temperate' | 'coast' | 'desert' | 'mountain';
+export type Theme = 'temperate' | 'coast' | 'desert' | 'mountain' | 'neon';
+/** The sky: the day's round as Sector 7 has it, or a city locked to night */
+export type Sky = 'cycle' | 'night';
+/** A district's character: what its land, buildings, lamps and crowd are like */
+export type DistrictKind = 'port' | 'towers' | 'oldtown' | 'industry' | 'wasteland' | 'arrivals';
 
-export const STREET_KINDS: readonly StreetKind[] = ['avenue', 'street', 'lane', 'path'];
+export const STREET_KINDS: readonly StreetKind[] = ['channel', 'motorway', 'avenue', 'street', 'lane', 'path'];
 export const WATER_KINDS: readonly WaterKind[] = ['river', 'lake', 'sea'];
 export const ZONE_USES: readonly ZoneUse[] = ['homes', 'shops', 'towers', 'works', 'park', 'plaza'];
-export const PLACE_KINDS: readonly PlaceKind[] = ['airport', 'landmark'];
-export const THEMES: readonly Theme[] = ['temperate', 'coast', 'desert', 'mountain'];
+export const PLACE_KINDS: readonly PlaceKind[] = ['airport', 'landmark', 'safe', 'jump'];
+export const THEMES: readonly Theme[] = ['temperate', 'coast', 'desert', 'mountain', 'neon'];
+export const DISTRICT_KINDS: readonly DistrictKind[] = ['port', 'towers', 'oldtown', 'industry', 'wasteland', 'arrivals'];
 
 /** A round hill: the ground rises to `height` at `at` and eases to nothing `radius` away */
 export interface MapHill {
@@ -53,8 +66,15 @@ export interface MapStreet {
   id: string;
   kind: StreetKind;
   pts: Pt[];
-  /** 0 on the ground; 1 raised on a deck `DECK_Y` up (a city with two street levels) */
-  level: 0 | 1;
+  /** -1 sunk `SUNK_Y` below the ground, 0 on it, 1 raised on a deck `DECK_Y` up (a channel is always -1) */
+  level: Level;
+}
+/** A named part of the city with a character of its own (several outlines may share a name) */
+export interface MapDistrict {
+  id: string;
+  kind: DistrictKind;
+  name: string;
+  poly: Pt[];
 }
 /** Land with a use: the stage fills it from the building kits */
 export interface MapZone {
@@ -78,17 +98,19 @@ export interface CityMap {
   /** Width (x) and depth (z) in tiles */
   size: [number, number];
   theme: Theme;
+  sky: Sky;
   /** Where Degen stands on arriving, and which way he faces */
   spawn: { at: Pt; yaw: number };
   hills: MapHill[];
   water: MapWater[];
   streets: MapStreet[];
   zones: MapZone[];
+  districts: MapDistrict[];
   places: MapPlace[];
 }
 
 /** How many of each a map may hold: a file past these is cut short, so a huge one can't stall a phone */
-export const LIMITS = { hills: 64, water: 64, streets: 600, zones: 600, places: 120, pts: 400, name: 40 } as const;
+export const LIMITS = { hills: 64, water: 64, streets: 600, zones: 600, districts: 40, places: 120, pts: 400, name: 40 } as const;
 /** A hill's size: at most as high as Sector 7's hills run */
 export const HILL = { radius: [4, 400], height: [0.5, 60] } as const;
 
@@ -265,12 +287,19 @@ export function cleanMap(raw: unknown): CityMap | null {
   const streets = cleanList<MapStreet>(r.streets, LIMITS.streets, 'street', (s, sid) => {
     const pts = cleanPts(s.pts, size, false);
     if (pts.length < 2 || lengthOf(pts) < 1) return null;
-    return { id: sid, kind: oneOf(s.kind, STREET_KINDS) ?? 'street', pts, level: s.level === 1 ? 1 : 0 };
+    const kind = oneOf(s.kind, STREET_KINDS) ?? 'street';
+    // (version 1 knew the ground and the deck; a channel is a cut in the ground whatever the file says)
+    return { id: sid, kind, pts, level: kind === 'channel' || s.level === -1 ? -1 : s.level === 1 ? 1 : 0 };
   });
   const zones = cleanList<MapZone>(r.zones, LIMITS.zones, 'zone', (z, zid) => {
     const poly = cleanPts(z.poly, size, true);
     if (poly.length < 3 || areaOf(poly) < 1) return null;
     return { id: zid, use: oneOf(z.use, ZONE_USES) ?? 'homes', poly };
+  });
+  const districts = cleanList<MapDistrict>(r.districts, LIMITS.districts, 'district', (d, did) => {
+    const poly = cleanPts(d.poly, size, true);
+    if (poly.length < 3 || areaOf(poly) < 1) return null;
+    return { id: did, kind: oneOf(d.kind, DISTRICT_KINDS) ?? 'oldtown', name: cleanName(d.name) || 'Unnamed', poly };
   });
   const places = cleanList<MapPlace>(r.places, LIMITS.places, 'place', (p, pid) => {
     const at = cleanPt(p.at, size);
@@ -278,7 +307,7 @@ export function cleanMap(raw: unknown): CityMap | null {
     return { id: pid, kind: oneOf(p.kind, PLACE_KINDS) ?? 'landmark', name: cleanName(p.name) || 'Unnamed', at, yaw: round(num(p.yaw) ?? 0) };
   });
 
-  return { v: MAP_VERSION, id, name: cleanName(r.name) || 'Unnamed city', size, theme: oneOf(r.theme, THEMES) ?? 'temperate', spawn, hills, water, streets, zones, places };
+  return { v: MAP_VERSION, id, name: cleanName(r.name) || 'Unnamed city', size, theme: oneOf(r.theme, THEMES) ?? 'temperate', sky: r.sky === 'night' ? 'night' : 'cycle', spawn, hills, water, streets, zones, districts, places };
 }
 
 /** How far in from the south edge a blank level's arrivals pad stands, as a share of its depth */
@@ -311,12 +340,59 @@ function hillAt(h: MapHill, x: number, z: number) {
   return h.height * t * t;
 }
 
-/** The ground's height at a point: the highest hill over it (hills that overlap don't stack), 0 on the flat */
+/**
+ * The land's height at a point before anything's cut into it: the highest hill over it (hills that overlap don't
+ * stack), 0 on the flat. Streets on the ground and decks follow this, so they bridge a channel rather than dip in.
+ */
 export function groundAt(map: Pick<CityMap, 'hills'>, x: number, z: number) {
   let y = 0;
   for (const h of map.hills) y = Math.max(y, hillAt(h, x, z));
   return y;
 }
+
+/** The distance from a point to a line of points */
+function distTo(line: readonly Pt[], x: number, z: number) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1];
+    const [bx, bz] = line[i];
+    const len2 = (bx - ax) ** 2 + (bz - az) ** 2;
+    const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t));
+  }
+  return best;
+}
+
+/**
+ * The ground as it's drawn and stood on: the land (`groundAt()`) with the channels cut into it, `SUNK_Y` deep
+ * across a channel's width and sloping up over `BANK` on each side. Made once for a map (the channels' curves are
+ * worked out here, not at every point): `ground(x, z)` is the height, `cut(x, z)` how deep the cut is there (0 off
+ * a channel).
+ */
+export function groundOf(map: Pick<CityMap, 'hills' | 'streets'>) {
+  const cuts = map.streets
+    .filter((s) => s.kind === 'channel')
+    .map((s) => {
+      const line = curveOf(s.pts);
+      const reach = STREET_WIDTH.channel / 2 + BANK;
+      const xs = line.map((p) => p[0]);
+      const zs = line.map((p) => p[1]);
+      return { line, box: [Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach] };
+    });
+  const cut = (x: number, z: number) => {
+    let deep = 0;
+    for (const c of cuts) {
+      if (x < c.box[0] || z < c.box[1] || x > c.box[2] || z > c.box[3]) continue;
+      const t = 1 - Math.min(1, Math.max(0, (distTo(c.line, x, z) - STREET_WIDTH.channel / 2) / BANK));
+      deep = Math.max(deep, SUNK_Y * t * t * (3 - 2 * t));
+    }
+    return deep;
+  };
+  return { cut, ground: (x: number, z: number) => groundAt(map, x, z) - cut(x, z) };
+}
+
+/** The district a point is in (the first whose outline holds it), or null on open land */
+export const districtAt = (map: Pick<CityMap, 'districts'>, p: Pt) => map.districts.find((d) => inPoly(d.poly, p)) ?? null;
 
 /** Whether a point is in the water */
 export const inWater = (map: Pick<CityMap, 'water'>, p: Pt) => map.water.some((w) => inPoly(shoreOf(w.poly), p));
@@ -333,6 +409,7 @@ export function census(map: CityMap) {
     streets: map.streets.length,
     streetLength: Math.round(map.streets.reduce((a, s) => a + lengthOf(curveOf(s.pts)), 0)),
     zones: map.zones.length,
+    districts: new Set(map.districts.map((d) => d.name)).size,
     places: map.places.length,
   };
 }

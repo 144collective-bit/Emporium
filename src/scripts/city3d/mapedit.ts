@@ -5,7 +5,7 @@
  *
  * Every change makes a new map through `cleanMap()`, so a draft is always a sound file.
  */
-import { HILL, LIMITS, cleanId, cleanMap, curveOf, shoreOf, inMap, inPoly, type CityMap, type Pt, type StreetKind, type WaterKind } from './citymap';
+import { HILL, LIMITS, cleanId, cleanMap, curveOf, shoreOf, inMap, inPoly, type CityMap, type Pt, type Level, type StreetKind, type WaterKind } from './citymap';
 
 /** The tools, in the order of the tool strip */
 export const TOOLS = ['move', 'street', 'water', 'hill', 'spawn', 'erase'] as const;
@@ -45,7 +45,7 @@ function freshId(list: readonly { id: string }[], prefix: string) {
 }
 
 /** A street through the points drawn; null when it's too short to be one or the map is full */
-export function addStreet(map: CityMap, kind: StreetKind, pts: readonly Pt[], level: 0 | 1 = 0): CityMap | null {
+export function addStreet(map: CityMap, kind: StreetKind, pts: readonly Pt[], level: Level = 0): CityMap | null {
   if (pts.length < 2 || map.streets.length >= LIMITS.streets) return null;
   const next = cleanMap({ ...map, streets: [...map.streets, { id: freshId(map.streets, kind), kind, pts, level }] });
   return next && next.streets.length > map.streets.length ? next : null;

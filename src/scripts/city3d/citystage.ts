@@ -12,7 +12,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Batch, liveTex, neon, setGroundLift, toon } from './kit';
 import { createPost } from './post';
 import { COVER, KERB, ROAD } from './palette';
-import { DECK_Y, STREET_WIDTH, census, curveOf, groundAt, halfOf, isBlank, lengthOf, shoreOf, type CityMap, type MapPlace, type MapStreet, type Pt, type ZoneUse } from './citymap';
+import { DECK_Y, STREET_WIDTH, SUNK_Y, census, curveOf, groundAt, groundOf, halfOf, isBlank, lengthOf, shoreOf, type CityMap, type DistrictKind, type MapPlace, type MapStreet, type Pt, type ZoneUse } from './citymap';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -20,13 +20,18 @@ export const GRID = { cell: 10, bold: 5 } as const;
 const EDGE = { h: 7, t: 3 } as const;
 /** How far the ground runs on past the wall, into the haze */
 const APRON = 600;
-/** The sky by day, and the haze the far ground fades into */
-const SKY = '#8fc7e8';
+/** The sky and its light, by day and in a city locked to night: the haze the far ground fades into, the sky's and the ground's glow, the sun or the moon */
+const SKIES = {
+  cycle: { sky: '#8fc7e8', up: '#dff1ff', down: '#3a4a40', glow: 1.5, sun: '#fff3da', shine: 1.3 },
+  night: { sky: '#10142e', up: '#8fa0e8', down: '#3a2f52', glow: 3.2, sun: '#b8c6ff', shine: 1.6 },
+} as const;
+/** A district's land by its character, from the ground palette */
+const DISTRICT_COVER: Record<DistrictKind, string> = { port: COVER.concrete, towers: COVER.paving, oldtown: COVER.bare, industry: COVER.gravel, wasteland: COVER.dirt, arrivals: COVER.dryGrass };
 const WATER = '#2f7fb0';
 /** A zone's land by its use, from the ground palette */
 const ZONE_COVER: Record<ZoneUse, string> = { homes: COVER.garden, shops: COVER.concrete, towers: COVER.paving, works: COVER.gravel, park: COVER.lawn, plaza: COVER.paving };
 /** Heights over the ground, each layer clear of the next (nothing flush) */
-const LIFT = { zone: 0.02, water: 0.03, street: 0.05, pad: 0.07, mark: 0.09 } as const;
+const LIFT = { zone: 0.1, water: 0.18, street: 0.28, pad: 0.36, mark: 0.46 } as const;
 
 export interface Stage {
   stop(): void;
@@ -79,7 +84,8 @@ function polyGeo(poly: readonly Pt[], y: number) {
 }
 
 /** A street's centre line as a ribbon `width` wide at height `y`, mitred at its bends */
-function ribbonGeo(pts: readonly Pt[], width: number, y: number) {
+function ribbonGeo(pts: readonly Pt[], width: number, y: number | ((x: number, z: number) => number)) {
+  const at = typeof y === 'number' ? () => y : y;
   const half = width / 2;
   const pos: number[] = [];
   const idx: number[] = [];
@@ -90,7 +96,9 @@ function ribbonGeo(pts: readonly Pt[], width: number, y: number) {
     // (the normal to the way the line runs through this point)
     const nx = -(b[1] - a[1]) / len;
     const nz = (b[0] - a[0]) / len;
-    pos.push(pts[i][0] + nx * half, y, pts[i][1] + nz * half, pts[i][0] - nx * half, y, pts[i][1] - nz * half);
+    // (level across its width: the height under its centre line)
+    const h = at(pts[i][0], pts[i][1]);
+    pos.push(pts[i][0] + nx * half, h, pts[i][1] + nz * half, pts[i][0] - nx * half, h, pts[i][1] - nz * half);
     if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
   }
   const g = new THREE.BufferGeometry();
@@ -103,18 +111,41 @@ function ribbonGeo(pts: readonly Pt[], width: number, y: number) {
 /** How far apart a raised street's piers stand, and how thick its deck is */
 const DECK = { piers: 16, slab: 0.5, pier: 0.9 } as const;
 
-/** A street: a ribbon on the ground, or raised on its deck (the slab, its dark underside's edge and piers under it) */
-function addStreet(b: Batch, s: MapStreet) {
+/** The heights a map's streets are drawn at: the land as it lies (streets bridge a channel), and the ground as cut */
+interface Heights {
+  land(x: number, z: number): number;
+  ground(x: number, z: number): number;
+}
+
+/**
+ * A street, at its own heights (its batch isn't lifted): a ribbon on the land, raised on its deck (the slab's edge
+ * under it, and piers down to the ground as it's cut), or sunk: a channel's concrete floor in its cut. A tunnel
+ * isn't seen from above: its two mouths are marked.
+ */
+function addStreet(b: Batch, s: MapStreet, h: Heights) {
   const line = curveOf(s.pts);
   const w = STREET_WIDTH[s.kind];
-  const top = toon(s.kind === 'path' ? COVER.cartPath : ROAD.asphalt);
-  if (!s.level) {
-    b.add(ribbonGeo(line, w, LIFT.street), top);
+  const top = toon(s.kind === 'path' ? COVER.cartPath : s.kind === 'channel' ? COVER.concrete : ROAD.asphalt);
+  // The big roads' lit centre line: thin and bright, so the network reads at night (the ground's amber, the sky roads' cyan)
+  if (s.level !== -1 && (s.kind === 'motorway' || s.kind === 'avenue'))
+    b.add(ribbonGeo(line, 0.3, (x, z) => h.land(x, z) + (s.level ? DECK_Y : LIFT.street) + 0.06), neon(s.level ? '#3fe0ff' : '#ffb347'));
+  if (s.level === 0) {
+    b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) + LIFT.street), top);
     return;
   }
-  b.add(ribbonGeo(line, w, DECK_Y), top);
+  if (s.level === -1) {
+    if (s.kind === 'channel') b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) - SUNK_Y + LIFT.street), top);
+    else
+      for (const [x, z] of [line[0], line[line.length - 1]]) {
+        const y = h.ground(x, z);
+        b.box(x - 4, y, z - 4, 8, 4.5, 8, toon(KERB.grit));
+        b.box(x - 3, y + 4.5, z - 3, 6, 0.4, 6, neon('#ffc531'));
+      }
+    return;
+  }
+  b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) + DECK_Y), top);
   // The deck's sides: a kerb-coloured band a little wider, just under the roadway (never flush with it)
-  b.add(ribbonGeo(line, w + 0.5, DECK_Y - DECK.slab), toon(KERB.grit));
+  b.add(ribbonGeo(line, w + 0.5, (x, z) => h.land(x, z) + DECK_Y - DECK.slab), toon(KERB.grit));
   const total = lengthOf(line);
   let next = DECK.piers / 2;
   let run = 0;
@@ -122,22 +153,25 @@ function addStreet(b: Batch, s: MapStreet) {
     const seg = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
     while (next <= run + seg && next < total) {
       const t = seg ? (next - run) / seg : 0;
-      stand(b, line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, 0, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t, DECK.pier, DECK_Y - DECK.slab, DECK.pier, toon(KERB.grit));
+      const x = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t;
+      const z = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t;
+      const foot = h.ground(x, z);
+      b.box(x - DECK.pier / 2, foot, z - DECK.pier / 2, DECK.pier, h.land(x, z) + DECK_Y - DECK.slab - foot, DECK.pier, toon(KERB.grit));
       next += DECK.piers;
     }
     run += seg;
   }
 }
 
-/** The ground: flat where the map is, a mesh following its hills where it has any */
-function buildGround(map: CityMap, renderer: THREE.WebGLRenderer) {
+/** The ground: flat where the map is, a mesh following its hills and its channels' cuts where it has any */
+function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: number, z: number) => number) | null) {
   const [w, d] = map.size;
-  const seg = (n: number) => (map.hills.length ? Math.min(220, Math.ceil(n / 4)) : 1);
+  const seg = (n: number) => (ground ? Math.min(300, Math.ceil(n / 3)) : 1);
   const g = new THREE.PlaneGeometry(w, d, seg(w), seg(d));
   g.rotateX(-Math.PI / 2);
-  if (map.hills.length) {
+  if (ground) {
     const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, groundAt(map, p.getX(i), p.getZ(i)));
+    for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)));
     g.computeVertexNormals();
   }
   const tex = gridTex(renderer);
@@ -163,9 +197,16 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
     b.add(g, toon(ROAD.yellow));
     stand(b, x - 17, 0, z, 0.6, 6, 0.6, toon(KERB.grit));
     stand(lights, x - 17, 6, z, 1.2, 0.8, 1.2, neon('#ff5a36'));
-  } else {
-    stand(b, x, 0, z, 0.5, 4, 0.5, toon(KERB.grit));
-    stand(lights, x, 4, z, 1, 0.6, 1, neon('#ffc531'));
+  } else if (p.kind === 'jump') {
+    // A jump: a lit wedge's stand-in, pointing the way it throws you
+    const g = new THREE.BoxGeometry(5, 0.3, 1.2);
+    g.rotateY(p.yaw);
+    g.translate(x, LIFT.mark + 0.2, z);
+    lights.add(g, neon('#ff5a36'));
+  } else if (p.kind === 'landmark') {
+    // A landmark's stand-in until the city's built: a dark shaft with a lit cap, far taller than a deck
+    stand(b, x, 0, z, 14, 110, 14, toon('#1b1d33'));
+    stand(lights, x, 110, z, 6, 1.2, 6, neon('#ffc531'));
   }
 }
 
@@ -249,22 +290,37 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   const [hx, hz] = halfOf(map.size);
   const reach = Math.hypot(hx, hz);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, reach * 1.2, reach * 2 + APRON);
-  scene.add(new THREE.HemisphereLight('#dff1ff', '#3a4a40', 1.5));
-  const sun = new THREE.DirectionalLight('#fff3da', 1.3);
+  const sky = SKIES[map.sky];
+  scene.background = new THREE.Color(sky.sky);
+  scene.fog = new THREE.Fog(sky.sky, reach * 1.2, reach * 2 + APRON);
+  scene.add(new THREE.HemisphereLight(sky.up, sky.down, sky.glow));
+  const sun = new THREE.DirectionalLight(sky.sun, sky.shine);
   sun.position.set(-0.5, 1, 0.35);
   scene.add(sun);
 
-  // What stands on the ground follows its hills (kit.ts lifts each batch as it's built)
-  if (map.hills.length) setGroundLift((x, z) => groundAt(map, x, z), [-hx, -hz, hx, hz]);
-  scene.add(buildGround(map, renderer));
-  // The land past the wall, into the haze
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(map.size[0] + APRON * 2, map.size[1] + APRON * 2).rotateX(-Math.PI / 2).translate(0, -0.05, 0), toon(COVER.rough));
-  apron.matrixAutoUpdate = false;
-  scene.add(apron);
+  // What stands on the ground follows its hills and its channels' cuts (kit.ts lifts each batch as it's built); a
+  // flat map with neither stays one flat piece
+  const shaped = map.hills.length > 0 || map.streets.some((s) => s.kind === 'channel');
+  const heights: Heights = { land: (x, z) => groundAt(map, x, z), ground: shaped ? groundOf(map).ground : () => 0 };
+  setGroundLift(heights.ground, shaped ? [-hx, -hz, hx, hz] : [0, 0, 0, 0]);
+  scene.add(buildGround(map, renderer, shaped ? heights.ground : null));
+  // The land past the wall, into the haze: four strips round the level, not a sheet under it (a channel's cut goes
+  // below the flat)
+  const far = toon(COVER.rough);
+  for (const [x, z, w, d] of [
+    [0, -hz - APRON / 2, map.size[0] + APRON * 2, APRON],
+    [0, hz + APRON / 2, map.size[0] + APRON * 2, APRON],
+    [-hx - APRON / 2, 0, APRON, map.size[1]],
+    [hx + APRON / 2, 0, APRON, map.size[1]],
+  ]) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, -0.05, z), far);
+    strip.matrixAutoUpdate = false;
+    scene.add(strip);
+  }
 
   const land = new Batch();
+  // (the streets and the water are drawn at their own heights: never lifted)
+  const roads = new Batch();
   const lights = new Batch();
   // The wall: four runs, their corners lapped
   const wall = toon(KERB.grit);
@@ -273,17 +329,19 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   stand(land, -hx - EDGE.t / 2, 0, 0, EDGE.t, EDGE.h, map.size[1], wall);
   stand(land, hx + EDGE.t / 2, 0, 0, EDGE.t, EDGE.h, map.size[1], wall);
   for (const z of map.zones) land.add(polyGeo(z.poly, LIFT.zone), toon(ZONE_COVER[z.use]));
-  for (const w of map.water) land.add(polyGeo(shoreOf(w.poly), LIFT.water), toon(WATER));
-  for (const s of map.streets) addStreet(land, s);
+  for (const d of map.districts) land.add(polyGeo(d.poly, LIFT.zone), toon(DISTRICT_COVER[d.kind]));
+  for (const w of map.water) roads.add(polyGeo(shoreOf(w.poly), LIFT.water), toon(WATER));
+  for (const s of map.streets) addStreet(roads, s, heights);
   for (const p of map.places) addPlace(land, lights, p);
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;
   lights.add(new THREE.RingGeometry(1.4, 1.9, 24).rotateX(-Math.PI / 2).translate(sx, LIFT.mark, sz), neon('#7bd88f'));
   lights.add(new THREE.BoxGeometry(0.4, 0.02, 2.4).translate(0, 0, 1.2).rotateY(map.spawn.yaw).translate(sx, LIFT.mark, sz), neon('#7bd88f'));
   land.build(scene, { cast: false });
+  roads.build(scene, { cast: false, lift: false });
   lights.build(scene, { cast: false });
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 1, reach * 2 + APRON * 2);
+  const camera = new THREE.PerspectiveCamera(45, 1, 2, reach * 2 + APRON * 2);
   const post = createPost(renderer, scene, camera, { msaa: low ? 0 : 4, bloomScale: 0.5, smaa: false, bloomMips: low ? 3 : 5, thinInk: low, fxaa: low });
 
   const controls = new MapControls(camera, canvas);

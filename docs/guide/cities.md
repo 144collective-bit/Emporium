@@ -94,6 +94,29 @@ date when what it describes changes.
   `docs/cities-plan.md`): two street levels, giant signs, dense alleys,
   towers far taller than Sector 7's. Mood only from the genre: nothing of a
   particular work is copied.
+- **Version 2 of the map file** (Port Meridian's Phase 1): a street's
+  `level` is -1 (sunk `SUNK_Y` below the ground), 0 or 1; the kinds gained
+  `motorway` and `channel` (a drained flood channel, always sunk: the only
+  sunk street open to the sky; any other sunk street is a tunnel).
+  **`groundAt()` is the land as it lies; `groundOf(map)` is the ground as
+  cut** (`ground()`, `cut()`: the channels' cuts with sloping banks, `BANK`,
+  worked out once for a map). Streets on the ground and decks follow the
+  land, so they bridge a channel; what stands on the ground follows the cut.
+  `districts` are named outlines with a character (`DistrictKind`;
+  `districtAt()`), `sky` is `cycle` or `night`, places gained `safe` and
+  `jump`. Version 1 files read as they were.
+- **A city's map written in code** lives in `src/scripts/city3d/maps/`
+  (DOM-free, on the lint's list), its raw data put through `cleanMap()`,
+  with a test that holds it sound as written: today `port-meridian.ts`
+  (`tests/meridian.test.ts`; its plan, rules and layout:
+  `docs/meridian-plan.md`).
+- **The stage draws streets at their own heights** (`addStreet()`, the
+  `roads` batch, built with `lift: false`): on the land, on the deck with
+  piers down to the cut ground, a channel's concrete floor in its cut, a
+  tunnel's two mouths only. The big roads carry a thin lit centre line.
+  Districts are tinted land (`DISTRICT_COVER`), a landmark a tall stand-in
+  shaft, a jump a lit bar. A night city's light is `SKIES.night`. The land
+  past the wall is four strips round the level, never a sheet under it.
 - **Not yet** (the plan's later phases): zones and places in the creator, real
   roads and blocks, zones filled from the building kits, walking and
   driving, traffic and crowds, the sky, flights from the airport and the

@@ -124,5 +124,9 @@ keep it up to date when what it describes changes.
   tool's change, undo and redo, snapping, the eraser's pick, the drafts
   kept out of the game backup, files in and out, the plan's view) and the
   map file's curves and raised streets.
+- `tests/meridian.test.ts` holds Port Meridian's map (sound as written,
+  three levels, the ring a loop, one road network, no dead end, every
+  district on a street, the arrival on dry level land) and the map file's
+  third level, channels' cuts and districts.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

@@ -4,6 +4,7 @@
  * `cityAsked()` to know which to start.
  */
 import { blankMap, type CityMap } from './citymap';
+import { PORT_MERIDIAN, portMeridian } from './maps/port-meridian';
 
 export interface City {
   id: string;
@@ -24,6 +25,8 @@ export const OPEN_LEVEL = 'open-level';
 export const CITIES: readonly City[] = [
   { id: HOME, name: 'Sector 7', home: true },
   { id: OPEN_LEVEL, name: 'Open Level', test: true, map: () => blankMap(OPEN_LEVEL, 'Open Level') },
+  // (a test city until it opens: docs/meridian-plan.md)
+  { id: PORT_MERIDIAN, name: 'Port Meridian', test: true, map: portMeridian },
 ];
 
 export const cityOf = (id: string) => CITIES.find((c) => c.id === id) ?? null;

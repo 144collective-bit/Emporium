@@ -8,14 +8,15 @@
  * mouse and a finger; two fingers pinch. Nothing here animates: the plan is drawn when something changes.
  */
 import { COVER, ROAD } from './palette';
-import { STREET_KINDS, STREET_WIDTH, census, cleanMap, curveOf, halfOf, mapText, shoreOf, type CityMap, type Pt, type StreetKind } from './citymap';
+import { STREET_KINDS, STREET_WIDTH, census, cleanMap, curveOf, halfOf, mapText, shoreOf, type CityMap, type DistrictKind, type Pt, type StreetKind } from './citymap';
 import { MAPS_KEY, TOOLS, TOOL_NAMES, addHill, addStreet, addWater, commit, fileName, fitView, hit, moveSpawn, newEdit, panBy, readFile, readStore, redo, remove, snap, toMap, toScreen, undo, withDraft, zoomAt, type Edit, type Tool, type View } from './mapedit';
 import { bootStage, type Stage } from './citystage';
 
 /** A hill's sizes on the strip: its radius and height in tiles */
 const HILL_SIZES = { Small: [24, 6], Medium: [50, 14], Large: [95, 30] } as const;
 type HillSize = keyof typeof HILL_SIZES;
-const STREET_NAMES: Record<StreetKind, string> = { avenue: 'Avenue', street: 'Street', lane: 'Lane', path: 'Path' };
+const STREET_NAMES: Record<StreetKind, string> = { channel: 'Channel', motorway: 'Motorway', avenue: 'Avenue', street: 'Street', lane: 'Lane', path: 'Path' };
+const LEVELS = ['Sunk', 'Ground', 'Raised'] as const;
 /** How near, in pixels, a point being drawn is pulled onto a street, and how near the eraser picks one up */
 const REACH_PX = 12;
 /** How far a pointer may move, in pixels, and still be a click */
@@ -29,7 +30,8 @@ const TIPS: Record<Tool, string> = {
   spawn: 'Click where Degen arrives.',
   erase: 'Click a street, water or hill.',
 };
-const PLAN = { off: '#0c1512', water: '#2f7fb0', shore: '#9fd3ee', hill: '#8a7a4a', deck: '#ffc531', draft: '#ff5a36', spawn: '#7bd88f', text: '#f1efe6' } as const;
+const PLAN = { off: '#0c1512', water: '#2f7fb0', shore: '#9fd3ee', hill: '#8a7a4a', deck: '#ffc531', draft: '#ff5a36', spawn: '#7bd88f', text: '#f1efe6', tunnel: '#6f6aa8' } as const;
+const DISTRICT_TINT: Record<DistrictKind, string> = { port: '#6d8fa8', towers: '#7a5cc8', oldtown: '#c8845c', industry: '#8a8a94', wasteland: '#8a6a3c', arrivals: '#6aa86a' };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
   const e = document.createElement(tag);
@@ -55,7 +57,7 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
   let ed: Edit = newEdit(read().maps[base.id] ?? base);
   let tool: Tool = 'move';
   let kind: StreetKind = 'street';
-  let raised = false;
+  let level: (typeof LEVELS)[number] = 'Ground';
   let hillSize: HillSize = 'Medium';
   /** The points of the street or the shore being drawn */
   let draft: Pt[] = [];
@@ -180,6 +182,12 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    // Districts: their land tinted, their names once (several outlines may share one)
+    for (const d of map.districts) {
+      trace(d.poly, true);
+      ctx.fillStyle = `${DISTRICT_TINT[d.kind]}55`;
+      ctx.fill();
+    }
     for (const w of map.water) {
       trace(shoreOf(w.poly), true);
       ctx.fillStyle = PLAN.water;
@@ -189,31 +197,44 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
       ctx.stroke();
     }
     ctx.lineJoin = ctx.lineCap = 'round';
-    // Streets: the ground's first, the raised ones over them with a lit edge
-    for (const level of [0, 1] as const)
+    // Streets: the sunk ones first (a channel's concrete, a tunnel dashed), the ground's, then the raised ones over
+    // them with a lit edge
+    for (const lv of [-1, 0, 1] as const)
       for (const s of map.streets) {
-        if (s.level !== level) continue;
+        if (s.level !== lv) continue;
         const w = Math.max(1.5, STREET_WIDTH[s.kind] * view.scale);
         trace(curveOf(s.pts));
-        if (level) {
+        if (lv === 1) {
           ctx.strokeStyle = PLAN.deck;
           ctx.lineWidth = w + 3;
           ctx.stroke();
         }
-        ctx.strokeStyle = s.kind === 'path' ? COVER.cartPath : ROAD.asphalt;
+        if (lv === -1 && s.kind !== 'channel') ctx.setLineDash([w * 1.5, w]);
+        ctx.strokeStyle = s.kind === 'path' ? COVER.cartPath : s.kind === 'channel' ? COVER.concrete : lv === -1 ? PLAN.tunnel : ROAD.asphalt;
         ctx.lineWidth = w;
         ctx.stroke();
+        ctx.setLineDash([]);
       }
     // Places and where Degen arrives
     ctx.font = '600 11px ui-monospace, monospace';
     ctx.textAlign = 'center';
     for (const p of map.places) {
       const [cx, cy] = toScreen(view, W, H, p.at);
-      const [pw, pd] = p.kind === 'airport' ? [40, 24] : [4, 4];
+      const [pw, pd] = p.kind === 'airport' ? [40, 24] : p.kind === 'landmark' ? [14, 14] : [5, 5];
       ctx.fillStyle = COVER.concrete;
       ctx.fillRect(cx - (pw / 2) * view.scale, cy - (pd / 2) * view.scale, pw * view.scale, pd * view.scale);
       ctx.fillStyle = PLAN.text;
       ctx.fillText(p.name, cx, cy - (pd / 2) * view.scale - 5);
+    }
+    const named = new Set<string>();
+    for (const d of map.districts) {
+      if (named.has(d.name)) continue;
+      named.add(d.name);
+      const c = toScreen(view, W, H, [d.poly.reduce((a, q) => a + q[0], 0) / d.poly.length, d.poly.reduce((a, q) => a + q[1], 0) / d.poly.length]);
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.fillStyle = PLAN.deck;
+      ctx.fillText(d.name.toUpperCase(), c[0], c[1]);
+      ctx.font = '600 11px ui-monospace, monospace';
     }
     const [sx, sy] = toScreen(view, W, H, map.spawn.at);
     ctx.strokeStyle = PLAN.spawn;
@@ -299,7 +320,7 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
   }
   /** The draft made into a street or water */
   function finish() {
-    if (tool === 'street') change(addStreet(ed.map, kind, draft, raised ? 1 : 0), 'A street needs two points.');
+    if (tool === 'street') change(addStreet(ed.map, kind, draft, (LEVELS.indexOf(level) - 1) as -1 | 0 | 1), 'A street needs two points.');
     else if (tool === 'water') change(addWater(ed.map, 'lake', draft), 'Water needs three points.');
     draft = [];
     paint();
@@ -333,10 +354,7 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
       };
       if (tool === 'street') {
         choice(STREET_KINDS, kind, (k) => STREET_NAMES[k], (k) => (kind = k));
-        const up = btn('Raised');
-        up.setAttribute('aria-pressed', String(raised));
-        up.addEventListener('click', () => ((raised = !raised), paint()));
-        opts.append(up);
+        choice(LEVELS, level, (l) => l, (l) => (level = l));
       }
       if (tool === 'hill') choice(Object.keys(HILL_SIZES) as HillSize[], hillSize, (k) => k, (k) => (hillSize = k));
       if (draft.length) {
@@ -503,7 +521,7 @@ export function bootEditor(root: HTMLElement, base: CityMap, test = false): Pick
     bClear.textContent = 'Clear map';
     file.open = false;
     draft = [];
-    change(cleanMap({ ...ed.map, hills: [], water: [], streets: [], zones: [] }), 'Already clear.');
+    change(cleanMap({ ...ed.map, hills: [], water: [], streets: [], zones: [], districts: [] }), 'Already clear.');
   });
   document.addEventListener('pointerdown', (e) => {
     if (file.open && !file.contains(e.target as Node)) file.open = false;

@@ -98,7 +98,8 @@ Roads, drawn first, the districts hung on them:
 
 ## Phases
 
-1. **The map.** The file's third level and districts; Port Meridian in
+1. **The map** (built, 2026-11-28; the layout waits for the owner's
+   sign-off). The file's third level and districts; Port Meridian in
    `CITIES` (a test city until it opens); its whole land, water and road
    network on all three levels written from this plan (`maps/` beside the
    code, cleaned and tested: every street on the level, every district
@@ -129,6 +130,44 @@ Roads, drawn first, the districts hung on them:
 Phases 3 and 6 are the big ones: driving and walking are written against
 Sector 7 today, so each is a split of what's about moving from what's about
 the place, with Sector 7's own tests and `npm run smoke` holding it still.
+
+## The owner's answers before Phase 1 (2026-11-28)
+
+- **Factions**: three gangs, one each for the port, the old town and the
+  wasteland; the towers are held by a corporation. Names, colours and looks
+  still to ask (made up).
+- **The sky**: always night, rain coming and going (`sky: 'night'` in the
+  map file; the rain comes with Phase 5).
+- **The centrepiece**: one giant corporate spire, the tallest thing in the
+  game: Meridian Spire, in The Spires.
+- **What Degen brings**: everything (cars, guns, clothes, Dorras).
+- **How the map's written**: all of it from this plan, then the owner says
+  what to change.
+
+## As built (Phase 1)
+
+`src/scripts/city3d/maps/port-meridian.ts`, held by
+`tests/meridian.test.ts`. See it at `?city=port-meridian` (3D) and
+`?city=port-meridian&edit` (the plan).
+
+- **Districts** (made-up names): Breakwater (the port, north and south of
+  the harbour), Lantern Row (the old town, three canals), The Spires (the
+  tower core), Ironside (industry), The Burn (the wasteland), Arrivals.
+- **52 streets on three levels**: the ring motorway (its east half on the
+  deck, crossing the harbour's mouth; its west half on the ground), the
+  spine (a sky road from the port's gate through The Spires, down to the
+  ground in the west), the drained channel from The Burn to the harbour, the
+  tunnel from the channel under The Spires to the ring's west side, and the
+  districts' own avenues, streets, lanes and paths.
+- **Three jumps** marked: Bank Jump and Scrap Jump in The Burn, The Gap on
+  the spine over Lantern Row.
+- The test holds it as one road network with no dead end, every district
+  on a ground street and near the ring, nothing drawn through the sea.
+- **Not there yet, on purpose**: ramps between the levels (the levels meet
+  only where a street ends on another), the land between the districts in
+  the north and the south-east (open, for the owner to say what goes
+  there), buildings, the breakwater, real quays (the shore is a smooth
+  line).
 
 ## Still to ask
 

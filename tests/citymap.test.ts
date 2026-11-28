@@ -60,7 +60,7 @@ test('what is unsound in a file is dropped or clamped, never kept', () => {
     spawn: { at: [1e6, NaN], yaw: 'north' },
     hills: [{ at: [0, 0], radius: 1e6, height: -3 }, { at: 'here' }, 7],
     water: [{ poly: [[0, 0], [1, 1]] }, { poly: [[0, 0], [10, 0], [20, 0]] }],
-    streets: [{ kind: 'motorway', pts: [[0, 0], [0, 0], [30, 0]] }, { pts: [[0, 0]] }, { id: 'street-1', pts: [[0, 5], [9, 5]] }],
+    streets: [{ kind: 'boulevard', pts: [[0, 0], [0, 0], [30, 0]] }, { pts: [[0, 0]] }, { id: 'street-1', pts: [[0, 5], [9, 5]] }],
     zones: [{ use: 'casino', poly: [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]] }],
     places: [{ name: '', at: [0, 0] }, { at: null }],
   })!;
