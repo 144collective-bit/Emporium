@@ -157,10 +157,18 @@ date when what it describes changes.
   rejected), and not a plan of my own in its manner (the second). Start or
   end a road at a roundabout's centre and `cutByCircles()` ends it on the
   circle; end one on another with `snapTo()`, on the motorway's ground half
-  with `onGround()`, never by a guessed coordinate. Small streets are grown
-  (`webOf()`: a lattice under `swirl()` and `waveAt()`), ending on the main
-  roads a block off any junction already there (`ends`, `crossings`).
-  `offLimits()` is where none grows (water, roundabouts, parks, the pad).
+  with `onGround()`, never by a guessed coordinate.
+- **Its small streets are grown by rules** (`grow()`, `GROW`): each leaves
+  its parent road square, follows the lie of the main roads (`lieAt()`),
+  bends a little a step at most, and ends where it meets another road near
+  square; it never crosses one, and a line that would meet at a slant, run
+  alongside a road, or land near a junction isn't laid at all (`trace()`
+  returns null). A street may start opposite a T already there, making a
+  crossroads (`tees`). `offLimits()` is where none goes. **Never bend a
+  lattice into streets** (the first way: it folded over itself, "messy
+  road design"). Where streets have nothing to end on (by water, by the
+  motorway), lay an embankment or frontage road by hand; don't loosen the
+  rules. They're grown once (`grown`) and take about a second.
 - **A railway** is a street of kind `rail` (never driven: `roadsOf().at()`
   leaves it out; it rides `RAIL_OVER` above its level, over the sky roads)
   with `station` places on it. **Parks and plazas** are `zones`.

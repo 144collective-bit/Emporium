@@ -126,8 +126,10 @@ keep it up to date when what it describes changes.
   map file's curves and raised streets.
 - `tests/meridian.test.ts` holds Port Meridian's map (sound as written,
   the Spire in the Circus, no street circling a roundabout, the main roads
-  bent, the small streets running most ways, roads joining the roundabouts
-  not crossing them, junctions spaced, one road network, no dead end, the
+  traced to their places on the owner's picture, the small streets' rules
+  (square meetings, no kink, no crossing, none side by side), every road's
+  end a real join at its own height, roads joining the roundabouts not
+  crossing them, junctions spaced, one road network, no dead end, the
   river between its rings, the railway and its stations, parks clear of
   the roads, the arrival on dry level land) and the map file's
   third level, channels' cuts and districts.

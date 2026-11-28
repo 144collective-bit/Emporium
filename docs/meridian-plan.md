@@ -387,7 +387,7 @@ roundabouts is right; one sky road is enough for now.
 
 ## As built (R1, the owner's map traced; waits for the owner's sign-off)
 
-`maps/port-meridian.ts`, 184 streets, the same every time. The owner's
+`maps/port-meridian.ts`, the same every time. The owner's
 picture is 576 by 625; `at(u, v)` puts a point of it on the land inside the
 motorway, and each main road is read off it point by point.
 `tests/meridian.test.ts` holds each to its place on the picture.
@@ -413,17 +413,51 @@ motorway, and each main road is read off it point by point.
   round the city (its ramps down now short, so roads from the north and
   south meet it on the ground), the Skyway, The Burn (open ground, now in
   the south-east).
-- **Small streets** (`webOf()`): smoother. A crossing hardly moves by
-  chance; a slow wave bends each street along its length.
+- **Small streets**: see below (grown again after the owner's next note).
 - A new test holds that **every road's end is a real join at its own
   height**: a road that stops under a deck looks joined on the plan and is
   a dead end in the city (the first two tries had some).
 
+### The small streets, grown again (the owner, 2026-11-28)
+
+The owner on the small streets as first grown: "this picture shows messy
+road design. Polish further. This is the foundation of the city so it has
+to be right." The picture showed streets crossing each other and the main
+roads at shallow angles, doubling back in hairpins, and running side by
+side. They were a bent lattice that folded over itself and knew nothing of
+the roads it crossed. It's replaced (`grow()`, its rules `GROW`):
+
+- **A side street leaves its parent road at a right angle**, from a point a
+  block clear of every junction.
+- **It follows the lie of the roads**: at each step it heads along or
+  square to the direction the nearest main roads run, bending 7 degrees a
+  step at most, so it's one smooth line and the grain of the streets turns
+  with the main roads.
+- **It ends where it meets another road, near square** (62 degrees or
+  more), and never crosses one: every junction a small street makes is a T,
+  or, where a street starts exactly opposite a T already there, a square
+  crossroads.
+- **A line that breaks a rule isn't laid at all**: one that would meet at a
+  slant, run alongside another road (within 13 tiles), land within 17 tiles
+  of a junction, or run into the water, a park or a roundabout.
+- Side streets grow back streets the same way a block behind the road, and
+  those grow more (five generations).
+- **Embankment and frontage roads** (laid by hand) give the streets by the
+  water and the motorway something to end on: a road on each bank of the
+  river, and one inside the motorway across the south.
+
+145 streets. `tests/meridian.test.ts` holds the finished map to each rule:
+square meetings, no kink or doubling back, no crossing, no two side by
+side, junctions a block apart.
+
 **Not there yet, on purpose (R2 and R3)**: junctions are still two roads
-laid over each other and a roundabout a plain loop (R2); the Skyway is
-reached only from the motorway, no slip roads, no way down into the channel
-(R3); Lantern Row has few streets of its own; the map's smaller side roads
-are grown, not traced; the railways and stations are stand-ins.
+laid over each other and a roundabout a plain loop (R2: pavements cut back,
+corners rounded, lanes marked); the Skyway is reached only from the
+motorway, no slip roads, no way down into the channel (R3); **the port,
+most of Lantern Row, the west strip and the south-east have few small
+streets yet** (the port's yard roads and the old town's lanes want rules
+of their own, tighter than the city's); the map's smaller side roads are
+grown, not traced; the railways and stations are stand-ins.
 
 ## Still to ask
 

@@ -165,6 +165,14 @@ const LANTERN_ROAD: P[] = [snapTo([GREAT_LINE], at(493, 221)), [112, -70], [138,
 const LANTERN_SOUTH: P[] = [LANTERN, [160, 100], snapTo([EAST_LINE], [140, 182])];
 const HARBOUR_LINK: P[] = [LANTERN, [182, 34], snapTo([curveOf(FRONT)], [214, 26])];
 
+// Along the water and inside the motorway: an embankment road on each bank of the river (west of the North Road the
+// road in from the west is the south bank's; east of the Centre Arc the Great Curve is), and a road inside the
+// motorway across the south. Side streets end on these, as they'd otherwise have nothing to meet there
+const NORTH_LINE = curveOf(NORTH_ROAD);
+const SOUTH_BANK: P[] = [snapTo([NORTH_LINE], [-166, -262]), [-112, -236], [-72, -186], [-50, -150], snapTo([GREAT_LINE], [-40, -124])];
+const NORTH_BANK: P[] = [snapTo([NORTH_LINE], [-150, -322]), [-96, -292], [-30, -226], [30, -208], [70, -200], [118, -196], [165, -186], [205, -176], snapTo([curveOf(QUAY_NORTH)], [228, -180])];
+const SOUTH_FRONT: P[] = [snapTo([ARRIVALS_LINE], [-230, 262]), [-222, 316], [-170, 348], [-110, 352], snapTo([curveOf(SOUTH_EAST)], [-46, 334])];
+
 /** A road laid by hand, cut where it meets a roundabout: one street, or a numbered piece each side of one */
 const named = (id: string, kind: string, pts: P[]): Raw[] => cutByCircles(pts).map((p, n, all) => street(all.length > 1 ? `${id}-${n + 1}` : id, kind, 0, p));
 const MAIN: Raw[] = [
@@ -187,6 +195,9 @@ const MAIN: Raw[] = [
   ...named('lantern-road', 'street', LANTERN_ROAD),
   ...named('lantern-south', 'street', LANTERN_SOUTH),
   ...named('harbour-link', 'avenue', HARBOUR_LINK),
+  ...named('south-bank', 'street', SOUTH_BANK),
+  ...named('north-bank', 'street', NORTH_BANK),
+  ...named('south-front', 'street', SOUTH_FRONT),
 ];
 
 /* ---------- The river, its channel, the railways, the sky road ---------- */
@@ -261,208 +272,250 @@ const LOCAL = [
   street('burn-track', 'lane', 0, [snapTo([curveOf(SOUTH_EAST)], at(340, 590)), [30, 332], [110, 338], [170, 318], snapTo([curveOf(YARD_SOUTH)], [202, 290])]),
 ];
 
-/* ---------- The small streets: a lattice pulled out of true, so they wander and no two blocks are alike ---------- */
+/* ---------- The small streets: each branches off a road at a right angle, follows the roads' lie, and ends in a T ---------- */
 
-/** Where the piece from a to b crosses a line (null when it doesn't; an end resting on the line isn't a crossing) */
-function crossOf(a: P, b: P, line: readonly P[]): P | null {
-  for (let i = 1; i < line.length; i++) {
-    const [c, d] = [line[i - 1], line[i]];
-    const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
-    if (Math.abs(den) < 1e-9) continue;
-    const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
-    const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
-    if (t > 0.02 && t < 0.98 && u >= 0 && u <= 1) return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  }
-  return null;
-}
-
-/** Over the river, or on its bank */
-const overRiver = (p: P) => inPoly(RIVER_POLY, p) || offLines([[...RIVER_POLY, RIVER_POLY[0]]], p) < 9;
-
-/** A seeded generator (the same map every time) */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** How a web is grown */
-interface Web {
-  id: string;
-  /** The land it grows on, and where on it nothing grows */
-  poly: P[];
-  keepOut(p: P): boolean;
-  /** The lattice's step, how far a crossing wanders by chance, how far the slow wave pulls it, how many links are left out */
-  step: number;
-  jitter: number;
-  wave: number;
-  skip: number;
-  kinds: [string, string];
-  seed: number;
-}
-
-/** The slow wave that pulls the lattice out of true: how far a point is moved, a share of `wave` */
-const waveAt = (x: number, z: number, wave: number): P => [wave * (0.62 * Math.sin(z / 46 + 1.3) + 0.38 * Math.sin((x + z) / 71)), wave * (0.62 * Math.sin(x / 50 + 0.4) + 0.38 * Math.cos((x - z) / 77))];
+/** Near an outline's edge, or inside it */
+const inOrNear = (poly: P[], p: P, reach: number) => inPoly(poly, p) || offLines([[...poly, poly[0]]], p) < reach;
+/** Where no small street goes: the water, a roundabout, a park, the arrivals pad, the land's edge by the motorway, The Burn */
+const offLimits = (p: P) =>
+  inPoly(SEA, p) ||
+  inOrNear(RIVER_POLY, p, 9) ||
+  offLines([curveOf(CHANNEL_LINE)], p) < 22 ||
+  CIRCLES.some((c) => dist(c.at, p) < c.r + 12) ||
+  ZONES.some((z) => inOrNear(z.poly, p, 8)) ||
+  dist(p, PAD) < 36 ||
+  !inPoly(INSIDE, p) ||
+  offLines(ringLines(), p) < 24 ||
+  inOrNear(polyOf('burn'), p, 6);
 
 /**
- * The swirl: the lattice turned about the map's middle by an angle that changes with the distance out and across
- * the map, so the streets of one part of the city run a different way from the next part's (no two-way grid)
+ * The rules a small street is grown by (the owner, 2026-11-28, on a web that crossed itself at shallow angles and
+ * doubled back: "messy road design... this is the foundation of the city so it has to be right"). All in tiles and
+ * degrees. tests/meridian.test.ts holds the finished map to them.
  */
-const swirl = (x: number, z: number, much: number): P => {
-  const a = much * (0.5 * Math.sin(Math.hypot(x, z) / 240 + 0.6) + 0.22 * Math.sin(x / 190 - 1.1));
-  return [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
+export const GROW = {
+  /** How far a street is traced at a step, and the furthest it bends in one (so it never kinks) */
+  step: 4,
+  bend: 7,
+  /** The shortest and longest a street may be */
+  min: 22,
+  max: 300,
+  /** The least angle a street meets another at: near square */
+  meet: 62,
+  /** How close a street may come to another without joining it (no two run side by side), past its first stretch */
+  aside: 13,
+  clearStart: 17,
+  /** The least distance between two junctions on one road */
+  apart: 17,
+  /** How far apart side streets leave a main road, a side street, and a back street */
+  gaps: [42, 40, 40, 42, 44],
+  /** How far along a side street its first back street leaves (so a back street runs a block behind the main road) */
+  setBack: 30,
+  /** The most streets grown */
+  most: 420,
+} as const;
+
+interface Seg {
+  a: P;
+  b: P;
+}
+/** Every road's pieces, filed by the squares of a grid they pass, to find what's near a point quickly */
+class Near {
+  private cells = new Map<number, Seg[]>();
+  private static readonly CELL = 26;
+  private key = (cx: number, cz: number) => (cx + 64) * 512 + (cz + 64);
+  add(line: readonly P[]) {
+    for (let i = 1; i < line.length; i++) {
+      const seg = { a: line[i - 1], b: line[i] };
+      const [x0, x1] = [Math.min(seg.a[0], seg.b[0]), Math.max(seg.a[0], seg.b[0])];
+      const [z0, z1] = [Math.min(seg.a[1], seg.b[1]), Math.max(seg.a[1], seg.b[1])];
+      for (let cx = Math.floor(x0 / Near.CELL); cx <= Math.floor(x1 / Near.CELL); cx++)
+        for (let cz = Math.floor(z0 / Near.CELL); cz <= Math.floor(z1 / Near.CELL); cz++) {
+          const k = this.key(cx, cz);
+          if (!this.cells.has(k)) this.cells.set(k, []);
+          this.cells.get(k)!.push(seg);
+        }
+    }
+  }
+  /** The pieces within `reach` of a point's square */
+  around(p: P, reach: number): Seg[] {
+    const out = new Set<Seg>();
+    for (let cx = Math.floor((p[0] - reach) / Near.CELL); cx <= Math.floor((p[0] + reach) / Near.CELL); cx++)
+      for (let cz = Math.floor((p[1] - reach) / Near.CELL); cz <= Math.floor((p[1] + reach) / Near.CELL); cz++) for (const s of this.cells.get(this.key(cx, cz)) ?? []) out.add(s);
+    return [...out];
+  }
+}
+/** The nearest point of a piece to p */
+const onSeg = (s: Seg, p: P): P => {
+  const len2 = (s.b[0] - s.a[0]) ** 2 + (s.b[1] - s.a[1]) ** 2 || 1;
+  const t = Math.min(1, Math.max(0, ((p[0] - s.a[0]) * (s.b[0] - s.a[0]) + (p[1] - s.a[1]) * (s.b[1] - s.a[1])) / len2));
+  return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t];
+};
+/** Where the piece from a to b crosses a piece (a share along a to b; null when it doesn't) */
+function hitOf(a: P, b: P, s: Seg): number | null {
+  const den = (b[0] - a[0]) * (s.b[1] - s.a[1]) - (b[1] - a[1]) * (s.b[0] - s.a[0]);
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((s.a[0] - a[0]) * (s.b[1] - s.a[1]) - (s.a[1] - a[1]) * (s.b[0] - s.a[0])) / den;
+  const u = ((s.a[0] - a[0]) * (b[1] - a[1]) - (s.a[1] - a[1]) * (b[0] - a[0])) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null;
+}
+/** The angle between two ways, as lines (0 to 90 degrees) */
+const between = (ax: number, az: number, bx: number, bz: number) => {
+  const c = Math.abs(ax * bx + az * bz) / ((Math.hypot(ax, az) || 1) * (Math.hypot(bx, bz) || 1));
+  return (Math.acos(Math.min(1, c)) * 180) / Math.PI;
 };
 
 /**
- * A web of small streets: a lattice of crossings, each moved by the slow wave and a little by chance, linked along
- * its rows and columns with some links left out, every crossing that would be a dead end taken away, then each
- * unbroken run made one street. A crossing near a road laid by hand is pulled onto it, and a run may end there (a
- * T-junction), never nearer another such join than a block; so nothing is a dead end, and the web hangs off the main
- * roads.
+ * The small streets, grown from the roads laid by hand. A side street leaves its parent road at a right angle from
+ * a point clear of every junction, then follows the lie of the roads round it (at each step it heads along or square
+ * to the nearest roads' own direction, whichever is nearer the way it's going, bending a little at most), and ends
+ * where it meets another road, which must be near square; it never crosses one. A line that would meet at a slant,
+ * run alongside another road, land near a junction, or run into the water, a park or a roundabout is not laid at
+ * all. Side streets then grow back streets the same way, a block behind the road, and those grow more. So every
+ * junction a small street makes is a T, near square, and a block from the next.
  */
-function webOf(w: Web, hand: readonly Raw[]): Raw[] {
-  const rnd = seeded(w.seed);
-  // (the roads a small street may end on: not a roundabout, which only the main roads join)
-  const joinable = hand.filter((s) => s.level === 0 && !s.to && s.kind !== 'channel' && s.kind !== 'motorway' && s.kind !== 'rail' && !ROUNDABOUTS.includes(s));
-  const lines = joinable.map((s) => curveOf(s.pts));
+function grow(hand: readonly Raw[]): Raw[] {
+  const near = new Near();
+  /** Every junction there is: where roads end or meet, and where each new street starts and ends */
+  const joins: P[] = [];
   /**
-   * Where those roads already meet something: their own ends, and any point one was drawn through that lies on
-   * another (a road laid across another meets it at a point of its own). A new join keeps a block off them too
+   * The T-junctions the small streets have made, each with the way a street would run on through it: a street on
+   * the road's other side may start from exactly there, making a square crossroads, rather than a second junction a
+   * few tiles along (a junction counts for both sides of its road)
    */
-  const ends = joinable.flatMap((s, n) => [s.pts[0], s.pts[s.pts.length - 1], ...s.pts.slice(1, -1).filter((q) => lines.some((line, m) => m !== n && offLines([line], q) < 1.5))]);
-  const x0 = Math.min(...w.poly.map((p) => p[0]));
-  const z0 = Math.min(...w.poly.map((p) => p[1]));
-  // (a few rows and columns past the land each way: the swirl turns the lattice's corners in and out of it)
-  const PAD_N = w.wave ? 5 : 0;
-  const nx = Math.ceil((Math.max(...w.poly.map((p) => p[0])) - x0) / w.step) + 1 + PAD_N * 2;
-  const nz = Math.ceil((Math.max(...w.poly.map((p) => p[1])) - z0) / w.step) + 1 + PAD_N * 2;
-  const key = (i: number, j: number) => i * 1000 + j;
-  const nodes = new Map<number, P>();
-  /** The crossings pulled onto a road laid by hand: a run may end there, on that road */
-  const anchored = new Map<number, P>();
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < nz; j++) {
-      const [sx, sz] = swirl(x0 + (i - PAD_N + 0.5 + (rnd() - 0.5) * 2 * w.jitter) * w.step, z0 + (j - PAD_N + 0.5 + (rnd() - 0.5) * 2 * w.jitter) * w.step, w.wave ? 1 : 0);
-      const [wx, wz] = waveAt(sx, sz, w.wave);
-      const p: P = [r1(sx + wx), r1(sz + wz)];
-      if (!inPoly(w.poly, p) || w.keepOut(p)) continue;
-      const near = snapTo(lines, p);
-      if (dist(near, p) < w.step * 0.4) {
-        // (not within a block of another join already made: junctions keep their distance)
-        if ([...anchored.values(), ...ends].some((a) => dist(a, near) < Math.max(16, w.step * 0.62))) continue;
-        anchored.set(key(i, j), near);
-        nodes.set(key(i, j), near);
-      } else nodes.set(key(i, j), p);
-    }
-  // Links: 0 along a row (to i + 1), 1 along a column (to j + 1)
-  const links = new Set<string>();
-  /** Where a link crosses a road laid by hand */
-  const crossings: P[] = [];
-  for (const k of nodes.keys()) {
-    const [i, j] = [Math.floor(k / 1000), k % 1000];
-    const free = (o: number) => {
-      if (!nodes.has(o) || (anchored.has(k) && anchored.has(o)) || rnd() < w.skip) return false;
-      const [a, b] = [nodes.get(k)!, nodes.get(o)!];
-      // (not too long a reach, and nothing in the way half way along)
-      const mid: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      // (a street may bridge the river; nothing else in the way is crossed)
-      if (dist(a, b) >= w.step * 1.9 || (w.keepOut(mid) && !overRiver(mid))) return false;
-      // Where it crosses a main road is a junction too: a block off the joins and the crossings already there
-      const at = lines.map((line) => crossOf(a, b, line)).find((c) => c);
-      if (at) {
-        if ([...anchored.values(), ...ends, ...crossings].some((e) => dist(e, at) < Math.max(16, w.step * 0.5))) return false;
-        crossings.push(at);
-      }
-      return true;
-    };
-    if (free(key(i + 1, j))) links.add(`${k}:0`);
-    if (free(key(i, j + 1))) links.add(`${k}:1`);
+  const tees: { at: P; through: P; used: boolean }[] = [];
+  /** The roads small streets may leave and meet, each with its line */
+  const parents: { line: P[]; gen: number; lane: boolean }[] = [];
+  for (const s of hand) {
+    if (s.level !== 0 || s.to !== undefined || s.kind === 'channel' || s.kind === 'rail') continue;
+    const line = curveOf(s.pts);
+    near.add(line);
+    joins.push(line[0], line[line.length - 1]);
+    if (s.kind !== 'motorway' && !ROUNDABOUTS.includes(s)) parents.push({ line, gen: 0, lane: false });
   }
-  const linksOf = (k: number) => {
-    const [i, j] = [Math.floor(k / 1000), k % 1000];
-    return [`${k}:0`, `${k}:1`, `${key(i - 1, j)}:0`, `${key(i, j - 1)}:1`].filter((l) => links.has(l));
+  // (where two roads laid by hand cross or touch along their length is a junction too)
+  for (let i = 0; i < parents.length; i++)
+    for (let j = i + 1; j < parents.length; j++)
+      for (const p of parents[i].line) if (offLines([parents[j].line], p) < 2.5) joins.push(p);
+
+  /** The lie of the roads at a point: the direction the nearest main roads run, the nearer counting for more (an angle, as a line) */
+  const mains = parents.map((p) => p.line.filter((_, i) => i % 3 === 0 || i === p.line.length - 1));
+  const lieAt = (p: P) => {
+    let [cx, sx] = [0, 0];
+    for (const line of mains)
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]];
+        const d = dist(p, onSeg({ a, b }, p));
+        if (d > 170) continue;
+        const w = 1 / (d + 10) ** 3;
+        // (as a line, not an arrow: twice the angle, so two roads running opposite ways agree)
+        const t = 2 * Math.atan2(b[1] - a[1], b[0] - a[0]);
+        cx += w * Math.cos(t);
+        sx += w * Math.sin(t);
+      }
+    return Math.atan2(sx, cx) / 2;
   };
-  for (let again = true; again; ) {
-    again = false;
-    for (const k of [...nodes.keys()]) {
-      const mine = linksOf(k);
-      if (mine.length >= (anchored.has(k) ? 1 : 2)) continue;
-      for (const l of mine) links.delete(l);
-      nodes.delete(k);
-      again = true;
-    }
-  }
-  // Runs: along each row, then each column
-  const out: Raw[] = [];
-  for (const dir of [0, 1] as const) {
-    const [outer, inner] = dir === 0 ? [nz, nx] : [nx, nz];
-    for (let a = 0; a < outer; a++) {
-      let run: P[] = [];
-      for (let b = 0; b <= inner; b++) {
-        const k = dir === 0 ? key(b, a) : key(a, b);
-        const next = dir === 0 ? key(b + 1, a) : key(a, b + 1);
-        if (links.has(`${k}:${dir}`)) {
-          if (!run.length) run.push(nodes.get(k)!);
-          run.push(nodes.get(next)!);
-          // (a run ends where it joins a main road: the street on the far side is another street, so each meets the
-          // road as it comes, with no kink carried through)
-          if (anchored.has(next) && run.length > 1) {
-            out.push(street(`${w.id}-${dir ? 'c' : 'r'}${a}-${out.length}`, w.kinds[(a + dir) % 3 === 0 ? 1 : 0], 0, run));
-            run = [];
-          }
-        } else if (run.length) {
-          out.push(street(`${w.id}-${dir ? 'c' : 'r'}${a}-${out.length}`, w.kinds[(a + dir) % 3 === 0 ? 1 : 0], 0, run));
-          run = [];
-        }
+
+  /** Traces a street from `from` heading `dir` (a unit vector); null when it can't be laid by the rules */
+  function trace(from: P, dir: P): P[] | null {
+    const pts: P[] = [from];
+    let [dx, dz] = dir;
+    let p = from;
+    for (let run = 0; run < GROW.max; run += GROW.step) {
+      // Along or square to the lie of the roads, whichever is nearer the way it's going
+      const lie = lieAt(p);
+      let turn = Infinity;
+      for (const a of [lie, lie + Math.PI / 2, lie + Math.PI, lie - Math.PI / 2]) {
+        const d = Math.atan2(Math.sin(a - Math.atan2(dz, dx)), Math.cos(a - Math.atan2(dz, dx)));
+        if (Math.abs(d) < Math.abs(turn)) turn = d;
       }
+      const most = (GROW.bend * Math.PI) / 180;
+      const way = Math.atan2(dz, dx) + Math.max(-most, Math.min(most, turn));
+      [dx, dz] = [Math.cos(way), Math.sin(way)];
+      const q: P = [p[0] + dx * GROW.step, p[1] + dz * GROW.step];
+      // Does this step meet a road?
+      let hit: { t: number; s: Seg } | null = null;
+      for (const s of near.around(q, GROW.step + 2)) {
+        const t = hitOf(p, q, s);
+        // (not its own parent, just as it leaves)
+        if (t === null || (run < GROW.step * 2 && t < 0.5 && dist(onSeg(s, from), from) < 1)) continue;
+        if (!hit || t < hit.t) hit = { t, s };
+      }
+      if (hit) {
+        const end: P = [r1(p[0] + (q[0] - p[0]) * hit.t), r1(p[1] + (q[1] - p[1]) * hit.t)];
+        if (between(dx, dz, hit.s.b[0] - hit.s.a[0], hit.s.b[1] - hit.s.a[1]) < GROW.meet) return null;
+        if (run + GROW.step * hit.t < GROW.min || joins.some((j) => dist(j, end) < GROW.apart)) return null;
+        // (a kept point just short of the end would hook the curve as it arrives: the street comes in as it was traced)
+        if (pts.length > 1 && dist(pts[pts.length - 1], end) < 7) pts.pop();
+        pts.push(end);
+        return pts;
+      }
+      if (offLimits(q)) return null;
+      // Alongside another road without joining it: not laid (but for its own parent, as it leaves)
+      if (run >= GROW.clearStart) {
+        // (a road lying across its way, about to be met square, is fine; one running its way isn't)
+        for (const s of near.around(q, GROW.aside)) if (dist(onSeg(s, q), q) < GROW.aside && between(dx, dz, s.b[0] - s.a[0], s.b[1] - s.a[1]) < GROW.meet) return null;
+      }
+      p = q;
+      // (a point every third step is kept: the street is the smooth curve through them)
+      if ((run / GROW.step) % 3 === 2) pts.push([r1(q[0]), r1(q[1])]);
+    }
+    return null;
+  }
+
+  const out: Raw[] = [];
+  for (let n = 0; n < parents.length && out.length < GROW.most; n++) {
+    const par = parents[n];
+    if (par.gen >= GROW.gaps.length) continue;
+    const gap = GROW.gaps[par.gen];
+    const lengths = [0];
+    for (let i = 1; i < par.line.length; i++) lengths.push(lengths[i - 1] + dist(par.line[i], par.line[i - 1]));
+    const total = lengths[lengths.length - 1];
+    // Along the parent, a street's width apart, first one side then the other, each from a point clear of junctions
+    for (let k = 0, d = par.gen ? GROW.setBack : gap / 2; d < total - GROW.apart && out.length < GROW.most; k++, d += gap / 2) {
+      // (each side in turn, half a gap on: junctions on the two sides are staggered, so they're T's, never crossroads)
+      const side = (k + n) % 2 ? 1 : -1;
+      let i = 1;
+      while (i < par.line.length - 1 && lengths[i] < d) i++;
+      const t = (d - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
+      const [a, b] = [par.line[i - 1], par.line[i]];
+      const from: P = [r1(a[0] + (b[0] - a[0]) * t), r1(a[1] + (b[1] - a[1]) * t)];
+      const len = dist(a, b) || 1;
+      const dir: P = [(-(b[1] - a[1]) / len) * side, ((b[0] - a[0]) / len) * side];
+      let start = from;
+      let tee: (typeof tees)[number] | null = null;
+      if (joins.some((j) => dist(j, from) < GROW.apart)) {
+        // Too near a junction to make another: but opposite a T already there, it can make that a crossroads
+        tee = tees.find((t) => !t.used && dist(t.at, from) < GROW.apart && t.through[0] * dir[0] + t.through[1] * dir[1] > 0.8 && offLines([par.line], t.at) < 1.5) ?? null;
+        if (!tee || joins.some((j) => j !== tee!.at && dist(j, tee!.at) < GROW.apart)) continue;
+        start = tee.at;
+      }
+      const pts = trace(start, dir);
+      if (!pts) continue;
+      if (tee) tee.used = true;
+      const lane = par.gen === 2 || (par.gen === 1 && out.length % 3 === 0);
+      const s = street(`st-${out.length + 1}`, lane ? 'lane' : 'street', 0, pts);
+      out.push(s);
+      const line = curveOf(pts);
+      near.add(line);
+      // (its two ends: junctions, and T's a street opposite may run on from; one that started from a T used it up)
+      const last = line.length - 1;
+      const inLen = dist(line[last], line[last - 1]) || 1;
+      tees.push({ at: pts[pts.length - 1], through: [(line[last][0] - line[last - 1][0]) / inLen, (line[last][1] - line[last - 1][1]) / inLen], used: false });
+      if (!tee) tees.push({ at: pts[0], through: [-dir[0], -dir[1]], used: false });
+      joins.push(pts[0], pts[pts.length - 1]);
+      parents.push({ line, gen: par.gen + 1, lane });
     }
   }
   return out;
 }
 
-/** Near an outline's edge, or inside it */
-const inOrNear = (poly: P[], p: P, reach: number) => inPoly(poly, p) || offLines([[...poly, poly[0]]], p) < reach;
-/** Where no small street goes, whichever web: the water, a roundabout, a park, the arrivals pad, the land's edge by the motorway */
-const offLimits = (p: P) =>
-  inPoly(SEA, p) ||
-  inOrNear(RIVER_POLY, p, 9) ||
-  offLines([curveOf(CHANNEL_LINE)], p) < 22 ||
-  CIRCLES.some((c) => dist(c.at, p) < c.r + 11) ||
-  ZONES.some((z) => inOrNear(z.poly, p, 8)) ||
-  dist(p, PAD) < 36 ||
-  !inPoly(INSIDE, p) ||
-  offLines(ringLines(), p) < 26;
-
-const WEBS: Web[] = [
-  // The city: streets that wander, a lane now and then; not in Lantern Row, the port or The Burn, which have their own
-  {
-    id: 'st',
-    poly: INSIDE,
-    keepOut: (p) => offLimits(p) || ['lantern-row', 'breakwater-north', 'breakwater-south', 'burn'].some((d) => inOrNear(polyOf(d), p, 6)),
-    // (hardly any chance in a crossing's place, a deep slow wave: the streets run in long smooth bends)
-    step: 35,
-    jitter: 0.035,
-    wave: 22,
-    skip: 0.12,
-    kinds: ['street', 'lane'],
-    seed: 11,
-  },
-  // Lantern Row: the old town, tight and crooked
-  { id: 'row', poly: polyOf('lantern-row'), keepOut: offLimits, step: 25, jitter: 0.24, wave: 12, skip: 0.2, kinds: ['lane', 'path'], seed: 23 },
-  // Breakwater: straight yard roads between the stacks
-  { id: 'dock-n', poly: polyOf('breakwater-north'), keepOut: offLimits, step: 22, jitter: 0.06, wave: 0, skip: 0.12, kinds: ['street', 'lane'], seed: 37 },
-  { id: 'dock-s', poly: polyOf('breakwater-south'), keepOut: offLimits, step: 22, jitter: 0.06, wave: 0, skip: 0.12, kinds: ['street', 'lane'], seed: 41 },
-];
+/** The map's streets, grown once (the growing takes a moment: every call after the first has them already) */
+let grown: Raw[] | null = null;
 
 export const portMeridian = (): CityMap => {
   const hand = [...MOTORWAY, ...ROUNDABOUTS, ...MAIN, ...SKY, ...WATERWAYS, ...RAILWAYS, ...LOCAL];
-  // (each web hangs off the roads laid by hand and off the webs grown before it)
-  const grown: Raw[] = [];
-  for (const w of WEBS) grown.push(...webOf(w, [...hand, ...grown]));
+  grown ??= grow(hand);
   const map = cleanMap({
     id: PORT_MERIDIAN,
     name: 'Port Meridian',

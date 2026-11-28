@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK, DISTRICT_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, curveOf, districtAt, groundAt, groundOf, inMap, inPoly, inWater, lengthOf, shoreOf, type CityMap, type Pt } from '../src/scripts/city3d/citymap';
-import { CENTRE, CIRCUS_R, HUBS, PORT_MERIDIAN, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
+import { CENTRE, CIRCUS_R, GROW, HUBS, PORT_MERIDIAN, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { cityAsked, cityOf, destinations } from '../src/scripts/city3d/cities';
 import { nearestOn } from '../src/scripts/city3d/mapedit';
 import { roadsOf } from '../src/scripts/city3d/maproads';
@@ -156,34 +156,127 @@ test('the roundabouts: a few, off-centre, and roads join them rather than cross 
   }
 });
 
-test('the blocks are no two alike: the small streets wander', () => {
-  const small = map.streets.filter((s) => s.id.startsWith('st-'));
-  assert.ok(small.length > 40, `${small.length} small streets`);
-  // Their bearings are spread: no two-way grid (a grid's streets all run one of two ways)
+// The small streets' rules (the owner on a web that crossed itself at shallow angles and doubled back: "messy road
+// design... this is the foundation of the city so it has to be right"). Each is held on the finished map.
+const small = map.streets.map((s, i) => [s, i] as const).filter(([s]) => s.id.startsWith('st-'));
+/** The way a line runs at its nearest point to p (a unit vector) */
+function wayAt(line: Pt[], p: Pt): Pt {
+  let best = 1;
+  let d = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const n = nearestOn([line[i - 1], line[i]], p).d;
+    if (n < d) [best, d] = [i, n];
+  }
+  const len = Math.hypot(line[best][0] - line[best - 1][0], line[best][1] - line[best - 1][1]) || 1;
+  return [(line[best][0] - line[best - 1][0]) / len, (line[best][1] - line[best - 1][1]) / len];
+}
+const angle = (a: Pt, b: Pt) => (Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1]))) * 180) / Math.PI;
+/** The other ground roads a small street's point is on (within a road's half width) */
+const roadsAt = (p: Pt, but: number) => roadsOnly.filter(([o, j]) => j !== but && o.level === 0 && o.to === undefined && o.kind !== 'channel' && nearestOn(curves[j], p).d < 1.2);
+
+test('small streets: plenty of them, across the city', () => {
+  assert.ok(small.length >= 100, `${small.length} small streets`);
+  assert.ok(small.length <= GROW.most);
+  // (the port and most of Lantern Row have few yet: their yard roads and lanes are a step of their own)
+  for (const [kind, least] of [['towers', 40], ['industry', 12]] as const) {
+    const n = small.filter(([s]) => s.pts.some((p) => districtAt(map, p)?.kind === kind)).length;
+    assert.ok(n >= least, `${kind} has ${n}`);
+  }
+});
+
+test('small streets: each leaves a road and ends on a road, square to both', () => {
+  const slant: string[] = [];
+  for (const [s, i] of small) {
+    const line = curves[i];
+    for (const [end, k] of [[s.pts[0], 1], [s.pts[s.pts.length - 1], line.length - 1]] as const) {
+      const met = roadsAt(end, i);
+      assert.ok(met.length > 0, `${s.id} ends on a road at ${end}`);
+      const mine: Pt = wayAt([line[k - 1], line[k]], end);
+      for (const [o, j] of met) {
+        const a = angle(mine, wayAt(curves[j], end));
+        // (the street straight across a crossroads from it, end to end, is no slanted junction)
+        if (a < 20 && [o.pts[0], o.pts[o.pts.length - 1]].some((e) => Math.hypot(e[0] - end[0], e[1] - end[1]) < 1.5)) continue;
+        if (a < GROW.meet - 8) slant.push(`${s.id} meets ${o.id} at ${a.toFixed(0)} degrees`);
+      }
+    }
+  }
+  assert.deepEqual(slant, []);
+});
+
+test('small streets: none doubles back or kinks; each is one smooth line', () => {
+  const kinked: string[] = [];
+  for (const [s, i] of small) {
+    const line = curves[i];
+    let worst = 0;
+    for (let k = 2; k < line.length; k++) {
+      const a: Pt = [line[k - 1][0] - line[k - 2][0], line[k - 1][1] - line[k - 2][1]];
+      const b: Pt = [line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]];
+      const [la, lb] = [Math.hypot(...a), Math.hypot(...b)];
+      if (la < 0.3 || lb < 0.3) continue;
+      worst = Math.max(worst, (Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)))) * 180) / Math.PI);
+    }
+    if (worst > 16) kinked.push(`${s.id} turns ${worst.toFixed(0)} degrees in one piece`);
+    // And over its whole length it never turns back on itself
+    const first: Pt = [line[1][0] - line[0][0], line[1][1] - line[0][1]];
+    const last: Pt = [line[line.length - 1][0] - line[line.length - 2][0], line[line.length - 1][1] - line[line.length - 2][1]];
+    const turn = (Math.acos(Math.max(-1, Math.min(1, (first[0] * last[0] + first[1] * last[1]) / (Math.hypot(...first) * Math.hypot(...last))))) * 180) / Math.PI;
+    if (turn > 120) kinked.push(`${s.id} turns back ${turn.toFixed(0)} degrees end to end`);
+  }
+  assert.deepEqual(kinked, []);
+});
+
+test('small streets: none crosses another road; every junction it makes is a T at one of its ends', () => {
+  const crossed: string[] = [];
+  for (const [s, i] of small) {
+    const line = curves[i];
+    // Its middle (clear of both ends) touches no other ground road, unless that road ends there: a T onto this one
+    for (let k = 0; k < line.length; k++) {
+      const p = line[k];
+      if (Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) < 6 || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) < 6) continue;
+      for (const [o, j] of roadsOnly) {
+        if (j === i || o.level !== 0 || o.to !== undefined || o.kind === 'channel') continue;
+        if (nearestOn(curves[j], p).d > 0.6) continue;
+        const ends = [o.pts[0], o.pts[o.pts.length - 1]];
+        if (!ends.some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < 5)) crossed.push(`${s.id} is crossed by ${o.id} at ${p.map((v) => v.toFixed(0))}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(crossed.map((c) => c.split(' at ')[0]))], []);
+});
+
+test('small streets: none runs alongside another road; a block between them', () => {
+  const close: string[] = [];
+  for (const [s, i] of small) {
+    const line = curves[i];
+    for (const p of line) {
+      // (clear of its own two ends, where it joins)
+      if (Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) < GROW.clearStart + 4 || Math.hypot(p[0] - line[line.length - 1][0], p[1] - line[line.length - 1][1]) < GROW.clearStart + 4) continue;
+      for (const [o, j] of roadsOnly) {
+        if (j === i || o.level !== 0 || o.to !== undefined || o.kind === 'channel') continue;
+        const d = nearestOn(curves[j], p).d;
+        // (a street that ends on this one comes up to it, square: that's a junction, not a neighbour)
+        const joins = [o.pts[0], o.pts[o.pts.length - 1]].some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < GROW.aside + 2);
+        if (d < GROW.aside - 4 && !joins) close.push(`${s.id} and ${o.id}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(close)], []);
+});
+
+test('small streets: they follow the lie of the main roads, so the grain turns across the city', () => {
+  // Their bearings are spread: not a two-way grid
   const bins = new Array(12).fill(0);
   let total = 0;
-  for (const s of small) {
-    const line = curveOf(s.pts);
-    for (let i = 1; i < line.length; i++) {
-      const len = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-      const a = ((Math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]) % Math.PI) + Math.PI) % Math.PI;
+  for (const [, i] of small) {
+    const line = curves[i];
+    for (let k = 1; k < line.length; k++) {
+      const len = Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]);
+      const a = ((Math.atan2(line[k][1] - line[k - 1][1], line[k][0] - line[k - 1][0]) % Math.PI) + Math.PI) % Math.PI;
       bins[Math.min(11, Math.floor((a / Math.PI) * 12))] += len;
       total += len;
     }
   }
-  const top2 = [...bins].sort((x, y) => y - x).slice(0, 2).reduce((x, y) => x + y, 0);
-  assert.ok(top2 / total < 0.6, `no more than three fifths of them run the two commonest ways (${(top2 / total).toFixed(2)})`);
-  assert.ok(bins.filter((b) => b / total > 0.02).length >= 8, 'they run most ways');
-  // And they bend: a run of any length swings off its own straight line
-  const long = small.filter((s) => s.pts.length >= 4);
-  const bent = long.filter((s) => {
-    const pts = curveOf(s.pts);
-    const [a, b] = [pts[0], pts[pts.length - 1]];
-    const span = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return Math.max(...pts.map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / span)) > 4;
-  });
-  // (most of them: a short run between two main roads may be near enough straight)
-  assert.ok(bent.length > long.length * 0.6, `${bent.length} of ${long.length} long ones bend`);
+  assert.ok(bins.filter((b) => b / total > 0.03).length >= 8, 'they run most ways');
 });
 
 test('three levels: the channel below, the streets, the sky road; the motorway a loop round the city', () => {
@@ -251,13 +344,13 @@ test('the junctions are spaced: no two on the same ground road closer than a car
   const roads = roadsOf(map);
   const tight: string[] = [];
   roads.lines.forEach((l, i) => {
-    if (l.street.kind === 'rail' || l.street.kind === 'channel' || l.street.level !== 0 || /^dock-|^yard-|^quay-|^harbour-/.test(l.street.id)) return;
+    if (l.street.kind === 'rail' || l.street.kind === 'channel' || l.street.level !== 0) return;
     const meets = [...roads.meets[i]].sort((a, b) => a - b);
     for (let k = 1; k < meets.length; k++) {
       const d = meets[k] - meets[k - 1];
       // (the same crossing found twice is one; anything else must be a block apart)
       // (a block apart on a main road; a small street's may be nearer, never on top of each other)
-      if (d > 4 && d < (l.street.kind === 'avenue' ? 10 : 5)) tight.push(`${l.street.id}: ${d.toFixed(1)} apart at ${meets[k].toFixed(0)}`);
+      if (d > 4 && d < 10) tight.push(`${l.street.id}: ${d.toFixed(1)} apart at ${meets[k].toFixed(0)}`);
     }
   });
   assert.deepEqual(tight, []);
