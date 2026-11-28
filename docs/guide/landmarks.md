@@ -12,7 +12,8 @@ keep it up to date when what it describes changes.
   captured idle between (`captureplay.ts`, the polish plan's Phase 8; the
   formula idle until the pack is in). Its
   podium, claw machines and prize booth are mirrored in `walk.ts`
-  (`SOLIDS`, `CAMERA_ONLY`).
+  (`SOLIDS`, `CAMERA_ONLY`). Its rebuild (much wider, the city's tallest, an entertainment centre on every floor,
+  the centre block and a plaza) is planned in `docs/emporium-plan.md` (the owner's call, 2026-11-28).
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
