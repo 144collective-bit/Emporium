@@ -261,6 +261,28 @@ Press **Drive** on Port Meridian's bar (`?city=port-meridian`).
   everything" waits for the save's link, Phase 9); a landing is only a loss
   of speed, not a score (Phase 8).
 
+## The look (the owner's reference pictures, 2026-11-28)
+
+Five pictures of a cyberpunk city, for mood: nothing in them is copied, and
+the writing on their signs isn't used (Port Meridian's signs get a made-up
+glyph set of their own).
+
+- **The main feel is the teal canyon**: cold teal haze, towers so tall and
+  close the sky is a strip, crossings stacked over the street, red signs,
+  bright headlamps on a wet road.
+- **To build**: thick fog and wet, reflecting roads; footbridges and pipe
+  runs between the towers at several heights; flying traffic in the gaps
+  (life, not driven); one giant hull in dock hanging over Breakwater.
+- **Glow**: Sector 7's rule holds (small, very bright things only), with a
+  setting to turn it up or down by hand.
+- **The owner's brief for the buildings** (more pictures to come): the city
+  all connected, a road system that works and is well designed, some large
+  complex buildings, everything built with driving in mind, a high level of
+  detail.
+- It will be the game's own look (flat shading, ink outlines), not a
+  render: the palette, the haze, the density, the outlines and the light
+  are what's matched.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is
