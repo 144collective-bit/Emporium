@@ -797,9 +797,12 @@ export function createWalk(d: WalkDeps) {
     // (down below ground, underground.ts: the walls, floor and roof of Lot 9's tunnel, the Circus's subways and its plaza)
     const under = from.y < 0.6 && UNDER.inZone(from.x, from.z);
     if (under) t = UNDER.room(from.x, from.y, from.z, dir.x, dir.y, dir.z, t);
+    // (in the house: its floors are under the street's in the basement and on the den's steps)
+    const indoors = inHouse(pos.x, pos.z, pos.y);
     // Ground (and kerb) below
     if (dir.y < 0 && !under) {
-      const floor = Math.max(groundAt(from.x, from.z, from.y), 0.035) + 0.22;
+      const g = groundAt(from.x, from.z, from.y);
+      const floor = (indoors ? g : Math.max(g, 0.035)) + 0.22;
       t = Math.min(t, (from.y - floor) / -dir.y);
     }
     // (and Crestmont's hills along the way, terrain.ts: a slope rising behind him; and the rolls outside the town,
@@ -807,7 +810,9 @@ export function createWalk(d: WalkDeps) {
     // (the boat's chase camera, below street level over the water, river.ts WATER_Y): both read anything under street
     // level as under the ground, and neither reaches the river)
     const wet = from.y < 0.3 && inChannel(from.x, from.z);
-    if (!under && !wet) {
+    // (nor in the house: down in its basement and on the den's steps his head is under the ground's level, and read as
+    // in a hill the camera squashed into it; the house's own boxes are its room, homeCamera())
+    if (!under && !wet && !indoors) {
       t = hillsAlong(from, dir, t);
       t = rollsAlong(from, dir, t);
     }
