@@ -29,6 +29,13 @@ keep it up to date when what it describes changes.
   hatch's roof about 0.84 tiles up, just under Degen's head). Degen sits in
   a car's drawn numbers at `IN_CAR` (carinside.ts), and `inWorld()` gives a
   seat and door in the world's.
+- **The car's rules that aren't about Sector 7 are `carstep.ts`** (split
+  out of drive-sim.ts for Port Meridian's driving, `docs/meridian-plan.md`
+  Phase 3, word for word): `DriveTune`, `Feel`, `tune()`, `CarState`,
+  `circles()` and `stepCarIn(car, input, tune, dt, walls, soft, bounds)`.
+  drive-sim.ts re-exports them and keeps `stepCar()`, which adds the
+  river's, the lake's and the Docks' walls and calls it. Change how a car
+  handles there, once, for every city; keep it free of any city's data.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,

@@ -12,8 +12,9 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Batch, liveTex, neon, setGroundLift, toon } from './kit';
 import { createPost } from './post';
 import { COVER, KERB, ROAD } from './palette';
-import { STREET_WIDTH, census, groundAt, groundOf, halfOf, inPoly, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
-import { BARRIER_H, KERB_H, PROFILE, dashesOf, pointAt, roadsOf, spanOf, type RoadLine, type Roads } from './maproads';
+import { STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
+import type { StageDrive } from './stagedrive';
+import { BARRIER_H, DECK, KERB_H, PROFILE, TUNNEL_H, dashesOf, roadsOf, spanOf, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -49,10 +50,11 @@ export interface Stage {
 /** The ground's texture: one bold square of the grid (GRID.bold cells a side), repeating over the level */
 function gridTex(renderer: THREE.WebGLRenderer) {
   const tex = liveTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = COVER.rough;
+    // (white, the lines a little darker: the ground's own colour is carried by its points, the land's or a district's)
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
     const step = w / GRID.bold;
-    ctx.strokeStyle = COVER.meadow;
+    ctx.strokeStyle = '#e2e2e2';
     ctx.lineWidth = 1.5;
     for (let i = 1; i < GRID.bold; i++) {
       ctx.beginPath();
@@ -62,7 +64,7 @@ function gridTex(renderer: THREE.WebGLRenderer) {
       ctx.lineTo(w, i * step);
       ctx.stroke();
     }
-    ctx.strokeStyle = COVER.pad;
+    ctx.strokeStyle = '#cdcdcd';
     ctx.lineWidth = 4;
     ctx.strokeRect(0, 0, w, h);
   });
@@ -92,11 +94,6 @@ interface Heights {
   cut(x: number, z: number): number;
 }
 
-/** A deck: how far apart its piers stand, how thick its slab is, how wide a pier */
-const DECK = { piers: 16, slab: 0.5, pier: 0.9 } as const;
-/** How high over the land a road must run to be a deck (its slab, barriers and piers drawn) */
-const AIR = 1;
-
 /** A road's line as the stage draws it: each point, the way across the road there (a unit vector), and its height */
 interface Laid {
   pts: Pt[];
@@ -118,7 +115,8 @@ function lay(pts: readonly Pt[], yAt: (i: number) => number): Laid {
  * over the line's own height, facing up. `only(i)` leaves out the pieces it says no to (piece i runs from point i - 1
  * to i).
  */
-function band(l: Laid, from: number, to: number, dy: number, only?: (i: number) => boolean) {
+function band(l: Laid, from: number, to: number, dy: number, only?: (i: number) => boolean, down = false) {
+  if (down) [from, to] = [to, from];
   const pos: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i < l.pts.length; i++) {
@@ -181,12 +179,12 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
  * the air (a deck, a ramp, a bridge over a channel or water) its slab's edge, barriers and piers down to the ground
  * as cut. A channel is its concrete floor in its cut. A tunnel isn't drawn below the ground: its mouths are marked.
  */
-function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
-  const shores = map.water.map((w) => shoreOf(w.poly));
-  const wet = (p: Pt) => shores.some((s) => inPoly(s, p));
+function drawRoads(b: Batch, roads: Roads, h: Heights) {
   const asphalt = toon(ROAD.asphalt);
   const walkway = toon(COVER.concrete);
   const edge = toon(KERB.grit);
+  const tube = toon('#2a2c3c');
+  for (const p of roads.piers) b.box(p.x - DECK.pier / 2, p.foot, p.z - DECK.pier / 2, DECK.pier, p.top - p.foot, DECK.pier, edge);
   roads.lines.forEach((line, n) => {
     const { kind } = line.street;
     const w = STREET_WIDTH[kind];
@@ -198,45 +196,26 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       if (floor) b.add(floor, walkway);
       return;
     }
-    // Below the ground (a tunnel, and the foot of a ramp into a channel where it's under the bank): not drawn
-    const under = (i: number) => (line.rise[i] + line.rise[i - 1]) / 2 < -0.4 - h.cut(line.pts[i][0], line.pts[i][1]);
-    const shown = (i: number) => !under(i);
-    // In the air: a deck or a ramp well over the land, or a street over a channel's cut or over water
-    const air = (i: number) => shown(i) && (line.rise[i] > AIR || line.rise[i - 1] > AIR || h.cut(line.pts[i][0], line.pts[i][1]) > 0.6 || wet(line.pts[i]));
-    const road = band(laid, -span / 2, span / 2, 0, shown);
+    // Under the ground (a tunnel: maproads.ts `under`) a road is a tube: its floor, a wall each side, a roof with
+    // a lit strip; in the air (`air`) it has its slab's edge, a low rail each side and piers
+    const under = (i: number) => roads.under[n][i];
+    const air = (i: number) => roads.air[n][i];
+    const road = band(laid, -span / 2, span / 2, 0);
     if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : asphalt);
     if (prof.walk)
       for (const side of [-1, 1]) {
-        const walk = band(laid, Math.min(side * w / 2, side * span / 2), Math.max(side * w / 2, side * span / 2), KERB_H, shown);
+        const walk = band(laid, Math.min(side * w / 2, side * span / 2), Math.max(side * w / 2, side * span / 2), KERB_H);
         if (walk) b.add(walk, walkway);
       }
-    // The slab's edge under a road in the air, a barrier on each side, and piers
     const slab = band(laid, -span / 2 - 0.25, span / 2 + 0.25, -DECK.slab, air);
     if (slab) b.add(slab, edge);
     for (const side of [-1, 1]) wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, air);
-    let next = DECK.piers / 2;
-    for (let i = 1; i < line.pts.length; i++) {
-      for (; next <= line.at[i]; next += DECK.piers) {
-        if (!air(i) || wet(line.pts[i])) continue;
-        const [x, z] = line.pts[i];
-        const foot = h.ground(x, z);
-        const top = laid.y[i] - DECK.slab;
-        if (top - foot > 1.2) b.box(x - DECK.pier / 2, foot, z - DECK.pier / 2, DECK.pier, top - foot, DECK.pier, edge);
-      }
-    }
-    // A tunnel's mouths: where the road goes under the ground
-    const last = line.pts.length - 1;
-    const mouths: number[] = [];
-    if (under(1)) mouths.push(0);
-    for (let i = 2; i <= last; i++) if (under(i) !== under(i - 1)) mouths.push(i - 1);
-    if (under(last)) mouths.push(last);
-    for (const m of mouths) {
-      {
-        const [x, z] = line.pts[m];
-        const y = h.ground(x, z);
-        b.box(x - span / 2 - 1, y, z - span / 2 - 1, span + 2, 4.6, span + 2, edge);
-        b.box(x - span / 2, y + 4.6, z - span / 2, span, 0.3, span, neon('#ffc531'));
-      }
+    const roof = band(laid, -span / 2 - 0.3, span / 2 + 0.3, TUNNEL_H, under, true);
+    if (roof) {
+      b.add(roof, tube);
+      for (const side of [-1, 1]) wall(b, laid, side * (span / 2 + 0.3), TUNNEL_H, 0.3, tube, under);
+      const strip = band(laid, -0.2, 0.2, TUNNEL_H - 0.04, under, true);
+      if (strip) b.add(strip, neon('#ffc531'));
     }
     // Lane markings, between the junctions: a lit line down a motorway and its edges, dashes down an avenue or a street
     for (const run of roads.marks[n]) {
@@ -252,8 +231,6 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       } else
         for (const [a, c] of dashesOf(run)) {
           const d = part(line, laid, a, c);
-          // (shown only where the road is)
-          if (pointAt(line, a).rise < -0.4 && !h.cut(d.pts[0][0], d.pts[0][1])) continue;
           const dash = band(d, -0.11, 0.11, 0.04);
           if (dash) b.add(dash, toon(line.street.level === 1 ? ROAD.yellow : ROAD.line));
         }
@@ -264,7 +241,9 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
 /** The ground: flat where the map is, a mesh following its hills and its channels' cuts where it has any */
 function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: number, z: number) => number) | null) {
   const [w, d] = map.size;
-  const seg = (n: number) => (ground ? Math.min(300, Math.ceil(n / 3)) : 1);
+  // (in small pieces where it has a shape or districts to colour; one piece when it's flat open land)
+  const fine = !!ground || map.districts.length > 0;
+  const seg = (n: number) => (fine ? Math.min(300, Math.ceil(n / 3)) : 1);
   const g = new THREE.PlaneGeometry(w, d, seg(w), seg(d));
   g.rotateX(-Math.PI / 2);
   if (ground) {
@@ -275,7 +254,23 @@ function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: n
   const tex = gridTex(renderer);
   const span = GRID.cell * GRID.bold;
   tex.repeat.set(w / span, d / span);
-  const mesh = new THREE.Mesh(g, toon('#ffffff', { map: tex }));
+  // Each point's colour: its district's land, or the open land's (painted into the ground, so nothing lies on it
+  // to flicker against a bank)
+  const p = g.attributes.position;
+  const colours = new Float32Array(p.count * 3);
+  const open = new THREE.Color(COVER.rough);
+  const by = new Map<string, THREE.Color>();
+  for (let i = 0; i < p.count; i++) {
+    const d = map.districts.length ? districtAt(map, [p.getX(i), p.getZ(i)]) : null;
+    let c = open;
+    if (d) {
+      if (!by.has(d.kind)) by.set(d.kind, new THREE.Color(DISTRICT_COVER[d.kind]));
+      c = by.get(d.kind)!;
+    }
+    c.toArray(colours, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  const mesh = new THREE.Mesh(g, toon('#ffffff', { map: tex, vertexColors: true }));
   mesh.matrixAutoUpdate = false;
   return mesh;
 }
@@ -309,7 +304,7 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
 }
 
 /** The stage's bar and its hint (stage.css, the arcade kit): the city's name, what it holds, the way back */
-function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => void) {
+function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => void, drive: (() => void) | null) {
   const edit = location.search.replace(/[?&]edit\b[^&]*/, '');
   const bar = document.createElement('header');
   bar.className = 'stage-bar mk-skin';
@@ -322,7 +317,8 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
   name.textContent = map.name;
   const sub = document.createElement('p');
   sub.className = 'stage-sub';
-  sub.textContent = `${test ? 'Test level · ' : ''}${map.size[0]} x ${map.size[1]} tiles${isBlank(map) ? ' · Nothing built' : ` · ${c.streets} streets · ${c.zones} zones`}`;
+  const about = `${test ? 'Test level · ' : ''}${map.size[0]} x ${map.size[1]} tiles${isBlank(map) ? ' · Nothing built' : ` · ${c.streets} streets · ${c.districts} districts`}`;
+  sub.textContent = about;
   title.append(name, sub);
   const acts = document.createElement('div');
   acts.className = 'stage-acts';
@@ -340,6 +336,16 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
   draw.className = 'mk-btn is-small is-main';
   draw.href = `${location.pathname}${edit}${edit ? '&' : '?'}edit`;
   draw.textContent = 'Edit map';
+  // Drive (docs/meridian-plan.md Phase 3): where there are streets to drive
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'mk-btn is-small is-main';
+  go.textContent = 'Drive';
+  if (drive) {
+    go.addEventListener('click', drive);
+    draw.classList.remove('is-main');
+    acts.append(go);
+  }
   acts.append(draw, reset, back);
   bar.append(title, acts);
 
@@ -348,7 +354,10 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
   hint.setAttribute('role', 'note');
   const text = document.createElement('p');
   // Draft copy
-  text.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to move. Two fingers to turn and zoom.' : 'Drag to move. Right-drag to turn. Wheel to zoom.';
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const looking = touch ? 'Drag to move. Two fingers to turn and zoom.' : 'Drag to move. Right-drag to turn. Wheel to zoom.';
+  const driving = touch ? 'Steer on the left. Pedals on the right.' : 'W A S D or arrows. Space: handbrake. R: back on the road. Esc: get out.';
+  text.textContent = looking;
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'stage-hint-x';
@@ -357,9 +366,19 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
   close.addEventListener('click', () => hint.remove());
   hint.append(text, close);
   root.append(bar, hint);
-  return () => {
-    bar.remove();
-    hint.remove();
+  return {
+    remove() {
+      bar.remove();
+      hint.remove();
+    },
+    /** A line under the city's name (null: what the level holds, again) */
+    say: (line: string | null) => (sub.textContent = line ?? about),
+    /** The bar as it is while driving, or not */
+    driving(on: boolean) {
+      go.textContent = on ? 'Get out' : 'Drive';
+      text.textContent = on ? driving : looking;
+      for (const el of [draw, reset]) el.hidden = on;
+    },
   };
 }
 
@@ -428,9 +447,9 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   stand(land, -hx - EDGE.t / 2, 0, 0, EDGE.t, EDGE.h, map.size[1], wall);
   stand(land, hx + EDGE.t / 2, 0, 0, EDGE.t, EDGE.h, map.size[1], wall);
   for (const z of map.zones) land.add(polyGeo(z.poly, LIFT.zone), toon(ZONE_COVER[z.use]));
-  for (const d of map.districts) land.add(polyGeo(d.poly, LIFT.zone), toon(DISTRICT_COVER[d.kind]));
   for (const w of map.water) roads.add(polyGeo(shoreOf(w.poly), LIFT.water), toon(WATER));
-  drawRoads(roads, map, roadsOf(map), heights);
+  const net = roadsOf(map);
+  drawRoads(roads, net, heights);
   for (const p of map.places) addPlace(land, lights, p);
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;
@@ -489,7 +508,26 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   const watch = new ResizeObserver(resize);
   watch.observe(host);
 
-  const unbar = opts.bar === false ? () => {} : buildBar(root, map, !!opts.test, home);
+  // Driving (stagedrive.ts, its own chunk, fetched on the first Drive): where the map has streets
+  let drive: StageDrive | null = null;
+  let loading = false;
+  async function toggleDrive() {
+    if (!drive) {
+      if (loading) return;
+      loading = true;
+      try {
+        const { createStageDrive } = await import('./stagedrive');
+        drive = createStageDrive({ root, canvas, scene, camera, controls, map, roads: net, render: () => post.render(), say: (l) => bar?.say(l), home, left: () => bar?.driving(false) });
+      } catch (err) {
+        console.error(err);
+        return;
+      } finally {
+        loading = false;
+      }
+    }
+    bar?.driving(drive.toggle());
+  }
+  const bar = opts.bar === false ? null : buildBar(root, map, !!opts.test, home, map.streets.length ? toggleDrive : null);
   root.classList.remove('has-start');
   root.dataset.view = 'stage';
   resize();
@@ -516,9 +554,11 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       running = false;
       if (asked) cancelAnimationFrame(asked);
       asked = 0;
+      drive?.pause(true);
     },
     start() {
       running = true;
+      drive?.pause(false);
       ask();
     },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
@@ -526,7 +566,8 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       this.stop();
       watch.disconnect();
       controls.dispose();
-      unbar();
+      drive?.dispose();
+      bar?.remove();
       disposed = true;
       scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       renderer.dispose();

@@ -123,13 +123,41 @@ date when what it describes changes.
   `at(x, z)`, every road under a point with its height, the highest first
   (a grid index, `CELL`). Driving and walking are to stand on that, never
   on the drawing.
+- **Driving in a map city** (Port Meridian's Phase 3) is `mapdrive.ts`
+  (DOM-free, `tests/mapdrive.test.ts`): `MapCar` is Sector 7's `CarState`
+  with a height (`y`, `vy`, `air`), the road it's on and the last road it
+  stood on. `stepMapCar()` runs **Sector 7's own car rules**
+  (`carstep.ts` `stepCarIn()`, split out of drive-sim.ts with nothing of
+  any one city in it) and adds the levels: `supportAt()` (the highest road
+  or ground not more than `STEP_UP` over the wheels; null inside a tunnel's
+  wall), falling off an edge (`STEP_DOWN`, `GRAVITY`), landing, leaving the
+  ground over a crest (`LAUNCH`, `LIP`; a kerb is a step, not a slope, and
+  never throws the car: `SLOPE_MAX`), solids only at their own heights
+  (`Solid`), and the water putting the car back on its last road. The car
+  is `SHRIKE` (a made-up name; `shrikeTune()`).
+- **Its view is `stagedrive.ts`**, its own chunk, fetched on the first
+  Drive (the stage's bar; only where the map has streets): the Shrike's
+  model (`buildShrike()`), the keys and the touch pad (`.stage-pad`), the
+  chase camera (lower and nearer under a roof) and **the frame loop, which
+  runs only while driving** (the stage still draws on demand otherwise;
+  `pause()` holds it when the page is hidden).
+- **`roadsOf(map)` also gives** `under` and `air` (each line's pieces under
+  the ground, or in the air), `piers`, `wet()`, `ground()` and `cut()`: the
+  drawing and the driving read the same ones. A road's line has a point at
+  least every `LINE_STEP` tiles, straights too, to carry a ramp's ease.
+  **`groundOf()` also cuts a trench** for a ramp that goes below the ground
+  (`TRENCH`), as deep as the ramp is there.
+- **The ground's colours are painted into its points** (the open land's,
+  or a district's, `DISTRICT_COVER`), under a white grid texture: nothing
+  lies on the ground to flicker against a bank.
 - **The stage draws the roads from those rules** (`drawRoads()`, the
   `roads` batch, built with `lift: false`, each at its own heights): the
   carriageway (`band()`), pavements `KERB_H` up, markings between the
   junctions, and where a road is in the air (over `AIR`, or over a
   channel's cut or water) its slab's edge, barriers (`wall()`) and piers
   down to the cut ground. A channel is its concrete floor in its cut. What
-  runs under the ground isn't drawn; its mouths are marked.
+  runs under the ground is a tube: its floor, walls, a roof `TUNNEL_H` up
+  and a lit strip along it.
   Districts are tinted land (`DISTRICT_COVER`), a landmark a tall stand-in
   shaft, a jump a lit bar. A night city's light is `SKIES.night`. The land
   past the wall is four strips round the level, never a sheet under it.

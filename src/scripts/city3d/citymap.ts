@@ -359,41 +359,92 @@ export function groundAt(map: Pick<CityMap, 'hills'>, x: number, z: number) {
   return y;
 }
 
-/** The distance from a point to a line of points */
-function distTo(line: readonly Pt[], x: number, z: number) {
-  let best = Infinity;
+/** A level's height over the land */
+export const levelY = (l: Level) => (l === 1 ? DECK_Y : l === -1 ? -SUNK_Y : 0);
+
+/**
+ * How high a street runs over the land `d` tiles along it: its level's height, and for a ramp an eased change to
+ * the level it ends on over its last `RAMP_RUN` tiles (the whole of it, when it's shorter), level at both ends.
+ */
+export function riseAt(s: Pick<MapStreet, 'level' | 'to'>, d: number, length: number) {
+  const from = levelY(s.level);
+  if (s.to === undefined) return from;
+  const run = Math.min(RAMP_RUN, length);
+  const t = Math.min(1, Math.max(0, (d - (length - run)) / (run || 1)));
+  return from + (levelY(s.to) - from) * t * t * (3 - 2 * t);
+}
+
+/** Where a line of points comes nearest a point: how far off, and which piece (ending at point `i`) and how far along it */
+function nearOn(line: readonly Pt[], x: number, z: number) {
+  let best = { d: Infinity, i: 1, t: 0 };
   for (let i = 1; i < line.length; i++) {
     const [ax, az] = line[i - 1];
     const [bx, bz] = line[i];
     const len2 = (bx - ax) ** 2 + (bz - az) ** 2;
     const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2)) : 0;
-    best = Math.min(best, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t));
+    const d = Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t);
+    if (d < best.d) best = { d, i, t };
   }
   return best;
 }
 
+/** How much wider than its carriageway a ramp's trench is on each side, and how wide the trench's bank is */
+export const TRENCH = { side: 2.2, bank: 2.5 } as const;
+
 /**
- * The ground as it's drawn and stood on: the land (`groundAt()`) with the channels cut into it, `SUNK_Y` deep
- * across a channel's width and sloping up over `BANK` on each side. Made once for a map (the channels' curves are
- * worked out here, not at every point): `ground(x, z)` is the height, `cut(x, z)` how deep the cut is there (0 off
- * a channel).
+ * The ground as it's drawn and stood on: the land (`groundAt()`) with what's dug into it. A channel's cut is
+ * `SUNK_Y` deep across its width, sloping up over `BANK` on each side. A ramp that goes below the ground (into a
+ * channel, or a tunnel's way up) has a trench as deep as the ramp is there, so the road is open to the sky where
+ * it climbs; the rest of a tunnel is under the land, which stays whole over it. Made once for a map (the curves are
+ * worked out here, not at every point): `ground(x, z)` is the height, `cut(x, z)` how deep it's dug there (0 where
+ * it isn't).
  */
 export function groundOf(map: Pick<CityMap, 'hills' | 'streets'>) {
-  const cuts = map.streets
-    .filter((s) => s.kind === 'channel')
-    .map((s) => {
-      const line = curveOf(s.pts);
-      const reach = STREET_WIDTH.channel / 2 + BANK;
-      const xs = line.map((p) => p[0]);
-      const zs = line.map((p) => p[1]);
-      return { line, box: [Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach] };
-    });
+  interface Cut {
+    line: Pt[];
+    /** How deep at each point of the line */
+    deep: number[];
+    half: number;
+    bank: number;
+    box: number[];
+  }
+  const cuts: Cut[] = [];
+  const add = (line: Pt[], deep: number[], half: number, bank: number) => {
+    const reach = half + bank;
+    const xs = line.map((p) => p[0]);
+    const zs = line.map((p) => p[1]);
+    cuts.push({ line, deep, half, bank, box: [Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach] });
+  };
+  for (const s of map.streets) {
+    const line = curveOf(s.pts);
+    if (s.kind === 'channel') add(line, line.map(() => SUNK_Y), STREET_WIDTH.channel / 2, BANK);
+    else if (s.to !== undefined && Math.min(s.level, s.to) === -1) {
+      // The stretch that's between the ground and the tunnel's depth: its trench (a run of the line's points)
+      const at = [0];
+      for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+      const deep = at.map((d) => -riseAt(s, d, at[at.length - 1]));
+      const open = (i: number) => deep[i] > 0.02 && deep[i] < SUNK_Y - 0.25;
+      let from = -1;
+      for (let i = 0; i <= line.length; i++) {
+        if (i < line.length && open(i)) {
+          if (from < 0) from = Math.max(0, i - 1);
+        } else if (from >= 0) {
+          const to = Math.min(line.length - 1, i);
+          if (to > from) add(line.slice(from, to + 1), deep.slice(from, to + 1).map((v) => Math.max(0, v)), STREET_WIDTH[s.kind] / 2 + TRENCH.side, TRENCH.bank);
+          from = -1;
+        }
+      }
+    }
+  }
   const cut = (x: number, z: number) => {
     let deep = 0;
     for (const c of cuts) {
       if (x < c.box[0] || z < c.box[1] || x > c.box[2] || z > c.box[3]) continue;
-      const t = 1 - Math.min(1, Math.max(0, (distTo(c.line, x, z) - STREET_WIDTH.channel / 2) / BANK));
-      deep = Math.max(deep, SUNK_Y * t * t * (3 - 2 * t));
+      const n = nearOn(c.line, x, z);
+      const t = 1 - Math.min(1, Math.max(0, (n.d - c.half) / c.bank));
+      if (t <= 0) continue;
+      const here = c.deep[n.i - 1] + (c.deep[n.i] - c.deep[n.i - 1]) * n.t;
+      deep = Math.max(deep, here * t * t * (3 - 2 * t));
     }
     return deep;
   };

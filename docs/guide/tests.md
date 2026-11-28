@@ -133,5 +133,10 @@ keep it up to date when what it describes changes.
   of them, the road under a point on every level) on Port Meridian's map:
   no ramp too steep, two exits off the ring a district, each landing on a
   street.
+- `tests/mapdrive.test.ts` holds driving in a map city (mapdrive.ts): the
+  shared step the same as Sector 7's own, falling off a deck and landing,
+  a ramp without a jolt, a jump off a bank, a tunnel's walls, piers at
+  their own height, the water; and that every road of Port Meridian holds
+  a car along its whole length.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

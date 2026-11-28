@@ -2,7 +2,7 @@
    Sector 7's own screens (the title screen, the header, the hub, the walk HUD, the panels) are put away: the
    stage has its own bar and hint, in the menus' arcade kit. */
 
-.city[data-view="stage"] > :not([data-city3d], [data-no3d], .stage-bar, .stage-hint, .ed, .mk-sprite) {
+.city[data-view="stage"] > :not([data-city3d], [data-no3d], .stage-bar, .stage-hint, .stage-pad, .ed, .mk-sprite) {
   display: none !important;
 }
 .city[data-view="stage"] .city3d {
@@ -202,4 +202,36 @@
   .ed-opts .mk-btn {
     flex: none;
   }
+}
+
+/* ----- Driving on the stage (stagedrive.ts): the touch pad, steering under the left thumb, pedals under the right ----- */
+.stage-acts [hidden] {
+  display: none;
+}
+.stage-pad {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
+  pointer-events: none;
+}
+.stage-pad[hidden] {
+  display: none;
+}
+.stage-pad-side {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+.stage-pad-btn {
+  min-width: 64px;
+  min-height: 64px;
+  font-size: 15px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }

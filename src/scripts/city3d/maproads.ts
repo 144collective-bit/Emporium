@@ -5,22 +5,9 @@
  * streets meet at the same height (junctions), where lane markings run, and what road is under a point, on every
  * level at once. The stage (citystage.ts) draws these; driving and walking will stand on them.
  */
-import { DECK_Y, RAMP_RUN, STREET_WIDTH, SUNK_Y, curveOf, groundAt, type CityMap, type Level, type MapStreet, type Pt, type StreetKind } from './citymap';
+import { STREET_WIDTH, curveOf, groundAt, groundOf, inPoly, levelY, riseAt, shoreOf, type CityMap, type MapStreet, type Pt, type StreetKind } from './citymap';
 
-/** A level's height over the land */
-export const levelY = (l: Level) => (l === 1 ? DECK_Y : l === -1 ? -SUNK_Y : 0);
-
-/**
- * How high a street runs over the land `d` tiles along it: its level's height, and for a ramp an eased change to
- * the level it ends on over its last `RAMP_RUN` tiles (the whole of it, when it's shorter), level at both ends.
- */
-export function riseAt(s: Pick<MapStreet, 'level' | 'to'>, d: number, length: number) {
-  const from = levelY(s.level);
-  if (s.to === undefined) return from;
-  const run = Math.min(RAMP_RUN, length);
-  const t = Math.min(1, Math.max(0, (d - (length - run)) / (run || 1)));
-  return from + (levelY(s.to) - from) * t * t * (3 - 2 * t);
-}
+export { levelY, riseAt };
 
 /** A street's cross-section by its kind: a pavement's width on each side, its lane markings, whether it's walled in */
 export const PROFILE: Record<StreetKind, { walk: number; mark: 'solid' | 'dashes' | 'none' }> = {
@@ -35,7 +22,17 @@ export const PROFILE: Record<StreetKind, { walk: number; mark: 'solid' | 'dashes
 export const spanOf = (k: StreetKind) => STREET_WIDTH[k] + PROFILE[k].walk * 2;
 /** How high a pavement stands over the carriageway, and a deck's or a bridge's barrier */
 export const KERB_H = 0.14;
-export const BARRIER_H = 0.9;
+/**
+ * A deck's or a bridge's edge rail: low, a kerb you go over (the owner's call, 2026-11-28: drive off a sky road
+ * and you fall to the level below)
+ */
+export const BARRIER_H = 0.3;
+/** A deck: how far apart its piers stand, how thick its slab is, how wide a pier */
+export const DECK = { piers: 16, slab: 0.5, pier: 0.9 } as const;
+/** How far over the ground as it's cut a road must be to be in the air (its slab, rails and piers drawn) */
+export const AIR = 0.6;
+/** A tunnel's headroom over its road */
+export const TUNNEL_H = 3.6;
 /** How far from a junction's middle the lane markings stop */
 export const JUNCTION_CLEAR = 7;
 /** A dash of the centre line and the gap after it */
@@ -49,8 +46,19 @@ export interface RoadLine {
   rise: number[];
   length: number;
 }
+/** How long a piece of a road's line is at most: a straight street gets points along it too, to carry a ramp's ease and the land's rise */
+export const LINE_STEP = 4;
 export function roadLine(street: MapStreet): RoadLine {
-  const pts = curveOf(street.pts);
+  const pts: Pt[] = [];
+  const curve = curveOf(street.pts);
+  curve.forEach((p, i) => {
+    if (i) {
+      const a = curve[i - 1];
+      const n = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / LINE_STEP);
+      for (let q = 1; q < n; q++) pts.push([a[0] + ((p[0] - a[0]) * q) / n, a[1] + ((p[1] - a[1]) * q) / n]);
+    }
+    pts.push(p);
+  });
   const at = [0];
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const length = at[at.length - 1];
@@ -179,6 +187,8 @@ export function dashesOf([from, to]: [number, number], on: number = DASH.on, off
 export interface Surface {
   id: string;
   kind: StreetKind;
+  /** Which of the roads' lines it is */
+  line: number;
   /** How high it is there: over the land, and in the world */
   rise: number;
   y: number;
@@ -196,8 +206,31 @@ const CELL = 24;
  * A map's roads, worked out once: every street's line, the junctions, where each line's markings run, and `at(x,
  * z)`: every road under a point, the highest first (a sky road over a street over a channel are three).
  */
-export function roadsOf(map: Pick<CityMap, 'streets' | 'hills'>) {
+export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
   const lines = map.streets.map(roadLine);
+  const dug = groundOf(map);
+  const shores = map.water.map((w) => shoreOf(w.poly));
+  /** In the water (the sea, a canal) */
+  const wet = (x: number, z: number) => shores.some((s) => inPoly(s, [x, z]));
+  // Each line's pieces (piece k runs from point k - 1 to k): under the ground (a tunnel), or in the air (a deck, a
+  // ramp well up, a street over a channel's cut or over water)
+  const under = lines.map((l) => l.pts.map((p, k) => k > 0 && l.street.kind !== 'channel' && (l.rise[k] + l.rise[k - 1]) / 2 + dug.cut(p[0], p[1]) < -0.4));
+  const air = lines.map((l, i) =>
+    l.pts.map((p, k) => k > 0 && !under[i][k] && l.street.kind !== 'channel' && (Math.max(l.rise[k], l.rise[k - 1]) + dug.cut(p[0], p[1]) > AIR || (wet(p[0], p[1]) && l.rise[k] > -0.4)))
+  );
+  /** The piers under what's in the air: where each stands, the ground at its foot and the slab's underside at its top */
+  const piers: { x: number; z: number; foot: number; top: number }[] = [];
+  lines.forEach((l, i) => {
+    let next = DECK.piers / 2;
+    for (let k = 1; k < l.pts.length; k++)
+      for (; next <= l.at[k]; next += DECK.piers) {
+        const [x, z] = l.pts[k];
+        if (!air[i][k] || wet(x, z)) continue;
+        const foot = dug.ground(x, z);
+        const top = groundAt(map, x, z) + l.rise[k] - DECK.slab;
+        if (top - foot > 1.2) piers.push({ x, z, foot, top });
+      }
+  });
   const junctions = junctionsOf(lines);
   const meets: number[][] = lines.map(() => []);
   for (const j of junctions) {
@@ -208,12 +241,20 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills'>) {
   const cells = new Map<number, number[]>();
   const key = (cx: number, cz: number) => (cx + 512) * 4096 + (cz + 512);
   lines.forEach((l, i) => {
-    // (a line is filed under the squares its points pass, widened by its own width)
+    // (a line is filed under every square it passes, widened by its own width: its points, and steps along each
+    // piece between them, since a straight street is two points however long it is)
     const seen = new Set<number>();
     const half = spanOf(l.street.kind) / 2;
-    for (const p of l.pts)
-      for (let cx = Math.floor((p[0] - half - 3) / CELL); cx <= Math.floor((p[0] + half + 3) / CELL); cx++)
-        for (let cz = Math.floor((p[1] - half - 3) / CELL); cz <= Math.floor((p[1] + half + 3) / CELL); cz++) seen.add(key(cx, cz));
+    const file = (x: number, z: number) => {
+      for (let cx = Math.floor((x - half - 3) / CELL); cx <= Math.floor((x + half + 3) / CELL); cx++)
+        for (let cz = Math.floor((z - half - 3) / CELL); cz <= Math.floor((z + half + 3) / CELL); cz++) seen.add(key(cx, cz));
+    };
+    for (let k = 0; k < l.pts.length; k++) {
+      file(l.pts[k][0], l.pts[k][1]);
+      if (!k) continue;
+      const steps = Math.ceil((l.at[k] - l.at[k - 1]) / (CELL / 2));
+      for (let q = 1; q < steps; q++) file(l.pts[k - 1][0] + ((l.pts[k][0] - l.pts[k - 1][0]) * q) / steps, l.pts[k - 1][1] + ((l.pts[k][1] - l.pts[k - 1][1]) * q) / steps);
+    }
     for (const k of seen) {
       if (!cells.has(k)) cells.set(k, []);
       cells.get(k)!.push(i);
@@ -228,11 +269,11 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills'>) {
       const kind = l.street.kind;
       if (n.off > spanOf(kind) / 2) continue;
       const walk = n.off > STREET_WIDTH[kind] / 2;
-      out.push({ id: l.street.id, kind, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
+      out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
     }
     return out.sort((a, b) => b.y - a.y);
   };
-  return { lines, junctions, marks, meets, at };
+  return { lines, junctions, marks, meets, at, under, air, piers, wet, ground: dug.ground, cut: dug.cut, land: (x: number, z: number) => groundAt(map, x, z) };
 }
 export type Roads = ReturnType<typeof roadsOf>;
 

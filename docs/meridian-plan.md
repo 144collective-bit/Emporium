@@ -110,7 +110,7 @@ Roads, drawn first, the districts hung on them:
    lanes, junctions, the deck and its barriers, the channel's walls, ramps
    between levels, bridges, the tunnel. The rules of what's road and how
    high it is at a point, DOM-free and tested.
-3. **Driving.** The car on the stage, on the driving rules Sector 7 has
+3. **Driving** (built, 2026-11-28). The car on the stage, on the driving rules Sector 7 has
    (`drive-sim.ts`), with collisions from the map, a chase camera and the
    touch controls. The jumps work.
 4. **The city built.** Zones filled from the building kits by district; the
@@ -212,6 +212,54 @@ the place, with Sector 7's own tests and `npm run smoke` holding it still.
   in 3D until Phase 3 gives it an inside; a junction is two carriageways
   laid over each other, with no rounded corners, stop lines or lights;
   ramps join a road at an angle with no slip lane; no street lamps.
+
+## The owner's answers before Phase 3 (2026-11-28)
+
+- **The car**: a new one made for this city (not the saved car from Sector
+  7's garage, for now).
+- **Handling**: the same as Sector 7's.
+- **Off a sky road**: you fall to the level below and keep going. No barrier
+  holds you: a deck's edge is a low rail (`BARRIER_H`) you go over.
+- **Density**: good as it stands.
+
+## As built (Phase 3, driving)
+
+Press **Drive** on Port Meridian's bar (`?city=port-meridian`).
+
+- **The Shrike** (a made-up name): a low wedge with a lit bar across its
+  nose and tail (`SHRIKE` in mapdrive.ts, drawn by `buildShrike()` in
+  stagedrive.ts). A sports car's size and numbers, on Sector 7's own
+  handling: `shrikeTune()` is `tune()` with a `Feel`, as every Sector 7 car
+  has.
+- **Sector 7's car rules, shared**: the handling, drifting and soft
+  collisions moved word for word from drive-sim.ts into `carstep.ts`
+  (`stepCarIn()`), which has nothing of any one city in it. drive-sim.ts
+  keeps `stepCar()` as Sector 7's own walls round it and re-exports the
+  rest, so nothing else in Sector 7 changed; a test holds the two to the
+  same result.
+- **The levels** (`mapdrive.ts`, DOM-free, `tests/mapdrive.test.ts`):
+  `supportAt()` is what a car at its height stands on (the highest road or
+  ground not more than a kerb above its wheels: a sky road overhead isn't
+  it, nor the land over a tunnel); `stepMapCar()` drives it, lets it fall
+  off an edge and land, throws it off a crest when the ground falls away
+  faster than gravity (the channel's banks are the first jumps), stops it
+  at a tunnel's wall and at a pier at its own height, and puts it back on
+  the last road it stood on when it goes into the water.
+- **Tunnels and trenches**: a ramp below the ground (into the channel, the
+  tunnel's way up to the ring) has a trench cut for it (`groundOf()`), so
+  it's open to the sky where it climbs; the rest of a tunnel is a tube
+  under the land (floor, walls, roof, a lit strip), and the camera drops in
+  behind the car.
+- **Controls**: W A S D or the arrows, Space the handbrake, R back on the
+  last road, Esc out. On a touch screen, steering under the left thumb and
+  the pedals under the right. The bar reads the car, its speed and the
+  district it's in.
+- **Not there yet**: no sound; no gamepad; nothing to hit but piers, the
+  spire and tunnel walls (no buildings, traffic or people yet); the car
+  doesn't lean, and has no inside; no way to get out and walk (Phase 6);
+  your Sector 7 cars don't come with you yet (the owner's "bring
+  everything" waits for the save's link, Phase 9); a landing is only a loss
+  of speed, not a score (Phase 8).
 
 ## Still to ask
 
