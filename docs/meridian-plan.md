@@ -330,6 +330,46 @@ person or real writing.
   ordinary tower (The Spires is still open ground between its streets);
   footbridges, pipes, flying traffic and the docked hull.
 
+## The road plan redone (the owner's call, 2026-11-28)
+
+The owner on the roads as built: "some of the road design doesn't make
+sense" (a ramp landing at a slant in the middle of a street and across a
+junction, pavements lying across carriageways, side streets joining
+anywhere). The owner's example of what's wanted: a flowing street map,
+main roads in long curves, roundabouts as hubs with roads radiating from
+them, streets in rings crossed by spokes, clean T-junctions, every block
+filled, a river and a railway shaping it.
+
+The owner's answers:
+
+| Asked | Answer |
+|---|---|
+| How much to keep | **Redo everything**: the whole road plan again, big roads included; districts and the Spire may move |
+| Roundabouts | A few big ones as hubs |
+| The centre | **Meridian Spire in the middle of a grand roundabout**; avenues radiate from it, streets ring it; the city is laid out from it |
+| Sky roads | Follow the rings and spokes: one sky ring round the centre, two or three sky spokes out to the outer motorway |
+| Ramps | Motorway-style slip roads on the outer motorway (peeling off parallel, merging with their own lane, clear of junctions); spiral ramps at the inner hubs |
+| Lanes | Drive on the right. Motorways three lanes each way with a divider, avenues two each way, streets one each way, lanes single |
+| Blocks | Streets first, signed off; buildings after |
+| Natural lines | A winding river (the hills to the harbour, bridged; the drained channel its concrete lower stretch), a raised railway with stations, parks and plazas placed on purpose |
+
+What the rework must get right (the faults in the first plan):
+
+- **Junctions are built, not overlapped**: pavements cut back, corners
+  rounded, the crossing paved as one piece, stop lines.
+- **A ramp lands along the road it joins**, with a merge lane, never on a
+  junction.
+- **Junctions are spaced**: a least distance between them by road kind,
+  side streets meeting main roads near square.
+- **Lanes are marked**: lane counts by kind, a divider, edge lines.
+
+Its phases, each signed off: **R1** the new plan on the plan view (the
+land, the river, the rings, spokes, hubs, sky roads, railway, parks), with
+tests that hold the spacing and the joins; **R2** real junctions and
+roundabouts drawn, lanes marked; **R3** slip roads and spirals; **R4**
+driven and tuned. The first plan and Phase 2's roads stand until R1 is
+signed off.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is
