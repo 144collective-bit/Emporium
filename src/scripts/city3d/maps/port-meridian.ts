@@ -2,14 +2,13 @@
  * Port Meridian's map (docs/meridian-plan.md; DOM-free, tested in tests/meridian.test.ts): the cyberpunk port built
  * for driving and combat, written from the owner's description. 900 x 900 tiles, the sea to the east.
  *
- * The road plan, in the manner of the owner's own example map (2026-11-28: "match the map I gave you", after a first
- * try that was "just concentric circles"): an irregular web, nothing ruled and nothing round a single centre. A few
- * main roads laid by hand sweep across the city in long bends and meet at angles; the roundabouts stand off-centre,
- * Meridian Spire in the middle of the biggest; the blocks between are cut by small streets that wander (a lattice
- * pulled out of true by a slow wave, so no two blocks are alike), ending on the main roads in T-junctions; a river
- * meanders across the north and runs out to the harbour down its concrete channel; two railways cross on viaducts;
- * parks are whole blocks; one sky road snakes over it all from the motorway's north side to its south. It's laid out
- * to be driven: long fast bends on the main roads, tight wandering streets off them.
+ * The road plan is the owner's own example map, traced (2026-11-28; after rings and spokes, "just concentric
+ * circles", and a plan in its manner, "closer to my map: trace its main roads more literally"): its two roundabouts
+ * where it has them (Meridian Spire in the upper one), its main roads read off its picture point by point (`at()`),
+ * its river across the north and its two railways, its parks. One more roundabout stands by the harbour, which the
+ * map doesn't have, and the sea, the port and the motorway round the city are ours. The blocks between the main roads
+ * are cut by small streets that run in long smooth bends (a lattice turned by a slow swirl and pulled by a slow
+ * wave), ending on the main roads in T-junctions. One sky road snakes over it all.
  *
  * The same every time (the small streets grow from a seed). Real junctions, slip roads and buildings come with the
  * later steps. Every name is made up.
@@ -51,9 +50,10 @@ const SEA: P[] = [[450, -450], [330, -450], [312, -330], [330, -200], [300, -128
 // The motorway: on its deck along the east (over the harbour's mouth), coming down to the ground at each end of its
 // west half
 const RING_EAST: P[] = [[60, -392], [200, -380], [270, -330], [288, -220], [285, -110], [283, 0], [285, 110], [290, 230], [270, 330], [200, 385], [60, 392]];
-const RING_NORTH: P[] = [[60, -392], [-30, -391], [-120, -390]];
-const RING_SOUTH: P[] = [[60, 392], [-30, 391], [-120, 390]];
-const RING_WEST: P[] = [[-120, 390], [-250, 392], [-350, 372], [-392, 300], [-395, 150], [-390, 0], [-392, -150], [-385, -300], [-340, -372], [-250, -392], [-120, -390]];
+// (the two ramps are short, so the roads that reach the motorway from the north and the south meet it on the ground)
+const RING_NORTH: P[] = [[60, -392], [34, -392], [8, -391]];
+const RING_SOUTH: P[] = [[60, 392], [34, 392], [8, 391]];
+const RING_WEST: P[] = [[8, 391], [-120, 390], [-250, 392], [-350, 372], [-392, 300], [-395, 150], [-390, 0], [-392, -150], [-385, -300], [-340, -372], [-250, -392], [-120, -390], [8, -391]];
 const MOTORWAY = [
   street('ring-east', 'motorway', 1, RING_EAST),
   ramp('ring-north', 'motorway', 1, 0, RING_NORTH),
@@ -63,17 +63,24 @@ const MOTORWAY = [
 /** The land inside the motorway */
 const INSIDE: P[] = [...RING_EAST, ...RING_SOUTH.slice(1), ...RING_WEST.slice(1, -1), ...[...RING_NORTH].reverse().slice(0, -1)];
 const ringLines = () => [curveOf(RING_EAST), curveOf(RING_NORTH), curveOf(RING_SOUTH), curveOf(RING_WEST)];
-/** A point put on the motorway where it's nearest */
-const onRing = (p: P) => snapTo(ringLines(), p);
+/** A point put on the motorway's ground half */
+const onGround = (p: P) => snapTo([curveOf(RING_WEST)], p);
 
-/* ---------- The roundabouts: off-centre, the Spire in the biggest ---------- */
+/* ---------- The roundabouts: where the owner's map has them, and one by the harbour ---------- */
 
-/** Meridian Spire, in the middle of the Circus (its radius is the Spire's own `loop`: maplandmarks.ts) */
-export const CENTRE: P = [-70, -90];
+/**
+ * The owner's example map, traced (2026-11-28: "closer to my map: trace its main roads more literally"). Its picture
+ * is 576 wide and 625 tall; `at(u, v)` is where a point of it falls on the land inside the motorway. Each main road
+ * below is read off it, the points in the picture's own numbers.
+ */
+const at = (u: number, v: number): P => [r1(-385 + u * 1.024), r1(-385 + v * 1.232)];
+
+/** Meridian Spire, in the middle of the Circus: the map's upper roundabout (its radius is the Spire's own `loop`: maplandmarks.ts) */
+export const CENTRE: P = at(203, 187);
 export const CIRCUS_R = 38;
-/** The other roundabouts: where each stands and how big it is */
+/** The other roundabouts: the map's lower one, and one where the roads meet by the harbour */
 export const HUBS: { id: string; at: P; r: number }[] = [
-  { id: 'south-circus', at: [-10, 215], r: 22 },
+  { id: 'south-circus', at: at(265, 530), r: 24 },
   { id: 'lantern-circus', at: [150, 40], r: 18 },
 ];
 const CIRCLES = [{ at: CENTRE, r: CIRCUS_R }, ...HUBS];
@@ -124,77 +131,68 @@ const FRONT: P[] = [[212, -118], [210, -60], [212, 0], [214, 60], [222, 118]];
 const QUAY_NORTH: P[] = [[212, -118], [228, -180], [222, -250], [208, -330]];
 const QUAY_SOUTH: P[] = [[222, 118], [246, 190], [240, 270], [214, 340]];
 
-/* ---------- The main roads: laid by hand, each a long bend, meeting at angles ---------- */
+/* ---------- The main roads, traced from the owner's map ---------- */
 
 const [SOUTH, LANTERN] = [HUBS[0].at, HUBS[1].at];
-// Out of the Circus: north to the motorway; west in a long sweep to it; the Great Curve east then south, through
-// Lantern Circus and on to the motorway; south down to South Circus
-const NORTH_ROAD: P[] = [CENTRE, [-62, -150], [-52, -200], [-70, -250], [-88, -310], onRing([-98, -391])];
-const WEST_SWEEP: P[] = [CENTRE, [-125, -100], [-190, -132], [-250, -138], [-300, -118], [-345, -128], onRing([-392, -150])];
-const GREAT_CURVE: P[] = [CENTRE, [-20, -92], [40, -72], [96, -40], [132, 2], LANTERN, [166, 72], [178, 135], [168, 215], [146, 290], [128, 345], onRing([120, 391])];
-const SPINE: P[] = [CENTRE, [-74, -40], [-80, 28], [-70, 90], [-52, 150], [-26, 196], SOUTH];
-// Out of South Circus: west to the motorway past Arrivals; east to the Great Curve; south to the motorway
-const ARRIVALS_WAY: P[] = [SOUTH, [-50, 212], [-120, 198], [-200, 172], [-262, 172], [-320, 190], onRing([-394, 202])];
-const SOUTH_ROAD: P[] = [SOUTH, [-12, 250], [-24, 310], [-28, 350], onRing([-30, 391])];
+// Into the Circus (the map's upper roundabout): from the west edge, from the north, from the west-south-west; out of
+// it east in the long curve under the river, and south down the map's one straight-ish road
+const WEST_IN: P[] = [onGround([-392, -268]), at(60, 110), at(110, 130), at(150, 152), CENTRE];
+const NORTH_ROAD: P[] = [CENTRE, at(215, 100), at(240, 40), onGround(at(228, 0))];
+const WEST_OUT: P[] = [CENTRE, at(110, 215), at(60, 235), onGround([-392, -77])];
+const GREAT_CURVE: P[] = [CENTRE, at(300, 217), at(360, 212), at(430, 213), at(500, 222), at(552, 232), snapTo([curveOf(FRONT)], [212, -100])];
+const SPINE: P[] = [CENTRE, at(190, 264), at(210, 337), at(194, 410)];
+// Across the middle (the map's long road beside its railway), from the west edge to the harbour's roundabout
+const CROSS_ROAD: P[] = [onGround([-394, 150]), at(100, 464), at(200, 462), at(300, 455), at(380, 440), at(470, 400), LANTERN];
+const CROSS_LINE = curveOf(CROSS_ROAD);
+SPINE.push(snapTo([CROSS_LINE], at(197, 462)));
 const GREAT_LINE = curveOf(GREAT_CURVE);
-const SPINE_LINE = curveOf(SPINE);
-const WEST_LINE = curveOf(WEST_SWEEP);
+// Out of South Circus (the map's lower roundabout): north in the arc through the middle to the Great Curve; east to
+// the quay; west past Arrivals; south, and south-east, to the motorway
+const CENTRE_ARC: P[] = [SOUTH, at(262, 455), at(255, 400), at(250, 330), at(270, 270), snapTo([GREAT_LINE], at(300, 217))];
+const EAST_ROAD: P[] = [SOUTH, at(350, 520), at(420, 500), at(480, 470), at(542, 450), snapTo([curveOf(QUAY_SOUTH)], [236, 160])];
+const EAST_LINE = curveOf(EAST_ROAD);
+const ARRIVALS_WAY: P[] = [SOUTH, at(170, 520), at(100, 507), at(44, 486), onGround([-394, 200])];
 const ARRIVALS_LINE = curveOf(ARRIVALS_WAY);
-const NORTH_LINE = curveOf(NORTH_ROAD);
-const SOUTH_LINE = curveOf(SOUTH_ROAD);
-const EAST_LINK: P[] = [SOUTH, [20, 208], [72, 186], [124, 168], snapTo([GREAT_LINE], [174, 150])];
-// Across the north, from the motorway to the quay; across the middle in two halves that meet the Spine apart from
-// each other (two T-junctions, not a crossroads)
-const NORTH_CROSS: P[] = [onRing([-390, -262]), [-330, -250], [-262, -262], [-190, -238], [-120, -246], snapTo([NORTH_LINE], [-72, -252]), [-10, -232], [60, -236], [125, -222], [180, -196], snapTo([curveOf(QUAY_NORTH)], [228, -182])];
-const MID_WEST: P[] = [onRing([-392, 2]), [-338, 14], [-290, 8], [-230, -8], [-170, 6], [-120, 26], snapTo([SPINE_LINE], [-80, 28])];
-const MID_EAST: P[] = [snapTo([SPINE_LINE], [-68, 96]), [-20, 78], [40, 80], [92, 70], LANTERN];
-const HARBOUR_LINK: P[] = [LANTERN, [180, 36], snapTo([curveOf(FRONT)], [214, 26])];
-// The west side's own road, north to south, from the West Sweep to the Arrivals Way
-const WEST_SIDE: P[] = [snapTo([WEST_LINE], [-300, -118]), [-312, -60], [-290, 8], [-282, 70], [-296, 130], snapTo([ARRIVALS_LINE], [-290, 180])];
-// The east side's: from the Great Curve down to the East Link, crossing the middle road
-const EAST_SIDE: P[] = [snapTo([GREAT_LINE], [96, -40]), [84, 16], [92, 70], [78, 122], snapTo([curveOf(EAST_LINK)], [80, 184])];
-// Two more ways out: north-east to the quay, south-west to the motorway
-const NORTH_EAST: P[] = [[125, -222], [160, -272], [188, -310], [208, -330]];
-// Two bridges over the river, each a street of its own from the roads south of it to the North Cross
-const MILL_BRIDGE: P[] = [snapTo([WEST_LINE], [-250, -138]), [-238, -190], [-262, -262]];
-const FERRY_BRIDGE: P[] = [snapTo([GREAT_LINE], [40, -72]), [18, -126], [-2, -180], [-10, -232]];
-const SOUTH_WEST: P[] = [snapTo([ARRIVALS_LINE], [-200, 172]), [-226, 232], [-214, 300], [-190, 350], onRing([-182, 392])];
+const SOUTH_ROAD: P[] = [SOUTH, at(267, 580), onGround(at(270, 630))];
+const SOUTH_EAST: P[] = [SOUTH, at(340, 590), onGround(at(380, 630))];
+// The roads down the west side and the east (the map's, beside its long parks), and the ones in the north-east
+const WEST_SIDE: P[] = [snapTo([curveOf(WEST_OUT)], at(60, 235)), at(62, 300), at(65, 400), snapTo([CROSS_LINE], at(70, 465))];
+const WEST_MID: P[] = [snapTo([curveOf(WEST_OUT)], at(128, 210)), at(128, 300), at(130, 400), snapTo([CROSS_LINE], at(135, 463))];
+const EAST_SIDE: P[] = [snapTo([GREAT_LINE], at(366, 212)), at(372, 256), at(375, 300), at(378, 380), snapTo([CROSS_LINE], at(378, 441))];
+const NORTH_CROSS: P[] = [snapTo([curveOf(NORTH_ROAD)], at(240, 40)), at(300, 32), at(400, 60), at(480, 90), at(542, 100), snapTo([curveOf(QUAY_NORTH)], [224, -240])];
+const NORTH_EAST: P[] = [at(480, 90), [150, -310], [185, -326], [208, -330]];
+const LANTERN_ROAD: P[] = [snapTo([GREAT_LINE], at(493, 221)), [112, -70], [138, -18], LANTERN];
+const LANTERN_SOUTH: P[] = [LANTERN, [160, 100], snapTo([EAST_LINE], [140, 182])];
+const HARBOUR_LINK: P[] = [LANTERN, [182, 34], snapTo([curveOf(FRONT)], [214, 26])];
 
 /** A road laid by hand, cut where it meets a roundabout: one street, or a numbered piece each side of one */
 const named = (id: string, kind: string, pts: P[]): Raw[] => cutByCircles(pts).map((p, n, all) => street(all.length > 1 ? `${id}-${n + 1}` : id, kind, 0, p));
 const MAIN: Raw[] = [
+  ...named('west-in', 'avenue', WEST_IN),
   ...named('north-road', 'avenue', NORTH_ROAD),
-  ...named('west-sweep', 'avenue', WEST_SWEEP),
+  ...named('west-out', 'avenue', WEST_OUT),
   ...named('great-curve', 'avenue', GREAT_CURVE),
   ...named('spine', 'avenue', SPINE),
+  ...named('cross-road', 'avenue', CROSS_ROAD),
+  ...named('centre-arc', 'avenue', CENTRE_ARC),
+  ...named('east-road', 'avenue', EAST_ROAD),
   ...named('arrivals-way', 'avenue', ARRIVALS_WAY),
   ...named('south-road', 'avenue', SOUTH_ROAD),
-  ...named('east-link', 'avenue', EAST_LINK),
+  ...named('south-east', 'avenue', SOUTH_EAST),
   ...named('north-cross', 'avenue', NORTH_CROSS),
-  ...named('mid-west', 'avenue', MID_WEST),
-  ...named('mid-east', 'avenue', MID_EAST),
-  ...named('harbour-link', 'avenue', HARBOUR_LINK),
   ...named('west-side', 'street', WEST_SIDE),
+  ...named('west-mid', 'street', WEST_MID),
   ...named('east-side', 'street', EAST_SIDE),
   ...named('north-east', 'street', NORTH_EAST),
-  ...named('south-west', 'street', SOUTH_WEST),
-  ...named('mill-bridge', 'street', MILL_BRIDGE),
-  ...named('ferry-bridge', 'street', FERRY_BRIDGE),
+  ...named('lantern-road', 'street', LANTERN_ROAD),
+  ...named('lantern-south', 'street', LANTERN_SOUTH),
+  ...named('harbour-link', 'avenue', HARBOUR_LINK),
 ];
-// The Great Curve ends under the motorway's deck (the south-east): it climbs to it over its last stretch
-{
-  const last = MAIN.filter((s) => s.id.startsWith('great-curve')).at(-1)!;
-  if (offLines([curveOf(RING_EAST)], last.pts[last.pts.length - 1]) < 2 && last.pts.length > 3) {
-    const up = ramp('great-curve-up', 'avenue', 0, 1, last.pts.slice(-3));
-    last.pts = last.pts.slice(0, -2);
-    MAIN.push(up);
-  }
-}
 
 /* ---------- The river, its channel, the railways, the sky road ---------- */
 
-/** The river's middle: in from the hills, meandering across the north between the West Sweep and the North Cross, as far as its channel */
-const RIVER_LINE: P[] = [[-450, -212], [-400, -188], [-352, -204], [-300, -180], [-248, -200], [-196, -176], [-150, -196], [-104, -172], [-40, -186], [10, -160], [58, -178]];
+/** The river's middle, as the map has it: in at the west, up round the north-west park, then east across the north as far as its channel */
+const RIVER_LINE: P[] = [[-450, -231], at(0, 125), at(60, 70), at(132, 36), at(195, 60), at(270, 95), at(330, 150), at(400, 165), at(435, 170)];
 const RIVER_W = 15;
 /** Water as an outline: a line widened to `w` */
 function widened(line: readonly P[], w: number): P[] {
@@ -209,55 +207,58 @@ function widened(line: readonly P[], w: number): P[] {
 }
 const RIVER_POLY = widened(curveOf(RIVER_LINE), RIVER_W);
 /** The river's lower stretch: a drained concrete channel, to drive along, out to the harbour */
-const CHANNEL_LINE: P[] = [[58, -178], [104, -158], [150, -150], [192, -126], [240, -102]];
+const CHANNEL_LINE: P[] = [at(435, 170), at(485, 174), at(530, 182), [205, -150], [254, -122]];
 const WATERWAYS = [street('channel', 'channel', -1, CHANNEL_LINE)];
 
-/** Two railways on viaducts, as the example map has them: one across the north-east, one across the south that bends up to the harbour */
-const RAIL_NORTH: P[] = [[-150, -368], [-60, -330], [40, -296], [130, -262], [210, -236], [262, -226]];
-const RAIL_SOUTH: P[] = [[-372, 118], [-262, 112], [-150, 128], [-40, 122], [60, 124], [140, 104], [190, 66], [206, 30]];
+/** The map's two railways, on viaducts: one across the north-east, one beside the Cross Road that bends up to the harbour */
+const RAIL_NORTH: P[] = [at(215, 5), at(318, 51), at(415, 95), at(503, 132), at(576, 162), [258, -170]];
+const RAIL_SOUTH: P[] = [[-372, 128], at(100, 449), at(200, 447), at(300, 441), at(376, 425), at(454, 390), [112, 62], [124, 14], [160, -4], [206, -10]];
 const RAILWAYS = [street('north-line', 'rail', 1, RAIL_NORTH), street('south-line', 'rail', 1, RAIL_SOUTH)];
 
-/** The sky road: one long snake over the city from the motorway's deck in the north to its deck in the south-east */
-const SKYWAY_LINE: P[] = [snapTo([curveOf(RING_NORTH)], [22, -391]), [34, -320], [8, -240], [-14, -160], [22, -80], [62, -10], [36, 70], [30, 150], [72, 232], [120, 300], [166, 352], snapTo([curveOf(RING_EAST)], [202, 386])];
+/** The sky road: one long snake over the city from the motorway's deck in the north-east to its deck in the south-east */
+const SKYWAY_LINE: P[] = [snapTo([curveOf(RING_EAST)], [96, -390]), [60, -320], [20, -240], [-10, -160], [26, -80], [64, -10], [40, 70], [34, 150], [74, 232], [122, 300], [166, 352], snapTo([curveOf(RING_EAST)], [202, 386])];
 const SKY = [street('skyway', 'motorway', 1, SKYWAY_LINE)];
 
-/* ---------- Parks and plazas: whole blocks, placed on purpose ---------- */
+/* ---------- Parks and plazas: the map's green blocks ---------- */
 
 const ZONES: { id: string; use: string; poly: P[] }[] = [
-  { id: 'west-park', use: 'park', poly: [[-238, -96], [-172, -104], [-158, -46], [-226, -34]] },
-  { id: 'north-park', use: 'park', poly: [[-204, -346], [-136, -352], [-128, -296], [-198, -284]] },
-  { id: 'south-park', use: 'park', poly: [[-12, 112], [38, 106], [44, 166], [-2, 176]] },
-  { id: 'east-park', use: 'park', poly: [[100, 232], [140, 224], [134, 280], [96, 276]] },
+  // The long park down the west side, the pair south of the Cross Road, the one by the Circus, the big one in the east
+  { id: 'west-park', use: 'park', poly: [at(18, 258), at(48, 255), at(50, 378), at(20, 382)] },
+  { id: 'cross-park', use: 'park', poly: [[-296, 204], [-200, 200], [-198, 230], [-292, 222]] },
+  { id: 'north-park', use: 'park', poly: [at(126, 84), at(180, 80), at(184, 114), at(130, 120)] },
+  { id: 'east-park', use: 'park', poly: [at(390, 284), at(455, 280), at(458, 362), at(394, 366)] },
   { id: 'lantern-plaza', use: 'plaza', poly: [[166, -22], [194, -26], [196, 8], [170, 12]] },
-  { id: 'spire-plaza', use: 'plaza', poly: [[-20, -62], [22, -54], [10, -18], [-28, -26]] },
+  { id: 'spire-plaza', use: 'plaza', poly: [[-160, -100], [-134, -96], [-136, -66], [-164, -70]] },
 ];
 
-/* ---------- Districts: the same six, where they were, their edges following the main roads ---------- */
+/* ---------- Districts: the same six, their edges following the main roads ---------- */
 
 const DISTRICTS: { id: string; kind: string; name: string; poly: P[] }[] = [
-  { id: 'lantern-row', kind: 'oldtown', name: 'Lantern Row', poly: [[96, -146], [204, -150], [214, -60], [218, 112], [176, 150], [80, 184], [78, 122], [92, 70], [84, 16], [96, -40]] },
+  { id: 'lantern-row', kind: 'oldtown', name: 'Lantern Row', poly: [[100, -96], [204, -96], [214, -60], [218, 112], [176, 160], [110, 180], [96, 108], [120, 40], [104, -40]] },
   { id: 'breakwater-north', kind: 'port', name: 'Breakwater', poly: [[205, -388], [300, -386], [318, -330], [300, -130], [240, -114], [204, -150], [198, -300]] },
   { id: 'breakwater-south', kind: 'port', name: 'Breakwater', poly: [[246, 114], [310, 134], [333, 220], [310, 345], [205, 384], [200, 300], [216, 180]] },
-  { id: 'arrivals', kind: 'arrivals', name: 'Arrivals', poly: [[-386, 208], [-262, 186], [-232, 240], [-244, 384], [-350, 370], [-390, 300]] },
-  { id: 'burn', kind: 'wasteland', name: 'The Burn', poly: [[-204, 232], [-48, 240], [-40, 300], [-44, 380], [-176, 380], [-200, 300]] },
-  { id: 'spires', kind: 'towers', name: 'The Spires', poly: [[-250, -160], [60, -150], [96, -40], [84, 16], [92, 70], [78, 122], [80, 184], [-10, 215], [-120, 198], [-250, 60]] },
-  { id: 'ironside', kind: 'industry', name: 'Ironside', poly: [[-386, -386], [200, -386], [204, -150], [60, -150], [-250, -160], [-250, 60], [-296, 130], [-386, 190]] },
+  { id: 'arrivals', kind: 'arrivals', name: 'Arrivals', poly: [[-390, 206], [-300, 236], [-232, 262], [-244, 384], [-350, 370], [-390, 300]] },
+  // The Burn: open ground in the south-east, between the South-East road and the port
+  { id: 'burn', kind: 'wasteland', name: 'The Burn', poly: [[-20, 300], [70, 285], [190, 300], [196, 380], [10, 384]] },
+  { id: 'spires', kind: 'towers', name: 'The Spires', poly: [[-300, -250], [-60, -250], [60, -136], [104, -40], [120, 40], [96, 108], [4, 157], [-78, 176], [-283, 186], [-330, 60], [-330, -100]] },
+  { id: 'ironside', kind: 'industry', name: 'Ironside', poly: [[-386, -386], [200, -386], [204, -140], [60, -136], [-60, -250], [-300, -250], [-386, -200]] },
 ];
 const polyOf = (id: string) => DISTRICTS.find((d) => d.id === id)!.poly;
 
 /* ---------- Arrivals, the port's own roads, The Burn's track ---------- */
 
-const SPAWN: P = [-340, 246];
-const PAD: P = [-340, 272];
+const SPAWN: P = [-340, 250];
+const PAD: P = [-340, 276];
+const YARD_SOUTH: P[] = [[214, 340], [202, 290], [186, 220], snapTo([EAST_LINE], [176, 172])];
 const LOCAL = [
   // Arrivals' own road: off the Arrivals Way, round past the pad's front and back onto it (never a dead end)
-  street('arrivals-road', 'street', 0, [snapTo([ARRIVALS_LINE], [-312, 188]), [-322, 212], [-340, 228], [-358, 216], snapTo([ARRIVALS_LINE], [-362, 196])]),
+  street('arrivals-road', 'street', 0, [snapTo([ARRIVALS_LINE], [-312, 228]), [-320, 242], [-340, 238], [-358, 230], snapTo([ARRIVALS_LINE], [-364, 208])]),
   street('harbour-front', 'avenue', 0, FRONT),
   street('quay-north', 'avenue', 0, QUAY_NORTH),
   street('quay-south', 'avenue', 0, QUAY_SOUTH),
-  street('yard-south', 'street', 0, [[214, 340], [196, 300], snapTo([GREAT_LINE], [166, 240])]),
-  // The Burn's one track, across the open ground from the south-west road to the South Road
-  street('burn-track', 'lane', 0, [snapTo([curveOf(SOUTH_WEST)], [-212, 300]), [-160, 322], [-96, 300], snapTo([SOUTH_LINE], [-22, 306])]),
+  street('yard-south', 'street', 0, YARD_SOUTH),
+  // The Burn's one track, across the open ground from the South-East road to the port's yard road
+  street('burn-track', 'lane', 0, [snapTo([curveOf(SOUTH_EAST)], at(340, 590)), [30, 332], [110, 338], [170, 318], snapTo([curveOf(YARD_SOUTH)], [202, 290])]),
 ];
 
 /* ---------- The small streets: a lattice pulled out of true, so they wander and no two blocks are alike ---------- */
@@ -305,7 +306,7 @@ interface Web {
 }
 
 /** The slow wave that pulls the lattice out of true: how far a point is moved, a share of `wave` */
-const waveAt = (x: number, z: number, wave: number): P => [wave * (0.62 * Math.sin(z / 140 + 1.3) + 0.38 * Math.sin((x + z) / 92)), wave * (0.62 * Math.sin(x / 152 + 0.4) + 0.38 * Math.cos((x - z) / 97))];
+const waveAt = (x: number, z: number, wave: number): P => [wave * (0.62 * Math.sin(z / 46 + 1.3) + 0.38 * Math.sin((x + z) / 71)), wave * (0.62 * Math.sin(x / 50 + 0.4) + 0.38 * Math.cos((x - z) / 77))];
 
 /**
  * The swirl: the lattice turned about the map's middle by an angle that changes with the distance out and across
@@ -442,9 +443,10 @@ const WEBS: Web[] = [
     id: 'st',
     poly: INSIDE,
     keepOut: (p) => offLimits(p) || ['lantern-row', 'breakwater-north', 'breakwater-south', 'burn'].some((d) => inOrNear(polyOf(d), p, 6)),
+    // (hardly any chance in a crossing's place, a deep slow wave: the streets run in long smooth bends)
     step: 35,
-    jitter: 0.1,
-    wave: 32,
+    jitter: 0.035,
+    wave: 22,
     skip: 0.12,
     kinds: ['street', 'lane'],
     seed: 11,
@@ -470,9 +472,8 @@ export const portMeridian = (): CityMap => {
     spawn: { at: SPAWN, yaw: Math.PI },
     // The land rises gently to the west
     hills: [
-      { id: 'west-rise', at: [-400, -90], radius: 260, height: 13 },
-      { id: 'burn-rise', at: [-430, 90], radius: 140, height: 8 },
-      { id: 'slag-heap', at: [-300, -300], radius: 45, height: 7 },
+      { id: 'west-rise', at: [-420, -60], radius: 200, height: 12 },
+      { id: 'south-rise', at: [-430, 110], radius: 120, height: 7 },
     ],
     water: [
       // The sea, with the harbour's basin cut in between the two halves of the port
@@ -489,11 +490,11 @@ export const portMeridian = (): CityMap => {
       { id: 'ironside-station', kind: 'station', name: 'Ironside', at: RAIL_NORTH[1], yaw: 0 },
       { id: 'quay-station', kind: 'station', name: 'North Quay', at: RAIL_NORTH[4], yaw: 0 },
       { id: 'west-end-station', kind: 'station', name: 'West End', at: RAIL_SOUTH[1], yaw: 0 },
-      { id: 'spine-station', kind: 'station', name: 'Spine Halt', at: RAIL_SOUTH[3], yaw: 0 },
-      { id: 'harbour-station', kind: 'station', name: 'Harbour', at: RAIL_SOUTH[7], yaw: 0 },
-      { id: 'bank-jump', kind: 'jump', name: 'Bank Jump', at: [-150, 270], yaw: -0.6 },
-      { id: 'scrap-jump', kind: 'jump', name: 'Scrap Jump', at: [-110, 350], yaw: 1.2 },
-      { id: 'gap-jump', kind: 'jump', name: 'The Gap', at: [-70, 262], yaw: -1.57 },
+      { id: 'spine-station', kind: 'station', name: 'Spine Halt', at: RAIL_SOUTH[2], yaw: 0 },
+      { id: 'harbour-station', kind: 'station', name: 'Harbour', at: RAIL_SOUTH[9], yaw: 0 },
+      { id: 'bank-jump', kind: 'jump', name: 'Bank Jump', at: [40, 316], yaw: -0.6 },
+      { id: 'scrap-jump', kind: 'jump', name: 'Scrap Jump', at: [120, 356], yaw: 1.2 },
+      { id: 'gap-jump', kind: 'jump', name: 'The Gap', at: [160, 306], yaw: -1.57 },
     ],
   });
   if (!map) throw new Error('port-meridian: no map');

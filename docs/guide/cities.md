@@ -150,12 +150,14 @@ date when what it describes changes.
 - **The ground's colours are painted into its points** (the open land's,
   or a district's, `DISTRICT_COVER`), under a white grid texture: nothing
   lies on the ground to flicker against a bank.
-- **Port Meridian's plan is an irregular web** (`docs/meridian-plan.md`
-  R1; `maps/port-meridian.ts`), in the manner of the owner's example map,
-  **never rings round a centre** (the first try, rejected). Main roads are
-  laid by hand as long bends (`MAIN`): start or end one at a roundabout's
-  centre and `cutByCircles()` ends it on the circle; end one on another
-  with `snapTo()`, never by a guessed coordinate. Small streets are grown
+- **Port Meridian's plan is the owner's example map, traced**
+  (`docs/meridian-plan.md` R1; `maps/port-meridian.ts`): `at(u, v)` puts a
+  point of the owner's picture (576 x 625) on the land, and each main road
+  (`MAIN`) is read off it. **Never rings round a centre** (the first try,
+  rejected), and not a plan of my own in its manner (the second). Start or
+  end a road at a roundabout's centre and `cutByCircles()` ends it on the
+  circle; end one on another with `snapTo()`, on the motorway's ground half
+  with `onGround()`, never by a guessed coordinate. Small streets are grown
   (`webOf()`: a lattice under `swirl()` and `waveAt()`), ending on the main
   roads a block off any junction already there (`ends`, `crossings`).
   `offLimits()` is where none grows (water, roundabouts, parks, the pad).

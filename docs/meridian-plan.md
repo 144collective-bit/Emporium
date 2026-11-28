@@ -378,52 +378,52 @@ circles. Match the map I gave you. We are making it fun to drive." It was a
 diagram, not a city. Don't lay a city out from one centre again;
 `tests/meridian.test.ts` now fails if any street circles a roundabout.
 
-## As built (R1, the road plan in the manner of the owner's map; waits for the owner's sign-off)
+## R1, second try: a plan in the map's manner (not literal enough, 2026-11-28)
 
-`maps/port-meridian.ts`, 206 streets, the same every time. What the owner's
-example map does, done here:
+Main roads of my own laid as long bends, three roundabouts off-centre, a
+wandering web between. The owner: closer to my map, trace its main roads
+more literally; the small streets smoother and more curved; three
+roundabouts is right; one sky road is enough for now.
 
-- **Main roads laid by hand, each a long bend**, meeting at angles: out of
-  the Circus the North Road, the West Sweep, the Great Curve (east, through
-  Lantern Circus, then south to the motorway) and the Spine (south to South
-  Circus); out of South Circus the Arrivals Way, the South Road and the East
-  Link; the North Cross from the motorway to the quay; the middle road in
-  two halves that meet the Spine apart from each other (two T-junctions,
-  not a crossroads); the West Side and East Side; two bridges over the
-  river.
-- **Roundabouts off-centre**: the Circus (Meridian Spire in its middle,
-  north-west of the map's middle), South Circus and Lantern Circus. A road
-  stops on a roundabout's circle (`cutByCircles()`); three or four arms
-  each; small streets never join one.
-- **Small streets that wander** (`webOf()`): a lattice turned by a slow
-  swirl (so one part of the city's streets run a different way from the
-  next's) and pulled out of true by a slow wave, links left out at random,
-  dead ends taken away. A street ends on a main road in a T-junction, a
-  block off any junction already there, and may bridge the river. Lantern
-  Row's are tight lanes and footways; Breakwater's straight yard roads.
-- **The river** meanders across the north and runs out to the harbour down
-  its concrete channel (to drive along). **Two railways** on viaducts, one
-  across the north-east, one across the south that bends up to the harbour,
-  five stations. **Four parks and two plazas**, each a whole block.
-- **One sky road**, the Skyway: a long snake over the city from the
-  motorway's deck in the north to its deck in the south-east.
-- **The motorway** round the city as before (its east half on the deck).
-- **For driving**: the main roads are long fast bends; the small streets
-  are tight and never straight for long; the Great Curve is one sweep of
-  over 500 tiles.
+## As built (R1, the owner's map traced; waits for the owner's sign-off)
 
-The tests hold it: one network, no dead end, no street circling a
-roundabout, the main roads bent, the small streets running most ways and
-most of them bent, nothing through a roundabout's middle, junctions on a
-main road at least 10 tiles apart, parks clear of the roads.
+`maps/port-meridian.ts`, 184 streets, the same every time. The owner's
+picture is 576 by 625; `at(u, v)` puts a point of it on the land inside the
+motorway, and each main road is read off it point by point.
+`tests/meridian.test.ts` holds each to its place on the picture.
+
+- **The Circus** is the map's upper roundabout (north-west), Meridian Spire
+  in its middle. Five roads meet it: in from the west edge, in from the
+  north over the river, out west-south-west, east in the Great Curve under
+  the river to the harbour's front, and the Spine south to the Cross Road.
+- **South Circus** is the map's lower roundabout: the Centre Arc north up
+  through the middle to the Great Curve, the East Road to the quay, the
+  Arrivals Way west, and two roads south to the motorway.
+- **The Cross Road**: the map's long road across the middle, beside its
+  railway, from the west edge to **Lantern Circus**, the one roundabout the
+  map doesn't have, by the harbour.
+- **The side roads**: West Side and West Mid down the west beside the long
+  park, East Side beside the big one, the North Cross and North East above
+  the river.
+- **The river** as the map has it: in at the west, up round the north-west,
+  east across the north, then down its concrete channel to the harbour.
+  **Two railways** on viaducts where the map's are, five stations. **Four
+  parks**, the map's green blocks, and two plazas.
+- **Ours, not the map's**: the sea, the port and its quays, the motorway
+  round the city (its ramps down now short, so roads from the north and
+  south meet it on the ground), the Skyway, The Burn (open ground, now in
+  the south-east).
+- **Small streets** (`webOf()`): smoother. A crossing hardly moves by
+  chance; a slow wave bends each street along its length.
+- A new test holds that **every road's end is a real join at its own
+  height**: a road that stops under a deck looks joined on the plan and is
+  a dead end in the city (the first two tries had some).
 
 **Not there yet, on purpose (R2 and R3)**: junctions are still two roads
-laid over each other and a roundabout a plain loop (R2: pavements cut back,
-corners rounded, lanes marked, drive on the right); the Skyway is reached
-only from the motorway, there are no slip roads, no spirals and no way down
-into the channel (R3); some blocks in the west are still big; the small
-streets are straight between their crossings (they bend at them); no
-tunnel; the railways and stations are stand-ins.
+laid over each other and a roundabout a plain loop (R2); the Skyway is
+reached only from the motorway, no slip roads, no way down into the channel
+(R3); Lantern Row has few streets of its own; the map's smaller side roads
+are grown, not traced; the railways and stations are stand-ins.
 
 ## Still to ask
 

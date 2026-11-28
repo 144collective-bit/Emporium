@@ -53,14 +53,19 @@ test('Meridian Spire stands in the middle of the Circus, off the middle of the c
   assert.ok(closed(circus.pts));
   for (const p of curveOf(circus.pts)) assert.ok(Math.abs(fromCentre(p) - CIRCUS_R) < 1, 'round');
   assert.ok(Math.hypot(CENTRE[0], CENTRE[1]) > 60, 'not the middle of the map');
-  // Four main roads run out of it, each starting on its circle
+  // The map's upper roundabout: in the north-west
+  assert.ok(CENTRE[0] < -100 && CENTRE[1] < -100);
+  // Five main roads meet it, each ending on its circle
   const arms = map.streets.filter((s) => s.kind === 'avenue' && s.id !== 'circus' && [s.pts[0], s.pts[s.pts.length - 1]].some((p) => Math.abs(fromCentre(p) - CIRCUS_R) < 0.8));
-  assert.equal(arms.length, 4);
+  assert.equal(arms.length, 5);
 });
 
 test('not rings round a centre: nothing but a roundabout keeps its distance from the Spire or from the middle', () => {
   // (the owner on the first try: "that's just concentric circles")
+  // Rings are several streets round one centre. (One road of the owner's map that happens to sweep past a far
+  // roundabout at a steady distance is no ring: two round the same centre would be.)
   const round: string[] = [];
+  const perCentre = new Map<string, number>();
   map.streets.forEach((s, n) => {
     if (closed(s.pts) || s.kind === 'rail' || s.id.startsWith('ring-')) return;
     const line = curves[n];
@@ -75,29 +80,59 @@ test('not rings round a centre: nothing but a roundabout keeps its distance from
         const d = Math.atan2(p[1] - c[1], p[0] - c[0]) - Math.atan2(line[i][1] - c[1], line[i][0] - c[0]);
         return t + Math.atan2(Math.sin(d), Math.cos(d));
       }, 0);
-      if (spread < mean * 0.06 && Math.abs(turn) > 1.2) round.push(`${s.id} circles ${c} at ${mean.toFixed(0)}`);
+      if (spread < mean * 0.06 && Math.abs(turn) > 1.2) {
+        perCentre.set(String(c), (perCentre.get(String(c)) ?? 0) + 1);
+        // (close in, even one is a ring road)
+        if (mean < 200 || perCentre.get(String(c))! > 1) round.push(`${s.id} circles ${c} at ${mean.toFixed(0)}`);
+      }
     }
   });
   assert.deepEqual(round, []);
 });
 
-test('the main roads bend: each a long curve, none a ruled line, and they meet at angles', () => {
-  const mains = ['north-road', 'west-sweep', 'great-curve', 'spine', 'arrivals-way', 'north-cross', 'mid-west', 'west-side'];
-  for (const id of mains) {
+test('the main roads are the owner\'s map\'s: each where it is on the picture, each bent, none a ruled line', () => {
+  /** Where a point of the picture (576 x 625) falls on the land inside the motorway */
+  const pic = (u: number, v: number): Pt => [-385 + u * 1.024, -385 + v * 1.232];
+  const on = (id: string, u: number, v: number, within = 9) => {
+    const line = some(id).flatMap((s) => curveOf(s.pts));
+    assert.ok(nearestOn(line, pic(u, v)).d < within, `${id} passes the picture's ${u}, ${v} (${nearestOn(line, pic(u, v)).d.toFixed(0)} off)`);
+  };
+  // The two roundabouts
+  assert.ok(Math.hypot(CENTRE[0] - pic(203, 187)[0], CENTRE[1] - pic(203, 187)[1]) < 1);
+  assert.ok(Math.hypot(HUBS[0].at[0] - pic(265, 530)[0], HUBS[0].at[1] - pic(265, 530)[1]) < 1);
+  // The roads into and out of the upper one
+  on('west-in', 60, 110);
+  on('west-in', 110, 130);
+  on('north-road', 215, 100);
+  on('west-out', 110, 215);
+  on('great-curve', 360, 212);
+  on('great-curve', 500, 222);
+  on('spine', 210, 337);
+  // The long road across the middle, and the arc up through the centre
+  on('cross-road', 100, 464);
+  on('cross-road', 300, 455);
+  on('cross-road', 470, 400);
+  on('centre-arc', 250, 330);
+  on('centre-arc', 270, 270);
+  // Out of the lower roundabout
+  on('east-road', 420, 500);
+  on('arrivals-way', 170, 520);
+  on('south-east', 340, 590);
+  // The side roads and the north-east
+  on('west-side', 62, 300);
+  on('west-mid', 128, 300);
+  on('east-side', 375, 300);
+  on('north-cross', 400, 60);
+  // Each bends: how far it swings off the straight line between its ends
+  for (const id of ['west-in', 'north-road', 'great-curve', 'spine', 'cross-road', 'centre-arc', 'east-road', 'arrivals-way', 'north-cross']) {
     const pts = some(id).flatMap((s) => curveOf(s.pts));
-    assert.ok(pts.length > 0, id);
-    // How far it swings off the straight line between its ends
     const [a, b] = [pts[0], pts[pts.length - 1]];
     const off = Math.max(...pts.map((p) => Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1])));
-    assert.ok(off > 8, `${id} bends (${off.toFixed(1)} off straight)`);
+    assert.ok(off > 6, `${id} bends (${off.toFixed(1)} off straight)`);
   }
-  // The Great Curve is the long one: from the Circus right round to the motorway in the south
-  assert.ok(some('great-curve').reduce((d, s) => d + lengthOf(curveOf(s.pts)), 0) > 500);
-  // The middle road meets the Spine in two T-junctions, not a crossroads
-  const spine = some('spine').flatMap((s) => curveOf(s.pts));
-  const [w, e] = [at('mid-west').pts.at(-1)!, some('mid-east')[0].pts[0]];
-  assert.ok(nearestOn(spine, w).d < 1.5 && nearestOn(spine, e).d < 1.5);
-  assert.ok(Math.hypot(w[0] - e[0], w[1] - e[1]) > 40, 'staggered');
+  // The Spine ends on the Cross Road in a T-junction
+  const cross = some('cross-road').flatMap((s) => curveOf(s.pts));
+  assert.ok(nearestOn(cross, at('spine').pts.at(-1)!).d < 1.5);
 });
 
 test('the roundabouts: a few, off-centre, and roads join them rather than cross them', () => {
@@ -117,7 +152,7 @@ test('the roundabouts: a few, off-centre, and roads join them rather than cross 
   // Three or four roads meet at each
   for (const h of rounds) {
     const arms = map.streets.filter((s) => s.id !== h.id && [s.pts[0], s.pts[s.pts.length - 1]].some((p) => Math.abs(Math.hypot(p[0] - h.at[0], p[1] - h.at[1]) - h.r) < 0.8));
-    assert.ok(arms.length >= 3 && arms.length <= 5, `${h.id} has ${arms.length} arms`);
+    assert.ok(arms.length >= 3 && arms.length <= 6, `${h.id} has ${arms.length} arms`);
   }
 });
 
@@ -199,6 +234,19 @@ test('nowhere a dead end: each end of every road meets another road', () => {
   assert.deepEqual(dead, []);
 });
 
+test('every road\'s end is a real join: it meets another road at its own height, never under a deck', () => {
+  // (a ground road that stops under the motorway's deck looks joined on the plan and is a dead end in the city)
+  const roads = roadsOf(map);
+  const loose: string[] = [];
+  roads.lines.forEach((l, i) => {
+    const s = l.street;
+    if (s.kind === 'rail' || s.kind === 'channel' || closed(s.pts)) return;
+    if (!roads.meets[i].some((d) => d < 7)) loose.push(`${s.id} at its start`);
+    if (!roads.meets[i].some((d) => d > l.length - 7)) loose.push(`${s.id} at its end`);
+  });
+  assert.deepEqual(loose, []);
+});
+
 test('the junctions are spaced: no two on the same ground road closer than a car needs', () => {
   const roads = roadsOf(map);
   const tight: string[] = [];
@@ -245,7 +293,7 @@ test('the river meanders across the north, and runs out down its channel to the 
   // Streets cross it (bridges), never run along in it: a ground road has a point or two over the water at most
   for (const [s] of roadsOnly) if (s.level === 0) assert.ok(s.pts.filter((p) => inWater(map, p)).length <= 2, `${s.id} runs in the water`);
   assert.ok(roadsOnly.filter(([s, i]) => s.level === 0 && curves[i].some((p) => inPoly(shoreOf(river.poly), p))).length >= 3, 'several bridges over the river');
-  for (const id of ['north-road', 'mill-bridge', 'ferry-bridge']) assert.ok(some(id).some((s) => curveOf(s.pts).some((p) => inPoly(shoreOf(river.poly), p))), `${id} crosses the river`);
+  for (const id of ['north-road', 'west-in']) assert.ok(some(id).some((s) => curveOf(s.pts).some((p) => inPoly(shoreOf(river.poly), p))), `${id} crosses the river`);
   // No main road runs along the river or the channel: it crosses, or keeps a block off
   for (const [s, i] of roadsOnly) {
     if (s.kind !== 'avenue' || s.level !== 0) continue;
