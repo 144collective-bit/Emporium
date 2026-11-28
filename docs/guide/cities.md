@@ -110,10 +110,26 @@ date when what it describes changes.
   with a test that holds it sound as written: today `port-meridian.ts`
   (`tests/meridian.test.ts`; its plan, rules and layout:
   `docs/meridian-plan.md`).
-- **The stage draws streets at their own heights** (`addStreet()`, the
-  `roads` batch, built with `lift: false`): on the land, on the deck with
-  piers down to the cut ground, a channel's concrete floor in its cut, a
-  tunnel's two mouths only. The big roads carry a thin lit centre line.
+- **A ramp** is a street with `to`, the level it ends on: it runs at
+  `level` and eases to `to` over its last `RAMP_RUN` tiles.
+- **The roads' rules are `maproads.ts`** (DOM-free,
+  `tests/maproads.test.ts`): `roadLine()` is a street's curve with the
+  distance and the height over the land (`rise`) at each point
+  (`riseAt()`, `levelY()`); `PROFILE` and `spanOf()` are each kind's
+  cross-section (pavement widths, markings); `junctionsOf()` finds where
+  streets meet **at the same height** (`MEET_Y`: a sky road over a street
+  is no junction); `markRuns()` and `dashesOf()` are where lane markings
+  run; **`roadsOf(map)`** works all of it out once and gives
+  `at(x, z)`, every road under a point with its height, the highest first
+  (a grid index, `CELL`). Driving and walking are to stand on that, never
+  on the drawing.
+- **The stage draws the roads from those rules** (`drawRoads()`, the
+  `roads` batch, built with `lift: false`, each at its own heights): the
+  carriageway (`band()`), pavements `KERB_H` up, markings between the
+  junctions, and where a road is in the air (over `AIR`, or over a
+  channel's cut or water) its slab's edge, barriers (`wall()`) and piers
+  down to the cut ground. A channel is its concrete floor in its cut. What
+  runs under the ground isn't drawn; its mouths are marked.
   Districts are tinted land (`DISTRICT_COVER`), a landmark a tall stand-in
   shaft, a jump a lit bar. A night city's light is `SKIES.night`. The land
   past the wall is four strips round the level, never a sheet under it.

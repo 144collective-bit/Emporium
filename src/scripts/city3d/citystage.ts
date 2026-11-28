@@ -12,7 +12,8 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Batch, liveTex, neon, setGroundLift, toon } from './kit';
 import { createPost } from './post';
 import { COVER, KERB, ROAD } from './palette';
-import { DECK_Y, STREET_WIDTH, SUNK_Y, census, curveOf, groundAt, groundOf, halfOf, isBlank, lengthOf, shoreOf, type CityMap, type DistrictKind, type MapPlace, type MapStreet, type Pt, type ZoneUse } from './citymap';
+import { STREET_WIDTH, census, groundAt, groundOf, halfOf, inPoly, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
+import { BARRIER_H, KERB_H, PROFILE, dashesOf, pointAt, roadsOf, spanOf, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -83,24 +84,51 @@ function polyGeo(poly: readonly Pt[], y: number) {
   return g;
 }
 
-/** A street's centre line as a ribbon `width` wide at height `y`, mitred at its bends */
-function ribbonGeo(pts: readonly Pt[], width: number, y: number | ((x: number, z: number) => number)) {
-  const at = typeof y === 'number' ? () => y : y;
-  const half = width / 2;
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i < pts.length; i++) {
+/** The heights a map's streets are drawn at: the land as it lies (streets bridge a channel), and the ground as cut */
+interface Heights {
+  land(x: number, z: number): number;
+  ground(x: number, z: number): number;
+  /** How deep a channel's cut is at a point (0 off one) */
+  cut(x: number, z: number): number;
+}
+
+/** A deck: how far apart its piers stand, how thick its slab is, how wide a pier */
+const DECK = { piers: 16, slab: 0.5, pier: 0.9 } as const;
+/** How high over the land a road must run to be a deck (its slab, barriers and piers drawn) */
+const AIR = 1;
+
+/** A road's line as the stage draws it: each point, the way across the road there (a unit vector), and its height */
+interface Laid {
+  pts: Pt[];
+  across: Pt[];
+  y: number[];
+}
+function lay(pts: readonly Pt[], yAt: (i: number) => number): Laid {
+  const across = pts.map((_, i) => {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(pts.length - 1, i + 1)];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    // (the normal to the way the line runs through this point)
-    const nx = -(b[1] - a[1]) / len;
-    const nz = (b[0] - a[0]) / len;
-    // (level across its width: the height under its centre line)
-    const h = at(pts[i][0], pts[i][1]);
-    pos.push(pts[i][0] + nx * half, h, pts[i][1] + nz * half, pts[i][0] - nx * half, h, pts[i][1] - nz * half);
-    if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
+    return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len] as Pt;
+  });
+  return { pts: pts.map((p) => [p[0], p[1]] as Pt), across, y: pts.map((_, i) => yAt(i)) };
+}
+
+/**
+ * A flat band along a laid line between two offsets across it (`from` to `to`, in tiles from the centre line), `dy`
+ * over the line's own height, facing up. `only(i)` leaves out the pieces it says no to (piece i runs from point i - 1
+ * to i).
+ */
+function band(l: Laid, from: number, to: number, dy: number, only?: (i: number) => boolean) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < l.pts.length; i++) {
+    const [x, z] = l.pts[i];
+    const [ax, az] = l.across[i];
+    // (the higher offset first: the face then looks up)
+    pos.push(x + ax * to, l.y[i] + dy, z + az * to, x + ax * from, l.y[i] + dy, z + az * from);
+    if (i && (!only || only(i))) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
   }
+  if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
@@ -108,59 +136,129 @@ function ribbonGeo(pts: readonly Pt[], width: number, y: number | ((x: number, z
   return g;
 }
 
-/** How far apart a raised street's piers stand, and how thick its deck is */
-const DECK = { piers: 16, slab: 0.5, pier: 0.9 } as const;
+/** A low wall along a laid line at an offset across it, `h` high and `t` thick, where `only` says (a barrier, a parapet) */
+function wall(b: Batch, l: Laid, off: number, h: number, t: number, mat: THREE.Material, only: (i: number) => boolean) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < l.pts.length; i++) {
+    const [x, z] = l.pts[i];
+    const [ax, az] = l.across[i];
+    for (const [o, dy] of [[off - t / 2, 0], [off - t / 2, h], [off + t / 2, h], [off + t / 2, 0]] as const) pos.push(x + ax * o, l.y[i] + dy, z + az * o);
+    if (!i || !only(i)) continue;
+    const p = 4 * (i - 1);
+    const q = 4 * i;
+    // The inner face, the top and the outer face of this piece (wound to face out from the wall)
+    for (const [u, v] of [[1, 0], [2, 1], [3, 2]] as const) idx.push(p + u, q + u, p + v, p + v, q + u, q + v);
+  }
+  if (!idx.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  b.add(g, mat);
+}
 
-/** The heights a map's streets are drawn at: the land as it lies (streets bridge a channel), and the ground as cut */
-interface Heights {
-  land(x: number, z: number): number;
-  ground(x: number, z: number): number;
+/** A part of a laid line, from `a` to `b` tiles along it (its own points between, and one made at each end) */
+function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
+  const cutAt = (d: number) => {
+    let i = 1;
+    while (i < line.pts.length - 1 && line.at[i] < d) i++;
+    const t = Math.min(1, Math.max(0, (d - line.at[i - 1]) / (line.at[i] - line.at[i - 1] || 1)));
+    const mix = (u: number, v: number) => u + (v - u) * t;
+    return { p: [mix(laid.pts[i - 1][0], laid.pts[i][0]), mix(laid.pts[i - 1][1], laid.pts[i][1])] as Pt, n: laid.across[i], y: mix(laid.y[i - 1], laid.y[i]) };
+  };
+  const out: Laid = { pts: [], across: [], y: [] };
+  const push = (c: { p: Pt; n: Pt; y: number }) => (out.pts.push(c.p), out.across.push(c.n), out.y.push(c.y));
+  push(cutAt(a));
+  for (let i = 0; i < line.pts.length; i++) if (line.at[i] > a + 0.01 && line.at[i] < b - 0.01) push({ p: laid.pts[i], n: laid.across[i], y: laid.y[i] });
+  push(cutAt(b));
+  return out;
 }
 
 /**
- * A street, at its own heights (its batch isn't lifted): a ribbon on the land, raised on its deck (the slab's edge
- * under it, and piers down to the ground as it's cut), or sunk: a channel's concrete floor in its cut. A tunnel
- * isn't seen from above: its two mouths are marked.
+ * A map's roads (docs/meridian-plan.md, Phase 2), each at its own heights (their batch isn't lifted): the
+ * carriageway, pavements a kerb up on each side, lane markings that stop at the junctions, and where a road is in
+ * the air (a deck, a ramp, a bridge over a channel or water) its slab's edge, barriers and piers down to the ground
+ * as cut. A channel is its concrete floor in its cut. A tunnel isn't drawn below the ground: its mouths are marked.
  */
-function addStreet(b: Batch, s: MapStreet, h: Heights) {
-  const line = curveOf(s.pts);
-  const w = STREET_WIDTH[s.kind];
-  const top = toon(s.kind === 'path' ? COVER.cartPath : s.kind === 'channel' ? COVER.concrete : ROAD.asphalt);
-  // The big roads' lit centre line: thin and bright, so the network reads at night (the ground's amber, the sky roads' cyan)
-  if (s.level !== -1 && (s.kind === 'motorway' || s.kind === 'avenue'))
-    b.add(ribbonGeo(line, 0.3, (x, z) => h.land(x, z) + (s.level ? DECK_Y : LIFT.street) + 0.06), neon(s.level ? '#3fe0ff' : '#ffb347'));
-  if (s.level === 0) {
-    b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) + LIFT.street), top);
-    return;
-  }
-  if (s.level === -1) {
-    if (s.kind === 'channel') b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) - SUNK_Y + LIFT.street), top);
-    else
-      for (const [x, z] of [line[0], line[line.length - 1]]) {
-        const y = h.ground(x, z);
-        b.box(x - 4, y, z - 4, 8, 4.5, 8, toon(KERB.grit));
-        b.box(x - 3, y + 4.5, z - 3, 6, 0.4, 6, neon('#ffc531'));
-      }
-    return;
-  }
-  b.add(ribbonGeo(line, w, (x, z) => h.land(x, z) + DECK_Y), top);
-  // The deck's sides: a kerb-coloured band a little wider, just under the roadway (never flush with it)
-  b.add(ribbonGeo(line, w + 0.5, (x, z) => h.land(x, z) + DECK_Y - DECK.slab), toon(KERB.grit));
-  const total = lengthOf(line);
-  let next = DECK.piers / 2;
-  let run = 0;
-  for (let i = 1; i < line.length && next < total; i++) {
-    const seg = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-    while (next <= run + seg && next < total) {
-      const t = seg ? (next - run) / seg : 0;
-      const x = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t;
-      const z = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t;
-      const foot = h.ground(x, z);
-      b.box(x - DECK.pier / 2, foot, z - DECK.pier / 2, DECK.pier, h.land(x, z) + DECK_Y - DECK.slab - foot, DECK.pier, toon(KERB.grit));
-      next += DECK.piers;
+function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
+  const shores = map.water.map((w) => shoreOf(w.poly));
+  const wet = (p: Pt) => shores.some((s) => inPoly(s, p));
+  const asphalt = toon(ROAD.asphalt);
+  const walkway = toon(COVER.concrete);
+  const edge = toon(KERB.grit);
+  roads.lines.forEach((line, n) => {
+    const { kind } = line.street;
+    const w = STREET_WIDTH[kind];
+    const span = spanOf(kind);
+    const prof = PROFILE[kind];
+    const laid = lay(line.pts, (i) => h.land(line.pts[i][0], line.pts[i][1]) + line.rise[i] + LIFT.street);
+    if (kind === 'channel') {
+      const floor = band(laid, -w / 2, w / 2, 0);
+      if (floor) b.add(floor, walkway);
+      return;
     }
-    run += seg;
-  }
+    // Below the ground (a tunnel, and the foot of a ramp into a channel where it's under the bank): not drawn
+    const under = (i: number) => (line.rise[i] + line.rise[i - 1]) / 2 < -0.4 - h.cut(line.pts[i][0], line.pts[i][1]);
+    const shown = (i: number) => !under(i);
+    // In the air: a deck or a ramp well over the land, or a street over a channel's cut or over water
+    const air = (i: number) => shown(i) && (line.rise[i] > AIR || line.rise[i - 1] > AIR || h.cut(line.pts[i][0], line.pts[i][1]) > 0.6 || wet(line.pts[i]));
+    const road = band(laid, -span / 2, span / 2, 0, shown);
+    if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : asphalt);
+    if (prof.walk)
+      for (const side of [-1, 1]) {
+        const walk = band(laid, Math.min(side * w / 2, side * span / 2), Math.max(side * w / 2, side * span / 2), KERB_H, shown);
+        if (walk) b.add(walk, walkway);
+      }
+    // The slab's edge under a road in the air, a barrier on each side, and piers
+    const slab = band(laid, -span / 2 - 0.25, span / 2 + 0.25, -DECK.slab, air);
+    if (slab) b.add(slab, edge);
+    for (const side of [-1, 1]) wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, air);
+    let next = DECK.piers / 2;
+    for (let i = 1; i < line.pts.length; i++) {
+      for (; next <= line.at[i]; next += DECK.piers) {
+        if (!air(i) || wet(line.pts[i])) continue;
+        const [x, z] = line.pts[i];
+        const foot = h.ground(x, z);
+        const top = laid.y[i] - DECK.slab;
+        if (top - foot > 1.2) b.box(x - DECK.pier / 2, foot, z - DECK.pier / 2, DECK.pier, top - foot, DECK.pier, edge);
+      }
+    }
+    // A tunnel's mouths: where the road goes under the ground
+    const last = line.pts.length - 1;
+    const mouths: number[] = [];
+    if (under(1)) mouths.push(0);
+    for (let i = 2; i <= last; i++) if (under(i) !== under(i - 1)) mouths.push(i - 1);
+    if (under(last)) mouths.push(last);
+    for (const m of mouths) {
+      {
+        const [x, z] = line.pts[m];
+        const y = h.ground(x, z);
+        b.box(x - span / 2 - 1, y, z - span / 2 - 1, span + 2, 4.6, span + 2, edge);
+        b.box(x - span / 2, y + 4.6, z - span / 2, span, 0.3, span, neon('#ffc531'));
+      }
+    }
+    // Lane markings, between the junctions: a lit line down a motorway and its edges, dashes down an avenue or a street
+    for (const run of roads.marks[n]) {
+      if (prof.mark === 'solid') {
+        const seg = part(line, laid, run[0], run[1]);
+        const mid = band(seg, -0.2, 0.2, 0.05);
+        if (mid) b.add(mid, neon(line.street.level === 1 ? '#3fe0ff' : '#ffb347'));
+        for (const side of [-1, 1]) {
+          const at = side * (w / 2 - 0.5);
+          const side1 = band(seg, at - 0.1, at + 0.1, 0.04);
+          if (side1) b.add(side1, toon(ROAD.line));
+        }
+      } else
+        for (const [a, c] of dashesOf(run)) {
+          const d = part(line, laid, a, c);
+          // (shown only where the road is)
+          if (pointAt(line, a).rise < -0.4 && !h.cut(d.pts[0][0], d.pts[0][1])) continue;
+          const dash = band(d, -0.11, 0.11, 0.04);
+          if (dash) b.add(dash, toon(line.street.level === 1 ? ROAD.yellow : ROAD.line));
+        }
+    }
+  });
 }
 
 /** The ground: flat where the map is, a mesh following its hills and its channels' cuts where it has any */
@@ -301,7 +399,8 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   // What stands on the ground follows its hills and its channels' cuts (kit.ts lifts each batch as it's built); a
   // flat map with neither stays one flat piece
   const shaped = map.hills.length > 0 || map.streets.some((s) => s.kind === 'channel');
-  const heights: Heights = { land: (x, z) => groundAt(map, x, z), ground: shaped ? groundOf(map).ground : () => 0 };
+  const cutGround = shaped ? groundOf(map) : null;
+  const heights: Heights = { land: (x, z) => groundAt(map, x, z), ground: cutGround?.ground ?? (() => 0), cut: cutGround?.cut ?? (() => 0) };
   setGroundLift(heights.ground, shaped ? [-hx, -hz, hx, hz] : [0, 0, 0, 0]);
   scene.add(buildGround(map, renderer, shaped ? heights.ground : null));
   // The land past the wall, into the haze: four strips round the level, not a sheet under it (a channel's cut goes
@@ -331,7 +430,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   for (const z of map.zones) land.add(polyGeo(z.poly, LIFT.zone), toon(ZONE_COVER[z.use]));
   for (const d of map.districts) land.add(polyGeo(d.poly, LIFT.zone), toon(DISTRICT_COVER[d.kind]));
   for (const w of map.water) roads.add(polyGeo(shoreOf(w.poly), LIFT.water), toon(WATER));
-  for (const s of map.streets) addStreet(roads, s, heights);
+  drawRoads(roads, map, roadsOf(map), heights);
   for (const p of map.places) addPlace(land, lights, p);
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;

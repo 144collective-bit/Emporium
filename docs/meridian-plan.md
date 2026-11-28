@@ -105,7 +105,8 @@ Roads, drawn first, the districts hung on them:
    code, cleaned and tested: every street on the level, every district
    reached by road, every dead end with a footpath on). Seen on the plan and
    in 3D on the Vercel preview. **The owner signs off the layout here.**
-2. **Roads you can drive.** Real carriageways from the centre lines: kerbs,
+2. **Roads you can drive** (built, 2026-11-28, but for the tunnel's
+   inside). Real carriageways from the centre lines: kerbs,
    lanes, junctions, the deck and its barriers, the channel's walls, ramps
    between levels, bridges, the tunnel. The rules of what's road and how
    high it is at a point, DOM-free and tested.
@@ -168,6 +169,49 @@ the place, with Sector 7's own tests and `npm run smoke` holding it still.
   the north and the south-east (open, for the owner to say what goes
   there), buildings, the breakwater, real quays (the shore is a smooth
   line).
+
+## The owner's answers on the first layout (2026-11-28)
+
+- **The two empty areas** (the north between Ironside and Breakwater, the
+  south-east inland of the port): left as open wasteland for off-road
+  driving.
+- **Denser, now**: "more like a real city, like Tokyo, cyberpunk style".
+  Done as an inner loop of sky road tight round The Spires and Lantern Row,
+  and a fine web of small streets grown in every built district.
+- **Two ways off the ring for every district.**
+- **Next: Phase 2**, real roads.
+
+## As built (the denser map, and Phase 2)
+
+- **252 streets.** Added to the first layout: the inner loop (`loop-deck`,
+  a motorway on the deck, crossing the spine twice), the spine carried west
+  past the loop and down a ramp of its own (`spine-foot`), and each built
+  district's web (`WEBS`, `webOf()` in the map's file): a lattice of
+  crossings, each moved a little, linked along rows and columns with some
+  links left out, dead ends taken away, each unbroken run one street. A run
+  ends where another passes or on a hand-drawn street, so nothing is a dead
+  end. Seeded: the same map every time. The Spires' blocks are 23 tiles,
+  Lantern Row's 15 and the most crooked, Breakwater's 20 and nearly
+  straight, Ironside's 30.
+- **Ramps** (`to` on a street: the level it ends on): eight exits off the
+  ring's deck (two each for the north, Breakwater's two halves and the
+  south; the ring's west half is on the ground and meets its streets at
+  junctions), four off the loop, two off the spine, two down into the
+  channel, and the tunnel coming up to the ring.
+- **Phase 2, the roads** (`maproads.ts`, DOM-free, `tests/maproads.test.ts`;
+  drawn by `drawRoads()` in citystage.ts): every street a carriageway at its
+  own height, pavements a kerb up on avenues, streets and lanes, dashed
+  centre lines that stop at the junctions (731 of them, found only where
+  streets meet at the same height), a lit line down the motorways. A road in
+  the air (a deck, a ramp, a street over the channel or a canal) has its
+  slab, a barrier each side and piers down to the ground. The channel is its
+  concrete floor in its cut. `roadsOf(map).at(x, z)` is every road under a
+  point with its height, the highest first: what driving will stand on.
+- **Not there yet**: a tunnel is not drawn under the ground (only its
+  mouths are marked), so it can be seen on the plan but not driven through
+  in 3D until Phase 3 gives it an inside; a junction is two carriageways
+  laid over each other, with no rounded corners, stop lines or lights;
+  ramps join a road at an angle with no slip lane; no street lamps.
 
 ## Still to ask
 

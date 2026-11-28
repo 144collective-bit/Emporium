@@ -27,6 +27,8 @@ export const STREET_WIDTH: Record<StreetKind, number> = { channel: 22, motorway:
 export type Level = -1 | 0 | 1;
 /** How far below the ground a sunk street runs, and how wide a channel's sloping bank is on each side */
 export const SUNK_Y = 5;
+/** How far along its end a ramp changes level */
+export const RAMP_RUN = 46;
 export const BANK = 7;
 
 /** How high a raised street's deck stands over the ground, in tiles */
@@ -68,6 +70,11 @@ export interface MapStreet {
   pts: Pt[];
   /** -1 sunk `SUNK_Y` below the ground, 0 on it, 1 raised on a deck `DECK_Y` up (a channel is always -1) */
   level: Level;
+  /**
+   * A ramp: the level it ends on, when that isn't the one it starts on. It runs at `level` and changes over its last
+   * `RAMP_RUN` tiles (all of it, when it's shorter): maproads.ts `riseAt()`
+   */
+  to?: Level;
 }
 /** A named part of the city with a character of its own (several outlines may share a name) */
 export interface MapDistrict {
@@ -289,7 +296,9 @@ export function cleanMap(raw: unknown): CityMap | null {
     if (pts.length < 2 || lengthOf(pts) < 1) return null;
     const kind = oneOf(s.kind, STREET_KINDS) ?? 'street';
     // (version 1 knew the ground and the deck; a channel is a cut in the ground whatever the file says)
-    return { id: sid, kind, pts, level: kind === 'channel' || s.level === -1 ? -1 : s.level === 1 ? 1 : 0 };
+    const level: Level = kind === 'channel' || s.level === -1 ? -1 : s.level === 1 ? 1 : 0;
+    const to: Level | null = kind === 'channel' ? null : s.to === -1 ? -1 : s.to === 1 ? 1 : s.to === 0 ? 0 : null;
+    return to !== null && to !== level ? { id: sid, kind, pts, level, to } : { id: sid, kind, pts, level };
   });
   const zones = cleanList<MapZone>(r.zones, LIMITS.zones, 'zone', (z, zid) => {
     const poly = cleanPts(z.poly, size, true);

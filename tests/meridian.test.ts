@@ -24,7 +24,8 @@ test('the file is sound as written: a clean reads it back the same', () => {
   // Every id is the one written, none made up for a missing or a doubled one
   for (const s of map.streets) assert.ok(!/^street-\d+$/.test(s.id), s.id);
   for (const s of map.streets) for (const p of s.pts) assert.ok(inMap(map, p, 50), `${s.id} stays well inside the wall`);
-  assert.ok(map.streets.length >= 45);
+  assert.ok(map.streets.length >= 110, `a dense city (${map.streets.length} streets)`);
+  assert.ok(map.streets.length <= 600);
 });
 
 test('it is a test city for now: reached by the address, never a flight', () => {
@@ -48,7 +49,9 @@ test('three levels: the channel and the tunnel below, the streets, the sky roads
   assert.deepEqual(deck[deck.length - 1], west[0]);
   assert.ok(lengthOf(curveOf(deck)) + lengthOf(curveOf(west)) > 2600);
   // The spine comes down where its deck ends
-  assert.deepEqual(at('spine').pts.at(-1), at('spine-west').pts[0]);
+  assert.deepEqual(at('spine').pts.at(-1), at('spine-foot').pts[0]);
+  assert.deepEqual(at('spine-foot').pts.at(-1), at('spine-west').pts[0]);
+  assert.equal(at('spine-foot').to, 0);
   // The tunnel starts in the channel
   assert.ok(nearestOn(curveOf(at('channel').pts), at('tunnel').pts[0]).d < 1);
 });
@@ -70,8 +73,9 @@ test('nowhere a dead end: each end of every street meets another street', () => 
   map.streets.forEach((s, i) => {
     for (const end of [s.pts[0], s.pts[s.pts.length - 1]]) {
       const near = curves.some((c, j) => j !== i && nearestOn(c, end).d <= STREET_WIDTH[map.streets[j].kind] / 2 + 3);
-      // (the channel's two ends are its mouths: the wasteland's head and the harbour)
-      if (!near && s.kind !== 'channel') dead.push(`${s.id} at ${end}`);
+      // (the channel's two ends are its mouths: the wasteland's head and the harbour; a loop's ends meet each other)
+      const loop = s.pts[0][0] === s.pts[s.pts.length - 1][0] && s.pts[0][1] === s.pts[s.pts.length - 1][1];
+      if (!near && !loop && s.kind !== 'channel') dead.push(`${s.id} at ${end}`);
     }
   });
   assert.deepEqual(dead, []);

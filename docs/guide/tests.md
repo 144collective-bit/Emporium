@@ -128,5 +128,10 @@ keep it up to date when what it describes changes.
   three levels, the ring a loop, one road network, no dead end, every
   district on a street, the arrival on dry level land) and the map file's
   third level, channels' cuts and districts.
+- `tests/maproads.test.ts` holds the roads' rules (maproads.ts: a ramp's
+  eased change of level, junctions only at the same height, markings clear
+  of them, the road under a point on every level) on Port Meridian's map:
+  no ramp too steep, two exits off the ring a district, each landing on a
+  street.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.
