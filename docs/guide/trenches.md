@@ -160,7 +160,7 @@ keep it up to date when what it describes changes.
     `lampTone()` in lampmix.ts, `buildLamps()` in world.ts: about one in ten flickering,
     in two sets going out together through `flickerTogether()` in kit.ts,
     the odd one dead). The el over Trench Avenue is dark steel
-    (`metro3d.ts`, on through Southbank Docks too, `grim()`: a grimy deck, deep plate girders braced across, flanged
+    (`metro-draw.ts`, on through Southbank Docks too, `grim()`: a grimy deck, deep plate girders braced across, flanged
     steel columns on concrete plinths, steel hammerheads, a sodium lamp
     under each span with its pool, sparks off the wheels as the train goes
     over (not under reduced motion), and `rumbleAt()` for the sound). The

@@ -354,7 +354,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Liberty Bridge: the stone footbridge over the river (a place too: its pin and panel)
   const liberty = buildLibertyBridge(scene, { flame, tick, reduced, low: tier === 'low' });
   // The metro (growth plan Phase 8): the viaduct, its stations and the train
-  const metro = buildMetro(scene, tick, { reduced, low: tier === 'low' });
+  // (its pools now, with the street lamps'; its drawing a chunk of its own once the city's tiles are made, below)
+  const metro = buildMetro();
   // Harbour Bridge: the east avenue's suspension bridge over the river, the metro down its middle (a place too)
   const harbour = buildHarbourBridge(scene, { low: tier === 'low' });
   spots.push(liberty.spot, harbour.spot);
@@ -695,6 +696,16 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const g of atBoot) g.removeFromParent();
   works.attach(tiled);
   bootAt.tiled = performance.now();
+  // The metro's drawing (metro-draw.ts): fetched now, while the boot goes on, and merged into the tiles as the boot's
+  // own pieces were when it's in (the train runs from then; a ride's hold waits for it: metro3d.ts `METRO_LIVE`)
+  void lazy(() => import('./metro-draw'), 'the metro')()
+    .then(({ drawMetro }) => {
+      const drawn = new THREE.Group();
+      drawMetro(drawn, scene, tick, { reduced, low: tier === 'low' });
+      for (const m of tiled.add([drawn])) compileFor(m);
+      dirty = true;
+    })
+    .catch(() => {});
   // Each place's far form (growth plan Phase 2): a couple of draws far away instead of one per material.
   // Made after the boot, a place at a time in spare moments (each stays near until it has one)
   // (and the places drawn after the boot, as their districts come in: the garage's building, lod.ts `FAR_LATER`)

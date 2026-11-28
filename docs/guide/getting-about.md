@@ -124,7 +124,12 @@ keep it up to date when what it describes changes.
     South Bank between the west and the Airport, at Starlight Mall from
     Crestmont; at most about 61 s, Uptown to the Airport, but Crestmont's,
     up to about 75 s from Uptown)
-    and back on the timetable after (`timetableAt()`). Drawn by `metro3d.ts`
+    and back on the timetable after (`timetableAt()`). Drawn by `metro-draw.ts`
+    (a chunk of its own since 2026-11-28, fetched while the boot goes on and
+    merged into the city's tiles once they're made, as the boot's own pieces
+    are: index.ts; `metro3d.ts` keeps at the boot the pools of light under
+    the el, `PLATFORM_Y` and the handle rides and the sound use, which holds
+    a ride's stop for the train whenever it's drawn, `METRO_LIVE`)
     (the deck in short straight pieces between its pillars, portals and
     hangers, rails, parapets
     with magenta neon, hammerhead pillars (on Harbour Bridge, steel posts

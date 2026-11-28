@@ -165,7 +165,12 @@ keep it up to date when what it describes changes.
     `kartpark3d.ts`: 4.7 KB, the boot from 772.5 to 767.8; and the
     aircraft's models, `aircraft.ts`, asked for by airport.ts on the first
     frame, the flights' poses still worked out from the boot: 8.4 KB, the
-    boot from 767.8 to 759.4) behind `lazyFront()` (`lazyfront.ts`): the same
+    boot from 767.8 to 759.4; and the metro's drawing, `metro-draw.ts`, the
+    viaduct, stations, train and sparks, fetched while the boot goes on and
+    merged into the tiles with `tiled.add()` once they're made (its pieces
+    the boot's own kind, never let go), its pools, `PLATFORM_Y` and the
+    ride's handle left at the boot in `metro3d.ts`: 4.5 KB, the boot from
+    760.2 to 755.7) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing
