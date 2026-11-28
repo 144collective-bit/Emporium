@@ -113,3 +113,8 @@ mode's own camera with him on the steps (`docs/interior-shots/polish-*`).
   that (walk.ts `flat`, `FLAT_PITCH`); and where straight behind him has clearly more room than over his shoulder
   (the bar's shelf behind him at the den's steps' foot) it eases in behind him (`centre`; not armed, so the
   crosshair stays off his head).
+- *Flickering surfaces*: a probe of every face drawn in the house (each pair of faces in one plane, overlapping, in
+  different colours) found five flush or 2 mm apart that fought: the coffee table's brass strip in the plinth's front,
+  the veins on its marble, the black stringer along the spine and the brass line along the east wall's stringer (2 mm
+  off what they lie on), and the tops of the well's edges flush with the landing's floor upstairs. Each is 5 mm proud
+  now, or under the floor. The rest it found (rugs, screens, trim, 3 to 4 mm apart) hold on a phone's depth buffer too.
