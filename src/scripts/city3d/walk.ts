@@ -535,6 +535,8 @@ export function createWalk(d: WalkDeps) {
   let camDist = zoom;
   /** How far the camera has flattened under a low ceiling in the house (0 not, 1 level behind him: below) */
   let flat = 0;
+  /** How far the camera has come in from over his shoulder to straight behind him in the house (0 not, 1 behind him) */
+  let centre = 0;
   let firstPerson = false;
   let aim = false;
   /** Aiming right now: held aim, or the sight brought up by firing (Aim when firing) */
@@ -3009,11 +3011,25 @@ export function createWalk(d: WalkDeps) {
     armAmt += ((combat.armed ? 1 : 0) - armAmt) * damp(6, dt);
     // (less of it on an upright screen, whose narrow view would put him at its edge; armed, all of it, so the
     // crosshair stays off his head)
-    const shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
+    let shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
+    // (his eye: lower crouched, lower still sliding)
+    const eyeY = pos.y + momentDy + ((firstPerson ? 1.2 : 1.0) - crouchAmt * CROUCH.cam - slideAmt * CROUCH.slideCam) * SCALE + 0.05;
+    // (in the house, the shoulder's line beside something tall close behind him (the den's bar's shelf at the foot of
+    // its steps) squashed the camera into him or sank it among the bottles: where straight behind him has clearly more
+    // room it eases in behind him, and back out as the room opens; the flat pitch the same: below)
+    let centreWant = 0;
+    if (shoulder > 0.01 && !combat.armed && inHouse(pos.x, pos.z, pos.y)) {
+      const p = Math.max(pitch, -0.12);
+      offset.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
+      headAt.set(pos.x + Math.cos(yaw) * shoulder, eyeY, pos.z - Math.sin(yaw) * shoulder);
+      const beside = cameraRoom(headAt, offset, zoom, 0.35, 0.5);
+      headAt.set(pos.x, eyeY, pos.z);
+      if (cameraRoom(headAt, offset, zoom, 0.35, 0.5) > beside + 0.3) centreWant = 1;
+    }
+    centre += (centreWant - centre) * damp(5, dt);
+    shoulder *= 1 - centre;
     // (a peek takes it out with him: further over his right shoulder, or across to his left; never into a wall beside him)
     let lateral = firstPerson ? peek * PEEK.eye : shoulder + peek * (peek > 0 ? PEEK.cam : 2 * shoulder + PEEK.cam);
-    // (lower crouched, lower still sliding)
-    const eyeY = pos.y + momentDy + ((firstPerson ? 1.2 : 1.0) - crouchAmt * CROUCH.cam - slideAmt * CROUCH.slideCam) * SCALE + 0.05;
     if (Math.abs(lateral) > 0.01) {
       const sgn = Math.sign(lateral);
       headAt.set(pos.x, eyeY, pos.z);
