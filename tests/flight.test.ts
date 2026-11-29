@@ -8,6 +8,8 @@ import {
   CEILING,
   CLIMB_OUT,
   HULLS,
+  SETTLE_SPEED,
+  WALL_TURN,
   TUNES,
   canLeave,
   floorAt,
@@ -132,6 +134,76 @@ test("they can't stall: slow and pulling up, they sink gently, and touching down
       if (st.ground && !at) at = 1;
     });
     assert.ok(s.ground && at, `${id} never touched down`);
+  }
+});
+
+// (the owner's call, 2026-11-29: the flying was glitchy, and you couldn't get height)
+test('touching down with the power on is one landing, not a hop: the lever goes to idle and it rolls out', () => {
+  for (const id of PLANES) {
+    const s = aloft(id, 0, 0, 8, 0, 0.7);
+    let flips = 0;
+    let was = s.ground;
+    fly(s, id, (_, t) => (t < 2 ? { throttle: 0, turn: 0, climb: -1 } : NONE), 10, OPEN, (st) => {
+      if (st.ground !== was) flips++;
+      was = st.ground;
+    }, HUGE);
+    assert.equal(flips, 1, `${id} touched down and lifted off ${flips} times`);
+    assert.ok(s.ground && s.power === 0 && s.speed < TUNES[id].rotate, `${id} didn't roll out`);
+    // Pulling back while it's still fast is a touch-and-go
+    const g = aloft(id, 0, 0, 8, 0, 0.7);
+    fly(g, id, (st) => (st.ground ? { throttle: 0, turn: 0, climb: 1 } : { throttle: 0, turn: 0, climb: -1 }), 1.4, OPEN, undefined, HUGE);
+    fly(g, id, { throttle: 1, turn: 0, climb: 1 }, 4, OPEN, undefined, HUGE);
+    assert.ok(!g.ground && g.y > 5, `${id} won't go round again`);
+  }
+});
+
+test('coming down to land, hands off with the power up, it holds its height rather than climbing away', () => {
+  for (const id of PLANES) {
+    const s = aloft(id, 0, 0, 3, 0, 0.5);
+    fly(s, id, NONE, 10, OPEN, undefined, HUGE);
+    assert.ok(!s.ground && Math.abs(s.y - 3) < 0.5, `${id} went to ${s.y.toFixed(1)}`);
+  }
+});
+
+test('a wall turns a plane along it at a steady rate, never a snap, and it soon flies clear', () => {
+  for (const id of PLANES) {
+    const T = TUNES[id];
+    // Head on into a long, tall wall, and glancing along it
+    for (const yaw of [0, -0.3]) {
+      const s = aloft(id, 0, 0, 10, yaw, 0.8);
+      const wall: Box = yaw === 0 ? [22, -60, 30, 60, 60] : [-200, 12, 400, 30, 60];
+      let last = s.yaw;
+      let touching = 0;
+      fly(s, id, NONE, 4, { ...OPEN, boxes: [wall] }, (st) => {
+        const turn = Math.abs(Math.atan2(Math.sin(st.yaw - last), Math.cos(st.yaw - last)));
+        assert.ok(turn <= WALL_TURN * DT + T.turn * DT + 1e-6, `${id} snapped ${turn.toFixed(2)} in a step`);
+        last = st.yaw;
+        if (!inside(st, id, [wall]) && hullAt(st, T.hull).some((c) => c.x > wall[0] - c.r - 0.05 && c.x < wall[2] + c.r && c.z > wall[1] - c.r - 0.05 && c.z < wall[3] + c.r)) touching++;
+        assert.ok(!inside(st, id, [wall]), `${id} went into the wall`);
+      });
+      assert.ok(touching < 60, `${id} ground along the wall for ${touching} steps`);
+      assert.ok(!s.ground && s.speed >= T.minAir);
+    }
+  }
+});
+
+test('the helicopter rides over rising ground flying along, and settles only once it is slow', () => {
+  const s = aloft('heli', 0, 0, 1.5, 0, 1);
+  const hill = { ...OPEN, ground: (x: number) => Math.max(0, (x - 10) * 0.15) };
+  fly(s, 'heli', { throttle: 1, turn: 0, climb: 0 }, 6, hill);
+  assert.ok(!s.ground && s.x > 50, `it stopped on the slope at ${s.x.toFixed(1)}`);
+  // Let go: it slows, and (stick down) settles on the slope
+  fly(s, 'heli', { throttle: 0, turn: 0, climb: -1 }, 6, hill);
+  assert.ok(s.ground && Math.hypot(s.vx, s.vz) < SETTLE_SPEED);
+});
+
+test('there is height to be had: every aircraft climbs well over the city, up to the ceiling', () => {
+  // Over the tallest towers and the airliners' route (46 to 48 over Uptown), by a long way
+  assert.ok(CEILING >= 150);
+  for (const id of PLAYER_AIRCRAFT) {
+    const s = newFlight(RUNWAY.x0 + 6, RUNWAY.z, 0);
+    fly(s, id, (st) => ({ throttle: TUNES[id].kind === 'heli' ? 0 : 1, turn: 0, climb: st.ground && TUNES[id].kind === 'plane' && st.speed < TUNES[id].rotate ? 0 : 1 }), 45, OPEN, undefined, HUGE);
+    assert.ok(s.y > CEILING - 10, `${id} only got to ${s.y.toFixed(0)} in 45 s`);
   }
 });
 

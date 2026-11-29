@@ -54,7 +54,20 @@
   text-transform: uppercase;
   color: #9a9ca4;
 }
-/* The throttle: a slim upright bar filling from the bottom (in coin, the kit's) */
+/* The throttle: a slim upright bar filling from the bottom (in coin, the kit's), its setting in words beside it
+   (the lever stays where you leave it, so it's shown plainly) */
+.fly-lever {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.fly-lever small {
+  min-width: 4ch;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffc531;
+}
 .fly-power {
   position: relative;
   width: 8px;
@@ -90,6 +103,9 @@
   .fly-power {
     height: 22px;
   }
+  .fly-lever small {
+    font-size: 11px;
+  }
 }
 /* Narrow phones: tighter still, so it never meets Get out at the top right */
 @media (pointer: coarse) and (max-width: 400px) {
@@ -104,9 +120,21 @@
     font-size: 8px;
     letter-spacing: 0.04em;
   }
+  .fly-lever {
+    gap: 3px;
+  }
+  .fly-lever small {
+    font-size: 10px;
+  }
   .fly-hud .drive-gear {
     padding: 2px 5px;
     font-size: 10px;
+  }
+}
+/* The narrowest (320): even tight it's wider than the room left of Get out, so it takes the row under it */
+@media (pointer: coarse) and (max-width: 359px) {
+  .city.is-flying .fly-hud {
+    top: calc(var(--head-h) + 58px);
   }
 }
 

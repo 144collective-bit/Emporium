@@ -130,12 +130,13 @@ export function onKey(e: KeyboardEvent, down: boolean, h: KeyHost) {
     e.preventDefault();
     return true;
   }
-  // Flying: W / S faster and slower, A / D turn, the arrows (or Space and Shift / C) climb and dive, V swaps camera, F gets out
+  // Flying (WASD flies it, walk.ts flyFrame): A / D turn, W / S (or the arrows) dive and climb, Shift or Space faster and
+  // C or Q slower (the helicopter: W / S ahead and back, Shift or Space up, C or Q down), V swaps camera, F gets out
   if (fly.active) {
     if (down && !e.repeat && c === 'KeyF') act();
     else if (down && !e.repeat && c === 'KeyV') nextCam();
     else if (c === 'Space') h.jumpHeld = down;
-    else if (MOVE.includes(c) || c === 'KeyC') {
+    else if (MOVE.includes(c) || c === 'KeyC' || c === 'KeyQ') {
       if (down) keys.add(c);
       else keys.delete(c);
     } else return false;

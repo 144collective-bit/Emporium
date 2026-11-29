@@ -5,7 +5,7 @@
  * tests/flight.test.ts.
  */
 import type { Box } from './solids';
-import { CEILING, CLIMB_OUT, EDGE_TURN, floorAt, hullAt, type FlyInput, type FlyState, type FlyTune, type FlyWorld } from './flight-sim';
+import { CEILING, CLIMB_OUT, EDGE_TURN, PEEL, SETTLE_SPEED, WALL_TURN, floorAt, hullAt, type FlyInput, type FlyState, type FlyTune, type FlyWorld } from './flight-sim';
 
 const approach = (v: number, target: number, step: number) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -58,11 +58,13 @@ function plane(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWor
     const floor = floorAt(world, s.x, s.z, s.y);
     if (floor >= s.y - 0.3) s.y = floor;
     else s.ground = false;
-    // Fast enough and the stick back (or faster still): it lifts off
-    if (s.speed >= t.rotate && (inp.climb > 0.1 || s.speed >= t.rotate * 1.25)) {
+    // Fast enough and the stick back (or faster still, with the lever up for it): it lifts off. (Not on its own while
+    // it's rolling out after a landing, the lever at idle: that was the hop, down and up again every frame)
+    if (s.speed >= t.rotate && (inp.climb > 0.1 || (s.speed >= t.rotate * 1.25 && s.power * t.top >= t.rotate * 1.25))) {
       s.ground = false;
       s.vy = 0.6;
       s.y += 0.02;
+      s.climbOut = true;
     }
     s.gear = true;
     return;
@@ -80,9 +82,11 @@ function plane(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWor
   // The nose follows the stick (only gently up while slow) and levels itself
   const auth = clamp((s.speed - t.minAir) / Math.max(1, t.rotate - t.minAir), 0.15, 1);
   let pitchWant = inp.climb * t.pitch * (inp.climb > 0 ? auth : 1);
-  // Just off the ground with the power up and the stick left alone, it climbs out to a safe height on its own
+  // Just off the ground with the power up and the stick left alone, it climbs out to a safe height on its own (only
+  // after a lift-off: coming back down to land, hands off, it holds its height rather than climbing away again)
   const lowFloor = floorAt(world, s.x, s.z, s.y);
-  if (s.y - lowFloor < CLIMB_OUT && inp.climb >= 0 && s.power > 0.35 && s.speed > t.rotate) pitchWant = Math.max(pitchWant, t.pitch * 0.45);
+  if (s.climbOut && (s.y - lowFloor >= CLIMB_OUT || inp.climb < -0.1 || s.power <= 0.35)) s.climbOut = false;
+  if (s.climbOut && inp.climb >= 0 && s.speed > t.rotate) pitchWant = Math.max(pitchWant, t.pitch * 0.45);
   // The nose comes down near the ceiling
   if (s.y > CEILING - 8) pitchWant = Math.min(pitchWant, t.pitch * clamp((CEILING - s.y) / 8, 0, 1));
   s.pitch += (pitchWant - s.pitch) * damp(2.2, dt);
@@ -104,7 +108,13 @@ function plane(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWor
     s.vy = Math.min(0, s.vy);
   }
   s.gear = above < 7;
-  land(s, world);
+  // Touching down coming down (not brushing over something low, flying level): the lever goes to idle, so it rolls
+  // out rather than lifting straight off again
+  const coming = s.vy < -0.3;
+  if (land(s, world) && coming) {
+    s.power = 0;
+    s.climbOut = false;
+  }
 }
 
 function heli(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWorld) {
@@ -151,19 +161,20 @@ function heli(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWorl
     s.y = CEILING;
     s.vy = Math.min(0, s.vy);
   }
-  land(s, world, inp.climb <= 0.05);
+  // (it settles only once it's slow: flying along low it rides over rising ground rather than stopping dead on it)
+  land(s, world, inp.climb <= 0.05 && Math.hypot(s.vx, s.vz) < SETTLE_SPEED);
 }
 
-/** Touching the floor: a landing, wherever it is */
+/** Touching the floor: a landing, wherever it is (true when it settled on it) */
 function land(s: FlyState, world: FlyWorld, settle = true) {
   const floor = floorAt(world, s.x, s.z, s.y);
-  if (s.y > floor) return;
+  if (s.y > floor) return false;
   s.y = floor;
   if (s.vy < 0) s.vy = 0;
-  if (settle) {
-    s.ground = true;
-    s.vy = 0;
-  }
+  if (!settle) return false;
+  s.ground = true;
+  s.vy = 0;
+  return true;
 }
 
 /** Soft collisions: slide off buildings and other aircraft, keep under the hangar's roof */
@@ -180,23 +191,26 @@ function collide(s: FlyState, t: FlyTune, dt: number, world: FlyWorld): number {
       }
       if (s.y <= floor + 1e-3 && t.kind === 'plane') s.ground = true;
     }
+  // A plane in the air touching walls: the way out of them, summed, to turn along them once all are seen
+  let wx = 0;
+  let wz = 0;
   /** Move the aircraft out along a flat normal and take away the speed going into it */
   const push = (nx: number, nz: number, depth: number) => {
     s.x += nx * depth;
     s.z += nz * depth;
+    // (touching at all, a plane in the air keeps turning off the wall below, so it peels away rather than hugging it)
+    if (t.kind === 'plane' && !s.ground) {
+      wx += nx;
+      wz += nz;
+    }
     const into = -(s.vx * nx + s.vz * nz);
     if (into <= 0) return;
     hit = Math.max(hit, into);
     s.vx += nx * into * 1.05;
     s.vz += nz * into * 1.05;
-    const along = Math.hypot(s.vx, s.vz);
     if (t.kind === 'plane' && !s.ground) {
-      // A plane can't stop in the air: it turns along the wall (or away from it, head on)
-      const tx = s.vx / (along || 1);
-      const tz = s.vz / (along || 1);
-      if (along > 1) s.yaw = wrap(s.yaw + wrap(Math.atan2(-tz, tx) - s.yaw) * 0.6);
-      else s.yaw = wrap(s.yaw + 0.5);
-      s.speed = Math.max(t.minAir, s.speed * 0.85);
+      // A plane can't stop in the air: it loses some speed (more head on) and turns along the wall, below
+      s.speed = Math.max(t.minAir, s.speed - into * 0.03);
     } else s.speed = s.vx * Math.cos(s.yaw) - s.vz * Math.sin(s.yaw);
   };
   for (let pass = 0; pass < 2; pass++) {
@@ -239,6 +253,29 @@ function collide(s: FlyState, t: FlyTune, dt: number, world: FlyWorld): number {
         c.z += (dz / flat) * depth;
         push(dx / flat, dz / flat, depth);
       }
+    }
+  }
+  const wn = Math.hypot(wx, wz);
+  if (wn > 1e-6) {
+    // Along the wall the way the nose already leans (head on, to its left), a little away from it, at a steady rate:
+    // never a snap, however many of its spheres touch (each used to turn it, up to 40 degrees in one frame)
+    const nx = wx / wn;
+    const nz = wz / wn;
+    const fx = Math.cos(s.yaw);
+    const fz = -Math.sin(s.yaw);
+    const side = fx * -nz + fz * nx >= 0 ? 1 : -1;
+    const ax = -nz * side + nx * 0.35;
+    const az = nx * side + nz * 0.35;
+    s.peelYaw = Math.atan2(-az, ax);
+    s.peel = PEEL;
+  }
+  // (and a moment after the last touch, so it doesn't fly on hugging the wall)
+  if (s.peel > 0) {
+    if (t.kind !== 'plane' || s.ground) s.peel = 0;
+    else {
+      const turn = wrap(s.peelYaw - s.yaw);
+      s.yaw = wrap(s.yaw + clamp(turn, -WALL_TURN * dt, WALL_TURN * dt));
+      s.peel = Math.abs(turn) < 0.01 ? 0 : Math.max(0, s.peel - dt);
     }
   }
   return hit;
