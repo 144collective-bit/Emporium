@@ -527,6 +527,12 @@ session.)
   (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
   **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
   no lot taken.** Built that way (`sungreens.ts`).
+- **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
+  (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
+  you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
+  gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
+  along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
+  loop goes on down the board.
 
 ## The log
 
@@ -685,3 +691,5 @@ session.)
   a gravel pad worn into the grass round the old slab, the slab cracked, a hook-up post at its front corner. Checked
   clear of the homes, yards, poles and mailboxes. Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs 755.7 KB,
   texFull 3383.2. Shots: `h-lot9-air`, a corner, an empty pitch. Merged.
+- 2026-11-29, night 8 pass 3 (00:07): J8b needs the owner (join or remove the field hedges): to Waiting on the owner,
+  its card to Needs you. J9 live (Build site 446 green). On to the board's next Ready card, R2.
