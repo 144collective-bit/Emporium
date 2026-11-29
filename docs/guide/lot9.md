@@ -130,7 +130,10 @@ keep it up to date when what it describes changes.
     `campGlow()`: the fires' glow one mesh; one sign atlas of fixed made-up
     copy). Fixed numbers there add `MOVED` too, and the camp's `CAMP_SHIFT`;
     the things by the park's gate (`GATE_SOLIDS`) stay with the park.
-  - Drawn by `lot9-3d.ts` (`LAZY_DISTRICTS` id `lot9`): the gravel lanes,
+  - Drawn by `lot9-3d.ts` (`LAZY_DISTRICTS` id `lot9`): the gravel lanes
+    (kerbed either side, dropped at the drives, a worn verge behind, the
+    corners where they meet rounded: `registerKerbs()`, the loop's J9),
+    the empty pitches (a gravel pad round the cracked old slab, a hook-up post),
     a site a home, the fence (its mesh in the FX layer; the camp's east side
     half down), the gate and its LOT 9 board, the west gate (its leaves swung
     in, PRIVATE PROPERTY by it), the office, the laundry, the fire pit, the junk corner,

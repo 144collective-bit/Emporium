@@ -90,8 +90,10 @@ keep it up to date when what it describes changes.
     balconies with light panels and washing on some) and the scaffolding
     (poles, ledgers, boards, orange toe boards; a few windows boarded up,
     `boarded()`, tagged low down), the yards (paths from the doors to the
-    sidewalk with benches, a lamp by each), the rows (`drawLot()`), their
-    alleys and bollards, and behind Bottom Street a car park and trees
+    sidewalk with benches, a lamp by each; each path laid in slabs, a joint
+    about every metre and a line down each edge, near only: the loop's R1
+    sweep), the rows (`drawLot()`), their alleys and bollards (a gully down
+    each alley's middle and a darker edge either side, near only), and behind Bottom Street a car park and trees
     along the highway.
   - **The communal areas** (the redesign's step B, the owner's call;
     scenery only for now) are `commons.ts` (DOM-free, tested in
@@ -160,7 +162,7 @@ keep it up to date when what it describes changes.
     `lampTone()` in lampmix.ts, `buildLamps()` in world.ts: about one in ten flickering,
     in two sets going out together through `flickerTogether()` in kit.ts,
     the odd one dead). The el over Trench Avenue is dark steel
-    (`metro3d.ts`, on through Southbank Docks too, `grim()`: a grimy deck, deep plate girders braced across, flanged
+    (`metro-draw.ts`, on through Southbank Docks too, `grim()`: a grimy deck, deep plate girders braced across, flanged
     steel columns on concrete plinths, steel hammerheads, a sodium lamp
     under each span with its pool, sparks off the wheels as the train goes
     over (not under reduced motion), and `rumbleAt()` for the sound). The

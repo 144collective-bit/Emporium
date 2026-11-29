@@ -42,7 +42,7 @@ keep it up to date when what it describes changes.
   `CAMERA_GRID` only, with a bottom); the metro rises over it and its ramps
   (metro.ts `trackY()`, `PLATEAUS`, `HIGH_Y` 7.4 over `RISE`; Starlight Mall (Kart Park's until the park moved west), the new Kart Park station,
   Southbank Docks and the Airport raised with it, its pillars clear of the
-  ramps; metro3d.ts draws every piece at its height, the train pitched on
+  ramps; metro-draw.ts draws every piece at its height, the train pitched on
   the climbs); the stadium's footbridge retired (above). Phase 3 (the
   exits) is built: every ramp a one-way street of kind `ramp` in the plan
   (`ys` its heights; a `-deck` merge crossing with the highway, unlit, and a

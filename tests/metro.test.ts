@@ -336,3 +336,39 @@ test("a station's next train: boarding while it stands there, arriving and due a
   // From Starlight Mall: down the line, or out to Crestmont (past the turn round)
   assert.deepEqual([...to].sort(), ['Crestmont', 'Downtown']);
 });
+
+test("the metro's drawing out of the boot: its pools, the platform and the ride's handle stay, the rest a chunk loaded once the tiles are made", async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f: string) => readFileSync(new URL(`../src/scripts/city3d/${f}`, import.meta.url), 'utf8');
+  const boot = read('metro3d.ts');
+  const index = read('index.ts');
+  // The boot's part draws nothing: no three.js, no kit; the drawing is only imported lazily, after the tiles
+  assert.ok(!/from 'three'|from '\.\/kit'/.test(boot), 'metro3d.ts draws nothing');
+  assert.ok(!/import\s*\{[^}]*\}\s*from '\.\/metro-draw'/.test(index), 'no static import of the drawing');
+  const lazyAt = index.indexOf("import('./metro-draw')");
+  assert.ok(lazyAt > index.indexOf('works.attach(tiled)'), 'loaded once the tiles are made');
+  assert.ok(index.slice(lazyAt, lazyAt + 600).includes('tiled.add(['), 'merged into the tiles');
+  // The pools under the el: one per span, placed at the boot (the drawing places none)
+  assert.equal((boot.match(/addPool\(/g) ?? []).length, 1);
+  assert.ok(boot.includes('for (const sp of EL_SPANS) addPool('));
+  assert.ok(!read('metro-draw.ts').includes('addPool('));
+  // A ride's hold before the train's drawn is kept for it, and resume lets it go and moves the clock on
+  const { buildMetro, METRO_LIVE, PLATFORM_Y } = await import('../src/scripts/city3d/metro3d');
+  const { METRO_CLOCK, PLATFORM_UP } = await import('../src/scripts/city3d/metro');
+  assert.equal(PLATFORM_Y, DECK_Y + PLATFORM_UP);
+  const m = buildMetro();
+  assert.equal(m.rumbleAt(0, 0), 0, 'silent until drawn');
+  const at = trainAt(10);
+  m.hold(at);
+  assert.equal(METRO_LIVE.held, at);
+  let put: unknown = null;
+  METRO_LIVE.set = (a) => (put = a);
+  m.hold(at);
+  assert.equal(put, at, 'the drawn train is put where the ride holds it');
+  const off = METRO_CLOCK.offset;
+  m.resume(5);
+  assert.equal(METRO_LIVE.held, null);
+  assert.notEqual(METRO_CLOCK.offset, off);
+  METRO_CLOCK.offset = off;
+  METRO_LIVE.set = null;
+});

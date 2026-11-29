@@ -178,7 +178,7 @@ sets the order (rule 2).
   walkways, the airport's terminal decks, the Neon Mile's resort terraces,
   Crestmont's terraces and pool decks, Lot 9.
   - [x] Endswood's blocks (J1, parts 1 to 3)
-  - [ ] The Trenches
+  - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
   - [ ] Uptown and Uptown North
   - [ ] Westlake and the civic quarter
   - [ ] Starlight Mall and Palm Court
@@ -329,7 +329,7 @@ sets the order (rule 2).
       2026-11-28: the plots (below, the log); the stray hedges are J8b.
 - [ ] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
       land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
-- [ ] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
+- [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
       grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
       post, worn edges), R3 for the lanes' verges and corners.
 - [x] **J3's night side: the twin towers' lawn and podium unlit** (part 2, `h-ends-air` at night): lit only along the
@@ -527,6 +527,22 @@ session.)
   (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
   **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
   no lot taken.** Built that way (`sungreens.ts`).
+- **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
+  (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
+  you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
+  gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
+  along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
+  loop goes on down the board.
+  **Owner's answer (2026-11-29): (a)**, join them into closed fields, nothing removed.
+- **J2 (R2), the dropped kerbs at Crestmont's estates' gates (2026-11-29, night 8 pass 5).** The sidewalk is part of
+  each block's raised slab (`PLAN.slabs`, built in the boot by streetplan.ts; groundheight.ts walks on it), and the
+  gates are only known in Crestmont's chunk (estates.ts), so a real drop means notching the boot's slabs (the walk
+  there changes: down the ramp, not over a 0.15 edge) and moving the gates' positions into the boot. Which? (a) a
+  crossing in paint only now: the drive's stone carried across the sidewalk to the kerb, the sidewalk's line scored
+  through it, a pale apron edge on the kerb; no drop, the walk unchanged (rule 1's district style; rule 2 waits); (b)
+  the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
+  over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
+  **Owner's answer (2026-11-29): (a)**, a crossing in paint only, the walk unchanged.
 
 ## The log
 
@@ -679,3 +695,36 @@ session.)
 - 2026-11-28, the owner: every looks job (the hunt's H1-H19 and the sweeps) to Ready; the board's ranks kept as the
   order (J9, J8b, the sweeps, speed, exits, then the hunt's cards). Exits 2 ranked ahead of Exits 3. H9's gantry boards
   carry only district and place names already in the city, with arrows: no new copy, no numbers.
+- 2026-11-28, night 8 pass 1 (22:07): J9 (the board's top Ready card, the owner's pick A), Lot 9 (lot9-3d.ts, drawing
+  only): a low grit kerb either side of every lane (dropped where each drive meets it) with a worn verge behind it; the
+  corners where the lanes meet rounded off in gravel (radius 2), the kerb and verge carried round; the five empty pitches
+  a gravel pad worn into the grass round the old slab, the slab cracked, a hook-up post at its front corner. Checked
+  clear of the homes, yards, poles and mailboxes. Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs 755.7 KB,
+  texFull 3383.2. Shots: `h-lot9-air`, a corner, an empty pitch. Merged.
+- 2026-11-29, night 8 pass 3 (00:07): J8b needs the owner (join or remove the field hedges): to Waiting on the owner,
+  its card to Needs you. J9 live (Build site 446 green). On to the board's next Ready card, R2.
+- 2026-11-29, night 8 pass 3 (00:07): J2 (R2), Crestmont's estates' gateways, first look. The drive already stops at
+  the sidewalk's back edge and the sidewalk runs on unbroken (rule 1 holds); what's missing is the crossing (rule 2):
+  no scored joints, no dropped kerb, no apron. A first try drew a ramp and flares in estates3d.ts over the sidewalk:
+  it lies under the sidewalk's own slab (top 0.15) and only a sliver showed, and the sidewalk there is wider than
+  `WALK_W`. Not merged (branch `loop/2026-11-29-r2`, for reference). Next: find where the Flats' sidewalks are built
+  (the blocks' outlines, `crestmont.ts` / the street plan's squares) and notch the kerb at each estate's gate
+  (`rectToWorld(e, e.hc - GATE.half, ...)`) so the ramp replaces the slab's edge there, the walk over it unchanged.
+- 2026-11-29, night 8 pass 4 (01:07): J2 (R2), traced, nothing drawn. A block in the street plan is a slab raised to
+  `SLAB` (world.ts `tiledSlab()`) with a sidewalk ring `walk` wide just inside its outline (`ring()`) and the lot inset
+  inside that; Crestmont's blocks (`CREST_BLOCKS`, `crestPoly()`) stand `WALK_W` back from the asphalt's edge, and the
+  estates' lots start at the block's edge, so the drive's paving already covers the block's own ring. The lilac band
+  between the paving and the road is a second band outside the block (the bays' code puts the kerb at the block's edge
+  less `WALK_W`), drawn by the street's own drawing (not found yet; not crestwalk.ts, which is the Ridgeline footpath).
+  Next pass: find that band's builder, notch it at each estate's gate, and draw the ramp and flares into the notch.
+- 2026-11-29, night 8 pass 5 (02:07): J2 (R2) found: the band between the estates' paving and the road is the block's
+  own raised slab (world.ts draws `PLAN.slabs[i]`, the block grown by its walk, as one box at `SLAB`; the lot laid on
+  it 0.4 inside the block). A drop needs that slab notched in the boot: to Waiting on the owner. R2's card to Needs you.
+- 2026-11-29, night 8 pass 6 (03:07): R1's sweep, The Trenches (the board's next Ready card, R2 waiting on the
+  owner). No raised decks there (the towers aren't walked into); the bare walked surfaces were the yards' paths from
+  the towers' doors (one flat colour) and the row houses' alleys: projects3d.ts lays each path in slabs (a joint about
+  every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
+  colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
+  755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
+- 2026-11-29, the owner (a loop run by day, "then keep going"): R1's sweep in Uptown first, then J8b (join the field
+  hedges into fields) and R2 (the estates' crossings in paint only), then on down the board.
