@@ -115,11 +115,13 @@ it and has been retired completely. Build only on what's here.
 - Anything new written in fixed numbers south of the river adds
   `SOUTH_SHIFT` or `WIDEN` as its neighbours do (`city-layout.md`).
 - **The Emporium is the centrepiece**: keep it the tallest, most detailed
-  building. Everything else stays under it, but for the owner's exceptions
-  (Uptown's and Uptown North's towers, the Neon Mile's resorts, the Docks'
-  cranes, St Aldwyn's spire, the wall, and the south's new blocks to about
-  20: `docs/south-plan.md`, the owner's call, 2026-11-14, the Emporium to be
-  upgraded later).
+  building. Since its rebuild as a complex (`docs/emporium-plan.md`) its main
+  tower (to about 60, its hologram to about 75) is the skyline's tallest by
+  far. The caps written against the old roof (`EMPORIUM_ROOF`, 12.5) keep
+  that number: everything else stays under it, but for the owner's
+  exceptions (Uptown's and Uptown North's towers, the Neon Mile's resorts,
+  the Docks' cranes, St Aldwyn's spire, the wall, and the south's new blocks
+  to about 20: `docs/south-plan.md`), and those stay under the complex's.
 - **Made-up names only.** Signs, shops, airlines, cars, guns and people use
   fixed made-up copy: never a real brand, make, badge, crew or person,
   never the token, never a price or a number on a sign. Visitors and
