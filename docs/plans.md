@@ -1,0 +1,103 @@
+# The plans: an index
+
+Every plan in `docs/`, where it stands. Each status is what that plan says
+about itself (read 2026-11-29). The plans stay where they are, so nothing
+that links to them breaks. When a plan's status changes, update its row here
+as well as in the plan. A new plan gets a row too.
+
+"Waiting on the owner" means the plan says a phase is built and waiting for
+the owner's sign-off. Some of these may already be signed off but never
+written down: if the owner says so, mark the plan and move its row.
+
+## Under way
+
+| Plan | Where it stands |
+|---|---|
+| [improvement-loop-plan](improvement-loop-plan.md) | Running nightly. Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
+| [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
+| [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
+| [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair), 3 (light) and 4 (using things) next |
+| [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
+| [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
+
+## Waiting on the owner
+
+| Plan | What waits |
+|---|---|
+| [header-plan](header-plan.md) | Built in one go; sign-off |
+| [settings-plan](settings-plan.md) | Built in one go; sign-off |
+| [stability-plan](stability-plan.md) | Phases 1–6 built; 1–2 wait on the check on the owner's laptop |
+| [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b waits on the owner; 4 (polish) after |
+| [animation-plan](animation-plan.md) | Phases 3–4 built, for sign-off |
+| [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |
+| [highway-plan](highway-plan.md) | Phases 1–8 signed off; 9 (polish) waits |
+| [wall-plan](wall-plan.md) | Phase 1 built; 2–6 wait |
+| [docks-plan](docks-plan.md) | Phases 1–3 built; 4 (life and sound) waits |
+| [controls-plan](controls-plan.md) | Built; sign-off |
+| [scale-plan](scale-plan.md) | Built (2026-11-10); sign-off |
+| [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
+| [walk-plan](walk-plan.md) | 0–2 built, 3 (touch) waits; 4–7 (the rest of `walk.ts` split) not started |
+| [tailoring-plan](tailoring-plan.md) | 1–2 cancelled; 3 (the suit) and 4 (checks) wait |
+
+## Paused, or later by the owner's choice
+
+| Plan | Why it's held |
+|---|---|
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; golf paused before Phase 5 (2026-11-24) |
+| [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
+| [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
+| [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
+| [inventory-plan](inventory-plan.md) | 1–3 and 5 built; 4 waits on multiplayer; 6–7 proposed |
+| [buildout-plan](buildout-plan.md) | Not started: Phase 0's questions are for the owner |
+| [blend-plan](blend-plan.md) | Phases 0–4 built; 5–10 not marked (later plans did much of it) |
+| [faces-plan](faces-plan.md) | 1–3 done; 4 (faces that move) optional, not started |
+| [crestmont-plan](crestmont-plan.md) | Phases 1–9 and 11 built; 10 (an estate of your own) optional |
+| [mall-plan](mall-plan.md) | Built; shops to run, if the owner wants |
+| [tycoon-plan](tycoon-plan.md) | Phases 1–5 built; 6 waits on the server |
+| [trailer-plan](trailer-plan.md) | Lot 9 built; its "Later" list (the storyline, inside) not built |
+| [waterfront-plan](waterfront-plan.md) | Built; its "what's next" list open |
+
+## Done
+
+| Plan | |
+|---|---|
+| [airport-plan](airport-plan.md) | Phases 1–3 built |
+| [buildings-plan](buildings-plan.md) | Phases 1–4 signed off: the plan complete |
+| [character-plan](character-plan.md) | Phases 1–5 built |
+| [characters-plan](characters-plan.md) | Phases 1–3 signed off |
+| [city-plan](city-plan.md) | Phases 1–4 built |
+| [civic-plan](civic-plan.md) | Phases 1–5 built; the plan done |
+| [clothing-plan](clothing-plan.md) | Built |
+| [compound-plan](compound-plan.md) | Phases 1–5 and 6a–6e signed off, live |
+| [finance-plan](finance-plan.md) | Uptown's phases built |
+| [garden-plan](garden-plan.md) | Signed off: complete (2026-11-27) |
+| [growth-plan](growth-plan.md) | Phases 0–10 built |
+| [house-plan](house-plan.md) | Phases 1–5 signed off, live |
+| [interior-plan](interior-plan.md) | Phases 1–5 signed off, live |
+| [kart-plan](kart-plan.md) | Built (the old park; the move west and the harbour plan followed) |
+| [kart-west-plan](kart-west-plan.md) | Phases 1–8 built |
+| [life-plan](life-plan.md) | Phases 1–4 built |
+| [menu-plan](menu-plan.md) | Built |
+| [military-plan](military-plan.md) | Signed off: the plan done (Phase 6 added after, built) |
+| [north-plan](north-plan.md) | Stages 1–3 built (the stadium since retired) |
+| [performance-plan](performance-plan.md) | Every phase done |
+| [phone-far-plan](phone-far-plan.md) | Phases 1–5 done; closed (2026-11-21) |
+| [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
+| [river-plan](river-plan.md) | Steps 1–4 built |
+| [south-plan](south-plan.md) | Phases 1–6 built and signed off |
+| [strip-plan](strip-plan.md) | Phases 1–6 built |
+| [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
+| [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
+| [vehicle-plan](vehicle-plan.md) | Phases 0–9 built |
+| [views-plan](views-plan.md) | Built |
+| [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
+| [weapons-plan](weapons-plan.md) | Phases 1–2 built |
+| [westlake-plan](westlake-plan.md) | Phases 1–7 signed off |
+
+## Superseded (kept as history)
+
+| Plan | Replaced by |
+|---|---|
+| [estate-plan](estate-plan.md) | [south-plan](south-plan.md) (2026-11-14) |
+| [ends-west-plan](ends-west-plan.md) | [south-plan](south-plan.md) (2026-11-14) |
+| [ends-far-west-plan](ends-far-west-plan.md) | [south-plan](south-plan.md) (2026-11-14); Degen's compound stayed |
