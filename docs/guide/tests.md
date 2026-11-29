@@ -149,6 +149,9 @@ keep it up to date when what it describes changes.
   crossings), the roundabouts' monuments (each in the middle of its
   island, clear of the ring's road) and the traffic lights (where avenues
   meet, on the pavement, a stop line with each).
+- `tests/maproads.test.ts` also holds a slip road's mouth (square and at
+  a slant), stop lines standing back at slanted junctions, the fill on the
+  outside of a bend, and that no lamp stands in another road.
 - `tests/mapcars.test.ts` holds the map cities' cars: the list, each
   model's handling unchanged but for the pace, the cameras' order, the
   lean, and every car flat out down the motorway and the sky road.

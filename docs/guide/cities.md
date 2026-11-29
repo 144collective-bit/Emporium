@@ -196,6 +196,14 @@ date when what it describes changes.
   fills the inside of the bend and never pokes out behind): what a road's
   width is at a point is `Surface.half`, never `STREET_WIDTH` alone, and
   `nearestAlong()` says which side of the line a point is on.
+- **Looking at every junction**: the audit's contact sheets come from
+  `?shots` and `__stage.look()` (a list of every junction from
+  `roadsOf().junctions`, a top-down close-up of each, twelve to a sheet).
+  Do it again after a change to how junctions are cut or drawn.
+- **Flat pieces on a road follow the road** (`onRoad()` in `drawRoads()`):
+  corner fans, their short pavement pieces, bends, stop lines and
+  crossings take the road line's height at each of their points. Never lay
+  one at a single height: half the west side is on a hill.
 - **A slip road** is a street of kind `slip` (one wide lane, no pavement): a
   ramp off a deck down to a ground road, or off a ground road into a
   channel. Port Meridian's are `SLIPS` in its map, laid after the grown

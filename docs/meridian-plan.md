@@ -646,6 +646,43 @@ functionality as the Sector 7 cars. Allow car selection too."
   car with Degen at the wheel, springs, your own garage's paint, kit and
   tuning.
 
+## Every junction looked at (the owner's pick, 2026-11-29)
+
+"I go round every junction and ramp in the city myself and fix what I
+find." Contact sheets were made of every slip road's two mouths, every
+motorway, roundabout and avenue junction, and a sample of the rest
+(top-down close-ups through `?shots`), and what they showed was fixed:
+
+- **A stub of the deck's barrier in a slip's mouth**: a road only looked
+  for openings near its junction, and a slanted mouth runs far along it. A
+  road a slip joins is now drawn finely and cut as far as the mouth runs.
+- **Stepped pavement beside a mouth**: the joined road's pavement ends
+  square at the mouth's widest, not in steps down its curved edge.
+- **A way into the channel** has no mouth at its foot (it ran out forked
+  onto the floor).
+- **Crossings overlapping** where avenues meet at a slant: a stop line
+  stands back by how slanted the junction is (`backOf()` in
+  `junctionKit()`), so its whole width is clear of the other road.
+- **A lamp in the road** where a road meets a roundabout at a slant:
+  `lampsOf()` leaves out a lamp whose foot is in another road.
+- **Stepped pavement where roads join a roundabout**: a corner's round is
+  fitted to the through road's kerb where it will meet it, not at the
+  junction's middle (a ring has turned by there).
+- **Wedge gaps where two avenues meet end to end at a bend** (the harbour
+  front and the quays): `junctionKit().bends`, a fan of road and pavement
+  round the outside of the bend.
+- **Corner pavement and paint sunk into streets on the hill**: corner
+  pieces, stop lines and crossings were laid flat at one height; they now
+  take the road's own height point by point (`onRoad()` in `drawRoads()`),
+  the higher of the two roads at a corner.
+- A slip road's stop line runs right across its mouth; the roundabouts' lit
+  ring sits in on the paving.
+
+**Still rough**: a slip's low rail ends in a small tick at some mouths; the
+back edge of a pavement steps a little at some corners; the roundabouts'
+lit ring breaks up when seen from straight above (it doesn't at eye
+level).
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

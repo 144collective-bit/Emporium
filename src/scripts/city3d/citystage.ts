@@ -15,7 +15,7 @@ import { COVER, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
-import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
+import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, FLARE, dashesOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, nearestAlong, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -190,11 +190,11 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
 const FINE = { near: 12, step: 0.7 } as const;
 
 /** A road's line with more points near its junctions; `src[i]` is the piece of the line's own that piece i is part of */
-function refine(line: RoadLine, meets: readonly number[]): RoadLine & { src: number[] } {
+function refine(line: RoadLine, meets: readonly number[], near: number = FINE.near): RoadLine & { src: number[] } {
   const out = { street: line.street, pts: [line.pts[0]], at: [0], rise: [line.rise[0]], length: line.length, src: [0] };
   for (let k = 1; k < line.pts.length; k++) {
     const [d0, d1] = [line.at[k - 1], line.at[k]];
-    const close = meets.some((m) => m > d0 - FINE.near && m < d1 + FINE.near);
+    const close = meets.some((m) => m > d0 - near && m < d1 + near);
     const n = close ? Math.max(1, Math.ceil((d1 - d0) / FINE.step)) : 1;
     for (let q = 1; q <= n; q++) {
       const t = q / n;
@@ -258,12 +258,42 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       ends[n].push({ c: c.c, t, u, out: [(oc[0] - u[0] * dot) / ol, (oc[1] - u[1] * dot) / ol], len });
     });
 
+  /**
+   * Lays a flat piece on a road: each of its points takes the height of the road's own line beside it (and `dy`
+   * over that), so on a street that climbs a hill a corner's pavement or a painted line climbs with it and never
+   * sinks under the road
+   */
+  const onRoad = (g: THREE.BufferGeometry, n: number | readonly number[], dy: number) => {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      // (at a corner, the higher of the two roads there: each is laid level across at its own middle's height, and
+      // the lower one's would leave the piece under the other's edge)
+      let y = -Infinity;
+      for (const k of typeof n === 'number' ? [n] : n) {
+        const l = roads.lines[k];
+        const q = pointAt(l, nearestAlong(l, p.getX(i), p.getZ(i)).d);
+        y = Math.max(y, yAt(q.p, q.rise));
+      }
+      p.setY(i, y + dy);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  /** The roads a slip road joins, and the slip roads themselves */
+  const slipped = roads.lines.map((l) => l.street.kind === 'slip');
+  for (const j of roads.junctions) {
+    const [sa, sb] = [roads.lines[j.a].street.kind === 'slip', roads.lines[j.b].street.kind === 'slip'];
+    if (sa !== sb) slipped[sa ? j.b : j.a] = true;
+  }
   roads.lines.forEach((own, n) => {
     const { kind } = own.street;
     const w = STREET_WIDTH[kind];
     const span = spanOf(kind);
     const prof = PROFILE[kind];
-    const line = refine(own, roads.meets[n]);
+    // (a slip road's mouth runs a long way from its junction, and at a slant it's beside the road it joins for
+    // longer still: both roads are drawn finely, and cut, that far out)
+    const reach = slipped[n] ? FLARE.run + 34 : FINE.near + 4;
+    const line = refine(own, roads.meets[n], slipped[n] ? FLARE.run + 30 : FINE.near);
     const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]), (i) => [halfAt(own, line.at[i], 1) - w / 2, halfAt(own, line.at[i], -1) - w / 2]);
     if (kind === 'channel') {
       // (a little under its level: a way in comes down onto the floor, and two faces in one plane flicker)
@@ -280,9 +310,11 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     // this one's own end, doesn't open it): a pavement is cut back there, and a deck's barrier left out
     const openAt = (off: number, paved = false) => (i: number) => {
       const d = (line.at[i] + line.at[i - 1]) / 2;
-      if (!roads.meets[n].some((m) => Math.abs(m - d) < FINE.near + 4)) return true;
-      const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * off;
-      const z = (line.pts[i][1] + line.pts[i - 1][1]) / 2 + laid.across[i][1] * off;
+      if (!roads.meets[n].some((m) => Math.abs(m - d) < reach)) return true;
+      // (where the road is wider there, a slip road's mouth, the point is out at its real edge)
+      const at = (outBy(laid, i, off) + outBy(laid, i - 1, off)) / 2;
+      const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * at;
+      const z = (line.pts[i][1] + line.pts[i - 1][1]) / 2 + laid.across[i][1] * at;
       const rise = (line.rise[i] + line.rise[i - 1]) / 2;
       if (paved) {
         // By a rounded corner the pavement ends just past where the round meets the kerb (the corner's own piece
@@ -300,7 +332,15 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       }
       return !roads.at(x, z, CORNER_R).some((s) => {
         // (a slip road's mouth has no kerb to round: the cut is at its edge)
-        if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > s.half + (s.kind === 'slip' ? 0.25 : CORNER_R * 0.92)) return false;
+        let reach = s.half + CORNER_R * 0.92;
+        if (s.kind === 'slip') {
+          // (across a pavement's width the mouth is taken at its widest, where it meets the kerb: the pavement
+          // ends square to its road there, not in steps down the mouth's curved edge)
+          const o = roads.lines[s.line];
+          const m = o.mouth;
+          reach = (m && s.along > m.to - 3 ? halfAt(o, m.to, s.side) : m && s.along < m.from + 3 ? halfAt(o, m.from, s.side) : s.half) + 0.25;
+        }
+        if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > reach) return false;
         const o = roads.lines[s.line];
         return isLoop(o) || (s.along > 0.4 && s.along < o.length - 0.4);
       });
@@ -377,7 +417,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       const e = ends[n].find((q) => q.t === (k ? c.tb : c.ta));
       if (!walk || !e) return;
       const reach = FINE.step * 1.6;
-      b.add(mark([e.t[0] + e.u[0] * (reach / 2) + e.out[0] * (walk / 2), e.t[1] + e.u[1] * (reach / 2) + e.out[1] * (walk / 2)], e.u, reach / 2, e.out, walk / 2, y), walkway);
+      b.add(onRoad(mark([e.t[0] + e.u[0] * (reach / 2) + e.out[0] * (walk / 2), e.t[1] + e.u[1] * (reach / 2) + e.out[1] * (walk / 2)], e.u, reach / 2, e.out, walk / 2, y), c.lines, KERB_H), walkway);
     });
     const a0 = Math.atan2(c.ta[1] - c.o[1], c.ta[0] - c.o[0]);
     let sweep = Math.atan2(c.tb[1] - c.o[1], c.tb[0] - c.o[0]) - a0;
@@ -394,8 +434,30 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
-    b.add(g, walkway);
+    b.add(onRoad(g, c.lines, KERB_H), walkway);
+  }
+  // The outside of a bend where two roads meet end to end: a fan of road, and of pavement round it
+  for (const bend of kit.bends) {
+    const y = yAt(bend.at, bend.rise);
+    const a0 = Math.atan2(bend.from[1], bend.from[0]);
+    let sweep = Math.atan2(bend.to[1], bend.to[0]) - a0;
+    sweep = Math.atan2(Math.sin(sweep), Math.cos(sweep));
+    const fan = (r0: number, r1: number, dy: number, mat: THREE.Material) => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      const N = 6;
+      for (let i = 0; i <= N; i++) {
+        const a = a0 + (sweep * i) / N;
+        pos.push(bend.at[0] + Math.cos(a) * r0, y + dy, bend.at[1] + Math.sin(a) * r0, bend.at[0] + Math.cos(a) * r1, y + dy, bend.at[1] + Math.sin(a) * r1);
+        if (i) idx.push(...(sweep > 0 ? [2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1] : [2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i]));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      b.add(onRoad(g, bend.line, dy), mat);
+    };
+    fan(0, bend.half + bend.walk, 0, asphalt);
+    if (bend.walk) fan(bend.half, bend.half + bend.walk, KERB_H, walkway);
   }
   for (const s of kit.stops) {
     const line = roads.lines[s.line];
@@ -407,12 +469,18 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const go: Pt = [at.dir[0] * s.way, at.dir[1] * s.way];
     const right: Pt = [-go[1], go[0]];
     const y = yAt(at.p, at.rise) + 0.05;
+    if (kind === 'slip') {
+      // A slip road is one lane: its line runs right across it, as wide as its mouth is there
+      const [hr, hl] = [halfAt(line, s.d, s.way > 0 ? 1 : -1), halfAt(line, s.d, s.way > 0 ? -1 : 1)];
+      b.add(onRoad(mark([at.p[0] + (right[0] * (hr - hl)) / 2, at.p[1] + (right[1] * (hr - hl)) / 2], right, (hr + hl) / 2 - 0.35, go, 0.17, y), s.line, 0.05), paint);
+      continue;
+    }
     const half = w / 4 - 0.12;
-    b.add(mark([at.p[0] + right[0] * (w / 4 + 0.04), at.p[1] + right[1] * (w / 4 + 0.04)], right, half, go, 0.17, y), paint);
+    b.add(onRoad(mark([at.p[0] + right[0] * (w / 4 + 0.04), at.p[1] + right[1] * (w / 4 + 0.04)], right, half, go, 0.17, y), s.line, 0.05), paint);
     // A crossing just past the line, kerb to kerb, where people walk beside the road
     if (PROFILE[kind].walk >= 1) {
       const mid: Pt = [at.p[0] + go[0] * 1.15, at.p[1] + go[1] * 1.15];
-      for (let o = -w / 2 + 0.45; o <= w / 2 - 0.4; o += 0.72) b.add(mark([mid[0] + right[0] * o, mid[1] + right[1] * o], right, 0.17, go, 0.6, y), zebra);
+      for (let o = -w / 2 + 0.45; o <= w / 2 - 0.4; o += 0.72) b.add(onRoad(mark([mid[0] + right[0] * o, mid[1] + right[1] * o], right, 0.17, go, 0.6, y), s.line, 0.05), zebra);
     }
   }
   // Traffic lights where avenues meet: a post on the pavement by each stop line, its head over the kerb, one small
@@ -447,7 +515,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     b.add(new THREE.CircleGeometry(r - 0.9, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
     b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.385, mid[1]), asphalt);
     // (the lit ring stands clear over the kerb's top: nothing flush)
-    b.add(new THREE.TorusGeometry(r - 0.5, 0.05, 4, 64).rotateX(Math.PI / 2).translate(mid[0], y + 0.47, mid[1]), neon('#3fe0ff', 1, 1.1));
+    b.add(new THREE.TorusGeometry(r - 1.3, 0.05, 4, 64).rotateX(Math.PI / 2).translate(mid[0], y + 0.44, mid[1]), neon('#3fe0ff', 1, 1.1));
   });
 }
 

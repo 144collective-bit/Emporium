@@ -236,6 +236,8 @@ export interface Surface {
   along: number;
   /** Half its carriageway's width there (a slip road's mouth is wider) */
   half: number;
+  /** Which side of its line the point is on: its right (1), going along it, or its left (-1) */
+  side: -1 | 1;
   /** On its pavement, not its carriageway */
   walk: boolean;
 }
@@ -295,8 +297,10 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
         const cos = (u[0] * t[0] + u[1] * t[1]) * sign;
         return cos >= 0 ? 1 : Math.max(0, 1 + cos) ** 2;
       }) as [number, number];
-      if (atStart) [mouth.from, mouth.start] = [out, shares];
-      else [mouth.to, mouth.end] = [l.length - out, shares];
+      // (a way down into a channel has no mouth at its foot: it runs out onto the floor between its trench's banks)
+      const flare: [number, number] = o.street.kind === 'channel' ? [0, 0] : shares;
+      if (atStart) [mouth.from, mouth.start] = [out, flare];
+      else [mouth.to, mouth.end] = [l.length - out, flare];
     }
     l.mouth = mouth;
   });
@@ -340,7 +344,7 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       // (a slip road's wide mouth stops at its end: it's no half circle out past the middle of the road it joins)
       if (kind === 'slip' && (n.d <= 0 || n.d >= l.length) && n.off > STREET_WIDTH[kind] / 2 + pad) continue;
       const walk = n.off > half;
-      out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, half, walk });
+      out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, half, side: n.side, walk });
     }
     // A pavement is cut back where another road's carriageway passes at its height (a junction): what's there is
     // road, at the road's own height, so a car crossing a junction meets no kerb
@@ -454,10 +458,24 @@ const unit = (x: number, z: number): Pt => {
  * a corner in each of the four quarters and the narrower gives way (both, when they're alike). Two roads that meet
  * end to end are one road carrying on: no corners. Corners only where both roads have pavements.
  */
-export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corners: Corner[]; stops: Stop[]; signals: Signal[] } {
+/** The outside of a bend where two roads meet end to end: a fan about the join, from one road's edge round to the other's */
+export interface Bend {
+  at: Pt;
+  rise: number;
+  /** The ways out from the join to each road's edge on that side (unit vectors) */
+  from: Pt;
+  to: Pt;
+  /** Half the carriageway there, and the pavement's width beyond it */
+  half: number;
+  walk: number;
+  /** One of the two roads (its line) */
+  line: number;
+}
+export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corners: Corner[]; stops: Stop[]; signals: Signal[]; bends: Bend[] } {
   const corners: Corner[] = [];
   const stops: Stop[] = [];
   const signals: Signal[] = [];
+  const bends: Bend[] = [];
   const closed = isLoop;
   /** A corner between two kerb lines: each a point on it and the way along it leading away from the junction */
   const corner = (pa: Pt, ua: Pt, pb: Pt, ub: Pt, rise: number, lines: [number, number]) => {
@@ -477,11 +495,30 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
     if (A.street.kind === 'rail' || B.street.kind === 'rail' || A.street.kind === 'channel' || B.street.kind === 'channel') continue;
     const ends = (l: RoadLine, d: number) => !closed(l) && (d < END || d > l.length - END);
     const [ea, eb] = [ends(A, j.da), ends(B, j.db)];
-    if (ea && eb) continue;
+    if (ea && eb) {
+      // Two roads end to end at a bend: the gap on the outside of the bend, between the end of one and the end of
+      // the other, is filled with a fan of road and pavement
+      const pA = pointAt(A, j.da);
+      const pB = pointAt(B, j.db);
+      const a: Pt = j.da < END ? pA.dir : [-pA.dir[0], -pA.dir[1]];
+      const b: Pt = j.db < END ? pB.dir : [-pB.dir[0], -pB.dir[1]];
+      for (const s of [-1, 1]) {
+        const nA: Pt = [-a[1] * s, a[0] * s];
+        const nB: Pt = [b[1] * s, -b[0] * s];
+        if (nA[0] * b[0] + nA[1] * b[1] < -0.04 && nB[0] * a[0] + nB[1] * a[1] < -0.04)
+          bends.push({ at: j.at, rise: j.rise, from: nA, to: nB, half: Math.min(STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]) / 2, walk: Math.min(PROFILE[A.street.kind].walk, PROFILE[B.street.kind].walk), line: j.a });
+      }
+      continue;
+    }
     const walks = PROFILE[A.street.kind].walk > 0 && PROFILE[B.street.kind].walk > 0;
     const [wa, wb] = [STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]];
     const [pa, pb] = [pointAt(A, j.da), pointAt(B, j.db)];
     const perp = (u: Pt): Pt => [-u[1], u[0]];
+    // How far back from the junction's middle a road's stop line stands: clear of the other road's carriageway by
+    // STOP_BACK right across its own width, which is further back the more the two meet at a slant
+    const slant = Math.abs(pa.dir[0] * pb.dir[0] + pa.dir[1] * pb.dir[1]);
+    const square = Math.max(0.5, Math.sqrt(1 - Math.min(1, slant) ** 2));
+    const backOf = (other: number, own: number) => (other / 2 + (own / 2) * slant) / square + STOP_BACK;
     // Where two avenues meet on the ground there are traffic lights: every arm has a stop line and a light
     const lit = A.street.kind === 'avenue' && B.street.kind === 'avenue' && !closed(A) && !closed(B) && Math.abs(j.rise) < 0.5;
     if (lit)
@@ -489,7 +526,7 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
         [A, j.a, j.da, wb, true, B],
         [B, j.b, j.db, wa, false, A],
       ] as const) {
-        const back = wo / 2 + STOP_BACK;
+        const back = backOf(wo, STREET_WIDTH[L.street.kind]);
         for (const way of [1, -1] as const) {
           const at = d - way * back;
           if (at < 2 || at > L.length - 2) continue;
@@ -516,16 +553,23 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       const ne = perp(ue);
       const nt = perp(pt.dir);
       const st = Math.sign(nt[0] * ue[0] + nt[1] * ue[1]) || 1;
-      const kerbT: Pt = [pt.p[0] + nt[0] * st * (wt / 2), pt.p[1] + nt[1] * st * (wt / 2)];
       // (a slip road has no kerb to round: its mouth flares out into the road it joins)
       if (walks)
         for (const s of [-1, 1]) {
           const kerbE: Pt = [pe.p[0] + ne[0] * s * (we / 2), pe.p[1] + ne[1] * s * (we / 2)];
           const along = Math.sign(pt.dir[0] * ne[0] * s + pt.dir[1] * ne[1] * s) || 1;
-          corner(kerbE, ue, kerbT, [pt.dir[0] * along, pt.dir[1] * along], j.rise, [ie, it]);
+          // (the through road's kerb where the round will meet it, not at the junction's middle: a roundabout's
+          // ring or a bending avenue has turned a little by there)
+          const T = roads.lines[it];
+          let dd = (ea ? j.db : j.da) + along * (we / 2 + CORNER_R);
+          dd = closed(T) ? ((dd % T.length) + T.length) % T.length : Math.min(T.length, Math.max(0, dd));
+          const there = pointAt(T, dd);
+          const nThere = perp(there.dir);
+          const kerbThere: Pt = [there.p[0] + nThere[0] * st * (wt / 2), there.p[1] + nThere[1] * st * (wt / 2)];
+          corner(kerbE, ue, kerbThere, [there.dir[0] * along, there.dir[1] * along], j.rise, [ie, it]);
         }
       // The stem gives way: its stop line stands back from the through road's kerb
-      const back = wt / 2 + STOP_BACK;
+      const back = backOf(wt, E.street.kind === 'slip' ? 0 : we);
       // (a slip road gives way where it lands, not where it leaves the road above)
       const leaving = E.street.kind === 'slip' && pe.rise > 1;
       if (!lit && !leaving && E.length > back * 2 + 4) stops.push({ line: ie, d: atStart ? back : E.length - back, way: atStart ? -1 : 1 });
@@ -548,13 +592,13 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       ] as const) {
         const mine = STREET_WIDTH[L.street.kind];
         if (lit || mine > wo || closed(L)) continue;
-        const back = wo / 2 + STOP_BACK;
+        const back = backOf(wo, mine);
         if (d - back > 2) stops.push({ line: i, d: d - back, way: 1 });
         if (d + back < L.length - 2) stops.push({ line: i, d: d + back, way: -1 });
       }
     }
   }
-  return { corners, stops, signals };
+  return { corners, stops, signals, bends };
 }
 
 /** Street lamps: how far apart along a road, by its kind (none down a lane, a path or a channel), and how high the lamp's head is */
@@ -578,7 +622,7 @@ export interface Lamp {
  * The street lamps of a map's roads: along the motorways, avenues and streets, on alternate sides, at the kerb's
  * outer edge, none in a tunnel (its roof is lit) and none within a junction's clear.
  */
-export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land'>): Lamp[] {
+export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land' | 'at'>): Lamp[] {
   const out: Lamp[] = [];
   roads.lines.forEach((l, i) => {
     const every = LAMP_EVERY[l.street.kind];
@@ -597,6 +641,8 @@ export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land'>
       const az = p.dir[0] * side;
       const x = p.p[0] - ax * (half - 0.25);
       const z = p.p[1] - az * (half - 0.25);
+      // (never in another road: where a road meets one at a slant its pavement is cut a long way back)
+      if (roads.at(x, z, 0.5).some((s) => s.line !== i && s.off <= s.half + 0.5 && Math.abs(s.rise - p.rise) < MEET_Y)) continue;
       out.push({ x, z, y: roads.land(p.p[0], p.p[1]) + p.rise + (PROFILE[l.street.kind].walk ? KERB_H : 0), ax, az, reach: half - 0.25 - STREET_WIDTH[l.street.kind] * 0.22 });
     }
   });

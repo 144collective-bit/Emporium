@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK_Y, RAMP_FLAT, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
-import { CORNER_R, DASH, FLARE, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, halfAt, junctionKit, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
+import { CORNER_R, DASH, FLARE, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, halfAt, junctionKit, lampsOf, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
 const map = portMeridian();
@@ -211,10 +211,10 @@ test('a crossing: four rounded corners; the narrower road gives way, both when t
   assert.equal(cross('street', 'path').corners.length, 0);
   // Two roads end to end are one road carrying on
   const on = junctionKit(roadsOf(cleanMap({ id: 'o', size: [300, 300], streets: [{ pts: [[-80, 0], [0, 0]] }, { pts: [[0, 0], [80, 0]] }] })!));
-  assert.deepEqual(on, { corners: [], stops: [], signals: [] });
+  assert.deepEqual(on, { corners: [], stops: [], signals: [], bends: [] });
   // A sky road over a street is no junction at all
   const over = junctionKit(roadsOf(cleanMap({ id: 'v', size: [300, 300], streets: [{ level: 1, pts: [[-80, 0], [80, 0]] }, { pts: [[0, -80], [0, 80]] }] })!));
-  assert.deepEqual(over, { corners: [], stops: [], signals: [] });
+  assert.deepEqual(over, { corners: [], stops: [], signals: [], bends: [] });
 });
 
 test('Port Meridian: every junction has its corners and stop lines, none on a roundabout\'s ring', () => {
@@ -292,4 +292,40 @@ test('a slip road that leaves at a slant: the mouth fills the inside of the bend
       assert.ok(!(outside && z < 0), 'and never out of the deck\'s far side');
     }
   }
+});
+
+test('stop lines stand further back where roads meet at a slant, so two crossings never overlap', () => {
+  const at = (deg: number) => {
+    const r = (deg * Math.PI) / 180;
+    const map = cleanMap({ id: 'x', size: [400, 400], streets: [{ kind: 'avenue', pts: [[-100, 0], [100, 0]] }, { kind: 'avenue', pts: [[-100 * Math.cos(r), -100 * Math.sin(r)], [100 * Math.cos(r), 100 * Math.sin(r)]] }] })!;
+    const net = roadsOf(map);
+    const kit = junctionKit(net);
+    const d = kit.stops.filter((s) => s.line === 0).map((s) => Math.abs(s.d - 100));
+    return Math.min(...d);
+  };
+  const [square, slanted] = [at(90), at(55)];
+  assert.ok(Math.abs(square - (STREET_WIDTH.avenue / 2 + STOP_BACK)) < 0.3, `square: a kerb's width back (${square.toFixed(1)})`);
+  assert.ok(slanted > square + 2, `at a slant, further back (${slanted.toFixed(1)})`);
+  // At the slanted one, the far corner of the stop line's road is still clear of the other road's carriageway
+  const r = (55 * Math.PI) / 180;
+  const edge = slanted * Math.sin(r) - (STREET_WIDTH.avenue / 2) * Math.cos(r);
+  assert.ok(edge >= STREET_WIDTH.avenue / 2 + STOP_BACK * 0.5, `the line's far end is ${edge.toFixed(1)} from the other road's middle`);
+});
+
+test('two roads end to end at a bend: the outside of the bend is filled, a straight join is left alone', () => {
+  const kitOf = (end: [number, number]) => junctionKit(roadsOf(cleanMap({ id: 'x', size: [400, 400], streets: [{ kind: 'avenue', pts: [[-100, 0], [0, 0]] }, { kind: 'avenue', pts: [[0, 0], end] }] })!));
+  assert.equal(kitOf([100, 0]).bends.length, 0);
+  const bent = kitOf([80, 60]).bends;
+  assert.equal(bent.length, 1, 'one side is the outside');
+  // (the road turns towards +z: the outside is the -z side)
+  assert.ok(bent[0].from[1] < 0 && bent[0].to[1] < 0);
+  assert.equal(bent[0].half, STREET_WIDTH.avenue / 2);
+  assert.equal(bent[0].walk, PROFILE.avenue.walk);
+});
+
+test('no street lamp stands in another road', () => {
+  const map = portMeridian();
+  const net = roadsOf(map);
+  // (a motorway's lamps stand at its own edge, a hand in from its barrier: nothing stands further in than that)
+  for (const l of lampsOf(net)) assert.ok(net.at(l.x, l.z).every((s) => s.walk || s.off > s.half - 0.5 || Math.abs(s.y - l.y) > 1.5), `a lamp at ${l.x.toFixed(0)}, ${l.z.toFixed(0)} is in a carriageway`);
 });
