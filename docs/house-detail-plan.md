@@ -1,0 +1,32 @@
+# Degen's house in detail (the owner's call, 2026-11-29)
+
+"Add a new level of detail across the interior of degen's house. His wardrobe should show real clothes hung up, his
+furniture and fixings need to be of a much higher detail."
+
+The owner's answers:
+
+| Question | Answer |
+|---|---|
+| The wardrobe | His real clothes: the wardrobe's own pieces (`wardrobe.ts` `items()`: the tops, jackets, hoodies, tees, the bottoms, the shoes, the caps), each modelled as a garment on a hanger; his look's pieces at the front in his colours (the save's look, so it changes as he changes) |
+| Which rooms | All: the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den |
+| Phones | The fine detail near only, less of it on phones, as the house does now; the house's draw calls kept the same |
+| When | After the Emporium's Phase 3 is signed off |
+
+Everything made-up (no brands, no logos, no words or numbers), in the house's palette; the rules and view split (the
+garments' shapes from DOM-free data with tests); nothing flush (5 mm apart); checked on the phone tier with `?fps`
+and `?bench` before and after.
+
+## Phases (each with the owner's sign-off)
+
+1. **The dressing room:** the garments (a hanger, a shaped body with sleeves, a hem; hoodies with their hoods, jackets
+   open or zipped, tees folded on shelves, trousers folded over the bar), his look's at the front in his colours
+   (`liveTex()`-free: colours per vertex, drawn again only when the look changes), the shoe wall with modelled
+   trainers and dress shoes, the cap shelf, a full-length mirror, an island of drawers with handles.
+2. **The lounge and kitchen:** the sofa with stitched seams, piping and loose throws; the coffee table's books, tray
+   and candle; the media wall's speakers and console; the kitchen's taps, hob, oven door, extractor, cookware, a fruit
+   bowl, stools with footrests.
+3. **The bedroom and bathroom:** bed linen in folds, pillows, the headboard's buttons; the bedside's clutter; the
+   wardrobe doors' handles; the bathroom's taps, shower head, towels on the rail, toiletries.
+4. **The office and the den:** the desk's kit (keyboard keys, a mouse, a lamp, cables), chairs with real shapes, shelves
+   of books and made-up figures; the den's racks and bench in more detail.
+5. **The review:** every room, desktop and phone, the draw calls and `?bench`.
