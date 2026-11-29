@@ -1212,7 +1212,6 @@ const face = (b: Batch, cx: number, cz: number, w: number, y0: number, y1: numbe
 const STEEL = '#8a8d96';
 /** The refit's colours (docs/compound-plan.md Phase 2): black steel and dark units, a pale worktop, his magenta */
 const INK = '#1d1c22';
-const DARK_UNIT = '#24222b';
 const PALE_TOP = '#e9e6e1';
 const LEAF = TREE.crowns[0];
 const SHELF_BACK = '#2a2733';
