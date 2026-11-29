@@ -19,7 +19,7 @@ import { distTo, inside, seeded, shift } from './streetfaces';
 import { southLift } from './southground';
 import { BLOCKS, CORES, COURTS, cover, type Box } from './southblocks';
 import { SHOPS, shopFoot } from './highroad';
-import { HOUSES, plotOf } from './southterraces';
+import { LAID_HOUSES as HOUSES, plotOf } from './southterraces';
 import { BUILT, baked } from './baked';
 
 const SLAB = 0.15;
@@ -226,7 +226,14 @@ const LAID = baked('council', BUILT ? undefined : layCouncil);
 export const CORNER_SHOPS: CornerShop[] = LAID.corner;
 export const COMMUNITY_CENTRE: Lot | null = LAID.centre;
 export const SEMIS: Semi[] = LAID.semis;
-export const BUNGALOWS: Bungalow[] = LAID.bungalows;
+/**
+ * Laid on top of another (the lay checks only a lot's corners against what's taken: docs/village-plan.md, the owner's
+ * call, 2026-11-29): left out, the rest keeping their ids and places, its land the neighbours' gardens
+ */
+export const GONE = new Set(['bungalow-12']);
+/** Every bungalow as laid (the one left out too) */
+export const LAID_BUNGALOWS: Bungalow[] = LAID.bungalows;
+export const BUNGALOWS: Bungalow[] = LAID.bungalows.filter((b) => !GONE.has(b.id));
 
 /* ---------- The allotments ---------- */
 

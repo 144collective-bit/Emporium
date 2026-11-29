@@ -86,8 +86,25 @@ chunk's). For the owner's look: the phone tier and night.
   each old line carried on to the hedge it stopped short of, a five-bar gate into every field, a gap wherever a
   footpath crosses. Nothing removed.
 
+## The overlaps cleared and the gardens joined up (the owner's call, 2026-11-29: "remove what you need to and rebuild where needed; ensure the gardens connect properly")
+
+- **Two buildings left out**, each laid crossing another (the lays check only corners): `bungalow-12` (on Bramble
+  Lane, almost wholly inside `bungalow-11` on Alder Crescent; council.ts `GONE`) and `house-232` (a lone house on
+  Brookside crossing `house-231` on Cobble Close; southterraces.ts `GONE_HOUSES`). The rest keep their ids and places:
+  the lays run as before (`LAID_BUNGALOWS`, `LAID_HOUSES`; the council rows are laid round every house as laid), and
+  `house-231` gets back the gable ends it lost when it took the other for a neighbour. Their land goes to their
+  neighbours' gardens. Tested: no two buildings in the village overlap (but a few centimetres at a curved row's party
+  walls).
+- **Every garden closed and joined** (villageplots.ts): a return from each house's front corners to its side fence
+  (a side gate where there's room, at least 0.7 wide, a panel where there isn't; from the garage's corner on that
+  side), the alleys' edges rounded at a bent path's corners, the edge of what a footpath cuts a home off from fenced,
+  every loose end within a metre carried on to what it stops short of (never into a house or an alley), and any stretch
+  that grazes a house's corner cut out. Tested: every fence's end meets another fence, a house, a building, a gate, a
+  pillar or the street.
+- **Baked**: the gardens are worked out when the site is built (baked.ts key `village-plots`, about 10 KB gzipped;
+  the fences' posts worked out from the fences as the village loads), as the council rows are: laying them had grown to
+  most of a second.
+
 ## Left over
 
-- Two bungalows overlap each other (`bungalow-11` and `bungalow-12`, west of the compound): laid before this plan
-  (council.ts checks only corners there too). Which to keep is the owner's call.
 - The phone tier and night not yet shot.

@@ -19,6 +19,7 @@
  * owner either side differs; each run's ends found to a centimetre.
  */
 import type { Box } from './solids';
+import { BUILT, baked } from './baked';
 import { COMPOUND, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, type Pt } from './south';
 import { cross, distTo, inside, seeded, shift } from './streetfaces';
 import { BLOCKS, CORES, COURTS } from './southblocks';
@@ -41,7 +42,7 @@ export const PLOT = {
   drive: 1.35,
   path: 0.55,
   /** The sampling step along a line, and how far either side of it the owners are read */
-  step: 0.25,
+  step: 0.4,
   side: 0.05,
   /** How far in front of a house its front garden reaches (past it, round a close's turning circle: a fence) */
   frontReach: 6,
@@ -285,7 +286,29 @@ function candidates(ctx: Ctx): { line: Pt[]; closed: boolean }[] {
       }
       if (t1 > t0) out.push({ line: [[m[0] + d[0] * t0, m[1] + d[1] * t0], [m[0] + d[0] * t1, m[1] + d[1] * t1]], closed: false });
     }
-  for (const f of ctx.paths) for (const s of [-PLOT.alley, PLOT.alley]) out.push({ line: shift(f, s), closed: false });
+  // (an alley's edges: either side of its line, and round each bend of a path bent round a house)
+  for (const f of ctx.paths) {
+    for (const s of [-PLOT.alley, PLOT.alley]) out.push({ line: shift(f, s), closed: false });
+    for (const c of f.slice(1, -1)) out.push({ line: Array.from({ length: 32 }, (_, k): Pt => [c[0] + Math.cos((k * Math.PI) / 16) * PLOT.alley, c[1] + Math.sin((k * Math.PI) / 16) * PLOT.alley]), closed: true });
+  }
+  // (where a footpath cuts a home off from land beyond its end, the edge of what it reaches: a line from the home
+  // through each of the path's points and where it crosses the block's edge)
+  const ring = [...ctx.block, ctx.block[0]];
+  for (const f of ctx.paths) {
+    const pts = [...f];
+    for (let i = 1; i < f.length; i++)
+      for (let j = 1; j < ring.length; j++) {
+        const x = cross(f[i - 1], f[i], ring[j - 1], ring[j]);
+        if (x) pts.push([f[i - 1][0] + (f[i][0] - f[i - 1][0]) * x[0], f[i - 1][1] + (f[i][1] - f[i - 1][1]) * x[0]]);
+      }
+    for (const h of ctx.homes)
+      for (const q of pts) {
+        const l = Math.hypot(q[0] - h.c[0], q[1] - h.c[1]) || 1;
+        // (only near: a garden reaches no farther)
+        if (l > SHADOW) continue;
+        out.push({ line: [q, [q[0] + ((q[0] - h.c[0]) / l) * SHADOW, q[1] + ((q[1] - h.c[1]) / l) * SHADOW]], closed: false });
+      }
+  }
   // (not the compound's: its own wall closes the gardens there)
   for (const o of ctx.obstacles) if (o !== COMPOUND_RING) out.push({ line: o, closed: true });
   // (a bungalow's drive's and front path's edges)
@@ -346,7 +369,27 @@ function fencesOf(ctx: Ctx): Fence[] {
     }
     end(null);
   }
-  return out.filter((f) => lengthOf(f.pts) >= PLOT.shortest);
+  // (a run that grazes a house's corner between two samples: that bit cut out, to a few centimetres)
+  const feet = ctx.homes.map((h) => h.foot);
+  const inHouse = (p: Pt) => feet.some((f) => inside(f, p) || distTo(f, p, true) < 0.02);
+  const cut = out.flatMap((f): Fence[] => {
+    const pieces: Pt[][] = [];
+    let cur: Pt[] = [];
+    for (let i = 1; i < f.pts.length; i++) {
+      const [a, c] = [f.pts[i - 1], f.pts[i]];
+      const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.05));
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        const p: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
+        if (inHouse(p)) {
+          if (cur.length > 1) pieces.push(cur);
+          cur = [];
+        } else cur.push(p);
+      }
+    }
+    if (cur.length > 1) pieces.push(cur);
+    return pieces.length === 1 && pieces[0].length === f.pts.length ? [f] : pieces.map((pts) => ({ ...f, pts: simplify(pts) }));
+  });
+  return cut.filter((f) => lengthOf(f.pts) >= PLOT.shortest);
 }
 const lengthOf = (pts: Pt[]) => pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
 /** A run's points with the ones on a straight line between their neighbours dropped (Douglas-Peucker, 3 cm) */
@@ -387,6 +430,14 @@ export interface Plots {
   trees: Thing[];
 }
 export const SHED = { w: 1.6, d: 1.2, h: 1.25 };
+/** A house's side return: how far behind its front it runs, the farthest it reaches for its side fence, a side gate's
+ * least and most width */
+const RETURN_V = -0.1;
+/** How far from a home the edge of what a footpath cuts it off from is looked for */
+const SHADOW = 40;
+const RETURN_MOST = 6;
+const GATE_LEAST = 0.7;
+const GATE_MOST = 1.0;
 /** The most between two of a fence's posts */
 export const POST_GAP = 1.8;
 export const TREE_CLEAR = 1.3;
@@ -398,19 +449,64 @@ function lay(): Plots {
   for (const id of blocks) {
     const ctx = ctxOf(id);
     const fences = fencesOf(ctx);
-    out.fences.push(...fences);
-    for (const f of fences) {
-      if (f.kind === 'wall') continue;
-      for (let i = 1; i < f.pts.length; i++) {
-        const [a, c] = [f.pts[i - 1], f.pts[i]];
-        const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / POST_GAP));
-        const rot = -Math.atan2(c[1] - a[1], c[0] - a[0]);
-        for (let k = i === 1 ? 0 : 1; k <= n; k++) {
-          const p: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
-          if (!out.posts.some((q) => Math.abs(q.at[0] - p[0]) < 0.2 && Math.abs(q.at[1] - p[1]) < 0.2)) out.posts.push({ home: f.home, at: p, rot });
+    // Each house's sides closed at its front: from its front corner out to its side fence, a side gate where there's
+    // room (a fence panel past it, if it's wider than a gate), a panel where there isn't; a semi's outer side only
+    ctx.homes.forEach((h, i) => {
+      const l = h.lot;
+      const sides: [number, number][] = h.kind === 'bungalow' ? [[-l.w / 2, -1], [l.w / 2, 1]] : [h.id.endsWith('-a') ? [-l.w / 2, -1] : [l.w / 2, 1]];
+      // (a bungalow's garage stands 0.6 back from its house's front: its side's return from the garage's corner)
+      const garage = h.kind === 'bungalow' ? Math.sign(gapsOf(h).gu) : 0;
+      for (const [cu, dir] of sides) {
+        const rv = dir === garage ? RETURN_V - 0.6 : RETURN_V;
+        let k = 0.05;
+        while (k < RETURN_MOST && owner(ctx, inLot(l, cu + dir * (k + PLOT.side), rv)) === i) k += 0.05;
+        if (k >= RETURN_MOST || k < 0.15) continue;
+        const at = (d: number) => inLot(l, cu + dir * Math.max(d, 0.02), rv);
+        if (k < GATE_LEAST + 0.02) fences.push({ home: h.id, kind: 'fence', pts: [at(0), at(k)] });
+        else {
+          const g = Math.min(k, GATE_MOST);
+          out.gates.push({ home: h.id, a: at(0), c: at(g) });
+          if (k - g > 0.15) fences.push({ home: h.id, kind: 'fence', pts: [at(g), at(k)] });
         }
       }
-    }
+    });
+    // Every fence's loose end (one that stops short of another fence, a house or another building, within a metre:
+    // where three gardens meet, or an alley's edge turns) carried on to meet it, unless that would cross an alley or a
+    // house; a front wall's end at its gap is meant
+    const segsOf = () => fences.flatMap((f, j) => f.pts.slice(1).map((q, i): [Pt, Pt, number] => [f.pts[i], q, j]));
+    const nearestPt = (a: Pt, c: Pt, p: Pt): Pt => {
+      const [dx, dz] = [c[0] - a[0], c[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      return [a[0] + dx * t, a[1] + dz * t];
+    };
+    const ringSegs = [...ctx.homes.map((h) => h.foot), ...ctx.obstacles].flatMap((r) => r.map((q, i): [Pt, Pt] => [q, r[(i + 1) % r.length]]));
+    fences.forEach((f, j) => {
+      if (f.kind === 'wall') return;
+      for (const end of ['start', 'end'] as const) {
+        const e = end === 'start' ? f.pts[0] : f.pts[f.pts.length - 1];
+        const segs = segsOf().filter(([, , k]) => k !== j);
+        const gateEnds = out.gates.flatMap((g) => [g.a, g.c]);
+        const met = (d: number) =>
+          segs.some(([a, c]) => distTo([a, c], e) < d) || ringSegs.some(([a, c]) => distTo([a, c], e) < d) || gateEnds.some((g) => Math.hypot(g[0] - e[0], g[1] - e[1]) < d) || !inBlock(ctx, e);
+        if (met(0.15)) continue;
+        let best: Pt | null = null;
+        let bd = 1.0;
+        for (const [a, c] of [...segs.map(([a, c]): [Pt, Pt] => [a, c]), ...ringSegs]) {
+          const q = nearestPt(a, c, e);
+          const d = Math.hypot(q[0] - e[0], q[1] - e[1]);
+          if (d < bd) [best, bd] = [q, d];
+        }
+        if (!best) continue;
+        // (stopping a centimetre short of what it meets: never into a house's wall)
+        const back = Math.min(1, 0.01 / (bd || 1));
+        const to: Pt = [best[0] + (e[0] - best[0]) * back, best[1] + (e[1] - best[1]) * back];
+        // (all along it: off the alleys, out of every house)
+        const on = [0.25, 0.5, 0.75, 1].map((t): Pt => [e[0] + (to[0] - e[0]) * t, e[1] + (to[1] - e[1]) * t]);
+        if (on.some((q) => ctx.paths.some((pp) => distTo(pp, q) < PATH_HALF + 0.4) || ctx.homes.some((h) => inside(h.foot, q) || distTo(h.foot, q, true) < 0.005))) continue;
+        f.pts = end === 'start' ? [to, ...f.pts] : [...f.pts, to];
+      }
+    });
+    out.fences.push(...fences);
     // (a point is free for a thing r across if it and the points round it are the home's, and no fence is near)
     const segs = fences.flatMap((f) => f.pts.slice(1).map((q, i): [Pt, Pt] => [f.pts[i], q]));
     const free = (i: number, p: Pt, r: number) =>
@@ -429,9 +525,8 @@ function lay(): Plots {
       const pu = [mid - w / 2 + 0.1, mid + w / 2 - 0.1];
       const patio = [inLot(l, pu[0], -depth - 0.02), inLot(l, pu[1], -depth - 0.02), inLot(l, pu[1], -depth - 1.3), inLot(l, pu[0], -depth - 1.3)];
       if (patio.every((p) => owner(ctx, p) === i)) out.patios.push({ home: h.id, ring: patio });
-      // The bungalow's front corners: its pillars at the gaps' ends, its side gate
+      // The bungalow's front wall: its pillars at the gaps' ends
       if (h.kind === 'bungalow') {
-        const v = 0.05;
         const { gu, du } = gapsOf(h);
         // (a pillar at each end of its front wall that stops at a gap: its own walls' ends beside the drive or the path)
         for (const f of fences)
@@ -441,12 +536,6 @@ function lay(): Plots {
               const atGap = [gu - PLOT.drive, gu + PLOT.drive, du - PLOT.path, du + PLOT.path].some((g) => Math.abs(u - g) < 0.2);
               if (atGap && pv > 0.5) out.pillars.push({ home: h.id, at: p });
             }
-        // (the side gate: from the garage's front corner, out along the front wall's line to the side fence)
-        const cu = (left ? -1 : 1) * 4 * s;
-        const dir = Math.sign(cu);
-        let k = 0.05;
-        while (k < 3 && owner(ctx, inLot(l, cu + dir * (k + PLOT.side), -v)) === i) k += 0.05;
-        if (k >= 0.7 && k < 3) out.gates.push({ home: h.id, a: inLot(l, cu, -v), c: inLot(l, cu + dir * k, -v) });
       }
       // The shed: as far back as there's room, the way the garden runs
       let best: Pt | null = null;
@@ -480,10 +569,42 @@ function lay(): Plots {
   return out;
 }
 
+/** The timber fences' posts, worked out from the fences (not baked: there are many, and they're quick): one where
+ * fences meet, the first fence's way, found in a grid of 0.4 cells */
+function postsOf(fences: Fence[]): Plots['posts'] {
+  const out: Plots['posts'] = [];
+  const grid = new Map<string, Pt[]>();
+  const key = (x: number, z: number) => `${Math.floor(x / 0.4)},${Math.floor(z / 0.4)}`;
+  for (const f of fences) {
+    if (f.kind === 'wall') continue;
+    for (let i = 1; i < f.pts.length; i++) {
+      const [a, c] = [f.pts[i - 1], f.pts[i]];
+      const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / POST_GAP));
+      const rot = -Math.atan2(c[1] - a[1], c[0] - a[0]);
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        const p: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
+        const [gx, gz] = [Math.floor(p[0] / 0.4), Math.floor(p[1] / 0.4)];
+        let near = false;
+        for (let dx = -1; dx <= 1 && !near; dx++) for (let dz = -1; dz <= 1 && !near; dz++) near = (grid.get(`${gx + dx},${gz + dz}`) ?? []).some((q) => Math.abs(q[0] - p[0]) < 0.2 && Math.abs(q[1] - p[1]) < 0.2);
+        if (near) continue;
+        const k2 = key(p[0], p[1]);
+        grid.set(k2, [...(grid.get(k2) ?? []), p]);
+        out.push({ home: f.home, at: p, rot });
+      }
+    }
+  }
+  return out;
+}
+/** Everything but the posts, to the millimetre (worked out when the site is built: baked.ts, key `village-plots`; a
+ * third of a second or more as the village loaded, the council rows' way) */
+function layRounded(): Plots {
+  const r = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 1000) / 1000 || 0 : Array.isArray(v) ? v.map(r) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, r(x)])) : v);
+  return r({ ...lay(), posts: [] }) as Plots;
+}
+const BAKED = baked('village-plots', BUILT ? undefined : layRounded);
 let laid: Plots | null = null;
-/** Everything laid (worked out the first time it's asked for, as the village's first garden is drawn: about a third of
- * a second on a laptop, once) */
-export const plots = (): Plots => (laid ??= lay());
+/** Everything laid (the baked plots, their posts worked out the first time it's asked for) */
+export const plots = (): Plots => (laid ??= { ...BAKED, posts: postsOf(BAKED.fences) });
 /** Who owns a point (for the tests): the home's id, or null */
 export function ownerAt(p: Pt): string | null {
   for (const id of new Set(HOMES.map((h) => h.lot.block))) {

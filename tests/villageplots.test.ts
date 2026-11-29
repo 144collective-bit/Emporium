@@ -7,8 +7,10 @@ import assert from 'node:assert/strict';
 import { COMPOUND_RING, HOMES, OBSTACLES, PLOT, SHED, TREE_CLEAR, gapsOf, inLot, lotUV, ownerAt, plotSolids, plots } from '../src/scripts/city3d/villageplots';
 import { DOORS } from '../src/scripts/city3d/solids';
 import { ENDS_SPAWNS } from '../src/scripts/city3d/endsplaces';
-import { BUNGALOW, BUNGALOWS, SEMI } from '../src/scripts/city3d/council';
-import { COMPOUND, FOOTPATHS, PATH_HALF, type Pt } from '../src/scripts/city3d/south';
+import { BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, GONE, SEMI, lotRing } from '../src/scripts/city3d/council';
+import { GONE_HOUSES, HOUSES, houseFoot } from '../src/scripts/city3d/southterraces';
+import { SHOPS, shopFoot } from '../src/scripts/city3d/highroad';
+import { COMPOUND, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, type Pt } from '../src/scripts/city3d/south';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { cross, distTo, inside } from '../src/scripts/city3d/streetfaces';
 
@@ -91,6 +93,40 @@ test('the alleys kept: no fence on a footpath, each footpath through the gardens
   assert.ok(met > 100, `${met} points where gardens meet the alleys`);
 });
 
+test('no two buildings overlap: every bungalow, semi, terraced house, shop, corner shop and the centre clear of the rest along its walls', () => {
+  const feet: { id: string; f: Pt[] }[] = [
+    ...HOMES.filter((h) => h.kind === 'bungalow' || h.id.endsWith('-a')).map((h) => ({ id: h.id, f: h.kind === 'bungalow' ? h.foot : lotRing(h.lot, 0, SEMI.depth) })),
+    ...HOUSES.map((h) => ({ id: h.id, f: houseFoot(h) })),
+    ...SHOPS.map((s, i) => ({ id: `shop-${i}`, f: shopFoot(s) })),
+    ...CORNER_SHOPS.map((c) => ({ id: c.id, f: lotRing(c, 0, CORNER.depth) })),
+    ...(COMMUNITY_CENTRE ? [{ id: 'centre', f: lotRing(COMMUNITY_CENTRE, 0, CENTRE.depth) }] : []),
+  ];
+  const shrink = (r: Pt[]): Pt[] => {
+    const c: Pt = [r.reduce((v, p) => v + p[0], 0) / r.length, r.reduce((v, p) => v + p[1], 0) / r.length];
+    return r.map((p) => [p[0] + (c[0] - p[0]) * 0.03, p[1] + (c[1] - p[1]) * 0.03]);
+  };
+  const boxOf = (r: Pt[]) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))];
+  const boxes = feet.map((x) => boxOf(x.f));
+  const ROW = 0.2;
+  for (let i = 0; i < feet.length; i++)
+    for (let j = 0; j < feet.length; j++) {
+      if (i === j) continue;
+      const [a, b] = [boxes[i], boxes[j]];
+      if (a[0] > b[2] || a[2] < b[0] || a[1] > b[3] || a[3] < b[1]) continue;
+      // (houses side by side in a row, terraced or shops, share a party wall: on a curve their corners meet by a few
+      // centimetres, never more than `ROW`; anything else not at all)
+      const row = /^(house|shop)-/.test(feet[i].id) && feet[i].id.split('-')[0] === feet[j].id.split('-')[0];
+      for (const p of along([...shrink(feet[i].f), shrink(feet[i].f)[0]]))
+        if (inside(feet[j].f, p)) assert.ok(row && distTo(feet[j].f, p, true) < ROW, `${feet[i].id} in ${feet[j].id}`);
+    }
+  // (the one left out, laid on another: its neighbours' gardens have its land)
+  for (const id of GONE) assert.ok(!BUNGALOWS.some((b) => b.id === id) && !HOMES.some((h) => h.id === id), `${id} still stands`);
+  for (const id of GONE_HOUSES) assert.ok(!HOUSES.some((h) => h.id === id), `${id} still stands`);
+  // (and the one it crossed has its gable ends, alone again)
+  const h231 = HOUSES.find((h) => h.id === 'house-231')!;
+  assert.ok(h231.endL && h231.endR, 'house-231 without its gables');
+});
+
 test('no footpath through a house: every bungalow and semi clear of the paths along its walls, not only at its corners', () => {
   for (const h of HOMES)
     for (const p of along([...h.foot, h.foot[0]])) for (const fp of FOOTPATHS) assert.ok(distTo(fp.pts, p) > PATH_HALF + 0.2, `${fp.id} through ${h.id}`);
@@ -131,6 +167,30 @@ test('mixed fences, as the owner chose: brick walls across the bungalows\' front
   }
   assert.ok(P.pillars.length >= BUNGALOWS.length * 2, `${P.pillars.length} pillars`);
   assert.ok(P.gates.length >= 3, `${P.gates.length} side gates`);
+});
+
+test('the gardens connect: every fence\'s end meets another fence, a house, a building, a gate, a pillar or the street', () => {
+  const homesBlocks = [...new Set(HOMES.map((h) => h.lot.block))].map((id) => SOUTH_BLOCKS.find((b) => b.id === id)!.poly);
+  P.fences.forEach((f, i) => {
+    for (const e of [f.pts[0], f.pts[f.pts.length - 1]]) {
+      const ok =
+        P.fences.some((g, j) => j !== i && distTo(g.pts, e) < 0.15) ||
+        HOMES.some((h) => distTo(h.foot, e, true) < 0.15) ||
+        OBSTACLES.some((o) => distTo(o, e, true) < 0.15) ||
+        distTo(COMPOUND_RING, e, true) < 0.6 ||
+        homesBlocks.some((b) => distTo(b, e, true) < 0.2) ||
+        P.pillars.some((p) => Math.hypot(p.at[0] - e[0], p.at[1] - e[1]) < 0.2) ||
+        P.gates.some((g) => Math.hypot(g.a[0] - e[0], g.a[1] - e[1]) < 0.2 || Math.hypot(g.c[0] - e[0], g.c[1] - e[1]) < 0.2);
+      // (a front wall's end beside its own drive or path is meant: a pillar or the gap)
+      const atGap = HOMES.some((h) => {
+        if (h.kind !== 'bungalow') return false;
+        const [u, v] = lotUV(h.lot, e);
+        const { gu, du } = gapsOf(h);
+        return v > -0.1 && v < PLOT.frontReach && (Math.abs(Math.abs(u - gu) - PLOT.drive) < 0.2 || Math.abs(Math.abs(u - du) - PLOT.path) < 0.2);
+      });
+      assert.ok(ok || atGap, `${f.home}'s ${f.kind} stops short at ${e}`);
+    }
+  });
 });
 
 test('the gardens\' things: each in its own garden, off its fences and its house', () => {

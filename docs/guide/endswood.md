@@ -171,6 +171,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   downpipes, frames and sills, porch, step, garage ribs and bins; every house's back windows and back door; the
   terraces' gutters. The fences, walls and pillars solid (`plotSolids()`, joined by council3d.ts on the main thread),
   the drives, front paths, side gates and alleys open; the terraces' garden fences still not solid.
+  Baked (baked.ts key `village-plots`, scripts/bake.mjs; the posts, `postsOf()`, worked out on load). Left out after
+  their lays, each laid crossing another: council.ts `GONE` (`bungalow-12`; `LAID_BUNGALOWS` as laid) and
+  southterraces.ts `GONE_HOUSES` (`house-232`; `LAID_HOUSES` as laid, which council.ts lays round).
 - **Footpaths bent round houses** (south.ts `BENT`, docs/village-plan.md): six grown straight through a house now go
   round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
   `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid

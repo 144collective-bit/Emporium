@@ -232,7 +232,26 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
   return { houses, ginnels: GINNEL_LIST };
 }
 const LAID = baked('terraces', BUILT ? undefined : layTerraces);
-export const HOUSES: House[] = LAID.houses;
+/** Every house as laid: what the council rows and the bungalows were laid round (council.ts), so leaving one out moves
+ * nothing else */
+export const LAID_HOUSES: House[] = LAID.houses;
+/**
+ * Laid crossing another (docs/village-plan.md, the owner's call, 2026-11-29: two lone houses on Cobble Close and
+ * Brookside crossed at a corner): left out, the rest keeping their ids and places; the one it crossed gets its gable
+ * ends back (it took the other for a neighbour)
+ */
+export const GONE_HOUSES = new Set(['house-232']);
+export const HOUSES: House[] = (() => {
+  const gone = LAID.houses.filter((h) => GONE_HOUSES.has(h.id)).map((h) => houseFoot(h));
+  return LAID.houses
+    .filter((h) => !GONE_HOUSES.has(h.id))
+    .map((h) => {
+      const [tx, tz] = [-h.face[1], h.face[0]];
+      const side = (k: number): Pt => [h.at[0] + tx * k * (h.w / 2 + 0.3) - h.face[0] * 2, h.at[1] + tz * k * (h.w / 2 + 0.3) - h.face[1] * 2];
+      const was = (k: number) => gone.some((f) => inside(f, side(k)));
+      return was(-1) || was(1) ? { ...h, endL: h.endL || was(-1), endR: h.endR || was(1) } : h;
+    });
+})();
 
 /* ---------- The back alleys and ginnels ---------- */
 

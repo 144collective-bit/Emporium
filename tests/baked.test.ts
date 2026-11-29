@@ -10,9 +10,10 @@ import { VERGES, packVerges } from '../src/scripts/city3d/verges';
 import { rollShares } from '../src/scripts/city3d/rolls';
 import { PILLARS, PLATEAUS, packPlateaus } from '../src/scripts/city3d/metro';
 import { UNDER } from '../src/scripts/city3d/viadress';
-import { GINNELS, HOUSES } from '../src/scripts/city3d/southterraces';
+import { GINNELS, GONE_HOUSES, HOUSES, LAID_HOUSES } from '../src/scripts/city3d/southterraces';
 import { SHOPS } from '../src/scripts/city3d/highroad';
-import { BUNGALOWS, COMMUNITY_CENTRE, CORNER_SHOPS, SEMIS } from '../src/scripts/city3d/council';
+import { BUNGALOWS, COMMUNITY_CENTRE, CORNER_SHOPS, GONE, LAID_BUNGALOWS, SEMIS } from '../src/scripts/city3d/council';
+import { plots } from '../src/scripts/city3d/villageplots';
 import { LINE, SOUTH_STATIONS } from '../src/scripts/city3d/southline';
 import { FOOTPATHS, GROWN, LAID_FOOTPATHS, SOUTH_STREETS } from '../src/scripts/city3d/south';
 
@@ -31,7 +32,7 @@ function assertPlain(v: unknown, path: string) {
 }
 
 test('everything baked is plain data: it comes into the page as it was made', () => {
-  assert.deepEqual(Object.keys(made).sort(), ['amenities', 'cable-supports', 'council', 'crest-land', 'crest-paths', 'garden-benches', 'garden-people', 'garden-urns', 'golf-ground', 'grand', 'highroad', 'hill-fine', 'jog-cycle', 'lake', 'lake-core', 'lake-parts', 'mall-beds', 'mansion-ground', 'march-cycle', 'metro-pillars', 'metro-plateaus', 'park-benches', 'park-lamps', 'park-lilies', 'park-picnics', 'park-planters', 'park-reeds', 'park-ring', 'park-rocks', 'park-route', 'park-shrubs', 'park-trees', 'rolls', 'routes', 'south-grown', 'southline', 'sun-lots', 'terraces', 'under-deck', 'verges', 'walk-cycle']);
+  assert.deepEqual(Object.keys(made).sort(), ['amenities', 'cable-supports', 'council', 'crest-land', 'crest-paths', 'garden-benches', 'garden-people', 'garden-urns', 'golf-ground', 'grand', 'highroad', 'hill-fine', 'jog-cycle', 'lake', 'lake-core', 'lake-parts', 'mall-beds', 'mansion-ground', 'march-cycle', 'metro-pillars', 'metro-plateaus', 'park-benches', 'park-lamps', 'park-lilies', 'park-picnics', 'park-planters', 'park-reeds', 'park-ring', 'park-rocks', 'park-route', 'park-shrubs', 'park-trees', 'rolls', 'routes', 'south-grown', 'southline', 'sun-lots', 'terraces', 'under-deck', 'verges', 'village-plots', 'walk-cycle']);
   for (const [key, v] of Object.entries(made)) assertPlain(v, key);
 });
 
@@ -48,6 +49,12 @@ test('the amenities and the crowd\'s walk cycles from the page are the ones work
   assert.equal((made['walk-cycle'] as { stride: number }).stride, WALK_STRIDE);
   assert.equal((made['march-cycle'] as { stride: number }).stride, MARCH_STRIDE);
   assert.equal((made['jog-cycle'] as { stride: number }).stride, JOG_STRIDE);
+});
+
+test("the village's gardens from the page are the ones laid here (their posts worked out from their fences)", () => {
+  const P = plots();
+  assert.deepStrictEqual(viaPage(made['village-plots']), { ...P, posts: [] });
+  assert.ok(P.posts.length > 500);
 });
 
 test("the blocks' verges from the page are the ones worked out here", () => {
@@ -71,9 +78,12 @@ test("the metro's pillars and raised stretches, and what's under the highway's d
 });
 
 test("Aldwyn's Green's terraces, the High Road's buildings and the council rows from the page are the ones laid here", () => {
-  assert.deepStrictEqual(viaPage(made.terraces), viaPage({ houses: HOUSES, ginnels: GINNELS }));
+  // (as laid: the one left out, docs/village-plan.md, is left out after)
+  assert.deepStrictEqual(viaPage(made.terraces), viaPage({ houses: LAID_HOUSES, ginnels: GINNELS }));
+  assert.equal(HOUSES.length, LAID_HOUSES.length - GONE_HOUSES.size);
   assert.deepStrictEqual(viaPage(made.highroad), viaPage(SHOPS));
-  assert.deepStrictEqual(viaPage(made.council), viaPage({ corner: CORNER_SHOPS, centre: COMMUNITY_CENTRE, semis: SEMIS, bungalows: BUNGALOWS }));
+  assert.deepStrictEqual(viaPage(made.council), viaPage({ corner: CORNER_SHOPS, centre: COMMUNITY_CENTRE, semis: SEMIS, bungalows: LAID_BUNGALOWS }));
+  assert.deepStrictEqual(BUNGALOWS, LAID_BUNGALOWS.filter((b) => !GONE.has(b.id)));
 });
 
 test("the south's closes, crescents and their footpaths from the page are the ones grown here", () => {
