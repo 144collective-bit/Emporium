@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCKS, BS, CITY_EXT, CORE_ROADS, DOWNTOWN, EW_ROADS, EXT, GARAGE, LANE, MEDIAN, NS_ROADS, RING_HI, RING_LO, RIVER, SEATS, SOUTH_ROAD, THIRDS, WALK_W, WORLD_BOUNDS, design, designBox, laneCentres, ewRuns, nsRuns, seat } from '../src/scripts/city3d/layout';
 import { SLABS, bounds, inside, overlaps, polysOverlap } from './world';
+import { inPoly } from '../src/scripts/city3d/streetplan';
 import { CREST_RECT } from '../src/scripts/city3d/crestmont';
 import { DOCKS_RECT } from '../src/scripts/city3d/docks';
 
@@ -23,16 +24,30 @@ test('downtown is 60 across, cut in thirds by two cross streets, inside the ring
   THIRDS.forEach(([a, b], i) => assert.ok(Math.abs(BLOCKS[i] + BS / 2 - (a + b) / 2) < 1e-9));
 });
 
+/**
+ * A slab that spans a road where it doesn't run (the Emporium complex's T over the cross streets' closed stretches,
+ * docs/emporium-plan.md Phase 1): every point of the road's asphalt where it runs, walked along it, is off the slab
+ */
+function clearOf(slab: [number, number][], axis: 'ns' | 'ew', i: number): boolean {
+  const r = (axis === 'ns' ? NS_ROADS : EW_ROADS)[i];
+  const [lo, hi] = axis === 'ns' ? [Math.min(...slab.map((p) => p[1])), Math.max(...slab.map((p) => p[1]))] : [Math.min(...slab.map((p) => p[0])), Math.max(...slab.map((p) => p[0]))];
+  for (let v = lo; v <= hi; v += 0.25) {
+    if (!(axis === 'ns' ? nsRuns(i, v) : ewRuns(i, v))) continue;
+    for (const k of [-r.half + 0.01, 0, r.half - 0.01]) if (inPoly(slab, axis === 'ns' ? [r.c + k, v] : [v, r.c + k])) return false;
+  }
+  return true;
+}
+
 test('no road runs over a slab (a block, district or lot, with its sidewalk)', () => {
   // (the short north-south streets only from the Parkway south: docs/mall-plan.md)
   NS_ROADS.forEach((r, i) => {
     // (a slab all one side of it, or none of it where the road runs; a block that wraps round a road's end, as the
     // south's round ns1s's and ns2s's bends, docs/south-plan.md, has every corner off it where it runs)
-    for (const s of SLABS) assert.ok(s.every((p) => p[0] <= r.c - r.half + 1e-6) || s.every((p) => p[0] >= r.c + r.half - 1e-6) || s.every((p) => !nsRuns(i, p[1]) || p[0] <= r.c - r.half + 1e-6 || p[0] >= r.c + r.half - 1e-6), `north-south road at x ${r.c} crosses a slab at ${bounds(s)}`);
+    for (const s of SLABS) assert.ok(s.every((p) => p[0] <= r.c - r.half + 1e-6) || s.every((p) => p[0] >= r.c + r.half - 1e-6) || s.every((p) => !nsRuns(i, p[1]) || p[0] <= r.c - r.half + 1e-6 || p[0] >= r.c + r.half - 1e-6) || clearOf(s, 'ns', i), `north-south road at x ${r.c} crosses a slab at ${bounds(s)}`);
   });
   // (downtown's two small east-west roads don't run across the Strip: layout.ts STRIP_GAP, strip.ts)
   EW_ROADS.forEach((r, i) => {
-    for (const s of SLABS) assert.ok(s.every((p) => p[1] <= r.c - r.half + 1e-6) || s.every((p) => p[1] >= r.c + r.half - 1e-6) || s.every((p) => !ewRuns(i, p[0])), `east-west road at z ${r.c} crosses a slab at ${bounds(s)}`);
+    for (const s of SLABS) assert.ok(s.every((p) => p[1] <= r.c - r.half + 1e-6) || s.every((p) => p[1] >= r.c + r.half - 1e-6) || s.every((p) => !ewRuns(i, p[0])) || clearOf(s, 'ew', i), `east-west road at z ${r.c} crosses a slab at ${bounds(s)}`);
   });
 });
 

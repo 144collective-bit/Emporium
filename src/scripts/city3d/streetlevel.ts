@@ -41,7 +41,7 @@ export function characterOf(id: string, kind: string): Character {
   if (kind === 'highway' || kind === 'ramp') return 'service';
   // (and the north avenue past Uptown North, across from the mall)
   if (id === 'ew0' || id === 'ew3' || id === 'ns0') return 'luxe';
-  if (id === 'ew1' || id === 'ew2' || id === 'uptown-circle-e' || id === 'uptown-diag') return 'dining';
+  if (id === 'ew1' || id === 'ew2' || id === 'ew2p' || id === 'uptown-circle-e' || id === 'uptown-diag') return 'dining';
   return 'local';
 }
 

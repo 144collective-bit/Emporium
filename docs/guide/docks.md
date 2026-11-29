@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   (three ship-to-shore cranes on rails along the basin's west wall,
   `CRANES` / `CRANE`, one boom raised, `craneTop()`, `craneRect()`; ORCA
   STAR at the berth, `SHIP`, `SHIP_STACKS`; the stacks, `STACKS`, 40-foot
-  boxes, `BOX`, in made-up lines, `LINES`; the gate off West Road, `GATE`,
+  boxes, `BOX`, in made-up lines, `LINES`; the gate off West Road, `GATE` (a dropped kerb in pale stone where the trucks cross the sidewalk, the loop's R2),
   `GATE_Z` in docks.ts; straddle carriers and a reach stacker), the old
   docks on the east quay (SHED 3, `SHED`; the dry dock, docks.ts
   `DRY_DOCK` / `DOCK_FLOOR` / `CAISSON`, cut into the quay at the boot by

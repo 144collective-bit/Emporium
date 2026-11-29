@@ -19,7 +19,7 @@
  *
  * Coordinates are world units on the ground: [x, z].
  */
-import { BS, CORE_ROADS, DOWNTOWN, LANE, RING_HI, RING_LO, SEATS, THIRDS, WALK_W } from './layout';
+import { BS, CAR_FREE, CORE_ROADS, DOWNTOWN, LANE, NS_ROADS, RING_HI, RING_LO, SEATS, THIRDS, WALK_W } from './layout';
 
 export type Pt = [number, number];
 /** x0, z0, x1, z1 */
@@ -29,18 +29,24 @@ export type Face = 'n' | 's' | 'e' | 'w';
 
 /* ---------- The diagonals ---------- */
 
-/** Diagonal streets, ring corner to cross street (one lane each way) */
-export const DIAGONALS: { id: string; from: Pt; to: Pt }[] = [
+/**
+ * Diagonal streets, ring corner to cross street (one lane each way). The south-west one is a promenade now, closed to
+ * cars (`walk`, the owner's call, 2026-11-28, docs/emporium-plan.md Phase 1: with the Emporium's plaza its end had
+ * nowhere to turn but back on itself), paved as a block of its own (`PROMENADE_POLY`) from the ring's corner to the plaza
+ */
+export const DIAGONALS: { id: string; from: Pt; to: Pt; walk?: true }[] = [
   { id: 'diag-nw', from: [RING_LO, RING_LO], to: [CORE_ROADS[0], CORE_ROADS[0]] },
   { id: 'diag-ne', from: [RING_HI, RING_LO], to: [CORE_ROADS[1], CORE_ROADS[0]] },
-  { id: 'diag-sw', from: [RING_LO, RING_HI], to: [CORE_ROADS[0], CORE_ROADS[1]] },
+  { id: 'diag-sw', from: [RING_LO, RING_HI], to: [CORE_ROADS[0], CORE_ROADS[1]], walk: true },
 ];
+/** The diagonals cars drive */
+export const CAR_DIAGONALS = DIAGONALS.filter((d) => !d.walk);
 /** How far a diagonal's asphalt and sidewalk reach along x (or z) from its centre line: (half + sidewalk) * sqrt 2 */
 export const DIAG_CUT = (LANE + WALK_W) * Math.SQRT2;
 
 /* ---------- Blocks ---------- */
 
-export type DowntownUse = 'landmark' | 'infill' | 'park' | 'plaza';
+export type DowntownUse = 'landmark' | 'infill' | 'park' | 'plaza' | 'promenade';
 export interface DowntownBlock {
   id: string;
   /** The lot's outline (inside its sidewalk), counter-clockwise seen from above */
@@ -63,6 +69,48 @@ function ccw(poly: Pt[]): Pt[] {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
   return a > 0 ? [...poly].reverse() : poly;
 }
+
+/**
+ * The complex's T (inside its sidewalk), counter-clockwise seen from above: the middle row, the square under its middle.
+ * It keeps a corner wherever the old blocks had one on a street (on its straight edges too), so the crowd's crossings
+ * at the junctions still start and end there (pedestrians.ts `crossingLinks()`)
+ */
+const MID_POLY: Pt[] = ccw([
+  [T0[0], T1[0]],
+  [T0[1], T1[0]],
+  [T1[0], T1[0]],
+  [T1[1], T1[0]],
+  [T2[0], T1[0]],
+  [T2[1], T1[0]],
+  [T2[1], T1[1]],
+  [T2[0], T1[1]],
+  [T1[1], T1[1]],
+  [T1[1], T2[0]],
+  [T1[1], T2[1]],
+  [T1[0], T2[1]],
+  [T1[0], T2[0]],
+  [T1[0], T1[1]],
+  [T0[1], T1[1]],
+  [T0[0], T1[1]],
+]);
+
+/**
+ * The south-west diagonal's promenade (inside its sidewalk): the strip between its two triangles, pulled in from each
+ * so its sidewalk meets theirs, out to the ring at one end and the cross streets at the other. The diagonal is
+ * x + z = D; each triangle's edge is `c` off it (along x), its sidewalk WALK_W further
+ */
+const PROMENADE_POLY: Pt[] = (() => {
+  const k = WALK_W * 2 * Math.SQRT2;
+  const [lo, hi] = [D - c + k, D + c - k];
+  return ccw([
+    [T0[0], lo - T0[0]],
+    [T0[0], T2[1]],
+    [hi - T2[1], T2[1]],
+    [T0[1], hi - T0[1]],
+    [T0[1], T2[0]],
+    [lo - T2[0], T2[0]],
+  ]);
+})();
 
 export const BLOCKS_DT: DowntownBlock[] = [
   // North-west, cut by its diagonal (x = z): infill to the north-east, a pocket park to the south-west
@@ -123,13 +171,16 @@ export const BLOCKS_DT: DowntownBlock[] = [
     ]),
   },
   { id: 'n', use: 'landmark', poly: rect([T1[0], T0[0], T1[1], T0[1]]) },
-  { id: 'w', use: 'landmark', poly: rect([T0[0], T1[0], T0[1], T1[1]]) },
-  { id: 'c', use: 'landmark', poly: rect([T1[0], T1[0], T1[1], T1[1]]) },
-  { id: 'e', use: 'landmark', poly: rect([T2[0], T1[0], T2[1], T1[1]]) },
+  // The Emporium complex's ground (docs/emporium-plan.md Phase 1, the owner's call, 2026-11-28): the west, centre and
+  // east blocks, the hangout square and the stretches of the cross streets between them (layout.ts CAR_FREE) paved as
+  // one block, a T: the middle row across, the square below its middle. Its edge is the kerb of every street left
+  { id: 'mid', use: 'landmark', poly: MID_POLY },
+  // ...and the south-west diagonal's promenade between its triangles, to the plaza's corner
+  { id: 'prom', use: 'promenade', poly: PROMENADE_POLY },
   { id: 'se', use: 'landmark', poly: rect([T2[0], T2[0], T2[1], T2[1]]) },
-  // The hangout square: the whole south block, a block south of the Emporium
-  { id: 's', use: 'plaza', poly: rect([T1[0], T2[0], T1[1], T2[1]]) },
 ];
+/** The hangout square, the south block a block south of the Emporium (now the foot of the complex's T: `MID_POLY`) */
+export const HANGOUT_POLY: Pt[] = rect([T1[0], T2[0], T1[1], T2[1]]);
 
 /* ---------- The landmarks' lots ---------- */
 
@@ -422,10 +473,9 @@ const mix = { towers: 0, diners: 0, signs: 0, hotelSigns: 0, dinerSigns: 0 };
 const built = { infill: [] as Infill[], alleys: [] as Alley[] };
 for (const z of ZONES) fill(z, built);
 
-// Your three shops, one in each part of downtown: Crypto Coffee beside the Emporium on the west cross street,
-// Dave's Validator in the north-east triangle, the Golden Crumpet in the south-west triangle by the square
+// Your shops: Dave's Validator in the north-east triangle, the Golden Crumpet in the south-west triangle by the square
+// (Crypto Coffee stood beside the Emporium on the west cross street, until its block was cleared for the complex)
 for (const [sign, seed] of [
-  ['coffee', 13],
   ['validator', 34],
   ['crumpet', 36],
 ] as [SignId, number][]) {
@@ -439,13 +489,51 @@ for (const [sign, seed] of [
   withSolids(f);
 }
 
+/**
+ * The centre block's rows, cleared for the Emporium complex (docs/emporium-plan.md Phase 1, the owner's call: all of
+ * them go, Crypto Coffee and Slice Pizza with its GM water tower among them). They're still laid above and taken out
+ * here, so the running counts (`mix`) every later block's buildings, types and signs come from are as they were
+ */
+// (and, with the side podiums, Phase 2, the west and east middle blocks' rows: 22 and 23)
+const CLEARED_ZONES = [11, 12, 13, 14, 22, 23];
+/** In the complex's middle row (the west, centre and east blocks) */
+const inComplex = ([x0, z0, x1, z1]: Rect) => z0 >= T1[0] - 1e-6 && z1 <= T1[1] + 1e-6 && (x1 <= T0[1] + 1e-6 || (x0 >= T1[0] - 1e-6 && x1 <= T1[1] + 1e-6) || x0 >= T2[0] - 1e-6);
 /** Every infill building downtown */
-export const INFILL: Infill[] = built.infill;
+export const INFILL: Infill[] = built.infill.filter((f) => !CLEARED_ZONES.includes(Math.floor(f.seed / 100)));
+const keptAlleys = built.alleys.map((a, i) => ({ a, i })).filter(({ a }) => !inComplex(a.box));
 /** Every walk-only alley downtown */
-export const ALLEYS: Alley[] = built.alleys;
-/** The rooftop the GM water tower stands on: a mid-height one on the west side of the Emporium's block, over the cross street */
-export const WATER_TOWER: Infill =
-  [...INFILL].filter((f) => f.h <= 5.7 && f.face === 'w' && f.box[0] < 25 && !NAMED_SHOPS.includes(f.sign!)).sort((p, q) => q.h - p.h)[0] ?? INFILL[0];
+export const ALLEYS: Alley[] = keptAlleys.map(({ a }) => a);
+/**
+ * Bollards across each of the Emporium plaza's mouths (a row of five a mouth, in turn) (docs/emporium-plan.md Phase 1): where a street meets the closed
+ * stretch of a cross street at its crossing, five across it, set in past the sidewalk's width so the people walking
+ * along it keep their way; walkers and bikes through, no car (solid)
+ */
+export const PLAZA_BOLLARDS: Pt[] = (() => {
+  const into = WALK_W + 0.3;
+  const across = [-1.36, -0.68, 0, 0.68, 1.36];
+  const out: Pt[] = [];
+  for (const [i, [a, b]] of Object.entries(CAR_FREE.ns)) {
+    const x = CORE_ROADS[Number(i) - 1];
+    for (const z of [a + LANE + into, b - LANE - into]) for (const k of across) out.push([x + k, z]);
+  }
+  for (const [i, [a, b]] of Object.entries(CAR_FREE.ew)) {
+    const z = CORE_ROADS[Number(i) - 1];
+    for (const x of [a + LANE + into, b - LANE - into]) for (const k of across) out.push([x, z + k]);
+  }
+  // (and across the promenade's two ends, where its sidewalks meet the streets: square across it)
+  for (const d of DIAGONALS.filter((q) => q.walk)) {
+    const L = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]);
+    const [ux, uz] = [(d.to[0] - d.from[0]) / L, (d.to[1] - d.from[1]) / L];
+    // (where its slab is its full width, past the corner its two sidewalks make with the street's kerb: the ring
+    // avenue's kerb at one end, the cross street's at the other, at sqrt 2 times the road's half along it, then half
+    // its width (its slab is the old asphalt's, LANE either side))
+    const ends = [NS_ROADS[0].half * Math.SQRT2 + LANE + into, L - LANE * Math.SQRT2 - LANE - into];
+    for (const t of ends) for (const k of across) out.push([d.from[0] + ux * t - uz * k, d.from[1] + uz * t + ux * k]);
+  }
+  return out;
+})();
+/** The rooftop the GM water tower stood on (Slice Pizza's, by the Emporium): gone with the centre block's rows */
+export const WATER_TOWER: Infill | null = null;
 /** A bollard's footprint: half its width */
 export const BOLLARD_R = 0.1;
 
@@ -503,11 +591,19 @@ export const ALLEY_PIPES: Pt[] = DRESSED.map((d) => d.pipe);
  * Signal tower and the Apartments, and the courtyard lanes the Post office and
  * Drop 001 front onto (each open to the cross street at one end).
  */
-export const LANES: Rect[] = [
+const ALL_LANES: Rect[] = [
   [SEATS['11,0'][0] + BS, SEATS['11,0'][1], SEATS['22,0'][0], SEATS['22,0'][1] + BS],
   [SEATS['0,22'][0], SEATS['0,22'][1] + BS, SEATS['0,11'][0] + BS, SEATS['0,11'][1]],
   [SEATS['22,11'][0], SEATS['22,11'][1] + BS, SEATS['11,22'][0] + BS, SEATS['11,22'][1]],
 ];
+/** (the west and east blocks' lanes went with their landmarks into the side podiums: docs/emporium-plan.md Phase 2) */
+const KEPT_LANES = ALL_LANES.map((r, i) => ({ r, i })).filter(({ r }) => !inComplex(r));
+export const LANES: Rect[] = KEPT_LANES.map(({ r }) => r);
+/**
+ * The plan's names for the alleys and then the lanes (streetplan.ts), as they were before the complex took the middle
+ * row's: each keeps its own (`alley<i>`, counted over every one ever laid), so nothing left is renamed
+ */
+export const ALLEY_IDS: string[] = [...keptAlleys.map(({ i }) => `alley${i}`), ...KEPT_LANES.map(({ i }) => `alley${built.alleys.length + i}`)];
 
 /* ---------- Pocket parks and the hangout square ---------- */
 

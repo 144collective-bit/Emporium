@@ -181,7 +181,7 @@ sets the order (rule 2).
   - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
   - [x] Uptown and Uptown North (2026-11-29: the sky deck; the plaza and Uptown North's square and walks are
         granite already, the roof terraces not walked)
-  - [ ] Westlake and the civic quarter
+  - [x] Westlake and the civic quarter (2026-11-29: no drives off a street; the police yard's gate opens on the ring walk)
   - [ ] Starlight Mall and Palm Court
   - [ ] The Docks
   - [ ] The airport
@@ -234,10 +234,11 @@ sets the order (rule 2).
   airport, the Docks, Lot 9, the air base's gates), petrol stations.
   - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
   - [ ] Sunridge
-  - [ ] Endswood and Aldwyn's Green
-  - [ ] Westlake and the civic quarter
-  - [ ] Car parks and yards (the mall, the stadium, the airport, the Docks,
-        Lot 9, the air base)
+  - [x] Endswood and Aldwyn's Green (2026-11-29: the bungalows' dropped kerbs; Degen's home has its own)
+  - [x] Westlake and the civic quarter (2026-11-29: City Hall's and the courthouse's portico floors; the square is
+        granite; the park's stone is its own plan's)
+  - [x] Car parks and yards (2026-11-29: a dropped kerb at the Docks gate; the mall, Lot 9, the air base and the
+        airport already meet their streets as roads; the stadium's gone)
   - [ ] Everything else (a search of every entrance off a street)
 
 #### R3. Empty open patch (the hunt, 2026-11-24)
@@ -753,3 +754,20 @@ session.)
   then closed unmerged: #309 (Sunridge Phases 7 and 8, another session) had landed with the owner's call that
   Sunridge's driveways stop at the sidewalk (no aprons across it), the kerb a rolled one. Sunridge ticked as settled by
   that. Endswood and Aldwyn's Green next.
+- 2026-11-29, a run by day, pass 5: R2's sweep, Endswood and Aldwyn's Green (the owner's pick: as Sunridge's, the
+  drives stop at the sidewalk, the sidewalk unbroken). council3d.ts: at each bungalow's drive a dropped kerb in pale
+  stone (palette `STONE.cap`) along the kerb over the drive's width and a flare each side, its face dressed, run between
+  the kerb as found at each end (`kerbAhead()`, `onSlab()`); 12 of 18 (the rest have no sidewalk on one side). The
+  semis have door paths, no drives; Degen's home has its dropped kerb already. Lint, typecheck, `npm test` and
+  `test:wide` 2445 of 2445, bootJs 756.9 KB, texFull 4423.3. Shot: a drive from the road. Merged. Westlake next.
+- 2026-11-29, a run by day, pass 6: R2's sweep, Westlake and the car parks and yards. Westlake and the civic quarter
+  have no drives off a street (the police yard's gate opens on the ring walk). Shots of each car park's and yard's way
+  in: the mall's car park meets its loop road, Lot 9's lane runs through its gate, the air base's and the airport's are
+  roads; the Docks gate had the trucks over a full kerb: docksport3d.ts `drawGate()` now lays a dropped kerb in pale
+  stone over the gate's width and a flare each side, its face dressed, the sidewalk unbroken. Lint, typecheck,
+  `npm test` and `test:wide` 2450 of 2450, bootJs 756.9 KB, texFull 3474.9. Merged. Left in R2: "everything else".
+- 2026-11-29, a run by day, pass 7: R1's sweep, Westlake and the civic quarter. The square is granite already and the
+  park's ornate stone is its own plan's (docs/westlake-plan.md); the bare walked floors were City Hall's portico (its
+  podium's top, one flat dark stone) and the courthouse's: cityhall3d.ts `flagstones()` lays each in flags about 0.9 m
+  square, the joints near only, used by flank3d.ts for the courthouse. Lint, typecheck, `npm test` and `test:wide` 2451
+  of 2451, bootJs 756.8 KB, texFull 4284.3. Shots: both porticos. Merged. The mall next.
