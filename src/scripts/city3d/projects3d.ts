@@ -413,6 +413,9 @@ function dish(k: ReturnType<typeof kit>, x: number, y: number, z: number, ry: nu
   k.put(new THREE.CylinderGeometry(0.2, 0.06, 0.06, 10).rotateX(Math.PI / 2 - 0.5).rotateY(ry).translate(x, y + 0.36, z), toon('#e8e2f0'));
 }
 
+/** The paths' joints and the alleys' surface (R1's sweep), the alleys' gully and edges: colours these sites already draw with */
+const JOINT = toon('#3f3a5c');
+const GULLY = toon('#2e2b45');
 /** The lawn round a block's towers: a path from each door to the sidewalk, benches by it (the trees and lamps are the city's) */
 function lawn(b: Batch, towers: Tower[], blk: Rect) {
   // (the yards are concrete now: the paths a lighter, newer concrete)
@@ -425,6 +428,21 @@ function lawn(b: Batch, towers: Tower[], blk: Rect) {
     const [dx, dz] = [t.door.x, t.door.z];
     if (n[0]) k.lbox(Math.min(dx, end), Math.max(dx, end), S, S + 0.012, dz - 0.8, dz + 0.8, path);
     else k.lbox(dx - 0.8, dx + 0.8, S, S + 0.012, Math.min(dz, end), Math.max(dz, end), path);
+    // (the improvement loop's R1 sweep, The Trenches: the path laid in slabs, a joint about every metre across it and
+    // a line down each edge; near only)
+    b.detail(() => {
+      const [a, c] = n[0] ? [Math.min(dx, end), Math.max(dx, end)] : [Math.min(dz, end), Math.max(dz, end)];
+      const m = Math.max(1, Math.round((c - a) / 1.0));
+      for (let j = 1; j < m; j++) {
+        const t = a + ((c - a) * j) / m;
+        if (n[0]) k.lbox(t - 0.015, t + 0.015, S + 0.012, S + 0.017, dz - 0.78, dz + 0.78, JOINT);
+        else k.lbox(dx - 0.78, dx + 0.78, S + 0.012, S + 0.017, t - 0.015, t + 0.015, JOINT);
+      }
+      for (const side of [-1, 1]) {
+        if (n[0]) k.lbox(a, c, S + 0.012, S + 0.017, dz + side * 0.78 - 0.02, dz + side * 0.78 + 0.02, JOINT);
+        else k.lbox(dx + side * 0.78 - 0.02, dx + side * 0.78 + 0.02, S + 0.012, S + 0.017, a, c, JOINT);
+      }
+    });
     // Benches either side of the path, facing it
     b.detail(() => {
       for (const side of [-1, 1]) {
@@ -501,7 +519,18 @@ export function buildProjects(low: boolean) {
         const k = kit(b, WORLD);
         for (const a of l.alleys) {
           const [a0, c0, a1, c1] = a.box;
-          k.lbox(a0, a1, S + 0.004, S + 0.012, c0, c1, toon('#3f3a5c'));
+          k.lbox(a0, a1, S + 0.004, S + 0.012, c0, c1, JOINT);
+          // (R1's sweep: a gully down the alley's middle and a darker edge either side, near only)
+          b.detail(() => {
+            const alongX = a1 - a0 > c1 - c0;
+            const [m0, m1] = alongX ? [(c0 + c1) / 2 - 0.12, (c0 + c1) / 2 + 0.12] : [(a0 + a1) / 2 - 0.12, (a0 + a1) / 2 + 0.12];
+            if (alongX) k.lbox(a0, a1, S + 0.012, S + 0.017, m0, m1, GULLY);
+            else k.lbox(m0, m1, S + 0.012, S + 0.017, c0, c1, GULLY);
+            for (const e of alongX ? [c0 + 0.08, c1 - 0.08] : [a0 + 0.08, a1 - 0.08]) {
+              if (alongX) k.lbox(a0, a1, S + 0.012, S + 0.017, e - 0.05, e + 0.05, GULLY);
+              else k.lbox(e - 0.05, e + 0.05, S + 0.012, S + 0.017, c0, c1, GULLY);
+            }
+          });
           b.detail(() => {
             for (const [x, z] of a.bollards) {
               b.add(new THREE.CylinderGeometry(0.08, 0.09, 0.6, 8).translate(x, S + 0.3, z), INK);
