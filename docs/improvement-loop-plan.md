@@ -179,7 +179,8 @@ sets the order (rule 2).
   Crestmont's terraces and pool decks, Lot 9.
   - [x] Endswood's blocks (J1, parts 1 to 3)
   - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
-  - [ ] Uptown and Uptown North
+  - [x] Uptown and Uptown North (2026-11-29: the sky deck; the plaza and Uptown North's square and walks are
+        granite already, the roof terraces not walked)
   - [ ] Westlake and the civic quarter
   - [ ] Starlight Mall and Palm Court
   - [ ] The Docks
@@ -728,3 +729,8 @@ session.)
   755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
 - 2026-11-29, the owner (a loop run by day, "then keep going"): R1's sweep in Uptown first, then J8b (join the field
   hedges into fields) and R2 (the estates' crossings in paint only), then on down the board.
+- 2026-11-29, a run by day (the owner's "keep going"), pass 1: R1's sweep, Uptown. The only bare walked surface was
+  the sky deck on the spire (one flat decking colour; the plaza and Uptown North's square and walks are granite already,
+  the restaurant terraces aren't walked): highrise3d.ts `skyDeck()` lays it in planks (a joint every 0.3, near only) and
+  runs a dark skirting round the lift house's foot. Lint, typecheck, `npm test`, `test:wide`, bootJs 755.9 KB, texFull
+  4331.6. Shots: on the deck and from above. Merged.

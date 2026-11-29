@@ -152,7 +152,8 @@ keep it up to date when what it describes changes.
     lift house in the middle (`CORE`, `SKYDECK_SOLIDS` in `SOLIDS`), the
     crown's steel ribs leaning in to a lit ring round the mast (`RIBS`, over
     a walker's head) and four viewers (`VIEWERS`); drawn by highrise3d.ts
-    with the spire (`skyDeck()`).
+    with the spire (`skyDeck()`: its floor laid in planks, a dark skirting round the lift house, the improvement
+    loop's R1 sweep).
   - **The street wall** (Phase 7) is highrise.ts's: most towers stand on a
     mid-rise masonry base (`base`: 6 to 12 high, limestone, brick or
     granite, `Masonry`, its band in Uptown's atlas), the shaft rising from
