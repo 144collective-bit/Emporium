@@ -190,3 +190,22 @@ test('the car: a sports car\'s size, a made-up name, a tilt that follows its cli
   const yaw = carYaw(Math.PI);
   assert.ok(Math.abs(Math.cos(yaw)) < 1e-9 && Math.abs(-Math.sin(yaw) + 1) < 1e-9);
 });
+
+test('a kerb is a jolt, never a jump: over a pavement and off it at any speed, at any angle, the car stays down', () => {
+  const w = worldOf(cleanMap({ id: 'kerb', size: [600, 600], streets: [{ kind: 'avenue', pts: [[-250, 0], [250, 0]] }] })!);
+  for (const top of [9, 16, 30])
+    for (const angle of [0.08, 0.3, 0.8, 1.4]) {
+      const fast = { ...t, top, accel: 30 };
+      // Along the avenue, then steered off across its pavement onto the open ground, and back on again
+      const car = newMapCar(-200, 0, 0, 0);
+      let mounted = false;
+      for (let i = 0; i < 60 * 18; i++) {
+        const want = i < 90 ? 0 : i < 600 ? -angle : angle;
+        const turn = Math.atan2(Math.sin(want - car.yaw), Math.cos(want - car.yaw));
+        const ev = stepMapCar(car, { throttle: 1, steer: Math.max(-1, Math.min(1, -turn * 3)), handbrake: false }, fast, DT, w);
+        mounted ||= !!car.kerb;
+        assert.ok(!ev.launched && !car.air, `at ${top} tiles/s, ${angle} off the road's line: in the air at ${car.x.toFixed(0)}, ${car.z.toFixed(1)}`);
+      }
+      assert.ok(mounted, `it went over the pavement (at ${top}, ${angle})`);
+    }
+});

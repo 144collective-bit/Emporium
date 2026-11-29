@@ -699,6 +699,16 @@ move the streets); about fourteen junctions lie under the motorway's deck
 and can't be seen from above; one slip's mouth runs over the end of a
 neighbouring crossing (`ring-off-south-port`).
 
+## Kerbs (the owner, 2026-11-29)
+
+"Stop the car jumping when I hit curbs." At the map cities' faster pace a
+kerb's rise over one step's run is as gentle as a ramp's, so it was counted
+as a climb and the next step threw the car into the air. Going onto or off
+a pavement is now always a jolt (`MapCar.kerb` in mapdrive.ts: the step
+that changes it gives no upward speed), at any speed and any angle; ramps,
+banks and the jumps are as they were. `tests/mapdrive.test.ts` drives over
+kerbs at three speeds and four angles.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

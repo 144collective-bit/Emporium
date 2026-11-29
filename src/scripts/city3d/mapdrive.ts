@@ -46,6 +46,8 @@ export interface MapCar extends CarState {
   air: boolean;
   /** The road under it, by its street's id ('' on open ground or in the air) */
   on: string;
+  /** Up on a pavement (a kerb up from its road) */
+  kerb?: boolean;
   /** Where it last stood on a road: where the water puts it back */
   last: { x: number; z: number; y: number; yaw: number };
 }
@@ -122,7 +124,10 @@ export function stepMapCar(car: MapCar, inp: DriveInput, t: DriveTune, dt: numbe
       ev.launched = true;
     } else {
       const run = Math.hypot(car.x - px, car.z - pz);
-      car.vy = Math.abs(sup.y - car.y) <= run * SLOPE_MAX + 1e-6 ? Math.min(VY_MAX, Math.max(-VY_MAX, climb)) : 0;
+      // (up or down a kerb is a jolt, however fast it's taken: at speed a kerb's rise over a step's run is as gentle
+      // as a ramp's, and counted as a climb it threw the car into the air)
+      const kerbed = !!sup.road?.walk !== !!car.kerb;
+      car.vy = !kerbed && Math.abs(sup.y - car.y) <= run * SLOPE_MAX + 1e-6 ? Math.min(VY_MAX, Math.max(-VY_MAX, climb)) : 0;
       car.y = sup.y;
     }
   }
@@ -142,6 +147,7 @@ export function stepMapCar(car: MapCar, inp: DriveInput, t: DriveTune, dt: numbe
     }
   }
   car.on = car.air || !sup.road ? '' : sup.road.id;
+  if (!car.air) car.kerb = !!sup.road?.walk;
   if (!car.air) {
     if (sup.road) car.last = { x: car.x, z: car.z, y: car.y, yaw: car.yaw };
     else if (world.roads.wet(car.x, car.z)) {
