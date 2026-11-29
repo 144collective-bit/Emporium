@@ -20,7 +20,7 @@ lines and coloured notes, no writing. Nothing threatening.
 
 ## Phases
 
-1. **The den as a degen dungeon.** *In progress.* homerooms.ts `BASEMENT` re-laid: the bar, its
+1. **The den as a degen dungeon.** *Built, signed off by the owner (2026-11-29), live.* homerooms.ts `BASEMENT` re-laid: the bar, its
    shelf, its stools and the plant gone; **the CPU cage** in the south-west corner (`cage`: steel mesh along its north
    and east sides, the way in at its north-east corner; two open racks against the west wall inside, `rack`), **the
    hardware bench** along the east wall south of the den's steps' foot (`bench`) with its stool (`stool`), the old
@@ -31,7 +31,7 @@ lines and coloured notes, no writing. Nothing threatening.
    glow, the tower's, the fridge's, the chair's strip, the den's steps' cyan strip all gone); **mood light**: bare
    bulbs on flex, a desk lamp, the bench's magnifier lamp, the screens' glow, the racks' small lights. **The posters
    and boards** (`denPosters()`): one baked atlas of made-up art on one mesh, shown only while the camera is down in
-   the den (as `denCharts()`), so the house's draw calls elsewhere don't change.
+   the den (as `denCharts()`), so the house's draw calls elsewhere don't change. Shots: `docs/interior-shots/den-1.webp`.
 2. **The stair showpiece.** Floating walnut treads, a glass balustrade with a brass rail, soft light under each tread;
    the den's steps in the den's new look.
 3. **Light and mood through the house.** Warm lamp pools, coves round the ceilings, lower light at night.
