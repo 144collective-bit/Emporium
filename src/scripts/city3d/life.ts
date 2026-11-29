@@ -20,7 +20,7 @@ import { heightAt, onHills, riseAlong } from './terrain';
 import { WATER_Y } from './river';
 import { DECK_Y as BOARDWALK_Y, STROLL, boatZ } from './waterfront';
 import { JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseOf, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
-import { BAR, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
+import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
 import { BIKES, type BikeId } from './mybike';
 import { DRIVER_SCALE } from './carinside';
 import { riderRoot } from './acts';
@@ -591,7 +591,8 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   // (an indicator lens: 0.04 tall, 0.1 wide, bigger than an ink outline)
   const LENS = new THREE.Vector3(1, 0.57, 0.67);
   // The patrol cars' light bars: a lens lit over each dark one, a touch bigger (cars.ts `BAR`)
-  const BAR_SCALE = new THREE.Vector3((BAR.w + 0.012) / 0.03, (BAR.h + 0.01) / 0.07, (BAR.d + 0.012) / 0.15).multiplyScalar(CAR_SCALE);
+  const BAR_LEAN = barLean();
+  const BAR_SCALE = new THREE.Vector3((BAR.w + 0.012) / 0.03, (BAR.h + 0.01) / 0.07, ((BAR.d + 0.012) * barLean()) / 0.15).multiplyScalar(CAR_SCALE);
   const BAR_COL = [new THREE.Color('#3d6bff').multiplyScalar(1.5), new THREE.Color('#e219e5').multiplyScalar(1.4)];
   scene.add(fx(head), fx(tail));
 
@@ -897,8 +898,16 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
     for (const f of fleets.values()) f.front.length = f.back.length = 0;
     let hi = 0;
     let ti = 0;
-    const lamp = (mesh: THREE.InstancedMesh, i: number, at: THREE.Matrix4, p: readonly number[] | null, col?: THREE.Color, scale?: THREE.Vector3) => {
-      mesh.setMatrixAt(i, p ? L.multiplyMatrices(at, scale ? T.compose(T0.set(p[0], p[1], p[2]), Q0, scale) : T.makeTranslation(p[0], p[1], p[2])) : NONE);
+    const QY = new THREE.Quaternion();
+    const UP_Y = new THREE.Vector3(0, 1, 0);
+    const lamp = (mesh: THREE.InstancedMesh, i: number, at: THREE.Matrix4, p: readonly (number | undefined)[] | null, col?: THREE.Color, scale?: THREE.Vector3) => {
+      // (a lamp on a bowed nose or tail is turned to face out of it: cars.ts `Spot`)
+      if (p) {
+        if (scale) T.compose(T0.set(p[0]!, p[1]!, p[2]!), p[3] ? QY.setFromAxisAngle(UP_Y, p[3]) : Q0, scale);
+        else if (p[3]) T.makeRotationY(p[3]).setPosition(p[0]!, p[1]!, p[2]!);
+        else T.makeTranslation(p[0]!, p[1]!, p[2]!);
+      }
+      mesh.setMatrixAt(i, p ? L.multiplyMatrices(at, T) : NONE);
       if (col) mesh.setColorAt(i, col);
     };
     vehicles.forEach((v, idx) => {
@@ -1012,7 +1021,7 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
         const lit = barLit(t, v.seed);
         for (const k of [0, 1] as const) {
           const i = nVeh * PER_CAR + v.bar * 2 + k;
-          if (lit === k + 1) lamp(tail, i, M, [BAR.x * CAR_SCALE, BAR.y * CAR_SCALE, (k ? 1 : -1) * BAR.z * CAR_SCALE], BAR_COL[k], BAR_SCALE);
+          if (lit === k + 1) lamp(tail, i, M, [BAR.x * CAR_SCALE, BAR.y * CAR_SCALE, (k ? 1 : -1) * BAR.z * BAR_LEAN * CAR_SCALE], BAR_COL[k], BAR_SCALE);
           else tail.setMatrixAt(i, NONE);
         }
       }

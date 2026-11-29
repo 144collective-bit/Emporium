@@ -27,7 +27,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BLACKOUT, GLASS, bodyShape, build, carGeometry, carMaterials, clip, extrude, inset, merge, wheelGeometry, wheelSpots, type Car } from './cars';
+import { BLACKOUT, GLASS, bodyShape, build, cabinLine, cabinRoundOf, carGeometry, carMaterials, clip, extrude, glassTops, merge, roundSegs, sculpt, solids, topAt, wheelGeometry, wheelSpots, type Car } from './cars';
 import { IN_CAR as DRIVER_SCALE, INTERIORS, hollowFrom, hollowTo, type Interior } from './carinside';
 import type { CarSpec } from './carspec';
 import { CALIPER, brakes, caliperGeometry, inward, paintAll } from './carparts';
@@ -57,13 +57,10 @@ const DASH_LIGHT = '#ff5ad8';
 const MIRROR_SKY = '#a9c8ea';
 const MIRROR_ROAD = '#5e6070';
 
-/** The cabin's rounding (cars.ts builds every model but the bus with it) */
-const CABIN_ROUND = 0.055;
-
 /** The lower body's outline as a polygon (its arches as arcs of points) */
 function bodyPoly(s: CarSpec): V2[] {
   return bodyShape(s)
-    .getPoints(8)
+    .getPoints(10)
     .map((v): V2 => [v.x, v.y]);
 }
 const shape = (poly: V2[]) => new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -143,10 +140,10 @@ function triangles(g: THREE.BufferGeometry, keep: (a: THREE.Vector3, b: THREE.Ve
 }
 
 /**
- * The triangles `on` picks cut at each x in `cuts` (a fan for each piece; every attribute carried across in a
+ * The triangles `on` picks cut at each x in `cuts` (or each y or z: `axis` 1 or 2; a fan for each piece; every attribute carried across in a
  * straight line): a strip along the side (a chrome line, a crease, a stripe) then comes away with the door
  */
-function splitAt(g: THREE.BufferGeometry, cuts: number[], on: (p: THREE.Vector3) => boolean) {
+function splitAt(g: THREE.BufferGeometry, cuts: number[], on: (p: THREE.Vector3) => boolean, axis = 0) {
   const src = g.index ? g.toNonIndexed() : g;
   const names = Object.keys(src.attributes);
   const sizes = names.map((k) => src.attributes[k].itemSize);
@@ -174,8 +171,8 @@ function splitAt(g: THREE.BufferGeometry, cuts: number[], on: (p: THREE.Vector3)
             for (let j = 0; j < poly.length; j++) {
               const a = poly[j];
               const b = poly[(j + 1) % poly.length];
-              const fa = (a[at][0] - c) * dir;
-              const fb = (b[at][0] - c) * dir;
+              const fa = (a[at][axis] - c) * dir;
+              const fb = (b[at][axis] - c) * dir;
               if (fa >= 0) kept.push(a);
               if ((fa >= 0) !== (fb >= 0)) kept.push(mix(a, b, fa / (fa - fb)));
             }
@@ -198,14 +195,16 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
   const h0 = hollowFrom(s, n);
   const h1 = hollowTo(s);
   const mid: V2 = [(rb[0] + fb[0] + rr[0] + fr[0]) / 4, (rb[1] + fb[1] + rr[1] + fr[1]) / 4];
-  const model = bare ? build(s.id, false, bare) : carGeometry(s.id, { wheels: false, own: true });
+  // (square on its side outline: cut up as it's drawn, then bent into its shape with everything else, below)
+  const model = build(s.id, false, bare, false, true);
+  const CABIN_ROUND = cabinRoundOf(s);
 
   // The paint: the model's own, less its first two pieces (the body's and the cabin's solids)
-  const solids = extrude(bodyShape(s), s.W, 0.04).attributes.position.count + extrude(shape(s.cabin), cw, CABIN_ROUND).attributes.position.count;
+  const [bodySolid, cabinSolid] = solids(s);
   const rest = new THREE.BufferGeometry();
   for (const k of Object.keys(model.paint.attributes)) {
     const a = model.paint.attributes[k];
-    rest.setAttribute(k, new THREE.BufferAttribute(a.array.slice(solids * a.itemSize), a.itemSize));
+    rest.setAttribute(k, new THREE.BufferAttribute(a.array.slice((bodySolid.attributes.position.count + cabinSolid.attributes.position.count) * a.itemSize), a.itemSize));
   }
   // The front doors (vehicle plan Phases 2 and 3, carride.ts swings them): each side cut at the door's seams,
   // everything from its sill up between them its own piece (`doors[0]` the driver's, on the left; `doors[1]` the
@@ -227,41 +226,76 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
   };
   const paints: THREE.BufferGeometry[] = [];
   share(rest, (i) => (i < 0 ? paints : doors[i].paints));
-  const body = bodyPoly(s);
   const piece = (poly: V2[], depth: number, round: number, z = 0, to = paints) => {
     if (poly.length < 3 || Math.abs(area(poly)) < 1e-4) return;
-    // (a thin piece, the sill under the door, rounds less: rounded as much as the rest it would turn inside out)
+    // (a thin piece rounds less: rounded as much as the rest it would turn inside out)
     const ys = poly.map(([, y]) => y);
     const xs = poly.map(([x]) => x);
     const thin = Math.min(Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs));
-    to.push(extrude(shape(poly), depth, Math.min(round, thin * 0.25)).translate(0, 0, z));
+    to.push(extrude(shape(poly), depth, Math.min(round, thin * 0.25), 1, round > 0 ? roundSegs() : 1).translate(0, 0, z));
   };
-  // The nose and the tail solid, the sides between them as skins
-  piece(clip(body, ([x]) => x - h1), s.W, 0.04);
-  piece(clip(body, ([x]) => h0 - x), s.W, 0.04);
-  const between = clip(clip(body, ([x]) => x - h0), ([x]) => h1 - x);
+  // The body: the model's own solid, its rounded shoulders and sills with it, cut open. The nose and the tail stay
+  // whole (a wall closing each towards the cabin); between them only its skin is kept, `SKIN` deep, cut at the doors'
+  // seams and their sills (a clean cut: the seams' dark lines lie over it)
   const SKIN = 0.1;
-  for (const [i, side] of SIDES.entries())
-    for (const [a, b, door] of spans) {
-      const z = side * (s.W / 2 - SKIN / 2);
-      const part = cut(between, a, b);
-      if (!door) piece(part, SKIN, 0.04, z);
-      else {
-        piece(clip(part, ([, y]) => D!.y0 - y), SKIN, 0.04, z);
-        piece(clip(part, ([, y]) => y - D!.y0), SKIN, 0.04, z, doors[i].paints);
+  const zin = s.W / 2 - SKIN;
+  const everywhere = () => true;
+  const inSkin = (p: THREE.Vector3) => Math.abs(p.z) > zin - 1e-4;
+  let skin = splitAt(splitAt(bodySolid, [h0, h1], everywhere), [-zin, zin], everywhere, 2);
+  if (D) skin = splitAt(splitAt(skin, [D.back, D.hinge], inSkin), [D.y0], inSkin, 1);
+  const cen = new THREE.Vector3();
+  const mid3 = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => cen.copy(a).add(b).add(c).divideScalar(3);
+  /** Which door a piece of the skin is (by its middle: the cuts are clean), or -1; -2 for what the hollow takes away */
+  const skinOf = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+    const m = mid3(a, b, c);
+    if (m.x > h0 && m.x < h1 && Math.abs(m.z) < zin) return -2;
+    return D && Math.abs(m.z) > zin && m.x > D.back && m.x < D.hinge && m.y > D.y0 ? (m.z < 0 ? 0 : 1) : -1;
+  };
+  paints.push(triangles(skin, (a, b, c) => skinOf(a, b, c) === -1));
+  if (D) for (const i of [0, 1]) doors[i].paints.push(triangles(skin, (a, b, c) => skinOf(a, b, c) === i));
+  /** A flat piece across the car at x: `pts` its outline (z, y), facing along +x or -x */
+  const across = (x: number, pts: V2[], facing: number, to = paints) => {
+    const g = new THREE.ShapeGeometry(shape(pts.map(([z, y]): V2 => [-facing * z, y])));
+    to.push(g.rotateY((facing * Math.PI) / 2).translate(x, 0, 0));
+  };
+  /** Where the body's underside is at x: over a wheel's arch there, else its floor */
+  const under = (x: number) => Math.max(s.clr, ...s.axles.map((ax) => (Math.abs(x - ax) < s.r + 0.04 ? s.r + Math.sqrt((s.r + 0.04) ** 2 - (x - ax) ** 2) : 0)));
+  // The walls closing the nose and the tail (inside the rounding of the shoulders)
+  for (const [x, facing] of [[h1, -1], [h0, 1]] as const) {
+    if (Math.abs(x) > s.L / 2 - 0.06) continue;
+    const y0 = under(x);
+    const y1 = topAt(s, x) - 0.02;
+    if (y1 - y0 > 0.03) across(x, [[-(s.W / 2 - 0.03), y0], [s.W / 2 - 0.03, y0], [s.W / 2 - 0.03, y1], [-(s.W / 2 - 0.03), y1]], facing);
+  }
+  // The doors' edges and the jambs they shut against (the skin's section at each seam), the sill's top under each
+  if (D)
+    for (const [i, side] of SIDES.entries()) {
+      const zo = s.W / 2 - 0.003;
+      const section = (x: number, y0: number): V2[] => {
+        const yt = topAt(s, x) - 0.003;
+        return [[zin, y0], [zo, y0], [zo, yt - 0.055], [zo - 0.014, yt - 0.016], [zo - 0.052, yt], [zin, yt]].map(([z, y]): V2 => [side * z, y]);
+      };
+      for (const [x, facing] of [[D.back, -1], [D.hinge, 1]] as const) {
+        across(x + facing * -0.002, section(x, D.y0), facing, doors[i].paints);
+        across(x + facing * 0.002, section(x, Math.max(D.y0, under(x))), -facing);
       }
+      const top = new THREE.PlaneGeometry(D.hinge - D.back, SKIN - 0.004).rotateX(-Math.PI / 2).translate((D.hinge + D.back) / 2, D.y0 - 0.002, side * (s.W / 2 - SKIN / 2 - 0.002));
+      paints.push(top);
     }
-  // The cabin: solid behind the hollow (a van's load space), its walls round it, the roof over it
-  piece(clip(s.cabin, ([x]) => h0 - x), cw, CABIN_ROUND);
+  // The cabin: solid behind the hollow (a van's load space); round the hollow the model's own rounded edges (the
+  // roof's skin and its turn down into the pillars and the walls), flat walls inside them with the windows cut out,
+  // and the roof's own thickness under its skin
+  const line = cabinLine(s);
+  piece(clip(line, ([x]) => h0 - x), cw, CABIN_ROUND);
   const x0s = Math.min(...s.panes.map(([a]) => a)) - 0.03;
   const x1s = Math.max(...s.panes.map(([, b]) => b)) + 0.03;
-  const frame = inset(s.cabin, CABIN_ROUND + 0.012);
+  const frame = cabinLine(s, CABIN_ROUND + 0.012);
   let band = clip(clip(frame, ([x]) => x - Math.max(x0s, h0 + 0.01)), ([x]) => x1s - x);
   if (s.sill !== undefined) band = clip(band, ([, y]) => y - (s.sill! - 0.03));
-  const wall = clip(s.cabin, ([x]) => x - h0);
+  const wall = clip(cabinLine(s, [CABIN_ROUND, CABIN_ROUND, CABIN_ROUND, 0]), ([x]) => x - h0);
   const WALL = 0.03;
-  const r0: V2 = h0 > rr[0] ? [h0, rr[1] + ((h0 - rr[0]) / (fr[0] - rr[0])) * (fr[1] - rr[1])] : rr;
   const ROOF = 0.045;
+  const roofLine = (x: number) => rr[1] + ((x - rr[0]) / (fr[0] - rr[0])) * (fr[1] - rr[1]);
   /** Where a cut through the window band leaves a pillar of the door's frame (either side of the cut) */
   const E = 0.02;
   /** A wall with the windows' band cut out of it */
@@ -271,19 +305,35 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
     if (hole.length >= 3 && Math.abs(area(hole)) > 1e-4) sh.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
     to.push(new THREE.ExtrudeGeometry(sh, { depth: WALL, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, z));
   };
-  // (the door's under the roof's slab, which stays)
-  const underRoof = ([x, y]: V2) => rr[1] + ((x - rr[0]) / (fr[0] - rr[0])) * (fr[1] - rr[1]) - ROOF - 0.004 - y;
   if (wall.length >= 3)
     for (const [i, side] of SIDES.entries())
-      for (const [a, b, door] of spans) {
-        const part = cut(wall, a, b);
-        wallPiece(door ? clip(part, underRoof) : part, cut(band, a + (a > -9 ? E : 0), b - (b < 9 ? E : 0)), side > 0 ? cw / 2 - WALL : -cw / 2, door ? doors[i].paints : paints);
-      }
-  piece([r0, fr, [fr[0], fr[1] - ROOF], [r0[0], r0[1] - ROOF]], cw, 0.02);
-  // Pillars along the windscreen and the rear window, from the walls in to the glass's frame
+      for (const [a, b, door] of spans) wallPiece(cut(wall, a, b), cut(band, a + (a > -9 ? E : 0), b - (b < 9 ? E : 0)), side > 0 ? cw / 2 - WALL : -cw / 2, door ? doors[i].paints : paints);
+  // The rounded edges: the cabin's solid less its flat sides, its underside, what's behind the hollow, and the
+  // openings of the windscreen and the rear window (their frames and glass go there)
+  const tops = glassTops(s);
+  const onLine = (p: THREE.Vector3, a: V2, b: V2) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    const t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / (len * len);
+    return t > -0.01 && t < 1.01 && Math.abs((p.x - a[0]) * -dy + (p.y - a[1]) * dx) / len < 0.003;
+  };
+  const core = (p: THREE.Vector3) => Math.abs(p.z) < cw / 2 - CABIN_ROUND + 1e-4;
+  const nrm = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const hoop = triangles(h0 > rb[0] + 0.01 ? splitAt(cabinSolid, [h0], everywhere) : cabinSolid, (a, b, c) => {
+    if (mid3(a, b, c).x < h0) return false;
+    if (Math.abs(a.z) > cw / 2 - 1e-4 && Math.abs(b.z) > cw / 2 - 1e-4 && Math.abs(c.z) > cw / 2 - 1e-4) return false;
+    if (nrm.subVectors(b, a).cross(e1.subVectors(c, a)).normalize().y < -0.3) return false;
+    const opening = (p: V2, q: V2) => core(a) && core(b) && core(c) && onLine(a, p, q) && onLine(b, p, q) && onLine(c, p, q);
+    return !(opening(fr, fb) || (!!s.rearGlass && opening(rr, rb)));
+  });
+  paints.push(hoop);
+  piece(clip(clip(cabinLine(s, 0.006), ([x, y]) => y - (roofLine(x) - ROOF)), ([x]) => x - h0), cw - 0.07, 0);
+  // Pillars along the windscreen and the rear window, inside the rounded edges, from the walls in to the glass's frame
   for (const side of [-1, 1]) {
-    paints.push(bar(fb, fr, 0.06, 0.04, side * (cw / 2 - 0.035), 0.012, mid));
-    if (s.rearGlass && h0 < rr[0]) paints.push(bar(rb, rr, 0.06, 0.04, side * (cw / 2 - 0.035), 0.012, mid));
+    paints.push(bar(fb, tops.screen, 0.05, 0.04, side * (cw / 2 - 0.05), -0.012, mid));
+    if (s.rearGlass && h0 < rr[0]) paints.push(bar(rb, tops.rear, 0.05, 0.04, side * (cw / 2 - 0.05), -0.012, mid));
   }
 
   // The detail: the model's own, less what lay in the windows (the glass moves to its own mesh; the dark
@@ -320,7 +370,7 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
   const dark = (g: THREE.BufferGeometry) => details.push(paintAll(g, BLACKOUT));
   // The band round the side windows with the panes cut out of it (cut at the doors' seams, a pillar of their
   // frames either side of each cut), and the side glass, cut there too
-  const inner = inset(s.cabin, CABIN_ROUND + 0.035);
+  const inner = cabinLine(s, CABIN_ROUND + 0.035);
   const panes = s.panes.map(([x0, x1]) => {
     const poly = cut(inner, x0, x1);
     return s.sill !== undefined ? clip(poly, ([, y]) => y - s.sill!) : poly;
@@ -347,30 +397,33 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
       }
     }
   // The windscreen's and the rear window's frames
-  dark(framePane(fr, fb, cw - CABIN_ROUND * 2 + 0.02, cw - CABIN_ROUND * 2 - 0.06, mid, 0.03, 0.07, 0.012));
-  if (s.rearGlass) dark(framePane(rb, rr, cw - CABIN_ROUND * 2 + 0.02, cw - CABIN_ROUND * 2 - 0.06, mid, 0.03, 0.07, 0.012));
+  dark(framePane(tops.screen, fb, cw - CABIN_ROUND * 2 + 0.02, cw - CABIN_ROUND * 2 - 0.06, mid, 0.03, 0.07, 0.012));
+  if (s.rearGlass) dark(framePane(rb, tops.rear, cw - CABIN_ROUND * 2 + 0.02, cw - CABIN_ROUND * 2 - 0.06, mid, 0.03, 0.07, 0.012));
   // The glass, merged (positions and normals only)
   const glassOf = (bits: THREE.BufferGeometry[]) => {
     const g = bits.length ? mergeGeometries(bits)! : new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    sculpt(s, g);
     g.computeVertexNormals();
     return g;
   };
   const inside = insideOf(s, n, h0, h1);
   // A door's pieces, about its hinge: at its front seam, on the outside of the skin
   const hinge = (g: THREE.BufferGeometry, side: number) => g.translate(-D!.hinge, 0, (-side * s.W) / 2);
+  // Everything bent into the model's shape together (cars.ts `sculpt()`): the doors before they go to their hinges
+  sculpt(s, inside.all);
   return {
-    paint: merge(paints, false)!,
-    detail: merge(details, true)!,
+    paint: sculpt(s, merge(paints, false)!, true),
+    detail: sculpt(s, merge(details, true)!),
     glass: glassOf(glassBits),
     inside,
     wheel: mergeGeometries([stripColour(wheelGeometry(s)), ...brakes(s, low, false).map(stripColour)].map(withColour))!,
     doors:
       D &&
       doors.map((d, i) => ({
-        paint: hinge(merge(d.paints, false)!, SIDES[i]),
-        detail: hinge(merge(d.details, true)!, SIDES[i]),
+        paint: hinge(sculpt(s, merge(d.paints, false)!, true), SIDES[i]),
+        detail: hinge(sculpt(s, merge(d.details, true)!), SIDES[i]),
         glass: hinge(glassOf(d.glass), SIDES[i]),
-        inside: inside.doors[i] && hinge(inside.doors[i]!, SIDES[i]),
+        inside: inside.doors[i] && hinge(sculpt(s, inside.doors[i]!), SIDES[i]),
       })),
   };
 }

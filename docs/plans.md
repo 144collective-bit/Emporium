@@ -88,7 +88,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
-| [vehicle-plan](vehicle-plan.md) | Phases 0–9 built |
+| [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design) built 2026-11-29, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
 | [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
 | [weapons-plan](weapons-plan.md) | Phases 1–2 built |

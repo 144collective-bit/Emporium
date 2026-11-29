@@ -25,7 +25,7 @@
  * materials and texture, the glow) goes when it does.
  */
 import * as THREE from 'three';
-import { BLACKOUT, Parts, carMaterials, extrude, merge, type Car } from './cars';
+import { BLACKOUT, Parts, carMaterials, extrude, merge, sculpt, type Car } from './cars';
 import type { CarSpec } from './carspec';
 import { INTERIORS } from './carinside';
 import { FONT_DISPLAY, fx, glowTex, lit, liveTex, neon, unlit } from './kit';
@@ -40,7 +40,8 @@ const SIDEWALL = '#3e3a4c';
 const DARK = '#14121f';
 const ROUNDEL = '#f3f2f7';
 
-const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+// (one that runs across the car is cut into strips, so it bends round the nose and the tail with the body: cars.ts `sculpt()`)
+const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d, 1, 1, d > 0.3 ? Math.ceil(d / 0.22) : 1).translate(x, y, z);
 
 /* ---------- Wheels ---------- */
 
@@ -158,7 +159,9 @@ export function kitParts(s: CarSpec, l: CarLook) {
       p.detail(box(0.045, up + 0.02, 0.035, x + 0.02, sp.y + up / 2 - 0.02, z * sp.w * 0.3), TRIM);
     }
   }
-  return { paint: merge(p.paints, false), detail: merge(p.details, true) };
+  // (bent into the model's shape with the body they sit on)
+  const [paint, detail] = [merge(p.paints, false), merge(p.details, true)];
+  return { paint: paint && sculpt(s, paint), detail: detail && sculpt(s, detail) };
 }
 
 /* ---------- The livery ---------- */

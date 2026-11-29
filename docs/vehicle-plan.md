@@ -679,6 +679,67 @@ Asked before planning (2026-10-28):
     plane's. Boot cost: 2.6 KB (659.9 of 670 KB): aircraft.ts and
     airframe.ts are in the boot with the airport.
 
+### Phase 10: a more realistic design (built, 2026-11-29; the owner's review to come)
+
+The owner's ask ("improve the vehicles to have a more realistic design"),
+and the picks: your cars first (the traffic takes the same bodies), the
+body's shape, fine detail and proportions, **still in the ink style**
+(outlines and flat toon shading; no glossy paint or reflections), all the
+models in one go.
+
+- **The shape.** A model is still drawn square on its side outline
+  (`top`, `cabin`), so everything measured from it holds; then:
+  - *From the side* the outline's corners are rounded (`profile()`,
+    `cabinLine()`; `SHAPE` holds each model's rounding): the nose turns
+    into the bonnet, the roof into the windscreen and the rear window, the
+    chin tucks under. `topAt()` reads the rounded line, `deck()` is the
+    stretch a stripe or a shut line lies along, `glassTops()` where the
+    glass stops short of the roof's rounded corners.
+  - *The long edges* (shoulders, sills, roof) are rounded in three steps
+    (`BODY_ROUND`, `roundSegs()`; two on phones) and shaded as curves
+    (`sculpt(..., true)`: the normals run together across soft edges, the
+    flat of a door stays flat).
+  - *In plan and from the front* the whole model is bent (`warpOf()`,
+    `sculpt()`): the nose and the tail bow round past the wheels (their
+    corners back and in, their faces leaning back over the bumpers), and
+    the cabin leans in from the window line to the roof (the tumblehome).
+    Nothing between the arches under the window line moves, so the wheels,
+    the hinges, the seats and the springs stay as measured
+    (`tests/carshape.test.ts`). The lamps' spots go with it, each turned
+    to face out of its corner (`Spot`'s yaw: createCar and life.ts's
+    `lamp()`); the patrol car's lit lenses too (`barLean()`).
+  - *Your own car's shell* (carcabin.ts) is cut out of the same rounded
+    solid (`solids()`), not built again in slabs: the skin split at the
+    doors' seams and sills, walls closing the nose and the tail, the
+    doors' edges and jambs, the cabin's rounded edges (roof, pillars) over
+    flat walls; everything bent together at the end, the doors before they
+    go to their hinges. The garage's kit (carstyle.ts) is bent with it.
+- **Proportions.** The roofs came down to what he needs sat inside (head
+  room about 0.1 to 0.15 where it was up to 0.33: the hatch 0.95 to 0.87,
+  the Cruiser and the Patrol 0.89 to 0.85, the Hauler 1.13 to 1.04, the van
+  1.27 to 1.22, the Street Thunder 0.89 to 0.85, the Boulevardier 0.94 to
+  0.88, the Glow Pod 0.97 to 0.9, the Exec and the limo to 0.86, the Mud
+  Buster 1.4 to 1.3; the Big Rover lower all round, its body 0.84 to 0.77,
+  its roof 1.32 to 1.12, its clearance 0.24 to 0.2, its seat 0.51 to
+  0.47); the tyres about a quarter narrower (a hatch's 0.2 to 0.15); the
+  lamps sit on the faces of the nose and the tail (`lightY`), not over
+  their top edges. Lengths, widths, wheelbases and wheel sizes are as they
+  were (the lanes, the parking and the collisions read them).
+- **Detail.** Bumpers in the body's colour with a dark intake (the working
+  models keep plain black: `BUMPERS`), wing mirrors shaped as wedges; in
+  the fine-detail chunk: wipers at rest, the brake lamp across the top of
+  the rear window, the doors' bottom edges, reflectors, reversing lamps, an
+  aerial fin, a running light under a slim lamp and a divider in a wide
+  one (desktops).
+- **Cost.** No draw calls more. A traffic model is about 5,600 triangles
+  with its fine detail (3,400 before), yours fitted out about 9,400
+  (6,000); building all eighteen takes about half as long again. Phones
+  get the lighter rounding. The boot's size: see `npm run budget`.
+- **Left for the owner's review:** the look itself, model by model; the
+  far forms (`farCarGeometry()`) are still the straight outlines; the
+  bikes, karts, boat and aircraft are untouched (the owner's pick: cars
+  first).
+
 ## Decided (the owner left these to Claude, 2026-10-28)
 
 1. **Names, prices and levels** (made up; none is a real make or model):
