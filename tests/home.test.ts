@@ -824,7 +824,6 @@ test('the basement (docs/compound-plan.md Phase 4): his trading den under the ho
   }
   const reach = (x: number, z: number, r: number) => [...seen].some((k) => { const [px, pz] = at(...(k.split(',').map(Number) as [number, number])); return Math.hypot(px - x, pz - z) < r; });
   for (const u of BASEMENT) {
-    if (u.kind === 'barshelf') continue;
     const [x0, z0, x1, z1] = u.rect;
     assert.ok(reach((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 0.5), `${u.kind} can't be walked up to`);
   }
@@ -1058,6 +1057,28 @@ test('the polish round (docs/interior-plan.md, 2026-11-28): the tall things on e
     assert.ok(tall.length > 0, `something tall on the ${lv} floor`);
     for (const f of list) assert.equal(isBox(f), f.h >= 0.8, `${f.kind} on the ${lv} floor`);
   }
-  // (the den's bar's shelf among them: the camera sank into it at the den's steps' foot)
-  assert.ok(BASEMENT.some((f) => f.kind === 'barshelf' && f.h >= 0.8));
+  // (the den's racks and its cage's mesh among them, docs/den-plan.md)
+  assert.ok(BASEMENT.some((f) => f.kind === 'rack' && f.h >= 0.8) && BASEMENT.some((f) => f.kind === 'cage' && f.h >= 0.8));
+});
+
+test('the degen dungeon (docs/den-plan.md Phase 1): the bar gone, the CPU cage in the south-west corner with its way in, the racks in it, the hardware bench clear of the den\'s steps\' foot', () => {
+  const kinds = BASEMENT.map((u) => u.kind);
+  for (const gone of ['bar', 'barshelf', 'stools', 'plant']) assert.ok(!kinds.includes(gone as never), `the ${gone} gone`);
+  const [rx0, rz0, rx1, rz1] = ROOM;
+  const cage = BASEMENT.filter((u) => u.kind === 'cage').map((u) => u.rect);
+  const racks = BASEMENT.filter((u) => u.kind === 'rack').map((u) => u.rect);
+  assert.equal(cage.length, 2);
+  assert.equal(racks.length, 2);
+  // (its corner: from the west wall to the east side's mesh, from the north side's mesh to the back wall)
+  const east = cage.find((r) => r[3] - r[1] > r[2] - r[0])!;
+  const north = cage.find((r) => r !== east)!;
+  assert.ok(Math.abs(north[0] - rx0) < 1e-9 && Math.abs(east[3] - rz1) < 1e-9, 'in the south-west corner');
+  assert.ok(east[0] - north[2] >= 0.6, 'its way in, at the north side\'s east end');
+  for (const r of racks) assert.ok(r[0] >= rx0 - 1e-9 && r[2] <= east[0] && r[1] >= north[3] && r[3] <= rz1 + 1e-9, 'the racks inside it');
+  // The bench along the east wall, south of the steps' foot with room to come off them
+  const bench = BASEMENT.find((u) => u.kind === 'bench')!.rect;
+  assert.ok(Math.abs(bench[2] - rx1) < 1e-9 && bench[1] - STAIR.well[3] >= 1.2, 'clear of the steps\' foot');
+  assert.ok(BASEMENT.some((u) => u.kind === 'stool') && BASEMENT.some((u) => u.kind === 'fridge'));
+  // (the rest kept where they were: the vault, the telly, the desk)
+  assert.ok(Math.abs(BASEMENT.find((u) => u.kind === 'tv')!.rect[1] - rz0) < 1e-9);
 });
