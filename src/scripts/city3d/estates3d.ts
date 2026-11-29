@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { hip, tris } from './roofs3d';
 export { hip, tris };
 import { Batch, lit, neon, siteMat, toon } from './kit';
+import { WALK_W } from './layout';
 import { site } from './tilework';
 import { parkedCars, type CarId } from './cars';
 import { COURT_HALF, ESTATES, ESTATE_CARS, FOUNTAIN, GATE, HEDGE, ROOF_H, SLAB_Y, STOREY, fountainOf, hedgesOf, motorCourt, outOf, originOf, piersOf, rectToWorld, wallTop, type Estate, type EstateStyle, type Part } from './estates';
@@ -47,6 +48,8 @@ const SHUTTERS = [toon('#4f7a5a'), toon('#4f6f8f')];
 const HEDGE_GREEN = toon('#2f6a3a');
 const LOUNGER = toon('#f1ede2');
 const DARK = toon('#2a2a30');
+/** The sidewalk's lines scored across a drive's crossing (R2) */
+const CROSS_JOINT = toon('#9c917c');
 const LAMP = neon('#ffe2a8', 0.2, 1.3);
 const BRASS = toon('#c9a54a');
 const GUTTER = toon('#2d2c33');
@@ -561,6 +564,15 @@ export function registerEstates(low: boolean, scene: THREE.Scene | null) {
       pave(rectToWorld(e, pu0 - 1.2, pv0 + 0.7, pu1 + 1.2, pv1 - 0.7), 0.006, PAVING);
       pave(rectToWorld(e, pu0, pv0, pu1, pv1), 0.014, poolOf(low));
       if (!low) pave(rectToWorld(e, pu0 + 0.2, pv1 + 0.3, pu1 - 0.2, pv1 + 0.36), 0.016, DARK);
+      // (the improvement loop's R2 sweep, the owner's pick: where the drive crosses the sidewalk, in paint only, the
+      // walk unchanged: the drive's stone carried across to the kerb, the sidewalk's back and front lines scored
+      // through it, the kerb's face dressed in the same stone over the drive's width, 5 mm proud of the slab's)
+      pave(rectToWorld(e, e.hc - GATE.half, 0, e.hc + GATE.half, WALK_W), 0.008, PAVING);
+      for (const v of [0.03, WALK_W - 0.03]) pave(rectToWorld(e, e.hc - GATE.half, v - 0.015, e.hc + GATE.half, v + 0.015), 0.011, CROSS_JOINT);
+      {
+        const [x0, z0, x1, z1] = rectToWorld(e, e.hc - GATE.half, WALK_W, e.hc + GATE.half, WALK_W + 0.005);
+        p.box(x0, 0.02, z0, Math.max(x1 - x0, 0.005), SLAB_Y + 0.006 - 0.02, Math.max(z1 - z0, 0.005), STONE);
+      }
       p.build(into, { cast: false, receive: true });
     });
   }

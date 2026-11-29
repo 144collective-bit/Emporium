@@ -232,7 +232,7 @@ sets the order (rule 2).
   and compound, the rows), Westlake's and the civic quarter's forecourts,
   car parks and service yards everywhere (the mall, the stadium, the
   airport, the Docks, Lot 9, the air base's gates), petrol stations.
-  - [ ] Crestmont
+  - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
   - [ ] Sunridge
   - [ ] Endswood and Aldwyn's Green
   - [ ] Westlake and the civic quarter
@@ -286,7 +286,7 @@ sets the order (rule 2).
       each side (landscape.ts `WALLS`, `onMansion()`), so the wall stops square well short of the drive. Run each
       wall up to the drive's kerb and finish its end (a cheek returning along the drive, its coping round the
       corner). Walls are solids: check the walk through the mouth stays clear (R2's rule 6) and the snapshot holds.
-- [ ] **J2 (R2): the cypress drives in Crestmont** (the owner's screenshot,
+- [x] **J2 (R2): the cypress drives in Crestmont** (2026-11-29: the estates' gateways, in paint, the owner's pick (a)) (the owner's screenshot,
       2026-11-21: a drive lined with cypresses, two stone piers at its
       gate, meeting a curving two-lane road with lamps on its far side). The
       drive is a pale slab floating over the grass, the sidewalk is cut off
@@ -527,7 +527,10 @@ session.)
   end; the lot's house goes; the snapshot's lots updated on your say), then the trees in groups and a bench;
   (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
   **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
-  no lot taken.** Built that way (`sungreens.ts`).
+  no lot taken.** Built that way (`sungreens.ts`). **Taken out (2026-11-29, the owner's call):** Sunridge's
+  Phase 8 (`docs/suburb-plan.md`, PR #224 revived) walls the courts' block's land in as gardens; the owner chose
+  the gardens over the greens, so no footpath through there (an exception to the rule, noted in CLAUDE.md). Don't
+  rebuild J12.
 - **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
   (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
   you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
@@ -741,3 +744,8 @@ session.)
   gate every 40 or so; the old lines' six loose ends carried on to them. Drawn with the old lines (south3d.ts).
   Tested (tests/fieldhedges.test.ts). Lint, typecheck, `npm test` and `test:wide` 2437 of 2437, bootJs 756.3 KB, texFull
   4331.6. Shots: the fields from the air and low. Merged.
+- 2026-11-29, a run by day, pass 3: J2 / R2's sweep, Crestmont (the owner's pick (a): paint only). At each estate's gate
+  (estates3d.ts) the drive's stone is carried across the sidewalk to the kerb (the block's slab, its kerb `WALK_W` out
+  from the lot), the sidewalk's back and front lines scored through it, and the kerb's face dressed in the same stone
+  over the drive's width, 5 mm proud of the slab's; the walk unchanged. Lint, typecheck, `npm test` and `test:wide` 2437
+  of 2437, bootJs 756.3 KB, texFull 4331.6. Shots: the gate from above and low. Merged. Sunridge next.
