@@ -240,25 +240,56 @@ test('Port Meridian: every junction has its corners and stop lines, none on a ro
   for (const s of kit.stops) assert.ok(s.d > 1 && s.d < roads.lines[s.line].length - 1);
 });
 
-test('a slip road: wider than a street, its mouth flaring out in a curve at each end', () => {
+test('a slip road: wider than a street, its mouth flaring out in a curve from the edge of the road it joins', () => {
   const map = cleanMap({ id: 'slip', size: [400, 400], streets: [{ kind: 'avenue', pts: [[-100, 60], [100, 60]] }, { kind: 'slip', pts: [[0, -60], [0, 60]] }] })!;
   const net = roadsOf(map);
   const slip = net.lines[1];
+  const base = STREET_WIDTH.slip / 2;
   assert.ok(STREET_WIDTH.slip > STREET_WIDTH.street);
-  // Its own width along its middle; wider and wider towards each end, faster as it nears it
-  assert.equal(halfAt(slip, slip.length / 2), STREET_WIDTH.slip / 2);
-  const [a, b, c] = [halfAt(slip, FLARE.run * 0.75), halfAt(slip, FLARE.run * 0.5), halfAt(slip, FLARE.run * 0.25)];
+  // Its mouth is where it reaches the avenue's kerb, not the avenue's middle
+  assert.ok(slip.mouth);
+  assert.ok(Math.abs(slip.length - slip.mouth.to - STREET_WIDTH.avenue / 2) < 0.6, `the mouth is at the kerb (${(slip.length - slip.mouth.to).toFixed(1)} from the end)`);
+  assert.deepEqual(slip.mouth.end, [1, 1], 'square to the avenue: both sides flare alike');
+  // Its own width along its middle; wider and wider towards the mouth, faster as it nears it; widest at the kerb
+  assert.equal(halfAt(slip, slip.length / 2), base);
+  const [a, b, c] = [0.75, 0.5, 0.25].map((f) => halfAt(slip, slip.mouth!.to - FLARE.run * f));
   assert.ok(a < b && b < c && c - b > b - a, 'it curves outwards');
-  assert.equal(halfAt(slip, 0), STREET_WIDTH.slip / 2 + FLARE.out);
-  assert.equal(halfAt(slip, slip.length), halfAt(slip, 0));
+  assert.ok(Math.abs(halfAt(slip, slip.mouth.to) - (base + FLARE.out)) < 1e-9);
+  // Inside the avenue it draws back to its own width: nothing of it sticks out of the avenue's far side
+  assert.equal(halfAt(slip, slip.length), base);
   assert.equal(halfAt(net.lines[0], 3), STREET_WIDTH.avenue / 2, 'no other road flares');
   // The mouth is road to drive on: well out to the side of the slip's line by the avenue's kerb, and not further up
   const on = (x: number, z: number) => net.at(x, z).some((s) => s.kind === 'slip' && !s.walk);
-  assert.ok(on(7, 54));
-  assert.ok(!on(7, 20));
+  assert.ok(on(8, 55) && on(-8, 55));
+  assert.ok(!on(8, 20));
   assert.ok(on(2, 20));
-  // It stops at the avenue's middle: no half circle of it out over the far pavement
   assert.ok(!net.at(0, 60 + STREET_WIDTH.avenue / 2 + 1).some((s) => s.kind === 'slip'));
   // The avenue's pavement is cut right across the mouth
-  assert.ok(net.at(7, 60 - STREET_WIDTH.avenue / 2 - 0.5).every((s) => !s.walk));
+  assert.ok(net.at(8, 60 - STREET_WIDTH.avenue / 2 - 0.5).every((s) => !s.walk));
+  // Its edge lines stop at the mouth: none is painted across the avenue
+  assert.ok(net.marks[1].every(([, to]) => to <= slip.mouth!.to - 1 + 1e-9));
+});
+
+test('a slip road that leaves at a slant: the mouth fills the inside of the bend, and nothing pokes out behind', () => {
+  // A deck running east; a slip peeling off to the south-east at about 35 degrees
+  const map = cleanMap({ id: 'peel', size: [600, 600], streets: [{ kind: 'motorway', level: 1, pts: [[-200, 0], [200, 0]] }, { kind: 'slip', level: 1, to: 0, pts: [[0, 0], [82, 57], [160, 112]] }, { kind: 'avenue', pts: [[160, 0], [160, 200]] }] })!;
+  const net = roadsOf(map);
+  const slip = net.lines[1];
+  const m = slip.mouth!;
+  // (going along it, its left is the side towards the deck's far end, the inside of the bend; its right the side behind)
+  const [right, left] = m.start;
+  assert.ok(left === 1 && right < 0.1, `the inside of the bend flares, the side behind hardly at all (${right.toFixed(2)}, ${left.toFixed(2)})`);
+  assert.ok(m.from > STREET_WIDTH.motorway / 2, 'at a slant it takes longer to clear the deck');
+  // No point of its carriageway lies outside the deck behind where its middle leaves the deck
+  const leave = pointAt(slip, m.from).p;
+  for (let d = 0; d <= m.from + 12; d += 0.5) {
+    const p = pointAt(slip, d);
+    for (const side of [1, -1] as const) {
+      const h = halfAt(slip, d, side);
+      const [x, z] = [p.p[0] - p.dir[1] * side * h, p.p[1] + p.dir[0] * side * h];
+      const outside = Math.abs(z) > STREET_WIDTH.motorway / 2 + 0.2;
+      assert.ok(!(outside && x < leave[0] - 5.5), `the mouth's edge at ${x.toFixed(1)}, ${z.toFixed(1)} is behind where it leaves`);
+      assert.ok(!(outside && z < 0), 'and never out of the deck\'s far side');
+    }
+  }
 });

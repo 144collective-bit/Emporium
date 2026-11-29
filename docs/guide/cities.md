@@ -190,9 +190,12 @@ date when what it describes changes.
   lights, gears, cameras and lean; a new thing a car does at the wheel goes
   in the shared rules (carstep.ts, drive-sim.ts) first, then both views.
   The car is drawn `LIFT.street` over the land on a road.
-- **A slip road's mouth flares** (`FLARE`, `halfAt()` in maproads.ts): what
-  a road's width is at a point is `Surface.half`, never `STREET_WIDTH`
-  alone.
+- **A slip road's mouth flares** (`FLARE`, `halfAt(line, d, side)` in
+  maproads.ts, from the line's `mouth`: where it clears the road it joins,
+  and each side's share of the flare, so a slip that peels off at a slant
+  fills the inside of the bend and never pokes out behind): what a road's
+  width is at a point is `Surface.half`, never `STREET_WIDTH` alone, and
+  `nearestAlong()` says which side of the line a point is on.
 - **A slip road** is a street of kind `slip` (one wide lane, no pavement): a
   ramp off a deck down to a ground road, or off a ground road into a
   channel. Port Meridian's are `SLIPS` in its map, laid after the grown

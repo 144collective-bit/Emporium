@@ -106,12 +106,12 @@ interface Laid {
   pts: Pt[];
   across: Pt[];
   y: number[];
-  /** How much wider than its kind the road is at each point, on each side (a slip road's mouth) */
-  grow: number[];
+  /** How much wider than its kind the road is at each point, on its right and on its left (a slip road's mouth) */
+  grow: [number, number][];
 }
 /** An offset across a laid line, pushed out by the line's widening at point i (the middle stays the middle) */
-const outBy = (l: Laid, i: number, off: number) => (Math.abs(off) < 0.3 ? off : off + Math.sign(off) * l.grow[i]);
-function lay(pts: readonly Pt[], yAt: (i: number) => number, growAt: (i: number) => number = () => 0): Laid {
+const outBy = (l: Laid, i: number, off: number) => (Math.abs(off) < 0.3 ? off : off + Math.sign(off) * l.grow[i][off > 0 ? 0 : 1]);
+function lay(pts: readonly Pt[], yAt: (i: number) => number, growAt: (i: number) => [number, number] = () => [0, 0]): Laid {
   const across = pts.map((_, i) => {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(pts.length - 1, i + 1)];
@@ -176,10 +176,10 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
     while (i < line.pts.length - 1 && line.at[i] < d) i++;
     const t = Math.min(1, Math.max(0, (d - line.at[i - 1]) / (line.at[i] - line.at[i - 1] || 1)));
     const mix = (u: number, v: number) => u + (v - u) * t;
-    return { p: [mix(laid.pts[i - 1][0], laid.pts[i][0]), mix(laid.pts[i - 1][1], laid.pts[i][1])] as Pt, n: laid.across[i], y: mix(laid.y[i - 1], laid.y[i]), g: mix(laid.grow[i - 1], laid.grow[i]) };
+    return { p: [mix(laid.pts[i - 1][0], laid.pts[i][0]), mix(laid.pts[i - 1][1], laid.pts[i][1])] as Pt, n: laid.across[i], y: mix(laid.y[i - 1], laid.y[i]), g: [mix(laid.grow[i - 1][0], laid.grow[i][0]), mix(laid.grow[i - 1][1], laid.grow[i][1])] as [number, number] };
   };
   const out: Laid = { pts: [], across: [], y: [], grow: [] };
-  const push = (c: { p: Pt; n: Pt; y: number; g: number }) => (out.pts.push(c.p), out.across.push(c.n), out.y.push(c.y), out.grow.push(c.g));
+  const push = (c: { p: Pt; n: Pt; y: number; g: [number, number] }) => (out.pts.push(c.p), out.across.push(c.n), out.y.push(c.y), out.grow.push(c.g));
   push(cutAt(a));
   for (let i = 0; i < line.pts.length; i++) if (line.at[i] > a + 0.01 && line.at[i] < b - 0.01) push({ p: laid.pts[i], n: laid.across[i], y: laid.y[i], g: laid.grow[i] });
   push(cutAt(b));
@@ -264,7 +264,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const span = spanOf(kind);
     const prof = PROFILE[kind];
     const line = refine(own, roads.meets[n]);
-    const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]), (i) => halfAt(own, line.at[i]) - w / 2);
+    const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]), (i) => [halfAt(own, line.at[i], 1) - w / 2, halfAt(own, line.at[i], -1) - w / 2]);
     if (kind === 'channel') {
       // (a little under its level: a way in comes down onto the floor, and two faces in one plane flicker)
       const floor = band(laid, -w / 2, w / 2, -0.03);
@@ -346,7 +346,18 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       for (const l of lanes) {
         if (l.solid && seg) {
           const half = l.centre ? 0.13 : 0.09;
-          const g = band(seg, l.off - half, l.off + half, 0.045);
+          // (an edge line is never painted across another road: a slip road's across the lanes of the road it
+          // joins, a motorway's across a slip road's mouth)
+          const clear = l.centre
+            ? undefined
+            : (i: number) => {
+                const at = (outBy(seg, i, l.off) + outBy(seg, i - 1, l.off)) / 2;
+                const x = (seg.pts[i][0] + seg.pts[i - 1][0]) / 2 + seg.across[i][0] * at;
+                const z = (seg.pts[i][1] + seg.pts[i - 1][1]) / 2 + seg.across[i][1] * at;
+                const y = (seg.y[i] + seg.y[i - 1]) / 2 - LIFT.street;
+                return !roads.at(x, z, 0.3).some((o) => o.line !== n && !o.walk && o.kind !== 'channel' && Math.abs(o.y - y) < 1.2);
+              };
+          const g = band(seg, l.off - half, l.off + half, 0.045, clear);
           if (g) b.add(g, l.centre ? (kind === 'motorway' ? neon(own.street.level === 1 ? '#3fe0ff' : '#ffb347') : yellow) : paint);
         } else if (!l.solid)
           for (const [a, c] of dashesOf(run)) {

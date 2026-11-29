@@ -618,6 +618,17 @@ functionality as the Sector 7 cars. Allow car selection too."
   driving rules and the drawing both read it: the mouth is road to drive
   on, the joined road's pavement or barrier is cut right across it, and it
   stops at the joined road's middle.
+- **The mouths cleaned up** (the owner's screenshot, 2026-11-29: spikes
+  out of both sides of the sky road where a slip peeled off at a slant, and
+  the slip's edge lines across the deck's lanes): the flare was measured
+  from the middle of the joined road and was the same on both sides. A
+  slip's `mouth` (worked out in `roadsOf()`) is now where its middle clears
+  the joined road's carriageway at each end, with a share of the flare for
+  each side: all of it where the slip meets that road square or leans
+  towards that side (the inside of the bend), next to none on the side
+  behind. Inside the joined road it draws back to its own width, so nothing
+  sticks out of the far side. Edge lines are never painted across another
+  road (`drawRoads()`), and a slip's stop at its mouths.
 - **The cars** (`mapcars.ts`, tested): the Shrike and all eleven of Sector
   7's models (`MAP_CARS`), each with its own handling and feel exactly as
   Sector 7 has it, at a faster pace (`PACE`: top speed 1.8, pick-up 1.55,

@@ -48,6 +48,13 @@ export interface RoadLine {
   at: number[];
   rise: number[];
   length: number;
+  /**
+   * A slip road's two mouths, worked out with the junctions (`roadsOf()`): how far along it leaves the road it joins
+   * at its start and reaches the one at its end, and how much of the flare each side has at each (right then left;
+   * 1 where it meets that road square or leans towards that side, less where it leans away: a mouth fills the
+   * inside of the bend, and never pokes out behind it)
+   */
+  mouth?: { from: number; to: number; start: [number, number]; end: [number, number] };
 }
 /** How far over its level's height a railway's track runs: clear of the sky roads it crosses */
 export const RAIL_OVER = 5;
@@ -78,12 +85,22 @@ export function roadLine(street: MapStreet): RoadLine {
  * side, slowly at first and then faster, so its edges curve out into the road it joins.
  */
 export const FLARE = { run: 26, out: 8 } as const;
-/** Half a road's carriageway `d` tiles along it: half its kind's width, and a slip road's flare at its ends */
-export function halfAt(line: Pick<RoadLine, 'street' | 'length'>, d: number): number {
+/**
+ * Half a road's carriageway `d` tiles along it, on its right (`side` 1) or its left (-1), or the wider of the two
+ * (0): half its kind's width, and a slip road's flare towards each end, widest where it reaches the edge of the
+ * road it joins
+ */
+export function halfAt(line: Pick<RoadLine, 'street' | 'length' | 'mouth'>, d: number, side: -1 | 0 | 1 = 0): number {
   const half = STREET_WIDTH[line.street.kind] / 2;
   if (line.street.kind !== 'slip') return half;
-  const e = Math.max(0, 1 - Math.min(d, line.length - d) / Math.min(FLARE.run, line.length / 2));
-  return half + FLARE.out * e * e;
+  const m = line.mouth ?? { from: 0, to: line.length, start: [1, 1], end: [1, 1] };
+  const run = Math.max(1, Math.min(FLARE.run, (m.to - m.from) / 2));
+  const share = (f: [number, number]) => (side > 0 ? f[0] : side < 0 ? f[1] : Math.max(f[0], f[1]));
+  // (widest at the joined road's edge; inside that road it draws quickly back to its own width, or its far edge
+  // would stick out of the joined road's other side)
+  const e0 = d < m.from ? Math.max(0, 1 - (m.from - d) / 3) : Math.max(0, 1 - (d - m.from) / run);
+  const e1 = d > m.to ? Math.max(0, 1 - (d - m.to) / 3) : Math.max(0, 1 - (m.to - d) / run);
+  return half + FLARE.out * Math.max(e0 * e0 * share(m.start), e1 * e1 * share(m.end));
 }
 
 /** The point `d` along a line: where it is, which way the line runs there (a unit vector), how high over the land */
@@ -100,15 +117,16 @@ export function pointAt(line: RoadLine, d: number): { p: Pt; dir: Pt; rise: numb
 }
 
 /** Where a line comes nearest a point: how far along, how far off to the side, and how high it runs there */
-export function nearestAlong(line: RoadLine, x: number, z: number): { d: number; off: number; rise: number } {
-  let best = { d: 0, off: Infinity, rise: line.rise[0] };
+export function nearestAlong(line: RoadLine, x: number, z: number): { d: number; off: number; rise: number; side: -1 | 1 } {
+  let best: { d: number; off: number; rise: number; side: -1 | 1 } = { d: 0, off: Infinity, rise: line.rise[0], side: 1 };
   for (let i = 1; i < line.pts.length; i++) {
     const [ax, az] = line.pts[i - 1];
     const [bx, bz] = line.pts[i];
     const len2 = (bx - ax) ** 2 + (bz - az) ** 2;
     const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2)) : 0;
     const off = Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t);
-    if (off < best.off) best = { d: line.at[i - 1] + (line.at[i] - line.at[i - 1]) * t, off, rise: line.rise[i - 1] + (line.rise[i] - line.rise[i - 1]) * t };
+    // (which side of the line the point is on: its right, going along it, or its left)
+    if (off < best.off) best = { d: line.at[i - 1] + (line.at[i] - line.at[i - 1]) * t, off, rise: line.rise[i - 1] + (line.rise[i] - line.rise[i - 1]) * t, side: (x - ax) * -(bz - az) + (z - az) * (bx - ax) >= 0 ? 1 : -1 };
   }
   return best;
 }
@@ -247,7 +265,45 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
     meets[j.a].push(j.da);
     meets[j.b].push(j.db);
   }
-  const marks = lines.map((l, i) => (PROFILE[l.street.kind].mark === 'none' ? [] : markRuns(l.length, meets[i])));
+  // A slip road's mouths: where it leaves the carriageway of the road it joins at each end, and how square it
+  // meets it on each side
+  lines.forEach((l, i) => {
+    if (l.street.kind !== 'slip') return;
+    const mouth = { from: 0, to: l.length, start: [1, 1] as [number, number], end: [1, 1] as [number, number] };
+    for (const j of junctions) {
+      if (j.a !== i && j.b !== i) continue;
+      const [d, o, dO] = j.a === i ? [j.da, lines[j.b], j.db] : [j.db, lines[j.a], j.da];
+      const atStart = d < l.length / 2;
+      if (atStart ? d > 6 : d < l.length - 6) continue;
+      // (how far along the slip's own middle clears the other road's carriageway)
+      let out = 0;
+      const halfO = STREET_WIDTH[o.street.kind] / 2;
+      while (out < Math.min(30, l.length / 2 - 1)) {
+        const p = pointAt(l, atStart ? out : l.length - out);
+        const n = nearestAlong(o, p.p[0], p.p[1]);
+        if (n.off >= halfO && n.d > 0 && n.d < o.length) break;
+        out += 0.5;
+      }
+      // (the slip's way, leading away from the junction, there; and the other road's line)
+      const here = pointAt(l, atStart ? out : l.length - out);
+      const u: Pt = atStart ? here.dir : [-here.dir[0], -here.dir[1]];
+      const t = pointAt(o, dO).dir;
+      const shares = ([1, -1] as const).map((side) => {
+        // (this side's normal of the slip, as it's laid; the other road's edge runs off to this side along ±t)
+        const n: Pt = [-here.dir[1] * side, here.dir[0] * side];
+        const sign = Math.sign(t[0] * n[0] + t[1] * n[1]) || 1;
+        const cos = (u[0] * t[0] + u[1] * t[1]) * sign;
+        return cos >= 0 ? 1 : Math.max(0, 1 + cos) ** 2;
+      }) as [number, number];
+      if (atStart) [mouth.from, mouth.start] = [out, shares];
+      else [mouth.to, mouth.end] = [l.length - out, shares];
+    }
+    l.mouth = mouth;
+  });
+  // (a slip road's edge lines run between its mouths: none is painted across the road it joins)
+  const marks = lines.map((l, i) =>
+    PROFILE[l.street.kind].mark === 'none' ? [] : markRuns(l.length, meets[i]).map(([a, b]) => (l.mouth ? [Math.max(a, l.mouth.from + 1), Math.min(b, l.mouth.to - 1)] : [a, b]) as [number, number]).filter(([a, b]) => b - a > 0.5)
+  );
   const cells = new Map<number, number[]>();
   const key = (cx: number, cz: number) => (cx + 512) * 4096 + (cz + 512);
   lines.forEach((l, i) => {
@@ -279,7 +335,7 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       const n = nearestAlong(l, x, z);
       const kind = l.street.kind;
       // (a railway's track is nothing to drive or stand on)
-      const half = halfAt(l, n.d);
+      const half = halfAt(l, n.d, n.side);
       if (kind === 'rail' || n.off > half + PROFILE[kind].walk + pad) continue;
       // (a slip road's wide mouth stops at its end: it's no half circle out past the middle of the road it joins)
       if (kind === 'slip' && (n.d <= 0 || n.d >= l.length) && n.off > STREET_WIDTH[kind] / 2 + pad) continue;
