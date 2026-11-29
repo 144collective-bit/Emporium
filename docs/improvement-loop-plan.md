@@ -700,3 +700,10 @@ session.)
   `WALK_W`. Not merged (branch `loop/2026-11-29-r2`, for reference). Next: find where the Flats' sidewalks are built
   (the blocks' outlines, `crestmont.ts` / the street plan's squares) and notch the kerb at each estate's gate
   (`rectToWorld(e, e.hc - GATE.half, ...)`) so the ramp replaces the slab's edge there, the walk over it unchanged.
+- 2026-11-29, night 8 pass 4 (01:07): J2 (R2), traced, nothing drawn. A block in the street plan is a slab raised to
+  `SLAB` (world.ts `tiledSlab()`) with a sidewalk ring `walk` wide just inside its outline (`ring()`) and the lot inset
+  inside that; Crestmont's blocks (`CREST_BLOCKS`, `crestPoly()`) stand `WALK_W` back from the asphalt's edge, and the
+  estates' lots start at the block's edge, so the drive's paving already covers the block's own ring. The lilac band
+  between the paving and the road is a second band outside the block (the bays' code puts the kerb at the block's edge
+  less `WALK_W`), drawn by the street's own drawing (not found yet; not crestwalk.ts, which is the Ridgeline footpath).
+  Next pass: find that band's builder, notch it at each estate's gate, and draw the ramp and flares into the notch.
