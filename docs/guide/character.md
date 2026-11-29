@@ -382,7 +382,11 @@ keep it up to date when what it describes changes.
     brim's root, a steep brim in two sheets, seams, eyelets), in two fits:
     low over bare eyes as the owner's picture has it, higher and clear of
     whatever's worn on the eyes (`bareEyes()`; two items share the id
-    `bucket`, one worn at a time).
+    `bucket`, one worn at a time). Phases 3 to 5: the fitted cap is
+    `snapback(false, true)` (closed, a flat brim); the beanie
+    (`knitBeanie()`: its cuff on the crown's own surface, no pompom), the
+    skully (`knitSkully()`) and the hard hat (`hardShell()`: its ridge a
+    moulding of its own) are each a `dome()`.
   - **Hats and bags** (`docs/wardrobe-plan.md` Phase 5): the fitted cap
     (`capFlat`: flat brim, the mark embroidered on the front) and the skully
     (`skully` on the beanie's colour). The bags over each top (`OVER`): the

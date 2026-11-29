@@ -1993,7 +1993,6 @@ export function items(q: Detail, hero = false): Item[] {
   // (the front panels a touch fuller and higher: a structured crown)
   const FIT_GAP = (y: number) => CAP_GAP(y) + 0.003 * THREE.MathUtils.smoothstep(y, 0.18, 0.23);
   const FITTED = headShell(CAP_Y, FIT_GAP);
-  const fittedFront = surface(FITTED, HN_HAT);
   const fitted = {
     crown: [
       snug(loft(FITTED, R(20), HN_HAT), CAP_Y + 0.004, FIT_GAP),
@@ -2001,7 +2000,6 @@ export function items(q: Detail, hero = false): Item[] {
       new THREE.SphereGeometry(0.011, R(8), R(6)).translate(0, FITTED[FITTED.length - 1][0] + 0.001, FITTED[FITTED.length - 1][3] ?? 0),
     ],
     seams: [Math.PI / 6, (Math.PI * 5) / 6, (Math.PI * 7) / 6, (Math.PI * 11) / 6, (Math.PI * 3) / 2].map((a) => meridian(FITTED, HN_HAT, a, CAP_Y + 0.02, 0.0022, 1.012, q === 3 ? 0.006 : 0)),
-    logo: new THREE.PlaneGeometry(0.042, 0.042).rotateX(-0.5).translate(0, 0.205, fittedFront(0, 0.205) + 0.0035),
   };
   const capCrown = snug(loft(CAP, R(20), HN_HAT), CAP_Y + 0.004, CAP_GAP);
   const capParts = (flip: boolean) => {
@@ -2025,8 +2023,9 @@ export function items(q: Detail, hero = false): Item[] {
    * mark, when one's picked). `flip`: worn back to front, fitted to the head that way round (the opening on the brow,
    * the brim down over the nape). The crowd keeps the lighter cap above.
    */
-  const snapback = (flip: boolean) => {
-    const S = flip ? { y0: 0.166, tilt: 0.008, pitch: -0.2 } : { y0: 0.172, tilt: 0.014, pitch: 0.1 };
+  const snapback = (flip: boolean, fit = false) => {
+    // (`fit`: the fitted cap, docs/hats-plan.md Phase 3: the same crown closed all round, no strap, a flat brim)
+    const S = fit ? { y0: 0.171, tilt: 0.011, pitch: 0.05 } : flip ? { y0: 0.166, tilt: 0.008, pitch: -0.2 } : { y0: 0.172, tilt: 0.014, pitch: 0.1 };
     const TOP = HEAD_HI + 0.046;
     const GAP = 0.0045;
     const turn = flip ? Math.PI : 0;
@@ -2034,7 +2033,7 @@ export function items(q: Detail, hero = false): Item[] {
     const NA = q === 3 ? 48 : 24;
     const NR = q === 3 ? 18 : 10;
     /** Rows of the crown the back opening's arch spans, and its half-width at the band */
-    const ARCH = q === 3 ? 4 : 2;
+    const ARCH = fit ? 0 : q === 3 ? 4 : 2;
     const ARCH_W = 0.4;
     const BACK = (Math.PI * 3) / 2;
     const mix = THREE.MathUtils.lerp;
@@ -2087,6 +2086,7 @@ export function items(q: Detail, hero = false): Item[] {
     const KZ = KW + (q === 3 ? 5 : 3);
     const colAt = (k: number, j: number) => {
       const a0 = (k / NA) * Math.PI * 2;
+      if (fit) return a0;
       const dk = k - KB;
       const n = Math.abs(dk);
       if (n >= KZ) return a0;
@@ -2132,7 +2132,7 @@ export function items(q: Detail, hero = false): Item[] {
       const w = ARCH_W * Math.sqrt(Math.max(0, 1 - (j / ARCH) ** 2));
       return lifted(BACK + side * w, j / NR, 0.0004);
     });
-    const binding = tube(archPts, 0.0017, q === 3 ? 24 : 10, 3);
+    const binding = fit ? null : tube(archPts, 0.0017, q === 3 ? 24 : 10, 3);
     // The strap across the opening: a band held just off the head, its ends under the crown, studs along it
     const STRAP_W = ARCH_W + 0.14;
     const NS = q === 3 ? 12 : 6;
@@ -2183,15 +2183,15 @@ export function items(q: Detail, hero = false): Item[] {
 
     // The brim: from the front of the band, bent across its width (its sides lower), its edge rolled
     const BRIM_A = 1.2;
-    const BRIM_L = 0.094;
-    const BRIM_T = 0.007;
-    const BRIM_BEND = 0.032;
+    const BRIM_L = fit ? 0.1 : 0.094;
+    const BRIM_T = fit ? 0.006 : 0.007;
+    const BRIM_BEND = fit ? 0.004 : 0.032;
     const NU = q === 3 ? 28 : 14;
     const NV = q === 3 ? 5 : 3;
     const ends = crownPt(Math.PI / 2 - BRIM_A, 0);
     const mid = crownPt(Math.PI / 2, 0);
     const f = flip ? -1 : 1;
-    const Wo = Math.abs(ends[0]) + 0.003;
+    const Wo = Math.abs(ends[0]) + (fit ? 0.008 : 0.003);
     const D = Math.abs(mid[2] - ends[2]) + BRIM_L;
     const brimAt = (u: number, v: number, under: boolean): [number, number, number] => {
       const ac = Math.PI / 2 - u * BRIM_A;
@@ -2201,7 +2201,7 @@ export function items(q: Detail, hero = false): Item[] {
       const inX = ix - ox * 0.004;
       const inZ = iz - oz * 0.004;
       const ph = (u * Math.PI) / 2;
-      const e = 2 / 3.3;
+      const e = 2 / (fit ? 4.4 : 3.3);
       const outX = f * Math.sign(u) * Math.abs(Math.sin(ph)) ** e * Wo;
       const outZ = ends[2] + f * Math.cos(ph) ** e * D;
       const x = mix(inX, outX, v);
@@ -2271,15 +2271,15 @@ export function items(q: Detail, hero = false): Item[] {
     return {
       crown: [crown, sheet(false), edge, button],
       under: sheet(true),
-      seams: [...seams, binding],
+      seams: binding ? [...seams, binding] : seams,
       eyelets,
       strap,
       studs,
       box: boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4),
-      mark: boxAt(0.0205, 0.0205, BOX_Y, 0.0022, 2),
+      mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0205, 0.0205, BOX_Y, 0.0022, 2),
     };
   };
-  const snap = q >= 2 ? { cap: snapback(false), back: snapback(true) } : null;
+  const snap = q >= 2 ? { cap: snapback(false), back: snapback(true), fitted: snapback(false, true) } : null;
   /** The snapback's pieces: its cloth, the darker underbrim and strap, the seams, and the box on its front */
   const snapPieces = (s: NonNullable<typeof snap>['cap']): Piece[] => [
     P('head', one(s.crown), 'cap'),
@@ -2300,9 +2300,6 @@ export function items(q: Detail, hero = false): Item[] {
   const beanie = [loft(BEANIE, R(20), HN_HAT), new THREE.SphereGeometry(0.022, R(10), R(8)).translate(0, BEANIE_TOP[0] + 0.016, BEANIE_TOP[3] ?? 0)];
   const CUFF = 0.009;
   const beanieCuff = snug(loft(headShell(0.158, () => CUFF, 0.198), R(20), HN_HAT), 0.2, () => CUFF, 0.001);
-  const cuffFront = frontAt(0.178, CUFF);
-  const beaniePatch = new THREE.PlaneGeometry(0.042, 0.026).translate(0, 0.178, cuffFront + 0.0025);
-  const beanieLogo = new THREE.PlaneGeometry(0.023, 0.023).translate(0, 0.178, cuffFront + 0.0055);
   /*
    * The skully (docs/wardrobe-plan.md Phase 5): a fine knit pulled close over the head, no cuff and no pompom, its hem
    * rolled thin just over the brow and the ears, a small woven label on the hem at the front
@@ -2312,9 +2309,6 @@ export function items(q: Detail, hero = false): Item[] {
   const skully = snug(loft(headShell(SKULLY_Y, SKULLY_GAP), R(20), HN_HAT), SKULLY_Y + 0.004, SKULLY_GAP);
   const HEM = 0.0068;
   const skullyHem = snug(loft(headShell(SKULLY_Y - 0.002, () => HEM, SKULLY_Y + 0.006), R(20), HN_HAT), SKULLY_Y + 0.008, () => HEM, 0.001);
-  const hemFront = frontAt(SKULLY_Y + 0.001, HEM);
-  const skullyPatch = new THREE.PlaneGeometry(0.03, 0.016).translate(0, SKULLY_Y + 0.001, hemFront + 0.0025);
-  const skullyLogo = new THREE.PlaneGeometry(0.013, 0.013).translate(0, SKULLY_Y + 0.001, hemFront + 0.0045);
   /*
    * The hard hat (docs/wardrobe-plan.md Phase 6): a rigid shell standing off the head on its harness (the gap the
    * suspension leaves), a raised ridge from front to back, a narrow brim all round reaching out into a short peak at
@@ -2503,6 +2497,232 @@ export function items(q: Detail, hero = false): Item[] {
     });
     return { cloth: [crown, sheet(false), edge], under: sheet(true), seams: [...seams, ...stitch], eyelets };
   };
+  /*
+   * A crown of its own grid on the head, for single figures' hats (docs/hats-plan.md): from a band `gap` off the head
+   * at height `y(a)` (a: 0 is +x, PI/2 the front) up to `top`, squarer or rounder in profile (`n` out, `m` up),
+   * leaning in by `lean`, its radius scaled by `rib(a, t)` (knit ribbing); no point of it inside the head. Returns the geometry and the point at (a, t), t 0 at the band.
+   */
+  const dome = (o: { y: (a: number) => number; top: number; gap: number; n: number; m: number; lean?: number; z?: number; rib?: (a: number, t: number) => number; na: number; nr: number }) => {
+    const zTop = (headAt(0.2).zf + headAt(0.2).zb) / 2 + (o.z ?? 0);
+    const pt = (a: number, t: number): [number, number, number] => {
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const yb = o.y(a);
+      const hb = headAt(yb);
+      const th = (t * Math.PI) / 2;
+      const up = Math.sin(th) ** (2 / o.m);
+      const r = (headR(yb, c, s) + o.gap + SAG) * (1 - (o.lean ?? 0) * up) * (o.rib?.(a, t) ?? 1) * Math.cos(th) ** (2 / o.n);
+      const y = yb + (o.top - yb) * up;
+      let x = c * r;
+      let z = THREE.MathUtils.lerp((hb.zf + hb.zb) / 2, zTop, t * t * (3 - 2 * t)) + s * r;
+      if (t > 0 && y < HEAD_HI) {
+        const h = headAt(y);
+        const zc = (h.zf + h.zb) / 2;
+        const d = Math.hypot(x, z - zc);
+        if (d > 0.004) {
+          const need = headR(y, x / d, (z - zc) / d);
+          if (need && d < need + o.gap + SAG) {
+            const k = (need + o.gap + SAG) / d;
+            x *= k;
+            z = zc + (z - zc) * k;
+          }
+        }
+      }
+      return [x, y, z];
+    };
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let j = 0; j < o.nr; j++) for (let k = 0; k < o.na; k++) pos.push(...pt((k / o.na) * Math.PI * 2, j / o.nr));
+    pos.push(...pt(0, 1));
+    for (let j = 0; j < o.nr; j++)
+      for (let k = 0; k < o.na; k++) {
+        const a0 = j * o.na + k;
+        const b0 = j * o.na + ((k + 1) % o.na);
+        if (j === o.nr - 1) idx.push(a0, o.nr * o.na, b0);
+        else idx.push(a0, a0 + o.na, b0, b0, a0 + o.na, b0 + o.na);
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return { geo, pt };
+  };
+  const loop = (at: (a: number) => [number, number, number], n: number, r: number, rad: number) =>
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: n }, (_, i) => new THREE.Vector3(...at((i / n) * Math.PI * 2))), true), n, r, rad, true);
+  /** The decreases at a knit hat's top: four short seams running up to its middle */
+  const darts = (pt: (a: number, t: number) => [number, number, number], from: number) =>
+    [0.25, 0.75, 1.25, 1.75].map((k) => tube(Array.from({ length: 6 }, (_, i) => { const [x, y, z] = pt(k * Math.PI, from + ((0.9 - from) * i) / 5); return [x, y + 0.0003, z] as [number, number, number]; }), 0.0011, q === 3 ? 10 : 5, 3));
+  /*
+   * The beanie as single figures wear it (docs/hats-plan.md Phase 4): a cuffed rib knit. The crown close over the
+   * head with a little room at the top, a touch lower at the nape, ribbed on the desktop, its decreases as four
+   * seams at the top; the cuff a deep fold of the same knit standing proud of it, ribbed, its edges rolled. No pompom.
+   */
+  const RIBS = 36;
+  const knitBeanie = () => {
+    const back = (a: number) => Math.max(0, -Math.sin(a));
+    const ribbed = q === 3;
+    const na = ribbed ? RIBS * 3 : 24;
+    const cuffY = (a: number) => 0.158 - 0.007 * back(a);
+    const crown = dome({
+      y: cuffY,
+      top: HEAD_HI + 0.02,
+      gap: 0.0052,
+      n: 2.5,
+      m: 2.15,
+      z: -0.005,
+      rib: ribbed ? (a, t) => 1 + 0.008 * (0.5 + 0.5 * Math.cos(RIBS * a)) * (1 - t) : undefined,
+      na,
+      nr: ribbed ? 12 : 7,
+    });
+    // The cuff: the knit folded back up over the crown's own surface, so far up it (`CUFF_T`), standing proud of it
+    const CUFF_T = 0.27;
+    const CUFF_OFF = 0.0058;
+    const cuffRows: [number, number, number][] = [
+      [0, 0.0004, 0],
+      [0, 0.0036, -0.0022],
+      [0.035, CUFF_OFF, 0],
+      [CUFF_T - 0.035, CUFF_OFF, 0],
+      [CUFF_T, 0.0038, 0.0012],
+      [CUFF_T, -0.0006, 0],
+    ];
+    const cuffPos: number[] = [];
+    const cuffIdx: number[] = [];
+    for (let k = 0; k < na; k++) {
+      const a = (k / na) * Math.PI * 2;
+      const rib = ribbed ? 0.0012 * Math.cos(RIBS * a) : 0;
+      cuffRows.forEach(([t, off, dy], j) => {
+        const [x, y, z] = crown.pt(a, t);
+        const o2 = off + (j === 2 || j === 3 ? rib : 0);
+        cuffPos.push(x + Math.cos(a) * o2, y + dy, z + Math.sin(a) * o2);
+      });
+    }
+    for (let k = 0; k < na; k++)
+      for (let j = 0; j < cuffRows.length - 1; j++) {
+        const a0 = k * cuffRows.length + j;
+        const b0 = ((k + 1) % na) * cuffRows.length + j;
+        cuffIdx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
+      }
+    const cuff = new THREE.BufferGeometry();
+    cuff.setAttribute('position', new THREE.Float32BufferAttribute(cuffPos, 3));
+    cuff.setIndex(cuffIdx);
+    cuff.computeVertexNormals();
+    const front = crown.pt(Math.PI / 2, CUFF_T / 2)[2] + CUFF_OFF + 0.0013;
+    return {
+      crown: crown.geo,
+      cuff,
+      darts: darts(crown.pt, 0.7),
+      patch: new THREE.PlaneGeometry(0.042, 0.024).translate(0, crown.pt(Math.PI / 2, CUFF_T / 2)[1], front + 0.002),
+      logo: new THREE.PlaneGeometry(0.021, 0.021).translate(0, crown.pt(Math.PI / 2, CUFF_T / 2)[1], front + 0.005),
+    };
+  };
+  /*
+   * The skully as single figures wear it (docs/hats-plan.md Phase 4): a fine knit skull cap, close all over and low on
+   * the crown, a touch lower at the nape, its hem a thin roll, its decreases as four seams at the top.
+   */
+  const knitSkully = () => {
+    const back = (a: number) => Math.max(0, -Math.sin(a));
+    const na = q === 3 ? 40 : 20;
+    const crown = dome({ y: (a) => 0.174 - 0.009 * back(a), top: HEAD_HI + 0.0075, gap: 0.0038, n: 2.3, m: 2.1, z: -0.003, na, nr: q === 3 ? 12 : 7 });
+    const hem = loop((a) => { const [x, y, z] = crown.pt(a, 0); return [x + Math.cos(a) * 0.0012, y + 0.002, z + Math.sin(a) * 0.0012]; }, na, 0.0022, q === 3 ? 6 : 4);
+    const f = crown.pt(Math.PI / 2, 0);
+    return {
+      crown: crown.geo,
+      hem,
+      darts: darts(crown.pt, 0.62),
+      patch: new THREE.PlaneGeometry(0.03, 0.015).translate(0, f[1] + 0.012, frontAt(f[1] + 0.012, 0.0038) + 0.002),
+      logo: new THREE.PlaneGeometry(0.012, 0.012).translate(0, f[1] + 0.012, frontAt(f[1] + 0.012, 0.0038) + 0.0042),
+    };
+  };
+  /*
+   * The hard hat as single figures wear it (docs/hats-plan.md Phase 5): a moulded shell standing off the head on its
+   * harness, a broad raised ridge from front to back with a lower rib either side of it, a rolled rim all round
+   * reaching out into a short peak at the front, darker underneath.
+   */
+  const hardShell = () => {
+    const Y0 = 0.172;
+    const GAP = 0.011;
+    const na = q === 3 ? 56 : 24;
+    const shell = dome({
+      y: () => Y0,
+      top: HEAD_HI + 0.026,
+      gap: GAP,
+      n: 2.7,
+      m: 2.3,
+      na,
+      nr: q === 3 ? 14 : 7,
+    });
+    // The ridge: a raised moulding from above the peak over the top to the back, flat-topped, its ends run down into the shell
+    const ridge = (() => {
+      const W = 0.019;
+      const H = 0.0065;
+      const n = q === 3 ? 22 : 10;
+      const sec: [number, number][] = [
+        [-W, -0.003],
+        [-W * 0.72, H],
+        [W * 0.72, H],
+        [W, -0.003],
+      ];
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= n; i++) {
+        // (along the middle: up the front, over the top, down the back)
+        const u = i / n;
+        const frontHalf = u < 0.5;
+        const t = 0.16 + (1 - 0.16) * (frontHalf ? u * 2 : (1 - u) * 2);
+        const [, y, z] = shell.pt(frontHalf ? Math.PI / 2 : (Math.PI * 3) / 2, Math.min(1, t));
+        const [, y2, z2] = shell.pt(frontHalf ? Math.PI / 2 : (Math.PI * 3) / 2, Math.min(1, t + 0.02));
+        // (out from the shell there: square to the way the middle line runs)
+        let ny = Math.abs(z2 - z);
+        let nz = (frontHalf ? 1 : -1) * Math.abs(y2 - y);
+        if (t >= 0.98) (ny = 1), (nz = 0);
+        const l = Math.hypot(ny, nz) || 1;
+        const end = Math.min(1, Math.min(u, 1 - u) * 9);
+        for (const [dx, dh] of sec) {
+          const h = dh > 0 ? dh * end : dh;
+          pos.push(dx, y + (ny / l) * h, z + (nz / l) * h);
+        }
+      }
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < 3; j++) {
+          const a0 = i * 4 + j;
+          idx.push(a0, a0 + 1, a0 + 4, a0 + 1, a0 + 5, a0 + 4);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    })();
+    const T = 0.006;
+    const NV = q === 3 ? 3 : 2;
+    const rimAt = (a: number, v: number, under: boolean): [number, number, number] => {
+      const s = Math.sin(a);
+      const front = Math.max(0, s) ** 3;
+      const [x0, , z0] = shell.pt(a, 0);
+      const out = -0.003 + (0.016 + 0.04 * front) * v;
+      return [x0 + Math.cos(a) * out, Y0 + 0.004 - (0.002 + 0.007 * front) * v * v - (under ? T : 0), z0 + s * out];
+    };
+    const sheet = (under: boolean) => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let j = 0; j <= NV; j++) for (let k = 0; k < na; k++) pos.push(...rimAt((k / na) * Math.PI * 2, j / NV, under));
+      for (let j = 0; j < NV; j++)
+        for (let k = 0; k < na; k++) {
+          const a0 = j * na + k;
+          const b0 = j * na + ((k + 1) % na);
+          if (under) idx.push(a0, b0, a0 + na, b0, b0 + na, a0 + na);
+          else idx.push(a0, a0 + na, b0, b0, a0 + na, b0 + na);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    const edge = loop((a) => { const [x, y, z] = rimAt(a, 1, false); return [x, y - T / 2, z]; }, na, T / 2, q === 3 ? 6 : 4);
+    return { shell: [shell.geo, sheet(false), edge], under: sheet(true), ridge };
+  };
+  const knit = q >= 2 ? { beanie: knitBeanie(), skully: knitSkully(), hard: hardShell() } : null;
   const soft = q >= 2 ? { low: softBucket(true), high: softBucket(false) } : null;
   /** Nothing on the eyes: the bucket hat's worn low */
   const bareEyes = (o: Outfit) => !eyesOf(o) && !coversEyes(o.faceGear);
@@ -4994,7 +5214,7 @@ export function items(q: Detail, hero = false): Item[] {
     { id: 'hair-nape', when: (o) => hairy(o) && covered(o) && (q < 2 || o.cut !== 'long'), pieces: [P('head', nape, 'hair')] },
     ...(q < 2 ? [] : [{ id: 'hair-longunder', when: (o: Outfit) => hairy(o) && covered(o) && o.cut === 'long', pieces: [P('head', longUnder, 'hair')] }]),
     // (under a snapback, the hair on up under its crown: docs/hats-plan.md)
-    ...(capFill ? [{ id: 'hair-capfill', when: (o: Outfit) => hairy(o) && curvedCap(o), pieces: [P('head', capFill, 'hair')] }] : []),
+    ...(capFill ? [{ id: 'hair-capfill', when: (o: Outfit) => hairy(o) && hasCap(o), pieces: [P('head', capFill, 'hair')] }] : []),
     ...CHAINS.map(([kind, geo]): Item => ({
       id: `chain-${kind}`,
       when: (o) => !!o.chain && !!eyesOf(o) && o.kind === kind && !(hoodie(o) && o.hood),
@@ -5019,12 +5239,17 @@ export function items(q: Detail, hero = false): Item[] {
     {
       id: 'fitted',
       when: (o) => hasCap(o) && !!o.capFlat && !far,
-      pieces: [
-        P('head', one(fitted.crown), 'cap'),
-        P('head', one(fitted.seams), 'cap', { shade: 0.62, detail: true }),
-        // (single figures: the hat's mark, when one's picked, embroidered straight on the front; the crowd's are plain)
-        ...(q >= 2 ? [P('head', fitted.logo, 'ink', { mat: 'logo', logo: 'hat' })] : []),
-      ],
+      // (single figures: the snapback's crown closed all round with a flat brim, the hat's mark, when one's picked,
+      // embroidered on its front; the crowd's its lighter one, plain)
+      pieces: snap
+        ? [
+            P('head', one(snap.fitted.crown), 'cap'),
+            P('head', snap.fitted.under, 'cap', { shade: 0.62 }),
+            P('head', one(snap.fitted.seams), 'cap', { shade: 0.6, detail: true }),
+            P('head', one(snap.fitted.eyelets), 'cap', { shade: 0.4, detail: true }),
+            P('head', snap.fitted.mark, 'ink', { mat: 'logo', logo: 'hat' }),
+          ]
+        : [P('head', one(fitted.crown), 'cap'), P('head', one(fitted.seams), 'cap', { shade: 0.62, detail: true })],
     },
     {
       id: 'bucket',
@@ -5036,17 +5261,33 @@ export function items(q: Detail, hero = false): Item[] {
     {
       id: 'beanie',
       when: (o) => !!o.beanie && (!o.skully || far) && bare(o),
-      pieces: [P('head', one(beanie), 'beanie'), P('head', beanieCuff, 'beanie', { shade: 0.82 }), ...hatPatch(beaniePatch, beanieLogo)],
+      // (single figures: the cuffed rib knit; the crowd its lighter one)
+      pieces: knit
+        ? [
+            P('head', knit.beanie.crown, 'beanie'),
+            P('head', knit.beanie.cuff, 'beanie', { shade: 0.8 }),
+            P('head', one(knit.beanie.darts), 'beanie', { shade: 0.7, detail: true }),
+            ...hatPatch(knit.beanie.patch, knit.beanie.logo),
+          ]
+        : [P('head', one(beanie), 'beanie'), P('head', beanieCuff, 'beanie', { shade: 0.82 })],
     },
     {
       id: 'hardhat',
       when: (o) => !!o.hardhat && bare(o),
-      pieces: [P('head', one([hardCrown, hardBrim]), 'hardhat'), P('head', one(hardRidge), 'hardhat', { shade: 0.88 })],
+      // (single figures: the moulded shell with its ridges and rolled rim; the crowd its lighter one)
+      pieces: knit ? [P('head', one(knit.hard.shell), 'hardhat'), P('head', knit.hard.under, 'hardhat', { shade: 0.7 }), P('head', knit.hard.ridge, 'hardhat', { shade: 0.9 })] : [P('head', one([hardCrown, hardBrim]), 'hardhat'), P('head', one(hardRidge), 'hardhat', { shade: 0.88 })],
     },
     {
       id: 'skully',
       when: (o) => !!o.beanie && !!o.skully && !far && bare(o),
-      pieces: [P('head', skully, 'beanie'), P('head', skullyHem, 'beanie', { shade: 0.85 }), ...hatPatch(skullyPatch, skullyLogo)],
+      pieces: knit
+        ? [
+            P('head', knit.skully.crown, 'beanie'),
+            P('head', knit.skully.hem, 'beanie', { shade: 0.84 }),
+            P('head', one(knit.skully.darts), 'beanie', { shade: 0.7, detail: true }),
+            ...hatPatch(knit.skully.patch, knit.skully.logo),
+          ]
+        : [P('head', skully, 'beanie'), P('head', skullyHem, 'beanie', { shade: 0.85 })],
     },
     {
       id: 'hoodUp',

@@ -36,8 +36,8 @@ test('faces: the mask, the shades and their chain only on the masked; the face a
     );
     assert.ok(!ids(q, { ...FACE, hair: undefined }).some((id) => id.startsWith('hair-')), `detail ${q}: bald`);
     assert.ok(!ids(q, { ...FACE, kind: 'hoodie', hood: true }).some((id) => id.startsWith('hair-')), `detail ${q}: under the hood`);
-    // (under a single figure's snapback, the hair on up under its crown too: docs/hats-plan.md)
-    for (const h of HATS) assert.deepEqual(ids(q, { ...FACE, ...h }).filter((id) => id.startsWith('hair-')), q > 1 && h.cap && !h.capFlat ? ['hair-nape', 'hair-capfill'] : ['hair-nape'], `detail ${q}: under ${Object.keys(h)[0]}`);
+    // (under a single figure's cap, the snapback or the fitted, the hair on up under its crown too: docs/hats-plan.md)
+    for (const h of HATS) assert.deepEqual(ids(q, { ...FACE, ...h }).filter((id) => id.startsWith('hair-')), q > 1 && h.cap ? ['hair-nape', 'hair-capfill'] : ['hair-nape'], `detail ${q}: under ${Object.keys(h)[0]}`);
     // (long hair still hangs below a hat on single figures: the crowd's, the nape)
     assert.deepEqual(ids(q, { ...FACE, cut: 'long', beanie: '#3355ff' }).filter((id) => id.startsWith('hair-')), [q > 1 ? 'hair-longunder' : 'hair-nape'], `detail ${q}: long under a beanie`);
   }
@@ -47,10 +47,10 @@ test('faces: the mask, the shades and their chain only on the masked; the face a
 test("faces: under a snapback the hair goes on up under its crown, inside it, the head inside the hair", () => {
   for (const q of [3, 2] as Detail[]) {
     const head = new THREE.Mesh(headGeometry(64, q), side);
-    for (const h of [{ cap: '#d8312f' }, { cap: '#d8312f', capBack: true }] as Partial<Outfit>[]) {
+    for (const h of [{ cap: '#d8312f' }, { cap: '#d8312f', capBack: true }, { cap: '#d8312f', capFlat: true }] as Partial<Outfit>[]) {
       const list = worn(q, { ...FACE, ...h });
       const fill = new THREE.Mesh(list.find((i) => i.id === 'hair-capfill')!.pieces[0].geo, side);
-      const crown = new THREE.Mesh(list.find((i) => i.id === 'cap' || i.id === 'capBack')!.pieces[0].geo, side);
+      const crown = new THREE.Mesh(list.find((i) => i.id === 'cap' || i.id === 'capBack' || i.id === 'fitted')!.pieces[0].geo, side);
       let seen = 0;
       for (let y = 0.16; y < 0.212; y += 0.004) {
         const r = headRow(y);

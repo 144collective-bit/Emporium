@@ -119,12 +119,39 @@ band was; no mark for now (the logo session).
   brow; nothing worn on the eyes or face up through the brim, for every
   pair of shades and all the face gear).
 
-## Phases 3 to 5: the fitted cap, the knits, the hard hat (waiting on the owner's examples)
+## Phases 3 to 5: the fitted cap, the knits, the hard hat (built 29 November 2026; wait on the owner's sign-off)
 
-- **The fitted cap:** its own example to come. Until then it keeps the
-  old crown with its flat brim.
-- **The beanie and the skully.**
-- **The hard hat.**
+The owner's call: "all four in one go", without examples, from how each
+hat is really made. Single figures only, as the others; the crowd's four
+are unchanged.
+
+- **Phase 3, the fitted cap** (`snapback(false, true)`): the snapback's
+  tall structured crown closed all round (no opening, no strap), a little
+  less tipped, with a flat brim: wider, square at its corners, barely
+  bent, darker underneath. Seams, eyelets and the button as the snapback.
+  No word; the hat's mark, when one's picked, embroidered on the front.
+  The hair goes on up under it as under the snapback.
+- **Phase 4, the beanie** (`knitBeanie()`): a cuffed rib knit. The crown
+  close over the head with a little room at the top, lower at the nape;
+  the cuff the knit folded back up over the crown's own surface, standing
+  proud of it with rolled edges, a shade darker; ribbed on the desktop;
+  the decreases as four short seams at the top. **No pompom** (it read as
+  a bobble hat, not streetwear: the owner's to put back). A mark, when
+  picked, on a cream patch on the cuff.
+- **Phase 4, the skully** (`knitSkully()`): a fine knit skull cap, close
+  all over and low on the crown, lower at the nape, its hem a thin roll,
+  the same four seams at the top. A mark, when picked, on a small label.
+- **Phase 5, the hard hat** (`hardShell()`): a moulded shell standing
+  11 mm off the head on its harness, a flat-topped ridge from above the
+  peak over the top to the back (a moulding of its own, a shade darker), a
+  rolled rim all round reaching into a short peak at the front, darker
+  underneath.
+- The three share `dome()` (a crown on its own grid from a band on the
+  head, no point inside the head).
+- **Tests:** each seated on the head at every level and the nape's hair
+  inside it (`tests/accessories.test.ts`, `tests/faces.test.ts`, as
+  before); the hair under the fitted cap's crown; the single figure's
+  budget unchanged.
 
 ## After the hats
 
