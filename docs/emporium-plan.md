@@ -254,8 +254,7 @@ site plan) and `section.webp` (the three towers in section).
      - `tests/layout.test.ts`: roads off slabs, walked along where they run.
      - `tests/streetplan.test.ts`, `tests/strip.test.ts`, `tests/routes.test.ts` and `tests/groundheight.test.ts`:
        the split streets, the cars' diagonals, the open street now north of the complex.
-   *Signed off by the owner (2026-11-29): it stays on the working branch and goes live with Phase 2, so the city
-   never shows a half-cleared block.*
+   *Signed off by the owner (2026-11-29), live with Phase 2.*
 2. **The side podiums** (the owner's call, 2026-11-29: the main podium and the dome stand where the old Emporium does,
    so they rise with the towers in Phase 3, and the city never shows a half-built centre):
    - **Building:** the west and east glass podiums, their corners rounded, planting at their feet.
@@ -265,7 +264,7 @@ site plan) and `section.webp` (the three towers in section).
    - **The hologram plaza:** the arches, the rings and the fountain.
    - **Still closed:** the inside's floors say coming soon, but the places' shopfronts open.
 
-   *Built (2026-11-29), for the owner's sign-off:*
+   *Built, signed off by the owner (2026-11-29), live with Phase 1.*
    - **Where they stand, DOM-free:** complex.ts (on `DOM_FREE`): `PODIUMS` (the west and east, set in from their
      sidewalks, more on the south for the shopfronts' aprons), `PODIUM` (three storeys of 1.6 on a 0.2 plinth, its
      corners rounded 1.6), `SHOPFRONTS` and `COMPLEX_DOORS` (the four places' doors in the middle of their shopfronts on
@@ -290,7 +289,9 @@ site plan) and `section.webp` (the three towers in section).
      walk from the complex to it (walked under: nothing solid); three rings floating over the plaza, tilted, turning
      slowly as one (still under reduced motion). The kiosks, the trees, the benches, the string lights and the crowd
      kept.
-   - **Tests:** `tests/downtown.test.ts`'s counts restated for the cleared side blocks; `tests/home`... (below).
+   - **Tests:** `tests/downtown.test.ts`'s and `tests/streetplan.test.ts`'s counts restated for the cleared side
+     blocks; the snapshot rewritten for exactly these moves (the four doors, the side blocks' rows, alley and lanes).
+   - Shots: `docs/emporium-shots/phase-2.webp`.
 3. **The centre:** the main podium, the grand front and the dome; the galleries across the closed streets; the main
    tower and the twins, their crowns and the sky bridges.
    - **The show:** the scoreboard, the orbiting billboards, Degen's hologram and the night show, with their far forms.
