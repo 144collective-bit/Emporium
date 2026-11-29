@@ -1253,9 +1253,11 @@ function inside(into: THREE.Object3D, low: boolean) {
   for (const r of aroundWell(ROOM[0], ROOM[1], ROOM[2], ROOM[3])) iflat(b, r, ON, LAMINATE);
   // (the ceiling, but over the stair's well: open up to the landing's)
   for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN));
-  // (the walnut's boards: fine darker lines along the room, a hair over the floor)
+  // (the walnut's boards: fine darker lines along the room, a hair over the floor; stopped short of the stair's well,
+  // where there's no floor for them to lie on: run across it, they hung in the air over the den's steps)
   b.detail(() => {
-    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, x1, z + 0.006], ON + 0.003, BOARD_LINE);
+    const [wx0, , , wz1] = STAIR.well;
+    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, z - 0.006 < wz1 ? wx0 : x1, z + 0.006], ON + 0.003, BOARD_LINE);
   });
   // The front door (his own colour) in the north wall and the side door in the east one, a hair off the walls
   const dx = HOME.door[0];
@@ -1603,11 +1605,12 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
     icube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1], y, S + h - 0.04, INK);
     b.detail(() => {
-      icube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z0 + 0.11], y, S + h - 0.04, BRASS);
+      // (a hair proud of the plinth's front, not in its face: flush, the two flickered)
+      icube(b, [x0 + 0.1, z0 + 0.095, x1 - 0.1, z0 + 0.105], y, S + h - 0.04, BRASS);
       for (const [a, c] of [[0.1, 0.55], [0.35, 0.95], [0.6, 0.8]]) {
         const g = new THREE.PlaneGeometry(0.008, Math.hypot(x1 - x0, (z1 - z0) * (c - a)) * 0.9).rotateX(-Math.PI / 2).rotateY(Math.atan2(x1 - x0, (z1 - z0) * (c - a)));
         g.deleteAttribute('uv');
-        b.add(g.translate((x0 + x1) / 2, S + h + 0.002, z0 + ((a + c) / 2) * (z1 - z0)), paint(VEIN));
+        b.add(g.translate((x0 + x1) / 2, S + h + 0.005, z0 + ((a + c) / 2) * (z1 - z0)), paint(VEIN));
       }
       icube(b, [x0 + 0.15, z0 + 0.2, x0 + 0.4, z0 + 0.5], S + h, S + h + 0.012, BRASS);
       icube(b, [x1 - 0.35, z1 - 0.4, x1 - 0.12, z1 - 0.12], S + h, S + h + 0.03, CREAM);
@@ -1914,7 +1917,8 @@ function stair(b: Batch, low: boolean) {
   icube(b, [f[0] + 0.004, z1 - 0.02, f[2] - 0.004, z1 + 0.03], S + UP_Y - 0.035, S + UP_Y + 0.012, WOOD);
   // The stringers: on the east wall and the spine's side along the first flight, on the spine's side and the room's
   // along the second (the room's on round the half landing's edge)
-  for (const x of [a[2] - E - 0.004, a[0] - 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, INK);
+  // (the spine's a hair proud of its plaster, not 2 mm off it: they flickered)
+  for (const x of [a[2] - E - 0.004, a[0] + 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, INK);
   xBand(b, f[2] + 0.002, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, z0 + 0.006, f[1], S + H - STRING_DN, S + H - STRING_DN, S + H + STRING_UP, S + H + STRING_UP, INK);
@@ -1953,8 +1957,9 @@ function stair(b: Batch, low: boolean) {
   // Over the well the room's ceiling is open: the floor's edge round it (its sides into the well), the front and east
   // walls on up between the two floors
   // (a hair proud of the shell's slab, whose edge it covers)
-  icube(b, [x0 - 0.015, z0 + 0.006, x0 + 0.005, z1], S + CEIL - 0.004, S + UP_Y, WALLS_IN);
-  icube(b, [spine[0], z1 - 0.02, x1 - E, z1], S + CEIL - 0.004, S + UP_Y, WALLS_IN);
+  // (their tops under the landing's floor: flush with it, the two flickered along the well's edge upstairs)
+  icube(b, [x0 - 0.015, z0 + 0.006, x0 + 0.005, z1], S + CEIL - 0.004, S + UP_Y - 0.006, WALLS_IN);
+  icube(b, [spine[0], z1 - 0.02, x1 - E, z1], S + CEIL - 0.004, S + UP_Y - 0.006, WALLS_IN);
   face(b, (x0 + x1) / 2, ROOM[1] + 0.006, x1 - x0, S + CEIL, S + UP_Y, 0, WALLS_IN, 0.94);
   face(b, ROOM[2] - 0.006, (z0 + z1) / 2, z1 - z0, S + CEIL, S + UP_Y, -Math.PI / 2, WALLS_IN, 0.82);
   // The stair's window over the half landing (home.ts `STAIR.window`, as it is outside): its glass, black frame and
@@ -1989,7 +1994,8 @@ function stair(b: Batch, low: boolean) {
       rod(b, V(ex, lineA(z) + RAIL_H, z), V(a[2] - E, lineA(z) + RAIL_H, z), 0.006, paint(INK));
     }
   });
-  if (!low) b.detail(() => xBand(b, a[2] - E - 0.006, a[3], a[1], S + 0.01, S + H - 0.06, S + 0.012, S + H - 0.058, BRASS));
+  // (the brass line along the east wall's stringer, 5 mm proud of it: at 2 mm they flickered)
+  if (!low) b.detail(() => xBand(b, a[2] - E - 0.009, a[3], a[1], S + 0.01, S + H - 0.06, S + 0.012, S + H - 0.058, BRASS));
   // The stair's lights (docs/house-plan.md Phase 5): a small warm one in the east wall by each tread of the first
   // flight, over its stringer, and one by the half landing; small, under the bloom's threshold but for their cores
   b.detail(() => {

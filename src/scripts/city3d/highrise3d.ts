@@ -1054,6 +1054,9 @@ function entrance(b: Batch, t: Highrise, low: boolean) {
 /* ---------- Sector 7 Tower's sky deck ---------- */
 
 const DECKING = toon('#9a8f7c');
+/** The sky deck's planks' width and the joint between them (R1) */
+const PLANK = 0.3;
+const PLANK_JOINT = toon('#6f6656');
 const RAIL_GLASS = toon('#a9dcef');
 const VIEWER = toon('#3a3f5c');
 const LIFT_DOOR = toon('#c8cce0');
@@ -1088,6 +1091,14 @@ function skyDeck(b: Batch, line: Pt[], low: boolean) {
   walls(b, ATLAS.atrium, core, F, F + CORE.h);
   flat(b, shrink(core, 0.006), F + CORE.h, ROOF);
   rim(b, shrink(core, -0.02), F + CORE.h - 0.02, 0.1, 0.1, STEEL);
+  // (the improvement loop's R1 sweep, Uptown: the deck laid in planks, a joint between each, near only; a dark skirting
+  // where the floor meets the lift house, 5 mm off its walls)
+  b.detail(() => {
+    const [x0, z0, x1, z1] = DECK.rect;
+    const [a0, a1] = [x0 + 0.18, x1 - 0.18];
+    for (let z = z0 + 0.16 + PLANK; z < z1 - 0.16 - 0.05; z += PLANK) b.box(a0, F, z - 0.012, a1 - a0, 0.004, 0.024, PLANK_JOINT);
+  });
+  rim(b, shrink(core, -0.005), F, 0.04, 0.09, DARK);
   // (its doors: brushed steel leaves a hand's breadth proud of the glass, a lit strip over them)
   b.box(cx0 - 0.03, F, DECK.z - 0.5, 0.03, 2.05, 1.0, LIFT_DOOR);
   b.box(cx0 - 0.05, F + 2.12, DECK.z - 0.55, 0.05, 0.06, 1.1, TRIM.silver);

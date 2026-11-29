@@ -423,10 +423,20 @@ export const DESK_CHAIR_RECT: Rect = [rx0 + 3.15, rz1 - 1.05, rx0 + 3.65, rz1 - 
  * load in their own small chunk, out of the boot (the owner's call, 2026-11-19: the first download was full), fetched
  * as the city starts (index.ts); waking in the room waits for them. Until they're in, only the walls stop him
  */
-const rooms: Record<'room' | 'up' | 'base', readonly { rect: Rect }[]> = { room: [], up: [], base: [] };
+const rooms: Record<'room' | 'up' | 'base', readonly { rect: Rect; h: number }[]> = { room: [], up: [], base: [] };
 let roomsIn = false;
+/**
+ * The tall things on each floor (`TALL_CAM` and over: shelves, wardrobes, the fridge, the plants), to the walk camera
+ * (`homeCamera()`): with room to pull back it sank into the den's bottle shelf and filled the screen with bottles (the
+ * polish round, docs/interior-plan.md). The low ones it looks over, as everywhere
+ */
+const TALL_CAM = 0.8;
+const tallCam: Record<'room' | 'up' | 'base', CamBox[]> = { room: [], up: [], base: [] };
 export function setRooms(r: typeof rooms) {
   Object.assign(rooms, r);
+  const floor = { room: 0, up: UP_Y, base: BASE_Y };
+  for (const lv of ['room', 'up', 'base'] as const)
+    tallCam[lv] = rooms[lv].filter((f) => f.h >= TALL_CAM).map((f): CamBox => [...f.rect, SLAB_Y + floor[lv] + f.h, SLAB_Y + floor[lv]]);
   roomsIn = true;
 }
 /** Are the rooms' lists in? */
@@ -472,8 +482,8 @@ export function homeCamera(y: number): CamBox[] {
   // (over the stair's well the room's ceiling, the upstairs' floor and the basement's ceiling are open, the flights
   // and the spine in it solid: docs/house-plan.md Phases 2 and 3; over the hatch the upstairs' ceiling and the roof)
   const roof = (top: number, bottom: number) => aroundHatch(hx0, hz0, hx1, hz1).map((r): CamBox => [...r, top, bottom]);
-  if (lv === 'room') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + CEIL]), [...STAIR.well, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL], ...FLIGHTS_CAMERA];
-  if (lv === 'up') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + UP_Y - 0.16, -1]), ...roof(SLAB_Y + RIDGE, SLAB_Y + UP_CEIL), ...FLIGHTS_CAMERA];
+  if (lv === 'room') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + CEIL]), [...STAIR.well, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL], ...DEN_WALLS, ...tallCam.room, ...FLIGHTS_CAMERA];
+  if (lv === 'up') return [...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + UP_Y - 0.16, -1]), ...roof(SLAB_Y + RIDGE, SLAB_Y + UP_CEIL), ...tallCam.up, ...FLIGHTS_CAMERA];
   if (lv === 'base')
     // (under the ground the city's walls don't reach: the basement's own four, round its room, and the house over it)
     return [
@@ -482,6 +492,10 @@ export function homeCamera(y: number): CamBox[] {
       [rx1, hz0 - 1, hx1 + 1, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
       [hx0 - 1, hz0 - 1, hx1 + 1, rz0, SLAB_Y, SLAB_Y + BASE_Y - 1],
       [hx0 - 1, rz1, hx1 + 1, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
+      // (the den's steps' tunnel: its west wall, and the second flight's back closed to the basement)
+      ...DEN_WALLS,
+      [STAIR.b[0], STAIR.well[3] - 0.04, STAIR.b[2], STAIR.well[3], SLAB_Y, SLAB_Y + BASE_Y - 0.2],
+      ...tallCam.base,
       ...FLIGHTS_CAMERA,
     ];
   return [...roof(SLAB_Y + RIDGE, -1), ...FLIGHTS_CAMERA];
@@ -729,6 +743,16 @@ const FLIGHTS_CAMERA: CamBox[] = [
   }),
   [...STAIR.spine, SLAB_Y + UP_Y / 2, SLAB_Y + BASE_Y],
 ];
+/**
+ * The den's steps' tunnel's west wall, under the room's floor, to the camera (the house's shell stops at the slab, so
+ * down there the camera found nothing west of the well and looked through the wall into the basement)
+ */
+const DEN_WALLS: CamBox[] = [[STAIR.well[0] - 0.04, STAIR.well[1], STAIR.well[0], STAIR.well[3], SLAB_Y, SLAB_Y + BASE_Y - 0.2]];
+/**
+ * On the den's steps (in the well, under the room's floor: the stair over them is a roof a head over him), where the
+ * walk camera keeps low behind him, as it does in the tunnels (walk.ts), instead of rising into the flights over him
+ */
+export const onDenSteps = (x: number, z: number, y: number) => inR(STAIR.well, x, z) && y < SLAB_Y - 0.02 && y > SLAB_Y + BASE_Y - 0.1;
 /** Up on the roof (over the house's footprint, above the upstairs)? */
 export const onRoof = (x: number, z: number, y: number) => homeLevel(y) === 'roof' && inFoot(x, z);
 /**
