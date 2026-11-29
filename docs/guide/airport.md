@@ -36,7 +36,7 @@ keep it up to date when what it describes changes.
   the street plan with traffic, reached under the raised highway. You arrive (taxi, fast
   travel, `PLACES`) at the GA car park by the gate (`AIR_ARRIVE`).
 - **Landside** (Phase 3 step 2): the forecourt's one-way loop
-  (`LOOP`, street `airport-forecourt`) up over **the departures deck**
+  (`LOOP`, street `airport-forecourt`) up over **the departures deck** (its drop-off's paving laid in slabs, the loop's R1 sweep)
   (`DEPARTURES`, in front of the hall's upper storey, 3.3 up: its ramps,
   lanes, kerb and parapets) and back; walking, driving, the traffic and
   taxis all ride it (`departuresY()` / `departuresWall()` in walk.ts by
