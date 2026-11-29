@@ -1,6 +1,8 @@
 /*
- * Driving on the stage (docs/meridian-plan.md, Phase 3): the car made for Port Meridian, the Shrike, drawn and
- * driven in a map city. The rules are mapdrive.ts (Sector 7's own car rules, carstep.ts, on a city with levels);
+ * Driving on the stage (docs/meridian-plan.md, Phase 3 and "The cars"): a car picked from Sector 7's own and the
+ * Shrike made for Port Meridian (mapcars.ts), drawn and driven in a map city, with what Sector 7's cars do at the
+ * wheel: each model's own handling and drift, its lights (brakes, reversing, indicators), its gears on the readout,
+ * three cameras (V), a lean in the turns, the keys, the touch pad and a gamepad. The rules are mapdrive.ts (Sector 7's own car rules, carstep.ts, on a city with levels);
  * this is the view: the car's model, the keys and the touch buttons, the chase camera and the frame loop, which
  * runs only while you're driving (the stage itself draws only when something changes). Its own chunk, fetched the
  * first time Drive is pressed.
@@ -11,10 +13,16 @@ import { moving, neon, toon } from './kit';
 import { districtAt, type CityMap } from './citymap';
 import type { Roads } from './maproads';
 import { placeSolids } from './maplandmarks';
-import { SHRIKE, carYaw, newMapCar, pitchOf, shrikeTune, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
+import { SHRIKE, carYaw, newMapCar, pitchOf, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
+import { MAP_CARS, cleanMapCar, leanOf, mapCar, mapTune, nextMapView, type MapCarId, type MapView } from './mapcars';
+import { createCar } from './cars';
+import { carLights, gearOf, motorOf, newSignal } from './drive-sim';
 
 /** The camera behind the car: how far back and how high, in the open and in a tunnel, and how quickly it comes round */
 const CHASE = { back: 6.2, up: 2.5, tunnelBack: 4.2, tunnelUp: 1.25, look: 0.7, turn: 4.5, ease: 7 } as const;
+/** The far camera, and the driver's eye (over the bonnet: how far ahead of the car's middle, as a share of its length, and how high) */
+const FAR = { back: 11.5, up: 5.2 } as const;
+const EYE = { ahead: 0.08, up: 0.78 } as const;
 /** A speed in tiles a second as the dial reads it (a tile is about 1.8 m; the dial reads km/h) */
 const DIAL = 6.5;
 
@@ -58,8 +66,34 @@ function buildShrike() {
       if (x > 0) steer.push(pivot);
     }
   moving(group);
-  return { group, body, wheels, steer };
+  let spin = 0;
+  const tail = body.children[body.children.length - 3] as THREE.Mesh;
+  const [tailMat, brakeMat, backMat] = [neon('#ff2a3d'), neon('#ff5a4d', 1, 3.4), neon('#fff1d6')];
+  return {
+    group,
+    /** Rolls the wheels by a distance travelled, and steers the front ones */
+    drive(dist: number, turn: number) {
+      spin -= dist / r;
+      for (const w of wheels) w.rotation.z = spin;
+      for (const p of steer) p.rotation.y = turn;
+    },
+    lights(brake: boolean, reverse: boolean) {
+      tail.material = reverse ? backMat : brake ? brakeMat : tailMat;
+    },
+    dispose() {
+      group.removeFromParent();
+    },
+  };
 }
+
+/** A car to drive, whichever it is: the Shrike, or one of Sector 7's models (cars.ts `createCar()`) */
+interface Wheels {
+  group: THREE.Object3D;
+  drive(dist: number, turn: number): void;
+  lights(brake: boolean, reverse: boolean, turn: 'L' | 'R' | null): void;
+  dispose(): void;
+}
+const buildCar = (id: MapCarId): Wheels => (id === 'shrike' ? buildShrike() : createCar(id, mapCar(id).paint));
 
 export interface StageDrive {
   /** Driving now */
@@ -87,6 +121,13 @@ export function createStageDrive(d: {
   home(): void;
   /** Told when the car's left (Esc gets out as well as the bar's button) */
   left(): void;
+  /** How far over the land a road's top is drawn (the car stands on that, not in it) */
+  lift: number;
+  /** The car picked last time, and somewhere to keep the pick */
+  car: unknown;
+  keep(car: MapCarId): void;
+  /** Where the car's button goes: the stage's bar */
+  acts: HTMLElement | null;
 }): StageDrive {
   const { map, roads } = d;
   const [hx, hz] = [map.size[0] / 2 - 1.5, map.size[1] / 2 - 1.5];
@@ -96,16 +137,26 @@ export function createStageDrive(d: {
     ...map.places.filter((p) => p.kind === 'landmark').flatMap((p) => placeSolids(p.id, p.at)),
   ];
   const world: MapWorld = { roads, solids, bounds: [-hx, -hz, hx, hz] };
-  const tune = shrikeTune();
-  const model = buildShrike();
-  model.group.visible = false;
-  model.group.rotation.order = 'YZX';
-  d.scene.add(model.group);
+  let id = cleanMapCar(d.car);
+  let card = mapCar(id);
+  let tune = mapTune(id);
+  // The car stands in a rig that carries it and turns it; inside, it leans
+  const rig = new THREE.Group();
+  rig.visible = false;
+  rig.rotation.order = 'YZX';
+  d.scene.add(rig);
+  let model = buildCar(id);
+  rig.add(model.group);
+  const signal = newSignal();
+  let view: MapView = 'near';
   const start = (): MapCar => newMapCar(map.spawn.at[0], roads.ground(...map.spawn.at), map.spawn.at[1], carYaw(map.spawn.yaw));
   let car = start();
 
   /* ---------- The keys and the touch buttons ---------- */
   const held = { gas: false, brake: false, left: false, right: false, hand: false };
+  /** A gamepad's sticks and triggers this frame (0 when there's none) */
+  const stick = { steer: 0, gas: 0, brake: 0, hand: false };
+  const padWas = { view: false, out: false };
   const KEYS: Record<string, keyof typeof held> = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'hand' };
   let on = false;
   let paused = false;
@@ -119,7 +170,16 @@ export function createStageDrive(d: {
       // Back on the last road it stood on, stopped
       car = newMapCar(car.last.x, car.last.y, car.last.z, car.last.yaw);
       e.preventDefault();
-    } else if (down && e.code === 'Escape') leave();
+    } else if (down && e.code === 'KeyV') {
+      view = nextMapView(view);
+      e.preventDefault();
+    } else if (down && e.code === 'KeyC') {
+      garage.hidden = !garage.hidden;
+      e.preventDefault();
+    } else if (down && e.code === 'Escape') {
+      if (!garage.hidden) garage.hidden = true;
+      else leave();
+    }
   };
   const onDown = (e: KeyboardEvent) => key(e, true);
   const onUp = (e: KeyboardEvent) => key(e, false);
@@ -162,10 +222,86 @@ export function createStageDrive(d: {
   button(steerPad, '◀', 'Steer left', 'left');
   button(steerPad, '▶', 'Steer right', 'right');
   const pedals = group('stage-pad-side');
+  button(steerPad, 'Drift', 'Handbrake', 'hand');
   button(pedals, 'Brake', 'Brake', 'brake');
   button(pedals, 'Gas', 'Gas', 'gas', 'is-main');
   d.root.append(pad);
   const touch = matchMedia('(pointer: coarse)').matches;
+
+  /* ---------- The cars: a button on the bar, and a card to pick from ---------- */
+  const garage = document.createElement('div');
+  garage.className = 'stage-cars mk-skin';
+  garage.hidden = true;
+  garage.setAttribute('role', 'dialog');
+  garage.setAttribute('aria-label', 'Cars');
+  const head = document.createElement('div');
+  head.className = 'stage-cars-head';
+  const title = document.createElement('h2');
+  title.textContent = 'Cars';
+  const shut = document.createElement('button');
+  shut.type = 'button';
+  shut.className = 'stage-hint-x';
+  shut.setAttribute('aria-label', 'Close');
+  shut.textContent = '×';
+  shut.addEventListener('click', () => (garage.hidden = true));
+  head.append(title, shut);
+  const list = document.createElement('div');
+  list.className = 'stage-cars-list';
+  const rows = new Map<MapCarId, HTMLButtonElement>();
+  for (const c of MAP_CARS) {
+    const m = mapCar(c);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'stage-car';
+    const name = document.createElement('strong');
+    name.textContent = m.name;
+    const kind = document.createElement('span');
+    kind.textContent = m.kind;
+    const bars = document.createElement('span');
+    bars.className = 'stage-car-bars';
+    for (const [label, v] of [['Speed', m.speed], ['Pick-up', m.accel], ['Grip', m.grip]] as const) {
+      const bar = document.createElement('i');
+      bar.title = label;
+      bar.style.setProperty('--v', String(Math.min(1, v)));
+      bars.append(bar);
+    }
+    row.append(name, kind, bars);
+    row.addEventListener('click', () => pick(c));
+    rows.set(c, row);
+    list.append(row);
+  }
+  garage.append(head, list);
+  d.root.append(garage);
+  const carBtn = document.createElement('button');
+  carBtn.type = 'button';
+  carBtn.className = 'mk-btn is-small';
+  carBtn.textContent = 'Car';
+  carBtn.addEventListener('click', () => (garage.hidden = !garage.hidden));
+  // (after Drive, the bar's first button)
+  d.acts?.insertBefore(carBtn, d.acts.children[1] ?? null);
+  const mark = () => {
+    for (const [c, row] of rows) row.classList.toggle('is-on', c === id);
+  };
+  mark();
+  /** Takes another car: the same place, the same speed, its own handling */
+  function pick(next: MapCarId) {
+    if (next !== id) {
+      id = next;
+      card = mapCar(id);
+      tune = mapTune(id);
+      model.dispose();
+      model = buildCar(id);
+      rig.add(model.group);
+      car.speed = Math.min(car.speed, tune.top);
+      d.keep(id);
+      mark();
+      said = '';
+      if (on) place(0, false);
+      d.render();
+    }
+    garage.hidden = true;
+    if (on) d.canvas.focus({ preventScroll: true });
+  }
 
   /* ---------- The loop ---------- */
   const fwd = new THREE.Vector3();
@@ -175,22 +311,43 @@ export function createStageDrive(d: {
   let frame = 0;
   let last = 0;
   let said = '';
-  let spin = 0;
+  let lift = 0;
+  let was = 0;
+  const lean = { roll: 0, pitch: 0 };
   function place(dt: number, snap: boolean) {
-    model.group.position.set(car.x, car.y, car.z);
-    model.group.rotation.set(0, car.yaw, pitchOf(car) * 0.6);
-    spin -= (car.speed * dt) / SHRIKE.r;
-    for (const w of model.wheels) w.rotation.z = spin;
-    for (const p of model.steer) p.rotation.y = -car.steer;
+    // On a road it stands on the road's top, which is drawn a little over the land (never sunk in it)
+    const up = car.on || car.air ? d.lift : 0;
+    lift = snap ? up : lift + (up - lift) * Math.min(1, 12 * dt);
+    rig.position.set(car.x, car.y + lift, car.z);
+    rig.rotation.set(0, car.yaw, pitchOf(car) * 0.6);
+    // The body leans out of a turn and tips under the pedals, as Sector 7's cars do
+    const to = dt ? leanOf(car, (car.speed - was) / dt) : { roll: 0, pitch: 0 };
+    was = car.speed;
+    const k = snap ? 1 : Math.min(1, 6 * dt);
+    lean.roll += (to.roll - lean.roll) * k;
+    lean.pitch += (to.pitch - lean.pitch) * k;
+    model.group.rotation.set(lean.roll, 0, lean.pitch);
+    model.drive(car.speed * dt, -car.steer);
     // The camera comes round behind the nose, lower and nearer under a roof
     const roofed = car.y < roads.ground(car.x, car.z) - 1.5;
     let turn = car.yaw - camYaw;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += snap ? turn : turn * Math.min(1, CHASE.turn * dt);
     fwd.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
-    const back = roofed ? CHASE.tunnelBack : CHASE.back;
-    const up = roofed ? CHASE.tunnelUp : CHASE.up;
-    want.set(car.x - fwd.x * back, car.y + up, car.z - fwd.z * back);
+    if (view === 'first') {
+      // The driver's eye: over the bonnet, turning with the car itself
+      camYaw = car.yaw;
+      fwd.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      d.camera.position.set(car.x + fwd.x * card.L * EYE.ahead, car.y + lift + EYE.up, car.z + fwd.z * card.L * EYE.ahead);
+      look.set(car.x + fwd.x * 12, car.y + lift + EYE.up - 0.5 + Math.sin(pitchOf(car)) * 12, car.z + fwd.z * 12);
+      d.camera.lookAt(look);
+      return;
+    }
+    const far = view === 'far' && !roofed;
+    // (a little further back the faster it goes)
+    const back = (roofed ? CHASE.tunnelBack : far ? FAR.back : CHASE.back) + Math.abs(car.speed) * 0.06;
+    const high = roofed ? CHASE.tunnelUp : far ? FAR.up : CHASE.up;
+    want.set(car.x - fwd.x * back, car.y + high, car.z - fwd.z * back);
     // (never under the ground it's over, in the open)
     if (!roofed) want.y = Math.max(want.y, roads.ground(want.x, want.z) + 0.8);
     if (snap) d.camera.position.copy(want);
@@ -203,22 +360,46 @@ export function createStageDrive(d: {
     if (!on || paused) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 1 / 60);
     last = now;
-    const inp = { throttle: (held.gas ? 1 : 0) - (held.brake ? 1 : 0), steer: (held.right ? 1 : 0) - (held.left ? 1 : 0), handbrake: held.hand };
+    readPad();
+    if (!on) return;
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+    const inp = { throttle: clamp((held.gas ? 1 : 0) - (held.brake ? 1 : 0) + stick.gas - stick.brake), steer: clamp((held.right ? 1 : 0) - (held.left ? 1 : 0) + stick.steer), handbrake: held.hand || stick.hand };
     // (in steps no longer than a sixtieth: a slow frame mustn't carry the car through a pier)
     const steps = Math.max(1, Math.ceil(dt * 60));
     let splash = false;
     for (let i = 0; i < steps; i++) splash = stepMapCar(car, inp, tune, dt / steps, world).splash || splash;
     place(dt, splash);
+    const lamps = carLights(car, inp, signal, dt);
+    model.lights(lamps.brake, lamps.reverse, lamps.turn && Math.floor(now / 350) % 2 ? lamps.turn : null);
     const where = districtAt(map, [car.x, car.z])?.name ?? 'Open ground';
-    const line = `${SHRIKE.name} · ${Math.round(Math.abs(car.speed) * DIAL)} · ${where}`;
+    const { gear } = card.electric ? motorOf(car.speed, tune.top, inp.throttle) : gearOf(car.speed, tune.top, inp.throttle);
+    const line = `${card.name} · ${Math.round(Math.abs(car.speed) * DIAL)} km/h · ${gear} · ${where}`;
     if (line !== said) d.say((said = line));
     d.render();
     frame = requestAnimationFrame(tick);
   }
+  /** A gamepad, as Sector 7's: the left stick steers, RT gas, LT brake, A the handbrake, the right stick pressed the camera, Y gets out */
+  function readPad() {
+    const gp = navigator.getGamepads?.().find((g) => g && g.connected);
+    stick.steer = stick.gas = stick.brake = 0;
+    stick.hand = false;
+    if (!gp) return;
+    const x = gp.axes[0] ?? 0;
+    stick.steer = Math.abs(x) > 0.12 ? x : 0;
+    stick.gas = gp.buttons[7]?.value ?? 0;
+    stick.brake = gp.buttons[6]?.value ?? 0;
+    stick.hand = !!gp.buttons[0]?.pressed;
+    const [v, out] = [!!gp.buttons[11]?.pressed, !!gp.buttons[3]?.pressed];
+    if (v && !padWas.view) view = nextMapView(view);
+    if (out && !padWas.out) leave();
+    padWas.view = v;
+    padWas.out = out;
+  }
   function enter() {
     on = true;
     d.controls.enabled = false;
-    model.group.visible = true;
+    rig.visible = true;
+    view = 'near';
     pad.hidden = !touch;
     camYaw = car.yaw;
     place(0, true);
@@ -232,6 +413,7 @@ export function createStageDrive(d: {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     pad.hidden = true;
+    garage.hidden = true;
     d.controls.enabled = true;
     d.say(null);
     said = '';
@@ -267,7 +449,10 @@ export function createStageDrive(d: {
       document.removeEventListener('keyup', onUp);
       removeEventListener('blur', release);
       pad.remove();
-      d.scene.remove(model.group);
+      garage.remove();
+      carBtn.remove();
+      model.dispose();
+      d.scene.remove(rig);
     },
   };
 }

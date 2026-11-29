@@ -72,6 +72,20 @@ export function roadLine(street: MapStreet): RoadLine {
   return { street, pts, at, length, rise: at.map((d) => riseAt(street, d, length) + over) };
 }
 
+/**
+ * A slip road's mouth (the owner's call, 2026-11-29: "a much wider exit/entrance that curves outwards and widens as
+ * it approaches the junction"): over its last `run` tiles at each end its carriageway widens by up to `out` on each
+ * side, slowly at first and then faster, so its edges curve out into the road it joins.
+ */
+export const FLARE = { run: 26, out: 8 } as const;
+/** Half a road's carriageway `d` tiles along it: half its kind's width, and a slip road's flare at its ends */
+export function halfAt(line: Pick<RoadLine, 'street' | 'length'>, d: number): number {
+  const half = STREET_WIDTH[line.street.kind] / 2;
+  if (line.street.kind !== 'slip') return half;
+  const e = Math.max(0, 1 - Math.min(d, line.length - d) / Math.min(FLARE.run, line.length / 2));
+  return half + FLARE.out * e * e;
+}
+
 /** The point `d` along a line: where it is, which way the line runs there (a unit vector), how high over the land */
 export function pointAt(line: RoadLine, d: number): { p: Pt; dir: Pt; rise: number } {
   const { pts, at } = line;
@@ -202,6 +216,8 @@ export interface Surface {
   /** How far the point is from its centre line, and how far along it */
   off: number;
   along: number;
+  /** Half its carriageway's width there (a slip road's mouth is wider) */
+  half: number;
   /** On its pavement, not its carriageway */
   walk: boolean;
 }
@@ -238,7 +254,7 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
     // (a line is filed under every square it passes, widened by its own width: its points, and steps along each
     // piece between them, since a straight street is two points however long it is)
     const seen = new Set<number>();
-    const half = spanOf(l.street.kind) / 2;
+    const half = spanOf(l.street.kind) / 2 + (l.street.kind === 'slip' ? FLARE.out : 0);
     const file = (x: number, z: number) => {
       for (let cx = Math.floor((x - half - 3) / CELL); cx <= Math.floor((x + half + 3) / CELL); cx++)
         for (let cz = Math.floor((z - half - 3) / CELL); cz <= Math.floor((z + half + 3) / CELL); cz++) seen.add(key(cx, cz));
@@ -263,9 +279,12 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       const n = nearestAlong(l, x, z);
       const kind = l.street.kind;
       // (a railway's track is nothing to drive or stand on)
-      if (kind === 'rail' || n.off > spanOf(kind) / 2 + pad) continue;
-      const walk = n.off > STREET_WIDTH[kind] / 2;
-      out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
+      const half = halfAt(l, n.d);
+      if (kind === 'rail' || n.off > half + PROFILE[kind].walk + pad) continue;
+      // (a slip road's wide mouth stops at its end: it's no half circle out past the middle of the road it joins)
+      if (kind === 'slip' && (n.d <= 0 || n.d >= l.length) && n.off > STREET_WIDTH[kind] / 2 + pad) continue;
+      const walk = n.off > half;
+      out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, half, walk });
     }
     // A pavement is cut back where another road's carriageway passes at its height (a junction): what's there is
     // road, at the road's own height, so a car crossing a junction meets no kerb
@@ -442,8 +461,8 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       const nt = perp(pt.dir);
       const st = Math.sign(nt[0] * ue[0] + nt[1] * ue[1]) || 1;
       const kerbT: Pt = [pt.p[0] + nt[0] * st * (wt / 2), pt.p[1] + nt[1] * st * (wt / 2)];
-      // (a slip road has no pavement of its own: where it lands, the road it joins still rounds its kerb to it)
-      if (walks || (E.street.kind === 'slip' && PROFILE[roads.lines[it].street.kind].walk > 0))
+      // (a slip road has no kerb to round: its mouth flares out into the road it joins)
+      if (walks)
         for (const s of [-1, 1]) {
           const kerbE: Pt = [pe.p[0] + ne[0] * s * (we / 2), pe.p[1] + ne[1] * s * (we / 2)];
           const along = Math.sign(pt.dir[0] * ne[0] * s + pt.dir[1] * ne[1] * s) || 1;

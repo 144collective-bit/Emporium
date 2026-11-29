@@ -601,6 +601,40 @@ driving before we build any buildings."
 **Still rough**: where a road joins a roundabout the pavement's back edge
 steps a little; the ground by a trench shows a few ink flecks.
 
+## The cars, and wider ramps (the owner, 2026-11-29)
+
+"The car is sunken in to the floor. Make the on and off ramps wider and
+with a much wider exit/entrance that curves outwards and widens as it
+approaches the junction. The car needs to be faster and with the same
+functionality as the Sector 7 cars. Allow car selection too."
+
+- **The car stands on the road**: a road's top is drawn `LIFT.street` over
+  the land, and the car was drawn at the land's height, so its wheels were
+  in the road. stagedrive.ts lifts it by that on a road.
+- **Slip roads are wider, with flared mouths** (maproads.ts): a slip is 5.2
+  wide (it was 3.6), and over its last `FLARE.run` (26) tiles at each end
+  its carriageway widens by up to `FLARE.out` (8) a side, slowly then
+  faster, so its edges curve out into the road it joins (`halfAt()`). The
+  driving rules and the drawing both read it: the mouth is road to drive
+  on, the joined road's pavement or barrier is cut right across it, and it
+  stops at the joined road's middle.
+- **The cars** (`mapcars.ts`, tested): the Shrike and all eleven of Sector
+  7's models (`MAP_CARS`), each with its own handling and feel exactly as
+  Sector 7 has it, at a faster pace (`PACE`: top speed 1.8, pick-up 1.55,
+  brakes 1.4 times), all free to pick. Every one holds the motorway and the
+  sky road flat out in the tests.
+- **At the wheel** (stagedrive.ts): Sector 7's own car models
+  (`createCar()`), brake and reversing lights and indicators
+  (`carLights()`), the gear on the readout (`gearOf()`, the electric one
+  `motorOf()`), three cameras on V (near, far, over the bonnet), a lean in
+  the turns, the handbrake and drifting, a gamepad (as Sector 7's), a Drift
+  button on the touch pad. **Car** on the bar (or C) opens the picker; the
+  pick is kept in `degen-city-stage-v1`.
+- **Not there yet** (Sector 7's cars have them): the engine's sound and the
+  horn (the stage has no sound switch yet), skid marks, the inside of the
+  car with Degen at the wheel, springs, your own garage's paint, kit and
+  tuning.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

@@ -36,6 +36,10 @@ keep it up to date when what it describes changes.
   drive-sim.ts re-exports them and keeps `stepCar()`, which adds the
   river's, the lake's and the Docks' walls and calls it. Change how a car
   handles there, once, for every city; keep it free of any city's data.
+- **In a map city** (Port Meridian) the same models are driven through
+  `mapcars.ts` and stagedrive.ts (`docs/guide/cities.md`): their handling
+  is `DRIVE` and `FEEL` at a faster `PACE`, so a change to a model's
+  numbers here changes it there too.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,

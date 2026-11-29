@@ -149,6 +149,9 @@ keep it up to date when what it describes changes.
   crossings), the roundabouts' monuments (each in the middle of its
   island, clear of the ring's road) and the traffic lights (where avenues
   meet, on the pavement, a stop line with each).
+- `tests/mapcars.test.ts` holds the map cities' cars: the list, each
+  model's handling unchanged but for the pace, the cameras' order, the
+  lean, and every car flat out down the motorway and the sky road.
 - `tests/mapdrives.test.ts` drives a car down every road of Port Meridian
   both ways by the real driving rules (and the big roads at top speed):
   never off the ground, nothing hit, never in the water, never off the

@@ -24,7 +24,7 @@ export type StreetKind = 'channel' | 'motorway' | 'avenue' | 'street' | 'slip' |
  * track, never driven; a motorway is three lanes each way and a divider, an avenue two each way, a street one, at
  * about 1.7 tiles a lane: the owner's call, 2026-11-28)
  */
-export const STREET_WIDTH: Record<StreetKind, number> = { channel: 22, motorway: 11, avenue: 7.2, street: 4, slip: 3.6, rail: 3, lane: 2.4, path: 1.2 };
+export const STREET_WIDTH: Record<StreetKind, number> = { channel: 22, motorway: 11, avenue: 7.2, street: 4, slip: 5.2, rail: 3, lane: 2.4, path: 1.2 };
 /** A street's level: -1 sunk (a channel in the open, anything else a tunnel), 0 on the ground, 1 raised on a deck */
 export type Level = -1 | 0 | 1;
 /** How far below the ground a sunk street runs, and how wide a channel's sloping bank is on each side */
@@ -46,7 +46,7 @@ export type Sky = 'cycle' | 'night';
 /** A district's character: what its land, buildings, lamps and crowd are like */
 export type DistrictKind = 'port' | 'towers' | 'oldtown' | 'industry' | 'wasteland' | 'arrivals';
 
-export const STREET_KINDS: readonly StreetKind[] = ['channel', 'motorway', 'avenue', 'street', 'slip', 'rail', 'lane', 'path'];
+export const STREET_KINDS: readonly StreetKind[] = ['channel', 'motorway', 'avenue', 'slip', 'street', 'rail', 'lane', 'path'];
 export const WATER_KINDS: readonly WaterKind[] = ['river', 'lake', 'sea'];
 export const ZONE_USES: readonly ZoneUse[] = ['homes', 'shops', 'towers', 'works', 'park', 'plaza'];
 export const PLACE_KINDS: readonly PlaceKind[] = ['airport', 'landmark', 'safe', 'jump', 'station'];

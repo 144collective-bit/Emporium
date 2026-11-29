@@ -2,7 +2,7 @@
    Sector 7's own screens (the title screen, the header, the hub, the walk HUD, the panels) are put away: the
    stage has its own bar and hint, in the menus' arcade kit. */
 
-.city[data-view="stage"] > :not([data-city3d], [data-no3d], .stage-bar, .stage-hint, .stage-pad, .ed, .mk-sprite) {
+.city[data-view="stage"] > :not([data-city3d], [data-no3d], .stage-bar, .stage-hint, .stage-pad, .stage-cars, .ed, .mk-sprite) {
   display: none !important;
 }
 .city[data-view="stage"] .city3d {
@@ -224,6 +224,10 @@
 }
 .stage-pad-side {
   display: flex;
+  /* (two to a row, the first two under the thumb: a third, the handbrake, sits over them) */
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  max-width: 164px;
   gap: 10px;
   pointer-events: auto;
 }
@@ -234,4 +238,78 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* The cars to pick from (stagedrive.ts): a card in the kit's skin, closed by its ×, Esc or a pick */
+.stage-cars {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 7;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 96px - env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border: 2px solid var(--m-edge);
+  background: var(--m-cab);
+  color: var(--m-text);
+  font: 500 12.5px/1.35 var(--font-mono);
+}
+.stage-cars[hidden] {
+  display: none;
+}
+.stage-cars-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.stage-cars-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.stage-cars-list {
+  display: grid;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.stage-car {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 8px 10px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  background: rgb(255 255 255 / 0.05);
+  border: 2px solid rgb(255 255 255 / 0.14);
+  cursor: pointer;
+}
+.stage-car:hover,
+.stage-car:focus-visible {
+  border-color: rgb(255 255 255 / 0.5);
+}
+.stage-car.is-on {
+  border-color: #ffc531;
+}
+.stage-car > span:not(.stage-car-bars) {
+  grid-column: 1;
+  opacity: 0.7;
+  font-size: 12px;
+}
+.stage-car-bars {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  gap: 3px;
+  width: 64px;
+}
+.stage-car-bars i {
+  display: block;
+  height: 4px;
+  background: linear-gradient(90deg, #3fe0ff calc(var(--v) * 100%), rgb(255 255 255 / 0.14) 0);
 }

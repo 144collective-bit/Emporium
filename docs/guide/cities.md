@@ -182,7 +182,18 @@ date when what it describes changes.
 - **The stage's ground** (`buildGround()`) is laid in small squares where
   it's cut and big ones elsewhere, the big ones beside them fanned so no
   point lies part-way along an edge.
-- **A slip road** is a street of kind `slip` (one lane, no pavement): a
+- **The cars of a map city** are `mapcars.ts` (DOM-free,
+  `tests/mapcars.test.ts`): `MAP_CARS` (the Shrike and Sector 7's
+  `PLAYER_CARS`), `mapTune()` (each model's own `DRIVE` and `FEEL` at the
+  map cities' `PACE`), `mapCar()` for the picker's card. stagedrive.ts
+  draws Sector 7's models with `createCar()` and gives them Sector 7's
+  lights, gears, cameras and lean; a new thing a car does at the wheel goes
+  in the shared rules (carstep.ts, drive-sim.ts) first, then both views.
+  The car is drawn `LIFT.street` over the land on a road.
+- **A slip road's mouth flares** (`FLARE`, `halfAt()` in maproads.ts): what
+  a road's width is at a point is `Surface.half`, never `STREET_WIDTH`
+  alone.
+- **A slip road** is a street of kind `slip` (one wide lane, no pavement): a
   ramp off a deck down to a ground road, or off a ground road into a
   channel. Port Meridian's are `SLIPS` in its map, laid after the grown
   streets; move or add one only where it passes over nothing while it's

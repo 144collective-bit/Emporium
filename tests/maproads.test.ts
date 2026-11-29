@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK_Y, RAMP_FLAT, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
-import { CORNER_R, DASH, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, junctionKit, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
+import { CORNER_R, DASH, FLARE, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, halfAt, junctionKit, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
 const map = portMeridian();
@@ -238,4 +238,27 @@ test('Port Meridian: every junction has its corners and stop lines, none on a ro
   }
   // Every stop line is on its road, clear of both its ends
   for (const s of kit.stops) assert.ok(s.d > 1 && s.d < roads.lines[s.line].length - 1);
+});
+
+test('a slip road: wider than a street, its mouth flaring out in a curve at each end', () => {
+  const map = cleanMap({ id: 'slip', size: [400, 400], streets: [{ kind: 'avenue', pts: [[-100, 60], [100, 60]] }, { kind: 'slip', pts: [[0, -60], [0, 60]] }] })!;
+  const net = roadsOf(map);
+  const slip = net.lines[1];
+  assert.ok(STREET_WIDTH.slip > STREET_WIDTH.street);
+  // Its own width along its middle; wider and wider towards each end, faster as it nears it
+  assert.equal(halfAt(slip, slip.length / 2), STREET_WIDTH.slip / 2);
+  const [a, b, c] = [halfAt(slip, FLARE.run * 0.75), halfAt(slip, FLARE.run * 0.5), halfAt(slip, FLARE.run * 0.25)];
+  assert.ok(a < b && b < c && c - b > b - a, 'it curves outwards');
+  assert.equal(halfAt(slip, 0), STREET_WIDTH.slip / 2 + FLARE.out);
+  assert.equal(halfAt(slip, slip.length), halfAt(slip, 0));
+  assert.equal(halfAt(net.lines[0], 3), STREET_WIDTH.avenue / 2, 'no other road flares');
+  // The mouth is road to drive on: well out to the side of the slip's line by the avenue's kerb, and not further up
+  const on = (x: number, z: number) => net.at(x, z).some((s) => s.kind === 'slip' && !s.walk);
+  assert.ok(on(7, 54));
+  assert.ok(!on(7, 20));
+  assert.ok(on(2, 20));
+  // It stops at the avenue's middle: no half circle of it out over the far pavement
+  assert.ok(!net.at(0, 60 + STREET_WIDTH.avenue / 2 + 1).some((s) => s.kind === 'slip'));
+  // The avenue's pavement is cut right across the mouth
+  assert.ok(net.at(7, 60 - STREET_WIDTH.avenue / 2 - 0.5).every((s) => !s.walk));
 });

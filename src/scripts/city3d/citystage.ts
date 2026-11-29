@@ -15,7 +15,7 @@ import { COVER, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
-import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, isLoop, junctionKit, lampsOf, laneLines, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
+import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -106,15 +106,19 @@ interface Laid {
   pts: Pt[];
   across: Pt[];
   y: number[];
+  /** How much wider than its kind the road is at each point, on each side (a slip road's mouth) */
+  grow: number[];
 }
-function lay(pts: readonly Pt[], yAt: (i: number) => number): Laid {
+/** An offset across a laid line, pushed out by the line's widening at point i (the middle stays the middle) */
+const outBy = (l: Laid, i: number, off: number) => (Math.abs(off) < 0.3 ? off : off + Math.sign(off) * l.grow[i]);
+function lay(pts: readonly Pt[], yAt: (i: number) => number, growAt: (i: number) => number = () => 0): Laid {
   const across = pts.map((_, i) => {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(pts.length - 1, i + 1)];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len] as Pt;
   });
-  return { pts: pts.map((p) => [p[0], p[1]] as Pt), across, y: pts.map((_, i) => yAt(i)) };
+  return { pts: pts.map((p) => [p[0], p[1]] as Pt), across, y: pts.map((_, i) => yAt(i)), grow: pts.map((_, i) => growAt(i)) };
 }
 
 /**
@@ -130,7 +134,8 @@ function band(l: Laid, from: number, to: number, dy: number, only?: (i: number) 
     const [x, z] = l.pts[i];
     const [ax, az] = l.across[i];
     // (the higher offset first: the face then looks up)
-    pos.push(x + ax * to, l.y[i] + dy, z + az * to, x + ax * from, l.y[i] + dy, z + az * from);
+    const [f, t] = [outBy(l, i, from), outBy(l, i, to)];
+    pos.push(x + ax * t, l.y[i] + dy, z + az * t, x + ax * f, l.y[i] + dy, z + az * f);
     if (i && (!only || only(i))) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
   }
   if (!idx.length) return null;
@@ -148,7 +153,8 @@ function wall(b: Batch, l: Laid, off: number, h: number, t: number, mat: THREE.M
   for (let i = 0; i < l.pts.length; i++) {
     const [x, z] = l.pts[i];
     const [ax, az] = l.across[i];
-    for (const [o, dy] of [[off - t / 2, 0], [off - t / 2, h], [off + t / 2, h], [off + t / 2, 0]] as const) pos.push(x + ax * o, l.y[i] + dy, z + az * o);
+    const at = outBy(l, i, off);
+    for (const [o, dy] of [[at - t / 2, 0], [at - t / 2, h], [at + t / 2, h], [at + t / 2, 0]] as const) pos.push(x + ax * o, l.y[i] + dy, z + az * o);
     if (!i || !only(i)) continue;
     const p = 4 * (i - 1);
     const q = 4 * i;
@@ -170,12 +176,12 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
     while (i < line.pts.length - 1 && line.at[i] < d) i++;
     const t = Math.min(1, Math.max(0, (d - line.at[i - 1]) / (line.at[i] - line.at[i - 1] || 1)));
     const mix = (u: number, v: number) => u + (v - u) * t;
-    return { p: [mix(laid.pts[i - 1][0], laid.pts[i][0]), mix(laid.pts[i - 1][1], laid.pts[i][1])] as Pt, n: laid.across[i], y: mix(laid.y[i - 1], laid.y[i]) };
+    return { p: [mix(laid.pts[i - 1][0], laid.pts[i][0]), mix(laid.pts[i - 1][1], laid.pts[i][1])] as Pt, n: laid.across[i], y: mix(laid.y[i - 1], laid.y[i]), g: mix(laid.grow[i - 1], laid.grow[i]) };
   };
-  const out: Laid = { pts: [], across: [], y: [] };
-  const push = (c: { p: Pt; n: Pt; y: number }) => (out.pts.push(c.p), out.across.push(c.n), out.y.push(c.y));
+  const out: Laid = { pts: [], across: [], y: [], grow: [] };
+  const push = (c: { p: Pt; n: Pt; y: number; g: number }) => (out.pts.push(c.p), out.across.push(c.n), out.y.push(c.y), out.grow.push(c.g));
   push(cutAt(a));
-  for (let i = 0; i < line.pts.length; i++) if (line.at[i] > a + 0.01 && line.at[i] < b - 0.01) push({ p: laid.pts[i], n: laid.across[i], y: laid.y[i] });
+  for (let i = 0; i < line.pts.length; i++) if (line.at[i] > a + 0.01 && line.at[i] < b - 0.01) push({ p: laid.pts[i], n: laid.across[i], y: laid.y[i], g: laid.grow[i] });
   push(cutAt(b));
   return out;
 }
@@ -258,7 +264,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const span = spanOf(kind);
     const prof = PROFILE[kind];
     const line = refine(own, roads.meets[n]);
-    const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]));
+    const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]), (i) => halfAt(own, line.at[i]) - w / 2);
     if (kind === 'channel') {
       // (a little under its level: a way in comes down onto the floor, and two faces in one plane flicker)
       const floor = band(laid, -w / 2, w / 2, -0.03);
@@ -293,7 +299,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
         if (near) return (x - near.t[0]) * near.u[0] + (z - near.t[1]) * near.u[1] >= FINE.step / 2;
       }
       return !roads.at(x, z, CORNER_R).some((s) => {
-        if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > STREET_WIDTH[s.kind] / 2 + CORNER_R * 0.92) return false;
+        // (a slip road's mouth has no kerb to round: the cut is at its edge)
+        if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > s.half + (s.kind === 'slip' ? 0.25 : CORNER_R * 0.92)) return false;
         const o = roads.lines[s.line];
         return isLoop(o) || (s.along > 0.4 && s.along < o.length - 0.4);
       });
@@ -679,7 +686,7 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
   // Draft copy
   const touch = matchMedia('(pointer: coarse)').matches;
   const looking = touch ? 'Drag to move. Two fingers to turn and zoom.' : 'Drag to move. Right-drag to turn. Wheel to zoom.';
-  const driving = touch ? 'Steer on the left. Pedals on the right.' : 'W A S D or arrows. Space: handbrake. R: back on the road. Esc: get out.';
+  const driving = touch ? 'Steer on the left. Pedals on the right.' : 'W A S D or arrows. Space: handbrake. V: view. C: cars. R: back on the road. Esc: get out.';
   text.textContent = looking;
   const close = document.createElement('button');
   close.type = 'button';
@@ -700,7 +707,8 @@ function buildBar(root: HTMLElement, map: CityMap, test: boolean, home: () => vo
     driving(on: boolean) {
       go.textContent = on ? 'Get out' : 'Drive';
       text.textContent = on ? driving : looking;
-      for (const el of [draw, reset]) el.hidden = on;
+      // (the glow's button too: at the wheel a phone's bar holds Get out, Car and the way home)
+      for (const el of [draw, reset, shine]) el.hidden = on;
     },
   };
 }
@@ -791,8 +799,8 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   for (const p of map.places) addPlace(land, lights, p);
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;
-  lights.add(new THREE.RingGeometry(1.4, 1.9, 24).rotateX(-Math.PI / 2).translate(sx, LIFT.mark, sz), neon('#7bd88f'));
-  lights.add(new THREE.BoxGeometry(0.4, 0.02, 2.4).translate(0, 0, 1.2).rotateY(map.spawn.yaw).translate(sx, LIFT.mark, sz), neon('#7bd88f'));
+  lights.add(new THREE.RingGeometry(1.4, 1.9, 24).rotateX(-Math.PI / 2).translate(sx, LIFT.mark, sz), neon('#7bd88f', 1, 1.05));
+  lights.add(new THREE.BoxGeometry(0.4, 0.02, 2.4).translate(0, 0, 1.2).rotateY(map.spawn.yaw).translate(sx, LIFT.mark, sz), neon('#7bd88f', 1, 1.05));
   land.build(scene, { cast: false });
   roads.build(scene, { cast: false, lift: false });
   lights.build(scene, { cast: false });
@@ -866,13 +874,25 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       return 'Normal';
     }
   };
+  /** The stage's own save: the glow, the car picked (each kept without losing the other) */
+  const saved = (): Record<string, unknown> => {
+    try {
+      const v = JSON.parse(localStorage.getItem(STAGE_KEY) ?? '{}');
+      return v && typeof v === 'object' ? v : {};
+    } catch {
+      return {};
+    }
+  };
+  const keep = (part: Record<string, unknown>) => {
+    try {
+      localStorage.setItem(STAGE_KEY, JSON.stringify({ ...saved(), ...part }));
+    } catch {}
+  };
   let glow = readGlow();
   const setGlow = (g: Glow) => {
     glow = g;
     post.bloom.strength = GLOWS[g];
-    try {
-      localStorage.setItem(STAGE_KEY, JSON.stringify({ glow: g }));
-    } catch {}
+    keep({ glow: g });
     ask();
   };
   post.bloom.strength = GLOWS[glow];
@@ -899,7 +919,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       loading = true;
       try {
         const { createStageDrive } = await import('./stagedrive');
-        drive = createStageDrive({ root, canvas, scene, camera, controls, map, roads: net, render: () => post.render(), say: (l) => bar?.say(l), home, left: () => bar?.driving(false) });
+        drive = createStageDrive({ root, canvas, scene, camera, controls, map, roads: net, render: () => post.render(), say: (l) => bar?.say(l), home, left: () => bar?.driving(false), lift: LIFT.street, car: saved().car, keep: (car) => keep({ car }), acts: root.querySelector<HTMLElement>('.stage-acts') });
       } catch (err) {
         console.error(err);
         return;
