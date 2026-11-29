@@ -190,9 +190,10 @@ sets the order (rule 2).
   - [x] The Neon Mile (2026-11-29: the resorts' forecourts; the monorail's platforms aren't walked; the roofs are H11)
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
   - [x] Sunridge (2026-11-29: the club's pool deck; the rest is its own signed-off plan's)
-  - [ ] Lot 9
-  - [ ] Northgate Air Base
-  - [ ] Downtown and the landmarks
+  - [x] Lot 9 (J9, 2026-11-28: the lanes kerbed, the empty pitches' pads; the homes' decks are timber)
+  - [x] Northgate Air Base (2026-11-29: the apron has its concrete joints already)
+  - [x] Downtown and the landmarks (2026-11-29: Liberty Bridge's approach paving and high walkways; the Emporium is its
+        own plan's)
 
 #### R2. Driveway meets the street
 
@@ -790,3 +791,10 @@ session.)
   amenities looked at). The club's pool deck was one flat colour: sunamenities3d.ts lays it in pavers 0.8 square, the
   joints near only and under the pools and their coping. Lint, typecheck, `npm test` and `test:wide` 2466 of 2466,
   bootJs 758.2 KB, texFull 4347.8. Shot: the pool yard. Merged.
+- 2026-11-29, night 9 pass 1 (22:07): R1's sweep's last districts. Lot 9 was J9's; the air base's apron has its
+  concrete joints already (airbasefield3d.ts, since the hunt's H7 was logged). Downtown: Liberty Bridge's approach
+  paving and its high walkways' paving each one flat colour: libertybridge.ts lays them in slabs, a joint every 1.2 and
+  1.0 across them following the deck's rise, near only (the first try put the walkways' joints on the truss under the
+  paving: the shot caught it). The Emporium is its own plan's (docs/emporium-plan.md). Lint, typecheck, `npm test` and
+  `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the approach and a high walkway. Merged. **R1's
+  sweep done** in every district listed.
