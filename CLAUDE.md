@@ -49,8 +49,9 @@ it and has been retired completely. Build only on what's here.
   how a thing is built.
 - **When what a guide file describes changes, update that file**, not this
   one. Add a line here only for a rule that holds across the whole project.
-- The plans are `docs/*-plan.md`. Build one phase at a time, each with the
-  owner's sign-off, and keep the plan up to date.
+- The plans are `docs/*-plan.md`, listed with where each stands in
+  `docs/plans.md`. Build one phase at a time, each with the owner's
+  sign-off, and keep the plan and its row in `docs/plans.md` up to date.
 
 ## The guide's index
 
