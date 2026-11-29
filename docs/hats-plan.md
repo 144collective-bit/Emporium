@@ -30,7 +30,7 @@ skully, the hard hat), which stay the record of how the hats were built.
   logos. Until then a hat's front is left ready for a mark and carries
   none of its own, but for the cap's word (below).
 
-## Phase 1: the cap (built 29 November 2026; waits on the owner's sign-off)
+## Phase 1: the cap (built and signed off, 29 November 2026)
 
 From the owner's art of Degen (a red cap with a word in an outlined box):
 "The cap needs to look exactly like this. Right now the cap looks cheap."
@@ -84,20 +84,40 @@ front; the crowd's caps lose the diamond and keep their shape.
   head inside the hair), `tests/merch.test.ts` (no hat's mark by default,
   a saved diamond cleaned to none, the atlas's two strips).
 
-## Phase 2: the bucket hat (to do; the owner's example is in)
+## Phase 2: the bucket hat (built 29 November 2026; waits on the owner's sign-off)
 
-From the owner's second picture (a dark bucket hat pulled low). The
-owner's answers:
+From the owner's second picture (a dark bucket hat pulled low over a
+mask). The owner's answers: low, as pictured; a seam only where the black
+band was; no mark for now (the logo session).
 
-- **Shape:** a deep crown leaning in to a soft, nearly flat top, a
-  rounded shoulder where the top meets the sides; a short brim sloping
-  steeply down (about 45 degrees), its edge slightly soft.
-- **Fit:** low, as pictured: the brim over the brow, the eyes in its
-  shadow. Every pair of shades and the goggles re-checked under it.
-- **Band:** the black band goes; a stitched seam where the crown meets
-  the brim, and rows of stitching round the brim.
-- **Mark:** none for now; the front of the crown left ready for one (the
-  logo session).
+- **The soft bucket hat** (`softBucket()` in `wardrobe.ts`, single
+  figures only):
+  - A deep crown, its sides leaning in a little to a rounded shoulder and
+    a nearly flat top, not quite round (soft cloth); a seam round the top
+    panel.
+  - A short brim all round sloping steeply down, hanging a little
+    unevenly, a shade darker underneath, its edge rolled; one row of
+    stitching round it on the desktop (the ink draws it as a line, as the
+    picture's linework does).
+  - A stitched seam where the brim meets the crown; the black band is
+    gone. The crown's lowest row is a skirt down inside the brim's root,
+    so the head never shows under its edge. Two eyelets a side.
+  - No mark: the front is left clear for one.
+- **Two fits, by what's on the eyes** (`bareEyes()`): the picture has no
+  glasses, and every pair of shades, both goggles and the gas mask stand
+  wider than the head, so a brim that low would cut through them. Over
+  bare eyes (a face with the shades off, with or without the respirator)
+  it's worn **low, as pictured**: the brim down over the brow, the eyes in
+  its shadow. With anything on the eyes it sits 15 mm higher with its brim
+  a little flatter, clear of all of it (3 mm or more on the desktop).
+  Degen in his balaclava always wears shades, so his is the higher fit.
+- **The crowd's bucket hat** is unchanged (its straight crown and band).
+- **Phones:** the soft bucket hat at detail 2 is well inside the single
+  figure's budget (`tests/wardrobe.test.ts`), which is unchanged.
+- **Tests:** `tests/accessories.test.ts` (seated on the head at every
+  level; lower over bare eyes than over the shades, the brim over the
+  brow; nothing worn on the eyes or face up through the brim, for every
+  pair of shades and all the face gear).
 
 ## Phases 3 to 5: the fitted cap, the knits, the hard hat (waiting on the owner's examples)
 

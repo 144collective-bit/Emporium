@@ -377,7 +377,12 @@ keep it up to date when what it describes changes.
     `printed()` in `character.ts`). The hair goes on up under it
     (`hair-capfill`). **No hat carries the diamond**: `hatMark` is a mark
     or none (`HAT_MARK_IDS`), a patch is only worn with a mark (`marked`
-    on its piece), and the crowd's hats print nothing.
+    on its piece), and the crowd's hats print nothing. Phase 2, the bucket
+    hat: `softBucket()` (a deep soft crown with a skirt down inside the
+    brim's root, a steep brim in two sheets, seams, eyelets), in two fits:
+    low over bare eyes as the owner's picture has it, higher and clear of
+    whatever's worn on the eyes (`bareEyes()`; two items share the id
+    `bucket`, one worn at a time).
   - **Hats and bags** (`docs/wardrobe-plan.md` Phase 5): the fitted cap
     (`capFlat`: flat brim, the mark embroidered on the front) and the skully
     (`skully` on the beanie's colour). The bags over each top (`OVER`): the

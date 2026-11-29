@@ -2384,6 +2384,134 @@ export function items(q: Detail, hero = false): Item[] {
   ];
   // (snug where the crown is, so it stays round the crown all the way)
   const bucketBand = snug(loft([BUCKET_BAND(0.17), BUCKET_BAND(0.19)], R(20), HN_HAT), 0.168, () => 0.0058);
+  /*
+   * The bucket hat as single figures wear it (docs/hats-plan.md Phase 2, from the owner's picture): soft cloth pulled
+   * low. A deep crown, its sides leaning in a little to a rounded shoulder and a nearly flat top (a seam round the
+   * top panel); a short brim all round sloping steeply down, its edge a little uneven as soft cloth hangs, darker
+   * underneath; a stitched seam where the brim meets the crown in place of the old black band, a row of stitching
+   * round the brim, two eyelets a side. No mark: its front is left clear for one. The crowd keeps the hat above.
+   * `low`: as pictured, the brim down over the brow, for bare eyes; with anything worn on the eyes (shades, goggles,
+   * the gas mask: their frames stand wider than the head) it sits that much higher and its brim a little flatter,
+   * clear of them (tests/accessories.test.ts).
+   */
+  const softBucket = (low: boolean) => {
+    const Y0 = low ? 0.166 : 0.181;
+    const DROP = low ? [0.52, 0.24] : [0.26, 0.22];
+    const TOP = HEAD_HI + 0.028;
+    const GAP = 0.005;
+    const NA = q === 3 ? 40 : 20;
+    const NR = q === 3 ? 12 : 7;
+    const NV = q === 3 ? 4 : 2;
+    const mix = THREE.MathUtils.lerp;
+    const zTop = (headAt(0.2).zf + headAt(0.2).zb) / 2;
+    const hb = headAt(Y0);
+    const zcb = (hb.zf + hb.zb) / 2;
+    const rim = (a: number) => headR(Y0, Math.cos(a), Math.sin(a)) + GAP + SAG;
+    /** The crown at angle `a` (PI/2 the front), `t` 0 at its seam with the brim to 1 at the middle of its top */
+    const crownPt = (a: number, t: number): [number, number, number] => {
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const th = (t * Math.PI) / 2;
+      const up = Math.sin(th) ** (2 / 4.2);
+      // (soft: leaning in as it rises, and not quite round)
+      const r = rim(a) * (1 - 0.07 * up) * (1 + 0.012 * Math.sin(2 * a + 1) * Math.sin(Math.PI * t)) * Math.cos(th) ** (2 / 6);
+      const y = Y0 + (TOP - Y0) * up;
+      let x = c * r;
+      let z = mix(zcb, zTop, t * t * (3 - 2 * t)) + s * r;
+      if (t > 0 && y < HEAD_HI) {
+        const h = headAt(y);
+        const zc = (h.zf + h.zb) / 2;
+        const d = Math.hypot(x, z - zc);
+        if (d > 0.004) {
+          const need = headR(y, x / d, (z - zc) / d);
+          if (need && d < need + GAP + SAG) {
+            const k = (need + GAP + SAG) / d;
+            x *= k;
+            z = zc + (z - zc) * k;
+          }
+        }
+      }
+      return [x, y, z];
+    };
+    const grid = (nu: number, nv: number, at: (i: number, j: number) => [number, number, number], flipped = false, apex?: [number, number, number]) => {
+      const p: number[] = [];
+      const ix: number[] = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) p.push(...at(i, j));
+      for (let j = 0; j < nv; j++)
+        for (let i = 0; i < nu; i++) {
+          const a0 = j * nu + i;
+          const b0 = j * nu + ((i + 1) % nu);
+          if (flipped) ix.push(a0, b0, a0 + nu, b0, b0 + nu, a0 + nu);
+          else ix.push(a0, a0 + nu, b0, b0, a0 + nu, b0 + nu);
+        }
+      if (apex) {
+        p.push(...apex);
+        for (let i = 0; i < nu; i++) ix.push(nv * nu + i, (nv + 1) * nu, nv * nu + ((i + 1) % nu));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      return g;
+    };
+    // (its lowest row a skirt down inside the brim's root, so there's no way in under the crown's edge to the head)
+    const crown = grid(
+      NA,
+      NR,
+      (i, j) => {
+        const [x, y, z] = crownPt((i / NA) * Math.PI * 2, Math.max(0, j - 1) / NR);
+        return [x, j ? y : y - 0.004, z];
+      },
+      false,
+      crownPt(0, 1)
+    );
+    // The brim: out and down from the seam, steeper towards its edge, hanging a little unevenly
+    const BRIM_L = 0.05;
+    const BRIM_T = 0.0045;
+    const brimAt = (a: number, v: number, under: boolean): [number, number, number] => {
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const r = rim(a) - 0.003 + BRIM_L * (0.8 * v - 0.12 * v * v);
+      const hang = 0.004 * Math.sin(3 * a + 0.7) + 0.003 * Math.sin(5 * a + 2) + 0.002 * s;
+      const y = Y0 + 0.004 - BRIM_L * (DROP[0] * v + DROP[1] * v * v) - hang * v * v - (under ? BRIM_T : 0);
+      return [c * r, y, zcb + s * r];
+    };
+    const sheet = (under: boolean) => grid(NA, NV, (i, j) => brimAt((i / NA) * Math.PI * 2, j / NV, under), under);
+    const ring = (at: (a: number) => [number, number, number], r: number, rad: number) => {
+      const pts = Array.from({ length: NA }, (_, i) => new THREE.Vector3(...at((i / NA) * Math.PI * 2)));
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), NA, r, rad, true);
+    };
+    const edge = ring((a) => {
+      const [x, y, z] = brimAt(a, 1, false);
+      return [x, y - BRIM_T / 2, z];
+    }, BRIM_T / 2, q === 3 ? 5 : 4);
+    const out = (p: [number, number, number], by: number, a: number): [number, number, number] => [p[0] + Math.cos(a) * by, p[1], p[2] + Math.sin(a) * by];
+    // The seams: where the brim meets the crown, and round the top panel
+    const seams = [ring((a) => out(crownPt(a, 0), 0.0012, a).map((v, k) => (k === 1 ? v + 0.0028 : v)) as [number, number, number], 0.0015, 3), ring((a) => out(crownPt(a, 0.8), 0.0004, a), 0.0012, 3)];
+    // (a row of stitching round the brim, on the desktop)
+    const stitch = q === 3 ? [ring((a) => { const [x, y, z] = brimAt(a, 0.62, false); return [x, y + 0.0003, z]; }, 0.0007, 3)] : [];
+    const eyelets = [0.16, -0.16, Math.PI - 0.16, Math.PI + 0.16].map((a) => {
+      const t = 0.42;
+      const p0 = new THREE.Vector3(...crownPt(a, t));
+      const n = new THREE.Vector3()
+        .crossVectors(new THREE.Vector3(...crownPt(a + 0.02, t)).sub(p0), new THREE.Vector3(...crownPt(a, t + 0.02)).sub(p0))
+        .normalize()
+        .negate();
+      const g = new THREE.CircleGeometry(0.0028, q === 3 ? 10 : 6);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
+      return g.translate(p0.x + n.x * 0.0009, p0.y + n.y * 0.0009, p0.z + n.z * 0.0009);
+    });
+    return { cloth: [crown, sheet(false), edge], under: sheet(true), seams: [...seams, ...stitch], eyelets };
+  };
+  const soft = q >= 2 ? { low: softBucket(true), high: softBucket(false) } : null;
+  /** Nothing on the eyes: the bucket hat's worn low */
+  const bareEyes = (o: Outfit) => !eyesOf(o) && !coversEyes(o.faceGear);
+  const softPieces = (b: NonNullable<typeof soft>['low']): Piece[] => [
+    P('head', one(b.cloth), 'bucket'),
+    P('head', b.under, 'bucket', { shade: 0.66 }),
+    P('head', one(b.seams), 'bucket', { shade: 0.6, detail: true }),
+    P('head', one(b.eyelets), 'bucket', { shade: 0.4, detail: true }),
+  ];
   const HELMET: Sec[] = [
     [0.152, 0.101, 0.112, -0.004],
     [0.2, 0.096, 0.106, -0.005],
@@ -4900,9 +5028,11 @@ export function items(q: Detail, hero = false): Item[] {
     },
     {
       id: 'bucket',
-      when: (o) => !!o.bucket && bare(o),
-      pieces: [P('head', one(bucket), 'bucket'), P('head', bucketBand, BLACK, { detail: true })],
+      // (single figures wear the soft bucket hat, low over bare eyes or clear of what's on them; the crowd its lighter one with the band)
+      when: (o) => !!o.bucket && bare(o) && (!soft || !bareEyes(o)),
+      pieces: soft ? softPieces(soft.high) : [P('head', one(bucket), 'bucket'), P('head', bucketBand, BLACK, { detail: true })],
     },
+    ...(soft ? [{ id: 'bucket', when: (o: Outfit) => !!o.bucket && bare(o) && bareEyes(o), pieces: softPieces(soft.low) }] : []),
     {
       id: 'beanie',
       when: (o) => !!o.beanie && (!o.skully || far) && bare(o),
