@@ -16,7 +16,7 @@ import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
 import { parkedCars, type CarId } from './cars';
 import { ROAD } from './palette';
-import { BRONZE, BULB, DARK, GOLD, SHADE, STONE, WIN, carvedMat, pane, starGeometry, windows } from './cityhall3d';
+import { BRONZE, BULB, DARK, GOLD, SHADE, STONE, WIN, carvedMat, flagstones, pane, starGeometry, windows } from './cityhall3d';
 import {
   COURT,
   COURT_BODY,
@@ -136,6 +136,7 @@ function courthouse(b: Batch) {
   const tread = (s1 - s0) / COURT_STEP_N;
   for (let k = 0; k < COURT_STEP_N; k++) b.box(s0 + k * tread, G, sz0, tread, (k + 1) * rise, sz1 - sz0, k % 2 ? SHADE : STONE);
   b.box(p0, G, pz0, p1 - p0, COURT_PODIUM - G, pz1 - pz0, DARK);
+  flagstones(b, p0, pz0, p1, pz1, COURT_PODIUM);
   // The cheeks either side of the steps, each with a torchère
   for (const [c0, c1] of [
     [pz0, sz0],

@@ -39,6 +39,16 @@ import {
 export const STONE = toon('#ddd6c6');
 export const SHADE = toon('#c6bea9');
 export const DARK = toon('#9d947e');
+/** The flagstones' joints on a portico's floor (the improvement loop's R1 sweep) */
+export const FLAG_JOINT = toon('#857c67');
+/** A portico's floor laid in flagstones about 0.9 m square: the joints a hair over the floor at y, near only */
+export function flagstones(b: Batch, x0: number, z0: number, x1: number, z1: number, y: number) {
+  b.detail(() => {
+    const [nx, nz] = [Math.max(1, Math.round((x1 - x0) / 0.9)), Math.max(1, Math.round((z1 - z0) / 0.9))];
+    for (let i = 1; i < nx; i++) b.box(x0 + ((x1 - x0) * i) / nx - 0.012, y, z0 + 0.02, 0.024, 0.004, z1 - z0 - 0.04, FLAG_JOINT);
+    for (let j = 1; j < nz; j++) b.box(x0 + 0.02, y, z0 + ((z1 - z0) * j) / nz - 0.012, x1 - x0 - 0.04, 0.004, 0.024, FLAG_JOINT);
+  });
+}
 export const BRONZE = toon('#5c4128');
 export const GOLD = toon('#c9a24c');
 /** Windows: dark glass by day, warm at night (under the bloom's threshold) */
@@ -154,6 +164,7 @@ function front(b: Batch) {
   // The steps, each its own tread (none overlapping another), and the podium under the portico
   for (let k = 0; k < STEP_N; k++) b.box(STEPS[0], G, STEPS[3] - (k + 1) * tread, STEPS[2] - STEPS[0], (k + 1) * rise, tread, k % 2 ? SHADE : STONE);
   b.box(x0, G, z0, x1 - x0, PODIUM_Y - G, z1 - z0, DARK);
+  flagstones(b, x0, z0, x1, z1, PODIUM_Y);
   // The cheeks either side of the steps with their coping, a bronze torchère on each
   for (const [cx0, cx1] of [
     [x0, STEPS[0]],
