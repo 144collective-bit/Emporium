@@ -103,6 +103,8 @@ const TAXI_ASPHALT = toon('#302d48');
 const CONCRETE = toon('#8a85aa');
 const JOINT = toon('#7a7598');
 const PAVING = toon('#7a7598');
+/** The drop-off paving's joints (R1) */
+const PAVING_JOINT = toon('#625d80');
 const RED = toon('#e23b3b');
 const CLAD = toon('#5a6fa8');
 const BRICK = toon('#8a4a52');
@@ -700,6 +702,13 @@ function departures(b: Batch, low: boolean) {
   box(b, L.west - L.half, y - 0.01, L.up + L.half, L.west + L.half, y + 0.008, L.kerb - L.half, TAR);
   boxes(b, L.west + L.half + 0.3, y - 0.01, L.up + L.half + 0.3, D.x1 - 0.3, y + 0.05, L.kerb - L.half - 0.3, GREEN);
   boxes(b, D.x0 + 0.2, y - 0.01, L.kerb + L.half, D.x1, y + 0.006, D.z1 - 0.02, PAVING);
+  // (the improvement loop's R1 sweep, the airport: the drop-off's paving laid in slabs, a joint about every metre
+  // each way, near only)
+  b.detail(() => {
+    const [px0, pz0, px1, pz1] = [D.x0 + 0.2, L.kerb + L.half + 0.25, D.x1, D.z1 - 0.02];
+    for (let x = px0 + 1.0; x < px1 - 0.3; x += 1.0) box(b, x - 0.012, y + 0.006, pz0, x + 0.012, y + 0.01, pz1, PAVING_JOINT);
+    for (let z = pz0 + 1.0; z < pz1 - 0.3; z += 1.0) boxes(b, px0, y + 0.006, z - 0.012, px1, y + 0.01, z + 0.012, PAVING_JOINT);
+  });
   // Lines along the lanes' edges and arrows the way they run (west up the ramp, back east past the hall's doors)
   for (const c of [L.up, L.kerb]) for (const s of [-1, 1]) mark(b, L.west + L.half, c + s * (L.half - 0.15) - 0.06, D.x1, c + s * (L.half - 0.15) + 0.06, WHITE, y + 0.012);
   for (let x = D.x1 - 8; x > L.west + 8; x -= 20) {
