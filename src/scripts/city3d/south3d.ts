@@ -18,7 +18,7 @@ import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { PLOT } from './endsfar';
-import { addCurtains, denCharts, denPosters, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
+import { addCurtains, denCharts, denPosters, firepitFlames, homeWardrobe, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
 import { registerTunnel } from './tunnel3d';
 import { registerCircus } from './circus3d';
@@ -342,6 +342,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   // The trophy wall in his lounge (docs/compound-plan.md Phase 2): what's on its shelves, from the save, on the main
   // thread (home3d.ts `trophyWall()`, hometrophies.ts)
   trophyWall(scene, low);
+  // His wardrobe in the dressing room, from his look (docs/house-detail-plan.md Phase 1): shown only up there
+  homeWardrobe(scene, tick, low);
   // The trading desk's screens in his basement (docs/compound-plan.md Phase 4): made-up charts, shown only down there
   denCharts(scene, tick, low);
   // The den's posters, project boards and pegboard, and its lights' glow (docs/den-plan.md Phase 1): shown only down there

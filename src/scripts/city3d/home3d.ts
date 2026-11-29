@@ -42,8 +42,10 @@ import { SWAY } from './dusk';
 import { COVER, KERB, TREE, VERGE } from './palette';
 import { glow, METAL } from './infill';
 import { SHELF, type TrophySlot } from './hometrophies';
+import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './garments';
+import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
-  BASE_CEIL, BASE_Y, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
+  BASE_CEIL, BASE_Y, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
   HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
@@ -51,6 +53,8 @@ import { curtains } from './spawn';
 import type { Rect } from './endswood';
 
 const { FURNITURE, UPSTAIRS, BASEMENT, DRESS_X, BED_DOOR, BATH_DOOR, BATH_Z, SPLIT_Z, LAND_X, PART, UP_DOORS } = houseRooms(HOUSE_GEO);
+/** The dressing room's rails' height (their cap) over the floor */
+const WARDROBE_H = UPSTAIRS.find((u) => u.kind === 'rails')!.h;
 
 const S = HOME_SLAB;
 /** On the plot: what lies on its ground 24 mm over the slab (the paving is at 6 and its darker courses at 12:
@@ -2108,7 +2112,11 @@ function upStair(b: Batch, fy: number, low: boolean) {
 /* ---------- Upstairs (docs/compound-plan.md Phase 3) ---------- */
 
 const SCREEN_GLOW = neon(PAL.cyan, 0.9, 1.05);
-const CAP_COLOURS = ['#d42b2b', INK, PRINT_PAPER, PAL.magenta];
+/** The dressing room's rails: the room left at their west end for his top face out, the rail's height over the floor */
+const RAIL_FACE_OUT = 0.62;
+const RAIL_Y = 0.86;
+/** The shoe wall's shelves: how many, the first's height, the step up */
+const [SHOE_ROWS, SHOE_SHELF0, SHOE_SHELF_DY] = [5, 0.08, 0.2];
 const BOOKS = ['#c9302b', '#2b4c86', '#e6c13c', '#3f7f88', PRINT_PAPER];
 
 /** A plant in a pot: the pot from y0, the leaves to y0 + h */
@@ -2253,20 +2261,15 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       b.add(g.translate(x0 - 0.005, fy + (ty0 + ty1) / 2, mz + (z1 - z0) * 0.2), paint('#2c2b36'));
     });
   } else if (kind === 'rails') {
-    // The dressing room's rails along its back wall: a walnut back and cap, a brass rail, his clothes hung on it (dark
-    // to light, his magenta jacket among them), a lit strip under the cap, boxes on the shelf over it
+    // The dressing room's rails along its back wall: a walnut back and cap, the uprights, a brass rail, a lit strip
+    // under the cap, boxes on the shelf over it, a brass peg at the west end for his own top, face out. What hangs on
+    // them is his wardrobe (`homeWardrobe()`, garments.ts: drawn from his look)
     icube(b, [x0, z1 - 0.04, x1, z1 - 0.004], y, fy + h + 0.1, WOOD_DARK);
     icube(b, [x0, z0, x1, z1 - 0.04], fy + h, fy + h + 0.04, WOOD);
     for (const xa of [x0, x1 - 0.04]) icube(b, [xa, z0, xa + 0.04, z1 - 0.04], y, fy + h, WOOD);
     icube(b, [x0, z0 + 0.1, x1, z1 - 0.04], y, fy + 0.08, WOOD);
-    rod(b, V(x0 + 0.04, fy + 0.86, mz), V(x1 - 0.04, fy + 0.86, mz), 0.008, paint(BRASS));
-    const cloth = ['#1d1c22', '#33313b', '#55525e', CREAM, COGNAC, PAL.magenta, '#1d1c22', '#2f5546', '#8a8592', CREAM, '#33313b', '#7a5236'];
-    const n = low ? 8 : cloth.length * 2;
-    for (let k = 0; k < n; k++) {
-      const x = x0 + 0.1 + ((x1 - x0 - 0.2) * (k + 0.5)) / n;
-      const long = k % 5 === 2;
-      icube(b, [x - 0.035, z0 + 0.06, x + 0.035, z1 - 0.07], fy + (long ? 0.2 : 0.42), fy + 0.84, cloth[k % cloth.length]);
-    }
+    rod(b, V(x0 + RAIL_FACE_OUT, fy + RAIL_Y, mz), V(x1 - 0.04, fy + RAIL_Y, mz), 0.008, paint(BRASS));
+    rod(b, V(x0 + RAIL_FACE_OUT / 2, fy + h - 0.005, z0 - 0.002), V(x0 + RAIL_FACE_OUT / 2, fy + h - 0.005, z0 - 0.07), 0.008, paint(BRASS));
     b.detail(() => {
       icube(b, [x0 + 0.05, z0 + 0.02, x1 - 0.05, z0 + 0.04], fy + h - 0.012, fy + h - 0.002, '#ffd58a');
       for (let x = x0 + 0.2; x < x1 - 0.3; x += 0.45) icube(b, [x, z0 + 0.06, x + 0.3, z1 - 0.06], fy + h + 0.04, fy + h + 0.12, k2(x));
@@ -2276,45 +2279,57 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     icube(b, [x0 + 0.03, z0 + 0.03, x1 - 0.03, z1 - 0.03], y, fy + h - 0.03, WOOD);
     icube(b, [x0, z0, x1, z1], fy + h - 0.03, fy + h, MARBLE);
     b.detail(() => {
-      for (const side of [z0 + 0.03, z1 - 0.03])
-        for (const t of [0.12, 0.25])
-          for (const x of [x0 + (x1 - x0) * 0.25, x0 + (x1 - x0) * 0.75]) icube(b, [x - 0.06, side - 0.008, x + 0.06, side + 0.008], fy + t, fy + t + 0.012, BRASS);
+      // (the drawers' fronts: three rows a side, two across, dark gaps between them, a brass pull on each)
+      for (const [side, out] of [[z0 + 0.03, -1], [z1 - 0.03, 1]] as [number, number][]) {
+        const [za, zb] = [Math.min(side, side + out * 0.004), Math.max(side, side + out * 0.004)];
+        for (const t of [0.135, 0.265]) icube(b, [x0 + 0.035, za, x1 - 0.035, zb], fy + t - 0.004, fy + t + 0.004, '#2a1d14');
+        icube(b, [mx - 0.004, za, mx + 0.004, zb], y, fy + h - 0.03, '#2a1d14');
+        for (const t of [0.07, 0.2, 0.33])
+          for (const x of [x0 + (x1 - x0) * 0.25, x0 + (x1 - x0) * 0.75]) icube(b, [x - 0.06, Math.min(side, side + out * 0.014), x + 0.06, Math.max(side, side + out * 0.014)], fy + t, fy + t + 0.012, BRASS);
+      }
+      // (on its marble: a valet tray with his watch and keys, a watch box open on three more, two bottles of scent)
       icube(b, [mx - 0.15, mz - 0.08, mx + 0.15, mz + 0.08], fy + h, fy + h + 0.01, CREAM);
       drum(b, mx - 0.05, mz, 0.03, 0.03, fy + h + 0.01, fy + h + 0.022, METALS[1], 10);
+      icube(b, [mx + 0.04, mz - 0.02, mx + 0.1, mz + 0.01], fy + h + 0.01, fy + h + 0.016, BRASS);
+      const bx = x0 + 0.12;
+      icube(b, [bx, mz - 0.09, bx + 0.22, mz + 0.09], fy + h, fy + h + 0.06, WOOD_DARK);
+      icube(b, [bx + 0.01, mz - 0.08, bx + 0.21, mz + 0.08], fy + h + 0.06, fy + h + 0.062, '#3a2a40');
+      for (let k = 0; k < 3; k++) drum(b, bx + 0.045 + k * 0.065, mz, 0.022, 0.022, fy + h + 0.062, fy + h + 0.074, [METALS[1], METALS[3], '#1d1c22'][k], 10);
+      icube(b, [bx, mz + 0.09, bx + 0.22, mz + 0.098], fy + h + 0.06, fy + h + 0.2, WOOD_DARK);
+      for (const [k, hex] of [[0, '#c9a46a'], [1, '#5a7a8a']] as [number, string][]) {
+        const sx = x1 - 0.12 - k * 0.08;
+        icube(b, [sx - 0.025, mz - 0.025, sx + 0.025, mz + 0.025], fy + h, fy + h + 0.09, hex);
+        drum(b, sx, mz, 0.012, 0.012, fy + h + 0.09, fy + h + 0.115, '#1d1c22', 8);
+      }
     });
   } else if (kind === 'shoes') {
-    // His shoe wall: a walnut case of lit shelves, his trainers in pairs on them (white, black, red, his magenta)
-    icube(b, [x0 + 0.04, z0, x1 - 0.004, z1], y, fy + h, WOOD_DARK);
-    for (const xa of [z0, z1 - 0.03]) icube(b, [x0, xa, x1 - 0.004, xa + 0.03], y, fy + h, WOOD);
-    const pairs = [PRINT_PAPER, INK, '#d42b2b', PAL.magenta, PRINT_PAPER, CREAM];
-    for (let r = 0; r < 5; r++) {
-      const sy = fy + 0.08 + r * 0.2;
-      icube(b, [x0, z0 + 0.03, x1 - 0.04, z1 - 0.03], sy - 0.015, sy, WOOD);
-      for (let k = 0; k < 4; k++) {
-        const z = z0 + 0.1 + k * 0.23;
-        const c = pairs[(r + k) % pairs.length];
-        for (const dz of [0, 0.08]) icube(b, [x0 + 0.06, z + dz, x0 + 0.24, z + dz + 0.06], sy, sy + 0.05, c);
-      }
+    // His shoe wall: a walnut case open to the room (west), its back, sides and lit shelves; the pairs on them are his
+    // wardrobe's (`homeWardrobe()`: every style, his first)
+    icube(b, [x1 - 0.03, z0, x1 - 0.004, z1], y, fy + h, WOOD_DARK);
+    for (const za of [z0, z1 - 0.03]) icube(b, [x0, za, x1 - 0.004, za + 0.03], y, fy + h, WOOD);
+    icube(b, [x0, z0, x1 - 0.004, z1], fy + h - 0.03, fy + h, WOOD);
+    for (let r = 0; r < SHOE_ROWS; r++) {
+      const sy = fy + SHOE_SHELF0 + r * SHOE_SHELF_DY;
+      icube(b, [x0, z0 + 0.03, x1 - 0.03, z1 - 0.03], sy - 0.015, sy, WOOD);
       if (r > 0) b.detail(() => icube(b, [x0 + 0.02, z0 + 0.05, x0 + 0.04, z1 - 0.05], sy - 0.025, sy - 0.015, '#ffd58a'));
     }
   } else if (kind === 'caps') {
-    // His caps in a row on a brass rail on the dressing room's west wall (his red one first)
+    // The cap rail on the dressing room's west wall: brass, its pegs; the hats on it are his wardrobe's (`homeWardrobe()`)
     icube(b, [x0, z0, x0 + 0.02, z1], fy + 0.78, fy + 0.8, BRASS);
-    CAP_COLOURS.forEach((c, k) => {
-      const cz = z0 + ((z1 - z0) * (k + 0.5)) / CAP_COLOURS.length;
-      const g = new THREE.SphereGeometry(0.09, low ? 6 : 8, low ? 3 : 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.8, 0.7, 1);
-      g.deleteAttribute('uv');
-      b.add(g.translate(x0 + 0.1, fy + 0.68, cz), paint(c));
-      icube(b, [x0 + 0.1, cz - 0.08, x0 + 0.26, cz + 0.08], fy + 0.675, fy + 0.69, c);
-    });
   } else if (kind === 'mirror') {
-    // A tall mirror on the wall, a brass frame round it
+    // A tall mirror on the wall: a stepped brass frame round it, a warm light strip along its top, the glass with a
+    // sheen across it
     icube(b, [x0, z0, x1 - 0.004, z1], fy + 0.06, fy + h, BRASS);
-    sheet(b, z1 - z0 - 0.05, h - 0.1, 0, -Math.PI / 2, x0 - 0.002, fy + 0.06 + (h - 0.06) / 2, mz, paint('#a9bccb'));
+    icube(b, [x0 - 0.008, z0 + 0.012, x0 + 0.004, z1 - 0.012], fy + 0.072, fy + h - 0.012, '#8a6a2a');
+    sheet(b, z1 - z0 - 0.05, h - 0.1, 0, -Math.PI / 2, x0 - 0.014, fy + 0.06 + (h - 0.06) / 2, mz, paint('#a9bccb'));
     b.detail(() => {
-      const g = new THREE.PlaneGeometry(0.06, h * 0.7).rotateZ(0.4).rotateY(-Math.PI / 2);
-      g.deleteAttribute('uv');
-      b.add(g.translate(x0 - 0.004, fy + 0.6, mz - 0.05), paint('#d6e2ea'));
+      for (const [w, dz] of [[0.06, -0.05], [0.025, 0.04]] as [number, number][]) {
+        const g = new THREE.PlaneGeometry(w, h * 0.7).rotateZ(0.4).rotateY(-Math.PI / 2);
+        g.deleteAttribute('uv');
+        b.add(g.translate(x0 - 0.02, fy + 0.6, mz + dz), paint('#d6e2ea'));
+      }
+      icube(b, [x0 - 0.03, z0 + 0.02, x0, z1 - 0.02], fy + h + 0.01, fy + h + 0.04, BRASS);
+      icube(b, [x0 - 0.036, z0 + 0.03, x0 - 0.03, z1 - 0.03], fy + h + 0.008, fy + h + 0.016, '#ffd58a');
     });
   } else if (kind === 'vanity') {
     // The double basin: a walnut unit hung on the back wall, a black marble top, two white basins with brass taps,
@@ -3488,4 +3503,181 @@ export function trophyWall(scene: THREE.Scene, low: boolean) {
     for (const t of slots) trophy(b, t, low);
     b.build(group, { cast: false, receive: false });
   });
+}
+
+/* ---------- His wardrobe (docs/house-detail-plan.md Phase 1): what hangs, stands and sits in the dressing room ---------- */
+
+/** A garment's shoulder width on its hanger */
+const GARMENT_W = 0.34;
+
+/**
+ * One top on its hanger (garments.ts `CUTS`), in its own frame: its shoulders across x (`GARMENT_W`), its front to +z,
+ * the hanger's bar at y = 0, hanging down; added to `b` turned by `ry` and set at x, y, z. Shaped: its shoulders
+ * sloping, its body narrowing a touch to the hem, its sleeves (long, short or none), its hood, its neck (a crew ring, a
+ * collar, a suit's lapels, a stand-up collar), the trim down an open front, its hem, a hi-vis's bands; and the hanger:
+ * the hook, the bar, the shoulders' arms
+ */
+function garment(b: Batch, c: Cut, colour: string, trim: string, x: number, y: number, z: number, ry: number, low: boolean) {
+  const W = GARMENT_W;
+  const T = c.thick;
+  const parts: [THREE.BufferGeometry, string][] = [];
+  // (the body: its top corners down to the shoulders' slope, its sides in a little at the hem)
+  const body = new THREE.BoxGeometry(W, c.len, T, 2, 2, 1).translate(0, -0.02 - c.len / 2, 0);
+  const pos = body.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const [px, py] = [pos.getX(i), pos.getY(i)];
+    if (py > -0.03) pos.setY(i, py - 0.045 * Math.abs(px / (W / 2)));
+    if (py < -0.02 - c.len * 0.9) pos.setX(i, px * 0.92);
+  }
+  body.computeVertexNormals();
+  parts.push([body, colour]);
+  // (the sleeves, hanging at its sides, a little forward, their cuffs in the trim)
+  if (c.sleeves !== 'none') {
+    const sl = c.sleeves === 'long' ? c.len * 0.82 : 0.12;
+    for (const sx of [-1, 1]) {
+      parts.push([new THREE.BoxGeometry(0.075, sl, T * 0.8 + 0.02).rotateZ(sx * -0.07).translate(sx * (W / 2 + 0.03), -0.06 - sl / 2, 0.005), colour]);
+      if (c.sleeves === 'long' && !low) parts.push([new THREE.BoxGeometry(0.078, 0.025, T * 0.8 + 0.025).translate(sx * (W / 2 + 0.03 + sl * 0.035), -0.06 - sl + 0.01, 0.005), trim]);
+    }
+  }
+  // (the hood at its back)
+  if (c.hood) parts.push([new THREE.SphereGeometry(0.1, low ? 6 : 10, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(1, 0.8, 0.7).rotateX(Math.PI).translate(0, -0.04, -T / 2 - 0.02), colour]);
+  // (its neck)
+  if (c.neck === 'crew') parts.push([new THREE.TorusGeometry(0.055, 0.012, 4, low ? 8 : 14).rotateX(Math.PI / 2).translate(0, -0.035, 0), trim]);
+  else if (c.neck === 'collar' || c.neck === 'stand') parts.push([new THREE.BoxGeometry(0.15, c.neck === 'stand' ? 0.05 : 0.035, T + 0.012).translate(0, -0.02, 0), trim]);
+  else if (c.neck === 'lapel')
+    for (const sx of [-1, 1]) parts.push([new THREE.BoxGeometry(0.05, c.len * 0.4, 0.008).rotateZ(sx * 0.32).translate(sx * 0.045, -0.04 - c.len * 0.2, T / 2 + 0.006), trim]);
+  // (an open front's line, the hem, a hi-vis's bands)
+  if (c.open) parts.push([new THREE.BoxGeometry(0.012, c.len - 0.04, 0.006).translate(0, -0.04 - (c.len - 0.04) / 2, T / 2 + 0.005), trim]);
+  if (!low) parts.push([new THREE.BoxGeometry(W * 0.93, 0.02, T + 0.008).translate(0, -0.02 - c.len + 0.012, 0), trim]);
+  if (c.bands) for (const k of [0.4, 0.7]) parts.push([new THREE.BoxGeometry(W + 0.006, 0.03, T + 0.008).translate(0, -0.02 - c.len * k, 0), '#d8dce2']);
+  // (the hanger: the hook over the bar, the bar, its arms out along the shoulders)
+  parts.push([new THREE.TorusGeometry(0.025, 0.004, 4, 10, Math.PI * 1.3).translate(0, 0.035, 0), BRASS]);
+  parts.push([new THREE.BoxGeometry(0.006, 0.03, 0.006).translate(0, 0.012, 0), BRASS]);
+  for (const sx of [-1, 1]) parts.push([new THREE.BoxGeometry(W / 2, 0.012, 0.014).rotateZ(sx * -0.25).translate((sx * W) / 4, -0.012, 0), WOOD_DARK]);
+  for (const [g, hex] of parts) {
+    g.deleteAttribute('uv');
+    b.add(g.rotateY(ry).translate(x, y, z), paint(hex));
+  }
+}
+
+/** One shoe of a style (profile-data.ts `ShoeStyle`), its toe to -x (out of the shelf, to the room), its sole on y */
+function shoe(b: Batch, style: ShoeStyle, colour: string, sole: string, x: number, y: number, z: number, low: boolean) {
+  const L = style === 'boot' ? 0.18 : 0.17;
+  const W = 0.062;
+  const h = style === 'hightop' ? 0.085 : style === 'boot' ? 0.1 : style === 'slide' ? 0.02 : style === 'runner' ? 0.045 : 0.05;
+  const heel = style === 'dress' || style === 'derby' || style === 'loafer' || style === 'boot' ? 0.018 : 0;
+  // (the sole, a heel under its back for the smart ones)
+  b.add(new THREE.BoxGeometry(L, 0.014, W).translate(x, y + 0.007, z), paint(sole));
+  if (heel) b.add(new THREE.BoxGeometry(0.05, heel, W * 0.9).translate(x + L / 2 - 0.03, y + 0.014 + heel / 2 - 0.012, z), paint(sole));
+  if (style === 'slide') {
+    // (a slide: a wide strap over the front)
+    b.add(new THREE.BoxGeometry(0.07, 0.025, W + 0.004).translate(x - 0.02, y + 0.026, z), paint(colour));
+    return;
+  }
+  // (the upper: low at the toe, rising to the heel, a rounded toe; the ankle's opening dark)
+  const up = new THREE.BoxGeometry(L * 0.9, h, W * 0.96, 2, 1, 1).translate(x + L * 0.04, y + 0.014 + h / 2, z);
+  const p = up.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) if (p.getX(i) < x - L * 0.1 && p.getY(i) > y + 0.014 + h * 0.4) p.setY(i, y + 0.014 + Math.min(h, 0.04) * 0.85);
+  up.computeVertexNormals();
+  b.add(up, paint(colour));
+  b.add(new THREE.SphereGeometry(W * 0.48, low ? 5 : 8, low ? 3 : 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.1, 0.75, 1).translate(x - L * 0.41, y + 0.014, z), paint(colour));
+  b.add(new THREE.BoxGeometry(0.05, 0.006, W * 0.6).translate(x + L * 0.25, y + 0.014 + h + 0.001, z), paint('#1d1c22'));
+  // (the trainers' side stripe and laces; a loafer's strap)
+  if (!low && (style === 'sneaker' || style === 'hightop' || style === 'runner')) {
+    b.add(new THREE.BoxGeometry(L * 0.5, 0.012, W + 0.004).translate(x, y + 0.03, z), paint(colour === '#f1eee8' ? '#1d1c22' : '#f1eee8'));
+    for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.006, 0.004, W * 0.5).translate(x - 0.01 + k * 0.022, y + 0.014 + h * 0.85, z), paint('#f1eee8'));
+  } else if (!low && style === 'loafer') b.add(new THREE.BoxGeometry(0.02, 0.006, W + 0.002).translate(x - 0.02, y + 0.014 + 0.036, z), paint(BRASS));
+}
+
+/** One hat of a type (profile-data.ts `Hat`) on its peg on the west wall, facing the room (+x) */
+function hat(b: Batch, kind: Hat, colour: string, x: number, y: number, z: number, low: boolean) {
+  const seg = low ? 8 : 14;
+  const dome = (r: number, h: number) => new THREE.SphereGeometry(r, seg, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / r, 1);
+  const add = (g: THREE.BufferGeometry, hex: string) => {
+    g.deleteAttribute('uv');
+    b.add(g.translate(x, y, z), paint(hex));
+  };
+  if (kind === 'beanie') {
+    add(dome(0.085, 0.12), colour);
+    add(new THREE.CylinderGeometry(0.088, 0.088, 0.035, seg, 1, true), colour);
+  } else if (kind === 'skully') add(dome(0.085, 0.07), colour);
+  else if (kind === 'bucket') {
+    add(dome(0.08, 0.07), colour);
+    add(new THREE.CylinderGeometry(0.085, 0.12, 0.03, seg, 1, true).translate(0, -0.012, 0), colour);
+  } else if (kind === 'hardhat') {
+    add(dome(0.09, 0.08), colour);
+    add(new THREE.CylinderGeometry(0.115, 0.115, 0.008, seg).translate(0, 0.002, 0), colour);
+    add(new THREE.BoxGeometry(0.02, 0.012, 0.16).rotateY(Math.PI / 2).translate(0, 0.075, 0), colour);
+  } else {
+    // A cap (worn forwards, backwards, or a fitted one with its flat brim): the crown, its button, the brim to the room
+    add(dome(0.085, 0.075), colour);
+    add(new THREE.SphereGeometry(0.01, 5, 3).translate(0, 0.075, 0), colour);
+    const brim = new THREE.BoxGeometry(0.1, kind === 'fitted' ? 0.006 : 0.008, 0.13).translate(kind === 'backcap' ? -0.08 : 0.08, 0.004, 0);
+    if (kind !== 'fitted') brim.rotateZ(kind === 'backcap' ? 0.12 : -0.12);
+    add(brim, colour);
+  }
+}
+
+/**
+ * His wardrobe in the dressing room, from his look (garments.ts `LOOK_FEED`): his top face out at the rails' west end,
+ * his bottoms folded over its hanger, every other top side on along the rail, every style of shoe in pairs on the shoe
+ * wall (his first), every hat on the cap rail (his first). Drawn again only when what it shows of his look changes,
+ * and drawn only while the camera is upstairs in the house (out of it, it counts nothing)
+ */
+export function homeWardrobe(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: boolean) {
+  const group = new THREE.Group();
+  group.name = 'home-wardrobe';
+  group.visible = false;
+  scene.add(group);
+  const fy = S + UP_Y;
+  const [rx0, rz0, rx1, rz1] = WARDROBE_RECT;
+  const rmz = (rz0 + rz1) / 2;
+  const shoesAt = UPSTAIRS.find((u) => u.kind === 'shoes')!.rect;
+  const capsAt = UPSTAIRS.find((u) => u.kind === 'caps')!.rect;
+  LOOK_FEED.on((look) => {
+    for (const c of [...group.children]) {
+      group.remove(c);
+      (c as THREE.Mesh).geometry?.dispose();
+    }
+    const b = new Batch();
+    // The rail: his top face out at the west end (hung from the peg on the cap's front), the rest side on along it
+    const rail = railOf(look, low);
+    const start = rx0 + RAIL_FACE_OUT + 0.08;
+    const others = rail.filter((h) => !h.mine);
+    const step = (rx1 - 0.1 - start) / Math.max(1, others.length);
+    for (const [k, h] of others.entries()) garment(b, CUTS[h.kind], h.colour, h.trim, start + (k + 0.5) * step, fy + RAIL_Y, rmz, Math.PI / 2, low);
+    const mine = rail.find((h) => h.mine);
+    const [px, pz] = [rx0 + RAIL_FACE_OUT / 2, rz0 - 0.07];
+    if (mine) {
+      garment(b, CUTS[mine.kind], mine.colour, mine.trim, px, fy + WARDROBE_H - 0.06, pz - CUTS[mine.kind].thick / 2 - 0.01, Math.PI, low);
+      const folded = foldedOf(look);
+      if (folded) {
+        // (his bottoms over the hanger's bar, a fold hanging either side of it)
+        for (const dz of [-1, 1]) b.add(new THREE.BoxGeometry(GARMENT_W * 0.78, 0.16, 0.018).translate(px, fy + WARDROBE_H - 0.06 - 0.1, pz - CUTS[mine.kind].thick / 2 - 0.01 + dz * 0.012), paint(folded.colour));
+      }
+    }
+    // The shoe wall: pairs on each shelf, toes out
+    const [sx0, sz0, , sz1] = shoesAt;
+    const perRow = 4;
+    const pairs = shoesOf(look, SHOE_ROWS * perRow);
+    pairs.forEach((p, i) => {
+      const r = Math.floor(i / perRow);
+      const k = i % perRow;
+      const sy = fy + SHOE_SHELF0 + r * SHOE_SHELF_DY;
+      const z = sz0 + 0.1 + k * ((sz1 - sz0 - 0.2) / (perRow - 0.5));
+      for (const dz of [0, 0.075]) shoe(b, p.style, p.colour, p.sole, sx0 + 0.15, sy, z + dz, low);
+    });
+    // The caps on their pegs
+    const [cx0, cz0, , cz1] = capsAt;
+    const hats = hatsOf(look);
+    hats.forEach((h, i) => hat(b, h.hat, h.colour, cx0 + 0.1, fy + 0.66, cz0 + ((cz1 - cz0) * (i + 0.5)) / hats.length, low));
+    b.build(group, { cast: false, receive: false });
+  });
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const show = () => {
+    const e = CROWD_VIEW.eye;
+    group.visible = e.y > S + UP_Y - 0.2 && e.y < S + UP_CEIL + 0.5 && e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1;
+  };
+  show();
+  tick?.(show);
 }

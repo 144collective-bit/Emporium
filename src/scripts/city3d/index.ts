@@ -49,6 +49,7 @@ import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { LOOK_FEED } from './garments';
 import { HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, SOFA_SEAT, STAIR_GATE } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
@@ -1572,6 +1573,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (the character screen comes in its own chunk the first time it's opened: lazy())
     openChar: () => void loadChar().then((c) => c.open()).catch(() => {}),
   });
+  // His wardrobe at home shows his look, his top face out at the front of the rails (garments.ts, home3d.ts,
+  // docs/house-detail-plan.md Phase 1)
+  LOOK_FEED.set(profileUI.look);
+  profileUI.onChange(() => LOOK_FEED.set(profileUI.look));
   // The kart park's trophy cabinet shows the cups you've won (kartpark3d.ts; a race updates it as it pays)
   kartPark.trophies(game.save().karts.trophies);
   const loadChar = lazy(
