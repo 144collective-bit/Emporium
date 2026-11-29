@@ -145,6 +145,9 @@ keep it up to date when what it describes changes.
   a car along its whole length.
 - `tests/maplandmarks.test.ts` holds Meridian Spire (its stages stepping
   in, its drive clear of every solid, a lap of it driven untouched) and
-  the street lamps (at the kerbs, none in a tunnel).
+  the street lamps (at the kerbs, none in a tunnel, clear of the
+  crossings), the roundabouts' monuments (each in the middle of its
+  island, clear of the ring's road) and the traffic lights (where avenues
+  meet, on the pavement, a stop line with each).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

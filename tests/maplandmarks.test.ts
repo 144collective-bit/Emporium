@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK_Y, STREET_WIDTH, curveOf } from '../src/scripts/city3d/citymap';
-import { LANDMARKS, SPIRE, SPIRE_H, placeSolids, spireColumns, spireSolids } from '../src/scripts/city3d/maplandmarks';
-import { JUNCTION_CLEAR, LAMP_EVERY, lampsOf, nearestAlong, roadsOf, spanOf } from '../src/scripts/city3d/maproads';
+import { LANDMARKS, LANTERN_H, NEEDLE, NEEDLE_H, SPIRE, SPIRE_H, placeSolids, spireColumns, spireSolids } from '../src/scripts/city3d/maplandmarks';
+import { JUNCTION_CLEAR, LAMP_CLEAR, LAMP_EVERY, isLoop, junctionKit, lampsOf, nearestAlong, pointAt, roadsOf, spanOf } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { newMapCar, shrikeTune, stepMapCar, type MapWorld } from '../src/scripts/city3d/mapdrive';
 import { BACKUP_KEYS } from '../src/scripts/city3d/backup';
@@ -107,4 +107,66 @@ test('street lamps: at the kerb of the big roads, clear of the junctions, none i
 
 test('the stage\'s settings are in the game\'s backup', () => {
   assert.ok((BACKUP_KEYS as readonly string[]).includes('degen-city-stage-v1'));
+});
+
+test("the roundabouts' monuments: each in the middle of its island, well inside the road, far under the Spire", () => {
+  for (const [id, loopId, h] of [
+    ['the-needle', 'south-circus', NEEDLE_H],
+    ['great-lantern', 'lantern-circus', LANTERN_H],
+  ] as const) {
+    const place = map.places.find((p) => p.id === id)!;
+    assert.ok(place, id);
+    const ring = roads.lines.find((l) => l.street.id === loopId)!;
+    assert.ok(isLoop(ring), `${loopId} is a ring`);
+    const solids = placeSolids(id, place.at);
+    assert.equal(LANDMARKS[id].height, h);
+    assert.ok(h < SPIRE_H / 4, 'the Spire stays the tallest by far');
+    assert.ok(!LANDMARKS[id].forecourt, 'it stands on the island the stage paves');
+    // Every point of the ring's road is clear of the monument by the road's half width and a car's room more
+    for (const p of ring.pts) {
+      for (const [x0, z0, x1, z1] of solids) {
+        const dx = Math.max(x0 - p[0], 0, p[0] - x1);
+        const dz = Math.max(z0 - p[1], 0, p[1] - z1);
+        assert.ok(Math.hypot(dx, dz) > STREET_WIDTH.avenue / 2 + 4, `${id} stands clear of ${loopId}`);
+      }
+    }
+  }
+  assert.ok(NEEDLE.plinth[0].r > NEEDLE.plinth[1].r && NEEDLE.shaft.r0 < NEEDLE.plinth[1].r && NEEDLE.shaft.r1 < NEEDLE.shaft.r0);
+  assert.ok(LANDMARKS['meridian-spire'].forecourt);
+});
+
+test('traffic lights: where two avenues meet on the ground, a light and a stop line on every arm, none at a roundabout', () => {
+  const kit = junctionKit(roads);
+  assert.ok(kit.signals.length >= 8, `${kit.signals.length} lights`);
+  assert.ok(kit.signals.length < 200);
+  assert.ok(kit.signals.some((s) => s.green) && kit.signals.some((s) => !s.green), 'one road has green, the other red');
+  for (const s of kit.signals) {
+    assert.ok(Math.abs(Math.hypot(s.go[0], s.go[1]) - 1) < 1e-6);
+    // On the pavement of an avenue: off its carriageway, within its span, and no roundabout's road near it
+    const near = roads.at(s.at[0], s.at[1], 2).filter((n) => n.kind === 'avenue');
+    assert.ok(near.length > 0, `a light at ${s.at[0].toFixed(0)}, ${s.at[1].toFixed(0)} stands by an avenue`);
+    assert.ok(near.every((n) => n.off > STREET_WIDTH.avenue / 2), 'on the pavement, not in the road');
+    // A stop line stands with it: one within a few tiles, facing the same way
+    assert.ok(
+      kit.stops.some((st) => {
+        const p = pointAt(roads.lines[st.line], st.d);
+        return Math.hypot(p.p[0] - s.at[0], p.p[1] - s.at[1]) < STREET_WIDTH.avenue && p.dir[0] * st.way * s.go[0] + p.dir[1] * st.way * s.go[1] > 0.9;
+      }),
+      'its stop line',
+    );
+  }
+  for (const l of roads.lines.filter(isLoop)) for (const st of kit.stops) assert.notEqual(roads.lines[st.line], l, "no stop line on a roundabout's ring");
+});
+
+test('lamps keep clear of the crossings: none within a junction and its crossings', () => {
+  assert.ok(LAMP_CLEAR > JUNCTION_CLEAR);
+  const lit = new Set(roads.lines.map((l, i) => (LAMP_EVERY[l.street.kind] ? i : -1)));
+  for (const l of lampsOf(roads)) {
+    // (its own road is one of the lit ones by it; on that one, no junction is nearer than the clear)
+    const by = roads.at(l.x + l.ax * 0.6, l.z + l.az * 0.6).filter((s) => lit.has(s.line));
+    assert.ok(
+      by.some((s) => roads.meets[s.line].every((m) => Math.abs(m - s.along) >= LAMP_CLEAR - 1.5)),
+      `a lamp at ${l.x.toFixed(0)}, ${l.z.toFixed(0)} is clear of the junctions`,
+    );
+  }
 });

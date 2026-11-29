@@ -15,7 +15,7 @@ import { COVER, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
-import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, junctionKit, lampsOf, laneLines, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
+import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, dashesOf, isLoop, junctionKit, lampsOf, laneLines, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -181,7 +181,7 @@ function part(line: RoadLine, laid: Laid, a: number, b: number): Laid {
 }
 
 /** How near a junction a road's line is drawn in short pieces (so its pavement is cut close to the other road's kerb), and how short */
-const FINE = { near: 12, step: 1.3 } as const;
+const FINE = { near: 12, step: 0.7 } as const;
 
 /** A road's line with more points near its junctions; `src[i]` is the piece of the line's own that piece i is part of */
 function refine(line: RoadLine, meets: readonly number[]): RoadLine & { src: number[] } {
@@ -235,7 +235,6 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
   const zebra = toon(ROAD.zebra);
   for (const p of roads.piers) b.box(p.x - DECK.pier / 2, p.foot, p.z - DECK.pier / 2, DECK.pier, p.top - p.foot, DECK.pier, edge);
   const yAt = (p: Pt, rise: number) => h.land(p[0], p[1]) + rise + LIFT.street;
-  const isLoop = (l: RoadLine) => Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) < 0.5;
 
   roads.lines.forEach((own, n) => {
     const { kind } = own.street;
@@ -258,12 +257,13 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       // A loop's middle (a roundabout's island side): no pavement there
       const mid: Pt = [own.pts.reduce((a, p) => a + p[0], 0) / own.pts.length, own.pts.reduce((a, p) => a + p[1], 0) / own.pts.length];
       for (const side of [-1, 1]) {
-        const off = side * (w / 2 + prof.walk / 2);
-        const inner = loop && Math.hypot(line.pts[0][0] + laid.across[0][0] * off - mid[0], line.pts[0][1] + laid.across[0][1] * off - mid[1]) < Math.hypot(line.pts[0][0] - mid[0], line.pts[0][1] - mid[1]);
+        const out = side * (w / 2 + prof.walk / 2);
+        const inner = loop && Math.hypot(line.pts[0][0] + laid.across[0][0] * out - mid[0], line.pts[0][1] + laid.across[0][1] * out - mid[1]) < Math.hypot(line.pts[0][0] - mid[0], line.pts[0][1] - mid[1]);
         if (inner) continue;
         // Cut back where another road's carriageway passes at this height (a road that only ends there, or carries
-        // on from this one's own end, doesn't cut it)
-        const open = (i: number) => {
+        // on from this one's own end, doesn't cut it). The pavement is laid in two strips, the kerb's and the
+        // back's, each cut on its own, so the cut follows a roundabout's curve or a road that meets at a slant
+        const openAt = (off: number) => (i: number) => {
           const d = (line.at[i] + line.at[i - 1]) / 2;
           if (!roads.meets[n].some((m) => Math.abs(m - d) < FINE.near + 4)) return true;
           const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * off;
@@ -275,8 +275,13 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
             return isLoop(o) || (s.along > 0.4 && s.along < o.length - 0.4);
           });
         };
-        const walk = band(laid, Math.min((side * w) / 2, (side * span) / 2), Math.max((side * w) / 2, (side * span) / 2), KERB_H, open);
-        if (walk) b.add(walk, walkway);
+        for (const [from, to] of [
+          [w / 2, w / 2 + prof.walk / 2],
+          [w / 2 + prof.walk / 2, span / 2],
+        ]) {
+          const walk = band(laid, Math.min(side * from, side * to), Math.max(side * from, side * to), KERB_H, openAt((side * (from + to)) / 2));
+          if (walk) b.add(walk, walkway);
+        }
       }
     }
     const slab = band(laid, -span / 2 - 0.25, span / 2 + 0.25, -DECK.slab, air);
@@ -348,18 +353,37 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       for (let o = -w / 2 + 0.45; o <= w / 2 - 0.4; o += 0.72) b.add(mark([mid[0] + right[0] * o, mid[1] + right[1] * o], right, 0.17, go, 0.6, y), zebra);
     }
   }
-  // A roundabout's island: a kerbed disc in its middle, planted, a thin lit ring round it (not where a landmark
+  // Traffic lights where avenues meet: a post on the pavement by each stop line, its head over the kerb, one small
+  // lamp lit (they stand still for now: nothing drives by them yet)
+  const post = toon('#1a1f2a');
+  for (const s of kit.signals) {
+    const y = yAt(s.at, s.rise) + KERB_H;
+    b.box(s.at[0] - 0.08, y, s.at[1] - 0.08, 0.16, 3.4, 0.16, post);
+    const yaw = Math.atan2(-s.go[1], s.go[0]);
+    b.add(new THREE.BoxGeometry(0.26, 0.95, 0.4).rotateY(yaw).translate(s.at[0], y + 3.0, s.at[1]), post);
+    // (the lamps face the traffic coming up: back along the way it's going)
+    const face: Pt = [s.at[0] - s.go[0] * 0.14, s.at[1] - s.go[1] * 0.14];
+    [
+      ['#ff2a3d', !s.green, 0.27],
+      ['#3fe08a', s.green, -0.27],
+    ].forEach(([colour, on, dy]) => {
+      b.add(new THREE.BoxGeometry(0.05, 0.28, 0.28).rotateY(yaw).translate(face[0], y + 3.0 + (dy as number), face[1]), on ? neon(colour as string, 1, 1.15) : toon('#20242e'));
+    });
+  }
+  // A roundabout's island: a kerbed disc in its middle, paved, a thin lit ring round it (not where a landmark
   // stands in the middle with a forecourt of its own)
   roads.lines.forEach((l) => {
     if (!isLoop(l) || l.street.level !== 0 || l.street.kind === 'rail') return;
     const n = l.pts.length - 1;
     const mid: Pt = [l.pts.slice(0, n).reduce((a, p) => a + p[0], 0) / n, l.pts.slice(0, n).reduce((a, p) => a + p[1], 0) / n];
-    if (map.places.some((p) => p.kind === 'landmark' && Math.hypot(p.at[0] - mid[0], p.at[1] - mid[1]) < 6)) return;
+    if (map.places.some((p) => LANDMARKS[p.id]?.forecourt && Math.hypot(p.at[0] - mid[0], p.at[1] - mid[1]) < 6)) return;
     const r = Math.hypot(l.pts[0][0] - mid[0], l.pts[0][1] - mid[1]) - STREET_WIDTH[l.street.kind] / 2 - 0.3;
     if (r < 3) return;
     const y = h.land(mid[0], mid[1]) + LIFT.street;
     b.add(new THREE.CylinderGeometry(r, r, 0.36, 32).translate(mid[0], y + 0.18, mid[1]), edge);
-    b.add(new THREE.CircleGeometry(r - 1.1, 32).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), toon(COVER.planted));
+    // (the owner's pick: a paved plaza, a landmark in its middle: the city's own chunk stands that, meridian3d.ts)
+    b.add(new THREE.CircleGeometry(r - 0.9, 32).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
+    b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 32).rotateX(-Math.PI / 2).translate(mid[0], y + 0.38, mid[1]), asphalt);
     b.add(new THREE.TorusGeometry(r - 0.5, 0.05, 4, 48).rotateX(Math.PI / 2).translate(mid[0], y + 0.42, mid[1]), neon('#3fe0ff', 1, 1.1));
   });
 }

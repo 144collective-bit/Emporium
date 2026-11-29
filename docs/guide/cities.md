@@ -179,7 +179,9 @@ date when what it describes changes.
 - **A city's landmarks** (Port Meridian's Phase 4) are designed, not
   grown: their sizes and what a car runs into are `maplandmarks.ts`
   (DOM-free, `tests/maplandmarks.test.ts`: `LANDMARKS` by place id,
-  `placeSolids()`; today `SPIRE`, Meridian Spire), their drawing the city's
+  `placeSolids()`; today `SPIRE`, Meridian Spire, and the two roundabouts'
+  monuments, `NEEDLE` and `LANTERN`; one with `forecourt` fills its
+  roundabout itself, the others stand on the island the stage paves), their drawing the city's
   own chunk (`meridian3d.ts`, fetched by the stage when a place has a
   landmark; one without is the plain stand-in shaft). A tower's windows are
   one small emissive texture repeated (`windowsTex()`: most panes dark), so
@@ -198,8 +200,9 @@ date when what it describes changes.
   (`__stage.look(x, y, z, tx, ty, tz)`).
 - **Lanes and junctions** (R2) are rules too, in `maproads.ts`:
   `laneLines(kind)` (what's painted along a road; drive on the right) and
-  `junctionKit(roads)` (each junction's rounded kerb `Corner`s and `Stop`
-  lines: who gives way). `roadsOf().at(x, z, pad)` takes a pad, for what's
+  `junctionKit(roads)` (each junction's rounded kerb `Corner`s, `Stop`
+  lines: who gives way, and `Signal`s: traffic lights where two avenues
+  meet on the ground). Lamps stand `LAMP_CLEAR` from a junction. `roadsOf().at(x, z, pad)` takes a pad, for what's
   within that of a road's edge. The stage's `drawRoads()` cuts a pavement
   back where another road's carriageway passes at its height (`refine()`
   draws the line in short pieces near junctions), fills the corners, paints

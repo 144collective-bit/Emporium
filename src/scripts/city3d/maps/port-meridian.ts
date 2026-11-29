@@ -587,6 +587,8 @@ export const portMeridian = (): CityMap => {
     places: [
       { id: 'arrivals', kind: 'airport', name: 'Arrivals', at: PAD, yaw: Math.PI },
       { id: 'meridian-spire', kind: 'landmark', name: 'Meridian Spire', at: CENTRE, yaw: 0 },
+      { id: 'the-needle', kind: 'landmark', name: 'The Needle', at: HUBS[0].at, yaw: 0 },
+      { id: 'great-lantern', kind: 'landmark', name: 'The Great Lantern', at: HUBS[1].at, yaw: 0 },
       { id: 'ironside-station', kind: 'station', name: 'Ironside', at: RAIL_NORTH[1], yaw: 0 },
       { id: 'quay-station', kind: 'station', name: 'North Quay', at: RAIL_NORTH[4], yaw: 0 },
       { id: 'west-end-station', kind: 'station', name: 'West End', at: RAIL_SOUTH[1], yaw: 0 },

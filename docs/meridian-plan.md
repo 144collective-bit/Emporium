@@ -505,11 +505,32 @@ open ground, Lantern Row's density about right).
   Spire's forecourt). A roundabout's ring has no pavement on its island
   side and is dashed as one way.
 
-**Not there yet**: where a road meets a roundabout's ring, or two roads
-meet at a slant, the pavement's cut is square, not following the curve; no
-traffic lights or signs; no arrows painted in the lanes; street lamps
-aren't moved off crossings; slip roads, spirals and ways into the channel
-are still R3.
+**Not there yet**: no arrows painted in the lanes; the traffic lights
+stand still (nothing drives by them yet).
+
+## As built (the junctions polished, 2026-11-29)
+
+The owner's picks: polish the junctions first, traffic lights where
+avenues meet, a roundabout's island a paved plaza with a landmark in its
+middle, then R3.
+
+- **Pavement cuts follow the road they meet**: a pavement is laid in two
+  strips (the kerb's and the back's), each cut on its own, in pieces of
+  `FINE.step` 0.7 near a junction, so a cut steps round a roundabout's
+  curve or a slanted join rather than ending square.
+- **Lamps keep off the crossings**: none within `LAMP_CLEAR` (12) of a
+  junction's middle.
+- **Traffic lights** (`junctionKit().signals`, tested): where two avenues
+  meet on the ground (neither a roundabout's ring), every arm has a stop
+  line and a light on the pavement to the right of the traffic it faces;
+  at a slanted junction the post is moved back off the other road. One
+  road shows green, the other red; they stand still for now.
+- **The islands** are paved (the pavement's own colour, a dark band), each
+  with a monument (`maplandmarks.ts`, drawn in `meridian3d.ts`, places in
+  the map): **The Needle** on South Circus (a three-sided dark pylon that
+  tapers, lit bands, a red tip) and **The Great Lantern** on Lantern Circus
+  (four legs, a cage with a small lit core, a roof with lit eaves). Both
+  are far under the Spire; a car runs into their plinths.
 
 ## Still to ask
 

@@ -200,10 +200,10 @@ test('a crossing: four rounded corners; the narrower road gives way, both when t
   assert.equal(cross('street', 'path').corners.length, 0);
   // Two roads end to end are one road carrying on
   const on = junctionKit(roadsOf(cleanMap({ id: 'o', size: [300, 300], streets: [{ pts: [[-80, 0], [0, 0]] }, { pts: [[0, 0], [80, 0]] }] })!));
-  assert.deepEqual(on, { corners: [], stops: [] });
+  assert.deepEqual(on, { corners: [], stops: [], signals: [] });
   // A sky road over a street is no junction at all
   const over = junctionKit(roadsOf(cleanMap({ id: 'v', size: [300, 300], streets: [{ level: 1, pts: [[-80, 0], [80, 0]] }, { pts: [[0, -80], [0, 80]] }] })!));
-  assert.deepEqual(over, { corners: [], stops: [] });
+  assert.deepEqual(over, { corners: [], stops: [], signals: [] });
 });
 
 test('Port Meridian: every junction has its corners and stop lines, none on a roundabout\'s ring', () => {

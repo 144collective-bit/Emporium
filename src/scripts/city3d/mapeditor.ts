@@ -15,7 +15,7 @@ import { bootStage, type Stage } from './citystage';
 /** A hill's sizes on the strip: its radius and height in tiles */
 const HILL_SIZES = { Small: [24, 6], Medium: [50, 14], Large: [95, 30] } as const;
 type HillSize = keyof typeof HILL_SIZES;
-const STREET_NAMES: Record<StreetKind, string> = { channel: 'Channel', motorway: 'Motorway', avenue: 'Avenue', street: 'Street', rail: 'Rail', lane: 'Lane', path: 'Path' };
+const STREET_NAMES: Record<StreetKind, string> = { channel: 'Channel', motorway: 'Motorway', avenue: 'Avenue', street: 'Street', slip: 'Slip road', rail: 'Rail', lane: 'Lane', path: 'Path' };
 const LEVELS = ['Sunk', 'Ground', 'Raised'] as const;
 /** How near, in pixels, a point being drawn is pulled onto a street, and how near the eraser picks one up */
 const REACH_PX = 12;

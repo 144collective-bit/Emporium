@@ -15,6 +15,8 @@ export const PROFILE: Record<StreetKind, { walk: number; mark: 'solid' | 'dashes
   motorway: { walk: 0, mark: 'solid' },
   avenue: { walk: 1.8, mark: 'dashes' },
   street: { walk: 1.3, mark: 'dashes' },
+  // (a slip road: one way, one lane, no pavement, no line down its middle)
+  slip: { walk: 0, mark: 'none' },
   rail: { walk: 0, mark: 'none' },
   lane: { walk: 0.5, mark: 'none' },
   path: { walk: 0, mark: 'none' },
@@ -316,6 +318,9 @@ export const STOP_BACK = 1;
 /** How near its end a road must meet another to be ending there (a T's stem), not passing through */
 const END = 3;
 
+/** Whether a road's line is a ring (a roundabout): it ends where it starts */
+export const isLoop = (l: Pick<RoadLine, 'pts'>) => Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) < 0.5;
+
 /** A rounded kerb corner: the quarter of pavement that fills it, a fan round `o` from `ta` to `tb` */
 export interface Corner {
   /** Where the two kerb lines would meet, the fan's centre, and where the round meets each kerb */
@@ -328,6 +333,15 @@ export interface Corner {
   rise: number;
   /** The two roads (their lines) */
   lines: [number, number];
+}
+/** A traffic light: a post on the pavement by a stop line, facing the traffic that comes up to it (the owner's pick: where avenues meet) */
+export interface Signal {
+  at: Pt;
+  /** The way the traffic it faces is going (a unit vector) */
+  go: Pt;
+  rise: number;
+  /** Showing green (the first of the two roads) or red: they stand still, for now */
+  green: boolean;
 }
 /** A stop line: across the right-hand half of a road, facing the traffic that comes up to the junction */
 export interface Stop {
@@ -355,10 +369,11 @@ const unit = (x: number, z: number): Pt => {
  * a corner in each of the four quarters and the narrower gives way (both, when they're alike). Two roads that meet
  * end to end are one road carrying on: no corners. Corners only where both roads have pavements.
  */
-export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corners: Corner[]; stops: Stop[] } {
+export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corners: Corner[]; stops: Stop[]; signals: Signal[] } {
   const corners: Corner[] = [];
   const stops: Stop[] = [];
-  const closed = (l: RoadLine) => Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) < 0.5;
+  const signals: Signal[] = [];
+  const closed = isLoop;
   /** A corner between two kerb lines: each a point on it and the way along it leading away from the junction */
   const corner = (pa: Pt, ua: Pt, pb: Pt, ub: Pt, rise: number, lines: [number, number]) => {
     const c = meetOf(pa, ua, pb, ub);
@@ -382,6 +397,31 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
     const [wa, wb] = [STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]];
     const [pa, pb] = [pointAt(A, j.da), pointAt(B, j.db)];
     const perp = (u: Pt): Pt => [-u[1], u[0]];
+    // Where two avenues meet on the ground there are traffic lights: every arm has a stop line and a light
+    const lit = A.street.kind === 'avenue' && B.street.kind === 'avenue' && !closed(A) && !closed(B) && Math.abs(j.rise) < 0.5;
+    if (lit)
+      for (const [L, i, d, wo, green, O] of [
+        [A, j.a, j.da, wb, true, B],
+        [B, j.b, j.db, wa, false, A],
+      ] as const) {
+        const back = wo / 2 + STOP_BACK;
+        for (const way of [1, -1] as const) {
+          const at = d - way * back;
+          if (at < 2 || at > L.length - 2) continue;
+          stops.push({ line: i, d: at, way });
+          const side = STREET_WIDTH[L.street.kind] / 2 + 0.7;
+          // (on the pavement to the right of the traffic it faces; where the roads meet at a slant, back along its
+          // own road until it's off the other's carriageway)
+          for (let more = 0; more <= 8; more += 0.5) {
+            const q = pointAt(L, Math.min(L.length, Math.max(0, at - way * more)));
+            const go: Pt = [q.dir[0] * way, q.dir[1] * way];
+            const spot: Pt = [q.p[0] - go[1] * side, q.p[1] + go[0] * side];
+            if (more < 8 && nearestAlong(O, spot[0], spot[1]).off < wo / 2 + 0.6) continue;
+            signals.push({ at: spot, go, rise: q.rise, green });
+            break;
+          }
+        }
+      }
     if (ea !== eb) {
       // A T: the stem ends on the road that passes through
       const [E, ie, it, de, we, wt, pe, pt] = ea ? ([A, j.a, j.b, j.da, wa, wb, pa, pb] as const) : ([B, j.b, j.a, j.db, wb, wa, pb, pa] as const);
@@ -400,7 +440,9 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
         }
       // The stem gives way: its stop line stands back from the through road's kerb
       const back = wt / 2 + STOP_BACK;
-      if (E.length > back * 2 + 4) stops.push({ line: ie, d: atStart ? back : E.length - back, way: atStart ? -1 : 1 });
+      // (a slip road gives way where it lands, not where it leaves the road above)
+      const leaving = E.street.kind === 'slip' && pe.rise > 1;
+      if (!lit && !leaving && E.length > back * 2 + 4) stops.push({ line: ie, d: atStart ? back : E.length - back, way: atStart ? -1 : 1 });
     } else {
       // A crossing: a corner in each quarter
       const [na, nb] = [perp(pa.dir), perp(pb.dir)];
@@ -419,19 +461,21 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
         [B, j.b, j.db, wa],
       ] as const) {
         const mine = STREET_WIDTH[L.street.kind];
-        if (mine > wo || closed(L)) continue;
+        if (lit || mine > wo || closed(L)) continue;
         const back = wo / 2 + STOP_BACK;
         if (d - back > 2) stops.push({ line: i, d: d - back, way: 1 });
         if (d + back < L.length - 2) stops.push({ line: i, d: d + back, way: -1 });
       }
     }
   }
-  return { corners, stops };
+  return { corners, stops, signals };
 }
 
 /** Street lamps: how far apart along a road, by its kind (none down a lane, a path or a channel), and how high the lamp's head is */
 export const LAMP_EVERY: Partial<Record<StreetKind, number>> = { motorway: 26, avenue: 20, street: 22 };
 export const LAMP_H = 4.2;
+/** How far from a junction's middle a lamp stands at least: clear of its corners, its stop lines and its crossings */
+export const LAMP_CLEAR = 12;
 export interface Lamp {
   /** Its foot: at the road's edge, at the road's own height */
   x: number;
@@ -457,7 +501,7 @@ export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land'>
     let side = i % 2 ? 1 : -1;
     for (let d = every / 2; d < l.length; d += every) {
       side = -side;
-      if (roads.meets[i].some((m) => Math.abs(m - d) < JUNCTION_CLEAR - 1)) continue;
+      if (roads.meets[i].some((m) => Math.abs(m - d) < LAMP_CLEAR)) continue;
       let k = 1;
       while (k < l.pts.length - 1 && l.at[k] < d) k++;
       if (roads.under[i][k]) continue;
