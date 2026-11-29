@@ -693,3 +693,10 @@ session.)
   texFull 3383.2. Shots: `h-lot9-air`, a corner, an empty pitch. Merged.
 - 2026-11-29, night 8 pass 3 (00:07): J8b needs the owner (join or remove the field hedges): to Waiting on the owner,
   its card to Needs you. J9 live (Build site 446 green). On to the board's next Ready card, R2.
+- 2026-11-29, night 8 pass 3 (00:07): J2 (R2), Crestmont's estates' gateways, first look. The drive already stops at
+  the sidewalk's back edge and the sidewalk runs on unbroken (rule 1 holds); what's missing is the crossing (rule 2):
+  no scored joints, no dropped kerb, no apron. A first try drew a ramp and flares in estates3d.ts over the sidewalk:
+  it lies under the sidewalk's own slab (top 0.15) and only a sliver showed, and the sidewalk there is wider than
+  `WALK_W`. Not merged (branch `loop/2026-11-29-r2`, for reference). Next: find where the Flats' sidewalks are built
+  (the blocks' outlines, `crestmont.ts` / the street plan's squares) and notch the kerb at each estate's gate
+  (`rectToWorld(e, e.hc - GATE.half, ...)`) so the ramp replaces the slab's edge there, the walk over it unchanged.
