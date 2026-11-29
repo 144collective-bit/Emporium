@@ -235,7 +235,8 @@ sets the order (rule 2).
   - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
   - [ ] Sunridge
   - [x] Endswood and Aldwyn's Green (2026-11-29: the bungalows' dropped kerbs; Degen's home has its own)
-  - [ ] Westlake and the civic quarter
+  - [x] Westlake and the civic quarter (2026-11-29: City Hall's and the courthouse's portico floors; the square is
+        granite; the park's stone is its own plan's)
   - [x] Car parks and yards (2026-11-29: a dropped kerb at the Docks gate; the mall, Lot 9, the air base and the
         airport already meet their streets as roads; the stadium's gone)
   - [ ] Everything else (a search of every entrance off a street)
@@ -765,3 +766,8 @@ session.)
   roads; the Docks gate had the trucks over a full kerb: docksport3d.ts `drawGate()` now lays a dropped kerb in pale
   stone over the gate's width and a flare each side, its face dressed, the sidewalk unbroken. Lint, typecheck,
   `npm test` and `test:wide` 2450 of 2450, bootJs 756.9 KB, texFull 3474.9. Merged. Left in R2: "everything else".
+- 2026-11-29, a run by day, pass 7: R1's sweep, Westlake and the civic quarter. The square is granite already and the
+  park's ornate stone is its own plan's (docs/westlake-plan.md); the bare walked floors were City Hall's portico (its
+  podium's top, one flat dark stone) and the courthouse's: cityhall3d.ts `flagstones()` lays each in flags about 0.9 m
+  square, the joints near only, used by flank3d.ts for the courthouse. Lint, typecheck, `npm test` and `test:wide` 2451
+  of 2451, bootJs 756.8 KB, texFull 4284.3. Shots: both porticos. Merged. The mall next.

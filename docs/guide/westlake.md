@@ -162,7 +162,8 @@ keep it up to date when what it describes changes.
   granite (plaza3d.ts) over the square, the axis and a border inlaid, a pale
   ring at its middle, grates round its trees.
   - **City Hall** (Phase 2, the owner's picks): steps up from the square to a
-    podium (`STEPS`, `PODIUM_Y`; walked as a slope, `cityHallY()`, a layer in
+    podium (its floor and the courthouse's portico laid in flagstones, cityhall3d.ts `flagstones()`, the
+    loop's R1 sweep) (`STEPS`, `PODIUM_Y`; walked as a slope, `cityHallY()`, a layer in
     groundheight.ts), a colonnade of eight square columns (`COLUMNS`) under
     a frieze carved SECTOR 7 · CITY HALL, the emblem (a seven-pointed star,
     `STAR`, made up) on the attic, crimson banners with the star (`BANNER`)
