@@ -328,7 +328,7 @@ sets the order (rule 2).
       with paths stopping short, no plots, and straight hedge pieces standing alone in the open land beyond. R3: plots
       with low hedges or fences and front paths, the stray hedges joined into field boundaries or gone. Done
       2026-11-28: the plots (below, the log); the stray hedges are J8b.
-- [ ] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
+- [x] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
       land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
 - [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
       grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
@@ -734,3 +734,10 @@ session.)
   the restaurant terraces aren't walked): highrise3d.ts `skyDeck()` lays it in planks (a joint every 0.3, near only) and
   runs a dark skirting round the lift house's foot. Lint, typecheck, `npm test`, `test:wide`, bootJs 755.9 KB, texFull
   4331.6. Shots: on the deck and from above. Merged.
+- 2026-11-29, a run by day, pass 2: J8b (the owner's pick (a), join into fields). The old field lines (south.ts
+  `HEDGES`, untouched: the lanes were laid along them) joined by new hedges in fieldhedges.ts (DOM-free,
+  drawing-only, on `DOM_FREE`): along both sides of Field Lane and Church Road and down the fields' east edge where the
+  bungalows' land begins (wandering a little), each kept clear of every street, footpath, block and the brook, a field
+  gate every 40 or so; the old lines' six loose ends carried on to them. Drawn with the old lines (south3d.ts).
+  Tested (tests/fieldhedges.test.ts). Lint, typecheck, `npm test` and `test:wide` 2437 of 2437, bootJs 756.3 KB, texFull
+  4331.6. Shots: the fields from the air and low. Merged.
