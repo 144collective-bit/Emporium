@@ -15,6 +15,7 @@ import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
 import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
+import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { PLOT } from './endsfar';
 import { addCurtains, denCharts, denPosters, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
@@ -225,7 +226,8 @@ function registerBrook() {
 
 /** The hedges along the old field lines (a clipped hedge, its top a shade lighter) */
 function registerHedges(low: boolean) {
-  for (const [h, hedge] of HEDGES.entries())
+  // (the old field lines, and since the improvement loop's J8b the hedges joining them into fields: fieldhedges.ts)
+  for (const [h, hedge] of [...HEDGES, ...FIELD_HEDGES].entries())
     pieces(hedge, 1.5).forEach((pc, k) =>
       site(`south hedge ${h} ${k}`, pc.rect, (into) => {
         const b = new Batch();
