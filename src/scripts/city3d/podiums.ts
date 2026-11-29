@@ -171,11 +171,11 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
     c.fillStyle = gr;
     c.fillRect(0, 0, 64, 256);
   });
-  const glass = lit(new THREE.MeshBasicMaterial({ color: '#9fdcff', map: glassTex, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), 1, 0.5);
+  const glass = lit(new THREE.MeshBasicMaterial({ color: '#5fb8ff', map: glassTex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 1, 0.5);
   const slabEdge = toon('#e4ebf4');
   const fin = toon('#2a2f40');
   const plinth = toon('#1f2230');
-  const floorIn = toon('#cfd7e4');
+  const floorIn = toon('#7d8aa6');
   const core = toon('#3a3f58');
   const roofTop = toon('#2a2d3c');
   const capRail = toon('#c9d2e0');
@@ -183,6 +183,8 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
   const holoMagenta = neon(PAL.magenta, 0.9, 1.2);
   // (the floors' lights inside, warm, through the glass: brighter at night)
   const ceilingLight = lit(new THREE.MeshBasicMaterial({ color: '#fff1d0' }), 0.75, 1.15);
+  // (the lobby behind a side door, seen through it: soft, never a lit slab)
+  const lobby = lit(new THREE.MeshBasicMaterial({ color: '#8a96b8' }), 0.8, 0.7);
   const planterMat = toon(STONE.edge);
   const soil = toon(SOIL.bed);
   const shrubs = [toon(PLANT.shrub), toon(PLANT.shrubDark), toon(PLANT.clipped)];
@@ -260,7 +262,7 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
     const sideDoor = (x: number, z: number, ry: number) => {
       const g = new THREE.BoxGeometry(1.5, 1.4, 0.1).rotateY(ry).translate(x, plinthTop + 0.7, z);
       b.add(g, fin);
-      b.add(new THREE.PlaneGeometry(1.3, 1.25).rotateY(ry).translate(x + Math.sin(ry) * 0.06, plinthTop + 0.66, z + Math.cos(ry) * 0.06), ceilingLight);
+      b.add(new THREE.PlaneGeometry(1.3, 1.25).rotateY(ry).translate(x + Math.sin(ry) * 0.06, plinthTop + 0.66, z + Math.cos(ry) * 0.06), lobby);
     };
     if (id === 'west') sideDoor(cx, z0 - 0.02, Math.PI);
     sideDoor(x0 - 0.02, cz, -Math.PI / 2);
@@ -329,8 +331,13 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
     const win = new THREE.Mesh(new THREE.PlaneGeometry(sf.w - 0.3, top - S - PODIUM.plinth - 0.02), signMat(windowArt(sf.id), 1, 1.5));
     win.position.set(sf.x, (S + PODIUM.plinth + top) / 2, z1 + 0.02);
     sp.group.add(fx(win));
-    for (const dx of [-0.4, 0.4]) pb.box(sf.x + dx - 0.36, S + PODIUM.plinth, z1 + 0.04, 0.72, 1.32, 0.03, fin);
-    for (const dx of [-0.4, 0.4]) pb.add(new THREE.PlaneGeometry(0.62, 1.22).translate(sf.x + dx, S + PODIUM.plinth + 0.66, z1 + 0.057), glass);
+    // (two glass leaves in slim dark frames, the window into the place through them)
+    for (const dx of [-0.4, 0.4]) {
+      const [lx, ly] = [sf.x + dx, S + PODIUM.plinth];
+      for (const ex of [-0.36, 0.32]) pb.box(lx + ex, ly, z1 + 0.04, 0.04, 1.32, 0.03, fin);
+      for (const ey of [0, 1.28]) pb.box(lx - 0.36, ly + ey, z1 + 0.04, 0.72, 0.04, 0.03, fin);
+      pb.add(new THREE.PlaneGeometry(0.64, 1.24).translate(lx, ly + 0.66, z1 + 0.055), glass);
+    }
     pb.box(sf.x - 0.03, S + PODIUM.plinth + 0.4, z1 + 0.06, 0.06, 0.5, 0.03, toon(PAL.gold));
     // The glass canopy over it on steel brackets, its edge lit in its colour
     pb.box(sf.x - sf.w / 2 - 0.2, top + 0.18, z1, sf.w + 0.4, 0.04, 1.0, fin);

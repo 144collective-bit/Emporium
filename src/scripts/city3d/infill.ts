@@ -2073,14 +2073,16 @@ function square(scene: THREE.Scene, b: Batch, crowd: Idle[], tick: (f: Tick) => 
   const [x0, z0, x1, z1] = sq.box;
   // A dark ring round the fountain, a lit line round its edge; the rest is open paving
   b.add(new THREE.RingGeometry(sq.fountain.r + 0.1, sq.fountain.r + 1.1, 32).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.008, sq.fountain.at[1]), toon('#2a2d3c'));
-  b.add(new THREE.RingGeometry(sq.fountain.r + 1.06, sq.fountain.r + 1.1, 48).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.014, sq.fountain.at[1]), glow(PAL.cyan));
+  b.add(new THREE.RingGeometry(sq.fountain.r + 1.06, sq.fountain.r + 1.1, 48).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.014, sq.fountain.at[1]), neon(PAL.cyan, 0.75, 0.95));
 
   // The fountain, rebuilt in glass and light (the hologram plaza, docs/emporium-plan.md Phase 2): a low dark plinth,
   // a clear glass basin, the water, a slim glass column with a lit core and a glass bowl, the jet over it
   const f = sq.fountain;
   const [fx0, fz0] = f.at;
   cyl(b, f.r + 0.08, 0.12, fx0, S, fz0, toon('#1f2230'), 28);
-  cyl(b, f.r + 0.1, 0.03, fx0, S + 0.12, fz0, glow(PAL.cyan), 28);
+  // (the holograms' and the fountain's lines: thin, soft, under the bloom's threshold: never a lit disc)
+  const holo = [neon(PAL.cyan, 0.75, 0.95), neon(PAL.magenta, 0.75, 0.95)];
+  b.add(new THREE.TorusGeometry(f.r + 0.06, 0.018, 4, 40).rotateX(Math.PI / 2).translate(fx0, S + 0.13, fz0), holo[0]);
   const glassMat = new THREE.MeshBasicMaterial({ color: '#9fdcff', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
   const basin = new THREE.Mesh(new THREE.CylinderGeometry(f.r, f.r, 0.4, 28, 1, true), glassMat);
   basin.position.set(fx0, S + 0.32, fz0);
@@ -2091,11 +2093,11 @@ function square(scene: THREE.Scene, b: Batch, crowd: Idle[], tick: (f: Tick) => 
   const column = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.0, 12, 1, true), glassMat);
   column.position.set(fx0, S + 0.92, fz0);
   scene.add(fx(column));
-  cyl(b, 0.05, 1.0, fx0, S + 0.42, fz0, glow(PAL.cyan), 8);
+  cyl(b, 0.035, 1.0, fx0, S + 0.42, fz0, holo[0], 8);
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.3, 0.14, 20, 1, true), glassMat);
   bowl.position.set(fx0, S + 1.49, fz0);
   scene.add(fx(bowl));
-  cyl(b, 0.63, 0.02, fx0, S + 1.55, fz0, glow(PAL.magenta), 20);
+  b.add(new THREE.TorusGeometry(0.62, 0.012, 4, 28).rotateX(Math.PI / 2).translate(fx0, S + 1.56, fz0), holo[1]);
   const jet = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.45, depthWrite: false }));
   jet.position.set(fx0, S + 2.0, fz0);
   jet.rotation.x = Math.PI;
@@ -2106,9 +2108,8 @@ function square(scene: THREE.Scene, b: Batch, crowd: Idle[], tick: (f: Tick) => 
   // The hologram arches over the walk from the complex to the fountain: thin lines of light, his cyan and magenta in
   // turn, walked under (nothing solid), their feet on small lit pads
   const cxs = (x0 + x1) / 2;
-  const holo = [glow(PAL.cyan), glow(PAL.magenta)];
   [1.8, 4.2, 6.6].forEach((dz, k) => {
-    const arch = new THREE.TorusGeometry(2.1, 0.022, 5, low ? 18 : 36, Math.PI);
+    const arch = new THREE.TorusGeometry(2.1, 0.016, 5, low ? 18 : 36, Math.PI);
     b.add(arch.translate(cxs, S + 1.2, z0 + dz), holo[k % 2]);
     const inner = new THREE.TorusGeometry(1.95, 0.01, 4, low ? 18 : 36, Math.PI);
     if (!low) b.detail(() => b.add(inner.translate(cxs, S + 1.2, z0 + dz), holo[(k + 1) % 2]));
@@ -2121,7 +2122,7 @@ function square(scene: THREE.Scene, b: Batch, crowd: Idle[], tick: (f: Tick) => 
   // run on its first frame only there)
   const rings = new THREE.Group();
   const ringGeos = ([[3.4, 4.2, 0.18], [2.6, 4.9, -0.32], [1.8, 5.5, 0.5]] as [number, number, number][]).map(([rr, y, tilt]) =>
-    new THREE.TorusGeometry(rr, 0.03, 5, low ? 32 : 64).rotateX(Math.PI / 2 + tilt).translate(0, y, 0),
+    new THREE.TorusGeometry(rr, 0.02, 5, low ? 32 : 64).rotateX(Math.PI / 2 + tilt).translate(0, y, 0),
   );
   for (const [k, g] of ringGeos.entries()) rings.add(new THREE.Mesh(g, k === 1 ? holo[1] : holo[0]));
   rings.position.set(fx0, S, (z0 + fz0) / 2);
