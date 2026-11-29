@@ -202,12 +202,17 @@ test('at the wheel: each vehicle its own keys', () => {
   assert.equal(boat.key('Space').mine, false);
   boat.key('KeyA');
   assert.ok(boat.h.keys.has('KeyA'));
-  // An aircraft: F, V; Space climbs (held), C dives (held)
+  // An aircraft (WASD flies it): F, V; W / S the stick, Space or Shift faster (held), C or Q slower (held)
   const plane = host({ fly: { active: true } });
   assert.deepEqual([plane.key('KeyF').asked, plane.key('KeyV').asked], [['act'], ['nextCam']]);
   plane.key('Space');
   plane.key('KeyC');
-  assert.ok(plane.h.jumpHeld && plane.h.keys.has('KeyC'));
+  plane.key('KeyQ');
+  plane.key('KeyW');
+  plane.key('ShiftLeft');
+  assert.ok(plane.h.jumpHeld && ['KeyC', 'KeyQ', 'KeyW', 'ShiftLeft'].every((c) => plane.h.keys.has(c)));
+  plane.key('KeyQ', false);
+  assert.ok(!plane.h.keys.has('KeyQ'));
   assert.deepEqual(plane.key('KeyC', false).asked, [], 'no crouch in the air');
   assert.equal(plane.key('KeyH').mine, false);
   // A kart: F is swallowed (no getting out mid-lap), V, Space the drift

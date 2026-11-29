@@ -1246,7 +1246,7 @@ export function createWalk(d: WalkDeps) {
     },
   }), 'the hangar');
   /** Flying input from the gamepad */
-  const padFly = { turn: 0, climb: 0, throttle: 0 };
+  const padFly = { turn: 0, stick: 0, lever: 0 };
 
   /** Driving input from the gamepad and the touch pedals */
   const padDrive = { steer: 0, throttle: 0, handbrake: false };
@@ -2356,21 +2356,28 @@ export function createWalk(d: WalkDeps) {
     }
   }
 
-  /** In your aircraft: the stick turns and climbs, the pedals (or W / S) go faster and slower */
+  /**
+   * In your aircraft: the stick turns and climbs, the pedals go faster and slower. On the keyboard WASD flies it (the
+   * owner's call, 2026-11-29): A / D turn, W / S the stick forward and back (a plane's nose down and up; the
+   * helicopter ahead and back), Shift or Space and C or Q the lever up and down (a plane's throttle; the helicopter up
+   * and down). The arrows are the stick too. The touch stick and the gamepad's left stick are laid out the same
+   * (pushed up is forward: a plane dives), the pedals and the triggers the lever
+   */
   function flyFrame(dt: number, t: number) {
     const k = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
     let turn = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-    let throttle = k('KeyW', 'KeyW') - k('KeyS', 'KeyS');
-    let climb = (keys.has('ArrowUp') || jumpHeld ? 1 : 0) - (keys.has('ArrowDown') || keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyC') ? 1 : 0);
+    let stick = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
+    let lever = (keys.has('ShiftLeft') || keys.has('ShiftRight') || jumpHeld ? 1 : 0) - k('KeyC', 'KeyQ');
     if (joy.id >= 0) {
       turn = joy.sx;
-      climb = -joy.sy;
+      stick = -joy.sy;
     }
-    if (pedals.gas || pedals.brake) throttle = (pedals.gas ? 1 : 0) - (pedals.brake ? 1 : 0);
+    if (pedals.gas || pedals.brake) lever = (pedals.gas ? 1 : 0) - (pedals.brake ? 1 : 0);
     if (padFly.turn) turn = padFly.turn;
-    if (padFly.climb) climb = padFly.climb;
-    if (padFly.throttle) throttle = padFly.throttle;
-    fly.update(dt, { throttle, turn, climb });
+    if (padFly.stick) stick = padFly.stick;
+    if (padFly.lever) lever = padFly.lever;
+    const heli = fly.kind === 'heli';
+    fly.update(dt, { throttle: heli ? stick : lever, turn, climb: heli ? lever : -stick });
     const s = fly.state;
     pos.set(s.x, groundAt(s.x, s.z), s.z);
     speedNow = Math.hypot(s.vx, s.vz);

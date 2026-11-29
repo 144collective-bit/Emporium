@@ -2337,7 +2337,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
     if (wokeAt && !street.ready) streetUp();
     part('before');
-    const s = sky.update(reduced ? 0 : t, dt, controls.target, camera.position, look, walking && !walk.flying);
+    // (up in your aircraft the haze thins by how high the camera is over the ground under it, as the City view's does
+    // pulled back, so the city stays in view up at the ceiling; the orbit's target is left wherever it was then)
+    const s = sky.update(reduced ? 0 : t, dt, walking && walk.flying ? walk.position : controls.target, camera.position, look, walking && !walk.flying);
     part('sky');
     env.t = reduced ? 0 : t;
     env.dt = reduced ? 0 : dt;

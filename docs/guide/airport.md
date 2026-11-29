@@ -158,10 +158,24 @@ keep it up to date when what it describes changes.
     engine (`aero()` in `sound.ts`), getting out only on the ground and
     stopped (`exit()`), `abandon()` home to the hangar when walk mode ends
     in the air. Flying sets `is-flying` on top of `is-driving` (the touch
-    layout is the car's: the stick turns and climbs, the pedals read
-    Faster / Slower) and `data-plane` (the header reads "Flying ·
-    <aircraft>"); styles in `src/styles/fly.css`. Controls: W / S throttle,
-    A / D turn, arrows or Space / Shift climb and dive, V camera (near, far,
-    the cockpit; views.ts), F get out; gamepad left stick, RT / LT, Y, the
-    right stick pressed the camera, View the world map. Check the readout, stick, pedals
+    layout is the car's: the stick turns and, as W / S, dives and climbs,
+    the pedals read Faster / Slower, Up / Down in the helicopter) and `data-plane` (the header reads "Flying ·
+    <aircraft>"); styles in `src/styles/fly.css`. Controls (WASD flies it, the owner's call,
+    2026-11-29): A / D turn, W / S or the arrows the stick (a plane dives and
+    climbs; the helicopter flies ahead and back), Shift or Space faster and
+    C or Q slower (the helicopter up and down), V camera (near, far, the
+    cockpit; views.ts), F get out; gamepad left stick, RT / LT, Y, the right
+    stick pressed the camera, View the world map; the touch stick and the
+    gamepad's left stick are laid out as W / S (pushed up is forward), the
+    pedals and RT / LT the lever. The readout's lever shows
+    its percent too (`data-fly-lever`).
+  - The handling's fixes (2026-11-29, `docs/airport-plan.md`, the controls
+    pass): `CEILING` 200 (it was 72: "can't get height"), the haze thinning
+    by height while flying (index.ts hands `sky.update()` the ground under
+    you, not the orbit's old target); touching down coming down idles the
+    lever, and it lifts off by itself only with the lever up for it (no
+    hop); the climb-out only after a lift-off (`climbOut`); walls turn a
+    plane at `WALL_TURN`, a moment more after (`PEEL`), never a snap; the
+    helicopter rides over the floor flying along and settles only under
+    `SETTLE_SPEED`. Check the readout, stick, pedals
     and prompt at phone widths, upright and on their side.

@@ -17,7 +17,7 @@ const state = (): PadState => ({
   pad: { x: 0, y: 0, run: false, prev: [] },
   drive: { steer: 0, throttle: 0, handbrake: false },
   kart: { steer: 0, throttle: 0, drift: false, item: false },
-  fly: { turn: 0, climb: 0, throttle: 0 },
+  fly: { turn: 0, stick: 0, lever: 0 },
   fight: { x: 0, y: 0, block: false },
 });
 /** A host on foot with nothing open, writing down every call as "name" or "name:args" */
@@ -203,11 +203,13 @@ test('at the wheel: the car, the kart, the aircraft and the boat each read their
   pollPad(gp({ lx: 1, rt: 1, down: [A, X, START] }), 0.016, s2, k.h);
   assert.deepEqual([s2.kart.steer, s2.kart.throttle, s2.kart.drift, s2.kart.item], [1, 1, true, true]);
   assert.deepEqual(k.log, ['abandonKart']);
-  // Flying: the stick turns and climbs (up climbs), the triggers the throttle
+  // Flying, as WASD: the stick turns and goes forward (pushed up) or back, the triggers the lever
   const f = host({ fly: { active: true } });
   const s3 = state();
   pollPad(gp({ lx: 1, ly: -1, rt: 1 }), 0.016, s3, f.h);
-  assert.deepEqual([s3.fly.turn, s3.fly.climb, s3.fly.throttle], [1, 1, 1]);
+  assert.deepEqual([s3.fly.turn, s3.fly.stick, s3.fly.lever], [1, 1, 1]);
+  pollPad(gp({ ly: 1, lt: 1 }), 0.016, s3, f.h);
+  assert.deepEqual([s3.fly.stick, s3.fly.lever], [-1, -1]);
   // Boating: the car's stick and triggers, L3 its horn
   const horns: string[] = [];
   const b = host({ boat: { active: true, horn: () => void horns.push('boat') } });

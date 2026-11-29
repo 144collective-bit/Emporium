@@ -605,12 +605,13 @@ await scene(
   '&karts=new'
 );
 
-// Flying: beside your aircraft in Hangar 1 (airfield.ts HANGAR_SPOT), in, rolling out under power
+// Flying: beside your aircraft in Hangar 1 (airfield.ts HANGAR_SPOT), in, rolling out under power (Shift the lever up:
+// WASD flies it, W / S the stick, walk.ts flyFrame)
 await scene('fly', '126.8,347.4', async (t) => {
   await t.prompt('Fly the');
   await t.until('in the aircraft', () => !!document.querySelector('.city.is-flying'));
   await t.step('in the aircraft');
-  await t.go('w', 4, 'rolled out');
+  await t.go('Shift', 4, 'rolled out');
 });
 
 // Endswood's sky network (southsky.ts): at The Core's lift door (its north face), up to the third floor and down again;
