@@ -35,7 +35,8 @@ import type { Tick } from './world';
 import { DOCK_PEOPLE, PILOT, STILL, WORK, boxAt, carrierAt, craneAt, pilotAt, truckAt } from './dockslife';
 import type { CarId } from './carspec';
 import { WATER_Y } from './river';
-import { BASIN, CAISSON, DOCKS_RECT, DOCK_FLOOR, DRY_DOCK, type Rect } from './docks';
+import { BASIN, CAISSON, DOCKS_RECT, DOCK_FLOOR, DRY_DOCK, HALF, WEST_X, type Rect } from './docks';
+import { STONE as STONE_PAL } from './palette';
 import {
   BOX,
   BOOM,
@@ -400,6 +401,8 @@ function drawRails(b: Batch) {
   for (const x of [LAND_RAIL, SEA_RAIL])
     for (let z = 142.6; z < 199.4 - 1e-6; z += 19) box(b, x - 0.06, S + 0.004, z, x + 0.06, S + 0.016, Math.min(199.4, z + 19), RAIL);
 }
+/** The dropped kerb at the gate (R2), from the palette's stone */
+const DROPPED_KERB = toon(STONE_PAL.cap);
 function drawGate(b: Batch, low: boolean) {
   const { x, z0, z1, h, booth } = GATE;
   for (const z of [z0 + 0.3, z1 - 0.3]) box(b, x - 0.2, S, z - 0.2, x + 0.2, h - 1.2, z + 0.2, STEEL);
@@ -409,6 +412,11 @@ function drawGate(b: Batch, low: boolean) {
   box(b, bx0, S, bz0, bx1, 2.0, bz1, WHITE);
   box(b, bx0 - 0.003, 1.2, bz0 - 0.003, bx1 + 0.003, 1.9, bz1 + 0.003, GLASS);
   box(b, bx0 - 0.4, 2.0, bz0 - 0.4, bx1 + 0.4, 2.25, bz1 + 0.4, RED);
+  // (the improvement loop's R2 sweep: where the trucks cross the sidewalk into the gate, a dropped kerb in pale stone
+  // over the gate's width and a flare each side, its face dressed, the sidewalk unbroken, as Endswood's)
+  const kx = WEST_X + HALF;
+  box(b, kx + 0.005, S, z0 - 0.8, kx + 0.17, S + 0.006, z1 + 0.8, DROPPED_KERB);
+  box(b, kx - 0.012, 0.02, z0 - 0.8, kx - 0.005, S + 0.004, z1 + 0.8, DROPPED_KERB);
   // The lanes' paint: a centre line from the booth through the gate to the apron
   for (let px = bx1 + 0.5; px < -358; px += 2.2) box(b, px, S + 0.004, (z0 + z1) / 2 - 0.06, px + 1.2, S + 0.012, (z0 + z1) / 2 + 0.06, PAINT_Y);
   b.detail(() => {
