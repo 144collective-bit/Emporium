@@ -54,7 +54,6 @@ import type { Rect } from './endswood';
 
 const { FURNITURE, UPSTAIRS, BASEMENT, DRESS_X, BED_DOOR, BATH_DOOR, BATH_Z, SPLIT_Z, LAND_X, PART, UP_DOORS } = houseRooms(HOUSE_GEO);
 /** The dressing room's rails' height (their cap) over the floor */
-const WARDROBE_H = UPSTAIRS.find((u) => u.kind === 'rails')!.h;
 
 const S = HOME_SLAB;
 /** On the plot: what lies on its ground 24 mm over the slab (the paving is at 6 and its darker courses at 12:
@@ -2114,6 +2113,8 @@ function upStair(b: Batch, fy: number, low: boolean) {
 const SCREEN_GLOW = neon(PAL.cyan, 0.9, 1.05);
 /** The dressing room's rails: the room left at their west end for his top face out, the rail's height over the floor */
 const RAIL_FACE_OUT = 0.62;
+/** His top's peg in its bay at the rails' west end: out from the back panel, its hook this far back from the front */
+const [FACE_OUT_Y, FACE_OUT_DZ] = [0.93, 0.1];
 const RAIL_Y = 0.86;
 /** The shoe wall's shelves: how many, the first's height, the step up */
 const [SHOE_ROWS, SHOE_SHELF0, SHOE_SHELF_DY] = [5, 0.08, 0.2];
@@ -2262,14 +2263,14 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     });
   } else if (kind === 'rails') {
     // The dressing room's rails along its back wall: a walnut back and cap, the uprights, a brass rail, a lit strip
-    // under the cap, boxes on the shelf over it, a brass peg at the west end for his own top, face out. What hangs on
+    // under the cap, boxes on the shelf over it, a brass peg out from the back in the bay at the west end for his own top, face out. What hangs on
     // them is his wardrobe (`homeWardrobe()`, garments.ts: drawn from his look)
     icube(b, [x0, z1 - 0.04, x1, z1 - 0.004], y, fy + h + 0.1, WOOD_DARK);
     icube(b, [x0, z0, x1, z1 - 0.04], fy + h, fy + h + 0.04, WOOD);
     for (const xa of [x0, x1 - 0.04]) icube(b, [xa, z0, xa + 0.04, z1 - 0.04], y, fy + h, WOOD);
     icube(b, [x0, z0 + 0.1, x1, z1 - 0.04], y, fy + 0.08, WOOD);
     rod(b, V(x0 + RAIL_FACE_OUT, fy + RAIL_Y, mz), V(x1 - 0.04, fy + RAIL_Y, mz), 0.008, paint(BRASS));
-    rod(b, V(x0 + RAIL_FACE_OUT / 2, fy + h - 0.005, z0 - 0.002), V(x0 + RAIL_FACE_OUT / 2, fy + h - 0.005, z0 - 0.07), 0.008, paint(BRASS));
+    rod(b, V(x0 + RAIL_FACE_OUT / 2, fy + FACE_OUT_Y, z1 - 0.044), V(x0 + RAIL_FACE_OUT / 2, fy + FACE_OUT_Y, z0 + FACE_OUT_DZ - 0.03), 0.008, paint(BRASS));
     b.detail(() => {
       icube(b, [x0 + 0.05, z0 + 0.02, x1 - 0.05, z0 + 0.04], fy + h - 0.012, fy + h - 0.002, '#ffd58a');
       for (let x = x0 + 0.2; x < x1 - 0.3; x += 0.45) icube(b, [x, z0 + 0.06, x + 0.3, z1 - 0.06], fy + h + 0.04, fy + h + 0.12, k2(x));
@@ -3522,7 +3523,8 @@ function garment(b: Batch, c: Cut, colour: string, trim: string, x: number, y: n
   const T = c.thick;
   const parts: [THREE.BufferGeometry, string][] = [];
   // (the body: its top corners down to the shoulders' slope, its sides in a little at the hem)
-  const body = new THREE.BoxGeometry(W, c.len, T, 2, 2, 1).translate(0, -0.02 - c.len / 2, 0);
+  // (and in its depth, cloth over a body: thin at the shoulders, fullest at the chest, easing to the hem)
+  const body = new THREE.BoxGeometry(W, c.len, T, 2, low ? 2 : 5, 1).translate(0, -0.02 - c.len / 2, 0);
   const pos = body.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const [px, py] = [pos.getX(i), pos.getY(i)];
@@ -3550,6 +3552,17 @@ function garment(b: Batch, c: Cut, colour: string, trim: string, x: number, y: n
   if (c.open) parts.push([new THREE.BoxGeometry(0.012, c.len - 0.04, 0.006).translate(0, -0.04 - (c.len - 0.04) / 2, T / 2 + 0.005), trim]);
   if (!low) parts.push([new THREE.BoxGeometry(W * 0.93, 0.02, T + 0.008).translate(0, -0.02 - c.len + 0.012, 0), trim]);
   if (c.bands) for (const k of [0.4, 0.7]) parts.push([new THREE.BoxGeometry(W + 0.006, 0.03, T + 0.008).translate(0, -0.02 - c.len * k, 0), '#d8dce2']);
+  // (everything on it moved out or in with its body's surface, so the trims keep their gap over the cloth)
+  for (const [g] of parts) {
+    const q = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < q.count; i++) {
+      const [py, pz] = [q.getY(i), q.getZ(i)];
+      const t = Math.min(1, Math.max(0, (-0.02 - py) / c.len));
+      const f = 0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.6 + 0.08)) * (1 - 0.35 * t);
+      q.setZ(i, pz + Math.sign(pz) * (T / 2) * (f - 1));
+    }
+    g.computeVertexNormals();
+  }
   // (the hanger: the hook over the bar, the bar, its arms out along the shoulders)
   parts.push([new THREE.TorusGeometry(0.025, 0.004, 4, 10, Math.PI * 1.3).translate(0, 0.035, 0), BRASS]);
   parts.push([new THREE.BoxGeometry(0.006, 0.03, 0.006).translate(0, 0.012, 0), BRASS]);
@@ -3619,7 +3632,7 @@ function hat(b: Batch, kind: Hat, colour: string, x: number, y: number, z: numbe
 }
 
 /**
- * His wardrobe in the dressing room, from his look (garments.ts `LOOK_FEED`): his top face out at the rails' west end,
+ * His wardrobe in the dressing room, from his look (garments.ts `LOOK_FEED`): his top face out in its bay at the rails' west end,
  * his bottoms folded over its hanger, every other top side on along the rail, every style of shoe in pairs on the shoe
  * wall (his first), every hat on the cap rail (his first). Drawn again only when what it shows of his look changes,
  * and drawn only while the camera is upstairs in the house (out of it, it counts nothing)
@@ -3645,15 +3658,16 @@ export function homeWardrobe(scene: THREE.Scene, tick: ((f: Tick) => void) | und
     const start = rx0 + RAIL_FACE_OUT + 0.08;
     const others = rail.filter((h) => !h.mine);
     const step = (rx1 - 0.1 - start) / Math.max(1, others.length);
-    for (const [k, h] of others.entries()) garment(b, CUTS[h.kind], h.colour, h.trim, start + (k + 0.5) * step, fy + RAIL_Y, rmz, Math.PI / 2, low);
+    // (each swung a little on its hanger, as clothes hang)
+    for (const [k, h] of others.entries()) garment(b, CUTS[h.kind], h.colour, h.trim, start + (k + 0.5) * step, fy + RAIL_Y, rmz, Math.PI / 2 + (((k * 5) % 7) - 3) * 0.035, low);
     const mine = rail.find((h) => h.mine);
-    const [px, pz] = [rx0 + RAIL_FACE_OUT / 2, rz0 - 0.07];
+    const [px, pz] = [rx0 + RAIL_FACE_OUT / 2, rz0 + FACE_OUT_DZ];
     if (mine) {
-      garment(b, CUTS[mine.kind], mine.colour, mine.trim, px, fy + WARDROBE_H - 0.06, pz - CUTS[mine.kind].thick / 2 - 0.01, Math.PI, low);
+      garment(b, CUTS[mine.kind], mine.colour, mine.trim, px, fy + FACE_OUT_Y, pz, Math.PI, low);
       const folded = foldedOf(look);
       if (folded) {
         // (his bottoms over the hanger's bar, a fold hanging either side of it)
-        for (const dz of [-1, 1]) b.add(new THREE.BoxGeometry(GARMENT_W * 0.78, 0.16, 0.018).translate(px, fy + WARDROBE_H - 0.06 - 0.1, pz - CUTS[mine.kind].thick / 2 - 0.01 + dz * 0.012), paint(folded.colour));
+        for (const dz of [-1, 1]) b.add(new THREE.BoxGeometry(GARMENT_W * 0.78, 0.16, 0.018).translate(px, fy + FACE_OUT_Y - 0.1, pz + dz * 0.012), paint(folded.colour));
       }
     }
     // The shoe wall: pairs on each shelf, toes out
