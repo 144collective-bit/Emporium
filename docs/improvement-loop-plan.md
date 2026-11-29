@@ -187,7 +187,7 @@ sets the order (rule 2).
   - [ ] The airport
   - [ ] The Neon Mile
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
-  - [ ] Sunridge
+  - [x] Sunridge (2026-11-29: the houses' drives' crossings in paint)
   - [ ] Lot 9
   - [ ] Northgate Air Base
   - [ ] Downtown and the landmarks
@@ -746,3 +746,9 @@ session.)
   from the lot), the sidewalk's back and front lines scored through it, and the kerb's face dressed in the same stone
   over the drive's width, 5 mm proud of the slab's; the walk unchanged. Lint, typecheck, `npm test` and `test:wide` 2437
   of 2437, bootJs 756.3 KB, texFull 4331.6. Shots: the gate from above and low. Merged. Sunridge next.
+- 2026-11-29, a run by day, pass 4: R2's sweep, Sunridge. Each house's drive (sunhouses3d.ts) carried across the
+  sidewalk to the kerb in paint, as Crestmont's: the kerb found at each side of the drive where the block's slab ends
+  (`kerbOut()`, streetplan.ts `onSlab()`), the crossing to the nearer, the sidewalk's lines scored through it, the kerb's
+  face dressed where the kerb runs square to the drive; 95 of 102 drives (the rest meet a kerb too close to cross).
+  The walk unchanged. Lint, typecheck, `npm test` and `test:wide` 2438 of 2438, bootJs 756.3 KB, texFull 4423.3. Shot:
+  a drive from the street. Merged. Endswood and Aldwyn's Green next.
