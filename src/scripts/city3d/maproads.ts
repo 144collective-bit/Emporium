@@ -505,7 +505,16 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       for (const s of [-1, 1]) {
         const nA: Pt = [-a[1] * s, a[0] * s];
         const nB: Pt = [b[1] * s, -b[0] * s];
-        if (nA[0] * b[0] + nA[1] * b[1] < -0.04 && nB[0] * a[0] + nB[1] * a[1] < -0.04)
+        if (!(nA[0] * b[0] + nA[1] * b[1] < -0.04 && nB[0] * a[0] + nB[1] * a[1] < -0.04)) continue;
+        // (not where a third road leaves the same point that way: the gap is that road's own mouth)
+        const mid = unit(nA[0] + nB[0], nA[1] + nB[1]);
+        const reach = Math.min(STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]) / 2 + 1;
+        const probe: Pt = [j.at[0] + mid[0] * reach, j.at[1] + mid[1] * reach];
+        const third = roads.junctions.some((o) => {
+          if (o === j || Math.hypot(o.at[0] - j.at[0], o.at[1] - j.at[1]) > 3) return false;
+          return [o.a, o.b].some((k) => k !== j.a && k !== j.b && nearestAlong(roads.lines[k], probe[0], probe[1]).off < spanOf(roads.lines[k].street.kind) / 2 + 0.5);
+        });
+        if (!third)
           bends.push({ at: j.at, rise: j.rise, from: nA, to: nB, half: Math.min(STREET_WIDTH[A.street.kind], STREET_WIDTH[B.street.kind]) / 2, walk: Math.min(PROFILE[A.street.kind].walk, PROFILE[B.street.kind].walk), line: j.a });
       }
       continue;
@@ -598,7 +607,8 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       }
     }
   }
-  return { corners, stops, signals, bends };
+  // (a footpath is walked, not driven: nothing stops on it)
+  return { corners, stops: stops.filter((st) => roads.lines[st.line].street.kind !== 'path'), signals, bends };
 }
 
 /** Street lamps: how far apart along a road, by its kind (none down a lane, a path or a channel), and how high the lamp's head is */

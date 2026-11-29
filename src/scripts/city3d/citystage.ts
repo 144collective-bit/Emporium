@@ -304,7 +304,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const under = (i: number) => roads.under[n][line.src[i]];
     const air = (i: number) => roads.air[n][line.src[i]];
     const loop = isLoop(own);
-    const road = band(laid, -span / 2, span / 2, 0);
+    // (a footpath a hair under the roads: where it crosses one, two faces in one plane flicker)
+    const road = band(laid, -span / 2, span / 2, kind === 'path' ? -0.02 : 0);
     if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : kind === 'rail' ? edge : asphalt);
     // Open where another road's carriageway passes at this height (a road that only ends there, or carries on from
     // this one's own end, doesn't open it): a pavement is cut back there, and a deck's barrier left out
@@ -369,7 +370,9 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       // (no barrier across a slip road's mouth, or across the deck a slip road leaves)
       const clear = openAt(side * (span / 2 + 0.1));
       // (nor on a way down into a channel: below the ground there's a bank beside it, not a drop)
-      wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i) && line.rise[i] > -0.3);
+      // (and a slip road's own begins clear of its mouths: it doesn't meet the joined road's rail in a tick)
+      const past = (i: number) => !own.mouth || (line.at[i - 1] > own.mouth.from + 2.5 && line.at[i] < own.mouth.to - 2.5);
+      wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i) && past(i) && line.rise[i] > -0.3);
     }
     const roof = band(laid, -span / 2 - 0.3, span / 2 + 0.3, TUNNEL_H, under, true);
     if (roof) {
@@ -422,15 +425,32 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const a0 = Math.atan2(c.ta[1] - c.o[1], c.ta[0] - c.o[0]);
     let sweep = Math.atan2(c.tb[1] - c.o[1], c.tb[0] - c.o[0]) - a0;
     sweep = Math.atan2(Math.sin(sweep), Math.cos(sweep));
-    const pos = [c.o[0], y, c.o[1]];
-    const idx: number[] = [];
+    // The round itself: from where the two pavements' backs meet out to the kerb's curve, so it's as deep as the
+    // pavements are and no deeper (a fan about the round's own middle stood out behind them as a block)
+    const [ea, eb] = [ends[c.lines[0]].find((q) => q.t === c.ta), ends[c.lines[1]].find((q) => q.t === c.tb)];
+    const [wa, wb] = [PROFILE[roads.lines[c.lines[0]].street.kind].walk, PROFILE[roads.lines[c.lines[1]].street.kind].walk];
+    let hub: Pt = c.o;
+    const rim: Pt[] = [];
+    const det = ea && eb ? ea.out[0] * eb.out[1] - ea.out[1] * eb.out[0] : 0;
+    const deep = !!ea && !!eb && Math.abs(det) > 0.2 && wa > 0 && wb > 0;
+    if (deep) {
+      // (the point `wa` in from one kerb and `wb` in from the other)
+      hub = [c.c[0] + (wa * eb!.out[1] - wb * ea!.out[1]) / det, c.c[1] + (wb * ea!.out[0] - wa * eb!.out[0]) / det];
+      rim.push([c.ta[0] + ea!.out[0] * wa, c.ta[1] + ea!.out[1] * wa]);
+    }
     const N = 6;
     for (let i = 0; i <= N; i++) {
       const a = a0 + (sweep * i) / N;
-      pos.push(c.o[0] + Math.cos(a) * c.r, y, c.o[1] + Math.sin(a) * c.r);
+      rim.push([c.o[0] + Math.cos(a) * c.r, c.o[1] + Math.sin(a) * c.r]);
+    }
+    if (deep) rim.push([c.tb[0] + eb!.out[0] * wb, c.tb[1] + eb!.out[1] * wb]);
+    const pos = [hub[0], y, hub[1]];
+    const idx: number[] = [];
+    rim.forEach((p, i) => {
+      pos.push(p[0], y, p[1]);
       // (wound to face up whichever way the round turns)
       if (i) idx.push(0, ...(sweep > 0 ? [i + 1, i] : [i, i + 1]));
-    }
+    });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
@@ -456,7 +476,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       g.setIndex(idx);
       b.add(onRoad(g, bend.line, dy), mat);
     };
-    fan(0, bend.half + bend.walk, 0, asphalt);
+    fan(0, bend.half + bend.walk, 0.006, asphalt);
     if (bend.walk) fan(bend.half, bend.half + bend.walk, KERB_H, walkway);
   }
   for (const s of kit.stops) {
@@ -469,18 +489,20 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const go: Pt = [at.dir[0] * s.way, at.dir[1] * s.way];
     const right: Pt = [-go[1], go[0]];
     const y = yAt(at.p, at.rise) + 0.05;
+    // (painted on whichever road is highest there: on a hill the road it gives way to lies over its own end)
+    const on = [...new Set([s.line, ...roads.at(at.p[0] + go[0] * 1.2, at.p[1] + go[1] * 1.2, 2.5).filter((o) => o.kind !== 'channel' && Math.abs(o.rise - at.rise) < 1.2).map((o) => o.line)])];
     if (kind === 'slip') {
       // A slip road is one lane: its line runs right across it, as wide as its mouth is there
       const [hr, hl] = [halfAt(line, s.d, s.way > 0 ? 1 : -1), halfAt(line, s.d, s.way > 0 ? -1 : 1)];
-      b.add(onRoad(mark([at.p[0] + (right[0] * (hr - hl)) / 2, at.p[1] + (right[1] * (hr - hl)) / 2], right, (hr + hl) / 2 - 0.35, go, 0.17, y), s.line, 0.05), paint);
+      b.add(onRoad(mark([at.p[0] + (right[0] * (hr - hl)) / 2, at.p[1] + (right[1] * (hr - hl)) / 2], right, (hr + hl) / 2 - 0.35, go, 0.17, y), on, 0.05), paint);
       continue;
     }
     const half = w / 4 - 0.12;
-    b.add(onRoad(mark([at.p[0] + right[0] * (w / 4 + 0.04), at.p[1] + right[1] * (w / 4 + 0.04)], right, half, go, 0.17, y), s.line, 0.05), paint);
+    b.add(onRoad(mark([at.p[0] + right[0] * (w / 4 + 0.04), at.p[1] + right[1] * (w / 4 + 0.04)], right, half, go, 0.17, y), on, 0.05), paint);
     // A crossing just past the line, kerb to kerb, where people walk beside the road
     if (PROFILE[kind].walk >= 1) {
       const mid: Pt = [at.p[0] + go[0] * 1.15, at.p[1] + go[1] * 1.15];
-      for (let o = -w / 2 + 0.45; o <= w / 2 - 0.4; o += 0.72) b.add(onRoad(mark([mid[0] + right[0] * o, mid[1] + right[1] * o], right, 0.17, go, 0.6, y), s.line, 0.05), zebra);
+      for (let o = -w / 2 + 0.45; o <= w / 2 - 0.4; o += 0.72) b.add(onRoad(mark([mid[0] + right[0] * o, mid[1] + right[1] * o], right, 0.17, go, 0.6, y), on, 0.05), zebra);
     }
   }
   // Traffic lights where avenues meet: a post on the pavement by each stop line, its head over the kerb, one small
@@ -515,7 +537,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     b.add(new THREE.CircleGeometry(r - 0.9, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
     b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.385, mid[1]), asphalt);
     // (the lit ring stands clear over the kerb's top: nothing flush)
-    b.add(new THREE.TorusGeometry(r - 1.3, 0.05, 4, 64).rotateX(Math.PI / 2).translate(mid[0], y + 0.44, mid[1]), neon('#3fe0ff', 1, 1.1));
+    b.add(new THREE.RingGeometry(r - 1.4, r - 1.24, 96).rotateX(-Math.PI / 2).translate(mid[0], y + 0.395, mid[1]), neon('#3fe0ff', 1, 1.1));
   });
 }
 

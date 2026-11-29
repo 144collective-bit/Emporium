@@ -678,10 +678,26 @@ motorway, roundabout and avenue junction, and a sample of the rest
 - A slip road's stop line runs right across its mouth; the roundabouts' lit
   ring sits in on the paving.
 
-**Still rough**: a slip's low rail ends in a small tick at some mouths; the
-back edge of a pavement steps a little at some corners; the roundabouts'
-lit ring breaks up when seen from straight above (it doesn't at eye
-level).
+**The rest, and the rough spots (the owner's picks, 2026-11-29)**: all 410
+of the remaining junctions were looked at (thirty to a sheet), and:
+
+- A corner's round is as deep as the two pavements and no deeper (it was a
+  fan about the round's own middle, which stood out behind them as a
+  block).
+- A slip's own rail begins clear of its mouths; the roundabouts' lit ring
+  is a flat band on the paving.
+- Stop lines and crossings on the hill were half under the road they give
+  way to: they're painted on whichever road is highest there.
+- Where three roads end at one point (the quays' ends) the bend's fill made
+  an arch across the third: none is laid there.
+- A footpath runs a hair under the roads it crosses (it flickered), and has
+  no stop line.
+
+**Still rough**: where a road bends sharply its painted centre line shows
+the bend as a corner (the curve is laid in few pieces: changing that would
+move the streets); about fourteen junctions lie under the motorway's deck
+and can't be seen from above; one slip's mouth runs over the end of a
+neighbouring crossing (`ring-off-south-port`).
 
 ## Still to ask
 

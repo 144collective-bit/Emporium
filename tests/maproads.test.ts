@@ -329,3 +329,11 @@ test('no street lamp stands in another road', () => {
   // (a motorway's lamps stand at its own edge, a hand in from its barrier: nothing stands further in than that)
   for (const l of lampsOf(net)) assert.ok(net.at(l.x, l.z).every((s) => s.walk || s.off > s.half - 0.5 || Math.abs(s.y - l.y) > 1.5), `a lamp at ${l.x.toFixed(0)}, ${l.z.toFixed(0)} is in a carriageway`);
 });
+
+test('where three roads end at one point no bend is filled across the third; a footpath has no stop line', () => {
+  const map = cleanMap({ id: 'x', size: [400, 400], streets: [{ kind: 'avenue', pts: [[-100, 0], [0, 0]] }, { kind: 'avenue', pts: [[0, 0], [80, 60]] }, { kind: 'avenue', pts: [[0, 0], [80, -60]] }, { kind: 'path', pts: [[-50, 0], [-50, 60]] }] })!;
+  const kit = junctionKit(roadsOf(map));
+  // (each pair of the three is end to end at a bend, and the outside of each bend is the third road's own mouth)
+  assert.equal(kit.bends.length, 0);
+  assert.ok(kit.stops.every((s) => s.line !== 3), 'nothing stops on a footpath');
+});
