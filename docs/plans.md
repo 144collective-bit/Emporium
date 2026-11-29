@@ -90,6 +90,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
 | [vehicle-plan](vehicle-plan.md) | Phases 0–9 built |
 | [views-plan](views-plan.md) | Built |
+| [village-plan](village-plan.md) | Phases 1–4 and the owner's later calls built; signed off to merge (2026-11-29). Left: the phone tier's and night's shots |
 | [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
 | [weapons-plan](weapons-plan.md) | Phases 1–2 built |
 | [westlake-plan](westlake-plan.md) | Phases 1–7 signed off |

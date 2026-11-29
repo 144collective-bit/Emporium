@@ -17,6 +17,7 @@ import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
 import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
+import { lengthOf, sliceLine } from './streetfaces';
 import { PLOT } from './endsfar';
 import { addCurtains, denCharts, denPosters, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
@@ -160,20 +161,18 @@ function registerStreets(low: boolean) {
 /** The footpaths out of the closes (paved, over the blocks they cross) and the bollards at their ends */
 function registerFootpaths(low: boolean) {
   for (const f of FOOTPATHS) {
-    const [a, c] = f.pts;
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    // (straight, or bent round a house: docs/village-plan.md)
+    const l = lengthOf(f.pts);
     const own = SOUTH_STREETS.find((s) => s.id === f.from);
     const tunnel = f.id.endsWith('tunnel-path');
     // (from its turning circle's kerb, or its street's, to the far street's kerb: what's between is the blocks')
     const from = tunnel ? 0 : own?.bulb && !own.id.endsWith('underhill') ? BULB : (own?.half ?? 1.7);
     const to = l - 1.7;
     if (to - from < 0.5) continue;
-    const [ux, uz] = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
-    const p0: Pt = [a[0] + ux * from, a[1] + uz * from];
-    const p1: Pt = [a[0] + ux * to, a[1] + uz * to];
-    site(`south path ${f.id}`, rectOf([p0, p1], PATH_HALF + 0.5), (into) => {
+    const line = sliceLine(f.pts, from, to);
+    site(`south path ${f.id}`, rectOf(line, PATH_HALF + 0.5), (into) => {
       const b = new Batch();
-      b.add(ribbon([p0, p1], -PATH_HALF, PATH_HALF, () => (tunnel ? Y + 0.004 : OVER)), PATH);
+      b.add(ribbon(line, -PATH_HALF, PATH_HALF, () => (tunnel ? Y + 0.004 : OVER)), PATH);
       b.build(into, { cast: false, receive: true });
     });
   }
@@ -224,7 +223,8 @@ function registerBrook() {
   }
 }
 
-/** The hedges along the old field lines (a clipped hedge, its top a shade lighter) */
+/** The hedges along the old field lines and the ones closing their fields (fieldhedges.ts, the loop's J8b: a clipped
+ * hedge, its top a shade lighter), gapped for the field gates */
 function registerHedges(low: boolean) {
   // (the old field lines, and since the improvement loop's J8b the hedges joining them into fields: fieldhedges.ts)
   for (const [h, hedge] of [...HEDGES, ...FIELD_HEDGES].entries())

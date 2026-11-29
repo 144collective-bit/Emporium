@@ -10,7 +10,7 @@
  * frontage is 3c's shops), a house at a time, its front a yard back from the sidewalk, kept where it fits in the block,
  * clear of the footpaths, the churchyard and the houses already laid.
  */
-import { CHURCHYARD, COMPOUND_GATES, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, type Pt } from './south';
+import { CHURCHYARD, COMPOUND_GATES, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, type Pt } from './south';
 import { distTo, inside, seeded } from './streetfaces';
 import { southLift } from './southground';
 import { BUILT, baked } from './baked';
@@ -170,7 +170,7 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
           !inside(plot, [(CHURCH_PATH[0][0] + CHURCH_PATH[1][0]) / 2, Math.min(CHURCH_PATH[0][1] + 3, CHURCH_PATH[1][1])]) &&
           // (an end house's back corner kept off a side street's sidewalk)
           foot.every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
-          FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
+          LAID_FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
           !plots.some((o) => overlaps(shrink(plot, 0.15), o)) &&
           // (the High Road's buildings first, highroad.ts: a house's plot keeps out of theirs)
           !SHOPS.some((sh) => overlaps(shrink(plot, 0.1), shopFoot(sh))) &&
@@ -232,7 +232,26 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
   return { houses, ginnels: GINNEL_LIST };
 }
 const LAID = baked('terraces', BUILT ? undefined : layTerraces);
-export const HOUSES: House[] = LAID.houses;
+/** Every house as laid: what the council rows and the bungalows were laid round (council.ts), so leaving one out moves
+ * nothing else */
+export const LAID_HOUSES: House[] = LAID.houses;
+/**
+ * Laid crossing another (docs/village-plan.md, the owner's call, 2026-11-29: two lone houses on Cobble Close and
+ * Brookside crossed at a corner): left out, the rest keeping their ids and places; the one it crossed gets its gable
+ * ends back (it took the other for a neighbour)
+ */
+export const GONE_HOUSES = new Set(['house-232']);
+export const HOUSES: House[] = (() => {
+  const gone = LAID.houses.filter((h) => GONE_HOUSES.has(h.id)).map((h) => houseFoot(h));
+  return LAID.houses
+    .filter((h) => !GONE_HOUSES.has(h.id))
+    .map((h) => {
+      const [tx, tz] = [-h.face[1], h.face[0]];
+      const side = (k: number): Pt => [h.at[0] + tx * k * (h.w / 2 + 0.3) - h.face[0] * 2, h.at[1] + tz * k * (h.w / 2 + 0.3) - h.face[1] * 2];
+      const was = (k: number) => gone.some((f) => inside(f, side(k)));
+      return was(-1) || was(1) ? { ...h, endL: h.endL || was(-1), endR: h.endR || was(1) } : h;
+    });
+})();
 
 /* ---------- The back alleys and ginnels ---------- */
 
