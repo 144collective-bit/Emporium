@@ -189,7 +189,7 @@ sets the order (rule 2).
   - [x] The airport (2026-11-29: the departures drop-off's paving laid in slabs)
   - [x] The Neon Mile (2026-11-29: the resorts' forecourts; the monorail's platforms aren't walked; the roofs are H11)
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
-  - [ ] Sunridge
+  - [x] Sunridge (2026-11-29: the club's pool deck; the rest is its own signed-off plan's)
   - [ ] Lot 9
   - [ ] Northgate Air Base
   - [ ] Downtown and the landmarks
@@ -786,3 +786,7 @@ session.)
   flat sand): resorts3d.ts `front()` lays it in slabs 1.5 square, the joints near only and under the drop-off's asphalt.
   The monorail's platforms aren't walked (no ground layer); the resorts' roofs are the hunt's H11. Lint, typecheck,
   `npm test` and `test:wide` 2455 of 2455, bootJs 757.4 KB, texFull 4347.8. Shot: Dragonspire's forecourt. Merged.
+- 2026-11-29, a run by day, pass 11: R1's sweep, Sunridge (its own plan signed off through Phase 8, so only the shared
+  amenities looked at). The club's pool deck was one flat colour: sunamenities3d.ts lays it in pavers 0.8 square, the
+  joints near only and under the pools and their coping. Lint, typecheck, `npm test` and `test:wide` 2466 of 2466,
+  bootJs 758.2 KB, texFull 4347.8. Shot: the pool yard. Merged.
