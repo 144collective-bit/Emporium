@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, PAL, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { PLAN, onSlab } from './streetplan';
+import { STONE as STONE_PAL } from './palette';
 import { BACK_IN, HEIGHT, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
@@ -164,9 +166,34 @@ function kit(b: Batch, s: Shop) {
 /** A sash window's glass on the front, lit or dark by a seeded pick */
 const pick = (s: Shop, k: number) => ((s.at[0] * 13.1 + s.at[1] * 7.7 + k * 3.3) % 1 + 1) % 1;
 
+/** The dropped kerbs at the forecourts (R2), from the palette's stone */
+const DROPPED_KERB = toon(STONE_PAL.cap);
+/** How far out from a shop's front line, at u along it, the sidewalk's kerb is: where the block's slab ends (R2) */
+function kerbOut(s: Shop, u: number): number {
+  const [nx, nz] = s.face;
+  for (let t = 0.2; t < 4; t += 0.02) {
+    const p: [number, number] = [s.at[0] + nz * u + nx * t, s.at[1] - nx * u + nz * t];
+    if (!onSlab(PLAN, p)) return t;
+  }
+  return 99;
+}
 function drawShop(b: Batch, s: Shop, low: boolean) {
   const k = kit(b, s);
   const w = s.w / 2;
+  // (the improvement loop's R2 sweep: where cars and buses cross the sidewalk into the petrol station's, the car
+  // wash's and the bus garage's forecourts, a dropped kerb in pale stone over the frontage, its face dressed, the
+  // sidewalk unbroken, as the Docks gate's)
+  if (s.kind === 'petrol' || s.kind === 'carwash' || s.kind === 'garage') {
+    // (in pieces about a metre long, each at the kerb found at its middle, so it follows a kerb that isn't square)
+    const n = Math.max(1, Math.round((s.w - 1.2) / 1.0));
+    for (let i = 0; i < n; i++) {
+      const [u0, u1] = [-w + 0.6 + ((s.w - 1.2) * i) / n, -w + 0.6 + ((s.w - 1.2) * (i + 1)) / n];
+      const kk = kerbOut(s, (u0 + u1) / 2);
+      if (kk > 3) continue;
+      k.box(u0, u1, 0, 0.006, kk - 0.17, kk - 0.005, DROPPED_KERB);
+      k.box(u0, u1, -0.13, 0.004, kk + 0.005, kk + 0.012, DROPPED_KERB);
+    }
+  }
   const plinth = s.base - s.low + 0.12;
   const floor = HEIGHT.shop;
   const top = floor + (s.storeys - 1) * HEIGHT.storey;
