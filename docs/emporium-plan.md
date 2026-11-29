@@ -247,21 +247,25 @@ site plan) and `section.webp` (the three towers in section).
    - **Still standing:** the old Emporium, the post office, the Vault, Drop 001 and the Workshop (Phase 2 and 3 take
      them on).
    - **The drones' first loop** still flies over the four cross streets at 4.4 (combat-sim.ts `DRONE_LOOPS`): to be
-     moved off the complex before the podiums rise (Phase 2).
+     moved off the complex before the galleries cross the closed streets (Phase 3).
    - **Tests:**
      - `tests/downtown.test.ts`: the plaza's streets closed to cars and on the slab, the promenade, the bollards'
        gaps. The rest is restated for the cleared block.
      - `tests/layout.test.ts`: roads off slabs, walked along where they run.
      - `tests/streetplan.test.ts`, `tests/strip.test.ts`, `tests/routes.test.ts` and `tests/groundheight.test.ts`:
        the split streets, the cars' diagonals, the open street now north of the complex.
-2. **The podiums and the dome:**
-   - **Building:** the three glass podiums, the galleries across the streets, the grand front and the dome.
-   - **The four places:** moved into the podiums (their doors and places; prices unchanged), and their old buildings
-     taken down. The side blocks' infill rows are cleared.
+   *Signed off by the owner (2026-11-29): it stays on the working branch and goes live with Phase 2, so the city
+   never shows a half-cleared block.*
+2. **The side podiums** (the owner's call, 2026-11-29: the main podium and the dome stand where the old Emporium does,
+   so they rise with the towers in Phase 3, and the city never shows a half-built centre):
+   - **Building:** the west and east glass podiums, their corners rounded, planting at their feet.
+   - **The four places:** moved into them (their doors and places; prices unchanged), and their old buildings taken
+     down: the post office and the Vault in the west podium, Drop 001 and the Workshop in the east. The side blocks'
+     infill rows are cleared.
    - **The hologram plaza:** the arches, the rings and the fountain.
    - **Still closed:** the inside's floors say coming soon, but the places' shopfronts open.
-3. **The towers outside:**
-   - **Building:** the main tower and the twins, their crowns and the sky bridges.
+3. **The centre:** the main podium, the grand front and the dome; the galleries across the closed streets; the main
+   tower and the twins, their crowns and the sky bridges.
    - **The show:** the scoreboard, the orbiting billboards, Degen's hologram and the night show, with their far forms.
    - **Going:** the old Emporium, and the market.
    - **Moved:** the Emporium's door, `WALK_SPAWN` and its place.
