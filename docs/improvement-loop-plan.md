@@ -187,7 +187,7 @@ sets the order (rule 2).
         inside and the paving outside are textured already)
   - [x] The Docks (2026-11-29: the quays' paving is textured already; the ships' decks are the hunt's H18)
   - [x] The airport (2026-11-29: the departures drop-off's paving laid in slabs)
-  - [ ] The Neon Mile
+  - [x] The Neon Mile (2026-11-29: the resorts' forecourts; the monorail's platforms aren't walked; the roofs are H11)
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
   - [ ] Sunridge
   - [ ] Lot 9
@@ -782,3 +782,7 @@ session.)
   joint about every metre each way, near only. Lint, typecheck, `npm test` and `test:wide` 2451 of 2451, bootJs 756.8 KB,
   texFull 4284.3. Shot: the drop-off on foot. Merged. Also: three of the R1 and R2 checklist lines had landed in each
   other's lists (the same district names in both); put back.
+- 2026-11-29, a run by day, pass 10: R1's sweep, the Neon Mile. The walked bare surface was each resort's forecourt (one
+  flat sand): resorts3d.ts `front()` lays it in slabs 1.5 square, the joints near only and under the drop-off's asphalt.
+  The monorail's platforms aren't walked (no ground layer); the resorts' roofs are the hunt's H11. Lint, typecheck,
+  `npm test` and `test:wide` 2455 of 2455, bootJs 757.4 KB, texFull 4347.8. Shot: Dragonspire's forecourt. Merged.
