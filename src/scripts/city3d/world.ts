@@ -23,8 +23,8 @@ import { PLAN, insetPoly, offsetLine, riverBridges, type Pt } from './streetplan
 import { DIAGONALS, DIAGONAL_LAMPS } from './downtown';
 import { BENDS, BEND_REACH, KERB_RUNS, OUTSIDE, PADS, PROMENADE, offBridges, offFootbridge } from './outer';
 import { TILE, tileKey, tileOf, tilesIn } from './tiles';
-import { outskirtsTrees } from './outskirts';
-import { TERRAIN_RECT, heightAt, onHills, slopeAt } from './terrain';
+import { outskirtsTrees, wallPines } from './outskirts';
+import { TERRAIN_RECT, heightAt, hillLines, onCrest, onHills, slopeAt } from './terrain';
 import { DRIVE_BLOCKS } from './coral';
 import { keyRect } from './tileplan';
 import { site } from './tilework';
@@ -34,6 +34,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HEDGE as RING_HEDGE, RING_MEDIAN } from './ringstreet';
 import { BASIN, CAISSON, CHANNEL, DOCK_BRIDGE, DOCK_FLOOR, DRY_DOCK, type Rect } from './docks';
 import { TUNNEL_HOLES } from './lot9';
+import { GROUND_HOLES, SLAB_CUTS } from './underpasses';
+import { STAIR } from './home';
+import { GRAND_CUT, GRAND_HOLE, LAKE_HOLE, LAKE_PARTS } from './westlake';
+import { boundsOf, fan, minusAll } from './holes';
 import { AXIS_X, AXIS_ZEBRAS, LANE_HALF } from './uptown';
 import { BRIDGE_PIERS, PIER_HALF } from './waterfront';
 import { SWAY, lampGlow, newLamp, type Lamp } from './dusk';
@@ -45,6 +49,7 @@ import { BANK, COVER, KERB, LAMP, LAMP_POST, PLANT, ROAD, TREE, VERGE } from './
 import { EDGE, RAMP, VERGES, edgePieces, pieceLine } from './verges';
 import { colourAt, groundStep } from './ground';
 import { ROLL, rollGrad, rollSlope, rollsAt, rollsIn } from './rolls';
+import { golfIn, golfLift, golfMesh, golfTrees } from './golflift';
 
 export { BLOCKS, BS, CORE_ROADS, EW_ROADS, EXT, NS_ROADS, RIVER, SOUTH_ROAD, WALK_W, type Road };
 /** District blocks around the core: one pad each (layout.ts DISTRICTS). */
@@ -243,7 +248,38 @@ function tiled(poly: Pt[], y: number, repeat?: number): THREE.BufferGeometry[] {
   return tilesIn(Math.min(...xs), Math.min(...zs), Math.max(...xs) - 1e-6, Math.max(...zs) - 1e-6)
     .map(([i, j]) => clipRect(poly, i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE))
     .filter((piece) => piece.length >= 3)
-    .map((piece) => flatPoly(piece, y, repeat));
+    .map((piece) => (holesIn(piece).length ? holedPoly(piece, y, holesIn(piece), repeat) : flatPoly(piece, y, repeat)));
+}
+/** The holes cut out of the slabs (the Circus's plaza and its subways' cuttings, circus.ts; the underpasses' ramps,
+ * underpasses.ts; Westlake Park's lake, down in its embankment, and its grand terrace's sunken plaza, westlake.ts;
+ * Degen's stair's well, the den's steps going down in it under his room's floor, home.ts, docs/house-plan.md Phase 3)
+ * a piece meets */
+const [wx0, wz0, wx1, wz1] = STAIR.well;
+const CUTS: Pt[][] = [...SLAB_CUTS, ...LAKE_PARTS, GRAND_CUT, [[wx0, wz0], [wx1, wz0], [wx1, wz1], [wx0, wz1]]];
+const CUT_BOUNDS = CUTS.map(boundsOf);
+const holesIn = (piece: Pt[]) => {
+  const [x0, z0, x1, z1] = boundsOf(piece);
+  return CUTS.filter((_, i) => CUT_BOUNDS[i][0] < x1 && CUT_BOUNDS[i][2] > x0 && CUT_BOUNDS[i][1] < z1 && CUT_BOUNDS[i][3] > z0);
+};
+/** A flat outline at y, facing up, with convex holes cut out of it (holes.ts; its UVs as `flatPoly()`'s) */
+export function holedPoly(poly: Pt[], y: number, holes: Pt[][], repeat = BS - 0.8) {
+  const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(contour, []))
+    for (const t of fan(minusAll([poly[a], poly[b], poly[c]], holes))) {
+      // (each triangle wound to face up)
+      const up = (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) - (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) > 0;
+      for (const v of up ? t : [t[0], t[2], t[1]]) {
+        pos.push(v[0], y, v[1]);
+        uv.push(v[0] / repeat, -v[1] / repeat);
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
 }
 /**
  * The ring of a sidewalk `w` wide just inside an outline, at y: its edges cut every few tiles so no triangle is long
@@ -576,23 +612,33 @@ function riverBanks(b: Batch, e0: number, e1: number) {
  * A piece of grass over Crestmont's hills (terrain.ts): a grid a vertex every `HILL_STEP` with its heights, or
  * null where the piece is flat (most of the world: one plane, two triangles)
  */
-const HILL_STEP = 2;
 function hillsPlane(x0: number, z0: number, x1: number, z1: number) {
   if (x1 <= TERRAIN_RECT[0] || x0 >= TERRAIN_RECT[2] || z1 <= TERRAIN_RECT[1] || z0 >= TERRAIN_RECT[3]) return null;
-  const nx = Math.max(1, Math.ceil((x1 - x0) / HILL_STEP));
-  const nz = Math.max(1, Math.ceil((z1 - z0) / HILL_STEP));
-  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  const pos = g.getAttribute('position');
+  // (its lines terrain.ts's: every HILL_STEP, closer through a pad's bank and one on each of its edges; split as
+  // drawn.ts `drawnAt()` reads it)
+  const xs = hillLines(x0, x1, z0, z1, 0);
+  const zs = hillLines(z0, z1, x0, x1, 1);
+  const pos: number[] = [];
   let any = false;
-  for (let i = 0; i < pos.count; i++) {
-    const h = heightAt(pos.getX(i), pos.getZ(i));
-    if (h > 0) any = true;
-    pos.setY(i, h);
-  }
-  if (!any) {
-    g.dispose();
-    return null;
-  }
+  for (const z of zs)
+    for (const x of xs) {
+      const h = heightAt(x, z);
+      if (h > 0) any = true;
+      pos.push(x, h, z);
+    }
+  if (!any) return null;
+  const idx: number[] = [];
+  const n = xs.length;
+  for (let j = 0; j + 1 < zs.length; j++)
+    for (let i = 0; i + 1 < n; i++) {
+      const a = j * n + i;
+      const [b, c, d] = [a + 1, a + n + 1, a + n];
+      idx.push(a, c, b, a, d, c);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
@@ -670,6 +716,37 @@ const ROLL_HIGH = new THREE.Color(COVER.dryGrass);
 const SHADE_TO = [-0.6, -0.8] as const;
 const SHADE = 3.2;
 /** Each vertex of a piece of the ground in what covers it there (ground.ts); over the rolls the lows lusher, the crests drier, the slopes shaded */
+/**
+ * A piece of the ground over the golf course (golflift.ts, docs/golf-plan.md Phase 2), near or far: `golfMesh()`'s
+ * triangles at the course's heights (near, exactly what's walked on; far, a coarser middle with its edges on the near
+ * grid's points, so a tile drawn far meets one drawn near with no gap)
+ */
+function golfPlane(x0: number, z0: number, x1: number, z1: number, far: boolean) {
+  const m = golfMesh([x0, z0, x1, z1], far);
+  const pos: number[] = [];
+  for (let k = 0; k < m.xz.length; k += 2) pos.push(m.xz[k], golfLift(m.xz[k], m.xz[k + 1]) + rollsAt(m.xz[k], m.xz[k + 1]), m.xz[k + 1]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+  g.setIndex(m.tri);
+  g.computeVertexNormals();
+  return g;
+}
+/** The golf course's grass painted: the ground's cover (ground.ts: the course's rough and native grass), a little
+ * lighter up its hills and darker down in its hollows */
+function paintGolf(g: THREE.BufferGeometry) {
+  const pos = g.getAttribute('position');
+  const col = g.getAttribute('color') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const [x, h, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const [r, gr, bl] = colourAt(x, z, RGB);
+    GROUND_TINT.setRGB(r, gr, bl, THREE.SRGBColorSpace);
+    if (h > 0) GROUND_TINT.lerp(ROLL_HIGH, 0.35 * Math.min(1, h / 10));
+    else if (h < 0) GROUND_TINT.lerp(ROLL_LOW, 0.5 * Math.min(1, -h / 2));
+    col.setXYZ(i, GROUND_TINT.r, GROUND_TINT.g, GROUND_TINT.b);
+  }
+}
+
 function paintGround(g: THREE.BufferGeometry) {
   const pos = g.getAttribute('position');
   const col = g.getAttribute('color') as THREE.BufferAttribute;
@@ -864,10 +941,22 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
     ])
       if (c > a)
         // (nor over the Docks' basin and its mouth, their water down under the quays: docks.ts; nor over Lot 9's
-        // tunnel's open cuttings, lot9.ts: its walls go down to its floor, lot9-3d.ts; nor over Endswood's subways and
-        // its well, endswood.ts, endswood3d.ts)
-        for (const [px0, pz0, px1, pz1] of minusRects([x0, a, x1, c], [BASIN, CHANNEL, DRY_DOCK, ...TUNNEL_HOLES])) {
+        // tunnel's open cuttings, lot9.ts: its walls go down to its floor, lot9-3d.ts; nor under the Circus, its sunken
+        // plaza and subways, circus.ts, nor the underpasses' ramps, underpasses.ts: the streets and the blocks' slabs,
+        // holed over them, cover the rest; nor under Degen's stair's well, the den's steps going down in it under his
+        // room's floor: home.ts, docs/house-plan.md Phase 3)
+        for (const [px0, pz0, px1, pz1] of minusRects([x0, a, x1, c], [BASIN, CHANNEL, DRY_DOCK, ...TUNNEL_HOLES, ...GROUND_HOLES, LAKE_HOLE, GRAND_HOLE, STAIR.well])) {
           const hill = hillsPlane(px0, pz0, px1, pz1);
+          // (the golf course: its grid near, a coarser one of its points far, golflift.ts, docs/golf-plan.md Phase 2)
+          if (!hill && golfIn(px0, pz0, px1, pz1)) {
+            const near = golfPlane(px0, pz0, px1, pz1, false);
+            const far = golfPlane(px0, pz0, px1, pz1, true);
+            b.detail(() => b.add(near, grass), 'near');
+            b.detail(() => b.add(far, grass), 'far');
+            paintGolf(near);
+            paintGolf(far);
+            continue;
+          }
           // (the open land outside the town rolls, rolls.ts; flat everywhere anything stands)
           const flat = hill ? null : (rolledPlane(px0, pz0, px1, pz1, low) ?? groundPlane(px0, pz0, px1, pz1, low));
           b.add(hill ?? flat!, grass);
@@ -1265,9 +1354,14 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
  * and woods in patches well away from the city, seeded tile by tile at a density per area
  * (outskirts.ts, growth plan Phases 5 and 6)
  */
-export function scatterOutskirts(count: number, sparse = 0.6, keep = 1) {
-  // (`keep` < 1 leaves the rest out, the same ones whatever else changes: phones keep half, the trim)
-  for (const t of outskirtsTrees(count, sparse)) if (keep >= 1 || turnAt(t.z, t.x) / 6 < keep) addTree(t.x, t.z, t.s, t.pine, onHills(t.x, t.z) ? heightAt(t.x, t.z) - 0.08 * t.s * slopeAt(t.x, t.z) : rollsAt(t.x, t.z) - 0.08 * t.s * rollSlope(t.x, t.z));
+export function scatterOutskirts(count: number, sparse = 0.6, keep = 1, clear: readonly [number, number, number, number][] = []) {
+  // (`keep` < 1 leaves the rest out, the same ones whatever else changes: phones keep half, the trim; `clear`: land kept
+  // clear besides, Riverside Raceway's behind `?karts=new`)
+  for (const t of outskirtsTrees(count, sparse, clear)) if (keep >= 1 || turnAt(t.z, t.x) / 6 < keep) addTree(t.x, t.z, t.s, t.pine, onHills(t.x, t.z) ? heightAt(t.x, t.z) - 0.08 * t.s * slopeAt(t.x, t.z) : rollsAt(t.x, t.z) - 0.08 * t.s * rollSlope(t.x, t.z));
+  // The golf course's woods in their place there (golflift.ts, docs/golf-plan.md Phase 3)
+  for (const t of golfTrees(keep)) addTree(t.x, t.z, t.s, t.pine, heightAt(t.x, t.z) - 0.08 * t.s * slopeAt(t.x, t.z));
+  // and the pines past its north and east fences up to the wall (D2)
+  for (const t of wallPines(keep)) addTree(t.x, t.z, t.s, t.pine, heightAt(t.x, t.z) - 0.08 * t.s * slopeAt(t.x, t.z));
 }
 
 
@@ -1420,7 +1514,8 @@ export function buildLamps(scene: THREE.Scene, low = false, tick?: (f: Tick) => 
     halos[tone].push(l.x + dir.x * out, l.y + hy - 0.03, l.z + dir.z * out);
     // (on Crestmont's hill roads the ground under the bulb: a pool flat on a slope sits a little up, terrain.ts)
     const [px, pz] = [l.x + dir.x * out, l.z + dir.z * out];
-    const py = onHills(px, pz) ? heightAt(px, pz) + 0.02 + 1.3 * slopeAt(px, pz) : l.y + 0.02;
+    // (the south's lamps stand on its rolling ground already, their own height lifted: endswood.ts `ENDS_LAMPS`)
+    const py = onCrest(px, pz) ? heightAt(px, pz) + 0.02 + 1.3 * slopeAt(px, pz) : l.y + 0.02 + 1.3 * slopeAt(px, pz) * (onHills(px, pz) ? 1 : 0);
     poolsOf[tone].push(new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), flat, new THREE.Vector3(2.6, 2.6, 2.6)));
   });
   for (const p of pools) poolsOf[p.sodium ? 'sodium' : 'white'].push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y + 0.02, p.z), flat, new THREE.Vector3(p.size, p.size, p.size)));

@@ -23,6 +23,7 @@ import { PLAN, distToStreet, offsetLine, raised, type Street } from './streetpla
 import { cornerCurve, fromHighway } from './highway';
 import { DECK_HALF, DECK_Y, RAMPS, RAMP_HALF, ringAt, ringS } from './viaduct';
 import { BUILT, baked } from './baked';
+import { GOLF_CLUBHOUSE } from './golflift';
 
 export type Pt = [number, number];
 /** Which way traffic crosses a junction: along x, along z, or down a diagonal (each gets its own green) */
@@ -322,13 +323,27 @@ function joinLegs(list: Leg[]): Pt[] {
       out = [...A, [e[0] - uA[0] * 3, e[1] - uA[1] * 3], [s0[0] + uB[0] * 3, s0[1] + uB[1] * 3], ...B.slice(1)];
       continue;
     }
-    const a0 = A[A.length - 2];
+    // (the way in: along the last stretch of any length, so a leg ending in a point twice still has one)
+    let ka = A.length - 2;
+    while (ka > 0 && Math.hypot(A[A.length - 1][0] - A[ka][0], A[A.length - 1][1] - A[ka][1]) < 0.3) ka--;
+    const a0 = A[ka];
     const uA = dir(a0, A[A.length - 1]);
-    const uB = dir(B[0], B[1]);
+    let kb = 1;
+    while (kb < B.length - 1 && Math.hypot(B[kb][0] - B[0][0], B[kb][1] - B[0][1]) < 0.3) kb++;
+    const uB = dir(B[0], B[kb]);
     // Where the two lanes' lines meet
     const den = uA[0] * uB[1] - uA[1] * uB[0];
     const t = ((B[0][0] - a0[0]) * uB[1] - (B[0][1] - a0[1]) * uB[0]) / den;
     const P: Pt = [a0[0] + uA[0] * t, a0[1] + uA[1] * t];
+    // (two legs running on in line: a short stretch of a street that runs straight on into the next, a turn off it just
+    // ahead, so its leg is labelled for that turn: Clubhouse Drive off ew0-e a few tiles past where ew0 runs on into it,
+    // docs/golf-plan.md. Their lanes' lines never meet: ease across from one lane to the other, as straight on)
+    if (!Number.isFinite(P[0]) || !Number.isFinite(P[1]) || Math.abs(den) < 0.05) {
+      const [e, s0] = [A[A.length - 1], B[0]];
+      A.pop();
+      out = [...A, [e[0] - uA[0] * 3, e[1] - uA[1] * 3], [s0[0] + uB[0] * 3, s0[1] + uB[1] * 3], ...B.slice(1)];
+      continue;
+    }
     // Right turns (from the kerb-side lane) turn tight round the corner; left turns sweep wider
     const cut = den > 0 ? 1.4 : 2.6;
     // Round the corner: drop what's past where the curve starts coming in and short of where it ends going out (not
@@ -743,6 +758,17 @@ function simplify(pts: Pt[], tol: number, ys: number[]): { pts: Pt[]; ys: number
 }
 
 /** Every route the traffic drives (worked out when the site is built: baked.ts) */
+/**
+ * The south's bus route (docs/south-plan.md Phase 6c, the owner's pick): from outside its bus garage on the High Road
+ * east to the Circus, round it, back west and down to the village by St Aldwyn's, and back up to the garage; each
+ * stretch on to the next the shortest way (`wayBack()`), laid out as every route is. The last of `ROUTES`
+ * (`SOUTH_BUS_ROUTE`).
+ */
+export const SOUTH_BUS_WAY: Pt[] = [
+  [-122.7, 406.1],
+  [-82, 407],
+  [-216, 420],
+];
 export const ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
 function allRoutes(): Route[] {
   const r = rng(7007);
@@ -802,6 +828,9 @@ function allRoutes(): Route[] {
     for (const m of cycle) driven.add(key(m.from));
     routes.push(loopOf(legsOf(cycle, r)));
   }
+  // And the south's bus route last, a loop of its own (docs/south-plan.md Phase 6c): the routes before it as they were
+  const bus = busLoop(SOUTH_BUS_WAY);
+  if (bus) routes.push(bus);
   // (to the millimetre: the baked copy in the page is a third the size, and still exactly what's worked out here)
   return routes.map((raw, i) => {
     const kept = simplify(raw, SIMPLIFY, heightsOf(raw));
@@ -809,6 +838,30 @@ function allRoutes(): Route[] {
     return onDeck(withHeights(makeRoute(pts), kept.ys.map(mm)), i);
   });
 }
+
+
+function busLoop(stops: Pt[]): Pt[] | null {
+  // (each stop's stretch, the way it can be driven: east first, the way a car leaves the garage)
+  const states = stops.map((q): State | null => {
+    const pr = project(q);
+    for (const d of [1, -1] as const) {
+      const st: State = { w: pr.w, i: d === 1 ? pr.i : stepFrom(pr.w, pr.i, 1), d };
+      if (st.i >= 0 && next(st) !== null) return st;
+    }
+    return null;
+  });
+  if (states.some((st) => !st)) return null;
+  const cycle: { from: State; turn: Turn }[] = [];
+  for (let k = 0; k < states.length; k++) {
+    const [a, b] = [states[k]!, states[(k + 1) % states.length]!];
+    const back = wayBack(a.w, next(a)!, a.d, b);
+    if (!back) return null;
+    cycle.push({ from: a, turn: back.turn }, ...back.moves);
+  }
+  return loopOf(legsOf(cycle, rng(8008)));
+}
+/** The south's bus route's place in `ROUTES` (the last), or -1 if it couldn't be laid */
+export const SOUTH_BUS_ROUTE = ROUTES.length - 1;
 
 /**
  * Spots along the routes, every few tiles: where a car can be put on the
@@ -833,6 +886,11 @@ export const SPOTS: { r: number; p: number; x: number; z: number; y: number }[] 
 
 /* ---------- A drive from one place to another (a taxi's) ---------- */
 
+/** Is a point on the golf club's grounds (or by them) */
+function inClub([x, z]: Pt) {
+  const [x0, z0, x1, z1] = GOLF_CLUBHOUSE.grounds;
+  return x > x0 - 20 && x < x1 + 20 && z > z0 - 20 && z < z1 + 20;
+}
 /** Where a point is nearest the drivable streets: the way, how far along it, and the stretch it's on */
 function project(p: Pt) {
   let best = { w: -1, along: 0, d: Infinity };
@@ -840,6 +898,8 @@ function project(p: Pt) {
     // (not a street that joins no other: nothing drives there, Crestmont's cul-de-sacs; nor the raised highway and its
     // ramps: nowhere to stop, nothing to get to there)
     if (!way.stations.some((t) => t.j) || raised(way.s)) return;
+    // (nor Clubhouse Drive, but for the golf club's own grounds: it's the club's, golflift.ts `golfStreets()`)
+    if (way.s.id.startsWith('golf-') && !inClub(p)) return;
     const along = alongOf(way.s, p);
     const q = between(way, along, along, 1)[0];
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -971,7 +1031,10 @@ export function pathBetween(a: Pt, b: Pt): Route | null {
       const uOut = tangent(WAYS[nextRun.w], nextRun.a, nextRun.d);
       const at = way.stations.find((s) => Math.abs(s.along - r.b) < 0.5)?.j;
       const cross = uOut[0] * rightOf(...uIn)[0] + uOut[1] * rightOf(...uIn)[1];
-      turn = at?.merge ? 'merge' : cross > 0 ? 'right' : 'left';
+      // (straight on onto the next street, a join (rural.ts): eased across, not cornered; a taxi first drove one when the
+      // stadium went, 2026-11-22, and Northgate's nearest kerb became the north road's)
+      const ahead = uOut[0] * uIn[0] + uOut[1] * uIn[1];
+      turn = at?.merge ? 'merge' : ahead > 0.98 ? 'straight' : cross > 0 ? 'right' : 'left';
     }
     return { pts: between(way, r.a, r.b, r.d), off: 0, turn };
   });

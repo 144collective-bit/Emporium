@@ -4,14 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGrid } from '../src/scripts/city3d/boxgrid';
-import { CAMERA_ONLY, SHOT_SOLIDS, SOLIDS, SOLID_GRID, TURNTABLE_BOX, rayBoxes, type Box } from '../src/scripts/city3d/solids';
+import { CAMERA_ONLY, SHOT_COVER, SHOT_SOLIDS, SOLIDS, SOLID_GRID, TURNTABLE_BOX, rayBoxes, type Box } from '../src/scripts/city3d/solids';
 import { newCar, reachOf, stepCar, tune, type DriveInput } from '../src/scripts/city3d/drive-sim';
-import { TUNES, flyReach, newFlight, stepFly, type FlyInput } from '../src/scripts/city3d/flight-sim';
+import { TUNES, flyReach, newFlight, type FlyInput } from '../src/scripts/city3d/flight-sim';
+import { stepFly } from '../src/scripts/city3d/flight-step';
 import { HANGAR_ROOF } from '../src/scripts/city3d/airfield';
 import { DRIVE } from '../src/scripts/city3d/mycar';
 import { EXT, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { hillsAlong } from '../src/scripts/city3d/terrain';
 import { rollsAlong } from '../src/scripts/city3d/rolls';
+import { inLake } from '../src/scripts/city3d/westlake';
+import { inWater } from '../src/scripts/city3d/river';
+import { inBasin } from '../src/scripts/city3d/docks';
 
 /** A seeded generator, so a failure can be run again */
 function rng(seed: number) {
@@ -78,9 +82,9 @@ function rayAll(from: { x: number; y: number; z: number }, dir: { x: number; y: 
   t = rollsAlong(from, dir, t, 0.1, 0.5);
   const o = [from.x, from.y, from.z];
   const v = [dir.x, dir.y, dir.z];
-  for (const b of [...SHOT_SOLIDS, ...CAMERA_ONLY]) {
+  for (const b of [...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]) {
     if (b[4] < 0.3) continue;
-    const lo = [b[0], 0, b[1]];
+    const lo = [b[0], (b as number[])[5] ?? 0, b[1]];
     const hi = [b[2], b[4], b[3]];
     let t0 = 0;
     let t1 = t;
@@ -128,9 +132,11 @@ test('driving: a car only given the boxes near it ends every step exactly where 
   for (let run = 0; run < 60; run++) {
     // (a car starts outside every building, as in the city, its whole body clear: started inside a stack of a
     // tower's footprints, or with its nose in the Docks' container stacks, it's pushed out further in one step than
-    // the boxes near where it started reach)
+    // the boxes near where it started reach); and on land, as in the city (the owner's call, 2026-11-26: started in
+    // Westlake's lake, the river or the Docks' basin, the step's water walls push it further than its reach in one step)
+    const afloat = (x: number, z: number) => inLake(x, z, 1.4) || inWater(x, z, -1.4) || inBasin(x, z, -1.4);
     let [x, z] = spot();
-    while (CAR.some((q) => inBox(q, x, z, 1.4))) [x, z] = spot();
+    while (CAR.some((q) => inBox(q, x, z, 1.4)) || afloat(x, z)) [x, z] = spot();
     const yaw = r() * Math.PI * 2;
     const a = newCar(x, z, yaw);
     const b = newCar(x, z, yaw);

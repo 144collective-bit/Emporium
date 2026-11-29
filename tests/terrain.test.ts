@@ -4,7 +4,11 @@
 // away before the skyline ring, and every aircraft flies well over them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HILLS, TERRAIN_RECT, heightAt, hillsAlong, naturalAt, onHills, slopeAt, type Level } from '../src/scripts/city3d/terrain';
+import { HILLS, HILL_STEP, LEVELS, TERRAIN_RECT, heightAt, hillLines, hillsAlong, naturalAt, onCrest, onHills, slopeAt, type Level } from '../src/scripts/city3d/terrain';
+import { drawnAt } from '../src/scripts/city3d/drawn';
+import { onSouthGround } from '../src/scripts/city3d/southground';
+/** The ground's height but the south's rolling ground (docs/south-plan.md Phase 1c: its own, tests/southground.test.ts) */
+const crestAt = (x: number, z: number) => (onSouthGround(x, z) ? 0 : heightAt(x, z));
 import { HILL_ROADS } from '../src/scripts/city3d/crestmont';
 import { PLAN } from '../src/scripts/city3d/streetplan';
 import { SOLIDS, rayBoxes } from '../src/scripts/city3d/solids';
@@ -14,6 +18,7 @@ import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { HIGHWAY, HIGHWAY_HALF } from '../src/scripts/city3d/highway';
 import { AIRSIDE, FLIGHTS, PERIOD, poseAt } from '../src/scripts/city3d/airfield';
 import { MANSION_SOLIDS } from '../src/scripts/city3d/mansions';
+import { golfSolids } from '../src/scripts/city3d/golflift';
 import { SITE_SOLIDS } from '../src/scripts/city3d/crestsites';
 
 const TILE_M = 1.8;
@@ -29,10 +34,11 @@ test('flat everywhere but the hills: 0 outside their land, and under every stree
     [400, TERRAIN_RECT[3] + 0.01],
     [400, 200],
   ])
-    assert.equal(heightAt(x, z), 0, `the ground rises at ${x}, ${z}`);
+    assert.equal(crestAt(x, z), 0, `the ground rises at ${x}, ${z}`);
   // Every street of the plan, along its centre line and out to its edges, and every block's outline
-  // (but the hill roads, which climb the hills on their beds: crestmont.ts, tests/crestmont.test.ts)
-  for (const s of PLAN.streets.filter((s) => !HILL_ROADS.some((r) => r.id === s.id)))
+  // (but the hill roads, which climb the hills on their beds: crestmont.ts, tests/crestmont.test.ts, and Clubhouse
+  // Drive and its turning loop, on the golf course's ground: golflift.ts `golfStreets()`, tests/golflift.test.ts)
+  for (const s of PLAN.streets.filter((s) => !HILL_ROADS.some((r) => r.id === s.id) && !s.id.startsWith('golf-')))
     for (let i = 0; i + 1 < s.pts.length; i++) {
       const [a, b] = [s.pts[i], s.pts[i + 1]];
       const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
@@ -46,22 +52,27 @@ test('flat everywhere but the hills: 0 outside their land, and under every stree
           [0, s.half + 1],
           [0, -s.half - 1],
         ])
-          assert.equal(heightAt(x + dx, z + dz), 0, `${s.id} rises at ${(x + dx).toFixed(0)}, ${(z + dz).toFixed(0)}`);
+          assert.equal(crestAt(x + dx, z + dz), 0, `${s.id} rises at ${(x + dx).toFixed(0)}, ${(z + dz).toFixed(0)}`);
       }
     }
-  for (const blk of PLAN.blocks) for (const [x, z] of blk.poly) assert.equal(heightAt(x, z), 0, `block ${blk.id}`);
+  for (const blk of PLAN.blocks) for (const [x, z] of blk.poly) assert.equal(crestAt(x, z), 0, `block ${blk.id}`);
   // The ring highway with its verges, the kart park, everything solid, every place you arrive at
-  for (const [x, z] of HIGHWAY) assert.equal(heightAt(x + HIGHWAY_HALF + 4, z) + heightAt(x - HIGHWAY_HALF - 4, z), 0);
+  for (const [x, z] of HIGHWAY) assert.equal(crestAt(x + HIGHWAY_HALF + 4, z) + crestAt(x - HIGHWAY_HALF - 4, z), 0);
   for (const [x, z] of [
     [KART_PARK.x0, KART_PARK.z0],
     [KART_PARK.x1, KART_PARK.z0],
     [KART_PARK.x1, KART_PARK.z1],
   ])
-    assert.equal(heightAt(x, z), 0);
+    assert.equal(crestAt(x, z), 0);
   // (but the hills' mansions and landmarks, which stand on their ground up there: tests/mansions.test.ts, tests/crestsites.test.ts)
-  for (const b of SOLIDS.filter((b) => !MANSION_SOLIDS.includes(b) && !SITE_SOLIDS.includes(b))) for (const [x, z] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) assert.equal(heightAt(x, z), 0, `a solid at ${x}, ${z} is on the hills`);
+  // (and Knob Hill Golf Club's on the course's ground, tests/golflift.test.ts)
+  const golf = golfSolids();
+  const isGolf = (b: readonly number[]) => golf.some((g) => g.every((v, i) => v === b[i]));
+  for (const b of SOLIDS.filter((b) => !MANSION_SOLIDS.includes(b) && !SITE_SOLIDS.includes(b) && !isGolf(b))) for (const [x, z] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) assert.equal(crestAt(x, z), 0, `a solid at ${x}, ${z} is on the hills`);
   // (but the landmarks up in the hills: the overlook and the reservoir, tests/crestsites.test.ts)
-  for (const p of PLACES.filter((p) => p.id !== 'overlook' && p.id !== 'reservoir')) assert.equal(heightAt(p.at.x, p.at.z), 0, `${p.id} is on the hills`);
+  // (and THE ASTERLY and the cable car's top station, arrived at on the overlook: the premium upgrade's Phase 4)
+  // (and Knob Hill Golf Club, arrived at on the course's ground: docs/golf-plan.md Phase 4, tests/golflift.test.ts)
+  for (const p of PLACES.filter((p) => p.id !== 'overlook' && p.id !== 'reservoir' && p.id !== 'asterly' && p.id !== 'cable-top' && p.id !== 'belvedere' && p.id !== 'glasshouse' && p.id !== 'golfclub')) assert.equal(crestAt(p.at.x, p.at.z), 0, `${p.id} is on the hills`);
 });
 
 test("gentle hills to 45-60 m (the owner's call), never under the ground, smooth enough to walk and drive", () => {
@@ -132,12 +143,34 @@ test('a ray stops on the hills where it first meets them, and passes where it ne
 });
 
 test('every aircraft that crosses the hills (none does today) flies well over them', () => {
+  // (Crestmont's hills: the south's rolling ground is a storey or two, under the approach, tests/southground.test.ts)
   for (let t = 0; t < PERIOD; t += 0.25)
     for (const f of FLIGHTS) {
       const p = poseAt(f, t);
-      if (!onHills(p.x, p.z)) continue;
+      if (!onCrest(p.x, p.z)) continue;
       const [x0, z0, x1, z1] = AIRSIDE;
       if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) continue;
       assert.ok(p.y > heightAt(p.x, p.z) + 10, `${f.id} is ${(p.y - heightAt(p.x, p.z)).toFixed(1)} over the hills at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
     }
+});
+
+test("the ground as drawn: the hills' grid on every level's edges and through its bank, close to the hills' own shape", () => {
+  // (a grid line on each of a level's edges, closer through its bank)
+  for (const l of LEVELS) {
+    const p0 = Math.floor(l.rect[0] / 30) * 30;
+    const q0 = Math.floor(l.rect[1] / 30) * 30;
+    const xs = hillLines(p0, p0 + 30, q0, q0 + 30, 0);
+    assert.ok(xs.some((x) => Math.abs(x - l.rect[0]) < 0.06), 'no line on a level edge');
+    for (let k = 1; k < xs.length; k++) assert.ok(xs[k] > xs[k - 1] && xs[k] - xs[k - 1] <= HILL_STEP + 1e-9);
+  }
+  // (on the grid's lines it is the hills; between them within a little of them, and right by a pad within less)
+  for (let x = 300.13; x < 470; x += 1.37)
+    for (let z = -420.29; z < -40; z += 1.41) {
+      const d = Math.abs(drawnAt(x, z) - heightAt(x, z));
+      assert.ok(d < 0.35, `the grass ${d.toFixed(2)} off the hills at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  for (const l of LEVELS) {
+    const [x0, z0, x1, z1] = l.rect;
+    for (let x = x0 + 0.05; x < x1; x += 0.7) for (const z of [z0 + 0.05, z1 - 0.05]) assert.ok(Math.abs(drawnAt(x, z) - l.y) < 0.02, 'a pad drawn off level at its edge');
+  }
 });

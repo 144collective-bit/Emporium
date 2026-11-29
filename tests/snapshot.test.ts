@@ -24,7 +24,8 @@ import { ABUTMENTS, LIBERTY_SPAWN, TOWERS, WALKWAY } from '../src/scripts/city3d
 import { GATES, GARDEN_SITE, LAKE_C, WESTLAKE_BLOCKS } from '../src/scripts/city3d/westlake';
 import { AXIS_X, PLAZA_BLOCK, UPTOWN_BLOCKS } from '../src/scripts/city3d/uptown';
 import { HIGHRISES } from '../src/scripts/city3d/highrise';
-import { BLOCK as STADIUM_BLOCK, CENTRE as STADIUM_CENTRE, LOOP as STADIUM_LOOP, ROAD as STADIUM_ROAD } from '../src/scripts/city3d/stadium';
+import { IN as STADIUM_IN, ROAD as STADIUM_ROAD } from '../src/scripts/city3d/stadiumroad';
+import { RURAL_RUNS } from '../src/scripts/city3d/rural';
 
 const FILE = join(process.cwd(), 'tests', 'fixtures', 'layout.json');
 
@@ -100,16 +101,19 @@ const layout = () =>
     liberty: { x: FOOTBRIDGE_X, towers: TOWERS, walkway: WALKWAY, abutments: ABUTMENTS },
     westlake: { blocks: WESTLAKE_BLOCKS, lake: LAKE_C, gates: GATES, garden: GARDEN_SITE },
     uptown: { blocks: UPTOWN_BLOCKS.map((b) => ({ id: b.id, rect: b.rect })), plaza: PLAZA_BLOCK, axis: AXIS_X, towers: HIGHRISES.map((t) => ({ id: t.id, design: t.design, lot: t.lot, roof: t.roof, tip: t.tip, door: t.door })) },
-    stadium: { block: STADIUM_BLOCK, centre: STADIUM_CENTRE, road: STADIUM_ROAD, loop: STADIUM_LOOP },
+    // (the stadium removed, 2026-11-22, the owner's call: its road kept)
+    stadiumRoad: { in: STADIUM_IN, road: STADIUM_ROAD },
   }) as Record<string, unknown>;
 
 // The streets, with the world's edge left open
 // (a country road runs from where it leaves town to its turning loop near the edge: its far end, its loop and a bank
-// avenue's stub to it are written as 'edge', rural.ts)
+// avenue's stub to it are written as 'edge', rural.ts; the two that end at Northgate Air Base's gates are written whole,
+// their loops too: they stand where the owner put them, airbase.ts)
+const gated = (id: string) => RURAL_RUNS.some((r) => r.gated && (id === r.id || id === `${r.id}-turn`));
 const streets = () =>
   plain(
     PLAN.streets.map((s) =>
-      s.kind !== 'rural'
+      s.kind !== 'rural' || gated(s.id)
         ? { id: s.id, kind: s.kind, half: s.half, lanes: s.lanes, pts: s.pts }
         : { id: s.id, kind: s.kind, half: s.half, lanes: s.lanes, pts: /-(turn|stub)$/.test(s.id) ? 'edge' : [s.pts[0], 'edge'] }
     ),

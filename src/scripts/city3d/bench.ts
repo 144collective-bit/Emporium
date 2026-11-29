@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { mb, sceneMemory, type SceneMemory } from './perf';
+import { texSourceLine, texSourceWarns, type TexSources } from './texsource';
 import { CORE_ROADS, EXT, LANE, RING_HI, RIVER, WIDEN } from './layout';
 import { WALL_INNER } from './wall';
 
@@ -39,6 +40,8 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'highway', name: 'The ring highway, a junction', pos: [0, 30, -120], target: [30, 0, -170] },
   { id: 'trenches', name: 'The Trenches, round The Block', pos: [-60, 30, 120 + WIDEN], target: [-100, 0, 175 + WIDEN] },
   { id: 'park', name: 'Westlake Park, over the lake', pos: [-48, 24, -12], target: [-100, 0, -62] },
+  // (docs/westlake-plan.md Phase 7: the grand terrace and its fountain from over the water, the bandstand beyond)
+  { id: 'park-terrace', name: 'Westlake Park, the grand terrace', pos: [-102, 11, -58], target: [-122, 0, -66] },
   { id: 'uptown', name: 'Uptown, its towers from the river', pos: [-60, 16, 92], target: [-120, 12, 30] },
   // (the polish plan's Phase 10: the districts that had no view)
   { id: 'uptown-north', name: 'Uptown North, from the park', pos: [-62, 20, -20], target: [-25, 10, -100] },
@@ -48,6 +51,11 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'mall', name: 'Starlight Mall and Palm Court', pos: [30, 26, -40], target: [60, 2, -120] },
   { id: 'harbour', name: 'Harbour Bridge, from the south bank', pos: [40, 12, 160], target: [64.5, 4, 100] },
   { id: 'sunridge', name: 'Sunridge, over the loop', pos: [120, 28, 10], target: [180, 0, -80] },
+  // Sunridge's (docs/suburb-plan.md Phase 6): down Sunridge Parkway's west side at street level, over a cul-de-sac's
+  // turning circle (Palo Verde Court's: houses all round it), and over the back yards' pools along the west wall
+  { id: 'sun-street', name: 'Sunridge Parkway, street level', pos: [122.8, 2.2, -60], target: [122.2, 1.6, -105] },
+  { id: 'sun-court', name: 'Sunridge, Palo Verde Court', pos: [213, 14, -80], target: [214.5, 0, -107] },
+  { id: 'sun-pools', name: "Sunridge, the back yards' pools", pos: [96, 16, -116], target: [110, 0, -86] },
   { id: 'southfield', name: 'Southfield, the yards and the park', pos: [60, 30, 300], target: [150, 0, 210] },
   { id: 'lot9', name: 'Lot 9, from the south avenue', pos: [-20, 24, 440], target: [-70, 0, 370] },
   // Crestmont's (docs/crestmont-plan.md Phase 11): the Drive at street level, the Flats from over them, the hills
@@ -63,9 +71,16 @@ export const BENCH_VIEWS: BenchView[] = [
   // from the Circus at eye level, and over the village round St Aldwyn's hill
   { id: 'south-circus', name: 'The Ends, over the Circus', pos: [-56, 24, 446], target: [-82, 0, 418] },
   { id: 'south-high', name: 'The High Road, from the Circus', pos: [-102, 2.2, 413.4], target: [-150, 1.5, 395] },
+  { id: 'south-blocks', name: "The Ends' blocks, the towers over the Circus", pos: [-104, 14, 432], target: [-50, 8, 372] },
+  { id: 'south-rampart', name: 'The Rampart, along the ring road', pos: [-150, 9, 372], target: [-60, 6, 345] },
+  { id: 'village-church', name: "St Aldwyn's on its hill, from Church Road", pos: [-196, 6, 440], target: [-208, 6, 462] },
+  { id: 'village-terraces', name: "Aldwyn's Green's terraces, along Bell Street", pos: [-142, 5, 404], target: [-160, 2, 420] },
   { id: 'south-village', name: "The village, round St Aldwyn's hill", pos: [-168, 26, 506], target: [-205, 0, 462] },
   // Degen's compound (docs/ends-far-west-plan.md Phase 2): from the High Road's end, through the gates to the garage
   { id: 'ends-home', name: "The far west, Degen's compound", pos: [-208, 2.6, 381.2], target: [-238, 1.2, 380] },
+  // ...and inside it (docs/compound-plan.md Phase 5): his lounge, and his den in the basement
+  { id: 'ends-room', name: "Degen's lounge", pos: [-232.7, 1.1, 385.7], target: [-237.4, 0.55, 387.6] },
+  { id: 'ends-den', name: "Degen's den, the basement", pos: [-232.6, -0.3, 389.6], target: [-236.8, -0.75, 386.0] },
   { id: 'outskirts', name: 'Where the edge was, looking back', pos: [-180, 14, -180], target: [30, 0, 30] },
   { id: 'edge', name: 'The far edge, looking back', pos: [EXT[0] + 20, 14, EXT[0] + 20], target: [30, 0, 30] },
   // The vehicle plan's (Phase 0): where your car's detail and the traffic's show most
@@ -83,6 +98,16 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'wall-foot', name: 'The wall, from its foot', pos: [WALL_INNER[0] + 34, 3, 30], target: [WALL_INNER[0], 16, 12] },
   { id: 'wall-culvert', name: 'The wall, a culvert', pos: [WALL_INNER[0] + 26, 3, RIVER[0] - 6], target: [WALL_INNER[0], 2, (RIVER[0] + RIVER[1]) / 2] },
   { id: 'wall-corner', name: 'The wall, a corner from over the land', pos: [WALL_INNER[2] - 90, 46, WALL_INNER[1] + 90], target: [WALL_INNER[2], 30, WALL_INNER[1]] },
+  // Northgate Air Base (docs/military-plan.md Phase 0): the north land from over Stadium Road (where the stadium was), the base from high, its
+  // main gate at eye level and its runway (open land until the base is built: each phase is measured against these)
+  { id: 'north-road', name: 'The north, from over Stadium Road', pos: [-95, 30, -250], target: [-95, 0, -420] },
+  { id: 'airbase-overview', name: 'Northgate Air Base, from high', pos: [-200, 110, -230], target: [-260, 0, -560] },
+  { id: 'airbase-gate', name: 'Northgate Air Base, the main gate', pos: [-10, 2.2, -285], target: [-4.5, 1.6, -340] },
+  { id: 'airbase-runway', name: 'Northgate Air Base, the runway', pos: [-60, 16, -560], target: [-300, 2, -540] },
+  // The golf course in the north-east corner (docs/golf-plan.md, Phase 2 on): over it from the clubhouse, and its Knob's
+  // green at eye level
+  { id: 'golf', name: 'The golf course, from over the clubhouse', pos: [530, 40, -440], target: [640, 0, -620] },
+  { id: 'golf-green', name: "The golf course, the Knob's green", pos: [676, 6, -572], target: [700, 0, -592] },
 ];
 /** The route, through these views in order and back home */
 const ROUTE = ['home', 'street', 'square', 'airport', 'karts', 'highway', 'outskirts', 'edge', 'home'];
@@ -99,6 +124,10 @@ export interface BenchStats {
   worst: number;
   /** The frame's script and draw submission, ms */
   cpu: number;
+  /** ... in the slowest frame: a hitch (a big trim, a district arriving, shaders compiling; docs/stability-plan.md 6.3) */
+  worstCpu: number;
+  /** Where that frame's CPU went (index.ts's parts: the sky, building, tiles, far forms, ticks, rendering...), ms */
+  worstParts: Record<string, number>;
   draws: number;
   maxDraws: number;
   tris: number;
@@ -117,11 +146,15 @@ export interface BenchResult {
   /** What the picture's render targets and shadow maps hold, in bytes (docs/stability-plan.md, Phase 2) */
   targets: number;
   boot: Record<string, number>;
+  /** Where the textures came from (kit.ts): a live site without the build's holds about four times the memory */
+  textures?: TexSources;
 }
 
 class Sampler {
   gaps: number[] = [];
   cpu = 0;
+  worstCpu = 0;
+  worstParts: Record<string, number> = {};
   draws = 0;
   maxDraws = 0;
   tris = 0;
@@ -130,11 +163,15 @@ class Sampler {
   shadowTris = 0;
   last = 0;
   start = 0;
-  add(now: number, cpu: number, draws: number, tris: number, sDraws: number, sTris: number) {
+  add(now: number, cpu: number, draws: number, tris: number, sDraws: number, sTris: number, parts?: Record<string, number>) {
     if (this.last) this.gaps.push(now - this.last);
     else this.start = now;
     this.last = now;
     this.cpu += cpu;
+    if (cpu > this.worstCpu) {
+      this.worstCpu = cpu;
+      this.worstParts = Object.fromEntries(Object.entries(parts ?? {}).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+    }
     this.draws += draws;
     this.tris += tris;
     this.shadowDraws += sDraws;
@@ -154,6 +191,8 @@ class Sampler {
       p95: r(g[Math.min(g.length - 1, Math.floor(g.length * 0.95))] ?? 0),
       worst: r(g[g.length - 1] ?? 0),
       cpu: r(this.cpu / n),
+      worstCpu: r(this.worstCpu),
+      worstParts: this.worstParts,
       draws: Math.round(this.draws / n),
       maxDraws: this.maxDraws,
       tris: Math.round(this.tris / n),
@@ -175,6 +214,8 @@ export interface BenchDeps {
   /** Clear day (or night) for the run; the visitor's own sky back after */
   conditions(night: boolean): () => void;
   boot(): Record<string, number>;
+  /** Where the textures came from (kit.ts `texSources()`) */
+  textures?(): TexSources;
   /** More views after the fixed ones (a district's, while one is being measured) */
   extra?: BenchView[];
 }
@@ -239,13 +280,14 @@ export function createBench(d: BenchDeps, night: boolean) {
 
   function show() {
     const lines = [`Benchmark · ${d.tier} · px ${d.pixelRatio().toFixed(2)}${night ? ' · night' : ''}`];
-    for (const r of results) lines.push(`${r.name.padEnd(32).slice(0, 32)} ${String(r.fps).padStart(5)} fps · ${String(r.p95).padStart(5)} ms p95 · ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)}M`);
+    for (const r of results) lines.push(`${r.name.padEnd(32).slice(0, 32)} ${String(r.fps).padStart(5)} fps · ${String(r.p95).padStart(5)} ms p95 · cpu ${r.worstCpu} ms at most · ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)}M`);
     if (phase === 'views') lines.push(`… ${views[index].name}`);
     if (phase === 'route') lines.push('… flying the route');
     if (out) {
       const r = out.route;
-      lines.push(`${'Route'.padEnd(32)} ${String(r.fps).padStart(5)} fps · ${String(r.p95).padStart(5)} ms p95 · worst ${r.worst} ms · ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)}M`);
+      lines.push(`${'Route'.padEnd(32)} ${String(r.fps).padStart(5)} fps · ${String(r.p95).padStart(5)} ms p95 · worst ${r.worst} ms · cpu ${r.worstCpu} ms at most · ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)}M`);
       lines.push(`Memory: geometry ${mb(out.memory.geometry)} · textures ${mb(out.memory.textures)} · targets ${mb(out.targets)} · ${out.memory.objects} objects`);
+      if (out.textures) lines.push(`${texSourceWarns(out.textures) ? '⚠ ' : ''}${texSourceLine(out.textures)}`);
       lines.push(`Boot: ${Object.entries(out.boot).map(([k, v]) => `${k} ${(v / 1000).toFixed(2)} s`).join(' · ')}`);
       lines.push('Done. Full results in the console (window.__bench), or Copy results.');
     }
@@ -283,9 +325,9 @@ export function createBench(d: BenchDeps, night: boolean) {
       camera.lookAt(target);
     },
     /** One frame drawn: its time, the CPU's share, and what it drew */
-    sample(t: number, now: number, cpu: number, draws: number, tris: number, sDraws: number, sTris: number) {
+    sample(t: number, now: number, cpu: number, draws: number, tris: number, sDraws: number, sTris: number, parts?: Record<string, number>) {
       if (phase === 'views') {
-        if (t - since >= SETTLE) sampler.add(now, cpu, draws, tris, sDraws, sTris);
+        if (t - since >= SETTLE) sampler.add(now, cpu, draws, tris, sDraws, sTris, parts);
         if (t - since >= SETTLE + MEASURE) {
           results.push({ id: views[index].id, name: views[index].name, ...sampler.stats() });
           sampler = new Sampler();
@@ -294,7 +336,7 @@ export function createBench(d: BenchDeps, night: boolean) {
           show();
         }
       } else if (phase === 'route') {
-        sampler.add(now, cpu, draws, tris, sDraws, sTris);
+        sampler.add(now, cpu, draws, tris, sDraws, sTris, parts);
         if (t - since >= ROUTE_SECONDS) {
           phase = 'done';
           const host = d.host.getBoundingClientRect();
@@ -308,9 +350,10 @@ export function createBench(d: BenchDeps, night: boolean) {
             memory: sceneMemory(d.scene),
             targets: d.targets?.() ?? 0,
             boot: d.boot(),
+            textures: d.textures?.(),
           };
           (window as unknown as { __bench?: BenchResult }).__bench = out;
-          console.table(results.map(({ name, fps, avg, p95, worst, cpu, draws, tris, shadowDraws, shadowTris }) => ({ name, fps, avg, p95, worst, cpu, draws, tris, shadowDraws, shadowTris })));
+          console.table(results.map(({ name, fps, avg, p95, worst, cpu, worstCpu, draws, tris, shadowDraws, shadowTris }) => ({ name, fps, avg, p95, worst, cpu, worstCpu, draws, tris, shadowDraws, shadowTris })));
           console.log('Benchmark', out);
           restore?.();
           show();

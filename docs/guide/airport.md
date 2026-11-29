@@ -83,7 +83,8 @@ keep it up to date when what it describes changes.
   `PARKED_JETS`), the freighter (step 3 gave it stand 5's slot), a prop plane, a helicopter and the executive helicopter
   (Uptown's Phase 6: `exec()`, `heli-x`, from `EXEC_PAD` to Uptown's
   rooftop helipad `ROOF_PAD` and back, gold) on one timetable (`PERIOD`,
-  four minutes; `timetable()`, `FLIGHTS`). A flight is a loop of acts (fly
+  four minutes; `timetable()`, `FLIGHTS`; `flight()`, `fly()`, `w()` and `yawOf()` exported for Northgate Air
+  Base's own timetable, airbaseflights.ts `BASE_FLIGHTS`, never in `FLIGHTS`). A flight is a loop of acts (fly
   along waypoints with rounded corners, eased altitude and speed; hold;
   turn on the spot; lift); `poseAt()` turns the time into a pose, the same
   for everyone (the clock is `Date.now()`). Airliners push back, taxi out
@@ -117,6 +118,12 @@ keep it up to date when what it describes changes.
   folds away, decal, spinning props and rotors with blur discs);
   `createFleet()` makes one instanced mesh per part for each kind, culled
   as a fleet. Under reduced motion every aircraft stands parked.
+  `aircraft.ts` isn't in the boot (its slimming, 2026-11-28): airport.ts
+  works out every flight's pose from the boot (`traffic()`, which the
+  guidance and the rest read) and asks for the models on the first frame
+  (`lazy()`), the fleets taking up the poses from then on.
+  On phones the fleet's far ones are one piece each, one draw for the
+  fleet (`farGeometry()`, `FAR_PHONE` in `lod.ts`; `performance.md`, Near and far).
 - The outskirts' trees keep off the airport's land and the low end of the
   approach, and the woods keep clear of it (`WOODS_OFF` in outskirts.ts).
 - **Flying it yourself** (Phase 2): the airport is a place (spot
@@ -133,13 +140,18 @@ keep it up to date when what it describes changes.
   hangar's east half; the airport's prop plane's stand is in front of the
   west half) and stays wherever you land it.
   - The rules are `flight-sim.ts` (DOM-free, tested in
-    `tests/flight.test.ts`): `TUNES` per aircraft, `stepFly()`, `HULLS`
+    `tests/flight.test.ts`): `TUNES` per aircraft, `HULLS`
     (spheres for every kind, the airport's too), `floorAt()` (the ground or
     a roof under the wheels), `canLeave()`, `CEILING`, `EDGE_TURN`. Arcade
     and forgiving: it levels itself, can't stall, eases a hard descent
     near the ground and lands wherever it touches down; collisions are soft
     (it slides off, nothing is damaged). New handling goes in the sim
-    first.
+    first. One step of it, `stepFly()` and what it runs (the plane's and the
+    helicopter's handling, landing, the collisions, the world's edge), is
+    `flight-step.ts`'s (DOM-free, its own chunk): fly.ts fetches it
+    (`lazy()`) once you're within `FETCH_NEAR` (40) of your aircraft or
+    climb in, so it stays out of the boot (2026-11-22, room made in the
+    boot for the golf plan's Phase 5).
   - `fly.ts` is the view: your aircraft is a fleet of one
     (`createFleet()`, repainted with `paint()`), chase and nose cameras
     (V), the readout (`data-fly-hud`: speed, height, throttle, state), the

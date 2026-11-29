@@ -14,19 +14,20 @@
  * Once built, it's held like the rest of the city: its tiles' near pieces go
  * when far away and the near forms held pass the budget (tilework.ts).
  */
+import { GOLF_RECT } from './golflift';
 import { SWING_RECT } from './swingbridge';
 import type * as THREE from 'three';
 import type { DistrictModule, SiteWorker } from './sitework';
 import { rectDistance } from './tileplan';
-import { texScope } from './kit';
 import type { Rect } from './tiles';
 import type { Tick } from './world';
 import { WESTLAKE_RECT } from './westlake';
-import { STADIUM_AREA } from './stadium';
+import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { KART_AREA } from './kartfacility';
+import { KARTS2, KART2_LAND } from './kartswitch';
 import { UPTOWN_RECT } from './uptown';
 import { SITE } from './airfield';
-import { EXT, RIVER } from './layout';
+import { EXT, GARAGE, RIVER } from './layout';
 import { MALL_AREA } from './mall';
 import { CREST_RECT } from './crestmont';
 import { DOCKS_RECT } from './docks';
@@ -34,8 +35,14 @@ import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
 import { LOT9_RECT } from './lot9';
-import { SOUTH_DRAWN } from './south';
+import { COUNCIL_LAND, SOUTH_DRAWN } from './south';
+import { BLOCKS_RECT } from './southblocks';
+import { TERRACES_RECT } from './southterraces';
+import { HIGHROAD_RECT } from './highroad';
+import { REC_RECT } from './rec';
 import { HIGHWAY_BOX } from './highway';
+import { AIRBASE_RECT, AIRFIELD_RECT, VISITORS } from './airbase';
+import { FIGHT_CLUB } from './fightsite';
 
 /** How much further out than its land Uptown loads (its towers stand over the whole town) */
 const UPTOWN_REACH = 240;
@@ -46,14 +53,19 @@ export interface LazyDistrict {
   /** Its land (x0, z0, x1, z1) */
   rect: Rect;
   load(): Promise<DistrictModule>;
+  /** Only while this says yes (a district behind a switch: Riverside Raceway's, `?karts=new`) */
+  when?: () => boolean;
 }
 
 const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 export const LAZY_DISTRICTS: LazyDistrict[] = [
-  // (with the stadium's grounds north of the highway beside it: its road, car park and footbridge, stadiumgrounds3d.ts)
-  { id: 'westlake', rect: union(WESTLAKE_RECT, STADIUM_AREA), load: () => import('./westlake3d') },
+  // (with Stadium Road and the walk north of the highway beside it, stadiumgrounds3d.ts)
+  { id: 'westlake', rect: union(WESTLAKE_RECT, STADIUM_ROAD_AREA), load: () => import('./westlake3d') },
   // The kart park's grounds north of the highway: the circuit, trackside, the paddock, Kart Road and the car park (kartgrounds3d.ts)
   { id: 'karts', rect: KART_AREA, load: () => import('./kartgrounds3d') },
+  // Riverside Raceway's grounds and track on the south bank west of the Docks, behind `?karts=new` (kartgrounds2-3d.ts,
+  // docs/kart-harbour-plan.md Phase 3)
+  { id: 'karts2', rect: KART2_LAND, load: () => import('./kartgrounds2-3d'), when: () => KARTS2.on },
   // The airport's grounds on the world's south edge (airportgrounds3d.ts): the runway, taxiways and aprons, the
   // concourses and airbridges, the maintenance hangar, the fire station, the fuel farm, the fence and the landside roads
   { id: 'airport', rect: SITE, load: () => import('./airportgrounds3d') },
@@ -65,6 +77,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // Palm Court and Starlight Mall north of downtown (mall.ts, docs/mall-plan.md): the shops, the cinema, the mall, the
   // loop, the car parks (mall3d.ts)
   { id: 'mall', rect: MALL_AREA, load: () => import('./mall3d') },
+  // The golf course in the north-east corner (golf.ts, docs/golf-plan.md): its turf and its lakes' water (golf3d.ts)
+  { id: 'golf', rect: GOLF_RECT, load: () => import('./golf3d') },
   // Crestmont, the north-east town (crestmont.ts, docs/crestmont-plan.md): its streets in the Flats and up the hills (crestmont3d.ts)
   { id: 'crestmont', rect: CREST_RECT, load: () => import('./crestmont3d') },
   // The Docks, the port west of The Trenches past the highway (docks.ts, docs/docks-plan.md): its streets and quays (docks3d.ts)
@@ -82,6 +96,17 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // South of The Trenches, re-laid (south.ts, docs/south-plan.md; south3d.ts): its streets, footpaths, brook, hedges and
   // the Circus, Degen's compound (home3d.ts) and Lot 9's tunnel's dressing
   { id: 'south', rect: SOUTH_DRAWN, load: () => import('./south3d') },
+  // Endswood's blocks (southblocks.ts, docs/south-plan.md Phase 2; southblocks3d.ts): the Rampart, the twin towers, the
+  // stairwell blocks and the sky network; their towers seen from further off, as Uptown's
+  { id: 'south-blocks', rect: BLOCKS_RECT, load: () => import('./southblocks3d') },
+  // Aldwyn's Green's terraces (southterraces.ts, docs/south-plan.md Phase 3a; village3d.ts), and the council rows, the
+  // bungalows and the allotments (council.ts, Phase 3d: laid out only with the chunk, their solids joining then)
+  {
+    id: 'village',
+    // (its terraces' land, the High Road's, the council rows', the bungalows' and the allotments' together)
+    rect: [Math.min(TERRACES_RECT[0], HIGHROAD_RECT[0], COUNCIL_LAND[0], REC_RECT[0]), Math.min(TERRACES_RECT[1], HIGHROAD_RECT[1], COUNCIL_LAND[1]), Math.max(TERRACES_RECT[2], HIGHROAD_RECT[2], COUNCIL_LAND[2], REC_RECT[2]), Math.max(TERRACES_RECT[3], HIGHROAD_RECT[3], COUNCIL_LAND[3], REC_RECT[3])],
+    load: () => import('./village3d'),
+  },
   // The raised ring highway's viaduct (viaduct.ts, docs/highway-plan.md Phase 2; viaduct3d.ts): all the way round the
   // town, so it comes in as soon as the city's up
   { id: 'viaduct', rect: [HIGHWAY_BOX[0] - 10, HIGHWAY_BOX[1] - 10, HIGHWAY_BOX[2] + 10, HIGHWAY_BOX[3] + 10], load: () => import('./viaduct3d') },
@@ -95,6 +120,19 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'streetwear', rect: [HIGHWAY_BOX[0], HIGHWAY_BOX[1], HIGHWAY_BOX[2], HIGHWAY_BOX[3]], load: () => import('./streetwear3d') },
   // The country roads past the highway (rural.ts, docs/highway-plan.md Phase 7; rural3d.ts): all four ways out of town
   { id: 'rural', rect: [EXT[0], EXT[0], EXT[1], EXT[1]], load: () => import('./rural3d') },
+  // Northgate Air Base (airbase.ts, docs/military-plan.md; airbase3d.ts): its fence, gates, avenue and visitors' area
+  { id: 'airbase-camp', rect: [AIRBASE_RECT[0], AIRBASE_RECT[1], AIRBASE_RECT[2], VISITORS[3]], load: () => import('./airbase3d') },
+  // ...and its airfield (Phase 2; airbasefield3d.ts): the runway, the taxiways, the apron and its road
+  { id: 'airbase-field', rect: AIRFIELD_RECT, load: () => import('./airbasefield3d') },
+  // The Fight Club on the south bank (fightsite.ts, docs/fight-plan.md; fightclub.ts): the yard, the ring under its shed,
+  // the bags, the lockers, the bleachers, the sign (out of the boot, 2026-11-25: its pin and lamps stay there)
+  { id: 'fightclub', rect: [FIGHT_CLUB.x0 - 4, FIGHT_CLUB.z0 - 4, FIGHT_CLUB.x1 + 4, FIGHT_CLUB.z1 + 4], load: () => import('./fightclub') },
+  // The kart park's buildings and stands (kartpark-draw.ts, the boot's slimming, 2026-11-27): the spot, its screens'
+  // picture, its cabinet, people, trees and lamps stay with the boot (kartpark3d.ts)
+  { id: 'kartpark', rect: KART_AREA, load: () => import('./kartpark-draw') },
+  // The garage's building on the south bank (garage3d.ts, the boot's slimming, 2026-11-26): your car's and bike's
+  // stands stay with the boot (garage.ts)
+  { id: 'garage', rect: [GARAGE.ox - 4, GARAGE.oz - 4, GARAGE.ox + 13, GARAGE.oz + 13], load: () => import('./garage3d') },
 ];
 
 
@@ -104,26 +142,35 @@ export const LEAD = 90;
 export interface Districts {
   /** Load any district within reach of what the camera looks at (x, z), every frame (cheap) */
   step(x: number, z: number, far: number): void;
-  /** Load every district now, settled when they all are (the benchmark: it measures the whole city; the texture bake) */
-  all(): Promise<void>;
+  /** Load every district now (the benchmark: it measures the whole city) */
+  all(): void;
+  /** Load one district now, by its id (waking at home: the south's chunk, with his house, before the room shows) */
+  load(id: string): Promise<void>;
+  /**
+   * Load every district one after another, in the list's order or the reverse (the texture bake: the textures a
+   * district paints as it loads are counted in the order the districts arrive, so the bake's two runs load them in
+   * opposite orders, and a key that depends on the order comes out different and isn't kept)
+   */
+  inTurn(reverse: boolean): Promise<void>;
   /** How many are loading, or within reach and not loaded yet */
   pending(): number;
   loaded(): string[];
+  /** How many there are in all */
+  total(): number;
 }
 
 export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker: SiteWorker | null; adopt(): void; tick?: (f: Tick) => void; list?: LazyDistrict[] }): Districts {
-  const list = opts.list ?? LAZY_DISTRICTS;
+  // (a district behind a switch that's off isn't one: not loaded, not counted)
+  const list = (opts.list ?? LAZY_DISTRICTS).filter((d) => !d.when || d.when());
   const state = new Map<string, 'loading' | 'done' | 'failed'>();
-  const loads = new Map<string, Promise<void>>();
   let near = 0;
   function load(d: LazyDistrict): Promise<void> {
-    if (state.has(d.id)) return loads.get(d.id) ?? Promise.resolve();
+    if (state.has(d.id)) return Promise.resolve();
     state.set(d.id, 'loading');
-    const p = d
+    return d
       .load()
       .then(async (m) => {
-        // (its textures keyed within it: the same keys whenever it arrives, so they can be made at build time, kit.ts)
-        texScope(`d-${d.id}`, () => m.register({ low: opts.low, scene: opts.scene, tick: opts.tick }));
+        m.register({ low: opts.low, scene: opts.scene, tick: opts.tick });
         // The worker registers the same sites before they're queued here, so it can take them (a few seconds at most)
         if (opts.worker) await Promise.race([opts.worker.load(m.SELF), new Promise((r) => setTimeout(r, 4000))]);
         opts.adopt();
@@ -132,10 +179,7 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
       .catch(() => {
         // (a chunk that wouldn't load: tried again when it comes into reach again)
         state.delete(d.id);
-        loads.delete(d.id);
       });
-    loads.set(d.id, p);
-    return p;
   }
   return {
     step(x, z, far) {
@@ -148,10 +192,17 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
       }
     },
     all() {
-      // (in any order: a district's texture keys count within it, kit.ts `texScope()`)
-      return Promise.all(list.map(load)).then(() => undefined);
+      list.forEach(load);
+    },
+    load(id) {
+      const d = list.find((q) => q.id === id);
+      return d ? load(d) : Promise.resolve();
+    },
+    async inTurn(reverse) {
+      for (const d of reverse ? [...list].reverse() : list) await load(d);
     },
     pending: () => Math.max(near, [...state.values()].filter((s) => s === 'loading').length),
     loaded: () => list.filter((d) => state.get(d.id) === 'done').map((d) => d.id),
+    total: () => list.length,
   };
 }

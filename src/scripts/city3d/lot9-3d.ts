@@ -21,10 +21,10 @@ import { buildFx, chainMesh, tag } from './grime';
 import { parkedCars } from './cars';
 import { CROWD_VIEW } from './character';
 import { dogGeometry } from './dogs3d';
-import { COVER, ROAD } from './palette';
+import { COVER, KERB, ROAD } from './palette';
 import {
   AVE_EDGE, BAY, BOAT, INNER_RUNS, PARK, PARK_X0, FENCE_H, FENCE_RUNS, FIRE, FIRE_LOT, FIRE_POLES, FIRE_SEATS, FOOTPATH, GATE, GATE_W, GROUND_Y, HOIST, HOLE, KIDS_ON_BIKES, LAUNDRY, LOT9_CARS,
-  LOT9_DOGS, LOT9_RECT, LOT9_SIGNS, LOT9_STREETS, MAILBOXES, OFFICE, RADIO, RIDER, ROAD_Z, SCRAP, TOOLS, TUNNEL, TYRES, ZAPPER, riderAt, rng, runnerAt,
+  LANE_HALF, LANE_N, LANE_S, LOOP_E, LOOP_W, LOT9_DOGS, LOT9_RECT, LOT9_SIGNS, LOT9_STREETS, MAILBOXES, ROAD_HALF, OFFICE, RADIO, RIDER, ROAD_Z, SCRAP, TOOLS, TUNNEL, TYRES, ZAPPER, riderAt, rng, runnerAt,
   type Pt, type Rect,
 } from './lot9';
 import { CHAINED_DOGS, HOME_CARS, HOME_SOLIDS, LOTS, POLE_SOLIDS, PORCH_SITTERS, type Home, type Lot } from './lot9homes';
@@ -46,6 +46,9 @@ const GRAVEL = toon('#6f6b66');
 const GRAVEL_DARK = toon('#5d5955');
 const PAD = toon('#77736a');
 const PUDDLE = toon('#2a2b3b');
+/** The lanes' kerbs and the worn verge behind them (J9) */
+const KERB_GRIT = toon(KERB.grit);
+const VERGE_GRASS = toon(COVER.worn);
 const CONCRETE = toon('#8a8794');
 const CONCRETE_DARK = toon('#6c6977');
 const POST = toon('#9ea2b4');
@@ -488,7 +491,19 @@ function ground(b: Batch, lot: Lot, low: boolean, r: () => number) {
   } else if (lot.use === 'vacant') {
     // An old slab where a home stood, cracked; weeds through it
     const [ux0, uz0] = [x0 + 1.8, z0 + 1.2];
-    flat(b, [ux0, uz0, ux0 + 2.6, uz0 + 7], PAD_Y, CONCRETE_DARK);
+    const slab: Rect = [ux0, uz0, ux0 + 2.6, uz0 + 7];
+    // (the improvement loop's J9, R1: the empty pitch a gravel pad worn into the grass round the old slab, the slab
+    // cracked, its hook-up post still standing at the front corner)
+    flat(b, grow(slab, 1.1), PAD_Y - 0.012, VERGE_GRASS);
+    flat(b, grow(slab, 0.7), PAD_Y - 0.006, GRAVEL);
+    flat(b, slab, PAD_Y, CONCRETE_DARK);
+    for (let i = 0; i < 3; i++) {
+      const za = uz0 + 0.8 + r() * 5.4;
+      bar(b, [ux0 + 0.1, za], [ux0 + 2.5, za + (r() - 0.5) * 1.6], 0.04, PAD_Y, PAD_Y + 0.002, UNDER);
+    }
+    const hz = lot.face === 'n' ? uz0 - 0.4 : uz0 + 7.4;
+    post(b, ux0 - 0.35, hz, 0, 0.95, 0.06, CONCRETE, 6);
+    b.box(ux0 - 0.48, 0.55, hz - 0.08, 0.26, 0.32, 0.16, POST);
     b.detail(() => {
       if (low) return;
       for (let i = 0; i < 10; i++) b.add(new THREE.ConeGeometry(0.14 + r() * 0.1, 0.3 + r() * 0.35, 4, 1, true).translate(x0 + 0.5 + r() * (x1 - x0 - 1), 0.2, z0 + 0.5 + r() * (z1 - z0 - 1)), WEEDS[i % 3]);
@@ -501,6 +516,108 @@ function ground(b: Batch, lot: Lot, low: boolean, r: () => number) {
       const x = r() < 0.5 ? x0 + 0.2 : x1 - 0.2;
       b.add(new THREE.ConeGeometry(0.12, 0.28, 4, 1, true).translate(x, 0.14, z0 + 0.6 + r() * (z1 - z0 - 1.2)), WEEDS[i % 3]);
     }
+  });
+}
+
+/* ---------- The lanes' kerbs, verges and rounded corners (the improvement loop's J9) ---------- */
+
+/** The corners' radius, the kerb's gap off the gravel, its width and height (dropped at a drive) */
+const CORNER_R = 2;
+const KERB_OFF = 0.03;
+const KERB_W = 0.14;
+const KERB_H = 0.08;
+const KERB_DROP = 0.04;
+const VERGE_W = 0.6;
+function registerKerbs() {
+  const [hN, hR, R] = [LANE_HALF, ROAD_HALF, CORNER_R];
+  const k = KERB_OFF + KERB_W / 2;
+  // (each run: along x at z (or along z at x) from a to b, the side its verge is on)
+  type Run = { along: 'x' | 'z'; at: number; a: number; b: number; side: 1 | -1 };
+  const runs: Run[] = [];
+  const xs = (at: number, side: 1 | -1, ...spans: [number, number][]) => spans.forEach(([a, b]) => runs.push({ along: 'x', at, a, b, side }));
+  const zs = (at: number, side: 1 | -1, ...spans: [number, number][]) => spans.forEach(([a, b]) => runs.push({ along: 'z', at, a, b, side }));
+  const inX: [number, number] = [LOOP_W + hN + R, LOOP_E - hN - R];
+  const eastX: [number, number] = [LOOP_E + hN + R, GATE.x - 0.4];
+  const out = KERB_OFF + KERB_W;
+  xs(LANE_N - hN - k, -1, [LOOP_W - hN - out, LOOP_E + hN + out]);
+  xs(LANE_N + hN + k, 1, inX);
+  xs(ROAD_Z - hR - k, -1, inX, eastX);
+  xs(ROAD_Z + hR + k, 1, inX, eastX);
+  xs(LANE_S - hN - k, -1, inX);
+  xs(LANE_S + hN + k, 1, [LOOP_W - hN - out, LOOP_E + hN + out]);
+  const upN: [number, number] = [LANE_N + hN + R, ROAD_Z - hR - R];
+  const upS: [number, number] = [ROAD_Z + hR + R, LANE_S - hN - R];
+  zs(LOOP_W - hN - k, -1, [LANE_N - hN, LANE_S + hN]);
+  zs(LOOP_W + hN + k, 1, upN, upS);
+  zs(LOOP_E - hN - k, -1, upN, upS);
+  zs(LOOP_E + hN + k, 1, [LANE_N - hN, ROAD_Z - hR - R], [ROAD_Z + hR + R, LANE_S + hN]);
+  // (the drives: a lot's car drive meets its lane's kerb, so the kerb drops there)
+  const drives = (r: Run): [number, number][] =>
+    r.along === 'z'
+      ? []
+      : LOTS.filter((l) => l.home?.car && Math.abs((l.face === 'n' ? l.rect[1] - 0.1 : l.rect[3] + 0.1) - r.at) < 0.1).map((l) => [l.home!.car!.x - 0.9, l.home!.car!.x + 0.9] as [number, number]);
+  const piece = (b: Batch, r: Run, a: number, c: number, h: number) => {
+    if (c - a < 1e-3) return;
+    const [p, q]: [Pt, Pt] = r.along === 'x' ? [[a, r.at], [c, r.at]] : [[r.at, a], [r.at, c]];
+    bar(b, p, q, KERB_W, 0, h, KERB_GRIT);
+  };
+  runs.forEach((r, i) => {
+    const [lo, hi] = [Math.min(r.a, r.b), Math.max(r.a, r.b)];
+    if (hi - lo < 0.3) return;
+    const rect: Rect = r.along === 'x' ? [lo, r.at - 1, hi, r.at + 1] : [r.at - 1, lo, r.at + 1, hi];
+    site(`lot9 kerb ${i}`, rect, (into) => {
+      const b = new Batch();
+      const gaps = drives(r).filter(([g0, g1]) => g1 > lo && g0 < hi).sort((u, v) => u[0] - v[0]);
+      let from = lo;
+      for (const [g0, g1] of gaps) {
+        piece(b, r, from, Math.max(from, g0), KERB_H);
+        piece(b, r, Math.max(from, g0), Math.min(hi, g1), KERB_DROP);
+        from = Math.max(from, Math.min(hi, g1));
+      }
+      piece(b, r, from, hi, KERB_H);
+      // (the verge behind it, on the side away from the lane)
+      const o = r.side * (KERB_W / 2 + VERGE_W / 2);
+      const [p, q]: [Pt, Pt] = r.along === 'x' ? [[lo, r.at + o], [hi, r.at + o]] : [[r.at + o, lo], [r.at + o, hi]];
+      strip(b, p, q, VERGE_W / 2, Y - 0.008, VERGE_GRASS);
+      b.build(into, { cast: false, receive: true });
+    });
+  });
+  // The corners: the gravel filled round the inside of each, the kerb round the curve
+  const corners: [number, number, 1 | -1, 1 | -1, number][] = [
+    [LOOP_W, LANE_N, 1, 1, hN],
+    [LOOP_E, LANE_N, -1, 1, hN],
+    [LOOP_W, LANE_S, 1, -1, hN],
+    [LOOP_E, LANE_S, -1, -1, hN],
+    [LOOP_W, ROAD_Z, 1, -1, hR],
+    [LOOP_W, ROAD_Z, 1, 1, hR],
+    [LOOP_E, ROAD_Z, -1, -1, hR],
+    [LOOP_E, ROAD_Z, -1, 1, hR],
+    [LOOP_E, ROAD_Z, 1, -1, hR],
+    [LOOP_E, ROAD_Z, 1, 1, hR],
+  ];
+  corners.forEach(([cx, cz, sx, sz, hz], i) => {
+    const P: Pt = [cx + sx * hN, cz + sz * hz];
+    const Q: Pt = [P[0] + sx * R, P[1] + sz * R];
+    site(`lot9 corner ${i}`, [Math.min(P[0], Q[0]) - 0.5, Math.min(P[1], Q[1]) - 0.5, Math.max(P[0], Q[0]) + 0.5, Math.max(P[1], Q[1]) + 0.5], (into) => {
+      const b = new Batch();
+      const arc = (rad: number): Pt[] => {
+        const out: Pt[] = [];
+        for (let j = 0; j <= 8; j++) {
+          const t = (j / 8) * (Math.PI / 2);
+          out.push([Q[0] - sx * rad * Math.sin(t), Q[1] - sz * rad * Math.cos(t)]);
+        }
+        return out;
+      };
+      const ring: Pt[] = [P, ...arc(R)];
+      const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, Y, 0);
+      g.deleteAttribute('uv');
+      b.add(g, GRAVEL);
+      const kerb = arc(R - k);
+      for (let j = 1; j < kerb.length; j++) bar(b, kerb[j - 1], kerb[j], KERB_W, 0, KERB_H, KERB_GRIT);
+      const verge = arc(R - k - KERB_W / 2 - VERGE_W / 2);
+      for (let j = 1; j < verge.length; j++) strip(b, verge[j - 1], verge[j], VERGE_W / 2, Y - 0.008, VERGE_GRASS);
+      b.build(into, { cast: false, receive: true });
+    });
   });
 }
 
@@ -582,6 +699,10 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
     b.build(into, { cast: true, receive: true });
   });
 
+  // (the improvement loop's J9, R3: a low kerb either side of every lane, dropped at each drive, a worn verge behind
+  // it; the corners where the lanes meet rounded off in gravel, the kerb carried round them)
+  registerKerbs();
+
   // The homes, a site each; the lots' ground with them (the vacant ones and the fire pit's on their own)
   for (const lot of LOTS) {
     if (lot.use === 'firepit') continue;
@@ -634,11 +755,14 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
         const n = Math.max(1, Math.round(l / 3));
         const r = rng(i * 101 + k * 7);
         if (old) {
-          for (let j = 0; j <= n; j++) {
-            const [x, z] = [p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n];
-            const lean = (r() - 0.5) * 0.5;
-            rod(b, new THREE.Vector3(x, 0, z), new THREE.Vector3(x + Math.sin(lean) * FENCE_H, Math.cos(lean) * FENCE_H, z), 0.035, POST, low ? 4 : 6);
-          }
+          // (its posts near only, as the new line's: the mesh, in the FX layer, is what's seen from further off)
+          b.detail(() => {
+            for (let j = 0; j <= n; j++) {
+              const [x, z] = [p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n];
+              const lean = (r() - 0.5) * 0.5;
+              rod(b, new THREE.Vector3(x, 0, z), new THREE.Vector3(x + Math.sin(lean) * FENCE_H, Math.cos(lean) * FENCE_H, z), 0.035, POST, low ? 4 : 6);
+            }
+          });
           for (let j = 0; j < n; j++) {
             if (r() < 0.4) continue;
             const [s0, s1] = [p[1] + ((q[1] - p[1]) * j) / n, p[1] + ((q[1] - p[1]) * (j + 1)) / n];
@@ -649,8 +773,11 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
           buildFx(fx0, into);
           return;
         }
-        for (let j = 0; j <= n; j++) post(b, p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n, 0, FENCE_H, 0.035, POST, low ? 4 : 6);
-        bar(b, p, q, 0.05, FENCE_H - 0.05, FENCE_H, POST);
+        // (the posts and the top rail near only: thin, lost at a distance)
+        b.detail(() => {
+          for (let j = 0; j <= n; j++) post(b, p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n, 0, FENCE_H, 0.035, POST, low ? 4 : 6);
+          bar(b, p, q, 0.05, FENCE_H - 0.05, FENCE_H, POST);
+        });
         chainMesh(fx0, p, q, 0.02, FENCE_H - 0.08);
         b.build(into, { cast: true, receive: true });
         buildFx(fx0, into);

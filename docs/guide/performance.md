@@ -7,13 +7,38 @@ keep it up to date when what it describes changes.
   city stands still (no fly-in, no traffic) and CSS animations stop. It's drawn only when something changes
   (`dirty` in index.ts): what's built as you go asks for a frame at most
   once a second (`builtShows()`). Sound is always off until the visitor
-  turns it on.
+  turns it on. Its ticks run on the first frame, with the time held at 0,
+  and again once the sky has settled somewhere a step on (`stillticks.ts`, DOM-free,
+  `tests/stillticks.test.ts`; the owner's call, 2026-11-20): nothing moves,
+  but what follows the sky catches up when the time or weather changes
+  later (the menu's, the live hour's, the review shots' night): the murk
+  past the wall darkening, the districts' night lights. Before, they kept
+  the first frame's, the murk a pale day grey under a night sky. Once a
+  change, not on every step of the sky's glide to it: that ran them, and
+  drew the city, dozens of times on the way, and held the review shots'
+  software renderer from ever finishing the build.
 - Keep phones light: `src/scripts/city3d/index.ts` picks a quality tier
-  (fewer cars and people, no shadows, smaller bloom on phones), runs phones
+  (fewer cars and people, no shadows, smaller bloom on phones) by the rules
+  in `gputier.ts` (DOM-free, `tests/gputier.test.ts`; the stability plan's
+  "The tier by the graphics"): a phone's screen takes low; a touch screen,
+  4 GB or less, 4 cores or fewer, or graphics built into the processor
+  (Intel's, AMD's Radeon Graphics / Vega, a plain Apple M chip, by WebGL's
+  name for them) take medium; and for 14 days after the 3D graphics stopped
+  (`webglcontextlost`, kept in `degen-city-gpu-v1`, not in the backup) a
+  start is a tier below the one that stopped. `?fps` says which and why.
+  The hub's Settings > Graphics (`docs/settings-plan.md`) can set the tier
+  by hand (`pickTier(device, want)`: still a step under one that stopped
+  lately; it takes a reload), hold shadows or bloom off (off by hand, the
+  step-down never brings them back), scale the pixels (Resolution, 50-100%
+  of the tier's) and cap the frames (60 or 30). It runs phones
   at 30fps while nobody is touching the city, and steps quality down
   (pixels, then shadows, then bloom; never the ink outlines) if frames are
-  slow. When frames stay fast again, bloom and then pixels come back (once
-  each; shadows stay off, re-enabling them recompiles every material).
+  slow. When frames stay fast again, bloom, shadows and then pixels come
+  back (once each; `quality.ts`, DOM-free, `tests/quality.test.ts`).
+  Shadows go by their intensity (`sky.setShadows()`, eased, as in the City
+  view), never `renderer.shadowMap.enabled` or a light's `castShadow`:
+  those change every material's shader, and turning them off recompiled
+  the whole city in one frame (the stability plan's Phase 6.1).
   The trim (the owner's call, phones only; `docs/performance-plan.md`):
   trees are lighter near (a dodecahedron canopy, four-sided trunks, open
   five-sided cones) and two crossed flat cards far (`crossedCards()` in
@@ -60,7 +85,17 @@ keep it up to date when what it describes changes.
     amenities (`commons.ts`), the blocks' verges and the rolls, and since the
     start-up profile (`docs/performance-plan.md`) the metro's pillars and
     raised stretches (`metro.ts` `PILLARS`, `PLATEAUS`) and what's under the
-    highway's deck (`viadress.ts` `UNDER`). A new module that bakes goes in `MODULES` in
+    highway's deck (`viadress.ts` `UNDER`), and since the south's Phase 3e
+    Aldwyn's Green's layouts: its terraces and ginnels (`southterraces.ts`, key
+    `terraces`), the High Road's buildings (`highroad.ts`, `highroad`) and the
+    council rows, corner shops and community centre (`council.ts`, `council`), and since the spawn plan's Phase 3a
+    the south's closes, crescents and their footpaths (`south.ts` `GROWN`, key `south-grown`: about a second of a
+    phone's start-up), and since Crestmont's second grounds pass which of the hills' 30-tile pieces are drawn on the
+    fine grid (`terrain.ts` `FINE_PIECES`, key `hill-fine`: each piece's grass looked at every half tile) and its
+    footpaths (`crestcover.ts`, key `crest-paths`: the slopes' and the gardens' paths, a search over every pair of mouths
+    and gates) and its vineyards', groves' and meadows' places (`crestland.ts`, key `crest-land`), and Sunridge's lots
+    (`sunridgelots.ts`, key `sun-lots`: about half a second as its chunk loaded), and since the south's 4e the
+    underground's south line and its stations (`southline.ts`, `southline`: its bends and stations' laying out of the boot), and since Crestmont's premium upgrade's Phase 4b the cable car's rope (`cablecar.ts`, `cable-supports`: its pylons' heights, raised till every span clears the ground and the hill houses' roofs, about 20 ms of the boot), and since Westlake Park's redesign (`docs/westlake-plan.md` Phase 1) the lake's outline (`westlake.ts` `LAKE_POLY`, key `lake`: its field of distances traced on a fine grid), and to make room in the boot, the park's open water, rocks, lamps and benches (`lake-core`, `park-rocks`, `park-lamps`, `park-benches`), its bridges and the loop over them (`park-route`), the lake's convex pieces and the grand terrace (`lake-parts`, `grand`), and its planting (`parktrees.ts`: `park-trees`, `park-shrubs`, `park-reeds`, `park-lilies`, rounded to the centimetre; the park's trees no longer planted at the boot but with its chunk) and the garden's benches, urns, people, the Mall's beds and the planters (`gardens.ts`: `garden-benches`, `garden-urns`, `garden-people`, `mall-beds`, `park-planters`) and the picnics (`parklife.ts`, `park-picnics`: the room for the band's two crowd acts, Phase 7); the park's trees, kerbs, edges, walls and parterres stay unbaked, since baked they'd weigh more than the code they'd save. A new module that bakes goes in `MODULES` in
     `bake.mjs` and in `tests/baked.test.ts`, which holds every key to
     exactly what `make()` makes. Baked data must be plain (numbers,
     strings, arrays, objects): anything with references packs and unpacks.
@@ -84,7 +119,16 @@ keep it up to date when what it describes changes.
     demo, the benchmark (`?bench`, `bench.ts`), Drop 001's fitting room
     (`fitting.ts`, when its panel first opens: `loadFitting()` in index.ts)
     the world map (`worldmap.ts`, when it first opens: `loadMap()` in
-    travel-ui.ts; `placeName()` is places.ts's), the gun store, the
+    travel-ui.ts; `placeName()` is places.ts's), the taxis (`taxi.ts`, the
+    first time one's called: `loadTaxis()` in index.ts), the metro's rides
+    (`metro-ui.ts`, `loadMetroUI()`) and the card for both lines with the
+    tube's rides (`tube-ui.ts`, `loadTubeUI()`; the tube's trains,
+    `tube3d.ts`, `loadTube()`: the south plan's 4h moved the first two out
+    of the boot to make room for it), the character screen (`charscreen.ts`,
+    `loadChar()`, the first time it opens), the sound by district
+    (`ambience.ts`, fetched after the boot: nothing's heard till Sound is on)
+    and the gamepad's handling (`walkpad.ts`, the first time a connected pad's
+    seen, walk.ts `pollPad`; the south plan's 6a), the gun store, the
     garage's and the hangar's menus (`gunshop.ts`, `garage-ui.ts`,
     `hangar-ui.ts`: each loads the first time its door or counter opens
     it, `lazyMenu()` in walk.ts; the saved car and aircraft are read by
@@ -94,7 +138,11 @@ keep it up to date when what it describes changes.
     when Degen comes near the park or asks at the hut; idle stand-ins until
     then; the City-view panel's records are `kart-records.ts`, at the boot,
     and the cups the boot reads are `kart-cups.ts`, so the race's rules,
-    `kart-sim.ts`, come with the race), the economy's screens
+    `kart-sim.ts`, come with the race), flying's step (`flight-step.ts`, when you're near your aircraft or climb
+    in, fly.ts `loadStep()`) and target practice's rules (`combat-sim.ts`, with combat.ts; the guns and the
+    dummies the boot reads are `weapons.ts`: both moved out of the boot on 2026-11-22 to make room for the golf
+    plan's Phase 5), the golf game (`golfgame.ts` with its rules, golfgame-sim.ts: walk.ts `loadGolf()`, the first
+    Play golf at Knob Hill's door; the boot holds its hooks only), the economy's screens
     (`tycoon-ui.ts`: the business card's views, the market hall and the
     building panels' parts, the first time one opens; `tycoon-boot.ts`
     keeps the save, its tick, the Dorras readout, the missions and the
@@ -103,7 +151,31 @@ keep it up to date when what it describes changes.
     `combat-lazy.ts`, which walk.ts holds as `combat`: the same shape,
     fetched once the first frame is drawn since the targets stand in the
     city from the start; until then it answers from the save and replays
-    what was set). A dynamic import goes through `lazy(load, what)` in
+    what was set), and your car and your aircraft (`drive.ts`, `fly.ts`
+    and what only they use, the boot's trim, 2026-11-22: 7.6 KB, the boot
+    from 774.9 to 767.3; and the Fight Club's drawing, its own district
+    since 2026-11-25, `fightclub.ts`, its pin and lamps left at the boot:
+    2.9 KB, the boot from 774.8 to 771.9; and the garage's building, its
+    own district since 2026-11-26, `garage3d.ts`, the stands, lamps and
+    menu's views left at the boot in `garage.ts`, its far form asked for
+    through lod.ts `FAR_LATER`: 0.9 KB, the boot from 772.4 to 771.5; and the
+    kart park's buildings and stands, their own district since 2026-11-27,
+    `kartpark-draw.ts`, drawn into the spot's group, the spot, screens'
+    picture, cabinet, people, trees and lamps left at the boot in
+    `kartpark3d.ts`: 4.7 KB, the boot from 772.5 to 767.8; and the
+    aircraft's models, `aircraft.ts`, asked for by airport.ts on the first
+    frame, the flights' poses still worked out from the boot: 8.4 KB, the
+    boot from 767.8 to 759.4; and the metro's drawing, `metro-draw.ts`, the
+    viaduct, stations, train and sparks, fetched while the boot goes on and
+    merged into the tiles with `tiled.add()` once they're made (its pieces
+    the boot's own kind, never let go), its pools, `PLATFORM_Y` and the
+    ride's handle left at the boot in `metro3d.ts`: 4.5 KB, the boot from
+    760.2 to 755.7) behind `lazyFront()` (`lazyfront.ts`): the same
+    shape, fetched once the first frame is drawn, answering from `idle`
+    until then ("not driving, nothing near": every getter walk.ts reads has
+    its stand-in there, since anything else comes back as a do-nothing
+    function), everything the real one's once it's in; the hangar's
+    preview, keep and cancel wait for it (`loaded()`). A dynamic import goes through `lazy(load, what)` in
     `lazy.ts` (walk.ts's `lazyMenu()` too): a failed fetch toasts
     "Couldn't load <what> · reload" once and the next call tries again. New
     features that aren't needed until they're used come the same way. three.js is a chunk of its own (`manualChunks` in
@@ -130,12 +202,20 @@ keep it up to date when what it describes changes.
     each (a fresh save at noon, a well-used one at midnight): only what
     both runs painted the same is kept, so a key (`texKey()`: what draws
     it, its size, how many like it came before) stands for one picture.
-    Only what the boot painted counts: index.ts calls
-    `bootTexturesPainted()` (kit.ts) as the loader goes, and the bake keeps
-    the textures painted up to then (`__texBakeBoot`). A district loaded as
-    you approach paints its own whenever it arrives, so counting those made
-    the set differ run to run (2026-11: two extra kept on one run tipped
-    `texLow` over its budget); the bake logs any it left out.
+    What the boot painted counts (index.ts calls `bootTexturesPainted()`
+    (kit.ts) as the loader goes: `__texBakeBoot`), and since the stability
+    plan's Phase 4.3 what every district paints as it loads: in bake mode
+    the districts don't load during the boot, then load one after another
+    (`inTurn()` in `districts.ts`), in the list's order on the noon run and
+    the reverse on the midnight one (`?bake-textures=reverse`), so a key that
+    depends on the order the districts arrive in comes out different and
+    isn't kept; a run where a district wouldn't load is tried once more.
+    What a district's sites paint as they're built later is left out (how
+    many are built by then varies run to run: 2026-11, two extra kept on one
+    run tipped `texLow` over its budget); the bake logs any it left out. A
+    texture a site's builder paints is counted within the site
+    (`texscope.ts`, `inTexScope()` from `site()` in `tilework.ts`), so its
+    key doesn't depend on which sites were built first.
     Each is GPU-compressed (KTX2: Basis ETC1S, UASTC where ETC1S loses
     too much), written to `_astro/tex/` and listed in the page
     (`#city-tex`); `loadBuiltTextures()` loads them with three's
@@ -148,6 +228,12 @@ keep it up to date when what it describes changes.
     in `neonSign()` / `facade()`) uses `liveTex()`: always painted, never
     baked. A drawing that changes means a new bake (every build makes
     one). `?textures=0` paints them all in the browser, to compare.
+    The `?fps` panel and the benchmark's card say where they came from
+    (`texsource.ts`: how many from the build, by GPU format, and how many
+    painted, ⚠ when the page has no list); a page with no list on graphics
+    built into the processor paints its big ones half size (kit.ts
+    `paintsHalf()`). The live site gets the list from the Action's
+    `deploy` branch (docs/stability-plan.md, "The live site's textures").
   - **Sites built off the main thread** (performance phase 4,
     `sitework.ts`): a worker imports the city's own chunk, registers the
     same sites the boot does (The Trenches' builders, every tile's trees
@@ -257,7 +343,12 @@ keep it up to date when what it describes changes.
 - **Near and far** (growth plan Phase 2): past the tier's `far` (`TIERS`:
   120 high, 110 medium, 90 low) from the camera, things are drawn in a far
   form; `isNear()` in `tiles.ts` decides, with a margin so nothing flickers
-  on the line.
+  on the line. On phones the open views (the village, the Docks, Crestmont
+  looking back at the city) draw about 400 to 530 (2026-11-21, the true
+  count), about half of it far: what `docs/phone-far-plan.md` (closed
+  2026-11-21; `__draws()` and `?made` under ?fps, drawrows.ts) brought down
+  and what's left (mostly landmarks' kept parts and things hidden behind
+  the nearest buildings).
   - A Batch's details are near only (`Batch.lod`, `Batch.detail()`; Lod
     'all' / 'near' / 'far'): `tileBatch()` keeps each tile's near and far
     pieces apart and swaps them together (`tiled.update()`). The infill's
@@ -279,12 +370,47 @@ keep it up to date when what it describes changes.
     still can. `addLod()` / `addLodSwitch()` swap them (`updateLods()`
     from `index.ts`). They're made after the first frame, a place at a
     time in spare moments (`farQueue` in `index.ts`); until then a place
-    stays near. Once a place's far form has shown `FREE_AFTER` (15 s), its
+    stays near. A far form's colours take each texture's average: a
+    texture made at build time carries it (`userData.average`); one the
+    city painted is averaged on the GPU first and read back without the
+    page waiting (`primeAverages()` in `lod.ts`: a 32 x 32 grid of samples,
+    weighted by cover, a texel each, `readRenderTargetPixelsAsync()`), as
+    reading the canvas back (`average()`, still there for anything missed)
+    stalled the page till the GPU had done all it was given: measured
+    headless with no textures baked (2026-11-16), 22 textures' averages
+    took 23.7 s of the page's time read from their canvases and 3.1 s
+    averaged on the GPU (most of it each texture's first upload). Once a place's far form has shown `FREE_AFTER` (15 s), its
     near form's geometries are freed on the GPU (`release()` on its switch,
     `geometry.dispose()`: the arrays stay, three uploads them again as
     they're next drawn; the stability plan's Phase 3, item 6); `?fps` says
     how many and how much (`freedNear()`). Code that changes a near part's
     geometry while it's far needs nothing special: it's uploaded when drawn.
+  - On phones each aircraft past `far` is drawn in one piece
+    (`farGeometry()` in `aircraft.ts`: body, livery, nav lights and beacon,
+    the control surfaces at rest and the blades; no gear or titles), a
+    fleet's far ones one instanced mesh with their livery colours
+    (`aircraft-far`: the livery's colour only where `accent` is, the
+    lights' glow following the night), each aircraft swapped by its own
+    distance from the camera (`aircraftNear()`, by `LOD_EYE`, which
+    `updateLods()` keeps), and a fleet's near parts drawn only while one's
+    near (`docs/phone-far-plan.md` Phase 2). Desktops draw them as before.
+  - Phones' far city (`FAR_PHONE` in `lod.ts`, set in `index.ts` on the low
+    tier; `docs/phone-far-plan.md`): the aircraft above; each place's far
+    form in one piece, its facades flattened to their texture's average
+    colour too (desktops keep them textured); cut-out signs (`occlude()`
+    lists them, `OCCLUDED`) smaller than `SIGN_FAR` (1.5 tiles², as small
+    as the far forms leave out) and whatever's given to `hideFar()` not
+    drawn past `far`, taken off every layer (`layers.mask` 0, the old mask
+    kept in `userData.farMask`) so code showing or hiding them still can,
+    their places worked out every couple of seconds (the target range's
+    dummies and drones, combat.ts, and the river boats' lamps and wakes,
+    life.ts, are given to it); the places' kept
+    see-through glows not drawn while they're clear (`material.visible`
+    follows `opacity`: a floodlight's glow by day); and the swing bridge,
+    a district of its own, makes its far form as it's built (its span
+    kept). A district loaded later that wants a far form on phones calls
+    `farForm()` itself: the boot's queue (`farQueue`) only takes what's
+    there at the boot.
   - Cars far away (parked and traffic) are their model's far form
     (`farCarGeometry()` in `cars.ts`: the body and cabin outlines
     extruded, block wheels, about a hundred triangles), all in one
@@ -311,7 +437,7 @@ keep it up to date when what it describes changes.
     view nearest what it looks at (`look`, `CROWD_VIEW.focus`), walking
     round Degen, and ahead of the camera when it moves fast (`focusOf()`,
     `LOOK_AHEAD`). What's built later joins the same batched meshes
-    (`TileBatches.add()`; a mesh grows when it's full).
+    (`TileBatches.add()`; a mesh grows when it's full: `ROOM`, a quarter over what it holds, but at most `ROOM_MAX`, 4 MiB, over, so a big one grows a step at a time rather than a quarter of itself at once; `roomFor()`, docs/military-plan.md).
   - Places ask first: `flyTo()` (every panel's fly-in), walking in
     (`startWalking()`) and the intro (`works.wantView()`) build what's
     waiting where they're going, so nothing pops in on screen.
@@ -321,7 +447,11 @@ keep it up to date when what it describes changes.
     96 and 64 in the stability plan's Phase 3a; `?budget=MB` in the address
     overrides it, for testing), furthest first (`toRelease()`); it's drawn
     far until the site runs again and puts them back, before it's near
-    (`toRebuild()`, `REBUILD_LEAD`). The room they took is reused
+    (`toRebuild()`, `REBUILD_LEAD`), a tile at a time, nearest first: the
+    first now, up to `REBUILD_AT_ONCE` (4) in the frame's time, the rest
+    the frames after (tilework.ts `step()`; four at once took 270-350 ms
+    of one frame on memcheck's phone, coming to `south-rampart` and
+    `crest-drive`: 204 and 119 ms since, 2026-11-23). The room they took is reused
     (`BatchedMesh.optimize()`) before a mesh grows. The places, the
     landmarks and downtown's monolithic builders are built at the boot and
     never let go.
@@ -369,7 +499,12 @@ keep it up to date when what it describes changes.
   `userData.paint`) as 16-bit shares, both `normalized`, 29 bytes a vertex
   where there were 44. A new shared material whose colours stay 0 to 1 can
   be marked `paint` too; one whose colours pass 1 must not be.
-  `window.__mem()` under `?fps` says where the geometry memory is.
+  `window.__mem()` under `?fps` says where the geometry memory is;
+  `textureRows` in it, where the texture memory is (`textureRows()` in
+  `texrows.ts`, its own chunk, loaded only under `?fps` and `?bench`, so it's
+  null for a moment at first: under them a painted texture is named after the
+  start of what drew it, `named()` in `kit.ts`), and `gl`, what three holds
+  on the GPU (a count above the scene's that keeps growing is a leak).
   The uv is left out where nothing reads it (`dropsUv()` in
   `tilebatch.ts`, the stability plan's Phase 3b): the shared materials
   have no texture, and only the paint's trees' sway reads the uv
@@ -397,9 +532,11 @@ keep it up to date when what it describes changes.
   distance on any tier while walking, `?horizon=0` turns it off. Tested in
   `tests/tileplan.test.ts` and `tests/tilebatch.test.ts`.
 - `?fps` in the address (`.city-stats`, built in
-  `index.ts`): fps, slowest frame, draw calls and triangles per frame, the
+  `index.ts`, its text by `readout.ts`, a chunk of its own loaded only with
+  `?fps` and `?bench`): fps, slowest frame, draw calls and triangles per frame, the
   shadow map's share (`post.shadowStat`), geometry and texture memory
-  (`sceneMemory()` in `perf.ts`), how many tile pieces were drawn and
+  (`sceneMemory()` in `perf.ts`, its own chunk since 2026-11-21, loaded only
+  with the readout, `?bench` and `__mem()`, which reads null until it's in), how many tile pieces were drawn and
   tiles are near, how many far forms are showing, how long the boot took (art, build and its own work less the waits, tiles, shaders), the sites built (at the boot, after, the slowest, waiting) and the near forms held against the budget, quality tier, pixel ratio and any
   quality stepped down. Use it on
   real devices before and after changes; it's invisible without the
@@ -407,8 +544,10 @@ keep it up to date when what it describes changes.
 - **Memory ceilings** (`docs/stability-plan.md`, Phase 5; the owner's
   picks): `MEMORY_CEILINGS` in `targets.ts` (MiB). `npm run memcheck`
   (after a build and `npm run bake:textures`; `scripts/memcheck.mjs`, about
-  13 minutes) builds the whole city on a headless phone under `?bench` and
-  holds its geometry, textures and render targets to the phone's; `npm run
+  15 minutes, up to 75 allowed) builds the whole city on a headless
+  phone under `?bench` and holds its geometry, textures and render targets
+  to the phone's, and the benchmark's slowest CPU frames to
+  `HITCH_CEILINGS` (the stability plan's 6.3); `npm run
   memcheck -- soak` adds the leak check (`SOAK_MIN`, 20: half the City
   view, half walking). The "Memory" Action runs it by hand only. The
   desktop's render targets are held by a formula (`pictureTargets()`,
@@ -417,21 +556,58 @@ keep it up to date when what it describes changes.
   post.ts or sky.ts make goes in `pictureTargets()` too.** Lower a ceiling
   when a change cuts it; raise one only on purpose.
 - `?bench` runs the benchmark (`bench.ts`, growth plan Phase 0): straight
-  into the 3D city, clear day (`?bench=night` for night), quality held, the
+  into the 3D city's City view (the fly-in, never the wake-up at home: on
+  foot, sites past the haze wait unbuilt and it never begins; `?shots` the
+  same, `enter(false, true)` in `CityMap.astro`), clear day (`?bench=night` for night), quality held, the
   same views (`BENCH_VIEWS`: home, a downtown street, the square, the Build
   overview, the airport, the kart park, a junction on the ring highway,
   The Trenches round The Block, Degen's home in the Ends, the Neon Mile from over its boulevard and down it,
   where the edge was before Phase 6, the far edge (from `EXT`), and since the
   polish plan's Phase 10 Uptown North, the mall, Harbour Bridge, Sunridge,
-  Southfield and Lot 9 (`BLEND_VIEWS` has the same six for the shots)) measured for a few
+  Southfield and Lot 9 (`BLEND_VIEWS` has the same six for the shots), and since the suburb plan's Phase 6 Sunridge's
+  street, a cul-de-sac and the back yards' pools (`sun-street`, `sun-court`, `sun-pools`)) measured for a few
   seconds each, once every site is built (it builds faster while it
   waits), then a 48 s camera route through them (all but the view from high over every district). Results (fps,
-  average / 95th-percentile / slowest frame, CPU ms, draws and triangles,
+  average / 95th-percentile / slowest frame, CPU ms, the slowest frame's CPU
+  and where it went (`worstCpu`, `worstParts`: index.ts's `part()` marks
+  the sky, building, tiles, far forms, ticks and rendering; the stability
+  plan's 6.3, which `npm run memcheck` holds to `HITCH_CEILINGS` in
+  `targets.ts`: 250 ms a view on its headless phone), draws and triangles,
   the shadow map's, memory, boot) go in a card on the page, the console and
   `window.__bench`; the card's **Copy results** button copies them with the
   device (its user agent and screen), so a real phone's numbers can be
   pasted back. Run it before and after anything that could make the
   city heavier, on a phone and a laptop.
+- **Measured, the south's lift** (2026-11-15, headless, the medium tier at 1280 x 800, the City view): Phase 1c's
+  lift (kit.ts `liftOnto()`) split and unshared every batch that so much as reached into the south's rect, the city's
+  ground among them: the boot went from 6.6 s to 19.0 s (its own work 3.3 to 14.3 s) and geometry from 262 to 546 MB.
+  Now only the faces over the rect are split (the rest kept whole and shared), and southground.ts and south.ts skip
+  the outline tests (Lot 9's fence, the brook, the churchyard, the rec ground) for points well clear of their boxes,
+  which gives the same numbers. Measured after the lift's fix the same way: the boot 8.8 s (its work 4.7 s),
+  geometry 265 MB, triangles back to 0.39M in the City view (from 0.49M).
+- **The south's layout as the city loads** (2026-11-16): `?bench` across every view, against the build before
+  Phase 1c, found draws, triangles and memory back in line (the south's new blocks add up to 9% triangles in the views
+  that see them), and the boot's work about 1.9 s longer, half of it the south's street web laid out at load. Its
+  hot tests now skip the far: `zoneAt()` tests Lot 9's fence only within its box, each footpath laid has its box
+  for the closes' and crescents' clearance tests, and the brook's distance is `brookDist` (south.ts), a
+  `nearLine()` (streetfaces.ts) with the brook's stretches bucketed by cell: exactly `distTo` within 14, which is all
+  that's asked of it (`keptOff()`, the bridges, the valley in southground.ts). The same streets, blocks and heights
+  to the bit; about 1 s less of the main thread's time at load, the boot about 0.5 s shorter measured headless.
+- **The council rows out of the boot** (2026-11-18): the boot's code had reached 741.3 KB of 750 after Phase 3d;
+  council.ts (the council rows, bungalows and allotments) was in it only for its solids and its rect. Now only the
+  village's chunk imports it (its solids join there through `addSolids()`, its rect fixed as `COUNCIL_LAND` in
+  south.ts): the boot's code 738.6 KB. Laying it out had run as the page's modules loaded, **before the boot's own
+  clock starts**, so the `?fps` boot line never showed it: from opening the page to the boot line, headless, the
+  phone tier 12.6 to 10.3 s and desktop 13.6 to 11.4 s. A module's top-level work is the page's load time too:
+  measure from the page's start (`performance.now()` at the boot line), not only the boot line.
+- **What runs as the page loads** (2026-11-18): a CPU profile from the page's start, adding up the time under each
+  chunk's top-level code, found about 1.8 s of it on desktop, before the boot's clock: the south's street web (south.ts,
+  its `Near` now keyed by number), Endswood's land grid (endswood.ts `CELLS`: each block's rows now crossed once,
+  streetfaces.ts `rowCrossings()` / `insideRow()`, exactly `inside()`, tested) and Aldwyn's Green's back alleys
+  (southterraces.ts `ALLEYS`: every house against every other, now only those whose box it reaches). The same output to
+  the bit; about 0.35 s less, from opening the page to the boot line 9.45 to 9.14 s (phone tier) and 10.67 to 10.25 s
+  (desktop), headless. What was left at the top then: the street web's layout itself (about 0.4 s; since baked,
+  `south-grown`, above), the viaduct's dressing and the solids.
 - `tests/snapshot.test.ts` holds every place, door, pad, lot, spawn,
   landmark, downtown building and street where it stands
   (`tests/fixtures/layout.json`; a street's end at the world's edge is
@@ -453,3 +629,19 @@ keep it up to date when what it describes changes.
   places) is DOM-free data in the boot, so nothing waits on the chunk.
   `?bench` loads every district before it starts. A new district comes
   the same way.
+- **A district's chunk does little as it loads** (2026-11-19): a chunk's top-level code runs on the main thread when the
+  district comes into reach, all at once, a freeze on screen. Work only its sites draw is laid the first time a site
+  asks for it (in the site worker): Crestmont's banks (`crestbanks.ts` `banks()`, `siteBanks()`, `driveLights()`) and
+  the slopes' drifts (`crestcover.ts` `cover()`, its sites a tile each over the hills, `registerCover()`); searches
+  whose answer never changes are baked (`crest-paths`). What the main thread needs (the solids, the gardens' gates)
+  stays eager. Crestmont's chunk's setup on the main thread, headless desktop: about 600 ms to 34 ms.
+  - **The audit** (the same day, the owner's ask: "a lot of jittering as the game loads"): every district's chunk's
+    setup timed headless (the boot's modules loaded first, the site's baked data given, each district in a process of
+    its own, profiled from its import: `node --cpu-prof`), desktop: Sunridge 386 ms (its lots' layout, now baked:
+    52 ms), Crestmont 169 ms (the hills' oaks and scrub, laid now when their sites are built, landscape.ts
+    `hillPlanting()`, landscape3d.ts a site every tile over the hills; the land's places baked: 94 ms, what's left
+    spread thin), the viaduct 119 ms (`ringS()` searching every piece of the ring for everything placed along it; now
+    nearest first, none whose box is further than the best: 38 ms), the streets' wear 95 ms (`onSlab()` testing every
+    slab's outline; now its box first: 23 ms), Lot 9 69 ms (its camp, left), the rest 20 ms or under. The same answers
+    to the bit (the tests, `baked.test.ts`). A phone takes about three to four times as long.
+

@@ -68,11 +68,13 @@ keep it up to date when what it describes changes.
   targets or the seat), `createMoment()` with the phases approach → play
   → (hold → back) → done (`update()` gives walk.ts the approach's goal:
   the walk's own last steps onto the mark, or `timeout`; `skip()` on F
-  again; `release()` when the menu closes or to stand up; `cancel()`),
+  again; `release()` when the menu closes or to stand up; `sit()` starts
+  him seated already, in hold: waking on his sofa, `docs/spawn-plan.md`;
+  `cancel()`),
   and `momentPose()` (in `momentposes.ts`, walk mode's on-foot chunk),
   keyed on the `Pose` rig as the vault's (the hands
   on the thing by `reachArm()`, within 1.5 cm in the test). Doors (every
-  landmark's, Trench Avenue's, the stadium's gate, the garage, hangar and
+  landmark's, Trench Avenue's, the garage, hangar and
   kart hut, the lifts and stations): a push, the panel opening as the
   hand lands; counters (the gun stores', the trainer's): a lean with both
   hands on the top while the menu is open; benches: "Sit" at a free bench
@@ -185,7 +187,15 @@ keep it up to date when what it describes changes.
   acts.ts, over the third idle), the cage's three runners and two
   keepers, The Block's two on two (grown-ups), and a kid on every swing
   seat (`swingsOf()`, the `swing` row, seated); the commons' rings on the
-  courts went, the playground's and skate spot's stay. A formula row's
+  courts went, the playground's and skate spot's stay. The golfers' rows
+  (docs/golf-plan.md Phase 5, acts.ts, formula rows over the look pose,
+  right-handed: the target to the left): `golf` (`golfPose()`, `GOLF`,
+  `SWING_KEYS`: the address, the shoulders and hips turned away to the top,
+  the strike, the finish turned through, the head after the ball;
+  `GOLF_SECONDS`) and `putt` (`puttPose()`, `PUTT`, `PUTT_KEYS`: bent over the
+  ball, the shoulders rocking it back and through; `PUTT_SECONDS`); a park
+  mover's `Moment.since` plays a row from its start (a shot from its
+  address), not the clock's. A formula row's
   loop eases towards its own start (`looped(f, seconds)`). Phase 7 (the
   Fight Club) is built: the fight clips' feet are planted
   (`fightfeet.ts`, DOM-free: `STANCE`, the guard's feet on the canvas;
@@ -234,7 +244,7 @@ keep it up to date when what it describes changes.
   (`tests/mocapdata.ts`), and `tests/mocap.test.ts` holds every pack's
   file to what the pipeline makes:
   - **The data** is CMU's motion capture (free for commercial use; the
-    acknowledgment is in the start menu's Options > Credits, named, never
+    acknowledgment is in the hub's Settings > Game > Credits, named, never
     linked): mostly subject 143's and 127's takes (137's idles, 132's fast walk, 122's climb, 136's crouched walks, 141's strafes), in `assets/mocap/cmu/`
     (BVH, untouched), listed in `assets/mocap/takes.json` (a `loop` makes a seamless cycle,
     `loopClip()`, `cycle` its length where it's longer than a step; `fps` where the file's frame rate is wrong: subject 143's

@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import type { Tick } from './world';
-import { SLAB } from './world';
+import { SLAB, holedPoly } from './world';
 import { Batch, PAL, fx, glowMat, lit, toon } from './kit';
 import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
@@ -17,9 +17,15 @@ import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
 import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { PLOT } from './endsfar';
-import { registerHome } from './home3d';
-import { HOME_POOLS } from './home';
+import { addCurtains, denCharts, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
+import { HOME, HOME_POOLS, STAIR } from './home';
 import { registerTunnel } from './tunnel3d';
+import { registerCircus } from './circus3d';
+import { registerUnderpasses } from './underpass3d';
+import { registerLine } from './line3d';
+import { PLAZA } from './circus';
+import { SLAB_CUTS } from './underpasses';
+import { boundsOf, disc } from './holes';
 
 export const SELF = import.meta.url;
 
@@ -34,6 +40,8 @@ const ON = SLAB + 0.006;
 const OVER = ON + 0.006;
 /** On the open ground (the brook's banks, the rec ground) */
 const GROUND = 0.02;
+/** The brook's banks and water, a little higher still (the valley's mesh) */
+const BROOK_Y = 0.12;
 
 const ASPHALT = toon(ROAD.asphalt);
 const LINE = toon(ROAD.line);
@@ -48,8 +56,9 @@ const HEDGE_TOP = toon(VERGE.hedgeTop);
 const SHRUB = toon(PLANT.shrub);
 const REC_GRASS = toon(COVER.lawn);
 const YARD_GRASS = toon(COVER.wornLawn);
-const PAVING = toon('#6d6672');
-const PAVING_DARK = toon('#5f5965');
+/** Degen's yard (docs/garden-plan.md Phase 1, resort luxe): pale stone panels, the bands between them darker */
+const PAVING = toon(STONE.path);
+const PAVING_DARK = toon(STONE.edge);
 
 const rectOf = (pts: Pt[], pad: number): Rect => [Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad, Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad];
 /** A flat outline at y, facing up */
@@ -113,25 +122,38 @@ function registerStreets(low: boolean) {
     const r = c.streets.includes('south-circus') ? 6.2 : 4.4;
     site(`south junction ${i}`, [c.at[0] - r - 0.5, c.at[1] - r - 0.5, c.at[0] + r + 0.5, c.at[1] + r + 0.5], (into) => {
       const b = new Batch();
-      b.add(new THREE.CircleGeometry(r, low ? 16 : 24).rotateX(-Math.PI / 2).translate(c.at[0], Y - 0.003, c.at[1]), ASPHALT);
+      // (by the Circus or an underpass, their cuttings cut out of it: circus.ts, underpasses.ts)
+      const round = disc(c.at[0], c.at[1], r, low ? 16 : 24);
+      const cuts = SLAB_CUTS.filter((h) => {
+        const [x0, z0, x1, z1] = boundsOf(h);
+        return x0 < c.at[0] + r && x1 > c.at[0] - r && z0 < c.at[1] + r && z1 > c.at[1] - r;
+      });
+      b.add(cuts.length ? holedPoly(round, Y - 0.003, cuts) : new THREE.CircleGeometry(r, low ? 16 : 24).rotateX(-Math.PI / 2).translate(c.at[0], Y - 0.003, c.at[1]), ASPHALT);
       b.build(into, { cast: false, receive: true });
     });
   }
-  // The Circus's island: a kerb round a planted mound (the well under it is Phase 4's)
+  // The Circus's island: a kerb round a planted ring round the sunken plaza (circus.ts; the plaza, its rim and the
+  // subways are circus3d.ts's)
   const r = CIRCUS.r - CIRCUS.half;
+  const inner = PLAZA.r + PLAZA.wall + 0.08;
   site('south circus island', [CIRCUS.x - r - 1, CIRCUS.z - r - 1, CIRCUS.x + r + 1, CIRCUS.z + r + 1], (into) => {
     const b = new Batch();
-    b.add(new THREE.CylinderGeometry(r, r, SLAB, low ? 24 : 40).translate(CIRCUS.x, SLAB / 2, CIRCUS.z), KERB_GRIT);
-    b.add(new THREE.CircleGeometry(r - 0.3, low ? 24 : 40).rotateX(-Math.PI / 2).translate(CIRCUS.x, SLAB + 0.005, CIRCUS.z), ISLAND);
+    b.add(new THREE.CylinderGeometry(r, r, SLAB, low ? 24 : 40, 1, true).translate(CIRCUS.x, SLAB / 2, CIRCUS.z), KERB_GRIT);
+    b.add(new THREE.RingGeometry(r - 0.3, r, low ? 24 : 40, 1).rotateX(-Math.PI / 2).translate(CIRCUS.x, SLAB + 0.002, CIRCUS.z), KERB_GRIT);
+    b.add(new THREE.RingGeometry(inner, r - 0.3, low ? 24 : 40, 1).rotateX(-Math.PI / 2).translate(CIRCUS.x, SLAB + 0.005, CIRCUS.z), ISLAND);
     b.detail(() => {
       if (low) return;
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2 + 0.4;
-        b.add(new THREE.SphereGeometry(0.7 + (k % 3) * 0.15, 8, 6).scale(1, 0.7, 1).translate(CIRCUS.x + Math.cos(a) * (r - 2.2), SLAB + 0.35, CIRCUS.z + Math.sin(a) * (r - 2.2)), SHRUB);
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2 + 0.2;
+        const rr = (inner + r - 0.3) / 2;
+        b.add(new THREE.SphereGeometry(0.42 + (k % 3) * 0.08, 8, 6).scale(1, 0.7, 1).translate(CIRCUS.x + Math.cos(a) * rr, SLAB + 0.2, CIRCUS.z + Math.sin(a) * rr), SHRUB);
       }
     });
     b.build(into, { cast: true, receive: true });
   });
+  registerCircus(low);
+  registerUnderpasses();
+  registerLine(low);
 }
 
 /** The footpaths out of the closes (paved, over the blocks they cross) and the bollards at their ends */
@@ -161,7 +183,8 @@ function registerFootpaths(low: boolean) {
     const run = PATH_BOLLARDS.slice(i, i + 8);
     site(`south bollards ${i}`, rectOf(run, 1), (into) => {
       const b = new Batch();
-      b.instances(post, POST, posts.slice(i, i + 8));
+      // (near only: a post a few hands high is lost at a distance)
+      b.detail(() => b.instances(post, POST, posts.slice(i, i + 8)));
       b.build(into, { cast: true, receive: true });
     });
   }
@@ -172,8 +195,9 @@ function registerBrook() {
   pieces(BROOK, BROOK_HALF + 1.8).forEach((pc, k) =>
     site(`south brook ${k}`, pc.rect, (into) => {
       const b = new Batch();
-      b.add(ribbon(pc.pts, -BROOK_HALF - 1.4, BROOK_HALF + 1.4, () => GROUND), BANKS);
-      b.add(ribbon(pc.pts, -BROOK_HALF, BROOK_HALF, () => GROUND + 0.005), WATER);
+      // (a little over the ground: in the valley the ground's mesh is a hair over the curve it follows, kit.ts LIFT_EDGE)
+      b.add(ribbon(pc.pts, -BROOK_HALF - 1.4, BROOK_HALF + 1.4, () => BROOK_Y), BANKS);
+      b.add(ribbon(pc.pts, -BROOK_HALF, BROOK_HALF, () => BROOK_Y + 0.006), WATER);
       b.build(into, { cast: false, receive: true });
     })
   );
@@ -237,24 +261,60 @@ function registerGreens() {
   });
 }
 
-/** Degen's compound's plot: block paving in two tones (courses across it); its wall, gates and buildings are home3d.ts's */
+/** A rect but for the stair's well in Degen's house, where the den's steps go down under the room's floor (docs/house-plan.md Phase 3) */
+function besideWell(r: Rect): Rect[] {
+  const [a0, c0, a1, c1] = STAIR.well;
+  if (r[0] >= a1 || r[2] <= a0 || r[1] >= c1 || r[3] <= c0) return [r];
+  return ([
+    [r[0], r[1], r[2], c0],
+    [r[0], c1, r[2], r[3]],
+    [r[0], Math.max(r[1], c0), a0, Math.min(r[3], c1)],
+    [a1, Math.max(r[1], c0), r[2], Math.min(r[3], c1)],
+  ] as Rect[]).filter((q) => q[2] - q[0] > 1e-6 && q[3] - q[1] > 1e-6);
+}
+
+/** Where the yard's grid of bands falls (m apart) and how wide a band is (docs/garden-plan.md Phase 1) */
+const GRID = 2.4;
+const BAND = 0.2;
+/** The dark border inside the wall, and the band under each of the drive's lit lines */
+const BORDER = 0.35;
+const FRAME = 0.34;
+
+/**
+ * The yard's pattern (docs/garden-plan.md Phase 1): the pale panels framed by darker bands, a grid GRID apart (a row of
+ * panels centred on the drive's line, from the gates), a border inside the wall and a band under each of the drive's
+ * lit lines (home3d.ts `showpiece()`), so the drive reads framed from the gates to the garage
+ */
+export function yardBands(): Rect[] {
+  const [ix0, iz0, ix1, iz1] = HOME.inner;
+  const ax = (HOME.gates.z0 + HOME.gates.z1) / 2;
+  const out: Rect[] = [];
+  for (let z = ax - GRID / 2 - Math.floor((ax - iz0) / GRID) * GRID; z < iz1 - BORDER; z += GRID) if (z > iz0 + BORDER) out.push([ix0, z - BAND / 2, ix1, z + BAND / 2]);
+  for (let x = ix1 - GRID; x > ix0 + BORDER; x -= GRID) out.push([x - BAND / 2, iz0, x + BAND / 2, iz1]);
+  out.push([ix0, iz0, ix1, iz0 + BORDER], [ix0, iz1 - BORDER, ix1, iz1], [ix0, iz0, ix0 + BORDER, iz1], [ix1 - BORDER, iz0, ix1, iz1]);
+  out.push([HOME.garage[2], ax - 3.3 - FRAME / 2, ix1, ax - 3.3 + FRAME / 2], [HOME.house[0] + 0.6, ax + 3.6 - FRAME / 2, ix1 - 3, ax + 3.6 + FRAME / 2]);
+  return out;
+}
+
+/** Degen's compound's plot: pale stone paving framed by darker bands (`yardBands()`), open over his stair's well; its wall, gates and buildings are home3d.ts's */
 function registerPlot() {
+  const quad = (b: Batch, [x0, z0, x1, z1]: Rect, y: number, m: THREE.Material) => flatPoly(b, [[x0, z0], [x0, z1], [x1, z1], [x1, z0]], y, m);
+  const bands = yardBands();
   cutRect(PLOT, 13).forEach((p, j) =>
     site(`south plot ${j}`, [p[0] - 0.5, p[1] - 0.5, p[2] + 0.5, p[3] + 0.5], (into) => {
       const b = new Batch();
-      flatPoly(b, [[p[0], p[1]], [p[0], p[3]], [p[2], p[3]], [p[2], p[1]]], ON, PAVING);
-      b.detail(() => {
-        for (let z = Math.ceil(p[1] / 1.2) * 1.2; z < p[3]; z += 2.4) {
-          const z1 = Math.min(p[3], z + 1.2);
-          flatPoly(b, [[p[0], z], [p[0], z1], [p[2], z1], [p[2], z]], OVER, PAVING_DARK);
-        }
-      });
+      for (const r of besideWell(p)) quad(b, r, ON, PAVING);
+      // (at every distance: the pattern is what reads from the terrace and from high; a few quads a site)
+      for (const r of bands) {
+        const c: Rect = [Math.max(r[0], p[0]), Math.max(r[1], p[1]), Math.min(r[2], p[2]), Math.min(r[3], p[3])];
+        if (c[2] - c[0] > 1e-6 && c[3] - c[1] > 1e-6) for (const q of besideWell(c)) quad(b, q, OVER, PAVING_DARK);
+      }
       b.build(into, { cast: false, receive: true });
     })
   );
 }
 
-export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   registerStreets(low);
   registerFootpaths(low);
   registerBrook();
@@ -275,4 +335,15 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   pools.frustumCulled = false;
   pools.name = 'home-pools';
   scene.add(fx(pools));
+  // The room's curtains (docs/spawn-plan.md Phase 2): they move, so they're drawn here rather than in the house's site
+  if (tick) addCurtains(scene, tick);
+  // The trophy wall in his lounge (docs/compound-plan.md Phase 2): what's on its shelves, from the save, on the main
+  // thread (home3d.ts `trophyWall()`, hometrophies.ts)
+  trophyWall(scene, low);
+  // The trading desk's screens in his basement (docs/compound-plan.md Phase 4): made-up charts, shown only down there
+  denCharts(scene, tick, low);
+  // The firepit's flames in his garden (docs/garden-plan.md Phase 3): they move, so they're drawn here too, shown only when near
+  firepitFlames(scene, tick, low);
+  // The house's windows lit at night (docs/compound-plan.md Phase 6: its factory windows, slate glass by day)
+  houseLights(scene);
 }

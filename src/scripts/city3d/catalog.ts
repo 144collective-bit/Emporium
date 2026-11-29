@@ -19,7 +19,6 @@ import type { BikeId } from './mybike';
 import type { KartId } from './mykart';
 import type { BotTraits } from './fight-sim';
 import type { StyleId } from './fight-moves';
-import type { MarkId, PatternId } from '../net/profile-data';
 import { FREE_PLAY } from './freeplay';
 
 /* ---------- XP, levels and titles ---------- */
@@ -107,9 +106,9 @@ export const SOLD_OUT = { min: 10, share: 0.1 } as const;
 /**
  * The daily soft cap on prize money (the polish plan's Phase 9, the owner's call): the first `races` cup races
  * (a cup's and single races, by place) and the first `bouts` purses won each day pay in full, then `share` of the
- * prize. A series' prize and the daily challenge aren't capped. The day is the visitor's (tycoon.ts `dayKey()`).
+ * prize; the first `rounds` rounds of golf (docs/golf-game-plan.md Phase 3) likewise. A series' prize and the daily challenge aren't capped. The day is the visitor's (tycoon.ts `dayKey()`).
  */
-export const PRIZE_CAP = { races: 6, bouts: 4, share: 0.35 } as const;
+export const PRIZE_CAP = { races: 6, bouts: 4, rounds: 4, share: 0.35 } as const;
 
 /* ---------- The Fight Club's opponents (docs/fight-plan.md) ---------- */
 
@@ -271,6 +270,9 @@ export const CHALLENGE_PRIZE = 2500;
 export const PAR_LAPS: Record<string, Record<ClassId, number>> = {
   circuit: { street: 34, sport: 29.5, neon: 27 },
   'circuit-reverse': { street: 34, sport: 29, neon: 26.5 },
+  // Riverside Raceway (docs/kart-harbour-plan.md, Phase 3)
+  riverside: { street: 78.5, sport: 64.5, neon: 56.5 },
+  'riverside-reverse': { street: 78.5, sport: 64.5, neon: 57 },
 };
 
 /* ---------- Guns (the Armoury) ---------- */
@@ -333,51 +335,13 @@ export function applyGunMods(w: Weapon, mods: GunMods): Weapon {
 
 /* ---------- Clothes (Drop 001) ---------- */
 
-export type WardrobeTab = 'fit' | 'head' | 'bag' | 'hand' | 'extras' | 'colours' | 'merch';
-export interface WardrobeEntry {
-  id: string;
-  name: string;
-  price: number;
-  level: number;
-  tab: WardrobeTab;
-  pitch: string;
-}
-/** The premium wardrobe: everything the original fitting room didn't have. Ids are the Look values they put on. */
-export const WARDROBE_CATALOG: WardrobeEntry[] = [
-  { id: 'varsity', name: 'Varsity Jacket', price: 4000, level: 2, tab: 'fit', pitch: 'Letterman jacket, striped cuffs' },
-  { id: 'puffer', name: 'Puffer Jacket', price: 6500, level: 3, tab: 'fit', pitch: 'Quilted and shiny' },
-  { id: 'cowboy', name: 'Cowboy Hat', price: 2500, level: 1, tab: 'head', pitch: 'Wide brim' },
-  { id: 'tophat', name: 'Top Hat', price: 3500, level: 2, tab: 'head', pitch: 'The Kingpin look' },
-  { id: 'halo', name: 'Neon Halo', price: 9000, level: 6, tab: 'head', pitch: 'A neon ring overhead' },
-  { id: 'duffel', name: 'Duffel Bag', price: 3000, level: 2, tab: 'bag', pitch: 'A big bag' },
-  { id: 'wings', name: 'Neon Wings', price: 25000, level: 12, tab: 'bag', pitch: 'Glowing wings on your back' },
-  { id: 'phone', name: 'Phone', price: 1000, level: 1, tab: 'hand', pitch: 'Always in hand' },
-  { id: 'briefcase', name: 'Briefcase', price: 5000, level: 4, tab: 'hand', pitch: 'Serious business' },
-  { id: 'watch', name: 'Gold Watch', price: 8000, level: 5, tab: 'extras', pitch: 'A heavy gold watch' },
-  { id: 'gold', name: 'Gold Pack', price: 10000, level: 7, tab: 'colours', pitch: 'Gold and bronze colours' },
-  { id: 'holo', name: 'Holo Pack', price: 6000, level: 4, tab: 'colours', pitch: 'Holographic pastel colours' },
-  // The merch (character Phase 4): marks for the clothes (the Emporium diamond and the Sector 7 badge are free)
-  // and all-over prints for the top. Placeholders in the city's style until the merch store's designs go in.
-  { id: 'mark-bolt', name: 'Bolt Mark', price: 1500, level: 1, tab: 'merch', pitch: 'A lightning bolt' },
-  { id: 'mark-star', name: 'Star Mark', price: 1500, level: 1, tab: 'merch', pitch: 'A five-point star' },
-  { id: 'mark-heart', name: 'Heart Mark', price: 2000, level: 2, tab: 'merch', pitch: 'A heart' },
-  { id: 'mark-wave', name: 'Wave Mark', price: 2500, level: 2, tab: 'merch', pitch: 'Three rolling waves' },
-  { id: 'mark-eye', name: 'Eye Mark', price: 3500, level: 3, tab: 'merch', pitch: 'A watching eye' },
-  { id: 'mark-mask', name: 'Degen Mask Mark', price: 5000, level: 4, tab: 'merch', pitch: 'The balaclava and shades' },
-  { id: 'pattern-stripes', name: 'Stripes Print', price: 3000, level: 2, tab: 'merch', pitch: 'Bold stripes all over' },
-  { id: 'pattern-checks', name: 'Checks Print', price: 4000, level: 3, tab: 'merch', pitch: 'Checks all over' },
-  { id: 'pattern-fade', name: 'Fade Print', price: 5000, level: 4, tab: 'merch', pitch: 'Dark to light, hem to shoulders' },
-  { id: 'pattern-camo', name: 'Camo Print', price: 7500, level: 5, tab: 'merch', pitch: 'City camo' },
-];
-/** A mark's or a print's catalog id (null for the free ones) */
-export const markItem = (id: MarkId): string | null => (id === 'diamond' || id === 'seven' ? null : `mark-${id}`);
-export const patternItem = (id: PatternId): string | null => (id === 'plain' ? null : `pattern-${id}`);
-export const wardrobeEntry = (id: string) => WARDROBE_CATALOG.find((w) => w.id === id) ?? null;
+// (none for sale: the whole wardrobe, its colours, marks and prints are free and open to everyone,
+// docs/wardrobe-plan.md Phase 1; fitting.ts)
 
 /* ---------- Consumables (the inventory, docs/inventory-plan.md) ---------- */
 
-/** Things Degen carries a few of and uses up: the snack first, more to follow */
-export type ItemId = 'snack';
+/** Things Degen carries a few of and uses up (the inventory plan's Phase 5 added the three after the snack; what they do: boosts.ts) */
+export type ItemId = 'snack' | 'energy' | 'nitro' | 'flyers';
 export interface ItemEntry {
   name: string;
   price: number;
@@ -386,9 +350,14 @@ export interface ItemEntry {
   blurb: string;
   /** Where it's sold (the Bag says so) */
   where: string;
+  /** Where it's used, as the toast says it when it can't be used here */
+  use: string;
 }
 export const ITEM_CATALOG: Record<ItemId, ItemEntry> = {
-  snack: { name: 'Snack', price: 500, level: 1, blurb: 'Restores health in a spar', where: 'the diners and the Night Market' },
+  snack: { name: 'Snack', price: 500, level: 1, blurb: 'Restores health in a spar', where: 'the diners and the Night Market', use: 'Eat it in a spar' },
+  energy: { name: 'Energy drink', price: 800, level: 1, blurb: 'Run faster, never out of breath, for 30 s', where: "Uptown's coffee carts", use: 'Drink it on foot' },
+  nitro: { name: 'Nitro can', price: 2500, level: 3, blurb: 'A burst of speed in your car (N)', where: "Kestrel Fuel's kiosk", use: 'Use it in your car' },
+  flyers: { name: 'Flyers', price: 1500, level: 2, blurb: 'Twice the customers at your stall for 5 min', where: "Uptown's newsstands", use: 'Hand them out at your stall' },
 };
 export const ITEM_IDS = Object.keys(ITEM_CATALOG) as ItemId[];
 /** How many of each he can carry */
@@ -406,6 +375,8 @@ export const LOT_LEVEL_COSTS = [0, 12000, 30000];
 export const CORNER_LEVEL_COSTS = [0, 10000, 25000];
 /** The Night Market stall's (the polish plan's Phase 10) */
 export const NIGHT_LEVEL_COSTS = [0, 12000, 30000];
+/** The Wash House's and Deck Stores' (docs/brutalist-plan.md Phase 7b) */
+export const ESTATE_LEVEL_COSTS = [0, 12000, 30000];
 export const WORKSHOP_LEVEL_COSTS = [0, 5000, 15000];
 export const LEVEL_CAPACITY = [1, 1.5, 2];
 export const LEVEL_PACE = [1, 1.25, 1.5];
@@ -415,11 +386,11 @@ export const LEVEL_SPEED = [1, 1.3, 1.6];
 
 // (after the starters are worked out from the real prices: the rest still have to be bought, for nothing)
 if (FREE_PLAY) {
-  for (const c of [...Object.values(CAR_CATALOG), ...Object.values(BIKE_CATALOG), ...Object.values(KART_CATALOG), ...Object.values(GUN_CATALOG), ...WARDROBE_CATALOG, ...Object.values(ITEM_CATALOG), ...Object.values(STYLE_CATALOG)]) {
+  for (const c of [...Object.values(CAR_CATALOG), ...Object.values(BIKE_CATALOG), ...Object.values(KART_CATALOG), ...Object.values(GUN_CATALOG), ...Object.values(ITEM_CATALOG), ...Object.values(STYLE_CATALOG)]) {
     c.price = 0;
     c.level = 1;
   }
   for (const k of Object.values(KART_CLASSES)) k.level = 1;
   for (const b of Object.values(FIGHT_BOTS)) b.level = 1;
-  for (const a of [UNIT_LEVEL_COSTS, LOT_LEVEL_COSTS, CORNER_LEVEL_COSTS, NIGHT_LEVEL_COSTS, WORKSHOP_LEVEL_COSTS]) a.fill(0);
+  for (const a of [UNIT_LEVEL_COSTS, LOT_LEVEL_COSTS, CORNER_LEVEL_COSTS, NIGHT_LEVEL_COSTS, ESTATE_LEVEL_COSTS, WORKSHOP_LEVEL_COSTS]) a.fill(0);
 }

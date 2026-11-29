@@ -10,7 +10,7 @@
 import { SUN_SOLIDS } from './sunridge';
 import { SUNPLACE_SOLIDS } from './sunplaces';
 import type { SpotId } from '../../lib/city';
-import { DUMMIES } from './combat-sim';
+import { DUMMIES } from './weapons';
 import { BIG_LOTS, BS, GARAGE, MARKET, UNITS, design, designBox } from './layout';
 import { ALLEYS, ALLEY_PROPS, BOLLARD_R, INFILL, SQUARE } from './downtown';
 import { SQUARE_SOLIDS } from './outer';
@@ -36,7 +36,6 @@ import { YARD_SOLIDS } from './serviceyards';
 import { WATERFRONT_SOLIDS } from './waterfront';
 import { NIGHT_MARKET_SOLIDS } from './nightmarket';
 import { WESTLAKE_SOLIDS } from './westlake';
-import { STADIUM_SOLIDS } from './stadium';
 import { FACILITY_SOLIDS } from './kartfacility';
 import { GARDEN_SOLIDS } from './gardens';
 import { CITYHALL_SOLIDS, FLAG_SOLIDS, FLANK_SOLIDS, FOUNTAIN_SOLIDS } from './civic';
@@ -51,20 +50,37 @@ import { CORAL_SOLIDS } from './coral';
 import { ESTATE_SOLIDS } from './estates';
 import { MANSION_SOLIDS } from './mansions';
 import { SITE_SOLIDS } from './crestsites';
+import { golfSolids } from './golflift';
 import { PORT_SOLIDS } from './docksport';
 import { RESORT_SOLIDS } from './resorts';
 import { MARK_SOLIDS } from './stripmarks';
 import { MONO_SOLIDS } from './monorail';
 import { SOUTHFIELD_SOLIDS } from './southfield';
 import { LOT9_SOLIDS } from './lot9';
+import { AIRBASE_SOLIDS, AIRFIELD_SOLIDS, BASE_SOLIDS } from './airbase';
 import { ENDS_SOLIDS } from './endswood';
+import { BLOCK_SOLIDS as SOUTH_BLOCK_SOLIDS } from './southblocks';
+import { SKY_COVER } from './southsky';
+import { YARD_SOLIDS as ENDS_YARD_SOLIDS } from './southyard';
+import { TERRACE_GROUND_SOLIDS, TERRACE_SOLIDS } from './southterraces';
+import { CHURCH_SOLIDS, CHURCHYARD_SOLIDS } from './aldwyns';
+import { SHOP_SOLIDS } from './highroad';
+import { REC_SOLIDS } from './rec';
 import { HOME_SOLIDS } from './home';
 import { FRINGE_SOLIDS } from './fringes';
 import { NORTH_SOLIDS } from './uptownnorth';
 import { MALL_INSIDE_SOLIDS } from './mallinside';
+import { LINK_WALLS } from './malllink';
+import { COURT_INSIDE_SOLIDS } from './courtinside';
 import { UPTOWN_SITE_SOLIDS } from './uptownsites';
 import { SKYDECK_SOLIDS } from './skydeck';
 import { hillsAlong } from './terrain';
+import { southLift } from './southground';
+/** A box's top lifted by the ground under its middle (0 off the south's rolling ground) */
+const onGround = (boxes: Box[]): Box[] => boxes.map((b) => {
+  const l = southLift((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
+  return l === 0 ? b : [b[0], b[1], b[2], b[3], b[4] + l];
+});
 import { rollsAlong } from './rolls';
 import { VERGE_SOLIDS } from './verges';
 import { FLOOD_SOLIDS, WALL_SOLIDS } from './wall';
@@ -304,9 +320,26 @@ export const FIGHTCLUB_SITE: Box[] = [
 
 /** The outer squares' centrepieces, planters and kiosks (outer.ts); the pocket parks and lawns stay walkable */
 /** ...and the kart park's fence, hut, garages and stand (kartcircuit.ts), the airport's buildings, masts and parked vehicles (airfield.ts), the Fight Club (fightsite.ts), Liberty Bridge, the metro and The Trenches' towers, rows and The Block (projects.ts) */
-export const SOLIDS: Box[] = [...DRAWN.map(designBox), ...DOWNTOWN_SOLIDS, ...SQUARE_SOLIDS, ...GARAGE_SOLIDS, ...MARKET_SOLIDS, ...DUMMY_SOLIDS, ...KART_SOLIDS, ...AIRPORT_SOLIDS, ...FIGHTCLUB_SITE, ...LIBERTY_SOLIDS, ...HARBOUR_SOLIDS, ...METRO_SOLIDS, ...PROJECT_SOLIDS, ...COMMONS_SOLIDS, ...GRIT_SOLIDS, ...STREETWALL_SOLIDS, ...AVENUE_SOLIDS, ...RIVERSIDE_SOLIDS, ...YARD_SOLIDS, ...WATERFRONT_SOLIDS, ...NIGHT_MARKET_SOLIDS, ...WESTLAKE_SOLIDS, ...STADIUM_SOLIDS, ...FACILITY_SOLIDS, ...GARDEN_SOLIDS, ...CITYHALL_SOLIDS, ...FLANK_SOLIDS, ...FLAG_SOLIDS, ...FOUNTAIN_SOLIDS, ...PLAZA_SOLIDS, ...HIGHRISE_SOLIDS, ...KERBSIDE_SOLIDS, ...STREETLEVEL_SOLIDS, ...UPTOWN_SITE_SOLIDS, ...STREETLIFE_SOLIDS, ...WHEEL_SOLIDS, ...MALL_SOLIDS, ...MALL_INSIDE_SOLIDS, ...NORTH_SOLIDS, ...SKYDECK_SOLIDS, ...CORAL_SOLIDS, ...ESTATE_SOLIDS, ...MANSION_SOLIDS, ...SITE_SOLIDS, ...PORT_SOLIDS, ...SUN_SOLIDS, ...SUNPLACE_SOLIDS, ...RESORT_SOLIDS, ...MARK_SOLIDS, ...MONO_SOLIDS, ...SOUTHFIELD_SOLIDS, ...FRINGE_SOLIDS, ...VERGE_SOLIDS, ...LOT9_SOLIDS, ...ENDS_SOLIDS, ...HOME_SOLIDS, ...PIER_SOLIDS, ...RAMP_PIER_SOLIDS, ...UNDER_SOLIDS, ...SWING_SOLIDS, ...WALL_SOLIDS, ...FLOOD_SOLIDS];
+/** Every solid where it stands (the boxes on the south's rolling ground lifted with it: southground.ts, docs/south-plan.md
+ * Phase 1c; their tops are heights over today's ground) */
+export const SOLIDS: Box[] = onGround([...DRAWN.map(designBox), ...DOWNTOWN_SOLIDS, ...SQUARE_SOLIDS, ...GARAGE_SOLIDS, ...MARKET_SOLIDS, ...DUMMY_SOLIDS, ...KART_SOLIDS, ...AIRPORT_SOLIDS, ...FIGHTCLUB_SITE, ...LIBERTY_SOLIDS, ...HARBOUR_SOLIDS, ...METRO_SOLIDS, ...PROJECT_SOLIDS, ...COMMONS_SOLIDS, ...GRIT_SOLIDS, ...STREETWALL_SOLIDS, ...AVENUE_SOLIDS, ...RIVERSIDE_SOLIDS, ...YARD_SOLIDS, ...WATERFRONT_SOLIDS, ...NIGHT_MARKET_SOLIDS, ...WESTLAKE_SOLIDS, ...FACILITY_SOLIDS, ...GARDEN_SOLIDS, ...CITYHALL_SOLIDS, ...FLANK_SOLIDS, ...FLAG_SOLIDS, ...FOUNTAIN_SOLIDS, ...PLAZA_SOLIDS, ...HIGHRISE_SOLIDS, ...KERBSIDE_SOLIDS, ...STREETLEVEL_SOLIDS, ...UPTOWN_SITE_SOLIDS, ...STREETLIFE_SOLIDS, ...WHEEL_SOLIDS, ...MALL_SOLIDS, ...MALL_INSIDE_SOLIDS, ...LINK_WALLS, ...COURT_INSIDE_SOLIDS, ...NORTH_SOLIDS, ...SKYDECK_SOLIDS, ...CORAL_SOLIDS, ...ESTATE_SOLIDS, ...MANSION_SOLIDS, ...SITE_SOLIDS, ...PORT_SOLIDS, ...SUN_SOLIDS, ...SUNPLACE_SOLIDS, ...RESORT_SOLIDS, ...MARK_SOLIDS, ...MONO_SOLIDS, ...SOUTHFIELD_SOLIDS, ...FRINGE_SOLIDS, ...VERGE_SOLIDS, ...LOT9_SOLIDS, ...ENDS_SOLIDS, ...HOME_SOLIDS, ...PIER_SOLIDS, ...RAMP_PIER_SOLIDS, ...UNDER_SOLIDS, ...SWING_SOLIDS, ...WALL_SOLIDS, ...FLOOD_SOLIDS, ...AIRBASE_SOLIDS, ...AIRFIELD_SOLIDS, ...BASE_SOLIDS, ...ENDS_YARD_SOLIDS, ...TERRACE_GROUND_SOLIDS, ...CHURCHYARD_SOLIDS, ...REC_SOLIDS]).concat(
+  // (Endswood's blocks: their tops already over their plinths, southblocks.ts, so not lifted again)
+  SOUTH_BLOCK_SOLIDS,
+  // (Aldwyn's Green's houses: theirs too, southterraces.ts)
+  TERRACE_SOLIDS,
+  // (St Aldwyn's: its tops over its base too, aldwyns.ts)
+  CHURCH_SOLIDS,
+  // (Knob Hill Golf Club's: their tops over the course's ground already, golflift.ts)
+  golfSolids(),
+  // (the High Road's buildings: theirs too, highroad.ts)
+  SHOP_SOLIDS
+  // (the council rows', the bungalows', the corner shops', the community centre's and the allotments' sheds join with the
+  // village's chunk: council3d.ts `registerCouncil()`, through `addSolids()`)
+);
 /** What bullets stop on: everything solid except the dummies' footprints (they test their own shape) */
 export const SHOT_SOLIDS = SOLIDS.filter((b) => !DUMMY_SOLIDS.includes(b));
+/** What stops bullets only: Endswood's galleries' front walls, boxes with a bottom (their sixth number), docs/flats-plan.md */
+export const SHOT_COVER: Box[] = SKY_COVER as unknown as Box[];
 
 /** Where you can step in, and what opens there (drawn on the landmarks' grid, moved onto today's streets) */
 export const DOORS: { id: SpotId; x: number; z: number }[] = (
@@ -342,7 +375,7 @@ export const SOLID_GRID = new BoxGrid(SOLIDS);
 // boxes with a bottom, endsdecks.ts)
 export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[])]);
 /** What bullets stop on */
-const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY]);
+const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]);
 /** Every grid that holds the solids (walk.ts adds the car's, which leaves out the turntable) */
 export const SOLID_GRIDS: BoxGrid[] = [SOLID_GRID, CAMERA_GRID, SHOT_GRID];
 
@@ -351,7 +384,9 @@ export const SOLID_GRIDS: BoxGrid[] = [SOLID_GRID, CAMERA_GRID, SHOT_GRID];
  * growth plan Phase 4): into `SOLIDS` and every grid, so walking, the
  * camera, bullets, driving and flying all meet them
  */
-export function addSolids(boxes: readonly Box[]) {
+export function addSolids(given: readonly Box[], lift = true) {
+  // (on the south's rolling ground, lifted with it; `lift` false for boxes whose tops are already over their plinths)
+  const boxes = lift ? onGround([...given]) : [...given];
   SOLIDS.push(...boxes);
   SHOT_SOLIDS.push(...boxes);
   for (const g of SOLID_GRIDS) g.add(boxes);
@@ -375,7 +410,8 @@ export function rayBoxes(from: { x: number; y: number; z: number }, dir: { x: nu
   for (const list of [SHOT_GRID.alongRay(from, dir, t), extra]) {
     for (const b of list) {
       if (b[4] < 0.3) continue;
-      const lo = [b[0], 0, b[1]];
+      // (a box with a bottom, its sixth number: cover up off the ground, the galleries' fronts)
+      const lo = [b[0], (b as number[])[5] ?? 0, b[1]];
       const hi = [b[2], b[4], b[3]];
       let t0 = 0;
       let t1 = t;

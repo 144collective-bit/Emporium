@@ -9,7 +9,8 @@
  * It's an overlay on the city: × or Esc closes it (Esc only closes it, it
  * never stops walking), and nothing else hears the keys while it's open.
  */
-import { CUTS, MARKS, MARK_SLOTS, PATTERNS, type Look, type MarkId } from '../net/profile-data';
+import type { Look } from '../net/profile-data';
+import { describe } from './lookrows';
 import type { Stage, StageLight, StagePose } from './stage';
 
 const POSES: { id: StagePose; name: string }[] = [
@@ -26,33 +27,6 @@ const LIGHTS: { id: StageLight; name: string }[] = [
   { id: 'day', name: 'Day' },
   { id: 'night', name: 'Night' },
 ];
-
-const FITS: Record<Look['kind'], string> = { suit: 'Classic Suit', hoodie: 'Drop Hoodie', track: 'Track Suit', varsity: 'Varsity Jacket', puffer: 'Puffer Jacket' };
-const HATS: Record<NonNullable<Look['hat']>, string> = { cap: 'Diamond Cap', backcap: 'Backwards Cap', beanie: 'Street Beanie', bucket: 'Bucket Hat', crown: 'Gold Crown', cowboy: 'Cowboy Hat', tophat: 'Top Hat', halo: 'Neon Halo' };
-const BAGS: Record<NonNullable<Look['bag']>, string> = { backpack: 'Backpack', crossbody: 'Crossbody', board: 'Skate Deck', duffel: 'Duffel Bag', wings: 'Neon Wings' };
-const HELD: Record<NonNullable<Look['held']>, string> = { coffee: 'Iced Coffee', boombox: 'Boombox', phone: 'Phone', briefcase: 'Briefcase' };
-const markName = (id: MarkId) => MARKS.find((m) => m.id === id)?.name ?? id;
-
-/** What he's wearing, a row a part: [label, what, colours] */
-export function describe(l: Look): [string, string, string[]][] {
-  const hood = l.kind === 'hoodie' && l.hood;
-  const patched = !hood && (l.hat === 'cap' || l.hat === 'backcap' || l.hat === 'beanie');
-  const extras = [l.headphones && 'Headphones', l.chain && (!l.face || l.shades) && 'Shades Chain', l.necklace && 'Diamond Chain', l.watch && 'Gold Watch'].filter(Boolean) as string[];
-  const rows: [string, string, string[]][] = [
-    ['Fit', FITS[l.kind], l.kind === 'suit' ? [l.top, l.bottom, l.tie] : [l.top, l.bottom]],
-    ['Head', hood ? 'Hood up' : l.hat ? HATS[l.hat] + (patched ? ` · ${markName(l.hatMark)} patch` : '') : 'Nothing', !hood && l.hat && l.hat !== 'crown' && l.hat !== 'halo' ? [l.hatColor] : []],
-    ['Face', l.face ? (l.cut === 'bald' ? 'Bald' : `${CUTS.find((c) => c.id === l.cut)!.name} cut`) : 'Balaclava', l.face && l.cut !== 'bald' ? [l.tone, l.hair] : [l.tone]],
-    ['Shades', !l.face || l.shades ? 'Lenses' : 'None', !l.face || l.shades ? [l.lens] : []],
-    ['Bag', l.bag ? BAGS[l.bag] : 'None', l.bag ? [l.bagColor] : []],
-    ['Hand', l.held ? HELD[l.held] : 'Empty', []],
-    ['Extras', extras.length ? extras.join(', ') : 'None', l.headphones ? [l.headphones] : []],
-    ['Kicks', l.kind === 'suit' ? 'Dress shoes' : `Sneakers${l.shoeMark ? ` · ${markName(l.shoeMark)}` : ''}`, [l.shoes]],
-  ];
-  const where = MARK_SLOTS.find((m) => m.id === l.markAt)?.name ?? '';
-  rows.push(['Merch', l.mark ? `${markName(l.mark)} · ${l.kind === 'suit' && l.markAt === 'centre' ? 'Pin' : where}` : 'No mark', l.mark || l.shoeMark || patched ? [l.ink] : []]);
-  if (l.pattern !== 'plain') rows.push(['Print', PATTERNS.find((p) => p.id === l.pattern)!.name, []]);
-  return rows;
-}
 
 export interface CharDeps {
   root: HTMLElement;

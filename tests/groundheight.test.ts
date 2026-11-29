@@ -3,19 +3,26 @@
 // with it everywhere, at every height. Then each layer answers alone where it stands, and the order resolves the
 // overlaps (a deck over the water, the tunnel under the highway, the mall's upper floor).
 import { test } from 'node:test';
+import { onSouthGround, southLift } from '../src/scripts/city3d/southground';
+import { SKY_LIFTS, skyFloorAt } from '../src/scripts/city3d/southsky';
+import { LOBBIES, floorY } from '../src/scripts/city3d/southblocks';
+import { BRIDGE as REC_BRIDGE, recBridgeY } from '../src/scripts/city3d/rec';
 import assert from 'node:assert/strict';
 import { GROUND_LAYERS, SLAB, STREET, UNDER, baseAt, createGroundHeight } from '../src/scripts/city3d/groundheight';
-import { HOME, ROOF_Y, homeRoofY } from '../src/scripts/city3d/home';
+import { HOME, ROOF_Y, homeFloorY } from '../src/scripts/city3d/home';
 import { DECK_Y, MARKET_DECK, onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
 import { DEPARTURES, departuresY } from '../src/scripts/city3d/airfield';
 import { circuitSurfaceAt as trackSurfaceAt, CIRCUIT, FLY_H } from '../src/scripts/city3d/kartcircuit';
 import { BANKS_AREA, bankY } from '../src/scripts/city3d/kartfacility';
 import { KART_PARK } from '../src/scripts/city3d/kartpark';
+import { KARTS2 } from '../src/scripts/city3d/kartswitch';
+import { riversideSurfaceAt } from '../src/scripts/city3d/kartcourse2';
+import { CIRCUIT2 } from '../src/scripts/city3d/kartcircuit2';
 import { HIGH_Y, LOW_Y, TOWERS, footbridgeY } from '../src/scripts/city3d/liberty';
 import { FOOTBRIDGE_X, EXT } from '../src/scripts/city3d/layout';
 import { SX as SWING_X, swingY } from '../src/scripts/city3d/swingbridge';
-import { JETTY, TERRACES, onJetty, terraceY } from '../src/scripts/city3d/westlake';
+import { JETTY, TERRACES, onJetty, terraceY, BRIDGES, GRAND, grandAt, grandY, LAKEHOUSE, onCafeDeck, bridgeY } from '../src/scripts/city3d/westlake';
 import { civicY, CITYHALL_SPAWN, COURT_PORTICO, PORTICO } from '../src/scripts/city3d/civic';
 import { viaductY } from '../src/scripts/city3d/viaground';
 import { DECK_Y as VIADUCT_Y, ringPoint } from '../src/scripts/city3d/viaduct';
@@ -24,6 +31,8 @@ import { HALL } from '../src/scripts/city3d/mall';
 import { TERRAIN_RECT } from '../src/scripts/city3d/terrain';
 import { SPIRE_LOT } from '../src/scripts/city3d/highrise';
 import { UP, UPPER, mallFloor } from '../src/scripts/city3d/mallinside';
+import { L1 as LINK_L1, LINK, linkFloorAt } from '../src/scripts/city3d/malllink';
+import { L1 as COURT_L1, VOID as COURT_VOID, courtFloor } from '../src/scripts/city3d/courtinside';
 import { inChannel, shoreY } from '../src/scripts/city3d/river';
 import { TUNNEL } from '../src/scripts/city3d/lot9';
 import { heightAt, onHills } from '../src/scripts/city3d/terrain';
@@ -32,6 +41,7 @@ import { HX, harbourY } from '../src/scripts/city3d/harbour';
 import { vergeY } from '../src/scripts/city3d/verges';
 import { GARAGE_SITE } from '../src/scripts/city3d/solids';
 import { PLAN, inPoly, type Pt } from '../src/scripts/city3d/streetplan';
+import { VISITOR_CENTRE_H, VISITOR_TERRACE } from '../src/scripts/city3d/airbase';
 
 /* ---------- The old groundAt(), word for word (walk.ts before the split) ---------- */
 type Box = [number, number, number, number, number];
@@ -41,12 +51,23 @@ const DISC = { ...GARAGE_SITE.turntable, top: 0.07 };
 const inBox = (b: Box, x: number, z: number, pad = 0) => x > b[0] - pad && x < b[2] + pad && z > b[1] - pad && z < b[3] + pad;
 function reference(leavesOpen: () => boolean) {
   return (x: number, z: number, yNow = 0) => {
-    // (Degen's roof terrace, home.ts: new since the old groundAt(), so the reference takes it as the layers do)
-    const roof = homeRoofY(x, z, yNow);
+    // (Degen's upstairs and roof terrace, home.ts: new since the old groundAt(), so the reference takes them as the layers do)
+    const roof = homeFloorY(x, z, yNow);
     if (roof !== null) return roof;
     const tn = UNDER.y(x, z, yNow);
     if (tn !== null) return tn;
+    // (Endswood's sky network, southsky.ts: new since the old groundAt(), so the reference takes it as the layers do)
+    const sky = skyFloorAt(x, z, yNow);
+    if (sky !== null) return sky;
+    // (the rec's footbridge, rec.ts: new since the old groundAt() too)
+    const rb = recBridgeY(x, z);
+    if (rb !== null && Math.abs(yNow - rb) < 1.2) return rb;
     const slab = slabs.some((s) => inBox(s.box, x, z) && inPoly(s.poly, [x, z])) ? SLAB : onDeck(x, z) || onEsplanade(x, z) ? DECK_Y : 0.035;
+    // (the south's rolling ground, southground.ts: new since the old groundAt(), so the reference takes it as the layers do)
+    if (onSouthGround(x, z) && (slab === SLAB || slab === 0.035)) {
+      const l = southLift(x, z);
+      if (l !== 0) return (slab === SLAB ? SLAB : 0.035 + Math.max(0, vergeY(x, z))) + l;
+    }
     if (slab === 0.035) {
       const v = vergeY(x, z);
       if (v > 0) return v + 0.035;
@@ -66,12 +87,25 @@ function reference(leavesOpen: () => boolean) {
     if (dep !== null) return Math.max(slab, dep + 0.035);
     const fb = footbridgeY(x, z, yNow, 0, leavesOpen());
     if (fb !== null) return Math.max(slab, fb);
+    // (Starlight Mall's Skywalk came after, malllink.ts: its floors by height, the one term added before the mall's)
+    const link = linkFloorAt(x, z, yNow);
+    if (link !== null) return link;
     const mall = mallFloor(x, z, yNow);
     if (mall !== null) return mall;
+    // (Palm Court indoors came after, courtinside.ts: its floors by height, the one term added after the mall's)
+    const court = courtFloor(x, z, yNow);
+    if (court !== null) return court;
     if (slab === 0.035 && inChannel(x, z)) return shoreY(x, z) + 0.035;
     if (slab === SLAB && Math.hypot(x - DISC.x, z - DISC.z) < DISC.r) return SLAB + DISC.top;
     // (the civic quarter's steps and porticos came after, civic.ts: the one term added to the old groundAt())
-    const base = Math.max(slab, onJetty(x, z) ? SLAB + JETTY.y : 0, SLAB + (terraceY(x, z) ?? -SLAB), SLAB + (skyDeckY(x, z, yNow - SLAB) ?? -SLAB), civicY(x, z) ?? 0);
+    // (the lake's terraces step down its embankment to the water, below the lawn: taken as they stand, docs/westlake-plan.md Phase 3b)
+    const tr = terraceY(x, z);
+    if (tr !== null) return SLAB + tr;
+    // (and the grand terrace's sunken plaza and its steps)
+    const gr = grandY(x, z);
+    if (gr !== null) return SLAB + gr;
+    // (and the park's bridges' decks and the Lakehouse Café's deck over the water, Phases 3a and 6)
+    const base = Math.max(slab, onJetty(x, z) ? SLAB + JETTY.y : 0, onCafeDeck(x, z) ? SLAB + LAKEHOUSE.deckY : 0, SLAB + (bridgeY(x, z) ?? -SLAB), SLAB + (skyDeckY(x, z, yNow - SLAB) ?? -SLAB), civicY(x, z) ?? 0);
     if (x < KART_PARK.x0 || x > KART_PARK.x1 || z < KART_PARK.z0 || z > KART_PARK.z1) {
       const [bx0, bz0, bx1, bz1] = BANKS_AREA;
       return x > bx0 && x < bx1 && z > bz0 && z < bz1 ? Math.max(base, bankY(x, z) + 0.035) : base;
@@ -117,6 +151,8 @@ const SPOTS: [number, number][] = [
   [TUNNEL.x, TUNNEL.z0 + 1],
   mid(HALL.rect),
   GALLERY,
+  [LINK[0] + 2, -128],
+  [COURT_VOID[0] - 1, -90],
   SHORE,
   [FOOTBRIDGE_X, (TOWERS[0] + TOWERS[1]) / 2],
   [FOOTBRIDGE_X, TOWERS[0] - 6],
@@ -157,7 +193,12 @@ test('the layered ground agrees with the old groundAt() everywhere, at every hei
 test('every layer answers alone where it stands, and nowhere on the open street downtown', () => {
   const g = (x: number, z: number) => ({ ...baseAt(x, z), leavesOpen: true });
   const where: Record<string, [number, number, number]> = {
-    homeroof: [(HOME.house[0] + HOME.house[2]) / 2, (HOME.house[1] + HOME.house[3]) / 2, SLAB + ROOF_Y],
+    home: [(HOME.house[0] + HOME.house[2]) / 2, (HOME.house[1] + HOME.house[3]) / 2, SLAB + ROOF_Y],
+    // (the south's rolling ground on the village's hill, St Aldwyn's churchyard)
+    south: [-205, 462, 0],
+    // (Endswood's sky network: The Core's landing at the third floor)
+    recbridge: [REC_BRIDGE.x, (REC_BRIDGE.z0 + REC_BRIDGE.z1) / 2, recBridgeY(REC_BRIDGE.x, (REC_BRIDGE.z0 + REC_BRIDGE.z1) / 2)!],
+    sky: [SKY_LIFTS.find((l) => l.id === 'twin-core')!.at[0], SKY_LIFTS.find((l) => l.id === 'twin-core')!.at[1], floorY(SKY_LIFTS[0].base, 3)],
     tunnel: [TUNNEL.x, (TUNNEL.z0 + TUNNEL.z1) / 2, -2],
     hills: [HILL[0], HILL[1], 0],
     rolls: [ROLL[0], ROLL[1], 0],
@@ -166,16 +207,33 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     viaduct: [ring(0.3)[0], ring(0.3)[1], VIADUCT_Y],
     departures: [DEPARTURES.x0 + 2, (DEPARTURES.z0 + DEPARTURES.z1) / 2, DEPARTURES.y],
     liberty: [FOOTBRIDGE_X, (TOWERS[0] + TOWERS[1]) / 2, LOW_Y],
+    link: [LINK[0] + 2, -128, LINK_L1],
+    court: [COURT_VOID[0] - 1, -90, COURT_L1],
     mall: [GALLERY[0], GALLERY[1], UP],
     shore: [SHORE[0], SHORE[1], 0],
     turntable: [DISC.x, DISC.z, 0],
     jetty: [JETTY_AT[0], JETTY_AT[1], 0],
     terrace: [terraceSpot(TERRACES[0])[0], terraceSpot(TERRACES[0])[1], 0],
+    // (Westlake Park's bridges: the cast-iron one's deck at its middle, docs/westlake-plan.md Phase 3a)
+    // (the grand terrace's plaza, at its fountain's side, Phase 3b)
+    grand: [grandAt(GRAND.fountain.d - GRAND.fountain.r - 1, 0)[0], grandAt(GRAND.fountain.d - GRAND.fountain.r - 1, 0)[1], 0],
+    // (the Lakehouse Café's deck over the inlet, Phase 6)
+    'cafe-deck': [(LAKEHOUSE.deck[0] + LAKEHOUSE.deck[2]) / 2, (LAKEHOUSE.deck[1] + LAKEHOUSE.deck[3]) / 2, 0],
+    'park-bridge': [BRIDGES[0].a[0] + BRIDGES[0].u[0] * (BRIDGES[0].len / 2), BRIDGES[0].a[1] + BRIDGES[0].u[1] * (BRIDGES[0].len / 2), 0],
     skydeck: [mid(SPIRE_LOT)[0], mid(SPIRE_LOT)[1], DECK.y + SLAB],
     civic: [CITYHALL_SPAWN.x, (PORTICO[1] + PORTICO[3]) / 2, 0],
     circuit: [sample(12)[0], sample(12)[1], 0],
     banks: [sample(12)[0], sample(12)[1], 0],
+    // (an Endswood block's lobby: the Rampart's hall, docs/brutalist-plan.md Phase 6)
+    lobby: [LOBBIES[0].poly.reduce((a, p) => a + p[0], 0) / 4, LOBBIES[0].poly.reduce((a, p) => a + p[1], 0) / 4, LOBBIES[0].base],
+    // (Riverside Raceway behind ?karts=new: the road at the hill's top, its ground on only with the switch)
+    riverside: [CIRCUIT2.x[CIRCUIT2.y.indexOf(Math.max(...CIRCUIT2.y))], CIRCUIT2.z[CIRCUIT2.y.indexOf(Math.max(...CIRCUIT2.y))], 3.5],
+    // (the air base's visitors' centre: up on its roof's terrace)
+    visitors: [(VISITOR_TERRACE[0] + VISITOR_TERRACE[2]) / 2, (VISITOR_TERRACE[1] + VISITOR_TERRACE[3]) / 2, VISITOR_CENTRE_H],
   };
+  const river = GROUND_LAYERS.find((l) => l.id === 'riverside')!;
+  assert.equal(river.at(where.riverside[0], where.riverside[1], where.riverside[2], g(where.riverside[0], where.riverside[1])), null, 'riverside: nothing with the switch off');
+  KARTS2.surfaceAt = riversideSurfaceAt;
   for (const L of GROUND_LAYERS) {
     const w = where[L.id];
     if (!w) {
@@ -186,6 +244,7 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     // (the open street downtown, the Emporium's block's south side: nothing but the street)
     assert.equal(L.at(30, 44.5, 0, g(30, 44.5)), null, `${L.id} answers on the street`);
   }
+  KARTS2.surfaceAt = null;
   // A verge: somewhere along the first one's line
   const vg = GROUND_LAYERS.find((l) => l.id === 'verge')!;
   let found = false;

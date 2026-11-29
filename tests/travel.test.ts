@@ -6,13 +6,16 @@ import { RESORTS } from '../src/scripts/city3d/resorts';
 import { HILL_ROADS } from '../src/scripts/city3d/crestmont';
 import assert from 'node:assert/strict';
 import { PLACES, PLACE_IDS, SEEN_R, seen } from '../src/scripts/city3d/places';
-import { SOLIDS } from '../src/scripts/city3d/solids';
+import { SOLIDS as BOOT_SOLIDS } from '../src/scripts/city3d/solids';
+import { ALLOTMENT_SOLIDS, COUNCIL_SOLIDS } from '../src/scripts/city3d/council';
 import { RIVER, STRIP_BLVD, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { cleanSave, newSave, visit } from '../src/scripts/city3d/tycoon';
 import { pathBetween, pointOn, rideTime } from '../src/scripts/city3d/routes';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
+/** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
+const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
 const R = 0.3;
 const blocked = (x: number, z: number) => SOLIDS.some((b) => x > b[0] - R && x < b[2] + R && z > b[1] - R && z < b[3] + R);
@@ -59,8 +62,14 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       }
       // It ends at the road nearest the place (a lane's width or so from it)
       const end = r!.pts[r!.pts.length - 1];
-      // (of the streets a taxi can reach: not the hills' cul-de-sacs, which join no other street, nor the raised highway and its ramps)
-      const nearest = Math.min(...roads.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !HILL_ROADS.some((r) => r.id === s.id && r.deadEnd)).map((s) => distToStreet(s, [b.at.x, b.at.z])));
+      // (of the streets a taxi can reach: not the hills' cul-de-sacs, which join no other street, nor the raised highway and its
+      // ramps, nor Clubhouse Drive but for the golf club: the club's own, routes.ts `inClub()`)
+      const club = b.id === 'golfclub';
+      const nearest = Math.min(
+        ...roads
+          .filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !HILL_ROADS.some((r) => r.id === s.id && r.deadEnd) && (club || !s.id.startsWith('golf-')))
+          .map((s) => distToStreet(s, [b.at.x, b.at.z])),
+      );
       // (to a Neon Mile resort or the Sphere a taxi may stop on the boulevard's far kerb, the planted median between, by the way it
       // comes: no U-turns; the resorts' own drives come with the limos, docs/strip-plan.md Phase 5)
       const across = RESORTS.some((r) => r.id === b.id) || b.id === 'sphere' ? STRIP_BLVD.half : 0;
@@ -81,13 +90,22 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       const docks = (id: string) => id === 'metro-docks' || id === 'harbourmaster' || id === 'karts' || id === 'metro-kart';
       // (and Endswood Estate's places south of the highway's south-west bend, docs/estate-plan.md Phase 8: from
       // Crestmont's grand hotel about 66 s)
-      const ends = (id: string) => id === 'endswood' || id === 'aldwyns' || id === 'bunker';
+      // (and the High Road's places, docs/south-plan.md Phase 3c: as far out as the rest of the south)
+      // (and the tube's stations' places, docs/south-plan.md Phase 4h: Lot 9's, the Circus's and the High Road's as far out
+      // as the rest of the south; Aldwyn's Green's on the street along the churchyard's far west side, as far as the Rec:
+      // from Crestmont's grand hotel about 94 s, its civic hall about 95 s)
+      const ends = (id: string) => ['endswood', 'aldwyns', 'bunker', 'brook', 'rosas', 'kestrel', 'busgarage', 'tube-circus', 'tube-lot9', 'tube-highroad'].includes(id);
+      // (and Aldwyn's Green Rec across the brook, docs/south-plan.md Phase 3e: the furthest of them, from Crestmont's grand
+      // hotel about 91 s)
+      const rec = (id: string) => id === 'rec';
       // (and Degen's home: first at the far end of the Close in Endswood carried west, docs/home-plan.md, as far out
       // as Lot 9; since it moved to his compound past the Close's end in the far west, the owner's call,
       // docs/ends-far-west-plan.md Phase 2, a little further: from Crestmont's grand hotel about 85 s)
       // (since the south was re-laid, docs/south-plan.md Phase 1b, St Aldwyn's on the village's hill is as far out as
       // Degen's compound: from Crestmont's grand hotel about 86 s)
-      const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' ? 18 : id === 'home' || ends(id) || id === 'overlook' || id === 'reservoir' ? 22 : 0);
+      // (and Northgate Air Base's visitors' centre north of the stadium, out at the base's main gate, docs/military-plan.md
+      // Phase 1: from the airport's metro station, the world's far south edge, about 79 s)
+      const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
       // (from the docks out west to Crestmont's hills in the far north-east, right across the world: about 90 s)
       // (until the raised highway's exits come in, docs/highway-plan.md Phase 3, the far corners are the long way
       // round through town: the overlook to the airport's metro station about 94 s)
@@ -96,13 +114,22 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // corner to the far south-west, about 100 s)
       // (and Degen's compound in the far west, docs/ends-far-west-plan.md Phase 2, the owner's call: the overlook to it,
       // the far north-east corner to further south-west still, about 107 s)
-      const most = 110;
+      // (and Aldwyn's Green Rec across the brook in the far south-west, docs/south-plan.md Phase 3e: the overlook to it,
+      // the furthest two places apart, about 114 s; and the tube's Aldwyn's Green station, Phase 4h, about 116 s)
+      const most = 118;
       // (Stadium Road's way in from the north road went up past the raised highway's exit 1, docs/highway-plan.md
       // Phase 1b: from the stadium to Crestmont's civic hall about 63 s, to its overlook about 85 s)
       // (and since its Phase 2 the ring highway is up on its viaduct, its exits to come in Phase 3: a taxi goes the
       // long way round through town, from the stadium to the airport's metro station about 77 s)
       // (since Phase 3 by its exits, quicker up there: routes.ts rideTime, HIGHWAY_PACE)
       const time = rideTime(r!, 0, TAXI_SPEED);
+      // (Knob Hill Golf Club past the hills in the far north-east corner, docs/golf-plan.md: up Clubhouse Drive, about 500
+      // tiles from the country road, to the clubhouse's car park; the furthest place of all, from the tube's Aldwyn's
+      // Green station in the far south-west about 143 s)
+      if (a.id === 'golfclub' || b.id === 'golfclub') {
+        assert.ok(time < Math.min(148, 66 + 52 + extra(a.id === 'golfclub' ? b.id : a.id)), `${a.id} to ${b.id}: ${time.toFixed(0)} s`);
+        continue;
+      }
       assert.ok(time < Math.min(most, 66 + extra(a.id) + extra(b.id)), `${a.id} to ${b.id}: ${time.toFixed(0)} s`);
     }
 });

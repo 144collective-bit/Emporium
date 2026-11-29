@@ -3,7 +3,7 @@
  * city from the ☰ Menu (and M, or the Map tab, while walking), drawn from the
  * street plan's data on a canvas: the roads, the highway, the river and its
  * bridges, the blocks and squares, the airport, the kart park's circuit, the
- * metro line and its stations, every place (places.ts), you, your car and
+ * metro line and its stations, the tube under the south (dashed), every place (places.ts), you, your car and
  * your aircraft, and your waypoint. Drag (or two fingers) to pan, scroll or
  * pinch to zoom. Tapping a place opens a card: open its panel (City view),
  * set a waypoint, take a taxi there, or fast travel (places you've walked
@@ -17,8 +17,9 @@ import { BASIN, CHANNEL, DRY_DOCK } from './docks';
 import { SHIP } from './docksport';
 import { PLAN, type Pt } from './streetplan';
 import { PLACES, placeName, type Place } from './places';
-import { PATHS, WESTLAKE_BLOCKS, lakeLine } from './westlake';
+import { BANDSTAND, LAKEHOUSE, PATHS, WESTLAKE_BLOCKS, lakeLine } from './westlake';
 import { TRACKS } from './metro';
+import { LINE, LINE_COLOUR } from './southline';
 import { MONO } from './monorail';
 import { AIRPORT_AREAS, APRON, CARGO_APRON, CARGO_OFFICE, CARGO_SHED, CONCOURSES, CONNECTORS, DEPARTURES, GA_APRON, HALL, HOTEL, MSCP, RUNWAY, TAXILANE, TAXIWAY, YARD } from './airfield';
 import { ROUTE } from './riverroute';
@@ -30,16 +31,20 @@ import { ESPLANADE_DECKS } from './boulevard';
 import { HIGHRISES } from './highrise';
 import { COURT_BODY, COURT_PORTICO, FRONT_RANGE, HALL as CITY_HALL, POLICE_HQ, PORTICO, SQUARE as CIVIC_SQUARE } from './civic';
 import { HIGHWAY_BOX } from './highway';
-import { FACADE as STADIUM_FACADE, STADIUM_AREA, oval as stadiumOval } from './stadium';
+import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { RESORTS } from './resorts';
 import { HARBOUR_MASTER, SHED, STACK_BLOCKS, WAREHOUSES } from './docksport';
-import { CIVIC, CLUB as GOLF_CLUB, HOTEL as CREST_HOTEL } from './crestsites';
+import { CIVIC, HOTEL as CREST_HOTEL } from './crestsites';
+import { GOLF_CLUBHOUSE } from './golflift';
 import { LAUNDRY as LOT9_LAUNDRY, LOT9_FENCE, OFFICE as LOT9_OFFICE } from './lot9';
 import { CLUBHOUSE as SUN_CLUBHOUSE, SCHOOL as SUN_SCHOOL } from './sunplaces';
-import { ANCHORS as MALL_ANCHORS, CINEMA as MALL_CINEMA, HALL as MALL_HALL, MSCP as MALL_MSCP, SHOPS as MALL_SHOPS } from './mall';
+import { ANCHORS as MALL_ANCHORS, CINEMA as MALL_CINEMA, HALL as MALL_HALL, MSCP as MALL_MSCP, PAVILION as MALL_PAVILION, SHOPS as MALL_SHOPS } from './mall';
+import { LINK as SKYWALK } from './malllink';
+import { EAST_X as COURT_EAST, NORTH as COURT_NORTH, SOUTH as COURT_SOUTH, WEST_X as COURT_WEST } from './courtinside';
 import { TERRAIN_RECT, heightAt } from './terrain';
 import { EXITS } from './viaduct';
 import { exitBadge } from './viadress';
+import { AVENUE, AVENUE_HALF, FENCE, GATES, VISITORS, VISITOR_CENTRE, guardhouseOf } from './airbase';
 
 export interface WorldMapDeps {
   /** Where you are and which way you face (walking), else where the camera looks */
@@ -82,6 +87,8 @@ const C = {
   metro: '#e219e5',
   riverbus: '#1fb5d6',
   mono: '#ffb21e',
+  /** The south's underground line, the tube (southline.ts): its own teal, dashed on a dark casing (under the streets) */
+  tube: LINE_COLOUR,
   place: '#00eaff',
   placeDim: '#4f8fa0',
   you: '#00eaff',
@@ -113,10 +120,10 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
 
   const toScreen = (x: number, z: number): Pt => [(x - view.x) * view.s + w / 2, (z - view.z) * view.s + h / 2];
   const toWorld = (sx: number, sy: number): Pt => [(sx - w / 2) / view.s + view.x, (sy - h / 2) / view.s + view.z];
-  /** Fit the city (the highway and all inside it, and the stadium north of it) on screen */
+  /** Fit the city (the highway and all inside it, and Stadium Road north of it) on screen */
   const fit = () => {
     const [x0, , x1, z1] = HIGHWAY_BOX;
-    const z0 = Math.min(HIGHWAY_BOX[1], STADIUM_AREA[1]);
+    const z0 = Math.min(HIGHWAY_BOX[1], STADIUM_ROAD_AREA[1]);
     view.s = Math.min(w / (x1 - x0 + 40), h / (z1 - z0 + 40));
     view.x = (x0 + x1) / 2;
     view.z = (z0 + z1) / 2;
@@ -247,14 +254,13 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
         ctx.fill();
       } else rect(p.rect, C.tower);
     }
-    // Palm Court's shops and cinema, Starlight Mall and its anchors, the multi-storey (mall.ts)
-    for (const r of [MALL_CINEMA.rect, MALL_HALL.rect, MALL_MSCP.rect, ...MALL_ANCHORS.map((a) => a.rect), ...MALL_SHOPS.map((s) => s.rect)]) rect([...r], C.tower);
-    // The places that had no footprint (the polish plan's Phase 7), in the same muted tone: the stadium's bowl, the
-    // Neon Mile's resorts, the Docks' sheds, warehouses and stacks, Crestmont's landmarks, Sunridge's club and school,
+    // Palm Court's shops, cinema and roofed promenade, Starlight Mall and its anchors, the multi-storey, the Skywalk and
+    // its pavilion joining them (mall.ts, malllink.ts, courtinside.ts): one mall on the map
+    const court = [COURT_WEST, COURT_NORTH, COURT_EAST, COURT_SOUTH] as const;
+    for (const r of [MALL_CINEMA.rect, MALL_HALL.rect, MALL_MSCP.rect, ...MALL_ANCHORS.map((a) => a.rect), ...MALL_SHOPS.map((s) => s.rect), court, MALL_PAVILION, SKYWALK]) rect([...r], C.tower);
+    // The places that had no footprint (the polish plan's Phase 7), in the same muted tone: the Neon Mile's resorts, the Docks' sheds, warehouses and stacks, Crestmont's landmarks, Sunridge's club and school,
     // Lot 9's huts inside its fence
     ctx.fillStyle = C.tower;
-    poly(stadiumOval(STADIUM_FACADE.a, STADIUM_FACADE.b, 48));
-    ctx.fill();
     for (const r of RESORTS)
       for (const p of r.parts) {
         if (p.solid === false) continue;
@@ -264,12 +270,25 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
         } else rect(p.rect, C.tower);
       }
     for (const r of [SHED.rect, HARBOUR_MASTER.rect, ...WAREHOUSES.map((w) => w.rect), ...STACK_BLOCKS]) rect(r, C.tower);
-    for (const r of [CREST_HOTEL.body, CREST_HOTEL.tower, CIVIC.hall, CIVIC.tower, GOLF_CLUB.house, SUN_CLUBHOUSE.rect, ...SUN_SCHOOL.wings, LOT9_OFFICE.rect, LOT9_LAUNDRY.rect]) rect([...r], C.tower);
+    for (const r of [CREST_HOTEL.body, CREST_HOTEL.tower, CIVIC.hall, CIVIC.tower, GOLF_CLUBHOUSE.house, SUN_CLUBHOUSE.rect, ...SUN_SCHOOL.wings, LOT9_OFFICE.rect, LOT9_LAUNDRY.rect]) rect([...r], C.tower);
     // (Lot 9's fence, wandering round the park and its camp: lot9.ts)
     poly(LOT9_FENCE);
     ctx.closePath();
     ctx.strokeStyle = C.tower;
     ctx.lineWidth = 1;
+    ctx.stroke();
+    // (Northgate Air Base, airbase.ts: its wall round the north (a heavier line than a fence's, Phase 6), the parade
+    // avenue, the visitors' car park and centre, the gates' guardhouses)
+    rect(VISITORS, C.slab);
+    for (const r of [VISITOR_CENTRE, ...GATES.map(guardhouseOf)]) rect(r, C.tower);
+    poly(AVENUE);
+    ctx.strokeStyle = C.road;
+    ctx.lineWidth = Math.max(1, AVENUE_HALF * 2 * view.s);
+    ctx.stroke();
+    poly(FENCE);
+    ctx.closePath();
+    ctx.strokeStyle = C.tower;
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = C.park;
     // Westlake Park (westlake.ts): its lawns, the lake and its paths
@@ -290,6 +309,9 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       if (q.loop) ctx.closePath();
       ctx.stroke();
     }
+    // (its places: the Lakehouse Café's pavilion and the bandstand, docs/westlake-plan.md Phase 6)
+    rect(LAKEHOUSE.rect, C.tower);
+    rect([BANDSTAND.c[0] - BANDSTAND.r, BANDSTAND.c[1] - BANDSTAND.r, BANDSTAND.c[0] + BANDSTAND.r, BANDSTAND.c[1] + BANDSTAND.r], C.tower);
     // The civic square, paved, and City Hall's footprint at its head (civic.ts)
     rect(CIVIC_SQUARE, C.path);
     for (const r of [FRONT_RANGE, PORTICO, CITY_HALL.back, POLICE_HQ, COURT_BODY, COURT_PORTICO]) rect(r, C.tower);
@@ -342,11 +364,13 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       ctx.strokeStyle = C.edge;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(x - 8, y - 7, 16, 14, 3);
+      // (wider for 6A's two characters)
+      const bw = 10 + 6 * e.label.length;
+      ctx.roundRect(x - bw / 2, y - 7, bw, 14, 3);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fff';
-      ctx.fillText(String(e.n), x, y + 0.5);
+      ctx.fillText(e.label, x, y + 0.5);
     }
     ctx.textAlign = 'start';
     // The river bus's loop, dashed
@@ -355,6 +379,17 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     ctx.setLineDash([6, 5]);
     poly(ROUTE.pts);
     ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // The tube, under the south's streets (docs/south-plan.md Phase 4h): a dark casing, its teal dashed along it
+    ctx.strokeStyle = C.edge;
+    ctx.lineWidth = Math.max(3.5, 1.4 * view.s);
+    poly(LINE);
+    ctx.stroke();
+    ctx.strokeStyle = C.tube;
+    ctx.lineWidth = Math.max(2, 0.9 * view.s);
+    ctx.setLineDash([4, 3]);
+    poly(LINE);
     ctx.stroke();
     ctx.setLineDash([]);
     // The places: a dot each (bright where you can fast travel), with its name
@@ -369,10 +404,11 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       const lit = !foot || visited.includes(p.id);
       const metro = p.kind === 'metro';
       const bus = p.kind === 'riverbus';
-      const mono = p.kind === 'mono';
+      const mono = p.kind === 'mono' || p.kind === 'cable';
+      const tube = p.kind === 'tube';
       ctx.beginPath();
-      ctx.arc(x, y, metro || bus || mono ? 5 : 6, 0, Math.PI * 2);
-      ctx.fillStyle = metro ? C.metro : bus ? C.riverbus : mono ? C.mono : lit ? C.place : C.placeDim;
+      ctx.arc(x, y, metro || bus || mono || tube ? 5 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = metro ? C.metro : bus ? C.riverbus : mono ? C.mono : tube ? C.tube : lit ? C.place : C.placeDim;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = C.edge;
@@ -659,7 +695,8 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
   // Find a place (the keyboard's way in too): centre on it and open its card
   const find = el.querySelector<HTMLSelectElement>('[data-wm-find]');
   if (find) {
-    for (const p of PLACES) find.add(new Option(nameOf(p).name, p.id));
+    // (the tube's stations named as the metro's: its line said, The Trenches' two apart)
+    for (const p of PLACES) find.add(new Option(nameOf(p).name + (p.kind === 'tube' ? ' · Tube' : ''), p.id));
     find.addEventListener('change', () => {
       const p = PLACES.find((o) => o.id === find.value);
       find.value = '';

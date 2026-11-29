@@ -1,13 +1,18 @@
-# Westlake Park, the stadium and the north side
+# Westlake Park, Stadium Road and the north side
 
 Part of the project guide (`CLAUDE.md` is its index). Moved here word for word from `CLAUDE.md`;
 keep it up to date when what it describes changes.
 
+- **The redesign** (the owner's call, 2026-11-21: "like central park",
+  ornate masonry, a bandstand and a café) is planned in
+  `docs/westlake-plan.md` in seven phases, each with the owner's sign-off;
+  keep it up to date.
 - **Westlake Park** (growth plan Phase 9b, the owner's call: a park
   district with a stadium as its attraction, scenery only for now) on the
   land west of town, north of the river, between the ring highway and the
   Parkway. Built in steps, each with the owner's sign-off: (1) the land,
-  the lake and the paths (built); (2) the stadium (built); (3) the park's life
+  the lake and the paths (built); (2) the stadium (built, then removed:
+  below); (3) the park's life
   (boats, a boathouse, people, its sound; built). The three strips south
   of the ring avenue (and their courts) became Uptown (below).
   - `westlake.ts` (DOM-free, tested in `tests/westlake.test.ts`): the big
@@ -15,21 +20,48 @@ keep it up to date when what it describes changes.
     sidewalk alongside the Parkway's, `Z0` the highway's north side round
     its north-west bend, `ZS` the west ring avenue), `WESTLAKE_BLOCKS` in
     the street plan as a park, `WESTLAKE_RECT` (the outskirts' trees keep off it);
-    the lake (`LAKE_C`, `lakeR()`, `lakeAt()`, `lakeLine()`, `inLake()`:
+    the lake (`LAKE_C`; redesigned in `docs/westlake-plan.md` Phase 1: an
+    outline, `LAKE_POLY`, baked, its coves, point, arm and inlet
+    `LAKE_COVES`, `LAKE_POINT`, `LAKE_ARM`, `LAKE_INLET`, the open water
+    `lakeCoreLine()` for the boats; `lakeAt()`, `lakeLine()`, `lakeDist()`, `inLake()`:
     walk.ts stops you on the lawn at its rim (`RIM`), cars stop at
     `LAKE_WALLS`, which drive-sim.ts adds near it); the paths (`PATHS`:
     `ring` round the big block, `loop` round the lake (`LOOP_OUT`), the
-    Mall (`MALL`) from City Hall's back door (the civic quarter, below) to
-    the stadium's forecourt, the ways
+    Mall (`MALL`) from City Hall's back door (the civic quarter, below) out
+    of the north gate (where it ran on to the stadium's forecourt), the ways
     in from `GATES`; `onPath()`); the gates' piers
-    (`GATE_PIERS`, `WESTLAKE_SOLIDS` in `SOLIDS`); `PARK_TREES` (the Mall's
-    avenue, clumps from a seeded noise; `clump` ones,
-    every other, left out on phones), `PARK_LAMPS` and `BENCHES`;
+    (`GATE_PIERS`, `WESTLAKE_SOLIDS` in `SOLIDS`); `PARK_LAMPS` and `BENCHES` (the trees are parktrees.ts's since Phase 5);
+    the paths as re-laid in `docs/westlake-plan.md` Phase 2 (the rounded,
+    wandering `RING_WALK` and `ringLine()`, the Mall's `promenade` and
+    `PROMENADE_HALF`, the Great Lawn `LAWN`, `onLawn()` and its walks, the
+    ramble's `ramble-e`, `ramble-n`, `ramble-w`; `loopLine()` for the loop's
+    lanes);
+    the lake lowered into its embankment and the grand terrace
+    (`docs/westlake-plan.md` Phase 3b: `WATER_Y`, `BED_Y`, `LAKE_PARTS`,
+    `LAKE_HOLE`; `GRAND`, `grandY()`, `onGrand()`, `GRAND_CUT`,
+    `GRAND_SOLIDS`; ground layer `grand`; drawn by `grandterrace3d.ts`);
+    the bandstand and The Lakehouse Café, a place `lakehouse` (Phase 6:
+    westlake.ts `BANDSTAND`, `LAKEHOUSE`, `onCafeDeck()`, `nearStands()`;
+    parkstands.ts its benches and tables; drawn by parkstands3d.ts);
+    the park's planting (`docs/westlake-plan.md` Phase 5: `parktrees.ts`
+    `PARK_TREES`, `SHRUBS`, `REEDS`, `LILIES`, out of the boot, drawn by
+    `parktrees3d.ts` with the park's chunk);
+    the formal garden made ornate (`docs/westlake-plan.md` Phase 4:
+    gardens.ts `PERGOLA`, `PERGOLA_COLUMNS`; gardens3d.ts `balustrade()`,
+    `pergola()`, `patternBed()`, the carved `fountain()`);
+    the overlook at the rocky point (`OVERLOOK`, `onOverlook()`,
+    `OVERLOOK_RAIL`; Phase 3c) and the walks' kerbs and edges
+    (`gardenedges.ts`, drawing only, out of the boot);
+    the bridges (`docs/westlake-plan.md` Phase 3a: `BRIDGES`, `onBridge()`,
+    `bridgeY()`, the loop over them, `arm-walk` and `inlet-walk`; a ground
+    layer `park-bridge` in groundheight.ts; drawn by `parkbridges3d.ts`);
+    the rock outcrops (`ROCKS`, `ROCK_SOLIDS`, `nearRock()`; drawn by
+    westlake3d.ts `registerRocks()`);
     `GARDEN_SITE` (the stadium's old site, kept for the formal garden); step 3's
     land: the boathouse (`BOATHOUSE`, solid) and its jetty (`JETTY`,
     `onJetty()`: walk.ts lets you out along it, at its deck's height). Its
-    trees and lamps are placed
-    at the boot with the town's (`addTree()` / `addLamp()` in index.ts).
+    lamps are placed at the boot with the town's (`addLamp()` in
+    index.ts); its trees come with its chunk (parktrees3d.ts, Phase 5).
   - `westlake3d.ts` draws the rest as sites: the paths (a stretch a
     site: the main walks paved, the rest pale gravel), the lake's stone rim (in quarters), the
     gates (stone piers, caps, lanterns; the Mall's north gate with iron posts, a beam
@@ -46,7 +78,7 @@ keep it up to date when what it describes changes.
     up and down the Mall (`PARK_PEOPLE`, `trim` ones left
     out on phones), dogs on the lead ahead of their walkers (`DOGS`,
     `LEAD`), people on every third bench, picnics in the glades
-    (`PICNICS`) and the boats on the lake (`BOATS`: rowing boats and swan pedalos on rings
+    (`PICNICS`, baked) and the boats on the lake (`BOATS`: rowing boats and swan pedalos on rings
     along the shore's normals, `ringLine()`, `RINGS`, each its own pace and
     way round so none meet; rowers and swan riders aboard; two moored at the
     jetty). The people are the crowd's (life.ts, kind `park`; clips `jog`
@@ -56,58 +88,49 @@ keep it up to date when what it describes changes.
     and their leads, an instanced mesh a kind (not drawn
     while the camera is far from the park). Its sound: `park` (birds by
     day, an owl at night) in ambience.ts, the lake in `water`.
-  - **Sector 7 Stadium** (step 2; moved north of the ring highway in the
-    north side's stage 1, `docs/north-plan.md`, the owner's call) is
-    `stadium.ts` (DOM-free, tested in `tests/stadium.test.ts`) on its own
-    block north of the highway (`BLOCK`, in the street plan as `stadium`),
-    in line with the Mall (`CENTRE`): a soft-cornered oval bowl (`ovalAt()`,
-    `oval()`, `inOval()`; `FACADE`), two tiers of seats (`TIERS`) with a
-    concourse between (`CONCOURSE`), a roof ring over the upper tier
-    (`ROOF`), the pitch (`PITCH`) and its track (`TRACK`), four floodlight
-    masts (`MASTS`, `MAST`; `TALLEST` under the Emporium), the big screen
-    over the north stand (`SCREEN`) and the main gate in the south facade
-    (`GATE`, under `NAME`, fixed made-up copy), `STADIUM_SPAWN` on the
-    forecourt. Stadium Road (`ROAD`) runs west off the north road (ns0) past
-    its front, and the car park (`CAR_PARK`, `BAY_ROWS`, `BAYS`, `PARKED`) is
-    inside a one-way loop off it east of the stadium (`LOOP`), as the
-    airport's is: `STADIUM_STREETS` / `STADIUM_CROSSINGS` in the street
-    plan, so traffic drives them, up the north road (ns0) under the raised
-    highway. Its footbridge was retired with the highway's rise (the
-    owner's call, docs/highway-plan.md Phase 2): the Mall runs on out of
-    the park's north gate (westlake.ts `gate-n`) on a paved walk under the
-    deck (`WALK`, the deck's piers keep off it) to a zebra over Stadium
-    Road (`ZEBRA`). `STADIUM_SOLIDS` (in `SOLIDS`): the facade all round,
-    the gates shut until there are events, the masts, the parked cars;
-    `STADIUM_LAMPS`, `STADIUM_RECTS` (the outskirts' trees keep off). The stadium is drawn by `stadium3d.ts` (`buildStadium()`, a
-    place built at the boot: seats in sections of magenta, purple and cyan,
-    the roof's neon edge, lamp heads on the masts and their pools of light
-    on the pitch at night, the screen and the name board from one small
-    atlas, the parked cars); its grounds (the road, the car park with its
-    bays, one-way arrows and P sign, the walk and the zebra) by
-    `stadiumgrounds3d.ts`, loaded as you approach with the park's chunk
-    (`LAZY_DISTRICTS`: `westlake`, whose land covers it too).
-    It's a place: spot `stadium` (pin, directory entry, panel
-    `data-panel-tpl="stadium"`: events coming soon, Walk in), the gate's
-    door prompt opens it, `PLACES` entry. **Fixtures and match night** (the
-    polish plan's Phase 7): `fixtureAt(t)` in stadium.ts is the next match
-    from the visitor's clock (`HOME`, Sector 7 FC, against `VISITORS` in
-    turn by the day, Wednesdays and Saturdays at half past seven,
-    `FIXTURE`; `clockAt()`, `clockText()`, `fixtureLines()`; the same for
-    everyone in a time zone), on a fixture board beside the gate and on the
-    screen (stadium3d.ts: painted live, `liveTex()`, repainted when it
-    changes; the panel's live line too), and `matchOn(t)` (`MATCH`, the
-    match day's evening) is match night: the floodlights full on with their
-    pools on the pitch (a material of their own on the tick; dim otherwise),
-    the screen playing its slides (fixed made-up copy), the crowd's roar
-    round the ground (ambience.ts `stadium`, sound.ts: a murmur and a roar
-    swelling now and then) and a few people queueing at the shut gate (the
-    crowd's `wait` act; `Idle.when` in landmarks.ts: an idle only sometimes
-    there, life.ts stands them out of the world the rest of the time).
-    Nothing moves and the gates stay shut. Its
-    old site in the park (`GARDEN_SITE` in westlake.ts) is kept clear for
-    the formal garden (stage 3), the Mall running through it to the
-    north gate; the old car park on the first strip
-    went back to park.
+  - **The park's people who come with its chunk** (`docs/westlake-plan.md`
+    Phase 7) are `parkcrowd.ts` (DOM-free, out of the boot, tested in
+    `tests/parkcrowd.test.ts`), handed to the crowd's spare slots by
+    parkstands3d.ts `registerStandsLife()` (life.ts `addPeople()`, which
+    now carries an idle's `when`): the brass band at the bandstand (`BAND`,
+    six seated players facing the benches, acts `brass` and `drum` in
+    acts.ts / crowdclips.ts) from 6 to 9:30 pm on five evenings in seven
+    (`BAND_HOURS`, `bandDay()`, `bandOn()`: seeded by the day, the same for
+    everyone), its listeners on the bandstand's benches (`listeners()`);
+    the Lakehouse Café's diners at its tables from 8 am to 6 pm
+    (`DINERS`, `SEATED`, `chairsOf()`, `CAFE_HOURS`) and its waiter on a
+    round from the door (`waiter()`, `WAITER_STOPS`; the strip's tables
+    stand either side of the door to keep it clear); the woodland walk's
+    walkers, joggers and dog walkers out along the ramble's paths and back
+    (`RAMBLE_PEOPLE`, `RAMBLE_DOGS`: parklife.ts `lanePerson()`; the dogs
+    drawn with the others by parklife3d.ts). The band's chairs, stands and
+    instruments are drawn only while it plays, and `BAND_NOW` tells
+    sound.ts it is: the band's march (ambience `band`), the café's murmur
+    and cups by day (`cafe`), the grand terrace's fountain in `fountain`.
+    The bandstand's lanterns light at night (small, under the bloom's
+    threshold). `?bench` has a `park-terrace` view.
+  - **Sector 7 Stadium was removed** (2026-11-22, the owner's call: room
+    in the boot, and the place wasn't wanted; CLAUDE.md's retired list).
+    Its bowl, masts, screen, gate and panel, its car park and one-way loop,
+    its block in the street plan, its solids, match nights (the fixtures,
+    the crowd's roar, the queue at the gate), its live line and its place
+    (pin, `PLACES`, `LIVE_PLACES`, the Map tab) all went; its old land north
+    of the highway is open country again (trees and rolling ground there by
+    themselves). What stayed: **Stadium Road** (`stadiumroad.ts`, DOM-free,
+    tested in `tests/stadiumroad.test.ts`: `ROAD_LINE` off the north road,
+    ns0, along `IN.z`, bending down to `ROAD.z` west to its end, a quiet road
+    with no way through, so traffic drives only to its junction with ns0;
+    `STADIUM_STREETS`, `STADIUM_CROSSINGS`, `STADIUM_LAMPS`, `ROAD_RECTS`,
+    `ROAD_AREA`) and **the walk** from the park's north gate
+    (westlake.ts `gate-n`) under the raised highway's deck (`WALK`, the
+    deck's piers and dressing keep off it) to a zebra over Stadium Road
+    (`ZEBRA`) onto the open land. Drawn by `stadiumgrounds3d.ts`, loaded as
+    you approach with the park's chunk (`LAZY_DISTRICTS`: `westlake`, its
+    rect the park's and `ROAD_AREA`). The visitor's clock the live lines
+    read moved to `clock.ts`. Exit 1A's sign reads Westlake · Northgate.
+    The stadium's old site in the park (`GARDEN_SITE` in westlake.ts) is
+    the formal garden (stage 3), the Mall running through it to the north
+    gate; the old car park on the first strip went back to park.
 - **The civic quarter** (the owner's call, the build-out plan's first
   section: City Hall, the police headquarters and the courthouse at
   Westlake Park's south end, facing Uptown across the avenue) is planned in
@@ -197,11 +220,11 @@ keep it up to date when what it describes changes.
     `flagLift()`, taken in between) with the honour guard at the pole round
     each (`ceremony` in `CIVIC_IDLE`, `flagCeremony()`); `?bench` views
     `civic` and `civic-high`, `BLEND_VIEWS` `civic`.
-- **The north side** (the owner's call): the stadium and the kart park
+- **The north side** (the owner's call): the stadium (since removed, above) and the kart park
   moving north of the ring highway and Westlake Park's paths, kerbs, low
   walls and gardens, planned in `docs/north-plan.md` in three stages, each
   with the owner's sign-off; keep it up to date. Stage 1 (the stadium
-  north, above), stage 2 (the kart park north, with its facility, below)
+  north, above; removed 2026-11-22), stage 2 (the kart park north, with its facility, below)
   and stage 3 (the park's walks, walls and gardens) are built:
   - `gardens.ts` (DOM-free, tested in `tests/gardens.test.ts`): the main
     walks (`MAIN_WALKS`: the ring walk, the lake loop, the Mall) paved with

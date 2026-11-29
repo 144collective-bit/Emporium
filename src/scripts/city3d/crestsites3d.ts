@@ -3,8 +3,7 @@
  * (crestmont3d.ts `register()`), as sites: the grand hotel (its pink storeys and tower, white cornices, balconies,
  * the porte-cochère, the drive round its fountain, its name in script on the roof, the pool garden with cabanas), the
  * civic hall (white, a colonnade, the tower and its tiled dome, the park in front with its walk and fountains), the
- * country club (the clubhouse under red tiles, its terrace and cart shed, the carts; six holes laid on the ground:
- * tee boxes, fairways, fringes, greens with their flags, bunkers), the overlook (paving, a stone balustrade where the
+ * overlook (paving, a stone balustrade where the
  * ground falls away, benches, coin viewers, lamps) and the reservoir (its dams, its fence, the valve tower; the water
  * on the main thread, the city's water shader).
  */
@@ -13,16 +12,20 @@ import { Batch, canvasTex, lit, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { waterMat } from './world';
 import { heightAt } from './terrain';
-import { CIVIC, CLUB, FAIRWAY, FENCE, FRINGE, GREEN_R, BUNKER_R, HOLES, HOTEL, HOTEL_NAME, OVERLOOK, RESERVOIR, SLAB_Y, TEE, bunkersOf, flagOf, type Hole } from './crestsites';
-import { WINDOW, hip, poolOf } from './estates3d';
+import { drawnAt } from './drawn';
+import { OVERLOOK_PATH, lineMesh } from './crestdrape';
+import { meshGeometry } from './mansions3d';
+import { ASTERLY, ASTERLY_NAME, HIGHCREST_NAME, CIVIC, FENCE, HOTEL, HOTEL_NAME, OVERLOOK, RESERVOIR, SLAB_Y } from './crestsites';
+import { WINDOW, poolOf } from './estates3d';
 import { BULB, LED, PAVING, SPRAY, WATER, flat } from './mallkit';
 import { COVER } from './palette';
+import { UPLIGHT as UPLIGHT_AT, alongWall } from './crestnight';
+import { windowOf } from './estates3d';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
 
 const PINK = toon('#f2b8b0');
-const PINK_DEEP = toon('#e79a92');
 const WHITE = toon('#f6f3ec');
 const STONE = toon('#d9cfbb');
 const STONE_SHADE = toon('#c4b99f');
@@ -31,20 +34,78 @@ const DOME = toon('#2f7f9e');
 const GOLD = toon('#d9a94a');
 const WOOD = toon('#5a3a26');
 const IRON = toon('#1e1d22');
+const GLASS_RAIL = toon('#a9dcef');
 const CONCRETE = toon('#b9b4aa');
 const CONCRETE_TOP = toon('#cfcac0');
-const FAIR = toon('#6dbb55');
-const FRINGE_GREEN = toon('#5fa84b');
-const GREEN = toon('#82d46b');
-const TEE_GREEN = toon('#77c862');
-const SAND = toon('#ead9a2');
-const FLAG = toon('#e23b3b');
 const ISLAND = toon(COVER.planted);
 const CABANA = toon('#f4ead2');
 const STRIPE = toon('#2f7f9e');
-const CART = toon('#f1ede2');
-const CART_ROOF = toon('#2f6a3a');
 const LAMP = neon('#ffe2a8', 0.2, 1.3);
+/**
+ * The landmarks floodlit at night (the premium upgrade's Phase 1, "Glamorous"): their main walls warm a little (an
+ * emissive well under the bloom's threshold), the small uplights at their feet the only bright things
+ */
+const flood = (key: string, c: string, night = 0.26) => siteMat(key, lit(toon(c, { emissive: '#ffd2a0' }), 0, night));
+const PINK_LIT = flood('crest-flood-pink', '#f2b8b0');
+const PINK_DEEP_LIT = flood('crest-flood-pink-deep', '#e79a92');
+const WHITE_LIT = flood('crest-flood-white', '#f6f3ec', 0.22);
+const UPLIGHT = neon('#fff0d0', 0.1, 1.5);
+/** Uplights along the foot of each wall of a box (x0, z0, x1, z1) at `y`, out from it, but where `skip` says */
+function uplights(b: Batch, r: Rect, y: number, skip?: (x: number, z: number) => boolean) {
+  const [x0, z0, x1, z1] = r;
+  const o = UPLIGHT_AT.out;
+  for (const [a, c, n] of [
+    [[x0, z0], [x1, z0], [0, -1]],
+    [[x0, z1], [x1, z1], [0, 1]],
+    [[x0, z0], [x0, z1], [-1, 0]],
+    [[x1, z0], [x1, z1], [1, 0]],
+  ] as [Pt, Pt, Pt][])
+    for (const [x, z] of alongWall(a, c)) {
+      if (skip?.(x, z)) continue;
+      const [px, pz] = [x + n[0] * o, z + n[1] * o];
+      b.box(px - 0.06, y, pz - 0.06, 0.12, 0.05, 0.12, UPLIGHT);
+    }
+}
+
+/** THE ASTERLY's name, thin gold capitals on black, lit at night (the premium upgrade's Phase 4) */
+const ASTERLY_SIGN = siteMat(
+  'crest-asterly-name',
+  lit(
+    new THREE.MeshBasicMaterial({
+      map: canvasTex(512, 80, (c) => {
+        c.fillStyle = '#121216';
+        c.fillRect(0, 0, 512, 80);
+        c.fillStyle = '#e8c97e';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '300 46px "Didot", "Bodoni 72", Georgia, "Times New Roman", serif';
+        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '10px';
+        c.fillText(ASTERLY_NAME, 256, 42);
+      }),
+    }),
+    0.95,
+    1.2
+  )
+);
+/** Highcrest's name, cut in a bronze plaque on its marker stone by the overlook's way in */
+const HIGHCREST_SIGN = siteMat(
+  'crest-highcrest-name',
+  new THREE.MeshBasicMaterial({
+    map: canvasTex(256, 64, (c) => {
+      c.fillStyle = '#7a5a32';
+      c.fillRect(0, 0, 256, 64);
+      c.strokeStyle = '#c9a75a';
+      c.lineWidth = 3;
+      c.strokeRect(5, 5, 246, 54);
+      c.fillStyle = '#f0d9a0';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = '600 30px Georgia, "Times New Roman", serif';
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '6px';
+      c.fillText(HIGHCREST_NAME, 128, 34);
+    }),
+  })
+);
 
 /** The hotel's name in script, gold on deep teal, lit a little at night */
 const NAME_SIGN = siteMat(
@@ -76,7 +137,7 @@ function pane(b: Batch, x: number, z: number, n: Pt, w: number, y: number, h: nu
   b.add(new THREE.PlaneGeometry(w, h).translate(0, y + h / 2, 0).rotateY(Math.atan2(n[0], n[1])).translate(x + n[0] * 0.012, 0, z + n[1] * 0.012), m);
 }
 /** Windows round a box (x0..x1, z0..z1), a row a storey from `y0`, a window every `step` */
-function windowsRound(b: Batch, r: Rect, y0: number, floors: number, ground: number, upper: number, step = 1.7, skip?: (x: number, z: number, f: number) => boolean) {
+function windowsRound(b: Batch, r: Rect, y0: number, floors: number, ground: number, upper: number, step = 1.7, skip?: (x: number, z: number, f: number) => boolean, seed = '', low = false) {
   const [x0, z0, x1, z1] = r;
   for (let f = 0; f < floors; f++) {
     const y = y0 + (f === 0 ? 0.55 : ground + (f - 1) * upper + 0.4);
@@ -92,27 +153,13 @@ function windowsRound(b: Batch, r: Rect, y0: number, floors: number, ground: num
         const t = a + ((i + 0.5) * (c - a)) / k;
         const [x, z] = alongX ? [t, fixed] : [fixed, t];
         if (skip?.(x, z, f)) continue;
-        pane(b, x, z, n, 0.8, y, h);
+        pane(b, x, z, n, 0.8, y, h, seed ? windowOf(seed, x, y, z, low) : WINDOW);
       }
     }
   }
 }
-/** A flat shape laid on the ground (its vertices at the ground's height and `off` over it) */
-function drape(g: THREE.BufferGeometry, off: number) {
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)) + off);
-  g.computeVertexNormals();
-  return g;
-}
-/** A disc (or an ellipse) on the ground */
-const disc = (x: number, z: number, rx: number, rz: number, off: number, seg = 18) => drape(new THREE.CircleGeometry(1, seg).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(x, 0, z), off);
-/** A strip along a line on the ground, `w` either side, in pieces about a tile long */
-function strip(a: Pt, c: Pt, w: number, off: number) {
-  const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
-  const g = new THREE.PlaneGeometry(2 * w, L, 2, Math.max(1, Math.ceil(L))).rotateX(-Math.PI / 2);
-  g.rotateY(Math.atan2(c[0] - a[0], c[1] - a[1])).translate((a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2);
-  return drape(g, off);
-}
+/** A strip along a line on the ground, `w` either side: dense, on the grass as drawn (crestdrape.ts) */
+const strip = (a: Pt, c: Pt, w: number, off: number) => meshGeometry(lineMesh([a, c], w, off));
 
 export function registerSites(low: boolean, scene: THREE.Scene | null) {
   /* ---------- The grand hotel ---------- */
@@ -123,17 +170,18 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     const { ground, upper } = H.storey;
     const bodyTop = y0 + ground + (H.floors - 1) * upper;
     // The body: pink storeys over a white ground floor, a white cornice a storey, a parapet
-    box(b, H.body[0], y0, H.body[1], H.body[2], y0 + ground, H.body[3], WHITE);
-    box(b, H.body[0] + 0.05, y0 + ground, H.body[1] + 0.05, H.body[2] - 0.05, bodyTop, H.body[3] - 0.05, PINK);
+    box(b, H.body[0], y0, H.body[1], H.body[2], y0 + ground, H.body[3], WHITE_LIT);
+    box(b, H.body[0] + 0.05, y0 + ground, H.body[1] + 0.05, H.body[2] - 0.05, bodyTop, H.body[3] - 0.05, PINK_LIT);
     for (let f = 1; f < H.floors; f++) box(b, H.body[0] - 0.08, y0 + ground + (f - 1) * upper - 0.1, H.body[1] - 0.08, H.body[2] + 0.08, y0 + ground + (f - 1) * upper + 0.05, H.body[3] + 0.08, WHITE);
     box(b, H.body[0] - 0.12, bodyTop, H.body[1] - 0.12, H.body[2] + 0.12, bodyTop + 0.4, H.body[3] + 0.12, WHITE);
     const door = (x: number, z: number, f: number) => f === 0 && x < H.body[0] + 0.1 && z > H.porte[1] && z < H.porte[3];
-    windowsRound(b, H.body, y0, H.floors, ground, upper, 1.6, door);
+    windowsRound(b, H.body, y0, H.floors, ground, upper, 1.6, door, 'hotel', low);
+    uplights(b, H.body, y0, (x, z) => x < H.body[0] + 0.1 && z > H.porte[1] - 0.5 && z < H.porte[3] + 0.5);
     // The tower: two storeys more, deeper pink, its crown stepped in, the name on its front
     const T = H.tower;
     const towerTop = y0 + ground + (H.towerFloors - 1) * upper;
-    box(b, T[0], bodyTop, T[1], T[2], towerTop, T[3], PINK_DEEP);
-    windowsRound(b, T, y0, H.towerFloors, ground, upper, 1.6, (_x, _z, f) => f < H.floors);
+    box(b, T[0], bodyTop, T[1], T[2], towerTop, T[3], PINK_DEEP_LIT);
+    windowsRound(b, T, y0, H.towerFloors, ground, upper, 1.6, (_x, _z, f) => f < H.floors, 'hotel-tower', low);
     box(b, T[0] - 0.15, towerTop, T[1] - 0.15, T[2] + 0.15, towerTop + 0.3, T[3] + 0.15, WHITE);
     box(b, T[0] + 0.8, towerTop + 0.3, T[1] + 0.8, T[2] - 0.8, towerTop + 0.8, T[3] - 0.8, PINK);
     cyl(b, 0.08, 0.6, (T[0] + T[2]) / 2, towerTop + 0.8, (T[1] + T[3]) / 2, GOLD, 6);
@@ -194,20 +242,22 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     const [hx0, hz0, hx1, hz1] = C.hall;
     // The hall on its plinth, a cornice and parapet; tall windows
     box(b, hx0 - 0.4, y0, hz0 - 0.4, hx1 + 0.4, y0 + 0.35, hz1 + 0.4, STONE);
-    box(b, hx0, y0 + 0.35, hz0, hx1, top, hz1, WHITE);
+    box(b, hx0, y0 + 0.35, hz0, hx1, top, hz1, WHITE_LIT);
     box(b, hx0 - 0.15, top, hz0 - 0.15, hx1 + 0.15, top + 0.5, hz1 + 0.15, STONE_SHADE);
     const axis = (hx0 + hx1) / 2;
-    windowsRound(b, C.hall, y0 + 0.35, 2, ground, upper, 1.7, (x, z, f) => f === 0 && Math.abs(x - axis) < 1.2 && z > hz1 - 0.1);
+    windowsRound(b, C.hall, y0 + 0.35, 2, ground, upper, 1.7, (x, z, f) => f === 0 && Math.abs(x - axis) < 1.2 && z > hz1 - 0.1, 'civic', low);
+    // (its uplights on the plinth, none in front under the colonnade)
+    uplights(b, [hx0 - 0.4, hz0 - 0.4, hx1 + 0.4, hz1 + 0.4], y0 + 0.35, (_x, z) => z > hz1);
     pane(b, axis, hz1, [0, 1], 1.8, y0 + 0.35, 2.3, WOOD);
     // The colonnade along its front: columns under an entablature, steps
     const cz = C.colonnade.z;
-    for (let i = 0; i < C.colonnade.n; i++) cyl(b, 0.2, ground + upper - 0.4, hx0 + 0.8 + (i * (hx1 - hx0 - 1.6)) / (C.colonnade.n - 1), y0 + 0.35, cz, WHITE, 12);
+    for (let i = 0; i < C.colonnade.n; i++) cyl(b, 0.2, ground + upper - 0.4, hx0 + 0.8 + (i * (hx1 - hx0 - 1.6)) / (C.colonnade.n - 1), y0 + 0.35, cz, WHITE_LIT, 12);
     box(b, hx0 + 0.3, top - 0.05, hz1, hx1 - 0.3, top + 0.45, cz + 0.4, WHITE);
     box(b, hx0 + 0.3, y0, hz1, hx1 - 0.3, y0 + 0.35, cz + 0.7, STONE);
     // The tower, a drum and the tiled dome, a gold finial
     const [tx0, tz0, tx1, tz1] = C.tower;
     const [tcx, tcz] = [(tx0 + tx1) / 2, (tz0 + tz1) / 2];
-    box(b, tx0, top, tz0, tx1, y0 + C.towerTop, tz1, WHITE);
+    box(b, tx0, top, tz0, tx1, y0 + C.towerTop, tz1, WHITE_LIT);
     box(b, tx0 - 0.15, y0 + C.towerTop - 0.3, tz0 - 0.15, tx1 + 0.15, y0 + C.towerTop, tz1 + 0.15, STONE_SHADE);
     for (const [n, x, z] of [[[0, 1], tcx, tz1], [[0, -1], tcx, tz0], [[1, 0], tx1, tcz], [[-1, 0], tx0, tcz]] as [Pt, number, number][]) pane(b, x, z, n, 1, top + 1, 2.2, WINDOW);
     cyl(b, C.dome * 0.95, 0.6, tcx, y0 + C.towerTop, tcz, WHITE, 20);
@@ -236,50 +286,7 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     p.build(into, { cast: false, receive: true });
   });
 
-  /* ---------- The country club ---------- */
-  const K = CLUB;
-  site('crestmont clubhouse', [K.pad[0] - 1, K.pad[1] - 1, K.pad[2] + 1, K.pad[3] + 1], (into) => {
-    const b = new Batch();
-    const y0 = K.y;
-    const { ground, upper } = K.storey;
-    const top = y0 + ground + upper;
-    box(b, K.house[0], y0, K.house[1], K.house[2], top, K.house[3], WHITE);
-    windowsRound(b, K.house, y0, 2, ground, upper, 1.7);
-    // (hip() takes its front (v0) before its back (v1): here, the house's south side and north side)
-    const [r, soffit] = hip(K.house[0], K.house[3], K.house[2], K.house[1], top, 1.3, 0.4);
-    b.add(r, TILE);
-    b.add(soffit, WOOD);
-    // (the terrace in front: tables under umbrellas, near)
-    b.detail(() => {
-      for (let x = K.terrace[0] + 1.5; x < K.terrace[2] - 1; x += 3.2) {
-        cyl(b, 0.35, 0.05, x, y0 + 0.7, (K.terrace[1] + K.terrace[3]) / 2, WHITE, 10);
-        cyl(b, 0.04, 0.7, x, y0, (K.terrace[1] + K.terrace[3]) / 2, IRON, 5, 0.04, true);
-        b.add(new THREE.ConeGeometry(1, 0.35, 8, 1, true).translate(x, y0 + 2.3, (K.terrace[1] + K.terrace[3]) / 2), CART_ROOF);
-        cyl(b, 0.02, 1.6, x, y0 + 0.75, (K.terrace[1] + K.terrace[3]) / 2, IRON, 4, 0.02, true);
-      }
-    });
-    // The cart shed: a green roof on posts; the carts
-    const S = K.shed;
-    box(b, S[0], y0 + 2.2, S[1], S[2], y0 + 2.4, S[3], CART_ROOF);
-    for (const [x, z] of [[S[0], S[1]], [S[2], S[1]], [S[0], S[3]], [S[2], S[3]]]) box(b, x - 0.08, y0, z - 0.08, x + 0.08, y0 + 2.2, z + 0.08, WOOD);
-    for (const [x, z] of K.carts) {
-      box(b, x - 0.45, y0 + 0.2, z - 0.85, x + 0.45, y0 + 0.6, z + 0.85, CART);
-      box(b, x - 0.45, y0 + 1.4, z - 0.6, x + 0.45, y0 + 1.48, z + 0.85, CART_ROOF);
-      for (const dz of [-0.55, 0.8]) for (const dx of [-0.42, 0.42]) box(b, x + dx - 0.02, y0 + 0.6, z + dz - 0.02, x + dx + 0.02, y0 + 1.4, z + dz + 0.02, IRON);
-      for (const dz of [-0.6, 0.6]) for (const dx of [-0.45, 0.45]) cyl(b, 0.18, 0.12, x + dx * 1.05, y0 + 0.18, z + dz, IRON, 8);
-    }
-    b.build(into, { cast: true, receive: true });
-    const p = new Batch();
-    flat(p, K.terrace[0], K.terrace[1], K.terrace[2], K.terrace[3], y0 + 0.02, PAVING, 8);
-    flat(p, K.house[0] - 1, K.terrace[3], K.house[2] + 1, K.pad[3] - 0.5, y0 + 0.015, PAVING, 8);
-    p.build(into, { cast: false, receive: true });
-  });
-  // The holes, a site each
-  for (const h of HOLES) {
-    const xs = [h.tee[0], h.green[0]];
-    const zs = [h.tee[1], h.green[1]];
-    site(`crestmont hole ${h.n}`, [Math.min(...xs) - 8, Math.min(...zs) - 8, Math.max(...xs) + 8, Math.max(...zs) + 8], (into) => drawHole(h, into, low));
-  }
+  // (the country club and its six holes were here till they were retired: docs/golf-plan.md Phase 4)
 
   /* ---------- The overlook ---------- */
   const O = OVERLOOK;
@@ -297,9 +304,13 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
         const [sx, sz, ex, ez] = [ax + (bx - ax) * u0, az + (bz - az) * u0, ax + (bx - ax) * u1, az + (bz - az) * u1];
         const [mx, mz] = [(sx + ex) / 2, (sz + ez) / 2];
         if (Math.hypot(mx - pb[0], mz - pb[1]) < 1.6) continue;
+        // (and open to THE ASTERLY's bridge: Phase 4)
+        const g = ASTERLY.bridge;
+        if (mx > g[0] - 0.3 && mx < g[2] + 0.3 && mz > g[1] - 0.6 && mz < g[3] + 0.6) continue;
         const out = heightAt(mx + n[0] * 2, mz + n[1] * 2) - y;
         const [lx0, lz0, lx1, lz1] = [Math.min(sx, ex) - (n[0] ? 0.15 : 0), Math.min(sz, ez) - (n[1] ? 0.15 : 0), Math.max(sx, ex) + (n[0] ? 0.15 : 0), Math.max(sz, ez) + (n[1] ? 0.15 : 0)];
-        if (out > 0.4) box(b, lx0, y - 0.3, lz0, lx1, y + Math.min(2.2, out + 0.2), lz1, STONE_SHADE);
+        // (a retaining wall topped just over the ground it holds back, not standing proud of the bank)
+        if (out > 0.4) box(b, lx0, y - 0.3, lz0, lx1, Math.max(y + 0.45, drawnAt(mx + n[0] * 0.45, mz + n[1] * 0.45) + 0.28), lz1, STONE_SHADE);
         else {
           box(b, lx0, y - 0.4, lz0, lx1, y + 0.2, lz1, STONE);
           box(b, lx0, y + 0.85, lz0, lx1, y + 1.0, lz1, STONE);
@@ -334,25 +345,119 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     b.build(into, { cast: true, receive: true });
     const p = new Batch();
     flat(p, x0, z0, x1, z1, y + 0.02, PAVING, 8);
-    p.add(strip(pa, pb, 1.1, 0.08), STONE);
+    p.add(strip(pa, pb, OVERLOOK_PATH.half, OVERLOOK_PATH.lift), STONE);
     p.build(into, { cast: false, receive: true });
   });
+
+  /* ---------- THE ASTERLY on Highcrest (the premium upgrade's Phase 4) ---------- */
+  const A = ASTERLY;
+  const all: Rect = [Math.min(A.body[0], A.bridge[0]), Math.min(A.body[1], A.terrace[1], A.bridge[1]), Math.max(A.body[2], A.terrace[2]), Math.max(A.body[3], A.terrace[3], A.bridge[3])];
+  site('crestmont asterly', [all[0] - 2, all[1] - 2, all[2] + 2, all[3] + 2], (into) => {
+    const b = new Batch();
+    const y = A.y;
+    const [x0, z0, x1, z1] = A.body;
+    const [tx0, tz0, tx1, tz1] = A.terrace;
+    const top = y + A.h;
+    // The legs: slim white steel columns from under the floor down into the slope, a grid under the body and terrace
+    const leg = (x: number, z: number) => {
+      const g = Math.min(heightAt(x, z), drawnAt(x, z)) - 0.3;
+      if (y - 0.35 - g > 0.05) cyl(b, 0.12, y - 0.35 - g, x, g, z, WHITE, 8);
+    };
+    for (const [a0, b0, a1, b1] of [A.body, A.terrace])
+      for (let x = a0 + 0.6; x <= a1 - 0.5; x += (a1 - a0 - 1.2) / Math.max(1, Math.round((a1 - a0 - 1.2) / 3.2))) for (let z = b0 + 0.5; z <= b1 - 0.4; z += Math.max(1, (b1 - b0 - 1) / Math.max(1, Math.round((b1 - b0 - 1) / 3.2)))) leg(x, z);
+    // The floor slab, the terrace's deck, the bridge
+    box(b, x0 - 0.1, y - 0.35, z0 - 0.1, x1 + 0.1, y, z1 + 0.1, WHITE);
+    box(b, tx0, y - 0.3, tz0, tx1, y - 0.02, tz1, WHITE);
+    b.add(new THREE.PlaneGeometry(tx1 - tx0 - 0.1, tz1 - tz0 - 0.1).rotateX(-Math.PI / 2).translate((tx0 + tx1) / 2, y, (tz0 + tz1) / 2), WOOD);
+    const [gx0, gz0, gx1, gz1] = A.bridge;
+    box(b, gx0, y - 0.25, gz0, gx1, y - 0.02, gz1, STONE);
+    for (const x of [gx0, gx1 - 0.05]) box(b, x, y, gz0 + 0.2, x + 0.05, y + 1.0, gz1, GLASS_RAIL);
+    // The pavilion: glass all round between slim white mullions, warm at night, the roof slab overhanging, its edge lit
+    const glass = (ax: number, az: number, bx: number, bz: number, n: Pt) => {
+      const L = Math.hypot(bx - ax, bz - az);
+      const k = Math.max(1, Math.round(L / 1.6));
+      for (let i = 0; i < k; i++) {
+        const t = (i + 0.5) / k;
+        const [x, z] = [ax + (bx - ax) * t, az + (bz - az) * t];
+        // (its door, on the side facing the overlook, at the bridge)
+        if (n[1] === -A.out && Math.abs(x - (gx0 + gx1) / 2) < 0.9) {
+          pane(b, x, z, n, 1.2, y, 2.3, IRON);
+          continue;
+        }
+        pane(b, x, z, n, L / k - 0.12, y + 0.1, A.h - 0.3, windowOf('asterly', x, y, z, low));
+      }
+      for (let i = 0; i <= k; i++) {
+        const [x, z] = [ax + ((bx - ax) * i) / k, az + ((bz - az) * i) / k];
+        box(b, x - 0.05, y, z - 0.05, x + 0.05, top, z + 0.05, WHITE);
+      }
+    };
+    glass(x0, z0, x1, z0, [0, -1]);
+    glass(x0, z1, x1, z1, [0, 1]);
+    glass(x0, z0, x0, z1, [-1, 0]);
+    glass(x1, z0, x1, z1, [1, 0]);
+    box(b, x0 + 0.05, y, z0 + 0.05, x1 - 0.05, y + 0.08, z1 - 0.05, WOOD);
+    box(b, x0 - 0.7, top, z0 - 0.7, x1 + 0.7, top + A.roof, z1 + 0.7, WHITE);
+    box(b, x0 - 0.72, top + 0.08, z0 - 0.72, x1 + 0.72, top + 0.14, z0 - 0.7, LED);
+    box(b, x0 - 0.72, top + 0.08, z1 + 0.7, x1 + 0.72, top + 0.14, z1 + 0.72, LED);
+    // Its name on the roof's edge over the door, facing the overlook
+    const nz = A.out > 0 ? z0 - 0.72 : z1 + 0.72;
+    b.add(new THREE.PlaneGeometry(4.2, 0.55).rotateY(A.out > 0 ? Math.PI : 0).translate((x0 + x1) / 2, top + A.roof + 0.45, nz - A.out * 0.01), ASTERLY_SIGN);
+    box(b, (x0 + x1) / 2 - 2.2, top + A.roof, nz - 0.06, (x0 + x1) / 2 + 2.2, top + A.roof + 0.75, nz + 0.06, IRON);
+    // The terrace: a glass balustrade round its three open sides, its tables, each with a candle and a parasol furled
+    for (const [a, c, d, e] of [
+      [tx0, tz0, tx0 + 0.05, tz1],
+      [tx1 - 0.05, tz0, tx1, tz1],
+      A.out > 0 ? [tx0, tz1 - 0.05, tx1, tz1] : [tx0, tz0, tx1, tz0 + 0.05],
+    ])
+      box(b, a, y, c, d, y + 1.05, e, GLASS_RAIL);
+    b.detail(() => {
+      const tz = (tz0 + tz1) / 2;
+      for (let x = tx0 + 1.3; x < tx1 - 1; x += 2.4) {
+        cyl(b, 0.42, 0.05, x, y + 0.72, tz, WHITE, 10);
+        cyl(b, 0.05, 0.72, x, y, tz, IRON, 5);
+        for (const s of [-1, 1]) box(b, x + s * 0.7 - 0.2, y + 0.44, tz - 0.2, x + s * 0.7 + 0.2, y + 0.49, tz + 0.2, IRON);
+        b.add(new THREE.SphereGeometry(0.05, 6, 4).translate(x, y + 0.82, tz), LAMP);
+      }
+    });
+    b.build(into, { cast: true, receive: true });
+  });
+  /* ---------- Highcrest's marker at the overlook's way in ---------- */
+  {
+    const [pa, pb] = OVERLOOK.path;
+    const [dx, dz] = [pb[0] - pa[0], pb[1] - pa[1]];
+    const l = Math.hypot(dx, dz) || 1;
+    const [nx, nz] = [-dz / l, dx / l];
+    const [mx, mz] = [pb[0] + nx * 1.9, pb[1] + nz * 1.9];
+    site('crestmont highcrest', [mx - 2, mz - 2, mx + 2, mz + 2], (into) => {
+      const b = new Batch();
+      const g = Math.min(heightAt(mx, mz), drawnAt(mx, mz));
+      const turn = Math.atan2(dx, dz);
+      b.add(new THREE.BoxGeometry(1.6, 1.1, 0.35).translate(0, 0.55, 0).rotateY(turn).translate(mx, g - 0.1, mz), STONE);
+      b.add(new THREE.BoxGeometry(1.7, 0.1, 0.42).translate(0, 1.05, 0).rotateY(turn).translate(mx, g - 0.1, mz), STONE_SHADE);
+      // (its name cut in a bronze plaque on its face to the road)
+      b.add(new THREE.PlaneGeometry(1.3, 0.34).translate(0, 0.6, -0.18).rotateY(turn + Math.PI).translate(mx, g - 0.1, mz), HIGHCREST_SIGN);
+      b.build(into, { cast: true, receive: true });
+    });
+  }
 
   /* ---------- The reservoir: the dams, the fence, the valve tower ---------- */
   const R = RESERVOIR;
   site('crestmont reservoir', [FENCE[0] - 4, FENCE[1] - 4, FENCE[2] + 4, FENCE[3] + 4], (into) => {
     const b = new Batch();
     const [x0, z0, x1, z1] = R.rect;
-    const crest = R.y + 0.5;
-    const dam = (r: Rect) => {
-      const lo = Math.min(heightAt(r[0], r[1]), heightAt(r[2], r[1]), heightAt(r[0], r[3]), heightAt(r[2], r[3]), R.floor) - 0.8;
-      box(b, r[0], lo, r[1], r[2], crest, r[3], CONCRETE);
-      box(b, r[0] - 0.02, crest, r[1] - 0.02, r[2] + 0.02, crest + 0.06, r[3] + 0.02, CONCRETE_TOP);
-    };
-    if (R.dams.e) dam([x1, R.water[1], x1 + R.dam, R.water[3] + (R.dams.s ? R.dam : 0)]);
-    if (R.dams.w) dam([x0 - R.dam, R.water[1], x0, R.water[3]]);
-    if (R.dams.s) dam([R.water[0], z1, x1, z1 + R.dam]);
-    if (R.dams.n) dam([R.water[0], z0 - R.dam, R.water[2], z0]);
+    const crest = R.crest;
+    // The coping round the basin: stone from under the floor to a little over the apron, the water just under it
+    // (the owner's call, 2026-11-19: the water held in a stone-edged basin, not spread up its banks)
+    const c = R.coping / 2;
+    for (const r of [
+      [x0 - c, z0 - c, x1 + c, z0 + c],
+      [x0 - c, z1 - c, x1 + c, z1 + c],
+      [x0 - c, z0 + c, x0 + c, z1 - c],
+      [x1 - c, z0 + c, x1 + c, z1 - c],
+    ] as Rect[]) {
+      box(b, r[0], R.floor - 0.15, r[1], r[2], crest + 0.1, r[3], CONCRETE);
+      box(b, r[0] - 0.03, crest + 0.1, r[1] - 0.03, r[2] + 0.03, crest + 0.16, r[3] + 0.03, CONCRETE_TOP);
+    }
     // The valve tower: concrete from the floor, a little roof
     const { x, z, r, h } = R.tower;
     cyl(b, r, R.y + h - R.floor, x, R.floor, z, CONCRETE, 16);
@@ -360,10 +465,8 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     b.add(new THREE.ConeGeometry(r + 0.2, 0.7, 16).translate(x, R.y + h + 0.6, z), TILE);
     // The fence: iron posts and two rails, following the ground (on a dam, its crest)
     const [fx0, fz0, fx1, fz1] = FENCE;
-    const ground = (px: number, pz: number) => {
-      const onDam = (R.dams.e && px > x1 - 0.1) || (R.dams.s && pz > z1 - 0.1) || (R.dams.w && px < x0 + 0.1) || (R.dams.n && pz < z0 + 0.1);
-      return onDam ? crest : heightAt(px, pz);
-    };
+    // (on the ground as it's drawn: the apron, or the bank eased past it)
+    const ground = (px: number, pz: number) => drawnAt(px, pz);
     for (const [ax, az, bx, bz] of [[fx0, fz0, fx1, fz0], [fx0, fz1, fx1, fz1], [fx0, fz0, fx0, fz1], [fx1, fz0, fx1, fz1]]) {
       const L = Math.hypot(bx - ax, bz - az);
       const k = Math.max(1, Math.round(L / 2));
@@ -382,39 +485,11 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
   });
   // The water itself, on the main thread (the city's water shader)
   if (scene) {
-    const [a, c, e, d] = R.water;
+    // (the basin only: its coping all round)
+    const [a, c, e, d] = R.rect;
     const water = new THREE.Mesh(new THREE.PlaneGeometry(e - a, d - c).rotateX(-Math.PI / 2).translate((a + e) / 2, R.y, (c + d) / 2), waterMat);
     water.name = 'crestmont reservoir water';
     scene.add(water);
   }
 }
 
-/** A hole: its tee box, the fairway, the fringe and green with its flag, the bunkers, all laid on the ground */
-function drawHole(h: Hole, into: THREE.Object3D, low: boolean) {
-  const b = new Batch();
-  const [dx, dz] = [h.green[0] - h.tee[0], h.green[1] - h.tee[1]];
-  const L = Math.hypot(dx, dz);
-  const [ux, uz] = [dx / L, dz / L];
-  // (the fairway from just past the tee to the fringe's edge)
-  const start: Pt = [h.tee[0] + ux * 3, h.tee[1] + uz * 3];
-  const end: Pt = [h.green[0] - ux * (FRINGE - 0.4), h.green[1] - uz * (FRINGE - 0.4)];
-  b.add(strip(start, end, FAIRWAY, 0.1), FAIR);
-  const tee = new THREE.PlaneGeometry(TEE.half[0] * 2, TEE.half[1] * 2).rotateX(-Math.PI / 2).rotateY(Math.atan2(ux, uz)).translate(h.tee[0], 0, h.tee[1]);
-  b.add(drape(tee, 0.12), TEE_GREEN);
-  b.add(disc(h.green[0], h.green[1], FRINGE, FRINGE, 0.12), FRINGE_GREEN);
-  b.add(disc(h.green[0], h.green[1], GREEN_R, GREEN_R, 0.14), GREEN);
-  for (const [x, z] of bunkersOf(h)) b.add(disc(x, z, BUNKER_R, BUNKER_R * 0.75, 0.13, 14), SAND);
-  // The flag, the tee's markers
-  const [fx, fz] = flagOf(h);
-  const gy = heightAt(fx, fz);
-  b.add(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5).translate(fx, gy + 1.1, fz), WHITE);
-  b.add(new THREE.BoxGeometry(0.02, 0.4, 0.6).translate(fx, gy + 2.0, fz + 0.3), FLAG);
-  if (!low)
-    b.detail(() => {
-      for (const s of [-1, 1]) {
-        const [mx, mz] = [h.tee[0] + -uz * s * 1.2, h.tee[1] + ux * s * 1.2];
-        b.add(new THREE.SphereGeometry(0.1, 6, 4).translate(mx, heightAt(mx, mz) + 0.2, mz), WHITE);
-      }
-    });
-  b.build(into, { cast: false, receive: true });
-}

@@ -4,6 +4,9 @@
  * merges static geometry into a few draw calls.
  */
 import * as THREE from 'three';
+import { scopedKey, texScope } from './texscope';
+import { sharedGpu } from './gputier';
+import type { TexSources } from './texsource';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ---------- Layers ---------- */
@@ -41,7 +44,10 @@ export function isMoving(o: THREE.Object3D) {
  * the ink pre-pass. Without one, the outlines of whatever is behind the sign
  * get drawn across it.
  */
+/** Every cut-out sign made (`occlude()`): on phones the small ones are hidden far off (lod.ts `updateLods()` takes them) */
+export const OCCLUDED: THREE.Mesh[] = [];
 export function occlude(mesh: THREE.Mesh, map: THREE.Texture) {
+  OCCLUDED.push(mesh);
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { map: { value: map } },
@@ -375,9 +381,16 @@ export function canvasTex(w: number, h: number, draw: Draw): THREE.CanvasTexture
   const made = BUILT?.[key];
   if (made) return builtTexture(made, () => paint(w, h, draw));
   const c = paint(w, h, draw);
-  if (BAKING) BAKING.push({ key, canvas: c, src: draw.toString().slice(0, 160) });
-  // (painted though it could have been made at build time: a district's, painted after the boot; perf.ts counts them)
-  return tagged(canvasTexOf(c), 'unbaked', key);
+  sources.painted++;
+  if (BAKING) BAKING.push({ key, canvas: c, src: draw.toString().slice(0, 160), scope: texScope() });
+  return named(canvasTexOf(c), draw);
+}
+/** Under ?fps or ?bench a painted texture carries the start of what drew it, for `textureRows()` (perf.ts) */
+let nameTex: boolean | undefined;
+function named(t: THREE.CanvasTexture, draw: Draw) {
+  nameTex ??= !NO_DOM && /[?&](fps|bench)\b/.test(location.search);
+  if (nameTex) t.name = draw.toString().replace(/\s+/g, ' ').slice(0, 90);
+  return t;
 }
 
 /**
@@ -386,17 +399,63 @@ export function canvasTex(w: number, h: number, draw: Draw): THREE.CanvasTexture
  */
 export function liveTex(w: number, h: number, draw: Draw): THREE.CanvasTexture {
   if (NO_DOM) return canvasTex(w, h, draw);
-  return tagged(canvasTexOf(paint(w, h, draw)), 'live', `${w}x${h}`);
+  sources.painted++;
+  return named(canvasTexOf(paint(w, h, draw)), draw);
 }
-/** How a canvas texture was made, for the texture breakdown (perf.ts `textureRows()`): live, or bakeable but painted */
-function tagged(t: THREE.CanvasTexture, made: 'live' | 'unbaked', key: string) {
-  t.userData.made = made;
-  t.userData.key = key;
-  return t;
+
+/** The graphics' name as WebGL gives it ('' when hidden) */
+export function glName(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  try {
+    const plain = String(gl.getParameter(gl.RENDERER) ?? '');
+    if (plain && !/^webkit webgl$/i.test(plain)) return plain;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? '') : '';
+  } catch {
+    return '';
+  }
+}
+/**
+ * The page has none of the build's textures (a build that skipped the bake): on graphics built into the processor
+ * (gputier.ts), the big ones are painted half size, as on phones. Painted, each holds four bytes a pixel, about four
+ * times the build's compressed ones: the whole city's that way was a quarter of a GB on a Ryzen laptop
+ * (docs/stability-plan.md). Asked before the city's renderer exists (the modules paint as they load), so the
+ * graphics' name comes from a throwaway context, let go at once. Not with ?textures=0 (painting on purpose, to compare).
+ */
+let halfPaint: boolean | undefined;
+/** Whether this browser paints a big canvas texture at half size (phones and weak graphics: `paint()`) */
+export function paintsHalf() {
+  if (halfPaint !== undefined) return halfPaint;
+  halfPaint = HALF_TEX;
+  if (!halfPaint && !BAKING && !BUILT && !/[?&](textures=0|fight|district)\b/.test(location.search)) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+      if (gl) {
+        halfPaint = sharedGpu(glName(gl));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    } catch {
+      // (no answer: full size, as before)
+    }
+  }
+  return halfPaint;
+}
+
+const sources = { built: {} as Record<string, number>, fellBack: 0, painted: 0 };
+export const texSources = (): TexSources => ({ onPage: !!BUILT, built: { ...sources.built }, fellBack: sources.fellBack, painted: sources.painted, half: !!halfPaint });
+/** The GPU format a texture from the build was transcoded to, in a word */
+function formatName(f: number) {
+  if (f === THREE.RGBA_BPTC_Format) return 'BC7';
+  if (f === THREE.RGBA_S3TC_DXT5_Format) return 'BC3';
+  if (f === THREE.RGBA_S3TC_DXT1_Format || f === THREE.RGB_S3TC_DXT1_Format) return 'BC1';
+  if (f === THREE.RGB_ETC2_Format || f === THREE.RGBA_ETC2_EAC_Format) return 'ETC2';
+  if (f === THREE.RGB_ETC1_Format) return 'ETC1';
+  if (f === THREE.RGBA_ASTC_4x4_Format) return 'ASTC';
+  if (f === THREE.RGB_PVRTC_4BPPV1_Format || f === THREE.RGBA_PVRTC_4BPPV1_Format) return 'PVRTC';
+  return f === THREE.RGBAFormat ? 'uncompressed' : String(f);
 }
 
 function paint(w: number, h: number, draw: Draw) {
-  const k = HALF_TEX && w * h >= BIG_TEX ? 0.5 : 1;
+  const k = paintsHalf() && w * h >= BIG_TEX ? 0.5 : 1;
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * k));
   c.height = Math.max(1, Math.round(h * k));
@@ -427,7 +486,7 @@ export interface BuiltTex {
   avg: [number, number, number, number];
 }
 /** ?bake-textures: the build's own run, recording what's painted (each texture's key and canvas) */
-const BAKING: { key: string; canvas: HTMLCanvasElement; src: string }[] | null =
+const BAKING: { key: string; canvas: HTMLCanvasElement; src: string; scope: string }[] | null =
   !NO_DOM && /[?&]bake-textures\b/.test(location.search) ? ((globalThis as { __texBake?: unknown[] }).__texBake = []) as never : null;
 /**
  * ?bake-textures: the boot is done (index.ts, as the loader goes). The bake keeps only what was painted by now
@@ -463,32 +522,12 @@ const BUILT: Record<string, BuiltTex> | null = (() => {
  * (the boot paints in the same order every time). The build keeps only the keys that came out the same
  * with two different saves and clocks, so a key always stands for the same picture.
  */
-const texCounts = new Map<string, number>();
-/** The district whose textures are being painted (`texScope()`), or null for the boot's and the rest */
-let scope: string | null = null;
-/**
- * Paint `fn`'s textures under a scope of their own (districts.ts, round a district's `register()`): their keys start
- * with it and count within it, so they're the same however the districts' loading interleaves with the rest of the
- * city (a district arrives when the player comes near it). That's what lets the bake make them too (the stability
- * plan's Phase 4): the boot's keys count in its fixed order; a district's within the district
- */
-export function texScope<T>(id: string, fn: () => T): T {
-  const was = scope;
-  scope = id;
-  try {
-    return fn();
-  } finally {
-    scope = was;
-  }
-}
 function texKey(w: number, h: number, draw: Draw) {
   const src = draw.toString();
   let x = 2166136261;
   for (let i = 0; i < src.length; i++) x = Math.imul(x ^ src.charCodeAt(i), 16777619);
-  const base = `${scope ? `${scope}:` : ''}${(x >>> 0).toString(36)}-${w}x${h}`;
-  const n = texCounts.get(base) ?? 0;
-  texCounts.set(base, n + 1);
-  return `${base}-${n}`;
+  // (counted within the site being built, if any: texscope.ts)
+  return scopedKey(`${(x >>> 0).toString(36)}-${w}x${h}`);
 }
 
 /** One made at build time: the texture standing in for it, and its painted fallback */
@@ -542,7 +581,10 @@ async function fill({ tex, made, paint, ready }: Waiting) {
     tex.image = k.image;
     tex.minFilter = k.minFilter;
     tex.colorSpace = THREE.SRGBColorSpace;
+    const f = formatName(k.format);
+    sources.built[f] = (sources.built[f] ?? 0) + 1;
   } catch {
+    sources.fellBack++;
     // (the canvas, as if it had never been made at build time)
     const c = paint();
     (tex as unknown as { isCompressedTexture: boolean }).isCompressedTexture = false;
@@ -757,6 +799,135 @@ function ensureUv(g: THREE.BufferGeometry) {
  */
 export type Lod = 'all' | 'near' | 'far';
 
+/**
+ * The ground the city's fixed geometry stands on, where it isn't flat (the south's rolling ground, southground.ts:
+ * docs/south-plan.md Phase 1c): set once at the start (index.ts, on the main thread and in the site worker alike).
+ * `Batch.build()` lifts every vertex inside `rect` by `lift(x, z)`, its faces first split so no edge runs longer than
+ * `LIFT_EDGE` along the ground (so a big slab or a long wall follows the slope); everything else is left as it was.
+ */
+let groundLift: { lift: (x: number, z: number) => number; rect: readonly [number, number, number, number] } | null = null;
+export function setGroundLift(lift: (x: number, z: number) => number, rect: readonly [number, number, number, number]) {
+  groundLift = { lift, rect };
+}
+/** The longest an edge may run along the ground once lifted (the south's ground bends by under a centimetre in it) */
+export const LIFT_EDGE = 5;
+/**
+ * A geometry lifted onto the ground: the faces that reach onto the lifted ground split till no edge is longer than
+ * `LIFT_EDGE` across x and z, then each of their corners raised by the lift under it; the rest of it kept as it was,
+ * its corners still shared (the lift is 0 off the ground's rect, so they'd only be split into more of the same flat
+ * faces: a batch that's mostly elsewhere, the city's ground for one, isn't split or unshared whole). The same geometry
+ * where none of it is on the lifted ground.
+ */
+function liftOnto(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!groundLift) return g;
+  const [rx0, rz0, rx1, rz1] = groundLift.rect;
+  g.computeBoundingBox();
+  const bb = g.boundingBox!;
+  if (bb.max.x <= rx0 || bb.min.x >= rx1 || bb.max.z <= rz0 || bb.min.z >= rz1) return g;
+  const pos = g.getAttribute('position');
+  const index = g.index;
+  const tris = Math.floor((index ? index.count : pos.count) / 3);
+  const corner = (k: number) => (index ? index.getX(k) : k);
+  // Which faces reach onto the lifted ground (their box over its rect)
+  const onto = new Uint8Array(tris);
+  let split = 0;
+  for (let t = 0; t < tris; t++) {
+    const [a, b, c] = [corner(3 * t), corner(3 * t + 1), corner(3 * t + 2)];
+    const [xa, xb, xc, za, zb, zc] = [pos.getX(a), pos.getX(b), pos.getX(c), pos.getZ(a), pos.getZ(b), pos.getZ(c)];
+    if (Math.max(xa, xb, xc) <= rx0 || Math.min(xa, xb, xc) >= rx1 || Math.max(za, zb, zc) <= rz0 || Math.min(za, zb, zc) >= rz1) continue;
+    onto[t] = 1;
+    split++;
+  }
+  if (!split) return g;
+  const names = Object.keys(g.attributes);
+  const attrs = names.map((n) => g.getAttribute(n) as THREE.BufferAttribute);
+  const sizes = attrs.map((a) => a.itemSize);
+  const offs = sizes.map((_, k) => sizes.slice(0, k).reduce((s, n) => s + n, 0));
+  const stride = sizes.reduce((s, n) => s + n, 0);
+  const P = offs[names.indexOf('position')];
+  // The kept faces' corners, each once (renumbered in the order they're met)
+  const keptOf = new Int32Array(pos.count).fill(-1);
+  const keptFrom: number[] = [];
+  const ix: number[] = [];
+  for (let t = 0; t < tris; t++) {
+    if (onto[t]) continue;
+    for (let c = 0; c < 3; c++) {
+      const v = corner(3 * t + c);
+      if (keptOf[v] < 0) {
+        keptOf[v] = keptFrom.length;
+        keptFrom.push(v);
+      }
+      ix.push(keptOf[v]);
+    }
+  }
+  const kept = keptFrom.length;
+  // The split faces' corners after them (all of a corner's attributes in a row: `stride`), each once: a corner the
+  // faces round it share is the same in every attribute (an edge is halved the same way from either side), so it's
+  // kept once and shared, as the plane it came from shared its own (the same faces, a fraction of the vertices)
+  const out: number[] = [];
+  const seen = new Map<string, number[]>();
+  const madeIx: number[] = [];
+  const corner1 = (v: number[]) => {
+    const key = `${v[P]},${v[P + 1]},${v[P + 2]}`;
+    const list = seen.get(key);
+    if (list)
+      for (const m of list) {
+        let same = true;
+        for (let i = 0; i < stride && same; i++) same = out[m * stride + i] === v[i];
+        if (same) return m;
+      }
+    const m = out.length / stride;
+    for (let i = 0; i < stride; i++) out.push(v[i]);
+    if (list) list.push(m);
+    else seen.set(key, [m]);
+    return m;
+  };
+  const read = (v: number) => {
+    const r = new Array<number>(stride);
+    attrs.forEach((a, k) => {
+      for (let c = 0; c < sizes[k]; c++) r[offs[k] + c] = a.getComponent(v, c);
+    });
+    return r;
+  };
+  const mid = (a: number[], b: number[]) => a.map((x, i) => (x + b[i]) / 2);
+  const flat2 = (a: number[], b: number[]) => Math.hypot(a[P] - b[P], a[P + 2] - b[P + 2]);
+  const emit = (a: number[], b: number[], c: number[], depth: number) => {
+    if (depth < 6 && Math.max(flat2(a, b), flat2(b, c), flat2(c, a)) > LIFT_EDGE) {
+      const [m1, m2, m3] = [mid(a, b), mid(b, c), mid(c, a)];
+      emit(a, m1, m3, depth + 1);
+      emit(m1, b, m2, depth + 1);
+      emit(m3, m2, c, depth + 1);
+      emit(m1, m2, m3, depth + 1);
+      return;
+    }
+    for (const v of [a, b, c]) madeIx.push(corner1(v));
+  };
+  for (let t = 0; t < tris; t++) if (onto[t]) emit(read(corner(3 * t)), read(corner(3 * t + 1)), read(corner(3 * t + 2)), 0);
+  const made = out.length / stride;
+  const n = kept + made;
+  for (const m of madeIx) ix.push(kept + m);
+  const res = new THREE.BufferGeometry();
+  const { lift } = groundLift;
+  names.forEach((name, k) => {
+    const [a, size, o] = [attrs[k], sizes[k], offs[k]];
+    const arr = new Float32Array(n * size);
+    for (let i = 0; i < kept; i++) for (let c = 0; c < size; c++) arr[i * size + c] = a.getComponent(keptFrom[i], c);
+    for (let i = 0; i < made; i++) for (let c = 0; c < size; c++) arr[(kept + i) * size + c] = out[i * stride + o + c];
+    if (o === P) for (let i = kept; i < n; i++) arr[i * 3 + 1] += lift(arr[i * 3], arr[i * 3 + 2]);
+    // (a split face's normals are the means of its corners': made whole again)
+    if (name === 'normal')
+      for (let i = kept; i < n; i++) {
+        const l = Math.hypot(arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]) || 1;
+        for (let c = 0; c < 3; c++) arr[i * 3 + c] /= l;
+      }
+    res.setAttribute(name, new THREE.Float32BufferAttribute(arr, size, a.normalized));
+  });
+  // (indexed as everything a Batch builds is: the site worker hands back only indexed meshes, sitework.ts)
+  res.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1));
+  g.dispose();
+  return res;
+}
+
 export class Batch {
   private parts = new Map<string, { mat: THREE.Material; lod: Lod; geos: THREE.BufferGeometry[] }>();
   /** The level what's added now is drawn at (see `Lod`; `detail()` sets it for a while) */
@@ -881,10 +1052,13 @@ export class Batch {
   private lastAdded: { geo: THREE.BufferGeometry; mat: THREE.Material } | null = null;
 
   /** `details`: whether the near-only details cast shadows too (they don't: small, and the shadow map's triangles are dear) */
-  build(parent: THREE.Object3D, { cast = true, receive = true, details = false } = {}) {
+  build(parent: THREE.Object3D, { cast = true, receive = true, details = false, lift = true } = {}) {
     for (const { mat, lod, geos } of this.parts.values()) {
-      const merged = mergeGeometries(geos, false);
-      if (!merged) continue;
+      const joined = mergeGeometries(geos, false);
+      if (!joined) continue;
+      // (onto the ground where it isn't flat: the south's rolling ground; `lift` false for what stands level on its own
+      // plinth there, drawn at its own heights: the south's blocks, southblocks3d.ts)
+      const merged = lift ? liftOnto(joined) : joined;
       const mesh = new THREE.Mesh(merged, mat);
       if (lod !== 'all') mesh.userData.lod = lod;
       mesh.castShadow = cast && (lod !== 'near' || details);

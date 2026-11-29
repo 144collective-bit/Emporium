@@ -38,7 +38,7 @@ interface Stepper {
 export interface PadHost {
   /** The hub, the ride's skip, the world map and "something was pressed" (walk.ts's own deps) */
   d: {
-    hub?: { open: boolean; pad(edge: Edge, any: boolean): void; show(): void } | null;
+    hub?: { open: boolean; pad(edge: Edge, any: boolean, held?: (i: number) => boolean): void; show(): void } | null;
     touched(): void;
     skipRide?(): void;
     worldMap?(): void;
@@ -47,6 +47,8 @@ export interface PadHost {
   // What may change between polls
   readonly hotbar: { open: boolean; pad(edge: Edge): void } | null;
   readonly karts: { active: boolean };
+  /** The golf game (golfgame.ts, docs/golf-game-plan.md Phase 4): while it's on (its menu, a round, a card) the pad is its */
+  readonly golf?: { active: boolean; pad(edge: Edge, held: Edge, x: number): void } | null;
   readonly kartUI: Stepper & { stepTab(dir: 1 | -1): void; take(): void };
   readonly ride: unknown;
   readonly fight: { snack(): void } | null;
@@ -68,6 +70,8 @@ export interface PadHost {
   // The vehicles, the guns, the ring
   fly: { active: boolean };
   drive: { active: boolean; horn(): void };
+  /** X at the wheel of your car or bike: a nitro can (the inventory plan's Phase 5) */
+  nitro?(): void;
   combat: { trigger(on: boolean): void; reload(): void; toggleHolster(): void };
   fightBtns: { punch: boolean; kick: boolean; dodge: boolean };
   moments: { active: boolean };
@@ -121,7 +125,7 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
   if (pad.x || pad.y || rx || ry || b.some(Boolean)) setInput('pad');
   // The hub: the D-pad moves round it, LB / RB the tabs, A presses, B or Start closes
   if (d.hub?.open) {
-    d.hub.pad(edge, b.some((x, i) => x && !pad.prev[i]));
+    d.hub.pad(edge, b.some((x, i) => x && !pad.prev[i]), (i) => !!b[i]);
     pad.x = pad.y = 0;
     pad.prev = b;
     return;
@@ -129,6 +133,15 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
   // The inventory: the D-pad moves round it, A does the selected thing, B or View closes
   if (h.hotbar?.open) {
     h.hotbar.pad(edge);
+    pad.x = pad.y = 0;
+    pad.prev = b;
+    return;
+  }
+  // The golf game: its menu and cards by the d-pad and A; a round's aim the left stick or the d-pad, the club LB / RB,
+  // the swing A, the camera R3 or Y, B or Start quits (golfgame.ts `pad()`)
+  if (h.golf?.active) {
+    h.golf.pad(edge, (i) => !!b[i], pad.x);
+    if (pad.x || b.some(Boolean)) d.touched();
     pad.x = pad.y = 0;
     pad.prev = b;
     return;
@@ -278,13 +291,14 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
     pad.prev = b;
     return;
   }
-  // Driving: left stick steers, RT gas, LT brake / reverse, A handbrake, Y gets out, the left stick pressed is the horn
+  // Driving: left stick steers, RT gas, LT brake / reverse, A handbrake, X a nitro can, Y gets out, the left stick pressed is the horn
   if (drive.active) {
     padDrive.steer = pad.x;
     padDrive.throttle = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
     padDrive.handbrake = !!b[0];
     if (edge(3)) act();
     if (edge(10)) drive.horn();
+    if (edge(2)) h.nitro?.();
     if (pad.x || padDrive.throttle || b.some(Boolean)) d.touched();
     pad.prev = b;
     return;

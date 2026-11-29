@@ -19,12 +19,13 @@ import { AIRPORT_AREAS, AIRPORT_CROSSINGS, AIRPORT_STREETS, GA_CROSSINGS, GA_ROA
 import { HALF as HARBOUR_HALF, HARBOUR_STREET } from './harbour';
 import { HIGHWAY, HIGHWAY_HALF } from './highway';
 import { EXITS, RAMPS, RAMP_HALF } from './viaduct';
+import { CORNER_STREETS, DOCKS_CORNER, SOUTH_HUB } from './cornerroad';
 import { TRENCH_BLOCKS, TRENCH_CROSSINGS, TRENCH_STREETS } from './trenches';
 import { WESTLAKE_BLOCKS } from './westlake';
 import { UPTOWN_BLOCKS, UPTOWN_CROSSINGS, UPTOWN_LANES, UPTOWN_STREETS } from './uptown';
 import { HALF as SWING_HALF, ROAD as SWING_ROAD, SWING_STREET, SX as SWING_X, swingPts } from './swingbridge';
 import { NORTH_BLOCK } from './uptownnorth';
-import { BLOCK as STADIUM_BLOCK, STADIUM_CROSSINGS, STADIUM_RECTS, STADIUM_STREETS } from './stadium';
+import { ROAD_RECTS as STADIUM_ROAD_RECTS, STADIUM_CROSSINGS, STADIUM_STREETS } from './stadiumroad';
 import { KART_CROSSINGS, KART_PARK, KART_STREETS } from './kartpark';
 import { COURT, MALL_BLOCK, MALL_CROSSINGS, MALL_STREETS, PARK_BLOCK } from './mall';
 import { CREST_BLOCKS, CREST_CROSSINGS, CREST_STREETS, crestPoly } from './crestmont';
@@ -35,6 +36,7 @@ import { SF_BLOCKS, SF_CROSSINGS, SF_STREETS } from './southfield';
 import { LOT9_CROSSINGS, LOT9_RECT, LOT9_STREETS, PARK as LOT9_PARK } from './lot9';
 import { NS_BENDS, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, type Zone } from './south';
 import { ruralSplit } from './rural';
+import { golfStreets } from './golflift';
 
 export type Pt = [number, number];
 
@@ -308,7 +310,15 @@ export function insetPoly(poly: Pt[], d: number): Pt[] {
 /** A block's raised slab: its lot and the sidewalk round it */
 export const slabOf = (b: Block): Pt[] => outset(b.poly, b.walk);
 /** Is a point on a raised slab (a lot or its sidewalk) */
-export const onSlab = (plan: StreetPlan, p: Pt) => plan.slabs.some((s) => inPoly(s, p));
+export const onSlab = (plan: StreetPlan, p: Pt) => {
+  // (each slab's box first: most are nowhere near; the same answer, called for every point along the kerbs)
+  let boxes = SLAB_BOXES.get(plan.slabs);
+  if (!boxes) SLAB_BOXES.set(plan.slabs, (boxes = plan.slabs.map((s) => [Math.min(...s.map((q) => q[0])), Math.min(...s.map((q) => q[1])), Math.max(...s.map((q) => q[0])), Math.max(...s.map((q) => q[1]))])));
+  const bx = boxes;
+  return plan.slabs.some((s, i) => p[0] >= bx[i][0] && p[0] <= bx[i][2] && p[1] >= bx[i][1] && p[1] <= bx[i][3] && inPoly(s, p));
+};
+/** The slabs' boxes, by plan */
+const SLAB_BOXES = new WeakMap<Pt[][], number[][]>();
 
 /* ---------- The grid, and the city as built ---------- */
 
@@ -404,6 +414,8 @@ function crossingsOf(pts: Pt[], axis: 0 | 1, c: number): Pt[] {
 export const RING_MEETS: { id: string; at: Pt; street: string; along: 0 | 1 }[] = [
   ...NS_ROADS.flatMap((r, i) => crossingsOf(HIGHWAY, 0, r.c).flatMap((at, k) => (nsRuns(i, at[1]) ? [{ id: `highway-ns${i}-${k}`, at, street: nsStreet(i, at[1]), along: 1 as const }] : []))),
   ...EW_ROADS.flatMap((r, i) => crossingsOf(HIGHWAY, 1, r.c).map((at, k) => ({ id: `highway-ew${i}-${k}`, at, street: ewStreet(i, at[0]), along: 0 as const }))),
+  // (exit 6A's road in under the south-west corner, cornerroad.ts, docs/south-plan.md Phase 5: square on to the curve)
+  { id: 'corner-6a', at: EXITS.find((e) => e.label === '6A')!.at, street: 'corner-road', along: 0 },
 ];
 
 export function cityPlan(): StreetPlan {
@@ -426,7 +438,7 @@ export function cityPlan(): StreetPlan {
   for (const c of AIRPORT_CROSSINGS) crossings.push({ ...c, lights: false });
   for (const a of GA_STREETS) streets.push({ id: a.id, kind: 'street', pts: a.pts, half: GA_ROAD.half, lanes: 1, ...(a.oneway ? { oneway: a.oneway } : {}) });
   for (const c of GA_CROSSINGS) crossings.push({ ...c, lights: false });
-  // Stadium Road off the north road past the highway, and the one-way loop round the stadium's car park (stadium.ts)
+  // Stadium Road off the north road past the highway (stadiumroad.ts: the stadium itself removed, 2026-11-22)
   for (const t of STADIUM_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1, ...(t.oneway ? { oneway: t.oneway } : {}) });
   for (const c of STADIUM_CROSSINGS) crossings.push({ id: c.id, at: c.at, streets: [...c.streets], lights: false });
   // Kart Road off the east ring avenue past the highway, and the one-way loop round the kart park's car park (kartpark.ts)
@@ -480,6 +492,14 @@ export function cityPlan(): StreetPlan {
   // The Trenches (trenches.ts, growth plan Phase 9): Trench Avenue, its cross streets and Bottom Street, south-west of town
   for (const t of TRENCH_STREETS) streets.push({ id: t.id, kind: t.kind, pts: t.pts, half: t.half, lanes: t.lanes });
   for (const c of TRENCH_CROSSINGS) crossings.push({ id: c.id, at: c.at, streets: c.streets, lights: c.lights });
+  // Exit 6A's road in (cornerroad.ts, docs/south-plan.md Phase 5): from The Trenches' south-west corner under the ring's
+  // curve to the Docks' ring road's corner, and its link on down to the south's Gate Lane and Field Lane
+  for (const t of CORNER_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1 });
+  crossings.find((c) => c.id === 'trench-ns0-trench-ew1')!.streets.push('corner-road');
+  crossings.push({ id: 'corner-docks', at: DOCKS_CORNER, streets: ['docks-ring', 'corner-road', 'corner-link'], lights: false });
+  const hub = crossings.find((c) => Math.hypot(c.at[0] - SOUTH_HUB[0], c.at[1] - SOUTH_HUB[1]) < 0.01);
+  if (hub) hub.streets.push('corner-link');
+  else crossings.push({ id: 'corner-south', at: SOUTH_HUB, streets: ['south-gate', 'south-field', 'corner-link'], lights: false });
   // Uptown (uptown.ts, the financial centre, redesigned in Phase 5): the circle and its streets, the one-way pair,
   // the diagonal, the east street and the crescent, every junction lit but the circle's; the Mall's axis through its
   // blocks as walk-only lanes
@@ -543,8 +563,6 @@ export function cityPlan(): StreetPlan {
     ...UPTOWN_BLOCKS.map((b): Block => ({ id: b.id, poly: b.poly, use: b.use === 'plaza' ? 'plaza' : b.use === 'park' || b.use === 'island' ? 'park' : 'plain', ref: 'uptown', walk: WALK_W })),
     // ...and Uptown North's on Palm Court's old land between the park and the north avenue (uptownnorth.ts)
     { id: NORTH_BLOCK.id, poly: NORTH_BLOCK.poly, use: 'plain', ref: 'uptown', walk: WALK_W },
-    // The stadium's block north of the highway (stadium.ts, the north side's stage 1)
-    { id: 'stadium', poly: square(STADIUM_BLOCK[0], STADIUM_BLOCK[1], STADIUM_BLOCK[2] - STADIUM_BLOCK[0], STADIUM_BLOCK[3] - STADIUM_BLOCK[1]), use: 'plain', ref: 'stadium', walk: WALK_W },
     // The mall's block and its car parks inside the loop, north of downtown past the Parkway, and Palm Court across the east ring avenue (mall.ts)
     ...(
       [
@@ -578,7 +596,12 @@ export function cityPlan(): StreetPlan {
   // (Lot 9 by its park and its lane in: its camp, south of the park since docs/south-plan.md Phase 1b, stands back from the
   // avenue behind its strip, and the country road runs on past its fence as it did)
   // (the el down the Docks' line and over the river onto the north bank avenue's median counts too: docks.ts EL_X)
-  ruralSplit(streets, crossings, [...blocks.map((b) => box(b.poly)), ...AIRPORT_AREAS, [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1], [LOT9_RECT[0], LOT9_RECT[1], LOT9_RECT[2], LOT9_PARK[3] + 2], ...STADIUM_RECTS, [EL_X - 12, RING_HI - 8, EL_X + 12, RIVER[1] + 8]]);
+  ruralSplit(streets, crossings, [...blocks.map((b) => box(b.poly)), ...AIRPORT_AREAS, [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1], [LOT9_RECT[0], LOT9_RECT[1], LOT9_RECT[2], LOT9_PARK[3] + 2], ...STADIUM_ROAD_RECTS, [EL_X - 12, RING_HI - 8, EL_X + 12, RIVER[1] + 8]]);
+  // Clubhouse Drive off the country road east, up to Knob Hill Golf Club and round its car park (golflift.ts,
+  // docs/golf-plan.md: the owner's call, 2026-11-22)
+  const golf = golfStreets();
+  streets.push(...golf.streets);
+  crossings.push(...golf.crossings);
   return withSlabs({ streets, crossings, blocks, plazas });
 }
 

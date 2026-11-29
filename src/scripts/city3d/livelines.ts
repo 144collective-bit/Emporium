@@ -2,8 +2,7 @@
  * The live lines (the polish plan's Phase 7, docs/polish-plan.md: the dead
  * ends made live). Every place whose panel says "coming soon" gets one short
  * line under its marquee that changes with the visitor's clock and the place
- * (`liveLine()`): the stadium's next fixture and kick-off, the club's set
- * tonight, the bar's happy hour, the mall's hours, the fountain show's and
+ * (`liveLine()`): the club's set tonight, the bar's happy hour, the mall's hours, the fountain show's and
  * the volcano's countdowns from the Neon Mile's own timetables, the ferry
  * hall's next sailing from the river bus's, Liberty Bridge's next lift from
  * the tall ship's, the Night Market open after dusk, the Harbour Master's
@@ -17,7 +16,7 @@
  * owner's to change. The timetables are the same for everyone (the clock);
  * the hours are the visitor's own.
  */
-import { clockAt, clockText, fixtureAt, type Clock } from './stadium';
+import { clockAt, clockText, type Clock } from './clock';
 import { ERUPT, SHOW, eruptionAt, showAt } from './stripmarks';
 import { BUSES, BUS_VIEW, LOOP_T, dwellStart } from './riverroute';
 import { BUS } from './riverbus';
@@ -26,7 +25,6 @@ import { FILMS } from './uptownsites';
 
 /** The places with a line (every coming-soon panel, and the landmarks with a timetable) */
 export const LIVE_IDS = [
-  'stadium',
   'club',
   'bar',
   'mall',
@@ -45,7 +43,14 @@ export const LIVE_IDS = [
   'golfclub',
   'overlook',
   'reservoir',
+  'asterly',
+  'belvedere',
+  'glasshouse',
+  'vellano',
+  'solenne',
   'lot9',
+  'northgate',
+  'lakehouse',
   'pier',
   'nightmarket',
   'trenches',
@@ -119,13 +124,6 @@ export function liveLine(id: string, t = Date.now()): string | null {
   const film = title(FILMS[((c.day % FILMS.length) + FILMS.length) % FILMS.length]);
   const sunset = SUNSET[new Date(t).getMonth()];
   switch (id as LiveId) {
-    case 'stadium': {
-      const f = fixtureAt(t);
-      const sides = `${title(f.home)} v ${title(f.away)}`;
-      if (f.on) return `Match on · ${sides}`;
-      if (f.daysAway === 0) return `Tonight · ${sides} · ${clockText(f.kickoff)}`;
-      return `Next: ${sides} · ${title(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][f.dow])} ${clockText(f.kickoff)}`;
-    }
     case 'club':
       if (between(h, 22, 4)) return `${dj} on now · Guest list only`;
       if (between(h, 20, 22)) return `Doors at ten · ${dj} tonight`;
@@ -199,6 +197,24 @@ export function liveLine(id: string, t = Date.now()): string | null {
       return 'First tee at seven';
     case 'overlook':
       return h >= sunset || h < 5 ? 'City lights below · Stars over the hills' : `Sunset about ${clockText(sunset)} · Benches at the rail`;
+    // (the premium upgrade's Phase 4: Highcrest's restaurant, Coral Drive's showroom and spa)
+    case 'asterly':
+      if (between(h, 12, 15)) return 'Lunch on the terrace · Tables by the glass';
+      if (between(h, 18, 23)) return h >= sunset ? 'Dinner by candlelight · The city below' : 'Dinner from six · Terrace for the sunset';
+      if (between(h, 15, 18)) return 'Closed for the afternoon · Dinner from six';
+      return 'Closed · Lunch from noon';
+    // (the premium upgrade's Phase 5: the Ridgeline Walk's lookout, the palm house)
+    case 'belvedere':
+      return h >= sunset || h < 5 ? 'Lamps on the walk · The Flats lit below' : `Sunset about ${clockText(sunset)} · Benches under the dome`;
+    case 'glasshouse':
+      if (between(h, 9, 18)) return between(h, 9, 12) ? 'Palm house open · Misted at nine' : 'Palm house open till six · Orchids in flower';
+      return 'Palm house shut · Lit from inside';
+    case 'vellano':
+      if (between(h, 10, 19)) return c.dow === 6 || c.dow === 0 ? 'Showroom open · Weekend viewings' : 'Showroom open till seven · The new model in the window';
+      return 'Showroom lit · Open at ten';
+    case 'solenne':
+      if (between(h, 8, 21)) return between(h, 8, 11) ? 'Morning rituals · Pools warm' : 'Open till nine · Treatments coming soon';
+      return 'Closed · Opens at eight';
     case 'reservoir':
       if (between(h, 6, 12)) return 'Still water · Patrol due at noon';
       if (between(h, 12, 18)) return "Still water · Patrol's been · Valve house locked";
@@ -207,6 +223,15 @@ export function liveLine(id: string, t = Date.now()): string | null {
       if (between(h, 8, 18)) return "Office open till six · Laundry's on";
       if (between(h, 18, 2)) return 'Fire pit lit · Radio on';
       return 'Lights out · Dogs asleep';
+    case 'lakehouse':
+      if (between(h, 8, 11)) return 'Coffee on the deck · Swans about';
+      if (between(h, 11, 17)) return 'Tables over the water · Opening soon';
+      if (between(h, 17, 21)) return 'Lanterns on the deck · Bandstand nearby';
+      return 'Shutters down · The lake to itself';
+    case 'northgate':
+      if (between(h, 9, 17)) return "Gates shut · Visitors' centre opening soon";
+      if (between(h, 17, 22)) return 'Fence lights on · Gates shut';
+      return 'Fence lights on · All quiet past the wire';
     case 'pier': {
       const b = pierSailing(s + BUS_VIEW.offset);
       return b.here ? 'River bus at the landing · Leaving soon' : `Next river bus in ${mmss(b.wait)}`;

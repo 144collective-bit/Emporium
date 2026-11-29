@@ -17,7 +17,7 @@ keep it up to date when what it describes changes.
     from the street plan (slabs, plazas, roads by width, the highway, the
     river, the airport and runway, the kart park's circuit, Liberty
     Bridge, the metro line; since the polish plan's Phase 7 every place's
-    footprint in the same muted tone: the stadium's bowl, the resorts, the
+    footprint in the same muted tone: the resorts, the
     Docks' sheds, warehouses and stacks, Crestmont's landmarks, Sunridge's
     club and school, Lot 9's fence and huts), the places with their pins' names
     (`placeName()`), you, your car, your aircraft when it's away, your
@@ -33,10 +33,12 @@ keep it up to date when what it describes changes.
     **Fast travel** fades out, stands you at the place (`walk.placeAt()`)
     and fades in. **Bring my car** (`walk.bringCar()`, `drive.bring()`):
     the nearest lane spot round you, clear of traffic.
-  - **Taxis** are `taxi.ts`: a Cruiser in taxi yellow with a lit TAXI sign
+  - **Taxis** are `taxi.ts` (loaded the first time one's called): a Cruiser in taxi yellow with a lit TAXI sign
     comes from a spot on the roads a way off to the kerb nearest you, along
     `pathBetween()` (`routes.ts`: the shortest drive between two points on
-    the streets, in the right lanes, ending at the kerb nearest the place),
+    the streets, in the right lanes, ending at the kerb nearest the place;
+    Clubhouse Drive, a street of the golf club's, is the kerb of Knob Hill
+    Golf Club only: `inClub()`, `docs/guide/golf.md`),
     stopping at red lights and behind traffic; the traffic stops behind it
     (`stoppers` in `life.ts`). Walk up to it (or Get in) and it drives you
     there under a chase camera; Skip ride or Esc cuts to the end. Where the
@@ -50,11 +52,23 @@ keep it up to date when what it describes changes.
   - **Rides** (taxi, metro and river bus) go through `walk.setRide()` (`Ride` in
     `walk.ts`): the ride moves Degen (hidden) and its own camera, the keys
     wait, `.city.is-riding` hides the walk HUD; leaving walk mode ends it.
+  - **The tube**, the south's underground line (The Trenches to the High
+    Road, the south plan's Phase 4), is its own: `endswood.md` (`southline.ts`,
+    `southtrains.ts`, `tube3d.ts`, `tube-ui.ts`); it shares the metro's card
+    (one card for both lines at every station, `trips.ts`), its ride bar and
+    its one switch (`live.closed('metro')`). Its stations are places
+    (`tube-<id>`, kind `tube`, at street level by each way in: southline.ts
+    `TUBE_SPOTS`) and the world map draws its line, teal, dashed on a dark
+    casing.
   - **The metro** is `metro.ts` (DOM-free, tested in `tests/metro.test.ts`):
-    an elevated line on a viaduct as tracks (`TRACKS`: `main` from the Kart
-    Park station north of the ring highway (the north side's stage 2: it
-    crosses the raised highway high, metro.ts `trackY()`; Starlight Mall
-    station since the kart park moved west, `docs/kart-west-plan.md`) down the east ring avenue's
+    an elevated line on a viaduct as tracks (`TRACKS`: `main` from its north
+    end north of the ring highway (the north side's stage 2: it crosses the
+    raised highway high, metro.ts `trackY()`, and stays up through Starlight
+    Mall's Skywalk over the avenue, `needAt()`, `mall.md`; Starlight Mall
+    station is in the Skywalk since docs/mall-plan.md "One mall" Phase 2,
+    `inside`: its platform floor, its door up there (index.ts shows its
+    Metro prompt only up there), its glass lift the mall's; it was at the
+    north end, Kart Park's until the park moved west) down the east ring avenue's
     median to the switch (`SWITCH_S`), a
     quarter-circle bend (`BEND_R`) and west over the open land south of the
     south row and Trench Avenue's median to The Trenches, and on (via the
@@ -75,12 +89,14 @@ keep it up to date when what it describes changes.
     on from the switch down the avenue's median, then (since the airport's
     Phase 3 step 2) a bend east (`BRANCH`) over the airport's old land and
     the highway to Airport Station by Airport Drive, `AIRPORT_END`; and
-    `crest` (Crestmont's Phase 9): off the main line just south of Starlight Mall
-    station (`CREST_S`), east between the old Kart Road's line and the highway, round
+    `crest` (Crestmont's Phase 9): off the main line north of Starlight Mall
+    station (`CREST_S`; a train between them runs on past it and turns round,
+    `TURN`, `TURN_S`, then through Starlight Mall without stopping on a ride), east between the old Kart Road's line and the highway, round
     outside the highway's north-east corner and south to Crestmont station
     past Alder Way (`CREST`, `CREST_END`; nothing grows under it,
-    `SPUR_CLEAR`), facing north, so its runs but Starlight Mall's turn round
-    there; runs on the branch, the spur and out to Uptown go faster, `TRAIN.express`, `speedOf()`); a place
+    `SPUR_CLEAR`), facing north, so its runs turn round past it (`TURN_S`;
+    the timetable's legs to and from the turn stand `TURN_STOP` there, not a
+    station's dwell, `LEGS`); runs on the branch, the spur and out to Uptown go faster, `TRAIN.express`, `speedOf()`); a place
     on them is a track and a distance (`pointOn()`, `along()`, `sideOf()`);
     pillars wherever the ground is clear (`PILLARS`: an avenue's median
     clear of its junctions, or open land off every road; over the river
@@ -108,7 +124,12 @@ keep it up to date when what it describes changes.
     South Bank between the west and the Airport, at Starlight Mall from
     Crestmont; at most about 61 s, Uptown to the Airport, but Crestmont's,
     up to about 75 s from Uptown)
-    and back on the timetable after (`timetableAt()`). Drawn by `metro3d.ts`
+    and back on the timetable after (`timetableAt()`). Drawn by `metro-draw.ts`
+    (a chunk of its own since 2026-11-28, fetched while the boot goes on and
+    merged into the city's tiles once they're made, as the boot's own pieces
+    are: index.ts; `metro3d.ts` keeps at the boot the pools of light under
+    the el, `PLATFORM_Y` and the handle rides and the sound use, which holds
+    a ride's stop for the train whenever it's drawn, `METRO_LIVE`)
     (the deck in short straight pieces between its pillars, portals and
     hangers, rails, parapets
     with magenta neon, hammerhead pillars (on Harbour Bridge, steel posts
@@ -118,10 +139,14 @@ keep it up to date when what it describes changes.
     station in its own frame along its track: platform, canopy with the
     station names from one sign atlas, skybridge, tower with an M roundel
     over the door, totem; two cars, `userData.keep`). Its rides are
-    `metro-ui.ts`: the station door's "Metro" prompt (a walk `places` entry,
-    `metro:<id>`) opens the station card (`[data-metro]`), a ride runs
-    alongside the train (`[data-metro-bar]`, Skip ride / Esc) and you step
-    out at the destination's door.
+    `metro-ui.ts` (loaded the first time it's needed): the station door's
+    "Metro" prompt (a walk `places` entry, `metro:<id>`) opens the card for
+    both lines (`[data-metro]`, tube-ui.ts since the south plan's 4h: every
+    stop on the metro and the tube, a trip to the other line changing at The
+    Trenches, trips.ts; metro-ui.ts's own card only if that won't load), a
+    ride runs alongside the train (`[data-metro-bar]`, Skip ride / Esc) and
+    you step out at the destination's door (or, on a trip's first ride, the
+    change goes on: `ride(a, b, then)`).
   - **Sound by district** is `ambience.ts` (DOM-free, tested in
     `tests/ambience.test.ts`): `ambienceAt(x, z, lift)` gives the town's
     hum, the river (and Westlake's lake), the traffic's rush (the highway,
@@ -132,7 +157,7 @@ keep it up to date when what it describes changes.
     Sunridge's (`suburb`: sprinklers, crickets, a lawnmower); since the
     polish pass's sound phase the hum is the loudest of every built-up
     part's (`HUMS`: the town, The Trenches, Uptown and Uptown North hushed,
-    the mall, the Docks, the airport, the kart park, the stadium, each eased
+    the mall, the Docks, the airport, the kart park, each eased
     out past its land, so none reads as open country) and the places with a
     sound of their own have a layer: `waterfront` (the boardwalk, Pier 7,
     the market's deck and the town's promenades: gulls by day, a foghorn
@@ -142,12 +167,23 @@ keep it up to date when what it describes changes.
     and the clock, `ambienceAt(x, z, lift, t)`), `indoor` (inside the mall's
     hall; sound.ts damps the outdoor layers by it), `home` (in Degen's
     house on foot, home.ts `inHouse()`: damped further, a faint hum), `karts` (the kart
-    park: engines idling, a tannoy) and `stadium` (a match night's crowd
-    round the ground, stadium.ts `matchOn()`: a murmur, a roar swelling now
-    and then); `sound.update()` mixes its layers
+    park: engines idling, a tannoy), `airbase` (Northgate Air Base: far engines across the field, all of it inside
+    its fence and fading over 80 past it, airbase.ts `inAirbase()` / `fromFence()`) (the stadium's match-night crowd
+    went with it, 2026-11-22); `sound.update()` mixes its layers
     from it (and the el's rumble from `metro.rumbleAt()`), where you walk
     or where the City view looks, each new layer's graph made the first
     time it's heard. Your engine's voice is by what you're in
     (`engine(revs, voice)`; `Voice` in vehicleids.ts, `VOICE` in mycar.ts
     per car model, `BIKE_VOICE` in mybike.ts, the kart `kart`, the hire
     boat `boat`; the kart is a single speed, `motorOf(..., 1)`).
+
+    The south's (docs/south-plan.md Phase 6e): Bunker Sound's beat (`studio`) and
+    St Aldwyn's bell (`bell`) back with their buildings, the village's birds and
+    owl (the park's layer, `VILLAGE_BIRDS`), the High Road's shoppers (the Neon
+    Mile's crowd, `HIGH_ROAD_MURMUR`), and below ground (`BELOW`) hushed as
+    indoors with a tube train's rumble from the timetable (`tube`,
+    `tubeRumbleAt()`, mixed with the el's in index.ts). Knob Hill Golf Club
+    (docs/golf-plan.md Phase 5): the park's birds and owl (`GOLF_BIRDS`) and
+    Crestmont's sprinklers and crickets (`GOLF_LAWNS`) over its land (golflift.ts
+    `golfShare()`), the wind softened as on the lawns. ambience.ts is fetched
+    after the boot (the south plan's 6a).

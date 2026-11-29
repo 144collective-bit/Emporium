@@ -18,10 +18,13 @@ keep it up to date when what it describes changes.
   player's input in and draws / plays the events; walk.ts holds it through
   `combat-lazy.ts` (the same shape, the real one a chunk fetched after the
   first frame, the gun's pivot handed to it through `CombatDeps.pivot`). New gameplay goes in the
-  sim first; looks and sounds in the view.
+  sim first; looks and sounds in the view. The guns (`WEAPONS`, `WEAPON_IDS`, `weaponUnlocked()`) and the dummies'
+  places (`DUMMIES`) are `weapons.ts`'s (DOM-free), which combat-sim.ts re-exports: the boot (combat-lazy.ts, the
+  dummies' solids, the wire's protocol) reads them from there, so the rules come with target practice's chunk, not
+  the boot (2026-11-22, room made in the boot for the golf plan's Phase 5).
 - **The gun store** (`gunshop.ts`, markup `data-shop` in `CityMap.astro`)
   opens at the Armoury counter. Four guns, each defined once in
-  `combat-sim.ts` `WEAPONS` (stats, `need` = lifetime score that unlocks it)
+  `weapons.ts` `WEAPONS` (stats, `need` = lifetime score that unlocks it)
   and modelled in `gunshapes.ts` `SHAPES` (parts round gunfit.ts's muzzle, sight and hand spots): the
   Assault Rifle (holo red-dot, also carried by the soldiers via
   `rifleGeometry()`), Buzz SMG, Street Sweeper shotgun (pellets, iron sights)
@@ -288,8 +291,13 @@ keep it up to date when what it describes changes.
   off it in `outer.ts`), drawn by `fightclub.ts` (`buildFightClub()`: the
   paved yard, the ring with the diamond canvas, posts and neon ropes (not
   solid: you step through), the open-sided shed with its rig, the counter
-  kiosk, bags, lockers, bleachers and the FIGHT CLUB cut-out; `setLive()`
-  brightens the lights for a fight; its footprints are `FIGHTCLUB_SITE` in
+  kiosk, bags, lockers, bleachers and the FIGHT CLUB cut-out; since the
+  boot's slimming of 2026-11-25 its own chunk, a district loaded as you come
+  near (`LAZY_DISTRICTS` id `fightclub`, `register()`), while its pin, pick
+  boxes, hover ring, lamps and pool of light stay at the boot in index.ts
+  (crestspots.ts `spot()`); `setLive()` brightens the lights for a fight,
+  through `FIGHT_VIEW` in fightsite.ts, which holds the state till the
+  drawing comes and hangs its `apply`; its footprints are `FIGHTCLUB_SITE` in
   `solids.ts`, and it's a place: spot `fightclub`, pin, directory entry
   and a City-view panel with your record and **Walk in**). `fight-types.ts`
   holds the parts' interfaces. `fight-ui.ts` (markup `data-fight`,

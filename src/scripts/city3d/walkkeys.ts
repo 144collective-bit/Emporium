@@ -29,6 +29,8 @@ export interface KeyHost {
   readonly fight: { snack(): void } | null;
   readonly boat: { active: boolean; horn(): void } | null;
   readonly karts: { active: boolean };
+  /** The golf game's round (docs/golf-game-plan.md): it takes its own keys (golfgame.ts) */
+  readonly golf?: { active: boolean; key(code: string, down: boolean, repeat: boolean): boolean } | null;
   readonly near: unknown;
   readonly sprintLock: boolean;
   // What the keys set as well as read
@@ -44,6 +46,8 @@ export interface KeyHost {
   // The vehicles, the guns, the ring
   fly: { active: boolean };
   drive: { active: boolean; horn(): void };
+  /** N at the wheel of your car or bike: a nitro can from the bag (the inventory plan's Phase 5) */
+  nitro?(): void;
   combat: { reload(): void; toggleHolster(): void };
   fightBtns: { kick: boolean; dodge: boolean };
   moments: { active: boolean };
@@ -139,6 +143,13 @@ export function onKey(e: KeyboardEvent, down: boolean, h: KeyHost) {
     e.preventDefault();
     return true;
   }
+  // Golf: the round takes its keys (A / D aim, W / S the club, Space the swing's presses; keymap.ts `golf`)
+  if (h.golf?.active) {
+    if (!h.golf.key(c, down, e.repeat)) return false;
+    d.touched();
+    e.preventDefault();
+    return true;
+  }
   // Karting: steer and pedal with the move keys, Space hops into a drift, E uses the item (F does nothing in a race: no getting out mid-lap)
   if (h.karts.active) {
     if (c === 'KeyF') {
@@ -154,11 +165,12 @@ export function onKey(e: KeyboardEvent, down: boolean, h: KeyHost) {
     e.preventDefault();
     return true;
   }
-  // Driving: steer and pedal with the move keys, Space for the handbrake, V swaps camera, H the horn, F gets out
+  // Driving: steer and pedal with the move keys, Space for the handbrake, V swaps camera, H the horn, N a nitro can, F gets out
   if (drive.active) {
     if (down && !e.repeat && c === 'KeyF') act();
     else if (down && !e.repeat && c === 'KeyV') nextCam();
     else if (down && !e.repeat && c === 'KeyH') drive.horn();
+    else if (down && !e.repeat && c === 'KeyN') h.nitro?.();
     else if (c === 'Space') h.jumpHeld = down;
     else if (MOVE.includes(c)) {
       if (down) keys.add(c);

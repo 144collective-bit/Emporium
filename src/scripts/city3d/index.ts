@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
-import { BAKING_TEXTURES, PICK, bootTexturesPainted, builtTexturesDone, consolidate, loadBuiltTextures, loadImage, loadTex, updateLights, updateWind } from './kit';
+import { BAKING_TEXTURES, PICK, bootTexturesPainted, builtTexturesDone, consolidate, glName, loadBuiltTextures, loadImage, loadTex, setGroundLift, texSources, updateLights, updateWind } from './kit';
+import { SOUTH_GROUND_RECT, southLift } from './southground';
 import { CROWD_PACK, loadMocap } from './mocap-load';
 import type { MoData } from './mocap';
 import { setCrowdCapture } from './crowdclips';
@@ -19,7 +20,7 @@ import type { LifeSfx } from './life';
 import { createPost } from './post';
 import { buildWall } from './wall3d';
 import { CENTER, SLAB, addLamp, addPool, addTree, buildGround, buildLamps, buildTrees, placed as everyPlaced, puddleMat, scatterOutskirts, waterMat, type Env, type Tick } from './world';
-import { PARK_LAMPS, PARK_TREES } from './westlake';
+import { LAKEHOUSE, LAKEHOUSE_SPAWN, PARK_LAMPS } from './westlake';
 import { CITYHALL_LAND, CITYHALL_PICK, CITYHALL_SPAWN, CITYHALL_TIP, COURT as COURT_LOT, COURT_PICK, COURTHOUSE_SPAWN, POLICE as POLICE_LOT, POLICE_PICK, POLICE_SPAWN, SQUARE_LAMPS, SQUARE_TREES, TOWER_C as CITYHALL_TOWER, CIVIC_IDLE, FLOOD_POOLS, civicDay, flagCeremony } from './civic';
 import { CREST_LAMPS } from './crestmont';
 import { SUN_LAMPS } from './sunridge';
@@ -28,9 +29,12 @@ import { DOCK_LAMPS } from './docks';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
+import { CORNER_LAMPS } from './cornerroad';
+import { SOUTH_PEOPLE } from './southpeople';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
+import { AIRBASE_LAMPS, AVENUE_LAMPS, BASE_POOLS, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
@@ -40,24 +44,29 @@ import { STREET_PEOPLE } from './streetlevel';
 import { STREETLIFE_PEOPLE } from './streetlife';
 import { GARDEN_TREES as UPTOWN_GARDEN_TREES, SITE_PEOPLE } from './uptownsites';
 import { DECK_Y as BOARDWALK_Y } from './waterfront';
-import { createDistricts } from './districts';
-import { buildStadium } from './stadium3d';
+import { LAZY_DISTRICTS, createDistricts } from './districts';
 import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
-import { ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
-import { HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, homePlaces, HOME_SPAWN, inHouse, startsAtHome } from './home';
+import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, SOFA_SEAT, STAIR_GATE } from './home';
+import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
 import { SPHERE, SPHERE_SPAWN, SPHERE_TOP, volcanoRumble } from './stripmarks';
 import { SITE_SPAWNS } from './crestsites';
+import { GOLF_CLUBHOUSE } from './golflift';
+import { CORAL_SPAWNS } from './coral';
 import { COURT_SPAWN, MALL_LAMPS, MALL_PEOPLE, MALL_TREES } from './mall';
 import { NORTH_LAMPS, NORTH_PEOPLE, NORTH_TREES } from './uptownnorth';
 import { EDGE_LAMPS as PARK_EDGE_LAMPS, EDGE_TREES as PARK_EDGE_TREES } from './parkedge';
 import { CREST_IDLE } from './crestlife';
 import { INSIDE_SPAWN, MALL_INSIDE_PEOPLE, MALL_LIFT, UP as MALL_UP } from './mallinside';
+import { LINK_PEOPLE, stationLiftDoors } from './malllink';
+import { COURT_INSIDE_PEOPLE } from './courtinside';
+import { STATIONS } from './metro';
 import { LIFT, TOWER_SPAWN } from './skydeck';
-import { STADIUM_LAMPS, STADIUM_SPAWN } from './stadium';
+import { STADIUM_LAMPS } from './stadiumroad';
 import { buildLandmarks, type Spot } from './landmarks';
 import { buildInfill } from './infill';
 import { buildNeighbourhoods } from './neighbourhoods';
@@ -71,8 +80,8 @@ import { LENS, cityNear, nearFor } from './lens';
 import { loadCar } from './mycar';
 import { loadBike } from './mybike';
 import { createProfileUI } from './profile-ui';
-import { createCharScreen } from './charscreen';
 import { createSky, type TimeMode, type WeatherMode } from './sky';
+import { createStillTicks } from './stillticks';
 import { createSound } from './soundlazy';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
@@ -87,23 +96,37 @@ import { buildBigLots } from './biglots';
 import { buildCornerShops } from './cornershops';
 import { buildBeacons } from './beacons';
 import { createTravelUI } from './travel-ui';
-import { ambienceAt } from './ambience';
-import { createTaxis } from './taxi';
+import type { Ambience, ambienceAt as AmbienceAt } from './ambience';
+import type { createTaxis } from './taxi';
 import { buildMetro } from './metro3d';
-import { createMetroUI, type MetroUI } from './metro-ui';
+import type { MetroUI } from './metro-ui';
 import type { RiverBusUI } from './riverbus-ui';
 import type { StashUI } from './stash-ui';
 import { STOPS as BUS_STOPS_RIVER } from './riverbus';
 import type { MonoUI } from './monorail-ui';
+import type { CableUI } from './cablecar-ui';
+import type { TubeUI } from './tube-ui';
+import type { Tube } from './tube3d';
+import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
+import type { SkyLiftUI } from './skylift-ui';
+import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
+import { FLAT, setDeckLook } from './southblocks';
+import type { FlatUI } from './flat-ui';
+import { deckLook, wakeAt } from './tycoon';
+import { YARD_TREES } from './southyard';
+import { FLOOR, PLANTERS, PLANTER_H, PLAZA, PLAZA_LAMPS as CIRCUS_LAMPS } from './circus';
+const CIRCUS_MID = [PLAZA.x, PLAZA.z] as const;
 import { MONO_STATIONS } from './monorail';
-import { setHeld } from './inventory-save';
-import type { Held } from '../net/profile-data';
+import { CABLE_DOORS } from './cablecar';
 import { PLACES } from './places';
 import { placeName } from './places';
+import { hubHooks } from './hubhooks';
 import { buildKartPark } from './kartpark3d';
 import { KART_SPAWN } from './kartpark';
+import { KARTS2, KART2_LAND, kartsNewAsked } from './kartswitch';
+import { flattenRolls } from './rolls';
 import { AIR_SPAWN } from './airfield';
-import { FIGHT_SPAWN } from './fightsite';
+import { BLEACHERS, FIGHT_CLUB, FIGHT_SPAWN, FIGHT_VIEW, RING, RING_H, RING_HALF, SHED, SIGN } from './fightsite';
 import { HIGH_Y as LIBERTY_HIGH, LIBERTY_SPAWN, LIFTS as LIBERTY_LIFTS, LOW_Y as LIBERTY_LOW } from './liberty';
 import { buildLibertyBridge } from './libertybridge';
 import { buildHarbourBridge } from './harbour3d';
@@ -121,29 +144,37 @@ import { buildNightMarket } from './nightmarket3d';
 import { MARKET_SPAWN } from './nightmarket';
 import { BLOCK_SPAWN } from './projects';
 import { AVENUE_SPAWNS } from './avenue';
-import { buildFightClub } from './fightclub';
 import { fightRecordHtml } from './fight-records';
 import { kartRecordsHtml } from './kart-records';
-import { destAt } from './tycoon';
+import { count, destAt } from './tycoon';
 import { guideAt } from './guide';
 import { CARS, initFarCars } from './cars';
-import { CROWD_VIEW, figureDetail } from './character';
-import { repaint, type GameDeps } from './ui';
+import { CROWD_VIEW, figureDetail, headsReady, loadHeads } from './character';
+import type { Outfit } from './wardrobe';
+import type { GameDeps } from './ui';
 import type { Bench } from './bench';
 import type { Shots } from './shots';
-import { mb, memoryRows, sceneMemory, targetMemory, textureRows } from './perf';
 import { antialias } from './targets';
 import { PACKED, UV, tileBatch } from './tilebatch';
 import { hazeHorizon } from './tileplan';
 import { createTileWork } from './tilework';
 // (the site worker imports this module, the city's chunk, and starts with sitework.ts's `serveSites()`)
 import { meshesOf, startSiteWorker } from './sitework';
+import { addSolids } from './solids';
 import { buildTrenches } from './trenches3d';
 import { buildUptownStreets } from './streets3d';
 import { tilesInView, type Plane } from './tiles';
-import { farForm, farLods, freedNear, updateLods } from './lod';
+import { FAR_LATER, FAR_PHONE, farForm, freedNear, primeAverages, updateLods } from './lod';
 import { live } from './live-client';
 import { closedLine } from './live';
+import { createQuality, type QualityStep } from './quality';
+import { flyScale, fpsCap, masterGain, pixelRatio } from './settings';
+import { actions, acted, boot, onSettings, settings } from './settings-store';
+import { GPU_KEY, RELOAD_KEY, pickTier, reloadOnRestore, type Device, type Lost, type Picked } from './gputier';
+
+// The south's rolling ground under everything drawn there (docs/south-plan.md Phase 1c): set as this module loads, so
+// the site worker, which loads it too, lifts what it builds the same way
+setGroundLift(southLift, SOUTH_GROUND_RECT);
 
 type Tier = 'high' | 'medium' | 'low';
 
@@ -153,17 +184,22 @@ const TIERS = {
   low: { dpr: 1.25, shadows: 0, msaa: 0, bloomScale: 0.3, cars: 16, buses: 2, trucks: 2, police: 2, bikes: 3, crest: 3, sun: 1, strip: 4, reserve: 180, walkers: 15, trees: 90, rain: 1200, clouds: 4, far: 90, nearBudget: 32 },
 };
 
-function pickTier(): Tier {
-  const coarse = matchMedia('(pointer: coarse)').matches;
-  const small = Math.min(innerWidth, innerHeight) < 700;
+/** The device as the tier's rules (gputier.ts) read it; `gpu`, the graphics' name, once there's a renderer */
+function device(gpu = ''): Device {
   const nav = navigator as Navigator & { deviceMemory?: number };
-  // Phones (a short side under 700) take the low tier; a big touch screen (a tablet) the medium one (the owner's call,
-  // docs/polish-plan.md), and little memory or few cores hold a desktop to medium too
-  if (small) return 'low';
-  if (coarse || (nav.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4) return 'medium';
-  return 'high';
+  let lost: unknown = null;
+  try {
+    lost = JSON.parse(localStorage.getItem(GPU_KEY) ?? 'null');
+  } catch {
+    /* none kept */
+  }
+  return { small: Math.min(innerWidth, innerHeight) < 700, coarse: matchMedia('(pointer: coarse)').matches, memory: nav.deviceMemory, cores: navigator.hardwareConcurrency, gpu, lost: lost as Lost | null, now: Date.now() };
 }
 
+/** The graphics' name as WebGL gives it ('' when the browser hides it): Firefox says it plainly, Chrome behind an extension */
+function gpuName(renderer: THREE.WebGLRenderer): string {
+  return glName(renderer.getContext());
+}
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -173,18 +209,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const loader = root.querySelector<HTMLElement>('[data-loader]')!;
   const bar = loader.querySelector<HTMLElement>('[data-loader-bar]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tier = (root.dataset.tier as Tier) || pickTier();
-  const Q = TIERS[tier];
-  // Phones' trees don't sway (`low ? 0 : SWAY`): their tile pieces in the shared paint carry no uv (tilebatch.ts)
-  UV.sway = tier !== 'low';
-  // (single figures: the desktop's finer clothes, docs/clothing-plan.md; phones as they were)
-  figureDetail(tier === 'low' ? 2 : 3);
   const progress = (k: number) => bar.style.setProperty('--p', String(k));
+  // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
+  KARTS2.on = kartsNewAsked(location.search);
+  // (its land's rolls levelled before anything's built on them: rolls.ts)
+  if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
   if (new URLSearchParams(location.search).has('anim')) {
-    await (await import('./anim-lab')).openLab(root, { reduced, low: tier === 'low' });
+    await (await import('./anim-lab')).openLab(root, { reduced, low: ((root.dataset.tier as Tier) || pickTier(device()).tier) === 'low' });
     return null;
   }
+  // ?made (with ?fps): each unnamed thing added to the scene tagged with the code that added it (drawrows.ts)
+  if (new URLSearchParams(location.search).has('made')) (await import('./drawrows')).tagMakers();
   // When each part of the boot finished (the ?fps readout and the benchmark)
   const bootAt = { start: performance.now(), art: 0, scene: 0, tiled: 0, built: 0, compiled: 0, first: 0, waits: 0 };
   // Building, apart from waiting on the browser (a frame drawn between steps, the canvas sized): the city's own work
@@ -202,10 +238,26 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   } catch {
     return null;
   }
+  // The tier (gputier.ts): the screen, memory and cores as before, graphics built into the processor a step down, and
+  // a step down after the 3D graphics stopped here lately; or Settings > Graphics > Quality (docs/settings-plan.md:
+  // a change takes a reload, which the tab offers). `data-tier` on the page overrides both.
+  const gpu = gpuName(renderer);
+  const quality0 = settings().quality;
+  boot.quality = quality0;
+  const picked: Picked = root.dataset.tier ? { tier: root.dataset.tier as Tier, why: 'set by the page' } : pickTier(device(gpu), quality0 === 'auto' ? undefined : quality0);
+  const tier = picked.tier;
+  const Q = TIERS[tier];
+  // Phones draw the far city in fewer pieces: the far forms, aircraft, small signs (lod.ts, docs/phone-far-plan.md)
+  FAR_PHONE.on = tier === 'low';
+  // Phones' trees don't sway (`low ? 0 : SWAY`): their tile pieces in the shared paint carry no uv (tilebatch.ts)
+  UV.sway = tier !== 'low';
+  // (single figures: the desktop's finer clothes, docs/clothing-plan.md; phones as they were)
+  figureDetail(tier === 'low' ? 2 : 3);
   loader.hidden = false;
   progress(0.05);
 
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr));
+  // (the screen's pixels up to the tier's, at Settings > Graphics > Resolution's share)
+  renderer.setPixelRatio(pixelRatio(devicePixelRatio, Q.dpr, settings(), false));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = Q.shadows > 0;
@@ -285,13 +337,25 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The kart park north of the ring highway in the north-east: a place like the landmarks (its pin and panel); its grounds load as you approach
   const kartPark = buildKartPark(scene, crowd, { tick, reduced, low: tier === 'low' });
   spots.push(kartPark.spot, airport.spot);
-  // The Fight Club on the south bank: a place too (its pin and panel)
-  const fightClub = buildFightClub(scene, { tick, reduced, low: tier === 'low' });
-  spots.push(fightClub.spot);
+  // The Fight Club on the south bank: a place too (its pin and panel; its drawing is its own chunk, fightclub.ts, a
+  // district loaded as you come near, and `FIGHT_VIEW` its live switch till then). Its pick boxes (the shed and the
+  // bleachers), the hover ring round the yard, the pin over the sign, the camera on the ring; its lamps at the yard's
+  // front corners and the rig's pool of light on the canvas here with the city's lamps
+  const fightClub = FIGHT_VIEW;
+  {
+    const L = FIGHT_CLUB;
+    const top = SLAB + RING_H;
+    const s = pickSpot(scene, 'fightclub', SLAB, [{ rect: [SHED.x0, SHED.z0, SHED.x1, SHED.z1], h: SHED.h }, { rect: [BLEACHERS.x0, BLEACHERS.z0, BLEACHERS.x1, BLEACHERS.z1], h: 1.6 }], [L.x0, L.z0, L.x1, L.z1], SIGN.h + 1.6, [SIGN.x, SIGN.z]);
+    spots.push({ ...s, focus: new THREE.Vector3(RING.x, SLAB + 0.8, RING.z), size: 11 });
+    addLamp(L.x0 + 0.4, L.z0 + 0.3, -Math.PI / 2);
+    addLamp(L.x1 - 0.4, L.z0 + 0.3, -Math.PI / 2);
+    addPool(RING.x, RING.z, RING_HALF * 2 * 1.3, top);
+  }
   // Liberty Bridge: the stone footbridge over the river (a place too: its pin and panel)
   const liberty = buildLibertyBridge(scene, { flame, tick, reduced, low: tier === 'low' });
   // The metro (growth plan Phase 8): the viaduct, its stations and the train
-  const metro = buildMetro(scene, tick, { reduced, low: tier === 'low' });
+  // (its pools now, with the street lamps'; its drawing a chunk of its own once the city's tiles are made, below)
+  const metro = buildMetro();
   // Harbour Bridge: the east avenue's suspension bridge over the river, the metro down its middle (a place too)
   const harbour = buildHarbourBridge(scene, { low: tier === 'low' });
   spots.push(liberty.spot, harbour.spot);
@@ -320,8 +384,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The Night Market on its deck in front of Harbor Stores, a place
   const nightMarket = buildNightMarket(scene, crowd, { tick, low: tier === 'low' });
   spots.push(nightMarket.spot);
-  // Westlake Park's stadium (step 2): a place, built at the boot (the rest of the park is loaded as you approach)
-  spots.push(buildStadium(scene, crowd, { low: tier === 'low', tick }).spot);
   // Uptown's spire as a place, Sector 7 Tower (finance plan Phase 6): its spot only (the tower is Uptown's, drawn as a site)
   spots.push(buildTower(scene).spot);
   // ...and Palm Court and Starlight Mall north of downtown: their spots (they're drawn in their own chunk)
@@ -352,10 +414,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // ...and Lot 9, the trailer park south of the highway (lot9.ts, docs/trailer-plan.md): its spot over the whole fenced
   // land (drawn in its chunk), the pin over the fire pit, the fly-in from the north (from over the highway)
   spots.push({ ...pickSpot(scene, 'lot9', LOT9_Y, [{ rect: LOT9_FENCE, h: 1.9 }, { rect: LOT9_OFFICE.rect, h: LOT9_OFFICE.h + 0.4 }], LOT9_FENCE, 5.2, LOT9_PIN), faces: 'n' });
+  // ...and Northgate Air Base's visitors' centre (airbase.ts, docs/military-plan.md Phase 1): its spot over the car park
+  // and the centre, the pin over the centre's roof, the fly-in from the north (over the base)
+  spots.push({ ...pickSpot(scene, 'northgate', 0, [{ rect: VISITOR_CENTRE, h: VISITOR_CENTRE_H + 1.1 }], VISITORS, VISITOR_CENTRE_H + 2.4, [(VISITOR_CENTRE[0] + VISITOR_CENTRE[2]) / 2, (VISITOR_CENTRE[1] + VISITOR_CENTRE[3]) / 2]), faces: 'n' });
   // ...and Endswood Estate's (endsplaces.ts, docs/estate-plan.md Phase 8): the estate on its tenants' hall, St Aldwyn's
   // and Bunker Sound (drawn in its chunk)
   for (const e of ENDS_SPOTS) {
-    const s = pickSpot(scene, e.id, ENDS_SLAB, e.boxes, e.land, e.pinH, e.pin);
+    const s = pickSpot(scene, e.id, ENDS_SLAB + southLift(e.pin[0], e.pin[1]), e.boxes, e.land, e.pinH, e.pin);
     spots.push(e.faces ? { ...s, faces: e.faces } : s);
   }
   // ...and Degen's home at the west end of the row by the Close (home.ts, docs/home-plan.md; drawn in Endswood
@@ -364,6 +429,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // ...and City Hall at the civic square's head (civic.ts, docs/civic-plan.md Phase 2; drawn in Westlake Park's
   // chunk): the pin over its tower, the fly-in from the square (south)
   spots.push(pickSpot(scene, 'cityhall', SLAB, CITYHALL_PICK, CITYHALL_LAND, CITYHALL_TIP - SLAB + 1.4, CITYHALL_TOWER));
+  // ...and Westlake Park's Lakehouse Café (westlake.ts, docs/westlake-plan.md Phase 6): the pavilion and its deck, the pin
+  // over its roof
+  spots.push(pickSpot(scene, 'lakehouse', SLAB, [{ rect: LAKEHOUSE.rect, h: LAKEHOUSE.top }, { rect: LAKEHOUSE.deck, h: 1.1 }], [LAKEHOUSE.deck[0], LAKEHOUSE.rect[1], LAKEHOUSE.rect[2], LAKEHOUSE.rect[3]], LAKEHOUSE.top + 1.4, [(LAKEHOUSE.rect[0] + LAKEHOUSE.rect[2]) / 2, (LAKEHOUSE.rect[1] + LAKEHOUSE.rect[3]) / 2]));
   // ...and the police headquarters and the courthouse flanking the square (Phase 3): their pins over their roofs
   {
     const mid = (r: readonly number[]): [number, number] => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
@@ -387,7 +455,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Westlake Park (growth plan Phase 9b): its land is the street plan's; its trees and lamps stand with the town's
   // (from its data: phones leave out every other tree of its lawns' clumps, the trim); the rest of it is a chunk
   // of its own, loaded as you approach (districts.ts)
-  PARK_TREES.forEach((t, i) => !(tier === 'low' && t.clump && i % 2) && addTree(t.x, t.z, t.s, t.pine));
+  // (the park's trees come with its chunk: parktrees3d.ts, docs/westlake-plan.md Phase 5)
   for (const [x, z, ry] of PARK_LAMPS) addLamp(x, z, ry);
   // The civic square's (civic.ts, docs/civic-plan.md)
   for (const [x, z] of SQUARE_TREES) addTree(x, z, 1, false);
@@ -417,15 +485,29 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const [x, z, ry, y] of LOT9_LAMPS) addLamp(x, z, ry, y);
   // The south's (endswood.ts, docs/south-plan.md Phase 1b): sodium along every street of the re-laid estate and village
   for (const [x, z, ry, y] of ENDS_LAMPS) addLamp(x, z, ry, y);
+  // Endswood's trees on the grass round its towers (southyard.ts, docs/south-plan.md 2d), on the rolling ground
+  for (const [x, z, sc] of YARD_TREES) addTree(x, z, sc, false, ENDS_SLAB + southLift(x, z));
+  // The Circus's sunken plaza (circus.ts, docs/south-plan.md Phase 4b): a tree in each planter, lamps by the seats
+  for (const { at: [x, z] } of PLANTERS) addTree(x, z, 0.75, false, FLOOR + PLANTER_H);
+  for (const [x, z] of CIRCUS_LAMPS) addLamp(x, z, Math.atan2(x - CIRCUS_MID[0], z - CIRCUS_MID[1]), FLOOR);
+  // The south's people about (southpeople.ts, docs/south-plan.md Phase 6c): on the High Road, the podium deck, the
+  // Circus's plaza, in the churchyard and at the rec (phones: half of them, the trim)
+  SOUTH_PEOPLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act }));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
   // ...up its exits' ramps, and the lights under its deck where a street passes under (viadress.ts, Phase 4)
   for (const [x, z, ry, y] of RAMP_LAMPS) addLamp(x, z, ry, y);
+  // ...and along exit 6A's road in, Corner Road and Gate Hill (cornerroad.ts, docs/south-plan.md Phase 5b)
+  for (const [x, z, ry, y] of CORNER_LAMPS) addLamp(x, z, ry, y);
   for (const [x, z] of UNDER_LIGHTS) addPool(x, z, 4.2, 0.03);
   // The swing bridge's lamps on its fixed approaches (swingbridge.ts, Phase 5; the span's swing with it)
   for (const [x, z, ry, y] of SWING_LAMPS) addLamp(x, z, ry, y);
   // ...and the odd lamp along the country roads past the highway (ruraldress.ts, Phase 7)
   for (const [x, z, ry, y] of RURAL_LAMPS) addLamp(x, z, ry, y);
+  // Northgate Air Base's (airbase.ts): along its south fence, at its gates, round the visitors' car park
+  for (const [x, z, ry, y] of [...AIRBASE_LAMPS, ...AVENUE_LAMPS]) addLamp(x, z, ry, y);
+  // (and its apron's floodlights' pools, at the boot as the airport's; the masts are its chunk's)
+  for (const [x, z, size] of BASE_POOLS) addPool(x, z, size, 0);
   for (const [x, z, s] of LOT9_TREES) addTree(x, z, s, false, LOT9_Y);
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...and its floodlight masts' pools (docksport.ts; the masts are the chunk's)
@@ -451,7 +533,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // ...the vendors at their carts and their customers
   for (const p of STREETLIFE_PEOPLE) crowd.push({ x: p.x, z: p.z, y: SLAB, ry: p.ry, act: p.act });
   for (const [x, z] of UPTOWN_GARDEN_TREES) addTree(x, z, 0.8, false);
-  // ...and the stadium's, north of the highway (stadium.ts)
+  // ...and Stadium Road's, north of the highway (stadiumroad.ts)
   for (const [x, z, ry, y] of STADIUM_LAMPS) addLamp(x, z, ry, y);
   // ...and Palm Court's and the mall's (mall.ts; the outskirts' trees keep off their land already)
   for (const [x, z, ry, y] of [...MALL_LAMPS, ...NORTH_LAMPS]) addLamp(x, z, ry, y);
@@ -459,7 +541,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // ...and the walk between Westlake Park and Uptown North's towers (parkedge.ts, docs/blend-plan.md Phase 6e)
   for (const [x, z, ry] of PARK_EDGE_LAMPS) addLamp(x, z, ry);
   for (const [x, z, s] of PARK_EDGE_TREES) addTree(x, z, s, false, SLAB + 0.02);
-  [...MALL_PEOPLE, ...MALL_INSIDE_PEOPLE, ...NORTH_PEOPLE].forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: SLAB + p.y, ry: p.ry, act: p.act }));
+  [...MALL_PEOPLE, ...MALL_INSIDE_PEOPLE, ...LINK_PEOPLE, ...COURT_INSIDE_PEOPLE, ...NORTH_PEOPLE].forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: SLAB + p.y, ry: p.ry, act: p.act }));
   // Someone waiting at every third bus shelter (transit.ts, the polish plan's Phase 6; phones: half of them)
   SHELTER_IDLES.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: p.promenade ? 0.05 : SLAB, ry: p.ry, act: 'wait' }));
   // The wall round the city and the murk past it (wall3d.ts, docs/wall-plan.md Phase 2)
@@ -467,7 +549,15 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   progress(0.55);
   await waited(nextFrame());
   // (phones keep half of them: the trim)
-  scatterOutskirts(Q.trees, 0.6, tier === 'low' ? 0.5 : 1);
+  // (Riverside Raceway's rules, ground and walls with the switch on, and its land kept clear of the trees)
+  const river = KARTS2.on ? await import('./kartcourse2') : null;
+  if (river) {
+    KARTS2.surfaceAt = river.riversideSurfaceAt;
+    KARTS2.wall = river.riversideWall;
+    // (its venue's sheds, racks, benches and stacks: kartvenue2.ts)
+    addSolids((await import('./kartvenue2')).VENUE2_SOLIDS);
+  }
+  scatterOutskirts(Q.trees, 0.6, tier === 'low' ? 0.5 : 1, river ? river.KART2_RECTS : []);
   buildTrees(tier === 'low');
   buildLamps(scene, tier === 'low', tick, reduced);
   buildBusStops(tier === 'low');
@@ -580,7 +670,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Building as you go (growth plan Phase 3): of the sites (the fixed city drawn from data: trees, lamps, the
   // airport's grounds, the kart park's circuit), only those in the home view and the intro's are built now
   // Most sites built off the main thread (performance phase 4): in the built site, unless ?worker=0
-  const siteWorker = import.meta.env.PROD && new URLSearchParams(location.search).get('worker') !== '0' ? startSiteWorker(import.meta.url, { low: tier === 'low', placed: everyPlaced() }) : null;
+  const siteWorker = import.meta.env.PROD && new URLSearchParams(location.search).get('worker') !== '0' ? startSiteWorker(import.meta.url, { low: tier === 'low', placed: everyPlaced(), karts2: KARTS2.on }) : null;
   const horizonAsked = new URLSearchParams(location.search).get('horizon');
   const horizonOff = horizonAsked === '0';
   const horizonForced = Number(horizonAsked) || 0;
@@ -606,17 +696,40 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const g of atBoot) g.removeFromParent();
   works.attach(tiled);
   bootAt.tiled = performance.now();
+  // The metro's drawing (metro-draw.ts): fetched now, while the boot goes on, and merged into the tiles as the boot's
+  // own pieces were when it's in (the train runs from then; a ride's hold waits for it: metro3d.ts `METRO_LIVE`)
+  void lazy(() => import('./metro-draw'), 'the metro')()
+    .then(({ drawMetro }) => {
+      const drawn = new THREE.Group();
+      drawMetro(drawn, scene, tick, { reduced, low: tier === 'low' });
+      for (const m of tiled.add([drawn])) compileFor(m);
+      dirty = true;
+    })
+    .catch(() => {});
   // Each place's far form (growth plan Phase 2): a couple of draws far away instead of one per material.
   // Made after the boot, a place at a time in spare moments (each stays near until it has one)
-  const farQueue = [...spots.map((sp) => sp.group), ...['garage', 'market'].flatMap((n) => scene.getObjectByName(n) ?? [])];
+  // (and the places drawn after the boot, as their districts come in: the garage's building, lod.ts `FAR_LATER`)
+  const farQueue = [...spots.map((sp) => sp.group), ...['market'].flatMap((n) => scene.getObjectByName(n) ?? []), ...FAR_LATER.waiting.splice(0)];
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 400 }) : setTimeout(f, 60));
+  let farBusy = false;
+  FAR_LATER.add = (g) => {
+    farQueue.push(g);
+    if (!farBusy && bootAt.first) {
+      farBusy = true;
+      idle(nextFar);
+    }
+  };
   const nextFar = () => {
     const g = farQueue.shift();
+    farBusy = !!g;
     if (!g) return;
-    farForm(g);
-    // (its shader now, not the first time it's seen from far off)
-    compileFor(g);
-    idle(nextFar);
+    // (its painted textures' averages read back from the GPU first, without the page waiting on it: lod.ts)
+    void primeAverages(renderer, g).then(() => {
+      farForm(g);
+      // (its shader now, not the first time it's seen from far off)
+      compileFor(g);
+      idle(nextFar);
+    });
   };
   bootAt.built = performance.now();
   // (in parallel where the GPU can: the page stays free while they compile)
@@ -654,14 +767,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const pins = new Map<string, HTMLElement>();
   root.querySelectorAll<HTMLElement>('[data-pin]').forEach((el) => pins.set(el.dataset.pin!, el));
   // The pins are off by default (the owner's call, 2026-11: places are found on the world map and the hub's Map
-  // tab); Settings > Labels turns them on, remembered in this browser (a screen preference, not in the backup)
-  const LABELS_KEY = 'degen-city-labels-v1';
-  let pinsOn = false;
-  try {
-    pinsOn = localStorage.getItem(LABELS_KEY) === 'on';
-  } catch {
-    /* no storage: off */
-  }
+  // tab); Settings > Game > Labels turns them on (the settings record, settings-store.ts)
+  let pinsOn = settings().labels;
   root.classList.toggle('has-pins', pinsOn);
   const raycaster = new THREE.Raycaster();
   // (and the shapes drawn nowhere that stand for a place drawn as a site: Sector 7 Tower)
@@ -822,12 +929,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         close();
         startWalking(MARKET_SPAWN);
       });
-    // The stadium's panel: Walk in starts walk mode on its forecourt, facing the gate
-    if (id === 'stadium')
-      panelBody.querySelector('[data-stadium-walkin]')?.addEventListener('click', () => {
-        close();
-        startWalking(STADIUM_SPAWN);
-      });
     // Sector 7 Tower's panel: Walk in starts walk mode on the plaza in front of its pavilion, the lift inside
     if (id === 'tower')
       panelBody.querySelector('[data-tower-walkin]')?.addEventListener('click', () => {
@@ -846,9 +947,23 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         startWalking(INSIDE_SPAWN);
       });
     // Crestmont's landmarks (crestsites.ts): Walk in where you arrive at each, facing it
-    if (id === 'hotel' || id === 'civichall' || id === 'golfclub' || id === 'overlook' || id === 'reservoir') {
+    if (id === 'hotel' || id === 'civichall' || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'belvedere' || id === 'glasshouse') {
       const at = SITE_SPAWNS[id];
       panelBody.querySelector('[data-crest-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(at);
+      });
+    }
+    // Knob Hill Golf Club (docs/golf-plan.md Phase 4): Walk in in its car park, facing the clubhouse
+    if (id === 'golfclub')
+      panelBody.querySelector('[data-golf-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(GOLF_CLUBHOUSE.spawn);
+      });
+    // Coral Drive's showroom and spa (the premium upgrade's Phase 4): Walk in on the strip in front of each
+    if (id === 'vellano' || id === 'solenne') {
+      const at = CORAL_SPAWNS[id];
+      panelBody.querySelector('[data-coral-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(at);
       });
@@ -880,8 +995,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         close();
         startWalking(HM_SPAWN);
       });
-    // Endswood's panels (the estate, St Aldwyn's, Bunker Sound): Walk in in front of each door, facing it
-    if (id === 'endswood' || id === 'aldwyns' || id === 'bunker')
+    // The south's panels (the estate, St Aldwyn's, Bunker Sound, the High Road's four): Walk in in front of each door
+    if ((ENDS_PLACE_IDS as string[]).includes(id))
       panelBody.querySelector('[data-ends-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(ENDS_SPAWNS[id as EndsPlaceId]);
@@ -898,6 +1013,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       panelBody.querySelector('[data-civic-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(id === 'police' ? POLICE_SPAWN : id === 'courthouse' ? COURTHOUSE_SPAWN : CITYHALL_SPAWN);
+      });
+    // The Lakehouse Café's panel: Walk in on the inlet walk, facing its door (westlake.ts)
+    if (id === 'lakehouse')
+      panelBody.querySelector('[data-lakehouse-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(LAKEHOUSE_SPAWN);
+      });
+    // Northgate Air Base's panel: Walk in in the visitors' car park, facing the centre (airbase.ts)
+    if (id === 'northgate')
+      panelBody.querySelector('[data-northgate-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(VISITOR_SPAWN);
       });
     // Lot 9's panel: Walk in on the lane outside its gate, facing in
     if (id === 'lot9')
@@ -979,6 +1106,23 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ),
     'the stash'
   );
+  // Degen's flat's card (flat-ui.ts, at its door in Kite Point: docs/brutalist-plan.md Phase 7a): loaded when it first opens
+  let flatUI: FlatUI | null = null;
+  const loadFlat = lazy(
+    () =>
+      import('./flat-ui').then(({ createFlatUI }) =>
+        (flatUI = createFlatUI(root, {
+          game,
+          opened: () => {
+            walk.releaseMouse();
+            close();
+            tycoon?.closeCard();
+          },
+          owned: () => setFlatOpen(true),
+        }))
+      ),
+    'the flat'
+  );
   const loadRiverBus = lazy(
     () =>
       import('./riverbus-ui').then(({ createRiverBusUI }) =>
@@ -999,7 +1143,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           close();
           tycoon?.closeCard();
           metroUI?.close();
+          tubeUI?.close();
           monoUI?.close();
+          skyLiftUI?.close();
         },
       }))
     ),
@@ -1028,11 +1174,123 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           close();
           tycoon?.closeCard();
           metroUI?.close();
+          tubeUI?.close();
           riverBusUI?.close();
+          skyLiftUI?.close();
         },
       }))
     ),
     'the monorail'
+  );
+  // Highcrest's cable car (cablecar.ts, the premium upgrade's Phase 4b): its card and rides loaded when a station's door first opens
+  let cableUI: CableUI | null = null;
+  const loadCable = lazy(
+    () =>
+      import('./cablecar-ui').then(({ createCableUI }) =>
+      (cableUI = createCableUI(root, {
+        camera,
+        reduced,
+        free: () => walking && walk.onFoot,
+        setRide: (r) => walk.setRide(r),
+        arrive: (s) => {
+          works.want(s.at.x, s.at.z, 80);
+          walk.placeAt(s.at);
+        },
+        want: (x, z, r) => works.want(x, z, r),
+        toast: (text) => game.toast(text),
+        sfx: (kind) => sound.sfx(kind),
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          metroUI?.close();
+          tubeUI?.close();
+          riverBusUI?.close();
+          monoUI?.close();
+          skyLiftUI?.close();
+        },
+      }))
+    ),
+    'the cable car'
+  );
+  // The south's underground line (southline.ts, docs/south-plan.md Phase 4g): its trains (tube3d.ts) loaded the first
+  // time you're down by its platforms or ride, running on their timetable from the clock; a door on each platform's
+  // middle ("Tube", only down there), its card and rides (tube-ui.ts) loaded the first time one opens
+  let tube: Tube | null = null;
+  let tubeUI: TubeUI | null = null;
+  const TUBE_DOORS = SOUTH_STATIONS.map((s) => {
+    const [x, z] = lineAt((s.p0 + s.p1) / 2 + PLAT_DOOR).at;
+    return { id: `tube:${s.id}`, x, z, label: 'Tube' };
+  });
+  const tubeDoors = () => (walk.position.y < PLAT_Y + 1.5 ? TUBE_DOORS : []);
+  const loadTube = lazy(
+    () =>
+      import('./tube3d').then(({ buildTube }) => (tube = buildTube(scene, { reduced, low: tier === 'low' }))),
+    'the tube'
+  );
+  // (down in a station's ticket hall or on its platforms, or riding)
+  tick(() => {
+    const below = walking && walk.position.y < HALL_Y + 0.8 && SOUTH_STATIONS.some((s) => Math.hypot(s.at[0] - walk.position.x, s.at[1] - walk.position.z) < 80);
+    if (!tube) {
+      if (below) void loadTube().catch(() => {});
+      return;
+    }
+    // (the clock's own seconds: the same trains at the same platforms for everyone, every visit; drawn only down there)
+    tube.update(Date.now() / 1000, below || walk.riding);
+  });
+  const loadTubeUI = lazy(
+    () =>
+      import('./tube-ui').then(({ createTubeUI }) =>
+      (tubeUI = createTubeUI(root, {
+        tube: () => loadTube(),
+        metro: () => loadMetroUI(),
+        fade: (on) => root.classList.toggle('is-fading', on),
+        camera,
+        reduced,
+        free: () => walking && walk.onFoot,
+        setRide: (r) => walk.setRide(r),
+        arrive: (at) => {
+          works.want(at.x, at.z, 70);
+          walk.placeAt({ x: at.x, z: at.z, yaw: at.yaw, y: at.y - SLAB });
+        },
+        want: (x, z, r) => works.want(x, z, r),
+        toast: (text) => game.toast(text),
+        sfx: (kind) => sound.sfx(kind),
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          metroUI?.close();
+          riverBusUI?.close();
+          monoUI?.close();
+          skyLiftUI?.close();
+        },
+      }))
+    ),
+    'the tube'
+  );
+  // Endswood's lifts (southsky.ts, docs/south-plan.md Phase 2c): a door at every core's foot and a call point on each
+  // of its landings; the floor picker (the metro's card) loaded the first time one's used
+  let skyLiftUI: SkyLiftUI | null = null;
+  const loadSkyLift = lazy(
+    () =>
+      import('./skylift-ui').then(({ createSkyLiftUI }) =>
+      (skyLiftUI = createSkyLiftUI(root, {
+        free: () => walking && walk.onFoot,
+        height: () => walk.position.y,
+        ride: (to, arrived) => rideTo({ ...to, y: to.y ?? 0 }, null, 'Endswood', arrived),
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          metroUI?.close();
+          tubeUI?.close();
+          riverBusUI?.close();
+          monoUI?.close();
+        },
+      }))
+    ),
+    'the lifts'
   );
   // Sector 7 Tower's lift (skydeck.ts): a door in the pavilion at its foot and one at the lift house on the sky deck
   const LIFT_DOORS = [
@@ -1044,8 +1302,34 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const up = walk.position.y > (LIBERTY_LOW + LIBERTY_HIGH) / 2;
     return LIBERTY_LIFTS.map((l, i) => (up ? { id: `liberty:down:${i}`, ...l.high, label: 'Lift · Deck' } : { id: `liberty:up:${i}`, ...l.low, label: 'Lift · High walkway' }));
   };
+  // The metro stations' doors; Starlight Mall's is up on its platform in the Skywalk (metro.ts `inside`): its prompt
+  // only up there, not on the floor under it or the street
+  const METRO_DOORS = STATIONS.map((s) => ({ id: `metro:${s.id}`, x: s.door.x, z: s.door.z, label: 'Metro', st: s }));
+  const metroDoors = () => METRO_DOORS.filter((d) => !d.st.inside || walk.position.y > SLAB + d.st.inside.y - 1);
   // Starlight Mall's glass lift (mallinside.ts): a door on the ground floor and one on the east gallery
   const mallDoors = () => (walk.position.y > SLAB + MALL_UP / 2 ? [{ id: 'mall-lift:down', ...MALL_LIFT.high, label: 'Lift · Ground floor' }] : [{ id: 'mall-lift:up', ...MALL_LIFT.low, label: 'Lift · Upper floor' }]);
+  /**
+   * Waking at home (spawn.ts, docs/spawn-plan.md): is the street outside his house built yet? Asked a few times a
+   * second while he's in the room, and once it's ready it stays ready for the visit
+   */
+  let wokeAt = 0;
+  let street = { ready: false, at: 0 };
+  function streetUp() {
+    if (street.ready || !wokeAt) {
+      STAIR_GATE.shut = false;
+      return true;
+    }
+    const now = performance.now();
+    if (now - street.at < 300) return false;
+    const due = dueDistricts(LAZY_DISTRICTS, districts.loaded()).length;
+    street = { ready: streetReady({ due, waiting: works.waitingNear(READY_AT[0], READY_AT[1], READY_REACH), waitedMs: now - wokeAt }), at: now };
+    // (and the curtains drawn back, home3d.ts following, and the stair up opened, home.ts `STAIR_GATE`)
+    if (street.ready) {
+      curtains.open = true;
+      STAIR_GATE.shut = false;
+    }
+    return street.ready;
+  }
   let lifting = false;
   /** Up or down in Sector 7 Tower's lift */
   const ride = (up: boolean) => rideTo(up ? LIFT.up : LIFT.down, 'tower', 'Sector 7 Tower', up ? 'Sector 7 Tower · Sky deck' : 'Sector 7 Tower · Lobby');
@@ -1095,9 +1379,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...(metroUI?.doors ?? []), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...homePlaces(walk.position.y)],
-    // The inventory's "Hold it": the thing goes in his hand on the look (the save's inventory follows it, syncHeld)
-    hold: (held) => profileUI.wear({ ...profileUI.look, held }),
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp())],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1105,15 +1387,38 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         walk.releaseMouse();
         return open('shop', true);
       }
+      // (upstairs, the office's desk: the business card, as the Dorras pill opens it)
+      if (id === 'home:desk') {
+        walk.releaseMouse();
+        return tycoon?.openCard();
+      }
+      // (Degen's flat's door, Kite Point: its card, to buy it or choose where he wakes)
+      if (id === 'flat:door')
+        return void loadFlat()
+          .then((ui) => ui.open())
+          .catch(() => game.toast('Flat stuck · try again'));
       if (id === 'home:stash')
         return void loadStash()
           .then((ui) => ui.open())
           .catch(() => game.toast('Stash stuck · try again'));
+      // (the stair's foot while the street loads: home.ts `STAIR_GATE`)
+      if (id === 'home:stairs') return tycoon?.toast('Nearly ready · the street is loading', 2500);
       if (id.startsWith('home:')) {
         const p = HOME_PORTALS.find((q) => q.id === id);
-        return p ? rideTo(p.to, 'home', 'Home', p.arrived) : undefined;
+        if (!p) return;
+        // (waking at home: the ways out wait until the street outside is built, spawn.ts)
+        if (HOME_WAITS.includes(id) && !streetUp()) return tycoon?.toast('Nearly ready · the street is loading', 2500);
+        // (out of the front or side door: Getting started's first step counts it)
+        if (id === 'home:out' || id === 'home:yard') {
+          count(game.save(), 'leftHome');
+          game.commit();
+        }
+        return rideTo(p.to, 'home', 'Home', p.arrived);
       }
       if (id === 'lift:up' || id === 'lift:down') return ride(id === 'lift:up');
+      if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
+      // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
+      if (id.startsWith('station-lift:')) return void loadSkyLift().then((ui) => ui.openStation());
       if (id === 'mall-lift:up' || id === 'mall-lift:down') {
         const up = id === 'mall-lift:up';
         return rideTo(up ? MALL_LIFT.up : MALL_LIFT.down, 'mall', 'Starlight Mall', up ? 'Starlight Mall · Upper floor' : 'Starlight Mall · Ground floor');
@@ -1123,12 +1428,27 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         const l = LIBERTY_LIFTS[Number(i)];
         return rideTo(way === 'up' ? l.up : l.down, 'liberty', 'Liberty Bridge', way === 'up' ? 'Liberty Bridge · High walkway' : 'Liberty Bridge · Deck');
       }
+      if (id.startsWith('cable:')) {
+        const shut = live.closed('cablecar');
+        if (shut) return tycoon?.toast(shut, 3500);
+        return void loadCable()
+          .then((ui) => ui.open(id.slice(6)))
+          .catch(() => game.toast('Cable car not running · try again'));
+      }
       if (id.startsWith('mono:')) {
         const shut = live.closed('monorail');
         if (shut) return tycoon?.toast(shut, 3500);
         return void loadMono()
           .then((ui) => ui.open(id.slice(5)))
           .catch(() => game.toast('Monorail not running · try again'));
+      }
+      if (id.startsWith('tube:')) {
+        // (the raised metro's and the tube's one switch, live.ts)
+        const shut = live.closed('metro');
+        if (shut) return tycoon?.toast(shut, 3500);
+        return void loadTubeUI()
+          .then((ui) => ui.open('tube', id.slice(5)))
+          .catch(() => game.toast('Tube not running · try again'));
       }
       if (id.startsWith('riverbus:')) {
         const shut = live.closed('riverbus');
@@ -1139,8 +1459,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       if (!id.startsWith('metro:')) return tycoon?.openCard(id as 'stall');
       const shut = live.closed('metro');
-      if (shut) tycoon?.toast(shut, 3500);
-      else metroUI?.open(id.slice(6));
+      if (shut) return tycoon?.toast(shut, 3500);
+      // (the card for both lines, tube-ui.ts: the metro's own if it won't load)
+      void loadTubeUI()
+        .then((ui) => ui.open('metro', id.slice(6)))
+        .catch(() => loadMetroUI().then((ui) => ui.open(id.slice(6))));
     },
     game,
     kartPark,
@@ -1165,7 +1488,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     fightClub,
     // The world map at the wheel (the gamepad's View; travel is made below, before anything can ask)
     worldMap: () => travel.toggle(),
-    skipRide: () => void (taxis.skip() || metroUI?.skip() || riverBusUI?.skip() || monoUI?.skip()),
+    skipRide: () => void (taxis?.skip() || metroUI?.skip() || tubeUI?.skip() || riverBusUI?.skip() || monoUI?.skip()),
     mapOpen: () => travel.isOpen,
     reduced,
     low: tier === 'low',
@@ -1186,6 +1509,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       bigLots.show(s);
       corners.show(s);
       nightMarket.show(s);
+      setDeckLook(deckLook(s));
       beacons.show(s.contracts.map((c) => destAt(c.to)));
       beacons.guide(guideAt(s));
       dirty = true;
@@ -1197,8 +1521,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     },
     sfx: (kind, gain) => sound.sfx(kind, gain),
     guideGo: (g) => ('open' in g.go ? open(g.go.open) : startWalking(g.go.walk)),
-    openSpot: (id) => open(id),
-    mayCarry: (id) => walk.combat.canTake(id),
   });
   // A chunk that fails to fetch says so here (lazy.ts)
   setLazyToast((text, ms) => tycoon?.toast(text, ms));
@@ -1215,15 +1537,17 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (walking) canvas.focus({ preventScroll: true });
       dirty = true;
     };
-    // The Bag tab's grid: what he carries, read-only (inventory-ui.ts's chunk, fetched the first time the tab shows)
+    // The Bag tab: what he carries, a row each, Use on a snack or a boost (inventory-ui.ts's chunk, fetched the first time
+    // the tab shows)
     const bagGrid = root.querySelector<HTMLElement>('[data-hub-bag-grid]');
     const bagMod = lazy(() => import('./inventory-ui'), 'your bag');
-    const paintBag = () => {
-      if (!bagGrid) return;
+    let bag: { paint(): void } | null = null;
+    const paintBag = () =>
+      bagGrid &&
       void bagMod().then((m) => {
-        if (hub.tab === 'bag') repaint(bagGrid, m.bagHtml(game.save(), { may: (id) => walk.combat.canTake(id) }));
+        bag ??= m.hubBag(bagGrid, { save: () => game.save(), may: (id) => walk.combat.canTake(id), walking: () => walking, use: (id) => walk.useItem(id), open });
+        if (hub.tab === 'bag') bag.paint();
       });
-    };
     hub.hooks.tab = (id) => {
       root.classList.toggle('is-stall', id === 'business');
       if (id === 'business') tycoon!.paint();
@@ -1233,28 +1557,37 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   }
 
   // The Profile panel (wardrobe, finish, rank) works offline; multiplayer only when the site has a game server
+  let wantLook: Outfit | null = null;
   const profileUI = createProfileUI(root, {
-    setLook: (o) => walk.setLook(o),
+    // (a character's head, docs/characters-plan.md: its chunk first, so he doesn't come up as Degen and change; Degen if
+    // it won't load)
+    setLook: (o) => {
+      wantLook = o;
+      if (headsReady(o)) return walk.setLook(o);
+      const then = () => void (wantLook === o && walk.setLook(o));
+      loadHeads().then(then, then);
+    },
     onLifetime: (fn) => walk.combat.onLifetime(fn),
     openFitting: () => open('shop', true),
-    openChar: () => charScreen.open(),
+    // (the character screen comes in its own chunk the first time it's opened: lazy())
+    openChar: () => void loadChar().then((c) => c.open()).catch(() => {}),
   });
-  // The thing in his hand is a hotbar slot: the save's inventory keeps in step with the look (inventory.ts)
-  const syncHeld = (l: { held: Held | null }) => {
-    if (setHeld(game.save(), l.held)) game.commit();
-  };
-  syncHeld(profileUI.look);
-  profileUI.onChange(syncHeld);
   // The kart park's trophy cabinet shows the cups you've won (kartpark3d.ts; a race updates it as it pays)
   kartPark.trophies(game.save().karts.trophies);
-  const charScreen = createCharScreen({
-    root,
-    look: () => profileUI.look,
-    onChange: (fn) => profileUI.onChange(fn),
-    openFitting: () => open('shop', true),
-    reduced,
-    low: tier === 'low',
-  });
+  const loadChar = lazy(
+    () =>
+      import('./charscreen').then(({ createCharScreen }) =>
+        createCharScreen({
+          root,
+          look: () => profileUI.look,
+          onChange: (fn) => profileUI.onChange(fn),
+          openFitting: () => open('shop', true),
+          reduced,
+          low: tier === 'low',
+        })
+      ),
+    'the character screen'
+  );
   loadFitting = lazy(
     () =>
       import('./fitting').then(({ createFitting }) =>
@@ -1262,7 +1595,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         look: () => profileUI.look,
         apply: (l) => profileUI.wear(l),
         onChange: (fn) => profileUI.onChange(fn),
-        game,
         reduced,
         low: tier === 'low',
       }))
@@ -1299,8 +1631,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   });
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
-  function startWalking(spawn?: { x: number; z: number; yaw: number }) {
+  function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number }) {
     if (walking) return;
+    // (Degen's flat's door opens once it's his: the save's, docs/brutalist-plan.md Phase 7a)
+    setFlatOpen(!!tycoon?.save.flat);
     // (unless the owner has closed it for now: live settings)
     const shut = live.closed('walk');
     if (shut) return tycoon?.toast(shut, 3500);
@@ -1312,7 +1646,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     controls.enabled = false;
     walking = true;
     walker.on = true;
-    walk.enter(spawn);
+    walk.enter(spawn, seat);
     works.want(walk.position.x, walk.position.z, 70);
     mp?.walkChanged(true);
     // The site header steps aside so the city and its mode header fill the screen (city.css)
@@ -1327,11 +1661,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     walker.on = false;
     walk.exit();
     hub?.close();
-    taxis.reset();
+    taxis?.reset();
     metroUI?.close();
+    tubeUI?.close();
     riverBusUI?.close();
     monoUI?.close();
+    skyLiftUI?.close();
     stashUI?.close();
+    flatUI?.close();
     mp?.walkChanged(false);
     document.body.classList.remove('is-walking');
     close();
@@ -1346,10 +1683,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Walking starts at home, on Degen's front path in the Ends (home.ts, the owner's call), but a new player's very
   // first walk, which starts downtown by the Emporium as it always did. `?spawn=x,z` in the address still says
   // otherwise (walk.ts reads it when no spot is given)
-  walkBtn.addEventListener('click', () => startWalking(new URLSearchParams(location.search).has('spawn') || !startsAtHome(game.save().visited) ? undefined : HOME_SPAWN));
+  walkBtn.addEventListener('click', () => startWalking(new URLSearchParams(location.search).has('spawn') ? undefined : HOME_SPAWN));
   walkBtn.hidden = false;
   // The mode header's City button: back to the city view from walking
-  const head = createCityHead(root);
+  // (its words are screen readers' now: what they told everyone else comes as a toast, docs/header-plan.md)
+  const head = createCityHead(root, { toast: (text, ms) => tycoon && game.toast(text, ms) });
   head.city.addEventListener('click', () => {
     if (walking) stopWalking();
   });
@@ -1375,10 +1713,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (e.key === 'Escape' && hub?.close()) return;
     // The world map: M opens it walking (no panel or menu open) or in City view, M or Esc closes it
     // (and at the wheel: keymap.ts's M is the map in every mode that has it)
-    if (travel.key(e, walking ? !active && (walk.onFoot || walk.atWheel) && !root.querySelector('.shop:not([hidden]), .mk:not([hidden]), [data-char]:not([hidden])') : true)) return;
+    // (a panel actually on screen: your business card lives in the hub, un-hidden, while the hub's shut)
+    const shown = [...root.querySelectorAll<HTMLElement>('.shop:not([hidden]), .mk:not([hidden]), [data-char]:not([hidden])')].some((el) => el.getClientRects().length > 0);
+    if (travel.key(e, walking ? !active && (walk.onFoot || walk.atWheel) && !shown : true)) return;
     if (walking) {
       if (e.key === 'Escape') {
-        if (stashUI?.close() || walk.closeCard() || taxis.skip() || metroUI!.skip() || metroUI!.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
+        if (stashUI?.close() || flatUI?.close() || walk.closeCard() || taxis?.skip() || metroUI?.skip() || metroUI?.close() || tubeUI?.skip() || tubeUI?.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || cableUI?.skip() || cableUI?.close() || skyLiftUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
         // (nothing else open: the hub, the pause screen; its "Back to City view" leaves walk mode)
         active ? close() : hub ? hub.show() : stopWalking();
       }
@@ -1433,7 +1773,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       return false;
     }
     camera.getWorldDirection(flyLook);
-    flyVel = easeVel(flyVel, wish(flyKeys, [flyLook.x, flyLook.y, flyLook.z], camera.position.y), dt, reduced);
+    // (Settings > Camera > Fly speed scales it)
+    const [wx, wy, wz] = wish(flyKeys, [flyLook.x, flyLook.y, flyLook.z], camera.position.y);
+    const k = flyScale(settings());
+    flyVel = easeVel(flyVel, [wx * k, wy * k, wz * k], dt, reduced);
     if (!flyVel.some((v) => v)) return false;
     const p = camera.position;
     const from: V3 = [p.x, p.y, p.z];
@@ -1470,7 +1813,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const p = camera.position;
     flyLook.subVectors(controls.target, p);
     const d = flyLook.length() || 1;
-    const [lx, ly, lz] = turn([flyLook.x / d, flyLook.y / d, flyLook.z / d], e.movementX, e.movementY);
+    // (Settings > Camera's look speed and invert, as on foot)
+    const look = settings();
+    const [lx, ly, lz] = turn([flyLook.x / d, flyLook.y / d, flyLook.z / d], e.movementX * look.sens, e.movementY * look.sens * (look.invert ? -1 : 1));
     controls.target.set(p.x + lx * d, p.y + ly * d, p.z + lz * d);
     keepPivot();
     camera.lookAt(controls.target);
@@ -1543,10 +1888,44 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     open: (id) => open(id),
     startWalking: (at) => startWalking(at),
     want: (x, z, r) => works.want(x, z, r),
-    taxi: (p) => taxis.call(p),
+    taxi: (p) =>
+      void loadTaxis()
+        .then((t) => t.call(p))
+        .catch(() => game.toast('No taxis · try again')),
     riding: () => walk.riding,
   });
-  const taxis = createTaxis(root, {
+  // The hub's Map tab (docs/header-plan.md, hubtabs-ui.ts): the world map's own actions, by a place's spot
+  {
+    const placeOf = (spot: string) => PLACES.find((p) => p.spot === spot);
+    const m = travel.deps;
+    hubHooks.map = {
+      state: () => m.state(),
+      visited: () => m.visited(),
+      here: () => (walking ? walk.position : controls.target),
+      go(spot, act) {
+        const p = placeOf(spot);
+        if (!p) return;
+        if (act === 'view') m.openSpot(spot);
+        else if (act === 'walk') m.walkHere(p);
+        else if (act === 'travel') m.travel(p);
+        else if (act === 'taxi') m.taxi(p);
+        else this.pin(spot);
+      },
+      pin(spot) {
+        const p = placeOf(spot);
+        if (!p) return;
+        const name = placeName(root, p).name;
+        m.setWaypoint({ x: p.at.x, z: p.at.z }, name);
+        game.toast(`Waypoint · ${name}`);
+      },
+    };
+  }
+  // The taxis (taxi.ts): loaded the first time one's called (the world map's Taxi here)
+  let taxis: ReturnType<typeof createTaxis> | null = null;
+  const loadTaxis = lazy(
+    () =>
+      import('./taxi').then(({ createTaxis }) =>
+      (taxis = createTaxis(root, {
     scene,
     camera,
     reduced,
@@ -1563,8 +1942,16 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     name: (p) => placeName(root, p).name,
     toast: (text) => game.toast(text),
     sfx: (kind) => sound.sfx(kind),
-  });
-  metroUI = createMetroUI(root, {
+  }))
+    ),
+    'the taxis'
+  );
+  // The raised metro's rides (metro-ui.ts): loaded the first time a station's card opens (the card for both lines is
+  // tube-ui.ts's) or a trip rides it
+  const loadMetroUI = lazy(
+    () =>
+      import('./metro-ui').then(({ createMetroUI }) =>
+      (metroUI = createMetroUI(root, {
     metro,
     camera,
     reduced,
@@ -1582,60 +1969,55 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       walk.releaseMouse();
       close();
       tycoon?.closeCard();
+      tubeUI?.close();
       riverBusUI?.close();
       monoUI?.close();
+      skyLiftUI?.close();
     },
-  });
+  }))
+    ),
+    'the metro'
+  );
 
-  /* ---------- Controls: time, weather, sound, view ---------- */
+  /* ---------- Controls: time, weather, sound (Settings) ---------- */
   const sound = createSound();
   lifeSfx = (k, g) => sound.sfx(k, g);
-  let amb = ambienceAt(controls.target.x, controls.target.z);
+  // The sound by district (ambience.ts): fetched after the boot (docs/south-plan.md 6a; nothing's heard till Sound is
+  // on), the sound left alone till it's in
+  let ambienceAt: typeof AmbienceAt | null = null;
+  void import('./ambience').then((m) => (ambienceAt = m.ambienceAt)).catch(() => {});
+  let amb: Ambience | null = null;
   let ambT = 0;
-  const group = (name: string, apply: (v: string) => void) => {
-    const btns = root.querySelectorAll<HTMLButtonElement>(`[data-${name}]`);
-    btns.forEach((b) =>
-      b.addEventListener('click', () => {
-        btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-        apply(b.getAttribute(`data-${name}`)!);
-        dirty = true;
-      })
-    );
-  };
-  group('time', (v) => sky.setTime(v as TimeMode));
-  group('weather', (v) => sky.setWeather(v as WeatherMode));
-  const soundBtn = root.querySelector<HTMLButtonElement>('[data-sound]')!;
-  soundBtn.addEventListener('click', async () => {
-    const on = await sound.toggle();
-    soundBtn.setAttribute('aria-pressed', String(on));
-    soundBtn.querySelector('[data-sound-label]')!.textContent = on ? 'Sound on' : 'Sound off';
-  });
-  const labelsBtn = root.querySelector<HTMLButtonElement>('[data-labels]')!;
+  // Settings (docs/settings-plan.md, the record in settings-store.ts): Game's time, sky and labels, Sound's volume
+  // (Graphics' resolution and bloom are the step-down's, below; shadows and the frame rate the frame's; Quality waits
+  // for a reload)
+  sky.setTime(settings().time);
+  sky.setWeather(settings().sky);
   const showLabels = (on: boolean) => {
     pinsOn = on;
     root.classList.toggle('has-pins', on);
-    labelsBtn.setAttribute('aria-pressed', String(on));
-    labelsBtn.querySelector('[data-labels-label]')!.textContent = on ? 'Labels on' : 'Labels off';
     // (hidden, the labels measure nothing: measured again once they show)
     if (on) measurePins();
     dirty = true;
   };
-  labelsBtn.setAttribute('aria-pressed', String(pinsOn));
-  labelsBtn.querySelector('[data-labels-label]')!.textContent = pinsOn ? 'Labels on' : 'Labels off';
-  labelsBtn.addEventListener('click', () => {
-    showLabels(!pinsOn);
-    try {
-      localStorage.setItem(LABELS_KEY, pinsOn ? 'on' : 'off');
-    } catch {
-      /* not remembered */
-    }
+  sound.setVolume(masterGain(settings()));
+  onSettings((s, keys) => {
+    if (keys.includes('time')) sky.setTime(s.time);
+    if (keys.includes('sky')) sky.setWeather(s.sky);
+    if (keys.includes('labels')) showLabels(s.labels);
+    if (keys.includes('volume')) sound.setVolume(masterGain(s));
+    dirty = true;
   });
-  root.querySelector('[data-reset]')!.addEventListener('click', () => {
-    stopWalking(false);
-    close();
-    const hv = home();
-    flyTo(hv.pos, hv.target, 1.4);
-  });
+  // Sound: never on by itself (it waits for the visitor), so it's not kept; turned on before the city was up, it's on now
+  actions.sound = {
+    on: () => sound.on,
+    set: async (on: boolean) => {
+      if (sound.on !== on) await sound.toggle();
+      acted();
+    },
+  };
+  if (actions.soundWanted && !sound.on) void sound.toggle().then(acted);
+  actions.soundWanted = false;
 
   /* ---------- Loop ---------- */
   const timer = new THREE.Timer();
@@ -1643,6 +2025,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const env: Env = { t: 0, dt: 0, night: 1, rain: 0, day: 0, hour: 12 };
   let running = true;
   let frames = 0;
+  /** When a still city's ticks run (stillticks.ts) */
+  const stillTicks = createStillTicks();
   // Phones run the city at a steady 30fps while nobody is touching it, and at
   // full rate during a drag, a pinch or a fly-in, so moving still feels smooth
   const idleFps = tier === 'low' ? 30 : 0;
@@ -1651,6 +2035,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // for; without cancelling it, coming back would start a second loop beside it
   // (and each trip away another), each drawing the whole city.
   let raf = 0;
+  // (the frame's CPU by part: `part(k)` adds the time since the last mark to `k`)
+  const parts = { before: 0, sky: 0, works: 0, tiles: 0, lods: 0, ticks: 0, render: 0, between: 0 };
+  let partAt = 0;
+  const part = (k: keyof typeof parts) => {
+    const now = performance.now();
+    parts[k] += now - partAt;
+    partAt = now;
+  };
   const loop = () => {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
@@ -1660,6 +2052,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     running = false;
+    // Kept, so the next start is a tier lower (gputier.ts, for LOST_DAYS)
+    try {
+      localStorage.setItem(GPU_KEY, JSON.stringify({ tier, at: Date.now() } satisfies Lost));
+    } catch {
+      /* not kept */
+    }
     cancelAnimationFrame(raf);
     if (sound.on) sound.toggle();
     root.dataset.view = 'none';
@@ -1672,6 +2070,17 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (note) note.textContent = 'The device ran out of graphics memory, or its driver reset. Your save is kept.';
     const reload = card.querySelector<HTMLElement>('[data-no3d-reload]');
     if (reload) reload.hidden = false;
+  });
+  // The GPU came back (the stability plan's Phase 6.2): the city reloads itself, the save kept and the tier a step
+  // lower, instead of waiting on Reload. Once a minute at most (gputier.ts); where the tab can't note it, Reload it is.
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    try {
+      if (!reloadOnRestore(sessionStorage.getItem(RELOAD_KEY), Date.now())) return;
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    } catch {
+      return;
+    }
+    location.reload();
   });
   // Fast screens (120 / 144 Hz) draw every other refresh: a steady 60-72fps
   // rather than an uneven, hotter 120. The refresh rate is read from the
@@ -1686,8 +2095,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (the benchmark is a chunk of its own, loaded only when asked for; it starts once every site is built)
   let bench: Bench | null = null;
   if (query.has('bench'))
-    void import('./bench').then(({ createBench }) => {
-      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: bootTimes, extra: [] }, query.get('bench') === 'night');
+    void Promise.all([import('./bench'), import('./perf')]).then(([{ createBench }, { targetMemory }]) => {
+      bench = createBench({ host, scene, tier, pixelRatio: () => renderer.getPixelRatio(), targets: () => targetMemory(post.targets(), scene), home, conditions: benchSky, boot: bootTimes, textures: texSources, extra: [] }, query.get('bench') === 'night');
     });
   // ?shots: the blending plan's review shots (shots.ts, docs/blend-plan.md), a chunk of its own too
   let shots: Shots | null = null;
@@ -1704,9 +2113,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       );
     });
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
+  // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
+  let perf: typeof import('./perf') | null = null;
+  let readout: typeof import('./readout') | null = null;
+  if (statsEl) {
+    void import('./perf').then((m) => (perf = m));
+    void import('./readout').then((m) => (readout = m));
+  }
   const stat = { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, last: 0, since: performance.now(), memAt: 0, mem: '' };
-  /** (the camera's look, for the readout) */
-  const statLook = new THREE.Vector3();
   function bootTimes() {
     const r = (a: number, b: number) => Math.round(b - a);
     // (`build` includes merging per tile, `tiles`, which includes building the sites round the home view, `sites`;
@@ -1731,7 +2145,25 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     statsEl.setAttribute('aria-hidden', 'true');
     host.append(statsEl);
     // (where the geometry memory is, for the console: perf.ts)
-    (window as unknown as { __mem?: () => unknown }).__mem = () => ({ total: sceneMemory(scene), targets: targetMemory(post.targets(), scene), freedNear: freedNear(), rows: memoryRows(scene), textures: textureRows(scene), works: works.stats(), tier, tiles: tiled.bytesBy(), clamped: PACKED.clamped });
+    // (the texture breakdown is its own chunk: only ?fps and ?bench load it, texrows.ts)
+    let texRows: ((s: THREE.Object3D) => unknown) | null = null;
+    void import('./texrows').then((m) => (texRows = m.textureRows));
+    // (what one frame draws, draw by draw: its own chunk too, drawrows.ts, docs/phone-far-plan.md)
+    // (`aim` turns the camera just before the frame's drawn, after anything the loop did to it)
+    (window as unknown as { __draws?: (aim?: (c: THREE.Camera) => void) => Promise<unknown> }).__draws = (aim) =>
+      import('./drawrows').then((m) =>
+        m.captureDraws(
+          renderer as never,
+          scene,
+          camera,
+          () => {
+            aim?.(camera);
+            post.render();
+          },
+          Q.far
+        )
+      );
+    (window as unknown as { __mem?: () => unknown }).__mem = () => perf && (({ sceneMemory, targetMemory, memoryRows }) => ({ total: sceneMemory(scene), targets: targetMemory(post.targets(), scene), freedNear: freedNear(), rows: memoryRows(scene), works: works.stats(), tier, tiles: tiled.bytesBy(), clamped: PACKED.clamped, gl: { ...renderer.info.memory }, textureRows: texRows?.(scene) ?? null, textureSources: texSources() }))(perf);
     renderer.info.autoReset = false;
   }
   // Nothing to draw while the city is scrolled out of view
@@ -1764,7 +2196,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // times a second (they open, close and move with the layout)
   // The header, its open drop-downs (settings, menu), the welcome card, the guide, the kart, flight, drive and fight HUDs,
   // the toasts while they're up and the draft tag
-  const chrome = [...root.querySelectorAll<HTMLElement>('.city-head, [data-hub], .city-banner, .city-card, .city-guide, .ctrl-card, .kart-hud, .fly-hud, .drive-hud, .fight-demo, [data-fight-hud], .wm-compass, .hotbar, .city-toast, .city-draft-tag')];
+  const chrome = [...root.querySelectorAll<HTMLElement>('.city-head, [data-hub], .city-banner, .city-card, .city-guide, .ctrl-card, .kart-hud, .fly-hud, .drive-hud, .fight-demo, [data-fight-hud], .wm-compass, .hotbar, .boosts, .city-toast, .city-draft-tag')];
   const chromeRects: { x: number; y: number; w: number; h: number }[] = [];
   const readChrome = () => {
     const o = host.getBoundingClientRect();
@@ -1813,13 +2245,19 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (++tickN % skip) return spare(2);
     if (!onScreen && !walking) return;
     const cpuStart = performance.now();
+    // Where the frame's CPU goes, for the benchmark's slowest frame (bench.ts `worstParts`, the stability plan's 6.3)
+    partAt = cpuStart;
+    for (const k in parts) parts[k as keyof typeof parts] = 0;
     timer.update();
     const t = timer.getElapsed();
     // The benchmark starts once the start menu has gone, the city is showing and every site is built (growth plan Phase 3)
     if (bench && !bench.active && !bench.done && !walking && !startUp() && !works.stats().waiting && !districts.pending()) bench.begin(t);
     const busy = !!flight || walking || t - lastInput < 1 || !!bench?.active;
     // (a phone resting at 30fps: the frames in between draw nothing, so they build what's waiting)
-    if (idleFps && !busy && t - lastT < 1 / idleFps - 0.004) return spare(6);
+    // (and Settings > Graphics > Frame rate: 60 or 30 caps every frame)
+    const cap = fpsCap(settings());
+    const rate = Math.min(cap || Infinity, idleFps && !busy ? idleFps : Infinity);
+    if (rate < Infinity && t - lastT < 1 / rate - 0.004) return spare(6);
     const dt = Math.min(t - lastT, 0.1);
     lastT = t;
 
@@ -1849,7 +2287,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
       travel.update(dt);
-      taxis.update(dt, reduced ? 0 : t);
+      taxis?.update(dt, reduced ? 0 : t);
       walker.x = walk.position.x;
       walker.z = walk.position.z;
       walker.y = walk.position.y;
@@ -1892,10 +2330,15 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Shadows only while walking or driving, never in the City view or up in an aircraft (shadows.ts, the owner's call),
     // their box ahead of where the camera looks
     camera.getWorldDirection(look);
-    sky.setShadows(walking && !walk.airborne);
+    // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
+    sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
     // (in Degen's house, home.ts: no rain indoors)
     sky.setIndoors(walking && inHouse(walk.position.x, walk.position.z, walk.position.y));
+    // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
+    if (wokeAt && !street.ready) streetUp();
+    part('before');
     const s = sky.update(reduced ? 0 : t, dt, controls.target, camera.position, look, walking && !walk.flying);
+    part('sky');
     env.t = reduced ? 0 : t;
     env.dt = reduced ? 0 : dt;
     env.night = s.night;
@@ -1919,18 +2362,30 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
-    if (bench || shots) void districts.all();
-    districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
+    if (bench || shots) districts.all();
+    // (the texture bake loads them itself, in turn, once the boot is over: below)
+    if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
     // GPU draws the next one its CPU is free; at 60fps that's the 2-3 ms it always was)
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
     const waiting = works.pending();
+    part('between');
     works.step(covered ? 24 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
+    part('works');
     tiled.update(CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, Q.far);
+    part('tiles');
     updateLods(CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, Q.far);
-    if (!reduced || frames === 0) for (const f of ticks) f(env);
+    part('lods');
+    // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
+    // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
+    if (!reduced) for (const f of ticks) f(env);
+    else if (stillTicks.due(env) || frames === 0) {
+      for (const f of ticks) f(env);
+      dirty = true;
+    }
+    part('ticks');
     updateLights(s.night, env.t);
     // The wind in the trees (desktop; phones carry no sway) and the thunder's rumble when one is due (city life plan, Phase 4)
     updateWind(env.t, windStrength(s.rain), tier === 'low' ? 0 : SWAY);
@@ -2001,9 +2456,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // The sound follows the district you're in (ambience.ts): where you walk, or where the City view looks
     // (its height softening it), a few times a second
     ambT -= dt;
-    if (ambT <= 0) {
+    if (ambT <= 0 && ambienceAt) {
       ambT = 0.25;
-      amb = walking ? ambienceAt(walk.position.x, walk.position.z) : ambienceAt(controls.target.x, controls.target.z, camera.position.distanceTo(controls.target));
+      amb = walking ? ambienceAt(walk.position.x, walk.position.z, 0, undefined, walk.position.y) : ambienceAt(controls.target.x, controls.target.z, camera.position.distanceTo(controls.target));
       // (up on his roof terrace he's out of doors: home.ts)
       if (walking && amb.home && !inHouse(walk.position.x, walk.position.z, walk.position.y)) amb = { ...amb, home: 0 };
     }
@@ -2011,7 +2466,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const ear = walking ? walk.position : controls.target;
     const heard = walking ? 1 : Math.max(0, 1 - camera.position.distanceTo(controls.target) / 120);
     // (the el's rumble overhead, and Lava Lagoon's volcano erupting: stripmarks.ts; still under reduced motion)
-    sound.update(s.rain, s.night, amb, metro.rumbleAt(ear.x, ear.z) * heard, reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
+    // (and below ground in the south, a tube train's: ambience.ts `tube`)
+    if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
     if ((!reduced || dirty || flight) && (!covered || frames === 0 || t - coveredAt >= 1)) {
       if (covered) coveredAt = t;
@@ -2019,11 +2475,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         renderer.info.reset();
         post.shadowStat.calls = post.shadowStat.tris = 0;
       }
+      part('between');
       post.render();
+      part('render');
       shots?.drawn();
       dirty = false;
       if (!bootAt.first) {
         bootAt.first = performance.now();
+        farBusy = true;
         idle(nextFar);
       }
       if (statsEl) {
@@ -2032,7 +2491,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         stat.tris += triangles;
         stat.shadowDraws += post.shadowStat.calls;
         stat.shadowTris += post.shadowStat.tris;
-        if (bench?.active) bench.sample(t, performance.now(), performance.now() - cpuStart, calls, triangles, post.shadowStat.calls, post.shadowStat.tris);
+        part('between');
+        if (bench?.active) bench.sample(t, performance.now(), performance.now() - cpuStart, calls, triangles, post.shadowStat.calls, post.shadowStat.tris, parts);
       }
     }
     if (statsEl) {
@@ -2041,37 +2501,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       stat.last = now;
       stat.frames++;
       if (now - stat.since >= 1000) {
-        const n = Math.max(1, stat.frames);
         const lost = Object.entries(lowered).filter(([, v]) => v).map(([k]) => k);
-        // Memory every few seconds (it walks the whole scene)
-        if (now - stat.memAt > 5000) {
-          const m = sceneMemory(scene);
-          stat.mem = `geometry ${mb(m.geometry)} · textures ${mb(m.textures)} · targets ${mb(targetMemory(post.targets(), scene))}${aa.msaa ? ` (MSAA ${aa.msaa}x)` : aa.smaa ? ' (SMAA)' : ''}`;
-          stat.memAt = now;
-        }
-        const b = bootTimes();
-        statsEl.textContent = [
-          `${Math.round((stat.frames * 1000) / (now - stat.since))} fps · slowest ${Math.round(stat.worst)} ms`,
-          `${Math.round(stat.draws / n)} draws · ${(stat.tris / n / 1e6).toFixed(2)}M tris`,
-          `of which shadows ${Math.round(stat.shadowDraws / n)} draws · ${(stat.shadowTris / n / 1e6).toFixed(2)}M tris`,
-          stat.mem,
-          `tiles ${tiled.drawn()} of ${tiled.pieces()} pieces drawn · ${tiled.nearTiles()} near · ${farLods()} far forms${((f) => (f.places ? ` (${f.places} near forms freed, ${mb(f.bytes)})` : ''))(freedNear())}`,
-          `boot ${(b.total / 1000).toFixed(1)} s · build ${(b.build / 1000).toFixed(1)} (work ${(b.work / 1000).toFixed(2)}, tiles ${(b.tiles / 1000).toFixed(2)}) · shaders ${(b.shaders / 1000).toFixed(1)}`,
-          (({ built, waiting, atBoot, bootMs, laterMs, slowest, offMain }) => `sites ${built} built: ${atBoot} at boot (${Math.round(bootMs)} ms), the rest after (${Math.round(laterMs)} ms here, ${offMain} of them off the main thread; slowest ${Math.round(slowest.ms)} ms: ${slowest.id}) · ${waiting} waiting · districts loaded: ${districts.loaded().join(', ') || 'none'}`)(works.stats()),
-          (({ released, held, budget, rebuilt, gone, goneBytes, returned }) => `near forms ${mb(held)} held of ${mb(budget)} · ${released} tiles let go · ${rebuilt} built again · past the haze ${gone} gone (${mb(goneBytes)} freed in all, ${returned} back)`)(works.stats()),
-          `${tier} · px ${renderer.getPixelRatio().toFixed(2)}${lost.length ? ` · lowered: ${lost.join(', ')}` : ''}`,
-          // Where Degen stands while walking (for placing things: ?spawn=x,z puts him back there)
-          ...(walking ? [`at ${walk.position.x.toFixed(1)}, ${walk.position.z.toFixed(1)} · motion capture ${walk.mocap}`] : []),
-          // (and how high he and the camera are, the camera's near plane and which way it looks: a black screen on foot
-          // reads here as under the ground, or the near plane, or the view gone wrong)
-          ...(walking
-            ? [
-                `height ${walk.position.y.toFixed(2)} · camera ${camera.position.x.toFixed(1)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(1)} · near ${camera.near.toFixed(2)} · looks ${camera.getWorldDirection(statLook).y.toFixed(2)} · fog ${(scene.fog as THREE.FogExp2 | null)?.density?.toFixed(4) ?? '-'}`,
-              ]
-            : []),
-          // and where City view's free camera is (freecam.ts)
-          ...(!walking ? [`camera ${camera.position.x.toFixed(1)}, ${camera.position.y.toFixed(1)}, ${camera.position.z.toFixed(1)} · near ${camera.near.toFixed(2)}`] : []),
-        ].join('\n');
+        if (readout) statsEl.textContent = readout.readout({ stat, scene, camera, renderer, targets: post.targets(), aa, tiled, works, districts, boot: bootTimes(), tier, why: picked.why, lost, gpu, walking, walk }, now);
         Object.assign(stat, { frames: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, worst: 0, since: now });
       }
     }
@@ -2080,8 +2511,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Quality is held where it is while the benchmark runs
     if (t > 4 && !bench?.active) {
       windowFrames++;
-      // "Slow" is relative to the rate we're aiming for (30fps on phones when idle)
-      const budget = idleFps && !busy ? 1 / idleFps : 1 / 60;
+      // "Slow" is relative to the rate we're aiming for (30fps on phones when idle, or the cap)
+      const budget = 1 / Math.min(60, rate);
       if (dt > budget * 1.7) windowSlow++;
       if (windowFrames === 90) {
         if (windowSlow > 45 && canDegrade()) {
@@ -2099,41 +2530,29 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     }
   }
 
-  // Too slow: fewer pixels, then no shadows, then no bloom. The ink outlines always stay.
-  const fullPixels = renderer.getPixelRatio();
-  const lowered = { pixels: false, shadows: false, bloom: false };
+  // Too slow: fewer pixels, then no shadows, then no bloom; fast again for a while, they come back (quality.ts: the
+  // order, each step back once). The ink outlines always stay. Shadows go by their intensity (sky.setShadows(), above),
+  // never the shadow map or castShadow, which recompiled every material in one frame (the stability plan's 6.1)
+  const quality = createQuality();
+  const lowered = quality.lowered;
+  const canDegrade = () => quality.canDegrade();
   let fastWindows = 0;
-  // A stage put back and then lost again stays off (no see-sawing)
-  const settled = new Set<keyof typeof lowered>();
-  const canDegrade = () => !lowered.pixels || !lowered.shadows || !lowered.bloom;
-  function degrade() {
-    if (!lowered.pixels) {
-      lowered.pixels = true;
-      renderer.setPixelRatio(Math.max(1, fullPixels - 0.5));
+  function apply(step: QualityStep | null) {
+    if (step === 'pixels') {
+      renderer.setPixelRatio(pixelRatio(devicePixelRatio, Q.dpr, settings(), lowered.pixels));
       resize();
-    } else if (!lowered.shadows) {
-      lowered.shadows = true;
-      renderer.shadowMap.enabled = false;
-      scene.traverse((o) => {
-        if ((o as THREE.DirectionalLight).isDirectionalLight) (o as THREE.DirectionalLight).castShadow = false;
-      });
-    } else lowered.bloom = true;
-    post.bloom.enabled = !lowered.bloom;
+    } else if (step === 'bloom') post.bloom.enabled = !lowered.bloom && settings().bloom;
+    // ('shadows': the frame asks sky.setShadows() with `lowered.shadows`, and they ease out or in)
   }
-  // Fast again for a while: bloom, then pixels, come back. Shadows don't
-  // (turning them back on recompiles every material, a visible hitch).
-  function restore() {
-    if (lowered.bloom && !settled.has('bloom')) {
-      lowered.bloom = false;
-      settled.add('bloom');
-      post.bloom.enabled = true;
-    } else if (lowered.pixels && !settled.has('pixels')) {
-      lowered.pixels = false;
-      settled.add('pixels');
-      renderer.setPixelRatio(fullPixels);
-      resize();
-    }
-  }
+  const degrade = () => apply(quality.degrade());
+  const restore = () => apply(quality.restore());
+  // (Settings > Graphics > Bloom off from the start; Resolution and Bloom changed later, heard once the step-down is
+  // here: the title screen's Settings can change them while the city is still being built)
+  apply('bloom');
+  onSettings((_, keys) => {
+    if (keys.includes('res')) apply('pixels');
+    if (keys.includes('bloom')) apply('bloom');
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -2148,9 +2567,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
 
   /* ---------- Reveal ---------- */
   root.dataset.view = '3d';
-  // (the texture bake keeps what the boot painted, up to here, and every district's, each under its own keys: kit.ts)
+  // (the texture bake keeps what the boot painted, up to here: kit.ts; then every district, one after another, in
+  // the list's order or with ?bake-textures=reverse the other way round, and says when they're all in)
   bootTexturesPainted();
-  if (BAKING_TEXTURES) void districts.all().then(() => ((globalThis as { __texBakeDistricts?: boolean }).__texBakeDistricts = true));
+  if (BAKING_TEXTURES)
+    void districts.inTurn(new URLSearchParams(location.search).get('bake-textures') === 'reverse').then(() => ((globalThis as { __texBakeDistricts?: { loaded: string[]; of: number } }).__texBakeDistricts = { loaded: districts.loaded(), of: districts.total() }));
   loader.classList.add('is-done');
   setTimeout(() => (loader.hidden = true), 600);
   const start = home();
@@ -2170,12 +2591,62 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       addTrafficBikes(m.bikeGeometry);
     })
   );
+  // What stands in his house (homerooms.ts: out of the boot, the owner's call), fetched as the city starts; waking in
+  // the room waits for it (`wake()`)
+  const houseRooms = lazy(() => import('./homerooms').then((m) => {
+    const r = m.houseRooms(HOUSE_GEO);
+    setRooms({ room: r.FURNITURE, up: r.UPSTAIRS, base: r.BASEMENT });
+  }), "the house's rooms");
+  void houseRooms().catch(() => {});
   loop();
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
     open(id: string) {
       open(id);
+    },
+    /**
+     * Into the game from the start menu (docs/spawn-plan.md, the owner's call): walking, in Degen's room at home
+     * (`HOME_WAKE`), the south's chunk and what's round his house built first, behind the menu, so the room is
+     * whole when it lifts; the rest of the city loads behind the walls while the ways out wait (spawn.ts). False
+     * when walking can't start (the owner has closed it for now): the menu does the fly-in instead
+     */
+    async wake() {
+      if (root.dataset.mode !== 'explore' || live.closed('walk')) return false;
+      const there = new URLSearchParams(location.search).has('spawn');
+      // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
+      // what's round it built first; standing, by the front windows)
+      if (!there && tycoon && wakeAt(tycoon.save) === 'flat') {
+        setFlatOpen(true);
+        await Promise.race([districts.load('south-blocks'), new Promise((r) => setTimeout(r, 10000))]);
+        works.want(FLAT.wake.x, FLAT.wake.z, 25);
+        wokeAt = performance.now();
+        street = { ready: false, at: 0 };
+        startWalking({ ...FLAT.wake, y: FLAT.y - SLAB });
+        return true;
+      }
+      // (unless the owner has closed his house for now: then in the yard outside it)
+      const home = live.place('home');
+      const inside = !there && !(home && !home.open);
+      const at = there ? undefined : inside ? HOME_WAKE : HOME_SPAWN;
+      // (the curtains drawn before his house is drawn: they open once the street's ready, Phase 2)
+      if (inside) curtains.open = false;
+      if (inside) STAIR_GATE.shut = true;
+      if (!there) {
+        await Promise.race([districts.load('south'), new Promise((r) => setTimeout(r, 10000))]);
+        works.want(HOME_WAKE.x, HOME_WAKE.z, 25);
+      }
+      await Promise.race([houseRooms().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+      wokeAt = performance.now();
+      street = { ready: false, at: 0 };
+      // On the sofa as the room appears, up off it a moment after the menu's gone (Phase 2; under reduced motion
+      // he's standing already)
+      startWalking(at, inside && !reduced ? SOFA_SEAT : undefined);
+      if (inside && !reduced) {
+        const up = () => setTimeout(() => (startCovers ? up() : setTimeout(() => walk.standUp(), 700)), 200);
+        up();
+      }
+      return true;
     },
     /** The fly-in again, from far out to the home view (the start menu closing: the first one ran behind it) */
     intro() {

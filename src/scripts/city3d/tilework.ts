@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import type { TileBatches } from './tilebatch';
 import type { BuiltSite, SiteWorker } from './sitework';
 import { boxInView, tileKey, type Plane, type Rect, type TileIx } from './tiles';
+import { inTexScope } from './texscope';
 import { HORIZON_OUT, bootSites, focusOf, keyRect, nextSite, rectDistance, sitesNear, tilesOfRect, toRebuild, toRelease, toReturn, toVanish } from './tileplan';
 
 export interface Site {
@@ -38,7 +39,8 @@ const SITES: Site[] = [];
 export const takeSites = () => SITES.splice(0);
 /** Register a site of the fixed city (built at the boot if it's round the home view, otherwise later) */
 export function site(id: string, rect: Rect, build: (into: THREE.Object3D) => void) {
-  SITES.push({ id, rect, build });
+  // (the textures its builder paints are counted within the site: texscope.ts)
+  SITES.push({ id, rect, build: (into) => inTexScope(id, () => build(into)) });
 }
 
 export interface TileWork {
@@ -51,6 +53,8 @@ export interface TileWork {
   step(ms: number, x: number, y: number, z: number, dt: number, far: number, look?: readonly [number, number]): void;
   /** How many sites are still waiting to be built (cheap: every frame) */
   pending(): number;
+  /** How many of them are within `r` of a point (spawn.ts: the street round Degen's house) */
+  waitingNear(x: number, z: number, r: number): number;
   /** Take on the sites registered since (a district loaded as you approach: districts.ts) */
   adopt(): number;
   /** Build now everything waiting within `r` of a point (walking in, a fly-in's end) */
@@ -71,6 +75,9 @@ const IN_FLIGHT = 4;
 const TOP = 24;
 /** The fastest the camera is taken to move over the ground, in tiles a second (an aircraft's cruise) */
 const MAX_SPEED = 40;
+
+/** The most released tiles built again in one frame, time allowing (`step()`) */
+const REBUILD_AT_ONCE = 4;
 
 export function createTileWork(
   scene: THREE.Scene,
@@ -262,10 +269,12 @@ export function createTileWork(
         const back = toReturn(tiled.held(x, y, z), horizon);
         for (let i = 0; i < back.length && (i === 0 || performance.now() - t0 < ms); i++) regain([back[i]]);
       }
-      // Tiles coming back into reach first: they're needed soonest
+      // Tiles coming back into reach first: they're needed soonest. A tile at a time, nearest first, the first one now
+      // and up to four in this frame's time (four at once took 270-320 ms of one frame on memcheck's phone, coming to a
+      // view whose tiles had let go: south-rampart, crest-drive; the rest come in the frames after)
       if (released.size) {
         const back = toRebuild(releasedNear(x, y, z), far);
-        if (back.length) rebuild(back.slice(0, 4));
+        for (let i = 0; i < Math.min(back.length, REBUILD_AT_ONCE) && (i === 0 || performance.now() - t0 < ms); i++) rebuild([back[i]]);
       }
       const [fx, fz] = focusOf(look ? look[0] : x, look ? look[1] : z, vel.x, vel.z);
       // (a site waiting past the haze waits on: built now, it would be let go at once)
@@ -317,6 +326,7 @@ export function createTileWork(
       }
     },
     pending: () => queue.length,
+    waitingNear: (x, z, r) => sitesNear(queue, x, z, r).length,
     adopt() {
       const more = SITES.splice(0);
       for (const s of more) byId.set(s.id, s);

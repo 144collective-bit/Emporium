@@ -1,5 +1,6 @@
 // A smoke test of walk mode in the built site (`npm run smoke` after `npm run build`): a headless Chromium opens the
-// city and plays through it a scene at a time, each from a fresh page at its own spot: home (in through Degen's front
+// city and plays through it a scene at a time, each from a fresh page at its own spot: waking in his room (out of
+// the front door once the street is in), home (in through Degen's front
 // door, down the hall, out again), his garage's menu, the car (in at his garage, out through its door, a drive, out), on foot (walk, sprint,
 // jump, crouch, the hub open and closed), the gun store's counter, the metro (the station's card, a ride, skipped to
 // the end), a kart race (the clubhouse's menu, a single race, quit), flying (into your aircraft in the hangar,
@@ -11,6 +12,7 @@
 // renderer (a few frames a second), so every step waits on what it expects, not on the clock.
 //   CHROMIUM_PATH=...   the browser (default: Playwright's own, else /opt/pw-browsers/chromium)
 //   SMOKE_SHOTS=dir     keep a picture after each step
+//   SMOKE_CLEAN=1       ... without the ?fps readout over them (it's still read, only not shown)
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
@@ -39,10 +41,11 @@ const browser = await chromium.launch({
 const only = process.argv[2]?.split(',');
 let failed = 0;
 
-/** One scene: a fresh page at `spawn` (x,z), walking, then `play(t)`; a page error or a throw fails it */
-async function scene(name, spawn, play, init) {
+/** One scene: a fresh page at `spawn` (x,z), walking, then `play(t)`; a page error or a throw fails it. `device` is the
+ * browser's context instead of a desktop's (a phone: its size, touch); `query` is added to the page's address */
+async function scene(name, spawn, play, init, device, query = '') {
   if (only && !only.includes(name)) return;
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext(device ?? { viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   if (init) await page.addInitScript(init);
   const errors = [];
@@ -95,6 +98,31 @@ async function scene(name, spawn, play, init) {
       }
       await step(`${what} (${dist(from, await where()).toFixed(1)} tiles)`);
     },
+    /** Hold a key until `fn(arg)` holds in the page (a rail or wall ahead stops him if he's early) */
+    async hold(key, what, fn, arg = null, timeout = 30000) {
+      const from = await where();
+      await page.keyboard.down(key);
+      try {
+        // (checked every frame, so he stops where it says)
+        await page.waitForFunction(fn, arg, { timeout, polling: 'raf' }).catch(async () => {
+          throw new Error(`waited for: ${what} (stopped at ${(await where())?.join(', ')})`);
+        });
+      } finally {
+        await page.keyboard.up(key);
+      }
+      await step(`${what} (${dist(from, await where()).toFixed(1)} tiles)`);
+    },
+    /** Hold a key until the walk prompt reads `label` (a rail or wall ahead stops him if he's early) */
+    async toward(key, label, what) {
+      const from = await where();
+      await page.keyboard.down(key);
+      try {
+        await until(`${what}: the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), 30000);
+      } finally {
+        await page.keyboard.up(key);
+      }
+      await step(`${what} (${dist(from, await where()).toFixed(1)} tiles)`);
+    },
     /** The walk prompt reading `label`, then F */
     async prompt(label) {
       await until(`the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), 120000);
@@ -104,12 +132,13 @@ async function scene(name, spawn, play, init) {
   };
   let why = '';
   try {
-    // (no spot given: walking starts where it does for everyone, at home)
-    await page.goto(`http://127.0.0.1:${server.address().port}/?fps${spawn ? `&spawn=${spawn}` : ''}`);
+    // (no spot given: he wakes where everyone does, in his room at home, docs/spawn-plan.md)
+    await page.goto(`http://127.0.0.1:${server.address().port}/?fps${spawn ? `&spawn=${spawn}` : ''}${query}`);
+    if (process.env.SMOKE_CLEAN) await page.addStyleTag({ content: '.city-stats { opacity: 0 !important; }' });
     await t.click('[data-start-guest]');
+    // (Single player goes straight into walking)
     await t.click('[data-start-single]');
     await until('the start menu to go', () => !document.querySelector('.has-start'), null, 600000);
-    await t.click('[data-walk-toggle]');
     await until('walk mode', () => document.body.classList.contains('is-walking') && /at -?[\d.]+, -?[\d.]+/.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 300000);
     await step(`walking, at ${(await where()).join(', ')}`);
     await play(t);
@@ -123,18 +152,75 @@ async function scene(name, spawn, play, init) {
   if (why || errors.length) failed++;
 }
 
+// Waking up (docs/spawn-plan.md): no spot given, so he starts where every visit does, in his room; the front door
+// waits ("Getting ready…") until the street outside is built, then out he goes
+await scene('wake', null, async (t) => {
+  const [x, z] = await t.where();
+  if (!(z > 384.0 && z < 391.3 && x > -237.7 && x < -227.5)) throw new Error(`woke at ${x}, ${z}, not in the room`);
+  await t.step(`woke in the room, at ${x}, ${z}`);
+  // (sat on the sofa: up off it a moment after the menu's gone, onto the spot in front of it, the view swung behind him)
+  await t.until('him to stand up', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Number(m[1]) < -234.6;
+  });
+  await t.step(`stood up, at ${(await t.where()).join(', ')}`);
+  // (the camera looking west, at the media wall: its forward is -z of its matrix, so -x of the world is its +x)
+  await t.until('the view to swing round behind him', () => (window.__city?.camera.matrixWorld.elements[8] ?? 0) > 0.85);
+  await t.step('the view behind him');
+  // (to the front door: he faces the telly on the media wall, west (docs/interior-plan.md Phase 1), so W takes him a
+  // step off the sofa, D north past its end and S back east along the front wall to the hall and the door; its prompt
+  // reads "Getting ready…" until the street is in)
+  await t.go('w', 0.2, 'stepped off the sofa');
+  await t.go('d', 1.3, 'past the sofa\'s end');
+  // (asked short: at a frame or two a second he coasts on half a tile or more, and the door's prompt is within 1 of it)
+  await t.go('s', 2.2, 'and along to the front door');
+  await t.prompt('Front door');
+  await t.until('him to be outside', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Number(m[2]) < 383.5;
+  });
+  await t.step('out by the front door');
+});
+
+// Turning while he gets up (the owner's report, 2026-11-18: after the couch the view wouldn't turn): the view dragged
+// round by hand as he stands must stay where it's put, not be pulled back behind him
+await scene('wakelook', null, async (t) => {
+  await t.until('him to stand up', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Number(m[2]) > 385.95;
+  });
+  await t.step('stood up');
+  // (a drag across the canvas: the view turns, walk.ts look())
+  const yawOf = () => t.page.evaluate(() => { const e = window.__city.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); });
+  const box = await t.page.locator('canvas').first().boundingBox();
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  await t.page.mouse.move(cx, cy);
+  await t.page.mouse.down();
+  for (let i = 1; i <= 10; i++) await t.page.mouse.move(cx + i * 30, cy);
+  await t.page.mouse.up();
+  const turned = await yawOf();
+  await t.step(`turned the view by hand, to ${turned.toFixed(2)}`);
+  // (some frames later it's still where it was put: the swing behind him let go)
+  await t.until('a few frames', () => true);
+  await t.page.waitForTimeout(4000);
+  const after = await yawOf();
+  const off = Math.abs(Math.atan2(Math.sin(after - turned), Math.cos(after - turned)));
+  if (off > 0.15) throw new Error(`the view was pulled back: ${turned.toFixed(2)} to ${after.toFixed(2)}`);
+  await t.step(`still there (${after.toFixed(2)})`);
+});
+
 // Home (home.ts): in the yard of Degen's compound in the far west, in through his front door (a fade into the room), a
 // few steps in, and out again by the same door
-await scene('home', '-232.8,383.45,3.14', async (t) => {
+await scene('home', '-232.1,382.45,3.14', async (t) => {
   const inside = () => t.until('him to be inside', () => {
     const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
-    return !!m && Number(m[2]) > 385.0 && Number(m[2]) < 391.3;
+    return !!m && Number(m[2]) > 384.0 && Number(m[2]) < 391.3;
   });
   await t.prompt('Go in');
   await inside();
   await t.step(`inside, at ${(await t.where()).join(', ')}`);
   // (back as far as he went: a fixed 1.0 left him wherever the walk in's coasting put him, at a frame or two a
-  // second sometimes nearer the stash's prompt than the door's)
+  // second sometimes nearer another prompt than the door's)
   const hall = await t.where();
   await t.go('w', 1.2, 'walked down the hall');
   const down = await t.where();
@@ -142,7 +228,7 @@ await scene('home', '-232.8,383.45,3.14', async (t) => {
   await t.prompt('Front door');
   await t.until('him to be outside', () => {
     const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
-    return !!m && Number(m[2]) < 384.5;
+    return !!m && Number(m[2]) < 383.5;
   });
   await t.step('out by the front door');
 });
@@ -157,17 +243,107 @@ await scene('homegarage', '-238.35,380', async (t) => {
   await t.step('the garage menu closed');
 });
 
-// The roof terrace (docs/ends-far-west-plan.md Phase 3): at the stairs' foot in his room, up (a fade to the roof), a few
-// steps along the rail, and down again
-await scene('hometerrace', '-230.25,387.5,3.14', async (t) => {
-  await t.prompt('Upstairs');
-  await t.until('the way down to show (he is on the terrace)', () => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').includes('Downstairs'), null, 120000);
-  await t.step(`up on the terrace, at ${(await t.where()).join(', ')}`);
-  await t.go('w', 1.5, 'walked along the terrace');
-  await t.go('s', 1.3, 'and back to the hatch');
-  await t.prompt('Downstairs');
-  await t.until('the way up to show (he is back in the room)', () => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').includes('Upstairs'), null, 120000);
-  await t.step('down in the room again');
+// Up through the house (docs/house-plan.md Phases 2 and 3: the turned stair and the roof's steps, walked): at the
+// stair's foot in his room, up the first flight to the half landing, across it, up the second to the landing; up the
+// roof's steps over the first flight to their platform in the hatch, west out onto the terrace, a few steps along the
+// rail, and back in and down them to the landing again
+const shows = (label) => (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').includes(l);
+const upNowHome = () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0);
+await scene('hometerrace', '-228,387.3,0', async (t) => {
+  await t.go('w', 2.5, 'walked up the first flight');
+  await t.go('a', 0.95, 'across the half landing');
+  await t.go('s', 2.4, 'and up the second flight');
+  await t.until('him up on the landing', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 1.3, null, 60000);
+  await t.step(`up on the landing (${(await t.page.evaluate(upNowHome)).toFixed(1)}), at ${(await t.where()).join(', ')}`);
+  // (how far past the stair's head he stops varies: east over the first flight's head, where the roof's steps start,
+  // then north up them till the hatch's kerb stops him on their platform)
+  await t.hold('d', 'over to the roof\'s steps\' foot', () => Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+)/)?.[1] ?? -999) > -228.3);
+  // (he glides on a little once a key's let go, so he may come to rest past the steps' middle, against a side rail's
+  // end: then he's walked on holding a key toward their middle too, till the rail's end slides him in and he climbs)
+  await t.page.keyboard.down('w');
+  let side = '';
+  try {
+    let last = await t.where();
+    const t0 = Date.now();
+    for (;;) {
+      await t.page.waitForTimeout(100);
+      const now = await t.where();
+      if ((await t.page.evaluate(upNowHome)) > 2.6 && now[1] < 384.8) break;
+      if (Date.now() - t0 > 30000) throw new Error(`waited for: up the roof's steps to their platform (stopped at ${now.join(', ')})`);
+      const moved = Math.abs(now[1] - last[1]) > 0.005;
+      if (!side && !moved && now[1] > 386.3) await t.page.keyboard.down((side = now[0] > -228.1 ? 'a' : 'd'));
+      else if (side && now[1] < 386.4) {
+        await t.page.keyboard.up(side);
+        side = '';
+      }
+      last = now;
+    }
+  } finally {
+    await t.page.keyboard.up('w');
+    if (side) await t.page.keyboard.up(side);
+  }
+  await t.step(`up the roof's steps to their platform, at ${(await t.where()).join(', ')}`);
+  await t.go('a', 0.9, 'out of the hatch onto the terrace');
+  await t.until('him up on the terrace', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 2.6, null, 60000);
+  await t.step(`up on the terrace (${(await t.page.evaluate(upNowHome)).toFixed(1)}), at ${(await t.where()).join(', ')}`);
+  await t.go('a', 1.0, 'walked along the terrace');
+  await t.hold('d', 'back in on the steps\' platform', () => Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+)/)?.[1] ?? -999) > -228.25);
+  await t.hold('s', 'down the roof\'s steps', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+) · up ([\d.]+)/);
+    return !!m && Number(m[3]) < 1.6 && Number(m[2]) > 386.6;
+  });
+  await t.step(`down on the landing again (${(await t.page.evaluate(upNowHome)).toFixed(1)}), at ${(await t.where()).join(', ')}`);
+});
+
+// Down the stair (docs/house-plan.md Phase 2): from the landing at the second flight's head, down it to the half
+// landing, across, down the first flight into the room
+await scene('homestairs', '-229,387.2,0,1.3', async (t) => {
+  await t.until('him on the landing', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 1.3, null, 60000);
+  await t.go('w', 2.4, 'walked down the second flight');
+  await t.go('d', 0.95, 'across the half landing');
+  await t.go('s', 2.6, 'and down the first flight');
+  await t.until('him down in the room', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? '') && Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/)?.[2] ?? 0) > 386.6, null, 60000);
+  await t.step(`down in the room, at ${(await t.where()).join(', ')}`);
+});
+
+// Upstairs, the office's desk (docs/compound-plan.md Phase 3): it opens the business card, which closes again
+await scene('homedesk', '-234.25,389.95,3.14,1.45', async (t) => {
+  await t.prompt('Desk');
+  await t.until('the business card', () => !!document.querySelector('.city.is-hub'), null, 60000);
+  await t.step('the business card opened at the desk');
+  await t.page.keyboard.press('Escape');
+  await t.until('the card to close', () => !document.querySelector('.city.is-hub'), null, 60000);
+  await t.step('the card closed');
+});
+
+// Down to his basement (docs/compound-plan.md Phase 4; docs/house-plan.md Phase 3: the den's steps, walked): through the
+// den's door under the stair in his room, down under the second flight to the turn, across, down under the first to
+// the den's floor, a few steps into the den, back, and up the same way to the room
+const downHome = () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0);
+await scene('homeden', '-229,387.05,0', async (t) => {
+  await t.hold('w', 'through the den\'s door and down under the second flight', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+) · down ([\d.]+)/);
+    return !!m && Number(m[3]) >= 0.5 && Number(m[2]) < 384.7;
+  });
+  await t.hold('d', 'across the turn', () => Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+)/)?.[1] ?? -999) > -228.2);
+  await t.hold('s', 'down under the first flight to the den\'s floor', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+) · down ([\d.]+)/);
+    return !!m && Number(m[3]) >= 1.1 && Number(m[2]) > 386.7;
+  });
+  await t.step(`down in the den (${(await t.page.evaluate(downHome)).toFixed(1)}), at ${(await t.where()).join(', ')}`);
+  await t.go('a', 1.2, 'walked into the den');
+  await t.hold('d', 'and back to the steps\' foot', () => Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+)/)?.[1] ?? -999) > -228.25);
+  await t.hold('w', 'up under the first flight to the turn', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Number(m[2]) < 384.7;
+  });
+  // (west past the spine's end: the den's doorway is the flight's whole width, so anywhere under the flight goes out)
+  await t.hold('a', 'across the turn', () => Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+)/)?.[1] ?? -999) < -228.85);
+  await t.hold('s', 'up under the second flight and out by the den\'s door', () => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Number(m[2]) > 386.8 && !/ · down /.test(document.querySelector('.city-stats')?.textContent ?? '');
+  });
+  await t.step(`up in the room again, at ${(await t.where()).join(', ')}`);
 });
 
 // His workshop's roller door (docs/ends-far-west-plan.md Phase 2): the garage's menu, opened on its kit
@@ -180,9 +356,9 @@ await scene('homeworkshop', '-233.7,373.15', async (t) => {
   await t.step('the garage menu closed');
 });
 
-// In his room (home.ts HOME_USES, the home plan's Phase 4): at the trunk, the stash's card opens and closes; at the
-// wardrobe, the fitting room opens in Drop 001's panel and closes
-await scene('homestash', '-236.3,386.15', async (t) => {
+// In his house (home.ts HOME_USES): at the den's vault (docs/interior-plan.md Phase 1), the stash's card opens and
+// closes; at the wardrobe upstairs, the fitting room opens in Drop 001's panel and closes
+await scene('homestash', '-231.75,384.55,0,-1.17', async (t) => {
   await t.prompt('Stash');
   await t.until('the stash card', () => !!document.querySelector('[data-stash]:not([hidden]) [data-stash-inv]'));
   await t.step('the stash opened');
@@ -190,22 +366,14 @@ await scene('homestash', '-236.3,386.15', async (t) => {
   await t.until('the stash to close', () => !document.querySelector('[data-stash]:not([hidden])'), null, 60000);
   await t.step('the stash closed');
 });
-await scene('homewardrobe', '-229.85,388.6', async (t) => {
+// (the wardrobe is the dressing room's rails upstairs now, docs/interior-plan.md Phase 3)
+await scene('homewardrobe', '-232.35,386.77,3.14,1.45', async (t) => {
   await t.prompt('Wardrobe');
   await t.until('the fitting room', () => !!document.querySelector('[data-panel]:not([hidden]) [data-fit-items]'));
   await t.step('the fitting room opened at the wardrobe');
   await t.click('[data-panel-close]');
   await t.until('the fitting room to close', () => !document.querySelector('[data-panel] [data-fit-items]') || !!document.querySelector('[data-panel][hidden]'), null, 60000);
   await t.step('the fitting room closed');
-  // Again: closed, its drawing gave its memory back (stage.ts); open, it's the panel's size again, not a pixel
-  await t.prompt('Wardrobe');
-  await t.until('the fitting room again', () => !!document.querySelector('[data-panel]:not([hidden]) [data-fit-items]'));
-  await t.until('its stage drawn at its size', () => {
-    const c = document.querySelector('[data-panel]:not([hidden]) canvas');
-    return !!c && c.width > 16 && c.height > 16;
-  }, null, 60000);
-  await t.step('the fitting room opened again, its stage at its size');
-  await t.click('[data-panel-close]');
 });
 
 // The car: beside it in Degen's garage at home (home.ts CAR_HOME), in, out through the door and down the driveway, out
@@ -242,6 +410,18 @@ await scene('foot', '86,138.5', async (t) => {
   await t.step('the hub closed, still walking');
 });
 
+// Things worth carrying (docs/inventory-plan.md Phase 5): an energy drink bought at an Uptown coffee cart (inventory.ts
+// SELLERS), drunk from the hotbar, its boost's chip counting down
+await scene('items', '-184.3,0.55', async (t) => {
+  await t.prompt('Energy drink');
+  await t.until('an energy drink in the hotbar', () => [...document.querySelectorAll('.hb-slot')].some((s) => /Energy/.test(s.getAttribute('aria-label') ?? '')));
+  await t.step('an energy drink bought');
+  const i = await t.page.evaluate(() => [...document.querySelectorAll('.hb-slot')].findIndex((s) => /Energy/.test(s.getAttribute('aria-label') ?? '')));
+  await t.page.keyboard.press(`Digit${i + 1}`);
+  await t.until('its chip counting down', () => /\d+s/.test(document.querySelector('[data-boosts]:not([hidden])')?.textContent ?? ''), null, 60000);
+  await t.step('drunk: its chip counting down');
+});
+
 // The gun store: at the Armoury's counter (solids.ts RACK), the store open and closed
 await scene('guns', '50.7,54.7', async (t) => {
   await t.prompt('Gun store');
@@ -256,9 +436,9 @@ await scene('guns', '50.7,54.7', async (t) => {
 await scene('metro', '68.4,37.5', async (t) => {
   const from = await t.where();
   await t.prompt('Metro');
-  await t.until('the station card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-metro-to]'));
-  await t.step('the station card opened');
-  await t.click('[data-metro] [data-metro-to]');
+  await t.until('the station card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-trip^="metro:"]'));
+  await t.step('the station card opened (both lines)');
+  await t.click('[data-metro] [data-trip^="metro:"]');
   await t.until('the ride', () => !!document.querySelector('.city.is-riding'));
   await t.step('riding');
   await t.page.waitForTimeout(4000);
@@ -299,12 +479,288 @@ await scene('karts', '-338.8,-46.9', async (t) => {
   await t.step('quit the race');
 });
 
+// Golf (docs/golf-game-plan.md Phase 2): at Knob Hill's door, Play golf, the 1st tee, a swing (start, power on the
+// way up, accuracy on the way down), the ball off and the next shot to play, Esc out
+await scene('golf', '528,-497.6', async (t) => {
+  await t.prompt('Play golf');
+  await t.until('the golf menu', () => !!document.querySelector('.golf-menu:not([hidden]) [data-golf-one]'), null, 120000);
+  await t.step('the menu');
+  await t.click('.golf-menu [data-golf-front]');
+  await t.until('the round', () => !!document.querySelector('.golf-hud:not([hidden])'), null, 120000);
+  await t.step('on the 1st tee');
+  const stroke = () => t.page.evaluate(() => document.querySelector('[data-golf-stroke]')?.textContent ?? '');
+  await t.page.keyboard.press('Space');
+  await t.page.waitForTimeout(800);
+  await t.page.keyboard.press('Space');
+  await t.page.waitForTimeout(1250);
+  await t.page.keyboard.press('Space');
+  await t.step('the swing');
+  await t.until('the next shot', () => (document.querySelector('[data-golf-stroke]')?.textContent ?? '') === 'Stroke 2', null, 60000);
+  await t.step(`the ball played: ${await stroke()}, ${await t.page.evaluate(() => document.querySelector('[data-golf-to]')?.textContent ?? '')}`);
+  // (Esc closes the control card first if it's up, then quits)
+  for (let i = 0; i < 3 && (await t.has('.city.is-golfing')); i++) {
+    await t.page.keyboard.press('Escape');
+    await t.page.waitForTimeout(1500);
+  }
+  if (await t.has('.city.is-golfing')) throw new Error('the round did not end on Esc');
+  await t.step(`quit the round, ${await t.page.evaluate(() => document.querySelector('.city-stats')?.textContent?.match(/at -?[\d.]+, -?[\d.]+/)?.[0] ?? '')}`);
+  // (the round left part-way is kept: the menu offers to carry it on)
+  await t.page.waitForTimeout(1500);
+  await t.prompt('Play golf');
+  await t.until('Continue on the menu', () => !!document.querySelector('.golf-menu:not([hidden]) [data-golf-continue]:not([hidden])'), null, 120000);
+  await t.step(`the menu offers ${await t.page.evaluate(() => document.querySelector('[data-golf-continue]')?.textContent ?? '')}`);
+  // A hole played through (Phase 4): the 1st on its own, every shot the meter's three presses, till its card
+  await t.click('.golf-menu [data-golf-one]');
+  await t.until('the 1st tee', () => !!document.querySelector('.golf-hud:not([hidden])'), null, 120000);
+  for (let shot = 1; shot <= 12; shot++) {
+    await t.until(
+      'a shot to play or the card',
+      () => !!document.querySelector('.golf-card:not([hidden])') || document.querySelector('[data-golf-tip]')?.textContent === 'Space: swing',
+      null,
+      120000
+    );
+    if (await t.has('.golf-card:not([hidden])')) break;
+    await t.page.keyboard.press('Space');
+    await t.page.waitForTimeout(700);
+    await t.page.keyboard.press('Space');
+    await t.page.waitForTimeout(1250);
+    await t.page.keyboard.press('Space');
+    // (the ball off: the tip goes till the next shot's ready)
+    await t.until('the swing', () => document.querySelector('[data-golf-tip]')?.textContent !== 'Space: accuracy', null, 60000);
+    await t.page.waitForTimeout(1500);
+  }
+  await t.until("the hole's card", () => !!document.querySelector('.golf-card:not([hidden])'), null, 120000);
+  const card = await t.page.evaluate(() => `${document.querySelector('[data-golf-card-score]')?.textContent} · ${document.querySelector('[data-golf-card-line]')?.textContent} · ${document.querySelector('[data-golf-card-take]')?.textContent}`);
+  await t.step(`the hole played: ${card}`);
+  await t.click('.golf-card [data-golf-done]');
+  await t.until('the round over', () => !document.querySelector('.city.is-golfing'), null, 60000);
+  await t.step('back at the door');
+});
+
+// Golf on a phone on its side (Phase 4): the touch controls, a club down, and the swing's pull-back (a real touch
+// dragged down the screen and let go)
+await scene(
+  'golf-touch',
+  '528,-497.6',
+  async (t) => {
+    await t.prompt('Play golf');
+    await t.until('the golf menu', () => !!document.querySelector('.golf-menu:not([hidden]) [data-golf-one]'), null, 120000);
+    await t.click('.golf-menu [data-golf-one]');
+    await t.until('the touch controls', () => !!document.querySelector('.golf-hud:not([hidden]) .golf-touch [data-golf-view]')?.getClientRects().length, null, 120000);
+    await t.until('the pull-back tip', () => document.querySelector('[data-golf-tip]')?.textContent === 'Pull back to swing', null, 60000);
+    await t.step('on the tee, by touch');
+    const cdp = await t.page.context().newCDPSession(t.page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const r = await t.page.evaluate(() => {
+      const b = document.querySelector('[data-golf-pull]').getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + 10 };
+    });
+    await touch('touchStart', r.x, r.y);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', r.x + i, r.y + i * 13);
+    await t.until('the pull drawn', () => !document.querySelector('[data-golf-pull-line]')?.hidden, null, 30000);
+    await t.step('pulled back');
+    await touch('touchEnd', 0, 0);
+    await t.until('the next shot', () => (document.querySelector('[data-golf-stroke]')?.textContent ?? '') === 'Stroke 2', null, 90000);
+    await t.step(`the ball played by touch: ${await t.page.evaluate(() => document.querySelector('[data-golf-to]')?.textContent ?? '')}`);
+    await t.click('[data-golf-quit]');
+    await t.until('the round left', () => !document.querySelector('.city.is-golfing'), null, 60000);
+    await t.step('quit');
+  },
+  undefined,
+  { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
+);
+
+// The same on Riverside Raceway behind ?karts=new (docs/kart-harbour-plan.md Phase 3): the clubhouse's single race runs
+// there, on the new circuit (the header names it), driven a little, quit
+await scene(
+  'karts2',
+  '-338.8,-46.9',
+  async (t) => {
+    await t.prompt('Clubhouse');
+    await t.until('the clubhouse menu', () => !!document.querySelector('[data-karts]:not([hidden]) [data-kart-single]'));
+    await t.step('the clubhouse menu opened');
+    await t.click('[data-karts] [data-kart-single]');
+    await t.until('the race', () => !!document.querySelector('.city.is-karting'), null, 300000);
+    const named = await t.page.evaluate(() => document.querySelector('.city')?.dataset.kart ?? '');
+    if (!/Riverside/.test(named)) throw new Error(`racing on ${named}, not Riverside Raceway`);
+    await t.step('on the grid at Riverside Raceway');
+    await t.page.keyboard.down('w');
+    const clock = () => t.page.evaluate(() => document.querySelector('[data-kart-clock]')?.textContent ?? '');
+    const c0 = await clock();
+    await t.until('the race clock to run', (c) => (document.querySelector('[data-kart-clock]')?.textContent ?? '') !== c, c0, 240000);
+    await t.page.waitForTimeout(6000);
+    await t.page.keyboard.up('w');
+    await t.step(`racing, the clock at ${await clock()}`);
+    for (let i = 0; i < 4 && (await t.has('.city.is-karting')); i++) {
+      await t.page.keyboard.press('Escape');
+      await t.page.waitForTimeout(500);
+      await t.page.keyboard.press('Escape');
+      await t.page.waitForTimeout(3000);
+    }
+    if (await t.has('.city.is-karting')) throw new Error('the race did not end on Esc');
+    await t.step('quit the race');
+  },
+  undefined,
+  undefined,
+  '&karts=new'
+);
+
 // Flying: beside your aircraft in Hangar 1 (airfield.ts HANGAR_SPOT), in, rolling out under power
 await scene('fly', '126.8,347.4', async (t) => {
   await t.prompt('Fly the');
   await t.until('in the aircraft', () => !!document.querySelector('.city.is-flying'));
   await t.step('in the aircraft');
   await t.go('w', 4, 'rolled out');
+});
+
+// Endswood's sky network (southsky.ts): at The Core's lift door (its north face), up to the third floor and down again;
+// then from the foot of its stair (its south face, facing up it) walked up to its landing
+const upNow = () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0);
+await scene('sky', '-50.15,370.6,2.926', async (t) => {
+  await t.prompt('Lift');
+  await t.until('the lift card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="3"]'));
+  await t.step('the lift card opened');
+  await t.click('[data-lift-to="3"]');
+  await t.until('up on the third floor', (f) => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 3, null, 120000);
+  await t.step(`up on the third floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
+  await t.prompt('Lift');
+  await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="0"]'));
+  await t.click('[data-lift-to="0"]');
+  await t.until('back on the ground', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 120000);
+  await t.step('back on the ground');
+});
+await scene('stair', '-56.6,377.6,-1.786', async (t) => {
+  await t.go('w', 4, 'walked up the stair');
+  await t.until('up the stair', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 2, null, 60000);
+  await t.step(`up the stair (${(await t.page.evaluate(upNow)).toFixed(1)})`);
+});
+
+// The Circus below ground (circus.ts, docs/south-plan.md Phase 4b): from the top of the north-east subway's ramp, down it,
+// under the road and out on to the sunken plaza's floor
+const downNow = () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0);
+await scene('circus', '-76.05,395.78,2.88', async (t) => {
+  await t.go('w', 8, 'walked down the ramp');
+  await t.until('down in the subway', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.5, null, 60000);
+  await t.step(`down in the subway (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+  await t.go('w', 9, 'walked under the road into the plaza');
+  await t.until('on the plaza floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.8, null, 60000);
+  await t.step(`on the plaza floor (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+});
+
+// An underpass (underpasses.ts, docs/south-plan.md Phase 4c): through the one under Endswood Road's bend, down one
+// side, under the road and up the other
+await scene('underpass', '23.67,384.43,1.198', async (t) => {
+  await t.go('w', 10, 'walked down under the road');
+  await t.until('down under the road', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.5, null, 60000);
+  await t.step(`under the road (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+  await t.go('w', 12, 'walked up the far side');
+  await t.until('up at street level again', () => !/ · down /.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 60000);
+  await t.step('up at street level on the far side');
+});
+
+// The High Road's underground station (southline.ts, docs/south-plan.md Phase 4e): from the sidewalk in through its
+// door, down its stairs (west), along the ticket hall and down the escalator to the platform
+await scene('station', '-158.47,389.10,-0.295', async (t) => {
+  await t.go('w', 2.9, 'in through the door to the middle of the landing');
+  await t.go('a', 9, 'down the stairs to the ticket hall');
+  await t.until('down in the ticket hall', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.7, null, 60000);
+  await t.step(`in the ticket hall (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+  // Lined up with the escalator first: the hall (2.8 either side of the line) is wider than the escalator (1.0), and the
+  // stairs leave him about a tile off its middle, where, at this software renderer's frame a second, he could stop
+  // against its side wall at the top. Its line's way and offset (the highroad-escalator passage, southline.ts): s and w
+  // step him across it
+  const ESC = [0.2947, 415.45];
+  const across = ([a, c]) => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return m ? -Math.sin(a) * Number(m[1]) + Math.cos(a) * Number(m[2]) - c : 0;
+  };
+  const off = await t.page.evaluate(across, ESC);
+  if (Math.abs(off) > 0.3) {
+    await t.hold(off < 0 ? 's' : 'w', 'lined up with the escalator', ([a, c]) => {
+      const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+      return !!m && Math.abs(-Math.sin(a) * Number(m[1]) + Math.cos(a) * Number(m[2]) - c) < 0.25;
+    }, ESC);
+  }
+  await t.step(`lined up with the escalator (${(await t.page.evaluate(across, ESC)).toFixed(2)} off its middle)`);
+  await t.go('a', 16, 'along the hall and down the escalator');
+  await t.until('down on the platform', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 6, null, 60000);
+  await t.step(`on the platform (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+});
+
+// The Trenches' underground station (southline.ts, Phase 4f): from The Block's plaza by the raised station's tower,
+// down its stairs (south-east) and on into the side of its ticket hall (the High Road's walk goes on down to a platform)
+await scene('trenches', '-101.03,180.75,-2.581', async (t) => {
+  await t.go('w', 12, 'down the stairs into the ticket hall');
+  await t.until('down in the ticket hall', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.7, null, 60000);
+  await t.step(`in the ticket hall (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+});
+
+// Lot 9's and Aldwyn's Green's underground stations (Phase 4f): down each one's stairs from the street into its ticket hall
+for (const [name, spawn, far] of [
+  ['lot9station', '-115.58,471.00,-3.062', 10],
+  ['aldwynsstation', '-230.49,458.34,-1.736', 27],
+]) {
+  await scene(name, spawn, async (t) => {
+    await t.go('w', far, 'down the stairs into the ticket hall');
+    await t.until('down in the ticket hall', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · down ([\d.]+)/)?.[1] ?? 0) > 1.7, null, 60000);
+    await t.step(`in the ticket hall (${(await t.page.evaluate(downNow)).toFixed(1)})`);
+  });
+}
+
+// The tube (tube-ui.ts, docs/south-plan.md Phase 4g): on Aldwyn's Green's platform, its card, a ride to the High Road
+// seen from inside the carriage, skipped, stepping out on the High Road's platform
+await scene('tube', '-213.5,440.4,0,-6.55', async (t) => {
+  await t.prompt('Tube');
+  await t.until('the tube card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-trip="tube:highroad"]'));
+  await t.step('the tube card opened');
+  await t.click('[data-metro] [data-trip="tube:highroad"]');
+  await t.until('the ride', () => !!document.querySelector('.city.is-riding'));
+  await t.step('riding, inside the carriage');
+  await t.page.waitForTimeout(7000);
+  await t.step('riding on, the tunnel going by');
+  await t.click('[data-metro-skip]');
+  await t.until('the ride to end', () => !document.querySelector('.city.is-riding'));
+  // (by the High Road platform's Tube door: the readout's once a second, so not the train's last place mid-ride)
+  await t.until('him to step out at the High Road', ([x, z]) => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Math.hypot(Number(m[1]) - x, Number(m[2]) - z) < 3;
+  }, [-189.1, 376.8], 60000);
+  await t.step(`stepped out at ${(await t.where()).join(', ')} (${(await t.page.evaluate(downNow)).toFixed(1)} down)`);
+});
+
+// Changing lines (trips.ts, tube-ui.ts, docs/south-plan.md Phase 4h): at Downtown's metro door, the card for both
+// lines, a trip to the tube's High Road (the metro to The Trenches, the change, the tube on), skipped to its very end
+await scene('change', '68.4,37.5', async (t) => {
+  await t.prompt('Metro');
+  await t.until('the card for both lines', () => !!document.querySelector('[data-metro]:not([hidden]) [data-trip="tube:highroad"]'));
+  await t.step('the card for both lines');
+  await t.click('[data-metro] [data-trip="tube:highroad"]');
+  await t.until('the ride', () => !!document.querySelector('.city.is-riding'));
+  await t.step('riding the metro towards The Trenches');
+  await t.click('[data-metro-skip]');
+  await t.until('the ride to end', () => !document.querySelector('.city.is-riding'));
+  // (on the High Road's platform, by its Tube door)
+  await t.until('him to step out at the High Road', ([x, z]) => {
+    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+    return !!m && Math.hypot(Number(m[1]) - x, Number(m[2]) - z) < 3;
+  }, [-189.1, 376.8], 60000);
+  await t.step(`stepped out at ${(await t.where()).join(', ')} (${(await t.page.evaluate(downNow)).toFixed(1)} down)`);
+});
+
+// The world map and a taxi (worldmap.ts, taxi.ts, loaded the first time one's called): the map open (M), the tube's
+// Trenches station found (its line drawn, docs/south-plan.md Phase 4h), Taxi here, the taxi on its way, cancelled
+await scene('taxi', '68.4,37.5', async (t) => {
+  await t.page.keyboard.press('KeyM');
+  await t.until('the world map', () => !!document.querySelector('[data-worldmap]:not([hidden])'));
+  await t.page.selectOption('[data-wm-find]', 'tube-trenches');
+  await t.until("the tube station's card", () => !!document.querySelector('[data-wm-card]:not([hidden]) [data-wm-act="taxi"]:not(:disabled)'));
+  await t.step("the map: the tube's Trenches station");
+  await t.click('[data-wm-act="taxi"]');
+  await t.until('the taxi on its way', () => !!document.querySelector('[data-taxi]:not([hidden])'));
+  await t.step(`the taxi called: ${await t.page.evaluate(() => document.querySelector('[data-taxi-text]')?.textContent ?? '')}`);
+  await t.click('[data-taxi-cancel]');
+  await t.until('the taxi sent away', () => !!document.querySelector('[data-taxi][hidden]'));
+  await t.step('the taxi cancelled');
 });
 
 // The gamepad (walkpad.ts): a made-up pad in the page, the left stick pushed, A, then Start for the hub
@@ -331,7 +787,9 @@ await scene(
     await press(9);
     await t.until('Start to open the hub', () => !!document.querySelector('.city.is-hub'), null, 60000);
     await t.step('Start opened the hub');
-    await press(1);
+    // (held longer: headless, in software, the hub's frames come a second or two apart, so a shorter press can fall
+    // between two of them; a real pad is read every frame)
+    await press(1, 4000);
     await t.until('B to close the hub', () => !document.querySelector('.city.is-hub'), null, 60000);
     await t.step('B closed the hub');
   },

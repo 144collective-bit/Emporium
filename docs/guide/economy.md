@@ -29,18 +29,33 @@ keep it up to date when what it describes changes.
   `line()` for the Workshop and factories), the ledger (`book()`, called by
   every rule that moves Dorras) and loans (`borrow()`, `repay()`, a share
   of takings in `advance()`).
-  `cleanSave()` cleans anything loaded and upgrades older saves (now v14:
+  `cleanSave()` cleans anything loaded and upgrades older saves (now v15:
+  golf at Knob Hill, `golf` { round (a round on the go, `SavedRound`, `cleanRound()`), holes (each hole's best),
+  front, back, full }, `cleanGolf()`, `emptyGolf()`, its counters `golfHoles`, `birdies`, `eagles`, `aces`,
+  `golfRounds`, `underPar`, the ledger's `golf` and the prize cap's `rounds`, docs/golf-game-plan.md Phase 3; v14
   the Night Market's stall, `night`, below; v13 the daily prize cap's count,
   `prizes`, below; v12 Build mode retired, the district plots a save owned
   refunded in full, `plotRefund()`, with a toast once; v11 brought the
-  inventory, `inventory`; v10 The Trenches' corner shops, `corners`);
-  keep that migration when the save changes. New economy rules go here
+  inventory, `inventory`; v10 The Trenches' corner shops, `corners`; and
+  without a version, Degen's flat in Kite Point, `flat`: null till he buys
+  it, `{ wake }` after, docs/brutalist-plan.md Phase 7a, `buyFlat()`,
+  `FLAT_PRICE`, `FLAT_LEVEL`, `setWake()`, `wakeAt()`: a home, never in the
+  worth, `propertyValue()`; and the estate's shops under Endswood's podium deck, docs/brutalist-plan.md Phase 7b:
+  `washHouse` { carry } and `deckStore` { slots }, null till each is bought, `cleanWash()`, `cleanStore()`; places
+  `e0` and `e1` (`ESTATE_PLACES`, `WASH_PLACE`, `STORE_PLACE`), `buyEstateShop()`, `estatePrice()`, `ESTATE_PRICE`
+  30,000 each from `ESTATE_LEVEL` 5, ledger `property`, in the worth as a corner shop is, levels 1-3
+  (`ESTATE_LEVEL_COSTS` in catalog.ts); The Wash House holds no goods and has no staff: its machines (`WASH.machines`
+  4 / 6 / 8 by level, `washMachines()`) take a wash each `WASH.minutes` for `WASH.fee` into the till in `advance()`
+  (`Sales.washes`, ledger `washes` ("Washes"), XP a wash as a sale's; twice as many with you at its door, a quarter as
+  many away, for `OFFLINE_CAP` minutes); Deck Stores is a shop (`DECK_STORE`, 4 shelves of 60, a clerk can work it);
+  both on the business card's Units tab ("Endswood · the deck", tycoon-boot.ts `ESTATE_IDS`, `estateSel()`) and the
+  Vault's estate agent (tycoon-ui.ts `estateRows()`)); keep that migration when the save changes. New economy rules go here
   first.
 - **Balance** (the polish plan's Phase 9, the owner's call; the numbers
   before and after are in `docs/tycoon-plan.md`, "Balance"): **the daily
   prize cap** (`PRIZE_CAP` in catalog.ts: the day's first 6 cup races (a
-  cup's and single races) and first 4 purses won pay in full, then 35%;
-  the save's `prizes` { day (`dayKey()`), races, bouts }, brought to today
+  cup's and single races), first 4 purses won and first 4 rounds of golf (`rounds`, golfscore.ts) pay in full, then 35%;
+  the save's `prizes` { day (`dayKey()`), races, bouts, rounds }, brought to today
   by `prizesToday()`, `cappedPrize()`, `prizesLeft()`; older saves start at
   zero; `KartResult.capped` / `FightResult.capped` put "Daily prize cap ·
   35%" on the result cards (kart-ui.ts, fight-ui.ts); a series' prize, the
@@ -55,9 +70,9 @@ keep it up to date when what it describes changes.
   at a time earns no more than its sales; `Sales.soldOut` / `bonus` tell
   the screens). Existing saves keep their Dorras.
 - **The city's game (Phase 5)** sits on the same save: XP and levels
-  (`xp`, `level()`, `addXp()`), owned cars, guns and clothes with their mods
-  (`buyCar()` / `modCar()` / `carStatsOf()`, `buyGun()` / `modGun()`,
-  `buyWardrobe()`), levels for the places you run (`upgradePlace()`,
+  (`xp`, `level()`, `addXp()`), owned cars and guns with their mods
+  (`buyCar()` / `modCar()` / `carStatsOf()`, `buyGun()` / `modGun()`; the
+  clothes are all free since `docs/wardrobe-plan.md` Phase 1), levels for the places you run (`upgradePlace()`,
   `capOf()`, `capacityMul()`), missions, badges and the
   `counters` everything watches (`count()`, `takedown()`). Prices, the
   level each thing needs, the XP curve and what each mod does are
@@ -75,7 +90,7 @@ keep it up to date when what it describes changes.
   boot) and `tycoon-ui.ts` (the screens, a chunk fetched the first time
   the card or a panel's part opens): the Dorras
   readout, your business card (`[data-biz]`, the hub's Business tab:
-  `openCard()` shows the hub on it, `h.hub`; the till on top, then the Stall / Units / Workshop / Car / Bag tabs; the Bag is the inventory's, read-only), the
+  `openCard()` shows the hub on it, `h.hub`; the till on top in every section, its Collect coin-yellow while there's money in it, then Stall / Units / Workshop / Car as the settings' chips, LT / RT stepping them: `docs/header-plan.md`; what you carry is the hub's own Bag tab), the
   market hall, filled into the Emporium's panel (`[data-market]`, with its
   deliver-to / sell-from picker, your car included when it's parked outside),
   and the Workshop's (`[data-workshop]`), Signal tower's (`[data-contracts]`:
@@ -137,15 +152,19 @@ keep it up to date when what it describes changes.
   changes the save and commits gets badges and level-ups checked. Rewards
   are Dorras and XP only: no prizes, nothing real.
 - **Getting started** (the new player's first steps): the rules are
-  `guide.ts` (DOM-free, tested in `tests/guide.test.ts`): `GUIDE`, seven
-  steps in order (stock your stall at the market hall, make 5 sales, take
+  `guide.ts` (DOM-free, tested in `tests/guide.test.ts`): `GUIDE`, eight
+  steps in order (head out of the front door at home, the save's counter
+  `leftHome`, docs/spawn-plan.md; stock your stall at the market hall, make 5 sales, take
   your car out, deliver a contract, target practice, a race at the kart park, back up
   your save at the Vault), each with a beam spot (`at`), a way in from the
   City view (`go`: open a panel, or start walking at a free spot facing
   it) and a check on the save (`met()`, lifetime counters, so a step
   already done moves straight on). `advanceGuide()` (run first in
   `missions.onCommit()`) pays each step's small reward (Dorras and XP, the
-  ledger's Missions line) once. The save carries `guide` { step, hidden }
+  ledger's Missions line) once. The save carries `guide` { step, hidden, steps }
+  (`steps`: how many there were when it was saved; a guide from before Head
+  out was put first has none and counts one on past its first step,
+  `guideStepOf()`)
   (`GUIDE_STEPS` in `tycoon.ts`; a save from before it that's past level 1
   has it done) and `backup` (when it was last downloaded). On screen
   (`missions-ui.ts`, styles `src/styles/guide.css`): the City view's card

@@ -19,6 +19,7 @@
  */
 
 import { showAt } from './stripmarks';
+import { BAND_NOW } from './parkcrowd';
 import type { Sfx } from './combat';
 import type { Ambience } from './ambience';
 import type { Voice } from './vehicleids';
@@ -89,16 +90,13 @@ export function createSound(given?: AudioContext) {
   let marketGain: GainNode | null = null;
   /** The kart park: engines idling in the pits, a tannoy's murmur */
   let kartIdle: { g: GainNode; tannoy: GainNode } | null = null;
+  let baseEngines: GainNode | null = null;
   /** Southfield Yards: a compressor running behind the sheds (a low chug through a low-pass) and a reversing beep now and then */
   let yardGain: GainNode | null = null;
   /** By the wall: a low hum off its face (docs/wall-plan.md Phase 6) */
   let wallHum: GainNode | null = null;
   let compressor: GainNode | null = null;
   let nextBeep = 0;
-  /** The stadium on a match night (the polish plan's Phase 7): the crowd's murmur round the ground, a roar swelling now and then */
-  let stadiumGain: GainNode | null = null;
-  let roar: GainNode | null = null;
-  let nextRoar = 0;
   /** Endswood (docs/estate-plan.md Phase 7): the estate's own (pigeons, mopeds, the two-tone siren far off, the
    * ice-cream van), Bunker Sound's beat out of its garage door, St Aldwyn's bell on the hour */
   let endsGain: GainNode;
@@ -115,6 +113,13 @@ export function createSound(given?: AudioContext) {
   /** The civic square (docs/civic-plan.md Phase 4): its footsteps and murmur, the flags fluttering (each made the first
    * time it's heard), and City Hall's bell */
   let civicMurmur: GainNode | null = null;
+  /** Westlake Park's band and the Lakehouse Café's murmur (docs/westlake-plan.md Phase 7), each made the first time it's heard */
+  let bandGain: GainNode | null = null;
+  let cafeMurmur: GainNode | null = null;
+  let nextBand = 0;
+  let bandK = 0;
+  let nextCup = 0;
+  const BAND_BPM = 112;
   let civicFlags: GainNode | null = null;
   let hallBellGain: GainNode;
   const BOOM_BPM = 88;
@@ -175,6 +180,9 @@ export function createSound(given?: AudioContext) {
     lfo.start();
     return g;
   }
+
+  /** The master level while it's on (Settings > Sound > Volume) */
+  let level = 0.55;
 
   function init() {
     ctx = given ?? new AudioContext();
@@ -690,6 +698,53 @@ export function createSound(given?: AudioContext) {
     // (a chord every four beats, under it)
     if (k % 4 === 0) for (const s of CHORDS[Math.floor(k / 4) % CHORDS.length]) play(note(s - 12), 2.6, 0.022, 'sine');
   }
+  /**
+   * The park's band, a beat of its march (a made-up tune): the cornets' melody on bright brass (a sawtooth through a
+   * low-pass), the tuba's bass on the bar's first and third beats, the snare on the second and fourth, the bass drum
+   * on the first
+   */
+  const MARCH = [7, 7, 9, 7, 12, 11, 9, 7, 5, 5, 7, 5, 9, 7, 5, 4, 7, 7, 9, 7, 12, 14, 12, 11, 9, 11, 12, 9, 7, 5, 4, 0];
+  const ROOTS = [0, 7, 5, 0, 0, 7, 5, 0];
+  function bandBeat(t: number, k: number) {
+    const out = bandGain!;
+    const brass = (f: number, len: number, peak: number, cut: number) => {
+      const o = ctx!.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      const lp = ctx!.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = cut;
+      const g = ctx!.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.035);
+      g.gain.setValueAtTime(peak * 0.8, t + len * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(lp).connect(g).connect(out);
+      o.start(t);
+      o.stop(t + len + 0.05);
+    };
+    const beat = 60 / BAND_BPM;
+    const inBar = k % 4;
+    brass(note(MARCH[k % MARCH.length]), beat * 0.85, 0.05, 1500);
+    // (a second cornet a third under it, softer)
+    brass(note(MARCH[k % MARCH.length] - 4), beat * 0.85, 0.025, 1300);
+    const root = ROOTS[Math.floor(k / 4) % ROOTS.length];
+    if (inBar === 0 || inBar === 2) brass(note(root + (inBar === 2 ? 7 : 0) - 24), beat * 0.7, 0.07, 420);
+    if (inBar === 1 || inBar === 3) snare(t, out);
+    if (inBar === 0) kick(t, out);
+  }
+  /** A cup set down on a saucer at the café: a short high ping */
+  function cup(t: number) {
+    const o = ctx!.createOscillator();
+    o.frequency.value = 2400 + Math.random() * 900;
+    const g = ctx!.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.012, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g).connect(cafeMurmur!);
+    o.start(t);
+    o.stop(t + 0.15);
+  }
   /** A dog a few yards over: two or three barks */
   function dog(t: number) {
     const n = 2 + Math.floor(Math.random() * 2);
@@ -825,6 +880,11 @@ export function createSound(given?: AudioContext) {
     get on() {
       return on;
     },
+    /** Settings > Sound > Volume: the master level while it's on (settings.ts `masterGain()`) */
+    setVolume(v: number) {
+      level = v;
+      if (on && ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
+    },
     async toggle() {
       if (!ctx) init();
       on = !on;
@@ -838,7 +898,7 @@ export function createSound(given?: AudioContext) {
         nextClub = ctx!.currentTime + 0.1;
         nextStudio = ctx!.currentTime + 0.1;
         timer = window.setInterval(schedule, 50);
-        master.gain.setTargetAtTime(0.55, ctx!.currentTime, 0.4);
+        master.gain.setTargetAtTime(level, ctx!.currentTime, 0.4);
       } else {
         window.clearInterval(timer);
         master.gain.setTargetAtTime(0, ctx!.currentTime, 0.15);
@@ -1151,6 +1211,36 @@ export function createSound(given?: AudioContext) {
           tone(t + 0.24, 'sine', 2093, 2093, 0.1, 0.65);
           break;
         // The Fight Club: cartoon fisticuffs
+        // The golf game: the club's crisp click through the ball with the air's swish behind it; the putter's soft
+        // tap; a dull thump on the turf; a hollow knock off a tree; a splash; the cup's rattle and drop
+        case 'golfHit':
+          crack(t, 'bandpass', 3200, 2.2, 0.5, 0.05);
+          tone(t, 'sine', 1900, 1200, 0.16, 0.06);
+          crack(t + 0.01, 'bandpass', 1100, 0.8, 0.14, 0.22, true);
+          break;
+        case 'golfPutt':
+          crack(t, 'bandpass', 2400, 2.5, 0.22, 0.035);
+          tone(t, 'sine', 900, 700, 0.08, 0.05);
+          break;
+        case 'golfLand':
+          tone(t, 'sine', 120, 70, 0.22, 0.1);
+          crack(t, 'lowpass', 600, 0.8, 0.14, 0.07);
+          break;
+        case 'golfTree':
+          tone(t, 'triangle', 520, 380, 0.22, 0.09);
+          crack(t, 'bandpass', 1600, 1.5, 0.2, 0.06);
+          crack(t + 0.05, 'highpass', 4000, 0.6, 0.06, 0.25);
+          break;
+        case 'golfSplash':
+          crack(t, 'lowpass', 1400, 0.7, 0.45, 0.35);
+          crack(t + 0.04, 'bandpass', 3000, 0.8, 0.22, 0.4);
+          tone(t, 'sine', 160, 60, 0.18, 0.18);
+          break;
+        case 'golfCup':
+          [0, 0.07, 0.12].forEach((dt, i) => tone(t + dt, 'triangle', 1500 - i * 220, 1300 - i * 220, 0.12, 0.06));
+          tone(t + 0.18, 'sine', 300, 140, 0.3, 0.16);
+          crack(t + 0.18, 'lowpass', 800, 0.9, 0.2, 0.08);
+          break;
         case 'whoosh':
           crack(t, 'bandpass', 1400, 0.7, 0.16, 0.1);
           break;
@@ -1510,6 +1600,28 @@ export function createSound(given?: AudioContext) {
         civicMurmur.gain.setTargetAtTime(a.civic * (1 - night * 0.8) * 0.045, t, 1.2);
         civicFlags.gain.setTargetAtTime(a.civic * (0.012 + 0.02 * rain), t, 1);
       }
+      // Westlake Park's band while it plays (parkcrowd.ts `BAND_NOW`, kept by the park's chunk), carrying across the
+      // lawn; the café's murmur and its cups by day
+      if ((a.band > 0.01 && BAND_NOW.on) || bandGain) {
+        if (!bandGain) {
+          bandGain = ctx!.createGain();
+          bandGain.gain.value = 0;
+          bandGain.connect(master);
+        }
+        bandGain.gain.setTargetAtTime(BAND_NOW.on ? a.band * 0.6 : 0, t, 1);
+        if (BAND_NOW.on && a.band > 0.05 && t > nextBand) {
+          bandBeat(t, bandK++);
+          nextBand = t + 60 / BAND_BPM;
+        }
+      }
+      if (a.cafe > 0.01 || cafeMurmur) {
+        cafeMurmur ??= layer('bandpass', 640, 1, 0.5, 0.35);
+        cafeMurmur.gain.setTargetAtTime(a.cafe * (1 - night) * 0.05, t, 1.2);
+        if (a.cafe > 0.2 && night < 0.5 && t > nextCup) {
+          cup(t);
+          nextCup = t + 2 + Math.random() * 5;
+        }
+      }
       rainGain.gain.setTargetAtTime(rain * 0.5, t, 0.5);
       // The neon buzz is the town's; the beat carries a little everywhere in town, more near the Emporium
       buzzGain.gain.setTargetAtTime(night * 0.012 * a.city, t, 0.5);
@@ -1626,6 +1738,35 @@ export function createSound(given?: AudioContext) {
         kartIdle.g.gain.setTargetAtTime(a.karts * 0.016, t, 1.5);
         kartIdle.tannoy.gain.setTargetAtTime(a.karts * 0.012, t, 1.5);
       }
+      // Northgate Air Base: far engines across the field (two low saws a little apart, through a low-pass, swelling slowly)
+      if (a.airbase > 0.02 || baseEngines) {
+        if (!baseEngines) {
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 240;
+          lp.Q.value = 0.8;
+          const g = ctx.createGain();
+          g.gain.value = 0;
+          const swell = ctx.createGain();
+          swell.gain.value = 0.7;
+          const lfo = ctx.createOscillator();
+          lfo.frequency.value = 0.07;
+          const depth = ctx.createGain();
+          depth.gain.value = 0.3;
+          lfo.connect(depth).connect(swell.gain);
+          lp.connect(swell).connect(g).connect(master);
+          for (const f of [61, 63.7]) {
+            const o = ctx.createOscillator();
+            o.type = 'sawtooth';
+            o.frequency.value = f;
+            o.connect(lp);
+            o.start();
+          }
+          lfo.start();
+          baseEngines = g;
+        }
+        baseEngines.gain.setTargetAtTime(a.airbase * 0.009, t, 2);
+      }
       // Southfield Yards: a compressor chugging behind the sheds (brown noise through a low-pass, chopped by a fast LFO), a truck reversing now and then
       if (a.yards > 0.02 || yardGain) {
         if (!yardGain) {
@@ -1641,25 +1782,6 @@ export function createSound(given?: AudioContext) {
           reverseBeep(t);
           nextBeep = t + 30 + Math.random() * 50;
         }
-      }
-      // The stadium on a match night (stadium.ts `matchOn()`): a crowd's murmur (brown noise through a band-pass), a
-      // roar swelling and dying away now and then
-      if (a.stadium > 0.02 || stadiumGain) {
-        if (!stadiumGain) {
-          stadiumGain = layer('bandpass', 420, 0.8, 0.3, 0.6, true);
-          roar = layer('bandpass', 760, 1.1, 0.5, 1.3, true);
-          nextRoar = t + 5 + Math.random() * 10;
-        }
-        stadiumGain.gain.setTargetAtTime(a.stadium * 0.07, t, 1.5);
-        if (a.stadium > 0.05 && t > nextRoar) {
-          const g = roar!.gain;
-          g.cancelScheduledValues(t);
-          g.setValueAtTime(g.value, t);
-          g.linearRampToValueAtTime(a.stadium * 0.16, t + 1.6);
-          g.linearRampToValueAtTime(a.stadium * 0.03, t + 4.5);
-          g.linearRampToValueAtTime(0, t + 6);
-          nextRoar = t + 12 + Math.random() * 25;
-        } else if (a.stadium <= 0.02 && roar) roar.gain.setTargetAtTime(0, t, 1);
       }
     },
     suspend() {

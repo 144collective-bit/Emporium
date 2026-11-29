@@ -10,7 +10,7 @@
  * it (`INFLUENCES`): worn grass and bare dirt by The Trenches, gravel and dry
  * grass by the Docks and the airport, dry grass by Sunridge's desert yards,
  * Crestmont and along the highway's verges, lawn round the park, the town,
- * Uptown, the mall, the stadium and the kart park, lusher grass down by the
+ * Uptown, the mall, Stadium Road and the kart park, lusher grass down by the
  * river, and a worn verge along every street. Each fades out over its reach
  * with a wobbled distance (no edge anywhere), most of the way at its
  * `strength`, so the open land between districts carries a little of both.
@@ -32,13 +32,15 @@ import { STRIP_RECT } from './strip';
 import { SOUTHFIELD_RECT, YARDS_RECT } from './southfield';
 import { CAMP_X1 as LOT9_CAMP_X1, FENCE as LOT9_FENCE_BOX, FIELD as LOT9_FIELD, PARK as LOT9_PARK, fromLot9Fence } from './lot9';
 import { BROOK, BROOK_HALF, ESTATE_LAND, VILLAGE_LAND } from './south';
-import { STADIUM_RECTS } from './stadium';
+import { ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
 import { KART_RECTS } from './kartfacility';
 import { TILE, tileKey, type Rect } from './tiles';
 import { inTrenches } from './trenches';
 import { inSunridge } from './sunridge';
 import { inTown } from './outer';
 import { BUILT_UP } from './bounds';
+import { AIRBASE_RECT, VISITORS, fromFence, inAirbase } from './airbase';
+import { FOOTPATH, GOLF_RECT, PATH_HALF, golfShare } from './golflift';
 
 /** A mix of covers: each cover's share, the shares summing to 1 */
 export type Mix = Partial<Record<Cover, number>>;
@@ -108,7 +110,7 @@ export const INFLUENCES: Influence[] = [
   // Every street's verge, worn a little (the highway's, drier and wider)
   ...PLAN.streets.filter((s) => !raised(s)).map((s) => verge(`street:${s.id}`, s.loop ? [...s.pts, s.pts[0]] : s.pts, s.half, 'worn', 4, 0.35)),
   { id: 'highway', cover: 'dryGrass', reach: 9, strength: 0.6, box: SKY, dist: (x, z) => Math.max(0, fromHighway(x, z) - HIGHWAY_HALF) },
-  // The town, the park, Uptown, the mall, the Neon Mile, the stadium and the kart park: lawn round them
+  // The town, the park, Uptown, the mall, the Neon Mile, Stadium Road and the kart park: lawn round them
   around('town', TOWN_BOX, 'lawn', 12, 0.45),
   around('westlake', WESTLAKE_RECT, 'lawn', 16, 0.6),
   around('uptown', UPTOWN_RECT, 'lawn', 10, 0.45),
@@ -117,7 +119,7 @@ export const INFLUENCES: Influence[] = [
   // Southfield's park and gardens a lawn round them, its yards worn dry (docs/blend-plan.md Phase 5a)
   around('southfield', SOUTHFIELD_RECT, 'lawn', 8, 0.35),
   around('southyards', YARDS_RECT, 'dryGrass', 12, 0.45),
-  ...STADIUM_RECTS.map((r, i) => around(`stadium-${i}`, r, 'lawn', 12, 0.45)),
+  ...STADIUM_ROAD_RECTS.map((r, i) => around(`stadium-${i}`, r, 'lawn', 12, 0.45)),
   ...KART_RECTS.map((r, i) => around(`karts-${i}`, r, 'lawn', 14, 0.5)),
   // Sunridge's desert yards and Crestmont's dry hills: dry grass round them
   around('sunridge', SUNRIDGE_RECT, 'dryGrass', 16, 0.55),
@@ -141,6 +143,17 @@ export const INFLUENCES: Influence[] = [
   around('lot9-dirt', LOT9_PARK, 'bare', 2, 0.55),
   around('lot9-strip', [LOT9_CAMP_X1, LOT9_PARK[3], LOT9_PARK[2], LOT9_FIELD[3]], 'bare', 4, 0.55),
   around('lot9-field', LOT9_FIELD, 'bare', 1, 0.28),
+  // Northgate Air Base (airbase.ts): mown grass inside its fence, a little past it, and worn round the visitors' car park
+  { id: 'airbase', cover: 'lawn', reach: 6, strength: 0.5, box: [AIRBASE_RECT[0] - 6, AIRBASE_RECT[1] - 6, AIRBASE_RECT[2] + 6, AIRBASE_RECT[3] + 6], dist: (x, z) => (inAirbase(x, z) ? 0 : fromFence(x, z)) },
+  around('airbase-visitors', VISITORS, 'worn', 3, 0.5),
+  // The golf course (golflift.ts, docs/golf-plan.md Phase 2): its native grass between the holes, then its rough round
+  // them (its fairways, greens, tees and sand are drawn over it: golf3d.ts)
+  // (each by its share of the land round a point, blurred: its edge eases over a few tiles; its rough well clear of the
+  // holes, where a few trees stand, is its rough)
+  { id: 'golf-native', cover: 'courseNative', reach: 1, strength: 0.6, box: GOLF_RECT, dist: (x, z) => 1 - golfShare(x, z, 1) },
+  { id: 'golf', cover: 'courseRough', reach: 1, strength: 0.9, box: GOLF_RECT, dist: (x, z) => 1 - golfShare(x, z, 2) },
+  // Its footpath's verges, worn (Clubhouse Drive's, a street of the plan's, are every street's: above)
+  verge('golf-footpath', FOOTPATH, PATH_HALF, 'worn', 2, 0.35),
   // Lusher by the river (its banks are the river's own, river.ts; this is the grass running down to them)
   { id: 'river', cover: 'bank', reach: 10, strength: 0.6, box: [SKY[0], RIVER[0] - 10, SKY[2], RIVER[1] + 10], dist: (_x, z) => Math.max(0, RIVER[0] - z, z - RIVER[1]) },
 ];

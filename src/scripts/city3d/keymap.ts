@@ -15,7 +15,7 @@
 export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
-  | 'brake' | 'handbrake' | 'horn' | 'climb' | 'drift' | 'item' | 'snack' | 'quit' | 'skip';
+  | 'brake' | 'handbrake' | 'horn' | 'climb' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip' | 'club' | 'swing';
 
 export interface Binding {
   job: Job;
@@ -31,7 +31,7 @@ export interface Binding {
   shares?: Job[];
 }
 
-export type ModeId = 'foot' | 'fists' | 'armed' | 'car' | 'bike' | 'boat' | 'plane' | 'kart' | 'ring' | 'ride';
+export type ModeId = 'foot' | 'fists' | 'armed' | 'car' | 'bike' | 'boat' | 'plane' | 'kart' | 'ring' | 'ride' | 'golf';
 
 export interface KeyMode {
   name: string;
@@ -49,6 +49,8 @@ const map = (pad = true): Binding => ({ job: 'map', label: 'World map', keys: ['
 const menu = (keys = true): Binding => ({ job: 'menu', label: 'Menu', keys: keys ? ['Esc'] : [], pad: ['Start'], touch: '☰' });
 const quit = (label: string): Binding => ({ job: 'quit', label, keys: ['Esc'], pad: ['Start'], touch: 'Quit' });
 const horn: Binding = { job: 'horn', label: 'Horn', keys: ['H'], pad: ['L3'], touch: 'Horn' };
+/** A nitro can from the bag (docs/inventory-plan.md Phase 5): your car's and your motorbike's */
+const nitro: Binding = { job: 'nitro', label: 'Nitro', keys: ['N'], pad: ['X'], touch: 'Nitro' };
 const steer = (label = 'Steer'): Binding => ({ job: 'steer', label, keys: ['A', 'D', '←', '→'], pad: ['Left stick'], touch: 'Stick' });
 const gas = (label = 'Gas'): Binding => ({ job: 'gas', label, keys: ['W', '↑'], pad: ['RT'], touch: label });
 const brake = (label = 'Brake · reverse', touch = 'Brake'): Binding => ({ job: 'brake', label, keys: ['S', '↓'], pad: ['LT'], touch });
@@ -96,11 +98,11 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
   },
   car: {
     name: 'Your car',
-    binds: [steer(), gas(), brake(), { job: 'handbrake', label: 'Handbrake', keys: ['Space'], pad: ['A'] }, horn, camera('Camera'), look(), interact('Get out'), map(), menu()],
+    binds: [steer(), gas(), brake(), { job: 'handbrake', label: 'Handbrake', keys: ['Space'], pad: ['A'] }, horn, nitro, camera('Camera'), look(), interact('Get out'), map(), menu()],
   },
   bike: {
     name: 'Your motorbike',
-    binds: [steer(), gas(), brake(), horn, camera('Camera'), look(), interact('Get off'), map(), menu()],
+    binds: [steer(), gas(), brake(), horn, nitro, camera('Camera'), look(), interact('Get off'), map(), menu()],
   },
   boat: {
     name: 'The hire boat',
@@ -130,6 +132,18 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'item', label: 'Use item', keys: ['E'], pad: ['X'], touch: 'Item' },
       camera('Camera'),
       quit('Quit the race (no prize)'),
+    ],
+  },
+  // The golf game (docs/golf-game-plan.md Phases 2 and 4): aim, the club, the swing's three presses (start, power,
+  // accuracy); on touch the pull-back (its length the power, its lean the accuracy)
+  golf: {
+    name: 'A round of golf',
+    binds: [
+      { job: 'steer', label: 'Aim', keys: ['A', 'D', '←', '→'], pad: ['Left stick', 'D-pad ← →'], touch: '◀ ▶' },
+      { job: 'club', label: 'Club', keys: ['W', 'S', '↑', '↓'], pad: ['LB', 'RB', 'D-pad ↑ ↓'], touch: 'Club' },
+      { job: 'swing', label: 'Swing: start, power, accuracy', keys: ['Space'], pad: ['A'], touch: 'Pull back, let go' },
+      camera('Camera: behind the ball or high over the hole'),
+      quit('Quit the round'),
     ],
   },
   ring: {

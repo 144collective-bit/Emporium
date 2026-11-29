@@ -8,6 +8,10 @@ import { EXT, RIVER, NS_ROADS } from '../src/scripts/city3d/layout';
 import { HIGHWAY_BOX } from '../src/scripts/city3d/highway';
 import { CLUB } from '../src/scripts/city3d/avenue';
 import { LAKE_C, lakeR } from '../src/scripts/city3d/westlake';
+import { ENDS_DOORS } from '../src/scripts/city3d/endsplaces';
+import { TOWER } from '../src/scripts/city3d/aldwyns';
+import { SHOPS } from '../src/scripts/city3d/highroad';
+import { PLAT_Y, SOUTH_STATIONS } from '../src/scripts/city3d/southline';
 
 test('every layer stays between 0 and 1 across the world', () => {
   for (let x = EXT[0]; x <= EXT[1]; x += 23)
@@ -102,14 +106,13 @@ test("Sunridge: its quiet hum, its sprinklers and crickets (the suburb layer); n
 
 // The polish pass's sound phase (docs/polish-plan.md theme 3): no built-up part reads as open country, and the
 // places with a sound of their own have a layer
-test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, the airport, the kart park and the stadium; open land is open", async () => {
+test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, the airport and the kart park; open land is open", async () => {
   const { HUMS, UPTOWN_HUSH } = await import('../src/scripts/city3d/ambience');
   const { TOWER_SPAWN } = await import('../src/scripts/city3d/skydeck');
   const { INSIDE_SPAWN } = await import('../src/scripts/city3d/mallinside');
   const { HM_SPAWN } = await import('../src/scripts/city3d/docksport');
   const { AIR_SPAWN } = await import('../src/scripts/city3d/airfield');
   const { KART_SPAWN } = await import('../src/scripts/city3d/kartpark');
-  const { STADIUM_SPAWN } = await import('../src/scripts/city3d/stadium');
   const band = (name: string, x: number, z: number, lo: number, hi: number) => {
     const a = ambienceAt(x, z, 0, 0);
     assert.ok(a.city >= lo - 1e-9 && a.city <= hi + 1e-9, `${name}'s hum ${a.city} (${lo}-${hi})`);
@@ -122,15 +125,6 @@ test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, t
   band('the Docks', HM_SPAWN.x, HM_SPAWN.z, HUMS.docks.level - 0.05, 1);
   band('the airport', AIR_SPAWN.x, AIR_SPAWN.z, HUMS.airport.level - 0.05, 1);
   band("the kart park's gate", KART_SPAWN.x, KART_SPAWN.z, HUMS.karts.level - 0.05, 1);
-  band("the stadium's forecourt", STADIUM_SPAWN.x, STADIUM_SPAWN.z, HUMS.stadium.level - 0.05, 1);
-  // The stadium's crowd (the polish plan's Phase 7): on a match night only, round the ground, not across town
-  const { matchOn } = await import('../src/scripts/city3d/stadium');
-  const night = new Date(2026, 10, 11, 19, 30).getTime() / 1000;
-  const noon = new Date(2026, 10, 11, 12).getTime() / 1000;
-  assert.ok(matchOn(night * 1000) && !matchOn(noon * 1000));
-  assert.ok(ambienceAt(STADIUM_SPAWN.x, STADIUM_SPAWN.z, 0, night).stadium > 0.9);
-  assert.equal(ambienceAt(STADIUM_SPAWN.x, STADIUM_SPAWN.z, 0, noon).stadium, 0);
-  assert.equal(ambienceAt(30, 30, 0, night).stadium, 0, 'none downtown');
   const { STRIP_RECT } = await import('../src/scripts/city3d/strip');
   const { YARDS_RECT } = await import('../src/scripts/city3d/southfield');
   band('the Neon Mile', (STRIP_RECT[0] + STRIP_RECT[2]) / 2, (STRIP_RECT[1] + STRIP_RECT[3]) / 2, HUMS.strip.level - 0.05, 1);
@@ -216,15 +210,39 @@ test("indoors in the mall's hall (not from over its roof); the kart park's idlin
   assert.equal(town.karts, 0);
 });
 
-test("Endswood's own: the estate's sounds on its land and just past it; Bunker Sound's beat and St Aldwyn's bell wait for their buildings", () => {
-  // (the south re-laid, docs/south-plan.md Phase 1b: the studio and the church come back in Phases 2 and 3)
+test("Endswood's own: the estate's sounds on its land and just past it, Bunker Sound's beat by its door, St Aldwyn's bell across the south", () => {
+  // (the studio and the church back since the south plan's Phase 6e: their buildings stand again)
   const on = ambienceAt(-82, 404, 0, 0);
-  assert.ok(on.ends > 0.95 && on.studio === 0 && on.bell === 0);
+  assert.ok(on.ends > 0.95);
   assert.ok(ambienceAt(-205, 445, 0, 0).ends > 0.9, 'in the village');
   assert.ok(ambienceAt(-380, 420, 0, 0).ends < 0.5, 'out in the fields');
+  const door = ENDS_DOORS.find((d) => d.id === 'bunker')!;
+  assert.ok(ambienceAt(door.x, door.z, 0, 0).studio > 0.9, "at Bunker Sound's door");
+  assert.ok(ambienceAt(door.x + 40, door.z + 40, 0, 0).studio === 0, 'none a street away');
+  const [bx, bz] = [(TOWER[0] + TOWER[2]) / 2, (TOWER[1] + TOWER[3]) / 2];
+  assert.ok(ambienceAt(bx, bz + 10, 0, 0).bell > 0.95, 'by the church');
+  assert.ok(ambienceAt(-82, 404, 0, 0).bell > 0.2, 'across the estate');
   // (and none of it downtown)
   const town = ambienceAt(30, 30, 0, 0);
   assert.ok(town.ends === 0 && town.studio === 0 && town.bell === 0);
+});
+
+test("the south's own (Phase 6e): birds in the village, shoppers along the High Road, hushed below ground with a tube train rumbling by", () => {
+  const village = ambienceAt(-205, 445, 0, 0);
+  assert.ok(village.park > 0.5, `the village's birds ${village.park.toFixed(2)}`);
+  assert.ok(ambienceAt(-82, 404, 0, 0).park < 0.2, 'none on the estate');
+  const pub = SHOPS.find((p) => p.name === 'The Brook & Lantern')!;
+  assert.ok(ambienceAt(pub.at[0], pub.at[1], 0, 0).strip > 0.3, 'the shoppers by the pub');
+  assert.ok(ambienceAt(-205, 470, 0, 0).strip < 0.05, 'none in the churchyard');
+  // Below ground on a platform: hushed, and the rumble when a train's close (some time on the clock it is)
+  const st = SOUTH_STATIONS[2];
+  const [px, pz] = st.at;
+  const down = ambienceAt(px, pz, 0, 0, PLAT_Y);
+  assert.ok(down.indoor > 0.8, 'hushed as indoors below ground');
+  let loud = 0;
+  for (let t = 0; t < 400; t += 2) loud = Math.max(loud, ambienceAt(px, pz, 0, t, PLAT_Y).tube);
+  assert.ok(loud > 0.7, `a train rumbling through (${loud.toFixed(2)})`);
+  assert.equal(ambienceAt(px, pz, 0, 0, 0).tube, 0, 'none up on the street');
 });
 
 test("in Degen's house the street is shut out (not from over its roof, nor out in his yard)", async () => {
@@ -235,4 +253,27 @@ test("in Degen's house the street is shut out (not from over its roof, nor out i
   assert.equal(ambienceAt(x, z, 0, 0).indoor, 0, "the mall's murmur isn't his");
   assert.equal(ambienceAt(x, z, 30, 0).home, 0, 'the City view over the roof');
   assert.equal(ambienceAt(HOME_SPAWN.x, HOME_SPAWN.z, 0, 0).home, 0);
+});
+
+test("Northgate Air Base's far engines: all of it inside the fence, fading past it, none in town or at the airport", async () => {
+  const { ambienceAt: at } = await import('../src/scripts/city3d/ambience');
+  assert.equal(at(-45, -340, 1.7, 0).airbase, 1);
+  assert.equal(at(-300, -540, 1.7, 0).airbase, 1);
+  // (just outside the main gate some of it, the town and the airport none)
+  assert.ok(at(-4.5, -290, 1.7, 0).airbase > 0.3 && at(-4.5, -290, 1.7, 0).airbase < 1);
+  assert.equal(at(30, 30, 1.7, 0).airbase, 0);
+  assert.equal(at(250, 420, 1.7, 0).airbase, 0);
+});
+
+test("indoors on the Skywalk's floors (not on the street under it) and along Palm Court's promenade", async () => {
+  const { LINK, L1 } = await import('../src/scripts/city3d/malllink');
+  const { WEST_X, EAST_X, NORTH, SOUTH, COURT_TALLEST } = await import('../src/scripts/city3d/courtinside');
+  const lx = (LINK[0] + LINK[2]) / 2;
+  const lz = (LINK[1] + LINK[3]) / 2;
+  assert.equal(ambienceAt(lx, lz, 0, 0, L1).indoor, 1, 'on the bridge');
+  assert.equal(ambienceAt(lx, lz, 0, 0, 0).indoor, 0, 'on the street under it');
+  const cx = (WEST_X + EAST_X) / 2;
+  const cz = (NORTH + SOUTH) / 2;
+  assert.equal(ambienceAt(cx, cz, 0, 0).indoor, 1, 'in Palm Court');
+  assert.equal(ambienceAt(cx, cz, COURT_TALLEST + 20, 0).indoor, 0, 'the City view over its roof');
 });

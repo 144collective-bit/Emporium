@@ -3,6 +3,13 @@
 Part of the project guide (`CLAUDE.md` is its index). Moved here word for word from `CLAUDE.md`;
 keep it up to date when what it describes changes.
 
+- **The exits are to be rebuilt** (the owner's ask, 2026-11-21, `docs/exits-plan.md`, signed off; Phase 1 done: the
+  standard is `exitstd.ts`, DOM-free, `EXIT_STD`, `checkRamp()`, `checkInterchanges()`, tested in
+  `tests/exitstd.test.ts`; nothing reads it until Phase 2's data): four
+  interchanges, one a side, with two-lane slip ramps to one-way frontage roads, the deck widened to three lanes each
+  way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The fit is drawn by
+  `npm run exits-fit` (`docs/exits-shots/`).
+
 - **The raised highway and the roads** (the owner's call): the ring highway
   rebuilt on a modern concrete box-girder viaduct all the way round, eight
   numbered exits laid as partial cloverleafs (district edges moved to make
@@ -18,7 +25,7 @@ keep it up to date when what it describes changes.
   built: the ramps' land is `rampLand()` (the outskirts' trees, the seam map
   and `inTrenches()` keep off it; `quadrantEdge()` for a district's edge),
   Westlake Park's south-west corner is cut back for exit 8 (`EXIT_NOTCH`),
-  Stadium Road comes in further north for exit 1 (stadium.ts `IN`,
+  Stadium Road comes in further north for exit 1 (stadiumroad.ts `IN`,
   `ROAD_LINE`), and the test holds every ramp clear; the fit is
   `docs/highway-exits-fit.png`. Phase 2 (the viaduct drawn and the ring
   raised) is built: no junction or slip lane with it at street level
@@ -35,7 +42,7 @@ keep it up to date when what it describes changes.
   `CAMERA_GRID` only, with a bottom); the metro rises over it and its ramps
   (metro.ts `trackY()`, `PLATEAUS`, `HIGH_Y` 7.4 over `RISE`; Starlight Mall (Kart Park's until the park moved west), the new Kart Park station,
   Southbank Docks and the Airport raised with it, its pillars clear of the
-  ramps; metro3d.ts draws every piece at its height, the train pitched on
+  ramps; metro-draw.ts draws every piece at its height, the train pitched on
   the climbs); the stadium's footbridge retired (above). Phase 3 (the
   exits) is built: every ramp a one-way street of kind `ramp` in the plan
   (`ys` its heights; a `-deck` merge crossing with the highway, unlit, and a
@@ -82,7 +89,9 @@ keep it up to date when what it describes changes.
   along them, the grid's roads run on to the edge as two-lane country roads
   (`rural.ts`: `ruralSplit()` in `cityPlan()`, streets of kind `rural`
   `<id>-w/e/n/s` from an unlit join, routes.ts's `join`, to a one-way turning
-  loop near the edge, a bank avenue's up a stub inland; `RURAL`,
+  loop near the edge, a bank avenue's up a stub inland; the two north of
+  Stadium Road, `ns0-n` and `ns3-n`, end at Northgate Air Base's gates instead,
+  `gated`, at airbase.ts `GATE_ROAD_ENDS`: `docs/guide/airbase.md`; `RURAL`,
   `RURAL_RUNS`, `onRural()`), with verges, ditches, post-and-rail fences and
   field gates (`ruralfence.ts`: `FENCES`, `GATES`; `ruraldress.ts`: `riverSide()`;
   `RURAL_KEEPS` in landuse.ts), the odd lamp (`RURAL_LAMPS`, at the boot) and
@@ -102,3 +111,9 @@ keep it up to date when what it describes changes.
   out of the boot (the gantries, ramp signs, sound walls and murals are
   `viasigns.ts`, the rural fences and gates `ruralfence.ts`, each its chunk's
   only); keep new drawing-only data in files of that kind.
+- **Exit 6A** (docs/south-plan.md Phase 5, the owner's calls): a ninth exit at the ring's south-west corner, between 6
+  and 7, where the plan's two (south side and west side) didn't fit. `EXITS`' ninth entry (`n` 9 in ids, `label` '6A'
+  on signs: draw and show `label`, never `n`), slips inside and out lying round the curve towards the south side. Its
+  road in is `cornerroad.ts`: Corner Road (`corner-road`) from The Trenches' south-west corner square on under the
+  curve to the Docks' ring road's corner, and Gate Hill (`corner-link`) down to the south's streets; `RING_MEETS`
+  `corner-6a`. They're drawn by `corner3d.ts` (registered by viaduct3d.ts), their lamps `CORNER_LAMPS` (the boot's).

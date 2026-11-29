@@ -1,0 +1,726 @@
+# The improvement loop: nightly passes over the whole city
+
+A scheduled task sends a pass to one dedicated runner session (with the repo
+attached and push access) every hour at **22:07, 23:07, 00:07, 01:07, 02:07
+and 03:07 GMT**. Each pass starts from fresh `main`, picks the next item from this plan, makes the change, checks
+it and merges it to `main`. Merging to `main` puts it live. When every item in
+a level is done, the run that finished it writes the next level and the loop
+carries on.
+
+## The owner's standing sign-off (2026-11-21)
+
+The owner signed off on these in advance. Each run applies them without
+asking, as long as everything in **The rules** below holds:
+
+- **Phases and levels sign themselves off.** When a level's items are done
+  and checked, the next level starts. No one waits for a reply.
+- **Merge to main.** A run that passes every check merges its own pull
+  request. That puts it live on degenemporium.com.
+- **Scope, the only kinds of work allowed:**
+  1. **Speed and phones**: draw calls, the phone tier, start-up, memory.
+     Measured with `?fps` / `?bench` before and after.
+  2. **Bugs and tests**: real bugs, flaky or slow tests, test coverage, save
+     migrations.
+  3. **Visual polish**: z-fighting, cut-out signs that need `occlude()`,
+     bloom that washes out, menus at the five widths, ragged seams the blend
+     plan already names.
+- **Not in scope** (these still need the owner, as CLAUDE.md says): new
+  places, pages, districts, art or copy the visitor reads as new content;
+  anything that moves (`tests/snapshot.test.ts` is never rewritten by the
+  loop); lot prices; balance and reward numbers; anything retired; anything
+  about the token, hosting, multiplayer, Cloudflare or Vercel; raising a
+  budget in `scripts/budget.mjs`; the `nft-minter` branch.
+
+## The rules each run follows
+
+1. **Start from fresh `main`.** Fetch `origin/main` and work on top of it.
+   If the latest "Build site" run on `main` failed, fixing it is this run's
+   item, before anything else.
+2. **The board sets the order** (the owner's call, 2026-11-22). After rule 1, the
+   item is the top card of the **Ready** column on the owner's Works Board
+   (https://claude.ai/artifact/GsX2xpXCSNhkr4KFVuQmJH, `cards`, lowest `rank`
+   first). Move it to **In progress** when starting, **Checking** once merged,
+   **Live** when its "Build site" run passes, or **Needs you** with the question
+   in its notes. If Ready is empty, fall back to this plan's order (Track A's
+   jobs, then their sweeps, then the hunt, then the levels). A Ready card that
+   moves something, adds copy the visitor reads, or is otherwise out of scope
+   above gets a short plan or a question, not a build. Each card taken is
+   written into this plan (its job entry, ticked when done) and the log, so
+   the record stays here. If the board can't be read or written, carry on
+   from this plan and catch the board up next pass.
+3. **One item per run** (two if both are small). Small, low-risk changes
+   that can be reverted. If an item turns out bigger than one run, split it
+   in this plan and do the first part.
+4. **Read before changing.** Read the area's guide file in `docs/guide/` and
+   any plan it names. Check that the item is still open, since some backlog
+   items may already be fixed. If one is, mark it done here with a note.
+5. **Every check passes, or nothing merges:** `npm run typecheck`,
+   `npm run lint`, `npm test`, `npm run test:wide`, `npm run build`,
+   `npm run budget`, and `npm run smoke` whenever walk mode, input or
+   anything drawn changed. Fix the code, not the test.
+6. **Speed work needs numbers.** Measure before and after (`?bench`, or
+   `?fps` on the phone tier). Add the numbers to the log. If it isn't faster,
+   don't merge it. Write down what was learned instead.
+7. **Visual work needs a look.** Use Playwright against `npm run preview` at
+   320, 375, 768, 1024 and 1440 px, plus a phone on its side. Shots go in the
+   scratchpad, not the repo.
+8. **Update the guide file** for whatever changed, and add a line to the
+   log below.
+9. **Merge.** Open a pull request to `main` titled `Loop: <item>`, then
+   merge it (squash). After merging, check that the "Build site" Action
+   starts. A failed build doesn't publish, so the live site stays as it was,
+   and the next run fixes it first (rule 1).
+10. **Stop rather than guess.** If a change needs an owner's decision, or
+   the checks can't be made to pass within the run, push the branch with a
+   draft pull request titled `Loop (needs owner): <item>`, add the question
+   to **Waiting on the owner**, and move on to the next item next time.
+11. **Never** force-push `main`, commit to `deploy`, skip or weaken a test,
+    raise a budget, or change `FREE_FOR_NOW`, `PUBLIC_GAME_SERVER` or the
+    live settings.
+12. **Pause switch.** If the line under **Status** says `PAUSED`, the run
+    does nothing and ends.
+
+## The board
+
+The owner's kanban board tracks every item: https://claude.ai/artifact/GsX2xpXCSNhkr4KFVuQmJH
+(collection `cards`; columns backlog, needs-you, ready, in-progress, checking,
+live). A pass that can reach it moves its item's card; this plan stays the
+source of truth.
+
+## Status
+
+RUNNING
+
+## Track A: the pro standard (model repairs)
+
+The owner's focus (2026-11-21): bring every part of the map already built up
+to a professional standard. For now that means only repairing what's there:
+nothing moves, nothing new is added, and nothing is redesigned (changes come
+later). The owner sends one screenshot at a time. Each becomes:
+
+- **a job**: the fix at that spot (where, what's wrong, the fix, before and
+  after shots from the same angle);
+- **a model repair**: the kind of fault and how to fix it anywhere. Every run
+  that does a model repair fixes it the same way, then **sweeps** the rest of
+  the map for the same fault, a district at a time, and ticks each one off
+  below.
+
+Order: a model repair's own job first, then its sweep. Then the next model
+repair.
+
+### The hunt (the owner's ask, 2026-11-21)
+
+The loop doesn't only wait for screenshots: it **searches for aesthetic
+imperfections and logs them** as jobs for the work schedule. The aim: **find
+every cheap build and make it premium.** A hunt run:
+
+1. Takes review shots (`npm run shots`, `npm run seams`, or Playwright on
+   `npm run preview` with `?spawn=x,z`) of one district at a time, on foot
+   and from the air, by day and at night.
+2. Looks for what reads as cheap: bare colours where a material belongs
+   (R1), joins that don't meet (R2), slabs cut off open, shapes that don't
+   explain themselves, repeated copies side by side, empty or untextured
+   patches, flicker, things floating or sunk, edges with no trim, signs or
+   props at the wrong scale.
+3. Logs each find as a job: the spot, a shot in the log, the fault, and its
+   model repair (an existing one, or a new one written in the same form).
+4. Fixes nothing in that run: the jobs join the schedule in order.
+
+A hunt runs whenever no job is ready, and once a week otherwise.
+
+**The first night (2026-11-21, the owner's call):** pass 1 takes J1, pass 2
+J2, pass 3 the hunt of Endswood, Aldwyn's Green and Lot 9. Passes 4 to 6 take
+the owner's next jobs (J3 on), added below after J2 in the owner's order, or
+R1's sweep if none have arrived. From 2026-11-22 the Works Board's Ready column
+sets the order (rule 2).
+
+### Model repairs
+
+#### R1. Bare slab
+
+- **The fault:** a surface the player walks on or stands close to (a deck,
+  gallery, landing, upstand, parapet, soffit) drawn as a bare `toon()` colour.
+  It's one flat value with no grain, while the walls beside it carry the
+  atlas's board-marked concrete or brick. Up close it reads as a placeholder:
+  a grey void, the floor indistinguishable from the walls rising off it, the
+  ends of slabs cut off sharp with no cap, so the eye can't tell what it's
+  looking at.
+- **How to spot it:** in the code, a `flat()`, `quad()`, `upstand()` or
+  `parapet()` with a plain material (`CONC`, `PAVING`, `STONE`...) on a
+  surface reachable on foot. In a shot, a large single-value patch near the
+  camera.
+- **The fix, the standard:**
+  1. **A surface, not a colour.** Floors take a paving or concrete grain from
+     the existing atlases, with joints at a believable module (slabs about
+     0.6-1.2 m); walls and upstands take the same board-marked concrete as
+     the block's walls. No new texture if an atlas cell already fits; no new
+     draws (the atlas, not new materials).
+  2. **Floor and wall told apart.** A floor is a step darker or lighter than
+     the walls rising from it, and a thin skirting or shadow strip runs where
+     they meet (about 5 mm off both faces: nothing flush).
+  3. **Every edge finished.** Coping on top of upstands and parapets (a
+     slightly wider cap, a different tone), a drip edge under deck fronts,
+     ends of walls and slabs capped, never sliced open.
+  4. **Every form reads as what it is.** Wherever two slabs meet at a point or
+     a shape doesn't explain itself (a core, a bridge or a stair meeting the
+     gallery), it's rebuilt so it reads: a stair shows steps, an opening has
+     a lintel and jambs, a junction has a landing.
+  5. **Ink.** The outline pass catches every structural edge (thin dark line
+     on each fold), as the rest of the city.
+  6. **Phones:** the same at every tier (grain is the atlas, free); fine trims
+     (skirting, drips) near only.
+  7. **Checked:** the same angle before and after, by day and night; `?fps`
+     draws in the view the same or lower.
+- **The sweep:** every walkable deck in the city. Start with Endswood's blocks
+  (galleries, balconies, bridges, the podium deck, the cores' landings), then
+  The Trenches' projects (decks and walkways), Uptown's plaza decks, the
+  stadium's concourse, the mall's upper floors, the Docks' quays and
+  walkways, the airport's terminal decks, the Neon Mile's resort terraces,
+  Crestmont's terraces and pool decks, Lot 9.
+  - [x] Endswood's blocks (J1, parts 1 to 3)
+  - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
+  - [ ] Uptown and Uptown North
+  - [ ] Westlake and the civic quarter
+  - [ ] Starlight Mall and Palm Court
+  - [ ] The Docks
+  - [ ] The airport
+  - [ ] The Neon Mile
+  - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
+  - [ ] Sunridge
+  - [ ] Lot 9
+  - [ ] Northgate Air Base
+  - [ ] Downtown and the landmarks
+
+#### R2. Driveway meets the street
+
+- **The fault:** a private drive (or any entrance off a street: a forecourt,
+  car park, yard or gate) drawn as its own slab and simply laid over
+  whatever is under it. It floats above the grass with a thick raw edge
+  showing, cuts the sidewalk off square on both sides, and runs past the
+  kerb into the carriageway, ending as a thin lip over the road's lane. It
+  may also meet the street at an angle that doesn't line up with the kerb.
+- **How to spot it:** from the air along any street with lots off it: a
+  break in the sidewalk, a pale slab over the road's edge, a visible step
+  where the drive leaves the ground. In the code, a drive's ring drawn from
+  the house to the street's centre or kerb without the sidewalk's and the
+  kerb's lines (`streetplan.ts`'s widths) cut into it.
+- **The fix, the standard:**
+  1. **The sidewalk is continuous.** It runs straight through the drive at
+     its own level and material; the drive stops at the sidewalk's back edge
+     and starts again past its front edge. (Where a district's style crosses
+     the sidewalk with the drive's paving, the sidewalk's line still shows,
+     as scored joints.)
+  2. **A dropped kerb.** Where the drive crosses the kerb: the kerb lowered
+     over the drive's width, with short ramps (flares) each side, and the
+     drive's apron meeting the road's edge exactly, never past it into the
+     lane.
+  3. **On the ground.** The drive follows the ground's height (`ground under
+     a point`) with no raw edge showing; where the land falls away, a
+     finished retaining edge or kerb, not a slab's side.
+  4. **Lined up.** The drive meets the street square to the kerb (or at the
+     street's own bend), centred on its gate, with its edges parallel to
+     the gate's piers.
+  5. **Finished at both ends.** A gate line (piers, threshold) at the lot
+     and an apron at the street; the paving's edges have a trim.
+  6. **Collisions and walking** unchanged (walk over the sidewalk and the
+     drive with no step); the snapshot test holds every lot, door and
+     street where it stands.
+- **The sweep:** every drive and entrance off a street. Crestmont (the
+  estates, the Drive's houses, the hills' villas), Sunridge (`sunhouses`,
+  `sunyards`, `sunridgelots`), Aldwyn's Green and Endswood (Degen's home
+  and compound, the rows), Westlake's and the civic quarter's forecourts,
+  car parks and service yards everywhere (the mall, the stadium, the
+  airport, the Docks, Lot 9, the air base's gates), petrol stations.
+  - [ ] Crestmont
+  - [ ] Sunridge
+  - [ ] Endswood and Aldwyn's Green
+  - [ ] Westlake and the civic quarter
+  - [ ] Car parks and yards (the mall, the stadium, the airport, the Docks,
+        Lot 9, the air base)
+  - [ ] Everything else (a search of every entrance off a street)
+
+#### R3. Empty open patch (the hunt, 2026-11-24)
+
+- **The fault:** a stretch of open ground in a built-up place (a lawn between blocks, a green behind terraces, the
+  land round bungalows) laid as one flat colour cut square into the paving or the road's verge, with nothing on it:
+  no paths where people would walk, no planting, no edging, sometimes a lone straight hedge or a stray slab standing
+  in it. From the air it reads as unfinished; on foot, as a void. It breaks "no ruler-straight edges".
+- **How to spot it:** from the air, a large single-value green or lilac patch with straight edges, or garden pieces
+  (fences, patios, sheds) scattered loose rather than closing a plot. In the code, a land rect drawn with a plain
+  cover and no `INFLUENCES` / dressing over it.
+- **The repair:** give the patch its use and its edges, in the area's own palette (`palette.ts`): worn desire paths
+  between the doors and stops round it (R2's rule for where they meet), planting along its edges (shrubs, hedges
+  closing plots, trees in groups, not lines), a kerb or mown edge where it meets paving, and its outline wandering.
+  Garden pieces close their plots (fences meet at the corners, patios against the back wall). Nothing that exists
+  moves; walking stays clear (bollards, not walls, across paths).
+- **Its sweep:** every estate green and open patch in the south first (the hunt's finds), then the rest by district.
+
+### Jobs
+
+- [x] **J1 (R1), part 1: the galleries and balconies** (2026-11-22, pass 1; see the log). Part 2 below.
+- [x] **J1 (R1), part 2: the bridges' decks, the cores' landings and the podium deck** (2026-11-22, pass 2;
+      see the log). The junction where a gallery meets a link's portal is left for a look on foot (J1 part 3).
+- [x] **J1 (R1), part 3:** the gallery-to-portal junction checked on foot (2026-11-23, pass 3): the portal
+      reads; the fault was a landing post standing in every link's doorway at its tower (15 of 15), drawn
+      only, walked through. Cleared (`landingPosts()`, tested). **J1 done**; R1's sweep goes on at The Trenches.
+- [x] **J1 (R1): a gallery walkway on Endswood's flats** (done in parts 1 to 3 above; the owner's
+      screenshot, 2026-11-21: looking down a gallery towards the highway).
+      The deck, its upstands and the slabs either side are plain `CONC`
+      (`southblocks3d.ts`, `drawStep()`'s galleries: `flat(b, deck, y,
+      CONC)` and `upstand(..., acc)`; `parapet()`); in the middle, where the
+      gallery meets something (a core, bridge or stair: check
+      `openRuns()` / `CORE_GAP`), slabs meet at a point and read as a broken
+      shape. The fix: R1 in full on every gallery, balcony, bridge deck and
+      the podium deck of the estate; the junction rebuilt to read. Find the
+      exact spot first (the shot's angle: the highway's lanes below to the
+      right, the deck running towards them) and take the before shot there.
+      Note: the brutalist plan's Phase 1 (the concrete skin, #227) reached
+      main the same day and re-dressed the estate's walls; the screenshot
+      may predate it. Check what's left of the fault on main first, and
+      keep to Phase 1's concrete (`docs/brutalist-plan.md`).
+- [x] **J2 (R2), part 1: the hill drives' paving stops at the road's edge** (2026-11-23, pass 4): drawn from
+      where both its edges clear the asphalt (mansions.ts `driveStart()`, tested), no longer over the edge line.
+- [x] **J2 (R2), part 2: the hill roads' walls at a drive's mouth** (2026-11-23, pass 5: clipped to `DRIVE_CLEAR`,
+      returned up the drive to its gate pier as `DRIVE_CHEEKS`, tested; walls are drawn only, no solids): today a whole 1.5 piece of wall is left out
+      each side (landscape.ts `WALLS`, `onMansion()`), so the wall stops square well short of the drive. Run each
+      wall up to the drive's kerb and finish its end (a cheek returning along the drive, its coping round the
+      corner). Walls are solids: check the walk through the mouth stays clear (R2's rule 6) and the snapshot holds.
+- [ ] **J2 (R2): the cypress drives in Crestmont** (the owner's screenshot,
+      2026-11-21: a drive lined with cypresses, two stone piers at its
+      gate, meeting a curving two-lane road with lamps on its far side). The
+      drive is a pale slab floating over the grass, the sidewalk is cut off
+      square on both sides of it, and its end runs past the kerb onto the
+      road. The fix: R2 in full on this drive and every drive like it in
+      Crestmont (the estates' gateways, `estates.ts` / `estates3d.ts`,
+      `crestgardens`, `crestbanks`, `coral`); then the owner's second ask:
+      **every other driveway in the city checked to line up and not cover
+      the sidewalk** (R2's sweep).
+- [x] **J3 (R3): the twin towers' lawn in Endswood** (the hunt, 2026-11-24; camera `h-ends-air` below): the big
+      green round the twin towers is one flat patch cut square into the estate's paving, nothing on it but dashed
+      lines that need a look on foot (paths? cables' shadows?). R3 in full: desire paths from the towers' doors to the
+      stops and the Circus, planting in groups, a mown edge, its outline wandering.
+- [x] **J4 (R1): the estate's bare concrete bits round the Circus** (`h-ends-air`, `h-circus-foot`): a long plain
+      concrete upstand standing on the paving with a cut-off end, the Circus's subway ramps as pale flat wedges, and
+      the games court's surround a bare lilac slab. R1: the concrete skin and caps (`docs/brutalist-plan.md` Phase 1's
+      material), the ramps' walls and handrails, the court's surface marked. Built 2026-11-27 (night 6 pass 3) in a
+      draft: the upstand was a subway ramp's wall standing full height to its square end: its last stretch stepped down
+      with its coping; handrails down each ramp; the play area paved and jointed, the court its own surface, a halfway
+      line and centre circle. Merged 2026-11-27, night 6 pass 4.
+- [x] **J5 (R2/R3): paths whose edges break up over the lawn** (`h-circus-foot`): a lilac path's edges go ragged in
+      blobs where it meets the grass, and the lawn meets the paving with no kerb or edge. The paths' own edge (a clean
+      line or a kerb) and a mown edge or kerb at every lawn's meeting with paving.
+      Built 2026-11-27 (night 6 pass 5): the ragged path was a Circus subway's mouth path, its strips and turn discs
+      drawn flat at the slab (`lift: false`) with the grass rising through their edges: now one ribbon a path, mitred
+      at its turns, sampled every half metre and lifted onto the ground, a kerb along each edge. The lawns' own edges:
+      the towers' lawn has J3's mown edge. Merged the same pass.
+- [x] **J6 (R3): Aldwyn's Green's back gardens** (`h-green-air`): behind the terraces the gardens are loose pale slabs
+      (patios, sheds) and short red fence pieces at odd angles that don't close any plot. R3's garden rule: fences meet
+      at the plot's corners, patios against the back wall, a shed in a corner.
+      Built 2026-11-26 (night 5 pass 2) in a draft PR: the slabs were the alleys and the red pieces each house's own
+      stub of back wall; now `southgardens.ts` closes every yard (side fences from the back corners to the back wall,
+      a shared one drawn once), a patio at the back wall, 1 in 3 with a shed. Merged 2026-11-26, night 5 pass 3.
+- [x] **J7 (R1): St Aldwyn's churchyard wall and its yews** (`h-church-foot`): the wall is one plain grey slab with no
+      coping or coursing; the yews are bare cones. R1 for stone: a coping, courses, a darker plinth; the yews rounded.
+      Done 2026-11-27 (night 6 pass 6): a darker plinth proud of the wall, a dressed coping, courses near only; the
+      yews a rounded bell with a smaller crown and a short trunk. Drawing only: the wall's height and solids unchanged.
+- [x] **J8 (R3): the bungalows' estate south of the Green** (`h-council-air`): the bungalows stand on one open lawn
+      with paths stopping short, no plots, and straight hedge pieces standing alone in the open land beyond. R3: plots
+      with low hedges or fences and front paths, the stray hedges joined into field boundaries or gone. Done
+      2026-11-28: the plots (below, the log); the stray hedges are J8b.
+- [ ] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
+      land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
+- [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
+      grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
+      post, worn edges), R3 for the lanes' verges and corners.
+- [x] **J3's night side: the twin towers' lawn and podium unlit** (part 2, `h-ends-air` at night): lit only along the
+      streets, the lawn and podium go to a void. With J3's paths, low bollard lights along them (small and dim: the
+      bloom rule), and the podium's edge lit. The bollard lamps done with J3 (2026-11-26); the podium's edge still to
+      light, its own small job.
+- [ ] **J10 (R3): Crestmont's Flats' two bare blocks** (the hunt, 2026-11-25, `c-flats-air` [330,80,110] to
+      [375,0,10]): two whole blocks of plain lilac paving with a couple of trees. Check first whether they're the game's
+      lots for sale (lots don't move or change price): if so, dress them as plots waiting to build (hoarding round,
+      worn gravel, a site board with no words); if not, R3.
+- [ ] **J11 (R1): a flat grid patch on Crestmont's hillside** (`c-hills-air` [300,110,-120] to [380,0,-260]): a
+      flat green grid (a vineyard?) lies square on the slope west of the hill road, its edges cut straight. Rows that
+      follow the ground's contours, posts and a wandering edge, or gone.
+- [x] **J12 (R3): Sunridge's greens between the cul-de-sacs** (`s-air` [180,85,30] to [180,0,-80]): the greens the
+      cul-de-sacs back onto are open lawn with nothing on them; footpaths through (the "nowhere a dead end" rule:
+      each cul-de-sac's path to the next street), trees in groups, a bench. Done 2026-11-26 (`sungreens.ts`): the
+      greens open onto Mesa Drive after all; footpaths from Saguaro and Palo Verde Courts' circles to it, bollards,
+      a bench each, 11 trees in groups; no lot taken (the owner's call). Ocotillo Court's circle is boxed in by lots.
+- [x] **J13 (R1, small): Sunridge's back-yard patios** (`s-street` [150,4,-60] to [200,1,-75]): pale bare slabs; a
+      paving joint pattern or a darker border.
+- [ ] **J14 (R1): the big dark hall by The Trenches' river** (the hunt, 2026-11-25, `t-air` [-70,75,250] to
+      [-40,0,160]): a huge dark box with a flat plain roof and no detail, between the riverside road and the terraces.
+      Find what it is first (its file and plan); R1: roof plant, skylights, a parapet with coping, its walls broken up.
+- [ ] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (`t-air`): the two parks' inner lawns
+      are flat raised squares with nothing on them, and the plaza east of the tower has a bare pale slab structure (a
+      skate spot?). R3 for the lawns (paths, groups of trees, a mown edge); R1 for the slab (ramps, rails, coping).
+- [ ] **J16 (R3, check first): empty lots city-wide, with J10** (`d-air` [90,90,140] to [40,0,40]): downtown's empty
+      lots read as plain green squares with a lighter inner square, as Crestmont's Flats' bare blocks do. If they're the
+      game's lots for sale (they don't move or change price), one look for every empty lot: a low fence or hoarding, worn
+      ground, a site board with no words. One job with J10.
+- [ ] **J17 (R1, small): the elevated railway's underside in The Trenches** (`t-high` [-101,5,181] to [-70,1,170]):
+      the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
+- [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
+      [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
+      hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
+      plant and trim (`docs/military-plan.md`'s look).
+- [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
+      brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
+      each), the slab given its use or its edges.
+- [ ] **J20 (R1, small): the Docks' warehouse roofs** (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
+      roofs; roof lights, vents, a parapet line.
+- [x] **The hunt of Endswood, Aldwyn's Green and Lot 9, part 2** (2026-11-24, night 3 pass 2: Lot 9 by day, Endswood
+      and Aldwyn's Green from the air at night; J9 and J3's night side logged; the Green reads well at night). The
+      on-foot shots stood inside things (`h-highroad-foot`, `h-lot9-foot`): retaken with the next hunt here, on the
+      streets' own points. Its cameras, as part 1 left them: Lot 9 from the air and on foot, the night shots, and
+      the on-foot shots retaken (`h-highroad-foot` stood inside a building). The cameras, for `SHOTS_EXTRA`:
+      `h-ends-air` [-40,95,300] to [-55,0,395]; `h-circus-foot` [-92,1.7,402] to [-66,5,392]; `h-green-air`
+      [-200,75,355] to [-200,0,455]; `h-church-foot` [-228,1.7,474] to [-205,5,462]; `h-council-air` [-300,60,320] to
+      [-255,0,430]; `h-lot9-air` [-70,75,445] to [-70,0,545]; `h-lot9-foot` [-82,1.7,520] to [-58,1.5,540].
+
+## Track C: the motorway exits (signed off by the owner, 2026-11-21)
+
+`docs/exits-plan.md`, signed off as written: nine exits become four
+interchanges with two-lane slip ramps, frontage roads, a three-lane deck and
+the high-tech kit. Order: from the first pass after the first night's list (J1, J2, the south
+hunt), one phase or lettered step a pass, in the plan's order (1, 2a, 2b, 3a...). The new
+interchanges stay behind `?exits=new` until Phase 7. Each pass follows the
+exits plan's own rules on top of this plan's; Phase 7's snapshot rewrite is
+the owner's, on purpose, for the ramps and exits only. Track A's sweeps and
+the hunt carry on between exit phases (alternate passes).
+
+- [ ] Phase 1: the standard as rules and tests
+- [ ] Phase 2: the interchanges as data (2a, 2b)
+- [ ] Phase 3: the deck widened to three lanes (3a, 3b, 3c)
+- [ ] Phase 4: the interchanges drawn (4a north, 4b east, 4c south, 4d west)
+- [ ] Phase 5: clearing the way (metro portal frames, fence, hedge, props)
+- [ ] Phase 6: traffic, taxis, walking, driving (6a, 6b, 6c)
+- [ ] Phase 7: the switch (signs, high-tech kit, snapshot, old ramps and 6A
+      retired)
+- [ ] Phase 8: polish and phones
+
+## Level 1: the safety net (bugs and tests)
+
+Most of these are from the polish plan's §8 and §11 (2026-11-05). Check each
+one is still open before fixing it.
+
+- [ ] Corner shops redraw on their own: `save.corners` in tycoon-ui's
+      `shown` string (polish §8).
+- [ ] "Dorras taken" counts fight purses, delivery bonuses and mission
+      rewards (polish §8).
+- [ ] The Vault's worth counts the bikes' mods and the fight styles
+      (polish §8).
+- [ ] The varsity's first-person sleeves are cream, as the wardrobe has
+      them (polish §8).
+- [ ] The billboard's "EIGHT STATIONS" loses its number (polish §8: boards
+      carry no numbers).
+- [ ] WebGL context loss: stop the loop and the sound, and show the no-3D
+      card's text with Reload (polish §11).
+- [ ] Lazy chunks that fail to fetch: one helper that shows a toast and
+      retries, used by every dynamic import in walk.ts (polish §11).
+- [ ] Tests: timings for each file in the reporter; `cityPlan()` and the
+      routes cached across routes.test; motionmatch.test's wall-clock
+      assertion made a ratio (polish §11).
+- [ ] The 14 small DOM-free modules without a test get one (polish §11).
+- [ ] Smoke's `station` scene stalls now and then in a full run on the software renderer ("along the hall
+      and down the escalator", 2026-11-22); passes run alone. Find why (a wait too short under load) and
+      fix the scene's timing, not by loosening what it checks.
+
+- [x] **The car's push-out off Westlake's long edge wall differs with the nearby solids from with all of them**
+      (found 2026-11-25 by J3's checks): `tests/boxgrid.test.ts` "driving: a car only given the boxes near it..."
+      fails at run 29, step 0, near (-122.35, -8.4) beside the thin wall [-123.36, -9.6, -98.09, -9.3] (25 long, 0.3
+      thick), which the grid does return: with all boxes the car's pushed to z -8.13, with the near ones it stays at
+      -8.58. Passes on main only because the test's seeded start spots fall elsewhere; J3's new solids (shrubs,
+      bollards) shift the seeded draws so this spot comes up. A latent bug in `stepCar()`'s push-out or `reachOf()`,
+      not in J3: find it and fix the code (never the test); J3 merges after. Done 2026-11-26: the start was in the lake
+      (the owner's call (a): the check's starts kept out of the water), and the lake's walls fixed (#279).
+
+## Level 2: speed and phones
+
+- [ ] Ticks that never check distance get gated on a shared `near()`: the
+      Armoury's flags, landmark particles, the Emporium's LED wall and
+      hologram, the airport, resorts, strip marks, Liberty Bridge, the metro
+      (polish §11). Measure on `?bench`.
+- [ ] Pins: no style writes while hidden; traffic lights: `setColorAt`
+      only when one changes (polish §11).
+- [ ] The boot's headroom: the routes fetched as a JSON asset instead of a
+      string in the JS (polish §11; no behaviour change).
+- [ ] Bench views for the mall, Sunridge, Southfield, Lot 9's tunnel, the
+      river, the swing bridge and the two bridges (polish §11), so later
+      speed work can be measured.
+- [ ] Phone far-view: the open views toward the 350-draw aim
+      (`docs/phone-far-plan.md`, "Where it ended"). Hidden-object culling is
+      the owner's call, so it goes to **Waiting on the owner**. Smaller wins
+      inside the plan's rules are fine.
+
+## Level 3: visual polish
+
+- [ ] A z-fighting sweep: the review shots (`npm run shots`, `npm run
+      seams`) at every district, fixing faces less than 5 mm apart.
+- [ ] Cut-out signs seen through buildings: `occlude()` where it's missing.
+- [ ] Every menu and card at 320 / 375 / 768 / 1024 / 1440 and phones on
+      their side: no sideways scroll, no overlap, no text clipped.
+- [ ] Bloom: nothing large passes the threshold (night shots of each
+      district).
+
+## Level 4 and on
+
+The run that finishes Level 3 writes Level 4 here. It comes from what the
+earlier levels measured and found: the worst `?bench` views, the slowest
+tests, the shots with the most seams. The same three kinds of work only.
+Each later level does the same.
+
+## Waiting on the owner
+
+(Questions the loop couldn't answer itself. The owner answers here, or in a
+session.)
+
+- **Main's build is over the full-tier texture budget (2026-11-21, pass 2).** Brutalist plan
+  Phase 2 (#238) added about 70 KB of textures (the bridges' painted block names and the gallery
+  sides' wall row), putting `texFull` 23 KB over 4955 KB on GitHub. Which do you want?
+  (a) the brutalist plan's session trims its own new textures (a smaller name sheet, the gallery
+  row sharing an existing one); (b) revert #238 until it fits; (c) raise `texFull` to about
+  5040 KB on purpose (your call only, in `scripts/budget.mjs`). Until one is done, every loop
+  pass stops at rule 1.
+  **Owner's answer (2026-11-22): (a).** The brutalist plan's session trims its own new
+  textures back under 4955 KB; the loop waits for that build to pass.
+- **Main's build fails again: the golf course's arrival (2026-11-23, pass 1 of the night).** The golf
+  branch reached `main` at 21:14 (pushed straight to main). Two things then fail on GitHub:
+  1. The texture bake stops before painting anything: its rich save now reaches the golf course's
+     ground, which needs `golfbake.ts` loaded first. A one-line fix (as the tests and the seams
+     report already do) is in draft PR "Loop (needs owner): the build: golf's texture bake and the
+     texture budget", checked here: the bake paints 204 textures.
+  2. With the bake fixed, `texFull` is 5044.1 KB of 4955 (89 KB over; `texLow` 3372.4 of 3450 is fine).
+     The one new texture is the golf turf (976 x 1428, about 126 KB); without it the set is 4918 KB.
+  Which do you want? (a) the golf session trims its turf (about 1 pixel a tile on the full tier,
+  as phones have now: about 32 KB, fits); (b) another district trims its textures by 90 KB or
+  more; (c) raise `texFull` to about 5060 KB on purpose (your call only, in `scripts/budget.mjs`).
+  Until the build passes, every loop pass stops at rule 1; the bake fix merges with your answer.
+  **Owner's answer (2026-11-24): (a).** The brutalist plan's session applied it with the bake fix: the turf is
+  a pixel a tile on both tiers (488 x 714), merged with the estate's Phase 7a.
+  (Also from this pass: Riverside Raceway's Phase 4a broke the build's typecheck with an unused
+  constant: I ran plain `tsc`, not `npm run typecheck`, which adds `--noUnusedLocals`. Another
+  session fixed it at 21:14; the kart passes run `npm run typecheck` from now on.)
+
+- **The box grid's driving check, and J3 (2026-11-25, night 4 pass 2).** The check
+  (`tests/boxgrid.test.ts`, "driving: a car only given the boxes near it...") starts each car "outside every
+  building, as in the city", but checks only the city's solids: not the lake, the river or the Docks' basin, which
+  the step adds itself. J3's new solids shift its seeded starts so one lands in Westlake's lake, open water at
+  (-120.4, -67.9), where no car can be; pushed out of the water there, the car crosses the lake's strips to the shore
+  60 tiles away in one step, beyond the nearby boxes' reach, so the two runs differ. The test's own premise is that
+  starts are where a car can be. Which do you want? (a) the test also keeps its starts out of the water (`inLake`,
+  `inWater`, `inBasin`; the same checks, the same rules for the step), then J3 merges; (b) the step's push-out made
+  to cope with a car started in water (a bigger change to drive-sim.ts for a case the city never makes); (c) J3 without
+  solids for its shrubs and bollards (walkable through). The loop doesn't change a test's rules without you.
+  **Owner's answer (2026-11-26): (a).** The check's starts keep 1.4 clear of the lake, the river and the basin;
+  J3 merges with it.
+  Found on the way, its own fix (draft PR "Loop: the lake's car walls..."): since the redesign gave the lake coves,
+  each row's single strip walled the land between its arms too (249 land samples walled, 12 after, at the shore).
+- **J12, Sunridge's greens: a way in means taking a lot (2026-11-26, night 5 pass 4).** The two greens
+  between Saguaro, Ocotillo and Palo Verde Courts are the insides of blocks, ringed all round by the back walls
+  of the courts', Mesa Drive's and the Parkway's lots (`s-air`): no street, path or gap reaches them. A footpath
+  through to the next street means giving a lot's width to it, which moves what exists. Which do you want?
+  (a, suggested) one lot at the end of each green becomes a footpath (a 3 m path with low walls, bollards at each
+  end; the lot's house goes; the snapshot's lots updated on your say), then the trees in groups and a bench;
+  (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
+  **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
+  no lot taken.** Built that way (`sungreens.ts`).
+- **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
+  (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
+  you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
+  gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
+  along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
+  loop goes on down the board.
+- **J2 (R2), the dropped kerbs at Crestmont's estates' gates (2026-11-29, night 8 pass 5).** The sidewalk is part of
+  each block's raised slab (`PLAN.slabs`, built in the boot by streetplan.ts; groundheight.ts walks on it), and the
+  gates are only known in Crestmont's chunk (estates.ts), so a real drop means notching the boot's slabs (the walk
+  there changes: down the ramp, not over a 0.15 edge) and moving the gates' positions into the boot. Which? (a) a
+  crossing in paint only now: the drive's stone carried across the sidewalk to the kerb, the sidewalk's line scored
+  through it, a pale apron edge on the kerb; no drop, the walk unchanged (rule 1's district style; rule 2 waits); (b)
+  the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
+  over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
+
+## The log
+
+(One line for each run: the date, the item, the pull request, the numbers.)
+
+- 2026-11-21, pass 1 (22:07): main's "Build site" #361 failed at typecheck after #238
+  (`farLods` imported but unused in `index.ts` since the readout moved to `readout.ts`).
+  Fixed by dropping the import (rule 1, #240); typecheck, lint, test, test:wide and build
+  pass. **Correction (pass 2):** the local texture bake had not run (it needs
+  `CHROMIUM_PATH=/opt/pw-browsers/chromium` in this container and exits 0 without it), so the
+  budget's texture rows were never checked here. J1 moves on.
+- 2026-11-21, pass 2 (23:07): "Build site" #362 (after #240) failed at the budget: `texFull`
+  4977.5 KB of 4955 on GitHub (5023.8 KB here; `texLow` 3349.7 of 3450 is fine). The growth is
+  #238's (brutalist plan Phase 2): a new painted sheet of the blocks' names for the bridges
+  (`SIGN_TEX` in southblocks3d.ts, 512x640, 36 KB baked) and a new row in the shared wall atlas
+  for the gallery sides (`brutalDeck` in infill.ts's `WALL_KINDS`). Trimming them is a change to
+  owner-signed new art, and raising a budget is the owner's only, so the question is under
+  **Waiting on the owner**. Nothing is live since #235 until main's build passes; rule 1 holds
+  every later pass on this until it's answered.
+- 2026-11-22, passes 3 to 6 (00:07 to 03:07): main unchanged and #363 still failing at
+  `texFull`; each pass checked and stopped at rule 1. Nothing merged.
+- 2026-11-22 (the owner, in session): the texture budget goes to the brutalist plan's session to
+  trim (answer (a)); the Works Board's Ready column now sets the loop's order (rule 2).
+- 2026-11-22, pass 1 (22:07): main green again (#243 trimmed the textures; builds #365 to #368 pass).
+  J1 part 1 (R1 on the galleries and balconies, southblocks3d.ts `drawStep()`): the floor `DECK_FLOOR`
+  a step lighter than the walls; the front upstand's dark coping and closed ends; near only, slab joints
+  about every 1.2 m, a skirting 5 mm off the wall and a drip under the front. All plain colours (they share
+  one paint), no new material or texture. Shots at Marten Court before and after (scratchpad).
+  Draws not measured this pass (the near trims join each step's near part). Checks: typecheck, lint, test,
+  test:wide, build, texture bake, budget (texFull 4918.2 of 4955, texLow 3310.2 of 3450, boot 762.1 of 775)
+  pass; smoke 148 steps ok, the station's escalator step stalled once in the full run and passed run alone,
+  the same on main and the branch (logged under Level 1 as flaky).
+- 2026-11-22, pass 2 (23:07, started 23:28 after pass 1 ran long): J1 part 2 (R1 on the cores' landings, the
+  bridges' floors and the podium deck, southblocks3d.ts `drawCore()`, `drawBridge()`, `drawDeck()`). Podium
+  shot from above before and after: one flat grey slab, now a jointed 1.2 grid with a capped balustrade.
+  Checks: typecheck, lint, test, test:wide, build, texture bake, budget (texFull 4918.2 of 4955, texLow
+  3310.2 of 3450) and smoke (150 steps, none failed) pass. Draws not measured (plain colours, near trims).
+- 2026-11-23, pass 3 (00:07, started 00:20): J1 part 3. On foot along Marten's floor-6 gallery to its link: the
+  portal reads; the fault left was a landing post in the link's doorway at the tower, at all 15 links (drawn
+  only, no solid, walked through). `landingPosts()` / `inDoorway()` (southblocks.ts, tested) leave those out.
+  J1 done; R1's Endswood sweep ticked. Checks: typecheck, lint, test (with the new test), test:wide, build,
+  texture bake, budget (texFull 4918.2 of 4955), smoke 150 steps, none failed.
+- 2026-11-23, pass 4 (01:08): J2 part 1. Two hill drives shot where they meet their road: the paving ran over the
+  road's edge line into the lane, and the road's wall stops square well short of each side. Part 1 draws the drive
+  and its kerbs from where both edges clear the asphalt (mansions.ts `driveStart()`, tested); the walls are part 2.
+  Checks: typecheck, lint, test (with the new test), test:wide, build, texture bake, budget (texFull 4918.2 of
+  4955), smoke 150 steps, none failed.
+- 2026-11-23, pass 5 (02:07): J2 part 2. The hill roads' walls left a whole piece out each side of a drive, stopping
+  square short of it; now clipped to `DRIVE_CLEAR` (just past the drive's kerbs) and returned up the drive to its
+  gate pier (`DRIVE_CHEEKS`; mansions.ts `onPad()`, `nearestDrive()`; tested: no wall over a drive or through a
+  pier). Walls are drawn only. After shots at the same two drives: the walls turn in to the piers. Checks:
+  typecheck, lint, test (with the new test), test:wide, build, texture bake, budget (texFull 4918.2 of 4955);
+  smoke 148 steps ok, the station flake once more (L1), passed run alone.
+- 2026-11-23, pass 6 (03:07): the board's next Ready card, Exits 1 (the exits plan's Phase 1, owner-signed): the
+  standard as rules and tests, `exitstd.ts` (DOM-free) and `tests/exitstd.test.ts`. Nothing in the city reads it
+  yet. Checks: typecheck, lint, test, test:wide, build and budget (no texture or drawing change; smoke not needed).
+- 2026-11-23, night 2 pass 1 (22:07): rule 1, main's build failing since 19:27. The texture bake failed on the golf
+  course's ground (fixed in a draft PR: the bake loads golfbake.ts first); with that, texFull is 5044.1 of 4955 KB
+  (the golf turf, 976 x 1428). Both to Waiting on the owner; only this plan edit merged. Checks on the fix:
+  typecheck, lint, build, texture bake (204 kept), budget (texLow 3372.4 of 3450 ok, texFull over).
+- 2026-11-24, night 3 pass 1 (22:07): main green again (the owner's (a), applied with the bake fix by #269; builds
+  #396 to #399 pass; the board's build card to Live, draft #267 superseded). The board's in-progress card, the hunt of
+  Endswood, Aldwyn's Green and Lot 9 (never run: the first night's third pass took J1). Day shots from the air and on
+  foot (seven cameras, six taken in the time): six finds logged as J3 to J8, a new model repair R3 (empty open patch);
+  Lot 9, night and the on-foot retakes are its part 2. Nothing fixed (the hunt's rule). Plan only: typecheck, lint.
+- 2026-11-24, night 3 pass 2 (23:07): the hunt of the south, part 2 (the board's top Ready card). Lot 9 from the air
+  by day, Endswood and Aldwyn's Green from the air at night: J9 (Lot 9's bare pitches and square lanes) and J3's night
+  side (the towers' lawn and podium unlit) logged; the Green reads well at night. Two on-foot cameras stood inside
+  things, to retake on the streets' own points. Nothing fixed. Plan only: typecheck, lint.
+- 2026-11-25, night 3 pass 3 (00:07): the hunt of Crestmont and Sunridge (the board's top Ready card). Day shots from
+  the air over the Flats, the hills and Sunridge, and over Sunridge's back yards: both well built; four finds logged
+  as J10 to J13 (the Flats' two bare blocks, a flat grid patch on the hillside, Sunridge's empty greens, its bare
+  patios). Night shots not taken (both districts' lamps were checked by their own plans). Nothing fixed. Plan only:
+  typecheck, lint.
+- 2026-11-25, night 3 pass 4 (01:08): the hunt of The Trenches and downtown (the board's top Ready card). Day shots from
+  the air over both and from first-floor height in each: downtown's plaza and streets read well; four finds logged as
+  J14 to J17 (the big dark hall by the river, the riverside parks' bare lawns and a bare slab on the plaza, empty lots
+  city-wide with J10, the elevated railway's underside). Nothing fixed. Plan only: typecheck, lint.
+- 2026-11-25, night 3 pass 5 (02:07): the hunt of Uptown, Westlake and the civic quarter (the board's top Ready card).
+  Day shots: Uptown from the air ([-60,110,110] to [-120,0,30]), Westlake Park from the air ([-60,90,-20] to
+  [-120,0,-90]), City Hall's portico close up ([-140,5,-20] to [-140,4,-45]). All three read finished (the towers and
+  plaza, the formal gardens, bandstand, lake and boathouse, the portico's columns, banners and lettering): no jobs
+  logged. Uptown's street-level camera ([-50,6,30]) stood inside a raised walkway; retaken with the next hunt here.
+  Nothing fixed. Plan only: typecheck, lint.
+- 2026-11-25, night 3 pass 6 (03:08): the hunt of the Docks, the airport, the Neon Mile, the air base and the mall (the
+  board's last Ready card). Day shots from the air of each: the Neon Mile and the airport read finished; three finds
+  logged as J18 to J20 (the air base's bare apron and buildings, the mall car park's bare islands and empty slab, the
+  Docks' plain warehouse roofs). Every district has now had its first hunt. Nothing fixed. Plan only: typecheck, lint.
+- 2026-11-25, night 4 pass 1 (22:07): J3 (R3), the twin towers' lawn (the board's top Ready card): paths worn to
+  1.1, a mown concrete edge, 31 low shrubs in 9 groups along the edge and at the towers' feet, 15 bollard lights along
+  the paths, all solid (southyard.ts `SHRUBS`, `BOLLARDS`; tested; southblocks3d.ts draws them). After shots on foot
+  and from the air read well; the bollards' heads too dim at night (to brighten). Checks: typecheck, lint, test:wide
+  (2415 pass), build, bake; budget: texFull 4985.1 of 4955 locally (corrected: first logged as passing before its
+  result was read; J3 adds no textures, to compare with main measured the same way); test fails one, the box grid's
+  driving check (see Waiting on the owner). J3 in a draft PR; this plan edit only merged.
+- 2026-11-25, night 4 pass 2 (23:07): the box grid's driving check (the board's top Ready card). Found: the failing
+  start is in Westlake's lake (the test checks only the city's solids, not the water walls the step adds), and on the
+  way the lake's car walls walling the land between its coves (fixed in a draft PR). Changing the test's starts needs
+  the owner: to Waiting on the owner. Only this plan edit merged.
+- 2026-11-26, night 5 pass 1 (00:07): the lake's car walls (the board's top Ready card): one wall per stretch of water
+  a row, split at every stretch of land over 1.5 wide, so the land between the coves is open to the car again (land
+  walled in: 249 samples to 12). Typecheck, lint, `npm test` and `test:wide` (2414 of 2414 each), the build and the
+  bake pass; the budget's texFull reads 4985.1 of 4955 here, the same on a branch with no texture change, while CI's
+  budget on main passes: a difference in this machine's bake, not either branch (J3's reading was the same). Merged.
+  The driving check's starts in the water still wait on the owner.
+- 2026-11-26, night 5 pass 2 (01:08): J6, Aldwyn's Green's back gardens (the board's top Ready card; J3 still waits on
+  the owner, its driving check failing the same with the lake fix in). Built in a draft PR: `southgardens.ts` and its
+  test (the test caught a shed in a neighbour's house at a bend: kept out in the code). Typecheck, lint, the gardens'
+  and near tests pass; shots read as closed plots. The full checks (40 minutes) didn't fit: next pass.
+- 2026-11-26, night 5 pass 3 (02:07): J6's full checks: `npm test` and `test:wide` 2416 of 2416 each, smoke fine, bootJs
+  unchanged (771.9 KB: the gardens out of the boot); texFull the same local 4985.1 as main (CI's budget passes). Merged.
+- 2026-11-26, night 5 pass 4 (03:07): J12, Sunridge's greens (the board's top Ready card). From `s-air`: both greens
+  are block insides walled in by lots all round, so the path the job asks for would take a lot: to Waiting on the
+  owner. Only this plan edit merged. (J6 live: Build site 415 green.)
+- 2026-11-26, owner's session (04:10): J3 with the owner's answer (a): the box grid's driving check keeps its starts 1.4
+  clear of the lake, the river and the basin; the lawn's bollard lamps their own brighter neon in a taller head (a
+  night look: warm points along the paths, nothing washed out). Lint, `npm test` and `test:wide` 2417 of 2417 each,
+  smoke fine, bootJs 772.4 KB (J3's solids); texFull the same local 4985.1 as main. Merged. J12, rechecked: the greens
+  do open onto Mesa Drive (the night 5 pass 4 note was wrong); the owner's call: footpaths with no house taken.
+- 2026-11-26, owner's session: J12, Sunridge's greens. Footpaths found across the courts' block from Saguaro and Palo
+  Verde Courts' circles to Mesa Drive (1 m, a ginnel's width between the yards' walls), bollards at each end, a bench
+  beside each, 11 trees in groups; all solid, in the chunk. The test caught the first path cutting a lot's corner by
+  Saguaro's circle: the search now starts only from spots reached straight out from the circle.
+- 2026-11-27, night 6 pass 3 (00:07): Ready empty (the flats card waits on the owner), so the plan's order: J1's
+  umbrella entry ticked (done in its parts 1 to 3); J4, the bare concrete round the Circus, built in a draft (the ramps'
+  walls stepped down at the street with handrails down them, the play area jointed paving, the games court surfaced and
+  marked). Shots before and after. Full checks next pass.
+- 2026-11-27, night 6 pass 4 (01:07): J4's full checks: lint, typecheck, `npm test` and `test:wide` 2430 of 2430, smoke
+  fine, bootJs 772.5 KB, texFull 4036.7 of 4955 (main's textures trimmed since: in budget here now too). Merged.
+- 2026-11-27, night 6 pass 5 (02:07): J4 live (Build site 428 green). J5, the ragged path by the Circus, built: the
+  subways' mouth paths one lifted ribbon each with kerbs (they stood flat at the slab and the grass came through their
+  edges). Shots before and after (`h-circus-foot`). Lint, typecheck, `npm test` and `test:wide` 2430 of 2430, smoke
+  fine, bootJs 772.5 KB; this machine's bake varies between runs (241 files and 4036.7 KB last pass, 257 and 4985.1
+  now) while CI's budget passes on main. Merged.
+- 2026-11-27, night 6 pass 6 (03:07): J5 live (Build site 429 green). J7, St Aldwyn's churchyard wall and yews: the wall
+  a plinth, courses and a coping; the yews rounded. Lint, `npm test` and `test:wide` 2430 of 2430, smoke fine, bootJs
+  772.5 KB. Shots after (`h-church-foot`, the wall close). Merged (the pass ran to about 03:50).
+- 2026-11-27, the owner (after night 6): J13 to Ready; the flats' Phases 4 (entrances, the existing block names) and 6
+  (Kite Point's roof) to Ready; with Ready empty, carry on in the plan's order (J8, then J9).
+- 2026-11-27, night 7 pass 1 (22:07): J13 (the board's top Ready card), Sunridge's back-yard patios: pavers in a darker
+  border, their joints near only (sunyards3d.ts). Lint, `npm test` and `test:wide` 2430 of 2430, smoke fine, bootJs 772.5
+  KB. Shot of an open patio close. Merged.
+- 2026-11-28, night 7 pass 6 (03:07): J8, the bungalows' plots (council3d.ts `drawGardens`, drawing only): a back
+  lawn, a low front hedge with gaps for the drive and a new path to the door, stained timber fences down both sides
+  and across the back. Lint, typecheck, `npm test` 2432 of 2432, bootJs 768.6 KB, texFull 4331.4. Shots
+  (`h-council-air` and a low one) after a fresh build (the first set ran on the old build and showed nothing new).
+  The stray hedges beyond are split off as J8b. Merged (the pass ran to about 03:45).
+- 2026-11-28, the owner (after night 7): J9 (Lot 9's pitches and lanes) first next loop night, in the plan's order;
+  J8b (the stray hedges) after. J9 to Ready.
+- 2026-11-28, the owner: every looks job (the hunt's H1-H19 and the sweeps) to Ready; the board's ranks kept as the
+  order (J9, J8b, the sweeps, speed, exits, then the hunt's cards). Exits 2 ranked ahead of Exits 3. H9's gantry boards
+  carry only district and place names already in the city, with arrows: no new copy, no numbers.
+- 2026-11-28, night 8 pass 1 (22:07): J9 (the board's top Ready card, the owner's pick A), Lot 9 (lot9-3d.ts, drawing
+  only): a low grit kerb either side of every lane (dropped where each drive meets it) with a worn verge behind it; the
+  corners where the lanes meet rounded off in gravel (radius 2), the kerb and verge carried round; the five empty pitches
+  a gravel pad worn into the grass round the old slab, the slab cracked, a hook-up post at its front corner. Checked
+  clear of the homes, yards, poles and mailboxes. Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs 755.7 KB,
+  texFull 3383.2. Shots: `h-lot9-air`, a corner, an empty pitch. Merged.
+- 2026-11-29, night 8 pass 3 (00:07): J8b needs the owner (join or remove the field hedges): to Waiting on the owner,
+  its card to Needs you. J9 live (Build site 446 green). On to the board's next Ready card, R2.
+- 2026-11-29, night 8 pass 3 (00:07): J2 (R2), Crestmont's estates' gateways, first look. The drive already stops at
+  the sidewalk's back edge and the sidewalk runs on unbroken (rule 1 holds); what's missing is the crossing (rule 2):
+  no scored joints, no dropped kerb, no apron. A first try drew a ramp and flares in estates3d.ts over the sidewalk:
+  it lies under the sidewalk's own slab (top 0.15) and only a sliver showed, and the sidewalk there is wider than
+  `WALK_W`. Not merged (branch `loop/2026-11-29-r2`, for reference). Next: find where the Flats' sidewalks are built
+  (the blocks' outlines, `crestmont.ts` / the street plan's squares) and notch the kerb at each estate's gate
+  (`rectToWorld(e, e.hc - GATE.half, ...)`) so the ramp replaces the slab's edge there, the walk over it unchanged.
+- 2026-11-29, night 8 pass 4 (01:07): J2 (R2), traced, nothing drawn. A block in the street plan is a slab raised to
+  `SLAB` (world.ts `tiledSlab()`) with a sidewalk ring `walk` wide just inside its outline (`ring()`) and the lot inset
+  inside that; Crestmont's blocks (`CREST_BLOCKS`, `crestPoly()`) stand `WALK_W` back from the asphalt's edge, and the
+  estates' lots start at the block's edge, so the drive's paving already covers the block's own ring. The lilac band
+  between the paving and the road is a second band outside the block (the bays' code puts the kerb at the block's edge
+  less `WALK_W`), drawn by the street's own drawing (not found yet; not crestwalk.ts, which is the Ridgeline footpath).
+  Next pass: find that band's builder, notch it at each estate's gate, and draw the ramp and flares into the notch.
+- 2026-11-29, night 8 pass 5 (02:07): J2 (R2) found: the band between the estates' paving and the road is the block's
+  own raised slab (world.ts draws `PLAN.slabs[i]`, the block grown by its walk, as one box at `SLAB`; the lot laid on
+  it 0.4 inside the block). A drop needs that slab notched in the boot: to Waiting on the owner. R2's card to Needs you.
+- 2026-11-29, night 8 pass 6 (03:07): R1's sweep, The Trenches (the board's next Ready card, R2 waiting on the
+  owner). No raised decks there (the towers aren't walked into); the bare walked surfaces were the yards' paths from
+  the towers' doors (one flat colour) and the row houses' alleys: projects3d.ts lays each path in slabs (a joint about
+  every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
+  colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
+  755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.

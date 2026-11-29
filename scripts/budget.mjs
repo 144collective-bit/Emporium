@@ -6,9 +6,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-/** The districts' texture sets' budgets, KB (below; set once the first bake that makes them has run) */
-const DISTRICT_TEX = { low: 75, full: 102 };
-
 /** Kilobytes, gzipped (what goes over the wire) */
 const BUDGETS = {
   /** The homepage's HTML */
@@ -47,9 +44,35 @@ const BUDGETS = {
    * and for the views plan on main (docs/views-plan.md Phases 1-4, under the same standing call): one camera system
    * for every vehicle, ride, race and the ring, and the control card's hooks in walk mode (the key table itself is
    * its own chunk); the two together from 720; and from 730 for Endswood Estate (docs/estate-plan.md Phases 2-5,
-   * under the same standing call): its streets' routes, its blocks' and street level's solids, and its decks walked on
+   * under the same standing call): its streets' routes, its blocks' and street level's solids, and its decks walked on;
+   * and from 740 on purpose (the owner's call, 2026-11-18): main had grown to 739.8 with the south's re-laying, and
+   * the stability plan's tier by the graphics, its step-down order and the texture keys (gputier.ts, quality.ts,
+   * texscope.ts: ~1.7 KB, which must run before the city builds) took it over; the ?fps-only texture breakdown went
+   * to its own chunk (texrows.ts) first; and from 750 to 760 on purpose (the owner's call, 2026-11-19, "raise it to
+   * 760"): main stood at 749.9 and Crestmont's ground fixes took it to 750.7 (the hills' grass grid's lines on every
+   * level and finer where the hills curve, the drives graded from their roads, the reservoir's basin; what only the
+   * chunks read went to drawn.ts and the searches were baked first), leaving room for the premium upgrade's phases;
+   * the wardrobe plan's Phases 1-8 (docs/wardrobe-plan.md, raised for it on its own branch the same day, the owner's
+   * call) take about 8 of that room: the player's figure draws every piece he can wear at the boot (wardrobe.ts), the
+   * crowd dresses by district (crowdlook.ts); the fitting room is its own chunk; and from 760 to 765 on purpose (the
+   * owner's call, 2026-11-20): with the wardrobe merged the boot stood at 758.8, and the inventory's Phase 5 (the
+   * energy drink, the nitro, the flyers and their boosts, boosts.ts and the sellers, read by tycoon.ts and walk.ts at
+   * the boot) took it to 760.7, leaving about 4 KB for the next small feature; and from 765 to 770 on purpose (the
+   * owner's call, 2026-11-20, "Raise it to 770 KB"): Crestmont's premium upgrade's Phases 4-5 (THE ASTERLY, the coral
+   * pair, the cable car's stations and doors, the Belvedere and the glasshouse, their places, doors and solids, read
+   * by the boot's places, map and walk-in doors) took it to 765.0; what only the chunks read is in them; and Northgate Air Base's
+   * (the owner's calls, 2026-11-20, docs/military-plan.md): its lines, solids, lamps, keep, look and sound at the boot,
+   * about 4.5 KB, its drawing-only data in its chunks' airbasedress.ts; and from 770 to 775 on purpose (the owner's call,
+   * 2026-11-21, "Raise it to 775 KB"): the boot stood at 769.8 with Northgate's and Sunridge's latest, and Endswood's
+   * brutalist band on the wall atlas (docs/brutalist-plan.md Phase 1, painted at the boot with the rest of the atlas)
+   * took it to 770.3 (the far aircraft moved to a chunk of their own to make room first); the same day the owner raised
+   * it for the settings too ("raise the boot budget to 772 KB for the settings", docs/settings-plan.md): the settings
+   * record and its store (settings.ts, settings-store.ts: the tier, time, sky and labels are read before the city is
+   * built), about 1.2 KB, inside the 775; the Settings tab's rows, pickers and screen are their own chunks
+   * (settings-rows.ts, settings-ui.ts); and Northgate's visitors' stair (Phase 6, the owner's call: its floor in the
+   * ground's layers and its rails in walk.ts, both at the boot), about 0.5 KB, inside the 775 too
    */
-  bootJs: 740,
+  bootJs: 775,
   /** Any one piece loaded later (a feature, when it's used) */
   lazyJs: 60,
   /**
@@ -64,19 +87,17 @@ const BUDGETS = {
    * The textures made at build time (scripts/bake-textures.mjs), as phones fetch them (KTX2, already compressed).
    * Raised from 2300 on purpose (the owner's call, 2026-11): with every one of the 118 phone textures baked (as most
    * bakes now do: a texture is only left to paint when its noon and midnight runs differ), the set is about 2340 KB,
-   * which held the Worker's build red on main
+   * which held the Worker's build red on main. Raised again on purpose (the owner's call, 2026-11-14: the stability
+   * plan's Phase 4.3): the districts' textures are baked too, 189 a set (3282 KB for phones, 4729 for the rest), a
+   * download about 0.9 MB (phones) to 1.3 MB bigger that took the desktop's painted textures from 55 to 12 MB on the
+   * GPU
    */
-  texLow: 2450,
-  /** ... and as everyone else does */
-  texFull: 3500,
+  texLow: 3450,
   /**
-   * The districts' textures made at build time (the stability plan's Phase 4, the owner's call: a row of their own):
-   * keyed within their district (kit.ts `texScope()`), fetched only when the district loads, never at the start, so
-   * they're out of texLow and texFull. Set from the first bake's sets and about 10% (2026-11-14: 7 textures, 67
-   * and 93 KB)
+   * ... and as everyone else does. From 4950 to 4955 on purpose (the owner's call, 2026-11-20): main alone at 4942.9,
+   * Northgate Air Base's signs' atlas (cut to its three rows, 1024 by 192) took the merge to 4952.1
    */
-  texLowDistricts: DISTRICT_TEX.low,
-  texFullDistricts: DISTRICT_TEX.full,
+  texFull: 4955,
   /** Their transcoder (three's Basis wasm and its script) */
   transcoder: 300,
   /**
@@ -144,14 +165,10 @@ const rows = [
 const tex = html.match(/<script type="application\/json" id="city-tex">(.*?)<\/script>/s);
 if (tex) {
   const { transcoder, sets } = JSON.parse(tex[1]);
-  // (the start's: the boot's own; a district's, keyed "d-<id>:...", are fetched when it loads)
-  const of = (set, districts) => Object.entries(sets[set]).filter(([k]) => k.startsWith('d-') === districts).map(([, t]) => t);
-  const bytes = (list) => [...new Set(list.map((t) => t.file))].reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024;
+  const bytes = (set) => [...new Set(Object.values(sets[set]).map((t) => t.file))].reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024;
   const tdir = join(astro, transcoder);
-  for (const [row, set] of [['texLow', 'low'], ['texFull', 'full']]) {
-    rows.push([row, bytes(of(set, false)), `${of(set, false).length} textures`]);
-    rows.push([`${row}Districts`, bytes(of(set, true)), `${of(set, true).length} textures`]);
-  }
+  rows.push(['texLow', bytes('low'), `${Object.keys(sets.low).length} textures`]);
+  rows.push(['texFull', bytes('full'), `${Object.keys(sets.full).length} textures`]);
   rows.push(['transcoder', readdirSync(tdir).reduce((s, f) => s + gz(join(tdir, f)), 0), transcoder]);
 } else if (process.env.CI) {
   // A build on CI without them is a bake that failed (the Action's and the Worker's builds run it): red, not silent

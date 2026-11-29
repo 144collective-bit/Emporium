@@ -20,19 +20,23 @@ keep it up to date when what it describes changes.
   kerb or the land's edge), the amenities' land (`ZONES`), the footpath from
   Palm Court (`PATH`), the perimeter wall and the entrance monuments
   (`WALL_RUNS`, `MONUMENTS`, `SUN_SOLIDS` in `SOLIDS`), `SUN_LAMPS` at the
-  boot. The lots are `sunridgelots.ts` (the chunk's: `LOTS`, 101, 6.6 x 13,
+  boot. The lots are `sunridgelots.ts` (the chunk's: `LOTS`, baked as `sun-lots`, 101, 6.6 x 13,
   pie-shaped round the turning circles). Drawn by `sunridge3d.ts`
   (`LAZY_DISTRICTS` id `sunridge`); the road helpers are `roads3d.ts`
   (shared with Crestmont). Phase 2 (the houses) is built: `sunhouses.ts`
   (DOM-free, the chunk's, tested in `tests/sunhouses.test.ts`): `HOUSES`, a
   house a lot in its frame (`toWorld()`), four plans (`Plan`), three entries
   (`Elevation`), `SCHEMES` and `ROOFS` (neighbours never the same colour),
-  the garage, its driveway and the walk, solar and chimneys;
+  the garage, its driveway and the walk, solar and chimneys; a shallow
+  ranch (`lay(..., shallow)`) on Ocotillo Court's three short lots (87, 88
+  and 101, the second pass's: sunridgelots.ts `SHALLOW_D`, `late`), laid last
+  (`LAID_LAST`) so every other house keeps its id, yard and residents;
   `HOUSE_SOLIDS` join the grids when the chunk loads (`addSolids()`). Drawn by
   `sunhouses3d.ts` (a site a house: tile roofs from a texture a colour, lit
   windows at night, details near only); the hipped roofs are `roofs3d.ts`
   (shared with Crestmont's estates). Phase 3 (the yards) is built:
-  `sunyards.ts` (DOM-free, the chunk's, tested in `tests/sunyards.test.ts`):
+  `sunyards.ts` (DOM-free, the chunk's, tested in `tests/sunyards.test.ts`; the patios drawn as pavers in a
+  darker border, their joints near only: the loop's J13):
   `YARDS` (desert or lawn fronts and their plants, the bins, the back yard's
   ground, patio, ramada, grill, pool, extras, the gates), `WALLS` (block walls
   between and behind the lots, one to a line, none on the perimeter wall's,
@@ -46,7 +50,14 @@ keep it up to date when what it describes changes.
   and bus, `AMENITY_SOLIDS` joined when the chunk loads); spots `sunclub`,
   `sunpark`, `sunschool` (pins, directory entries, panels with Walk in,
   `data-sun-walkin`, `PLACES` and `LIVE_PLACES` entries); drawn by
-  `sunamenities3d.ts`. Phase 5 (life, night and sound) is built: `sunlife.ts`
+  `sunamenities3d.ts`. The greens between the cul-de-sacs (the loop's J12) are
+  `sungreens.ts` (DOM-free, the chunk's, tested in `tests/sungreens.test.ts`):
+  `GREEN_PATHS`, footpaths found across block sun-3's free land from Saguaro and Palo
+  Verde Courts' turning circles to Mesa Drive's sidewalk (Ocotillo Court's circle is
+  boxed in by lots; no lot was taken, the owner's call), each with bollards at both
+  ends and a bench; `GREEN_TREES` in groups; `GREEN_SOLIDS` joined when the chunk
+  loads; drawn in `sunamenities3d.ts` (site `sunridge greens`).
+  Phase 5 (life, night and sound) is built: `sunlife.ts`
   (DOM-free, the chunk's, tested in `tests/sunlife.test.ts`): walkers and dog
   walkers along the loop's kerbs and joggers along Mesa Drive's (`LANES`, a
   lane out along one kerb and back along the other, `KERB_IN` off the asphalt,
@@ -74,3 +85,10 @@ keep it up to date when what it describes changes.
   `sunlife3d.ts` (`registerLife()` from sunridge3d.ts's `register()`: the
   people into the crowd, the dogs and leads on the main thread, the cars
   through `parkedCars()`).
+- **Performance** (docs/suburb-plan.md Phase 6): four `?bench` views
+  (`sunridge` over the loop, `sun-street`, `sun-court`, `sun-pools`). On
+  phones it's about 120-190 draws and 0.27-0.53M triangles, among the city's
+  lightest (downtown's street is about 320 and 0.6M), so it has no far forms;
+  the phone trims are the chunk's (`low` in sunhouses3d.ts, sunyards3d.ts,
+  sunamenities3d.ts and sunlife.ts's halved lists). Its share of the boot
+  is about 5.3 KB gzipped (sunridge.ts, sunplaces.ts).
