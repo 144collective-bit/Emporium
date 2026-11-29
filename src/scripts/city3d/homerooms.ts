@@ -69,7 +69,7 @@ export type UpKind =
   | 'shower'
   | 'towels';
 
-export type BaseKind = 'vault' | 'tv' | 'table' | 'sofa' | 'beanbag' | 'arcade' | 'desk' | 'chair' | 'tower' | 'bar' | 'barshelf' | 'stools' | 'fridge' | 'plant';
+export type BaseKind = 'vault' | 'tv' | 'table' | 'sofa' | 'beanbag' | 'arcade' | 'desk' | 'chair' | 'tower' | 'cage' | 'rack' | 'bench' | 'stool' | 'fridge';
 
 
 /** The way through the room from the front door to the side door, kept clear: this wide */
@@ -81,7 +81,7 @@ let made: HouseRooms | undefined;
 export const houseRooms = (g: HouseGeo) => (made ??= layOut(g));
 
 function layOut(g: HouseGeo) {
-  const { ROOM, CEIL, UP_Y, UP_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT } = g;
+  const { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT } = g;
   const [rx0, rz0, rx1, rz1] = ROOM;
 
   /** The front door's place along the front wall */
@@ -209,10 +209,13 @@ function layOut(g: HouseGeo) {
    * `DEN_STEPS`: walked, docs/house-plan.md Phase 3; nothing here stands in the stair's well). **The trading desk**
    * along the back wall: six screens on arms (made-up charts, no words, numbers or names: home3d.ts `denCharts()`), his
    * chair, the tower with its lit side; **the cave**: a wall-hung telly on the front
-   * wall, a low sofa facing it across a table, a beanbag, a bar along the east wall (its counter, a lit shelf of made-up
-   * bottles behind it, stools, a mini fridge), an arcade cabinet on the west wall, a plant. Looks only: nothing in it does
-   * anything in the game. Its own list, asked by `homeWall()` down there
+   * wall, a low sofa facing it across a table, a beanbag, an arcade cabinet on the west wall. Made a degen dungeon
+   * (docs/den-plan.md Phase 1, the owner's call, 2026-11-29): the bar gone, **the CPU cage** in the south-west corner
+   * (two open racks behind steel mesh), **the hardware bench** along the east wall with its stool, the old fridge in the
+   * corner. Looks only: nothing in it does anything in the game. Its own list, asked by `homeWall()` down there
    */
+  // (the CPU cage's corner: from the west wall to x, from z to the back wall; its door this wide at its north side's east end)
+  const [CAGE_X, CAGE_Z, CAGE_DOOR] = [rx0 + 1.7, rz1 - 2.1, 0.7];
   const BASEMENT: BaseThing[] = [
     // The cave: the telly on the front wall, the table, the sofa facing it, a beanbag
     { kind: 'tv', rect: [rx0 + 1.4, rz0, rx0 + 3.4, rz0 + 0.12], h: 0.9 },
@@ -226,12 +229,17 @@ function layOut(g: HouseGeo) {
     { kind: 'desk', rect: [rx0 + 2.2, rz1 - 0.6, rx0 + 5.4, rz1], h: 0.38 },
     { kind: 'chair', rect: [rx0 + 3.55, rz1 - 1.15, rx0 + 4.05, rz1 - 0.65], h: 0.55 },
     { kind: 'tower', rect: [rx0 + 5.5, rz1 - 0.5, rx0 + 5.75, rz1 - 0.05], h: 0.4 },
-    // The bar along the east wall: the counter, the lit shelf behind it, the stools, the mini fridge
-    { kind: 'bar', rect: [rx1 - 0.8, rz0 + 3.6, rx1 - 0.4, rz0 + 5.6], h: 0.5 },
-    { kind: 'barshelf', rect: [rx1 - 0.25, rz0 + 3.6, rx1, rz0 + 5.6], h: 1.05 },
-    { kind: 'stools', rect: [rx1 - 1.2, rz0 + 3.8, rx1 - 0.85, rz0 + 5.4], h: 0.3 },
-    { kind: 'fridge', rect: [rx1 - 0.55, rz1 - 0.55, rx1, rz1], h: 0.45 },
-    { kind: 'plant', rect: [rx0 + 0.05, rz1 - 0.4, rx0 + 0.35, rz1 - 0.1], h: 0.7 },
+    // The CPU cage in the south-west corner (docs/den-plan.md Phase 1): steel mesh along its north side (the way in at
+    // its east end) and its east side, two open racks against the west wall inside
+    { kind: 'cage', rect: [rx0, CAGE_Z, CAGE_X - CAGE_DOOR, CAGE_Z + 0.04], h: BASE_CEIL - BASE_Y - 0.04 },
+    { kind: 'cage', rect: [CAGE_X - 0.04, CAGE_Z, CAGE_X, rz1], h: BASE_CEIL - BASE_Y - 0.04 },
+    { kind: 'rack', rect: [rx0 + 0.04, CAGE_Z + 0.2, rx0 + 0.68, CAGE_Z + 0.95], h: 1.0 },
+    { kind: 'rack', rect: [rx0 + 0.04, CAGE_Z + 1.15, rx0 + 0.68, rz1 - 0.05], h: 1.0 },
+    // The hardware bench along the east wall where the bar was, south of the den's steps' foot, its stool; the old
+    // fridge in the corner
+    { kind: 'bench', rect: [rx1 - 0.55, rz0 + 3.9, rx1, rz0 + 6.25], h: 0.42 },
+    { kind: 'stool', rect: [rx1 - 1.05, rz0 + 4.85, rx1 - 0.75, rz0 + 5.15], h: 0.32 },
+    { kind: 'fridge', rect: [rx1 - 0.55, rz1 - 0.55, rx1, rz1], h: 0.62 },
   ];
   return { FURNITURE, UPSTAIRS, BASEMENT, UP_DOORS, DRESS_X, BED_DOOR, BATH_DOOR, BATH_Z, SPLIT_Z, LAND_X, PART };
 }

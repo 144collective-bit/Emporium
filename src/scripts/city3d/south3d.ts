@@ -15,9 +15,10 @@ import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
 import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
+import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { PLOT } from './endsfar';
-import { addCurtains, denCharts, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
+import { addCurtains, denCharts, denPosters, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
 import { registerTunnel } from './tunnel3d';
 import { registerCircus } from './circus3d';
@@ -225,7 +226,8 @@ function registerBrook() {
 
 /** The hedges along the old field lines (a clipped hedge, its top a shade lighter) */
 function registerHedges(low: boolean) {
-  for (const [h, hedge] of HEDGES.entries())
+  // (the old field lines, and since the improvement loop's J8b the hedges joining them into fields: fieldhedges.ts)
+  for (const [h, hedge] of [...HEDGES, ...FIELD_HEDGES].entries())
     pieces(hedge, 1.5).forEach((pc, k) =>
       site(`south hedge ${h} ${k}`, pc.rect, (into) => {
         const b = new Batch();
@@ -342,6 +344,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   trophyWall(scene, low);
   // The trading desk's screens in his basement (docs/compound-plan.md Phase 4): made-up charts, shown only down there
   denCharts(scene, tick, low);
+  // The den's posters, project boards and pegboard, and its lights' glow (docs/den-plan.md Phase 1): shown only down there
+  denPosters(scene, low);
   // The firepit's flames in his garden (docs/garden-plan.md Phase 3): they move, so they're drawn here too, shown only when near
   firepitFlames(scene, tick, low);
   // The house's windows lit at night (docs/compound-plan.md Phase 6: its factory windows, slate glass by day)

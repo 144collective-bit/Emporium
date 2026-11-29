@@ -40,7 +40,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
     `SOUTH_GREENS`), `zoneAt()`.
   - The brook (`BROOK`, `BROOK_HALF`) from the fields along the village's south edge, under Southfold Lane (its bridge,
     `BRIDGES`) and on past Lot 9's west side; the rec ground's land on its south bank (`REC`), St Aldwyn's
-    churchyard on the hill (`CHURCHYARD`), the hedges round the fields (`HEDGES`), Lot 9's fence's agreed bounds
+    churchyard on the hill (`CHURCHYARD`), the hedges round the fields (`HEDGES`; joined into closed fields by
+    `fieldhedges.ts` `FIELD_HEDGES`, drawing-only, tested: along Field Lane and Church Road, the fields' east edge, gated,
+    the old lines' ends carried on to them, the loop's J8b), Lot 9's fence's agreed bounds
     (`LOT9_BOUNDS`, `LOT9_EDGE`: lot9.ts owns the fence).
 - **`endswood.ts`** (DOM-free, the boot's, tested in `tests/endswood.test.ts`) is what the city asks of the estate:
   its land as a grid of cells over the blocks and the streets with their sidewalks (`inEndswood()`, `ENDSWOOD_RECT`:
