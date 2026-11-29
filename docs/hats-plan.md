@@ -119,7 +119,7 @@ band was; no mark for now (the logo session).
   brow; nothing worn on the eyes or face up through the brim, for every
   pair of shades and all the face gear).
 
-## Phases 3 to 5: the fitted cap, the knits, the hard hat (built 29 November 2026; wait on the owner's sign-off)
+## Phases 3 to 5: the fitted cap, the knits, the hard hat (built and signed off, 29 November 2026)
 
 The owner's call: "all four in one go", without examples, from how each
 hat is really made. Single figures only, as the others; the crowd's four
@@ -136,7 +136,8 @@ are unchanged.
   the cuff the knit folded back up over the crown's own surface, standing
   proud of it with rolled edges, a shade darker; ribbed on the desktop;
   the decreases as four short seams at the top. **No pompom** (it read as
-  a bobble hat, not streetwear: the owner's to put back). A mark, when
+  a bobble hat, not streetwear; the owner's call, kept off), and the
+  ribbing left as faint as it is (the owner's call). A mark, when
   picked, on a cream patch on the cuff.
 - **Phase 4, the skully** (`knitSkully()`): a fine knit skull cap, close
   all over and low on the crown, lower at the nape, its hem a thin roll,
