@@ -122,7 +122,7 @@ export interface Outfit {
   rifle?: 'left' | 'right';
   /** Both hands closed into fists (fighting; the open hands are left off) */
   fists?: boolean;
-  /** Merch (single figures only): the top's mark, where it goes and its ink, the mark on a cap or beanie, on the sneakers, and an all-over print on the top */
+  /** Merch (single figures only): the top's mark, where it goes and its ink, the mark on a cap or beanie (none: the cap's own word), on the sneakers, and an all-over print on the top */
   mark?: MarkId;
   markAt?: MarkSlot;
   ink?: string;
@@ -233,7 +233,7 @@ export function lookOutfit(l: Look): Outfit {
     mark: l.mark ?? undefined,
     markAt: l.markAt,
     ink: l.ink,
-    hatMark: l.hatMark,
+    hatMark: l.hatMark ?? undefined,
     shoeMark: l.shoeMark ?? undefined,
     pattern: l.pattern,
     face: l.face || undefined,
@@ -776,8 +776,12 @@ export const COLOR_KEYS: ColorKey[] = ['top', 'bottom', 'shoes', 'tie', 'shirt',
  * and the top's all-over print (`pattern`, chosen in createDegen)
  */
 export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern';
-/** Which mark a logo piece prints: the top's, the hat's, the sneakers', or the varsity's badge (the top's chest mark, or the diamond) */
-export type LogoOf = 'top' | 'hat' | 'shoe' | 'badge';
+/**
+ * Which mark a logo piece prints: the top's, the hat's, the sneakers', or the varsity's badge (the top's chest mark, or
+ * the diamond); on the snapback's front, its word in a box (`word`: no hat's mark picked) or the box alone (`box`:
+ * round the hat's mark)
+ */
+export type LogoOf = 'top' | 'hat' | 'shoe' | 'badge' | 'word' | 'box';
 export interface Piece {
   joint: Joint;
   geo: THREE.BufferGeometry;
@@ -798,6 +802,8 @@ export interface Piece {
   skin?: Influence[];
   /** A mark printed from the logo atlas (`mat: 'logo'`): which one is the outfit's call */
   logo?: LogoOf;
+  /** Only worn with that mark there (the patch a hat's mark is printed on) */
+  marked?: LogoOf;
   /**
    * A closed shell the clipping test holds in layers (tests/clothing.test.ts): what's worn on the
    * torso over the hips (`top`) keeps the trousers under it (`bottom`) inside, and stays outside them
@@ -1189,9 +1195,9 @@ export function items(q: Detail, hero = false): Item[] {
   const BOTTOM: Partial<Piece> = { shell: 'bottom' };
   /** A shoe's upper: the bottoms' legs held clear of it (docs/wardrobe-plan.md Phase 2) */
   const UPPER: Partial<Piece> = { ...SHOE, shell: 'shoe' };
-  /** A hat's patch: the diamond printed on it (the crowd's), or on single figures a cream patch with the hat's mark */
+  /** A hat's patch, on single figures with a hat's mark picked: a cream patch with the mark on it (the crowd's hats are plain: docs/hats-plan.md) */
   const hatPatch = (patch: THREE.BufferGeometry, logo: THREE.BufferGeometry): Piece[] =>
-    hero ? [P('head', patch, PATCH), P('head', logo, 'ink', { mat: 'logo', logo: 'hat' })] : [P('head', patch, '#ffffff', { mat: 'patch', detail: true })];
+    q >= 2 ? [P('head', patch, PATCH, { marked: 'hat' }), P('head', logo, 'ink', { mat: 'logo', logo: 'hat' })] : [];
   /** The skinned body's hands, fingers and all, each vertex weighted to its bones */
   // (far off, a crowd person's hands are the simple block: fingers are wasted at a few pixels)
   const fingers = (color: string): Piece[] =>
@@ -1931,12 +1937,16 @@ export function items(q: Detail, hero = false): Item[] {
     top: (a) => NAPE_TOP - 0.009 * Math.abs(Math.cos(a)) ** 3,
   });
 
+  // (and under a snapback, the hair up under its crown: what shows through the opening at its back, and at the
+  // temples under its band, worn as high as it is)
+  const CAPFILL_TOP = 0.214;
+  const capFill = q >= 2 ? hairShell(() => 0.001, CAPFILL_TOP, { line: (a) => Math.max(hairline(a), NAPE_TOP - 0.004) }) : null;
+
   // The cap: six panels close over the crown, rising a touch higher than the head, the brim from the band
   const CAP_GAP = (y: number) => 0.003 + 0.011 * THREE.MathUtils.smoothstep(y, 0.176, HEAD_HI);
   const CAP_Y = 0.166;
   const CAP = headShell(CAP_Y, CAP_GAP);
   const CAP_TOP = CAP[CAP.length - 1][0];
-  const capFront = surface(CAP, HN_HAT);
   const brim = (() => {
     const [, hw, hd, z0 = 0] = secAt(CAP, CAP_Y + 0.004);
     const e = 2 / HN_HAT;
@@ -1991,8 +2001,6 @@ export function items(q: Detail, hero = false): Item[] {
       new THREE.SphereGeometry(0.011, R(8), R(6)).translate(0, FITTED[FITTED.length - 1][0] + 0.001, FITTED[FITTED.length - 1][3] ?? 0),
     ],
     seams: [Math.PI / 6, (Math.PI * 5) / 6, (Math.PI * 7) / 6, (Math.PI * 11) / 6, (Math.PI * 3) / 2].map((a) => meridian(FITTED, HN_HAT, a, CAP_Y + 0.02, 0.0022, 1.012, q === 3 ? 0.006 : 0)),
-    // (the crowd's: the diamond on a patch, as on their caps)
-    patch: new THREE.PlaneGeometry(0.044, 0.03).rotateX(-0.5).translate(0, 0.205, fittedFront(0, 0.205) + 0.004),
     logo: new THREE.PlaneGeometry(0.042, 0.042).rotateX(-0.5).translate(0, 0.205, fittedFront(0, 0.205) + 0.0035),
   };
   const capCrown = snug(loft(CAP, R(20), HN_HAT), CAP_Y + 0.004, CAP_GAP);
@@ -2004,13 +2012,287 @@ export function items(q: Detail, hero = false): Item[] {
       crown: [capCrown.clone(), turn(brim.clone()), new THREE.SphereGeometry(0.011, R(8), R(6)).translate(0, CAP_TOP + 0.001, CAP[CAP.length - 1][3] ?? 0)],
       // Six panels: seams over the crown, darker than the cap
       seams: [Math.PI / 6, (Math.PI * 5) / 6, (Math.PI * 7) / 6, (Math.PI * 11) / 6, (Math.PI * 3) / 2].map((a) => meridian(CAP, HN_HAT, a + (flip ? Math.PI : 0), CAP_Y + 0.02, 0.0022, 1.012, q === 3 ? 0.006 : 0)),
-      patch: turn(new THREE.PlaneGeometry(0.044, 0.03).rotateX(-0.5).translate(0, 0.21, capFront(0, 0.21) + 0.004)),
-      // (single figures) the mark printed on the patch, a touch in front of it
-      logo: turn(new THREE.PlaneGeometry(0.027, 0.027).rotateX(-0.5).translate(0, 0.21 + 0.0016, capFront(0, 0.21) + 0.004 + 0.003)),
     };
   };
   const cap = capParts(false);
   const capBack = capParts(true);
+  /*
+   * The cap as single figures wear it (docs/hats-plan.md Phase 1, from the owner's art): a snapback. A tall structured
+   * crown, its front panel standing nearly upright off the brow and turning over a rounded shoulder into the top,
+   * worn high and tipped back (the band higher at the front than at the nape); a long brim bent across its width, a
+   * shade darker underneath, with a rolled edge (no stitching drawn on it: the ink would outline every row); panel seams, eyelets and a small covered button; at the back an
+   * arched opening with a snap strap across it; on the front an outlined box, the cap's word in it (or the hat's
+   * mark, when one's picked). `flip`: worn back to front, fitted to the head that way round (the opening on the brow,
+   * the brim down over the nape). The crowd keeps the lighter cap above.
+   */
+  const snapback = (flip: boolean) => {
+    const S = flip ? { y0: 0.166, tilt: 0.008, pitch: -0.2 } : { y0: 0.172, tilt: 0.014, pitch: 0.1 };
+    const TOP = HEAD_HI + 0.046;
+    const GAP = 0.0045;
+    const turn = flip ? Math.PI : 0;
+    // (round the cap: 0 its right side, PI/2 its front; `turn` to the head's own angle)
+    const NA = q === 3 ? 48 : 24;
+    const NR = q === 3 ? 18 : 10;
+    /** Rows of the crown the back opening's arch spans, and its half-width at the band */
+    const ARCH = q === 3 ? 4 : 2;
+    const ARCH_W = 0.4;
+    const BACK = (Math.PI * 3) / 2;
+    const mix = THREE.MathUtils.lerp;
+    const step = THREE.MathUtils.smoothstep;
+    const bandY = (ac: number) => S.y0 + S.tilt * Math.sin(ac + turn);
+    const zTop = (flip ? 0.004 : -0.004) + (headAt(0.2).zf + headAt(0.2).zb) / 2;
+    /** The crown at cap angle `ac`, `t` 0 at the band to 1 at the button */
+    const crownPt = (ac: number, t: number): [number, number, number] => {
+      const a = ac + turn;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const yb = bandY(ac);
+      const hb = headAt(yb);
+      const zcb = (hb.zf + hb.zb) / 2;
+      const rb = headR(yb, c, s) + GAP + SAG;
+      const th = (t * Math.PI) / 2;
+      // (how far round to the front: the front panels are stiffened, squarer in profile; the back's are soft)
+      const front = step(Math.sin(ac), -0.35, 0.75);
+      const n = mix(2.4, 5, front);
+      const m = mix(2.2, 3, front);
+      // (the stiff front stands a little proud of the brow as it rises)
+      // (and is flatter across than the brow under it: fuller towards its two corners)
+      const rise = Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5);
+      const corner = Math.exp(-(((Math.abs(Math.atan2(Math.sin(ac - Math.PI / 2), Math.cos(ac - Math.PI / 2))) - 0.72) / 0.36) ** 2));
+      const r = (rb + (0.004 * front + 0.0055 * corner) * rise) * Math.cos(th) ** (2 / n);
+      const y = yb + (TOP - yb) * Math.sin(th) ** (2 / m);
+      let x = c * r;
+      let z = mix(zcb, zTop, t * t * (3 - 2 * t)) + s * r;
+      // (never inside the head, however it's tipped)
+      if (t > 0 && y < HEAD_HI) {
+        const h = headAt(y);
+        const zc = (h.zf + h.zb) / 2;
+        const d = Math.hypot(x, z - zc);
+        if (d > 0.004) {
+          const need = headR(y, x / d, (z - zc) / d);
+          if (need && d < need + GAP + SAG) {
+            const k = (need + GAP + SAG) / d;
+            x *= k;
+            z = zc + (z - zc) * k;
+          }
+        }
+      }
+      return [x, y, z];
+    };
+    /** A column's angle at a row: the columns either side of the back's middle drawn in to the opening's arch, and back out above it */
+    const KB = Math.round((BACK / (Math.PI * 2)) * NA);
+    // (the opening's two edges are the columns next to the middle one; the few beyond them close up evenly behind
+    // them, so no panel there is stretched across the back of the head)
+    const KW = 1;
+    const KZ = KW + (q === 3 ? 5 : 3);
+    const colAt = (k: number, j: number) => {
+      const a0 = (k / NA) * Math.PI * 2;
+      const dk = k - KB;
+      const n = Math.abs(dk);
+      if (n >= KZ) return a0;
+      const own = (KW / NA) * Math.PI * 2;
+      const w = j <= ARCH ? ARCH_W * Math.sqrt(Math.max(0, 1 - (j / ARCH) ** 2)) : own * step(j, ARCH, ARCH + 2);
+      if (n <= KW) return BACK + (dk / KW) * w;
+      return BACK + Math.sign(dk) * mix(w, (KZ / NA) * Math.PI * 2, (n - KW) / (KZ - KW));
+    };
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let j = 0; j < NR; j++) for (let k = 0; k < NA; k++) pos.push(...crownPt(colAt(k, j), j / NR));
+    pos.push(...crownPt(0, 1));
+    for (let j = 0; j < NR; j++)
+      for (let k = 0; k < NA; k++) {
+        const k1 = (k + 1) % NA;
+        // (the opening: nothing between its edges, up to the arch's top)
+        if (j < ARCH && k >= KB - KW && k < KB + KW) continue;
+        const a = j * NA + k;
+        const b = j * NA + k1;
+        if (j === NR - 1) idx.push(a, NR * NA, b);
+        else idx.push(a, a + NA, b, b, a + NA, b + NA);
+      }
+    const crown = new THREE.BufferGeometry();
+    crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    crown.setIndex(idx);
+    crown.computeVertexNormals();
+    /** Out from the crown at a point of it, level */
+    const outAt = (ac: number): [number, number] => [Math.cos(ac + turn), Math.sin(ac + turn)];
+    const lifted = (ac: number, t: number, by: number): [number, number, number] => {
+      const [x, y, z] = crownPt(ac, t);
+      const [ox, oz] = outAt(ac);
+      const up = t ** 3;
+      return [x + ox * by * (1 - up), y + by * up, z + oz * by * (1 - up)];
+    };
+    // The seams between the panels, from the band (or the opening's top) up to the button
+    const seamAt = (ac: number, from: number) => tube(Array.from({ length: 13 }, (_, i) => lifted(ac, from + ((0.985 - from) * i) / 12, 0.0006)), 0.0013, q === 3 ? 24 : 8, 3);
+    const seams = [Math.PI / 6, (Math.PI * 5) / 6, (Math.PI * 7) / 6, (Math.PI * 11) / 6].map((a) => seamAt(a, 0.015));
+    seams.push(seamAt(BACK, ARCH / NR + 0.01));
+    // The opening's edge, bound
+    const archPts = Array.from({ length: ARCH * 2 + 1 }, (_, i) => {
+      const j = i <= ARCH ? i : ARCH * 2 - i;
+      const side = i <= ARCH ? -1 : 1;
+      const w = ARCH_W * Math.sqrt(Math.max(0, 1 - (j / ARCH) ** 2));
+      return lifted(BACK + side * w, j / NR, 0.0004);
+    });
+    const binding = tube(archPts, 0.0017, q === 3 ? 24 : 10, 3);
+    // The strap across the opening: a band held just off the head, its ends under the crown, studs along it
+    const STRAP_W = ARCH_W + 0.14;
+    const NS = q === 3 ? 12 : 6;
+    const strapPos: number[] = [];
+    const strapIdx: number[] = [];
+    const strapAt = (ac: number, dy: number, off: number): [number, number, number] => {
+      const a = ac + turn;
+      const y = bandY(ac) + dy;
+      const h = headAt(y);
+      const r = headR(y, Math.cos(a), Math.sin(a)) + off + SAG;
+      return [Math.cos(a) * r, y, (h.zf + h.zb) / 2 + Math.sin(a) * r];
+    };
+    // (four rows: its lower edge turned in, its face, its upper edge turned in)
+    const STRAP_ROWS: [number, number][] = [
+      [0.0035, 0.0012],
+      [0.0045, 0.0028],
+      [0.0125, 0.0028],
+      [0.0135, 0.0012],
+    ];
+    for (let i = 0; i <= NS; i++) for (const [dy, off] of STRAP_ROWS) strapPos.push(...strapAt(BACK - STRAP_W + (2 * STRAP_W * i) / NS, dy, off));
+    for (let i = 0; i < NS; i++)
+      for (let r = 0; r < 3; r++) {
+        const a = i * 4 + r;
+        strapIdx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4);
+      }
+    const strap = new THREE.BufferGeometry();
+    strap.setAttribute('position', new THREE.Float32BufferAttribute(strapPos, 3));
+    strap.setIndex(strapIdx);
+    strap.computeVertexNormals();
+    const studs = (q === 3 ? [-0.27, -0.16, -0.05, 0.06, 0.17] : []).map((da) => {
+      const [x, y, z] = strapAt(BACK + da, 0.0085, 0.003);
+      return new THREE.SphereGeometry(0.0019, 6, 4).translate(x, y, z);
+    });
+    // The eyelets: one a panel, high on it
+    const eyelets = [Math.PI / 2 - 0.66, Math.PI / 2 + 0.66, 0, Math.PI, BACK - 0.55, BACK + 0.55].map((ac) => {
+      const t = 0.6;
+      const p0 = new THREE.Vector3(...crownPt(ac, t));
+      const n = new THREE.Vector3()
+        .crossVectors(new THREE.Vector3(...crownPt(ac + 0.02, t)).sub(p0), new THREE.Vector3(...crownPt(ac, t + 0.02)).sub(p0))
+        .normalize()
+        .negate();
+      const g = new THREE.CircleGeometry(0.0028, q === 3 ? 10 : 6);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
+      return g.translate(p0.x + n.x * 0.0009, p0.y + n.y * 0.0009, p0.z + n.z * 0.0009);
+    });
+    const [bx0, by0, bz0] = crownPt(0, 1);
+    const button = new THREE.SphereGeometry(0.0085, R(10), R(6)).scale(1, 0.5, 1).translate(bx0, by0 + 0.0012, bz0);
+
+    // The brim: from the front of the band, bent across its width (its sides lower), its edge rolled
+    const BRIM_A = 1.2;
+    const BRIM_L = 0.094;
+    const BRIM_T = 0.007;
+    const BRIM_BEND = 0.032;
+    const NU = q === 3 ? 28 : 14;
+    const NV = q === 3 ? 5 : 3;
+    const ends = crownPt(Math.PI / 2 - BRIM_A, 0);
+    const mid = crownPt(Math.PI / 2, 0);
+    const f = flip ? -1 : 1;
+    const Wo = Math.abs(ends[0]) + 0.003;
+    const D = Math.abs(mid[2] - ends[2]) + BRIM_L;
+    const brimAt = (u: number, v: number, under: boolean): [number, number, number] => {
+      const ac = Math.PI / 2 - u * BRIM_A;
+      const [ix, , iz] = crownPt(ac, 0);
+      const [ox, oz] = outAt(ac);
+      // (its root a little inside the crown)
+      const inX = ix - ox * 0.004;
+      const inZ = iz - oz * 0.004;
+      const ph = (u * Math.PI) / 2;
+      const e = 2 / 3.3;
+      const outX = f * Math.sign(u) * Math.abs(Math.sin(ph)) ** e * Wo;
+      const outZ = ends[2] + f * Math.cos(ph) ** e * D;
+      const x = mix(inX, outX, v);
+      const z = mix(inZ, outZ, v);
+      const reach = Math.hypot(outX - inX, outZ - inZ);
+      const y = bandY(ac) + 0.0065 + v * reach * S.pitch - v * v * BRIM_BEND * (x / Wo) ** 2 * (reach / D) - (under ? BRIM_T : 0);
+      return [x, y, z];
+    };
+    const sheet = (under: boolean) => {
+      const p: number[] = [];
+      const ix: number[] = [];
+      for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) p.push(...brimAt((i / NU) * 2 - 1, j / NV, under));
+      for (let i = 0; i < NU; i++)
+        for (let j = 0; j < NV; j++) {
+          const a = i * (NV + 1) + j;
+          const b = a + NV + 1;
+          if (under !== flip) ix.push(a, a + 1, b, b, a + 1, b + 1);
+          else ix.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      return g;
+    };
+    // (the rolled edge: a cord round the brim's outline, as thick as the brim)
+    const edge = tube(
+      Array.from({ length: NU + 1 }, (_, i) => {
+        const [x, y, z] = brimAt((i / NU) * 2 - 1, 1, false);
+        return [x, y - BRIM_T / 2, z] as [number, number, number];
+      }),
+      BRIM_T / 2,
+      Math.round(NU * 1.5),
+      q === 3 ? 5 : 4
+    );
+    // The front's box: on the front panel, bent to it
+    const boxAt = (w: number, h: number, yc: number, off: number, nx: number) => {
+      const p: number[] = [];
+      const uv: number[] = [];
+      const ix: number[] = [];
+      const yb = bandY(Math.PI / 2);
+      const m = 3;
+      const tOf = (y: number) => (Math.asin(Math.min(1, Math.max(0, (y - yb) / (TOP - yb))) ** (m / 2)) * 2) / Math.PI;
+      // (across the front panel: so far round it either way)
+      const [fx, , fz] = crownPt(Math.PI / 2, tOf(yc));
+      const half = w / 2 / Math.hypot(fx, fz - zTop);
+      for (let i = 0; i <= nx; i++)
+        for (let j = 0; j <= 2; j++) {
+          const ac = Math.PI / 2 + (0.5 - i / nx) * 2 * half;
+          const [x, y, z] = lifted(ac, tOf(yc - h / 2 + (h * j) / 2), off);
+          p.push(x, y, z);
+          uv.push(i / nx, j / 2);
+        }
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < 2; j++) {
+          const a = i * 3 + j;
+          ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      return g;
+    };
+    const BOX_Y = bandY(Math.PI / 2) + 0.047;
+    return {
+      crown: [crown, sheet(false), edge, button],
+      under: sheet(true),
+      seams: [...seams, binding],
+      eyelets,
+      strap,
+      studs,
+      box: boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4),
+      mark: boxAt(0.0205, 0.0205, BOX_Y, 0.0022, 2),
+    };
+  };
+  const snap = q >= 2 ? { cap: snapback(false), back: snapback(true) } : null;
+  /** The snapback's pieces: its cloth, the darker underbrim and strap, the seams, and the box on its front */
+  const snapPieces = (s: NonNullable<typeof snap>['cap']): Piece[] => [
+    P('head', one(s.crown), 'cap'),
+    P('head', s.under, 'cap', { shade: 0.62 }),
+    P('head', one(s.seams), 'cap', { shade: 0.6, detail: true }),
+    P('head', one(s.eyelets), 'cap', { shade: 0.4, detail: true }),
+    P('head', s.strap, 'cap', { shade: 0.72 }),
+    ...(s.studs.length ? [P('head', one(s.studs), 'cap', { shade: 1.25, detail: true })] : []),
+    // (the word in its box, or with a mark picked, the box with the mark in it)
+    P('head', s.box, WHITE, { mat: 'logo', logo: 'word' }),
+    P('head', s.box.clone(), WHITE, { mat: 'logo', logo: 'box' }),
+    P('head', s.mark, 'ink', { mat: 'logo', logo: 'hat' }),
+  ];
   // The beanie: knit close over the head, its cuff turned up a shade darker, a pompom on top
   const BEANIE_GAP = (y: number) => 0.004 + 0.007 * THREE.MathUtils.smoothstep(y, 0.19, HEAD_HI);
   const BEANIE = headShell(0.19, BEANIE_GAP);
@@ -4583,6 +4865,8 @@ export function items(q: Detail, hero = false): Item[] {
     // (long hair below a hat on single figures only: the crowd's, the nape)
     { id: 'hair-nape', when: (o) => hairy(o) && covered(o) && (q < 2 || o.cut !== 'long'), pieces: [P('head', nape, 'hair')] },
     ...(q < 2 ? [] : [{ id: 'hair-longunder', when: (o: Outfit) => hairy(o) && covered(o) && o.cut === 'long', pieces: [P('head', longUnder, 'hair')] }]),
+    // (under a snapback, the hair on up under its crown: docs/hats-plan.md)
+    ...(capFill ? [{ id: 'hair-capfill', when: (o: Outfit) => hairy(o) && curvedCap(o), pieces: [P('head', capFill, 'hair')] }] : []),
     ...CHAINS.map(([kind, geo]): Item => ({
       id: `chain-${kind}`,
       when: (o) => !!o.chain && !!eyesOf(o) && o.kind === kind && !(hoodie(o) && o.hood),
@@ -4596,16 +4880,13 @@ export function items(q: Detail, hero = false): Item[] {
     {
       id: 'cap',
       when: (o) => curvedCap(o) && !o.capBack,
-      pieces: [P('head', one(cap.crown), 'cap'), P('head', one(cap.seams), 'cap', { shade: 0.62, detail: true }), ...hatPatch(cap.patch, cap.logo)],
+      // (single figures wear the snapback; the crowd its lighter cap, plain)
+      pieces: snap ? snapPieces(snap.cap) : [P('head', one(cap.crown), 'cap'), P('head', one(cap.seams), 'cap', { shade: 0.62, detail: true })],
     },
     {
       id: 'capBack',
       when: (o) => curvedCap(o) && !!o.capBack,
-      pieces: [
-        P('head', one(capBack.crown), 'cap'),
-        P('head', one(capBack.seams), 'cap', { shade: 0.62, detail: true }),
-        ...hatPatch(capBack.patch, capBack.logo),
-      ],
+      pieces: snap ? snapPieces(snap.back) : [P('head', one(capBack.crown), 'cap'), P('head', one(capBack.seams), 'cap', { shade: 0.62, detail: true })],
     },
     {
       id: 'fitted',
@@ -4613,8 +4894,8 @@ export function items(q: Detail, hero = false): Item[] {
       pieces: [
         P('head', one(fitted.crown), 'cap'),
         P('head', one(fitted.seams), 'cap', { shade: 0.62, detail: true }),
-        // (the mark embroidered straight on the front; far off, the white patch the crowd's hats print)
-        ...(hero ? [P('head', fitted.logo, 'ink', { mat: 'logo', logo: 'hat' })] : [P('head', fitted.patch, '#ffffff', { mat: 'patch', detail: true })]),
+        // (single figures: the hat's mark, when one's picked, embroidered straight on the front; the crowd's are plain)
+        ...(q >= 2 ? [P('head', fitted.logo, 'ink', { mat: 'logo', logo: 'hat' })] : []),
       ],
     },
     {

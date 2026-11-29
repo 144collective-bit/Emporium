@@ -1,8 +1,8 @@
 /*
  * Degen, built once and dressed many ways.
  *
- * One body after the brand art (balaclava with the eye opening, red cap with
- * the diamond patch, green shades on a gold chain, collar, tie and a lapelled
+ * One body after the brand art (balaclava with the eye opening, red snapback
+ * with its word in a box, green shades on a gold chain, collar, tie and a lapelled
  * suit) with knees and elbows, so walks and runs can bend. Outfits swap the
  * clothes on that body: suits, hoodies, track suits, varsity and puffer
  * jackets, joggers, soldier fatigues, hats, bags and jewellery (wardrobe.ts,
@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rifleGeometry } from './guns';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
-import { ATLAS_COLS, ATLAS_ROWS, MARK_ART } from './marks';
+import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
 import { lit, liveTex, moving, neon, toon } from './kit';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
@@ -161,6 +161,29 @@ function logoAtlas() {
       }
       c.restore();
     });
+    // The cap's front (docs/hats-plan.md): an outlined box the atlas's width, the cap's word in it, and under it
+    // the box alone. Drawn four to one and printed about three to one, so the sides' line and the letters are
+    // drawn that much wider.
+    const W = S * ATLAS_COLS;
+    const WIDE = 1.27;
+    for (const row of [WORD_ROW, BOX_ROW]) {
+      const y = row * S;
+      const [mx, my, lx, ly] = [5, 5, 15, 12];
+      c.fillStyle = '#ffffff';
+      c.fillRect(mx, y + my, W - mx * 2, S - my * 2);
+      c.clearRect(mx + lx, y + my + ly, W - (mx + lx) * 2, S - (my + ly) * 2);
+      if (row !== WORD_ROW) continue;
+      c.font = '700 78px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'alphabetic';
+      const m = c.measureText(CAP_WORD);
+      const wide = Math.min(WIDE * 1.02, (W * 0.74) / m.width);
+      c.save();
+      c.translate(W / 2, y + S / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      c.scale(wide, 1);
+      c.fillText(CAP_WORD, 0, 0);
+      c.restore();
+    }
   }));
 }
 /** The all-over prints as tiling masks (white the cloth's colour, black its second tone) */
@@ -361,9 +384,27 @@ function stretchHead(g: THREE.BufferGeometry, s: readonly [number, number, numbe
 /** The mark a logo piece prints for an outfit (null: none there) */
 function markFor(of: LogoOf, o: Outfit): MarkId | null {
   if (of === 'top') return o.mark ?? null;
-  if (of === 'hat') return o.hatMark ?? 'diamond';
+  // (a hat carries the mark picked for it, or none: never the diamond, docs/hats-plan.md)
+  if (of === 'hat') return o.hatMark && o.hatMark !== 'diamond' ? o.hatMark : null;
+  if (of === 'word' || of === 'box') return null;
   if (of === 'shoe') return o.shoeMark ?? null;
   return (o.markAt === 'chest' && o.mark) || 'diamond';
+}
+/** A logo piece's geometry for an outfit, its uv pointed at what it prints (null: nothing there) */
+function printed(p: Piece, o: Outfit) {
+  const hat = markFor('hat', o);
+  // (the snapback's front: its word in a box, or the box alone round the hat's mark)
+  if (p.logo === 'word') return hat ? null : stripUV(p.geo, WORD_ROW);
+  if (p.logo === 'box') return hat ? stripUV(p.geo, BOX_ROW) : null;
+  const id = markFor(p.logo!, o);
+  return id ? atlasUV(p.geo, id) : null;
+}
+/** A copy of a strip with its uv pointed at one of the atlas's full-width rows */
+function stripUV(geo: THREE.BufferGeometry, row: number) {
+  const g = geo.clone();
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k), 1 - (row + 1 - uv.getY(k)) / ATLAS_ROWS);
+  return g;
 }
 /** A copy of a mark's square with its uv pointed at the mark's cell in the logo atlas (a little in from the edges) */
 function atlasUV(geo: THREE.BufferGeometry, id: MarkId) {
@@ -401,10 +442,11 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
     for (const src of it.pieces) {
       let p = src;
       // A mark: pointed at its cell in the logo atlas (or left off when there's none)
+      if (p.marked && !markFor(p.marked, o)) continue;
       if (p.logo) {
-        const id = markFor(p.logo, o);
-        if (!id) continue;
-        p = { ...p, geo: atlasUV(p.geo, id) };
+        const geo = printed(p, o);
+        if (!geo) continue;
+        p = { ...p, geo };
       }
       const color = colorOf(p, o);
       // Held things and anything else on a hand without weights of its own stay solid on the hand

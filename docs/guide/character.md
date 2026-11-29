@@ -362,6 +362,22 @@ keep it up to date when what it describes changes.
     point collar, pocket flaps, yoke seams and copper buttons. The hoodie is
     a heavyweight: deep ribbing, and on single figures felled seams
     (`sideSeams`, `dropSeam`) and metal-tipped cords (`aglets`).
+  - **The hats' remodel** (`docs/hats-plan.md`, a hat a phase, from the
+    owner's examples; single figures only, `q >= 2`: the crowd keeps its
+    light hats). Phase 1, the cap: `snapback()` builds the curved cap and
+    the backwards cap (`snapback(true)`, fitted to the head that way
+    round): a tall structured crown from its own grid (`crownPt()`: the
+    band `GAP` off the head and tipped, `bandY()`; no point inside the
+    head), the back's opening drawn in its columns (`colAt()`, `ARCH`),
+    its strap, seams, eyelets and button, a bent brim in two sheets (the
+    underside a shade darker) with a rolled edge, and on the front a box
+    bent to the panel (`boxAt()`) printing the cap's word (`logo: 'word'`,
+    `CAP_WORD`) or, round a picked mark, the box alone (`logo: 'box'`),
+    from the logo atlas's two strips (`WORD_ROW`, `BOX_ROW` in `marks.ts`;
+    `printed()` in `character.ts`). The hair goes on up under it
+    (`hair-capfill`). **No hat carries the diamond**: `hatMark` is a mark
+    or none (`HAT_MARK_IDS`), a patch is only worn with a mark (`marked`
+    on its piece), and the crowd's hats print nothing.
   - **Hats and bags** (`docs/wardrobe-plan.md` Phase 5): the fitted cap
     (`capFlat`: flat brim, the mark embroidered on the front) and the skully
     (`skully` on the beanie's colour). The bags over each top (`OVER`): the

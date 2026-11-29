@@ -87,6 +87,26 @@ for (const q of LEVELS) {
   });
 }
 
+/*
+ * No hat wears the diamond (docs/hats-plan.md Phase 1, the owner's call): none is drawn in the patch material (the
+ * diamond's own texture), the crowd's hats print nothing, and a single figure's hat prints only the mark picked for it;
+ * his cap (the snapback, either way round) carries its word in a box, or the box round that mark.
+ */
+for (const q of LEVELS) {
+  test(`accessories: no hat carries the diamond; the snapback its word in a box (detail ${q})`, () => {
+    for (const [id, extra] of HATS) {
+      const o = { ...PLAYER, ...extra };
+      const shown = q === 0 ? ({ fitted: 'cap', skully: 'beanie' } as Record<string, string>)[id] ?? id : id;
+      const it = items(q, true).find((i) => i.id === shown && i.when(o))!;
+      assert.ok(!it.pieces.some((p) => p.mat === 'patch'), `${id}: the diamond's patch`);
+      const prints = it.pieces.filter((p) => p.logo).map((p) => p.logo).sort();
+      if (q < 2) assert.deepEqual(prints, [], `${id}: the crowd's hats are plain`);
+      else if (id === 'cap' || id === 'capBack') assert.deepEqual(prints, ['box', 'hat', 'word'], `${id}: its word in a box, or the box round the hat's mark`);
+      else assert.ok(prints.every((l) => l === 'hat'), `${id}: only the hat's own mark`);
+    }
+  });
+}
+
 for (const q of [3, 2, 1, 0] as Detail[]) {
   test(`accessories: the retired pieces are gone from the wardrobe (detail ${q})`, () => {
     const ids = items(q, true).map((i) => i.id);
