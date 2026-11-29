@@ -28,7 +28,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [settings-plan](settings-plan.md) | Built in one go; sign-off |
 | [stability-plan](stability-plan.md) | Phases 1–6 built; 1–2 wait on the check on the owner's laptop |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b waits on the owner; 4 (polish) after |
-| [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) signed off 2026-11-29; 2 (the bucket hat) built, for sign-off; 3–5 wait on the owner's examples |
+| [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) and 2 (the bucket hat) signed off 2026-11-29, on the session's branch, not yet on main; 3–5 wait on the owner's examples |
 | [animation-plan](animation-plan.md) | Phases 3–4 built, for sign-off |
 | [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |
 | [highway-plan](highway-plan.md) | Phases 1–8 signed off; 9 (polish) waits |

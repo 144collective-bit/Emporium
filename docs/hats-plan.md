@@ -84,7 +84,7 @@ front; the crowd's caps lose the diamond and keep their shape.
   head inside the hair), `tests/merch.test.ts` (no hat's mark by default,
   a saved diamond cleaned to none, the atlas's two strips).
 
-## Phase 2: the bucket hat (built 29 November 2026; waits on the owner's sign-off)
+## Phase 2: the bucket hat (built and signed off, 29 November 2026; both fits kept, the owner's call)
 
 From the owner's second picture (a dark bucket hat pulled low over a
 mask). The owner's answers: low, as pictured; a seam only where the black
