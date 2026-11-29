@@ -302,7 +302,7 @@ site plan) and `section.webp` (the three towers in section).
    - **The market** (the owner's call, 2026-11-29): the Emporium's panel keeps the market hall until the arcade opens
      (Phase 5), so the economy and Getting started keep working; it goes then.
 
-   *Built (2026-11-29), for the owner's sign-off:*
+   *Built, signed off by the owner (2026-11-29), live.*
    - **Where everything stands, DOM-free** (complex.ts): `MAIN_PODIUM` (as the side ones, its grand front on the
      plaza), `TOWERS` (the main one centred on it, a 13 by 13 plate, 34 floors 1.6 apart, its roof about 59; the twins
      9 by 9, 22 floors, their roofs about 40, turning the other way), `towerFloorY()` and `towerTurn()`, `CROWN_H`,
@@ -328,7 +328,9 @@ site plan) and `section.webp` (the three towers in section).
      `DRONE_LOOPS`); the helicopter circles at 50, over the twins' crowns (airfield.ts `heli()`); the ambient drones'
      figure-eights over the hologram plaza and the second flock's lane south of the towers (life.ts); the bench's
      square view on the grand front.
-   - **Tests:** `tests/complex.test.ts` (the podiums, doors, towers, bridges, galleries, the drones' height).
+   - **Tests:** `tests/complex.test.ts` (the podiums, doors, towers, bridges, galleries, the drones' height); the snapshot
+     rewritten for the Emporium's door and the walk's start only.
+   - Shots: `docs/emporium-shots/phase-3-day.webp`, `phase-3-night.webp`.
 4. **The insides, walkable and empty:**
    - Every floor of all three towers: its floor, glass and core.
    - The lifts with the floor picker, the zones' stairs, the sky bridges.
