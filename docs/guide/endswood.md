@@ -160,6 +160,16 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   at the house's back wall, a `shed` in a back corner of about one in three (none where rows back onto each other at a
   bend). Drawn in `village3d.ts` `drawGround()`: the patio at every distance, the rest near only, not on phones. Not
   solid, as the alleys' back walls weren't.
+- **The village round the compound done up** (the owner's ask, 2026-11-29, `docs/village-plan.md`, all phases built):
+  the bungalows' and the semis' gardens laid to the land (`villageplots.ts`, DOM-free, drawing-only, lazy: `plots()`,
+  tested in `tests/villageplots.test.ts`): each home the land nearest its back wall on its side of every footpath, the
+  footpaths kept as alleys fenced `PLOT.alley` either side, a semi's garden `PLOT.semiRear` deep; `fences` (`wall`,
+  `fence`, `party`), `pillars`, `gates`, `posts` (one where fences meet), `patios`, `sheds`, `lines`, `trees`; `HOMES`,
+  `OBSTACLES`, `gapsOf()`, `ownerAt()`. Drawn with the garden kit (`gardenkit3d.ts`: `boardFence()`, `brickWall()`,
+  `pillar()`, `sideGate()`, `fencePost()`, `shed()`, `rotaryLine()`, `fruitTree()`) by council3d.ts `drawGardens()`, and
+  the terraces' fences (above) built with it too. The houses' detail (Phase 3): the bungalows' chimney, fascia,
+  downpipes, frames and sills, porch, step, garage ribs and bins; every house's back windows and back door; the
+  terraces' gutters. Not solid.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
