@@ -178,7 +178,7 @@ sets the order (rule 2).
   walkways, the airport's terminal decks, the Neon Mile's resort terraces,
   Crestmont's terraces and pool decks, Lot 9.
   - [x] Endswood's blocks (J1, parts 1 to 3)
-  - [ ] The Trenches
+  - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
   - [ ] Uptown and Uptown North
   - [ ] Westlake and the civic quarter
   - [ ] Starlight Mall and Palm Court
@@ -718,3 +718,9 @@ session.)
 - 2026-11-29, night 8 pass 5 (02:07): J2 (R2) found: the band between the estates' paving and the road is the block's
   own raised slab (world.ts draws `PLAN.slabs[i]`, the block grown by its walk, as one box at `SLAB`; the lot laid on
   it 0.4 inside the block). A drop needs that slab notched in the boot: to Waiting on the owner. R2's card to Needs you.
+- 2026-11-29, night 8 pass 6 (03:07): R1's sweep, The Trenches (the board's next Ready card, R2 waiting on the
+  owner). No raised decks there (the towers aren't walked into); the bare walked surfaces were the yards' paths from
+  the towers' doors (one flat colour) and the row houses' alleys: projects3d.ts lays each path in slabs (a joint about
+  every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
+  colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
+  755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
