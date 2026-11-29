@@ -241,7 +241,8 @@ sets the order (rule 2).
   - [x] Westlake and the civic quarter (2026-11-29: no drives off a street; the police yard's gate opens on the ring walk)
   - [x] Car parks and yards (2026-11-29: a dropped kerb at the Docks gate; the mall, Lot 9, the air base and the
         airport already meet their streets as roads; the stadium's gone)
-  - [ ] Everything else (a search of every entrance off a street)
+  - [x] Everything else (2026-11-29: a search of the code for every vehicle entrance off a street: the High Road's
+        petrol station, car wash and bus garage, dropped kerbs; the rest are the districts' above)
 
 #### R3. Empty open patch (the hunt, 2026-11-24)
 
@@ -798,3 +799,9 @@ session.)
   paving: the shot caught it). The Emporium is its own plan's (docs/emporium-plan.md). Lint, typecheck, `npm test` and
   `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the approach and a high walkway. Merged. **R1's
   sweep done** in every district listed.
+- 2026-11-29, night 9 pass 2 (23:07): R2's sweep, everything else. A search of the drawing for vehicle entrances off a
+  street outside the districts already done found the High Road's petrol station (Kestrel Fuel), car wash and bus
+  garage, each a forecourt behind a full kerb: highroad3d.ts lays a dropped kerb in pale stone over each frontage, in
+  pieces about a metre long each at the kerb found there (the street curves), the sidewalk unbroken. Lint, typecheck,
+  `npm test` and `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the car wash and the garage from the
+  street. Merged. **R2's sweep done.**
