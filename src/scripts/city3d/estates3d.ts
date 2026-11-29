@@ -19,9 +19,10 @@ import * as THREE from 'three';
 import { hip, tris } from './roofs3d';
 export { hip, tris };
 import { Batch, lit, neon, siteMat, toon } from './kit';
+import { WALK_W } from './layout';
 import { site } from './tilework';
 import { parkedCars, type CarId } from './cars';
-import { COURT_HALF, ESTATES, ESTATE_CARS, FOUNTAIN, GATE, HEDGE, ROOF_H, SLAB_Y, STOREY, fountainOf, hedgesOf, motorCourt, outOf, originOf, piersOf, rectToWorld, wallTop, type Estate, type EstateStyle, type Part } from './estates';
+import { COURT_HALF, ESTATES, ESTATE_CARS, FOUNTAIN, GATE, HEDGE, ROOF_H, SLAB_Y, STOREY, fountainOf, hedgesOf, motorCourt, outOf, originOf, piersOf, rectToWorld, toWorld, wallTop, type Estate, type EstateStyle, type Part } from './estates';
 import { CURTAIN, PAVING, TIMBER as SLATS, WATER, SPRAY, flat } from './mallkit';
 import { PIER, extrasOf, loggiaPiers } from './crestgardens';
 import { PLANT, SOIL } from './palette';
@@ -47,6 +48,8 @@ const SHUTTERS = [toon('#4f7a5a'), toon('#4f6f8f')];
 const HEDGE_GREEN = toon('#2f6a3a');
 const LOUNGER = toon('#f1ede2');
 const DARK = toon('#2a2a30');
+/** The sidewalk's joints where a drive crosses it (R2) */
+const JOINT = toon('#3d3858');
 const LAMP = neon('#ffe2a8', 0.2, 1.3);
 const BRASS = toon('#c9a54a');
 const GUTTER = toon('#2d2c33');
@@ -561,9 +564,55 @@ export function registerEstates(low: boolean, scene: THREE.Scene | null) {
       pave(rectToWorld(e, pu0 - 1.2, pv0 + 0.7, pu1 + 1.2, pv1 - 0.7), 0.006, PAVING);
       pave(rectToWorld(e, pu0, pv0, pu1, pv1), 0.014, poolOf(low));
       if (!low) pave(rectToWorld(e, pu0 + 0.2, pv1 + 0.3, pu1 - 0.2, pv1 + 0.36), 0.016, DARK);
+      crossing(p, e);
       p.build(into, { cast: false, receive: true });
     });
   }
   // The cars on the forecourts (the main thread's)
   if (scene) parkedCars(scene, SLAB_Y, ESTATE_CARS.map(([id, x, z, yaw, c]) => [id as CarId, x, z, yaw, c]));
+}
+
+/* ---------- Where the drive crosses the sidewalk (the improvement loop's R2, J2: Crestmont's estates) ---------- */
+
+/** How far back from the kerb the dropped kerb's ramp starts, its flares' length, the road's top it ends at */
+const DROP_BACK = 0.3;
+const FLARE = 0.5;
+const ROAD_TOP = 0.03;
+/** The sidewalk scored where the drive crosses it (its line runs on through), and a dropped kerb at the road: a stone
+ * apron from the sidewalk's top down to the road over the gate's width, a flare each side, ending at the kerb line */
+function crossing(b: Batch, e: Estate) {
+  const W = (u: number, v: number, y: number): number[] => {
+    const [x, z] = toWorld(e, u, v);
+    return [x, y, z];
+  };
+  const [u0, u1] = [e.hc - GATE.half, e.hc + GATE.half];
+  // (the sidewalk runs out from the lot's edge (v 0) to the kerb (v WALK_W))
+  for (const u of [u0, u1]) {
+    const [x0, z0, x1, z1] = rectToWorld(e, u - 0.02, 0, u + 0.02, WALK_W - DROP_BACK);
+    flat(b, x0, z0, x1, z1, SLAB_Y + 0.006, JOINT, 8);
+  }
+  const top = SLAB_Y + 0.004;
+  const [vb, vk] = [WALK_W - DROP_BACK, WALK_W];
+  // (the ramp, then each flare: a triangle from the ramp's side down the kerb's edge, rising to the sidewalk's top)
+  const quads: number[][][] = [
+    [W(u0, vb, top), W(u1, vb, top), W(u1, vk, ROAD_TOP), W(u0, vk, ROAD_TOP)],
+    [W(u0 - FLARE, vb, top), W(u0, vb, top), W(u0, vk, ROAD_TOP), W(u0 - FLARE, vk, top)],
+    [W(u1, vb, top), W(u1 + FLARE, vb, top), W(u1 + FLARE, vk, top), W(u1, vk, ROAD_TOP)],
+  ];
+  const pos: number[] = [];
+  for (const [a, c, d, f] of quads) pos.push(...a, ...c, ...d, ...a, ...d, ...f);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  // (the frame may be mirrored: face both ways)
+  const back = g.clone();
+  const p2 = back.getAttribute('position');
+  for (let i = 0; i < p2.count; i += 3) {
+    const [ax, ay, az] = [p2.getX(i), p2.getY(i), p2.getZ(i)];
+    p2.setXYZ(i, p2.getX(i + 2), p2.getY(i + 2), p2.getZ(i + 2));
+    p2.setXYZ(i + 2, ax, ay, az);
+  }
+  back.computeVertexNormals();
+  b.add(g, PAVING);
+  b.add(back, PAVING);
 }
