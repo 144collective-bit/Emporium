@@ -134,6 +134,9 @@ it and has been retired completely. Build only on what's here.
   cul-de-sac and crescent ends in a footpath through to the next street or
   green, every row of terraces has a back alley and a ginnel through long
   rows; cut-throughs are for walking and bikes, bollards at each end.
+  The owner's exception (2026-11-29): Sunridge's courts' block is walled
+  gardens (`docs/suburb-plan.md` Phase 8), so its cul-de-sacs have no
+  footpath through; don't put the greens' paths back.
 - **Nothing threatening, and nothing in the city attacks you.** Targets are
   the dummies and the drones only; the crowd is never a target; there's no
   player health outside the Fight Club's ring.

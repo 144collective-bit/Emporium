@@ -526,7 +526,10 @@ session.)
   end; the lot's house goes; the snapshot's lots updated on your say), then the trees in groups and a bench;
   (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
   **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
-  no lot taken.** Built that way (`sungreens.ts`).
+  no lot taken.** Built that way (`sungreens.ts`). **Taken out (2026-11-29, the owner's call):** Sunridge's
+  Phase 8 (`docs/suburb-plan.md`, PR #224 revived) walls the courts' block's land in as gardens; the owner chose
+  the gardens over the greens, so no footpath through there (an exception to the rule, noted in CLAUDE.md). Don't
+  rebuild J12.
 - **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
   (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
   you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
