@@ -1,5 +1,7 @@
 # The village round Degen's compound, done up (a plan)
 
+> **Signed off (2026-11-29):** the owner's call to merge it, every phase and the later calls built. Left over below.
+
 The owner's ask (2026-11-29): "run a set of improvements over the village around Degen's compound. The buildings need
 more detail and the garden fences need building. Ensure to use the space properly and maintain access alleyways."
 
