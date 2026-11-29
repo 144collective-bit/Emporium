@@ -182,7 +182,8 @@ sets the order (rule 2).
   - [x] Uptown and Uptown North (2026-11-29: the sky deck; the plaza and Uptown North's square and walks are
         granite already, the roof terraces not walked)
   - [x] Westlake and the civic quarter (2026-11-29: no drives off a street; the police yard's gate opens on the ring walk)
-  - [ ] Starlight Mall and Palm Court
+  - [x] Starlight Mall and Palm Court (2026-11-29: the multi-storey's top deck, the hunt's H4 with it; the floors
+        inside and the paving outside are textured already)
   - [ ] The Docks
   - [ ] The airport
   - [ ] The Neon Mile
@@ -771,3 +772,8 @@ session.)
   podium's top, one flat dark stone) and the courthouse's: cityhall3d.ts `flagstones()` lays each in flags about 0.9 m
   square, the joints near only, used by flank3d.ts for the courthouse. Lint, typecheck, `npm test` and `test:wide` 2451
   of 2451, bootJs 756.8 KB, texFull 4284.3. Shots: both porticos. Merged. The mall next.
+- 2026-11-29, a run by day, pass 8: R1's sweep, Starlight Mall and Palm Court, and the hunt's H4 with it. The floors
+  inside (mallkit.ts `FLOOR`) and the paving outside are textured already; the bare one was the multi-storey's top deck,
+  one beige slab: mall3d.ts `multiStorey()` lays an asphalt wearing course in its barrier, the bays' lines as the
+  ground's, a steel cap on the barrier and two lamp posts down its middle (lines and posts near only). Lint, typecheck,
+  `npm test` and `test:wide` 2451 of 2451, bootJs 756.8 KB, texFull 4284.3. Shot: the deck from above. Merged.

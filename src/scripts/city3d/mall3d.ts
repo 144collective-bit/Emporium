@@ -105,7 +105,7 @@ import { registerLink } from './malllink3d';
 import { registerCourt } from './courtinside3d';
 import { ANCHOR_PLANT, HALL_PLANT } from './mallroofs';
 import { registerRoofs } from './mallroofs3d';
-import { COVER } from './palette';
+import { COVER, ROAD } from './palette';
 
 export const SELF = import.meta.url;
 
@@ -655,6 +655,8 @@ function carPark(b: Batch, x0: number, x1: number, low: boolean) {
   }
 }
 
+/** The multi-storey's top deck's wearing course (R1, H4) */
+const DECK_TOP = toon(ROAD.asphalt);
 function multiStorey(b: Batch) {
   const [x0, z0, x1, z1] = MSCP.rect;
   const { deck, decks } = MSCP;
@@ -677,6 +679,22 @@ function multiStorey(b: Batch) {
       if (z < z1 - 3.4) face(b, PERF, x0, z, x0, z + 2.4, ya, yb, NX, 0.2);
     }
   }
+  // (the improvement loop's R1 sweep, the mall, and the hunt's H4: the top deck no longer a bare beige slab: an
+  // asphalt wearing course inside the barrier, its bays' lines as the ground's, a steel cap on the barrier, two lamp
+  // posts down its middle; the lines and posts near only)
+  box(b, x0 + 0.12, top, z0 + 0.12, x1 - 0.12, top + 0.006, z1 - 0.12, DECK_TOP);
+  box(b, x0 - 0.03, top + 0.9, z0 - 0.03, x1 + 0.03, top + 0.95, z0 + 0.15, STEEL);
+  box(b, x0 - 0.03, top + 0.9, z1 - 0.15, x1 + 0.03, top + 0.95, z1 + 0.03, STEEL);
+  box(b, x0 - 0.03, top + 0.9, z0 + 0.15, x0 + 0.15, top + 0.95, z1 - 0.15, STEEL);
+  box(b, x1 - 0.15, top + 0.9, z0 + 0.15, x1 + 0.03, top + 0.95, z1 - 0.15, STEEL);
+  b.detail(() => {
+    for (const x of [x0 + 0.4, x1 - 4.4]) for (let z = z0 + 0.7; z < z1 - 3.4; z += BAY.w) box(b, x, top + 0.006, z, x + 4, top + 0.012, z + 0.08, PAINT);
+    const mx = (x0 + x1) / 2;
+    for (const z of [z0 + (z1 - z0) / 3, z0 + (2 * (z1 - z0)) / 3]) {
+      box(b, mx - 0.06, top, z - 0.06, mx + 0.06, top + 3.2, z + 0.06, STEEL);
+      box(b, mx - 0.5, top + 3.2, z - 0.12, mx + 0.5, top + 3.3, z + 0.12, CHARCOAL);
+    }
+  });
   // The stair and lift core, glazed, the P sign on it
   const [cx0, cz0, cx1, cz1] = [x0 - 0.3, z1 - 3.2, x0 + 2.4, z1 - 0.2];
   box(b, cx0, Y, cz0, cx1, top + 1.4, cz1, CHARCOAL);
