@@ -144,10 +144,13 @@ keep it up to date when what it describes changes.
   their own height, the water; and that every road of Port Meridian holds
   a car along its whole length.
 - `tests/maplandmarks.test.ts` holds Meridian Spire (its stages stepping
-  in, its drive clear of every solid, a lap of it driven untouched) and
+  in, its drive clear of every solid, a lap of it driven untouched),
   the street lamps (at the kerbs, none in a tunnel, clear of the
   crossings), the roundabouts' monuments (each in the middle of its
   island, clear of the ring's road) and the traffic lights (where avenues
   meet, on the pavement, a stop line with each).
+- `tests/meridian.test.ts` also holds R3: each slip road's two ends, how
+  square it lands, what it passes over, the channel's two ways in and
+  their trench, and that every level is reached by road.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

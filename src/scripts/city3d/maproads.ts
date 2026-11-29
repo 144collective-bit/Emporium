@@ -225,19 +225,6 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
   const air = lines.map((l, i) =>
     l.pts.map((p, k) => k > 0 && !under[i][k] && l.street.kind !== 'channel' && (Math.max(l.rise[k], l.rise[k - 1]) + dug.cut(p[0], p[1]) > AIR || (wet(p[0], p[1]) && l.rise[k] > -0.4)))
   );
-  /** The piers under what's in the air: where each stands, the ground at its foot and the slab's underside at its top */
-  const piers: { x: number; z: number; foot: number; top: number }[] = [];
-  lines.forEach((l, i) => {
-    let next = DECK.piers / 2;
-    for (let k = 1; k < l.pts.length; k++)
-      for (; next <= l.at[k]; next += DECK.piers) {
-        const [x, z] = l.pts[k];
-        if (!air[i][k] || wet(x, z)) continue;
-        const foot = dug.ground(x, z);
-        const top = groundAt(map, x, z) + l.rise[k] - DECK.slab;
-        if (top - foot > 1.2) piers.push({ x, z, foot, top });
-      }
-  });
   const junctions = junctionsOf(lines);
   const meets: number[][] = lines.map(() => []);
   for (const j of junctions) {
@@ -282,6 +269,21 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
     }
     return out.sort((a, b) => b.y - a.y);
   };
+  /** The piers under what's in the air: where each stands, the ground at its foot and the slab's underside at its top */
+  const piers: { x: number; z: number; foot: number; top: number }[] = [];
+  lines.forEach((l, i) => {
+    let next = DECK.piers / 2;
+    for (let k = 1; k < l.pts.length; k++)
+      for (; next <= l.at[k]; next += DECK.piers) {
+        const [x, z] = l.pts[k];
+        if (!air[i][k] || wet(x, z)) continue;
+        // (never in a road that passes below: the pier is left out, and the deck spans it)
+        if (at(x, z, DECK.pier).some((s) => s.line !== i && s.rise < l.rise[k] - 2)) continue;
+        const foot = dug.ground(x, z);
+        const top = groundAt(map, x, z) + l.rise[k] - DECK.slab;
+        if (top - foot > 1.2) piers.push({ x, z, foot, top });
+      }
+  });
   return { lines, junctions, marks, meets, at, under, air, piers, wet, ground: dug.ground, cut: dug.cut, land: (x: number, z: number) => groundAt(map, x, z) };
 }
 export type Roads = ReturnType<typeof roadsOf>;
@@ -432,7 +434,8 @@ export function junctionKit(roads: Pick<Roads, 'lines' | 'junctions'>): { corner
       const nt = perp(pt.dir);
       const st = Math.sign(nt[0] * ue[0] + nt[1] * ue[1]) || 1;
       const kerbT: Pt = [pt.p[0] + nt[0] * st * (wt / 2), pt.p[1] + nt[1] * st * (wt / 2)];
-      if (walks)
+      // (a slip road has no pavement of its own: where it lands, the road it joins still rounds its kerb to it)
+      if (walks || (E.street.kind === 'slip' && PROFILE[roads.lines[it].street.kind].walk > 0))
         for (const s of [-1, 1]) {
           const kerbE: Pt = [pe.p[0] + ne[0] * s * (we / 2), pe.p[1] + ne[1] * s * (we / 2)];
           const along = Math.sign(pt.dir[0] * ne[0] * s + pt.dir[1] * ne[1] * s) || 1;

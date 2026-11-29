@@ -241,6 +241,52 @@ const RAILWAYS = [street('north-line', 'rail', 1, RAIL_NORTH), street('south-lin
 const SKYWAY_LINE: P[] = [snapTo([curveOf(RING_EAST)], [96, -390]), [60, -320], [20, -240], [-10, -160], [26, -80], [64, -10], [40, 70], [34, 150], [74, 232], [122, 300], [166, 352], snapTo([curveOf(RING_EAST)], [202, 386])];
 const SKY = [street('skyway', 'motorway', 1, SKYWAY_LINE)];
 
+/* ---------- The slip roads and the ways into the channel (R3: every level reached from the streets) ---------- */
+
+const [SKY_LINE, EAST_DECK] = [curveOf(SKYWAY_LINE), curveOf(RING_EAST)];
+/**
+ * A slip road: off a deck at its head, down to a ground road at its foot, which it meets square. Each was found by
+ * searching the finished street plan for a way down that passes over nothing while it's low and lands a block from
+ * any junction (tests/meridian.test.ts holds them to that), so the small streets were left as they are.
+ */
+/** A point `back` tiles out from `foot` on a road's line, square to the road, on the side `from` is */
+function squareTo(road: P[], foot: P, from: P, back: number): P {
+  let best = 1;
+  for (let i = 1; i < road.length; i++) if (offLines([[road[i - 1], road[i]]], foot) < offLines([[road[best - 1], road[best]]], foot)) best = i;
+  const [a, b] = [road[best - 1], road[best]];
+  const len = dist(a, b) || 1;
+  const n: P = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+  const side = Math.sign(n[0] * (from[0] - foot[0]) + n[1] * (from[1] - foot[1])) || 1;
+  return [r1(foot[0] + n[0] * side * back), r1(foot[1] + n[1] * side * back)];
+}
+const slip = (id: string, deck: P[], ground: P[], pts: P[]): Raw => {
+  const foot = snapTo([ground], pts[pts.length - 1]);
+  // (its last stretch square to the road it meets)
+  return ramp(id, 'slip', 1, 0, [snapTo([deck], pts[0]), ...pts.slice(1, -1), squareTo(ground, foot, pts[pts.length - 2], 12), foot]);
+};
+/** A way into the channel: off a ground road, down a cut in the bank, onto the channel's floor */
+const dive = (id: string, ground: P[], pts: P[]): Raw => {
+  const head = snapTo([ground], pts[0]);
+  return ramp(id, 'slip', 0, -1, [head, squareTo(ground, head, pts[1], 12), ...pts.slice(1)]);
+};
+const QUAY_NORTH_LINE = curveOf(QUAY_NORTH);
+export const SLIPS: Raw[] = [
+  // Off the sky road: at its north end, a pair either side where it crosses the Great Curve, a pair in the south
+  slip('sky-off-north', SKY_LINE, curveOf(NORTH_EAST), [[73.2, -345.9], [75.7, -328.9], [111.3, -296.7], [121.2, -286.8]]),
+  slip('sky-off-curve-east', SKY_LINE, GREAT_LINE, [[52.5, -39.2], [53.4, -56.4], [55.3, -104.4], [56.6, -122.5]]),
+  slip('sky-off-curve-west', SKY_LINE, GREAT_LINE, [[32.2, -69], [16.3, -75.4], [-50.3, -102.9], [-59, -117.6]]),
+  slip('sky-off-south-west', SKY_LINE, EAST_LINE, [[39.7, 168.5], [35.3, 185.1], [1.7, 234.8], [-0.7, 248.3]]),
+  slip('sky-off-south-east', SKY_LINE, EAST_LINE, [[114.9, 290.8], [114.4, 273.6], [91.5, 218.1], [85.6, 206.3]]),
+  // Off the motorway's deck, down to the port and the harbour's front
+  slip('ring-off-north-port', EAST_DECK, QUAY_NORTH_LINE, [[285.4, -259.6], [274.4, -272.8], [222.8, -303.4], [212.3, -306.8]]),
+  slip('ring-off-channel', EAST_DECK, QUAY_NORTH_LINE, [[287.3, -157.7], [276.6, -144.3], [229.6, -134.5], [217.2, -134.4]]),
+  slip('ring-off-harbour', EAST_DECK, curveOf(FRONT), [[286.8, 142.1], [275.8, 128.9], [234.6, 104.3], [219.5, 101.5]]),
+  slip('ring-off-south-port', EAST_DECK, curveOf(WHARF_SOUTH), [[286.2, 273.8], [274.5, 286.5], [234.3, 331], [228.9, 340.5]]),
+  // Into the channel, off the Great Curve: one near its head, one near its mouth
+  dive('channel-in-west', GREAT_LINE, [[98.2, -116.8], [102.5, -143.6], [90, -159], [75.9, -168.3]]),
+  dive('channel-in-east', GREAT_LINE, [[178.5, -99.5], [183.2, -127.5], [198.8, -137.4], [214.6, -138.7]]),
+];
+
 /* ---------- Parks and plazas: the map's green blocks ---------- */
 
 const ZONES: { id: string; use: string; poly: P[] }[] = [
@@ -581,7 +627,8 @@ export const portMeridian = (): CityMap => {
       // The river: in from the hills and across the north, as far as its channel
       { id: 'river', kind: 'river', poly: widened(RIVER_LINE, RIVER_W) },
     ],
-    streets: [...hand, ...grown],
+    // (the slip roads last: they were fitted to the streets as grown, and no street grows from one)
+    streets: [...hand, ...grown, ...SLIPS],
     zones: ZONES,
     districts: DISTRICTS,
     places: [

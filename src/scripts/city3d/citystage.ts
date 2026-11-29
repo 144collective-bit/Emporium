@@ -253,6 +253,20 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const loop = isLoop(own);
     const road = band(laid, -span / 2, span / 2, 0);
     if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : kind === 'rail' ? edge : asphalt);
+    // Open where another road's carriageway passes at this height (a road that only ends there, or carries on from
+    // this one's own end, doesn't open it): a pavement is cut back there, and a deck's barrier left out
+    const openAt = (off: number) => (i: number) => {
+      const d = (line.at[i] + line.at[i - 1]) / 2;
+      if (!roads.meets[n].some((m) => Math.abs(m - d) < FINE.near + 4)) return true;
+      const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * off;
+      const z = (line.pts[i][1] + line.pts[i - 1][1]) / 2 + laid.across[i][1] * off;
+      const rise = (line.rise[i] + line.rise[i - 1]) / 2;
+      return !roads.at(x, z, CORNER_R).some((s) => {
+        if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > STREET_WIDTH[s.kind] / 2 + CORNER_R * 0.92) return false;
+        const o = roads.lines[s.line];
+        return isLoop(o) || (s.along > 0.4 && s.along < o.length - 0.4);
+      });
+    };
     if (prof.walk) {
       // A loop's middle (a roundabout's island side): no pavement there
       const mid: Pt = [own.pts.reduce((a, p) => a + p[0], 0) / own.pts.length, own.pts.reduce((a, p) => a + p[1], 0) / own.pts.length];
@@ -260,21 +274,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
         const out = side * (w / 2 + prof.walk / 2);
         const inner = loop && Math.hypot(line.pts[0][0] + laid.across[0][0] * out - mid[0], line.pts[0][1] + laid.across[0][1] * out - mid[1]) < Math.hypot(line.pts[0][0] - mid[0], line.pts[0][1] - mid[1]);
         if (inner) continue;
-        // Cut back where another road's carriageway passes at this height (a road that only ends there, or carries
-        // on from this one's own end, doesn't cut it). The pavement is laid in two strips, the kerb's and the
-        // back's, each cut on its own, so the cut follows a roundabout's curve or a road that meets at a slant
-        const openAt = (off: number) => (i: number) => {
-          const d = (line.at[i] + line.at[i - 1]) / 2;
-          if (!roads.meets[n].some((m) => Math.abs(m - d) < FINE.near + 4)) return true;
-          const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * off;
-          const z = (line.pts[i][1] + line.pts[i - 1][1]) / 2 + laid.across[i][1] * off;
-          const rise = (line.rise[i] + line.rise[i - 1]) / 2;
-          return !roads.at(x, z, CORNER_R).some((s) => {
-            if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > STREET_WIDTH[s.kind] / 2 + CORNER_R * 0.92) return false;
-            const o = roads.lines[s.line];
-            return isLoop(o) || (s.along > 0.4 && s.along < o.length - 0.4);
-          });
-        };
+        // The pavement is laid in two strips, the kerb's and the back's, each cut on its own, so the cut follows a
+        // roundabout's curve or a road that meets at a slant
         for (const [from, to] of [
           [w / 2, w / 2 + prof.walk / 2],
           [w / 2 + prof.walk / 2, span / 2],
@@ -286,7 +287,11 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     }
     const slab = band(laid, -span / 2 - 0.25, span / 2 + 0.25, -DECK.slab, air);
     if (slab) b.add(slab, edge);
-    for (const side of [-1, 1]) wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, air);
+    for (const side of [-1, 1]) {
+      // (no barrier across a slip road's mouth, or across the deck a slip road leaves)
+      const clear = openAt(side * (span / 2 + 0.1));
+      wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i));
+    }
     const roof = band(laid, -span / 2 - 0.3, span / 2 + 0.3, TUNNEL_H, under, true);
     if (roof) {
       b.add(roof, tube);

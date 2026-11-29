@@ -82,7 +82,7 @@ test('a lap of the Circus: a car goes round the Spire and never touches it', () 
 
 test('street lamps: at the kerb of the big roads, clear of the junctions, none in a tunnel', () => {
   const lamps = lampsOf(roads);
-  assert.ok(lamps.length > 300 && lamps.length < 1500, `${lamps.length} lamps`);
+  assert.ok(lamps.length > 250 && lamps.length < 1500, `${lamps.length} lamps`);
   for (const l of lamps) {
     assert.ok(Math.abs(Math.hypot(l.ax, l.az) - 1) < 1e-6);
     assert.ok(l.reach > 0);

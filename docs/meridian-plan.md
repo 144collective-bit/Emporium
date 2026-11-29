@@ -366,7 +366,7 @@ What the rework must get right (the faults in the first plan):
 Its phases, each signed off: **R1** the new plan on the plan view (the
 land, the river, the rings, spokes, hubs, sky roads, railway, parks), with
 tests that hold the spacing and the joins; **R2** real junctions and
-roundabouts drawn, lanes marked; **R3** slip roads and spirals; **R4**
+roundabouts drawn, lanes marked; **R3** slip roads and spirals (built 2026-11-29, without the spirals); **R4**
 driven and tuned. The first plan and Phase 2's roads stand until R1 is
 signed off.
 
@@ -531,6 +531,40 @@ middle, then R3.
   tapers, lit bands, a red tip) and **The Great Lantern** on Lantern Circus
   (four legs, a cage with a small lit core, a roof with lit eaves). Both
   are far under the Spire; a car runs into their plinths.
+
+## As built (R3, every level reached, 2026-11-29)
+
+- **A new street kind, `slip`** (citymap.ts: 3.6 wide, one lane, no
+  pavement, no centre line; the map creator has it as "Slip road").
+- **Nine slip roads** (`SLIPS` in the map; each a ramp from a deck's level
+  to the ground): five off the sky road (`sky-off-north`, a pair either
+  side where it crosses the Great Curve, a pair onto the East Road in the
+  south) and four off the motorway's deck (`ring-off-north-port`,
+  `ring-off-channel`, `ring-off-harbour`, `ring-off-south-port`). Each
+  leaves its deck at a T, stays up until it's clear, comes down over its
+  last `RAMP_RUN` and meets a street or an avenue square, a block from the
+  next junction.
+- **Two ways into the channel** (`channel-in-west`, `channel-in-east`):
+  off the Great Curve, down a trench cut in the bank, onto the channel's
+  floor, one near its head and one near its mouth.
+- **How they were placed**: the finished street plan was searched for ways
+  down that pass over nothing while they're low, keep out of parks and
+  water and land clear of junctions, so **no existing street moved**; the
+  chosen lines are written in the map by hand and tests hold them to those
+  rules. Slips are laid after the grown streets and nothing grows from one.
+- **Rules and drawing**: a slip gives way where it lands, not where it
+  leaves a deck; the road it lands on rounds its kerb to it; a deck's
+  barrier is left out across a slip's mouth; a pier never stands in a road
+  that passes below (the deck spans it).
+- **Tests**: every road is joined to the rest by junctions at its own
+  height (Arrivals to the sky road, the motorway's deck and the channel's
+  floor); each slip's ends, squareness, clearance and spacing; the channel
+  ramps' trench; the drive test runs every new ramp's whole length.
+
+**Not built, to ask**: spiral ramps at the hubs (the sky road passes none
+of them, so a spiral would need the sky road moved or a branch built to
+it); a way into the channel from the north bank (no clear line was found
+without moving streets); one-way arrows and signs on the slips.
 
 ## Still to ask
 

@@ -48,8 +48,8 @@ test('Port Meridian: the sky roads stay up, the motorway comes down to the groun
     assert.equal(line(id).rise.at(-1), 0);
   }
   const ramps = roads.lines.filter((l) => l.street.to !== undefined);
-  // (the motorway's two ways down, until the slip roads are built: R3)
-  assert.ok(ramps.length >= 2);
+  // (the motorway's two ways down, the slip roads, the two ways into the channel)
+  assert.ok(ramps.length >= 12);
   for (const r of ramps) {
     assert.ok(steepest(r) < 0.42, `${r.street.id} climbs ${steepest(r).toFixed(2)}`);
     assert.ok(r.length > 24, `${r.street.id} is long enough to be a ramp`);
@@ -63,14 +63,17 @@ test('junctions: where streets meet at the same height, never under a sky road o
   assert.ok(roads.junctions.length > 100, `a city has many junctions (${roads.junctions.length})`);
   const id = (i: number) => roads.lines[i].street.id;
   const pair = (j: { a: number; b: number }) => [id(j.a), id(j.b)];
-  // The sky road meets the motorway's deck at each end, and nothing on the ground
+  // The sky road meets the motorway's deck at each end and its own slip roads, and nothing on the ground
   const sky = roads.junctions.filter((j) => pair(j).includes('skyway'));
   assert.ok(sky.length >= 2);
-  assert.ok(sky.every((j) => pair(j).every((s) => s === 'skyway' || s.startsWith('ring-'))));
+  assert.ok(sky.every((j) => pair(j).every((s) => s === 'skyway' || s.startsWith('ring-') || s.startsWith('sky-off-'))));
+  assert.ok(sky.every((j) => j.rise === DECK_Y), 'all of them up on the deck');
   // The railways meet nothing
   assert.ok(!roads.junctions.some((j) => pair(j).some((s) => s.endsWith('-line'))));
-  // Ground streets bridge the channel: it meets nothing either, until its ramps are built
-  assert.ok(!roads.junctions.some((j) => pair(j).includes('channel')));
+  // Ground streets bridge the channel: it meets nothing but its own two ways in, on its floor
+  const wet = roads.junctions.filter((j) => pair(j).includes('channel'));
+  assert.equal(wet.length, 2);
+  assert.ok(wet.every((j) => pair(j).some((s) => s.startsWith('channel-in-')) && Math.abs(j.rise + SUNK_Y) < 0.01));
   // Every ramp joins a road at each end
   for (const l of roads.lines)
     if (l.street.to !== undefined) {
@@ -114,8 +117,8 @@ test('the road under a point: every level at once, the highest first', () => {
     const p = pointAt(sky, d).p;
     const under = roads.at(p[0], p[1]);
     assert.ok(under.every((s) => s.kind !== 'rail'));
-    // (where it joins the motorway, the two are level: that's a junction, not a stack)
-    if (under.length > 1 && under.every((s) => !s.id.startsWith('ring-'))) {
+    // (where it joins the motorway, or a slip road leaves it, the two are level: that's a junction, not a stack)
+    if (under.length > 1 && under.every((s) => !s.id.startsWith('ring-') && !s.id.startsWith('sky-off-'))) {
       assert.equal(under[0].id, 'skyway');
       assert.ok(under[1].y < under[0].y - 5);
       stacked++;

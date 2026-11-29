@@ -6,10 +6,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BANK, DISTRICT_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, curveOf, districtAt, groundAt, groundOf, inMap, inPoly, inWater, lengthOf, shoreOf, type CityMap, type Pt } from '../src/scripts/city3d/citymap';
-import { CENTRE, CIRCUS_R, DOCK, GROW, HUBS, PORT_MERIDIAN, ROW, RULES, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
+import { CENTRE, CIRCUS_R, DOCK, GROW, HUBS, PORT_MERIDIAN, ROW, RULES, SLIPS, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { cityAsked, cityOf, destinations } from '../src/scripts/city3d/cities';
 import { nearestOn } from '../src/scripts/city3d/mapedit';
-import { roadsOf } from '../src/scripts/city3d/maproads';
+import { TUNNEL_H, isLoop, nearestAlong, pointAt, roadsOf } from '../src/scripts/city3d/maproads';
+import { DECK_Y, RAMP_RUN } from '../src/scripts/city3d/citymap';
 import { SPIRE } from '../src/scripts/city3d/maplandmarks';
 
 const map: CityMap = portMeridian();
@@ -459,4 +460,97 @@ test('the map file: a channel is always sunk, and the old two-level files still 
   assert.equal(d.districts.length, 1);
   assert.equal(d.districts[0].kind, 'oldtown');
   assert.equal(d.districts[0].name, 'iRow/i');
+});
+
+/* ---------- R3: the slip roads and the ways into the channel ---------- */
+
+const net = roadsOf(map);
+const netLine = (id: string) => net.lines.find((l) => l.street.id === id)!;
+const slips = SLIPS.filter((s) => s.level === 1).map((s) => netLine(s.id));
+const dives = SLIPS.filter((s) => s.level === 0).map((s) => netLine(s.id));
+
+test('slip roads: off the sky road and the motorway\'s deck, each down to a ground road it meets square', () => {
+  assert.ok(slips.filter((l) => l.street.id.startsWith('sky-off-')).length >= 4, 'the sky road has ways down along its length');
+  assert.ok(slips.filter((l) => l.street.id.startsWith('ring-off-')).length >= 3, 'the motorway\'s deck has ways down to the port');
+  for (const l of slips) {
+    const id = l.street.id;
+    assert.equal(l.street.kind, 'slip');
+    assert.equal(l.rise[0], DECK_Y, `${id} leaves at the deck's height`);
+    assert.equal(l.rise.at(-1), 0, `${id} lands on the ground`);
+    assert.ok(l.length > RAMP_RUN + 24, `${id} is clear of the deck before it comes down (${l.length.toFixed(0)})`);
+    assert.ok(l.length < 160);
+    const i = net.lines.indexOf(l);
+    // Its head is on a deck (the sky road or the motorway's), its foot on a ground road with pavements
+    const head = net.junctions.filter((j) => (j.a === i || j.b === i) && Math.abs(j.rise - DECK_Y) < 0.01).map((j) => net.lines[j.a === i ? j.b : j.a]);
+    assert.ok(head.some((o) => o.street.kind === 'motorway' && o.street.level === 1), `${id} leaves a deck`);
+    const foot = net.junctions.filter((j) => (j.a === i || j.b === i) && Math.abs(j.rise) < 0.01);
+    assert.equal(foot.length, 1, `${id} lands on one road`);
+    const T = net.lines[foot[0].a === i ? foot[0].b : foot[0].a];
+    const dT = foot[0].a === i ? foot[0].db : foot[0].da;
+    assert.ok(T.street.level === 0 && T.street.to === undefined && !isLoop(T) && ['avenue', 'street'].includes(T.street.kind), `${id} lands on a street or an avenue`);
+    // Square to it, and a block from the next junction along it
+    const [e, t] = [pointAt(l, l.length - 1).dir, pointAt(T, dT).dir];
+    assert.ok(Math.abs(e[0] * t[0] + e[1] * t[1]) < 0.4, `${id} meets ${T.street.id} near square`);
+    const ti = net.lines.indexOf(T);
+    for (const m of net.meets[ti]) assert.ok(Math.abs(m - dT) < 1 || Math.abs(m - dT) > 11, `${id} lands ${Math.abs(m - dT).toFixed(1)} from a junction on ${T.street.id}`);
+  }
+});
+
+test('slip roads: nothing in the way: no road under one where it\'s low, no water, no park, no pier in a road', () => {
+  for (const l of [...slips, ...dives]) {
+    const id = l.street.id;
+    const i = net.lines.indexOf(l);
+    const mine = new Set(net.junctions.filter((j) => j.a === i || j.b === i).map((j) => (j.a === i ? j.b : j.a)));
+    for (let k = 0; k < l.pts.length; k++) {
+      const p = l.pts[k];
+      assert.ok(!map.zones.some((z) => inPoly(z.poly, p)), `${id} keeps out of the parks`);
+      if (l.rise[k] < 1) assert.ok(!net.wet(p[0], p[1]), `${id} is dry where it's on the ground`);
+      for (const s of net.at(p[0], p[1], 1)) {
+        // (the roads it joins, at its two ends; the channel, whose floor a way in comes down onto)
+        if (s.line === i || (mine.has(s.line) && (l.at[k] < 30 || l.at[k] > l.length - 12)) || s.kind === 'channel') continue;
+        assert.ok(Math.abs(s.rise - l.rise[k]) > TUNNEL_H + 0.6, `${id} passes ${Math.abs(s.rise - l.rise[k]).toFixed(1)} over ${s.id} at ${p.map((v) => v.toFixed(0))}`);
+      }
+    }
+  }
+  // No pier of any deck stands in a road that passes below it
+  for (const pier of net.piers) for (const s of net.at(pier.x, pier.z)) assert.ok(s.y > pier.top - 1 || s.off > STREET_WIDTH[s.kind] / 2, `a pier at ${pier.x.toFixed(0)}, ${pier.z.toFixed(0)} stands in ${s.id}`);
+});
+
+test('the channel: two ways in off the Great Curve, each down a cut in the bank onto its floor', () => {
+  assert.equal(dives.length, 2);
+  const channel = netLine('channel');
+  const along: number[] = [];
+  for (const l of dives) {
+    assert.equal(l.rise[0], 0);
+    assert.equal(l.rise.at(-1), -SUNK_Y);
+    assert.ok(l.length > RAMP_RUN + 10, `${l.street.id} has room to come down`);
+    const end = l.pts[l.pts.length - 1];
+    const n = nearestAlong(channel, end[0], end[1]);
+    assert.ok(n.off < STREET_WIDTH.channel / 2 - 2, `${l.street.id} ends on the channel's floor`);
+    along.push(n.d);
+    // The ground is cut for it: where it's below the land, the ground is at the road's own height (a trench, not a tunnel)
+    const i = net.lines.indexOf(l);
+    assert.ok(net.under[i].every((u) => !u), `${l.street.id} is open to the sky`);
+    const mid = pointAt(l, l.length - RAMP_RUN / 2);
+    assert.ok(Math.abs(net.ground(mid.p[0], mid.p[1]) - (net.land(mid.p[0], mid.p[1]) + mid.rise)) < 0.6, 'a trench as deep as the road');
+    // It leaves the Great Curve
+    const head = net.junctions.filter((j) => (j.a === i || j.b === i) && Math.abs(j.rise) < 0.01).map((j) => net.lines[j.a === i ? j.b : j.a].street.id);
+    assert.ok(head.some((h) => h.startsWith('great-curve')), `${l.street.id} leaves the Great Curve`);
+  }
+  assert.ok(Math.abs(along[0] - along[1]) > 80, 'one near its head, one near its mouth');
+});
+
+test('every level is reached by road: from Arrivals to the sky road, the motorway\'s deck and the channel\'s floor', () => {
+  const drive = net.lines.map((l, i) => (l.street.kind === 'rail' ? -1 : i));
+  const group = drive.map((_, i) => i);
+  const find = (i: number): number => (group[i] === i ? i : (group[i] = find(group[i])));
+  for (const j of net.junctions) if (drive[j.a] >= 0 && drive[j.b] >= 0) group[find(j.a)] = find(j.b);
+  const home = find(net.lines.indexOf(netLine('arrivals-way-1') ?? netLine('arrivals-way')));
+  const apart = net.lines.filter((l, i) => drive[i] >= 0 && find(i) !== home).map((l) => l.street.id);
+  assert.deepEqual(apart, [], 'every road is joined to the rest by junctions at its own height');
+  // And the high and low roads have more than one way on: a slip road closed is not the level lost
+  const joins = (id: string) => net.junctions.filter((j) => [net.lines[j.a].street.id, net.lines[j.b].street.id].includes(id)).length;
+  assert.ok(joins('skyway') >= 6, 'the sky road: its two ends and its slip roads');
+  assert.ok(joins('ring-east') >= 6);
+  assert.equal(joins('channel'), 2);
 });

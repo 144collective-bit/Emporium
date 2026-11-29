@@ -173,6 +173,11 @@ date when what it describes changes.
   road design"). Where streets have nothing to end on (by water, by the
   motorway), lay an embankment or frontage road by hand; don't loosen the
   rules. They're grown once (`grown`) and take about a second.
+- **A slip road** is a street of kind `slip` (one lane, no pavement): a
+  ramp off a deck down to a ground road, or off a ground road into a
+  channel. Port Meridian's are `SLIPS` in its map, laid after the grown
+  streets; move or add one only where it passes over nothing while it's
+  low (tests/meridian.test.ts holds that).
 - **A railway** is a street of kind `rail` (never driven: `roadsOf().at()`
   leaves it out; it rides `RAIL_OVER` above its level, over the sky roads)
   with `station` places on it. **Parks and plazas** are `zones`.
