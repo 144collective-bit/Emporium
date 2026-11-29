@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
@@ -212,6 +213,13 @@ function along(b: Batch, a: Pt, c: Pt, w: number, y0: number, y1: number, m: THR
   g.deleteAttribute('uv');
   b.add(g, m);
 }
+/** The dropped kerbs at the bungalows' drives (R2), from the palette's stone */
+const DROPPED_KERB = toon(STONE.cap);
+/** How far past a bungalow's front line (v) at u along it the sidewalk's kerb is: where the block's slab ends (R2) */
+function kerbAhead(s: Bungalow, u: number): number {
+  for (let t = BUNGALOW.front + 0.2; t < BUNGALOW.front + 2; t += 0.02) if (!onSlab(PLAN, inFrame(s, u, t))) return t;
+  return 99;
+}
 /** The bungalows' plot fences (J8): stained timber */
 const PLOT_FENCE = toon('#6b4a32');
 const inFrame = (l: Lot, u: number, v: number): Pt => [l.at[0] + l.face[1] * u + l.face[0] * v, l.at[1] - l.face[0] * u + l.face[1] * v];
@@ -231,6 +239,15 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[]) {
     flat(b, lotRing(s, BUNGALOW.front - 0.05, 0), ON, LAWN);
     const gu = (s.garageLeft ? -1 : 1) * (BW / 2 - 1.3) * (s.w / BW);
     along(b, inFrame(s, -gu, 0.05), inFrame(s, -gu, BUNGALOW.front - 0.05), 2.4, ON, ON + 0.004, PATH);
+    // (the improvement loop's R2 sweep, the owner's pick for Endswood, as Sunridge's: the drive stops at the sidewalk,
+    // the sidewalk runs on unbroken, and at the kerb a dropped kerb in pale stone over the drive's width and a flare
+    // each side, its face dressed, so it reads as a way in; the kerb found where the block's slab ends, each side)
+    const [ua, uc] = [-gu - 1.7, -gu + 1.7];
+    const [ka, kc] = [kerbAhead(s, ua), kerbAhead(s, uc)];
+    if (ka - BUNGALOW.front < 1.6 && kc - BUNGALOW.front < 1.6 && Math.abs(ka - kc) < 0.4) {
+      along(b, inFrame(s, ua, ka - 0.09), inFrame(s, uc, kc - 0.09), 0.16, ON - 0.004, ON + 0.006, DROPPED_KERB);
+      along(b, inFrame(s, ua, ka + 0.005), inFrame(s, uc, kc + 0.005), 0.012, 0.02, ON + 0.002, DROPPED_KERB);
+    }
     // (the improvement loop's J8, R3: each bungalow its plot. The back garden; a front hedge with gaps for the drive and
     // a path to the door, the door's side the garage's other; low fences down both sides and across the back)
     flat(b, lotRing({ ...s, at: [s.at[0] - s.face[0] * BUNGALOW.depth, s.at[1] - s.face[1] * BUNGALOW.depth] }, 0, BUNGALOW.rear), ON, LAWN);

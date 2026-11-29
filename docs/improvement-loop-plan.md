@@ -234,7 +234,7 @@ sets the order (rule 2).
   airport, the Docks, Lot 9, the air base's gates), petrol stations.
   - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
   - [ ] Sunridge
-  - [ ] Endswood and Aldwyn's Green
+  - [x] Endswood and Aldwyn's Green (2026-11-29: the bungalows' dropped kerbs; Degen's home has its own)
   - [ ] Westlake and the civic quarter
   - [ ] Car parks and yards (the mall, the stadium, the airport, the Docks,
         Lot 9, the air base)
@@ -753,3 +753,9 @@ session.)
   then closed unmerged: #309 (Sunridge Phases 7 and 8, another session) had landed with the owner's call that
   Sunridge's driveways stop at the sidewalk (no aprons across it), the kerb a rolled one. Sunridge ticked as settled by
   that. Endswood and Aldwyn's Green next.
+- 2026-11-29, a run by day, pass 5: R2's sweep, Endswood and Aldwyn's Green (the owner's pick: as Sunridge's, the
+  drives stop at the sidewalk, the sidewalk unbroken). council3d.ts: at each bungalow's drive a dropped kerb in pale
+  stone (palette `STONE.cap`) along the kerb over the drive's width and a flare each side, its face dressed, run between
+  the kerb as found at each end (`kerbAhead()`, `onSlab()`); 12 of 18 (the rest have no sidewalk on one side). The
+  semis have door paths, no drives; Degen's home has its dropped kerb already. Lint, typecheck, `npm test` and
+  `test:wide` 2445 of 2445, bootJs 756.9 KB, texFull 4423.3. Shot: a drive from the road. Merged. Westlake next.
