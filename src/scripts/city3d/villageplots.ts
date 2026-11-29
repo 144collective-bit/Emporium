@@ -18,6 +18,7 @@
  * the other buildings' margins, a semi's depth) are walked a quarter metre at a time, and a fence stands wherever the
  * owner either side differs; each run's ends found to a centimetre.
  */
+import type { Box } from './solids';
 import { COMPOUND, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, type Pt } from './south';
 import { cross, distTo, inside, seeded, shift } from './streetfaces';
 import { BLOCKS, CORES, COURTS } from './southblocks';
@@ -46,6 +47,10 @@ export const PLOT = {
   frontReach: 6,
   /** The shortest fence kept (shorter: where a sampled line only grazes an edge) */
   shortest: 0.6,
+  /** The heights over the garden's ground: a timber fence's top, a front wall's coping's, a pillar's cap's */
+  fenceH: 1.0,
+  wallH: 0.45,
+  pillarH: 0.62,
 } as const;
 
 /* ---------- The homes ---------- */
@@ -181,6 +186,9 @@ function owner(ctx: Ctx, p: Pt): number {
   const order = ctx.homes.map((h, i) => [Math.hypot(p[0] - h.c[0], p[1] - h.c[1]), i]).sort((a, c) => a[0] - c[0]);
   const hit = order.find(([, i]) => !severed(ctx, ctx.homes[i].c, p));
   if (!hit) return -1;
+  // (a bungalow's own drive and front path are its, wherever its neighbour's land would reach: no fence across them)
+  const strip = ctx.homes.findIndex((h) => h.kind === 'bungalow' && inStrip(h, p) && !severed(ctx, h.c, p));
+  if (strip >= 0) return strip;
   const best = hit[1];
   const h = ctx.homes[best];
   // (a semi's garden: no deeper than `semiRear` behind its back wall, no wider than its pair's plot)
@@ -241,6 +249,13 @@ function kindAt(ctx: Ctx, p: Pt, l: number, r: number): FenceKind | null {
   }
   return 'wall';
 }
+/** Whether p is on a bungalow's drive or front path, from its house to the street */
+function inStrip(h: Home, p: Pt) {
+  const [u, v] = lotUV(h.lot, p);
+  if (v < -0.05 || v > PLOT.frontReach) return false;
+  const { gu, du } = gapsOf(h);
+  return Math.abs(u - gu) < PLOT.drive || Math.abs(u - du) < PLOT.path;
+}
 /** A bungalow's drive's and path's middles across its frontage (council3d.ts draws them there) */
 export function gapsOf(h: Home): { gu: number; du: number } {
   const s = h.lot.w / 8;
@@ -273,6 +288,12 @@ function candidates(ctx: Ctx): { line: Pt[]; closed: boolean }[] {
   for (const f of ctx.paths) for (const s of [-PLOT.alley, PLOT.alley]) out.push({ line: shift(f, s), closed: false });
   // (not the compound's: its own wall closes the gardens there)
   for (const o of ctx.obstacles) if (o !== COMPOUND_RING) out.push({ line: o, closed: true });
+  // (a bungalow's drive's and front path's edges)
+  for (const h of ctx.homes)
+    if (h.kind === 'bungalow') {
+      const { gu, du } = gapsOf(h);
+      for (const u of [gu - PLOT.drive, gu + PLOT.drive, du - PLOT.path, du + PLOT.path]) out.push({ line: [inLot(h.lot, u, -0.05), inLot(h.lot, u, PLOT.frontReach)], closed: false });
+    }
   for (const h of ctx.homes)
     if (h.kind === 'semi' && h.id.endsWith('-a')) {
       const [v, u] = [-(SEMI.depth + PLOT.semiRear), h.lot.w / 2 + PLOT.semiSide];
@@ -425,7 +446,7 @@ function lay(): Plots {
         const dir = Math.sign(cu);
         let k = 0.05;
         while (k < 3 && owner(ctx, inLot(l, cu + dir * (k + PLOT.side), -v)) === i) k += 0.05;
-        if (k >= 0.25 && k < 3) out.gates.push({ home: h.id, a: inLot(l, cu, -v), c: inLot(l, cu + dir * k, -v) });
+        if (k >= 0.7 && k < 3) out.gates.push({ home: h.id, a: inLot(l, cu, -v), c: inLot(l, cu + dir * k, -v) });
       }
       // The shed: as far back as there's room, the way the garden runs
       let best: Pt | null = null;
@@ -471,4 +492,32 @@ export function ownerAt(p: Pt): string | null {
     if (i >= 0) return ctx.homes[i].id;
   }
   return null;
+}
+
+/** The gardens' ground's level (their lawns' slab: gardenkit3d.ts `GROUND`) */
+const GROUND = 0.15;
+/** How far apart the solid boxes along a fence stand, and their half width: closer than Degen is wide (walk.ts `RADIUS`) */
+const SOLID_STEP = 0.25;
+const SOLID_HALF = 0.08;
+/**
+ * The fences, walls and pillars solid (the owner's call, 2026-11-29: "solid, alleys open"): a chain of small boxes along
+ * each, on the ground (lifted with it, solids.ts); the side gates left open, as the gaps in the front walls are. Joined on
+ * the main thread as the village's chunk loads (council3d.ts `registerCouncil()`)
+ */
+export function plotSolids(): Box[] {
+  const P = plots();
+  const out: Box[] = [];
+  const chain = (pts: Pt[], top: number) => {
+    for (let i = 1; i < pts.length; i++) {
+      const [a, c] = [pts[i - 1], pts[i]];
+      const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / SOLID_STEP));
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        const [x, z] = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
+        out.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
+      }
+    }
+  };
+  for (const f of P.fences) chain(f.pts, GROUND + (f.kind === 'wall' ? PLOT.wallH + 0.05 : PLOT.fenceH + 0.03));
+  for (const { at: [x, z] } of P.pillars) out.push([x - 0.15, z - 0.15, x + 0.15, z + 0.15, GROUND + PLOT.pillarH + 0.06]);
+  return out;
 }

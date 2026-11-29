@@ -14,7 +14,7 @@ import { GINNELS, HOUSES } from '../src/scripts/city3d/southterraces';
 import { SHOPS } from '../src/scripts/city3d/highroad';
 import { BUNGALOWS, COMMUNITY_CENTRE, CORNER_SHOPS, SEMIS } from '../src/scripts/city3d/council';
 import { LINE, SOUTH_STATIONS } from '../src/scripts/city3d/southline';
-import { FOOTPATHS, GROWN, SOUTH_STREETS } from '../src/scripts/city3d/south';
+import { FOOTPATHS, GROWN, LAID_FOOTPATHS, SOUTH_STREETS } from '../src/scripts/city3d/south';
 
 const made: Record<string, unknown> = await bake({ quiet: true });
 /** Into the page and back, as the browser gets it */
@@ -80,7 +80,8 @@ test("the south's closes, crescents and their footpaths from the page are the on
   assert.deepStrictEqual(viaPage(made['south-grown']), viaPage(GROWN));
   assert.ok(GROWN.streets.length > 10 && GROWN.paths.length >= GROWN.streets.length);
   for (const s of GROWN.streets) assert.ok(SOUTH_STREETS.includes(s), `${s.id} is one of the south's streets`);
-  for (const p of GROWN.paths) assert.ok(FOOTPATHS.includes(p), `${p.id} is one of its footpaths`);
+  // (as grown: the walked ones are bent where they ran through a house, south.ts `BENT`, under the same ids)
+  for (const p of GROWN.paths) assert.ok(LAID_FOOTPATHS.includes(p) && FOOTPATHS.some((f) => f.id === p.id), `${p.id} is one of its footpaths`);
 });
 
 test("the underground's south line and its stations from the page are the ones laid here", () => {

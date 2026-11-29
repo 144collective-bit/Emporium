@@ -15,7 +15,7 @@ import { Batch, FONT_DISPLAY, canvasTex, lit, neon, roundRect, siteMat, toon } f
 import { site } from './tilework';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
-import { plots, SHED as VILLAGE_SHED } from './villageplots';
+import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
@@ -294,10 +294,8 @@ function along(b: Batch, a: Pt, c: Pt, w: number, y0: number, y1: number, m: THR
   b.add(g, m);
 }
 const inFrame = (l: Lot, u: number, v: number): Pt => [l.at[0] + l.face[1] * u + l.face[0] * v, l.at[1] - l.face[0] * u + l.face[1] * v];
-/** The fences' heights (docs/village-plan.md Phase 2): close-boarded timber, a low front wall, its pillars, a side gate */
-const FENCE_H = 1.0;
-const WALL_H = 0.45;
-const PILLAR_H = 0.62;
+/** The fences' heights (docs/village-plan.md Phase 2): close-boarded timber, a low front wall, its pillars */
+const { fenceH: FENCE_H, wallH: WALL_H, pillarH: PILLAR_H } = PLOT;
 function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolean) {
   for (const s of semis) {
     flat(b, lotRing(s, SEMI.front - 0.05, 0), ON, LAWN);
@@ -421,6 +419,8 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
   if (scene) {
     addSolids(COUNCIL_SOLIDS, false);
     addSolids(ALLOTMENT_SOLIDS);
+    // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
+    addSolids(plotSolids());
   }
   const lifted = { cast: true, receive: true };
   const level = { cast: true, receive: true, lift: false };

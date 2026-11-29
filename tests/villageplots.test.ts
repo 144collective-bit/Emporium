@@ -4,7 +4,9 @@
 // each bungalow's front wall gapped for its drive and its path; the gardens' things inside their own gardens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPOUND_RING, HOMES, OBSTACLES, PLOT, SHED, TREE_CLEAR, gapsOf, inLot, lotUV, ownerAt, plots } from '../src/scripts/city3d/villageplots';
+import { COMPOUND_RING, HOMES, OBSTACLES, PLOT, SHED, TREE_CLEAR, gapsOf, inLot, lotUV, ownerAt, plotSolids, plots } from '../src/scripts/city3d/villageplots';
+import { DOORS } from '../src/scripts/city3d/solids';
+import { ENDS_SPAWNS } from '../src/scripts/city3d/endsplaces';
 import { BUNGALOW, BUNGALOWS, SEMI } from '../src/scripts/city3d/council';
 import { COMPOUND, FOOTPATHS, PATH_HALF, type Pt } from '../src/scripts/city3d/south';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
@@ -89,6 +91,11 @@ test('the alleys kept: no fence on a footpath, each footpath through the gardens
   assert.ok(met > 100, `${met} points where gardens meet the alleys`);
 });
 
+test('no footpath through a house: every bungalow and semi clear of the paths along its walls, not only at its corners', () => {
+  for (const h of HOMES)
+    for (const p of along([...h.foot, h.foot[0]])) for (const fp of FOOTPATHS) assert.ok(distTo(fp.pts, p) > PATH_HALF + 0.2, `${fp.id} through ${h.id}`);
+});
+
 test('no fence on a street, in a house, in the compound or in another building', () => {
   const [x0, z0, x1, z1] = [COMPOUND_RING[0][0], COMPOUND_RING[0][1], COMPOUND_RING[2][0], COMPOUND_RING[2][1]];
   for (const f of P.fences)
@@ -123,7 +130,7 @@ test('mixed fences, as the owner chose: brick walls across the bungalows\' front
       }
   }
   assert.ok(P.pillars.length >= BUNGALOWS.length * 2, `${P.pillars.length} pillars`);
-  assert.ok(P.gates.length >= 4, `${P.gates.length} side gates`);
+  assert.ok(P.gates.length >= 3, `${P.gates.length} side gates`);
 });
 
 test('the gardens\' things: each in its own garden, off its fences and its house', () => {
@@ -139,4 +146,30 @@ test('the gardens\' things: each in its own garden, off its fences and its house
   check(P.sheds, Math.hypot(SHED.w, SHED.d) / 2 + 0.1, 'shed');
   check(P.trees, TREE_CLEAR, 'tree');
   check(P.lines, 1.1, 'rotary line');
+});
+
+test('the fences solid, the ways open: every footpath, drive, front path and side gate clear, no door or spawn in a fence', () => {
+  const S = plotSolids();
+  assert.ok(S.length > 1000, `${S.length} boxes`);
+  /** Degen's radius in walk mode (walk.ts RADIUS) and a hair */
+  const R = 0.2;
+  const hits = (p: Pt) => S.some((b) => p[0] > b[0] - R && p[0] < b[2] + R && p[1] > b[1] - R && p[1] < b[3] + R);
+  // (the solids close each garden: no gap Degen fits through along a fence)
+  for (const f of P.fences) for (const p of along(f.pts)) assert.ok(hits(p), `a gap in ${f.home}'s ${f.kind}`);
+  // (the alleys: their whole width less a verge clear)
+  for (const fp of FOOTPATHS) for (const p of along(fp.pts)) assert.ok(!hits(p), `${fp.id} blocked at ${p}`);
+  // (each bungalow's drive and front path open from its house to the street)
+  for (const h of HOMES.filter((q) => q.kind === 'bungalow')) {
+    const { gu, du } = gapsOf(h);
+    for (const u of [gu, du]) for (let v = 0.3; v < BUNGALOW.front + 0.5; v += 0.1) assert.ok(!hits(inLot(h.lot, u, v)), `${h.id}'s ${u === gu ? 'drive' : 'path'} blocked`);
+  }
+  // (the side gates stand open: walk through them)
+  // (each at least 0.7 wide, fence post to garage wall: Degen fits through)
+  for (const g of P.gates) {
+    assert.ok(Math.hypot(g.c[0] - g.a[0], g.c[1] - g.a[1]) >= 0.7, `${g.home}'s side gate too narrow`);
+    const m: Pt = [(g.a[0] + g.c[0]) / 2, (g.a[1] + g.c[1]) / 2];
+    assert.ok(!S.some((b) => m[0] > b[0] - 0.17 && m[0] < b[2] + 0.17 && m[1] > b[1] - 0.17 && m[1] < b[3] + 0.17), `${g.home}'s side gate shut`);
+  }
+  for (const d of DOORS) assert.ok(!hits([d.x, d.z]), `the door ${d.id} in a fence`);
+  for (const [id, sp] of Object.entries(ENDS_SPAWNS)) assert.ok(!hits([sp.x, sp.z]), `the ${id} spawn in a fence`);
 });

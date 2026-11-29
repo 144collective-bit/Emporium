@@ -10,7 +10,7 @@
  * frontage is 3c's shops), a house at a time, its front a yard back from the sidewalk, kept where it fits in the block,
  * clear of the footpaths, the churchyard and the houses already laid.
  */
-import { CHURCHYARD, COMPOUND_GATES, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, type Pt } from './south';
+import { CHURCHYARD, COMPOUND_GATES, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, type Pt } from './south';
 import { distTo, inside, seeded } from './streetfaces';
 import { southLift } from './southground';
 import { BUILT, baked } from './baked';
@@ -170,7 +170,7 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
           !inside(plot, [(CHURCH_PATH[0][0] + CHURCH_PATH[1][0]) / 2, Math.min(CHURCH_PATH[0][1] + 3, CHURCH_PATH[1][1])]) &&
           // (an end house's back corner kept off a side street's sidewalk)
           foot.every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
-          FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
+          LAID_FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
           !plots.some((o) => overlaps(shrink(plot, 0.15), o)) &&
           // (the High Road's buildings first, highroad.ts: a house's plot keeps out of theirs)
           !SHOPS.some((sh) => overlaps(shrink(plot, 0.1), shopFoot(sh))) &&

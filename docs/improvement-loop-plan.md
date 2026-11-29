@@ -327,8 +327,12 @@ sets the order (rule 2).
       with paths stopping short, no plots, and straight hedge pieces standing alone in the open land beyond. R3: plots
       with low hedges or fences and front paths, the stray hedges joined into field boundaries or gone. Done
       2026-11-28: the plots (below, the log); the stray hedges are J8b.
-- [ ] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
+- [x] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
       land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
+      **Owner's answer (2026-11-29): (a), join them.** Built with docs/village-plan.md (`fieldhedges.ts`): hedges a
+      verge back along the fields' side of Field Lane, Church Road and Bramble Lane (and Juniper Gardens' turning
+      circle), down the fields' west edge and across the strip north of Field Lane; each old line carried on to the
+      hedge it stopped short of; a field gate into every field; gaps where footpaths cross. Nothing removed (tested).
 - [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
       grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
       post, worn edges), R3 for the lanes' verges and corners.
@@ -724,3 +728,5 @@ session.)
   every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
   colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
   755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
+- 2026-11-29, the owner (in a session, docs/village-plan.md): J8b answered (a), built and merged with the village's
+  plan: ten fields closed, ten gates, the old lines all kept. J8b done.

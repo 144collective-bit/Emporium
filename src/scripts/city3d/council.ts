@@ -14,7 +14,7 @@
  * block (every point of its edges), off the footpaths, clear of the High Road's buildings, the terraces' plots,
  * Degen's compound and what's already laid.
  */
-import { BROOK, COMPOUND, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt, type Pt, type Zone } from './south';
+import { BROOK, COMPOUND, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt, type Pt, type Zone } from './south';
 import { distTo, inside, seeded, shift } from './streetfaces';
 import { southLift } from './southground';
 import { BLOCKS, CORES, COURTS, cover, type Box } from './southblocks';
@@ -126,7 +126,7 @@ function lay(spec: Spec, taken: Pt[][]): Lot[] {
           bend < (spec.bend ?? 0.45) &&
           spec.zones.includes(zoneAt(front[0], front[1])) &&
           edgePoints(shrink(plot, 0.04)).every((q) => inside(b.poly, q)) &&
-          FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
+          LAID_FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
           foot.every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
           !taken.some((o) => overlaps(shrink(plot, 0.08), o) || overlaps(plot, shrink(o, 0.08)));
         if (!fits) {

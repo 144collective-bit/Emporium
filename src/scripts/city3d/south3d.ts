@@ -14,8 +14,10 @@ import { Batch, PAL, fx, glowMat, lit, toon } from './kit';
 import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
-import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
+import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
+import { FIELD_GATES, GATE_W, HEDGE_RUNS } from './fieldhedges';
+import { lengthOf, sliceLine } from './streetfaces';
 import { PLOT } from './endsfar';
 import { addCurtains, denCharts, firepitFlames, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
@@ -53,6 +55,8 @@ const WATER = toon('#2c4f6e');
 const BANKS = toon(COVER.bank);
 const HEDGE = toon(VERGE.hedge);
 const HEDGE_TOP = toon(VERGE.hedgeTop);
+const GATE = toon('#a08060');
+const GATE_POST = toon('#6b4a32');
 const SHRUB = toon(PLANT.shrub);
 const REC_GRASS = toon(COVER.lawn);
 const YARD_GRASS = toon(COVER.wornLawn);
@@ -159,20 +163,18 @@ function registerStreets(low: boolean) {
 /** The footpaths out of the closes (paved, over the blocks they cross) and the bollards at their ends */
 function registerFootpaths(low: boolean) {
   for (const f of FOOTPATHS) {
-    const [a, c] = f.pts;
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    // (straight, or bent round a house: docs/village-plan.md)
+    const l = lengthOf(f.pts);
     const own = SOUTH_STREETS.find((s) => s.id === f.from);
     const tunnel = f.id.endsWith('tunnel-path');
     // (from its turning circle's kerb, or its street's, to the far street's kerb: what's between is the blocks')
     const from = tunnel ? 0 : own?.bulb && !own.id.endsWith('underhill') ? BULB : (own?.half ?? 1.7);
     const to = l - 1.7;
     if (to - from < 0.5) continue;
-    const [ux, uz] = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
-    const p0: Pt = [a[0] + ux * from, a[1] + uz * from];
-    const p1: Pt = [a[0] + ux * to, a[1] + uz * to];
-    site(`south path ${f.id}`, rectOf([p0, p1], PATH_HALF + 0.5), (into) => {
+    const line = sliceLine(f.pts, from, to);
+    site(`south path ${f.id}`, rectOf(line, PATH_HALF + 0.5), (into) => {
       const b = new Batch();
-      b.add(ribbon([p0, p1], -PATH_HALF, PATH_HALF, () => (tunnel ? Y + 0.004 : OVER)), PATH);
+      b.add(ribbon(line, -PATH_HALF, PATH_HALF, () => (tunnel ? Y + 0.004 : OVER)), PATH);
       b.build(into, { cast: false, receive: true });
     });
   }
@@ -223,9 +225,10 @@ function registerBrook() {
   }
 }
 
-/** The hedges along the old field lines (a clipped hedge, its top a shade lighter) */
+/** The hedges along the old field lines and the ones closing their fields (fieldhedges.ts, the loop's J8b: a clipped
+ * hedge, its top a shade lighter), gapped for the field gates */
 function registerHedges(low: boolean) {
-  for (const [h, hedge] of HEDGES.entries())
+  for (const [h, hedge] of HEDGE_RUNS.entries())
     pieces(hedge, 1.5).forEach((pc, k) =>
       site(`south hedge ${h} ${k}`, pc.rect, (into) => {
         const b = new Batch();
@@ -245,6 +248,38 @@ function registerHedges(low: boolean) {
         b.build(into, { cast: true, receive: true });
       })
     );
+  // The field gates: two posts and a five-bar gate shut across the gap, its brace near (not on phones)
+  site('south field gates', [-440, 300, -250, 490], (into) => {
+    const b = new Batch();
+    for (const g of FIELD_GATES) {
+      const h = GATE_W / 2;
+      const [p, q]: [Pt, Pt] = [
+        [g.at[0] - g.u[0] * h, g.at[1] - g.u[1] * h],
+        [g.at[0] + g.u[0] * h, g.at[1] + g.u[1] * h],
+      ];
+      for (const e of [p, q]) wallBox(b, [e[0] - g.u[0] * 0.1, e[1] - g.u[1] * 0.1], [e[0] + g.u[0] * 0.1, e[1] + g.u[1] * 0.1], 0.2, 0, 1.35, GATE_POST);
+      const [p1, q1]: [Pt, Pt] = [
+        [p[0] + g.u[0] * 0.12, p[1] + g.u[1] * 0.12],
+        [q[0] - g.u[0] * 0.12, q[1] - g.u[1] * 0.12],
+      ];
+      for (let k = 0; k < 5; k++) wallBox(b, p1, q1, 0.05, 0.25 + k * 0.22, 0.32 + k * 0.22, GATE);
+      if (!low)
+        b.detail(() => {
+          // (its uprights at each end and its diagonal brace, on the field side of the bars)
+          for (const e of [p1, q1]) wallBox(b, [e[0] - g.u[0] * 0.05, e[1] - g.u[1] * 0.05], [e[0] + g.u[0] * 0.05, e[1] + g.u[1] * 0.05], 0.07, 0.2, 1.21, GATE);
+          const l = Math.hypot(q1[0] - p1[0], q1[1] - p1[1]);
+          const n: Pt = [-g.u[1] * 0.05, g.u[0] * 0.05];
+          b.add(
+            new THREE.BoxGeometry(Math.hypot(l, 0.85), 0.06, 0.04)
+              .rotateZ(Math.atan2(0.85, l))
+              .rotateY(-Math.atan2(g.u[1], g.u[0]))
+              .translate((p1[0] + q1[0]) / 2 + n[0], 0.71, (p1[1] + q1[1]) / 2 + n[1]),
+            GATE
+          );
+        });
+    }
+    b.build(into, { cast: true, receive: true });
+  });
 }
 
 /** The rec ground's mown grass by the brook, St Aldwyn's churchyard's on its hill (what stands on them is Phase 3's) */

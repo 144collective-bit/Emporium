@@ -169,7 +169,16 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `pillar()`, `sideGate()`, `fencePost()`, `shed()`, `rotaryLine()`, `fruitTree()`) by council3d.ts `drawGardens()`, and
   the terraces' fences (above) built with it too. The houses' detail (Phase 3): the bungalows' chimney, fascia,
   downpipes, frames and sills, porch, step, garage ribs and bins; every house's back windows and back door; the
-  terraces' gutters. Not solid.
+  terraces' gutters. The fences, walls and pillars solid (`plotSolids()`, joined by council3d.ts on the main thread),
+  the drives, front paths, side gates and alleys open; the terraces' garden fences still not solid.
+- **Footpaths bent round houses** (south.ts `BENT`, docs/village-plan.md): six grown straight through a house now go
+  round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
+  `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid
+  round, so bending a path moves nothing.
+- **The fields closed** (`fieldhedges.ts`, DOM-free, drawing-only, tested in `tests/fieldhedges.test.ts`; the loop's
+  J8b): `FIELD_LINKS` (the new hedges along the lanes' verges, the west edge, the north strip's ends, each old line's
+  join), `ALL_HEDGES` (`HEDGES` and the links), `FIELD_GATES` (a five-bar gate into every field), `HEDGE_RUNS` (every
+  hedge as drawn, the gates' gaps and the footpaths' cut out). Drawn by south3d.ts `registerHedges()`.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,

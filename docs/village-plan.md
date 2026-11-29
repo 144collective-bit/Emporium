@@ -62,11 +62,32 @@ coped). The semis keep their front hedges. Not solid, as the terraces' garden fe
 
 Before and after from the air, low over the bungalows, in a close, down an alley, behind the semis and the terraces,
 by day on the desktop tier: `docs/village-shots/` (the full-size ones in `shots/before`, `shots/after`, not kept in git).
-Lint, typecheck, `npm test` and `npm run test:wide` 2440 of 2440, the budget within its limits (bootJs 755.9 KB: the village's code is its lazy
+Lint, typecheck, `npm test` and `npm run test:wide` (2440 of 2440, then 2446 of 2446 with the review's changes), the budget within its limits (bootJs 755.9 KB: the village's code is its lazy
 chunk's). For the owner's look: the phone tier and night.
+
+## After the review (the owner's calls, 2026-11-29)
+
+- **The footpaths bent round the houses** (the owner: bend the path). Six paths grown straight through houses
+  (council.ts checked only a house's corners): Cobble Crescent's through a semi on Fennel Way, and five through the
+  bungalows round the compound. `south.ts` `BENT` re-routes each: the shortest way round, clear of every house by more
+  than the lay's margin and of the other paths, its ends exactly on its streets; Alder Crescent's leaves from a little
+  further round the crescent's back, there being no way round from where it began. The houses are laid round the
+  paths as they were grown (`LAID_FOOTPATHS`), and the lamps spaced round them, so nothing moved (every house, shop,
+  plot, pier and lamp checked identical); the paving (`south3d.ts`) and bollards (`endswood.ts` `PATH_BOLLARDS`) follow
+  the bent line (`pointAlong()`, `sliceLine()` in streetfaces.ts). Tested: no footpath within a house's walls.
+- **The fences solid, the alleys open** (the owner's pick): `plotSolids()` (villageplots.ts) chains small boxes along
+  every fence and wall and round every pillar, joined on the main thread with the council rows (council3d.ts); the
+  drives, front paths, side gates (now at least 0.7 wide), alleys, doors and spawns stay clear (tested). Each
+  bungalow now owns its own drive and front path, so no neighbour's fence crosses them. The terraces' garden fences
+  stay see-through, as they were.
+- **J8b, the fields closed** (the owner: join them): `fieldhedges.ts`, tested in `tests/fieldhedges.test.ts`, drawn by
+  south3d.ts `registerHedges()` (`HEDGE_RUNS`, `FIELD_GATES`): hedges a verge back along the fields' side of Field
+  Lane, Church Road, Bramble Lane and Juniper Gardens, down the west edge and across the strip north of Field Lane,
+  each old line carried on to the hedge it stopped short of, a five-bar gate into every field, a gap wherever a
+  footpath crosses. Nothing removed.
 
 ## Left over
 
-- A footpath (`south-c2-path`) runs through a semi (`semi-6`, near (-116, 376)): laid before this plan (council.ts checks only a
-  house's corners against the footpaths). Moving the house or the path is the owner's call (nothing that exists moves).
-- J8b (the stray field hedges past the bungalows) still waits on the owner's pick.
+- Two bungalows overlap each other (`bungalow-11` and `bungalow-12`, west of the compound): laid before this plan
+  (council.ts checks only corners there too). Which to keep is the owner's call.
+- The phone tier and night not yet shot.
