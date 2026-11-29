@@ -187,7 +187,7 @@ sets the order (rule 2).
   - [ ] The airport
   - [ ] The Neon Mile
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
-  - [ ] Sunridge
+  - [x] Sunridge (settled by #309, the owner's call: the driveways stop at the sidewalk, a rolled kerb driven over)
   - [ ] Lot 9
   - [ ] Northgate Air Base
   - [ ] Downtown and the landmarks
@@ -749,3 +749,7 @@ session.)
   from the lot), the sidewalk's back and front lines scored through it, and the kerb's face dressed in the same stone
   over the drive's width, 5 mm proud of the slab's; the walk unchanged. Lint, typecheck, `npm test` and `test:wide` 2437
   of 2437, bootJs 756.3 KB, texFull 4331.6. Shots: the gate from above and low. Merged. Sunridge next.
+- 2026-11-29, a run by day, pass 4: R2's sweep, Sunridge. A paint crossing as Crestmont's was built and checked (#311),
+  then closed unmerged: #309 (Sunridge Phases 7 and 8, another session) had landed with the owner's call that
+  Sunridge's driveways stop at the sidewalk (no aprons across it), the kerb a rolled one. Sunridge ticked as settled by
+  that. Endswood and Aldwyn's Green next.
