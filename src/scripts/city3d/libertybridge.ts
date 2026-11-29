@@ -70,7 +70,6 @@ const FINIAL = toon('#3e4552');
 const IRON = toon('#262233');
 /** The steelwork, painted pale blue with white trim, as the old bridges were */
 const BLUE = toon('#86b6d9');
-const BLUE_JOINT = toon('#6a98bd');
 const WHITE = toon('#e8e6f0');
 const DOOR = toon('#3a2c22');
 /** Window glass: dark by day, warm lamplight at night */
@@ -531,10 +530,10 @@ function highLevel(b: Batch, low: boolean) {
   for (const [x0, x1] of sides(w0 - 0.1, w1 + 0.1))
     for (const [za, zb] of pieces(f0, f1))
       onWalk(b, x0, x1, -0.45, -0.012, za, zb, BLUE, flat);
-  // (R1: the walkways' floors laid in plates, a joint about every metre across them, near only)
+  // (R1: the walkways' paving laid in slabs, a joint about every metre across it, near only)
   b.detail(() => {
-    for (const [x0, x1] of sides(w0 - 0.05, w1 + 0.05))
-      for (let z = Math.min(f0, f1) + 1.0; z < Math.max(f0, f1) - 0.2; z += 1.0) onWalk(b, x0, x1, -0.012, -0.008, z - 0.012, z + 0.012, BLUE_JOINT, flat);
+    for (const [x0, x1] of sides(w0 + 0.03, w1 - 0.03))
+      for (let z = Math.min(f0, f1) + 1.0; z < Math.max(f0, f1) - 0.2; z += 1.0) onWalk(b, x0, x1, 0.01, 0.014, z - 0.012, z + 0.012, JOINT, flat);
   });
   for (const [za, zb] of [
     [f0, f0 + g],
