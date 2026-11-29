@@ -364,6 +364,9 @@ export function groundAt(map: Pick<CityMap, 'hills'>, x: number, z: number) {
 /** A level's height over the land */
 export const levelY = (l: Level) => (l === 1 ? DECK_Y : l === -1 ? -SUNK_Y : 0);
 
+/** How far from its end a ramp is already level: the half width of the widest road it may join, and a little */
+export const RAMP_FLAT = 6.5;
+
 /**
  * How high a street runs over the land `d` tiles along it: its level's height, and for a ramp an eased change to
  * the level it ends on over its last `RAMP_RUN` tiles (the whole of it, when it's shorter), level at both ends.
@@ -371,8 +374,10 @@ export const levelY = (l: Level) => (l === 1 ? DECK_Y : l === -1 ? -SUNK_Y : 0);
 export function riseAt(s: Pick<MapStreet, 'level' | 'to'>, d: number, length: number) {
   const from = levelY(s.level);
   if (s.to === undefined) return from;
-  const run = Math.min(RAMP_RUN, length);
-  const t = Math.min(1, Math.max(0, (d - (length - run)) / (run || 1)));
+  // (level over its last RAMP_FLAT tiles: where it lies in the road it joins, it's at that road's own height)
+  const flat = Math.min(RAMP_FLAT, length / 4);
+  const run = Math.min(RAMP_RUN, length - flat);
+  const t = Math.min(1, Math.max(0, (d - (length - flat - run)) / (run || 1)));
   return from + (levelY(s.to) - from) * t * t * (3 - 2 * t);
 }
 

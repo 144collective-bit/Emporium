@@ -3,7 +3,7 @@
 // and the road under a point on every level; held on Port Meridian's own map.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DECK_Y, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
+import { DECK_Y, RAMP_FLAT, RAMP_RUN, STREET_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, groundAt } from '../src/scripts/city3d/citymap';
 import { CORNER_R, DASH, JUNCTION_CLEAR, KERB_H, PROFILE, RAIL_OVER, STOP_BACK, junctionKit, laneLines, lanesEachWay, nearestAlong, dashesOf, junctionsOf, levelY, markRuns, pointAt, riseAt, roadLine, roadsOf, spanOf, steepest } from '../src/scripts/city3d/maproads';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
@@ -17,11 +17,15 @@ test('a street runs at its level; a ramp eases to the level it ends on', () => {
   const ramp = { level: 1, to: 0 } as const;
   assert.equal(riseAt(ramp, 0, 40), DECK_Y);
   assert.equal(riseAt(ramp, 40, 40), 0);
-  assert.ok(Math.abs(riseAt(ramp, 20, 40) - DECK_Y / 2) < 1e-9, 'half way down at the middle');
+  // (level over its last stretch, where it lies in the road it joins; half way down at the middle of the rest)
+  assert.equal(riseAt(ramp, 40 - RAMP_FLAT, 40), 0);
+  assert.equal(riseAt(ramp, 40 - RAMP_FLAT / 2, 40), 0);
+  assert.ok(Math.abs(riseAt(ramp, (40 - RAMP_FLAT) / 2, 40) - DECK_Y / 2) < 1e-9, 'half way down at the middle');
   // A long ramp is level until its last stretch
   assert.equal(riseAt(ramp, 100, 300), DECK_Y);
-  assert.equal(riseAt(ramp, 300 - RAMP_RUN, 300), DECK_Y);
-  assert.ok(riseAt(ramp, 300 - RAMP_RUN / 2, 300) < DECK_Y);
+  assert.equal(riseAt(ramp, 300 - RAMP_RUN - RAMP_FLAT, 300), DECK_Y);
+  assert.ok(riseAt(ramp, 300 - RAMP_FLAT - RAMP_RUN / 2, 300) < DECK_Y);
+  assert.equal(riseAt(ramp, 300 - RAMP_FLAT, 300), 0);
   let last = Infinity;
   for (let d = 0; d <= 40; d += 1) {
     const r = riseAt(ramp, d, 40);
@@ -137,7 +141,8 @@ test('the road under a point: every level at once, the highest first', () => {
   assert.equal(side.y, groundAt(map, px, pz) + KERB_H);
   // Half way down a ramp is half way between the levels, give or take its ease
   const ramp = line('ring-south');
-  const half = pointAt(ramp, ramp.length - RAMP_RUN / 2);
+  const run = Math.min(RAMP_RUN, ramp.length - RAMP_FLAT);
+  const half = pointAt(ramp, ramp.length - RAMP_FLAT - run / 2);
   assert.ok(Math.abs(half.rise - DECK_Y / 2) < 0.2);
 });
 
@@ -160,6 +165,9 @@ test('lanes: by the road\'s kind, drive on the right; a line parts the two ways'
     for (let i = 1; i < edges.length; i++) if (edges[i] - edges[i - 1] > 0.5) assert.ok(edges[i] - edges[i - 1] >= 1.4, `${kind}: a lane ${(edges[i] - edges[i - 1]).toFixed(2)} wide`);
   }
   assert.ok(laneLines('motorway').some((l) => l.solid && !l.centre), 'a motorway has edge lines');
+  // A slip road is one lane between two edge lines
+  assert.deepEqual(laneLines('slip').map((l) => [l.solid, l.centre]), [[true, false], [true, false]]);
+  assert.ok(laneLines('slip')[1].off - laneLines('slip')[0].off >= 2.4);
   assert.deepEqual(laneLines('lane'), []);
   assert.deepEqual(laneLines('path'), []);
 });

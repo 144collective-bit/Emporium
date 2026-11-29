@@ -236,6 +236,22 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
   for (const p of roads.piers) b.box(p.x - DECK.pier / 2, p.foot, p.z - DECK.pier / 2, DECK.pier, p.top - p.foot, DECK.pier, edge);
   const yAt = (p: Pt, rise: number) => h.land(p[0], p[1]) + rise + LIFT.street;
 
+  // What each junction is made of (maproads.ts): worked out first, as a pavement ends exactly where its corner's
+  // round begins
+  const kit = junctionKit(roads);
+  /** Each road's corners: where the round meets its kerb (`t`), the way along its kerb from there (`u`), the way across its pavement (`out`) */
+  const ends: { c: Pt; t: Pt; u: Pt; out: Pt; len: number }[][] = roads.lines.map(() => []);
+  for (const c of kit.corners)
+    c.lines.forEach((n, k) => {
+      const t = k ? c.tb : c.ta;
+      const len = Math.hypot(t[0] - c.c[0], t[1] - c.c[1]) || 1;
+      const u: Pt = [(t[0] - c.c[0]) / len, (t[1] - c.c[1]) / len];
+      const oc: Pt = [c.o[0] - c.c[0], c.o[1] - c.c[1]];
+      const dot = oc[0] * u[0] + oc[1] * u[1];
+      const ol = Math.hypot(oc[0] - u[0] * dot, oc[1] - u[1] * dot) || 1;
+      ends[n].push({ c: c.c, t, u, out: [(oc[0] - u[0] * dot) / ol, (oc[1] - u[1] * dot) / ol], len });
+    });
+
   roads.lines.forEach((own, n) => {
     const { kind } = own.street;
     const w = STREET_WIDTH[kind];
@@ -244,7 +260,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const line = refine(own, roads.meets[n]);
     const laid = lay(line.pts, (i) => yAt(line.pts[i], line.rise[i]));
     if (kind === 'channel') {
-      const floor = band(laid, -w / 2, w / 2, 0);
+      // (a little under its level: a way in comes down onto the floor, and two faces in one plane flicker)
+      const floor = band(laid, -w / 2, w / 2, -0.03);
       if (floor) b.add(floor, walkway);
       return;
     }
@@ -255,12 +272,26 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     if (road) b.add(road, kind === 'path' ? toon(COVER.cartPath) : kind === 'rail' ? edge : asphalt);
     // Open where another road's carriageway passes at this height (a road that only ends there, or carries on from
     // this one's own end, doesn't open it): a pavement is cut back there, and a deck's barrier left out
-    const openAt = (off: number) => (i: number) => {
+    const openAt = (off: number, paved = false) => (i: number) => {
       const d = (line.at[i] + line.at[i - 1]) / 2;
       if (!roads.meets[n].some((m) => Math.abs(m - d) < FINE.near + 4)) return true;
       const x = (line.pts[i][0] + line.pts[i - 1][0]) / 2 + laid.across[i][0] * off;
       const z = (line.pts[i][1] + line.pts[i - 1][1]) / 2 + laid.across[i][1] * off;
       const rise = (line.rise[i] + line.rise[i - 1]) / 2;
+      if (paved) {
+        // By a rounded corner the pavement ends just past where the round meets the kerb (the corner's own piece
+        // covers the join): the nearest corner on this side of the road says
+        let near: (typeof ends)[number][number] | null = null;
+        let best = Infinity;
+        for (const e of ends[n]) {
+          const across = (x - e.c[0]) * e.out[0] + (z - e.c[1]) * e.out[1];
+          const along = (x - e.c[0]) * e.u[0] + (z - e.c[1]) * e.u[1];
+          if (across < -0.3 || across > prof.walk + 0.5 || Math.abs(along) > e.len + 5) continue;
+          const far = Math.hypot(x - e.t[0], z - e.t[1]);
+          if (far < best) [near, best] = [e, far];
+        }
+        if (near) return (x - near.t[0]) * near.u[0] + (z - near.t[1]) * near.u[1] >= FINE.step / 2;
+      }
       return !roads.at(x, z, CORNER_R).some((s) => {
         if (s.line === n || s.kind === 'channel' || Math.abs(s.rise - rise) > 1.2 || s.off > STREET_WIDTH[s.kind] / 2 + CORNER_R * 0.92) return false;
         const o = roads.lines[s.line];
@@ -280,7 +311,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
           [w / 2, w / 2 + prof.walk / 2],
           [w / 2 + prof.walk / 2, span / 2],
         ]) {
-          const walk = band(laid, Math.min(side * from, side * to), Math.max(side * from, side * to), KERB_H, openAt((side * (from + to)) / 2));
+          const walk = band(laid, Math.min(side * from, side * to), Math.max(side * from, side * to), KERB_H, openAt((side * (from + to)) / 2, true));
           if (walk) b.add(walk, walkway);
         }
       }
@@ -290,7 +321,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     for (const side of [-1, 1]) {
       // (no barrier across a slip road's mouth, or across the deck a slip road leaves)
       const clear = openAt(side * (span / 2 + 0.1));
-      wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i));
+      // (nor on a way down into a channel: below the ground there's a bank beside it, not a drop)
+      wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i) && line.rise[i] > -0.3);
     }
     const roof = band(laid, -span / 2 - 0.3, span / 2 + 0.3, TUNNEL_H, under, true);
     if (roof) {
@@ -318,10 +350,17 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     }
   });
 
-  // What each junction is made of: the kerbs' rounded corners, and where a road gives way its stop line and crossing
-  const kit = junctionKit(roads);
+  // The kerbs' rounded corners, each with a short piece of pavement back along each road to where the pavement's
+  // own strips begin; and where a road gives way its stop line and crossing
   for (const c of kit.corners) {
     const y = yAt(c.c, c.rise) + KERB_H;
+    c.lines.forEach((n, k) => {
+      const walk = PROFILE[roads.lines[n].street.kind].walk;
+      const e = ends[n].find((q) => q.t === (k ? c.tb : c.ta));
+      if (!walk || !e) return;
+      const reach = FINE.step * 1.6;
+      b.add(mark([e.t[0] + e.u[0] * (reach / 2) + e.out[0] * (walk / 2), e.t[1] + e.u[1] * (reach / 2) + e.out[1] * (walk / 2)], e.u, reach / 2, e.out, walk / 2, y), walkway);
+    });
     const a0 = Math.atan2(c.ta[1] - c.o[1], c.ta[0] - c.o[0]);
     let sweep = Math.atan2(c.tb[1] - c.o[1], c.tb[0] - c.o[0]) - a0;
     sweep = Math.atan2(Math.sin(sweep), Math.cos(sweep));
@@ -385,11 +424,12 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const r = Math.hypot(l.pts[0][0] - mid[0], l.pts[0][1] - mid[1]) - STREET_WIDTH[l.street.kind] / 2 - 0.3;
     if (r < 3) return;
     const y = h.land(mid[0], mid[1]) + LIFT.street;
-    b.add(new THREE.CylinderGeometry(r, r, 0.36, 32).translate(mid[0], y + 0.18, mid[1]), edge);
+    b.add(new THREE.CylinderGeometry(r, r, 0.36, 64).translate(mid[0], y + 0.18, mid[1]), edge);
     // (the owner's pick: a paved plaza, a landmark in its middle: the city's own chunk stands that, meridian3d.ts)
-    b.add(new THREE.CircleGeometry(r - 0.9, 32).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
-    b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 32).rotateX(-Math.PI / 2).translate(mid[0], y + 0.38, mid[1]), asphalt);
-    b.add(new THREE.TorusGeometry(r - 0.5, 0.05, 4, 48).rotateX(Math.PI / 2).translate(mid[0], y + 0.42, mid[1]), neon('#3fe0ff', 1, 1.1));
+    b.add(new THREE.CircleGeometry(r - 0.9, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
+    b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.385, mid[1]), asphalt);
+    // (the lit ring stands clear over the kerb's top: nothing flush)
+    b.add(new THREE.TorusGeometry(r - 0.5, 0.05, 4, 64).rotateX(Math.PI / 2).translate(mid[0], y + 0.47, mid[1]), neon('#3fe0ff', 1, 1.1));
   });
 }
 
@@ -451,18 +491,78 @@ function drawLamps(scene: THREE.Scene, b: Batch, lights: Batch, lamps: readonly 
 }
 
 /** The ground: flat where the map is, a mesh following its hills and its channels' cuts where it has any */
-function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: number, z: number) => number) | null) {
+function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: number, z: number) => number) | null, cut: ((x: number, z: number) => number) | null = null) {
   const [w, d] = map.size;
   // (in small pieces where it has a shape or districts to colour; one piece when it's flat open land)
   const fine = !!ground || map.districts.length > 0;
   const seg = (n: number) => (fine ? Math.min(300, Math.ceil(n / 3)) : 1);
-  const g = new THREE.PlaneGeometry(w, d, seg(w), seg(d));
-  g.rotateX(-Math.PI / 2);
-  if (ground) {
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)));
-    g.computeVertexNormals();
-  }
+  const [nx, nz] = [seg(w), seg(d)];
+  const [cw, cd] = [w / nx, d / nz];
+  // Where the ground is cut (a channel, a ramp's trench) its squares are laid in SUB by SUB small ones, so a bank
+  // is a slope and not a saw's edge; the squares round them too, so a small square never meets a big one on a cut
+  const SUB = 4;
+  const cutAt = (ix: number, iz: number) => {
+    if (!cut) return false;
+    for (let a = 0; a <= SUB; a++) for (let c = 0; c <= SUB; c++) if (cut(-w / 2 + (ix + a / SUB) * cw, -d / 2 + (iz + c / SUB) * cd) > 0.01) return true;
+    return false;
+  };
+  const dug = new Uint8Array(nx * nz);
+  if (cut) for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) if (cutAt(ix, iz)) dug[iz * nx + ix] = 1;
+  const small = new Uint8Array(nx * nz);
+  for (let iz = 0; iz < nz; iz++)
+    for (let ix = 0; ix < nx; ix++) {
+      if (!dug[iz * nx + ix]) continue;
+      for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) if (ix + a >= 0 && ix + a < nx && iz + c >= 0 && iz + c < nz) small[(iz + c) * nx + ix + a] = 1;
+    }
+  // The points, shared between squares (by their place on the small squares' grid), and the triangles
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const seen = new Map<number, number>();
+  const point = (gx: number, gz: number) => {
+    const key = gz * (nx * SUB + 1) + gx;
+    let i = seen.get(key);
+    if (i === undefined) {
+      i = pos.length / 3;
+      const [x, z] = [-w / 2 + (gx / SUB) * cw, -d / 2 + (gz / SUB) * cd];
+      pos.push(x, ground ? ground(x, z) : 0, z);
+      seen.set(key, i);
+    }
+    return i;
+  };
+  for (let iz = 0; iz < nz; iz++)
+    for (let ix = 0; ix < nx; ix++) {
+      const isSmall = (jx: number, jz: number) => jx >= 0 && jx < nx && jz >= 0 && jz < nz && small[jz * nx + jx] === 1;
+      if (!small[iz * nx + ix] && (isSmall(ix - 1, iz) || isSmall(ix + 1, iz) || isSmall(ix, iz - 1) || isSmall(ix, iz + 1))) {
+        // A big square beside small ones: a fan from its middle round its edge, taking the small squares' points
+        // along the sides it shares with them, so no point of theirs lies part-way along an edge of its own (a
+        // pinhole otherwise)
+        const [gx, gz] = [ix * SUB, iz * SUB];
+        const rim: number[] = [];
+        const side = (fine: boolean, at: (k: number) => [number, number]) => {
+          for (let k = 0; k < SUB; k += fine ? 1 : SUB) rim.push(point(...at(k)));
+        };
+        side(isSmall(ix - 1, iz), (k) => [gx, gz + k]);
+        side(isSmall(ix, iz + 1), (k) => [gx + k, gz + SUB]);
+        side(isSmall(ix + 1, iz), (k) => [gx + SUB, gz + SUB - k]);
+        side(isSmall(ix, iz - 1), (k) => [gx + SUB - k, gz]);
+        const mid = point(gx + SUB / 2, gz + SUB / 2);
+        rim.forEach((v, k) => idx.push(mid, v, rim[(k + 1) % rim.length]));
+        continue;
+      }
+      const n = small[iz * nx + ix] ? SUB : 1;
+      const stepG = SUB / n;
+      for (let a = 0; a < n; a++)
+        for (let c = 0; c < n; c++) {
+          const [gx, gz] = [ix * SUB + a * stepG, iz * SUB + c * stepG];
+          const [p00, p10, p01, p11] = [point(gx, gz), point(gx + stepG, gz), point(gx, gz + stepG), point(gx + stepG, gz + stepG)];
+          idx.push(p00, p01, p10, p10, p01, p11);
+        }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, (_, i) => [pos[i * 3] / w + 0.5, 0.5 - pos[i * 3 + 2] / d]).flat(), 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
   // (the tile grid is for laying a level out: a city with districts is drawn without it)
   const tex = map.districts.length ? null : gridTex(renderer);
   const span = GRID.cell * GRID.bold;
@@ -658,7 +758,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   const cutGround = shaped ? groundOf(map) : null;
   const heights: Heights = { land: (x, z) => groundAt(map, x, z), ground: cutGround?.ground ?? (() => 0), cut: cutGround?.cut ?? (() => 0) };
   setGroundLift(heights.ground, shaped ? [-hx, -hz, hx, hz] : [0, 0, 0, 0]);
-  scene.add(buildGround(map, renderer, shaped ? heights.ground : null));
+  scene.add(buildGround(map, renderer, shaped ? heights.ground : null, cutGround?.cut ?? null));
   // The land past the wall, into the haze: four strips round the level, not a sheet under it (a channel's cut goes
   // below the flat)
   const far = toon(COVER.rough);

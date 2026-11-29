@@ -259,22 +259,33 @@ function squareTo(road: P[], foot: P, from: P, back: number): P {
   const side = Math.sign(n[0] * (from[0] - foot[0]) + n[1] * (from[1] - foot[1])) || 1;
   return [r1(foot[0] + n[0] * side * back), r1(foot[1] + n[1] * side * back)];
 }
+/**
+ * A point a little way from `to` towards `from`, when `from` is far off: a curve through points very unevenly
+ * spaced overshoots at the short piece, and this evens them
+ */
+const leadIn = (from: P, to: P): P[] => (dist(from, to) > 34 ? [[r1(to[0] + ((from[0] - to[0]) / dist(from, to)) * 15), r1(to[1] + ((from[1] - to[1]) / dist(from, to)) * 15)]] : []);
 const slip = (id: string, deck: P[], ground: P[], pts: P[]): Raw => {
   const foot = snapTo([ground], pts[pts.length - 1]);
-  // (its last stretch square to the road it meets)
-  return ramp(id, 'slip', 1, 0, [snapTo([deck], pts[0]), ...pts.slice(1, -1), squareTo(ground, foot, pts[pts.length - 2], 12), foot]);
+  // (its last stretch square to the road it meets; a point of its line too near that stretch is left out, or the
+  // line would kink there)
+  const square = squareTo(ground, foot, pts[pts.length - 2], 12);
+  const way = [snapTo([deck], pts[0]), ...pts.slice(1, -1).filter((q) => dist(q, square) > 20)];
+  return ramp(id, 'slip', 1, 0, [...way, ...leadIn(way[way.length - 1], square), square, foot]);
 };
 /** A way into the channel: off a ground road, down a cut in the bank, onto the channel's floor */
 const dive = (id: string, ground: P[], pts: P[]): Raw => {
   const head = snapTo([ground], pts[0]);
-  return ramp(id, 'slip', 0, -1, [head, squareTo(ground, head, pts[1], 12), ...pts.slice(1)]);
+  const square = squareTo(ground, head, pts[1], 12);
+  const way = pts.slice(1).filter((q) => dist(q, square) > 20);
+  return ramp(id, 'slip', 0, -1, [head, square, ...leadIn(way[0], square), ...way]);
 };
 const QUAY_NORTH_LINE = curveOf(QUAY_NORTH);
 export const SLIPS: Raw[] = [
   // Off the sky road: at its north end, a pair either side where it crosses the Great Curve, a pair in the south
   slip('sky-off-north', SKY_LINE, curveOf(NORTH_EAST), [[73.2, -345.9], [75.7, -328.9], [111.3, -296.7], [121.2, -286.8]]),
   slip('sky-off-curve-east', SKY_LINE, GREAT_LINE, [[52.5, -39.2], [53.4, -56.4], [55.3, -104.4], [56.6, -122.5]]),
-  slip('sky-off-curve-west', SKY_LINE, GREAT_LINE, [[32.2, -69], [16.3, -75.4], [-50.3, -102.9], [-59, -117.6]]),
+  // (the west one swings round to the south before it lands, so it never turns sharply at its foot)
+  slip('sky-off-curve-west', SKY_LINE, GREAT_LINE, [[32.2, -69], [16.3, -75.4], [-30, -83], [-46, -88], [-59, -117.6]]),
   slip('sky-off-south-west', SKY_LINE, EAST_LINE, [[39.7, 168.5], [35.3, 185.1], [1.7, 234.8], [-0.7, 248.3]]),
   slip('sky-off-south-east', SKY_LINE, EAST_LINE, [[114.9, 290.8], [114.4, 273.6], [91.5, 218.1], [85.6, 206.3]]),
   // Off the motorway's deck, down to the port and the harbour's front

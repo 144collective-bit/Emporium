@@ -32,7 +32,7 @@ export const STEP_UP = 0.5;
 export const STEP_DOWN = 0.45;
 /** How fast upward a car must be going over a crest to leave the ground, and how sharply the ground must fall away (tiles/s in a step, past gravity's) */
 export const LAUNCH = 2.2;
-export const LIP = 0.12;
+export const LIP = 1;
 /** A grounded car's climb or drop, in tiles/s, is never counted past this (a kerb is a jolt, not a launch) */
 const VY_MAX = 22;
 /** The steepest ground that counts as a slope: a sharper change of height is a step (a kerb), which gives the car no upward speed */

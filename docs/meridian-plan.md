@@ -561,10 +561,45 @@ middle, then R3.
   floor); each slip's ends, squareness, clearance and spacing; the channel
   ramps' trench; the drive test runs every new ramp's whole length.
 
-**Not built, to ask**: spiral ramps at the hubs (the sky road passes none
-of them, so a spiral would need the sky road moved or a branch built to
-it); a way into the channel from the north bank (no clear line was found
-without moving streets); one-way arrows and signs on the slips.
+**Not built** (the owner's calls, 2026-11-29: no spirals, two ways into
+the channel are enough): spiral ramps at the hubs; a way into the channel
+from the north bank; signs on the slips.
+
+## The roads driven and cleaned up (the owner, 2026-11-29)
+
+"Clean up any imperfect build errors too. We want to test the roads for
+driving before we build any buildings."
+
+- **Every road is driven** (`tests/mapdrives.test.ts`): a car goes down
+  every road both ways by the real driving rules, steering for its lane,
+  and the big roads again at top speed. It must never leave the ground, hit
+  anything, end in the water or run off the carriageway.
+- **What that found, fixed in the rules**:
+  - A crossing road's pavement lay unseen across every junction, so a car
+    met a kerb and hopped: `roadsOf().at()` now cuts a pavement where
+    another road's carriageway passes at its height, as the drawing does.
+  - A ramp's end lay a few hundredths over the road it joined: a ramp is
+    now level over its last `RAMP_FLAT` (6.5) tiles (citymap.ts
+    `riseAt()`).
+  - Some slip roads kinked where they straightened to land: a slip's line
+    now comes in square from 12 tiles out with its points evenly spaced
+    (`squareTo()`, `leadIn()`), and `sky-off-curve-west` swings round to
+    the south before it lands.
+  - A car going up a curved ramp left the ground on a hair's change of
+    climb: a jump now needs a real crest (`LIP` 1 in mapdrive.ts; the bank
+    jump still flies).
+- **What was cleaned in the drawing**:
+  - A pavement ends exactly where its corner's round begins, with a short
+    piece of pavement over the join: no tab out into the road, no notch.
+  - The ground is laid in small squares where it's cut (a channel's bank, a
+    ramp's trench), joined to the big ones without a seam, so a bank is a
+    slope and not a saw's edge.
+  - A way into the channel no longer flickers against the channel's floor
+    or stands rail stubs on the bank; a roundabout's lit ring stands clear
+    of its kerb; slip roads have an edge line each side.
+
+**Still rough**: where a road joins a roundabout the pavement's back edge
+steps a little; the ground by a trench shows a few ink flecks.
 
 ## Still to ask
 

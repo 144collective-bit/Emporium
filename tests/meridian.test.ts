@@ -9,8 +9,8 @@ import { BANK, DISTRICT_KINDS, STREET_WIDTH, SUNK_Y, cleanMap, curveOf, district
 import { CENTRE, CIRCUS_R, DOCK, GROW, HUBS, PORT_MERIDIAN, ROW, RULES, SLIPS, portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 import { cityAsked, cityOf, destinations } from '../src/scripts/city3d/cities';
 import { nearestOn } from '../src/scripts/city3d/mapedit';
-import { TUNNEL_H, isLoop, nearestAlong, pointAt, roadsOf } from '../src/scripts/city3d/maproads';
-import { DECK_Y, RAMP_RUN } from '../src/scripts/city3d/citymap';
+import { DECK, isLoop, nearestAlong, pointAt, roadsOf } from '../src/scripts/city3d/maproads';
+import { DECK_Y, RAMP_FLAT, RAMP_RUN } from '../src/scripts/city3d/citymap';
 import { SPIRE } from '../src/scripts/city3d/maplandmarks';
 
 const map: CityMap = portMeridian();
@@ -508,7 +508,8 @@ test('slip roads: nothing in the way: no road under one where it\'s low, no wate
       for (const s of net.at(p[0], p[1], 1)) {
         // (the roads it joins, at its two ends; the channel, whose floor a way in comes down onto)
         if (s.line === i || (mine.has(s.line) && (l.at[k] < 30 || l.at[k] > l.length - 12)) || s.kind === 'channel') continue;
-        assert.ok(Math.abs(s.rise - l.rise[k]) > TUNNEL_H + 0.6, `${id} passes ${Math.abs(s.rise - l.rise[k]).toFixed(1)} over ${s.id} at ${p.map((v) => v.toFixed(0))}`);
+        // (under a slip road's slab there's the headroom of a tall lorry and more)
+        assert.ok(Math.abs(s.rise - l.rise[k]) > DECK.slab + 3.4, `${id} passes ${Math.abs(s.rise - l.rise[k]).toFixed(1)} over ${s.id} at ${p.map((v) => v.toFixed(0))}`);
       }
     }
   }
@@ -531,7 +532,7 @@ test('the channel: two ways in off the Great Curve, each down a cut in the bank 
     // The ground is cut for it: where it's below the land, the ground is at the road's own height (a trench, not a tunnel)
     const i = net.lines.indexOf(l);
     assert.ok(net.under[i].every((u) => !u), `${l.street.id} is open to the sky`);
-    const mid = pointAt(l, l.length - RAMP_RUN / 2);
+    const mid = pointAt(l, l.length - RAMP_FLAT - RAMP_RUN / 2);
     assert.ok(Math.abs(net.ground(mid.p[0], mid.p[1]) - (net.land(mid.p[0], mid.p[1]) + mid.rise)) < 0.6, 'a trench as deep as the road');
     // It leaves the Great Curve
     const head = net.junctions.filter((j) => (j.a === i || j.b === i) && Math.abs(j.rise) < 0.01).map((j) => net.lines[j.a === i ? j.b : j.a].street.id);

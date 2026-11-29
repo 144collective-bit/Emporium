@@ -173,6 +173,15 @@ date when what it describes changes.
   road design"). Where streets have nothing to end on (by water, by the
   motorway), lay an embankment or frontage road by hand; don't loosen the
   rules. They're grown once (`grown`) and take about a second.
+- **Driving finds what the eye misses**: `tests/mapdrives.test.ts` drives
+  every road of Port Meridian both ways. What a car stands on is
+  `roadsOf().at()`, which must agree with what's drawn (a pavement is cut
+  at a junction in both); a ramp is level over its last `RAMP_FLAT` tiles;
+  a jump needs a real crest (`LIP`). Run it after any change to the map,
+  the roads' rules or the driving.
+- **The stage's ground** (`buildGround()`) is laid in small squares where
+  it's cut and big ones elsewhere, the big ones beside them fanned so no
+  point lies part-way along an edge.
 - **A slip road** is a street of kind `slip` (one lane, no pavement): a
   ramp off a deck down to a ground road, or off a ground road into a
   channel. Port Meridian's are `SLIPS` in its map, laid after the grown

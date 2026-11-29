@@ -15,8 +15,8 @@ export const PROFILE: Record<StreetKind, { walk: number; mark: 'solid' | 'dashes
   motorway: { walk: 0, mark: 'solid' },
   avenue: { walk: 1.8, mark: 'dashes' },
   street: { walk: 1.3, mark: 'dashes' },
-  // (a slip road: one way, one lane, no pavement, no line down its middle)
-  slip: { walk: 0, mark: 'none' },
+  // (a slip road: one lane, no pavement, no line down its middle: a line along each edge)
+  slip: { walk: 0, mark: 'solid' },
   rail: { walk: 0, mark: 'none' },
   lane: { walk: 0.5, mark: 'none' },
   path: { walk: 0, mark: 'none' },
@@ -267,6 +267,13 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
       const walk = n.off > STREET_WIDTH[kind] / 2;
       out.push({ id: l.street.id, kind, line: i, rise: n.rise, y: land + n.rise + (walk ? KERB_H : 0), off: n.off, along: n.d, walk });
     }
+    // A pavement is cut back where another road's carriageway passes at its height (a junction): what's there is
+    // road, at the road's own height, so a car crossing a junction meets no kerb
+    for (const s of out)
+      if (s.walk && out.some((o) => o !== s && !o.walk && o.kind !== 'channel' && Math.abs(o.rise - s.rise) <= MEET_Y)) {
+        s.walk = false;
+        s.y = land + s.rise;
+      }
     return out.sort((a, b) => b.y - a.y);
   };
   /** The piers under what's in the air: where each stands, the ground at its foot and the slab's underside at its top */
@@ -309,6 +316,7 @@ export function laneLines(kind: StreetKind): LaneLine[] {
   }
   if (kind === 'avenue') return [{ off: 0, solid: true, centre: true }, ...[-1, 1].map((n) => ({ off: (n * w) / 4, solid: false, centre: false }))];
   if (kind === 'street') return [{ off: 0, solid: false, centre: true }];
+  if (kind === 'slip') return [-1, 1].map((n) => ({ off: n * (w / 2 - 0.3), solid: true, centre: false }));
   return [];
 }
 /** How many lanes a road has each way */
