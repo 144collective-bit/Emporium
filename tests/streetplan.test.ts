@@ -8,7 +8,7 @@ import { UPTOWN_BLOCKS } from '../src/scripts/city3d/uptown';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAN, blockAt, cityPlan, distToStreet, gridCrossings, gridStreets, inPoly, insetPoly, lanePaths, offsetLine, onSlab, outset, pointAt, polyArea, polyCentre, streetLength, tidyPoly, type Pt, type Street } from '../src/scripts/city3d/streetplan';
-import { BRIDGED_NS, CORE_ROADS, EW_ROADS, EXT, EXTRA_LOTS, NS_ROADS, RING_HI, RING_LO, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, laneCentres } from '../src/scripts/city3d/layout';
+import { BRIDGED_NS, CORE_ROADS, EW_ROADS, EXT, EXTRA_LOTS, NS_ROADS, RING_HI, RING_LO, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, laneCentres, CAR_FREE } from '../src/scripts/city3d/layout';
 import { BLOCKS_DT, DIAGONALS } from '../src/scripts/city3d/downtown';
 import { BEND_KERBS, OUTER_BLOCKS } from '../src/scripts/city3d/outer';
 import { DISTRICTS } from '../src/scripts/city3d/layout';
@@ -26,12 +26,27 @@ test('the arterials: every road of layout.ts, edge to edge (but those with no br
   const p = gridPlan();
   const halves = NS_ROADS.length - BRIDGED_NS.length;
   // (downtown's two small east-west roads a piece either side of the Strip: layout.ts STRIP_GAP)
-  assert.equal(p.streets.length, NS_ROADS.length + halves + EW_ROADS.length + Object.keys(STRIP_GAP).length);
+  // (...and the cross streets a piece either side of the Emporium's plaza: layout.ts CAR_FREE, docs/emporium-plan.md)
+  const plaza = Object.keys(CAR_FREE.ns).length + Object.keys(CAR_FREE.ew).length;
+  assert.equal(p.streets.length, NS_ROADS.length + halves + EW_ROADS.length + Object.keys(STRIP_GAP).length + plaza);
   for (const r of NS_ROADS) assert.ok(p.streets.some((s) => s.pts[0][0] === r.c && s.pts.at(-1)![0] === r.c && s.half === r.half && s.lanes === r.lanes), `north-south road at x ${r.c}`);
   for (const r of EW_ROADS) assert.ok(p.streets.some((s) => s.pts[0][1] === r.c && s.pts.at(-1)![1] === r.c && s.half === r.half && s.lanes === r.lanes), `east-west road at z ${r.c}`);
   for (const s of p.streets) {
     const i = NS_ROADS.findIndex((r) => s.pts[0][0] === r.c && s.pts.at(-1)![0] === r.c);
     const j = EW_ROADS.findIndex((r) => s.pts[0][1] === r.c && s.pts.at(-1)![1] === r.c);
+    // (the pieces either side of the plaza: they stop and start at its crossings, and between them the road is a gap)
+    if (i >= 0 && i in CAR_FREE.ns && !s.id.endsWith('s')) {
+      const [a, b] = CAR_FREE.ns[i];
+      if (s.id === `ns${i}`) assert.ok(s.pts.at(-1)![1] === a, `${s.id} stops at the plaza's crossing`);
+      else assert.ok(s.id === `ns${i}p` && s.pts[0][1] === b && s.pts.at(-1)![1] === RING_HI, `${s.id} runs from the plaza's crossing to its bank avenue`);
+      continue;
+    }
+    if (i < 0 && j in CAR_FREE.ew && (s.id === `ew${j}` || s.id === `ew${j}p`)) {
+      const [a, b] = CAR_FREE.ew[j];
+      if (s.id === `ew${j}`) assert.ok(s.pts[0][0] === EXT[0] && s.pts[1][0] === a, `${s.id} runs from the edge to the plaza's crossing`);
+      else assert.ok(s.pts[0][0] === b && (!(j in STRIP_GAP) || Math.abs(s.pts[1][0] - STRIP_GAP[j][0]) < 0.01), `${s.id} runs from the plaza's crossing to the Parkway`);
+      continue;
+    }
     if (i < 0 && j in STRIP_GAP) {
       // (the west piece to the Parkway's crossing, the east one from the Strip's east road)
       if (s.id === `ew${j}`) assert.ok(s.pts[0][0] === EXT[0] && Math.abs(s.pts[1][0] - STRIP_GAP[j][0]) < 0.01, `${s.id} runs from the edge to the Parkway`);
@@ -66,7 +81,8 @@ test('the city as built: the grid\'s roads, three diagonals from the ring\'s cor
     for (const q of t.pts) assert.ok(distToStreet(s, q) < 1e-6, `${s.id} moved`);
   }
   const diags = p.streets.filter((s) => s.id.startsWith('diag'));
-  assert.equal(diags.length, DIAGONALS.length);
+  // (the south-west one a promenade now, no street: docs/emporium-plan.md Phase 1)
+  assert.equal(diags.length, DIAGONALS.filter((d) => !d.walk).length);
   const corners = [RING_LO, RING_HI];
   for (const d of diags) {
     assert.equal(d.kind, 'street');
@@ -79,7 +95,8 @@ test('the city as built: the grid\'s roads, three diagonals from the ring\'s cor
     for (const end of d.pts) assert.ok(p.crossings.some((c) => c.at[0] === end[0] && c.at[1] === end[1] && c.streets.includes(d.id)), `${d.id} end ${end}`);
   }
   const alleys = p.streets.filter((s) => s.kind === 'alley');
-  assert.ok(alleys.length >= 5, 'downtown has its alleys and lanes');
+  // (fewer since the Emporium complex took the middle row's: docs/emporium-plan.md Phases 1 and 2)
+  assert.ok(alleys.length >= 2, 'downtown has its alleys and lanes');
   for (const a of alleys) assert.deepEqual(lanePaths(a), [], 'no cars down an alley');
   // Lights where downtown's cross streets meet, where the highway meets an arterial, along Trench Avenue (trenches.ts) and
   // at every junction in Uptown (uptown.ts) but round its circle (its traffic gives way), Crestmont's and the Docks' at
@@ -117,8 +134,11 @@ test('the city\'s blocks: downtown\'s outlines, every district and lot, off the 
   assert.equal(p.plazas.filter((q) => q.kind === 'park').length, 3 + 4, 'three pocket parks downtown, four further out');
   assert.equal(p.plazas.filter((q) => q.kind === 'square').length, 4, 'a small square on each side of town');
   // A street, or a diagonal, is on no slab
-  assert.ok(!onSlab(p, [17, 30]) && !onSlab(p, [8, 8]) && !onSlab(p, [52, 8]));
-  assert.ok(onSlab(p, [30, 36]) && onSlab(p, [19, 30]), 'a lot, and its sidewalk');
+  assert.ok(!onSlab(p, [17, 10]) && !onSlab(p, [8, 8]) && !onSlab(p, [52, 8]));
+  assert.ok(onSlab(p, [30, 36]) && onSlab(p, [19, 10]), 'a lot, and its sidewalk');
+  // ...but the stretches closed for the Emporium's plaza are the complex's slab (docs/emporium-plan.md Phase 1), and
+  // so is the south-west diagonal's promenade
+  for (const q of [[17, 30], [43, 30], [30, 43], [7, 53]] as [number, number][]) assert.ok(onSlab(p, q), `the plaza at ${q}`);
 });
 
 test('the city is built from the city plan', () => {

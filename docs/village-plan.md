@@ -80,11 +80,11 @@ chunk's). For the owner's look: the phone tier and night.
   drives, front paths, side gates (now at least 0.7 wide), alleys, doors and spawns stay clear (tested). Each
   bungalow now owns its own drive and front path, so no neighbour's fence crosses them. The terraces' garden fences
   stay see-through, as they were.
-- **J8b, the fields closed** (the owner: join them): `fieldhedges.ts`, tested in `tests/fieldhedges.test.ts`, drawn by
-  south3d.ts `registerHedges()` (`HEDGE_RUNS`, `FIELD_GATES`): hedges a verge back along the fields' side of Field
-  Lane, Church Road, Bramble Lane and Juniper Gardens, down the west edge and across the strip north of Field Lane,
-  each old line carried on to the hedge it stopped short of, a five-bar gate into every field, a gap wherever a
-  footpath crosses. Nothing removed.
+- **J8b, the fields** (the owner: join them): built here first, then found already merged to `main` by the
+  improvement loop (#308, `fieldhedges.ts`: hedges along Field Lane and Church Road and the fields' east edge, gated,
+  the old lines' ends carried on). This branch keeps `main`'s; its own version (every field closed, a west edge and
+  the north strip's ends, a five-bar gate into each field) was dropped in the merge, and can come back on the
+  owner's say.
 
 ## The overlaps cleared and the gardens joined up (the owner's call, 2026-11-29: "remove what you need to and rebuild where needed; ensure the gardens connect properly")
 

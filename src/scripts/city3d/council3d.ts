@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
 import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
@@ -293,6 +294,13 @@ function along(b: Batch, a: Pt, c: Pt, w: number, y0: number, y1: number, m: THR
   g.deleteAttribute('uv');
   b.add(g, m);
 }
+/** The dropped kerbs at the bungalows' drives (R2), from the palette's stone */
+const DROPPED_KERB = toon(STONE.cap);
+/** How far past a bungalow's front line (v) at u along it the sidewalk's kerb is: where the block's slab ends (R2) */
+function kerbAhead(s: Bungalow, u: number): number {
+  for (let t = BUNGALOW.front + 0.2; t < BUNGALOW.front + 2; t += 0.02) if (!onSlab(PLAN, inFrame(s, u, t))) return t;
+  return 99;
+}
 const inFrame = (l: Lot, u: number, v: number): Pt => [l.at[0] + l.face[1] * u + l.face[0] * v, l.at[1] - l.face[0] * u + l.face[1] * v];
 /** The fences' heights (docs/village-plan.md Phase 2): close-boarded timber, a low front wall, its pillars */
 const { fenceH: FENCE_H, wallH: WALL_H, pillarH: PILLAR_H } = PLOT;
@@ -312,6 +320,15 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolea
     flat(b, lotRing(s, BUNGALOW.front - 0.05, 0), ON, LAWN);
     const gu = (s.garageLeft ? -1 : 1) * (BW / 2 - 1.3) * (s.w / BW);
     along(b, inFrame(s, -gu, 0.05), inFrame(s, -gu, BUNGALOW.front - 0.05), 2.4, ON, ON + 0.004, PATH);
+    // (the improvement loop's R2 sweep, the owner's pick for Endswood, as Sunridge's: the drive stops at the sidewalk,
+    // the sidewalk runs on unbroken, and at the kerb a dropped kerb in pale stone over the drive's width and a flare
+    // each side, its face dressed, so it reads as a way in; the kerb found where the block's slab ends, each side)
+    const [ua, uc] = [-gu - 1.7, -gu + 1.7];
+    const [ka, kc] = [kerbAhead(s, ua), kerbAhead(s, uc)];
+    if (ka - BUNGALOW.front < 1.6 && kc - BUNGALOW.front < 1.6 && Math.abs(ka - kc) < 0.4) {
+      along(b, inFrame(s, ua, ka - 0.09), inFrame(s, uc, kc - 0.09), 0.16, ON - 0.004, ON + 0.006, DROPPED_KERB);
+      along(b, inFrame(s, ua, ka + 0.005), inFrame(s, uc, kc + 0.005), 0.012, 0.02, ON + 0.002, DROPPED_KERB);
+    }
     const du = -Math.sign(gu) * 1.3 * (s.w / BW);
     along(b, inFrame(s, -du, 0.05), inFrame(s, -du, BUNGALOW.front - 0.05), 0.8, ON, ON + 0.004, PATH);
   }

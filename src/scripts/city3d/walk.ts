@@ -104,7 +104,7 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
-import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, homeCamera, homeWall, inHouse, onRoof, roofWall } from './home';
+import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, homeCamera, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -240,6 +240,8 @@ function lazyMenu<T extends object>(opens: (keyof T & string)[], load: () => Pro
 const STILL_GAZE = { yaw: 0, pitch: 0 };
 /** His size: everyone's (skeleton.ts `FIGURE_SCALE`) */
 const SCALE = FIGURE_SCALE;
+/** The camera's pitch flattened to under a low ceiling in the house (`flat`) */
+const FLAT_PITCH = 0.05;
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
 const HAND_ON = 0.35;
 /** The quick swap's fade out (ms), as fast travel's */
@@ -531,6 +533,10 @@ export function createWalk(d: WalkDeps) {
   const homeZoom = () => (innerHeight > innerWidth ? WALK_ZOOM.upright : WALK_ZOOM.wide);
   let zoom = homeZoom();
   let camDist = zoom;
+  /** How far the camera has flattened under a low ceiling in the house (0 not, 1 level behind him: below) */
+  let flat = 0;
+  /** How far the camera has come in from over his shoulder to straight behind him in the house (0 not, 1 behind him) */
+  let centre = 0;
   let firstPerson = false;
   let aim = false;
   /** Aiming right now: held aim, or the sight brought up by firing (Aim when firing) */
@@ -797,9 +803,12 @@ export function createWalk(d: WalkDeps) {
     // (down below ground, underground.ts: the walls, floor and roof of Lot 9's tunnel, the Circus's subways and its plaza)
     const under = from.y < 0.6 && UNDER.inZone(from.x, from.z);
     if (under) t = UNDER.room(from.x, from.y, from.z, dir.x, dir.y, dir.z, t);
+    // (in the house: its floors are under the street's in the basement and on the den's steps)
+    const indoors = inHouse(pos.x, pos.z, pos.y);
     // Ground (and kerb) below
     if (dir.y < 0 && !under) {
-      const floor = Math.max(groundAt(from.x, from.z, from.y), 0.035) + 0.22;
+      const g = groundAt(from.x, from.z, from.y);
+      const floor = (indoors ? g : Math.max(g, 0.035)) + 0.22;
       t = Math.min(t, (from.y - floor) / -dir.y);
     }
     // (and Crestmont's hills along the way, terrain.ts: a slope rising behind him; and the rolls outside the town,
@@ -807,14 +816,19 @@ export function createWalk(d: WalkDeps) {
     // (the boat's chase camera, below street level over the water, river.ts WATER_Y): both read anything under street
     // level as under the ground, and neither reaches the river)
     const wet = from.y < 0.3 && inChannel(from.x, from.z);
-    if (!under && !wet) {
+    // (nor in the house: down in its basement and on the den's steps his head is under the ground's level, and read as
+    // in a hill the camera squashed into it; the house's own boxes are its room, homeCamera())
+    if (!under && !wet && !indoors) {
       t = hillsAlong(from, dir, t);
       t = rollsAlong(from, dir, t);
     }
     // Only the boxes under the camera's line can be in its way (padded as the test below pads them)
     // (and Liberty Bridge's towers over their arches and its walkways' roofs, which you walk under: a bottom, b[5])
-    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...homeCamera(pos.y)] as number[][]) {
-      if (b[4] < skipUnder) continue;
+    // (the house's ceilings, floors and walls are never skipped as low: its basement's walls and the den's steps are
+    // under the slab, and skipped the camera looked through them)
+    const house = homeCamera(pos.y) as number[][];
+    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...house] as number[][]) {
+      if (b[4] < skipUnder && !house.includes(b)) continue;
       const lo = [b[0] - 0.18, b[5] ?? 0, b[1] - 0.18];
       const hi = [b[2] + 0.18, b[4] + 0.15, b[3] + 0.18];
       const o = [from.x, from.y, from.z];
@@ -1232,7 +1246,7 @@ export function createWalk(d: WalkDeps) {
     },
   }), 'the hangar');
   /** Flying input from the gamepad */
-  const padFly = { turn: 0, climb: 0, throttle: 0 };
+  const padFly = { turn: 0, stick: 0, lever: 0 };
 
   /** Driving input from the gamepad and the touch pedals */
   const padDrive = { steer: 0, throttle: 0, handbrake: false };
@@ -2342,21 +2356,28 @@ export function createWalk(d: WalkDeps) {
     }
   }
 
-  /** In your aircraft: the stick turns and climbs, the pedals (or W / S) go faster and slower */
+  /**
+   * In your aircraft: the stick turns and climbs, the pedals go faster and slower. On the keyboard WASD flies it (the
+   * owner's call, 2026-11-29): A / D turn, W / S the stick forward and back (a plane's nose down and up; the
+   * helicopter ahead and back), Shift or Space and C or Q the lever up and down (a plane's throttle; the helicopter up
+   * and down). The arrows are the stick too. The touch stick and the gamepad's left stick are laid out the same
+   * (pushed up is forward: a plane dives), the pedals and the triggers the lever
+   */
   function flyFrame(dt: number, t: number) {
     const k = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
     let turn = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-    let throttle = k('KeyW', 'KeyW') - k('KeyS', 'KeyS');
-    let climb = (keys.has('ArrowUp') || jumpHeld ? 1 : 0) - (keys.has('ArrowDown') || keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyC') ? 1 : 0);
+    let stick = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
+    let lever = (keys.has('ShiftLeft') || keys.has('ShiftRight') || jumpHeld ? 1 : 0) - k('KeyC', 'KeyQ');
     if (joy.id >= 0) {
       turn = joy.sx;
-      climb = -joy.sy;
+      stick = -joy.sy;
     }
-    if (pedals.gas || pedals.brake) throttle = (pedals.gas ? 1 : 0) - (pedals.brake ? 1 : 0);
+    if (pedals.gas || pedals.brake) lever = (pedals.gas ? 1 : 0) - (pedals.brake ? 1 : 0);
     if (padFly.turn) turn = padFly.turn;
-    if (padFly.climb) climb = padFly.climb;
-    if (padFly.throttle) throttle = padFly.throttle;
-    fly.update(dt, { throttle, turn, climb });
+    if (padFly.stick) stick = padFly.stick;
+    if (padFly.lever) lever = padFly.lever;
+    const heli = fly.kind === 'heli';
+    fly.update(dt, { throttle: heli ? stick : lever, turn, climb: heli ? lever : -stick });
     const s = fly.state;
     pos.set(s.x, groundAt(s.x, s.z), s.z);
     speedNow = Math.hypot(s.vx, s.vz);
@@ -2997,11 +3018,25 @@ export function createWalk(d: WalkDeps) {
     armAmt += ((combat.armed ? 1 : 0) - armAmt) * damp(6, dt);
     // (less of it on an upright screen, whose narrow view would put him at its edge; armed, all of it, so the
     // crosshair stays off his head)
-    const shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
+    let shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
+    // (his eye: lower crouched, lower still sliding)
+    const eyeY = pos.y + momentDy + ((firstPerson ? 1.2 : 1.0) - crouchAmt * CROUCH.cam - slideAmt * CROUCH.slideCam) * SCALE + 0.05;
+    // (in the house, the shoulder's line beside something tall close behind him (the den's bar's shelf at the foot of
+    // its steps) squashed the camera into him or sank it among the bottles: where straight behind him has clearly more
+    // room it eases in behind him, and back out as the room opens; the flat pitch the same: below)
+    let centreWant = 0;
+    if (shoulder > 0.01 && !combat.armed && inHouse(pos.x, pos.z, pos.y)) {
+      const p = Math.max(pitch, -0.12);
+      offset.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
+      headAt.set(pos.x + Math.cos(yaw) * shoulder, eyeY, pos.z - Math.sin(yaw) * shoulder);
+      const beside = cameraRoom(headAt, offset, zoom, 0.35, 0.5);
+      headAt.set(pos.x, eyeY, pos.z);
+      if (cameraRoom(headAt, offset, zoom, 0.35, 0.5) > beside + 0.3) centreWant = 1;
+    }
+    centre += (centreWant - centre) * damp(5, dt);
+    shoulder *= 1 - centre;
     // (a peek takes it out with him: further over his right shoulder, or across to his left; never into a wall beside him)
     let lateral = firstPerson ? peek * PEEK.eye : shoulder + peek * (peek > 0 ? PEEK.cam : 2 * shoulder + PEEK.cam);
-    // (lower crouched, lower still sliding)
-    const eyeY = pos.y + momentDy + ((firstPerson ? 1.2 : 1.0) - crouchAmt * CROUCH.cam - slideAmt * CROUCH.slideCam) * SCALE + 0.05;
     if (Math.abs(lateral) > 0.01) {
       const sgn = Math.sign(lateral);
       headAt.set(pos.x, eyeY, pos.z);
@@ -3020,8 +3055,21 @@ export function createWalk(d: WalkDeps) {
     // Looking up tilts the view but keeps the camera behind him (not down at his feet),
     // so he drops to the bottom of the frame and the sky opens up
     // (down below ground the camera keeps low behind him, under the roof, instead of pinned to his head: underground.ts)
-    const lowRoof = !firstPerson && pos.y < UNDER_DOWN && UNDER.inZone(pos.x, pos.z) && UNDER.roofed(pos.x, pos.z);
-    const camPitch = firstPerson ? pitch : lowRoof ? THREE.MathUtils.clamp(pitch, -0.12, 0.1) : Math.max(pitch, -0.12);
+    // (and on the den's steps under the house's stair: home.ts `onDenSteps()`)
+    const lowRoof = !firstPerson && ((pos.y < UNDER_DOWN && UNDER.inZone(pos.x, pos.z) && UNDER.roofed(pos.x, pos.z)) || onDenSteps(pos.x, pos.z, pos.y));
+    let camPitch = firstPerson ? pitch : lowRoof ? THREE.MathUtils.clamp(pitch, -0.12, 0.1) : Math.max(pitch, -0.12);
+    // (in the house, under a ceiling close over his head (climbing the stair into the well's edge), the camera rising
+    // behind him met it at once and squashed into him: where a level camera has clearly more room it eases down to
+    // that, under the ceiling, and back up as the room opens)
+    let flatWant = 0;
+    if (!firstPerson && camPitch > FLAT_PITCH && inHouse(pos.x, pos.z, pos.y)) {
+      offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
+      const high = cameraRoom(pivot, offset, zoom, 0.35, 0.5);
+      offset.set(Math.sin(yaw) * Math.cos(FLAT_PITCH), Math.sin(FLAT_PITCH), Math.cos(yaw) * Math.cos(FLAT_PITCH));
+      if (cameraRoom(pivot, offset, zoom, 0.35, 0.5) > high + 0.3) flatWant = 1;
+    }
+    flat += (flatWant - flat) * damp(5, dt);
+    if (camPitch > FLAT_PITCH) camPitch += (FLAT_PITCH - camPitch) * flat;
     offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
     const want = firstPerson ? 0 : zoom * (aimNow ? 0.62 : 1);
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)

@@ -22,7 +22,8 @@ export interface PadState {
   pad: { x: number; y: number; run: boolean; prev: boolean[] };
   drive: { steer: number; throttle: number; handbrake: boolean };
   kart: { steer: number; throttle: number; drift: boolean; item: boolean };
-  fly: { turn: number; climb: number; throttle: number };
+  /** Flying: the left stick across (turn) and forward (+) or back, the triggers the lever (RT up, LT down); walk.ts flyFrame lays them out as WASD */
+  fly: { turn: number; stick: number; lever: number };
   fight: { x: number; y: number; block: boolean };
 }
 
@@ -107,7 +108,7 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
     padDrive.handbrake = false;
     padKart.steer = padKart.throttle = 0;
     padKart.drift = padKart.item = false;
-    padFly.turn = padFly.climb = padFly.throttle = 0;
+    padFly.turn = padFly.stick = padFly.lever = 0;
     // Unplugged with a trigger down: let go of it
     if (pad.prev[6]) setAim(false);
     if (pad.prev[7]) combat.trigger(false);
@@ -242,7 +243,7 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
     if (d.mapOpen?.()) {
       padDrive.steer = padDrive.throttle = 0;
       padDrive.handbrake = false;
-      padFly.turn = padFly.climb = padFly.throttle = 0;
+      padFly.turn = padFly.stick = padFly.lever = 0;
       pad.prev = b;
       return;
     }
@@ -257,13 +258,14 @@ export function pollPad(gp: PadLike | null | undefined, dt: number, s: PadState,
     pad.prev = b;
     return;
   }
-  // Flying: left stick turns and climbs (up climbs), RT faster, LT slower, Y gets out
+  // Flying, as WASD (the owner's call, 2026-11-29): the left stick turns, forward dives and back climbs (the helicopter:
+  // ahead and back); RT faster and LT slower (the helicopter: up and down); Y gets out
   if (fly.active) {
     padFly.turn = pad.x;
-    padFly.climb = -pad.y;
-    padFly.throttle = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
+    padFly.stick = -pad.y;
+    padFly.lever = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
     if (edge(3)) act();
-    if (pad.x || pad.y || padFly.throttle || b.some(Boolean)) d.touched();
+    if (pad.x || pad.y || padFly.lever || b.some(Boolean)) d.touched();
     pad.prev = b;
     return;
   }

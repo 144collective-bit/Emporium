@@ -56,7 +56,9 @@ keep it up to date when what it describes changes.
   `EstateStyle`s: Spanish Colonial, villa, Tudor, Georgian, modern; under
   `TALLEST`), the pool; `ESTATE_SOLIDS` (in `SOLIDS`), `inGateway()` and
   the forecourts' date palms (`gardenPalmsOf()`, in landscape.ts
-  `PALMS`); drawn by `estates3d.ts` (a site an estate). Phase 6 (the
+  `PALMS`); drawn by `estates3d.ts` (a site an estate; where its drive crosses the
+  sidewalk, the drive's stone carried to the kerb in paint, the sidewalk's lines scored through it and the kerb's face
+  dressed, the walk unchanged: the loop's R2, the owner's pick). Phase 6 (the
   hills' mansions) is built: `mansions.ts` (DOM-free, tested in
   `tests/mansions.test.ts`): `MANSIONS` on pads beside the hill roads,
   their ground held level (`MANSION_LEVELS` are terrain.ts's `LEVELS`, over

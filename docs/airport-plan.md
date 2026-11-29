@@ -106,10 +106,11 @@ is how it stands today; the numbers in Phases 1 and 2 are history).
      spheres per aircraft (`HULLS`): they slide off `SOLIDS` and placed
      buildings, land on roofs, bump softly off the airport's own aircraft,
      keep under the hangar's roof (`HANGAR_ROOF`), turn back at the world's
-     edge (`EDGE_TURN`) and level off at the ceiling (`CEILING`, 72).
+     edge (`EDGE_TURN`) and level off at the ceiling (`CEILING`, 72;
+     200 since the controls pass below).
    - `fly.ts`: getting in at your aircraft ("Fly the ...", wherever it
      stands), a chase camera and a nose camera (V), the throttle and stick
-     on keyboard (W / S, A / D, the arrows or Space / Shift), touch (the
+     on keyboard (WASD flies it since the controls pass below), touch (the
      stick turns and climbs, the pedals read Faster and Slower) and
      gamepad (left stick, RT / LT), a readout (speed, height over the
      ground, throttle, what it's doing), the engine (`aero()` in
@@ -123,6 +124,27 @@ is how it stands today; the numbers in Phases 1 and 2 are history).
      input that never leaves the world or enters a building, the hangar
      (fits, rolls out clear, the helicopter under the roof) and getting
      out.
+   - **The controls pass** (2026-11-29, the owner's calls: "glitchy and
+     difficult to use", "can't get height", WASD flies it, the lever shown
+     clearly). The ceiling raised from 72 (about 130 m, reached a dozen
+     seconds into a climb) to 200, about as high as the City view's camera
+     goes, with the haze thinning by height as the City view's does, and
+     the helicopter's climb 5 to 7. Fixed: touching down with power on
+     hopped (down and up every frame: the lever now goes to idle as the
+     wheels touch coming down, and it lifts off by itself only with the
+     lever up for it); the climb-out to `CLIMB_OUT` only after a lift-off
+     (it climbed away from every low approach with power on); a wall turned
+     a plane up to 40 degrees in one frame and it ground along it (now a
+     steady turn, `WALL_TURN`, held a moment after, `PEEL`, so it peels
+     off; the bump's sound once, not every frame); the helicopter stopped
+     dead touching rising ground (it settles only under `SETTLE_SPEED`).
+     Keyboard: A / D turn, W / S (or the arrows) the stick forward and back
+     (a plane dives and climbs; the helicopter flies ahead and back), Shift
+     or Space and C or Q the lever up and down (a plane faster and slower;
+     the helicopter up and down); the touch stick and the gamepad's left
+     stick the same (pushed up is forward), the pedals (Up / Down for the
+     helicopter) and the triggers the lever. The readout gives the lever's setting in words (its percent).
+     Tests for each.
 
 3. **Expanded and moved** (Phase 3, the owner's call: "expand the airport
    and give it a more realistic design ... place it correctly in the map").

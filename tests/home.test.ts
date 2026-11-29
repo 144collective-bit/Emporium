@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
+  BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
   HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
@@ -637,6 +637,48 @@ test('the den\'s and the roof\'s steps, walked (docs/house-plan.md Phase 3): dow
   };
   headroom(den, SLAB_Y);
   headroom(roofWay, SLAB_Y + UP_Y);
+  // ...and on the way down the den's steps the walk camera, kept low behind him there (onDenSteps(), walk.ts
+  // `lowRoof`), has room enough on its flights to see him (walk.ts shows him from 0.6 off: the owner's call, 2026-11-28, it squashed
+  // into his head under the stair over them); the house's boxes as walk.ts `cameraRoom()` pads them, none skipped
+  {
+    let y = SLAB_Y;
+    let worst = Infinity;
+    let under = 0;
+    for (const [i, [x, z]] of den.entries()) {
+      y = homeFloorY(x, z, y + 0.3) ?? SLAB_Y;
+      if (!onDenSteps(x, z, y)) continue;
+      under++;
+      // (on the flights: on the half landing he turns in its corners, a wall at his back as in any room's corner)
+      if (z <= half[3]) continue;
+      // (heading the way he walks: down the second flight -z, along the landing +x, down the first +z; behind him the other way)
+      const [nx, nz] = den[Math.min(den.length - 1, i + 1)];
+      const len = Math.hypot(nx - x, nz - z) || 1;
+      const o = [x, y + 0.71 + 0.05, z];
+      const v = [-(nx - x) / len * Math.cos(0.1), Math.sin(0.1), -(nz - z) / len * Math.cos(0.1)];
+      let t = 3;
+      for (const c of homeCamera(y)) {
+        const lo = [c[0] - 0.18, c[5], c[1] - 0.18];
+        const hi = [c[2] + 0.18, c[4] + 0.15, c[3] + 0.18];
+        let [t0, t1] = [0, t];
+        let hit = true;
+        for (let k = 0; k < 3 && hit; k++) {
+          if (Math.abs(v[k]) < 1e-6) {
+            if (o[k] < lo[k] || o[k] > hi[k]) hit = false;
+            continue;
+          }
+          let [p0, p1] = [(lo[k] - o[k]) / v[k], (hi[k] - o[k]) / v[k]];
+          if (p0 > p1) [p0, p1] = [p1, p0];
+          t0 = Math.max(t0, p0);
+          t1 = Math.min(t1, p1);
+          if (t0 > t1) hit = false;
+        }
+        if (hit && t0 > 0.01) t = Math.min(t, t0);
+      }
+      worst = Math.min(worst, t - 0.15);
+    }
+    assert.ok(under > 40, 'the walk down the den\'s steps is on them');
+    assert.ok(worst > 0.6, `the camera ${worst.toFixed(2)} behind him at the closest`);
+  }
   // There are no fades left in the house but its doors out
   assert.ok(HOME_PORTALS.every((p) => p.level === 'room'));
 });
@@ -782,7 +824,6 @@ test('the basement (docs/compound-plan.md Phase 4): his trading den under the ho
   }
   const reach = (x: number, z: number, r: number) => [...seen].some((k) => { const [px, pz] = at(...(k.split(',').map(Number) as [number, number])); return Math.hypot(px - x, pz - z) < r; });
   for (const u of BASEMENT) {
-    if (u.kind === 'barshelf') continue;
     const [x0, z0, x1, z1] = u.rect;
     assert.ok(reach((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 0.5), `${u.kind} can't be walked up to`);
   }
@@ -1005,4 +1046,39 @@ test('the helipad (docs/compound-plan.md Phase 6e): on the garage\'s roof, insid
   const [gx0, gz0, gx1, gz1] = HOME.garage;
   assert.ok(HELIPAD.x - HELIPAD.r > gx0 && HELIPAD.x + HELIPAD.r < gx1 && HELIPAD.z - HELIPAD.r > gz0 && HELIPAD.z + HELIPAD.r < gz1, 'on the roof');
   assert.ok(SLAB_Y + HOME.garageTop + 1 < 6, 'under the Emporium, with its windsock');
+});
+
+test('the polish round (docs/interior-plan.md, 2026-11-28): the tall things on each floor are solid to the walk camera, the low ones not', () => {
+  const lists = { room: [FURNITURE, SLAB_Y], up: [UPSTAIRS, SLAB_Y + UP_Y], base: [BASEMENT, SLAB_Y + BASE_Y] } as const;
+  for (const [lv, [list, floor]] of Object.entries(lists)) {
+    const cam = homeCamera(floor + 0.01);
+    const isBox = (f: { rect: readonly number[]; h: number }) => cam.some((c) => c[0] === f.rect[0] && c[1] === f.rect[1] && c[2] === f.rect[2] && c[3] === f.rect[3] && Math.abs(c[4] - (floor + f.h)) < 1e-9);
+    const tall = list.filter((f) => f.h >= 0.8);
+    assert.ok(tall.length > 0, `something tall on the ${lv} floor`);
+    for (const f of list) assert.equal(isBox(f), f.h >= 0.8, `${f.kind} on the ${lv} floor`);
+  }
+  // (the den's racks and its cage's mesh among them, docs/den-plan.md)
+  assert.ok(BASEMENT.some((f) => f.kind === 'rack' && f.h >= 0.8) && BASEMENT.some((f) => f.kind === 'cage' && f.h >= 0.8));
+});
+
+test('the degen dungeon (docs/den-plan.md Phase 1): the bar gone, the CPU cage in the south-west corner with its way in, the racks in it, the hardware bench clear of the den\'s steps\' foot', () => {
+  const kinds = BASEMENT.map((u) => u.kind);
+  for (const gone of ['bar', 'barshelf', 'stools', 'plant']) assert.ok(!kinds.includes(gone as never), `the ${gone} gone`);
+  const [rx0, rz0, rx1, rz1] = ROOM;
+  const cage = BASEMENT.filter((u) => u.kind === 'cage').map((u) => u.rect);
+  const racks = BASEMENT.filter((u) => u.kind === 'rack').map((u) => u.rect);
+  assert.equal(cage.length, 2);
+  assert.equal(racks.length, 2);
+  // (its corner: from the west wall to the east side's mesh, from the north side's mesh to the back wall)
+  const east = cage.find((r) => r[3] - r[1] > r[2] - r[0])!;
+  const north = cage.find((r) => r !== east)!;
+  assert.ok(Math.abs(north[0] - rx0) < 1e-9 && Math.abs(east[3] - rz1) < 1e-9, 'in the south-west corner');
+  assert.ok(east[0] - north[2] >= 0.6, 'its way in, at the north side\'s east end');
+  for (const r of racks) assert.ok(r[0] >= rx0 - 1e-9 && r[2] <= east[0] && r[1] >= north[3] && r[3] <= rz1 + 1e-9, 'the racks inside it');
+  // The bench along the east wall, south of the steps' foot with room to come off them
+  const bench = BASEMENT.find((u) => u.kind === 'bench')!.rect;
+  assert.ok(Math.abs(bench[2] - rx1) < 1e-9 && bench[1] - STAIR.well[3] >= 1.2, 'clear of the steps\' foot');
+  assert.ok(BASEMENT.some((u) => u.kind === 'stool') && BASEMENT.some((u) => u.kind === 'fridge'));
+  // (the rest kept where they were: the vault, the telly, the desk)
+  assert.ok(Math.abs(BASEMENT.find((u) => u.kind === 'tv')!.rect[1] - rz0) < 1e-9);
 });

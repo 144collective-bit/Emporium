@@ -1157,7 +1157,6 @@ const CEILING_IN = '#625d68';
 const WINDOW = '#bfe3f2';
 const FRAME = '#1d1c22';
 const SOFA = '#1f6b52';
-const CUSHION = '#b0307a';
 const RUG_EDGE = '#7a7068';
 const RUG_FIELD = '#a39a8f';
 const WOOD = '#7a5236';
@@ -1213,7 +1212,6 @@ const face = (b: Batch, cx: number, cz: number, w: number, y0: number, y1: numbe
 const STEEL = '#8a8d96';
 /** The refit's colours (docs/compound-plan.md Phase 2): black steel and dark units, a pale worktop, his magenta */
 const INK = '#1d1c22';
-const DARK_UNIT = '#24222b';
 const PALE_TOP = '#e9e6e1';
 const LEAF = TREE.crowns[0];
 const SHELF_BACK = '#2a2733';
@@ -1253,9 +1251,11 @@ function inside(into: THREE.Object3D, low: boolean) {
   for (const r of aroundWell(ROOM[0], ROOM[1], ROOM[2], ROOM[3])) iflat(b, r, ON, LAMINATE);
   // (the ceiling, but over the stair's well: open up to the landing's)
   for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN));
-  // (the walnut's boards: fine darker lines along the room, a hair over the floor)
+  // (the walnut's boards: fine darker lines along the room, a hair over the floor; stopped short of the stair's well,
+  // where there's no floor for them to lie on: run across it, they hung in the air over the den's steps)
   b.detail(() => {
-    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, x1, z + 0.006], ON + 0.003, BOARD_LINE);
+    const [wx0, , , wz1] = STAIR.well;
+    if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, z - 0.006 < wz1 ? wx0 : x1, z + 0.006], ON + 0.003, BOARD_LINE);
   });
   // The front door (his own colour) in the north wall and the side door in the east one, a hair off the walls
   const dx = HOME.door[0];
@@ -1603,11 +1603,12 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
     icube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1], y, S + h - 0.04, INK);
     b.detail(() => {
-      icube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z0 + 0.11], y, S + h - 0.04, BRASS);
+      // (a hair proud of the plinth's front, not in its face: flush, the two flickered)
+      icube(b, [x0 + 0.1, z0 + 0.095, x1 - 0.1, z0 + 0.105], y, S + h - 0.04, BRASS);
       for (const [a, c] of [[0.1, 0.55], [0.35, 0.95], [0.6, 0.8]]) {
         const g = new THREE.PlaneGeometry(0.008, Math.hypot(x1 - x0, (z1 - z0) * (c - a)) * 0.9).rotateX(-Math.PI / 2).rotateY(Math.atan2(x1 - x0, (z1 - z0) * (c - a)));
         g.deleteAttribute('uv');
-        b.add(g.translate((x0 + x1) / 2, S + h + 0.002, z0 + ((a + c) / 2) * (z1 - z0)), paint(VEIN));
+        b.add(g.translate((x0 + x1) / 2, S + h + 0.005, z0 + ((a + c) / 2) * (z1 - z0)), paint(VEIN));
       }
       icube(b, [x0 + 0.15, z0 + 0.2, x0 + 0.4, z0 + 0.5], S + h, S + h + 0.012, BRASS);
       icube(b, [x1 - 0.35, z1 - 0.4, x1 - 0.12, z1 - 0.12], S + h, S + h + 0.03, CREAM);
@@ -1914,7 +1915,8 @@ function stair(b: Batch, low: boolean) {
   icube(b, [f[0] + 0.004, z1 - 0.02, f[2] - 0.004, z1 + 0.03], S + UP_Y - 0.035, S + UP_Y + 0.012, WOOD);
   // The stringers: on the east wall and the spine's side along the first flight, on the spine's side and the room's
   // along the second (the room's on round the half landing's edge)
-  for (const x of [a[2] - E - 0.004, a[0] - 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, INK);
+  // (the spine's a hair proud of its plaster, not 2 mm off it: they flickered)
+  for (const x of [a[2] - E - 0.004, a[0] + 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, INK);
   xBand(b, f[2] + 0.002, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, z0 + 0.006, f[1], S + H - STRING_DN, S + H - STRING_DN, S + H + STRING_UP, S + H + STRING_UP, INK);
@@ -1953,8 +1955,9 @@ function stair(b: Batch, low: boolean) {
   // Over the well the room's ceiling is open: the floor's edge round it (its sides into the well), the front and east
   // walls on up between the two floors
   // (a hair proud of the shell's slab, whose edge it covers)
-  icube(b, [x0 - 0.015, z0 + 0.006, x0 + 0.005, z1], S + CEIL - 0.004, S + UP_Y, WALLS_IN);
-  icube(b, [spine[0], z1 - 0.02, x1 - E, z1], S + CEIL - 0.004, S + UP_Y, WALLS_IN);
+  // (their tops under the landing's floor: flush with it, the two flickered along the well's edge upstairs)
+  icube(b, [x0 - 0.015, z0 + 0.006, x0 + 0.005, z1], S + CEIL - 0.004, S + UP_Y - 0.006, WALLS_IN);
+  icube(b, [spine[0], z1 - 0.02, x1 - E, z1], S + CEIL - 0.004, S + UP_Y - 0.006, WALLS_IN);
   face(b, (x0 + x1) / 2, ROOM[1] + 0.006, x1 - x0, S + CEIL, S + UP_Y, 0, WALLS_IN, 0.94);
   face(b, ROOM[2] - 0.006, (z0 + z1) / 2, z1 - z0, S + CEIL, S + UP_Y, -Math.PI / 2, WALLS_IN, 0.82);
   // The stair's window over the half landing (home.ts `STAIR.window`, as it is outside): its glass, black frame and
@@ -1989,7 +1992,8 @@ function stair(b: Batch, low: boolean) {
       rod(b, V(ex, lineA(z) + RAIL_H, z), V(a[2] - E, lineA(z) + RAIL_H, z), 0.006, paint(INK));
     }
   });
-  if (!low) b.detail(() => xBand(b, a[2] - E - 0.006, a[3], a[1], S + 0.01, S + H - 0.06, S + 0.012, S + H - 0.058, BRASS));
+  // (the brass line along the east wall's stringer, 5 mm proud of it: at 2 mm they flickered)
+  if (!low) b.detail(() => xBand(b, a[2] - E - 0.009, a[3], a[1], S + 0.01, S + H - 0.06, S + 0.012, S + H - 0.058, BRASS));
   // The stair's lights (docs/house-plan.md Phase 5): a small warm one in the east wall by each tread of the first
   // flight, over its stringer, and one by the half landing; small, under the bloom's threshold but for their cores
   b.detail(() => {
@@ -2059,8 +2063,6 @@ function denSteps(b: Batch, low: boolean) {
       rod(b, V(ex, lineA(za) + RAIL_H, za), V(x1 - E, lineA(za) + RAIL_H, za), 0.006, paint(INK));
     }
   });
-  // (the den's cyan down the last flight, low on the east wall: not on phones)
-  if (!low) b.detail(() => rod(b, V(x1 - E - 0.01, lineA(a[1]) + 0.1, a[1]), V(x1 - E - 0.01, fy + 0.1, a[3]), 0.006, LED_CYAN));
 }
 
 /**
@@ -2397,12 +2399,59 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
 /* ---------- The basement, his trading den (docs/compound-plan.md Phase 4) ---------- */
 
 /** The den in the palette (docs/interior-plan.md Phase 4): charcoal walls, dark walnut boards, a dark ceiling; its LEDs kept */
-const DEN_WALL = '#47444e';
-const DEN_FLOOR = '#5a3d2a';
-const DEN_CEIL = '#2f2d35';
-const LED_MAGENTA = neon(PAL.magenta, 1.2, 1.4);
-const LED_CYAN = neon(PAL.cyan, 1.1, 1.3);
-const BOTTLES = ['#2fae6e', '#c07a3a', '#e6c13c', '#8fd3ff', '#c9302b', PRINT_PAPER];
+/** The den's dungeon (docs/den-plan.md Phase 1): dark painted walls, a charcoal carpet, a darker ceiling */
+const DEN_WALL = '#2c2a31';
+const DEN_FLOOR = '#34353b';
+const DEN_CEIL = '#1d1c21';
+const SKIRT_DARK = '#18171c';
+const CARPET_WORN = '#3e3f45';
+const STAIN = '#28282c';
+const RUG_WORN = '#3a2a24';
+const RUG_DEN = '#5a3a2e';
+const JOIST = '#262320';
+const DUCT = '#4c4f56';
+const PIPE = '#5c5852';
+const TRAY = '#3a3c42';
+const CABLE_RED = '#b8302b';
+const CABLE_BLUE = '#2f5fb8';
+const CABLE_YELLOW = '#d8b23a';
+/** Its lights: the bare bulbs' warm, the racks' green and amber, the magnifier's white */
+const BULB = '#ffcf7a';
+const RACK_GREEN = '#5dff8a';
+const RACK_AMBER = '#ffb340';
+const MAGNIFIER = '#fff1d6';
+/** Their glow on the floor and walls (`denPosters()`): dim, added over what's under them */
+const POOL_WARM = '#5a3a14';
+const POOL_SCREEN = '#123a30';
+const POOL_RACK = '#0e3a1a';
+/** What's in it */
+const CRATE = '#8a6a44';
+const CRATE_DARK = '#5a4228';
+const PLY = '#a88a60';
+const PIZZA = '#c9a46a';
+const CAN_A = '#2f8a5a';
+const CAN_B = '#b8302b';
+const MUG = '#e9e1d2';
+const UNIT = '#26272d';
+const UNIT_FACE = '#383a42';
+const COUCH = '#3b3330';
+const COUCH_CUSHION = '#4a403b';
+const THROW = '#5a2f3a';
+const HOODIE = '#2a3a4a';
+const BEANBAG = '#2f3a3d';
+const ARCADE_SIDE = '#5a2f5a';
+const DESK_TOP = '#4a3a2e';
+const CHAIR_MESH = '#2a2b31';
+const CAGE_STEEL = '#4a4d55';
+const CAGE_WIRE = '#3a3c44';
+const RACK = '#141418';
+const BENCH_TOP = '#5b4632';
+const SOLDER_MAT = '#2a5a4a';
+const BOARD_GREEN = '#1f6a3a';
+const FRIDGE = '#b8b49a';
+const FRIDGE_LINE = '#6a6858';
+/** A screen's dim glow (the laptop's, the arcade's: not the trading desk's charts, `denCharts()`) */
+const SCREEN_DIM = neon('#5fa898', 0.9, 1.0);
 
 /** The trading desk's six screens (three across, two high, the outer ones turned to his chair): middle, size and turn */
 export function denScreens() {
@@ -2418,7 +2467,12 @@ export function denScreens() {
   return out;
 }
 
-/** The basement (home.ts `BASEMENT`): its walls, floor and ceiling, the LED strips, and what stands in it */
+/**
+ * The basement (home.ts `BASEMENT`), his degen dungeon (docs/den-plan.md Phase 1, the owner's call, 2026-11-29): dark
+ * painted walls (their posters and boards are `denPosters()`), a worn carpet, a low dark ceiling with its joists, a duct
+ * and the cable tray from the CPU cage to the desk; no neon: bare bulbs on flex, the desk's lamp, the bench's magnifier,
+ * the screens and the racks' small lights (their glow on the floor and walls is `denPosters()` too)
+ */
 function basement(b: Batch, low: boolean) {
   const G = 0.006;
   const [x0, z0, x1, z1] = [ROOM[0] + G, ROOM[1] + G, ROOM[2] - G, ROOM[3] - G];
@@ -2429,26 +2483,61 @@ function basement(b: Batch, low: boolean) {
   face(b, cx, z1, w, fy, top, Math.PI, DEN_WALL, 0.9);
   face(b, x0, cz, d, fy, top, Math.PI / 2, DEN_WALL, 0.82);
   face(b, x1, cz, d, fy, top, -Math.PI / 2, DEN_WALL, 0.82);
+  // The carpet, a dark skirting round it (but where the den's steps come down in the well)
   iflat(b, ROOM, fy + G, DEN_FLOOR);
+  const [wx0, , , wz1] = STAIR.well;
+  for (const r of [[x0, z0, wx0, z0 + 0.012], [x0, z1 - 0.012, x1, z1], [x0, z0, x0 + 0.012, z1], [x1 - 0.012, wz1, x1, z1]] as Rect[]) icube(b, r, fy, fy + 0.05, SKIRT_DARK);
   // (the ceiling open over the stair's well, the den's steps coming down under the stair: docs/house-plan.md Phase 3)
   for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(DEN_CEIL));
-  // LED strips round the ceiling's edge, his magenta along the front and back, cyan down the sides
-  const L = 0.02;
-  b.add(new THREE.BoxGeometry(w - 0.1, L, L).translate(cx, top - 0.03, z0 + 0.02), LED_MAGENTA);
-  b.add(new THREE.BoxGeometry(w - 0.1, L, L).translate(cx, top - 0.03, z1 - 0.02), LED_MAGENTA);
-  b.add(new THREE.BoxGeometry(L, L, d - 0.1).translate(x0 + 0.02, top - 0.03, cz), LED_CYAN);
-  b.add(new THREE.BoxGeometry(L, L, d - 0.1).translate(x1 - 0.02, top - 0.03, cz), LED_CYAN);
   for (const u of BASEMENT) denFurnish(b, u, fy, low);
+  const bulbs = denBulbs();
+  for (const bl of bulbs) {
+    // A bare bulb on its flex, a small brass holder
+    rod(b, V(bl.x, top, bl.z), V(bl.x, bl.y + 0.05, bl.z), 0.004, paint(INK));
+    drum(b, bl.x, bl.z, 0.016, 0.016, bl.y + 0.02, bl.y + 0.055, BRASS, 6);
+    b.add(new THREE.SphereGeometry(0.03, low ? 6 : 8, low ? 4 : 6).scale(1, 1.25, 1).translate(bl.x, bl.y, bl.z), glow(BULB));
+  }
   b.detail(() => {
-    // His mark in neon on the west wall over the sofa's end, a rug under the table, two ceiling lights (dim, warm)
-    mark(b, LED_MAGENTA, 0.36, V(x0 + 0.02, fy + 0.75, z0 + 2.25), V(0, 0, -1), V(0, 1, 0), V(1, 0, 0), { tube: 0.014 });
+    // The joists across the ceiling (east to west, the well's open between them), a grey duct along the west side, a
+    // water pipe along the back
+    for (let z = z0 + 0.45; z < z1 - 0.2; z += 0.6) icube(b, [x0, z - 0.03, z < wz1 ? wx0 : x1, z + 0.03], top - 0.07, top - 0.004, JOIST);
+    icube(b, [x0 + 0.02, z0 + 0.3, x0 + 0.3, z1 - 2.3], top - 0.16, top - 0.08, DUCT);
+    rod(b, V(x0 + 0.4, top - 0.1, z1 - 0.06), V(x1 - 0.7, top - 0.1, z1 - 0.06), 0.02, paint(PIPE));
+    // The cable tray: up from the cage's racks, along under the ceiling to over the desk, down behind its screens, a
+    // fat loom of cables in it
+    const [cxr, czr] = [ROOM[0] + 0.4, ROOM[3] - 1.4];
+    const desk = BASEMENT.find((u) => u.kind === 'desk')!.rect;
+    const dx = (desk[0] + desk[2]) / 2;
+    icube(b, [cxr - 0.08, czr - 0.06, dx, czr + 0.06], top - 0.13, top - 0.12, TRAY);
+    icube(b, [dx - 0.06, czr - 0.06, dx + 0.06, z1 - 0.05], top - 0.13, top - 0.12, TRAY);
+    for (const [k, hex] of [[-0.03, INK], [0, CABLE_RED], [0.03, CABLE_BLUE]] as [number, string][]) {
+      rod(b, V(cxr, top - 0.105, czr + k), V(dx + k, top - 0.105, czr + k), 0.008, paint(hex));
+      rod(b, V(dx + k, top - 0.105, czr + k), V(dx + k, top - 0.105, z1 - 0.1), 0.008, paint(hex));
+      rod(b, V(dx + k, top - 0.105, z1 - 0.1), V(dx + k, fy + 0.5, z1 - 0.1), 0.008, paint(hex));
+      rod(b, V(cxr, top - 0.105, czr + k), V(cxr, fy + 1.0, czr + k), 0.008, paint(hex));
+    }
+    // The carpet worn: a paler path from the steps' foot to the desk, a dark stain by the sofa, the rug under the table
     const t = BASEMENT.find((u) => u.kind === 'table')!.rect;
-    iflat(b, [t[0] - 0.6, t[1] - 0.25, t[2] + 0.6, t[3] + 1.3], fy + G + 0.006, RUG_EDGE);
-    iflat(b, [t[0] - 0.52, t[1] - 0.17, t[2] + 0.52, t[3] + 1.22], fy + G + 0.01, RUG_FIELD);
-    for (const [lx, lz] of [[x0 + 2.5, z0 + 1.6], [x0 + 3.8, z1 - 1.6]]) b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 10).translate(lx, top - 0.01, lz), glow(PAL.warm));
-    // His art on the west wall past the arcade, in his neon's colours (Phase 5)
-    art(b, x0, ROOM[3] - 1.95, 1, 0, 0.9, fy + 0.45, fy + 0.9, 'tiles', low);
+    iflat(b, [t[0] - 0.6, t[1] - 0.25, t[2] + 0.6, t[3] + 1.3], fy + G + 0.006, RUG_WORN);
+    iflat(b, [t[0] - 0.5, t[1] - 0.15, t[2] + 0.5, t[3] + 1.2], fy + G + 0.012, RUG_DEN);
+    if (!low) {
+      const worn = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
+      worn.deleteAttribute('uv');
+      for (const [sx, sz, rx, rz] of [[ROOM[2] - 1.6, ROOM[1] + 3.3, 0.55, 0.35], [ROOM[0] + 4.6, ROOM[3] - 1.6, 0.6, 0.4], [ROOM[0] + 4.0, ROOM[1] + 2.4, 0.18, 0.12]])
+        b.add(worn.clone().scale(rx, 1, rz).translate(sx, fy + G + 0.006, sz), paint(sz > ROOM[1] + 3 ? CARPET_WORN : STAIN));
+    }
   });
+}
+
+/** The den's bare bulbs: over the sofa, the middle of the room and the foot of its steps (`denPosters()` lights round them) */
+function denBulbs() {
+  const [rx0, rz0, rx1] = ROOM;
+  const y = S + BASE_CEIL - 0.3;
+  return [
+    { x: rx0 + 2.4, z: rz0 + 1.55, y },
+    { x: rx0 + 5.2, z: rz0 + 3.7, y },
+    { x: rx1 - 0.95, z: STAIR.well[3] + 0.55, y },
+  ];
 }
 
 /** One thing in the basement, by its kind, standing on its floor at `fy` */
@@ -2484,43 +2573,59 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
       b.add(new THREE.SphereGeometry(0.01, 4, 3).translate(x1 + 0.08, fy + 0.63, z0 + 0.035), glow('#7dff9a'));
     });
   } else if (kind === 'tv') {
-    // Wall-hung on the front wall, cyan glowing round it from behind, a standby light
+    // Wall-hung on the front wall (no glow behind it now), a standby light; a games console and a tangle of pads on a
+    // low crate under it
     icube(b, [x0, z1 - 0.06, x1, z1], fy + 0.3, fy + h, SCREEN);
-    b.add(new THREE.BoxGeometry(x1 - x0 + 0.06, h - 0.3 + 0.06, 0.006).translate(mx, fy + (0.3 + h) / 2, z0 + 0.01), LED_CYAN);
-    b.detail(() => b.add(new THREE.SphereGeometry(0.012, 5, 4).translate(x1 - 0.06, fy + 0.33, z1 + 0.004), glow(PAL.cyan)));
-  } else if (kind === 'table') {
-    icube(b, rect, fy + h - 0.03, fy + h, MARBLE);
-    icube(b, [x0 + 0.1, z0 + 0.08, x1 - 0.1, z1 - 0.08], y, fy + h - 0.03, INK);
     b.detail(() => {
-      icube(b, [x0 + 0.2, z0 + 0.15, x0 + 0.32, z0 + 0.22], fy + h, fy + h + 0.02, INK);
-      drum(b, x1 - 0.2, mz, 0.03, 0.03, fy + h, fy + h + 0.08, PAL.magenta, 6);
+      b.add(new THREE.SphereGeometry(0.012, 5, 4).translate(x1 - 0.06, fy + 0.33, z1 + 0.004), glow('#ff4a3a'));
+      icube(b, [mx - 0.35, z1 + 0.02, mx + 0.35, z1 + 0.3], y, fy + 0.18, CRATE);
+      icube(b, [mx - 0.33, z1 + 0.04, mx + 0.33, z1 + 0.28], fy + 0.17, fy + 0.18, CRATE_DARK);
+      icube(b, [mx - 0.2, z1 + 0.06, mx + 0.05, z1 + 0.22], fy + 0.18, fy + 0.23, INK);
+      for (const dx of [0.14, 0.26]) icube(b, [mx + dx - 0.05, z1 + 0.1, mx + dx + 0.05, z1 + 0.16], fy + 0.18, fy + 0.2, UNIT);
+    });
+  } else if (kind === 'table') {
+    // Two crates and a plywood top for a table: cans, a pizza box, an open laptop on it
+    icube(b, [x0, z0, mx - 0.01, z1], y, fy + h - 0.02, CRATE);
+    icube(b, [mx + 0.01, z0, x1, z1], y, fy + h - 0.02, CRATE);
+    icube(b, [x0 - 0.03, z0 - 0.03, x1 + 0.03, z1 + 0.03], fy + h - 0.02, fy + h, PLY);
+    b.detail(() => {
+      for (const sx of [x0 + 0.02, mx + 0.03]) for (const k of [0.33, 0.66]) icube(b, [sx, z0 - 0.004, sx + (mx - x0) - 0.05, z0], fy + h * k - 0.008, fy + h * k + 0.008, CRATE_DARK);
+      icube(b, [x0 + 0.05, z0 + 0.04, x0 + 0.4, z1 - 0.04], fy + h, fy + h + 0.03, PIZZA);
+      for (const [cx, cz, hex] of [[x1 - 0.12, z0 + 0.1, CAN_A], [x1 - 0.2, z1 - 0.12, CAN_B], [mx + 0.02, z0 + 0.08, CAN_A]] as [number, number, string][]) drum(b, cx, cz, 0.022, 0.022, fy + h, fy + h + 0.08, hex, 6);
+      icube(b, [mx - 0.05, z0 + 0.12, mx + 0.25, z1 - 0.08], fy + h, fy + h + 0.012, UNIT);
+      const g = new THREE.PlaneGeometry(0.28, 0.18).rotateX(-0.35);
+      g.deleteAttribute('uv');
+      b.add(g.translate(mx + 0.1, fy + h + 0.1, z1 - 0.06), SCREEN_DIM);
     });
   } else if (kind === 'sofa') {
-    // A low sofa facing the telly (north): its back on its south side, arms at the ends, cushions
-    icube(b, [x0, z0, x1, z1 - 0.22], y, fy + 0.22, SOFA);
-    icube(b, [x0, z1 - 0.22, x1, z1], y, fy + h, SOFA);
-    for (const x of [x0, x1 - 0.14]) icube(b, [x, z0, x + 0.14, z1], y, fy + 0.32, SOFA);
+    // An old couch facing the telly (north), worn dark fabric, a throw over its back, cushions gone flat
+    icube(b, [x0, z0, x1, z1 - 0.22], y, fy + 0.22, COUCH);
+    icube(b, [x0, z1 - 0.22, x1, z1], y, fy + h, COUCH);
+    for (const x of [x0, x1 - 0.14]) icube(b, [x, z0, x + 0.14, z1], y, fy + 0.32, COUCH);
     b.detail(() => {
-      for (const x of [x0 + 0.25, x1 - 0.6]) icube(b, [x, z1 - 0.3, x + 0.32, z1 - 0.2], fy + 0.22, fy + 0.4, CUSHION);
+      icube(b, [x0 + 0.5, z1 - 0.25, x0 + 1.25, z1 + 0.01], fy + h - 0.06, fy + h + 0.012, THROW);
+      for (const x of [x0 + 0.2, x1 - 0.55]) icube(b, [x, z1 - 0.32, x + 0.3, z1 - 0.22], fy + 0.22, fy + 0.38, COUCH_CUSHION);
+      // (a hoodie dropped over its arm)
+      icube(b, [x1 - 0.15, z0 + 0.12, x1 + 0.01, z0 + 0.42], fy + 0.3, fy + 0.34, HOODIE);
     });
   } else if (kind === 'beanbag') {
     const g = new THREE.SphereGeometry((x1 - x0) / 2, low ? 6 : 10, low ? 4 : 6).scale(1, 0.55, 1);
     g.deleteAttribute('uv');
-    b.add(g.translate(mx, y + (h * 0.5), mz), paint('#3f7f88'));
+    b.add(g.translate(mx, y + (h * 0.5), mz), paint(BEANBAG));
   } else if (kind === 'arcade') {
-    // An arcade cabinet facing into the room (east): his colours down its sides, the screen lit, the marquee lit, no words
+    // An old arcade cabinet facing into the room (east): scuffed black, its sides painted (no neon), the screen lit, no words
     icube(b, rect, y, fy + h, INK);
-    for (const z of [z0 - 0.004, z1]) icube(b, [x0 + 0.05, z, x1 - 0.05, z + 0.004], fy + 0.15, fy + h - 0.05, z === z1 ? PAL.cyan : PAL.magenta);
-    b.add(new THREE.PlaneGeometry(z1 - z0 - 0.12, 0.26).rotateY(Math.PI / 2).translate(x1 + 0.004, fy + 0.68, mz), SCREEN_GLOW);
-    b.add(new THREE.PlaneGeometry(z1 - z0 - 0.08, 0.08).rotateY(Math.PI / 2).translate(x1 + 0.004, fy + h - 0.07, mz), LED_MAGENTA);
-    icube(b, [x1, z0 + 0.04, x1 + 0.12, z1 - 0.04], fy + 0.45, fy + 0.5, DARK_UNIT);
+    for (const z of [z0 - 0.004, z1]) icube(b, [x0 + 0.05, z, x1 - 0.05, z + 0.004], fy + 0.15, fy + h - 0.05, ARCADE_SIDE);
+    b.add(new THREE.PlaneGeometry(z1 - z0 - 0.12, 0.26).rotateY(Math.PI / 2).translate(x1 + 0.004, fy + 0.68, mz), SCREEN_DIM);
+    icube(b, [x1 - 0.004, z0 + 0.04, x1 + 0.004, z1 - 0.04], fy + h - 0.11, fy + h - 0.03, ARCADE_SIDE);
+    icube(b, [x1, z0 + 0.04, x1 + 0.12, z1 - 0.04], fy + 0.45, fy + 0.5, UNIT);
     b.detail(() => {
       for (const [dz, c] of [[-0.1, PAL.red], [0.04, PAL.cyan], [0.12, PAL.gold]] as [number, string][]) drum(b, x1 + 0.07, mz + dz, 0.018, 0.018, fy + 0.5, fy + 0.515, c, 6);
     });
   } else if (kind === 'desk') {
-    // The trading desk: a long dark top, legs; the screens' frames on their arms (what's on them is `denCharts()`,
-    // drawn with the page's own texture); keyboards and a mouse
-    icube(b, rect, fy + h - 0.03, fy + h, WOOD);
+    // The trading desk, scuffed: a long top on legs, the screens on their arms (what's on them is `denCharts()`, drawn
+    // with the page's own texture); keyboards, a mouse, cans, a mug, a desk lamp, cables down its back
+    icube(b, rect, fy + h - 0.03, fy + h, DESK_TOP);
     for (const x of [x0 + 0.04, mx - 0.02, x1 - 0.08]) icube(b, [x, z0 + 0.04, x + 0.04, z1 - 0.04], y, fy + h - 0.03, INK);
     rod(b, V(mx, fy + h, z1 - 0.12), V(mx, fy + 1.12, z1 - 0.12), 0.02, paint(INK));
     for (const sc of denScreens()) {
@@ -2529,48 +2634,129 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
       b.add(g.translate(sc.x + Math.sin(sc.ry) * 0.012, sc.y, sc.z + Math.cos(sc.ry) * 0.012), paint(SCREEN));
       rod(b, V(mx, sc.y, z1 - 0.12), V(sc.x, sc.y, sc.z + 0.03), 0.008, paint(INK));
     }
+    // (the desk lamp at its west end, its head bent over the keyboard, a warm bulb in it)
+    const [lx, lz] = [x0 + 0.2, z1 - 0.15];
+    drum(b, lx, lz, 0.05, 0.05, fy + h, fy + h + 0.015, INK, 8);
+    rod(b, V(lx, fy + h + 0.015, lz), V(lx + 0.04, fy + h + 0.3, lz - 0.08), 0.007, paint(INK));
+    rod(b, V(lx + 0.04, fy + h + 0.3, lz - 0.08), V(lx + 0.18, fy + h + 0.25, lz - 0.3), 0.007, paint(INK));
+    drum(b, lx + 0.18, lz - 0.3, 0.025, 0.055, fy + h + 0.17, fy + h + 0.25, INK, 8);
+    b.add(new THREE.SphereGeometry(0.022, 6, 4).translate(lx + 0.18, fy + h + 0.18, lz - 0.3), glow(BULB));
     b.detail(() => {
       for (const dx of [-0.45, 0.25]) icube(b, [mx + dx - 0.2, z0 + 0.1, mx + dx + 0.2, z0 + 0.2], fy + h, fy + h + 0.015, INK);
-      b.add(new THREE.BoxGeometry(0.36, 0.006, 0.006).translate(mx - 0.45, fy + h + 0.018, z0 + 0.1), LED_MAGENTA);
       icube(b, [mx + 0.55, z0 + 0.12, mx + 0.6, z0 + 0.2], fy + h, fy + h + 0.015, INK);
+      for (const [cx, cz, hex] of [[x1 - 0.25, z0 + 0.15, CAN_B], [x1 - 0.33, z0 + 0.12, CAN_A], [x1 - 0.4, z0 + 0.2, CAN_B]] as [number, number, string][]) drum(b, cx, cz, 0.022, 0.022, fy + h, fy + h + 0.08, hex, 6);
+      drum(b, x0 + 0.5, z0 + 0.15, 0.03, 0.03, fy + h, fy + h + 0.07, MUG, 8);
+      for (const [k, hex] of [[-0.3, INK], [0.1, CABLE_RED], [0.5, INK]] as [number, string][]) rod(b, V(mx + k, fy + h, z1 - 0.04), V(mx + k + 0.1, fy + 0.02, z1 - 0.03), 0.006, paint(hex));
     });
   } else if (kind === 'chair') {
-    // His gaming chair, turned to the desk: black with his magenta down its tall back
+    // His chair, turned to the desk: a worn mesh office chair, black
     drum(b, mx, mz, 0.22, 0.22, fy + 0.22, fy + 0.27, INK, low ? 6 : 10);
-    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + 0.27, fy + 0.29, COGNAC);
-    icube(b, [mx - 0.2, z0, mx + 0.2, z0 + 0.07], fy + 0.27, fy + h + 0.25, INK);
-    icube(b, [mx - 0.06, z0 - 0.004, mx + 0.06, z0], fy + 0.35, fy + h + 0.2, PAL.magenta);
+    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + 0.27, fy + 0.29, CHAIR_MESH);
+    icube(b, [mx - 0.19, z0, mx + 0.19, z0 + 0.05], fy + 0.29, fy + h + 0.22, CHAIR_MESH);
+    icube(b, [mx - 0.2, z0 - 0.01, mx + 0.2, z0 + 0.06], fy + h + 0.2, fy + h + 0.25, INK);
     drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + 0.22, STEEL, 5);
     drum(b, mx, mz, 0.2, 0.2, fy + 0.01, fy + 0.04, INK, 5);
   } else if (kind === 'tower') {
-    icube(b, rect, y, fy + h, INK);
-    b.add(new THREE.BoxGeometry(0.006, h - 0.08, z1 - z0 - 0.08).translate(x0 - 0.004, fy + h / 2, mz), LED_CYAN);
-  } else if (kind === 'bar') {
-    // The bar's counter facing into the room (west): dark, a pale top, his magenta along its foot
-    icube(b, [x0 + 0.06, z0, x1, z1], y, fy + h - 0.03, WOOD);
-    icube(b, [x0, z0, x1, z1], fy + h - 0.03, fy + h, MARBLE);
-    b.add(new THREE.BoxGeometry(0.012, 0.012, z1 - z0 - 0.1).translate(x0 + 0.05, fy + 0.04, mz), LED_MAGENTA);
-  } else if (kind === 'barshelf') {
-    // The lit shelf behind the bar: dark, three shelves with a warm strip under each, bottles of made-up drinks (no labels)
-    icube(b, rect, y, fy + h, SHELF_BACK);
-    const rows = [0.55, 0.78, 1.0];
-    rows.forEach((sy, r) => {
-      icube(b, [x0 - 0.06, z0 + 0.04, x0, z1 - 0.04], fy + sy - 0.02, fy + sy, WOOD_DARK);
-      b.add(new THREE.BoxGeometry(0.01, 0.008, z1 - z0 - 0.12).translate(x0 - 0.03, fy + sy - 0.025, mz), glow(PAL.warm));
-      if (!low || r === 0)
-        for (let z = z0 + 0.1, k = r; z < z1 - 0.08; z += 0.13, k++) drum(b, x0 - 0.03, z, 0.018, 0.024, fy + sy, fy + sy + 0.1 + (k % 2) * 0.03, BOTTLES[k % BOTTLES.length], 6);
+    // The tower under the desk's end: its side panel off, a fan's grille, two small lights
+    icube(b, rect, y, fy + h, UNIT);
+    b.detail(() => {
+      const g = new THREE.CircleGeometry(0.07, 10).rotateY(-Math.PI / 2);
+      g.deleteAttribute('uv');
+      b.add(g.translate(x0 - 0.004, fy + h * 0.55, mz), paint(INK));
+      for (const [dy, c] of [[0.85, RACK_GREEN], [0.8, RACK_AMBER]] as [number, string][]) b.add(new THREE.BoxGeometry(0.004, 0.01, 0.01).translate(x0 - 0.004, fy + h * dy, z0 + 0.06), glow(c));
     });
-  } else if (kind === 'stools') {
-    for (let k = 0; k < 3; k++) {
-      const sz = z0 + ((z1 - z0) * (k + 0.5)) / 3;
-      drum(b, mx, sz, 0.1, 0.09, fy + h - 0.04, fy + h, COGNAC);
-      drum(b, mx, sz, 0.015, 0.015, fy + 0.02, fy + h - 0.04, BRASS, 5);
-      drum(b, mx, sz, 0.08, 0.08, fy + 0.006, fy + 0.02, BRASS);
+  } else if (kind === 'cage') {
+    // The CPU cage's mesh: a steel frame, posts at its ends and every metre, a rail top and bottom, the mesh's wires
+    // between (fewer on phones)
+    const along = x1 - x0 > z1 - z0;
+    const [a0, a1] = along ? [x0, x1] : [z0, z1];
+    /** A piece of it from c0 to c1 along it, `out` past its faces */
+    const at = (c0: number, c1: number, out = 0): Rect => (along ? [c0, z0 - out, c1, z1 + out] : [x0 - out, c0, x1 + out, c1]);
+    const posts = Math.max(1, Math.round(a1 - a0));
+    for (let k = 0; k <= posts; k++) {
+      const a = a0 + (k * (a1 - a0)) / posts;
+      icube(b, at(Math.max(a0, a - 0.02), Math.min(a1, a + 0.02), 0.01), y, fy + h, CAGE_STEEL);
     }
+    for (const [ya, yb] of [[fy + 0.02, fy + 0.06], [fy + h - 0.04, fy + h]]) icube(b, at(a0, a1), ya, yb, CAGE_STEEL);
+    const step = low ? 0.25 : 0.08;
+    for (let a = a0 + step; a < a1 - 0.02; a += step) icube(b, at(a - 0.003, a + 0.003, -0.012), fy + 0.06, fy + h - 0.04, CAGE_WIRE);
+    for (let yy = fy + 0.06 + step; yy < fy + h - 0.06; yy += step) icube(b, at(a0, a1, -0.012), yy - 0.003, yy + 0.003, CAGE_WIRE);
+  } else if (kind === 'rack') {
+    // An open rack against the west wall, facing into the cage (east): black posts, the servers stacked in it, vented
+    // fronts, small green and amber lights, patch cables looping off its front
+    const fx = x1;
+    for (const z of [z0, z1 - 0.04]) for (const x of [x0, x1 - 0.04]) icube(b, [x, z, x + 0.04, z + 0.04], y, fy + h, RACK);
+    icube(b, [x0, z0, x1, z1], fy + h - 0.03, fy + h, RACK);
+    icube(b, [x0, z0, x1, z1], y, fy + 0.04, RACK);
+    const units = 9;
+    const uh = (h - 0.12) / units;
+    const lights: [number, number, string][] = [];
+    for (let k = 0; k < units; k++) {
+      const yb = fy + 0.06 + k * uh;
+      if (k === 4) {
+        // (the patch panel: a dark strip of ports, cables looping off it)
+        icube(b, [x0 + 0.02, z0 + 0.04, fx - 0.01, z1 - 0.04], yb + 0.004, yb + uh - 0.004, INK);
+        continue;
+      }
+      icube(b, [x0 + 0.04, z0 + 0.045, fx - 0.012, z1 - 0.045], yb + 0.004, yb + uh - 0.004, k % 3 === 1 ? UNIT_FACE : UNIT);
+      for (let j = 0; j < 3; j++) lights.push([yb + uh / 2, z0 + 0.09 + j * 0.035, (k + j) % 4 === 0 ? RACK_AMBER : RACK_GREEN]);
+    }
+    // (their lights: small, steady (they'd blink, but the city holds still under reduced motion; these hold always))
+    for (const [ly, lz, c] of lights) b.add(new THREE.BoxGeometry(0.004, 0.008, 0.012).translate(fx - 0.008, ly, lz), glow(c));
+    b.detail(() => {
+      // (the vents: dark lines across the servers' fronts)
+      for (let k = 0; k < units; k++) if (k !== 4) icube(b, [fx - 0.012, mz - 0.05, fx - 0.008, z1 - 0.08], fy + 0.06 + (k + 0.5) * uh - 0.004, fy + 0.06 + (k + 0.5) * uh + 0.004, INK);
+      // (the patch cables: short loops off the panel's ports, sagging, back into the servers a unit or two under it)
+      const yp = fy + 0.06 + 4.5 * uh;
+      for (const [j, hex] of [[0, CABLE_BLUE], [1, CABLE_RED], [2, CABLE_YELLOW], [3, CABLE_BLUE], [4, INK]] as [number, string][]) {
+        const zc = z0 + 0.1 + j * ((z1 - z0 - 0.2) / 4);
+        const [sag, back] = [0.05 + (j % 3) * 0.025, yp - (1 + (j % 2)) * uh];
+        rod(b, V(fx, yp, zc), V(fx + 0.04, Math.min(yp, back) - sag, zc + 0.02), 0.005, paint(hex));
+        rod(b, V(fx + 0.04, Math.min(yp, back) - sag, zc + 0.02), V(fx, back, zc + 0.04), 0.005, paint(hex));
+      }
+    });
+  } else if (kind === 'bench') {
+    // The hardware bench along the east wall, facing into the room (west): a scarred top on steel legs, a shelf under it
+    // with boxes; on it the soldering station and its iron, the magnifier lamp on its arm, open drives, a tray of
+    // hardware wallets, a coil of cable; the pegboard of tools over it is `denPosters()`'s
+    icube(b, [x0, z0, x1, z1], fy + h - 0.03, fy + h, BENCH_TOP);
+    for (const z of [z0 + 0.03, z1 - 0.07]) for (const x of [x0 + 0.03, x1 - 0.07]) icube(b, [x, z, x + 0.04, z + 0.04], y, fy + h - 0.03, CAGE_STEEL);
+    icube(b, [x0 + 0.04, z0 + 0.05, x1 - 0.02, z1 - 0.05], fy + 0.12, fy + 0.14, CAGE_STEEL);
+    const [mzA, mzB] = [z0 + 0.5, z1 - 0.55];
+    // (the soldering station: a dark box, its iron in its stand, a small red light; the magnifier lamp: base, arm, ring)
+    icube(b, [x1 - 0.32, mzA - 0.12, x1 - 0.1, mzA + 0.12], fy + h, fy + h + 0.08, UNIT);
+    b.add(new THREE.BoxGeometry(0.004, 0.012, 0.012).translate(x1 - 0.324, fy + h + 0.06, mzA - 0.06), glow('#ff4a3a'));
+    rod(b, V(x1 - 0.3, fy + h + 0.08, mzA + 0.18), V(x0 + 0.12, fy + h + 0.16, mzA + 0.26), 0.008, paint(INK));
+    drum(b, x1 - 0.12, mzB, 0.05, 0.05, fy + h, fy + h + 0.02, INK, 8);
+    rod(b, V(x1 - 0.12, fy + h + 0.02, mzB), V(x1 - 0.1, fy + h + 0.42, mzB - 0.05), 0.008, paint(CAGE_STEEL));
+    rod(b, V(x1 - 0.1, fy + h + 0.42, mzB - 0.05), V(x0 + 0.08, fy + h + 0.3, mzB - 0.1), 0.008, paint(CAGE_STEEL));
+    const ring = new THREE.TorusGeometry(0.075, 0.012, 5, low ? 10 : 16).rotateX(Math.PI / 2);
+    ring.deleteAttribute('uv');
+    b.add(ring.translate(x0 + 0.06, fy + h + 0.28, mzB - 0.1), paint(INK));
+    b.add(new THREE.TorusGeometry(0.06, 0.006, 4, low ? 10 : 16).rotateX(Math.PI / 2).translate(x0 + 0.06, fy + h + 0.272, mzB - 0.1), glow(MAGNIFIER));
+    b.detail(() => {
+      // (open drives, a board on a mat, the wallets' tray, a coil of cable, a box of parts under it)
+      icube(b, [x0 + 0.08, mz - 0.25, x0 + 0.42, mz + 0.15], fy + h, fy + h + 0.004, SOLDER_MAT);
+      icube(b, [x0 + 0.14, mz - 0.18, x0 + 0.34, mz - 0.02], fy + h + 0.004, fy + h + 0.012, BOARD_GREEN);
+      for (const k of [0, 1]) icube(b, [x0 + 0.16 + k * 0.1, mz + 0.02, x0 + 0.24 + k * 0.1, mz + 0.12], fy + h + 0.004, fy + h + 0.02, STEEL);
+      icube(b, [x0 + 0.06, z1 - 0.38, x0 + 0.3, z1 - 0.12], fy + h, fy + h + 0.02, INK);
+      for (let k = 0; k < 4; k++) icube(b, [x0 + 0.09 + (k % 2) * 0.1, z1 - 0.35 + Math.floor(k / 2) * 0.11, x0 + 0.16 + (k % 2) * 0.1, z1 - 0.27 + Math.floor(k / 2) * 0.11], fy + h + 0.02, fy + h + 0.03, k === 2 ? CABLE_RED : UNIT_FACE);
+      const coil = new THREE.TorusGeometry(0.06, 0.01, 4, 10).rotateX(Math.PI / 2);
+      coil.deleteAttribute('uv');
+      b.add(coil.translate(x1 - 0.2, fy + h + 0.012, z1 - 0.2), paint(CABLE_YELLOW));
+      for (const [zz, hex] of [[z0 + 0.3, CRATE], [z0 + 0.9, UNIT], [z1 - 0.6, CRATE]] as [number, string][]) icube(b, [x0 + 0.08, zz, x1 - 0.06, zz + 0.4], fy + 0.14, fy + 0.3, hex);
+    });
+  } else if (kind === 'stool') {
+    // A steel shop stool at the bench, a worn seat
+    drum(b, mx, mz, 0.15, 0.15, fy + h - 0.035, fy + h, COUCH, 10);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rod(b, V(mx + dx * 0.07, fy + h - 0.035, mz + dz * 0.07), V(mx + dx * 0.12, fy + 0.01, mz + dz * 0.12), 0.008, paint(CAGE_STEEL));
   } else if (kind === 'fridge') {
-    icube(b, rect, y, fy + h, INK);
-    b.add(new THREE.PlaneGeometry(z1 - z0 - 0.1, h - 0.12).rotateY(-Math.PI / 2).translate(x0 - 0.004, fy + h / 2, mz), LED_CYAN);
-  } else potted(b, rect, fy + 0.012, h, low);
+    // An old fridge in the corner, scuffed cream, a long chrome handle, a cardboard box on top
+    icube(b, rect, y, fy + h, FRIDGE);
+    icube(b, [x0 - 0.006, z0 + 0.05, x0, z1 - 0.05], fy + h * 0.68 - 0.004, fy + h * 0.68 + 0.004, FRIDGE_LINE);
+    icube(b, [x0 - 0.025, z0 + 0.08, x0 - 0.006, z0 + 0.1], fy + h * 0.25, fy + h * 0.6, STEEL);
+    b.detail(() => icube(b, [x0 + 0.06, z0 + 0.06, x1 - 0.08, z1 - 0.1], fy + h, fy + h + 0.16, CRATE));
+  }
 }
 
 /**
@@ -2651,6 +2837,593 @@ export function denCharts(scene: THREE.Scene, tick: ((f: Tick) => void) | undefi
     const e = CROWD_VIEW.eye;
     if (!still && e.y < S && e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1) tex.offset.x = (tex.offset.x + dt * 0.004) % 1;
   });
+}
+
+/* ---------- The den's posters, boards and glow (docs/den-plan.md Phase 1) ---------- */
+
+/**
+ * The posters' atlas (`denPosters()`): eight posters in its top two rows (a quarter of its width by three eighths of
+ * its height each), then two project boards and the pegboard along its bottom quarter. Each cell x0, y0, x1, y1 in the
+ * atlas's own share (0 to 1, from its top left)
+ */
+const POSTER_CELLS: Record<string, [number, number, number, number]> = {
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`p${k}`, [(k % 4) / 4, Math.floor(k / 4) * 0.375, (k % 4 + 1) / 4, (Math.floor(k / 4) + 1) * 0.375]])),
+  board0: [0, 0.75, 0.3125, 1],
+  board1: [0.3125, 0.75, 0.625, 1],
+  peg: [0.625, 0.75, 1, 1],
+};
+
+/**
+ * Where each poster and board hangs: the wall (`n` the front, `s` the back, `w`, `e`, `well` the den's steps' wall
+ * facing west into the room), its middle along the wall from the room's corner (x for `n` and `s`, z for the rest), its
+ * middle's height over the floor, its size, its cell, mirrored or not
+ */
+const DEN_WALL_ART: { wall: 'n' | 's' | 'w' | 'e' | 'well'; a: number; y: number; w: number; h: number; cell: string; flip?: boolean }[] = [
+  // The front wall: either side of the telly and the vault
+  { wall: 'n', a: 0.65, y: 0.66, w: 0.42, h: 0.63, cell: 'p0' },
+  { wall: 'n', a: 4.45, y: 0.66, w: 1.15, h: 0.62, cell: 'board0' },
+  { wall: 'n', a: 6.95, y: 0.68, w: 0.42, h: 0.63, cell: 'p4' },
+  { wall: 'n', a: 7.6, y: 0.62, w: 0.38, h: 0.57, cell: 'p6', flip: true },
+  // The west wall: past the sofa's end, a board, one by the arcade
+  { wall: 'w', a: 0.55, y: 0.68, w: 0.42, h: 0.63, cell: 'p1' },
+  { wall: 'w', a: 1.2, y: 0.62, w: 0.4, h: 0.6, cell: 'p5', flip: true },
+  { wall: 'w', a: 2.55, y: 0.66, w: 1.15, h: 0.62, cell: 'board1' },
+  { wall: 'w', a: 4.7, y: 0.66, w: 0.42, h: 0.63, cell: 'p2' },
+  // The back wall: past the desk's east end, to the fridge
+  { wall: 's', a: 5.95, y: 0.72, w: 0.42, h: 0.63, cell: 'p3' },
+  { wall: 's', a: 6.6, y: 0.66, w: 0.42, h: 0.63, cell: 'p7' },
+  { wall: 's', a: 7.3, y: 0.7, w: 0.42, h: 0.63, cell: 'p0', flip: true },
+  { wall: 's', a: 8.0, y: 0.64, w: 0.4, h: 0.6, cell: 'p2', flip: true },
+  { wall: 's', a: 8.75, y: 0.7, w: 0.42, h: 0.63, cell: 'p5' },
+  // The east wall: between the den's steps and the bench; the pegboard over the bench
+  { wall: 'e', a: 2.85, y: 0.66, w: 0.42, h: 0.63, cell: 'p7', flip: true },
+  { wall: 'e', a: 3.45, y: 0.62, w: 0.38, h: 0.57, cell: 'p1', flip: true },
+  { wall: 'e', a: 4.55, y: 0.8, w: 1.05, h: 0.6, cell: 'peg' },
+  { wall: 'e', a: 5.65, y: 0.8, w: 1.05, h: 0.6, cell: 'peg', flip: true },
+  // The den's steps' wall, facing into the room
+  { wall: 'well', a: 0.75, y: 0.66, w: 0.42, h: 0.63, cell: 'p6' },
+  { wall: 'well', a: 1.55, y: 0.7, w: 0.42, h: 0.63, cell: 'p3', flip: true },
+];
+
+/** Draw one poster's art into the atlas: `k` which, in the box x, y, w, h (the canvas's pixels) */
+function posterArt(c: CanvasRenderingContext2D, k: number, x: number, y: number, w: number, h: number) {
+  const r = rng(300 + k);
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  const grad = (top: string, bottom: string) => {
+    const g = c.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, top);
+    g.addColorStop(1, bottom);
+    c.fillStyle = g;
+    c.fillRect(x, y, w, h);
+  };
+  const cx = x + w / 2;
+  const u = w / 100;
+  /** An anime-style face: hair `hair`, eyes `eye`, its middle at fx, fy, `s` its scale */
+  const face = (fx: number, fy: number, s: number, hair: string, eye: string, skin = '#f2d2bd') => {
+    // (the hair behind, the face, the fringe in spikes, the big eyes with their highlights, a small mouth)
+    c.fillStyle = hair;
+    c.beginPath();
+    c.ellipse(fx, fy - 4 * s, 34 * s, 38 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(fx - 34 * s, fy - 4 * s, 68 * s, 52 * s);
+    c.fillStyle = skin;
+    c.beginPath();
+    c.moveTo(fx - 24 * s, fy - 10 * s);
+    c.lineTo(fx + 24 * s, fy - 10 * s);
+    c.lineTo(fx + 22 * s, fy + 14 * s);
+    c.lineTo(fx, fy + 32 * s);
+    c.lineTo(fx - 22 * s, fy + 14 * s);
+    c.closePath();
+    c.fill();
+    c.fillStyle = hair;
+    c.beginPath();
+    c.moveTo(fx - 30 * s, fy - 6 * s);
+    for (let i = 0; i <= 6; i++) c.lineTo(fx - 30 * s + i * 10 * s, fy + (i % 2 ? 4 : -14) * s);
+    c.lineTo(fx + 30 * s, fy - 30 * s);
+    c.lineTo(fx - 30 * s, fy - 30 * s);
+    c.closePath();
+    c.fill();
+    for (const side of [-1, 1]) {
+      const ex = fx + side * 11 * s;
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.ellipse(ex, fy + 4 * s, 7 * s, 9 * s, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = eye;
+      c.beginPath();
+      c.ellipse(ex, fy + 5.5 * s, 5 * s, 7 * s, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#16141c';
+      c.beginPath();
+      c.ellipse(ex, fy + 6 * s, 2.4 * s, 3.6 * s, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(ex - 2 * s, fy + 2.5 * s, 1.8 * s, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.strokeStyle = '#8a3a3a';
+    c.lineWidth = 1.5 * s;
+    c.beginPath();
+    c.moveTo(fx - 3 * s, fy + 21 * s);
+    c.lineTo(fx + 3 * s, fy + 21 * s);
+    c.stroke();
+  };
+  const stars = (n: number, col: string) => {
+    c.fillStyle = col;
+    for (let i = 0; i < n; i++) c.fillRect(x + r() * w, y + r() * h * 0.6, 1.5 * u, 1.5 * u);
+  };
+  if (k === 0) {
+    // A girl with pink hair and green eyes on a sunset, the sun behind her
+    grad('#3a1a4a', '#f07a4a');
+    c.fillStyle = '#ffd36a';
+    c.beginPath();
+    c.arc(cx, y + h * 0.42, 34 * u, 0, Math.PI * 2);
+    c.fill();
+    face(cx, y + h * 0.45, u, '#ff6fb0', '#3fbf7f');
+    c.fillStyle = '#2a2240';
+    c.fillRect(x, y + h * 0.78, w, h * 0.22);
+  } else if (k === 1) {
+    // A giant robot's silhouette over a night city, a big moon
+    grad('#0c1030', '#30206a');
+    stars(30, '#cfd6ff');
+    c.fillStyle = '#e8e4ff';
+    c.beginPath();
+    c.arc(x + w * 0.7, y + h * 0.22, 18 * u, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#090814';
+    const bx = cx;
+    const by = y + h * 0.3;
+    c.fillRect(bx - 12 * u, by, 24 * u, 30 * u);
+    c.fillRect(bx - 8 * u, by - 12 * u, 16 * u, 12 * u);
+    c.fillRect(bx - 26 * u, by + 2 * u, 12 * u, 34 * u);
+    c.fillRect(bx + 14 * u, by + 2 * u, 12 * u, 34 * u);
+    c.fillRect(bx - 12 * u, by + 30 * u, 10 * u, 40 * u);
+    c.fillRect(bx + 2 * u, by + 30 * u, 10 * u, 40 * u);
+    c.fillStyle = '#ff3a5a';
+    c.fillRect(bx - 5 * u, by - 8 * u, 10 * u, 2.5 * u);
+    for (let i = 0; i < 9; i++) {
+      c.fillStyle = '#141228';
+      const bw = (8 + r() * 10) * u;
+      const bh = (16 + r() * 40) * u;
+      c.fillRect(x + i * w / 8 - bw / 2, y + h - bh, bw, bh);
+      c.fillStyle = '#ffd36a';
+      for (let j = 0; j < 4; j++) if (r() > 0.4) c.fillRect(x + i * w / 8 - bw / 4 + r() * bw / 2, y + h - bh + r() * bh, 1.6 * u, 1.6 * u);
+    }
+  } else if (k === 2) {
+    // A hooded hacker in headphones, a glowing visor, glyphs falling behind (bars, not letters)
+    c.fillStyle = '#05080a';
+    c.fillRect(x, y, w, h);
+    for (let i = 0; i < 26; i++) {
+      c.fillStyle = r() > 0.5 ? '#1f7a3f' : '#2fdc6e';
+      const gx = x + r() * w;
+      for (let j = 0, gy = y + r() * h * 0.5; j < 8; j++, gy += 5 * u) c.fillRect(gx, gy, 2.4 * u, 3 * u);
+    }
+    c.fillStyle = '#1c1f26';
+    c.beginPath();
+    c.moveTo(cx - 40 * u, y + h);
+    c.lineTo(cx - 30 * u, y + h * 0.45);
+    c.quadraticCurveTo(cx, y + h * 0.16, cx + 30 * u, y + h * 0.45);
+    c.lineTo(cx + 40 * u, y + h);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#0b0c10';
+    c.beginPath();
+    c.ellipse(cx, y + h * 0.5, 20 * u, 24 * u, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#5dff8a';
+    c.fillRect(cx - 17 * u, y + h * 0.47, 34 * u, 5 * u);
+    c.fillStyle = '#2a2d36';
+    for (const s of [-1, 1]) c.fillRect(cx + s * 22 * u - 5 * u, y + h * 0.44, 10 * u, 16 * u);
+  } else if (k === 3) {
+    // A made-up coin: a hexagon of gold, three stacked chevrons on it (no letters), rays round it
+    grad('#141020', '#2a1a10');
+    c.save();
+    c.translate(cx, y + h * 0.45);
+    for (let i = 0; i < 16; i++) {
+      c.rotate(Math.PI / 8);
+      c.fillStyle = i % 2 ? '#3a2a14' : '#4a3414';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(-8 * u, -70 * u);
+      c.lineTo(8 * u, -70 * u);
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = '#e6b43c';
+    c.beginPath();
+    for (let i = 0; i < 6; i++) c.lineTo(Math.cos((i * Math.PI) / 3) * 32 * u, Math.sin((i * Math.PI) / 3) * 32 * u);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#8a5a14';
+    c.lineWidth = 4 * u;
+    c.stroke();
+    c.strokeStyle = '#7a4a10';
+    c.lineWidth = 5 * u;
+    for (let i = -1; i <= 1; i++) {
+      c.beginPath();
+      c.moveTo(-14 * u, i * 11 * u + 5 * u);
+      c.lineTo(0, i * 11 * u - 5 * u);
+      c.lineTo(14 * u, i * 11 * u + 5 * u);
+      c.stroke();
+    }
+    c.restore();
+  } else if (k === 4) {
+    // A rocket off to the moon, stars, its trail
+    grad('#060816', '#1a2050');
+    stars(40, '#ffffff');
+    c.fillStyle = '#f0ece0';
+    c.beginPath();
+    c.arc(x + w * 0.78, y + h * 0.14, 14 * u, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#c8c2b0';
+    c.beginPath();
+    c.arc(x + w * 0.74, y + h * 0.12, 3 * u, 0, Math.PI * 2);
+    c.fill();
+    c.save();
+    c.translate(cx - 6 * u, y + h * 0.55);
+    c.rotate(0.5);
+    c.fillStyle = '#ffb340';
+    c.beginPath();
+    c.moveTo(-7 * u, 22 * u);
+    c.lineTo(0, 58 * u);
+    c.lineTo(7 * u, 22 * u);
+    c.fill();
+    c.fillStyle = '#e8e8ee';
+    c.beginPath();
+    c.moveTo(0, -30 * u);
+    c.quadraticCurveTo(12 * u, -10 * u, 10 * u, 22 * u);
+    c.lineTo(-10 * u, 22 * u);
+    c.quadraticCurveTo(-12 * u, -10 * u, 0, -30 * u);
+    c.fill();
+    c.fillStyle = '#c9302b';
+    c.fillRect(-16 * u, 10 * u, 6 * u, 14 * u);
+    c.fillRect(10 * u, 10 * u, 6 * u, 14 * u);
+    c.fillStyle = '#3b6fd1';
+    c.beginPath();
+    c.arc(0, -6 * u, 5 * u, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  } else if (k === 5) {
+    // A bull charging up over green candles
+    grad('#0a1a10', '#123a22');
+    for (let i = 0; i < 9; i++) {
+      const cy0 = y + h * (0.85 - i * 0.07);
+      c.fillStyle = i % 4 === 2 ? '#c9302b' : '#2fdc6e';
+      c.fillRect(x + w * 0.08 + i * w * 0.1, cy0 - 18 * u, 6 * u, 18 * u);
+      c.fillRect(x + w * 0.08 + i * w * 0.1 + 2.5 * u, cy0 - 24 * u, 1 * u, 30 * u);
+    }
+    c.fillStyle = '#0a0a0c';
+    const by = y + h * 0.42;
+    c.beginPath();
+    c.ellipse(cx, by, 30 * u, 16 * u, -0.2, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(cx + 28 * u, by - 10 * u, 11 * u, 9 * u, -0.4, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(cx - 22 * u, by + 8 * u, 6 * u, 20 * u);
+    c.fillRect(cx + 14 * u, by + 6 * u, 6 * u, 20 * u);
+    c.strokeStyle = '#f0ece0';
+    c.lineWidth = 3 * u;
+    c.beginPath();
+    c.moveTo(cx + 26 * u, by - 18 * u);
+    c.quadraticCurveTo(cx + 30 * u, by - 30 * u, cx + 40 * u, by - 28 * u);
+    c.stroke();
+  } else if (k === 6) {
+    // Diamond hands: a hand holding up a gem, sparkles round it
+    grad('#101828', '#283a5a');
+    c.fillStyle = '#9fe8ff';
+    c.beginPath();
+    const gy = y + h * 0.34;
+    c.moveTo(cx - 22 * u, gy);
+    c.lineTo(cx - 12 * u, gy - 12 * u);
+    c.lineTo(cx + 12 * u, gy - 12 * u);
+    c.lineTo(cx + 22 * u, gy);
+    c.lineTo(cx, gy + 28 * u);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 1.5 * u;
+    c.beginPath();
+    c.moveTo(cx - 22 * u, gy);
+    c.lineTo(cx + 22 * u, gy);
+    c.moveTo(cx, gy + 28 * u);
+    c.lineTo(cx - 8 * u, gy);
+    c.lineTo(cx, gy - 12 * u);
+    c.lineTo(cx + 8 * u, gy);
+    c.closePath();
+    c.stroke();
+    c.fillStyle = '#e8b89a';
+    c.beginPath();
+    c.moveTo(cx - 24 * u, y + h);
+    c.lineTo(cx - 20 * u, gy + 40 * u);
+    for (let i = 0; i < 4; i++) {
+      c.lineTo(cx - 18 * u + i * 10 * u, gy + 22 * u);
+      c.lineTo(cx - 12 * u + i * 10 * u, gy + 34 * u);
+    }
+    c.lineTo(cx + 26 * u, gy + 44 * u);
+    c.lineTo(cx + 22 * u, y + h);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#ffffff';
+    for (const [sx, sy] of [[-30, -20], [28, -14], [-20, 30], [32, 22]]) {
+      c.fillRect(cx + sx * u - 0.6 * u, gy + sy * u - 4 * u, 1.2 * u, 8 * u);
+      c.fillRect(cx + sx * u - 4 * u, gy + sy * u - 0.6 * u, 8 * u, 1.2 * u);
+    }
+  } else {
+    // A ronin under a red sun, his scarf in the wind
+    grad('#f2e2c4', '#d8b890');
+    c.fillStyle = '#c9302b';
+    c.beginPath();
+    c.arc(cx, y + h * 0.36, 30 * u, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#16141c';
+    const fy = y + h * 0.5;
+    c.beginPath();
+    c.moveTo(cx - 30 * u, fy - 22 * u);
+    c.lineTo(cx + 30 * u, fy - 22 * u);
+    c.lineTo(cx, fy - 34 * u);
+    c.closePath();
+    c.fill();
+    c.fillRect(cx - 8 * u, fy - 22 * u, 16 * u, 14 * u);
+    c.beginPath();
+    c.moveTo(cx - 20 * u, y + h);
+    c.lineTo(cx - 14 * u, fy - 8 * u);
+    c.lineTo(cx + 14 * u, fy - 8 * u);
+    c.lineTo(cx + 20 * u, y + h);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#16141c';
+    c.lineWidth = 2.5 * u;
+    c.beginPath();
+    c.moveTo(cx + 12 * u, fy);
+    c.lineTo(cx + 40 * u, fy - 40 * u);
+    c.stroke();
+    c.fillStyle = '#c9302b';
+    c.beginPath();
+    c.moveTo(cx - 6 * u, fy - 8 * u);
+    c.quadraticCurveTo(cx - 30 * u, fy - 14 * u, cx - 46 * u, fy - 2 * u);
+    c.lineTo(cx - 42 * u, fy + 4 * u);
+    c.quadraticCurveTo(cx - 26 * u, fy - 6 * u, cx - 4 * u, fy - 2 * u);
+    c.fill();
+  }
+  // (a white border, the paper's edge, tape at the corners)
+  c.restore();
+  c.strokeStyle = '#ece6da';
+  c.lineWidth = 3 * u;
+  c.strokeRect(x + 1.5 * u, y + 1.5 * u, w - 3 * u, h - 3 * u);
+  c.fillStyle = 'rgba(230,224,200,0.85)';
+  for (const [tx, ty] of [[x, y], [x + w - 12 * u, y], [x, y + h - 5 * u], [x + w - 12 * u, y + h - 5 * u]]) c.fillRect(tx, ty, 12 * u, 5 * u);
+}
+
+/** A project board: cork in a wood frame, notes and cards (scribbles, no words), photos, red string between pins */
+function boardArt(c: CanvasRenderingContext2D, k: number, x: number, y: number, w: number, h: number) {
+  const r = rng(500 + k);
+  const u = h / 100;
+  c.fillStyle = '#5a3a22';
+  c.fillRect(x, y, w, h);
+  c.fillStyle = '#b98a58';
+  c.fillRect(x + 4 * u, y + 4 * u, w - 8 * u, h - 8 * u);
+  c.fillStyle = 'rgba(120,80,40,0.35)';
+  for (let i = 0; i < 300; i++) c.fillRect(x + 4 * u + r() * (w - 8 * u), y + 4 * u + r() * (h - 8 * u), 1.5, 1.5);
+  const pins: [number, number][] = [];
+  for (let i = 0; i < 9; i++) {
+    const px = x + 10 * u + r() * (w - 40 * u);
+    const py = y + 10 * u + r() * (h - 40 * u);
+    const kind = i % 3;
+    const cw = (kind === 0 ? 24 : kind === 1 ? 20 : 18) * u;
+    const ch = (kind === 0 ? 16 : kind === 1 ? 20 : 22) * u;
+    c.save();
+    c.translate(px + cw / 2, py + ch / 2);
+    c.rotate((r() - 0.5) * 0.2);
+    c.fillStyle = kind === 0 ? '#f4efe2' : kind === 1 ? ['#ffe066', '#ff9ec7', '#9fe8a0', '#8fd3ff'][i % 4] : '#22262e';
+    c.fillRect(-cw / 2, -ch / 2, cw, ch);
+    if (kind === 2) {
+      // (a photo: a small scene in it)
+      c.fillStyle = ['#3b6fd1', '#c07a3a', '#2fae6e'][i % 3];
+      c.fillRect(-cw / 2 + 2 * u, -ch / 2 + 2 * u, cw - 4 * u, ch - 8 * u);
+    } else {
+      // (scribbles: wavy lines, no letters)
+      c.strokeStyle = 'rgba(40,40,60,0.7)';
+      c.lineWidth = 1;
+      for (let l = 0; l < 4; l++) {
+        const ly = -ch / 2 + (4 + l * 4) * u;
+        c.beginPath();
+        c.moveTo(-cw / 2 + 2 * u, ly);
+        for (let sx = 0; sx < cw - 6 * u; sx += 3 * u) c.lineTo(-cw / 2 + 2 * u + sx, ly + (r() - 0.5) * 1.5 * u);
+        c.stroke();
+      }
+    }
+    c.restore();
+    pins.push([px + cw / 2, py + 2 * u]);
+  }
+  // (a chart printed out and pinned up: a line going up, no numbers)
+  const [gx, gy, gw, gh] = [x + w * 0.62, y + h * 0.5, w * 0.3, h * 0.36];
+  c.fillStyle = '#f4efe2';
+  c.fillRect(gx, gy, gw, gh);
+  c.strokeStyle = '#2fae6e';
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let i = 0; i <= 10; i++) c.lineTo(gx + 4 + (i * (gw - 8)) / 10, gy + gh - 6 - ((i + r() * 3) * (gh - 12)) / 13);
+  c.stroke();
+  pins.push([gx + gw / 2, gy + 3]);
+  c.strokeStyle = '#d0202a';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (let i = 0; i < pins.length - 1; i += 1) {
+    const [a, b2] = [pins[i], pins[(i * 3 + 2) % pins.length]];
+    c.moveTo(a[0], a[1]);
+    c.lineTo(b2[0], b2[1]);
+  }
+  c.stroke();
+  for (const [px, py] of pins) {
+    c.fillStyle = '#d0202a';
+    c.beginPath();
+    c.arc(px, py, 2.2 * u, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+/** The pegboard over the bench: brown board, its holes, the tools hung on it as shapes (pliers, a driver, cutters, spools, a meter) */
+function pegArt(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const u = h / 100;
+  c.fillStyle = '#7a5a3a';
+  c.fillRect(x, y, w, h);
+  c.fillStyle = '#4a3420';
+  for (let px = x + 5 * u; px < x + w; px += 7 * u) for (let py = y + 5 * u; py < y + h; py += 7 * u) c.fillRect(px - 0.9 * u, py - 0.9 * u, 1.8 * u, 1.8 * u);
+  const dark = '#1d1c22';
+  // (pliers)
+  c.fillStyle = '#c9302b';
+  c.fillRect(x + 12 * u, y + 40 * u, 4 * u, 34 * u);
+  c.fillRect(x + 19 * u, y + 40 * u, 4 * u, 34 * u);
+  c.fillStyle = '#8a8d96';
+  c.fillRect(x + 13 * u, y + 20 * u, 9 * u, 20 * u);
+  // (a screwdriver, two)
+  for (const [sx, col] of [[x + 36 * u, '#e6c13c'], [x + 46 * u, '#3b6fd1']] as [number, string][]) {
+    c.fillStyle = col;
+    c.fillRect(sx, y + 16 * u, 6 * u, 22 * u);
+    c.fillStyle = '#8a8d96';
+    c.fillRect(sx + 2 * u, y + 38 * u, 2 * u, 30 * u);
+  }
+  // (cutters)
+  c.fillStyle = dark;
+  c.beginPath();
+  c.moveTo(x + 64 * u, y + 20 * u);
+  c.lineTo(x + 74 * u, y + 20 * u);
+  c.lineTo(x + 78 * u, y + 72 * u);
+  c.lineTo(x + 72 * u, y + 72 * u);
+  c.lineTo(x + 69 * u, y + 40 * u);
+  c.lineTo(x + 66 * u, y + 72 * u);
+  c.lineTo(x + 60 * u, y + 72 * u);
+  c.closePath();
+  c.fill();
+  // (spools of wire on a peg rail)
+  c.fillStyle = '#8a8d96';
+  c.fillRect(x + 90 * u, y + 22 * u, 52 * u, 2 * u);
+  for (const [i, col] of [[0, '#c9302b'], [1, '#2fae6e'], [2, '#e6c13c'], [3, '#3b6fd1']] as [number, string][]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(x + 97 * u + i * 13 * u, y + 30 * u, 6 * u, 0, Math.PI * 2);
+    c.fill();
+  }
+  // (a meter: a yellow body, a blank grey window, two leads)
+  c.fillStyle = '#e6c13c';
+  c.fillRect(x + 100 * u, y + 46 * u, 22 * u, 34 * u);
+  c.fillStyle = '#6a7066';
+  c.fillRect(x + 103 * u, y + 50 * u, 16 * u, 10 * u);
+  c.fillStyle = dark;
+  c.beginPath();
+  c.arc(x + 111 * u, y + 70 * u, 5 * u, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = '#c9302b';
+  c.lineWidth = 1.5 * u;
+  c.beginPath();
+  c.moveTo(x + 106 * u, y + 80 * u);
+  c.quadraticCurveTo(x + 104 * u, y + 94 * u, x + 128 * u, y + 90 * u);
+  c.stroke();
+  // (a hex key set, a tape)
+  c.fillStyle = dark;
+  for (let i = 0; i < 5; i++) c.fillRect(x + 132 * u + i * 3 * u, y + 46 * u, 1.6 * u, (14 + i * 3) * u);
+  c.fillStyle = '#e6c13c';
+  c.beginPath();
+  c.arc(x + 140 * u, y + 82 * u, 7 * u, 0, Math.PI * 2);
+  c.fill();
+}
+
+/**
+ * The den's posters, project boards and the pegboard (docs/den-plan.md Phase 1): one baked atlas of made-up art
+ * (**no words, numbers, tickers, coin names, logos, real characters or real coins**: the content guardrails) on one
+ * mesh; and the glow of its lights on the floor and walls (the bulbs' warm pools, the screens' and the racks' cast) on
+ * another, soft, added over what's under it, under the bloom's threshold. Both shown only while the camera's down in
+ * the den (as `denCharts()`), so they count no draw calls anywhere else; both still, under reduced motion and not
+ */
+export function denPosters(scene: THREE.Scene, low: boolean) {
+  const tex = canvasTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#1c1b21';
+    c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 8; k++) {
+      const [a0, b0, a1, b1] = POSTER_CELLS[`p${k}`];
+      posterArt(c, k, a0 * w, b0 * h, (a1 - a0) * w, (b1 - b0) * h);
+    }
+    for (let k = 0; k < 2; k++) {
+      const [a0, b0, a1, b1] = POSTER_CELLS[`board${k}`];
+      boardArt(c, k, a0 * w, b0 * h, (a1 - a0) * w, (b1 - b0) * h);
+    }
+    const [a0, b0, a1, b1] = POSTER_CELLS.peg;
+    pegArt(c, a0 * w, b0 * h, (a1 - a0) * w, (b1 - b0) * h);
+  });
+  const [rx0, rz0, rx1, rz1] = ROOM;
+  const fy = S + BASE_Y;
+  const OFF = 0.014;
+  const parts = DEN_WALL_ART.map(({ wall, a, y, w, h, cell, flip }) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const [u0, v0, u1, v1] = POSTER_CELLS[cell];
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      const su = flip ? 1 - uv.getX(i) : uv.getX(i);
+      uv.setXY(i, u0 + su * (u1 - u0), 1 - (v0 + (1 - uv.getY(i)) * (v1 - v0)));
+    }
+    if (wall === 'n') return g.translate(rx0 + a, fy + y, rz0 + OFF);
+    if (wall === 's') return g.rotateY(Math.PI).translate(rx0 + a, fy + y, rz1 - OFF);
+    if (wall === 'w') return g.rotateY(Math.PI / 2).translate(rx0 + OFF, fy + y, rz0 + a);
+    if (wall === 'e') return g.rotateY(-Math.PI / 2).translate(rx1 - OFF, fy + y, rz0 + a);
+    return g.rotateY(-Math.PI / 2).translate(STAIR.well[0] - 0.006 - OFF, fy + y, rz0 + a);
+  });
+  // (dimmed: they hang in the den's low light)
+  const posters = new THREE.InstancedMesh(mergeGeometries(parts, false)!, new THREE.MeshBasicMaterial({ map: tex, color: '#a8a4a0' }), 1);
+  posters.name = 'home-den-posters';
+  // The glow: a soft round falloff, tinted per pool by its vertices' colour, added over what's under it
+  const fall = canvasTex(64, 64, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  const pool = (w: number, d: number, at: THREE.Vector3, rot: (g: THREE.BufferGeometry) => THREE.BufferGeometry, col: string) => {
+    const g = rot(new THREE.PlaneGeometry(w, d)).translate(at.x, at.y, at.z);
+    const c3 = new THREE.Color(col);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [c3.r, c3.g, c3.b]).flat(), 3));
+    return g;
+  };
+  const floor = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
+  const pools: THREE.BufferGeometry[] = [];
+  for (const bl of denBulbs()) {
+    pools.push(pool(2.0, 2.0, V(bl.x, fy + 0.02, bl.z), floor, POOL_WARM));
+    pools.push(pool(1.0, 1.0, V(bl.x, S + BASE_CEIL - 0.008, bl.z), (g) => g.rotateX(Math.PI / 2), POOL_WARM));
+  }
+  const desk = BASEMENT.find((u) => u.kind === 'desk')!.rect;
+  // (the screens' cast on the wall behind them and the floor in front of the desk, cool)
+  pools.push(pool(3.6, 1.3, V((desk[0] + desk[2]) / 2, fy + 0.75, rz1 - 0.01), (g) => g.rotateY(Math.PI), POOL_SCREEN));
+  pools.push(pool(3.2, 1.6, V((desk[0] + desk[2]) / 2, fy + 0.02, desk[1] - 0.5), floor, POOL_SCREEN));
+  // (the racks' green in the cage, the magnifier's on the bench, the desk lamp's on the desk)
+  const [cx0, cz0] = [rx0, BASEMENT.find((u) => u.kind === 'rack')!.rect[1]];
+  pools.push(pool(1.6, 1.6, V(cx0 + 0.9, fy + 0.02, (cz0 + rz1) / 2), floor, POOL_RACK));
+  const bench = BASEMENT.find((u) => u.kind === 'bench')!.rect;
+  pools.push(pool(1.2, 1.2, V(bench[0] - 0.1, fy + 0.02, bench[3] - 0.65), floor, POOL_WARM));
+  pools.push(pool(0.9, 0.9, V(desk[0] + 0.38, fy + 0.385, desk[3] - 0.45), floor, POOL_WARM));
+  const glowMesh = new THREE.InstancedMesh(
+    mergeGeometries(pools, false)!,
+    new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    1,
+  );
+  glowMesh.name = 'home-den-glow';
+  glowMesh.renderOrder = 2;
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const m = new THREE.Vector3();
+  for (const mesh of [posters, glowMesh]) {
+    mesh.setMatrixAt(0, new THREE.Matrix4());
+    mesh.frustumCulled = false;
+    mesh.onBeforeRender = (_r, _s, cam) => {
+      m.setFromMatrixPosition(cam.matrixWorld);
+      mesh.count = m.y < S && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
+    };
+    scene.add(mesh);
+  }
 }
 
 /* ---------- The trophy wall (docs/compound-plan.md Phase 2): what's on its shelves, from the save ---------- */

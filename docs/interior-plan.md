@@ -86,3 +86,35 @@ Every room takes it, in the room's shared paint (lit from inside: `paint()` in h
 
 Each with the owner's sign-off. The owner's order (2026-11-19): Phase 3 (upstairs) after Phase 1, then the kitchen.
 The plan is complete.
+
+## The polish round (the owner's call, 2026-11-28)
+
+"There are graphic glitches on the stairs to the basement": floorboards in the air on the way down, flickering
+surfaces, seeing through walls, the camera clipping; every room, desktop and phone, the fixes first, then a bigger
+upgrade (its options shown to the owner first). A survey of every room and the stair, from fixed views and from walk
+mode's own camera with him on the steps (`docs/interior-shots/polish-*`).
+
+**Found and fixed** (on the working branch, for the owner's sign-off):
+- *Floorboards in the air*: the room's floor's board lines (home3d.ts `inside()`) ran across the stair's well, so they
+  hung over the den's steps. They stop at the well's edge now.
+- *The camera in his head on the den's steps and all over the basement* (he vanished: walk.ts hides him with the
+  camera under 0.6 off): walk.ts `cameraRoom()` skipped every box under 0.5 up as low clutter, so the basement's walls
+  and the den's steps' boxes (home.ts `homeCamera()`) never stopped it; the south's rolling ground read his head
+  under street level as inside a hill; the camera's floor was held at the street's. Now the house's boxes are never
+  skipped, the hills and the street's floor don't count indoors, the den's steps' tunnel has its west wall to the
+  camera (`DEN_WALLS`), and on the steps (`onDenSteps()`) the camera keeps low behind him as in the tunnels, under the
+  stair over him. On the half landing's two corners, a wall at his back, it comes in close as in any room's corner
+  (tests: home.test.ts, the den's steps).
+- *The camera among the bottles*: with room to pull back it sank into the den's bar's shelf at the steps' foot. The
+  tall things on each floor (0.8 and over: shelves, wardrobes, the fridge, the plants) are solid to it now (home.ts
+  `setRooms()`, `TALL_CAM`); the low ones it looks over.
+- *The camera in his head halfway up the stair*: his head comes up under the room's ceiling at the well's edge, and
+  the camera rising behind him met it at once. Indoors, where a level camera has clearly more room, it eases down to
+  that (walk.ts `flat`, `FLAT_PITCH`); and where straight behind him has clearly more room than over his shoulder
+  (the bar's shelf behind him at the den's steps' foot) it eases in behind him (`centre`; not armed, so the
+  crosshair stays off his head).
+- *Flickering surfaces*: a probe of every face drawn in the house (each pair of faces in one plane, overlapping, in
+  different colours) found five flush or 2 mm apart that fought: the coffee table's brass strip in the plinth's front,
+  the veins on its marble, the black stringer along the spine and the brass line along the east wall's stringer (2 mm
+  off what they lie on), and the tops of the well's edges flush with the landing's floor upstairs. Each is 5 mm proud
+  now, or under the floor. The rest it found (rugs, screens, trim, 3 to 4 mm apart) hold on a phone's depth buffer too.

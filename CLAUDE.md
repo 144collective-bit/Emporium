@@ -49,8 +49,9 @@ it and has been retired completely. Build only on what's here.
   how a thing is built.
 - **When what a guide file describes changes, update that file**, not this
   one. Add a line here only for a rule that holds across the whole project.
-- The plans are `docs/*-plan.md`. Build one phase at a time, each with the
-  owner's sign-off, and keep the plan up to date.
+- The plans are `docs/*-plan.md`, listed with where each stands in
+  `docs/plans.md`. Build one phase at a time, each with the owner's
+  sign-off, and keep the plan and its row in `docs/plans.md` up to date.
 
 ## The guide's index
 
@@ -134,6 +135,9 @@ it and has been retired completely. Build only on what's here.
   cul-de-sac and crescent ends in a footpath through to the next street or
   green, every row of terraces has a back alley and a ginnel through long
   rows; cut-throughs are for walking and bikes, bollards at each end.
+  The owner's exception (2026-11-29): Sunridge's courts' block is walled
+  gardens (`docs/suburb-plan.md` Phase 8), so its cul-de-sacs have no
+  footpath through; don't put the greens' paths back.
 - **Nothing threatening, and nothing in the city attacks you.** Targets are
   the dummies and the drones only; the crowd is never a target; there's no
   player health outside the Fight Club's ring.

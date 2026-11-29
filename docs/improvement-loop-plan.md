@@ -179,14 +179,15 @@ sets the order (rule 2).
   Crestmont's terraces and pool decks, Lot 9.
   - [x] Endswood's blocks (J1, parts 1 to 3)
   - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
-  - [ ] Uptown and Uptown North
-  - [ ] Westlake and the civic quarter
+  - [x] Uptown and Uptown North (2026-11-29: the sky deck; the plaza and Uptown North's square and walks are
+        granite already, the roof terraces not walked)
+  - [x] Westlake and the civic quarter (2026-11-29: no drives off a street; the police yard's gate opens on the ring walk)
   - [ ] Starlight Mall and Palm Court
   - [ ] The Docks
   - [ ] The airport
   - [ ] The Neon Mile
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
-  - [ ] Sunridge
+  - [x] Sunridge (settled by #309, the owner's call: the driveways stop at the sidewalk, a rolled kerb driven over)
   - [ ] Lot 9
   - [ ] Northgate Air Base
   - [ ] Downtown and the landmarks
@@ -231,12 +232,13 @@ sets the order (rule 2).
   and compound, the rows), Westlake's and the civic quarter's forecourts,
   car parks and service yards everywhere (the mall, the stadium, the
   airport, the Docks, Lot 9, the air base's gates), petrol stations.
-  - [ ] Crestmont
+  - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
   - [ ] Sunridge
-  - [ ] Endswood and Aldwyn's Green
-  - [ ] Westlake and the civic quarter
-  - [ ] Car parks and yards (the mall, the stadium, the airport, the Docks,
-        Lot 9, the air base)
+  - [x] Endswood and Aldwyn's Green (2026-11-29: the bungalows' dropped kerbs; Degen's home has its own)
+  - [x] Westlake and the civic quarter (2026-11-29: City Hall's and the courthouse's portico floors; the square is
+        granite; the park's stone is its own plan's)
+  - [x] Car parks and yards (2026-11-29: a dropped kerb at the Docks gate; the mall, Lot 9, the air base and the
+        airport already meet their streets as roads; the stadium's gone)
   - [ ] Everything else (a search of every entrance off a street)
 
 #### R3. Empty open patch (the hunt, 2026-11-24)
@@ -285,7 +287,7 @@ sets the order (rule 2).
       each side (landscape.ts `WALLS`, `onMansion()`), so the wall stops square well short of the drive. Run each
       wall up to the drive's kerb and finish its end (a cheek returning along the drive, its coping round the
       corner). Walls are solids: check the walk through the mouth stays clear (R2's rule 6) and the snapshot holds.
-- [ ] **J2 (R2): the cypress drives in Crestmont** (the owner's screenshot,
+- [x] **J2 (R2): the cypress drives in Crestmont** (2026-11-29: the estates' gateways, in paint, the owner's pick (a)) (the owner's screenshot,
       2026-11-21: a drive lined with cypresses, two stone piers at its
       gate, meeting a curving two-lane road with lamps on its far side). The
       drive is a pale slab floating over the grass, the sidewalk is cut off
@@ -329,10 +331,6 @@ sets the order (rule 2).
       2026-11-28: the plots (below, the log); the stray hedges are J8b.
 - [x] **J8b (R3): the stray hedges past the bungalows** (`h-council-air`): the straight hedge pieces alone in the open
       land east and south of the bungalows, joined into field boundaries or removed (the owner's pick).
-      **Owner's answer (2026-11-29): (a), join them.** Built with docs/village-plan.md (`fieldhedges.ts`): hedges a
-      verge back along the fields' side of Field Lane, Church Road and Bramble Lane (and Juniper Gardens' turning
-      circle), down the fields' west edge and across the strip north of Field Lane; each old line carried on to the
-      hedge it stopped short of; a field gate into every field; gaps where footpaths cross. Nothing removed (tested).
 - [x] **J9 (R1/R3): Lot 9's empty pitches and lanes** (the hunt, part 2, `h-lot9-air`): the empty pitches are bare
       grey slabs and the lanes plain grey strips meeting square, no verge or kerb. R1 for the pads (gravel, a hook-up
       post, worn edges), R3 for the lanes' verges and corners.
@@ -530,13 +528,17 @@ session.)
   end; the lot's house goes; the snapshot's lots updated on your say), then the trees in groups and a bench;
   (b) leave the greens as private common land, only trees in groups (no path, no bench); (c) drop J12.
   **Owner's answer (2026-11-26): (a); then, told the greens do open onto Mesa Drive (this note was wrong): paths with
-  no lot taken.** Built that way (`sungreens.ts`).
+  no lot taken.** Built that way (`sungreens.ts`). **Taken out (2026-11-29, the owner's call):** Sunridge's
+  Phase 8 (`docs/suburb-plan.md`, PR #224 revived) walls the courts' block's land in as gardens; the owner chose
+  the gardens over the greens, so no footpath through there (an exception to the rule, noted in CLAUDE.md). Don't
+  rebuild J12.
 - **J8b, the field hedges west of the bungalows (2026-11-29, night 8 pass 3).** They are Endswood's old field lines
   (`south.ts` `HEDGES`): five lines that stop short of each other in open grass, so they close no fields (not solid:
   you walk and shoot through them). Which? (a) join them into closed fields, gapped for streets and footpaths, a field
   gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
   along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
   loop goes on down the board.
+  **Owner's answer (2026-11-29): (a)**, join them into closed fields, nothing removed.
 - **J2 (R2), the dropped kerbs at Crestmont's estates' gates (2026-11-29, night 8 pass 5).** The sidewalk is part of
   each block's raised slab (`PLAN.slabs`, built in the boot by streetplan.ts; groundheight.ts walks on it), and the
   gates are only known in Crestmont's chunk (estates.ts), so a real drop means notching the boot's slabs (the walk
@@ -545,6 +547,7 @@ session.)
   through it, a pale apron edge on the kerb; no drop, the walk unchanged (rule 1's district style; rule 2 waits); (b)
   the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
   over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
+  **Owner's answer (2026-11-29): (a)**, a crossing in paint only, the walk unchanged.
 
 ## The log
 
@@ -728,5 +731,43 @@ session.)
   every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
   colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
   755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
-- 2026-11-29, the owner (in a session, docs/village-plan.md): J8b answered (a), built and merged with the village's
-  plan: ten fields closed, ten gates, the old lines all kept. J8b done.
+- 2026-11-29, the owner (a loop run by day, "then keep going"): R1's sweep in Uptown first, then J8b (join the field
+  hedges into fields) and R2 (the estates' crossings in paint only), then on down the board.
+- 2026-11-29, a run by day (the owner's "keep going"), pass 1: R1's sweep, Uptown. The only bare walked surface was
+  the sky deck on the spire (one flat decking colour; the plaza and Uptown North's square and walks are granite already,
+  the restaurant terraces aren't walked): highrise3d.ts `skyDeck()` lays it in planks (a joint every 0.3, near only) and
+  runs a dark skirting round the lift house's foot. Lint, typecheck, `npm test`, `test:wide`, bootJs 755.9 KB, texFull
+  4331.6. Shots: on the deck and from above. Merged.
+- 2026-11-29, a run by day, pass 2: J8b (the owner's pick (a), join into fields). The old field lines (south.ts
+  `HEDGES`, untouched: the lanes were laid along them) joined by new hedges in fieldhedges.ts (DOM-free,
+  drawing-only, on `DOM_FREE`): along both sides of Field Lane and Church Road and down the fields' east edge where the
+  bungalows' land begins (wandering a little), each kept clear of every street, footpath, block and the brook, a field
+  gate every 40 or so; the old lines' six loose ends carried on to them. Drawn with the old lines (south3d.ts).
+  Tested (tests/fieldhedges.test.ts). Lint, typecheck, `npm test` and `test:wide` 2437 of 2437, bootJs 756.3 KB, texFull
+  4331.6. Shots: the fields from the air and low. Merged.
+- 2026-11-29, a run by day, pass 3: J2 / R2's sweep, Crestmont (the owner's pick (a): paint only). At each estate's gate
+  (estates3d.ts) the drive's stone is carried across the sidewalk to the kerb (the block's slab, its kerb `WALK_W` out
+  from the lot), the sidewalk's back and front lines scored through it, and the kerb's face dressed in the same stone
+  over the drive's width, 5 mm proud of the slab's; the walk unchanged. Lint, typecheck, `npm test` and `test:wide` 2437
+  of 2437, bootJs 756.3 KB, texFull 4331.6. Shots: the gate from above and low. Merged. Sunridge next.
+- 2026-11-29, a run by day, pass 4: R2's sweep, Sunridge. A paint crossing as Crestmont's was built and checked (#311),
+  then closed unmerged: #309 (Sunridge Phases 7 and 8, another session) had landed with the owner's call that
+  Sunridge's driveways stop at the sidewalk (no aprons across it), the kerb a rolled one. Sunridge ticked as settled by
+  that. Endswood and Aldwyn's Green next.
+- 2026-11-29, a run by day, pass 5: R2's sweep, Endswood and Aldwyn's Green (the owner's pick: as Sunridge's, the
+  drives stop at the sidewalk, the sidewalk unbroken). council3d.ts: at each bungalow's drive a dropped kerb in pale
+  stone (palette `STONE.cap`) along the kerb over the drive's width and a flare each side, its face dressed, run between
+  the kerb as found at each end (`kerbAhead()`, `onSlab()`); 12 of 18 (the rest have no sidewalk on one side). The
+  semis have door paths, no drives; Degen's home has its dropped kerb already. Lint, typecheck, `npm test` and
+  `test:wide` 2445 of 2445, bootJs 756.9 KB, texFull 4423.3. Shot: a drive from the road. Merged. Westlake next.
+- 2026-11-29, a run by day, pass 6: R2's sweep, Westlake and the car parks and yards. Westlake and the civic quarter
+  have no drives off a street (the police yard's gate opens on the ring walk). Shots of each car park's and yard's way
+  in: the mall's car park meets its loop road, Lot 9's lane runs through its gate, the air base's and the airport's are
+  roads; the Docks gate had the trucks over a full kerb: docksport3d.ts `drawGate()` now lays a dropped kerb in pale
+  stone over the gate's width and a flare each side, its face dressed, the sidewalk unbroken. Lint, typecheck,
+  `npm test` and `test:wide` 2450 of 2450, bootJs 756.9 KB, texFull 3474.9. Merged. Left in R2: "everything else".
+- 2026-11-29, a run by day, pass 7: R1's sweep, Westlake and the civic quarter. The square is granite already and the
+  park's ornate stone is its own plan's (docs/westlake-plan.md); the bare walked floors were City Hall's portico (its
+  podium's top, one flat dark stone) and the courthouse's: cityhall3d.ts `flagstones()` lays each in flags about 0.9 m
+  square, the joints near only, used by flank3d.ts for the courthouse. Lint, typecheck, `npm test` and `test:wide` 2451
+  of 2451, bootJs 756.8 KB, texFull 4284.3. Shots: both porticos. Merged. The mall next.

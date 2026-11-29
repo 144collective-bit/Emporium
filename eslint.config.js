@@ -7,6 +7,8 @@ import tseslint from 'typescript-eslint';
 
 /** The DOM-free rules files: no `document`, `window` or `localStorage` in them (a test or the server would fail to load; three.js's maths is fine in Node) */
 const DOM_FREE = [
+  'src/scripts/city3d/complex.ts',
+  'src/scripts/city3d/fieldhedges.ts',
   'src/scripts/city3d/parkcrowd.ts',
   'src/scripts/city3d/parkstands.ts',
   'src/scripts/city3d/parktrees.ts',
@@ -60,7 +62,6 @@ const DOM_FREE = [
   'src/scripts/city3d/southterraces.ts',
   'src/scripts/city3d/southgardens.ts',
   'src/scripts/city3d/villageplots.ts',
-  'src/scripts/city3d/fieldhedges.ts',
   'src/scripts/city3d/sungreens.ts',
   'src/scripts/city3d/southsquares.ts',
   'src/scripts/city3d/aldwyns.ts',
@@ -114,6 +115,7 @@ const DOM_FREE = [
   'src/scripts/city3d/airbaseflights.ts',
   'src/scripts/city3d/airbasedress.ts',
   'src/scripts/city3d/dockslife.ts',
+  'src/scripts/city3d/sunbell.ts',
   'src/scripts/city3d/endswest.ts',
   'src/scripts/city3d/endsterraces.ts',
   'src/scripts/city3d/endsweststreet.ts',

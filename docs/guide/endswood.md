@@ -40,7 +40,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
     `SOUTH_GREENS`), `zoneAt()`.
   - The brook (`BROOK`, `BROOK_HALF`) from the fields along the village's south edge, under Southfold Lane (its bridge,
     `BRIDGES`) and on past Lot 9's west side; the rec ground's land on its south bank (`REC`), St Aldwyn's
-    churchyard on the hill (`CHURCHYARD`), the hedges round the fields (`HEDGES`), Lot 9's fence's agreed bounds
+    churchyard on the hill (`CHURCHYARD`), the hedges round the fields (`HEDGES`; joined into closed fields by
+    `fieldhedges.ts` `FIELD_HEDGES`, drawing-only, tested: along Field Lane and Church Road, the fields' east edge, gated,
+    the old lines' ends carried on to them, the loop's J8b), Lot 9's fence's agreed bounds
     (`LOT9_BOUNDS`, `LOT9_EDGE`: lot9.ts owns the fence).
 - **`endswood.ts`** (DOM-free, the boot's, tested in `tests/endswood.test.ts`) is what the city asks of the estate:
   its land as a grid of cells over the blocks and the streets with their sidewalks (`inEndswood()`, `ENDSWOOD_RECT`:
@@ -178,10 +180,6 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
   `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid
   round, so bending a path moves nothing.
-- **The fields closed** (`fieldhedges.ts`, DOM-free, drawing-only, tested in `tests/fieldhedges.test.ts`; the loop's
-  J8b): `FIELD_LINKS` (the new hedges along the lanes' verges, the west edge, the north strip's ends, each old line's
-  join), `ALL_HEDGES` (`HEDGES` and the links), `FIELD_GATES` (a five-bar gate into every field), `HEDGE_RUNS` (every
-  hedge as drawn, the gates' gaps and the footpaths' cut out). Drawn by south3d.ts `registerHedges()`.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
@@ -200,7 +198,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   boot**: only the village's chunk imports it (laying it out took seconds as the page loaded), so its solids join
   there, `registerCouncil()` calling `addSolids()` on the main thread (the houses' with `lift` false, their tops
   already over their plinths), as Sunridge's houses do; tests that check against `SOLIDS` across the south add them
-  (`[...SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS]`). Drawn by `council3d.ts` (`registerCouncil()`, from village3d.ts; each bungalow's plot, `drawGardens()`: front and back lawns, a front hedge with gaps for the drive and the door's path, timber fences round the sides and back, the loop's J8).
+  (`[...SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS]`). Drawn by `council3d.ts` (`registerCouncil()`, from village3d.ts; at each bungalow's drive a dropped kerb in pale
+  stone, the sidewalk unbroken, the kerb found where the block's slab ends: `kerbAhead()`, the loop's R2; each bungalow's plot, `drawGardens()`: front and back lawns, a front hedge with gaps for the drive and the door's path, timber fences round the sides and back, the loop's J8).
 - **Aldwyn's Green Rec** (`rec.ts`, DOM-free, tested in `tests/rec.test.ts`, 3e): `PITCH`, `GOALS`, `PAVILION`, `VERANDA`,
   `SKATE` and its features, `PLAYGROUND`, `BENCHES`, `GATE`, `FOOTPATH`, `BRIDGE` / `recBridgeY()` (groundheight.ts's
   `recbridge` layer), `REC_PATH`, `REC_SPAWN`, `REC_SOLIDS`, `REC_RECT`; a place (`rec`, endsplaces.ts). Drawn by
