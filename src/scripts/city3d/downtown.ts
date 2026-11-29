@@ -494,17 +494,15 @@ for (const [sign, seed] of [
  * them go, Crypto Coffee and Slice Pizza with its GM water tower among them). They're still laid above and taken out
  * here, so the running counts (`mix`) every later block's buildings, types and signs come from are as they were
  */
-const CLEARED_ZONES = [11, 12, 13, 14];
-const inCentre = ([x0, z0, x1, z1]: Rect) => x0 >= T1[0] - 1e-6 && x1 <= T1[1] + 1e-6 && z0 >= T1[0] - 1e-6 && z1 <= T1[1] + 1e-6;
+// (and, with the side podiums, Phase 2, the west and east middle blocks' rows: 22 and 23)
+const CLEARED_ZONES = [11, 12, 13, 14, 22, 23];
+/** In the complex's middle row (the west, centre and east blocks) */
+const inComplex = ([x0, z0, x1, z1]: Rect) => z0 >= T1[0] - 1e-6 && z1 <= T1[1] + 1e-6 && (x1 <= T0[1] + 1e-6 || (x0 >= T1[0] - 1e-6 && x1 <= T1[1] + 1e-6) || x0 >= T2[0] - 1e-6);
 /** Every infill building downtown */
 export const INFILL: Infill[] = built.infill.filter((f) => !CLEARED_ZONES.includes(Math.floor(f.seed / 100)));
+const keptAlleys = built.alleys.map((a, i) => ({ a, i })).filter(({ a }) => !inComplex(a.box));
 /** Every walk-only alley downtown */
-export const ALLEYS: Alley[] = built.alleys.filter((a) => !inCentre(a.box));
-/**
- * How many alleys went with the centre block: they were laid first, so the plan's names for the rest (`alley<i>`,
- * streetplan.ts) count on from here, as they did
- */
-export const ALLEYS_CLEARED = built.alleys.length - ALLEYS.length;
+export const ALLEYS: Alley[] = keptAlleys.map(({ a }) => a);
 /**
  * Bollards across each of the Emporium plaza's mouths (a row of five a mouth, in turn) (docs/emporium-plan.md Phase 1): where a street meets the closed
  * stretch of a cross street at its crossing, five across it, set in past the sidewalk's width so the people walking
@@ -593,11 +591,19 @@ export const ALLEY_PIPES: Pt[] = DRESSED.map((d) => d.pipe);
  * Signal tower and the Apartments, and the courtyard lanes the Post office and
  * Drop 001 front onto (each open to the cross street at one end).
  */
-export const LANES: Rect[] = [
+const ALL_LANES: Rect[] = [
   [SEATS['11,0'][0] + BS, SEATS['11,0'][1], SEATS['22,0'][0], SEATS['22,0'][1] + BS],
   [SEATS['0,22'][0], SEATS['0,22'][1] + BS, SEATS['0,11'][0] + BS, SEATS['0,11'][1]],
   [SEATS['22,11'][0], SEATS['22,11'][1] + BS, SEATS['11,22'][0] + BS, SEATS['11,22'][1]],
 ];
+/** (the west and east blocks' lanes went with their landmarks into the side podiums: docs/emporium-plan.md Phase 2) */
+const KEPT_LANES = ALL_LANES.map((r, i) => ({ r, i })).filter(({ r }) => !inComplex(r));
+export const LANES: Rect[] = KEPT_LANES.map(({ r }) => r);
+/**
+ * The plan's names for the alleys and then the lanes (streetplan.ts), as they were before the complex took the middle
+ * row's: each keeps its own (`alley<i>`, counted over every one ever laid), so nothing left is renamed
+ */
+export const ALLEY_IDS: string[] = [...keptAlleys.map(({ i }) => `alley${i}`), ...KEPT_LANES.map(({ i }) => `alley${built.alleys.length + i}`)];
 
 /* ---------- Pocket parks and the hangout square ---------- */
 

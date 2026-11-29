@@ -49,10 +49,15 @@ keep it up to date when what it describes changes.
     (`BLOCKS_DT`): three pocket parks (`PARKS`) and three of infill.
   - The landmarks keep their 9 x 9 lots (`SEATS` in `layout.ts`): the
     Emporium on the centre block fronting the south cross street, the Signal
-    tower and the Apartments in the north block, the Post office and the
-    Vault in the west, Drop 001 and the Workshop in the east, the Armoury in
-    the south-east. Every landmark fronts south (+z); the Post office and
-    Drop 001 front walk-only courtyard lanes (`LANES`).
+    tower and the Apartments in the north block, the Armoury in the
+    south-east. Every landmark fronts south (+z); the north block's
+    walk-only courtyard lane (`LANES`) runs between its two. The Post office
+    and the Vault, Drop 001 and the Workshop are in the Emporium complex's
+    west and east glass podiums (complex.ts `PODIUMS`, `SHOPFRONTS`; drawn by
+    podiums.ts; docs/emporium-plan.md Phase 2), their shopfronts on the
+    podiums' south faces; their old lots' `SEATS` stay (the old grid's
+    blocks are worked out from them), nothing drawn on them. The alleys and
+    lanes keep their plan names whatever is cleared (`ALLEY_IDS`).
   - Round them, tight rows of infill (`INFILL`) with walk-only alleys
     between (`ALLEYS`, two bollards at the mouth: Degen gets through, no car
     does; dressed with a wall lamp and its pool of light (`ALLEY_LAMPS`,

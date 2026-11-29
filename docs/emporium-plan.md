@@ -264,6 +264,33 @@ site plan) and `section.webp` (the three towers in section).
      infill rows are cleared.
    - **The hologram plaza:** the arches, the rings and the fountain.
    - **Still closed:** the inside's floors say coming soon, but the places' shopfronts open.
+
+   *Built (2026-11-29), for the owner's sign-off:*
+   - **Where they stand, DOM-free:** complex.ts (on `DOM_FREE`): `PODIUMS` (the west and east, set in from their
+     sidewalks, more on the south for the shopfronts' aprons), `PODIUM` (three storeys of 1.6 on a 0.2 plinth, its
+     corners rounded 1.6), `SHOPFRONTS` and `COMPLEX_DOORS` (the four places' doors in the middle of their shopfronts on
+     the south faces, so every door still faces south: places.ts `atDoor()`), `WORKSHOP_BAY` (the Workshop's roller
+     door on `ew1`, the plan's), `podiumSolids()` (each body as three boxes round its rounded corners, and the
+     planters at its feet, `podiumPlanters()`), in `DOWNTOWN_SOLIDS`.
+   - **Drawn:** podiums.ts `sidePodiums()`, from buildLandmarks() (landmarks.ts): the dark plinth, the clear blue glass
+     storey by storey, the slabs' white edges, dark steel fins, a hologram line in cyan under the first floor and in
+     magenta under the roof; inside, through the glass, each floor's slab and ceiling, the core (the twin tower's, Phase
+     3), columns and the ceilings' lights (near only); on the roof a glass balustrade with a steel cap, two garden beds,
+     the tower's base ringed in hologram; side doors at the middle of the north face and of the faces on the ring and
+     the plaza (closed till the floors open); planters with shrubs at their feet. **The four places**, each its own spot
+     (`'shop'` still a spot, so the fitting room's ways in hold): a portal in its colour, glass doors, a lit window into
+     it (made up, no words), a glass canopy edged in its colour, its sign as it was (`DROP 001`, `THE WORKSHOP`,
+     `THE VAULT`, `TELEGRAM`). People at the doors: a queue at Drop 001, someone at the Vault, a pair by the post office.
+   - **Gone:** the four old buildings (landmarks.ts `shop()`, `workshop()`, `vault()`, `postOffice()`, their solids in
+     solids.ts `DRAWN`, their lots' ground in index.ts `buildGround()`), the west and east blocks' rows (zones 22 and 23
+     in `CLEARED_ZONES`), the east block's alley and both blocks' courtyard lanes. Every alley and lane left keeps its
+     name (downtown.ts `ALLEY_IDS`: each counted over every one ever laid), so nothing else in the snapshot moves.
+   - **The hologram plaza** (infill.ts `square()`): the fountain rebuilt in glass and light (a clear glass basin, a
+     glass column with a lit core, a glass bowl, the jet), a lit line round its paving; three hologram arches over the
+     walk from the complex to it (walked under: nothing solid); three rings floating over the plaza, tilted, turning
+     slowly as one (still under reduced motion). The kiosks, the trees, the benches, the string lights and the crowd
+     kept.
+   - **Tests:** `tests/downtown.test.ts`'s counts restated for the cleared side blocks; `tests/home`... (below).
 3. **The centre:** the main podium, the grand front and the dome; the galleries across the closed streets; the main
    tower and the twins, their crowns and the sky bridges.
    - **The show:** the scoreboard, the orbiting billboards, Degen's hologram and the night show, with their far forms.

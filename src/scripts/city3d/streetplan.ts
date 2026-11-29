@@ -13,7 +13,7 @@
  * Coordinates are world units on the ground: [x, z].
  */
 import { BRIDGED_NS, BS, CAR_FREE, CORE_ROADS, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RIVER, RING_HI, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, ewStreet, nsRuns, nsStreet, type Road } from './layout';
-import { ALLEYS, ALLEYS_CLEARED, BLOCKS_DT, CAR_DIAGONALS, HANGOUT_POLY, LANES } from './downtown';
+import { ALLEYS, ALLEY_IDS, BLOCKS_DT, CAR_DIAGONALS, HANGOUT_POLY, LANES } from './downtown';
 import { BENDS, BEND_KERBS, OUTER_BLOCKS, OUTER_PARKS, OUTER_SQUARES, PADS } from './outer';
 import { AIRPORT_AREAS, AIRPORT_CROSSINGS, AIRPORT_STREETS, GA_CROSSINGS, GA_ROAD, GA_STREETS, ROAD } from './airfield';
 import { HALF as HARBOUR_HALF, HARBOUR_STREET } from './harbour';
@@ -543,8 +543,8 @@ export function cityPlan(): StreetPlan {
           [(x0 + x1) / 2, z0],
           [(x0 + x1) / 2, z1],
         ];
-    // (named as they were before the centre block's went: docs/emporium-plan.md Phase 1)
-    streets.push({ id: `alley${i + ALLEYS_CLEARED}`, kind: 'alley', pts, half: (alongX ? z1 - z0 : x1 - x0) / 2, lanes: 0 });
+    // (named as they were before the complex's middle row went: docs/emporium-plan.md Phases 1 and 2)
+    streets.push({ id: ALLEY_IDS[i], kind: 'alley', pts, half: (alongX ? z1 - z0 : x1 - x0) / 2, lanes: 0 });
   });
   const inside = (b: { poly: Pt[] }, [x, z]: [number, number]) => inPoly(b.poly, [x + BS / 2, z + BS / 2]);
   const blocks: Block[] = [

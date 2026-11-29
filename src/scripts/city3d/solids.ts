@@ -13,6 +13,7 @@ import type { SpotId } from '../../lib/city';
 import { DUMMIES } from './weapons';
 import { BIG_LOTS, BS, GARAGE, MARKET, UNITS, design, designBox } from './layout';
 import { ALLEYS, ALLEY_PROPS, BOLLARD_R, INFILL, PLAZA_BOLLARDS, SQUARE } from './downtown';
+import { COMPLEX_DOORS, podiumSolids } from './complex';
 import { SQUARE_SOLIDS } from './outer';
 import { CIRCUIT_SOLIDS as KART_SOLIDS } from './kartcircuit';
 import { AIRPORT_SOLIDS } from './airfield';
@@ -92,6 +93,8 @@ export type Box = [number, number, number, number, number];
 export const DUMMY_SOLIDS = DUMMIES.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, 1.3]);
 
 /** Everything you can't walk through, matching landmarks.ts (on its drawing grid). Height is for the camera. */
+// (the Vault, Drop 001, the Workshop and the post office moved into the complex's side podiums, docs/emporium-plan.md
+// Phase 2: their solids are complex.ts `podiumSolids()`)
 const DRAWN: Box[] = [
   // Emporium arcade: the podium with its street corner cut off (in steps); the tower stands on it
   [11.8, 11.8, 18.0, 16.0, 2.6],
@@ -100,21 +103,8 @@ const DRAWN: Box[] = [
   [15.75, 18.35, 16.4, 19.05, 1.4], // claw machines either side of the doors
   [18.35, 15.75, 19.05, 16.4, 1.4],
   [18.4, 14.15, 19.35, 15.25, 1.6], // prize booth
-  [0.8, 11.9, 7.8, 17.05, 5.6], // vault body and rear steps
-  [1.2, 17.1, 7.4, 17.75, 4.4], // vault columns
-  [7.6, 13.3, 8.0, 15.3, 2.4], // vault door
-  [22.7, 12.3, 29.5, 16.85, 5.6], // Drop 001 shop
-  [24.25, 18.15, 24.95, 18.45, 1], // its sidewalk sign
-  [23.5, 11.16, 25.7, 12.14, 0.9], // the two cars parked behind it
-  [26.1, 11.16, 28.3, 12.14, 0.9],
-  [11.8, 22.8, 18.8, 27.6, 3.7], // workshop
-  [12.3, 28.5, 18.1, 29.4, 1], // tool crates
-  [18.3, 28.1, 19.4, 30.1, 1.2], // drums and forklift
   [11.7, 4.5, 15.7, 8.05, 2.6], // signal studio
   [16.0, 2.2, 18.4, 4.6, 13.5], // signal tower
-  [1.1, 23.1, 6.1, 27.1, 3.3], // post office
-  [6.4, 27.3, 7.0, 27.85, 0.9], // mailbox
-  [5.05, 27.85, 7.75, 30.55, 0], // pond
   // The Armoury compound: blast walls (open at the checkpoint), watchtowers, the checkpoint,
   // the gun store and its counter, vehicles, supplies
   [22.55, 22.475, 30.45, 22.975, 1.6],
@@ -269,6 +259,8 @@ export const DOWNTOWN_SOLIDS: Box[] = [
   ...sq.kiosks.map((k): Box => [...k, 2.2]),
   ...sq.trees.map(([x, z]): Box => [x - 0.45, z - 0.45, x + 0.45, z + 0.45, 0.5]),
   ...sq.poles.map(([x, z]): Box => [x - 0.08, z - 0.08, x + 0.08, z + 0.08, 3]),
+  // The complex's side podiums and the planters at their feet (docs/emporium-plan.md Phase 2)
+  ...podiumSolids(),
 ];
 
 /**
@@ -343,20 +335,23 @@ export const SHOT_SOLIDS = SOLIDS.filter((b) => !DUMMY_SOLIDS.includes(b));
 export const SHOT_COVER: Box[] = SKY_COVER as unknown as Box[];
 
 /** Where you can step in, and what opens there (drawn on the landmarks' grid, moved onto today's streets) */
+// (the four in the complex's side podiums stand where it puts them, docs/emporium-plan.md Phase 2: `COMPLEX_DOORS`)
 export const DOORS: { id: SpotId; x: number; z: number }[] = (
   [
     { id: 'emporium', x: 17.5, z: 17.5 },
-    { id: 'shop', x: 26.1, z: 17.5 },
-    { id: 'workshop', x: 15.3, z: 28.05 },
-    { id: 'vault', x: 4.3, z: 18.6 },
+    { id: 'shop' },
+    { id: 'workshop' },
+    { id: 'vault' },
     { id: 'signal', x: 13.7, z: 8.6 },
-    { id: 'telegram', x: 3.6, z: 27.6 },
+    { id: 'telegram' },
     { id: 'plan', x: 26.6, z: 30.95 },
     { id: 'apartments', x: 24.4, z: 4.55 },
-  ] as { id: SpotId; x: number; z: number }[]
+  ] as { id: SpotId; x?: number; z?: number }[]
 ).map((d) => {
-  const [x, z] = design(d.x, d.z);
-  return { ...d, x, z };
+  const moved = COMPLEX_DOORS.find((c) => c.id === d.id);
+  if (moved) return { id: d.id, x: moved.x, z: moved.z };
+  const [x, z] = design(d.x!, d.z!);
+  return { id: d.id, x, z };
 });
 
 /** Where walk mode starts: by the Emporium's doors, then `back` steps back along `yaw` so the tower fills the view */

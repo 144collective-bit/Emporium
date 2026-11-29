@@ -44,8 +44,9 @@ const corners = (b: Rect): [number, number][] => [
 const onBlock = (b: Rect) => BLOCKS_DT.some((k) => corners(b).every((p) => inPoly(k.poly, p)));
 
 test("infill: on its blocks, off the landmarks' lots, the lanes and each other, never near the Emporium's height", () => {
-  // (the centre block's rows cleared for the Emporium complex: docs/emporium-plan.md Phase 1)
-  assert.ok(INFILL.length >= 20, 'downtown is packed');
+  // (the centre block's rows cleared for the Emporium complex, docs/emporium-plan.md Phase 1, and the side blocks' for
+  // its side podiums, Phase 2)
+  assert.ok(INFILL.length >= 15, 'downtown is packed');
   for (const f of INFILL) {
     assert.ok(f.box[0] < f.box[2] && f.box[1] < f.box[3], 'well formed');
     assert.ok(onBlock(f.box), `infill at ${f.box} is off its block`);
@@ -90,7 +91,8 @@ test("your shops: Dave's Validator and the Golden Crumpet, once each, spread acr
     for (let j = i + 1; j < at.length; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) > 20, 'two of your shops are side by side');
   // The other shops take turns with the made-up names, and nothing else goes on a sign
   const used = new Set(INFILL.map((f) => f.sign).filter(Boolean));
-  assert.ok(used.size >= 10, `only ${used.size} different signs`);
+  // (fewer since the complex's side blocks were cleared, docs/emporium-plan.md Phase 2)
+  assert.ok(used.size >= 8, `only ${used.size} different signs`);
   for (const sg of Object.values(SIGNS)) assert.match(sg.name, /^[A-Z0-9 '/]+$/);
   // Every name on the list once (the lists are what keeps two signs from reading alike)
   const names = Object.values(SIGNS).map((sg) => sg.name);
@@ -120,11 +122,12 @@ test('the hotels and diners take turns with their names: no two neighbours on a 
       pairs++;
       assert.notEqual(a.sign, c.sign, `${SIGNS[a.sign!].name} twice side by side at ${a.box} and ${c.box}`);
     }
-  assert.ok(pairs >= 12, `${pairs} neighbouring pairs checked`);
+  assert.ok(pairs >= 10, `${pairs} neighbouring pairs checked`);
 });
 
 test('alleys run between buildings, walkable, with bollards that stop a car', () => {
-  assert.ok(ALLEYS.length >= 2);
+  // (the east block's went with its rows into the complex's side podium: docs/emporium-plan.md Phase 2)
+  assert.ok(ALLEYS.length >= 1);
   // The narrowest car you can drive (cars.ts: the City Hatch, 0.98 wide)
   const narrowest = 0.98;
   for (const a of ALLEYS) {

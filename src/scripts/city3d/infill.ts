@@ -2071,25 +2071,63 @@ export function buildInfill(scene: THREE.Scene, crowd: Idle[], tick: (f: Tick) =
 function square(scene: THREE.Scene, b: Batch, crowd: Idle[], tick: (f: Tick) => void, low: boolean) {
   const sq = SQUARE;
   const [x0, z0, x1, z1] = sq.box;
-  // A stone ring round the fountain; the rest is open paving
-  b.add(new THREE.RingGeometry(sq.fountain.r + 0.1, sq.fountain.r + 1.1, 32).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.008, sq.fountain.at[1]), toon('#6f6a9a'));
+  // A dark ring round the fountain, a lit line round its edge; the rest is open paving
+  b.add(new THREE.RingGeometry(sq.fountain.r + 0.1, sq.fountain.r + 1.1, 32).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.008, sq.fountain.at[1]), toon('#2a2d3c'));
+  b.add(new THREE.RingGeometry(sq.fountain.r + 1.06, sq.fountain.r + 1.1, 48).rotateX(-Math.PI / 2).translate(sq.fountain.at[0], S + 0.014, sq.fountain.at[1]), glow(PAL.cyan));
 
-  // The fountain: a stone basin, water, a column with a bowl and a jet
+  // The fountain, rebuilt in glass and light (the hologram plaza, docs/emporium-plan.md Phase 2): a low dark plinth,
+  // a clear glass basin, the water, a slim glass column with a lit core and a glass bowl, the jet over it
   const f = sq.fountain;
   const [fx0, fz0] = f.at;
-  cyl(b, f.r, 0.45, fx0, S, fz0, STONE, 28);
-  cyl(b, f.r + 0.06, 0.06, fx0, S + 0.45, fz0, toon('#a9a4c9'), 28);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(f.r - 0.1, 28).rotateX(-Math.PI / 2), waterMat);
-  water.position.set(fx0, S + 0.4, fz0);
+  cyl(b, f.r + 0.08, 0.12, fx0, S, fz0, toon('#1f2230'), 28);
+  cyl(b, f.r + 0.1, 0.03, fx0, S + 0.12, fz0, glow(PAL.cyan), 28);
+  const glassMat = new THREE.MeshBasicMaterial({ color: '#9fdcff', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(f.r, f.r, 0.4, 28, 1, true), glassMat);
+  basin.position.set(fx0, S + 0.32, fz0);
+  scene.add(fx(basin));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(f.r - 0.05, 28).rotateX(-Math.PI / 2), waterMat);
+  water.position.set(fx0, S + 0.42, fz0);
   scene.add(water);
-  cyl(b, 0.16, 1.0, fx0, S + 0.4, fz0, STONE, 12);
-  cyl(b, 0.6, 0.12, fx0, S + 1.3, fz0, STONE, 20, 0.3);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.0, 12, 1, true), glassMat);
+  column.position.set(fx0, S + 0.92, fz0);
+  scene.add(fx(column));
+  cyl(b, 0.05, 1.0, fx0, S + 0.42, fz0, glow(PAL.cyan), 8);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.3, 0.14, 20, 1, true), glassMat);
+  bowl.position.set(fx0, S + 1.49, fz0);
+  scene.add(fx(bowl));
+  cyl(b, 0.63, 0.02, fx0, S + 1.55, fz0, glow(PAL.magenta), 20);
   const jet = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.45, depthWrite: false }));
-  jet.position.set(fx0, S + 1.85, fz0);
+  jet.position.set(fx0, S + 2.0, fz0);
   jet.rotation.x = Math.PI;
   scene.add(fx(jet));
   tick(({ t }) => {
     jet.scale.y = 1 + Math.sin(t * 5) * 0.08;
+  });
+  // The hologram arches over the walk from the complex to the fountain: thin lines of light, his cyan and magenta in
+  // turn, walked under (nothing solid), their feet on small lit pads
+  const cxs = (x0 + x1) / 2;
+  const holo = [glow(PAL.cyan), glow(PAL.magenta)];
+  [1.8, 4.2, 6.6].forEach((dz, k) => {
+    const arch = new THREE.TorusGeometry(2.1, 0.022, 5, low ? 18 : 36, Math.PI);
+    b.add(arch.translate(cxs, S + 1.2, z0 + dz), holo[k % 2]);
+    const inner = new THREE.TorusGeometry(1.95, 0.01, 4, low ? 18 : 36, Math.PI);
+    if (!low) b.detail(() => b.add(inner.translate(cxs, S + 1.2, z0 + dz), holo[(k + 1) % 2]));
+    for (const sx of [-2.1, 2.1]) {
+      cyl(b, 0.18, 0.05, cxs + sx, S, z0 + dz, toon('#1f2230'), 10);
+      cyl(b, 0.022, 1.2, cxs + sx, S + 0.05, z0 + dz, holo[k % 2], 6);
+    }
+  });
+  // The rings floating over the plaza, tilted, turning slowly as one (still under reduced motion: the city's ticks
+  // run on its first frame only there)
+  const rings = new THREE.Group();
+  const ringGeos = ([[3.4, 4.2, 0.18], [2.6, 4.9, -0.32], [1.8, 5.5, 0.5]] as [number, number, number][]).map(([rr, y, tilt]) =>
+    new THREE.TorusGeometry(rr, 0.03, 5, low ? 32 : 64).rotateX(Math.PI / 2 + tilt).translate(0, y, 0),
+  );
+  for (const [k, g] of ringGeos.entries()) rings.add(new THREE.Mesh(g, k === 1 ? holo[1] : holo[0]));
+  rings.position.set(fx0, S, (z0 + fz0) / 2);
+  scene.add(fx(rings));
+  tick(({ t }) => {
+    rings.rotation.y = t * 0.12;
   });
 
   // Kiosks: a booth with a counter hatch, a canopy and a neon strip; someone queueing at each
