@@ -2409,7 +2409,7 @@ const CARPET_WORN = '#3e3f45';
 const STAIN = '#28282c';
 const RUG_WORN = '#3a2a24';
 const RUG_DEN = '#5a3a2e';
-const JOIST = '#2e2822';
+const JOIST = '#262320';
 const DUCT = '#4c4f56';
 const PIPE = '#5c5852';
 const TRAY = '#3a3c42';
@@ -2707,12 +2707,13 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     b.detail(() => {
       // (the vents: dark lines across the servers' fronts)
       for (let k = 0; k < units; k++) if (k !== 4) icube(b, [fx - 0.012, mz - 0.05, fx - 0.008, z1 - 0.08], fy + 0.06 + (k + 0.5) * uh - 0.004, fy + 0.06 + (k + 0.5) * uh + 0.004, INK);
-      // (the patch cables looping off the panel and up to the tray)
+      // (the patch cables: short loops off the panel's ports, sagging, back into the servers a unit or two under it)
       const yp = fy + 0.06 + 4.5 * uh;
       for (const [j, hex] of [[0, CABLE_BLUE], [1, CABLE_RED], [2, CABLE_YELLOW], [3, CABLE_BLUE], [4, INK]] as [number, string][]) {
         const zc = z0 + 0.1 + j * ((z1 - z0 - 0.2) / 4);
-        rod(b, V(fx, yp, zc), V(fx + 0.06, yp - 0.12 - (j % 2) * 0.05, zc + 0.03), 0.005, paint(hex));
-        rod(b, V(fx + 0.06, yp - 0.12 - (j % 2) * 0.05, zc + 0.03), V(fx + 0.02, fy + h - 0.02, zc + 0.05), 0.005, paint(hex));
+        const [sag, back] = [0.05 + (j % 3) * 0.025, yp - (1 + (j % 2)) * uh];
+        rod(b, V(fx, yp, zc), V(fx + 0.04, Math.min(yp, back) - sag, zc + 0.02), 0.005, paint(hex));
+        rod(b, V(fx + 0.04, Math.min(yp, back) - sag, zc + 0.02), V(fx, back, zc + 0.04), 0.005, paint(hex));
       }
     });
   } else if (kind === 'bench') {
