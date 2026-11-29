@@ -31,7 +31,7 @@ import {
 import { SLAB as S, addLamp, addTree, placedMark, shiftPlaced, type Tick } from './world';
 import { seat } from './layout';
 import { V, beam, cylAt, sign, signMat, spot, walls } from './landmark-kit';
-import { emporium } from './emporium';
+import { complexCentre } from './towers';
 import { armoury } from './armoury';
 import { sidePodiums } from './podiums';
 
@@ -259,7 +259,8 @@ export function buildLandmarks(scene: THREE.Scene, ctx: LandmarkCtx) {
   };
   // The Emporium first (the city's sound centres on it)
   const spots = [
-    onBlock(11, 11, () => emporium(scene, ctx, crowd)),
+    // (the Emporium is the complex's centre now, drawn where it stands: docs/emporium-plan.md Phase 3)
+    complexCentre(scene, ctx, crowd),
     onBlock(22, 22, () => armoury(scene, ctx)),
     onBlock(11, 0, () => signal(scene, ctx)),
     onBlock(22, 0, () => apartments(scene, ctx)),

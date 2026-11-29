@@ -20,7 +20,7 @@ type Pt = [number, number];
 type Rect = [number, number, number, number];
 
 /** A rounded rectangle's outline, round its corners in turn, each corner's quarter in `n` steps */
-function outline([x0, z0, x1, z1]: Rect, r: number, n = 6): Pt[] {
+export function outline([x0, z0, x1, z1]: Rect, r: number, n = 6): Pt[] {
   const out: Pt[] = [];
   // (each corner's quarter, from the face before it round to the face after: +z+x, +x-z, -z-x, -x+z)
   const corners: [number, number, number][] = [
@@ -37,12 +37,12 @@ function outline([x0, z0, x1, z1]: Rect, r: number, n = 6): Pt[] {
 }
 
 /** The outline pushed out `d` (in, if negative) from its middle, each point along its own corner's way out */
-function offset(pts: Pt[], [x0, z0, x1, z1]: Rect, r: number, d: number): Pt[] {
+export function offset(pts: Pt[], [x0, z0, x1, z1]: Rect, r: number, d: number): Pt[] {
   return outline([x0 - d, z0 - d, x1 + d, z1 + d], Math.max(0.05, r + d), (pts.length / 4 - 1) | 0);
 }
 
 /** Each segment of a closed outline: its ends, its middle, its length and the way it faces out (`ry` turns +z to it) */
-function segments(pts: Pt[]) {
+export function segments(pts: Pt[]) {
   const [ox, oz] = pts.reduce(([sx, sz], [x, z]) => [sx + x / pts.length, sz + z / pts.length], [0, 0]);
   return pts.map((a, i) => {
     const c = pts[(i + 1) % pts.length];
@@ -57,7 +57,7 @@ function segments(pts: Pt[]) {
 }
 
 /** A vertical strip round an outline from y0 to y1 (planes, facing out; the glass is seen from both sides) */
-function strip(b: Batch, pts: Pt[], y0: number, y1: number, mat: THREE.Material) {
+export function strip(b: Batch, pts: Pt[], y0: number, y1: number, mat: THREE.Material) {
   for (const s of segments(pts)) {
     if (s.len < 1e-4) continue;
     b.add(new THREE.PlaneGeometry(s.len, y1 - y0).rotateY(s.ry).translate(s.mx, (y0 + y1) / 2, s.mz), mat);
@@ -65,7 +65,7 @@ function strip(b: Batch, pts: Pt[], y0: number, y1: number, mat: THREE.Material)
 }
 
 /** A band round an outline: a box a segment, `depth` deep out from it, from y0 to y1 */
-function band(b: Batch, pts: Pt[], y0: number, y1: number, depth: number, mat: THREE.Material) {
+export function band(b: Batch, pts: Pt[], y0: number, y1: number, depth: number, mat: THREE.Material) {
   for (const s of segments(pts)) {
     if (s.len < 1e-4) continue;
     b.add(new THREE.BoxGeometry(s.len + 0.01, y1 - y0, depth).rotateY(s.ry).translate(s.mx + (s.nx * depth) / 2, (y0 + y1) / 2, s.mz + (s.nz * depth) / 2), mat);
@@ -73,13 +73,30 @@ function band(b: Batch, pts: Pt[], y0: number, y1: number, depth: number, mat: T
 }
 
 /** A flat shape of an outline at height y, facing up (or down) */
-function plate(pts: Pt[], y: number, down = false) {
+export function plate(pts: Pt[], y: number, down = false) {
   const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
   const g = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
   // (facing down: turned over where it lies, not rotated, which would mirror it)
   if (down) g.scale(1, -1, 1);
   g.deleteAttribute('uv');
   return g.translate(0, y, 0);
+}
+
+let glassMat: THREE.Material | undefined;
+/** The complex's clear blue glass (the podiums', the towers', the dome's, the bridges'): a soft sheen down each pane, the floors behind it; one material for all */
+export function complexGlass(): THREE.Material {
+  if (glassMat) return glassMat;
+  const glassTex = canvasTex(64, 256, (c) => {
+    const gr = c.createLinearGradient(0, 0, 64, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,.8)');
+    gr.addColorStop(0.2, 'rgba(255,255,255,.28)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,.5)');
+    gr.addColorStop(0.7, 'rgba(255,255,255,.2)');
+    gr.addColorStop(1, 'rgba(255,255,255,.65)');
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 64, 256);
+  });
+  return (glassMat = lit(new THREE.MeshBasicMaterial({ color: '#5fb8ff', map: glassTex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 1, 0.5));
 }
 
 /** Every place's colour, its portal's and its sign's */
@@ -160,18 +177,7 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
   const low = ctx.low;
   const n = low ? 3 : 6;
   const r = PODIUM.r;
-  // The clear blue glass: a soft sheen down each pane, the floors behind it
-  const glassTex = canvasTex(64, 256, (c) => {
-    const gr = c.createLinearGradient(0, 0, 64, 0);
-    gr.addColorStop(0, 'rgba(255,255,255,.8)');
-    gr.addColorStop(0.2, 'rgba(255,255,255,.28)');
-    gr.addColorStop(0.5, 'rgba(255,255,255,.5)');
-    gr.addColorStop(0.7, 'rgba(255,255,255,.2)');
-    gr.addColorStop(1, 'rgba(255,255,255,.65)');
-    c.fillStyle = gr;
-    c.fillRect(0, 0, 64, 256);
-  });
-  const glass = lit(new THREE.MeshBasicMaterial({ color: '#5fb8ff', map: glassTex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 1, 0.5);
+  const glass = complexGlass();
   const slabEdge = toon('#e4ebf4');
   const fin = toon('#2a2f40');
   const plinth = toon('#1f2230');

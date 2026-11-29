@@ -13,7 +13,7 @@ import type { SpotId } from '../../lib/city';
 import { DUMMIES } from './weapons';
 import { BIG_LOTS, BS, GARAGE, MARKET, UNITS, design, designBox } from './layout';
 import { ALLEYS, ALLEY_PROPS, BOLLARD_R, INFILL, PLAZA_BOLLARDS, SQUARE } from './downtown';
-import { COMPLEX_DOORS, podiumSolids } from './complex';
+import { COMPLEX_DOORS, EMPORIUM_DOOR, centreSolids, complexCamera, podiumSolids } from './complex';
 import { SQUARE_SOLIDS } from './outer';
 import { CIRCUIT_SOLIDS as KART_SOLIDS } from './kartcircuit';
 import { AIRPORT_SOLIDS } from './airfield';
@@ -94,15 +94,9 @@ export const DUMMY_SOLIDS = DUMMIES.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 
 
 /** Everything you can't walk through, matching landmarks.ts (on its drawing grid). Height is for the camera. */
 // (the Vault, Drop 001, the Workshop and the post office moved into the complex's side podiums, docs/emporium-plan.md
-// Phase 2: their solids are complex.ts `podiumSolids()`)
+// Phase 2: their solids are complex.ts `podiumSolids()`; the Emporium's, its centre, Phase 3: `centreSolids()`)
 const DRAWN: Box[] = [
-  // Emporium arcade: the podium with its street corner cut off (in steps); the tower stands on it
-  [11.8, 11.8, 18.0, 16.0, 2.6],
-  [11.8, 16.0, 16.0, 18.0, 2.6],
-  ...[0, 1, 2, 3].map((k): Box => [16.0 + k * 0.5, 16.0, 16.5 + k * 0.5, 34 - (16.25 + k * 0.5), 2.6]),
-  [15.75, 18.35, 16.4, 19.05, 1.4], // claw machines either side of the doors
-  [18.35, 15.75, 19.05, 16.4, 1.4],
-  [18.4, 14.15, 19.35, 15.25, 1.6], // prize booth
+  // (the old Emporium went with the complex's centre, Phase 3: its solids are complex.ts `centreSolids()`)
   [11.7, 4.5, 15.7, 8.05, 2.6], // signal studio
   [16.0, 2.2, 18.4, 4.6, 13.5], // signal tower
   // The Armoury compound: blast walls (open at the checkpoint), watchtowers, the checkpoint,
@@ -128,8 +122,6 @@ const DRAWN: Box[] = [
   [23.3, 27.95, 23.55, 28.95, 0.7], // helmet rack
   [22.7, 0.9, 26.1, 4.3, 7.6], // apartments A
   [26.9, 1.5, 30.3, 5.3, 8.4], // apartments B and billboard
-  [18.55, 11.95, 19.45, 12.85, 1.4], // planters
-  [11.95, 18.55, 12.85, 19.45, 1.4],
 ];
 /**
  * The garage on the south bank (garage.ts draws it; it's outside the core, so no drawing grid):
@@ -261,6 +253,8 @@ export const DOWNTOWN_SOLIDS: Box[] = [
   ...sq.poles.map(([x, z]): Box => [x - 0.08, z - 0.08, x + 0.08, z + 0.08, 3]),
   // The complex's side podiums and the planters at their feet (docs/emporium-plan.md Phase 2)
   ...podiumSolids(),
+  // ...and its centre: the main podium, the towers (docs/emporium-plan.md Phase 3)
+  ...centreSolids(),
 ];
 
 /**
@@ -338,7 +332,7 @@ export const SHOT_COVER: Box[] = SKY_COVER as unknown as Box[];
 // (the four in the complex's side podiums stand where it puts them, docs/emporium-plan.md Phase 2: `COMPLEX_DOORS`)
 export const DOORS: { id: SpotId; x: number; z: number }[] = (
   [
-    { id: 'emporium', x: 17.5, z: 17.5 },
+    { id: 'emporium' },
     { id: 'shop' },
     { id: 'workshop' },
     { id: 'vault' },
@@ -348,28 +342,28 @@ export const DOORS: { id: SpotId; x: number; z: number }[] = (
     { id: 'apartments', x: 24.4, z: 4.55 },
   ] as { id: SpotId; x?: number; z?: number }[]
 ).map((d) => {
-  const moved = COMPLEX_DOORS.find((c) => c.id === d.id);
+  const moved = d.id === 'emporium' ? EMPORIUM_DOOR : COMPLEX_DOORS.find((c) => c.id === d.id);
   if (moved) return { id: d.id, x: moved.x, z: moved.z };
   const [x, z] = design(d.x!, d.z!);
   return { id: d.id, x, z };
 });
 
 /** Where walk mode starts: by the Emporium's doors, then `back` steps back along `yaw` so the tower fills the view */
-export const WALK_SPAWN = (([x, z]) => ({ x, z, yaw: 0.45, back: 2.6 }))(design(17.3, 18.85));
+// (in front of the complex's grand front, facing it, docs/emporium-plan.md Phase 3: the main tower fills the view)
+export const WALK_SPAWN = { x: EMPORIUM_DOOR.x, z: EMPORIUM_DOOR.z + 1.6, yaw: 0, back: 2.6 };
 
 /** Things to do with E besides doors: the gun store counter in the Armoury (stand in front of it to gear up) */
 export const RACK = (([x, z]) => ({ x, z }))(design(24.7, 27.95));
 /** Only the camera bumps into these (tall parts above a walkable footprint) */
-export const CAMERA_ONLY: Box[] = [
-  [11.9, 11.9, 17.5, 17.5, 12.6], // the Emporium's glass tower
-].map((b) => designBox(b as Box));
+// (the old Emporium's glass tower was the one: the complex's towers are solid from the ground, `centreSolids()`)
+export const CAMERA_ONLY: Box[] = [];
 
 /** The same boxes sorted into the collision grid (boxgrid.ts): a check looks only at those near it */
 export const SOLID_GRID = new BoxGrid(SOLIDS);
 /** What the walk camera bumps into (and the raised ring highway's deck, which you walk under: its boxes have a bottom, [5]) */
 // (and Endswood's galleries' slabs, their lintels and the bridges' floors and roofs, which he walks under and along:
 // boxes with a bottom, endsdecks.ts)
-export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[])]);
+export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[]), ...(complexCamera() as unknown as Box[])]);
 /** What bullets stop on */
 const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]);
 /** Every grid that holds the solids (walk.ts adds the car's, which leaves out the turntable) */
