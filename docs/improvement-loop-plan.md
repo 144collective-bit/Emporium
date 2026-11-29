@@ -533,6 +533,7 @@ session.)
   gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
   along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
   loop goes on down the board.
+  **Owner's answer (2026-11-29): (a)**, join them into closed fields, nothing removed.
 - **J2 (R2), the dropped kerbs at Crestmont's estates' gates (2026-11-29, night 8 pass 5).** The sidewalk is part of
   each block's raised slab (`PLAN.slabs`, built in the boot by streetplan.ts; groundheight.ts walks on it), and the
   gates are only known in Crestmont's chunk (estates.ts), so a real drop means notching the boot's slabs (the walk
@@ -541,6 +542,7 @@ session.)
   through it, a pale apron edge on the kerb; no drop, the walk unchanged (rule 1's district style; rule 2 waits); (b)
   the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
   over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
+  **Owner's answer (2026-11-29): (a)**, a crossing in paint only, the walk unchanged.
 
 ## The log
 
@@ -724,3 +726,5 @@ session.)
   every metre, a line down each edge) and gives each alley a gully down its middle and darker edges, near only, in
   colours those sites already draw with (no new draws). Lint, typecheck, `npm test` 2434 of 2434, `test:wide`, bootJs
   755.9 KB, texFull 4331.6. Shot: Trench Houses 1's path. Merged.
+- 2026-11-29, the owner (a loop run by day, "then keep going"): R1's sweep in Uptown first, then J8b (join the field
+  hedges into fields) and R2 (the estates' crossings in paint only), then on down the board.
