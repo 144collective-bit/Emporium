@@ -12,10 +12,12 @@ import * as THREE from 'three';
 import { Batch, canvasTex, lit, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { SLAB } from './world';
+import { WALK_W } from './layout';
 import { tris } from './roofs3d';
 import { addSolids } from './solids';
 import { LOTS } from './sunridgelots';
-import { EAVE, FLOOR, GARAGE, HOUSES, HOUSE_SOLIDS, PITCH, ROOFS, SCHEMES, STOREY, doorW, roofRise, type House, type Part } from './sunhouses';
+import { EAVE, FLOOR, GARAGE, HOUSES, HOUSE_SOLIDS, PITCH, ROOFS, SCHEMES, STOREY, doorW, roofRise, toWorld, type House, type Part } from './sunhouses';
+import { PLAN, onSlab } from './streetplan';
 
 const WALLS = SCHEMES.map((s) => toon(s.wall));
 const TRIMS = SCHEMES.map((s) => toon(s.trim));
@@ -25,6 +27,8 @@ const STONE_DARK = toon('#857259');
 const DOOR = toon('#5a3a25');
 const RECESS = toon('#7d6a55');
 const CONCRETE = toon('#c8c0b0');
+/** The sidewalk's lines scored across a drive's crossing (R2) */
+const CROSS_JOINT = toon('#a69d8c');
 const SOLAR = toon('#1d2740');
 const SOLAR_FRAME = toon('#9aa3b0');
 const METAL = toon('#3a3a3e');
@@ -90,6 +94,14 @@ const GARAGE_DOOR = siteMat(
 );
 
 /** The frame a house is drawn in: local x along the street, z out to it (-v), y up from the lot's top */
+/** How far out from the lot's front, at u along it, the sidewalk's kerb is (where the block's slab ends: R2) */
+function kerbOut(h: House, u: number): number {
+  for (let t = 0.3; t < WALK_W * 2; t += 0.02) {
+    const p = toWorld(h, u, -t);
+    if (!onSlab(PLAN, p)) return t;
+  }
+  return WALK_W * 2;
+}
 function frameOf(h: House) {
   return new THREE.Matrix4().set(h.u[0], 0, -h.v[0], h.o[0], 0, 1, 0, SLAB, h.u[1], 0, -h.v[1], h.o[1], 0, 0, 0, 1);
 }
@@ -377,6 +389,17 @@ function drawHouse(b: Batch, h: House, low: boolean) {
   // The driveway out to the sidewalk, the walk from the door to it
   const [d0, d1] = h.drive;
   flat(d0, d1, 0, h.garageDoor.v, 0.012, CONCRETE);
+  // (the improvement loop's R2 sweep, as Crestmont's, the owner's pick: where the drive crosses the sidewalk, in paint,
+  // the walk unchanged: its concrete carried out to the kerb (the block's slab, `WALK_W` out from the lot), the
+  // sidewalk's back and front lines scored through it, the kerb's face dressed over the drive's width, 5 mm proud)
+  const [k0, k1] = [kerbOut(h, d0), kerbOut(h, d1)];
+  const k = Math.min(k0, k1) - 0.01;
+  if (k > 0.3 && k < WALK_W * 2) {
+    flat(d0, d1, -k, 0, 0.012, CONCRETE);
+    for (const v of [-0.03, -k + 0.03]) flat(d0, d1, v - 0.015, v + 0.015, 0.015, CROSS_JOINT);
+    // (the kerb's face only where the kerb runs square to the drive; on a bend the paving stops just short of it)
+    if (Math.abs(k0 - k1) < 0.04) box(d0, d1, -k - 0.015, -k - 0.01, -SLAB + 0.02, 0.006, CONCRETE);
+  }
   const [, , wv0, wv1] = h.walk;
   flat(h.door.u - 0.35, h.door.u + 0.35, wv0, wv1 - 0.35, 0.018, CONCRETE);
   const toDrive = h.door.u < (d0 + d1) / 2 ? [h.door.u, d0] : [d1, h.door.u];
