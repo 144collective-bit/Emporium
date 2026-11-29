@@ -979,12 +979,16 @@ function prop(takeoff: number): Flight {
   return flight('prop', 'prop', acts, { fill: acts.length - 3, cycle: PERIOD, at: 2, when: takeoff, parked: acts.length - 3 });
 }
 
-/** The helicopter: up off its pad, over the highway and round the Emporium high above the hologram and the blimp, and back */
+/**
+ * The helicopter: up off its pad, over the highway and round the Emporium, and back. Its circle passes over the
+ * complex's twin towers (docs/emporium-plan.md Phase 3: their crowns' spires about 46), so it flies over them; the main
+ * tower stays inside the circle
+ */
 function heli(liftoff: number): Flight {
   const { x: hx, z: hz } = HELIPAD;
   const [ex, ez] = EMPORIUM;
   const ORBIT = 24;
-  const H = 25;
+  const H = 50;
   const via: Pt = [80, 230];
   // Straight up off the pad to clear the hangars before heading off
   const UP = 10;

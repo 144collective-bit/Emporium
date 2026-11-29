@@ -57,9 +57,13 @@ export const STREAK_WINDOW = 6;
 
 const DUMMY = { hp: 100, down: 4, lo: new THREE.Vector3(-0.31, 0.34, -0.06), hi: new THREE.Vector3(0.31, 1.27, 0.06), aimY: 0.8 };
 
-/** Patrol loops (x0, z0, x1, z1, height) and the drones flying them: round the Emporium's block over the core streets, and round the ring avenues */
+/**
+ * Patrol loops (x0, z0, x1, z1, height) and the drones flying them: round the Emporium's block over the core streets
+ * (over the complex's galleries across them, docs/emporium-plan.md Phase 3: their roof is the podiums', 4.9), and
+ * round the ring avenues
+ */
 export const DRONE_LOOPS: [number, number, number, number, number][] = [
-  [CORE_ROADS[0], CORE_ROADS[0], CORE_ROADS[1], CORE_ROADS[1], 4.4],
+  [CORE_ROADS[0], CORE_ROADS[0], CORE_ROADS[1], CORE_ROADS[1], 5.8],
   [NS_ROADS[0].c, NS_ROADS[0].c, NS_ROADS[3].c, NS_ROADS[3].c, 5.6],
 ];
 export const DRONES: { loop: number; phase: number }[] = [
