@@ -95,7 +95,8 @@ test('the city as built: the grid\'s roads, three diagonals from the ring\'s cor
     for (const end of d.pts) assert.ok(p.crossings.some((c) => c.at[0] === end[0] && c.at[1] === end[1] && c.streets.includes(d.id)), `${d.id} end ${end}`);
   }
   const alleys = p.streets.filter((s) => s.kind === 'alley');
-  assert.ok(alleys.length >= 5, 'downtown has its alleys and lanes');
+  // (fewer since the Emporium complex took the middle row's: docs/emporium-plan.md Phases 1 and 2)
+  assert.ok(alleys.length >= 2, 'downtown has its alleys and lanes');
   for (const a of alleys) assert.deepEqual(lanePaths(a), [], 'no cars down an alley');
   // Lights where downtown's cross streets meet, where the highway meets an arterial, along Trench Avenue (trenches.ts) and
   // at every junction in Uptown (uptown.ts) but round its circle (its traffic gives way), Crestmont's and the Docks' at
