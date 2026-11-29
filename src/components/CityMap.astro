@@ -872,7 +872,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     <div class="fly-hud" data-fly-hud hidden aria-hidden="true">
       <span class="fly-read"><b data-fly-speed>0</b><small>km/h</small></span>
       <span class="fly-read"><b data-fly-alt>0</b><small>m up</small></span>
-      <span class="fly-power" title="Throttle"><i data-fly-power></i></span>
+      <span class="fly-lever" title="Throttle"><span class="fly-power"><i data-fly-power></i></span><small data-fly-lever>0%</small></span>
       <span class="drive-gear" data-fly-state>Taxi</span>
     </div>
     <button type="button" class="drive-pedal drive-horn tc" data-drive-horn aria-label="Horn"><svg class="tc-icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#tc-horn" /></svg><span class="tc-word">Horn</span></button>
@@ -1276,7 +1276,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   <template data-panel-tpl="sunclub" data-marquee="Pool open">
     <p class="kicker"><span class="kicker-num">27</span> Sunridge</p>
     <h2 id="city-panel-title" class="city-panel-title">Sunridge Club</h2>
-    <p class="city-panel-text">Pools and pickleball. Memberships coming soon.</p>
+    <p class="city-panel-text">A lap pool, a splash pool and pickleball courts.</p>
     <button type="button" class="chip-link kart-walkin" data-sun-walkin>Walk in</button>
   </template>
 
@@ -1290,7 +1290,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
   <template data-panel-tpl="sunschool" data-marquee="Playground after the bell">
     <p class="kicker"><span class="kicker-num">29</span> Sunridge</p>
     <h2 id="city-panel-title" class="city-panel-title">Sunridge Elementary</h2>
-    <p class="city-panel-text">Sunridge's school. Classes coming soon.</p>
+    <p class="city-panel-text">Sunridge's school: a field, a playground and the bus bay.</p>
     <button type="button" class="chip-link kart-walkin" data-sun-walkin>Walk in</button>
   </template>
 

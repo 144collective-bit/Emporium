@@ -15,7 +15,8 @@
 export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
-  | 'brake' | 'handbrake' | 'horn' | 'climb' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip' | 'club' | 'swing';
+  | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
+  | 'club' | 'swing';
 
 export interface Binding {
   job: Job;
@@ -111,10 +112,12 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
   plane: {
     name: 'Your aircraft',
     binds: [
-      { job: 'steer', label: 'Turn', keys: ['A', 'D'], pad: ['Left stick'], touch: 'Stick' },
-      { job: 'climb', label: 'Climb and dive', keys: ['Space', 'Shift', '↑', '↓'], pad: ['Left stick ↑ ↓'], touch: 'Stick' },
-      { job: 'gas', label: 'Faster', keys: ['W'], pad: ['RT'], touch: 'Faster' },
-      { job: 'brake', label: 'Slower', keys: ['S'], pad: ['LT'], touch: 'Slower' },
+      // (WASD flies it, the owner's call, 2026-11-29: W / S the stick, Shift / C the lever; the helicopter's stick flies it
+      // ahead and back and its lever up and down, walk.ts flyFrame)
+      { job: 'steer', label: 'Turn', keys: ['A', 'D', '←', '→'], pad: ['Left stick'], touch: 'Stick' },
+      { job: 'climb', label: 'Dive · climb', keys: ['W', 'S', '↑', '↓'], pad: ['Left stick ↑ ↓'], touch: 'Stick' },
+      { job: 'faster', label: 'Faster', keys: ['Shift', 'Space'], pad: ['RT'], touch: 'Faster' },
+      { job: 'slower', label: 'Slower', keys: ['C', 'Q'], pad: ['LT'], touch: 'Slower' },
       camera('Camera'),
       look(),
       interact('Get out'),

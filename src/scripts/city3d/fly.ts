@@ -86,6 +86,7 @@ export function createFly(d: FlyDeps) {
   const speedEl = hud.querySelector<HTMLElement>('[data-fly-speed]')!;
   const altEl = hud.querySelector<HTMLElement>('[data-fly-alt]')!;
   const powerEl = hud.querySelector<HTMLElement>('[data-fly-power]')!;
+  const leverEl = hud.querySelector<HTMLElement>('[data-fly-lever]');
   const stateEl = hud.querySelector<HTMLElement>('[data-fly-state]')!;
   const gas = root.querySelector<HTMLElement>('[data-drive-gas]');
   const brake = root.querySelector<HTMLElement>('[data-drive-brake]');
@@ -133,6 +134,8 @@ export function createFly(d: FlyDeps) {
   let lookPitch = 0;
   let lookIdle = 0;
   let shake = 0;
+  /** Seconds since the last bump's sound (sliding along a wall touches it every frame: one bump, not a buzz) */
+  let sinceBump = 1;
   let fov = 60;
   let clock = 0;
   const camPos = new THREE.Vector3();
@@ -156,14 +159,18 @@ export function createFly(d: FlyDeps) {
     }
     return soft;
   }
+  /** The pedals are the lever flying (walk.ts flyFrame): a plane's Faster and Slower, the helicopter's Up and Down */
   function setPedals(on: boolean) {
+    const heli = tune.kind === 'heli';
+    const up = on ? (heli ? 'Up' : 'Faster') : 'Gas';
+    const down = on ? (heli ? 'Down' : 'Slower') : 'Brake';
     if (gas) {
-      (gas.querySelector('.tc-word') ?? gas).textContent = on ? 'Faster' : 'Gas';
-      gas.setAttribute('aria-label', on ? 'Faster' : 'Gas');
+      (gas.querySelector('.tc-word') ?? gas).textContent = up;
+      gas.setAttribute('aria-label', up);
     }
     if (brake) {
-      (brake.querySelector('.tc-word') ?? brake).textContent = on ? 'Slower' : 'Brake';
-      brake.setAttribute('aria-label', on ? 'Slower' : 'Brake and reverse');
+      (brake.querySelector('.tc-word') ?? brake).textContent = down;
+      brake.setAttribute('aria-label', on ? down : 'Brake and reverse');
     }
   }
 
@@ -177,6 +184,10 @@ export function createFly(d: FlyDeps) {
     /** Is your aircraft out of the hangar? */
     get away() {
       return !atHome();
+    },
+    /** A plane or the helicopter (walk.ts lays the keys out by it) */
+    get kind() {
+      return tune.kind;
     },
     /** What you're flying */
     get name() {
@@ -328,9 +339,11 @@ export function createFly(d: FlyDeps) {
       const pz = s.z;
       // (it sits still the moment until its handling's in: fetched on the way up to it, `FETCH_NEAR`)
       const hit = !step ? 0 : step(s, inp, T, Math.min(dt, 1 / 20), { boxes: d.solids(s.x, s.z, flyReach(s)), ceilings: [HANGAR_ROOF], soft: gatherSoft(s), ground: d.groundAt }, d.bounds);
+      sinceBump += dt;
       if (hit > 1.5) {
-        d.sfx('bump', Math.min(1, hit / 8));
-        shake = Math.min(0.3, hit * 0.03);
+        if (sinceBump > 0.4) d.sfx('bump', Math.min(1, hit / 8));
+        if (sinceBump > 0.4) shake = Math.min(0.3, hit * 0.03);
+        sinceBump = 0;
       }
       pose(craft, clock, dt, { turn: inp.turn, climb: inp.climb });
 
@@ -342,6 +355,11 @@ export function createFly(d: FlyDeps) {
       if (altEl.textContent !== alt) altEl.textContent = alt;
       const lever = T.kind === 'plane' ? s.power : s.spool;
       powerEl.style.setProperty('--v', lever.toFixed(2));
+      // (the lever's setting in words too: it stays where you leave it, so it's shown plainly)
+      if (leverEl) {
+        const pct = `${Math.round(lever * 100)}%`;
+        if (leverEl.textContent !== pct) leverEl.textContent = pct;
+      }
       const status = T.kind === 'heli' ? (s.ground ? (s.spool < 0.7 ? 'Rotor' : 'Ready') : Math.hypot(s.vx, s.vz) > 2 ? 'Flying' : 'Hover') : s.ground ? (s.speed > T.rotate * 0.6 ? 'Rotate' : 'Taxi') : s.y > CEILING - 2 ? 'Ceiling' : 'Flying';
       if (stateEl.textContent !== status) stateEl.textContent = status;
       d.aero(VOICE[craft.id], T.kind === 'plane' ? Math.min(1, 0.1 + s.spool * 0.62 + (Math.abs(s.speed) / T.top) * 0.28) : Math.min(1, s.spool * 0.82 + (Math.abs(s.vy) / T.climb) * 0.1 + (Math.abs(s.speed) / T.top) * 0.1));

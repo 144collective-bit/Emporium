@@ -15,13 +15,20 @@
  *   They can't stall: never slower than their slowest flying speed, and
  *   without enough power they sink gently instead of climbing, so cutting
  *   the power and gliding in is a landing. Coming down hard near the ground
- *   eases off on its own; touching down anywhere is a landing.
+ *   eases off on its own; touching down anywhere is a landing, and the lever
+ *   drops to idle as the wheels touch, so it rolls out instead of hopping
+ *   back up (pull back, or push the lever up again, for a touch-and-go).
+ *   Left alone after lift-off it climbs out to a safe height; after that,
+ *   hands off, it holds its height, so coming down to land needs no power cut.
  * - The helicopter: up and down on the stick, Faster / Slower fly it forward
  *   and back, it turns on the spot and holds its height when you let go. It
  *   lands on the ground or any flat roof.
  * - Collisions are soft and safe: the aircraft is a few spheres; it slides
- *   off buildings, other aircraft and the hangar's roof, turns back at the
- *   edge of the world and levels off at the ceiling. No damage, no crash.
+ *   off buildings, other aircraft and the hangar's roof (a plane turns along
+ *   a wall at a steady rate, never a snap), turns back at the edge of the
+ *   world and levels off at the ceiling. No damage, no crash.
+ * - The helicopter rides over rising ground flying along; it only settles
+ *   (lands) once it's slow.
  */
 import type { Box } from './solids';
 import type { PlaneId } from './myplane';
@@ -86,19 +93,28 @@ export interface FlyTune {
   span: number;
 }
 
-/** How each one flies (the hangar's stat bars read these too) */
+/** How each one flies (the hangar's stat bars read these too; the helicopter's climb 5 to 7 with the ceiling raised, 2026-11-29) */
 export const TUNES: Record<PlaneId, FlyTune> = {
   prop: { kind: 'plane', hull: 'prop', top: 22, accel: 5, rotate: 9, minAir: 7.5, turn: 0.95, pitch: 0.4, climb: 0, bank: 0.6, tall: 2.6, L: 5.4, span: 7.2 },
   bizjet: { kind: 'plane', hull: 'bizjet', top: 34, accel: 6.5, rotate: 13, minAir: 11, turn: 0.72, pitch: 0.34, climb: 0, bank: 0.62, tall: 3.8, L: 9.4, span: 8.4 },
-  heli: { kind: 'heli', hull: 'heli', top: 14, accel: 5.5, rotate: 0, minAir: 0, turn: 1.35, pitch: 0, climb: 5, bank: 0.3, tall: 2.95, L: 6.2, span: 6.2 },
+  heli: { kind: 'heli', hull: 'heli', top: 14, accel: 5.5, rotate: 0, minAir: 0, turn: 1.35, pitch: 0, climb: 7, bank: 0.3, tall: 2.95, L: 6.2, span: 6.2 },
 };
 
-/** The highest anyone flies: well over the airliners' route, inside the sky */
-export const CEILING = 72;
+/**
+ * The highest anyone flies: well over the airliners' route and the tallest towers, inside the sky, about as high as
+ * the City view's camera goes (index.ts, 220 from what it looks at), so the whole city is in view up there (it was 72,
+ * about 130 m, reached a dozen seconds into a climb: the owner's call, 2026-11-29, "can't get height")
+ */
+export const CEILING = 200;
 /** How close to the world's edge the aircraft starts turning itself back */
 export const EDGE_TURN = 18;
 /** A plane left alone after lift-off climbs this high over the floor before levelling off */
 export const CLIMB_OUT = 6;
+/** A helicopter touching the floor settles (lands) only this slow; faster, it rides over it */
+export const SETTLE_SPEED = 3;
+/** A plane in the air turns along a wall it touches at most this fast (radians/s), for this long after the last touch */
+export const WALL_TURN = 3;
+export const PEEL = 0.5;
 /** Getting out: on the ground and (nearly) stopped */
 export const EXIT_SPEED = 1.2;
 
@@ -122,6 +138,11 @@ export interface FlyState {
   ground: boolean;
   gear: boolean;
   yawRate: number;
+  /** Planes: just lifted off, still climbing out to `CLIMB_OUT` on its own (until it's there or the stick goes down) */
+  climbOut: boolean;
+  /** Planes: off a wall, the heading it's turning to (along the wall and a little away) and for how long still (s) */
+  peelYaw: number;
+  peel: number;
 }
 
 export interface FlyInput {
@@ -163,6 +184,9 @@ export const newFlight = (x: number, z: number, yaw: number, y = 0): FlyState =>
   ground: true,
   gear: true,
   yawRate: 0,
+  climbOut: false,
+  peelYaw: 0,
+  peel: 0,
 });
 
 /** An aircraft's spheres where it is (turned with its heading only) */
