@@ -533,6 +533,14 @@ session.)
   gate here and there, nothing removed (the loop's suggestion); (b) remove the lines that close nothing, keep those
   along lanes; (c) join them and give each field its own ground (ploughed, pasture, hay meadow). J8b waits on this; the
   loop goes on down the board.
+- **J2 (R2), the dropped kerbs at Crestmont's estates' gates (2026-11-29, night 8 pass 5).** The sidewalk is part of
+  each block's raised slab (`PLAN.slabs`, built in the boot by streetplan.ts; groundheight.ts walks on it), and the
+  gates are only known in Crestmont's chunk (estates.ts), so a real drop means notching the boot's slabs (the walk
+  there changes: down the ramp, not over a 0.15 edge) and moving the gates' positions into the boot. Which? (a) a
+  crossing in paint only now: the drive's stone carried across the sidewalk to the kerb, the sidewalk's line scored
+  through it, a pale apron edge on the kerb; no drop, the walk unchanged (rule 1's district style; rule 2 waits); (b)
+  the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
+  over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
 
 ## The log
 
@@ -707,3 +715,6 @@ session.)
   between the paving and the road is a second band outside the block (the bays' code puts the kerb at the block's edge
   less `WALK_W`), drawn by the street's own drawing (not found yet; not crestwalk.ts, which is the Ridgeline footpath).
   Next pass: find that band's builder, notch it at each estate's gate, and draw the ramp and flares into the notch.
+- 2026-11-29, night 8 pass 5 (02:07): J2 (R2) found: the band between the estates' paving and the road is the block's
+  own raised slab (world.ts draws `PLAN.slabs[i]`, the block grown by its walk, as one box at `SLAB`; the lot laid on
+  it 0.4 inside the block). A drop needs that slab notched in the boot: to Waiting on the owner. R2's card to Needs you.
