@@ -1246,19 +1246,21 @@ function inside(into: THREE.Object3D, low: boolean) {
   const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
   const top = S + CEIL;
   // The four walls' inner faces (north faces south into the room, and so on), the floor and the ceiling
-  face(b, cx, z0, w, S, top, 0, WALLS_IN, 0.94);
-  face(b, cx, z1, w, S, top, Math.PI, WALLS_IN, 0.9);
-  face(b, x0, cz, d, S, top, Math.PI / 2, WALLS_IN, 0.82);
-  face(b, x1, cz, d, S, top, -Math.PI / 2, WALLS_IN, 0.82);
+  // (a shade darker than upstairs, so the lamps' pools read: docs/house-detail-plan.md Phase 2, `homeGlow()`)
+  face(b, cx, z0, w, S, top, 0, WALLS_IN, 0.84);
+  face(b, cx, z1, w, S, top, Math.PI, WALLS_IN, 0.8);
+  face(b, x0, cz, d, S, top, Math.PI / 2, WALLS_IN, 0.73);
+  face(b, x1, cz, d, S, top, -Math.PI / 2, WALLS_IN, 0.73);
   // (the floor open over the stair's well, the den's steps down under the stair in it: docs/house-plan.md Phase 3)
   for (const r of aroundWell(ROOM[0], ROOM[1], ROOM[2], ROOM[3])) iflat(b, r, ON, LAMINATE);
   // (the ceiling, but over the stair's well: open up to the landing's)
-  for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN));
+  for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN, 0.8));
   // (the walnut's boards: fine darker lines along the room, a hair over the floor; stopped short of the stair's well,
   // where there's no floor for them to lie on: run across it, they hung in the air over the den's steps)
   b.detail(() => {
     const [wx0, , , wz1] = STAIR.well;
     if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, z - 0.006 < wz1 ? wx0 : x1, z + 0.006], ON + 0.003, BOARD_LINE);
+    if (!low) floorGrain(b, x0, z0, x1, z1, ON + 0.003);
   });
   // The front door (his own colour) in the north wall and the side door in the east one, a hair off the walls
   const dx = HOME.door[0];
@@ -1287,9 +1289,20 @@ function inside(into: THREE.Object3D, low: boolean) {
     const so = FURNITURE.find((f) => f.kind === 'sofa')!.rect;
     iflat(b, [t[0] - 0.55, t[1] - 0.75, so[0] - 0.02, t[3] + 0.55], OVER, RUG_EDGE);
     iflat(b, [t[0] - 0.47, t[1] - 0.67, so[0] - 0.1, t[3] + 0.47], OVER + 0.004, RUG_FIELD);
+    // (its weave: a check of darker bands across the field, a line inside its border, a fringe at its west end)
+    if (!low) {
+      const [ra, rb, rc, rd] = [t[0] - 0.47, t[1] - 0.67, so[0] - 0.1, t[3] + 0.47];
+      for (let x = ra + 0.06; x < rc - 0.04; x += 0.1) iflat(b, [x, rb + 0.02, x + 0.035, rd - 0.02], OVER + 0.009, RUG_WEAVE);
+      for (let z = rb + 0.06; z < rd - 0.04; z += 0.1) iflat(b, [ra + 0.02, z, rc - 0.02, z + 0.035], OVER + 0.009, RUG_WEAVE);
+      for (let z = t[1] - 0.72; z < t[3] + 0.52; z += 0.03) iflat(b, [t[0] - 0.6, z, t[0] - 0.55, z + 0.012], ON + 0.004, CREAM);
+    }
     // Two prints of his own (made-up: blocks of his colours on paper, black frames): on the back wall in the hall, on
     // the east wall past the side door
     print(b, [dx + 1.4, z1 - 0.03, dx + 2.3, z1 - 0.006], 0.45, 0.95, 'z');
+    // (round it a gallery wall by the dining table: two of his pieces under their lights and a clock with a plain face;
+    // another on the west wall past the trophies)
+    for (const g of GALLERY) art(b, g.x, g.z, g.nx, g.nz, g.w, S + g.y0, S + g.y1, g.look, low);
+    clock(b, dx + 3.7, z1, S + 0.86, low);
     print(b, [x1 - 0.03, sz + 0.55, x1 - 0.006, sz + 1.2], 0.45, 0.9, 'x');
     // Brass wall lights either side of the front door (docs/interior-plan.md Phase 5)
     for (const x of [dx - 0.48, dx + 0.5]) sconce(b, x, z0, 0, 1, S + 0.84, low);
@@ -1572,6 +1585,19 @@ const SINK_BOWL = '#5d6069';
 const OVEN_GLASS = '#2c2b36';
 const BANANA = '#e8c547';
 const FLUTE = '#26252c';
+const RUG_WEAVE = '#968d82';
+const GRAIN_DARK = '#6b4733';
+const GRAIN_LIGHT = '#84593f';
+const RECORDS = ['#1d1c22', '#b8322a', '#e9e1d2', '#2f5546', '#a0602f', '#33313b', '#c9a24a', '#5a2f3a'];
+/** The gallery wall's pieces (`art()`): on the back wall by the dining table, and on the west wall past the trophies */
+const GALLERY: { x: number; z: number; nx: number; nz: number; w: number; y0: number; y1: number; look: Look }[] = [
+  { x: HOME.door[0] + 0.55, z: ROOM[3] - 0.006, nx: 0, nz: -1, w: 0.55, y0: 0.5, y1: 0.95, look: 'tiles' },
+  { x: HOME.door[0] + 2.75, z: ROOM[3] - 0.006, nx: 0, nz: -1, w: 0.5, y0: 0.42, y1: 0.88, look: 'bars' },
+  { x: ROOM[0] + 0.006, z: ROOM[1] + 6.1, nx: 1, nz: 0, w: 0.6, y0: 0.45, y1: 0.95, look: 'dusk' },
+];
+/** The ground floor's lights' pools (`homeGlow()`): warm and dim, added over the room (under the bloom's threshold) */
+const POOL_LOUNGE = '#4a3012';
+const POOL_FIRE = '#4a2208';
 /** The bedroom and bathroom's (docs/house-detail-plan.md Phase 3) */
 const DUVET = '#33313b';
 const DUVET_CREASE = '#3f3d48';
@@ -1587,6 +1613,83 @@ const HOB_Z = [0.22, 0.56] as const;
 const FRUIT: [number, number, number, string][] = [
   [-0.04, -0.03, 0.032, '#e8892b'], [0.03, -0.04, 0.03, '#e8892b'], [0.0, 0.035, 0.03, '#7fae3a'], [-0.05, 0.04, 0.028, '#b8322a'], [0.05, 0.03, 0.029, '#e8892b'],
 ];
+
+/**
+ * A slab with its edges rounded (a worktop, a table's top): its middle a box, a rounded bolster along each edge and a
+ * ball at each corner; `back` leaves one side square (against a wall: 'n' rounds only the front, the north edge)
+ */
+function roundSlab(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, y1: number, hex: string, low: boolean, front?: 'n') {
+  const r = (y1 - y0) / 2;
+  const ym = y0 + r;
+  if (front === 'n') {
+    icube(b, [x0, z0 + r, x1, z1], y0, y1, hex);
+    bolster(b, 'x', x0, x1, z0 + r, ym, r, hex, low);
+    return;
+  }
+  icube(b, [x0 + r, z0 + r, x1 - r, z1 - r], y0, y1, hex);
+  for (const z of [z0 + r, z1 - r]) bolster(b, 'x', x0 + r, x1 - r, z, ym, r, hex, low);
+  for (const x of [x0 + r, x1 - r]) bolster(b, 'z', z0 + r, z1 - r, x, ym, r, hex, low);
+  for (const x of [x0 + r, x1 - r]) for (const z of [z0 + r, z1 - r]) b.add(new THREE.SphereGeometry(r, low ? 6 : 10, low ? 4 : 6).translate(x, ym, z), paint(hex));
+}
+
+/** Veins through a marble top: `n` wandering lines across `r` at y, from a seed (the same each time) */
+function veins(b: Batch, [x0, z0, x1, z1]: Rect, y: number, n: number, seed: number) {
+  const rand = rng(seed);
+  for (let k = 0; k < n; k++) {
+    let [px, pz] = [x0 + rand() * (x1 - x0), z0];
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      const [qx, qz] = [Math.min(x1, Math.max(x0, px + (rand() - 0.5) * (x1 - x0) * 0.35)), z0 + ((i + 1) / steps) * (z1 - z0)];
+      const len = Math.hypot(qx - px, qz - pz);
+      const g = new THREE.PlaneGeometry(0.005 + rand() * 0.004, len).rotateX(-Math.PI / 2).rotateY(Math.atan2(qx - px, qz - pz));
+      g.deleteAttribute('uv');
+      b.add(g.translate((px + qx) / 2, y, (pz + qz) / 2), paint(VEIN));
+      [px, pz] = [qx, qz];
+    }
+  }
+}
+
+/** The grain down a run of walnut doors facing north ('n', -z) or south ('s', +z) at z: fine streaks, from a seed */
+function doorGrain(b: Batch, x0: number, x1: number, z: number, way: 'n' | 's', y0: number, y1: number, seed: number) {
+  const rand = rng(seed);
+  for (let x = x0; x < x1; x += 0.025 + rand() * 0.03) {
+    const len = (y1 - y0) * (0.35 + rand() * 0.6);
+    const ya = y0 + rand() * (y1 - y0 - len);
+    sheet(b, 0.004, len, 0, way === 'n' ? Math.PI : 0, x, ya + len / 2, z + (way === 'n' ? -0.001 : 0.001), paint(rand() > 0.5 ? GRAIN_DARK : WOOD_DARK));
+  }
+}
+
+/** The floor's boards: their ends staggered row by row, streaks of grain along them (clear of the rug and the well) */
+function floorGrain(b: Batch, x0: number, z0: number, x1: number, z1: number, y: number) {
+  const rand = rng(7);
+  const [wx0, , , wz1] = STAIR.well;
+  const t = FURNITURE.find((f) => f.kind === 'table')!.rect;
+  const so = FURNITURE.find((f) => f.kind === 'sofa')!.rect;
+  const rug: Rect = [t[0] - 0.62, t[1] - 0.8, so[0] + 0.03, t[3] + 0.6];
+  const clear = (a: number, c: number, za: number, zc: number) => !(c > rug[0] && a < rug[2] && zc > rug[1] && za < rug[3]) && !(c > wx0 && za < wz1);
+  for (let r = 0, z = z0; z < z1 - 0.05; r++, z += 0.3) {
+    const zb = Math.min(z1, z + 0.3);
+    for (let x = x0 + ((r * 0.73) % 1.2); x < x1; x += 1.2) if (clear(x - 0.003, x + 0.003, z + 0.008, zb - 0.008)) iflat(b, [x - 0.003, z + 0.008, x + 0.003, zb - 0.008], y, BOARD_LINE);
+    for (let k = 0; k < 14; k++) {
+      const len = 0.2 + rand() * 0.5;
+      const a = x0 + rand() * (x1 - x0 - len);
+      const zz = z + 0.04 + rand() * 0.22;
+      if (clear(a, a + len, zz, zz + 0.004)) iflat(b, [a, zz, a + len, zz + 0.004], y, rand() > 0.5 ? GRAIN_DARK : GRAIN_LIGHT);
+    }
+  }
+}
+
+/** A wall clock on the back wall at x, its face at y: a black rim, a plain cream face (marks, no numbers), brass hands */
+function clock(b: Batch, x: number, wz: number, y: number, low: boolean) {
+  b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.025, low ? 10 : 20).rotateX(Math.PI / 2).translate(x, y, wz - 0.0185), paint(INK));
+  b.add(new THREE.CircleGeometry(0.095, low ? 10 : 20).rotateY(Math.PI).translate(x, y, wz - 0.032), paint(CREAM));
+  if (low) return;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    b.add(new THREE.PlaneGeometry(0.006, k % 3 === 0 ? 0.02 : 0.01).translate(0, 0.08, 0).rotateZ(a).rotateY(Math.PI).translate(x, y, wz - 0.034), paint(INK));
+  }
+  for (const [len, a] of [[0.06, 0.9], [0.08, -2.1]]) b.add(new THREE.PlaneGeometry(0.008, len).translate(0, len / 2, 0).rotateZ(a).rotateY(Math.PI).translate(x, y, wz - 0.036), paint(BRASS));
+}
 
 /**
  * A soft cushion: a box `w` deep (along x, or z if `along` is 'x' turned) and `l` long, from y0 to y1, its middle at x,
@@ -1622,6 +1725,13 @@ function throwOver(b: Batch, a0: number, a1: number, c0: number, c1: number, top
   const fold = new THREE.Color(hex).multiplyScalar(0.8).getStyle();
   for (const u of [0.3, 0.62, 0.85]) icube(b, [a0 + (a1 - a0) * u - 0.006, c0 - 0.021, a0 + (a1 - a0) * u + 0.006, c0 - 0.012], hem + 0.01, top, fold);
   for (let x = a0 + 0.012; x < a1 - 0.006; x += 0.024) icube(b, [x - 0.003, c0 - 0.014, x + 0.003, c0 - 0.008], hem - 0.03, hem, hex);
+  // (its knit: ribs down the hanging side, rows across it, ribs along its top)
+  const rib = new THREE.Color(hex).multiplyScalar(1.12).getStyle();
+  for (let x = a0 + 0.02; x < a1 - 0.01; x += 0.03) {
+    icube(b, [x - 0.004, c0 - 0.02, x + 0.004, c0 - 0.017], hem + 0.004, top + 0.006, rib);
+    iflat(b, [x - 0.004, c0, x + 0.004, c1 - 0.025], top + 0.016, rib);
+  }
+  for (let yy = hem + 0.025; yy < top - 0.01; yy += 0.03) icube(b, [a0 + 0.002, c0 - 0.019, a1 - 0.002, c0 - 0.0175], yy, yy + 0.004, fold);
 }
 
 /** A book lying flat on y in `r`, `t` thick: its covers, its pages' edges pale between them; returns its top */
@@ -1698,7 +1808,8 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
     icube(b, [x0, z0, x1 - B, z1], S + 0.06, S + SOFA_CUSHION - 0.05, SOFA);
-    icube(b, [x1 - B, z0, x1, z1], S + 0.06, S + h, SOFA);
+    icube(b, [x1 - B, z0, x1, z1], S + 0.06, S + h - B / 2, SOFA);
+    bolster(b, 'z', z0, z1, x1 - B / 2, S + h - B / 2, B / 2, SOFA, low);
     // (its arm rounded over the top, a bolster along it; the seat in three stuffed cushions)
     icube(b, [x0, z0, x1 - B, z0 + 0.13], S + 0.06, S + SOFA_CUSHION + 0.035, SOFA);
     bolster(b, 'x', x0, x1 - B, z0 + 0.065, S + SOFA_CUSHION + 0.035, 0.065, SOFA, low);
@@ -1722,8 +1833,6 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       }
       for (const [z, hex] of [[z0 + 0.35, COGNAC], [z0 + 0.72, CREAM], [z1 - 0.55, COGNAC]] as [number, string][])
         softBox(b, x1 - B - 0.13, z, 0.07, 0.3, S + SOFA_CUSHION + 0.004, S + SOFA_CUSHION + 0.17, -0.25, hex);
-      // (piping along the back's top)
-      rod(b, V(x1 - B, S + h, z0), V(x1 - B, S + h, z1), 0.008, paint(SOFA_PIPING));
       // (a grey knit throw over the arm, hanging down its outside, its fringe at the hem)
       throwOver(b, x0 + 0.16, x0 + 0.46, z0, z0 + 0.13, S + SOFA_CUSHION + 0.1, S + 0.1, 'z', THROW_KNIT, low);
     });
@@ -1733,36 +1842,37 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
     icube(b, [x0, z0, x1, z1 - B], S + 0.06, S + SOFA_CUSHION - 0.05, SOFA);
-    icube(b, [x0, z1 - B, x1, z1], S + 0.06, S + h, SOFA);
+    icube(b, [x0, z1 - B, x1, z1], S + 0.06, S + h - B / 2, SOFA);
+    bolster(b, 'x', x0, x1, z1 - B / 2, S + h - B / 2, B / 2, SOFA, low);
     icube(b, [x0, z0, x0 + 0.13, z1 - B], S + 0.06, S + SOFA_CUSHION + 0.035, SOFA);
     bolster(b, 'z', z0, z1 - B, x0 + 0.065, S + SOFA_CUSHION + 0.035, 0.065, SOFA, low);
     softBox(b, (x0 + 0.13 + x1) / 2, (z0 + z1 - B) / 2 + 0.005, z1 - B - z0 - 0.03, x1 - x0 - 0.135, S + SOFA_CUSHION - 0.06, S + SOFA_CUSHION, 0, SOFA, 'x');
     b.detail(() => {
-      // (the cream throw over its seat, down over its front; piping along the back's top; his slippers by it)
+      // (the cream throw over its seat, down over its front; his slippers by it)
       throwOver(b, x0 + 0.25, x0 + 0.55, z0 - 0.02, z1 - B, S + SOFA_CUSHION, S + 0.09, 'z', CREAM, low);
-      rod(b, V(x0, S + h, z1 - B), V(x1, S + h, z1 - B), 0.008, paint(SOFA_PIPING));
       if (!low) for (const dz of [0, 0.075]) shoe(b, 'slide', THROW_KNIT, CREAM, x0 + 0.72, OVER + 0.004, z0 - 0.16 - dz, low);
       softBox(b, x1 - 0.2, z1 - B - 0.045, 0.3, 0.08, S + SOFA_CUSHION + 0.004, S + SOFA_CUSHION + 0.17, 0, COGNAC, 'x', 0.2);
     });
   } else if (kind === 'armchair') {
     // A cognac leather armchair under the front window, turned to the room: its back to the window, arms, brass feet
-    icube(b, [x0 + 0.08, z0 + 0.16, x1 - 0.08, z1], S + 0.07, S + 0.24, COGNAC);
-    icube(b, [x0, z0, x1, z0 + 0.16], S + 0.07, S + h, COGNAC);
+    icube(b, [x0 + 0.08, z0 + 0.16, x1 - 0.08, z1], S + 0.07, S + 0.19, COGNAC);
+    softBox(b, (x0 + x1) / 2, (z0 + 0.16 + z1) / 2, z1 - z0 - 0.17, x1 - x0 - 0.17, S + 0.18, S + 0.24, 0, COGNAC, 'x');
+    icube(b, [x0, z0, x1, z0 + 0.16], S + 0.07, S + h - 0.06, COGNAC);
+    bolster(b, 'x', x0, x1, z0 + 0.08, S + h - 0.06, 0.06, COGNAC, low);
     for (const xa of [x0, x1 - 0.08]) {
       icube(b, [xa, z0, xa + 0.08, z1], S + 0.07, S + 0.29, COGNAC);
       bolster(b, 'z', z0, z1, xa + 0.04, S + 0.29, 0.04, COGNAC, low);
     }
     for (const [fx, fz] of [[x0 + 0.04, z0 + 0.04], [x1 - 0.04, z0 + 0.04], [x0 + 0.04, z1 - 0.04], [x1 - 0.04, z1 - 0.04]]) drum(b, fx, fz, 0.018, 0.012, S + 0.006, S + 0.07, BRASS, 5);
     b.detail(() => {
-      icube(b, [x0 + 0.2, z0 + 0.16, x1 - 0.2, z0 + 0.25], S + 0.24, S + 0.4, CREAM);
+      softBox(b, (x0 + x1) / 2, z0 + 0.21, 0.09, x1 - x0 - 0.4, S + 0.245, S + 0.4, 0, CREAM, 'x', -0.15);
       if (low) return;
       // (its back channelled, the seat's front piped, the arms' tops piped)
       for (let k = 1; k < 5; k++) icube(b, [x0 + ((x1 - x0) * k) / 5 - 0.003, z0 + 0.16, x0 + ((x1 - x0) * k) / 5 + 0.003, z0 + 0.166], S + 0.25, S + h - 0.02, LEATHER_SEAM);
-      rod(b, V(x0 + 0.08, S + 0.24, z1 + 0.002), V(x1 - 0.08, S + 0.24, z1 + 0.002), 0.007, paint(LEATHER_SEAM));
     });
   } else if (kind === 'table') {
-    // The coffee table: a black marble top, pale veins across it, on a brass-edged plinth set back; a tray and a book
-    icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
+    // The coffee table: a black marble top, its edges rounded, pale veins across it, on a plinth set back
+    roundSlab(b, rect, S + h - 0.04, S + h, MARBLE, low);
     // (on a thick plinth, fluted all round, a brass band at its foot)
     const T = 0.07;
     icube(b, [x0 + T - 0.005, z0 + T - 0.005, x1 - T + 0.005, z1 - T + 0.005], y, y + 0.02, BRASS);
@@ -1857,8 +1967,15 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // The run along the back wall (docs/interior-plan.md Phase 2): walnut doors, a black marble top, the sink under the
     // window with its brass tap, a board and a bowl, the doors' brass pulls
     icube(b, [x0, z0 + 0.04, x1, z1], y, S + h - 0.04, WOOD);
-    icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
+    roundSlab(b, rect, S + h - 0.04, S + h, MARBLE, low, 'n');
     icube(b, [x0, z0 + 0.06, x1, z1], y, S + 0.05, INK);
+    b.detail(() => {
+      // (its doors' grain, its front corners rounded, veins through the marble)
+      if (low) return;
+      doorGrain(b, x0 + 0.02, x1 - 0.02, z0 + 0.036, 'n', S + 0.07, S + h - 0.06, 11);
+      for (const x of [x0 + 0.012, x1 - 0.012]) drum(b, x, z0 + 0.052, 0.014, 0.014, S + 0.05, S + h - 0.04, WOOD, 6);
+      veins(b, [x0 + 0.02, z0 + 0.04, x1 - 0.02, z1 - 0.02], S + h + 0.004, 5, 23);
+    });
     const sx = (ROOM_WINDOWS[2].x0 + ROOM_WINDOWS[2].x1) / 2;
     icube(b, [sx - 0.3, z0 + 0.12, sx + 0.3, z1 - 0.12], S + h, S + h + 0.004, STEEL);
     rod(b, V(sx, S + h, z1 - 0.08), V(sx, S + h + 0.22, z1 - 0.08), 0.009, paint(BRASS));
@@ -1939,6 +2056,10 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // handles) and the fridge's (two doors, long brass pulls)
     icube(b, rect, y, S + h, WOOD);
     const f = z0 - 0.004;
+    b.detail(() => {
+      for (const x of [x0 + 0.014, x1 - 0.014]) drum(b, x, z0 + 0.012, 0.016, 0.016, y, S + h - 0.004, WOOD, 6);
+      if (!low && kind === 'fridge') doorGrain(b, x0 + 0.04, x1 - 0.04, f - 0.002, 'n', S + 0.06, S + h - 0.05, 31);
+    });
     if (kind === 'oven') {
       for (const [ya, yc] of [[0.42, 0.66], [0.7, 0.92]]) {
         icube(b, [x0 + 0.08, f, x1 - 0.08, z0 + 0.004], S + ya, S + yc, INK);
@@ -1970,7 +2091,12 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // The island: a walnut base set back from the stools' side, a thick black marble top running down its ends, the
     // hob set in its kitchen side, the extractor hung over it from the ceiling (black, a brass band), two brass pendants
     icube(b, [x0 + 0.1, z0 + 0.16, x1 - 0.1, z1], y, S + h - 0.05, WOOD);
-    icube(b, [x0, z0, x1, z1], S + h - 0.05, S + h, MARBLE);
+    roundSlab(b, rect, S + h - 0.05, S + h, MARBLE, low);
+    b.detail(() => {
+      if (low) return;
+      veins(b, [x0 + 0.03, z0 + 0.03, x1 - 0.03, z1 - 0.03], S + h + 0.004, 4, 41);
+      doorGrain(b, x0 + 0.12, x1 - 0.12, z1 + 0.004, 's', S + 0.07, S + h - 0.07, 7);
+    });
     for (const xa of [x0, x1 - 0.05]) icube(b, [xa, z0, xa + 0.05, z1], y, S + h - 0.05, MARBLE);
     const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
     const hx = x0 + (x1 - x0) * 0.68;
@@ -2052,7 +2178,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
   } else if (kind === 'dining') {
     // The dining table: a walnut top on two black steel legs, a runner, a bowl; its pendant over it
     const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    icube(b, [x0, z0, x1, z1], S + h - 0.035, S + h, WOOD);
+    roundSlab(b, rect, S + h - 0.035, S + h, WOOD, low);
     for (const xa of [x0 + 0.15, x1 - 0.19]) icube(b, [xa, z0 + 0.08, xa + 0.04, z1 - 0.08], y, S + h - 0.035, INK);
     b.detail(() => {
       icube(b, [x0 + 0.2, mz - 0.1, x1 - 0.2, mz + 0.1], S + h, S + h + 0.004, CREAM);
@@ -2065,8 +2191,10 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
   } else if (kind === 'chair') {
     // A dining chair, its back to the table's edge away from it: cognac leather seat and back on black legs
     const back = z0 < (FURNITURE.find((f) => f.kind === 'dining')!.rect[1]) ? z0 : z1 - 0.05;
-    icube(b, [x0 + 0.02, z0 + 0.02, x1 - 0.02, z1 - 0.02], S + 0.22, S + 0.26, COGNAC);
-    icube(b, [x0 + 0.03, back, x1 - 0.03, back + 0.05], S + 0.26, S + h, COGNAC);
+    icube(b, [x0 + 0.02, z0 + 0.02, x1 - 0.02, z1 - 0.02], S + 0.2, S + 0.225, INK);
+    softBox(b, (x0 + x1) / 2, (z0 + z1) / 2, z1 - z0 - 0.04, x1 - x0 - 0.04, S + 0.22, S + 0.265, 0, COGNAC, 'x');
+    icube(b, [x0 + 0.03, back, x1 - 0.03, back + 0.05], S + 0.26, S + h - 0.025, COGNAC);
+    bolster(b, 'x', x0 + 0.03, x1 - 0.03, back + 0.025, S + h - 0.025, 0.025, COGNAC, low);
     for (const [fx, fz] of [[x0 + 0.05, z0 + 0.05], [x1 - 0.05, z0 + 0.05], [x0 + 0.05, z1 - 0.05], [x1 - 0.05, z1 - 0.05]]) drum(b, fx, fz, 0.012, 0.012, S + 0.006, S + 0.22, INK, 5);
   } else if (kind === 'boots') {
     // The boot room by the side door: the east wall behind it in the deep green, a walnut bench with a cognac cushion,
@@ -2141,6 +2269,18 @@ function media(b: Batch, [x0, z0, x1, z1]: Rect, low: boolean) {
       for (const [k, hex] of [[0, CREAM], [1, WOOD_DARK], [2, COGNAC]] as [number, string][]) icube(b, [x0 + 0.06, m - 0.1, x0 + 0.13, m + 0.08], S + 0.66 + k * 0.022, S + 0.68 + k * 0.022, hex);
       drum(b, x0 + 0.1, m + 0.06, 0.05, 0.03, S + 0.38, S + 0.42, MARBLE, low ? 6 : 10);
       drum(b, x0 + 0.1, m, 0.03, 0.045, S + 0.1, S + 0.3, CREAM, low ? 6 : 8);
+      // (his records along the middle shelf, a small plant on the top one)
+      if (!low) {
+        for (let k = 0; k < 10; k++) {
+          const z = m - 0.2 + k * 0.017;
+          const tilt = k > 7 ? (k - 7) * 0.12 : 0;
+          const g = new THREE.BoxGeometry(0.1, 0.12, 0.012).translate(0, 0.06, 0).rotateX(tilt);
+          g.deleteAttribute('uv');
+          b.add(g.translate(x0 + 0.105, S + 0.38, z), paint(RECORDS[k % RECORDS.length]));
+        }
+        drum(b, x0 + 0.1, m + 0.12, 0.03, 0.025, S + 0.94, S + 0.99, INK, 8);
+        for (const [dx, dy, dz, r] of [[0, 0.04, 0, 0.035], [-0.02, 0.025, 0.02, 0.025], [0.015, 0.03, -0.02, 0.025]]) b.add(new THREE.SphereGeometry(r, 6, 4).translate(x0 + 0.1 + dx, S + 0.99 + dy, m + 0.12 + dz), paint(LEAF));
+      }
       // (a bookshelf speaker by the books, its drivers facing the room; on the bottom shelf, his console and its pad)
       icube(b, [x0 + 0.06, m + 0.1, x0 + 0.14, m + 0.19], S + 0.66, S + 0.79, INK);
       for (const [dy, r] of [[0.09, 0.028], [0.135, 0.012]] as [number, number][]) b.add(new THREE.CircleGeometry(r, low ? 8 : 14).rotateY(Math.PI / 2).translate(x0 + 0.143, S + 0.66 + dy - 0.03, m + 0.145), paint('#3a3942'));
@@ -3866,6 +4006,98 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
     };
     scene.add(mesh);
   }
+}
+
+/**
+ * The ground floor's light (docs/house-detail-plan.md Phase 2, the owner's pick: lighting and mood): the warm pools of
+ * its lamps on what's under them (the pendants on the island and the dining table, the arc lamp's and the side table
+ * lamp's on the floor, the ceiling lights', the wall lights' and the pictures' on the walls, the shelves' strips in
+ * the niches and on the trophy wall, the fire's on the floor before it, the candles'), soft, added over the room, faint
+ * by day and full at night, under the bloom's threshold. One mesh shown only while the camera's on the ground floor
+ * inside (as the den's glow), so it counts no draw call anywhere else
+ */
+export function homeGlow(scene: THREE.Scene, low: boolean) {
+  const fall = canvasTex(64, 64, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  const pools: THREE.BufferGeometry[] = [];
+  const pool = (w: number, d: number, at: THREE.Vector3, rot: (g: THREE.BufferGeometry) => THREE.BufferGeometry, col: string) => {
+    const g = rot(new THREE.PlaneGeometry(w, d)).translate(at.x, at.y, at.z);
+    const c3 = new THREE.Color(col);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [c3.r, c3.g, c3.b]).flat(), 3));
+    pools.push(g);
+  };
+  const floor = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
+  const ceil = (g: THREE.BufferGeometry) => g.rotateX(Math.PI / 2);
+  const toS = (g: THREE.BufferGeometry) => g.rotateY(Math.PI);
+  const toE = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2);
+  const at = (k: string) => FURNITURE.find((f) => f.kind === k)!;
+  const [rx0, rz0, , rz1] = ROOM;
+  const FL = OVER + 0.015;
+  const top = S + CEIL - 0.008;
+  // (the ceiling lights: their halo on the ceiling, their pool on the floor)
+  for (const [lx, lz] of [[rx0 + 0.006 + 1.9, rz0 + 0.006 + 2.5], [HOME.door[0] + 1.2, (rz0 + rz1) / 2]]) {
+    pool(0.9, 0.9, V(lx, top, lz), ceil, POOL_LOUNGE);
+    pool(2.2, 2.2, V(lx, FL, lz), floor, POOL_LOUNGE);
+  }
+  // (the island's two pendants on its top, the extractor's lights on the hob)
+  const isl = at('island');
+  const [ix0, iz0, , iz1] = isl.rect;
+  const imz = (iz0 + iz1) / 2;
+  for (const px of [ix0 + 0.35, ix0 + 0.85]) pool(0.75, 0.75, V(px, S + isl.h + 0.008, imz), floor, POOL_LOUNGE);
+  pool(0.8, 0.5, V(ix0 + (isl.rect[2] - ix0) * 0.68, S + isl.h + 0.014, imz + 0.05), floor, POOL_LOUNGE);
+  // (the dining table's pendant on its top and the floor round it)
+  const din = at('dining');
+  const [dmx, dmz] = [(din.rect[0] + din.rect[2]) / 2, (din.rect[1] + din.rect[3]) / 2];
+  pool(1.0, 1.0, V(dmx, S + din.h + 0.008, dmz), floor, POOL_LOUNGE);
+  pool(2.0, 2.0, V(dmx, FL, dmz), floor, POOL_LOUNGE);
+  // (the arc lamp's on the rug and the coffee table's corner, the side table lamp's on its top and the floor)
+  const lamp = at('lamp').rect;
+  const [lx, lz] = [(lamp[0] + lamp[2]) / 2 + 0.62, (lamp[1] + lamp[3]) / 2 + 1.0];
+  pool(1.5, 1.5, V(lx, FL, lz), floor, POOL_LOUNGE);
+  const tb = at('table');
+  pool(0.7, 0.7, V(Math.min(lx, tb.rect[2] - 0.2), S + tb.h + 0.009, Math.max(lz, tb.rect[1] + 0.2)), floor, POOL_LOUNGE);
+  const side = at('side');
+  const [sx, sz] = [(side.rect[0] + side.rect[2]) / 2, (side.rect[1] + side.rect[3]) / 2];
+  pool(0.45, 0.45, V(sx, S + side.h + 0.008, sz - 0.04), floor, POOL_LOUNGE);
+  pool(1.3, 1.3, V(sx, FL, sz), floor, POOL_LOUNGE);
+  // (the candles on the tray)
+  pool(0.3, 0.3, V(tb.rect[0] + 0.3, S + tb.h + 0.026, tb.rect[1] + 0.42), floor, POOL_LOUNGE);
+  // (the wall lights by the front door, up and down the wall)
+  for (const x of [HOME.door[0] - 0.48, HOME.door[0] + 0.5]) pool(0.5, 1.0, V(x, S + 0.84, rz0 + 0.02), (g) => g, POOL_LOUNGE);
+  // (the gallery's pictures, washed by their lights)
+  for (const g of GALLERY) {
+    const [nx, nz] = [g.nx, g.nz];
+    pool(g.w * 1.2, (g.y1 - g.y0) * 1.15, V(g.x + nx * 0.03, S + (g.y0 + g.y1) / 2 + 0.03, g.z + nz * 0.03), nz < 0 ? toS : toE, POOL_LOUNGE);
+  }
+  // (the niches' shelf strips on their backs, the trophy wall's on its panel)
+  const media = at('media').rect;
+  const N = 0.5;
+  for (const [a, c] of [[media[1], media[1] + N], [media[3] - N, media[3]]])
+    for (const sy of [0.38, 0.66, 0.94]) pool(0.42, 0.26, V(media[0] + 0.06, S + sy - 0.12, (a + c) / 2), toE, POOL_LOUNGE);
+  const tro = at('trophies').rect;
+  for (const sy of TROPHY_SHELVES) pool(1.1, 0.24, V(tro[0] + 0.034, S + sy - 0.12, (tro[1] + tro[3]) / 2), toE, POOL_LOUNGE);
+  // (the fire's on the floor before it)
+  pool(0.9, 2.2, V(media[2] + 0.4, FL, (media[1] + media[3]) / 2), floor, POOL_FIRE);
+  // (on the phone tier the bigger ones only)
+  const geo = mergeGeometries(low ? pools.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).getSize(new THREE.Vector3()).length() > 1.2) : pools, false)!;
+  const mesh = new THREE.InstancedMesh(geo, lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 1);
+  mesh.name = 'home-glow';
+  mesh.renderOrder = 2;
+  mesh.setMatrixAt(0, new THREE.Matrix4());
+  mesh.frustumCulled = false;
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const m = new THREE.Vector3();
+  mesh.onBeforeRender = (_r, _s, cam) => {
+    m.setFromMatrixPosition(cam.matrixWorld);
+    mesh.count = m.y > S - 0.05 && m.y < S + UP_Y && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
+  };
+  scene.add(mesh);
 }
 
 /* ---------- The trophy wall (docs/compound-plan.md Phase 2): what's on its shelves, from the save ---------- */
