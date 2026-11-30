@@ -1585,7 +1585,7 @@ const SINK_BOWL = '#5d6069';
 const OVEN_GLASS = '#2c2b36';
 const BANANA = '#e8c547';
 const FLUTE = '#26252c';
-const RUG_WEAVE = '#968d82';
+const RUG_WEAVE = '#9d948a';
 const GRAIN_DARK = '#6b4733';
 const GRAIN_LIGHT = '#84593f';
 const RECORDS = ['#1d1c22', '#b8322a', '#e9e1d2', '#2f5546', '#a0602f', '#33313b', '#c9a24a', '#5a2f3a'];
@@ -4009,7 +4009,8 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
       m.setFromMatrixPosition(cam.matrixWorld);
       mesh.count = m.y < S && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
     };
-    scene.add(mesh);
+    // (the glow in the FX layer: never inked, or the outline drew each pool's square edge)
+    scene.add(mesh === glowMesh ? fx(mesh) : mesh);
   }
 }
 
@@ -4102,7 +4103,8 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
     m.setFromMatrixPosition(cam.matrixWorld);
     mesh.count = m.y > S - 0.05 && m.y < S + UP_Y && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
   };
-  scene.add(mesh);
+  // (in the FX layer: never inked, or the outline drew each pool's square edge across the floor)
+  scene.add(fx(mesh));
 }
 
 /* ---------- The trophy wall (docs/compound-plan.md Phase 2): what's on its shelves, from the save ---------- */
