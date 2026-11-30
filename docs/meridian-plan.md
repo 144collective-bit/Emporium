@@ -721,10 +721,15 @@ roads, curbs, junctions and roads."
   stays down; it still falls off an edge. The view rides small steps on
   its springs (stagedrive.ts: the body's height and tilt are eased), so a
   junction on a slope is a soft rise.
-- **Faster** (`PACE` in mapcars.ts: top speed 2.5, pick-up 2.3, brakes 1.8
-  times Sector 7's), and it feels it: the view opens up to 16 degrees wider
-  with speed and the chase camera drops and closes in (`RUSH`; not under
-  reduced motion). Every car still holds the motorway flat out in the tests.
+- **Faster** (`PACE` in mapcars.ts: top speed 3, pick-up 2.8, brakes 2.1
+  times Sector 7's; the owner's "faster still", 2026-11-30), and it feels
+  it: the view opens up to 26 degrees wider with speed, the chase camera
+  drops and closes in, and the picture trembles a little near the top
+  (`RUSH`, the owner's "stronger"; not under reduced motion). The stage
+  steps the car 120 times a second. In the tests every car holds the
+  motorway and the sky road flat out on the straights, easing off for hard
+  bends: taken flat, a loose-tailed car slides off the sky road's tightest
+  bend.
 - **The roads' build** (`drawRoads()`): a course of lighter **kerb stone**
   along every pavement with its face down to the road, round every corner,
   on the bends and the roundabouts' islands; a thin **gutter line** along

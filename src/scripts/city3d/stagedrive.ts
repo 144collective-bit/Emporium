@@ -24,7 +24,7 @@ const CHASE = { back: 6.2, up: 2.5, tunnelBack: 4.2, tunnelUp: 1.25, look: 0.7, 
 const FAR = { back: 11.5, up: 5.2 } as const;
 const EYE = { ahead: 0.08, up: 0.78 } as const;
 /** At top speed: how much wider the view opens (degrees), and how much lower and nearer the chase camera sits to the road */
-const RUSH = { fov: 16, drop: 0.5, pull: 0.9 } as const;
+const RUSH = { fov: 26, drop: 0.75, pull: 1.4, shake: 0.035 } as const;
 /** A speed in tiles a second as the dial reads it (a tile is about 1.8 m; the dial reads km/h) */
 const DIAL = 6.5;
 
@@ -369,7 +369,9 @@ export function createStageDrive(d: {
     if (!roofed) want.y = Math.max(want.y, roads.ground(want.x, want.z) + 0.8);
     if (snap) d.camera.position.copy(want);
     else d.camera.position.lerp(want, Math.min(1, CHASE.ease * dt));
-    look.set(car.x + fwd.x * 2, car.y + CHASE.look, car.z + fwd.z * 2);
+    // (and a fine tremble in the picture near top speed)
+    const shake = RUSH.shake * rush * rush;
+    look.set(car.x + fwd.x * 2 + (Math.random() - 0.5) * shake, car.y + CHASE.look + (Math.random() - 0.5) * shake, car.z + fwd.z * 2 + (Math.random() - 0.5) * shake);
     d.camera.lookAt(look);
   }
   function tick(now: number) {
@@ -382,7 +384,7 @@ export function createStageDrive(d: {
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     const inp = { throttle: clamp((held.gas ? 1 : 0) - (held.brake ? 1 : 0) + stick.gas - stick.brake), steer: clamp((held.right ? 1 : 0) - (held.left ? 1 : 0) + stick.steer), handbrake: held.hand || stick.hand };
     // (in steps no longer than a sixtieth: a slow frame mustn't carry the car through a pier)
-    const steps = Math.max(1, Math.ceil(dt * 60));
+    const steps = Math.max(1, Math.ceil(dt * 120));
     let splash = false;
     for (let i = 0; i < steps; i++) splash = stepMapCar(car, inp, tune, dt / steps, world).splash || splash;
     place(dt, splash);
