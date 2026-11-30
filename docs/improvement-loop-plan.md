@@ -815,3 +815,10 @@ session.)
 - 2026-11-30, night 9 pass 3 (00:07): the board's top Ready card, phone graphics memory, needs the owner (its way is the
   buildout plan's, whose Phase 0 waits on them): to Waiting on the owner, the card to Needs you. Main green (Build
   site 472, #324).
+- 2026-11-30, night 9 pass 4 (01:07): the speed card "animations running out of sight". Every file that registers a
+  tick read: the polish plan's gates (`nearGate()`) hold for the landmarks it named; of the rest, most move a
+  texture's offset or turn one thing a frame, and the monorail, the cable car and the Sky Wheel are seen across the
+  city (gating them would freeze them in view). The one real cost found: the kart park's fans, every fan's matrix
+  rewritten and uploaded each frame wherever you stood; kartpark3d.ts now gates it on the park (`nearGate()`).
+  `?bench` isn't run here (no real device): its numbers want the owner's. Lint, typecheck, `npm test` and `test:wide`
+  2466 of 2466, smoke fine, bootJs 758.3 KB, texFull 4347.8. Merged (night 9 pass 5).

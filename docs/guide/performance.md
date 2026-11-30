@@ -316,7 +316,9 @@ keep it up to date when what it describes changes.
   draws only while the camera is within about 200 of it (a margin's
   hysteresis), the clock-driven state behind it running on so it's right
   the moment it comes back; the metro's cars are placed twice a second
-  when the train is far.
+  when the train is far; the kart park's fans bob only near the park (the loop's speed card,
+  2026-11-30). The ticks left ungated are a texture's offset or one turn a frame, or things seen across the city
+  (the monorail, the cable car, the Sky Wheel).
 - **Shadows are near only** (the owner's call; `shadows.ts`, DOM-free,
   tested in `tests/shadows.test.ts`): drawn only while walking or driving
   (`sky.setShadows()`: not in the City view, not up in an aircraft), easing
