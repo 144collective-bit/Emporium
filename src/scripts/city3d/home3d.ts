@@ -45,7 +45,7 @@ import { SHELF, type TrophySlot } from './hometrophies';
 import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './garments';
 import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
-  BASE_CEIL, BASE_Y, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
+  BASE_CEIL, BASE_Y, DEN_CHAIR_SEAT, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
   HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
@@ -3234,12 +3234,14 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
       for (const [k, hex] of [[-0.3, INK], [0.1, CABLE_RED], [0.5, INK]] as [number, string][]) rod(b, V(mx + k, fy + h, z1 - 0.04), V(mx + k + 0.1, fy + 0.02, z1 - 0.03), 0.006, paint(hex));
     });
   } else if (kind === 'chair') {
-    // His chair, turned to the desk: a worn mesh office chair, black
-    drum(b, mx, mz, 0.22, 0.22, fy + 0.22, fy + 0.27, INK, low ? 6 : 10);
-    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + 0.27, fy + 0.29, CHAIR_MESH);
-    icube(b, [mx - 0.19, z0, mx + 0.19, z0 + 0.05], fy + 0.29, fy + h + 0.22, CHAIR_MESH);
+    // His chair, turned to the desk: a worn mesh office chair, black; its seat low enough that sat in it as he wakes
+    // (home.ts `DEN_SEAT`), his feet reach the floor
+    const st = DEN_CHAIR_SEAT;
+    drum(b, mx, mz, 0.22, 0.22, fy + st - 0.07, fy + st - 0.02, INK, low ? 6 : 10);
+    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + st - 0.02, fy + st, CHAIR_MESH);
+    icube(b, [mx - 0.19, z0, mx + 0.19, z0 + 0.05], fy + st, fy + h + 0.22, CHAIR_MESH);
     icube(b, [mx - 0.2, z0 - 0.01, mx + 0.2, z0 + 0.06], fy + h + 0.2, fy + h + 0.25, INK);
-    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + 0.22, STEEL, 5);
+    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + st - 0.07, STEEL, 5);
     drum(b, mx, mz, 0.2, 0.2, fy + 0.01, fy + 0.04, INK, 5);
   } else if (kind === 'tower') {
     // The tower under the desk's end: its side panel off, a fan's grille, two small lights

@@ -83,7 +83,7 @@ let made: HouseRooms | undefined;
 export const houseRooms = (g: HouseGeo) => (made ??= layOut(g));
 
 function layOut(g: HouseGeo) {
-  const { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT } = g;
+  const { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT, DEN_CHAIR_RECT } = g;
   const [rx0, rz0, rx1, rz1] = ROOM;
 
   /** The front door's place along the front wall */
@@ -233,7 +233,8 @@ function layOut(g: HouseGeo) {
     { kind: 'arcade', rect: [rx0, rz0 + 3.8, rx0 + 0.5, rz0 + 4.35], h: 1.0 },
     // The trading desk along the back wall, his chair, the tower
     { kind: 'desk', rect: [rx0 + 2.2, rz1 - 0.6, rx0 + 5.4, rz1], h: 0.38 },
-    { kind: 'chair', rect: [rx0 + 3.55, rz1 - 1.15, rx0 + 4.05, rz1 - 0.65], h: 0.55 },
+    // (where every visit starts, sat in it: home.ts `DEN_SEAT`)
+    { kind: 'chair', rect: DEN_CHAIR_RECT, h: 0.55 },
     { kind: 'tower', rect: [rx0 + 5.5, rz1 - 0.5, rx0 + 5.75, rz1 - 0.05], h: 0.4 },
     // The CPU cage in the south-west corner (docs/den-plan.md Phase 1): steel mesh along its north side (the way in at
     // its east end) and its east side, two open racks against the west wall inside

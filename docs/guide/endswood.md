@@ -263,8 +263,10 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **Degen's home** is the compound (`docs/home-plan.md`, `docs/ends-far-west-plan.md`): `home.ts` on `endsfar.ts`'s
   `PLOT` and `GATES` (all that file is now), its gates on Gate Lane at `HEAD`; the wall and gates, the double garage
   (`CAR_HOME`, `BIKE_HOME`, `HOME_GARAGE_DOOR`), the workshop (`HOME_WORKSHOP_DOOR`), the house with its room
-  (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `HOME_WAKE`, where every visit
-  starts, `SOFA_SEAT`, where he sits as he wakes, `HOME_WAITS`, the ways out that wait while the street loads, and
+  (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `DEN_SEAT`, his chair at the den's
+  trading desk, where every visit starts sat (the owner's call, 2026-11-30), up out of it onto `DEN_WAKE` when you
+  first move (`DEN_CHAIR_RECT`, moments.ts `chairMark()`); `HOME_WAKE` and `SOFA_SEAT`, the room's spot by the sofa
+  where he woke before (Getting started's walk there still lands there), `HOME_WAITS`, the ways out that wait while the street loads, and
   the room's curtains, `ROOM_WINDOWS`, `CURTAIN`, `curtainPanels()`, drawn by home3d.ts `addCurtains()`, following
   spawn.ts `curtains`: `docs/spawn-plan.md`) and its roof terrace (`ROOF_Y`,
   `TERRACE`, `ROOF_THINGS`, `onRoof()`, `roofWall()`, groundheight.ts's `homeroof` layer), drawn by `home3d.ts`
@@ -298,7 +300,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   standard in a dark luxe palette (home3d.ts's colours under "The house's palette"), a phase at a time. Phase 1 (the
   lounge and the vault) is built: the media wall on the west wall (`FURNITURE` `media`, home3d.ts `media()`: the telly
   mounted over a long fire, lit niches), the corner sofa facing it with its chaise, an armchair and an arc lamp, the
-  trophy wall past the media wall; he wakes facing west at it (`HOME_WAKE`, `SOFA_SEAT`). The stash is a vault door in
+  trophy wall past the media wall (he woke facing west at it, `HOME_WAKE`, `SOFA_SEAT`, until he woke in the den's
+  chair). The stash is a vault door in
   the den's north wall (`BASEMENT` `vault`, `home:stash` on the `base` floor).
   The rooms' lists (`FURNITURE`, `UPSTAIRS`, `BASEMENT`) are in `homerooms.ts`, out of the boot (the owner's call): laid
   out by `houseRooms(HOUSE_GEO)` (it imports nothing, so the boot's modules aren't split), fetched as the city starts

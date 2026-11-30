@@ -1,6 +1,6 @@
 // A smoke test of walk mode in the built site (`npm run smoke` after `npm run build`): a headless Chromium opens the
-// city and plays through it a scene at a time, each from a fresh page at its own spot: waking in his room (out of
-// the front door once the street is in), home (in through Degen's front
+// city and plays through it a scene at a time, each from a fresh page at its own spot: waking in his chair in the
+// den (up its steps and out of the front door once the street is in), home (in through Degen's front
 // door, down the hall, out again), his garage's menu, the car (in at his garage, out through its door, a drive, out), on foot (walk, sprint,
 // jump, crouch, the hub open and closed), the gun store's counter, the metro (the station's card, a ride, skipped to
 // the end), a kart race (the clubhouse's menu, a single race, quit), flying (into your aircraft in the hangar,
@@ -152,28 +152,40 @@ async function scene(name, spawn, play, init, device, query = '') {
   if (why || errors.length) failed++;
 }
 
-// Waking up (docs/spawn-plan.md): no spot given, so he starts where every visit does, in his room; the front door
-// waits ("Getting ready…") until the street outside is built, then out he goes
+// Waking up (docs/spawn-plan.md): no spot given, so he starts where every visit does, sat in his chair at the den's
+// trading desk (the owner's call, 2026-11-30, home.ts DEN_SEAT); he stays sat until a key moves him, then up the
+// den's steps into the room, and the front door waits ("Getting ready…") until the street outside is built, then out
+const at = () => {
+  const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
+  return m ? [Number(m[1]), Number(m[2]), / · down /.test(document.querySelector('.city-stats')?.textContent ?? '')] : null;
+};
 await scene('wake', null, async (t) => {
   const [x, z] = await t.where();
-  if (!(z > 384.0 && z < 391.3 && x > -237.7 && x < -227.5)) throw new Error(`woke at ${x}, ${z}, not in the room`);
-  await t.step(`woke in the room, at ${x}, ${z}`);
-  // (sat on the sofa: up off it a moment after the menu's gone, onto the spot in front of it, the view swung behind him)
-  await t.until('him to stand up', () => {
-    const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
-    return !!m && Number(m[1]) < -234.6;
-  });
-  await t.step(`stood up, at ${(await t.where()).join(', ')}`);
-  // (the camera looking west, at the media wall: its forward is -z of its matrix, so -x of the world is its +x)
-  await t.until('the view to swing round behind him', () => (window.__city?.camera.matrixWorld.elements[8] ?? 0) > 0.85);
-  await t.step('the view behind him');
-  // (to the front door: he faces the telly on the media wall, west (docs/interior-plan.md Phase 1), so W takes him a
-  // step off the sofa, D north past its end and S back east along the front wall to the hall and the door; its prompt
-  // reads "Getting ready…" until the street is in)
-  await t.go('w', 0.2, 'stepped off the sofa');
-  await t.go('d', 1.3, 'past the sofa\'s end');
-  // (asked short: at a frame or two a second he coasts on half a tile or more, and the door's prompt is within 1 of it)
-  await t.go('s', 2.2, 'and along to the front door');
+  if (!(z > 389.9 && z < 390.8 && x > -234.3 && x < -233.4)) throw new Error(`woke at ${x}, ${z}, not in the den's chair`);
+  await t.step(`woke sat at the den's desk, at ${x}, ${z}`);
+  // (still sat a few seconds on: he gets up when you move, not by himself)
+  await t.page.waitForTimeout(4000);
+  const [x2, z2] = await t.where();
+  if (Math.hypot(x2 - x, z2 - z) > 0.05) throw new Error(`he got up by himself, to ${x2}, ${z2}`);
+  await t.step('still sat, waiting for a move');
+  // (the view over his shoulder at the screens, south: its forward is -z of its matrix, so +z of the world is its -z)
+  await t.until('the view over his shoulder at the screens', () => (window.__city?.camera.matrixWorld.elements[10] ?? 0) < -0.7);
+  await t.step('looking at the screens');
+  // (the view faces south, so S is north, A east, D west, W south: up out of the chair and back from the desk, east
+  // along the den past the stool, north to the steps' foot, then up them as the den scene comes down)
+  const fn = (want) => new Function(`const m = (${at.toString()})(); return !!m && (${want});`);
+  await t.hold('s', 'up out of the chair and back from the desk', fn('m[1] < 389.5'));
+  await t.hold('a', 'east along the den', fn('m[0] > -229.0'));
+  await t.hold('s', 'north to the steps', fn('m[1] < 387.1'));
+  await t.hold('a', 'to the steps\' foot', fn('m[0] > -228.25'));
+  await t.hold('s', 'up under the first flight to the turn', fn('m[1] < 384.7'));
+  await t.hold('d', 'across the turn', fn('m[0] < -228.85'));
+  await t.hold('w', 'up under the second flight and out by the den\'s door', fn('m[1] > 386.8 && !m[2]'));
+  await t.step(`up in the room, at ${(await t.where()).join(', ')}`);
+  // (west clear of the stair's well, north to the front wall, west along it to the front door's prompt)
+  await t.hold('d', 'west of the stair', fn('m[0] < -230.0'));
+  await t.hold('s', 'north to the front wall', fn('m[1] < 384.8'));
+  await t.toward('d', 'Front door', 'along to the front door');
   await t.prompt('Front door');
   await t.until('him to be outside', () => {
     const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
@@ -185,9 +197,13 @@ await scene('wake', null, async (t) => {
 // Turning while he gets up (the owner's report, 2026-11-18: after the couch the view wouldn't turn): the view dragged
 // round by hand as he stands must stay where it's put, not be pulled back behind him
 await scene('wakelook', null, async (t) => {
+  // (a tap of a move key: up out of the chair onto the spot beside it)
+  await t.page.keyboard.down('s');
+  await t.page.waitForTimeout(400);
+  await t.page.keyboard.up('s');
   await t.until('him to stand up', () => {
     const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
-    return !!m && Number(m[2]) > 385.95;
+    return !!m && Number(m[1]) > -233.5;
   });
   await t.step('stood up');
   // (a drag across the canvas: the view turns, walk.ts look())

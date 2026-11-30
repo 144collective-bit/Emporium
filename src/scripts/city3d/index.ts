@@ -50,7 +50,7 @@ import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
 import { LOOK_FEED } from './garments';
-import { HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, SOFA_SEAT, STAIR_GATE } from './home';
+import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -1636,7 +1636,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   });
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
-  function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number }) {
+  function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
     if (walking) return;
     // (Degen's flat's door opens once it's his: the save's, docs/brutalist-plan.md Phase 7a)
     setFlatOpen(!!tycoon?.save.flat);
@@ -2635,7 +2635,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // (unless the owner has closed his house for now: then in the yard outside it)
       const home = live.place('home');
       const inside = !there && !(home && !home.open);
-      const at = there ? undefined : inside ? HOME_WAKE : HOME_SPAWN;
+      const at = there ? undefined : inside ? DEN_WAKE : HOME_SPAWN;
       // (the curtains drawn before his house is drawn: they open once the street's ready, Phase 2)
       if (inside) curtains.open = false;
       if (inside) STAIR_GATE.shut = true;
@@ -2646,13 +2646,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       await Promise.race([houseRooms().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
       wokeAt = performance.now();
       street = { ready: false, at: 0 };
-      // On the sofa as the room appears, up off it a moment after the menu's gone (Phase 2; under reduced motion
-      // he's standing already)
-      startWalking(at, inside && !reduced ? SOFA_SEAT : undefined);
-      if (inside && !reduced) {
-        const up = () => setTimeout(() => (startCovers ? up() : setTimeout(() => walk.standUp(), 700)), 200);
-        up();
-      }
+      // Sat in his chair at the den's desk as the room appears, the screens before him; up out of it when you first
+      // move (the owner's call, 2026-11-30: home.ts `DEN_SEAT`; under reduced motion he's standing by it already)
+      startWalking(at, inside && !reduced ? { ...DEN_SEAT, stand: DEN_WAKE } : undefined);
       return true;
     },
     /** The fly-in again, from far out to the home view (the start menu closing: the first one ran behind it) */

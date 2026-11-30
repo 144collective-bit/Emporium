@@ -417,6 +417,8 @@ const SZ = HOME.sideDoor[1];
 export const WARDROBE_RECT: Rect = [rx0 + 3.3, rz0 + 3.07, rx1 - 2.8, rz0 + 3.45];
 export const VAULT_RECT: Rect = [rx0 + 5.5, rz0, rx0 + 6.3, rz0 + 0.1];
 export const DESK_CHAIR_RECT: Rect = [rx0 + 3.15, rz1 - 1.05, rx0 + 3.65, rz1 - 0.6];
+/** His chair at the den's trading desk, turned to it (homerooms.ts `BASEMENT`; where every visit starts, `DEN_SEAT`) */
+export const DEN_CHAIR_RECT: Rect = [rx0 + 3.55, rz1 - 1.15, rx0 + 4.05, rz1 - 0.65];
 
 /**
  * What stands on each floor (homerooms.ts's `FURNITURE`, `UPSTAIRS`, `BASEMENT`), as `homeWall()` asks it. The lists
@@ -451,7 +453,7 @@ export const UP_CEIL = EAVES;
 export const BASE_Y = -1.32;
 export const BASE_CEIL = -0.12;
 /** The house's measurements its rooms are laid out on (homerooms.ts `houseRooms()`, which imports nothing) */
-export const HOUSE_GEO = { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT };
+export const HOUSE_GEO = { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT, DEN_CHAIR_RECT };
 export type HouseGeo = typeof HOUSE_GEO;
 /** Which of the house's floors someone `y` high is on (his jump tops out about 0.52 over a floor, so each line is well over that above the floor under it) */
 export type HomeLevel = 'base' | 'room' | 'up' | 'roof';
@@ -628,6 +630,18 @@ export const SOFA_CUSHION = 0.17;
  * legs in its front, so he was raised onto it; then the seat came down (it was 0.22) so his feet reach the floor
  */
 export const SOFA_SEAT = { x: SEAT_X, z: SEAT_Z, ry: -Math.PI / 2, h: SOFA_CUSHION + 0.07, back: 0 };
+
+/**
+ * Where every visit starts now (the owner's call, 2026-11-30: "make degen spawn in the basement chair"): sat in his
+ * chair at the den's trading desk, facing its screens (`DEN_SEAT`: `ry` 0 faces south, at the desk on the back wall,
+ * his hips `h` over the den's floor, on the chair's seat), the view over his shoulder; he stays sat until you move,
+ * then swivels out and stands up onto `DEN_WAKE`, beside the chair and clear of the desk, facing it (walking's yaw π
+ * faces south). Under reduced motion he's standing there already. The lounge's sofa (`HOME_WAKE`, `SOFA_SEAT`) is
+ * where he woke before; Getting started's first step still walks you from there
+ */
+export const DEN_CHAIR_SEAT = 0.22;
+export const DEN_SEAT = { x: (DEN_CHAIR_RECT[0] + DEN_CHAIR_RECT[2]) / 2, z: (DEN_CHAIR_RECT[1] + DEN_CHAIR_RECT[3]) / 2, ry: 0, h: DEN_CHAIR_SEAT + 0.05 };
+export const DEN_WAKE = { x: DEN_CHAIR_RECT[2] + 0.27, z: DEN_SEAT.z, yaw: Math.PI, y: SLAB_Y + BASE_Y };
 
 /**
  * The room's windows (home3d.ts draws them: the front one over the sofa, the one east of the front door over the
