@@ -560,8 +560,11 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     close();
   }
   /** Open it, on its Model tab or (from the workshop's door at home) another */
-  function show(first: Tab = 'model') {
+  function show(first: Tab = 'model', title = 'Garage') {
     if (open) return;
+    // (the workshop's console opens the same menu under its own name)
+    const head = el.querySelector<HTMLElement>('.shop-title');
+    if (head) head.textContent = title;
     open = true;
     saved = loadCar();
     pick = { ...saved };

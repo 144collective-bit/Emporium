@@ -378,6 +378,15 @@ await scene('homeworkshop', '-229.8,372.28', async (t) => {
   await t.step('the garage menu closed');
 });
 
+// ...and walked into from the yard: through its roller door to the console
+await scene('homeworkshopdoor', '-231.6,376.2,0', async (t) => {
+  await t.step('in the yard, facing the workshop');
+  await t.go('w', 3.6, 'walked in through the roller door');
+  const [x, z] = await t.where();
+  if (!(z < 373.2 && x > -236 && x < -227.2)) throw new Error(`not inside the workshop: at ${x}, ${z}`);
+  await t.step(`inside, at ${x}, ${z}`);
+});
+
 // In his house (home.ts HOME_USES): at the den's vault (docs/interior-plan.md Phase 1), the stash's card opens and
 // closes; at the wardrobe upstairs, the fitting room opens in Drop 001's panel and closes
 await scene('homestash', '-231.75,384.55,0,-1.17', async (t) => {

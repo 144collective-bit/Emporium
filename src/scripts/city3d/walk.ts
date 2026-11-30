@@ -699,7 +699,7 @@ export function createWalk(d: WalkDeps) {
     const n = near;
     const open = () => {
       if (n.id === 'gear') shop.show(n.label === ARMS.name ? ARMS.name : 'Armoury');
-      else if (n.id === 'garage') garageUI.show(garageTab);
+      else if (n.id === 'garage') garageUI.show(garageTab, garageAt === 'workshop' ? 'Workshop' : 'Garage');
       else if (n.id === 'hangar') hangarUI.show();
       else if (n.id === 'plane') (fly.active ? leavePlane() : board());
       else if (n.id === 'boat') (boating() ? leaveBoat() : takeBoat());

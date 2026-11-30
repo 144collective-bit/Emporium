@@ -819,26 +819,20 @@ const SHOP_FLOOR = '#77747e';
 const SHOP_WALL = '#8d8a94';
 const SHOP_CEILING = '#b9b5bd';
 const HAZARD = toon('#f2c230');
-const LIFT_STEEL = toon('#d2452f');
-const LIFT_DARK = toon('#2c2a33');
-const CHEST_RED = toon('#b8322c');
-const DRAWER = toon('#8d2620');
 const CHROME_M = toon('#c9c6d2');
 const SCREEN_ON = neon('#59e3ff', 0.9, 1.5);
 const STRIP = neon('#fff1d6', 0.9, 1.6);
 const DRUM_BLUE = toon('#2f5f8f');
 const DRUM_GREEN = toon('#3d7a55');
-const BOX_TAN = toon('#b08a5a');
 const RUBBER = toon('#1f1e25');
-const TANK = toon('#3a6ea8');
 
 /** A tyre lying on its side (or stood on its tread, turned to face along x), a pale hub in it */
-function tyre(b: Batch, x: number, y: number, z: number, r: number, stood: boolean, low: boolean) {
+function tyre(b: Batch, x: number, y: number, z: number, r: number, stood: boolean, low: boolean, rubber: THREE.Material = RUBBER, hubM: THREE.Material = CHROME_M) {
   const g = new THREE.CylinderGeometry(r, r, 0.17, low ? 8 : 12);
   const hub = new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.175, low ? 6 : 10);
   if (stood) (g.rotateZ(Math.PI / 2), hub.rotateZ(Math.PI / 2));
-  b.add(g.translate(x, y, z), RUBBER);
-  b.add(hub.translate(x, y, z), CHROME_M);
+  b.add(g.translate(x, y, z), rubber);
+  b.add(hub.translate(x, y, z), hubM);
 }
 
 /**
@@ -877,14 +871,21 @@ function workshop(b: Batch, low: boolean) {
   cube(b, [D.x0, z1 - W - 0.2, D.x1, z1 - W], S + D.h - 0.02, S + D.h + 0.2, SHUTTER);
   cube(b, [D.x0 - 0.2, z1 + 0.05, D.x1 + 0.2, z1 + 0.75], S + D.h + 0.14, S + D.h + 0.19, STEEL_BLACK);
   cube(b, [D.x0 - 0.2, z1 + 0.72, D.x1 + 0.2, z1 + 0.756], S + D.h + 0.09, S + D.h + 0.126, HIS_NEON);
+  // (what's inside is lit as the room is, in the shared neon paint: in plain toon, under the roof, it all stood in the dark)
+  const I = {
+    HAZARD: paint('#f2c230'), LIFT_STEEL: paint('#d2452f'), LIFT_DARK: paint('#3a3842'), CHEST_RED: paint('#c2362f'), DRAWER: paint('#8d2620'),
+    CHROME_M: paint('#c9c6d2'), DRUM_BLUE: paint('#3b6fa3'), DRUM_GREEN: paint('#3d8a5c'), BOX_TAN: paint('#b08a5a'), TANK: paint('#3a6ea8'),
+    BENCH: paint('#8a6642'), METAL: paint('#9a98a4'), TOOLBOX: paint('#c2362f'), PEGBOARD: paint('#7d6a50'), STEEL_BLACK: paint('#2a2932'),
+    RUBBER: paint('#2b2a33'), PAD: paint('#615e6a'),
+  };
   // The lift in the bay: two runways on their scissor legs, a ramp at each end, a yellow box painted round it
   const B = WORKSHOP_BAY;
   for (const side of [-1, 1]) {
     const zc = B.z + side * (B.half[1] - 0.17);
-    cube(b, [B.x - B.half[0], zc - 0.17, B.x + B.half[0], zc + 0.17], S + B.lift - 0.05, S + B.lift, LIFT_STEEL);
-    cube(b, [B.x - B.half[0] + 0.25, zc - 0.11, B.x + B.half[0] - 0.25, zc + 0.11], S, S + B.lift - 0.05, LIFT_DARK);
+    cube(b, [B.x - B.half[0], zc - 0.17, B.x + B.half[0], zc + 0.17], S + B.lift - 0.05, S + B.lift, I.LIFT_STEEL);
+    cube(b, [B.x - B.half[0] + 0.25, zc - 0.11, B.x + B.half[0] - 0.25, zc + 0.11], S, S + B.lift - 0.05, I.LIFT_DARK);
   }
-  cube(b, [B.x - 0.5, B.z - B.half[1] + 0.34, B.x + 0.5, B.z + B.half[1] - 0.34], S, S + 0.07, LIFT_DARK);
+  cube(b, [B.x - 0.5, B.z - B.half[1] + 0.34, B.x + 0.5, B.z + B.half[1] - 0.34], S, S + 0.07, I.LIFT_DARK);
   const E = 0.3;
   for (const r of [
     [B.x - B.half[0] - E, B.z - B.half[1] - E, B.x + B.half[0] + E, B.z - B.half[1] - E + 0.06],
@@ -892,80 +893,80 @@ function workshop(b: Batch, low: boolean) {
     [B.x - B.half[0] - E, B.z - B.half[1] - E, B.x - B.half[0] - E + 0.06, B.z + B.half[1] + E],
     [B.x + B.half[0] + E - 0.06, B.z - B.half[1] - E, B.x + B.half[0] + E, B.z + B.half[1] + E],
   ] as Rect[])
-    flat(b, r, OVER, HAZARD);
+    flat(b, r, OVER, I.HAZARD);
   // What stands round the walls (home.ts WORKSHOP_THINGS, each solid)
   for (const t of WORKSHOP_THINGS) {
     const [a0, c0, a1, c1] = t.rect;
     const [cx, cz] = [(a0 + a1) / 2, (c0 + c1) / 2];
     if (t.kind === 'bench') {
-      cube(b, [a0, c0, a1, c1], S + t.h - 0.06, S + t.h, BENCH);
-      for (const x of [a0 + 0.04, a1 - 0.1]) cube(b, [x, c0 + 0.04, x + 0.06, c1 - 0.04], S, S + t.h - 0.06, METAL);
-      cube(b, [a0 + 0.1, c0 + 0.04, a1 - 0.1, c1 - 0.06], S + 0.12, S + 0.15, BENCH);
+      cube(b, [a0, c0, a1, c1], S + t.h - 0.06, S + t.h, I.BENCH);
+      for (const x of [a0 + 0.04, a1 - 0.1]) cube(b, [x, c0 + 0.04, x + 0.06, c1 - 0.04], S, S + t.h - 0.06, I.METAL);
+      cube(b, [a0 + 0.1, c0 + 0.04, a1 - 0.1, c1 - 0.06], S + 0.12, S + 0.15, I.BENCH);
       // The pegboard over it, the tools hung on it; a vice, a toolbox and a parts tray on the bench
-      cube(b, [a0, z0 + W + 0.006, a1, z0 + W + 0.03], S + 0.78, S + 1.62, PEGBOARD);
+      cube(b, [a0, z0 + W + 0.006, a1, z0 + W + 0.03], S + 0.78, S + 1.62, I.PEGBOARD);
       b.detail(() => {
-        for (let x = a0 + 0.18, k = 0; x < a1 - 0.12; x += 0.3, k++) cube(b, [x, z0 + W + 0.03, x + 0.05 + (k % 3) * 0.03, z0 + W + 0.055], S + 0.92 + (k % 4) * 0.09, S + 1.5 - (k % 2) * 0.14, k % 3 ? METAL : CHEST_RED);
-        cube(b, [a0 + 0.2, c0 + 0.12, a0 + 0.42, c1 - 0.12], S + t.h, S + t.h + 0.14, LIFT_DARK);
-        cube(b, [a0 + 0.24, c1 - 0.14, a0 + 0.38, c1 - 0.02], S + t.h + 0.06, S + t.h + 0.12, CHROME_M);
-        cube(b, [cx - 0.3, c0 + 0.1, cx + 0.15, c0 + 0.38], S + t.h, S + t.h + 0.16, TOOLBOX);
-        cube(b, [a1 - 0.75, c0 + 0.12, a1 - 0.25, c1 - 0.1], S + t.h, S + t.h + 0.04, CHROME_M);
-        if (!low) for (const dx of [0.62, 0.5, 0.38]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 6).translate(a1 - dx, S + t.h + 0.075, cz), STEEL_BLACK);
+        for (let x = a0 + 0.18, k = 0; x < a1 - 0.12; x += 0.3, k++) cube(b, [x, z0 + W + 0.03, x + 0.05 + (k % 3) * 0.03, z0 + W + 0.055], S + 0.92 + (k % 4) * 0.09, S + 1.5 - (k % 2) * 0.14, k % 3 ? I.METAL : I.CHEST_RED);
+        cube(b, [a0 + 0.2, c0 + 0.12, a0 + 0.42, c1 - 0.12], S + t.h, S + t.h + 0.14, I.LIFT_DARK);
+        cube(b, [a0 + 0.24, c1 - 0.14, a0 + 0.38, c1 - 0.02], S + t.h + 0.06, S + t.h + 0.12, I.CHROME_M);
+        cube(b, [cx - 0.3, c0 + 0.1, cx + 0.15, c0 + 0.38], S + t.h, S + t.h + 0.16, I.TOOLBOX);
+        cube(b, [a1 - 0.75, c0 + 0.12, a1 - 0.25, c1 - 0.1], S + t.h, S + t.h + 0.04, I.CHROME_M);
+        if (!low) for (const dx of [0.62, 0.5, 0.38]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 6).translate(a1 - dx, S + t.h + 0.075, cz), I.STEEL_BLACK);
       });
     } else if (t.kind === 'chest') {
       // A red roller chest of drawers on castors, a chrome handle on each, a top box
-      cube(b, [a0, c0, a1, c1], S + 0.06, S + t.h, CHEST_RED);
-      cube(b, [a0 + 0.06, c0 + 0.12, a1, c1 - 0.12], S + t.h, S + t.h + 0.3, CHEST_RED);
+      cube(b, [a0, c0, a1, c1], S + 0.06, S + t.h, I.CHEST_RED);
+      cube(b, [a0 + 0.06, c0 + 0.12, a1, c1 - 0.12], S + t.h, S + t.h + 0.3, I.CHEST_RED);
       b.detail(() => {
         for (let y = 0.14; y < t.h - 0.06; y += 0.13) {
-          cube(b, [a0 - 0.006, c0 + 0.04, a0, c1 - 0.04], S + y, S + y + 0.1, DRAWER);
-          cube(b, [a0 - 0.02, cz - 0.2, a0 - 0.006, cz + 0.2], S + y + 0.04, S + y + 0.06, CHROME_M);
+          cube(b, [a0 - 0.006, c0 + 0.04, a0, c1 - 0.04], S + y, S + y + 0.1, I.DRAWER);
+          cube(b, [a0 - 0.02, cz - 0.2, a0 - 0.006, cz + 0.2], S + y + 0.04, S + y + 0.06, I.CHROME_M);
         }
-        cube(b, [a0 + 0.054, c0 + 0.16, a0 + 0.06, c1 - 0.16], S + t.h + 0.05, S + t.h + 0.25, DRAWER);
+        cube(b, [a0 + 0.054, c0 + 0.16, a0 + 0.06, c1 - 0.16], S + t.h + 0.05, S + t.h + 0.25, I.DRAWER);
       });
     } else if (t.kind === 'tyres') {
       // A steel rack, three shelves of tyres stood on their treads, facing the room
-      for (const z of [c0, c1 - 0.05]) for (const x of [a0, a1 - 0.05]) cube(b, [x, z, x + 0.05, z + 0.05], S, S + t.h, STEEL_BLACK);
+      for (const z of [c0, c1 - 0.05]) for (const x of [a0, a1 - 0.05]) cube(b, [x, z, x + 0.05, z + 0.05], S, S + t.h, I.STEEL_BLACK);
       for (const y of [0.08, 0.56, 1.04]) {
-        cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, STEEL_BLACK);
-        for (let z = c0 + 0.24; z < c1 - 0.15; z += 0.38) tyre(b, cx, S + y + 0.21, z, 0.21, true, low);
+        cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, I.STEEL_BLACK);
+        for (let z = c0 + 0.24; z < c1 - 0.15; z += 0.38) tyre(b, cx, S + y + 0.21, z, 0.21, true, low, I.RUBBER, I.CHROME_M);
       }
     } else if (t.kind === 'shelves') {
-      for (const z of [c0, c1 - 0.05]) cube(b, [a0, z, a1, z + 0.05], S, S + t.h, STEEL_BLACK);
-      for (const y of [0.1, 0.55, 1.0, 1.45]) cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, BENCH);
+      for (const z of [c0, c1 - 0.05]) cube(b, [a0, z, a1, z + 0.05], S, S + t.h, I.STEEL_BLACK);
+      for (const y of [0.1, 0.55, 1.0, 1.45]) cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, I.BENCH);
       b.detail(() => {
         // Boxes of parts, oil cans, a spare rim and a battery on the shelves
         for (let z = c0 + 0.14, k = 0; z < c1 - 0.3; z += 0.34, k++) {
-          cube(b, [a0 + 0.05, z, a1 - 0.05, z + 0.26], S + 0.1, S + 0.32, k % 2 ? BOX_TAN : CHEST_RED);
-          cube(b, [a0 + 0.06, z + 0.02, a1 - 0.08, z + 0.2], S + 0.55, S + 0.74 + (k % 3) * 0.05, k % 3 ? BOX_TAN : DRUM_BLUE);
-          if (k % 2 === 0) b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 8).translate(cx, S + 1.1, z + 0.12), k % 4 ? DRUM_GREEN : HAZARD);
-          else cube(b, [a0 + 0.06, z, a1 - 0.06, z + 0.24], S + 1.0, S + 1.16, LIFT_DARK);
+          cube(b, [a0 + 0.05, z, a1 - 0.05, z + 0.26], S + 0.1, S + 0.32, k % 2 ? I.BOX_TAN : I.CHEST_RED);
+          cube(b, [a0 + 0.06, z + 0.02, a1 - 0.08, z + 0.2], S + 0.55, S + 0.74 + (k % 3) * 0.05, k % 3 ? I.BOX_TAN : I.DRUM_BLUE);
+          if (k % 2 === 0) b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 8).translate(cx, S + 1.1, z + 0.12), k % 4 ? I.DRUM_GREEN : I.HAZARD);
+          else cube(b, [a0 + 0.06, z, a1 - 0.06, z + 0.24], S + 1.0, S + 1.16, I.LIFT_DARK);
         }
-        b.add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 12).rotateZ(Math.PI / 2).translate(cx, S + 1.63, cz), CHROME_M);
+        b.add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 12).rotateZ(Math.PI / 2).translate(cx, S + 1.63, cz), I.CHROME_M);
       });
     } else if (t.kind === 'console') {
       // The console the menu's opened at: a desk against the wall, a lit screen on an arm, a keyboard
-      cube(b, [a0, c0, a1, c1], S + t.h - 0.05, S + t.h, STEEL_BLACK);
-      for (const x of [a0 + 0.03, a1 - 0.09]) cube(b, [x, c0 + 0.03, x + 0.06, c1 - 0.03], S, S + t.h - 0.05, STEEL_BLACK);
-      cube(b, [cx - 0.3, c1 - 0.1, cx + 0.3, c1 - 0.06], S + t.h + 0.12, S + t.h + 0.52, STEEL_BLACK);
+      cube(b, [a0, c0, a1, c1], S + t.h - 0.05, S + t.h, I.STEEL_BLACK);
+      for (const x of [a0 + 0.03, a1 - 0.09]) cube(b, [x, c0 + 0.03, x + 0.06, c1 - 0.03], S, S + t.h - 0.05, I.STEEL_BLACK);
+      cube(b, [cx - 0.3, c1 - 0.1, cx + 0.3, c1 - 0.06], S + t.h + 0.12, S + t.h + 0.52, I.STEEL_BLACK);
       cube(b, [cx - 0.27, c1 - 0.116, cx + 0.27, c1 - 0.1], S + t.h + 0.15, S + t.h + 0.49, SCREEN_ON);
-      cube(b, [cx - 0.03, c1 - 0.08, cx + 0.03, c1 - 0.02], S + t.h, S + t.h + 0.3, STEEL_BLACK);
-      b.detail(() => cube(b, [cx - 0.2, c0 + 0.08, cx + 0.2, c0 + 0.22], S + t.h, S + t.h + 0.02, LIFT_DARK));
+      cube(b, [cx - 0.03, c1 - 0.08, cx + 0.03, c1 - 0.02], S + t.h, S + t.h + 0.3, I.STEEL_BLACK);
+      b.detail(() => cube(b, [cx - 0.2, c0 + 0.08, cx + 0.2, c0 + 0.22], S + t.h, S + t.h + 0.02, I.LIFT_DARK));
     } else if (t.kind === 'compressor') {
       // An air compressor: its tank lying on feet, the motor on top, a hose reel on the wall over it
-      b.add(new THREE.CylinderGeometry(0.2, 0.2, a1 - a0 - 0.06, low ? 8 : 12).rotateZ(Math.PI / 2).translate(cx, S + 0.3, cz), TANK);
-      for (const x of [a0 + 0.1, a1 - 0.16]) cube(b, [x, cz - 0.16, x + 0.06, cz + 0.16], S, S + 0.14, STEEL_BLACK);
-      cube(b, [cx - 0.16, cz - 0.12, cx + 0.16, cz + 0.12], S + 0.5, S + t.h, LIFT_DARK);
-      b.detail(() => b.add(new THREE.TorusGeometry(0.15, 0.04, 5, 12).translate(cx, S + 1.35, z0 + W + 0.06), HAZARD));
+      b.add(new THREE.CylinderGeometry(0.2, 0.2, a1 - a0 - 0.06, low ? 8 : 12).rotateZ(Math.PI / 2).translate(cx, S + 0.3, cz), I.TANK);
+      for (const x of [a0 + 0.1, a1 - 0.16]) cube(b, [x, cz - 0.16, x + 0.06, cz + 0.16], S, S + 0.14, I.STEEL_BLACK);
+      cube(b, [cx - 0.16, cz - 0.12, cx + 0.16, cz + 0.12], S + 0.5, S + t.h, I.LIFT_DARK);
+      b.detail(() => b.add(new THREE.TorusGeometry(0.15, 0.04, 5, 12).translate(cx, S + 1.35, z0 + W + 0.06), I.HAZARD));
     } else {
       // Oil drums in the corner
       const n = Math.max(1, Math.round((a1 - a0) / 0.3));
-      for (let k = 0; k < n; k++) b.add(new THREE.CylinderGeometry(0.135, 0.135, t.h, low ? 8 : 10).translate(a0 + 0.15 + k * ((a1 - a0 - 0.3) / Math.max(1, n - 1)), S + t.h / 2, cz), [DRUM_BLUE, DRUM_GREEN, CHEST_RED][k % 3]);
+      for (let k = 0; k < n; k++) b.add(new THREE.CylinderGeometry(0.135, 0.135, t.h, low ? 8 : 10).translate(a0 + 0.15 + k * ((a1 - a0 - 0.3) / Math.max(1, n - 1)), S + t.h / 2, cz), [I.DRUM_BLUE, I.DRUM_GREEN, I.CHEST_RED][k % 3]);
     }
   }
   // Strip lights over the bay and the bench; the bike's stand: a painted pad
   for (const z of [B.z - 0.75, B.z + 0.75]) cube(b, [B.x - 1.3, z - 0.04, B.x + 1.3, z + 0.04], S + H - 0.07, S + H - 0.03, STRIP);
   cube(b, [x1 - 3.4, z0 + W + 0.5, x1 - 0.9, z0 + W + 0.58], S + H - 0.07, S + H - 0.03, STRIP);
-  flat(b, [WORKSHOP_BIKE.x - 0.95, WORKSHOP_BIKE.z - 0.4, WORKSHOP_BIKE.x + 0.95, WORKSHOP_BIKE.z + 0.4], OVER, LIFT_DARK);
+  flat(b, [WORKSHOP_BIKE.x - 0.95, WORKSHOP_BIKE.z - 0.4, WORKSHOP_BIKE.x + 0.95, WORKSHOP_BIKE.z + 0.4], OVER, I.PAD);
   // Over the door outside: a spanner crossed on a wheel in his neon, on a black steel board (what the place is)
   {
     const cx = (D.x0 + D.x1) / 2;
@@ -995,13 +996,13 @@ function workshop(b: Batch, low: boolean) {
     // Outside by the door: a stack of tyres and two drums against the wall east of it, a floor jack inside by the lift
     for (let k = 0; k < 3; k++) tyre(b, D.x1 + 0.95, S + 0.09 + k * 0.17, z1 + 0.34, 0.27, false, low);
     for (const [dx, m] of [[1.7, DRUM_BLUE], [2.05, DRUM_GREEN]] as const) b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.5, low ? 8 : 10).translate(D.x1 + dx, S + 0.25, z1 + 0.22), m);
-    cube(b, [B.x + B.half[0] + 0.55, B.z + 0.9, B.x + B.half[0] + 1.05, B.z + 1.1], S + 0.03, S + 0.1, CHEST_RED);
-    cube(b, [B.x + B.half[0] + 1.0, B.z + 0.97, B.x + B.half[0] + 1.4, B.z + 1.03], S + 0.1, S + 0.13, STEEL_BLACK);
+    cube(b, [B.x + B.half[0] + 0.55, B.z + 0.9, B.x + B.half[0] + 1.05, B.z + 1.1], S + 0.03, S + 0.1, I.CHEST_RED);
+    cube(b, [B.x + B.half[0] + 1.0, B.z + 0.97, B.x + B.half[0] + 1.4, B.z + 1.03], S + 0.1, S + 0.13, I.STEEL_BLACK);
     if (!low) {
       // Cones by the bay, a creeper board, extraction ducting along the ceiling
       for (const dx of [-B.half[0] - 0.5, B.half[0] + 0.5]) b.add(new THREE.ConeGeometry(0.08, 0.24, 8).translate(B.x + dx, S + 0.12, B.z + B.half[1] + 0.55), SOCK);
-      cube(b, [B.x - 0.4, B.z - B.half[1] - 0.75, B.x + 0.4, B.z - B.half[1] - 0.45], S + 0.03, S + 0.07, LIFT_DARK);
-      b.add(new THREE.CylinderGeometry(0.09, 0.09, x1 - x0 - 1.2, 8).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, S + H - 0.2, z0 + W + 0.25), CHROME_M);
+      cube(b, [B.x - 0.4, B.z - B.half[1] - 0.75, B.x + 0.4, B.z - B.half[1] - 0.45], S + 0.03, S + 0.07, I.LIFT_DARK);
+      b.add(new THREE.CylinderGeometry(0.09, 0.09, x1 - x0 - 1.2, 8).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, S + H - 0.2, z0 + W + 0.25), I.CHROME_M);
     }
   });
 }
