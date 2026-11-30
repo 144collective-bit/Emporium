@@ -411,8 +411,50 @@ export const SOUTH_STREETS: SouthStreet[] = [...MAIN, ...grown.streets];
 
 /** The tunnel's mouth (lot9.ts `TUNNEL`, under the ring road from The Trenches) to Underhill Lane's turning circle */
 const TUNNEL_PATH: Footpath = { id: 'south-tunnel-path', pts: [[-112, 337], [-109.5, 345.6]], from: UNDERHILL.id };
-/** The footpaths: out of every close and crescent, and from the tunnel */
-export const FOOTPATHS: Footpath[] = [...grown.paths, TUNNEL_PATH];
+/**
+ * Footpaths bent where they were grown straight through a house (docs/village-plan.md, the owner's call, 2026-11-29:
+ * council.ts checks only a house's corners against the paths): Cobble Crescent's ran through a semi on Fennel Way, now
+ * between that pair and the next; four more ran through bungalows round the compound, now round them (Alder Crescent's
+ * from a little further round the crescent's back, there being no way round from where it began). Each bent path's
+ * ends lie exactly on its streets. Every house stays where it was laid (tested)
+ */
+const BENT: Record<string, { start?: Pt; pts: Pt[] }> = {
+  'south-c2-path': { pts: [[-110.9, 381], [-111.85, 375.4], [-111.9, 370.58]] },
+  // (and through the bungalows: round them, clear of every house by more than the lay's margin and of the other paths)
+  'south-c6-path': { pts: [[-255.61, 341.77], [-249.109375, 338.30078125]] },
+  'south-c7-path': { pts: [[-227.06, 351.36], [-219.63, 351.43], [-215.981712962963, 355.8449074074074]] },
+  'south-c12-path': { pts: [[-240.32, 425.1], [-233.5, 421.8], [-230.23, 420.27]] },
+  // (Alder Crescent's, with no way round from where it began: from a little further round the crescent's back)
+  'south-c0-path': { start: [-275.205, 411.805], pts: [[-277.282, 418.469], [-268.724, 427.209], [-264.926, 430.08]] },
+};
+/** The point of a street's line nearest p (a bent path's ends: exactly on the streets they meet) */
+const onLine = (pts: Pt[], p: Pt): Pt => {
+  let [best, bd]: [Pt, number] = [pts[0], Infinity];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, c] = [pts[i - 1], pts[i]];
+    const [dx, dz] = [c[0] - a[0], c[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    const q: Pt = [a[0] + dx * t, a[1] + dz * t];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d < bd) [best, bd] = [q, d];
+  }
+  return best;
+};
+/** The footpaths as they were grown, straight: what the houses were laid round (council.ts, southterraces.ts), so
+ * bending a path never moves a house */
+export const LAID_FOOTPATHS: Footpath[] = [...grown.paths, TUNNEL_PATH];
+/** The footpaths: out of every close and crescent, and from the tunnel (bent where they ran through a house) */
+export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.map((f) => {
+  const bent = BENT[f.id];
+  if (!bent) return f;
+  const own = SOUTH_STREETS.find((s) => s.id === f.from)!;
+  const last = bent.pts[bent.pts.length - 1];
+  const to = SOUTH_STREETS.filter((s) => s !== own).reduce((m, s) => {
+    const q = onLine(s.pts, last);
+    return Math.hypot(q[0] - last[0], q[1] - last[1]) < Math.hypot(m[0] - last[0], m[1] - last[1]) ? q : m;
+  }, [Infinity, Infinity] as Pt);
+  return { ...f, pts: [bent.start ? onLine(own.pts, bent.start) : f.pts[0], ...bent.pts.slice(0, -1), to] };
+});
 
 /* ---------- The graph, its crossings and its blocks ---------- */
 

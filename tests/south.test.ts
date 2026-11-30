@@ -112,31 +112,38 @@ test('nowhere is a dead end on foot: a footpath out of every close and crescent 
   for (const s of ways) {
     const paths = FOOTPATHS.filter((f) => f.from === s.id);
     assert.equal(paths.length, 1, `${s.id}: its footpath`);
-    const [a, b] = paths[0].pts;
+    // (straight, or bent round a house: south.ts `BENT`; from its first point to its last)
+    const [a, b] = [paths[0].pts[0], paths[0].pts[paths[0].pts.length - 1]];
     assert.ok(distTo(s.pts, a) < 1e-6, `${s.id}'s path starts on it`);
     assert.ok(SOUTH_STREETS.some((o) => o.id !== s.id && distTo(o.pts, b) < 1e-6), `${s.id}'s path ends on another street`);
   }
   // Each path keeps off the other streets (but where it joins them), the other paths, and what's kept
+  const segsOf = (f: (typeof FOOTPATHS)[number]) => f.pts.slice(1).map((q, i): [Pt, Pt] => [f.pts[i], q]);
   for (const f of FOOTPATHS) {
-    const [a, b] = f.pts;
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5);
-    for (let k = 1; k < n; k++) {
-      const p: Pt = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
-      assert.ok(!inside(LOT9_EDGE, p) && !inside(CHURCHYARD, p), `${f.id} through Lot 9 or the churchyard`);
-      assert.ok(distTo(BROOK, p) > BROOK_HALF, `${f.id} through the brook`);
-    }
-    for (const g of FOOTPATHS) {
-      if (g === f) continue;
-      const c = cross(a, b, g.pts[0], g.pts[1]);
-      assert.ok(!c || c[0] < 1e-6 || c[0] > 1 - 1e-6, `${f.id} crosses ${g.id}`);
-    }
-    for (const s of SOUTH_STREETS) {
-      if (s.id === f.from) continue;
-      for (let i = 1; i < s.pts.length; i++) {
-        const c = cross(a, b, s.pts[i - 1], s.pts[i]);
-        assert.ok(!c || c[0] > 1 - 1e-3, `${f.id} crosses ${s.id}`);
+    const segs = segsOf(f);
+    segs.forEach(([a, b], si) => {
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5);
+      for (let k = 1; k < n; k++) {
+        const p: Pt = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+        assert.ok(!inside(LOT9_EDGE, p) && !inside(CHURCHYARD, p), `${f.id} through Lot 9 or the churchyard`);
+        assert.ok(distTo(BROOK, p) > BROOK_HALF, `${f.id} through the brook`);
       }
-    }
+      for (const g of FOOTPATHS) {
+        if (g === f) continue;
+        for (const [c0, c1] of segsOf(g)) {
+          const c = cross(a, b, c0, c1);
+          assert.ok(!c || c[0] < 1e-6 || c[0] > 1 - 1e-6, `${f.id} crosses ${g.id}`);
+        }
+      }
+      for (const s of SOUTH_STREETS) {
+        if (s.id === f.from) continue;
+        for (let i = 1; i < s.pts.length; i++) {
+          const c = cross(a, b, s.pts[i - 1], s.pts[i]);
+          // (only its last stretch meets the street it ends on, at its end)
+          assert.ok(!c || (si === segs.length - 1 && c[0] > 1 - 1e-3), `${f.id} crosses ${s.id}`);
+        }
+      }
+    });
   }
 });
 

@@ -456,6 +456,8 @@ const LED = siteMat('strip-led', lit(new THREE.MeshBasicMaterial({ map: LED_TEX 
 const ROOF = toon('#4a4658');
 const ROOF_LIGHT = toon('#8a8698');
 const PAVING = toon('#cfc6b4');
+/** The forecourts' slab joints (R1) */
+const PAVING_JOINT = toon('#b3a990');
 const DRIVE = toon('#4a4752');
 const STONE = toon('#e6dccb');
 const DARK = toon('#16141f');
@@ -717,6 +719,15 @@ function front(b: Batch, r: Resort, low: boolean) {
   box(b, lx0, SLAB, lz0, mx, SLAB + 0.008, lz1, PAVING);
   box(b, mx, SLAB, lz0, lx1, SLAB + 0.008, lz1, PAVING);
   rectBox(b, r.porte.rect, SLAB, SLAB + 0.016, DRIVE);
+  // (the improvement loop's R1 sweep, the Neon Mile: the forecourt laid in large slabs, 1.5 square, the joints a hair
+  // over the paving and under the drop-off's asphalt, near only)
+  b.detail(() => {
+    for (let x = lx0 + 1.5; x < lx1 - 0.3; x += 1.5) box(b, x - 0.015, SLAB + 0.008, lz0 + 0.05, x + 0.015, SLAB + 0.012, lz1 - 0.05, PAVING_JOINT);
+    for (let z = lz0 + 1.5; z < lz1 - 0.3; z += 1.5) {
+      box(b, lx0 + 0.05, SLAB + 0.008, z - 0.015, mx, SLAB + 0.012, z + 0.015, PAVING_JOINT);
+      box(b, mx, SLAB + 0.008, z - 0.015, lx1 - 0.05, SLAB + 0.012, z + 0.015, PAVING_JOINT);
+    }
+  });
 
   // The pylon: a dark column with its LED screen and its name over it, both faces, neon up its edges and a crown
   if (r.id !== 'scarab') {
