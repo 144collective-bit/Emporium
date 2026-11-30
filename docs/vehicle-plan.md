@@ -735,6 +735,18 @@ models in one go.
   with its fine detail (3,400 before), yours fitted out about 9,400
   (6,000); building all eighteen takes about half as long again. Phones
   get the lighter rounding. The boot's size: see `npm run budget`.
+- **No black outlines** (the owner's review, 2026-11-30: "remove the thick
+  black outlines from the cars"; both kinds, cars only): the city's ink
+  pass leaves the cars alone (kit.ts `BARE`, post.ts's mask), and the black
+  strips drawn on the bodies are thin grooves in a darker shade of each
+  car's own paint (`Parts.groove()`). With it, the faults found in a check
+  of every model: the tyres stood proud of the bodywork (now a touch inside
+  the arches, suspension.ts with them), the arches wore a floating ring and
+  a dark liner out to the side (the ring gone, the liner set in), the
+  Hauler's push bar was a black slab over its nose (two rails), the Street
+  Thunder's flares were black plastic (painted), the Hyper Comet's side
+  intakes stood off the body, the Glow Pod had a fuel flap as well as its
+  charging flap, the bus's front door hung over its wheel arch.
 - **Left for the owner's review:** the look itself, model by model; the
   far forms (`farCarGeometry()`) are still the straight outlines; the
   bikes, karts, boat and aircraft are untouched (the owner's pick: cars

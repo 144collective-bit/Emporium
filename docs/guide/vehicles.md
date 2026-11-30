@@ -54,6 +54,20 @@ keep it up to date when what it describes changes.
   go to their hinges; the garage's kit is bent with it (carstyle.ts).
   Bumpers are the body's colour but for the working models (`BUMPERS`);
   the far forms are still the straight outlines.
+- **No ink on the cars** (the owner's call, 2026-11-30: "remove the thick
+  black outlines from the cars"): every car's meshes are on kit.ts's
+  `BARE` layer (`bare()`: `parkedCars()`, `createCar()`, the far cars,
+  life.ts's fleets, the traffic's bikes with them, your car's shell and
+  kit, the air base's and the docks' own), which post.ts draws into the
+  ink pre-pass as a mask: no outline on a car, none round it, and it still
+  hides the outlines behind it and casts its shadow. A new mesh that's part
+  of a car goes on that layer. The panel lines (the doors' seams and bottom
+  edges, the bonnet's and the boot's shut lines, the shoulder crease, the
+  fuel flap) are thin grooves in a darker shade of the car's own paint
+  (`Parts.groove()`, `GROOVE` for `lay()`: the paint's geometry carries the
+  shade per vertex, so every paint material has `vertexColors`), never
+  black strips. Your own bike, the karts, the boat and the aircraft keep
+  the city's ink.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,

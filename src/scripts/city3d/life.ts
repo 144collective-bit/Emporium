@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { FIGURE_SCALE } from './skeleton';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FONT_DISPLAY, PAL, canvasTex, fx, glowTex, lit, mergeMeshes, moving, neon, rand, toon } from './kit';
+import { bare, FONT_DISPLAY, PAL, canvasTex, fx, glowTex, lit, mergeMeshes, moving, neon, rand, toon } from './kit';
 import type { BikeGeometry } from './bikes';
 import { CENTER, SLAB, type Env, type Tick } from './world';
 
@@ -529,6 +529,8 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.onBeforeShadow = () => void (m.count = f.shadow);
       m.onBeforeRender = () => void (m.count = f.view);
+      // (the cars are never inked: kit.ts BARE)
+      bare(m);
       scene.add(m);
     }
     meshes[0].setColorAt(0, new THREE.Color());

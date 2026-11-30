@@ -19,6 +19,17 @@ export const FX = 1;
 export const OCC = 2;
 /** Shapes only the City view's click and hover look for (never drawn): a place drawn as a site elsewhere (Sector 7 Tower) */
 export const PICK = 3;
+/**
+ * Solid, but never inked: the cars (the owner's call, 2026-11-30: no black outlines on them). Drawn into the
+ * pre-pass as a mask (post.ts): no ink on them, none round them, and they still hide the outlines behind them.
+ */
+export const BARE = 4;
+export function bare<T extends THREE.Object3D>(o: T): T {
+  o.traverse((c) => {
+    if (c.layers.mask === 1 << SOLID) c.layers.set(BARE);
+  });
+  return o;
+}
 export function fx<T extends THREE.Object3D>(o: T): T {
   o.traverse((c) => {
     if (c.layers.mask !== 1 << OCC) c.layers.set(FX);

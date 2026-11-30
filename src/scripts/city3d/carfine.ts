@@ -15,7 +15,7 @@
  *   inside, and you at the wheel.
  */
 import * as THREE from 'three';
-import { FINE, sized, build, cabinLine, cache, clip, deck, glassTops, lay, pane, screenFoot, topAt, wheelSpots, type Car, type Parts } from './cars';
+import { FINE, GROOVE, sized, build, cabinLine, cache, clip, deck, glassTops, lay, pane, screenFoot, topAt, wheelSpots, type Car, type Parts } from './cars';
 import { INTERIORS, type V3 } from './carinside';
 import type { CarSpec } from './carspec';
 import { fitOut } from './carcabin';
@@ -25,12 +25,10 @@ type V2 = [number, number];
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 // (cars.ts's seams and chrome: kept here so the boot's chunk exports two names fewer)
-const SEAM = '#1b1830';
 const CHROME = '#dcdaf0';
 const WELL = '#121019';
 const STREAK = '#c9f2ff';
 const LENS = '#f6f9ff';
-const FUEL = '#26232f';
 const DARK = '#1d1b2b';
 /** The models with an aerial fin on the roof (the Cruiser's is a rod, cars.ts) */
 const FINS = new Set(['hatch', 'ev', 'suv', 'exec', 'limo']);
@@ -190,9 +188,10 @@ function add(p: Parts, s: CarSpec, wheels: boolean, low: boolean, withCrew = fal
   const deep = Math.min(0.32, s.W / 2 - 0.02);
   for (const ax of s.axles)
     for (const side of [-1, 1]) {
-      const z = side * (s.W / 2 - deep / 2 - 0.01);
+      // (set in from the side: the arch's rounded edge shows in the paint, the dark starts inside it)
+      const z = side * (s.W / 2 - deep / 2 - 0.05);
       p.detail(inward(new THREE.CylinderGeometry(arch - 0.006, arch - 0.006, deep, 8, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, s.r, z)), WELL);
-      p.detail(box(arch * 2 - 0.01, arch + s.r - s.clr, 0.01, ax, (s.clr + s.r + arch) / 2 - 0.004, side * (s.W / 2 - deep - 0.012)), WELL);
+      p.detail(box(arch * 2 - 0.01, arch + s.r - s.clr, 0.01, ax, (s.clr + s.r + arch) / 2 - 0.004, side * (s.W / 2 - deep - 0.052)), WELL);
     }
 
   if (!bus) {
@@ -201,43 +200,34 @@ function add(p: Parts, s: CarSpec, wheels: boolean, low: boolean, withCrew = fal
     const bonnet = deck(s).filter(([x]) => x > bx0 && x < half - 0.04);
     if (half - bx0 > 0.25) {
       const pts: V2[] = [[half - 0.05, topAt(s, half - 0.05)], ...bonnet, [bx0, topAt(s, bx0)]];
-      for (const side of [-1, 1]) lay(p, pts, side * (s.W / 2 - 0.075), 0.012, SEAM, 0.004);
-      p.detail(box(0.012, 0.012, s.W - 0.15, bx0, topAt(s, bx0) + 0.004, 0), SEAM);
+      for (const side of [-1, 1]) lay(p, pts, side * (s.W / 2 - 0.075), 0.007, GROOVE, 0);
+      p.groove(box(0.007, 0.012, s.W - 0.15, bx0, topAt(s, bx0), 0));
     }
     // The boot lid's, behind the rear window (a saloon's), or the tailgate's across the back over the bumper
     const tx0 = rb[0] - 0.05;
     // (none behind an upright cab: the truck's box, the rig's deck)
     if (tx0 + half > 0.25 && rb[0] !== s.cabin[1][0]) {
       const pts: V2[] = [[tx0, topAt(s, tx0)], ...deck(s).filter(([x]) => x < tx0 && x > -half + 0.04), [-half + 0.05, topAt(s, -half + 0.05)]];
-      for (const side of [-1, 1]) lay(p, pts, side * (s.W / 2 - 0.075), 0.012, SEAM, 0.004);
-      p.detail(box(0.012, 0.012, s.W - 0.15, tx0, topAt(s, tx0) + 0.004, 0), SEAM);
+      for (const side of [-1, 1]) lay(p, pts, side * (s.W / 2 - 0.075), 0.007, GROOVE, 0);
+      p.groove(box(0.007, 0.012, s.W - 0.15, tx0, topAt(s, tx0), 0));
     }
-    p.detail(box(0.012, 0.012, s.W * 0.8, -half - 0.003, s.clr + 0.2, 0), SEAM);
+    p.groove(box(0.012, 0.007, s.W * 0.8, -half - 0.003, s.clr + 0.2, 0));
     // The fuel flap on the left rear quarter: a painted square in a seam
     const fx = s.axles[0] + Math.min(0.3, (fb[0] - s.axles[0]) * 0.4);
     const fy = topAt(s, fx) - 0.1;
-    p.detail(box(0.08, 0.08, 0.008, fx, fy, -s.W / 2 - 0.002), FUEL);
-    p.paint(box(0.064, 0.064, 0.008, fx, fy, -s.W / 2 - 0.008));
-    // A shoulder crease down each side under the window line, and a lip round each wheel arch (a thin dark arc
-    // just proud of the side)
+    // (the electric one has its charging flap on the front wing: cars.ts)
+    if (s.id !== 'ev') {
+      p.groove(box(0.08, 0.08, 0.008, fx, fy, -s.W / 2 - 0.001));
+      p.paint(box(0.066, 0.066, 0.008, fx, fy, -s.W / 2 - 0.004));
+    }
+    // A shoulder crease down each side under the window line (the arches' own rounded edges are their lips)
     const crease = s.top.filter(([x]) => x < half - 0.12 && x > -half + 0.12).map(([x, y]): V2 => [x, y - 0.11]);
     for (const side of [-1, 1]) {
       for (let i = 1; i < crease.length; i++) {
         const [ax, ay] = crease[i - 1];
         const [bx, by] = crease[i];
         const len = Math.hypot(bx - ax, by - ay);
-        if (len > 0.05) p.detail(new THREE.BoxGeometry(len, 0.012, 0.006).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, (ay + by) / 2, side * (s.W / 2 + 0.004)), SEAM);
-      }
-      for (const ax of s.axles) {
-        // (the left's drawn at -x and turned round, so it faces out of its side too)
-        const cx = side * ax;
-        const lip = new THREE.Shape();
-        lip.absarc(cx, s.r, arch + 0.022, Math.PI, 0, true);
-        lip.lineTo(cx + arch, s.r);
-        lip.absarc(cx, s.r, arch, 0, Math.PI, false);
-        const g = new THREE.ShapeGeometry(lip, 6);
-        if (side < 0) g.rotateY(Math.PI);
-        p.detail(g.translate(0, 0, side * (s.W / 2 + 0.006)), SEAM);
+        if (len > 0.05) p.groove(new THREE.BoxGeometry(len, 0.007, 0.006).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, (ay + by) / 2, side * (s.W / 2 + 0.002)));
       }
     }
     // Side repeaters on the front wings, behind the arches
@@ -269,7 +259,7 @@ function add(p: Parts, s: CarSpec, wheels: boolean, low: boolean, withCrew = fal
     if (seams.length > 1) {
       const a = Math.max(seams[0], s.axles[0] + arch + 0.02);
       const b = Math.min(seams[seams.length - 1], s.axles[1] - arch - 0.02);
-      if (b - a > 0.2) for (const side of [-1, 1]) p.detail(box(b - a, 0.012, 0.012, (a + b) / 2, s.clr + 0.064, side * (s.W / 2 + 0.002)), SEAM);
+      if (b - a > 0.2) for (const side of [-1, 1]) p.groove(box(b - a, 0.007, 0.012, (a + b) / 2, s.clr + 0.064, side * (s.W / 2 + 0.002)));
     }
     // Reflectors low in the back bumper's corners, and the reversing lamps in the tall clusters
     const lz0 = s.W / 2 - Math.min(0.17, s.W * 0.16);

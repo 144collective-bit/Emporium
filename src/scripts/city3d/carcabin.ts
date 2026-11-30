@@ -32,7 +32,7 @@ import { IN_CAR as DRIVER_SCALE, INTERIORS, hollowFrom, hollowTo, type Interior 
 import type { CarSpec } from './carspec';
 import { CALIPER, brakes, caliperGeometry, inward, paintAll } from './carparts';
 import type { Degen } from './character';
-import { fx, lit, toon } from './kit';
+import { BARE, fx, lit, toon } from './kit';
 import { rideOn } from './carride';
 import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
@@ -412,7 +412,7 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
   // Everything bent into the model's shape together (cars.ts `sculpt()`): the doors before they go to their hinges
   sculpt(s, inside.all);
   return {
-    paint: sculpt(s, merge(paints, false)!, true),
+    paint: sculpt(s, merge(paints, true)!, true),
     detail: sculpt(s, merge(details, true)!),
     glass: glassOf(glassBits),
     inside,
@@ -420,7 +420,7 @@ function makeShell(s: CarSpec, low: boolean, bare: string): Shell {
     doors:
       D &&
       doors.map((d, i) => ({
-        paint: hinge(sculpt(s, merge(d.paints, false)!, true), SIDES[i]),
+        paint: hinge(sculpt(s, merge(d.paints, true)!, true), SIDES[i]),
         detail: hinge(sculpt(s, merge(d.details, true)!), SIDES[i]),
         glass: hinge(glassOf(d.glass), SIDES[i]),
         inside: inside.doors[i] && hinge(sculpt(s, inside.doors[i]!), SIDES[i]),
@@ -641,6 +641,8 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
   const mesh = (g: THREE.BufferGeometry, mat: THREE.Material, to: THREE.Object3D = body, shade = true) => {
     const m = new THREE.Mesh(g, mat);
     m.castShadow = m.receiveShadow = shade;
+    // (never inked, as the rest of the car: kit.ts BARE)
+    m.layers.set(BARE);
     to.add(m);
     return m;
   };

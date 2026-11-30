@@ -66,7 +66,7 @@ export const SPRINGS: Record<CarId, SpringTune> = {
 
 /** Where the wheels are under the body (cars.ts `wheelSpots()`'s order: each axle back to front, right then left) */
 export function wheelsOf(s: CarSpec): [number, number][] {
-  const z = s.W / 2 - s.tw / 2 + 0.02;
+  const z = s.W / 2 - s.tw / 2 - 0.012;
   return s.axles.flatMap((x): [number, number][] => [
     [x, z],
     [x, -z],

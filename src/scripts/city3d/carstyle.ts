@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { BLACKOUT, Parts, carMaterials, extrude, merge, sculpt, type Car } from './cars';
 import type { CarSpec } from './carspec';
 import { INTERIORS } from './carinside';
-import { FONT_DISPLAY, fx, glowTex, lit, liveTex, neon, unlit } from './kit';
+import { BARE, FONT_DISPLAY, fx, glowTex, lit, liveTex, neon, unlit } from './kit';
 import { DIFFUSER_NAMES, GLOW_HEX, RIM_HEX, RIM_SIZE, doorPanel, isStock, kitFit, kitKey, paintOf, topOf, wheelKey } from './carlook';
 import type { CarLook, PlayerCar } from './mycar';
 import { MARK_ART } from './marks';
@@ -160,7 +160,7 @@ export function kitParts(s: CarSpec, l: CarLook) {
     }
   }
   // (bent into the model's shape with the body they sit on)
-  const [paint, detail] = [merge(p.paints, false), merge(p.details, true)];
+  const [paint, detail] = [merge(p.paints, true), merge(p.details, true)];
   return { paint: paint && sculpt(s, paint), detail: detail && sculpt(s, detail) };
 }
 
@@ -333,7 +333,7 @@ function liveryMats(base: THREE.MeshToonMaterial, s: CarSpec, l: CarLook) {
   };
   const made: THREE.MeshToonMaterial[] = [];
   const make = (off: THREE.Vector3) => {
-    const m = new THREE.MeshToonMaterial({ color: base.color, gradientMap: base.gradientMap, name: 'car-livery' });
+    const m = new THREE.MeshToonMaterial({ color: base.color, gradientMap: base.gradientMap, vertexColors: true, name: 'car-livery' });
     const u = { ...shared, uOff: { value: off } };
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
@@ -371,6 +371,7 @@ export function dress(car: Car, l: CarLook, m: { body: THREE.Object3D; wheels: T
   const add = (g: THREE.BufferGeometry, mat: THREE.Material) => {
     const k = new THREE.Mesh(g, mat);
     k.castShadow = k.receiveShadow = true;
+    k.layers.set(BARE);
     m.body.add(k);
     return k;
   };

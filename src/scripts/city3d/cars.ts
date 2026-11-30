@@ -29,7 +29,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fx, lit, mergeMeshes, moving, toon } from './kit';
+import { bare, fx, lit, mergeMeshes, moving, toon } from './kit';
 import { addLodSwitch } from './lod';
 
 import { CAR_SCALE, DRAWN as CARS, DRAWN_FIFTH_WHEEL as FIFTH_WHEEL, DRAWN_TRAILER as TRAILER, type CarId, type CarSpec } from './carspec';
@@ -48,6 +48,9 @@ export const GLASS = '#5cc8e8';
 const PLATE = '#f3f2f7';
 const CHROME = '#dcdaf0';
 const SEAM = '#1b1830';
+/** A shut line: a thin groove in a darker shade of the car's own paint (how dark: its share of the paint's colour) */
+export const GROOVE = 'groove';
+const GROOVE_SHADE = 0.6;
 const HEAD = '#fff4c2';
 const TAIL = '#e8233a';
 const AMBER = '#ffad33';
@@ -95,7 +98,7 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
     p.detail(box(0.22, 0.16, s.W - 0.12, -0.42, 0.83, 0), CHROME);
     for (const z of [-0.2, 0.2]) p.detail(box(0.04, 0.02, 0.1, -0.31, 0.9, z), TRIM);
     // Push bar on the nose, fender flares over every wheel, mud flaps, a light bar on the cab
-    p.detail(box(0.08, 0.2, s.W * 0.74, 1.52, 0.38, 0), TRIM);
+    for (const y of [0.33, 0.47]) p.detail(box(0.05, 0.045, s.W * 0.7, 1.53, y, 0), TRIM);
     for (const x of [-0.18, 0.18]) p.detail(box(0.06, 0.26, 0.05, 1.5, 0.5, x * s.W), TRIM);
     for (const ax of s.axles) for (const z of [-1, 1]) p.detail(flare(s, ax, z), TRIM);
     for (const z of [-1, 1]) p.detail(box(0.02, 0.2, 0.2, s.axles[0] - s.r - 0.08, 0.16, z * (s.W / 2 - 0.1)), TRIM);
@@ -107,7 +110,7 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
     for (const z of [-1, 1]) {
       const zz = z * (s.W * 0.49 + 0.012);
       p.detail(box(1.1, 0.025, 0.02, -0.45, 1.02, zz), TRIM);
-      for (const x of [-1.0, 0.1]) p.detail(box(0.012, 0.6, 0.012, x, 0.7, zz), SEAM);
+      for (const x of [-1.0, 0.1]) p.groove(box(0.007, 0.6, 0.012, x, 0.7, zz));
       p.detail(box(1.45, 0.09, 0.012, -0.575, 0.86, z * (s.W * 0.49 + 0.016)), '#ff2fb9');
       p.detail(box(1.45, 0.04, 0.012, -0.575, 0.78, z * (s.W * 0.49 + 0.016)), '#00c2ff');
     }
@@ -117,7 +120,7 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
     for (const z of [-0.12, 0.12]) p.detail(box(1.2, 0.025, 0.025, -0.4, 1.32, z), CHROME);
     for (let k = 0; k < 6; k++) p.detail(box(0.02, 0.02, 0.24, -0.95 + k * 0.22, 1.32, 0), CHROME);
     // Rear: a split in the doors, two handles, a step
-    p.detail(box(0.012, 0.55, 0.012, -s.L / 2 - 0.006, 0.95, 0), SEAM);
+    p.groove(box(0.012, 0.55, 0.007, -s.L / 2 - 0.006, 0.95, 0));
     for (const z of [-0.06, 0.06]) p.detail(box(0.03, 0.03, 0.08, -s.L / 2 - 0.015, 0.95, z), CHROME);
     p.detail(box(0.16, 0.05, s.W * 0.5, -s.L / 2 - 0.05, 0.16, 0), TRIM);
   },
@@ -129,7 +132,8 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
       p.detail(box(s.L - 0.4, 0.03, 0.012, 0, 0.74, z * (s.W * 0.495 + 0.008)), '#ffd23f');
     }
     // Two doors on the kerb side (+z): glass panels in dark frames
-    for (const x of [2.2, -0.2]) {
+    // (the front one ahead of the front wheel's arch: it hung over it)
+    for (const x of [2.46, -0.2]) {
       p.detail(box(0.62, 1.0, 0.014, x, 0.68, s.W / 2 + 0.01), BLACKOUT);
       for (const dx of [-0.15, 0.15]) p.detail(box(0.25, 0.85, 0.012, x + dx, 0.7, s.W / 2 + 0.018), GLASS);
     }
@@ -148,7 +152,7 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
     p.paint(box(0.36, 0.075, 0.3, 0.92, topAt(s, 0.92) + 0.02, 0));
     p.detail(box(0.02, 0.05, 0.24, 1.105, topAt(s, 0.92) + 0.025, 0), BLACKOUT);
     // Flared arches over the fat tyres, a lip on the boot, a wide black stripe nose to tail
-    for (const ax of s.axles) for (const z of [-1, 1]) p.detail(flare(s, ax, z), TRIM);
+    for (const ax of s.axles) for (const z of [-1, 1]) p.paint(flare(s, ax, z));
     if (p.has('spoiler')) p.paint(box(0.1, 0.05, s.W * 0.8, -1.32, 0.64, 0));
     stripe(p, s, 0, 0.2, BLACKOUT);
     // Side pipes' heat shields under the doors
@@ -194,7 +198,7 @@ const EXTRAS: Partial<Record<CarId, (p: Parts, s: CarSpec) => void>> = {
     // Louvres over the engine, side intakes behind the doors, scoops on the haunches
     for (const x of [-0.78, -0.86, -0.94, -1.02]) p.detail(box(0.03, 0.012, 0.5, x, topAt(s, x) + 0.006, 0), BLACKOUT);
     for (const z of [-1, 1]) {
-      p.detail(box(0.34, 0.14, 0.03, -0.72, 0.34, z * (s.W / 2 + 0.01)), BLACKOUT);
+      p.detail(box(0.26, 0.09, 0.016, -0.7, 0.33, z * (s.W / 2 + 0.002)), BLACKOUT);
       p.paint(box(0.3, 0.05, 0.14, -0.6, topAt(s, -0.6) + 0.01, z * 0.42));
       p.detail(box(0.02, 0.035, 0.1, -0.44, topAt(s, -0.6) + 0.015, z * 0.42), BLACKOUT);
     }
@@ -690,7 +694,9 @@ export function lay(p: Parts, pts: V2[], z: number, w: number, color: string, li
   const line = pts.filter((q, i) => i === 0 || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-4);
   if (line.length < 2) return;
   const sh = new THREE.Shape([...line.map(([x, y]) => new THREE.Vector2(x, y + lift + 0.006)), ...line.map(([x, y]) => new THREE.Vector2(x, y + lift - 0.006)).reverse()]);
-  p.detail(new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, steps: w > 0.3 ? 2 : 1 }).translate(0, 0, z - w / 2), color);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, steps: w > 0.3 ? 2 : 1 }).translate(0, 0, z - w / 2);
+  if (color === GROOVE) p.groove(g);
+  else p.detail(g, color);
 }
 /** A racing stripe from the nose over the cabin to the tail */
 function stripe(p: Parts, s: CarSpec, z: number, w: number, color: string) {
@@ -799,6 +805,12 @@ export class Parts {
   paint(g: THREE.BufferGeometry) {
     this.paints.push(g);
   }
+  /** A piece in a darker shade of the car's paint: the shut lines round the doors, the bonnet and the boot, the arches' lips */
+  groove(g0: THREE.BufferGeometry) {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(GROOVE_SHADE), 3));
+    this.paints.push(g);
+  }
   detail(g: THREE.BufferGeometry, color: string) {
     const c = new THREE.Color(color);
     const n = g.attributes.position.count;
@@ -819,6 +831,8 @@ export function merge(geos: THREE.BufferGeometry[], color: boolean) {
     const g = g0.index ? g0.toNonIndexed() : g0;
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', ...(color ? ['color'] : [])].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    // (the paint's pieces are white where they carry no shade of their own: the car's colour as it is)
+    if (color && !g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
     return g;
   });
   return mergeGeometries(clean, false);
@@ -829,7 +843,8 @@ const MIRROR = new THREE.Shape([[-0.042, -0.032], [0.012, -0.032], [0.046, -0.00
 
 /** Wheel centres: x, y, z (left then right, rear then front) */
 export function wheelSpots(s: CarSpec): [number, number, number][] {
-  const z = s.W / 2 - s.tw / 2 + 0.02;
+  // (the tyres' faces a touch inside the arches, as a real car's: they stood proud of the bodywork)
+  const z = s.W / 2 - s.tw / 2 - 0.012;
   return s.axles.flatMap((x) => [
     [x, s.r, z],
     [x, s.r, -z],
@@ -1028,7 +1043,7 @@ export function build(id: CarId, wheels: boolean, bare = '', crew = false, raw =
     for (const x of s.livery ? [] : (s.seams ?? [])) {
       const top = topAt(s, x) - 0.03;
       const bottom = s.clr + 0.04;
-      if (top - bottom > 0.05) p.detail(box(0.012, top - bottom, 0.012, x, (top + bottom) / 2, z), SEAM);
+      if (top - bottom > 0.05) p.groove(box(0.007, top - bottom, 0.012, x, (top + bottom) / 2, z));
     }
     for (const x of s.livery ? [] : (s.handles ?? [])) p.detail(box(0.08, 0.022, 0.016, x, topAt(s, x) - 0.08, z + side * 0.004), CHROME);
     const [ra, fa] = s.axles;
@@ -1086,7 +1101,7 @@ function made(s: CarSpec, p: Parts, lz: number, lh: number, indY: number): CarGe
   const half = s.L / 2;
   return {
     spec: s,
-    paint: merge(p.paints, false)!,
+    paint: merge(p.paints, true)!,
     detail: merge(p.details, true)!,
     glow: merge(p.glows, false),
     head: [
@@ -1173,7 +1188,7 @@ export function trailerGeometry(): TrailerGeometry {
   }
   p.detail(box(0.02, 0.08, 0.26, -half - 0.065, 0.42, 0), PLATE);
   trailerGeo = {
-    paint: merge(p.paints, false)!,
+    paint: merge(p.paints, true)!,
     detail: merge(p.details, true)!,
     tail: [
       [-half - 0.075, 0.42, t.W / 2 - 0.16],
@@ -1215,7 +1230,8 @@ export function screenFoot(s: CarSpec): V2 {
 let mats: { paint: THREE.Material; detail: THREE.Material } | null = null;
 export function carMaterials() {
   mats ??= {
-    paint: toon('#ffffff', { name: 'car' }),
+    // (the paint's own shades, its shut lines, over each car's colour)
+    paint: toon('#ffffff', { vertexColors: true, name: 'car' }),
     detail: toon('#ffffff', { vertexColors: true, name: 'car-detail' }),
   };
   return mats;
@@ -1297,6 +1313,7 @@ export function initFarCars(scene: THREE.Scene, max = 400, parkedAlwaysFar = fal
   bm.castShadow = true;
   bm.receiveShadow = true;
   bm.name = 'far-cars';
+  bare(bm);
   moving(bm);
   scene.add(bm);
   const c = new THREE.Color();
@@ -1348,6 +1365,7 @@ export function parkedCars(parent: THREE.Object3D, y: number, list: [CarId, numb
       far.push(fleet.add(id, color, M.clone().premultiply(parent.matrixWorld)));
     });
     for (const m of meshes) {
+      bare(m);
       m.castShadow = true;
       m.receiveShadow = true;
       m.computeBoundingSphere();
@@ -1377,7 +1395,7 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
   const group = moving(new THREE.Group());
   // (drawn in the model's own numbers, brought to its size in the world here: the scale plan's cars)
   group.scale.setScalar(CAR_SCALE);
-  const paintMat = toon(paint);
+  const paintMat = toon(paint, { vertexColors: true, name: 'car-own' });
   const body = new THREE.Mesh(g.paint, paintMat);
   const trim = new THREE.Mesh(g.detail, detail);
   const wheelGeo = wheelGeometry(s);
@@ -1392,6 +1410,8 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
     return { pivot, mesh: w, front: x > 0 };
   });
   group.add(body, trim);
+  // (never inked: the owner's call, kit.ts BARE; the lamps after are FX)
+  bare(group);
   for (const m of [body, trim, ...wheels.map((w) => w.mesh)]) {
     m.castShadow = true;
     m.receiveShadow = true;
@@ -1461,7 +1481,7 @@ export function createCar(id: CarId, paint: string, mine = false, look?: object)
       wheelGeo.dispose();
       lightGeo.dispose();
       lensGeo.dispose();
-      for (const m of [headMat, tailMat, brakeMat, reverseMat, turnMat]) m.dispose();
+      for (const m of [headMat, tailMat, brakeMat, reverseMat, turnMat, paintMat]) m.dispose();
     },
   };
   // (your own: fitted out once the fine detail has come)
