@@ -3519,9 +3519,9 @@ export function createWalk(d: WalkDeps) {
         // `wakeYaw`)
         wakeYaw = spawn?.yaw ?? wrap(mk.face - Math.PI);
         wakeLeft = WAKE_SWING;
-        // (at the desk, a three-quarter view from up over his shoulder: straight behind, the chair's tall back hid him)
-        yaw = seat.stand ? wrap(wakeYaw + 0.85) : wrap(mk.face + 0.35);
-        if (seat.stand) pitch = 0.6;
+        // (at the desk, nearly side on, him in profile and the screens beside him: straight behind, the chair's tall
+        // back hid him; from higher up, the view looked down past him at the floor)
+        yaw = seat.stand ? wrap(wakeYaw + 1.2) : wrap(mk.face + 0.35);
         moments.sit(mk);
       } else wakeYaw = null;
       hotbar?.reset();

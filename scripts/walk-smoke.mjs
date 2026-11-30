@@ -168,8 +168,9 @@ await scene('wake', null, async (t) => {
   const [x2, z2] = await t.where();
   if (Math.hypot(x2 - x, z2 - z) > 0.05) throw new Error(`he got up by himself, to ${x2}, ${z2}`);
   await t.step('still sat, waiting for a move');
-  // (the view over his shoulder at the screens, south: its forward is -z of its matrix, so +z of the world is its -z)
-  await t.until('the view over his shoulder at the screens', () => (window.__city?.camera.matrixWorld.elements[10] ?? 0) < -0.7);
+  // (the view side on to him, turned toward the screens, south: its forward is -z of its matrix, so +z of the world
+  // is its -z)
+  await t.until('the view turned toward the screens', () => (window.__city?.camera.matrixWorld.elements[10] ?? 0) < -0.2);
   await t.step('looking at the screens');
   // (the view faces south, so S is north, A east, D west, W south: up out of the chair and back from the desk, east
   // along the den past the stool, north to the steps' foot, then up them as the den scene comes down)
