@@ -11,8 +11,8 @@
  */
 import { HIGHWAY_BOX, HIGHWAY_HALF } from './highway';
 import type { Box, Pt, Rect } from './underground';
-import { CIRCUS, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, BRIDGES, BULB } from './south';
-import { distTo, insideRow, rowCrossings } from './streetfaces';
+import { CIRCUS, FOOTPATHS, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, BRIDGES, BULB } from './south';
+import { distTo, insideRow, lengthOf, pointAlong, rowCrossings } from './streetfaces';
 import { southLift } from './southground';
 
 export type { Rect, Pt, Box };
@@ -101,11 +101,13 @@ const offRoad = ([x, z]: Pt, m: number) =>
 export const ENDS_LAMPS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
   const crossings = SOUTH_CROSSINGS.map((c) => c.at);
-  const ends = FOOTPATHS.flatMap((f) => f.pts);
+  // (spaced round the footpaths as they were grown, so a path bent round a house moves no lamp: south.ts `BENT`; a
+  // lamp a bent path now meets is left out below)
+  const ends = LAID_FOOTPATHS.flatMap((f) => f.pts);
   const clear = (x: number, z: number) =>
     crossings.every((c) => Math.hypot(c[0] - x, c[1] - z) > 7.5) &&
     ends.every((e) => Math.hypot(e[0] - x, e[1] - z) > 2.5) &&
-    FOOTPATHS.every((f) => distTo(f.pts, [x, z]) > PATH_HALF + 0.8) &&
+    LAID_FOOTPATHS.every((f) => distTo(f.pts, [x, z]) > PATH_HALF + 0.8) &&
     BRIDGES.every((b) => Math.hypot(b.at[0] - x, b.at[1] - z) > 6) &&
     out.every((l) => Math.hypot(l[0] - x, l[1] - z) > 6);
   for (const s of SOUTH_STREETS) {
@@ -138,7 +140,7 @@ export const ENDS_LAMPS: [number, number, number, number][] = (() => {
     const [x, z] = [CIRCUS.x + R * Math.cos(a), CIRCUS.z + R * Math.sin(a)];
     if (SOUTH_STREETS.every((o) => o.loop || o.pts.every((p) => Math.hypot(p[0] - x, p[1] - z) > o.half + 0.6))) out.push([x, z, Math.PI - a, SLAB_Y + southLift(x, z)]);
   }
-  return out;
+  return out.filter(([x, z]) => FOOTPATHS.every((f) => distTo(f.pts, [x, z]) > PATH_HALF + 0.3));
 })();
 
 /* ---------- What's solid ---------- */
@@ -157,15 +159,17 @@ function reachAt(p: Pt) {
   return r;
 }
 export const PATH_BOLLARDS: Pt[] = FOOTPATHS.flatMap((f) => {
-  const [a, b] = f.pts;
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  const [nx, nz] = [-uz, ux];
+  // (a footpath's a line from street to street: straight, or bent round a house, docs/village-plan.md)
+  const [a, b] = [f.pts[0], f.pts[f.pts.length - 1]];
+  const l = lengthOf(f.pts) || 1;
   const out: Pt[] = [];
   // (each end is on a street, its middle or its turning circle's: the bollards stand on the block, past its sidewalk;
   // the tunnel's mouth is its own end)
   const w = PATH_HALF * 0.75;
-  const at = (t: number, k: number): Pt => [a[0] + ux * t + nx * w * k, a[1] + uz * t + nz * w * k];
+  const at = (t: number, k: number): Pt => {
+    const { p, u } = pointAlong(f.pts, t);
+    return [p[0] - u[1] * w * k, p[1] + u[0] * w * k];
+  };
   // (then on in, a step at a time, till both of the pair are clear of every street's asphalt and turning circle)
   const clear = (t: number) => [-1, 1].every((k) => offRoad(at(t, k), 0.4));
   let from = f.id.endsWith('tunnel-path') ? 0.6 : reachAt(a) + WALK + 0.3;

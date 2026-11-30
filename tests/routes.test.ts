@@ -191,7 +191,8 @@ test('the highway all the way round, both ways, in both lanes, up on its deck: n
 });
 
 test("the diagonals' routes stop at both ends: the ring corner and the lit junction, which runs three phases", () => {
-  for (const d of DIAGONALS) {
+  // (the cars' diagonals: the south-west one is a promenade, docs/emporium-plan.md Phase 1)
+  for (const d of DIAGONALS.filter((q) => !q.walk)) {
     const ends = JUNCTIONS.filter((j) => j.streets.some((s) => s.id === d.id));
     assert.equal(ends.length, 2);
     const lit = ends.find((j) => j.lit)!;

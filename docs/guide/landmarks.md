@@ -12,7 +12,11 @@ keep it up to date when what it describes changes.
   captured idle between (`captureplay.ts`, the polish plan's Phase 8; the
   formula idle until the pack is in). Its
   podium, claw machines and prize booth are mirrored in `walk.ts`
-  (`SOLIDS`, `CAMERA_ONLY`).
+  (`SOLIDS`, `CAMERA_ONLY`). Its rebuild as a complex of three twisting glass towers (the city's tallest, an entertainment centre on every floor,
+  downtown's middle row of blocks and a car-free plaza) is planned in `docs/emporium-plan.md` (the owner's call, 2026-11-28).
+  Its side podiums (Phase 2) are complex.ts (where they stand, their doors and solids, DOM-free) and podiums.ts
+  (`sidePodiums()`, from buildLandmarks()): Drop 001, the Workshop, the Vault and the post office moved into them, each
+  still its own spot. The hologram plaza (the glass-and-light fountain, the arches, the rings) is infill.ts `square()`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
@@ -41,7 +45,8 @@ keep it up to date when what it describes changes.
     each for the lower deck, cornice, turrets, the flame's drum and height,
     all under the Emporium; the pier under each with cutwaters, `pier`;
     `pointedArch()`);
-  - the lower deck (`LOW_Y` over the middle): an approach from each bank's
+  - the lower deck (`LOW_Y` over the middle; its approaches' paving and the high walkways' laid in slabs, the
+    loop's R1): an approach from each bank's
     promenade (`APPROACH`, rising to the towers' outer faces, `OUTER`;
     `lowY()`), hung from chains between the tower and an abutment just off
     the quay (`CHAIN`, `chainY()`, `ABUTMENTS`), through the towers, and

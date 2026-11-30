@@ -21,7 +21,8 @@
 import * as THREE from 'three';
 import type { SpotId } from '../../lib/city';
 import { FONT_DISPLAY, FONT_MONO, PAL, fx, glowMat, lit, liveTex, rng, toon } from './kit';
-import { toWorld } from './kartpark';
+import { KART_PARK, toWorld } from './kartpark';
+import { nearGate } from './nearby';
 import { BAYS, CIRCUIT, HUT_DOOR, SITE, type CourseId } from './kartcircuit';
 import { CUP_IDS, type CupId } from './kart-cups';
 import type { Flag } from './kartcrowd';
@@ -222,9 +223,11 @@ export function buildKartPark(scene: THREE.Scene, crowd: Idle[], opts: { tick: (
   const [bayX, bayZ] = BAYS[3];
   const showSpot = { x: bayX, y: PAVING + PIT_Y, z: bayZ + 0.45, yaw: Math.PI / 2 };
 
-  // (the fans' bob, once the stand's drawn: kartpark-draw.ts)
+  // (the fans' bob, once the stand's drawn: kartpark-draw.ts; only while the eye is near the park, as the polish plan's
+  // landmarks: every fan's matrix was rewritten and sent each frame wherever you stood, the speed card's find)
+  const nearPark = nearGate();
   opts.tick(({ t }) => {
-    if (reduced) return;
+    if (reduced || !nearPark(KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1)) return;
     KART_PARK_LIVE.fans?.(t);
   });
 

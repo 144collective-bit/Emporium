@@ -76,8 +76,9 @@ test('no step anywhere, and nowhere too steep to walk', () => {
       assert.ok(Math.max(gx, gz) < 0.32, `a step at ${x.toFixed(1)}, ${z.toFixed(1)}: ${Math.max(gx, gz).toFixed(2)}`);
     }
   // (the footpaths a gentle walk)
-  for (const f of FOOTPATHS) {
-    const [a, b] = f.pts;
+  for (const f of FOOTPATHS)
+    for (let i = 1; i < f.pts.length; i++) {
+    const [a, b] = [f.pts[i - 1], f.pts[i]];
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
     for (let k = 1; k < n; k++) {
       const p: Pt = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];

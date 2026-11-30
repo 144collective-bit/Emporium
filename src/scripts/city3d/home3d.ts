@@ -42,8 +42,10 @@ import { SWAY } from './dusk';
 import { COVER, KERB, TREE, VERGE } from './palette';
 import { glow, METAL } from './infill';
 import { SHELF, type TrophySlot } from './hometrophies';
+import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './garments';
+import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
-  BASE_CEIL, BASE_Y, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, HOME_SLAB, PIER, PLANTER_H, PLANTERS, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_THINGS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
+  BASE_CEIL, BASE_Y, DEN_CHAIR_SEAT, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_THINGS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
   HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
@@ -51,6 +53,7 @@ import { curtains } from './spawn';
 import type { Rect } from './endswood';
 
 const { FURNITURE, UPSTAIRS, BASEMENT, DRESS_X, BED_DOOR, BATH_DOOR, BATH_Z, SPLIT_Z, LAND_X, PART, UP_DOORS } = houseRooms(HOUSE_GEO);
+/** The dressing room's rails' height (their cap) over the floor */
 
 const S = HOME_SLAB;
 /** On the plot: what lies on its ground 24 mm over the slab (the paving is at 6 and its darker courses at 12:
@@ -1402,19 +1405,21 @@ function inside(into: THREE.Object3D, low: boolean) {
   const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
   const top = S + CEIL;
   // The four walls' inner faces (north faces south into the room, and so on), the floor and the ceiling
-  face(b, cx, z0, w, S, top, 0, WALLS_IN, 0.94);
-  face(b, cx, z1, w, S, top, Math.PI, WALLS_IN, 0.9);
-  face(b, x0, cz, d, S, top, Math.PI / 2, WALLS_IN, 0.82);
-  face(b, x1, cz, d, S, top, -Math.PI / 2, WALLS_IN, 0.82);
+  // (a shade darker than upstairs, so the lamps' pools read: docs/house-detail-plan.md Phase 2, `homeGlow()`)
+  face(b, cx, z0, w, S, top, 0, WALLS_IN, 0.84);
+  face(b, cx, z1, w, S, top, Math.PI, WALLS_IN, 0.8);
+  face(b, x0, cz, d, S, top, Math.PI / 2, WALLS_IN, 0.73);
+  face(b, x1, cz, d, S, top, -Math.PI / 2, WALLS_IN, 0.73);
   // (the floor open over the stair's well, the den's steps down under the stair in it: docs/house-plan.md Phase 3)
   for (const r of aroundWell(ROOM[0], ROOM[1], ROOM[2], ROOM[3])) iflat(b, r, ON, LAMINATE);
   // (the ceiling, but over the stair's well: open up to the landing's)
-  for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN));
+  for (const [a0, b0, a1, b1] of aroundWell(x0, z0, x1, z1)) sheet(b, a1 - a0, b1 - b0, Math.PI / 2, 0, (a0 + a1) / 2, top, (b0 + b1) / 2, paint(CEILING_IN, 0.8));
   // (the walnut's boards: fine darker lines along the room, a hair over the floor; stopped short of the stair's well,
   // where there's no floor for them to lie on: run across it, they hung in the air over the den's steps)
   b.detail(() => {
     const [wx0, , , wz1] = STAIR.well;
     if (!low) for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.3) iflat(b, [x0, z - 0.006, z - 0.006 < wz1 ? wx0 : x1, z + 0.006], ON + 0.003, BOARD_LINE);
+    if (!low) floorGrain(b, x0, z0, x1, z1, ON + 0.003);
   });
   // The front door (his own colour) in the north wall and the side door in the east one, a hair off the walls
   const dx = HOME.door[0];
@@ -1443,9 +1448,20 @@ function inside(into: THREE.Object3D, low: boolean) {
     const so = FURNITURE.find((f) => f.kind === 'sofa')!.rect;
     iflat(b, [t[0] - 0.55, t[1] - 0.75, so[0] - 0.02, t[3] + 0.55], OVER, RUG_EDGE);
     iflat(b, [t[0] - 0.47, t[1] - 0.67, so[0] - 0.1, t[3] + 0.47], OVER + 0.004, RUG_FIELD);
+    // (its weave: a check of darker bands across the field, a line inside its border, a fringe at its west end)
+    if (!low) {
+      const [ra, rb, rc, rd] = [t[0] - 0.47, t[1] - 0.67, so[0] - 0.1, t[3] + 0.47];
+      for (let x = ra + 0.06; x < rc - 0.04; x += 0.1) iflat(b, [x, rb + 0.02, x + 0.035, rd - 0.02], OVER + 0.009, RUG_WEAVE);
+      for (let z = rb + 0.06; z < rd - 0.04; z += 0.1) iflat(b, [ra + 0.02, z, rc - 0.02, z + 0.035], OVER + 0.009, RUG_WEAVE);
+      for (let z = t[1] - 0.72; z < t[3] + 0.52; z += 0.03) iflat(b, [t[0] - 0.6, z, t[0] - 0.55, z + 0.012], ON + 0.004, CREAM);
+    }
     // Two prints of his own (made-up: blocks of his colours on paper, black frames): on the back wall in the hall, on
     // the east wall past the side door
     print(b, [dx + 1.4, z1 - 0.03, dx + 2.3, z1 - 0.006], 0.45, 0.95, 'z');
+    // (round it a gallery wall by the dining table: two of his pieces under their lights and a clock with a plain face;
+    // another on the west wall past the trophies)
+    for (const g of GALLERY) art(b, g.x, g.z, g.nx, g.nz, g.w, S + g.y0, S + g.y1, g.look, low);
+    clock(b, dx + 3.7, z1, S + 0.86, low);
     print(b, [x1 - 0.03, sz + 0.55, x1 - 0.006, sz + 1.2], 0.45, 0.9, 'x');
     // Brass wall lights either side of the front door (docs/interior-plan.md Phase 5)
     for (const x of [dx - 0.48, dx + 0.5]) sconce(b, x, z0, 0, 1, S + 0.84, low);
@@ -1720,6 +1736,340 @@ function sconce(b: Batch, x: number, z: number, nx: number, nz: number, y: numbe
   for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.026, 0.026, 0.003, low ? 6 : 10).translate(cx, y + s * 0.046, cz), glow(PAL.warm));
 }
 
+/** The lounge's and kitchen's finer colours (docs/house-detail-plan.md Phase 2) */
+const SOFA_PIPING = '#164a39';
+const LEATHER_SEAM = '#6e3f1e';
+const THROW_KNIT = '#55525e';
+const SINK_BOWL = '#5d6069';
+const OVEN_GLASS = '#2c2b36';
+const BANANA = '#e8c547';
+const FLUTE = '#26252c';
+const RUG_WEAVE = '#9d948a';
+const GRAIN_DARK = '#6b4733';
+const GRAIN_LIGHT = '#84593f';
+const RECORDS = ['#1d1c22', '#b8322a', '#e9e1d2', '#2f5546', '#a0602f', '#33313b', '#c9a24a', '#5a2f3a'];
+/** The gallery wall's pieces (`art()`): on the back wall by the dining table, and on the west wall past the trophies */
+const GALLERY: { x: number; z: number; nx: number; nz: number; w: number; y0: number; y1: number; look: Look }[] = [
+  { x: HOME.door[0] + 0.55, z: ROOM[3] - 0.006, nx: 0, nz: -1, w: 0.55, y0: 0.5, y1: 0.95, look: 'tiles' },
+  { x: HOME.door[0] + 2.75, z: ROOM[3] - 0.006, nx: 0, nz: -1, w: 0.5, y0: 0.42, y1: 0.88, look: 'bars' },
+  { x: ROOM[0] + 0.006, z: ROOM[1] + 6.1, nx: 1, nz: 0, w: 0.6, y0: 0.45, y1: 0.95, look: 'dusk' },
+];
+/** The ground floor's lights' pools (`homeGlow()`): warm and dim, added over the room (under the bloom's threshold) */
+const POOL_LOUNGE = '#4a3012';
+const POOL_FIRE = '#4a2208';
+/** The bedroom and bathroom's (docs/house-detail-plan.md Phase 3) */
+const DUVET = '#33313b';
+const DUVET_CREASE = '#3f3d48';
+const BASIN_IN = '#e2ded7';
+const WICKER = '#a5824e';
+const WICKER_DARK = '#7d5f35';
+const TERRACOTTA = '#b5653d';
+const BOTTLES = ['#2f4a35', '#4a1f2a', '#5a4a24'];
+const GLASS = '#cfe3ec';
+/** The island's hob across it, from its lounge side */
+const HOB_Z = [0.22, 0.56] as const;
+/** In the fruit bowl: x, z off its middle, the size, the colour (oranges, apples green and red) */
+const FRUIT: [number, number, number, string][] = [
+  [-0.04, -0.03, 0.032, '#e8892b'], [0.03, -0.04, 0.03, '#e8892b'], [0.0, 0.035, 0.03, '#7fae3a'], [-0.05, 0.04, 0.028, '#b8322a'], [0.05, 0.03, 0.029, '#e8892b'],
+];
+
+/** A keyboard lying along x on y, its middle at x, z, `w` wide and `d` deep: its case, its keys in rows, the space bar */
+function keyboard(b: Batch, x: number, z: number, y: number, w: number, d: number, low: boolean) {
+  icube(b, [x - w / 2, z - d / 2, x + w / 2, z + d / 2], y, y + 0.012, INK);
+  if (low) return;
+  const rows = 5;
+  const pitch = (d - 0.014) / rows;
+  const key = 0.022;
+  for (let r = 0; r < rows; r++) {
+    const kz = z - d / 2 + 0.007 + r * pitch;
+    if (r === rows - 1) {
+      icube(b, [x - w * 0.18, kz + 0.002, x + w * 0.18, kz + pitch - 0.003], y + 0.012, y + 0.019, '#33313b');
+      continue;
+    }
+    for (let kx = x - w / 2 + 0.008 + (r % 2) * 0.006; kx < x + w / 2 - key; kx += key + 0.004) icube(b, [kx, kz + 0.002, kx + key, kz + pitch - 0.003], y + 0.012, y + 0.019, '#33313b');
+  }
+}
+
+/** A mouse on y at x, z: a rounded shell, its wheel */
+function mouse(b: Batch, x: number, z: number, y: number, low: boolean) {
+  b.add(new THREE.SphereGeometry(0.028, low ? 6 : 10, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.75, 0.6, 1.15).translate(x, y, z), paint(INK));
+  if (!low) b.add(new THREE.CylinderGeometry(0.005, 0.005, 0.004, 8).rotateZ(Math.PI / 2).translate(x, y + 0.017, z - 0.012), paint('#5a5860'));
+}
+
+/** A brass desk lamp on y at x, z: a weighted foot, two arms, a shade bent toward the room (-z), its bulb lit */
+function deskLamp(b: Batch, x: number, z: number, y: number, low: boolean) {
+  drum(b, x, z, 0.045, 0.05, y, y + 0.015, BRASS, low ? 6 : 10);
+  const [e, h] = [V(x + 0.02, y + 0.26, z - 0.05), V(x + 0.06, y + 0.22, z - 0.24)];
+  rod(b, V(x, y + 0.015, z), e, 0.006, paint(BRASS));
+  rod(b, e, h, 0.006, paint(BRASS));
+  const shade = new THREE.CylinderGeometry(0.02, 0.05, 0.07, low ? 6 : 10, 1, true);
+  shade.deleteAttribute('uv');
+  b.add(shade.clone().translate(h.x, h.y - 0.05, h.z), paint(BRASS));
+  b.add(shade.scale(-1, 1, 1).translate(h.x, h.y - 0.05, h.z), paint(BRASS, 0.7));
+  b.add(new THREE.SphereGeometry(0.016, 6, 4).translate(h.x, h.y - 0.075, h.z), glow(PAL.warm));
+}
+
+/** His books' spines (made up: plain colours, no titles) */
+const SPINES = ['#c9302b', '#2b4c86', '#e6c13c', '#3f7f88', PRINT_PAPER, '#5a2f3a', '#2f5546', '#a0602f', '#33313b', '#1d1c22', '#e9e1d2'];
+/**
+ * One shelf's row in a bookcase facing +x (its back at `bx`, its front at `fx`, from z `za` to `zc`, standing on y0
+ * under y1): books standing in runs, the last of a run leaning on it, a stack lying flat, brass bookends, and one of his
+ * figures (`n` picks which: a robot, a round vinyl one, a tall one; made up, no characters) in a gap; from a seed
+ */
+function shelfRow(b: Batch, bx: number, fx: number, za: number, zc: number, y0: number, y1: number, seed: number, n: number, low: boolean) {
+  const rand = rng(seed);
+  const room = y1 - y0;
+  if (low) {
+    for (let z = za; z < zc - 0.12; z += 0.16) icube(b, [bx + 0.03, z, fx - 0.02, z + 0.12], y0, y0 + room * 0.75, SPINES[Math.floor(rand() * SPINES.length)]);
+    return;
+  }
+  let z = za + 0.005;
+  const figAt = za + (zc - za) * (0.3 + (n % 3) * 0.2);
+  while (z < zc - 0.03) {
+    if (Math.abs(z - figAt) < 0.06) {
+      figure(b, (bx + fx) / 2, z + 0.05, y0, n % 3);
+      z += 0.11;
+      continue;
+    }
+    if (rand() < 0.12) {
+      // (a stack lying flat)
+      let sy = y0;
+      for (let k = 0; k < 3; k++) {
+        const t = 0.02 + rand() * 0.012;
+        icube(b, [bx + 0.02 + k * 0.008, z, fx - 0.02 - k * 0.006, z + 0.15 - k * 0.012], sy, sy + t, SPINES[Math.floor(rand() * SPINES.length)]);
+        sy += t;
+      }
+      z += 0.17;
+      continue;
+    }
+    // (a run of books standing, a brass bookend after it, or the last one leaning on it)
+    const run = 3 + Math.floor(rand() * 6);
+    for (let k = 0; k < run && z < zc - 0.03; k++) {
+      const [t, ht, dp] = [0.018 + rand() * 0.018, room * (0.6 + rand() * 0.3), 0.15 + rand() * 0.07];
+      icube(b, [fx - 0.015 - dp, z, fx - 0.015, z + t], y0, y0 + ht, SPINES[Math.floor(rand() * SPINES.length)]);
+      z += t + 0.002;
+    }
+    if (z > zc - 0.05) break;
+    if (rand() < 0.5) {
+      icube(b, [fx - 0.13, z + 0.002, fx - 0.03, z + 0.008], y0, y0 + room * 0.5, BRASS);
+      z += 0.02;
+    } else {
+      const g = new THREE.BoxGeometry(0.17, room * 0.75, 0.022).translate(0, room * 0.375, 0.011).rotateX(-0.35);
+      g.deleteAttribute('uv');
+      b.add(g.translate(fx - 0.1, y0, z + 0.01), paint(SPINES[Math.floor(rand() * SPINES.length)]));
+      z += 0.1;
+    }
+    z += 0.02 + rand() * 0.04;
+  }
+}
+
+/** One of his figures on a shelf (made up: no characters): a little robot, a round vinyl one, a tall one */
+function figure(b: Batch, x: number, z: number, y: number, kind: number) {
+  const add = (g: THREE.BufferGeometry, hex: string) => {
+    g.deleteAttribute('uv');
+    b.add(g.translate(x, y, z), paint(hex));
+  };
+  if (kind === 0) {
+    add(new THREE.BoxGeometry(0.05, 0.06, 0.04).translate(0, 0.03, 0), '#8a8d96');
+    add(new THREE.BoxGeometry(0.04, 0.035, 0.035).translate(0, 0.08, 0), '#8a8d96');
+    add(new THREE.BoxGeometry(0.006, 0.008, 0.024).translate(0.018, 0.085, 0), PAL.cyan);
+    add(new THREE.CylinderGeometry(0.002, 0.002, 0.03, 4).translate(0, 0.11, 0), INK);
+    add(new THREE.SphereGeometry(0.006, 5, 3).translate(0, 0.125, 0), PAL.magenta);
+  } else if (kind === 1) {
+    add(new THREE.CylinderGeometry(0.022, 0.028, 0.05, 10).translate(0, 0.025, 0), PAL.magenta);
+    add(new THREE.SphereGeometry(0.032, 10, 8).translate(0, 0.078, 0), PAL.magenta);
+    for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.006, 5, 3).translate(0.028, 0.082, s * 0.012), INK);
+  } else {
+    add(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 8).translate(0, 0.045, 0), BRASS);
+    add(new THREE.SphereGeometry(0.022, 8, 6).translate(0, 0.11, 0), BRASS);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 10).translate(0, 0.004, 0), INK);
+  }
+}
+
+/**
+ * A slab with its edges rounded (a worktop, a table's top): its middle a box, a rounded bolster along each edge and a
+ * ball at each corner; `back` leaves one side square (against a wall: 'n' rounds only the front, the north edge)
+ */
+function roundSlab(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, y1: number, hex: string, low: boolean, front?: 'n') {
+  const r = (y1 - y0) / 2;
+  const ym = y0 + r;
+  if (front === 'n') {
+    icube(b, [x0, z0 + r, x1, z1], y0, y1, hex);
+    bolster(b, 'x', x0, x1, z0 + r, ym, r, hex, low);
+    return;
+  }
+  icube(b, [x0 + r, z0 + r, x1 - r, z1 - r], y0, y1, hex);
+  for (const z of [z0 + r, z1 - r]) bolster(b, 'x', x0 + r, x1 - r, z, ym, r, hex, low);
+  for (const x of [x0 + r, x1 - r]) bolster(b, 'z', z0 + r, z1 - r, x, ym, r, hex, low);
+  for (const x of [x0 + r, x1 - r]) for (const z of [z0 + r, z1 - r]) b.add(new THREE.SphereGeometry(r, low ? 6 : 10, low ? 4 : 6).translate(x, ym, z), paint(hex));
+}
+
+/** Veins through a marble top: `n` wandering lines across `r` at y, from a seed (the same each time) */
+function veins(b: Batch, [x0, z0, x1, z1]: Rect, y: number, n: number, seed: number) {
+  const rand = rng(seed);
+  for (let k = 0; k < n; k++) {
+    let [px, pz] = [x0 + rand() * (x1 - x0), z0];
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      const [qx, qz] = [Math.min(x1, Math.max(x0, px + (rand() - 0.5) * (x1 - x0) * 0.35)), z0 + ((i + 1) / steps) * (z1 - z0)];
+      const len = Math.hypot(qx - px, qz - pz);
+      const g = new THREE.PlaneGeometry(0.005 + rand() * 0.004, len).rotateX(-Math.PI / 2).rotateY(Math.atan2(qx - px, qz - pz));
+      g.deleteAttribute('uv');
+      b.add(g.translate((px + qx) / 2, y, (pz + qz) / 2), paint(VEIN));
+      [px, pz] = [qx, qz];
+    }
+  }
+}
+
+/** The grain down a run of walnut doors facing north ('n', -z) or south ('s', +z) at z: fine streaks, from a seed */
+function doorGrain(b: Batch, x0: number, x1: number, z: number, way: 'n' | 's', y0: number, y1: number, seed: number) {
+  const rand = rng(seed);
+  for (let x = x0; x < x1; x += 0.025 + rand() * 0.03) {
+    const len = (y1 - y0) * (0.35 + rand() * 0.6);
+    const ya = y0 + rand() * (y1 - y0 - len);
+    sheet(b, 0.004, len, 0, way === 'n' ? Math.PI : 0, x, ya + len / 2, z + (way === 'n' ? -0.001 : 0.001), paint(rand() > 0.5 ? GRAIN_DARK : WOOD_DARK));
+  }
+}
+
+/** The floor's boards: their ends staggered row by row, streaks of grain along them (clear of the rug and the well) */
+function floorGrain(b: Batch, x0: number, z0: number, x1: number, z1: number, y: number) {
+  const rand = rng(7);
+  const [wx0, , , wz1] = STAIR.well;
+  const t = FURNITURE.find((f) => f.kind === 'table')!.rect;
+  const so = FURNITURE.find((f) => f.kind === 'sofa')!.rect;
+  const rug: Rect = [t[0] - 0.62, t[1] - 0.8, so[0] + 0.03, t[3] + 0.6];
+  const clear = (a: number, c: number, za: number, zc: number) => !(c > rug[0] && a < rug[2] && zc > rug[1] && za < rug[3]) && !(c > wx0 && za < wz1);
+  for (let r = 0, z = z0; z < z1 - 0.05; r++, z += 0.3) {
+    const zb = Math.min(z1, z + 0.3);
+    for (let x = x0 + ((r * 0.73) % 1.2); x < x1; x += 1.2) if (clear(x - 0.003, x + 0.003, z + 0.008, zb - 0.008)) iflat(b, [x - 0.003, z + 0.008, x + 0.003, zb - 0.008], y, BOARD_LINE);
+    for (let k = 0; k < 14; k++) {
+      const len = 0.2 + rand() * 0.5;
+      const a = x0 + rand() * (x1 - x0 - len);
+      const zz = z + 0.04 + rand() * 0.22;
+      if (clear(a, a + len, zz, zz + 0.004)) iflat(b, [a, zz, a + len, zz + 0.004], y, rand() > 0.5 ? GRAIN_DARK : GRAIN_LIGHT);
+    }
+  }
+}
+
+/** A wall clock on the back wall at x, its face at y: a black rim, a plain cream face (marks, no numbers), brass hands */
+function clock(b: Batch, x: number, wz: number, y: number, low: boolean) {
+  b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.025, low ? 10 : 20).rotateX(Math.PI / 2).translate(x, y, wz - 0.0185), paint(INK));
+  b.add(new THREE.CircleGeometry(0.095, low ? 10 : 20).rotateY(Math.PI).translate(x, y, wz - 0.032), paint(CREAM));
+  if (low) return;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    b.add(new THREE.PlaneGeometry(0.006, k % 3 === 0 ? 0.02 : 0.01).translate(0, 0.08, 0).rotateZ(a).rotateY(Math.PI).translate(x, y, wz - 0.034), paint(INK));
+  }
+  for (const [len, a] of [[0.06, 0.9], [0.08, -2.1]]) b.add(new THREE.PlaneGeometry(0.008, len).translate(0, len / 2, 0).rotateZ(a).rotateY(Math.PI).translate(x, y, wz - 0.036), paint(BRASS));
+}
+
+/**
+ * A soft cushion: a box `w` deep (along x, or z if `along` is 'x' turned) and `l` long, from y0 to y1, its middle at x,
+ * z, leaning by `lean` (its top back), its faces puffed out and its corners pulled in, as a stuffed one's are
+ */
+function softBox(b: Batch, x: number, z: number, w: number, l: number, y0: number, y1: number, lean: number, hex: string, along: 'z' | 'x' = 'z', leanX = 0) {
+  const h = y1 - y0;
+  const g = new THREE.BoxGeometry(w, h, l, 2, 2, 2);
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const [px, py, pz] = [p.getX(i) / (w / 2), p.getY(i) / (h / 2), p.getZ(i) / (l / 2)];
+    // (the middle of each broad face out, the corners in: by a stuffed cushion's amount, whatever its size)
+    const edge = Math.abs(px) + Math.abs(py) + Math.abs(pz);
+    const puff = Math.min(0.015, w * 0.15);
+    if (edge < 1.5) p.setX(i, p.getX(i) + Math.sign(px) * puff);
+    else if (edge > 2.5) p.setXYZ(i, p.getX(i) - Math.sign(px) * puff, p.getY(i) - Math.sign(py) * Math.min(puff, h * 0.15), p.getZ(i) - Math.sign(pz) * puff * 0.6);
+  }
+  g.deleteAttribute('uv');
+  g.computeVertexNormals();
+  g.rotateZ(lean);
+  if (along === 'x') g.rotateY(Math.PI / 2).rotateX(leanX);
+  b.add(g.translate(x, (y0 + y1) / 2, z), paint(hex));
+}
+
+/**
+ * A throw over a sofa's arm or seat, from a0 to a1 along x: over its top from z `c0` to `c1` at y `top`, then down
+ * over the side at c0 to `hem`, a few folds along it and its fringe at the hem
+ */
+function throwOver(b: Batch, a0: number, a1: number, c0: number, c1: number, top: number, hem: number, _side: 'z', hex: string, low: boolean) {
+  icube(b, [a0, c0 - 0.008, a1, c1 - 0.02], top, top + 0.012, hex);
+  icube(b, [a0, c0 - 0.016, a1, c0 - 0.006], hem, top + 0.012, hex);
+  if (low) return;
+  const fold = new THREE.Color(hex).multiplyScalar(0.8).getStyle();
+  for (const u of [0.3, 0.62, 0.85]) icube(b, [a0 + (a1 - a0) * u - 0.006, c0 - 0.021, a0 + (a1 - a0) * u + 0.006, c0 - 0.012], hem + 0.01, top, fold);
+  for (let x = a0 + 0.012; x < a1 - 0.006; x += 0.024) icube(b, [x - 0.003, c0 - 0.014, x + 0.003, c0 - 0.008], hem - 0.03, hem, hex);
+  // (its knit: ribs down the hanging side, rows across it, ribs along its top)
+  const rib = new THREE.Color(hex).multiplyScalar(1.12).getStyle();
+  for (let x = a0 + 0.02; x < a1 - 0.01; x += 0.03) {
+    icube(b, [x - 0.004, c0 - 0.02, x + 0.004, c0 - 0.017], hem + 0.004, top + 0.006, rib);
+    iflat(b, [x - 0.004, c0, x + 0.004, c1 - 0.025], top + 0.016, rib);
+  }
+  for (let yy = hem + 0.025; yy < top - 0.01; yy += 0.03) icube(b, [a0 + 0.002, c0 - 0.019, a1 - 0.002, c0 - 0.0175], yy, yy + 0.004, fold);
+}
+
+/** A book lying flat on y in `r`, `t` thick: its covers, its pages' edges pale between them; returns its top */
+function book(b: Batch, [x0, z0, x1, z1]: Rect, y: number, t: number, hex: string, low: boolean) {
+  if (low) {
+    icube(b, [x0, z0, x1, z1], y, y + t, hex);
+    return y + t;
+  }
+  const c = 0.004;
+  icube(b, [x0, z0, x1, z1], y, y + c, hex);
+  icube(b, [x0 + 0.004, z0 + 0.004, x1 - 0.006, z1 - 0.004], y + c, y + t - c, PRINT_PAPER);
+  icube(b, [x1 - 0.008, z0, x1, z1], y + c, y + t - c, hex);
+  icube(b, [x0, z0, x1, z1], y + t - c, y + t, hex);
+  return y + t;
+}
+
+/** A rounded bolster along x (from a to c, at z `m`) or along z (from a to c, at x `m`), its middle at y */
+function bolster(b: Batch, along: 'x' | 'z', a: number, c: number, m: number, y: number, r: number, hex: string, low: boolean) {
+  const g = new THREE.CylinderGeometry(r, r, c - a, low ? 6 : 12);
+  g.deleteAttribute('uv');
+  if (along === 'x') b.add(g.rotateZ(Math.PI / 2).translate((a + c) / 2, y, m), paint(hex));
+  else b.add(g.rotateX(Math.PI / 2).translate(m, y, (a + c) / 2), paint(hex));
+}
+
+/** A curved shell (a stool's back): an arc of a tube r round x, z from `t0` round by `len`, y0 to y1, both its faces */
+function shell(b: Batch, x: number, z: number, r: number, y0: number, y1: number, t0: number, len: number, hex: string, n: number) {
+  const g = new THREE.CylinderGeometry(r, r, y1 - y0, n, 1, true, t0, len);
+  g.deleteAttribute('uv');
+  b.add(g.clone().translate(x, (y0 + y1) / 2, z), paint(hex));
+  // (its inside: the same arc a little in, turned inside out)
+  const inner = new THREE.CylinderGeometry(r - 0.012, r - 0.012, y1 - y0, n, 1, true, t0, len);
+  inner.deleteAttribute('uv');
+  const idx = inner.getIndex()!;
+  for (let i = 0; i < idx.count; i += 3) {
+    const t = idx.getX(i);
+    idx.setX(i, idx.getX(i + 1));
+    idx.setX(i + 1, t);
+  }
+  b.add(inner.translate(x, (y0 + y1) / 2, z), paint(hex, SIDE_X));
+}
+
+/** A magazine lying on y, turned by `ry`: its cover in `hex`, a block of colour on it (made up, no words) */
+function magazine(b: Batch, x: number, z: number, y: number, ry: number, hex: string, block: string) {
+  b.add(new THREE.BoxGeometry(0.12, 0.005, 0.16).rotateY(ry).translate(x, y + 0.0035, z), paint(hex));
+  b.add(new THREE.BoxGeometry(0.08, 0.002, 0.07).translate(0, 0, -0.03).rotateY(ry).translate(x, y + 0.007, z), paint(block));
+}
+
+/** His game pad lying on y, turned by `ry`: its body, its grips, two sticks */
+function pad(b: Batch, x: number, z: number, y: number, ry: number) {
+  const add = (g: THREE.BufferGeometry, hex: string) => {
+    g.deleteAttribute('uv');
+    b.add(g.rotateY(ry).translate(x, y, z), paint(hex));
+  };
+  add(new THREE.BoxGeometry(0.1, 0.018, 0.045).translate(0, 0.012, 0), INK);
+  for (const s of [-1, 1]) {
+    add(new THREE.SphereGeometry(0.026, 8, 5).scale(1, 0.55, 1.1).translate(s * 0.05, 0.014, 0.012), INK);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(s * 0.022, 0.026, -0.005), '#33313b');
+  }
+}
+
+/** A candle on y, `h` tall, its flame lit (a small warm glow) */
+function candle(b: Batch, x: number, z: number, y: number, h: number, low: boolean) {
+  drum(b, x, z, 0.022, 0.022, y, y + h, CREAM, low ? 6 : 10);
+  b.add(new THREE.SphereGeometry(0.008, 5, 4).scale(1, 1.8, 1).translate(x, y + h + 0.014, z), glow(PAL.warm));
+}
+
 /** One thing in the room, by its kind */
 function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
   const [x0, z0, x1, z1] = rect;
@@ -1729,49 +2079,97 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // arm at its north end (the chaise turns its south end), on a dark plinth; cushions in cognac and cream
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
-    icube(b, [x0, z0, x1 - B, z1], S + 0.06, S + SOFA_CUSHION, SOFA);
-    icube(b, [x1 - B, z0, x1, z1], S + 0.06, S + h, SOFA);
-    icube(b, [x0, z0, x1 - B, z0 + 0.13], S + 0.06, S + SOFA_CUSHION + 0.1, SOFA);
+    icube(b, [x0, z0, x1 - B, z1], S + 0.06, S + SOFA_CUSHION - 0.05, SOFA);
+    icube(b, [x1 - B, z0, x1, z1], S + 0.06, S + h - B / 2, SOFA);
+    bolster(b, 'z', z0, z1, x1 - B / 2, S + h - B / 2, B / 2, SOFA, low);
+    // (its arm rounded over the top, a bolster along it; the seat in three stuffed cushions)
+    icube(b, [x0, z0, x1 - B, z0 + 0.13], S + 0.06, S + SOFA_CUSHION + 0.035, SOFA);
+    bolster(b, 'x', x0, x1 - B, z0 + 0.065, S + SOFA_CUSHION + 0.035, 0.065, SOFA, low);
+    for (let k = 0; k < 3; k++) {
+      const [ca, cc] = [z0 + 0.13 + ((z1 - z0 - 0.13) * k) / 3 + 0.005, z0 + 0.13 + ((z1 - z0 - 0.13) * (k + 1)) / 3 - 0.005];
+      softBox(b, (x0 + x1 - B) / 2 + 0.005, (ca + cc) / 2, x1 - B - x0 - 0.03, cc - ca, S + SOFA_CUSHION - 0.06, S + SOFA_CUSHION, 0, SOFA);
+    }
     b.detail(() => {
-      // (the seat's cushions split in three, fine dark lines between them)
-      for (let k = 1; k < 3; k++) {
-        const z = z0 + 0.13 + ((z1 - z0 - 0.13) * k) / 3;
-        icube(b, [x0 + 0.02, z - 0.004, x1 - B, z + 0.004], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.003, INK);
+      // (magazines and his pad left on the seat, clear of where he sits)
+      if (!low) {
+        magazine(b, x0 + 0.24, z1 - 0.42, S + SOFA_CUSHION, 0.35, CREAM, PAL.magenta);
+        magazine(b, x0 + 0.3, z1 - 0.36, S + SOFA_CUSHION + 0.007, -0.2, INK, COGNAC);
+        pad(b, x0 + 0.26, z0 + 0.45, S + SOFA_CUSHION, 0.5);
+      }
+      // (the back's three cushions, leaning on it; the scatter cushions in front of them)
+      const bz0 = z0 + 0.13;
+      for (let k = 0; k < 3; k++) {
+        const [ca, cc] = [bz0 + ((z1 - bz0) * k) / 3 + 0.006, bz0 + ((z1 - bz0) * (k + 1)) / 3 - 0.006];
+        softBox(b, x1 - B - 0.045, (ca + cc) / 2, 0.08, cc - ca, S + SOFA_CUSHION + 0.004, S + h - 0.015, -0.14, SOFA);
+        if (!low) rod(b, V(x1 - B - 0.03, S + h - 0.012, ca + 0.03), V(x1 - B - 0.03, S + h - 0.012, cc - 0.03), 0.006, paint(SOFA_PIPING));
       }
       for (const [z, hex] of [[z0 + 0.35, COGNAC], [z0 + 0.72, CREAM], [z1 - 0.55, COGNAC]] as [number, string][])
-        icube(b, [x1 - B - 0.1, z - 0.16, x1 - B, z + 0.16], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.18, hex);
+        softBox(b, x1 - B - 0.13, z, 0.07, 0.3, S + SOFA_CUSHION + 0.004, S + SOFA_CUSHION + 0.17, -0.25, hex);
+      // (a grey knit throw over the arm, hanging down its outside, its fringe at the hem)
+      throwOver(b, x0 + 0.16, x0 + 0.46, z0, z0 + 0.13, S + SOFA_CUSHION + 0.1, S + 0.1, 'z', THROW_KNIT, low);
     });
   } else if (kind === 'chaise') {
     // The chaise at the run's south end, reaching toward the media wall: its back along the south side, an arm at its
     // west end, a cream throw over it
     const B = 0.2;
     icube(b, [x0, z0, x1, z1], y, S + 0.06, INK);
-    icube(b, [x0, z0, x1, z1 - B], S + 0.06, S + SOFA_CUSHION, SOFA);
-    icube(b, [x0, z1 - B, x1, z1], S + 0.06, S + h, SOFA);
-    icube(b, [x0, z0, x0 + 0.13, z1 - B], S + 0.06, S + SOFA_CUSHION + 0.1, SOFA);
-    b.detail(() => icube(b, [x0 + 0.25, z0 + 0.02, x0 + 0.55, z1 - B], S + SOFA_CUSHION, S + SOFA_CUSHION + 0.012, CREAM));
+    icube(b, [x0, z0, x1, z1 - B], S + 0.06, S + SOFA_CUSHION - 0.05, SOFA);
+    icube(b, [x0, z1 - B, x1, z1], S + 0.06, S + h - B / 2, SOFA);
+    bolster(b, 'x', x0, x1, z1 - B / 2, S + h - B / 2, B / 2, SOFA, low);
+    icube(b, [x0, z0, x0 + 0.13, z1 - B], S + 0.06, S + SOFA_CUSHION + 0.035, SOFA);
+    bolster(b, 'z', z0, z1 - B, x0 + 0.065, S + SOFA_CUSHION + 0.035, 0.065, SOFA, low);
+    softBox(b, (x0 + 0.13 + x1) / 2, (z0 + z1 - B) / 2 + 0.005, z1 - B - z0 - 0.03, x1 - x0 - 0.135, S + SOFA_CUSHION - 0.06, S + SOFA_CUSHION, 0, SOFA, 'x');
+    b.detail(() => {
+      // (the cream throw over its seat, down over its front; his slippers by it)
+      throwOver(b, x0 + 0.25, x0 + 0.55, z0 - 0.02, z1 - B, S + SOFA_CUSHION, S + 0.09, 'z', CREAM, low);
+      if (!low) for (const dz of [0, 0.075]) shoe(b, 'slide', THROW_KNIT, CREAM, x0 + 0.72, OVER + 0.004, z0 - 0.16 - dz, low);
+      softBox(b, x1 - 0.2, z1 - B - 0.045, 0.3, 0.08, S + SOFA_CUSHION + 0.004, S + SOFA_CUSHION + 0.17, 0, COGNAC, 'x', 0.2);
+    });
   } else if (kind === 'armchair') {
     // A cognac leather armchair under the front window, turned to the room: its back to the window, arms, brass feet
-    icube(b, [x0 + 0.08, z0 + 0.16, x1 - 0.08, z1], S + 0.07, S + 0.24, COGNAC);
-    icube(b, [x0, z0, x1, z0 + 0.16], S + 0.07, S + h, COGNAC);
-    for (const xa of [x0, x1 - 0.08]) icube(b, [xa, z0, xa + 0.08, z1], S + 0.07, S + 0.33, COGNAC);
+    icube(b, [x0 + 0.08, z0 + 0.16, x1 - 0.08, z1], S + 0.07, S + 0.19, COGNAC);
+    softBox(b, (x0 + x1) / 2, (z0 + 0.16 + z1) / 2, z1 - z0 - 0.17, x1 - x0 - 0.17, S + 0.18, S + 0.24, 0, COGNAC, 'x');
+    icube(b, [x0, z0, x1, z0 + 0.16], S + 0.07, S + h - 0.06, COGNAC);
+    bolster(b, 'x', x0, x1, z0 + 0.08, S + h - 0.06, 0.06, COGNAC, low);
+    for (const xa of [x0, x1 - 0.08]) {
+      icube(b, [xa, z0, xa + 0.08, z1], S + 0.07, S + 0.29, COGNAC);
+      bolster(b, 'z', z0, z1, xa + 0.04, S + 0.29, 0.04, COGNAC, low);
+    }
     for (const [fx, fz] of [[x0 + 0.04, z0 + 0.04], [x1 - 0.04, z0 + 0.04], [x0 + 0.04, z1 - 0.04], [x1 - 0.04, z1 - 0.04]]) drum(b, fx, fz, 0.018, 0.012, S + 0.006, S + 0.07, BRASS, 5);
-    b.detail(() => icube(b, [x0 + 0.2, z0 + 0.16, x1 - 0.2, z0 + 0.25], S + 0.24, S + 0.4, CREAM));
-  } else if (kind === 'table') {
-    // The coffee table: a black marble top, pale veins across it, on a brass-edged plinth set back; a tray and a book
-    icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
-    icube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1], y, S + h - 0.04, INK);
     b.detail(() => {
-      // (a hair proud of the plinth's front, not in its face: flush, the two flickered)
-      icube(b, [x0 + 0.1, z0 + 0.095, x1 - 0.1, z0 + 0.105], y, S + h - 0.04, BRASS);
+      softBox(b, (x0 + x1) / 2, z0 + 0.21, 0.09, x1 - x0 - 0.4, S + 0.245, S + 0.4, 0, CREAM, 'x', -0.15);
+      if (low) return;
+      // (its back channelled, the seat's front piped, the arms' tops piped)
+      for (let k = 1; k < 5; k++) icube(b, [x0 + ((x1 - x0) * k) / 5 - 0.003, z0 + 0.16, x0 + ((x1 - x0) * k) / 5 + 0.003, z0 + 0.166], S + 0.25, S + h - 0.02, LEATHER_SEAM);
+    });
+  } else if (kind === 'table') {
+    // The coffee table: a black marble top, its edges rounded, pale veins across it, on a plinth set back
+    roundSlab(b, rect, S + h - 0.04, S + h, MARBLE, low);
+    // (on a thick plinth, fluted all round, a brass band at its foot)
+    const T = 0.07;
+    icube(b, [x0 + T - 0.005, z0 + T - 0.005, x1 - T + 0.005, z1 - T + 0.005], y, y + 0.02, BRASS);
+    icube(b, [x0 + T, z0 + T, x1 - T, z1 - T], y + 0.02, S + h - 0.04, INK);
+    b.detail(() => {
+      if (!low) {
+        const [fy0, fy1] = [y + 0.026, S + h - 0.046];
+        for (let x = x0 + T + 0.02; x < x1 - T - 0.01; x += 0.035) for (const z of [z0 + T, z1 - T]) rod(b, V(x, fy0, z), V(x, fy1, z), 0.01, paint(FLUTE));
+        for (let z = z0 + T + 0.02; z < z1 - T - 0.01; z += 0.035) for (const x of [x0 + T, x1 - T]) rod(b, V(x, fy0, z), V(x, fy1, z), 0.01, paint(FLUTE));
+      }
       for (const [a, c] of [[0.1, 0.55], [0.35, 0.95], [0.6, 0.8]]) {
         const g = new THREE.PlaneGeometry(0.008, Math.hypot(x1 - x0, (z1 - z0) * (c - a)) * 0.9).rotateX(-Math.PI / 2).rotateY(Math.atan2(x1 - x0, (z1 - z0) * (c - a)));
         g.deleteAttribute('uv');
         b.add(g.translate((x0 + x1) / 2, S + h + 0.005, z0 + ((a + c) / 2) * (z1 - z0)), paint(VEIN));
       }
       icube(b, [x0 + 0.15, z0 + 0.2, x0 + 0.4, z0 + 0.5], S + h, S + h + 0.012, BRASS);
-      icube(b, [x1 - 0.35, z1 - 0.4, x1 - 0.12, z1 - 0.12], S + h, S + h + 0.03, CREAM);
-      icube(b, [x0 + 0.22, z0 + 0.28, x0 + 0.32, z0 + 0.34], S + h + 0.012, S + h + 0.03, INK);
+      // (a stack of his books, a brass sphere on them; on the tray two candles, lit, and the remote)
+      let by = S + h;
+      for (const [k, hex] of [[0, CREAM], [1, COGNAC], [2, INK]] as [number, string][]) {
+        const i = k * 0.02;
+        by = book(b, [x1 - 0.35 + i, z1 - 0.4 + i * 1.5, x1 - 0.12 - i, z1 - 0.12 - i * 0.5], by, 0.026 - k * 0.004, hex, low);
+      }
+      b.add(new THREE.SphereGeometry(0.03, low ? 6 : 10, low ? 4 : 6).translate(x1 - 0.24, by + 0.03, z1 - 0.26), paint(BRASS));
+      icube(b, [x0 + 0.22, z0 + 0.24, x0 + 0.26, z0 + 0.36], S + h + 0.012, S + h + 0.022, INK);
+      for (const [cx, cz, ch] of [[x0 + 0.33, z0 + 0.42, 0.06], [x0 + 0.24, z0 + 0.44, 0.035]]) candle(b, cx, cz, S + h + 0.012, ch, low);
     });
   } else if (kind === 'media') {
     media(b, rect, low);
@@ -1783,6 +2181,35 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       icube(b, [x0 + 0.026, z0 + 0.03, x1, z1 - 0.03], S + sy - 0.025, S + sy, WOOD_DARK);
       b.detail(() => icube(b, [x0 + 0.03, z0 + 0.06, x0 + 0.05, z1 - 0.06], S + sy - 0.035, S + sy - 0.025, '#ffd58a'));
     }
+  } else if (kind === 'side') {
+    // A round walnut side table at the sofa's arm on a brass stem and a marble foot, a table lamp on it (a brass base,
+    // a cream shade, the bulb's glow under it) and a coaster
+    const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    drum(b, mx, mz, 0.1, 0.11, y, S + 0.03, MARBLE, low ? 8 : 14);
+    drum(b, mx, mz, 0.014, 0.014, S + 0.03, S + h - 0.025, BRASS, 6);
+    drum(b, mx, mz, 0.145, 0.145, S + h - 0.025, S + h, WOOD, low ? 10 : 18);
+    const lz = mz - 0.04;
+    drum(b, mx, lz, 0.03, 0.04, S + h, S + h + 0.025, BRASS, low ? 6 : 10);
+    drum(b, mx, lz, 0.006, 0.006, S + h + 0.025, S + h + 0.17, BRASS, 5);
+    const shade = new THREE.CylinderGeometry(0.055, 0.075, 0.09, low ? 8 : 14, 1, true);
+    shade.deleteAttribute('uv');
+    b.add(shade.clone().translate(mx, S + h + 0.2, lz), paint(CREAM));
+    b.add(shade.scale(-1, 1, 1).translate(mx, S + h + 0.2, lz), paint(CREAM, 0.8));
+    b.detail(() => {
+      b.add(new THREE.SphereGeometry(0.02, 6, 4).translate(mx, S + h + 0.175, lz), glow(PAL.warm));
+      if (!low) drum(b, mx + 0.06, mz + 0.07, 0.03, 0.03, S + h, S + h + 0.006, COGNAC, 10);
+    });
+  } else if (kind === 'basket') {
+    // A woven basket by the chaise's arm, its weave in bands, two blankets rolled in it and one over its rim
+    const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    const r = Math.min(x1 - x0, z1 - z0) / 2 - 0.005;
+    drum(b, mx, mz, r, r * 0.88, y, S + h - 0.03, WICKER, low ? 10 : 16);
+    b.detail(() => {
+      if (!low) for (let k = 1; k < 5; k++) b.add(new THREE.TorusGeometry(r * (0.88 + (0.12 * k) / 5) + 0.002, 0.005, 3, 16).rotateX(Math.PI / 2).translate(mx, y + ((S + h - 0.03 - y) * k) / 5, mz), paint(WICKER_DARK));
+      b.add(new THREE.TorusGeometry(r + 0.002, 0.01, 4, low ? 10 : 16).rotateX(Math.PI / 2).translate(mx, S + h - 0.03, mz), paint(WICKER_DARK));
+      for (const [dx, hex] of [[-0.045, CREAM], [0.045, THROW_KNIT]] as [number, string][]) b.add(new THREE.CylinderGeometry(0.05, 0.05, r * 1.7, low ? 8 : 12).rotateX(Math.PI / 2).translate(mx + dx, S + h - 0.02, mz), paint(hex));
+      icube(b, [mx - 0.08, mz + r - 0.03, mx + 0.06, mz + r + 0.012], S + 0.08, S + h - 0.02, COGNAC);
+    });
   } else if (kind === 'lamp') {
     // A brass arc lamp: a marble foot by the armchair, its pole up and arcing out over the coffee table's corner, a
     // brass dome hung at its end with the bulb's glow under it
@@ -1812,8 +2239,15 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // The run along the back wall (docs/interior-plan.md Phase 2): walnut doors, a black marble top, the sink under the
     // window with its brass tap, a board and a bowl, the doors' brass pulls
     icube(b, [x0, z0 + 0.04, x1, z1], y, S + h - 0.04, WOOD);
-    icube(b, [x0, z0, x1, z1], S + h - 0.04, S + h, MARBLE);
+    roundSlab(b, rect, S + h - 0.04, S + h, MARBLE, low, 'n');
     icube(b, [x0, z0 + 0.06, x1, z1], y, S + 0.05, INK);
+    b.detail(() => {
+      // (its doors' grain, its front corners rounded, veins through the marble)
+      if (low) return;
+      doorGrain(b, x0 + 0.02, x1 - 0.02, z0 + 0.036, 'n', S + 0.07, S + h - 0.06, 11);
+      for (const x of [x0 + 0.012, x1 - 0.012]) drum(b, x, z0 + 0.052, 0.014, 0.014, S + 0.05, S + h - 0.04, WOOD, 6);
+      veins(b, [x0 + 0.02, z0 + 0.04, x1 - 0.02, z1 - 0.02], S + h + 0.004, 5, 23);
+    });
     const sx = (ROOM_WINDOWS[2].x0 + ROOM_WINDOWS[2].x1) / 2;
     icube(b, [sx - 0.3, z0 + 0.12, sx + 0.3, z1 - 0.12], S + h, S + h + 0.004, STEEL);
     rod(b, V(sx, S + h, z1 - 0.08), V(sx, S + h + 0.22, z1 - 0.08), 0.009, paint(BRASS));
@@ -1823,6 +2257,47 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       for (let x = x0 + 0.55; x < x1 - 0.2; x += 0.55) icube(b, [x - 0.004, z0 + 0.034, x + 0.004, z0 + 0.04], S + 0.07, S + h - 0.05, WOOD_DARK);
       icube(b, [x1 - 0.7, z0 + 0.15, x1 - 0.35, z1 - 0.12], S + h, S + h + 0.015, WOOD);
       drum(b, x0 + 0.45, z0 + 0.32, 0.1, 0.07, S + h, S + h + 0.05, CREAM, low ? 8 : 12);
+      // (the sink's two bowls sunk in the steel, the tap's foot and lever, its spout turned down)
+      for (const [a, c] of [[sx - 0.27, sx - 0.03], [sx + 0.03, sx + 0.27]]) iflat(b, [a, z0 + 0.16, c, z1 - 0.16], S + h + 0.009, SINK_BOWL);
+      drum(b, sx, z1 - 0.08, 0.018, 0.022, S + h, S + h + 0.03, BRASS, low ? 6 : 10);
+      rod(b, V(sx, S + h + 0.17, z0 + 0.3), V(sx, S + h + 0.13, z0 + 0.3), 0.008, paint(BRASS));
+      if (low) return;
+      rod(b, V(sx + 0.02, S + h + 0.06, z1 - 0.08), V(sx + 0.075, S + h + 0.085, z1 - 0.08), 0.005, paint(BRASS));
+      drum(b, sx + 0.38, z1 - 0.1, 0.018, 0.02, S + h, S + h + 0.07, CREAM, 8);
+      rod(b, V(sx + 0.38, S + h + 0.07, z1 - 0.1), V(sx + 0.38, S + h + 0.09, z1 - 0.13), 0.004, paint(BRASS));
+      // (the kettle by the board, black with a brass handle; the knife block at the run's end)
+      const kx = x1 - 0.95;
+      if (Math.abs(kx - sx) > 0.45) {
+        drum(b, kx, z0 + 0.3, 0.05, 0.065, S + h, S + h + 0.1, INK, 12);
+        drum(b, kx, z0 + 0.3, 0.025, 0.05, S + h + 0.1, S + h + 0.115, INK, 12);
+        rod(b, V(kx - 0.045, S + h + 0.115, z0 + 0.3), V(kx + 0.045, S + h + 0.115, z0 + 0.3), 0.006, paint(BRASS));
+        rod(b, V(kx + 0.05, S + h + 0.06, z0 + 0.3), V(kx + 0.09, S + h + 0.09, z0 + 0.3), 0.007, paint(INK));
+      }
+      const kb = x1 - 0.18;
+      icube(b, [kb - 0.05, z0 + 0.3, kb + 0.05, z1 - 0.12], S + h, S + h + 0.09, WOOD_DARK);
+      for (let k = 0; k < 4; k++) icube(b, [kb - 0.035 + k * 0.022, z0 + 0.33, kb - 0.027 + k * 0.022, z0 + 0.38], S + h + 0.09, S + h + 0.115, INK);
+      // (herbs in three pots by the sink, back from the curtains)
+      for (const [k, dx] of [-0.62, -0.5, -0.38].entries()) {
+        drum(b, sx + dx, z1 - 0.17, 0.032, 0.026, S + h, S + h + 0.055, TERRACOTTA, 10);
+        for (const [lx, ly, lz, r] of [[0, 0.085, 0, 0.034], [-0.018, 0.07, 0.012, 0.024], [0.02, 0.072, -0.01, 0.022]]) b.add(new THREE.SphereGeometry(r * (1 - k * 0.12), 6, 4).translate(sx + dx + lx, S + h + ly - k * 0.008, z1 - 0.17 + lz), paint(TREE.crowns[(k * 2) % TREE.crowns.length]));
+      }
+      // (his coffee machine past the sink: black, a steel drip tray, a cup under its spout, its water at the back)
+      const cx = sx + 0.7;
+      icube(b, [cx - 0.07, z1 - 0.34, cx + 0.07, z1 - 0.14], S + h, S + h + 0.03, INK);
+      icube(b, [cx - 0.07, z1 - 0.24, cx + 0.07, z1 - 0.14], S + h + 0.03, S + h + 0.18, INK);
+      icube(b, [cx - 0.07, z1 - 0.34, cx + 0.07, z1 - 0.24], S + h + 0.14, S + h + 0.18, INK);
+      icube(b, [cx - 0.06, z1 - 0.335, cx + 0.06, z1 - 0.25], S + h + 0.03, S + h + 0.036, STEEL);
+      drum(b, cx, z1 - 0.29, 0.012, 0.012, S + h + 0.12, S + h + 0.14, BRASS, 6);
+      drum(b, cx, z1 - 0.29, 0.024, 0.02, S + h + 0.036, S + h + 0.075, CREAM, 10);
+      icube(b, [cx - 0.05, z1 - 0.2, cx + 0.05, z1 - 0.16], S + h + 0.18, S + h + 0.186, BRASS);
+      // (a cookbook open on its stand by the crock, leaning back)
+      const open = (g: THREE.BufferGeometry, hex: string) => {
+        g.deleteAttribute('uv');
+        b.add(g.rotateX(0.32).translate(x0 + 0.78, S + h + 0.004, z1 - 0.22), paint(hex));
+      };
+      open(new THREE.BoxGeometry(0.24, 0.16, 0.008).translate(0, 0.085, 0.006), COGNAC);
+      for (const s of [-1, 1]) open(new THREE.BoxGeometry(0.11, 0.15, 0.008).rotateY(s * 0.12).translate(s * 0.057, 0.085, -0.002), PRINT_PAPER);
+      open(new THREE.BoxGeometry(0.2, 0.012, 0.03).translate(0, 0.006, -0.012), BRASS);
     });
     // The splashback (docs/house-plan.md Phase 5): the black marble up the back wall from the worktop, a strip under
     // the window and a panel past it to the run's end, pale veins across it
@@ -1834,18 +2309,50 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     if (wb < x1 - 0.02) icube(b, [wb + 0.006, bz - 0.014, x1, bz], S + h, S + 0.98, MARBLE);
     b.detail(() => {
       if (!low && wb < x1 - 0.1) for (const [a, c, ya, yc] of [[0.1, 0.8, 0.6, 0.9], [0.3, 0.9, 0.75, 0.62]]) rod(b, V(wb + a * (x1 - wb), S + ya, bz - 0.016), V(wb + c * (x1 - wb), S + yc, bz - 0.016), 0.003, paint(VEIN));
+      // (a brass rail across the panel, his utensils hung from it: a ladle, a slotted turner, a whisk)
+      if (low || wb > x1 - 0.2) return;
+      const ry = S + 0.8;
+      rod(b, V(wb + 0.03, ry, bz - 0.04), V(x1 - 0.03, ry, bz - 0.04), 0.006, paint(BRASS));
+      for (const ea of [wb + 0.03, x1 - 0.03]) rod(b, V(ea, ry, bz - 0.04), V(ea, ry, bz - 0.014), 0.005, paint(BRASS));
+      const n = 3;
+      for (let k = 0; k < n; k++) {
+        const ux = wb + ((x1 - wb) * (k + 0.75)) / (n + 0.5);
+        rod(b, V(ux, ry + 0.01, bz - 0.045), V(ux, ry - 0.18, bz - 0.045), 0.004, paint(k === 2 ? STEEL : INK));
+        if (k === 0) b.add(new THREE.SphereGeometry(0.025, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(ux, ry - 0.18, bz - 0.045), paint(STEEL));
+        else if (k === 1) icube(b, [ux - 0.022, bz - 0.05, ux + 0.022, bz - 0.042], ry - 0.25, ry - 0.18, INK);
+        else b.add(new THREE.SphereGeometry(0.022, 6, 6).scale(1, 1.8, 0.6).translate(ux, ry - 0.21, bz - 0.045), paint(STEEL));
+      }
     });
   } else if (kind === 'oven' || kind === 'fridge') {
     // The tall walnut units at the run's ends: the oven's (two ovens stacked, their black glass doors with brass
     // handles) and the fridge's (two doors, long brass pulls)
     icube(b, rect, y, S + h, WOOD);
     const f = z0 - 0.004;
+    b.detail(() => {
+      for (const x of [x0 + 0.014, x1 - 0.014]) drum(b, x, z0 + 0.012, 0.016, 0.016, y, S + h - 0.004, WOOD, 6);
+      if (!low && kind === 'fridge') doorGrain(b, x0 + 0.04, x1 - 0.04, f - 0.002, 'n', S + 0.06, S + h - 0.05, 31);
+    });
     if (kind === 'oven') {
       for (const [ya, yc] of [[0.42, 0.66], [0.7, 0.92]]) {
         icube(b, [x0 + 0.08, f, x1 - 0.08, z0 + 0.004], S + ya, S + yc, INK);
         icube(b, [x0 + 0.14, f - 0.02, x1 - 0.14, f - 0.004], S + yc - 0.035, S + yc - 0.02, BRASS);
+        // (each door's glass, the shelf's rack seen through it; a striped tea towel over the lower one's handle)
+        b.detail(() => {
+          if (ya < 0.5 && !low) {
+            icube(b, [x0 + 0.2, f - 0.03, x0 + 0.36, f - 0.022], S + 0.5, S + yc - 0.02, CREAM);
+            icube(b, [x0 + 0.2, f - 0.03, x0 + 0.36, f - 0.002], S + yc - 0.018, S + yc - 0.01, CREAM);
+            for (const sy of [0.53, 0.56]) icube(b, [x0 + 0.2, f - 0.0325, x0 + 0.36, f - 0.03], S + sy, S + sy + 0.01, '#b8322a');
+          }
+          icube(b, [x0 + 0.13, f - 0.005, x1 - 0.13, f], S + ya + 0.03, S + yc - 0.06, OVEN_GLASS);
+          if (!low) icube(b, [x0 + 0.15, f - 0.0075, x1 - 0.15, f - 0.005], S + (ya + yc) / 2 - 0.03, S + (ya + yc) / 2 - 0.025, STEEL);
+        });
       }
-      b.detail(() => b.add(new THREE.SphereGeometry(0.008, 4, 3).translate(x1 - 0.12, S + 0.95, f - 0.004), glow(PAL.warm)));
+      b.detail(() => {
+        // (the control strip over them: two brass knobs and the clock)
+        icube(b, [x0 + 0.08, f, x1 - 0.08, z0 + 0.004], S + 0.935, S + 0.975, INK);
+        for (const kx of [x0 + 0.18, x0 + 0.27]) b.add(new THREE.CylinderGeometry(0.014, 0.014, 0.014, low ? 6 : 10).rotateX(Math.PI / 2).translate(kx, S + 0.955, f - 0.007), paint(BRASS));
+        b.add(new THREE.SphereGeometry(0.008, 4, 3).translate(x1 - 0.12, S + 0.955, f - 0.004), glow(PAL.warm));
+      });
     } else {
       b.detail(() => {
         icube(b, [(x0 + x1) / 2 - 0.004, f - 0.002, (x0 + x1) / 2 + 0.004, z0], S + 0.06, S + h - 0.04, WOOD_DARK);
@@ -1856,11 +2363,16 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     // The island: a walnut base set back from the stools' side, a thick black marble top running down its ends, the
     // hob set in its kitchen side, the extractor hung over it from the ceiling (black, a brass band), two brass pendants
     icube(b, [x0 + 0.1, z0 + 0.16, x1 - 0.1, z1], y, S + h - 0.05, WOOD);
-    icube(b, [x0, z0, x1, z1], S + h - 0.05, S + h, MARBLE);
+    roundSlab(b, rect, S + h - 0.05, S + h, MARBLE, low);
+    b.detail(() => {
+      if (low) return;
+      veins(b, [x0 + 0.03, z0 + 0.03, x1 - 0.03, z1 - 0.03], S + h + 0.004, 4, 41);
+      doorGrain(b, x0 + 0.12, x1 - 0.12, z1 + 0.004, 's', S + 0.07, S + h - 0.07, 7);
+    });
     for (const xa of [x0, x1 - 0.05]) icube(b, [xa, z0, xa + 0.05, z1], y, S + h - 0.05, MARBLE);
     const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
     const hx = x0 + (x1 - x0) * 0.68;
-    icube(b, [hx - 0.3, z0 + 0.32, hx + 0.3, z1 - 0.06], S + h, S + h + 0.006, SCREEN);
+    icube(b, [hx - 0.3, z0 + HOB_Z[0], hx + 0.3, z0 + HOB_Z[1]], S + h, S + h + 0.006, SCREEN);
     icube(b, [hx - 0.32, z0 + 0.25, hx + 0.32, z1 + 0.02], S + 0.9, S + 1.0, INK);
     icube(b, [hx - 0.33, z0 + 0.24, hx + 0.33, z1 + 0.03], S + 0.9, S + 0.92, BRASS);
     icube(b, [hx - 0.08, mz - 0.04, hx + 0.08, mz + 0.12], S + 1.0, S + CEIL - 0.006, INK);
@@ -1868,9 +2380,46 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       // (its drawers on the kitchen side, their brass pulls: docs/house-plan.md Phase 5)
       for (let x = x0 + 0.1 + 0.5; x < x1 - 0.2; x += 0.5) icube(b, [x - 0.004, z1, x + 0.004, z1 + 0.006], y + 0.06, S + h - 0.06, WOOD_DARK);
       if (!low) for (let x = x0 + 0.35; x < x1 - 0.2; x += 0.5) icube(b, [x - 0.06, z1, x + 0.06, z1 + 0.012], S + h - 0.12, S + h - 0.11, BRASS);
-      for (const [dx, dz] of [[-0.15, 0.12], [0.15, 0.12], [-0.15, 0.34], [0.15, 0.34]]) b.add(new THREE.TorusGeometry(0.06, 0.008, 4, 10).rotateX(Math.PI / 2).translate(hx + dx, S + h + 0.008, z0 + 0.3 + dz), paint('#3a3942'));
+      // (its four rings in the glass, its touch controls along the kitchen side; a pan on one, a pot on another)
+      const [ra, rc] = [z0 + HOB_Z[0] + 0.085, z0 + HOB_Z[1] - 0.075];
+      for (const [dx, rz] of [[-0.15, ra], [0.15, ra], [-0.15, rc], [0.15, rc]]) b.add(new THREE.TorusGeometry(0.055, 0.006, 4, low ? 8 : 14).rotateX(Math.PI / 2).translate(hx + dx, S + h + 0.008, rz), paint('#3a3942'));
+      if (!low) for (let k = 0; k < 5; k++) b.add(new THREE.CircleGeometry(0.007, 6).rotateX(-Math.PI / 2).translate(hx - 0.1 + k * 0.05, S + h + 0.008, z0 + HOB_Z[1] - 0.018), paint('#cfc9bf'));
+      drum(b, hx - 0.15, ra, 0.06, 0.052, S + h + 0.007, S + h + 0.035, INK, low ? 8 : 14);
+      rod(b, V(hx - 0.21, S + h + 0.03, ra), V(hx - 0.36, S + h + 0.04, ra), 0.007, paint(INK));
+      drum(b, hx + 0.15, rc, 0.055, 0.055, S + h + 0.007, S + h + 0.075, STEEL, low ? 8 : 14);
+      drum(b, hx + 0.15, rc, 0.05, 0.057, S + h + 0.075, S + h + 0.083, STEEL, low ? 8 : 14);
+      if (!low) {
+        b.add(new THREE.SphereGeometry(0.01, 6, 4).translate(hx + 0.15, S + h + 0.088, rc), paint(BRASS));
+        for (const s of [-1, 1]) icube(b, [hx + 0.15 + s * 0.055 - (s > 0 ? 0 : 0.02), rc - 0.012, hx + 0.15 + s * 0.055 + (s > 0 ? 0.02 : 0), rc + 0.012], S + h + 0.06, S + h + 0.068, STEEL);
+      }
+      // (the extractor's filter and two warm lights under it)
+      sheet(b, 0.58, z1 - z0 - 0.3, Math.PI / 2, 0, hx, S + 0.899, (z0 + 0.25 + z1 + 0.02) / 2, paint('#3a3942'));
+      for (const dx of [-0.2, 0.2]) b.add(new THREE.CircleGeometry(0.02, 8).rotateX(Math.PI / 2).translate(hx + dx, S + 0.894, mz + 0.05), glow(PAL.warm));
       b.add(new THREE.BoxGeometry(x1 - x0 - 0.3, 0.012, 0.012).translate(mx, S + h - 0.062, z0 + 0.175), BACKLIGHT);
       drum(b, x0 + 0.4, mz, 0.1, 0.06, S + h, S + h + 0.06, CREAM);
+      // (at the island's far end, a brass tray of bottles and two glasses)
+      if (!low) {
+        icube(b, [x1 - 0.32, mz - 0.13, x1 - 0.12, mz + 0.13], S + h, S + h + 0.008, BRASS);
+        for (const [k, [bx, bz]] of [[-0.25, -0.07], [-0.19, -0.01], [-0.25, 0.06]].entries()) {
+          const [px, pz, c] = [x1 + bx, mz + bz, BOTTLES[k]];
+          drum(b, px, pz, 0.022, 0.022, S + h + 0.008, S + h + 0.13, c, 10);
+          drum(b, px, pz, 0.009, 0.022, S + h + 0.13, S + h + 0.16, c, 10);
+          drum(b, px, pz, 0.008, 0.008, S + h + 0.16, S + h + 0.2, c, 6);
+          drum(b, px, pz, 0.0095, 0.0095, S + h + 0.19, S + h + 0.205, k === 1 ? BRASS : INK, 6);
+          drum(b, px, pz, 0.0225, 0.0225, S + h + 0.05, S + h + 0.09, CREAM, 10);
+        }
+        for (const [gx, gz] of [[-0.16, 0.08], [-0.15, -0.09]]) {
+          drum(b, x1 + gx, mz + gz, 0.02, 0.02, S + h + 0.008, S + h + 0.012, GLASS, 8);
+          drum(b, x1 + gx, mz + gz, 0.003, 0.003, S + h + 0.012, S + h + 0.05, GLASS, 4);
+          drum(b, x1 + gx, mz + gz, 0.026, 0.012, S + h + 0.05, S + h + 0.09, GLASS, 10);
+        }
+      }
+      // (fruit in the bowl: oranges, apples, a bunch of bananas over them)
+      for (const [fx, fz, r, hex] of FRUIT) b.add(new THREE.SphereGeometry(r, low ? 5 : 8, low ? 4 : 6).translate(x0 + 0.4 + fx, S + h + 0.055 + r * 0.6, mz + fz), paint(hex));
+      if (!low) for (let k = 0; k < 3; k++) {
+        const pts = [V(-0.07, 0.045, -0.02 + k * 0.016), V(-0.02, 0.07, k * 0.016), V(0.04, 0.072, 0.005 + k * 0.016), V(0.075, 0.05, 0.01 + k * 0.016)];
+        for (let i = 0; i < pts.length - 1; i++) rod(b, pts[i].clone().add(V(x0 + 0.4, S + h + 0.04, mz)), pts[i + 1].clone().add(V(x0 + 0.4, S + h + 0.04, mz)), 0.012, paint(BANANA));
+      }
       for (const px of [x0 + 0.35, x0 + 0.85]) {
         rod(b, V(px, S + CEIL - 0.006, mz), V(px, S + 0.98, mz), 0.005, paint(INK));
         drum(b, px, mz, 0.03, 0.11, S + 0.88, S + 0.98, BRASS, 10);
@@ -1882,16 +2431,26 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     for (let k = 0; k < 3; k++) {
       const sx = x0 + ((x1 - x0) * (k + 0.5)) / 3;
       const sz = (z0 + z1) / 2;
-      drum(b, sx, sz, 0.11, 0.1, S + h - 0.04, S + h, COGNAC);
-      icube(b, [sx - 0.1, z0 - 0.01, sx + 0.1, z0 + 0.03], S + h, S + h + 0.1, COGNAC);
+      drum(b, sx, sz, 0.11, 0.1, S + h - 0.04, S + h, COGNAC, low ? 8 : 14);
+      // (a curved back round the far half of the seat, its top edge rolled)
+      shell(b, sx, sz, 0.105, S + h - 0.01, S + h + 0.11, Math.PI / 2, Math.PI, COGNAC, low ? 6 : 12);
+      b.add(new THREE.TorusGeometry(0.105, 0.009, 4, low ? 6 : 12, Math.PI).rotateX(-Math.PI / 2).translate(sx, S + h + 0.11, sz), paint(COGNAC));
       drum(b, sx, sz, 0.015, 0.015, S + 0.02, S + h - 0.04, BRASS, 5);
-      drum(b, sx, sz, 0.09, 0.09, S + 0.006, S + 0.02, BRASS);
-      b.detail(() => drum(b, sx, sz, 0.08, 0.08, S + 0.12, S + 0.13, BRASS));
+      drum(b, sx, sz, 0.09, 0.09, S + 0.006, S + 0.02, BRASS, low ? 8 : 12);
+      // (the footrest: a brass ring on three spokes)
+      b.add(new THREE.TorusGeometry(0.08, 0.007, 4, low ? 8 : 16).rotateX(Math.PI / 2).translate(sx, S + 0.13, sz), paint(BRASS));
+      b.detail(() => {
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 + 0.4;
+          rod(b, V(sx, S + 0.13, sz), V(sx + Math.cos(a) * 0.08, S + 0.13, sz + Math.sin(a) * 0.08), 0.005, paint(BRASS));
+        }
+        if (!low) b.add(new THREE.TorusGeometry(0.108, 0.006, 4, 16).rotateX(Math.PI / 2).translate(sx, S + h, sz), paint(LEATHER_SEAM));
+      });
     }
   } else if (kind === 'dining') {
     // The dining table: a walnut top on two black steel legs, a runner, a bowl; its pendant over it
     const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    icube(b, [x0, z0, x1, z1], S + h - 0.035, S + h, WOOD);
+    roundSlab(b, rect, S + h - 0.035, S + h, WOOD, low);
     for (const xa of [x0 + 0.15, x1 - 0.19]) icube(b, [xa, z0 + 0.08, xa + 0.04, z1 - 0.08], y, S + h - 0.035, INK);
     b.detail(() => {
       icube(b, [x0 + 0.2, mz - 0.1, x1 - 0.2, mz + 0.1], S + h, S + h + 0.004, CREAM);
@@ -1904,8 +2463,10 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
   } else if (kind === 'chair') {
     // A dining chair, its back to the table's edge away from it: cognac leather seat and back on black legs
     const back = z0 < (FURNITURE.find((f) => f.kind === 'dining')!.rect[1]) ? z0 : z1 - 0.05;
-    icube(b, [x0 + 0.02, z0 + 0.02, x1 - 0.02, z1 - 0.02], S + 0.22, S + 0.26, COGNAC);
-    icube(b, [x0 + 0.03, back, x1 - 0.03, back + 0.05], S + 0.26, S + h, COGNAC);
+    icube(b, [x0 + 0.02, z0 + 0.02, x1 - 0.02, z1 - 0.02], S + 0.2, S + 0.225, INK);
+    softBox(b, (x0 + x1) / 2, (z0 + z1) / 2, z1 - z0 - 0.04, x1 - x0 - 0.04, S + 0.22, S + 0.265, 0, COGNAC, 'x');
+    icube(b, [x0 + 0.03, back, x1 - 0.03, back + 0.05], S + 0.26, S + h - 0.025, COGNAC);
+    bolster(b, 'x', x0 + 0.03, x1 - 0.03, back + 0.025, S + h - 0.025, 0.025, COGNAC, low);
     for (const [fx, fz] of [[x0 + 0.05, z0 + 0.05], [x1 - 0.05, z0 + 0.05], [x0 + 0.05, z1 - 0.05], [x1 - 0.05, z1 - 0.05]]) drum(b, fx, fz, 0.012, 0.012, S + 0.006, S + 0.22, INK, 5);
   } else if (kind === 'boots') {
     // The boot room by the side door: the east wall behind it in the deep green, a walnut bench with a cognac cushion,
@@ -1980,6 +2541,26 @@ function media(b: Batch, [x0, z0, x1, z1]: Rect, low: boolean) {
       for (const [k, hex] of [[0, CREAM], [1, WOOD_DARK], [2, COGNAC]] as [number, string][]) icube(b, [x0 + 0.06, m - 0.1, x0 + 0.13, m + 0.08], S + 0.66 + k * 0.022, S + 0.68 + k * 0.022, hex);
       drum(b, x0 + 0.1, m + 0.06, 0.05, 0.03, S + 0.38, S + 0.42, MARBLE, low ? 6 : 10);
       drum(b, x0 + 0.1, m, 0.03, 0.045, S + 0.1, S + 0.3, CREAM, low ? 6 : 8);
+      // (his records along the middle shelf, a small plant on the top one)
+      if (!low) {
+        for (let k = 0; k < 10; k++) {
+          const z = m - 0.2 + k * 0.017;
+          const tilt = k > 7 ? (k - 7) * 0.12 : 0;
+          const g = new THREE.BoxGeometry(0.1, 0.12, 0.012).translate(0, 0.06, 0).rotateX(tilt);
+          g.deleteAttribute('uv');
+          b.add(g.translate(x0 + 0.105, S + 0.38, z), paint(RECORDS[k % RECORDS.length]));
+        }
+        drum(b, x0 + 0.1, m + 0.12, 0.03, 0.025, S + 0.94, S + 0.99, INK, 8);
+        for (const [dx, dy, dz, r] of [[0, 0.04, 0, 0.035], [-0.02, 0.025, 0.02, 0.025], [0.015, 0.03, -0.02, 0.025]]) b.add(new THREE.SphereGeometry(r, 6, 4).translate(x0 + 0.1 + dx, S + 0.99 + dy, m + 0.12 + dz), paint(LEAF));
+      }
+      // (a bookshelf speaker by the books, its drivers facing the room; on the bottom shelf, his console and its pad)
+      icube(b, [x0 + 0.06, m + 0.1, x0 + 0.14, m + 0.19], S + 0.66, S + 0.79, INK);
+      for (const [dy, r] of [[0.09, 0.028], [0.135, 0.012]] as [number, number][]) b.add(new THREE.CircleGeometry(r, low ? 8 : 14).rotateY(Math.PI / 2).translate(x0 + 0.143, S + 0.66 + dy - 0.03, m + 0.145), paint('#3a3942'));
+      icube(b, [x0 + 0.06, m + 0.06, x0 + 0.15, m + 0.2], S + 0.1, S + 0.13, INK);
+      if (!low) {
+        icube(b, [x0 + 0.149, m + 0.08, x0 + 0.153, m + 0.18], S + 0.113, S + 0.117, '#e9e1d2');
+        icube(b, [x0 + 0.08, m + 0.09, x0 + 0.12, m + 0.17], S + 0.13, S + 0.142, '#33313b');
+      }
     });
   }
   // The fire: a black firebox a hair proud of the panel, a brass trim round it, the flame in a line along its bed
@@ -1990,6 +2571,11 @@ function media(b: Batch, [x0, z0, x1, z1]: Rect, low: boolean) {
   b.detail(() => icube(b, [f + 0.012, fa + 0.04, f + 0.016, fc - 0.04], S + 0.11, S + 0.13, '#5a2a1a'));
   // The telly, mounted: a thin black bezel standing a little off the panel, the screen dark glass in it
   const [tw, ty0, ty1] = [1.24, 0.38, 1.08];
+  // (its soundbar under it, over the fire's trim, a dark grille along its face)
+  b.detail(() => {
+    icube(b, [f + 0.004, mz - 0.42, f + 0.05, mz + 0.42], S + 0.297, S + 0.333, INK);
+    icube(b, [f + 0.05, mz - 0.4, f + 0.055, mz + 0.4], S + 0.302, S + 0.328, '#2c2b36');
+  });
   icube(b, [f + 0.004, mz - tw / 2 - 0.012, f + 0.03, mz + tw / 2 + 0.012], S + ty0 - 0.012, S + ty1 + 0.012, '#0b0a10');
   sheet(b, tw, ty1 - ty0, 0, Math.PI / 2, f + 0.032, S + (ty0 + ty1) / 2, mz, paint(SCREEN));
   // (a sheen across the glass, and the standby light under it)
@@ -2267,8 +2853,13 @@ function upStair(b: Batch, fy: number, low: boolean) {
 /* ---------- Upstairs (docs/compound-plan.md Phase 3) ---------- */
 
 const SCREEN_GLOW = neon(PAL.cyan, 0.9, 1.05);
-const CAP_COLOURS = ['#d42b2b', INK, PRINT_PAPER, PAL.magenta];
-const BOOKS = ['#c9302b', '#2b4c86', '#e6c13c', '#3f7f88', PRINT_PAPER];
+/** The dressing room's rails: the room left at their west end for his top face out, the rail's height over the floor */
+const RAIL_FACE_OUT = 0.62;
+/** His top's peg in its bay at the rails' west end: out from the back panel, its hook this far back from the front */
+const [FACE_OUT_Y, FACE_OUT_DZ] = [0.93, 0.1];
+const RAIL_Y = 0.86;
+/** The shoe wall's shelves: how many, the first's height, the step up */
+const [SHOE_ROWS, SHOE_SHELF0, SHOE_SHELF_DY] = [5, 0.08, 0.2];
 
 /** A plant in a pot: the pot from y0, the leaves to y0 + h */
 function potted(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, h: number, low: boolean) {
@@ -2330,9 +2921,12 @@ function upstairs(b: Batch, low: boolean) {
   b.detail(() => {
     // (pale veins across the marble's back wall, and the doorways' black steel frames)
     if (!low)
-      for (const [a, c, ya, yc] of [[0.1, 0.45, 0.2, 0.9], [0.5, 0.9, 0.1, 0.7], [0.3, 0.7, 0.5, 1.1]]) {
-        const [p, q] = [V(bx0 + a * (x1 - bx0), fy + ya, z1 - 0.008), V(bx0 + c * (x1 - bx0), fy + yc, z1 - 0.008)];
-        rod(b, p, q, 0.003, paint(VEIN));
+      // (flat strips on the stone, not thin rods: the outline broke those into dashes that read as a glitch)
+      for (const [a, c, ya, yc] of [[0.1, 0.45, 0.2, 0.9], [0.5, 0.9, 0.1, 0.7], [0.3, 0.7, 0.5, 1.1], [0.62, 0.98, 0.55, 1.0]]) {
+        const [px, py, qx, qy] = [bx0 + a * (x1 - bx0), fy + ya, bx0 + c * (x1 - bx0), fy + yc];
+        const g = new THREE.PlaneGeometry(0.006, Math.hypot(qx - px, qy - py)).rotateZ(-Math.atan2(qx - px, qy - py)).rotateY(Math.PI);
+        g.deleteAttribute('uv');
+        b.add(g.translate((px + qx) / 2, (py + qy) / 2, z1 - 0.009), paint(VEIN));
       }
     const jamb = (r: Rect) => icube(b, r, fy, fy + 1.02, INK);
     for (const z of BED_DOOR) jamb([DRESS_X - 0.06, z - 0.02, DRESS_X + 0.06, z + 0.02]);
@@ -2368,16 +2962,31 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
   else if (kind === 'bed') {
     // A big low bed, its head against the green wall: a walnut frame, a tall cognac headboard, the mattress, a charcoal
     // duvet turned back, cream pillows, an emerald throw across its foot
-    icube(b, [x0 + 0.08, z0, x1, z1], y, fy + 0.14, WOOD);
+    // (docs/house-detail-plan.md Phase 3: the frame floating on a dark plinth set in, a walnut cap on the headboard, the
+    // duvet down over the mattress's sides and foot)
+    icube(b, [x0 + 0.08, z0, x1, z1], y + 0.03, fy + 0.14, WOOD);
+    icube(b, [x0 + 0.14, z0 + 0.06, x1 - 0.06, z1 - 0.06], y, y + 0.03, INK);
     icube(b, [x0 + 0.004, z0 - 0.06, x0 + 0.08, z1 + 0.06], y, fy + 0.66, COGNAC);
+    icube(b, [x0, z0 - 0.07, x0 + 0.095, z1 + 0.07], fy + 0.66, fy + 0.685, WOOD);
     icube(b, [x0 + 0.1, z0 + 0.03, x1 - 0.03, z1 - 0.03], fy + 0.14, fy + 0.22, CREAM);
-    icube(b, [x0 + 0.5, z0 + 0.02, x1 - 0.02, z1 - 0.02], fy + 0.22, fy + h, '#33313b');
+    icube(b, [x0 + 0.5, z0 + 0.012, x1 - 0.012, z1 - 0.012], fy + 0.15, fy + h, DUVET);
     b.detail(() => {
-      for (const z of [z0 + 0.1, mz + 0.04]) icube(b, [x0 + 0.12, z, x0 + 0.4, z + (z1 - z0) / 2 - 0.14], fy + 0.22, fy + 0.31, CREAM);
-      icube(b, [x0 + 0.5, z0 + 0.02, x0 + 0.62, z1 - 0.02], fy + h, fy + h + 0.008, CREAM);
-      icube(b, [x1 - 0.32, z0 + 0.01, x1 - 0.12, z1 - 0.01], fy + h, fy + h + 0.012, SOFA);
-      // (the headboard's buttoned rows)
-      if (!low) for (let z = z0 + 0.1; z < z1; z += 0.22) for (const yy of [0.4, 0.55]) icube(b, [x0 + 0.08, z - 0.01, x0 + 0.086, z + 0.01], fy + yy - 0.01, fy + yy + 0.01, '#7a4622');
+      // (two pillows leaning on the headboard, two in front of them, a small cognac one in the middle)
+      for (const z of [z0 + 0.33, z1 - 0.33]) softBox(b, x0 + 0.17, z, 0.12, 0.5, fy + 0.22, fy + 0.42, 0.45, CREAM);
+      for (const [z, hex] of [[z0 + 0.36, '#3d3b46'], [z1 - 0.36, '#3d3b46']] as [number, string][]) softBox(b, x0 + 0.31, z, 0.1, 0.44, fy + 0.22, fy + 0.37, 0.3, hex);
+      softBox(b, x0 + 0.41, mz, 0.08, 0.28, fy + 0.22, fy + 0.33, 0.2, COGNAC);
+      // (the duvet turned back, its cream underside, the fold rolled)
+      icube(b, [x0 + 0.5, z0 + 0.012, x0 + 0.6, z1 - 0.012], fy + h, fy + h + 0.008, CREAM);
+      bolster(b, 'z', z0 + 0.012, z1 - 0.012, x0 + 0.6, fy + h, 0.02, DUVET, low);
+      // (the emerald throw across its foot, down over both sides)
+      icube(b, [x1 - 0.32, z0 + 0.004, x1 - 0.12, z1 - 0.004], fy + h, fy + h + 0.012, SOFA);
+      for (const [za, zc] of [[z0 - 0.002, z0 + 0.006], [z1 - 0.006, z1 + 0.002]]) icube(b, [x1 - 0.32, za, x1 - 0.12, zc], fy + 0.17, fy + h + 0.012, SOFA);
+      if (low) return;
+      // (creases across the duvet and down its sides)
+      for (const x of [x0 + 0.72, x0 + 0.95, x0 + 1.12]) rod(b, V(x, fy + h + 0.002, z0 + 0.06), V(x + 0.04, fy + h + 0.002, z1 - 0.08), 0.006, paint(DUVET_CREASE));
+      for (const z of [z0 + 0.006, z1 - 0.006]) for (const x of [x0 + 0.68, x0 + 0.9, x0 + 1.05]) rod(b, V(x, fy + 0.16, z), V(x + 0.03, fy + h - 0.01, z), 0.005, paint(DUVET_CREASE));
+      // (the headboard's buttons, deep in it)
+      for (let z = z0 + 0.1; z < z1; z += 0.22) for (const yy of [0.4, 0.55]) b.add(new THREE.SphereGeometry(0.009, 6, 4).translate(x0 + 0.082, fy + yy, z), paint('#7a4622'));
     });
   } else if (kind === 'bedside') {
     // Walnut, a drawer; over it a brass reading light on a swing arm from the green wall (docs/interior-plan.md
@@ -2396,11 +3005,30 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       // (a book on it, cream and cognac)
       icube(b, [mx - 0.08, mz - 0.06, mx + 0.06, mz + 0.05], fy + h, fy + h + 0.025, COGNAC);
       icube(b, [mx - 0.075, mz - 0.055, mx + 0.055, mz + 0.045], fy + h + 0.025, fy + h + 0.04, CREAM);
+      if (low) return;
+      // (on the near one his phone face down and a glass of water; on the far one a brass dish with his chain, a clock
+      // with a plain face)
+      if (z0 < ROOM[1] + 1) {
+        icube(b, [mx + 0.06, mz + 0.07, mx + 0.1, mz + 0.15], fy + h, fy + h + 0.006, INK);
+        drum(b, mx + 0.08, mz - 0.11, 0.022, 0.02, fy + h, fy + h + 0.07, GLASS, 10);
+        drum(b, mx + 0.08, mz - 0.11, 0.019, 0.018, fy + h + 0.005, fy + h + 0.05, '#9fc6d6', 10);
+      } else {
+        drum(b, mx + 0.08, mz + 0.1, 0.04, 0.035, fy + h, fy + h + 0.01, BRASS, 12);
+        b.add(new THREE.TorusGeometry(0.022, 0.003, 3, 12).rotateX(Math.PI / 2).translate(mx + 0.08, fy + h + 0.012, mz + 0.1), paint(BRASS));
+        icube(b, [mx + 0.04, mz - 0.14, mx + 0.1, mz - 0.07], fy + h, fy + h + 0.06, INK);
+        b.add(new THREE.CircleGeometry(0.022, 12).rotateY(Math.PI / 2).translate(mx + 0.103, fy + h + 0.03, mz - 0.105), paint(CREAM));
+      }
     });
   } else if (kind === 'bench') {
     // A cognac leather bench at the bed's foot on brass legs
     icube(b, [x0, z0, x1, z1], fy + h - 0.07, fy + h, COGNAC);
     for (const [fx, fz] of [[x0 + 0.04, z0 + 0.04], [x1 - 0.04, z0 + 0.04], [x0 + 0.04, z1 - 0.04], [x1 - 0.04, z1 - 0.04]]) drum(b, fx, fz, 0.012, 0.01, fy + 0.006, fy + h - 0.07, BRASS, 5);
+    b.detail(() => {
+      // (its top buttoned in two rows, a knit blanket folded on its north end)
+      if (!low) for (let z = z0 + 0.12; z < z1 - 0.05; z += 0.16) for (const x of [x0 + 0.1, x1 - 0.1]) b.add(new THREE.SphereGeometry(0.007, 5, 3).translate(x, fy + h + 0.001, z), paint(LEATHER_SEAM));
+      icube(b, [x0 + 0.01, z0 + 0.04, x1 - 0.01, z0 + 0.3], fy + h, fy + h + 0.035, THROW_KNIT);
+      if (!low) icube(b, [x0 + 0.01, z0 + 0.3, x1 - 0.01, z0 + 0.306], fy + h + 0.008, fy + h + 0.03, '#45434e');
+    });
   } else if (kind === 'tv') {
     // The bedroom's telly on the dressing room's wall facing the bed: a thin black bezel, dark glass, a sheen
     const [ty0, ty1] = [0.32, 0.88];
@@ -2412,20 +3040,15 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       b.add(g.translate(x0 - 0.005, fy + (ty0 + ty1) / 2, mz + (z1 - z0) * 0.2), paint('#2c2b36'));
     });
   } else if (kind === 'rails') {
-    // The dressing room's rails along its back wall: a walnut back and cap, a brass rail, his clothes hung on it (dark
-    // to light, his magenta jacket among them), a lit strip under the cap, boxes on the shelf over it
+    // The dressing room's rails along its back wall: a walnut back and cap, the uprights, a brass rail, a lit strip
+    // under the cap, boxes on the shelf over it, a brass peg out from the back in the bay at the west end for his own top, face out. What hangs on
+    // them is his wardrobe (`homeWardrobe()`, garments.ts: drawn from his look)
     icube(b, [x0, z1 - 0.04, x1, z1 - 0.004], y, fy + h + 0.1, WOOD_DARK);
     icube(b, [x0, z0, x1, z1 - 0.04], fy + h, fy + h + 0.04, WOOD);
     for (const xa of [x0, x1 - 0.04]) icube(b, [xa, z0, xa + 0.04, z1 - 0.04], y, fy + h, WOOD);
     icube(b, [x0, z0 + 0.1, x1, z1 - 0.04], y, fy + 0.08, WOOD);
-    rod(b, V(x0 + 0.04, fy + 0.86, mz), V(x1 - 0.04, fy + 0.86, mz), 0.008, paint(BRASS));
-    const cloth = ['#1d1c22', '#33313b', '#55525e', CREAM, COGNAC, PAL.magenta, '#1d1c22', '#2f5546', '#8a8592', CREAM, '#33313b', '#7a5236'];
-    const n = low ? 8 : cloth.length * 2;
-    for (let k = 0; k < n; k++) {
-      const x = x0 + 0.1 + ((x1 - x0 - 0.2) * (k + 0.5)) / n;
-      const long = k % 5 === 2;
-      icube(b, [x - 0.035, z0 + 0.06, x + 0.035, z1 - 0.07], fy + (long ? 0.2 : 0.42), fy + 0.84, cloth[k % cloth.length]);
-    }
+    rod(b, V(x0 + RAIL_FACE_OUT, fy + RAIL_Y, mz), V(x1 - 0.04, fy + RAIL_Y, mz), 0.008, paint(BRASS));
+    rod(b, V(x0 + RAIL_FACE_OUT / 2, fy + FACE_OUT_Y, z1 - 0.044), V(x0 + RAIL_FACE_OUT / 2, fy + FACE_OUT_Y, z0 + FACE_OUT_DZ - 0.03), 0.008, paint(BRASS));
     b.detail(() => {
       icube(b, [x0 + 0.05, z0 + 0.02, x1 - 0.05, z0 + 0.04], fy + h - 0.012, fy + h - 0.002, '#ffd58a');
       for (let x = x0 + 0.2; x < x1 - 0.3; x += 0.45) icube(b, [x, z0 + 0.06, x + 0.3, z1 - 0.06], fy + h + 0.04, fy + h + 0.12, k2(x));
@@ -2435,45 +3058,57 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     icube(b, [x0 + 0.03, z0 + 0.03, x1 - 0.03, z1 - 0.03], y, fy + h - 0.03, WOOD);
     icube(b, [x0, z0, x1, z1], fy + h - 0.03, fy + h, MARBLE);
     b.detail(() => {
-      for (const side of [z0 + 0.03, z1 - 0.03])
-        for (const t of [0.12, 0.25])
-          for (const x of [x0 + (x1 - x0) * 0.25, x0 + (x1 - x0) * 0.75]) icube(b, [x - 0.06, side - 0.008, x + 0.06, side + 0.008], fy + t, fy + t + 0.012, BRASS);
+      // (the drawers' fronts: three rows a side, two across, dark gaps between them, a brass pull on each)
+      for (const [side, out] of [[z0 + 0.03, -1], [z1 - 0.03, 1]] as [number, number][]) {
+        const [za, zb] = [Math.min(side, side + out * 0.004), Math.max(side, side + out * 0.004)];
+        for (const t of [0.135, 0.265]) icube(b, [x0 + 0.035, za, x1 - 0.035, zb], fy + t - 0.004, fy + t + 0.004, '#2a1d14');
+        icube(b, [mx - 0.004, za, mx + 0.004, zb], y, fy + h - 0.03, '#2a1d14');
+        for (const t of [0.07, 0.2, 0.33])
+          for (const x of [x0 + (x1 - x0) * 0.25, x0 + (x1 - x0) * 0.75]) icube(b, [x - 0.06, Math.min(side, side + out * 0.014), x + 0.06, Math.max(side, side + out * 0.014)], fy + t, fy + t + 0.012, BRASS);
+      }
+      // (on its marble: a valet tray with his watch and keys, a watch box open on three more, two bottles of scent)
       icube(b, [mx - 0.15, mz - 0.08, mx + 0.15, mz + 0.08], fy + h, fy + h + 0.01, CREAM);
       drum(b, mx - 0.05, mz, 0.03, 0.03, fy + h + 0.01, fy + h + 0.022, METALS[1], 10);
+      icube(b, [mx + 0.04, mz - 0.02, mx + 0.1, mz + 0.01], fy + h + 0.01, fy + h + 0.016, BRASS);
+      const bx = x0 + 0.12;
+      icube(b, [bx, mz - 0.09, bx + 0.22, mz + 0.09], fy + h, fy + h + 0.06, WOOD_DARK);
+      icube(b, [bx + 0.01, mz - 0.08, bx + 0.21, mz + 0.08], fy + h + 0.06, fy + h + 0.062, '#3a2a40');
+      for (let k = 0; k < 3; k++) drum(b, bx + 0.045 + k * 0.065, mz, 0.022, 0.022, fy + h + 0.062, fy + h + 0.074, [METALS[1], METALS[3], '#1d1c22'][k], 10);
+      icube(b, [bx, mz + 0.09, bx + 0.22, mz + 0.098], fy + h + 0.06, fy + h + 0.2, WOOD_DARK);
+      for (const [k, hex] of [[0, '#c9a46a'], [1, '#5a7a8a']] as [number, string][]) {
+        const sx = x1 - 0.12 - k * 0.08;
+        icube(b, [sx - 0.025, mz - 0.025, sx + 0.025, mz + 0.025], fy + h, fy + h + 0.09, hex);
+        drum(b, sx, mz, 0.012, 0.012, fy + h + 0.09, fy + h + 0.115, '#1d1c22', 8);
+      }
     });
   } else if (kind === 'shoes') {
-    // His shoe wall: a walnut case of lit shelves, his trainers in pairs on them (white, black, red, his magenta)
-    icube(b, [x0 + 0.04, z0, x1 - 0.004, z1], y, fy + h, WOOD_DARK);
-    for (const xa of [z0, z1 - 0.03]) icube(b, [x0, xa, x1 - 0.004, xa + 0.03], y, fy + h, WOOD);
-    const pairs = [PRINT_PAPER, INK, '#d42b2b', PAL.magenta, PRINT_PAPER, CREAM];
-    for (let r = 0; r < 5; r++) {
-      const sy = fy + 0.08 + r * 0.2;
-      icube(b, [x0, z0 + 0.03, x1 - 0.04, z1 - 0.03], sy - 0.015, sy, WOOD);
-      for (let k = 0; k < 4; k++) {
-        const z = z0 + 0.1 + k * 0.23;
-        const c = pairs[(r + k) % pairs.length];
-        for (const dz of [0, 0.08]) icube(b, [x0 + 0.06, z + dz, x0 + 0.24, z + dz + 0.06], sy, sy + 0.05, c);
-      }
+    // His shoe wall: a walnut case open to the room (west), its back, sides and lit shelves; the pairs on them are his
+    // wardrobe's (`homeWardrobe()`: every style, his first)
+    icube(b, [x1 - 0.03, z0, x1 - 0.004, z1], y, fy + h, WOOD_DARK);
+    for (const za of [z0, z1 - 0.03]) icube(b, [x0, za, x1 - 0.004, za + 0.03], y, fy + h, WOOD);
+    icube(b, [x0, z0, x1 - 0.004, z1], fy + h - 0.03, fy + h, WOOD);
+    for (let r = 0; r < SHOE_ROWS; r++) {
+      const sy = fy + SHOE_SHELF0 + r * SHOE_SHELF_DY;
+      icube(b, [x0, z0 + 0.03, x1 - 0.03, z1 - 0.03], sy - 0.015, sy, WOOD);
       if (r > 0) b.detail(() => icube(b, [x0 + 0.02, z0 + 0.05, x0 + 0.04, z1 - 0.05], sy - 0.025, sy - 0.015, '#ffd58a'));
     }
   } else if (kind === 'caps') {
-    // His caps in a row on a brass rail on the dressing room's west wall (his red one first)
+    // The cap rail on the dressing room's west wall: brass, its pegs; the hats on it are his wardrobe's (`homeWardrobe()`)
     icube(b, [x0, z0, x0 + 0.02, z1], fy + 0.78, fy + 0.8, BRASS);
-    CAP_COLOURS.forEach((c, k) => {
-      const cz = z0 + ((z1 - z0) * (k + 0.5)) / CAP_COLOURS.length;
-      const g = new THREE.SphereGeometry(0.09, low ? 6 : 8, low ? 3 : 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.8, 0.7, 1);
-      g.deleteAttribute('uv');
-      b.add(g.translate(x0 + 0.1, fy + 0.68, cz), paint(c));
-      icube(b, [x0 + 0.1, cz - 0.08, x0 + 0.26, cz + 0.08], fy + 0.675, fy + 0.69, c);
-    });
   } else if (kind === 'mirror') {
-    // A tall mirror on the wall, a brass frame round it
+    // A tall mirror on the wall: a stepped brass frame round it, a warm light strip along its top, the glass with a
+    // sheen across it
     icube(b, [x0, z0, x1 - 0.004, z1], fy + 0.06, fy + h, BRASS);
-    sheet(b, z1 - z0 - 0.05, h - 0.1, 0, -Math.PI / 2, x0 - 0.002, fy + 0.06 + (h - 0.06) / 2, mz, paint('#a9bccb'));
+    icube(b, [x0 - 0.008, z0 + 0.012, x0 + 0.004, z1 - 0.012], fy + 0.072, fy + h - 0.012, '#8a6a2a');
+    sheet(b, z1 - z0 - 0.05, h - 0.1, 0, -Math.PI / 2, x0 - 0.014, fy + 0.06 + (h - 0.06) / 2, mz, paint('#a9bccb'));
     b.detail(() => {
-      const g = new THREE.PlaneGeometry(0.06, h * 0.7).rotateZ(0.4).rotateY(-Math.PI / 2);
-      g.deleteAttribute('uv');
-      b.add(g.translate(x0 - 0.004, fy + 0.6, mz - 0.05), paint('#d6e2ea'));
+      for (const [w, dz] of [[0.06, -0.05], [0.025, 0.04]] as [number, number][]) {
+        const g = new THREE.PlaneGeometry(w, h * 0.7).rotateZ(0.4).rotateY(-Math.PI / 2);
+        g.deleteAttribute('uv');
+        b.add(g.translate(x0 - 0.02, fy + 0.6, mz + dz), paint('#d6e2ea'));
+      }
+      icube(b, [x0 - 0.03, z0 + 0.02, x0, z1 - 0.02], fy + h + 0.01, fy + h + 0.04, BRASS);
+      icube(b, [x0 - 0.036, z0 + 0.03, x0 - 0.03, z1 - 0.03], fy + h + 0.008, fy + h + 0.016, '#ffd58a');
     });
   } else if (kind === 'vanity') {
     // The double basin: a walnut unit hung on the back wall, a black marble top, two white basins with brass taps,
@@ -2485,7 +3120,30 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       drum(b, bx, mz - 0.02, 0.12, 0.09, fy + h, fy + h + 0.06, PRINT_PAPER, low ? 8 : 12);
       rod(b, V(bx, fy + h, z1 - 0.06), V(bx, fy + h + 0.15, z1 - 0.06), 0.008, paint(BRASS));
       rod(b, V(bx, fy + h + 0.15, z1 - 0.06), V(bx, fy + h + 0.13, mz - 0.03), 0.007, paint(BRASS));
+      b.detail(() => {
+        // (the basin's bowl and its drain, the tap's foot, its lever, the spout's tip)
+        b.add(new THREE.CircleGeometry(0.1, low ? 8 : 16).rotateX(-Math.PI / 2).translate(bx, fy + h + 0.065, mz - 0.02), paint(BASIN_IN));
+        drum(b, bx, z1 - 0.06, 0.018, 0.022, fy + h, fy + h + 0.025, BRASS, low ? 6 : 10);
+        drum(b, bx, mz - 0.03, 0.009, 0.009, fy + h + 0.112, fy + h + 0.13, BRASS, 6);
+        if (low) return;
+        b.add(new THREE.CircleGeometry(0.014, 8).rotateX(-Math.PI / 2).translate(bx, fy + h + 0.07, mz - 0.02), paint(STEEL));
+        rod(b, V(bx + 0.015, fy + h + 0.13, z1 - 0.06), V(bx + 0.06, fy + h + 0.15, z1 - 0.06), 0.005, paint(BRASS));
+      });
     }
+    b.detail(() => {
+      if (low) return;
+      // (between the basins a brass tray of his bottles, a cup of toothbrushes; a hand towel folded at the west end)
+      icube(b, [mx - 0.1, z1 - 0.16, mx + 0.1, z1 - 0.06], fy + h, fy + h + 0.008, BRASS);
+      for (const [k, [dx, ht, hex]] of ([[-0.06, 0.1, CREAM], [0, 0.13, '#b5793a'], [0.06, 0.08, INK]] as [number, number, string][]).entries()) {
+        drum(b, mx + dx, z1 - 0.11, 0.022, 0.022, fy + h + 0.008, fy + h + 0.008 + ht, hex, 10);
+        drum(b, mx + dx, z1 - 0.11, 0.006, 0.006, fy + h + 0.008 + ht, fy + h + 0.025 + ht, k === 1 ? INK : BRASS, 6);
+      }
+      drum(b, mx, mz + 0.06, 0.024, 0.02, fy + h, fy + h + 0.07, GLASS, 10);
+      rod(b, V(mx - 0.006, fy + h + 0.02, mz + 0.06), V(mx - 0.02, fy + h + 0.13, mz + 0.05), 0.004, paint(CREAM));
+      rod(b, V(mx + 0.006, fy + h + 0.02, mz + 0.06), V(mx + 0.018, fy + h + 0.12, mz + 0.07), 0.004, paint(COGNAC));
+      icube(b, [x0 + 0.03, mz - 0.1, x0 + 0.19, mz + 0.08], fy + h, fy + h + 0.028, CREAM);
+      icube(b, [x0 + 0.03, mz + 0.08, x0 + 0.19, mz + 0.086], fy + h + 0.006, fy + h + 0.022, '#d8d0c2');
+    });
     icube(b, [x0 + 0.05, z1 - 0.03, x1 - 0.05, z1 - 0.008], fy + h + 0.2, fy + h + 0.62, BRASS);
     icube(b, [x0 + 0.07, z1 - 0.034, x1 - 0.07, z1 - 0.03], fy + h + 0.22, fy + h + 0.6, '#a9bccb');
     // (a little plant in a black pot at its east end: docs/interior-plan.md Phase 5)
@@ -2506,6 +3164,16 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     g.deleteAttribute('uv');
     b.add(g.translate(mx, fy + 0.1 + (h - 0.1) / 2, z1 - 0.24), paint(PRINT_PAPER));
     icube(b, [mx - 0.05, z1 - 0.012, mx + 0.05, z1 - 0.004], fy + h + 0.2, fy + h + 0.27, BRASS);
+    b.detail(() => {
+      // (its lid down, a shade off the bowl; the paper on a brass holder on the partition beside it)
+      const lid = new THREE.CylinderGeometry(0.108, 0.108, 0.014, low ? 8 : 14).scale(1, 1, 1.25);
+      lid.deleteAttribute('uv');
+      b.add(lid.translate(mx, fy + h + 0.007, z1 - 0.24), paint(PRINT_PAPER, 0.92));
+      if (low) return;
+      const wx = x0 - 0.04;
+      icube(b, [wx, z1 - 0.38, wx + 0.012, z1 - 0.3], fy + 0.3, fy + 0.32, BRASS);
+      b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 12).rotateX(Math.PI / 2).translate(wx + 0.055, fy + 0.27, z1 - 0.34), paint(PRINT_PAPER));
+    });
   } else if (kind === 'shower') {
     // The walk-in shower behind a steel-framed screen (no glass to see: the frame's grid), its dark stone tray, a brass
     // rain head from the ceiling and a niche in the marble
@@ -2515,12 +3183,41 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     iflat(b, [sx0 + 0.02, z0 - 0.3, sx1, z1 - 0.004], fy + 0.016, '#2a2930');
     rod(b, V((sx0 + sx1) / 2, S + UP_CEIL - 0.01, z1 - 0.3), V((sx0 + sx1) / 2, fy + 1.0, z1 - 0.3), 0.008, paint(BRASS));
     drum(b, (sx0 + sx1) / 2, z1 - 0.3, 0.1, 0.1, fy + 0.98, fy + 1.0, BRASS, 12);
-    b.detail(() => icube(b, [sx0 + 0.15, z1 - 0.02, sx0 + 0.55, z1 - 0.006], fy + 0.5, fy + 0.62, '#2a2930'));
+    b.detail(() => {
+      icube(b, [sx0 + 0.15, z1 - 0.02, sx0 + 0.55, z1 - 0.006], fy + 0.5, fy + 0.62, '#2a2930');
+      // (a brass shelf in the niche, his bottles on it; the mixer's dial and lever; the hand shower on its slide rail;
+      // the long drain at the back of the tray; a mat outside it)
+      icube(b, [sx0 + 0.17, z1 - 0.07, sx0 + 0.53, z1 - 0.006], fy + 0.495, fy + 0.505, BRASS);
+      for (const [k, dx] of [0.22, 0.3, 0.38, 0.46].entries()) drum(b, sx0 + dx, z1 - 0.04, 0.018, 0.018, fy + 0.505, fy + 0.505 + [0.09, 0.07, 0.1, 0.06][k], [CREAM, INK, '#b5793a', CREAM][k], low ? 6 : 10);
+      const vx = sx0 + 0.65;
+      b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.01, low ? 8 : 14).rotateX(Math.PI / 2).translate(vx, fy + 0.45, z1 - 0.011), paint(BRASS));
+      rod(b, V(vx, fy + 0.45, z1 - 0.016), V(vx + 0.05, fy + 0.47, z1 - 0.03), 0.006, paint(BRASS));
+      iflat(b, [sx0 + 0.06, z1 - 0.1, sx1 - 0.06, z1 - 0.07], fy + 0.021, STEEL);
+      iflat(b, [sx0 - 0.02, z0 - 0.75, sx1 - 0.1, z0 - 0.42], fy + 0.016, CREAM);
+      if (low) return;
+      const rx = sx0 + 0.78;
+      rod(b, V(rx, fy + 0.35, z1 - 0.03), V(rx, fy + 0.92, z1 - 0.03), 0.007, paint(BRASS));
+      for (const ry of [0.35, 0.92]) rod(b, V(rx, fy + ry, z1 - 0.006), V(rx, fy + ry, z1 - 0.03), 0.006, paint(BRASS));
+      rod(b, V(rx, fy + 0.78, z1 - 0.04), V(rx, fy + 0.9, z1 - 0.07), 0.009, paint(BRASS));
+      drum(b, rx, z1 - 0.075, 0.026, 0.018, fy + 0.9, fy + 0.92, BRASS, 10);
+      for (const [a, c] of [[[rx, 0.78, -0.04], [rx - 0.03, 0.5, -0.05]], [[rx - 0.03, 0.5, -0.05], [vx + 0.03, 0.42, -0.02]]] as [number[], number[]][]) rod(b, V(a[0], fy + a[1], z1 + a[2]), V(c[0], fy + c[1], z1 + c[2]), 0.005, paint(INK));
+      icube(b, [sx0 - 0.02, z0 - 0.75, sx1 - 0.1, z0 - 0.73], fy + 0.016, fy + 0.022, '#d8d0c2');
+    });
   } else if (kind === 'towels') {
     // A brass towel rail on the wall, two towels on it (cream and charcoal)
     rod(b, V(x0, fy + h, z1 + 0.02), V(x1, fy + h, z1 + 0.02), 0.008, paint(BRASS));
-    icube(b, [x0 + 0.03, z0 + 0.02, (x0 + x1) / 2 - 0.01, z1 + 0.035], fy + h - 0.36, fy + h + 0.01, CREAM);
-    icube(b, [(x0 + x1) / 2 + 0.01, z0 + 0.02, x1 - 0.03, z1 + 0.035], fy + h - 0.3, fy + h + 0.01, '#33313b');
+    for (const x of [x0 + 0.004, x1 - 0.004]) rod(b, V(x, fy + h, z0), V(x, fy + h, z1 + 0.02), 0.006, paint(BRASS));
+    // (each towel over the rail: its front hanging longer than its back, the fold rolled over the bar, a band at the hem)
+    for (const [a, c, drop, hex] of [[x0 + 0.03, (x0 + x1) / 2 - 0.01, 0.36, CREAM], [(x0 + x1) / 2 + 0.01, x1 - 0.03, 0.3, '#33313b']] as [number, number, number, string][]) {
+      icube(b, [a, z1 + 0.032, c, z1 + 0.04], fy + h - drop, fy + h, hex);
+      icube(b, [a, z0 + 0.004, c, z1 + 0.008], fy + h - drop * 0.7, fy + h, hex);
+      bolster(b, 'x', a, c, z1 + 0.02, fy + h + 0.004, 0.02, hex, low);
+      b.detail(() => {
+        if (low) return;
+        const band = new THREE.Color(hex).multiplyScalar(hex === CREAM ? 0.85 : 1.35).getStyle();
+        icube(b, [a, z1 + 0.04, c, z1 + 0.045], fy + h - drop + 0.03, fy + h - drop + 0.06, band);
+      });
+    }
   } else if (kind === 'desk') {
     // The office's desk against the back wall: two screens glowing (lines of light, nothing to read), the keyboard,
     // the tower under it with its lit side
@@ -2533,25 +3230,71 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       icube(b, [c - 0.04, z1 - 0.18, c + 0.04, z1 - 0.1], fy + h, fy + h + 0.1, INK);
     }
     b.detail(() => {
-      icube(b, [mx - 0.25, z0 + 0.12, mx + 0.25, z0 + 0.22], fy + h, fy + h + 0.015, INK);
+      // (docs/house-detail-plan.md Phase 4: the keyboard's keys, a shaped mouse on its pad, a brass lamp over the desk's
+      // west end, his headphones on their stand, a notebook and pen, a mug, the screens' cables down its back)
+      keyboard(b, mx, z0 + 0.17, fy + h, 0.5, 0.1, low);
+      icube(b, [mx + 0.32, z0 + 0.1, mx + 0.52, z0 + 0.26], fy + h, fy + h + 0.003, '#2a2930');
+      mouse(b, mx + 0.42, z0 + 0.18, fy + h + 0.003, low);
       icube(b, [x1 - 0.42, z1 - 0.5, x1 - 0.16, z1 - 0.06], y, fy + 0.34, INK);
       b.add(new THREE.BoxGeometry(0.006, 0.2, 0.3).translate(x1 - 0.425, fy + 0.18, z1 - 0.28), BACKLIGHT);
+      deskLamp(b, x0 + 0.14, z1 - 0.12, fy + h, low);
+      if (low) return;
+      // (headphones on a brass stand)
+      drum(b, x1 - 0.16, z0 + 0.22, 0.04, 0.045, fy + h, fy + h + 0.012, BRASS, 10);
+      rod(b, V(x1 - 0.16, fy + h + 0.012, z0 + 0.22), V(x1 - 0.16, fy + h + 0.2, z0 + 0.22), 0.006, paint(BRASS));
+      b.add(new THREE.TorusGeometry(0.065, 0.01, 4, 14, Math.PI).translate(x1 - 0.16, fy + h + 0.14, z0 + 0.22), paint(INK));
+      for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateZ(Math.PI / 2).translate(x1 - 0.16 + s * 0.065, fy + h + 0.135, z0 + 0.22), paint(INK));
+      // (a notebook open, a pen across it; a mug)
+      icube(b, [x0 + 0.3, z0 + 0.08, x0 + 0.56, z0 + 0.26], fy + h, fy + h + 0.006, COGNAC);
+      icube(b, [x0 + 0.31, z0 + 0.09, x0 + 0.55, z0 + 0.25], fy + h + 0.006, fy + h + 0.01, PRINT_PAPER);
+      rod(b, V(x0 + 0.35, fy + h + 0.014, z0 + 0.12), V(x0 + 0.5, fy + h + 0.014, z0 + 0.2), 0.004, paint(BRASS));
+      drum(b, x1 - 0.32, z0 + 0.12, 0.028, 0.026, fy + h, fy + h + 0.07, CREAM, 10);
+      b.add(new THREE.TorusGeometry(0.018, 0.005, 4, 8).translate(x1 - 0.29, fy + h + 0.035, z0 + 0.12), paint(CREAM));
+      // (the screens' cables gathered down the desk's back to the tower)
+      for (const [k, hex] of [[-0.36, INK], [0.36, INK], [0, '#33313b']] as [number, string][]) {
+        rod(b, V(mx + k, fy + h + 0.1, z1 - 0.15), V(mx + k * 0.5, fy + h, z1 - 0.04), 0.005, paint(hex));
+        rod(b, V(mx + k * 0.5, fy + h, z1 - 0.04), V(x1 - 0.3, fy + 0.34, z1 - 0.06), 0.005, paint(hex));
+      }
     });
   } else if (kind === 'chair') {
-    // His chair, turned to the desk (its back to the room): black, his magenta in its seat
-    drum(b, mx, mz, 0.2, 0.2, fy + 0.22, fy + 0.27, INK, low ? 6 : 10);
-    icube(b, [mx - 0.16, mz - 0.12, mx + 0.16, mz + 0.12], fy + 0.27, fy + 0.29, COGNAC);
-    icube(b, [mx - 0.18, z0, mx + 0.18, z0 + 0.06], fy + 0.27, fy + h + 0.12, COGNAC);
-    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + 0.22, STEEL, 5);
-    drum(b, mx, mz, 0.18, 0.18, fy + 0.01, fy + 0.04, INK, 5);
+    // His chair, turned to the desk (its back to the room; docs/house-detail-plan.md Phase 4, a real office chair): a
+    // five-star base on casters, the gas lift, a stuffed seat with a cognac cushion, a curved back padded in cognac on
+    // its spine, armrests, a headrest
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5 + 0.3;
+      const [ex, ez] = [mx + Math.cos(a) * 0.17, mz + Math.sin(a) * 0.17];
+      rod(b, V(mx, fy + 0.05, mz), V(ex, fy + 0.035, ez), 0.012, paint(INK));
+      b.add(new THREE.SphereGeometry(0.018, 6, 4).translate(ex, fy + 0.018, ez), paint(INK));
+    }
+    drum(b, mx, mz, 0.026, 0.03, fy + 0.04, fy + 0.13, INK, 8);
+    drum(b, mx, mz, 0.016, 0.016, fy + 0.13, fy + 0.2, STEEL, 6);
+    softBox(b, mx, mz + 0.01, 0.36, 0.34, fy + 0.2, fy + 0.25, 0, INK);
+    softBox(b, mx, mz + 0.02, 0.3, 0.28, fy + 0.245, fy + 0.275, 0, COGNAC);
+    // (its back a solid stuffed panel, the cognac pad on its desk side: a thin curved shell showed only from the front)
+    softBox(b, mx, mz - 0.155, 0.04, 0.34, fy + 0.3, fy + h + 0.1, 0, INK, 'x', -0.08);
+    softBox(b, mx, mz - 0.12, 0.04, 0.28, fy + 0.33, fy + h + 0.07, 0, COGNAC, 'x', -0.08);
+    rod(b, V(mx, fy + 0.22, mz - 0.1), V(mx, fy + 0.34, mz - 0.16), 0.014, paint(INK));
+    softBox(b, mx, mz - 0.17, 0.05, 0.2, fy + h + 0.12, fy + h + 0.22, 0, INK, 'x', -0.1);
+    rod(b, V(mx, fy + h + 0.1, mz - 0.16), V(mx, fy + h + 0.13, mz - 0.16), 0.01, paint(INK));
+    for (const s of [-1, 1]) {
+      rod(b, V(mx + s * 0.19, fy + 0.23, mz - 0.02), V(mx + s * 0.19, fy + 0.36, mz - 0.02), 0.01, paint(INK));
+      icube(b, [mx + s * 0.19 - 0.025, mz - 0.11, mx + s * 0.19 + 0.025, mz + 0.08], fy + 0.36, fy + 0.378, INK);
+    }
   } else if (kind === 'shelf') {
-    // A bookshelf on the west wall, books on its shelves
-    icube(b, rect, y, fy + h, WOOD_DARK);
-    if (!low)
-      b.detail(() => {
-        for (const sy of [0.2, 0.5, 0.8])
-          for (let z = z0 + 0.06, k = 0; z < z1 - 0.1; z += 0.09, k++) icube(b, [x1, z, x1 + 0.006, z + 0.07], fy + sy, fy + sy + 0.14 + (k % 3) * 0.02, BOOKS[k % BOOKS.length]);
+    // A bookcase on the west wall, open to the room (docs/house-detail-plan.md Phase 4): its back, sides, top and
+    // plinth, three shelves; on them his books, standing, leaning and stacked, brass bookends and his made-up figures
+    icube(b, [x0 + 0.006, z0, x0 + 0.022, z1], y, fy + h, WOOD_DARK);
+    for (const [a, c] of [[z0, z0 + 0.025], [z1 - 0.025, z1]]) icube(b, [x0, a, x1, c], y, fy + h, WOOD_DARK);
+    icube(b, [x0, z0, x1, z1], fy + h - 0.025, fy + h, WOOD_DARK);
+    icube(b, [x0 + 0.022, z0 + 0.025, x1, z1 - 0.025], y, fy + 0.05, WOOD_DARK);
+    const tiers = [0.05, 0.27, 0.5, 0.75];
+    for (const sy of tiers.slice(1)) icube(b, [x0 + 0.022, z0 + 0.025, x1, z1 - 0.025], fy + sy - 0.02, fy + sy, WOOD_DARK);
+    b.detail(() => {
+      tiers.forEach((sb, i) => {
+        const top = (tiers[i + 1] ?? h - 0.025) - (i < 3 ? 0.02 : 0);
+        shelfRow(b, x0 + 0.022, x1 - 0.01, z0 + 0.03, z1 - 0.03, fy + sb, fy + top, 101 + i * 17, i, low);
       });
+    });
   } else potted(b, rect, fy + 0.012, h, low);
 }
 
@@ -2801,19 +3544,22 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     drum(b, lx + 0.18, lz - 0.3, 0.025, 0.055, fy + h + 0.17, fy + h + 0.25, INK, 8);
     b.add(new THREE.SphereGeometry(0.022, 6, 4).translate(lx + 0.18, fy + h + 0.18, lz - 0.3), glow(BULB));
     b.detail(() => {
-      for (const dx of [-0.45, 0.25]) icube(b, [mx + dx - 0.2, z0 + 0.1, mx + dx + 0.2, z0 + 0.2], fy + h, fy + h + 0.015, INK);
-      icube(b, [mx + 0.55, z0 + 0.12, mx + 0.6, z0 + 0.2], fy + h, fy + h + 0.015, INK);
+      for (const dx of [-0.45, 0.25]) keyboard(b, mx + dx, z0 + 0.15, fy + h, 0.4, 0.1, low);
+      icube(b, [mx + 0.5, z0 + 0.08, mx + 0.68, z0 + 0.24], fy + h, fy + h + 0.003, '#1d1c22');
+      mouse(b, mx + 0.58, z0 + 0.16, fy + h + 0.003, low);
       for (const [cx, cz, hex] of [[x1 - 0.25, z0 + 0.15, CAN_B], [x1 - 0.33, z0 + 0.12, CAN_A], [x1 - 0.4, z0 + 0.2, CAN_B]] as [number, number, string][]) drum(b, cx, cz, 0.022, 0.022, fy + h, fy + h + 0.08, hex, 6);
       drum(b, x0 + 0.5, z0 + 0.15, 0.03, 0.03, fy + h, fy + h + 0.07, MUG, 8);
       for (const [k, hex] of [[-0.3, INK], [0.1, CABLE_RED], [0.5, INK]] as [number, string][]) rod(b, V(mx + k, fy + h, z1 - 0.04), V(mx + k + 0.1, fy + 0.02, z1 - 0.03), 0.006, paint(hex));
     });
   } else if (kind === 'chair') {
-    // His chair, turned to the desk: a worn mesh office chair, black
-    drum(b, mx, mz, 0.22, 0.22, fy + 0.22, fy + 0.27, INK, low ? 6 : 10);
-    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + 0.27, fy + 0.29, CHAIR_MESH);
-    icube(b, [mx - 0.19, z0, mx + 0.19, z0 + 0.05], fy + 0.29, fy + h + 0.22, CHAIR_MESH);
+    // His chair, turned to the desk: a worn mesh office chair, black; its seat low enough that sat in it as he wakes
+    // (home.ts `DEN_SEAT`), his feet reach the floor
+    const st = DEN_CHAIR_SEAT;
+    drum(b, mx, mz, 0.22, 0.22, fy + st - 0.07, fy + st - 0.02, INK, low ? 6 : 10);
+    icube(b, [mx - 0.17, mz - 0.13, mx + 0.17, mz + 0.13], fy + st - 0.02, fy + st, CHAIR_MESH);
+    icube(b, [mx - 0.19, z0, mx + 0.19, z0 + 0.05], fy + st, fy + h + 0.22, CHAIR_MESH);
     icube(b, [mx - 0.2, z0 - 0.01, mx + 0.2, z0 + 0.06], fy + h + 0.2, fy + h + 0.25, INK);
-    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + 0.22, STEEL, 5);
+    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + st - 0.07, STEEL, 5);
     drum(b, mx, mz, 0.2, 0.2, fy + 0.01, fy + 0.04, INK, 5);
   } else if (kind === 'tower') {
     // The tower under the desk's end: its side panel off, a fan's grille, two small lights
@@ -2865,6 +3611,21 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     b.detail(() => {
       // (the vents: dark lines across the servers' fronts)
       for (let k = 0; k < units; k++) if (k !== 4) icube(b, [fx - 0.012, mz - 0.05, fx - 0.008, z1 - 0.08], fy + 0.06 + (k + 0.5) * uh - 0.004, fy + 0.06 + (k + 0.5) * uh + 0.004, INK);
+      // (docs/house-detail-plan.md Phase 4: each server's handles and drive bays, the power unit at the foot with its
+      // display, a fan's grille on top, a bundle of cables down its side)
+      if (!low)
+        for (let k = 0; k < units; k++) {
+          if (k === 4) continue;
+          const yb = fy + 0.06 + k * uh;
+          for (const zz of [z0 + 0.052, z1 - 0.058]) icube(b, [fx - 0.012, zz, fx - 0.004, zz + 0.006], yb + 0.01, yb + uh - 0.01, CAGE_STEEL);
+          if (k === 0) {
+            icube(b, [fx - 0.0115, mz - 0.03, fx - 0.0105, mz + 0.03], yb + uh * 0.4, yb + uh * 0.7, '#5fa898');
+            continue;
+          }
+          for (let j = 0; j < 4; j++) icube(b, [fx - 0.0115, z0 + 0.2 + j * 0.05, fx - 0.0105, z0 + 0.24 + j * 0.05], yb + 0.012, yb + uh * 0.45, '#2e3036');
+        }
+      b.add(new THREE.CircleGeometry(0.07, low ? 8 : 14).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, fy + h + 0.004, mz), paint(INK));
+      for (const [dz, hex] of [[0, INK], [0.014, CABLE_BLUE], [-0.014, INK]] as [number, string][]) rod(b, V(fx + 0.008, fy + 0.06 + 4.2 * uh, z1 - 0.06 + dz), V(fx + 0.008, fy + 0.03, z1 - 0.06 + dz), 0.006, paint(hex));
       // (the patch cables: short loops off the panel's ports, sagging, back into the servers a unit or two under it)
       const yp = fy + 0.06 + 4.5 * uh;
       for (const [j, hex] of [[0, CABLE_BLUE], [1, CABLE_RED], [2, CABLE_YELLOW], [3, CABLE_BLUE], [4, INK]] as [number, string][]) {
@@ -2904,6 +3665,36 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
       coil.deleteAttribute('uv');
       b.add(coil.translate(x1 - 0.2, fy + h + 0.012, z1 - 0.2), paint(CABLE_YELLOW));
       for (const [zz, hex] of [[z0 + 0.3, CRATE], [z0 + 0.9, UNIT], [z1 - 0.6, CRATE]] as [number, string][]) icube(b, [x0 + 0.08, zz, x1 - 0.06, zz + 0.4], fy + 0.14, fy + 0.3, hex);
+      if (low) return;
+      // (docs/house-detail-plan.md Phase 4: a vice at its north end; a cabinet of small parts drawers against the wall;
+      // screwdrivers and pliers on the top; a multimeter, a spool of solder, a pair of helping hands)
+      const vz = z0 + 0.12;
+      icube(b, [x0 + 0.04, vz - 0.06, x0 + 0.16, vz + 0.06], fy + h, fy + h + 0.03, CAGE_STEEL);
+      for (const dz of [-0.035, 0.035]) icube(b, [x0 + 0.02, vz + dz - 0.012, x0 + 0.14, vz + dz + 0.012], fy + h + 0.03, fy + h + 0.08, CAGE_STEEL);
+      rod(b, V(x0 + 0.08, fy + h + 0.055, vz - 0.11), V(x0 + 0.08, fy + h + 0.055, vz + 0.11), 0.006, paint(STEEL));
+      const pz = z0 + 0.9;
+      icube(b, [x1 - 0.14, pz, x1 - 0.01, pz + 0.32], fy + h, fy + h + 0.22, CABLE_RED);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) icube(b, [x1 - 0.145, pz + 0.02 + c * 0.1, x1 - 0.14, pz + 0.1 + c * 0.1], fy + h + 0.015 + r * 0.05, fy + h + 0.055 + r * 0.05, '#d8d0c2');
+      for (const [k, hex] of [[0, CABLE_RED], [1, CABLE_YELLOW], [2, CABLE_BLUE]] as [number, string][]) {
+        const tz = z0 + 0.35 + k * 0.05;
+        rod(b, V(x0 + 0.1, fy + h + 0.008, tz), V(x0 + 0.2, fy + h + 0.008, tz + 0.01), 0.005, paint(STEEL));
+        rod(b, V(x0 + 0.2, fy + h + 0.01, tz + 0.01), V(x0 + 0.27, fy + h + 0.01, tz + 0.015), 0.011, paint(hex));
+      }
+      for (const s of [-1, 1]) {
+        rod(b, V(x0 + 0.3, fy + h + 0.008, z0 + 0.58), V(x0 + 0.4, fy + h + 0.008, z0 + 0.58 + s * 0.03), 0.006, paint(CABLE_RED));
+        rod(b, V(x0 + 0.3, fy + h + 0.008, z0 + 0.58), V(x0 + 0.24, fy + h + 0.008, z0 + 0.58 - s * 0.006), 0.004, paint(STEEL));
+      }
+      icube(b, [x0 + 0.1, z1 - 0.62, x0 + 0.2, z1 - 0.47], fy + h, fy + h + 0.03, CABLE_YELLOW);
+      icube(b, [x0 + 0.11, z1 - 0.6, x0 + 0.19, z1 - 0.54], fy + h + 0.03, fy + h + 0.033, '#1d2a24');
+      drum(b, x1 - 0.22, z1 - 0.52, 0.035, 0.035, fy + h, fy + h + 0.03, STEEL, 10);
+      drum(b, x1 - 0.22, z1 - 0.52, 0.012, 0.012, fy + h + 0.03, fy + h + 0.033, INK, 6);
+      const hz = mz + 0.35;
+      drum(b, x0 + 0.3, hz, 0.04, 0.045, fy + h, fy + h + 0.015, INK, 8);
+      rod(b, V(x0 + 0.3, fy + h + 0.015, hz), V(x0 + 0.3, fy + h + 0.12, hz), 0.006, paint(STEEL));
+      for (const s of [-1, 1]) {
+        rod(b, V(x0 + 0.3, fy + h + 0.12, hz), V(x0 + 0.24, fy + h + 0.15, hz + s * 0.08), 0.004, paint(STEEL));
+        icube(b, [x0 + 0.225, hz + s * 0.08 - 0.008, x0 + 0.245, hz + s * 0.08 + 0.008], fy + h + 0.14, fy + h + 0.16, CABLE_RED);
+      }
     });
   } else if (kind === 'stool') {
     // A steel shop stool at the bench, a worn seat
@@ -3581,8 +4372,102 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
       m.setFromMatrixPosition(cam.matrixWorld);
       mesh.count = m.y < S && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
     };
-    scene.add(mesh);
+    // (the glow in the FX layer: never inked, or the outline drew each pool's square edge)
+    scene.add(mesh === glowMesh ? fx(mesh) : mesh);
   }
+}
+
+/**
+ * The ground floor's light (docs/house-detail-plan.md Phase 2, the owner's pick: lighting and mood): the warm pools of
+ * its lamps on what's under them (the pendants on the island and the dining table, the arc lamp's and the side table
+ * lamp's on the floor, the ceiling lights', the wall lights' and the pictures' on the walls, the shelves' strips in
+ * the niches and on the trophy wall, the fire's on the floor before it, the candles'), soft, added over the room, faint
+ * by day and full at night, under the bloom's threshold. One mesh shown only while the camera's on the ground floor
+ * inside (as the den's glow), so it counts no draw call anywhere else
+ */
+export function homeGlow(scene: THREE.Scene, low: boolean) {
+  const fall = canvasTex(64, 64, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  const pools: THREE.BufferGeometry[] = [];
+  const pool = (w: number, d: number, at: THREE.Vector3, rot: (g: THREE.BufferGeometry) => THREE.BufferGeometry, col: string) => {
+    const g = rot(new THREE.PlaneGeometry(w, d)).translate(at.x, at.y, at.z);
+    const c3 = new THREE.Color(col);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [c3.r, c3.g, c3.b]).flat(), 3));
+    pools.push(g);
+  };
+  const floor = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
+  const ceil = (g: THREE.BufferGeometry) => g.rotateX(Math.PI / 2);
+  const toS = (g: THREE.BufferGeometry) => g.rotateY(Math.PI);
+  const toE = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2);
+  const at = (k: string) => FURNITURE.find((f) => f.kind === k)!;
+  const [rx0, rz0, , rz1] = ROOM;
+  const FL = OVER + 0.015;
+  const top = S + CEIL - 0.008;
+  // (the ceiling lights: their halo on the ceiling, their pool on the floor)
+  for (const [lx, lz] of [[rx0 + 0.006 + 1.9, rz0 + 0.006 + 2.5], [HOME.door[0] + 1.2, (rz0 + rz1) / 2]]) {
+    pool(0.9, 0.9, V(lx, top, lz), ceil, POOL_LOUNGE);
+    pool(2.2, 2.2, V(lx, FL, lz), floor, POOL_LOUNGE);
+  }
+  // (the island's two pendants on its top, the extractor's lights on the hob)
+  const isl = at('island');
+  const [ix0, iz0, , iz1] = isl.rect;
+  const imz = (iz0 + iz1) / 2;
+  for (const px of [ix0 + 0.35, ix0 + 0.85]) pool(0.75, 0.75, V(px, S + isl.h + 0.008, imz), floor, POOL_LOUNGE);
+  pool(0.8, 0.5, V(ix0 + (isl.rect[2] - ix0) * 0.68, S + isl.h + 0.014, imz + 0.05), floor, POOL_LOUNGE);
+  // (the dining table's pendant on its top and the floor round it)
+  const din = at('dining');
+  const [dmx, dmz] = [(din.rect[0] + din.rect[2]) / 2, (din.rect[1] + din.rect[3]) / 2];
+  pool(1.0, 1.0, V(dmx, S + din.h + 0.008, dmz), floor, POOL_LOUNGE);
+  pool(2.0, 2.0, V(dmx, FL, dmz), floor, POOL_LOUNGE);
+  // (the arc lamp's on the rug and the coffee table's corner, the side table lamp's on its top and the floor)
+  const lamp = at('lamp').rect;
+  const [lx, lz] = [(lamp[0] + lamp[2]) / 2 + 0.62, (lamp[1] + lamp[3]) / 2 + 1.0];
+  pool(1.5, 1.5, V(lx, FL, lz), floor, POOL_LOUNGE);
+  const tb = at('table');
+  pool(0.7, 0.7, V(Math.min(lx, tb.rect[2] - 0.2), S + tb.h + 0.009, Math.max(lz, tb.rect[1] + 0.2)), floor, POOL_LOUNGE);
+  const side = at('side');
+  const [sx, sz] = [(side.rect[0] + side.rect[2]) / 2, (side.rect[1] + side.rect[3]) / 2];
+  pool(0.45, 0.45, V(sx, S + side.h + 0.008, sz - 0.04), floor, POOL_LOUNGE);
+  pool(1.3, 1.3, V(sx, FL, sz), floor, POOL_LOUNGE);
+  // (the candles on the tray)
+  pool(0.3, 0.3, V(tb.rect[0] + 0.3, S + tb.h + 0.026, tb.rect[1] + 0.42), floor, POOL_LOUNGE);
+  // (the wall lights by the front door, up and down the wall)
+  for (const x of [HOME.door[0] - 0.48, HOME.door[0] + 0.5]) pool(0.5, 1.0, V(x, S + 0.84, rz0 + 0.02), (g) => g, POOL_LOUNGE);
+  // (the gallery's pictures, washed by their lights)
+  for (const g of GALLERY) {
+    const [nx, nz] = [g.nx, g.nz];
+    pool(g.w * 1.2, (g.y1 - g.y0) * 1.15, V(g.x + nx * 0.03, S + (g.y0 + g.y1) / 2 + 0.03, g.z + nz * 0.03), nz < 0 ? toS : toE, POOL_LOUNGE);
+  }
+  // (the niches' shelf strips on their backs, the trophy wall's on its panel)
+  const media = at('media').rect;
+  const N = 0.5;
+  for (const [a, c] of [[media[1], media[1] + N], [media[3] - N, media[3]]])
+    for (const sy of [0.38, 0.66, 0.94]) pool(0.42, 0.26, V(media[0] + 0.06, S + sy - 0.12, (a + c) / 2), toE, POOL_LOUNGE);
+  const tro = at('trophies').rect;
+  for (const sy of TROPHY_SHELVES) pool(1.1, 0.24, V(tro[0] + 0.034, S + sy - 0.12, (tro[1] + tro[3]) / 2), toE, POOL_LOUNGE);
+  // (the fire's on the floor before it)
+  pool(0.9, 2.2, V(media[2] + 0.4, FL, (media[1] + media[3]) / 2), floor, POOL_FIRE);
+  // (on the phone tier the bigger ones only)
+  const geo = mergeGeometries(low ? pools.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).getSize(new THREE.Vector3()).length() > 1.2) : pools, false)!;
+  const mesh = new THREE.InstancedMesh(geo, lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 1);
+  mesh.name = 'home-glow';
+  mesh.renderOrder = 2;
+  mesh.setMatrixAt(0, new THREE.Matrix4());
+  mesh.frustumCulled = false;
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const m = new THREE.Vector3();
+  mesh.onBeforeRender = (_r, _s, cam) => {
+    m.setFromMatrixPosition(cam.matrixWorld);
+    mesh.count = m.y > S - 0.05 && m.y < S + UP_Y && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
+  };
+  // (in the FX layer: never inked, or the outline drew each pool's square edge across the floor)
+  scene.add(fx(mesh));
 }
 
 /* ---------- The trophy wall (docs/compound-plan.md Phase 2): what's on its shelves, from the save ---------- */
@@ -3647,4 +4532,194 @@ export function trophyWall(scene: THREE.Scene, low: boolean) {
     for (const t of slots) trophy(b, t, low);
     b.build(group, { cast: false, receive: false });
   });
+}
+
+/* ---------- His wardrobe (docs/house-detail-plan.md Phase 1): what hangs, stands and sits in the dressing room ---------- */
+
+/** A garment's shoulder width on its hanger */
+const GARMENT_W = 0.34;
+
+/**
+ * One top on its hanger (garments.ts `CUTS`), in its own frame: its shoulders across x (`GARMENT_W`), its front to +z,
+ * the hanger's bar at y = 0, hanging down; added to `b` turned by `ry` and set at x, y, z. Shaped: its shoulders
+ * sloping, its body narrowing a touch to the hem, its sleeves (long, short or none), its hood, its neck (a crew ring, a
+ * collar, a suit's lapels, a stand-up collar), the trim down an open front, its hem, a hi-vis's bands; and the hanger:
+ * the hook, the bar, the shoulders' arms
+ */
+function garment(b: Batch, c: Cut, colour: string, trim: string, x: number, y: number, z: number, ry: number, low: boolean) {
+  const W = GARMENT_W;
+  const T = c.thick;
+  const parts: [THREE.BufferGeometry, string][] = [];
+  // (the body: its top corners down to the shoulders' slope, its sides in a little at the hem)
+  // (and in its depth, cloth over a body: thin at the shoulders, fullest at the chest, easing to the hem)
+  const body = new THREE.BoxGeometry(W, c.len, T, 2, low ? 2 : 5, 1).translate(0, -0.02 - c.len / 2, 0);
+  const pos = body.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const [px, py] = [pos.getX(i), pos.getY(i)];
+    if (py > -0.03) pos.setY(i, py - 0.045 * Math.abs(px / (W / 2)));
+    if (py < -0.02 - c.len * 0.9) pos.setX(i, px * 0.92);
+  }
+  body.computeVertexNormals();
+  parts.push([body, colour]);
+  // (the sleeves, hanging at its sides, a little forward, their cuffs in the trim)
+  if (c.sleeves !== 'none') {
+    const sl = c.sleeves === 'long' ? c.len * 0.82 : 0.12;
+    for (const sx of [-1, 1]) {
+      parts.push([new THREE.BoxGeometry(0.075, sl, T * 0.8 + 0.02).rotateZ(sx * -0.07).translate(sx * (W / 2 + 0.03), -0.06 - sl / 2, 0.005), colour]);
+      if (c.sleeves === 'long' && !low) parts.push([new THREE.BoxGeometry(0.078, 0.025, T * 0.8 + 0.025).translate(sx * (W / 2 + 0.03 + sl * 0.035), -0.06 - sl + 0.01, 0.005), trim]);
+    }
+  }
+  // (the hood at its back)
+  if (c.hood) parts.push([new THREE.SphereGeometry(0.1, low ? 6 : 10, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(1, 0.8, 0.7).rotateX(Math.PI).translate(0, -0.04, -T / 2 - 0.02), colour]);
+  // (its neck)
+  if (c.neck === 'crew') parts.push([new THREE.TorusGeometry(0.055, 0.012, 4, low ? 8 : 14).rotateX(Math.PI / 2).translate(0, -0.035, 0), trim]);
+  else if (c.neck === 'collar' || c.neck === 'stand') parts.push([new THREE.BoxGeometry(0.15, c.neck === 'stand' ? 0.05 : 0.035, T + 0.012).translate(0, -0.02, 0), trim]);
+  else if (c.neck === 'lapel')
+    for (const sx of [-1, 1]) parts.push([new THREE.BoxGeometry(0.05, c.len * 0.4, 0.008).rotateZ(sx * 0.32).translate(sx * 0.045, -0.04 - c.len * 0.2, T / 2 + 0.006), trim]);
+  // (an open front's line, the hem, a hi-vis's bands)
+  if (c.open) parts.push([new THREE.BoxGeometry(0.012, c.len - 0.04, 0.006).translate(0, -0.04 - (c.len - 0.04) / 2, T / 2 + 0.005), trim]);
+  if (!low) parts.push([new THREE.BoxGeometry(W * 0.93, 0.02, T + 0.008).translate(0, -0.02 - c.len + 0.012, 0), trim]);
+  if (c.bands) for (const k of [0.4, 0.7]) parts.push([new THREE.BoxGeometry(W + 0.006, 0.03, T + 0.008).translate(0, -0.02 - c.len * k, 0), '#d8dce2']);
+  // (everything on it moved out or in with its body's surface, so the trims keep their gap over the cloth)
+  for (const [g] of parts) {
+    const q = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < q.count; i++) {
+      const [py, pz] = [q.getY(i), q.getZ(i)];
+      const t = Math.min(1, Math.max(0, (-0.02 - py) / c.len));
+      const f = 0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.6 + 0.08)) * (1 - 0.35 * t);
+      q.setZ(i, pz + Math.sign(pz) * (T / 2) * (f - 1));
+    }
+    g.computeVertexNormals();
+  }
+  // (the hanger: the hook over the bar, the bar, its arms out along the shoulders)
+  parts.push([new THREE.TorusGeometry(0.025, 0.004, 4, 10, Math.PI * 1.3).translate(0, 0.035, 0), BRASS]);
+  parts.push([new THREE.BoxGeometry(0.006, 0.03, 0.006).translate(0, 0.012, 0), BRASS]);
+  for (const sx of [-1, 1]) parts.push([new THREE.BoxGeometry(W / 2, 0.012, 0.014).rotateZ(sx * -0.25).translate((sx * W) / 4, -0.012, 0), WOOD_DARK]);
+  for (const [g, hex] of parts) {
+    g.deleteAttribute('uv');
+    b.add(g.rotateY(ry).translate(x, y, z), paint(hex));
+  }
+}
+
+/** One shoe of a style (profile-data.ts `ShoeStyle`), its toe to -x (out of the shelf, to the room), its sole on y */
+function shoe(b: Batch, style: ShoeStyle, colour: string, sole: string, x: number, y: number, z: number, low: boolean) {
+  const L = style === 'boot' ? 0.18 : 0.17;
+  const W = 0.062;
+  const h = style === 'hightop' ? 0.085 : style === 'boot' ? 0.1 : style === 'slide' ? 0.02 : style === 'runner' ? 0.045 : 0.05;
+  const heel = style === 'dress' || style === 'derby' || style === 'loafer' || style === 'boot' ? 0.018 : 0;
+  // (the sole, a heel under its back for the smart ones)
+  b.add(new THREE.BoxGeometry(L, 0.014, W).translate(x, y + 0.007, z), paint(sole));
+  if (heel) b.add(new THREE.BoxGeometry(0.05, heel, W * 0.9).translate(x + L / 2 - 0.03, y + 0.014 + heel / 2 - 0.012, z), paint(sole));
+  if (style === 'slide') {
+    // (a slide: a wide strap over the front)
+    b.add(new THREE.BoxGeometry(0.07, 0.025, W + 0.004).translate(x - 0.02, y + 0.026, z), paint(colour));
+    return;
+  }
+  // (the upper: low at the toe, rising to the heel, a rounded toe; the ankle's opening dark)
+  const up = new THREE.BoxGeometry(L * 0.9, h, W * 0.96, 2, 1, 1).translate(x + L * 0.04, y + 0.014 + h / 2, z);
+  const p = up.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) if (p.getX(i) < x - L * 0.1 && p.getY(i) > y + 0.014 + h * 0.4) p.setY(i, y + 0.014 + Math.min(h, 0.04) * 0.85);
+  up.computeVertexNormals();
+  b.add(up, paint(colour));
+  b.add(new THREE.SphereGeometry(W * 0.48, low ? 5 : 8, low ? 3 : 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.1, 0.75, 1).translate(x - L * 0.41, y + 0.014, z), paint(colour));
+  b.add(new THREE.BoxGeometry(0.05, 0.006, W * 0.6).translate(x + L * 0.25, y + 0.014 + h + 0.001, z), paint('#1d1c22'));
+  // (the trainers' side stripe and laces; a loafer's strap)
+  if (!low && (style === 'sneaker' || style === 'hightop' || style === 'runner')) {
+    b.add(new THREE.BoxGeometry(L * 0.5, 0.012, W + 0.004).translate(x, y + 0.03, z), paint(colour === '#f1eee8' ? '#1d1c22' : '#f1eee8'));
+    for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.006, 0.004, W * 0.5).translate(x - 0.01 + k * 0.022, y + 0.014 + h * 0.85, z), paint('#f1eee8'));
+  } else if (!low && style === 'loafer') b.add(new THREE.BoxGeometry(0.02, 0.006, W + 0.002).translate(x - 0.02, y + 0.014 + 0.036, z), paint(BRASS));
+}
+
+/** One hat of a type (profile-data.ts `Hat`) on its peg on the west wall, facing the room (+x) */
+function hat(b: Batch, kind: Hat, colour: string, x: number, y: number, z: number, low: boolean) {
+  const seg = low ? 8 : 14;
+  const dome = (r: number, h: number) => new THREE.SphereGeometry(r, seg, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / r, 1);
+  const add = (g: THREE.BufferGeometry, hex: string) => {
+    g.deleteAttribute('uv');
+    b.add(g.translate(x, y, z), paint(hex));
+  };
+  if (kind === 'beanie') {
+    add(dome(0.085, 0.12), colour);
+    add(new THREE.CylinderGeometry(0.088, 0.088, 0.035, seg, 1, true), colour);
+  } else if (kind === 'skully') add(dome(0.085, 0.07), colour);
+  else if (kind === 'bucket') {
+    add(dome(0.08, 0.07), colour);
+    add(new THREE.CylinderGeometry(0.085, 0.12, 0.03, seg, 1, true).translate(0, -0.012, 0), colour);
+  } else if (kind === 'hardhat') {
+    add(dome(0.09, 0.08), colour);
+    add(new THREE.CylinderGeometry(0.115, 0.115, 0.008, seg).translate(0, 0.002, 0), colour);
+    add(new THREE.BoxGeometry(0.02, 0.012, 0.16).rotateY(Math.PI / 2).translate(0, 0.075, 0), colour);
+  } else {
+    // A cap (worn forwards, backwards, or a fitted one with its flat brim): the crown, its button, the brim to the room
+    add(dome(0.085, 0.075), colour);
+    add(new THREE.SphereGeometry(0.01, 5, 3).translate(0, 0.075, 0), colour);
+    const brim = new THREE.BoxGeometry(0.1, kind === 'fitted' ? 0.006 : 0.008, 0.13).translate(kind === 'backcap' ? -0.08 : 0.08, 0.004, 0);
+    if (kind !== 'fitted') brim.rotateZ(kind === 'backcap' ? 0.12 : -0.12);
+    add(brim, colour);
+  }
+}
+
+/**
+ * His wardrobe in the dressing room, from his look (garments.ts `LOOK_FEED`): his top face out in its bay at the rails' west end,
+ * his bottoms folded over its hanger, every other top side on along the rail, every style of shoe in pairs on the shoe
+ * wall (his first), every hat on the cap rail (his first). Drawn again only when what it shows of his look changes,
+ * and drawn only while the camera is upstairs in the house (out of it, it counts nothing)
+ */
+export function homeWardrobe(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: boolean) {
+  const group = new THREE.Group();
+  group.name = 'home-wardrobe';
+  group.visible = false;
+  scene.add(group);
+  const fy = S + UP_Y;
+  const [rx0, rz0, rx1, rz1] = WARDROBE_RECT;
+  const rmz = (rz0 + rz1) / 2;
+  const shoesAt = UPSTAIRS.find((u) => u.kind === 'shoes')!.rect;
+  const capsAt = UPSTAIRS.find((u) => u.kind === 'caps')!.rect;
+  LOOK_FEED.on((look) => {
+    for (const c of [...group.children]) {
+      group.remove(c);
+      (c as THREE.Mesh).geometry?.dispose();
+    }
+    const b = new Batch();
+    // The rail: his top face out at the west end (hung from the peg on the cap's front), the rest side on along it
+    const rail = railOf(look, low);
+    const start = rx0 + RAIL_FACE_OUT + 0.08;
+    const others = rail.filter((h) => !h.mine);
+    const step = (rx1 - 0.1 - start) / Math.max(1, others.length);
+    // (each swung a little on its hanger, as clothes hang)
+    for (const [k, h] of others.entries()) garment(b, CUTS[h.kind], h.colour, h.trim, start + (k + 0.5) * step, fy + RAIL_Y, rmz, Math.PI / 2 + (((k * 5) % 7) - 3) * 0.035, low);
+    const mine = rail.find((h) => h.mine);
+    const [px, pz] = [rx0 + RAIL_FACE_OUT / 2, rz0 + FACE_OUT_DZ];
+    if (mine) {
+      garment(b, CUTS[mine.kind], mine.colour, mine.trim, px, fy + FACE_OUT_Y, pz, Math.PI, low);
+      const folded = foldedOf(look);
+      if (folded) {
+        // (his bottoms over the hanger's bar, a fold hanging either side of it)
+        for (const dz of [-1, 1]) b.add(new THREE.BoxGeometry(GARMENT_W * 0.78, 0.16, 0.018).translate(px, fy + FACE_OUT_Y - 0.1, pz + dz * 0.012), paint(folded.colour));
+      }
+    }
+    // The shoe wall: pairs on each shelf, toes out
+    const [sx0, sz0, , sz1] = shoesAt;
+    const perRow = 4;
+    const pairs = shoesOf(look, SHOE_ROWS * perRow);
+    pairs.forEach((p, i) => {
+      const r = Math.floor(i / perRow);
+      const k = i % perRow;
+      const sy = fy + SHOE_SHELF0 + r * SHOE_SHELF_DY;
+      const z = sz0 + 0.1 + k * ((sz1 - sz0 - 0.2) / (perRow - 0.5));
+      for (const dz of [0, 0.075]) shoe(b, p.style, p.colour, p.sole, sx0 + 0.15, sy, z + dz, low);
+    });
+    // The caps on their pegs
+    const [cx0, cz0, , cz1] = capsAt;
+    const hats = hatsOf(look);
+    hats.forEach((h, i) => hat(b, h.hat, h.colour, cx0 + 0.1, fy + 0.66, cz0 + ((cz1 - cz0) * (i + 0.5)) / hats.length, low));
+    b.build(group, { cast: false, receive: false });
+  });
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const show = () => {
+    const e = CROWD_VIEW.eye;
+    group.visible = e.y > S + UP_Y - 0.2 && e.y < S + UP_CEIL + 0.5 && e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1;
+  };
+  show();
+  tick?.(show);
 }

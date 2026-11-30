@@ -16,6 +16,8 @@ import { site } from './tilework';
 import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
+import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
+import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
 type Pt = [number, number];
@@ -30,6 +32,12 @@ const WIN_DARK = toon('#27324a');
 const CANOPY = toon('#e8e2d4');
 const GARAGE_DOOR = toon('#c9c4bc');
 const CARAVAN = toon('#efeae0');
+const POT = toon('#a0522d');
+const GUTTER = toon('#2b2e38');
+const STEP = toon(STONE.cap);
+const RIB = toon('#a8a39b');
+const BIN = toon('#2f4a3a');
+const BIN_LID = toon('#26392e');
 const SHOPGLASS = neon('#ffe7b8', 0.22, 1.2);
 const PLY = toon('#a3804f');
 const LAWN = toon(COVER.garden);
@@ -80,6 +88,24 @@ const merge = (gs: THREE.BufferGeometry[]) => {
   return out;
 };
 const win = (x: number, y0: number, y1: number, w: number, z = 0.012) => tris(quad([x - w / 2, y0, z], [x + w / 2, y0, z], [x + w / 2, y1, z], [x - w / 2, y1, z], [0, 0, 1]));
+/** A window (or door) on a back wall at z, facing out of the back */
+const back = (x: number, y0: number, y1: number, w: number, z: number) => tris(quad([x - w / 2, y0, z - 0.012], [x + w / 2, y0, z - 0.012], [x + w / 2, y1, z - 0.012], [x - w / 2, y1, z - 0.012], [0, 0, -1]));
+/**
+ * A window's white frame and its glazing bars, flat strips just proud of the glass at z (on a back wall: `out` -1),
+ * and its sill: what reads as a window from the street, near only (docs/village-plan.md Phase 3)
+ */
+function frame(x: number, y0: number, y1: number, w: number, z: number, out: 1 | -1 = 1) {
+  const zz = z + out * 0.008;
+  const strip = (x0: number, x1: number, a: number, c: number) => tris(quad([x0, a, zz], [x1, a, zz], [x1, c, zz], [x0, c, zz], [0, 0, out]));
+  return [
+    strip(x - w / 2 - 0.05, x + w / 2 + 0.05, y1 - 0.01, y1 + 0.05),
+    strip(x - w / 2 - 0.05, x - w / 2 + 0.01, y0, y1),
+    strip(x + w / 2 - 0.01, x + w / 2 + 0.05, y0, y1),
+    strip(x - 0.015, x + 0.015, y0, y1),
+    ...(w > 1 ? [strip(x - w / 2, x + w / 2, y1 - (y1 - y0) * 0.3 - 0.015, y1 - (y1 - y0) * 0.3 + 0.015)] : []),
+    box(w + 0.16, 0.05, 0.1, x, y0 - 0.03, z + out * 0.05),
+  ];
+}
 /** A hipped roof over x0..x1, z0..z1 from its eaves y, rising `rise`, its ridge along x (shortened by the hips) */
 function hipped(x0: number, x1: number, z0: number, z1: number, y: number, rise: number) {
   const zm = (z0 + z1) / 2;
@@ -106,10 +132,21 @@ const SEMI_PIECES = (() => {
     chimney: box(0.7, 1.0, 0.5, 0, SE + SR - 0.1, -SD / 2),
     // (each half: its door at its outer end, its ground and first-floor windows towards the middle, a small one over
     // the door; the left half's (x < 0) pieces, the right's mirrored)
-    doorL: win(-h + 0.75, 0.04, 1.05, 0.6),
-    doorR: win(h - 0.75, 0.04, 1.05, 0.6),
-    winL: merge([win(-1.25, 0.35, 1.05, 1.2), win(-1.25, 1.4, 2.0, 1.2), win(-h + 0.75, 1.5, 1.95, 0.5)]),
-    winR: merge([win(1.25, 0.35, 1.05, 1.2), win(1.25, 1.4, 2.0, 1.2), win(h - 0.75, 1.5, 1.95, 0.5)]),
+    // (and at the back, Phase 3 of docs/village-plan.md: a back door, a kitchen window and a bedroom's over it, each half)
+    doorL: merge([win(-h + 0.75, 0.04, 1.05, 0.6), back(-h + 0.85, 0.04, 1.05, 0.6, -SD)]),
+    doorR: merge([win(h - 0.75, 0.04, 1.05, 0.6), back(h - 0.85, 0.04, 1.05, 0.6, -SD)]),
+    winL: merge([win(-1.25, 0.35, 1.05, 1.2), win(-1.25, 1.4, 2.0, 1.2), win(-h + 0.75, 1.5, 1.95, 0.5), back(-1.5, 0.45, 1.05, 0.9, -SD), back(-1.5, 1.4, 2.0, 0.9, -SD)]),
+    winR: merge([win(1.25, 0.35, 1.05, 1.2), win(1.25, 1.4, 2.0, 1.2), win(h - 0.75, 1.5, 1.95, 0.5), back(1.5, 0.45, 1.05, 0.9, -SD), back(1.5, 1.4, 2.0, 0.9, -SD)]),
+    frames: merge([-1, 1].flatMap((k) => [
+      ...frame(k * 1.25, 0.35, 1.05, 1.2, 0.012),
+      ...frame(k * 1.25, 1.4, 2.0, 1.2, 0.012),
+      ...frame(k * (h - 0.75), 1.5, 1.95, 0.5, 0.012),
+      ...frame(k * 1.5, 0.45, 1.05, 0.9, -SD - 0.012, -1),
+      ...frame(k * 1.5, 1.4, 2.0, 0.9, -SD - 0.012, -1),
+    ])),
+    // (the fascia round the eaves, under the roof's edge; a downpipe at each end, front and back)
+    fascia: merge([box(SW + 0.56, 0.1, 0.06, 0, SE - 0.01, 0.25), box(SW + 0.56, 0.1, 0.06, 0, SE - 0.01, -SD - 0.25), box(0.06, 0.1, SD + 0.5, -h - 0.25, SE - 0.01, -SD / 2), box(0.06, 0.1, SD + 0.5, h + 0.25, SE - 0.01, -SD / 2)]),
+    pipes: merge([-1, 1].flatMap((k) => [box(0.06, SE - 0.08, 0.06, k * (h - 0.12), (SE - 0.08) / 2, 0.04), box(0.06, 0.06, 0.26, k * (h - 0.12), SE - 0.12, 0.15), box(0.06, SE - 0.08, 0.06, k * (h - 0.12), (SE - 0.08) / 2, -SD - 0.04), box(0.06, 0.06, 0.26, k * (h - 0.12), SE - 0.12, -SD - 0.15)])),
     porchL: merge([box(1.1, 0.08, 0.7, -h + 0.75, 1.2, 0.35)]),
     porchR: merge([box(1.1, 0.08, 0.7, h - 0.75, 1.2, 0.35)]),
   };
@@ -119,7 +156,7 @@ function frameOf(l: Lot, unit: number, sy = 1, mirror = false) {
   const sx = (l.w / unit) * (mirror ? -1 : 1);
   return new THREE.Matrix4().makeBasis(new THREE.Vector3(nz * sx, 0, -nx * sx), new THREE.Vector3(0, sy, 0), new THREE.Vector3(nx, 0, nz)).setPosition(l.at[0], l.base, l.at[1]);
 }
-function drawSemis(b: Batch, list: Semi[]) {
+function drawSemis(b: Batch, list: Semi[], low: boolean) {
   const P = SEMI_PIECES;
   const F = (s: Semi) => frameOf(s, SW);
   const by = <K,>(key: (s: Semi) => K) => {
@@ -143,6 +180,13 @@ function drawSemis(b: Batch, list: Semi[]) {
     b.instances(P.porchL, CANOPY, list.filter((s) => s.porch[0]).map(F));
     b.instances(P.porchR, CANOPY, list.filter((s) => s.porch[1]).map(F));
   }, 'all');
+  if (low) return;
+  b.detail(() => {
+    const all = list.map(F);
+    b.instances(P.frames, CANOPY, all);
+    b.instances(P.fascia, GUTTER, all);
+    b.instances(P.pipes, GUTTER, all);
+  });
 }
 
 /* ---------- The bungalows (8 wide: the house 5.4, the garage 2.6) ---------- */
@@ -158,12 +202,36 @@ const BUNG_PIECES = (() => {
     garage: box(gx1 - gx0, 1.7, BUNGALOW.depth - 0.6, (gx0 + gx1) / 2, 0.85, -BUNGALOW.depth / 2 - 0.3),
     roof: hipped(hx0 - 0.3, hx1 + 0.3, -BUNGALOW.depth - 0.3, 0.3, E, BUNGALOW.roof),
     garageRoof: box(gx1 - gx0 + 0.2, 0.12, BUNGALOW.depth - 0.4, (gx0 + gx1) / 2, 1.76, -BUNGALOW.depth / 2 - 0.3),
-    garageDoor: win((gx0 + gx1) / 2, 0.02, 1.55, gx1 - gx0 - 0.4, -0.288),
-    door: win(hx0 + 3.9, 0.04, 1.2, 0.65),
-    wins: merge([win(hx0 + 1.4, 0.45, 1.45, 1.8), win(hx0 + 4.9, 0.55, 1.35, 0.6)]),
+    // (on the garage's front, 0.6 back from the house's: it hung 0.3 in front of it before Phase 3)
+    garageDoor: win((gx0 + gx1) / 2, 0.02, 1.55, gx1 - gx0 - 0.4, -0.588),
+    // (its front door, and a back door to the garden: docs/village-plan.md Phase 3)
+    door: merge([win(hx0 + 3.9, 0.04, 1.2, 0.65), back(hx0 + 3.0, 0.04, 1.2, 0.65, -BUNGALOW.depth)]),
+    wins: merge([win(hx0 + 1.4, 0.45, 1.45, 1.8), win(hx0 + 4.9, 0.55, 1.35, 0.6), back(hx0 + 1.2, 0.5, 1.4, 1.4, -BUNGALOW.depth), back(hx0 + 4.4, 0.75, 1.35, 0.55, -BUNGALOW.depth)]),
+    // Phase 3's detail: a chimney through the roof, the fascia round its eaves, downpipes, the windows' frames and sills,
+    // a porch canopy on posts over the door, a step, the garage door's ribs, two wheelie bins by the house's corner
+    chimney: box(0.5, 1.3, 0.55, hx0 + 2.3, E + 0.9, -1.7),
+    pots: merge([new THREE.CylinderGeometry(0.07, 0.08, 0.22, 6).translate(hx0 + 2.18, E + 1.65, -1.7), new THREE.CylinderGeometry(0.07, 0.08, 0.22, 6).translate(hx0 + 2.42, E + 1.65, -1.7)]),
+    fascia: merge([
+      box(hx1 - hx0 + 0.66, 0.1, 0.06, (hx0 + hx1) / 2, E - 0.01, 0.3),
+      box(hx1 - hx0 + 0.66, 0.1, 0.06, (hx0 + hx1) / 2, E - 0.01, -BUNGALOW.depth - 0.3),
+      box(0.06, 0.1, BUNGALOW.depth + 0.6, hx0 - 0.3, E - 0.01, -BUNGALOW.depth / 2),
+      box(0.06, 0.1, BUNGALOW.depth + 0.6, hx1 + 0.3, E - 0.01, -BUNGALOW.depth / 2),
+    ]),
+    pipes: merge([box(0.06, E - 0.08, 0.06, hx0 + 0.12, (E - 0.08) / 2, 0.04), box(0.06, 0.06, 0.28, hx0 + 0.12, E - 0.12, 0.16), box(0.06, E - 0.08, 0.06, hx0 + 0.12, (E - 0.08) / 2, -BUNGALOW.depth - 0.04), box(0.06, 0.06, 0.28, hx0 + 0.12, E - 0.12, -BUNGALOW.depth - 0.16)]),
+    frames: merge([
+      ...frame(hx0 + 1.4, 0.45, 1.45, 1.8, 0.012),
+      ...frame(hx0 + 4.9, 0.55, 1.35, 0.6, 0.012),
+      ...frame(hx0 + 1.2, 0.5, 1.4, 1.4, -BUNGALOW.depth - 0.012, -1),
+      ...frame(hx0 + 4.4, 0.75, 1.35, 0.55, -BUNGALOW.depth - 0.012, -1),
+    ]),
+    porch: merge([box(1.4, 0.07, 0.8, hx0 + 3.9, 1.38, 0.4), box(0.06, 1.35, 0.06, hx0 + 3.3, 0.675, 0.74), box(0.06, 1.35, 0.06, hx0 + 4.5, 0.675, 0.74)]),
+    step: box(1.0, 0.1, 0.42, hx0 + 3.9, 0.05, 0.22),
+    ribs: merge([0.32, 0.64, 0.96, 1.28].map((y) => box(gx1 - gx0 - 0.4, 0.035, 0.016, (gx0 + gx1) / 2, y, -0.58))),
+    bins: merge([box(0.5, 0.92, 0.55, hx0 + 0.45, 0.46, 0.55), box(0.5, 0.92, 0.55, hx0 + 1.05, 0.46, 0.55)]),
+    lids: merge([box(0.54, 0.05, 0.6, hx0 + 0.45, 0.945, 0.55), box(0.54, 0.05, 0.6, hx0 + 1.05, 0.945, 0.55)]),
   };
 })();
-function drawBungalows(b: Batch, list: Bungalow[]) {
+function drawBungalows(b: Batch, list: Bungalow[], low: boolean) {
   const P = BUNG_PIECES;
   // (its garage to its right as drawn; mirrored where it's to its left: the frame flipped, its triangles turned back)
   const F = (s: Bungalow) => frameOf(s, BW, 1, s.garageLeft);
@@ -195,7 +263,20 @@ function drawBungalows(b: Batch, list: Bungalow[]) {
     // (a caravan on the drive, in front of the garage)
     const cv = box(1.7, 1.6, 3.4, BW / 2 - 1.3, 0.95, BUNGALOW.front - 1.9);
     put(cv, CARAVAN, list.filter((s) => s.caravan));
+    put(P.chimney, CHIMNEY, list);
+    put(P.porch, CANOPY, list);
   }, 'all');
+  if (low) return;
+  b.detail(() => {
+    put(P.pots, POT, list);
+    put(P.fascia, GUTTER, list);
+    put(P.pipes, GUTTER, list);
+    put(P.frames, CANOPY, list);
+    put(P.step, STEP, list);
+    put(P.ribs, RIB, list);
+    put(P.bins, BIN, list);
+    put(P.lids, BIN_LID, list);
+  });
 }
 
 /* ---------- The gardens, the hedges, the drives (on the rolling ground: lifted) ---------- */
@@ -220,10 +301,10 @@ function kerbAhead(s: Bungalow, u: number): number {
   for (let t = BUNGALOW.front + 0.2; t < BUNGALOW.front + 2; t += 0.02) if (!onSlab(PLAN, inFrame(s, u, t))) return t;
   return 99;
 }
-/** The bungalows' plot fences (J8): stained timber */
-const PLOT_FENCE = toon('#6b4a32');
 const inFrame = (l: Lot, u: number, v: number): Pt => [l.at[0] + l.face[1] * u + l.face[0] * v, l.at[1] - l.face[0] * u + l.face[1] * v];
-function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[]) {
+/** The fences' heights (docs/village-plan.md Phase 2): close-boarded timber, a low front wall, its pillars */
+const { fenceH: FENCE_H, wallH: WALL_H, pillarH: PILLAR_H } = PLOT;
+function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolean) {
   for (const s of semis) {
     flat(b, lotRing(s, SEMI.front - 0.05, 0), ON, LAWN);
     flat(b, lotRing({ ...s, at: [s.at[0] - s.face[0] * SEMI.depth, s.at[1] - s.face[1] * SEMI.depth] }, 0, SEMI.rear), ON, LAWN);
@@ -248,26 +329,31 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[]) {
       along(b, inFrame(s, ua, ka - 0.09), inFrame(s, uc, kc - 0.09), 0.16, ON - 0.004, ON + 0.006, DROPPED_KERB);
       along(b, inFrame(s, ua, ka + 0.005), inFrame(s, uc, kc + 0.005), 0.012, 0.02, ON + 0.002, DROPPED_KERB);
     }
-    // (the improvement loop's J8, R3: each bungalow its plot. The back garden; a front hedge with gaps for the drive and
-    // a path to the door, the door's side the garage's other; low fences down both sides and across the back)
-    flat(b, lotRing({ ...s, at: [s.at[0] - s.face[0] * BUNGALOW.depth, s.at[1] - s.face[1] * BUNGALOW.depth] }, 0, BUNGALOW.rear), ON, LAWN);
     const du = -Math.sign(gu) * 1.3 * (s.w / BW);
     along(b, inFrame(s, -du, 0.05), inFrame(s, -du, BUNGALOW.front - 0.05), 0.8, ON, ON + 0.004, PATH);
-    const v = BUNGALOW.front - 0.35;
-    const cuts = [
-      [gu - 1.3, gu + 1.3],
-      [du - 0.5, du + 0.5],
-    ].sort((a, c) => a[0] - c[0]);
-    let u0 = -s.w / 2;
-    for (const [c0, c1] of cuts) {
-      if (c0 - u0 > 0.3) along(b, inFrame(s, -u0, v), inFrame(s, -c0, v), 0.5, 0.15, 0.8, HEDGE);
-      u0 = Math.max(u0, c1);
-    }
-    if (s.w / 2 - u0 > 0.3) along(b, inFrame(s, -u0, v), inFrame(s, -s.w / 2, v), 0.5, 0.15, 0.8, HEDGE);
-    const back = -(BUNGALOW.depth + BUNGALOW.rear) + 0.05;
-    for (const u of [-s.w / 2 + 0.05, s.w / 2 - 0.05]) along(b, inFrame(s, -u, v - 0.3), inFrame(s, -u, back), 0.06, 0.15, 0.85, PLOT_FENCE);
-    along(b, inFrame(s, -(-s.w / 2 + 0.05), back), inFrame(s, -(s.w / 2 - 0.05), back), 0.06, 0.15, 0.85, PLOT_FENCE);
   }
+  // Their gardens laid to the land (villageplots.ts, docs/village-plan.md): the fences and walls, the pillars and gates,
+  // the patios at every distance; the sheds, lines and trees
+  const mine = new Set([...semis.flatMap((s) => [`${s.id}-a`, `${s.id}-b`]), ...bungalows.map((s) => s.id)]);
+  const P = plots();
+  P.fences.forEach((f, k) => {
+    if (!mine.has(f.home)) return;
+    if (f.kind === 'wall') brickWall(b, f.pts, WALL_H, low, k % 4);
+    else boardFence(b, f.pts, FENCE_H, low, false);
+  });
+  for (const p of P.posts) if (mine.has(p.home)) fencePost(b, p.at, p.rot, FENCE_H, low);
+  for (const p of P.pillars) if (mine.has(p.home)) pillar(b, p.at, PILLAR_H, low);
+  for (const g of P.gates) if (mine.has(g.home)) sideGate(b, g.a, g.c, FENCE_H - 0.05, low);
+  for (const p of P.patios) if (mine.has(p.home)) flat(b, p.ring, ON + 0.003, PATH);
+  for (const t of P.sheds) if (mine.has(t.home)) shed(b, t.at, t.rot, VILLAGE_SHED, low);
+  for (const t of P.lines) if (mine.has(t.home)) rotaryLine(b, t.at, t.rot, low);
+  P.trees.forEach((t, k) => mine.has(t.home) && fruitTree(b, t.at, t.rot, low, k % 3 === 0));
+}
+/** Everything a site's gardens reach: its homes' fences and things (the long gardens reach far past their lots) */
+function gardenReach(semis: Semi[], bungalows: Bungalow[]): Pt[] {
+  const mine = new Set([...semis.flatMap((s) => [`${s.id}-a`, `${s.id}-b`]), ...bungalows.map((s) => s.id)]);
+  const P = plots();
+  return [...P.fences.filter((f) => mine.has(f.home)).flatMap((f) => f.pts), ...[...P.sheds, ...P.trees, ...P.lines].filter((t) => mine.has(t.home)).map((t) => t.at)];
 }
 
 /* ---------- Corner shops, the community centre ---------- */
@@ -350,28 +436,30 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
   if (scene) {
     addSolids(COUNCIL_SOLIDS, false);
     addSolids(ALLOTMENT_SOLIDS);
+    // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
+    addSolids(plotSolids());
   }
   const lifted = { cast: true, receive: true };
   const level = { cast: true, receive: true, lift: false };
   for (let i = 0; i < SEMIS.length; i += 8) {
     const list = SEMIS.slice(i, i + 8);
-    site(`village semis ${i}`, rectOf(list.flatMap((s) => lotRing(s, SEMI.front, SEMI.depth + SEMI.rear)), 1), (into) => {
+    site(`village semis ${i}`, rectOf([...list.flatMap((s) => lotRing(s, SEMI.front, SEMI.depth + SEMI.rear)), ...gardenReach(list, [])], 1), (into) => {
       const b = new Batch();
-      drawSemis(b, list);
+      drawSemis(b, list, low);
       b.build(into, level);
       const g = new Batch();
-      drawGardens(g, list, []);
+      drawGardens(g, list, [], low);
       g.build(into, lifted);
     });
   }
   for (let i = 0; i < BUNGALOWS.length; i += 8) {
     const list = BUNGALOWS.slice(i, i + 8);
-    site(`village bungalows ${i}`, rectOf(list.flatMap((s) => lotRing(s, BUNGALOW.front, BUNGALOW.depth + BUNGALOW.rear)), 1), (into) => {
+    site(`village bungalows ${i}`, rectOf([...list.flatMap((s) => lotRing(s, BUNGALOW.front, BUNGALOW.depth + BUNGALOW.rear)), ...gardenReach([], list)], 1), (into) => {
       const b = new Batch();
-      drawBungalows(b, list);
+      drawBungalows(b, list, low);
       b.build(into, level);
       const g = new Batch();
-      drawGardens(g, [], list);
+      drawGardens(g, [], list, low);
       g.build(into, lifted);
     });
   }

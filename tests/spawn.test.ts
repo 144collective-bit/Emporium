@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GIVE_UP_MS, READY_AT, READY_REACH, dueDistricts, streetReady } from '../src/scripts/city3d/spawn';
-import { HOME, HOME_WAKE, onHome } from '../src/scripts/city3d/home';
+import { DEN_WAKE, HOME, HOME_WAKE, onHome } from '../src/scripts/city3d/home';
 import { rectDistance } from '../src/scripts/city3d/tileplan';
 import { SOUTH_DRAWN } from '../src/scripts/city3d/south';
 
@@ -11,6 +11,7 @@ test('round the house is measured from the gates, on his land, reaching the Clos
   assert.ok(Math.abs(READY_AT[0] - HOME.gates.x) < 1e-9);
   assert.ok(onHome(READY_AT[0] - 0.5, READY_AT[1]), 'at the gates');
   assert.ok(Math.hypot(HOME_WAKE.x - READY_AT[0], HOME_WAKE.z - READY_AT[1]) < READY_REACH / 3, 'the room well inside it');
+  assert.ok(Math.hypot(DEN_WAKE.x - READY_AT[0], DEN_WAKE.z - READY_AT[1]) < READY_REACH / 3, 'the den, where he wakes, well inside it');
   assert.ok(READY_REACH >= 40 && READY_REACH <= 90, 'the street, not the whole city');
 });
 

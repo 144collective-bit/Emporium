@@ -4,6 +4,7 @@
  * Vehicles and people are instanced, so a crowd costs a handful of draw calls.
  */
 import * as THREE from 'three';
+import { SQUARE } from './downtown';
 import { FIGURE_SCALE } from './skeleton';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bare, FONT_DISPLAY, PAL, canvasTex, fx, glowTex, lit, mergeMeshes, moving, neon, rand, toon } from './kit';
@@ -1695,12 +1696,14 @@ function buildDrones(scene: THREE.Scene, tick: (f: Tick) => void) {
     blink.position.y = -0.06;
     g.add(fx(blink));
     scene.add(g);
-    drones.push({ g, ph: i * 1.7, r: 6 + i * 3.2, h: 6 + (i % 3) * 1.6, blink });
+    drones.push({ g, ph: i * 1.7, r: 2.5 + i * 1.2, h: 6 + (i % 3) * 1.6, blink });
   }
+  // (their figure-eights over the hologram plaza, clear of the complex's towers: docs/emporium-plan.md Phase 3)
+  const [px, pz] = [(SQUARE.box[0] + SQUARE.box[2]) / 2, (SQUARE.box[1] + SQUARE.box[3]) / 2];
   tick(({ t }) => {
     for (const d of drones) {
       const a = t * (0.18 + d.r * 0.004) + d.ph;
-      d.g.position.set(CENTER.x + Math.sin(a) * d.r * 1.4, d.h + Math.sin(t * 0.9 + d.ph) * 0.4, CENTER.z + Math.sin(a * 2) * d.r * 0.7);
+      d.g.position.set(px + Math.sin(a) * d.r * 1.4, d.h + Math.sin(t * 0.9 + d.ph) * 0.4, pz + Math.sin(a * 2) * d.r * 0.7);
       d.g.rotation.y = -a;
       d.g.rotation.z = Math.cos(a) * 0.12;
       d.blink.visible = Math.sin(t * 6 + d.ph) > 0.2;
@@ -1775,7 +1778,8 @@ function buildBirds(scene: THREE.Scene, tick: (f: Tick) => void) {
     for (let f = 0; f < FLOCKS; f++) {
       const ph = f * 40;
       const k0 = ((t * 1.4 + ph) % 120) - 60;
-      const [fx0, fy, fz] = [CENTER.x + k0, 12 + ph * 0.05, CENTER.z - 18 + ph * 0.6 + Math.sin(t * 0.2) * 3];
+      // (the second flock's lane south of the complex's towers, over the plaza: docs/emporium-plan.md Phase 3)
+      const [fx0, fy, fz] = [CENTER.x + k0, 12 + ph * 0.05, CENTER.z - 18 + f * 33 + Math.sin(t * 0.2) * 3];
       for (let i = 0; i < BIRDS; i++) {
         const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
         bird.position.set(fx0 - Math.abs(k) * 0.7, fy, fz + k * 0.6);

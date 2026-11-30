@@ -55,7 +55,8 @@ keep it up to date when what it describes changes.
     side signs and loading docks; the hall's curtain wall, its glass vault
     on black ribs; the porch's feature wall, canopy and open doors; the
     totem, the shelter, the forecourt; the loop, its zebras, the bays,
-    islands and trolley shelters, the TAXI board, the multi-storey behind
+    islands and trolley shelters, the TAXI board, the multi-storey (its top deck asphalt with bay lines, a steel-capped
+    barrier and two lamp posts: the loop's R1 sweep and H4) behind
     perforated screens), one sign atlas (`mall-signs`), and on the main thread the parked cars and cabs. The
     places are `mallspot.ts` (spots `palmcourt` and `mall`: pins, directory
     entries, panels `data-panel-tpl="palmcourt"` / `"mall"` with Walk in,

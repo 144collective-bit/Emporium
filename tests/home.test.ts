@@ -10,7 +10,7 @@ import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_CAMERA, WORKSHOP_THINGS, WORKSHOP_VIEWS, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
-  HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
+  DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
 import { HALL_W, houseRooms } from '../src/scripts/city3d/homerooms';
 
@@ -25,7 +25,7 @@ import { LIVE_PLACES } from '../src/scripts/city3d/live';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { PLAYER_CARS } from '../src/scripts/city3d/mycar';
 import { BENCH_VIEWS } from '../src/scripts/city3d/bench';
-import { benchMark, seatMark } from '../src/scripts/city3d/moments';
+import { benchMark, chairMark, seatMark } from '../src/scripts/city3d/moments';
 /** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
@@ -215,7 +215,7 @@ test('the room: wall to wall inside the shell, its ceiling the camera\'s, everyt
   for (let i = 0; i < FURNITURE.length; i++) for (let j = i + 1; j < FURNITURE.length; j++) assert.ok(!overlap(FURNITURE[i].rect, FURNITURE[j].rect), `${FURNITURE[i].kind} on ${FURNITURE[j].kind}`);
   assert.deepEqual(
     [...new Set(FURNITURE.map((f) => f.kind))].sort(),
-    ['armchair', 'boots', 'chair', 'chaise', 'console', 'counter', 'dining', 'fridge', 'island', 'lamp', 'laundry', 'media', 'oven', 'plant', 'sofa', 'stools', 'table', 'trophies'],
+    ['armchair', 'basket', 'boots', 'chair', 'chaise', 'console', 'counter', 'dining', 'fridge', 'island', 'lamp', 'laundry', 'media', 'oven', 'plant', 'side', 'sofa', 'stools', 'table', 'trophies'],
   );
   assert.ok(homeWall(ROOM[0] + 0.05, ROOM[1] + 3, R) && !homeWall(HOME.door[0], (ROOM[1] + ROOM[3]) / 2, R));
   // From inside the front door you can walk to inside the side door and up to everything (a flood over a fine grid)
@@ -319,7 +319,7 @@ test('the doors: a prompt outside and in for the front and the side, each fade l
   assert.deepEqual([fin.to.yaw, fout.to.yaw, sout.to.yaw, sin.to.yaw], [Math.PI, 0, -Math.PI / 2, Math.PI / 2]);
 });
 
-test('every visit wakes in the room: clear of the furniture, facing the telly, out of reach of every prompt', () => {
+test('the room\'s wake spot (where he woke before the den\'s chair; Getting started\'s walk there still lands there): clear of the furniture, facing the telly, out of reach of every prompt', () => {
   assert.ok(inHouse(HOME_WAKE.x, HOME_WAKE.z) && !homeWall(HOME_WAKE.x, HOME_WAKE.z, R), 'somewhere he can stand in the room');
   assert.equal(HOME_WAKE.yaw, Math.PI / 2, 'facing west, at the media wall');
   const tv = FURNITURE.find((f) => f.kind === 'media')!.rect;
@@ -333,6 +333,32 @@ test('every visit wakes in the room: clear of the furniture, facing the telly, o
   for (let x = wx; x < HOME.door[0]; x += 0.05) assert.ok(!homeWall(x, nz, R + 0.03), `along to the hall at ${x}`);
   // (a prompt shows within 1 of him, walk.ts: none as he wakes)
   for (const p of homePlaces(0)) assert.ok(Math.hypot(p.x - HOME_WAKE.x, p.z - HOME_WAKE.z) > 1.05, `${p.id} shows as he wakes`);
+});
+
+test('every visit starts sat in his chair at the den\'s trading desk (the owner\'s call, 2026-11-30): facing its screens, his feet on the floor, standing up beside it clear of the desk, no prompt showing', () => {
+  const chair = BASEMENT.find((u) => u.kind === 'chair')!;
+  const desk = BASEMENT.find((u) => u.kind === 'desk')!.rect;
+  assert.deepEqual(chair.rect, DEN_CHAIR_RECT);
+  const den = SLAB_Y + BASE_Y;
+  assert.equal(homeLevel(DEN_WAKE.y), 'base', 'down in the den');
+  assert.ok(Math.abs(DEN_WAKE.y - den) < 1e-9);
+  // (sat in the chair, facing the desk south of it: the seat's ry 0 faces south, walking's yaw π)
+  const m = chairMark(DEN_SEAT, DEN_WAKE, den);
+  assert.ok(inRect(DEN_CHAIR_RECT, m.seat!.x, m.seat!.z), 'the seat is in the chair');
+  assert.equal(DEN_SEAT.ry, 0);
+  assert.equal(DEN_WAKE.yaw, Math.PI);
+  assert.ok(desk[1] > DEN_CHAIR_RECT[1] && Math.abs((desk[0] + desk[2]) / 2 - DEN_SEAT.x) < (desk[2] - desk[0]) / 2, 'the desk before him');
+  // (on the seat, not in it, and low enough that his feet reach the floor: as the sofa's)
+  assert.ok(DEN_SEAT.h - DEN_CHAIR_SEAT > 0.02 && DEN_SEAT.h - DEN_CHAIR_SEAT < 0.08, 'hips on the seat');
+  assert.ok(DEN_SEAT.h < 0.3, 'his feet on the floor');
+  // (his knees, about 0.19 before his hips, under the desk's edge, not in it)
+  assert.ok(DEN_SEAT.z + 0.19 < desk[1] + 0.05);
+  // Up beside the chair: somewhere he can stand, clear of the chair and the desk, a way to the den's steps from it
+  assert.ok(m.x === DEN_WAKE.x && m.z === DEN_WAKE.z);
+  assert.ok(inHouse(DEN_WAKE.x, DEN_WAKE.z, DEN_WAKE.y) && !homeWall(DEN_WAKE.x, DEN_WAKE.z, R, DEN_WAKE.y), 'standing room beside the chair');
+  for (let z = DEN_WAKE.z; z > DEN_WAKE.z - 0.9; z -= 0.05) assert.ok(!homeWall(DEN_WAKE.x, z, R + 0.03, DEN_WAKE.y), `back from the desk at ${z}`);
+  // (no prompt within 1 of him as he wakes, walk.ts)
+  for (const p of homePlaces(DEN_WAKE.y)) assert.ok(Math.hypot(p.x - DEN_WAKE.x, p.z - DEN_WAKE.z) > 1.05, `${p.id} shows as he wakes`);
 });
 
 test('he wakes sat on the sofa, its cushion under him, and stands up onto the wake spot', () => {

@@ -13,10 +13,11 @@ written down: if the owner says so, mark the plan and move its row.
 
 | Plan | Where it stands |
 |---|---|
-| [improvement-loop-plan](improvement-loop-plan.md) | Running nightly. Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
+| [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair), 3 (light) and 4 (using things) next |
+| [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review) under way |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
 | [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) built 2026-11-30, the owner's review to come |
@@ -29,6 +30,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [settings-plan](settings-plan.md) | Built in one go; sign-off |
 | [stability-plan](stability-plan.md) | Phases 1–6 built; 1–2 wait on the check on the owner's laptop |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b waits on the owner; 4 (polish) after |
+| [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) to 5 (all seven hats) built and signed off 2026-11-29; the logo session to come |
 | [animation-plan](animation-plan.md) | Phases 3–4 built, for sign-off |
 | [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |
 | [highway-plan](highway-plan.md) | Phases 1–8 signed off; 9 (polish) waits |
@@ -91,6 +93,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
 | [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design, no black outlines) built 2026-11-30, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
+| [village-plan](village-plan.md) | Phases 1–4 and the owner's later calls built; signed off to merge (2026-11-29). Left: the phone tier's and night's shots |
 | [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
 | [weapons-plan](weapons-plan.md) | Phases 1–2 built |
 | [westlake-plan](westlake-plan.md) | Phases 1–7 signed off |

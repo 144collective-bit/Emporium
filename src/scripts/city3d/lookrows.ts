@@ -10,7 +10,7 @@ const BOTTOMS: Record<Look['bottoms'], string> = { trousers: 'Suit Trousers', jo
 /** The tailored tops: a big front mark goes on as a pin (wardrobe.ts `slot()`) */
 const PINNED: Look['kind'][] = ['suit', 'blazer', 'double', 'waistcoat', 'overcoat'];
 const SHOES: Record<Look['shoeStyle'], string> = { dress: 'Dress Shoes', sneaker: 'Sneakers', hightop: 'High-Tops', runner: 'Chunky Runners', slide: 'Slides', boot: 'Work Boots', loafer: 'Loafers', derby: 'Derbies' };
-const HATS: Record<NonNullable<Look['hat']>, string> = { cap: 'Diamond Cap', backcap: 'Backwards Cap', beanie: 'Street Beanie', bucket: 'Bucket Hat', fitted: 'Fitted Cap', skully: 'Skully', hardhat: 'Hard Hat' };
+const HATS: Record<NonNullable<Look['hat']>, string> = { cap: 'Snapback Cap', backcap: 'Backwards Cap', beanie: 'Street Beanie', bucket: 'Bucket Hat', fitted: 'Fitted Cap', skully: 'Skully', hardhat: 'Hard Hat' };
 const BAGS: Record<NonNullable<Look['bag']>, string> = { backpack: 'Backpack', crossbody: 'Crossbody', board: 'Skate Deck', duffel: 'Duffel Bag', sling: 'Sling Bag', chestrig: 'Chest Rig', waist: 'Waist Bag' };
 const markName = (id: MarkId) => MARKS.find((m) => m.id === id)?.name ?? id;
 
@@ -29,7 +29,7 @@ export function describe(look: Look): [string, string, string[]][] {
   const rows: [string, string, string[]][] = [
     ['Top', FITS[l.kind], l.kind === 'suit' || l.kind === 'double' || l.kind === 'waistcoat' || l.kind === 'overcoat' ? [l.top, l.shirt, l.tie] : l.kind === 'blazer' ? [l.top, l.shirt] : l.kind === 'vest' || l.kind === 'hivis' ? [l.top, l.shirt] : [l.top]],
     ['Bottoms', l.kind === 'coveralls' ? 'Coveralls' : BOTTOMS[l.bottoms], l.kind === 'coveralls' ? [l.top] : [l.bottom]],
-    ['Head', hood ? 'Hood up' : l.hat ? HATS[l.hat] + (patched ? ` · ${markName(l.hatMark)} patch` : stitched ? ` · ${markName(l.hatMark)}` : '') : 'Nothing', !hood && l.hat ? [l.hatColor] : []],
+    ['Head', hood ? 'Hood up' : l.hat ? HATS[l.hat] + (l.hatMark && patched ? ` · ${markName(l.hatMark)} patch` : l.hatMark && stitched ? ` · ${markName(l.hatMark)}` : '') : 'Nothing', !hood && l.hat ? [l.hatColor] : []],
     // (docs/faces-plan.md: the balaclava, or his face with a haircut)
     ['Face', character ? character : l.face ? [l.cut === 'bald' ? 'Bald' : `${CUTS.find((c) => c.id === l.cut)!.name} cut`, l.shape !== 'standard' && `${HEAD_SHAPES.find((h) => h.id === l.shape)!.name} head`].filter(Boolean).join(' · ') : 'Balaclava', (character ? who!.hair : l.face && l.cut !== 'bald') ? [l.tone, l.hair] : [l.tone]],
     ['Eyewear', coversEyes(l.faceGear) ? 'Off (face gear)' : !shaded ? 'None' : (EYE_STYLES.find((e) => e.id === l.eyewear)?.name ?? 'Classic'), shaded ? [l.frame, l.lens] : []],

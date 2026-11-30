@@ -163,6 +163,14 @@ export function seatMark(seat: { x: number; z: number; ry: number; h: number; ba
 }
 
 /**
+ * A chair at a desk (his in the den, docs/spawn-plan.md, home.ts `DEN_SEAT`): sat facing the desk, his hips `h` over
+ * the floor at its middle; he stands up onto `stand`, beside it (in front of it is the desk), still facing the desk
+ */
+export function chairMark(chair: { x: number; z: number; ry: number; h: number }, stand: { x: number; z: number }, y: number): Mark {
+  return { kind: 'bench', x: stand.x, z: stand.z, y, face: chair.ry, hands: [], seat: { x: chair.x, z: chair.z, y: y + chair.h } };
+}
+
+/**
  * Getting into a vehicle: he comes at its side point `door` (world, on the body: the car's door, the kart's pod,
  * the aircraft's door, the ladder's top for the boat) from (`fx`, `fz`), stands `board.stand` short of it facing
  * it, the hands go to it (the handle, the pod's rim, the door frame, the rails) and the clip takes his root to

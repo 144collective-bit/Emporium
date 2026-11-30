@@ -176,3 +176,23 @@ Once Degen owns his flat in Kite Point (the save's `flat`) he can choose on its 
 tycoon.ts `wakeAt()`). Then `wake()` in index.ts loads the estate's blocks (`south-blocks`) instead of the south, wants
 what's round the flat built, opens its door (southsky.ts `setFlatOpen()`) and starts him standing by its front windows
 (`FLAT.wake`, at its floor); `?spawn=` still wins, and home stays the default.
+
+## Waking in the den's chair (the owner's call, 2026-11-30: signed off and live)
+
+"Make degens spawn in the basement chair." The owner's answers: **his chair at the den's trading desk**, and **sat,
+standing on the first move** (he stays in it, the screens before him, until you press a move key or push the stick,
+then swivels out and stands up beside it; nothing stands him up by himself).
+
+- home.ts `DEN_CHAIR_RECT` (the chair, `BASEMENT`'s, now from `HOUSE_GEO`), `DEN_SEAT` (sat in it facing south at the
+  desk, his hips a hair over its seat, `DEN_CHAIR_SEAT`, lowered so his feet reach the floor), `DEN_WAKE` (beside it,
+  east, clear of the desk, facing the desk). moments.ts `chairMark()`: a bench's mark whose standing spot is beside
+  the seat, not before it (before it is the desk). walk.ts `enter()`'s seat takes `stand`, and then the view starts
+  over his shoulder at the screens, not in front of him.
+- index.ts `wake()` starts him there and no longer stands him up after the menu's gone; under reduced motion he's
+  standing at `DEN_WAKE` already. The doors and curtains wait for the street as before: from the den it's up its
+  steps (the stair gate shuts the terrace's stairs only, not the den's) into the room.
+- `HOME_WAKE` and `SOFA_SEAT` stay (the room's spot by the sofa: Getting started's first step's walk there lands there).
+- The smoke test's `wake` and `wakelook` scenes start sat at the desk, check he stays sat, and walk him up the den's
+  steps to the front door; tests/home.test.ts and spawn.test.ts check the seat, the standing spot and no prompt
+  showing as he wakes.
+

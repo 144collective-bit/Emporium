@@ -162,6 +162,24 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   at the house's back wall, a `shed` in a back corner of about one in three (none where rows back onto each other at a
   bend). Drawn in `village3d.ts` `drawGround()`: the patio at every distance, the rest near only, not on phones. Not
   solid, as the alleys' back walls weren't.
+- **The village round the compound done up** (the owner's ask, 2026-11-29, `docs/village-plan.md`, all phases built):
+  the bungalows' and the semis' gardens laid to the land (`villageplots.ts`, DOM-free, drawing-only, lazy: `plots()`,
+  tested in `tests/villageplots.test.ts`): each home the land nearest its back wall on its side of every footpath, the
+  footpaths kept as alleys fenced `PLOT.alley` either side, a semi's garden `PLOT.semiRear` deep; `fences` (`wall`,
+  `fence`, `party`), `pillars`, `gates`, `posts` (one where fences meet), `patios`, `sheds`, `lines`, `trees`; `HOMES`,
+  `OBSTACLES`, `gapsOf()`, `ownerAt()`. Drawn with the garden kit (`gardenkit3d.ts`: `boardFence()`, `brickWall()`,
+  `pillar()`, `sideGate()`, `fencePost()`, `shed()`, `rotaryLine()`, `fruitTree()`) by council3d.ts `drawGardens()`, and
+  the terraces' fences (above) built with it too. The houses' detail (Phase 3): the bungalows' chimney, fascia,
+  downpipes, frames and sills, porch, step, garage ribs and bins; every house's back windows and back door; the
+  terraces' gutters. The fences, walls and pillars solid (`plotSolids()`, joined by council3d.ts on the main thread),
+  the drives, front paths, side gates and alleys open; the terraces' garden fences still not solid.
+  Baked (baked.ts key `village-plots`, scripts/bake.mjs; the posts, `postsOf()`, worked out on load). Left out after
+  their lays, each laid crossing another: council.ts `GONE` (`bungalow-12`; `LAID_BUNGALOWS` as laid) and
+  southterraces.ts `GONE_HOUSES` (`house-232`; `LAID_HOUSES` as laid, which council.ts lays round).
+- **Footpaths bent round houses** (south.ts `BENT`, docs/village-plan.md): six grown straight through a house now go
+  round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
+  `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid
+  round, so bending a path moves nothing.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
@@ -171,7 +189,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
   `SHOP_SOLIDS`, `HIGHROAD_RECT` (the village's chunk covers it); laid before the terraces (southterraces.ts keeps out of
-  them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts`
+  them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts` (the petrol station's, car wash's and bus garage's forecourts a dropped kerb over
+  their frontage, laid in pieces each at the kerb found there, the loop's R2)
   (`registerHighRoad()`, from village3d.ts): every kind in a building's own frame, the signs one atlas (`siteMat`).
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
@@ -244,8 +263,10 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **Degen's home** is the compound (`docs/home-plan.md`, `docs/ends-far-west-plan.md`): `home.ts` on `endsfar.ts`'s
   `PLOT` and `GATES` (all that file is now), its gates on Gate Lane at `HEAD`; the wall and gates, the double garage
   (`CAR_HOME`, `BIKE_HOME`, `HOME_GARAGE_DOOR`), the workshop (`docs/workshop-plan.md`: 9.2 by 4.8, walked into through its roller door; `WORKSHOP_BAY` the lift your car comes to while its menu is open, `WORKSHOP_BIKE`, `WORKSHOP_THINGS` its fittings, `HOME_WORKSHOP_DOOR` the prompt at its console inside, `WORKSHOP_VIEWS` the menu's camera by part), the house with its room
-  (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `HOME_WAKE`, where every visit
-  starts, `SOFA_SEAT`, where he sits as he wakes, `HOME_WAITS`, the ways out that wait while the street loads, and
+  (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `DEN_SEAT`, his chair at the den's
+  trading desk, where every visit starts sat (the owner's call, 2026-11-30), up out of it onto `DEN_WAKE` when you
+  first move (`DEN_CHAIR_RECT`, moments.ts `chairMark()`); `HOME_WAKE` and `SOFA_SEAT`, the room's spot by the sofa
+  where he woke before (Getting started's walk there still lands there), `HOME_WAITS`, the ways out that wait while the street loads, and
   the room's curtains, `ROOM_WINDOWS`, `CURTAIN`, `curtainPanels()`, drawn by home3d.ts `addCurtains()`, following
   spawn.ts `curtains`: `docs/spawn-plan.md`) and its roof terrace (`ROOF_Y`,
   `TERRACE`, `ROOF_THINGS`, `onRoof()`, `roofWall()`, groundheight.ts's `homeroof` layer), drawn by `home3d.ts`
@@ -279,13 +300,20 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   standard in a dark luxe palette (home3d.ts's colours under "The house's palette"), a phase at a time. Phase 1 (the
   lounge and the vault) is built: the media wall on the west wall (`FURNITURE` `media`, home3d.ts `media()`: the telly
   mounted over a long fire, lit niches), the corner sofa facing it with its chaise, an armchair and an arc lamp, the
-  trophy wall past the media wall; he wakes facing west at it (`HOME_WAKE`, `SOFA_SEAT`). The stash is a vault door in
+  trophy wall past the media wall (he woke facing west at it, `HOME_WAKE`, `SOFA_SEAT`, until he woke in the den's
+  chair). The stash is a vault door in
   the den's north wall (`BASEMENT` `vault`, `home:stash` on the `base` floor).
   The rooms' lists (`FURNITURE`, `UPSTAIRS`, `BASEMENT`) are in `homerooms.ts`, out of the boot (the owner's call): laid
   out by `houseRooms(HOUSE_GEO)` (it imports nothing, so the boot's modules aren't split), fetched as the city starts
   (index.ts), handed to `homeWall()` by `setRooms()`; waking waits for them. A new thing in a room goes there. Phase 3
   (upstairs) is built: the dressing room off the landing (the wardrobe's prompt, `WARDROBE_RECT`), the bedroom past
-  it, the bathroom behind the landing (`DRESS_X`, `BED_DOOR`, `BATH_DOOR`, `BATH_Z`). Phase 2 (the kitchen and dining)
+  it, the bathroom behind the landing (`DRESS_X`, `BED_DOOR`, `BATH_DOOR`, `BATH_Z`). His wardrobe in the dressing room
+  (`docs/house-detail-plan.md` Phase 1): garments.ts (DOM-free) says what hangs and how each top is cut (`CUTS`,
+  `railOf`, `foldedOf`, `shoesOf`, `hatsOf`); home3d.ts `homeWardrobe()` (from south3d.ts) draws them from his look,
+  heard through `LOOK_FEED` (index.ts sets it from the profile): his top face out in the rails' west bay on a peg
+  off the back panel, his bottoms folded over its hanger, the rest side on along the rail, every style of shoe in
+  pairs on the shoe wall, every hat on the cap rail, his first; drawn again only when that look changes, shown only
+  while the camera is upstairs in the house. Phase 2 (the kitchen and dining)
   and Phase 4 (the boot room, the laundry, the den in the palette) are built. Phase 5 (polish): his art, made-up shapes
   in his colours under brass picture lights (home3d.ts `art()`, its looks `Look`: over the bed, in the office, on the
   landing, in the den), brass wall lights by the front door (`sconce()`), reading lights on swing arms over the

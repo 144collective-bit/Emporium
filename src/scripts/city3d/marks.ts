@@ -34,6 +34,13 @@ export const MARK_ART: Record<MarkId, MarkArt> = {
   mask: { fill: 'M50 6C78 6 86 28 86 52C86 78 70 94 50 94C30 94 14 78 14 52C14 28 22 6 50 6Z', dark: 'M20 40H47V58H20ZM53 40H80V58H53Z', line: 'M47 47H53M30 74Q50 82 70 74' },
 };
 
-/** The atlas the clothes print from: four marks across, two down, in `MARK_IDS` order */
+/**
+ * The atlas the clothes print from: four marks across, two down, in `MARK_IDS` order; under them two strips the
+ * atlas's whole width, for the front of the cap (docs/hats-plan.md): its word in an outlined box, and the box alone
+ */
 export const ATLAS_COLS = 4;
-export const ATLAS_ROWS = 2;
+export const ATLAS_ROWS = 4;
+export const WORD_ROW = 2;
+export const BOX_ROW = 3;
+/** The word on the cap's front (the owner's, from the art) */
+export const CAP_WORD = 'ASCEND';

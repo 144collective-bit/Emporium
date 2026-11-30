@@ -70,7 +70,7 @@ it and has been retired completely. Build only on what's here.
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |
 | Northgate Air Base (the north's base and airfield: its fence, gates, visitors' centre; its plan `docs/military-plan.md`) | `docs/guide/airbase.md` |
 | Everything south of The Trenches redesigned (Endswood, Aldwyn's Green, Lot 9), its phases | `docs/south-plan.md` |
-| Endswood as re-laid: the street web (`south.ts`), its land, lamps and places, Degen's home and compound (`docs/home-plan.md`), waking there at the start (`docs/spawn-plan.md`) | `docs/guide/endswood.md` |
+| Endswood as re-laid: the street web (`south.ts`), its land, lamps and places, Degen's home and compound (`docs/home-plan.md`), waking there at the start (`docs/spawn-plan.md`), the village round the compound done up (`docs/village-plan.md`) | `docs/guide/endswood.md` |
 | The raised highway, its exits, turn lanes, country roads, street wear | `docs/guide/highway.md` |
 | The motorway exits rebuilt (four interchanges, two-lane ramps, frontage roads, the deck's third lane), its survey and phases | `docs/exits-plan.md` |
 | The ground palette, ground cover, verges, rolls, Southfield, the fringes, lamps by district, the seams, the review shots | `docs/guide/blend.md` |
@@ -80,7 +80,7 @@ it and has been retired completely. Build only on what's here.
 | How traffic, people, buses and boats behave; dusk, wind, thunder | `docs/guide/city-life.md` |
 | The car models, the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
 | The kart park, its circuit, races, karts and save | `docs/guide/kart-park.md` |
-| Degen's body, skeleton, wardrobe, clothes, tailoring, crowds, faces (`docs/faces-plan.md`), new characters (`docs/characters-plan.md`) | `docs/guide/character.md` |
+| Degen's body, skeleton, wardrobe, clothes, tailoring, the hats' remodel (`docs/hats-plan.md`), crowds, faces (`docs/faces-plan.md`), new characters (`docs/characters-plan.md`) | `docs/guide/character.md` |
 | Motion capture, the animator, contact, moments, emotes, the crowd's acts, the lab | `docs/guide/animation.md` |
 | Walk mode, collisions, the ground under a point, the split of `walk.ts` (`docs/walk-plan.md`) | `docs/guide/walk-mode.md` |
 | The inventory, fists on the street, sparring partners, free play | `docs/guide/inventory.md` |
@@ -117,11 +117,13 @@ it and has been retired completely. Build only on what's here.
 - Anything new written in fixed numbers south of the river adds
   `SOUTH_SHIFT` or `WIDEN` as its neighbours do (`city-layout.md`).
 - **The Emporium is the centrepiece**: keep it the tallest, most detailed
-  building. Everything else stays under it, but for the owner's exceptions
-  (Uptown's and Uptown North's towers, the Neon Mile's resorts, the Docks'
-  cranes, St Aldwyn's spire, the wall, and the south's new blocks to about
-  20: `docs/south-plan.md`, the owner's call, 2026-11-14, the Emporium to be
-  upgraded later).
+  building. Since its rebuild as a complex (`docs/emporium-plan.md`) its main
+  tower (to about 60, its hologram to about 75) is the skyline's tallest by
+  far. The caps written against the old roof (`EMPORIUM_ROOF`, 12.5) keep
+  that number: everything else stays under it, but for the owner's
+  exceptions (Uptown's and Uptown North's towers, the Neon Mile's resorts,
+  the Docks' cranes, St Aldwyn's spire, the wall, and the south's new blocks
+  to about 20: `docs/south-plan.md`), and those stay under the complex's.
 - **Made-up names only.** Signs, shops, airlines, cars, guns and people use
   fixed made-up copy: never a real brand, make, badge, crew or person,
   never the token, never a price or a number on a sign. Visitors and

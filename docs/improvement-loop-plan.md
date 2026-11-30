@@ -181,16 +181,19 @@ sets the order (rule 2).
   - [x] The Trenches (2026-11-29: the yards' paths and the alleys; no walked decks there)
   - [x] Uptown and Uptown North (2026-11-29: the sky deck; the plaza and Uptown North's square and walks are
         granite already, the roof terraces not walked)
-  - [ ] Westlake and the civic quarter
-  - [ ] Starlight Mall and Palm Court
-  - [ ] The Docks
-  - [ ] The airport
-  - [ ] The Neon Mile
+  - [x] Westlake and the civic quarter (2026-11-29: City Hall's and the courthouse's portico floors; the square is
+        granite; the park's stone is its own plan's)
+  - [x] Starlight Mall and Palm Court (2026-11-29: the multi-storey's top deck, the hunt's H4 with it; the floors
+        inside and the paving outside are textured already)
+  - [x] The Docks (2026-11-29: the quays' paving is textured already; the ships' decks are the hunt's H18)
+  - [x] The airport (2026-11-29: the departures drop-off's paving laid in slabs)
+  - [x] The Neon Mile (2026-11-29: the resorts' forecourts; the monorail's platforms aren't walked; the roofs are H11)
   - [x] Crestmont's hill drives (J2, parts 1 and 2; the estates' and the Flats' gateways still to check)
-  - [x] Sunridge (settled by #309, the owner's call: the driveways stop at the sidewalk, a rolled kerb driven over)
-  - [ ] Lot 9
-  - [ ] Northgate Air Base
-  - [ ] Downtown and the landmarks
+  - [x] Sunridge (2026-11-29: the club's pool deck; the rest is its own signed-off plan's)
+  - [x] Lot 9 (J9, 2026-11-28: the lanes kerbed, the empty pitches' pads; the homes' decks are timber)
+  - [x] Northgate Air Base (2026-11-29: the apron has its concrete joints already)
+  - [x] Downtown and the landmarks (2026-11-29: Liberty Bridge's approach paving and high walkways; the Emporium is its
+        own plan's)
 
 #### R2. Driveway meets the street
 
@@ -233,12 +236,13 @@ sets the order (rule 2).
   car parks and service yards everywhere (the mall, the stadium, the
   airport, the Docks, Lot 9, the air base's gates), petrol stations.
   - [x] Crestmont (2026-11-29: the estates' crossings in paint; the hill drives J2 parts 1-2)
-  - [ ] Sunridge
+  - [x] Sunridge (settled by #309, the owner's call: the driveways stop at the sidewalk, a rolled kerb driven over)
   - [x] Endswood and Aldwyn's Green (2026-11-29: the bungalows' dropped kerbs; Degen's home has its own)
-  - [ ] Westlake and the civic quarter
-  - [ ] Car parks and yards (the mall, the stadium, the airport, the Docks,
-        Lot 9, the air base)
-  - [ ] Everything else (a search of every entrance off a street)
+  - [x] Westlake and the civic quarter (2026-11-29: no drives off a street; the police yard's gate opens on the ring walk)
+  - [x] Car parks and yards (2026-11-29: a dropped kerb at the Docks gate; the mall, Lot 9, the air base and the
+        airport already meet their streets as roads; the stadium's gone)
+  - [x] Everything else (2026-11-29: a search of the code for every vehicle entrance off a street: the High Road's
+        petrol station, car wash and bus garage, dropped kerbs; the rest are the districts' above)
 
 #### R3. Empty open patch (the hunt, 2026-11-24)
 
@@ -547,6 +551,20 @@ session.)
   the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
   over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
   **Owner's answer (2026-11-29): (a)**, a crossing in paint only, the walk unchanged.
+- **The phone graphics memory card (210 MB to 150 MB), 2026-11-30, night 9 pass 3.** The way back under 150 MB is
+  the performance plan's items 5 and 6 (far districts let go on phones, far districts as simple blocks), now inside
+  `docs/buildout-plan.md`, which is "Not started: Phase 0's questions are for the owner". Which? (a) answer the
+  buildout plan's Phase 0 first, then the loop builds items 5 and 6 phase by phase (the loop's suggestion); (b) the
+  loop builds item 5 alone now (phones drop a district's drawing when you're far from it, reload it as you come back),
+  measured with memcheck, without the rest of the buildout plan; (c) leave it; the loop goes on to the next speed card
+  (animations running out of sight).
+- **The motion-capture trim (`run-long-2` out of the core pack), 2026-11-30, night 9 pass 6.** Moved to a lazy
+  `runs` pack (draft PR on `loop/2026-11-30-n9-mocap`): the core 464 to 456 KB (the take is 2.2 s, 8 KB not the card's
+  20). But tests/mocap.test.ts holds a rule: a lazy pack holds only clips searched by their own tag (crouch, standing
+  jumps, stairs), so the main search never depends on a pack that may not be in; a run breaks it. Which? (a) drop
+  `run-long-2` (the revamp found it the odd take: its shoulders don't turn against the pelvis), 8 KB off the core, the
+  rule kept (the loop's suggestion); (b) keep it in the core and close the card; (c) allow a lazy pack of ordinary runs
+  and change the test's rule (your call: it was set on purpose).
 
 ## The log
 
@@ -759,3 +777,60 @@ session.)
   the kerb as found at each end (`kerbAhead()`, `onSlab()`); 12 of 18 (the rest have no sidewalk on one side). The
   semis have door paths, no drives; Degen's home has its dropped kerb already. Lint, typecheck, `npm test` and
   `test:wide` 2445 of 2445, bootJs 756.9 KB, texFull 4423.3. Shot: a drive from the road. Merged. Westlake next.
+- 2026-11-29, a run by day, pass 6: R2's sweep, Westlake and the car parks and yards. Westlake and the civic quarter
+  have no drives off a street (the police yard's gate opens on the ring walk). Shots of each car park's and yard's way
+  in: the mall's car park meets its loop road, Lot 9's lane runs through its gate, the air base's and the airport's are
+  roads; the Docks gate had the trucks over a full kerb: docksport3d.ts `drawGate()` now lays a dropped kerb in pale
+  stone over the gate's width and a flare each side, its face dressed, the sidewalk unbroken. Lint, typecheck,
+  `npm test` and `test:wide` 2450 of 2450, bootJs 756.9 KB, texFull 3474.9. Merged. Left in R2: "everything else".
+- 2026-11-29, a run by day, pass 7: R1's sweep, Westlake and the civic quarter. The square is granite already and the
+  park's ornate stone is its own plan's (docs/westlake-plan.md); the bare walked floors were City Hall's portico (its
+  podium's top, one flat dark stone) and the courthouse's: cityhall3d.ts `flagstones()` lays each in flags about 0.9 m
+  square, the joints near only, used by flank3d.ts for the courthouse. Lint, typecheck, `npm test` and `test:wide` 2451
+  of 2451, bootJs 756.8 KB, texFull 4284.3. Shots: both porticos. Merged. The mall next.
+- 2026-11-29, a run by day, pass 8: R1's sweep, Starlight Mall and Palm Court, and the hunt's H4 with it. The floors
+  inside (mallkit.ts `FLOOR`) and the paving outside are textured already; the bare one was the multi-storey's top deck,
+  one beige slab: mall3d.ts `multiStorey()` lays an asphalt wearing course in its barrier, the bays' lines as the
+  ground's, a steel cap on the barrier and two lamp posts down its middle (lines and posts near only). Lint, typecheck,
+  `npm test` and `test:wide` 2451 of 2451, bootJs 756.8 KB, texFull 4284.3. Shot: the deck from above. Merged.
+- 2026-11-29, a run by day, pass 9: R1's sweep, the Docks and the airport. The Docks' quays are textured already (the
+  ships' decks are H18's). The airport's departures drop-off was one flat lilac: airportgrounds3d.ts lays it in slabs, a
+  joint about every metre each way, near only. Lint, typecheck, `npm test` and `test:wide` 2451 of 2451, bootJs 756.8 KB,
+  texFull 4284.3. Shot: the drop-off on foot. Merged. Also: three of the R1 and R2 checklist lines had landed in each
+  other's lists (the same district names in both); put back.
+- 2026-11-29, a run by day, pass 10: R1's sweep, the Neon Mile. The walked bare surface was each resort's forecourt (one
+  flat sand): resorts3d.ts `front()` lays it in slabs 1.5 square, the joints near only and under the drop-off's asphalt.
+  The monorail's platforms aren't walked (no ground layer); the resorts' roofs are the hunt's H11. Lint, typecheck,
+  `npm test` and `test:wide` 2455 of 2455, bootJs 757.4 KB, texFull 4347.8. Shot: Dragonspire's forecourt. Merged.
+- 2026-11-29, a run by day, pass 11: R1's sweep, Sunridge (its own plan signed off through Phase 8, so only the shared
+  amenities looked at). The club's pool deck was one flat colour: sunamenities3d.ts lays it in pavers 0.8 square, the
+  joints near only and under the pools and their coping. Lint, typecheck, `npm test` and `test:wide` 2466 of 2466,
+  bootJs 758.2 KB, texFull 4347.8. Shot: the pool yard. Merged.
+- 2026-11-29, night 9 pass 1 (22:07): R1's sweep's last districts. Lot 9 was J9's; the air base's apron has its
+  concrete joints already (airbasefield3d.ts, since the hunt's H7 was logged). Downtown: Liberty Bridge's approach
+  paving and its high walkways' paving each one flat colour: libertybridge.ts lays them in slabs, a joint every 1.2 and
+  1.0 across them following the deck's rise, near only (the first try put the walkways' joints on the truss under the
+  paving: the shot caught it). The Emporium is its own plan's (docs/emporium-plan.md). Lint, typecheck, `npm test` and
+  `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the approach and a high walkway. Merged. **R1's
+  sweep done** in every district listed.
+- 2026-11-29, night 9 pass 2 (23:07): R2's sweep, everything else. A search of the drawing for vehicle entrances off a
+  street outside the districts already done found the High Road's petrol station (Kestrel Fuel), car wash and bus
+  garage, each a forecourt behind a full kerb: highroad3d.ts lays a dropped kerb in pale stone over each frontage, in
+  pieces about a metre long each at the kerb found there (the street curves), the sidewalk unbroken. Lint, typecheck,
+  `npm test` and `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the car wash and the garage from the
+  street. Merged. **R2's sweep done.**
+- 2026-11-30, night 9 pass 3 (00:07): the board's top Ready card, phone graphics memory, needs the owner (its way is the
+  buildout plan's, whose Phase 0 waits on them): to Waiting on the owner, the card to Needs you. Main green (Build
+  site 472, #324).
+- 2026-11-30, night 9 pass 4 (01:07): the speed card "animations running out of sight". Every file that registers a
+  tick read: the polish plan's gates (`nearGate()`) hold for the landmarks it named; of the rest, most move a
+  texture's offset or turn one thing a frame, and the monorail, the cable car and the Sky Wheel are seen across the
+  city (gating them would freeze them in view). The one real cost found: the kart park's fans, every fan's matrix
+  rewritten and uploaded each frame wherever you stood; kartpark3d.ts now gates it on the park (`nearGate()`).
+  `?bench` isn't run here (no real device): its numbers want the owner's. Lint, typecheck, `npm test` and `test:wide`
+  2466 of 2466, smoke fine, bootJs 758.3 KB, texFull 4347.8. Merged (night 9 pass 5).
+
+- 2026-11-30, night 9 pass 6 (03:07): the speed card "motion capture: trim the core pack". `run-long-2` into a lazy
+  `runs` pack built and checked (build, budget, the smoke's foot, stair and home-stairs scenes fine), but the mocap
+  test's rule (lazy packs hold only tag-searched clips) fails: to Waiting on the owner, the code a draft PR, only this
+  plan edit merged. Night 9 merged #324, #325, #326, #327.

@@ -38,6 +38,8 @@ export type FurnitureKind =
   | 'lamp'
   | 'plant'
   | 'trophies'
+  | 'side'
+  | 'basket'
   | 'counter'
   | 'fridge'
   | 'island'
@@ -81,7 +83,7 @@ let made: HouseRooms | undefined;
 export const houseRooms = (g: HouseGeo) => (made ??= layOut(g));
 
 function layOut(g: HouseGeo) {
-  const { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT } = g;
+  const { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT, DEN_CHAIR_RECT } = g;
   const [rx0, rz0, rx1, rz1] = ROOM;
 
   /** The front door's place along the front wall */
@@ -106,6 +108,10 @@ function layOut(g: HouseGeo) {
     { kind: 'armchair', rect: [rx0 + 1.0, rz0 + 0.08, rx0 + 1.7, rz0 + 0.78], h: 0.44 },
     { kind: 'lamp', rect: [rx0 + 0.65, rz0 + 0.1, rx0 + 0.9, rz0 + 0.35], h: 1.05 },
     { kind: 'table', rect: [rx0 + 1.45, rz0 + 2.0, rx0 + 2.3, rz0 + 3.0], h: 0.2 },
+    // (docs/house-detail-plan.md Phase 2: a side table with its lamp at the sofa's north arm, a basket of blankets by
+    // the chaise's arm)
+    { kind: 'side', rect: [rx0 + 3.22, rz0 + 0.8, rx0 + 3.52, rz0 + 1.1], h: 0.3 },
+    { kind: 'basket', rect: [rx0 + 1.82, rz0 + 3.55, rx0 + 2.12, rz0 + 3.9], h: 0.22 },
     { kind: 'trophies', rect: [rx0, rz0 + 4.15, rx0 + 0.22, rz0 + 5.25], h: 1.1 },
     { kind: 'plant', rect: [rx0 + 0.06, rz0 + 5.32, rx0 + 0.36, rz0 + 5.62], h: 0.75 },
     // (a tall one in the lounge's front corner, by the armchair: docs/interior-plan.md Phase 5)
@@ -227,7 +233,8 @@ function layOut(g: HouseGeo) {
     { kind: 'arcade', rect: [rx0, rz0 + 3.8, rx0 + 0.5, rz0 + 4.35], h: 1.0 },
     // The trading desk along the back wall, his chair, the tower
     { kind: 'desk', rect: [rx0 + 2.2, rz1 - 0.6, rx0 + 5.4, rz1], h: 0.38 },
-    { kind: 'chair', rect: [rx0 + 3.55, rz1 - 1.15, rx0 + 4.05, rz1 - 0.65], h: 0.55 },
+    // (where every visit starts, sat in it: home.ts `DEN_SEAT`)
+    { kind: 'chair', rect: DEN_CHAIR_RECT, h: 0.55 },
     { kind: 'tower', rect: [rx0 + 5.5, rz1 - 0.5, rx0 + 5.75, rz1 - 0.05], h: 0.4 },
     // The CPU cage in the south-west corner (docs/den-plan.md Phase 1): steel mesh along its north side (the way in at
     // its east end) and its east side, two open racks against the west wall inside

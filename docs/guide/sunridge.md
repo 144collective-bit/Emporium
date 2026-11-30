@@ -45,7 +45,7 @@ keep it up to date when what it describes changes.
   `sunplaces.ts` (DOM-free, the boot's: the club's, park's and school's land, the
   clubhouse and the school's buildings, `SUNPLACE_SOLIDS` in `SOLIDS`, the front
   doors `SUN_DOORS`, `SUN_SPAWNS`) and `sunamenities.ts` (DOM-free, the chunk's,
-  tested in `tests/sunamenities.test.ts`: the pool yard, courts, car park, the park's
+  tested in `tests/sunamenities.test.ts`: the pool yard (its deck laid in pavers, the loop's R1), courts, car park, the park's
   walk, playground and ramada, the school's covered walks, field, playground, bus bay
   and bus, `AMENITY_SOLIDS` joined when the chunk loads); spots `sunclub`,
   `sunpark`, `sunschool` (pins, directory entries, panels with Walk in,

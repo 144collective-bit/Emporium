@@ -142,6 +142,8 @@ export const MARKS: { id: MarkId; name: string }[] = [
   { id: 'mask', name: 'Degen Mask' },
 ];
 export const MARK_IDS = MARKS.map((m) => m.id);
+/** The marks a hat can carry: every one but the diamond, which no hat wears any longer (docs/hats-plan.md, the owner's call) */
+export const HAT_MARK_IDS: MarkId[] = MARK_IDS.filter((id) => id !== 'diamond');
 /** Where the top's mark goes: the left chest, big on the front, big on the back, or the left sleeve */
 export type MarkSlot = 'chest' | 'centre' | 'back' | 'sleeve';
 export const MARK_SLOTS: { id: MarkSlot; name: string }[] = [
@@ -252,8 +254,8 @@ export interface Look {
   mark: MarkId | null;
   markAt: MarkSlot;
   ink: string;
-  /** The mark on the front of a cap, beanie or bucket hat (the diamond, as in the art) */
-  hatMark: MarkId;
+  /** A mark on the front of a cap or beanie, or none: the cap then carries its own word in its box, the others are plain (never the diamond: docs/hats-plan.md) */
+  hatMark: MarkId | null;
   /** A mark on the outside of each sneaker (or none) */
   shoeMark: MarkId | null;
   /** An all-over print on the top */
@@ -342,7 +344,7 @@ export const DEFAULT_LOOK: Look = {
   mark: null,
   markAt: 'chest',
   ink: '#16c7b5',
-  hatMark: 'diamond',
+  hatMark: null,
   shoeMark: null,
   pattern: 'plain',
   face: false,
@@ -402,7 +404,8 @@ export function cleanLook(raw: unknown): Look {
     mark: orNull(o.mark, MARK_IDS, null),
     markAt: from(o.markAt, SLOT_IDS, DEFAULT_LOOK.markAt),
     ink: colour(o.ink, DEFAULT_LOOK.ink),
-    hatMark: from(o.hatMark, MARK_IDS, DEFAULT_LOOK.hatMark),
+    // (a look saved with the diamond on its hat, as every look was before the hats' remodel: none now)
+    hatMark: orNull(o.hatMark, HAT_MARK_IDS, null),
     shoeMark: orNull(o.shoeMark, MARK_IDS, null),
     pattern: from(o.pattern, PATTERN_IDS, DEFAULT_LOOK.pattern),
     // (looks saved before faces had none of these: in the balaclava, as in the art)
