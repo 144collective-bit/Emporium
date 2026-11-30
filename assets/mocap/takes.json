@@ -1,6 +1,6 @@
 [
   {"file": "cmu/143_01.bvh", "name": "run-loop", "loop": 6, "fps": 60, "tags": ["run"], "grip": 0.55},
-  {"file": "cmu/09_01.bvh", "name": "run-long-2", "loop": 3, "tags": ["run"], "grip": 0.55},
+  {"file": "cmu/09_01.bvh", "name": "run-long-2", "loop": 3, "pack": "runs", "tags": ["run"], "grip": 0.55},
   {"file": "cmu/143_02.bvh", "name": "run-stop", "fps": 60, "tags": ["run", "stop"], "grip": 0.55},
   {"file": "cmu/143_03.bvh", "name": "start-run", "fps": 60, "tags": ["run", "start"], "grip": 0.55},
   {"file": "cmu/143_04.bvh", "name": "run-eight", "fps": 60, "to": 9, "tags": ["run", "turn"], "grip": 0.55},
