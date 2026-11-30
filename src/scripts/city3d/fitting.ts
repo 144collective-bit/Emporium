@@ -13,7 +13,7 @@
  * The preview is the podium stage (stage.ts): a small second renderer with
  * the city's own ink outlines, drawing only while the panel is open.
  */
-import { CHARACTERS, CHARACTER_LOOKS, CUTS, DEFAULT_LOOK, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PALETTE, PATTERNS, RANGES, safeColour, type Bag, type Bottoms, type CharacterId, type Cut, type EyeStyle, type FaceGear, type Hat, type Look, type MarkId, type PatternId, type Range, type ShoeStyle } from '../net/profile-data';
+import { CHARACTERS, CHARACTER_LOOKS, CUTS, DEFAULT_LOOK, HAT_MARK_IDS, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PALETTE, PATTERNS, RANGES, safeColour, type Bag, type Bottoms, type CharacterId, type Cut, type EyeStyle, type FaceGear, type Hat, type Look, type MarkId, type PatternId, type Range, type ShoeStyle } from '../net/profile-data';
 import { MARK_ART } from './marks';
 import { CHOICES, isPlaying, pickCharacter, theirOutfit, wearsTheirOutfit } from './lookrows';
 import type { Stage } from './stage';
@@ -260,9 +260,9 @@ function merchItems(of: MerchFor): Item[] {
       wear: (l) => ({ ...l, pattern: p.id }),
     }));
   const key = of === 'top' ? 'mark' : of === 'hat' ? 'hatMark' : 'shoeMark';
-  const cards = MARKS.map((m) => markCard(m.id, key));
-  // A hat always carries its patch; the top and the sneakers can go without
-  if (of !== 'hat') cards.unshift({ id: `${key}-none`, name: 'No mark', icon: NONE, on: (l) => !l[key], wear: (l) => ({ ...l, [key]: null }) });
+  // (no hat wears the diamond: docs/hats-plan.md; with no mark the cap carries its own word, the others are plain)
+  const cards = MARKS.filter((m) => of !== 'hat' || HAT_MARK_IDS.includes(m.id)).map((m) => markCard(m.id, key));
+  cards.unshift({ id: `${key}-none`, name: 'No mark', icon: NONE, on: (l) => !l[key], wear: (l) => ({ ...l, [key]: null }) });
   return cards;
 }
 /** Can what the Merch tab is dressing be seen? (Else a note says what shows it) */
@@ -347,7 +347,7 @@ const TABS: Tab[] = [
     id: 'head',
     label: 'Head',
     items: [
-      hat('cap', 'Diamond Cap', 'M5 15a7 7 0 0 1 14 0z M12 15h9 M10 11l2-2 2 2-2 2z', ['street', 'work']),
+      hat('cap', 'Snapback Cap', 'M5 15a7 7 0 0 1 14 0z M12 15h9 M9 10h6v3H9z', ['street', 'work']),
       hat('backcap', 'Backwards Cap', 'M5 15a7 7 0 0 1 14 0z M3 15h9 M10 11h4', STREET),
       hat('beanie', 'Street Beanie', 'M6 15a6 7 0 0 1 12 0z M5 15h14v3H5z M12 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', ['street', 'work']),
       hat('bucket', 'Bucket Hat', 'M8 7h8l1 7H7z M3 17l4-3h10l4 3z', STREET),
