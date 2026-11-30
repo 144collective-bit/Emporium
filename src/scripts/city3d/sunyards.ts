@@ -592,7 +592,23 @@ function walls(): WallSeg[] {
   const out: WallSeg[] = [];
   const onPerimeter = (a: Pt, b: Pt) => [a, b, lerp(a, b, 0.5)].every((p) => WALL_RUNS.some((r) => distTo(r, p) < 0.8));
   // (a wall on a line another garden has walled already is left out: neighbouring gardens share their fences)
-  const covered = (p: Pt) => out.some((w) => distTo([w.a, w.b], p) < 0.3);
+  // (the walls filed by the tiles their box, grown by the 0.3, overlaps: a point needs test only its own tile's; the
+  // same answer as testing every wall, without testing every wall for every point: the start-up card, 2026-11-30)
+  const cells = new Map<number, WallSeg[]>();
+  const cellKey = (i: number, j: number) => i * 100003 + j;
+  const file = (w: WallSeg) => {
+    out.push(w);
+    const [i0, i1] = [Math.floor(Math.min(w.a[0], w.b[0]) - 0.3), Math.floor(Math.max(w.a[0], w.b[0]) + 0.3)];
+    const [j0, j1] = [Math.floor(Math.min(w.a[1], w.b[1]) - 0.3), Math.floor(Math.max(w.a[1], w.b[1]) + 0.3)];
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const k = cellKey(i, j);
+        const list = cells.get(k);
+        if (list) list.push(w);
+        else cells.set(k, [w]);
+      }
+  };
+  const covered = (p: Pt) => (cells.get(cellKey(Math.floor(p[0]), Math.floor(p[1]))) ?? []).some((w) => distTo([w.a, w.b], p) < 0.3);
   const push = (a: Pt, b: Pt) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.2 || onPerimeter(a, b)) return;
@@ -604,7 +620,7 @@ function walls(): WallSeg[] {
       if (free && start < 0) start = k;
       if (!free && start >= 0) {
         const [p, q] = [lerp(a, b, start / n), lerp(a, b, k / n)];
-        if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.25 && !onPerimeter(p, q)) out.push({ a: p, b: q });
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.25 && !onPerimeter(p, q)) file({ a: p, b: q });
         start = -1;
       }
     }
@@ -648,8 +664,9 @@ function walls(): WallSeg[] {
         const span = ub - ua;
         const [ra, rb] = [toWorld(h, ua, g.v), toWorld(h, ub, g.v)];
         // (one return a side: a garden narrow there can give both gates the same one)
-        if (out.some((w) => distTo([w.a, w.b], lerp(ra, rb, 0.5)) < 0.15)) continue;
-        out.push({ a: ra, b: rb, gate: [(g.u0 - ua) / span, (g.u1 - ua) / span] });
+        const mid = lerp(ra, rb, 0.5);
+        if ((cells.get(cellKey(Math.floor(mid[0]), Math.floor(mid[1]))) ?? []).some((w) => distTo([w.a, w.b], mid) < 0.15)) continue;
+        file({ a: ra, b: rb, gate: [(g.u0 - ua) / span, (g.u1 - ua) / span] });
       }
     }
   }
