@@ -45,7 +45,8 @@ keep it up to date when what it describes changes.
     each for the lower deck, cornice, turrets, the flame's drum and height,
     all under the Emporium; the pier under each with cutwaters, `pier`;
     `pointedArch()`);
-  - the lower deck (`LOW_Y` over the middle): an approach from each bank's
+  - the lower deck (`LOW_Y` over the middle; its approaches' paving and the high walkways' laid in slabs, the
+    loop's R1): an approach from each bank's
     promenade (`APPROACH`, rising to the towers' outer faces, `OUTER`;
     `lowY()`), hung from chains between the tower and an abutment just off
     the quay (`CHAIN`, `chainY()`, `ABUTMENTS`), through the towers, and

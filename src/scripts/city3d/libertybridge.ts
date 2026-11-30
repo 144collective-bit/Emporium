@@ -63,6 +63,8 @@ const STONE = toon('#d8c9a3');
 const TRIM = toon('#bba985');
 const DARK = toon('#8f8265');
 const PAVE = toon('#c7b48d');
+/** The paving's and the walkways' joints (R1) */
+const JOINT = toon('#a99670');
 const SLATE = toon('#566070');
 const FINIAL = toon('#3e4552');
 const IRON = toon('#262233');
@@ -455,6 +457,11 @@ function lowerDeck(b: Batch, low: boolean) {
       onWalk(b, -DECK_HALF, DECK_HALF, -DECK_DEPTH, -0.012, zs[k - 1], zs[k], BLUE);
       onWalk(b, -WALK_HALF, WALK_HALF, -0.012, 0.01, zs[k - 1], zs[k], PAVE);
     }
+    // (the improvement loop's R1 sweep, downtown: the approach's paving laid in slabs, a joint about every 1.2 m
+    // across it, following its rise, near only)
+    b.detail(() => {
+      for (let z = Math.min(za, zb) + 1.2; z < Math.max(za, zb) - 0.3; z += 1.2) onWalk(b, -WALK_HALF + 0.05, WALK_HALF - 0.05, 0.01, 0.014, z - 0.015, z + 0.015, JOINT);
+    });
     for (const [x0, x1] of sides(WALK_HALF, DECK_HALF)) lattice(b, x0, x1, za, zb, PARAPET_H, low);
     // Lanterns on the parapets, both sides
     for (const zz of cuts(za + 1.2, zb - 1.2, 4))
@@ -523,6 +530,11 @@ function highLevel(b: Batch, low: boolean) {
   for (const [x0, x1] of sides(w0 - 0.1, w1 + 0.1))
     for (const [za, zb] of pieces(f0, f1))
       onWalk(b, x0, x1, -0.45, -0.012, za, zb, BLUE, flat);
+  // (R1: the walkways' paving laid in slabs, a joint about every metre across it, near only)
+  b.detail(() => {
+    for (const [x0, x1] of sides(w0 + 0.03, w1 - 0.03))
+      for (let z = Math.min(f0, f1) + 1.0; z < Math.max(f0, f1) - 0.2; z += 1.0) onWalk(b, x0, x1, 0.01, 0.014, z - 0.012, z + 0.012, JOINT, flat);
+  });
   for (const [za, zb] of [
     [f0, f0 + g],
     [f1 - g, f1],

@@ -78,6 +78,8 @@ const BLUE_METAL = toon('#3a6896');
 const STEEL = toon('#2e2e34');
 const WHITE = toon('#e9e4da');
 const DECK = toon('#d8cdb6');
+/** The pool deck's pavers' joints (R1) */
+const DECK_JOINT = toon('#bfb39a');
 const COPING = toon('#e6dcc6');
 const CONCRETE = toon('#c8c0b0');
 const ASPHALT = toon('#3a3846');
@@ -249,6 +251,13 @@ function drawClub(b: Batch, low: boolean) {
 
   // The pool yard: its deck, the lap pool with lanes, the splash pool under its sail, the fence
   flat(b, POOL_YARD, 0.012, DECK);
+  // (the improvement loop's R1 sweep, Sunridge: the pool deck laid in pavers 0.8 square, the joints a hair over it and
+  // under the pools and their coping, near only)
+  b.detail(() => {
+    const [px0, pz0, px1, pz1] = POOL_YARD;
+    for (let x = px0 + 0.8; x < px1 - 0.2; x += 0.8) flat(b, [x - 0.012, pz0 + 0.05, x + 0.012, pz1 - 0.05], 0.016, DECK_JOINT);
+    for (let z = pz0 + 0.8; z < pz1 - 0.2; z += 0.8) flat(b, [px0 + 0.05, z - 0.012, px1 - 0.05, z + 0.012], 0.016, DECK_JOINT);
+  });
   const [lx0, lz0, lx1, lz1] = LAP_POOL;
   const c = 0.14;
   for (const r of [

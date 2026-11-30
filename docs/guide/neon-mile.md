@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   Lagoon** (a gold crescent behind its lagoon) and **Orbit** (the tallest,
   a saucer deck, its mast 44) on the south row, `SPHERE_LOT` behind
   hoardings until Phase 3; each with its `parts`, `pylon` (an LED screen and
-  its name), `porte` (the porte-cochère and a car under it), `door` (a walk
+  its name), `porte` (the porte-cochère and a car under it; the forecourt round it laid in 1.5 slabs, the loop's R1), `door` (a walk
   prompt), `spawn`, `water` (held in by a rim) and `pool`; the themes' own
   (`WILD_ACE`, `DRAWBRIDGE`, `SCARAB`, `BIG_CITY`, `GONDOLIER`, `LAGOON`,
   `ORBIT`); `RESORT_SOLIDS` (in `SOLIDS`), `RESORT_TALLEST`. Spots

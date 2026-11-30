@@ -162,6 +162,24 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   at the house's back wall, a `shed` in a back corner of about one in three (none where rows back onto each other at a
   bend). Drawn in `village3d.ts` `drawGround()`: the patio at every distance, the rest near only, not on phones. Not
   solid, as the alleys' back walls weren't.
+- **The village round the compound done up** (the owner's ask, 2026-11-29, `docs/village-plan.md`, all phases built):
+  the bungalows' and the semis' gardens laid to the land (`villageplots.ts`, DOM-free, drawing-only, lazy: `plots()`,
+  tested in `tests/villageplots.test.ts`): each home the land nearest its back wall on its side of every footpath, the
+  footpaths kept as alleys fenced `PLOT.alley` either side, a semi's garden `PLOT.semiRear` deep; `fences` (`wall`,
+  `fence`, `party`), `pillars`, `gates`, `posts` (one where fences meet), `patios`, `sheds`, `lines`, `trees`; `HOMES`,
+  `OBSTACLES`, `gapsOf()`, `ownerAt()`. Drawn with the garden kit (`gardenkit3d.ts`: `boardFence()`, `brickWall()`,
+  `pillar()`, `sideGate()`, `fencePost()`, `shed()`, `rotaryLine()`, `fruitTree()`) by council3d.ts `drawGardens()`, and
+  the terraces' fences (above) built with it too. The houses' detail (Phase 3): the bungalows' chimney, fascia,
+  downpipes, frames and sills, porch, step, garage ribs and bins; every house's back windows and back door; the
+  terraces' gutters. The fences, walls and pillars solid (`plotSolids()`, joined by council3d.ts on the main thread),
+  the drives, front paths, side gates and alleys open; the terraces' garden fences still not solid.
+  Baked (baked.ts key `village-plots`, scripts/bake.mjs; the posts, `postsOf()`, worked out on load). Left out after
+  their lays, each laid crossing another: council.ts `GONE` (`bungalow-12`; `LAID_BUNGALOWS` as laid) and
+  southterraces.ts `GONE_HOUSES` (`house-232`; `LAID_HOUSES` as laid, which council.ts lays round).
+- **Footpaths bent round houses** (south.ts `BENT`, docs/village-plan.md): six grown straight through a house now go
+  round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
+  `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid
+  round, so bending a path moves nothing.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
@@ -171,7 +189,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
   `SHOP_SOLIDS`, `HIGHROAD_RECT` (the village's chunk covers it); laid before the terraces (southterraces.ts keeps out of
-  them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts`
+  them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts` (the petrol station's, car wash's and bus garage's forecourts a dropped kerb over
+  their frontage, laid in pieces each at the kerb found there, the loop's R2)
   (`registerHighRoad()`, from village3d.ts): every kind in a building's own frame, the signs one atlas (`siteMat`).
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,

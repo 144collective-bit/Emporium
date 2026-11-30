@@ -116,6 +116,33 @@ export function nearLine(pts: Pt[], reach: number, closed = false, cell = 8) {
   };
 }
 /** A line's length */
+/** The point `t` along a line (clamped to its ends) and the way it runs there (a unit vector) */
+export function pointAlong(pts: Pt[], t: number): { p: Pt; u: Pt } {
+  let left = Math.max(0, t);
+  for (let i = 1; i < pts.length; i++) {
+    const [a, c] = [pts[i - 1], pts[i]];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (l < 1e-9) continue;
+    const u: Pt = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+    if (left <= l || i === pts.length - 1) {
+      const k = Math.min(left, l);
+      return { p: [a[0] + u[0] * k, a[1] + u[1] * k], u };
+    }
+    left -= l;
+  }
+  return { p: pts[0], u: [1, 0] };
+}
+/** The part of a line from `t0` to `t1` along it */
+export function sliceLine(pts: Pt[], t0: number, t1: number): Pt[] {
+  const out: Pt[] = [pointAlong(pts, t0).p];
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) {
+    d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (d > t0 + 1e-6 && d < t1 - 1e-6) out.push(pts[i]);
+  }
+  out.push(pointAlong(pts, t1).p);
+  return out;
+}
 export const lengthOf = (pts: Pt[]) => pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0);
 /** The point of a line nearest another point (its index) */
 export function nearestIndex(pts: Pt[], p: Pt) {
