@@ -104,7 +104,7 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
-import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, homeCamera, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
+import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -604,7 +604,7 @@ export function createWalk(d: WalkDeps) {
     if (n.id === 'trainer') return counterMark(TRAINER_TOP, y + TRAINER_TOP_H, y, pos.x, pos.z);
     // (a sparring partner: the spar starts at once)
     if (n.id.startsWith('spar:')) return null;
-    if (n.id === 'garage') return door(garageAt === 'home' ? (garageTab === 'kit' ? HOME_WORKSHOP_DOOR : HOME_GARAGE_DOOR) : GARAGE_SITE.door);
+    if (n.id === 'garage') return door(garageAt === 'workshop' ? HOME_WORKSHOP_DOOR : garageAt === 'home' ? HOME_GARAGE_DOOR : GARAGE_SITE.door);
     if (n.id === 'hangar') return door(HANGAR_DOOR);
     if (n.id === 'karts') return door(HUT_DOOR);
     // Getting in (step 2): the car's or the kart's side nearest him, the aircraft's door, the hire boat's ladder
@@ -827,7 +827,7 @@ export function createWalk(d: WalkDeps) {
     // (the house's ceilings, floors and walls are never skipped as low: its basement's walls and the den's steps are
     // under the slab, and skipped the camera looked through them)
     const house = homeCamera(pos.y) as number[][];
-    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...house] as number[][]) {
+    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...house] as number[][]) {
       if (b[4] < skipUnder && !house.includes(b)) continue;
       const lo = [b[0] - 0.18, b[5] ?? 0, b[1] - 0.18];
       const hi = [b[2] + 0.18, b[4] + 0.15, b[3] + 0.18];
@@ -1079,7 +1079,7 @@ export function createWalk(d: WalkDeps) {
   // turntable (from over the shoulder, so the first-person hands stay out of the shot)
   let fpBeforeGarage = false;
   /** Which garage's door the Garage prompt is at: the city's office, or Degen's own at home (home.ts) */
-  let garageAt: 'home' | 'city' = 'city';
+  let garageAt: 'home' | 'city' | 'workshop' = 'city';
   /** The tab its menu opens on: the model, or its kit from the workshop's door at home */
   let garageTab: 'model' | 'kit' = 'model';
   const garageUI = lazyMenu<GarageUI>(['show'], async () => (await import('./garage-ui')).createGarageUI(root, {
@@ -1106,6 +1106,7 @@ export function createWalk(d: WalkDeps) {
     },
     bikeAway: () => drive.bikeAway,
     game: d.game,
+    focus: (f) => d.garage.focus(f),
     onOpen() {
       still();
       fpBeforeGarage = firstPerson;
@@ -1641,6 +1642,8 @@ export function createWalk(d: WalkDeps) {
   let showroom = 0;
   let showFrom: 'garage' | 'hangar' = 'garage';
   const showEye = new THREE.Vector3();
+  const shownEye = new THREE.Vector3();
+  const shownAt = new THREE.Vector3();
   let viewShifted = false;
   hero.torso.add(combat.gun);
   let aimAmt = 0;
@@ -2237,8 +2240,12 @@ export function createWalk(d: WalkDeps) {
     const v = showFrom === 'hangar' ? HANGAR_VIEW : d.garage.view;
     // Upright screens see less across: step back so the whole car fits
     const back = THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.9);
-    camera.position.lerp(showEye.copy(v.eye).sub(v.at).multiplyScalar(back).add(v.at), s);
-    lookAt.lerp(v.at, s);
+    // (the workshop's view moves from part to part as you pick: eased, not cut; the first frame starts on it)
+    showEye.copy(v.eye).sub(v.at).multiplyScalar(back).add(v.at);
+    if (showroom < 0.02 || shownEye.lengthSq() === 0) (shownEye.copy(showEye), shownAt.copy(v.at));
+    else (shownEye.lerp(showEye, damp(4, dt)), shownAt.lerp(v.at, damp(4, dt)));
+    camera.position.lerp(shownEye, s);
+    lookAt.lerp(shownAt, s);
     camera.lookAt(lookAt);
     hero.g.visible = true;
     const w = canvas.clientWidth;
@@ -3186,11 +3193,11 @@ export function createWalk(d: WalkDeps) {
       garageAt = 'home';
       garageTab = 'model';
     }
-    // ...and his workshop's roller door (docs/ends-far-west-plan.md Phase 2): the same menu, opened on its kit
+    // ...and his workshop's console (docs/workshop-plan.md): the same menu, opened on its kit, the car on the lift
     if (Math.hypot(HOME_WORKSHOP_DOOR.x - pos.x, HOME_WORKSHOP_DOOR.z - pos.z) < 1) {
       best = { id: 'garage', label: 'Workshop' };
       bestD = 0;
-      garageAt = 'home';
+      garageAt = 'workshop';
       garageTab = 'kit';
     }
     // The kart hut's door, at the kart park

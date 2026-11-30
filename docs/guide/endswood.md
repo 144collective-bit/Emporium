@@ -243,7 +243,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   end), and inside it `ends-room` (his lounge) and `ends-den` (his basement).
 - **Degen's home** is the compound (`docs/home-plan.md`, `docs/ends-far-west-plan.md`): `home.ts` on `endsfar.ts`'s
   `PLOT` and `GATES` (all that file is now), its gates on Gate Lane at `HEAD`; the wall and gates, the double garage
-  (`CAR_HOME`, `BIKE_HOME`, `HOME_GARAGE_DOOR`), the workshop (`HOME_WORKSHOP_DOOR`), the house with its room
+  (`CAR_HOME`, `BIKE_HOME`, `HOME_GARAGE_DOOR`), the workshop (`docs/workshop-plan.md`: 9.2 by 4.8, walked into through its roller door; `WORKSHOP_BAY` the lift your car comes to while its menu is open, `WORKSHOP_BIKE`, `WORKSHOP_THINGS` its fittings, `HOME_WORKSHOP_DOOR` the prompt at its console inside, `WORKSHOP_VIEWS` the menu's camera by part), the house with its room
   (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `HOME_WAKE`, where every visit
   starts, `SOFA_SEAT`, where he sits as he wakes, `HOME_WAITS`, the ways out that wait while the street loads, and
   the room's curtains, `ROOM_WINDOWS`, `CURTAIN`, `curtainPanels()`, drawn by home3d.ts `addCurtains()`, following
@@ -294,7 +294,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   **The house rebuilt** (the owner's call, 2026-11-23) is planned in `docs/house-plan.md`. Phase 1 is live: `HOUSE`
   is 10.4 by 7.5 (it was 9 by 6.5), its back and west wall where they were, grown east and north; the front door in the
   middle of its front, the side door on its east wall. The east lawn starts `LAWN_SET` back from the house's front so
-  the bollards (four by the house, five by the workshop) stand clear of the drive. The rooms are re-laid in
+  the bollards (four by the house, three along the north strip and two either side of the workshop's door) stand clear of the drive. The rooms are re-laid in
   `homerooms.ts` with room to breathe. Phase 2 (the turned stair, walked) is live: `STAIR` in `home.ts` (the stair
   hall in the front east corner, its two flights, the half landing, the spine, the stair's window), its floor
   `stairY()` (asked through `homeFloorY()`), its rails `stairRails()` (in `homeWall()`), the camera open over its well

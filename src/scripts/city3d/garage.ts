@@ -22,7 +22,7 @@ import { paintHex, type MyCar } from './mycar';
 import type { MyBike } from './mybike';
 import type { Bike } from './bikes';
 import { REST as BIKE_REST } from './bike-sim';
-import { BIKE_HOME, CAR_HOME, HOME_SLAB, HOME_VIEW } from './home';
+import { BIKE_HOME, CAR_HOME, HOME_SLAB, HOME_VIEW, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_VIEWS, type ShopFocus } from './home';
 
 /**
  * Your motorbikes' drawing (vehicle plan Phase 7): bikes.ts, a chunk fetched once the city is up; index.ts hands its
@@ -55,7 +55,9 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
   // Where your car and bike stand when they're not out (docs/home-plan.md Phase 2): at home in the Ends, the car in
   // Degen's garage and the bike on his driveway (home.ts), or here, the car on the turntable and the bike on its
   // stand, while this garage's menu is open (`at('city')`: a showroom). The same car and bike, moved between the two.
-  let where: 'home' | 'city' = 'home';
+  // (or in his workshop, the car on its lift and the bike on its stand, while the workshop's menu is open:
+  // docs/workshop-plan.md)
+  let where: 'home' | 'city' | 'workshop' = 'home';
   const homeCar = new THREE.Group();
   homeCar.position.set(CAR_HOME.x, HOME_SLAB + 0.012, CAR_HOME.z);
   homeCar.rotation.y = CAR_HOME.yaw;
@@ -66,14 +68,24 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
   homeBike.rotation.y = BIKE_HOME.yaw;
   homeBike.userData.keep = true;
   scene.add(homeBike);
+  const shopCar = new THREE.Group();
+  shopCar.position.set(WORKSHOP_BAY.x, HOME_SLAB + WORKSHOP_BAY.lift + 0.012, WORKSHOP_BAY.z);
+  shopCar.rotation.y = WORKSHOP_BAY.yaw;
+  shopCar.userData.keep = true;
+  scene.add(shopCar);
+  const shopBike = new THREE.Group();
+  shopBike.position.set(WORKSHOP_BIKE.x, HOME_SLAB + 0.012, WORKSHOP_BIKE.z);
+  shopBike.rotation.y = WORKSHOP_BIKE.yaw;
+  shopBike.userData.keep = true;
+  scene.add(shopBike);
   /** Put the car and the bike on the stands they belong on now */
   function settle() {
     if (car) {
-      (where === 'city' ? spin : homeCar).add(car.group);
+      (where === 'city' ? spin : where === 'workshop' ? shopCar : homeCar).add(car.group);
       car.group.position.set(0, where === 'city' ? 0.07 : 0, 0);
       car.group.rotation.set(0, 0, 0);
     }
-    if (bike) (where === 'city' ? stand : homeBike).add(bike.group);
+    if (bike) (where === 'city' ? stand : where === 'workshop' ? shopBike : homeBike).add(bike.group);
   }
 
   let car: Car | null = null;
@@ -89,6 +101,15 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
 
   const CITY_VIEW = { eye: new THREE.Vector3(TT.x - 2.6, S + 2.3, TT.z - 6.8), at: new THREE.Vector3(TT.x + 0.5, S + 0.95, TT.z + 0.6) };
   const AT_HOME_VIEW = { eye: new THREE.Vector3(HOME_VIEW.eye[0], HOME_SLAB + HOME_VIEW.eye[1], HOME_VIEW.eye[2]), at: new THREE.Vector3(HOME_VIEW.at[0], HOME_SLAB + HOME_VIEW.at[1], HOME_VIEW.at[2]) };
+  // The workshop's views: close on what's being changed (`focus()`), from the bay's middle
+  let focus: ShopFocus = 'whole';
+  const SHOP_VIEW = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
+  const shopView = () => {
+    const v = WORKSHOP_VIEWS[focus];
+    SHOP_VIEW.eye.set(WORKSHOP_BAY.x + v.eye[0], HOME_SLAB + WORKSHOP_BAY.lift + v.eye[1], WORKSHOP_BAY.z + v.eye[2]);
+    SHOP_VIEW.at.set(WORKSHOP_BAY.x + v.at[0], HOME_SLAB + WORKSHOP_BAY.lift + v.at[1], WORKSHOP_BAY.z + v.at[2]);
+    return SHOP_VIEW;
+  };
   let spinning = false;
   opts.tick(({ dt }) => {
     if (!spinning || opts.reduced) return;
@@ -143,7 +164,7 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
       return !!car;
     },
     /** Which stands the car and the bike are on: 'home' (Degen's garage and driveway) but while this garage's menu is open */
-    at(w: 'home' | 'city') {
+    at(w: 'home' | 'city' | 'workshop') {
       if (w === where) return;
       where = w;
       spinning = false;
@@ -213,7 +234,11 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
     },
     /** Where the menu's camera looks from and at: the showroom's turntable, or into Degen's garage from his driveway */
     get view() {
-      return where === 'city' ? CITY_VIEW : AT_HOME_VIEW;
+      return where === 'city' ? CITY_VIEW : where === 'workshop' ? shopView() : AT_HOME_VIEW;
+    },
+    /** What the workshop's menu is working on: its camera goes close on it */
+    focus(f: ShopFocus) {
+      focus = f;
     },
   };
 }

@@ -277,5 +277,9 @@ keep it up to date when what it describes changes.
   and bike onto its turntable and stand while its menu is open
   (`garage.at('city')`) and home again when it closes. "Bring my car home"
   (the menu's Keep, a reload) sends them to the Ends. The garage menu opens
-  at both garages' doors, and at his workshop's roller door on its Kit tab
-  (`HOME_WORKSHOP_DOOR`, `garageUI.show('kit')`).
+  at both garages' doors, and at the console inside his workshop on its Kit
+  tab (`HOME_WORKSHOP_DOOR`, `garageUI.show('kit')`): there the car comes
+  onto the workshop's lift and the bike onto its stand while the menu is
+  open (`garage.at('workshop')`), and the camera goes close on the part
+  being changed (`garage.focus()`, home.ts `WORKSHOP_VIEWS`;
+  `docs/workshop-plan.md`).

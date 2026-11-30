@@ -346,11 +346,13 @@ await scene('homeden', '-229,387.05,0', async (t) => {
   await t.step(`up in the room again, at ${(await t.where()).join(', ')}`);
 });
 
-// His workshop's roller door (docs/ends-far-west-plan.md Phase 2): the garage's menu, opened on its kit
-await scene('homeworkshop', '-233.7,373.15', async (t) => {
+// His workshop (docs/workshop-plan.md): inside at its console, the garage's menu opened on its kit, the car on the lift
+await scene('homeworkshop', '-229.8,372.28', async (t) => {
   await t.prompt('Workshop');
   await t.until('the garage menu on its kit', () => !!document.querySelector('[data-garage]:not([hidden]) [data-tab="kit"][aria-selected="true"], [data-garage]:not([hidden]) [data-tab="kit"].is-on, [data-garage]:not([hidden]) [data-tab="kit"][aria-pressed="true"]'));
   await t.step('the garage menu opened on its kit at the workshop');
+  await t.click('[data-garage] [data-tab="wheels"]');
+  await t.step('the wheels tab, close on a wheel');
   await t.click('[data-garage-close]');
   await t.until('the garage menu to close', () => !document.querySelector('[data-garage]:not([hidden])'), null, 60000);
   await t.step('the garage menu closed');

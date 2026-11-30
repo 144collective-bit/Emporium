@@ -19,6 +19,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair), 3 (light) and 4 (using things) next |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
+| [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) built 2026-11-30, the owner's review to come |
 
 ## Waiting on the owner
 
@@ -88,7 +89,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
-| [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design) built 2026-11-29, the owner's review to come |
+| [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design, no black outlines) built 2026-11-30, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
 | [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
 | [weapons-plan](weapons-plan.md) | Phases 1–2 built |

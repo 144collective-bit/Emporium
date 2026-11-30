@@ -82,6 +82,12 @@ import {
 } from './carlook';
 import { buyCar, carModCost, carMods, carStatsOf, level, modCar, ownsCar } from './tycoon';
 import { COIN, D, LV, esc, fmt, repaint, whyNot, type GameDeps } from './ui';
+import type { ShopFocus } from './home';
+
+/** Where the workshop's camera looks for each part picked, and each mod fitted */
+const PART_FOCUS: Partial<Record<keyof CarLook, ShopFocus>> = { splitter: 'nose', skirts: 'side', diffuser: 'tail', spoiler: 'tail' };
+const MOD_FOCUS: Record<CarModId, ShopFocus> = { engine: 'nose', turbo: 'nose', tyres: 'wheels', rack: 'roof' };
+const TAB_FOCUS: Record<string, ShopFocus> = { model: 'whole', paint: 'whole', wheels: 'wheels', kit: 'whole', livery: 'side', glow: 'low' };
 
 function saveCar(c: MyCar) {
   try {
@@ -194,6 +200,8 @@ export interface GarageDeps {
   bikeAway(): boolean;
   /** The economy: the save the rules change, commit(), a toast and the sounds */
   game: GameDeps;
+  /** What's being changed now (the workshop's camera goes close on it: home.ts `ShopFocus`) */
+  focus?(f: ShopFocus): void;
   /** Opening frees the mouse and turns the camera to the turntable; closing hands control back */
   onOpen(): void;
   onClose(): void;
@@ -234,6 +242,8 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     style: [styleEl],
   };
   let tab: Tab = 'model';
+  /** The part last picked or fitted on this tab (the workshop's camera goes to it), or none yet */
+  let part: ShopFocus | null = null;
   let saved = loadCar();
   let pick: MyCar = { ...saved };
   /** Showing the cars or the bikes; your bike as saved and as picked */
@@ -289,6 +299,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-look]');
     if (!b) return;
     const key = b.dataset.look as keyof CarLook;
+    part = PART_FOCUS[key] ?? null;
     const raw = b.dataset.val!;
     const value = key === 'number' ? Number(raw) : raw;
     select({ ...pick, look: { ...pick.look, [key]: value } as CarLook });
@@ -326,6 +337,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
   function setKind(k: 'car' | 'bike') {
     if (k === kind) return;
     kind = k;
+    part = null;
     asking = false;
     paint();
     list.querySelector<HTMLButtonElement>(k === 'car' ? `[data-car="${pick.model}"]` : `[data-bike="${bpick.model}"]`)?.focus({ preventScroll: true });
@@ -333,6 +345,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
 
   function setTab(t: Tab) {
     tab = t;
+    part = null;
     paint();
     tabBtns.find((b) => b.dataset.tab === t)?.focus({ preventScroll: true });
   }
@@ -467,6 +480,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     const away = bike ? d.bikeAway() : d.away();
     const what = bike ? 'bike' : 'car';
     keepBtn.textContent = !owned ? 'Buy it first' : changed ? 'Keep' : away ? `Bring my ${what} home` : `Your ${what} · done`;
+    d.focus?.(bike ? 'bike' : (part ?? TAB_FOCUS[tab]));
   }
 
   function select(c: MyCar) {
@@ -511,6 +525,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
   function upgrade(mod: CarModId) {
     const id = cur();
     const r = modCar(d.game.save(), id, mod);
+    part = MOD_FOCUS[mod];
     if (r.ok) {
       d.game.commit();
       d.game.sfx('upgrade');
@@ -556,6 +571,7 @@ export function createGarageUI(root: HTMLElement, d: GarageDeps) {
     kept = false;
     asking = false;
     tab = first;
+    part = null;
     // Your car (or bike) is out: show it on the turntable (its stand) while you look
     if (d.away()) d.preview(saved);
     if (d.bikeAway()) d.previewBike(bsaved);
