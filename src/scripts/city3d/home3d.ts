@@ -2650,9 +2650,12 @@ function upstairs(b: Batch, low: boolean) {
   b.detail(() => {
     // (pale veins across the marble's back wall, and the doorways' black steel frames)
     if (!low)
-      for (const [a, c, ya, yc] of [[0.1, 0.45, 0.2, 0.9], [0.5, 0.9, 0.1, 0.7], [0.3, 0.7, 0.5, 1.1]]) {
-        const [p, q] = [V(bx0 + a * (x1 - bx0), fy + ya, z1 - 0.008), V(bx0 + c * (x1 - bx0), fy + yc, z1 - 0.008)];
-        rod(b, p, q, 0.003, paint(VEIN));
+      // (flat strips on the stone, not thin rods: the outline broke those into dashes that read as a glitch)
+      for (const [a, c, ya, yc] of [[0.1, 0.45, 0.2, 0.9], [0.5, 0.9, 0.1, 0.7], [0.3, 0.7, 0.5, 1.1], [0.62, 0.98, 0.55, 1.0]]) {
+        const [px, py, qx, qy] = [bx0 + a * (x1 - bx0), fy + ya, bx0 + c * (x1 - bx0), fy + yc];
+        const g = new THREE.PlaneGeometry(0.006, Math.hypot(qx - px, qy - py)).rotateZ(-Math.atan2(qx - px, qy - py)).rotateY(Math.PI);
+        g.deleteAttribute('uv');
+        b.add(g.translate((px + qx) / 2, (py + qy) / 2, z1 - 0.009), paint(VEIN));
       }
     const jamb = (r: Rect) => icube(b, r, fy, fy + 1.02, INK);
     for (const z of BED_DOOR) jamb([DRESS_X - 0.06, z - 0.02, DRESS_X + 0.06, z + 0.02]);
