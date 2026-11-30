@@ -38,6 +38,8 @@ export type FurnitureKind =
   | 'lamp'
   | 'plant'
   | 'trophies'
+  | 'side'
+  | 'basket'
   | 'counter'
   | 'fridge'
   | 'island'
@@ -106,6 +108,10 @@ function layOut(g: HouseGeo) {
     { kind: 'armchair', rect: [rx0 + 1.0, rz0 + 0.08, rx0 + 1.7, rz0 + 0.78], h: 0.44 },
     { kind: 'lamp', rect: [rx0 + 0.65, rz0 + 0.1, rx0 + 0.9, rz0 + 0.35], h: 1.05 },
     { kind: 'table', rect: [rx0 + 1.45, rz0 + 2.0, rx0 + 2.3, rz0 + 3.0], h: 0.2 },
+    // (docs/house-detail-plan.md Phase 2: a side table with its lamp at the sofa's north arm, a basket of blankets by
+    // the chaise's arm)
+    { kind: 'side', rect: [rx0 + 3.22, rz0 + 0.8, rx0 + 3.52, rz0 + 1.1], h: 0.3 },
+    { kind: 'basket', rect: [rx0 + 1.82, rz0 + 3.55, rx0 + 2.12, rz0 + 3.9], h: 0.22 },
     { kind: 'trophies', rect: [rx0, rz0 + 4.15, rx0 + 0.22, rz0 + 5.25], h: 1.1 },
     { kind: 'plant', rect: [rx0 + 0.06, rz0 + 5.32, rx0 + 0.36, rz0 + 5.62], h: 0.75 },
     // (a tall one in the lounge's front corner, by the armchair: docs/interior-plan.md Phase 5)
