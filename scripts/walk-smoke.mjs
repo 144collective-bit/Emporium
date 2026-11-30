@@ -183,11 +183,11 @@ await scene('wake', null, async (t) => {
   await t.hold('d', 'across the turn', fn('m[0] < -228.85'));
   await t.hold('w', 'up under the second flight and out by the den\'s door', fn('m[1] > 386.8 && !m[2]'));
   await t.step(`up in the room, at ${(await t.where()).join(', ')}`);
-  // (wide of the dining table and the stair's well, where a slow frame's coast can't run him into anything: south
+  // (wide of the dining table and the stair's well, where a slow frame's coast (about 0.6) can't run him into anything: south
   // behind the dining table, west to the lounge's side of the hall, north up it to the front wall, east along it to
   // the front door's prompt)
   await t.hold('w', 'behind the dining table', fn('m[1] > 388.9'));
-  await t.hold('d', 'west to the hall\'s lounge side', fn('m[0] < -233.0'));
+  await t.hold('d', 'west to the hall\'s lounge side', fn('m[0] < -232.4'));
   await t.hold('s', 'north up the hall to the front wall', fn('m[1] < 384.8'));
   await t.toward('a', 'Front door', 'along to the front door');
   await t.prompt('Front door');
