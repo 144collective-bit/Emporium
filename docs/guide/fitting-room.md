@@ -24,7 +24,9 @@ keep it up to date when what it describes changes.
   (`merchItems()`, `[data-fit-merch]`) dresses the top, the hat or the
   kicks with a mark, or the top with a print; where the top's mark goes
   and the ink are rows of their own; a note says when it won't show (no
-  cap or beanie, a suit's dress shoes).
+  cap or beanie, a suit's dress shoes). A hat's mark is any but the
+  diamond, or none (`HAT_MARK_IDS`, `docs/hats-plan.md`): with none the
+  Snapback Cap carries its own word in its box, the others are plain.
 - A top's own extra colours are rows on its card (`top()`'s `more`): the
   suit's shirt and tie, the puffer vest's sleeves (the look's `shirt`).
 - **The character screen** (`charscreen.ts`, markup `[data-char]` in

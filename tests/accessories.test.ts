@@ -87,6 +87,74 @@ for (const q of LEVELS) {
   });
 }
 
+/*
+ * No hat wears the diamond (docs/hats-plan.md Phase 1, the owner's call): none is drawn in the patch material (the
+ * diamond's own texture), the crowd's hats print nothing, and a single figure's hat prints only the mark picked for it;
+ * his cap (the snapback, either way round) carries its word in a box, or the box round that mark.
+ */
+for (const q of LEVELS) {
+  test(`accessories: no hat carries the diamond; the snapback its word in a box (detail ${q})`, () => {
+    for (const [id, extra] of HATS) {
+      const o = { ...PLAYER, ...extra };
+      const shown = q === 0 ? ({ fitted: 'cap', skully: 'beanie' } as Record<string, string>)[id] ?? id : id;
+      const it = items(q, true).find((i) => i.id === shown && i.when(o))!;
+      assert.ok(!it.pieces.some((p) => p.mat === 'patch'), `${id}: the diamond's patch`);
+      const prints = it.pieces.filter((p) => p.logo).map((p) => p.logo).sort();
+      if (q < 2) assert.deepEqual(prints, [], `${id}: the crowd's hats are plain`);
+      else if (id === 'cap' || id === 'capBack') assert.deepEqual(prints, ['box', 'hat', 'word'], `${id}: its word in a box, or the box round the hat's mark`);
+      else assert.ok(prints.every((l) => l === 'hat'), `${id}: only the hat's own mark`);
+    }
+  });
+}
+
+/*
+ * The bucket hat on single figures (docs/hats-plan.md Phase 2): pulled low over bare eyes, as in the owner's picture;
+ * with anything on the eyes (any shades, either goggles, the gas mask: their frames stand wider than the head) it sits
+ * higher, and nothing worn on the face comes up through its brim (straight up from every point of it, the brim is
+ * above it).
+ */
+for (const q of [3, 2] as Detail[]) {
+  test(`accessories: the bucket hat low over bare eyes, clear of everything worn on the eyes (detail ${q})`, () => {
+    const all = items(q, true);
+    const brimOf = (o: Outfit) => {
+      const it = all.filter((i) => i.id === 'bucket' && i.when(o));
+      assert.equal(it.length, 1, 'one bucket hat');
+      return it[0];
+    };
+    const lowest = (o: Outfit) => {
+      const g = brimOf(o).pieces[0].geo.clone();
+      g.computeBoundingBox();
+      return g.boundingBox!.min.y;
+    };
+    const base: Outfit = { ...PLAYER, cap: undefined, bucket: '#3355ff' };
+    const bare: Outfit = { ...base, face: true, skin: '#c99068' };
+    assert.ok(lowest(bare) < lowest(base) - 0.015, 'lower over bare eyes than over the shades');
+    // (below the top of where the shades would be: the brim over the brow)
+    assert.ok(lowest(bare) < 0.14, `the brim down over the brow (${lowest(bare).toFixed(3)})`);
+    const worn: Partial<Outfit>[] = [...EYE_IDS.map((eyewear) => ({ eyewear })), ...FACE_IDS.map((faceGear) => ({ faceGear })), { face: true, shades: true }];
+    const up = new THREE.Vector3(0, 1, 0);
+    const v = new THREE.Vector3();
+    for (const extra of worn) {
+      const o: Outfit = { ...base, ...extra };
+      const hat = brimOf(o);
+      // (its cloth and the underside of its brim)
+      const meshes = hat.pieces.slice(0, 2).map((p) => new THREE.Mesh(p.geo, side));
+      let worst = 9;
+      for (const it of all.filter((i) => /^(shades-|face-)/.test(i.id) && i.when(o)))
+        for (const p of it.pieces) {
+          const P = p.geo.attributes.position;
+          for (let i = 0; i < P.count; i++) {
+            v.fromBufferAttribute(P, i);
+            ray.set(new THREE.Vector3(v.x, 0.05, v.z), up);
+            const h = ray.intersectObjects(meshes);
+            if (h.length) worst = Math.min(worst, 0.05 + h[0].distance - v.y);
+          }
+        }
+      assert.ok(worst > 0.0005, `${JSON.stringify(extra)}: ${(-worst * 1000).toFixed(1)} mm up through the brim`);
+    }
+  });
+}
+
 for (const q of [3, 2, 1, 0] as Detail[]) {
   test(`accessories: the retired pieces are gone from the wardrobe (detail ${q})`, () => {
     const ids = items(q, true).map((i) => i.id);
