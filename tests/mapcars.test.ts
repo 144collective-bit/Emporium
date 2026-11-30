@@ -103,26 +103,56 @@ test('at speed: every car holds the motorway and the sky road, flat out on the s
   assert.deepEqual(bad, []);
 });
 
-test('crash barriers: on the outside of the decks\' tight bends, and nowhere else', () => {
+test('crash barriers: both sides of every raised motorway, sky road, ramp and slip road, open only where roads join', () => {
   const guards = guardsOf(roads);
-  const sky = roads.lines.findIndex((l) => l.street.id === 'skyway');
-  const onSky = guards.filter((g) => g.line === sky);
-  assert.ok(onSky.length >= 2 && onSky.length <= 5, `${onSky.length} stretches on the sky road`);
-  assert.ok(new Set(onSky.map((g) => g.side)).size === 2, 'it bends both ways, so both sides have one somewhere');
-  let walled = 0;
+  for (const id of ['skyway', 'ring-east']) {
+    const n = roads.lines.findIndex((l) => l.street.id === id);
+    const mine = guards.filter((g) => g.line === n);
+    assert.deepEqual(mine.map((g) => g.side).sort(), [-1, 1], `${id} has one down each side`);
+    for (const g of mine) assert.ok(g.from < 1 && g.to > roads.lines[n].length - 1, `${id}'s runs its whole length`);
+  }
   for (const g of guards) {
     const l = roads.lines[g.line];
-    assert.ok(l.street.kind === 'motorway' && l.street.level === 1, 'only up on a deck');
-    assert.ok(g.to - g.from > GUARD.lead && g.from >= 6 && g.to <= l.length - 6);
-    walled += g.to - g.from;
+    assert.ok(l.street.kind === 'motorway' || l.street.kind === 'slip');
+    assert.ok(pointAt(l, (g.from + g.to) / 2).rise > GUARD.up, 'only where the road is up in the air');
   }
-  const decks = roads.lines.filter((l) => l.street.kind === 'motorway' && l.street.level === 1 && l.street.to === undefined).reduce((a, l) => a + l.length, 0);
-  assert.ok(walled < decks * 0.45, `most of the decks are still open to drive off (${walled.toFixed(0)} of ${decks.toFixed(0)} walled, one side)`);
-  // Each block stands just off the carriageway, and none in a slip road's mouth
+  // The motorway where it's on the ground has none
+  assert.ok(!guards.some((g) => roads.lines[g.line].street.id === 'ring-west'));
+  // Every slip road off a deck has them down to near the ground
+  assert.ok(roads.lines.filter((l) => l.street.kind === 'slip' && l.street.level === 1).every((l) => guards.some((g) => roads.lines[g.line] === l)));
+  // No block stands in another road's carriageway: a slip road's mouth and the sky road's ends are open
   for (const s of guardSolids(roads)) {
-    const [x, z] = [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2];
-    assert.ok(roads.at(x, z, 0).every((o) => o.kind !== 'slip'), `a barrier at ${x.toFixed(0)}, ${z.toFixed(0)} is in a slip road`);
+    const [x, z, y] = [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2, s[5] - GUARD.h];
+    assert.ok(roads.at(x, z, 0).every((o) => o.walk || Math.abs(o.y - y) > 1.2 || o.off > o.half - 0.05), `a barrier at ${x.toFixed(0)}, ${z.toFixed(0)} is in a road`);
   }
+});
+
+test('nothing gets over the side: steered hard at the edge of the sky road and the deck, everywhere along them, the car stays up', () => {
+  const t = mapTune('super');
+  let tried = 0;
+  for (const l of roads.lines.filter((x) => x.street.id === 'skyway' || x.street.id === 'ring-east'))
+    for (let d = 20; d < l.length - 20; d += 13)
+      for (const side of [1, -1]) {
+        const p = pointAt(l, d);
+        // (from the middle of the road, at speed, turned straight at one edge)
+        const out = [-p.dir[1] * side, p.dir[0] * side];
+        const yaw = Math.atan2(-(p.dir[1] * 0.5 + out[1]), p.dir[0] * 0.5 + out[0]);
+        const car = newMapCar(p.p[0], roads.land(p.p[0], p.p[1]) + p.rise, p.p[1], yaw);
+        car.speed = 30;
+        car.vx = Math.cos(yaw) * 30;
+        car.vz = -Math.sin(yaw) * 30;
+        const y0 = car.y;
+        // (it may leave by a slip road, whose own barriers keep it up until it's down near the ground)
+        let low = false;
+        for (let i = 0; i < 120 * 4 && !low; i++) {
+          stepMapCar(car, { throttle: 1, steer: 0, handbrake: false }, t, 1 / 120, world);
+          const slip = roads.at(car.x, car.z).some((s) => s.kind === 'slip' && Math.abs(s.y - car.y) < 0.6);
+          if (slip && car.y < roads.land(car.x, car.z) + 1.2) low = true;
+          assert.ok(!car.air, `over the ${side > 0 ? 'right' : 'left'} side of ${l.street.id} ${d} along (now at ${car.x.toFixed(0)}, ${car.z.toFixed(0)}, ${(y0 - car.y).toFixed(1)} down)`);
+        }
+        tried++;
+      }
+  assert.ok(tried > 250);
 });
 
 test('flat out, never lifting: the barriers keep even the loosest car on the sky road and the motorway\'s deck', () => {

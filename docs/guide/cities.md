@@ -191,9 +191,10 @@ date when what it describes changes.
   in the shared rules (carstep.ts, drive-sim.ts) first, then both views.
   The car is drawn `LIFT.street` over the land on a road.
 - **Crash barriers** (`guardsOf()`, `guardSolids()`, `GUARD` in
-  maproads.ts): on the outside of a raised motorway's tight bends, solid to
-  a car; the stage draws them and stagedrive.ts adds their solids. A deck's
-  edge anywhere else is the low rail a car goes over.
+  maproads.ts): down both sides of every raised motorway, ramp and slip
+  road, solid to a car, open only where roads join; the stage draws them
+  and stagedrive.ts adds their solids. Nothing drives off a raised freeway
+  (the owner's call): a new raised road of those kinds gets them by itself.
 - **A slip road's mouth flares** (`FLARE`, `halfAt(line, d, side)` in
   maproads.ts, from the line's `mouth`: where it clears the road it joins,
   and each side's share of the flare, so a slip that peels off at a slant

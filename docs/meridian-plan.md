@@ -752,6 +752,20 @@ roads, curbs, junctions and roads."
   flat out, never lifting, down the sky road and the motorway's deck: none
   goes off.
 
+## Nothing over the side of the raised freeway (the owner, 2026-11-30)
+
+"Ensure cars can't drive over the side of the raised freeway." This takes
+back the earlier call (2026-11-28) that a deck's rail is a kerb you go over
+and you fall to the level below. `guardsOf()` now stands a crash barrier
+along **both sides** of every raised motorway, the sky road, and their
+ramps and slip roads wherever they're more than `GUARD.up` over the land,
+open only where another road joins (a slip road's mouth, the sky road's
+ends). `tests/mapcars.test.ts` aims a car hard at the edge every few tiles
+along the sky road and the motorway's deck, both sides: it never leaves the
+deck. The bends' radius rule is gone. A car can still fall where there's no
+raised motorway: off a ground street's bridge, into the channel, off a
+bank.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is
