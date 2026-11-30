@@ -551,6 +551,13 @@ session.)
   the full drop: the gates' positions into the boot, the slabs notched, the walk and its tests updated (a bigger job,
   over passes); (c) leave Crestmont's estates and go on with the sweep elsewhere (Sunridge first).
   **Owner's answer (2026-11-29): (a)**, a crossing in paint only, the walk unchanged.
+- **The phone graphics memory card (210 MB to 150 MB), 2026-11-30, night 9 pass 3.** The way back under 150 MB is
+  the performance plan's items 5 and 6 (far districts let go on phones, far districts as simple blocks), now inside
+  `docs/buildout-plan.md`, which is "Not started: Phase 0's questions are for the owner". Which? (a) answer the
+  buildout plan's Phase 0 first, then the loop builds items 5 and 6 phase by phase (the loop's suggestion); (b) the
+  loop builds item 5 alone now (phones drop a district's drawing when you're far from it, reload it as you come back),
+  measured with memcheck, without the rest of the buildout plan; (c) leave it; the loop goes on to the next speed card
+  (animations running out of sight).
 
 ## The log
 
@@ -805,3 +812,6 @@ session.)
   pieces about a metre long each at the kerb found there (the street curves), the sidewalk unbroken. Lint, typecheck,
   `npm test` and `test:wide` 2466 of 2466, bootJs 758.3 KB, texFull 4347.8. Shots: the car wash and the garage from the
   street. Merged. **R2's sweep done.**
+- 2026-11-30, night 9 pass 3 (00:07): the board's top Ready card, phone graphics memory, needs the owner (its way is the
+  buildout plan's, whose Phase 0 waits on them): to Waiting on the owner, the card to Needs you. Main green (Build
+  site 472, #324).
