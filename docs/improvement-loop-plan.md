@@ -834,3 +834,11 @@ session.)
   `runs` pack built and checked (build, budget, the smoke's foot, stair and home-stairs scenes fine), but the mocap
   test's rule (lazy packs hold only tag-searched clips) fails: to Waiting on the owner, the code a draft PR, only this
   plan edit merged. Night 9 merged #324, #325, #326, #327.
+- 2026-11-30, night 10 pass 1 (22:07): the speed card "start-up time" (the board's top Ready card; the phone memory and
+  motion-capture cards wait on the owner). A baseline, the built site as a phone (390 x 844, touch, the software
+  renderer) under `?fps`, two runs: boot 8.2 and 8.4 s to the first frame, of it build 6.3-6.5 s (work 5.4-6.0, tiles
+  0.4), shaders 0.1, the sites at boot under 0.1 s. A CPU profile of the start: the street plan's code about 1.6 s of
+  self time (four functions), the terrain's about 0.6, the golf course's lift (golflift) about 0.55, the character
+  0.55, Uptown 0.35, three.js's geometry copies and matrices about 1.4, the garbage collector 0.6. Next pass: the
+  same profile against a build with source maps to name them, then the biggest that can be computed once (baked) or
+  later; measured again after.
