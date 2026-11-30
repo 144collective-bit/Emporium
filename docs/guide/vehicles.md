@@ -10,8 +10,9 @@ keep it up to date when what it describes changes.
   only, not in the traffic), and Uptown's Midnight Exec, a long black
   saloon, the Patrol car, the Box Runner truck and the Heavy Haul rig with
   its trailer (`TRAILER`, `trailerGeometry()`), in the traffic only;
-  made-up names, never a real make or badge), each a bevelled extruded
-  body and cabin with blacked-out window frames and glass, light clusters
+  made-up names, never a real make or badge), each an extruded body and
+  cabin, rounded and bent into its shape (below), with blacked-out window
+  frames and glass, light clusters
   (lamp shape `lamp`) with bezels and indicators, a grille, door seams and
   handles (`seams`, `handles`), sills, exhausts, mirrors, bumpers, plates
   and fat lathe-turned tyres on spoked rims (`rim`, `spokes`), plus each
@@ -26,9 +27,47 @@ keep it up to date when what it describes changes.
   plan's cars, docs/scale-plan.md) of the numbers it's written in (`DRAWN`
   in carspec.ts, what the drawing, the inside and the springs work in);
   `CARS` is them at their size in the world, what everything else reads (a
-  hatch's roof about 0.84 tiles up, just under Degen's head). Degen sits in
+  hatch's roof about 0.77 tiles up since Phase 10 brought the roofs down to
+  what he needs sat inside, at Degen's shoulder as a real hatch's is). Degen sits in
   a car's drawn numbers at `IN_CAR` (carinside.ts), and `inWorld()` gives a
   seat and door in the world's.
+- **A model's shape** (vehicle plan Phase 10, the owner's call 2026-11-29:
+  a more realistic design, still in the ink style; cars.ts): a model is
+  drawn square on its side outline, then given its shape in three steps.
+  The outline's corners are rounded seen from the side (`profile()`,
+  `cabinLine()`: read the body's top with `topAt()` and `deck()`, never
+  `s.top`'s corners, and stop glass at `glassTops()`); the long edges are
+  rounded (`BODY_ROUND`, `CABIN_ROUND`, `roundSegs()`: two steps on
+  phones) and shaded as curves; and the finished geometry is bent
+  (`warpOf()`, `sculpt()`: the nose and the tail bowed round past the
+  wheels and leaning back over the bumpers, the cabin leaning in to the
+  roof; `SHAPE` holds each model's numbers). So write a new detail where
+  it sits on the square model and it's bent with the rest: a box that runs
+  across the car is cut into strips for it (`box()`), a strip along the
+  top is one ribbon (`lay()`). Nothing between the arches under the
+  window line moves (`tests/carshape.test.ts`), so the wheels, hinges,
+  seats and springs keep their numbers. A lamp's spot carries the turn
+  that faces it out of its corner (`Spot`). `build(..., raw)` is the
+  square model: carcabin.ts cuts your own car's shell out of it (the
+  rounded solid `solids()` split at the doors' seams, the cabin's rounded
+  edges over flat walls) and bends the pieces after, the doors before they
+  go to their hinges; the garage's kit is bent with it (carstyle.ts).
+  Bumpers are the body's colour but for the working models (`BUMPERS`);
+  the far forms are still the straight outlines.
+- **No ink on the cars** (the owner's call, 2026-11-30: "remove the thick
+  black outlines from the cars"): every car's meshes are on kit.ts's
+  `BARE` layer (`bare()`: `parkedCars()`, `createCar()`, the far cars,
+  life.ts's fleets, the traffic's bikes with them, your car's shell and
+  kit, the air base's and the docks' own), which post.ts draws into the
+  ink pre-pass as a mask: no outline on a car, none round it, and it still
+  hides the outlines behind it and casts its shadow. A new mesh that's part
+  of a car goes on that layer. The panel lines (the doors' seams and bottom
+  edges, the bonnet's and the boot's shut lines, the shoulder crease, the
+  fuel flap) are thin grooves in a darker shade of the car's own paint
+  (`Parts.groove()`, `GROOVE` for `lay()`: the paint's geometry carries the
+  shade per vertex, so every paint material has `vertexColors`), never
+  black strips. Your own bike, the karts, the boat and the aircraft keep
+  the city's ink.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,
@@ -55,7 +94,7 @@ keep it up to date when what it describes changes.
   the geometry the traffic and the parked cars hold (`add()`: dark wheel
   wells, arch lips, a shoulder crease, shut lines, a fuel flap, side
   repeaters, the diamond badge, windscreen highlights, brake discs and
-  calipers; desktops also sidewall rings, projectors and fog lamps), and
+  calipers, and Phase 10's wipers at rest, the brake lamp over the rear window, the doors' bottom edges, reflectors, reversing lamps and an aerial fin; desktops also sidewall rings, projectors, fog lamps, running lights and lamp dividers), and
   fits your car out (`fitOut()`: hollow where you see in, `hollowFrom()` /
   `hollowTo()` in carinside.ts; its glass see-through in the FX layer; the
   inside from `INTERIORS`; Degen at the wheel through `car.seat()`, which
@@ -238,5 +277,9 @@ keep it up to date when what it describes changes.
   and bike onto its turntable and stand while its menu is open
   (`garage.at('city')`) and home again when it closes. "Bring my car home"
   (the menu's Keep, a reload) sends them to the Ends. The garage menu opens
-  at both garages' doors, and at his workshop's roller door on its Kit tab
-  (`HOME_WORKSHOP_DOOR`, `garageUI.show('kit')`).
+  at both garages' doors, and at the console inside his workshop on its Kit
+  tab (`HOME_WORKSHOP_DOOR`, `garageUI.show('kit')`): there the car comes
+  onto the workshop's lift and the bike onto its stand while the menu is
+  open (`garage.at('workshop')`), and the camera goes close on the part
+  being changed (`garage.focus()`, home.ts `WORKSHOP_VIEWS`;
+  `docs/workshop-plan.md`).

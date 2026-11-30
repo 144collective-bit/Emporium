@@ -366,14 +366,25 @@ await scene('homeden', '-229,387.05,0', async (t) => {
   await t.step(`up in the room again, at ${(await t.where()).join(', ')}`);
 });
 
-// His workshop's roller door (docs/ends-far-west-plan.md Phase 2): the garage's menu, opened on its kit
-await scene('homeworkshop', '-233.7,373.15', async (t) => {
+// His workshop (docs/workshop-plan.md): inside at its console, the garage's menu opened on its kit, the car on the lift
+await scene('homeworkshop', '-229.8,372.28', async (t) => {
   await t.prompt('Workshop');
   await t.until('the garage menu on its kit', () => !!document.querySelector('[data-garage]:not([hidden]) [data-tab="kit"][aria-selected="true"], [data-garage]:not([hidden]) [data-tab="kit"].is-on, [data-garage]:not([hidden]) [data-tab="kit"][aria-pressed="true"]'));
   await t.step('the garage menu opened on its kit at the workshop');
+  await t.click('[data-garage] [data-tab="wheels"]');
+  await t.step('the wheels tab, close on a wheel');
   await t.click('[data-garage-close]');
   await t.until('the garage menu to close', () => !document.querySelector('[data-garage]:not([hidden])'), null, 60000);
   await t.step('the garage menu closed');
+});
+
+// ...and walked into from the yard: through its roller door to the console
+await scene('homeworkshopdoor', '-231.6,376.2,0', async (t) => {
+  await t.step('in the yard, facing the workshop');
+  await t.go('w', 3.6, 'walked in through the roller door');
+  const [x, z] = await t.where();
+  if (!(z < 373.2 && x > -236 && x < -227.2)) throw new Error(`not inside the workshop: at ${x}, ${z}`);
+  await t.step(`inside, at ${x}, ${z}`);
 });
 
 // In his house (home.ts HOME_USES): at the den's vault (docs/interior-plan.md Phase 1), the stash's card opens and
