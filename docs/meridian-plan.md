@@ -709,6 +709,28 @@ that changes it gives no upward speed), at any speed and any angle; ramps,
 banks and the jumps are as they were. `tests/mapdrive.test.ts` drives over
 kerbs at three speeds and four angles.
 
+## No jumping, more speed, better-built roads (the owner, 2026-11-30)
+
+"Stop the car jumping. Make the cars faster so the driving feels more high
+energy and do another pass to fix esthetic errors and cheap build on the
+roads, curbs, junctions and roads."
+
+- **A car on a road stays on it** (mapdrive.ts): the crest rule that lifts a
+  car into the air applies only on open ground (a bank, a jump). Over the
+  top of a ramp, across a junction on a hill, up a kerb, at any speed, it
+  stays down; it still falls off an edge. The view rides small steps on
+  its springs (stagedrive.ts: the body's height and tilt are eased), so a
+  junction on a slope is a soft rise.
+- **Faster** (`PACE` in mapcars.ts: top speed 2.5, pick-up 2.3, brakes 1.8
+  times Sector 7's), and it feels it: the view opens up to 16 degrees wider
+  with speed and the chase camera drops and closes in (`RUSH`; not under
+  reduced motion). Every car still holds the motorway flat out in the tests.
+- **The roads' build** (`drawRoads()`): a course of lighter **kerb stone**
+  along every pavement with its face down to the road, round every corner,
+  on the bends and the roundabouts' islands; a thin **gutter line** along
+  each kerb of an avenue and a street (`laneLines()`, `GUTTER`); an
+  **arrow in each lane** as an avenue comes up to a stop line.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

@@ -40,7 +40,8 @@ test('faster than on Sector 7\'s streets, and nothing else changed: each model k
   }
   assert.ok(mapTune('super').top > mapTune('van').top * 1.3, 'the supercar is far the faster');
   assert.ok(mapTune('shrike').top > shrikeTune().top * 1.5);
-  assert.ok(mapTune('super').top < 32, 'never so fast a step skips a road');
+  // (never so fast a sixtieth of a second's step skips a lane)
+  assert.ok(mapTune('super').top / 60 < 0.8);
 });
 
 test('the cameras step near, far, the driver\'s eye, and round again; the body leans a little, never far', () => {

@@ -393,11 +393,15 @@ export function laneLines(kind: StreetKind): LaneLine[] {
     const lane = (w / 2 - 0.5) / 3;
     return [{ off: 0, solid: true, centre: true }, ...[-2, -1, 1, 2].map((n) => ({ off: n * lane, solid: false, centre: false })), ...[-1, 1].map((n) => ({ off: n * (w / 2 - 0.35), solid: true, centre: false }))];
   }
-  if (kind === 'avenue') return [{ off: 0, solid: true, centre: true }, ...[-1, 1].map((n) => ({ off: (n * w) / 4, solid: false, centre: false }))];
-  if (kind === 'street') return [{ off: 0, solid: false, centre: true }];
+  // (an avenue and a street have a thin line along each kerb too: the gutter's edge)
+  const gutters = [-1, 1].map((n) => ({ off: n * (w / 2 - GUTTER), solid: true, centre: false }));
+  if (kind === 'avenue') return [{ off: 0, solid: true, centre: true }, ...[-1, 1].map((n) => ({ off: (n * w) / 4, solid: false, centre: false })), ...gutters];
+  if (kind === 'street') return [{ off: 0, solid: false, centre: true }, ...gutters];
   if (kind === 'slip') return [-1, 1].map((n) => ({ off: n * (w / 2 - 0.3), solid: true, centre: false }));
   return [];
 }
+/** How far in from the kerb a road's edge line is painted */
+export const GUTTER = 0.3;
 /** How many lanes a road has each way */
 export const lanesEachWay = (kind: StreetKind) => (kind === 'motorway' ? 3 : kind === 'avenue' ? 2 : kind === 'street' || kind === 'lane' ? 1 : 0);
 

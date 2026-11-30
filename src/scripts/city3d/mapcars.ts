@@ -20,7 +20,7 @@ export const DEFAULT_MAP_CAR: MapCarId = 'shrike';
 export const cleanMapCar = (v: unknown): MapCarId => (MAP_CARS.includes(v as MapCarId) ? (v as MapCarId) : DEFAULT_MAP_CAR);
 
 /** How much faster than on Sector 7's streets a car is in a map city: its top speed, its pick-up, its brakes */
-export const PACE = { top: 1.8, accel: 1.55, brake: 1.4 } as const;
+export const PACE = { top: 2.5, accel: 2.3, brake: 1.8 } as const;
 
 /** What the picker shows of a car, and what the drawing and the driving need of it */
 export interface MapCarCard {

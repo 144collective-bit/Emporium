@@ -209,3 +209,19 @@ test('a kerb is a jolt, never a jump: over a pavement and off it at any speed, a
       assert.ok(mounted, `it went over the pavement (at ${top}, ${angle})`);
     }
 });
+
+test('on a road the car stays on the road: flat out up a ramp and over its top, it never leaves the ground', () => {
+  const w = worldOf(cleanMap({ id: 'crest', size: [800, 800], streets: [{ level: 0, to: 1, pts: [[-300, 0], [-100, 0]] }, { level: 1, pts: [[-100, 0], [300, 0]] }, { pts: [[-300, -60], [-300, 60]] }] })!);
+  for (const top of [16, 28, 40]) {
+    const fast = { ...t, top, accel: 40 };
+    const car = newMapCar(-290, 0, 0, 0);
+    let fastest = 0;
+    for (let i = 0; i < 60 * 60 && car.x < 250; i++) {
+      const ev = stepMapCar(car, gas, fast, DT, w);
+      fastest = Math.max(fastest, car.speed);
+      assert.ok(!ev.launched && !car.air, `at ${car.speed.toFixed(0)} tiles/s it left the road at ${car.x.toFixed(0)}`);
+    }
+    assert.ok(car.x >= 250 && fastest > top * 0.6, `it got up there at speed (${fastest.toFixed(0)} of ${top}, to ${car.x.toFixed(0)})`);
+    assert.ok(Math.abs(car.y - DECK_Y) < 0.05, 'and it is on the deck');
+  }
+});

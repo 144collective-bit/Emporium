@@ -118,7 +118,11 @@ export function stepMapCar(car: MapCar, inp: DriveInput, t: DriveTune, dt: numbe
     // (the ground's own climb here, and whether it's falling away under a car going up faster than gravity can bend
     // its way: the top of a bank, the lip of a jump)
     const climb = (sup.y - car.y) / dt;
-    if (car.y - sup.y > STEP_DOWN || (car.vy > LAUNCH && climb < car.vy - GRAVITY * dt - LIP)) {
+    // (the owner, 2026-11-30: "stop the car jumping". A car on a road stays on it: over the top of a ramp, across a
+    // junction on a hill, up a kerb, however fast. It only flies off a crest of open ground, a bank or a jump, and
+    // it still falls off an edge)
+    const crest = !sup.road && car.on === '' && car.vy > LAUNCH && climb < car.vy - GRAVITY * dt - LIP;
+    if (car.y - sup.y > STEP_DOWN || crest) {
       // Off an edge, or over a crest going up fast: it flies on as it was going
       car.air = true;
       ev.launched = true;

@@ -23,6 +23,8 @@ const CHASE = { back: 6.2, up: 2.5, tunnelBack: 4.2, tunnelUp: 1.25, look: 0.7, 
 /** The far camera, and the driver's eye (over the bonnet: how far ahead of the car's middle, as a share of its length, and how high) */
 const FAR = { back: 11.5, up: 5.2 } as const;
 const EYE = { ahead: 0.08, up: 0.78 } as const;
+/** At top speed: how much wider the view opens (degrees), and how much lower and nearer the chase camera sits to the road */
+const RUSH = { fov: 16, drop: 0.5, pull: 0.9 } as const;
 /** A speed in tiles a second as the dial reads it (a tile is about 1.8 m; the dial reads km/h) */
 const DIAL = 6.5;
 
@@ -227,6 +229,7 @@ export function createStageDrive(d: {
   button(pedals, 'Gas', 'Gas', 'gas', 'is-main');
   d.root.append(pad);
   const touch = matchMedia('(pointer: coarse)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- The cars: a button on the bar, and a card to pick from ---------- */
   const garage = document.createElement('div');
@@ -313,13 +316,20 @@ export function createStageDrive(d: {
   let said = '';
   let lift = 0;
   let was = 0;
+  let shownY = car.y;
+  let tilt = 0;
+  const fov0 = d.camera.fov;
   const lean = { roll: 0, pitch: 0 };
   function place(dt: number, snap: boolean) {
     // On a road it stands on the road's top, which is drawn a little over the land (never sunk in it)
     const up = car.on || car.air ? d.lift : 0;
     lift = snap ? up : lift + (up - lift) * Math.min(1, 12 * dt);
-    rig.position.set(car.x, car.y + lift, car.z);
-    rig.rotation.set(0, car.yaw, pitchOf(car) * 0.6);
+    // (on the ground the body rides the road's small steps on its springs: a junction on a hill or a kerb is a
+    // soft rise, never a hop; in the air it's where it is)
+    shownY = snap || car.air ? car.y : shownY + (car.y - shownY) * Math.min(1, 16 * dt);
+    tilt = snap ? 0 : tilt + (pitchOf(car) * (car.air ? 0.6 : 0.35) - tilt) * Math.min(1, 7 * dt);
+    rig.position.set(car.x, shownY + lift, car.z);
+    rig.rotation.set(0, car.yaw, tilt);
     // The body leans out of a turn and tips under the pedals, as Sector 7's cars do
     const to = dt ? leanOf(car, (car.speed - was) / dt) : { roll: 0, pitch: 0 };
     was = car.speed;
@@ -334,6 +344,13 @@ export function createStageDrive(d: {
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     camYaw += snap ? turn : turn * Math.min(1, CHASE.turn * dt);
     fwd.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    // The faster it goes the wider the view opens: the road rushes at you (never under reduced motion)
+    const rush = still ? 0 : Math.min(1, Math.abs(car.speed) / tune.top) ** 1.6;
+    const fov = fov0 + RUSH.fov * rush;
+    if (Math.abs(d.camera.fov - fov) > 0.05) {
+      d.camera.fov += (fov - d.camera.fov) * (snap ? 1 : Math.min(1, 4 * dt));
+      d.camera.updateProjectionMatrix();
+    }
     if (view === 'first') {
       // The driver's eye: over the bonnet, turning with the car itself
       camYaw = car.yaw;
@@ -345,8 +362,8 @@ export function createStageDrive(d: {
     }
     const far = view === 'far' && !roofed;
     // (a little further back the faster it goes)
-    const back = (roofed ? CHASE.tunnelBack : far ? FAR.back : CHASE.back) + Math.abs(car.speed) * 0.06;
-    const high = roofed ? CHASE.tunnelUp : far ? FAR.up : CHASE.up;
+    const back = (roofed ? CHASE.tunnelBack : far ? FAR.back : CHASE.back) - RUSH.pull * rush;
+    const high = (roofed ? CHASE.tunnelUp : far ? FAR.up : CHASE.up) - (roofed ? 0 : RUSH.drop * rush);
     want.set(car.x - fwd.x * back, car.y + high, car.z - fwd.z * back);
     // (never under the ground it's over, in the open)
     if (!roofed) want.y = Math.max(want.y, roads.ground(want.x, want.z) + 0.8);
@@ -414,6 +431,8 @@ export function createStageDrive(d: {
     frame = 0;
     pad.hidden = true;
     garage.hidden = true;
+    d.camera.fov = fov0;
+    d.camera.updateProjectionMatrix();
     d.controls.enabled = true;
     d.say(null);
     said = '';

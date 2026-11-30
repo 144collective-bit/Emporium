@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Batch, fx, liveTex, neon, setGroundLift, toon, updateLights } from './kit';
 import { createPost } from './post';
-import { COVER, KERB, ROAD } from './palette';
+import { COVER, STONE, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
@@ -239,6 +239,10 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
   const paint = toon(ROAD.line);
   const yellow = toon(ROAD.yellow);
   const zebra = toon(ROAD.zebra);
+  // The kerb: a course of lighter stone along every pavement's edge, its face down to the road
+  const kerbstone = toon(STONE.kerb);
+  const STONE_W = 0.24;
+  const STONE_UP = KERB_H + 0.014;
   for (const p of roads.piers) b.box(p.x - DECK.pier / 2, p.foot, p.z - DECK.pier / 2, DECK.pier, p.top - p.foot, DECK.pier, edge);
   const yAt = (p: Pt, rise: number) => h.land(p[0], p[1]) + rise + LIFT.street;
 
@@ -362,6 +366,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
           const walk = band(laid, Math.min(side * from, side * to), Math.max(side * from, side * to), KERB_H, openAt((side * (from + to)) / 2, true));
           if (walk) b.add(walk, walkway);
         }
+        wall(b, laid, side * (w / 2 + STONE_W / 2), STONE_UP, STONE_W, kerbstone, openAt(side * (w / 2 + prof.walk / 4), true));
       }
     }
     const slab = band(laid, -span / 2 - 0.25, span / 2 + 0.25, -DECK.slab, air);
@@ -421,6 +426,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       if (!walk || !e) return;
       const reach = FINE.step * 1.6;
       b.add(onRoad(mark([e.t[0] + e.u[0] * (reach / 2) + e.out[0] * (walk / 2), e.t[1] + e.u[1] * (reach / 2) + e.out[1] * (walk / 2)], e.u, reach / 2, e.out, walk / 2, y), c.lines, KERB_H), walkway);
+      b.add(onRoad(mark([e.t[0] + e.u[0] * (reach / 2) + e.out[0] * (STONE_W / 2), e.t[1] + e.u[1] * (reach / 2) + e.out[1] * (STONE_W / 2)], e.u, reach / 2, e.out, STONE_W / 2, y), c.lines, STONE_UP), kerbstone);
     });
     const a0 = Math.atan2(c.ta[1] - c.o[1], c.ta[0] - c.o[0]);
     let sweep = Math.atan2(c.tb[1] - c.o[1], c.tb[0] - c.o[0]) - a0;
@@ -455,6 +461,30 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     b.add(onRoad(g, c.lines, KERB_H), walkway);
+    // The kerb round the corner: a band of stone just inside the round, and its face down to the road
+    const ring: number[] = [];
+    const face: number[] = [];
+    const quads: number[] = [];
+    for (let i = 0; i <= N * 2; i++) {
+      const a = a0 + (sweep * i) / (N * 2);
+      const [cx, cz] = [Math.cos(a), Math.sin(a)];
+      ring.push(c.o[0] + cx * (c.r - STONE_W), y, c.o[1] + cz * (c.r - STONE_W), c.o[0] + cx * c.r, y, c.o[1] + cz * c.r);
+      face.push(c.o[0] + cx * c.r, y, c.o[1] + cz * c.r, c.o[0] + cx * c.r, y, c.o[1] + cz * c.r);
+      if (i) quads.push(...(sweep > 0 ? [2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1] : [2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i]));
+    }
+    const top = new THREE.BufferGeometry();
+    top.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3));
+    top.setIndex(quads);
+    b.add(onRoad(top, c.lines, STONE_UP), kerbstone);
+    // (the face: the round's own line, at the kerb's top and down at the road)
+    const down = new THREE.BufferGeometry();
+    down.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
+    down.setIndex([...quads, ...quads.map((_, k) => quads[k - (k % 3) + [0, 2, 1][k % 3]])]);
+    onRoad(down, c.lines, STONE_UP);
+    const dp = down.attributes.position;
+    for (let i = 1; i < dp.count; i += 2) dp.setY(i, dp.getY(i) - STONE_UP);
+    down.computeVertexNormals();
+    b.add(down, kerbstone);
   }
   // The outside of a bend where two roads meet end to end: a fan of road, and of pavement round it
   for (const bend of kit.bends) {
@@ -478,6 +508,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     };
     fan(0, bend.half + bend.walk, 0.006, asphalt);
     if (bend.walk) fan(bend.half, bend.half + bend.walk, KERB_H, walkway);
+    if (bend.walk) fan(bend.half, bend.half + STONE_W, STONE_UP, kerbstone);
   }
   for (const s of kit.stops) {
     const line = roads.lines[s.line];
@@ -499,6 +530,22 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     }
     const half = w / 4 - 0.12;
     b.add(onRoad(mark([at.p[0] + right[0] * (w / 4 + 0.04), at.p[1] + right[1] * (w / 4 + 0.04)], right, half, go, 0.17, y), on, 0.05), paint);
+    // An arrow in each lane as it comes up to the line, on an avenue (straight on: nothing turns by lanes yet)
+    const back = s.d - s.way * 6.5;
+    if (kind === 'avenue' && back > 4 && back < line.length - 4) {
+      const q = pointAt(line, back);
+      const g2: Pt = [q.dir[0] * s.way, q.dir[1] * s.way];
+      const r2: Pt = [-g2[1], g2[0]];
+      for (const lane of [w / 8 + 0.02, (w * 3) / 8 - 0.06]) {
+        const p0: Pt = [q.p[0] + r2[0] * lane, q.p[1] + r2[1] * lane];
+        const at2 = (u: number, v: number) => [p0[0] + r2[0] * u + g2[0] * v, 0, p0[1] + r2[1] * u + g2[1] * v];
+        const arrow = new THREE.BufferGeometry();
+        arrow.setAttribute('position', new THREE.Float32BufferAttribute([...at2(-0.08, -1.1), ...at2(0.08, -1.1), ...at2(0.08, 0.3), ...at2(-0.08, 0.3), ...at2(-0.34, 0.3), ...at2(0.34, 0.3), ...at2(0, 1.1)], 3));
+        // (wound to face up: the right hand and the way on turn the same way as x and z do)
+        arrow.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6]);
+        b.add(onRoad(arrow, s.line, 0.05), paint);
+      }
+    }
     // A crossing just past the line, kerb to kerb, where people walk beside the road
     if (PROFILE[kind].walk >= 1) {
       const mid: Pt = [at.p[0] + go[0] * 1.15, at.p[1] + go[1] * 1.15];
@@ -532,7 +579,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     const r = Math.hypot(l.pts[0][0] - mid[0], l.pts[0][1] - mid[1]) - STREET_WIDTH[l.street.kind] / 2 - 0.3;
     if (r < 3) return;
     const y = h.land(mid[0], mid[1]) + LIFT.street;
-    b.add(new THREE.CylinderGeometry(r, r, 0.36, 64).translate(mid[0], y + 0.18, mid[1]), edge);
+    b.add(new THREE.CylinderGeometry(r, r, 0.36, 64).translate(mid[0], y + 0.18, mid[1]), kerbstone);
     // (the owner's pick: a paved plaza, a landmark in its middle: the city's own chunk stands that, meridian3d.ts)
     b.add(new THREE.CircleGeometry(r - 0.9, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.37, mid[1]), walkway);
     b.add(new THREE.RingGeometry(r * 0.52, r * 0.6, 64).rotateX(-Math.PI / 2).translate(mid[0], y + 0.385, mid[1]), asphalt);
