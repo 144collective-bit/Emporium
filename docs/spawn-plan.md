@@ -177,7 +177,7 @@ tycoon.ts `wakeAt()`). Then `wake()` in index.ts loads the estate's blocks (`sou
 what's round the flat built, opens its door (southsky.ts `setFlatOpen()`) and starts him standing by its front windows
 (`FLAT.wake`, at its floor); `?spawn=` still wins, and home stays the default.
 
-## Waking in the den's chair (the owner's call, 2026-11-30)
+## Waking in the den's chair (the owner's call, 2026-11-30: signed off and live)
 
 "Make degens spawn in the basement chair." The owner's answers: **his chair at the den's trading desk**, and **sat,
 standing on the first move** (he stays in it, the screens before him, until you press a move key or push the stick,

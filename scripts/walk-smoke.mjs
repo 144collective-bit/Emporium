@@ -183,12 +183,13 @@ await scene('wake', null, async (t) => {
   await t.hold('d', 'across the turn', fn('m[0] < -228.85'));
   await t.hold('w', 'up under the second flight and out by the den\'s door', fn('m[1] > 386.8 && !m[2]'));
   await t.step(`up in the room, at ${(await t.where()).join(', ')}`);
-  // (a step north clear of the dining chairs, west clear of the stair's well, north to the front wall, west along it
-  // to the front door's prompt)
-  await t.hold('s', 'clear of the dining chairs', fn('m[1] < 387.05'));
-  await t.hold('d', 'west of the stair', fn('m[0] < -230.0'));
-  await t.hold('s', 'north to the front wall', fn('m[1] < 384.8'));
-  await t.toward('d', 'Front door', 'along to the front door');
+  // (wide of the dining table and the stair's well, where a slow frame's coast can't run him into anything: south
+  // behind the dining table, west to the lounge's side of the hall, north up it to the front wall, east along it to
+  // the front door's prompt)
+  await t.hold('w', 'behind the dining table', fn('m[1] > 388.9'));
+  await t.hold('d', 'west to the hall\'s lounge side', fn('m[0] < -233.0'));
+  await t.hold('s', 'north up the hall to the front wall', fn('m[1] < 384.8'));
+  await t.toward('a', 'Front door', 'along to the front door');
   await t.prompt('Front door');
   await t.until('him to be outside', () => {
     const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
