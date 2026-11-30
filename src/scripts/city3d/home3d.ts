@@ -1614,6 +1614,119 @@ const FRUIT: [number, number, number, string][] = [
   [-0.04, -0.03, 0.032, '#e8892b'], [0.03, -0.04, 0.03, '#e8892b'], [0.0, 0.035, 0.03, '#7fae3a'], [-0.05, 0.04, 0.028, '#b8322a'], [0.05, 0.03, 0.029, '#e8892b'],
 ];
 
+/** A keyboard lying along x on y, its middle at x, z, `w` wide and `d` deep: its case, its keys in rows, the space bar */
+function keyboard(b: Batch, x: number, z: number, y: number, w: number, d: number, low: boolean) {
+  icube(b, [x - w / 2, z - d / 2, x + w / 2, z + d / 2], y, y + 0.012, INK);
+  if (low) return;
+  const rows = 5;
+  const pitch = (d - 0.014) / rows;
+  const key = 0.022;
+  for (let r = 0; r < rows; r++) {
+    const kz = z - d / 2 + 0.007 + r * pitch;
+    if (r === rows - 1) {
+      icube(b, [x - w * 0.18, kz + 0.002, x + w * 0.18, kz + pitch - 0.003], y + 0.012, y + 0.019, '#33313b');
+      continue;
+    }
+    for (let kx = x - w / 2 + 0.008 + (r % 2) * 0.006; kx < x + w / 2 - key; kx += key + 0.004) icube(b, [kx, kz + 0.002, kx + key, kz + pitch - 0.003], y + 0.012, y + 0.019, '#33313b');
+  }
+}
+
+/** A mouse on y at x, z: a rounded shell, its wheel */
+function mouse(b: Batch, x: number, z: number, y: number, low: boolean) {
+  b.add(new THREE.SphereGeometry(0.028, low ? 6 : 10, low ? 4 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.75, 0.6, 1.15).translate(x, y, z), paint(INK));
+  if (!low) b.add(new THREE.CylinderGeometry(0.005, 0.005, 0.004, 8).rotateZ(Math.PI / 2).translate(x, y + 0.017, z - 0.012), paint('#5a5860'));
+}
+
+/** A brass desk lamp on y at x, z: a weighted foot, two arms, a shade bent toward the room (-z), its bulb lit */
+function deskLamp(b: Batch, x: number, z: number, y: number, low: boolean) {
+  drum(b, x, z, 0.045, 0.05, y, y + 0.015, BRASS, low ? 6 : 10);
+  const [e, h] = [V(x + 0.02, y + 0.26, z - 0.05), V(x + 0.06, y + 0.22, z - 0.24)];
+  rod(b, V(x, y + 0.015, z), e, 0.006, paint(BRASS));
+  rod(b, e, h, 0.006, paint(BRASS));
+  const shade = new THREE.CylinderGeometry(0.02, 0.05, 0.07, low ? 6 : 10, 1, true);
+  shade.deleteAttribute('uv');
+  b.add(shade.clone().translate(h.x, h.y - 0.05, h.z), paint(BRASS));
+  b.add(shade.scale(-1, 1, 1).translate(h.x, h.y - 0.05, h.z), paint(BRASS, 0.7));
+  b.add(new THREE.SphereGeometry(0.016, 6, 4).translate(h.x, h.y - 0.075, h.z), glow(PAL.warm));
+}
+
+/** His books' spines (made up: plain colours, no titles) */
+const SPINES = ['#c9302b', '#2b4c86', '#e6c13c', '#3f7f88', PRINT_PAPER, '#5a2f3a', '#2f5546', '#a0602f', '#33313b', '#1d1c22', '#e9e1d2'];
+/**
+ * One shelf's row in a bookcase facing +x (its back at `bx`, its front at `fx`, from z `za` to `zc`, standing on y0
+ * under y1): books standing in runs, the last of a run leaning on it, a stack lying flat, brass bookends, and one of his
+ * figures (`n` picks which: a robot, a round vinyl one, a tall one; made up, no characters) in a gap; from a seed
+ */
+function shelfRow(b: Batch, bx: number, fx: number, za: number, zc: number, y0: number, y1: number, seed: number, n: number, low: boolean) {
+  const rand = rng(seed);
+  const room = y1 - y0;
+  if (low) {
+    for (let z = za; z < zc - 0.12; z += 0.16) icube(b, [bx + 0.03, z, fx - 0.02, z + 0.12], y0, y0 + room * 0.75, SPINES[Math.floor(rand() * SPINES.length)]);
+    return;
+  }
+  let z = za + 0.005;
+  const figAt = za + (zc - za) * (0.3 + (n % 3) * 0.2);
+  while (z < zc - 0.03) {
+    if (Math.abs(z - figAt) < 0.06) {
+      figure(b, (bx + fx) / 2, z + 0.05, y0, n % 3);
+      z += 0.11;
+      continue;
+    }
+    if (rand() < 0.12) {
+      // (a stack lying flat)
+      let sy = y0;
+      for (let k = 0; k < 3; k++) {
+        const t = 0.02 + rand() * 0.012;
+        icube(b, [bx + 0.02 + k * 0.008, z, fx - 0.02 - k * 0.006, z + 0.15 - k * 0.012], sy, sy + t, SPINES[Math.floor(rand() * SPINES.length)]);
+        sy += t;
+      }
+      z += 0.17;
+      continue;
+    }
+    // (a run of books standing, a brass bookend after it, or the last one leaning on it)
+    const run = 3 + Math.floor(rand() * 6);
+    for (let k = 0; k < run && z < zc - 0.03; k++) {
+      const [t, ht, dp] = [0.018 + rand() * 0.018, room * (0.6 + rand() * 0.3), 0.15 + rand() * 0.07];
+      icube(b, [fx - 0.015 - dp, z, fx - 0.015, z + t], y0, y0 + ht, SPINES[Math.floor(rand() * SPINES.length)]);
+      z += t + 0.002;
+    }
+    if (z > zc - 0.05) break;
+    if (rand() < 0.5) {
+      icube(b, [fx - 0.13, z + 0.002, fx - 0.03, z + 0.008], y0, y0 + room * 0.5, BRASS);
+      z += 0.02;
+    } else {
+      const g = new THREE.BoxGeometry(0.17, room * 0.75, 0.022).translate(0, room * 0.375, 0.011).rotateX(-0.35);
+      g.deleteAttribute('uv');
+      b.add(g.translate(fx - 0.1, y0, z + 0.01), paint(SPINES[Math.floor(rand() * SPINES.length)]));
+      z += 0.1;
+    }
+    z += 0.02 + rand() * 0.04;
+  }
+}
+
+/** One of his figures on a shelf (made up: no characters): a little robot, a round vinyl one, a tall one */
+function figure(b: Batch, x: number, z: number, y: number, kind: number) {
+  const add = (g: THREE.BufferGeometry, hex: string) => {
+    g.deleteAttribute('uv');
+    b.add(g.translate(x, y, z), paint(hex));
+  };
+  if (kind === 0) {
+    add(new THREE.BoxGeometry(0.05, 0.06, 0.04).translate(0, 0.03, 0), '#8a8d96');
+    add(new THREE.BoxGeometry(0.04, 0.035, 0.035).translate(0, 0.08, 0), '#8a8d96');
+    add(new THREE.BoxGeometry(0.006, 0.008, 0.024).translate(0.018, 0.085, 0), PAL.cyan);
+    add(new THREE.CylinderGeometry(0.002, 0.002, 0.03, 4).translate(0, 0.11, 0), INK);
+    add(new THREE.SphereGeometry(0.006, 5, 3).translate(0, 0.125, 0), PAL.magenta);
+  } else if (kind === 1) {
+    add(new THREE.CylinderGeometry(0.022, 0.028, 0.05, 10).translate(0, 0.025, 0), PAL.magenta);
+    add(new THREE.SphereGeometry(0.032, 10, 8).translate(0, 0.078, 0), PAL.magenta);
+    for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.006, 5, 3).translate(0.028, 0.082, s * 0.012), INK);
+  } else {
+    add(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 8).translate(0, 0.045, 0), BRASS);
+    add(new THREE.SphereGeometry(0.022, 8, 6).translate(0, 0.11, 0), BRASS);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 10).translate(0, 0.004, 0), INK);
+  }
+}
+
 /**
  * A slab with its edges rounded (a worktop, a table's top): its middle a box, a rounded bolster along each edge and a
  * ball at each corner; `back` leaves one side square (against a wall: 'n' rounds only the front, the north edge)
@@ -2588,7 +2701,6 @@ const [FACE_OUT_Y, FACE_OUT_DZ] = [0.93, 0.1];
 const RAIL_Y = 0.86;
 /** The shoe wall's shelves: how many, the first's height, the step up */
 const [SHOE_ROWS, SHOE_SHELF0, SHOE_SHELF_DY] = [5, 0.08, 0.2];
-const BOOKS = ['#c9302b', '#2b4c86', '#e6c13c', '#3f7f88', PRINT_PAPER];
 
 /** A plant in a pot: the pot from y0, the leaves to y0 + h */
 function potted(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, h: number, low: boolean) {
@@ -2959,25 +3071,70 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
       icube(b, [c - 0.04, z1 - 0.18, c + 0.04, z1 - 0.1], fy + h, fy + h + 0.1, INK);
     }
     b.detail(() => {
-      icube(b, [mx - 0.25, z0 + 0.12, mx + 0.25, z0 + 0.22], fy + h, fy + h + 0.015, INK);
+      // (docs/house-detail-plan.md Phase 4: the keyboard's keys, a shaped mouse on its pad, a brass lamp over the desk's
+      // west end, his headphones on their stand, a notebook and pen, a mug, the screens' cables down its back)
+      keyboard(b, mx, z0 + 0.17, fy + h, 0.5, 0.1, low);
+      icube(b, [mx + 0.32, z0 + 0.1, mx + 0.52, z0 + 0.26], fy + h, fy + h + 0.003, '#2a2930');
+      mouse(b, mx + 0.42, z0 + 0.18, fy + h + 0.003, low);
       icube(b, [x1 - 0.42, z1 - 0.5, x1 - 0.16, z1 - 0.06], y, fy + 0.34, INK);
       b.add(new THREE.BoxGeometry(0.006, 0.2, 0.3).translate(x1 - 0.425, fy + 0.18, z1 - 0.28), BACKLIGHT);
+      deskLamp(b, x0 + 0.14, z1 - 0.12, fy + h, low);
+      if (low) return;
+      // (headphones on a brass stand)
+      drum(b, x1 - 0.16, z0 + 0.22, 0.04, 0.045, fy + h, fy + h + 0.012, BRASS, 10);
+      rod(b, V(x1 - 0.16, fy + h + 0.012, z0 + 0.22), V(x1 - 0.16, fy + h + 0.2, z0 + 0.22), 0.006, paint(BRASS));
+      b.add(new THREE.TorusGeometry(0.065, 0.01, 4, 14, Math.PI).translate(x1 - 0.16, fy + h + 0.14, z0 + 0.22), paint(INK));
+      for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateZ(Math.PI / 2).translate(x1 - 0.16 + s * 0.065, fy + h + 0.135, z0 + 0.22), paint(INK));
+      // (a notebook open, a pen across it; a mug)
+      icube(b, [x0 + 0.3, z0 + 0.08, x0 + 0.56, z0 + 0.26], fy + h, fy + h + 0.006, COGNAC);
+      icube(b, [x0 + 0.31, z0 + 0.09, x0 + 0.55, z0 + 0.25], fy + h + 0.006, fy + h + 0.01, PRINT_PAPER);
+      rod(b, V(x0 + 0.35, fy + h + 0.014, z0 + 0.12), V(x0 + 0.5, fy + h + 0.014, z0 + 0.2), 0.004, paint(BRASS));
+      drum(b, x1 - 0.32, z0 + 0.12, 0.028, 0.026, fy + h, fy + h + 0.07, CREAM, 10);
+      b.add(new THREE.TorusGeometry(0.018, 0.005, 4, 8).translate(x1 - 0.29, fy + h + 0.035, z0 + 0.12), paint(CREAM));
+      // (the screens' cables gathered down the desk's back to the tower)
+      for (const [k, hex] of [[-0.36, INK], [0.36, INK], [0, '#33313b']] as [number, string][]) {
+        rod(b, V(mx + k, fy + h + 0.1, z1 - 0.15), V(mx + k * 0.5, fy + h, z1 - 0.04), 0.005, paint(hex));
+        rod(b, V(mx + k * 0.5, fy + h, z1 - 0.04), V(x1 - 0.3, fy + 0.34, z1 - 0.06), 0.005, paint(hex));
+      }
     });
   } else if (kind === 'chair') {
-    // His chair, turned to the desk (its back to the room): black, his magenta in its seat
-    drum(b, mx, mz, 0.2, 0.2, fy + 0.22, fy + 0.27, INK, low ? 6 : 10);
-    icube(b, [mx - 0.16, mz - 0.12, mx + 0.16, mz + 0.12], fy + 0.27, fy + 0.29, COGNAC);
-    icube(b, [mx - 0.18, z0, mx + 0.18, z0 + 0.06], fy + 0.27, fy + h + 0.12, COGNAC);
-    drum(b, mx, mz, 0.02, 0.02, fy + 0.04, fy + 0.22, STEEL, 5);
-    drum(b, mx, mz, 0.18, 0.18, fy + 0.01, fy + 0.04, INK, 5);
+    // His chair, turned to the desk (its back to the room; docs/house-detail-plan.md Phase 4, a real office chair): a
+    // five-star base on casters, the gas lift, a stuffed seat with a cognac cushion, a curved back padded in cognac on
+    // its spine, armrests, a headrest
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5 + 0.3;
+      const [ex, ez] = [mx + Math.cos(a) * 0.17, mz + Math.sin(a) * 0.17];
+      rod(b, V(mx, fy + 0.05, mz), V(ex, fy + 0.035, ez), 0.012, paint(INK));
+      b.add(new THREE.SphereGeometry(0.018, 6, 4).translate(ex, fy + 0.018, ez), paint(INK));
+    }
+    drum(b, mx, mz, 0.026, 0.03, fy + 0.04, fy + 0.13, INK, 8);
+    drum(b, mx, mz, 0.016, 0.016, fy + 0.13, fy + 0.2, STEEL, 6);
+    softBox(b, mx, mz + 0.01, 0.36, 0.34, fy + 0.2, fy + 0.25, 0, INK);
+    softBox(b, mx, mz + 0.02, 0.3, 0.28, fy + 0.245, fy + 0.275, 0, COGNAC);
+    shell(b, mx, mz + 0.27, 0.42, fy + 0.3, fy + h + 0.1, Math.PI - 0.42, 0.84, INK, low ? 4 : 10);
+    softBox(b, mx, mz - 0.12, 0.045, 0.28, fy + 0.33, fy + h + 0.07, 0, COGNAC, 'x', -0.08);
+    rod(b, V(mx, fy + 0.22, mz - 0.1), V(mx, fy + 0.34, mz - 0.16), 0.014, paint(INK));
+    softBox(b, mx, mz - 0.155, 0.05, 0.2, fy + h + 0.12, fy + h + 0.22, 0, INK, 'x', -0.1);
+    rod(b, V(mx, fy + h + 0.1, mz - 0.16), V(mx, fy + h + 0.13, mz - 0.16), 0.01, paint(INK));
+    for (const s of [-1, 1]) {
+      rod(b, V(mx + s * 0.19, fy + 0.23, mz - 0.02), V(mx + s * 0.19, fy + 0.36, mz - 0.02), 0.01, paint(INK));
+      icube(b, [mx + s * 0.19 - 0.025, mz - 0.11, mx + s * 0.19 + 0.025, mz + 0.08], fy + 0.36, fy + 0.378, INK);
+    }
   } else if (kind === 'shelf') {
-    // A bookshelf on the west wall, books on its shelves
-    icube(b, rect, y, fy + h, WOOD_DARK);
-    if (!low)
-      b.detail(() => {
-        for (const sy of [0.2, 0.5, 0.8])
-          for (let z = z0 + 0.06, k = 0; z < z1 - 0.1; z += 0.09, k++) icube(b, [x1, z, x1 + 0.006, z + 0.07], fy + sy, fy + sy + 0.14 + (k % 3) * 0.02, BOOKS[k % BOOKS.length]);
+    // A bookcase on the west wall, open to the room (docs/house-detail-plan.md Phase 4): its back, sides, top and
+    // plinth, three shelves; on them his books, standing, leaning and stacked, brass bookends and his made-up figures
+    icube(b, [x0 + 0.006, z0, x0 + 0.022, z1], y, fy + h, WOOD_DARK);
+    for (const [a, c] of [[z0, z0 + 0.025], [z1 - 0.025, z1]]) icube(b, [x0, a, x1, c], y, fy + h, WOOD_DARK);
+    icube(b, [x0, z0, x1, z1], fy + h - 0.025, fy + h, WOOD_DARK);
+    icube(b, [x0 + 0.022, z0 + 0.025, x1, z1 - 0.025], y, fy + 0.05, WOOD_DARK);
+    const tiers = [0.05, 0.27, 0.5, 0.75];
+    for (const sy of tiers.slice(1)) icube(b, [x0 + 0.022, z0 + 0.025, x1, z1 - 0.025], fy + sy - 0.02, fy + sy, WOOD_DARK);
+    b.detail(() => {
+      tiers.forEach((sb, i) => {
+        const top = (tiers[i + 1] ?? h - 0.025) - (i < 3 ? 0.02 : 0);
+        shelfRow(b, x0 + 0.022, x1 - 0.01, z0 + 0.03, z1 - 0.03, fy + sb, fy + top, 101 + i * 17, i, low);
       });
+    });
   } else potted(b, rect, fy + 0.012, h, low);
 }
 
@@ -3227,8 +3384,9 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     drum(b, lx + 0.18, lz - 0.3, 0.025, 0.055, fy + h + 0.17, fy + h + 0.25, INK, 8);
     b.add(new THREE.SphereGeometry(0.022, 6, 4).translate(lx + 0.18, fy + h + 0.18, lz - 0.3), glow(BULB));
     b.detail(() => {
-      for (const dx of [-0.45, 0.25]) icube(b, [mx + dx - 0.2, z0 + 0.1, mx + dx + 0.2, z0 + 0.2], fy + h, fy + h + 0.015, INK);
-      icube(b, [mx + 0.55, z0 + 0.12, mx + 0.6, z0 + 0.2], fy + h, fy + h + 0.015, INK);
+      for (const dx of [-0.45, 0.25]) keyboard(b, mx + dx, z0 + 0.15, fy + h, 0.4, 0.1, low);
+      icube(b, [mx + 0.5, z0 + 0.08, mx + 0.68, z0 + 0.24], fy + h, fy + h + 0.003, '#1d1c22');
+      mouse(b, mx + 0.58, z0 + 0.16, fy + h + 0.003, low);
       for (const [cx, cz, hex] of [[x1 - 0.25, z0 + 0.15, CAN_B], [x1 - 0.33, z0 + 0.12, CAN_A], [x1 - 0.4, z0 + 0.2, CAN_B]] as [number, number, string][]) drum(b, cx, cz, 0.022, 0.022, fy + h, fy + h + 0.08, hex, 6);
       drum(b, x0 + 0.5, z0 + 0.15, 0.03, 0.03, fy + h, fy + h + 0.07, MUG, 8);
       for (const [k, hex] of [[-0.3, INK], [0.1, CABLE_RED], [0.5, INK]] as [number, string][]) rod(b, V(mx + k, fy + h, z1 - 0.04), V(mx + k + 0.1, fy + 0.02, z1 - 0.03), 0.006, paint(hex));
@@ -3293,6 +3451,21 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     b.detail(() => {
       // (the vents: dark lines across the servers' fronts)
       for (let k = 0; k < units; k++) if (k !== 4) icube(b, [fx - 0.012, mz - 0.05, fx - 0.008, z1 - 0.08], fy + 0.06 + (k + 0.5) * uh - 0.004, fy + 0.06 + (k + 0.5) * uh + 0.004, INK);
+      // (docs/house-detail-plan.md Phase 4: each server's handles and drive bays, the power unit at the foot with its
+      // display, a fan's grille on top, a bundle of cables down its side)
+      if (!low)
+        for (let k = 0; k < units; k++) {
+          if (k === 4) continue;
+          const yb = fy + 0.06 + k * uh;
+          for (const zz of [z0 + 0.052, z1 - 0.058]) icube(b, [fx - 0.012, zz, fx - 0.004, zz + 0.006], yb + 0.01, yb + uh - 0.01, CAGE_STEEL);
+          if (k === 0) {
+            icube(b, [fx - 0.0115, mz - 0.03, fx - 0.0105, mz + 0.03], yb + uh * 0.4, yb + uh * 0.7, '#5fa898');
+            continue;
+          }
+          for (let j = 0; j < 4; j++) icube(b, [fx - 0.0115, z0 + 0.2 + j * 0.05, fx - 0.0105, z0 + 0.24 + j * 0.05], yb + 0.012, yb + uh * 0.45, '#2e3036');
+        }
+      b.add(new THREE.CircleGeometry(0.07, low ? 8 : 14).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, fy + h + 0.004, mz), paint(INK));
+      for (const [dz, hex] of [[0, INK], [0.014, CABLE_BLUE], [-0.014, INK]] as [number, string][]) rod(b, V(fx + 0.008, fy + 0.06 + 4.2 * uh, z1 - 0.06 + dz), V(fx + 0.008, fy + 0.03, z1 - 0.06 + dz), 0.006, paint(hex));
       // (the patch cables: short loops off the panel's ports, sagging, back into the servers a unit or two under it)
       const yp = fy + 0.06 + 4.5 * uh;
       for (const [j, hex] of [[0, CABLE_BLUE], [1, CABLE_RED], [2, CABLE_YELLOW], [3, CABLE_BLUE], [4, INK]] as [number, string][]) {
@@ -3332,6 +3505,36 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
       coil.deleteAttribute('uv');
       b.add(coil.translate(x1 - 0.2, fy + h + 0.012, z1 - 0.2), paint(CABLE_YELLOW));
       for (const [zz, hex] of [[z0 + 0.3, CRATE], [z0 + 0.9, UNIT], [z1 - 0.6, CRATE]] as [number, string][]) icube(b, [x0 + 0.08, zz, x1 - 0.06, zz + 0.4], fy + 0.14, fy + 0.3, hex);
+      if (low) return;
+      // (docs/house-detail-plan.md Phase 4: a vice at its north end; a cabinet of small parts drawers against the wall;
+      // screwdrivers and pliers on the top; a multimeter, a spool of solder, a pair of helping hands)
+      const vz = z0 + 0.12;
+      icube(b, [x0 + 0.04, vz - 0.06, x0 + 0.16, vz + 0.06], fy + h, fy + h + 0.03, CAGE_STEEL);
+      for (const dz of [-0.035, 0.035]) icube(b, [x0 + 0.02, vz + dz - 0.012, x0 + 0.14, vz + dz + 0.012], fy + h + 0.03, fy + h + 0.08, CAGE_STEEL);
+      rod(b, V(x0 + 0.08, fy + h + 0.055, vz - 0.11), V(x0 + 0.08, fy + h + 0.055, vz + 0.11), 0.006, paint(STEEL));
+      const pz = z0 + 0.9;
+      icube(b, [x1 - 0.14, pz, x1 - 0.01, pz + 0.32], fy + h, fy + h + 0.22, CABLE_RED);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) icube(b, [x1 - 0.145, pz + 0.02 + c * 0.1, x1 - 0.14, pz + 0.1 + c * 0.1], fy + h + 0.015 + r * 0.05, fy + h + 0.055 + r * 0.05, '#d8d0c2');
+      for (const [k, hex] of [[0, CABLE_RED], [1, CABLE_YELLOW], [2, CABLE_BLUE]] as [number, string][]) {
+        const tz = z0 + 0.35 + k * 0.05;
+        rod(b, V(x0 + 0.1, fy + h + 0.008, tz), V(x0 + 0.2, fy + h + 0.008, tz + 0.01), 0.005, paint(STEEL));
+        rod(b, V(x0 + 0.2, fy + h + 0.01, tz + 0.01), V(x0 + 0.27, fy + h + 0.01, tz + 0.015), 0.011, paint(hex));
+      }
+      for (const s of [-1, 1]) {
+        rod(b, V(x0 + 0.3, fy + h + 0.008, z0 + 0.58), V(x0 + 0.4, fy + h + 0.008, z0 + 0.58 + s * 0.03), 0.006, paint(CABLE_RED));
+        rod(b, V(x0 + 0.3, fy + h + 0.008, z0 + 0.58), V(x0 + 0.24, fy + h + 0.008, z0 + 0.58 - s * 0.006), 0.004, paint(STEEL));
+      }
+      icube(b, [x0 + 0.1, z1 - 0.62, x0 + 0.2, z1 - 0.47], fy + h, fy + h + 0.03, CABLE_YELLOW);
+      icube(b, [x0 + 0.11, z1 - 0.6, x0 + 0.19, z1 - 0.54], fy + h + 0.03, fy + h + 0.033, '#1d2a24');
+      drum(b, x1 - 0.22, z1 - 0.52, 0.035, 0.035, fy + h, fy + h + 0.03, STEEL, 10);
+      drum(b, x1 - 0.22, z1 - 0.52, 0.012, 0.012, fy + h + 0.03, fy + h + 0.033, INK, 6);
+      const hz = mz + 0.35;
+      drum(b, x0 + 0.3, hz, 0.04, 0.045, fy + h, fy + h + 0.015, INK, 8);
+      rod(b, V(x0 + 0.3, fy + h + 0.015, hz), V(x0 + 0.3, fy + h + 0.12, hz), 0.006, paint(STEEL));
+      for (const s of [-1, 1]) {
+        rod(b, V(x0 + 0.3, fy + h + 0.12, hz), V(x0 + 0.24, fy + h + 0.15, hz + s * 0.08), 0.004, paint(STEEL));
+        icube(b, [x0 + 0.225, hz + s * 0.08 - 0.008, x0 + 0.245, hz + s * 0.08 + 0.008], fy + h + 0.14, fy + h + 0.16, CABLE_RED);
+      }
     });
   } else if (kind === 'stool') {
     // A steel shop stool at the bench, a worn seat
