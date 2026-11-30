@@ -842,3 +842,12 @@ session.)
   0.55, Uptown 0.35, three.js's geometry copies and matrices about 1.4, the garbage collector 0.6. Next pass: the
   same profile against a build with source maps to name them, then the biggest that can be computed once (baked) or
   later; measured again after.
+- 2026-11-30, night 10 pass 2 (23:07): the start-up card. The profile against a build with source maps (built locally
+  only, never committed) named the biggest: Sunridge's yards (sunyards.ts) about 1.1 s of the start, its `walls()`
+  testing every point of every new wall against every wall laid so far (0.66 s), and `streetV()` stepping a lot's front
+  a centimetre at a time (0.44 s). `walls()` now files the walls by tile (grown by the 0.3 it tests) and tests only a
+  point's own tile's: the same 570 walls, hashed identical before and after. `streetV()` left (a faster one can't
+  promise the same centimetre). Measured: the yards' module 13.2-13.9 s in Node before, 12.6-12.8 after; the whole
+  start as a phone 8.7-9.1 s against last pass's 8.2-8.4, but main grew between (the boot 758 to 767 KB, other
+  sessions' merges), so the like-for-like is the module's. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485,
+  bootJs 767.2 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts) and the terrain, about 1.2 s.
