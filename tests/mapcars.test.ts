@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STREET_WIDTH } from '../src/scripts/city3d/citymap';
-import { DECK, isLoop, nearestAlong, pointAt, roadsOf, type RoadLine } from '../src/scripts/city3d/maproads';
+import { DECK, GUARD, guardSolids, guardsOf, isLoop, nearestAlong, pointAt, roadsOf, type RoadLine } from '../src/scripts/city3d/maproads';
 import { newMapCar, shrikeTune, stepMapCar, type MapWorld, type Solid } from '../src/scripts/city3d/mapdrive';
 import { DEFAULT_MAP_CAR, MAP_CARS, MAP_VIEWS, PACE, cleanMapCar, leanOf, mapCar, mapTune, nextMapView } from '../src/scripts/city3d/mapcars';
 import { DRIVE, FEEL, PLAYER_CARS } from '../src/scripts/city3d/mycar';
@@ -56,7 +56,7 @@ test('the cameras step near, far, the driver\'s eye, and round again; the body l
 
 const map = portMeridian();
 const roads = roadsOf(map);
-const solids: Solid[] = roads.piers.map((p): Solid => [p.x - DECK.pier / 2, p.z - DECK.pier / 2, p.x + DECK.pier / 2, p.z + DECK.pier / 2, p.foot, p.top]);
+const solids: Solid[] = [...roads.piers.map((p): Solid => [p.x - DECK.pier / 2, p.z - DECK.pier / 2, p.x + DECK.pier / 2, p.z + DECK.pier / 2, p.foot, p.top]), ...guardSolids(roads)];
 const world: MapWorld = { roads, solids, bounds: [-450, -450, 450, 450] };
 
 /** Flat out down a road in the right-hand lane; what went wrong, or '' */
@@ -100,5 +100,59 @@ test('at speed: every car holds the motorway and the sky road, flat out on the s
     const why = flatOut(l, id, way);
     if (why) bad.push(why);
   }
+  assert.deepEqual(bad, []);
+});
+
+test('crash barriers: on the outside of the decks\' tight bends, and nowhere else', () => {
+  const guards = guardsOf(roads);
+  const sky = roads.lines.findIndex((l) => l.street.id === 'skyway');
+  const onSky = guards.filter((g) => g.line === sky);
+  assert.ok(onSky.length >= 2 && onSky.length <= 5, `${onSky.length} stretches on the sky road`);
+  assert.ok(new Set(onSky.map((g) => g.side)).size === 2, 'it bends both ways, so both sides have one somewhere');
+  let walled = 0;
+  for (const g of guards) {
+    const l = roads.lines[g.line];
+    assert.ok(l.street.kind === 'motorway' && l.street.level === 1, 'only up on a deck');
+    assert.ok(g.to - g.from > GUARD.lead && g.from >= 6 && g.to <= l.length - 6);
+    walled += g.to - g.from;
+  }
+  const decks = roads.lines.filter((l) => l.street.kind === 'motorway' && l.street.level === 1 && l.street.to === undefined).reduce((a, l) => a + l.length, 0);
+  assert.ok(walled < decks * 0.45, `most of the decks are still open to drive off (${walled.toFixed(0)} of ${decks.toFixed(0)} walled, one side)`);
+  // Each block stands just off the carriageway, and none in a slip road's mouth
+  for (const s of guardSolids(roads)) {
+    const [x, z] = [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2];
+    assert.ok(roads.at(x, z, 0).every((o) => o.kind !== 'slip'), `a barrier at ${x.toFixed(0)}, ${z.toFixed(0)} is in a slip road`);
+  }
+});
+
+test('flat out, never lifting: the barriers keep even the loosest car on the sky road and the motorway\'s deck', () => {
+  const bad: string[] = [];
+  for (const id of ['muscle', 'classic', 'pickup', 'super', 'shrike'] as const)
+    for (const l of roads.lines.filter((x) => x.street.id === 'skyway' || x.street.id === 'ring-east'))
+      for (const way of [1, -1] as const) {
+        const t = mapTune(id);
+        const lane = STREET_WIDTH[l.street.kind] / 4;
+        const d0 = way > 0 ? 3 : l.length - 3;
+        const s = pointAt(l, d0);
+        const go = [s.dir[0] * way, s.dir[1] * way];
+        const [x, z] = [s.p[0] - go[1] * lane, s.p[1] + go[0] * lane];
+        const car = newMapCar(x, roads.land(x, z) + s.rise, z, Math.atan2(-go[1], go[0]));
+        let d = d0;
+        for (let i = 0; i < 120 * 200; i++) {
+          const n = nearestAlong(l, car.x, car.z);
+          if (Math.abs(n.d - d) < 14) d = n.d;
+          if (way > 0 ? d > l.length - 6 : d < 6) break;
+          const aim = pointAt(l, Math.min(l.length, Math.max(0, d + way * (5 + Math.abs(car.speed) * 0.3))));
+          const ag = [aim.dir[0] * way, aim.dir[1] * way];
+          let turn = Math.atan2(-(aim.p[1] + ag[0] * lane - car.z), aim.p[0] - ag[1] * lane - car.x) - car.yaw;
+          while (turn > Math.PI) turn -= 2 * Math.PI;
+          while (turn < -Math.PI) turn += 2 * Math.PI;
+          const ev = stepMapCar(car, { throttle: 1, steer: Math.max(-1, Math.min(1, -turn * 2.5)), handbrake: false }, t, 1 / 120, world);
+          if (ev.launched || car.air) {
+            bad.push(`${id} went off ${l.street.id} (${way > 0 ? 'forward' : 'back'}) ${d.toFixed(0)} of ${l.length.toFixed(0)} along at ${car.speed.toFixed(0)} tiles/s`);
+            break;
+          }
+        }
+      }
   assert.deepEqual(bad, []);
 });

@@ -663,6 +663,62 @@ export function lampsOf(roads: Pick<Roads, 'lines' | 'under' | 'meets' | 'land' 
   return out;
 }
 
+/**
+ * Crash barriers (the owner's call, 2026-11-30: "a barrier on the sky road's tight bends"): on a raised motorway
+ * (the sky road, the motorway's deck) a real barrier stands along the outside of every bend tighter than `radius`,
+ * from `lead` before it to `lead` after. Everywhere else a deck's edge is the low rail you can still drive off.
+ */
+export const GUARD = { radius: 112, lead: 16, h: 1.1, t: 0.4, out: 0.35 } as const;
+/** A stretch of crash barrier: along a road's line from `from` to `to`, on its right (1) or its left (-1) */
+export interface Guard {
+  line: number;
+  side: -1 | 1;
+  from: number;
+  to: number;
+}
+export function guardsOf(roads: Pick<Roads, 'lines'>): Guard[] {
+  const out: Guard[] = [];
+  roads.lines.forEach((l, n) => {
+    if (l.street.kind !== 'motorway' || l.street.level !== 1 || l.street.to !== undefined) return;
+    const W = 5;
+    let open: Guard | null = null;
+    for (let i = W; i < l.pts.length - W; i++) {
+      const a = Math.atan2(l.pts[i][1] - l.pts[i - W][1], l.pts[i][0] - l.pts[i - W][0]);
+      const b = Math.atan2(l.pts[i + W][1] - l.pts[i][1], l.pts[i + W][0] - l.pts[i][0]);
+      const turn = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      const tight = Math.abs(turn) > 1e-4 && (l.at[i + W] - l.at[i - W]) / 2 / Math.abs(turn) < GUARD.radius;
+      // (a turn to the right, going along the line, has its outside on the left)
+      const side = turn > 0 ? -1 : 1;
+      if (tight && open && open.side === side) open.to = l.at[i];
+      else {
+        if (open) out.push(open);
+        open = tight ? { line: n, side, from: l.at[i], to: l.at[i] } : null;
+      }
+    }
+    if (open) out.push(open);
+  });
+  return out.map((g) => ({ ...g, from: Math.max(6, g.from - GUARD.lead), to: Math.min(roads.lines[g.line].length - 6, g.to + GUARD.lead) })).filter((g) => g.to - g.from > 8);
+}
+/**
+ * What a car runs into along the crash barriers: a row of small blocks at the deck's edge (x0, z0, x1, z1, foot, top),
+ * left out where another road's carriageway is (a slip road's mouth is never walled off)
+ */
+export function guardSolids(roads: Pick<Roads, 'lines' | 'at' | 'land'>, guards: readonly Guard[] = guardsOf(roads)): [number, number, number, number, number, number][] {
+  const out: [number, number, number, number, number, number][] = [];
+  for (const g of guards) {
+    const l = roads.lines[g.line];
+    const off = STREET_WIDTH[l.street.kind] / 2 + GUARD.out;
+    for (let d = g.from; d <= g.to; d += 0.6) {
+      const p = pointAt(l, d);
+      const [x, z] = [p.p[0] - p.dir[1] * g.side * off, p.p[1] + p.dir[0] * g.side * off];
+      if (roads.at(x, z, 0.6).some((s) => s.line !== g.line && !s.walk && Math.abs(s.rise - p.rise) < MEET_Y)) continue;
+      const y = roads.land(p.p[0], p.p[1]) + p.rise;
+      out.push([x - 0.32, z - 0.32, x + 0.32, z + 0.32, y - 0.4, y + GUARD.h]);
+    }
+  }
+  return out;
+}
+
 /** The steepest a line climbs or drops, as a rise over its run (0 for a level street) */
 export function steepest(line: RoadLine) {
   let s = 0;

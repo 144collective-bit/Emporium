@@ -190,6 +190,10 @@ date when what it describes changes.
   lights, gears, cameras and lean; a new thing a car does at the wheel goes
   in the shared rules (carstep.ts, drive-sim.ts) first, then both views.
   The car is drawn `LIFT.street` over the land on a road.
+- **Crash barriers** (`guardsOf()`, `guardSolids()`, `GUARD` in
+  maproads.ts): on the outside of a raised motorway's tight bends, solid to
+  a car; the stage draws them and stagedrive.ts adds their solids. A deck's
+  edge anywhere else is the low rail a car goes over.
 - **A slip road's mouth flares** (`FLARE`, `halfAt(line, d, side)` in
   maproads.ts, from the line's `mouth`: where it clears the road it joins,
   and each side's share of the flare, so a slip that peels off at a slant

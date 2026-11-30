@@ -15,7 +15,7 @@ import { COVER, STONE, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
-import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, FLARE, dashesOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, nearestAlong, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
+import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, FLARE, GUARD, dashesOf, guardsOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, nearestAlong, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
 export const GRID = { cell: 10, bold: 5 } as const;
@@ -283,6 +283,7 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
     g.computeVertexNormals();
     return g;
   };
+  const guards = guardsOf(roads);
   /** The roads a slip road joins, and the slip roads themselves */
   const slipped = roads.lines.map((l) => l.street.kind === 'slip');
   for (const j of roads.junctions) {
@@ -378,6 +379,19 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
       // (and a slip road's own begins clear of its mouths: it doesn't meet the joined road's rail in a tick)
       const past = (i: number) => !own.mouth || (line.at[i - 1] > own.mouth.from + 2.5 && line.at[i] < own.mouth.to - 2.5);
       wall(b, laid, side * (span / 2 + 0.1), BARRIER_H + (prof.walk ? KERB_H : 0), 0.3, edge, (i) => air(i) && clear(i) && past(i) && line.rise[i] > -0.3);
+    }
+    // A crash barrier along the outside of a tight bend on a deck (maproads.ts `guardsOf()`): tall, solid to a car,
+    // a thin lit line along its top
+    for (const g of guards) {
+      if (g.line !== n) continue;
+      const off = g.side * (w / 2 + GUARD.out);
+      const stands = (i: number) => {
+        const d = (line.at[i] + line.at[i - 1]) / 2;
+        return d >= g.from && d <= g.to && openAt(off)(i);
+      };
+      wall(b, laid, off, GUARD.h, GUARD.t, edge, stands);
+      const lit = band(laid, off - 0.06, off + 0.06, GUARD.h + 0.012, stands);
+      if (lit) b.add(lit, neon('#ffb347', 1, 1.1));
     }
     const roof = band(laid, -span / 2 - 0.3, span / 2 + 0.3, TUNNEL_H, under, true);
     if (roof) {

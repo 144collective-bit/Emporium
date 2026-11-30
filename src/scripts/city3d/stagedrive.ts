@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { MapControls } from 'three/addons/controls/MapControls.js';
 import { moving, neon, toon } from './kit';
 import { districtAt, type CityMap } from './citymap';
-import type { Roads } from './maproads';
+import { guardSolids, type Roads } from './maproads';
 import { placeSolids } from './maplandmarks';
 import { SHRIKE, carYaw, newMapCar, pitchOf, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
 import { MAP_CARS, cleanMapCar, leanOf, mapCar, mapTune, nextMapView, type MapCarId, type MapView } from './mapcars';
@@ -137,6 +137,8 @@ export function createStageDrive(d: {
   const solids: Solid[] = [
     ...roads.piers.map((p): Solid => [p.x - 0.45, p.z - 0.45, p.x + 0.45, p.z + 0.45, p.foot, p.top]),
     ...map.places.filter((p) => p.kind === 'landmark').flatMap((p) => placeSolids(p.id, p.at)),
+    // (the crash barriers on the decks' tight bends)
+    ...guardSolids(roads),
   ];
   const world: MapWorld = { roads, solids, bounds: [-hx, -hz, hx, hz] };
   let id = cleanMapCar(d.car);

@@ -722,7 +722,8 @@ roads, curbs, junctions and roads."
   its springs (stagedrive.ts: the body's height and tilt are eased), so a
   junction on a slope is a soft rise.
 - **Faster** (`PACE` in mapcars.ts: top speed 3, pick-up 2.8, brakes 2.1
-  times Sector 7's; the owner's "faster still", 2026-11-30), and it feels
+  times Sector 7's; the owner's "faster still", 2026-11-30; eased to 2.7
+  the same day, below), and it feels
   it: the view opens up to 26 degrees wider with speed, the chase camera
   drops and closes in, and the picture trembles a little near the top
   (`RUSH`, the owner's "stronger"; not under reduced motion). The stage
@@ -735,6 +736,21 @@ roads, curbs, junctions and roads."
   on the bends and the roundabouts' islands; a thin **gutter line** along
   each kerb of an avenue and a street (`laneLines()`, `GUTTER`); an
   **arrow in each lane** as an avenue comes up to a stop line.
+
+## Crash barriers, and the pace eased (the owner, 2026-11-30)
+
+- **`PACE`** is top speed 2.7, pick-up 2.6, brakes 2 times Sector 7's (the
+  owner's "back off a little" from 3); the speed effect is as it was.
+- **Crash barriers on the decks' tight bends** (the owner's pick, for the
+  loose-tailed cars that slid off the sky road): `guardsOf()` in
+  maproads.ts finds every bend of a raised motorway tighter than
+  `GUARD.radius` and stands a barrier along its outside, a little before
+  and after; `guardSolids()` is what a car runs into (a row of small
+  blocks, none in a slip road's mouth); the stage draws it tall with a thin
+  amber line along its top. Everywhere else a deck's edge is still the low
+  rail you can drive off. `tests/mapcars.test.ts` drives the loosest cars
+  flat out, never lifting, down the sky road and the motorway's deck: none
+  goes off.
 
 ## Still to ask
 
