@@ -185,7 +185,7 @@ await scene('wake', null, async (t) => {
   await t.step(`up in the room, at ${(await t.where()).join(', ')}`);
   // (a step north clear of the dining chairs, west clear of the stair's well, north to the front wall, west along it
   // to the front door's prompt)
-  await t.hold('s', 'clear of the dining chairs', fn('m[1] < 386.8'));
+  await t.hold('s', 'clear of the dining chairs', fn('m[1] < 387.05'));
   await t.hold('d', 'west of the stair', fn('m[0] < -230.0'));
   await t.hold('s', 'north to the front wall', fn('m[1] < 384.8'));
   await t.toward('d', 'Front door', 'along to the front door');
