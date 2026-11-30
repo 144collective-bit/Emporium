@@ -3111,10 +3111,11 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     drum(b, mx, mz, 0.016, 0.016, fy + 0.13, fy + 0.2, STEEL, 6);
     softBox(b, mx, mz + 0.01, 0.36, 0.34, fy + 0.2, fy + 0.25, 0, INK);
     softBox(b, mx, mz + 0.02, 0.3, 0.28, fy + 0.245, fy + 0.275, 0, COGNAC);
-    shell(b, mx, mz + 0.27, 0.42, fy + 0.3, fy + h + 0.1, Math.PI - 0.42, 0.84, INK, low ? 4 : 10);
-    softBox(b, mx, mz - 0.12, 0.045, 0.28, fy + 0.33, fy + h + 0.07, 0, COGNAC, 'x', -0.08);
+    // (its back a solid stuffed panel, the cognac pad on its desk side: a thin curved shell showed only from the front)
+    softBox(b, mx, mz - 0.155, 0.04, 0.34, fy + 0.3, fy + h + 0.1, 0, INK, 'x', -0.08);
+    softBox(b, mx, mz - 0.12, 0.04, 0.28, fy + 0.33, fy + h + 0.07, 0, COGNAC, 'x', -0.08);
     rod(b, V(mx, fy + 0.22, mz - 0.1), V(mx, fy + 0.34, mz - 0.16), 0.014, paint(INK));
-    softBox(b, mx, mz - 0.155, 0.05, 0.2, fy + h + 0.12, fy + h + 0.22, 0, INK, 'x', -0.1);
+    softBox(b, mx, mz - 0.17, 0.05, 0.2, fy + h + 0.12, fy + h + 0.22, 0, INK, 'x', -0.1);
     rod(b, V(mx, fy + h + 0.1, mz - 0.16), V(mx, fy + h + 0.13, mz - 0.16), 0.01, paint(INK));
     for (const s of [-1, 1]) {
       rod(b, V(mx + s * 0.19, fy + 0.23, mz - 0.02), V(mx + s * 0.19, fy + 0.36, mz - 0.02), 0.01, paint(INK));
