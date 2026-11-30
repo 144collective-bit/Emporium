@@ -30,6 +30,12 @@ and `?bench` before and after.
 2. **The lounge and kitchen:** the sofa with stitched seams, piping and loose throws; the coffee table's books, tray
    and candle; the media wall's speakers and console; the kitchen's taps, hob, oven door, extractor, cookware, a fruit
    bowl, stools with footrests.
+   **Built (2026-11-30), waiting on the owner's sign-off:** home3d.ts `softBox()`, `throwOver()`, `book()`,
+   `candle()`; the sofa's back cushions, piping and knit throw, the chaise's throw, the armchair channelled and piped;
+   the coffee table's books, candles and remote; the media wall's soundbar, speaker and console; the sink's bowls,
+   the tap's lever, the kettle, knife block and utensil rail; the ovens' glass and controls; the hob's rings inside
+   its glass (`HOB_Z`), a pan and a pot, the extractor's filter and lights; fruit in the bowl; the stools' piping.
+   Shots: `docs/interior-shots/house-2-lounge-kitchen.png`.
 3. **The bedroom and bathroom:** bed linen in folds, pillows, the headboard's buttons; the bedside's clutter; the
    wardrobe doors' handles; the bathroom's taps, shower head, towels on the rail, toiletries.
 4. **The office and the den:** the desk's kit (keyboard keys, a mouse, a lamp, cables), chairs with real shapes, shelves
