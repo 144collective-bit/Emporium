@@ -45,4 +45,10 @@ and `?bench` before and after.
    `docs/interior-shots/house-3-bed-bath.png`.
 4. **The office and the den:** the desk's kit (keyboard keys, a mouse, a lamp, cables), chairs with real shapes, shelves
    of books and made-up figures; the den's racks and bench in more detail.
+   **Built (2026-11-30), waiting on the owner's sign-off:** home3d.ts `keyboard()`, `mouse()`, `deskLamp()`,
+   `shelfRow()`, `figure()`, `SPINES`; the office desk's keys, mouse and pad, lamp, headphones, notebook, mug and
+   cables; a real office chair; the bookcase rebuilt open (books standing, leaning and stacked, bookends, made-up
+   figures); the den desk's keyboards and mouse; the racks' handles, drive bays, power unit, fan and cables; the
+   bench's vice, parts drawers, tools, multimeter, solder and helping hands. Shots:
+   `docs/interior-shots/house-4-office-den.png`.
 5. **The review:** every room, desktop and phone, the draw calls and `?bench`.
