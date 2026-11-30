@@ -558,6 +558,13 @@ session.)
   loop builds item 5 alone now (phones drop a district's drawing when you're far from it, reload it as you come back),
   measured with memcheck, without the rest of the buildout plan; (c) leave it; the loop goes on to the next speed card
   (animations running out of sight).
+- **The motion-capture trim (`run-long-2` out of the core pack), 2026-11-30, night 9 pass 6.** Moved to a lazy
+  `runs` pack (draft PR on `loop/2026-11-30-n9-mocap`): the core 464 to 456 KB (the take is 2.2 s, 8 KB not the card's
+  20). But tests/mocap.test.ts holds a rule: a lazy pack holds only clips searched by their own tag (crouch, standing
+  jumps, stairs), so the main search never depends on a pack that may not be in; a run breaks it. Which? (a) drop
+  `run-long-2` (the revamp found it the odd take: its shoulders don't turn against the pelvis), 8 KB off the core, the
+  rule kept (the loop's suggestion); (b) keep it in the core and close the card; (c) allow a lazy pack of ordinary runs
+  and change the test's rule (your call: it was set on purpose).
 
 ## The log
 
@@ -822,3 +829,8 @@ session.)
   rewritten and uploaded each frame wherever you stood; kartpark3d.ts now gates it on the park (`nearGate()`).
   `?bench` isn't run here (no real device): its numbers want the owner's. Lint, typecheck, `npm test` and `test:wide`
   2466 of 2466, smoke fine, bootJs 758.3 KB, texFull 4347.8. Merged (night 9 pass 5).
+
+- 2026-11-30, night 9 pass 6 (03:07): the speed card "motion capture: trim the core pack". `run-long-2` into a lazy
+  `runs` pack built and checked (build, budget, the smoke's foot, stair and home-stairs scenes fine), but the mocap
+  test's rule (lazy packs hold only tag-searched clips) fails: to Waiting on the owner, the code a draft PR, only this
+  plan edit merged. Night 9 merged #324, #325, #326, #327.
