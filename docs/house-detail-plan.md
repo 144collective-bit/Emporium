@@ -22,6 +22,11 @@ and `?bench` before and after.
    open or zipped, tees folded on shelves, trousers folded over the bar), his look's at the front in his colours
    (`liveTex()`-free: colours per vertex, drawn again only when the look changes), the shoe wall with modelled
    trainers and dress shoes, the cap shelf, a full-length mirror, an island of drawers with handles.
+   **Built, signed off and live (2026-11-30):** garments.ts (`CUTS`, `railOf`, `LOOK_FEED`), home3d.ts
+   `homeWardrobe()`; his top face out in its own bay at the rails' west end, the rest side on, each body shaped like
+   cloth (thin at the shoulders, fullest at the chest) and swung a little on its hanger; the shoe wall, the cap rail,
+   the drawers' gaps, pulls, valet tray, watch box and scent, the mirror's stepped frame and light. Shots:
+   `docs/interior-shots/house-1-dressing.png`.
 2. **The lounge and kitchen:** the sofa with stitched seams, piping and loose throws; the coffee table's books, tray
    and candle; the media wall's speakers and console; the kitchen's taps, hob, oven door, extractor, cookware, a fruit
    bowl, stools with footrests.

@@ -285,7 +285,13 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   out by `houseRooms(HOUSE_GEO)` (it imports nothing, so the boot's modules aren't split), fetched as the city starts
   (index.ts), handed to `homeWall()` by `setRooms()`; waking waits for them. A new thing in a room goes there. Phase 3
   (upstairs) is built: the dressing room off the landing (the wardrobe's prompt, `WARDROBE_RECT`), the bedroom past
-  it, the bathroom behind the landing (`DRESS_X`, `BED_DOOR`, `BATH_DOOR`, `BATH_Z`). Phase 2 (the kitchen and dining)
+  it, the bathroom behind the landing (`DRESS_X`, `BED_DOOR`, `BATH_DOOR`, `BATH_Z`). His wardrobe in the dressing room
+  (`docs/house-detail-plan.md` Phase 1): garments.ts (DOM-free) says what hangs and how each top is cut (`CUTS`,
+  `railOf`, `foldedOf`, `shoesOf`, `hatsOf`); home3d.ts `homeWardrobe()` (from south3d.ts) draws them from his look,
+  heard through `LOOK_FEED` (index.ts sets it from the profile): his top face out in the rails' west bay on a peg
+  off the back panel, his bottoms folded over its hanger, the rest side on along the rail, every style of shoe in
+  pairs on the shoe wall, every hat on the cap rail, his first; drawn again only when that look changes, shown only
+  while the camera is upstairs in the house. Phase 2 (the kitchen and dining)
   and Phase 4 (the boot room, the laundry, the den in the palette) are built. Phase 5 (polish): his art, made-up shapes
   in his colours under brass picture lights (home3d.ts `art()`, its looks `Look`: over the bed, in the office, on the
   landing, in the den), brass wall lights by the front door (`sconce()`), reading lights on swing arms over the
