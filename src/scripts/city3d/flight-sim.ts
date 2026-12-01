@@ -165,6 +165,17 @@ export interface FlyWorld {
   ground(x: number, z: number): number;
 }
 
+/**
+ * The controls laid out as WASD (walk.ts flyFrame; the owner's calls, 2026-11-29 and 2026-12-01): `stick` forward (+1:
+ * W, the arrows' up, a stick pushed up) or back, `lever` up (+1: Shift or Space, Faster, RT) or down. A plane's stick
+ * forward dives and its lever is the throttle; with Settings > Controls > Invert flying on, a plane's stick forward
+ * climbs. The helicopter's stick flies it ahead and back (never inverted) and its lever takes it up and down.
+ */
+export function flyInput(kind: FlyTune['kind'], stick: number, lever: number, turn: number, invert = false): FlyInput {
+  if (kind === 'heli') return { throttle: stick, turn, climb: lever };
+  return { throttle: lever, turn, climb: invert ? stick : -stick };
+}
+
 /** How far round an aircraft the solid boxes need gathering for a step: its hull's reach (a wing or the tail), how far it goes and a push */
 export const flyReach = (s: { speed: number }) => 14 + Math.abs(s.speed) * 0.05;
 

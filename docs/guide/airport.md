@@ -168,7 +168,10 @@ keep it up to date when what it describes changes.
     cockpit; views.ts), F get out; gamepad left stick, RT / LT, Y, the right
     stick pressed the camera, View the world map; the touch stick and the
     gamepad's left stick are laid out as W / S (pushed up is forward), the
-    pedals and RT / LT the lever. The readout's lever shows
+    pedals and RT / LT the lever. Settings > Controls > Invert flying (off
+    by default, the owner's call, 2026-12-01: `invertFly`, every input
+    together) turns a plane's stick round, forward climbing; the
+    helicopter's never (flight-sim.ts `flyInput()`). The readout's lever shows
     its percent too (`data-fly-lever`).
   - The handling's fixes (2026-11-29, `docs/airport-plan.md`, the controls
     pass): `CEILING` 200 (it was 72: "can't get height"), the haze thinning
