@@ -21,10 +21,12 @@ import { tune, type CarState, type DriveTune, type Feel } from './drive-sim';
 import { BIKES, type BikeId } from './mybike';
 
 /** Each bike's feel: light, rear-driven, quick at the bars; the scooter the gentlest */
+// (the lock is the same turning circle as before the bikes came down to a real wheelbase, docs/bikes-plan.md: the
+// bicycle model turns tighter on a shorter one, so each lock is that much less)
 export const BIKE_FEEL: Record<BikeId, Feel> = {
-  scooter: { mass: 0.5, loose: 0.15, rwd: true, steerRate: 4.6, lock: 0.72 },
-  streetbike: { mass: 0.55, loose: 0.3, rwd: true, steerRate: 4.8, lock: 0.68 },
-  sportbike: { mass: 0.6, loose: 0.35, rwd: true, steerRate: 4.6, lock: 0.6 },
+  scooter: { mass: 0.5, loose: 0.15, rwd: true, steerRate: 4.6, lock: 0.623 },
+  streetbike: { mass: 0.55, loose: 0.3, rwd: true, steerRate: 4.8, lock: 0.508 },
+  sportbike: { mass: 0.6, loose: 0.35, rwd: true, steerRate: 4.6, lock: 0.416 },
 };
 
 /** The lean: as far over as each bike goes (radians), and how quickly it follows (1/s) */
