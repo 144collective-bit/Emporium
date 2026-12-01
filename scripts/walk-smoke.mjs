@@ -422,8 +422,9 @@ await scene('homewardrobe', '-232.35,386.77,3.14,1.45', async (t) => {
 });
 
 // The car: beside it in Degen's garage at home (home.ts CAR_HOME), in, out through the door and down the driveway, out
-// Your motorbike (bikes.ts, docs/bikes-plan.md): on at home, ridden out of the garage, off
-await scene('bike', '-239.95,382.6', async (t) => {
+// Your motorbike (bikes.ts, docs/bikes-plan.md): on at home, ridden out of the garage, off; the scooter a new save
+// starts with, then the Alley Cat and the Neon Blade (the save's bike set before the page loads)
+const rideBike = async (t) => {
   await t.prompt('Get on');
   await t.until('on the bike', () => !!document.querySelector('.city.is-driving'));
   await t.step('on the bike');
@@ -431,7 +432,10 @@ await scene('bike', '-239.95,382.6', async (t) => {
   await t.page.keyboard.press('f');
   await t.until('off the bike', () => !document.querySelector('.city.is-driving'));
   await t.step('off the bike');
-});
+};
+await scene('bike', '-239.95,382.6', rideBike);
+for (const [name, model, paint] of [['bike-street', 'streetbike', 'red'], ['bike-sport', 'sportbike', 'cyan']])
+  await scene(name, '-239.85,382.6', rideBike, `localStorage.setItem('degen-city-bike-v1', ${JSON.stringify(JSON.stringify({ model, paint }))})`);
 
 await scene('car', '-241.3,379.3', async (t) => {
   await t.prompt('Get in');
