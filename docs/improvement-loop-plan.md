@@ -873,5 +873,6 @@ session.)
   in the profile (about 0.09 s): the gravel off the verge outside Sunridge's wall steps out 5 cm at a time while the
   land is open, measuring every Sunridge street and the fringe's path at each step. sunridge3d.ts now tries each
   one's box first (padded past how near counts: a point outside it is further, so not measured). The same answers
-  (173,826 points out from every wall run, 0 differ), the test 2.3 to 1.3 s over them. CHECKS. Next: the street
+  (173,826 points out from every wall run, 0 differ), the test 2.3 to 1.3 s over them. Lint, typecheck, `npm test`
+  and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street
   plan's own `distToStreet()` / `pointAt()` callers and the wardrobe.
