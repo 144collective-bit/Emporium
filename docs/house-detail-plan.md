@@ -52,3 +52,26 @@ and `?bench` before and after.
    bench's vice, parts drawers, tools, multimeter, solder and helping hands. Shots:
    `docs/interior-shots/house-4-office-den.png`.
 5. **The review:** every room, desktop and phone, the draw calls and `?bench`.
+   **Done (2026-12-01), awaiting the owner's sign-off:** each room measured from walk mode's own camera
+   (headless, software rendering; the desktop at 1280 x 720, the phone as a Pixel 7), the live build (Phases 1-4)
+   against the build before the plan (8c4b5ed). Draw calls a frame, before → after:
+
+   | Room | Desktop | Phone |
+   |---|---|---|
+   | Lounge | 401 → 378 | 253 → 248 |
+   | Kitchen | 302 → 291 | 200 → 195 |
+   | Dressing room | 307 → 295 | 206 → 200 |
+   | Bedroom | 302 → 290 | 196 → 190 |
+   | Bathroom | 303 → 291 | 201 → 195 |
+   | Office | 307 → 295 | 204 → 198 |
+   | Den | 307 → 289 | 204 → 197 |
+
+   Every room draws fewer calls than before: the new detail rides the shared `paint()` materials (a colour per
+   vertex, no new material) and the near-only `detail()` batches, and the old one-off materials went with the
+   rebuilds. The shadow pass is down too (80-84 → 74-80 draws on desktop; none on the phone, as before). The
+   triangles the readout gives are the whole frame's and read the same before and after to within 0.1%. Every room
+   looked over on both: nothing clipped or overlapping, the phone tier drops the fine detail as planned. No fixes
+   were needed. The full `?bench` (every view across the city, its two inside the house among them) didn't finish
+   in two hours under software rendering, before or after, so it's left for a laptop or phone with a GPU: run
+   `?bench` there before and after if the owner wants its numbers. Shots: `docs/interior-shots/house-5-review.png`
+   (the seven rooms on desktop, then on the phone).

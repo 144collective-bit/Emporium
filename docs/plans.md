@@ -17,7 +17,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair), 3 (light) and 4 (using things) next |
-| [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review) under way |
+| [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) done 2026-12-01, awaiting sign-off |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
 
