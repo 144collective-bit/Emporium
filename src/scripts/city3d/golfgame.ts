@@ -41,7 +41,7 @@
  *   none under reduced motion); the clubhouse's menu looks out over the 1st hole; a round of more than one hole has its
  *   scorecard (`scorecard()`: each hole's par and strokes, birdies ringed, bogeys boxed, the nines' totals) on each
  *   hole's card, the round's, and over the course on C (the pad's View, a tap on the hole's block); a touch screen
- *   buzzes at the strike and the cup.
+ *   buzzes at the strike and the cup. A click or tap on the meter is Space's press; the mouse's wheel steps the club.
  *
  * A club is in his right hand while the round's on (the owner's call: golf is the one exception to "his hands hold
  * only weapons"). The HUD and the card are built here, styled by golf.css (the arcade kit).
@@ -566,8 +566,9 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       return;
     }
     const high = view === 2;
-    // (a full shot from further back and off to his side: the ball in the lower third above the HUD, the arc's bend seen)
-    const [back, up, ahead, side] = high ? (putting() ? [5, 7, 3, 0] : [10, 26, 40, 0]) : putting() ? [2.8, 1.35, 4, 0.5] : [9, 3.2, Math.max(16, Math.min(34, land * 0.35)), 2];
+    // (a full shot from further back and off to his side: the ball in the lower third above the HUD, the arc's bend seen;
+    // a putt from the line's other side, so he never stands in front of its break)
+    const [back, up, ahead, side] = high ? (putting() ? [5, 7, 3, 0] : [10, 26, 40, 0]) : putting() ? [2.8, 1.45, 4, -0.7] : [9, 3.2, Math.max(16, Math.min(34, land * 0.35)), 2];
     const [sx, sz] = [-fz * side, fx * side];
     out.set(b.x - fx * back - sx, Math.max(b.y, groundAt(b.x - fx * back, b.z - fz * back)) + up, b.z - fz * back - sz);
     const [lx, lz] = [b.x + fx * ahead, b.z + fz * ahead];
@@ -1298,6 +1299,24 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   touchBtn('[data-golf-aim]', (b) => (touchTurn = Number(b.dataset.golfAim)), () => (touchTurn = 0));
   touchBtn('[data-golf-clubstep]', (b) => stepClub(Number(b.dataset.golfClubstep) as 1 | -1));
   touchBtn('[data-golf-view]', toggleView);
+  // The meter takes a click or a tap as Space does (its three presses: the classic swing, on any screen)
+  el.meter.addEventListener('pointerdown', (e) => {
+    if (!active || phase === 'menu' || phase === 'card') return;
+    e.preventDefault();
+    input = e.pointerType === 'mouse' ? 'keys' : 'touch';
+    if (phase === 'tour') return skipTour();
+    press();
+  });
+  // The mouse's wheel steps the club (down a shorter one, up a longer)
+  root.addEventListener(
+    'wheel',
+    (e) => {
+      if (!active || phase !== 'aim' || !e.deltaY) return;
+      e.preventDefault();
+      stepClub(e.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
   const pullFull = () => Math.max(PULL.min, Math.min(PULL.max, innerHeight * PULL.share));
   function endPull() {
     if (pull.id >= 0 && el.pull.hasPointerCapture(pull.id)) el.pull.releasePointerCapture(pull.id);
