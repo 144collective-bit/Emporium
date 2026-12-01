@@ -33,6 +33,8 @@ import { SPIRE_LOT } from '../src/scripts/city3d/highrise';
 import { UP, UPPER, mallFloor } from '../src/scripts/city3d/mallinside';
 import { L1 as LINK_L1, LINK, linkFloorAt } from '../src/scripts/city3d/malllink';
 import { L1 as COURT_L1, VOID as COURT_VOID, courtFloor } from '../src/scripts/city3d/courtinside';
+import { cxFloorAt, podY as cxPodY } from '../src/scripts/city3d/complexinside';
+import { MAIN_PODIUM as CX_MAIN } from '../src/scripts/city3d/complex';
 import { inChannel, shoreY } from '../src/scripts/city3d/river';
 import { TUNNEL } from '../src/scripts/city3d/lot9';
 import { heightAt, onHills } from '../src/scripts/city3d/terrain';
@@ -95,6 +97,9 @@ function reference(leavesOpen: () => boolean) {
     // (Palm Court indoors came after, courtinside.ts: its floors by height, the one term added after the mall's)
     const court = courtFloor(x, z, yNow);
     if (court !== null) return court;
+    // (the Emporium complex walked inside came after, complexinside.ts: its floors by height, the one term added after Palm Court's)
+    const cx = cxFloorAt(x, z, yNow);
+    if (cx !== null) return cx;
     if (slab === 0.035 && inChannel(x, z)) return shoreY(x, z) + 0.035;
     if (slab === SLAB && Math.hypot(x - DISC.x, z - DISC.z) < DISC.r) return SLAB + DISC.top;
     // (the civic quarter's steps and porticos came after, civic.ts: the one term added to the old groundAt())
@@ -209,6 +214,8 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     liberty: [FOOTBRIDGE_X, (TOWERS[0] + TOWERS[1]) / 2, LOW_Y],
     link: [LINK[0] + 2, -128, LINK_L1],
     court: [COURT_VOID[0] - 1, -90, COURT_L1],
+    // (the Emporium's grand hall, docs/emporium-plan.md Phase 4)
+    complex: [(CX_MAIN[0] + CX_MAIN[2]) / 2 + 3.6, (CX_MAIN[1] + CX_MAIN[3]) / 2 + 3.4, cxPodY(0)],
     mall: [GALLERY[0], GALLERY[1], UP],
     shore: [SHORE[0], SHORE[1], 0],
     turntable: [DISC.x, DISC.z, 0],

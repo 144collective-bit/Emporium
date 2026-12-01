@@ -87,7 +87,6 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
   const roofTop = toon('#2a2d3c');
   const holoCyan = neon(PAL.cyan, 0.9, 1.2);
   const holoMagenta = neon(PAL.magenta, 0.9, 1.2);
-  const lobby = lit(new THREE.MeshBasicMaterial({ color: '#8a96b8' }), 0.8, 0.7);
   const planterMat = toon(STONE.edge);
   const soil = toon(SOIL.bed);
   const shrubs = [toon(PLANT.shrub), toon(PLANT.shrubDark), toon(PLANT.clipped)];
