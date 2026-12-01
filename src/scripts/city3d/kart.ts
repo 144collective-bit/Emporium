@@ -328,7 +328,6 @@ export function createKartRace(d: KartRaceDeps): KartRace {
   // (the city's own near plane, not whatever the camera has now: City view and the walk move theirs, lens.ts)
   const near0 = LENS.base;
   /** His eyes over the seat (kart space): seated at the driver's scale, a touch forward */
-  const EYE = new THREE.Vector3(0.06, 0.47, 0);
   const camPos = new THREE.Vector3();
   const goal = new THREE.Vector3();
   const side = new THREE.Vector3();
@@ -342,21 +341,21 @@ export function createKartRace(d: KartRaceDeps): KartRace {
     const far = view === 'far';
     const pitch = far ? RACE_FAR.pitch : RACE_NEAR.pitch;
     const boost = p.boostT > 0 ? 1 : 0;
-    const dist = (RACE_NEAR.base + Math.min(1, Math.abs(p.speed) / p.tune.top) * RACE_NEAR.perSpeed + boost * 0.4) * (far ? RACE_FAR.scale : 1);
-    goal.set(p.x - fxx * Math.cos(pitch) * dist, p.y + 0.6 + Math.sin(pitch) * dist, p.z - fzz * Math.cos(pitch) * dist);
+    const dist = (RACE_NEAR.base + Math.min(1, Math.abs(p.speed) / p.tune.top) * RACE_NEAR.perSpeed + boost * RACE_NEAR.boost) * (far ? RACE_FAR.scale : 1);
+    goal.set(p.x - fxx * Math.cos(pitch) * dist, p.y + RACE_NEAR.lift + Math.sin(pitch) * dist, p.z - fzz * Math.cos(pitch) * dist);
     // The countdown: in close from the side, settling in behind as the lights go
     const intro = !d.reduced && sim.countdown > 0 && view !== 'first';
     // The kart's seat: his eyes, tipped with the kart, looking down the track (the near plane in close for the wheel)
     const seat = view === 'first' ? views[p.i] : null;
     if (seat) {
       seat.kart.group.updateWorldMatrix(true, false);
-      camPos.copy(seat.kart.seatAt).add(EYE);
+      camPos.copy(seat.kart.eye);
       seat.kart.group.localToWorld(camPos);
     } else if (intro) {
       const yaw = p.yaw;
       const rx = Math.sin(yaw);
       const rz = Math.cos(yaw);
-      side.set(p.x + rx * 2.4 + Math.cos(yaw) * 1.2, p.y + 0.7, p.z + rz * 2.4 - Math.sin(yaw) * 1.2);
+      side.set(p.x + rx * 1.9 + Math.cos(yaw) * 1, p.y + 0.56, p.z + rz * 1.9 - Math.sin(yaw) * 1);
       const u = smooth(Math.min(1, (COUNTDOWN - sim.countdown) / COUNTDOWN));
       camPos.copy(side).lerp(goal, u);
     } else if (!camReady) camPos.copy(goal);
@@ -380,8 +379,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       shake = Math.max(0, shake - dt * 1.4);
     }
     const look = intro ? 0.4 : 1.8;
-    if (seat) at.set(camera.position.x + Math.cos(p.yaw) * 6, camera.position.y - 0.25, camera.position.z - Math.sin(p.yaw) * 6);
-    else at.set(p.x + Math.cos(p.yaw) * look, p.y + 0.45, p.z - Math.sin(p.yaw) * look);
+    if (seat) at.set(camera.position.x + Math.cos(p.yaw) * 6, camera.position.y - seat.kart.eyeDip, camera.position.z - Math.sin(p.yaw) * 6);
+    else at.set(p.x + Math.cos(p.yaw) * look, p.y + RACE_NEAR.aim, p.z - Math.sin(p.yaw) * look);
     camera.lookAt(at);
     const close = seat ? 0.1 : near0;
     if (camera.near !== close) {

@@ -32,6 +32,7 @@
  * numbers, braking markers: `KART_VIEW` in kartpark3d.ts says which, and
  * whether a race is on).
  */
+import { KART_STAND, mockKart } from './kartmock';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, lit, neon, place, toon } from './kit';
@@ -722,21 +723,12 @@ function fence(b: Batch, low: boolean, near: (p: Pt) => boolean) {
 
 /* ---------- The paddock and the plaza ---------- */
 
-/** A kart on a stand (a low block, the kart on top: chassis, seat, wheel, four tyres), its nose towards ry */
+/** A kart on a stand (a steel block, a real kart on top, its wheels hanging: kartmock.ts), its nose towards ry */
 function kartOnStand(b: Batch, x: number, z: number, ry: number, paint: THREE.Material) {
   const at = (g: THREE.BufferGeometry) => g.rotateY(ry).translate(x, 0, z);
-  b.add(at(new THREE.BoxGeometry(0.9, 0.42, 0.5).translate(0, 0.21, 0)), STEEL);
-  b.add(at(new THREE.BoxGeometry(1.2, 0.08, 0.7).translate(0, 0.5, 0)), paint);
-  b.add(at(new THREE.BoxGeometry(0.3, 0.32, 0.4).translate(-0.18, 0.68, 0)), INK);
-  b.add(at(new THREE.BoxGeometry(0.3, 0.12, 0.6).translate(0.48, 0.58, 0)), paint);
-  b.add(at(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 8).rotateZ(1.1).translate(0.18, 0.78, 0)), INK);
-  for (const [a, d] of [
-    [-0.42, 0.4],
-    [-0.42, -0.4],
-    [0.42, 0.4],
-    [0.42, -0.4],
-  ])
-    b.add(at(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 8).rotateX(Math.PI / 2).translate(a, 0.6, d)), TYRE);
+  const st = KART_STAND;
+  b.add(at(new THREE.BoxGeometry(st.l, st.h, st.w).translate(0, st.h / 2, 0)), STEEL);
+  mockKart((g, part) => b.add(at(g), part === 'paint' ? paint : part === 'tyre' ? TYRE : part === 'metal' ? STEEL : INK), st.h);
 }
 
 /** The team tents: four legs, a canopy and its valance in the team's colour, a back wall, a kart on its stand, a chest, tyres */

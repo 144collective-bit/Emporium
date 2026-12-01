@@ -76,11 +76,12 @@ export function chaseDistance(c: Chase, L: number, speed: number): number {
 }
 
 /**
- * A kart race's near camera (kart.ts): `base` back, `perSpeed` more at top speed, looking down at `pitch` (a quarter in
- * from 3.3, 0.6 and 0.3, the owner's call: closer); its far camera the near one's distance times `scale` (as far back
- * as it was), looking down at `pitch`
+ * A kart race's near camera (kart.ts): `base` back, `perSpeed` more at top speed and `boost` more on a boost, looking
+ * down at `pitch` from `lift` over the kart at a point `aim` over the track ahead (a quarter in from 3.3, 0.6 and 0.3,
+ * the owner's call: closer; a fifth in again, and lower, with the karts at a real kart's size, 2026-12-01:
+ * docs/vehicles-more-plan.md Phase 3); its far camera the near one's distance times `scale`, looking down at `pitch`
  */
-export const RACE_NEAR = { base: 2.5, perSpeed: 0.45, pitch: 0.26 };
+export const RACE_NEAR = { base: 2, perSpeed: 0.36, boost: 0.32, pitch: 0.26, lift: 0.48, aim: 0.36 };
 export const RACE_FAR = { scale: 2.5, pitch: 0.4 };
 
 /**

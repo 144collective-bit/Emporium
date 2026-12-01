@@ -103,7 +103,8 @@ keep it up to date when what it describes changes.
     along the head past the ear (`armPath()`), the chain hooked on them;
     bags, boards and the necklace on each top's own outline
     (`TORSOS`, `OVER`, items `backpack-<kind>` and the rest; straps laid on
-    by `strapOver()`); the watch on the wrist riding the hand; a held
+    by `strapOver()`, its torso test working its section out in place; a
+    shape's sections sorted once for `secAt()`, `SORTED`); the watch on the wrist riding the hand; a held
     thing's handle in the fingers' hook (`HOOK`, `handle()`), the cup
     against the fingers' front; the golfers' club (`held: 'club'`, docs/golf-plan.md
     Phase 5: its shaft down from the fist, its head at the foot; crowdlook.ts's

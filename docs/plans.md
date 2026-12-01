@@ -7,12 +7,16 @@ as well as in the plan. A new plan gets a row too.
 
 "Waiting on the owner" means the plan says a phase is built and waiting for
 the owner's sign-off. Some of these may already be signed off but never
-written down: if the owner says so, mark the plan and move its row.
+written down: if the owner says so, mark the plan and move its row. Gone
+through with the owner on 2026-12-01: the rows still here were left
+unticked then (needing work, or not tried yet).
 
 ## Under way
 
 | Plan | Where it stands |
 |---|---|
+| [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides) to 15 to come |
+| [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
@@ -20,7 +24,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
-| [vehicles-more-plan](vehicles-more-plan.md) | Phase 1 (the karts, the hire boat and the aircraft: no outlines, the karts' and the boat's missing parts) built 2026-12-01; Phase 2 (real-size karts) built 2026-12-01 |
+| [vehicles-more-plan](vehicles-more-plan.md) | Phase 1 (the karts, the hire boat and the aircraft: no outlines, the karts' and the boat's missing parts) built 2026-12-01; Phase 2 (real-size karts) built 2026-12-01; Phase 3 (the race camera a fifth closer) built 2026-12-01; Phase 4 (the seat view at his eyes) built 2026-12-01; Phase 5 (the parks' stands and hire karts at the new size) built 2026-12-01 |
 | [bikes-plan](bikes-plan.md) | Phase 1 (the three bikes in real proportion, sculpted, every part drawn, no outlines) built 2026-12-01, the owner's review to come |
 | [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) live 2026-11-30; Phase 2 (the lift rises, the city garage's views by part) built 2026-12-01, the owner's review to come |
 
@@ -28,26 +32,19 @@ written down: if the owner says so, mark the plan and move its row.
 
 | Plan | What waits |
 |---|---|
-| [header-plan](header-plan.md) | Built in one go; sign-off |
-| [settings-plan](settings-plan.md) | Built in one go; sign-off |
-| [stability-plan](stability-plan.md) | Phases 1–6 built; 1–2 wait on the check on the owner's laptop |
-| [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b waits on the owner; 4 (polish) after |
+| [animation-plan](animation-plan.md) | 3–4 signed off (2026-12-01); 5 (crouch, slide, vault, climb) and 8 (the rifle in his shoulder) built, for sign-off |
 | [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) to 5 (all seven hats) built and signed off 2026-11-29; the logo session to come |
-| [animation-plan](animation-plan.md) | Phases 3–4 built, for sign-off |
 | [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |
 | [highway-plan](highway-plan.md) | Phases 1–8 signed off; 9 (polish) waits |
-| [wall-plan](wall-plan.md) | Phase 1 built; 2–6 wait |
 | [docks-plan](docks-plan.md) | Phases 1–3 built; 4 (life and sound) waits |
 | [controls-plan](controls-plan.md) | Built; sign-off |
-| [scale-plan](scale-plan.md) | Built (2026-11-10); sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
-| [walk-plan](walk-plan.md) | 0–2 built, 3 (touch) waits; 4–7 (the rest of `walk.ts` split) not started |
-| [tailoring-plan](tailoring-plan.md) | 1–2 cancelled; 3 (the suit) and 4 (checks) wait |
 
 ## Paused, or later by the owner's choice
 
 | Plan | Why it's held |
 |---|---|
+| [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
 | [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; golf paused before Phase 5 (2026-11-24) |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
@@ -66,6 +63,12 @@ written down: if the owner says so, mark the plan and move its row.
 
 | Plan | |
 |---|---|
+| [wall-plan](wall-plan.md) | Phases 1–6 built; 2–6 signed off (2026-12-01) |
+| [tailoring-plan](tailoring-plan.md) | 1–2 cancelled; 3–4 built and signed off (2026-12-01) |
+| [scale-plan](scale-plan.md) | Signed off (2026-12-01) |
+| [stability-plan](stability-plan.md) | Phases 1–6 done; 1–2 signed off (2026-12-01). One check left on the owner's laptop: the tier by the graphics |
+| [settings-plan](settings-plan.md) | Signed off (2026-12-01) |
+| [header-plan](header-plan.md) | Signed off (2026-12-01) |
 | [airport-plan](airport-plan.md) | Phases 1–3 built |
 | [buildings-plan](buildings-plan.md) | Phases 1–4 signed off: the plan complete |
 | [character-plan](character-plan.md) | Phases 1–5 built |

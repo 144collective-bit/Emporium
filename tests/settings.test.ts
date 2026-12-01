@@ -53,6 +53,10 @@ test('anything wrong in a stored record takes its default, ranges are held in', 
   assert.equal(s.shake, true);
   assert.deepEqual(s.touch, DEFAULT_TOUCH);
   assert.deepEqual(s.holds, {});
+  // (Invert flying: off unless it's a true or false of its own)
+  assert.equal(s.invertFly, false);
+  assert.equal(cleanSettings({ invertFly: 'yes' }).invertFly, false);
+  assert.equal(cleanSettings({ invertFly: true }).invertFly, true);
   // (resolution keeps to its 5s)
   assert.equal(cleanSettings({ res: 73 }).res, 75);
 });

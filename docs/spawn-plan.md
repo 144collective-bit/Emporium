@@ -21,8 +21,8 @@ to load the rest of the needed assets." The owner's answers:
 - **Getting started** gets a new first step at home (the owner's call, 2026-11-18): **Head out**, out of the front
   door; the stall downtown is the second.
 
-**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b waits on
-the owner. Each phase with the owner's sign-off.
+**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b has the owner's go
+(2026-12-01): next to build, then 4. Each phase with the owner's sign-off.
 
 ## Today, measured
 
