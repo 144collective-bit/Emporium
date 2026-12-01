@@ -318,7 +318,8 @@ export const SHELL = 0.15;
  * The bay: where your car stands on the lift while the workshop's menu is open (garage.ts `at('workshop')`), side on
  * to the door, its nose east; the lift's runways' half length and half width, and how high they hold it
  */
-export const WORKSHOP_BAY = { x: WORKSHOP[0] + 3.15, z: WORKSHOP[1] + 2.3, yaw: 0, lift: 0.16, half: [1.5, 0.62] as [number, number] };
+// (`lift`: its runways' height at rest, what's solid; `up`: raised, with your car on it, while the menu is open)
+export const WORKSHOP_BAY = { x: WORKSHOP[0] + 3.15, z: WORKSHOP[1] + 2.3, yaw: 0, lift: 0.16, up: 0.5, half: [1.5, 0.62] as [number, number] };
 /** The bike's stand beside the bay, east of it */
 export const WORKSHOP_BIKE = { x: WORKSHOP[0] + 6.7, z: WORKSHOP[1] + 1.85, yaw: 0 };
 /** What stands round the workshop's walls, each solid: the bench, the tool chest, the tyre rack, the shelves, the console (the menu's) */

@@ -60,6 +60,24 @@ change of wheels or a spoiler was seen from across the yard.
   the room or looking in through the door); `npm run smoke --
   homeworkshop` opens the menu at the console and steps to the wheels.
 
+## Phase 2: built (2026-12-01; the owner's review to come)
+
+The owner's pick ("Workshop extras"), on a pull request first.
+
+- **The lift rises** (`WORKSHOP_BAY.up`, garage.ts): its runways and legs
+  are garage.ts's own two meshes now (lit as the room is), down at rest
+  (`lift`, what's solid) and eased up to `up` with your car on it while
+  the workshop's menu is open, down again when it closes; at once under
+  reduced motion. The camera's views rise with it, never through the
+  ceiling.
+- **The city garage's showroom has the views by part too** (garage.ts
+  `cityView()`): the workshop's views, taken from the car's avenue side
+  and turned with it as it stands on the turntable. The turntable turns
+  while the whole car is looked at and comes back to rest for a part.
+- **Smoke:** `citygarage` (the menu at the office door, the wheels tab),
+  and `homeworkshopdoor` starts back on the drive, so its first picture
+  is the workshop's front.
+
 ## Left for the owner
 
 - The look, and whether the lift should rise and fall.

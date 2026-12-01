@@ -1132,6 +1132,9 @@ test("the workshop (docs/workshop-plan.md): walked into through its door, a bay 
   // The bay: the longest car on its runways, clear of everything round the walls, the door in front of it
   const B = WORKSHOP_BAY;
   assert.ok(B.half[0] * 2 >= longest && B.half[1] * 2 >= widest && B.lift > 0.05 && B.lift < 0.4);
+  // (the lift rises with the car on it while the menu is open: the tallest car's roof still under the ceiling)
+  const tallest = Math.max(...PLAYER_CARS.map((id) => Math.max(...CARS[id].cabin.map((p) => p[1]))));
+  assert.ok(B.up > B.lift + 0.2 && B.up + tallest < HOME.workshopH - 0.3, `a ${tallest.toFixed(2)} tall car up on the lift`);
   const bay: Rect = [B.x - B.half[0], B.z - B.half[1], B.x + B.half[0], B.z + B.half[1]];
   assert.ok(within(bay, inner, 1e-9) && bay[0] > D.x0 - 0.2 && bay[2] < D.x1 + 0.2, 'the bay behind the door');
   // What stands round the walls: inside, against a wall, apart, off the bay and the bike's stand, solid

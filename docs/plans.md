@@ -20,7 +20,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review) under way |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
-| [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) built 2026-11-30, the owner's review to come |
+| [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) live 2026-11-30; Phase 2 (the lift rises, the city garage's views by part) built 2026-12-01, the owner's review to come |
 
 ## Waiting on the owner
 
