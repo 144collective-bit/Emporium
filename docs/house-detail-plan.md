@@ -52,7 +52,7 @@ and `?bench` before and after.
    bench's vice, parts drawers, tools, multimeter, solder and helping hands. Shots:
    `docs/interior-shots/house-4-office-den.png`.
 5. **The review:** every room, desktop and phone, the draw calls and `?bench`.
-   **Done (2026-12-01), awaiting the owner's sign-off:** each room measured from walk mode's own camera
+   **Done, signed off and live (2026-12-01):** each room measured from walk mode's own camera
    (headless, software rendering; the desktop at 1280 x 720, the phone as a Pixel 7), the live build (Phases 1-4)
    against the build before the plan (8c4b5ed). Draw calls a frame, before → after:
 
