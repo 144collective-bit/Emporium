@@ -219,7 +219,11 @@ keep it up to date when what it describes changes.
   (`KART_CATALOG`, the Rocket free; `KART_MODS`: motor, soft tyres, nitro
   kit, three levels; `kartStats()`), drawn by `karts.ts` (`createKart()`:
   Degen's style, origin on the ground under the middle, +x forward, wheels
-  that steer and roll, a seated Degen driver via `seat()`). Only for the
+  that steer and roll, a seated Degen driver via `seat()`), at a real
+  kart's size (the owner's call, 2026-12-01, `docs/vehicles-more-plan.md`
+  Phase 2: kartframe.ts `KART_SHAPES`, kartpark.ts `KART_L` / `KART_W`,
+  and bumping at that size, `KART_BODY`; mykart.ts `KART_SIZE` on the
+  street). Only for the
   kart park: never real money, never tied to the store or the token.
 - **The save** (`tycoon.ts`, v13): `karts` { model, paint, owned, mods,
   `records` (fastest lap and best run per course and class, `KartTime`),

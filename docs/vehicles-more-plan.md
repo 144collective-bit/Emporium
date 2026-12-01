@@ -33,9 +33,40 @@ the karts, the hire boat and the aircraft.
   engines, moving surfaces and gear: vehicle plan Phase 9) are as they
   were; only the outlines came off.
 
+## Phase 2: real-size karts (built 2026-12-01; merged by Claude once every check passed)
+
+The owner's picks: all four models real-size, each keeping its own
+character; they bump at the new size too; merged once green.
+
+- **The size** (kartframe.ts `KART_SHAPES`, a tile is 1.8 m): about 1.8 m
+  long and 1.45 wide over the back wheels (kartpark.ts `KART_L` 1,
+  `KART_W` 0.82, was 1.25 by 0.95), a 1.05 m wheelbase, back wheels about
+  28 cm across on wide tyres and the front smaller and narrower (`fr`,
+  `ftw`, `ftrack`), the seat a hand off the ground just ahead of the back
+  axle (`SEAT_X`), the pedals in the footwell behind the front axle. The
+  Big Wheel sits higher on bigger tyres with the biggest motor and its
+  filter, the Zip is a cadet kart (24 cm wheels, the lowest seat), the Tank
+  keeps its plates and bull bar.
+- **The layout** as a real kart's (karts.ts `createKart()`): the engine
+  beside the seat on the right on its mount, its cylinder leaning forward,
+  the chain back to the sprocket on the axle under its guard, the exhaust
+  round to a silencer canister over the back axle (two on the Big Wheel);
+  the plastic rear bumper right across behind the back wheels, with the
+  rear light on it; the low nose fairing between the front wheels and the
+  front panel standing up over his feet; the brake disc and caliper on the
+  axle's left; the wing, hoop or fin behind the seat; the decals, caps and
+  stripes scaled to the smaller pods and wheels; the hut cards' side view
+  (`kartSilhouette()`) redrawn at the new size.
+- **Bumping** (the owner's call: at the new size): `KART_BODY` two circles
+  of 0.41 that cover the smaller kart, `KART_R` 0.41 (the racers' lanes).
+  The barriers, tyre walls and resets keep their distance from the
+  kart's side, so nothing trackside moved. Your kart on the street is the
+  same size (mykart.ts `KART_SIZE`).
+- Tests: `tests/kartframe.test.ts` (the real sizes, inside the footprint,
+  the bump circles cover it), `tests/kartcircuit.test.ts` (five or so
+  karts abreast on the 8 m track), the clip and driver tests as before.
+
 ## Left for the owner
 
 - Whether the aircraft want more (fan blades in the intakes, landing
   lights, smoother shading on the lofted bodies).
-- The karts' proportions are a cartoon kart's (half as long again as a
-  real one); they're the race's, so changing them is the kart park's call.

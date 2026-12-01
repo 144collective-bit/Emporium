@@ -64,9 +64,10 @@ const CROSS = (() => {
   return best;
 })();
 
-test('one narrow track: four or five karts abreast, kerbs and run-off', () => {
+test('one narrow track: five or so real-size karts abreast, kerbs and run-off', () => {
   assert.equal(TRACK_W, 4.4);
-  assert.ok(TRACK_W / KART_W > 4 && TRACK_W / KART_W < 5, 'four or five karts abreast');
+  // (8 m of asphalt, karts 1.5 m wide: docs/vehicles-more-plan.md Phase 2)
+  assert.ok(TRACK_W / KART_W > 5 && TRACK_W / KART_W < 6, 'five or so karts abreast');
   assert.ok(KERB > 0 && CLEAR >= TRACK_HALF + KERB + 2.5, 'a real run-off');
 });
 

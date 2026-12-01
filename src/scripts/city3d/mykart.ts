@@ -19,6 +19,11 @@ export { PLAYER_KARTS, type KartId };
  * loose, so power through a bend steps it out. The races keep kart-sim.ts's own handling.
  */
 export const KART_FEEL: Feel = { mass: 0.6, loose: 0.45, rwd: true, steerRate: 5.2, lock: 0.72 };
+/**
+ * Your kart's size on the street (drive.ts): a real kart's, about 1.8 m by 1.5 on a 1.05 m wheelbase (kartpark.ts
+ * `KART_L` / `KART_W`, kartframe.ts's axles; docs/vehicles-more-plan.md Phase 2); a test holds them together
+ */
+export const KART_SIZE = { L: 1, W: 0.82, wheelbase: 0.58 } as const;
 
 /** What the hut says about each one, and how it drives (0..1: the stat bars and the handling) */
 export const KART_SPECS: Record<KartId, { name: string; kind: string; blurb: string; speed: number; accel: number; handling: number; weight: number }> = {
