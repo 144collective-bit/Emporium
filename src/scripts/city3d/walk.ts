@@ -104,7 +104,7 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
-import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
+import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -628,6 +628,12 @@ export function createWalk(d: WalkDeps) {
     }
     if (n.id === 'boat') return boating() ? null : boardMark('boat', HIRE.door, { x: HIRE.x, z: HIRE.z, y: y + MOMENT.boat.deck }, pos.x, pos.z, y, (bx, bz) => blocked(bx, bz, pos.y));
     if (n.id === 'bench') {
+      // (a seat in his house, docs/den-plan.md Phase 4: its own height, sat back into it or, at a desk, risen beside it)
+      const hs = nearestHomeSeat();
+      if (hs) {
+        const sy = groundAt(hs.s.x, hs.s.z, pos.y);
+        return hs.s.stand ? chairMark(hs.s, hs.s.stand, sy) : seatMark(hs.s, sy);
+      }
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }
@@ -669,6 +675,26 @@ export function createWalk(d: WalkDeps) {
     c.stage = 'put';
     contact?.reset();
     moments.start(crateMark('put', at, pos.x, pos.z, groundAt(at.x, at.z, pos.y), (bx, bz) => blocked(bx, bz, pos.y)), () => (crateUp = false), pos.x, pos.z);
+  };
+  /**
+   * The nearest seat in his house on his floor (home.ts `homeSeats()`, docs/den-plan.md Phase 4), by how far he is from
+   * where he'd stand up onto: in front of it, or beside a desk's chair
+   */
+  const nearestHomeSeat = () => {
+    if (!inHouse(pos.x, pos.z, pos.y)) return null;
+    const lv = homeLevel(pos.y);
+    let best: ReturnType<typeof homeSeats>[number] | null = null;
+    let bd = 0.8;
+    for (const s of homeSeats()) {
+      if (s.level !== lv) continue;
+      const at = s.stand ?? { x: s.x + Math.sin(s.ry) * MOMENT.stand.bench, z: s.z + Math.cos(s.ry) * MOMENT.stand.bench };
+      const dd = Math.hypot(at.x - pos.x, at.z - pos.z);
+      if (dd < bd) {
+        best = s;
+        bd = dd;
+      }
+    }
+    return best ? { s: best, d: bd } : null;
   };
   /** The nearest bench nobody's sitting on, within reach */
   const nearestBench = () => {
@@ -3216,13 +3242,14 @@ export function createWalk(d: WalkDeps) {
       best = { id: `spar:${sp.id}`, label: `Spar · ${sp.name}` };
       bestD = 0;
     }
+    let placeD = Infinity;
     if (!drive.active) {
       // (and the snack bars, the inventory chunk's; the nearest, where two are close: a lift's Up and Down doors)
       let near = 1;
       for (const p of hotbar ? [...d.places(), ...hotbar.doors] : d.places()) {
         const pd = Math.hypot(p.x - pos.x, p.z - pos.z);
         if (pd < near) {
-          near = pd;
+          near = placeD = pd;
           best = { id: `place:${p.id}`, label: p.label };
           bestD = 0;
         }
@@ -3254,7 +3281,12 @@ export function createWalk(d: WalkDeps) {
     }
     // A free bench to sit on (moments.ts); seated, standing up
     if (seated()) best = { id: 'stand', label: 'Stand up' };
-    else if (!best && !drive.active && nearestBench()) best = { id: 'bench', label: 'Sit' };
+    else if (!drive.active) {
+      // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
+      const hs = nearestHomeSeat();
+      if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
+      else if (!best && nearestBench()) best = { id: 'bench', label: 'Sit' };
+    }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
     if (best?.id !== near?.id || best?.label !== near?.label) {

@@ -488,7 +488,7 @@ export const DEN_CHAIR_RECT: Rect = [rx0 + 3.55, rz1 - 1.15, rx0 + 4.05, rz1 - 0
  * load in their own small chunk, out of the boot (the owner's call, 2026-11-19: the first download was full), fetched
  * as the city starts (index.ts); waking in the room waits for them. Until they're in, only the walls stop him
  */
-const rooms: Record<'room' | 'up' | 'base', readonly { rect: Rect; h: number }[]> = { room: [], up: [], base: [] };
+const rooms: Record<'room' | 'up' | 'base', readonly { rect: Rect; h: number; kind?: string }[]> = { room: [], up: [], base: [] };
 let roomsIn = false;
 /**
  * The tall things on each floor (`TALL_CAM` and over: shelves, wardrobes, the fridge, the plants), to the walk camera
@@ -503,6 +503,7 @@ export function setRooms(r: typeof rooms) {
   for (const lv of ['room', 'up', 'base'] as const)
     tallCam[lv] = rooms[lv].filter((f) => f.h >= TALL_CAM).map((f): CamBox => [...f.rect, SLAB_Y + floor[lv] + f.h, SLAB_Y + floor[lv]]);
   roomsIn = true;
+  seats = null;
 }
 /** Are the rooms' lists in? */
 export const roomsReady = () => roomsIn;
@@ -883,7 +884,7 @@ export const HOME_PORTALS: Portal[] = [
 ];
 /** A thing in the house to use: where its prompt stands, on which floor, and its label (walk `places`; index.ts opens what it's for) */
 export interface HomeUse {
-  id: 'home:wardrobe' | 'home:stash' | 'home:desk';
+  id: 'home:wardrobe' | 'home:stash' | 'home:desk' | 'home:lights';
   level: HomeLevel;
   x: number;
   z: number;
@@ -910,8 +911,62 @@ export const HOME_USES: HomeUse[] = [
  */
 export function homePlaces(y: number, ready = true): { id: string; x: number; z: number; label: string }[] {
   const lv = homeLevel(y);
-  const list = [...HOME_PORTALS, ...HOME_USES].filter((p) => p.level === lv).map((p) => (ready || !HOME_WAITS.includes(p.id) ? p : { ...p, label: WAITING }));
+  const list: (Portal | HomeUse | { id: string; x: number; z: number; label: string })[] = [...HOME_PORTALS, ...HOME_USES].filter((p) => p.level === lv).map((p) => (ready || !HOME_WAITS.includes(p.id) ? p : { ...p, label: WAITING }));
+  // (the floor's light switch, docs/den-plan.md Phase 4)
+  if (lv !== 'roof') list.push({ id: 'home:lights', level: lv, x: LIGHT_SWITCH.x - HOME_SWITCH_OUT, z: LIGHT_SWITCH.z, label: homeLights[lv] ? 'Lights off' : 'Lights on' });
   return ready || lv !== 'room' ? list : [...list, { id: 'home:stairs', ...STAIR_FOOT, label: WAITING }];
+}
+
+/* ---------- Sitting and the lights (docs/den-plan.md Phase 4) ---------- */
+
+/** A seat in the house: `ry` the way the sitter faces (0 south), his hips `h` over its floor, `back` as `SOFA_SEAT`'s; `stand`, where he rises onto beside it (a chair at a desk) */
+export interface HomeSeat {
+  id: string;
+  level: 'room' | 'up' | 'base';
+  x: number;
+  z: number;
+  ry: number;
+  h: number;
+  back?: number;
+  stand?: { x: number; z: number };
+}
+let seats: HomeSeat[] | null = null;
+/**
+ * The seats he sits on (the owner's call, 2026-12-01: the main ones): the lounge's sofa (`SOFA_SEAT`, where he woke
+ * before), the armchair under the front window (facing the room), the bed's side (on the window's side near its foot,
+ * facing the window) and the office's chair (at its desk, risen from beside it, as the den's). As moments.ts takes them
+ * (`seatMark()`, or `chairMark()` with `stand`); from the rooms' lists, so none until they're in
+ */
+export function homeSeats(): readonly HomeSeat[] {
+  if (!roomsIn) return [];
+  if (seats) return seats;
+  const of = (lv: 'room' | 'up', k: string) => rooms[lv].find((f) => f.kind === k)?.rect;
+  const out: HomeSeat[] = [{ id: 'sofa', level: 'room', ...SOFA_SEAT }];
+  const a = of('room', 'armchair');
+  // (his hips toward the seat's front, as on the sofa, its cushion's top 0.24 over the floor: he stands up clear of it)
+  if (a) out.push({ id: 'armchair', level: 'room', x: (a[0] + a[2]) / 2, z: a[3] - 0.16, ry: 0, h: 0.31, back: 0 });
+  const b = of('up', 'bed');
+  // (on the mattress's edge, its top 0.3 over the floor, toward the foot and clear of the bedside)
+  if (b) out.push({ id: 'bed', level: 'up', x: b[2] - 0.42, z: b[1] + 0.2, ry: Math.PI, h: 0.37, back: 0 });
+  const c = DESK_CHAIR_RECT;
+  out.push({ id: 'office', level: 'up', x: (c[0] + c[2]) / 2, z: (c[1] + c[3]) / 2, ry: 0, h: 0.32, stand: { x: c[2] + 0.27, z: (c[1] + c[3]) / 2 } });
+  return (seats = out);
+}
+
+/** Each floor's lights, on or off (on as the city starts); its switch by the stairs turns them (home3d.ts draws its lamps, ceiling lights and the coves' wash by this) */
+export const homeLights: Record<'base' | 'room' | 'up', boolean> = { base: true, room: true, up: true };
+/**
+ * The switch, the same place on each floor (home3d.ts draws its plate): on the east wall south of the stair's well,
+ * `y` over the floor; between the stair's foot and the side door, upstairs on the landing, down in the den between
+ * its steps' foot and the bench. Its prompt `HOME_SWITCH_OUT` in front of it
+ */
+export const LIGHT_SWITCH = { x: rx1, z: rz0 + 3.2, y: 0.5 };
+const HOME_SWITCH_OUT = 0.35;
+/** Turn the lights of the floor someone `y` high is on: whether they're on now (null up on the roof, which has none) */
+export function toggleHomeLights(y: number): boolean | null {
+  const lv = homeLevel(y);
+  if (lv === 'roof') return null;
+  return (homeLights[lv] = !homeLights[lv]);
 }
 
 /** Pools of light at night (docs/ends-far-west-plan.md Phase 5): on Gate Lane under each of the gates' lamps, in the

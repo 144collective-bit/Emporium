@@ -54,5 +54,21 @@ lines and coloured notes, no writing. Nothing threatening.
    lamps and coves carry the rooms. Shots: `docs/interior-shots/den-3-light.png` (the lounge by day, then the lounge,
    kitchen, bedroom, office and landing at night).
 4. **Sitting and using things.** Sit on the chairs, stools, the bed and the armchair; the tellies on; lamps switched.
+   The owner's answers (2026-12-01): the main seats only (the lounge's sofa, the armchair, the bed and the office's
+   chair); the tellies always on; a light switch per floor by the stairs.
+   *Built, waiting for the owner's sign-off:* **sitting**: home.ts `homeSeats()` (from the rooms' lists: the sofa as
+   `SOFA_SEAT`, the armchair facing the room, the bed's side near its foot facing the window, the office's chair at
+   its desk, risen from beside it as the den's), each a moments.ts `seatMark()` or `chairMark()`; walk.ts's Sit prompt
+   takes the nearest on his floor (`nearestHomeSeat()`), over the house's own prompts when it's the nearer (the
+   office's chair by the desk's). **The tellies** (home3d.ts `homeTellies()`): the lounge's, the bedroom's and the
+   den's, always on, one made-up cartoon (a round little character hopping as hills slide by under a sunset: no words,
+   logos or numbers) from one baked sheet of 16 frames stepped through by the texture's offset, nothing painted as it
+   plays; one mesh, a draw call, only inside the house; under reduced motion its first frame held. **The switches**
+   (home.ts `LIGHT_SWITCH`, `homeLights`, `toggleHomeLights()`; the prompt `home:lights`, "Lights off" or "Lights on",
+   in `homePlaces()`): the same place on each floor, the east wall south of the stair's well; drawn by home3d.ts
+   `lightSwitches()`. Each floor's lamps, ceiling lights, pendants, picture lights and the stair's strips are one
+   material (`LAMP`), and the pools and coves (`homeGlow()`, the den's in `denPosters()`) flag theirs (`lampFlag()`);
+   `byFloor()` tells the floors apart by height and dims the ones switched off (a dull bulb, no pool). The fire, the
+   candles, the screens, the racks' lights and the bench's magnifier stay lit.
 
 Each with the owner's sign-off.

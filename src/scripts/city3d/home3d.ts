@@ -46,7 +46,7 @@ import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './
 import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
   BASE_CEIL, BASE_Y, DEN_CHAIR_SEAT, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_THINGS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
-  HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
+  HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION, LIGHT_SWITCH, homeLights,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
 import { curtains } from './spawn';
@@ -1354,6 +1354,55 @@ function paint(hex: string, k = 1) {
   if (!m) shades.set(key, (m = neon(new THREE.Color(hex).multiplyScalar(k), DAY, NIGHT)));
   return m;
 }
+/*
+ * The lights by floor (docs/den-plan.md Phase 4): each floor's switch by the stairs (home.ts `homeLights`) turns its
+ * lamps, ceiling lights and the coves' wash off or on. They're told apart by height (the den's under the room's
+ * floor, the room's under the upstairs' floor), so one material does every floor's and one uniform says which are on,
+ * read as each frame is drawn
+ */
+const FLOORS_ON = new THREE.Vector3(1, 1, 1);
+const FLOORS_U = {
+  get value() {
+    return FLOORS_ON.set(+homeLights.base, +homeLights.room, +homeLights.up);
+  },
+};
+/**
+ * A material `m` darkened on the floors whose lights are off: its colour there becomes `off` (GLSL, of `c`, the colour
+ * lit). `perVertex`: only where its geometry's `homeLamp` attribute is 1 (`lampFlag()`: the pools of light from lamps,
+ * not the screens', the racks' or the fire's in the same mesh)
+ */
+function byFloor<M extends THREE.Material>(m: M, key: string, off: string, perVertex = false): M {
+  const [cutBase, cutUp] = [(S - 0.06).toFixed(3), (S + UP_Y - 0.06).toFixed(3)];
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.homeFloors = FLOORS_U as unknown as THREE.IUniform;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying float vHomeY;\nvarying float vHomeLamp;${perVertex ? '\nattribute float homeLamp;' : ''}`)
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>\n  vHomeLamp = ${perVertex ? 'homeLamp' : '1.0'};\n#ifdef USE_INSTANCING\n  vHomeY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;\n#else\n  vHomeY = (modelMatrix * vec4(transformed, 1.0)).y;\n#endif`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 homeFloors;\nvarying float vHomeY;\nvarying float vHomeLamp;')
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>\n  float homeOn = mix(1.0, vHomeY < ${cutBase} ? homeFloors.x : vHomeY < ${cutUp} ? homeFloors.y : homeFloors.z, vHomeLamp);\n  vec3 c = gl_FragColor.rgb;\n  gl_FragColor.rgb = ${off};`,
+      );
+  };
+  m.customProgramCacheKey = () => `home-floors:${key}`;
+  return m;
+}
+/**
+ * The house's lamps' warm glow (the ceiling lights, the pendants, the lamps' bulbs, the picture lights, the stair's
+ * strips): as the lights' own neon (`glow()`), switched by floor; off, a dull bulb. Its own material, so a Batch draws
+ * it apart from its other neon: a draw call more where the lamps are
+ */
+/** Flag a pool of light's geometry as a lamp's (1) or not (0), for `byFloor()`'s `perVertex` */
+function lampFlag(g: THREE.BufferGeometry, lamp: boolean) {
+  g.setAttribute('homeLamp', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(lamp ? 1 : 0), 1));
+  return g;
+}
+const LAMP = siteMat('home-lamp', byFloor(lit(new THREE.MeshBasicMaterial({ color: PAL.warm }), 0.6, 2.4), 'lamp', 'mix(vec3(0.22, 0.2, 0.17), c, homeOn)'));
+
 /** A plane w by h turned to face the way (`rx`, `ry`) turn it, its middle at x, y, z */
 function sheet(b: Batch, w: number, h: number, rx: number, ry: number, x: number, y: number, z: number, m: THREE.Material) {
   const g = new THREE.PlaneGeometry(w, h).rotateX(rx).rotateY(ry);
@@ -1444,7 +1493,7 @@ function inside(into: THREE.Object3D, low: boolean) {
     // The lounge's and the hall's ceiling lights, flat discs (a round one hung in front of the trophy wall's top shelf
     // and read as a trophy; the kitchen's is the pendant over the island), the rug under the coffee table (the
     // skirting and the rest of the finish: `finish()`)
-    for (const [lx, lz] of [[x0 + 1.9, z0 + 2.5], [dx + 1.2, cz]]) b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 12).translate(lx, top - 0.016, lz), glow(PAL.warm));
+    for (const [lx, lz] of [[x0 + 1.9, z0 + 2.5], [dx + 1.2, cz]]) b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 12).translate(lx, top - 0.016, lz), LAMP);
     // (the rug under the coffee table, a border round its field, from the media wall's foot to the sofa's front)
     const t = FURNITURE.find((f) => f.kind === 'table')!.rect;
     const so = FURNITURE.find((f) => f.kind === 'sofa')!.rect;
@@ -1471,6 +1520,7 @@ function inside(into: THREE.Object3D, low: boolean) {
   // Upstairs and below (Phases 3 and 4), in the same batch: the house's insides cost the room's draw calls only
   upstairs(b, low);
   basement(b, low);
+  lightSwitches(b, low);
   // The turned stair up to the landing (docs/house-plan.md Phase 2)
   stair(b, low);
   // What a well-built house has, every floor (docs/house-plan.md Phase 5)
@@ -1719,7 +1769,7 @@ function art(b: Batch, x: number, z: number, nx: number, nz: number, w: number, 
   // The picture light: its mount, a bar along the top, its strip glowing down the piece
   icube(b, at(-0.02, 0.02, 0.004, 0.06), y1 + 0.01, y1 + 0.04, BRASS);
   icube(b, at(-w * 0.32, w * 0.32, 0.05, 0.085), y1 + 0.03, y1 + 0.052, BRASS);
-  cube(b, at(-w * 0.3, w * 0.3, 0.055, 0.08), y1 + 0.026, y1 + 0.03, glow(PAL.warm));
+  cube(b, at(-w * 0.3, w * 0.3, 0.055, 0.08), y1 + 0.026, y1 + 0.03, LAMP);
 }
 
 /**
@@ -1735,7 +1785,7 @@ function sconce(b: Batch, x: number, z: number, nx: number, nz: number, y: numbe
   const g = new THREE.CylinderGeometry(0.03, 0.03, 0.09, low ? 6 : 10, 1, true);
   g.deleteAttribute('uv');
   b.add(g.translate(cx, y, cz), paint(BRASS));
-  for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.026, 0.026, 0.003, low ? 6 : 10).translate(cx, y + s * 0.046, cz), glow(PAL.warm));
+  for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.026, 0.026, 0.003, low ? 6 : 10).translate(cx, y + s * 0.046, cz), LAMP);
 }
 
 /** The lounge's and kitchen's finer colours (docs/house-detail-plan.md Phase 2) */
@@ -1810,7 +1860,7 @@ function deskLamp(b: Batch, x: number, z: number, y: number, low: boolean) {
   shade.deleteAttribute('uv');
   b.add(shade.clone().translate(h.x, h.y - 0.05, h.z), paint(BRASS));
   b.add(shade.scale(-1, 1, 1).translate(h.x, h.y - 0.05, h.z), paint(BRASS, 0.7));
-  b.add(new THREE.SphereGeometry(0.016, 6, 4).translate(h.x, h.y - 0.075, h.z), glow(PAL.warm));
+  b.add(new THREE.SphereGeometry(0.016, 6, 4).translate(h.x, h.y - 0.075, h.z), LAMP);
 }
 
 /** His books' spines (made up: plain colours, no titles) */
@@ -2200,7 +2250,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     b.add(shade.clone().translate(mx, S + h + 0.2, lz), paint(CREAM));
     b.add(shade.scale(-1, 1, 1).translate(mx, S + h + 0.2, lz), paint(CREAM, 0.8));
     b.detail(() => {
-      b.add(new THREE.SphereGeometry(0.02, 6, 4).translate(mx, S + h + 0.175, lz), glow(PAL.warm));
+      b.add(new THREE.SphereGeometry(0.02, 6, 4).translate(mx, S + h + 0.175, lz), LAMP);
       if (!low) drum(b, mx + 0.06, mz + 0.07, 0.03, 0.03, S + h, S + h + 0.006, COGNAC, 10);
     });
   } else if (kind === 'basket') {
@@ -2223,7 +2273,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     const pts = [V(mx, S + 0.05, mz), V(mx, S + 0.7, mz), V(mx + 0.12, S + 0.98, mz + 0.2), V(mx + 0.35, S + h, mz + 0.58), V(end.x, S + h - 0.04, end.z), end];
     for (let k = 0; k < pts.length - 1; k++) rod(b, pts[k], pts[k + 1], 0.012, paint(BRASS));
     drum(b, end.x, end.z, 0.03, 0.14, end.y - 0.12, end.y, BRASS, 12);
-    b.detail(() => b.add(new THREE.SphereGeometry(0.04, 6, 4).translate(end.x, end.y - 0.12, end.z), glow(PAL.warm)));
+    b.detail(() => b.add(new THREE.SphereGeometry(0.04, 6, 4).translate(end.x, end.y - 0.12, end.z), LAMP));
   } else if (kind === 'plant') potted(b, rect, h >= 0.9 ? ON : y, h, low);
   else if (kind === 'console') {
     // The hall's console at the stair's foot (docs/house-plan.md Phase 5), slim against the east wall: a walnut top,
@@ -2398,7 +2448,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       }
       // (the extractor's filter and two warm lights under it)
       sheet(b, 0.58, z1 - z0 - 0.3, Math.PI / 2, 0, hx, S + 0.899, (z0 + 0.25 + z1 + 0.02) / 2, paint('#3a3942'));
-      for (const dx of [-0.2, 0.2]) b.add(new THREE.CircleGeometry(0.02, 8).rotateX(Math.PI / 2).translate(hx + dx, S + 0.894, mz + 0.05), glow(PAL.warm));
+      for (const dx of [-0.2, 0.2]) b.add(new THREE.CircleGeometry(0.02, 8).rotateX(Math.PI / 2).translate(hx + dx, S + 0.894, mz + 0.05), LAMP);
       b.add(new THREE.BoxGeometry(x1 - x0 - 0.3, 0.012, 0.012).translate(mx, S + h - 0.062, z0 + 0.175), BACKLIGHT);
       drum(b, x0 + 0.4, mz, 0.1, 0.06, S + h, S + h + 0.06, CREAM);
       // (at the island's far end, a brass tray of bottles and two glasses)
@@ -2427,7 +2477,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       for (const px of [x0 + 0.35, x0 + 0.85]) {
         rod(b, V(px, S + CEIL - 0.006, mz), V(px, S + 0.98, mz), 0.005, paint(INK));
         drum(b, px, mz, 0.03, 0.11, S + 0.88, S + 0.98, BRASS, 10);
-        b.add(new THREE.SphereGeometry(0.035, 6, 4).translate(px, S + 0.88, mz), glow(PAL.warm));
+        b.add(new THREE.SphereGeometry(0.035, 6, 4).translate(px, S + 0.88, mz), LAMP);
       }
     });
   } else if (kind === 'stools') {
@@ -2462,7 +2512,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
       rod(b, V(mx, S + CEIL - 0.006, mz), V(mx, S + 0.95, mz), 0.005, paint(INK));
       drum(b, mx, mz, 0.04, 0.2, S + 0.86, S + 0.95, INK, 12);
       icube(b, [mx - 0.2, mz - 0.006, mx + 0.2, mz + 0.006], S + 0.855, S + 0.86, BRASS);
-      b.add(new THREE.SphereGeometry(0.04, 6, 4).translate(mx, S + 0.85, mz), glow(PAL.warm));
+      b.add(new THREE.SphereGeometry(0.04, 6, 4).translate(mx, S + 0.85, mz), LAMP);
     });
   } else if (kind === 'chair') {
     // A dining chair, its back to the table's edge away from it: cognac leather seat and back on black legs
@@ -2591,7 +2641,7 @@ function media(b: Batch, [x0, z0, x1, z1]: Rect, low: boolean) {
   });
   // The downlights over it, washing the wall: one over each niche, two over the panel
   b.detail(() => {
-    for (const z of [z0 + N / 2, mz - 0.55, mz + 0.55, z1 - N / 2]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 8).translate(f + 0.2, S + CEIL - 0.012, z), glow(PAL.warm));
+    for (const z of [z0 + N / 2, mz - 0.55, mz + 0.55, z1 - N / 2]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 8).translate(f + 0.2, S + CEIL - 0.012, z), LAMP);
   });
 }
 
@@ -2675,6 +2725,19 @@ function glassRail(b: Batch, x: number, z0: number, z1: number, yb0: number, yb1
  * balustrade over it, and at its back the den's door under its high end. Over the well the room's ceiling is open:
  * the floor's edge round it, the walls on up to the landing's
  */
+/**
+ * The light switches (docs/den-plan.md Phase 4, home.ts `LIGHT_SWITCH`): one on each floor, on the east wall by the
+ * stairs; a brass plate with a cream rocker in the house, a steel box with a black one in the den
+ */
+function lightSwitches(b: Batch, low: boolean) {
+  const { x, z, y } = LIGHT_SWITCH;
+  const f = x - 0.006;
+  for (const [fy, plate, rocker] of [[S, BRASS, CREAM], [S + UP_Y, BRASS, CREAM], [S + BASE_Y, DEN_PIPE, INK]] as [number, string, string][]) {
+    icube(b, [f - 0.012, z - 0.035, f, z + 0.035], fy + y - 0.045, fy + y + 0.045, plate);
+    if (!low) icube(b, [f - 0.02, z - 0.012, f - 0.012, z + 0.012], fy + y - 0.022, fy + y + 0.022, rocker);
+  }
+}
+
 function stair(b: Batch, low: boolean) {
   const { well, a, half, b: f, spine, steps: n, window: win } = STAIR;
   const [x0, z0, x1, z1] = well;
@@ -2698,9 +2761,9 @@ function stair(b: Batch, low: boolean) {
     for (let k = 1; k < n; k++) {
       const yb = S + k * r - TREAD - 0.003;
       const za = a[3] - (k - 1) * t + 0.02 - 0.035;
-      b.add(new THREE.BoxGeometry(a[2] - a[0] - 0.14, 0.006, 0.014).translate((a[0] + a[2]) / 2, yb, za), glow(PAL.warm));
+      b.add(new THREE.BoxGeometry(a[2] - a[0] - 0.14, 0.006, 0.014).translate((a[0] + a[2]) / 2, yb, za), LAMP);
       const zb = f[1] + (k - 1) * t - 0.02 + 0.035;
-      b.add(new THREE.BoxGeometry(f[2] - f[0] - 0.14, 0.006, 0.014).translate((f[0] + f[2]) / 2, H + yb, zb), glow(PAL.warm));
+      b.add(new THREE.BoxGeometry(f[2] - f[0] - 0.14, 0.006, 0.014).translate((f[0] + f[2]) / 2, H + yb, zb), LAMP);
     }
   });
   // (the half landing's deck, its edge over the first flight; the landing's nosing at the second's head)
@@ -2893,7 +2956,7 @@ function upStair(b: Batch, fy: number, low: boolean) {
   icube(b, [ha0, hc1 - 0.01, ha1, hc1], S + UP_CEIL - 0.012, roof, WALLS_IN);
   icube(b, [ha0, hc0, ha0 + 0.01, hc1], S + UP_CEIL - 0.012, roof, WALLS_IN);
   icube(b, [ha1 - 0.01, hc0, ha1, hc1], S + UP_CEIL - 0.012, roof, WALLS_IN);
-  if (!low) b.detail(() => b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12).translate((STAIR.b[0] + STAIR.b[2]) / 2, S + UP_CEIL - 0.016, z0 + 0.5), glow(PAL.warm)));
+  if (!low) b.detail(() => b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12).translate((STAIR.b[0] + STAIR.b[2]) / 2, S + UP_CEIL - 0.016, z0 + 0.5), LAMP));
 }
 
 /* ---------- Upstairs (docs/compound-plan.md Phase 3) ---------- */
@@ -2983,7 +3046,7 @@ function upstairs(b: Batch, low: boolean) {
   b.detail(() => {
     // Ceiling lights, flat discs: the bedroom's, the dressing room's, the office's, the landing's, the bathroom's
     const lights: [number, number][] = [[x0 + 1.6, z0 + 1.65], [DRESS_X + 2.1, z0 + 1.75], [x0 + 3.4, z1 - 1.7], [x1 - 1.3, z0 + 3.8], [x1 - 1.3, z1 - 0.7]];
-    for (const [lx, lz] of lights) b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 12).translate(lx, top - 0.01, lz), glow(PAL.warm));
+    for (const [lx, lz] of lights) b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 12).translate(lx, top - 0.01, lz), LAMP);
     // The rug under the bed, a border round its field
     const bed = UPSTAIRS.find((u) => u.kind === 'bed')!.rect;
     iflat(b, [bed[0] + 0.5, bed[1] - 0.45, bed[2] + 0.55, bed[3] + 0.45], fy + G + 0.006, RUG_EDGE);
@@ -3044,7 +3107,7 @@ function upFurnish(b: Batch, { kind, rect, h }: UpThing, fy: number, low: boolea
     const cone = new THREE.CylinderGeometry(0.022, 0.05, 0.07, low ? 6 : 10, 1, true);
     cone.deleteAttribute('uv');
     b.add(cone.translate(lx, ly - 0.035, mz), paint(BRASS));
-    b.add(new THREE.CylinderGeometry(0.044, 0.044, 0.004, low ? 6 : 10).translate(lx, ly - 0.066, mz), glow(PAL.warm));
+    b.add(new THREE.CylinderGeometry(0.044, 0.044, 0.004, low ? 6 : 10).translate(lx, ly - 0.066, mz), LAMP);
     b.detail(() => {
       icube(b, [x1, z0 + 0.04, x1 + 0.006, z1 - 0.04], fy + 0.13, fy + 0.14, WOOD_DARK);
       icube(b, [x1 + 0.006, mz - 0.03, x1 + 0.016, mz + 0.03], fy + 0.17, fy + 0.18, BRASS);
@@ -3443,7 +3506,7 @@ function basement(b: Batch, low: boolean) {
     // A bare bulb on its flex, a small brass holder
     rod(b, V(bl.x, top, bl.z), V(bl.x, bl.y + 0.05, bl.z), 0.004, paint(INK));
     drum(b, bl.x, bl.z, 0.016, 0.016, bl.y + 0.02, bl.y + 0.055, BRASS, 6);
-    b.add(new THREE.SphereGeometry(0.03, low ? 6 : 8, low ? 4 : 6).scale(1, 1.25, 1).translate(bl.x, bl.y, bl.z), glow(BULB));
+    b.add(new THREE.SphereGeometry(0.03, low ? 6 : 8, low ? 4 : 6).scale(1, 1.25, 1).translate(bl.x, bl.y, bl.z), LAMP);
   }
   b.detail(() => {
     // The joists across the ceiling (east to west, the well's open between them), a grey duct along the west side, a
@@ -3588,7 +3651,7 @@ function denFurnish(b: Batch, { kind, rect, h }: BaseThing, fy: number, low: boo
     rod(b, V(lx, fy + h + 0.015, lz), V(lx + 0.04, fy + h + 0.3, lz - 0.08), 0.007, paint(INK));
     rod(b, V(lx + 0.04, fy + h + 0.3, lz - 0.08), V(lx + 0.18, fy + h + 0.25, lz - 0.3), 0.007, paint(INK));
     drum(b, lx + 0.18, lz - 0.3, 0.025, 0.055, fy + h + 0.17, fy + h + 0.25, INK, 8);
-    b.add(new THREE.SphereGeometry(0.022, 6, 4).translate(lx + 0.18, fy + h + 0.18, lz - 0.3), glow(BULB));
+    b.add(new THREE.SphereGeometry(0.022, 6, 4).translate(lx + 0.18, fy + h + 0.18, lz - 0.3), LAMP);
     b.detail(() => {
       for (const dx of [-0.45, 0.25]) keyboard(b, mx + dx, z0 + 0.15, fy + h, 0.4, 0.1, low);
       icube(b, [mx + 0.5, z0 + 0.08, mx + 0.68, z0 + 0.24], fy + h, fy + h + 0.003, '#1d1c22');
@@ -3832,6 +3895,150 @@ export function denCharts(scene: THREE.Scene, tick: ((f: Tick) => void) | undefi
   tick?.(({ dt }) => {
     const e = CROWD_VIEW.eye;
     if (!still && e.y < S && e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1) tex.offset.x = (tex.offset.x + dt * 0.004) % 1;
+  });
+}
+
+/* ---------- The tellies (docs/den-plan.md Phase 4) ---------- */
+
+/** The cartoon's frames: a 2 by 8 sheet, each frame 32:9 (the den's wide telly takes all of it, the others its middle) */
+const TV_COLS = 2;
+const TV_ROWS = 8;
+const TV_FPS = 6;
+/** One frame of the cartoon, `t` 0 to 1 round its loop: a round little character hopping on the spot as hills slide by under a sunset, made up (no words, no logos, no numbers) */
+function tvFrame(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  const TAU = Math.PI * 2;
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#2a1650');
+  sky.addColorStop(0.55, '#b8456c');
+  sky.addColorStop(1, '#ffb066');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+  const lw = Math.max(1.5, h / 50);
+  c.lineWidth = lw;
+  c.strokeStyle = PAL.ink;
+  // (the sun low behind the hills, a little right of the middle)
+  c.fillStyle = PAL.warm;
+  c.beginPath();
+  c.arc(w * 0.6, h * 0.52, h * 0.2, 0, TAU);
+  c.fill();
+  c.stroke();
+  // (clouds drifting, once across the frame a loop: drawn at x and a frame's width back, so the loop has no seam)
+  c.fillStyle = '#f2d6e6';
+  for (const [k, cy, r] of [[0.1, 0.2, 0.06], [0.45, 0.14, 0.05], [0.75, 0.26, 0.07]] as [number, number, number][]) {
+    const cx = (((k + t) % 1) + 1) % 1;
+    for (const dx of [0, -1]) {
+      const x = (cx + dx) * w;
+      c.beginPath();
+      for (const [ox, oy, s] of [[0, 0, 1], [0.9, 0.25, 0.8], [-0.9, 0.25, 0.75]]) c.arc(x + ox * r * h * 1.6, cy * h + oy * r * h, r * h * s, 0, TAU);
+      c.fill();
+    }
+  }
+  // (two rows of hills sliding by, a whole number of humps a frame's width, the near row twice as fast)
+  const hills = (base: number, amp: number, humps: number, speed: number, fill: string) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(0, h);
+    for (let i = 0; i <= 64; i++) {
+      const u = i / 64;
+      c.lineTo(u * w, h * (base - amp * (0.5 + 0.5 * Math.sin(TAU * (humps * u + speed * t)))));
+    }
+    c.lineTo(w, h);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  };
+  hills(0.66, 0.14, 3, 1, '#4a2f7a');
+  hills(0.86, 0.1, 5, 2, '#1f7a5a');
+  // (the character in the middle: four hops a loop, squashed as he lands, his shadow under him)
+  const p = (t * 4) % 1;
+  const lift = Math.sin(Math.PI * p);
+  const land = Math.max(0, 1 - Math.min(p, 1 - p) * 8);
+  const [cx, gy, r] = [w * 0.5, h * 0.84, h * 0.13];
+  c.fillStyle = 'rgba(5,5,10,0.35)';
+  c.beginPath();
+  c.ellipse(cx, gy, r * (1.1 - lift * 0.4), r * 0.25, 0, 0, TAU);
+  c.fill();
+  const [sx, sy] = [1 + land * 0.22, 1 - land * 0.2];
+  const cy = gy - r * sy - lift * h * 0.24;
+  c.fillStyle = PAL.cyan;
+  c.beginPath();
+  c.ellipse(cx, cy, r * sx, r * sy, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+  for (const ex of [-0.38, 0.38]) {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(cx + ex * r, cy - r * 0.15, r * 0.24, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = PAL.ink;
+    c.beginPath();
+    c.arc(cx + ex * r + r * 0.06, cy - r * 0.12 - lift * r * 0.08, r * 0.1, 0, TAU);
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(cx, cy + r * 0.25, r * 0.22, 0.15 * Math.PI, 0.85 * Math.PI);
+  c.stroke();
+}
+/** The tellies' screens: the lounge's on the media wall, the bedroom's facing the bed, the den's wide one on its front wall (x, y, z, w, h, the way each faces, `wide` taking the frame's whole width) */
+function tvScreens() {
+  const media = FURNITURE.find((f) => f.kind === 'media')!.rect;
+  const bed = UPSTAIRS.find((u) => u.kind === 'tv')!.rect;
+  const den = BASEMENT.find((u) => u.kind === 'tv')!.rect;
+  const [uf, bf] = [S + UP_Y, S + BASE_Y];
+  return [
+    // (each a few millimetres in front of its dark glass)
+    { x: media[2] + 0.037, y: S + 0.73, z: (media[1] + media[3]) / 2, w: 1.22, h: 0.69, ry: Math.PI / 2, wide: false },
+    { x: bed[0] - 0.007, y: uf + 0.6, z: (bed[1] + bed[3]) / 2, w: 0.96, h: 0.54, ry: -Math.PI / 2, wide: false },
+    { x: (den[0] + den[2]) / 2, y: bf + 0.615, z: den[3] + 0.005, w: 1.94, h: 0.52, ry: 0, wide: true },
+  ];
+}
+/**
+ * The tellies, always on (the owner's call, 2026-12-01): the cartoon on all three, from one baked sheet of its frames,
+ * stepped through by the texture's offset (nothing painted as it plays); one mesh, shown only while the camera's inside
+ * the house; under reduced motion, its first frame held
+ */
+export function homeTellies(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: boolean) {
+  const [fw, fh] = low ? [192, 54] : [384, 108];
+  const tex = canvasTex(fw * TV_COLS, fh * TV_ROWS, (c) => {
+    for (let k = 0; k < TV_COLS * TV_ROWS; k++) {
+      c.save();
+      c.translate((k % TV_COLS) * fw, Math.floor(k / TV_COLS) * fh);
+      c.beginPath();
+      c.rect(0, 0, fw, fh);
+      c.clip();
+      tvFrame(c, fw, fh, k / (TV_COLS * TV_ROWS));
+      c.restore();
+    }
+  });
+  const parts = tvScreens().map((sc) => {
+    const g = new THREE.PlaneGeometry(sc.w, sc.h).rotateY(sc.ry);
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    // (the first frame's cell, the top left: the 16:9 screens its middle half)
+    const [u0, u1] = sc.wide ? [0.01, 0.99] : [0.25, 0.75];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + uv.getX(i) * (u1 - u0)) / TV_COLS, 1 - (1 - uv.getY(i)) / TV_ROWS - (uv.getY(i) > 0.5 ? 0.002 : -0.002));
+    return g.translate(sc.x, sc.y, sc.z);
+  });
+  const mesh = new THREE.InstancedMesh(mergeGeometries(parts, false)!, new THREE.MeshBasicMaterial({ map: tex, color: '#d6d6d6' }), 1);
+  mesh.setMatrixAt(0, new THREE.Matrix4());
+  mesh.frustumCulled = false;
+  mesh.name = 'home-tellies';
+  const [hx0, hz0, hx1, hz1] = HOME.house;
+  const m = new THREE.Vector3();
+  mesh.onBeforeRender = (_r, _s, cam) => {
+    m.setFromMatrixPosition(cam.matrixWorld);
+    mesh.count = m.y > S + BASE_Y && m.y < S + UP_CEIL && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
+  };
+  scene.add(mesh);
+  const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) return;
+  let clock = 0;
+  tick?.(({ dt }) => {
+    const e = CROWD_VIEW.eye;
+    if (!(e.x > hx0 && e.x < hx1 && e.z > hz0 && e.z < hz1)) return;
+    clock += dt;
+    const k = Math.floor(clock * TV_FPS) % (TV_COLS * TV_ROWS);
+    tex.offset.set((k % TV_COLS) / TV_COLS, -Math.floor(k / TV_COLS) / TV_ROWS);
   });
 }
 
@@ -4384,7 +4591,8 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
     const g = rot(new THREE.PlaneGeometry(w, d)).translate(at.x, at.y, at.z);
     const c3 = new THREE.Color(col);
     g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [c3.r, c3.g, c3.b]).flat(), 3));
-    return g;
+    // (the bulbs', the bench's and the desk lamp's on the den's switch, docs/den-plan.md Phase 4; the screens' and the racks' always)
+    return lampFlag(g, col === POOL_WARM);
   };
   const floor = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
   const pools: THREE.BufferGeometry[] = [];
@@ -4400,11 +4608,12 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
   const [cx0, cz0] = [rx0, BASEMENT.find((u) => u.kind === 'rack')!.rect[1]];
   pools.push(pool(1.6, 1.6, V(cx0 + 0.9, fy + 0.02, (cz0 + rz1) / 2), floor, POOL_RACK));
   const bench = BASEMENT.find((u) => u.kind === 'bench')!.rect;
-  pools.push(pool(1.2, 1.2, V(bench[0] - 0.1, fy + 0.02, bench[3] - 0.65), floor, POOL_WARM));
+  // (the magnifier's stays lit with its ring: the bench's own lamp, not the den's lights)
+  pools.push(lampFlag(pool(1.2, 1.2, V(bench[0] - 0.1, fy + 0.02, bench[3] - 0.65), floor, POOL_WARM), false));
   pools.push(pool(0.9, 0.9, V(desk[0] + 0.38, fy + 0.385, desk[3] - 0.45), floor, POOL_WARM));
   const glowMesh = new THREE.InstancedMesh(
     mergeGeometries(pools, false)!,
-    new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    byFloor(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 'den-pool', 'c * homeOn', true),
     1,
   );
   glowMesh.name = 'home-den-glow';
@@ -4446,7 +4655,8 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
     const g = rot(new THREE.PlaneGeometry(w, d)).translate(at.x, at.y, at.z);
     const c3 = new THREE.Color(col);
     g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [c3.r, c3.g, c3.b]).flat(), 3));
-    pools.push(g);
+    // (all but the fire's a lamp's: the switches leave the fire burning, docs/den-plan.md Phase 4)
+    pools.push(lampFlag(g, col !== POOL_FIRE));
   };
   const floor = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
   const ceil = (g: THREE.BufferGeometry) => g.rotateX(Math.PI / 2);
@@ -4560,7 +4770,7 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
   cove('e', uz0 + 0.1, BATH_Z - 0.1, uTop - 0.002);
   // (on the phone tier the bigger ones only)
   const geo = mergeGeometries(low ? pools.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).getSize(new THREE.Vector3()).length() > 1.2) : pools, false)!;
-  const mesh = new THREE.InstancedMesh(geo, lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 1);
+  const mesh = new THREE.InstancedMesh(geo, byFloor(lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 'pool', 'c * homeOn', true), 1);
   mesh.name = 'home-glow';
   mesh.renderOrder = 2;
   mesh.setMatrixAt(0, new THREE.Matrix4());

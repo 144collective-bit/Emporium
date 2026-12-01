@@ -19,7 +19,7 @@ import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { lengthOf, sliceLine } from './streetfaces';
 import { PLOT } from './endsfar';
-import { addCurtains, denCharts, denPosters, firepitFlames, homeGlow, homeWardrobe, houseLights, registerHome, trophyWall } from './home3d';
+import { addCurtains, denCharts, denPosters, firepitFlames, homeGlow, homeTellies, homeWardrobe, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
 import { registerTunnel } from './tunnel3d';
 import { registerCircus } from './circus3d';
@@ -349,6 +349,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   // The den's posters, project boards and pegboard, and its lights' glow (docs/den-plan.md Phase 1): shown only down there
   denPosters(scene, low);
   homeGlow(scene, low);
+  // The tellies in his lounge, bedroom and den, always on (docs/den-plan.md Phase 4): one cartoon, made up
+  homeTellies(scene, tick, low);
   // The firepit's flames in his garden (docs/garden-plan.md Phase 3): they move, so they're drawn here too, shown only when near
   firepitFlames(scene, tick, low);
   // The house's windows lit at night (docs/compound-plan.md Phase 6: its factory windows, slate glass by day)
