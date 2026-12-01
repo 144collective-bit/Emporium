@@ -868,4 +868,4 @@ session.)
   tries only the edges in the point's row, the distance searches cells ring by ring out from the point and stops
   once nothing further can be nearer. The same answers (214,280 points round the lake, a coarse grid 600 m out
   and points on and a hair either side of every shore point and edge's middle all hashed identical), 8.5 to 2.6 s
-  over them. CHECKS. Next: the street plan's own `distToStreet()` / `pointAt()` and the wardrobe.
+  over them. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street plan's own `distToStreet()` / `pointAt()` and the wardrobe.
