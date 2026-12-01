@@ -23,7 +23,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FONT_DISPLAY, canvasTex, fx, glowTex, neon, paintMat, sharedFor, toon } from './kit';
+import { bare, FONT_DISPLAY, canvasTex, fx, glowTex, neon, paintMat, sharedFor, toon } from './kit';
 import { lazy } from './lazy';
 import { FAR_PHONE, LOD_EYE } from './lod';
 import { isNear } from './tiles';
@@ -743,6 +743,8 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
   const near = new Array<boolean>(n).fill(true);
   const reach = Math.max(model.length, model.span) / 2;
   /** Every near part, and how many instances each has an aircraft (the surfaces and legs several) */
+  // (never inked, as the cars and the bikes: kit.ts BARE; what's lit stays FX)
+  bare(group);
   const nearParts: [THREE.InstancedMesh, number][] = [
     ...parts.map((x) => [x.im, 1] as [THREE.InstancedMesh, number]),
     ...spins.flatMap((sp) => [sp.blades, sp.blur].map((im) => [im, 1] as [THREE.InstancedMesh, number])),
@@ -785,7 +787,7 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
       if (FAR_PHONE.on && !far && !farLoading) {
         farLoading = true;
         void loadFar().then((m) => {
-          far = inst(m.farGeometry(model), m.farMaterial(), false);
+          far = bare(inst(m.farGeometry(model), m.farMaterial(), false));
           liveries.forEach((c, i) => far!.setColorAt(i, new THREE.Color(c)));
         });
       }
