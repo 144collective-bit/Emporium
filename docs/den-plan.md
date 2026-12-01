@@ -69,6 +69,9 @@ lines and coloured notes, no writing. Nothing threatening.
    `lightSwitches()`. Each floor's lamps, ceiling lights, pendants, picture lights and the stair's strips are one
    material (`LAMP`), and the pools and coves (`homeGlow()`, the den's in `denPosters()`) flag theirs (`lampFlag()`);
    `byFloor()` tells the floors apart by height and dims the ones switched off (a dull bulb, no pool). The fire, the
-   candles, the screens, the racks' lights and the bench's magnifier stay lit.
+   candles, the screens, the racks' lights and the bench's magnifier stay lit. The cost: the lamps' one batched mesh and
+   the tellies' one mesh, two draw calls more inside the house (the lamps' one also near the compound outside, the
+   tellies' none out there). Shots: `docs/interior-shots/den-4-using.png` (him sat on each seat, the three tellies, the
+   switch, the ground floor and the den with their lights on and off).
 
 Each with the owner's sign-off.
