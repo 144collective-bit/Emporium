@@ -16,7 +16,7 @@ unticked then (needing work, or not tried yet).
 | Plan | Where it stands |
 |---|---|
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides) to 15 to come |
-| [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
+| [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) in four steps, step 1 (the city's life after the title screen) built; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |

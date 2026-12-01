@@ -22,7 +22,7 @@ to load the rest of the needed assets." The owner's answers:
   door; the stall downtown is the second.
 
 **Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b has the owner's go
-(2026-12-01): next to build, then 4. Each phase with the owner's sign-off.
+(2026-12-01), in four steps (below): step 1 built, for the owner's look. Each phase with the owner's sign-off.
 
 ## Today, measured
 
@@ -152,6 +152,27 @@ What it says:
    blocks). The live settings' saving doesn't show here (they fail at once in this sandbox); on the live site it's up
    to 1.5 s when the backend is slow. The runs differ by more than the saving, so 3a is a small step; the boot's own
    5.3 s is 3b's.
+
+   **3b measured again** (2026-12-01, the same headless desktop on software graphics, each part of the boot timed):
+   from the page opening, the code in at 2.5 s; the fonts and art 2.5 s (Google Fonts can't be reached from the
+   sandbox, so that's the boot's own 2.5 s timeout, not what a visitor waits); then the whole city's ground 2.3 s, the
+   landmarks 2.2 s, the traffic and the crowd 1.0 s, the outskirts 0.25 s, the landmarks merged 0.3-0.5 s, the tiles
+   0.45 s and the shaders 0.1-0.4 s: the title screen ready at 13.0 s. Of the boot's 10.2 s, about 7.5 s build what the
+   room never shows. The owner's pick (2026-12-01): **four small steps**, one PR each, measured and smoke-tested, with
+   the owner's look between:
+
+   1. **The city's life after the title screen** (*built*, 2026-12-01): the traffic, the crowd, the boats, the steam,
+      the drones, the blimp and the birds (life.ts `lifeSteps()`) a part a frame once the title screen is up, each
+      part's meshes compiled as it's added; `?bench`, `?shots` and the texture bake build them in the boot as before.
+      `addTrafficBikes()` keeps the bikes' drawing if it comes first. Three runs each, alternated: the boot 10.2 to
+      9.1 s, the title screen ready 13.0 to 11.5 s; the same 55 vehicles (6 bikes), 1,674 people and 6 boats once
+      it's built. Every smoke scene passed.
+   2. **The ground built as you go**: the city's ground per tile as sites (world.ts `buildGround()`), not all of it
+      in the boot (about 2.3 s here).
+   3. **The landmarks drawn as you approach**: their pins, panels and pick boxes kept at the boot, their drawing
+      later (about 2.2 s here).
+   4. **In once the room's ready**: Single player lets you in once the room is, the rest of the boot behind the
+      walls, the doors waiting on it.
 4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the
    room's light by day and at night with the curtains, every width (320, 375, 768, 1024, 1440, phones on their
    side), the guide files (`menus.md`'s start menu, `endswood.md`'s home, `performance.md`'s start-up,
