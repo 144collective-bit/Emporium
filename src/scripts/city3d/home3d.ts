@@ -32,7 +32,7 @@
  * phones leave out the finest (the shelves, the rail's bars, the string lights).
  */
 import * as THREE from 'three';
-import { Batch, PAL, canvasTex, fx, glowMat, lit, moving, neon, rng, toon } from './kit';
+import { Batch, PAL, canvasTex, fx, glowMat, lit, moving, neon, rng, siteMat, toon } from './kit';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CROWD_VIEW } from './character';
 import type { Tick } from './world';
@@ -2626,6 +2626,43 @@ const xBand = (b: Batch, x: number, z0: number, z1: number, yb0: number, yb1: nu
 /** The handrails' height over the treads, the stringers' depth under them and over them */
 const RAIL_H = 0.45;
 const [STRING_DN, STRING_UP] = [0.16, 0.05];
+/** The stair's showpiece (docs/den-plan.md Phase 2): its treads' thickness, its glass (pale, see-through, both sides:
+ * one material, near only), the glints across it */
+const TREAD = 0.05;
+const STAIR_GLASS = siteMat('home-stair-glass', lit(toon('#cfe3ee', { transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }), 0.05, 0.3));
+const GLASS_GLINT = '#eef6fa';
+/** A pane of glass through p0..p3 (x, y, z each) */
+function pane(b: Batch, p: number[]) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.computeVertexNormals();
+  b.add(g, STAIR_GLASS);
+}
+/**
+ * A glass balustrade in the plane x = `x` from z0 to z1, its foot on a line from yb0 to yb1 (the stair's slope, or
+ * level), a brass rail along its top `RAIL_H` over the line: panes with a hair's gap between, a brass shoe along the
+ * foot, a clamp at each pane's foot, a glint or two across them
+ */
+function glassRail(b: Batch, x: number, z0: number, z1: number, yb0: number, yb1: number, low: boolean, panes = 2) {
+  const yAt = (z: number) => yb0 + ((yb1 - yb0) * (z - z0)) / (z1 - z0);
+  rod(b, V(x, yb0 + RAIL_H, z0), V(x, yb1 + RAIL_H, z1), 0.016, paint(BRASS));
+  b.detail(() => {
+    const gap = 0.012;
+    const w = (z1 - z0) / panes;
+    for (let k = 0; k < panes; k++) {
+      const [a, c] = [z0 + k * w + gap / 2, z0 + (k + 1) * w - gap / 2];
+      pane(b, [x, yAt(a) + 0.03, a, x, yAt(c) + 0.03, c, x, yAt(c) + RAIL_H - 0.02, c, x, yAt(a) + RAIL_H - 0.02, a]);
+      if (low) continue;
+      // (a clamp at its foot each end, brass; a glint across it)
+      for (const z of [a + 0.06, c - 0.06]) icube(b, [x - 0.012, z - 0.02, x + 0.012, z + 0.02], yAt(z) + 0.01, yAt(z) + 0.06, BRASS);
+      const zg = a + (c - a) * 0.3;
+      rod(b, V(x + 0.003, yAt(zg) + 0.08, zg), V(x + 0.003, yAt(zg) + RAIL_H - 0.08, zg + 0.16), 0.004, paint(GLASS_GLINT));
+    }
+    // (the brass shoe the panes stand in, along the foot)
+    xBand(b, x - 0.008, z0, z1, yb0, yb1, yb0 + 0.045, yb1 + 0.045, BRASS, 0.9);
+  });
+}
 
 /**
  * The turned stair in the stair hall (home.ts `STAIR`): walnut treads with a nosing over black risers, black steel
@@ -2644,25 +2681,33 @@ function stair(b: Batch, low: boolean) {
   const run = a[3] - a[1];
   const lineA = (z: number) => S + H * Math.min(1, Math.max(0, (a[3] - z) / run));
   const lineB = (z: number) => S + H * (1 + Math.min(1, Math.max(0, (z - f[1]) / run)));
-  // The treads, each a walnut board with its nosing over a black riser; the last riser of each flight is the
-  // landing's edge over it (the half landing's, the landing's upstairs)
-  for (let k = 1; k <= n; k++) {
-    const [ya, yb] = [S + (k - 1) * r, S + k * r];
+  // The treads (docs/den-plan.md Phase 2, the showpiece): thick walnut boards floating, each housed in the wall and
+  // the spine with nothing under it, open between them (no risers); a soft warm light under each one's nosing, on
+  // the tread below. The landings' edges are as thick
+  for (let k = 1; k < n; k++) {
+    const yb = S + k * r;
     const za = a[3] - (k - 1) * t;
-    if (k < n) icube(b, [a[0] + 0.004, za - t, a[2] - E, za + 0.02], yb - 0.035, yb, WOOD);
-    icube(b, [a[0] + 0.004, za, a[2] - E, za + 0.014], ya, yb - 0.035, INK);
+    icube(b, [a[0] + 0.004, za - t, a[2] - E, za + 0.02], yb - TREAD, yb, WOOD);
     const zb = f[1] + (k - 1) * t;
-    if (k < n) icube(b, [f[0] + 0.004, zb - 0.02, f[2] - 0.004, zb + t], H + yb - 0.035, H + yb, WOOD);
-    icube(b, [f[0] + 0.004, zb - 0.014, f[2] - 0.004, zb], H + ya, H + yb - 0.035, INK);
+    icube(b, [f[0] + 0.004, zb - 0.02, f[2] - 0.004, zb + t], H + yb - TREAD, H + yb, WOOD);
   }
-  // (the half landing's deck, its nosing over the first flight's last riser; the landing's nosing at the second's head)
+  b.detail(() => {
+    for (let k = 1; k < n; k++) {
+      const yb = S + k * r - TREAD - 0.003;
+      const za = a[3] - (k - 1) * t + 0.02 - 0.035;
+      b.add(new THREE.BoxGeometry(a[2] - a[0] - 0.14, 0.006, 0.014).translate((a[0] + a[2]) / 2, yb, za), glow(PAL.warm));
+      const zb = f[1] + (k - 1) * t - 0.02 + 0.035;
+      b.add(new THREE.BoxGeometry(f[2] - f[0] - 0.14, 0.006, 0.014).translate((f[0] + f[2]) / 2, H + yb, zb), glow(PAL.warm));
+    }
+  });
+  // (the half landing's deck, its edge over the first flight; the landing's nosing at the second's head)
   icube(b, [half[0] + 0.004, half[1] + 0.006, half[2] - E, half[3]], S + H - 0.035, S + H, WOOD);
-  icube(b, [a[0] + 0.004, a[1], a[2] - E, a[1] + 0.02], S + H - 0.035, S + H, WOOD);
-  icube(b, [f[0] + 0.004, z1 - 0.02, f[2] - 0.004, z1 + 0.03], S + UP_Y - 0.035, S + UP_Y + 0.012, WOOD);
-  // The stringers: on the east wall and the spine's side along the first flight, on the spine's side and the room's
-  // along the second (the room's on round the half landing's edge)
+  icube(b, [a[0] + 0.004, a[1], a[2] - E, a[1] + 0.02], S + H - TREAD, S + H, WOOD);
+  icube(b, [f[0] + 0.004, z1 - 0.02, f[2] - 0.004, z1 + 0.03], S + UP_Y - TREAD, S + UP_Y + 0.012, WOOD);
+  // The strings: along the first flight the walls' own plaster (the treads housed in the east wall and the spine),
+  // along the second black steel carrying the glass on both sides (the room's on round the half landing's edge)
   // (the spine's a hair proud of its plaster, not 2 mm off it: they flickered)
-  for (const x of [a[2] - E - 0.004, a[0] + 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, INK);
+  for (const x of [a[2] - E - 0.004, a[0] + 0.002]) xBand(b, x, a[3], a[1], S + 0.01, S + H - STRING_DN, S + STRING_UP, S + H + STRING_UP, WALLS_IN, 0.9);
   xBand(b, f[2] + 0.002, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, f[1], z1, S + H - STRING_DN, S + UP_Y - STRING_DN, S + H + STRING_UP, S + UP_Y + STRING_UP, INK);
   xBand(b, x0 - 0.034, z0 + 0.006, f[1], S + H - STRING_DN, S + H - STRING_DN, S + H + STRING_UP, S + H + STRING_UP, INK);
@@ -2715,49 +2760,39 @@ function stair(b: Batch, low: boolean) {
     icube(b, [win.x0 - 0.04, zf, win.x1 + 0.04, zf + 0.03], S + win.y1, S + win.y1 + 0.04, FRAME);
     for (const x of [win.x0 - 0.04, (win.x0 + win.x1) / 2 - 0.02, win.x1]) icube(b, [x, zf + 0.014, x + 0.04, zf + 0.03], S + win.y0, S + win.y1, FRAME);
   });
-  // The rails, black steel: along the room's side of the half landing and the second flight, on the spine over the
-  // first, and a handrail on brackets up the east wall
+  // The balustrades (docs/den-plan.md Phase 2): glass with a brass rail along the room's side of the half landing and
+  // the second flight, and over the drop on the second flight's spine side; a brass handrail on brackets up the
+  // east wall
   const rx = x0 + 0.025;
-  rod(b, V(rx, S + H + RAIL_H, z0 + 0.06), V(rx, S + H + RAIL_H, f[1]), 0.012, paint(INK));
-  rod(b, V(rx, S + H + RAIL_H, f[1]), V(rx, S + UP_Y + RAIL_H, z1), 0.012, paint(INK));
+  glassRail(b, rx, z0 + 0.06, f[1], S + H, S + H, low, 1);
+  glassRail(b, rx, f[1], z1, S + H + r / 2, S + UP_Y + r / 2, low);
   const sx = f[2] - 0.03;
-  rod(b, V(sx, S + H + RAIL_H, f[1] - 0.02), V(sx, S + UP_Y + RAIL_H, z1), 0.012, paint(INK));
+  glassRail(b, sx, f[1] - 0.02, z1, S + H + r / 2, S + UP_Y + r / 2, low);
+  // (a brass cap where the rails turn at the half landing's corner)
+  b.add(new THREE.SphereGeometry(0.022, 8, 6).translate(rx, S + H + RAIL_H, f[1]), paint(BRASS));
   const ex = a[2] - E - 0.05;
-  rod(b, V(ex, S + RAIL_H, a[3] - 0.05), V(ex, S + H + RAIL_H, a[1]), 0.01, paint(INK));
-  // (the newels: at the half landing's corner and the second flight's foot by the spine, square black steel)
-  for (const [nx, nz] of [[rx, z0 + 0.06], [sx, f[1] - 0.02]]) icube(b, [nx - 0.02, nz - 0.02, nx + 0.02, nz + 0.02], S + H, S + H + RAIL_H + 0.04, INK);
+  rod(b, V(ex, S + RAIL_H, a[3] - 0.05), V(ex, S + H + RAIL_H, a[1]), 0.012, paint(BRASS));
   b.detail(() => {
-    // (balusters, slim, one a tread and along the half landing; the east wall's brackets)
-    for (let z = z0 + 0.18; z < f[1] - 0.05; z += 0.14) rod(b, V(rx, S + H, z), V(rx, S + H + RAIL_H, z), 0.006, paint(INK));
-    for (let k = 1; k < n; k++) {
-      const z = f[1] + (k - 0.5) * t;
-      for (const x of [rx, sx]) rod(b, V(x, lineB(z) - 0.02 + r / 2, z), V(x, lineB(z) + RAIL_H + r / 2, z), 0.006, paint(INK));
-    }
+    // (the east wall's handrail brackets, brass)
     for (const u of [0.2, 0.8]) {
       const z = a[3] - u * run;
-      rod(b, V(ex, lineA(z) + RAIL_H, z), V(a[2] - E, lineA(z) + RAIL_H, z), 0.006, paint(INK));
+      rod(b, V(ex, lineA(z) + RAIL_H, z), V(a[2] - E, lineA(z) + RAIL_H, z), 0.006, paint(BRASS));
     }
-  });
-  // (the brass line along the east wall's stringer, 5 mm proud of it: at 2 mm they flickered)
-  if (!low) b.detail(() => xBand(b, a[2] - E - 0.009, a[3], a[1], S + 0.01, S + H - 0.06, S + 0.012, S + H - 0.058, BRASS));
-  // The stair's lights (docs/house-plan.md Phase 5): a small warm one in the east wall by each tread of the first
-  // flight, over its stringer, and one by the half landing; small, under the bloom's threshold but for their cores
-  b.detail(() => {
-    const lx = ROOM[2] - 0.006 - 0.004;
-    for (let k = 1; k < n; k++) {
-      const zc = a[3] - (k - 0.5) * t;
-      b.add(new THREE.BoxGeometry(0.008, 0.016, 0.06).translate(lx, lineA(zc) + STRING_UP + 0.05, zc), glow(PAL.warm));
-    }
-    b.add(new THREE.BoxGeometry(0.008, 0.016, 0.06).translate(lx, S + H + STRING_UP + 0.05, (half[1] + half[3]) / 2), glow(PAL.warm));
   });
 }
 
+/** The den's steps' look (docs/den-plan.md Phase 2, the den's gritty look): dark steel treads, worn grey nosings, a
+ * galvanised pipe for a handrail */
+const DEN_TREAD = '#3b3a40';
+const DEN_NOSING = '#8f8f94';
+const DEN_PIPE = '#7d8088';
 /**
  * The den's steps (home.ts `DEN_STEPS`, docs/house-plan.md Phase 3) under the stair: from the den's door down under the
- * second flight, the turn under the half landing, on down under the first to the basement's floor; walnut treads
- * over black risers as the stair's, black stringers, a black handrail along the walls, a cyan strip of the den's
- * light down the last flight; walled in the den's colour from the basement's floor up: the well's west side, the
- * second flight's back under the room's floor, the spine between the flights
+ * second flight, the turn under the half landing, on down under the first to the basement's floor; done in the den's
+ * look (docs/den-plan.md Phase 2): dark steel treads with worn nosings over black risers, black stringers, a
+ * galvanised pipe handrail on brackets along the walls, a bare bulb over the turn; walled in the den's colour from
+ * the basement's floor up: the well's west side, the second flight's back under the room's floor, the spine between
+ * the flights
  */
 function denSteps(b: Batch, low: boolean) {
   const { a, half, b: f, steps: n } = DEN_STEPS;
@@ -2773,18 +2808,27 @@ function denSteps(b: Batch, low: boolean) {
   for (let k = 0; k < n; k++) {
     const y = S - k * r;
     const [zs, zn] = [z1 - Math.max(0, k - 0.5) * t, z1 - (k + 0.5) * t];
-    icube(b, [f[0] + 0.004, zn - 0.02, f[2] - 0.004, zs], y - 0.035, y, WOOD);
+    icube(b, [f[0] + 0.004, zn - 0.02, f[2] - 0.004, zs], y - 0.035, y, DEN_TREAD);
     icube(b, [f[0] + 0.004, zn - 0.034, f[2] - 0.004, zn - 0.02], y - r, y - 0.035, INK);
+    if (!low) b.detail(() => icube(b, [f[0] + 0.02, zn - 0.026, f[2] - 0.02, zn + 0.02], y, y + 0.005, DEN_NOSING));
   }
   // The turn under the half landing, and on down under the first flight, south, to the basement's floor
   const zt = half[3] + 0.5 * t;
-  icube(b, [half[0] + 0.004, half[1] + 0.006, spine[0], zt], S + D - 0.035, S + D, WOOD);
-  icube(b, [spine[0], half[1] + 0.006, half[2] - E, zt], S + D - 0.035, S + D, WOOD);
+  icube(b, [half[0] + 0.004, half[1] + 0.006, spine[0], zt], S + D - 0.035, S + D, DEN_TREAD);
+  icube(b, [spine[0], half[1] + 0.006, half[2] - E, zt], S + D - 0.035, S + D, DEN_TREAD);
   for (let k = 1; k <= n; k++) {
     const y = S + D - k * r;
     const zn = a[1] + (k - 0.5) * t;
-    if (k < n) icube(b, [a[0] + 0.004, zn, a[2] - E, zn + t + 0.02], y - 0.035, y, WOOD);
+    if (k < n) icube(b, [a[0] + 0.004, zn, a[2] - E, zn + t + 0.02], y - 0.035, y, DEN_TREAD);
     icube(b, [a[0] + 0.004, zn + 0.02, a[2] - E, zn + 0.034], y, y + r - 0.035, INK);
+    if (k < n && !low) b.detail(() => icube(b, [a[0] + 0.02, zn - 0.006, a[2] - E - 0.02, zn + 0.04], y, y + 0.005, DEN_NOSING));
+  }
+  // (a bare bulb on a short flex under the half landing, over the turn, the den's own warm)
+  {
+    const [bx, bz, top] = [(spine[2] + half[2]) / 2, (half[1] + zt) / 2, S + UP_Y / 2 - STRING_DN - 0.01];
+    rod(b, V(bx, top, bz), V(bx, top - 0.1, bz), 0.004, paint(INK));
+    drum(b, bx, bz, 0.016, 0.016, top - 0.12, top - 0.09, BRASS, 6);
+    b.add(new THREE.SphereGeometry(0.03, low ? 6 : 8, low ? 4 : 6).scale(1, 1.25, 1).translate(bx, top - 0.155, bz), glow(BULB));
   }
   // The stringers along each flight's sides
   const lineB = (z: number) => S + D * Math.min(1, Math.max(0, (z1 - z) / run));
@@ -2800,13 +2844,16 @@ function denSteps(b: Batch, low: boolean) {
   icube(b, [x1 - 0.008, z0 + 0.004, x1 - 0.004, z1], S + BASE_CEIL - 0.02, S + 0.01, DEN_WALL);
   // The handrails: along the west wall down the second flight, along the east wall down the first, on brackets
   const [wx, ex] = [x0 + 0.05, x1 - E - 0.05];
-  rod(b, V(wx, lineB(z1) + RAIL_H, z1 - 0.05), V(wx, lineB(f[1]) + RAIL_H, f[1]), 0.01, paint(INK));
-  rod(b, V(ex, lineA(a[1]) + RAIL_H, a[1]), V(ex, lineA(a[3]) + RAIL_H, a[3] - 0.05), 0.01, paint(INK));
+  rod(b, V(wx, lineB(z1) + RAIL_H, z1 - 0.05), V(wx, lineB(f[1]) + RAIL_H, f[1]), 0.014, paint(DEN_PIPE));
+  rod(b, V(ex, lineA(a[1]) + RAIL_H, a[1]), V(ex, lineA(a[3]) + RAIL_H, a[3] - 0.05), 0.014, paint(DEN_PIPE));
   b.detail(() => {
     for (const u of [0.2, 0.8]) {
       const [zb, za] = [z1 - u * run, a[1] + u * run];
-      rod(b, V(wx, lineB(zb) + RAIL_H, zb), V(x0 + 0.006, lineB(zb) + RAIL_H, zb), 0.006, paint(INK));
-      rod(b, V(ex, lineA(za) + RAIL_H, za), V(x1 - E, lineA(za) + RAIL_H, za), 0.006, paint(INK));
+      rod(b, V(wx, lineB(zb) + RAIL_H, zb), V(x0 + 0.006, lineB(zb) + RAIL_H, zb), 0.008, paint(DEN_PIPE));
+      rod(b, V(ex, lineA(za) + RAIL_H, za), V(x1 - E, lineA(za) + RAIL_H, za), 0.008, paint(DEN_PIPE));
+      // (the brackets' wall plates)
+      icube(b, [x0 + 0.006, zb - 0.025, x0 + 0.014, zb + 0.025], lineB(zb) + RAIL_H - 0.03, lineB(zb) + RAIL_H + 0.03, DEN_PIPE);
+      icube(b, [x1 - E - 0.008, za - 0.025, x1 - E, za + 0.025], lineA(za) + RAIL_H - 0.03, lineA(za) + RAIL_H + 0.03, DEN_PIPE);
     }
   });
 }
@@ -2818,15 +2865,10 @@ function denSteps(b: Batch, low: boolean) {
  */
 function upStair(b: Batch, fy: number, low: boolean) {
   const [x0, z0, , z1] = STAIR.well;
+  // (docs/den-plan.md Phase 2: glass with a brass rail along the gallery, as the stair's; brass caps at its ends)
   const rx = x0 + 0.015;
-  rod(b, V(rx, fy + RAIL_H, z0 + 0.06), V(rx, fy + RAIL_H, z1), 0.012, paint(INK));
-  rod(b, V(rx, fy + 0.08, z0 + 0.06), V(rx, fy + 0.08, z1), 0.008, paint(INK));
-  for (const nz of [z0 + 0.06, z1]) icube(b, [rx - 0.02, nz - 0.02, rx + 0.02, nz + 0.02], fy - 0.08, fy + RAIL_H + 0.04, INK);
-  const sx = STAIR.b[2] - 0.03;
-  icube(b, [sx - 0.02, z1 - 0.02, sx + 0.02, z1 + 0.02], fy - 0.08, fy + RAIL_H + 0.04, INK);
-  b.detail(() => {
-    for (let z = z0 + 0.18; z < z1 - 0.06; z += 0.14) rod(b, V(rx, fy + 0.08, z), V(rx, fy + RAIL_H, z), 0.006, paint(INK));
-  });
+  glassRail(b, rx, z0 + 0.06, z1, fy, fy, low, 3);
+  for (const nz of [z0 + 0.06, z1]) b.add(new THREE.SphereGeometry(0.022, 8, 6).translate(rx, fy + RAIL_H, nz), paint(BRASS));
   // The roof's steps (walked: docs/house-plan.md Phase 3): steep walnut treads, each over the slope he walks at its
   // middle, up to a little platform at the roof's floor in the hatch; black stringers; a handrail on their open side
   const [sx0, sz0, sx1, sz1] = ROOF_STEPS.rect;

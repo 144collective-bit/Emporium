@@ -328,7 +328,11 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `stairY()` (asked through `homeFloorY()`), its rails `stairRails()` (in `homeWall()`), the camera open over its well
   (`homeCamera()`), its foot waiting while the street loads (`STAIR_GATE`, set by index.ts with the curtains); drawn by
   home3d.ts `stair()` and `upStair()` (with the roof's steps, `ROOF_STEPS`). Nothing in the rooms' lists stands in
-  its well (tests). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
+  its well (tests). Since docs/den-plan.md Phase 2 (the showpiece) the treads float (`TREAD` thick, housed in the
+  east wall and the spine, no risers), a warm strip under each nosing, and the rails are glass with a brass rail
+  (`glassRail()`, the panes in `STAIR_GLASS`, one material near only) on the stair and round the landing's gallery;
+  the den's steps are in the den's look (`DEN_TREAD`, `DEN_NOSING`, a galvanised pipe rail `DEN_PIPE`, a bulb over
+  the turn). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
   the den's door under the second flight, turning under the stair to the basement's floor), `ROOF_STEPS` and
   `roofStepY()` (up from the landing to a platform in the hatch, out over `HATCH_WAY`); `homeFloorY()` takes the highest
   floor he's on where they stand over one another; drawn by home3d.ts `denSteps()` and `upStair()`. The house's only

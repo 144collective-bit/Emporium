@@ -34,6 +34,15 @@ lines and coloured notes, no writing. Nothing threatening.
    the den (as `denCharts()`), so the house's draw calls elsewhere don't change. Shots: `docs/interior-shots/den-1.webp`.
 2. **The stair showpiece.** Floating walnut treads, a glass balustrade with a brass rail, soft light under each tread;
    the den's steps in the den's new look.
+   *Built (2026-12-01), awaiting the owner's sign-off.* home3d.ts `stair()`: the treads thick walnut (`TREAD`),
+   housed in the east wall and the spine with no risers, a soft warm strip under each nosing (near only); the
+   landings' edges as thick. `glassRail()`: panes of glass (`STAIR_GLASS`, see-through, one material, near only)
+   standing in a brass shoe with brass clamps and a glint, a brass rail along their top: along the room's side of
+   the half landing and the second flight, over the drop on its spine side, and round the gallery upstairs
+   (`upStair()`); the black newels and balusters gone; the east wall's handrail brass on brass brackets. The den's
+   steps (`denSteps()`) in the den's look: dark steel treads (`DEN_TREAD`) with worn grey nosings, a galvanised pipe
+   handrail on wall plates (`DEN_PIPE`), a bare bulb on a short flex over the turn. Nothing moved: the treads' tops,
+   the rails and the walk are where they were. Shots: `docs/interior-shots/den-2-stair.png`.
 3. **Light and mood through the house.** Warm lamp pools, coves round the ceilings, lower light at night.
 4. **Sitting and using things.** Sit on the chairs, stools, the bed and the armchair; the tellies on; lamps switched.
 
