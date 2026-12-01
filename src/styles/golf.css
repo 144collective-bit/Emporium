@@ -26,185 +26,535 @@
 .city.is-golfing .fight-btn.tc {
   display: none;
 }
+/* The round's HUD (the polish's pass 1, 2026-12-01; docs/golf-game-plan.md): three blocks under the header in the
+   arcade kit (the hole: its number, par, length, name, the stroke and the round so far; the pin: how far, up or down,
+   the lie's colour, name and share of a full shot; the wind on a compass and Quit), the pin's flag over the course,
+   and along the bottom the club's picker, the meter (the sweet spot, the power filling up, the pin's power, the top),
+   the distance live and the controls' legend. Pops over the middle (the swing's word, the score), a note under the
+   pin's block (the carry, where it stopped). */
 .golf-hud {
   position: absolute;
-  inset: calc(var(--head-h) + 12px) 16px 16px;
+  inset: calc(var(--head-h) + 12px) 16px 14px;
   z-index: 5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: auto 1fr auto auto;
   align-items: start;
   gap: 10px;
-  color: #fff;
+  color: var(--m-text);
   pointer-events: none;
 }
 .golf-hud[hidden],
-.golf-card[hidden] {
+.golf-card[hidden],
+.golf-pin[hidden] {
   display: none;
-}
-.golf-hud-left,
-.golf-hud-mid,
-.golf-hud-right {
-  display: grid;
-  gap: 3px;
-  padding: 7px 12px 8px;
-  border: 1px solid #0000;
-  border-radius: 14px;
-  background:
-    linear-gradient(#0b0a12e6, #0b0a12e6) padding-box,
-    var(--pulse) border-box;
-  box-shadow: 0 0 30px -10px #00eaffaa;
-}
-.golf-hud-left {
-  justify-self: start;
-  justify-items: start;
-}
-.golf-hud-mid {
-  justify-items: center;
-  min-width: 132px;
-}
-.golf-hud-right {
-  justify-self: end;
-  justify-items: center;
-  pointer-events: auto;
 }
 .golf-hud p {
   margin: 0;
+}
+.golf-hud-left,
+.golf-hud-mid,
+.golf-hud-right,
+.golf-club,
+.golf-note {
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 90%, transparent);
+  box-shadow: 0 8px 22px -12px #000c;
+  clip-path: var(--notch-3);
+}
+.golf-hud-left {
+  justify-self: start;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 9px 8px;
+}
+.golf-holecard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The hole's number: a coin-yellow badge */
+.golf-num {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  background: var(--m-coin);
+  clip-path: var(--notch-2);
+  color: var(--m-cab);
+  font: 700 24px/1 var(--font-pixel);
+}
+.golf-holetext {
+  display: grid;
+  gap: 2px;
 }
 .golf-hole {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-family: var(--font-display);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .golf-hole b {
-  font-size: 22px;
-  font-weight: 900;
+  font: 700 13px/1 var(--font-pixel);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--m-dim);
 }
-.golf-hole span,
-.golf-stroke,
-.golf-to,
-.golf-lie {
-  font-size: 13px;
-  opacity: 0.85;
+.golf-hole span:first-of-type {
+  font: 700 16px/1 var(--font-pixel);
+}
+.golf-hole span + span {
+  color: var(--m-dim);
 }
 .golf-name {
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #e6c46a;
+  color: var(--m-coin);
+  white-space: nowrap;
 }
-.golf-club {
+.golf-stroke {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: var(--m-text);
+}
+.golf-round {
+  color: var(--m-go);
+}
+.golf-round[hidden] {
+  display: none;
+}
+/* The pin's block: the distance big, up or down, the lie */
+.golf-hud-mid {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 150px;
+  padding: 7px 14px 8px;
+}
+.golf-to {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.golf-to b {
+  font: 700 24px/1 var(--font-pixel);
+}
+.golf-to-what {
+  font-size: 12px;
+  color: var(--m-dim);
+}
+.golf-slope {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb08f;
+}
+.golf-slope[data-way='down'] {
+  color: #8fd6ff;
+}
+.golf-slope:empty {
+  display: none;
+}
+.golf-lie {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
 }
-.golf-club b {
-  font-family: var(--font-display);
-  font-size: 18px;
+.golf-lie-dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #0008;
+  background: var(--m-go);
 }
-.golf-key[hidden] {
+.golf-lie-take {
+  padding: 1px 5px;
+  background: #ffffff14;
+  font-size: 12px;
+  color: var(--m-coin);
+}
+.golf-lie-take[data-bad='true'] {
+  color: var(--m-hot);
+}
+.golf-lie-take:empty {
   display: none;
 }
-.golf-key {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: #ffffff22;
-  font-size: 11px;
+/* The wind's compass (up the screen is down the aim) and Quit */
+.golf-hud-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 10px;
+  pointer-events: auto;
 }
 .golf-wind {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
 }
-/* The wind's arrow: up the screen is down the aim */
+.golf-wind p {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--m-dim);
+  white-space: nowrap;
+}
+.golf-wind b {
+  font: 700 15px/1 var(--font-pixel);
+  color: var(--m-text);
+}
+.golf-compass {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--m-edge);
+  border-radius: 50% !important;
+  background: radial-gradient(circle, #ffffff10 0 40%, #0000 41%), var(--m-bezel);
+}
 .golf-arrow {
-  display: inline-block;
+  display: block;
   width: 0;
   height: 0;
   border-right: 6px solid transparent;
-  border-bottom: 14px solid #00eaff;
+  border-bottom: 18px solid var(--m-coin);
   border-left: 6px solid transparent;
+  transition: transform 0.25s var(--m-ease);
 }
 .golf-quit {
-  padding: 4px 12px;
-  border: 1px solid #ffffff55;
-  border-radius: 10px;
-  background: #ffffff14;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--m-edge);
+  background: var(--m-bezel);
+  clip-path: var(--notch-2);
+  color: var(--m-text);
   cursor: pointer;
 }
-/* The meter: its zero line (the strike's sweet spot) near the left, the top (full power) near the right */
-.golf-meter {
+.golf-quit:hover,
+.golf-quit:focus-visible {
+  border-color: var(--m-hot);
+  color: var(--m-hot);
+}
+.golf-quit .mk-xi {
+  width: 18px;
+  height: 18px;
+}
+/* The pin's flag over the course (golfgame.ts places it): a pole, a coin-yellow pennant, the distance */
+.golf-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+.golf-pin b {
+  padding: 2px 6px;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
+  color: var(--m-text);
+  font: 700 12px/1 var(--font-pixel);
+  white-space: nowrap;
+}
+.golf-pin-flag {
+  order: 2;
   position: relative;
+  width: 2px;
+  height: 22px;
+  background: var(--m-text);
+}
+.golf-pin-flag::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 2px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 12px solid var(--m-coin);
+}
+/* Along the bottom: the club's picker, the meter, the distance, the legend */
+.golf-bottom {
   grid-column: 1 / -1;
   grid-row: 4;
   justify-self: center;
-  width: min(520px, 100%);
-  height: 22px;
-  border: 1px solid #0000;
-  border-radius: 11px;
-  background:
-    linear-gradient(90deg, #ff5a5a 0%, #ffd23f 15%, #3ddc84 18%, #3ddc84 30%, #00eaff 85%, #ff5aa0 100%) padding-box,
-    var(--pulse) border-box;
-  opacity: 0.92;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(580px, 100%);
+}
+.golf-clubs {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.golf-club {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  white-space: nowrap;
+}
+.golf-club b {
+  font: 700 18px/1 var(--font-pixel);
+  text-transform: uppercase;
+}
+.golf-carry {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-coin);
+}
+.golf-key {
+  padding: 2px 5px;
+  border: 1px solid var(--m-edge);
+  background: var(--m-bezel);
+  color: var(--m-dim);
+  font: 700 11px/1 var(--font-pixel);
+}
+.golf-key[hidden] {
+  display: none;
+}
+.golf-cstep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 80%, transparent);
+  clip-path: var(--notch-2);
+  color: var(--m-dim);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.golf-cstep i {
+  font: 700 18px/1 var(--font-pixel);
+  font-style: normal;
+  color: var(--m-text);
+}
+.golf-cstep:hover:not(:disabled) {
+  border-color: var(--m-coin);
+  color: var(--m-text);
+}
+.golf-cstep:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* The meter: its left the end of the swing's way down, its right the top; the zones placed by golfgame.ts from METER */
+.golf-meter {
+  position: relative;
+  width: 100%;
+  height: 20px;
+  border: 2px solid var(--m-edge);
+  background: repeating-linear-gradient(90deg, #ffffff08 0 1px, #0000 1px 10%), var(--m-cab);
 }
 .golf-meter i {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
+  top: 0;
+  bottom: 0;
 }
-.golf-meter-zero {
-  left: 16.7%;
-  background: #fff;
+/* (the sweet spot: Perfect inside, a draw or fade either side of it) */
+.golf-meter-curve {
+  background: #7bd88f33;
+}
+.golf-meter-sweet {
+  background: var(--m-go);
+  box-shadow: 0 0 10px #7bd88faa;
+}
+.golf-meter-over {
+  background: repeating-linear-gradient(135deg, #ff5a3655 0 4px, #ff5a3622 4px 8px);
+}
+.golf-meter-fill {
+  top: 3px !important;
+  bottom: 3px !important;
+  background: linear-gradient(90deg, #00eaff, var(--m-coin));
+  opacity: 0.9;
+}
+.golf-meter-fill.is-over {
+  background: linear-gradient(90deg, #00eaff, var(--m-coin) 80%, var(--m-hot));
+}
+.golf-meter-zero,
+.golf-meter-full {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--m-text);
 }
 .golf-meter-full {
-  left: 92.4%;
-  background: #ffffffaa;
+  opacity: 0.6;
 }
-.golf-meter-power {
-  background: #0b0a12;
+/* (the pin's power: a coin-yellow tick with its word over it) */
+.golf-meter-pin {
+  top: -8px !important;
+  bottom: -4px !important;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--m-coin);
 }
-.golf-meter-mark {
-  width: 5px;
-  margin-left: -2.5px;
-  background: #fff;
-  box-shadow: 0 0 8px #fff;
+.golf-meter-pin b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% -1px;
+  font: 700 10px/1 var(--font-pixel);
+  color: var(--m-coin);
+  text-transform: uppercase;
 }
-.golf-meter-power[hidden] {
+.golf-meter-pin[hidden],
+.golf-meter-power[hidden],
+.golf-meter-mark[hidden] {
   display: none;
 }
-.golf-meter-tip {
-  position: absolute;
-  top: -22px;
-  left: 0;
-  right: 0;
-  margin: 0;
-  font-size: 12px;
-  text-align: center;
+.golf-meter-power {
+  top: -4px !important;
+  bottom: -4px !important;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--m-text);
+  box-shadow: 0 0 0 1px var(--m-cab);
+}
+.golf-meter-mark {
+  top: -6px !important;
+  bottom: -6px !important;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--m-cab),
+    0 0 10px #fff;
+}
+.golf-meter-read {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font-size: 13px;
   text-shadow: 0 1px 3px #000;
 }
+.golf-meter-tip {
+  color: var(--m-text);
+}
+.golf-meter-dist {
+  font: 700 14px/1.2 var(--font-pixel);
+  color: var(--m-coin);
+}
+.golf-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--m-dim);
+  text-shadow: 0 1px 3px #000;
+}
+.golf-keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.golf-keys kbd {
+  min-width: 18px;
+  padding: 1px 4px;
+  border: 1px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 85%, transparent);
+  color: var(--m-text);
+  font: 700 10px/1.3 var(--font-pixel);
+  text-align: center;
+}
+.golf-keys kbd + kbd {
+  margin-left: 1px;
+}
+.golf-keys kbd:last-of-type {
+  margin-right: 3px;
+}
+/* The pops: the swing's word, the score (green good, coin a little off, hot a miss), and the note under the pin's block */
 .golf-pop {
   grid-column: 1 / -1;
   grid-row: 2;
   align-self: center;
   justify-self: center;
-  padding: 8px 18px;
-  border-radius: 14px;
-  background: #0b0a12d9;
-  font-family: var(--font-display);
-  font-size: clamp(20px, 5vw, 34px);
-  font-weight: 900;
+  padding: 8px 18px 10px;
+  color: var(--m-text);
+  font: 700 clamp(26px, 6vw, 44px) / 1 var(--font-pixel);
+  letter-spacing: 0.04em;
   text-align: center;
+  text-transform: uppercase;
+  text-shadow:
+    0 3px 0 #000,
+    0 0 18px #000a;
+  animation: golf-pop 0.35s var(--m-ease);
 }
-.golf-pop[hidden] {
+.golf-pop[data-tone='good'] {
+  color: var(--m-go);
+}
+.golf-pop[data-tone='off'] {
+  color: var(--m-coin);
+}
+.golf-pop[data-tone='bad'] {
+  color: var(--m-hot);
+}
+@keyframes golf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.golf-note {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
+  padding: 4px 12px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.golf-pop[hidden],
+.golf-note[hidden] {
   display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .golf-pop {
+    animation: none;
+  }
+  .golf-arrow {
+    transition: none;
+  }
+}
+/* The controls card (walk.ts) sits low on the right while a round's on, over the course, clear of the HUD's blocks */
+.city.is-golfing .ctrl-card {
+  top: auto;
+  bottom: 190px;
+  max-height: calc(100% - var(--head-h) - 330px);
+}
+@media (max-width: 480px) {
+  .city.is-golfing .ctrl-card {
+    bottom: 240px;
+    max-height: calc(100% - var(--head-h) - 360px);
+  }
+}
+@media (max-height: 500px) {
+  .city.is-golfing .ctrl-card {
+    bottom: 150px;
+    max-height: calc(100% - var(--head-h) - 220px);
+  }
 }
 .golf-card {
   position: absolute;
@@ -228,26 +578,6 @@
   justify-content: center;
   gap: 10px;
   margin-top: 10px;
-}
-@media (max-width: 480px) {
-  .golf-hud {
-    inset: calc(var(--head-h) + 8px) 8px 12px;
-    gap: 6px;
-  }
-  .golf-hud-mid {
-    min-width: 0;
-  }
-  .golf-hole b {
-    font-size: 18px;
-  }
-}
-/* The round's line: which hole of how many, the score so far */
-.golf-round {
-  font-size: 12px;
-  color: #00eaff;
-}
-.golf-round[hidden] {
-  display: none;
 }
 .golf-card-take-line {
   margin: 6px 0 0;
@@ -316,8 +646,8 @@
   text-align: center;
   opacity: 0.8;
 }
-/* Touch (Phase 4): ◀ ▶ aim, Club ▲ ▼, View in a row over the meter; the swing's pull-back anywhere over the course
-   between the HUD's blocks and that row (golfgame.ts `PULL`), its line drawn from where the finger went down */
+/* Touch: ◀ View ▶ in a row over the bottom, the swing's pull-back anywhere over the course between the HUD's blocks and
+   that row (golfgame.ts `PULL`; a drag across aims), its line drawn from where the finger went down */
 .golf-touch,
 .golf-pull {
   display: none;
@@ -327,10 +657,7 @@
     display: flex;
     grid-column: 1 / -1;
     grid-row: 3;
-    /* (room under it for the meter's tip) */
-    margin-bottom: 16px;
     justify-self: center;
-    flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
     pointer-events: auto;
@@ -345,109 +672,146 @@
     pointer-events: auto;
     touch-action: none;
   }
+  .golf-cstep {
+    min-height: 44px;
+  }
 }
 .golf-tb {
-  min-width: 48px;
+  min-width: 52px;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid #ffffff44;
-  border-radius: 12px;
-  background: #0b0a12d9;
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 85%, transparent);
+  clip-path: var(--notch-2);
+  color: var(--m-text);
+  font: 700 14px/1 var(--font-pixel);
+  text-transform: uppercase;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 .golf-tb:active {
-  background: #00eaff33;
+  border-color: var(--m-coin);
+  background: #ffc53133;
 }
 .golf-pull-line {
   position: absolute;
   width: 4px;
   margin-left: -2px;
-  border-radius: 2px;
-  background: linear-gradient(#ffffffee, #00eaff);
-  box-shadow: 0 0 8px #00eaff99;
+  background: linear-gradient(#ffffffee, var(--m-coin));
+  box-shadow: 0 0 8px #ffc53199;
   transform-origin: top center;
   pointer-events: none;
 }
 .golf-pull-line.is-over {
-  background: linear-gradient(#ffffffee, #ff5aa0);
+  background: linear-gradient(#ffffffee, var(--m-hot));
 }
 .golf-pull-line[hidden] {
   display: none;
 }
-@media (pointer: coarse) and (max-height: 500px) {
-  .golf-tb {
-    min-height: 38px;
-    font-size: 13px;
-  }
-  .golf-touch {
-    gap: 6px;
-  }
-}
-/* Phones upright (Phase 4): the club's block on its own line under the hole's and the wind's, the rest a row down */
+/* Phones upright: the pin's block on its own line under the hole's and the wind's; the clubs either side as arrows */
 @media (max-width: 480px) {
   .golf-hud {
+    inset: calc(var(--head-h) + 8px) 8px 10px;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto 1fr auto auto;
+    gap: 6px;
   }
   .golf-hud-mid {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-self: center;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
     padding: 5px 12px 6px;
+  }
+  .golf-to b {
+    font-size: 20px;
   }
   .golf-pull,
   .golf-pop {
     grid-row: 3;
   }
+  .golf-note {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
   .golf-touch {
     grid-row: 4;
-    gap: 6px;
   }
-  .golf-meter {
+  .golf-bottom {
     grid-row: 5;
   }
-  .golf-tb {
-    min-width: 44px;
-    padding: 0 9px;
-    font-size: 13px;
+  .golf-num {
+    min-width: 34px;
+    height: 34px;
+    font-size: 20px;
   }
-}
-/* Phones on their side (Phase 4): short screens keep the meter on screen: tighter blocks, the hole's name and the lie
-   left out, smaller buttons, a slimmer meter */
-@media (max-height: 420px) {
-  .golf-hud {
-    inset: calc(var(--head-h) + 6px) 12px 8px;
-    gap: 6px;
-  }
-  .golf-hud-left,
-  .golf-hud-mid,
-  .golf-hud-right {
-    padding: 4px 10px 5px;
-    gap: 1px;
-  }
-  .golf-name,
-  .golf-lie {
+  .golf-hole span + span {
     display: none;
   }
-  .golf-hole b {
-    font-size: 17px;
+}
+@media (max-width: 420px) {
+  .golf-cstep span {
+    display: none;
+  }
+  .golf-to-what {
+    display: none;
+  }
+  .golf-wind p span {
+    display: none;
+  }
+}
+/* Phones on their side: short screens keep the meter on screen: tighter blocks, the hole's name, the legend and the
+   lie's share left out, smaller buttons, a slimmer meter */
+@media (max-height: 500px) {
+  .golf-hud {
+    inset: calc(var(--head-h) + 6px) 12px 6px;
+    gap: 5px;
+  }
+  .golf-hud-left {
+    gap: 3px;
+    padding: 4px 8px 5px 5px;
+  }
+  .golf-hud-mid {
+    gap: 2px;
+    padding: 4px 10px 5px;
+  }
+  .golf-num {
+    min-width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+  .golf-name,
+  .golf-keys {
+    display: none;
+  }
+  .golf-to b {
+    font-size: 18px;
+  }
+  .golf-compass {
+    width: 30px;
+    height: 30px;
   }
   .golf-pull {
     min-height: 20px;
   }
-  .golf-touch {
-    margin-bottom: 14px;
-  }
-  .golf-tb {
+  .golf-tb,
+  .golf-cstep {
     min-height: 34px;
   }
+  .golf-club {
+    padding: 3px 10px 4px;
+  }
+  .golf-club b {
+    font-size: 15px;
+  }
   .golf-meter {
-    height: 16px;
+    height: 14px;
+  }
+  .golf-bottom {
+    gap: 4px;
   }
 }

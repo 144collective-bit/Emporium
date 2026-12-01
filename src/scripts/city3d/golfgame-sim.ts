@@ -155,6 +155,8 @@ export interface ShotResult {
   time: number;
   /** How far it flew before it first came down (tiles; 0 for a putt) */
   carry: number;
+  /** Where it first came down (null for a putt) */
+  land: Ball | null;
 }
 /** How many steps between the points of a shot's path */
 export const TRACE = 3;
@@ -264,7 +266,7 @@ export interface ShotInput {
  * Play a shot from where the ball lies: its flight, landing, bounces and roll, to where it stops (or into the cup, the
  * water or out of bounds). `spray` is the lie's seeded wobble of the line (-1 to 1); the hole's pin for the cup.
  */
-export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, spray = 0): ShotResult {
+export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, spray = 0, opts: { toLand?: boolean } = {}): ShotResult {
   const lie = surfaceAt(from.x, from.z);
   const c = club(shot.club);
   const power = Math.max(0, Math.min(OVER.power, shot.power));
@@ -301,9 +303,10 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
   /** The last point the ball passed over dry land (for a drop by the water) */
   let dry: Pt = [from.x, from.z];
   let carry = 0;
-  const done = (r: Omit<ShotResult, 'path' | 'tree' | 'time' | 'carry'>): ShotResult => {
+  let land: Ball | null = null;
+  const done = (r: Omit<ShotResult, 'path' | 'tree' | 'time' | 'carry' | 'land'>): ShotResult => {
     path.push({ ...r.at });
-    return { ...r, path, tree, time: t, carry: carry || (air ? Math.hypot(b.x - from.x, b.z - from.z) : 0) };
+    return { ...r, path, tree, time: t, carry: carry || (air ? Math.hypot(b.x - from.x, b.z - from.z) : 0), land };
   };
   while (t < 60) {
     t += STEP;
@@ -336,7 +339,12 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
       if (k % 6 === 0 && !wet(b.x, b.z)) dry = [b.x, b.z];
       if (b.y <= g + BALL_R) {
         b.y = g + BALL_R;
-        if (!carry) carry = Math.hypot(b.x - from.x, b.z - from.z);
+        if (!carry) {
+          carry = Math.hypot(b.x - from.x, b.z - from.z);
+          land = { ...b };
+          // (a preview wants only where it comes down: `reachTable()`, the aim's arc)
+          if (opts.toLand) return done({ at: { ...b }, lie: surfaceAt(b.x, b.z), holed: false, penalty: null });
+        }
         const s = surfaceAt(b.x, b.z);
         if (outOfBounds(b.x, b.z)) return done({ at: { ...b }, lie: null, holed: false, penalty: 'out' });
         if (s === 'water') return done({ at: { ...b }, lie: 'water', holed: false, penalty: 'water', drop: dropBy(dry, [from.x, from.z]) });
@@ -586,4 +594,54 @@ export function pullShot(dx: number, dy: number, full: number) {
   const lean = Math.atan2(dx, Math.max(1, dy));
   const accuracy = Math.abs(lean) < 0.03 ? 0 : Math.max(-1, Math.min(1, -lean / PULL.lean));
   return { power, accuracy };
+}
+
+/* ---------- Reading a shot before it's played (docs/golf-game-plan.md, the polish's pass 1) ---------- */
+
+/** A club's reach at a power: how far it carries in the air (a putt: how far it rolls), struck straight */
+export interface Reach {
+  power: number;
+  reach: number;
+}
+/** The powers a reach table is worked out at: nothing to the meter's top, a twentieth apart */
+export const REACH_POWERS = Array.from({ length: Math.round(METER.top / 0.05) + 1 }, (_, i) => Math.round(i * 5) / 100);
+/**
+ * How far a club goes from where the ball lies at each of `REACH_POWERS`, along the aim, in the wind, struck
+ * straight (the lie's spray left out): the meter's pin mark and its live distance read from it (`powerFor()`,
+ * `reachAt()`). A club's is its carry; the putter's the length of the roll, the cup left out.
+ */
+export function reachTable(from: Ball, id: ClubId, aim: number, wind: Wind): Reach[] {
+  return REACH_POWERS.map((power) => {
+    if (power <= 0) return { power, reach: 0 };
+    const res = strike(from, { club: id, aim, power, accuracy: 0 }, wind, null, 0, { toLand: id !== 'putter' });
+    return { power, reach: id === 'putter' ? Math.hypot(res.at.x - from.x, res.at.z - from.z) : res.carry };
+  });
+}
+/** How far a table's club goes at a power (between its rows) */
+export function reachAt(table: readonly Reach[], power: number): number {
+  const p = Math.max(0, Math.min(table[table.length - 1].power, power));
+  const i = Math.min(table.length - 2, Math.floor(p / 0.05));
+  const [a, b] = [table[i], table[i + 1]];
+  return a.reach + ((b.reach - a.reach) * (p - a.power)) / (b.power - a.power || 1);
+}
+/** The power that sends a table's club `d` (the least, between its rows); past its reach at the meter's top: that top, `short` */
+export function powerFor(table: readonly Reach[], d: number): { power: number; short: boolean } {
+  for (let i = 1; i < table.length; i++) {
+    const [a, b] = [table[i - 1], table[i]];
+    if (b.reach >= d) return { power: a.power + ((b.power - a.power) * (d - a.reach)) / (b.reach - a.reach || 1), short: false };
+  }
+  return { power: table[table.length - 1].power, short: true };
+}
+
+/** A putt this close to the cup (tiles: under a metre) is tapped in for him, still a stroke */
+export const GIMME = 0.45;
+
+/** How a swing went, by its accuracy (and off the top: power past full): a word for the pop after it */
+export const SWING_WORDS = { perfect: 0.2, curve: 0.5 };
+export function swingWord(power: number, accuracy: number, putt: boolean): string {
+  const a = Math.abs(accuracy);
+  if (a < SWING_WORDS.perfect) return power > 1.02 && !putt ? 'Smashed' : 'Perfect';
+  if (putt) return accuracy < 0 ? 'Pulled' : 'Pushed';
+  if (a < SWING_WORDS.curve) return accuracy < 0 ? 'Draw' : 'Fade';
+  return accuracy < 0 ? 'Hook' : 'Slice';
 }

@@ -26,6 +26,17 @@
  *   what you last used. The club's strike, a putt, the landing, a tree, the water and the cup are heard
  *   (sound.ts). Under reduced motion the camera cuts between shots and only turns to follow the ball.
  *
+ * - **Reading the shot** (the polish's pass 1, 2026-12-01): a dotted arc of the flight to where it comes down and a ring
+ *   there, struck straight at the power that reaches the pin (or full, if it's out of reach), the wind and the ground
+ *   in it (golfgame-sim.ts `reachTable()`, `powerFor()`); a putt's first stretch of roll with its break. A flag over the
+ *   pin with its distance wherever it is on screen. The meter marks the sweet spot, fills with the power, ticks the
+ *   pin's power and reads the distance live; the club's picker shows the clubs either side and its carry; the lie
+ *   its colour and its share of a full shot; uphill or down to the pin; the wind on a compass, behind, into or across.
+ *   After a swing its word (`swingWord()`), the carry where it lands and the total where it stops. The ball's drawn at
+ *   least a few pixels across and casts a shadow in the air, a ring where it'll come down. Aiming starts slow and
+ *   speeds up held (fine and quick both); on touch a sideways drag over the course aims too. A putt inside `GIMME` is
+ *   tapped in for him.
+ *
  * A club is in his right hand while the round's on (the owner's call: golf is the one exception to "his hands hold
  * only weapons"). The HUD and the card are built here, styled by golf.css (the arcade kit).
  */
@@ -34,14 +45,40 @@ import { FX, toon } from './kit';
 import { placeRoot } from './locomotion';
 import { golfPose, puttPose, GOLF, PUTT, GOLF_SECONDS, PUTT_SECONDS } from './acts';
 import type { Pose } from './skeleton';
-import { HOLES, onGreen, surfaceAt, type Pt, type Surface } from './golf';
+import { HOLES, lengthOf, onGreen, surfaceAt, type Pt, type Surface } from './golf';
 import { golfLift } from './golflift';
 import { FURNITURE, PLAYING } from './golflife';
 import { dropRound, finishGolfHole, finishGolfRound, keepRound, parWords, type RoundResult } from './golfscore';
 import type { SavedRound, TycoonSave } from './tycoon';
 import { menuKit } from './menukit';
 import type { Sfx } from './combat';
-import { CLUBS, METER, PULL, pullShot, PUTT_MAX, TRACE, STEP, groundAt, lieTake, newRound, playShot, roundOver, slopeAt, toPar, windOn, type ClubId, type Round, type ShotResult } from './golfgame-sim';
+import {
+  CLUBS,
+  GIMME,
+  METER,
+  PULL,
+  SWING_WORDS,
+  pullShot,
+  TRACE,
+  STEP,
+  groundAt,
+  lieTake,
+  newRound,
+  playShot,
+  powerFor,
+  reachAt,
+  reachTable,
+  roundOver,
+  slopeAt,
+  strike,
+  swingWord,
+  toPar,
+  windOn,
+  type ClubId,
+  type Reach,
+  type Round,
+  type ShotResult,
+} from './golfgame-sim';
 
 export interface GolfDeps {
   scene: THREE.Scene;
@@ -79,8 +116,34 @@ export interface GolfGame {
   quit(): void;
 }
 
-/** How fast A / D turn the aim (radians a second) */
+/** How fast A / D turn the aim (radians a second, once held a moment: it starts at `AIM_SLOW` of it, for a fine nudge) */
 const AIM_RATE = 0.7;
+const AIM_SLOW = 0.22;
+/** A touch's sideways drag over the course: radians a pixel */
+const DRAG_AIM = 0.004;
+/** How many dots the shot's preview is drawn with, and how big they and the ball are on screen (a share of their distance) */
+const DOTS = 48;
+const DOT_SIZE = 0.0045;
+const BALL_SIZE = 0.011;
+/** A putt's preview shows this much of its roll (the break's start, not the answer) */
+const PUTT_SHOWN = 0.55;
+/** What each lie looks like on the HUD (its dot) */
+export const LIE_COLOURS: Record<Surface, string> = {
+  tee: '#7ee07e',
+  fairway: '#5fd35f',
+  cut: '#8fdc6a',
+  fringe: '#a6e57c',
+  green: '#3ddc84',
+  rough: '#3e8f3e',
+  native: '#c4b064',
+  bunker: '#f3e1a4',
+  water: '#3aa0ff',
+  path: '#cdb48a',
+  drive: '#cdb48a',
+  grounds: '#93c493',
+};
+const LIE_NAMES: Partial<Record<Surface, string>> = { cut: 'First cut', native: 'Long grass', grounds: 'Grounds', drive: 'Drive' };
+export const lieName = (s: Surface | null) => (s ? (LIE_NAMES[s] ?? s[0].toUpperCase() + s.slice(1)) : 'Out');
 /** How far Degen stands from the ball he addresses (tiles: the crowd's golfers', golflife.ts `ADDRESS`) */
 const ADDRESS = 0.42;
 /** Where the swing's pose starts once the third press is in (near the top of the backswing), and the strike in it */
@@ -118,20 +181,33 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
   const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, fog: false }));
   trail.frustumCulled = false;
-  const ringMat = new THREE.MeshBasicMaterial({ color: '#00eaff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.15, 40).rotateX(-Math.PI / 2), ringMat);
-  const aimPos = new Float32Array(2 * 3);
-  const aimGeo = new THREE.BufferGeometry();
-  aimGeo.setAttribute('position', new THREE.BufferAttribute(aimPos, 3).setUsage(THREE.DynamicDrawUsage));
-  const aimLine = new THREE.Line(aimGeo, new THREE.LineDashedMaterial({ color: '#00eaff', dashSize: 0.8, gapSize: 0.6, transparent: true, opacity: 0.8, fog: false }));
-  aimLine.frustumCulled = false;
+  // (the preview's ring and dots drawn over everything: the landing's often over a crest from the tee)
+  const ringMat = new THREE.MeshBasicMaterial({ color: '#00eaff', transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2), ringMat);
+  ring.renderOrder = 10;
+  // Where a shot in the air will come down (its own ring, pulsing)
+  const landMat = ringMat.clone();
+  landMat.color.set('#ffd23f');
+  const landRing = new THREE.Mesh(ring.geometry, landMat);
+  landRing.renderOrder = 10;
+  landRing.visible = false;
+  // The preview's dots: the flight to where it lands, a putt's first stretch
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, fog: false });
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), dotMat, DOTS);
+  dots.frustumCulled = false;
+  dots.renderOrder = 11;
+  dots.count = 0;
+  const dotAt: THREE.Vector3[] = Array.from({ length: DOTS }, () => new THREE.Vector3());
+  // The ball's shadow while it's in the air
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false, fog: false }));
+  shadow.visible = false;
   // (on the FX layer: the ink's pre-pass draws none of them, kit.ts `fx()`)
   // The green's slope while putting: a chevron every tile pointing downhill, longer where it's steeper
   const SLOPES_MAX = 400;
   const chevron = new THREE.BufferGeometry();
   chevron.setAttribute('position', new THREE.Float32BufferAttribute([-0.13, 0, -0.14, 0, 0, 0.2, 0.13, 0, -0.14, 0, 0, -0.04], 3));
   chevron.setIndex([0, 1, 3, 3, 1, 2]);
-  const slopes = new THREE.InstancedMesh(chevron, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, fog: false }), SLOPES_MAX);
+  const slopes = new THREE.InstancedMesh(chevron, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, fog: false }), SLOPES_MAX);
   slopes.frustumCulled = false;
   slopes.count = 0;
   slopes.visible = false;
@@ -154,15 +230,15 @@ export function createGolfGame(d: GolfDeps): GolfGame {
         const [gx, gz] = slopeAt(x, z);
         const steep = Math.hypot(gx, gz);
         // (flat ground shows a small dot of a chevron; the steeper, the longer)
-        const k = 0.45 + Math.min(1, steep * 25) * 0.9;
+        const k = 0.3 + Math.min(1, steep * 25) * 0.6;
         q.setFromAxisAngle(up, Math.atan2(-gx, -gz));
         slopes.setMatrixAt(n++, m.compose(v.set(x, golfLift(x, z) + 0.06, z), q, sc.set(k, 1, k)));
       }
     slopes.count = n;
     slopes.instanceMatrix.needsUpdate = true;
   }
-  group.add(ball, trail, ring, aimLine, slopes);
-  for (const o of [ball, trail, ring, aimLine, slopes]) o.layers.set(FX);
+  group.add(ball, trail, ring, landRing, dots, shadow, slopes);
+  for (const o of [ball, trail, ring, landRing, dots, shadow, slopes]) o.layers.set(FX);
   // The club: its grip in his right fist, the shaft on down the hand's way, the head at its foot (wardrobe.ts's crowd club)
   const club = new THREE.Group();
   club.add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 0.74, 5).translate(-0.02, -0.35, -0.006), toon('#c9ccd4')));
@@ -172,13 +248,21 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   const hud = document.createElement('div');
   hud.className = 'golf-hud mk-skin';
   hud.hidden = true;
-  hud.innerHTML = `<div class="golf-hud-left"><p class="golf-hole"><b data-golf-hole>Hole 1</b><span data-golf-par>Par 4</span></p><p class="golf-name" data-golf-name></p><p class="golf-stroke" data-golf-stroke>Stroke 1</p><p class="golf-round" data-golf-round></p></div>
-<div class="golf-hud-mid"><p class="golf-club"><span class="golf-key" data-golf-clubkey>W/S</span><b data-golf-club>Driver</b></p><p class="golf-to" data-golf-to>To the pin</p><p class="golf-lie" data-golf-lie></p></div>
-<div class="golf-hud-right"><p class="golf-wind"><i class="golf-arrow" data-golf-arrow></i><b data-golf-wind>0</b></p><button type="button" class="golf-quit" data-golf-quit>Quit</button></div>
-<div class="golf-meter" data-golf-meter><i class="golf-meter-zero"></i><i class="golf-meter-full"></i><i class="golf-meter-power" data-golf-power hidden></i><i class="golf-meter-mark" data-golf-mark></i><p class="golf-meter-tip" data-golf-tip>Space: swing</p></div>
+  hud.innerHTML = `<div class="golf-hud-left"><div class="golf-holecard"><b class="golf-num" data-golf-num>1</b><div class="golf-holetext"><p class="golf-hole"><b data-golf-hole>Hole 1</b><span data-golf-par>Par 4</span><span data-golf-len></span></p><p class="golf-name" data-golf-name></p></div></div><p class="golf-stroke"><span data-golf-stroke>Stroke 1</span><span class="golf-round" data-golf-round></span></p></div>
+<div class="golf-hud-mid"><p class="golf-to"><b data-golf-to>0 m</b><span class="golf-to-what">to the pin</span><span class="golf-slope" data-golf-slope></span></p><p class="golf-lie"><i class="golf-lie-dot" data-golf-liedot></i><span data-golf-lie></span><span class="golf-lie-take" data-golf-take></span></p></div>
+<div class="golf-hud-right"><div class="golf-wind" title="The wind: up is down your aim"><i class="golf-compass"><i class="golf-arrow" data-golf-arrow></i></i><p><b data-golf-wind>0</b><span data-golf-windwhat>Calm</span></p></div><button type="button" class="golf-quit" data-golf-quit aria-label="Quit the round"><svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg></button></div>
 <div class="golf-pull" data-golf-pull><i class="golf-pull-line" data-golf-pull-line hidden></i></div>
-<div class="golf-touch"><button type="button" class="golf-tb" data-golf-aim="1" aria-label="Aim left">◀</button><button type="button" class="golf-tb" data-golf-aim="-1" aria-label="Aim right">▶</button><button type="button" class="golf-tb" data-golf-clubstep="-1" aria-label="A longer club">Club ▲</button><button type="button" class="golf-tb" data-golf-clubstep="1" aria-label="A shorter club">Club ▼</button><button type="button" class="golf-tb" data-golf-view>View</button></div>
-<p class="golf-pop" data-golf-pop hidden></p>`;
+<div class="golf-touch"><button type="button" class="golf-tb" data-golf-aim="1" aria-label="Aim left">◀</button><button type="button" class="golf-tb" data-golf-view>View</button><button type="button" class="golf-tb" data-golf-aim="-1" aria-label="Aim right">▶</button></div>
+<div class="golf-bottom"><div class="golf-clubs"><button type="button" class="golf-cstep" data-golf-clubstep="-1" aria-label="A longer club"><i aria-hidden="true">‹</i><span data-golf-club-up></span></button><p class="golf-club"><span class="golf-key" data-golf-clubkey>W/S</span><b data-golf-club>Driver</b><span class="golf-carry" data-golf-carry></span></p><button type="button" class="golf-cstep" data-golf-clubstep="1" aria-label="A shorter club"><span data-golf-club-down></span><i aria-hidden="true">›</i></button></div>
+<div class="golf-meter" data-golf-meter><i class="golf-meter-curve"></i><i class="golf-meter-sweet"></i><i class="golf-meter-over"></i><i class="golf-meter-fill" data-golf-fill></i><i class="golf-meter-zero"></i><i class="golf-meter-full"></i><i class="golf-meter-pin" data-golf-pintick><b>Pin</b></i><i class="golf-meter-power" data-golf-power hidden></i><i class="golf-meter-mark" data-golf-mark></i></div>
+<p class="golf-meter-read"><span class="golf-meter-tip" data-golf-tip>Space: swing</span><b class="golf-meter-dist" data-golf-read></b></p>
+<p class="golf-keys" data-golf-keys></p></div>
+<p class="golf-pop" data-golf-pop hidden></p><p class="golf-note" data-golf-note hidden></p>`;
+  // The pin's flag over the course, wherever it is on screen (placed each frame)
+  const pinTag = document.createElement('div');
+  pinTag.className = 'golf-pin';
+  pinTag.hidden = true;
+  pinTag.innerHTML = `<i class="golf-pin-flag" aria-hidden="true"></i><b data-golf-pin-d></b>`;
   const card = document.createElement('section');
   card.className = 'shop race-result golf-card mk-skin';
   card.hidden = true;
@@ -192,10 +276,25 @@ export function createGolfGame(d: GolfDeps): GolfGame {
 <div class="golf-pick"><button type="button" class="golf-step" data-golf-prev aria-label="The hole before">‹</button><p class="golf-pick-name"><b data-golf-pick-hole>Hole 1</b><span data-golf-pick-line></span></p><button type="button" class="golf-step" data-golf-next-hole aria-label="The next hole">›</button></div>
 <button type="button" class="mk-btn" data-golf-one>Play hole</button><button type="button" class="mk-btn" data-golf-front>Front nine</button><button type="button" class="mk-btn" data-golf-back>Back nine</button><button type="button" class="mk-btn" data-golf-full>All eighteen</button>
 <p class="golf-bests" data-golf-bests></p></div>`;
-  root.append(hud, card, menu);
+  root.append(hud, pinTag, card, menu);
   const $ = <T extends HTMLElement>(el: HTMLElement, sel: string) => el.querySelector<T>(sel)!;
   const el = {
     hole: $(hud, '[data-golf-hole]'),
+    num: $(hud, '[data-golf-num]'),
+    len: $(hud, '[data-golf-len]'),
+    slope: $(hud, '[data-golf-slope]'),
+    lieDot: $(hud, '[data-golf-liedot]'),
+    take: $(hud, '[data-golf-take]'),
+    windWhat: $(hud, '[data-golf-windwhat]'),
+    clubUp: $(hud, '[data-golf-club-up]'),
+    clubDown: $(hud, '[data-golf-club-down]'),
+    carry: $(hud, '[data-golf-carry]'),
+    fill: $(hud, '[data-golf-fill]'),
+    pinTick: $(hud, '[data-golf-pintick]'),
+    read: $(hud, '[data-golf-read]'),
+    keys: $(hud, '[data-golf-keys]'),
+    note: $(hud, '[data-golf-note]'),
+    pinD: $(pinTag, '[data-golf-pin-d]'),
     par: $(hud, '[data-golf-par]'),
     name: $(hud, '[data-golf-name]'),
     stroke: $(hud, '[data-golf-stroke]'),
@@ -227,6 +326,21 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   const set = (e: HTMLElement, text: string) => {
     if (e.textContent !== text) e.textContent = text;
   };
+  // The meter's zones, from METER and the swing's words: the sweet spot (Perfect), a draw or fade either side, the top
+  {
+    const pct = (r: number) => ((r - METER.end) / (METER.top - METER.end)) * 100;
+    const zone = (sel: string, from: number, to: number) => {
+      const e = $(hud, sel);
+      e.style.left = `${pct(from).toFixed(2)}%`;
+      if (to > from) e.style.width = `${(pct(to) - pct(from)).toFixed(2)}%`;
+    };
+    const [sweet, curve] = [SWING_WORDS.perfect * METER.window, SWING_WORDS.curve * METER.window];
+    zone('.golf-meter-sweet', -sweet, sweet);
+    zone('.golf-meter-curve', -curve, curve);
+    zone('.golf-meter-over', 1, METER.top);
+    zone('.golf-meter-zero', 0, 0);
+    zone('.golf-meter-full', 1, 1);
+  }
 
   /* ----- The round ----- */
   let active = false;
@@ -236,8 +350,9 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   let aim = 0;
   let clubId: ClubId = 'driver';
   const held = new Set<string>();
-  /** The meter: its clock, the power once set */
+  /** The meter: its clock (from when it started, on the page's clock, so a press reads where it really was), the power once set */
   let meterT = 0;
+  let meterFrom = 0;
   let power: number | null = null;
   let shot: ShotResult | null = null;
   /** Which of the round's holes the shot was played on (the sim moves the round on when a hole's done) */
@@ -267,7 +382,19 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   let padTurn = 0;
   let touchTurn = 0;
   /** The touch swing's pull-back under way: its finger, where it started, the shot it makes so far */
-  const pull = { id: -1, x0: 0, y0: 0, power: 0, accuracy: 0 };
+  const pull = { id: -1, x0: 0, y0: 0, power: 0, accuracy: 0, mode: 'none' as 'none' | 'aim' | 'swing', lastX: 0 };
+  /** How long the aim's been turned for (it speeds up held) */
+  let turnHeld = 0;
+  /** The shot read before it's played: the club's reach at each power from here, the power for the pin, the preview */
+  let table: Reach[] | null = null;
+  let target = { power: 1, short: true };
+  let preview: ShotResult | null = null;
+  let readKey = '';
+  let readAt = 0;
+  /** The swing's word (`swingWord()`), said as the ball's struck; a tap-in's count down */
+  let word = '';
+  let tapIn = -1;
+  let notT = 0;
   /** The shot's sounds: where in its path it lands (and hits a tree), and whether they've been heard */
   let landAt = -1;
   let treeAt = -1;
@@ -286,10 +413,21 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   };
   const dir = () => [Math.sin(aim), Math.cos(aim)] as const;
 
-  function pop(text: string, s = 1.8) {
+  function pop(text: string, s = 1.8, tone: '' | 'good' | 'off' | 'bad' = '') {
     set(el.pop, text);
+    el.pop.dataset.tone = tone;
     el.pop.hidden = false;
+    // (again, if it's the same word: its animation from the start)
+    el.pop.style.animation = 'none';
+    void el.pop.offsetWidth;
+    el.pop.style.animation = '';
     popT = s;
+  }
+  /** A small line under the HUD's middle: the carry, where it stopped, what's left */
+  function note(text: string, s = 2.6) {
+    set(el.note, text);
+    el.note.hidden = false;
+    notT = s;
   }
 
   /** Ready to play the ball where it lies: aimed at the pin, the club for the distance, Degen at the ball */
@@ -307,7 +445,47 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     // (the crowd's golfers off this hole while it's played; the green's slope shown for a putt)
     PLAYING.hole = round!.play.hole;
     if (lieNow() === 'green') paintSlopes(round!.play.hole);
+    readKey = '';
+    readShot(true);
+    // A tap-in: inside `GIMME` of the cup, if a putt struck for it drops, he plays it (still a stroke)
+    tapIn = -1;
+    if (lieNow() === 'green' && pinDist() < GIMME && preview?.holed) tapIn = d.reduced ? 0.3 : 0.75;
     paintHud();
+  }
+
+  /** The shot read from where the ball lies (the club, the aim, the wind): its reach at each power, the pin's power, the
+   * preview at it. Worked out again when one changes, at most every 90 ms while the aim's turning */
+  function readShot(now = false) {
+    if (!round) return;
+    const b = ballAt();
+    const key = `${round.play.hole}|${b.x.toFixed(2)},${b.z.toFixed(2)}|${clubId}|${aim.toFixed(4)}`;
+    if (key === readKey) return;
+    const t = performance.now();
+    if (!now && t - readAt < 90) return;
+    readKey = key;
+    readAt = t;
+    const w = windOn(round);
+    const pin = pinOf(round.play.hole);
+    table = reachTable(b, clubId, aim, w);
+    // (a putt to die just past the cup; a full shot's preview at full power when the pin's out of its reach)
+    target = powerFor(table, pinDist() + (putting() ? 0.2 : 0));
+    const p = Math.min(1, target.power);
+    preview = strike(b, { club: clubId, aim, power: p, accuracy: 0 }, w, putting() ? pin : null, 0, { toLand: !putting() });
+    // The dots: evenly along the flight to where it lands (a putt: its first stretch on the ground)
+    const path = preview.path;
+    let n = path.length - 1;
+    if (putting()) n = Math.max(1, Math.round(n * PUTT_SHOWN));
+    const count = Math.min(DOTS, Math.max(2, Math.round(n / (putting() ? 1 : 1.5))));
+    for (let i = 0; i < count; i++) {
+      const f = ((i + 1) / count) * n;
+      const k = Math.floor(f);
+      const [a, q] = [path[k], path[Math.min(path.length - 1, k + 1)]];
+      const u = f - k;
+      dotAt[i].set(a.x + (q.x - a.x) * u, a.y + (q.y - a.y) * u + (putting() ? 0.03 : 0), a.z + (q.z - a.z) * u);
+    }
+    dots.count = count;
+    const end = putting() ? null : (preview.land ?? preview.at);
+    if (end) ring.position.set(end.x, groundAt(end.x, end.z) + 0.05, end.z);
   }
 
   /** Where the camera sits for a shot, and what it looks at */
@@ -316,7 +494,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const [fx, fz] = dir();
     // (behind the ball, a little to his side of it so he's in the picture, the ball low in the middle of it; or high
     // over it looking down the aim, V: the hole laid out ahead)
-    const [back, up, ahead, side] = high ? (putting() ? [5, 7, 3, 0] : [10, 26, 40, 0]) : putting() ? [2.6, 1.2, 4, 0.5] : [4.2, 1.7, 10, 0.9];
+    // (behind it a little higher than eye level, so the ground ahead reads and the preview's arc rises into the sky)
+    const [back, up, ahead, side] = high ? (putting() ? [5, 7, 3, 0] : [10, 26, 40, 0]) : putting() ? [2.8, 1.35, 4, 0.5] : [5.4, 2.5, 14, 0.9];
     const [sx, sz] = [-fz * side, fx * side];
     out.set(b.x - fx * back - sx, Math.max(b.y, groundAt(b.x - fx * back, b.z - fz * back)) + up, b.z - fz * back - sz);
     look.set(b.x + fx * ahead, b.y + (putting() ? 0 : 0.5), b.z + fz * ahead);
@@ -346,39 +525,91 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   function paintHud() {
     if (!round) return;
     const h = hole();
+    set(el.num, `${h.n}`);
     set(el.hole, `Hole ${h.n}`);
     set(el.par, `Par ${h.par}`);
+    set(el.len, metres(lengthOf(h)));
     set(el.name, h.name);
     set(el.stroke, `Stroke ${round.play.strokes + 1}`);
     // (in a round of more than one: which of them, and the score so far)
     const many = round.holes.length > 1;
     el.round.hidden = !many;
     if (many) set(el.round, `${round.at + 1} of ${round.holes.length} · ${parWords(toPar(round))}`);
-    set(el.club, CLUBS.find((c) => c.id === clubId)!.name);
-    set(el.to, `To the pin ${metres(pinDist())}`);
+    // The club: its name, its carry from this lie (and the clubs either side, to step to)
+    const ids = CLUBS.map((c) => c.id);
+    const ci = ids.indexOf(clubId);
+    const c = CLUBS[ci];
+    set(el.club, c.name);
     const lie = lieNow();
-    set(el.lie, lie ? lie[0].toUpperCase() + lie.slice(1) : '');
+    set(el.carry, putting() ? 'Putt' : metres(c.carry * lieTake(lie, clubId)));
+    set(el.clubUp, ci > 0 ? CLUBS[ci - 1].name : '');
+    set(el.clubDown, ci < CLUBS.length - 1 ? CLUBS[ci + 1].name : '');
+    (el.clubUp.parentElement as HTMLButtonElement).disabled = ci === 0;
+    (el.clubDown.parentElement as HTMLButtonElement).disabled = ci === CLUBS.length - 1;
+    // The pin: how far, and up or down to it
+    set(el.to, metres(pinDist()));
+    const p = pinOf(round.play.hole);
+    const rise = (groundAt(p[0], p[1]) - ballAt().y) * 1.8;
+    set(el.slope, Math.abs(rise) < 1 ? '' : `${rise > 0 ? '▲' : '▼'} ${Math.round(Math.abs(rise))} m`);
+    el.slope.dataset.way = rise > 0 ? 'up' : 'down';
+    // The lie: its colour, its name, its share of a full shot with this club
+    set(el.lie, lieName(lie));
+    el.lieDot.style.background = lie ? LIE_COLOURS[lie] : '#ff5a5a';
+    const take = putting() ? 1 : lieTake(lie, clubId);
+    set(el.take, take < 0.995 ? `${Math.round(take * 100)}%` : '');
+    el.take.dataset.bad = String(take < 0.75);
+    // The wind: its speed, on a compass as the camera looks (up the screen is down the aim), and whether it's behind
     const w = windOn(round);
-    set(el.wind, `${Math.round(w.speed * 1.8 * 3.6)} km/h`);
-    // (the arrow turned to where it blows, as the camera looks: up the screen is down the aim)
-    el.arrow.style.transform = `rotate(${(((w.dir - aim) * 180) / Math.PI).toFixed(0)}deg)`;
+    const kmh = Math.round(w.speed * 1.8 * 3.6);
+    set(el.wind, `${kmh} km/h`);
+    const rel = w.dir - aim;
+    el.arrow.style.transform = `rotate(${((rel * 180) / Math.PI).toFixed(0)}deg)`;
+    const along = Math.cos(rel);
+    set(el.windWhat, kmh < 2 ? 'Calm' : along > 0.6 ? 'Behind' : along < -0.6 ? 'Into' : Math.sin(rel) > 0 ? 'From the right' : 'From the left');
+    readShot();
   }
 
-  /** The aim's ring and line: where the club carries at full power (the putter: at the pin's distance) */
-  function paintAim() {
-    const b = ballAt();
-    const [fx, fz] = dir();
-    const c = CLUBS.find((k) => k.id === clubId)!;
-    const reach = putting() ? Math.min(PUTT_MAX, pinDist()) : c.carry * lieTake(lieNow(), clubId);
-    const [x, z] = [b.x + fx * reach, b.z + fz * reach];
-    const y = groundAt(x, z) + 0.06;
-    ring.position.set(x, y, z);
-    ring.scale.setScalar(putting() ? 0.25 : 1 + reach / 60);
-    aimPos.set([b.x, b.y + 0.05, b.z, x, y, z]);
-    aimGeo.attributes.position.needsUpdate = true;
-    aimLine.computeLineDistances();
-    ring.visible = aimLine.visible = phase === 'aim' || phase === 'meter';
-    slopes.visible = putting() && slopesOn === round!.play.hole && (phase === 'aim' || phase === 'meter');
+  /** The preview (its dots and ring, kept a few pixels across wherever they are) and the pin's flag on screen */
+  const m4 = new THREE.Matrix4();
+  const q0 = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const pv = new THREE.Vector3();
+  function paintAim(t = 0) {
+    const show = phase === 'aim' || phase === 'meter';
+    dots.visible = show && dots.count > 0;
+    if (dots.visible) {
+      for (let i = 0; i < dots.count; i++) {
+        const k = camera.position.distanceTo(dotAt[i]) * DOT_SIZE * (putting() ? 0.8 : 1);
+        dots.setMatrixAt(i, m4.compose(dotAt[i], q0, sc.set(k, k, k)));
+      }
+      dots.instanceMatrix.needsUpdate = true;
+    }
+    ring.visible = show && !putting() && !!preview?.land;
+    if (ring.visible) {
+      ring.scale.setScalar(Math.max(1, camera.position.distanceTo(ring.position) * 0.022) * (1 + Math.sin(t * 4) * 0.06));
+      ringMat.color.set(target.short ? '#00eaff' : '#3ddc84');
+    }
+    slopes.visible = putting() && slopesOn === round!.play.hole && show;
+    paintPin();
+  }
+  function paintPin() {
+    if (!round || phase === 'card') {
+      pinTag.hidden = true;
+      return;
+    }
+    const p = pinOf(round.play.hole);
+    pv.set(p[0], groundAt(p[0], p[1]) + 2.4, p[1]).project(camera);
+    if (pv.z > 1) {
+      pinTag.hidden = true;
+      return;
+    }
+    const W = root.clientWidth;
+    const H = root.clientHeight;
+    const x = Math.max(28, Math.min(W - 28, ((pv.x + 1) / 2) * W));
+    const y = Math.max(90, Math.min(H - 120, ((1 - pv.y) / 2) * H));
+    pinTag.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
+    pinTag.hidden = false;
+    set(el.pinD, metres(Math.hypot(p[0] - ball.position.x, p[1] - ball.position.z)));
   }
 
   /** The meter's reading at its clock: up past the top and back down to its end */
@@ -386,24 +617,54 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const up = METER.top / METER.rate;
     return t <= up ? t * METER.rate : METER.top - (t - up) * METER.rate;
   };
+  /** Where a reading sits along the bar: its left the end of the swing's way down, its right the top */
+  const meterPct = (r: number) => ((r - METER.end) / (METER.top - METER.end)) * 100;
+  const meterAt = (r: number) => `${meterPct(r).toFixed(2)}%`;
+  /** The controls' legend under the meter, for the input in use */
+  let keysFor = '';
+  function paintKeys() {
+    if (keysFor === input) return;
+    keysFor = input;
+    const k = (keys: string[], what: string) => `<span>${keys.map((x) => `<kbd>${x}</kbd>`).join('')}${what}</span>`;
+    el.keys.innerHTML =
+      input === 'touch'
+        ? '<span>Drag across to aim</span><span>Pull down to swing</span>'
+        : input === 'pad'
+          ? [k(['◀', '▶'], 'Aim'), k(['LB', 'RB'], 'Club'), k(['Y'], 'View'), k(['A'], 'Swing'), k(['B'], 'Quit')].join('')
+          : [k(['A', 'D'], 'Aim'), k(['W', 'S'], 'Club'), k(['V'], 'View'), k(['Space'], 'Swing'), k(['Esc'], 'Quit')].join('');
+  }
   function paintMeter() {
-    const v = phase === 'meter' ? reading(meterT) : pull.id >= 0 ? pull.power : 0;
-    // (the bar's left is the end of the swing's way down, its right the top)
-    const at = (r: number) => `${(((r - METER.end) / (METER.top - METER.end)) * 100).toFixed(1)}%`;
-    el.mark.style.left = at(v);
+    const swinging = phase === 'meter' || (pull.id >= 0 && pull.mode === 'swing');
+    const v = phase === 'meter' ? reading(meterT) : pull.id >= 0 && pull.mode === 'swing' ? pull.power : 0;
+    el.mark.style.left = meterAt(v);
+    el.mark.hidden = !swinging && phase !== 'swing';
+    // (the power filling up from the line as it rises; once set, held there)
+    const top = power ?? Math.max(0, v);
+    el.fill.style.left = meterAt(0);
+    el.fill.style.width = `${(meterPct(top) - meterPct(0)).toFixed(2)}%`;
+    el.fill.classList.toggle('is-over', top > 1);
     el.power.hidden = power === null;
-    if (power !== null) el.power.style.left = at(power);
+    if (power !== null) el.power.style.left = meterAt(power);
+    // (the pin's power, when it's in reach)
+    el.pinTick.hidden = target.short || phase === 'swing' || phase === 'fly';
+    el.pinTick.style.left = meterAt(Math.min(METER.top, target.power));
     const b = input === 'pad' ? 'A' : 'Space';
-    const tip = input === 'touch' ? (pull.id >= 0 ? 'Let go to swing' : 'Pull back to swing') : `${b}: swing`;
+    const tip = input === 'touch' ? (pull.id >= 0 && pull.mode === 'swing' ? 'Let go to swing' : 'Pull back to swing') : `${b}: swing`;
     set(el.tip, phase === 'aim' ? tip : phase === 'meter' ? (power === null ? `${b}: power` : `${b}: accuracy`) : '');
+    // The distance live: what the power so far sends it (its carry; a putt's roll), or before the swing the pin's power
+    const reach = (p: number) => (table ? reachAt(table, p) : 0);
+    const read = swinging || power !== null ? metres(reach(power ?? Math.max(0, v))) : target.short ? `Max ${metres(reach(1))}` : `${Math.round(Math.min(1, target.power) * 100)}% to the pin`;
+    set(el.read, phase === 'aim' || phase === 'meter' || pull.id >= 0 ? read : '');
     set(el.clubKey, input === 'pad' ? 'LB/RB' : 'W/S');
     el.clubKey.hidden = input === 'touch';
+    paintKeys();
   }
 
   /** The third press (or the meter run out): the shot played, the swing under way */
   function swing(accuracy: number) {
     if (!round || power === null) return;
     const s = { club: clubId, aim, power, accuracy };
+    word = swingWord(power, accuracy, putting());
     shotOn = round.at;
     shot = playShot(round, s, pinOf);
     // On the save: the hole done counted, the round done paid, or the round kept to carry on
@@ -454,6 +715,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     hero.hands[1].add(club);
     hud.hidden = card.hidden = menu.hidden = true;
     hud.hidden = false;
+    keysFor = '';
     root.classList.add('is-golfing');
     held.clear();
     endPull();
@@ -469,6 +731,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     active = false;
     PLAYING.hole = -1;
     slopes.visible = false;
+    pinTag.hidden = true;
+    el.note.hidden = el.pop.hidden = true;
     scene.remove(group);
     club.removeFromParent();
     hud.hidden = card.hidden = menu.hidden = true;
@@ -506,6 +770,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     el.again.hidden = !over;
     card.hidden = false;
     phase = 'card';
+    pinTag.hidden = true;
     if (over) sfx('finish');
     // (the pad's A on the first button)
     if (input === 'pad') requestAnimationFrame(() => cardKit.focusFirst('[data-golf-next]:not([hidden]), [data-golf-again]:not([hidden])'));
@@ -582,22 +847,35 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   menu.querySelector('[data-golf-full]')!.addEventListener('click', () => go([...Array(18).keys()]));
   hud.querySelector('[data-golf-quit]')!.addEventListener('click', () => stop());
 
-  function frame(dt: number) {
+  function frame(dt: number, t = performance.now() / 1000) {
     if (!active || phase === 'menu' || !round) return;
     if (popT > 0 && (popT -= dt) <= 0) el.pop.hidden = true;
+    if (notT > 0 && (notT -= dt) <= 0) el.note.hidden = true;
     const k = 1 - Math.exp(-6 * dt);
     if (phase === 'aim' || phase === 'meter') {
-      // A / D or the arrows turn the aim (not once the swing's on)
+      // A / D or the arrows turn the aim (not once the swing's on): a nudge at first, faster held
       if (phase === 'aim') {
         const keys = (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0) - (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0);
         const turn = Math.max(-1, Math.min(1, keys + padTurn + touchTurn));
         if (turn) {
-          aim += turn * AIM_RATE * (putting() ? 0.4 : 1) * dt;
+          turnHeld += dt;
+          aim += turn * AIM_RATE * (putting() ? 0.4 : 1) * Math.min(1, AIM_SLOW + turnHeld * 1.3) * dt;
           paintHud();
+        } else {
+          turnHeld = 0;
+          // (the read caught up once the aim's still)
+          readShot(true);
+        }
+        // A tap-in plays itself
+        if (tapIn >= 0 && (tapIn -= dt) < 0) {
+          tapIn = -1;
+          pop('Tap in', 1.2, 'good');
+          power = Math.min(1, target.power);
+          swing(0);
         }
       }
       if (phase === 'meter') {
-        meterT += dt;
+        meterT = (performance.now() - meterFrom) / 1000;
         const v = reading(meterT);
         // (no power before it came back down through nothing: a swing called off)
         if (power === null && meterT > METER.top / METER.rate && v <= 0) {
@@ -605,7 +883,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
           pop('Swing again', 1.2);
         } else if (power !== null && v <= METER.end) swing(1);
       }
-      paintAim();
+      paintAim(t);
       paintMeter();
       poseHero(0);
       shotCamera(want, wantLook);
@@ -621,8 +899,13 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       if (swingT >= strikeAt) {
         phase = 'fly';
         sfx(putting() ? 'golfPutt' : 'golfHit');
+        // (how it went, as it's struck; a tap-in's said already)
+        if (word && el.pop.textContent !== 'Tap in') pop(word, 1.1, word === 'Perfect' || word === 'Smashed' ? 'good' : word === 'Hook' || word === 'Slice' ? 'bad' : 'off');
+        // (where it'll come down, while it's in the air)
+        landRing.visible = !!shot?.land && !putting() && shot.penalty !== 'out';
+        if (shot?.land) landRing.position.set(shot.land.x, groundAt(shot.land.x, shot.land.z) + 0.05, shot.land.z);
       }
-      paintAim();
+      paintAim(t);
       paintMeter();
       return;
     }
@@ -638,6 +921,16 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       const [a, b] = [shot.path[i], shot.path[Math.min(n - 1, i + 1)]];
       const u = f - i;
       ball.position.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
+      // (a few pixels across however far it's gone; its shadow under it while it's up, its landing ringed)
+      ball.scale.setScalar(Math.min(7, Math.max(1, camera.position.distanceTo(ball.position) * BALL_SIZE)));
+      const gy = groundAt(ball.position.x, ball.position.z);
+      const up = ball.position.y - gy;
+      shadow.visible = up > 0.2 && !putting();
+      if (shadow.visible) {
+        shadow.position.set(ball.position.x, gy + 0.04, ball.position.z);
+        shadow.scale.setScalar(ball.scale.x * Math.max(0.4, 1 - up / 30));
+      }
+      if (landRing.visible) landRing.scale.setScalar(Math.max(1, camera.position.distanceTo(landRing.position) * 0.022) * (1 + Math.sin(t * 8) * 0.12));
       if (treeAt >= 0 && i >= treeAt && !heard.tree) {
         heard.tree = true;
         sfx('golfTree');
@@ -645,6 +938,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       if (landAt >= 0 && i >= landAt && !heard.land && shot.penalty !== 'water') {
         heard.land = true;
         sfx('golfLand');
+        landRing.visible = false;
+        if (shot.carry > 1) note(`Carry ${metres(shot.carry)}`);
       }
       const shown = Math.min(TRAIL_N, i + 1);
       const from = Math.max(0, i + 1 - shown);
@@ -666,6 +961,15 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       if (f >= n - 1) {
         phase = 'settle';
         settleT = 0;
+        shadow.visible = landRing.visible = false;
+        ball.scale.setScalar(1);
+        // Where it stopped: its lie and how far it went in all (a putt: what's left, if it's not in)
+        if (!shot.holed && !shot.penalty) {
+          const total = Math.hypot(shot.at.x - addr.x, shot.at.z - addr.z);
+          const p = pinOf(round.holes[shotOn]);
+          const left = Math.hypot(p[0] - shot.at.x, p[1] - shot.at.z);
+          note(shot.carry > 1 ? `${lieName(shot.lie)} · ${metres(total)} · ${metres(left)} to go` : `${metres(left)} to go`, 2.4);
+        }
         if (shot.holed) sfx('golfCup');
         else if (shot.penalty === 'water') sfx('golfSplash');
         if (shot.holed) pop(scoreName(round.card[shotOn] ?? 0, HOLES[round.holes[shotOn]].par), 2.4);
@@ -702,7 +1006,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       camera.position.y += Math.sin(Math.PI * e) * Math.min(12, camFrom.distanceTo(want) * 0.15);
       camLook.lerpVectors(camFromLook, wantLook, e);
       camera.lookAt(camLook);
-      paintAim();
+      paintAim(t);
       if (u >= 1) {
         phase = 'aim';
         poseHero(0);
@@ -716,16 +1020,20 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const ids = CLUBS.map((c) => c.id);
     const i = ids.indexOf(clubId);
     clubId = ids[Math.max(0, Math.min(ids.length - 1, i + step))];
+    readShot(true);
     paintHud();
   }
   /** Space or A: the meter's three presses (start, power on the way up, accuracy on the way down) */
   function press() {
     if (phase === 'aim') {
+      if (tapIn >= 0) return;
       phase = 'meter';
       meterT = 0;
+      meterFrom = performance.now();
       power = null;
     } else if (phase === 'meter') {
-      const v = reading(meterT);
+      // (read where the meter is now, not at the last frame: a press counts to the millisecond)
+      const v = reading((performance.now() - meterFrom) / 1000);
       if (power === null) {
         // (on its way up, or just past the top)
         power = Math.max(0.05, Math.min(METER.top, v));
@@ -814,24 +1122,39 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     if (pull.id >= 0 && el.pull.hasPointerCapture(pull.id)) el.pull.releasePointerCapture(pull.id);
     pull.id = -1;
     pull.power = pull.accuracy = 0;
+    pull.mode = 'none';
     el.pullLine.hidden = true;
   }
   el.pull.addEventListener('pointerdown', (e) => {
-    if (!active || phase !== 'aim' || pull.id >= 0) return;
+    if (!active || phase !== 'aim' || pull.id >= 0 || tapIn >= 0) return;
     e.preventDefault();
     input = e.pointerType === 'mouse' ? 'keys' : 'touch';
     el.pull.setPointerCapture(e.pointerId);
     const r = el.pull.getBoundingClientRect();
-    Object.assign(pull, { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, power: 0, accuracy: 0 });
+    Object.assign(pull, { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, power: 0, accuracy: 0, mode: 'none', lastX: e.clientX });
     el.pullLine.style.left = `${pull.x0}px`;
     el.pullLine.style.top = `${pull.y0}px`;
     el.pullLine.style.height = '0px';
-    el.pullLine.hidden = false;
   });
   el.pull.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pull.id) return;
     const r = el.pull.getBoundingClientRect();
     const [dx, dy] = [e.clientX - r.left - pull.x0, e.clientY - r.top - pull.y0];
+    // Which it is, from how it first moves: across, an aim; down, the swing's pull-back
+    if (pull.mode === 'none') {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) pull.mode = 'aim';
+      else if (dy > PULL.least * 0.6) {
+        pull.mode = 'swing';
+        el.pullLine.hidden = false;
+      } else return;
+    }
+    if (pull.mode === 'aim') {
+      if (phase !== 'aim') return;
+      aim -= (e.clientX - pull.lastX) * DRAG_AIM * (putting() ? 0.35 : 1);
+      pull.lastX = e.clientX;
+      paintHud();
+      return;
+    }
     Object.assign(pull, pullShot(dx, dy, pullFull()));
     // (the line from where it started to the finger, past full drawn hot)
     el.pullLine.style.height = `${Math.hypot(dx, dy).toFixed(0)}px`;
@@ -843,9 +1166,10 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const r = el.pull.getBoundingClientRect();
     const dy = e.clientY - r.top - pull.y0;
     const shotNow = { power: pull.power, accuracy: pull.accuracy };
+    const wasSwing = pull.mode === 'swing';
     endPull();
-    // (too short a pull, or let go back up past where it started: nothing)
-    if (e.type === 'pointercancel' || dy < PULL.least || shotNow.power < 0.05 || phase !== 'aim') return;
+    // (an aim's drag, too short a pull, or let go back up past where it started: nothing)
+    if (!wasSwing || e.type === 'pointercancel' || dy < PULL.least || shotNow.power < 0.05 || phase !== 'aim') return;
     power = shotNow.power;
     swing(shotNow.accuracy);
   };
@@ -861,7 +1185,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     },
     at,
     start,
-    frame: (dt) => frame(dt),
+    frame: (dt, t) => frame(dt, t),
     key,
     pad,
     open,
