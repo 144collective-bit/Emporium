@@ -92,6 +92,8 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
     shopCar.position.y = HOME_SLAB + y + 0.012;
   };
   shopCar.position.set(WORKSHOP_BAY.x, HOME_SLAB + WORKSHOP_BAY.lift + 0.012, WORKSHOP_BAY.z);
+  // (down at rest from the start: the legs are drawn a tile tall and scaled to the lift's height)
+  setLift(B.lift);
   shopCar.rotation.y = WORKSHOP_BAY.yaw;
   shopCar.userData.keep = true;
   scene.add(shopCar);
