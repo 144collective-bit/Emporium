@@ -35,16 +35,19 @@ export const KART_PARK = { x0: X0 - 14, z0: Z0 - 16, x1: X0 + 98, z1: Z0 + 104 }
 export const toWorld = ([u, v]: Pt): Pt => [X0 + u, Z0 + v];
 export const toLocal = ([x, z]: Pt): Pt => [x - X0, z - Z0];
 
-/** A kart's radius (for bumping), length and width (the models in karts.ts keep to these) */
-export const KART_R = 0.5;
-export const KART_L = 1.25;
-export const KART_W = 0.95;
+/**
+ * A kart's radius (for bumping), length and width (the models in karts.ts keep to these): a real kart's, about 1.8 m by
+ * 1.45 over its back wheels (docs/vehicles-more-plan.md Phase 2, the owner's call: they bump at that size too)
+ */
+export const KART_R = 0.41;
+export const KART_L = 1;
+export const KART_W = 0.82;
 /**
  * A kart's body for bumping: two circles along it (offsets from its middle along its nose, and their radius) that
  * cover it nose to tail and side to side, so a kart coming up behind another stops at its tail, not 0.3 inside it
  * (docs/kart-west-plan.md Phase 2: one circle of KART_R let the noses go into the karts ahead)
  */
-export const KART_BODY = { r: 0.48, front: 0.27, rear: -0.14 } as const;
+export const KART_BODY = { r: 0.41, front: 0.09, rear: -0.09 } as const;
 /** The least headroom a deck leaves over the lane it crosses */
 export const BRIDGE_H = 2.4;
 /** Samples every half tile along a centre line */
