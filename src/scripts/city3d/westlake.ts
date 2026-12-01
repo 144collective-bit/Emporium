@@ -293,18 +293,82 @@ const LAKE_SG = Math.sign(LAKE_POLY.reduce((s, p, i) => s + p[0] * LAKE_POLY[(i 
 const LAKE_BOX: Rect = [Math.min(...LAKE_POLY.map((p) => p[0])), Math.min(...LAKE_POLY.map((p) => p[1])), Math.max(...LAKE_POLY.map((p) => p[0])), Math.max(...LAKE_POLY.map((p) => p[1]))];
 /** How far out the lake reaches from its centre at most (its arm's tip) */
 export const LAKE_REACH = Math.max(...LAKE_POLY.map((p) => Math.hypot(p[0] - LAKE_C[0], p[1] - LAKE_C[1])));
+/**
+ * The shore filed by cell, so a point measures only the stretches near it: the same answers as `inPoly()` and
+ * `distToLine()` over the whole shore (an edge only flips the inside test where it spans the point's z, so only its
+ * row's are tried; the nearest stretch is found ring by ring of cells out from the point, stopping once a ring
+ * further out can hold nothing nearer)
+ */
+const SHORE = (() => {
+  const C = 4;
+  const n = LAKE_POLY.length;
+  const [x0, z0] = [LAKE_BOX[0] - C, LAKE_BOX[1] - C];
+  const [nx, nz] = [Math.ceil((LAKE_BOX[2] + C - x0) / C) + 1, Math.ceil((LAKE_BOX[3] + C - z0) / C) + 1];
+  const rows: number[][] = Array.from({ length: nz }, () => []);
+  const cells: number[][] = Array.from({ length: nx * nz }, () => []);
+  const ci = (x: number) => Math.floor((x - x0) / C);
+  const cj = (z: number) => Math.floor((z - z0) / C);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [LAKE_POLY[i], LAKE_POLY[(i + 1) % n]];
+    const [j0, j1] = [cj(Math.min(a[1], b[1])), cj(Math.max(a[1], b[1]))];
+    for (let j = j0; j <= j1; j++) {
+      rows[j].push(i);
+      for (let k = ci(Math.min(a[0], b[0])); k <= ci(Math.max(a[0], b[0])); k++) cells[j * nx + k].push(i);
+    }
+  }
+  return { C, n, x0, z0, nx, nz, rows, cells, ci, cj };
+})();
+/** In the lake's outline (as `inPoly(LAKE_POLY, ...)`) */
+function inShore(x: number, z: number) {
+  const j = SHORE.cj(z);
+  if (j < 0 || j >= SHORE.nz) return false;
+  let inside = false;
+  for (const i of SHORE.rows[j]) {
+    // (the edge filed from i to the next, taken from the next back to i, as inPoly walks them)
+    const [xi, zi] = LAKE_POLY[(i + 1) % SHORE.n];
+    const [xj, zj] = LAKE_POLY[i];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** How far from the shore's line (as `distToLine(LAKE_POLY, ..., true)`) */
+function shoreDist(x: number, z: number) {
+  const { C, n, nx, nz, cells } = SHORE;
+  const [pi, pj] = [SHORE.ci(x), SHORE.cj(z)];
+  const seen = new Set<number>();
+  let best = Infinity;
+  for (let r = 0; ; r++) {
+    const [i0, i1, j0, j1] = [Math.max(0, pi - r), Math.min(nx - 1, pi + r), Math.max(0, pj - r), Math.min(nz - 1, pj + r)];
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        if (Math.max(Math.abs(i - pi), Math.abs(j - pj)) !== r) continue;
+        for (const k of cells[j * nx + i]) {
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const a = LAKE_POLY[k];
+          const b = LAKE_POLY[(k + 1) % n];
+          const vx = b[0] - a[0];
+          const vz = b[1] - a[1];
+          const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz || 1)));
+          best = Math.min(best, Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t));
+        }
+      }
+    // (every cell seen, or anything not yet seen is at least r cells off: further than the best, with room to spare)
+    if ((pi - r <= 0 && pi + r >= nx - 1 && pj - r <= 0 && pj + r >= nz - 1) || best < r * C - 0.01) return best;
+  }
+}
 /** How far a point is from the water: out from the shore positive, in from it negative */
 export function lakeDist(x: number, z: number) {
-  const d = distToLine(LAKE_POLY, [x, z], true);
-  return inPoly(LAKE_POLY, [x, z]) ? -d : d;
+  const d = shoreDist(x, z);
+  return inShore(x, z) ? -d : d;
 }
 /** Is a point in the lake (`m` short of its edge, out along the shore's normal: a walker's radius; negative, that far in from it) */
 export function inLake(x: number, z: number, m = 0) {
   if (x < LAKE_BOX[0] - m || x > LAKE_BOX[2] + m || z < LAKE_BOX[1] - m || z > LAKE_BOX[3] + m) return false;
-  const inn = inPoly(LAKE_POLY, [x, z]);
+  const inn = inShore(x, z);
   if (m === 0) return inn;
-  if (m > 0) return inn || distToLine(LAKE_POLY, [x, z], true) < m;
-  return inn && distToLine(LAKE_POLY, [x, z], true) > -m;
+  if (m > 0) return inn || shoreDist(x, z) < m;
+  return inn && shoreDist(x, z) > -m;
 }
 /** A closed line `out` off an outline along its normals, its loops cut out (where an offset folds over itself at a bend) */
 function offset(poly: Pt[], out: number): Pt[] {
