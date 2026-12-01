@@ -70,7 +70,7 @@ date. Roads don't change in this plan.
   - the sky dome reaching past it.
 - Nothing is drawn yet: until Phase 2 the horizon is open sky and haze.
 
-### Phase 2: the wall drawn (built, waiting on the owner's sign-off)
+### Phase 2: the wall drawn (built, signed off by the owner, 2026-12-01)
 
 - `wall3d.ts` (`buildWall()`, at the boot: it's seen from everywhere), two draws:
   - **The slab**: each side a box from the ground to `WALL.h`, in one toon material of
@@ -102,7 +102,7 @@ date. Roads don't change in this plan.
   the wall) doesn't change that.
 - The review views and the bench views for the wall come in Phase 6.
 
-### Phase 3: walk to the wall (built, waiting on the owner's sign-off)
+### Phase 3: walk to the wall (built, signed off by the owner, 2026-12-01)
 
 - `WORLD_BOUNDS` (layout.ts) is the wall's foot: `WALL_OUT` (80, the wall's
   `out`) past `EXT`, less `WALL_MARGIN` (1). Walking, driving and riding go
@@ -131,7 +131,7 @@ date. Roads don't change in this plan.
 - Checked in the browser: standing at the west wall's foot, and the world
   map with the wall round it.
 
-### Phase 4: the top and the night (built, waiting on the owner's sign-off)
+### Phase 4: the top and the night (built, signed off by the owner, 2026-12-01)
 
 - **The top** (wall.ts `TOP`, `EDGES`, `onEdge()`): a concrete parapet along
   both edges, 1.1 high, in the slab's own material (one draw with it); coils
@@ -152,7 +152,7 @@ date. Roads don't change in this plan.
   in the wall's own haze: the wall is now six draws (the slab, the steel,
   the dots, the lenses, the wire, the wash) and the murk.
 
-### Phase 5: the river and the culverts (built, waiting on the owner's sign-off)
+### Phase 5: the river and the culverts (built, signed off by the owner, 2026-12-01)
 
 - The river runs on through the wall: its water and banks (world.ts
   `riverWater()` / `riverBanks()`) from 30 past the outer face at either end
@@ -172,7 +172,7 @@ date. Roads don't change in this plan.
 - Walking and driving still stop at the wall's foot (Phase 3): the wall's
   solids are the full ring, the culverts included.
 
-### Phase 6: polish (built, waiting on the owner's sign-off)
+### Phase 6: polish (built, signed off by the owner, 2026-12-01)
 
 - **The sound by the wall** (ambience.ts `wall`, `WALL_SOUND` 70): full at
   its foot, fading out over the strip, none in town; sound.ts blows the wind

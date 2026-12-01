@@ -9,6 +9,7 @@ import {
   FIRST_NAME,
   nextView,
   RACE_FAR,
+  RACE_NEAR,
   RIDE_CAM,
   RIDE_FIRST,
   RIDE_LOOK,
@@ -82,6 +83,9 @@ test('the ring steps near and far only, and its far and a race\'s far stand furt
   // (the Fight Club's far is held under its shed's roof, inside its posts: 3.4 + ropes inside the shed's 4.4)
   assert.ok(3.4 + RING_FAR.ropes < 4.4);
   assert.ok(RACE_FAR.scale > 1.4 && RACE_FAR.pitch > 0.3);
+  // A race's near camera a fifth closer and lower with the karts at a real kart's size (docs/vehicles-more-plan.md Phase 3)
+  assert.equal(RACE_NEAR.base, 2);
+  assert.ok(RACE_NEAR.lift < 0.6 && RACE_NEAR.aim < 0.45 && RACE_NEAR.boost < 0.4);
   assert.equal(viewName('ring', 'near'), 'Near');
   assert.equal(viewName('ring', 'far'), 'Far');
   assert.equal(viewName('foot', 'first'), 'First person');
