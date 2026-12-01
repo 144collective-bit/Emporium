@@ -774,7 +774,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   }
   function paintLand() {
     const show = ring.visible && !!landWhat && (phase === 'aim' || phase === 'meter' || phase === 'look');
-    landTag.hidden = !show || !place(landTag, ring.position.x, ring.position.y + ring.scale.x * 1.15, ring.position.z, pinTop);
+    landTag.hidden = !show || !place(landTag, ring.position.x, ring.position.y - ring.scale.x * 1.05, ring.position.z, pinTop);
     if (!landTag.hidden && landWhat) {
       set(landTag, landWhat.text);
       landTag.dataset.tone = landWhat.tone;
@@ -1115,6 +1115,9 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     if (!active || phase === 'menu' || !round) return;
     if (popT > 0 && (popT -= dt) <= 0) el.pop.hidden = true;
     if (notT > 0 && (notT -= dt) <= 0) el.note.hidden = true;
+    // (the fly-over and the hole's preview keep the screen clear: golf.css)
+    hud.classList.toggle('is-tour', phase === 'tour');
+    hud.classList.toggle('is-look', phase === 'look');
     const k = 1 - Math.exp(-6 * dt);
     if (phase === 'aim' || phase === 'meter') {
       // A / D or the arrows turn the aim (not once the swing's on): a nudge at first, faster held
@@ -1264,8 +1267,6 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       phase = 'move';
       return;
     }
-    hud.classList.toggle('is-tour', phase === 'tour');
-    hud.classList.toggle('is-look', phase === 'look');
     if (phase === 'look') {
       // The hole's preview: moved by the keys (W / S along, A / D across), the d-pad and stick, the camera gliding there
       const k2 = (a: string, b: string) => (held.has(a) || held.has(b) ? 1 : 0);

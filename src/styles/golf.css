@@ -1032,7 +1032,7 @@
   font: 700 11px/1 var(--font-pixel);
   text-transform: uppercase;
   white-space: nowrap;
-  translate: -50% -100%;
+  translate: -50% 4px;
   pointer-events: none;
 }
 .golf-landtag[data-tone="off"] {
@@ -1117,5 +1117,58 @@
 @media (max-width: 480px) {
   .golf-look {
     grid-row: 5;
+  }
+}
+/* The Swing button dimmed while there's nothing for it to do (the swing, the ball in the air, the camera moving on) */
+.golf-swing:not([data-step="aim"], [data-step="power"], [data-step="accuracy"], [data-step="tour"], [data-step="look"]) {
+  opacity: 0.45;
+}
+/* The hole's block gives way first on a narrow screen (its text cut short, never under the wind's) */
+.golf-hud-left,
+.golf-holetext {
+  min-width: 0;
+}
+.golf-hole,
+.golf-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .golf-hole b {
+    display: none;
+  }
+  .golf-hud-right {
+    gap: 6px;
+    padding: 5px 5px 5px 7px;
+  }
+  .golf-compass {
+    width: 30px;
+    height: 30px;
+  }
+}
+/* A big screen: the HUD's main readings a size up to match */
+@media (min-width: 1400px) and (min-height: 820px) {
+  .golf-num {
+    min-width: 46px;
+    height: 46px;
+    font-size: 28px;
+  }
+  .golf-to b {
+    font-size: 30px;
+  }
+  .golf-club b {
+    font-size: 21px;
+  }
+  .golf-bottom {
+    width: min(660px, 100%);
+  }
+  .golf-meter {
+    height: 24px;
+  }
+  .golf-hole,
+  .golf-lie,
+  .golf-stroke,
+  .golf-meter-read {
+    font-size: 14px;
   }
 }
