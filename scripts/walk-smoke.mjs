@@ -690,9 +690,9 @@ await scene('sky', '-50.15,370.6,2.926', async (t) => {
   await t.until('back on the ground', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 120000);
   await t.step('back on the ground');
 });
-// The Emporium complex walked (complexinside.ts, docs/emporium-plan.md Phase 4): in through the grand front's west
-// door to the grand hall, the main tower's lift up to its twelfth floor, a walk there, the lift to its roof
-await scene('emporium', '27.6,40.6,0', async (t) => {
+// The Emporium complex walked (complexinside.ts, docs/emporium-plan.md Phase 4): in through the grand front's middle
+// door to the grand hall and on to the core's south lift door, the main tower's lift up to its twelfth floor, a walk there, the lift to its roof
+await scene('emporium', '30,40.6,0', async (t) => {
   await t.go('w', 2.5, 'in through the grand front');
   await t.toward('w', 'Lift', 'across the grand hall to the core');
   await t.prompt('Lift');
