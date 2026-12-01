@@ -1760,7 +1760,7 @@ const GALLERY: { x: number; z: number; nx: number; nz: number; w: number; y0: nu
 const POOL_LOUNGE = '#4a3012';
 const POOL_FIRE = '#4a2208';
 /** The coves' wash round the ceilings, softer than a lamp's (docs/den-plan.md Phase 3) */
-const POOL_COVE = '#33220e';
+const POOL_COVE = '#4a3014';
 /** The bedroom and bathroom's (docs/house-detail-plan.md Phase 3) */
 const DUVET = '#33313b';
 const DUVET_CREASE = '#3f3d48';
