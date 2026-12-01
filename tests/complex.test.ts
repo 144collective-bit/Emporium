@@ -16,7 +16,6 @@ import {
   SHOPFRONTS,
   TOWERS,
   centreSolids,
-  complexCamera,
   podiumSolids,
   towerFloorY,
   towerRoof,
@@ -90,8 +89,7 @@ test('the sky bridges join the main tower to each twin at T8 and T16; the galler
     assert.ok(g.z0 > a && g.z1 < b);
     assert.ok(g.y0 >= 1.6, 'room under it');
   }
-  // To the camera, overhead: boxes with a bottom
-  for (const c of complexCamera()) assert.ok(c[5] > 1.5 && c[4] > c[5]);
+  // (to the camera, overhead: boxes with a bottom, complexlifts.ts `podiumCamera()`: tests/complexinside.test.ts)
 });
 
 test('nothing flies through it: the drones\' loop over the closed streets rides over the galleries\' roof', () => {

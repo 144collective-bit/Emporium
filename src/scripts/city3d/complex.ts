@@ -176,8 +176,8 @@ export function facePieces([x0, z0, x1, z1]: Rect, r: number, step = 0.5): [Pt, 
   });
   return out;
 }
-const pieceBox = ([a, b]: [Pt, Pt], d: number): Rect => [Math.min(a[0], b[0]) - d, Math.min(a[1], b[1]) - d, Math.max(a[0], b[0]) + d, Math.max(a[1], b[1]) + d];
-const midOf = ([a, b]: [Pt, Pt]): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+export const pieceBox = ([a, b]: [Pt, Pt], d: number): Rect => [Math.min(a[0], b[0]) - d, Math.min(a[1], b[1]) - d, Math.max(a[0], b[0]) + d, Math.max(a[1], b[1]) + d];
+export const midOf = ([a, b]: [Pt, Pt]): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 /** The podiums' first floor's height over the slab: their solids stop there, the floors above walked (complexinside.ts) */
 export const P2_H = PODIUM.plinth + PODIUM.floor;
 /** A round core as three boxes (a square and a cross), inside its circle */
@@ -199,41 +199,4 @@ export function centreSolids(): Box[] {
   }
   const main = TOWERS[0];
   return [...out, ...coreBoxes(main.cx, main.cz, main.half * 0.24, PODIUM_H + 0.1)];
-}
-/** Boxes with a bottom, x0, z0, x1, z1, top, bottom (world heights) */
-type CamBox = [number, number, number, number, number, number];
-const SLAB = 0.15;
-/**
- * What the walk camera bumps into of the complex (Phase 4, walked): the podiums' faces over their first floor (open
- * where the galleries meet them on the second), their upper floors' slabs and roofs (the main one's round the open
- * hall), the galleries' and the bridges' floors, roofs and sides. The towers' floors are complexinside.ts
- * `cxCameraAt()`'s, the one you're on
- */
-export function complexCamera(): CamBox[] {
-  const out: CamBox[] = [];
-  const pY = (k: number) => SLAB + PODIUM.plinth + k * PODIUM.floor + 0.012;
-  const top = SLAB + PODIUM_H + 0.12;
-  const galleryAt = (x: number, z: number) => GALLERIES.some((g) => x >= g.x0 - 0.5 && x <= g.x1 + 0.5 && z >= g.z0 && z <= g.z1);
-  for (const rect of [MAIN_PODIUM, PODIUMS.west, PODIUMS.east]) {
-    for (const p of facePieces(rect, PODIUM.r, 0.8)) {
-      const [mx, mz] = midOf(p);
-      out.push([...pieceBox(p, 0.08), top, galleryAt(mx, mz) ? pY(2) - 0.15 : SLAB + P2_H - 0.05]);
-    }
-    // (the side podiums' upper floors whole; the main one's rings round its open hall, in four bands)
-    const [x0, z0, x1, z1] = rect;
-    const bands: Rect[] = rect === MAIN_PODIUM ? [[x0, z0, x1, z0 + 3.6], [x0, z1 - 3.6, x1, z1], [x0, z0, x0 + 3.6, z1], [x1 - 3.6, z0, x1, z1]] : [rect];
-    for (const k of rect === MAIN_PODIUM ? [1, 2] : [2]) for (const b of bands) out.push([...b, pY(k), pY(k) - 0.15]);
-    out.push([...rect, top, SLAB + PODIUM_H - 0.04]);
-  }
-  for (const g of GALLERIES) {
-    out.push([g.x0, g.z0, g.x1, g.z1, pY(1), pY(1) - 0.15], [g.x0, g.z0, g.x1, g.z1, top, SLAB + PODIUM_H - 0.04]);
-    for (const z of [g.z0, g.z1]) out.push([g.x0, z - 0.06, g.x1, z + 0.06, top, pY(1)]);
-  }
-  for (const b of BRIDGES) for (const s of [-1, 1]) {
-    const [za, zb] = [b.z + s * (BRIDGE.gap / 2), b.z + s * (BRIDGE.gap / 2 + BRIDGE.w)].sort((p, q) => p - q);
-    const y = SLAB + b.y;
-    out.push([b.x0, za, b.x1, zb, y, y - 0.12], [b.x0, za, b.x1, zb, y + BRIDGE.h + 0.07, y + BRIDGE.h - 0.02]);
-    for (const z of [za, zb]) out.push([b.x0, z - 0.04, b.x1, z + 0.04, y + BRIDGE.h, y]);
-  }
-  return out;
 }

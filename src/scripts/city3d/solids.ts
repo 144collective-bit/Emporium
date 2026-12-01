@@ -13,7 +13,7 @@ import type { SpotId } from '../../lib/city';
 import { DUMMIES } from './weapons';
 import { BIG_LOTS, BS, GARAGE, MARKET, UNITS, design, designBox } from './layout';
 import { ALLEYS, ALLEY_PROPS, BOLLARD_R, INFILL, PLAZA_BOLLARDS, SQUARE } from './downtown';
-import { COMPLEX_DOORS, EMPORIUM_DOOR, centreSolids, complexCamera, podiumSolids } from './complex';
+import { COMPLEX_DOORS, EMPORIUM_DOOR, centreSolids, podiumSolids } from './complex';
 import { SQUARE_SOLIDS } from './outer';
 import { CIRCUIT_SOLIDS as KART_SOLIDS } from './kartcircuit';
 import { AIRPORT_SOLIDS } from './airfield';
@@ -363,7 +363,8 @@ export const SOLID_GRID = new BoxGrid(SOLIDS);
 /** What the walk camera bumps into (and the raised ring highway's deck, which you walk under: its boxes have a bottom, [5]) */
 // (and Endswood's galleries' slabs, their lintels and the bridges' floors and roofs, which he walks under and along:
 // boxes with a bottom, endsdecks.ts)
-export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[]), ...(complexCamera() as unknown as Box[])]);
+// (the Emporium complex's floors, galleries and bridges: complexlifts.ts `cameraAt()`, near it)
+export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[])]);
 /** What bullets stop on */
 const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]);
 /** Every grid that holds the solids (walk.ts adds the car's, which leaves out the turntable) */

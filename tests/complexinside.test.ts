@@ -5,18 +5,12 @@ import {
   CX_DOORWAYS,
   CX_FLIGHTS,
   CX_FLOORS,
-  CX_LIFTS,
   GALLERY_FLOORS,
-  clearOn,
-  cxArrival,
   cxCameraAt,
   cxFloor,
   cxFloorAt,
-  cxPlaces,
-  cxStopAt,
   cxWall,
   flightY,
-  liftDoors,
   podY,
   roofY,
   setComplexOpen,
@@ -25,6 +19,7 @@ import {
   towerY,
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
+import { CX_LIFTS, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
 import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 
 const R = 0.25;
@@ -55,10 +50,14 @@ test('the floors: the main tower\'s 34 and the twins\' 22 each, their roofs, the
     assert.ok(roofY(t) > towerY(t, t.floors - 1) + 1.4);
   }
   // Names: short (a number and a zone, 1-3 words), no prices, every tower floor in a zone
-  for (const f of CX_FLOORS) assert.ok(f.name.split(' ').filter((w) => w !== '·' && !/^\d+$/.test(w)).length <= 3, f.name);
-  assert.equal(zoneOf('main', 0)[2], 'The Cabinets');
-  assert.equal(zoneOf('main', 33)[2], 'Sky deck');
-  assert.equal(cxFloor('main:t8').name, '8 · Bridge lounge');
+  for (const f of CX_FLOORS) assert.ok(floorName(f).split(' ').filter((w) => w !== '·' && !/^\d+$/.test(w)).length <= 3, floorName(f));
+  assert.equal(zoneName(cxFloor('main:t1')), 'The Cabinets');
+  assert.equal(zoneName(cxFloor('main:t34')), 'Sky deck');
+  assert.equal(floorName(cxFloor('main:t8')), '8 · Bridge lounge');
+  assert.equal(floorName(cxFloor('main:p1')), 'Grand hall');
+  assert.equal(floorName(cxFloor('west:roof')), 'Roof');
+  // (every zone named, the plan's count of them)
+  for (const f of CX_FLOORS) if (f.index !== null) assert.ok(zoneName(f), f.id);
 });
 
 test('every lift door lets you out on its floor, clear, the ground under you the floor\'s', () => {
@@ -191,7 +190,7 @@ test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every 
     assert.ok(here.some((p) => p.id === `cx-lift:${f.tower}` && p.label === 'Lift'), `a lift on ${f.id}`);
     if (f.index !== null) {
       const soon = here.find((p) => p.id === `cx-soon:${f.id}`);
-      assert.ok(soon && soon.label === zoneOf(f.tower, f.index)[2], `${f.id}'s spot`);
+      assert.ok(soon && soon.label === zoneName(f), `${f.id}'s spot`);
       assert.ok(clearOn(f, soon.x, soon.z, 0.3), `${f.id}'s spot clear`);
     }
   }
@@ -200,4 +199,7 @@ test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every 
   const boxes = cxCameraAt(...toWorld(t.cx, t.cz, f.turn, 0, -3), f.y);
   assert.ok(boxes.length > 20 && boxes.some((b) => b[5] > f.y + 1.3), 'glass and a ceiling');
   assert.equal(cxCameraAt(MX, MAIN_PODIUM[3] + 3, 0.15).length, 0);
+  // The podiums', the galleries' and the bridges': overhead, boxes with a bottom; near the grand hall, some
+  for (const c of podiumCamera()) assert.ok(c[5] > 1.5 && c[4] > c[5]);
+  assert.ok(cxCameraAt(MX, MZ, 0.4).length > 5);
 });

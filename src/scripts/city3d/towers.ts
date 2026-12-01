@@ -141,18 +141,7 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
   b.box(x0 + r, plinthTop + PODIUM.floor + 0.1, z1, x1 - x0 - 2 * r, 0.05, 1.8, fin);
   glassB.add(new THREE.BoxGeometry(x1 - x0 - 2 * r - 0.04, 0.02, 1.76).translate(cx, plinthTop + PODIUM.floor + 0.17, z1 + 0.9), glass);
   b.box(x0 + r, plinthTop + PODIUM.floor + 0.09, z1 + 1.78, x1 - x0 - 2 * r, 0.025, 0.025, holoCyan);
-  // The doorways (Phase 4: walked through; complex.ts `CX_DOORWAYS`): open, in slim dark frames lit along their heads
-  for (const d of CX_DOORWAYS) {
-    const [dx0, dz0, dx1, dz1] = doorwayRect(d, 0);
-    const along = d.face === 'n' || d.face === 's';
-    const [mx, mz] = [(dx0 + dx1) / 2, (dz0 + dz1) / 2];
-    for (const sd of [-1, 1]) post(along ? mx + (sd * d.w) / 2 : mx, along ? mz : mz + (sd * d.w) / 2);
-    b.add(new THREE.BoxGeometry(along ? d.w + 0.16 : 0.18, 0.08, along ? 0.18 : d.w + 0.16).translate(mx, plinthTop + 1.5, mz), fin);
-    b.add(new THREE.BoxGeometry(along ? d.w : 0.03, 0.02, along ? 0.03 : d.w).translate(mx, plinthTop + 1.45, mz + (d.face === 's' ? 0.1 : d.face === 'n' ? -0.1 : 0)), holoCyan);
-  }
-  function post(x: number, z: number) {
-    b.add(new THREE.BoxGeometry(0.1, 1.46, 0.1).translate(x, plinthTop + 0.73, z), fin);
-  }
+  // (the doorways open in the glass, Phase 4: their frames are the inside's, complexinside3d.ts)
   g.add(sign(signMat(neonSign('THE EMPORIUM', PAL.cyan, { board: null }), 1, 1.6, 0.02), 7.2, 1.8, cx, plinthTop + PODIUM.floor + 1.05, z1 + 0.05));
   {
     const lw = 4.2;

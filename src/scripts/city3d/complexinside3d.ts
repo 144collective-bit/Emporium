@@ -2,7 +2,7 @@
  * Inside the Emporium complex, drawn (docs/emporium-plan.md Phase 4; the rules are complexinside.ts): its own chunk,
  * loaded the first time the camera comes near (towers.ts), shown only while it's near. The stairs (treads on a dark
  * spine, glass sides with a steel cap; the openings over them railed on the floor above), the open hall's rails on the
- * mezzanine and the dome gallery, the core's bridges to their lifts, the lift doors on every floor's core, the roofs'
+ * mezzanine and the dome gallery, the core's bridges to their lifts, the grand hall's doorways' frames, the lift doors on every floor's core, the roofs'
  * rails and the lifts' houses on them; every floor finished as a hall (the owner's pick): a soft neon edge round it in
  * its zone's colour and its game's spot, a low plinth ringed in light, till the game comes. Nothing written; one
  * batch, a handful of draw calls.
@@ -10,8 +10,10 @@
 import * as THREE from 'three';
 import { Batch, PAL, neon, toon } from './kit';
 import { complexGlass } from './podiums';
-import { ATRIUM_R, CORE_BRIDGE, CX_FLIGHTS, CX_FLOORS, holeCorners, holed, liftDoors, podY, toWorld, type CxFlight } from './complexinside';
-import { TOWERS } from './complex';
+import { ATRIUM_R, CORE_BRIDGE, CX_FLIGHTS, CX_FLOORS, holeCorners, holed, podY, toWorld, type CxFlight } from './complexinside';
+import { liftDoors } from './complexlifts';
+import { CX_DOORWAYS, PODIUM, TOWERS, doorwayRect } from './complex';
+import { SLAB as S } from './world';
 
 type Pt = [number, number];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -76,6 +78,17 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   };
   for (const f of CX_FLIGHTS) flight(f);
 
+  /* ----- The grand hall's doorways: open, in slim dark frames lit along their heads ----- */
+  const sill = S + PODIUM.plinth;
+  for (const d of CX_DOORWAYS) {
+    const [dx0, dz0, dx1, dz1] = doorwayRect(d, 0);
+    const along = d.face === 'n' || d.face === 's';
+    const [mx, mz] = [(dx0 + dx1) / 2, (dz0 + dz1) / 2];
+    for (const sd of [-1, 1]) b.add(new THREE.BoxGeometry(0.1, 1.46, 0.1).translate(along ? mx + (sd * d.w) / 2 : mx, sill + 0.73, along ? mz : mz + (sd * d.w) / 2), steel);
+    b.add(new THREE.BoxGeometry(along ? d.w + 0.16 : 0.18, 0.08, along ? 0.18 : d.w + 0.16).translate(mx, sill + 1.5, mz), steel);
+    b.add(new THREE.BoxGeometry(along ? d.w : 0.03, 0.02, along ? 0.03 : d.w).translate(mx, sill + 1.45, mz + (d.face === 's' ? 0.1 : d.face === 'n' ? -0.1 : 0)), light(PAL.cyan));
+  }
+
   /* ----- The open hall's rails on the mezzanine and the dome gallery; the core's bridges over it ----- */
   const main = TOWERS[0];
   const [MX, MZ] = [main.cx, main.cz];
@@ -99,16 +112,10 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   }
 
   /* ----- Every floor: its lift doors, its neon edge and its game's spot; the roofs' rails and lift houses ----- */
-  let zi = 0;
-  let lastZone = '';
   for (const f of CX_FLOORS) {
     const roof = f.id.endsWith(':roof');
     const t = TOWERS.find((q) => q.id === f.tower)!;
-    if (f.zone && f.zone !== lastZone) {
-      lastZone = f.zone;
-      zi++;
-    }
-    const col = ZONE_LIGHT[zi % ZONE_LIGHT.length];
+    const col = ZONE_LIGHT[((f.zone ?? 0) + (f.tower === 'main' ? 0 : f.tower === 'west' ? 2 : 4)) % ZONE_LIGHT.length];
     // (the lift's house up on the roof, round the core)
     if (roof) b.add(new THREE.CylinderGeometry(f.core.r, f.core.r, 1.5, low ? 10 : 18).translate(f.core.cx, f.y + 0.75, f.core.cz), steel);
     for (const d of liftDoors(f)) {
@@ -134,7 +141,7 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
         else if (!low) beam(ring[k], ring[(k + 1) % 4], 0.03, 0.012, light(col));
       }
     }
-    if (f.spot && f.zone && !roof) {
+    if (f.spot && !roof) {
       const [x, z] = f.spot;
       b.add(new THREE.CylinderGeometry(0.34, 0.38, 0.22, low ? 10 : 18).translate(x, f.y + 0.11, z), plinth);
       b.add(new THREE.TorusGeometry(0.36, 0.015, 4, low ? 16 : 28).rotateX(Math.PI / 2).translate(x, f.y + 0.23, z), light(col));

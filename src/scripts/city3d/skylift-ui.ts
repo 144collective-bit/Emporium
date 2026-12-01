@@ -7,7 +7,8 @@
  */
 import { SKY_LIFTS, liftArrival, liftFloorName, liftFloorOf } from './southsky';
 import { STATION_LIFT, liftFloorAt } from './malllink';
-import { cxArrival, cxFloor, cxLift, cxStopAt } from './complexinside';
+import { cxFloor } from './complexinside';
+import { cxArrival, cxLift, cxStopAt, floorName } from './complexlifts';
 
 export interface SkyLiftDeps {
   free(): boolean;
@@ -75,7 +76,7 @@ export function createSkyLiftUI(root: HTMLElement, d: SkyLiftDeps) {
     if (here === null) return;
     show(
       l.name,
-      l.stops.filter((id) => id !== here).map((id) => ({ label: cxFloor(id).name, to: cxArrival(id), arrived: `${l.name} · ${cxFloor(id).name}`, place: 'emporium' as const }))
+      l.stops.filter((id) => id !== here).map((id) => ({ label: floorName(cxFloor(id)), to: cxArrival(id), arrived: `${l.name} · ${floorName(cxFloor(id))}`, place: 'emporium' as const }))
     );
   }
   function close() {
