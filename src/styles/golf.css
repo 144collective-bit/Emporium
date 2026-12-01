@@ -1327,3 +1327,9 @@
 .city.is-golfing:has(.golf-menu:not([hidden]), .golf-card:not([hidden])) .ctrl-card {
   display: none;
 }
+/* (on a phone the hole's map shorter, so the card's buttons stay on screen) */
+@media (max-width: 480px), (max-height: 760px) {
+  .golf-card-map .gm {
+    max-height: 20vh;
+  }
+}
