@@ -37,6 +37,32 @@ function hold(l: Level, x: number, z: number) {
   return 1 - smooth(0, l.ease, d);
 }
 
+/**
+ * `LEVELS` filed by the cells (`CELL`, below) their rectangle grown by its `ease` overlaps, each cell's in `LEVELS`'
+ * order (each level eases the height the ones before it left): a point need weigh only its cell's, the rest hold it
+ * not at all (`hold()` is 0 past the ease). The same heights, without weighing every level at every point (the
+ * start-up card, 2026-12-01: the terrain's heights were the start's biggest after Sunridge's yards). Filed on first use
+ */
+let LEVEL_CELLS: Map<number, Level[]> | null = null;
+const NONE: Level[] = [];
+function levelsNear(x: number, z: number): Level[] {
+  if (!LEVEL_CELLS) {
+    const cells = new Map<number, Level[]>();
+    for (const l of LEVELS) {
+      const [x0, z0, x1, z1] = l.rect;
+      for (let i = Math.floor((x0 - l.ease) / CELL); i <= Math.floor((x1 + l.ease) / CELL); i++)
+        for (let j = Math.floor((z0 - l.ease) / CELL); j <= Math.floor((z1 + l.ease) / CELL); j++) {
+          const key = cellKey(i, j);
+          const list = cells.get(key);
+          if (list) list.push(l);
+          else cells.set(key, [l]);
+        }
+    }
+    LEVEL_CELLS = cells;
+  }
+  return LEVEL_CELLS.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE;
+}
+
 /* ---------- The hill roads' beds, found through a grid of their pieces ---------- */
 
 interface Piece {
@@ -106,7 +132,7 @@ export function heightAt(x: number, z: number, levels: readonly Level[] = LEVELS
   let h = natural(x, z);
   const bed = bedAt(x, z);
   if (bed) h += (bed.y - h) * bed.w;
-  for (const l of levels) {
+  for (const l of levels === LEVELS ? levelsNear(x, z) : levels) {
     const w = hold(l, x, z);
     if (w > 0) h += (l.y - h) * w;
   }
