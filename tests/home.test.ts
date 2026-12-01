@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
-  HOME_WORKSHOP_DOOR, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
+  HOME_WORKSHOP_DOOR, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_CAMERA, WORKSHOP_THINGS, WORKSHOP_VIEWS, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
   DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
@@ -72,11 +72,12 @@ test('inside the wall: the garage on the Close\'s line, the house, the workshop 
   }
   for (let i = 0; i < things.length; i++) for (let j = i + 1; j < things.length; j++) assert.ok(!overlap(things[i][1], things[j][1]), `${things[i][0]} on ${things[j][0]}`);
   // The owner's sizes: the house 10.4 by 7.5 (docs/house-plan.md Phase 1: a third more floor than its 9 by 6.5), the
-  // garage 8 by 5 with two doors, the workshop 5 by 4
+  // garage 8 by 5 with two doors, the workshop 9.2 by 4.8 (the owner's call, 2026-11-30: larger, walked into;
+  // docs/workshop-plan.md; it was 5 by 4)
   const size = (r: Rect) => [r[2] - r[0], r[3] - r[1]].map((n) => Math.round(n * 10) / 10);
   assert.deepEqual(size(HOME.house), [10.4, 7.5]);
   assert.deepEqual(size(HOME.garage), [5, 8]);
-  assert.deepEqual(size(HOME.workshop), [5, 4]);
+  assert.deepEqual(size(HOME.workshop), [9.2, 4.8]);
   // The garage faces the gates down the Close's line; nothing stands between them
   assert.equal((HOME.garage[1] + HOME.garage[3]) / 2, ROAD_Z);
   for (let x = HOME.garage[2] + 0.3; x < PLOT[2]; x += 0.3) assert.ok(stands(x, ROAD_Z), `something on the drive at ${x}`);
@@ -107,9 +108,14 @@ test("what's solid: the buildings' walls, the garage's two doors open, the works
   }
   assert.ok(C.z1 < K.z0, 'a pier between the doors');
   assert.ok(C.z1 - C.z0 >= 3 && K.z1 - K.z0 >= 3, 'a car\'s width each');
-  // The workshop is shut all round
+  // The workshop: three walls whole, the south one open at its door only (you walk in: docs/workshop-plan.md)
   const [wx0, wz0, wx1, wz1] = HOME.workshop;
-  for (let x = wx0 + 0.05; x < wx1; x += 0.2) for (const z of [wz0 + WALL / 2, wz1 - WALL / 2]) assert.ok(solidAt(x, z), `a gap in the workshop at ${x}`);
+  const WD = HOME.workshopDoor;
+  for (let x = wx0 + 0.05; x < wx1; x += 0.1) {
+    assert.ok(solidAt(x, wz0 + WALL / 2), `a gap in the workshop's back at ${x}`);
+    assert.equal(solidAt(x, wz1 - WALL / 2), !(x > WD.x0 && x < WD.x1), `the workshop's front at ${x}`);
+  }
+  for (let z = wz0 + 0.05; z < wz1; z += 0.1) for (const x of [wx0 + WALL / 2, wx1 - WALL / 2]) assert.ok(solidAt(x, z), `a gap in the workshop's side at ${z}`);
 });
 
 test('done up (docs/compound-plan.md Phase 1): the bollards and the planters at the yard\'s edges, clear of the drive, the doors and the prompts', () => {
@@ -167,8 +173,8 @@ test('the car and the bike live in the garage, a door each, noses out; the garag
   // The prompts stand in the yard where you can, by their doors, apart
   for (const p of [HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, HOME_SPAWN]) assert.ok(stands(p.x, p.z) && inRect(HOME.inner, p.x, p.z), `a prompt in something at ${p.x}, ${p.z}`);
   assert.ok(HOME_GARAGE_DOOR.x > gx1 && HOME_GARAGE_DOOR.x - gx1 < 1 && HOME_GARAGE_DOOR.z > C.z1 && HOME_GARAGE_DOOR.z < K.z0, 'by the pier between the doors');
-  const D = HOME.workshopDoor;
-  assert.ok(HOME_WORKSHOP_DOOR.z > D.z && HOME_WORKSHOP_DOOR.z - D.z < 1 && HOME_WORKSHOP_DOOR.x > D.x0 && HOME_WORKSHOP_DOOR.x < D.x1);
+  // (the workshop's is inside it, at its console: docs/workshop-plan.md)
+  assert.ok(inRect(HOME.workshop, HOME_WORKSHOP_DOOR.x, HOME_WORKSHOP_DOOR.z, -WALL - 0.3));
   assert.ok(Math.hypot(HOME_GARAGE_DOOR.x - HOME_WORKSHOP_DOOR.x, HOME_GARAGE_DOOR.z - HOME_WORKSHOP_DOOR.z) > 2.5);
   // The menu's camera looks from the yard into the garage, clear of everything
   assert.ok(stands(HOME_VIEW.eye[0], HOME_VIEW.eye[2]) && inRect(HOME.inner, HOME_VIEW.eye[0], HOME_VIEW.eye[2]));
@@ -1107,4 +1113,60 @@ test('the degen dungeon (docs/den-plan.md Phase 1): the bar gone, the CPU cage i
   assert.ok(BASEMENT.some((u) => u.kind === 'stool') && BASEMENT.some((u) => u.kind === 'fridge'));
   // (the rest kept where they were: the vault, the telly, the desk)
   assert.ok(Math.abs(BASEMENT.find((u) => u.kind === 'tv')!.rect[1] - rz0) < 1e-9);
+});
+
+test("the workshop (docs/workshop-plan.md): walked into through its door, a bay for the car on its lift, the bike's stand, the console, every view of the menu's camera clear", () => {
+  const [wx0, wz0, wx1, wz1] = HOME.workshop;
+  const D = HOME.workshopDoor;
+  const inner: Rect = [wx0 + WALL, wz0 + WALL, wx1 - WALL, wz1 - WALL];
+  // The door: a car's width and more, tall enough to walk under, the way from the yard to the console clear
+  const widest = Math.max(...PLAYER_CARS.map((id) => CARS[id].W));
+  const longest = Math.max(...PLAYER_CARS.map((id) => CARS[id].L));
+  assert.ok(D.x1 - D.x0 > longest + 1 && D.h > 1.6 && D.h < HOME.workshopH);
+  const way: [number, number][] = [[(D.x0 + D.x1) / 2 + 1.9, D.z + 1], [D.x1 - 0.6, D.z - 0.6], [HOME_WORKSHOP_DOOR.x, HOME_WORKSHOP_DOOR.z]];
+  for (let i = 1; i < way.length; i++)
+    for (let k = 0; k <= 20; k++) {
+      const [x, z] = [way[i - 1][0] + ((way[i][0] - way[i - 1][0]) * k) / 20, way[i - 1][1] + ((way[i][1] - way[i - 1][1]) * k) / 20];
+      assert.ok(stands(x, z), `the way in blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+    }
+  // The bay: the longest car on its runways, clear of everything round the walls, the door in front of it
+  const B = WORKSHOP_BAY;
+  assert.ok(B.half[0] * 2 >= longest && B.half[1] * 2 >= widest && B.lift > 0.05 && B.lift < 0.4);
+  // (the lift rises with the car on it while the menu is open: the tallest car's roof still under the ceiling)
+  const tallest = Math.max(...PLAYER_CARS.map((id) => Math.max(...CARS[id].cabin.map((p) => p[1]))));
+  assert.ok(B.up > B.lift + 0.2 && B.up + tallest < HOME.workshopH - 0.3, `a ${tallest.toFixed(2)} tall car up on the lift`);
+  const bay: Rect = [B.x - B.half[0], B.z - B.half[1], B.x + B.half[0], B.z + B.half[1]];
+  assert.ok(within(bay, inner, 1e-9) && bay[0] > D.x0 - 0.2 && bay[2] < D.x1 + 0.2, 'the bay behind the door');
+  // What stands round the walls: inside, against a wall, apart, off the bay and the bike's stand, solid
+  for (const [i, t] of WORKSHOP_THINGS.entries()) {
+    assert.ok(within(t.rect, inner, 1e-9), `${t.kind} through a wall`);
+    assert.ok(t.rect[0] - inner[0] < 0.1 || inner[2] - t.rect[2] < 0.1 || t.rect[1] - inner[1] < 0.1 || inner[3] - t.rect[3] < 0.1, `${t.kind} against a wall`);
+    assert.ok(!overlap(t.rect, bay, -0.5), `${t.kind} on the bay`);
+    assert.ok(!inRect(t.rect, WORKSHOP_BIKE.x, WORKSHOP_BIKE.z, 0.45), `${t.kind} on the bike's stand`);
+    assert.ok(t.h < HOME.workshopH && solidAt((t.rect[0] + t.rect[2]) / 2, (t.rect[1] + t.rect[3]) / 2), `${t.kind} solid`);
+    for (const o of WORKSHOP_THINGS.slice(i + 1)) assert.ok(!overlap(t.rect, o.rect), `${t.kind} on ${o.kind}`);
+  }
+  assert.ok(inRect(inner, WORKSHOP_BIKE.x, WORKSHOP_BIKE.z, -0.5) && !inRect(bay, WORKSHOP_BIKE.x, WORKSHOP_BIKE.z, 0.9));
+  // The console is the menu's: the prompt stands in front of it, apart from the garage's
+  const con = WORKSHOP_THINGS.find((t) => t.kind === 'console')!;
+  assert.ok(Math.hypot((con.rect[0] + con.rect[2]) / 2 - HOME_WORKSHOP_DOOR.x, (con.rect[1] + con.rect[3]) / 2 - HOME_WORKSHOP_DOOR.z) < 1.2);
+  // The camera's views: each from inside the room, or out in the yard looking in through the door; under the ceiling;
+  // looking at the car (or the bike); not from inside anything
+  for (const [id, v] of Object.entries(WORKSHOP_VIEWS)) {
+    const [ex, ey, ez] = [B.x + v.eye[0], B.lift + v.eye[1], B.z + v.eye[2]];
+    const [ax, az] = [B.x + v.at[0], B.z + v.at[2]];
+    assert.ok(ey > 0.2 && ey < HOME.workshopH - 0.1, `${id}: under the ceiling`);
+    if (ez < wz1) assert.ok(inRect(inner, ex, ez, -0.1), `${id}: inside the room`);
+    else {
+      // (through the door: where its line crosses the wall)
+      const t = (wz1 - az) / (ez - az);
+      const x = ax + (ex - ax) * t;
+      assert.ok(x > D.x0 + 0.2 && x < D.x1 - 0.2, `${id}: looks in through the door`);
+    }
+    for (const t of WORKSHOP_THINGS) assert.ok(!inRect(t.rect, ex, ez, 0.05) || ey > t.h + 0.1, `${id}: the camera in the ${t.kind}`);
+    const target = id === 'bike' ? [WORKSHOP_BIKE.x, WORKSHOP_BIKE.z] : [B.x, B.z];
+    assert.ok(Math.hypot(ax - target[0], az - target[1]) < 1.3, `${id}: looks at it`);
+  }
+  // The walk camera's ceiling is the roof's underside
+  assert.deepEqual(WORKSHOP_CAMERA[0].slice(0, 4), [...HOME.workshop]);
 });

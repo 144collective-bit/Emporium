@@ -834,3 +834,45 @@ session.)
   `runs` pack built and checked (build, budget, the smoke's foot, stair and home-stairs scenes fine), but the mocap
   test's rule (lazy packs hold only tag-searched clips) fails: to Waiting on the owner, the code a draft PR, only this
   plan edit merged. Night 9 merged #324, #325, #326, #327.
+- 2026-11-30, night 10 pass 1 (22:07): the speed card "start-up time" (the board's top Ready card; the phone memory and
+  motion-capture cards wait on the owner). A baseline, the built site as a phone (390 x 844, touch, the software
+  renderer) under `?fps`, two runs: boot 8.2 and 8.4 s to the first frame, of it build 6.3-6.5 s (work 5.4-6.0, tiles
+  0.4), shaders 0.1, the sites at boot under 0.1 s. A CPU profile of the start: the street plan's code about 1.6 s of
+  self time (four functions), the terrain's about 0.6, the golf course's lift (golflift) about 0.55, the character
+  0.55, Uptown 0.35, three.js's geometry copies and matrices about 1.4, the garbage collector 0.6. Next pass: the
+  same profile against a build with source maps to name them, then the biggest that can be computed once (baked) or
+  later; measured again after.
+- 2026-11-30, night 10 pass 2 (23:07): the start-up card. The profile against a build with source maps (built locally
+  only, never committed) named the biggest: Sunridge's yards (sunyards.ts) about 1.1 s of the start, its `walls()`
+  testing every point of every new wall against every wall laid so far (0.66 s), and `streetV()` stepping a lot's front
+  a centimetre at a time (0.44 s). `walls()` now files the walls by tile (grown by the 0.3 it tests) and tests only a
+  point's own tile's: the same 570 walls, hashed identical before and after. `streetV()` left (a faster one can't
+  promise the same centimetre). Measured: the yards' module 13.2-13.9 s in Node before, 12.6-12.8 after; the whole
+  start as a phone 8.7-9.1 s against last pass's 8.2-8.4, but main grew between (the boot 758 to 767 KB, other
+  sessions' merges), so the like-for-like is the module's. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485,
+  bootJs 767.2 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts) and the terrain, about 1.2 s.
+- 2026-12-01, night 10 pass 3 (00:07): the start-up card, the terrain. `heightAt()` weighed every level (the hills'
+  mansions' pads, Crestmont's landmarks' ground) at every point; terrain.ts now files `LEVELS` by cell (each cell's in
+  `LEVELS`' order, a level's rectangle grown by its ease) and the default call weighs only its cell's. The same heights
+  (152,592 points hashed identical), the lookup 490 to 409 ms over them (less than the profile's 0.42 s for `hold()`
+  promised: the rest of a height's work stays). Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs
+  767.3 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts), about 0.8 s.
+- 2026-12-01, night 10 pass 4 (01:07): the start-up card, the street plan's helpers. Profiling who calls them put
+  most of it (about 0.45 s) in Sunridge's yards: `streetV()` steps out a centimetre at a time to a lot's sidewalk
+  edge, and the ground, turf and driveway ask for the same points again and again. Each lot now keeps the answers
+  it has had (`seen` in `lay()`): the yards, walls and solids hashed identical, the yards' build 2.4 to 1.8 s in
+  Node. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.3 KB. Merged. Next: the rest of the street plan's callers (Sunridge's lots, about 0.1 s) and westlake.ts.
+- 2026-12-01, night 10 pass 5 (02:07): the start-up card, Westlake's lake. `lakeDist()` and `inLake()` walked all
+  480 points of the shore for every point asked (the park's trees, lamps, paths and ground: about 0.24 s of the
+  profile in `inPoly()` and `distToLine()`). westlake.ts now files the shore by 4 m cell (`SHORE`): the inside test
+  tries only the edges in the point's row, the distance searches cells ring by ring out from the point and stops
+  once nothing further can be nearer. The same answers (214,280 points round the lake, a coarse grid 600 m out
+  and points on and a hair either side of every shore point and edge's middle all hashed identical), 8.5 to 2.6 s
+  over them. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street plan's own `distToStreet()` / `pointAt()` and the wardrobe.
+- 2026-12-01, night 10 pass 6 (03:07): the start-up card, Sunridge's verge. The next of the street helpers' callers
+  in the profile (about 0.09 s): the gravel off the verge outside Sunridge's wall steps out 5 cm at a time while the
+  land is open, measuring every Sunridge street and the fringe's path at each step. sunridge3d.ts now tries each
+  one's box first (padded past how near counts: a point outside it is further, so not measured). The same answers
+  (173,826 points out from every wall run, 0 differ), the test 2.3 to 1.3 s over them. Lint, typecheck, `npm test`
+  and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street
+  plan's own `distToStreet()` / `pointAt()` callers and the wardrobe.

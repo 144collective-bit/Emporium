@@ -24,7 +24,7 @@
  * members at every distance (their far form); the fine details near only, and phones leave out the finest.
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, canvasTex, lit, moving, neon, siteMat, toon } from './kit';
+import { bare, Batch, FONT_DISPLAY, canvasTex, lit, moving, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { ATLAS, kit } from './infill';
 import { WORLD, flatRoof, walls } from './riverside3d';
@@ -756,7 +756,7 @@ function life(scene: THREE.Scene, tick: (f: Tick) => void, low: boolean) {
   const paint = toon('#f3f2f7');
   truck.add(new THREE.Mesh(truckGeo.paint, paint), new THREE.Mesh(truckGeo.detail, carMaterials().detail));
   for (const m of truck.children) m.castShadow = m.receiveShadow = true;
-  scene.add(moving(truck));
+  scene.add(bare(moving(truck)));
   // The dock workers (the crowd's spare slots)
   addPeople(DOCK_PEOPLE, []);
 

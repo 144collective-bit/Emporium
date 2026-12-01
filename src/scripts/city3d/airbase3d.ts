@@ -16,7 +16,7 @@
  * The lamps along the fence, at the gates and round the car park are the city's own (airbase.ts `AIRBASE_LAMPS`).
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, siteMat, toon } from './kit';
+import { bare, Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, siteMat, toon } from './kit';
 import { nearGate } from './nearby';
 import { addPeople } from './life';
 import { BASE_IDLE, BASE_MOVERS, BASE_VEHICLES, vehicleAt } from './airbaselife';
@@ -617,7 +617,7 @@ function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
     g.add(new THREE.Mesh(one ?? geo.detail, carMaterials().detail));
     for (const m of g.children) m.castShadow = m.receiveShadow = true;
     g.name = v.id;
-    scene.add(moving(g));
+    scene.add(bare(moving(g)));
     return { v, g };
   });
   const place = (t: number) => {

@@ -366,11 +366,36 @@ await scene('homeden', '-229,387.05,0', async (t) => {
   await t.step(`up in the room again, at ${(await t.where()).join(', ')}`);
 });
 
-// His workshop's roller door (docs/ends-far-west-plan.md Phase 2): the garage's menu, opened on its kit
-await scene('homeworkshop', '-233.7,373.15', async (t) => {
+// His workshop (docs/workshop-plan.md): inside at its console, the garage's menu opened on its kit, the car on the lift
+await scene('homeworkshop', '-229.8,372.28', async (t) => {
   await t.prompt('Workshop');
   await t.until('the garage menu on its kit', () => !!document.querySelector('[data-garage]:not([hidden]) [data-tab="kit"][aria-selected="true"], [data-garage]:not([hidden]) [data-tab="kit"].is-on, [data-garage]:not([hidden]) [data-tab="kit"][aria-pressed="true"]'));
   await t.step('the garage menu opened on its kit at the workshop');
+  await t.click('[data-garage] [data-tab="wheels"]');
+  await t.page.waitForTimeout(6000);
+  await t.step('the wheels tab, close on a wheel, the lift up');
+  await t.click('[data-garage-close]');
+  await t.until('the garage menu to close', () => !document.querySelector('[data-garage]:not([hidden])'), null, 60000);
+  await t.step('the garage menu closed');
+});
+
+// ...and walked into from the yard: through its roller door to the console
+await scene('homeworkshopdoor', '-231.6,378.4,0', async (t) => {
+  await t.step('on the drive, facing the workshop');
+  await t.go('w', 5.8, 'walked in through the roller door');
+  const [x, z] = await t.where();
+  if (!(z < 373.2 && x > -236 && x < -227.2)) throw new Error(`not inside the workshop: at ${x}, ${z}`);
+  await t.step(`inside, at ${x}, ${z}`);
+});
+
+// The city garage's showroom (garage.ts): its menu at the office door, the camera close on a wheel for the wheels tab
+await scene('citygarage', '89.4,144.6', async (t) => {
+  await t.prompt('Garage');
+  await t.until('the garage menu', () => !!document.querySelector('[data-garage]:not([hidden])'));
+  await t.step('the garage menu opened at the showroom');
+  await t.click('[data-garage] [data-tab="wheels"]');
+  await t.page.waitForTimeout(6000);
+  await t.step('the wheels tab, close on a wheel on the turntable');
   await t.click('[data-garage-close]');
   await t.until('the garage menu to close', () => !document.querySelector('[data-garage]:not([hidden])'), null, 60000);
   await t.step('the garage menu closed');

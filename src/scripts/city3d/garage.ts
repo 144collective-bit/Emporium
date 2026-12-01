@@ -14,6 +14,8 @@
  * garage3d.ts, a district loaded as you approach (districts.ts).
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { lit, moving } from './kit';
 import { GARAGE_SITE } from './solids';
 import { SLAB as S, addLamp, type Tick } from './world';
 import { GARAGE } from './layout';
@@ -22,7 +24,7 @@ import { paintHex, type MyCar } from './mycar';
 import type { MyBike } from './mybike';
 import type { Bike } from './bikes';
 import { REST as BIKE_REST } from './bike-sim';
-import { BIKE_HOME, CAR_HOME, HOME_SLAB, HOME_VIEW } from './home';
+import { BIKE_HOME, CAR_HOME, HOME, HOME_SLAB, HOME_VIEW, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_VIEWS, type ShopFocus } from './home';
 
 /**
  * Your motorbikes' drawing (vehicle plan Phase 7): bikes.ts, a chunk fetched once the city is up; index.ts hands its
@@ -55,7 +57,9 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
   // Where your car and bike stand when they're not out (docs/home-plan.md Phase 2): at home in the Ends, the car in
   // Degen's garage and the bike on his driveway (home.ts), or here, the car on the turntable and the bike on its
   // stand, while this garage's menu is open (`at('city')`: a showroom). The same car and bike, moved between the two.
-  let where: 'home' | 'city' = 'home';
+  // (or in his workshop, the car on its lift and the bike on its stand, while the workshop's menu is open:
+  // docs/workshop-plan.md)
+  let where: 'home' | 'city' | 'workshop' = 'home';
   const homeCar = new THREE.Group();
   homeCar.position.set(CAR_HOME.x, HOME_SLAB + 0.012, CAR_HOME.z);
   homeCar.rotation.y = CAR_HOME.yaw;
@@ -66,14 +70,46 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
   homeBike.rotation.y = BIKE_HOME.yaw;
   homeBike.userData.keep = true;
   scene.add(homeBike);
+  // The workshop's lift (docs/workshop-plan.md): its two runways on their legs, down at rest and up with your car
+  // on it while the workshop's menu is open (`liftY`, eased; at once under reduced motion). Lit as the room is.
+  const B = WORKSHOP_BAY;
+  let liftY = B.lift;
+  const liftPaint = (hex: string) => lit(new THREE.MeshBasicMaterial({ color: hex }), 0.95, 0.8);
+  const runwayGeo = mergeGeometries([-1, 1].map((side) => new THREE.BoxGeometry(B.half[0] * 2, 0.05, 0.34).translate(0, -0.025, side * (B.half[1] - 0.17))))!;
+  const legGeo = mergeGeometries([-1, 1].flatMap((side) => [-1, 1].map((end) => new THREE.BoxGeometry(0.5, 1, 0.2).translate(end * (B.half[0] - 0.6), 0.5, side * (B.half[1] - 0.17)))))!;
+  const runways = new THREE.Mesh(runwayGeo, liftPaint('#d2452f'));
+  const legs = new THREE.Mesh(legGeo, liftPaint('#3a3842'));
+  for (const m of [runways, legs]) {
+    m.position.set(B.x, HOME_SLAB, B.z);
+    m.userData.keep = true;
+    scene.add(moving(m));
+  }
+  const shopCar = new THREE.Group();
+  const setLift = (y: number) => {
+    liftY = y;
+    runways.position.y = HOME_SLAB + y;
+    legs.scale.y = Math.max(0.01, y - 0.05);
+    shopCar.position.y = HOME_SLAB + y + 0.012;
+  };
+  shopCar.position.set(WORKSHOP_BAY.x, HOME_SLAB + WORKSHOP_BAY.lift + 0.012, WORKSHOP_BAY.z);
+  // (down at rest from the start: the legs are drawn a tile tall and scaled to the lift's height)
+  setLift(B.lift);
+  shopCar.rotation.y = WORKSHOP_BAY.yaw;
+  shopCar.userData.keep = true;
+  scene.add(shopCar);
+  const shopBike = new THREE.Group();
+  shopBike.position.set(WORKSHOP_BIKE.x, HOME_SLAB + 0.012, WORKSHOP_BIKE.z);
+  shopBike.rotation.y = WORKSHOP_BIKE.yaw;
+  shopBike.userData.keep = true;
+  scene.add(shopBike);
   /** Put the car and the bike on the stands they belong on now */
   function settle() {
     if (car) {
-      (where === 'city' ? spin : homeCar).add(car.group);
+      (where === 'city' ? spin : where === 'workshop' ? shopCar : homeCar).add(car.group);
       car.group.position.set(0, where === 'city' ? 0.07 : 0, 0);
       car.group.rotation.set(0, 0, 0);
     }
-    if (bike) (where === 'city' ? stand : homeBike).add(bike.group);
+    if (bike) (where === 'city' ? stand : where === 'workshop' ? shopBike : homeBike).add(bike.group);
   }
 
   let car: Car | null = null;
@@ -89,10 +125,45 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
 
   const CITY_VIEW = { eye: new THREE.Vector3(TT.x - 2.6, S + 2.3, TT.z - 6.8), at: new THREE.Vector3(TT.x + 0.5, S + 0.95, TT.z + 0.6) };
   const AT_HOME_VIEW = { eye: new THREE.Vector3(HOME_VIEW.eye[0], HOME_SLAB + HOME_VIEW.eye[1], HOME_VIEW.eye[2]), at: new THREE.Vector3(HOME_VIEW.at[0], HOME_SLAB + HOME_VIEW.at[1], HOME_VIEW.at[2]) };
+  // The workshop's views: close on what's being changed (`focus()`), from the bay's middle
+  let focus: ShopFocus = 'whole';
+  const SHOP_VIEW = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
+  const shopView = () => {
+    const v = WORKSHOP_VIEWS[focus];
+    // (the views rise with the lift, the bike's but: it's on the floor; never through the ceiling)
+    const up = focus === 'bike' ? WORKSHOP_BAY.lift : liftY;
+    SHOP_VIEW.eye.set(WORKSHOP_BAY.x + v.eye[0], Math.min(HOME_SLAB + HOME.workshopH - 0.14, HOME_SLAB + up + v.eye[1]), WORKSHOP_BAY.z + v.eye[2]);
+    SHOP_VIEW.at.set(WORKSHOP_BAY.x + v.at[0], HOME_SLAB + up + v.at[1], WORKSHOP_BAY.z + v.at[2]);
+    return SHOP_VIEW;
+  };
+  // The showroom's views by part (the workshop's, from the car's other side: the avenue's, the forecourt open that
+  // way), turned with the car as it stands on the turntable at rest; the whole car is the wide shot it always had
+  const cityView = () => {
+    if (focus === 'whole') return CITY_VIEW;
+    if (focus === 'bike') {
+      SHOP_VIEW.eye.set(BIKE_SPOT.x - 1.3, S + 1.0, BIKE_SPOT.z - 2.3);
+      SHOP_VIEW.at.set(BIKE_SPOT.x, S + 0.5, BIKE_SPOT.z);
+      return SHOP_VIEW;
+    }
+    const v = WORKSHOP_VIEWS[focus];
+    const [c, sn] = [Math.cos(REST), Math.sin(REST)];
+    const place = (p: [number, number, number], out: THREE.Vector3) => out.set(TT.x + p[0] * c - p[2] * sn, S + 0.07 + p[1], TT.z - p[0] * sn - p[2] * c);
+    place(v.eye, SHOP_VIEW.eye);
+    place(v.at, SHOP_VIEW.at);
+    return SHOP_VIEW;
+  };
   let spinning = false;
   opts.tick(({ dt }) => {
-    if (!spinning || opts.reduced) return;
-    spin.rotation.y += dt * 0.45;
+    // The lift: up while the workshop's menu is open, down after
+    const want = where === 'workshop' ? B.up : B.lift;
+    if (liftY !== want) setLift(opts.reduced || Math.abs(want - liftY) < 0.004 ? want : liftY + (want - liftY) * (1 - Math.exp(-3.2 * dt)));
+    if (opts.reduced) return;
+    // The turntable: turning while the showroom looks at the whole car, back to rest (the short way) for a part
+    if (spinning && focus === 'whole') spin.rotation.y += dt * 0.45;
+    else if (where === 'city' && spin.rotation.y !== REST) {
+      const d = Math.atan2(Math.sin(REST - spin.rotation.y), Math.cos(REST - spin.rotation.y));
+      spin.rotation.y = Math.abs(d) < 0.01 ? REST : spin.rotation.y + d * (1 - Math.exp(-4 * dt));
+    }
   });
 
   // Your motorbike on its side stand on the forecourt, between the bay and the office door, facing the avenue
@@ -143,7 +214,7 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
       return !!car;
     },
     /** Which stands the car and the bike are on: 'home' (Degen's garage and driveway) but while this garage's menu is open */
-    at(w: 'home' | 'city') {
+    at(w: 'home' | 'city' | 'workshop') {
       if (w === where) return;
       where = w;
       spinning = false;
@@ -213,7 +284,11 @@ export function buildGarage(scene: THREE.Scene, opts: { tick: (f: Tick) => void;
     },
     /** Where the menu's camera looks from and at: the showroom's turntable, or into Degen's garage from his driveway */
     get view() {
-      return where === 'city' ? CITY_VIEW : AT_HOME_VIEW;
+      return where === 'city' ? cityView() : where === 'workshop' ? shopView() : AT_HOME_VIEW;
+    },
+    /** What the workshop's menu is working on: its camera goes close on it */
+    focus(f: ShopFocus) {
+      focus = f;
     },
   };
 }

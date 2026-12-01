@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { FX, OCC, SOLID, injectWind } from './kit';
+import { BARE, FX, OCC, SOLID, injectWind } from './kit';
 
 const InkShader = {
   uniforms: {
@@ -49,6 +49,8 @@ const InkShader = {
       return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
     }
     vec3 nrm(vec2 uv) { return texture2D(tNormal, uv).rgb * 2.0 - 1.0; }
+    // (what's never inked, the cars: drawn into the pre-pass with no alpha. kit.ts BARE)
+    float inked(vec2 uv) { return step(0.5, texture2D(tNormal, uv).a); }
 
     void main() {
       vec4 col = texture2D(tDiffuse, vUv);
@@ -79,7 +81,9 @@ const InkShader = {
 
       float nearest = min(min(min(dl, dr), min(du, dd)), d0);
       float fade = 1.0 - smoothstep(fadeNear, fadeFar, nearest);
-      float e = max(depthEdge, normalEdge) * fade;
+      // No ink on a car, nor round it: here and the four pixels the edges were found from
+      float all = inked(vUv) * inked(vUv - vec2(o.x, 0.0)) * inked(vUv + vec2(o.x, 0.0)) * inked(vUv + vec2(0.0, o.y)) * inked(vUv - vec2(0.0, o.y));
+      float e = max(depthEdge, normalEdge) * fade * all;
       gl_FragColor = vec4(mix(col.rgb, ink, e), col.a);
     }
   `,
@@ -118,6 +122,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   };
   normalMat.customProgramCacheKey = () => 'normal-crowd-wind';
 
+  // What's solid but never inked (kit.ts BARE): the flat "no normal" colour, alpha 0 (not blended: written as it is)
+  const bareMat = new THREE.MeshBasicMaterial({ color: 0x8080ff, transparent: true, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false });
   const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: opts.msaa });
   const composer = new EffectComposer(renderer, target);
   // MSAA and depth for the scene's own pass only: the composer clones the target for its second buffer, which the
@@ -200,8 +206,14 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     // (every render of the frame asks; only the first, once `render()` has asked for it, draws)
     if (!shadowMap.enabled || !shadowMap.needsUpdate) return;
     const { calls, triangles } = renderer.info.render;
-    if (opts.shadows) opts.shadows.drawShadows(draw, a[1] as THREE.Scene, a[2] as THREE.Camera);
+    // (the pre-pass's camera sees the solid layer only, and three casts what the camera sees: the cars, solid but
+    // never inked, cast their shadows too)
+    const cam = a[2] as THREE.Camera;
+    const mask = cam.layers.mask;
+    cam.layers.enable(BARE);
+    if (opts.shadows) opts.shadows.drawShadows(draw, a[1] as THREE.Scene, cam);
     else drawShadows(...a);
+    cam.layers.mask = mask;
     shadowMap.needsUpdate = false;
     shadowStat.calls += renderer.info.render.calls - calls;
     shadowStat.tris += renderer.info.render.triangles - triangles;
@@ -240,6 +252,10 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     const autoClear = renderer.autoClear;
     renderer.autoClear = false;
     renderer.render(scene, pre);
+    // The cars: their depth, and no alpha where they are (the ink pass leaves them, and their edges, alone)
+    scene.overrideMaterial = bareMat;
+    pre.layers.set(BARE);
+    renderer.render(scene, pre);
     renderer.autoClear = autoClear;
     renderer.setClearColor(clear, alpha);
     scene.overrideMaterial = null;
@@ -247,6 +263,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     scene.fog = fog;
     camera.layers.set(SOLID);
     camera.layers.enable(FX);
+    camera.layers.enable(BARE);
     renderer.setRenderTarget(null);
 
     sceneFirst();

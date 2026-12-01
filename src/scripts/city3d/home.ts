@@ -12,8 +12,11 @@
  *   `HOME_GARAGE_DOOR`.
  * - **The house** (`HOME.house`) along the south side, two storeys under a flat roof with a terrace on it (Phase 3
  *   climbs to it), its front door on the yard (`HOME.door`), a side door onto the garden.
- * - **The workshop** (`HOME.workshop`) against the north wall, its roller door on the yard: its prompt
- *   (`HOME_WORKSHOP_DOOR`) opens the garage's menu on its kit.
+ * - **The workshop** (`HOME.workshop`, docs/workshop-plan.md) against the north wall, its wide roller door up on
+ *   the yard: you walk in. Inside, the bay with its lift (`WORKSHOP_BAY`) where your car comes while you work on it,
+ *   the bike's stand (`WORKSHOP_BIKE`), and what stands round the walls (`WORKSHOP_THINGS`). Its prompt
+ *   (`HOME_WORKSHOP_DOOR`, at the console inside) opens the garage's menu on its kit, the camera close on the part
+ *   you're changing (`WORKSHOP_VIEWS`).
  * - **The yard** between them, block paving (the wide drive), and **the gardens**: the lawn in the north-west corner
  *   and the one east of the house (`HOME.lawns`).
  * - **The place**: spot `home` (its pin over the house, a panel with Walk in), where you arrive and where the Walk
@@ -47,7 +50,9 @@ const EAVES = 2.5;
 const RIDGE = 2.75;
 const HOUSE: Rect = [ix0 + 6.4, iz1 - 7.8, ix0 + 16.8, iz1 - 0.3];
 const GARAGE: Rect = [ix0 + 0.3, AXIS - 4, ix0 + 5.3, AXIS + 4];
-const WORKSHOP: Rect = [ix0 + 8, iz0 + 0.3, ix0 + 13, iz0 + 4.3];
+// (the owner's call, 2026-11-30: a larger, detailed workshop you walk into, with a bay for the vehicle being worked
+// on; it was 5 by 4 and shut. It grew east along the wall and a little into the yard: docs/workshop-plan.md)
+const WORKSHOP: Rect = [ix0 + 8, iz0 + 0.3, ix0 + 17.2, iz0 + 5.1];
 
 /** A door in a wall that runs along z (the garage's two, in its east wall): from, to along z, and its height */
 interface DoorZ {
@@ -86,10 +91,10 @@ export const HOME = {
   /** Its two doors in its east wall, north to south: the car's and the bike's */
   carDoor: garageDoor(GARAGE[1] + 0.4),
   bikeDoor: garageDoor(GARAGE[3] - 3.6),
-  /** The workshop: its body, its height, and its roller door in its south wall (from, to along x; half up) */
+  /** The workshop: its body, its height, and its roller door in its south wall (from, to along x; up: you walk in) */
   workshop: WORKSHOP,
-  workshopH: 1.6,
-  workshopDoor: { z: WORKSHOP[3], x0: WORKSHOP[0] + 0.9, x1: WORKSHOP[2] - 0.9, h: 1.3 },
+  workshopH: 2.4,
+  workshopDoor: { z: WORKSHOP[3], x0: WORKSHOP[0] + 0.7, x1: WORKSHOP[0] + 5.6, h: 1.95 },
   /** The lawns: the north-west corner's (a tree, a bench) and the one east of the house (the washing line) */
   lawns: [
     [ix0, iz0, WORKSHOP[0] - 0.6, GARAGE[1] - 0.6],
@@ -125,7 +130,10 @@ export const BOLLARD = { r: 0.07, h: 0.38 };
 export const BOLLARDS: Pt[] = [
   // (docs/house-plan.md Phase 1: four along the paving strip in front of the east lawn, spaced to fit)
   ...[0, 1, 2, 3].map((k): Pt => [HOUSE[2] + 1.4 + (k * (ix1 - 2.2 - HOUSE[2] - 1.4)) / 3, HOUSE[1] + LAWN_SET / 2]),
-  ...[0, 1, 2, 3, 4].map((k): Pt => [WORKSHOP[2] + 1.0 + k * 2.4, WORKSHOP[3] + 0.25]),
+  // (the three east of the workshop where they stood; the two it grew over stand either side of its door now)
+  ...[0, 1, 2].map((k): Pt => [WORKSHOP[2] + 1.6 + k * 2.4, iz0 + 4.55]),
+  [WORKSHOP[0] + 0.35, WORKSHOP[3] + 0.3],
+  [WORKSHOP[0] + 5.95, WORKSHOP[3] + 0.3],
 ];
 /** A planter each side of the front door, between the door and the windows, at the wall's foot */
 export const PLANTER_H = 0.32;
@@ -164,17 +172,18 @@ export const PALMS: Pt[] = [
   [px1 - WALL_T - 1.3, AXIS - 3.9],
   [px1 - WALL_T - 2.2, AXIS + 3.3],
   [HOUSE[0] + 0.3, HOUSE[1] - 0.75],
-  [WORKSHOP[0] - 0.1, WORKSHOP[3] + 1.9],
+  [WORKSHOP[0] - 0.1, iz0 + 6.2],
 ];
 export const PALM_PLANTER = { r: 0.35, h: 0.32 };
 /**
  * The yard's trees (docs/garden-plan.md Phase 1, resort luxe): a clipped tree in a square black steel planter, each
- * `half` from its middle to a side, `h` tall; three along the north strip behind the bollards, one either side of the
+ * `half` from its middle to a side, `h` tall; two along the north strip behind the bollards, one either side of the
  * fountain, one south of the drive by the house's east end. All off the drive, lower than the palms
  */
 export const YARD_TREE = { half: 0.3, h: 0.45, top: 1.85 };
 export const YARD_TREES: Pt[] = [
-  ...[2.2, 6.2, 10.2].map((dx): Pt => [WORKSHOP[2] + dx, iz0 + 1.1]),
+  // (two: the third stood where the workshop is now)
+  ...[2, 6].map((dx): Pt => [WORKSHOP[2] + dx, iz0 + 1.1]),
   ...[-1, 1].map((s): Pt => [FOUNTAIN.x + s * 3.7, FOUNTAIN.z]),
   [HOUSE[2] + 3, AXIS + 2.9],
 ];
@@ -302,10 +311,36 @@ export const HELIPAD = { x: (GARAGE[0] + GARAGE[2]) / 2, z: AXIS, r: 2.2 };
 /** The garage's and the workshop's walls' thickness, and the house's */
 export const WALL = 0.12;
 export const SHELL = 0.15;
+
+/* ---------- Inside the workshop (docs/workshop-plan.md) ---------- */
+
+/**
+ * The bay: where your car stands on the lift while the workshop's menu is open (garage.ts `at('workshop')`), side on
+ * to the door, its nose east; the lift's runways' half length and half width, and how high they hold it
+ */
+// (`lift`: its runways' height at rest, what's solid; `up`: raised, with your car on it, while the menu is open)
+export const WORKSHOP_BAY = { x: WORKSHOP[0] + 3.15, z: WORKSHOP[1] + 2.3, yaw: 0, lift: 0.16, up: 0.5, half: [1.5, 0.62] as [number, number] };
+/** The bike's stand beside the bay, east of it */
+export const WORKSHOP_BIKE = { x: WORKSHOP[0] + 6.7, z: WORKSHOP[1] + 1.85, yaw: 0 };
+/** What stands round the workshop's walls, each solid: the bench, the tool chest, the tyre rack, the shelves, the console (the menu's) */
+export interface ShopThing {
+  kind: 'bench' | 'chest' | 'tyres' | 'shelves' | 'console' | 'compressor' | 'drums';
+  rect: Rect;
+  h: number;
+}
+export const WORKSHOP_THINGS: ShopThing[] = [
+  { kind: 'bench', rect: [WORKSHOP[2] - 3.7, WORKSHOP[1] + WALL, WORKSHOP[2] - WALL - 0.85, WORKSHOP[1] + WALL + 0.55], h: 0.5 },
+  { kind: 'compressor', rect: [WORKSHOP[2] - WALL - 0.7, WORKSHOP[1] + WALL + 0.05, WORKSHOP[2] - WALL - 0.05, WORKSHOP[1] + WALL + 0.6], h: 0.7 },
+  { kind: 'chest', rect: [WORKSHOP[2] - WALL - 0.6, WORKSHOP[1] + 1.25, WORKSHOP[2] - WALL, WORKSHOP[1] + 2.35], h: 0.66 },
+  { kind: 'tyres', rect: [WORKSHOP[2] - WALL - 0.55, WORKSHOP[3] - WALL - 1.75, WORKSHOP[2] - WALL, WORKSHOP[3] - WALL - 0.15], h: 1.5 },
+  { kind: 'shelves', rect: [WORKSHOP[0] + WALL, WORKSHOP[1] + 0.45, WORKSHOP[0] + WALL + 0.4, WORKSHOP[1] + 2.5], h: 1.6 },
+  { kind: 'drums', rect: [WORKSHOP[0] + WALL + 0.05, WORKSHOP[1] + WALL + 0.02, WORKSHOP[0] + WALL + 0.95, WORKSHOP[1] + WALL + 0.32], h: 0.55 },
+  { kind: 'console', rect: [WORKSHOP[0] + 5.95, WORKSHOP[3] - WALL - 0.45, WORKSHOP[0] + 6.85, WORKSHOP[3] - WALL], h: 0.7 },
+];
 /**
  * What's solid at the boot: the compound's wall (the gates and the back gate left open) and the gates' piers; the
  * house's four walls (the room inside is walked in: its doors are fades, not gaps); the garage's walls, its two
- * doors' openings clear (the doors are up); the workshop's, its roller door's opening shut by its bench inside
+ * doors' openings clear (the doors are up); the workshop's, its door's opening clear too, and what stands inside it
  */
 export const HOME_SOLIDS: Box[] = (() => {
   const top = SLAB_Y + WALL_H;
@@ -339,11 +374,14 @@ export const HOME_SOLIDS: Box[] = (() => {
     [gx1 - WALL, gz0, gx1, C.z0, gtop],
     [gx1 - WALL, C.z1, gx1, K.z0, gtop],
     [gx1 - WALL, K.z1, gx1, gz1, gtop],
-    // The workshop (its door's opening too: the bench stands just inside it)
+    // The workshop: three walls whole, the south one either side of its door (up: you walk in), and what stands inside
     [wx0, wz0, wx1, wz0 + WALL, wtop],
     [wx0, wz0, wx0 + WALL, wz1, wtop],
     [wx1 - WALL, wz0, wx1, wz1, wtop],
-    [wx0, wz1 - WALL, wx1, wz1, wtop],
+    [wx0, wz1 - WALL, HOME.workshopDoor.x0, wz1, wtop],
+    [HOME.workshopDoor.x1, wz1 - WALL, wx1, wz1, wtop],
+    ...WORKSHOP_THINGS.map((t): Box => [...t.rect, SLAB_Y + t.h]),
+    [WORKSHOP_BAY.x - WORKSHOP_BAY.half[0], WORKSHOP_BAY.z - WORKSHOP_BAY.half[1], WORKSHOP_BAY.x + WORKSHOP_BAY.half[0], WORKSHOP_BAY.z + WORKSHOP_BAY.half[1], SLAB_Y + WORKSHOP_BAY.lift],
     // Done up (docs/compound-plan.md Phase 1): the yard's lit bollards and the planters by the front door
     ...BOLLARDS.map(([x, z]): Box => [x - BOLLARD.r, z - BOLLARD.r, x + BOLLARD.r, z + BOLLARD.r, SLAB_Y + BOLLARD.h]),
     ...PLANTERS.map((r): Box => [r[0], r[1], r[2], r[3], SLAB_Y + PLANTER_H]),
@@ -384,8 +422,33 @@ export const CAR_HOME = { x: bayX, z: (HOME.carDoor.z0 + HOME.carDoor.z1) / 2, y
 export const BIKE_HOME = { x: bayX + 0.6, z: (HOME.bikeDoor.z0 + HOME.bikeDoor.z1) / 2, yaw: 0 };
 /** The garage's prompt (its menu, as the city garage's office door): in the yard by the pier between its doors */
 export const HOME_GARAGE_DOOR = { x: GARAGE[2] + 0.55, z: AXIS };
-/** The workshop's prompt (the same menu, opened on its kit): in the yard by its roller door */
-export const HOME_WORKSHOP_DOOR = { x: (HOME.workshopDoor.x0 + HOME.workshopDoor.x1) / 2, z: HOME.workshopDoor.z + 0.55 };
+/** The workshop's prompt (the same menu, opened on its kit): inside, at its console */
+export const HOME_WORKSHOP_DOOR = { x: WORKSHOP[0] + 6.4, z: WORKSHOP[3] - WALL - 1.0 };
+/**
+ * What the garage's menu is looking at in the workshop (garage-ui.ts says which as you pick): the whole car, its
+ * wheels, its nose (the splitter, the engine), its tail (the spoiler, the diffuser), its side (the skirts, the
+ * livery), its roof (the rack), low along it (the underglow), or the bike on its stand
+ */
+export type ShopFocus = 'whole' | 'wheels' | 'nose' | 'tail' | 'side' | 'roof' | 'low' | 'bike';
+/**
+ * The menu's camera for each: where it looks from and at, from the bay's middle (x along the car, its nose east; y over
+ * the slab; z south, towards the door), every one inside the workshop or looking in through its door
+ */
+export const WORKSHOP_VIEWS: Record<ShopFocus, { eye: [number, number, number]; at: [number, number, number] }> = {
+  whole: { eye: [2.35, 1.3, 2.9], at: [0, 0.6, 0] },
+  wheels: { eye: [1.95, 0.5, 1.75], at: [0.8, 0.36, 0.42] },
+  nose: { eye: [2.85, 0.8, 1.2], at: [1.0, 0.55, 0] },
+  tail: { eye: [-2.55, 1.05, 1.45], at: [-0.95, 0.65, 0] },
+  side: { eye: [0, 0.95, 3.1], at: [0, 0.55, 0] },
+  roof: { eye: [1.7, 2.05, 1.55], at: [0, 0.95, 0] },
+  low: { eye: [2.0, 0.42, 2.2], at: [0, 0.32, 0] },
+  bike: { eye: [4.6, 1.0, 1.9], at: [3.55, 0.5, -0.45] },
+};
+/**
+ * The workshop's ceiling, for the walk camera (a box with a bottom: x0, z0, x1, z1, top, bottom): inside, the camera
+ * stays under the roof
+ */
+export const WORKSHOP_CAMERA: [number, number, number, number, number, number][] = [[WORKSHOP[0], WORKSHOP[1], WORKSHOP[2], WORKSHOP[3], SLAB_Y + HOME.workshopH + 0.2, SLAB_Y + HOME.workshopH - 0.04]];
 /** Where the garage menu's camera looks from and at (over the slab): from out in the yard, into the garage */
 export const HOME_VIEW = { eye: [GARAGE[2] + 5.6, 2.0, AXIS + 2.4] as [number, number, number], at: [bayX, 0.7, AXIS - 0.6] as [number, number, number] };
 

@@ -46,6 +46,10 @@ keep it up to date when what it describes changes.
 - Floating cut-out signs (FX layer with a transparent texture, like the roof
   logo) need `occlude()` from `kit.ts`, or the ink outlines of whatever is
   behind them get drawn across them.
+- Solid things that are never inked (the cars, the owner's call 2026-11-30)
+  go on the `BARE` layer with `bare()` from `kit.ts`: the ink pass leaves
+  them and their edges alone, they still hide the outlines behind them and
+  cast shadows. Nothing else goes on it without the owner's say.
 
 - The comic-window layout in `src/components/ComicPage.astro` is the design.
   Each window is defined by its ink outline; keep content inside the slants.

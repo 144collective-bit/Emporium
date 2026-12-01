@@ -45,7 +45,7 @@ import { SHELF, type TrophySlot } from './hometrophies';
 import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './garments';
 import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
-  BASE_CEIL, BASE_Y, DEN_CHAIR_SEAT, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
+  BASE_CEIL, BASE_Y, DEN_CHAIR_SEAT, BOLLARD, BOLLARDS, CEIL, CURTAIN, CABANA, CABANA_H, HELIPAD, CABANA_POSTS, CABANA_SOFA, FIRE_ESCAPE, FOUNTAIN, LOUNGERS, POOL, POOL_EDGE, GATE_LEAF, GATE_LEAF_H, GATEHOUSE, GATEHOUSE_H, PALM_PLANTER, PALMS, YARD_TREE, YARD_TREES, PATH_LIGHT, PATH_LIGHTS, pathStones, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH, fireBench, FIRE_CHAIR, FIRE_CHAIRS, inHouse, HOME, HOME_LAND, WARDROBE_RECT, HOME_SLAB, PIER, PLANTER_H, PLANTERS, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_THINGS, ROOF_THINGS, ROOF_Y, ROOM, ROOM_WINDOWS, SHELL, UP_CEIL, UP_Y, WALL, WALL_H, WALL_T,
   HOUSE_GEO, curtainPanels, STAIR, ROOF_STEPS, HATCH, HATCH_KERB, HATCH_WAY, DEN_STEPS, SOFA_CUSHION,
 } from './home';
 import { houseRooms, type BaseThing, type Furniture, type UpThing } from './homerooms';
@@ -813,7 +813,34 @@ function house(b: Batch, low: boolean) {
   }
 }
 
-/** The workshop against the north wall, its roller door half up */
+/* ---------- The workshop (docs/workshop-plan.md, the owner's call: larger, detailed, walked into) ---------- */
+
+const SHOP_FLOOR = '#77747e';
+const SHOP_WALL = '#8d8a94';
+const SHOP_CEILING = '#b9b5bd';
+const HAZARD = toon('#f2c230');
+const CHROME_M = toon('#c9c6d2');
+const SCREEN_ON = neon('#59e3ff', 0.9, 1.5);
+const STRIP = neon('#fff1d6', 0.9, 1.6);
+const DRUM_BLUE = toon('#2f5f8f');
+const DRUM_GREEN = toon('#3d7a55');
+const RUBBER = toon('#1f1e25');
+
+/** A tyre lying on its side (or stood on its tread, turned to face along x), a pale hub in it */
+function tyre(b: Batch, x: number, y: number, z: number, r: number, stood: boolean, low: boolean, rubber: THREE.Material = RUBBER, hubM: THREE.Material = CHROME_M) {
+  const g = new THREE.CylinderGeometry(r, r, 0.17, low ? 8 : 12);
+  const hub = new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.175, low ? 6 : 10);
+  if (stood) (g.rotateZ(Math.PI / 2), hub.rotateZ(Math.PI / 2));
+  b.add(g.translate(x, y, z), rubber);
+  b.add(hub.translate(x, y, z), hubM);
+}
+
+/**
+ * The workshop against the north wall: black brick with a wide roller door up on the yard under a steel canopy, a
+ * spanner and a wheel in his neon over it (what it is, at a glance), a strip of factory glass, tyres and drums by the
+ * door. Inside, walked into: the bay with its lift, the bench under a pegboard, a tool chest, a tyre rack, shelves of
+ * parts, a compressor and the console the menu is opened at
+ */
 function workshop(b: Batch, low: boolean) {
   const [x0, z0, x1, z1] = HOME.workshop;
   const { workshopH: H, workshopDoor: D } = HOME;
@@ -824,26 +851,159 @@ function workshop(b: Batch, low: boolean) {
   cube(b, [x0 + W, z1 - W, D.x0, z1], S, S + H, LOFT_BRICK);
   cube(b, [D.x1, z1 - W, x1 - W, z1], S, S + H, LOFT_BRICK);
   cube(b, [D.x0, z1 - W, D.x1, z1], S + D.h, S + H, LINTEL);
-  // The roller door half up: the shutter over the opening's top half, the dark of the workshop behind the bottom
-  cube(b, [D.x0, z1 - 0.07, D.x1, z1 - 0.03], S + D.h * 0.5, S + D.h, SHUTTER);
-  cube(b, [D.x0, z1 - W - 0.9, D.x1, z1 - W - 0.86], S, S + D.h * 0.5, DARK);
   cube(b, [x0 - 0.04, z0 - 0.04, x1 + 0.04, z1 + 0.04], S + H, S + H + 0.12, COPING);
   cube(b, [x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1], S + H + 0.12, S + H + 0.132, FELT);
-  b.detail(() => {
-    // Seen under the door: a bench across the opening inside, a toolbox on it, a stack of tyres; the shutter's slats
-    cube(b, [D.x0 + 0.1, z1 - W - 0.7, D.x1 - 0.9, z1 - W - 0.25], S + 0.44, S + 0.5, BENCH);
-    for (const x of [D.x0 + 0.14, D.x1 - 1.0]) cube(b, [x, z1 - W - 0.66, x + 0.06, z1 - W - 0.3], S, S + 0.44, METAL);
-    for (let k = 0; k < 2; k++) b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 12).translate(D.x1 - 0.45, S + 0.09 + k * 0.17, z1 - W - 0.45), TYRE);
-    if (!low) {
-      cube(b, [D.x0 + 0.3, z1 - W - 0.62, D.x0 + 0.62, z1 - W - 0.36], S + 0.5, S + 0.62, TOOLBOX);
-      for (let y = D.h * 0.5 + 0.1; y < D.h - 0.04; y += 0.12) cube(b, [D.x0, z1 - 0.026, D.x1, z1 - 0.018], S + y, S + y + 0.02, JOINT);
+  // Inside it's lit as the garage is: the floor, the ceiling and the walls' inner faces in the shared neon paint
+  const [ix0, iz0, ix1, iz1] = [x0 + W, z0 + W, x1 - W, z1 - W];
+  const [mx, mz, iw, id] = [(ix0 + ix1) / 2, (iz0 + iz1) / 2, ix1 - ix0, iz1 - iz0];
+  sheet(b, iw, id, -Math.PI / 2, 0, mx, ON, mz, paint(SHOP_FLOOR));
+  sheet(b, iw, id, Math.PI / 2, 0, mx, S + H - 0.004, mz, paint(SHOP_CEILING, 0.9));
+  sheet(b, iw, H, 0, 0, mx, S + H / 2, iz0 + 0.006, paint(SHOP_WALL, 0.92));
+  sheet(b, id, H, 0, Math.PI / 2, ix0 + 0.006, S + H / 2, mz, paint(SHOP_WALL, 0.8));
+  sheet(b, id, H, 0, -Math.PI / 2, ix1 - 0.006, S + H / 2, mz, paint(SHOP_WALL, 0.8));
+  // (the south wall's inner face, either side of the door and over it)
+  sheet(b, D.x0 - ix0, H, 0, Math.PI, (ix0 + D.x0) / 2, S + H / 2, iz1 - 0.006, paint(SHOP_WALL, 0.86));
+  sheet(b, ix1 - D.x1, H, 0, Math.PI, (D.x1 + ix1) / 2, S + H / 2, iz1 - 0.006, paint(SHOP_WALL, 0.86));
+  sheet(b, D.x1 - D.x0, H - D.h, 0, Math.PI, (D.x0 + D.x1) / 2, S + (H + D.h) / 2, iz1 - 0.006, paint(SHOP_WALL, 0.86));
+  // The door's frame in black steel, the roller shutter rolled up in its box over the opening, a steel canopy
+  for (const x of [D.x0 - 0.07, D.x1]) cube(b, [x, z1 + 0.004, x + 0.07, z1 + 0.05], S, S + D.h + 0.07, STEEL_BLACK);
+  cube(b, [D.x0 - 0.07, z1 + 0.004, D.x1 + 0.07, z1 + 0.05], S + D.h, S + D.h + 0.07, STEEL_BLACK);
+  cube(b, [D.x0, z1 - W - 0.2, D.x1, z1 - W], S + D.h - 0.02, S + D.h + 0.2, SHUTTER);
+  cube(b, [D.x0 - 0.2, z1 + 0.05, D.x1 + 0.2, z1 + 0.75], S + D.h + 0.14, S + D.h + 0.19, STEEL_BLACK);
+  cube(b, [D.x0 - 0.2, z1 + 0.72, D.x1 + 0.2, z1 + 0.756], S + D.h + 0.09, S + D.h + 0.126, HIS_NEON);
+  // (what's inside is lit as the room is, in the shared neon paint: in plain toon, under the roof, it all stood in the dark)
+  const I = {
+    HAZARD: paint('#f2c230'), LIFT_STEEL: paint('#d2452f'), LIFT_DARK: paint('#3a3842'), CHEST_RED: paint('#c2362f'), DRAWER: paint('#8d2620'),
+    CHROME_M: paint('#c9c6d2'), DRUM_BLUE: paint('#3b6fa3'), DRUM_GREEN: paint('#3d8a5c'), BOX_TAN: paint('#b08a5a'), TANK: paint('#3a6ea8'),
+    BENCH: paint('#8a6642'), METAL: paint('#9a98a4'), TOOLBOX: paint('#c2362f'), PEGBOARD: paint('#7d6a50'), STEEL_BLACK: paint('#2a2932'),
+    RUBBER: paint('#2b2a33'), PAD: paint('#615e6a'),
+  };
+  // The lift in the bay: two runways on their scissor legs, a ramp at each end, a yellow box painted round it
+  const B = WORKSHOP_BAY;
+  // (its runways and their legs rise and fall with the menu: garage.ts draws them; here, its base on the floor)
+  for (const side of [-1, 1]) {
+    const zc = B.z + side * (B.half[1] - 0.17);
+    cube(b, [B.x - B.half[0] + 0.2, zc - 0.13, B.x + B.half[0] - 0.2, zc + 0.13], S, S + 0.03, I.LIFT_DARK);
+  }
+  cube(b, [B.x - 0.5, B.z - B.half[1] + 0.34, B.x + 0.5, B.z + B.half[1] - 0.34], S, S + 0.07, I.LIFT_DARK);
+  const E = 0.3;
+  for (const r of [
+    [B.x - B.half[0] - E, B.z - B.half[1] - E, B.x + B.half[0] + E, B.z - B.half[1] - E + 0.06],
+    [B.x - B.half[0] - E, B.z + B.half[1] + E - 0.06, B.x + B.half[0] + E, B.z + B.half[1] + E],
+    [B.x - B.half[0] - E, B.z - B.half[1] - E, B.x - B.half[0] - E + 0.06, B.z + B.half[1] + E],
+    [B.x + B.half[0] + E - 0.06, B.z - B.half[1] - E, B.x + B.half[0] + E, B.z + B.half[1] + E],
+  ] as Rect[])
+    flat(b, r, OVER, I.HAZARD);
+  // What stands round the walls (home.ts WORKSHOP_THINGS, each solid)
+  for (const t of WORKSHOP_THINGS) {
+    const [a0, c0, a1, c1] = t.rect;
+    const [cx, cz] = [(a0 + a1) / 2, (c0 + c1) / 2];
+    if (t.kind === 'bench') {
+      cube(b, [a0, c0, a1, c1], S + t.h - 0.06, S + t.h, I.BENCH);
+      for (const x of [a0 + 0.04, a1 - 0.1]) cube(b, [x, c0 + 0.04, x + 0.06, c1 - 0.04], S, S + t.h - 0.06, I.METAL);
+      cube(b, [a0 + 0.1, c0 + 0.04, a1 - 0.1, c1 - 0.06], S + 0.12, S + 0.15, I.BENCH);
+      // The pegboard over it, the tools hung on it; a vice, a toolbox and a parts tray on the bench
+      cube(b, [a0, z0 + W + 0.006, a1, z0 + W + 0.03], S + 0.78, S + 1.62, I.PEGBOARD);
+      b.detail(() => {
+        for (let x = a0 + 0.18, k = 0; x < a1 - 0.12; x += 0.3, k++) cube(b, [x, z0 + W + 0.03, x + 0.05 + (k % 3) * 0.03, z0 + W + 0.055], S + 0.92 + (k % 4) * 0.09, S + 1.5 - (k % 2) * 0.14, k % 3 ? I.METAL : I.CHEST_RED);
+        cube(b, [a0 + 0.2, c0 + 0.12, a0 + 0.42, c1 - 0.12], S + t.h, S + t.h + 0.14, I.LIFT_DARK);
+        cube(b, [a0 + 0.24, c1 - 0.14, a0 + 0.38, c1 - 0.02], S + t.h + 0.06, S + t.h + 0.12, I.CHROME_M);
+        cube(b, [cx - 0.3, c0 + 0.1, cx + 0.15, c0 + 0.38], S + t.h, S + t.h + 0.16, I.TOOLBOX);
+        cube(b, [a1 - 0.75, c0 + 0.12, a1 - 0.25, c1 - 0.1], S + t.h, S + t.h + 0.04, I.CHROME_M);
+        if (!low) for (const dx of [0.62, 0.5, 0.38]) b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 6).translate(a1 - dx, S + t.h + 0.075, cz), I.STEEL_BLACK);
+      });
+    } else if (t.kind === 'chest') {
+      // A red roller chest of drawers on castors, a chrome handle on each, a top box
+      cube(b, [a0, c0, a1, c1], S + 0.06, S + t.h, I.CHEST_RED);
+      cube(b, [a0 + 0.06, c0 + 0.12, a1, c1 - 0.12], S + t.h, S + t.h + 0.3, I.CHEST_RED);
+      b.detail(() => {
+        for (let y = 0.14; y < t.h - 0.06; y += 0.13) {
+          cube(b, [a0 - 0.006, c0 + 0.04, a0, c1 - 0.04], S + y, S + y + 0.1, I.DRAWER);
+          cube(b, [a0 - 0.02, cz - 0.2, a0 - 0.006, cz + 0.2], S + y + 0.04, S + y + 0.06, I.CHROME_M);
+        }
+        cube(b, [a0 + 0.054, c0 + 0.16, a0 + 0.06, c1 - 0.16], S + t.h + 0.05, S + t.h + 0.25, I.DRAWER);
+      });
+    } else if (t.kind === 'tyres') {
+      // A steel rack, three shelves of tyres stood on their treads, facing the room
+      for (const z of [c0, c1 - 0.05]) for (const x of [a0, a1 - 0.05]) cube(b, [x, z, x + 0.05, z + 0.05], S, S + t.h, I.STEEL_BLACK);
+      for (const y of [0.08, 0.56, 1.04]) {
+        cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, I.STEEL_BLACK);
+        for (let z = c0 + 0.24; z < c1 - 0.15; z += 0.38) tyre(b, cx, S + y + 0.21, z, 0.21, true, low, I.RUBBER, I.CHROME_M);
+      }
+    } else if (t.kind === 'shelves') {
+      for (const z of [c0, c1 - 0.05]) cube(b, [a0, z, a1, z + 0.05], S, S + t.h, I.STEEL_BLACK);
+      for (const y of [0.1, 0.55, 1.0, 1.45]) cube(b, [a0, c0, a1, c1], S + y - 0.03, S + y, I.BENCH);
+      b.detail(() => {
+        // Boxes of parts, oil cans, a spare rim and a battery on the shelves
+        for (let z = c0 + 0.14, k = 0; z < c1 - 0.3; z += 0.34, k++) {
+          cube(b, [a0 + 0.05, z, a1 - 0.05, z + 0.26], S + 0.1, S + 0.32, k % 2 ? I.BOX_TAN : I.CHEST_RED);
+          cube(b, [a0 + 0.06, z + 0.02, a1 - 0.08, z + 0.2], S + 0.55, S + 0.74 + (k % 3) * 0.05, k % 3 ? I.BOX_TAN : I.DRUM_BLUE);
+          if (k % 2 === 0) b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 8).translate(cx, S + 1.1, z + 0.12), k % 4 ? I.DRUM_GREEN : I.HAZARD);
+          else cube(b, [a0 + 0.06, z, a1 - 0.06, z + 0.24], S + 1.0, S + 1.16, I.LIFT_DARK);
+        }
+        b.add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 12).rotateZ(Math.PI / 2).translate(cx, S + 1.63, cz), I.CHROME_M);
+      });
+    } else if (t.kind === 'console') {
+      // The console the menu's opened at: a desk against the wall, a lit screen on an arm, a keyboard
+      cube(b, [a0, c0, a1, c1], S + t.h - 0.05, S + t.h, I.STEEL_BLACK);
+      for (const x of [a0 + 0.03, a1 - 0.09]) cube(b, [x, c0 + 0.03, x + 0.06, c1 - 0.03], S, S + t.h - 0.05, I.STEEL_BLACK);
+      cube(b, [cx - 0.3, c1 - 0.1, cx + 0.3, c1 - 0.06], S + t.h + 0.12, S + t.h + 0.52, I.STEEL_BLACK);
+      cube(b, [cx - 0.27, c1 - 0.116, cx + 0.27, c1 - 0.1], S + t.h + 0.15, S + t.h + 0.49, SCREEN_ON);
+      cube(b, [cx - 0.03, c1 - 0.08, cx + 0.03, c1 - 0.02], S + t.h, S + t.h + 0.3, I.STEEL_BLACK);
+      b.detail(() => cube(b, [cx - 0.2, c0 + 0.08, cx + 0.2, c0 + 0.22], S + t.h, S + t.h + 0.02, I.LIFT_DARK));
+    } else if (t.kind === 'compressor') {
+      // An air compressor: its tank lying on feet, the motor on top, a hose reel on the wall over it
+      b.add(new THREE.CylinderGeometry(0.2, 0.2, a1 - a0 - 0.06, low ? 8 : 12).rotateZ(Math.PI / 2).translate(cx, S + 0.3, cz), I.TANK);
+      for (const x of [a0 + 0.1, a1 - 0.16]) cube(b, [x, cz - 0.16, x + 0.06, cz + 0.16], S, S + 0.14, I.STEEL_BLACK);
+      cube(b, [cx - 0.16, cz - 0.12, cx + 0.16, cz + 0.12], S + 0.5, S + t.h, I.LIFT_DARK);
+      b.detail(() => b.add(new THREE.TorusGeometry(0.15, 0.04, 5, 12).translate(cx, S + 1.35, z0 + W + 0.06), I.HAZARD));
+    } else {
+      // Oil drums in the corner
+      const n = Math.max(1, Math.round((a1 - a0) / 0.3));
+      for (let k = 0; k < n; k++) b.add(new THREE.CylinderGeometry(0.135, 0.135, t.h, low ? 8 : 10).translate(a0 + 0.15 + k * ((a1 - a0 - 0.3) / Math.max(1, n - 1)), S + t.h / 2, cz), [I.DRUM_BLUE, I.DRUM_GREEN, I.CHEST_RED][k % 3]);
     }
-    course(b, HOME.workshop, 0.12, LOFT_BRICK_DARK);
+  }
+  // Strip lights over the bay and the bench; the bike's stand: a painted pad
+  for (const z of [B.z - 0.75, B.z + 0.75]) cube(b, [B.x - 1.3, z - 0.04, B.x + 1.3, z + 0.04], S + H - 0.07, S + H - 0.03, STRIP);
+  cube(b, [x1 - 3.4, z0 + W + 0.5, x1 - 0.9, z0 + W + 0.58], S + H - 0.07, S + H - 0.03, STRIP);
+  flat(b, [WORKSHOP_BIKE.x - 0.95, WORKSHOP_BIKE.z - 0.4, WORKSHOP_BIKE.x + 0.95, WORKSHOP_BIKE.z + 0.4], OVER, I.PAD);
+  // Over the door outside: a spanner crossed on a wheel in his neon, on a black steel board (what the place is)
+  {
+    const cx = (D.x0 + D.x1) / 2;
+    const y = S + D.h + 0.6 > S + H - 0.1 ? S + H - 0.22 : S + D.h + 0.32;
+    cube(b, [cx - 1.25, z1 + 0.004, cx + 1.25, z1 + 0.035], y - 0.2, y + 0.2, STEEL_BLACK);
+    b.add(new THREE.TorusGeometry(0.13, 0.018, 5, 16).translate(cx - 0.75, y, z1 + 0.055), HIS_NEON);
+    b.add(new THREE.TorusGeometry(0.05, 0.014, 5, 10).translate(cx - 0.75, y, z1 + 0.055), HIS_NEON);
+    // (the spanner: a shaft and a ring at each end, laid along the board)
+    cube(b, [cx - 0.35, z1 + 0.04, cx + 0.75, z1 + 0.07], y - 0.018, y + 0.018, HIS_NEON);
+    for (const dx of [-0.42, 0.82]) b.add(new THREE.TorusGeometry(0.075, 0.018, 5, 12, Math.PI * 1.5).rotateZ(dx < 0 ? Math.PI * 0.25 : Math.PI * 1.25).translate(cx + dx, y, z1 + 0.055), HIS_NEON);
+  }
+  // A strip of factory glass high in the south wall east of the door, and one in the east wall
+  cube(b, [D.x1 + 0.5, z1 + 0.004, x1 - 0.5, z1 + 0.02], S + 1.5, S + 2.0, LOFT_GLASS);
+  cube(b, [x1 + 0.004 - 0.016, z0 + 1.0, x1 + 0.02, z1 - 1.0], S + 1.5, S + 2.0, LOFT_GLASS);
+  b.detail(() => {
+    // (the course at the walls' foot: round the three whole walls and the south one either side of the door)
+    cube(b, [x0 - 0.012, z0 - 0.012, x1 + 0.012, z0 + 0.018], S, S + 0.12, LOFT_BRICK_DARK);
+    cube(b, [x0 - 0.012, z0 + 0.018, x0 + 0.018, z1 + 0.012], S, S + 0.12, LOFT_BRICK_DARK);
+    cube(b, [x1 - 0.018, z0 + 0.018, x1 + 0.012, z1 + 0.012], S, S + 0.12, LOFT_BRICK_DARK);
+    cube(b, [x0 + 0.018, z1 - 0.018, D.x0 - 0.07, z1 + 0.012], S, S + 0.12, LOFT_BRICK_DARK);
+    cube(b, [D.x1 + 0.07, z1 - 0.018, x1 - 0.018, z1 + 0.012], S, S + 0.12, LOFT_BRICK_DARK);
+    // The windows' steel bars; the shutter's slats; a drain across the door's foot; hazard chevrons at its jambs
+    for (let x = D.x1 + 0.5; x <= x1 - 0.49; x += 0.4) cube(b, [x - 0.012, z1 + 0.02, x + 0.012, z1 + 0.03], S + 1.5, S + 2.0, STEEL_BLACK);
+    for (let z = z0 + 1.0; z <= z1 - 0.99; z += 0.4) cube(b, [x1 + 0.02, z - 0.012, x1 + 0.03, z + 0.012], S + 1.5, S + 2.0, STEEL_BLACK);
     flat(b, [D.x0 + 0.1, z1 + 0.1, D.x1 - 0.1, z1 + 0.34], OVER, JOINT);
-    // The door's frame in black steel, and a plain lightbox over it (no sign on it)
-    for (const x of [D.x0 - 0.06, D.x1]) cube(b, [x, z1 + 0.004, x + 0.06, z1 + 0.04], S, S + D.h + 0.06, STEEL_BLACK);
-    cube(b, [D.x0 - 0.06, z1 + 0.004, D.x1 + 0.06, z1 + 0.04], S + D.h, S + D.h + 0.06, STEEL_BLACK);
-    cube(b, [D.x0 + 0.4, z1 + 0.004, D.x1 - 0.4, z1 + 0.05], S + D.h + 0.09, S + D.h + 0.22, CAP);
+    for (const x of [D.x0 - 0.07, D.x1]) for (let k = 0; k < 4; k++) cube(b, [x - 0.004, z1 + 0.05, x + 0.074, z1 + 0.056], S + 0.08 + k * 0.2, S + 0.18 + k * 0.2, HAZARD);
+    // Outside by the door: a stack of tyres and two drums against the wall east of it, a floor jack inside by the lift
+    for (let k = 0; k < 3; k++) tyre(b, D.x1 + 0.95, S + 0.09 + k * 0.17, z1 + 0.34, 0.27, false, low);
+    for (const [dx, m] of [[1.7, DRUM_BLUE], [2.05, DRUM_GREEN]] as const) b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.5, low ? 8 : 10).translate(D.x1 + dx, S + 0.25, z1 + 0.22), m);
+    cube(b, [B.x + B.half[0] + 0.55, B.z + 0.9, B.x + B.half[0] + 1.05, B.z + 1.1], S + 0.03, S + 0.1, I.CHEST_RED);
+    cube(b, [B.x + B.half[0] + 1.0, B.z + 0.97, B.x + B.half[0] + 1.4, B.z + 1.03], S + 0.1, S + 0.13, I.STEEL_BLACK);
+    if (!low) {
+      // Cones by the bay, a creeper board, extraction ducting along the ceiling
+      for (const dx of [-B.half[0] - 0.5, B.half[0] + 0.5]) b.add(new THREE.ConeGeometry(0.08, 0.24, 8).translate(B.x + dx, S + 0.12, B.z + B.half[1] + 0.55), SOCK);
+      cube(b, [B.x - 0.4, B.z - B.half[1] - 0.75, B.x + 0.4, B.z - B.half[1] - 0.45], S + 0.03, S + 0.07, I.LIFT_DARK);
+      b.add(new THREE.CylinderGeometry(0.09, 0.09, x1 - x0 - 1.2, 8).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, S + H - 0.2, z0 + W + 0.25), I.CHROME_M);
+    }
   });
 }
 

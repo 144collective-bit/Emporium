@@ -82,7 +82,7 @@ const SEATS: Record<CarId, { x: number; y: number; recline: number; rear?: { x: 
   van: { x: 0.44, y: 0.47, recline: 0.2, floor: 0.26 },
   bus: { x: 2.25, y: 0.62, recline: 0.12, floor: 0.36, door: false },
   muscle: { x: -0.2, y: 0.28, recline: 0.38 },
-  suv: { x: 0.3, y: 0.51, recline: 0.26, rear: { x: -0.36, recline: 0.2 } },
+  suv: { x: 0.3, y: 0.47, recline: 0.26, rear: { x: -0.36, recline: 0.2 } },
   super: { x: -0.14, y: 0.21, recline: 0.42 },
   exec: { x: 0.26, y: 0.27, recline: 0.3, rear: { x: -0.5, recline: 0.2 } },
   classic: { x: 0.08, y: 0.28, recline: 0.28, rear: { x: -0.46, recline: 0.18 } },

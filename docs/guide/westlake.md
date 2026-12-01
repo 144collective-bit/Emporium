@@ -23,7 +23,9 @@ keep it up to date when what it describes changes.
     the lake (`LAKE_C`; redesigned in `docs/westlake-plan.md` Phase 1: an
     outline, `LAKE_POLY`, baked, its coves, point, arm and inlet
     `LAKE_COVES`, `LAKE_POINT`, `LAKE_ARM`, `LAKE_INLET`, the open water
-    `lakeCoreLine()` for the boats; `lakeAt()`, `lakeLine()`, `lakeDist()`, `inLake()`:
+    `lakeCoreLine()` for the boats; `lakeAt()`, `lakeLine()`, `lakeDist()`, `inLake()`
+    (these two measure the shore filed by cell, `SHORE`, `inShore()`, `shoreDist()`: the same answers as
+    walking all 480 points, a quarter of the time):
     walk.ts stops you on the lawn at its rim (`RIM`), cars stop at
     `LAKE_WALLS`, which drive-sim.ts adds near it); the paths (`PATHS`:
     `ring` round the big block, `loop` round the lake (`LOOP_OUT`), the
