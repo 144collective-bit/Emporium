@@ -197,4 +197,9 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   (`pop()` with a tone, `note()`), aim that speeds up held (`AIM_SLOW`), a drag across to aim on touch (`DRAG_AIM`,
   the pull's `mode`), tap-ins; pass 2: three views on V (`view`, `VIEWS`, `PUTT_VIEWS`), the hole's fly-over (`TOUR`,
   `tourHole()`, `skipTour()`), the menu over the 1st hole, the scorecard (`scorecard()`, `paintScore()`, C, the pad's
-  View, keymap.ts `scorecard`), a touch screen's buzz (`buzz()`). The HUD restyled in the arcade kit (golf.css).
+  View, keymap.ts `scorecard`), a touch screen's buzz (`buzz()`). The HUD restyled in the arcade kit (golf.css). Pass 3: touch's
+  bar of clear buttons (`.golf-touch`, `.golf-tgroup`, `.golf-tb`, the Swing `[data-golf-swing]` saying which tap is
+  next, Hole `[data-golf-look]`, Card `[data-golf-cardbtn]`), the hole's preview (`look`, `LOOK`, `enterLook()`,
+  `exitLook()`, `lookCamera()`, `lookMove()`, `.golf-look`; keymap.ts `preview`), the landing's tag (`landTag`,
+  `landWhat`, `paintLand()`, `place()`), the legend's keys as buttons (`[data-golf-act]`), a phone's framing (the shot
+  camera's `tall` and `squat`).

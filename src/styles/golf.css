@@ -23,7 +23,9 @@
 .city.is-golfing .mission-tracker,
 .city.is-golfing .city-guide,
 .city.is-golfing .hotbar,
-.city.is-golfing .fight-btn.tc {
+.city.is-golfing .fight-btn.tc,
+.city.is-golfing .walk-view,
+.city.is-golfing .drive-view {
   display: none;
 }
 /* The round's HUD (the polish's pass 1, 2026-12-01; docs/golf-game-plan.md): three blocks under the header in the
@@ -536,8 +538,9 @@
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .golf-pop {
-    animation: none;
+  .golf-pop,
+  .golf-swing {
+    animation: none !important;
   }
   .golf-arrow {
     transition: none;
@@ -693,23 +696,71 @@
     min-height: 44px;
   }
 }
+.golf-tgroup {
+  display: flex;
+  gap: 6px;
+}
+/* Pass 3: clear buttons, an icon over a word, a finger's width; Swing big in coin yellow, saying which tap is next */
 .golf-tb {
-  min-width: 52px;
-  min-height: 44px;
-  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 5px 8px;
   border: 2px solid var(--m-edge);
-  background: color-mix(in srgb, var(--m-cab) 85%, transparent);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
   clip-path: var(--notch-2);
   color: var(--m-text);
-  font: 700 14px/1 var(--font-pixel);
+  font: 700 10px/1 var(--font-pixel);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
+.golf-tb svg {
+  width: 22px;
+  height: 22px;
+}
+.golf-tb span {
+  color: var(--m-dim);
+}
+.golf-tb[hidden] {
+  display: none;
+}
 .golf-tb:active {
   border-color: var(--m-coin);
   background: #ffc53133;
+}
+.golf-swing {
+  min-width: 104px;
+  border-color: var(--m-coin-low);
+  background: var(--m-coin);
+  color: var(--m-cab);
+}
+.golf-swing b {
+  font: 700 17px/1 var(--font-pixel);
+}
+.golf-swing span {
+  color: #0c0d10b0;
+  font-size: 9px;
+}
+.golf-swing[data-step="power"],
+.golf-swing[data-step="accuracy"] {
+  animation: golf-ready 0.5s steps(2) infinite;
+}
+.golf-swing[data-step="accuracy"] {
+  background: var(--m-go);
+}
+.golf-swing:active {
+  background: #fff;
+}
+@keyframes golf-ready {
+  50% {
+    box-shadow: inset 0 0 0 3px #fff;
+  }
 }
 .golf-pull-line {
   position: absolute;
@@ -934,5 +985,137 @@
   }
   .golf-sc th {
     width: 2.8em;
+  }
+}
+/* Pass 3: the fly-over and the hole's preview keep the screen clear (the bottom's controls go; the preview's bar and
+   touch's bar stay) */
+.golf-hud.is-tour .golf-bottom,
+.golf-hud.is-tour .golf-touch .golf-tgroup,
+.golf-hud.is-look .golf-bottom,
+.golf-hud.is-look .golf-touch .golf-tgroup button:not([data-golf-look]) {
+  visibility: hidden;
+}
+/* The hole's preview: how far to the pin from there, how to move it */
+.golf-look {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 14px 7px;
+  border: 2px solid var(--m-coin);
+  background: color-mix(in srgb, var(--m-cab) 90%, transparent);
+  clip-path: var(--notch-3);
+}
+.golf-look b {
+  font: 800 18px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.golf-look span {
+  font-size: 12px;
+  color: var(--m-dim);
+}
+.golf-look[hidden] {
+  display: none;
+}
+/* What the preview lands on, over its ring (golfgame.ts places it) */
+.golf-landtag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  padding: 2px 6px;
+  border: 2px solid var(--m-go);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
+  color: var(--m-go);
+  font: 700 11px/1 var(--font-pixel);
+  text-transform: uppercase;
+  white-space: nowrap;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+.golf-landtag[data-tone="off"] {
+  border-color: var(--m-coin);
+  color: var(--m-coin);
+}
+.golf-landtag[data-tone="bad"] {
+  border-color: var(--m-hot);
+  color: var(--m-hot);
+}
+.golf-landtag[hidden] {
+  display: none;
+}
+/* The legend's keys as buttons (a click does it) */
+.golf-keys {
+  pointer-events: auto;
+}
+.golf-keys button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.golf-keys button:disabled {
+  cursor: default;
+}
+.golf-keys button:not(:disabled):hover {
+  color: var(--m-coin);
+}
+@media (pointer: coarse) {
+  .golf-hud .golf-touch {
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    max-width: 560px;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 420px) {
+  .golf-tb {
+    min-width: 46px;
+    padding: 4px 5px;
+  }
+  .golf-swing {
+    min-width: 84px;
+  }
+  .golf-tgroup {
+    gap: 4px;
+  }
+}
+@media (max-width: 340px) {
+  .golf-tb span {
+    display: none;
+  }
+  .golf-tb {
+    min-width: 42px;
+    min-height: 46px;
+  }
+  .golf-swing span {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .golf-tb {
+    min-height: 44px;
+    min-width: 46px;
+    padding: 3px 6px;
+  }
+  .golf-tb svg {
+    width: 18px;
+    height: 18px;
+  }
+  .golf-hud .golf-touch {
+    max-width: 640px;
+  }
+}
+@media (max-width: 480px) {
+  .golf-look {
+    grid-row: 5;
   }
 }

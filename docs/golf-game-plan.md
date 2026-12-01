@@ -215,3 +215,23 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   View, a tap on the hole's block). keymap.ts `scorecard`.
 - **A touch screen buzzes** at the strike and in the cup (never under reduced motion).
 - The smoke's `golf` and `golf-touch` skip the fly-over (a key, a tap) before the swing.
+
+### Pass 3: clear touch buttons, the hole's preview, more throughout (the owner's asks mid-pass, 2026-12-01: "add clear control buttons in the touch screen mode. also allow a preview mode of the hole that shifts the camera. make more improvements throughout the golf game.")
+
+- **Touch's bar of clear buttons** (shown on a coarse pointer), an icon over a word each, a finger's width: ◀ ▶ Aim
+  (held to turn), a big coin-yellow **Swing** that's the meter's three taps and says which is next (Swing, Power,
+  Accuracy; Skip in the fly-over, Back from the preview), View, Hole (the preview) and Card (a round of holes). The
+  pull-back and the drag across still work over the course; the meter takes a tap too. At 340 wide and under, icons
+  only.
+- **The hole's preview** (`look`: P, the pad's X, the Hole button): the camera flies up over the hole at a spot along
+  it (from just past the ball) and glides as it's moved, along it and across (W / S and A / D, the d-pad and stick, a
+  drag over the course, the mouse's wheel), its bar saying how far it is from there to the pin and how to move; back
+  to the ball on P, Esc, B, Back or Hole (`LOOK`, `enterLook()`, `exitLook()`, `lookCamera()`, `lookMove()`). The
+  shot's preview and its landing's tag stay drawn, so the landing reads in the hole's shape.
+- **The landing's tag** over its ring: what the preview comes down on (the fairway, the green; the rough or long grass
+  in coin; a bunker, the water, out of bounds or the trees in hot).
+- **The desktop's legend** is buttons (a click does what its key does: Swing, View, Hole, Card, Quit).
+- **Phones frame the ball above their controls** (upright and on their side the shot camera looks further down);
+  the cup's view higher and further back; the fly-over and the preview hide the bottom's controls; walk mode's own
+  View button hides in a round.
+- keymap.ts: `preview` (P, X, Hole), the touch Swing's words.
