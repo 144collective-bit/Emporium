@@ -516,6 +516,11 @@ export const UP_CEIL = EAVES;
 /** The basement's floor and ceiling over the slab (docs/compound-plan.md Phase 4): a room's height under the room */
 export const BASE_Y = -1.32;
 export const BASE_CEIL = -0.12;
+/**
+ * The walk camera's highest in the den (the owner's call, 2026-12-01): under its joists and duct (0.07 and 0.16 deep, home3d.ts
+ * `basement()`) with room for the lens, so a beam doesn't fill the top of the view
+ */
+export const DEN_CAM_TOP = SLAB_Y + BASE_CEIL - 0.17;
 /** The house's measurements its rooms are laid out on (homerooms.ts `houseRooms()`, which imports nothing) */
 export const HOUSE_GEO = { ROOM, CEIL, UP_Y, UP_CEIL, BASE_Y, BASE_CEIL, HOME, WARDROBE_RECT, VAULT_RECT, DESK_CHAIR_RECT, DEN_CHAIR_RECT };
 export type HouseGeo = typeof HOUSE_GEO;

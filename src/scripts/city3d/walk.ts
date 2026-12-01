@@ -104,7 +104,7 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
-import { HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
+import { DEN_CAM_TOP, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -3140,6 +3140,8 @@ export function createWalk(d: WalkDeps) {
       const hips = animator ? (animator.hips.y - hipMean) * SCALE * FP_BOB : 0;
       camera.position.y += (steps * (1 - mocapW) + hips * mocapW) * (1 - combat.aimed * 0.8);
     }
+    // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
+    if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
     view.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     lookAt.copy(camera.position).sub(view);
     camera.lookAt(lookAt);

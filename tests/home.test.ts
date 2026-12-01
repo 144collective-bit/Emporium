@@ -10,7 +10,7 @@ import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_CAMERA, WORKSHOP_THINGS, WORKSHOP_VIEWS, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
-  DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, homeSeats, homeLights, toggleHomeLights, LIGHT_SWITCH, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
+  DEN_CAM_TOP, DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, homeSeats, homeLights, toggleHomeLights, LIGHT_SWITCH, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
 import { HALL_W, houseRooms } from '../src/scripts/city3d/homerooms';
 
@@ -1207,4 +1207,14 @@ test("the house's seats and light switches (docs/den-plan.md Phase 4)", () => {
   // None on the roof
   assert.equal(toggleHomeLights(SLAB_Y + ROOF_Y + 0.1), null);
   assert.ok(!homePlaces(SLAB_Y + ROOF_Y + 0.1).some((p) => p.id === 'home:lights'));
+});
+
+test("the den's walk camera keeps under its joists and duct (the owner's call, 2026-12-01)", () => {
+  const top = SLAB_Y + BASE_CEIL;
+  const floor = SLAB_Y + BASE_Y;
+  // (the joists hang 0.07 under the ceiling, the duct 0.16: home3d.ts `basement()`; a lens's room besides)
+  assert.ok(DEN_CAM_TOP < top - 0.16, 'under the duct');
+  // (still over his head: he stands about 0.8 tall, the camera's pivot 0.71 up: walk.ts `eyeY`)
+  assert.ok(DEN_CAM_TOP > floor + 0.85, `over his head (${(DEN_CAM_TOP - floor).toFixed(2)} over the floor)`);
+  assert.equal(homeLevel(DEN_CAM_TOP - 1), 'base');
 });
