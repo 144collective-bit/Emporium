@@ -610,6 +610,14 @@ keep it up to date when what it describes changes.
   the bit; about 0.35 s less, from opening the page to the boot line 9.45 to 9.14 s (phone tier) and 10.67 to 10.25 s
   (desktop), headless. What was left at the top then: the street web's layout itself (about 0.4 s; since baked,
   `south-grown`, above), the viaduct's dressing and the solids.
+- **The city's life after the title screen** (docs/spawn-plan.md 3b, step 1, 2026-12-01): the traffic, the crowd, the
+  boats, the steam, the drones, the blimp and the birds (life.ts `lifeSteps()`) are built once the title screen is up,
+  a part a frame, each part's new meshes compiled as it's added (index.ts, after `loop()`), not in the boot; `?bench`,
+  `?shots` and the texture bake still build them in the boot (`buildLife()`, all at once). Nothing waits for them:
+  `addPeople()` holds a district's people till the crowd exists, `addTrafficBikes()` the bikes' drawing till the
+  traffic does, and walk, drive and the taxi read `bodies` as they find them. Measured headless (desktop, software
+  graphics, three runs each, alternated): the boot 10.2 to 9.1 s, the title screen ready 13.0 to 11.5 s from the page
+  opening; the same 55 vehicles, 1,674 people and 6 boats once it's built.
 - `tests/snapshot.test.ts` holds every place, door, pad, lot, spawn,
   landmark, downtown building and street where it stands
   (`tests/fixtures/layout.json`; a street's end at the world's edge is

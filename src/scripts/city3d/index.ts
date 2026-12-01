@@ -71,7 +71,7 @@ import { STADIUM_LAMPS } from './stadiumroad';
 import { buildLandmarks, type Spot } from './landmarks';
 import { buildInfill } from './infill';
 import { buildNeighbourhoods } from './neighbourhoods';
-import { addTrafficBikes, bodies, buildLife, walker } from './life';
+import { addTrafficBikes, bodies, buildLife, lifeSteps, walker } from './life';
 import { createWalk } from './walk';
 import { buildGarage } from './garage';
 import { buildAirport } from './airport';
@@ -567,7 +567,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   await waited(nextFrame());
   // (the horns and the bus doors play through the sound, made with the controls below; one before then is dropped)
   let lifeSfx: ((kind: LifeSfx, gain: number) => void) | null = null;
-  buildLife(scene, { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, light: tier === 'low', far: Q.far, sfx: (k, g) => lifeSfx?.(k, g) }, crowd, tick);
+  const lifeOpts = { cars: Q.cars, buses: Q.buses, trucks: Q.trucks, police: Q.police, bikes: Q.bikes, crest: Q.crest, sun: Q.sun, strip: Q.strip, reserve: Q.reserve, walkers: Q.walkers, light: tier === 'low', far: Q.far, sfx: (k: LifeSfx, g: number) => lifeSfx?.(k, g) };
+  // The traffic, the crowd, the boats and the birds come once the title screen is up, a part a frame, not before it
+  // (docs/spawn-plan.md 3b, step 1: about a second of the boot, and nothing the room shows); `?bench`, `?shots` and the
+  // texture bake build them here, as they need the whole city at once
+  const wholeBoot = BAKING_TEXTURES || new URLSearchParams(location.search).has('bench') || new URLSearchParams(location.search).has('shots');
+  const lifeLater = wholeBoot ? null : lifeSteps(scene, lifeOpts, crowd, tick);
+  if (!lifeLater) buildLife(scene, lifeOpts, crowd, tick);
   // (the medium tier's smaller shadow maps a touch softer: shadows.ts)
   const sky = createSky(scene, { shadows: Q.shadows, shadowRadius: tier === 'medium' ? 1.6 : 1, rainDrops: Q.rain, clouds: Q.clouds, storms: !reduced });
   progress(0.85);
@@ -2606,6 +2612,19 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   }), "the house's rooms");
   void houseRooms().catch(() => {});
   loop();
+  // The city's life, a part a frame now the title screen is up (above), each part's shaders compiled as it's added
+  if (lifeLater)
+    void (async () => {
+      for (const step of lifeLater) {
+        await nextFrame();
+        const before = new Set(scene.children);
+        step();
+        for (const o of scene.children) if (!before.has(o)) compileFor(o);
+        dirty = true;
+      }
+      // (the crowd's captured moves, if they came while it was being built)
+      refreshCrowdTexture();
+    })();
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */

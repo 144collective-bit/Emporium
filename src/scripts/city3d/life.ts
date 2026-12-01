@@ -259,8 +259,14 @@ const BIKE_K = 0.66 / DRIVER_SCALE;
  * `bikeGeometry` over); until then there are none on the road
  */
 let joinBikes: ((make: (id: BikeId) => BikeGeometry) => void) | null = null;
+/** The bikes' drawing, if it came before the traffic did (the traffic is built after the title screen: docs/spawn-plan.md 3b) */
+let bikesWaiting: ((id: BikeId) => BikeGeometry) | null = null;
 export function addTrafficBikes(make: (id: BikeId) => BikeGeometry) {
-  joinBikes?.(make);
+  if (!joinBikes) {
+    bikesWaiting = make;
+    return;
+  }
+  joinBikes(make);
   joinBikes = null;
 }
 
@@ -1797,12 +1803,27 @@ function buildBirds(scene: THREE.Scene, tick: (f: Tick) => void) {
   });
 }
 
+/**
+ * The city's life in its parts, one to a frame (docs/spawn-plan.md 3b, step 1: built once the title screen is up, not
+ * before it; `?bench`, `?shots` and the texture bake still build it all in the boot)
+ */
+export function lifeSteps(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f: Tick) => void): (() => void)[] {
+  return [
+    () => {
+      buildTraffic(scene, opts, tick);
+      // (the bikes' drawing, if it came first)
+      if (bikesWaiting) addTrafficBikes(bikesWaiting);
+      bikesWaiting = null;
+    },
+    () => buildPeople(scene, opts, crowd, tick),
+    () => buildBoats(scene, opts, tick),
+    () => buildSteam(scene, opts, tick),
+    () => buildDrones(scene, tick),
+    () => buildBlimp(scene, tick),
+    () => buildBirds(scene, tick),
+  ];
+}
+
 export function buildLife(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f: Tick) => void) {
-  buildTraffic(scene, opts, tick);
-  buildPeople(scene, opts, crowd, tick);
-  buildBoats(scene, opts, tick);
-  buildSteam(scene, opts, tick);
-  buildDrones(scene, tick);
-  buildBlimp(scene, tick);
-  buildBirds(scene, tick);
+  for (const step of lifeSteps(scene, opts, crowd, tick)) step();
 }

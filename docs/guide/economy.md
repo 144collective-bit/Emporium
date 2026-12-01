@@ -106,7 +106,7 @@ keep it up to date when what it describes changes.
   in `EXTRA_LOTS` with the garage), drawn in world numbers. Two rows of four
   stalls, the MARKET gantry (its cut-out sign uses `occlude()`), the
   string-light pole, traders and shoppers from the shared crowd (so it's built
-  before `buildLamps` and `buildLife`). Stall 0 is yours and shows your
+  before `buildLamps` and the crowd, `lifeSteps()`). Stall 0 is yours and shows your
   stock (`show()`). Counters are at a Degen's waist (0.5). Footprints,
   the gantry, the pole and your spot are `MARKET_SITE` / `STALL_SPOT` in
   `solids.ts` (tested in `tests/solids.test.ts`).
