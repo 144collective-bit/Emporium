@@ -66,8 +66,8 @@ keep it up to date when what it describes changes.
   fuel flap) are thin grooves in a darker shade of the car's own paint
   (`Parts.groove()`, `GROOVE` for `lay()`: the paint's geometry carries the
   shade per vertex, so every paint material has `vertexColors`), never
-  black strips. Your own bike, the karts, the boat and the aircraft keep
-  the city's ink.
+  black strips. Your own bike has none either (`docs/bikes-plan.md`); the
+  karts, the boat and the aircraft keep the city's ink.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,
@@ -246,6 +246,13 @@ keep it up to date when what it describes changes.
   `src/styles/cards.css`, still under their `.race-*` class names.
 
 ## Riding your motorbike (3D walk mode)
+
+- **The bikes' look** (`docs/bikes-plan.md`, the owner's call 2026-12-01: more realistic): real proportions in
+  `BIKES` (the seat, grips and pegs where the rider fits; the lock in `BIKE_FEEL` in step with the shorter
+  wheelbase), drawn by bikes.ts's `shapeBike()` per model with the shared `forkAndBars()`, `swingarm()`,
+  `chain()`, `pegs()` and `bikeWheel(id, front)`; no ink (kit.ts `BARE`). A new part goes through `add()`: the
+  paint, a colour, or the lamps' materials; `steers` puts it on the fork. The indicators' housings are amber
+  boxes, their lit lenses laid over them (`Shaped`).
 
 - Your bike (vehicle plan Phase 7, `docs/vehicle-plan.md`) waits on its side stand on the garage's forecourt
   (garage.ts `BIKE_SPOT`, between the bay line and the office door, facing the avenue); "Get on" there or wherever

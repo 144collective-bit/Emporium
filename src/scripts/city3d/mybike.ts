@@ -26,7 +26,7 @@ export interface BikeSpec {
   /** Length and width (the bars' span) */
   L: number;
   W: number;
-  /** Wheel radius and tyre width; the rear and front axles (x) */
+  /** Wheel radius and the rear tyre's width (the front's is narrower: bikes.ts); the rear and front axles (x) */
   r: number;
   tw: number;
   axles: [number, number];
@@ -41,12 +41,15 @@ export interface BikeSpec {
 }
 
 export const BIKES: Record<BikeId, BikeSpec> = {
+  // (the owner's call, 2026-12-01: in real proportion, docs/bikes-plan.md. Each was half as long again as a real one
+  // with wheels a size too big; the wheelbase and the wheels came down to a real bike's, about 1.5 m and a 17" wheel
+  // (the scooter's 12"), and the seat, the grips and the pegs stayed where the rider fits them)
   // A step-through scooter: small wheels, a floorboard, a leg shield and a top box
-  scooter: { id: 'scooter', name: 'Hop Scoot', L: 1.45, W: 0.46, r: 0.15, tw: 0.09, axles: [-0.5, 0.5], seat: [-0.2, 0.44], bars: [0.06, 0.6, 0.16], pegs: [0.02, 0.15, 0.1], tuck: 0.08 },
+  scooter: { id: 'scooter', name: 'Hop Scoot', L: 1.14, W: 0.46, r: 0.13, tw: 0.085, axles: [-0.43, 0.39], seat: [-0.2, 0.44], bars: [0.06, 0.6, 0.16], pegs: [0.02, 0.15, 0.1], tuck: 0.08 },
   // A naked street bike: a round lamp, a tank, a flat bench, pegs under the rider
-  streetbike: { id: 'streetbike', name: 'Alley Cat', L: 1.75, W: 0.5, r: 0.22, tw: 0.11, axles: [-0.62, 0.6], seat: [-0.18, 0.46], bars: [0.08, 0.6, 0.18], pegs: [-0.1, 0.2, 0.12], tuck: 0.22 },
+  streetbike: { id: 'streetbike', name: 'Alley Cat', L: 1.24, W: 0.5, r: 0.185, tw: 0.1, axles: [-0.44, 0.4], seat: [-0.18, 0.46], bars: [0.08, 0.6, 0.18], pegs: [-0.1, 0.2, 0.12], tuck: 0.22 },
   // A sport bike: a full fairing, a screen, clip-ons low, rear-set pegs, a tail hump
-  sportbike: { id: 'sportbike', name: 'Neon Blade', L: 1.85, W: 0.44, r: 0.23, tw: 0.13, axles: [-0.66, 0.64], seat: [-0.22, 0.48], bars: [0.06, 0.56, 0.16], pegs: [-0.22, 0.24, 0.12], tuck: 0.55 },
+  sportbike: { id: 'sportbike', name: 'Neon Blade', L: 1.27, W: 0.44, r: 0.185, tw: 0.12, axles: [-0.45, 0.39], seat: [-0.22, 0.48], bars: [0.06, 0.56, 0.16], pegs: [-0.22, 0.24, 0.12], tuck: 0.55 },
 };
 
 /** The steering head (x, y): where the fork turns (the bars about it), the drawing's and the rider's pose's */

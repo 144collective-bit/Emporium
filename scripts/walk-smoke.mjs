@@ -422,6 +422,17 @@ await scene('homewardrobe', '-232.35,386.77,3.14,1.45', async (t) => {
 });
 
 // The car: beside it in Degen's garage at home (home.ts CAR_HOME), in, out through the door and down the driveway, out
+// Your motorbike (bikes.ts, docs/bikes-plan.md): on at home, ridden out of the garage, off
+await scene('bike', '-239.95,382.6', async (t) => {
+  await t.prompt('Get on');
+  await t.until('on the bike', () => !!document.querySelector('.city.is-driving'));
+  await t.step('on the bike');
+  await t.go('w', 4, 'rode out of the garage');
+  await t.page.keyboard.press('f');
+  await t.until('off the bike', () => !document.querySelector('.city.is-driving'));
+  await t.step('off the bike');
+});
+
 await scene('car', '-241.3,379.3', async (t) => {
   await t.prompt('Get in');
   await t.until('in the car', () => !!document.querySelector('.city.is-driving'));

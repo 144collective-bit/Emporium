@@ -103,7 +103,8 @@ it and has been retired completely. Build only on what's here.
 - The homepage is Sector 7 in 3D, in Degen's style: black ink outlines,
   flat cartoon shading, PulseChain neon (`src/scripts/city3d/`, three.js).
   The owner's exception (2026-11-30): the cars carry no ink outlines and no
-  black panel lines (`docs/guide/vehicles.md`); don't put them back.
+  black panel lines, nor the bikes since 2026-12-01 (`docs/guide/vehicles.md`);
+  don't put them back.
 - **Buildings are places in the city's game**: each opens its own panel,
   never the comic page or an outside link. The comic page, the merch store
   and X / Telegram live in the hub's Map tab only. Places not built yet say
