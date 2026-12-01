@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { lampMaterials, carMaterials, merge } from './cars';
 import type { Degen } from './character';
 import { paintAll } from './carparts';
-import { DRIVER_SCALE, KART_SHAPES, SEAT_X, WHEEL_R, WHEEL_TILT, driverRoot, kartPose, pedalsOf, wheelOf } from './kartframe';
+import { DRIVER_SCALE, KART_SHAPES, SEAT_X, WHEEL_R, WHEEL_TILT, driverRoot, EYE_DIP, eyeOf, kartPose, pedalsOf, wheelOf } from './kartframe';
 import { bare, FONT_DISPLAY, fx, glowTex, liveTex, mergeMeshes, moving, neon, PAL, toon } from './kit';
 import { KART_L, KART_W } from './kartpark';
 import type { KartId, KartLook } from './mykart';
@@ -152,6 +152,10 @@ export interface Kart {
   exhausts: [number, number, number][];
   /** The seat's top (kart space): where the driver's hips go */
   seatAt: THREE.Vector3;
+  /** The seat camera (kart space): his eyes (kartframe.ts `eyeOf()`) */
+  eye: THREE.Vector3;
+  /** How far below level the seat camera looks, 6 ahead (kartframe.ts `EYE_DIP`) */
+  eyeDip: number;
   /** Roll the wheels by a distance travelled and steer the front ones (radians, left positive) */
   drive(dist: number, steer?: number): void;
   /** The number on the nose (1-99) */
@@ -510,6 +514,7 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
   /* ---------- The driver ---------- */
 
   const seatAt = new THREE.Vector3(seatX, seatTop, 0);
+  const eye = new THREE.Vector3(...eyeOf(id));
   let driver: Degen | null = null;
   let leanAmt = 0;
   let headYaw = 0;
@@ -528,6 +533,8 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
     id,
     exhausts,
     seatAt,
+    eye,
+    eyeDip: EYE_DIP,
     drive(dist: number, steer = 0) {
       roll -= dist;
       for (const w of wheels) {
