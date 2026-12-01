@@ -439,7 +439,13 @@ function lay(): Yard[] {
     // The front's street edge out to the sidewalk's (Phase 7): round a turning circle or a bend the lot's front is a
     // chord and the sidewalk's edge an arc, so the ground and the driveway are carried to it
     const block = blockOf.get(lotOf.get(h.lot)!.block)!;
-    const edge = (u: number) => streetV(h, block, u);
+    // (the same u is asked for again and again, by the ground, the turf and the driveway: each answered once)
+    const seen = new Map<number, number>();
+    const edge = (u: number) => {
+      let v = seen.get(u);
+      if (v === undefined) seen.set(u, (v = streetV(h, block, u)));
+      return v;
+    };
     const toEdge = (g: Pt[]) => (g[0][1] === 0 && g[1][1] === 0 ? [...along(g[0][0], g[1][0], edge), ...g.slice(2)] : g);
     // (the turf on a piece's quad, its street side moved in past where the sidewalk's edge bows into the lot)
     const inFrom = (g: Pt[]): Pt[] => {

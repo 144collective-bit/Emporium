@@ -857,3 +857,8 @@ session.)
   (152,592 points hashed identical), the lookup 490 to 409 ms over them (less than the profile's 0.42 s for `hold()`
   promised: the rest of a height's work stays). Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs
   767.3 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts), about 0.8 s.
+- 2026-12-01, night 10 pass 4 (01:07): the start-up card, the street plan's helpers. Profiling who calls them put
+  most of it (about 0.45 s) in Sunridge's yards: `streetV()` steps out a centimetre at a time to a lot's sidewalk
+  edge, and the ground, turf and driveway ask for the same points again and again. Each lot now keeps the answers
+  it has had (`seen` in `lay()`): the yards, walls and solids hashed identical, the yards' build 2.4 to 1.8 s in
+  Node. CHECKS. Next: the rest of the street plan's callers (Sunridge's lots, about 0.1 s) and westlake.ts.
