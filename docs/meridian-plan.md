@@ -781,8 +781,8 @@ phase to come.
 
 1. **M1, the line** (built): rules, pylons, stations, the timetable.
 2. **M2, the drawing in full detail** (built, a first pass).
-3. **B1, the buildings** (built, a first pass): dense plots, bridges over
-   the streets, the monorail through buildings, all solid to a car.
+3. **B1, the buildings** (built, then taken out, below): to be made again
+   one model at a time.
 4. **M3, riding**: up to a platform, board, ride with a camera, get off.
 5. **B2, the buildings' second pass**: the three signature buildings,
    landmarks per district, interiors at street level, more variety.
@@ -802,32 +802,8 @@ phase to come.
   same for everyone): out to the far end and back, standing at every
   station (`MONO.dwell`), a smooth start and stop (`runAt()`). A train is
   three cars (`carsAlong()`). `monoBlocks()`: the pylons and cores, solid.
-- **The buildings' rules** (`mapbuildings.ts`, DOM-free,
-  `tests/mapbuildings.test.ts`): laid on a grid of tile squares, then each
-  checked exactly against the roads and its neighbours. Plots along every
-  street, avenue, lane and footpath in rows back from the road (alleys
-  between), then the blocks' insides filled, each turned as its road or
-  neighbour is. A district's character is `STYLE` (The Spires' towers
-  rising towards the Spire, up to `BUILDING_MAX` 190, well under it;
-  Lantern Row's narrow blocks; Ironside's sheds; the port's warehouses;
-  The Burn's ruins; Arrivals' mid-rise). **Bridges** (`Span`): where two
-  buildings face each other across a street, some are joined over it at
-  `CLEAR` or more, never under a deck or by the monorail; in The Spires
-  some are whole floors over the avenue. **Bores**: where the monorail
-  runs straight over clear ground, a building stands over it with a
-  tunnel through its middle floors for both tracks. `buildingBlocks()`:
-  every building and bridge, solid to a car (oriented, mapdrive.ts
-  `Block`, `blockGrid()`). About 1,950 buildings, 22 bridges and 5 bores in
-  Port Meridian, laid in under a second.
 - **The drawing** (`mapcity3d.ts`, its own chunk, loaded by the stage
-  where a map has districts or a railway): towers in tiers of dark glass,
-  windows one repeated texture (`towerface.ts`, shared with the Spire),
-  a lit fin up a corner, a lit crown line, masts with red lights, blade
-  signs and fascia boards in made-up glyphs (never a word or a number),
-  a row of lit shop windows at street level, rooftop units and tanks,
-  sheds with vents and stacks; the bridges with a lit line under each
-  edge; the tunnels lit along their ceilings with a lit frame at each
-  mouth. The monorail: tapered beams with a lit strip under each and power
+  where a map has a railway long enough). The monorail: tapered beams with a lit strip under each and power
   rails, square tapering pylons with lit seams and a crossbeam with red
   lights, stations with an island platform, yellow edges, low dark
   screens with a lit rail, a canopy over both tracks lit underneath, glyph
@@ -840,9 +816,20 @@ phase to come.
   where the clock had them. A railway that's a monorail line is no longer
   drawn as a flat viaduct, and its stations no longer as stand-in posts.
 
-**Still to come or rough**: riding (M3); stations inside buildings; a
-building's tiers are plain boxes (no curved or angled towers yet); laying
-the city takes most of a second on a desktop, more on a phone.
+**Still to come**: riding (M3).
+
+### The generated buildings taken out (the owner, 2026-12-01)
+
+"Remove all buildings. They are too generic and basic. Let's create some
+individual models so you know what I'm after." The first pass (B1: about
+1,950 buildings laid by rules along every street, bridges over the
+streets, the monorail through five of them) is gone from the city, its
+rules (`mapbuildings.ts`) and their tests with it (in the history at
+`bc60f68` if any of it is wanted again). The city's buildings will be
+made one model at a time, to the owner's direction, before anything is
+laid in numbers. What stays: the monorail; oriented solids for driving
+(`Block`, `blockGrid()` in mapdrive.ts), ready for buildings; the stage's
+frame loop for what moves; `towerface.ts`.
 
 ## Still to ask
 

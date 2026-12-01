@@ -97,7 +97,7 @@ export function blockGrid(blocks: readonly Block[]): BlockGrid {
 export interface MapWorld {
   roads: Pick<Roads, 'at' | 'ground' | 'wet'>;
   solids: readonly Solid[];
-  /** What stands turned to any angle: buildings, the monorail's pylons (mapbuildings.ts, mapmono.ts) */
+  /** What stands turned to any angle: the monorail's pylons and cores (mapmono.ts), buildings to come */
   blocks?: BlockGrid;
   /** The edge of the level: x0, z0, x1, z1 */
   bounds: [number, number, number, number];

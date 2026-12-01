@@ -7,17 +7,15 @@ import assert from 'node:assert/strict';
 import { STREET_WIDTH, type StreetKind } from '../src/scripts/city3d/citymap';
 import { DECK, isLoop, nearestAlong, pointAt, roadsOf, type RoadLine } from '../src/scripts/city3d/maproads';
 import { blockGrid, newMapCar, shrikeTune, stepMapCar, type MapWorld, type Solid } from '../src/scripts/city3d/mapdrive';
-import { buildingBlocks, cityOf } from '../src/scripts/city3d/mapbuildings';
-import { monoBlocks } from '../src/scripts/city3d/mapmono';
+import { monoBlocks, monoFor } from '../src/scripts/city3d/mapmono';
 import { placeSolids } from '../src/scripts/city3d/maplandmarks';
 import { portMeridian } from '../src/scripts/city3d/maps/port-meridian';
 
 const map = portMeridian();
 const roads = roadsOf(map);
 const solids: Solid[] = [...roads.piers.map((p): Solid => [p.x - DECK.pier / 2, p.z - DECK.pier / 2, p.x + DECK.pier / 2, p.z + DECK.pier / 2, p.foot, p.top]), ...map.places.filter((p) => p.kind === 'landmark').flatMap((p) => placeSolids(p.id, p.at))];
-// (with the city built: its buildings, its bridges over the streets, the monorail's pylons and cores, all solid)
-const built = cityOf(map, roads);
-const world: MapWorld = { roads, solids, bounds: [-map.size[0] / 2, -map.size[1] / 2, map.size[0] / 2, map.size[1] / 2], blocks: blockGrid([...buildingBlocks(built.city), ...monoBlocks(built.mono, roads)]) };
+// (with what stands in the city: the monorail's pylons and cores, solid)
+const world: MapWorld = { roads, solids, bounds: [-map.size[0] / 2, -map.size[1] / 2, map.size[0] / 2, map.size[1] / 2], blocks: blockGrid(monoBlocks(monoFor(map, roads), roads)) };
 const t = shrikeTune();
 const DT = 1 / 60;
 /** How far right of a road's middle its driving lane is (drive on the right; a lane or a slip road is driven down its middle) */

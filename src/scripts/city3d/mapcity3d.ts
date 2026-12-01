@@ -1,7 +1,7 @@
 /*
- * A map city's buildings and monorail, drawn (docs/meridian-plan.md, "The monorail" and "The buildings"): its own
- * chunk, fetched by the stage (citystage.ts) when a map has districts or a railway. What stands where is the rules'
- * (mapbuildings.ts, mapmono.ts); this only draws it, and moves the trains.
+ * A map city's monorail, drawn (docs/meridian-plan.md, "The monorail"): its own chunk, fetched by the stage
+ * (citystage.ts) when a map has a railway long enough. What stands where is the rules' (mapmono.ts); this only draws
+ * it, and moves the trains.
  *
  * In Port Meridian's look (the owner's pictures, 2026-11-28): dark shafts, colour in the light. Windows are one small
  * texture repeated (towerface.ts), most panes dark; signs carry made-up glyphs, never words; lit lines are thin and
@@ -13,8 +13,7 @@ import { Batch, lit, liveTex, moving, neon, rng, toon } from './kit';
 import { ROAD } from './palette';
 import type { CityMap, Pt } from './citymap';
 import { pointAt, type Roads } from './maproads';
-import { MONO, PLATFORM_HALF, beamAt, carsAlong, trainAt, trainSide, type MonoLine } from './mapmono';
-import { cityOf, type Building, type Span } from './mapbuildings';
+import { MONO, PLATFORM_HALF, beamAt, carsAlong, monoFor, trainAt, trainSide, type MonoLine } from './mapmono';
 import { wall, windowsTex } from './towerface';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -108,29 +107,6 @@ function glyphTex(seed: number, colour: string, tall: boolean) {
   tex.needsUpdate = true;
   return tex;
 }
-/** A row of shop windows along a ground floor: panes lit in warm and neon tones, some shuttered, between dark mullions */
-function shopTex() {
-  const r = rng(77);
-  const tex = liveTex(512, 32, (ctx, w, h) => {
-    ctx.fillStyle = '#07060a';
-    ctx.fillRect(0, 0, w, h);
-    const tones = ['#ffd9a0', '#ffb36b', '#7fe9ff', '#ff6ad5', '#fff1d6'];
-    for (let x = 4; x < w - 30; ) {
-      const pw = 26 + Math.floor(r() * 30);
-      if (r() < 0.75) {
-        ctx.fillStyle = tones[Math.floor(r() * tones.length)];
-        ctx.globalAlpha = 0.35 + r() * 0.4;
-        ctx.fillRect(x, 6, pw, h - 8);
-      }
-      x += pw + 6;
-    }
-    ctx.globalAlpha = 1;
-  });
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
 /** A car's windows: a row of panes, lit, between dark pillars */
 function carWindowsTex() {
   const tex = liveTex(256, 32, (ctx, w, h) => {
@@ -148,182 +124,6 @@ function carWindowsTex() {
   return tex;
 }
 
-/* ---------- The buildings ---------- */
-
-const NEONS = ['#3fe0ff', '#ff2a6d', '#ffb347', '#b56bff', '#3fe08a'];
-
-function buildBuildings(scene: THREE.Scene, buildings: Building[], spans: Span[]) {
-  const b = new Batch();
-  const lights = new Batch();
-  const glass = (seed: number, lit_: number, tones: string[], base: string) => toon(base, { emissive: new THREE.Color('#ffffff'), emissiveMap: windowsTex(seed, lit_, tones), emissiveIntensity: 1 });
-  const facades = {
-    cold: glass(7, 0.11, ['#7fe9ff', '#5fb8d8', '#bfefff', '#ffd9a0'], '#0b1422'),
-    violet: glass(13, 0.09, ['#ff6ad5', '#b56bff', '#7fe9ff'], '#120d1c'),
-    warm: glass(11, 0.16, ['#ffd9a0', '#ffb36b', '#ff9a6a', '#fff1d6'], '#14111a'),
-    old: glass(31, 0.07, ['#ffd9a0', '#ffb36b', '#ff8a5a'], '#25222c'),
-    shed: glass(41, 0.015, ['#ffd9a0', '#bfefff'], '#2c303d'),
-  };
-  const roof = toon('#141722');
-  const ruin = toon('#24232b');
-  const trim = toon('#3a3f52');
-  const metal = toon('#4a5064');
-  const tank = toon('#4a3f36');
-  const door = toon('#0c0e14');
-  const shop = toon('#0b0a0d', { emissive: new THREE.Color('#ffffff'), emissiveMap: shopTex(), emissiveIntensity: 0.85 });
-  const neons = NEONS.map((c) => neon(c, 1, 1.05));
-  const red = neon('#ff2a3d', 1, 1.1);
-  const signs = NEONS.slice(0, 4).map((c, i) => lit(new THREE.MeshBasicMaterial({ map: glyphTex(101 + i, c, true) }), 0.9, 1.05));
-  const boards = NEONS.slice(0, 4).map((c, i) => lit(new THREE.MeshBasicMaterial({ map: glyphTex(201 + i, c, false) }), 0.9, 1.05));
-  const dark = toon('#07080d');
-
-  for (const bd of buildings) {
-    const r = rng(bd.seed);
-    const [c, s] = [Math.cos(bd.yaw), Math.sin(bd.yaw)];
-    const kind = bd.kind;
-    const face =
-      kind === 'tower'
-        ? r() < 0.6
-          ? facades.cold
-          : facades.violet
-        : kind === 'shed' || kind === 'warehouse'
-          ? facades.shed
-          : kind === 'ruin'
-            ? ruin
-            : bd.district === 'oldtown' || r() < 0.4
-              ? facades.old
-              : facades.warm;
-    const u0 = r();
-    const bore = bd.bore ? { y0: bd.bore.y0 - bd.base, y1: bd.bore.y1 - bd.base, half: bd.bore.across / 2 } : null;
-    // Each tier, stepped in; where the monorail runs through, the tier is cut round its tunnel
-    bd.tiers.forEach((t, k) => {
-      const hw = bd.w / 2 - t.inset;
-      const hd = bd.d / 2 - t.inset;
-      // (every tier's top is roofed: a setback's terrace shows)
-      const top = roof;
-      const y0 = bd.base + t.y0 - (k === 0 ? 0.6 : 0);
-      const y1 = bd.base + t.y1;
-      if (!bore || t.y1 <= bore.y0 || t.y0 >= bore.y1) {
-        prism(b, bd.x, bd.z, c, s, hw, hd, y0, y1, face, top, null, u0);
-        return;
-      }
-      // (under the tunnel, over it, and the two walls beside it)
-      if (bore.y0 > t.y0) prism(b, bd.x, bd.z, c, s, hw, hd, y0, bd.base + bore.y0, face, dark, null, u0);
-      if (bore.y1 < t.y1) prism(b, bd.x, bd.z, c, s, hw, hd, bd.base + bore.y1, y1, face, top, dark, u0);
-      const side = (hd - bore.half) / 2;
-      if (side > 0.3)
-        for (const sg of [-1, 1]) {
-          const [cx, cz] = at(bd.x, bd.z, c, s, 0, sg * (bore.half + side));
-          prism(b, cx, cz, c, s, hw, side, bd.base + Math.max(t.y0, bore.y0), bd.base + Math.min(t.y1, bore.y1), face, null, null, u0);
-        }
-    });
-    // The tunnel: lit along its ceiling's edges, a lit frame round each end
-    if (bore) {
-      const accent = neons[bd.seed % 2 ? 0 : 1];
-      const yTop = bd.base + bore.y1 - 0.15;
-      for (const sg of [-1, 1]) {
-        const [lx, lz] = at(bd.x, bd.z, c, s, 0, sg * (bore.half - 0.1));
-        obox(lights, lx, yTop - 0.06, lz, bd.yaw, bd.w, 0.08, 0.08, accent);
-      }
-      for (const end of [-1, 1]) {
-        const u = end * (bd.w / 2 + 0.06);
-        for (const sg of [-1, 1]) {
-          const [px, pz] = at(bd.x, bd.z, c, s, u, sg * bore.half);
-          obox(lights, px, bd.base + bore.y0, pz, bd.yaw, 0.1, bore.y1 - bore.y0, 0.12, accent);
-        }
-        const [tx, tz] = at(bd.x, bd.z, c, s, u, 0);
-        obox(lights, tx, bd.base + bore.y1 - 0.06, tz, bd.yaw, 0.1, 0.12, bore.half * 2, accent);
-      }
-    }
-    const last = bd.tiers[bd.tiers.length - 1];
-    const topY = bd.base + bd.h;
-    const thw = bd.w / 2 - last.inset;
-    const thd = bd.d / 2 - last.inset;
-    const fz = bd.front * (bd.d / 2 + 0.04);
-    // The ground floor: a shopfront's warm glow along the face onto the road, a fascia sign over it
-    if (kind === 'block' || kind === 'tower') {
-      const [sx, sz] = at(bd.x, bd.z, c, s, 0, fz);
-      obox(b, sx, bd.base + 0.3, sz, bd.yaw, Math.max(1, bd.w - 1.4), 2.2, 0.06, shop);
-      if (r() < 0.7) {
-        const [gx, gz] = at(bd.x, bd.z, c, s, (r() - 0.5) * bd.w * 0.3, bd.front * (bd.d / 2 + 0.12));
-        obox(lights, gx, bd.base + 2.7, gz, bd.yaw, Math.min(bd.w - 1, 2.5 + r() * 4), 0.9, 0.1, boards[Math.floor(r() * boards.length)]);
-      }
-    }
-    if (kind === 'tower') {
-      // A lit fin up one corner, a thin lit line round the crown, a mast with its red light
-      const [fx, fzz] = at(bd.x, bd.z, c, s, (r() < 0.5 ? -1 : 1) * (thw + 0.05), (r() < 0.5 ? -1 : 1) * (thd + 0.05));
-      const finH = bd.h * (0.3 + r() * 0.4);
-      obox(lights, fx, topY - finH - 2, fzz, bd.yaw, 0.16, finH, 0.16, neons[Math.floor(r() * neons.length)]);
-      if (r() < 0.6) {
-        const crown = neons[Math.floor(r() * 3)];
-        for (const [u, v, lu, lv] of [
-          [0, -thd, thw * 2, 0.1],
-          [0, thd, thw * 2, 0.1],
-          [-thw, 0, 0.1, thd * 2],
-          [thw, 0, 0.1, thd * 2],
-        ]) {
-          const [cx, cz] = at(bd.x, bd.z, c, s, u, v);
-          obox(lights, cx, topY - 0.5, cz, bd.yaw, lu + 0.1, 0.1, lv + 0.1, crown);
-        }
-      }
-      const mast = 4 + r() * 10;
-      const [mx, mz] = at(bd.x, bd.z, c, s, (r() - 0.5) * thw, (r() - 0.5) * thd);
-      obox(b, mx, topY, mz, bd.yaw, 0.25, mast, 0.25, metal);
-      obox(lights, mx, topY + mast, mz, bd.yaw, 0.4, 0.4, 0.4, red);
-      // A blade sign down the face onto the road, now and then
-      if (r() < 0.45) {
-        const [bx, bz] = at(bd.x, bd.z, c, s, (r() < 0.5 ? -1 : 1) * (bd.w / 2 - 1), bd.front * (bd.d / 2 + 0.75));
-        const hh = 6 + r() * 10;
-        obox(lights, bx, bd.base + 6, bz, bd.yaw, 0.15, hh, 1.4, signs[Math.floor(r() * signs.length)]);
-      }
-    } else if (kind === 'block') {
-      // Clutter on the roof: units, a tank; a blade sign on the front
-      for (let q = Math.floor(r() * 3); q >= 0; q--) {
-        const [ax, az] = at(bd.x, bd.z, c, s, (r() - 0.5) * thw, (r() - 0.5) * thd);
-        obox(b, ax, topY, az, bd.yaw, 1 + r(), 0.7 + r() * 0.6, 1 + r(), trim);
-      }
-      if (r() < 0.4) {
-        const [tx, tz] = at(bd.x, bd.z, c, s, (r() - 0.5) * thw, (r() - 0.5) * thd);
-        b.add(new THREE.CylinderGeometry(0.9, 0.9, 1.8, 8).translate(tx, topY + 1.4, tz), tank);
-        b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 4).translate(tx + 0.6, topY + 0.25, tz + 0.6), metal);
-      }
-      if (r() < 0.6 && bd.h > 8) {
-        const [bx, bz] = at(bd.x, bd.z, c, s, (r() < 0.5 ? -1 : 1) * (bd.w / 2 - 0.6), bd.front * (bd.d / 2 + 0.6));
-        obox(lights, bx, bd.base + 3.6, bz, bd.yaw, 0.12, Math.min(bd.h - 5, 3 + r() * 5), 1.1, signs[Math.floor(r() * signs.length)]);
-      }
-    } else if (kind === 'shed' || kind === 'warehouse') {
-      // Vents along the roof; a loading door on the front; now and then a stack with a red light
-      for (let q = -1; q <= 1; q++) {
-        const [vx, vz] = at(bd.x, bd.z, c, s, q * thw * 0.5, 0);
-        obox(b, vx, topY, vz, bd.yaw, 1.4, 0.8, 1.4, trim);
-      }
-      const [dx, dz] = at(bd.x, bd.z, c, s, 0, bd.front * (bd.d / 2 + 0.03));
-      obox(b, dx, bd.base, dz, bd.yaw, Math.min(bd.w * 0.4, 6), Math.min(bd.h * 0.6, 5), 0.06, door);
-      if (kind === 'shed' && r() < 0.35) {
-        const stack = bd.h + 6 + r() * 10;
-        const [kx, kz] = at(bd.x, bd.z, c, s, thw * 0.6, -thd * 0.5);
-        b.add(new THREE.CylinderGeometry(0.7, 0.9, stack, 10).translate(kx, bd.base + stack / 2, kz), trim);
-        obox(lights, kx, bd.base + stack, kz, bd.yaw, 0.35, 0.35, 0.35, red);
-      }
-    }
-  }
-  // The bridges over the streets: glass and lit windows, a dark underside, a thin lit line along each edge under it
-  for (const sp of spans) {
-    const [c, s] = [Math.cos(sp.yaw), Math.sin(sp.yaw)];
-    const r = rng(sp.seed);
-    prism(b, sp.x, sp.z, c, s, sp.along / 2, sp.across / 2, sp.y0, sp.y1, r() < 0.5 ? facades.cold : facades.warm, roof, dark, r());
-    const accent = neons[Math.floor(r() * neons.length)];
-    for (const sg of [-1, 1]) {
-      const [lx, lz] = at(sp.x, sp.z, c, s, sg * (sp.along / 2 - 0.1), 0);
-      obox(lights, lx, sp.y0 - 0.08, lz, sp.yaw, 0.08, 0.08, sp.across - 0.4, accent);
-    }
-  }
-  const group = new THREE.Group();
-  b.build(group, { cast: false, lift: false });
-  lights.build(group, { cast: false, lift: false });
-  scene.add(group);
-  return group;
-}
-
 /* ---------- The monorail ---------- */
 
 /** Points along a line from d0 to d1 about every `step`: where, how high the beam's top is, which way across */
@@ -339,7 +139,7 @@ function along(roads: Pick<Roads, 'land'>, line: Roads['lines'][number], d0: num
   return out;
 }
 
-function buildMonorail(scene: THREE.Scene, roads: Roads, lines: MonoLine[], inBuilding: (p: Pt) => boolean) {
+function buildMonorail(scene: THREE.Scene, roads: Roads, lines: MonoLine[]) {
   const b = new Batch();
   const lights = new Batch();
   const topMat = toon('#59607a');
@@ -372,7 +172,6 @@ function buildMonorail(scene: THREE.Scene, roads: Roads, lines: MonoLine[], inBu
     }
     // The pylons: a plinth, a tapering column with a lit seam, a crossbeam under both beams with a red light at each end
     for (const p of ml.pylons) {
-      if (inBuilding(p.at)) continue;
       const q = pointAt(l, p.d);
       const topY = roads.land(p.at[0], p.at[1]) + q.rise - beam.d;
       const foot = roads.ground(p.at[0], p.at[1]) - 0.4;
@@ -569,22 +368,13 @@ function buildTrains(scene: THREE.Scene, roads: Roads, lines: MonoLine[]) {
 }
 
 /**
- * Draws a map city's buildings and monorail into the stage's scene. Returns what moves the trains each frame (null
- * when nothing moves: no monorail, or the visitor asks for less motion, when the trains stand where the clock had
- * them on arrival).
+ * Draws a map city's monorail into the stage's scene. Returns what moves the trains each frame (null when nothing
+ * moves: no monorail, or the visitor asks for less motion, when the trains stand where the clock had them on arrival).
  */
 export function dressCity(scene: THREE.Scene, map: CityMap, roads: Roads, still: boolean): ((t: number) => void) | null {
-  const { mono, city } = cityOf(map, roads);
-  const bores = city.buildings.filter((b) => b.bore);
-  const inBuilding = (p: Pt) =>
-    bores.some((b) => {
-      const [dx, dz] = [p[0] - b.x, p[1] - b.z];
-      const [c, s] = [Math.cos(b.yaw), Math.sin(b.yaw)];
-      return Math.abs(dx * c + dz * s) < b.w / 2 && Math.abs(-dx * s + dz * c) < b.d / 2;
-    });
-  buildBuildings(scene, city.buildings, city.spans);
+  const mono = monoFor(map, roads);
   if (!mono.lines.length) return null;
-  buildMonorail(scene, roads, mono.lines, inBuilding);
+  buildMonorail(scene, roads, mono.lines);
   const move = buildTrains(scene, roads, mono.lines);
   move(Date.now() / 1000);
   return still ? null : move;

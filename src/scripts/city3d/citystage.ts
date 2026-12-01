@@ -1097,8 +1097,8 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       dressMeridian(scene, map, heights.ground);
       ask();
     });
-  // A city's buildings and monorail (mapcity3d.ts, its own chunk): where it has districts or a railway long enough
-  if (map.districts.length || monoLines.length)
+  // A city's monorail (mapcity3d.ts, its own chunk): where it has a railway long enough
+  if (monoLines.length)
     void import('./mapcity3d').then(({ dressCity }) => {
       if (disposed) return;
       const move = dressCity(scene, map, net, matchMedia('(prefers-reduced-motion: reduce)').matches);

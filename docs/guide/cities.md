@@ -193,13 +193,10 @@ date when what it describes changes.
 - **A monorail** (`mapmono.ts`): every railway long enough is a line of two
   beams with trains on a shared timetable, pylons and stations' lift cores
   on clear ground; the stage draws none of it itself.
-- **Buildings** (`mapbuildings.ts`): laid by the rules wherever a map has
-  districts, in each district's `STYLE`, with bridges over the streets and
-  bores for the monorail. `cityOf(map, roads)` keeps the monorail and the
-  buildings per roads object, so the drawing (`mapcity3d.ts`, its own
-  chunk) and the driving (stagedrive.ts, through `buildingBlocks()` and
-  `monoBlocks()`) share one. Anything new that stands in a map city goes
-  through the grid (`groundGrid()`) and the exact check, and gets a block.
+- `monoFor(map, roads)` keeps the monorail per roads object, so the
+  drawing (`mapcity3d.ts`, its own chunk) and the driving (stagedrive.ts,
+  through `monoBlocks()`) share one. Something new that stands in a map
+  city and a car can hit gets a `Block` (mapdrive.ts).
 - **What moves on its own** (the trains) is a ticker in citystage.ts: the
   stage draws every frame while one runs, and never under reduced motion.
 - **Crash barriers** (`guardsOf()`, `guardSolids()`, `GUARD` in

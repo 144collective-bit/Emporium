@@ -189,6 +189,14 @@ export function monoOf(map: Pick<CityMap, 'places'>, roads: Pick<Roads, 'lines' 
   return { lines };
 }
 
+/** A map's monorail, worked out once for its roads (the stage's drawing and its driving share it) */
+const kept = new WeakMap<object, Mono>();
+export function monoFor(map: Pick<CityMap, 'places'>, roads: Pick<Roads, 'lines' | 'at' | 'wet' | 'land'>): Mono {
+  let mono = kept.get(roads);
+  if (!mono) kept.set(roads, (mono = monoOf(map, roads)));
+  return mono;
+}
+
 /** Where train `k` of a line is at time `t` (seconds on the shared clock): its middle along the line, the way it faces, and whether it's moving */
 export function trainAt(ml: MonoLine, k: number, t: number): { d: number; dir: 1 | -1; moving: boolean } {
   // (the second train runs half a cycle behind the first: when one is out at the far end the other's at home)
