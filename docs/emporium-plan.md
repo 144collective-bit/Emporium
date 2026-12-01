@@ -336,6 +336,10 @@ site plan) and `section.webp` (the three towers in section).
    - The lifts with the floor picker, the zones' stairs, the sky bridges.
    - Collisions and camera ceilings.
    - Lit and furnished only as halls. The smoke test walks it.
+   - The owner's answers (2026-12-01): built **all in one go** (every floor, lift and bridge, shown together); the lifts'
+     picker lists **every floor by name**, the ones whose games aren't built yet ridden to and walked, their game's
+     spot saying coming soon; the empty floors **finished halls** (a polished floor, the glass, the core, ceiling
+     lights and a soft neon edge in the zone's colour: ready, just empty).
 5. **The grand hall and the arcade card:** the hall's and the mezzanine's furnishings. The cabinet frame (walk up,
    press F, play, scores, the card, rewards) and the first two cabinets.
 6. **The floor games:** the claw machine, air hockey, the dance floor.
