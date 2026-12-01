@@ -691,7 +691,7 @@ await scene('sky', '-50.15,370.6,2.926', async (t) => {
   await t.step('back on the ground');
 });
 // The Emporium complex walked (complexinside.ts, docs/emporium-plan.md Phase 4): in through the grand front's middle
-// door to the grand hall and on to the core's south lift door, the main tower's lift up to its twelfth floor, a walk there, the lift to its roof
+// door to the grand hall and on to the core's south lift door, the main tower's lift up to its thirteenth floor, a walk there, the lift to its roof
 await scene('emporium', '30,40.6,0', async (t) => {
   await t.go('w', 2.5, 'in through the grand front');
   await t.toward('w', 'Lift', 'across the grand hall to the core');
@@ -699,8 +699,8 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.until('the lift card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="13"]'));
   await t.step('the lift card opened');
   await t.click('[data-lift-to="13"]');
-  await t.until('up on the twelfth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
-  await t.step(`up on the twelfth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
+  await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
+  await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
   await t.go('w', 1.5, 'walked out across the floor');
   await t.toward('s', 'Lift', 'back to the lift');
   await t.prompt('Lift');
