@@ -17,6 +17,9 @@ keep it up to date when what it describes changes.
   Its side podiums (Phase 2) are complex.ts (where they stand, their doors and solids, DOM-free) and podiums.ts
   (`sidePodiums()`, from buildLandmarks()): Drop 001, the Workshop, the Vault and the post office moved into them, each
   still its own spot. The hologram plaza (the glass-and-light fountain, the arches, the rings) is infill.ts `square()`.
+  Its insides are walked (Phase 4): complexinside.ts (the floors, the stairs, the ground's `complex` layer, `cxWall()`;
+  in the boot), complexlifts.ts (the lifts, the floors' names, the prompts, the walk camera's boxes; loaded near it) and
+  complexinside3d.ts (the inside's detail, its own chunk); the grand hall's doorways `CX_DOORWAYS` in complex.ts.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
