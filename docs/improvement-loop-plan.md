@@ -889,5 +889,6 @@ session.)
   step. sunyards.ts `alongLine()` now finds where the line crosses the outline's edges and tests the outline only
   within 3 cm of a crossing or where one lies between steps (between crossings the answer can't change); the steps
   themselves are unchanged. `streetV()` for every house at 107,030 points along their fronts hashed identical to the
-  old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. CHECKS. Next: the street
+  old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. Lint, typecheck, `npm test`
+  and `test:wide` 2490 of 2490, bootJs 769.7 KB. Merged. Next: the street
   plan's faces (`inside` and `distTo` in streetfaces.ts, `distToStreet()`, about 0.6 s).
