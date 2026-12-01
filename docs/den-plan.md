@@ -34,7 +34,7 @@ lines and coloured notes, no writing. Nothing threatening.
    the den (as `denCharts()`), so the house's draw calls elsewhere don't change. Shots: `docs/interior-shots/den-1.webp`.
 2. **The stair showpiece.** Floating walnut treads, a glass balustrade with a brass rail, soft light under each tread;
    the den's steps in the den's new look.
-   *Built (2026-12-01), awaiting the owner's sign-off.* home3d.ts `stair()`: the treads thick walnut (`TREAD`),
+   *Built, signed off by the owner (2026-12-01), live.* home3d.ts `stair()`: the treads thick walnut (`TREAD`),
    housed in the east wall and the spine with no risers, a soft warm strip under each nosing (near only) and its
    pool on the tread below (`homeGlow()`'s mesh, no new draw call); the
    landings' edges as thick. `glassRail()`: panes of glass (`STAIR_GLASS`, see-through, one material, near only)
