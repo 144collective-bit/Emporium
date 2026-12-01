@@ -115,3 +115,8 @@ keep it up to date when what it describes changes.
   the phone trims are the chunk's (`low` in sunhouses3d.ts, sunyards3d.ts,
   sunamenities3d.ts and sunlife.ts's halved lists). Its share of the boot
   is about 5.3 KB gzipped (sunridge.ts, sunplaces.ts).
+  Laying the yards (sunyards.ts `lay()`) asks each lot's sidewalk edge,
+  `streetV()`, once per point along its front: the ground, the turf and the
+  driveway ask for the same points, so each lot keeps its answers (`seen`)
+  rather than stepping out to the edge again (the yards' build about 2.4 to
+  1.8 s in Node, the same output).
