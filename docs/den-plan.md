@@ -35,7 +35,8 @@ lines and coloured notes, no writing. Nothing threatening.
 2. **The stair showpiece.** Floating walnut treads, a glass balustrade with a brass rail, soft light under each tread;
    the den's steps in the den's new look.
    *Built (2026-12-01), awaiting the owner's sign-off.* home3d.ts `stair()`: the treads thick walnut (`TREAD`),
-   housed in the east wall and the spine with no risers, a soft warm strip under each nosing (near only); the
+   housed in the east wall and the spine with no risers, a soft warm strip under each nosing (near only) and its
+   pool on the tread below (`homeGlow()`'s mesh, no new draw call); the
    landings' edges as thick. `glassRail()`: panes of glass (`STAIR_GLASS`, see-through, one material, near only)
    standing in a brass shoe with brass clamps and a glint, a brass rail along their top: along the room's side of
    the half landing and the second flight, over the drop on its spine side, and round the gallery upstairs

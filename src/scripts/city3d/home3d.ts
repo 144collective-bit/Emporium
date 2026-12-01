@@ -4496,6 +4496,18 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
   for (const sy of TROPHY_SHELVES) pool(1.1, 0.24, V(tro[0] + 0.034, S + sy - 0.12, (tro[1] + tro[3]) / 2), toE, POOL_LOUNGE);
   // (the fire's on the floor before it)
   pool(0.9, 2.2, V(media[2] + 0.4, FL, (media[1] + media[3]) / 2), floor, POOL_FIRE);
+  // (docs/den-plan.md Phase 2: each stair tread's light on the tread under it, the first flight's lowest on the floor
+  // at its foot, the second's on the half landing)
+  {
+    const { a: fa, b: fb, steps: n } = STAIR;
+    const [H, r, t] = [UP_Y / 2, UP_Y / 2 / n, (fa[3] - fa[1]) / (n - 1)];
+    for (let k = 1; k < n; k++) {
+      const za = fa[3] - (k - 1) * t;
+      pool((fa[2] - fa[0]) * 0.85, 0.3, V((fa[0] + fa[2]) / 2, S + (k - 1) * r + (k === 1 ? FL - S : 0.006), za + 0.13), floor, POOL_LOUNGE);
+      const zb = fb[1] + (k - 1) * t;
+      pool((fb[2] - fb[0]) * 0.85, 0.3, V((fb[0] + fb[2]) / 2, S + H + (k - 1) * r + 0.006, zb - 0.13), floor, POOL_LOUNGE);
+    }
+  }
   // (on the phone tier the bigger ones only)
   const geo = mergeGeometries(low ? pools.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).getSize(new THREE.Vector3()).length() > 1.2) : pools, false)!;
   const mesh = new THREE.InstancedMesh(geo, lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 1);
