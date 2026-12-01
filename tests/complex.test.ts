@@ -10,6 +10,7 @@ import {
   GALLERIES,
   HOLO_TOP,
   MAIN_PODIUM,
+  P2_H,
   PODIUMS,
   PODIUM_H,
   SHOPFRONTS,
@@ -70,9 +71,12 @@ test('the towers: the main one the skyline\'s tallest by far, its hologram to ab
   }
   // The dome round the main tower's foot, inside its podium
   assert.ok(DOME.r > TOWERS[0].half && DOME.r <= (MAIN_PODIUM[2] - MAIN_PODIUM[0]) / 2);
-  // Their solids from the ground to the roof
-  for (const t of TOWERS) assert.ok(centreSolids().some((b) => b[4] >= towerRoof(t) && b[0] <= t.cx - t.half + 1e-9 && b[2] >= t.cx + t.half - 1e-9));
-  assert.equal(podiumSolids().filter((b) => b[4] === PODIUM_H).length, 6);
+  // (Phase 4, walked: no tower solid from the ground; the podiums solid to their first floor, their cores up through
+  // them, the grand hall's walls round it: complexinside.ts keeps you on the floors above)
+  for (const t of TOWERS) assert.ok(!centreSolids().some((b) => b[4] >= towerRoof(t)));
+  assert.equal(podiumSolids().filter((b) => b[4] === P2_H).length, 6);
+  assert.equal(podiumSolids().filter((b) => b[4] === PODIUM_H + 0.1).length, 6);
+  assert.ok(centreSolids().filter((b) => b[4] === P2_H).length > 40);
 });
 
 test('the sky bridges join the main tower to each twin at T8 and T16; the galleries cross the closed streets over the plaza, walked under', () => {

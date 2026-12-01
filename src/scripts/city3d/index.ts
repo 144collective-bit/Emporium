@@ -111,6 +111,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
+import { cxFloor, cxPlaces, setComplexOpen } from './complexinside';
 import { FLAT, setDeckLook } from './southblocks';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
@@ -1279,7 +1280,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       (skyLiftUI = createSkyLiftUI(root, {
         free: () => walking && walk.onFoot,
         height: () => walk.position.y,
-        ride: (to, arrived) => rideTo({ ...to, y: to.y ?? 0 }, null, 'Endswood', arrived),
+        ride: (to, arrived, place) => rideTo({ ...to, y: to.y ?? 0 }, place ?? null, place ? 'The Emporium' : 'Endswood', arrived),
         opened: () => {
           walk.releaseMouse();
           close();
@@ -1293,6 +1294,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ),
     'the lifts'
   );
+  // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
+  const syncComplex = () => setComplexOpen(live.place('emporium').open);
+  syncComplex();
+  live.onChange(syncComplex);
   // Sector 7 Tower's lift (skydeck.ts): a door in the pavilion at its foot and one at the lift house on the sky deck
   const LIFT_DOORS = [
     { id: 'lift:up', ...LIFT.lobby, label: 'Lift · Sky deck' },
@@ -1335,7 +1340,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   /** Up or down in Sector 7 Tower's lift */
   const ride = (up: boolean) => rideTo(up ? LIFT.up : LIFT.down, 'tower', 'Sector 7 Tower', up ? 'Sector 7 Tower · Sky deck' : 'Sector 7 Tower · Lobby');
   /** Up or down in a lift: a fade, then you step out at the other end (unless the owner has closed the place for now) */
-  function rideTo(to: { x: number; z: number; y: number; yaw: number }, place: 'tower' | 'liberty' | 'mall' | 'home' | null, name: string, arrived: string) {
+  function rideTo(to: { x: number; z: number; y: number; yaw: number }, place: 'tower' | 'liberty' | 'mall' | 'home' | 'emporium' | null, name: string, arrived: string) {
     const gate = place ? live.place(place) : null;
     if (gate && !gate.open) return tycoon?.toast(closedLine(name, gate), 3500);
     if (lifting) return;
@@ -1380,7 +1385,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp())],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...cxPlaces(walk.position.y)],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1420,6 +1425,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       if (id === 'lift:up' || id === 'lift:down') return ride(id === 'lift:up');
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
+      // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
+      if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
+      if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxFloor(id.slice('cx-soon:'.length)).zone} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
       if (id.startsWith('station-lift:')) return void loadSkyLift().then((ui) => ui.openStation());
       if (id === 'mall-lift:up' || id === 'mall-lift:down') {

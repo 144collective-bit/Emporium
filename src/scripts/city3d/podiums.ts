@@ -13,7 +13,7 @@ import { Batch, PAL, canvasTex, fx, lit, neon, neonSign, toon } from './kit';
 import { SLAB as S } from './world';
 import { V, sign, signMat, spot } from './landmark-kit';
 import type { Idle, LandmarkCtx, Spot } from './landmarks';
-import { PLANTER_H, PODIUM, PODIUMS, PODIUM_H, SHOPFRONTS, WORKSHOP_BAY, podiumPlanters, type PodiumId } from './complex';
+import { GALLERIES, PLANTER_H, PODIUM, PODIUMS, PODIUM_H, SHOPFRONTS, WORKSHOP_BAY, podiumPlanters, type PodiumId } from './complex';
 import { PLANT, SOIL, STONE } from './palette';
 
 type Pt = [number, number];
@@ -56,13 +56,23 @@ export function segments(pts: Pt[]) {
   });
 }
 
-/** A vertical strip round an outline from y0 to y1 (planes, facing out; the glass is seen from both sides) */
-export function strip(b: Batch, pts: Pt[], y0: number, y1: number, mat: THREE.Material) {
+/**
+ * A vertical strip round an outline from y0 to y1 (planes, facing out; the glass is seen from both sides), open where
+ * `skip` says (in pieces of half a metre there: the complex's doorways and its galleries' ends, Phase 4)
+ */
+export function strip(b: Batch, pts: Pt[], y0: number, y1: number, mat: THREE.Material, skip?: (x: number, z: number) => boolean) {
   for (const s of segments(pts)) {
     if (s.len < 1e-4) continue;
-    b.add(new THREE.PlaneGeometry(s.len, y1 - y0).rotateY(s.ry).translate(s.mx, (y0 + y1) / 2, s.mz), mat);
+    const n = skip ? Math.max(1, Math.ceil(s.len / 0.5)) : 1;
+    for (let k = 0; k < n; k++) {
+      const [mx, mz] = [s.a[0] + ((s.c[0] - s.a[0]) * (k + 0.5)) / n, s.a[1] + ((s.c[1] - s.a[1]) * (k + 0.5)) / n];
+      if (skip?.(mx, mz)) continue;
+      b.add(new THREE.PlaneGeometry(s.len / n, y1 - y0).rotateY(s.ry).translate(mx, (y0 + y1) / 2, mz), mat);
+    }
   }
 }
+/** Where a gallery meets a podium's face on its second storey (the glass and the fins open there, Phase 4) */
+export const galleryEnd = (x: number, z: number) => GALLERIES.some((g) => z > g.z0 - 0.05 && z < g.z1 + 0.05 && x > g.x0 - 0.6 && x < g.x1 + 0.6);
 
 /** A band round an outline: a box a segment, `depth` deep out from it, from y0 to y1 */
 export function band(b: Batch, pts: Pt[], y0: number, y1: number, depth: number, mat: THREE.Material) {
@@ -205,7 +215,7 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
     // The glass, storey by storey between the slabs' edges
     for (let k = 0; k < PODIUM.floors; k++) {
       const y0 = plinthTop + k * PODIUM.floor;
-      strip(glassB, face, y0 + 0.1, y0 + PODIUM.floor - 0.06, glass);
+      strip(glassB, face, y0 + 0.1, y0 + PODIUM.floor - 0.06, glass, k === 1 ? galleryEnd : undefined);
     }
     // The slabs' white edges at each floor and the roof, proud of the glass; a hologram line under the first floor's
     // and the roof's
@@ -224,7 +234,7 @@ export function sidePodiums(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[])
       finAt(x, z0 - 0.06, 0);
       if (!portals.some((p) => Math.abs(x - p.x) < p.w / 2 + 0.2)) finAt(x, z1 + 0.06, 0);
     }
-    for (let z = z0 + r + 0.6; z < z1 - r - 0.3; z += 1.2) for (const x of [x0 - 0.06, x1 + 0.06]) finAt(x, z, Math.PI / 2);
+    for (let z = z0 + r + 0.6; z < z1 - r - 0.3; z += 1.2) for (const x of [x0 - 0.06, x1 + 0.06]) if (!galleryEnd(x, z)) finAt(x, z, Math.PI / 2);
     // Inside, seen through the glass: each floor's slab, the core in the middle (the twin tower's, Phase 3), slim
     // columns round it, the lights along the ceilings
     const inner = offset(face, rect, r, -0.08);
