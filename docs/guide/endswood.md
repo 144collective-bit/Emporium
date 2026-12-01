@@ -339,7 +339,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   (`NIGHT` 0.66) so the lamps carry the rooms; the phone tier keeps only the bigger pools. Sitting and using things (that plan's Phase 4): the
   seats he sits on, `homeSeats()` (walk.ts `nearestHomeSeat()`); the tellies always on, `homeTellies()`; a light switch
   per floor, `LIGHT_SWITCH` and `homeLights` (the prompt `home:lights`), the lamps one material `LAMP` dimmed by floor
-  (`byFloor()`, the pools flagged by `lampFlag()`). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
+  (`byFloor()`, the pools flagged by `lampFlag()`). In the den the walk camera keeps under its joists and duct (home.ts
+  `DEN_CAM_TOP`, walk.ts; the owner's call, 2026-12-01: `docs/interior-shots/den-camera.png`). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
   the den's door under the second flight, turning under the stair to the basement's floor), `ROOF_STEPS` and
   `roofStepY()` (up from the landing to a platform in the hatch, out over `HATCH_WAY`); `homeFloorY()` takes the highest
   floor he's on where they stand over one another; drawn by home3d.ts `denSteps()` and `upStair()`. The house's only
