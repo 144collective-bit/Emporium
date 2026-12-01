@@ -138,6 +138,7 @@ import { inPedalZone, inSteerZone, type Screen } from './touchdrive';
 import { holdMode, press, type HoldInput, type HoldJob, type Holds } from './comfort';
 import { fovShift, type AutoAds } from './settings';
 import { actions, acted, onSettings, setSettings, settings as storedSettings } from './settings-store';
+import { flyInput } from './flight-sim';
 import type { CardInput } from './ctrlcard';
 import { LENS, nearFor } from './lens';
 
@@ -2383,8 +2384,8 @@ export function createWalk(d: WalkDeps) {
     if (padFly.turn) turn = padFly.turn;
     if (padFly.stick) stick = padFly.stick;
     if (padFly.lever) lever = padFly.lever;
-    const heli = fly.kind === 'heli';
-    fly.update(dt, { throttle: heli ? stick : lever, turn, climb: heli ? lever : -stick });
+    // (Settings > Controls > Invert flying: a plane's stick forward climbs)
+    fly.update(dt, flyInput(fly.kind, stick, lever, turn, storedSettings().invertFly));
     const s = fly.state;
     pos.set(s.x, groundAt(s.x, s.z), s.z);
     speedNow = Math.hypot(s.vx, s.vz);

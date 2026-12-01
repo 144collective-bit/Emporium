@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { ANKLE_H, FIGURE_SCALE, HIP_HEIGHT, LEG_X, reachArm, reachLeg, torsoFrame, type Pose } from './skeleton';
 import type { KartId } from './mykart';
+import { SITTER } from './carinside';
 
 /** The driver's size in the kart (walk mode's Degen) */
 export const DRIVER_SCALE = FIGURE_SCALE;
@@ -83,6 +84,16 @@ export function pedalsOf(id: KartId): [number, number, number][] {
     [x, y, 0.07 * K],
   ];
 }
+/** How far he leans forward in the seat (radians, `kartPose()`'s), before a drift tips him */
+const LEAN = 0.2;
+/**
+ * The seat camera (a race's first person, kart.ts; your kart's on the street, drive.ts): his eyes, leant forward with
+ * him and a little ahead of his face, so the near plane leaves his head and helmet out of the picture
+ */
+/** How far below level the seat camera looks, 6 ahead: about 14 degrees, so the wheel, his hands and the nose show */
+export const EYE_DIP = 1.5;
+export const eyeOf = (id: KartId): [number, number, number] => [SEAT_X + SITTER.eye * Math.sin(LEAN) + 0.05, KART_SHAPES[id].seat + SITTER.eye * Math.cos(LEAN), 0];
+
 /** A grip on the wheel: 3 o'clock (`side` +1, the kart's right) or 9, turned with the wheel `turn` radians */
 export function gripOf(id: KartId, side: 1 | -1, turn: number, out = new THREE.Vector3()) {
   const axis = new THREE.Vector3(Math.cos(WHEEL_TILT), -Math.sin(WHEEL_TILT), 0).normalize();
@@ -113,7 +124,7 @@ export function kartPose(p: Pose, id: KartId, lean = 0, look = 0, turn = 0) {
   const k = DRIVER_SCALE;
   p.bob = 0;
   p.sway = p.turn = 0;
-  p.lean = 0.2 + Math.abs(lean) * 0.04;
+  p.lean = LEAN + Math.abs(lean) * 0.04;
   p.twist = 0;
   // Tipping into the drift: the hips roll (a positive side tilts him to his right)
   p.side = lean * 0.22;

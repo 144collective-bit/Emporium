@@ -75,6 +75,33 @@ green. views.ts `RACE_NEAR`: 2 back (was 2.5), 0.36 more at top speed (was
 `RACE_FAR.scale`, so it comes in by the same share; the countdown's side
 view comes in with them (kart.ts). Tested in `tests/views.test.ts`.
 
+## Phase 4: the kart's seat view at his eyes (built 2026-12-01; merged by Claude once every check passed)
+
+The owner's picks: the seat camera at Degen's eyes, merged once green. It
+had sat over his head (a race's about 20 cm, your kart's on the street
+about 50 cm). kartframe.ts `eyeOf()` puts it at his eyes, leant forward
+with him and a little ahead of his face (from carinside.ts `SITTER.eye`),
+looking `EYE_DIP` down (about 14 degrees) so the wheel, his hands, the nose
+and the front wheels show; karts.ts hands it on (`eye`, `eyeDip`) to the
+race (kart.ts) and the street (drive.ts, whose near plane comes in for it
+as in your fitted car). Tested in `tests/kartframe.test.ts`.
+
+## Phase 5: the parks' stands and hire karts at the new size (built 2026-12-01; merged by Claude once every check passed)
+
+The owner's picks: resize the stands too (nothing moves, only their
+size), merged once green. Three places drew simple stand-in karts at the
+old size: the paddock tents' karts on stands (kartgrounds3d.ts
+`kartOnStand()`), Riverside Raceway's workshop stands and trolley and its
+hire karts (kartvenue2-3d.ts `kartUp()`, `hireKart()`). They share one
+real-size stand-in now (kartmock.ts `mockKart()`, the Pocket Rocket's
+measurements, and `mockHireKart()`, a hire kart's bigger, plainer body
+with its bumper right round), on a real stand about 50 cm high
+(`KART_STAND`, was about 80 to 100) or a lower trolley (`KART_TROLLEY`).
+The stands' and hire karts' solids shrank with them (kartvenue2.ts
+`VENUE2_SOLIDS`); every spot stays where it was. The show kart in the
+pits, the race karts and your kart were already drawn by karts.ts.
+Tested in `tests/kartframe.test.ts`.
+
 ## Left for the owner
 
 - Whether the aircraft want more (fan blades in the intakes, landing
