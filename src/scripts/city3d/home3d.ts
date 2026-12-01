@@ -1344,7 +1344,8 @@ const SCREEN = '#15141c';
  * threshold: a lit room, not a glowing one.
  */
 const DAY = 0.95;
-const NIGHT = 0.8;
+/** (docs/den-plan.md Phase 3, lower light at night: the rooms a shade dimmer after dark, so the lamps' pools carry them) */
+const NIGHT = 0.66;
 const [TOP, SIDE_Z, SIDE_X] = [1, 0.86, 0.74];
 const shades = new Map<string, THREE.Material>();
 function paint(hex: string, k = 1) {
@@ -1758,6 +1759,8 @@ const GALLERY: { x: number; z: number; nx: number; nz: number; w: number; y0: nu
 /** The ground floor's lights' pools (`homeGlow()`): warm and dim, added over the room (under the bloom's threshold) */
 const POOL_LOUNGE = '#4a3012';
 const POOL_FIRE = '#4a2208';
+/** The coves' wash round the ceilings, softer than a lamp's (docs/den-plan.md Phase 3) */
+const POOL_COVE = '#33220e';
 /** The bedroom and bathroom's (docs/house-detail-plan.md Phase 3) */
 const DUVET = '#33313b';
 const DUVET_CREASE = '#3f3d48';
@@ -4425,8 +4428,9 @@ export function denPosters(scene: THREE.Scene, low: boolean) {
  * its lamps on what's under them (the pendants on the island and the dining table, the arc lamp's and the side table
  * lamp's on the floor, the ceiling lights', the wall lights' and the pictures' on the walls, the shelves' strips in
  * the niches and on the trophy wall, the fire's on the floor before it, the candles'), soft, added over the room, faint
- * by day and full at night, under the bloom's threshold. One mesh shown only while the camera's on the ground floor
- * inside (as the den's glow), so it counts no draw call anywhere else
+ * by day and full at night, under the bloom's threshold; since docs/den-plan.md Phase 3 upstairs' lamps too, the
+ * treads' lights on the stair and the coves' wash round both floors' ceilings. One mesh shown only while the camera's
+ * inside on the ground floor or upstairs (as the den's glow), so it counts no draw call anywhere else
  */
 export function homeGlow(scene: THREE.Scene, low: boolean) {
   const fall = canvasTex(64, 64, (c, w, h) => {
@@ -4508,6 +4512,48 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
       pool((fb[2] - fb[0]) * 0.85, 0.3, V((fb[0] + fb[2]) / 2, S + H + (k - 1) * r + 0.006, zb - 0.13), floor, POOL_LOUNGE);
     }
   }
+  // Upstairs (docs/den-plan.md Phase 3, light and mood through the house): the ceiling lights' halos and pools, the
+  // bedroom's wall lights up the green wall and on the bedsides, the desk lamp's on the office's desk, the vanity's
+  // mirror lit from behind, the pictures washed
+  const uf = S + UP_Y;
+  const uTop = S + UP_CEIL - 0.008;
+  const [ux0, uz0, ux1, uz1] = [ROOM[0] + 0.006, ROOM[1] + 0.006, ROOM[2] - 0.006, ROOM[3] - 0.006];
+  const up = (k: string) => UPSTAIRS.filter((u) => u.kind === k);
+  for (const [lx, lz] of [[ux0 + 1.6, uz0 + 1.65], [DRESS_X + 2.1, uz0 + 1.75], [ux0 + 3.4, uz1 - 1.7], [ux1 - 1.3, uz0 + 3.8], [ux1 - 1.3, uz1 - 0.7]]) {
+    pool(0.8, 0.8, V(lx, uTop, lz), ceil, POOL_LOUNGE);
+    pool(1.9, 1.9, V(lx, uf + 0.021, lz), floor, POOL_LOUNGE);
+  }
+  for (const bs of up('bedside')) {
+    const [bx0, bz0, bx1, bz1] = bs.rect;
+    pool(0.5, 0.9, V(ux0 + 0.012, uf + 0.62, (bz0 + bz1) / 2), toE, POOL_LOUNGE);
+    pool(0.42, 0.42, V((bx0 + bx1) / 2, uf + bs.h + 0.008, (bz0 + bz1) / 2), floor, POOL_LOUNGE);
+  }
+  const desk = up('desk')[0];
+  pool(0.6, 0.45, V(desk.rect[2] - 0.35, uf + desk.h + 0.008, (desk.rect[1] + desk.rect[3]) / 2 - 0.05), floor, POOL_LOUNGE);
+  const van = up('vanity')[0];
+  pool(1.5, 0.75, V((van.rect[0] + van.rect[2]) / 2, uf + van.h + 0.41, uz1 - 0.04), toS, POOL_LOUNGE);
+  const bed = up('bed')[0].rect;
+  pool(1.2, 0.6, V(ux0 + 0.012, uf + 0.92, (bed[1] + bed[3]) / 2), toE, POOL_LOUNGE);
+  // The coves round the ceilings (docs/den-plan.md Phase 3): a warm wash along the top of each outer wall, over the
+  // cornice, the ground floor's and upstairs' (round the stair's well, along the rooms' runs as the cornice goes)
+  const cove = (wall: 'n' | 's' | 'e' | 'w', a0: number, a1: number, y: number) => {
+    const n = Math.max(1, Math.round((a1 - a0) / 0.3));
+    for (let k = 0; k < n; k++) {
+      const a = a0 + ((k + 0.5) * (a1 - a0)) / n;
+      const [cx, cz] = wall === 'n' ? [a, ROOM[1] + 0.22] : wall === 's' ? [a, ROOM[3] - 0.22] : wall === 'w' ? [ROOM[0] + 0.22, a] : [ROOM[2] - 0.22, a];
+      pool(0.6, 0.6, V(cx, y, cz), ceil, POOL_COVE);
+    }
+  };
+  const [wx0, , , wz1] = STAIR.well;
+  const gTop = top - 0.002;
+  cove('n', rx0 + 0.1, wx0 - 0.1, gTop);
+  cove('w', rz0 + 0.1, rz1 - 0.1, gTop);
+  cove('s', rx0 + 0.1, ROOM[2] - 0.1, gTop);
+  cove('e', wz1 + 0.1, rz1 - 0.1, gTop);
+  cove('n', ux0 + 0.1, ux1 - 0.1, uTop - 0.002);
+  cove('w', uz0 + 0.1, uz1 - 0.1, uTop - 0.002);
+  cove('s', ux0 + 0.1, LAND_X - PART - 0.1, uTop - 0.002);
+  cove('e', uz0 + 0.1, BATH_Z - 0.1, uTop - 0.002);
   // (on the phone tier the bigger ones only)
   const geo = mergeGeometries(low ? pools.filter((g) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).getSize(new THREE.Vector3()).length() > 1.2) : pools, false)!;
   const mesh = new THREE.InstancedMesh(geo, lit(new THREE.MeshBasicMaterial({ map: fall, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 0.45, 1), 1);
@@ -4519,7 +4565,7 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
   const m = new THREE.Vector3();
   mesh.onBeforeRender = (_r, _s, cam) => {
     m.setFromMatrixPosition(cam.matrixWorld);
-    mesh.count = m.y > S - 0.05 && m.y < S + UP_Y && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
+    mesh.count = m.y > S - 0.05 && m.y < S + UP_CEIL && m.x > hx0 && m.x < hx1 && m.z > hz0 && m.z < hz1 ? 1 : 0;
   };
   // (in the FX layer: never inked, or the outline drew each pool's square edge across the floor)
   scene.add(fx(mesh));
