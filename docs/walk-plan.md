@@ -49,7 +49,7 @@ with work in flight.
    The table test found a fault older than the move: a kart's item key (E)
    was never held, so it did nothing; fixed after the move, in a commit of
    its own (the karts' branch holds E as the ring's holds the move keys).
-3. **Touch** (built, waiting on the owner's sign-off): `walktouch.ts`
+3. **Touch** (built, signed off by the owner, 2026-12-01): `walktouch.ts`
    (`wireTouch()`, called once; `TouchEls` the page's own objects, the
    window and the document among them under their own names, so the text
    is as it was and a test stands in for the page; `TouchState` walk

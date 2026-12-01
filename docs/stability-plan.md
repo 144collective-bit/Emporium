@@ -77,7 +77,7 @@ first NaN position and its stack):
 - **Every buffer is held twice**: three keeps each geometry's arrays in
   JavaScript after it's uploaded to the GPU.
 
-## Phase 1: the black screen (done, on main: #141; waiting on the owner's laptop)
+## Phase 1: the black screen (done, on main: #141; signed off by the owner, 2026-12-01: the black screen is gone)
 
 The same cause was found and fixed in parallel (`Merge pull request #141`),
 and that's what's live:
@@ -102,7 +102,7 @@ and that's what's live:
 5. **On the owner's laptop**: the live build, the City view and a walk
    along Crestmont's Coral Drive, to confirm the black screen has gone.
 
-## Phase 2: the render targets (done, 2026-11-13; waiting on the owner's laptop)
+## Phase 2: the render targets (done, 2026-11-13; signed off by the owner, 2026-12-01)
 
 1. **MSAA on the scene's pass only.** The composer's second buffer (what the
    ink, bloom and output ping-pong through, full-screen quads only) has no
