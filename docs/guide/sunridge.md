@@ -120,3 +120,7 @@ keep it up to date when what it describes changes.
   driveway ask for the same points, so each lot keeps its answers (`seen`)
   rather than stepping out to the edge again (the yards' build about 2.4 to
   1.8 s in Node, the same output).
+  The gravel spilling off the verge outside the wall (sunridge3d.ts) steps out
+  5 cm at a time while the land stays open; each street's and the fringe
+  path's box (`streetBox`, `pathBox`, padded past how near counts) is tried
+  before the street is measured (the same answers, the test about 40% quicker).
