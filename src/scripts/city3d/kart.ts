@@ -328,7 +328,6 @@ export function createKartRace(d: KartRaceDeps): KartRace {
   // (the city's own near plane, not whatever the camera has now: City view and the walk move theirs, lens.ts)
   const near0 = LENS.base;
   /** His eyes over the seat (kart space): seated at the driver's scale, a touch forward */
-  const EYE = new THREE.Vector3(0.06, 0.47, 0);
   const camPos = new THREE.Vector3();
   const goal = new THREE.Vector3();
   const side = new THREE.Vector3();
@@ -350,7 +349,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
     const seat = view === 'first' ? views[p.i] : null;
     if (seat) {
       seat.kart.group.updateWorldMatrix(true, false);
-      camPos.copy(seat.kart.seatAt).add(EYE);
+      camPos.copy(seat.kart.eye);
       seat.kart.group.localToWorld(camPos);
     } else if (intro) {
       const yaw = p.yaw;
@@ -380,7 +379,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       shake = Math.max(0, shake - dt * 1.4);
     }
     const look = intro ? 0.4 : 1.8;
-    if (seat) at.set(camera.position.x + Math.cos(p.yaw) * 6, camera.position.y - 0.25, camera.position.z - Math.sin(p.yaw) * 6);
+    if (seat) at.set(camera.position.x + Math.cos(p.yaw) * 6, camera.position.y - seat.kart.eyeDip, camera.position.z - Math.sin(p.yaw) * 6);
     else at.set(p.x + Math.cos(p.yaw) * look, p.y + RACE_NEAR.aim, p.z - Math.sin(p.yaw) * look);
     camera.lookAt(at);
     const close = seat ? 0.1 : near0;

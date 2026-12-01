@@ -75,6 +75,17 @@ green. views.ts `RACE_NEAR`: 2 back (was 2.5), 0.36 more at top speed (was
 `RACE_FAR.scale`, so it comes in by the same share; the countdown's side
 view comes in with them (kart.ts). Tested in `tests/views.test.ts`.
 
+## Phase 4: the kart's seat view at his eyes (built 2026-12-01; merged by Claude once every check passed)
+
+The owner's picks: the seat camera at Degen's eyes, merged once green. It
+had sat over his head (a race's about 20 cm, your kart's on the street
+about 50 cm). kartframe.ts `eyeOf()` puts it at his eyes, leant forward
+with him and a little ahead of his face (from carinside.ts `SITTER.eye`),
+looking `EYE_DIP` down (about 14 degrees) so the wheel, his hands, the nose
+and the front wheels show; karts.ts hands it on (`eye`, `eyeDip`) to the
+race (kart.ts) and the street (drive.ts, whose near plane comes in for it
+as in your fitted car). Tested in `tests/kartframe.test.ts`.
+
 ## Left for the owner
 
 - Whether the aircraft want more (fan blades in the intakes, landing
