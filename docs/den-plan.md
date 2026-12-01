@@ -56,7 +56,7 @@ lines and coloured notes, no writing. Nothing threatening.
 4. **Sitting and using things.** Sit on the chairs, stools, the bed and the armchair; the tellies on; lamps switched.
    The owner's answers (2026-12-01): the main seats only (the lounge's sofa, the armchair, the bed and the office's
    chair); the tellies always on; a light switch per floor by the stairs.
-   *Built, waiting for the owner's sign-off:* **sitting**: home.ts `homeSeats()` (from the rooms' lists: the sofa as
+   *Built, signed off by the owner (2026-12-01), live:* **sitting**: home.ts `homeSeats()` (from the rooms' lists: the sofa as
    `SOFA_SEAT`, the armchair facing the room, the bed's side near its foot facing the window, the office's chair at
    its desk, risen from beside it as the den's), each a moments.ts `seatMark()` or `chairMark()`; walk.ts's Sit prompt
    takes the nearest on his floor (`nearestHomeSeat()`), over the house's own prompts when it's the nearer (the
