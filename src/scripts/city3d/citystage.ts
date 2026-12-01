@@ -15,6 +15,7 @@ import { COVER, STONE, KERB, ROAD } from './palette';
 import { DECK_Y, STREET_WIDTH, census, districtAt, groundAt, groundOf, halfOf, isBlank, shoreOf, type CityMap, type DistrictKind, type MapPlace, type Pt, type ZoneUse } from './citymap';
 import type { StageDrive } from './stagedrive';
 import { LANDMARKS } from './maplandmarks';
+import { monoable } from './mapmono';
 import { BARRIER_H, CORNER_R, DECK, KERB_H, LAMP_H, RAIL_OVER, PROFILE, TUNNEL_H, FLARE, GUARD, dashesOf, guardsOf, halfAt, isLoop, junctionKit, lampsOf, laneLines, nearestAlong, pointAt, roadsOf, spanOf, type Lamp, type RoadLine, type Roads } from './maproads';
 
 /** One square of the ground's grid, in tiles, and the bolder line every so many squares */
@@ -292,6 +293,8 @@ function drawRoads(b: Batch, map: CityMap, roads: Roads, h: Heights) {
   }
   roads.lines.forEach((own, n) => {
     const { kind } = own.street;
+    // (a monorail line is the city's chunk's to draw: mapcity3d.ts)
+    if (monoable(own)) return;
     const w = STREET_WIDTH[kind];
     const span = spanOf(kind);
     const prof = PROFILE[kind];
@@ -761,7 +764,7 @@ function buildGround(map: CityMap, renderer: THREE.WebGLRenderer, ground: ((x: n
 const stand = (b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, mat: THREE.Material) => b.box(x - w / 2, y, z - d / 2, w, h, d, mat);
 
 /** A place's marker: the arrivals airport's pad with its beacon, or a landmark's post */
-function addPlace(b: Batch, lights: Batch, p: MapPlace) {
+function addPlace(b: Batch, lights: Batch, p: MapPlace, onMono: boolean) {
   const [x, z] = p.at;
   if (p.kind === 'airport') {
     stand(b, x, 0, z, 40, LIFT.pad, 24, toon(COVER.concrete));
@@ -772,7 +775,7 @@ function addPlace(b: Batch, lights: Batch, p: MapPlace) {
     b.add(g, toon(ROAD.yellow));
     stand(b, x - 17, 0, z, 0.6, 6, 0.6, toon(KERB.grit));
     stand(lights, x - 17, 6, z, 1.2, 0.8, 1.2, neon('#ff5a36'));
-  } else if (p.kind === 'station') {
+  } else if (p.kind === 'station' && !onMono) {
     // A station's stand-in: a lit sign on a post by the line
     stand(b, x, 0, z, 0.4, RAIL_OVER + DECK_Y + 3, 0.4, toon(KERB.grit));
     stand(lights, x, RAIL_OVER + DECK_Y + 3, z, 3, 0.8, 0.3, neon('#3fe0ff'));
@@ -958,7 +961,9 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
   const net = roadsOf(map);
   drawRoads(roads, map, net, heights);
   drawLamps(scene, roads, lights, lampsOf(net));
-  for (const p of map.places) addPlace(land, lights, p);
+  // (a station on a monorail line is drawn with the line, in the city's chunk)
+  const monoLines = net.lines.filter(monoable);
+  for (const p of map.places) addPlace(land, lights, p, p.kind === 'station' && monoLines.some((l) => nearestAlong(l, p.at[0], p.at[1]).off < 3));
   // Where Degen arrives: a lit ring, and a bar pointing the way he faces
   const [sx, sz] = map.spawn.at;
   lights.add(new THREE.RingGeometry(1.4, 1.9, 24).rotateX(-Math.PI / 2).translate(sx, LIFT.mark, sz), neon('#7bd88f', 1, 1.05));
@@ -995,7 +1000,28 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
     if (!running || asked) return;
     asked = requestAnimationFrame(() => {
       asked = 0;
-      post.render();
+      draw();
+    });
+  }
+  /**
+   * What moves on its own (a monorail's trains, mapcity3d.ts): each is given the shared clock's time (seconds) before
+   * every frame. While anything does, the stage draws every frame; under reduced motion nothing's added, so it stands still.
+   */
+  const tickers: ((t: number) => void)[] = [];
+  function draw() {
+    const t = Date.now() / 1000;
+    for (const f of tickers) f(t);
+    post.render();
+  }
+  let live = 0;
+  function liveLoop() {
+    if (live || !running || !tickers.length) return;
+    live = requestAnimationFrame(() => {
+      live = 0;
+      if (!running) return;
+      // (at the wheel the drive's own loop draws every frame)
+      if (!drive?.on) draw();
+      liveLoop();
     });
   }
   controls.addEventListener('change', () => {
@@ -1071,6 +1097,17 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       dressMeridian(scene, map, heights.ground);
       ask();
     });
+  // A city's buildings and monorail (mapcity3d.ts, its own chunk): where it has districts or a railway long enough
+  if (map.districts.length || monoLines.length)
+    void import('./mapcity3d').then(({ dressCity }) => {
+      if (disposed) return;
+      const move = dressCity(scene, map, net, matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (move) {
+        tickers.push(move);
+        liveLoop();
+      }
+      ask();
+    });
 
   // Driving (stagedrive.ts, its own chunk, fetched on the first Drive): where the map has streets
   let drive: StageDrive | null = null;
@@ -1081,7 +1118,7 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       loading = true;
       try {
         const { createStageDrive } = await import('./stagedrive');
-        drive = createStageDrive({ root, canvas, scene, camera, controls, map, roads: net, render: () => post.render(), say: (l) => bar?.say(l), home, left: () => bar?.driving(false), lift: LIFT.street, car: saved().car, keep: (car) => keep({ car }), acts: root.querySelector<HTMLElement>('.stage-acts') });
+        drive = createStageDrive({ root, canvas, scene, camera, controls, map, roads: net, render: draw, say: (l) => bar?.say(l), home, left: () => bar?.driving(false), lift: LIFT.street, car: saved().car, keep: (car) => keep({ car }), acts: root.querySelector<HTMLElement>('.stage-acts') });
       } catch (err) {
         console.error(err);
         return;
@@ -1117,12 +1154,15 @@ export function bootStage(root: HTMLElement, map: CityMap, opts: { test?: boolea
       running = false;
       if (asked) cancelAnimationFrame(asked);
       asked = 0;
+      if (live) cancelAnimationFrame(live);
+      live = 0;
       drive?.pause(true);
     },
     start() {
       running = true;
       drive?.pause(false);
       ask();
+      liveLoop();
     },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {

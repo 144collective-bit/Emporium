@@ -13,7 +13,9 @@ import { moving, neon, toon } from './kit';
 import { districtAt, type CityMap } from './citymap';
 import { guardSolids, type Roads } from './maproads';
 import { placeSolids } from './maplandmarks';
-import { SHRIKE, carYaw, newMapCar, pitchOf, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
+import { SHRIKE, blockGrid, carYaw, newMapCar, pitchOf, stepMapCar, type MapCar, type MapWorld, type Solid } from './mapdrive';
+import { buildingBlocks, cityOf } from './mapbuildings';
+import { monoBlocks } from './mapmono';
 import { MAP_CARS, cleanMapCar, leanOf, mapCar, mapTune, nextMapView, type MapCarId, type MapView } from './mapcars';
 import { createCar } from './cars';
 import { carLights, gearOf, motorOf, newSignal } from './drive-sim';
@@ -140,7 +142,9 @@ export function createStageDrive(d: {
     // (the crash barriers on the decks' tight bends)
     ...guardSolids(roads),
   ];
-  const world: MapWorld = { roads, solids, bounds: [-hx, -hz, hx, hz] };
+  // (and what stands turned to any angle: the buildings, the bridges over the streets, the monorail's pylons and cores)
+  const { mono, city } = cityOf(map, roads);
+  const world: MapWorld = { roads, solids, bounds: [-hx, -hz, hx, hz], blocks: blockGrid([...buildingBlocks(city), ...monoBlocks(mono, roads)]) };
   let id = cleanMapCar(d.car);
   let card = mapCar(id);
   let tune = mapTune(id);

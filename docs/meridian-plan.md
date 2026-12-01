@@ -766,6 +766,84 @@ deck. The bends' radius rule is gone. A car can still fall where there's no
 raised motorway: off a ground street's bridge, into the channel, off a
 bank.
 
+## The monorail and the buildings (the owner, 2026-12-01)
+
+"Now we have roads in place. Let's build a monorail system for the city.
+Its cyberpunk futuristic. Full detail." Then: "Let's start working in
+buildings too. We need to make it dense and complex with buildings that
+overpass roads and have metro monorail through them." The owner's picks:
+the two railways become monorail lines on the same routes (1A), a
+straddle beam (2A) at the railways' height just over the sky roads (3A),
+two trains a line of three cars each (4A). Riding wasn't picked: it's a
+phase to come.
+
+### Phases
+
+1. **M1, the line** (built): rules, pylons, stations, the timetable.
+2. **M2, the drawing in full detail** (built, a first pass).
+3. **B1, the buildings** (built, a first pass): dense plots, bridges over
+   the streets, the monorail through buildings, all solid to a car.
+4. **M3, riding**: up to a platform, board, ride with a camera, get off.
+5. **B2, the buildings' second pass**: the three signature buildings,
+   landmarks per district, interiors at street level, more variety.
+6. **M4, life**: the trains' hum and doors, platforms that light as a
+   train comes in, people on the platforms.
+
+### As built (M1, M2, B1)
+
+- **The monorail's rules** (`mapmono.ts`, DOM-free, `tests/mapmono.test.ts`):
+  any street of kind `rail` long enough (`monoable()`) is a line of two
+  beams `MONO.gauge` (6) apart, a train shuttling on each (`trainSide()`),
+  so the two never meet. Pylons stand on the line's middle about every 20
+  tiles, slid along until they're clear of every road at every level.
+  Each station is a place of kind `station` on a line: an island platform
+  between the beams (`PLATFORM_HALF`), a lift core down to the street on
+  clear ground. The timetable (`trainAt()`, from the shared clock, the
+  same for everyone): out to the far end and back, standing at every
+  station (`MONO.dwell`), a smooth start and stop (`runAt()`). A train is
+  three cars (`carsAlong()`). `monoBlocks()`: the pylons and cores, solid.
+- **The buildings' rules** (`mapbuildings.ts`, DOM-free,
+  `tests/mapbuildings.test.ts`): laid on a grid of tile squares, then each
+  checked exactly against the roads and its neighbours. Plots along every
+  street, avenue, lane and footpath in rows back from the road (alleys
+  between), then the blocks' insides filled, each turned as its road or
+  neighbour is. A district's character is `STYLE` (The Spires' towers
+  rising towards the Spire, up to `BUILDING_MAX` 190, well under it;
+  Lantern Row's narrow blocks; Ironside's sheds; the port's warehouses;
+  The Burn's ruins; Arrivals' mid-rise). **Bridges** (`Span`): where two
+  buildings face each other across a street, some are joined over it at
+  `CLEAR` or more, never under a deck or by the monorail; in The Spires
+  some are whole floors over the avenue. **Bores**: where the monorail
+  runs straight over clear ground, a building stands over it with a
+  tunnel through its middle floors for both tracks. `buildingBlocks()`:
+  every building and bridge, solid to a car (oriented, mapdrive.ts
+  `Block`, `blockGrid()`). About 1,950 buildings, 22 bridges and 5 bores in
+  Port Meridian, laid in under a second.
+- **The drawing** (`mapcity3d.ts`, its own chunk, loaded by the stage
+  where a map has districts or a railway): towers in tiers of dark glass,
+  windows one repeated texture (`towerface.ts`, shared with the Spire),
+  a lit fin up a corner, a lit crown line, masts with red lights, blade
+  signs and fascia boards in made-up glyphs (never a word or a number),
+  a row of lit shop windows at street level, rooftop units and tanks,
+  sheds with vents and stacks; the bridges with a lit line under each
+  edge; the tunnels lit along their ceilings with a lit frame at each
+  mouth. The monorail: tapered beams with a lit strip under each and power
+  rails, square tapering pylons with lit seams and a crossbeam with red
+  lights, stations with an island platform, yellow edges, low dark
+  screens with a lit rail, a canopy over both tracks lit underneath, glyph
+  signs, a windowed lift core with lit doors. The trains: instanced
+  (fourteen draws for all of them), a sloped nose on each end car, lit
+  windows, a stripe in the line's colour (the North Line cyan, the South
+  Line magenta), a headlight bar, a roof pod.
+- **The stage** now draws every frame while something moves (`tickers`,
+  `liveLoop()` in citystage.ts); under reduced motion the trains stand
+  where the clock had them. A railway that's a monorail line is no longer
+  drawn as a flat viaduct, and its stations no longer as stand-in posts.
+
+**Still to come or rough**: riding (M3); stations inside buildings; a
+building's tiers are plain boxes (no curved or angled towers yet); laying
+the city takes most of a second on a desktop, more on a phone.
+
 ## Still to ask
 
 - The factions: how many, their made-up names and colours, whose turf is

@@ -7,7 +7,7 @@
  *
  * Nobody is hurt and nothing breaks: a fall or a splash costs speed, never the car.
  */
-import { newCar, stepCarIn, tune, type Box, type CarState, type DriveInput, type DriveTune, type Feel } from './carstep';
+import { circles, newCar, stepCarIn, tune, type Box, type CarState, type DriveInput, type DriveTune, type Feel } from './carstep';
 import type { Roads, Surface } from './maproads';
 
 /** The car made for Port Meridian (the owner's call, 2026-11-28: a new car for this city): a made-up name and its numbers */
@@ -56,9 +56,49 @@ export const newMapCar = (x: number, y: number, z: number, yaw: number): MapCar 
 /** A solid thing with a height: x0, z0, x1, z1, its foot and its top (a pier, a tower) */
 export type Solid = [number, number, number, number, number, number];
 
+/**
+ * A solid thing turned to any angle (a building, a pylon): its middle, half its size along its own two ways, those
+ * ways (`c`, `s`: the cos and sin of its turn; its width runs along (c, s), its depth along (-s, c)), its foot and top
+ */
+export interface Block {
+  x: number;
+  z: number;
+  hw: number;
+  hd: number;
+  c: number;
+  s: number;
+  foot: number;
+  top: number;
+}
+/** Blocks filed by square, for finding the ones near a car quickly */
+export interface BlockGrid {
+  near(x: number, z: number): readonly Block[];
+  readonly all: readonly Block[];
+}
+const BLOCK_CELL = 16;
+export function blockGrid(blocks: readonly Block[]): BlockGrid {
+  const cells = new Map<number, Block[]>();
+  const key = (cx: number, cz: number) => (cx + 1024) * 4096 + (cz + 1024);
+  for (const b of blocks) {
+    // (filed under every square its turned footprint can reach)
+    const r = Math.hypot(b.hw, b.hd) + 2;
+    for (let cx = Math.floor((b.x - r) / BLOCK_CELL); cx <= Math.floor((b.x + r) / BLOCK_CELL); cx++)
+      for (let cz = Math.floor((b.z - r) / BLOCK_CELL); cz <= Math.floor((b.z + r) / BLOCK_CELL); cz++) {
+        const k = key(cx, cz);
+        const list = cells.get(k);
+        if (list) list.push(b);
+        else cells.set(k, [b]);
+      }
+  }
+  const none: Block[] = [];
+  return { all: blocks, near: (x, z) => cells.get(key(Math.floor(x / BLOCK_CELL), Math.floor(z / BLOCK_CELL))) ?? none };
+}
+
 export interface MapWorld {
   roads: Pick<Roads, 'at' | 'ground' | 'wet'>;
   solids: readonly Solid[];
+  /** What stands turned to any angle: buildings, the monorail's pylons (mapbuildings.ts, mapmono.ts) */
+  blocks?: BlockGrid;
   /** The edge of the level: x0, z0, x1, z1 */
   bounds: [number, number, number, number];
 }
@@ -98,6 +138,7 @@ export function stepMapCar(car: MapCar, inp: DriveInput, t: DriveTune, dt: numbe
     const walls: Box[] = [];
     for (const s of world.solids) if (car.y < s[5] - 0.2 && car.y + 0.9 > s[4] && Math.abs((s[0] + s[2]) / 2 - car.x) < 40 && Math.abs((s[1] + s[3]) / 2 - car.z) < 40) walls.push([s[0], s[1], s[2], s[3], 1]);
     ev.hit = stepCarIn(car, inp, t, dt, walls, [], [x0, z0, x1, z1, 0]);
+    if (world.blocks) ev.hit = Math.max(ev.hit, pushOutOfBlocks(car, t, world.blocks));
   } else {
     // In the air: it goes where it was going
     car.x = Math.min(x1, Math.max(x0, car.x + car.vx * dt));
@@ -161,6 +202,63 @@ export function stepMapCar(car: MapCar, inp: DriveInput, t: DriveTune, dt: numbe
     }
   }
   return ev;
+}
+
+/**
+ * Pushes the car out of any block it's in at its own height, as carstep.ts pushes it out of a wall: along the way
+ * out, losing the speed it had going in, sliding along the face. Returns how hard it hit.
+ */
+function pushOutOfBlocks(car: MapCar, t: DriveTune, grid: BlockGrid) {
+  let hit = 0;
+  for (let pass = 0; pass < 2; pass++)
+    for (const cc of circles(car, t))
+      for (const b of grid.near(cc.x, cc.z)) {
+        if (car.y >= b.top - 0.2 || car.y + 0.9 <= b.foot) continue;
+        const dx = cc.x - b.x;
+        const dz = cc.z - b.z;
+        // (into the block's own frame)
+        const lx = dx * b.c + dz * b.s;
+        const lz = -dx * b.s + dz * b.c;
+        if (Math.abs(lx) > b.hw + cc.r || Math.abs(lz) > b.hd + cc.r) continue;
+        const px = Math.max(-b.hw, Math.min(lx, b.hw));
+        const pz = Math.max(-b.hd, Math.min(lz, b.hd));
+        let nx = lx - px;
+        let nz = lz - pz;
+        let depth: number;
+        const d = Math.hypot(nx, nz);
+        if (d >= cc.r) continue;
+        if (d < 1e-4) {
+          // Its middle inside: out by the nearest face
+          const sides = [b.hw + lx, b.hw - lx, b.hd + lz, b.hd - lz];
+          const m = sides.indexOf(Math.min(...sides));
+          [nx, nz] = [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+          ][m];
+          depth = sides[m] + cc.r;
+        } else {
+          nx /= d;
+          nz /= d;
+          depth = cc.r - d;
+        }
+        // (back into the world's frame)
+        const wx = nx * b.c - nz * b.s;
+        const wz = nx * b.s + nz * b.c;
+        car.x += wx * depth;
+        car.z += wz * depth;
+        cc.x += wx * depth;
+        cc.z += wz * depth;
+        const into = -(car.vx * wx + car.vz * wz);
+        if (into > 0) {
+          hit = Math.max(hit, into);
+          car.vx += wx * into * 1.05;
+          car.vz += wz * into * 1.05;
+        }
+        car.speed = car.vx * Math.cos(car.yaw) - car.vz * Math.sin(car.yaw);
+      }
+  return hit;
 }
 
 /** The car's nose-up tilt (radians) from how it's climbing or falling, for the drawing */

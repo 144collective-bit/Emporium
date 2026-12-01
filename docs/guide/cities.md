@@ -190,6 +190,18 @@ date when what it describes changes.
   lights, gears, cameras and lean; a new thing a car does at the wheel goes
   in the shared rules (carstep.ts, drive-sim.ts) first, then both views.
   The car is drawn `LIFT.street` over the land on a road.
+- **A monorail** (`mapmono.ts`): every railway long enough is a line of two
+  beams with trains on a shared timetable, pylons and stations' lift cores
+  on clear ground; the stage draws none of it itself.
+- **Buildings** (`mapbuildings.ts`): laid by the rules wherever a map has
+  districts, in each district's `STYLE`, with bridges over the streets and
+  bores for the monorail. `cityOf(map, roads)` keeps the monorail and the
+  buildings per roads object, so the drawing (`mapcity3d.ts`, its own
+  chunk) and the driving (stagedrive.ts, through `buildingBlocks()` and
+  `monoBlocks()`) share one. Anything new that stands in a map city goes
+  through the grid (`groundGrid()`) and the exact check, and gets a block.
+- **What moves on its own** (the trains) is a ticker in citystage.ts: the
+  stage draws every frame while one runs, and never under reduced motion.
 - **Crash barriers** (`guardsOf()`, `guardSolids()`, `GUARD` in
   maproads.ts): down both sides of every raised motorway, ramp and slip
   road, solid to a car, open only where roads join; the stage draws them

@@ -15,6 +15,8 @@ const DOM_FREE = [
   'src/scripts/city3d/carstep.ts',
   'src/scripts/city3d/mapdrive.ts',
   'src/scripts/city3d/mapcars.ts',
+  'src/scripts/city3d/mapmono.ts',
+  'src/scripts/city3d/mapbuildings.ts',
   'src/scripts/city3d/maps/port-meridian.ts',
   'src/scripts/city3d/parkcrowd.ts',
   'src/scripts/city3d/parkstands.ts',

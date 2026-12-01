@@ -152,6 +152,14 @@ keep it up to date when what it describes changes.
 - `tests/maproads.test.ts` also holds a slip road's mouth (square and at
   a slant), stop lines standing back at slanted junctions, the fill on the
   outside of a bend, and that no lamp stands in another road.
+- `tests/mapmono.test.ts` holds a map city's monorail: two lines on the
+  railways, pylons clear of every road, stations' cores on clear ground,
+  smooth runs, the trains on their beams stopping at every station.
+- `tests/mapbuildings.test.ts` holds a map city's buildings: thousands,
+  each district its own, none on a road, in the water, a park or an
+  island, none in another; bridges high enough to pass under and never
+  under a deck; the monorail's tunnels round both tracks. And
+  `tests/mapdrives.test.ts` drives every road with the city built.
 - `tests/mapcars.test.ts` holds the map cities' cars: the list, each
   model's handling unchanged but for the pace, the cameras' order, the
   lean, and every car flat out down the motorway and the sky road.

@@ -358,6 +358,8 @@ export function roadsOf(map: Pick<CityMap, 'streets' | 'hills' | 'water'>) {
   /** The piers under what's in the air: where each stands, the ground at its foot and the slab's underside at its top */
   const piers: { x: number; z: number; foot: number; top: number }[] = [];
   lines.forEach((l, i) => {
+    // (a monorail stands on its own pylons: mapmono.ts)
+    if (l.street.kind === 'rail') return;
     let next = DECK.piers / 2;
     for (let k = 1; k < l.pts.length; k++)
       for (; next <= l.at[k]; next += DECK.piers) {
