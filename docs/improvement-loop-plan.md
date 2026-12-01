@@ -861,4 +861,4 @@ session.)
   most of it (about 0.45 s) in Sunridge's yards: `streetV()` steps out a centimetre at a time to a lot's sidewalk
   edge, and the ground, turf and driveway ask for the same points again and again. Each lot now keeps the answers
   it has had (`seen` in `lay()`): the yards, walls and solids hashed identical, the yards' build 2.4 to 1.8 s in
-  Node. CHECKS. Next: the rest of the street plan's callers (Sunridge's lots, about 0.1 s) and westlake.ts.
+  Node. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.3 KB. Merged. Next: the rest of the street plan's callers (Sunridge's lots, about 0.1 s) and westlake.ts.
