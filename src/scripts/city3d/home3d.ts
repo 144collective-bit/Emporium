@@ -880,10 +880,10 @@ function workshop(b: Batch, low: boolean) {
   };
   // The lift in the bay: two runways on their scissor legs, a ramp at each end, a yellow box painted round it
   const B = WORKSHOP_BAY;
+  // (its runways and their legs rise and fall with the menu: garage.ts draws them; here, its base on the floor)
   for (const side of [-1, 1]) {
     const zc = B.z + side * (B.half[1] - 0.17);
-    cube(b, [B.x - B.half[0], zc - 0.17, B.x + B.half[0], zc + 0.17], S + B.lift - 0.05, S + B.lift, I.LIFT_STEEL);
-    cube(b, [B.x - B.half[0] + 0.25, zc - 0.11, B.x + B.half[0] - 0.25, zc + 0.11], S, S + B.lift - 0.05, I.LIFT_DARK);
+    cube(b, [B.x - B.half[0] + 0.2, zc - 0.13, B.x + B.half[0] - 0.2, zc + 0.13], S, S + 0.03, I.LIFT_DARK);
   }
   cube(b, [B.x - 0.5, B.z - B.half[1] + 0.34, B.x + 0.5, B.z + B.half[1] - 0.34], S, S + 0.07, I.LIFT_DARK);
   const E = 0.3;

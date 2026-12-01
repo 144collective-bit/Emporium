@@ -282,4 +282,7 @@ keep it up to date when what it describes changes.
   onto the workshop's lift and the bike onto its stand while the menu is
   open (`garage.at('workshop')`), and the camera goes close on the part
   being changed (`garage.focus()`, home.ts `WORKSHOP_VIEWS`;
-  `docs/workshop-plan.md`).
+  `docs/workshop-plan.md`). The lift rises with the car while that menu is
+  open (`WORKSHOP_BAY.up`: garage.ts's own two meshes), and the city
+  garage's showroom takes the same views by part from the car's avenue
+  side, its turntable back at rest for them (`cityView()`).
