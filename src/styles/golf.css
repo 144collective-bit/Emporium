@@ -613,7 +613,7 @@
   z-index: 6;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: none;
-  width: min(380px, calc(100% - 32px));
+  width: min(860px, calc(100% - 32px));
 }
 .golf-menu > * {
   grid-column: 1 / -1;
@@ -1170,5 +1170,142 @@
   .golf-stroke,
   .golf-meter-read {
     font-size: 14px;
+  }
+}
+/* Pass 4: the clubhouse's menu is the course's map (golfmap.ts) beside the hole picked, the rounds under it; on a
+   narrow screen the map on top. A hole picked on the map lights (the rest dimmed); the one a round was left on is
+   marked hot; a hole played at par or better gets a green ring on its badge */
+.golf-menu-body {
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.golf-menu-side {
+  display: grid;
+  gap: 8px;
+}
+.golf-menu-side [hidden] {
+  display: none;
+}
+.golf-map {
+  min-width: 0;
+  border: 2px solid var(--m-edge);
+  background: #142a1a;
+}
+.golf-map .gm {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(62vh, 560px);
+}
+.gm-hole {
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.gm-hole:hover {
+  opacity: 0.85;
+}
+.gm-hole.is-pick {
+  opacity: 1;
+}
+.gm-hole.is-pick .gm-fairway,
+.gm-hole.is-pick .gm-green {
+  stroke: var(--m-coin);
+  stroke-width: 1.4;
+}
+.gm-hole.is-pick .gm-badge circle {
+  fill: var(--m-coin);
+  stroke: var(--m-cab);
+}
+.gm-hole.is-pick .gm-badge text {
+  fill: var(--m-cab);
+}
+.gm-hole.is-pick .gm-line {
+  stroke: var(--m-coin);
+  stroke-opacity: 0.9;
+}
+.gm-hole.is-left .gm-badge circle {
+  stroke: var(--m-hot);
+  stroke-width: 1.6;
+}
+.gm-hole.is-best .gm-badge circle {
+  stroke: var(--m-go);
+  stroke-width: 1.6;
+}
+.gm-badge text {
+  font-family: var(--font-body);
+}
+.golf-pick-title {
+  font: 700 13px/1.2 var(--font-pixel);
+  color: var(--m-coin);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.golf-play {
+  --fill: var(--m-coin);
+  color: var(--m-cab);
+}
+.golf-menu-label {
+  margin: 4px 0 0;
+  color: var(--m-dim);
+  font: 700 11px/1 var(--font-pixel);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.golf-rounds {
+  display: grid;
+  gap: 6px;
+}
+@media (max-width: 720px) {
+  .golf-menu {
+    width: min(460px, calc(100% - 24px));
+  }
+  .golf-menu-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .golf-map .gm {
+    max-height: 36vh;
+  }
+  .golf-rounds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .golf-rounds .mk-btn {
+    padding-inline: 6px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-height: 500px) {
+  .golf-menu-body {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.9fr);
+  }
+  .golf-menu {
+    width: min(760px, calc(100% - 24px));
+  }
+  .golf-map .gm {
+    max-height: calc(100vh - var(--head-h) - 110px);
+  }
+}
+/* The hole's card: the hole drawn with its shots */
+.golf-card-map {
+  width: min(300px, calc(100vw - 96px));
+  margin: 10px auto 0;
+  border: 2px solid var(--m-edge);
+  background: #142a1a;
+}
+.golf-card-map[hidden] {
+  display: none;
+}
+.golf-card-map .gm {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30vh;
+}
+@media (max-height: 500px) {
+  .golf-card-map {
+    display: none;
   }
 }

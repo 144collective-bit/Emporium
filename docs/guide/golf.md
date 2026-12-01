@@ -202,4 +202,9 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   next, Hole `[data-golf-look]`, Card `[data-golf-cardbtn]`), the hole's preview (`look`, `LOOK`, `enterLook()`,
   `exitLook()`, `lookCamera()`, `lookMove()`, `.golf-look`; keymap.ts `preview`), the landing's tag (`landTag`,
   `landWhat`, `paintLand()`, `place()`), the legend's keys as buttons (`[data-golf-act]`), a phone's framing (the shot
-  camera's `tall` and `squat`).
+  camera's `tall` and `squat`). Pass 4: the course's map (golfmap.ts, DOM-free:
+  `courseSvg()`, `holeSvg()`, `fairwayShape()`, `lakeShore()`, `MAP_COLOURS`; tests/golfmap.test.ts) in the clubhouse's
+  menu (`[data-golf-map]`, a hole picked on it, `.gm-hole.is-pick`, `is-left`, `is-best`) and on a hole's card with its
+  shots (`holeShots`, `[data-golf-card-map]`); the flight's smart follow (`followCam()`, `followTo`, `followGreen`,
+  `apexAt`); 1 to 8 a club (`pickClubAt()`), R or L3 back at the pin (`recentre()`, keymap.ts `recentre`), Shift
+  finer.

@@ -22,6 +22,7 @@ Nothing is built until the owner signs off a phase; keep this plan up to date. T
 | Phase 4 | Go (2026-11-23: "1"); built, signed off (2026-11-24) |
 | Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24): not started |
 | The polish | "polish the golf course and the golf game play" (2026-12-01): game feel straight away, gameplay first, "make the hud and controls to the highest possible standard. do 3 passes of improvement"; each pass kept on the branch, main only on the owner's word |
+| Pass 4 | "run another pass and make improvements and upgrades to the game. Menus, camera angles, controls, course map upgrade with hole selection" (2026-12-01); the course map drawn in the menu, smart follow for the camera, shown to the owner before main |
 
 ## What it is
 
@@ -242,3 +243,25 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   played again from the tee looked still out there).
 - The pictures: `docs/golf-shots/polish/before.jpg` (the HUD before the polish) and `after-wide.jpg`,
   `after-phones.jpg` (desktop at 1024, 1280 and 1440, phones at 320 and 375 upright, 768, and on their side).
+
+### Pass 4: the course map, the menus, the flight's camera, more controls (the owner's ask, 2026-12-01)
+
+- **The course's map** (golfmap.ts, DOM-free, on `DOM_FREE`, tested in `tests/golfmap.test.ts`): Knob Hill drawn
+  top-down as SVG from its own data: its land (`COURSE`), the lakes on their shores (`lakeShore()`, where `lakeAt()` is
+  1), each hole's fairway (`fairwayShape()`: its line, its half width either side), tee, green, bunkers, its line
+  faint (a par 3's carry), its pin's flag and its number on a badge by its tee; each hole a group of its own
+  (`data-hole`) with a wide clear stroke along its line to tap (`courseSvg()`). One hole cropped to itself with the
+  shots played on it as a line of dots (`holeSvg()`). `MAP_COLOURS`.
+- **The clubhouse's menu**: the map beside the hole picked (its number, name in coin, par, length, best) with Play
+  hole n under it and the rounds (the front nine, the back nine, all eighteen) and the bests; any hole picked on the
+  map or by its arrows, the one picked lit and the rest dimmed, the one a round was left on marked hot, a hole played
+  at par or better ringed green. On a narrow screen the map on top; on a phone on its side side by side.
+- **A hole's card** draws the hole with every shot played on it from the tee to where the last one ended
+  (`holeShots`), and its Next names the next hole and its par.
+- **The flight's camera** (smart follow, the owner's pick): it follows the ball up from behind, and once it's past its
+  top turns to where it'll come down: an approach that ends near the pin (or in) to a camera off the green's side, a
+  long one to beside where it lands, ahead of it (`followCam()`, `followTo`, `apexAt`); under reduced motion it only
+  turns, as before.
+- **More controls**: 1 to 8 pick a club (the driver to the putter); R (the pad's L3, the legend's Reset) aims back at
+  the pin with the club for its distance (`recentre()`); Shift held aims finer. keymap.ts `recentre`, the aim's and
+  the club's words.
