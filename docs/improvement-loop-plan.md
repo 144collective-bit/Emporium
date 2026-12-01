@@ -851,3 +851,9 @@ session.)
   start as a phone 8.7-9.1 s against last pass's 8.2-8.4, but main grew between (the boot 758 to 767 KB, other
   sessions' merges), so the like-for-like is the module's. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485,
   bootJs 767.2 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts) and the terrain, about 1.2 s.
+- 2026-12-01, night 10 pass 3 (00:07): the start-up card, the terrain. `heightAt()` weighed every level (the hills'
+  mansions' pads, Crestmont's landmarks' ground) at every point; terrain.ts now files `LEVELS` by cell (each cell's in
+  `LEVELS`' order, a level's rectangle grown by its ease) and the default call weighs only its cell's. The same heights
+  (152,592 points hashed identical), the lookup 490 to 409 ms over them (less than the profile's 0.42 s for `hold()`
+  promised: the rest of a height's work stays). Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs
+  767.3 KB. Merged. Next: the street plan's faces (streetfaces.ts, streetplan.ts), about 0.8 s.

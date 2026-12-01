@@ -13,7 +13,8 @@ keep it up to date when what it describes changes.
   (DOM-free, tested in `tests/terrain.test.ts`): `HILLS`, `TERRAIN_RECT`,
   `heightAt()` (0 everywhere outside the hills' land: under every street,
   block, solid and place), `slopeAt()`, `onHills()`, `LEVELS` (ground held
-  level, cut and fill, for later phases' roads and pads), `hillsAlong()`
+  level, cut and fill, for later phases' roads and pads; filed by cell, `levelsNear()`, so a height weighs only the
+  ones near it: the loop's start-up card), `hillsAlong()`
   (where a ray meets them). Read by world.ts (`hillsPlane()`: the grass a
   grid over the hills, `tintHills()` by height and slope), walk.ts
   `groundAt()` (so walking, driving and flying follow them), `cameraRoom()`,
