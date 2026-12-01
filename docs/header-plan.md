@@ -107,4 +107,4 @@ to where the City view looks.
 
 ## Status
 
-Built in one go (the owner's pick), waiting on the owner's sign-off.
+Built in one go (the owner's pick); signed off by the owner (2026-12-01).

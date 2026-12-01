@@ -109,7 +109,8 @@ lands.
 **Cancelled** (the owner's call, 28 October 2026): the fabric texture
 work, Phases 1 and 2 below, is stopped. Every cloth stays one flat colour,
 and nothing of the fabric kit is in the code. The suit's tailoring
-(Phase 3) and the checks (Phase 4) still stand, waiting on the owner.
+(Phase 3) and the checks (Phase 4) stood; built (the suit's details in
+wardrobe.ts) and signed off by the owner (2026-12-01): the plan is done.
 
 1. **The fabric kit** (cancelled). The fabric table, the id in the uv, the grain
    shader on the single figures' material, one atlas of grain tiles, the

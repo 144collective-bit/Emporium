@@ -128,4 +128,4 @@ budget to 772 for it, on purpose (2026-11-21); the same day main's raise to
 
 ## Status
 
-Built in one go (the owner's pick), waiting on the owner's sign-off.
+Built in one go (the owner's pick); signed off by the owner (2026-12-01).
