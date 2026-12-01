@@ -45,7 +45,7 @@ lines and coloured notes, no writing. Nothing threatening.
    handrail on wall plates (`DEN_PIPE`), a bare bulb on a short flex over the turn. Nothing moved: the treads' tops,
    the rails and the walk are where they were. Shots: `docs/interior-shots/den-2-stair.png`.
 3. **Light and mood through the house.** Warm lamp pools, coves round the ceilings, lower light at night.
-   *Built, waiting for the owner's sign-off (2026-12-01):* all in `homeGlow()`'s one additive mesh (no new draw call),
+   *Built, signed off by the owner (2026-12-01), live:* all in `homeGlow()`'s one additive mesh (no new draw call),
    seen from the basement's top up to the upstairs ceiling. Upstairs: the five ceiling lights' halos and floor pools,
    the bedroom's wall lights up the green wall and on the bedsides, the desk lamp's pool, the vanity mirror lit from
    behind, the picture over the bed washed. The coves: a warm wash on every outer wall's face just in front of the
