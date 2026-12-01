@@ -144,6 +144,8 @@ export function createDrive(d: DriveDeps) {
     /** The roof camera's height and how far forward it sits */
     roof: number;
     roofFwd: number;
+    /** How far below level the seat camera looks, 6 ahead (your kart's: kartframe.ts `EYE_DIP`; the roof camera's 0.35) */
+    dip?: number;
     /** Its entry in the traffic's `stoppers` (life.ts): on while it's parked, moved with it */
     stop: (typeof stoppers)[number];
   }
@@ -278,8 +280,10 @@ export function createDrive(d: DriveDeps) {
       holder,
       y: d.groundAt(taken.x, taken.z),
       bank: 0,
-      roof: 0.95,
-      roofFwd: -0.1,
+      // (the seat camera at his eyes: kartframe.ts `eyeOf()`)
+      roof: taken.kart.eye.y,
+      roofFwd: taken.kart.eye.x,
+      dip: taken.kart.eyeDip,
       stop: newStop(),
     };
     return take(v);
@@ -684,7 +688,7 @@ export function createDrive(d: DriveDeps) {
       } else if (!chase) {
         // (the kart's seat, or the roof until your car's fitted out)
         camPos.set(s.x + fx * v.roofFwd, y + v.roof, s.z + fz * v.roofFwd);
-        at.set(camPos.x + fx * 6, camPos.y - 0.35 + lookPitch * 4, camPos.z + fz * 6);
+        at.set(camPos.x + fx * 6, camPos.y - (v.dip ?? 0.35) + lookPitch * 4, camPos.z + fz * 6);
         camera.position.copy(camPos);
       } else {
         const pitchC = chase.pitch + lookPitch;
@@ -712,7 +716,8 @@ export function createDrive(d: DriveDeps) {
       const wantFov = (chase ? (chase.fov ?? 58) : 68) + fovShift(storedSettings()) + (d.reduced ? 0 : Math.min(1, Math.abs(s.speed) / T.top) * 10);
       fov += (wantFov - fov) * damp(4, dt);
       // (the seat's view is close to the dash and the wheel: the near plane comes in for it)
-      const close = first && v.car?.eye ? 0.08 : near0;
+      // (in close in your car fitted out and in your kart's seat, so the wheel and the nose show)
+      const close = first && (v.car?.eye || v.kind === 'kart') ? 0.08 : near0;
       if (Math.abs(camera.fov - fov) > 0.05 || camera.near !== close) {
         camera.fov = fov;
         camera.near = close;

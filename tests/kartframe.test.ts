@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { DRIVER_SCALE, KART_SHAPES, SEAT_X, driverRoot, gripOf, kartPose, pedalsOf, seatOf, wheelOf } from '../src/scripts/city3d/kartframe';
+import { DRIVER_SCALE, KART_SHAPES, SEAT_X, driverRoot, eyeOf, gripOf, kartPose, pedalsOf, seatOf, wheelOf } from '../src/scripts/city3d/kartframe';
 import { KART_SIZE, PLAYER_KARTS } from '../src/scripts/city3d/mykart';
 import { KART_BODY, KART_L, KART_W } from '../src/scripts/city3d/kartpark';
 import { ANKLE_H, HIP_HEIGHT, makeSkeleton, newPose, poseSkeleton } from '../src/scripts/city3d/skeleton';
@@ -83,4 +83,20 @@ test('real-size karts (docs/vehicles-more-plan.md Phase 2): a kart about 1.8 m l
   }
   // The two bumping circles cover it nose to tail and side to side
   assert.ok(KART_BODY.front + KART_BODY.r >= KART_L / 2 - 0.01 && KART_BODY.rear - KART_BODY.r <= -KART_L / 2 + 0.01 && KART_BODY.r * 2 >= KART_W - 0.01);
+});
+
+test("the seat camera is at his eyes: over his head's joint, under his crown, just ahead of his face", () => {
+  for (const id of PLAYER_KARTS) {
+    const p = newPose();
+    kartPose(p, id);
+    poseSkeleton(sk, p);
+    sk.root.position.set(...driverRoot(id));
+    sk.root.rotation.set(0, Math.PI / 2, 0);
+    sk.root.scale.setScalar(DRIVER_SCALE);
+    sk.root.updateMatrixWorld(true);
+    const head = sk.bones.head.getWorldPosition(new THREE.Vector3());
+    const [ex, ey, ez] = eyeOf(id);
+    assert.ok(ey > head.y + 0.02 && ey < head.y + 0.12, `${id}: eyes ${((ey - head.y) * CM).toFixed(0)} cm over the head's joint`);
+    assert.ok(ex > head.x && ex < head.x + 0.12 && ez === 0, `${id}: just ahead of his face (${((ex - head.x) * CM).toFixed(0)} cm)`);
+  }
 });
