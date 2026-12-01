@@ -479,7 +479,7 @@ What's in:
   (weight shifts, looking round after a while: today's ideas, now from
   mocap).
 
-### Phase 3: jumps, falls and landings (built, for the owner's sign-off)
+### Phase 3: jumps, falls and landings (built, signed off by the owner, 2026-12-01)
 
 What's in:
 
@@ -552,7 +552,7 @@ What's in:
   the run without a stop.
 - Camera: a small shake on hard landings (not under reduced motion).
 
-### Phase 4: armed movement and peeking (built, for the owner's sign-off)
+### Phase 4: armed movement and peeking (built, signed off by the owner, 2026-12-01)
 
 What's in:
 
