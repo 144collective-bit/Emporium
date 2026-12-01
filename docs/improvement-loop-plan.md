@@ -869,3 +869,9 @@ session.)
   once nothing further can be nearer. The same answers (214,280 points round the lake, a coarse grid 600 m out
   and points on and a hair either side of every shore point and edge's middle all hashed identical), 8.5 to 2.6 s
   over them. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street plan's own `distToStreet()` / `pointAt()` and the wardrobe.
+- 2026-12-01, night 10 pass 6 (03:07): the start-up card, Sunridge's verge. The next of the street helpers' callers
+  in the profile (about 0.09 s): the gravel off the verge outside Sunridge's wall steps out 5 cm at a time while the
+  land is open, measuring every Sunridge street and the fringe's path at each step. sunridge3d.ts now tries each
+  one's box first (padded past how near counts: a point outside it is further, so not measured). The same answers
+  (173,826 points out from every wall run, 0 differ), the test 2.3 to 1.3 s over them. CHECKS. Next: the street
+  plan's own `distToStreet()` / `pointAt()` callers and the wardrobe.

@@ -252,6 +252,11 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   // The strip of slab outside the wall in gravel, the gravel spilling off it at ground level in a wandering line, and
   // clumps of boulders and low shrubs along it at no even spacing; only where the land outside is open (clear of the
   // streets, the sidewalks and the fringe's path)
+  // (each street's and the path's box, padded past how near counts: a point outside one is further, so it isn't
+  // measured; the same answers, asked at every step out along every run)
+  const inR = (r: Rect, p: Pt) => p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3];
+  const streetBox = SUN_STREETS.map((st) => rectOf(st.pts, st.half + WALK_W + 0.3 + 0.01));
+  const pathBox = rectOf(FRINGE_PATH, PATH_W / 2 + 0.25 + 0.01);
   for (const [bi, blk] of SUN_BLOCKS.entries())
     for (const [ri, run] of blk.runs.entries()) {
       if (run.street) continue;
@@ -262,7 +267,10 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
         const [nx, nz] = [r[0] - line[i][0], r[1] - line[i][1]];
         return inside(blk.poly, [line[i][0] + nx * 0.3, line[i][1] + nz * 0.3]) ? [-nx, -nz] : [nx, nz];
       };
-      const open = (p: Pt) => !onSlab(PLAN, p) && distTo(FRINGE_PATH, p) > PATH_W / 2 + 0.25 && !SUN_STREETS.some((st) => distTo(st.pts, p, !!st.loop) < st.half + WALK_W + 0.3);
+      const open = (p: Pt) =>
+        !onSlab(PLAN, p) &&
+        (!inR(pathBox, p) || distTo(FRINGE_PATH, p) > PATH_W / 2 + 0.25) &&
+        !SUN_STREETS.some((st, k) => inR(streetBox[k], p) && distTo(st.pts, p, !!st.loop) < st.half + WALK_W + 0.3);
       let cum = 0;
       const spill = line.map((p, i) => {
         if (i) cum += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]);
