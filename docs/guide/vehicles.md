@@ -160,7 +160,9 @@ keep it up to date when what it describes changes.
   (`TIERS`). Phase 9 (karts, the hire boat and aircraft) is built: the karts' numbers and their driver are
   `kartframe.ts` (DOM-free, tested in `tests/kartframe.test.ts`: `KART_SHAPES`, `kartPose()`: his feet on the
   pedals through `reachLeg()` from the leg's own hip joint, his hands on the wheel's grips), drawn by karts.ts (a
-  bent tube frame, side pods, a finned engine and its exhaust, treaded tyres on spoked rims); the hire boat
+  bent tube frame, side pods, a finned engine and its exhaust, treaded tyres on spoked rims; at a real kart's size
+  since `docs/vehicles-more-plan.md` Phase 2: about 1.8 m long, small wheels, the seat a hand off the ground, the
+  engine beside it); the hire boat
   (`hireBoat()`: a V hull, a foredeck, the console, the helm turning with the rudder) throws spray and a wake at
   the Kelvin angle (boat-sim.ts `sprayOf()`, `wakeShape()`); the aircraft's moving parts are `airframe.ts`
   (DOM-free, tested in `tests/airframe.test.ts`: `PANELS`, the control surfaces cut out of their trailing edges

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DRIVER_SCALE, KART_SHAPES, SEAT_X, driverRoot, gripOf, kartPose, pedalsOf, seatOf, wheelOf } from '../src/scripts/city3d/kartframe';
-import { PLAYER_KARTS } from '../src/scripts/city3d/mykart';
+import { KART_SIZE, PLAYER_KARTS } from '../src/scripts/city3d/mykart';
+import { KART_BODY, KART_L, KART_W } from '../src/scripts/city3d/kartpark';
 import { ANKLE_H, HIP_HEIGHT, makeSkeleton, newPose, poseSkeleton } from '../src/scripts/city3d/skeleton';
 
 const CM = 180;
@@ -59,4 +60,27 @@ test('his feet rest on the pedals, tucked under the nose; the wheel sits ahead o
     assert.ok(wx > sx + 0.25 && wx < s.axles[1], `${id}: the wheel ahead of the seat, behind the front axle`);
     assert.ok(wy > sy + 0.15, `${id}: the wheel over his knees`);
   }
+});
+
+test('real-size karts (docs/vehicles-more-plan.md Phase 2): a kart about 1.8 m long, the wheels small, the seat low, inside its footprint', () => {
+  const M = 1 / 1.8;
+  assert.ok(Math.abs(KART_L - 1.8 * M) < 0.05 && Math.abs(KART_W - 1.45 * M) < 0.05, 'about 1.8 m by 1.45');
+  assert.equal(KART_SIZE.L, KART_L);
+  assert.equal(KART_SIZE.W, KART_W);
+  for (const id of PLAYER_KARTS) {
+    const s = KART_SHAPES[id];
+    const base = s.axles[1] - s.axles[0];
+    assert.ok(base > 0.95 * M && base < 1.1 * M, `${id}: a real wheelbase (${(base * 180).toFixed(0)} cm)`);
+    assert.ok(Math.abs(base - KART_SIZE.wheelbase) < 0.04, `${id}: the street kart's wheelbase`);
+    // Back wheels 22-36 cm across (the Zip a cadet kart's), the front smaller and narrower
+    assert.ok(s.r * 2 > 0.22 * M && s.r * 2 < 0.37 * M, `${id}: back wheels ${(s.r * 360).toFixed(0)} cm across`);
+    assert.ok(s.fr < s.r && s.ftw < s.tw, `${id}: smaller front wheels`);
+    assert.ok(s.seat < 0.2 * M, `${id}: the seat a hand off the ground`);
+    // Inside the footprint the bumping and the barriers' clearances use (kartpark.ts)
+    assert.ok(s.track + s.tw / 2 + 0.01 <= KART_W / 2 && s.pod.z + 0.03 <= KART_W / 2, `${id}: inside its width`);
+    assert.ok(s.axles[1] + s.nose + (s.bullbar ? 0.045 : 0) <= KART_L / 2 + 0.01, `${id}: the nose inside its length`);
+    assert.ok(s.axles[0] - s.r - 0.075 >= -KART_L / 2 - 0.01, `${id}: the bumper inside its length`);
+  }
+  // The two bumping circles cover it nose to tail and side to side
+  assert.ok(KART_BODY.front + KART_BODY.r >= KART_L / 2 - 0.01 && KART_BODY.rear - KART_BODY.r <= -KART_L / 2 + 0.01 && KART_BODY.r * 2 >= KART_W - 0.01);
 });

@@ -24,37 +24,47 @@ export const DRIVER_SCALE = FIGURE_SCALE;
 
 type V2 = [number, number];
 export interface KartShape {
-  /** Wheel radius and tyre width; rear and front axle (x); the wheels' half track (z) */
+  /** The back wheels' radius and tyre width, and the front's (smaller and narrower, as a real kart's) */
   r: number;
   tw: number;
+  fr: number;
+  ftw: number;
+  /** Rear and front axle (x); the wheels' half track (z), back and front */
   axles: V2;
   track: number;
+  ftrack: number;
   /** The floor pan's underside, and the seat cushion's top */
   floor: number;
   seat: number;
   /** The side pods: x range, height and how far out they reach (z) */
   pod: { x0: number; x1: number; h: number; z: number };
-  /** The engine block (w, h, d) and whether it carries a big air filter */
+  /** The engine beside the seat on the right (its length along the kart, height, width) and whether it carries a big air filter */
   engine: [number, number, number];
   filter?: boolean;
   /** What's behind the seat */
   rear: 'wing' | 'hoop' | 'fin';
   armour?: boolean;
   bullbar?: boolean;
-  /** How long the nose is */
+  /** How far the nose reaches past the front axle */
   nose: number;
 }
+/**
+ * Real karts' sizes (docs/vehicles-more-plan.md Phase 2; a tile is 1.8 m): about 1.8 m long and 1.4 wide, a wheelbase of about
+ * 1.05 m, back wheels 28 cm across on 18 cm tyres and the front 25 cm on 12, the seat a hand off the ground and the
+ * engine beside it on the right. Each model keeps its own character within that: the Big Wheel sits higher on bigger
+ * tyres with a bigger motor, the Zip is the smallest and lowest, the Tank wears its plates and bull bar.
+ */
 export const KART_SHAPES: Record<KartId, KartShape> = {
-  rocket: { r: 0.14, tw: 0.15, axles: [-0.4, 0.42], track: 0.4, floor: 0.07, seat: 0.24, pod: { x0: -0.28, x1: 0.22, h: 0.15, z: 0.36 }, engine: [0.22, 0.2, 0.26], rear: 'wing', nose: 0.3 },
-  bigwheel: { r: 0.19, tw: 0.21, axles: [-0.38, 0.4], track: 0.37, floor: 0.11, seat: 0.3, pod: { x0: -0.26, x1: 0.2, h: 0.16, z: 0.3 }, engine: [0.28, 0.26, 0.3], filter: true, rear: 'hoop', nose: 0.26 },
-  zip: { r: 0.11, tw: 0.12, axles: [-0.38, 0.4], track: 0.4, floor: 0.05, seat: 0.19, pod: { x0: -0.26, x1: 0.24, h: 0.1, z: 0.34 }, engine: [0.18, 0.16, 0.22], rear: 'fin', nose: 0.34 },
-  tank: { r: 0.15, tw: 0.17, axles: [-0.4, 0.4], track: 0.39, floor: 0.08, seat: 0.25, pod: { x0: -0.3, x1: 0.22, h: 0.18, z: 0.34 }, engine: [0.24, 0.22, 0.28], rear: 'hoop', armour: true, bullbar: true, nose: 0.28 },
+  rocket: { r: 0.078, tw: 0.1, fr: 0.07, ftw: 0.066, axles: [-0.3, 0.28], track: 0.33, ftrack: 0.3, floor: 0.02, seat: 0.075, pod: { x0: -0.2, x1: 0.18, h: 0.085, z: 0.37 }, engine: [0.15, 0.15, 0.11], rear: 'wing', nose: 0.2 },
+  bigwheel: { r: 0.1, tw: 0.13, fr: 0.09, ftw: 0.09, axles: [-0.3, 0.28], track: 0.33, ftrack: 0.3, floor: 0.04, seat: 0.1, pod: { x0: -0.18, x1: 0.16, h: 0.1, z: 0.36 }, engine: [0.18, 0.19, 0.13], filter: true, rear: 'hoop', nose: 0.18 },
+  zip: { r: 0.066, tw: 0.085, fr: 0.058, ftw: 0.056, axles: [-0.28, 0.27], track: 0.31, ftrack: 0.28, floor: 0.015, seat: 0.062, pod: { x0: -0.18, x1: 0.17, h: 0.07, z: 0.35 }, engine: [0.13, 0.13, 0.1], rear: 'fin', nose: 0.21 },
+  tank: { r: 0.085, tw: 0.11, fr: 0.078, ftw: 0.076, axles: [-0.3, 0.28], track: 0.33, ftrack: 0.3, floor: 0.025, seat: 0.082, pod: { x0: -0.2, x1: 0.18, h: 0.11, z: 0.37 }, engine: [0.16, 0.16, 0.12], rear: 'hoop', armour: true, bullbar: true, nose: 0.17 },
 };
 
 /** His size against the 0.85 the wheel and pedals were first placed for (docs/scale-plan.md): they come in with it */
 const K = DRIVER_SCALE / 0.85;
-/** The seat's x (every model's), and how far the wheel's grips are from its middle */
-export const SEAT_X = -0.1;
+/** The seat's x (every model's: just ahead of the back axle, as a real kart's), and how far the wheel's grips are from its middle */
+export const SEAT_X = -0.16;
 export const WHEEL_R = 0.095 * K;
 /** The steering wheel's tilt back from upright (radians) */
 export const WHEEL_TILT = 0.55;
@@ -63,14 +73,14 @@ export const WHEEL_TILT = 0.55;
 export const seatOf = (id: KartId): [number, number, number] => [SEAT_X, KART_SHAPES[id].seat, 0];
 /** The steering wheel's middle: close in, so his elbows bend */
 export const wheelOf = (id: KartId): [number, number, number] => [SEAT_X + 0.34 * K, KART_SHAPES[id].seat + 0.22 * K, 0];
-/** The pedals (the brake on his left, the throttle on his right), under the nose: their faces, where his feet rest */
+/** The pedals (the brake on his left, the throttle on his right), in the footwell behind the front axle: their faces, where his feet rest */
 export function pedalsOf(id: KartId): [number, number, number][] {
   const s = KART_SHAPES[id];
-  const x = SEAT_X + (s.axles[1] - 0.08 - SEAT_X) * K;
-  const y = s.floor + 0.06;
+  const x = SEAT_X + 0.44 * K;
+  const y = s.floor + 0.045;
   return [
-    [x, y, -0.08 * K],
-    [x, y, 0.08 * K],
+    [x, y, -0.07 * K],
+    [x, y, 0.07 * K],
   ];
 }
 /** A grip on the wheel: 3 o'clock (`side` +1, the kart's right) or 9, turned with the wheel `turn` radians */

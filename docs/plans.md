@@ -20,7 +20,7 @@ written down: if the owner says so, mark the plan and move its row.
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
 | [brutalist-plan](brutalist-plan.md) | Phases 1–7 done; 8 (the rooftop hangout) and 9 (measured and checked) to do |
 | [flats-plan](flats-plan.md) | Phases 1–6 built by the loop (6a and 6b last, 2026-11-28) |
-| [vehicles-more-plan](vehicles-more-plan.md) | Phase 1 (the karts, the hire boat and the aircraft: no outlines, the karts' and the boat's missing parts) built 2026-12-01 |
+| [vehicles-more-plan](vehicles-more-plan.md) | Phase 1 (the karts, the hire boat and the aircraft: no outlines, the karts' and the boat's missing parts) built 2026-12-01; Phase 2 (real-size karts) built 2026-12-01 |
 | [bikes-plan](bikes-plan.md) | Phase 1 (the three bikes in real proportion, sculpted, every part drawn, no outlines) built 2026-12-01, the owner's review to come |
 | [workshop-plan](workshop-plan.md) | Phase 1 (Degen's workshop larger, walked into, the car on its lift, the camera by part) live 2026-11-30; Phase 2 (the lift rises, the city garage's views by part) built 2026-12-01, the owner's review to come |
 
