@@ -1096,6 +1096,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     el.score.hidden = true;
     card.hidden = false;
     phase = 'card';
+    hud.classList.add('is-card');
     pinTag.hidden = landTag.hidden = true;
     if (over) sfx('finish');
     // (the pad's A on the first button)
@@ -1203,6 +1204,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     // (the fly-over and the hole's preview keep the screen clear: golf.css)
     hud.classList.toggle('is-tour', phase === 'tour');
     hud.classList.toggle('is-look', phase === 'look');
+    hud.classList.toggle('is-card', phase === 'card');
     const k = 1 - Math.exp(-6 * dt);
     if (phase === 'aim' || phase === 'meter') {
       // A / D or the arrows turn the aim (not once the swing's on): a nudge at first, faster held

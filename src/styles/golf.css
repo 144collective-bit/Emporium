@@ -1309,3 +1309,21 @@
     display: none;
   }
 }
+/* The hole's card a set width (centred from the middle, it'd shrink to half the screen), the HUD's bottom and touch's
+   bar and the controls card out of the way while it or the menu is up */
+.golf-card {
+  width: min(440px, calc(100% - 24px));
+}
+.golf-card .golf-card-map,
+.golf-card .golf-sc {
+  width: 100%;
+  max-width: 340px;
+}
+.golf-hud.is-card .golf-bottom,
+.golf-hud.is-card .golf-touch,
+.golf-hud.is-card .golf-pull {
+  visibility: hidden;
+}
+.city.is-golfing:has(.golf-menu:not([hidden]), .golf-card:not([hidden])) .ctrl-card {
+  display: none;
+}
