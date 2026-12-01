@@ -52,7 +52,7 @@ Keep this file up to date.
 | Game | Time (Live, Day, Sunset, Night), Sky (Auto, Clear, Rain), Labels, Credits, Reset all |
 | Graphics | Quality (Auto, Low, Medium, High), Shadows, Bloom, Resolution (50-100%), Frame rate (Auto, 60, 30) |
 | Camera | Field of view (45-80°, 52 as before), Camera shake, Vehicle view (Near, Far, First), Fly speed (Slow, Normal, Fast), Look speed, Invert look, On foot view (walking only) |
-| Controls | Hold or toggle (Sprint, Aim, Crouch, Ring block, Guard), Aim when firing, Controls card (walking), Keys (`‹ Mode ›`) |
+| Controls | Hold or toggle (Sprint, Aim, Crouch, Ring block, Guard), Aim when firing, Invert flying (a plane's stick forward climbs; off by default, the owner's call, 2026-12-01), Controls card (walking), Keys (`‹ Mode ›`) |
 | Touch | Size, Opacity, Left-handed, Arrange buttons |
 | Sound | Sound (Off, On: never on by itself), Volume |
 
@@ -128,4 +128,4 @@ budget to 772 for it, on purpose (2026-11-21); the same day main's raise to
 
 ## Status
 
-Built in one go (the owner's pick), waiting on the owner's sign-off.
+Built in one go (the owner's pick); signed off by the owner (2026-12-01).

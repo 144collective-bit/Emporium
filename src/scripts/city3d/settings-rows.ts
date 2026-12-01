@@ -75,6 +75,7 @@ export const ROWS: readonly Row[] = [
 
   ...HOLD_JOBS.map((j, i): Row => ({ id: `hold:${j}`, tab: 'controls', label: HOLD_LABELS[j], group: i ? undefined : 'Hold or toggle', opts: HOLD_OPTS })),
   { id: 'autoAds', tab: 'controls', label: 'Aim when firing', group: 'Shooting', opts: [{ v: 'off', label: 'Off' }, { v: 'touch', label: 'Touch' }, { v: 'always', label: 'Always' }], hint: 'Steadier shots' },
+  { id: 'invertFly', tab: 'controls', label: 'Invert flying', group: 'Flying', opts: ON_OFF, hint: 'Forward climbs' },
 
   { id: 'touch.size', tab: 'touch', label: 'Size', opts: [{ v: 'small', label: 'Small' }, { v: 'medium', label: 'Medium' }, { v: 'large', label: 'Large' }] },
   { id: 'touch.alpha', tab: 'touch', label: 'Opacity', min: ALPHA_MIN, max: 1, step: 0.05, unit: '%', scale: 100 },

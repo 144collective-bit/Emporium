@@ -50,6 +50,8 @@ export interface Settings {
   invert: boolean;
   /* Controls */
   autoAds: AutoAds;
+  /** Flying: a plane's stick forward (W, a stick pushed up) climbs instead of diving (flight-sim.ts `flyInput()`) */
+  invertFly: boolean;
   holds: Holds;
   /* Touch */
   touch: TouchPrefs;
@@ -78,6 +80,7 @@ export const DEFAULTS: Readonly<Settings> = {
   sens: 1,
   invert: false,
   autoAds: 'off',
+  invertFly: false,
   holds: {},
   touch: DEFAULT_TOUCH,
   volume: 100,
@@ -124,6 +127,7 @@ export function cleanSettings(raw: unknown, legacy: { labels?: unknown; walk?: u
     sens: Number(num(from('sens'), 0.3, 2.5, DEFAULTS.sens).toFixed(2)),
     invert: bool(from('invert'), DEFAULTS.invert),
     autoAds: pick(from('autoAds'), ADS, DEFAULTS.autoAds),
+    invertFly: bool(o.invertFly, DEFAULTS.invertFly),
     holds: cleanHolds(from('holds')),
     touch: cleanTouch(from('touch')),
     volume: Math.round(num(o.volume, 0, 100, DEFAULTS.volume)),

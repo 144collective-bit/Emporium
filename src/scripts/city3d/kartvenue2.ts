@@ -141,11 +141,11 @@ export const VENUE2_SOLIDS: Box2[] = [
   box(PARTS_SHELF2, 2.2),
   ...RACKS2.map((r) => box(r, 2.4)),
   box({ u0: FITTER2.u - 0.5, v0: FITTER2.v - 0.5, u1: FITTER2.u + 0.5, v1: FITTER2.v + 0.5 }, 1.3),
-  ...STANDS2.map((s) => box({ u0: s.u - 0.75, v0: s.v - 0.75, u1: s.u + 0.75, v1: s.v + 0.75 }, 1)),
+  ...STANDS2.map((s) => box({ u0: s.u - 0.55, v0: s.v - 0.55, u1: s.u + 0.55, v1: s.v + 0.55 }, 0.7)),
   ...STACKS2.map((s) => box({ u0: s.u - TYRE2.r, v0: s.v - TYRE2.r, u1: s.u + TYRE2.r, v1: s.v + TYRE2.r }, s.n * TYRE2.h)),
   // 4b: the canopy's posts, the hire karts, the cabin's walls (its doorway open), the desk, the benches, the helmet rack
   ...CANOPY_POSTS2.map(([u, v]) => box({ u0: u - 0.12, v0: v - 0.12, u1: u + 0.12, v1: v + 0.12 }, HIRE_CANOPY2.h)),
-  ...HIRE_KARTS2.map((k) => box({ u0: k.u - 0.45, v0: k.v - 0.7, u1: k.u + 0.45, v1: k.v + 0.7 }, 0.7)),
+  ...HIRE_KARTS2.map((k) => box({ u0: k.u - 0.45, v0: k.v - 0.57, u1: k.u + 0.45, v1: k.v + 0.57 }, 0.5)),
   box({ u0: CABIN2.u0, v0: CABIN2.v1 - WALL, u1: CABIN2.u1, v1: CABIN2.v1 }, CABIN2.h),
   box({ u0: CABIN2.u0, v0: CABIN2.v0, u1: CABIN2.u0 + WALL, v1: CABIN2.v1 }, CABIN2.h),
   box({ u0: CABIN2.u1 - WALL, v0: CABIN2.v0, u1: CABIN2.u1, v1: CABIN2.v1 }, CABIN2.h),

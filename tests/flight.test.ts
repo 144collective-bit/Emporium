@@ -13,6 +13,7 @@ import {
   TUNES,
   canLeave,
   floorAt,
+  flyInput,
   hullAt,
   newFlight,
   type FlyInput,
@@ -205,6 +206,21 @@ test('there is height to be had: every aircraft climbs well over the city, up to
     fly(s, id, (st) => ({ throttle: TUNES[id].kind === 'heli' ? 0 : 1, turn: 0, climb: st.ground && TUNES[id].kind === 'plane' && st.speed < TUNES[id].rotate ? 0 : 1 }), 45, OPEN, undefined, HUGE);
     assert.ok(s.y > CEILING - 10, `${id} only got to ${s.y.toFixed(0)} in 45 s`);
   }
+});
+
+test('the controls are laid out as WASD, and Invert flying turns a plane\'s stick round (only a plane\'s)', () => {
+  // A plane: the stick forward (W) dives, back (S) climbs; the lever (Shift / C) is the throttle
+  assert.deepEqual(flyInput('plane', 1, 0, 0), { throttle: 0, turn: 0, climb: -1 });
+  assert.deepEqual(flyInput('plane', -1, 1, 0.5), { throttle: 1, turn: 0.5, climb: 1 });
+  // Inverted: the stick forward climbs, the lever and the turn as they were
+  assert.deepEqual(flyInput('plane', 1, -1, -1, true), { throttle: -1, turn: -1, climb: 1 });
+  assert.deepEqual(flyInput('plane', -1, 0, 0, true), { throttle: 0, turn: 0, climb: -1 });
+  // The helicopter: the stick ahead and back, the lever up and down, inverted or not
+  for (const inv of [false, true]) assert.deepEqual(flyInput('heli', 1, -1, 0.3, inv), { throttle: 1, turn: 0.3, climb: -1 });
+  // And it flies that way: inverted, holding the stick forward, a plane climbs
+  const s = aloft('prop', 0, 0, 30, 0, 0.7);
+  fly(s, 'prop', flyInput('plane', 1, 0, 0, true), 3);
+  assert.ok(s.y > 32, `it went to ${s.y.toFixed(1)}`);
 });
 
 test('they level themselves: the bank and the nose come back when the stick is let go', () => {

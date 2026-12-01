@@ -6,7 +6,7 @@ tall, and the crowd at 0.66 (`PERSON_SCALE` in life.ts), about 0.86 tiles,
 so he stands about 29% taller than everyone else. The fix: **everyone at
 0.66**, the crowd's size (the owner's pick).
 
-**Built** (2026-11-10), waiting on the owner's sign-off. Along with it, the
+**Built** (2026-11-10), signed off by the owner (2026-12-01). Along with it, the
 owner's other call: bumping into things no longer slows or throws him
 (contact.ts is looks only: no hitch, no stagger).
 
@@ -165,7 +165,7 @@ him), karts, boats and aircraft stay as they are.
 - 0.88 (a hatch's roof just under his head).
 - Everything at the one size: the buses, trucks and the rig too.
 
-### Built (2026-11-10), waiting on the owner's sign-off
+### Built (2026-11-10), signed off by the owner (2026-12-01)
 
 - **Phase 1, the bodies:** carspec.ts's `CAR_SCALE` 0.88; the models as
   written are `DRAWN` (`DRAWN_TRAILER`, `DRAWN_FIFTH_WHEEL`), and `CARS`
