@@ -881,5 +881,6 @@ session.)
   ask, and the straps' torso test (`inside()` in `makeTorso()`, 22 halvings a point) made a new array each time.
   Each list of sections now keeps its sorted copy (`SORTED`, sorted again if the list grows) and the torso test
   works its section out in place. Every outfit's geometry at every detail level (3,725 geometries) hashed
-  identical; the wardrobe's build 4.3 to 3.7 s in Node. CHECKS. Next: Sunridge's inside test (0.3 s) and the street
+  identical; the wardrobe's build 4.3 to 3.7 s in Node. Lint, typecheck, `npm test` and `test:wide` 2490 of 2490,
+  bootJs 769.7 KB. Merged. Next: Sunridge's inside test (0.3 s) and the street
   plan's faces (about 0.6 s).
