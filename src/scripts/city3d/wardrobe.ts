@@ -606,8 +606,13 @@ const mirror = (pts: [number, number][]) => pts.map(([x, y]) => [-x, y] as [numb
 const grow = (secs: Sec[], k: number, dz = 0): Sec[] => secs.map(([y, hw, hd, z = 0]) => [y, hw * k, hd * k, z + dz]);
 /** A loft's cross-section at height y, between its sections */
 function secAt(secs: Sec[], y: number): Sec {
-  return secAtSorted(sorted(secs), y);
+  // (each shape's sections sorted once, not at every ask: sorted again if the list has grown since)
+  let ss = SORTED.get(secs);
+  if (!ss || ss.length !== secs.length) SORTED.set(secs, (ss = sorted(secs)));
+  return secAtSorted(ss, y);
 }
+/** Each list of sections sorted up y, for `secAt()` */
+const SORTED = new WeakMap<Sec[], Sec[]>();
 /** `secAt()` for sections already sorted up y (asked many times over one shape: no sort each time) */
 function secAtSorted(ss: Sec[], y: number): Sec {
   let i = 0;
@@ -4608,12 +4613,25 @@ export function items(q: Detail, hero = false): Item[] {
     const shells = t.shells.map(([secs, k]) => [sorted(secs), k] as const);
     const mainSorted = sorted(main);
     const lo = mainSorted[0][0];
-    const inside = (x: number, y: number, z: number) =>
-      shells.some(([ss, k]) => {
-        if (y < ss[0][0] || y > ss[ss.length - 1][0]) return false;
-        const [, hw, hd, zc = 0] = secAtSorted(ss, y);
-        return Math.abs(x / hw) ** k + Math.abs((z - zc) / hd) ** k < 1;
-      });
+    // (`secAtSorted()`'s section worked out in place: the straps ask it 22 times a point, and a new array each time
+    // was most of their cost; the same numbers)
+    const inside = (x: number, y: number, z: number) => {
+      for (const [ss, k] of shells) {
+        if (y < ss[0][0] || y > ss[ss.length - 1][0]) continue;
+        let i = 0;
+        while (i < ss.length - 2 && y > ss[i + 1][0]) i++;
+        const a = ss[i];
+        const b = ss[i + 1];
+        const f = THREE.MathUtils.clamp((y - a[0]) / (b[0] - a[0] || 1), 0, 1);
+        const za = a[3] ?? 0;
+        const zb = b[3] ?? 0;
+        const hw = a[1] + (b[1] - a[1]) * f;
+        const hd = a[2] + (b[2] - a[2]) * f;
+        const zc = za + (zb - za) * f;
+        if (Math.abs(x / hw) ** k + Math.abs((z - zc) / hd) ** k < 1) return true;
+      }
+      return false;
+    };
     const mid = (y: number) => secAtSorted(mainSorted, Math.max(lo, y))[3] ?? 0;
     const tops = new Map<number, number>();
     const topAt = (x: number) => {
