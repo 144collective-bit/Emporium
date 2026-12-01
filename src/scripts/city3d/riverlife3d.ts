@@ -32,7 +32,7 @@
  * it's hidden while you're out in it (`HIRE_VIEW`).
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, canvasTex, lit, moving, neon, paintMat, siteMat, toon } from './kit';
+import { Batch, FONT_DISPLAY, bare, canvasTex, lit, moving, neon, paintMat, siteMat, toon } from './kit';
 import type { Tick } from './world';
 import { CROWD_VIEW } from './character';
 import { WATER_Y } from './river';
@@ -412,13 +412,34 @@ export function hireBoat() {
   box(b, -0.5, 0.3, -0.42, -0.12, 0.5, 0.42, CUSHION);
   box(b, -0.52, 0.5, -0.42, -0.44, 0.7, 0.42, CUSHION);
   box(b, -0.56, 0.3, -0.44, -0.5, 0.68, 0.44, WHITE);
-  // The outboard on the transom: its rounded cowl with the cyan stripe, the leg, the cavitation plate and the prop
-  box(b, -h - 0.28, 0.3, -0.16, -h + 0.02, 0.62, 0.16, MOTOR);
-  b.add(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(-h - 0.13, 0.62, 0), MOTOR);
-  box(b, -h - 0.29, 0.5, -0.17, -h + 0.03, 0.56, 0.17, CYAN);
-  box(b, -h - 0.2, -0.32, -0.05, -h - 0.08, 0.3, 0.05, MOTOR);
-  box(b, -h - 0.3, -0.12, -0.12, -h - 0.02, -0.1, 0.12, MOTOR);
-  for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.02, 0.14, 0.05).translate(0, 0.07, 0).rotateX((k / 3) * Math.PI * 2).translate(-h - 0.24, -0.26, 0), CHROME);
+  // The outboard on the transom (docs/vehicles-more-plan.md): its cowl sculpted round, rising to the back, a cyan
+  // band round its waist and a vent; the bracket clamped on the transom; the leg narrowing down to the gearcase, its
+  // cavitation plate and the skeg under it; the three-bladed prop on its hub, a cone behind
+  const sculpted = (pts: [number, number][], depth: number, round: number) =>
+    new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: depth - round * 2, bevelEnabled: true, bevelThickness: round, bevelSize: round, bevelOffset: -round, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, -(depth - round * 2) / 2);
+  const ox = -h - 0.02;
+  b.add(sculpted([[ox, 0.36], [ox - 0.04, 0.66], [ox - 0.16, 0.72], [ox - 0.3, 0.68], [ox - 0.34, 0.5], [ox - 0.28, 0.36]], 0.3, 0.06), MOTOR);
+  b.add(sculpted([[ox + 0.004, 0.47], [ox - 0.32, 0.47], [ox - 0.335, 0.53], [ox - 0.01, 0.53]], 0.316, 0.05), CYAN);
+  box(b, ox - 0.24, 0.6, -0.06, ox - 0.12, 0.62, 0.06, INK);
+  box(b, ox - 0.02, 0.28, -0.1, ox + 0.04, 0.42, 0.1, INK);
+  b.add(sculpted([[ox - 0.08, 0.37], [ox - 0.06, -0.05], [ox - 0.1, -0.2], [ox - 0.22, -0.2], [ox - 0.24, -0.05], [ox - 0.22, 0.37]], 0.08, 0.025), MOTOR);
+  b.add(sculpted([[ox - 0.03, -0.1], [ox - 0.3, -0.1], [ox - 0.3, -0.08], [ox - 0.03, -0.08]], 0.26, 0.008), MOTOR);
+  b.add(sculpted([[ox - 0.12, -0.2], [ox - 0.2, -0.2], [ox - 0.18, -0.34], [ox - 0.15, -0.34]], 0.02, 0.004), MOTOR);
+  const px = ox - 0.27;
+  b.add(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 10).rotateZ(Math.PI / 2).translate(px + 0.02, -0.2, 0), MOTOR);
+  b.add(new THREE.ConeGeometry(0.035, 0.06, 10).rotateZ(Math.PI / 2).translate(px - 0.05, -0.2, 0), CHROME);
+  for (let k = 0; k < 3; k++)
+    b.add(new THREE.BoxGeometry(0.012, 0.13, 0.06).rotateY(0.45).translate(0, 0.08, 0).rotateX((k / 3) * Math.PI * 2).translate(px, -0.2, 0), CHROME);
+  // Fenders hung over each side amidships, on their lines from the gunwale
+  for (const side of [-1, 1])
+    for (const fx of [-0.45, 0.15]) {
+      const sx = st.reduce((a, c) => (Math.abs(c.x - fx) < Math.abs(a.x - fx) ? c : a));
+      b.add(new THREE.CapsuleGeometry(0.06, 0.16, 4, 8).translate(fx, sx.sheer - 0.2, side * (sx.w + 0.07)), toon('#e8e4dc'));
+      b.add(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 4).translate(fx, sx.sheer - 0.04, side * (sx.w + 0.06)), INK);
+    }
+  // The all-round white light on its staff at the stern
+  box(b, -h + 0.32, st[1].sheer, -0.015, -h + 0.35, st[1].sheer + 0.55, 0.015, CHROME);
+  box(b, -h + 0.31, st[1].sheer + 0.55, -0.025, -h + 0.36, st[1].sheer + 0.6, 0.025, BULB);
   // A flag at the stern, a light on the bow
   box(b, -h + 0.18, 0.46, 0.38, -h + 0.21, 1.1, 0.41, INK);
   box(b, -h - 0.2, 0.86, 0.39, -h + 0.19, 1.08, 0.4, toon('#1fb5d6'));
@@ -433,6 +454,8 @@ export function hireBoat() {
   const wheel = group(wb);
   wheel.position.copy(wheelAt);
   boat.add(wheel);
+  // (never inked, as the cars and the bikes: kit.ts BARE; the lights stay FX, the driver sat in it later keeps his)
+  bare(boat);
   return { group: boat, seat: new THREE.Vector3(-0.3, 0.5, 0), wheel: wheelAt, helm: wheel };
 }
 /** Its ladder down the quay wall and its board */

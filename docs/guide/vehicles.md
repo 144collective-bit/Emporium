@@ -66,8 +66,10 @@ keep it up to date when what it describes changes.
   fuel flap) are thin grooves in a darker shade of the car's own paint
   (`Parts.groove()`, `GROOVE` for `lay()`: the paint's geometry carries the
   shade per vertex, so every paint material has `vertexColors`), never
-  black strips. Your own bike has none either (`docs/bikes-plan.md`); the
-  karts, the boat and the aircraft keep the city's ink.
+  black strips. Your own bike has none either (`docs/bikes-plan.md`), nor the
+  karts, the hire boat or the aircraft (`docs/vehicles-more-plan.md`): every
+  vehicle you drive, ride, sail or fly is on `BARE`; the people in them keep
+  their ink.
 - **The vehicle upgrade** (the owner's call: more detail and more function
   for every vehicle) is planned in `docs/vehicle-plan.md`: interiors and
   sharper bodywork, doors and suspension that move, getting in and out,

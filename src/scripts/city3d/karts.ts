@@ -23,7 +23,7 @@ import { lampMaterials, carMaterials, merge } from './cars';
 import type { Degen } from './character';
 import { paintAll } from './carparts';
 import { DRIVER_SCALE, KART_SHAPES, SEAT_X, WHEEL_R, WHEEL_TILT, driverRoot, kartPose, pedalsOf, wheelOf } from './kartframe';
-import { FONT_DISPLAY, fx, glowTex, liveTex, mergeMeshes, moving, neon, PAL, toon } from './kit';
+import { bare, FONT_DISPLAY, fx, glowTex, liveTex, mergeMeshes, moving, neon, PAL, toon } from './kit';
 import { KART_L } from './kartpark';
 import type { KartId, KartLook } from './mykart';
 
@@ -38,6 +38,10 @@ const WHEEL = '#16141f';
 const ARMOUR = '#4e5160';
 const PAD = '#3a3848';
 const TAIL = '#ff2b2b';
+const DISC = '#b4b2c0';
+const CALIPER = '#c8322b';
+const TANK = '#e8e4dc';
+const SPROCKET = '#4a4856';
 
 export { DRIVER_SCALE } from './kartframe';
 const SHAPES = KART_SHAPES;
@@ -384,6 +388,30 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
       if (detail > 1) for (const x of [-0.22, 0, 0.22]) add(box(0.03, 0.03, 0.02), CHROME, x, floorY + 0.22, side * (s.pod.z + 0.04));
     }
   }
+  // (docs/vehicles-more-plan.md: the parts a real kart shows) The front uprights each wheel steers on, their arms and
+  // the tie rods in to the steering column's foot; the fuel tank between his legs ahead of the seat; the seat's stays
+  // back to the axle's bearings; the brake disc on the rear axle with its caliper, the sprocket on the left with the
+  // chain up to the engine
+  if (detail > 0) {
+    for (const side of [-1, 1]) {
+      const kz = side * (s.track - s.tw / 2 - 0.035);
+      add(tube(0.016, s.r + 0.05), FRAME, fa - 0.01, (f + s.r + 0.05) / 2 + 0.02, kz, side * 0.18);
+      add(box(0.07, 0.016, 0.02), FRAME, fa - 0.05, s.r - 0.01, kz - side * 0.015);
+      const from = new THREE.Vector3(fa - 0.07, s.r - 0.01, kz - side * 0.02);
+      const to = new THREE.Vector3(fa - 0.07, f + 0.04, side * 0.02);
+      const tr = tube(0.008, from.distanceTo(to), 5);
+      tr.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()));
+      add(tr, CHROME, (from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+      add(tube(0.012, 0.3, 5), FRAME, seatX - 0.17, s.seat + 0.02, side * 0.12, Math.PI / 2 + side * 0.9, 0, 0.35);
+    }
+    const tx = SEAT_X + 0.25 * DRIVER_SCALE / 0.85;
+    add(new THREE.CapsuleGeometry(0.045, 0.08, 4, 8).rotateZ(Math.PI / 2), TANK, tx, floorY + 0.07, 0);
+    add(tube(0.018, 0.02, 8), FRAME, tx + 0.02, floorY + 0.125, 0);
+    add(tube(s.r * 0.72, 0.01, 18), DISC, ra, s.r, 0.12, Math.PI / 2);
+    add(tube(s.r * 0.4, 0.016, 10), SPROCKET, ra, s.r, 0.12, Math.PI / 2);
+    add(box(0.07, 0.05, 0.035), CALIPER, ra + s.r * 0.45, s.r + s.r * 0.5, 0.12);
+    add(box(Math.abs(engX - ra) + 0.02, 0.012, 0.01), '#6b6977', (engX + ra) / 2, (floorY + 0.06 + s.r + s.r * 0.6) / 2, -0.155, 0, 0, Math.atan2(s.r + s.r * 0.6 - floorY - 0.06, ra - engX));
+  }
   // Mudguards over the rear wheels (the paint)
   if (detail > 0) for (const side of [-1, 1]) add(box(s.r * 1.6, 0.025, s.tw + 0.04), paint, ra, s.r * 2 + 0.04, side * s.track, side * 0.1);
   // The rear light (your own kart on the street: its own mesh, swapped for the brake and reversing lenses, `lights()`;
@@ -400,6 +428,8 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
   for (const g of temp) g.dispose();
   group.add(body);
   if (lamps) group.add(fx(light));
+  // (never inked, as the cars and the bikes: the owner's call, kit.ts BARE; the driver sat in it later keeps his)
+  bare(body);
 
   // The steering wheel, on an axle tilted back towards the driver: its rim, three spokes and the hub
   const axis = new THREE.Vector3(Math.cos(WHEEL_TILT), -Math.sin(WHEEL_TILT), 0).normalize();
@@ -458,6 +488,9 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
   let glowOn = false;
   let glowWanted = false;
 
+  // (the wheels, the steering wheel and the number too)
+  bare(group);
+
   /* ---------- The driver ---------- */
 
   const seatAt = new THREE.Vector3(seatX, seatTop, 0);
@@ -508,7 +541,7 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
         const on = (g: THREE.BufferGeometry, x: number, y: number) => {
           const m = new THREE.Mesh(g, dc);
           m.position.set(x, floorY + y, z);
-          dressGroup.add(m);
+          dressGroup.add(bare(m));
         };
         const len = x1 - x0 - 0.12;
         const mid = (x0 + x1) / 2 - 0.02;
@@ -532,7 +565,7 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
           // (flat, both sides drawn: the same shape faces out on either pod, the tongues licking back)
           const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 4), flameDecal(look.decalColour));
           m.position.set(x1 - 0.04, floorY + h * 0.22, z);
-          dressGroup.add(m);
+          dressGroup.add(bare(m));
         }
       }
       // The rims' caps (their face, the rim's colour) and the tyres' sidewall stripes
@@ -541,11 +574,11 @@ export function createKart(id: KartId, paint: string, opts: { detail?: 0 | 1 | 2
       for (const w of wheels) {
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(s.r * 0.42, s.r * 0.42, 0.006, 14).rotateX(Math.PI / 2), rim);
         cap.position.z = s.tw / 2 + 0.008;
-        w.mesh.add(cap);
+        w.mesh.add(bare(cap));
         if (stripe) {
           const ring = new THREE.Mesh(new THREE.TorusGeometry(s.r * 0.78, 0.008, 4, 22), stripe);
           ring.position.z = s.tw / 2 + 0.002;
-          w.mesh.add(ring);
+          w.mesh.add(bare(ring));
         }
       }
       // The underglow: a soft pool of the colour under it, shown at night (glow())
