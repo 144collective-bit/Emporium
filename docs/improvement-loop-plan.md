@@ -862,3 +862,10 @@ session.)
   edge, and the ground, turf and driveway ask for the same points again and again. Each lot now keeps the answers
   it has had (`seen` in `lay()`): the yards, walls and solids hashed identical, the yards' build 2.4 to 1.8 s in
   Node. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.3 KB. Merged. Next: the rest of the street plan's callers (Sunridge's lots, about 0.1 s) and westlake.ts.
+- 2026-12-01, night 10 pass 5 (02:07): the start-up card, Westlake's lake. `lakeDist()` and `inLake()` walked all
+  480 points of the shore for every point asked (the park's trees, lamps, paths and ground: about 0.24 s of the
+  profile in `inPoly()` and `distToLine()`). westlake.ts now files the shore by 4 m cell (`SHORE`): the inside test
+  tries only the edges in the point's row, the distance searches cells ring by ring out from the point and stops
+  once nothing further can be nearer. The same answers (214,280 points round the lake, a coarse grid 600 m out
+  and points on and a hair either side of every shore point and edge's middle all hashed identical), 8.5 to 2.6 s
+  over them. Lint, typecheck, `npm test` and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street plan's own `distToStreet()` / `pointAt()` and the wardrobe.
