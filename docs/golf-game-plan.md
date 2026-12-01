@@ -265,3 +265,7 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
 - **More controls**: 1 to 8 pick a club (the driver to the putter); R (the pad's L3, the legend's Reset) aims back at
   the pin with the club for its distance (`recentre()`); Shift held aims finer. keymap.ts `recentre`, the aim's and
   the club's words.
+- Fixed from its pictures: the hole's card a set width and its own rows on a phone (centred from the middle it
+  shrank to half the screen; the shop panel's bottom sheet had rows of its own and the buttons fell outside its
+  frame), the hole's map shorter on a phone's card, the HUD's bottom, touch's bar and the controls card out of the
+  way of the card and the menu. The pictures: `docs/golf-shots/polish/pass4.jpg`.
