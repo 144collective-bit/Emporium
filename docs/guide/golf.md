@@ -186,3 +186,15 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   sound.ts: `golfHit`, `golfPutt`, `golfLand`, `golfTree`, `golfSplash`, `golfCup`; the round's card `finish`); under
   **reduced motion** the camera cuts between shots and only turns to follow the ball. The smoke's `golf` scene plays
   the 1st hole through to its card; `golf-touch` (a phone on its side) plays a shot by a real touch's pull-back.
+  The polish (2026-12-01, three passes; `docs/golf-game-plan.md` "The polish"): the shot read before it's played
+  (golfgame-sim.ts `ShotResult.land`, `strike()`'s `toLand`, `reachTable()`, `REACH_POWERS`, `reachAt()`, `powerFor()`,
+  `swingWord()`, `SWING_WORDS`, `GIMME`); golfgame.ts draws the preview (`readShot()`: the dots, `DOTS`, `DOT_SIZE`,
+  `PUTT_SHOWN`; the ring stood to the camera, `stand()`), the pin's flag (`pinTag`, `paintPin()`, `measurePinTop()`),
+  the ball a few pixels across (`BALL_SIZE`), its shadow and landing ring, the meter's zones from `METER` and
+  `SWING_WORDS`, its fill, pin tick and live distance (`paintMeter()`, a press read between frames, `meterAtMs`), the
+  club's picker (`.golf-clubs`, `.golf-cstep`), the lie's colour and share (`LIE_COLOURS`, `lieName()`), up or down
+  to the pin, the wind's compass and words, the controls' legend (`paintKeys()`), the swing's word and the notes
+  (`pop()` with a tone, `note()`), aim that speeds up held (`AIM_SLOW`), a drag across to aim on touch (`DRAG_AIM`,
+  the pull's `mode`), tap-ins; pass 2: three views on V (`view`, `VIEWS`, `PUTT_VIEWS`), the hole's fly-over (`TOUR`,
+  `tourHole()`, `skipTour()`), the menu over the 1st hole, the scorecard (`scorecard()`, `paintScore()`, C, the pad's
+  View, keymap.ts `scorecard`), a touch screen's buzz (`buzz()`). The HUD restyled in the arcade kit (golf.css).

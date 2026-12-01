@@ -448,7 +448,8 @@
   gap: 12px;
   width: 100%;
   font-size: 13px;
-  text-shadow: 0 1px 3px #000;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000, 0 0 6px #000c;
 }
 .golf-meter-tip {
   color: var(--m-text);
@@ -462,9 +463,10 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 14px;
+  padding: 3px 10px;
+  background: color-mix(in srgb, var(--m-cab) 72%, transparent);
   font-size: 12px;
-  color: var(--m-dim);
-  text-shadow: 0 1px 3px #000;
+  color: #cfcdc5;
 }
 .golf-keys span {
   display: inline-flex;
@@ -537,6 +539,18 @@
   .golf-arrow {
     transition: none;
   }
+}
+/* The HUD's numbers in the plain face, tabular (the pixel face's 5 and 8 read alike at this size) */
+.golf-num,
+.golf-to b,
+.golf-wind b,
+.golf-carry,
+.golf-meter-dist,
+.golf-pin b,
+.golf-hole span:first-of-type {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 /* The controls card (walk.ts) sits low on the right while a round's on, over the course, clear of the HUD's blocks */
 .city.is-golfing .ctrl-card {
@@ -813,5 +827,109 @@
   }
   .golf-bottom {
     gap: 4px;
+  }
+}
+/* The scorecard (pass 2): on a round's cards, and over the course on C; a nine to a row, birdies and better ringed in
+   green, bogeys boxed, worse boxed twice in hot, the hole being played lit */
+.golf-sc {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.golf-sc[hidden] {
+  display: none;
+}
+.golf-sc table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.golf-sc th,
+.golf-sc td {
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--m-edge);
+  text-align: center;
+}
+.golf-sc th {
+  width: 3.4em;
+  color: var(--m-dim);
+  font: 700 10px/1 var(--font-pixel);
+  text-transform: uppercase;
+}
+.golf-sc tr > th:last-child {
+  color: var(--m-text);
+  font: 800 12px/1 var(--font-body);
+}
+.golf-sc-n td {
+  color: var(--m-dim);
+}
+.golf-sc-n td.is-now {
+  background: var(--m-coin);
+  color: var(--m-cab);
+  font-weight: 800;
+}
+.golf-sc-par td {
+  color: var(--m-dim);
+}
+.golf-sc-you td {
+  font-weight: 800;
+}
+.golf-sc i {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-style: normal;
+}
+.golf-sc i.is-birdie,
+.golf-sc i.is-eagle {
+  border: 2px solid var(--m-go);
+  border-radius: 50% !important;
+  color: var(--m-go);
+}
+.golf-sc i.is-eagle {
+  box-shadow: 0 0 0 2px var(--m-cab), 0 0 0 4px var(--m-go);
+}
+.golf-sc i.is-bogey {
+  border: 2px solid var(--m-coin);
+  color: var(--m-coin);
+}
+.golf-sc i.is-double {
+  border: 2px solid var(--m-hot);
+  box-shadow: 0 0 0 2px var(--m-cab), 0 0 0 4px var(--m-hot);
+  color: var(--m-hot);
+}
+/* (over the course: under the hole's block, the width of the screen's middle) */
+.golf-sc-over {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
+  justify-self: center;
+  width: min(520px, 100%);
+  margin: 0;
+  padding: 8px 10px;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 92%, transparent);
+  clip-path: var(--notch-3);
+}
+.golf-hud-left.has-card {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.golf-card .golf-sc {
+  width: min(480px, calc(100vw - 64px));
+}
+@media (max-width: 480px) {
+  .golf-sc-over {
+    grid-row: 3;
+  }
+  .golf-sc {
+    font-size: 11px;
+  }
+  .golf-sc th {
+    width: 2.8em;
   }
 }
