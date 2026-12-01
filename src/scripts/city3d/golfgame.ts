@@ -485,6 +485,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     meterT = 0;
     ball.position.set(b.x, b.y + 0.05, b.z);
     ball.visible = true;
+    // (the last shot's trail gone: a ball played again from the same spot must not look like it's still out there)
+    trail.geometry.setDrawRange(0, 0);
     // (the crowd's golfers off this hole while it's played; the green's slope shown for a putt)
     PLAYING.hole = round!.play.hole;
     if (lieNow() === 'green') paintSlopes(round!.play.hole);

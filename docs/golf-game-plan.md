@@ -235,3 +235,10 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   the cup's view higher and further back; the fly-over and the preview hide the bottom's controls; walk mode's own
   View button hides in a round.
 - keymap.ts: `preview` (P, X, Hole), the touch Swing's words.
+- Fixed from its pictures: the fly-over's and the preview's switch set every frame (the bottom's and touch's controls
+  came back only on a reload before), the landing's tag under its ring (clear of the pin's flag), the hole's block
+  giving way at 320 (its name cut short, never under the wind's), Swing dimmed while it can't act, a big screen's
+  readings a size up (1400 wide and more), the last shot's trail cleared when a shot's readied (a ball out of bounds
+  played again from the tee looked still out there).
+- The pictures: `docs/golf-shots/polish/before.jpg` (the HUD before the polish) and `after-wide.jpg`,
+  `after-phones.jpg` (desktop at 1024, 1280 and 1440, phones at 320 and 375 upright, 768, and on their side).
