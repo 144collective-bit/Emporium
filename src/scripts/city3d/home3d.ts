@@ -4536,12 +4536,16 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
   pool(1.2, 0.6, V(ux0 + 0.012, uf + 0.92, (bed[1] + bed[3]) / 2), toE, POOL_LOUNGE);
   // The coves round the ceilings (docs/den-plan.md Phase 3): a warm wash along the top of each outer wall, over the
   // cornice, the ground floor's and upstairs' (round the stair's well, along the rooms' runs as the cornice goes)
+  // (on the wall's face just in front of the cornice, centred at the ceiling so the ceiling hides its top half: the
+  // wash brightest at the cornice and fading down the wall, as a hidden strip over it would throw)
+  const toW = (g: THREE.BufferGeometry) => g.rotateY(-Math.PI / 2);
   const cove = (wall: 'n' | 's' | 'e' | 'w', a0: number, a1: number, y: number) => {
-    const n = Math.max(1, Math.round((a1 - a0) / 0.3));
+    const n = Math.max(1, Math.round((a1 - a0) / 0.4));
+    const off = 0.032;
     for (let k = 0; k < n; k++) {
       const a = a0 + ((k + 0.5) * (a1 - a0)) / n;
-      const [cx, cz] = wall === 'n' ? [a, ROOM[1] + 0.22] : wall === 's' ? [a, ROOM[3] - 0.22] : wall === 'w' ? [ROOM[0] + 0.22, a] : [ROOM[2] - 0.22, a];
-      pool(0.6, 0.6, V(cx, y, cz), ceil, POOL_COVE);
+      const [cx, cz] = wall === 'n' ? [a, ROOM[1] + off] : wall === 's' ? [a, ROOM[3] - off] : wall === 'w' ? [ROOM[0] + off, a] : [ROOM[2] - off, a];
+      pool(0.8, 0.7, V(cx, y, cz), wall === 'n' ? (g) => g : wall === 's' ? toS : wall === 'w' ? toE : toW, POOL_COVE);
     }
   };
   const [wx0, , , wz1] = STAIR.well;
