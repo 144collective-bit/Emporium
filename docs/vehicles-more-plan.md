@@ -66,6 +66,15 @@ character; they bump at the new size too; merged once green.
   the bump circles cover it), `tests/kartcircuit.test.ts` (five or so
   karts abreast on the 8 m track), the clip and driver tests as before.
 
+## Phase 3: the race camera in close (built 2026-12-01; merged by Claude once every check passed)
+
+The owner's picks: about a fifth closer, near and far both, merged once
+green. views.ts `RACE_NEAR`: 2 back (was 2.5), 0.36 more at top speed (was
+0.45) and 0.32 on a boost (was 0.4), 0.48 over the kart (was 0.6), aimed
+0.36 over the track ahead (was 0.45); the far is still the near times
+`RACE_FAR.scale`, so it comes in by the same share; the countdown's side
+view comes in with them (kart.ts). Tested in `tests/views.test.ts`.
+
 ## Left for the owner
 
 - Whether the aircraft want more (fan blades in the intakes, landing
