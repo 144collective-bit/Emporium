@@ -53,7 +53,7 @@ import { BIKES, BIKE_VOICE, type BikeId, type MyBike } from './mybike';
 import { REST, footDown, stepLean, tuneBike } from './bike-sim';
 import { bodies, stoppers } from './life';
 import { DRIVE, FEEL, VOICE, type MyCar, type PlayerCar, type Voice } from './mycar';
-import { KART_FEEL, type KartId } from './mykart';
+import { KART_FEEL, KART_SIZE, type KartId } from './mykart';
 import { CHASE, chaseDistance, nextView, START_VIEW, type ViewId } from './views';
 import type { Box } from './solids';
 import { LENS } from './lens';
@@ -188,7 +188,7 @@ export function createDrive(d: DriveDeps) {
     if (v.kind === 'bike') return tuneBike(d.stats(v.model as BikeId), v.model as BikeId);
     // A kart: small, quick off the line, a little slower than a race pace on the open road, with a feel of its own (mykart.ts)
     const k = d.kart.stats(v.model as KartId);
-    return tune({ speed: k.speed * 0.8, accel: k.accel, grip: k.grip }, { L: 1.2, W: 0.95, wheelbase: 0.82 }, KART_FEEL);
+    return tune({ speed: k.speed * 0.8, accel: k.accel, grip: k.grip }, KART_SIZE, KART_FEEL);
   }
 
   /** A fresh stopper for a vehicle taken out: about half its length round its middle, once it's tuned (`take()`) */
