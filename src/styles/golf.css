@@ -1333,3 +1333,14 @@
     max-height: 20vh;
   }
 }
+/* (the card's buttons in the results card's own row: placed anywhere else they fall outside its frame) */
+.golf-card .race-result-body {
+  grid-area: body;
+}
+.golf-card .golf-card-take {
+  grid-area: take;
+}
+.golf-card {
+  max-height: calc(100% - var(--head-h) - 16px);
+  overflow-y: auto;
+}
