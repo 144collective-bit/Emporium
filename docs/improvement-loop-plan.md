@@ -884,3 +884,10 @@ session.)
   identical; the wardrobe's build 4.3 to 3.7 s in Node. Lint, typecheck, `npm test` and `test:wide` 2490 of 2490,
   bootJs 769.7 KB. Merged. Next: Sunridge's inside test (0.3 s) and the street
   plan's faces (about 0.6 s).
+- 2026-12-01, night 11 pass 2 (23:07): the start-up card, Sunridge's inside test. A caller profile put most of
+  its 0.29 s in `streetV()` still: each new ask steps out 1 cm at a time, testing the whole block outline at every
+  step. sunyards.ts `alongLine()` now finds where the line crosses the outline's edges and tests the outline only
+  within 3 cm of a crossing or where one lies between steps (between crossings the answer can't change); the steps
+  themselves are unchanged. `streetV()` for every house at 107,030 points along their fronts hashed identical to the
+  old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. CHECKS. Next: the street
+  plan's faces (`inside` and `distTo` in streetfaces.ts, `distToStreet()`, about 0.6 s).
