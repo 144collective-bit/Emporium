@@ -241,14 +241,52 @@ export function streetV(h: House, block: Pt[], u: number): number {
   const [qx, qz] = toWorld(h, u, -1);
   const [dx, dz] = [qx - px, qz - pz];
   const at = (t: number): Pt => [px + dx * t, pz + dz * t];
-  if (inBlock(block, at(0))) {
+  const inAt = alongLine(block, px, pz, dx, dz, (t) => inBlock(block, at(t)));
+  if (inAt(0)) {
     let t = 0;
-    while (t < 4 && inBlock(block, at(t + 0.01))) t += 0.01;
+    while (t < 4 && inAt(t + 0.01)) t += 0.01;
     return -t;
   }
   let t = 0;
-  while (t < 4 && !inBlock(block, at(-t - 0.01))) t += 0.01;
+  while (t < 4 && !inAt(-t - 0.01)) t += 0.01;
   return t + 0.01;
+}
+/**
+ * `test(t)` (in or out of an outline at t along a line) asked only near where the line crosses the outline's edges:
+ * between two crossings the answer can't change, so a step well clear of them gives the last step's answer. The same
+ * answers as asking every step (the outline is tested within 3 cm of any crossing, and wherever a crossing lies
+ * between the last test and this step), a few tests a line instead of hundreds
+ */
+function alongLine(poly: Pt[], px: number, pz: number, dx: number, dz: number, test: (t: number) => boolean) {
+  // (each crossing as a span of t: a point, or the length of an edge lying along the line)
+  const cuts: [number, number][] = [];
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, az] = poly[j];
+    const [ex, ez] = [poly[i][0] - ax, poly[i][1] - az];
+    const den = dx * ez - dz * ex;
+    const [wx, wz] = [ax - px, az - pz];
+    if (Math.abs(den) < 1e-9) {
+      // (an edge along the line: crossings anywhere over it)
+      const el = Math.hypot(ex, ez) || 1;
+      if (Math.abs(wx * ez - wz * ex) / el < 0.05) {
+        const dl = dx * dx + dz * dz || 1;
+        const [t0, t1] = [(wx * dx + wz * dz) / dl, ((wx + ex) * dx + (wz + ez) * dz) / dl];
+        cuts.push([Math.min(t0, t1), Math.max(t0, t1)]);
+      }
+      continue;
+    }
+    const t = (wx * ez - wz * ex) / den;
+    const s = (wx * dz - wz * dx) / den;
+    if (s > -0.01 && s < 1.01) cuts.push([t, t]);
+  }
+  let lastT = NaN;
+  let lastV = false;
+  return (t: number) => {
+    // (clear: every crossing more than 3 cm off, and on the same side of this step as of the last test)
+    const clear = lastT === lastT && cuts.every(([lo, hi]) => (t < lo - 0.03 && lastT < lo) || (t > hi + 0.03 && lastT > hi));
+    if (!clear) [lastT, lastV] = [t, test(t)];
+    return lastV;
+  };
 }
 /** Points along the street edge from u0 to u1 (v at each from `edge`), a step about a fifth of a tile */
 function along(u0: number, u1: number, edge: (u: number) => number): Pt[] {
