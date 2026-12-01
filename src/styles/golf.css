@@ -1344,3 +1344,20 @@
   max-height: calc(100% - var(--head-h) - 16px);
   overflow-y: auto;
 }
+/* (its rows kept on a phone too, where the shop panel turns into a bottom sheet with rows of its own) */
+.golf-card.shop {
+  grid-template-areas:
+    "head"
+    "body"
+    "take";
+}
+@media (max-width: 640px) {
+  .golf-card.shop {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(440px, calc(100% - 24px));
+    transform: translate(-50%, -50%);
+  }
+}
