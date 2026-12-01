@@ -282,7 +282,7 @@ keep it up to date when what it describes changes.
   gantry; the pit lane, its bays and the cones that close it in a race
   (`racing()`); the armco, tyre walls and catch fencing (its mesh in the
   FX layer), marshal posts with their booths and flags, the floodlight
-  towers, the fence; the paddock's tents with karts on stands; the plaza's
+  towers, the fence; the paddock's tents with karts on stands (real-size stand-ins on real stands, kartmock.ts: docs/vehicles-more-plan.md Phase 5); the plaza's
   flags and benches; Kart Road, the loop and the car park with its bays,
   arrows and P sign), and on the main thread the start line, the banner,
   the cones and per course (`setCourse()`, the way round being raced) the
