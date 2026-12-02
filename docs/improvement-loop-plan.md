@@ -957,4 +957,6 @@ session.)
   answered one by one (Westlake's west corner, gate, ring walk and a lamp; two verges no longer gaps; a Trenches block
   corner; Sunridge's wash; a ramp lamp); the metro's crossing pillars past the wider deck, a portal frame for the
   Crestmont spur over exit 2's old slip (baked), Crestmont station raised and a span of 19 over exit 7 until the
-  switch (the owner's calls). CHECKS. Main's boot is 774.0 KB of 775 from other merges: this adds 0.5.
+  switch (the owner's calls). Lint, typecheck, `npm test` and `test:wide` 2515 of 2515; smoke (car, metro, taxi,
+  The Trenches, karts) fine; shots before and after shown to the owner. bootJs 774.5 KB: main's is 774.0 of 775 from
+  other merges, this adds 0.5 (the spur's portals baked).
