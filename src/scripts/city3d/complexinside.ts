@@ -100,7 +100,7 @@ function buildFloors(): CxFloor[] {
   // The main podium: the grand hall (its walls are solids; its doorways stood in), the mezzanine with the galleries
   // and the side podiums' upper floors on its level, the dome gallery
   out.push({ id: 'main:p1', tower: 'main', zone: null, y: podY(0), areas: [{ k: 'rr', rect: MAIN_PODIUM, r: PODIUM.r }, ...CX_DOORWAYS.map((d): Shape => ({ k: 'rr', rect: doorwayRect(d), r: 0 }))], over: [], stairs: [], holes: [], solid: [core(mainCore)], core: mainCore, spot: null, turn: 0, index: null });
-  out.push({ id: 'main:p2', tower: 'main', zone: null, y: podY(1), areas: [rrIn(MAIN_PODIUM), ...GALLERY_FLOORS.map((rect): Shape => ({ k: 'rr', rect, r: 0 }))], over: [coreBridge], stairs: [], holes: [atrium], solid: [core(mainCore)], core: mainCore, spot: [MX + 4.4, MZ + 7.2], turn: 0, index: null });
+  out.push({ id: 'main:p2', tower: 'main', zone: null, y: podY(1), areas: [rrIn(MAIN_PODIUM), ...GALLERY_FLOORS.map((rect): Shape => ({ k: 'rr', rect, r: 0 }))], over: [coreBridge], stairs: [], holes: [atrium], solid: [core(mainCore)], core: mainCore, spot: null, turn: 0, index: null });
   out.push({ id: 'main:p3', tower: 'main', zone: null, y: podY(2), areas: [rrIn(MAIN_PODIUM)], over: [coreBridge], stairs: [], holes: [atrium], solid: [core(mainCore)], core: mainCore, spot: [MX + 4.4, MZ + 7.2], turn: 0, index: null });
   for (const id of ['west', 'east'] as const) {
     const [cx, cz] = mid(PODIUMS[id]);

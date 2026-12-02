@@ -10,6 +10,8 @@
  * - **The snack bar** (`SNACK_BAR`) in the south-west corner with its stools, **benches** (`BENCHES`), **the hi-score
  *   wall** (`HISCORE_WALL`: made-up names only, no numbers on it) high on the core over the open hall, **neon strips** in the floor
  *   (`FLOOR_STRIPS`) from the doors to the cabinets; **the mezzanine's lounges** (`LOUNGES`) along its rail.
+ * - **The mezzanine's floor games** (Phase 6): the claw machine (`CLAW`), the air hockey table (`HOCKEY`), the dance floor
+ *   (`DANCE`, walked on); their prompts' spots `FLOOR_STANDS`.
  * - `hallBlocks()`: what stands, per floor, for complexinside.ts's walls.
  */
 import { MAIN_PODIUM } from './complex';
@@ -73,6 +75,21 @@ export const LOUNGES: { x: number; z: number; ry: number }[] = [
 ];
 export const LOUNGE = { w: 1.6, d: 0.6, h: 0.32 } as const;
 
+/* ---------- The mezzanine's floor games (Phase 6) ---------- */
+
+/** The claw machine: in the mezzanine's north-west, facing south; its body `w` square, its glass case over its base */
+export const CLAW = { x: MX - 6.2, z: MZ - 6.4, ry: 0, w: 0.86, h: 1.36, base: 0.5, stand: { x: MX - 6.2, z: MZ - 5.45, yaw: 0 } } as const;
+/** The air hockey table: in the mezzanine's south-west, long across x; you play from its south side */
+export const HOCKEY = { x: MX - 6.3, z: MZ + 6.0, w: 1.3, d: 0.72, h: 0.42, stand: { x: MX - 6.3, z: MZ + 6.85, yaw: 0 } } as const;
+/** The dance floor: in the mezzanine's north-east, a square of lit tiles; you dance on its middle */
+export const DANCE = { x: MX + 6.2, z: MZ - 6.2, size: 2.4, stand: { x: MX + 6.2, z: MZ - 4.75, yaw: 0 } } as const;
+/** The floor games' prompts: where you stand for each */
+export const FLOOR_STANDS: { id: 'claw' | 'hockey' | 'dance'; x: number; z: number; yaw: number }[] = [
+  { id: 'claw', ...CLAW.stand },
+  { id: 'hockey', ...HOCKEY.stand },
+  { id: 'dance', ...DANCE.stand },
+];
+
 /** A footprint `w` across and `d` deep, turned `ry` (square turns only), round x, z */
 const foot = (x: number, z: number, w: number, d: number, ry: number): Rect => {
   const side = Math.abs(Math.sin(ry)) > 0.5;
@@ -87,6 +104,10 @@ export function hallBlocks(): { floor: 'main:p1' | 'main:p2'; rect: Rect }[] {
     SNACK_BAR.back,
     ...BENCHES.map((b) => foot(b.x, b.z, BENCH.w, BENCH.d, b.ry)),
   ];
-  const p2: Rect[] = LOUNGES.map((l) => foot(l.x, l.z, LOUNGE.w, LOUNGE.d + 0.5, l.ry));
+  const p2: Rect[] = [
+    ...LOUNGES.map((l) => foot(l.x, l.z, LOUNGE.w, LOUNGE.d + 0.5, l.ry)),
+    foot(CLAW.x, CLAW.z, CLAW.w, CLAW.w, CLAW.ry),
+    foot(HOCKEY.x, HOCKEY.z, HOCKEY.w, HOCKEY.d, 0),
+  ];
   return [...p1.map((rect) => ({ floor: 'main:p1' as const, rect })), ...p2.map((rect) => ({ floor: 'main:p2' as const, rect }))];
 }

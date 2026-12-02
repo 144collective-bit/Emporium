@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ARCADE_XP, ARCADE_XP_DAY, CABINETS, RIVALS, arcadeRng, finishArcadeRun, hiScores } from '../src/scripts/city3d/arcade';
-import { BENCHES, CAB, DRESS_CABINETS, HISCORE_WALL, LOUNGES, PLAY_CABINETS, SNACK_BAR, hallBlocks } from '../src/scripts/city3d/arcadehall';
+import { BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STANDS, HISCORE_WALL, HOCKEY, LOUNGES, PLAY_CABINETS, SNACK_BAR, hallBlocks } from '../src/scripts/city3d/arcadehall';
+import { FLOOR_GAMES, PLUSHIES } from '../src/scripts/city3d/arcade';
+import { PLUSHIE_KINDS } from '../src/scripts/city3d/tycoon';
 import { ARCADE_IDS, cleanArcade, cleanSave, emptyArcade, newSave } from '../src/scripts/city3d/tycoon';
 import { CX_DOORWAYS, MAIN_PODIUM, doorwayRect } from '../src/scripts/city3d/complex';
 import { cxFloorAt, cxWall, podY } from '../src/scripts/city3d/complexinside';
@@ -78,7 +80,7 @@ test('the hall: every cabinet, the snack bar and the benches inside it, clear of
   // (the hall's about 1.45 high under the mezzanine: a cabinet fits; the hi-score wall's up in the open hall)
   assert.ok(CAB.h < podY(1) - podY(0) - 0.25);
   assert.ok(HISCORE_WALL.y0 > CAB.h);
-  assert.ok(blocks.filter((b) => b.floor === 'main:p2').length === LOUNGES.length);
+  assert.ok(blocks.filter((b) => b.floor === 'main:p2').length === LOUNGES.length + 2);
 });
 
 test('each playable cabinet: stood at clear, its prompt there, its body solid', () => {
@@ -93,4 +95,22 @@ test('each playable cabinet: stood at clear, its prompt there, its body solid', 
   }
   // (two stands apart enough that the nearest prompt is the cabinet you're at)
   for (let i = 1; i < PLAY_CABINETS.length; i++) assert.ok(Math.hypot(PLAY_CABINETS[i].stand.x - PLAY_CABINETS[i - 1].stand.x, PLAY_CABINETS[i].stand.z - PLAY_CABINETS[i - 1].stand.z) >= 0.95);
+});
+
+test('the mezzanine\'s floor games: each stood at clear with its prompt; the claw machine and the table solid, the dance floor walked on', () => {
+  const y = podY(1);
+  const here = cxPlaces(y);
+  assert.deepEqual(FLOOR_GAMES.map((g) => g.id).sort(), ['claw', 'dance', 'hockey']);
+  for (const st of FLOOR_STANDS) {
+    assert.ok(!cxWall(st.x, st.z, y, 0.25), `${st.id}: stood at clear`);
+    assert.equal(cxFloorAt(st.x, st.z, y), y, `${st.id}: on the mezzanine`);
+    assert.ok(here.some((p) => p.id === `arcade:${st.id}` && Math.hypot(p.x - st.x, p.z - st.z) < 1e-9));
+  }
+  assert.ok(cxWall(CLAW.x, CLAW.z, y, 0.25) && cxWall(HOCKEY.x, HOCKEY.z, y, 0.25));
+  assert.ok(!cxWall(DANCE.x, DANCE.z, y, 0.25) && cxFloorAt(DANCE.x, DANCE.z, y) === y, 'the dance floor walked on');
+  // (each under the dome gallery's floor: the mezzanine's about 1.5 high)
+  assert.ok(CLAW.h < podY(2) - podY(1) - 0.1);
+  // The plushies: made-up names, one for each kind the card counts
+  assert.equal(PLUSHIES.length, PLUSHIE_KINDS);
+  assert.ok(PLUSHIES.every((p) => /^[A-Z][a-z]+$/.test(p.name)));
 });

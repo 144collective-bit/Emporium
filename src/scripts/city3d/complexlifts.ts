@@ -10,7 +10,7 @@
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
-import { PLAY_CABINETS } from './arcadehall';
+import { FLOOR_STANDS, PLAY_CABINETS } from './arcadehall';
 import { cabinet } from './arcade';
 
 type TowerId = Tower['id'];
@@ -106,7 +106,12 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
   return levelFloors(y).flatMap((f) => {
     const zone = zoneName(f);
     // (and in the grand hall, the arcade's playable cabinets: arcadehall.ts, arcade-ui.ts)
-    const play = f.id === 'main:p1' ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name })) : [];
+    const play =
+      f.id === 'main:p1'
+        ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name }))
+        : f.id === 'main:p2'
+          ? FLOOR_STANDS.map((c) => ({ id: `arcade:${c.id}`, x: c.x, z: c.z, label: cabinet(c.id).name }))
+          : [];
     return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }
