@@ -920,5 +920,6 @@ session.)
   the profile) found each split face's corner among those already made by an "x,y,z" string, turning three floats
   into text at every corner. It now files them by position in number-keyed maps (x, then y, then z: the same
   grouping, 0 and -0 alike as their strings were). 902,487 vertices of planes, boxes and discs lifted across the
-  south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. CHECKS. Next: what's left at the top is
+  south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. Lint, typecheck, `npm test` and
+  `test:wide` 2491 of 2491, bootJs 770.2 KB. Merged. Next: what's left at the top is
   three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).
