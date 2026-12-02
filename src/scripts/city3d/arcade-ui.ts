@@ -20,11 +20,13 @@ interface Game {
 }
 const as = (r: { rules: unknown }, v: { draw: unknown }): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw });
 /** Each game's rules and drawing, loaded the first time its cabinet's played */
-const GAMES: Record<ArcadeId, () => Promise<Game>> = {
+const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
   breaker: () => Promise.all([import('./arcade-breaker'), import('./arcade-breaker-view')]).then(([r, v]) => as(r, v)),
   runner: () => Promise.all([import('./arcade-runner'), import('./arcade-runner-view')]).then(([r, v]) => as(r, v)),
   stack: () => Promise.all([import('./arcade-stack'), import('./arcade-stack-view')]).then(([r, v]) => as(r, v)),
   dash: () => Promise.all([import('./arcade-dash'), import('./arcade-dash-view')]).then(([r, v]) => as(r, v)),
+  // (the mezzanine's air hockey, full screen as a cabinet is: Phase 6)
+  hockey: () => Promise.all([import('./arcade-hockey'), import('./arcade-hockey-view')]).then(([r, v]) => as(r, v)),
 };
 
 export interface ArcadeDeps extends GameDeps {
@@ -126,7 +128,9 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q('controls').textContent = c.controls;
     const at = performance.now();
     const ticket = ++wanted;
-    void GAMES[a]().then((g) => {
+    const load = GAMES[a];
+    if (!load) return;
+    void load().then((g) => {
       if (ticket !== wanted || phase !== 'easing') return;
       game = g;
       canvas.width = g.rules.w;

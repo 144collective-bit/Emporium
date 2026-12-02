@@ -576,17 +576,22 @@ export interface TycoonSave {
   /** The Emporium's arcade card (docs/emporium-plan.md Phase 5): no save version, an older save's is empty (`cleanArcade()`) */
   arcade: ArcadeSave;
 }
-/** The arcade's cabinets (arcade.ts `CABINETS`): Pulse Breaker, Neon Runner, Sky Stack, Trench Dash */
-export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash'] as const;
+/** The arcade's games (arcade.ts): the cabinets (`CABINETS`: Pulse Breaker, Neon Runner, Sky Stack, Trench Dash) and the
+ * mezzanine's floor games (`FLOOR_GAMES`: air hockey, the dance floor, the claw machine; docs/emporium-plan.md Phase 6) */
+export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash', 'hockey', 'dance', 'claw'] as const;
 export type ArcadeId = (typeof ARCADE_IDS)[number];
-/** Each cabinet's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`) */
+/** Each game's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`);
+ * the plushies won at the claw machine (each kind's count: they sit on a shelf in his lounge, Phase 6) */
 export interface ArcadeSave {
   plays: Partial<Record<ArcadeId, number>>;
   best: Partial<Record<ArcadeId, number>>;
   day: string;
   xp: number;
+  plushies: number[];
 }
-export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0 });
+/** The claw machine's plushies: how many kinds (arcade.ts `PLUSHIES`) */
+export const PLUSHIE_KINDS = 8;
+export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0, plushies: Array(PLUSHIE_KINDS).fill(0) });
 export interface Prizes {
   day: string;
   races: number;
@@ -716,6 +721,8 @@ export function cleanArcade(v: unknown): ArcadeSave {
     if (b) a.best[id] = b;
   }
   if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) (a.day = o.day), (a.xp = Math.round(num(o.xp, 0, 1e6, 0)));
+  const pl = Array.isArray(o.plushies) ? o.plushies : [];
+  a.plushies = a.plushies.map((_, i) => Math.round(num(pl[i], 0, 999, 0)));
   return a;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */

@@ -11,14 +11,15 @@ import { cxPlaces } from '../src/scripts/city3d/complexlifts';
 const DAY = Date.UTC(2026, 11, 2, 12);
 
 test('the cabinets: four, each with its colours, a mark and its controls; the arcade card on the save', () => {
-  assert.deepEqual(CABINETS.map((c) => c.id), [...ARCADE_IDS]);
+  assert.deepEqual(CABINETS.map((c) => c.id), ARCADE_IDS.slice(0, 4));
   for (const c of CABINETS) assert.ok(c.mark > 0 && c.colours.length === 2 && c.controls.length > 0 && !/\d/.test(c.name));
   const s = newSave(DAY);
   assert.deepEqual(s.arcade, emptyArcade());
   // An older save has played nothing; bad data's cleaned
   assert.deepEqual(cleanArcade(undefined), emptyArcade());
   const c = cleanArcade({ plays: { breaker: 3, nope: 9, stack: -2 }, best: { runner: 1234.6, dash: 'x' }, day: '2026-12-02', xp: 90 });
-  assert.deepEqual(c, { plays: { breaker: 3 }, best: { runner: 1235 }, day: '2026-12-02', xp: 90 });
+  assert.deepEqual(c, { plays: { breaker: 3 }, best: { runner: 1235 }, day: '2026-12-02', xp: 90, plushies: emptyArcade().plushies });
+  assert.deepEqual(cleanArcade({ plushies: [2, -1, 'x', 4.4] }).plushies.slice(0, 4), [2, 0, 0, 4]);
   assert.equal(cleanArcade({ day: 'soon', xp: 5 }).xp, 0);
   // (kept through the save's own cleaning)
   s.arcade.best.stack = 21;
