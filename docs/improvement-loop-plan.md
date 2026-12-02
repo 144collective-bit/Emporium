@@ -938,5 +938,6 @@ session.)
   south). All sixteen ramps meet every rule of the standard and clear every street; the four keep the standard's
   spacing round the ring; every movement works in each. In their way, by name in the test: the old ramps' piers
   (Phase 7), the Crestmont line (north, east, west), Westlake Gardens' hedge, the airport's wall (east) and General
-  Aviation's fence (south), and a second fringe piece (s 354, east), added to the plan's list for Phase 5. CHECKS.
+  Aviation's fence (south), and a second fringe piece (s 354, east), added to the plan's list for Phase 5. Lint,
+  typecheck, `npm test` and `test:wide` 2501 of 2501, bootJs 770.0 KB. Merged.
   Phase 2 done. Next: Exits 3, the deck widened to three lanes (live: 3a the data, 3b the drawing, 3c the traffic).
