@@ -147,6 +147,8 @@ stands in the new layout's way. The survey (`npm run exits-fit`, red outlines in
 - **The Trenches' grit** by the ring (south, inside, `s` 968-1090: about 60 small props) and **Lot 9's fence posts**
   at `s` 1061: cleared or moved back.
 - **A wall by the airport** (east, outside, `s` 535, `o` 11.3): moved.
+- **A fringe piece** (fringes.ts `FRINGE_SOLIDS`, north, inside, `s` 82, `o` -11): in the north's inside on-ramp's
+  way, found by Phase 2a's data; moved or cleared in Phase 5.
 - **Exit 6A's four slip ramps**, their piers, lamps and signs, and every old ramp: retired at the switch (Phase 7).
 - Close but clear (the frontage road's sidewalk narrows a little there, nothing moves): Starlight Mall's south wall
   (`o` 16.0), Uptown North's podium (`o` 16.4), Uptown's west towers' podiums (`o` 16.3), The Trenches' tenements on
@@ -186,7 +188,12 @@ lettered steps, each merged.
    lanes, the two-lane ramps and their heights, the frontage roads as one-way streets with their signals, the gores,
    the U-turn lanes). Tests: every ramp meets the standard; every movement works (from each street in a cluster onto
    each carriageway and off it again, through the route graph); what still clashes is listed in the test until
-   Phase 5 moves it. 2a the north interchange and the shape of the data; 2b the other three.
+   Phase 5 moves it. 2a the north interchange and the shape of the data; 2b the other three. **2a done**
+   (2026-12-02): `exits2.ts` (on `DOM_FREE`), `interchanges()` lays each from where its streets cross the ring
+   (`crossingS()`: ns0 at `s` 1805.3, ns3 at 34.5); its four ramps meet every rule of the standard and clear every
+   street; every movement works through its `links`; what still stands in its way is listed by name in
+   `tests/exits2.test.ts` (the old ramps' piers, the Crestmont line's solids and pillars, Westlake Gardens' hedge,
+   and one more found: a fringe piece by the inside on-ramp, below). Joining the city's route graph is Phase 6's.
 3. **The deck widened to three lanes each way** (live: the old ramps follow it out, since they're placed from
    `DECK_HALF`). The deck's drawing, the piers' heads, parapets, median, lamps, gantries and sound walls, its walls
    and camera (`viaground.ts`, `DECK_CAMERA`), the traffic on three lanes (`RING_ROUTES`). 3a the data and its tests,
