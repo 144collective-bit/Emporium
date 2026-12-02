@@ -10,12 +10,12 @@ import {
   GALLERIES,
   HOLO_TOP,
   MAIN_PODIUM,
+  P2_H,
   PODIUMS,
   PODIUM_H,
   SHOPFRONTS,
   TOWERS,
   centreSolids,
-  complexCamera,
   podiumSolids,
   towerFloorY,
   towerRoof,
@@ -70,9 +70,12 @@ test('the towers: the main one the skyline\'s tallest by far, its hologram to ab
   }
   // The dome round the main tower's foot, inside its podium
   assert.ok(DOME.r > TOWERS[0].half && DOME.r <= (MAIN_PODIUM[2] - MAIN_PODIUM[0]) / 2);
-  // Their solids from the ground to the roof
-  for (const t of TOWERS) assert.ok(centreSolids().some((b) => b[4] >= towerRoof(t) && b[0] <= t.cx - t.half + 1e-9 && b[2] >= t.cx + t.half - 1e-9));
-  assert.equal(podiumSolids().filter((b) => b[4] === PODIUM_H).length, 6);
+  // (Phase 4, walked: no tower solid from the ground; the podiums solid to their first floor, their cores up through
+  // them, the grand hall's walls round it: complexinside.ts keeps you on the floors above)
+  for (const t of TOWERS) assert.ok(!centreSolids().some((b) => b[4] >= towerRoof(t)));
+  assert.equal(podiumSolids().filter((b) => b[4] === P2_H).length, 6);
+  assert.equal(podiumSolids().filter((b) => b[4] === PODIUM_H + 0.1).length, 6);
+  assert.ok(centreSolids().filter((b) => b[4] === P2_H).length > 40);
 });
 
 test('the sky bridges join the main tower to each twin at T8 and T16; the galleries cross the closed streets over the plaza, walked under', () => {
@@ -86,8 +89,7 @@ test('the sky bridges join the main tower to each twin at T8 and T16; the galler
     assert.ok(g.z0 > a && g.z1 < b);
     assert.ok(g.y0 >= 1.6, 'room under it');
   }
-  // To the camera, overhead: boxes with a bottom
-  for (const c of complexCamera()) assert.ok(c[5] > 1.5 && c[4] > c[5]);
+  // (to the camera, overhead: boxes with a bottom, complexlifts.ts `podiumCamera()`: tests/complexinside.test.ts)
 });
 
 test('nothing flies through it: the drones\' loop over the closed streets rides over the galleries\' roof', () => {

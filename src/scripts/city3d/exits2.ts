@@ -19,6 +19,19 @@
 import { EXIT_STD, rampWidth, type Interchange, type Ramp } from './exitstd';
 import { CLEARANCE, DECK_Y, RING_LEN, ringPoint, ringS, wrapS, sGap, type Pt } from './viaduct';
 import type { Street } from './streetplan';
+import { SHOULDER } from './highway';
+import { LANE, MEDIAN } from './layout';
+
+/**
+ * The deck widened to three lanes each way (docs/exits-plan.md Phase 3; 3a: the data, nothing drawn or driven on it
+ * yet): the median's half, three of the city's lanes and the hard shoulder, then the parapet's 0.3 as today's deck
+ * (viaduct.ts `DECK_HALF`). Its lanes' middles out from the centre line, the inner first; the third is the exit-only
+ * and entry lane at each interchange (`thirdLanes`) and the auxiliary lane between them.
+ */
+export const DECK3 = (() => {
+  const road = MEDIAN / 2 + 3 * LANE + SHOULDER;
+  return { lanes: 3, roadHalf: road, half: road + 0.3, laneMids: [0, 1, 2].map((i) => MEDIAN / 2 + LANE * (i + 0.5)) };
+})();
 
 /** The layout's numbers across and along the ring (game units; docs/exits-plan.md "The design") */
 export const EX2 = {

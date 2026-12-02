@@ -1,0 +1,212 @@
+// Inside the Emporium complex, walked (docs/emporium-plan.md Phase 4)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CX_DOORWAYS,
+  CX_FLIGHTS,
+  CX_FLOORS,
+  GALLERY_FLOORS,
+  cxFloor,
+  cxFloorAt,
+  cxWall,
+  flightY,
+  podY,
+  roofY,
+  setComplexOpen,
+  toLocal,
+  toWorld,
+  towerY,
+  zoneOf,
+} from '../src/scripts/city3d/complexinside';
+import { cxCameraAt } from '../src/scripts/city3d/complexplan';
+import { CX_LIFTS, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
+import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
+
+const R = 0.25;
+const [MX, MZ] = [(MAIN_PODIUM[0] + MAIN_PODIUM[2]) / 2, (MAIN_PODIUM[1] + MAIN_PODIUM[3]) / 2];
+/** Walk a line on the level `y`, the ground followed: the heights stood at, and whether anything stopped him */
+function walk(a: [number, number], b: [number, number], y: number, step = 0.05) {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step);
+  let at = y;
+  const ys: number[] = [];
+  for (let k = 0; k <= n; k++) {
+    const [x, z] = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+    if (cxWall(x, z, at, R)) return { stopped: [x, z], ys, at };
+    at = cxFloorAt(x, z, at) ?? 0.15;
+    ys.push(at);
+  }
+  return { stopped: null, ys, at };
+}
+
+test('the floors: the main tower\'s 34 and the twins\' 22 each, their roofs, the podiums\' upper floors; every lift stops at all of its tower\'s', () => {
+  const by = (t: string) => CX_LIFTS.find((l) => l.tower === t)!.stops;
+  assert.equal(by('main').length, 3 + 34 + 1);
+  assert.equal(by('west').length, 2 + 22 + 1);
+  assert.equal(by('east').length, 2 + 22 + 1);
+  assert.deepEqual(by('main').slice(0, 3), ['main:p1', 'main:p2', 'main:p3']);
+  assert.equal(by('main').at(-1), 'main:roof');
+  for (const t of TOWERS) {
+    assert.ok(Math.abs(cxFloor(`${t.id}:t1`).y - towerY(t, 0)) < 1e-9);
+    assert.ok(roofY(t) > towerY(t, t.floors - 1) + 1.4);
+  }
+  // Names: short (a number and a zone, 1-3 words), no prices, every tower floor in a zone
+  for (const f of CX_FLOORS) assert.ok(floorName(f).split(' ').filter((w) => w !== '·' && !/^\d+$/.test(w)).length <= 3, floorName(f));
+  assert.equal(zoneName(cxFloor('main:t1')), 'The Cabinets');
+  assert.equal(zoneName(cxFloor('main:t34')), 'Sky deck');
+  assert.equal(floorName(cxFloor('main:t8')), '8 · Bridge lounge');
+  assert.equal(floorName(cxFloor('main:p1')), 'Grand hall');
+  assert.equal(floorName(cxFloor('west:roof')), 'Roof');
+  // (every zone named, the plan's count of them)
+  for (const f of CX_FLOORS) if (f.index !== null) assert.ok(zoneName(f), f.id);
+});
+
+test('every lift door lets you out on its floor, clear, the ground under you the floor\'s', () => {
+  for (const l of CX_LIFTS) {
+    for (const id of l.stops) {
+      const f = cxFloor(id);
+      assert.ok(liftDoors(f).length > 0, `a lift door on ${id}`);
+      const a = cxArrival(id);
+      assert.ok(clearOn(f, a.x, a.z, 0.3), `${id}'s arrival clear`);
+      assert.ok(Math.abs(cxFloorAt(a.x, a.z, a.y + 0.15)! - f.y) < 1e-6, `${id}'s floor under its arrival`);
+      assert.ok(!cxWall(a.x, a.z, f.y, R), `${id}'s arrival not in a wall`);
+      assert.equal(cxStopAt(l.tower, f.y), id);
+    }
+  }
+});
+
+test('the stairs: a flight between every two floors of a zone, walked up from the one to the other', () => {
+  for (const t of TOWERS) {
+    for (let i = 0; i < t.floors - 1; i++) {
+      const has = CX_FLIGHTS.some((f) => f.lower === `${t.id}:t${i + 1}` && f.upper === `${t.id}:t${i + 2}`);
+      assert.equal(has, zoneOf(t.id, i) === zoneOf(t.id, i + 1), `${t.id} ${i + 1} to ${i + 2}`);
+    }
+  }
+  assert.ok(CX_FLIGHTS.some((f) => f.lower === 'main:p1' && f.upper === 'main:p2'));
+  assert.ok(CX_FLIGHTS.some((f) => f.lower === 'main:p2' && f.upper === 'main:p3'));
+  for (const f of CX_FLIGHTS) {
+    const lx = (f.b[0] + f.b[1]) / 2;
+    const from = toWorld(f.cx, f.cz, f.th, lx, f.b[2] - 0.5);
+    const to = toWorld(f.cx, f.cz, f.th, lx, f.b[3] + 0.5);
+    const lower = cxFloor(f.lower);
+    const w = walk(from, to, lower.y);
+    assert.equal(w.stopped, null, `up ${f.lower} to ${f.upper}: stopped at ${w.stopped}`);
+    assert.ok(Math.abs(w.at - f.y1) < 1e-6, `${f.lower} to ${f.upper}: ends at ${w.at}, the floor at ${f.y1}`);
+    for (let k = 1; k < w.ys.length; k++) assert.ok(w.ys[k] >= w.ys[k - 1] - 1e-9, 'never down on the way up');
+    // and back down
+    const d = walk(to, from, f.y1);
+    assert.equal(d.stopped, null, `down ${f.upper} to ${f.lower}`);
+    assert.ok(Math.abs(d.at - lower.y) < 1e-6);
+    // (its height along it)
+    assert.ok(Math.abs(flightY(f, ...toWorld(f.cx, f.cz, f.th, lx, f.b[3] - 1e-6))! - f.y1) < 1e-4);
+  }
+});
+
+test('the stairs\' openings: the floor above stops you at its edge; the floor below at the flight\'s sides', () => {
+  const f = CX_FLIGHTS.find((q) => q.lower === 'main:t1')!;
+  const up = cxFloor(f.upper);
+  const [x0, x1, , z1] = f.b;
+  // From the floor above, across the opening's side
+  const side = toWorld(f.cx, f.cz, f.th, x1 + 0.6, z1 - 0.6);
+  assert.ok(walk(side, toWorld(f.cx, f.cz, f.th, (x0 + x1) / 2, z1 - 0.6), up.y).stopped);
+  // From the floor below, under the flight's high end
+  const below = toWorld(f.cx, f.cz, f.th, (x0 + x1) / 2, z1 + 0.8);
+  assert.ok(walk(below, toWorld(f.cx, f.cz, f.th, (x0 + x1) / 2, z1 - 0.5), cxFloor(f.lower).y).stopped);
+});
+
+test('the grand hall walked into through its doors; its walls solid but there; the doors shut while the Emporium\'s closed', () => {
+  const [, , , z1] = MAIN_PODIUM;
+  for (const d of CX_DOORWAYS.filter((q) => q.face === 's')) {
+    const w = walk([d.at, z1 + 1.2], [d.at, z1 - 2.5], 0.15);
+    assert.equal(w.stopped, null);
+    assert.ok(Math.abs(w.at - podY(0)) < 1e-6, 'on the grand hall\'s floor');
+    // (no solid in the way)
+    for (let z = z1 + 1; z > z1 - 2.5; z -= 0.1) assert.ok(!centreSolids().some((b) => d.at + R > b[0] && d.at - R < b[2] && z + R > b[1] && z - R < b[3]), `a solid in the door at ${z}`);
+  }
+  // Between the doors, a wall
+  assert.ok(centreSolids().some((b) => MX + 1.2 > b[0] && MX + 1.2 < b[2] && z1 > b[1] - 0.01 && z1 < b[3] + 0.01 && b[4] === P2_H));
+  setComplexOpen(false);
+  assert.ok(walk([MX, z1 + 1.2], [MX, z1 - 2.5], 0.15).stopped, 'shut');
+  setComplexOpen(true);
+  // The towers aren't solid from the ground any more; the podiums to their first floor
+  assert.ok(!centreSolids().some((b) => b[4] > PODIUM_H + 1));
+  for (const b of podiumSolids()) assert.ok(b[4] <= P2_H + 1e-9 || b[2] - b[0] < 3.1, 'the bodies to the first floor, the cores up through');
+});
+
+test('the mezzanine, the galleries and the side podiums\' floors are one level, walked across; the core\'s bridge to its lifts', () => {
+  const y = podY(1);
+  for (const id of ['west', 'east'] as const) {
+    const p = PODIUMS[id];
+    const to: [number, number] = [id === 'west' ? p[2] - 2.5 : p[0] + 2.5, MZ];
+    const from: [number, number] = [id === 'west' ? MAIN_PODIUM[0] + 1.5 : MAIN_PODIUM[2] - 1.5, MZ];
+    const w = walk(from, to, y);
+    assert.equal(w.stopped, null, `to the ${id} podium: stopped at ${w.stopped}`);
+    assert.ok(w.ys.every((v) => Math.abs(v - y) < 0.2));
+  }
+  assert.equal(GALLERY_FLOORS.length, 2);
+  // Off the mezzanine into the open hall: stopped
+  assert.ok(walk([MX + 6.5, MZ], [MX + 4.5, MZ], y).stopped);
+  // Along the core's bridge to its south door
+  const a = cxArrival('main:p2');
+  assert.ok(Math.abs(a.x - MX) < 1e-6 && a.z > MZ);
+  assert.equal(walk([MX, MZ + 7], [a.x, a.z], y).stopped, null);
+});
+
+test('the towers\' floors: their glass and cores stop you; the sky bridges walked from tower to tower', () => {
+  const t = TOWERS[0];
+  const f = cxFloor('main:t20');
+  const [ex, ez] = toWorld(t.cx, t.cz, f.turn, 0, -(t.half - 0.1));
+  assert.ok(cxWall(ex, ez, f.y, R), 'the glass');
+  assert.ok(cxWall(t.cx + t.half * 0.24 + 0.15, t.cz, f.y, R), 'the core');
+  assert.ok(!cxWall(...toWorld(t.cx, t.cz, f.turn, 0, -3), f.y, R), 'the floor');
+  for (const br of BRIDGES) {
+    const twin = TOWERS.find((q) => q.id === br.twin)!;
+    const y = towerY(t, br.floor);
+    for (const s of [-1, 1]) {
+      const z = br.z + s * 1.1;
+      const w = walk([t.cx + Math.sign(twin.cx - t.cx) * 2.5, z], [twin.cx - Math.sign(twin.cx - t.cx) * 1.6, z], y);
+      assert.equal(w.stopped, null, `the bridge to the ${br.twin} at ${br.floor + 1}: stopped at ${w.stopped}`);
+    }
+  }
+  // (the walk camera kept under a bridge's low roof out between the towers; not inside them)
+  const br = BRIDGES[0];
+  const twin = TOWERS.find((q) => q.id === br.twin)!;
+  const yb = towerY(t, br.floor);
+  const top = cameraTop((t.cx + twin.cx) / 2, br.z + 1.1, yb);
+  assert.ok(top !== null && top > yb + 0.85 && top < yb + 1.2, `under the roof (${top})`);
+  assert.equal(cameraTop(t.cx - 3, br.z + 1.1, yb), null);
+  // (on the bridge floors only: a floor up, the glass)
+  const up = towerY(t, BRIDGES[0].floor + 1);
+  assert.ok(walk([t.cx - 3, BRIDGES[0].z + 1.1], [t.cx - 9, BRIDGES[0].z + 1.1], up).stopped);
+});
+
+test('the roofs: walked round the crown, railed', () => {
+  for (const t of TOWERS) {
+    const f = cxFloor(`${t.id}:roof`);
+    const a = cxArrival(f.id);
+    assert.ok(Math.abs(a.y + 0.15 - f.y) < 1e-6);
+    const [ex, ez] = toWorld(t.cx, t.cz, f.turn, t.half - 0.1, 0);
+    assert.ok(cxWall(ex, ez, f.y, R), 'the rail');
+    const [lx, lz] = toLocal(t.cx, t.cz, f.turn, a.x, a.z);
+    assert.ok(Math.abs(lx) < t.half && Math.abs(lz) < t.half);
+  }
+});
+
+test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every floor; the camera\'s glass and ceiling up a tower', () => {
+  for (const f of CX_FLOORS) {
+    const here = cxPlaces(f.y).filter((p) => cxFloorAt(p.x, p.z, f.y + 0.1) !== null);
+    assert.ok(here.some((p) => p.id === `cx-lift:${f.tower}` && p.label === 'Lift'), `a lift on ${f.id}`);
+    if (f.index !== null) {
+      const soon = here.find((p) => p.id === `cx-soon:${f.id}`);
+      assert.ok(soon && soon.label === zoneName(f), `${f.id}'s spot`);
+      assert.ok(clearOn(f, soon.x, soon.z, 0.3), `${f.id}'s spot clear`);
+    }
+  }
+  const f = cxFloor('main:t12');
+  const t = TOWERS[0];
+  const boxes = cxCameraAt(...toWorld(t.cx, t.cz, f.turn, 0, -3), f.y);
+  assert.ok(boxes.length > 20 && boxes.some((b) => b[5] > f.y + 1.3), 'glass and a ceiling');
+  assert.equal(cxCameraAt(MX, MAIN_PODIUM[3] + 3, 0.15).length, 0);
+  // The podiums', the galleries' and the bridges': overhead, boxes with a bottom; near the grand hall, some
+  for (const c of podiumCamera()) assert.ok(c[5] > 1.5 && c[4] > c[5]);
+  assert.ok(cxCameraAt(MX, MZ, 0.4).length > 5);
+});
