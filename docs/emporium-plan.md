@@ -394,7 +394,7 @@ site plan) and `section.webp` (the three towers in section).
      the touch row); a plushie won counts on the arcade card (tycoon.ts `ArcadeSave.plushies`) and sits on the trophy
      wall's top in his lounge (hometrophies.ts, `PLUSHIE_LOOKS`; home3d.ts `trophy()`); the arcade screen's ▼ button.
      The dance and the claw keep the city drawn every frame; the rest cover it. Tests `tests/arcade-hockey.test.ts`,
-     `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene.
+     `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene. Shots: `docs/emporium-shots/phase-6.webp`.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
 9. **Laser tag.**
