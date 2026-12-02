@@ -379,6 +379,11 @@ site plan) and `section.webp` (the three towers in section).
      prompts in complexlifts.ts, opened in index.ts (gated as the Emporium is). Tests `tests/arcade.test.ts` and each
      game's; the smoke test's `arcade` scene plays Pulse Breaker. Shots: `docs/emporium-shots/phase-5.webp`.
 6. **The floor games:** the claw machine, air hockey, the dance floor.
+   - The owner's answers (2026-12-02): **the claw machine in 3D** at the machine (the camera down into its glass case;
+     move the claw, drop it, it grabs or slips; the plushies made-up characters); **the plushies on a shelf in his
+     lounge** (each one won sits there, counted on the arcade card; no Dorras value, nothing real); **air hockey full
+     screen** top-down against the machine as the cabinets are, **the dance floor's arrows full screen over the 3D view**
+     with Degen dancing the steps you hit (his emotes) under the lights behind.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
 9. **Laser tag.**
