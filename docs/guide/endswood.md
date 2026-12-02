@@ -208,7 +208,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the
-  same height where streets meet, a bridge over the brook); `southHeightAt()` exactly, `southLift()` off a cached grid.
+  same height where streets meet, a bridge over the brook); `southHeightAt()` exactly, `southLift()` off a cached grid. Lot 9's fence
+  is measured fast (`inLot9()`, its edges filed by row; `lot9Dist()` from `nearLine()`): the same answers as
+  `inside()` / `distTo()`.
   **Everything in the south stands on it**: kit.ts `Batch.build()` lifts what's drawn there (`setGroundLift()`, set in
   index.ts for the main thread and the site worker; faces split to `LIFT_EDGE`, but only the faces over the south's
   rect: the rest of a batch keeps its faces whole and its corners shared, so the city's ground and every batch that
@@ -336,7 +338,11 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   the turn). The house's light (docs/den-plan.md's light and mood phase) is all in `homeGlow()`'s one additive mesh,
   shown from the basement's top to the upstairs ceiling: the lamps' pools on both floors, the coves (`cove()`,
   `POOL_COVE`, a wash on each outer wall's face in front of the cornice) and, at night, the painted surfaces lower
-  (`NIGHT` 0.66) so the lamps carry the rooms; the phone tier keeps only the bigger pools. Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
+  (`NIGHT` 0.66) so the lamps carry the rooms; the phone tier keeps only the bigger pools. Sitting and using things (that plan's Phase 4): the
+  seats he sits on, `homeSeats()` (walk.ts `nearestHomeSeat()`); the tellies always on, `homeTellies()`; a light switch
+  per floor, `LIGHT_SWITCH` and `homeLights` (the prompt `home:lights`), the lamps one material `LAMP` dimmed by floor
+  (`byFloor()`, the pools flagged by `lampFlag()`). In the den the walk camera keeps under its joists and duct (home.ts
+  `DEN_CAM_TOP`, walk.ts; the owner's call, 2026-12-01: `docs/interior-shots/den-camera.png`). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
   the den's door under the second flight, turning under the stair to the basement's floor), `ROOF_STEPS` and
   `roofStepY()` (up from the landing to a platform in the hatch, out over `HATCH_WAY`); `homeFloorY()` takes the highest
   floor he's on where they stand over one another; drawn by home3d.ts `denSteps()` and `upStair()`. The house's only

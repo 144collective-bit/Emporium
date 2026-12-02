@@ -119,7 +119,10 @@ keep it up to date when what it describes changes.
   `streetV()`, once per point along its front: the ground, the turf and the
   driveway ask for the same points, so each lot keeps its answers (`seen`)
   rather than stepping out to the edge again (the yards' build about 2.4 to
-  1.8 s in Node, the same output).
+  1.8 s in Node, the same output); `streetV()` itself still steps 1 cm at a
+  time, but tests the block's outline only near where its line crosses the
+  outline's edges (`alongLine()`: between crossings the answer can't change),
+  the yards' build down to about 0.6 s.
   The gravel spilling off the verge outside the wall (sunridge3d.ts) steps out
   5 cm at a time while the land stays open; each street's and the fringe
   path's box (`streetBox`, `pathBox`, padded past how near counts) is tried

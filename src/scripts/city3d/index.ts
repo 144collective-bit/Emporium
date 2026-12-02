@@ -50,7 +50,7 @@ import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
 import { LOOK_FEED } from './garments';
-import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE } from './home';
+import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
@@ -1404,6 +1404,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           .catch(() => game.toast('Stash stuck · try again'));
       // (the stair's foot while the street loads: home.ts `STAIR_GATE`)
       if (id === 'home:stairs') return tycoon?.toast('Nearly ready · the street is loading', 2500);
+      // (each floor's light switch by the stairs, docs/den-plan.md Phase 4: its prompt says which way it goes next)
+      if (id === 'home:lights') return void toggleHomeLights(walk.position.y);
       if (id.startsWith('home:')) {
         const p = HOME_PORTALS.find((q) => q.id === id);
         if (!p) return;

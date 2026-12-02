@@ -7,6 +7,7 @@
  * stands and one on a trolley, the engine rack, the parts counter and its shelves); the tyre store (racks of tyres,
  * the fitting machine); the loose stacks of tyres round them and along the pit lane. The insides are near only.
  */
+import { KART_STAND, KART_TROLLEY, mockHireKart, mockKart } from './kartmock';
 import * as THREE from 'three';
 import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
@@ -121,34 +122,25 @@ function shed(b: Batch, s: { u0: number; v0: number; u1: number; v1: number; h: 
   }
 }
 
-/** A kart up on a stand (or a trolley), its paint the club's */
+/** A kart up on a stand (or a trolley), its paint the club's: a real kart's size on a real stand (kartmock.ts) */
 function kartUp(b: Batch, u: number, v: number, ry: number, paint: THREE.Material, trolley: boolean) {
   const [x, z] = W2(u, v);
   const at = (g: THREE.BufferGeometry) => g.rotateY(ry).translate(x, 0, z);
-  const lift = trolley ? 0.32 : 0.55;
+  const st = trolley ? KART_TROLLEY : KART_STAND;
   if (trolley) {
-    b.add(at(new THREE.BoxGeometry(1.1, 0.06, 0.6).translate(0, 0.26, 0)), STEEL);
+    b.add(at(new THREE.BoxGeometry(st.l, 0.04, st.w).translate(0, st.h - 0.02, 0)), STEEL);
     for (const [a, d] of [
-      [-0.45, 0.25],
-      [-0.45, -0.25],
-      [0.45, 0.25],
-      [0.45, -0.25],
-    ])
-      b.add(at(unitCyl(0.08, 0.05, 8).rotateX(Math.PI / 2).translate(a, 0.08, d)), INK);
-    b.add(at(new THREE.BoxGeometry(0.05, 0.7, 0.05).translate(-0.6, 0.6, 0)), STEEL);
-  } else b.add(at(new THREE.BoxGeometry(0.9, lift, 0.5).translate(0, lift / 2, 0)), STEEL);
-  const y = lift - 0.1;
-  b.add(at(new THREE.BoxGeometry(1.2, 0.08, 0.7).translate(0, y + 0.1, 0)), paint);
-  b.add(at(new THREE.BoxGeometry(0.3, 0.32, 0.4).translate(-0.18, y + 0.28, 0)), INK);
-  b.add(at(new THREE.BoxGeometry(0.3, 0.12, 0.6).translate(0.48, y + 0.18, 0)), paint);
-  b.add(at(unitCyl(0.12, 0.03, 8).rotateZ(1.1).translate(0.18, y + 0.38, 0)), INK);
-  for (const [a, d] of [
-    [-0.42, 0.4],
-    [-0.42, -0.4],
-    [0.42, 0.4],
-    [0.42, -0.4],
-  ])
-    b.add(at(unitCyl(0.17, 0.16, 8).rotateX(Math.PI / 2).translate(a, y + 0.2, d)), TYRE);
+      [-st.l / 2 + 0.06, st.w / 2 - 0.04],
+      [-st.l / 2 + 0.06, -st.w / 2 + 0.04],
+      [st.l / 2 - 0.06, st.w / 2 - 0.04],
+      [st.l / 2 - 0.06, -st.w / 2 + 0.04],
+    ]) {
+      b.add(at(new THREE.BoxGeometry(0.03, st.h - 0.1, 0.03).translate(a, (st.h + 0.06) / 2, d)), STEEL);
+      b.add(at(unitCyl(0.05, 0.035, 8).rotateX(Math.PI / 2).translate(a, 0.05, d)), INK);
+    }
+    b.add(at(new THREE.BoxGeometry(0.03, 0.5, 0.03).translate(-st.l / 2 - 0.02, st.h + 0.25, 0)), STEEL);
+  } else b.add(at(new THREE.BoxGeometry(st.l, st.h, st.w).translate(0, st.h / 2, 0)), STEEL);
+  mockKart((g, part) => b.add(at(g), part === 'paint' ? paint : part === 'tyre' ? TYRE : part === 'metal' ? STEEL : INK), st.h);
 }
 
 /** The tuning shed's insides: benches with vices, the tool walls, the karts, the engine rack, the counter and its shelves */
@@ -223,22 +215,11 @@ function stacks(b: Batch, low: boolean) {
   });
 }
 
-/** A hire kart parked: the yellow livery, a black bumper all round, the seat, the wheel */
+/** A hire kart parked: the yellow livery, a black bumper all round, the seat, the wheel (kartmock.ts, a real one's size) */
 function hireKart(b: Batch, u: number, v: number, ry: number) {
   const [x, z] = W2(u, v);
   const at = (g: THREE.BufferGeometry) => g.rotateY(ry).translate(x, 0, z);
-  b.add(at(new THREE.BoxGeometry(1.3, 0.1, 0.75).translate(0, 0.16, 0)), HIRE);
-  b.add(at(new THREE.BoxGeometry(1.5, 0.12, 0.9).translate(0, 0.1, 0)), INK);
-  b.add(at(new THREE.BoxGeometry(0.34, 0.36, 0.42).translate(-0.2, 0.38, 0)), INK);
-  b.add(at(new THREE.BoxGeometry(0.32, 0.14, 0.62).translate(0.5, 0.26, 0)), HIRE);
-  b.add(at(unitCyl(0.12, 0.03, 8).rotateZ(1.1).translate(0.18, 0.5, 0)), INK);
-  for (const [a, d] of [
-    [-0.45, 0.42],
-    [-0.45, -0.42],
-    [0.45, 0.42],
-    [0.45, -0.42],
-  ])
-    b.add(at(unitCyl(0.17, 0.16, 8).rotateX(Math.PI / 2).translate(a, 0.17, d)), TYRE);
+  mockHireKart((g, part) => b.add(at(g), part === 'paint' ? HIRE : part === 'tyre' ? TYRE : INK));
 }
 
 /** 4b: the canopy over the hire karts (posts, roof, fascia, the bays painted under it), the karts */

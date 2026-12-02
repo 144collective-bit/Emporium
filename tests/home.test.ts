@@ -10,7 +10,7 @@ import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_CAMERA, WORKSHOP_THINGS, WORKSHOP_VIEWS, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
-  DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
+  DEN_CAM_TOP, DEN_CHAIR_RECT, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, homeSeats, homeLights, toggleHomeLights, LIGHT_SWITCH, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
 import { HALL_W, houseRooms } from '../src/scripts/city3d/homerooms';
 
@@ -513,10 +513,10 @@ test('upstairs (docs/compound-plan.md Phase 3): its own floor between the room a
   }
   // Its prompts: the wardrobe, the desk (the roof's steps are walked: docs/house-plan.md Phase 3); standing where he
   // can, apart, all reached
-  assert.deepEqual(homePlaces(floor).map((p) => p.id), ['home:wardrobe', 'home:desk']);
+  assert.deepEqual(homePlaces(floor).map((p) => p.id), ['home:wardrobe', 'home:desk', 'home:lights']);
   for (const p of homePlaces(floor)) {
     assert.ok(!homeWall(p.x, p.z, R, floor) && reach(p.x, p.z, 0.2), `${p.id}'s prompt`);
-    for (const q of homePlaces(floor)) if (q !== p) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 0.6, `${p.id} and ${q.id} apart`);
+    for (const q of homePlaces(floor)) if (q.id !== p.id) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 0.6, `${p.id} and ${q.id} apart`);
   }
   const desk = HOME_USES.find((u) => u.id === 'home:desk')!;
   const d = UPSTAIRS.find((u) => u.kind === 'desk')!.rect;
@@ -804,7 +804,7 @@ test('the roof terrace: up from the landing to the roof inside its rail, the hou
   // Each floor shows its own prompts: on the terrace none; in the room and the yard, theirs
   assert.deepEqual(homePlaces(roof).map((p) => p.id), []);
   const low = homePlaces(SLAB_Y).map((p) => p.id);
-  assert.deepEqual(low, ['home:in', 'home:out', 'home:yard', 'home:back']);
+  assert.deepEqual(low, ['home:in', 'home:out', 'home:yard', 'home:back', 'home:lights']);
   // The camera's boxes on the roof are the whole house under the parapet's top but the hatch, so the camera stays
   // over it up there
   const boxes = homeCamera(roof).slice(0, 4);
@@ -860,7 +860,7 @@ test('the basement (docs/compound-plan.md Phase 4): his trading den under the ho
     assert.ok(reach((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 0.5), `${u.kind} can't be walked up to`);
   }
   // Its prompt: the stash at the vault (docs/interior-plan.md Phase 1: in the north wall, reachable)
-  assert.deepEqual(homePlaces(floor).map((p) => p.id), ['home:stash']);
+  assert.deepEqual(homePlaces(floor).map((p) => p.id), ['home:stash', 'home:lights']);
   const vault = BASEMENT.find((u) => u.kind === 'vault')!.rect;
   const stash = HOME_USES.find((u) => u.id === 'home:stash')!;
   assert.ok(Math.abs(vault[1] - ROOM[1]) < 1e-9 && vault[3] - vault[1] < 0.15, 'the vault set in the north wall');
@@ -1169,4 +1169,52 @@ test("the workshop (docs/workshop-plan.md): walked into through its door, a bay 
   }
   // The walk camera's ceiling is the roof's underside
   assert.deepEqual(WORKSHOP_CAMERA[0].slice(0, 4), [...HOME.workshop]);
+});
+
+test("the house's seats and light switches (docs/den-plan.md Phase 4)", () => {
+  const seats = homeSeats();
+  assert.deepEqual(seats.map((q) => q.id).sort(), ['armchair', 'bed', 'office', 'sofa'], 'the main seats: the sofa, the armchair, the bed and the office chair');
+  const floorY = { room: SLAB_Y, up: SLAB_Y + UP_Y, base: SLAB_Y + BASE_Y };
+  const things = { room: FURNITURE, up: UPSTAIRS, base: BASEMENT };
+  for (const q of seats) {
+    const y = floorY[q.level];
+    assert.equal(homeLevel(y), q.level);
+    // (he sits on something on his floor, and stands up somewhere he can stand, inside the house)
+    const on = things[q.level].some(({ rect: f }) => q.x > f[0] && q.x < f[2] && q.z > f[1] && q.z < f[3]);
+    assert.ok(on, `${q.id}: on a piece of furniture`);
+    const mk = q.stand ? chairMark(q, q.stand, y) : seatMark(q, y);
+    assert.ok(!homeWall(mk.x, mk.z, 0.1, y), `${q.id}: he stands up clear (${mk.x.toFixed(2)}, ${mk.z.toFixed(2)})`);
+    assert.ok(inHouse(mk.x, mk.z, y));
+    assert.ok(mk.seat && mk.seat.y > y + 0.2 && mk.seat.y < y + 0.45, `${q.id}: his hips over the seat`);
+  }
+  // The sofa is still where he woke before
+  assert.deepEqual({ x: seats[0].x, z: seats[0].z }, { x: SOFA_SEAT.x, z: SOFA_SEAT.z });
+  // A switch on each indoor floor, on the east wall, its prompt in front of it where he can stand, away from the others
+  for (const lv of ['room', 'up', 'base'] as const) {
+    const y = floorY[lv];
+    const list = homePlaces(y);
+    const sw = list.find((p) => p.id === 'home:lights')!;
+    assert.ok(sw, `${lv}: a switch`);
+    assert.equal(LIGHT_SWITCH.x, ROOM[2]);
+    assert.ok(!homeWall(sw.x, sw.z, 0.1, y), `${lv}: its prompt clear`);
+    for (const p of list) if (p !== sw && p.label !== WAITING) assert.ok(Math.hypot(p.x - sw.x, p.z - sw.z) > 1, `${lv}: apart from ${p.id}`);
+    assert.equal(sw.label, 'Lights off');
+    assert.equal(toggleHomeLights(y), false);
+    assert.equal(homeLights[lv], false);
+    assert.equal(homePlaces(y).find((p) => p.id === 'home:lights')!.label, 'Lights on');
+    assert.equal(toggleHomeLights(y), true);
+  }
+  // None on the roof
+  assert.equal(toggleHomeLights(SLAB_Y + ROOF_Y + 0.1), null);
+  assert.ok(!homePlaces(SLAB_Y + ROOF_Y + 0.1).some((p) => p.id === 'home:lights'));
+});
+
+test("the den's walk camera keeps under its joists and duct (the owner's call, 2026-12-01)", () => {
+  const top = SLAB_Y + BASE_CEIL;
+  const floor = SLAB_Y + BASE_Y;
+  // (the joists hang 0.07 under the ceiling, the duct 0.16: home3d.ts `basement()`; a lens's room besides)
+  assert.ok(DEN_CAM_TOP < top - 0.16, 'under the duct');
+  // (still over his head: he stands about 0.8 tall, the camera's pivot 0.71 up: walk.ts `eyeY`)
+  assert.ok(DEN_CAM_TOP > floor + 0.85, `over his head (${(DEN_CAM_TOP - floor).toFixed(2)} over the floor)`);
+  assert.equal(homeLevel(DEN_CAM_TOP - 1), 'base');
 });

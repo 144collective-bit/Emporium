@@ -876,3 +876,50 @@ session.)
   (173,826 points out from every wall run, 0 differ), the test 2.3 to 1.3 s over them. Lint, typecheck, `npm test`
   and `test:wide` 2485 of 2485, bootJs 767.8 KB. Merged. Next: the street
   plan's own `distToStreet()` / `pointAt()` callers and the wardrobe.
+- 2026-12-01, night 11 pass 1 (22:07): the start-up card, the wardrobe. A fresh profile of main (boot 8.1 s, build
+  6.3) put the wardrobe's section lookup at about 0.5 s: `secAt()` copied and sorted a shape's sections at every
+  ask, and the straps' torso test (`inside()` in `makeTorso()`, 22 halvings a point) made a new array each time.
+  Each list of sections now keeps its sorted copy (`SORTED`, sorted again if the list grows) and the torso test
+  works its section out in place. Every outfit's geometry at every detail level (3,725 geometries) hashed
+  identical; the wardrobe's build 4.3 to 3.7 s in Node. Lint, typecheck, `npm test` and `test:wide` 2490 of 2490,
+  bootJs 769.7 KB. Merged. Next: Sunridge's inside test (0.3 s) and the street
+  plan's faces (about 0.6 s).
+- 2026-12-01, night 11 pass 2 (23:07): the start-up card, Sunridge's inside test. A caller profile put most of
+  its 0.29 s in `streetV()` still: each new ask steps out 1 cm at a time, testing the whole block outline at every
+  step. sunyards.ts `alongLine()` now finds where the line crosses the outline's edges and tests the outline only
+  within 3 cm of a crossing or where one lies between steps (between crossings the answer can't change); the steps
+  themselves are unchanged. `streetV()` for every house at 107,030 points along their fronts hashed identical to the
+  old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. Lint, typecheck, `npm test`
+  and `test:wide` 2490 of 2490, bootJs 769.7 KB. Merged. Next: the street
+  plan's faces (`inside` and `distTo` in streetfaces.ts, `distToStreet()`, about 0.6 s).
+- 2026-12-02, night 11 pass 3 (00:07): the start-up card, the crowd's crossings. A caller profile of the street
+  plan's helpers put about 0.36 s in pedestrians.ts `crossingLinks()` at boot: every corner pair measured every
+  road, and `nearestOn()` asked `pointAt()` every half tile along a street, each walking it from its start.
+  Each road's box (padded past how near counts) is tried before it's measured, and each street keeps its
+  half-tile points (`SAMPLES`). The crossings hashed identical for the walkers' blocks (17, 32 crossings) and a
+  wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. Lint, typecheck, `npm test` and `test:wide` 2491
+  of 2491, bootJs 769.9 KB. Merged. Next: the south's ground (southground.ts,
+  about 0.17 s).
+- 2026-12-02, night 11 pass 4 (01:07): the start-up card, the south's ground. About 0.17 s of the street helpers'
+  time was southground.ts testing Lot 9's fence (about 65 points) at every point of the ground near it, inside and
+  distance, often twice a point. The fence's edges are now filed by 2-tile row for the inside test (`inLot9()`) and
+  its distance comes from `nearLine()` (exact within 16, at least 16 beyond, where every use has eased to its full
+  value). `southHeightAt()` and `landAt()` hashed identical over 1,437,354 points round Lot 9 and across the south's
+  ground; 10.1 to 1.9 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491, bootJs
+  770.1 KB. Merged. Next: the terrain (terrain.ts, hills.ts, ground.ts) and the
+  rest of the profile's top.
+- 2026-12-02, night 11 pass 5 (02:07): the start-up card, the ground's cover. Of the terrain's three in the profile,
+  terrain.ts `bedAt()` is already filed by cell and hills.ts `swell()` is plain sums with nothing to keep; ground.ts's
+  street verges (about 0.13 s) measured every stretch of a street for each point in its box. Each verge now files its
+  stretches by 8-tile cell when first asked (`fileVerge()`, padded past the verge's wobbled reach: a stretch further
+  off can't give any cover, `influenceAt()` gives none either way). `coverAt()` hashed identical over 982,016 points
+  across the city; 1.34 to 1.13 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491,
+  bootJs 770.2 KB. Merged. Next: the start-up card's remaining top is three.js's
+  own work and kit.ts / tilebatch.ts (geometry merging): a look at whether it's worth going on, or closing the card.
+- 2026-12-02, night 11 pass 6 (03:07): the start-up card, the south's lift. kit.ts `liftOnto()` (about 0.13 s in
+  the profile) found each split face's corner among those already made by an "x,y,z" string, turning three floats
+  into text at every corner. It now files them by position in number-keyed maps (x, then y, then z: the same
+  grouping, 0 and -0 alike as their strings were). 902,487 vertices of planes, boxes and discs lifted across the
+  south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. Lint, typecheck, `npm test` and
+  `test:wide` 2491 of 2491, bootJs 770.2 KB. Merged. Next: what's left at the top is
+  three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).
