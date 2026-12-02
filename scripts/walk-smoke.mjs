@@ -741,6 +741,32 @@ await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.until('back in the hall', () => !document.querySelector('.arcade:not([hidden])') && document.body.classList.contains('is-walking'), null, 30000);
   await t.step('back in the hall');
 });
+// The mezzanine's floor games (Phase 6): the claw machine in 3D (a go: move, drop, the claw comes back), then the
+// dance floor (its steps over him dancing), each closed back to the mezzanine
+await scene('floorgames', '23.8,24.4,0', async (t) => {
+  await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 23.8, z: 24.4, y: 1.96, yaw: 0 }));
+  await t.prompt('Claw Machine');
+  await t.until('the claw machine', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step('the claw machine opened');
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowLeft');
+  await t.page.waitForTimeout(1500);
+  await t.page.keyboard.up('ArrowLeft');
+  await t.page.keyboard.press('Space');
+  await t.until('the go over', () => !document.querySelector('[data-arcade-over]')?.hasAttribute('hidden'), null, 120000);
+  await t.step(`the go over (${await t.page.evaluate(() => document.querySelector('[data-arcade-prize]')?.hasAttribute('hidden') ? 'no plushie' : 'a plushie')})`);
+  await t.click('[data-arcade-done]');
+  await t.until('back on the mezzanine', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 36.2, z: 25.1, y: 1.96, yaw: 0 }));
+  await t.prompt('Dance Floor');
+  await t.until('the dance floor', () => !!document.querySelector('.arcade.is-overlay:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.waitForTimeout(4000);
+  await t.step('dancing');
+  await t.page.keyboard.press('Escape');
+  await t.until('back on the mezzanine', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('back on the mezzanine');
+});
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');
   await t.until('up the stair', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 2, null, 60000);
