@@ -1108,7 +1108,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
         ? `Hole ${HOLES[round.play.hole].n} · today's best ${m.closest >= 0 ? metres(m.closest) : '—'} · yours ever ${m.closestBest >= 0 ? metres(m.closestBest) : '—'}`
         : c.id === 'drive'
           ? `Your best ${m.drive > 0 ? metres(m.drive) : '—'}${r.best ? ' · a new best' : ''}`
-          : `Your best ${m.putts >= 0 ? m.putts : 0} of 5${r.best ? ' · a new best' : ''}`
+          : `Your best ${m.putts >= 0 ? m.putts : 0} of 5${r.best && (result ?? 0) > 0 ? ' · a new best' : ''}`
     );
     set(el.cardTake, `${r.prize > 0 ? `${r.prize.toLocaleString()} Dorras${r.capped ? ' (daily cap)' : ''} · ` : ''}+${r.xp} XP${r.levels > 0 ? ' · Level up' : ''}`);
     el.next.hidden = true;

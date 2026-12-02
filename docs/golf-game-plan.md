@@ -291,3 +291,4 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   ball, the next ball where it starts with the camera flown there, its card at the end (`showChallengeCard()`: its
   result, its bests, its XP and Dorras, Again or Done); the caddie's line in the note once each shot's ready.
 - Still open in Phase 5: records and boards for the game server (multiplayer's off on degenemporium.com).
+  The pictures: `docs/golf-shots/polish/pass5.jpg`.
