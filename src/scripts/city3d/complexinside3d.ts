@@ -14,7 +14,8 @@ import { ATRIUM_R, CORE_BRIDGE, CX_FLIGHTS, CX_FLOORS, holeCorners, holed, podY,
 import { liftDoors } from './complexlifts';
 import { CX_DOORWAYS, PODIUM, TOWERS, doorwayRect } from './complex';
 import { SLAB as S } from './world';
-import { BENCH, BENCHES, CAB, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
+import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, HOCKEY, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
+import { CASE, chuteAt, clawCase } from './claw3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
 type Pt = [number, number];
@@ -151,10 +152,13 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   }
 
   arcadeHall(b, low, steel, light);
+  floorGames(b, low, steel, glass, light);
 
   const inside = new THREE.Group();
   inside.name = 'complex-inside';
   b.build(inside, { cast: false, receive: false });
+  // (the claw machine's insides: the plushies and the claw, moved while it's played: claw3d.ts)
+  clawCase(inside, low);
   inside.visible = false;
   g.add(inside);
   const reach = 48;
@@ -296,5 +300,61 @@ function arcadeHall(b: Batch, low: boolean, steel: THREE.Material, light: (c: st
     placed(b, l.x, py, l.z, l.ry, 0, 0, 0, LOUNGE.w, LOUNGE.h, LOUNGE.d, toon('#2f5546'));
     placed(b, l.x, py, l.z, l.ry, 0, LOUNGE.h, -LOUNGE.d / 2 + 0.08, LOUNGE.w, 0.3, 0.16, toon('#2f5546'));
     placed(b, l.x, py, l.z, l.ry, 0, 0, LOUNGE.d / 2 + 0.32, 0.7, 0.24, 0.36, toon('#1f2230'));
+  }
+}
+
+/** The mezzanine's floor games (Phase 6; arcadehall.ts): the claw machine's body and glass case, the air hockey table, the dance floor's lit tiles */
+function floorGames(b: Batch, low: boolean, steel: THREE.Material, glass: THREE.Material, light: (c: string) => THREE.Material) {
+  const fy = podY(1);
+  // The claw machine: a cabinet base, its glass case on four posts, a lit marquee over it, the chute in its front left
+  {
+    const { x, z, w, h } = CLAW;
+    const base = toon('#2a2433');
+    b.add(new THREE.BoxGeometry(w, CASE.floor, w).translate(x, fy + CASE.floor / 2, z), base);
+    b.add(new THREE.BoxGeometry(w - 0.04, 0.01, w - 0.04).translate(x, fy + CASE.floor + 0.004, z), toon('#3a2f58'));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(new THREE.BoxGeometry(0.04, CASE.top - CASE.floor, 0.04).translate(x + sx * (w / 2 - 0.02), fy + (CASE.floor + CASE.top) / 2, z + sz * (w / 2 - 0.02)), steel);
+    for (let k = 0; k < 4; k++) {
+      const ry = (k * Math.PI) / 2;
+      b.add(new THREE.PlaneGeometry(w - 0.06, CASE.top - CASE.floor).translate(0, 0, w / 2 - 0.02).rotateY(ry).translate(x, fy + (CASE.floor + CASE.top) / 2, z), glass);
+    }
+    b.add(new THREE.BoxGeometry(w, h - CASE.top, w).translate(x, fy + (CASE.top + h) / 2, z), base);
+    b.add(new THREE.BoxGeometry(w + 0.01, 0.025, 0.02).translate(x, fy + h - 0.05, z + w / 2), light('#7cf4a0'));
+    b.add(new THREE.BoxGeometry(w + 0.01, 0.025, 0.02).translate(x, fy + CASE.top + 0.02, z + w / 2), light('#ff3ea5'));
+    const [cx, cz] = chuteAt();
+    b.add(new THREE.BoxGeometry(0.2, 0.012, 0.2).translate(cx, fy + CASE.floor + 0.02, cz), light('#ffd36a'));
+    // (its controls on the base's front: a stick and the button)
+    b.add(new THREE.BoxGeometry(w - 0.1, 0.06, 0.16).translate(x, fy + CASE.floor - 0.03, z + w / 2 + 0.06), base);
+    b.add(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 6).translate(x - 0.12, fy + CASE.floor + 0.04, z + w / 2 + 0.06), steel);
+    b.add(new THREE.SphereGeometry(0.025, 8, 6).translate(x - 0.12, fy + CASE.floor + 0.09, z + w / 2 + 0.06), toon('#ff3ea5'));
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10).translate(x + 0.12, fy + CASE.floor + 0.01, z + w / 2 + 0.06), toon('#7cf4a0'));
+  }
+  // The air hockey table: its legs, its deck in dark blue with a neon rim, the goals in its ends
+  {
+    const { x, z, w, d, h } = HOCKEY;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(new THREE.BoxGeometry(0.06, h - 0.06, 0.06).translate(x + sx * (w / 2 - 0.08), fy + (h - 0.06) / 2, z + sz * (d / 2 - 0.08)), steel);
+    b.add(new THREE.BoxGeometry(w, 0.08, d).translate(x, fy + h - 0.04, z), toon('#1f2230'));
+    b.add(new THREE.BoxGeometry(w - 0.08, 0.005, d - 0.08).translate(x, fy + h + 0.003, z), toon('#163a6a'));
+    for (const sz of [-1, 1]) b.add(new THREE.BoxGeometry(w, 0.03, 0.03).translate(x, fy + h + 0.015, z + sz * (d / 2 - 0.015)), light(sz < 0 ? '#ff3ea5' : '#00eaff'));
+    for (const sx of [-1, 1]) b.add(new THREE.BoxGeometry(0.03, 0.03, d).translate(x + sx * (w / 2 - 0.015), fy + h + 0.015, z), light('#9a7cff'));
+    b.add(new THREE.BoxGeometry(0.006, 0.004, d - 0.1).translate(x, fy + h + 0.007, z), light('#ffffff'));
+    // (the mallets and the puck at rest)
+    for (const [dx, c] of [[-0.42, '#ffd36a'], [0.42, '#00eaff']] as [number, string][]) b.add(new THREE.CylinderGeometry(0.045, 0.05, 0.03, low ? 8 : 14).translate(x + dx, fy + h + 0.02, z), toon(c));
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.008, low ? 8 : 12).translate(x, fy + h + 0.009, z), toon('#f1efe6'));
+  }
+  // The dance floor: a square of tiles in his colours, lit, a hair over the mezzanine's floor
+  {
+    const n = low ? 4 : 6;
+    const t = DANCE.size / n;
+    // (painted, not lit: a whole floor of light would wash out; a thin neon edge round it)
+    const cols = ['#8a2a6a', '#1f6a7a', '#4a3a8a', '#2f6a4a'];
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < n; k++) {
+        const x = DANCE.x - DANCE.size / 2 + (i + 0.5) * t;
+        const z = DANCE.z - DANCE.size / 2 + (k + 0.5) * t;
+        b.add(new THREE.BoxGeometry(t - 0.04, 0.008, t - 0.04).translate(x, fy + 0.006, z), toon(cols[(i + k * 2) % cols.length]));
+      }
+    for (const [dx, dz, w, d] of [[0, -1, 1, 0], [0, 1, 1, 0], [-1, 0, 0, 1], [1, 0, 0, 1]] as [number, number, number, number][])
+      b.add(new THREE.BoxGeometry(w * DANCE.size + 0.04, 0.01, d * DANCE.size + 0.04).translate(DANCE.x + (dx * DANCE.size) / 2, fy + 0.008, DANCE.z + (dz * DANCE.size) / 2), light('#ff3ea5'));
+    b.add(new THREE.BoxGeometry(DANCE.size + 0.06, 0.006, DANCE.size + 0.06).translate(DANCE.x, fy + 0.002, DANCE.z), toon('#14121c'));
   }
 }

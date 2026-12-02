@@ -1320,6 +1320,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         },
         closed: () => {},
         reduced,
+        place: (at) => void walk.placeAt(at),
+        emote: (e) => walk.playEmote(e),
       }))
     ),
     'the arcade'
@@ -2411,7 +2413,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Building as you go (growth plan Phase 3): a few milliseconds a frame, nearest what the City view looks at
     // (round Degen while walking). The start menu covers the city completely: behind it the city is drawn only
     // once a second (its shaders made ready as it fills) and the frame's time goes on building instead
-    const covered = startUp() || !!arcadeUI?.active;
+    const covered = startUp() || !!arcadeUI?.covers;
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
@@ -2434,7 +2436,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
     // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
     // (the arcade's game, open over the city: every frame, reduced motion or not, it's the game: arcade-ui.ts)
-    if (arcadeUI?.active) arcadeUI.frame();
+    if (arcadeUI?.active) {
+      arcadeUI.frame();
+      // (the dance and the claw are in the 3D view: drawn every frame, a still city's too)
+      if (!arcadeUI.covers) dirty = true;
+    }
     if (!reduced) for (const f of ticks) f(env);
     else if (stillTicks.due(env) || frames === 0) {
       for (const f of ticks) f(env);

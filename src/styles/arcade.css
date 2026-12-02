@@ -251,3 +251,53 @@
     animation: none;
   }
 }
+
+/* The dance floor (.is-overlay): see-through, the steps' strip down the right over the 3D view where he dances; the
+   claw machine (.is-3d): only the header and the touch row, the case in the 3D view (Phase 6) */
+.mk.arcade.is-overlay,
+.mk.arcade.is-3d {
+  background: transparent;
+  clip-path: none;
+  pointer-events: none;
+}
+.mk.arcade.is-overlay::before,
+.mk.arcade.is-3d::before {
+  display: none;
+}
+.mk.arcade.is-overlay > *,
+.mk.arcade.is-3d > * {
+  pointer-events: auto;
+}
+.mk.arcade.is-overlay .arcade-head,
+.mk.arcade.is-3d .arcade-head {
+  align-self: center;
+  width: min(560px, 100%);
+  background: rgb(12 13 16 / 0.86);
+  clip-path: var(--notch-3);
+}
+.mk.arcade.is-overlay .arcade-bezel,
+.mk.arcade.is-3d .arcade-bezel {
+  background: none;
+  clip-path: none;
+  pointer-events: none;
+}
+.mk.arcade.is-overlay .arcade-bezel::before,
+.mk.arcade.is-3d .arcade-bezel::before {
+  display: none;
+}
+.mk.arcade.is-overlay .arcade-bezel {
+  justify-items: end;
+}
+.mk.arcade.is-overlay .arcade-screen {
+  height: 92%;
+}
+.mk.arcade.is-3d .arcade-screen {
+  display: none;
+}
+.mk.arcade.is-overlay .arcade-card,
+.mk.arcade.is-3d .arcade-card {
+  pointer-events: auto;
+}
+.arcade-new[data-arcade-prize] {
+  color: var(--m-go);
+}
