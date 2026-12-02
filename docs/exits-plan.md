@@ -209,7 +209,10 @@ lettered steps, each merged.
    cross the ring (the main line at `s` 34 and 1390, the branch at 660 and 664, each about `o` 4.8-5.5). This plan
    re-spaces those in Phase 5, after the deck goes live in 3b. **The owner's call (2026-12-02): (a), those six
    pillars move first**, re-spaced at the crossings to clear the wider deck (the rest of Phase 5 stays where it is),
-   then 3b.
+   then 3b. Tried first on its own: the east and west moved cleanly, but at the north crossing the old exit-2 slips
+   fill the slot past the wider deck until they move out with it in 3b (alone, a 21 span, over the metro test's 18).
+   **The owner's call (2026-12-02): (a), the pillars move in the same change as 3b** (the start kept on branch
+   `loop/2026-12-02-metro-crossings`: `WIDE_DECK_HALF` in viaduct.ts, metro.ts `clearFor()` and `needAt()` reading it).
 4. **The new interchanges drawn, behind the switch**, one a night: 4a north, 4b east, 4c south, 4d west. The ramps
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,

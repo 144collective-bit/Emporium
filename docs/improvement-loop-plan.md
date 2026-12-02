@@ -949,3 +949,5 @@ session.)
   after 3b would put the deck through them: the owner's call on the order. Lint, typecheck, `npm test` and
   `test:wide` 2506 of 2506, bootJs 770.1 KB. Merged.
 - 2026-12-02, the owner's call on Exits 3's order: (a), the metro's six pillars by the crossings move first, then 3b.
+  Tried alone: the north crossing's pair can't be placed until the old slips move out with the deck (a 21 span
+  otherwise, over the metro test's 18). The owner's call: (a), the pillars move in the same change as 3b.
