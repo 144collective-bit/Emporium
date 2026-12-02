@@ -884,3 +884,67 @@ session.)
   identical; the wardrobe's build 4.3 to 3.7 s in Node. Lint, typecheck, `npm test` and `test:wide` 2490 of 2490,
   bootJs 769.7 KB. Merged. Next: Sunridge's inside test (0.3 s) and the street
   plan's faces (about 0.6 s).
+- 2026-12-01, night 11 pass 2 (23:07): the start-up card, Sunridge's inside test. A caller profile put most of
+  its 0.29 s in `streetV()` still: each new ask steps out 1 cm at a time, testing the whole block outline at every
+  step. sunyards.ts `alongLine()` now finds where the line crosses the outline's edges and tests the outline only
+  within 3 cm of a crossing or where one lies between steps (between crossings the answer can't change); the steps
+  themselves are unchanged. `streetV()` for every house at 107,030 points along their fronts hashed identical to the
+  old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. Lint, typecheck, `npm test`
+  and `test:wide` 2490 of 2490, bootJs 769.7 KB. Merged. Next: the street
+  plan's faces (`inside` and `distTo` in streetfaces.ts, `distToStreet()`, about 0.6 s).
+- 2026-12-02, night 11 pass 3 (00:07): the start-up card, the crowd's crossings. A caller profile of the street
+  plan's helpers put about 0.36 s in pedestrians.ts `crossingLinks()` at boot: every corner pair measured every
+  road, and `nearestOn()` asked `pointAt()` every half tile along a street, each walking it from its start.
+  Each road's box (padded past how near counts) is tried before it's measured, and each street keeps its
+  half-tile points (`SAMPLES`). The crossings hashed identical for the walkers' blocks (17, 32 crossings) and a
+  wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. Lint, typecheck, `npm test` and `test:wide` 2491
+  of 2491, bootJs 769.9 KB. Merged. Next: the south's ground (southground.ts,
+  about 0.17 s).
+- 2026-12-02, night 11 pass 4 (01:07): the start-up card, the south's ground. About 0.17 s of the street helpers'
+  time was southground.ts testing Lot 9's fence (about 65 points) at every point of the ground near it, inside and
+  distance, often twice a point. The fence's edges are now filed by 2-tile row for the inside test (`inLot9()`) and
+  its distance comes from `nearLine()` (exact within 16, at least 16 beyond, where every use has eased to its full
+  value). `southHeightAt()` and `landAt()` hashed identical over 1,437,354 points round Lot 9 and across the south's
+  ground; 10.1 to 1.9 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491, bootJs
+  770.1 KB. Merged. Next: the terrain (terrain.ts, hills.ts, ground.ts) and the
+  rest of the profile's top.
+- 2026-12-02, night 11 pass 5 (02:07): the start-up card, the ground's cover. Of the terrain's three in the profile,
+  terrain.ts `bedAt()` is already filed by cell and hills.ts `swell()` is plain sums with nothing to keep; ground.ts's
+  street verges (about 0.13 s) measured every stretch of a street for each point in its box. Each verge now files its
+  stretches by 8-tile cell when first asked (`fileVerge()`, padded past the verge's wobbled reach: a stretch further
+  off can't give any cover, `influenceAt()` gives none either way). `coverAt()` hashed identical over 982,016 points
+  across the city; 1.34 to 1.13 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491,
+  bootJs 770.2 KB. Merged. Next: the start-up card's remaining top is three.js's
+  own work and kit.ts / tilebatch.ts (geometry merging): a look at whether it's worth going on, or closing the card.
+- 2026-12-02, night 11 pass 6 (03:07): the start-up card, the south's lift. kit.ts `liftOnto()` (about 0.13 s in
+  the profile) found each split face's corner among those already made by an "x,y,z" string, turning three floats
+  into text at every corner. It now files them by position in number-keyed maps (x, then y, then z: the same
+  grouping, 0 and -0 alike as their strings were). 902,487 vertices of planes, boxes and discs lifted across the
+  south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. Lint, typecheck, `npm test` and
+  `test:wide` 2491 of 2491, bootJs 770.2 KB. Merged. Next: what's left at the top is
+  three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).
+- 2026-12-02, the owner's call on the start-up card: (a), close it and go on to Exits 2. Closed: #331-#335 and
+  #346-#351, every one with the same output, the boot about 9.0 to 8.1 s on the headless phone run.
+- 2026-12-02 (by day, the owner's call): Exits 2a, the north interchange as data. `exits2.ts` (DOM-free) lays it
+  from where ns0 and ns3 cross the ring today: per carriageway a deceleration lane (55 and its 15 taper), a two-lane
+  off-ramp 4.4 across down 80 at 4.75%, a one-way frontage road past both streets with a signal before each, an
+  on-ramp back up and an acceleration lane (80 and 25); the gores, U-turn lanes under the deck, and the movements as
+  links. Its four ramps meet every rule of the standard and clear every street; every movement works; what's in the
+  way is listed by name in its test (the old ramps' piers for Phase 7; the metro, the gardens' hedge and one new
+  find, a fringe piece, for Phase 5). Lint, typecheck, `npm test` and `test:wide` 2500 of 2500, bootJs 770.0 KB
+  (exits2.ts isn't in the boot). Merged. Next: 2b, the east, south and west interchanges.
+- 2026-12-02 (by day, the owner's call): Exits 2b, the other three interchanges as data. Each is laid from where its
+  streets cross the ring on its own side (`crossingS(street, near)`, `SIDE_MID`: ns3 crosses on the north and the
+  south). All sixteen ramps meet every rule of the standard and clear every street; the four keep the standard's
+  spacing round the ring; every movement works in each. In their way, by name in the test: the old ramps' piers
+  (Phase 7), the Crestmont line (north, east, west), Westlake Gardens' hedge, the airport's wall (east) and General
+  Aviation's fence (south), and a second fringe piece (s 354, east), added to the plan's list for Phase 5. Lint,
+  typecheck, `npm test` and `test:wide` 2501 of 2501, bootJs 770.0 KB. Merged.
+  Phase 2 done. Next: Exits 3, the deck widened to three lanes (live: 3a the data, 3b the drawing, 3c the traffic).
+- 2026-12-02 (by day, the owner's call): Exits 3a, the three-lane deck as data. `DECK3` (exits2.ts): three lanes each
+  way, half 6.2, the lanes' middles (the third where the interchanges put it). Nothing drawn or driven on it yet:
+  `HIGHWAY_HALF` is read by 25 files, so the width changes with the drawing (3b). Its test lists what a deck that
+  wide reaches above its underside: only six of the metro's pillars, where the main line and the branch cross the
+  ring (s 34, 1390, 660, 664); the old ramps' piers follow the deck out. The plan moves those pillars in Phase 5,
+  after 3b would put the deck through them: the owner's call on the order. Lint, typecheck, `npm test` and
+  `test:wide` 2506 of 2506, bootJs 770.1 KB. Merged.

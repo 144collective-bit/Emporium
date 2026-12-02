@@ -51,7 +51,8 @@ keep it up to date when what it describes changes.
   vehicle plan's Phase 2, your car's once it's fitted out). Phase 3 (people who notice) is built: `pedestrians.ts`
   (DOM-free, tested in `tests/pedestrians.test.ts`): `crossingLinks()`
   (the walked blocks' corners across one street at a lit junction, never
-  an avenue or a junction's middle), `walkLight()` / `redLeft()` (red for
+  an avenue or a junction's middle; each road's padded box tried before
+  it's measured, each street's half-tile points kept, `SAMPLES`), `walkLight()` / `redLeft()` (red for
   the cars with time to get over), `takesCrossing()`, `noticing()`
   (`NOTICE`, `NOTICE_HOLD`), `hurry()` (the rain), `outAtNight()` (1 to 5,
   `Env.hour` from sky.ts) and `BENCHES` / `SEAT_H` (data for a later

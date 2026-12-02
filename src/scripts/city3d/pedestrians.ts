@@ -47,14 +47,24 @@ export const CROSS_MARGIN = 1.5;
 
 /** The nearest point of a street to p: the street's direction there, and how far off it is */
 function nearestOn(s: Street, p: Pt): { dir: Pt; d: number } {
-  const len = streetLength(s);
   let best = { dir: [1, 0] as Pt, d: Infinity };
-  for (let a = 0; a <= len; a += 0.5) {
-    const q = pointAt(s, a);
+  for (const q of samplesOf(s)) {
     const d = Math.hypot(q.at[0] - p[0], q.at[1] - p[1]);
     if (d < best.d) best = { dir: q.dir, d };
   }
   return best;
+}
+/** A street's points every half tile along it, for `nearestOn()` (each worked out once, not at every ask) */
+const SAMPLES = new WeakMap<Street, { at: Pt; dir: Pt }[]>();
+function samplesOf(s: Street) {
+  let out = SAMPLES.get(s);
+  if (!out) {
+    const len = streetLength(s);
+    out = [];
+    for (let a = 0; a <= len; a += 0.5) out.push(pointAt(s, a));
+    SAMPLES.set(s, out);
+  }
+  return out;
 }
 
 /**
@@ -67,6 +77,11 @@ export function crossingLinks(blocks: Pt[][], streets: Street[], junctions: Junc
   const out: Link[] = [];
   const roads = streets.filter((s) => s.lanes > 0 && !raised(s));
   const lit = junctions.filter((j) => j.lit);
+  // (each road's box, padded past how near counts: a middle outside it is further, so the road isn't measured)
+  const boxes = roads.map((s) => {
+    const e = s.half + 1.2 + 0.01;
+    return [Math.min(...s.pts.map((q) => q[0])) - e, Math.min(...s.pts.map((q) => q[1])) - e, Math.max(...s.pts.map((q) => q[0])) + e, Math.max(...s.pts.map((q) => q[1])) + e];
+  });
   for (let a = 0; a < blocks.length; a++)
     for (let b = a + 1; b < blocks.length; b++)
       for (const A of blocks[a])
@@ -80,7 +95,9 @@ export function crossingLinks(blocks: Pt[][], streets: Street[], junctions: Junc
           // beside the other street too): the one it's roughly square to is crossed (a triangle's corner
           // sits short of the junction, so its crossing is a little skewed); square to two, it would cut
           // across the junction's middle
-          const on = roads.filter((s) => distToStreet(s, M) < s.half + 1.2).map((s) => ({ s, near: nearestOn(s, M) }));
+          const on = roads
+            .filter((s, k) => M[0] >= boxes[k][0] && M[0] <= boxes[k][2] && M[1] >= boxes[k][1] && M[1] <= boxes[k][3] && distToStreet(s, M) < s.half + 1.2)
+            .map((s) => ({ s, near: nearestOn(s, M) }));
           const across = on.filter(({ near }) => Math.abs(ux * near.dir[0] + uz * near.dir[1]) < 0.65);
           if (across.length !== 1) continue;
           const { s, near } = across[0];

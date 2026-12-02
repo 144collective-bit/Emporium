@@ -20,7 +20,9 @@ Nothing is built until the owner signs off a phase; keep this plan up to date. T
 | Phase 2 | Go (2026-11-23); built, signed off (2026-11-23: "3", hold before Phase 3) |
 | Phase 3 | Go (2026-11-23: "1"); built, signed off (2026-11-23: "1") |
 | Phase 4 | Go (2026-11-23: "1"); built, signed off (2026-11-24) |
-| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24): not started |
+| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24); go 2026-12-02 ("Pass 5: the game modes"): built on the branch (the challenges and the caddie), records for the game server still open |
+| The polish | "polish the golf course and the golf game play" (2026-12-01): game feel straight away, gameplay first, "make the hud and controls to the highest possible standard. do 3 passes of improvement"; each pass kept on the branch, main only on the owner's word |
+| Pass 4 | "run another pass and make improvements and upgrades to the game. Menus, camera angles, controls, course map upgrade with hole selection" (2026-12-01); the course map drawn in the menu, smart follow for the camera, shown to the owner before main |
 
 ## What it is
 
@@ -164,3 +166,129 @@ hole through to its card, `golf-touch` a phone's pull-back swing.
 
 The daily challenge (closest to the pin on a par 3), the practice range's and putting green's games, records and
 boards ready for the game server, a caddie's tip.
+
+## The polish (the owner's call, 2026-12-01: three passes, the HUD and controls to the highest standard)
+
+Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone upright at 375, a phone on its side at
+844 by 390: the tee, the meter, the flight, a putt, an approach) against the one before, and kept on the branch.
+
+### Pass 1: reading the shot, the meter, the HUD (built 2026-12-01)
+
+- **The shot read before it's played** (golfgame-sim.ts, tested): where a shot first comes down (`ShotResult.land`;
+  `strike()`'s `toLand` stops there), a club's reach at each of the meter's powers from where the ball lies along the
+  aim in the wind (`reachTable()`, `REACH_POWERS`, `reachAt()`), the power for a distance (`powerFor()`, `short` past
+  its reach), the swing's word (`swingWord()`, `SWING_WORDS`: Perfect or Smashed, Draw or Fade, Hook or Slice; a putt
+  Pulled or Pushed), a tap-in's distance (`GIMME`).
+- **On the course:** a dotted arc of the flight to where it lands and a ring there, struck straight at the power that
+  reaches the pin (full when it's out of reach; green when the pin's in reach, cyan when not), drawn over everything
+  and a few pixels across at any distance; a putt's first stretch of roll (`PUTT_SHOWN`) with its break; a flag over
+  the pin with its distance wherever it is on screen (under the HUD's blocks); the ball kept a few pixels across, its
+  shadow in the air, a ring where it'll come down; the green's slope chevrons quieter.
+- **The meter:** its sweet spot (Perfect) and the draw or fade either side placed from `METER` and `SWING_WORDS`, the
+  power filling up from the line, past full in hot stripes, the pin's power ticked, the distance live (what the power
+  so far sends it), or before the swing the pin's share of full or "Pin out of reach"; a press is read between frames
+  (the frame's clock plus the time since it), so the swing counts where it really was without the meter jumping on a
+  slow frame.
+- **The HUD**, in the arcade kit (golf.css): the hole's number on a coin badge with its par, length and name, the
+  stroke and the round so far; the pin's distance big with up or down to it, the lie's colour, name and share of a
+  full shot (hot under three quarters); the wind on a compass (up the screen down the aim, turned the screen's way) and
+  in words (behind, into, from the left or right), Quit as the kit's ×; along the bottom the club's picker (the clubs
+  either side to step to, its true carry from here), the meter, the tip and the distance, and the controls' legend
+  for the input in use (keys, the pad's buttons, touch's drag and pull). Numbers in the plain face (the pixel face's
+  5 and 8 read alike). The controls card sits low on the right in a round, clear of the HUD.
+- **After a swing:** its word as it's struck (green, coin or hot), "Carry" where it lands, where it stopped (its lie,
+  how far in all, how far to go).
+- **Controls:** the aim starts at a fine nudge and speeds up held (`AIM_SLOW`); on touch a drag across the course
+  aims (`DRAG_AIM`), a pull down swings; a putt inside `GIMME` that drops is tapped in for him (still a stroke).
+- **The camera:** behind and to his side, the ball in the lower third over the HUD, looking down the way toward
+  where the preview lands.
+
+### Pass 2: views, the fly-over, the scorecard (built 2026-12-01)
+
+- **V cycles three views:** behind the ball, the landing (high behind where it comes down; a putt: from beyond the
+  cup back down the line), over the hole; the view's named in the note.
+- **Each hole opens with a fly-over** from over its green back to the tee (`TOUR`), its number popped and its par,
+  length and name noted; any key, press or tap skips it; none under reduced motion (a cut).
+- **The clubhouse's menu** looks out over the 1st hole from behind its tee.
+- **The scorecard** for a round of more than one hole (`scorecard()`): a nine to a row, each hole's number, par and
+  strokes (birdies and better ringed in green, an eagle twice; bogeys boxed in coin, worse boxed twice in hot; the
+  hole being played lit), each nine's total; on each hole's card and the round's, and over the course on C (the pad's
+  View, a tap on the hole's block). keymap.ts `scorecard`.
+- **A touch screen buzzes** at the strike and in the cup (never under reduced motion).
+- The smoke's `golf` and `golf-touch` skip the fly-over (a key, a tap) before the swing.
+
+### Pass 3: clear touch buttons, the hole's preview, more throughout (the owner's asks mid-pass, 2026-12-01: "add clear control buttons in the touch screen mode. also allow a preview mode of the hole that shifts the camera. make more improvements throughout the golf game.")
+
+- **Touch's bar of clear buttons** (shown on a coarse pointer), an icon over a word each, a finger's width: ◀ ▶ Aim
+  (held to turn), a big coin-yellow **Swing** that's the meter's three taps and says which is next (Swing, Power,
+  Accuracy; Skip in the fly-over, Back from the preview), View, Hole (the preview) and Card (a round of holes). The
+  pull-back and the drag across still work over the course; the meter takes a tap too. At 340 wide and under, icons
+  only.
+- **The hole's preview** (`look`: P, the pad's X, the Hole button): the camera flies up over the hole at a spot along
+  it (from just past the ball) and glides as it's moved, along it and across (W / S and A / D, the d-pad and stick, a
+  drag over the course, the mouse's wheel), its bar saying how far it is from there to the pin and how to move; back
+  to the ball on P, Esc, B, Back or Hole (`LOOK`, `enterLook()`, `exitLook()`, `lookCamera()`, `lookMove()`). The
+  shot's preview and its landing's tag stay drawn, so the landing reads in the hole's shape.
+- **The landing's tag** over its ring: what the preview comes down on (the fairway, the green; the rough or long grass
+  in coin; a bunker, the water, out of bounds or the trees in hot).
+- **The desktop's legend** is buttons (a click does what its key does: Swing, View, Hole, Card, Quit).
+- **Phones frame the ball above their controls** (upright and on their side the shot camera looks further down);
+  the cup's view higher and further back; the fly-over and the preview hide the bottom's controls; walk mode's own
+  View button hides in a round.
+- keymap.ts: `preview` (P, X, Hole), the touch Swing's words.
+- Fixed from its pictures: the fly-over's and the preview's switch set every frame (the bottom's and touch's controls
+  came back only on a reload before), the landing's tag under its ring (clear of the pin's flag), the hole's block
+  giving way at 320 (its name cut short, never under the wind's), Swing dimmed while it can't act, a big screen's
+  readings a size up (1400 wide and more), the last shot's trail cleared when a shot's readied (a ball out of bounds
+  played again from the tee looked still out there).
+- The pictures: `docs/golf-shots/polish/before.jpg` (the HUD before the polish) and `after-wide.jpg`,
+  `after-phones.jpg` (desktop at 1024, 1280 and 1440, phones at 320 and 375 upright, 768, and on their side).
+
+### Pass 4: the course map, the menus, the flight's camera, more controls (the owner's ask, 2026-12-01)
+
+- **The course's map** (golfmap.ts, DOM-free, on `DOM_FREE`, tested in `tests/golfmap.test.ts`): Knob Hill drawn
+  top-down as SVG from its own data: its land (`COURSE`), the lakes on their shores (`lakeShore()`, where `lakeAt()` is
+  1), each hole's fairway (`fairwayShape()`: its line, its half width either side), tee, green, bunkers, its line
+  faint (a par 3's carry), its pin's flag and its number on a badge by its tee; each hole a group of its own
+  (`data-hole`) with a wide clear stroke along its line to tap (`courseSvg()`). One hole cropped to itself with the
+  shots played on it as a line of dots (`holeSvg()`). `MAP_COLOURS`.
+- **The clubhouse's menu**: the map beside the hole picked (its number, name in coin, par, length, best) with Play
+  hole n under it and the rounds (the front nine, the back nine, all eighteen) and the bests; any hole picked on the
+  map or by its arrows, the one picked lit and the rest dimmed, the one a round was left on marked hot, a hole played
+  at par or better ringed green. On a narrow screen the map on top; on a phone on its side side by side.
+- **A hole's card** draws the hole with every shot played on it from the tee to where the last one ended
+  (`holeShots`), and its Next names the next hole and its par.
+- **The flight's camera** (smart follow, the owner's pick): it follows the ball up from behind, and once it's past its
+  top turns to where it'll come down: an approach that ends near the pin (or in) to a camera off the green's side, a
+  long one to beside where it lands, ahead of it (`followCam()`, `followTo`, `apexAt`); under reduced motion it only
+  turns, as before.
+- **More controls**: 1 to 8 pick a club (the driver to the putter); R (the pad's L3, the legend's Reset) aims back at
+  the pin with the club for its distance (`recentre()`); Shift held aims finer. keymap.ts `recentre`, the aim's and
+  the club's words.
+- Fixed from its pictures: the hole's card a set width and its own rows on a phone (centred from the middle it
+  shrank to half the screen; the shop panel's bottom sheet had rows of its own and the buttons fell outside its
+  frame), the hole's map shorter on a phone's card, the HUD's bottom, touch's bar and the controls card out of the
+  way of the card and the menu. The pictures: `docs/golf-shots/polish/pass4.jpg`.
+
+### Pass 5 (Phase 5): the challenges and the caddie (the owner's pick, 2026-12-02)
+
+- **The rules** (golfmodes.ts, DOM-free, on `DOM_FREE`, tested in `tests/golfmodes.test.ts`): three challenges
+  (`CHALLENGES`): **Closest to pin** (the day's par 3, `dayHole()`, from its tee, three balls, the nearest counts),
+  **Long drive** (`DRIVE_HOLE`: the hole whose opening stretch runs longest, three drives, the longest that ends in play
+  counts, `IN_PLAY`, measured down the hole's line), **Putting** (five putts on the day's green from about 2, 4, 6, 8
+  and 11 m round the pin, `PUTT_DISTS`, `puttSpot()`; the holed count). The day's hole, spots and wind the same for
+  everyone that day (`daySeed()` of `dayKey()`). `scoreShot()`, `challengeResult()`, `better()`, `startBall()`.
+- **The caddie** (`caddieTip()`): a line before every shot, the most useful thing first: the sand wedge in a bunker,
+  a club more from the long grass, where the preview lands if it's trouble (the water, out of bounds, the trees, the
+  sand), laying up when the pin's out of reach, the wind into, behind or across; on the green the putt's break.
+- **The pay** (golfscore.ts `finishChallenge()`, tested): each one's best kept (Closest's for the day and ever: the
+  save's `golf.modes`, `emptyModes()`, `cleanGolf()` giving an older save none, no new version), XP every time
+  (`CHALLENGE_XP`), and Closest's Dorras for the day's first finish by how near (`CLOSEST_PRIZES`, `closestPrize()`:
+  game numbers), under the day's prize cap as a round's and the owner's live `prizes` switch.
+- **The view** (golfgame.ts): the menu's Challenges (today's hole and whether it pays, each one's best); a challenge
+  played as a round of its one hole with the day's seed, never kept as a round (`challenge`, `startChallenge()`), each
+  ball struck from where it starts and scored as it stops ("Ball 2: 3 m from the pin"), the HUD's line its name and
+  ball, the next ball where it starts with the camera flown there, its card at the end (`showChallengeCard()`: its
+  result, its bests, its XP and Dorras, Again or Done); the caddie's line in the note once each shot's ready.
+- Still open in Phase 5: records and boards for the game server (multiplayer's off on degenemporium.com).
+  The pictures: `docs/golf-shots/polish/pass5.jpg`.

@@ -18,7 +18,7 @@ unticked then (needing work, or not tried yet).
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off, 2026-12-02; 5 to 15 to come |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–1 done; 2–8 left for the loop, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–2 and 3a done; 3b–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
@@ -45,7 +45,7 @@ unticked then (needing work, or not tried yet).
 | Plan | Why it's held |
 |---|---|
 | [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
-| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; golf paused before Phase 5 (2026-11-24) |
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's four passes built and merged (2026-12-02: the shot's preview, the meter, the HUD, touch's bar, the hole's preview, the course map); Phase 5 (the challenges and the caddie) built on the branch, shown to the owner before main; records for the game server open |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |

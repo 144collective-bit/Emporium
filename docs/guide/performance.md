@@ -587,6 +587,8 @@ keep it up to date when what it describes changes.
   the outline tests (Lot 9's fence, the brook, the churchyard, the rec ground) for points well clear of their boxes,
   which gives the same numbers. Measured after the lift's fix the same way: the boot 8.8 s (its work 4.7 s),
   geometry 265 MB, triangles back to 0.39M in the City view (from 0.49M).
+  Since 2026-12-02 the split faces' shared corners are filed by position as number keys (x, then y, then z) rather
+  than an "x,y,z" string: the same corners shared, the lift's work about 40% less.
 - **The south's layout as the city loads** (2026-11-16): `?bench` across every view, against the build before
   Phase 1c, found draws, triangles and memory back in line (the south's new blocks add up to 9% triangles in the views
   that see them), and the boot's work about 1.9 s longer, half of it the south's street web laid out at load. Its

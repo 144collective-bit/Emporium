@@ -29,6 +29,13 @@ import {
   type Ball,
   type ShotInput,
   type Wind,
+  GIMME,
+  REACH_POWERS,
+  SWING_WORDS,
+  powerFor,
+  reachAt,
+  reachTable,
+  swingWord,
 } from '../src/scripts/city3d/golfgame-sim';
 import { FURNITURE } from '../src/scripts/city3d/golflife';
 import { COURSE, HOLES, LAKES, along, inCourse, lakeAt, surfaceAt, teeOf, type Pt } from '../src/scripts/city3d/golf';
@@ -249,4 +256,59 @@ test("the touch pull-back: its length the power (past full to the meter's top), 
   assert.equal(pullShot(-d, 150, full).accuracy, 1);
   // (the full length a share of the screen, between its least and most)
   assert.ok(PULL.min < PULL.max && PULL.least < PULL.min);
+});
+
+test('reading a shot before it is played: where it lands, the reach at each power, the power for a distance, the swing word, the tap-in', () => {
+  const h = HOLES[0];
+  const from = teeBall(h);
+  const aim = heading(from, along(h, 60).at);
+  const wind: Wind = { dir: aim + 0.6, speed: 3 };
+  // Where it first comes down: the carry's spot, and a preview stopped there agrees with the full shot
+  const full = strike(from, { club: 'iron7', aim, power: 0.9, accuracy: 0 }, wind, null);
+  assert.ok(full.land);
+  assert.ok(Math.abs(Math.hypot(full.land.x - from.x, full.land.z - from.z) - full.carry) < 1e-9);
+  const toLand = strike(from, { club: 'iron7', aim, power: 0.9, accuracy: 0 }, wind, null, 0, { toLand: true });
+  assert.equal(toLand.carry, full.carry);
+  assert.deepEqual(toLand.land, full.land);
+  assert.ok(toLand.path.length < full.path.length, 'the preview stops where it lands');
+  // A putt has none
+  const pin = pinOf(1);
+  const onGreen = ball([pin[0] + 0.07, pin[1] + 7]);
+  assert.equal(strike(onGreen, { club: 'putter', aim: heading(onGreen, pin), power: 0.3, accuracy: 0 }, still, pin).land, null);
+  // The reach table: the meter's powers, nothing at none, further with more, every club
+  assert.equal(REACH_POWERS[0], 0);
+  assert.ok(Math.abs(REACH_POWERS.at(-1)! - METER.top) < 1e-9);
+  for (const id of ['driver', 'iron7', 'sw'] as const) {
+    const t = reachTable(from, id, aim, wind);
+    assert.equal(t.length, REACH_POWERS.length);
+    assert.equal(t[0].reach, 0);
+    for (let i = 1; i < t.length; i++) assert.ok(t[i].reach >= t[i - 1].reach - 0.05, `${id} reaches further with more power (${t[i - 1].reach.toFixed(2)} then ${t[i].reach.toFixed(2)})`);
+    // The power for a distance and the distance at a power: each the other's inverse within the club's reach
+    const full1 = reachAt(t, 1);
+    for (const k of [0.3, 0.55, 0.8, 0.97]) {
+      const p = powerFor(t, full1 * k);
+      assert.equal(p.short, false);
+      assert.ok(Math.abs(reachAt(t, p.power) - full1 * k) < 0.5, `${id} at ${p.power.toFixed(3)} reaches ${reachAt(t, p.power).toFixed(2)}, not ${(full1 * k).toFixed(2)}`);
+    }
+    // Past its reach at the meter's top: the top, short
+    assert.deepEqual(powerFor(t, reachAt(t, METER.top) + 20), { power: METER.top, short: true });
+  }
+  // The putter's: the roll's length on the green, the cup left out
+  const pt = reachTable(onGreen, 'putter', heading(onGreen, pin), still);
+  assert.ok(reachAt(pt, 1) > PUTT_MAX * 0.5 && reachAt(pt, 1) < PUTT_MAX * 1.6);
+  // A tap-in: a putt struck for the pin's distance from inside GIMME drops
+  const b = ball([pin[0] + GIMME * 0.6, pin[1] + GIMME * 0.8]);
+  const tt = reachTable(b, 'putter', heading(b, pin), still);
+  const p = powerFor(tt, Math.hypot(pin[0] - b.x, pin[1] - b.z) + 0.2).power;
+  assert.ok(strike(b, { club: 'putter', aim: heading(b, pin), power: p, accuracy: 0 }, still, pin).holed, 'a tap-in drops');
+  // The swing's word: straight is Perfect (Smashed off the top), a little off a Draw or Fade, more a Hook or Slice; a putt Pulled or Pushed
+  assert.equal(swingWord(1, 0, false), 'Perfect');
+  assert.equal(swingWord(1.08, 0.05, false), 'Smashed');
+  assert.equal(swingWord(1.08, 0.05, true), 'Perfect');
+  assert.equal(swingWord(0.8, -(SWING_WORDS.perfect + 0.05), false), 'Draw');
+  assert.equal(swingWord(0.8, SWING_WORDS.perfect + 0.05, false), 'Fade');
+  assert.equal(swingWord(0.8, -0.9, false), 'Hook');
+  assert.equal(swingWord(0.8, 0.9, false), 'Slice');
+  assert.equal(swingWord(0.5, -0.4, true), 'Pulled');
+  assert.equal(swingWord(0.5, 0.4, true), 'Pushed');
 });

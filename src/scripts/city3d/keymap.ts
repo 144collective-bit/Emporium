@@ -16,7 +16,7 @@ export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
   | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
-  | 'club' | 'swing';
+  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre';
 
 export interface Binding {
   job: Job;
@@ -142,10 +142,13 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
   golf: {
     name: 'A round of golf',
     binds: [
-      { job: 'steer', label: 'Aim', keys: ['A', 'D', '←', '→'], pad: ['Left stick', 'D-pad ← →'], touch: '◀ ▶' },
-      { job: 'club', label: 'Club', keys: ['W', 'S', '↑', '↓'], pad: ['LB', 'RB', 'D-pad ↑ ↓'], touch: 'Club' },
-      { job: 'swing', label: 'Swing: start, power, accuracy', keys: ['Space'], pad: ['A'], touch: 'Pull back, let go' },
-      camera('Camera: behind the ball or high over the hole'),
+      { job: 'steer', label: 'Aim (hold Shift: finer)', keys: ['A', 'D', '←', '→'], pad: ['Left stick', 'D-pad ← →'], touch: '◀ ▶' },
+      { job: 'club', label: 'Club (1 to 8 picks one)', keys: ['W', 'S', '↑', '↓'], pad: ['LB', 'RB', 'D-pad ↑ ↓'], touch: 'Club' },
+      { job: 'recentre', label: 'Aim back at the pin', keys: ['R'], pad: ['L3'] },
+      { job: 'swing', label: 'Swing: start, power, accuracy', keys: ['Space'], pad: ['A'], touch: 'Swing, or pull back' },
+      camera('Camera: behind the ball, the landing, over the hole'),
+      { job: 'preview', label: 'Look over the hole (move: W A S D)', keys: ['P'], pad: ['X'], touch: 'Hole' },
+      { job: 'scorecard', label: 'Scorecard (a round of holes)', keys: ['C'], pad: ['View'], touch: 'Card' },
       quit('Quit the round'),
     ],
   },

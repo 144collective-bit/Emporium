@@ -147,6 +147,9 @@ stands in the new layout's way. The survey (`npm run exits-fit`, red outlines in
 - **The Trenches' grit** by the ring (south, inside, `s` 968-1090: about 60 small props) and **Lot 9's fence posts**
   at `s` 1061: cleared or moved back.
 - **A wall by the airport** (east, outside, `s` 535, `o` 11.3): moved.
+- **Two fringe pieces** (fringes.ts `FRINGE_SOLIDS`, low pieces about 3.6 by 0.6 to 1.0, 0.8 high, inside the ring at
+  `s` 82 and 354, `o` about -11): in the north's inside on-ramp's way and the east's inside off-ramp's, found by
+  Phase 2's data; moved or cleared in Phase 5.
 - **Exit 6A's four slip ramps**, their piers, lamps and signs, and every old ramp: retired at the switch (Phase 7).
 - Close but clear (the frontage road's sidewalk narrows a little there, nothing moves): Starlight Mall's south wall
   (`o` 16.0), Uptown North's podium (`o` 16.4), Uptown's west towers' podiums (`o` 16.3), The Trenches' tenements on
@@ -186,11 +189,25 @@ lettered steps, each merged.
    lanes, the two-lane ramps and their heights, the frontage roads as one-way streets with their signals, the gores,
    the U-turn lanes). Tests: every ramp meets the standard; every movement works (from each street in a cluster onto
    each carriageway and off it again, through the route graph); what still clashes is listed in the test until
-   Phase 5 moves it. 2a the north interchange and the shape of the data; 2b the other three.
+   Phase 5 moves it. 2a the north interchange and the shape of the data; 2b the other three. **2a done**
+   (2026-12-02): `exits2.ts` (on `DOM_FREE`), `interchanges()` lays each from where its streets cross the ring
+   (`crossingS()`: ns0 at `s` 1805.3, ns3 at 34.5); its four ramps meet every rule of the standard and clear every
+   street; every movement works through its `links`; what still stands in its way is listed by name in
+   `tests/exits2.test.ts` (the old ramps' piers, the Crestmont line's solids and pillars, Westlake Gardens' hedge,
+   and one more found: a fringe piece by the inside on-ramp, below). Joining the city's route graph is Phase 6's.
+   **2b done** (2026-12-02): the east, south and west too, each from where its streets cross the ring on its own
+   side (`crossingS(street, near)`: ns3 crosses twice). All sixteen ramps meet the standard and clear every street,
+   the four interchanges keep the standard's spacing, every movement works in each; in their way, by name in the
+   test: the old ramps' piers (Phase 7), the Crestmont line on the north, east and west, Westlake Gardens' hedge,
+   the airport's wall (east) and General Aviation's fence (south), and a second fringe piece (Phase 5, below).
 3. **The deck widened to three lanes each way** (live: the old ramps follow it out, since they're placed from
    `DECK_HALF`). The deck's drawing, the piers' heads, parapets, median, lamps, gantries and sound walls, its walls
    and camera (`viaground.ts`, `DECK_CAMERA`), the traffic on three lanes (`RING_ROUTES`). 3a the data and its tests,
-   3b the drawing, 3c the traffic. Measured on `?bench hw-straight` and `hw-exit`.
+   3b the drawing, 3c the traffic. Measured on `?bench hw-straight` and `hw-exit`. **3a done** (2026-12-02):
+   `DECK3` in `exits2.ts` (three lanes each way, its half 6.2, the lanes' middles), nothing drawn or driven on it yet;
+   its test lists what a deck that wide reaches above its underside: only the metro, six pillars where its lines
+   cross the ring (the main line at `s` 34 and 1390, the branch at 660 and 664, each about `o` 4.8-5.5). This plan
+   re-spaces those in Phase 5, after the deck goes live in 3b: they move first (the owner's call, below).
 4. **The new interchanges drawn, behind the switch**, one a night: 4a north, 4b east, 4c south, 4d west. The ramps
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,

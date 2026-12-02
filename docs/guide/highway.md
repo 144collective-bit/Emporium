@@ -5,7 +5,11 @@ keep it up to date when what it describes changes.
 
 - **The exits are to be rebuilt** (the owner's ask, 2026-11-21, `docs/exits-plan.md`, signed off; Phase 1 done: the
   standard is `exitstd.ts`, DOM-free, `EXIT_STD`, `checkRamp()`, `checkInterchanges()`, tested in
-  `tests/exitstd.test.ts`; nothing reads it until Phase 2's data): four
+  `tests/exitstd.test.ts`; Phase 2a done: the new interchanges are data in `exits2.ts`, DOM-free, `interchanges()`,
+  `layInterchange()` from where the streets cross the ring (`crossingS()`), each carriageway's third lane
+  (`thirdLanes`), two-lane ramps, gores, frontage roads with their signals, U-turn lanes and `links` for the
+  movements, tested in `tests/exits2.test.ts`; 2b: all four, each from its streets' crossings on its own side,
+  `SIDE_MID`; Phase 3a: the three-lane deck's cross-section, `DECK3`; nothing in the city reads it yet): four
   interchanges, one a side, with two-lane slip ramps to one-way frontage roads, the deck widened to three lanes each
   way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The fit is drawn by
   `npm run exits-fit` (`docs/exits-shots/`).

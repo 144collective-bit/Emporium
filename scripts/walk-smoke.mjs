@@ -550,6 +550,10 @@ await scene('golf', '528,-497.6', async (t) => {
   await t.until('the round', () => !!document.querySelector('.golf-hud:not([hidden])'), null, 120000);
   await t.step('on the 1st tee');
   const stroke = () => t.page.evaluate(() => document.querySelector('[data-golf-stroke]')?.textContent ?? '');
+  // (the hole's fly-over first: any key skips it, then the swing's tip)
+  await t.page.keyboard.press('Space');
+  await t.until('the fly-over skipped', () => document.querySelector('[data-golf-tip]')?.textContent === 'Space: swing', null, 60000);
+  await t.step('the fly-over skipped');
   await t.page.keyboard.press('Space');
   await t.page.waitForTimeout(800);
   await t.page.keyboard.press('Space');
@@ -573,6 +577,7 @@ await scene('golf', '528,-497.6', async (t) => {
   // A hole played through (Phase 4): the 1st on its own, every shot the meter's three presses, till its card
   await t.click('.golf-menu [data-golf-one]');
   await t.until('the 1st tee', () => !!document.querySelector('.golf-hud:not([hidden])'), null, 120000);
+  await t.page.keyboard.press('KeyF');
   for (let shot = 1; shot <= 12; shot++) {
     await t.until(
       'a shot to play or the card',
@@ -608,10 +613,17 @@ await scene(
     await t.until('the golf menu', () => !!document.querySelector('.golf-menu:not([hidden]) [data-golf-one]'), null, 120000);
     await t.click('.golf-menu [data-golf-one]');
     await t.until('the touch controls', () => !!document.querySelector('.golf-hud:not([hidden]) .golf-touch [data-golf-view]')?.getClientRects().length, null, 120000);
-    await t.until('the pull-back tip', () => document.querySelector('[data-golf-tip]')?.textContent === 'Pull back to swing', null, 60000);
-    await t.step('on the tee, by touch');
     const cdp = await t.page.context().newCDPSession(t.page);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    // (a tap skips the hole's fly-over)
+    const mid = await t.page.evaluate(() => {
+      const b = document.querySelector('[data-golf-pull]').getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+    await touch('touchStart', mid.x, mid.y);
+    await touch('touchEnd', 0, 0);
+    await t.until('the pull-back tip', () => document.querySelector('[data-golf-tip]')?.textContent === 'Pull back to swing', null, 60000);
+    await t.step('on the tee, by touch');
     const r = await t.page.evaluate(() => {
       const b = document.querySelector('[data-golf-pull]').getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.top + 10 };
