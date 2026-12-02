@@ -3,7 +3,7 @@
  * numbers are viaduct.ts and viapiers.ts), a district loaded as you approach (districts.ts `LAZY_DISTRICTS` id
  * `viaduct`: its land is the whole ring, so it comes in just after the boot), as sites a stretch of the ring each
  * (tilework.ts): the box girder (a smooth pale deck, its wings cantilevered over sloping webs down to the soffit), the
- * asphalt with its lane lines (dashes between each way's two lanes, solid edge lines, a yellow line along the median),
+ * asphalt with its lane lines (dashes between each way's three lanes, solid edge lines, a yellow line along the median),
  * a concrete parapet along each edge with a steel rail on posts, the concrete median barrier, expansion joints across
  * it every few piers, and the hammerhead piers (a slim stem with its corners cut, the head flaring out under the
  * soffit, bearings on it; down into the water over the river), and its exits' ramps (docs/highway-plan.md Phase 3:
@@ -20,7 +20,7 @@ import { Batch, FONT_DISPLAY, canvasTex, lit, neon, siteMat, toon } from './kit'
 import { parkedCars } from './cars';
 import { site } from './tilework';
 import { LANE, MEDIAN } from './layout';
-import { HIGHWAY_HALF } from './highway';
+import { HIGHWAY_HALF, HIGHWAY_LANES } from './highway';
 import { WATER_Y, inChannel, shoreY } from './river';
 import { fromHighway } from './highway';
 import { DECK_HALF, DECK_Y, GIRDER, OUTER_LANE, PARAPET, PIER, RAMPS, RAMP_HALF, RING_LEN, ringAt, ringPoint, type Pt, type Ramp } from './viaduct';
@@ -133,9 +133,9 @@ function ringBox(s: number, o: number, y: number, along: number, across: number,
   return new THREE.BoxGeometry(along, up, across).translate(0, y + up / 2, o).applyMatrix4(m).translate(r.x, 0, r.z);
 }
 
-/** The lane lines across the deck: dashes between each way's two lanes, the edge lines, the median's yellow */
-const DASH_AT = MEDIAN / 2 + LANE;
-const EDGE_AT = MEDIAN / 2 + 2 * LANE + 0.06;
+/** The lane lines across the deck: dashes between each way's lanes, the edge lines, the median's yellow */
+const DASHES_AT = Array.from({ length: HIGHWAY_LANES - 1 }, (_, i) => MEDIAN / 2 + LANE * (i + 1));
+const EDGE_AT = MEDIAN / 2 + HIGHWAY_LANES * LANE + 0.06;
 const INNER_AT = MEDIAN / 2 + 0.12;
 
 /** The stretches of [s0, s1] where the deck's parapet on side q stands (broken where a ramp tapers in or out) */
@@ -506,7 +506,8 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       }
       b.detail(() => {
         for (const side of [1, -1])
-          for (let d = Math.ceil(s0 / 3) * 3; d < s1; d += 3) b.add(band(side * DASH_AT - 0.06, side * DASH_AT + 0.06, d, Math.min(d + 1.2, s1), DECK_Y + LINE_UP), white);
+          for (const at of DASHES_AT)
+            for (let d = Math.ceil(s0 / 3) * 3; d < s1; d += 3) b.add(band(side * at - 0.06, side * at + 0.06, d, Math.min(d + 1.2, s1), DECK_Y + LINE_UP), white);
         // The rail along each parapet's top on posts
         for (const side of [1, -1] as const) {
           const o = side * (DECK_HALF - 0.09);

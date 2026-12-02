@@ -431,8 +431,11 @@ function clearFor(p: Pt) {
   // (between the arch's feet its deck hangs from it: nothing stands under it)
   if (Math.abs(p[0] - ARCH.x) < 0.5 && p[1] > ARCH.z1 - 1 && p[1] < ARCH.z0 + 1) return false;
   const wet = p[1] > RIVER[0] - 0.5 && p[1] < RIVER[1] + 0.5;
-  // (clear of the raised highway's ramps too: viaduct.ts)
-  if (Math.abs(ringS(p[0], p[1]).o) < RAMP_LOOK)
+  // (clear of the raised highway's deck, three lanes each way since docs/exits-plan.md Phase 3: where a line crosses
+  // the ring its pillars stand past it; and of the ramps: viaduct.ts)
+  const ringO = Math.abs(ringS(p[0], p[1]).o);
+  if (ringO < RING_HALF + PILLAR_HALF + 0.3) return false;
+  if (ringO < RAMP_LOOK)
     for (const r of RAMPS)
       for (let i = 1; i < r.pts.length; i++) {
         const [a, b] = [r.pts[i - 1], r.pts[i]];
