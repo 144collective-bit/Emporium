@@ -361,8 +361,14 @@ site plan) and `section.webp` (the three towers in section).
      roof. Shots: `docs/emporium-shots/phase-4.webp`.
 5. **The grand hall and the arcade card:** the hall's and the mezzanine's furnishings. The cabinet frame (walk up,
    press F, play, scores, the card, rewards) and the first two cabinets.
+   - The owner's answers (2026-12-02): **all four cabinets** in this phase (Pulse Breaker, Neon Runner, Sky Stack,
+     Trench Dash: Phase 7 keeps the daily challenge and the hall of fame); playing one, **the camera eases onto its
+     screen, then the game fills the screen** in the cabinet's pixel style, with a close button and touch controls;
+     **a full arcade** in the grand hall (rows of cabinets, the four playable lit and the rest saying coming soon, a
+     snack bar, a giant hi-score wall of made-up names, neon floor strips, benches; the mezzanine's lounges and seats
+     looking down); **XP only for now** (scores and XP; Dorras come with the daily challenge, Phase 7).
 6. **The floor games:** the claw machine, air hockey, the dance floor.
-7. **The Cabinets:** the other two cabinet games, the daily challenge, the hall of fame.
+7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**
