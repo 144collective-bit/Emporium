@@ -933,3 +933,11 @@ session.)
   way is listed by name in its test (the old ramps' piers for Phase 7; the metro, the gardens' hedge and one new
   find, a fringe piece, for Phase 5). Lint, typecheck, `npm test` and `test:wide` 2500 of 2500, bootJs 770.0 KB
   (exits2.ts isn't in the boot). Merged. Next: 2b, the east, south and west interchanges.
+- 2026-12-02 (by day, the owner's call): Exits 2b, the other three interchanges as data. Each is laid from where its
+  streets cross the ring on its own side (`crossingS(street, near)`, `SIDE_MID`: ns3 crosses on the north and the
+  south). All sixteen ramps meet every rule of the standard and clear every street; the four keep the standard's
+  spacing round the ring; every movement works in each. In their way, by name in the test: the old ramps' piers
+  (Phase 7), the Crestmont line (north, east, west), Westlake Gardens' hedge, the airport's wall (east) and General
+  Aviation's fence (south), and a second fringe piece (s 354, east), added to the plan's list for Phase 5. Lint,
+  typecheck, `npm test` and `test:wide` 2501 of 2501, bootJs 770.0 KB. Merged.
+  Phase 2 done. Next: Exits 3, the deck widened to three lanes (live: 3a the data, 3b the drawing, 3c the traffic).
