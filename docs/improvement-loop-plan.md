@@ -916,3 +916,9 @@ session.)
   across the city; 1.34 to 1.13 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491,
   bootJs 770.2 KB. Merged. Next: the start-up card's remaining top is three.js's
   own work and kit.ts / tilebatch.ts (geometry merging): a look at whether it's worth going on, or closing the card.
+- 2026-12-02, night 11 pass 6 (03:07): the start-up card, the south's lift. kit.ts `liftOnto()` (about 0.13 s in
+  the profile) found each split face's corner among those already made by an "x,y,z" string, turning three floats
+  into text at every corner. It now files them by position in number-keyed maps (x, then y, then z: the same
+  grouping, 0 and -0 alike as their strings were). 902,487 vertices of planes, boxes and discs lifted across the
+  south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. CHECKS. Next: what's left at the top is
+  three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).

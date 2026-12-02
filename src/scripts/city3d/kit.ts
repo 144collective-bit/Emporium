@@ -876,11 +876,16 @@ function liftOnto(g: THREE.BufferGeometry): THREE.BufferGeometry {
   // faces round it share is the same in every attribute (an edge is halved the same way from either side), so it's
   // kept once and shared, as the plane it came from shared its own (the same faces, a fraction of the vertices)
   const out: number[] = [];
-  const seen = new Map<string, number[]>();
+  // (filed by position, x then y then z, each a number key: the same grouping as a "x,y,z" string, without turning
+  // three floats into text at every corner)
+  const seen = new Map<number, Map<number, Map<number, number[]>>>();
   const madeIx: number[] = [];
   const corner1 = (v: number[]) => {
-    const key = `${v[P]},${v[P + 1]},${v[P + 2]}`;
-    const list = seen.get(key);
+    let byY = seen.get(v[P]);
+    if (!byY) seen.set(v[P], (byY = new Map()));
+    let byZ = byY.get(v[P + 1]);
+    if (!byZ) byY.set(v[P + 1], (byZ = new Map()));
+    const list = byZ.get(v[P + 2]);
     if (list)
       for (const m of list) {
         let same = true;
@@ -890,7 +895,7 @@ function liftOnto(g: THREE.BufferGeometry): THREE.BufferGeometry {
     const m = out.length / stride;
     for (let i = 0; i < stride; i++) out.push(v[i]);
     if (list) list.push(m);
-    else seen.set(key, [m]);
+    else byZ.set(v[P + 2], [m]);
     return m;
   };
   const read = (v: number) => {
