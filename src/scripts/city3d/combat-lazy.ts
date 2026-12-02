@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import type { Combat, CombatDeps } from './combat';
 import { WEAPONS, weaponUnlocked, type WeaponId } from './weapons';
-import { SKINS, type SkinId } from './guns';
+import { SKINS, type SkinId } from '../net/profile-data';
 import { gunMods, ownsGun } from './tycoon';
 import { applyGunMods } from './catalog';
 import { lazy } from './lazy';

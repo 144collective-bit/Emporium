@@ -170,7 +170,11 @@ keep it up to date when what it describes changes.
     merged into the tiles with `tiled.add()` once they're made (its pieces
     the boot's own kind, never let go), its pools, `PLATFORM_Y` and the
     ride's handle left at the boot in `metro3d.ts`: 4.5 KB, the boot from
-    760.2 to 755.7) behind `lazyFront()` (`lazyfront.ts`): the same
+    760.2 to 755.7; and the guns' shapes, `guns.ts` with `gunshapes.ts`,
+    behind character.ts `loadGuns()`, the Armoury's counter rifle and its
+    soldiers built as they come in, 2026-12-02: 7.3 KB, the boot from 773.4
+    to 766.1, and the game-server build's, which had gone over at 775.5,
+    to 767.7) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing
