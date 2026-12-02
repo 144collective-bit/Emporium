@@ -28,8 +28,6 @@ type Rect = [number, number, number, number];
 type Pt = [number, number];
 type TowerId = Tower['id'];
 
-/** The slab the complex stands on (world.ts `SLAB`): heights here are the world's */
-const S = 0.15;
 
 /** A shape on a floor: a rounded rectangle, a box turned `th` round x, z (its local x0..x1, z0..z1), a circle */
 export type Shape = { k: 'rr'; rect: Rect; r: number } | { k: 'tb'; cx: number; cz: number; th: number; b: Rect } | { k: 'c'; cx: number; cz: number; r: number };
