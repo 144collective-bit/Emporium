@@ -897,5 +897,6 @@ session.)
   road, and `nearestOn()` asked `pointAt()` every half tile along a street, each walking it from its start.
   Each road's box (padded past how near counts) is tried before it's measured, and each street keeps its
   half-tile points (`SAMPLES`). The crossings hashed identical for the walkers' blocks (17, 32 crossings) and a
-  wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. CHECKS. Next: the south's ground (southground.ts,
+  wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. Lint, typecheck, `npm test` and `test:wide` 2491
+  of 2491, bootJs 769.9 KB. Merged. Next: the south's ground (southground.ts,
   about 0.17 s).
