@@ -321,7 +321,8 @@ await scene('homestairs', '-229,387.2,0,1.3', async (t) => {
   await t.until('him on the landing', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 1.3, null, 60000);
   await t.go('w', 2.4, 'walked down the second flight');
   await t.go('d', 0.95, 'across the half landing');
-  await t.go('s', 2.6, 'and down the first flight');
+  // (the room stops him about 2.7 on: the next check's his being down in it)
+  await t.go('s', 2.3, 'and down the first flight');
   await t.until('him down in the room', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? '') && Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/)?.[2] ?? 0) > 386.6, null, 60000);
   await t.step(`down in the room, at ${(await t.where()).join(', ')}`);
 });
