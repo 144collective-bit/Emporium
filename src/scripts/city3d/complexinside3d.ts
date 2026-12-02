@@ -183,7 +183,6 @@ function arcadeHall(b: Batch, low: boolean, steel: THREE.Material, light: (c: st
   const fy = podY(0);
   const body = toon('#16141f');
   const dark = toon('#0f1622');
-  const stick = toon('#d9dee8');
   // One sheet of the four playable screens (an attract still each, no words), and one of the hi-score wall
   const screens = canvasTex(256, 64, (c) => {
     CABINETS.forEach((cb, i) => {
