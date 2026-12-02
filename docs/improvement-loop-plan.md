@@ -941,3 +941,9 @@ session.)
   Aviation's fence (south), and a second fringe piece (s 354, east), added to the plan's list for Phase 5. Lint,
   typecheck, `npm test` and `test:wide` 2501 of 2501, bootJs 770.0 KB. Merged.
   Phase 2 done. Next: Exits 3, the deck widened to three lanes (live: 3a the data, 3b the drawing, 3c the traffic).
+- 2026-12-02 (by day, the owner's call): Exits 3a, the three-lane deck as data. `DECK3` (exits2.ts): three lanes each
+  way, half 6.2, the lanes' middles (the third where the interchanges put it). Nothing drawn or driven on it yet:
+  `HIGHWAY_HALF` is read by 25 files, so the width changes with the drawing (3b). Its test lists what a deck that
+  wide reaches above its underside: only six of the metro's pillars, where the main line and the branch cross the
+  ring (s 34, 1390, 660, 664); the old ramps' piers follow the deck out. The plan moves those pillars in Phase 5,
+  after 3b would put the deck through them: the owner's call on the order. CHECKS.
