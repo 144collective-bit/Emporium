@@ -28,7 +28,7 @@ import { BUILT, baked } from './baked';
 import { BUILT_HALF, HIGHWAY_BOX, HIGHWAY_R } from './highway';
 import { RAMP_CLEAR, quadrantEdge } from './viaduct';
 import { BEND_REACH, PARKWAY } from './outer';
-import { BEHIND_Z, EAST_WALK_FROM, HALL, WALK_HALF, WEST_WALK, WEST_WALK_X, inCivic } from './civic';
+import { BEHIND_Z, EAST_WALK_FROM, HALL, WALK_HALF, WEST_WALK, WEST_WALK_X, inCivic, onLot } from './civic';
 
 export type Pt = [number, number];
 export type Rect = [number, number, number, number];
@@ -857,10 +857,32 @@ export const RING_WALK: Pt[] = baked('park-ring', BUILT ? undefined : () => {
     for (let k = -14; k <= 14; k++) t += raw[(i + k + n) % n];
     return t / 29;
   });
-  return RING_BASE.map((p, i) => {
+  const walk = RING_BASE.map((p, i): Pt => {
     const w = 1.2 * amp[i] * Math.sin((along[i] / 52) * Math.PI * 2 + 0.7);
-    return [Math.round((p[0] + nrm[i][0] * w) * 1000) / 1000, Math.round((p[1] + nrm[i][1] * w) * 1000) / 1000] as Pt;
+    return [p[0] + nrm[i][0] * w, p[1] + nrm[i][1] * w];
   });
+  // Off the civic quarter's lots, its half and a little clear: where the walk would come within that (since the deck's
+  // third lanes moved exit 8's old loop and the park's west edge with it, docs/exits-plan.md Phase 3) it bends out
+  // towards the park's edge just enough, eased along so it never jinks
+  const LOT_CLEAR = 2.1;
+  const push = walk.map((p, i) => {
+    if (!onLot(p, LOT_CLEAR)) return 0;
+    for (let d = 0.1; d <= 4; d += 0.1)
+      for (const k of [1, -1]) {
+        const q: Pt = [p[0] + nrm[i][0] * d * k, p[1] + nrm[i][1] * d * k];
+        if (!onLot(q, LOT_CLEAR) && distToLine(BIG, q, true) > 1.6) return d * k;
+      }
+    return 0;
+  });
+  const eased = push.map((_, i) => {
+    let best = 0;
+    for (let k = -10; k <= 10; k++) {
+      const v = push[(i + k + n) % n] * (1 - Math.abs(k) / 11);
+      if (Math.abs(v) > Math.abs(best)) best = v;
+    }
+    return best;
+  });
+  return walk.map((p, i) => [Math.round((p[0] + nrm[i][0] * eased[i]) * 1000) / 1000, Math.round((p[1] + nrm[i][1] * eased[i]) * 1000) / 1000] as Pt);
 });
 /** The Mall's promenade: from City Hall's back door to the formal garden, wide and paved, a double avenue either side */
 export const PROMENADE_HALF = 3.6;
