@@ -1393,3 +1393,48 @@
     text-align: center;
   }
 }
+/* Pass 6: a great shot's replay, letterboxed, its tag over the middle (the bottom's controls hidden as in a fly-over) */
+.golf-hud.is-replay::before,
+.golf-hud.is-replay::after {
+  content: "";
+  position: fixed;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 9vh;
+  background: #000;
+  pointer-events: none;
+}
+.golf-hud.is-replay::before {
+  top: 0;
+}
+.golf-hud.is-replay::after {
+  bottom: 0;
+}
+.golf-replay {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px 14px 7px;
+  border: 2px solid var(--m-coin);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
+  clip-path: var(--notch-3);
+}
+.golf-replay b {
+  color: var(--m-coin);
+  font: 700 12px/1 var(--font-pixel);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.golf-replay span {
+  font: 700 20px/1 var(--font-pixel);
+  text-transform: uppercase;
+}
+.golf-replay[hidden] {
+  display: none;
+}

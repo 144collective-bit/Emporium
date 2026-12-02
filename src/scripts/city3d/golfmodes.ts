@@ -8,6 +8,8 @@
  *   count; `puttSpot()`, `PUTT_DISTS`). The same hole and the same wind for everyone on a day (`daySeed()`).
  * - **A shot scored** (`scoreShot()`), **the challenge's result** (`challengeResult()`) and **which is better**
  *   (`better()`).
+ * - **A great shot** (`greatShot()`, the polish's pass 6): an ace, an eagle's or a chip-in from off the green, a long
+ *   putt holed, an approach that stops by the pin: its words, for the replay and the crowd's applause.
  * - **The caddie** (`caddieTip()`): a line before each shot, the most useful thing first: the sand wedge in a bunker,
  *   a club more from the long grass, where the preview lands if it's trouble, laying up when the pin's out of reach,
  *   the wind into, behind or across, a putt's break.
@@ -88,6 +90,24 @@ export function better(id: ChallengeId, a: number | null, b: number | null): boo
   if (a === null) return false;
   if (b === null) return true;
   return id === 'closest' ? a < b : a > b;
+}
+
+/* ---------- A great shot (the polish's pass 6) ---------- */
+
+/** What makes one: a holed putt this long (tiles), a holed shot from off the green, an approach from this far out
+ * (tiles) that stops this near (tiles) */
+export const GREAT = { putt: 4, approach: 40, stiff: 1.6 };
+/** A shot's great-shot words, or null: an ace, a chip-in, a long putt, an approach stiff to the pin */
+export function greatShot(res: ShotResult, from: Ball, pin: Pt, strokes: number, putting: boolean): string | null {
+  const d0 = Math.hypot(pin[0] - from.x, pin[1] - from.z);
+  if (res.penalty) return null;
+  if (res.holed) {
+    if (strokes === 1) return 'Hole in one!';
+    if (!putting) return d0 > 20 ? 'Holed out!' : 'Chip in!';
+    return d0 >= GREAT.putt ? 'What a putt!' : null;
+  }
+  if (!putting && d0 >= GREAT.approach && Math.hypot(pin[0] - res.at.x, pin[1] - res.at.z) <= GREAT.stiff) return 'Stiff!';
+  return null;
 }
 
 /* ---------- The caddie ---------- */

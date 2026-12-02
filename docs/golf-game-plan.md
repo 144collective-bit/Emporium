@@ -292,3 +292,16 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   result, its bests, its XP and Dorras, Again or Done); the caddie's line in the note once each shot's ready.
 - Still open in Phase 5: records and boards for the game server (multiplayer's off on degenemporium.com).
   The pictures: `docs/golf-shots/polish/pass5.jpg`.
+
+### Pass 6: feel and sound (the owner's pick, 2026-12-02)
+
+- **Spin** (golfgame-sim.ts `SPIN`, `spinHold()`, tested): a lofted club's first landing on the green or its fringe
+  keeps less of its run (none lost at the 9 iron's loft and under, the sand wedge keeping `SPIN.hold`), so a wedge
+  checks up and a long iron runs on; the bot still plays every hole within par plus two.
+- **A great shot** (golfmodes.ts `greatShot()`, `GREAT`, tested): a hole in one, a holed shot from off the green (a
+  chip-in near, "Holed out!" from further), a putt of `GREAT.putt` or more holed, an approach from `GREAT.approach` or
+  more that stops within `GREAT.stiff` of the pin. It's played again slowly from the side of its path, letterboxed,
+  its words on a tag (`REPLAY`, `startReplay()`, `endReplay()`; any key, press, tap or Swing skips it; none under
+  reduced motion), and the gallery applauds (`golfClap`, a holed shot too).
+- **Sounds** (sound.ts, combat.ts `Sfx`): a full drive (the driver or the 3 wood at nine tenths or more) its own
+  crack (`golfDrive`) and a touch of camera shake (none under reduced motion); the downswing's swish (`whoosh`).
