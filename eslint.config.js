@@ -12,6 +12,7 @@ const DOM_FREE = [
   'src/scripts/city3d/complexinside.ts',
   'src/scripts/city3d/complexlifts.ts',
   'src/scripts/city3d/complexplan.ts',
+  'src/scripts/city3d/arcade.ts',
   'src/scripts/city3d/fieldhedges.ts',
   'src/scripts/city3d/parkcrowd.ts',
   'src/scripts/city3d/parkstands.ts',

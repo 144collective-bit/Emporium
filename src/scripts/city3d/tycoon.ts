@@ -573,7 +573,20 @@ export interface TycoonSave {
   prizes: Prizes;
   /** Golf at Knob Hill (save v15, docs/golf-game-plan.md Phase 3): a round on the go, the bests */
   golf: GolfSave;
+  /** The Emporium's arcade card (docs/emporium-plan.md Phase 5): no save version, an older save's is empty (`cleanArcade()`) */
+  arcade: ArcadeSave;
 }
+/** The arcade's cabinets (arcade.ts `CABINETS`): Pulse Breaker, Neon Runner, Sky Stack, Trench Dash */
+export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash'] as const;
+export type ArcadeId = (typeof ARCADE_IDS)[number];
+/** Each cabinet's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`) */
+export interface ArcadeSave {
+  plays: Partial<Record<ArcadeId, number>>;
+  best: Partial<Record<ArcadeId, number>>;
+  day: string;
+  xp: number;
+}
+export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0 });
 export interface Prizes {
   day: string;
   races: number;
@@ -661,6 +674,20 @@ export function cleanGolf(v: unknown): GolfSave {
   };
   return g;
 }
+/** The arcade card from a save: only the cabinets there are, whole plays, scores in reason, the day's XP its day's */
+export function cleanArcade(v: unknown): ArcadeSave {
+  const o = obj(v);
+  const [plays, best] = [obj(o.plays), obj(o.best)];
+  const a = emptyArcade();
+  for (const id of ARCADE_IDS) {
+    const p = Math.round(num(plays[id], 0, 1e7, 0));
+    const b = Math.round(num(best[id], 0, 1e9, 0));
+    if (p) a.plays[id] = p;
+    if (b) a.best[id] = b;
+  }
+  if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) (a.day = o.day), (a.xp = Math.round(num(o.xp, 0, 1e6, 0)));
+  return a;
+}
 /** How many steps Getting started has (guide.ts's GUIDE) */
 export const GUIDE_STEPS = 8;
 
@@ -715,6 +742,7 @@ export function newSave(now: number): TycoonSave {
     flyers: 0,
     prizes: emptyPrizes(),
     golf: emptyGolf(),
+    arcade: emptyArcade(),
   };
 }
 const emptyLot = (): Lot => ({ kind: null, stock: {}, slots: [], job: null });
@@ -831,6 +859,7 @@ export function cleanSave(raw: unknown, now: number): TycoonSave {
     flyers: 0,
     prizes: emptyPrizes(),
     golf: emptyGolf(),
+    arcade: emptyArcade(),
   };
   cleanGame(s, o, now);
   // (v11: a save from before the inventory carries the rifle and the first gun it bought)
@@ -2357,6 +2386,8 @@ function cleanGame(s: TycoonSave, o: Record<string, unknown>, now: number) {
   if (typeof pz.day === 'string' && pz.day === dayKey(now)) s.prizes = { day: pz.day, races: Math.round(num(pz.races, 0, 1e6, 0)), bouts: Math.round(num(pz.bouts, 0, 1e6, 0)), rounds: Math.round(num(pz.rounds, 0, 1e6, 0)) };
   // (golf, v15: a save from before it has played no golf)
   s.golf = cleanGolf(o.golf);
+  // (the arcade card, docs/emporium-plan.md Phase 5: a save from before it has played nothing)
+  s.arcade = cleanArcade(o.arcade);
   // Getting about (growth plan Phase 8): the places you've walked to, only ones that are on the map
   s.visited = [...new Set((Array.isArray(o.visited) ? o.visited : []).filter((id): id is string => typeof id === 'string' && MAP_PLACES.includes(id)))];
 }

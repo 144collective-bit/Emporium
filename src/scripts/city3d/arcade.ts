@@ -1,0 +1,110 @@
+/*
+ * The Emporium's arcade (docs/emporium-plan.md Phase 5, the owner's calls, 2026-12-02: all four cabinets, the camera
+ * onto the screen then the game full screen, XP only for now). DOM-free (on `DOM_FREE`), the arcade's chunk's, tested
+ * in tests/arcade.test.ts. What every cabinet's game is to the frame (`ArcadeRules`: a field of pixels, a seeded start,
+ * a fixed step from the keys, its score, when it's over), the cabinets (`CABINETS`), and a run finished on the arcade
+ * card (tycoon.ts `TycoonSave.arcade`, reached through the game's `GameDeps`): counted, its best kept, its XP
+ * (`ARCADE_XP`, the day's capped, `ARCADE_XP_DAY`). No Dorras yet; no prizes, ever; nothing on a sign but made-up words.
+ *
+ * Each game's rules are its own DOM-free file (arcade-breaker.ts, arcade-runner.ts, arcade-stack.ts, arcade-dash.ts),
+ * its drawing another (arcade-<id>-view.ts); arcade-ui.ts runs them.
+ */
+import { addXp, dayKey, type ArcadeId, type TycoonSave } from './tycoon';
+
+export type { ArcadeId };
+
+/** What the player's pressing this step: held directions and the button, and the button's press this step (its edge) */
+export interface ArcadeInput {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  /** The button held (Space, Enter, the pad's A, the touch button) */
+  action: boolean;
+  /** The button pressed since the last step */
+  pressed: boolean;
+}
+export const NO_INPUT: ArcadeInput = { left: false, right: false, up: false, down: false, action: false, pressed: false };
+
+/** A cabinet's game's rules: DOM-free, its randomness from `seed` only, stepped `STEP` at a time */
+export interface ArcadeRules<S> {
+  /** Its field, in pixels (drawn scaled up, crisp) */
+  w: number;
+  h: number;
+  create(seed: number): S;
+  step(s: S, input: ArcadeInput, dt: number): void;
+  score(s: S): number;
+  over(s: S): boolean;
+}
+/** The fixed step every game runs at */
+export const STEP = 1 / 60;
+
+/** A pseudo-random sequence from a seed (mulberry32): each game's only randomness */
+export function arcadeRng(seed: number): () => number {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The cabinets, in the hall's order: each one's name (its marquee, its card), a line of how it plays, its colours,
+ * the score over which a run pays XP (`mark`), and how its controls read (keys and touch)
+ */
+export const CABINETS: { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string }[] = [
+  { id: 'breaker', name: 'Pulse Breaker', line: 'Bricks, a ball and power-ups', colours: ['#00eaff', '#ff3ea5'], mark: 3000, controls: 'Move the paddle · Button: launch' },
+  { id: 'runner', name: 'Neon Runner', line: "Run and jump across Sector 7's roofs", colours: ['#ff3ea5', '#ffd36a'], mark: 1500, controls: 'Button or up: jump (hold: higher)' },
+  { id: 'stack', name: 'Sky Stack', line: 'Stack the tower floor by floor', colours: ['#7cf4a0', '#00eaff'], mark: 15, controls: 'Button: drop the floor' },
+  { id: 'dash', name: 'Trench Dash', line: 'Dodge the traffic, grab the coins', colours: ['#ffd36a', '#9a7cff'], mark: 2000, controls: 'Left and right: change lanes' },
+];
+export const cabinet = (id: ArcadeId) => CABINETS.find((c) => c.id === id)!;
+
+/** XP for a run: a play, over the mark, a new best; the day's arcade XP no more than `ARCADE_XP_DAY` */
+export const ARCADE_XP = { play: 5, mark: 40, best: 60 } as const;
+export const ARCADE_XP_DAY = 500;
+
+export interface RunResult {
+  score: number;
+  /** The best before it (0 none yet), and whether this is a new one */
+  was: number;
+  best: boolean;
+  /** Over the cabinet's mark */
+  over: boolean;
+  xp: number;
+  /** The day's arcade XP ran out: paid less than it earned */
+  capped: boolean;
+  levels: number;
+}
+/** A run finished: counted, its best kept, its XP paid up to the day's cap */
+export function finishArcadeRun(s: TycoonSave, id: ArcadeId, score: number, now = Date.now()): RunResult {
+  const n = Math.max(0, Math.min(1e9, Math.floor(score)));
+  const a = s.arcade;
+  const day = dayKey(now);
+  if (a.day !== day) (a.day = day), (a.xp = 0);
+  a.plays[id] = (a.plays[id] ?? 0) + 1;
+  const was = a.best[id] ?? 0;
+  const best = n > was;
+  if (best) a.best[id] = n;
+  const over = n >= cabinet(id).mark;
+  const earned = ARCADE_XP.play + (over ? ARCADE_XP.mark : 0) + (best && n > 0 ? ARCADE_XP.best : 0);
+  const xp = Math.max(0, Math.min(earned, ARCADE_XP_DAY - a.xp));
+  a.xp += xp;
+  return { score: n, was, best, over, xp, capped: xp < earned, levels: xp ? addXp(s, xp) : 0 };
+}
+
+/**
+ * The hi-score wall's made-up rivals (you against them: nobody types a name that shows), each a fixed score a
+ * cabinet's table holds under yours
+ */
+export const RIVALS = ['NOVA', 'BYTE', 'ZIP', 'KILO', 'RAVE', 'JUNO', 'FLUX', 'MOSS', 'ECHO', 'PIXL'];
+/** A cabinet's table: the rivals' scores (from its mark up and down, fixed) with yours among them, best first */
+export function hiScores(id: ArcadeId, yours: number): { name: string; score: number; you: boolean }[] {
+  const m = cabinet(id).mark;
+  const rows = RIVALS.map((name, i) => ({ name, score: Math.round((m * (2.2 - i * 0.2)) / (m < 100 ? 1 : 10)) * (m < 100 ? 1 : 10), you: false }));
+  if (yours > 0) rows.push({ name: 'YOU', score: yours, you: true });
+  return rows.sort((p, q) => q.score - p.score).slice(0, 10);
+}
