@@ -207,7 +207,9 @@ lettered steps, each merged.
    `DECK3` in `exits2.ts` (three lanes each way, its half 6.2, the lanes' middles), nothing drawn or driven on it yet;
    its test lists what a deck that wide reaches above its underside: only the metro, six pillars where its lines
    cross the ring (the main line at `s` 34 and 1390, the branch at 660 and 664, each about `o` 4.8-5.5). This plan
-   re-spaces those in Phase 5, after the deck goes live in 3b: they move first (the owner's call, below).
+   re-spaces those in Phase 5, after the deck goes live in 3b. **The owner's call (2026-12-02): (a), those six
+   pillars move first**, re-spaced at the crossings to clear the wider deck (the rest of Phase 5 stays where it is),
+   then 3b.
 4. **The new interchanges drawn, behind the switch**, one a night: 4a north, 4b east, 4c south, 4d west. The ramps
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,

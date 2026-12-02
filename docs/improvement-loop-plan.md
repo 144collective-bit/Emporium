@@ -948,3 +948,4 @@ session.)
   ring (s 34, 1390, 660, 664); the old ramps' piers follow the deck out. The plan moves those pillars in Phase 5,
   after 3b would put the deck through them: the owner's call on the order. Lint, typecheck, `npm test` and
   `test:wide` 2506 of 2506, bootJs 770.1 KB. Merged.
+- 2026-12-02, the owner's call on Exits 3's order: (a), the metro's six pillars by the crossings move first, then 3b.
