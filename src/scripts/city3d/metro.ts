@@ -499,28 +499,35 @@ export function portalLeg(i: number, k: number): Pt {
   const { dir } = pointOn(p.track, p.s);
   return [p.at[0] - dir[1] * PORTAL.half * k, p.at[1] + dir[0] * PORTAL.half * k];
 }
-for (const t of Object.values(TRACKS) as Track[]) {
-  const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === t.id).map((p) => p.s);
-  const all = (t.id !== 'main' ? [0, ...ss] : ss).sort((a, b) => a - b);
-  for (let i = 1; i < all.length; i++) {
-    const [a, b] = [all[i - 1], all[i]];
-    if (b - a <= 18) continue;
-    const mid = (a + b) / 2;
-    let found: { track: TrackId; s: number; at: Pt } | null = null;
-    for (let d = 0; d < (b - a) / 2 - 1 && !found; d += 0.25)
-      for (const s of [mid - d, mid + d]) {
-        const { at, dir } = pointOn(t.id, s);
-        const legs = [-1, 1].map((k): Pt => [at[0] - dir[1] * PORTAL.half * k, at[1] + dir[0] * PORTAL.half * k]);
-        // (each leg clear as a pillar would be, and off every street's sidewalk too)
-        const offWalks = (q: Pt) => ROADS.every(({ s: st }) => distToStreet(st, q) > st.half + 0.8 + PORTAL.leg);
-        if (legs.every((q) => clearFor(q) && offWalks(q))) {
-          found = { track: t.id, s, at };
-          break;
+const makeSpurPortals = (): { track: TrackId; s: number; at: Pt }[] => {
+  const out: { track: TrackId; s: number; at: Pt }[] = [];
+  for (const t of Object.values(TRACKS) as Track[]) {
+    const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === t.id).map((p) => p.s);
+    const all = (t.id !== 'main' ? [0, ...ss] : ss).sort((a, b) => a - b);
+    for (let i = 1; i < all.length; i++) {
+      const [a, b] = [all[i - 1], all[i]];
+      if (b - a <= 18) continue;
+      const mid = (a + b) / 2;
+      let found: { track: TrackId; s: number; at: Pt } | null = null;
+      for (let d = 0; d < (b - a) / 2 - 1 && !found; d += 0.25)
+        for (const s of [mid - d, mid + d]) {
+          const { at, dir } = pointOn(t.id, s);
+          const legs = [-1, 1].map((k): Pt => [at[0] - dir[1] * PORTAL.half * k, at[1] + dir[0] * PORTAL.half * k]);
+          // (each leg clear as a pillar would be, and off every street's sidewalk too)
+          const offWalks = (q: Pt) => ROADS.every(({ s: st }) => distToStreet(st, q) > st.half + 0.8 + PORTAL.leg);
+          if (legs.every((q) => clearFor(q) && offWalks(q))) {
+            found = { track: t.id, s, at };
+            break;
+          }
         }
-      }
-    if (found) PORTALS.push(found);
+      if (found) out.push(found);
+    }
   }
-}
+  return out;
+};
+/** (worked out when the site is built, as the pillars are: `baked()`) */
+export const SPUR_PORTALS: { track: TrackId; s: number; at: Pt }[] = baked('metro-portals', BUILT ? undefined : makeSpurPortals);
+PORTALS.push(...SPUR_PORTALS);
 
 /** The land under Crestmont's spur where nothing grows (the outskirts' trees, the Flats' palms): a box every few tiles along it, past the main line */
 export const SPUR_CLEAR: [number, number, number, number][] = (() => {
