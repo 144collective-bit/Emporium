@@ -396,6 +396,11 @@ site plan) and `section.webp` (the three towers in section).
      The dance and the claw keep the city drawn every frame; the rest cover it. Tests `tests/arcade-hockey.test.ts`,
      `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene. Shots: `docs/emporium-shots/phase-6.webp`.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
+   - The owner's answers (2026-12-02): the daily challenge pays **XP only** (no Dorras); it shows on **a lit board at
+     the grand hall's entrance** (today's game lit, its target as a bar, no numbers) **and on the day's game's ready
+     card** (the target and your best today); the hall of fame on the main tower's floors 14 and 15 has **a board a game
+     and glass trophy cases** (you against the made-up rivals by rank and bars, no numbers on the boards; a bronze,
+     silver or gold star a game as your best passes each tier).
 8. **Pool and darts.**
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**
