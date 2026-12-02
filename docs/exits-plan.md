@@ -233,6 +233,11 @@ lettered steps, each merged.
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,
    the option lane), the signals, the U-turn lanes under the deck.
+   **4a done** (2026-12-02): the switch, exitswitch.ts (`EXITS_NEW`, `exitsNewAsked()`, `EXIT_LANDS` written out,
+   tested equal), on in index.ts for `?exits=new`; the north interchange drawn as a lazy district (districts.ts
+   `exits-north`, exits3d.ts): each ramp a site, a deck on a pier piece by piece or a bank where low, its asphalt,
+   edge lines and parapets; the frontage roads with their lane lines, kerb, sidewalk and signals; the U-turn lanes;
+   the gores' wedges and crash cushions. Not solid or driven on yet (Phase 6); the exit-only arrows come with 4b.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.

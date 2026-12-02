@@ -38,7 +38,8 @@ keep it up to date when what it describes changes.
   raised) is built: no junction or slip lane with it at street level
   (`OUTER_SLIPS` went; `RING_MEETS` in streetplan.ts, where each arterial
   passes under), its traffic on the deck (routes.ts `RING_ROUTES`, six since
-  docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`;
+  docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`; the new
+  interchanges drawn behind `?exits=new` since Phase 4a: exitswitch.ts `EXITS_NEW`, exits3d.ts as a lazy district each;
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
