@@ -730,6 +730,10 @@ await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.prompt('Pulse Breaker');
   await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);
   await t.step('the cabinet opened');
+  // (the day's challenge line: there, shown only on its game's card: Phase 7)
+  const daily = await t.page.evaluate(() => { const e = document.querySelector('[data-arcade-daily]'); return e ? (e.hidden ? 'not today' : e.textContent) : null; });
+  if (daily === null) throw new Error('no daily challenge line on the ready card');
+  await t.step(`the daily line (${daily})`);
   await t.click('[data-arcade-start]');
   await t.page.keyboard.down('ArrowRight');
   await t.page.keyboard.press('Space');

@@ -8,10 +8,11 @@
  * arcade-<id>-view.ts), loaded with it; run on the city's frame at a fixed step (index.ts calls `frame()`, reduced
  * motion or not: it's the game). Keys while it's open are the game's only.
  */
-import { CABINETS, PLUSHIES, STEP, cabinet, finishArcadeRun, type ArcadeId, type ArcadeInput, type ArcadeRules, type RunResult } from './arcade';
+import { CABINETS, DAILY_XP, PLUSHIES, STEP, cabinet, dailyFor, finishArcadeRun, type ArcadeId, type ArcadeInput, type ArcadeRules, type RunResult } from './arcade';
 import { CAB, CLAW, DANCE, HOCKEY, PLAY_CABINETS } from './arcadehall';
 import { podY } from './complexplan';
 import type { GameDeps } from './ui';
+import { dayKey } from './tycoon';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
@@ -59,7 +60,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   el.setAttribute('aria-label', 'Arcade');
   el.innerHTML = `<div class="arcade-head"><b class="arcade-name" data-arcade-name></b><p class="arcade-scores"><span>Score <b data-arcade-score>0</b></span><span>Best <b data-arcade-best>0</b></span><span data-arcade-extra></span></p><button type="button" class="mk-x arcade-x" data-arcade-close aria-label="Close"><svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg></button></div>
 <div class="arcade-bezel" data-arcade-bezel><canvas class="arcade-screen" data-arcade-canvas></canvas>
-<div class="arcade-card" data-arcade-ready hidden><b data-arcade-title></b><p data-arcade-line></p><p class="arcade-controls" data-arcade-controls></p><button type="button" class="mk-btn arcade-go" data-arcade-start>Start</button></div>
+<div class="arcade-card" data-arcade-ready hidden><b data-arcade-title></b><p data-arcade-line></p><p class="arcade-controls" data-arcade-controls></p><p class="arcade-daily" data-arcade-daily hidden></p><button type="button" class="mk-btn arcade-go" data-arcade-start>Start</button></div>
 <div class="arcade-card" data-arcade-over hidden><b>Game over</b><p class="arcade-final"><span>Score</span><b data-arcade-final>0</b></p><p class="arcade-new" data-arcade-new hidden>New best</p><p class="arcade-xp" data-arcade-xp></p><p class="arcade-new" data-arcade-prize hidden></p><div class="arcade-btns"><button type="button" class="mk-btn arcade-go" data-arcade-again>Again</button><button type="button" class="mk-btn" data-arcade-done>Done</button></div></div></div>
 <div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
   root.append(el);
@@ -137,6 +138,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     d.commit();
     q('final').textContent = String(r.score);
     q('new').hidden = !r.best || r.score === 0;
+    if (r.daily) q('prize').hidden = false;
+    if (r.daily) q('prize').textContent = won >= 0 ? `${q('prize').textContent} · today's challenge beaten` : `Today's challenge beaten`;
     q('xp').textContent = r.xp ? `+${r.xp} XP${r.capped ? ' · the day’s arcade XP is used up' : ''}` : r.capped ? 'The day’s arcade XP is used up' : '';
     d.sfx(r.levels ? 'levelup' : 'finish');
     hud();
@@ -159,6 +162,13 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q('title').textContent = c.name;
     q('line').textContent = c.line;
     q('controls').textContent = c.controls;
+    // (today's challenge, if it's this game: its target and your best at it today; Phase 7)
+    const today = dayKey(Date.now());
+    const dc = dailyFor(today);
+    const dl = d.save().arcade.daily;
+    const bestToday = dl.day === today ? dl.best : 0;
+    q('daily').hidden = dc.id !== a;
+    if (dc.id === a) q('daily').textContent = dl.day === today && dl.done ? `Today's challenge: beaten · best today ${bestToday}` : `Today's challenge: beat ${dc.target} for ${DAILY_XP} XP · best today ${bestToday}`;
     const at = performance.now();
     const ticket = ++wanted;
     const load = GAMES[a];

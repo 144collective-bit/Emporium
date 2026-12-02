@@ -401,6 +401,17 @@ site plan) and `section.webp` (the three towers in section).
      card** (the target and your best today); the hall of fame on the main tower's floors 14 and 15 has **a board a game
      and glass trophy cases** (you against the made-up rivals by rank and bars, no numbers on the boards; a bronze,
      silver or gold star a game as your best passes each tier).
+   - *Built, waiting for the owner's sign-off (2026-12-02):* the daily challenge (arcade.ts `dailyFor()`: a game picked
+     from the day, its target a little over its mark, a win at air hockey, a plushie at the claw; beaten once a day it
+     pays `DAILY_XP`, on the arcade card's `daily`, tycoon.ts `cleanArcade()`); the day's game's ready card says its
+     target and your best today, the game-over card when it's beaten (arcade-ui.ts); **the daily board** inside the
+     grand front, east of its east door, turned to whoever walks in: today's game lit, a bar your best today fills, a
+     tick when beaten; **the hall of fame** on the main tower's floors 14 and 15 (their coming-soon spots gone): on 14 a
+     board a game round the glass (you against the made-up rivals, ranked, a bar each, the best rival over gold), on 15
+     a glass case a game round the core, a bronze, silver or gold star by `tierOf()` (the claw's by the kinds of plushie
+     won). halloffame.ts (DOM-free) and hallfame3d.ts (in the inside's chunk: one painted sheet, painted again when what
+     it shows changes; the stars one instanced mesh). Tests `tests/halloffame.test.ts`, `tests/arcade.test.ts`; the
+     smoke test's `arcade` scene reads the ready card's daily line. Shots: `docs/emporium-shots/phase-7.webp`.
 8. **Pool and darts.**
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**

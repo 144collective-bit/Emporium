@@ -111,7 +111,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
-import { LOAD_PAD, inComplex, setComplexOpen } from './complexplan';
+import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
@@ -1327,6 +1327,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     'the arcade'
   );
   // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
+  // (the hall of fame's and the daily board's scores: hallfame3d.ts)
+  setCxSave(() => tycoon?.save.arcade ?? null);
   const syncComplex = () => setComplexOpen(live.place('emporium').open);
   syncComplex();
   live.onChange(syncComplex);

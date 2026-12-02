@@ -16,6 +16,7 @@ import { CX_DOORWAYS, PODIUM, TOWERS, doorwayRect } from './complex';
 import { SLAB as S } from './world';
 import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, HOCKEY, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
 import { CASE, chuteAt, clawCase } from './claw3d';
+import { hallOfFame } from './hallfame3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
 type Pt = [number, number];
@@ -151,11 +152,12 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
     }
   }
 
-  arcadeHall(b, low, steel, light);
-  floorGames(b, low, steel, glass, light);
-
   const inside = new THREE.Group();
   inside.name = 'complex-inside';
+  arcadeHall(b, low, steel, light);
+  floorGames(b, low, steel, glass, light);
+  // (the daily board and the hall of fame: hallfame3d.ts, painted again from the save when what they show changes)
+  const fame = hallOfFame(b, inside, low, steel, glass, light);
   b.build(inside, { cast: false, receive: false });
   // (the claw machine's insides: the plushies and the claw, moved while it's played: claw3d.ts)
   clawCase(inside, low);
@@ -166,6 +168,7 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   return (cam) => {
     at.setFromMatrixPosition(cam.matrixWorld);
     inside.visible = Math.hypot(at.x - MX, at.z - MZ) < reach;
+    if (inside.visible) fame();
   };
 }
 
