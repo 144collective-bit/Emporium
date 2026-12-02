@@ -8,7 +8,7 @@ import { AMENITIES } from '../src/scripts/city3d/commons';
 import { JOG_STRIDE, WALK_STRIDE, MARCH_STRIDE } from '../src/scripts/city3d/crowdclips';
 import { VERGES, packVerges } from '../src/scripts/city3d/verges';
 import { rollShares } from '../src/scripts/city3d/rolls';
-import { PILLARS, PLATEAUS, packPlateaus } from '../src/scripts/city3d/metro';
+import { PILLARS, PLATEAUS, SPUR_PORTALS, packPlateaus } from '../src/scripts/city3d/metro';
 import { UNDER } from '../src/scripts/city3d/viadress';
 import { GINNELS, GONE_HOUSES, HOUSES, LAID_HOUSES } from '../src/scripts/city3d/southterraces';
 import { SHOPS } from '../src/scripts/city3d/highroad';
@@ -32,7 +32,7 @@ function assertPlain(v: unknown, path: string) {
 }
 
 test('everything baked is plain data: it comes into the page as it was made', () => {
-  assert.deepEqual(Object.keys(made).sort(), ['amenities', 'cable-supports', 'council', 'crest-land', 'crest-paths', 'garden-benches', 'garden-people', 'garden-urns', 'golf-ground', 'grand', 'highroad', 'hill-fine', 'jog-cycle', 'lake', 'lake-core', 'lake-parts', 'mall-beds', 'mansion-ground', 'march-cycle', 'metro-pillars', 'metro-plateaus', 'park-benches', 'park-lamps', 'park-lilies', 'park-picnics', 'park-planters', 'park-reeds', 'park-ring', 'park-rocks', 'park-route', 'park-shrubs', 'park-trees', 'rolls', 'routes', 'south-grown', 'southline', 'sun-gardens', 'sun-lots', 'terraces', 'under-deck', 'verges', 'village-plots', 'walk-cycle']);
+  assert.deepEqual(Object.keys(made).sort(), ['amenities', 'cable-supports', 'council', 'crest-land', 'crest-paths', 'garden-benches', 'garden-people', 'garden-urns', 'golf-ground', 'grand', 'highroad', 'hill-fine', 'jog-cycle', 'lake', 'lake-core', 'lake-parts', 'mall-beds', 'mansion-ground', 'march-cycle', 'metro-pillars', 'metro-plateaus', 'metro-portals', 'park-benches', 'park-lamps', 'park-lilies', 'park-picnics', 'park-planters', 'park-reeds', 'park-ring', 'park-rocks', 'park-route', 'park-shrubs', 'park-trees', 'rolls', 'routes', 'south-grown', 'southline', 'sun-gardens', 'sun-lots', 'terraces', 'under-deck', 'verges', 'village-plots', 'walk-cycle']);
   for (const [key, v] of Object.entries(made)) assertPlain(v, key);
 });
 
@@ -70,6 +70,9 @@ test("the rolls' shares from the page are the ones worked out here", () => {
 test("the metro's pillars and raised stretches, and what's under the highway's deck, from the page are the ones worked out here", () => {
   assert.deepStrictEqual(viaPage(made['metro-pillars']), PILLARS);
   assert.ok(PILLARS.length > 100);
+  // (and the portal frames where a spur runs over an old ramp: Crestmont's over exit 2's slip)
+  assert.deepStrictEqual(viaPage(made['metro-portals']), SPUR_PORTALS);
+  assert.ok(SPUR_PORTALS.length >= 1);
   // (the plateaus' open ends are infinities: packed as null for the page)
   assert.deepStrictEqual(viaPage(made['metro-plateaus']), packPlateaus(PLATEAUS));
   assert.ok(Object.values(PLATEAUS).some((runs) => runs.some(([a, b]) => !Number.isFinite(a) || !Number.isFinite(b))));
