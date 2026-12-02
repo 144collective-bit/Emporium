@@ -82,7 +82,10 @@ keep it up to date when what it describes changes.
   stick, Aim, Gas); it fails on any page error, any NaN warning in
   the console (NaN geometry can black a real GPU's screen out,
   docs/stability-plan.md; the software renderer draws on regardless) or a
-  step that didn't happen. `npm run smoke -- car,foot` runs only those scenes. `walk.ts` is the view and has no unit tests, so run it before and
+  step that didn't happen. `npm run smoke -- car,foot` runs only those scenes. The headless renderer draws about a
+  frame a second and each frame moves the city on at most 0.1 s, so Degen covers about 5 tiles in 30 s: a long walk
+  to a prompt gives `toward()` its own timeout (the Emporium's grand hall, about 8 tiles deep since the complex's
+  rebuild, has 120 s; 2026-12-02). `walk.ts` is the view and has no unit tests, so run it before and
   after changing walk mode; `SMOKE_SHOTS=dir` keeps a picture a step (`SMOKE_CLEAN=1`: without the `?fps`
   readout over it). It
   takes a few minutes in the software renderer, so it isn't in the Action.
