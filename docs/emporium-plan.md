@@ -367,7 +367,7 @@ site plan) and `section.webp` (the three towers in section).
      **a full arcade** in the grand hall (rows of cabinets, the four playable lit and the rest saying coming soon, a
      snack bar, a giant hi-score wall of made-up names, neon floor strips, benches; the mezzanine's lounges and seats
      looking down); **XP only for now** (scores and XP; Dorras come with the daily challenge, Phase 7).
-   - *Built, waiting for the owner's sign-off:* arcade.ts (DOM-free: `CABINETS`, `ArcadeRules`, a run on the arcade card
+   - *Built, signed off by the owner (2026-12-02):* arcade.ts (DOM-free: `CABINETS`, `ArcadeRules`, a run on the arcade card
      `finishArcadeRun()`: a play, over the cabinet's mark and a new best pay XP, `ARCADE_XP`, the day's no more than
      `ARCADE_XP_DAY`; the card is tycoon.ts `TycoonSave.arcade`, `cleanArcade()`, no save version), the four games'
      rules and drawings (arcade-breaker, -runner, -stack, -dash, each `.ts` and `-view.ts`: seeded, a fixed step, a
