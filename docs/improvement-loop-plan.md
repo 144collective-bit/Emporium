@@ -931,4 +931,5 @@ session.)
   on-ramp back up and an acceleration lane (80 and 25); the gores, U-turn lanes under the deck, and the movements as
   links. Its four ramps meet every rule of the standard and clear every street; every movement works; what's in the
   way is listed by name in its test (the old ramps' piers for Phase 7; the metro, the gardens' hedge and one new
-  find, a fringe piece, for Phase 5). CHECKS. Next: 2b, the east, south and west interchanges.
+  find, a fringe piece, for Phase 5). Lint, typecheck, `npm test` and `test:wide` 2500 of 2500, bootJs 770.0 KB
+  (exits2.ts isn't in the boot). Merged. Next: 2b, the east, south and west interchanges.
