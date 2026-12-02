@@ -180,8 +180,13 @@ export const TRENCH_BLOCKS: TrenchBlock[] = (() => {
   }
   // Row W (step 2 of the grit): the strip between West Street and the highway, from the bank avenue down to where
   // the highway starts to bend (the gritty low commercial: streetwall.ts); its north end clear of the slip lane
-  // off the highway onto the bank avenue
-  out.push({ id: 'trench-w0', row: 'W', poly: rect(HX0 + HIGHWAY_CLEAR + WALK_W, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]) });
+  // off the highway onto the bank avenue, its corner by the slip cut back (the slip moved out with the deck's third
+  // lanes, docs/exits-plan.md Phase 3)
+  {
+    const [x0, z0, x1, z1] = [HX0 + HIGHWAY_CLEAR + WALK_W, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]];
+    const C = 6;
+    out.push({ id: 'trench-w0', row: 'W', poly: [[x0, z0 + C], [x0, z1], [x1, z1], [x1, z0], [x0 + C, z0]] as Pt[] });
+  }
   return out;
 })();
 
