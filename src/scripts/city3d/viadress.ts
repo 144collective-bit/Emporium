@@ -183,6 +183,7 @@ export const SOFFIT_Y = DECK_Y - GIRDER;
 /** Between a ramp's lamps */
 export const RAMP_LAMP_GAP = 22;
 /** The ramps' lamps (x, z, the way the arm faces, the foot's height): on the outer side, up the climb, none over the deck or at the foot */
+const GROUND_STREETS = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !raised(s));
 export const RAMP_LAMPS: [number, number, number, number][] = RAMPS.flatMap((r) => {
   const out: [number, number, number, number][] = [];
   let run = RAMP_LAMP_GAP / 2;
@@ -198,6 +199,9 @@ export const RAMP_LAMPS: [number, number, number, number][] = RAMPS.flatMap((r) 
     run = 0;
     const w = RAMP_PARAPET.out + 0.15;
     const [x, z] = [sg.a[0] + nx * sd * w, sg.a[1] + nz * sd * w];
+    // (none right by a street on the ground, where it would lean back off it: a ramp moved out with the wider deck
+    // passes close to Stadium Road)
+    if (GROUND_STREETS.some((st) => distToStreet(st, [x, z]) < st.half + 3)) continue;
     // (the arm reaching in over the ramp: towards -n)
     out.push([x, z, Math.atan2(nz * sd, -nx * sd), r.ys[sg.k - 1] + 0.02]);
   }

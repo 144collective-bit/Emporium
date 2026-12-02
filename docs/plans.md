@@ -18,7 +18,7 @@ unticked then (needing work, or not tried yet).
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off, 2026-12-02; 7 (the daily challenge, the hall of fame) next; 7 to 15 to come |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–2 and 3a done; 3b–8 left for the loop, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–2, 3a and 3b done; 3c–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |

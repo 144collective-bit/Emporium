@@ -332,10 +332,11 @@ export const GAP_NAMES: { id: string; name: string; at: Pt }[] = [
   { id: 'sunridge-fringe', name: "Sunridge's fringe", at: [191, -151] },
   // The verge between the park and the highway on the west (the north verge went to exit 1's slip ramp,
   // docs/highway-plan.md Phase 1b: what's left of it is too small to count)
-  { id: 'westlake-verge', name: "Westlake's west verge", at: [-203, -93] },
+  // (Westlake's west verge, 700 square tiles, isn't a gap since the deck's third lanes put exit 8's old ramps out over
+  // part of it: under `GAP_MIN`, docs/exits-plan.md Phase 3)
   // Behind Starlight Mall to the highway's north side, between the north avenue and the east ring avenue (open since
   // the street-level highway's slip lanes there went with its rise, docs/highway-plan.md Phase 2)
-  { id: 'mall-verge', name: "The verge behind the mall", at: [29, -161] },
+  // (the verge behind the mall, 600 square tiles, isn't a gap since the deck's third lanes: 480, under `GAP_MIN`)
 ];
 
 export interface Gap {
