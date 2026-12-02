@@ -14,13 +14,40 @@
  *   a block's edge meets its kerb, as Crestmont's hill roads' banks do (terrain.ts).
  */
 import { BROOK_HALF, brookDist, CHURCHYARD, COMPOUND, EDGE_Z, LOT9_EDGE, SOUTH_STREETS, type Pt } from './south';
-import { distTo, inside } from './streetfaces';
+import { nearLine } from './streetfaces';
 import { smooth } from './hills';
 
 /** An outline's or a line's box, and whether a point is at least `m` from it (so at least `m` from the line: the
  * ground's grid asks millions of times, and most of the south is far from Lot 9's fence and the brook) */
 const boxOf = (pts: Pt[]) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] as const;
 const farFrom = (b: readonly [number, number, number, number], x: number, z: number, m: number) => x <= b[0] - m || x >= b[2] + m || z <= b[1] - m || z >= b[3] + m;
+/**
+ * Lot 9's fence measured fast, for the many thousands of points the ground asks near it: the same answers as
+ * `inside()` and `distTo()` over the whole fence. Its edges filed by 2-tile row (an edge only flips the inside test
+ * where it spans the point's z), its distance from `nearLine()` (exact within 16, at least 16 beyond: every use eases
+ * to its full value by 16)
+ */
+const LOT9_NEAR = nearLine(LOT9_EDGE, 16, true);
+const LOT9_ROWS = (() => {
+  const [z0, n] = [Math.floor(Math.min(...LOT9_EDGE.map((p) => p[1]))), LOT9_EDGE.length];
+  const rows = new Map<number, number[]>();
+  for (let k = 0; k < n; k++) {
+    const [a, b] = [LOT9_EDGE[k], LOT9_EDGE[(k + 1) % n]];
+    for (let r = Math.floor((Math.min(a[1], b[1]) - z0) / 2); r <= Math.floor((Math.max(a[1], b[1]) - z0) / 2); r++) rows.set(r, [...(rows.get(r) ?? []), k]);
+  }
+  return { z0, n, rows };
+})();
+function inLot9(x: number, z: number) {
+  let c = false;
+  for (const k of LOT9_ROWS.rows.get(Math.floor((z - LOT9_ROWS.z0) / 2)) ?? []) {
+    // (the edge filed from k to the next, taken from the next back to k, as `inside()` walks them)
+    const [xi, zi] = LOT9_EDGE[(k + 1) % LOT9_ROWS.n];
+    const [xj, zj] = LOT9_EDGE[k];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+const lot9Dist = (x: number, z: number) => LOT9_NEAR([x, z]);
 const LOT9_BOX = boxOf(LOT9_EDGE);
 
 type Rect = [number, number, number, number];
@@ -71,8 +98,8 @@ export function freedom(x: number, z: number) {
   // (Lot 9's fence, and inside it)
   // (far from it, nothing: a full 1)
   if (!farFrom(LOT9_BOX, x, z, 16)) {
-    if (inside(LOT9_EDGE, [x, z])) return 0;
-    f *= smooth(2, 16, distTo(LOT9_EDGE, [x, z], true));
+    if (inLot9(x, z)) return 0;
+    f *= smooth(2, 16, lot9Dist(x, z));
   }
   // (Degen's plot: level at today's height, eased round its walls)
   const [px0, pz0, px1, pz1] = COMPOUND;
@@ -115,7 +142,7 @@ function pinned(x: number, z: number) {
   const [px0, pz0, px1, pz1] = COMPOUND;
   const d = Math.min(
     // (far from Lot 9 its distance can't be the nearest under 10, where the easing's done)
-    farFrom(LOT9_BOX, x, z, 10) ? 10 : inside(LOT9_EDGE, [x, z]) ? 0 : distTo(LOT9_EDGE, [x, z], true),
+    farFrom(LOT9_BOX, x, z, 10) ? 10 : inLot9(x, z) ? 0 : lot9Dist(x, z),
     Math.hypot(Math.max(px0 - x, 0, x - px1), Math.max(pz0 - z, 0, z - pz1)),
     Math.hypot(x + 112, z - 337),
     Math.max(0, -14 - x),
@@ -242,7 +269,7 @@ export function southHeightAt(x: number, z: number) {
   const bed = bedAt(x, z);
   if (bed) h += (bed.y - h) * bed.w;
   // (and right up to Lot 9's fence, today's ground: a road's bank by it eased down to it)
-  if (x > -140 && z > 455 && !farFrom(LOT9_BOX, x, z, 8)) h *= smooth(2, 8, inside(LOT9_EDGE, [x, z]) ? 0 : distTo(LOT9_EDGE, [x, z], true));
+  if (x > -140 && z > 455 && !farFrom(LOT9_BOX, x, z, 8)) h *= smooth(2, 8, inLot9(x, z) ? 0 : lot9Dist(x, z));
   // (and Degen's plot level at today's height to its edge, the lane's bank by his gates eased down to it)
   const [px0, pz0, px1, pz1] = COMPOUND;
   if (x > px0 - 8 && x < px1 + 8 && z > pz0 - 8 && z < pz1 + 8) h *= smooth(0, 6, Math.hypot(Math.max(px0 - x, 0, x - px1), Math.max(pz0 - z, 0, z - pz1)));

@@ -208,7 +208,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the
-  same height where streets meet, a bridge over the brook); `southHeightAt()` exactly, `southLift()` off a cached grid.
+  same height where streets meet, a bridge over the brook); `southHeightAt()` exactly, `southLift()` off a cached grid. Lot 9's fence
+  is measured fast (`inLot9()`, its edges filed by row; `lot9Dist()` from `nearLine()`): the same answers as
+  `inside()` / `distTo()`.
   **Everything in the south stands on it**: kit.ts `Batch.build()` lifts what's drawn there (`setGroundLift()`, set in
   index.ts for the main thread and the site worker; faces split to `LIFT_EDGE`, but only the faces over the south's
   rect: the rest of a batch keeps its faces whole and its corners shared, so the city's ground and every batch that
