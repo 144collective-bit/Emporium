@@ -193,18 +193,42 @@ const UPTOWN_OFF = NORTH.street.half + 0.45;
 /** How far from a gate's middle the lamps keep (its piers stand at its half and a little) */
 export const GATE_CLEAR = 2.2;
 const edgeGates = GATES.filter((g) => Math.abs(g.at[1] - PARK_EDGE) < 1);
-export const PARK_SIDE_LAMPS: [number, number, number][] = UPTOWN_LAMPS.filter(([, z]) => Math.abs(z - (NORTH.c + UPTOWN_OFF)) < 1e-6).flatMap(([x0]) => {
-  // (one in front of a gate stands aside to flank it)
-  const g = edgeGates.find((g) => Math.abs(g.at[0] - x0) < g.half + GATE_CLEAR);
-  const x = g ? g.at[0] + Math.sign(x0 - g.at[0] || 1) * (g.half + GATE_CLEAR) : x0;
+/** Can a park-side lamp stand at x (clear of the junctions, the axis's zebra, the gates, anything solid, other streets) */
+const parkSideOk = (x: number) => {
   const q: Pt = [x, NORTH.c - UPTOWN_OFF];
-  if (crossingsOn(NORTH.street).some((c) => Math.abs(c[1] - NORTH.c) < 1 && Math.abs(c[0] - x) < JUNCTION_CLEAR)) return [];
-  if (Math.abs(x - AXIS_X) < LANE_HALF + 1.5) return [];
-  if (edgeGates.some((g) => Math.abs(g.at[0] - x) < g.half + GATE_CLEAR - 1e-6)) return [];
-  if (solidAt(q, 0.3) || onOtherStreet(NORTH, q, 1.2)) return [];
+  if (crossingsOn(NORTH.street).some((c) => Math.abs(c[1] - NORTH.c) < 1 && Math.abs(c[0] - x) < JUNCTION_CLEAR)) return false;
+  if (Math.abs(x - AXIS_X) < LANE_HALF + 1.5) return false;
+  if (edgeGates.some((g) => Math.abs(g.at[0] - x) < g.half + GATE_CLEAR - 1e-6)) return false;
+  return !(solidAt(q, 0.3) || onOtherStreet(NORTH, q, 1.2));
+};
+/** The most between two of them: three of Uptown's */
+export const PARK_SIDE_GAP = 36;
+export const PARK_SIDE_LAMPS: [number, number, number][] = (() => {
+  const xs = UPTOWN_LAMPS.filter(([, z]) => Math.abs(z - (NORTH.c + UPTOWN_OFF)) < 1e-6).flatMap(([x0]) => {
+    // (one in front of a gate stands aside to flank it)
+    const g = edgeGates.find((g) => Math.abs(g.at[0] - x0) < g.half + GATE_CLEAR);
+    const x = g ? g.at[0] + Math.sign(x0 - g.at[0] || 1) * (g.half + GATE_CLEAR) : x0;
+    return parkSideOk(x) ? [x] : [];
+  });
+  xs.sort((a, b) => a - b);
+  // (a gate's flank lamp goes to its other side where that keeps the row's gaps within three of Uptown's: by the
+  // south-west gate since the deck's third lanes moved exit 8's old loop off the corner and a lamp could stand there)
+  for (let i = 1; i < xs.length; i++) {
+    if (xs[i] - xs[i - 1] <= PARK_SIDE_GAP) continue;
+    for (const k of [i - 1, i]) {
+      const g = edgeGates.find((g) => Math.abs(Math.abs(xs[k] - g.at[0]) - (g.half + GATE_CLEAR)) < 1e-6);
+      if (!g) continue;
+      const flip = 2 * g.at[0] - xs[k];
+      const next = [...xs.slice(0, k), flip, ...xs.slice(k + 1)].sort((a, b) => a - b);
+      if (parkSideOk(flip) && next.every((x, j) => !j || x - next[j - 1] <= PARK_SIDE_GAP)) {
+        xs.splice(0, xs.length, ...next);
+        break;
+      }
+    }
+  }
   // (the arm reaches south over the road: an arm reaches along cos ry, -sin ry, world.ts buildLamps())
-  return [[x, q[1], -Math.PI / 2] as [number, number, number]];
-});
+  return xs.map((x) => [x, NORTH.c - UPTOWN_OFF, -Math.PI / 2] as [number, number, number]);
+})();
 
 /** The park's edge row: how far apart, how far in from the park's edge (the wall stands just inside it), and its size */
 export const EDGE_TREE_GAP = 8;

@@ -431,8 +431,11 @@ function clearFor(p: Pt) {
   // (between the arch's feet its deck hangs from it: nothing stands under it)
   if (Math.abs(p[0] - ARCH.x) < 0.5 && p[1] > ARCH.z1 - 1 && p[1] < ARCH.z0 + 1) return false;
   const wet = p[1] > RIVER[0] - 0.5 && p[1] < RIVER[1] + 0.5;
-  // (clear of the raised highway's ramps too: viaduct.ts)
-  if (Math.abs(ringS(p[0], p[1]).o) < RAMP_LOOK)
+  // (clear of the raised highway's deck, three lanes each way since docs/exits-plan.md Phase 3: where a line crosses
+  // the ring its pillars stand past it; and of the ramps: viaduct.ts)
+  const ringO = Math.abs(ringS(p[0], p[1]).o);
+  if (ringO < RING_HALF + PILLAR_HALF + 0.3) return false;
+  if (ringO < RAMP_LOOK)
     for (const r of RAMPS)
       for (let i = 1; i < r.pts.length; i++) {
         const [a, b] = [r.pts[i - 1], r.pts[i]];
@@ -481,6 +484,50 @@ const makePillars = (): { track: TrackId; s: number; at: Pt }[] =>
  * tests/baked.test.ts)
  */
 export const PILLARS: { track: TrackId; s: number; at: Pt }[] = baked('metro-pillars', BUILT ? undefined : makePillars);
+/**
+ * A portal frame where a track runs along over an old ramp by the ring and no pillar can stand for more than 18 (the
+ * Crestmont spur over exit 2's old slip, since the deck's third lanes put the slips out: docs/exits-plan.md Phase 3): a
+ * leg each side of the ramp, at the spot nearest the gap's middle where both stand clear (`clearFor()`)
+ */
+/** How many of `PORTALS` are the north-south lines' own (their legs either side in x, as they were built); a spur's,
+ * after them, stand across their track */
+export const LINE_PORTALS = PORTALS.length;
+/** A portal frame's leg (k: -1 or 1) */
+export function portalLeg(i: number, k: number): Pt {
+  const p = PORTALS[i];
+  if (i < LINE_PORTALS) return [p.at[0] + k * PORTAL.half, p.at[1]];
+  const { dir } = pointOn(p.track, p.s);
+  return [p.at[0] - dir[1] * PORTAL.half * k, p.at[1] + dir[0] * PORTAL.half * k];
+}
+const makeSpurPortals = (): { track: TrackId; s: number; at: Pt }[] => {
+  const out: { track: TrackId; s: number; at: Pt }[] = [];
+  for (const t of Object.values(TRACKS) as Track[]) {
+    const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === t.id).map((p) => p.s);
+    const all = (t.id !== 'main' ? [0, ...ss] : ss).sort((a, b) => a - b);
+    for (let i = 1; i < all.length; i++) {
+      const [a, b] = [all[i - 1], all[i]];
+      if (b - a <= 18) continue;
+      const mid = (a + b) / 2;
+      let found: { track: TrackId; s: number; at: Pt } | null = null;
+      for (let d = 0; d < (b - a) / 2 - 1 && !found; d += 0.25)
+        for (const s of [mid - d, mid + d]) {
+          const { at, dir } = pointOn(t.id, s);
+          const legs = [-1, 1].map((k): Pt => [at[0] - dir[1] * PORTAL.half * k, at[1] + dir[0] * PORTAL.half * k]);
+          // (each leg clear as a pillar would be, and off every street's sidewalk too)
+          const offWalks = (q: Pt) => ROADS.every(({ s: st }) => distToStreet(st, q) > st.half + 0.8 + PORTAL.leg);
+          if (legs.every((q) => clearFor(q) && offWalks(q))) {
+            found = { track: t.id, s, at };
+            break;
+          }
+        }
+      if (found) out.push(found);
+    }
+  }
+  return out;
+};
+/** (worked out when the site is built, as the pillars are: `baked()`) */
+export const SPUR_PORTALS: { track: TrackId; s: number; at: Pt }[] = baked('metro-portals', BUILT ? undefined : makeSpurPortals);
+PORTALS.push(...SPUR_PORTALS);
 
 /** The land under Crestmont's spur where nothing grows (the outskirts' trees, the Flats' palms): a box every few tiles along it, past the main line */
 export const SPUR_CLEAR: [number, number, number, number][] = (() => {
@@ -497,7 +544,12 @@ export const underSpur = (x: number, z: number) => SPUR_CLEAR.some((r) => x > r[
 /** What's solid: the pillars, the portals' legs (the arch's feet among them) and the stair towers (the deck is overhead) */
 export const METRO_SOLIDS: Box[] = [
   ...PILLARS.map(({ track, s, at: [x, z] }): Box => [x - PILLAR_HALF, z - PILLAR_HALF, x + PILLAR_HALF, z + PILLAR_HALF, trackY(track, s)]),
-  ...PORTALS.flatMap(({ track, s, at: [x, z] }) => [-1, 1].map((k): Box => [x + k * PORTAL.half - PORTAL.leg, z - PORTAL.leg, x + k * PORTAL.half + PORTAL.leg, z + PORTAL.leg, trackY(track, s)])),
+  ...PORTALS.flatMap(({ track, s }, i) =>
+    [-1, 1].map((k): Box => {
+      const [lx, lz] = portalLeg(i, k);
+      return [lx - PORTAL.leg, lz - PORTAL.leg, lx + PORTAL.leg, lz + PORTAL.leg, trackY(track, s)];
+    })
+  ),
   ...STATIONS.map((s): Box => [...s.tower, stationY(s) + 2.2]),
 ];
 

@@ -25,7 +25,7 @@
  */
 import { rampLand } from './viaduct';
 import { EW_ROADS, LANE, NS_ROADS, WALK_W, WIDEN, nsStreet } from './layout';
-import { HIGHWAY_BOX, HIGHWAY_HALF, HIGHWAY_R } from './highway';
+import { BUILT_HALF, HIGHWAY_BOX, HIGHWAY_R } from './highway';
 
 export type Pt = [number, number];
 
@@ -33,7 +33,7 @@ export type Pt = [number, number];
 export const BANK = EW_ROADS[EW_ROADS.length - 1];
 export const RING_W = NS_ROADS[0];
 /** How far the district keeps from the highway's centre line (its half, a shoulder and a verge) */
-export const HIGHWAY_CLEAR = HIGHWAY_HALF + 6;
+export const HIGHWAY_CLEAR = BUILT_HALF + 6;
 /** The highway's south-west bend: its centre and how far from it the district may reach */
 const [HX0, , , HZ1] = HIGHWAY_BOX;
 export const BEND_C: Pt = [HX0 + HIGHWAY_R, HZ1 - HIGHWAY_R];
@@ -180,20 +180,25 @@ export const TRENCH_BLOCKS: TrenchBlock[] = (() => {
   }
   // Row W (step 2 of the grit): the strip between West Street and the highway, from the bank avenue down to where
   // the highway starts to bend (the gritty low commercial: streetwall.ts); its north end clear of the slip lane
-  // off the highway onto the bank avenue
-  out.push({ id: 'trench-w0', row: 'W', poly: rect(HX0 + HIGHWAY_CLEAR + WALK_W, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]) });
+  // off the highway onto the bank avenue, its corner by the slip cut back (the slip moved out with the deck's third
+  // lanes, docs/exits-plan.md Phase 3)
+  {
+    const [x0, z0, x1, z1] = [HX0 + HIGHWAY_CLEAR + WALK_W, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]];
+    const C = 6;
+    out.push({ id: 'trench-w0', row: 'W', poly: [[x0, z0 + C], [x0, z1], [x1, z1], [x1, z0], [x0 + C, z0]] as Pt[] });
+  }
   return out;
 })();
 
 /** Its land, for the outskirts' trees to keep off (x0, z0, x1, z1) */
-export const TRENCH_RECT: [number, number, number, number] = [HX0 + HIGHWAY_HALF + 1, BANK.c + BANK.half, RING_W.c - RING_W.half, HZ1 - HIGHWAY_HALF - 1];
+export const TRENCH_RECT: [number, number, number, number] = [HX0 + BUILT_HALF + 1, BANK.c + BANK.half, RING_W.c - RING_W.half, HZ1 - BUILT_HALF - 1];
 /** Is a point on The Trenches' land (its rectangle, short of the highway's bend and the exits' ramps) */
 export const inTrenches = (x: number, z: number, m = 0) => {
   const [x0, z0, x1, z1] = TRENCH_RECT;
   if (x < x0 - m || x > x1 + m || z < z0 - m || z > z1 + m) return false;
   // (but the raised highway's exits' ramps along its edge, docs/highway-plan.md Phase 1b)
   if (rampLand(x, z)) return false;
-  return Math.hypot(Math.min(0, x - BEND_C[0]), Math.max(0, z - BEND_C[1])) <= HIGHWAY_R - HIGHWAY_HALF - 1 + m;
+  return Math.hypot(Math.min(0, x - BEND_C[0]), Math.max(0, z - BEND_C[1])) <= HIGHWAY_R - BUILT_HALF - 1 + m;
 };
 
 /**

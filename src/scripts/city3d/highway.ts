@@ -18,8 +18,14 @@ export const HIGHWAY_BOX: [number, number, number, number] = [-215, -170, 275, 3
 export const HIGHWAY_R = 70;
 /** A hard shoulder past the outer lane, each side */
 export const SHOULDER = 0.5;
-/** Half the paved width: the median's half, two lanes and the shoulder */
-export const HIGHWAY_HALF = MEDIAN / 2 + 2 * LANE + SHOULDER;
+/** Lanes each way (three since the exits plan's Phase 3, docs/exits-plan.md: the third exit-only or an entry lane at
+ * each interchange, an auxiliary lane between) */
+export const HIGHWAY_LANES = 3;
+/** Half the paved width: the median's half, the lanes and the shoulder */
+export const HIGHWAY_HALF = MEDIAN / 2 + HIGHWAY_LANES * LANE + SHOULDER;
+/** Half the paved width as the ring was first built (two lanes each way): the districts laid out round it (Westlake,
+ * The Trenches) keep the edges it gave them, so widening the deck moves nothing that stands (docs/exits-plan.md) */
+export const BUILT_HALF = MEDIAN / 2 + 2 * LANE + SHOULDER;
 /** How far either side of the corner a slip lane starts and ends (routes.ts rounds right turns at its junctions this wide) */
 export const SLIP_CUT = 9;
 

@@ -9,7 +9,10 @@ keep it up to date when what it describes changes.
   `layInterchange()` from where the streets cross the ring (`crossingS()`), each carriageway's third lane
   (`thirdLanes`), two-lane ramps, gores, frontage roads with their signals, U-turn lanes and `links` for the
   movements, tested in `tests/exits2.test.ts`; 2b: all four, each from its streets' crossings on its own side,
-  `SIDE_MID`; Phase 3a: the three-lane deck's cross-section, `DECK3`; nothing in the city reads it yet): four
+  `SIDE_MID`; Phase 3a: the three-lane deck's cross-section, `DECK3`; nothing in the city reads it yet). Phase 3b
+  done: the deck is three lanes each way (highway.ts `HIGHWAY_LANES`, `HIGHWAY_HALF`; viaduct.ts `DECK_HALF` 6.2),
+  drawn with dashes between all three (viaduct3d.ts `DASHES_AT`), the old ramps out with its edge; the districts laid
+  round the ring keep the edges the two-lane ring gave them (`BUILT_HALF`); traffic keeps two lanes until 3c. Four
   interchanges, one a side, with two-lane slip ramps to one-way frontage roads, the deck widened to three lanes each
   way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The fit is drawn by
   `npm run exits-fit` (`docs/exits-shots/`).
