@@ -923,3 +923,5 @@ session.)
   south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. Lint, typecheck, `npm test` and
   `test:wide` 2491 of 2491, bootJs 770.2 KB. Merged. Next: what's left at the top is
   three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).
+- 2026-12-02, the owner's call on the start-up card: (a), close it and go on to Exits 2. Closed: #331-#335 and
+  #346-#351, every one with the same output, the boot about 9.0 to 8.1 s on the headless phone run.
