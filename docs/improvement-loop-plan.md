@@ -965,3 +965,9 @@ session.)
   and an entry lane; the old ramps still leave and join at the second lane. The routes test checks three lanes each
   way. Lint, typecheck, `npm test` and `test:wide` 2605 of 2605, smoke (car, taxi) fine, bootJs 774.1 KB. Merged.
   Phase 3 done. Next: Exits 4a, the north interchange drawn behind `?exits=new`.
+- 2026-12-02, night 12 pass 2 (23:07): Exits 4a, the north interchange drawn behind `?exits=new`. exitswitch.ts (the
+  switch, `EXIT_LANDS` written out and tested equal), index.ts turns it on, districts.ts `exits-north` loads
+  exits3d.ts (a lazy chunk: nothing in the boot but the switch): the ramps (decks on piers, banks where low, asphalt,
+  lines, parapets), the frontage roads (lines, kerb, sidewalk, signals), the U-turns, the gores and crash cushions.
+  Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.3 KB (the switch: the drawing is lazy), shots
+  behind the switch. Merged. Next: 4b, the east (and the exit-only arrows).

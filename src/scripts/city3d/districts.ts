@@ -25,6 +25,7 @@ import { WESTLAKE_RECT } from './westlake';
 import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { KART_AREA } from './kartfacility';
 import { KARTS2, KART2_LAND } from './kartswitch';
+import { EXITS_NEW, EXIT_LANDS } from './exitswitch';
 import { UPTOWN_RECT } from './uptown';
 import { SITE } from './airfield';
 import { EXT, GARAGE, RIVER } from './layout';
@@ -66,6 +67,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // Riverside Raceway's grounds and track on the south bank west of the Docks, behind `?karts=new` (kartgrounds2-3d.ts,
   // docs/kart-harbour-plan.md Phase 3)
   { id: 'karts2', rect: KART2_LAND, load: () => import('./kartgrounds2-3d'), when: () => KARTS2.on },
+  // The motorway's new north interchange, behind `?exits=new` (exits3d.ts, docs/exits-plan.md Phase 4a)
+  { id: 'exits-north', rect: EXIT_LANDS.north, load: () => import('./exits3d'), when: () => EXITS_NEW.on },
   // The airport's grounds on the world's south edge (airportgrounds3d.ts): the runway, taxiways and aprons, the
   // concourses and airbridges, the maintenance hangar, the fire station, the fuel farm, the fence and the landside roads
   { id: 'airport', rect: SITE, load: () => import('./airportgrounds3d') },
