@@ -1,7 +1,8 @@
 // The Emporium's arcade (docs/emporium-plan.md Phase 5): the arcade card, a run's XP, the hall's furnishings
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARCADE_XP, ARCADE_XP_DAY, CABINETS, RIVALS, arcadeRng, finishArcadeRun, hiScores } from '../src/scripts/city3d/arcade';
+import { ALL_GAMES, ARCADE_XP, ARCADE_XP_DAY, CABINETS, DAILY_XP, RIVALS, TIERS, arcadeRng, dailyFor, finishArcadeRun, hiScores, tierOf } from '../src/scripts/city3d/arcade';
+import { dayKey } from '../src/scripts/city3d/tycoon';
 import { BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STANDS, HISCORE_WALL, HOCKEY, LOUNGES, PLAY_CABINETS, SNACK_BAR, hallBlocks } from '../src/scripts/city3d/arcadehall';
 import { FLOOR_GAMES, PLUSHIES } from '../src/scripts/city3d/arcade';
 import { PLUSHIE_KINDS } from '../src/scripts/city3d/tycoon';
@@ -20,7 +21,7 @@ test('the cabinets: four, each with its colours, a mark and its controls; the ar
   // An older save has played nothing; bad data's cleaned
   assert.deepEqual(cleanArcade(undefined), emptyArcade());
   const c = cleanArcade({ plays: { breaker: 3, nope: 9, stack: -2 }, best: { runner: 1234.6, dash: 'x' }, day: '2026-12-02', xp: 90 });
-  assert.deepEqual(c, { plays: { breaker: 3 }, best: { runner: 1235 }, day: '2026-12-02', xp: 90, plushies: emptyArcade().plushies });
+  assert.deepEqual(c, { plays: { breaker: 3 }, best: { runner: 1235 }, day: '2026-12-02', xp: 90, plushies: emptyArcade().plushies, daily: emptyArcade().daily });
   assert.deepEqual(cleanArcade({ plushies: [2, -1, 'x', 4.4] }).plushies.slice(0, 4), [2, 0, 0, 4]);
   assert.equal(cleanArcade({ day: 'soon', xp: 5 }).xp, 0);
   // (kept through the save's own cleaning)
@@ -31,24 +32,26 @@ test('the cabinets: four, each with its colours, a mark and its controls; the ar
 test('a run: counted, its best kept, its XP for a play, over the mark and a new best, capped a day', () => {
   const s = newSave(DAY);
   const xp0 = s.xp;
-  const m = CABINETS[0].mark;
-  const r1 = finishArcadeRun(s, 'breaker', m + 10, DAY);
+  // (two cabinets that aren't the day's challenge, so its XP doesn't come into it)
+  const [g1, g2] = CABINETS.filter((c) => c.id !== dailyFor(dayKey(DAY)).id && c.id !== dailyFor(dayKey(DAY + 86400000)).id);
+  const m = g1.mark;
+  const r1 = finishArcadeRun(s, g1.id, m + 10, DAY);
   assert.equal(r1.xp, ARCADE_XP.play + ARCADE_XP.mark + ARCADE_XP.best);
   assert.ok(r1.best && r1.over && r1.was === 0);
-  assert.equal(s.arcade.plays.breaker, 1);
-  assert.equal(s.arcade.best.breaker, m + 10);
+  assert.equal(s.arcade.plays[g1.id], 1);
+  assert.equal(s.arcade.best[g1.id], m + 10);
   assert.equal(s.xp, xp0 + r1.xp);
   // A worse run: a play only, the best kept
-  const r2 = finishArcadeRun(s, 'breaker', 5, DAY);
+  const r2 = finishArcadeRun(s, g1.id, 5, DAY);
   assert.equal(r2.xp, ARCADE_XP.play);
   assert.ok(!r2.best && !r2.over);
-  assert.equal(s.arcade.best.breaker, m + 10);
+  assert.equal(s.arcade.best[g1.id], m + 10);
   // The day's cap: past it nothing, and it says so; the next day starts over
   let total = r1.xp + r2.xp;
-  for (let k = 0; k < 40; k++) total += finishArcadeRun(s, 'stack', 1000 + k, DAY).xp;
+  for (let k = 0; k < 40; k++) total += finishArcadeRun(s, g2.id, g2.mark * 10 + k, DAY).xp;
   assert.equal(total, ARCADE_XP_DAY);
-  assert.ok(finishArcadeRun(s, 'stack', 5000, DAY).capped);
-  assert.equal(finishArcadeRun(s, 'stack', 6000, DAY + 86400000).xp, ARCADE_XP.play + ARCADE_XP.mark + ARCADE_XP.best);
+  assert.ok(finishArcadeRun(s, g2.id, g2.mark * 100, DAY).capped);
+  assert.equal(finishArcadeRun(s, g2.id, g2.mark * 200, DAY + 86400000).xp, ARCADE_XP.play + ARCADE_XP.mark + ARCADE_XP.best);
   // (nonsense scores held in reason)
   assert.equal(finishArcadeRun(s, 'dash', -5, DAY + 86400000).score, 0);
 });
@@ -113,4 +116,44 @@ test('the mezzanine\'s floor games: each stood at clear with its prompt; the cla
   // The plushies: made-up names, one for each kind the card counts
   assert.equal(PLUSHIES.length, PLUSHIE_KINDS);
   assert.ok(PLUSHIES.every((p) => /^[A-Z][a-z]+$/.test(p.name)));
+});
+
+test('the daily challenge: a game a day from every one in turn, its target over its mark; beaten once a day for its XP, over the cap', () => {
+  const seen = new Set<string>();
+  for (let d = 0; d < 120; d++) {
+    const day = dayKey(DAY + d * 86400000);
+    const c = dailyFor(day);
+    assert.deepEqual(dailyFor(day), c, 'the same all day');
+    seen.add(c.id);
+    assert.ok(c.target >= Math.min(TIERS[c.id][0], 1));
+  }
+  assert.equal(seen.size, ALL_GAMES.length, 'every game in turn');
+  const s = newSave(DAY);
+  const c = dailyFor(dayKey(DAY));
+  // (the day's cap used up first: the challenge's XP comes on top)
+  s.arcade.day = dayKey(DAY);
+  s.arcade.xp = ARCADE_XP_DAY;
+  const under = finishArcadeRun(s, c.id, Math.max(0, c.target - 1), DAY);
+  assert.ok(!under.daily && s.arcade.daily.best === Math.max(0, c.target - 1));
+  const beat = finishArcadeRun(s, c.id, c.target, DAY);
+  assert.ok(beat.daily && beat.xp === DAILY_XP && s.arcade.daily.done);
+  assert.ok(!finishArcadeRun(s, c.id, c.target * 2, DAY).daily, 'once a day');
+  // (another game doesn't count; a new day starts over)
+  const other = ALL_GAMES.find((g) => g.id !== c.id)!.id;
+  assert.ok(!finishArcadeRun(s, other, 1e6, DAY).daily);
+  finishArcadeRun(s, other, 1, DAY + 86400000);
+  assert.equal(s.arcade.daily.day, dayKey(DAY + 86400000));
+});
+
+test('the hall of fame\'s tiers: bronze, silver, gold by a game\'s best (the claw\'s by the kinds of plushie home)', () => {
+  for (const g of ALL_GAMES) {
+    if (g.id === 'claw') continue;
+    const [b, sv, gd] = TIERS[g.id];
+    assert.ok(b <= sv && sv <= gd);
+    assert.equal(tierOf(g.id, 0), 0);
+    assert.equal(tierOf(g.id, b), 1);
+    assert.equal(tierOf(g.id, sv), 2);
+    assert.equal(tierOf(g.id, gd), 3);
+  }
+  assert.deepEqual([0, 1, 4, 8].map((k) => tierOf('claw', 0, k)), [0, 1, 2, 3]);
 });

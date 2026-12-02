@@ -588,10 +588,12 @@ export interface ArcadeSave {
   day: string;
   xp: number;
   plushies: number[];
+  /** The daily challenge (arcade.ts `dailyFor()`, Phase 7): the day it's for, the day's game's best that day, beaten */
+  daily: { day: string; best: number; done: boolean };
 }
 /** The claw machine's plushies: how many kinds (arcade.ts `PLUSHIES`) */
 export const PLUSHIE_KINDS = 8;
-export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0, plushies: Array(PLUSHIE_KINDS).fill(0) });
+export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0, plushies: Array(PLUSHIE_KINDS).fill(0), daily: { day: '', best: 0, done: false } });
 export interface Prizes {
   day: string;
   races: number;
@@ -723,6 +725,8 @@ export function cleanArcade(v: unknown): ArcadeSave {
   if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) (a.day = o.day), (a.xp = Math.round(num(o.xp, 0, 1e6, 0)));
   const pl = Array.isArray(o.plushies) ? o.plushies : [];
   a.plushies = a.plushies.map((_, i) => Math.round(num(pl[i], 0, 999, 0)));
+  const dl = obj(o.daily);
+  if (typeof dl.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dl.day)) a.daily = { day: dl.day, best: Math.round(num(dl.best, 0, 1e9, 0)), done: dl.done === true };
   return a;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */

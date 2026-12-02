@@ -82,6 +82,38 @@ export const cabinet = (id: ArcadeId) => GAMES_ALL.find((c) => c.id === id)!;
 export const ARCADE_XP = { play: 5, mark: 40, best: 60 } as const;
 export const ARCADE_XP_DAY = 500;
 
+/* ---------- The daily challenge and the hall of fame's tiers (Phase 7; the owner's calls, 2026-12-02: XP only) ---------- */
+
+/** Every game, in the hall of fame's order */
+export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES];
+/** The daily challenge's XP, once a day for beating its target */
+export const DAILY_XP = 150;
+/** A day's challenge: its game (picked from the day, every game in turn as the days go) and the score to beat */
+export function dailyFor(day: string): { id: ArcadeId; target: number } {
+  let h = 2166136261;
+  for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const g = ALL_GAMES[(h >>> 0) % ALL_GAMES.length];
+  // (a cabinet's and the dance's a little over its mark; air hockey's a win; the claw's a plushie)
+  const target = g.id === 'hockey' ? 10000 : g.id === 'claw' ? 1 : Math.round((g.mark * 1.25) / (g.mark < 100 ? 1 : 50)) * (g.mark < 100 ? 1 : 50);
+  return { id: g.id, target };
+}
+/** Each game's tiers for the hall of fame's trophy cases: bronze, silver, gold (a best at or over each) */
+export const TIERS: Record<ArcadeId, [number, number, number]> = {
+  breaker: [3000, 6000, 12000],
+  runner: [1500, 3000, 6000],
+  stack: [15, 30, 60],
+  dash: [2000, 4000, 8000],
+  hockey: [10000, 13000, 16000],
+  dance: [20000, 35000, 48000],
+  claw: [1, 1, 1],
+};
+/** A best's tier: 0 none, 1 bronze, 2 silver, 3 gold (the claw's by how many kinds of plushie are home: 1, 4, all) */
+export function tierOf(id: ArcadeId, best: number, plushieKinds = 0): 0 | 1 | 2 | 3 {
+  if (id === 'claw') return plushieKinds >= PLUSHIE_LOOKS.length ? 3 : plushieKinds >= 4 ? 2 : plushieKinds >= 1 ? 1 : 0;
+  const t = TIERS[id];
+  return best >= t[2] ? 3 : best >= t[1] ? 2 : best >= t[0] ? 1 : 0;
+}
+
 export interface RunResult {
   score: number;
   /** The best before it (0 none yet), and whether this is a new one */
@@ -92,6 +124,8 @@ export interface RunResult {
   xp: number;
   /** The day's arcade XP ran out: paid less than it earned */
   capped: boolean;
+  /** It beat the day's challenge for the first time today (its XP, `DAILY_XP`, in `xp`) */
+  daily: boolean;
   levels: number;
 }
 /** A run finished: counted, its best kept, its XP paid up to the day's cap */
@@ -106,9 +140,18 @@ export function finishArcadeRun(s: TycoonSave, id: ArcadeId, score: number, now 
   if (best) a.best[id] = n;
   const over = n >= cabinet(id).mark;
   const earned = ARCADE_XP.play + (over ? ARCADE_XP.mark : 0) + (best && n > 0 ? ARCADE_XP.best : 0);
-  const xp = Math.max(0, Math.min(earned, ARCADE_XP_DAY - a.xp));
-  a.xp += xp;
-  return { score: n, was, best, over, xp, capped: xp < earned, levels: xp ? addXp(s, xp) : 0 };
+  const capXp = Math.max(0, Math.min(earned, ARCADE_XP_DAY - a.xp));
+  a.xp += capXp;
+  // The day's challenge: its best today kept; beaten the first time today, its XP (over the day's cap)
+  const dc = dailyFor(day);
+  if (a.daily.day !== day) a.daily = { day, best: 0, done: false };
+  let daily = false;
+  if (dc.id === id) {
+    a.daily.best = Math.max(a.daily.best, n);
+    if (!a.daily.done && n >= dc.target) daily = a.daily.done = true;
+  }
+  const xp = capXp + (daily ? DAILY_XP : 0);
+  return { score: n, was, best, over, xp, capped: capXp < earned, daily, levels: xp ? addXp(s, xp) : 0 };
 }
 
 /**
