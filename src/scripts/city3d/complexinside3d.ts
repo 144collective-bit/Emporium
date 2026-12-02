@@ -150,7 +150,7 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
 
   const inside = new THREE.Group();
   inside.name = 'complex-inside';
-  b.build(inside);
+  b.build(inside, { cast: false, receive: false });
   inside.visible = false;
   g.add(inside);
   const reach = 48;
