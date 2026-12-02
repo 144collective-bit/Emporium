@@ -969,4 +969,5 @@ session.)
   switch, `EXIT_LANDS` written out and tested equal), index.ts turns it on, districts.ts `exits-north` loads
   exits3d.ts (a lazy chunk: nothing in the boot but the switch): the ramps (decks on piers, banks where low, asphalt,
   lines, parapets), the frontage roads (lines, kerb, sidewalk, signals), the U-turns, the gores and crash cushions.
-  CHECKS. Next: 4b, the east (and the exit-only arrows).
+  Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.3 KB (the switch: the drawing is lazy), shots
+  behind the switch. Merged. Next: 4b, the east (and the exit-only arrows).
