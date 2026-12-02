@@ -77,8 +77,28 @@ const around = (id: string, r: Rect, cover: Cover, reach: number, strength: numb
   dist: rectDist(r),
 });
 /** A line's worn verge: `half` its paved half-width; one influence the whole line, measured to its nearest stretch (so a curve's stretches don't add up) */
+/** A verge's stretches filed by cell (each in every cell within `pad` of it), worked out when it's first asked */
+const VERGE_CELL = 8;
+const vergeKey = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
+function fileVerge(pts: readonly Pt[], pad: number) {
+  const cells = new Map<number, number[]>();
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    const [i0, i1] = [Math.floor((Math.min(a[0], b[0]) - pad) / VERGE_CELL), Math.floor((Math.max(a[0], b[0]) + pad) / VERGE_CELL)];
+    const [j0, j1] = [Math.floor((Math.min(a[1], b[1]) - pad) / VERGE_CELL), Math.floor((Math.max(a[1], b[1]) + pad) / VERGE_CELL)];
+    for (let ci = i0; ci <= i1; ci++)
+      for (let cj = j0; cj <= j1; cj++) {
+        const k = vergeKey(ci, cj);
+        const list = cells.get(k);
+        if (list) list.push(i);
+        else cells.set(k, [i]);
+      }
+  }
+  return cells;
+}
 function verge(id: string, pts: readonly Pt[], half: number, cover: Cover, reach: number, strength: number): Influence {
   const m = half + reach;
+  let cells: Map<number, number[]> | undefined;
   const xs = pts.map((p) => p[0]);
   const zs = pts.map((p) => p[1]);
   return {
@@ -88,8 +108,13 @@ function verge(id: string, pts: readonly Pt[], half: number, cover: Cover, reach
     strength,
     box: [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m],
     dist: (x, z) => {
+      // (only the stretches filed in the point's cell: one further off is past how far the verge can reach, wobble and
+      // all, where `influenceAt()` gives none either way)
+      cells ??= fileVerge(pts, m * (1 + REACH_WOBBLE) + 0.01);
+      const near = cells.get(vergeKey(Math.floor(x / VERGE_CELL), Math.floor(z / VERGE_CELL)));
+      if (!near) return Infinity;
       let best = Infinity;
-      for (let i = 1; i < pts.length; i++) {
+      for (const i of near) {
         const [a, b] = [pts[i - 1], pts[i]];
         const vx = b[0] - a[0];
         const vz = b[1] - a[1];
