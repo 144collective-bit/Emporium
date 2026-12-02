@@ -602,7 +602,24 @@ export interface GolfSave {
    * day and ever (tiles from the pin, −1 none), the day it last paid, Long drive's best (tiles, 0 none), Putting's (−1
    * none). No save version: an older save's are none (`cleanGolf()`) */
   modes: GolfModes;
+  /** The records' log (golfrecords.ts, Phase 5's last piece): each round, hole and challenge finished, its day and its
+   * score, the latest `GOLF_LOG` kept, plain data shaped for the game server's boards later. No save version: an older
+   * save's is empty (`cleanGolf()`) */
+  log: GolfLogEntry[];
 }
+export type GolfLogKind = 'hole' | 'front' | 'back' | 'full' | 'round' | 'closest' | 'drive' | 'putts';
+export interface GolfLogEntry {
+  day: string;
+  kind: GolfLogKind;
+  /** The hole (its index) for a hole or the day's challenge hole, else −1 */
+  hole: number;
+  /** A round's or a hole's strokes; Closest's tiles from the pin; Long drive's tiles; Putting's holed */
+  score: number;
+  /** A round's or a hole's par (0 for a challenge) */
+  par: number;
+}
+export const GOLF_LOG = 60;
+export const GOLF_LOG_KINDS: GolfLogKind[] = ['hole', 'front', 'back', 'full', 'round', 'closest', 'drive', 'putts'];
 export interface GolfModes {
   day: string;
   closest: number;
@@ -613,7 +630,7 @@ export interface GolfModes {
 }
 export const emptyModes = (): GolfModes => ({ day: '', closest: -1, closestBest: -1, paid: '', drive: 0, putts: -1 });
 export const GOLF_HOLES = 18;
-export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0, modes: emptyModes() });
+export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0, modes: emptyModes(), log: [] });
 /** A saved round, or null if it doesn't hold together (a hole out of the course, a card the wrong length, a ball off the map) */
 export function cleanRound(v: unknown): SavedRound | null {
   const o = obj(v);
@@ -659,6 +676,19 @@ export function cleanGolf(v: unknown): GolfSave {
     drive: num(m.drive, 0, 500, 0),
     putts: Math.round(num(m.putts, -1, 5, -1)),
   };
+  // (the log: each entry whole or dropped, the latest GOLF_LOG)
+  g.log = (Array.isArray(o.log) ? o.log : [])
+    .map((v): GolfLogEntry | null => {
+      const e = obj(v);
+      const kind = GOLF_LOG_KINDS.find((k) => k === e.kind);
+      const d = day(e.day);
+      if (!kind || !d) return null;
+      // (a hole off the course is none)
+      const hole = Number.isInteger(e.hole) && (e.hole as number) >= 0 && (e.hole as number) < GOLF_HOLES ? (e.hole as number) : -1;
+      return { day: d, kind, hole, score: num(e.score, 0, 400, 0), par: Math.round(num(e.par, 0, 80, 0)) };
+    })
+    .filter((e): e is GolfLogEntry => e !== null)
+    .slice(-GOLF_LOG);
   return g;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */

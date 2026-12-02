@@ -61,7 +61,9 @@
  *   (three drives, the longest in play counts), Putting (five putts on the day's green from further out each time).
  *   Played with the round's own shots (`challenge`: `strike()` straight from where it starts, nothing kept as a
  *   round), each ball's score noted, the challenge's card at the end (its result, its bests, its XP and Dorras:
- *   golfscore.ts `finishChallenge()`). Before every shot the caddie's line (`caddieTip()`).
+ *   golfscore.ts `finishChallenge()`). Before every shot the caddie's line (`caddieTip()`). The menu's Records: the
+ *   board's three tabs (golfrecords.ts `golfBoard()`: the rounds' bests and latest, each hole's best, the
+ *   challenges'), from the save's bests and its log (golfscore.ts `logGolf()`).
  * - **Pass 6, feel and sound** (the owner's pick, 2026-12-02): a great shot (golfmodes.ts `greatShot()`: an ace, a
  *   chip-in, a long putt, an approach stiff to the pin) is played again slowly from the side, letterboxed (`replay`;
  *   any key, press or tap skips it; none under reduced motion), and the gallery applauds (sound.ts `golfClap`, a
@@ -83,6 +85,7 @@ import { dropRound, finishChallenge, finishGolfHole, finishGolfRound, keepRound,
 import { dayKey, type SavedRound, type TycoonSave } from './tycoon';
 import { menuKit } from './menukit';
 import { courseSvg, holeSvg } from './golfmap';
+import { golfBoard, type BoardRow } from './golfrecords';
 import { CHALLENGES, caddieTip, challengeHole, challengeResult, daySeed, greatShot, scoreShot, startBall, type ChallengeId } from './golfmodes';
 import type { Sfx } from './combat';
 import {
@@ -323,7 +326,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
 <div class="golf-rounds"><button type="button" class="mk-btn" data-golf-front>Front nine</button><button type="button" class="mk-btn" data-golf-back>Back nine</button><button type="button" class="mk-btn" data-golf-full>All eighteen</button></div>
 <p class="golf-menu-label">Challenges</p>
 <div class="golf-challenges"><button type="button" class="mk-btn golf-ch" data-golf-ch="closest"><b>Closest to pin</b><span data-golf-ch-line="closest"></span></button><button type="button" class="mk-btn golf-ch" data-golf-ch="drive"><b>Long drive</b><span data-golf-ch-line="drive"></span></button><button type="button" class="mk-btn golf-ch" data-golf-ch="putts"><b>Putting</b><span data-golf-ch-line="putts"></span></button></div>
-<p class="golf-bests" data-golf-bests></p></div></div>`;
+<p class="golf-bests" data-golf-bests></p><button type="button" class="mk-btn golf-rec-btn" data-golf-records>Records</button>
+<div class="golf-records" data-golf-recs hidden><div class="golf-rec-tabs"><button type="button" class="golf-rec-tab" data-golf-rtab="rounds">Rounds</button><button type="button" class="golf-rec-tab" data-golf-rtab="holes">Holes</button><button type="button" class="golf-rec-tab" data-golf-rtab="challenges">Challenges</button></div><div class="golf-rec-body" data-golf-rbody></div><button type="button" class="mk-btn" data-golf-rback>Back</button></div></div></div>`;
   // What the shot's preview lands on, over its ring
   const landTag = document.createElement('div');
   landTag.className = 'golf-landtag';
@@ -1113,7 +1117,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const c = challenge;
     const result = challengeResult(c.id, c.scores);
     const save = d.game.save();
-    const r = finishChallenge(save, { id: c.id, result, day: c.day, now: Date.now(), prizes: d.prizes() });
+    const r = finishChallenge(save, { id: c.id, result, day: c.day, now: Date.now(), prizes: d.prizes(), hole: round.play.hole });
     d.game.commit();
     const m = save.golf.modes;
     set(el.cardTitle, CHALLENGES[c.id].name);
@@ -1240,6 +1244,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     round = null;
     menu.hidden = false;
     root.classList.add('is-golfing');
+    showRecords(false);
     paintMenu();
     // (the camera out over the 1st hole from behind its tee, the clubhouse behind)
     const h0 = HOLES[0];
@@ -1263,6 +1268,40 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   // (the menus' kit: the arrows and the d-pad round its buttons, A or Enter presses)
   const menuKit_ = menuKit(menu, { close: closeMenu });
   const cardKit = menuKit(card, { close: () => stop() });
+  /* ----- The records (golfrecords.ts): the board's three tabs over the menu's side ----- */
+  const recs = menu.querySelector<HTMLElement>('[data-golf-recs]')!;
+  const rbody = menu.querySelector<HTMLElement>('[data-golf-rbody]')!;
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const rows = (rs: BoardRow[], empty: string) =>
+    rs.length ? `<table class="golf-rec-rows">${rs.map((r) => `<tr><th>${esc(r.label)}</th><td>${esc(r.value)}</td><td class="golf-rec-note">${esc(r.note ?? '')}</td></tr>`).join('')}</table>` : `<p class="golf-rec-empty">${empty}</p>`;
+  let recTab: 'rounds' | 'holes' | 'challenges' = 'rounds';
+  function paintRecords() {
+    const b = golfBoard(d.game.save().golf, dayKey(Date.now()));
+    menu.querySelectorAll<HTMLElement>('[data-golf-rtab]').forEach((t) => {
+      const on = t.dataset.golfRtab === recTab;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-pressed', String(on));
+    });
+    if (recTab === 'rounds') rbody.innerHTML = `<h3>Bests</h3>${rows(b.rounds.bests, '')}<h3>Latest</h3>${rows(b.rounds.recent, 'No rounds yet')}`;
+    else if (recTab === 'challenges') rbody.innerHTML = `<h3>Bests</h3>${rows(b.challenges.bests, '')}<h3>Latest</h3>${rows(b.challenges.recent, 'No challenges yet')}`;
+    else
+      rbody.innerHTML = `<table class="golf-rec-holes"><tr><th>Hole</th><th>Par</th><th>Best</th><th></th></tr>${b.holes
+        .map((h) => `<tr><td><b>${h.n}</b> <span>${esc(h.name)}</span></td><td>${h.par}</td><td>${h.best || '—'}</td><td class="golf-rec-mark${h.mark.startsWith('−') ? ' is-under' : h.mark.startsWith('+') ? ' is-over' : ''}">${h.mark}</td></tr>`)
+        .join('')}</table>`;
+  }
+  const showRecords = (on: boolean) => {
+    recs.hidden = !on;
+    menu.classList.toggle('is-records', on);
+    if (on) paintRecords();
+  };
+  menu.querySelector('[data-golf-records]')!.addEventListener('click', () => showRecords(true));
+  menu.querySelector('[data-golf-rback]')!.addEventListener('click', () => showRecords(false));
+  menu.querySelectorAll<HTMLElement>('[data-golf-rtab]').forEach((t) =>
+    t.addEventListener('click', () => {
+      recTab = t.dataset.golfRtab as typeof recTab;
+      paintRecords();
+    })
+  );
   // A hole picked on the map
   el.map.addEventListener('click', (e) => {
     const g = (e.target as Element).closest<SVGGElement>('[data-hole]');

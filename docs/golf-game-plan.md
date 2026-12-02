@@ -20,7 +20,7 @@ Nothing is built until the owner signs off a phase; keep this plan up to date. T
 | Phase 2 | Go (2026-11-23); built, signed off (2026-11-23: "3", hold before Phase 3) |
 | Phase 3 | Go (2026-11-23: "1"); built, signed off (2026-11-23: "1") |
 | Phase 4 | Go (2026-11-23: "1"); built, signed off (2026-11-24) |
-| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24); go 2026-12-02 ("Pass 5: the game modes"): built on the branch (the challenges and the caddie), records for the game server still open |
+| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24); go 2026-12-02 ("Pass 5: the game modes"): the challenges and the caddie built and merged; the records board (the owner's pick, 2026-12-02) built on the branch |
 | The polish | "polish the golf course and the golf game play" (2026-12-01): game feel straight away, gameplay first, "make the hud and controls to the highest possible standard. do 3 passes of improvement"; each pass kept on the branch, main only on the owner's word |
 | Pass 4 | "run another pass and make improvements and upgrades to the game. Menus, camera angles, controls, course map upgrade with hole selection" (2026-12-01); the course map drawn in the menu, smart follow for the camera, shown to the owner before main |
 
@@ -305,3 +305,16 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   reduced motion), and the gallery applauds (`golfClap`, a holed shot too).
 - **Sounds** (sound.ts, combat.ts `Sfx`): a full drive (the driver or the 3 wood at nine tenths or more) its own
   crack (`golfDrive`) and a touch of camera shake (none under reduced motion); the downswing's swish (`whoosh`).
+
+### Phase 5's last piece: the records board (the owner's pick, 2026-12-02)
+
+- **The log** (tycoon.ts `GolfSave.log`, `GolfLogEntry`, `GOLF_LOG`: the latest 60; no save version, an older save's
+  is empty and a broken entry's dropped in `cleanGolf()`): each finished round (a hole on its own by its hole, a nine
+  or the eighteen by its kind, any other round), and each challenge that counted (its hole, its result), its day and
+  its score, written by golfscore.ts `logGolf()` from `finishGolfRound()` and `finishChallenge()`. Plain data shaped
+  for the game server's boards later (multiplayer is off on degenemporium.com).
+- **The board** (golfrecords.ts, DOM-free, on `DOM_FREE`, tested in `tests/golfrecords.test.ts`: `golfBoard()`,
+  `logRow()`, `PARS`, `RECENT`): Rounds (the best front nine, back nine and eighteen against their par, the latest
+  rounds and holes, newest first), Holes (each hole's par, its fewest strokes, against par), Challenges (Closest's
+  best today and ever, Long drive's and Putting's bests, the latest results).
+- **In the menu**: Records under the bests opens the board over the menu's side (its three tabs, Back).
