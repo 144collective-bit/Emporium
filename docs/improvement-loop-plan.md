@@ -951,3 +951,10 @@ session.)
 - 2026-12-02, the owner's call on Exits 3's order: (a), the metro's six pillars by the crossings move first, then 3b.
   Tried alone: the north crossing's pair can't be placed until the old slips move out with the deck (a 21 span
   otherwise, over the metro test's 18). The owner's call: (a), the pillars move in the same change as 3b.
+- 2026-12-02 (by day, the owner's calls): Exits 3b, the deck at three lanes each way, live. The owner chose (b), widen
+  everything: the snapshot rewritten for the motorway, the old ramps and what they hit (no place, door, lot or unit
+  moved). Westlake and The Trenches keep their edges (`BUILT_HALF`); what the moved old ramps hit was moved or
+  answered one by one (Westlake's west corner, gate, ring walk and a lamp; two verges no longer gaps; a Trenches block
+  corner; Sunridge's wash; a ramp lamp); the metro's crossing pillars past the wider deck, a portal frame for the
+  Crestmont spur over exit 2's old slip (baked), Crestmont station raised and a span of 19 over exit 7 until the
+  switch (the owner's calls). CHECKS. Main's boot is 774.0 KB of 775 from other merges: this adds 0.5.

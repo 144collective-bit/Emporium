@@ -34,7 +34,9 @@ keep it up to date when what it describes changes.
     in from `GATES`; `onPath()`); the gates' piers
     (`GATE_PIERS`, `WESTLAKE_SOLIDS` in `SOLIDS`); `PARK_LAMPS` and `BENCHES` (the trees are parktrees.ts's since Phase 5);
     the paths as re-laid in `docs/westlake-plan.md` Phase 2 (the rounded,
-    wandering `RING_WALK` and `ringLine()`, the Mall's `promenade` and
+    wandering `RING_WALK` and `ringLine()`, bent out clear of the civic
+    quarter's lots where the park's west edge came in with the deck's third
+    lanes, docs/exits-plan.md Phase 3b; the Mall's `promenade` and
     `PROMENADE_HALF`, the Great Lawn `LAWN`, `onLawn()` and its walks, the
     ramble's `ramble-e`, `ramble-n`, `ramble-w`; `loopLine()` for the loop's
     lanes);
