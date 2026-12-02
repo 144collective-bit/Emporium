@@ -367,6 +367,17 @@ site plan) and `section.webp` (the three towers in section).
      **a full arcade** in the grand hall (rows of cabinets, the four playable lit and the rest saying coming soon, a
      snack bar, a giant hi-score wall of made-up names, neon floor strips, benches; the mezzanine's lounges and seats
      looking down); **XP only for now** (scores and XP; Dorras come with the daily challenge, Phase 7).
+   - *Built, waiting for the owner's sign-off:* arcade.ts (DOM-free: `CABINETS`, `ArcadeRules`, a run on the arcade card
+     `finishArcadeRun()`: a play, over the cabinet's mark and a new best pay XP, `ARCADE_XP`, the day's no more than
+     `ARCADE_XP_DAY`; the card is tycoon.ts `TycoonSave.arcade`, `cleanArcade()`, no save version), the four games'
+     rules and drawings (arcade-breaker, -runner, -stack, -dash, each `.ts` and `-view.ts`: seeded, a fixed step, a
+     bot passing its mark in its tests), arcade-ui.ts (its own chunk: walk.ts `frameAt()` eases the camera onto the
+     cabinet's screen, then the game fills the screen in the kit, arcade.css; run on the city's frame, the city drawn
+     seldom behind it; Esc or × closes), the hall (arcadehall.ts: the four playable cabinets east of the core, the dark
+     rows north and east, the snack bar, benches, floor strips, the hi-score wall of made-up names high on the core,
+     the mezzanine's lounges; `hallBlocks()` stop you; drawn in complexinside3d.ts `arcadeHall()`); the cabinets'
+     prompts in complexlifts.ts, opened in index.ts (gated as the Emporium is). Tests `tests/arcade.test.ts` and each
+     game's; the smoke test's `arcade` scene plays Pulse Breaker. Shots: `docs/emporium-shots/phase-5.webp`.
 6. **The floor games:** the claw machine, air hockey, the dance floor.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
