@@ -147,8 +147,9 @@ stands in the new layout's way. The survey (`npm run exits-fit`, red outlines in
 - **The Trenches' grit** by the ring (south, inside, `s` 968-1090: about 60 small props) and **Lot 9's fence posts**
   at `s` 1061: cleared or moved back.
 - **A wall by the airport** (east, outside, `s` 535, `o` 11.3): moved.
-- **A fringe piece** (fringes.ts `FRINGE_SOLIDS`, north, inside, `s` 82, `o` -11): in the north's inside on-ramp's
-  way, found by Phase 2a's data; moved or cleared in Phase 5.
+- **Two fringe pieces** (fringes.ts `FRINGE_SOLIDS`, low pieces about 3.6 by 0.6 to 1.0, 0.8 high, inside the ring at
+  `s` 82 and 354, `o` about -11): in the north's inside on-ramp's way and the east's inside off-ramp's, found by
+  Phase 2's data; moved or cleared in Phase 5.
 - **Exit 6A's four slip ramps**, their piers, lamps and signs, and every old ramp: retired at the switch (Phase 7).
 - Close but clear (the frontage road's sidewalk narrows a little there, nothing moves): Starlight Mall's south wall
   (`o` 16.0), Uptown North's podium (`o` 16.4), Uptown's west towers' podiums (`o` 16.3), The Trenches' tenements on
@@ -194,6 +195,11 @@ lettered steps, each merged.
    street; every movement works through its `links`; what still stands in its way is listed by name in
    `tests/exits2.test.ts` (the old ramps' piers, the Crestmont line's solids and pillars, Westlake Gardens' hedge,
    and one more found: a fringe piece by the inside on-ramp, below). Joining the city's route graph is Phase 6's.
+   **2b done** (2026-12-02): the east, south and west too, each from where its streets cross the ring on its own
+   side (`crossingS(street, near)`: ns3 crosses twice). All sixteen ramps meet the standard and clear every street,
+   the four interchanges keep the standard's spacing, every movement works in each; in their way, by name in the
+   test: the old ramps' piers (Phase 7), the Crestmont line on the north, east and west, Westlake Gardens' hedge,
+   the airport's wall (east) and General Aviation's fence (south), and a second fringe piece (Phase 5, below).
 3. **The deck widened to three lanes each way** (live: the old ramps follow it out, since they're placed from
    `DECK_HALF`). The deck's drawing, the piers' heads, parapets, median, lamps, gantries and sound walls, its walls
    and camera (`viaground.ts`, `DECK_CAMERA`), the traffic on three lanes (`RING_ROUTES`). 3a the data and its tests,
