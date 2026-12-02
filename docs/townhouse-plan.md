@@ -1,5 +1,7 @@
 # Aldwyn's Green's terraces in detail (a plan)
 
+> **Signed off (2026-12-02):** the owner's call to merge it, every phase built.
+
 The owner's ask (2026-12-02): "Run a set of improvements across the town houses. Much higher detail in the build,
 garden walls, fences, lived in look."
 
