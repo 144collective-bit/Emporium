@@ -963,4 +963,5 @@ session.)
 - 2026-12-02, night 12 pass 1 (22:07): Exits 3c, the traffic on three lanes. routes.ts: a loop round the deck in the
   third lane each way (`THIRD`, `RING_ROUTES` 4 to 6), through traffic until Phase 6's interchanges make it exit-only
   and an entry lane; the old ramps still leave and join at the second lane. The routes test checks three lanes each
-  way. CHECKS. Phase 3 done. Next: Exits 4a, the north interchange drawn behind `?exits=new`.
+  way. Lint, typecheck, `npm test` and `test:wide` 2605 of 2605, smoke (car, taxi) fine, bootJs 774.1 KB. Merged.
+  Phase 3 done. Next: Exits 4a, the north interchange drawn behind `?exits=new`.
