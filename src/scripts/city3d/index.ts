@@ -111,7 +111,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
-import { cxFloor, inComplex, setComplexOpen } from './complexinside';
+import { LOAD_PAD, inComplex, setComplexOpen } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
@@ -1297,8 +1297,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The Emporium complex's lifts and its floors' names (complexlifts.ts): loaded the first time you come near it
   let cxLifts: typeof import('./complexlifts') | null = null;
   const loadCxLifts = lazy(() => import('./complexlifts').then((m) => (cxLifts = m)), 'the Emporium');
+  // (and with them its walking rules, complexinside.ts: loaded as you come near, LOAD_PAD out, the owner's call)
   const complexPlaces = () => {
-    if (!inComplex(walk.position.x, walk.position.z)) return [];
+    if (!inComplex(walk.position.x, walk.position.z, LOAD_PAD)) return [];
     if (!cxLifts) void loadCxLifts();
     return cxLifts?.cxPlaces(walk.position.y) ?? [];
   };
@@ -1435,7 +1436,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
       if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
-      if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.zoneName(cxFloor(id.slice('cx-soon:'.length))) ?? 'The Emporium'} · coming soon`, 2500);
+      if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.soonName(id.slice('cx-soon:'.length)) ?? 'The Emporium'} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
       if (id.startsWith('station-lift:')) return void loadSkyLift().then((ui) => ui.openStation());
       if (id === 'mall-lift:up' || id === 'mall-lift:down') {

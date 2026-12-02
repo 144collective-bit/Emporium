@@ -6,7 +6,6 @@ import {
   CX_FLIGHTS,
   CX_FLOORS,
   GALLERY_FLOORS,
-  cxCameraAt,
   cxFloor,
   cxFloorAt,
   cxWall,
@@ -19,6 +18,7 @@ import {
   towerY,
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
+import { cxCameraAt } from '../src/scripts/city3d/complexplan';
 import { CX_LIFTS, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
 import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 

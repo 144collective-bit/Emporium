@@ -344,10 +344,12 @@ site plan) and `section.webp` (the three towers in section).
      gallery, the glass galleries over the closed streets into the side podiums' upper floors; the lifts in each
      tower's core; the Emporium's and the shops' prompts where they are); the lifts reach **every floor and each
      tower's roof** round its crown, railed.
-   - *Built, waiting for the owner's sign-off:* **the rules** complexinside.ts (DOM-free, in the boot: what you stand on
-     and what stops you; `CX_FLOORS`, `CX_FLIGHTS`, `cxFloorAt()` the ground's `complex` layer, `cxWall()` in walk.ts)
-     and complexlifts.ts (loaded near the complex: the zones' and floors' names, `CX_LIFTS`, `cxPlaces()` the prompts,
-     `cxArrival()`, the walk camera's boxes); **the drawing**: towers.ts and podiums.ts (the doorways and the galleries'
+   - *Built, signed off by the owner (2026-12-02):* **the rules** complexplan.ts (DOM-free, in the boot: the stairs
+     `CX_FLIGHTS` the drawing cuts the floors over, the levels, the reach, and the hooks walk.ts and groundheight.ts ask),
+     complexinside.ts (loaded near the complex, the owner's call to keep the boot's budget: what you stand on and what
+     stops you, `CX_FLOORS`, `cxFloorAt()` the ground's `complex` layer, `cxWall()`) and complexlifts.ts (loaded with it:
+     the zones' and floors' names, `CX_LIFTS`, `cxPlaces()` the prompts, `cxArrival()`, the walk camera's boxes); index.ts
+     loads them `LOAD_PAD` out from the complex; **the drawing**: towers.ts and podiums.ts (the doorways and the galleries'
      ends open in the glass, the floors cut over the stairs, the glass open where the bridges meet it, the main core
      down through the hall) and complexinside3d.ts (its own chunk, loaded the first time the camera comes near, shown
      within 48: the stairs, the rails, the core's bridges, the lift doors, the doorways' frames, the roofs' rails and

@@ -1,8 +1,9 @@
 /*
  * Inside the Emporium complex, walked (docs/emporium-plan.md Phase 4, the owner's calls, 2026-12-01: walked in
  * mall-style, every floor of the three towers and their roofs reached, empty floors finished halls with their game's
- * spot saying coming soon). DOM-free, tested in tests/complexinside.test.ts; where the buildings stand is complex.ts, the
- * outside's drawing towers.ts and podiums.ts, the inside's detail complexinside3d.ts (its own chunk).
+ * spot saying coming soon). DOM-free, tested in tests/complexinside.test.ts; loaded near the complex (the owner's call,
+ * 2026-12-02), answering complexplan.ts's hooks (what the boot holds: the stairs, the levels, the reach); where the
+ * buildings stand is complex.ts, the outside's drawing towers.ts and podiums.ts, the inside's detail complexinside3d.ts.
  *
  * - **The floors** (`CX_FLOORS`): the main podium's grand hall (P1, walked into through the grand front's doors and the
  *   side doors), its mezzanine and dome gallery (P2, P3: rings round the open hall, a bridge from each to the core's
@@ -16,10 +17,12 @@
  * - `cxFloorAt()` is the floor under a point for someone `yNow` high (groundheight.ts's `complex` layer); `cxWall()`
  *   keeps him on the floor he's on (walk.ts); the grand hall's walls are solids (complex.ts `centreSolids()`).
  * - **The lifts**, their doors' prompts and the zones' coming-soon spots: complexlifts.ts (loaded near the complex).
- * - `cxCameraAt()`: the walk camera's boxes round you in the complex (complexlifts.ts's, once it's loaded).
  */
-import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerFloorY, towerRoof, towerTurn, type Tower } from './complex';
+import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerTurn, type Tower } from './complex';
+import { ATRIUM_R, CX_FLIGHTS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
+export { ATRIUM_R, CX_FLIGHTS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
+export type { CxFlight } from './complexplan';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
@@ -31,16 +34,6 @@ const S = 0.15;
 /** A shape on a floor: a rounded rectangle, a box turned `th` round x, z (its local x0..x1, z0..z1), a circle */
 export type Shape = { k: 'rr'; rect: Rect; r: number } | { k: 'tb'; cx: number; cz: number; th: number; b: Rect } | { k: 'c'; cx: number; cz: number; r: number };
 
-/** A point into a turned frame (towers.ts `loc()` the other way) */
-export function toLocal(cx: number, cz: number, th: number, x: number, z: number): Pt {
-  const [dx, dz, c, s] = [x - cx, z - cz, Math.cos(th), Math.sin(th)];
-  return [dx * c - dz * s, dx * s + dz * c];
-}
-/** A turned frame's point in the world (towers.ts `loc()`) */
-export function toWorld(cx: number, cz: number, th: number, lx: number, lz: number): Pt {
-  const [c, s] = [Math.cos(th), Math.sin(th)];
-  return [cx + lx * c + lz * s, cz - lx * s + lz * c];
-}
 export function inShape(s: Shape, x: number, z: number): boolean {
   if (s.k === 'c') return (x - s.cx) ** 2 + (z - s.cz) ** 2 <= s.r * s.r;
   if (s.k === 'tb') {
@@ -74,33 +67,12 @@ export interface CxFloor {
   index: number | null;
 }
 
-/** A straight flight up from floor `lower` to `upper`: a box turned `th`, rising along its local z from z0 to z1 */
-export interface CxFlight {
-  lower: string;
-  upper: string;
-  cx: number;
-  cz: number;
-  th: number;
-  b: Rect;
-  y0: number;
-  y1: number;
-}
-
 /* ---------- The levels ---------- */
 
 const mid = ([x0, z0, x1, z1]: Rect): Pt => [(x0 + x1) / 2, (z0 + z1) / 2];
 const [MX, MZ] = mid(MAIN_PODIUM);
-/** A podium's floor `k`'s top (P1 the ground's, over its plinth: towers.ts and podiums.ts draw their plates there) */
-export const podY = (k: number) => S + PODIUM.plinth + k * PODIUM.floor + 0.012;
-/** A tower's floor `i`'s top, and its roof's (on its roof's slab) */
-export const towerY = (t: Tower, i: number) => S + towerFloorY(t, i);
-export const roofY = (t: Tower) => S + towerRoof(t) + 0.06;
-/** A tower's core's radius (towers.ts draws it `half` × 0.24) */
-export const coreR = (t: Tower) => t.half * 0.24;
 /** The side podiums' cores (podiums.ts: the twins' come down through them wider) */
 export const SIDE_CORE_R = 1.5;
-/** The open hall under the main podium's upper floors (towers.ts cuts the rings round it) */
-export const ATRIUM_R = 5.5;
 /** How far in from the glass you stand */
 const GLASS_IN = 0.18;
 const ROOF_RAIL_IN = 0.3;
@@ -113,60 +85,9 @@ export const GALLERY_FLOORS: Rect[] = GALLERIES.map((g): Rect => [g.x0 - 0.4, g.
 /** The bridges from the mezzanine and the dome gallery to the core's south door, over the open hall */
 export const CORE_BRIDGE = { w: 1.4, z0: MZ + 1.3, z1: MZ + ATRIUM_R + 0.25 };
 
-/* ---------- The zones (the plan's table; their names, the floors' till their games come, are complexlifts.ts's) ---------- */
-
-/** Each tower's zones, by the 1-based floor each starts at */
-export const ZONE_STARTS: Record<TowerId, number[]> = {
-  main: [1, 5, 8, 9, 11, 14, 16, 17, 20, 23, 26, 32],
-  west: [1, 5, 7, 8, 9, 13, 16, 17],
-  east: [1, 5, 8, 9, 13, 16, 17],
-};
-/** A tower's floor's zone, its place in `ZONE_STARTS` (`i` 0-based) */
-export const zoneOf = (t: TowerId, i: number) => ZONE_STARTS[t].filter((a) => a <= i + 1).length - 1;
-
-/* ---------- The stairs ---------- */
-
-/** A tower's flights' place on its plate: along the core's side, `x0`..`x1` out from it, `run` long */
-const TOWER_STAIR: Record<'main' | 'twin', { x0: number; x1: number; run: number }> = {
-  main: { x0: 2.4, x1: 3.3, run: 3.0 },
-  twin: { x0: 1.6, x1: 2.4, run: 2.8 },
-};
-/** How far up the flight the floor above opens over it (below, its slab's still over the flight's foot) */
-const HOLE_FROM = 0.6;
-
-const towerFloorId = (t: TowerId, i: number) => `${t}:t${i + 1}`;
-
-function buildFlights(): CxFlight[] {
-  const out: CxFlight[] = [];
-  for (const t of TOWERS) {
-    const st = TOWER_STAIR[t.id === 'main' ? 'main' : 'twin'];
-    for (let i = 0; i < t.floors - 1; i++) {
-      // (inside a zone only: a zone of one floor has none)
-      if (zoneOf(t.id, i) !== zoneOf(t.id, i + 1)) continue;
-      // (each on the other side of the core from the one below, so the floor's way up isn't over its way down)
-      const s = i % 2 ? -1 : 1;
-      const th = (towerTurn(t, i) + towerTurn(t, i + 1)) / 2;
-      out.push({ lower: towerFloorId(t.id, i), upper: towerFloorId(t.id, i + 1), cx: t.cx, cz: t.cz, th, b: [s > 0 ? st.x0 : -st.x1, s > 0 ? st.x1 : -st.x0, -st.run / 2, st.run / 2], y0: towerY(t, i), y1: towerY(t, i + 1) });
-    }
-  }
-  // The grand hall's, up to the mezzanine: out from the core westward over the open hall to the ring's edge; the
-  // mezzanine's, up to the dome gallery: along its north side, rising east
-  out.push({ lower: 'main:p1', upper: 'main:p2', cx: MX, cz: MZ, th: -Math.PI / 2, b: [-0.5, 0.5, 2.4, ATRIUM_R + 0.12], y0: podY(0), y1: podY(1) });
-  out.push({ lower: 'main:p2', upper: 'main:p3', cx: MX, cz: MZ, th: Math.PI / 2, b: [6.5, 7.5, -1.6, 1.6], y0: podY(1), y1: podY(2) });
-  return out;
-}
-export const CX_FLIGHTS: CxFlight[] = buildFlights();
 /** A flight's footprint, and the floor above's opening over it */
 export const flightShape = (f: CxFlight): Shape => box(f.cx, f.cz, f.th, f.b);
 export const flightHole = (f: CxFlight): Shape => box(f.cx, f.cz, f.th, [f.b[0] - 0.05, f.b[1] + 0.05, f.b[2] + HOLE_FROM, f.b[3]]);
-/** The floor over a flight opens over it (the grand hall's flight is in the open hall already) */
-export const holed = (f: CxFlight) => f.upper !== 'main:p2';
-/** The opening's corners in the world (towers.ts cuts the floor's slab, its floor and the ceiling under it there) */
-export function holeCorners(f: CxFlight): Pt[] {
-  const [x0, x1, z0, z1] = [f.b[0] - 0.05, f.b[1] + 0.05, f.b[2] + HOLE_FROM, f.b[3]];
-  return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as Pt[]).map(([lx, lz]) => toWorld(f.cx, f.cz, f.th, lx, lz));
-}
-
 /* ---------- The floors ---------- */
 
 function buildFloors(): CxFloor[] {
@@ -230,11 +151,7 @@ const xz = ([cx, cz]: Pt) => ({ cx, cz });
 export const CX_FLOORS: CxFloor[] = buildFloors();
 export const cxFloor = (id: string) => CX_FLOORS.find((f) => f.id === id)!;
 
-/** The complex's reach (a quick test first): the three podiums and what's between */
-const BOUNDS: Rect = [PODIUMS.west[0] - 1, Math.min(PODIUMS.west[1], MAIN_PODIUM[1]) - 1, PODIUMS.east[2] + 1, Math.max(PODIUMS.west[3], MAIN_PODIUM[3]) + 1];
-const inBounds = (x: number, z: number) => x > BOUNDS[0] && x < BOUNDS[2] && z > BOUNDS[1] && z < BOUNDS[3];
-/** In the complex's reach (its lifts' prompts loaded then: index.ts) */
-export const inComplex = inBounds;
+const inBounds = (x: number, z: number) => inComplex(x, z);
 
 /** Floor `f` there to stand on at x, z (no margin) */
 export function onFloor(f: CxFloor, x: number, z: number): boolean {
@@ -304,12 +221,6 @@ function buildRails(): CxRail[] {
   return out;
 }
 export const CX_RAILS: CxRail[] = buildRails();
-/** The doorways shut (the owner's live settings: the Emporium closed) */
-const STATE = { open: true };
-export function setComplexOpen(on: boolean) {
-  STATE.open = on;
-}
-export const complexOpen = () => STATE.open;
 const SHUT: CxRail[] = CX_DOORWAYS.map((d) => {
   const [x0, z0, x1, z1] = doorwayRect(d, 0);
   return { a: [x0, z0] as Pt, b: [x1, z1] as Pt, y0: -1, y1: podY(0) + BAND_UP };
@@ -330,7 +241,7 @@ export const RING = Array.from({ length: 8 }, (_, k): Pt => [Math.cos((k * Math.
 export function cxWall(x: number, z: number, y: number, m = 0): boolean {
   if (!inBounds(x, z)) return false;
   for (const r of CX_RAILS) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
-  if (!STATE.open) for (const r of SHUT) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
+  if (!complexOpen()) for (const r of SHUT) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
   const fs = levelFloors(y).filter((f) => f.id !== 'main:p1');
   if (!fs.some((f) => walkable(f, x, z))) {
     // (on none: outside, or stepping off one: off if he was near enough to have been on it)
@@ -339,12 +250,5 @@ export function cxWall(x: number, z: number, y: number, m = 0): boolean {
   return RING.some(([dx, dz]) => !fs.some((f) => walkable(f, x + dx * m, z + dz * m)));
 }
 
-/* ---------- The walk camera, inside: complexlifts.ts's (loaded near the complex); nothing till then ---------- */
-
-type CamBox = [number, number, number, number, number, number];
-const CAM: { at: (x: number, z: number, y: number) => CamBox[]; top: (x: number, z: number, y: number) => number | null } = { at: () => [], top: () => null };
-export const setCxCamera = (at: typeof CAM.at, top: typeof CAM.top) => void Object.assign(CAM, { at, top });
-/** The walk camera's boxes round someone at x, z, `y` high in the complex (complexlifts.ts `cameraAt()`) */
-export const cxCameraAt = (x: number, z: number, y: number): CamBox[] => (inBounds(x, z) ? CAM.at(x, z, y) : []);
-/** The walk camera's highest there (a sky bridge's low roof: complexlifts.ts `cameraTop()`; null, none) */
-export const cxCamTop = (x: number, z: number, y: number): number | null => (inBounds(x, z) ? CAM.top(x, z, y) : null);
+// (complexplan.ts's hooks answered from here on: walk.ts's walls, the ground's `complex` layer)
+setCxHooks({ wall: cxWall, floorAt: cxFloorAt });

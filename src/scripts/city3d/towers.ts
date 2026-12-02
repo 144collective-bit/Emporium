@@ -18,10 +18,11 @@ import type { Idle, LandmarkCtx, Spot } from './landmarks';
 import { V, sign, signMat, spot, unitBox } from './landmark-kit';
 import { SHOWS, WALL_W, drawWall, holoMaterial } from './emporium';
 import { band, complexGlass, galleryEnd, outline, offset, plate, strip } from './podiums';
-import { CX_DOORWAYS, CX_FLIGHTS, doorwayRect, holeCorners, holed, podY, toLocal } from './complexinside';
+import { CX_FLIGHTS, holeCorners, holed, podY, toLocal } from './complexplan';
 import {
   BRIDGE,
   BRIDGES,
+  CX_DOORWAYS,
   CROWN_H,
   DOME,
   EMPORIUM_DOOR,
@@ -31,6 +32,7 @@ import {
   PODIUM,
   PODIUM_H,
   TOWERS,
+  doorwayRect,
   towerFloorY,
   towerRoof,
   towerTurn,

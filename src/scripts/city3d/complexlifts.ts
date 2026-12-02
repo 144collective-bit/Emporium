@@ -7,7 +7,8 @@
  * (`cameraAt()`). Made-up names only.
  */
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
-import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, setCxCamera, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
+import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
+import { setCxHooks } from './complexplan';
 
 type TowerId = Tower['id'];
 const S = 0.15;
@@ -28,6 +29,8 @@ const PODIUM_NAMES: Record<string, string> = {
   'east:p2': 'Galleries',
   'east:p3': 'Upper floor',
 };
+/** A coming-soon spot's name, by its prompt's floor id (index.ts's toast) */
+export const soonName = (id: string) => zoneName(cxFloor(id));
 /** A floor's zone's name: what its coming-soon spot says (null: none there) */
 export function zoneName(f: CxFloor): string | null {
   if (f.zone !== null) return ZONE_NAMES[f.tower][f.zone];
@@ -198,4 +201,4 @@ export function cameraTop(x: number, z: number, y: number): number | null {
   }
   return null;
 }
-setCxCamera(cameraAt, cameraTop);
+setCxHooks({ camera: cameraAt, camTop: cameraTop });
