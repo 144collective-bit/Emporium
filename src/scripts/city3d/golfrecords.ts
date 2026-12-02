@@ -13,6 +13,8 @@ import type { GolfLogEntry, GolfSave } from './tycoon';
 
 /** A distance in tiles as metres (a tile is about 1.8 m) */
 export const metresOf = (tiles: number) => `${Math.round(tiles * 1.8)} m`;
+/** Near the pin, a tenth of a metre counts: under 10 m to one place */
+export const nearOf = (tiles: number) => (tiles * 1.8 < 10 ? `${(tiles * 1.8).toFixed(1)} m` : metresOf(tiles));
 /** A score against par as a short mark: E, +2, −1 */
 export const parMark = (toPar: number) => (toPar === 0 ? 'E' : toPar > 0 ? `+${toPar}` : `−${-toPar}`);
 /** The nines' and the eighteen's pars */
@@ -46,7 +48,7 @@ export function shortDay(day: string): string {
 /** A log entry's line: what it was, its score, its day */
 export function logRow(e: GolfLogEntry, today: string): BoardRow {
   const when = e.day === today ? 'Today' : shortDay(e.day);
-  if (e.kind === 'closest') return { label: `${KIND_NAMES.closest}${e.hole >= 0 ? ` · hole ${HOLES[e.hole].n}` : ''}`, value: e.score === 0 ? 'In the cup' : metresOf(e.score), note: when };
+  if (e.kind === 'closest') return { label: `${KIND_NAMES.closest}${e.hole >= 0 ? ` · hole ${HOLES[e.hole].n}` : ''}`, value: e.score === 0 ? 'In the cup' : nearOf(e.score), note: when };
   if (e.kind === 'drive') return { label: KIND_NAMES.drive, value: metresOf(e.score), note: when };
   if (e.kind === 'putts') return { label: KIND_NAMES.putts, value: `${e.score} of 5`, note: when };
   const label = e.kind === 'hole' && e.hole >= 0 ? `Hole ${HOLES[e.hole].n}` : KIND_NAMES[e.kind];
@@ -75,8 +77,8 @@ export function golfBoard(g: GolfSave, today: string): GolfBoard {
     holes: HOLES.map((h, i) => ({ n: h.n, name: h.name, par: h.par, best: g.holes[i] ?? 0, mark: g.holes[i] ? parMark(g.holes[i] - h.par) : '' })),
     challenges: {
       bests: [
-        { label: 'Closest today', value: m.day === today && m.closest >= 0 ? (m.closest === 0 ? 'In the cup' : metresOf(m.closest)) : '—' },
-        { label: 'Closest ever', value: m.closestBest >= 0 ? (m.closestBest === 0 ? 'In the cup' : metresOf(m.closestBest)) : '—' },
+        { label: 'Closest today', value: m.day === today && m.closest >= 0 ? (m.closest === 0 ? 'In the cup' : nearOf(m.closest)) : '—' },
+        { label: 'Closest ever', value: m.closestBest >= 0 ? (m.closestBest === 0 ? 'In the cup' : nearOf(m.closestBest)) : '—' },
         { label: 'Long drive', value: m.drive > 0 ? metresOf(m.drive) : '—' },
         { label: 'Putting', value: m.putts >= 0 ? `${m.putts} of 5` : '—' },
       ],

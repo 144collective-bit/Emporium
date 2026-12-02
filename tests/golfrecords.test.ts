@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PARS, RECENT, golfBoard, logRow, metresOf, parMark, shortDay } from '../src/scripts/city3d/golfrecords';
+import { PARS, RECENT, golfBoard, logRow, metresOf, nearOf, parMark, shortDay } from '../src/scripts/city3d/golfrecords';
 import { finishChallenge, finishGolfRound, logGolf } from '../src/scripts/city3d/golfscore';
 import { GOLF_LOG, cleanSave, newSave } from '../src/scripts/city3d/tycoon';
 import { HOLES } from '../src/scripts/city3d/golf';
@@ -78,6 +78,7 @@ test("the board: the nines' and the eighteen's bests against par, each hole's, t
 
 test('the words: metres, against par, a short day', () => {
   assert.equal(metresOf(10), '18 m');
+  assert.deepEqual([nearOf(1.4), nearOf(10)], ['2.5 m', '18 m']);
   assert.deepEqual([parMark(0), parMark(2), parMark(-3)], ['E', '+2', '−3']);
   assert.equal(shortDay('2026-12-02'), '2 Dec');
   assert.equal(shortDay('nonsense'), 'nonsense');

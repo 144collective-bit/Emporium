@@ -318,3 +318,4 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   rounds and holes, newest first), Holes (each hole's par, its fewest strokes, against par), Challenges (Closest's
   best today and ever, Long drive's and Putting's bests, the latest results).
 - **In the menu**: Records under the bests opens the board over the menu's side (its three tabs, Back).
+  The pictures: `docs/golf-shots/polish/records.jpg`.

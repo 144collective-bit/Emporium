@@ -85,7 +85,7 @@ import { dropRound, finishChallenge, finishGolfHole, finishGolfRound, keepRound,
 import { dayKey, type SavedRound, type TycoonSave } from './tycoon';
 import { menuKit } from './menukit';
 import { courseSvg, holeSvg } from './golfmap';
-import { golfBoard, type BoardRow } from './golfrecords';
+import { golfBoard, nearOf, type BoardRow } from './golfrecords';
 import { CHALLENGES, caddieTip, challengeHole, challengeResult, daySeed, greatShot, scoreShot, startBall, type ChallengeId } from './golfmodes';
 import type { Sfx } from './combat';
 import {
@@ -1121,11 +1121,11 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     d.game.commit();
     const m = save.golf.modes;
     set(el.cardTitle, CHALLENGES[c.id].name);
-    set(el.cardScore, c.id === 'putts' ? `${result ?? 0} of 5` : result === null ? 'No count' : c.id === 'closest' && result === 0 ? 'In the cup!' : metres(result));
+    set(el.cardScore, c.id === 'putts' ? `${result ?? 0} of 5` : result === null ? 'No count' : c.id === 'closest' ? (result === 0 ? 'In the cup!' : nearOf(result)) : metres(result));
     set(
       el.cardLine,
       c.id === 'closest'
-        ? `Hole ${HOLES[round.play.hole].n} · today's best ${m.closest >= 0 ? metres(m.closest) : '—'} · yours ever ${m.closestBest >= 0 ? metres(m.closestBest) : '—'}`
+        ? `Hole ${HOLES[round.play.hole].n} · today's best ${m.closest >= 0 ? nearOf(m.closest) : '—'} · yours ever ${m.closestBest >= 0 ? nearOf(m.closestBest) : '—'}`
         : c.id === 'drive'
           ? `Your best ${m.drive > 0 ? metres(m.drive) : '—'}${r.best ? ' · a new best' : ''}`
           : `Your best ${m.putts >= 0 ? m.putts : 0} of 5${r.best && (result ?? 0) > 0 ? ' · a new best' : ''}`
@@ -1233,7 +1233,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const m = g.modes;
     const line = (id: ChallengeId) => menu.querySelector<HTMLElement>(`[data-golf-ch-line="${id}"]`)!;
     const dh = HOLES[challengeHole('closest', today)];
-    set(line('closest'), `Hole ${dh.n} today${m.day === today && m.closest >= 0 ? ` · ${metres(m.closest)}` : ''}${m.paid !== today ? ' · pays' : ''}`);
+    set(line('closest'), `Hole ${dh.n} today${m.day === today && m.closest >= 0 ? ` · ${nearOf(m.closest)}` : ''}${m.paid !== today ? ' · pays' : ''}`);
     set(line('drive'), m.drive > 0 ? `Best ${metres(m.drive)}` : 'Three drives');
     set(line('putts'), m.putts >= 0 ? `Best ${m.putts} of 5` : 'Five putts');
   }
@@ -1482,7 +1482,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
         if (challenge) {
           const sc = challenge.scores.at(-1) ?? null;
           const r = scoreShot(challenge.id, shot, addr, round.play.hole, pinOf(round.play.hole));
-          const said = challenge.id === 'closest' ? (sc === null ? r.why : sc === 0 ? 'In the cup!' : `${metres(sc)} from the pin`) : challenge.id === 'drive' ? (sc === null ? r.why : `${metres(sc)} drive`) : sc ? 'Holed' : 'Missed';
+          const said = challenge.id === 'closest' ? (sc === null ? r.why : sc === 0 ? 'In the cup!' : `${nearOf(sc)} from the pin`) : challenge.id === 'drive' ? (sc === null ? r.why : `${metres(sc)} drive`) : sc ? 'Holed' : 'Missed';
           note(`Ball ${challenge.k + 1}: ${said}`, 2.6);
         } else if (!shot.holed && !shot.penalty) {
           const total = Math.hypot(shot.at.x - addr.x, shot.at.z - addr.z);
