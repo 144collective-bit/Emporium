@@ -25,7 +25,7 @@
  */
 import { EW_ROADS, WALK_W } from './layout';
 import { BUILT, baked } from './baked';
-import { HIGHWAY_BOX, HIGHWAY_HALF, HIGHWAY_R } from './highway';
+import { BUILT_HALF, HIGHWAY_BOX, HIGHWAY_R } from './highway';
 import { RAMP_CLEAR, quadrantEdge } from './viaduct';
 import { BEND_REACH, PARKWAY } from './outer';
 import { BEHIND_Z, EAST_WALK_FROM, HALL, WALK_HALF, WEST_WALK, WEST_WALK_X, inCivic } from './civic';
@@ -34,7 +34,7 @@ export type Pt = [number, number];
 export type Rect = [number, number, number, number];
 
 /** How far the park keeps from the highway's centre line (as The Trenches do: its half, a shoulder and a verge) */
-export const HIGHWAY_CLEAR = HIGHWAY_HALF + 6;
+export const HIGHWAY_CLEAR = BUILT_HALF + 6;
 const [HX0, HZ0] = HIGHWAY_BOX;
 /** The highway's north-west bend: its centre, and how far from it the park may reach */
 export const BEND_C: Pt = [HX0 + HIGHWAY_R, HZ0 + HIGHWAY_R];
