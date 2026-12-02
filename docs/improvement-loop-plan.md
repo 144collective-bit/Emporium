@@ -946,4 +946,5 @@ session.)
   `HIGHWAY_HALF` is read by 25 files, so the width changes with the drawing (3b). Its test lists what a deck that
   wide reaches above its underside: only six of the metro's pillars, where the main line and the branch cross the
   ring (s 34, 1390, 660, 664); the old ramps' piers follow the deck out. The plan moves those pillars in Phase 5,
-  after 3b would put the deck through them: the owner's call on the order. CHECKS.
+  after 3b would put the deck through them: the owner's call on the order. Lint, typecheck, `npm test` and
+  `test:wide` 2506 of 2506, bootJs 770.1 KB. Merged.
