@@ -224,7 +224,11 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
       for (const s of [-1, 1]) glassB.add(new THREE.PlaneGeometry(len, BRIDGE.h).translate(mx, br.y + BRIDGE.h / 2, z + (s * BRIDGE.w) / 2), glass);
       glassB.add(new THREE.PlaneGeometry(len, BRIDGE.w).rotateX(Math.PI / 2).translate(mx, br.y + BRIDGE.h, z), glass);
       b.add(new THREE.BoxGeometry(len, 0.05, BRIDGE.w + 0.1).translate(mx, br.y + BRIDGE.h + 0.02, z), fin);
-      for (let x = br.x0 + 0.8; x < br.x1 - 0.5; x += 1.6) b.add(new THREE.BoxGeometry(0.05, BRIDGE.h, BRIDGE.w + 0.1).translate(x, br.y + BRIDGE.h / 2, z), fin);
+      // (its ribs frames round the walkway, walked through: a post each side and a beam over, Phase 4)
+      for (let x = br.x0 + 0.8; x < br.x1 - 0.5; x += 1.6) {
+        for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.05, BRIDGE.h, 0.06).translate(x, br.y + BRIDGE.h / 2, z + (s * (BRIDGE.w + 0.04)) / 2), fin);
+        b.add(new THREE.BoxGeometry(0.05, 0.06, BRIDGE.w + 0.1).translate(x, br.y + BRIDGE.h - 0.03, z), fin);
+      }
     }
   }
 
