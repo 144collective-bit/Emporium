@@ -10,6 +10,7 @@
  * its drawing another (arcade-<id>-view.ts); arcade-ui.ts runs them.
  */
 import { addXp, dayKey, type ArcadeId, type TycoonSave } from './tycoon';
+import { PLUSHIE_LOOKS } from './hometrophies';
 
 export type { ArcadeId };
 
@@ -74,16 +75,7 @@ const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES];
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
  * (tycoon.ts `ArcadeSave.plushies`, `PLUSHIE_KINDS` long). Nothing real, no Dorras value
  */
-export const PLUSHIES: { name: string; body: string; trim: string }[] = [
-  { name: 'Blip', body: '#00eaff', trim: '#ffffff' },
-  { name: 'Mochi', body: '#ff9ad5', trim: '#ff3ea5' },
-  { name: 'Grub', body: '#7cf4a0', trim: '#2f5546' },
-  { name: 'Zonk', body: '#ffd36a', trim: '#b07f0a' },
-  { name: 'Velvet', body: '#9a7cff', trim: '#ffffff' },
-  { name: 'Pip', body: '#ff5a36', trim: '#ffd36a' },
-  { name: 'Nimbus', body: '#f1efe6', trim: '#00eaff' },
-  { name: 'Doodle', body: '#3a3f58', trim: '#ff3ea5' },
-];
+export const PLUSHIES: { name: string; body: string; trim: string }[] = ['Blip', 'Mochi', 'Grub', 'Zonk', 'Velvet', 'Pip', 'Nimbus', 'Doodle'].map((name, i) => ({ name, ...PLUSHIE_LOOKS[i] }));
 export const cabinet = (id: ArcadeId) => GAMES_ALL.find((c) => c.id === id)!;
 
 /** XP for a run: a play, over the mark, a new best; the day's arcade XP no more than `ARCADE_XP_DAY` */

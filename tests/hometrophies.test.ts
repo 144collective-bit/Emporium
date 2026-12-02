@@ -90,3 +90,14 @@ test('the feed: listeners hear the wall as it is, then only when it changes', ()
   assert.notEqual(late, heard[1]);
   assert.ok(SHELF && typeof SHELF.set === 'function', 'the city\'s own feed');
 });
+
+test('the plushies won at the Emporium\'s claw machine: on the wall\'s top, one of each kind won, only those', () => {
+  const base = { xp: 0, karts: { trophies: {} }, fight: { wins: 0, bots: {} } };
+  assert.ok(!trophies(base).some((t) => t.kind === 'plushie'), 'an older save: none');
+  const pl = [0, 2, 0, 1, 0, 0, 0, 0];
+  const on = trophies({ ...base, arcade: { plushies: pl } }).filter((t) => t.kind === 'plushie');
+  assert.deepEqual(on.map((t) => t.id), ['plushie:1', 'plushie:3']);
+  assert.ok(on.every((t) => t.shelf === 3 && t.won && t.along > 0 && t.along < 1));
+  // (a new plushie changes what the wall shows)
+  assert.notEqual(trophyKey(trophies({ ...base, arcade: { plushies: pl } })), trophyKey(trophies({ ...base, arcade: { plushies: [1, ...pl.slice(1)] } })));
+});
