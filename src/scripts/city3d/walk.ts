@@ -1672,7 +1672,9 @@ export function createWalk(d: WalkDeps) {
   }
   /** How far the camera has swung over to the showroom (0..1), and which (the garage's turntable or the hangar) */
   let showroom = 0;
-  let showFrom: 'garage' | 'hangar' = 'garage';
+  let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
+  /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
+  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null;
   const showEye = new THREE.Vector3();
   const shownEye = new THREE.Vector3();
   const shownAt = new THREE.Vector3();
@@ -2257,8 +2259,8 @@ export function createWalk(d: WalkDeps) {
    * it on wide screens, above the bottom sheet on phones).
    */
   function frameShowroom(dt: number) {
-    const showing = garageUI.open || hangarUI.open;
-    if (showing) showFrom = hangarUI.open ? 'hangar' : 'garage';
+    const showing = garageUI.open || hangarUI.open || !!cabinetView;
+    if (showing) showFrom = cabinetView ? 'cabinet' : hangarUI.open ? 'hangar' : 'garage';
     showroom += ((showing ? 1 : 0) - showroom) * damp(showing ? 3.5 : 6, dt);
     if (showroom < 0.003) {
       showroom = 0;
@@ -2269,9 +2271,9 @@ export function createWalk(d: WalkDeps) {
       return;
     }
     const s = showroom * showroom * (3 - 2 * showroom);
-    const v = showFrom === 'hangar' ? HANGAR_VIEW : d.garage.view;
-    // Upright screens see less across: step back so the whole car fits
-    const back = THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.9);
+    const v = showFrom === 'cabinet' && cabinetView ? cabinetView : showFrom === 'hangar' ? HANGAR_VIEW : d.garage.view;
+    // Upright screens see less across: step back so the whole car fits (a cabinet's screen: as it's framed)
+    const back = showFrom === 'cabinet' ? 1 : THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.9);
     // (the workshop's view moves from part to part as you pick: eased, not cut; the first frame starts on it)
     showEye.copy(v.eye).sub(v.at).multiplyScalar(back).add(v.at);
     if (showroom < 0.02 || shownEye.lengthSq() === 0) (shownEye.copy(showEye), shownAt.copy(v.at));
@@ -2279,7 +2281,8 @@ export function createWalk(d: WalkDeps) {
     camera.position.lerp(shownEye, s);
     lookAt.lerp(shownAt, s);
     camera.lookAt(lookAt);
-    hero.g.visible = true;
+    hero.g.visible = showFrom !== 'cabinet';
+    if (showFrom === 'cabinet') return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const c = canvas.getBoundingClientRect();
@@ -3658,6 +3661,10 @@ export function createWalk(d: WalkDeps) {
       still();
     },
     /** True if Esc was used to free the mouse (so it shouldn't also stop walking). */
+    /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back */
+    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null) {
+      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z) } : null;
+    },
     releaseMouse() {
       if (locked()) {
         document.exitPointerLock();

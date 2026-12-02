@@ -3,12 +3,15 @@
  * complexinside.ts): DOM-free, loaded the first time you come near the complex (index.ts), tested in
  * tests/complexinside.test.ts. Four lifts in the main tower's core, two in each twin's, one floor picker each
  * (skylift-ui.ts) listing every floor of its tower by name and its roof; their doors' prompts; each zone's coming-soon
- * spot (the plan's table: the floors' names till their games come); the walk camera's boxes round you in the complex
+ * spot (the plan's table: the floors' names till their games come); the grand hall's playable cabinets' prompts
+ * (arcadehall.ts); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
+import { PLAY_CABINETS } from './arcadehall';
+import { cabinet } from './arcade';
 
 type TowerId = Tower['id'];
 const S = 0.15;
@@ -102,7 +105,9 @@ export function cxArrival(id: string): { x: number; z: number; y: number; yaw: n
 export function cxPlaces(y: number): { id: string; x: number; z: number; label: string }[] {
   return levelFloors(y).flatMap((f) => {
     const zone = zoneName(f);
-    return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : [])];
+    // (and in the grand hall, the arcade's playable cabinets: arcadehall.ts, arcade-ui.ts)
+    const play = f.id === 'main:p1' ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name })) : [];
+    return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }
 

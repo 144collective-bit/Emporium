@@ -20,7 +20,14 @@ keep it up to date when what it describes changes.
   Its insides are walked (Phase 4): complexplan.ts (in the boot: the stairs, the levels, the reach, the hooks),
   complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and complexlifts.ts (the lifts, the floors'
   names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
-  own chunk); the grand hall's doorways `CX_DOORWAYS` in complex.ts.
+  own chunk); the grand hall's doorways `CX_DOORWAYS` in complex.ts. The grand hall is the arcade (Phase 5): arcade.ts
+  (DOM-free: the cabinets `CABINETS`, what a game is to the frame `ArcadeRules`, a run on the arcade card
+  `finishArcadeRun()`, its XP `ARCADE_XP` capped a day; the card's on the save, tycoon.ts `TycoonSave.arcade`,
+  `cleanArcade()`), arcadehall.ts (where the cabinets, the snack bar, the benches, the hi-score wall and the
+  mezzanine's lounges stand, `hallBlocks()` for the walls), each game's rules arcade-<id>.ts and drawing
+  arcade-<id>-view.ts, and arcade-ui.ts (its own chunk: the camera onto the screen through walk.ts `frameAt()`, the
+  game full screen in the kit, run on the city's frame; arcade.css); the hall's furnishings are drawn in
+  complexinside3d.ts `arcadeHall()`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

@@ -112,12 +112,13 @@ async function scene(name, spawn, play, init, device, query = '') {
       }
       await step(`${what} (${dist(from, await where()).toFixed(1)} tiles)`);
     },
-    /** Hold a key until the walk prompt reads `label` (a rail or wall ahead stops him if he's early) */
-    async toward(key, label, what) {
+    /** Hold a key until the walk prompt reads `label` (a rail or wall ahead stops him if he's early); `timeout` for a long
+     * walk (at the headless renderer's frame or so a second he covers about 5 tiles in the default 30 s) */
+    async toward(key, label, what, timeout = 30000) {
       const from = await where();
       await page.keyboard.down(key);
       try {
-        await until(`${what}: the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), 30000);
+        await until(`${what}: the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), timeout);
       } finally {
         await page.keyboard.up(key);
       }
@@ -707,7 +708,8 @@ await scene('sky', '-50.15,370.6,2.926', async (t) => {
 // door to the grand hall and on to the core's south lift door, the main tower's lift up to its thirteenth floor, a walk there, the lift to its roof
 await scene('emporium', '30,40.6,0', async (t) => {
   await t.go('w', 2.5, 'in through the grand front');
-  await t.toward('w', 'Lift', 'across the grand hall to the core');
+  // (the complex's grand hall is deep since its rebuild, docs/emporium-plan.md: about 8 tiles from the door to the core)
+  await t.toward('w', 'Lift', 'across the grand hall to the core', 120000);
   await t.prompt('Lift');
   await t.until('the lift card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="13"]'));
   await t.step('the lift card opened');
@@ -721,6 +723,23 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.page.evaluate(() => [...document.querySelectorAll('[data-metro] [data-lift-to]')].at(-1).click());
   await t.until('up on the roof', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 55, null, 120000);
   await t.step(`up on the roof (${(await t.page.evaluate(upNow)).toFixed(1)})`);
+});
+// The Emporium's arcade (arcade-ui.ts, docs/emporium-plan.md Phase 5): at Pulse Breaker's cabinet in the grand hall, F,
+// the camera onto its screen and the game over the city, Start, a few seconds' play, Esc back to the hall
+await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
+  await t.prompt('Pulse Breaker');
+  await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step('the cabinet opened');
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowRight');
+  await t.page.keyboard.press('Space');
+  await t.page.waitForTimeout(3000);
+  await t.page.keyboard.up('ArrowRight');
+  await t.until('playing', () => document.querySelector('[data-arcade-ready]')?.hasAttribute('hidden') === true, null, 30000);
+  await t.step(`playing (score ${await t.page.evaluate(() => document.querySelector('[data-arcade-score]')?.textContent)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back in the hall', () => !document.querySelector('.arcade:not([hidden])') && document.body.classList.contains('is-walking'), null, 30000);
+  await t.step('back in the hall');
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

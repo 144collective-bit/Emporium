@@ -573,7 +573,20 @@ export interface TycoonSave {
   prizes: Prizes;
   /** Golf at Knob Hill (save v15, docs/golf-game-plan.md Phase 3): a round on the go, the bests */
   golf: GolfSave;
+  /** The Emporium's arcade card (docs/emporium-plan.md Phase 5): no save version, an older save's is empty (`cleanArcade()`) */
+  arcade: ArcadeSave;
 }
+/** The arcade's cabinets (arcade.ts `CABINETS`): Pulse Breaker, Neon Runner, Sky Stack, Trench Dash */
+export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash'] as const;
+export type ArcadeId = (typeof ARCADE_IDS)[number];
+/** Each cabinet's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`) */
+export interface ArcadeSave {
+  plays: Partial<Record<ArcadeId, number>>;
+  best: Partial<Record<ArcadeId, number>>;
+  day: string;
+  xp: number;
+}
+export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0 });
 export interface Prizes {
   day: string;
   races: number;
@@ -602,7 +615,24 @@ export interface GolfSave {
    * day and ever (tiles from the pin, −1 none), the day it last paid, Long drive's best (tiles, 0 none), Putting's (−1
    * none). No save version: an older save's are none (`cleanGolf()`) */
   modes: GolfModes;
+  /** The records' log (golfrecords.ts, Phase 5's last piece): each round, hole and challenge finished, its day and its
+   * score, the latest `GOLF_LOG` kept, plain data shaped for the game server's boards later. No save version: an older
+   * save's is empty (`cleanGolf()`) */
+  log: GolfLogEntry[];
 }
+export type GolfLogKind = 'hole' | 'front' | 'back' | 'full' | 'round' | 'closest' | 'drive' | 'putts';
+export interface GolfLogEntry {
+  day: string;
+  kind: GolfLogKind;
+  /** The hole (its index) for a hole or the day's challenge hole, else −1 */
+  hole: number;
+  /** A round's or a hole's strokes; Closest's tiles from the pin; Long drive's tiles; Putting's holed */
+  score: number;
+  /** A round's or a hole's par (0 for a challenge) */
+  par: number;
+}
+export const GOLF_LOG = 60;
+export const GOLF_LOG_KINDS: GolfLogKind[] = ['hole', 'front', 'back', 'full', 'round', 'closest', 'drive', 'putts'];
 export interface GolfModes {
   day: string;
   closest: number;
@@ -613,7 +643,7 @@ export interface GolfModes {
 }
 export const emptyModes = (): GolfModes => ({ day: '', closest: -1, closestBest: -1, paid: '', drive: 0, putts: -1 });
 export const GOLF_HOLES = 18;
-export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0, modes: emptyModes() });
+export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0, modes: emptyModes(), log: [] });
 /** A saved round, or null if it doesn't hold together (a hole out of the course, a card the wrong length, a ball off the map) */
 export function cleanRound(v: unknown): SavedRound | null {
   const o = obj(v);
@@ -659,7 +689,34 @@ export function cleanGolf(v: unknown): GolfSave {
     drive: num(m.drive, 0, 500, 0),
     putts: Math.round(num(m.putts, -1, 5, -1)),
   };
+  // (the log: each entry whole or dropped, the latest GOLF_LOG)
+  g.log = (Array.isArray(o.log) ? o.log : [])
+    .map((v): GolfLogEntry | null => {
+      const e = obj(v);
+      const kind = GOLF_LOG_KINDS.find((k) => k === e.kind);
+      const d = day(e.day);
+      if (!kind || !d) return null;
+      // (a hole off the course is none)
+      const hole = Number.isInteger(e.hole) && (e.hole as number) >= 0 && (e.hole as number) < GOLF_HOLES ? (e.hole as number) : -1;
+      return { day: d, kind, hole, score: num(e.score, 0, 400, 0), par: Math.round(num(e.par, 0, 80, 0)) };
+    })
+    .filter((e): e is GolfLogEntry => e !== null)
+    .slice(-GOLF_LOG);
   return g;
+}
+/** The arcade card from a save: only the cabinets there are, whole plays, scores in reason, the day's XP its day's */
+export function cleanArcade(v: unknown): ArcadeSave {
+  const o = obj(v);
+  const [plays, best] = [obj(o.plays), obj(o.best)];
+  const a = emptyArcade();
+  for (const id of ARCADE_IDS) {
+    const p = Math.round(num(plays[id], 0, 1e7, 0));
+    const b = Math.round(num(best[id], 0, 1e9, 0));
+    if (p) a.plays[id] = p;
+    if (b) a.best[id] = b;
+  }
+  if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) (a.day = o.day), (a.xp = Math.round(num(o.xp, 0, 1e6, 0)));
+  return a;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */
 export const GUIDE_STEPS = 8;
@@ -715,6 +772,7 @@ export function newSave(now: number): TycoonSave {
     flyers: 0,
     prizes: emptyPrizes(),
     golf: emptyGolf(),
+    arcade: emptyArcade(),
   };
 }
 const emptyLot = (): Lot => ({ kind: null, stock: {}, slots: [], job: null });
@@ -831,6 +889,7 @@ export function cleanSave(raw: unknown, now: number): TycoonSave {
     flyers: 0,
     prizes: emptyPrizes(),
     golf: emptyGolf(),
+    arcade: emptyArcade(),
   };
   cleanGame(s, o, now);
   // (v11: a save from before the inventory carries the rifle and the first gun it bought)
@@ -2357,6 +2416,8 @@ function cleanGame(s: TycoonSave, o: Record<string, unknown>, now: number) {
   if (typeof pz.day === 'string' && pz.day === dayKey(now)) s.prizes = { day: pz.day, races: Math.round(num(pz.races, 0, 1e6, 0)), bouts: Math.round(num(pz.bouts, 0, 1e6, 0)), rounds: Math.round(num(pz.rounds, 0, 1e6, 0)) };
   // (golf, v15: a save from before it has played no golf)
   s.golf = cleanGolf(o.golf);
+  // (the arcade card, docs/emporium-plan.md Phase 5: a save from before it has played nothing)
+  s.arcade = cleanArcade(o.arcade);
   // Getting about (growth plan Phase 8): the places you've walked to, only ones that are on the map
   s.visited = [...new Set((Array.isArray(o.visited) ? o.visited : []).filter((id): id is string => typeof id === 'string' && MAP_PLACES.includes(id)))];
 }

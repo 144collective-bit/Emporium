@@ -12,7 +12,7 @@
  *   `underPar`), the best nine or eighteen kept.
  * - **The round on the go** (`keepRound()`, `dropRound()`): kept on the save to carry on later.
  */
-import { addXp, book, count, prizesToday, cappedPrize, type SavedRound, type TycoonSave } from './tycoon';
+import { GOLF_LOG, addXp, book, count, dayKey, prizesToday, cappedPrize, type GolfLogEntry, type SavedRound, type TycoonSave } from './tycoon';
 import { PRIZE_CAP } from './catalog';
 import { HOLES } from './golf';
 import { better, type ChallengeId } from './golfmodes';
@@ -94,9 +94,16 @@ export function finishGolfRound(s: TycoonSave, r: { holes: readonly number[]; ca
     if (best) s.golf[kind] = strokes;
   }
   const xp = (r.holes.length >= 18 ? GOLF_XP.eighteen : long ? GOLF_XP.nine : 0) + (long && toPar < 0 ? GOLF_XP.underPar : 0);
+  // (on the records' log: a hole played on its own by its hole, a nine or the eighteen by its kind, any other round)
+  logGolf(s, { day: dayKey(r.now), kind: r.holes.length === 1 ? 'hole' : (kind ?? 'round'), hole: r.holes.length === 1 ? r.holes[0] : -1, score: strokes, par });
   return { strokes, par, toPar, prize, capped, xp, kind, best, levels: xp > 0 ? addXp(s, xp) : 0 };
 }
 
+/** An entry on the records' log (the latest `GOLF_LOG` kept) */
+export function logGolf(s: TycoonSave, e: GolfLogEntry) {
+  s.golf.log.push(e);
+  if (s.golf.log.length > GOLF_LOG) s.golf.log.splice(0, s.golf.log.length - GOLF_LOG);
+}
 /** The round on the go kept on the save (to carry on later), or dropped */
 export function keepRound(s: TycoonSave, r: SavedRound) {
   s.golf.round = JSON.parse(JSON.stringify(r)) as SavedRound;
@@ -134,7 +141,7 @@ export interface ChallengeResult {
 }
 /** A challenge finished: its best kept (Closest's for the day and ever), its XP, and Closest's Dorras for the day's first
  * finish (under the day's cap as a round's: `PRIZE_CAP.rounds`; the owner's live `prizes` switch closed pays none) */
-export function finishChallenge(s: TycoonSave, r: { id: ChallengeId; result: number | null; day: string; now: number; prizes?: boolean }): ChallengeResult {
+export function finishChallenge(s: TycoonSave, r: { id: ChallengeId; result: number | null; day: string; now: number; prizes?: boolean; hole?: number }): ChallengeResult {
   const m = s.golf.modes;
   if (m.day !== r.day) {
     m.day = r.day;
@@ -176,5 +183,7 @@ export function finishChallenge(s: TycoonSave, r: { id: ChallengeId; result: num
     if (best && r.result !== null) m.putts = r.result;
     xp = CHALLENGE_XP.putts + CHALLENGE_XP.made * (r.result ?? 0);
   }
+  // (on the records' log, when it counted)
+  if (r.result !== null) logGolf(s, { day: r.day, kind: r.id, hole: r.hole ?? -1, score: r.result, par: 0 });
   return { id: r.id, result: r.result, best, bestEver, prize, capped, xp, levels: xp > 0 ? addXp(s, xp) : 0 };
 }

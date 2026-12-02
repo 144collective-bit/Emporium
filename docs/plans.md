@@ -15,7 +15,7 @@ unticked then (needing work, or not tried yet).
 
 | Plan | Where it stands |
 |---|---|
-| [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off, 2026-12-02; 5 to 15 to come |
+| [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off, 2026-12-02; 6 (the floor games) next; 7 to 15 to come |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–2, 3a and 3b done; 3c–8 left for the loop, behind `?exits=new` until Phase 7 |
@@ -45,7 +45,7 @@ unticked then (needing work, or not tried yet).
 | Plan | Why it's held |
 |---|---|
 | [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
-| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's four passes built and merged (2026-12-02: the shot's preview, the meter, the HUD, touch's bar, the hole's preview, the course map); Phase 5 (the challenges and the caddie) built on the branch, shown to the owner before main; records for the game server open |
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
@@ -95,6 +95,7 @@ unticked then (needing work, or not tried yet).
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
+| [townhouse-plan](townhouse-plan.md) | Phases 1–5 built and signed off (2026-12-02): Aldwyn's Green's terraces in detail |
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
 | [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design, no black outlines) built 2026-11-30, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
