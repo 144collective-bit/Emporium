@@ -290,6 +290,9 @@ function rng(seed: number) {
 const ST = LANE / 2;
 const IN = MEDIAN / 2 + LANE / 2;
 const OUT = MEDIAN / 2 + LANE * 1.5;
+/** The raised highway's third lane each way (docs/exits-plan.md Phase 3c: through traffic until the new interchanges
+ * make it exit-only and an entry lane, Phase 6) */
+const THIRD = MEDIAN / 2 + LANE * 2.5;
 /** How much further out an avenue's lanes run for a planted median wider than the usual (the Strip's boulevard, strip.ts) */
 const wide = (s: Street) => (s.median ? (s.median - MEDIAN) / 2 : 0);
 
@@ -681,8 +684,9 @@ const DRIVE_MOVES = 9;
  * numbers as they are), and decoded to exactly the same numbers
  */
 export type PackedRoute = { d: string; stops: ([number, number, number, Phase] | [number, number, number, Phase, 1])[]; y?: string };
-/** The ring highway's own routes, first: all the way round on its deck, both ways, in both lanes (docs/highway-plan.md Phase 2) */
-export const RING_ROUTES = 4;
+/** The ring highway's own routes, first: all the way round on its deck, both ways, in each of its three lanes (docs/highway-plan.md
+ * Phase 2; the third since docs/exits-plan.md Phase 3c) */
+export const RING_ROUTES = 6;
 /** A route as made, up on the ring highway's deck if it's one of the first `RING_ROUTES` */
 const onDeck = (r: Route, i: number): Route => (i < RING_ROUTES ? { ...r, deck: true } : r);
 const packPts = (pts: Pt[]) => {
@@ -772,7 +776,7 @@ export const SOUTH_BUS_WAY: Pt[] = [
 export const ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
 function allRoutes(): Route[] {
   const r = rng(7007);
-  const routes: Pt[][] = [highwayLoop(1, IN), highwayLoop(1, OUT), highwayLoop(-1, IN), highwayLoop(-1, OUT)];
+  const routes: Pt[][] = [highwayLoop(1, IN), highwayLoop(1, OUT), highwayLoop(-1, IN), highwayLoop(-1, OUT), highwayLoop(1, THIRD), highwayLoop(-1, THIRD)];
   // Every stretch that can be driven (some turn leads onto it: a one-way loop can leave a stretch nobody can
   // get to without a U-turn), and which are driven so far
   const all: State[] = [];

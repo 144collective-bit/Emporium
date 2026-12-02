@@ -176,12 +176,15 @@ test('between them the routes drive every street that goes anywhere, each way (a
   assert.ok(checked > 500);
 });
 
-test('the highway all the way round, both ways, in both lanes, up on its deck: no lights on the way round (docs/highway-plan.md Phases 2 and 3)', () => {
+test('the highway all the way round, both ways, in each of its three lanes, up on its deck: no lights on the way round (docs/highway-plan.md Phases 2 and 3, docs/exits-plan.md Phase 3c)', () => {
   const hw = PLAN.streets.find((s) => s.kind === 'highway')!;
   // (all along it: its points every half tile, not only its corners, which a straight run across town would hide)
   const round = ROUTES.filter((r) => points(r, 2).every(({ at: p }) => Math.abs(fromHighway(p[0], p[1])) < HIGHWAY_HALF));
   assert.equal(round.length, RING_ROUTES);
   assert.deepEqual(round, ROUTES.slice(0, RING_ROUTES));
+  // (three lanes each way: each loop a lane's own distance out from the centre line, the third the deck's widening)
+  const outs = round.map((r) => Math.round(Math.abs(fromHighway(r.pts[0][0], r.pts[0][1])) * 100) / 100).sort((a, b) => a - b);
+  assert.deepEqual(outs, [1.15, 1.15, 2.85, 2.85, 4.55, 4.55]);
   for (const r of round) assert.ok(r.deck && Math.abs(r.len - streetLength(hw)) < 40, `${r.len} round the highway`);
   // (their only stops are where the exits' ramps leave or join the deck: unlit merges, docs/highway-plan.md Phase 3)
   for (const r of round) assert.ok(r.stops.every((s) => s.j.merge && !s.j.lit));
