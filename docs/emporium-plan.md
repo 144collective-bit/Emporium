@@ -384,7 +384,7 @@ site plan) and `section.webp` (the three towers in section).
      lounge** (each one won sits there, counted on the arcade card; no Dorras value, nothing real); **air hockey full
      screen** top-down against the machine as the cabinets are, **the dance floor's arrows full screen over the 3D view**
      with Degen dancing the steps you hit (his emotes) under the lights behind.
-   - *Built, waiting for the owner's sign-off:* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
+   - *Built, signed off by the owner (2026-12-02):* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
      `DANCE`, their prompts `FLOOR_STANDS`; arcade.ts `FLOOR_GAMES`); **air hockey** (arcade-hockey.ts and -view.ts:
      first to seven against the machine, full screen as a cabinet), **the dance floor** (arcade-dance.ts and -view.ts:
      a seeded chart of steps on the beat, judged perfect, great, good or miss, a combo, a life bar; its strip over the 3D
