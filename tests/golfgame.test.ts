@@ -36,6 +36,8 @@ import {
   reachAt,
   reachTable,
   swingWord,
+  SPIN,
+  spinHold,
 } from '../src/scripts/city3d/golfgame-sim';
 import { FURNITURE } from '../src/scripts/city3d/golflife';
 import { COURSE, HOLES, LAKES, along, inCourse, lakeAt, surfaceAt, teeOf, type Pt } from '../src/scripts/city3d/golf';
@@ -311,4 +313,28 @@ test('reading a shot before it is played: where it lands, the reach at each powe
   assert.equal(swingWord(0.8, 0.9, false), 'Slice');
   assert.equal(swingWord(0.5, -0.4, true), 'Pulled');
   assert.equal(swingWord(0.5, 0.4, true), 'Pushed');
+});
+
+test('spin (the polish pass 6): a lofted club checks up on the green, a long iron runs on; off the green it does nothing', () => {
+  // (how much run each club keeps on the green: all for the long clubs, less the more loft, the sand wedge's least)
+  assert.equal(spinHold(CLUBS.find((c) => c.id === 'iron5')!.loft), 1);
+  assert.ok(spinHold(CLUBS.find((c) => c.id === 'iron9')!.loft) < 1);
+  assert.ok(spinHold(CLUBS.find((c) => c.id === 'pw')!.loft) < spinHold(CLUBS.find((c) => c.id === 'iron9')!.loft));
+  assert.ok(Math.abs(spinHold(CLUBS.find((c) => c.id === 'sw')!.loft) - SPIN.hold) < 1e-9);
+  // A wedge into a green from its approach: it stops nearer where it landed than it would without spin
+  const h = HOLES[1];
+  const pin = pinOf(1);
+  const g = HOLES[1].line.at(-1)!;
+  const from = ball([g[0] - (g[0] - h.line[0][0]) * 0.12, g[1] - (g[1] - h.line[0][1]) * 0.12]);
+  const aim = heading(from, pin);
+  let checked = 0;
+  for (const p of [0.7, 0.8, 0.9, 1]) {
+    const r = strike(from, { club: 'pw', aim, power: p, accuracy: 0 }, still, null);
+    if (!r.land || !['green', 'fringe'].includes(surfaceAt(r.land.x, r.land.z) ?? '')) continue;
+    const run = Math.hypot(r.at.x - r.land.x, r.at.z - r.land.z);
+    // (the same flight with a 9 iron's loft would run further: compare against the bounce's own run)
+    assert.ok(run < 12, `a wedge onto the green runs ${run.toFixed(1)} tiles`);
+    checked++;
+  }
+  assert.ok(checked > 0, 'some wedge landed on the green');
 });

@@ -1277,6 +1277,21 @@ export function createSound(given?: AudioContext) {
           crack(t + 0.04, 'bandpass', 3000, 0.8, 0.22, 0.4);
           tone(t, 'sine', 160, 60, 0.18, 0.18);
           break;
+        case 'golfDrive':
+          // (a full drive: a sharper crack, the shaft's whip, a long swish after)
+          crack(t, 'bandpass', 3600, 2.6, 0.62, 0.05);
+          tone(t, 'sine', 2300, 1100, 0.2, 0.07);
+          crack(t + 0.005, 'highpass', 5200, 0.9, 0.12, 0.04);
+          crack(t + 0.02, 'bandpass', 900, 0.7, 0.18, 0.35, true);
+          break;
+        case 'golfClap':
+          // (the gallery by the green: a patter of claps swelling and dying away, a cheer's hum under it)
+          for (let i = 0; i < 26; i++) {
+            const at = t + Math.pow(Math.random(), 0.7) * 1.5;
+            crack(at, 'bandpass', 1500 + Math.random() * 1800, 1.4, 0.05 + Math.random() * 0.06, 0.025);
+          }
+          tone(t + 0.05, 'sawtooth', 220, 260, 0.025, 1.1);
+          break;
         case 'golfCup':
           [0, 0.07, 0.12].forEach((dt, i) => tone(t + dt, 'triangle', 1500 - i * 220, 1300 - i * 220, 0.12, 0.06));
           tone(t + 0.18, 'sine', 300, 140, 0.3, 0.16);

@@ -180,6 +180,14 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
   `sliceLine()`), `LAID_FOOTPATHS` the ones as grown, which the terraces, the council rows and the lamps are laid
   round, so bending a path moves nothing.
+- **The terraces in detail** (the owner's ask, 2026-12-02, `docs/townhouse-plan.md`): the build (village3d.ts `PIECES`:
+  `plinthCourse`, `stone` (the string course, lintels, the door's pilasters, head and step), `quoinL` / `quoinR` at a
+  row's ends, `ridge`, the chimney's cap, the door's panels and `brass`, the downpipes' hoppers); each house's dress
+  (`terracedress.ts`, DOM-free, drawing-only, tested in `tests/terracedress.test.ts`: `DRESS` / `DRESS_OF`, its front
+  wall plain, railed or hedged, its yard's floor, its windows' curtains (`CURTAINS`), nets or blinds, a window box,
+  pots, a basket, a bike, a dish, its party line brick or timber, its yard's gate onto the alley (`backRuns()`), bins,
+  a washing line, a feeder); the yards solid (`YARD_SOLIDS`, joined by village3d.ts `register()` on the main thread;
+  never across an alley or a ginnel, `onWay()`), the front gates, yard gates, alleys and ginnels open.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,

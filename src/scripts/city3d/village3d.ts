@@ -14,10 +14,12 @@ import * as THREE from 'three';
 import type { Tick } from './world';
 import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
-import { COVER, STONE } from './palette';
+import { COVER, SOIL, STONE } from './palette';
 import { shift } from './streetfaces';
 import { GARDEN, GARDENS } from './southgardens';
-import { boardFence } from './gardenkit3d';
+import { boardFence, sideGate } from './gardenkit3d';
+import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from './terracedress';
+import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, GRAVES, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER, YARD_WALL, YARD_WALL_H, YEWS } from './aldwyns';
 import { CHURCHYARD } from './south';
@@ -42,6 +44,29 @@ const RENDER = toon('#efe9dc');
 const SLATE = toon('#3e4352');
 const LEAD = toon('#2b2e38');
 const SILL = toon('#e8e2d4');
+const PLINTH_COURSE = toon('#3a2a28');
+const RIDGE = toon('#2b2f3a');
+const BRASS = toon('#c9a14a');
+const CURTAIN_MATS = CURTAINS.map((c) => toon(c));
+const NETS = toon('#efece4');
+const BLIND = toon('#d9cdb4');
+const WOOD = toon('#7a5638');
+const FLOWER = toon('#d9608a');
+const IRON = toon('#1e2128');
+const DISH = toon('#d7d9de');
+const SOIL_BED = toon(SOIL.bed);
+const YARD_GRAVEL = toon(STONE.gravel);
+const HEDGE = toon(PLANT.hedge);
+const SHRUB = toon(PLANT.shrub);
+const MAT = toon('#5a4636');
+const TYRE = toon('#1b1b1f');
+const BIKE = toon('#2c9a92');
+const BIN = toon('#2f4a3a');
+const LIDS = [toon('#2f4a3a'), toon('#2a4f8a'), toon('#6b4a32'), toon('#2b2d3a')];
+const LINE_POST = toon('#c8c6cf');
+const WASHING = [toon('#f2ecd9'), toon('#7a9ad0'), toon('#d9608a'), toon('#e7dfa6')];
+/** Half the front gate's gap */
+const GATE_HALF = 0.4;
 const POT = toon('#a0522d');
 const WIN_DARK = toon('#27324a');
 const WIN_LIT = neon('#ffd99a', 0.12, 1.05);
@@ -148,10 +173,15 @@ const PIECES = (() => {
     strip(x - 0.015, x + 0.015, y0, y1, z + 0.002),
   ];
   const frames = merge([...frame(BAY_X, 0.32, 1.05, BO + 0.02, 0.72), ...frame(BAY_X, 1.45, 2.08, BO + 0.02, 0.72), ...frame(-DOOR_U, 1.45, 2.08, 0.02, 0.6)]);
-  const door = merge([win(-DOOR_U, 0.04, 1.02, 0.012, 0.6), rear(-DOOR_U, 0.04, 1.02, 0.6)]);
+  // (its four raised panels in the door's own paint: docs/townhouse-plan.md Phase 1)
+  const panels = [0.3, 0.72].flatMap((y) => [-0.13, 0.13].map((x) => box(0.2, y === 0.3 ? 0.4 : 0.34, 0.012, -DOOR_U + x, y, 0.018)));
+  const door = merge([win(-DOOR_U, 0.04, 1.02, 0.012, 0.6), rear(-DOOR_U, 0.04, 1.02, 0.6), ...panels]);
   // The back's sills; the gutters along the eaves front and back and a downpipe down each party wall (near only)
   const backSills = merge([box(0.8, 0.05, 0.1, BAY_X, 0.42, -D - 0.05), box(0.8, 0.05, 0.1, BAY_X, 1.42, -D - 0.05), box(0.6, 0.05, 0.1, -DOOR_U, 1.47, -D - 0.05)]);
   const gutters = merge([
+    // (a hopper at the head of each downpipe)
+    box(0.13, 0.11, 0.11, h - 0.06, E - 0.17, 0.06),
+    box(0.13, 0.11, 0.11, h - 0.06, E - 0.17, -D - 0.06),
     box(W0, 0.08, 0.09, 0, E - 0.05, OVER + 0.03),
     box(W0, 0.08, 0.09, 0, E - 0.05, -D - OVER - 0.03),
     box(0.06, E - 0.09, 0.06, h - 0.06, (E - 0.09) / 2, 0.04),
@@ -162,7 +192,50 @@ const PIECES = (() => {
   const fan = win(-DOOR_U, 1.06, 1.22, 0.012, 0.6);
   const sills = merge([box(0.8, 0.05, 0.1, BAY_X, 1.42, BO + 0.05), box(0.68, 0.05, 0.1, -DOOR_U, 1.42, 0.05), box(0.8, 0.05, 0.1, BAY_X, 0.3, BO + 0.05)]);
   // The chimney on its +x party wall at the ridge, its pots
-  const chimney = box(0.5, 0.95, 0.9, h, E + R + 0.15, -D / 2);
+  // (its oversailing course at the top, in its own brick)
+  const chimney = merge([box(0.5, 0.95, 0.9, h, E + R + 0.15, -D / 2), box(0.6, 0.08, 1.0, h, E + R + 0.585, -D / 2)]);
+  /* ---- Phase 1 of docs/townhouse-plan.md: the brick's courses, the stone, the door's surround, the roof's finish ---- */
+  // A dark plinth course along the foot of the front and the back (round the door), a stone string course at the
+  // first floor, stone lintels over the openings in brick
+  const plinthCourse = merge([
+    box(h - DOOR_U - 0.34, 0.2, 0.02, (-h + (-DOOR_U - 0.34)) / 2, 0.1, 0.01),
+    box(h - (-DOOR_U + 0.34), 0.2, 0.02, (h + (-DOOR_U + 0.34)) / 2, 0.1, 0.01),
+    box(h - DOOR_U - 0.34, 0.2, 0.02, (-h + (-DOOR_U - 0.34)) / 2, 0.1, -D - 0.01),
+    box(h - (-DOOR_U + 0.34), 0.2, 0.02, (h + (-DOOR_U + 0.34)) / 2, 0.1, -D - 0.01),
+  ]);
+  const stone = merge([
+    box(W0, 0.06, 0.03, 0, 1.31, 0.015),
+    box(W0, 0.06, 0.03, 0, 1.31, -D - 0.015),
+    // (lintels: over the window above the door; at the back over each window and the back door)
+    box(0.74, 0.09, 0.05, -DOOR_U, 2.13, 0.025),
+    box(0.84, 0.09, 0.05, BAY_X, 2.1, -D - 0.025),
+    box(0.84, 0.09, 0.05, BAY_X, 1.1, -D - 0.025),
+    box(0.64, 0.09, 0.05, -DOOR_U, 2.05, -D - 0.025),
+    box(0.74, 0.09, 0.05, -DOOR_U, 1.07, -D - 0.025),
+    // (the door's surround: a pilaster either side and a head over the fanlight, so the door reads set back; its step)
+    box(0.09, 1.24, 0.07, -DOOR_U - 0.355, 0.62, 0.035),
+    box(0.09, 1.24, 0.07, -DOOR_U + 0.355, 0.62, 0.035),
+    box(0.9, 0.12, 0.09, -DOOR_U, 1.3, 0.045),
+    box(0.82, 0.08, 0.3, -DOOR_U, 0.04, 0.15),
+  ]);
+  // Quoins up the row's end wall (dressed stone, long and short in turn), at the front and the back corners
+  const quoins = (s: number) =>
+    merge(
+      Array.from({ length: 8 }, (_, k) => {
+        const [y, l] = [0.12 + k * 0.27, k % 2 ? 0.2 : 0.34];
+        return [
+          box(l, 0.22, 0.025, s * (h - l / 2), y + 0.11, 0.0125),
+          box(0.025, 0.22, l, s * (h + 0.0125), y + 0.11, -l / 2),
+          box(l, 0.22, 0.025, s * (h - l / 2), y + 0.11, -D - 0.0125),
+          box(0.025, 0.22, l, s * (h + 0.0125), y + 0.11, -D + l / 2),
+        ];
+      }).flat()
+    );
+  // The ridge's tiles (a roll along the ridge, a house's width exactly: its neighbours' meet it end to end)
+  const ridge = new THREE.BoxGeometry(W0, 0.09, 0.09).rotateX(Math.PI / 4).translate(0, E + R + 0.01, -D / 2);
+  ridge.deleteAttribute('uv');
+  // The door's brass: a letterbox and a knocker
+  const brass = merge([box(0.2, 0.045, 0.012, -DOOR_U, 0.6, 0.03), box(0.05, 0.08, 0.02, -DOOR_U, 0.86, 0.032)]);
   const pots = merge([new THREE.CylinderGeometry(0.07, 0.08, 0.25, 6).translate(h, E + R + 0.75, -D / 2 - 0.2), new THREE.CylinderGeometry(0.07, 0.08, 0.25, 6).translate(h, E + R + 0.75, -D / 2 + 0.2)]);
   // A dormer on the front slope, over the door's side
   const dz0 = -1.7;
@@ -170,7 +243,34 @@ const PIECES = (() => {
   const dy = E + R * (-dz1 / (D / 2));
   const dormer = merge([box(1.0, 0.75, dz1 - dz0, -0.35, dy + 0.3, (dz0 + dz1) / 2), box(1.12, 0.08, dz1 - dz0 + 0.12, -0.35, dy + 0.72, (dz0 + dz1) / 2)]);
   const dormerWin = win(-0.35, dy + 0.05, dy + 0.55, dz1 + 0.012, 0.66);
-  return { body, plinth, roof, gableL: gable(1), gableR: gable(-1), bay, bayLid, bayLidEdge, winDown, winUp, frames, door, fan, sills, backSills, gutters, chimney, pots, dormer, dormerWin };
+  /* ---- Phase 3 of docs/townhouse-plan.md: the windows dressed, and what hangs on the front ---- */
+  // (a strip just in front of a window's glass at z, behind its frame: x across, y0 to y1)
+  // (between the glass and the frame: 2 mm off the glass, 4 mm behind the frame, and in from the frame's edges)
+  const pane = (x: number, w: number, y0: number, y1: number, z: number) => box(w - 0.024, y1 - y0 - 0.024, 0.002, x, (y0 + y1) / 2, z + 0.003);
+  const OPEN = [
+    { x: BAY_X, w: 0.72, y0: 0.32, y1: 1.05, z: BO + 0.012 },
+    { x: BAY_X, w: 0.72, y0: 1.45, y1: 2.08, z: BO + 0.012 },
+    { x: -DOOR_U, w: 0.6, y0: 1.45, y1: 2.08, z: 0.012 },
+  ];
+  // Curtains half drawn: a panel at each side of each window
+  const curtains = merge(OPEN.flatMap((o) => [pane(o.x - o.w / 2 + 0.085, 0.17, o.y0, o.y1, o.z), pane(o.x + o.w / 2 - 0.085, 0.17, o.y0, o.y1, o.z)]));
+  // Nets: the ground floor's bay and the window over the door, their lower part
+  const nets = merge([pane(BAY_X, 0.72, 0.32, 0.78, BO + 0.012), pane(-DOOR_U, 0.6, 1.45, 1.8, 0.012)]);
+  // Blinds pulled a third of the way down every window
+  const blinds = merge(OPEN.map((o) => pane(o.x, o.w, o.y1 - (o.y1 - o.y0) * 0.36, o.y1, o.z)));
+  // A window box under the window over the door, its flowers
+  const windowBox = box(0.62, 0.11, 0.13, -DOOR_U, 1.38, 0.09);
+  const flowers = merge([-0.22, -0.08, 0.06, 0.2].map((x, k) => box(0.1, 0.09 + (k % 2) * 0.03, 0.08, -DOOR_U + x, 1.48 + (k % 2) * 0.015, 0.09)));
+  // A hanging basket on a bracket beside the door (the party wall's side), its flowers spilling
+  const basket = merge([box(0.03, 0.03, 0.22, -h + 0.22, 1.24, 0.11), new THREE.SphereGeometry(0.11, 8, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(-h + 0.22, 1.12, 0.2)]);
+  const basketFlowers = new THREE.SphereGeometry(0.12, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(-h + 0.22, 1.12, 0.2);
+  basketFlowers.deleteAttribute('uv');
+  // A satellite dish high on the front by the party wall, on its arm
+  const dish = merge([
+    new THREE.CylinderGeometry(0.15, 0.13, 0.03, 12).rotateX(Math.PI / 2 - 0.5).rotateY(0.35).translate(-h + 0.28, 1.98, 0.16),
+    box(0.03, 0.03, 0.14, -h + 0.28, 1.95, 0.07),
+  ]);
+  return { body, plinth, roof, gableL: gable(1), gableR: gable(-1), bay, bayLid, bayLidEdge, winDown, winUp, frames, door, fan, sills, backSills, gutters, chimney, pots, dormer, dormerWin, plinthCourse, stone, quoinL: quoins(1), quoinR: quoins(-1), ridge, brass, curtains, nets, blinds, windowBox, flowers, basket, basketFlowers, dish };
 })();
 
 /** A house's frame: x along its front (against t: a right-handed frame), z out of its front, stretched to its frontage */
@@ -200,6 +300,12 @@ function drawHouses(b: Batch, list: House[], low: boolean) {
     }
     const all = list.map((h) => frameOf(h));
     b.instances(P.roof, SLATE, all);
+    // (Phase 1's: the courses, the stone, the quoins at a row's ends, the ridge)
+    b.instances(P.plinthCourse, PLINTH_COURSE, all);
+    b.instances(P.stone, SILL, all);
+    b.instances(P.quoinL, SILL, list.filter((h) => h.endL).map((h) => frameOf(h)));
+    b.instances(P.quoinR, SILL, list.filter((h) => h.endR).map((h) => frameOf(h)));
+    b.instances(P.ridge, RIDGE, all);
     b.instances(P.bay, RENDER, all);
     b.instances(P.bayLid, LEAD, all);
     b.instances(P.bayLidEdge, RENDER, all);
@@ -222,6 +328,19 @@ function drawHouses(b: Batch, list: House[], low: boolean) {
     b.instances(P.fan, WIN_LIT, list.filter((h) => h.lit & 8).map((h) => frameOf(h)));
     b.instances(P.fan, WIN_DARK, list.filter((h) => !(h.lit & 8)).map((h) => frameOf(h)));
     b.instances(P.pots, POT, list.filter((h) => h.chimney).map((h) => frameOf(h)));
+    b.instances(P.brass, BRASS, list.map((h) => frameOf(h)));
+    // (Phase 3: each house's windows and front as terracedress.ts has it)
+    const dress = (h: House) => DRESS_OF.get(h.id)!;
+    for (const [k, c] of CURTAIN_MATS.entries()) b.instances(P.curtains, c, list.filter((h) => dress(h).window === 'curtains' && dress(h).curtain === k).map((h) => frameOf(h)));
+    b.instances(P.nets, NETS, list.filter((h) => dress(h).window === 'nets').map((h) => frameOf(h)));
+    b.instances(P.blinds, BLIND, list.filter((h) => dress(h).window === 'blinds').map((h) => frameOf(h)));
+    const boxes = list.filter((h) => dress(h).windowBox).map((h) => frameOf(h));
+    b.instances(P.windowBox, WOOD, boxes);
+    b.instances(P.flowers, FLOWER, boxes);
+    const baskets = list.filter((h) => dress(h).basket).map((h) => frameOf(h));
+    b.instances(P.basket, IRON, baskets);
+    b.instances(P.basketFlowers, FLOWER, baskets);
+    b.instances(P.dish, DISH, list.filter((h) => dress(h).dish).map((h) => frameOf(h)));
   });
 }
 
@@ -249,12 +368,77 @@ export function drawGround(b: Batch, list: House[], low: boolean) {
     // The front yard: paving from the house to its wall
     const f = houseFoot({ ...h, at: [h.at[0] + nx * TERRACE.yard, h.at[1] + nz * TERRACE.yard] }, TERRACE.yard);
     flat(b, f, ON, PAVING);
-    // Its front wall, capped, a gate's gap by the door (near only: a knee-high wall is lost at a distance)
+    const d = DRESS_OF.get(h.id)!;
+    // A point of its front in its own frame (x along its front as drawn, v out of it), stretched to its frontage
+    const sx = h.w / W0;
+    const P = (x: number, v: number): Pt => [h.at[0] + nz * x * sx + nx * v, h.at[1] - nx * x * sx + nz * v];
+    const wallV = TERRACE.yard - 0.4;
+    // Its front yard's floor (Phase 4 of docs/townhouse-plan.md): gravel, a scrap of lawn or a planted border over the
+    // paving, a paved path from the gate to the door in each
+    if (d.floor !== 'paved') {
+      const inner = [P(-W0 / 2 + 0.02, 0.01), P(W0 / 2 - 0.02, 0.01), P(W0 / 2 - 0.02, wallV - 0.08), P(-W0 / 2 + 0.02, wallV - 0.08)];
+      flat(b, inner, ON + 0.002, d.floor === 'gravel' ? YARD_GRAVEL : d.floor === 'lawn' ? YARD : SOIL_BED);
+      flat(b, [P(-DOOR_U - 0.36, 0.01), P(-DOOR_U + 0.36, 0.01), P(-DOOR_U + 0.36, wallV), P(-DOOR_U - 0.36, wallV)], ON + 0.004, PAVING);
+    }
+    // Its front wall, capped, a gate's gap by the door (near only: a knee-high wall is lost at a distance); railings on
+    // some, a clipped hedge behind it on others; brick piers either side of the gate, the gate swung open
     b.detail(() => {
       for (const [a, c] of frontWalls(h)) {
         along(b, a, c, 0.1, 0.15, 0.15 + WALL_H, FRONTS.red);
         // (its coping stones: not on phones)
-        if (!low) along(b, a, c, 0.14, 0.15 + WALL_H, 0.15 + WALL_H + 0.04, CAP);
+        if (low) continue;
+        along(b, a, c, 0.14, 0.15 + WALL_H, 0.15 + WALL_H + 0.04, CAP);
+        const top = 0.15 + WALL_H + 0.04;
+        if (d.front === 'railings') {
+          const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          const n = Math.max(2, Math.round(l / 0.13));
+          for (let k = 1; k < n; k++) {
+            const q: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
+            along(b, [q[0] - (c[0] - a[0]) * 0.006, q[1] - (c[1] - a[1]) * 0.006], [q[0] + (c[0] - a[0]) * 0.006, q[1] + (c[1] - a[1]) * 0.006], 0.025, top, top + 0.34, IRON);
+          }
+          along(b, a, c, 0.04, top + 0.3, top + 0.34, IRON);
+        }
+        if (d.front === 'hedge') {
+          const into = (q: Pt): Pt => [q[0] - nx * 0.2, q[1] - nz * 0.2];
+          along(b, into(a), into(c), 0.24, 0.15, top + 0.22, HEDGE);
+        }
+      }
+      if (low) return;
+      // (the gate's piers, capped; the gate open into the yard, on its hinge by the bay's side)
+      const [g0, g1] = [P(-DOOR_U - GATE_HALF, wallV), P(-DOOR_U + GATE_HALF, wallV)];
+      for (const g of [g0, g1]) {
+        along(b, [g[0] - nz * 0.08 * sx, g[1] + nx * 0.08 * sx], [g[0] + nz * 0.08 * sx, g[1] - nx * 0.08 * sx], 0.17, 0.15, 0.15 + WALL_H + 0.14, FRONTS.red);
+        along(b, [g[0] - nz * 0.1 * sx, g[1] + nx * 0.1 * sx], [g[0] + nz * 0.1 * sx, g[1] - nx * 0.1 * sx], 0.21, 0.15 + WALL_H + 0.14, 0.15 + WALL_H + 0.19, CAP);
+      }
+      const leafEnd: Pt = [g1[0] - nx * 0.62, g1[1] - nz * 0.62];
+      const hinge: Pt = [g1[0] - nz * 0.1 * sx - nx * 0.05, g1[1] + nx * 0.1 * sx - nz * 0.05];
+      for (const y of [0.22, 0.15 + WALL_H + 0.08]) along(b, hinge, leafEnd, 0.025, y, y + 0.035, IRON);
+      for (let k = 0; k <= 4; k++) {
+        const q: Pt = [hinge[0] + (leafEnd[0] - hinge[0]) * (k / 4), hinge[1] + (leafEnd[1] - hinge[1]) * (k / 4)];
+        along(b, [q[0] - nx * 0.012, q[1] - nz * 0.012], [q[0] + nx * 0.012, q[1] + nz * 0.012], 0.025, 0.2, 0.15 + WALL_H + 0.13, IRON);
+      }
+      // What's about out front (Phase 3): a mat at the step, pots by the door, a bike against the wall
+      flat(b, [P(-DOOR_U - 0.22, 0.31), P(-DOOR_U + 0.22, 0.31), P(-DOOR_U + 0.22, 0.47), P(-DOOR_U - 0.22, 0.47)], ON + 0.006, MAT);
+      const potAt = [P(-W0 / 2 + 0.17, 0.17), P(-DOOR_U + 0.43, 0.14)];
+      for (const q of potAt.slice(0, d.pots)) {
+        const pot = new THREE.CylinderGeometry(0.075, 0.055, 0.13, 8).translate(q[0], 0.15 + 0.065, q[1]);
+        pot.deleteAttribute('uv');
+        b.add(pot, POT);
+        const leaf = new THREE.IcosahedronGeometry(0.1, 0).scale(1, 1.2, 1).translate(q[0], 0.15 + 0.22, q[1]);
+        leaf.deleteAttribute('uv');
+        b.add(leaf, SHRUB);
+      }
+      if (d.bike) {
+        // (leaning along the inside of the wall, in front of the bay)
+        const [w0, w1] = [P(0.05, wallV - 0.14), P(0.85, wallV - 0.14)];
+        const dir = -Math.atan2(w1[1] - w0[1], w1[0] - w0[0]);
+        for (const q of [w0, w1]) {
+          const wheel = new THREE.TorusGeometry(0.15, 0.018, 4, 12).rotateY(dir).translate(q[0], 0.15 + 0.16, q[1]);
+          wheel.deleteAttribute('uv');
+          b.add(wheel, TYRE);
+        }
+        along(b, w0, w1, 0.025, 0.15 + 0.28, 0.15 + 0.31, BIKE);
+        along(b, P(0.3, wallV - 0.14), P(0.62, wallV - 0.14), 0.025, 0.15 + 0.43, 0.15 + 0.46, BIKE);
       }
     });
     // The rear yard: grass, to the alley (or the plot's end)
@@ -270,11 +454,49 @@ export function drawGround(b: Batch, list: House[], low: boolean) {
     flat(b, gd.patio, ON + 0.003, PAVING);
     if (low) continue;
     b.detail(() => {
-      // (the back wall coped; the fences built as the bungalows' are: panels, posts, gravel boards, a capping rail:
-      // docs/village-plan.md Phase 2)
-      along(b, gd.back[0], gd.back[1], 0.12, 0.15, 0.15 + GARDEN.wallH, FRONTS.red);
-      along(b, gd.back[0], gd.back[1], 0.17, 0.15 + GARDEN.wallH, 0.15 + GARDEN.wallH + 0.04, CAP);
-      for (const [a, c] of gd.fences) boardFence(b, [a, c], GARDEN.fenceH, false);
+      // (the back wall coped, a gate in it onto the alley; the party lines old brick walls or timber panels, as the
+      // house has it: docs/village-plan.md Phase 2, docs/townhouse-plan.md Phase 2)
+      for (const [a, c] of backRuns(h.id)) {
+        along(b, a, c, 0.12, 0.15, 0.15 + GARDEN.wallH, FRONTS.red);
+        along(b, a, c, 0.17, 0.15 + GARDEN.wallH, 0.15 + GARDEN.wallH + 0.04, CAP);
+      }
+      for (const [a, c] of gd.fences) {
+        if (d.party === 'brick') {
+          along(b, a, c, 0.11, 0.15, 0.15 + GARDEN.fenceH + 0.08, FRONTS.red);
+          along(b, a, c, 0.15, 0.15 + GARDEN.fenceH + 0.08, 0.15 + GARDEN.fenceH + 0.12, CAP);
+        } else boardFence(b, [a, c], GARDEN.fenceH, false);
+      }
+      if (d.gate) {
+        // (open into the yard on its hinge, the end away from the bins)
+        const far = (q: Pt) => (d.bins.length ? Math.hypot(q[0] - d.bins[0][0], q[1] - d.bins[0][1]) : 0);
+        const hinge = far(d.gate[0]) >= far(d.gate[1]) ? d.gate[0] : d.gate[1];
+        sideGate(b, hinge, [hinge[0] + nx * (YARD_DRESS.gate - 0.05), hinge[1] + nz * (YARD_DRESS.gate - 0.05)], GARDEN.wallH - 0.05, low);
+      }
+      // Its bins by the gate, a washing line down the yard with a few things pegged out, a bird feeder
+      d.bins.forEach((q, k) => {
+        const { w, d: dp, h: bh } = YARD_DRESS.bin;
+        const [tx, tz] = [-nz, nx];
+        along(b, [q[0] - tx * w * 0.5, q[1] - tz * w * 0.5], [q[0] + tx * w * 0.5, q[1] + tz * w * 0.5], dp, 0.15, 0.15 + bh, BIN);
+        along(b, [q[0] - tx * w * 0.53, q[1] - tz * w * 0.53], [q[0] + tx * w * 0.53, q[1] + tz * w * 0.53], dp + 0.03, 0.15 + bh, 0.15 + bh + 0.04, LIDS[(k + h.lit) % LIDS.length]);
+      });
+      if (d.line) {
+        const [p0, p1] = d.line;
+        for (const q of [p0, p1]) along(b, [q[0] - 0.02, q[1]], [q[0] + 0.02, q[1]], 0.04, 0.15, 1.3, LINE_POST);
+        along(b, p0, p1, 0.012, 1.24, 1.252, LINE_POST);
+        const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const pegged = Math.max(1, Math.floor(L / 0.3));
+        for (let k = 0; k < pegged; k++) {
+          const f = (k + 0.7) / (pegged + 0.4);
+          const [ca, cc]: Pt[] = [[p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f], [p0[0] + (p1[0] - p0[0]) * (f + 0.18 / L), p0[1] + (p1[1] - p0[1]) * (f + 0.18 / L)]];
+          along(b, ca, cc, 0.01, 1.02 + (k % 2) * 0.06, 1.235, WASHING[(k + h.lit) % WASHING.length]);
+        }
+      }
+      if (d.feeder) {
+        const q = d.feeder;
+        along(b, [q[0] - 0.015, q[1]], [q[0] + 0.015, q[1]], 0.03, 0.15, 1.0, LINE_POST);
+        along(b, [q[0] - 0.09, q[1]], [q[0] + 0.09, q[1]], 0.14, 0.92, 0.95, WOOD);
+        along(b, [q[0] - 0.11, q[1]], [q[0] + 0.11, q[1]], 0.16, 1.05, 1.08, WOOD);
+      }
       if (gd.shed) {
         const s = gd.shed;
         const { d, h: sh } = GARDEN.shed;
@@ -512,6 +734,8 @@ function drawRecBridge(b: Batch) {
 /** The houses in sites of about ten (in the order they were laid: along a street) */
 export const CHUNK = 10;
 export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
+  if (scene) addSolids(YARD_SOLIDS);
   for (let i = 0; i < HOUSES.length; i += CHUNK) {
     const list = HOUSES.slice(i, i + CHUNK);
     site(`village houses ${i}`, rectOf(list.flatMap((h) => plotOf(h)), 1.5), (into) => {
