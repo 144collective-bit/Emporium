@@ -892,3 +892,11 @@ session.)
   old code, and the yards, walls and solids too; the yards' build 1.8 to 0.6 s in Node. Lint, typecheck, `npm test`
   and `test:wide` 2490 of 2490, bootJs 769.7 KB. Merged. Next: the street
   plan's faces (`inside` and `distTo` in streetfaces.ts, `distToStreet()`, about 0.6 s).
+- 2026-12-02, night 11 pass 3 (00:07): the start-up card, the crowd's crossings. A caller profile of the street
+  plan's helpers put about 0.36 s in pedestrians.ts `crossingLinks()` at boot: every corner pair measured every
+  road, and `nearestOn()` asked `pointAt()` every half tile along a street, each walking it from its start.
+  Each road's box (padded past how near counts) is tried before it's measured, and each street keeps its
+  half-tile points (`SAMPLES`). The crossings hashed identical for the walkers' blocks (17, 32 crossings) and a
+  wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. Lint, typecheck, `npm test` and `test:wide` 2491
+  of 2491, bootJs 769.9 KB. Merged. Next: the south's ground (southground.ts,
+  about 0.17 s).
