@@ -342,7 +342,9 @@ export function cxWall(x: number, z: number, y: number, m = 0): boolean {
 /* ---------- The walk camera, inside: complexlifts.ts's (loaded near the complex); nothing till then ---------- */
 
 type CamBox = [number, number, number, number, number, number];
-const CAM: { at: (x: number, z: number, y: number) => CamBox[] } = { at: () => [] };
-export const setCxCamera = (at: typeof CAM.at) => void (CAM.at = at);
+const CAM: { at: (x: number, z: number, y: number) => CamBox[]; top: (x: number, z: number, y: number) => number | null } = { at: () => [], top: () => null };
+export const setCxCamera = (at: typeof CAM.at, top: typeof CAM.top) => void Object.assign(CAM, { at, top });
 /** The walk camera's boxes round someone at x, z, `y` high in the complex (complexlifts.ts `cameraAt()`) */
 export const cxCameraAt = (x: number, z: number, y: number): CamBox[] => (inBounds(x, z) ? CAM.at(x, z, y) : []);
+/** The walk camera's highest there (a sky bridge's low roof: complexlifts.ts `cameraTop()`; null, none) */
+export const cxCamTop = (x: number, z: number, y: number): number | null => (inBounds(x, z) ? CAM.top(x, z, y) : null);

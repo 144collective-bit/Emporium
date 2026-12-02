@@ -19,7 +19,7 @@ import {
   towerY,
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
-import { CX_LIFTS, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
+import { CX_LIFTS, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
 import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 
 const R = 0.25;
@@ -167,6 +167,13 @@ test('the towers\' floors: their glass and cores stop you; the sky bridges walke
       assert.equal(w.stopped, null, `the bridge to the ${br.twin} at ${br.floor + 1}: stopped at ${w.stopped}`);
     }
   }
+  // (the walk camera kept under a bridge's low roof out between the towers; not inside them)
+  const br = BRIDGES[0];
+  const twin = TOWERS.find((q) => q.id === br.twin)!;
+  const yb = towerY(t, br.floor);
+  const top = cameraTop((t.cx + twin.cx) / 2, br.z + 1.1, yb);
+  assert.ok(top !== null && top > yb + 0.85 && top < yb + 1.2, `under the roof (${top})`);
+  assert.equal(cameraTop(t.cx - 3, br.z + 1.1, yb), null);
   // (on the bridge floors only: a floor up, the glass)
   const up = towerY(t, BRIDGES[0].floor + 1);
   assert.ok(walk([t.cx - 3, BRIDGES[0].z + 1.1], [t.cx - 9, BRIDGES[0].z + 1.1], up).stopped);

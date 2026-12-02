@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCameraAt, cxWall } from './complexinside';
+import { cxCamTop, cxCameraAt, cxWall } from './complexinside';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -3148,6 +3148,9 @@ export function createWalk(d: WalkDeps) {
     }
     // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
     if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
+    // (and on the Emporium complex's sky bridges, under their low roofs: complexinside.ts `cxCamTop()`)
+    const bridgeTop = firstPerson ? null : cxCamTop(pos.x, pos.z, pos.y);
+    if (bridgeTop !== null) camera.position.y = Math.min(camera.position.y, bridgeTop);
     view.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     lookAt.copy(camera.position).sub(view);
     camera.lookAt(lookAt);

@@ -6,7 +6,7 @@
  * spot (the plan's table: the floors' names till their games come); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
-import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, type Tower } from './complex';
+import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, setCxCamera, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 
 type TowerId = Tower['id'];
@@ -136,7 +136,8 @@ export function podiumCamera(): CamBox[] {
     for (const sd of [-1, 1]) {
       const [za, zb] = [b.z + sd * (BRIDGE.gap / 2), b.z + sd * (BRIDGE.gap / 2 + BRIDGE.w)].sort((p, q) => p - q);
       const y = S + b.y;
-      out.push([b.x0, za, b.x1, zb, y, y - 0.12], [b.x0, za, b.x1, zb, y + BRIDGE.h + 0.07, y + BRIDGE.h - 0.02]);
+      // (its floor and sides: its roof's too low to keep the camera under, `cameraTop()` keeps it down)
+      out.push([b.x0, za, b.x1, zb, y, y - 0.12]);
       for (const z of [za, zb]) out.push([b.x0, z - 0.04, b.x1, z + 0.04, y + BRIDGE.h, y]);
     }
   return out;
@@ -184,4 +185,17 @@ export function cameraAt(x: number, z: number, y: number): CamBox[] {
   }
   return boxes;
 }
-setCxCamera(cameraAt);
+/**
+ * The walk camera's highest on a sky bridge out between the towers (its roof `BRIDGE.h` over the walkway, under where
+ * the camera rides): a little under the roof; null anywhere else
+ */
+export function cameraTop(x: number, z: number, y: number): number | null {
+  for (const br of BRIDGES) {
+    const fy = S + br.y;
+    if (Math.abs(y - fy) > 0.6 || x < br.x0 || x > br.x1 || Math.abs(Math.abs(z - br.z) - (BRIDGE.gap + BRIDGE.w) / 2) > BRIDGE.w / 2 + 0.3) continue;
+    const inTower = TOWERS.some((t) => (t.id === 'main' || t.id === br.twin) && inShape({ k: 'tb', cx: t.cx, cz: t.cz, th: towerTurn(t, br.floor), b: [-t.half, t.half, -t.half, t.half] }, x, z));
+    if (!inTower) return fy + BRIDGE.h - 0.2;
+  }
+  return null;
+}
+setCxCamera(cameraAt, cameraTop);
