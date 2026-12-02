@@ -900,3 +900,11 @@ session.)
   wider set of 111 blocks; that set 4.2 s to 0.25 s in Node. Lint, typecheck, `npm test` and `test:wide` 2491
   of 2491, bootJs 769.9 KB. Merged. Next: the south's ground (southground.ts,
   about 0.17 s).
+- 2026-12-02, night 11 pass 4 (01:07): the start-up card, the south's ground. About 0.17 s of the street helpers'
+  time was southground.ts testing Lot 9's fence (about 65 points) at every point of the ground near it, inside and
+  distance, often twice a point. The fence's edges are now filed by 2-tile row for the inside test (`inLot9()`) and
+  its distance comes from `nearLine()` (exact within 16, at least 16 beyond, where every use has eased to its full
+  value). `southHeightAt()` and `landAt()` hashed identical over 1,437,354 points round Lot 9 and across the south's
+  ground; 10.1 to 1.9 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491, bootJs
+  770.1 KB. Merged. Next: the terrain (terrain.ts, hills.ts, ground.ts) and the
+  rest of the profile's top.
