@@ -1,0 +1,204 @@
+/*
+ * The Emporium complex's lifts and its floors' names (docs/emporium-plan.md Phase 4; the floors themselves are
+ * complexinside.ts): DOM-free, loaded the first time you come near the complex (index.ts), tested in
+ * tests/complexinside.test.ts. Four lifts in the main tower's core, two in each twin's, one floor picker each
+ * (skylift-ui.ts) listing every floor of its tower by name and its roof; their doors' prompts; each zone's coming-soon
+ * spot (the plan's table: the floors' names till their games come); the walk camera's boxes round you in the complex
+ * (`cameraAt()`). Made-up names only.
+ */
+import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
+import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
+import { setCxHooks } from './complexplan';
+
+type TowerId = Tower['id'];
+const S = 0.15;
+
+/** Each tower's zones' names, in complexinside.ts `ZONE_STARTS`' order (short: the picker's labels) */
+const ZONE_NAMES: Record<TowerId, string[]> = {
+  main: ['The Cabinets', 'Laser tag', 'Bridge lounge', 'The lanes', 'Mini golf', 'Hall of fame', 'Holo gallery', 'Drone hangar', 'Free-run', 'Studio and club', 'Sky lounges', 'Sky deck'],
+  west: ['Pool hall', 'Darts lounge', 'Skill alley', 'Sky bridge', 'Retro museum', 'Skill alley', 'Sky bridge', 'Sky lounges'],
+  east: ['Racing sims', 'Holo theatre', 'Sky bridge', 'Rhythm hall', 'VR rooms', 'Sky bridge', 'Sky lounges'],
+};
+/** The podiums' floors' names */
+const PODIUM_NAMES: Record<string, string> = {
+  'main:p1': 'Grand hall',
+  'main:p2': 'Mezzanine',
+  'main:p3': 'Dome gallery',
+  'west:p2': 'Galleries',
+  'west:p3': 'Upper floor',
+  'east:p2': 'Galleries',
+  'east:p3': 'Upper floor',
+};
+/** A coming-soon spot's name, by its prompt's floor id (index.ts's toast) */
+export const soonName = (id: string) => zoneName(cxFloor(id));
+/** A floor's zone's name: what its coming-soon spot says (null: none there) */
+export function zoneName(f: CxFloor): string | null {
+  if (f.zone !== null) return ZONE_NAMES[f.tower][f.zone];
+  return f.spot ? PODIUM_NAMES[f.id] ?? null : null;
+}
+/** A floor's name in its lift's picker: a tower's floor its number and zone, the podiums' by name, the roofs */
+export function floorName(f: CxFloor): string {
+  if (f.index !== null) return `${f.index + 1} · ${ZONE_NAMES[f.tower][f.zone!]}`;
+  return PODIUM_NAMES[f.id] ?? 'Roof';
+}
+
+export interface CxLift {
+  tower: TowerId;
+  name: string;
+  /** The floors it stops at, lowest first */
+  stops: string[];
+}
+export const CX_LIFTS: CxLift[] = TOWERS.map((t) => ({
+  tower: t.id,
+  name: t.id === 'main' ? 'The Emporium' : t.id === 'west' ? 'West tower' : 'East tower',
+  stops: CX_FLOORS.filter((f) => f.tower === t.id).map((f) => f.id),
+}));
+export const cxLift = (t: TowerId) => CX_LIFTS.find((l) => l.tower === t)!;
+
+/** The lift's stop someone `y` high is at (null: none of its floors) */
+export function cxStopAt(t: TowerId, y: number): string | null {
+  return (
+    cxLift(t).stops.find((id) => {
+      const f = cxFloor(id);
+      return y >= f.y - BAND_DOWN && y < f.y + BAND_UP;
+    }) ?? null
+  );
+}
+
+/** The doors round a floor's core, north, east, south, west: each one's spot in front of it and the way out of it */
+const DOOR_OUT = 0.45;
+const DIRS: { dx: number; dz: number; yaw: number }[] = [
+  { dx: 0, dz: -1, yaw: 0 },
+  { dx: 1, dz: 0, yaw: -Math.PI / 2 },
+  { dx: 0, dz: 1, yaw: Math.PI },
+  { dx: -1, dz: 0, yaw: Math.PI / 2 },
+];
+/** A clear spot `m` round on floor `f` */
+export const clearOn = (f: CxFloor, x: number, z: number, m: number) =>
+  onFloor(f, x, z) && RING.every(([dx, dz]) => onFloor(f, x + dx * m, z + dz * m)) && !CX_RAILS.some((r) => f.y >= r.y0 && f.y < r.y1 && segDist(r.a, r.b, x, z) < m);
+/** A floor's lift doors you can stand at (south first; worked out once a floor) */
+const doorsOf = new Map<string, { x: number; z: number; yaw: number }[]>();
+export function liftDoors(f: CxFloor): { x: number; z: number; yaw: number }[] {
+  let d = doorsOf.get(f.id);
+  if (!d) doorsOf.set(f.id, (d = doorsAround(f)));
+  return d;
+}
+function doorsAround(f: CxFloor): { x: number; z: number; yaw: number }[] {
+  return [2, 1, 3, 0]
+    .map((k) => DIRS[k])
+    .flatMap(({ dx, dz, yaw }) => {
+      const [x, z] = [f.core.cx + dx * (f.core.r + DOOR_OUT), f.core.cz + dz * (f.core.r + DOOR_OUT)];
+      return clearOn(f, x, z, 0.3) ? [{ x, z, yaw }] : [];
+    });
+}
+/** Where a ride to floor `id` lets you out (`y` over the slab, as walk.ts `placeAt()`) */
+export function cxArrival(id: string): { x: number; z: number; y: number; yaw: number } {
+  const f = cxFloor(id);
+  const d = liftDoors(f)[0];
+  return { x: d.x, z: d.z, y: f.y - S, yaw: d.yaw };
+}
+
+/** The prompts on the floors someone `y` high is on the level of: the lifts' doors and the zones' coming-soon spots */
+export function cxPlaces(y: number): { id: string; x: number; z: number; label: string }[] {
+  return levelFloors(y).flatMap((f) => {
+    const zone = zoneName(f);
+    return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : [])];
+  });
+}
+
+/* ---------- The walk camera in the complex ---------- */
+
+type Pt = [number, number];
+type CamBox = [number, number, number, number, number, number];
+/**
+ * What the walk camera bumps into of the podiums, the galleries and the bridges: the podiums' faces over their first
+ * floor (open where the galleries meet them on the second), their upper floors' slabs and roofs (the main one's round
+ * the open hall), the galleries' and the bridges' floors, roofs and sides (world heights)
+ */
+export function podiumCamera(): CamBox[] {
+  const out: CamBox[] = [];
+  const pY = (k: number) => S + PODIUM.plinth + k * PODIUM.floor + 0.012;
+  const top = S + PODIUM_H + 0.12;
+  const galleryAt = (x: number, z: number) => GALLERIES.some((g) => x >= g.x0 - 0.5 && x <= g.x1 + 0.5 && z >= g.z0 && z <= g.z1);
+  for (const rect of [MAIN_PODIUM, PODIUMS.west, PODIUMS.east]) {
+    for (const p of facePieces(rect, PODIUM.r, 0.8)) {
+      const [mx, mz] = midOf(p);
+      out.push([...pieceBox(p, 0.08), top, galleryAt(mx, mz) ? pY(2) - 0.15 : S + P2_H - 0.05]);
+    }
+    const [x0, z0, x1, z1] = rect;
+    const main = rect === MAIN_PODIUM;
+    const bands: [number, number, number, number][] = main ? [[x0, z0, x1, z0 + 3.6], [x0, z1 - 3.6, x1, z1], [x0, z0, x0 + 3.6, z1], [x1 - 3.6, z0, x1, z1]] : [rect];
+    for (const k of main ? [1, 2] : [2]) for (const b of bands) out.push([...b, pY(k), pY(k) - 0.15]);
+    out.push([...rect, top, S + PODIUM_H - 0.04]);
+  }
+  for (const g of GALLERIES) {
+    out.push([g.x0, g.z0, g.x1, g.z1, pY(1), pY(1) - 0.15], [g.x0, g.z0, g.x1, g.z1, top, S + PODIUM_H - 0.04]);
+    for (const z of [g.z0, g.z1]) out.push([g.x0, z - 0.06, g.x1, z + 0.06, top, pY(1)]);
+  }
+  for (const b of BRIDGES)
+    for (const sd of [-1, 1]) {
+      const [za, zb] = [b.z + sd * (BRIDGE.gap / 2), b.z + sd * (BRIDGE.gap / 2 + BRIDGE.w)].sort((p, q) => p - q);
+      const y = S + b.y;
+      // (its floor and sides: its roof's too low to keep the camera under, `cameraTop()` keeps it down)
+      out.push([b.x0, za, b.x1, zb, y, y - 0.12]);
+      for (const z of [za, zb]) out.push([b.x0, z - 0.04, b.x1, z + 0.04, y + BRIDGE.h, y]);
+    }
+  return out;
+}
+const PODIUM_CAMERA = podiumCamera();
+
+/** A turned square's edge in pieces, each piece's box from `y0` to `y1` (skipping where `skip` stands) */
+function edgeBoxes(cx: number, cz: number, th: number, H: number, y0: number, y1: number, skip: Shape[]): CamBox[] {
+  const out: CamBox[] = [];
+  const n = Math.ceil((2 * H) / 0.6);
+  for (let k = 0; k < 4; k++) {
+    for (let j = 0; j < n; j++) {
+      const u0 = -H + (j * 2 * H) / n;
+      const u1 = u0 + (2 * H) / n;
+      const at = (u: number): Pt => (k === 0 ? [u, -H] : k === 1 ? [H, u] : k === 2 ? [u, H] : [-H, u]);
+      const [a, b] = [toWorld(cx, cz, th, ...at(u0)), toWorld(cx, cz, th, ...at(u1))];
+      const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (skip.some((s) => inShape(s, m[0], m[1]))) continue;
+      out.push([Math.min(a[0], b[0]) - 0.04, Math.min(a[1], b[1]) - 0.04, Math.max(a[0], b[0]) + 0.04, Math.max(a[1], b[1]) + 0.04, y1, y0]);
+    }
+  }
+  return out;
+}
+const camCache = new Map<string, CamBox[]>();
+const near: CamBox[] = [];
+/**
+ * The walk camera's boxes round someone at x, z, `y` high in the complex: up a tower, its floor's glass and ceiling;
+ * else the podiums', the galleries' and the bridges' near him
+ */
+export function cameraAt(x: number, z: number, y: number): CamBox[] {
+  const f = y > PODIUM_H ? levelFloors(y).find((q) => q.index !== null && onFloor(q, x, z)) : undefined;
+  if (!f) {
+    near.length = 0;
+    for (const b of PODIUM_CAMERA) if (x > b[0] - 4 && x < b[2] + 4 && z > b[1] - 4 && z < b[3] + 4) near.push(b);
+    return near;
+  }
+  let boxes = camCache.get(f.id);
+  if (!boxes) {
+    const t = TOWERS.find((q) => q.id === f.tower)!;
+    const H = t.half;
+    const top = f.index! + 1 < t.floors ? towerY(t, f.index! + 1) : roofY(t);
+    const reach = H * Math.SQRT2;
+    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12]];
+    camCache.set(f.id, boxes);
+  }
+  return boxes;
+}
+/**
+ * The walk camera's highest on a sky bridge out between the towers (its roof `BRIDGE.h` over the walkway, under where
+ * the camera rides): a little under the roof; null anywhere else
+ */
+export function cameraTop(x: number, z: number, y: number): number | null {
+  for (const br of BRIDGES) {
+    const fy = S + br.y;
+    if (Math.abs(y - fy) > 0.6 || x < br.x0 || x > br.x1 || Math.abs(Math.abs(z - br.z) - (BRIDGE.gap + BRIDGE.w) / 2) > BRIDGE.w / 2 + 0.3) continue;
+    const inTower = TOWERS.some((t) => (t.id === 'main' || t.id === br.twin) && inShape({ k: 'tb', cx: t.cx, cz: t.cz, th: towerTurn(t, br.floor), b: [-t.half, t.half, -t.half, t.half] }, x, z));
+    if (!inTower) return fy + BRIDGE.h - 0.2;
+  }
+  return null;
+}
+setCxHooks({ camera: cameraAt, camTop: cameraTop });

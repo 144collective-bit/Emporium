@@ -42,14 +42,16 @@ export const WORKSHOP_BAY: [number, number] = [PODIUMS.east[2] - 5.2, PODIUMS.ea
 
 /**
  * What's solid of a podium: its body as three boxes round its rounded corners (each corner's curve between the
- * three, a hand's width off it at most), and the planters at its foot (`podiumPlanters()`)
+ * three, a hand's width off it at most) to its first floor's height (the shops; Phase 4 walks the floors above:
+ * complexinside.ts), its core up through them, and the planters at its foot (`podiumPlanters()`)
  */
 export function podiumSolids(): Box[] {
   const out: Box[] = [];
   for (const [x0, z0, x1, z1] of Object.values(PODIUMS)) {
     const r = PODIUM.r;
     const k = r * (1 - Math.SQRT1_2);
-    out.push([x0, z0 + r, x1, z1 - r, PODIUM_H], [x0 + r, z0, x1 - r, z1, PODIUM_H], [x0 + k, z0 + k, x1 - k, z1 - k, PODIUM_H]);
+    out.push([x0, z0 + r, x1, z1 - r, P2_H], [x0 + r, z0, x1 - r, z1, P2_H], [x0 + k, z0 + k, x1 - k, z1 - k, P2_H]);
+    out.push(...coreBoxes((x0 + x1) / 2, (z0 + z1) / 2, 1.5, PODIUM_H + 0.1));
   }
   return [...out, ...podiumPlanters().map(([a, b, c, d]): Box => [a, b, c, d, PLANTER_H])];
 }
@@ -115,8 +117,11 @@ export const HOLO_TOP = towerRoof(TOWERS[0]) + CROWN_H + 11;
 /** The dome over the main podium: a shallow glass cap, `r` round the tower's middle at the podium's roof, `h` high */
 export const DOME = { r: (MAIN_PODIUM[2] - MAIN_PODIUM[0]) / 2 - 0.25, h: 4.2 };
 
-/** The sky bridges: from the main tower to each twin at these floors (the plan's T8 and T16), two walkways each */
-export const BRIDGE_FLOORS = [8, 16];
+/**
+ * The sky bridges: from the main tower to each twin at these floors (0-based: the plan's T8 and T16, the floors tinted
+ * as their lounges; they stood a floor higher till Phase 4 walked them), two walkways each
+ */
+export const BRIDGE_FLOORS = [7, 15];
 export const BRIDGE = { w: 1.4, gap: 0.6, h: 1.2 };
 export const BRIDGES = BRIDGE_FLOORS.flatMap((f) =>
   (['west', 'east'] as const).map((id) => {
@@ -140,23 +145,58 @@ export const GALLERIES = (['west', 'east'] as const).map((id) => {
 /** The Emporium's door: the grand front's middle on the main podium's south face (Phase 3) */
 export const EMPORIUM_DOOR = { x: centre(MAIN_PODIUM)[0], z: MAIN_PODIUM[3] + 0.35 };
 
-/**
- * What's solid of the centre: the main podium as the side ones (three boxes round its corners), each tower as the
- * square its turning plate always covers from the ground to its roof (inside its podium's below the roof), the
- * planters at the main podium's foot. The galleries and the bridges are overhead: the camera's (`complexCamera()`)
- */
-export function centreSolids(): Box[] {
+/** The grand hall's doors (Phase 4): the grand front's three and a side door north, west and east; along the face, `w` wide */
+export const CX_DOORWAYS: { face: 'n' | 's' | 'w' | 'e'; at: number; w: number }[] = [
+  ...[-2.4, 0, 2.4].map((d) => ({ face: 's' as const, at: EMPORIUM_DOOR.x + d, w: 1.4 })),
+  { face: 'n', at: EMPORIUM_DOOR.x, w: 1.3 },
+  { face: 'w', at: centre(MAIN_PODIUM)[1] + 4.5, w: 1.3 },
+  { face: 'e', at: centre(MAIN_PODIUM)[1] + 4.5, w: 1.3 },
+];
+/** A doorway's rectangle across its face, `out` either side of it */
+export function doorwayRect(d: (typeof CX_DOORWAYS)[number], out = 0.4): Rect {
   const [x0, z0, x1, z1] = MAIN_PODIUM;
-  const r = PODIUM.r;
-  const k = r * (1 - Math.SQRT1_2);
-  const out: Box[] = [[x0, z0 + r, x1, z1 - r, PODIUM_H], [x0 + r, z0, x1 - r, z1, PODIUM_H], [x0 + k, z0 + k, x1 - k, z1 - k, PODIUM_H]];
-  for (const t of TOWERS) out.push([t.cx - t.half, t.cz - t.half, t.cx + t.half, t.cz + t.half, towerRoof(t) + 0.3]);
+  const h = d.w / 2;
+  if (d.face === 's') return [d.at - h, z1 - out, d.at + h, z1 + out];
+  if (d.face === 'n') return [d.at - h, z0 - out, d.at + h, z0 + out];
+  return d.face === 'w' ? [x0 - out, d.at - h, x0 + out, d.at + h] : [x1 - out, d.at - h, x1 + out, d.at + h];
+}
+const inRect = ([x0, z0, x1, z1]: Rect, x: number, z: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+
+type Pt = [number, number];
+/** A podium's face round its rounded corners as short pieces (each at most `step`), clockwise from its north side */
+export function facePieces([x0, z0, x1, z1]: Rect, r: number, step = 0.5): [Pt, Pt][] {
+  const pts: Pt[] = [];
+  const corners: [number, number, number][] = [[x1 - r, z0 + r, -Math.PI / 2], [x1 - r, z1 - r, 0], [x0 + r, z1 - r, Math.PI / 2], [x0 + r, z0 + r, Math.PI]];
+  for (const [cx, cz, a0] of corners) for (let k = 0; k <= 6; k++) pts.push([cx + Math.cos(a0 + (k * Math.PI) / 12) * r, cz + Math.sin(a0 + (k * Math.PI) / 12) * r]);
+  const out: [Pt, Pt][] = [];
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let k = 0; k < n; k++) out.push([[a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]]);
+  });
   return out;
 }
-/** The overhead parts to the camera (boxes with a bottom): the galleries and the sky bridges */
-export function complexCamera(): [number, number, number, number, number, number][] {
-  return [
-    ...GALLERIES.map((g): [number, number, number, number, number, number] => [g.x0, g.z0, g.x1, g.z1, PODIUM_H, g.y0 + 0.15]),
-    ...BRIDGES.map((b): [number, number, number, number, number, number] => [b.x0, b.z - BRIDGE.w - BRIDGE.gap / 2, b.x1, b.z + BRIDGE.w + BRIDGE.gap / 2, b.y + BRIDGE.h, b.y - 0.1]),
-  ];
+export const pieceBox = ([a, b]: [Pt, Pt], d: number): Rect => [Math.min(a[0], b[0]) - d, Math.min(a[1], b[1]) - d, Math.max(a[0], b[0]) + d, Math.max(a[1], b[1]) + d];
+export const midOf = ([a, b]: [Pt, Pt]): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+/** The podiums' first floor's height over the slab: their solids stop there, the floors above walked (complexinside.ts) */
+export const P2_H = PODIUM.plinth + PODIUM.floor;
+/** A round core as three boxes (a square and a cross), inside its circle */
+const coreBoxes = (cx: number, cz: number, r: number, h: number): Box[] =>
+  [[0.92, 0.38], [0.38, 0.92], [0.69, 0.69]].map(([a, b]): Box => [cx - a * r, cz - b * r, cx + a * r, cz + b * r, h]);
+
+/**
+ * What's solid of the centre (Phase 4: the grand hall walked): the main podium's walls round its face to its first
+ * floor's height, open at its doorways (the floors above keep you in themselves: complexinside.ts `cxWall()`); the
+ * main tower's core up through the hall; the planters at its foot. The towers stand on the podiums' roofs, walked on
+ * every floor (complexinside.ts); the galleries and the bridges are walked through
+ */
+export function centreSolids(): Box[] {
+  const out: Box[] = [];
+  for (const p of facePieces(MAIN_PODIUM, PODIUM.r)) {
+    const [mx, mz] = midOf(p);
+    if (CX_DOORWAYS.some((d) => inRect(doorwayRect(d), mx, mz))) continue;
+    out.push([...pieceBox(p, 0.08), P2_H]);
+  }
+  const main = TOWERS[0];
+  return [...out, ...coreBoxes(main.cx, main.cz, main.half * 0.24, PODIUM_H + 0.1)];
 }

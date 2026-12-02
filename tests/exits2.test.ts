@@ -248,3 +248,28 @@ test("what still stands in the new ramps' way, by name: the old ramps' piers (Ph
     "two fringe pieces by the inside ramps",
   );
 });
+
+test("Exits 3a: the three-lane deck's cross-section, and what a deck that wide would reach above its underside", async () => {
+  const { DECK3 } = await import('../src/scripts/city3d/exits2');
+  const { HIGHWAY_HALF } = await import('../src/scripts/city3d/highway');
+  const { LANE } = await import('../src/scripts/city3d/layout');
+  const { CLEARANCE, DECK_HALF } = await import('../src/scripts/city3d/viaduct');
+  assert.equal(DECK3.lanes, 3);
+  assert.ok(Math.abs(DECK3.roadHalf - (HIGHWAY_HALF + LANE)) < 1e-9, 'a lane more each way than today');
+  assert.ok(Math.abs(DECK3.half - EX2.deckHalf) < 1e-9, "the half width the interchanges' ramps are laid beside");
+  assert.ok(Math.abs(DECK3.laneMids[2] - EX2.thirdLane) < 1e-9, 'the third lane where the interchanges put it');
+  // What stands between today's deck edge and the wider one's (and its parapet's 0.3), taller than the clear height
+  // under it: the deck would run through it. The old ramps' piers follow the deck out (placed from its edge).
+  const band = (pts: [number, number][]) => {
+    const o = Math.min(...pts.map(([x, z]) => Math.abs(ringS(x, z).o)));
+    return o >= DECK_HALF - 0.05 && o < DECK3.half + 0.3;
+  };
+  const corners = (b: readonly number[]): [number, number][] => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]];
+  const ramp = new Set(RAMP_PIER_SOLIDS.map((b) => rect(b).join(',')));
+  const metro = new Set(METRO_SOLIDS.map((b) => rect(b).join(',')));
+  const hit = SOLIDS.filter((b) => b[4] > CLEARANCE && !ramp.has(rect(b).join(',')) && band(corners(b)));
+  assert.ok(hit.every((b) => metro.has(rect(b).join(','))), 'only the metro stands in the wider deck\'s way');
+  // The metro's pillars by the deck where its lines cross the ring: to be moved before the wider deck is drawn
+  const pillars = PILLARS.filter((p) => band([p.at])).map((p) => `${p.track} ${Math.round(ringS(p.at[0], p.at[1]).s)}`);
+  assert.deepEqual(pillars.sort(), ['branch 660', 'branch 664', 'main 1390', 'main 1390', 'main 34', 'main 34']);
+});

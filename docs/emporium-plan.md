@@ -344,10 +344,31 @@ site plan) and `section.webp` (the three towers in section).
      gallery, the glass galleries over the closed streets into the side podiums' upper floors; the lifts in each
      tower's core; the Emporium's and the shops' prompts where they are); the lifts reach **every floor and each
      tower's roof** round its crown, railed.
+   - *Built, signed off by the owner (2026-12-02):* **the rules** complexplan.ts (DOM-free, in the boot: the stairs
+     `CX_FLIGHTS` the drawing cuts the floors over, the levels, the reach, and the hooks walk.ts and groundheight.ts ask),
+     complexinside.ts (loaded near the complex, the owner's call to keep the boot's budget: what you stand on and what
+     stops you, `CX_FLOORS`, `cxFloorAt()` the ground's `complex` layer, `cxWall()`) and complexlifts.ts (loaded with it:
+     the zones' and floors' names, `CX_LIFTS`, `cxPlaces()` the prompts, `cxArrival()`, the walk camera's boxes); index.ts
+     loads them `LOAD_PAD` out from the complex; **the drawing**: towers.ts and podiums.ts (the doorways and the galleries'
+     ends open in the glass, the floors cut over the stairs, the glass open where the bridges meet it, the main core
+     down through the hall) and complexinside3d.ts (its own chunk, loaded the first time the camera comes near, shown
+     within 48: the stairs, the rails, the core's bridges, the lift doors, the doorways' frames, the roofs' rails and
+     lift houses, each floor's neon edge and its game's spot). The grand hall's walls are solids to its first floor
+     (complex.ts `centreSolids()`, open at `CX_DOORWAYS`); the side podiums solid to theirs, their cores up through.
+     **The sky bridges moved down a floor** to T8 and T16 (`BRIDGE_FLOORS` 7 and 15, 0-based: they stood a floor over
+     the lounges tinted for them). The Emporium closed in the live settings shuts the doorways (`setComplexOpen()`) and
+     the lifts. Tests: `tests/complexinside.test.ts`; the smoke test's `emporium` scene walks in, rides up and to the
+     roof. Shots: `docs/emporium-shots/phase-4.webp`.
 5. **The grand hall and the arcade card:** the hall's and the mezzanine's furnishings. The cabinet frame (walk up,
    press F, play, scores, the card, rewards) and the first two cabinets.
+   - The owner's answers (2026-12-02): **all four cabinets** in this phase (Pulse Breaker, Neon Runner, Sky Stack,
+     Trench Dash: Phase 7 keeps the daily challenge and the hall of fame); playing one, **the camera eases onto its
+     screen, then the game fills the screen** in the cabinet's pixel style, with a close button and touch controls;
+     **a full arcade** in the grand hall (rows of cabinets, the four playable lit and the rest saying coming soon, a
+     snack bar, a giant hi-score wall of made-up names, neon floor strips, benches; the mezzanine's lounges and seats
+     looking down); **XP only for now** (scores and XP; Dorras come with the daily challenge, Phase 7).
 6. **The floor games:** the claw machine, air hockey, the dance floor.
-7. **The Cabinets:** the other two cabinet games, the daily challenge, the hall of fame.
+7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**

@@ -321,7 +321,8 @@ await scene('homestairs', '-229,387.2,0,1.3', async (t) => {
   await t.until('him on the landing', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 1.3, null, 60000);
   await t.go('w', 2.4, 'walked down the second flight');
   await t.go('d', 0.95, 'across the half landing');
-  await t.go('s', 2.6, 'and down the first flight');
+  // (the room stops him about 2.7 on: the next check's his being down in it)
+  await t.go('s', 2.3, 'and down the first flight');
   await t.until('him down in the room', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? '') && Number(document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/)?.[2] ?? 0) > 386.6, null, 60000);
   await t.step(`down in the room, at ${(await t.where()).join(', ')}`);
 });
@@ -701,6 +702,25 @@ await scene('sky', '-50.15,370.6,2.926', async (t) => {
   await t.click('[data-lift-to="0"]');
   await t.until('back on the ground', () => !/ · up /.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 120000);
   await t.step('back on the ground');
+});
+// The Emporium complex walked (complexinside.ts, docs/emporium-plan.md Phase 4): in through the grand front's middle
+// door to the grand hall and on to the core's south lift door, the main tower's lift up to its thirteenth floor, a walk there, the lift to its roof
+await scene('emporium', '30,40.6,0', async (t) => {
+  await t.go('w', 2.5, 'in through the grand front');
+  await t.toward('w', 'Lift', 'across the grand hall to the core');
+  await t.prompt('Lift');
+  await t.until('the lift card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="13"]'));
+  await t.step('the lift card opened');
+  await t.click('[data-lift-to="13"]');
+  await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
+  await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
+  await t.go('w', 1.5, 'walked out across the floor');
+  await t.toward('s', 'Lift', 'back to the lift');
+  await t.prompt('Lift');
+  await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
+  await t.page.evaluate(() => [...document.querySelectorAll('[data-metro] [data-lift-to]')].at(-1).click());
+  await t.until('up on the roof', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 55, null, 120000);
+  await t.step(`up on the roof (${(await t.page.evaluate(upNow)).toFixed(1)})`);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');
