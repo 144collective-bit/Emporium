@@ -2434,7 +2434,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
     // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
     // (the arcade's game, open over the city: every frame, reduced motion or not, it's the game: arcade-ui.ts)
-    if (arcadeUI?.active) arcadeUI.frame(env.dt);
+    if (arcadeUI?.active) arcadeUI.frame();
     if (!reduced) for (const f of ticks) f(env);
     else if (stillTicks.due(env) || frames === 0) {
       for (const f of ticks) f(env);

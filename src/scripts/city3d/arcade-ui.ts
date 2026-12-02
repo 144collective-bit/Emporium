@@ -158,8 +158,12 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     return true;
   }
 
-  /** The city's frame: the game stepped at its fixed step, drawn */
-  function frame(dt: number) {
+  /** The city's frame: the game stepped at its fixed step, drawn (on its own clock: a still city's holds at 0) */
+  let last = 0;
+  function frame() {
+    const now = performance.now();
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
     if (!game || !state || (phase !== 'play' && phase !== 'over' && phase !== 'ready')) return;
     clock += dt;
     if (phase === 'play') {
