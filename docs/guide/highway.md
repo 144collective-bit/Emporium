@@ -8,7 +8,8 @@ keep it up to date when what it describes changes.
   `tests/exitstd.test.ts`; Phase 2a done: the new interchanges are data in `exits2.ts`, DOM-free, `interchanges()`,
   `layInterchange()` from where the streets cross the ring (`crossingS()`), each carriageway's third lane
   (`thirdLanes`), two-lane ramps, gores, frontage roads with their signals, U-turn lanes and `links` for the
-  movements, tested in `tests/exits2.test.ts`; the north's so far, nothing in the city reads it yet): four
+  movements, tested in `tests/exits2.test.ts`; 2b: all four, each from its streets' crossings on its own side,
+  `SIDE_MID`; nothing in the city reads it yet): four
   interchanges, one a side, with two-lane slip ramps to one-way frontage roads, the deck widened to three lanes each
   way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The fit is drawn by
   `npm run exits-fit` (`docs/exits-shots/`).

@@ -1,8 +1,8 @@
 /*
  * The motorway's new interchanges as data (docs/exits-plan.md Phase 2; the standard they're built to: exitstd.ts).
  * DOM-free, tested in tests/exits2.test.ts. Nothing in the city reads it yet: Phase 4 draws it behind `?exits=new`,
- * Phase 6 routes the traffic through it and Phase 7 turns it on for everyone. 2a: the north interchange and the
- * shape of the data; 2b the other three.
+ * Phase 6 routes the traffic through it and Phase 7 turns it on for everyone. All four interchanges (2a the north
+ * and the shape of the data, 2b the other three).
  *
  * An interchange is laid along the ring (viaduct.ts `s`, `o`) from the streets it serves, where they cross the ring
  * today (`crossingS()`: nothing that exists moves). Each carriageway (clockwise on the inside, `o` negative;
@@ -45,14 +45,19 @@ export const EX2 = {
 /** The middle of a ramp or the frontage road across the ring (both 4.4 wide, beside the deck) */
 export const BESIDE_O = EX2.deckHalf + EX2.gap + rampWidth(2) / 2;
 
-/** Where a street crosses the ring's centre line (`s`), its point nearest it searched along each of its pieces */
-export function crossingS(st: Pick<Street, 'id' | 'pts'>): number {
+/**
+ * Where a street crosses the ring's centre line (`s`), its point nearest it searched along each of its pieces; `near`
+ * (an `s`) for a street that crosses it twice (ns3 on the north and the south): only the crossing within a quarter
+ * of the ring of it
+ */
+export function crossingS(st: Pick<Street, 'id' | 'pts'>, near?: number): number {
   let best = { s: NaN, o: Infinity };
   for (let i = 1; i < st.pts.length; i++) {
     const [a, b] = [st.pts[i - 1], st.pts[i]];
     const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
     for (let k = 0; k <= n; k++) {
       const r = ringS(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n);
+      if (near !== undefined && Math.abs(sGap(near, r.s)) > RING_LEN / 4) continue;
       if (Math.abs(r.o) < Math.abs(best.o)) best = r;
     }
   }
@@ -142,10 +147,10 @@ function alongRing(s0: number, s1: number, o: number): Pt[] {
  * the labels of its two exits (the first street's, the last's, as the ring runs clockwise)
  */
 export function layInterchange(id: string, side: Interchange2['side'], streets: Pick<Street, 'id' | 'pts'>[], labels: [string, string]): Interchange2 {
-  const crossed = streets.map((st) => ({ id: st.id, s: crossingS(st) }));
-  // (in order clockwise from the interchange's middle)
-  const ref = crossed[0].s;
-  crossed.sort((a, b) => sGap(ref, a.s) - sGap(ref, b.s));
+  const mid = SIDE_MID[side];
+  const crossed = streets.map((st) => ({ id: st.id, s: crossingS(st, mid) }));
+  // (in order clockwise round the side)
+  crossed.sort((a, b) => sGap(mid, a.s) - sGap(mid, b.s));
   const [c0, c1] = [crossed[0].s, crossed.at(-1)!.s];
   const at = wrapS(c0 + sGap(c0, c1) / 2);
   const ramps: Ramp[] = [];
@@ -235,6 +240,8 @@ export function layInterchange(id: string, side: Interchange2['side'], streets: 
   };
 }
 
+/** Each side's middle along the ring (north at 0, then a quarter of the way round each) */
+export const SIDE_MID: Record<Interchange2['side'], number> = { north: 0, east: RING_LEN / 4, south: RING_LEN / 2, west: (RING_LEN * 3) / 4 };
 /** The streets each interchange serves (docs/exits-plan.md "The exits, before and after"), clockwise */
 export const INTERCHANGE_STREETS: Record<Interchange2['side'], string[]> = {
   north: ['ns0', 'ns3'],
@@ -243,14 +250,19 @@ export const INTERCHANGE_STREETS: Record<Interchange2['side'], string[]> = {
   west: ['ew4', 'ew3', 'ew2', 'ew1', 'ew0'],
 };
 
-/** The new interchanges, laid from the street plan's streets (2a: the north) */
+/** The new interchanges, laid from the street plan's streets: one a side, two lettered exits each */
 export function interchanges(streets: Pick<Street, 'id' | 'pts'>[]): Interchange2[] {
   const find = (id: string) => {
     const st = streets.find((q) => q.id === id);
     if (!st) throw new Error(`no street ${id}`);
     return st;
   };
-  return [layInterchange('x1', 'north', INTERCHANGE_STREETS.north.map(find), ['1A', '1B'])];
+  return [
+    layInterchange('x1', 'north', INTERCHANGE_STREETS.north.map(find), ['1A', '1B']),
+    layInterchange('x2', 'east', INTERCHANGE_STREETS.east.map(find), ['2A', '2B']),
+    layInterchange('x3', 'south', INTERCHANGE_STREETS.south.map(find), ['3A', '3B']),
+    layInterchange('x4', 'west', INTERCHANGE_STREETS.west.map(find), ['4A', '4B']),
+  ];
 }
 
 /** Every place a movement can get to from `from` through an interchange's links */
