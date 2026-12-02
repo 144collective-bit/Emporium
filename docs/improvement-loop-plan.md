@@ -908,3 +908,11 @@ session.)
   ground; 10.1 to 1.9 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491, bootJs
   770.1 KB. Merged. Next: the terrain (terrain.ts, hills.ts, ground.ts) and the
   rest of the profile's top.
+- 2026-12-02, night 11 pass 5 (02:07): the start-up card, the ground's cover. Of the terrain's three in the profile,
+  terrain.ts `bedAt()` is already filed by cell and hills.ts `swell()` is plain sums with nothing to keep; ground.ts's
+  street verges (about 0.13 s) measured every stretch of a street for each point in its box. Each verge now files its
+  stretches by 8-tile cell when first asked (`fileVerge()`, padded past the verge's wobbled reach: a stretch further
+  off can't give any cover, `influenceAt()` gives none either way). `coverAt()` hashed identical over 982,016 points
+  across the city; 1.34 to 1.13 s over them in Node. Lint, typecheck, `npm test` and `test:wide` 2491 of 2491,
+  bootJs 770.2 KB. Merged. Next: the start-up card's remaining top is three.js's
+  own work and kit.ts / tilebatch.ts (geometry merging): a look at whether it's worth going on, or closing the card.

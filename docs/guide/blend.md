@@ -45,7 +45,9 @@ keep it up to date when what it describes changes.
   - Phase 2 (the ground) is built: `ground.ts` (DOM-free, tested in
     `tests/ground.test.ts`): `coverAt()` / `colourAt()`, the open land's
     mix (rough grass, meadow and dry grass patches, `openMix()`) with each
-    of `INFLUENCES` laid over it (a worn verge along every street, the
+    of `INFLUENCES` laid over it (a worn verge along every street, each
+    street's stretches filed by cell when first asked, `fileVerge()`, so a
+    point measures only those within the verge's wobbled reach; the
     highway's dry verges, each district's ground fading out round it over a
     wobbled reach); world.ts paints it on the ground's vertices
     (`paintGround()`, the grid from `groundStep()`: one quad under a
