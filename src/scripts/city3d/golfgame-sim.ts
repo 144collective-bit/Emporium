@@ -127,6 +127,11 @@ export const ROLL: Record<Surface, number> = {
 export const SLOPE_PULL = 0.55;
 /** The cup: its radius (tiles: generous, an arcade's) and how slow a ball must be over it to drop */
 export const CUP = { r: 0.13, speed: 1.3 };
+/** Spin (the polish's pass 6): a lofted club's first landing on the green or its fringe keeps less of its run, from
+ * none at `from`'s loft to only `hold` of it at `to`'s (the sand wedge's), so a wedge checks up and a long iron runs on */
+export const SPIN = { from: (28 * Math.PI) / 180, to: (56 * Math.PI) / 180, hold: 0.4 };
+/** How much of its run a club's first landing on a green keeps (1: all of it) */
+export const spinHold = (loft: number) => 1 - Math.max(0, Math.min(1, (loft - SPIN.from) / (SPIN.to - SPIN.from))) * (1 - SPIN.hold);
 /** A ball's radius (tiles), over the ground it rests on */
 export const BALL_R = 0.03;
 
@@ -339,6 +344,7 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
       if (k % 6 === 0 && !wet(b.x, b.z)) dry = [b.x, b.z];
       if (b.y <= g + BALL_R) {
         b.y = g + BALL_R;
+        const first = !carry;
         if (!carry) {
           carry = Math.hypot(b.x - from.x, b.z - from.z);
           land = { ...b };
@@ -349,9 +355,11 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
         if (outOfBounds(b.x, b.z)) return done({ at: { ...b }, lie: null, holed: false, penalty: 'out' });
         if (s === 'water') return done({ at: { ...b }, lie: 'water', holed: false, penalty: 'water', drop: dropBy(dry, [from.x, from.z]) });
         const bo = BOUNCE[s ?? 'rough'];
+        // (a lofted club's first landing on the green checks: its spin)
+        const hold = first && (s === 'green' || s === 'fringe') ? spinHold(c.loft) : 1;
         vy = -vy * bo.up;
-        vx *= bo.run;
-        vz *= bo.run;
+        vx *= bo.run * hold;
+        vz *= bo.run * hold;
         if (vy < 1.2) {
           vy = 0;
           air = false;

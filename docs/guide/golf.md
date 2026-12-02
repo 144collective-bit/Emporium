@@ -210,4 +210,8 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   finer. Pass 5 (Phase 5): the challenges and the caddie (golfmodes.ts, DOM-free: `CHALLENGES`, `dayHole()`,
   `DRIVE_HOLE`, `puttSpot()`, `scoreShot()`, `challengeResult()`, `caddieTip()`; tests/golfmodes.test.ts), their pay
   (golfscore.ts `finishChallenge()`, `CHALLENGE_XP`, `CLOSEST_PRIZES`; the save's `golf.modes`), the menu's
-  Challenges and a challenge played (golfgame.ts `challenge`, `startChallenge()`, `showChallengeCard()`, `caddie()`).
+  Challenges and a challenge played (golfgame.ts `challenge`, `startChallenge()`, `showChallengeCard()`, `caddie()`). Pass 6: spin on the green (golfgame-sim.ts `SPIN`, `spinHold()`), a great
+  shot's replay and the gallery (golfmodes.ts `greatShot()`, `GREAT`; golfgame.ts `REPLAY`, `startReplay()`,
+  `afterShot()`; sound.ts `golfClap`), a full drive's crack and shake (`golfDrive`, `shakeT`), the downswing's swish. The
+  records (golfrecords.ts, DOM-free: `golfBoard()`; the save's `golf.log`, golfscore.ts `logGolf()`;
+  tests/golfrecords.test.ts) on the menu's Records (golfgame.ts `paintRecords()`, `[data-golf-recs]`).
