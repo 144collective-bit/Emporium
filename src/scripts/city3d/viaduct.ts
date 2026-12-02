@@ -137,6 +137,10 @@ export const CLEARANCE = DECK_Y - GIRDER;
 export const PARAPET = 0.6;
 /** The deck's half width: the highway's (the median, two lanes and the hard shoulder each way) and the parapet */
 export const DECK_HALF = HIGHWAY_HALF + 0.3;
+/** The deck's half width once it's widened to three lanes each way (docs/exits-plan.md Phase 3; exits2.ts `DECK3`):
+ * a lane more each way. What stands beside the ring keeps clear of this already (the metro's pillars where its lines
+ * cross, metro.ts `clearFor()`) */
+export const WIDE_DECK_HALF = DECK_HALF + LANE;
 /** The outer lane's centre, each way */
 export const OUTER_LANE = MEDIAN / 2 + LANE * 1.5;
 

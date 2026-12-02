@@ -59,7 +59,7 @@ import { AVENUE_Z, NS_X } from './trenches';
 import type { Box } from './solids';
 import { LINK_LIFT, LINK_Z } from './mall';
 import { BUILT, baked } from './baked';
-import { DECK_HALF as RING_HALF, DECK_Y as RING_DECK, RAMPS, RAMP_HALF, ringS } from './viaduct';
+import { DECK_Y as RING_DECK, RAMPS, RAMP_HALF, WIDE_DECK_HALF as RING_HALF, ringS } from './viaduct';
 
 export type Pt = [number, number];
 export type TrackId = 'main' | 'branch' | 'crest';
@@ -431,8 +431,11 @@ function clearFor(p: Pt) {
   // (between the arch's feet its deck hangs from it: nothing stands under it)
   if (Math.abs(p[0] - ARCH.x) < 0.5 && p[1] > ARCH.z1 - 1 && p[1] < ARCH.z0 + 1) return false;
   const wet = p[1] > RIVER[0] - 0.5 && p[1] < RIVER[1] + 0.5;
-  // (clear of the raised highway's ramps too: viaduct.ts)
-  if (Math.abs(ringS(p[0], p[1]).o) < RAMP_LOOK)
+  // (clear of the raised highway's deck as it'll be widened, three lanes each way, docs/exits-plan.md Phase 3: where a
+  // line crosses the ring its pillars stand past it; and of the ramps: viaduct.ts)
+  const ringO = Math.abs(ringS(p[0], p[1]).o);
+  if (ringO < RING_HALF + PILLAR_HALF + 0.3) return false;
+  if (ringO < RAMP_LOOK)
     for (const r of RAMPS)
       for (let i = 1; i < r.pts.length; i++) {
         const [a, b] = [r.pts[i - 1], r.pts[i]];
