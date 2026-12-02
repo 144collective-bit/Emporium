@@ -923,3 +923,13 @@ session.)
   south's ground hashed identical; the lift 1.43 to 0.87 s over them in Node. Lint, typecheck, `npm test` and
   `test:wide` 2491 of 2491, bootJs 770.2 KB. Merged. Next: what's left at the top is
   three.js's own work; the card is near its end (the owner's call: go on with tilebatch.ts, or close it).
+- 2026-12-02, the owner's call on the start-up card: (a), close it and go on to Exits 2. Closed: #331-#335 and
+  #346-#351, every one with the same output, the boot about 9.0 to 8.1 s on the headless phone run.
+- 2026-12-02 (by day, the owner's call): Exits 2a, the north interchange as data. `exits2.ts` (DOM-free) lays it
+  from where ns0 and ns3 cross the ring today: per carriageway a deceleration lane (55 and its 15 taper), a two-lane
+  off-ramp 4.4 across down 80 at 4.75%, a one-way frontage road past both streets with a signal before each, an
+  on-ramp back up and an acceleration lane (80 and 25); the gores, U-turn lanes under the deck, and the movements as
+  links. Its four ramps meet every rule of the standard and clear every street; every movement works; what's in the
+  way is listed by name in its test (the old ramps' piers for Phase 7; the metro, the gardens' hedge and one new
+  find, a fringe piece, for Phase 5). Lint, typecheck, `npm test` and `test:wide` 2500 of 2500, bootJs 770.0 KB
+  (exits2.ts isn't in the boot). Merged. Next: 2b, the east, south and west interchanges.

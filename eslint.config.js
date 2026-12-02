@@ -21,6 +21,7 @@ const DOM_FREE = [
   'src/scripts/city3d/kartvenue2.ts',
   'src/scripts/city3d/kartcircuit2.ts',
   'src/scripts/city3d/exitstd.ts',
+  'src/scripts/city3d/exits2.ts',
   'src/scripts/city3d/clock.ts',
   'src/scripts/city3d/stadiumroad.ts',
   'src/scripts/city3d/settings.ts',
