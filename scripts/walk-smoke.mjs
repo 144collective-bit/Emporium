@@ -722,6 +722,23 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.until('up on the roof', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 55, null, 120000);
   await t.step(`up on the roof (${(await t.page.evaluate(upNow)).toFixed(1)})`);
 });
+// The Emporium's arcade (arcade-ui.ts, docs/emporium-plan.md Phase 5): at Pulse Breaker's cabinet in the grand hall, F,
+// the camera onto its screen and the game over the city, Start, a few seconds' play, Esc back to the hall
+await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
+  await t.prompt('Pulse Breaker');
+  await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step('the cabinet opened');
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowRight');
+  await t.page.keyboard.press('Space');
+  await t.page.waitForTimeout(3000);
+  await t.page.keyboard.up('ArrowRight');
+  await t.until('playing', () => document.querySelector('[data-arcade-ready]')?.hasAttribute('hidden') === true, null, 30000);
+  await t.step(`playing (score ${await t.page.evaluate(() => document.querySelector('[data-arcade-score]')?.textContent)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back in the hall', () => !document.querySelector('.arcade:not([hidden])') && document.body.classList.contains('is-walking'), null, 30000);
+  await t.step('back in the hall');
+});
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');
   await t.until('up the stair', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 2, null, 60000);

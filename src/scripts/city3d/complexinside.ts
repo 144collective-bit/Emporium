@@ -19,6 +19,7 @@
  * - **The lifts**, their doors' prompts and the zones' coming-soon spots: complexlifts.ts (loaded near the complex).
  */
 import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerTurn, type Tower } from './complex';
+import { hallBlocks } from './arcadehall';
 import { ATRIUM_R, CX_FLIGHTS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
 export { ATRIUM_R, CX_FLIGHTS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
@@ -98,7 +99,7 @@ function buildFloors(): CxFloor[] {
   const core = (c: { cx: number; cz: number; r: number }): Shape => ({ k: 'c', ...c, r: c.r + 0.02 });
   // The main podium: the grand hall (its walls are solids; its doorways stood in), the mezzanine with the galleries
   // and the side podiums' upper floors on its level, the dome gallery
-  out.push({ id: 'main:p1', tower: 'main', zone: null, y: podY(0), areas: [{ k: 'rr', rect: MAIN_PODIUM, r: PODIUM.r }, ...CX_DOORWAYS.map((d): Shape => ({ k: 'rr', rect: doorwayRect(d), r: 0 }))], over: [], stairs: [], holes: [], solid: [core(mainCore)], core: mainCore, spot: [MX + 3.6, MZ + 3.4], turn: 0, index: null });
+  out.push({ id: 'main:p1', tower: 'main', zone: null, y: podY(0), areas: [{ k: 'rr', rect: MAIN_PODIUM, r: PODIUM.r }, ...CX_DOORWAYS.map((d): Shape => ({ k: 'rr', rect: doorwayRect(d), r: 0 }))], over: [], stairs: [], holes: [], solid: [core(mainCore)], core: mainCore, spot: null, turn: 0, index: null });
   out.push({ id: 'main:p2', tower: 'main', zone: null, y: podY(1), areas: [rrIn(MAIN_PODIUM), ...GALLERY_FLOORS.map((rect): Shape => ({ k: 'rr', rect, r: 0 }))], over: [coreBridge], stairs: [], holes: [atrium], solid: [core(mainCore)], core: mainCore, spot: [MX + 4.4, MZ + 7.2], turn: 0, index: null });
   out.push({ id: 'main:p3', tower: 'main', zone: null, y: podY(2), areas: [rrIn(MAIN_PODIUM)], over: [coreBridge], stairs: [], holes: [atrium], solid: [core(mainCore)], core: mainCore, spot: [MX + 4.4, MZ + 7.2], turn: 0, index: null });
   for (const id of ['west', 'east'] as const) {
@@ -219,6 +220,8 @@ function buildRails(): CxRail[] {
   return out;
 }
 export const CX_RAILS: CxRail[] = buildRails();
+/** What stands on the floors (arcadehall.ts `hallBlocks()`) */
+const BLOCKS = hallBlocks();
 const SHUT: CxRail[] = CX_DOORWAYS.map((d) => {
   const [x0, z0, x1, z1] = doorwayRect(d, 0);
   return { a: [x0, z0] as Pt, b: [x1, z1] as Pt, y0: -1, y1: podY(0) + BAND_UP };
@@ -240,7 +243,10 @@ export function cxWall(x: number, z: number, y: number, m = 0): boolean {
   if (!inBounds(x, z)) return false;
   for (const r of CX_RAILS) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
   if (!complexOpen()) for (const r of SHUT) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
-  const fs = levelFloors(y).filter((f) => f.id !== 'main:p1');
+  const lv = levelFloors(y);
+  // (what stands on the floor: the arcade's cabinets, its snack bar and benches, the mezzanine's lounges: arcadehall.ts)
+  for (const b of BLOCKS) if (x > b.rect[0] - m && x < b.rect[2] + m && z > b.rect[1] - m && z < b.rect[3] + m && lv.some((f) => f.id === b.floor)) return true;
+  const fs = lv.filter((f) => f.id !== 'main:p1');
   if (!fs.some((f) => walkable(f, x, z))) {
     // (on none: outside, or stepping off one: off if he was near enough to have been on it)
     return fs.some((f) => RING.some(([dx, dz]) => walkable(f, x - dx * m * 2, z - dz * m * 2)));

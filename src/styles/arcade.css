@@ -1,0 +1,253 @@
+/* ---------- The Emporium's arcade (arcade-ui.ts; docs/emporium-plan.md Phase 5) ----------
+   A cabinet's game full screen in the arcade kit (.mk): its name and the score and best along the top, the screen in a
+   bezel lit in the game's two colours (--arcade-a, --arcade-b), the field scaled up crisp (pixelated), the ready and
+   game-over cards over it, on a touch screen ◀ ▶ ▲ and the button under it. Walk mode's own buttons hide while it's
+   open (.city.is-arcade). Nothing moves on it but the game. */
+
+.city.is-arcade .walk-stick,
+.city.is-arcade .walk-look,
+.city.is-arcade .walk-prompt,
+.city.is-arcade .walk-run,
+.city.is-arcade .walk-crouch,
+.city.is-arcade .walk-jump,
+.city.is-arcade .walk-fire,
+.city.is-arcade .walk-aim,
+.city.is-arcade .walk-reload,
+.city.is-arcade .walk-swap,
+.city.is-arcade .walk-crosshair,
+.city.is-arcade .combat-hud,
+.city.is-arcade .combat-cross,
+.city.is-arcade .city-pins,
+.city.is-arcade .mission-tracker,
+.city.is-arcade .city-guide,
+.city.is-arcade .hotbar,
+.city.is-arcade .fight-btn.tc,
+.city.is-arcade .walk-view {
+  display: none;
+}
+
+/* The whole screen under the header, centred (not the kit's side panel) */
+.mk.arcade {
+  inset: calc(var(--head-h) + 10px) 10px 10px;
+  width: auto;
+  align-items: stretch;
+  animation: arcade-in 0.22s var(--m-ease);
+}
+@keyframes arcade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.arcade-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 8px 16px;
+}
+.arcade-name {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--arcade-a, var(--m-coin));
+  text-shadow: 2px 2px 0 var(--m-cab);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arcade-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  color: var(--m-dim);
+}
+.arcade-scores b {
+  color: var(--m-text);
+}
+.arcade-x {
+  position: relative;
+  flex: none;
+}
+/* The bezel: the game's colours round the screen, the field as large as fits */
+.arcade-bezel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  margin: 0 12px 12px;
+  padding: 10px;
+  background: linear-gradient(135deg, var(--arcade-a, #00eaff), var(--arcade-b, #ff3ea5));
+  clip-path: var(--notch-3);
+}
+.arcade-bezel::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: #07060f;
+  clip-path: var(--notch-3);
+}
+.arcade-screen {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  aspect-ratio: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  outline: none;
+}
+/* The ready and game-over cards, over the screen's middle */
+.arcade-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(320px, calc(100% - 32px));
+  padding: 16px 18px;
+  background: rgb(12 13 16 / 0.92);
+  border: 2px solid var(--arcade-a, var(--m-edge));
+  clip-path: var(--notch-3);
+  text-align: center;
+}
+.arcade-card[hidden] {
+  display: none;
+}
+.arcade-card > b {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  color: var(--arcade-a, var(--m-coin));
+}
+.arcade-card p {
+  margin: 0;
+}
+.arcade-controls {
+  color: var(--m-dim);
+  font-size: 13px;
+}
+.arcade-final {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-pixel);
+}
+.arcade-final b {
+  font-size: 26px;
+  color: var(--m-text);
+}
+.arcade-new {
+  font-family: var(--font-pixel);
+  color: var(--m-coin);
+}
+.arcade-new[hidden] {
+  display: none;
+}
+.arcade-xp {
+  color: var(--m-go);
+  font-size: 13px;
+}
+.arcade-btns {
+  display: flex;
+  gap: 10px;
+}
+/* Touch: ◀ ▶ ▲ on the left, the button on the right; only on a touch screen */
+.arcade-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .arcade-touch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px 14px;
+  }
+}
+.arcade-tb {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  color: var(--m-text);
+  background: var(--m-bezel);
+  border: 2px solid var(--m-edge);
+  clip-path: var(--notch-3);
+  touch-action: none;
+}
+.arcade-tb svg {
+  width: 26px;
+  height: 26px;
+}
+.arcade-tb.is-on {
+  background: var(--m-edge);
+}
+.arcade-fire {
+  width: 76px;
+  height: 76px;
+  margin-left: auto;
+  border-radius: 50%;
+  clip-path: none;
+  background: radial-gradient(circle at 40% 35%, var(--arcade-b, #ff3ea5), color-mix(in srgb, var(--arcade-b, #ff3ea5) 55%, black));
+  border-color: var(--m-cab);
+}
+.arcade-fire.is-on {
+  filter: brightness(0.8);
+}
+/* Small screens and phones on their side: a slimmer head, the touch row tighter */
+@media (max-width: 480px), (max-height: 480px) {
+  .arcade-name {
+    font-size: 17px;
+  }
+  .arcade-scores {
+    font-size: 13px;
+  }
+  .arcade-bezel {
+    margin: 0 8px 8px;
+    padding: 6px;
+  }
+  .arcade-tb {
+    width: 48px;
+    height: 48px;
+  }
+  .arcade-fire {
+    width: 62px;
+    height: 62px;
+  }
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .mk.arcade {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .arcade-head {
+    width: 100%;
+    padding: 4px 8px 4px 12px;
+  }
+  .arcade-bezel {
+    order: 2;
+    flex: 1 1 0;
+    height: calc(100% - 44px);
+  }
+  .arcade-touch {
+    order: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 6px 8px;
+  }
+  .arcade-touch .arcade-fire {
+    margin: auto 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk.arcade {
+    animation: none;
+  }
+}

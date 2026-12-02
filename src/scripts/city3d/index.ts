@@ -1303,6 +1303,27 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (!cxLifts) void loadCxLifts();
     return cxLifts?.cxPlaces(walk.position.y) ?? [];
   };
+  // The Emporium's arcade (arcade-ui.ts, docs/emporium-plan.md Phase 5): a cabinet's prompt in the grand hall opens it,
+  // the camera onto its screen, then its game over the city (drawn seldom behind it), run on the city's frame
+  let arcadeUI: import('./arcade-ui').ArcadeUI | null = null;
+  const loadArcade = lazy(
+    () =>
+      import('./arcade-ui').then(({ createArcadeUI }) =>
+      (arcadeUI = createArcadeUI(root, {
+        ...game,
+        frameAt: (view) => walk.frameAt(view),
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          skyLiftUI?.close();
+        },
+        closed: () => {},
+        reduced,
+      }))
+    ),
+    'the arcade'
+  );
   // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
   const syncComplex = () => setComplexOpen(live.place('emporium').open);
   syncComplex();
@@ -1436,6 +1457,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
       if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
+      // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
+      if (id.startsWith('arcade:')) {
+        const gate = live.place('emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
+        return void loadArcade().then((ui) => ui.open(id.slice('arcade:'.length) as 'breaker' | 'runner' | 'stack' | 'dash'));
+      }
       if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.soonName(id.slice('cx-soon:'.length)) ?? 'The Emporium'} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
       if (id.startsWith('station-lift:')) return void loadSkyLift().then((ui) => ui.openStation());
@@ -2384,7 +2411,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Building as you go (growth plan Phase 3): a few milliseconds a frame, nearest what the City view looks at
     // (round Degen while walking). The start menu covers the city completely: behind it the city is drawn only
     // once a second (its shaders made ready as it fills) and the frame's time goes on building instead
-    const covered = startUp();
+    const covered = startUp() || !!arcadeUI?.active;
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
@@ -2406,6 +2433,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     part('lods');
     // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
     // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
+    // (the arcade's game, open over the city: every frame, reduced motion or not, it's the game: arcade-ui.ts)
+    if (arcadeUI?.active) arcadeUI.frame(env.dt);
     if (!reduced) for (const f of ticks) f(env);
     else if (stillTicks.due(env) || frames === 0) {
       for (const f of ticks) f(env);

@@ -8,12 +8,14 @@
  * batch, a handful of draw calls.
  */
 import * as THREE from 'three';
-import { Batch, PAL, neon, toon } from './kit';
+import { Batch, PAL, canvasTex, lit, neon, toon } from './kit';
 import { complexGlass } from './podiums';
 import { ATRIUM_R, CORE_BRIDGE, CX_FLIGHTS, CX_FLOORS, holeCorners, holed, podY, toWorld, type CxFlight } from './complexinside';
 import { liftDoors } from './complexlifts';
 import { CX_DOORWAYS, PODIUM, TOWERS, doorwayRect } from './complex';
 import { SLAB as S } from './world';
+import { BENCH, BENCHES, CAB, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
+import { CABINETS, RIVALS, cabinet } from './arcade';
 
 type Pt = [number, number];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -148,6 +150,8 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
     }
   }
 
+  arcadeHall(b, low, steel, light);
+
   const inside = new THREE.Group();
   inside.name = 'complex-inside';
   b.build(inside, { cast: false, receive: false });
@@ -159,4 +163,139 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
     at.setFromMatrixPosition(cam.matrixWorld);
     inside.visible = Math.hypot(at.x - MX, at.z - MZ) < reach;
   };
+}
+
+/* ----- The grand hall as the arcade (docs/emporium-plan.md Phase 5; where everything stands is arcadehall.ts) ----- */
+
+/** A box `w` across, `h` high, `d` deep, its foot's middle at local (lx, ly, lz) of a thing at x, z turned `ry` */
+function placed(b: Batch, x: number, y: number, z: number, ry: number, lx: number, ly: number, lz: number, w: number, h: number, d: number, mat: THREE.Material, tilt = 0) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (tilt) g.rotateX(tilt);
+  g.translate(lx, ly + h / 2, lz).rotateY(ry).translate(x, y, z);
+  b.add(g, mat);
+}
+/**
+ * The cabinets (the four playable lit in their games' colours, their screens a still of each from one sheet; the rows'
+ * dark), the snack bar, the benches, the floor's neon strips, the hi-score wall of made-up names (no numbers), the
+ * mezzanine's lounges
+ */
+function arcadeHall(b: Batch, low: boolean, steel: THREE.Material, light: (c: string) => THREE.Material) {
+  const fy = podY(0);
+  const body = toon('#16141f');
+  const dark = toon('#0f1622');
+  const stick = toon('#d9dee8');
+  // One sheet of the four playable screens (an attract still each, no words), and one of the hi-score wall
+  const screens = canvasTex(256, 64, (c) => {
+    CABINETS.forEach((cb, i) => {
+      const x0 = i * 64;
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, '#0b0918');
+      g.addColorStop(1, '#1c1240');
+      c.fillStyle = g;
+      c.fillRect(x0, 0, 64, 64);
+      c.fillStyle = cb.colours[0];
+      // (each a shape of its game: bricks, roofs, a stack, lanes)
+      if (cb.id === 'breaker') for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) (c.fillStyle = r % 2 ? cb.colours[1] : cb.colours[0]), c.fillRect(x0 + 4 + k * 9.5, 8 + r * 6, 8, 4);
+      if (cb.id === 'runner') for (let k = 0; k < 4; k++) c.fillRect(x0 + k * 17, 40 + ((k * 7) % 12), 13, 24);
+      if (cb.id === 'stack') for (let k = 0; k < 6; k++) (c.fillStyle = k % 2 ? cb.colours[1] : cb.colours[0]), c.fillRect(x0 + 18 + (k % 3) * 2, 56 - k * 7, 28 - k * 2, 6);
+      if (cb.id === 'dash') {
+        c.fillStyle = '#14121c';
+        c.fillRect(x0 + 8, 0, 48, 64);
+        c.fillStyle = cb.colours[0];
+        for (let k = 0; k < 4; k++) c.fillRect(x0 + 19 + (k % 3) * 12, 6 + k * 15, 6, 9);
+      }
+      c.fillStyle = cb.colours[1];
+      c.fillRect(x0 + 28, 50, 8, 6);
+    });
+  });
+  const screenMat = lit(new THREE.MeshBasicMaterial({ map: screens }), 0.95, 1.15);
+  const wallTex = canvasTex(512, 256, (c) => {
+    c.fillStyle = '#07060f';
+    c.fillRect(0, 0, 512, 256);
+    CABINETS.forEach((cb, i) => {
+      const x0 = 8 + i * 126;
+      c.fillStyle = cb.colours[0];
+      c.fillRect(x0, 10, 118, 16);
+      c.font = 'bold 15px monospace';
+      c.textBaseline = 'middle';
+      RIVALS.slice(i % 3, (i % 3) + 8).forEach((name, k) => {
+        c.fillStyle = k === 0 ? cb.colours[1] : '#f1efe6';
+        c.fillText(name, x0 + 10, 44 + k * 26);
+        // (a bar a row for its standing: no numbers on a sign)
+        c.fillStyle = cb.colours[0];
+        c.fillRect(x0 + 62, 40 + k * 26, 48 - k * 5, 8);
+      });
+    });
+  });
+  const wallMat = lit(new THREE.MeshBasicMaterial({ map: wallTex }), 0.95, 1.15);
+
+  const cabinetAt = (c: CabinetSpot, play: (typeof CABINETS)[number] | null) => {
+    const { x, z, ry } = c;
+    // (the body; its sloped top over the screen; the control panel jutting out; the marquee lit along its front)
+    placed(b, x, fy, z, ry, 0, 0, 0, CAB.w, CAB.h, CAB.d, body);
+    placed(b, x, fy, z, ry, 0, 0.72, CAB.d / 2 + 0.11, CAB.w - 0.04, 0.06, 0.24, body, -0.25);
+    placed(b, x, fy, z, ry, 0, CAB.h - 0.02, CAB.d / 2 - 0.02, CAB.w - 0.02, 0.012, 0.04, play ? light(play.colours[0]) : steel);
+    if (play) {
+      // (its sides striped in its colours, its stick and buttons, its screen a still of its game)
+      for (const sx of [-1, 1]) for (const [k, col] of play.colours.entries()) placed(b, x, fy, z, ry, sx * (CAB.w / 2 + 0.004), 0.25 + k * 0.32, 0, 0.006, 0.18, CAB.d - 0.1, toon(col));
+      placed(b, x, fy, z, ry, -0.12, 0.79, CAB.d / 2 + 0.12, 0.03, 0.09, 0.03, steel);
+      placed(b, x, fy, z, ry, -0.12, 0.88, CAB.d / 2 + 0.12, 0.05, 0.04, 0.05, toon(play.colours[1]));
+      for (const [k, col] of play.colours.entries()) placed(b, x, fy, z, ry, 0.06 + k * 0.1, 0.78, CAB.d / 2 + 0.1, 0.045, 0.02, 0.045, toon(col));
+      const i = CABINETS.indexOf(play);
+      const g = new THREE.PlaneGeometry(CAB.w - 0.16, 0.36);
+      const uv = g.attributes.uv as THREE.BufferAttribute;
+      for (let v = 0; v < uv.count; v++) uv.setX(v, (i + uv.getX(v)) / 4);
+      g.rotateX(-0.12).translate(0, fy + 1.0, CAB.d / 2 + 0.006).rotateY(ry).translate(x, 0, z);
+      b.add(g, screenMat);
+    } else placed(b, x, fy, z, ry, 0, 0.82, CAB.d / 2 + 0.003, CAB.w - 0.16, 0.36, 0.006, dark);
+  };
+  for (const c of PLAY_CABINETS) cabinetAt(c, cabinet(c.id));
+  for (const c of DRESS_CABINETS) cabinetAt(c, null);
+
+  // The snack bar: its counter (a neon edge along its front), the back counter's panels and a drinks fridge, its stools
+  const counter = toon('#2a2433');
+  const top = toon('#d9dee8');
+  for (const [x0, z0, x1, z1] of SNACK_BAR.counter) {
+    b.add(new THREE.BoxGeometry(x1 - x0, 0.52, z1 - z0).translate((x0 + x1) / 2, fy + 0.26, (z0 + z1) / 2), counter);
+    b.add(new THREE.BoxGeometry(x1 - x0 + 0.06, 0.04, z1 - z0 + 0.06).translate((x0 + x1) / 2, fy + 0.54, (z0 + z1) / 2), top);
+  }
+  {
+    const [x0, z0, x1] = SNACK_BAR.counter[0];
+    b.add(new THREE.BoxGeometry(x1 - x0, 0.02, 0.02).translate((x0 + x1) / 2, fy + 0.46, z0 - 0.012), light(PAL.magenta));
+    const [bx0, bz0, bx1, bz1] = SNACK_BAR.back;
+    b.add(new THREE.BoxGeometry(bx1 - bx0, 0.5, bz1 - bz0).translate((bx0 + bx1) / 2, fy + 0.25, (bz0 + bz1) / 2), counter);
+    // (the menu board over it: panels of colour, no words or prices)
+    ['#ffd36a', '#00eaff', '#ff3ea5', '#7cf4a0'].forEach((col, k) => b.add(new THREE.BoxGeometry(0.5, 0.3, 0.02).translate(bx0 + 0.4 + k * 0.6, fy + 0.95, bz1 - 0.02), light(col)));
+    b.add(new THREE.BoxGeometry(0.5, 0.95, 0.4).translate(bx1 + 0.3, fy + 0.475, bz1 - 0.2), toon('#3a3f58'));
+    b.add(new THREE.BoxGeometry(0.4, 0.75, 0.01).translate(bx1 + 0.3, fy + 0.5, bz1 - 0.405), light('#7fdfff'));
+  }
+  for (const s of SNACK_BAR.stools) {
+    b.add(new THREE.CylinderGeometry(0.03, 0.05, 0.42, 6).translate(s.x, fy + 0.21, s.z), steel);
+    b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.05, low ? 8 : 12).translate(s.x, fy + 0.44, s.z), toon(PAL.magenta));
+  }
+  // Benches
+  for (const bn of BENCHES) {
+    placed(b, bn.x, fy, bn.z, bn.ry, 0, 0.2, 0, BENCH.w, 0.08, BENCH.d, toon('#2f3448'));
+    for (const sx of [-1, 1]) placed(b, bn.x, fy, bn.z, bn.ry, sx * (BENCH.w / 2 - 0.12), 0, 0, 0.06, 0.2, BENCH.d - 0.06, steel);
+  }
+  // The floor's neon strips, a hair over the hall's floor
+  for (const [[x0, z0], [x1, z1]] of FLOOR_STRIPS) {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    b.add(new THREE.BoxGeometry(0.035, 0.008, len).rotateY(Math.atan2(x1 - x0, z1 - z0)).translate((x0 + x1) / 2, fy + 0.006, (z0 + z1) / 2), light(PAL.cyan));
+  }
+  // The hi-score wall high on the core, its frame lit
+  {
+    const w = HISCORE_WALL;
+    const hgt = w.y1 - w.y0;
+    const g = new THREE.PlaneGeometry(w.w, hgt).rotateY(w.ry).translate(w.x, fy + w.y0 + hgt / 2, w.z - 0.02);
+    b.add(g, wallMat);
+    for (const sy of [w.y0 - 0.03, w.y1 + 0.03]) b.add(new THREE.BoxGeometry(w.w + 0.1, 0.04, 0.05).translate(w.x, fy + sy, w.z - 0.03), light(PAL.magenta));
+  }
+  // The mezzanine's lounges: a low sofa with its back to the hall's wall side, a table in front, looking down
+  const py = podY(1);
+  for (const l of LOUNGES) {
+    placed(b, l.x, py, l.z, l.ry, 0, 0, 0, LOUNGE.w, LOUNGE.h, LOUNGE.d, toon('#2f5546'));
+    placed(b, l.x, py, l.z, l.ry, 0, LOUNGE.h, -LOUNGE.d / 2 + 0.08, LOUNGE.w, 0.3, 0.16, toon('#2f5546'));
+    placed(b, l.x, py, l.z, l.ry, 0, 0, LOUNGE.d / 2 + 0.32, 0.7, 0.24, 0.36, toon('#1f2230'));
+  }
 }
