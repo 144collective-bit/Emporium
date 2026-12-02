@@ -112,12 +112,13 @@ async function scene(name, spawn, play, init, device, query = '') {
       }
       await step(`${what} (${dist(from, await where()).toFixed(1)} tiles)`);
     },
-    /** Hold a key until the walk prompt reads `label` (a rail or wall ahead stops him if he's early) */
-    async toward(key, label, what) {
+    /** Hold a key until the walk prompt reads `label` (a rail or wall ahead stops him if he's early); `timeout` for a long
+     * walk (at the headless renderer's frame or so a second he covers about 5 tiles in the default 30 s) */
+    async toward(key, label, what, timeout = 30000) {
       const from = await where();
       await page.keyboard.down(key);
       try {
-        await until(`${what}: the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), 30000);
+        await until(`${what}: the "${label}" prompt`, (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l), label.toLowerCase(), timeout);
       } finally {
         await page.keyboard.up(key);
       }
@@ -707,7 +708,8 @@ await scene('sky', '-50.15,370.6,2.926', async (t) => {
 // door to the grand hall and on to the core's south lift door, the main tower's lift up to its thirteenth floor, a walk there, the lift to its roof
 await scene('emporium', '30,40.6,0', async (t) => {
   await t.go('w', 2.5, 'in through the grand front');
-  await t.toward('w', 'Lift', 'across the grand hall to the core');
+  // (the complex's grand hall is deep since its rebuild, docs/emporium-plan.md: about 8 tiles from the door to the core)
+  await t.toward('w', 'Lift', 'across the grand hall to the core', 120000);
   await t.prompt('Lift');
   await t.until('the lift card', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to="13"]'));
   await t.step('the lift card opened');
