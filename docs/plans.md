@@ -95,6 +95,7 @@ unticked then (needing work, or not tried yet).
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
+| [townhouse-plan](townhouse-plan.md) | Phases 1–5 built and signed off (2026-12-02): Aldwyn's Green's terraces in detail |
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
 | [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design, no black outlines) built 2026-11-30, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
