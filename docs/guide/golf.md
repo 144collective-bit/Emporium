@@ -207,4 +207,7 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   menu (`[data-golf-map]`, a hole picked on it, `.gm-hole.is-pick`, `is-left`, `is-best`) and on a hole's card with its
   shots (`holeShots`, `[data-golf-card-map]`); the flight's smart follow (`followCam()`, `followTo`, `followGreen`,
   `apexAt`); 1 to 8 a club (`pickClubAt()`), R or L3 back at the pin (`recentre()`, keymap.ts `recentre`), Shift
-  finer.
+  finer. Pass 5 (Phase 5): the challenges and the caddie (golfmodes.ts, DOM-free: `CHALLENGES`, `dayHole()`,
+  `DRIVE_HOLE`, `puttSpot()`, `scoreShot()`, `challengeResult()`, `caddieTip()`; tests/golfmodes.test.ts), their pay
+  (golfscore.ts `finishChallenge()`, `CHALLENGE_XP`, `CLOSEST_PRIZES`; the save's `golf.modes`), the menu's
+  Challenges and a challenge played (golfgame.ts `challenge`, `startChallenge()`, `showChallengeCard()`, `caddie()`).

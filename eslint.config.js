@@ -57,6 +57,7 @@ const DOM_FREE = [
   'src/scripts/city3d/golfgame-sim.ts',
   'src/scripts/city3d/golfscore.ts',
   'src/scripts/city3d/golfmap.ts',
+  'src/scripts/city3d/golfmodes.ts',
   'src/scripts/city3d/golfbake.ts',
   'src/scripts/city3d/southblocks.ts',
   'src/scripts/city3d/southsky.ts',

@@ -1361,3 +1361,35 @@
     transform: translate(-50%, -50%);
   }
 }
+/* Pass 5: the menu's challenges, a button each with its line (today's hole, the best) under its name */
+.golf-challenges {
+  display: grid;
+  gap: 6px;
+}
+.golf-ch {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding-block: 8px 10px;
+}
+.golf-ch b {
+  font: inherit;
+}
+.golf-ch span {
+  color: var(--m-dim);
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+@media (max-width: 720px) {
+  .golf-challenges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .golf-ch {
+    padding-inline: 4px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+}

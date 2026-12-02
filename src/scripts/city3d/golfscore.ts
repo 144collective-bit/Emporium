@@ -15,6 +15,7 @@
 import { addXp, book, count, prizesToday, cappedPrize, type SavedRound, type TycoonSave } from './tycoon';
 import { PRIZE_CAP } from './catalog';
 import { HOLES } from './golf';
+import { better, type ChallengeId } from './golfmodes';
 
 /** XP for golf */
 export const GOLF_XP = { hole: 20, par: 20, birdie: 60, eagle: 150, ace: 300, nine: 100, eighteen: 250, underPar: 200 } as const;
@@ -105,3 +106,75 @@ export function dropRound(s: TycoonSave) {
 }
 /** A score against par as words: "Level par", "3 over", "2 under" */
 export const parWords = (toPar: number) => (toPar === 0 ? 'Level par' : toPar > 0 ? `${toPar} over` : `${-toPar} under`);
+
+/* ---------- The challenges (Phase 5, the polish's pass 5: golfmodes.ts) ---------- */
+
+/** XP for a challenge finished (its base, Closest's ace, each putt holed, each 20 tiles of a counted long drive) */
+export const CHALLENGE_XP = { closest: 40, ace: 300, drive: 30, perDrive: 5, putts: 20, made: 15 } as const;
+/** Closest to the pin's Dorras, by how near the day's first finish got (tiles; game numbers), under the day's cap */
+export const CLOSEST_PRIZES: readonly [number, number][] = [
+  [0, 1500],
+  [1, 600],
+  [3, 300],
+  [6, 150],
+  [12, 60],
+];
+export const closestPrize = (d: number | null) => (d === null ? 0 : (CLOSEST_PRIZES.find(([k]) => (k === 0 ? d === 0 : d < k))?.[1] ?? 0));
+export interface ChallengeResult {
+  id: ChallengeId;
+  result: number | null;
+  /** Its best that day (Closest's) or ever */
+  best: boolean;
+  /** Closest's best ever too */
+  bestEver: boolean;
+  prize: number;
+  capped: boolean;
+  xp: number;
+  levels: number;
+}
+/** A challenge finished: its best kept (Closest's for the day and ever), its XP, and Closest's Dorras for the day's first
+ * finish (under the day's cap as a round's: `PRIZE_CAP.rounds`; the owner's live `prizes` switch closed pays none) */
+export function finishChallenge(s: TycoonSave, r: { id: ChallengeId; result: number | null; day: string; now: number; prizes?: boolean }): ChallengeResult {
+  const m = s.golf.modes;
+  if (m.day !== r.day) {
+    m.day = r.day;
+    m.closest = -1;
+  }
+  let best = false;
+  let bestEver = false;
+  let prize = 0;
+  let capped = false;
+  let xp = 0;
+  if (r.id === 'closest') {
+    const was = m.closest < 0 ? null : m.closest;
+    best = better('closest', r.result, was);
+    if (best && r.result !== null) m.closest = r.result;
+    bestEver = better('closest', r.result, m.closestBest < 0 ? null : m.closestBest);
+    if (bestEver && r.result !== null) m.closestBest = r.result;
+    xp = r.result === null ? 0 : CHALLENGE_XP.closest + (r.result === 0 ? CHALLENGE_XP.ace : 0);
+    if (r.result === 0) count(s, 'aces', 1);
+    // (the day's first finish pays, by how near)
+    if (m.paid !== r.day && r.prizes !== false) {
+      const full = closestPrize(r.result);
+      const today = prizesToday(s, r.now);
+      prize = cappedPrize(full, today.rounds, PRIZE_CAP.rounds);
+      capped = full > 0 && today.rounds >= PRIZE_CAP.rounds;
+      today.rounds += 1;
+      m.paid = r.day;
+      if (prize > 0) {
+        s.dorras += prize;
+        book(s, 'golf', prize);
+        count(s, 'earned', prize);
+      }
+    }
+  } else if (r.id === 'drive') {
+    best = better('drive', r.result, m.drive > 0 ? m.drive : null);
+    if (best && r.result !== null) m.drive = r.result;
+    xp = r.result === null ? 0 : CHALLENGE_XP.drive + CHALLENGE_XP.perDrive * Math.floor(r.result / 20);
+  } else {
+    best = better('putts', r.result, m.putts < 0 ? null : m.putts);
+    if (best && r.result !== null) m.putts = r.result;
+    xp = CHALLENGE_XP.putts + CHALLENGE_XP.made * (r.result ?? 0);
+  }
+  return { id: r.id, result: r.result, best, bestEver, prize, capped, xp, levels: xp > 0 ? addXp(s, xp) : 0 };
+}

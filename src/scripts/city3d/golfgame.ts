@@ -56,6 +56,12 @@
  *   (`holeSvg()`, `holeShots`) and names the next; in the air the camera follows the ball up, then turns to where it
  *   comes down (an approach to a camera by the green, a long one to beside where it lands: `followCam()`); 1 to 8
  *   pick a club, R aims back at the pin with the club for it (the pad's L3), Shift held aims finer.
+ * - **Pass 5, the challenges and the caddie** (Phase 5, the owner's pick, 2026-12-02; golfmodes.ts): the menu's
+ *   Challenges: Closest to pin (the day's par 3, three balls, the nearest counts, its Dorras once a day), Long drive
+ *   (three drives, the longest in play counts), Putting (five putts on the day's green from further out each time).
+ *   Played with the round's own shots (`challenge`: `strike()` straight from where it starts, nothing kept as a
+ *   round), each ball's score noted, the challenge's card at the end (its result, its bests, its XP and Dorras:
+ *   golfscore.ts `finishChallenge()`). Before every shot the caddie's line (`caddieTip()`).
  *
  * A club is in his right hand while the round's on (the owner's call: golf is the one exception to "his hands hold
  * only weapons"). The HUD and the card are built here, styled by golf.css (the arcade kit).
@@ -68,10 +74,11 @@ import type { Pose } from './skeleton';
 import { HOLES, along, lengthOf, nearestOn, onGreen, surfaceAt, type Pt, type Surface } from './golf';
 import { golfLift } from './golflift';
 import { FURNITURE, PLAYING } from './golflife';
-import { dropRound, finishGolfHole, finishGolfRound, keepRound, parWords, type RoundResult } from './golfscore';
-import type { SavedRound, TycoonSave } from './tycoon';
+import { dropRound, finishChallenge, finishGolfHole, finishGolfRound, keepRound, parWords, type RoundResult } from './golfscore';
+import { dayKey, type SavedRound, type TycoonSave } from './tycoon';
 import { menuKit } from './menukit';
 import { courseSvg, holeSvg } from './golfmap';
+import { CHALLENGES, caddieTip, challengeHole, challengeResult, daySeed, scoreShot, startBall, type ChallengeId } from './golfmodes';
 import type { Sfx } from './combat';
 import {
   CLUBS,
@@ -87,6 +94,7 @@ import {
   outOfBounds,
   newRound,
   playShot,
+  rng,
   powerFor,
   reachAt,
   reachTable,
@@ -306,6 +314,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
 <button type="button" class="mk-btn golf-play" data-golf-one>Play hole</button>
 <p class="golf-menu-label">A round</p>
 <div class="golf-rounds"><button type="button" class="mk-btn" data-golf-front>Front nine</button><button type="button" class="mk-btn" data-golf-back>Back nine</button><button type="button" class="mk-btn" data-golf-full>All eighteen</button></div>
+<p class="golf-menu-label">Challenges</p>
+<div class="golf-challenges"><button type="button" class="mk-btn golf-ch" data-golf-ch="closest"><b>Closest to pin</b><span data-golf-ch-line="closest"></span></button><button type="button" class="mk-btn golf-ch" data-golf-ch="drive"><b>Long drive</b><span data-golf-ch-line="drive"></span></button><button type="button" class="mk-btn golf-ch" data-golf-ch="putts"><b>Putting</b><span data-golf-ch-line="putts"></span></button></div>
 <p class="golf-bests" data-golf-bests></p></div></div>`;
   // What the shot's preview lands on, over its ring
   const landTag = document.createElement('div');
@@ -445,6 +455,10 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   let readAt = 0;
   /** What the preview lands on (its tag over the ring) */
   let landWhat: { text: string; tone: 'good' | 'off' | 'bad' } | null = null;
+  /** A challenge being played (golfmodes.ts): which, its day, the ball it's on, each ball's score so far */
+  let challenge: { id: ChallengeId; day: string; k: number; scores: (number | null)[] } | null = null;
+  /** The caddie's line waits for the shot's turn (after a fly-over) */
+  let tipDue = false;
   /** Where each shot on this hole was played from (its card draws them: golfmap.ts `holeSvg()`) */
   let holeShots: Pt[] = [];
   let shotsOf = -1;
@@ -521,6 +535,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     readKey = '';
     readShot(true);
     measurePinTop();
+    tipDue = true;
     // A tap-in: inside `GIMME` of the cup, if a putt struck for it drops, he plays it (still a stroke)
     tapIn = -1;
     if (lieNow() === 'green' && pinDist() < GIMME && preview?.holed) tapIn = d.reduced ? 0.3 : 0.75;
@@ -713,7 +728,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     set(el.par, `Par ${h.par}`);
     set(el.len, metres(lengthOf(h)));
     set(el.name, h.name);
-    set(el.stroke, `Stroke ${round.play.strokes + 1}`);
+    set(el.stroke, challenge ? `${CHALLENGES[challenge.id].name} · ball ${challenge.k + 1} of ${CHALLENGES[challenge.id].balls}` : `Stroke ${round.play.strokes + 1}`);
     // (in a round of more than one: which of them, and the score so far)
     const many = round.holes.length > 1;
     el.round.hidden = !many;
@@ -893,17 +908,26 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const s = { club: clubId, aim, power, accuracy };
     word = swingWord(power, accuracy, putting());
     shotOn = round.at;
-    shot = playShot(round, s, pinOf);
-    // On the save: the hole done counted, the round done paid, or the round kept to carry on
-    const save = d.game.save();
     holeDone = null;
     roundDone = null;
-    if (round.at !== shotOn) holeDone = finishGolfHole(save, round.holes[shotOn], round.card[shotOn] ?? 0);
-    if (roundOver(round)) {
-      roundDone = finishGolfRound(save, { holes: round.holes, card: round.card.map((c) => c ?? 20), now: Date.now(), prizes: d.prizes() });
-      dropRound(save);
-    } else keepRound(save, round as unknown as SavedRound);
-    d.game.commit();
+    if (challenge) {
+      // (a challenge's ball: struck from where it sits in the day's wind, the lie's spray seeded by the ball; scored)
+      const pin = pinOf(round.play.hole);
+      round.shots++;
+      shot = strike(round.play.ball, s, windOn(round), pin, rng(round.seed * 7919 + round.shots * 104729)() * 2 - 1);
+      challenge.scores.push(scoreShot(challenge.id, shot, round.play.ball, round.play.hole, pin).score);
+    } else shot = playShot(round, s, pinOf);
+    // On the save: the hole done counted, the round done paid, or the round kept to carry on
+    // (a challenge: nothing on the save till it's done)
+    if (!challenge) {
+      const save = d.game.save();
+      if (round.at !== shotOn) holeDone = finishGolfHole(save, round.holes[shotOn], round.card[shotOn] ?? 0);
+      if (roundOver(round)) {
+        roundDone = finishGolfRound(save, { holes: round.holes, card: round.card.map((c) => c ?? 20), now: Date.now(), prizes: d.prizes() });
+        dropRound(save);
+      } else keepRound(save, round as unknown as SavedRound);
+      d.game.commit();
+    }
     // (where it lands, and where a tree stopped it: the sounds' moments)
     landAt = treeAt = -1;
     heard = { land: false, tree: false };
@@ -959,10 +983,19 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     }
   }
 
-  function start(list: number[], saved?: SavedRound | null) {
+  /** A challenge: its hole played as a round of one with the day's seed (the day's wind for everyone), its first ball
+   * where it starts; never kept as a round */
+  function startChallenge(id: ChallengeId) {
+    const day = dayKey(Date.now());
+    challenge = { id, day, k: 0, scores: [] };
+    start([challengeHole(id, day)], null, daySeed(day));
+  }
+  function start(list: number[], saved?: SavedRound | null, seed?: number) {
+    if (!seed) challenge = null;
     holes = saved ? saved.holes : list;
-    round = saved ? (JSON.parse(JSON.stringify(saved)) as Round) : newRound(holes, (Date.now() & 0x7fffffff) | 1);
-    if (!saved) {
+    round = saved ? (JSON.parse(JSON.stringify(saved)) as Round) : newRound(holes, seed ?? (Date.now() & 0x7fffffff) | 1);
+    if (challenge) round.play.ball = round.play.from = startBall(challenge.id, challenge.day, 0, pinOf);
+    if (!saved && !challenge) {
       keepRound(d.game.save(), round as unknown as SavedRound);
       d.game.commit();
     }
@@ -987,8 +1020,9 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   }
   function stop() {
     if (!active) return;
-    // (a round left part-way is kept: Continue on the menu carries it on)
-    if (round && !roundOver(round) && phase !== 'menu') d.toast('Round kept · Continue at the clubhouse door', 3000);
+    // (a round left part-way is kept: Continue on the menu carries it on; a challenge isn't)
+    if (round && !roundOver(round) && phase !== 'menu' && !challenge) d.toast('Round kept · Continue at the clubhouse door', 3000);
+    challenge = null;
     active = false;
     PLAYING.hole = -1;
     slopes.visible = false;
@@ -1057,6 +1091,38 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     else if (act === 'quit') stop();
   });
 
+  /** A challenge's card: its result, against its bests, its XP and Dorras (golfscore.ts `finishChallenge()`) */
+  function showChallengeCard() {
+    if (!round || !challenge) return;
+    const c = challenge;
+    const result = challengeResult(c.id, c.scores);
+    const save = d.game.save();
+    const r = finishChallenge(save, { id: c.id, result, day: c.day, now: Date.now(), prizes: d.prizes() });
+    d.game.commit();
+    const m = save.golf.modes;
+    set(el.cardTitle, CHALLENGES[c.id].name);
+    set(el.cardScore, c.id === 'putts' ? `${result ?? 0} of 5` : result === null ? 'No count' : c.id === 'closest' && result === 0 ? 'In the cup!' : metres(result));
+    set(
+      el.cardLine,
+      c.id === 'closest'
+        ? `Hole ${HOLES[round.play.hole].n} · today's best ${m.closest >= 0 ? metres(m.closest) : '—'} · yours ever ${m.closestBest >= 0 ? metres(m.closestBest) : '—'}`
+        : c.id === 'drive'
+          ? `Your best ${m.drive > 0 ? metres(m.drive) : '—'}${r.best ? ' · a new best' : ''}`
+          : `Your best ${m.putts >= 0 ? m.putts : 0} of 5${r.best ? ' · a new best' : ''}`
+    );
+    set(el.cardTake, `${r.prize > 0 ? `${r.prize.toLocaleString()} Dorras${r.capped ? ' (daily cap)' : ''} · ` : ''}+${r.xp} XP${r.levels > 0 ? ' · Level up' : ''}`);
+    el.next.hidden = true;
+    el.again.hidden = false;
+    el.cardMap.hidden = true;
+    el.cardSc.hidden = true;
+    el.score.hidden = true;
+    card.hidden = false;
+    phase = 'card';
+    hud.classList.add('is-card');
+    pinTag.hidden = landTag.hidden = true;
+    sfx('finish');
+    if (input === 'pad') requestAnimationFrame(() => cardKit.focusFirst('[data-golf-again]:not([hidden])'));
+  }
   /** The hole's card: its strokes and their name against par */
   function showCard() {
     if (!round) return;
@@ -1115,8 +1181,10 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   el.again.addEventListener('click', () => {
     card.hidden = true;
     const list = holes;
+    const ch = challenge?.id;
     stop();
-    start(list);
+    if (ch) startChallenge(ch);
+    else start(list);
   });
   card.querySelector('[data-golf-done]')!.addEventListener('click', () => stop());
 
@@ -1140,6 +1208,14 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     });
     const best = (n: number, what: string) => (n ? `${what} ${n}` : '');
     set(el.bests, [best(g.front, 'Front nine'), best(g.back, 'Back nine'), best(g.full, 'Eighteen')].filter(Boolean).join(' · ') || 'No rounds yet');
+    // The challenges: today's hole for Closest, each one's best
+    const today = dayKey(Date.now());
+    const m = g.modes;
+    const line = (id: ChallengeId) => menu.querySelector<HTMLElement>(`[data-golf-ch-line="${id}"]`)!;
+    const dh = HOLES[challengeHole('closest', today)];
+    set(line('closest'), `Hole ${dh.n} today${m.day === today && m.closest >= 0 ? ` · ${metres(m.closest)}` : ''}${m.paid !== today ? ' · pays' : ''}`);
+    set(line('drive'), m.drive > 0 ? `Best ${metres(m.drive)}` : 'Three drives');
+    set(line('putts'), m.putts >= 0 ? `Best ${m.putts} of 5` : 'Five putts');
   }
   function open() {
     if (active) return;
@@ -1191,6 +1267,12 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     start(list, saved);
   };
   el.cont.addEventListener('click', () => go([], d.game.save().golf.round));
+  menu.querySelectorAll<HTMLElement>('[data-golf-ch]').forEach((b) =>
+    b.addEventListener('click', () => {
+      active = false;
+      startChallenge(b.dataset.golfCh as ChallengeId);
+    })
+  );
   menu.querySelector('[data-golf-one]')!.addEventListener('click', () => go([pick]));
   menu.querySelector('[data-golf-front]')!.addEventListener('click', () => go([...Array(9).keys()]));
   menu.querySelector('[data-golf-back]')!.addEventListener('click', () => go([...Array(9).keys()].map((i) => i + 9)));
@@ -1220,6 +1302,11 @@ export function createGolfGame(d: GolfDeps): GolfGame {
           turnHeld = 0;
           // (the read caught up once the aim's still)
           readShot(true);
+        }
+        // The caddie's line, once the shot's ready (after any fly-over)
+        if (tipDue && tapIn < 0) {
+          tipDue = false;
+          note(`Caddie: ${caddie()}`, 3.2);
         }
         // A tap-in plays itself
         if (tapIn >= 0 && (tapIn -= dt) < 0) {
@@ -1322,8 +1409,13 @@ export function createGolfGame(d: GolfDeps): GolfGame {
         phase = 'settle';
         settleT = 0;
         shadow.visible = landRing.visible = false;
-        // Where it stopped: its lie and how far it went in all (a putt: what's left, if it's not in)
-        if (!shot.holed && !shot.penalty) {
+        // A challenge's ball: its score
+        if (challenge) {
+          const sc = challenge.scores.at(-1) ?? null;
+          const r = scoreShot(challenge.id, shot, addr, round.play.hole, pinOf(round.play.hole));
+          const said = challenge.id === 'closest' ? (sc === null ? r.why : sc === 0 ? 'In the cup!' : `${metres(sc)} from the pin`) : challenge.id === 'drive' ? (sc === null ? r.why : `${metres(sc)} drive`) : sc ? 'Holed' : 'Missed';
+          note(`Ball ${challenge.k + 1}: ${said}`, 2.6);
+        } else if (!shot.holed && !shot.penalty) {
           const total = Math.hypot(shot.at.x - addr.x, shot.at.z - addr.z);
           const p = pinOf(round.holes[shotOn]);
           const left = Math.hypot(p[0] - shot.at.x, p[1] - shot.at.z);
@@ -1334,9 +1426,9 @@ export function createGolfGame(d: GolfDeps): GolfGame {
           buzz([20, 50, 30]);
         }
         else if (shot.penalty === 'water') sfx('golfSplash');
-        if (shot.holed) pop(scoreName(round.card[shotOn] ?? 0, HOLES[round.holes[shotOn]].par), 2.4);
-        else if (shot.penalty === 'water') pop('In the water · a stroke', 2.2);
-        else if (shot.penalty === 'out') pop('Out of bounds · a stroke', 2.2);
+        if (shot.holed) pop(challenge ? 'In the cup!' : scoreName(round.card[shotOn] ?? 0, HOLES[round.holes[shotOn]].par), 2.4, 'good');
+        else if (shot.penalty === 'water') pop(challenge ? 'In the water' : 'In the water · a stroke', 2.2, 'bad');
+        else if (shot.penalty === 'out') pop(challenge ? 'Out of bounds' : 'Out of bounds · a stroke', 2.2, 'bad');
         else if (shot.tree) pop('Off a tree', 1.4);
       }
       return;
@@ -1346,6 +1438,20 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       camLook.lerp(ball.position, k);
       camera.lookAt(camLook);
       if (settleT < 1.1) return;
+      if (challenge) {
+        // A challenge: the ball's score said, then the next ball where it starts, or the challenge's card
+        challenge.k++;
+        if (challenge.k >= CHALLENGES[challenge.id].balls) return showChallengeCard();
+        round.play.ball = round.play.from = startBall(challenge.id, challenge.day, challenge.k, pinOf);
+        round.play.strokes = 0;
+        camFrom.copy(camera.position);
+        camFromLook.copy(camLook);
+        hero.g.visible = false;
+        ready();
+        moveT = 0;
+        phase = 'move';
+        return;
+      }
       // (holed, or picked up at its most: the hole's done)
       if (round.at !== shotOn || roundOver(round)) return showCard();
       paintScore();
@@ -1418,6 +1524,28 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     }
   }
 
+  /** The caddie's line for the shot as it stands (golfmodes.ts `caddieTip()`) */
+  function caddie(): string {
+    const b = ballAt();
+    const w = windOn(round!);
+    const rel = w.dir - aim;
+    const [fx, fz] = dir();
+    // (a putt's break: how far its preview ends right of its line)
+    const end = preview?.path.at(Math.max(0, Math.round((preview.path.length - 1) * 0.9))) ?? b;
+    const breakRight = (end.x - b.x) * -fz + (end.z - b.z) * fx;
+    const land = !landWhat ? null : landWhat.text === 'Out of bounds' ? 'out' : landWhat.text === 'Trees' ? 'trees' : preview?.land ? surfaceAt(preview.land.x, preview.land.z) : null;
+    return caddieTip({
+      lie: lieNow(),
+      club: clubId,
+      putting: putting(),
+      pinD: pinDist(),
+      reachFull: table ? reachAt(table, 1) : 0,
+      land,
+      windAlong: Math.cos(rel) * w.speed,
+      windAcross: Math.sin(rel) * w.speed,
+      breakRight,
+    });
+  }
   /** R (the pad's L3): the aim back at the pin, the club for its distance */
   function recentre() {
     if (!round || phase !== 'aim') return;

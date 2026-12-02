@@ -598,9 +598,22 @@ export interface GolfSave {
   front: number;
   back: number;
   full: number;
+  /** The challenges (golfmodes.ts, docs/golf-game-plan.md Phase 5): the day they're for, Closest to the pin's best that
+   * day and ever (tiles from the pin, −1 none), the day it last paid, Long drive's best (tiles, 0 none), Putting's (−1
+   * none). No save version: an older save's are none (`cleanGolf()`) */
+  modes: GolfModes;
 }
+export interface GolfModes {
+  day: string;
+  closest: number;
+  closestBest: number;
+  paid: string;
+  drive: number;
+  putts: number;
+}
+export const emptyModes = (): GolfModes => ({ day: '', closest: -1, closestBest: -1, paid: '', drive: 0, putts: -1 });
 export const GOLF_HOLES = 18;
-export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0 });
+export const emptyGolf = (): GolfSave => ({ round: null, holes: Array(GOLF_HOLES).fill(0), front: 0, back: 0, full: 0, modes: emptyModes() });
 /** A saved round, or null if it doesn't hold together (a hole out of the course, a card the wrong length, a ball off the map) */
 export function cleanRound(v: unknown): SavedRound | null {
   const o = obj(v);
@@ -636,6 +649,16 @@ export function cleanGolf(v: unknown): GolfSave {
   g.front = Math.round(num(o.front, 0, 200, 0));
   g.back = Math.round(num(o.back, 0, 200, 0));
   g.full = Math.round(num(o.full, 0, 400, 0));
+  const m = obj(o.modes);
+  const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+  g.modes = {
+    day: day(m.day),
+    closest: num(m.closest, -1, 500, -1),
+    closestBest: num(m.closestBest, -1, 500, -1),
+    paid: day(m.paid),
+    drive: num(m.drive, 0, 500, 0),
+    putts: Math.round(num(m.putts, -1, 5, -1)),
+  };
   return g;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */

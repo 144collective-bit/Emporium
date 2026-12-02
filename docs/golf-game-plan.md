@@ -20,7 +20,7 @@ Nothing is built until the owner signs off a phase; keep this plan up to date. T
 | Phase 2 | Go (2026-11-23); built, signed off (2026-11-23: "3", hold before Phase 3) |
 | Phase 3 | Go (2026-11-23: "1"); built, signed off (2026-11-23: "1") |
 | Phase 4 | Go (2026-11-23: "1"); built, signed off (2026-11-24) |
-| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24): not started |
+| Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24); go 2026-12-02 ("Pass 5: the game modes"): built on the branch (the challenges and the caddie), records for the game server still open |
 | The polish | "polish the golf course and the golf game play" (2026-12-01): game feel straight away, gameplay first, "make the hud and controls to the highest possible standard. do 3 passes of improvement"; each pass kept on the branch, main only on the owner's word |
 | Pass 4 | "run another pass and make improvements and upgrades to the game. Menus, camera angles, controls, course map upgrade with hole selection" (2026-12-01); the course map drawn in the menu, smart follow for the camera, shown to the owner before main |
 
@@ -269,3 +269,25 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   shrank to half the screen; the shop panel's bottom sheet had rows of its own and the buttons fell outside its
   frame), the hole's map shorter on a phone's card, the HUD's bottom, touch's bar and the controls card out of the
   way of the card and the menu. The pictures: `docs/golf-shots/polish/pass4.jpg`.
+
+### Pass 5 (Phase 5): the challenges and the caddie (the owner's pick, 2026-12-02)
+
+- **The rules** (golfmodes.ts, DOM-free, on `DOM_FREE`, tested in `tests/golfmodes.test.ts`): three challenges
+  (`CHALLENGES`): **Closest to pin** (the day's par 3, `dayHole()`, from its tee, three balls, the nearest counts),
+  **Long drive** (`DRIVE_HOLE`: the hole whose opening stretch runs longest, three drives, the longest that ends in play
+  counts, `IN_PLAY`, measured down the hole's line), **Putting** (five putts on the day's green from about 2, 4, 6, 8
+  and 11 m round the pin, `PUTT_DISTS`, `puttSpot()`; the holed count). The day's hole, spots and wind the same for
+  everyone that day (`daySeed()` of `dayKey()`). `scoreShot()`, `challengeResult()`, `better()`, `startBall()`.
+- **The caddie** (`caddieTip()`): a line before every shot, the most useful thing first: the sand wedge in a bunker,
+  a club more from the long grass, where the preview lands if it's trouble (the water, out of bounds, the trees, the
+  sand), laying up when the pin's out of reach, the wind into, behind or across; on the green the putt's break.
+- **The pay** (golfscore.ts `finishChallenge()`, tested): each one's best kept (Closest's for the day and ever: the
+  save's `golf.modes`, `emptyModes()`, `cleanGolf()` giving an older save none, no new version), XP every time
+  (`CHALLENGE_XP`), and Closest's Dorras for the day's first finish by how near (`CLOSEST_PRIZES`, `closestPrize()`:
+  game numbers), under the day's prize cap as a round's and the owner's live `prizes` switch.
+- **The view** (golfgame.ts): the menu's Challenges (today's hole and whether it pays, each one's best); a challenge
+  played as a round of its one hole with the day's seed, never kept as a round (`challenge`, `startChallenge()`), each
+  ball struck from where it starts and scored as it stops ("Ball 2: 3 m from the pin"), the HUD's line its name and
+  ball, the next ball where it starts with the camera flown there, its card at the end (`showChallengeCard()`: its
+  result, its bests, its XP and Dorras, Again or Done); the caddie's line in the note once each shot's ready.
+- Still open in Phase 5: records and boards for the game server (multiplayer's off on degenemporium.com).
