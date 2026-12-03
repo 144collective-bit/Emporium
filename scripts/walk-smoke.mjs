@@ -493,7 +493,7 @@ await scene('items', '-184.3,0.55', async (t) => {
   const acts = await t.page.evaluate(() => [...document.querySelectorAll('[data-inv-act]')].map((b) => b.dataset.invAct).join(', '));
   await t.step(`slot 4 picked: ${acts}`);
   await t.click('[data-inv-act="way"]');
-  await t.until('sold right here', () => /Sold right here/.test(document.querySelector('[data-toast]')?.textContent ?? ''));
+  await t.until('sold right here', () => /Sold right here/.test([...document.querySelectorAll('[data-toast], [data-econ-toast]')].map((e) => e.textContent).join(' ')));
   await t.step('Find more at the cart: sold right here');
   // (the flyers' slot 6: none carried, the nearest newsstand a waypoint away)
   await t.page.click('[data-inv] [data-bar="3"]');
@@ -508,7 +508,7 @@ await scene('items', '-184.3,0.55', async (t) => {
 // "Pick up" prompt, picked up into the collection (the hub's Bag tab)
 await scene('finds', '36.9,14.2', async (t) => {
   await t.prompt('Pick up');
-  await t.until('the stub in the collection', () => /Ticket stub · 1 of 5/.test(document.querySelector('[data-toast]')?.textContent ?? ''));
+  await t.until('the stub in the collection', () => /Ticket stub · 1 of 5/.test([...document.querySelectorAll('[data-toast], [data-econ-toast]')].map((e) => e.textContent).join(' ')));
   await t.step('a ticket stub picked up');
   await t.until('no prompt for it now', () => !/Pick up/.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''));
   await t.step('its prompt gone');

@@ -104,7 +104,7 @@ function thing(save: TycoonSave, key: string, ammo?: (id: WeaponId) => [number, 
   }
   const n = save.inventory.items[it.item] ?? 0;
   const c = ITEM_CATALOG[it.item];
-  return { art: icon(ITEM_ICONS[it.item]), name: c.name, short: c.name, count: `×${n}`, about: `${c.blurb}. ${n} of ${ITEM_MAX} · ${fmt.format(c.price)} at ${c.where}`, it };
+  return { art: icon(ITEM_ICONS[it.item]), name: c.name, short: c.name, count: `×${n}`, about: `${c.blurb}. ${n} of ${ITEM_MAX} · ${c.price ? fmt.format(c.price) : 'free'} at ${c.where}`, it };
 }
 
 /* ---------- The weapons and the grid (the inventory, the business card's Bag) ---------- */

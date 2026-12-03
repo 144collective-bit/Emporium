@@ -510,6 +510,13 @@ brawlsite.ts      the sparring partners' spots (DOM-free, tested)
   it (the guns in the catalog's order, then the things to use), no gaps.
 - **Keys**: the arrows and the d-pad move row by row (`bagRows()`,
   `moveSel()`), the hotbar row between the weapons and the grid.
+- **Fitting it on screen** (with the hotbar row the card is taller): on
+  desktops under about 900 high the grid's cells are flatter (64 high) so
+  the card under the grid shows without scrolling; on phones on their side
+  the two weapon slots sit side by side over the hotbar row, beside the
+  grid; under 400 wide the Tab hint goes (Sort and × stay) and the card is
+  one column never wider than the screen. A free item's card says "free"
+  rather than a price of 0.
 - **Checks**: `tests/bag.test.ts` (the bar's cleaning and default, keys
   kept, swaps, the first free slot, full, sort, the nearest seller, the
   arrows), `tests/boosts.test.ts`'s touch bar; the smoke's `items` scene
