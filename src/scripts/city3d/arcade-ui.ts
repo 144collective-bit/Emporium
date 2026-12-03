@@ -142,7 +142,10 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q('extra').textContent = !st
       ? ''
       : typeof st.hud === 'string'
-        ? st.hud
+        ? // (a game's own line, and its lives with it if it has them and doesn't say: Vault Run's)
+          typeof st.lives === 'number' && !/Lives/.test(st.hud)
+          ? `${st.hud} · Lives ${st.lives}`
+          : st.hud
       : typeof st.lives === 'number'
         ? `Lives ${st.lives}`
         : typeof st.you === 'number'
