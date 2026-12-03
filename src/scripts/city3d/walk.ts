@@ -127,7 +127,7 @@ import type { PartnerId } from './fight-moves';
 import type { FightStart } from './fight-types';
 import type { Hub } from './hub';
 import type { GameDeps } from './ui';
-import { vehFace, type Mode, type Vehicle as NetVehicle } from '../net/protocol';
+import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
 import { layoutControls } from './controls';
@@ -3529,7 +3529,7 @@ export function createWalk(d: WalkDeps) {
       if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
       const y = fly.active ? fly.state.y : boating() ? WATER_Y : karts.active ? (karts.sim?.player.y ?? pos.y) : pos.y;
       netPos.set(pos.x, y, pos.z);
-      return { pos: netPos, face: vehFace(v.yaw), pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
+      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
     },
     /** What he's in, for everyone else to draw: your car, bike or kart, your aircraft or the hire boat (null on foot or riding) */
     netVehicle(): NetVehicle | null {
