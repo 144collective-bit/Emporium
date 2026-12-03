@@ -25,7 +25,7 @@ import { cross, distTo, inside, seeded, shift } from './streetfaces';
 import { BLOCKS, CORES, COURTS } from './southblocks';
 import { SHOPS, shopFoot } from './highroad';
 import { HOUSES, plotOf } from './southterraces';
-import { BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, SEMI, SEMIS, lotRing, type Lot } from './council';
+import { BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, BUNGALOW_ROW, SEMI, SEMIS, lotRing, type Lot } from './council';
 
 /* ---------- The sizes ---------- */
 
@@ -38,6 +38,10 @@ export const PLOT = {
   semiRear: 9,
   /** How far a semi's garden reaches past its pair's ends (half the gap between pairs, and a little) */
   semiSide: SEMI.gap / 2 + 0.6,
+  /** A bungalow's garden: its depth behind its back wall, how far it reaches past its ends (half the row's gap); what's
+   * beyond is the green behind the rows (docs/endswood-repair-plan.md Phase 3: regular gardens) */
+  bungalowRear: 7.5,
+  bungalowSide: BUNGALOW_ROW.gap / 2,
   /** A bungalow's front gaps (in its frame, across its frontage): the drive's half width, the path's */
   drive: 1.35,
   path: 0.55,
@@ -197,6 +201,10 @@ function owner(ctx: Ctx, p: Pt): number {
     const [u, v] = lotUV(h.lot, p);
     if (v < -(SEMI.depth + PLOT.semiRear) || Math.abs(u) > h.lot.w / 2 + PLOT.semiSide) return -1;
   }
+  if (h.kind === 'bungalow') {
+    const [u, v] = lotUV(h.lot, p);
+    if (v < -(BUNGALOW.depth + PLOT.bungalowRear) || Math.abs(u) > h.lot.w / 2 + PLOT.bungalowSide) return -1;
+  }
   return best;
 }
 
@@ -322,6 +330,13 @@ function candidates(ctx: Ctx): { line: Pt[]; closed: boolean }[] {
       const [v, u] = [-(SEMI.depth + PLOT.semiRear), h.lot.w / 2 + PLOT.semiSide];
       out.push({ line: [inLot(h.lot, -u - 1, v), inLot(h.lot, u + 1, v)], closed: false });
       for (const k of [-u, u]) out.push({ line: [inLot(h.lot, k, 3), inLot(h.lot, k, v - 1)], closed: false });
+    }
+  // (a bungalow's garden's back and sides: a regular plot, docs/endswood-repair-plan.md Phase 3)
+  for (const h of ctx.homes)
+    if (h.kind === 'bungalow') {
+      const [v, u] = [-(BUNGALOW.depth + PLOT.bungalowRear), h.lot.w / 2 + PLOT.bungalowSide];
+      out.push({ line: [inLot(h.lot, -u - 1, v), inLot(h.lot, u + 1, v)], closed: false });
+      for (const k of [-u, u]) out.push({ line: [inLot(h.lot, k, PLOT.frontReach), inLot(h.lot, k, v - 1)], closed: false });
     }
   return out;
 }
@@ -558,9 +573,11 @@ function lay(): Plots {
       // The fruit trees: in the long gardens, a few, apart
       const mine: Pt[] = [];
       for (let t = 0; t < 40 && mine.length < 3; t++) {
-        const p = inLot(l, mid + (rnd() - 0.5) * w * 3, -depth - 6 - rnd() * 22);
+        // (a bungalow's garden is a regular plot now: its trees inside it; a semi's long one as before)
+        const [ru, rv] = [rnd(), rnd()];
+        const p = h.kind === 'bungalow' ? inLot(l, mid + (ru - 0.5) * w * 0.9, -depth - 3 - rv * (PLOT.bungalowRear - 4)) : inLot(l, mid + (ru - 0.5) * w * 3, -depth - 6 - rv * 22);
         if (!free(i, p, TREE_CLEAR)) continue;
-        if ([...mine, ...(best ? [best] : []), ...out.lines.filter((q) => q.home === h.id).map((q) => q.at)].some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 3.2)) continue;
+        if ([...mine, ...(best ? [best] : []), ...out.lines.filter((q) => q.home === h.id).map((q) => q.at)].some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < (h.kind === 'bungalow' ? 2.2 : 3.2))) continue;
         mine.push(p);
         out.trees.push({ home: h.id, at: p, rot: rnd() * Math.PI * 2 });
       }

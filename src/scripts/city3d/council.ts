@@ -14,7 +14,7 @@
  * block (every point of its edges), off the footpaths, clear of the High Road's buildings, the terraces' plots,
  * Degen's compound and what's already laid.
  */
-import { BROOK, COMPOUND, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt, type Pt, type Zone } from './south';
+import { blockNow, BROOK, BULB, COMPOUND, FOOTPATHS, laidBlocks, LAID_FOOTPATHS, LAID_STREETS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt, type Pt, type Zone } from './south';
 import { distTo, inside, seeded, shift } from './streetfaces';
 import { southLift } from './southground';
 import { BLOCKS, CORES, COURTS, cover, type Box } from './southblocks';
@@ -93,7 +93,9 @@ interface Spec {
 function lay(spec: Spec, taken: Pt[][]): Lot[] {
   const r = seeded(spec.seed);
   const out: Lot[] = [];
-  for (const b of SOUTH_BLOCKS) {
+  // (along the web as it was grown, the closes since taken out too: docs/endswood-repair-plan.md Phase 1, so every
+  // lot keeps its place; each is told the block it stands on now)
+  for (const b of laidBlocks()) {
     for (const run of b.runs) {
       if (!run.street || run.street === 'south-high' || run.pts.length < 2) continue;
       const pts = run.pts;
@@ -127,7 +129,7 @@ function lay(spec: Spec, taken: Pt[][]): Lot[] {
           spec.zones.includes(zoneAt(front[0], front[1])) &&
           edgePoints(shrink(plot, 0.04)).every((q) => inside(b.poly, q)) &&
           LAID_FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
-          foot.every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
+          foot.every((q) => LAID_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
           !taken.some((o) => overlaps(shrink(plot, 0.08), o) || overlaps(plot, shrink(o, 0.08)));
         if (!fits) {
           d += 0.6;
@@ -135,7 +137,7 @@ function lay(spec: Spec, taken: Pt[][]): Lot[] {
         }
         taken.push(shrink(plot, 0.02));
         const lifts = foot.map((q) => southLift(q[0], q[1]));
-        out.push({ id: `${spec.prefix}-${out.length}`, at: front, face: n, w, street: run.street, block: b.id, base: SLAB + Math.max(...lifts), low: SLAB + Math.min(...lifts) });
+        out.push({ id: `${spec.prefix}-${out.length}`, at: front, face: n, w, street: run.street, block: blockNow([front[0] - n[0] * 2, front[1] - n[1] * 2]) ?? b.id, base: SLAB + Math.max(...lifts), low: SLAB + Math.min(...lifts) });
         d += w + spec.gap;
       }
     }
@@ -183,6 +185,99 @@ export interface Bungalow extends Lot {
   lit: number;
 }
 
+/* ---------- The bungalows, in rows (docs/endswood-repair-plan.md Phase 3) ---------- */
+
+/** Do two outlines cross or lie in one another (their edges too: a corner in the other isn't enough to ask) */
+const crosses = (a: Pt[], b: Pt[]) => {
+  if (overlaps(a, b)) return true;
+  const o = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  for (let i = 0; i < a.length; i++)
+    for (let j = 0; j < b.length; j++) {
+      const [p, q, r, t] = [a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length]];
+      if (o(p, q, r) !== o(p, q, t) && o(r, t, p) !== o(r, t, q)) return true;
+    }
+  return false;
+};
+/** A bungalow row's rhythm: one frontage for all, the gap between two, how far a row keeps off its run's ends (a
+ * corner's wedge is left as green), how tight a bend a row follows */
+export const BUNGALOW_ROW = { w: 7.8, gap: 1.6, corner: 3, bend: 0.5 };
+/**
+ * The bungalows re-laid (the owner's call, 2026-12-03: "re design this to make sense"): on the web as it is now (the
+ * empty closes gone), in rows along each street of the bungalows' land, every one square to its kerb at the same
+ * setback, the same frontage and the same gap, its drive straight out to the pavement; none on a corner's wedge,
+ * round a turning circle's head or over a footpath; whole plots asked against what's taken (not corners alone).
+ * Each clear stretch of a run takes as many as fit, spread evenly along it.
+ */
+function layBungalows(taken: Pt[][]): Lot[] {
+  const out: Lot[] = [];
+  const spec = BUNGALOW;
+  const heads = SOUTH_STREETS.filter((s) => s.bulb).map((s) => s.pts[s.pts.length - 1]);
+  for (const b of SOUTH_BLOCKS) {
+    if (b.zone !== 'bungalow') continue;
+    for (const run of b.runs) {
+      if (!run.street || run.street === 'south-high' || run.pts.length < 2) continue;
+      const pts = run.pts;
+      const segs = pts.slice(1).map((q, i) => ({ a: pts[i], b: q, l: Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]) }));
+      const L = segs.reduce((s, g) => s + g.l, 0);
+      const at = (d: number) => {
+        let left = d;
+        for (const g of segs) {
+          if (left <= g.l || g === segs[segs.length - 1]) {
+            const t = g.l ? Math.min(1, left / g.l) : 0;
+            return { p: [g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t] as Pt, t: [(g.b[0] - g.a[0]) / (g.l || 1), (g.b[1] - g.a[1]) / (g.l || 1)] as Pt };
+          }
+          left -= g.l;
+        }
+        return { p: pts[0], t: [1, 0] as Pt };
+      };
+      /** A bungalow with its frontage's middle `d` along the run, if one fits there */
+      const lotAt = (d: number): { lot: Pick<Lot, 'at' | 'face' | 'w'>; plot: Pt[] } | null => {
+        const { p, t } = at(d);
+        const [t0, t1] = [at(d - BUNGALOW_ROW.w / 2).t, at(d + BUNGALOW_ROW.w / 2).t];
+        if (Math.acos(Math.max(-1, Math.min(1, t0[0] * t1[0] + t0[1] * t1[1]))) > BUNGALOW_ROW.bend) return null;
+        let n: Pt = [-t[1], t[0]];
+        if (!inside(b.poly, [p[0] - n[0] * 2, p[1] - n[1] * 2])) n = [-n[0], -n[1]];
+        const front: Pt = [p[0] - n[0] * spec.front, p[1] - n[1] * spec.front];
+        const lot = { at: front, face: n, w: BUNGALOW_ROW.w };
+        // (its plot: from the pavement's back to its back fence, half the gap each side)
+        const plot = lotRing(lot, spec.front - 0.05, spec.depth + spec.rear, BUNGALOW_ROW.gap / 2 - 0.05);
+        const ok =
+          zoneAt(front[0], front[1]) === 'bungalow' &&
+          // (its house and back garden wholly on the block; its front garden runs to the pavement's back, wherever a
+          // bending kerb puts it: villageplots.ts shares the ground out)
+          edgePoints(lotRing(lot, spec.front - 0.9, spec.depth + spec.rear, BUNGALOW_ROW.gap / 2 - 0.05)).every((q) => inside(b.poly, q)) &&
+          // (not round a turning circle's head: a row there fans out)
+          heads.every((h) => Math.hypot(h[0] - front[0], h[1] - front[1]) > BULB + spec.front + BUNGALOW_ROW.w * 0.45) &&
+          FOOTPATHS.every((f) => edgePoints(plot).every((q) => distTo(f.pts, q) > PATH_HALF + 0.5) && !f.pts.some((q) => inside(plot, q))) &&
+          edgePoints(lotRing(lot, 0, spec.depth)).every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
+          !taken.some((o) => crosses(plot, o));
+        return ok ? { lot, plot } : null;
+      };
+      // The clear stretches of the run (every half metre asked), each filled evenly
+      const pitch = BUNGALOW_ROW.w + BUNGALOW_ROW.gap;
+      const fits: number[] = [];
+      for (let d = BUNGALOW_ROW.corner + BUNGALOW_ROW.w / 2; d <= L - BUNGALOW_ROW.corner - BUNGALOW_ROW.w / 2; d += 0.5) if (lotAt(d)) fits.push(d);
+      let i = 0;
+      while (i < fits.length) {
+        let j = i;
+        while (j + 1 < fits.length && fits[j + 1] - fits[j] < 0.75) j++;
+        const [d0, d1] = [fits[i], fits[j]];
+        const n = Math.floor((d1 - d0) / pitch) + 1;
+        const lead = (d1 - d0 - (n - 1) * pitch) / 2;
+        for (let k = 0; k < n; k++) {
+          const made = lotAt(d0 + lead + k * pitch);
+          if (!made) continue;
+          taken.push(made.plot);
+          const lifts = lotRing(made.lot, 0, spec.depth).map((q) => southLift(q[0], q[1]));
+          out.push({ ...made.lot, id: `bungalow-${out.length}`, street: run.street, block: b.id, base: SLAB + Math.max(...lifts), low: SLAB + Math.min(...lifts) });
+        }
+        i = j + 1;
+      }
+    }
+  }
+  return out;
+}
+
 /* ---------- All of it laid, in turn (worked out when the site is built: baked.ts) ---------- */
 
 /**
@@ -212,7 +307,7 @@ function layCouncil(): { corner: CornerShop[]; centre: Lot | null; semis: Semi[]
     };
   });
   const rb = seeded(1966);
-  const bungalows = lay({ zones: ['bungalow'], w: BUNGALOW.w, front: BUNGALOW.front, depth: BUNGALOW.depth, rear: BUNGALOW.rear, gap: BUNGALOW.gap, seed: 1967, prefix: 'bungalow', bend: 0.9 }, taken).map((l): Bungalow => ({
+  const bungalows = layBungalows(taken).map((l): Bungalow => ({
     ...l,
     garageLeft: rb() < 0.5,
     caravan: rb() < 0.15,
@@ -225,15 +320,17 @@ function layCouncil(): { corner: CornerShop[]; centre: Lot | null; semis: Semi[]
 const LAID = baked('council', BUILT ? undefined : layCouncil);
 export const CORNER_SHOPS: CornerShop[] = LAID.corner;
 export const COMMUNITY_CENTRE: Lot | null = LAID.centre;
-export const SEMIS: Semi[] = LAID.semis;
 /**
- * Laid on top of another (the lay checks only a lot's corners against what's taken: docs/village-plan.md, the owner's
- * call, 2026-11-29): left out, the rest keeping their ids and places, its land the neighbours' gardens
+ * The semis on the flats' paving, taken out (the owner's call, 2026-12-03, docs/endswood-repair-plan.md Phase 2:
+ * "remove this row of houses from the flats block area"): the five on Fennel Way under The Rampart and the two by its
+ * west end. The rest keep their ids and places; their ground is the estate's court (southcourt.ts).
  */
-export const GONE = new Set(['bungalow-12']);
-/** Every bungalow as laid (the one left out too) */
-export const LAID_BUNGALOWS: Bungalow[] = LAID.bungalows;
-export const BUNGALOWS: Bungalow[] = LAID.bungalows.filter((b) => !GONE.has(b.id));
+export const GONE_SEMIS = new Set(['semi-0', 'semi-1', 'semi-2', 'semi-3', 'semi-4', 'semi-10', 'semi-11']);
+/** Every semi as laid (the ones taken out too) */
+export const LAID_SEMIS: Semi[] = LAID.semis;
+export const SEMIS: Semi[] = LAID.semis.filter((s) => !GONE_SEMIS.has(s.id));
+/** The bungalows: re-laid in rows (`layBungalows()`), whole plots asked, so none is laid on another */
+export const BUNGALOWS: Bungalow[] = LAID.bungalows;
 
 /* ---------- The allotments ---------- */
 

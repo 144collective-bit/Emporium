@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRIDGE_CLEAR, GRADE, HILL_H, ROAD_BEDS, SOUTH_GROUND_RECT, VALLEY, landAt, southHeightAt } from '../src/scripts/city3d/southground';
-import { BRIDGES, CHURCHYARD, COMPOUND, EDGE_Z, FOOTPATHS, LOT9_EDGE, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from '../src/scripts/city3d/south';
+import { BED_STREETS, BRIDGES, CHURCHYARD, COMPOUND, EDGE_Z, FOOTPATHS, LOT9_EDGE, SOUTH_CROSSINGS, type Pt } from '../src/scripts/city3d/south';
 import { distTo, inside } from '../src/scripts/city3d/streetfaces';
 
 const near = (p: Pt, q: Pt) => Math.abs(p[0] - q[0]) < 1e-4 && Math.abs(p[1] - q[1]) < 1e-4;
@@ -88,7 +88,7 @@ test('no step anywhere, and nowhere too steep to walk', () => {
     }
   }
   // (every street's a bed: none left out)
-  assert.equal(ROAD_BEDS.length, SOUTH_STREETS.length);
+  assert.equal(ROAD_BEDS.length, BED_STREETS.length);
 });
 
 test('the city reads it: walking on its slabs and streets, what is drawn lifted and split, the solids on it', async () => {

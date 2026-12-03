@@ -20,7 +20,8 @@ const inBox = (b: readonly number[], x: number, z: number, m = 0) => x > b[0] - 
 const others = (): Pt[][] => [...HOUSES.map((h) => houseFoot(h)), ...SHOPS.map((s) => shopFoot(s)), ...BLOCKS.map((b) => b.foot)];
 
 test('semis on the council land, bungalows round the compound: off the streets and footpaths, in nothing that was there', () => {
-  assert.ok(SEMIS.length >= 10, `${SEMIS.length} pairs`);
+  // (the seven on the flats' paving taken out, the owner's call, 2026-12-03: docs/endswood-repair-plan.md Phase 2)
+  assert.ok(SEMIS.length >= 6, `${SEMIS.length} pairs`);
   assert.ok(BUNGALOWS.length >= 12, `${BUNGALOWS.length} bungalows`);
   const lots = [...SEMIS.map((s) => ({ id: s.id, foot: lotRing(s, 0, SEMI.depth), zone: ['council', 'tall'] })), ...BUNGALOWS.map((s) => ({ id: s.id, foot: lotRing(s, 0, BUNGALOW.depth), zone: ['bungalow'] }))];
   for (const { id, foot, zone } of lots) {

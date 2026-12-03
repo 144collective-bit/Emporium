@@ -13,7 +13,7 @@
  * - **The ground** (`southHeightAt()`): the land, eased onto the beds near the roads (`BED_EASE` past the sidewalk), so
  *   a block's edge meets its kerb, as Crestmont's hill roads' banks do (terrain.ts).
  */
-import { BROOK_HALF, brookDist, CHURCHYARD, COMPOUND, EDGE_Z, LOT9_EDGE, SOUTH_STREETS, type Pt } from './south';
+import { BROOK_HALF, brookDist, CHURCHYARD, COMPOUND, BED_STREETS, EDGE_Z, LOT9_EDGE, type Pt } from './south';
 import { nearLine } from './streetfaces';
 import { smooth } from './hills';
 
@@ -179,7 +179,9 @@ function profileOf(pts: Pt[]): number[] {
 }
 const keyOf = (p: Pt) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
 export const ROAD_BEDS: Bed[] = (() => {
-  const beds = SOUTH_STREETS.map((s) => ({ street: s.id, pts: s.pts, y: profileOf(s.pts), half: s.half, ...(s.loop ? { loop: true as const } : {}) }));
+  // (every street as grown, the closes since taken out too: docs/endswood-repair-plan.md Phase 1, so the ground is as it
+  // was and nothing laid on it sinks or floats)
+  const beds = BED_STREETS.map((s) => ({ street: s.id, pts: s.pts, y: profileOf(s.pts), half: s.half, ...(s.loop ? { loop: true as const } : {}) }));
   // Where streets meet (a point in two or more), the height they share: the mean of their profiles there
   const shared = new Map<string, number[]>();
   for (const b of beds) for (const [i, p] of b.pts.entries()) shared.set(keyOf(p), [...(shared.get(keyOf(p)) ?? []), b.y[i]]);
