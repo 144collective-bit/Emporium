@@ -470,7 +470,7 @@ site plan) and `section.webp` (the three towers in section).
      drones instanced, the beams, the blaster), walk mode's `play()` hook (the fire button, the crosshair, the arms
      up). Tests `tests/lasertag.test.ts` (a bot moving round the arena averages over 4000 against under 400 firing
      wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
-     `lasertag` scene. Shots: `docs/emporium-shots/phase-9.webp`.
+     `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge) and `phase-9-round.webp` (a round).
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**
 12. **The drone hangar and the race; the free-run course.**
