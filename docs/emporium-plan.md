@@ -448,7 +448,7 @@ site plan) and `section.webp` (the three towers in section).
      (they glow, dodge when aimed at, duck behind cover; each tag scores, the faster more; a round against the clock;
      nothing attacks you); **the full tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and
      a trophy case in the hall of fame, the laser tag badge on his wall at home.
-   - Built (2026-12-03, waiting for the owner's sign-off): **the arena** on T5, T6 and T7 of the main tower, each
+   - Built, signed off and live (2026-12-03): **the arena** on T5, T6 and T7 of the main tower, each
      level's cover on its own floor's plate (turned with it): low walls with a thin neon line along the top to shoot over, tall
      dark panels with a neon stripe to hide behind (cyan on T5, magenta on T6, gold on T7), the middle kept clear for
      the core, the lift doors and the stairs. **The openings:** two railed shafts cut through T6's floor and two
@@ -470,7 +470,7 @@ site plan) and `section.webp` (the three towers in section).
      drones instanced, the beams, the blaster), walk mode's `play()` hook (the fire button, the crosshair, the arms
      up). Tests `tests/lasertag.test.ts` (a bot moving round the arena averages over 4000 against under 400 firing
      wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
-     `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge) and `phase-9-round.webp` (a round).
+     `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge).
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**
 12. **The drone hangar and the race; the free-run course.**
