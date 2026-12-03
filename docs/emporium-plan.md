@@ -401,7 +401,7 @@ site plan) and `section.webp` (the three towers in section).
      card** (the target and your best today); the hall of fame on the main tower's floors 14 and 15 has **a board a game
      and glass trophy cases** (you against the made-up rivals by rank and bars, no numbers on the boards; a bronze,
      silver or gold star a game as your best passes each tier).
-   - *Built, signed off by the owner (2026-12-03):* the daily challenge (arcade.ts `dailyFor()`: a game picked
+   - *Built, signed off by the owner (2026-12-03), live:* the daily challenge (arcade.ts `dailyFor()`: a game picked
      from the day, its target a little over its mark, a win at air hockey, a plushie at the claw; beaten once a day it
      pays `DAILY_XP`, on the arcade card's `daily`, tycoon.ts `cleanArcade()`); the day's game's ready card says its
      target and your best today, the game-over card when it's beaten (arcade-ui.ts); **the daily board** inside the
