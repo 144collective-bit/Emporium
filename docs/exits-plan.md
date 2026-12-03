@@ -240,6 +240,8 @@ lettered steps, each merged.
    the gores' wedges and crash cushions. Not solid or driven on yet (Phase 6); the exit-only arrows come with 4b.
    **4b done** (2026-12-03): the east (districts.ts `exits-east`, exits-east3d.ts), and the exit-only arrows down every
    interchange's exit lanes (`drawArrows()`, near only: a shaft, its head leaning out towards the off-ramp).
+   **4c and 4d done** (2026-12-03): the south and the west (`exits-south`, `exits-west`: exits-south3d.ts,
+   exits-west3d.ts), the south's lifted onto the rolling ground by `Batch.build()` as everything there is. Phase 4 done.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.
