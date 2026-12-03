@@ -9,6 +9,8 @@
  * - **The middle shelf**: the Fight Club's belt once you've won a bout (`fight.wins`), and a glove for each level of
  *   opponent you've beaten (`fight.bots`, catalog.ts `BOT_LEVELS`).
  * - **The bottom shelf**: a framed milestone for each level in `MILESTONES` you've reached (tycoon.ts `level()`).
+ * - **On its top**: each plushie won at the Emporium's claw machine (the save's `arcade.plushies`, arcade.ts
+ *   `PLUSHIES`: docs/emporium-plan.md Phase 6), only those won, one of each kind.
  *
  * A slot not yet won stays on the shelf as an empty stand, so there's always something to come home to. The wall only
  * shows what you've done: it gives nothing (rewards are Dorras and XP only).
@@ -19,15 +21,28 @@
 import { CUP_IDS, type CupId } from './kart-cups';
 import { BOT_LEVELS, type BotLevel, levelFor } from './catalog';
 
+/** The claw machine's plushies' colours, its body and its trim (arcade.ts `PLUSHIES` names them) */
+export const PLUSHIE_LOOKS: { body: string; trim: string }[] = [
+  { body: '#00eaff', trim: '#ffffff' },
+  { body: '#ff9ad5', trim: '#ff3ea5' },
+  { body: '#7cf4a0', trim: '#2f5546' },
+  { body: '#ffd36a', trim: '#b07f0a' },
+  { body: '#9a7cff', trim: '#ffffff' },
+  { body: '#ff5a36', trim: '#ffd36a' },
+  { body: '#f1efe6', trim: '#00eaff' },
+  { body: '#3a3f58', trim: '#ff3ea5' },
+];
+
 /** The levels with a framed milestone on the bottom shelf */
 export const MILESTONES = [5, 10, 20, 30, 40] as const;
 
-export type TrophyKind = 'cup' | 'belt' | 'glove' | 'frame';
+export type TrophyKind = 'cup' | 'belt' | 'glove' | 'frame' | 'plushie';
 /** A place on the wall: its shelf (0 the top), how far along it (0 to 1, left to right as you face the wall), what stands there, and whether it's won (and in what metal: 1 gold, 2 silver, 3 bronze) */
 export interface TrophySlot {
   id: string;
   kind: TrophyKind;
-  shelf: 0 | 1 | 2;
+  /** 0 to 2 the shelves, top down; 3 the unit's top (the plushies) */
+  shelf: 0 | 1 | 2 | 3;
   along: number;
   won: boolean;
   metal: 1 | 2 | 3;
@@ -38,6 +53,8 @@ export interface TrophySave {
   xp: number;
   karts: { trophies: Partial<Record<CupId, number>> };
   fight: { wins: number; bots: Partial<Record<BotLevel, { beaten: number }>> };
+  /** (the claw machine's plushies won, each kind's count; an older save has none) */
+  arcade?: { plushies: number[] };
 }
 
 /** Evenly along a shelf: the i-th of n, kept off its ends */
@@ -60,11 +77,16 @@ export function trophies(s: TrophySave): TrophySlot[] {
   MILESTONES.forEach((m, i) => {
     out.push({ id: `level:${m}`, kind: 'frame', shelf: 2, along: spread(i, MILESTONES.length), won: level >= m, metal: 1 });
   });
+  // (the plushies: one of each kind won, along the unit's top in the kinds' order; `metal` its kind's place + 1)
+  const pl = s.arcade?.plushies ?? [];
+  pl.forEach((n, k) => {
+    if (n > 0) out.push({ id: `plushie:${k}`, kind: 'plushie', shelf: 3, along: spread(k, pl.length), won: true, metal: (k + 1) as 1 });
+  });
   return out;
 }
 
 /** What the wall shows, as one string: the same string, the same wall */
-export const trophyKey = (slots: readonly TrophySlot[]) => slots.map((t) => (t.won ? t.metal : 0)).join('');
+export const trophyKey = (slots: readonly TrophySlot[]) => slots.map((t) => (t.won ? t.metal : 0)).join('') + slots.filter((t) => t.kind === 'plushie').map((t) => t.id).join(',');
 
 /** The feed between the save and the drawing: `set()` from the save's side, `on()` from the drawing's */
 export function createShelf() {

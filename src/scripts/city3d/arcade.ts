@@ -10,6 +10,7 @@
  * its drawing another (arcade-<id>-view.ts); arcade-ui.ts runs them.
  */
 import { addXp, dayKey, type ArcadeId, type TycoonSave } from './tycoon';
+import { PLUSHIE_LOOKS } from './hometrophies';
 
 export type { ArcadeId };
 
@@ -61,7 +62,21 @@ export const CABINETS: { id: ArcadeId; name: string; line: string; colours: [str
   { id: 'stack', name: 'Sky Stack', line: 'Stack the tower floor by floor', colours: ['#7cf4a0', '#00eaff'], mark: 15, controls: 'Button: drop the floor' },
   { id: 'dash', name: 'Trench Dash', line: 'Dodge the traffic, grab the coins', colours: ['#ffd36a', '#9a7cff'], mark: 2000, controls: 'Left and right: change lanes' },
 ];
-export const cabinet = (id: ArcadeId) => CABINETS.find((c) => c.id === id)!;
+/** The mezzanine's floor games (Phase 6): air hockey and the dance floor full screen as the cabinets are (`ArcadeRules`),
+ * the claw machine in 3D at the machine; each its name, line, colours, mark and controls */
+export const FLOOR_GAMES: { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string }[] = [
+  { id: 'hockey', name: 'Air Hockey', line: 'First to seven against the machine', colours: ['#00eaff', '#ffd36a'], mark: 7, controls: 'Arrows or keys: move your mallet' },
+  { id: 'dance', name: 'Dance Floor', line: 'Hit the steps on the beat', colours: ['#ff3ea5', '#9a7cff'], mark: 20000, controls: 'Arrows: the steps as they reach the line' },
+  { id: 'claw', name: 'Claw Machine', line: 'Grab a plushie for home', colours: ['#7cf4a0', '#ff3ea5'], mark: 1, controls: 'Move the claw · Button: drop' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES];
+/**
+ * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
+ * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
+ * (tycoon.ts `ArcadeSave.plushies`, `PLUSHIE_KINDS` long). Nothing real, no Dorras value
+ */
+export const PLUSHIES: { name: string; body: string; trim: string }[] = ['Blip', 'Mochi', 'Grub', 'Zonk', 'Velvet', 'Pip', 'Nimbus', 'Doodle'].map((name, i) => ({ name, ...PLUSHIE_LOOKS[i] }));
+export const cabinet = (id: ArcadeId) => GAMES_ALL.find((c) => c.id === id)!;
 
 /** XP for a run: a play, over the mark, a new best; the day's arcade XP no more than `ARCADE_XP_DAY` */
 export const ARCADE_XP = { play: 5, mark: 40, best: 60 } as const;

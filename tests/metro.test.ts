@@ -44,6 +44,7 @@ import {
   archY,
   carAt,
   pointOn,
+  portalLeg,
   rideAt,
   sideAt,
   sideOf,
@@ -64,6 +65,7 @@ import { ANCHOR_X, SHIP } from '../src/scripts/city3d/liberty';
 import { WATER_Y } from '../src/scripts/city3d/river';
 import { AVENUE_Z } from '../src/scripts/city3d/trenches';
 import { HIGHWAY_HALF, fromHighway } from '../src/scripts/city3d/highway';
+import { RAMPS } from '../src/scripts/city3d/viaduct';
 import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { heightAt } from '../src/scripts/city3d/terrain';
 import { PALMS } from '../src/scripts/city3d/landscape';
@@ -151,7 +153,16 @@ test('the pillars stand in a median clear of every junction or on open ground, o
     const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === t.id).map((p) => p.s).concat(t.id === 'main' ? HANGERS : []).sort((a, b) => a - b);
     // (a spur's first stretch is held up by the main line's pillar at its junction)
     const all = t.id !== 'main' ? [0, ...ss] : ss;
-    for (let i = 1; i < all.length; i++) assert.ok(all[i] - all[i - 1] <= 18.1, `${t.id}: ${all[i - 1].toFixed(1)} to ${all[i].toFixed(1)}`);
+    // (the owner's one exception, 2026-12-02, until the old ramps retire at the exits plan's switch: where the main line
+    // crosses the widened deck at exit 7, its old slips pressed against the deck either side, the span is 19)
+    const exit7 = (s: number) => {
+      const p = pointOn(t.id, s).at;
+      return RAMPS.some((r) => r.id.startsWith('exit7') && r.pts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4));
+    };
+    for (let i = 1; i < all.length; i++) {
+      const most = t.id === 'main' && exit7(all[i - 1]) && exit7(all[i]) ? 19.1 : 18.1;
+      assert.ok(all[i] - all[i - 1] <= most, `${t.id}: ${all[i - 1].toFixed(1)} to ${all[i].toFixed(1)}`);
+    }
     assert.ok(all[0] < 3 && t.len - all[all.length - 1] < 3, `${t.id} is held up at both ends`);
   }
 });
@@ -265,9 +276,10 @@ test('a ride goes there in about a minute at most, and the timetable carries on 
 
 test("west of The Trenches: portal frames on the blocks' edges either side of the street, the arch's feet off the water", () => {
   const others = SOLIDS.filter((b) => !METRO_SOLIDS.includes(b));
-  for (const p of PORTALS)
+  for (const [i] of PORTALS.entries())
     for (const k of [-1, 1]) {
-      const [x, z] = [p.at[0] + k * PORTAL.half, p.at[1]];
+      // (x either side on the north-south lines, as they were built; a spur's across its track)
+      const [x, z] = portalLeg(i, k);
       const box = [x - PORTAL.leg, z - PORTAL.leg, x + PORTAL.leg, z + PORTAL.leg];
       for (const o of roads) assert.ok(distToStreet(o, [x, z]) > o.half + 0.8 + PORTAL.leg - 1e-6, `a portal's leg at ${x.toFixed(1)}, ${z.toFixed(1)} on ${o.id} or its sidewalk`);
       for (const b of others) assert.ok(box[2] <= b[0] || box[0] >= b[2] || box[3] <= b[1] || box[1] >= b[3], `a portal's leg at ${x.toFixed(1)}, ${z.toFixed(1)} in a box at ${b.join(', ')}`);

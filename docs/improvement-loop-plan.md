@@ -951,3 +951,41 @@ session.)
 - 2026-12-02, the owner's call on Exits 3's order: (a), the metro's six pillars by the crossings move first, then 3b.
   Tried alone: the north crossing's pair can't be placed until the old slips move out with the deck (a 21 span
   otherwise, over the metro test's 18). The owner's call: (a), the pillars move in the same change as 3b.
+- 2026-12-02 (by day, the owner's calls): Exits 3b, the deck at three lanes each way, live. The owner chose (b), widen
+  everything: the snapshot rewritten for the motorway, the old ramps and what they hit (no place, door, lot or unit
+  moved). Westlake and The Trenches keep their edges (`BUILT_HALF`); what the moved old ramps hit was moved or
+  answered one by one (Westlake's west corner, gate, ring walk and a lamp; two verges no longer gaps; a Trenches block
+  corner; Sunridge's wash; a ramp lamp); the metro's crossing pillars past the wider deck, a portal frame for the
+  Crestmont spur over exit 2's old slip (baked), Crestmont station raised and a span of 19 over exit 7 until the
+  switch (the owner's calls). Lint, typecheck, `npm test` and `test:wide` 2572 of 2572 (with main merged in); smoke
+  (car, metro, taxi, The Trenches, karts) fine; shots before and after shown to the owner. bootJs 773.8 KB of 775
+  (this adds about 0.5, the spur's portals baked). Merged. Next: 3c, the traffic on three lanes.
+- 2026-12-02, night 12 pass 1 (22:07): Exits 3c, the traffic on three lanes. routes.ts: a loop round the deck in the
+  third lane each way (`THIRD`, `RING_ROUTES` 4 to 6), through traffic until Phase 6's interchanges make it exit-only
+  and an entry lane; the old ramps still leave and join at the second lane. The routes test checks three lanes each
+  way. Lint, typecheck, `npm test` and `test:wide` 2605 of 2605, smoke (car, taxi) fine, bootJs 774.1 KB. Merged.
+  Phase 3 done. Next: Exits 4a, the north interchange drawn behind `?exits=new`.
+- 2026-12-02, night 12 pass 2 (23:07): Exits 4a, the north interchange drawn behind `?exits=new`. exitswitch.ts (the
+  switch, `EXIT_LANDS` written out and tested equal), index.ts turns it on, districts.ts `exits-north` loads
+  exits3d.ts (a lazy chunk: nothing in the boot but the switch): the ramps (decks on piers, banks where low, asphalt,
+  lines, parapets), the frontage roads (lines, kerb, sidewalk, signals), the U-turns, the gores and crash cushions.
+  Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.3 KB (the switch: the drawing is lazy), shots
+  behind the switch. Merged. Next: 4b, the east (and the exit-only arrows).
+- 2026-12-03, night 12 pass 3 (00:07): Exits 4b, the east interchange drawn behind `?exits=new` (districts.ts
+  `exits-east`, exits-east3d.ts calling exits3d.ts `registerInterchange()`), and the exit-only arrows down every
+  interchange's exit lanes (near only). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.4 KB.
+  Merged. Next: 4c, the south.
+- 2026-12-03, night 12 pass 4 (01:07): Exits 4c and 4d (both small), the south and west interchanges drawn behind
+  `?exits=new` (districts.ts `exits-south`, `exits-west`). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606,
+  bootJs 774.5 KB. Merged. Phase 4 done. Next: Exits 5, clearing the way (live:
+  the Crestmont line's pillars as portal frames, the hedge, fences, grit and fringe pieces in the new ramps' way).
+- 2026-12-03, night 12 pass 5 (02:07): Exits 5 held (live; the owner to look at the four interchanges first). Took H19
+  (Crestmont's houses on raised pads with raw sides): the mansions' pads have had terraced, planted banks since
+  2026-11-18 (crestbanks.ts), before the hunt logged H19, so the villas it saw are likely others (the estates', estates3d.ts).
+  A first look framed badly and ran out the pass. Logged only; H19 stays Ready. Next: H19 again, from the hunt's
+  own camera, or the owner's call on Exits 5.
+- 2026-12-03, night 12 pass 6 (03:07): H19 found. The mansions' pads read well (mown yards, planted borders, the
+  banks' terraces: a look from 445, 26, -160 at mansion-1). What H19 saw is west of it: the domed house and the
+  red-roofed villa on beige slabs whose sides stand plain above the grass (the same look's upper left, about
+  x 300-350, z -180). Which module draws them, and their sides given walls or banks down to the ground, is the next
+  pass's (too long for this one). Logged only; H19 stays Ready.

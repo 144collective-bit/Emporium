@@ -189,7 +189,8 @@ keep it up to date when what it describes changes.
     (`LOWRISE`, `LowLot`, `lowFrame()`: lock-ups along Bottom Street's
     side of the yards (`LOCKUP_DEPTH`), and on row W, the strip between
     West Street and the highway (`trench-w0` in trenches.ts, kept clear of
-    the slip lane), warehouses, an auto shop, a tyre place, a car wash, a
+    the slip lane, its corner by exit 7's slip cut back since the deck's
+    third lanes, docs/exits-plan.md Phase 3b), warehouses, an auto shop, a tyre place, a car wash, a
     scrap yard, a body shop and lock-ups facing West Street, signs from
     one atlas (`LOWRISE_NAMES`), cars on the aprons and in the car wash
     (`LOW_CARS`), trees along the highway behind, a few people at work).

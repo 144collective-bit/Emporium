@@ -213,10 +213,35 @@ lettered steps, each merged.
    fill the slot past the wider deck until they move out with it in 3b (alone, a 21 span, over the metro test's 18).
    **The owner's call (2026-12-02): (a), the pillars move in the same change as 3b** (the start kept on branch
    `loop/2026-12-02-metro-crossings`: `WIDE_DECK_HALF` in viaduct.ts, metro.ts `clearFor()` and `needAt()` reading it).
+   **3b done** (2026-12-02, the owner's call (b): widen everything, the snapshot rewritten for the motorway, the old
+   ramps and what they hit). highway.ts `HIGHWAY_LANES` 3, `HIGHWAY_HALF` and viaduct.ts `DECK_HALF` (6.2) with it,
+   the deck's lines drawn for three lanes (viaduct3d.ts `DASHES_AT`); the old ramps moved out with the deck's edge.
+   What stands keeps its edges: Westlake and The Trenches are laid from `BUILT_HALF` (the two-lane half). What the
+   moved ramps hit, each moved or answered: Westlake's big block's west corner (exit 8's old loop) and its south-west
+   gate; its ring walk bends out clear of the civic lots; the park-side lamp by that gate flanks its other side; the
+   verges behind the mall and Westlake's west verge are under `GAP_MIN` (no longer named gaps); The Trenches'
+   `trench-w0` has its corner by exit 7's slip cut back; Sunridge's wash ends at a culvert under exit 3's slip;
+   ramp lamps keep off ground streets (Stadium Road). The metro: its pillars stand past the wider deck where its
+   lines cross (metro.ts `clearFor()`); the Crestmont spur runs over exit 2's old slip on a portal frame
+   (`SPUR_PORTALS`, baked); its line rises over the slips and Crestmont station with it (5.2 to 7.4, the owner's
+   call); the main line's span over exit 7 is 19 until the switch (the owner's one exception to the metro's 18).
+   Corner Road's start moves out with the deck. Traffic still drives two lanes each way until 3c.
+   **3c done** (2026-12-02): the traffic in all three lanes (routes.ts `RING_ROUTES` 6, `THIRD`): the third lane a
+   through lane until the new interchanges make it exit-only and an entry lane (Phase 6); the old ramps still leave
+   and join at the second (the highway routed as two-lane streets are, `lanes: 2`). Phase 3 done.
 4. **The new interchanges drawn, behind the switch**, one a night: 4a north, 4b east, 4c south, 4d west. The ramps
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,
    the option lane), the signals, the U-turn lanes under the deck.
+   **4a done** (2026-12-02): the switch, exitswitch.ts (`EXITS_NEW`, `exitsNewAsked()`, `EXIT_LANDS` written out,
+   tested equal), on in index.ts for `?exits=new`; the north interchange drawn as a lazy district (districts.ts
+   `exits-north`, exits3d.ts): each ramp a site, a deck on a pier piece by piece or a bank where low, its asphalt,
+   edge lines and parapets; the frontage roads with their lane lines, kerb, sidewalk and signals; the U-turn lanes;
+   the gores' wedges and crash cushions. Not solid or driven on yet (Phase 6); the exit-only arrows come with 4b.
+   **4b done** (2026-12-03): the east (districts.ts `exits-east`, exits-east3d.ts), and the exit-only arrows down every
+   interchange's exit lanes (`drawArrows()`, near only: a shaft, its head leaning out towards the off-ramp).
+   **4c and 4d done** (2026-12-03): the south and the west (`exits-south`, `exits-west`: exits-south3d.ts,
+   exits-west3d.ts), the south's lifted onto the rolling ground by `Batch.build()` as everything there is. Phase 4 done.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.

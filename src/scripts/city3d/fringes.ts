@@ -18,6 +18,7 @@
  * here is made up.
  */
 import { HIGHWAY, fromHighway, insideHighway } from './highway';
+import { RAMPS, RAMP_HALF } from './viaduct';
 
 export type Pt = [number, number];
 export type Rect = [number, number, number, number];
@@ -140,14 +141,42 @@ function along(off: (s: number) => number, keep: (p: Pt) => boolean): Pt[] {
   return out;
 }
 
+/** How far a headwall reaches across from the wash's middle (its half width and its back), so its end keeps clear */
+const HEADWALL_REACH = (2.6 + 1) / 2 + 0.5;
+/**
+ * A line's longest run of points clear of the highway's ramps by `reach` and a little: where a ramp crosses it (the
+ * old exits' slips, moved out with the deck's three lanes, docs/exits-plan.md Phase 3), it ends at a culvert under it
+ */
+function clearOfRamps(pts: Pt[], reach: number): Pt[] {
+  const near = (p: Pt) =>
+    RAMPS.some((r) =>
+      r.pts.some((a, i) => {
+        if (!i) return false;
+        const b = r.pts[i - 1];
+        const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) < RAMP_HALF + reach + 0.4;
+      })
+    );
+  let best: Pt[] = [];
+  let run: Pt[] = [];
+  for (const p of pts) {
+    if (near(p)) run = [];
+    else if ((run = [...run, p]).length > best.length) best = run;
+  }
+  return best;
+}
 /** The wash's bed (tiles across) and its centre line: meandering 9.7 to 14.8 in from the highway in bends a few
  * tiles long (no long straight runs: the owner's call, no ruler-straight edges), from by Palm Court to above the north
  * ring avenue */
 export const WASH_W = 2.6;
 const washOff = (s: number) => 12.25 + 1.7 * Math.sin(s / 14) + 0.85 * Math.sin(s / 5.3 + 1);
-export const WASH: Pt[] = along(
-  washOff,
-  ([x, z]) => x >= 112 && z <= -30
+export const WASH: Pt[] = clearOfRamps(
+  along(
+    washOff,
+    ([x, z]) => x >= 112 && z <= -30
+  ),
+  HEADWALL_REACH
 );
 /** A culvert's headwall at each end of the wash: where it stands and the way it faces (into the wash) */
 export const HEADWALLS: { at: Pt; n: Pt }[] = [

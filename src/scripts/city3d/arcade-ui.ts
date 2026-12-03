@@ -8,23 +8,32 @@
  * arcade-<id>-view.ts), loaded with it; run on the city's frame at a fixed step (index.ts calls `frame()`, reduced
  * motion or not: it's the game). Keys while it's open are the game's only.
  */
-import { CABINETS, STEP, cabinet, finishArcadeRun, type ArcadeId, type ArcadeInput, type ArcadeRules, type RunResult } from './arcade';
-import { CAB, PLAY_CABINETS } from './arcadehall';
+import { CABINETS, PLUSHIES, STEP, cabinet, finishArcadeRun, type ArcadeId, type ArcadeInput, type ArcadeRules, type RunResult } from './arcade';
+import { CAB, CLAW, DANCE, HOCKEY, PLAY_CABINETS } from './arcadehall';
 import { podY } from './complexplan';
 import type { GameDeps } from './ui';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
+/** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
+ * Degen dancing behind it), or in 3D with only the header and the touch row (the claw machine) */
+type Mode = 'screen' | 'overlay' | '3d';
 interface Game {
   rules: ArcadeRules<unknown>;
   draw: Draw;
+  mode: Mode;
 }
-const as = (r: { rules: unknown }, v: { draw: unknown }): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw });
+const as = (r: { rules: unknown }, v: { draw: unknown }, mode: Mode = 'screen'): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw, mode });
 /** Each game's rules and drawing, loaded the first time its cabinet's played */
-const GAMES: Record<ArcadeId, () => Promise<Game>> = {
+const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
   breaker: () => Promise.all([import('./arcade-breaker'), import('./arcade-breaker-view')]).then(([r, v]) => as(r, v)),
   runner: () => Promise.all([import('./arcade-runner'), import('./arcade-runner-view')]).then(([r, v]) => as(r, v)),
   stack: () => Promise.all([import('./arcade-stack'), import('./arcade-stack-view')]).then(([r, v]) => as(r, v)),
   dash: () => Promise.all([import('./arcade-dash'), import('./arcade-dash-view')]).then(([r, v]) => as(r, v)),
+  // (the mezzanine's air hockey, full screen as a cabinet is: Phase 6)
+  hockey: () => Promise.all([import('./arcade-hockey'), import('./arcade-hockey-view')]).then(([r, v]) => as(r, v)),
+  // (the dance floor's steps over Degen dancing; the claw machine in 3D, its case's insides claw3d.ts)
+  dance: () => Promise.all([import('./arcade-dance'), import('./arcade-dance-view')]).then(([r, v]) => as(r, v, 'overlay')),
+  claw: () => Promise.all([import('./arcade-claw'), import('./claw3d')]).then(([r, v]) => ({ ...as(r, { draw: () => {} }, '3d'), show: v.showClaw })),
 };
 
 export interface ArcadeDeps extends GameDeps {
@@ -34,6 +43,9 @@ export interface ArcadeDeps extends GameDeps {
   opened(): void;
   closed(): void;
   reduced: boolean;
+  /** Put him somewhere (the dance floor's middle: `y` over the slab, as walk.ts `placeAt()`), and play an emote */
+  place(at: { x: number; z: number; y: number; yaw: number }): void;
+  emote(id: 'dance' | 'cheer'): void;
 }
 
 /** How long the camera eases onto the screen before the game fills it (none under reduced motion) */
@@ -48,8 +60,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   el.innerHTML = `<div class="arcade-head"><b class="arcade-name" data-arcade-name></b><p class="arcade-scores"><span>Score <b data-arcade-score>0</b></span><span>Best <b data-arcade-best>0</b></span><span data-arcade-extra></span></p><button type="button" class="mk-x arcade-x" data-arcade-close aria-label="Close"><svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg></button></div>
 <div class="arcade-bezel" data-arcade-bezel><canvas class="arcade-screen" data-arcade-canvas></canvas>
 <div class="arcade-card" data-arcade-ready hidden><b data-arcade-title></b><p data-arcade-line></p><p class="arcade-controls" data-arcade-controls></p><button type="button" class="mk-btn arcade-go" data-arcade-start>Start</button></div>
-<div class="arcade-card" data-arcade-over hidden><b>Game over</b><p class="arcade-final"><span>Score</span><b data-arcade-final>0</b></p><p class="arcade-new" data-arcade-new hidden>New best</p><p class="arcade-xp" data-arcade-xp></p><div class="arcade-btns"><button type="button" class="mk-btn arcade-go" data-arcade-again>Again</button><button type="button" class="mk-btn" data-arcade-done>Done</button></div></div></div>
-<div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
+<div class="arcade-card" data-arcade-over hidden><b>Game over</b><p class="arcade-final"><span>Score</span><b data-arcade-final>0</b></p><p class="arcade-new" data-arcade-new hidden>New best</p><p class="arcade-xp" data-arcade-xp></p><p class="arcade-new" data-arcade-prize hidden></p><div class="arcade-btns"><button type="button" class="mk-btn arcade-go" data-arcade-again>Again</button><button type="button" class="mk-btn" data-arcade-done>Done</button></div></div></div>
+<div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
   root.append(el);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(`[data-arcade-${s}]`)!;
   const canvas = q<HTMLCanvasElement>('canvas');
@@ -65,8 +77,12 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   const held = { left: false, right: false, up: false, down: false, action: false };
   let pressed = false;
 
-  /** The camera's view of a cabinet's screen: in front of its face, a little above its middle */
+  /** The camera's view of a cabinet's screen (in front of its face, a little above its middle), or of a floor game */
   function viewOf(a: ArcadeId) {
+    const fy = podY(1);
+    if (a === 'hockey') return { eye: { x: HOCKEY.x, y: fy + 1.15, z: HOCKEY.z + 0.95 }, at: { x: HOCKEY.x, y: fy + HOCKEY.h, z: HOCKEY.z } };
+    if (a === 'dance') return { eye: { x: DANCE.x, y: fy + 1.2, z: DANCE.z + 2.1 }, at: { x: DANCE.x, y: fy + 0.55, z: DANCE.z } };
+    if (a === 'claw') return { eye: { x: CLAW.x, y: fy + 1.24, z: CLAW.z + 0.82 }, at: { x: CLAW.x, y: fy + 0.62, z: CLAW.z } };
     const c = PLAY_CABINETS.find((p) => p.id === a)!;
     const [fx, fz] = [Math.sin(c.ry), Math.cos(c.ry)];
     const y = podY(0) + CAB.h * 0.72;
@@ -83,8 +99,20 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     const s = d.save().arcade;
     q('score').textContent = String(game && state ? game.rules.score(state) : 0);
     q('best').textContent = String(s.best[id] ?? 0);
-    const st = state as { lives?: number; level?: number } | null;
-    q('extra').textContent = st && typeof st.lives === 'number' ? `Lives ${st.lives}` : '';
+    const st = state as { lives?: number; you?: number; cpu?: number; left?: number; phase?: string; combo?: number } | null;
+    q('extra').textContent = !st
+      ? ''
+      : typeof st.lives === 'number'
+        ? `Lives ${st.lives}`
+        : typeof st.you === 'number'
+          ? `You ${st.you} · ${st.cpu}`
+          : id === 'claw' && typeof st.left === 'number'
+            ? st.phase === 'aim'
+              ? `Time ${Math.ceil(st.left)}`
+              : ''
+            : typeof st.combo === 'number' && st.combo > 1
+              ? `Combo ${st.combo}`
+              : '';
   }
   function start() {
     if (!game || !id) return;
@@ -92,6 +120,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     acc = 0;
     phase = 'play';
     show(null);
+    if (id === 'dance') d.place({ x: DANCE.x, z: DANCE.z, y: podY(1) - 0.15, yaw: Math.PI }), d.emote('dance');
     d.sfx('go');
     canvas.focus({ preventScroll: true });
   }
@@ -99,6 +128,11 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     if (!id || !game || !state) return;
     phase = 'over';
     const s = d.save();
+    // (a plushie won goes home: counted on the card, on the trophy wall's top in his lounge)
+    const won = id === 'claw' ? (state as { won: number }).won : -1;
+    if (won >= 0) s.arcade.plushies[won] = (s.arcade.plushies[won] ?? 0) + 1;
+    q('prize').hidden = won < 0;
+    if (won >= 0) q('prize').textContent = `You won ${PLUSHIES[won].name}: it's on the shelf at home`;
     const r: RunResult = finishArcadeRun(s, id, game.rules.score(state));
     d.commit();
     q('final').textContent = String(r.score);
@@ -117,6 +151,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     phase = 'easing';
     d.opened();
     d.frameAt(viewOf(a));
+    el.classList.remove('is-overlay', 'is-3d');
     const c = cabinet(a);
     el.style.setProperty('--arcade-a', c.colours[0]);
     el.style.setProperty('--arcade-b', c.colours[1]);
@@ -126,9 +161,13 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q('controls').textContent = c.controls;
     const at = performance.now();
     const ticket = ++wanted;
-    void GAMES[a]().then((g) => {
+    const load = GAMES[a];
+    if (!load) return;
+    void load().then((g) => {
       if (ticket !== wanted || phase !== 'easing') return;
       game = g;
+      el.classList.toggle('is-overlay', g.mode === 'overlay');
+      el.classList.toggle('is-3d', g.mode === '3d');
       canvas.width = g.rules.w;
       canvas.height = g.rules.h;
       state = g.rules.create(1);
@@ -151,6 +190,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     el.hidden = true;
     root.classList.remove('is-arcade');
     Object.assign(held, { left: false, right: false, up: false, down: false, action: false });
+    (game as { show?: (s: unknown) => void } | null)?.show?.(null);
     state = null;
     id = null;
     d.frameAt(null);
@@ -160,6 +200,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
 
   /** The city's frame: the game stepped at its fixed step, drawn (on its own clock: a still city's holds at 0) */
   let last = 0;
+  let danced = -9;
   function frame() {
     const now = performance.now();
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
@@ -181,6 +222,12 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
       hud();
     }
     game.draw(ctx, state, clock);
+    (game as { show?: (s: unknown) => void }).show?.(state);
+    // (the dance: he keeps dancing while the steps land, cheers at each tens of combo)
+    if (id === 'dance' && phase === 'play') {
+      const st = state as { lastStep: { judge: string; at: number } | null; combo: number; t: number };
+      if (st.lastStep && st.lastStep.judge !== 'miss' && st.t - danced > 1.6) (danced = st.t), d.emote(st.combo && st.combo % 25 === 0 ? 'cheer' : 'dance');
+    }
   }
 
   // Keys: the game's while it's open (walk mode's held off), Esc closes
@@ -236,6 +283,10 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     frame,
     get active() {
       return phase !== 'off';
+    },
+    /** It covers the city (drawn seldom behind): a full-screen game; the dance and the claw need it drawn every frame */
+    get covers() {
+      return phase !== 'off' && (!game || game.mode === 'screen');
     },
     /** The cabinets' ids in the hall's order (the smoke test's) */
     ids: CABINETS.map((c) => c.id),

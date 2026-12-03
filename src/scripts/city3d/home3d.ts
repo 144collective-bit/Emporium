@@ -41,7 +41,7 @@ import { crown, trunk } from './palms3d';
 import { SWAY } from './dusk';
 import { COVER, KERB, TREE, VERGE } from './palette';
 import { glow, METAL } from './infill';
-import { SHELF, type TrophySlot } from './hometrophies';
+import { SHELF, type TrophySlot, PLUSHIE_LOOKS } from './hometrophies';
 import { CUTS, LOOK_FEED, foldedOf, hatsOf, railOf, shoesOf, type Cut } from './garments';
 import type { Hat, ShoeStyle } from '../net/profile-data';
 import {
@@ -4788,7 +4788,8 @@ export function homeGlow(scene: THREE.Scene, low: boolean) {
 /* ---------- The trophy wall (docs/compound-plan.md Phase 2): what's on its shelves, from the save ---------- */
 
 /** The shelves' tops over the slab, the top one first (hometrophies.ts `shelf` 0, 1, 2) */
-const TROPHY_SHELVES = [0.99, 0.72, 0.45];
+/** The trophy wall's three shelves' heights over the floor, and its top's (where the plushies sit, Phase 6) */
+const TROPHY_SHELVES = [0.99, 0.72, 0.45, 1.1];
 const METALS: Record<1 | 2 | 3, string> = { 1: '#f2c94c', 2: '#c9ccd6', 3: '#c07a3a' };
 const PLINTH = '#3a3640';
 const GLOVE = '#c9302b';
@@ -4821,6 +4822,17 @@ function trophy(b: Batch, t: TrophySlot, low: boolean) {
     g.deleteAttribute('uv');
     b.add(g.translate(x, sy + 0.07, z), paint(GLOVE));
     drum(b, x, z, 0.03, 0.032, sy, sy + 0.035, PALE_TOP, n);
+  } else if (t.kind === 'plushie') {
+    // A plushie from the Emporium's claw machine (arcade.ts `PLUSHIES`): a round body, its head, two ears, sat on the top
+    const p = PLUSHIE_LOOKS[(t.metal - 1) % PLUSHIE_LOOKS.length];
+    const blob = (r: number, sx: number, sy: number, y: number, dz: number, hex: string) => {
+      const g = new THREE.SphereGeometry(r, n, low ? 4 : 6).scale(sx, sy, sx);
+      g.deleteAttribute('uv');
+      b.add(g.translate(x + 0.02, y, z + dz), paint(hex));
+    };
+    blob(0.045, 1, 0.85, sy + 0.04, 0, p.body);
+    blob(0.032, 1, 1, sy + 0.1, 0, p.body);
+    for (const s of [-1, 1]) blob(0.012, 0.9, 1.4, sy + 0.13, s * 0.022, p.trim);
   } else {
     // A framed milestone leaning on the back panel: a gold frame, his magenta in it
     icube(b, [x0 + 0.03, z - 0.06, x0 + 0.045, z + 0.06], sy, sy + 0.16, METALS[1]);

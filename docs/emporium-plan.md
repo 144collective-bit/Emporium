@@ -367,7 +367,7 @@ site plan) and `section.webp` (the three towers in section).
      **a full arcade** in the grand hall (rows of cabinets, the four playable lit and the rest saying coming soon, a
      snack bar, a giant hi-score wall of made-up names, neon floor strips, benches; the mezzanine's lounges and seats
      looking down); **XP only for now** (scores and XP; Dorras come with the daily challenge, Phase 7).
-   - *Built, signed off by the owner (2026-12-02):* arcade.ts (DOM-free: `CABINETS`, `ArcadeRules`, a run on the arcade card
+   - *Built, signed off by the owner (2026-12-02), live:* arcade.ts (DOM-free: `CABINETS`, `ArcadeRules`, a run on the arcade card
      `finishArcadeRun()`: a play, over the cabinet's mark and a new best pay XP, `ARCADE_XP`, the day's no more than
      `ARCADE_XP_DAY`; the card is tycoon.ts `TycoonSave.arcade`, `cleanArcade()`, no save version), the four games'
      rules and drawings (arcade-breaker, -runner, -stack, -dash, each `.ts` and `-view.ts`: seeded, a fixed step, a
@@ -384,6 +384,17 @@ site plan) and `section.webp` (the three towers in section).
      lounge** (each one won sits there, counted on the arcade card; no Dorras value, nothing real); **air hockey full
      screen** top-down against the machine as the cabinets are, **the dance floor's arrows full screen over the 3D view**
      with Degen dancing the steps you hit (his emotes) under the lights behind.
+   - *Built, signed off by the owner (2026-12-02):* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
+     `DANCE`, their prompts `FLOOR_STANDS`; arcade.ts `FLOOR_GAMES`); **air hockey** (arcade-hockey.ts and -view.ts:
+     first to seven against the machine, full screen as a cabinet), **the dance floor** (arcade-dance.ts and -view.ts:
+     a seeded chart of steps on the beat, judged perfect, great, good or miss, a combo, a life bar; its strip over the 3D
+     view, `.is-overlay`, Degen placed on the floor dancing his `dance` emote, cheering at each 25 in a row), **the claw
+     machine** (arcade-claw.ts: one go, the claw moved and dropped, its hold by how near the middle, a weak hold slipping
+     on the way to the chute; in 3D, claw3d.ts: the plushies and the claw in its glass case, `.is-3d` only the header and
+     the touch row); a plushie won counts on the arcade card (tycoon.ts `ArcadeSave.plushies`) and sits on the trophy
+     wall's top in his lounge (hometrophies.ts, `PLUSHIE_LOOKS`; home3d.ts `trophy()`); the arcade screen's ▼ button.
+     The dance and the claw keep the city drawn every frame; the rest cover it. Tests `tests/arcade-hockey.test.ts`,
+     `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene. Shots: `docs/emporium-shots/phase-6.webp`.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
 8. **Pool and darts.**
 9. **Laser tag.**

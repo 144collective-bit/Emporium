@@ -126,6 +126,7 @@ import { hubHooks } from './hubhooks';
 import { buildKartPark } from './kartpark3d';
 import { KART_SPAWN } from './kartpark';
 import { KARTS2, KART2_LAND, kartsNewAsked } from './kartswitch';
+import { EXITS_NEW, exitsNewAsked } from './exitswitch';
 import { flattenRolls } from './rolls';
 import { AIR_SPAWN } from './airfield';
 import { BLEACHERS, FIGHT_CLUB, FIGHT_SPAWN, FIGHT_VIEW, RING, RING_H, RING_HALF, SHED, SIGN } from './fightsite';
@@ -214,6 +215,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const progress = (k: number) => bar.style.setProperty('--p', String(k));
   // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
   KARTS2.on = kartsNewAsked(location.search);
+  EXITS_NEW.on = exitsNewAsked(location.search);
   // (its land's rolls levelled before anything's built on them: rolls.ts)
   if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
@@ -1320,6 +1322,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         },
         closed: () => {},
         reduced,
+        place: (at) => void walk.placeAt(at),
+        emote: (e) => walk.playEmote(e),
       }))
     ),
     'the arcade'
@@ -2411,7 +2415,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Building as you go (growth plan Phase 3): a few milliseconds a frame, nearest what the City view looks at
     // (round Degen while walking). The start menu covers the city completely: behind it the city is drawn only
     // once a second (its shaders made ready as it fills) and the frame's time goes on building instead
-    const covered = startUp() || !!arcadeUI?.active;
+    const covered = startUp() || !!arcadeUI?.covers;
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
@@ -2434,7 +2438,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (a still city's ticks run on the first frame, and again once the sky settles somewhere new: its time held at
     // 0, nothing moves, but what follows the sky catches up, the murk and the night lights; stillticks.ts)
     // (the arcade's game, open over the city: every frame, reduced motion or not, it's the game: arcade-ui.ts)
-    if (arcadeUI?.active) arcadeUI.frame();
+    if (arcadeUI?.active) {
+      arcadeUI.frame();
+      // (the dance and the claw are in the 3D view: drawn every frame, a still city's too)
+      if (!arcadeUI.covers) dirty = true;
+    }
     if (!reduced) for (const f of ticks) f(env);
     else if (stillTicks.due(env) || frames === 0) {
       for (const f of ticks) f(env);
