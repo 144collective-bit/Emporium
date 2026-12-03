@@ -973,4 +973,5 @@ session.)
   behind the switch. Merged. Next: 4b, the east (and the exit-only arrows).
 - 2026-12-03, night 12 pass 3 (00:07): Exits 4b, the east interchange drawn behind `?exits=new` (districts.ts
   `exits-east`, exits-east3d.ts calling exits3d.ts `registerInterchange()`), and the exit-only arrows down every
-  interchange's exit lanes (near only). CHECKS. Next: 4c, the south.
+  interchange's exit lanes (near only). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.4 KB.
+  Merged. Next: 4c, the south.
