@@ -159,8 +159,8 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   bell: [300, 400, 470],
   lander: [1200, 2200, 3200],
   vault: [2000, 4000, 8000],
-  raid: [3000, 6000, 12000],
-  volley: [6000, 9000, 10000],
+  raid: [3000, 6000, 9000],
+  volley: [6000, 8000, 9500],
   worm: [300, 600, 1200],
   rotor: [1500, 3000, 6000],
 };
