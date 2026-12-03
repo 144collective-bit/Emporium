@@ -8,7 +8,8 @@ import { WEAPON_IDS, type WeaponId } from '../city3d/weapons';
 import { WORLD_BOUNDS } from '../city3d/layout';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, type PaintId } from '../city3d/vehicleids';
 import { CEILING } from '../city3d/flight-sim';
-import type { EmoteId, Look, PublicProfile, SkinId } from './profile-data';
+import type { Look, PublicProfile, SkinId } from './profile-data';
+import type { EmoteId } from './chat';
 
 export const PROTOCOL = 5;
 export const ROOM_SIZE = 16;

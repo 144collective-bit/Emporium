@@ -21,7 +21,7 @@ import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type Weap
 import { RACK, rayBoxes } from '../../src/scripts/city3d/solids';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
-import { EMOTES, PHRASES } from '../../src/scripts/net/profile-data';
+import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
 import {
   FLAG,
   GROUND,

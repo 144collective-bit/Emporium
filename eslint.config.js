@@ -151,6 +151,7 @@ const DOM_FREE = [
   'src/scripts/city3d/routes.ts',
   'src/scripts/city3d/live.ts',
   'src/scripts/net/protocol.ts',
+  'src/scripts/net/chat.ts',
 ];
 
 export default tseslint.config(
