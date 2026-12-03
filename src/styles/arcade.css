@@ -309,3 +309,105 @@
 .arcade-daily[hidden] {
   display: none;
 }
+
+/* ---------- Laser tag (lasertag-ui.ts; docs/emporium-plan.md Phase 9) ----------
+   The ready and round-over cards in the middle, the city still drawn round them; during a round, a strip along the
+   top (the clock, the score) and walk mode's own controls (walk.css: the sight, the touch Fire). */
+.mk.ltag {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  right: auto;
+  width: min(340px, calc(100% - 32px));
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+.ltag-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  background: rgb(12 13 16 / 0.94);
+  border: 2px solid var(--arcade-a, var(--m-edge));
+  clip-path: var(--notch-3);
+  text-align: center;
+}
+.ltag-card[hidden] {
+  display: none;
+}
+.ltag-card > b {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  color: var(--arcade-a, var(--m-coin));
+}
+.ltag-card p {
+  margin: 0;
+}
+.ltag-card .ltag-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.ltag-controls {
+  color: var(--m-dim);
+  font-size: 13px;
+}
+.ltag-daily,
+.ltag-xp {
+  color: var(--m-go);
+  font-size: 13px;
+}
+.ltag-daily[hidden],
+.ltag-new[hidden] {
+  display: none;
+}
+.ltag-final {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-pixel);
+}
+.ltag-final b {
+  font-size: 26px;
+}
+.ltag-new {
+  font-family: var(--font-pixel);
+  color: var(--m-coin);
+}
+.ltag-btns {
+  display: flex;
+  gap: 10px;
+}
+.mk.ltag-strip {
+  top: calc(var(--head-h) + 8px);
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  max-width: calc(100% - 24px);
+  flex-direction: row;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 8px 6px 14px;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  white-space: nowrap;
+  animation: none;
+}
+.ltag-strip .ltag-name {
+  color: var(--arcade-a, var(--m-coin));
+}
+.ltag-strip span {
+  color: var(--m-dim);
+}
+.ltag-strip span b {
+  color: var(--m-text);
+}
+@media (max-width: 420px) {
+  .ltag-strip .ltag-name {
+    display: none;
+  }
+}

@@ -10,7 +10,7 @@
  * its drawing another (arcade-<id>-view.ts); arcade-ui.ts runs them.
  */
 import { addXp, dayKey, type ArcadeId, type TycoonSave } from './tycoon';
-import { PLUSHIE_LOOKS } from './hometrophies';
+import { BADGE_TIERS, PLUSHIE_LOOKS } from './hometrophies';
 
 export type { ArcadeId };
 
@@ -123,7 +123,7 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   darts: [10000, 13000, 14500],
   clock: [6000, 10400, 12500],
   // (laser tag: a round's points, its combos the way to gold)
-  tag: [2500, 4000, 5500],
+  tag: BADGE_TIERS,
 };
 /** A best's tier: 0 none, 1 bronze, 2 silver, 3 gold (the claw's by how many kinds of plushie are home: 1, 4, all) */
 export function tierOf(id: ArcadeId, best: number, plushieKinds = 0): 0 | 1 | 2 | 3 {

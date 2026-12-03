@@ -774,6 +774,36 @@ await scene('floorgames', '23.8,24.4,0', async (t) => {
 // The west tower's pool hall and darts lounge (Phase 8): at an 8-ball table on its first floor, the break (aim, hold
 // the button, let go) and the balls rolling; then at a 501 board, a dart thrown; each closed back to the floor
 const extra = () => document.querySelector('[data-arcade-extra]')?.textContent ?? '';
+// Laser tag in the main tower's T5-7 (Phase 9): its card at the start's pad, a round started, the blaster fired (the
+// mouse's left), the round ended early from its strip, its card's score, back to walking
+const tagState = () => globalThis.__city?.tag()?.state ?? null;
+await scene('lasertag', '29.57,26.38,0.1232', async (t) => {
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 29.57, z: 26.38, y: 11.65, yaw: 0.1232 }));
+  }
+  await t.prompt('Laser Tag');
+  await t.until('its card', () => !!document.querySelector('.ltag:not([hidden]) [data-ltag-ready]:not([hidden])'), null, 120000);
+  await t.step('its card');
+  await t.click('[data-ltag-start]');
+  await t.until('the round on', () => !!globalThis.__city?.tag()?.playing && !document.querySelector('.ltag-strip[hidden]'), null, 30000);
+  await t.step('the round on');
+  // (the first click may capture the mouse; then held, the blaster fires)
+  const box = await t.page.locator('canvas').first().boundingBox();
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  await t.page.mouse.click(cx, cy);
+  await t.page.mouse.move(cx, cy);
+  await t.page.mouse.down();
+  await t.until('the blaster fired', () => (globalThis.__city?.tag()?.state?.shots ?? 0) > 1, null, 60000);
+  await t.page.mouse.up();
+  await t.step(`the blaster fired (${JSON.stringify(await t.page.evaluate(tagState))})`);
+  await t.click('[data-ltag-quit]');
+  await t.until('the round over', () => !!document.querySelector('.ltag:not([hidden]) [data-ltag-over]:not([hidden])'), null, 30000);
+  await t.step(`the round over (${await t.page.evaluate(() => document.querySelector('[data-ltag-final]')?.textContent)})`);
+  await t.click('[data-ltag-done]');
+  await t.until('back to walking', () => !document.querySelector('.ltag:not([hidden])') && !document.querySelector('.city.is-tagging'), null, 30000);
+  await t.step('back in the arena');
+});
 await scene('pooldarts', '5.95,32.8,-1.5708', async (t) => {
   for (const k of [0, 1]) {
     if (k) await t.page.waitForTimeout(3000);
