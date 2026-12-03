@@ -18,6 +18,7 @@ const DOM_FREE = [
   'src/scripts/city3d/poolhall.ts',
   'src/scripts/city3d/arcade-darts.ts',
   'src/scripts/city3d/arcade-pool.ts',
+  'src/scripts/city3d/lasertag.ts',
   'src/scripts/city3d/arcade-hockey.ts',
   'src/scripts/city3d/arcade-claw.ts',
   'src/scripts/city3d/arcade-dance.ts',

@@ -76,7 +76,11 @@ export const TABLE_GAMES: { id: ArcadeId; name: string; line: string; colours: [
   { id: 'darts', name: '501', line: 'Count down from 501 against the house; finish on a double', colours: ['#ff3ea5', '#7cf4a0'], mark: 10000, controls: 'Arrows: steer the sight · Button: throw' },
   { id: 'clock', name: 'Round the Clock', line: '1 to 20, then the bull, against the clock', colours: ['#7cf4a0', '#ffd36a'], mark: 6000, controls: 'Arrows: steer the sight · Button: throw' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES];
+/** The main tower's laser tag arena (Phase 9, the owner's calls, 2026-12-03: on foot in walk mode, drones that dodge and hide) */
+export const WALK_GAMES: { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string }[] = [
+  { id: 'tag', name: 'Laser Tag', line: 'Tag the drones on three levels before the clock runs out', colours: ['#00eaff', '#ff2bd6'], mark: 2500, controls: 'Move as you walk · Aim with the camera · Fire: tag' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -92,7 +96,7 @@ export const ARCADE_XP_DAY = 500;
 /* ---------- The daily challenge and the hall of fame's tiers (Phase 7; the owner's calls, 2026-12-02: XP only) ---------- */
 
 /** Every game, in the hall of fame's order */
-export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES];
+export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES];
 /** The daily challenge's XP, once a day for beating its target */
 export const DAILY_XP = 150;
 /** A day's challenge: its game (picked from the day, every game in turn as the days go) and the score to beat */
@@ -118,6 +122,8 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   pool9: [10000, 11500, 13000],
   darts: [10000, 13000, 14500],
   clock: [6000, 10400, 12500],
+  // (laser tag: a round's points, its combos the way to gold)
+  tag: [2500, 4000, 5500],
 };
 /** A best's tier: 0 none, 1 bronze, 2 silver, 3 gold (the claw's by how many kinds of plushie are home: 1, 4, all) */
 export function tierOf(id: ArcadeId, best: number, plushieKinds = 0): 0 | 1 | 2 | 3 {

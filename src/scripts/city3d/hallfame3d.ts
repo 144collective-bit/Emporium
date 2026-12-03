@@ -18,7 +18,7 @@ import { DAILY_BOARD, FAME_BOARD, FAME_BOARDS, FAME_CASE, FAME_CASES, FAME_FLOOR
 const CW = 256;
 const CH = 160;
 const COLS = 4;
-const ROWS = 3;
+const ROWS = 4;
 const W = CW * COLS;
 const H = CH * ROWS;
 const DAILY_CELL = ALL_GAMES.length;
