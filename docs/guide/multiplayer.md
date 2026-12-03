@@ -66,7 +66,7 @@ keep it up to date when what it describes changes.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
 - Nothing typed by players ever shows: guest names come from the word lists
-  and emotes / phrases from the fixed lists in `profile-data.ts`. Review any
+  and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no
   financial talk). The server re-checks every value players send.
 - Player profiles: player name (from the word lists, reroll), wardrobe look,
