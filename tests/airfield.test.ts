@@ -16,6 +16,7 @@ import {
   CONCOURSES,
   CONNECTORS,
   FENCE,
+  GA_FENCE,
   FIRE,
   FLIGHTS,
   FLYING_STANDS,
@@ -152,7 +153,7 @@ test('the fence: round the airside, solid, with a gap to walk through to the ker
     for (const p of [a, b]) assert.ok(inside(AIRSIDE, p[0], p[1]) || inside(rectOf(HALL), p[0], p[1]));
   }
   // The perimeter: every side covered but the crew gate's gap on the north side, west of the hall
-  const north = FENCE.filter(({ a, b }) => a[1] === AIRSIDE[1] && b[1] === AIRSIDE[1]).map(({ a, b }) => [Math.min(a[0], b[0]), Math.max(a[0], b[0])]).sort((p, q) => p[0] - q[0]);
+  const north = FENCE.filter(({ a, b }) => a[1] === b[1] && (a[1] === AIRSIDE[1] || a[1] === GA_FENCE.z)).map(({ a, b }) => [Math.min(a[0], b[0]), Math.max(a[0], b[0])]).sort((p, q) => p[0] - q[0]);
   const gaps: number[][] = [];
   let at = AIRSIDE[0];
   // (the hall and the cargo shed with its office stand in the fence's line, across it: the fence runs to them)
