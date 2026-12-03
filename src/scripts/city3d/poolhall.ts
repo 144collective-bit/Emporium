@@ -122,6 +122,6 @@ export function poolView(t: PoolTable, cue: { x: number; z: number; aim: number 
 /** The camera at the oche: over his shoulder, on the board */
 export function dartsView(l: DartLane): { eye: V3; at: V3 } {
   // (back from him and out to the lane's outer side, so he stands in the frame's near corner, throwing)
-  const [ex, ez] = onPlate(l.floor, l.stand.lx + Math.sign(l.lx) * 0.38, l.stand.lz - 0.75);
-  return { eye: { x: ex, y: floorY(l.floor) + 1.32, z: ez }, at: boardPoint(l, 0, -1.6) };
+  const [ex, ez] = onPlate(l.floor, l.stand.lx + Math.sign(l.lx) * 0.38, l.stand.lz - 1.05);
+  return { eye: { x: ex, y: floorY(l.floor) + 1.38, z: ez }, at: boardPoint(l, 0, -2.6) };
 }
