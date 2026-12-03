@@ -84,7 +84,7 @@ export function hallFeet(): { floor: number; b: Rect }[] {
 }
 
 /** Where he stands to play a spot (the world, and facing it: walk.ts's yaw, 0 facing −z) */
-export function standAt(s: TableSpot): { x: number; z: number; y: number; yaw: number } {
+export function standAt(s: PoolTable | DartLane): { x: number; z: number; y: number; yaw: number } {
   const [x, z] = onPlate(s.floor, s.stand.lx, s.stand.lz);
   const [tx, tz] = onPlate(s.floor, s.lx, s.lz);
   return { x, z, y: floorY(s.floor), yaw: Math.atan2(-(tx - x), -(tz - z)) };
@@ -105,12 +105,13 @@ export function boardPoint(l: DartLane, x: number, y: number, out = 0): V3 {
 
 /**
  * The camera at a table: behind the cue ball along the aim, looking down the shot (the rules' cue ball at `cx, cz`,
- * aiming `aim`); between shots (`null`), from over the table's side
+ * aiming `aim`); between shots (`null`), from his end of it
  */
 export function poolView(t: PoolTable, cue: { x: number; z: number; aim: number } | null): { eye: V3; at: V3 } {
   if (!cue) {
-    const at = tablePoint(t, 0, 0, POOL_TABLE.h);
-    const eye = tablePoint(t, 0, -1.55, POOL_TABLE.h + 1.15);
+    // (from over his shoulder at its end, under the ceiling)
+    const at = tablePoint(t, 0.1, 0, POOL_TABLE.h);
+    const eye = tablePoint(t, -1.75, 0.12, POOL_TABLE.h + 0.8);
     return { eye, at };
   }
   const [dx, dz] = [Math.cos(cue.aim), Math.sin(cue.aim)];
