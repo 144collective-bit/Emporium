@@ -1,7 +1,7 @@
 /*
  * The motorway's new interchanges drawn (docs/exits-plan.md Phase 4; their data: exits2.ts), behind `?exits=new`
  * (exitswitch.ts) as a district each (districts.ts `exits-<side>`). 4a: the north; 4b: the east (exits-east3d.ts), and
- * the exit-only arrows down every exit lane.
+ * the exit-only arrows down every exit lane; 4c and 4d: the south and the west (exits-south3d.ts, exits-west3d.ts).
  * - The ramps: each piece between its points a concrete deck on a pier where it's up, a filled bank where it's low
  *   (as the old ramps' `rampSegs()` do), its asphalt and edge lines, a parapet each side.
  * - The frontage roads at grade: asphalt with its edge lines, a kerb and a sidewalk on the side away from the deck.
