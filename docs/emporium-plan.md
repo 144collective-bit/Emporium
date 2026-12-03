@@ -442,6 +442,12 @@ site plan) and `section.webp` (the three towers in section).
      `tests/poolhall.test.ts`, `tests/arcade.test.ts`, `tests/halloffame.test.ts`; the smoke test's `pooldarts` scene.
      Shots: `docs/emporium-shots/phase-8.webp`.
 9. **Laser tag.**
+   - The owner's answers (2026-12-03): **three linked levels** on the main tower's T5-7 (each floor a level of cover
+     and neon walls, ramps and openings between them, so you shoot up and down; the floors kept); played **on foot in
+     walk mode** with a laser blaster that aims and fires as target practice's guns do; the drones **dodge and hide**
+     (they glow, dodge when aimed at, duck behind cover; each tag scores, the faster more; a round against the clock;
+     nothing attacks you); **the full tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and
+     a trophy case in the hall of fame, the laser tag badge on his wall at home.
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**
 12. **The drone hangar and the race; the free-run course.**
