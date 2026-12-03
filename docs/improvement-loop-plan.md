@@ -971,3 +971,6 @@ session.)
   lines, parapets), the frontage roads (lines, kerb, sidewalk, signals), the U-turns, the gores and crash cushions.
   Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.3 KB (the switch: the drawing is lazy), shots
   behind the switch. Merged. Next: 4b, the east (and the exit-only arrows).
+- 2026-12-03, night 12 pass 3 (00:07): Exits 4b, the east interchange drawn behind `?exits=new` (districts.ts
+  `exits-east`, exits-east3d.ts calling exits3d.ts `registerInterchange()`), and the exit-only arrows down every
+  interchange's exit lanes (near only). CHECKS. Next: 4c, the south.

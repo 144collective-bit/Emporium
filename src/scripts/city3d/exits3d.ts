@@ -1,6 +1,7 @@
 /*
  * The motorway's new interchanges drawn (docs/exits-plan.md Phase 4; their data: exits2.ts), behind `?exits=new`
- * (exitswitch.ts) as a district each (districts.ts `exits-<side>`). 4a: the north.
+ * (exitswitch.ts) as a district each (districts.ts `exits-<side>`). 4a: the north; 4b: the east (exits-east3d.ts), and
+ * the exit-only arrows down every exit lane.
  * - The ramps: each piece between its points a concrete deck on a pier where it's up, a filled bank where it's low
  *   (as the old ramps' `rampSegs()` do), its asphalt and edge lines, a parapet each side.
  * - The frontage roads at grade: asphalt with its edge lines, a kerb and a sidewalk on the side away from the deck.
@@ -12,9 +13,9 @@ import * as THREE from 'three';
 import { Batch, toon } from './kit';
 import { site } from './tilework';
 import { PLAN } from './streetplan';
-import { interchanges, type Interchange2 } from './exits2';
+import { EX2, dirOf, interchanges, sideOf, type Interchange2 } from './exits2';
 import { ribbon } from './roads3d';
-import { DECK_Y } from './viaduct';
+import { DECK_Y, ringPoint, sGap, wrapS } from './viaduct';
 import { ROAD, STONE } from './palette';
 import type { Tick } from './world';
 import type { Ramp } from './exitstd';
@@ -124,6 +125,34 @@ function drawGores(b: Batch, x: Interchange2, m: Mats) {
   }
 }
 
+/**
+ * The exit-only arrows: painted down the deck's third lane where it's exit-only, every 20 along it after its taper,
+ * each a shaft with its head bent out towards the off-ramp (the lane leaves), white on the asphalt
+ */
+function drawArrows(b: Batch, x: Interchange2, m: Mats) {
+  const y = DECK_Y + UP * 2;
+  const tri = (p: Pt, q: Pt, t: Pt) => {
+    const g = new THREE.BufferGeometry();
+    const up = (q[1] - p[1]) * (t[0] - p[0]) - (q[0] - p[0]) * (t[1] - p[1]) > 0;
+    g.setAttribute('position', new THREE.Float32BufferAttribute((up ? [p, q, t] : [p, t, q]).flatMap((v) => [v[0], y, v[1]]), 3));
+    g.computeVertexNormals();
+    b.add(g, m.line);
+  };
+  for (const t of x.thirdLanes.filter((l) => l.use === 'exit')) {
+    const [q, dir] = [sideOf(t.way), dirOf(t.way)];
+    const o = q * EX2.thirdLane;
+    const len = Math.abs(sGap(t.from, t.to));
+    for (let d = t.taper + 6; d < len - 4; d += 20) {
+      const s = wrapS(t.from + dir * d);
+      // (the shaft along the lane, 3 long; the head at its front, leaning out towards the ramp's side)
+      const [a, c] = [ringPoint(wrapS(s - dir * 1.5), o), ringPoint(wrapS(s + dir * 1.5), o)];
+      b.add(beam(a, c, y, y, 0.18, 0.005), m.line);
+      const tip = ringPoint(wrapS(s + dir * 2.4), o + q * 0.5);
+      tri(ringPoint(wrapS(s + dir * 1.3), o - q * 0.45), ringPoint(wrapS(s + dir * 1.3), o + q * 0.75), tip);
+    }
+  }
+}
+
 /** The ground plan's box round some points, grown by `pad` */
 const boxOf = (pts: Pt[], pad: number): Rect => [Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad, Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad];
 
@@ -144,6 +173,13 @@ export function registerInterchange(side: Interchange2['side']) {
   site(`exits ${x.id} gores`, boxOf(x.gores.flatMap((g) => g.wedge), 2), (into) => {
     const b = new Batch();
     drawGores(b, x, mats());
+    b.build(into, { cast: false, receive: true });
+  });
+  // (the arrows down the exit lanes, near only: thin paint, seen from the deck)
+  const lanes = x.thirdLanes.filter((l) => l.use === 'exit').flatMap((l) => [ringPoint(l.from, sideOf(l.way) * EX2.thirdLane), ringPoint(l.to, sideOf(l.way) * EX2.thirdLane)]);
+  site(`exits ${x.id} arrows`, boxOf(lanes, 3), (into) => {
+    const b = new Batch();
+    b.detail(() => drawArrows(b, x, mats()));
     b.build(into, { cast: false, receive: true });
   });
 }

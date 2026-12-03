@@ -69,6 +69,7 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'karts2', rect: KART2_LAND, load: () => import('./kartgrounds2-3d'), when: () => KARTS2.on },
   // The motorway's new north interchange, behind `?exits=new` (exits3d.ts, docs/exits-plan.md Phase 4a)
   { id: 'exits-north', rect: EXIT_LANDS.north, load: () => import('./exits3d'), when: () => EXITS_NEW.on },
+  { id: 'exits-east', rect: EXIT_LANDS.east, load: () => import('./exits-east3d'), when: () => EXITS_NEW.on },
   // The airport's grounds on the world's south edge (airportgrounds3d.ts): the runway, taxiways and aprons, the
   // concourses and airbridges, the maintenance hangar, the fire station, the fuel farm, the fence and the landside roads
   { id: 'airport', rect: SITE, load: () => import('./airportgrounds3d') },
