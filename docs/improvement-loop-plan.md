@@ -979,3 +979,8 @@ session.)
   `?exits=new` (districts.ts `exits-south`, `exits-west`). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606,
   bootJs 774.5 KB. Merged. Phase 4 done. Next: Exits 5, clearing the way (live:
   the Crestmont line's pillars as portal frames, the hedge, fences, grit and fringe pieces in the new ramps' way).
+- 2026-12-03, night 12 pass 5 (02:07): Exits 5 held (live; the owner to look at the four interchanges first). Took H19
+  (Crestmont's houses on raised pads with raw sides): the mansions' pads have had terraced, planted banks since
+  2026-11-18 (crestbanks.ts), before the hunt logged H19, so the villas it saw are likely others (the estates', estates3d.ts).
+  A first look framed badly and ran out the pass. Logged only; H19 stays Ready. Next: H19 again, from the hunt's
+  own camera, or the owner's call on Exits 5.
