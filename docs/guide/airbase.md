@@ -21,7 +21,7 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
     the axes but the wall gate's yard's three), 44 or more north of where the stadium stood (removed 2026-11-22), its
     south-east corner at (-52, -306) by the visitors' centre, its east side wandering north about x -38 to -50 (past
     the east approach lights, which reach x -60; some 40 west of `ns0-n`), with grass to the wall's foot all round but
-    at the yard; `inAirbase()` (even-odd), `AIRBASE_RECT`, `southFenceZ()`, `eastFenceX()`, `fromFence()`. `FENCE_RUNS` is its straight runs, without the yard's face along the wall (the wall closes it),
+    at the yard; `inAirbase()` (even-odd), `AIRBASE_RECT`, `AIRBASE_LAND` (the line with the visitors' centre and both drives: what `KEEPS` and the `airbase-camp` chunk's land read), `southFenceZ()`, `eastFenceX()`, `fromFence()`. `FENCE_RUNS` is its straight runs, without the yard's face along the wall (the wall closes it),
     broken at the gates' piers. Since Phase 6 a concrete wall stands on the line (it keeps the fence's names):
     `FENCE_H` 4.5 (over a truck), `FENCE_T` 0.3 (its precast panels), `WALL_PANEL` (3, a post between each),
     `WALL_CAP`; `runBoxes()` makes a run boxes as thick as the wall (Lot 9's way).
@@ -77,8 +77,8 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
     on its track (near only its ribs), the barrier in red and white, the guardhouse (a band of windows, a door, its
     roof), the apron out to `APRON_OUT` and on in; its drive to the road a site of its own (`airbase gate drive`);
   - the avenue's and the wall road's asphalt, their edges lined, 40 a site (`airbase avenue <n>`, `airbase wall road
-    <n>`; each run at its own height, a few millimetres off the next: they lap at the bends and the avenue's last run
-    laps the apron's slab; not in the street plan: no traffic but the base's jeep);
+    <n>`; each run at its own height, a few millimetres off the next, its ends mitred at the bends, `roadPiece()`,
+    so the runs and their edge lines meet clean, as the service road's do; the avenue's last run laps the apron's slab; not in the street plan: no traffic but the base's jeep);
   - the visitors' car park, its kerb, bays and drive, and the centre (concrete, glass to the car park on two floors,
     its name over the upper band, the terrace's rail near only, but on phones, which draw no near detail, always), its stair (a step a box from the ground, the flight's
     rail always) and its landing on a column;

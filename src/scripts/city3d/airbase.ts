@@ -255,6 +255,11 @@ export function visitorsWall(x: number, z: number, y: number, m = 0): boolean {
   return false;
 }
 
+/** All the base's land: the fence's box out to the visitors' car park and the two drives' ends on the country road
+ * (the camp's chunk's land, districts.ts, and the kept land's box, landuse.ts: both lie east of the fence's box since
+ * the base was made smaller) */
+export const AIRBASE_LAND: Rect = [AIRBASE_RECT[0], AIRBASE_RECT[1], Math.max(AIRBASE_RECT[2], VISITORS[2], VISITORS_DRIVE[2], GATE_DRIVE[2]), VISITORS[3]];
+
 /** Where you stand in front of the visitors' centre (its door faces the car park, south) */
 export const VISITOR_SPAWN = { x: -47, z: -283, yaw: 0 };
 

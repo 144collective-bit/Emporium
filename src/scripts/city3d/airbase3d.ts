@@ -227,12 +227,41 @@ function gateDrive(b: Batch) {
   for (const z of [d[1] + 0.3, d[3] - 0.3]) strip(b, [d[0], z], [d[2], z], 0.06, Y.line, LINE);
 }
 
-/** The avenue: asphalt, its edges lined, in pieces */
-function avenue(b: Batch, a: Pt, c: Pt, half = AVENUE_HALF, y = Y.avenue) {
-  strip(b, a, c, half, y, ASPHALT);
-  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-  const [nx, nz] = [-(c[1] - a[1]) / len, (c[0] - a[0]) / len];
-  for (const s of [-1, 1]) strip(b, [a[0] + nx * s * (half - 0.3), a[1] + nz * s * (half - 0.3)], [c[0] + nx * s * (half - 0.3), c[1] + nz * s * (half - 0.3)], 0.07, Y.line, LINE);
+/** A flat four-sided piece at y, its corners in order round it */
+function quad(b: Batch, pts: [Pt, Pt, Pt, Pt], y: number, m: THREE.Material) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([x, z]) => [x, y, z]), 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  // (wound to face up whichever way round the corners came)
+  const [p, q, r] = pts;
+  const up = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) < 0;
+  g.setIndex(up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+  b.add(g, m);
+}
+/** The point `d` to the left of a bent road's corner `i`, on its mitre (the corner's two runs' edges meet there) */
+function mitre(road: readonly Pt[], i: number, d: number): Pt {
+  const dir = (a: Pt, c: Pt): Pt => {
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    return [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+  };
+  const u = i > 0 ? dir(road[i - 1], road[i]) : dir(road[0], road[1]);
+  const v = i < road.length - 1 ? dir(road[i], road[i + 1]) : u;
+  const [nx, nz] = [-(u[1] + v[1]), u[0] + v[0]];
+  const l = Math.hypot(nx, nz) || 1;
+  // (the bisector's normal, longer by the bend: 1 / cos of half the turn)
+  const k = d / (((nx / l) * -u[1] + (nz / l) * u[0]) * l);
+  return [road[i][0] + nx * k, road[i][1] + nz * k];
+}
+/** A piece of a bent road's run `i` (from its corner i − 1 to i), from t0 to t1 along it, `half` either side, its
+ * ends mitred at the corners so the runs meet clean at a bend: the asphalt at y and (`lines`) its two edge lines */
+function roadPiece(b: Batch, road: readonly Pt[], i: number, t0: number, t1: number, half: number, y: number, lines = true) {
+  const at = (d: number, t: number): Pt => {
+    const [p, q] = [mitre(road, i - 1, d), mitre(road, i, d)];
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  };
+  quad(b, [at(-half, t0), at(-half, t1), at(half, t1), at(half, t0)], y, ASPHALT);
+  if (lines) for (const s of [-1, 1]) quad(b, [at(s * (half - 0.37), t0), at(s * (half - 0.37), t1), at(s * (half - 0.23), t1), at(s * (half - 0.23), t0)], Y.line, LINE);
 }
 
 /** The visitors' car park, its drive and its bays */
@@ -415,7 +444,7 @@ function motorPool(b: Batch, low: boolean) {
     block(b, [x - 1.1, z + 2.2, x + 1.1, z + 3.22], 1.5, 2.1, GLASS);
     if (!low) for (const [wx, wz] of [[x - 1.2, z - 2], [x + 1.2, z - 2], [x - 1.2, z + 2.3], [x + 1.2, z + 2.3]] as Pt[]) cyl(b, 0.5, 0.35, wx - 0.17, 0, wz, DARK, 10);
   }
-  for (let i = 1; i < SERVICE_ROAD.length; i++) strip(b, SERVICE_ROAD[i - 1], SERVICE_ROAD[i], ROAD_HALF, i % 2 ? 0.015 : 0.01, ASPHALT);
+  for (let i = 1; i < SERVICE_ROAD.length; i++) roadPiece(b, SERVICE_ROAD, i, 0, 1, ROAD_HALF, i % 2 ? 0.015 : 0.01, false);
 }
 
 /** The water tower: four legs, the tank, its cap */
@@ -660,9 +689,9 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
       for (let k = 0; k < n; k++) {
         const p: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
         const q: Pt = [a[0] + ((c[0] - a[0]) * (k + 1)) / n, a[1] + ((c[1] - a[1]) * (k + 1)) / n];
-        site(`airbase ${name} ${k0++}`, rectOf([p, q], half + 1), (into) => {
+        site(`airbase ${name} ${k0++}`, rectOf([p, q], half + 2.5), (into) => {
           const b = new Batch();
-          avenue(b, p, q, half, ys[i - 1]);
+          roadPiece(b, road, i, k / n, (k + 1) / n, half, ys[i - 1]);
           b.build(into, { cast: false, receive: true });
         });
       }

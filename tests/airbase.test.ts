@@ -2,7 +2,7 @@
 // since Phase 6) and its gate, where the plans' signed-off lines put them (docs/airbase-shrink-map.png)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AIRBASE_RECT, AIRBASE_SOLIDS, AVENUE, FENCE, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, VISITOR_TERRACE, piersOf, stairY, visitorsFloorAt, visitorsUp, visitorsWall, GATES, GATE_DRIVE, GATE_ROAD_ENDS, KEPT, MAIN_GATE, WALL_ROAD, eastFenceX, gatePt, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_SPAWN, WALL_GATE, barrierOf, guardhouseOf, inAirbase, southFenceZ } from '../src/scripts/city3d/airbase';
+import { AIRBASE_RECT, AIRBASE_SOLIDS, AVENUE, FENCE, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, VISITOR_TERRACE, piersOf, stairY, visitorsFloorAt, visitorsUp, visitorsWall, GATES, AIRBASE_LAND, airbaseKeep, GATE_DRIVE, GATE_ROAD_ENDS, KEPT, MAIN_GATE, WALL_ROAD, eastFenceX, gatePt, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_SPAWN, WALL_GATE, barrierOf, guardhouseOf, inAirbase, southFenceZ } from '../src/scripts/city3d/airbase';
 import { CAMERAS, FLOODS, WALL_INNER } from '../src/scripts/city3d/wall';
 import { RURAL, RURAL_RUNS } from '../src/scripts/city3d/rural';
 import { PLAN, distToStreet, type Pt } from '../src/scripts/city3d/streetplan';
@@ -81,7 +81,14 @@ test("one gate, in the east side, facing east: its drive out to the north avenue
   assert.ok(GATE_DRIVE[0] > barrierOf(g)[0][0] + 2 && distToStreet(ns0n, [GATE_DRIVE[2] + 0.1, g.z]) < ns0n.half + 0.1);
   for (let x = GATE_DRIVE[0]; x <= GATE_DRIVE[2]; x += 2) for (const z of [GATE_DRIVE[1], GATE_DRIVE[3]]) assert.ok(!inAirbase(x, z));
   // (the road's own fence opens for it, as for the visitors' drive)
-  for (const f of FENCES.filter((q) => q.run === 'ns0-n')) for (const p of f.pts) assert.ok(!inRect(GATE_DRIVE, p[0], p[1], 0.3), `ns0-n's fence across the gate's drive at ${p}`);
+  for (const f of FENCES.filter((q) => q.run === 'ns0-n'))
+    for (let i = 1; i < f.pts.length; i++) for (let k = 0; k <= 20; k++) {
+      const p: Pt = [f.pts[i - 1][0] + ((f.pts[i][0] - f.pts[i - 1][0]) * k) / 20, f.pts[i - 1][1] + ((f.pts[i][1] - f.pts[i - 1][1]) * k) / 20];
+      for (const d of [GATE_DRIVE, VISITORS_DRIVE]) assert.ok(!inRect(d, p[0], p[1], -0.6), `ns0-n's fence across a drive at ${p}`);
+    }
+  // All the base's land (the chunk's and the kept land's box) reaches the car park and both drives' ends
+  for (const r of [VISITORS, VISITORS_DRIVE, GATE_DRIVE]) assert.ok(r[0] >= AIRBASE_LAND[0] && r[2] <= AIRBASE_LAND[2] && r[1] >= AIRBASE_LAND[1] && r[3] <= AIRBASE_LAND[3]);
+  for (let x = GATE_DRIVE[0]; x <= GATE_DRIVE[2]; x += 2) assert.ok(airbaseKeep(x, MAIN_GATE.z), `trees on the gate's drive at x ${x}`);
   // No country road ends at a gate: the two that did run to their own turning loops again, north of the gate's drive
   assert.deepEqual(GATE_ROAD_ENDS, {});
   for (const id of ['ns0-n', 'ns3-n']) {

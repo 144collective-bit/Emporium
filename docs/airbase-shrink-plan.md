@@ -7,11 +7,9 @@ plan pulls it back to the north-west, round its airfield, and gives the
 middle north back as bare land. Built one phase at a time, each with the
 owner's sign-off. Keep this plan and its row in `docs/plans.md` up to date.
 
-**Where it stands: Phase 0 signed off (2026-12-03, the owner's answers
-below). Phases 1 and 2 are built together and Phase 3 (polish and
-measuring) after them, in one go on the owner's word ("commit when done and
-move through the remaining stages in one go, then polish"). Waiting for the
-owner's review.**
+**Where it stands: all three phases built (2026-12-03), in one go on the
+owner's word ("commit when done and move through the remaining stages in
+one go, then polish"). Waiting for the owner's review.**
 
 The map is `docs/airbase-shrink-map.png` (`npm run airbasemap` redraws it
 from the city's own data: the base as built, with the old line and what
@@ -100,8 +98,10 @@ World numbers, x across and z north to south (north is −z). They go into
   and wall lamps along the line that goes.
 - **The freed land** (east of the new line to where the old one stood) is
   bare: the country's own grass, no mown lawn, nothing planted, nothing
-  built. The pine woods there were never cleared, so they stand as they
-  are. It's open land for whatever the owner asks for next.
+  built. The pine woods there stand as they are. (About a hundred pines
+  inside the new line went, where the new east side, the wall road and the
+  wall gate's yard now stand: 699 woods trees to 599.) It's open land for
+  whatever the owner asks for next.
 
 ## The rules it keeps
 
@@ -166,6 +166,33 @@ and the owner's sign-off.
   the new east side; the bench and the phone tier measured against today;
   the review shots; `docs/guide/airbase.md` rewritten to what stands;
   `docs/military-plan.md` marked as changed by this plan.
+
+## Phase 3, as built (2026-12-03)
+
+- **The kept land follows the line.** `AIRBASE_LAND` (the base's line, the
+  visitors' centre and both drives out to `ns0-n`) is what `KEEPS` and the
+  `airbase-camp` chunk's land read now, so nothing of the base is kept or
+  loaded over the freed land.
+- **The road's fence opens for the gate's drive.** `ns0-n` runs past the
+  base again, so its post-and-rail fence would have crossed the gate's
+  drive: `GATE_DRIVE` joined `DRIVES` in `ruralfence.ts`, and a field gate
+  never stands in a drive's mouth. The test samples the fence across both
+  drives.
+- **The base's roads meet clean at their bends.** The avenue's, the wall
+  road's and the service road's runs are mitred at each bend (they lapped
+  in ragged points, their edge lines crossing).
+- **The freed land** carries no kerb, lamp, lawn or cleared strip of the
+  base's: everything east of the line left the data in Phase 1, and the
+  tests hold every solid, lamp and person inside the line.
+- **The review shots** are `docs/blend-shots/airbase-shrink-after/` (the
+  gate, the airfield, the runway, the north road, and the camp, the freed
+  land, the wall gate, the HQ, the motor pool and the south-east corner
+  from above).
+- **Not measured against "before":** no bench was taken of the old base
+  before the work began, so there's no before-and-after number. The base
+  draws less than it did (about a third less wall and its lights, four
+  buildings, twenty lamps, the heliport, the radar and one flight fewer);
+  the budgets pass unchanged.
 
 ## For the owner's sign-off
 

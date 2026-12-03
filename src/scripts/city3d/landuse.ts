@@ -48,7 +48,7 @@ import { distTo, inside } from './streetfaces';
 import { RAMP, VERGES } from './verges';
 import { TILE, tileKey } from './tiles';
 import type { Rect } from './tiles';
-import { AIRBASE_RECT, VISITORS, airbaseKeep } from './airbase';
+import { AIRBASE_LAND, airbaseKeep } from './airbase';
 import { FOOTPATH, GOLF_RECT, PATH_HALF, golfLand } from './golflift';
 
 /** How far further out a margin may wobble (tiles), and the noise's size (tiles across a swell) */
@@ -180,7 +180,7 @@ export const KEEPS: Keep[] = [
   { ...shaped('lot9', LOT9_RECT, 2, inLot9), since: true },
   // Northgate Air Base (airbase.ts, docs/military-plan.md Phase 1): its fence's line, gates, visitors' area, avenue and
   // the lots kept for later (the rest of it keeps its woods)
-  { ...shaped('airbase', [AIRBASE_RECT[0], AIRBASE_RECT[1], AIRBASE_RECT[2], VISITORS[3]], 2, airbaseKeep), since: true },
+  { ...shaped('airbase', AIRBASE_LAND, 2, airbaseKeep), since: true },
   ...line('lot9-path', LOT9_PATH, 1.5, false, true),
   // The golf course (golflift.ts, docs/golf-plan.md Phases 2 and 3): all its land (its own woods stand there instead:
   // golflift.ts `golfTrees()`) and the footpath out to the country road (Clubhouse Drive's a street of the plan: above)
