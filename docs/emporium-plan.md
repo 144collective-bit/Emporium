@@ -480,9 +480,21 @@ site plan) and `section.webp` (the three towers in section).
      museum** (west T9-12) **six new retro games** in a chunky 8-bit look and sound on period cabinets, each with a
      plaque of made-up history (all original, never a copy of a real classic); **all of it, then one sign-off**, with
      the full tie-in (XP, the daily turn, the hall of fame, a trophy), started once Phase 9 is live.
+**The owner's call (2026-12-03): Phases 10 to 15 in one run**, each phase live as it passes every check (no stop
+for a sign-off between them), on the answers below; Phase 14 as the design above.
+
 11. **Hologram mini golf.**
+   - The owner's answers (2026-12-03): **eighteen holes** over main T11-13, played with Knob Hill golf's pull-back
+     swing and camera; par a hole, a scorecard, hologram scenery (ramps, a loop, a spinner, a river).
 12. **The drone hangar and the race; the free-run course.**
+   - The owner's answers (2026-12-03): the drone flies out of the hangar's doors (main T17-19) on **flying's own
+     controls**, through rings round the three towers against the clock; **the free-run** (T20-22) a timed course of
+     ledges and gaps with walk mode's jump, vault and crouch.
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
+   - The owner's answers (2026-12-03): **all four, as planned**: the sims (T1-4) a rig to sit in, racing the kart
+     park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and
+     watch; the rhythm hall (T9-12) two new rhythm games; the VR rooms (T13-15) three short made-up worlds to look
+     round.
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
