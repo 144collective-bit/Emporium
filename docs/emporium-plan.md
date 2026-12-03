@@ -420,7 +420,7 @@ site plan) and `section.webp` (the three towers in section).
      house (finished on a double) and round the clock** (1 to 20, then the bull, against the clock); **the full
      tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and a trophy case each in the hall
      of fame.
-   - *Built (2026-12-03), for the owner's sign-off:* **the pool hall** on the west tower's floors 1 to 4 (their
+   - *Built, signed off by the owner (2026-12-03), live:* **the pool hall** on the west tower's floors 1 to 4 (their
      coming-soon spots gone): two tables a floor, 8-ball north of the core and 9-ball south, a long lamp over each; walk
      up to the west end, press F. The camera comes down behind the cue ball along the aim;
      ←/→ turn it along the guide line, ↑/↓ set top or back spin, hold the button to pull the cue back (the power rises
