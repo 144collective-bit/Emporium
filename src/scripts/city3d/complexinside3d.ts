@@ -17,6 +17,7 @@ import { SLAB as S } from './world';
 import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, HOCKEY, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
 import { CASE, chuteAt, clawCase } from './claw3d';
 import { hallOfFame } from './hallfame3d';
+import { poolHall } from './poolhall3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
 type Pt = [number, number];
@@ -158,6 +159,8 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   floorGames(b, low, steel, glass, light);
   // (the daily board and the hall of fame: hallfame3d.ts, painted again from the save when what they show changes)
   const fame = hallOfFame(b, inside, low, steel, glass, light);
+  // (the west tower's pool hall and darts lounge: poolhall3d.ts, the balls and darts moved while a game's on)
+  poolHall(b, inside, low, steel, light);
   b.build(inside, { cast: false, receive: false });
   // (the claw machine's insides: the plushies and the claw, moved while it's played: claw3d.ts)
   clawCase(inside, low);

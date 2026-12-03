@@ -25,8 +25,9 @@ export const FAME_FLOORS = { boards: 13, cases: 14 } as const;
 /** A board: `w` across, `h` high, its foot `y0` over the floor, on two legs, `d` deep */
 export const FAME_BOARD = { w: 1.6, h: 1.0, y0: 0.32, d: 0.06 } as const;
 /**
- * The boards round floor 14's glass, facing in (`ry` turns a board facing +z): three along the north, two east, two
- * west either side of nothing but the floor (the stairs to 15 run along the core's west side, inside them)
+ * The boards round floor 14's glass, facing in (`ry` turns a board facing +z): three along the north and three along
+ * the south, three east and two west (the stairs to 15 run along the core's west side, inside them); a game each, in
+ * `ALL_GAMES`' order (the pool hall's and the darts lounge's on the south and the east's end since Phase 8)
  */
 export const FAME_BOARDS: { id: ArcadeId; lx: number; lz: number; ry: number }[] = (() => {
   const E = 5.75;
@@ -34,10 +35,14 @@ export const FAME_BOARDS: { id: ArcadeId; lx: number; lz: number; ry: number }[]
     [-3.0, E, Math.PI],
     [0, E, Math.PI],
     [3.0, E, Math.PI],
-    [E, 1.6, -Math.PI / 2],
-    [E, -1.6, -Math.PI / 2],
+    [E, 2.0, -Math.PI / 2],
+    [E, -2.0, -Math.PI / 2],
     [-E, 1.6, Math.PI / 2],
     [-E, -1.6, Math.PI / 2],
+    [3.0, -E, 0],
+    [0, -E, 0],
+    [-3.0, -E, 0],
+    [E, 0, -Math.PI / 2],
   ];
   return ALL_GAMES.map((g, i) => ({ id: g.id, lx: spots[i][0], lz: spots[i][1], ry: spots[i][2] }));
 })();
@@ -46,7 +51,7 @@ export const FAME_BOARDS: { id: ArcadeId; lx: number; lz: number; ry: number }[]
 export const FAME_CASE = { p: 0.5, ph: 0.5, g: 0.44, gh: 0.46 } as const;
 /** How far out from the tower's middle the cases stand, and at what turns (round from +z toward +x; none west, over the stairs) */
 export const CASE_R = 4.3;
-const CASE_TURNS = [-35, 5, 45, 90, 135, 180, 220];
+const CASE_TURNS = [-40, -14, 12, 38, 64, 90, 116, 142, 168, 194, 220];
 export const FAME_CASES: { id: ArcadeId; lx: number; lz: number; ry: number }[] = ALL_GAMES.map((g, i) => {
   const a = (CASE_TURNS[i] * Math.PI) / 180;
   // (each faces the core: its name plate and star toward someone stepping out of the lift)
@@ -108,7 +113,7 @@ export const STAR_COLOURS = ['', '#c8813a', '#d4dbe6', '#ffc93a'] as const;
 /** The daily board: today's game, how far your best today is to its target (0 to 1), and whether it's beaten */
 export function dailyBoard(a: ArcadeSave, day: string): { id: ArcadeId; bar: number; done: boolean } {
   const dc = dailyFor(day);
-  const today = a.daily.day === day;
+  const today = a.daily.day === day && a.daily.id === dc.id;
   const best = today ? a.daily.best : 0;
   return { id: dc.id, bar: Math.max(0, Math.min(1, best / Math.max(1, dc.target))), done: today && a.daily.done };
 }

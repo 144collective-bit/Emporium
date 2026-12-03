@@ -157,3 +157,27 @@ test('the hall of fame\'s tiers: bronze, silver, gold by a game\'s best (the cla
   }
   assert.deepEqual([0, 1, 4, 8].map((k) => tierOf('claw', 0, k)), [0, 1, 2, 3]);
 });
+
+test('pool and darts join the arcade (Phase 8): on the card, in the daily challenge\'s turn, with tiers; a day\'s best kept for its own game', () => {
+  for (const id of ['pool8', 'pool9', 'darts', 'clock'] as const) {
+    assert.ok(ALL_GAMES.some((g) => g.id === id) && TIERS[id][0] < TIERS[id][1] && TIERS[id][1] < TIERS[id][2]);
+    assert.equal(tierOf(id, TIERS[id][2]), 3);
+  }
+  const seen = new Set<string>();
+  for (let k = 0; k < 400; k++) seen.add(dailyFor(dayKey(DAY + k * 86400000)).id);
+  for (const id of ['pool8', 'pool9', 'darts', 'clock']) assert.ok(seen.has(id), `${id} has its days`);
+  for (let k = 0; k < 400; k++) {
+    const c = dailyFor(dayKey(DAY + k * 86400000));
+    if (['pool8', 'pool9', 'darts'].includes(c.id)) assert.equal(c.target, 10000, 'a win');
+  }
+  // (a best made at the day's old game, before the turn changed, doesn't count for its new one)
+  const s = newSave(DAY);
+  const c = dailyFor(dayKey(DAY));
+  const other = ALL_GAMES.find((g) => g.id !== c.id)!.id;
+  s.arcade.daily = { day: dayKey(DAY), id: other, best: 1e6, done: true };
+  const r = finishArcadeRun(s, c.id, c.target, DAY);
+  assert.ok(r.daily && s.arcade.daily.id === c.id && s.arcade.daily.best === c.target);
+  // (and the save keeps the day's game, or drops one it doesn't know)
+  assert.equal(cleanArcade({ daily: { day: '2026-12-03', id: 'pool9', best: 5, done: false } }).daily.id, 'pool9');
+  assert.equal(cleanArcade({ daily: { day: '2026-12-03', id: 'bowling', best: 5, done: false } }).daily.id, '');
+});

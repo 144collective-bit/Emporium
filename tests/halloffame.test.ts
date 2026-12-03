@@ -110,10 +110,10 @@ test('the stars and the daily board, from the save; the key changes with what th
   const dc = dailyFor(day);
   const k0 = fameKey(a, day);
   assert.deepEqual(dailyBoard(a, day), { id: dc.id, bar: 0, done: false });
-  a.daily = { day, best: Math.ceil(dc.target / 2), done: false };
+  a.daily = { day, id: dc.id, best: Math.ceil(dc.target / 2), done: false };
   assert.ok(Math.abs(dailyBoard(a, day).bar - Math.ceil(dc.target / 2) / dc.target) < 1e-9);
   assert.notEqual(fameKey(a, day), k0);
-  a.daily = { day, best: dc.target * 3, done: true };
+  a.daily = { day, id: dc.id, best: dc.target * 3, done: true };
   assert.deepEqual(dailyBoard(a, day), { id: dc.id, bar: 1, done: true });
   // (yesterday's best doesn't count today)
   assert.equal(dailyBoard(a, '2026-12-03').bar, 0);

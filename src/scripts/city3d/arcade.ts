@@ -69,7 +69,14 @@ export const FLOOR_GAMES: { id: ArcadeId; name: string; line: string; colours: [
   { id: 'dance', name: 'Dance Floor', line: 'Hit the steps on the beat', colours: ['#ff3ea5', '#9a7cff'], mark: 20000, controls: 'Arrows: the steps as they reach the line' },
   { id: 'claw', name: 'Claw Machine', line: 'Grab a plushie for home', colours: ['#7cf4a0', '#ff3ea5'], mark: 1, controls: 'Move the claw · Button: drop' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES];
+/** The west tower's pool hall and darts lounge (Phase 8, the owner's calls, 2026-12-03: in 3D at the table and the oche) */
+export const TABLE_GAMES: { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string }[] = [
+  { id: 'pool8', name: '8-Ball', line: 'Solids or stripes, then the black, against the house', colours: ['#ffd36a', '#00eaff'], mark: 10000, controls: 'Left and right: aim · Up and down: spin · Hold the button: power' },
+  { id: 'pool9', name: '9-Ball', line: 'Lowest ball first; pot the 9 to win', colours: ['#ff9a3c', '#9a7cff'], mark: 10000, controls: 'Left and right: aim · Up and down: spin · Hold the button: power' },
+  { id: 'darts', name: '501', line: 'Count down from 501 against the house; finish on a double', colours: ['#ff3ea5', '#7cf4a0'], mark: 10000, controls: 'Arrows: steer the sight · Button: throw' },
+  { id: 'clock', name: 'Round the Clock', line: '1 to 20, then the bull, against the clock', colours: ['#7cf4a0', '#ffd36a'], mark: 6000, controls: 'Arrows: steer the sight · Button: throw' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -85,7 +92,7 @@ export const ARCADE_XP_DAY = 500;
 /* ---------- The daily challenge and the hall of fame's tiers (Phase 7; the owner's calls, 2026-12-02: XP only) ---------- */
 
 /** Every game, in the hall of fame's order */
-export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES];
+export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES];
 /** The daily challenge's XP, once a day for beating its target */
 export const DAILY_XP = 150;
 /** A day's challenge: its game (picked from the day, every game in turn as the days go) and the score to beat */
@@ -93,8 +100,8 @@ export function dailyFor(day: string): { id: ArcadeId; target: number } {
   let h = 2166136261;
   for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const g = ALL_GAMES[(h >>> 0) % ALL_GAMES.length];
-  // (a cabinet's and the dance's a little over its mark; air hockey's a win; the claw's a plushie)
-  const target = g.id === 'hockey' ? 10000 : g.id === 'claw' ? 1 : Math.round((g.mark * 1.25) / (g.mark < 100 ? 1 : 50)) * (g.mark < 100 ? 1 : 50);
+  // (a cabinet's, the dance's and the clock's a little over its mark; air hockey, pool and 501 a win; the claw's a plushie)
+  const target = ['hockey', 'pool8', 'pool9', 'darts'].includes(g.id) ? 10000 : g.id === 'claw' ? 1 : Math.round((g.mark * 1.25) / (g.mark < 100 ? 1 : 50)) * (g.mark < 100 ? 1 : 50);
   return { id: g.id, target };
 }
 /** Each game's tiers for the hall of fame's trophy cases: bronze, silver, gold (a best at or over each) */
@@ -106,6 +113,11 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   hockey: [10000, 13000, 16000],
   dance: [20000, 35000, 48000],
   claw: [1, 1, 1],
+  // (pool: a win, a cleaner one, a rout; 501: a win, in fewer darts, fewer still; the clock: far round, finished, fast)
+  pool8: [10000, 11500, 13000],
+  pool9: [10000, 11500, 13000],
+  darts: [10000, 13000, 14500],
+  clock: [6000, 10400, 12500],
 };
 /** A best's tier: 0 none, 1 bronze, 2 silver, 3 gold (the claw's by how many kinds of plushie are home: 1, 4, all) */
 export function tierOf(id: ArcadeId, best: number, plushieKinds = 0): 0 | 1 | 2 | 3 {
@@ -144,7 +156,7 @@ export function finishArcadeRun(s: TycoonSave, id: ArcadeId, score: number, now 
   a.xp += capXp;
   // The day's challenge: its best today kept; beaten the first time today, its XP (over the day's cap)
   const dc = dailyFor(day);
-  if (a.daily.day !== day) a.daily = { day, best: 0, done: false };
+  if (a.daily.day !== day || a.daily.id !== dc.id) a.daily = { day, id: dc.id, best: 0, done: false };
   let daily = false;
   if (dc.id === id) {
     a.daily.best = Math.max(a.daily.best, n);
