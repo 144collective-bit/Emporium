@@ -94,7 +94,11 @@ test('the views: inside the glass and under the ceiling, not inside a table; the
     }
   }
   for (const l of DART_LANES) {
-    inside(l.floor, dartsView(l).eye);
+    const eye = dartsView(l).eye;
+    inside(l.floor, eye);
+    const f = cxFloor(id(l.floor));
+    assert.ok(Math.hypot(eye.x - f.core.cx, eye.z - f.core.cz) > f.core.r + 0.3, 'the oche\'s camera clear of the core');
+    assert.ok(Math.hypot(eye.x - standAt(l).x, eye.z - standAt(l).z) > 0.6, 'back from him, so he\'s in it');
     const c = boardPoint(l, 0, 0);
     assert.ok(Math.abs(c.y - (floorY(l.floor) + BOARD.y)) < 1e-9);
     // (its right as you face it from the oche)
