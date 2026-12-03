@@ -976,5 +976,6 @@ session.)
   interchange's exit lanes (near only). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606, bootJs 774.4 KB.
   Merged. Next: 4c, the south.
 - 2026-12-03, night 12 pass 4 (01:07): Exits 4c and 4d (both small), the south and west interchanges drawn behind
-  `?exits=new` (districts.ts `exits-south`, `exits-west`). CHECKS. Phase 4 done. Next: Exits 5, clearing the way (live:
+  `?exits=new` (districts.ts `exits-south`, `exits-west`). Lint, typecheck, `npm test` and `test:wide` 2606 of 2606,
+  bootJs 774.5 KB. Merged. Phase 4 done. Next: Exits 5, clearing the way (live:
   the Crestmont line's pillars as portal frames, the hedge, fences, grit and fringe pieces in the new ramps' way).
