@@ -37,6 +37,12 @@ export interface ArcadeRules<S> {
   score(s: S): number;
   over(s: S): boolean;
 }
+/**
+ * The chip sounds a game's state may ask for (Phase 10's retro cabinets and skill alley): a state with `ev: ChipEv[]`
+ * empties it at the start of each step and pushes what happened in it; arcade-ui.ts plays each as a short square-wave
+ * blip (sound.ts `chip*`), when the visitor has sound on
+ */
+export type ChipEv = 'blip' | 'hit' | 'score' | 'lose' | 'power';
 /** The fixed step every game runs at */
 export const STEP = 1 / 60;
 
@@ -80,7 +86,28 @@ export const TABLE_GAMES: { id: ArcadeId; name: string; line: string; colours: [
 export const WALK_GAMES: { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string }[] = [
   { id: 'tag', name: 'Laser Tag', line: 'Tag the drones on three levels before the clock runs out', colours: ['#00eaff', '#ff2bd6'], mark: 2500, controls: 'Move as you walk · Aim with the camera · Fire: tag' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES];
+type GameCard = { id: ArcadeId; name: string; line: string; colours: [string, string]; mark: number; controls: string };
+/** The main tower's lanes (Phase 10, the owner's calls, 2026-12-03: behind the ball as pool is, ten frames against the house) */
+export const LANE_GAMES: GameCard[] = [
+  { id: 'bowl', name: 'Ten-Pin', line: "Ten frames against the house's bowler", colours: ['#ff3ea5', '#ffd36a'], mark: 120, controls: 'Left and right: line up · Hold the button: power · Up and down: spin' },
+];
+/** The west tower's skill alley (Phase 10: all four), each full screen at its machine as air hockey is */
+export const ALLEY_GAMES: GameCard[] = [
+  { id: 'hoops', name: 'Hoop Shot', line: 'Sink all you can before the buzzer', colours: ['#ff9a3c', '#00eaff'], mark: 40, controls: 'Left and right: aim · Hold the button: power' },
+  { id: 'roll', name: 'Ring Roll', line: 'Roll nine balls up into the rings', colours: ['#7cf4a0', '#ff3ea5'], mark: 250, controls: 'Left and right: aim · Hold the button: power' },
+  { id: 'react', name: 'Flash Wall', line: 'Hit each light before it fades', colours: ['#ffd36a', '#ff2bd6'], mark: 40, controls: 'Arrows: move · Button: hit' },
+  { id: 'bell', name: 'Bell Ringer', line: 'Five swings: time each one to ring the bell', colours: ['#ff3ea5', '#00eaff'], mark: 300, controls: 'Button: swing as the meter peaks' },
+];
+/** The west tower's retro museum (Phase 10: six new games in an 8-bit look, on cabinets from the arcade's made-up past) */
+export const RETRO_GAMES: GameCard[] = [
+  { id: 'lander', name: 'Moon Hop', line: 'Set the hopper down soft on the pads', colours: ['#c8f7ff', '#ffd36a'], mark: 1500, controls: 'Left and right: turn · Button: thrust' },
+  { id: 'vault', name: 'Vault Run', line: 'Grab the coins; dodge the patrol bots', colours: ['#ffd36a', '#7cf4a0'], mark: 2000, controls: 'Arrows: move' },
+  { id: 'raid', name: 'Star Lanes', line: 'Hold the lanes against the raiders', colours: ['#00eaff', '#ff3ea5'], mark: 3000, controls: 'Left and right: move · Button: fire' },
+  { id: 'volley', name: 'Volley', line: 'First to seven against the machine', colours: ['#ffffff', '#00eaff'], mark: 6000, controls: 'Up and down: move' },
+  { id: 'worm', name: 'Neon Worm', line: 'Eat, grow, and never bite yourself', colours: ['#7cf4a0', '#ff2bd6'], mark: 300, controls: 'Arrows: turn' },
+  { id: 'rotor', name: 'Rotor Run', line: 'Hold to climb; thread the cave', colours: ['#ff9a3c', '#9a7cff'], mark: 1500, controls: 'Hold the button: climb' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -96,7 +123,7 @@ export const ARCADE_XP_DAY = 500;
 /* ---------- The daily challenge and the hall of fame's tiers (Phase 7; the owner's calls, 2026-12-02: XP only) ---------- */
 
 /** Every game, in the hall of fame's order */
-export const ALL_GAMES = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES];
+export const ALL_GAMES = GAMES_ALL;
 /** The daily challenge's XP, once a day for beating its target */
 export const DAILY_XP = 150;
 /** A day's challenge: its game (picked from the day, every game in turn as the days go) and the score to beat */
@@ -124,6 +151,18 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   clock: [6000, 10400, 12500],
   // (laser tag: a round's points, its combos the way to gold)
   tag: BADGE_TIERS,
+  // (Phase 10: tuned to each game's simple player, its tests)
+  bowl: [120, 170, 220],
+  hoops: [40, 60, 80],
+  roll: [250, 400, 550],
+  react: [40, 60, 80],
+  bell: [300, 400, 470],
+  lander: [1500, 3000, 6000],
+  vault: [2000, 4000, 8000],
+  raid: [3000, 6000, 12000],
+  volley: [6000, 9000, 10000],
+  worm: [300, 600, 1200],
+  rotor: [1500, 3000, 6000],
 };
 /** A best's tier: 0 none, 1 bronze, 2 silver, 3 gold (the claw's by how many kinds of plushie are home: 1, 4, all) */
 export function tierOf(id: ArcadeId, best: number, plushieKinds = 0): 0 | 1 | 2 | 3 {
