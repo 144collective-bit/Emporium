@@ -226,10 +226,22 @@ lettered steps, each merged.
    (`SPUR_PORTALS`, baked); its line rises over the slips and Crestmont station with it (5.2 to 7.4, the owner's
    call); the main line's span over exit 7 is 19 until the switch (the owner's one exception to the metro's 18).
    Corner Road's start moves out with the deck. Traffic still drives two lanes each way until 3c.
+   **3c done** (2026-12-02): the traffic in all three lanes (routes.ts `RING_ROUTES` 6, `THIRD`): the third lane a
+   through lane until the new interchanges make it exit-only and an entry lane (Phase 6); the old ramps still leave
+   and join at the second (the highway routed as two-lane streets are, `lanes: 2`). Phase 3 done.
 4. **The new interchanges drawn, behind the switch**, one a night: 4a north, 4b east, 4c south, 4d west. The ramps
    (box girders on piers where high, a filled bank where low, as `rampSegs()` does now), the frontage roads at grade
    with their kerbs, sidewalks and lamps, the gores' chevrons and crash cushions, lane markings (exit-only arrows,
    the option lane), the signals, the U-turn lanes under the deck.
+   **4a done** (2026-12-02): the switch, exitswitch.ts (`EXITS_NEW`, `exitsNewAsked()`, `EXIT_LANDS` written out,
+   tested equal), on in index.ts for `?exits=new`; the north interchange drawn as a lazy district (districts.ts
+   `exits-north`, exits3d.ts): each ramp a site, a deck on a pier piece by piece or a bank where low, its asphalt,
+   edge lines and parapets; the frontage roads with their lane lines, kerb, sidewalk and signals; the U-turn lanes;
+   the gores' wedges and crash cushions. Not solid or driven on yet (Phase 6); the exit-only arrows come with 4b.
+   **4b done** (2026-12-03): the east (districts.ts `exits-east`, exits-east3d.ts), and the exit-only arrows down every
+   interchange's exit lanes (`drawArrows()`, near only: a shaft, its head leaning out towards the off-ramp).
+   **4c and 4d done** (2026-12-03): the south and the west (`exits-south`, `exits-west`: exits-south3d.ts,
+   exits-west3d.ts), the south's lifted onto the rolling ground by `Batch.build()` as everything there is. Phase 4 done.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.

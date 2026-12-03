@@ -22,7 +22,6 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rifleGeometry } from './guns';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
 import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
 import { lit, liveTex, moving, neon, toon } from './kit';
@@ -72,18 +71,31 @@ const outfitColor = (o: Outfit, k: ColorKey): string =>
 
 const texCache: { patch?: THREE.Texture } = {};
 const withRifle: Partial<Record<string, Item[]>> = {};
+/** The soldiers' rifle, once the guns' shapes are in (`loadGuns()`) */
+let rifle: THREE.BufferGeometry | null = null;
+/**
+ * The guns' shapes (guns.ts, gunshapes.ts: their code is their own chunk's, not the boot's), loaded the first time a
+ * soldier or a rifle is drawn (the Armoury, the lab); as they come in, the wardrobe takes the assault rifle the player
+ * carries, held upright on parade. A soldier built before then parades empty-handed: build them after.
+ */
+export const loadGuns = lazy(async () => {
+  const m = await import('./guns');
+  if (!rifle) {
+    rifle = m.rifleGeometry().rotateX(-Math.PI / 2).translate(0, 0, 0.03);
+    for (const k of Object.keys(withRifle)) delete withRifle[k];
+  }
+  return m;
+}, 'the guns');
 /** Everything he can wear at a detail level (wardrobe.ts), and the rifle a soldier carries on parade */
 function items(q: Detail, hero = false): Item[] {
   const key = `${q}${hero ? 'h' : ''}`;
   if (withRifle[key]) return withRifle[key]!;
-  // The same assault rifle the player carries, held upright on parade
-  const rifle = rifleGeometry()
-    .rotateX(-Math.PI / 2)
-    .translate(0, 0, 0.03);
+  const geo = rifle;
+  if (!geo) return wardrobe(q, hero);
   const carried = (s: 'left' | 'right'): Item => ({
     id: s === 'left' ? 'rifleL' : 'rifleR',
     when: (o) => o.rifle === s,
-    pieces: [{ joint: s === 'left' ? 'handL' : 'handR', geo: rifle, color: '#2b2a33' }],
+    pieces: [{ joint: s === 'left' ? 'handL' : 'handR', geo, color: '#2b2a33' }],
   });
   return (withRifle[key] = [...wardrobe(q, hero), carried('left'), carried('right')]);
 }

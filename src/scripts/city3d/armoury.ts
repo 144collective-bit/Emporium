@@ -19,8 +19,7 @@ import {
   rng,
   toon,
 } from './kit';
-import { rifleGeometry } from './guns';
-import { SOLDIER, createCrowd, type Outfit } from './character';
+import { SOLDIER, createCrowd, loadGuns, type Crowd, type Outfit } from './character';
 import { secondsOf, strideOf } from './crowdclips';
 import { walker } from './life';
 import { SLAB as S } from './world';
@@ -448,8 +447,14 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
     cb.box(23.9, S, 27.15, 1.6, 0.43, 0.35, oliveDk);
     cb.box(23.85, S + 0.43, 27.1, 1.7, 0.05, 0.45, steel);
     for (let k = 0; k < 4; k++) cb.box(23.95 + k * 0.4, S + 0.08, 27.505, 0.3, 0.12, 0.005, k % 2 ? steel : hazard);
-    const gun = rifleGeometry().rotateY(Math.PI / 2).rotateX(Math.PI / 2);
-    cb.add(gun.translate(24.3, S + 0.52, 27.32), toon('#2b2a33'));
+    // (the rifle as the guns' chunk comes in: its own mesh, as it was its own colour in the counter's)
+    void loadGuns()
+      .then(({ rifleGeometry }) => {
+        const gb = new Batch();
+        gb.add(rifleGeometry().rotateY(Math.PI / 2).rotateX(Math.PI / 2).translate(24.3, S + 0.52, 27.32), toon('#2b2a33'));
+        gb.build(g);
+      })
+      .catch(() => {});
     for (const [x, z] of [
       [25.0, 27.25],
       [25.18, 27.28],
@@ -746,7 +751,11 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
       [27.95, 29.6],
     ];
     const outfits: Outfit[] = [...Array.from({ length: squad }, () => SOLDIER), ...guards.map((): Outfit => ({ ...SOLDIER, rifle: 'left' })), { ...SOLDIER, rifle: undefined }];
-    const crowd = createCrowd(g, outfits, { light: ctx.low });
+    // (built as the guns' chunk comes in, so the guards carry their rifles)
+    let crowd: Crowd | null = null;
+    void loadGuns()
+      .then(() => (crowd = createCrowd(g, outfits, { light: ctx.low })))
+      .catch(() => {});
     // The patrol's route: a rounded rectangle in the open yard, east of the counter and clear of
     // the checkpoint lane and the vehicle bays
     const route: THREE.Vector2[] = [];
@@ -781,21 +790,23 @@ export function armoury(scene: THREE.Scene, ctx: LandmarkCtx) {
     };
     const salute = guards.map(() => 0);
     ctx.tick(({ t, dt }) => {
+      const c = crowd;
+      if (!c) return;
       for (let i = 0; i < squad; i++) {
         const s = t * 0.38 - i * 1.05;
         const p = along(s);
         // The march played at its stride, so their boots stay put on the yard
-        crowd.set(i, p.x, S, p.z, p.yaw, 0.85, 'march', s / (strideOf('march') * 0.85));
+        c.set(i, p.x, S, p.z, p.yaw, 0.85, 'march', s / (strideOf('march') * 0.85));
       }
       guards.forEach(([x, z], k) => {
         const [wx, wz] = design(x, z);
         const near = walker.on && Math.hypot(walker.x - wx, walker.z - wz) < 1.8;
         salute[k] += ((near ? 1 : 0) - salute[k]) * Math.min(1, dt * 6);
-        crowd.set(squad + k, x, S, z, 0, 0.85, 'salute', salute[k]);
+        c.set(squad + k, x, S, z, 0, 0.85, 'salute', salute[k]);
       });
       // The clerk: at ease behind the counter, now and then looking round
-      crowd.set(squad + guards.length, 24.7, S, 26.99, 0, 0.85, 'look', t / secondsOf('look') + 0.3);
-      crowd.commit();
+      c.set(squad + guards.length, 24.7, S, 26.99, 0, 0.85, 'look', t / secondsOf('look') + 0.3);
+      c.commit();
     });
   }
   b.build(g);

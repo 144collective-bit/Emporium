@@ -160,7 +160,11 @@ keep it up to date when what it describes changes.
   (`PATH_GAP`), the pads' balustrades opening at the gates with a pier each
   side, the gardens keeping the way in clear with stepping stones; low lights
   at night (`PATH_LIGHTS` by the footpaths, `DRIVE_LIGHTS` by the drives, a
-  bank's `lights` in its walls; phones every other); the banks laid round any
+  bank's `lights` in its walls; phones every other); the banks' dry-stone
+  walls finished (H19, mansions3d.ts `drawBank()`): a darker plinth at the
+  foot, sunk a little into the ground (`PLINTH`), a coping on top and a proud
+  course every half a metre up a tall face (near only; phones the plinth
+  only, no coping); the banks laid round any
   level's ground (`Ground`, `mansionGround()`), the civic hall's and the
   club's pads banked too (`SITE_BANKS`), and the grand hotel's block's edges
   planted (`hotelVerge()`, `HOTEL_VERGE`). The hill houses are built on the

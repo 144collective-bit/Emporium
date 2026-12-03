@@ -41,7 +41,8 @@ keep it up to date when what it describes changes.
   gantry) and a flat-roofed concrete gun store with a shopfront, canopy sign
   and a counter where players gear up. It links to the plan window. Keep it
   stealth dark at night (low red and green lights, no floodlights). Its
-  soldiers are instanced; the checkpoint guards salute and the barrier lifts
+  soldiers are instanced (built, with the counter's rifle, as the guns'
+  chunk comes in: character.ts `loadGuns()`); the checkpoint guards salute and the barrier lifts
   when the walker (`walker` in `life.ts`) comes near. Its walls, towers,
   checkpoint, store, counter and vehicles are mirrored in `solids.ts`
   `SOLIDS` (shared with the game server).

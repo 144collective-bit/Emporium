@@ -157,3 +157,13 @@ test("Exits 3: the deck at three lanes each way, and nothing above its underside
   assert.deepEqual(SOLIDS.filter((b) => b[4] > CLEARANCE && !skip.has(rect(b).join(',')) && band(corners(b))).map((b) => rect(b).join(',')), []);
   assert.deepEqual(PILLARS.filter((p) => band([p.at])).map((p) => p.track), [], "the metro's pillars by the crossings clear of the wider deck");
 });
+
+test("the switch's written-out lands hold each interchange (its ramps, frontage roads, U-turns and gores, 6 round them)", async () => {
+  const { EXIT_LANDS } = await import('../src/scripts/city3d/exitswitch');
+  for (const x of XS) {
+    const pts = [...x.ramps.flatMap((r) => r.pts), ...x.frontage.flatMap((f) => f.pts), ...x.uturns.flatMap((u) => u.pts), ...x.gores.flatMap((g) => g.wedge)];
+    const m = 6;
+    const want = [Math.floor(Math.min(...pts.map((p) => p[0])) - m), Math.floor(Math.min(...pts.map((p) => p[1])) - m), Math.ceil(Math.max(...pts.map((p) => p[0])) + m), Math.ceil(Math.max(...pts.map((p) => p[1])) + m)];
+    assert.deepEqual(EXIT_LANDS[x.side], want, x.side);
+  }
+});
