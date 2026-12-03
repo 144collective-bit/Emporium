@@ -420,6 +420,27 @@ site plan) and `section.webp` (the three towers in section).
      house (finished on a double) and round the clock** (1 to 20, then the bull, against the clock); **the full
      tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and a trophy case each in the hall
      of fame.
+   - *Built (2026-12-03), for the owner's sign-off:* **the pool hall** on the west tower's floors 1 to 4 (their
+     coming-soon spots gone): two tables a floor, 8-ball north of the core and 9-ball south, a long lamp over each; walk
+     up to the west end, press F. The camera comes down behind the cue ball along the aim;
+     ←/→ turn it along the guide line, ↑/↓ set top or back spin, hold the button to pull the cue back (the power rises
+     and falls), let go to shoot; Degen stands at the table's end while
+     the cue's drawn at the ball (his lean over it not yet: a pose of his own to come). **The house's player** takes its turns on the
+     same table (a moment's think, its cue turning to its pick, the ghost-ball shot, off by a seeded error so it misses
+     now and then). 8-ball: open table, groups on the first legal pot, fouls pass the table with the cue ball back on
+     its spot, the black last wins; 9-ball: lowest ball first, the 9 on a legal shot wins (a combination or the break
+     too). **The darts lounge** on floors 5 and 6: two boards a floor on a dark backboard along the north glass, the oche
+     a line in front of each; 501 at the west board (three darts a turn against the house, finished on a double, a bust
+     back to the turn's start), round the clock at the east (1 to 20, then the bull, against the clock). The camera
+     behind Degen on the board, a sight drifting over it; press when it's on and the dart flies and sticks where it
+     lands. The boards carry no numbers (the rings and segments only). **The full tie-in:** all four in the arcade
+     card's XP and plays (`ARCADE_IDS`), in the daily challenge's turn of games (now eleven; the day's challenge keyed to
+     its game, `daily.id`), a board and a trophy case each in the hall of fame (the sheet 4 by 3, the boards and cases
+     eleven). Rules arcade-pool.ts and arcade-darts.ts (DOM-free, seeded), the layout poolhall.ts (DOM-free: the
+     tables, the lanes, their feet, where you stand, the views), the drawing poolhall3d.ts (in the inside's chunk: the
+     balls and the darts instanced). Tests `tests/arcade-pool.test.ts`, `tests/arcade-darts.test.ts`,
+     `tests/poolhall.test.ts`, `tests/arcade.test.ts`, `tests/halloffame.test.ts`; the smoke test's `pooldarts` scene.
+     Shots: `docs/emporium-shots/phase-8.webp`.
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**

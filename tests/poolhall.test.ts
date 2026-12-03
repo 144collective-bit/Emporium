@@ -20,6 +20,8 @@ import {
   standAt,
   tablePoint,
 } from '../src/scripts/city3d/poolhall';
+import { BALL } from '../src/scripts/city3d/poolhall3d';
+import { BALL_R, TABLE } from '../src/scripts/city3d/arcade-pool';
 
 const west = TOWERS.find((t) => t.id === 'west')!;
 const id = (i: number) => `west:t${i + 1}`;
@@ -102,4 +104,10 @@ test('the views: inside the glass and under the ceiling, not inside a table; the
     const [rx, rz] = [-fz, fx];
     assert.ok((right.x - c.x) * rx + (right.z - c.z) * rz > 0, 'x is to the right');
   }
+});
+
+test('the drawn balls are the rules\' size, and the rules\' table the drawn bed', () => {
+  assert.equal(BALL, BALL_R);
+  assert.equal(TABLE.hx * 2, 2);
+  assert.equal(TABLE.hz * 2, 1);
 });

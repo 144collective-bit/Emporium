@@ -771,6 +771,44 @@ await scene('floorgames', '23.8,24.4,0', async (t) => {
   await t.until('back on the mezzanine', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
   await t.step('back on the mezzanine');
 });
+// The west tower's pool hall and darts lounge (Phase 8): at an 8-ball table on its first floor, the break (aim, hold
+// the button, let go) and the balls rolling; then at a 501 board, a dart thrown; each closed back to the floor
+const extra = () => document.querySelector('[data-arcade-extra]')?.textContent ?? '';
+await scene('pooldarts', '5.95,32.8,-1.5708', async (t) => {
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 5.95, z: 32.8, y: 5.25, yaw: -1.5708 }));
+  }
+  await t.prompt('8-Ball');
+  await t.until('the pool table', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step('the table opened');
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowLeft');
+  await t.page.waitForTimeout(300);
+  await t.page.keyboard.up('ArrowLeft');
+  const before = await t.page.evaluate(extra);
+  await t.page.keyboard.down('Space');
+  await t.page.waitForTimeout(900);
+  await t.page.keyboard.up('Space');
+  await t.until('the break played', (b) => (document.querySelector('[data-arcade-extra]')?.textContent ?? '') !== b, before, 120000);
+  await t.step(`the break played (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back by the table', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 5.814, z: 32.017, y: 11.65, yaw: 2.9512 }));
+  }
+  await t.prompt('501');
+  await t.until('the oche', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  const first = await t.page.evaluate(extra);
+  await t.page.keyboard.press('Space');
+  await t.until('a dart thrown', (b) => (document.querySelector('[data-arcade-extra]')?.textContent ?? '') !== b, first, 60000);
+  await t.step(`a dart thrown (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back at the oche', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('back in the darts lounge');
+});
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');
   await t.until('up the stair', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 2, null, 60000);
