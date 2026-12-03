@@ -1674,7 +1674,7 @@ export function createWalk(d: WalkDeps) {
   let showroom = 0;
   let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
   /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
-  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null;
+  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean } | null = null;
   const showEye = new THREE.Vector3();
   const shownEye = new THREE.Vector3();
   const shownAt = new THREE.Vector3();
@@ -2281,7 +2281,7 @@ export function createWalk(d: WalkDeps) {
     camera.position.lerp(shownEye, s);
     lookAt.lerp(shownAt, s);
     camera.lookAt(lookAt);
-    hero.g.visible = showFrom !== 'cabinet';
+    hero.g.visible = showFrom !== 'cabinet' || !!cabinetView?.hero;
     if (showFrom === 'cabinet') return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -3661,9 +3661,10 @@ export function createWalk(d: WalkDeps) {
       still();
     },
     /** True if Esc was used to free the mouse (so it shouldn't also stop walking). */
-    /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back */
-    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null) {
-      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z) } : null;
+    /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back.
+     * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
+    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null, hero = false) {
+      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero } : null;
     },
     releaseMouse() {
       if (locked()) {

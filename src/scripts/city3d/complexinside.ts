@@ -20,6 +20,8 @@
  */
 import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerTurn, type Tower } from './complex';
 import { hallBlocks } from './arcadehall';
+import { FAME_FLOORS, dailyFoot, fameFeet } from './halloffame';
+import { DART_FLOORS, POOL_FLOORS, hallFeet } from './poolhall';
 import { ATRIUM_R, CX_FLIGHTS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
 export { ATRIUM_R, CX_FLIGHTS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
@@ -128,9 +130,11 @@ function buildFloors(): CxFloor[] {
         over,
         stairs: [],
         holes: [],
-        solid: [core(c)],
+        // (the hall of fame's boards and cases on the main tower's 14 and 15: halloffame.ts)
+        // (and the west's pool tables and darts' backboards on its floors 1 to 6: poolhall.ts)
+        solid: [core(c), ...(t.id === 'main' ? fameFeet() : t.id === 'west' ? hallFeet() : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
         core: c,
-        spot: toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
+        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases)) || (t.id === 'west' && [...POOL_FLOORS, ...DART_FLOORS].includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
         turn: th,
         index: i,
       });
@@ -221,7 +225,7 @@ function buildRails(): CxRail[] {
 }
 export const CX_RAILS: CxRail[] = buildRails();
 /** What stands on the floors (arcadehall.ts `hallBlocks()`) */
-const BLOCKS = hallBlocks();
+const BLOCKS = [...hallBlocks(), { floor: 'main:p1' as const, rect: dailyFoot() }];
 const SHUT: CxRail[] = CX_DOORWAYS.map((d) => {
   const [x0, z0, x1, z1] = doorwayRect(d, 0);
   return { a: [x0, z0] as Pt, b: [x1, z1] as Pt, y0: -1, y1: podY(0) + BAND_UP };

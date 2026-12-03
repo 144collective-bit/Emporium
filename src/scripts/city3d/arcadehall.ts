@@ -18,7 +18,7 @@ import { MAIN_PODIUM } from './complex';
 import type { ArcadeId } from './tycoon';
 
 type Rect = [number, number, number, number];
-const [MX, MZ] = [(MAIN_PODIUM[0] + MAIN_PODIUM[2]) / 2, (MAIN_PODIUM[1] + MAIN_PODIUM[3]) / 2];
+export const [MX, MZ] = [(MAIN_PODIUM[0] + MAIN_PODIUM[2]) / 2, (MAIN_PODIUM[1] + MAIN_PODIUM[3]) / 2];
 
 /** A cabinet: where it stands (its middle), the way its screen faces (`ry`, turning +z to it), its size */
 export interface CabinetSpot {

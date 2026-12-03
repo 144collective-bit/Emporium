@@ -384,7 +384,7 @@ site plan) and `section.webp` (the three towers in section).
      lounge** (each one won sits there, counted on the arcade card; no Dorras value, nothing real); **air hockey full
      screen** top-down against the machine as the cabinets are, **the dance floor's arrows full screen over the 3D view**
      with Degen dancing the steps you hit (his emotes) under the lights behind.
-   - *Built, signed off by the owner (2026-12-02):* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
+   - *Built, signed off by the owner (2026-12-02), live:* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
      `DANCE`, their prompts `FLOOR_STANDS`; arcade.ts `FLOOR_GAMES`); **air hockey** (arcade-hockey.ts and -view.ts:
      first to seven against the machine, full screen as a cabinet), **the dance floor** (arcade-dance.ts and -view.ts:
      a seeded chart of steps on the beat, judged perfect, great, good or miss, a combo, a life bar; its strip over the 3D
@@ -396,7 +396,51 @@ site plan) and `section.webp` (the three towers in section).
      The dance and the claw keep the city drawn every frame; the rest cover it. Tests `tests/arcade-hockey.test.ts`,
      `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene. Shots: `docs/emporium-shots/phase-6.webp`.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
+   - The owner's answers (2026-12-02): the daily challenge pays **XP only** (no Dorras); it shows on **a lit board at
+     the grand hall's entrance** (today's game lit, its target as a bar, no numbers) **and on the day's game's ready
+     card** (the target and your best today); the hall of fame on the main tower's floors 14 and 15 has **a board a game
+     and glass trophy cases** (you against the made-up rivals by rank and bars, no numbers on the boards; a bronze,
+     silver or gold star a game as your best passes each tier).
+   - *Built, signed off by the owner (2026-12-03), live:* the daily challenge (arcade.ts `dailyFor()`: a game picked
+     from the day, its target a little over its mark, a win at air hockey, a plushie at the claw; beaten once a day it
+     pays `DAILY_XP`, on the arcade card's `daily`, tycoon.ts `cleanArcade()`); the day's game's ready card says its
+     target and your best today, the game-over card when it's beaten (arcade-ui.ts); **the daily board** inside the
+     grand front, east of its east door, turned to whoever walks in: today's game lit, a bar your best today fills, a
+     tick when beaten; **the hall of fame** on the main tower's floors 14 and 15 (their coming-soon spots gone): on 14 a
+     board a game round the glass (you against the made-up rivals, ranked, a bar each, the best rival over gold), on 15
+     a glass case a game round the core, a bronze, silver or gold star by `tierOf()` (the claw's by the kinds of plushie
+     won). halloffame.ts (DOM-free) and hallfame3d.ts (in the inside's chunk: one painted sheet, painted again when what
+     it shows changes; the stars one instanced mesh). Tests `tests/halloffame.test.ts`, `tests/arcade.test.ts`; the
+     smoke test's `arcade` scene reads the ready card's daily line. Shots: `docs/emporium-shots/phase-7.webp`.
 8. **Pool and darts.**
+   - The owner's answers (2026-12-03): **pool in 3D at the table** in the west tower's pool hall (T1-4: the camera
+     over the real table, aim along a guide line, pull back for power, spin; Degen leaning over with the cue), **darts
+     in 3D at the oche** in its darts lounge (T5-6: the camera behind Degen facing the real board, a sight that drifts,
+     thrown when it's on; he throws in 3D); the games **8-ball and 9-ball against the house's player, 501 against the
+     house (finished on a double) and round the clock** (1 to 20, then the bull, against the clock); **the full
+     tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and a trophy case each in the hall
+     of fame.
+   - *Built, signed off by the owner (2026-12-03), live:* **the pool hall** on the west tower's floors 1 to 4 (their
+     coming-soon spots gone): two tables a floor, 8-ball north of the core and 9-ball south, a long lamp over each; walk
+     up to the west end, press F. The camera comes down behind the cue ball along the aim;
+     ←/→ turn it along the guide line, ↑/↓ set top or back spin, hold the button to pull the cue back (the power rises
+     and falls), let go to shoot; Degen stands at the table's end while
+     the cue's drawn at the ball (his lean over it not yet: a pose of his own to come). **The house's player** takes its turns on the
+     same table (a moment's think, its cue turning to its pick, the ghost-ball shot, off by a seeded error so it misses
+     now and then). 8-ball: open table, groups on the first legal pot, fouls pass the table with the cue ball back on
+     its spot, the black last wins; 9-ball: lowest ball first, the 9 on a legal shot wins (a combination or the break
+     too). **The darts lounge** on floors 5 and 6: two boards a floor on a dark backboard along the north glass, the oche
+     a line in front of each; 501 at the west board (three darts a turn against the house, finished on a double, a bust
+     back to the turn's start), round the clock at the east (1 to 20, then the bull, against the clock). The camera
+     behind Degen on the board, a sight drifting over it; press when it's on and the dart flies and sticks where it
+     lands. The boards carry no numbers (the rings and segments only). **The full tie-in:** all four in the arcade
+     card's XP and plays (`ARCADE_IDS`), in the daily challenge's turn of games (now eleven; the day's challenge keyed to
+     its game, `daily.id`), a board and a trophy case each in the hall of fame (the sheet 4 by 3, the boards and cases
+     eleven). Rules arcade-pool.ts and arcade-darts.ts (DOM-free, seeded), the layout poolhall.ts (DOM-free: the
+     tables, the lanes, their feet, where you stand, the views), the drawing poolhall3d.ts (in the inside's chunk: the
+     balls and the darts instanced). Tests `tests/arcade-pool.test.ts`, `tests/arcade-darts.test.ts`,
+     `tests/poolhall.test.ts`, `tests/arcade.test.ts`, `tests/halloffame.test.ts`; the smoke test's `pooldarts` scene.
+     Shots: `docs/emporium-shots/phase-8.webp`.
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**

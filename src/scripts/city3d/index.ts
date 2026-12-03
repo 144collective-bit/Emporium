@@ -111,7 +111,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
-import { LOAD_PAD, inComplex, setComplexOpen } from './complexplan';
+import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
@@ -150,6 +150,7 @@ import { AVENUE_SPAWNS } from './avenue';
 import { fightRecordHtml } from './fight-records';
 import { kartRecordsHtml } from './kart-records';
 import { count, destAt } from './tycoon';
+import type { ArcadeId } from './tycoon';
 import { guideAt } from './guide';
 import { CARS, initFarCars } from './cars';
 import { CROWD_VIEW, figureDetail, headsReady, loadHeads } from './character';
@@ -1313,7 +1314,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       import('./arcade-ui').then(({ createArcadeUI }) =>
       (arcadeUI = createArcadeUI(root, {
         ...game,
-        frameAt: (view) => walk.frameAt(view),
+        frameAt: (view, hero) => walk.frameAt(view, hero),
         opened: () => {
           walk.releaseMouse();
           close();
@@ -1329,6 +1330,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     'the arcade'
   );
   // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
+  // (the hall of fame's and the daily board's scores: hallfame3d.ts)
+  setCxSave(() => tycoon?.save.arcade ?? null);
   const syncComplex = () => setComplexOpen(live.place('emporium').open);
   syncComplex();
   live.onChange(syncComplex);
@@ -1465,7 +1468,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('arcade:')) {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        return void loadArcade().then((ui) => ui.open(id.slice('arcade:'.length) as 'breaker' | 'runner' | 'stack' | 'dash'));
+        // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
+        const [game, spot] = id.slice('arcade:'.length).split('@');
+        return void loadArcade().then((ui) => ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
       }
       if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.soonName(id.slice('cx-soon:'.length)) ?? 'The Emporium'} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)

@@ -7,6 +7,7 @@
  * (arcadehall.ts); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
+import { TABLE_SPOTS, standAt } from './poolhall';
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
@@ -102,6 +103,7 @@ export function cxArrival(id: string): { x: number; z: number; y: number; yaw: n
 }
 
 /** The prompts on the floors someone `y` high is on the level of: the lifts' doors and the zones' coming-soon spots */
+const xz = (p: { x: number; z: number }) => ({ x: p.x, z: p.z });
 export function cxPlaces(y: number): { id: string; x: number; z: number; label: string }[] {
   return levelFloors(y).flatMap((f) => {
     const zone = zoneName(f);
@@ -111,7 +113,10 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
         ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name }))
         : f.id === 'main:p2'
           ? FLOOR_STANDS.map((c) => ({ id: `arcade:${c.id}`, x: c.x, z: c.z, label: cabinet(c.id).name }))
-          : [];
+          : // (the west tower's pool tables and darts boards, Phase 8: poolhall.ts; the spot's index after the @)
+            f.tower === 'west' && f.index !== null
+            ? TABLE_SPOTS.flatMap((t, k) => (t.floor === f.index ? [{ id: `arcade:${t.game}@${k}`, ...xz(standAt(t)), label: cabinet(t.game).name }] : []))
+            : [];
     return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }

@@ -191,11 +191,12 @@ test('the roofs: walked round the crown, railed', () => {
   }
 });
 
-test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every floor; the camera\'s glass and ceiling up a tower', () => {
+test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every floor but the hall of fame\'s; the camera\'s glass and ceiling up a tower', () => {
   for (const f of CX_FLOORS) {
     const here = cxPlaces(f.y).filter((p) => cxFloorAt(p.x, p.z, f.y + 0.1) !== null);
     assert.ok(here.some((p) => p.id === `cx-lift:${f.tower}` && p.label === 'Lift'), `a lift on ${f.id}`);
-    if (f.index !== null) {
+    // (but the hall of fame's floors, 14 and 15 of the main tower: its boards and cases there, tests/halloffame.test.ts)
+    if (f.index !== null && f.spot) {
       const soon = here.find((p) => p.id === `cx-soon:${f.id}`);
       assert.ok(soon && soon.label === zoneName(f), `${f.id}'s spot`);
       assert.ok(clearOn(f, soon.x, soon.z, 0.3), `${f.id}'s spot clear`);

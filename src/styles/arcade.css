@@ -301,3 +301,11 @@
 .arcade-new[data-arcade-prize] {
   color: var(--m-go);
 }
+/* The day's challenge on its game's ready card (Phase 7) */
+.arcade-daily {
+  color: var(--m-coin);
+  font-size: 13px;
+}
+.arcade-daily[hidden] {
+  display: none;
+}

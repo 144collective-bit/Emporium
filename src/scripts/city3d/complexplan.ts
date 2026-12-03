@@ -6,6 +6,7 @@
  * complexlifts.ts (the lifts, the walk camera's boxes) are loaded: index.ts loads them as you come near. Till then
  * nothing inside stops or holds you (the grand hall's walls are solids, complex.ts), and nothing upstairs is reached.
  */
+import type { ArcadeSave } from './tycoon';
 import { MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, towerFloorY, towerRoof, towerTurn, type Tower } from './complex';
 
 type Rect = [number, number, number, number];
@@ -113,6 +114,10 @@ export function setComplexOpen(on: boolean) {
   STATE.open = on;
 }
 export const complexOpen = () => STATE.open;
+/** The save, for the hall of fame's boards and the daily board (hallfame3d.ts; set by index.ts) */
+let saveOf: () => ArcadeSave | null = () => null;
+export const setCxSave = (f: () => ArcadeSave | null) => void (saveOf = f);
+export const cxSave = () => saveOf();
 
 type CamBox = [number, number, number, number, number, number];
 /** What walk.ts and groundheight.ts ask of the complex, answered by the rules once loaded (complexinside.ts, complexlifts.ts) */

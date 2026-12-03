@@ -989,3 +989,8 @@ session.)
   red-roofed villa on beige slabs whose sides stand plain above the grass (the same look's upper left, about
   x 300-350, z -180). Which module draws them, and their sides given walls or banks down to the ground, is the next
   pass's (too long for this one). Logged only; H19 stays Ready.
+- 2026-12-03, day run (the owner: "A and b in one run"): H19 done. What read as raw slab sides was the mansions'
+  bank walls: a plain beige face from the grass up, nothing at its foot. mansions3d.ts `drawBank()` gives each wall a
+  darker plinth at its foot (sunk a little, so ground dipping under it meets stone) and, near, a thin proud course
+  every half a metre up a tall face; the coping as before (not on phones). Same camera before and after (338, 16, -82
+  to 386, 4, -114). One material more per bank site. Checks green; merged.

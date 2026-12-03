@@ -27,7 +27,24 @@ keep it up to date when what it describes changes.
   mezzanine's lounges stand, `hallBlocks()` for the walls), each game's rules arcade-<id>.ts and drawing
   arcade-<id>-view.ts, and arcade-ui.ts (its own chunk: the camera onto the screen through walk.ts `frameAt()`, the
   game full screen in the kit, run on the city's frame; arcade.css); the hall's furnishings are drawn in
-  complexinside3d.ts `arcadeHall()`.
+  complexinside3d.ts `arcadeHall()`. The daily challenge and the hall of fame (Phase 7): arcade.ts `dailyFor()` (a
+  game a day and its target, `DAILY_XP` once a day, XP only; the card's `ArcadeSave.daily`), `TIERS` and `tierOf()`
+  (bronze, silver, gold); halloffame.ts (DOM-free: the daily board inside the grand front, `DAILY_BOARD`; the main
+  tower's floors 14 and 15, `FAME_FLOORS`, a board a game round 14's glass, `FAME_BOARDS`, `fameTable()` you against
+  the made-up rivals as bars, a trophy case a game round 15's core, `FAME_CASES`, `starOf()`; their feet, `fameFeet()`,
+  stop you in complexinside.ts), drawn by hallfame3d.ts in the inside's chunk (one painted sheet for the boards,
+  painted again from the save when `fameKey()` changes, read through complexplan.ts `cxSave()`, set by index.ts; the
+  stars one instanced mesh). No numbers on the boards. The day's game's ready card says its target and your best today.
+  Pool and darts (Phase 8): the west tower's pool hall (floors 1 to 4, two tables a floor: 8-ball north, 9-ball
+  south) and darts lounge (floors 5 and 6, two boards a floor: 501 west, round the clock east). poolhall.ts (DOM-free:
+  `POOL_TABLES`, `DART_LANES`, `TABLE_SPOTS` the prompts' index, `arcade:<game>@<k>` in complexlifts.ts; `hallFeet()`
+  their feet, stopping you in complexinside.ts; `standAt()`, `poolView()`, `dartsView()`, `tablePoint()`,
+  `boardPoint()`); the rules arcade-pool.ts (`rules8`, `rules9`: the table in its own units, the house's player
+  `plan()`) and arcade-darts.ts (`rules501`, `rulesClock`: `scoreAt()`, the drifting sight); drawn by poolhall3d.ts in
+  the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool()` / `showDarts()` the balls, the
+  cue, the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade
+  game's `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No
+  numbers on the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
