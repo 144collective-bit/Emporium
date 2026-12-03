@@ -16,6 +16,7 @@ unticked then (needing work, or not tried yet).
 | Plan | Where it stands |
 |---|---|
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off and live, 2026-12-02; 7 (the daily challenge, the hall of fame) signed off and live, 2026-12-03; 8 (pool and darts) signed off and live, 2026-12-03; 9 (laser tag) next; 10 to 15 to come |
+| [endswood-repair-plan](endswood-repair-plan.md) | Surveyed and written 2026-12-03 on the owner's four calls (15 empty closes gone, the flats' semis gone, the bungalow quarter re-laid, country lanes); nothing built yet, waiting on the owner's go |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–4 done; 5–8 left for the loop, behind `?exits=new` until Phase 7 |
