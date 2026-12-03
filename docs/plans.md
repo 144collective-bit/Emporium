@@ -32,6 +32,7 @@ unticked then (needing work, or not tried yet).
 
 | Plan | What waits |
 |---|---|
+| [airbase-shrink-plan](airbase-shrink-plan.md) | Phase 0 (the plan and its map: Northgate Air Base in the north-west only) drawn 2026-12-03, waiting for sign-off; nothing built |
 | [animation-plan](animation-plan.md) | 3–4 signed off (2026-12-01); 5 (crouch, slide, vault, climb) and 8 (the rifle in his shoulder) built, for sign-off |
 | [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) to 5 (all seven hats) built and signed off 2026-11-29; the logo session to come |
 | [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |
