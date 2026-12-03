@@ -126,6 +126,7 @@ import { hubHooks } from './hubhooks';
 import { buildKartPark } from './kartpark3d';
 import { KART_SPAWN } from './kartpark';
 import { KARTS2, KART2_LAND, kartsNewAsked } from './kartswitch';
+import { EXITS_NEW, exitsNewAsked } from './exitswitch';
 import { flattenRolls } from './rolls';
 import { AIR_SPAWN } from './airfield';
 import { BLEACHERS, FIGHT_CLUB, FIGHT_SPAWN, FIGHT_VIEW, RING, RING_H, RING_HALF, SHED, SIGN } from './fightsite';
@@ -214,6 +215,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const progress = (k: number) => bar.style.setProperty('--p', String(k));
   // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
   KARTS2.on = kartsNewAsked(location.search);
+  EXITS_NEW.on = exitsNewAsked(location.search);
   // (its land's rolls levelled before anything's built on them: rolls.ts)
   if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
