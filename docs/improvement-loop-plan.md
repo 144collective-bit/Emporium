@@ -984,3 +984,8 @@ session.)
   2026-11-18 (crestbanks.ts), before the hunt logged H19, so the villas it saw are likely others (the estates', estates3d.ts).
   A first look framed badly and ran out the pass. Logged only; H19 stays Ready. Next: H19 again, from the hunt's
   own camera, or the owner's call on Exits 5.
+- 2026-12-03, night 12 pass 6 (03:07): H19 found. The mansions' pads read well (mown yards, planted borders, the
+  banks' terraces: a look from 445, 26, -160 at mansion-1). What H19 saw is west of it: the domed house and the
+  red-roofed villa on beige slabs whose sides stand plain above the grass (the same look's upper left, about
+  x 300-350, z -180). Which module draws them, and their sides given walls or banks down to the ground, is the next
+  pass's (too long for this one). Logged only; H19 stays Ready.
