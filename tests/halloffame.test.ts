@@ -14,6 +14,8 @@ import {
   FAME_FLOORS,
   dailyBoard,
   dailyFoot,
+  aroundTheGlass,
+  FAME_BOARD,
   fameFeet,
   fameKey,
   fameTable,
@@ -120,4 +122,15 @@ test('the stars and the daily board, from the save; the key changes with what th
   const k1 = fameKey(a, day);
   a.best.dash = 5000;
   assert.notEqual(fameKey(a, day), k1);
+});
+
+test('the hall grows with the games: laid out by count round the glass, still apart at 32 (the run\'s end, Phase 15)', () => {
+  for (const n of [ALL_GAMES.length, 32]) {
+    for (const [out, along, gap] of [[5.75, 5.0, 1.2], [4.85, 4.4, 1.05]] as const) {
+      const p = aroundTheGlass(n, out, along);
+      assert.equal(p.length, n);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) assert.ok(Math.hypot(p[i].lx - p[j].lx, p[i].lz - p[j].lz) >= gap, `${n}: ${i} and ${j} apart`);
+    }
+  }
+  assert.ok(FAME_BOARD.w >= 0.9 && FAME_BOARD.w <= 1.6);
 });

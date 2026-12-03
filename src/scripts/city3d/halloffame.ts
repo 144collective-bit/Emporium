@@ -8,7 +8,7 @@
  *   it's beaten. No numbers.
  * - **The hall of fame**: the main tower's floors 14 and 15 (their own zone, the stairs between them). On 14 a board a
  *   game round the glass: you against the made-up rivals (arcade.ts `RIVALS`), ranked, each a bar; no numbers. On 15
- *   a glass case a game round the core, a star in it bronze, silver or gold as your best passes its tiers
+ *   a glass case a game round the glass too (`aroundTheGlass()`, by count since Phase 10), a star in it bronze, silver or gold as your best passes its tiers
  *   (arcade.ts `tierOf()`), its name on the plinth.
  *
  * Positions on the tower's floors are on its plate (x, z out from its middle, turned with the floor: complexplan.ts
@@ -22,43 +22,38 @@ import type { ArcadeSave } from './tycoon';
 /** The hall of fame's floors on the main tower (0-based: floors 14 and 15) */
 export const FAME_FLOORS = { boards: 13, cases: 14 } as const;
 
-/** A board: `w` across, `h` high, its foot `y0` over the floor, on two legs, `d` deep */
-export const FAME_BOARD = { w: 1.6, h: 1.0, y0: 0.32, d: 0.06 } as const;
 /**
- * The boards round floor 14's glass, facing in (`ry` turns a board facing +z): three along the north and three along
- * the south, three east and three west (the stairs to 15 run along the core's west side, inside them); a game each, in
- * `ALL_GAMES`' order (the pool hall's and the darts lounge's on the south and the east's end since Phase 8, laser tag's
- * the west's middle since Phase 9)
+ * A game's place round one of the hall's floors (since Phase 10, laid out by count, so every game has its own):
+ * spread along the glass's four sides in `ALL_GAMES`' order, north, east, south then west, each side's share evenly
+ * along it, facing in (`ry` turns a thing facing +z)
  */
-export const FAME_BOARDS: { id: ArcadeId; lx: number; lz: number; ry: number }[] = (() => {
-  const E = 5.75;
-  const spots: [number, number, number][] = [
-    [-3.0, E, Math.PI],
-    [0, E, Math.PI],
-    [3.0, E, Math.PI],
-    [E, 2.0, -Math.PI / 2],
-    [E, -2.0, -Math.PI / 2],
-    [-E, 2.15, Math.PI / 2],
-    [-E, -2.15, Math.PI / 2],
-    [3.0, -E, 0],
-    [0, -E, 0],
-    [-3.0, -E, 0],
-    [E, 0, -Math.PI / 2],
-    [-E, 0, Math.PI / 2],
-  ];
-  return ALL_GAMES.map((g, i) => ({ id: g.id, lx: spots[i][0], lz: spots[i][1], ry: spots[i][2] }));
-})();
+export function aroundTheGlass(n: number, out: number, along: number): { lx: number; lz: number; ry: number }[] {
+  const per = [0, 1, 2, 3].map((side) => Math.floor(n / 4) + (side < n % 4 ? 1 : 0));
+  const res: { lx: number; lz: number; ry: number }[] = [];
+  per.forEach((k, side) => {
+    for (let j = 0; j < k; j++) {
+      const t = -along + ((j + 0.5) * 2 * along) / k;
+      if (side === 0) res.push({ lx: t, lz: out, ry: Math.PI });
+      else if (side === 1) res.push({ lx: out, lz: -t, ry: -Math.PI / 2 });
+      else if (side === 2) res.push({ lx: -t, lz: -out, ry: 0 });
+      else res.push({ lx: -out, lz: t, ry: Math.PI / 2 });
+    }
+  });
+  return res;
+}
+/** How many a side of the hall takes at most */
+const perSide = Math.ceil(ALL_GAMES.length / 4);
+/** How far along each side from its middle the things spread (clear of the corners) */
+const ALONG = 5.0;
+/** A board: `w` across (narrower as the games grow, to fit a side's share), `h` high, its foot `y0` over the floor, on two legs, `d` deep */
+export const FAME_BOARD = { w: Math.min(1.6, (2 * ALONG) / perSide - 0.3), h: 1.0, y0: 0.32, d: 0.06 } as const;
+/** The boards round floor 14's glass, facing in, a game each, in `ALL_GAMES`' order */
+export const FAME_BOARDS: { id: ArcadeId; lx: number; lz: number; ry: number }[] = aroundTheGlass(ALL_GAMES.length, 5.75, ALONG).map((p, i) => ({ id: ALL_GAMES[i].id, ...p }));
 
 /** A trophy case: its plinth `p` square and `ph` high, its glass `g` square and `gh` high over it */
 export const FAME_CASE = { p: 0.5, ph: 0.5, g: 0.44, gh: 0.46 } as const;
-/** How far out from the tower's middle the cases stand, and at what turns (round from +z toward +x; none west, over the stairs) */
-export const CASE_R = 4.3;
-const CASE_TURNS = [-40, -14, 12, 38, 64, 90, 116, 142, 168, 194, 220, 238];
-export const FAME_CASES: { id: ArcadeId; lx: number; lz: number; ry: number }[] = ALL_GAMES.map((g, i) => {
-  const a = (CASE_TURNS[i] * Math.PI) / 180;
-  // (each faces the core: its name plate and star toward someone stepping out of the lift)
-  return { id: g.id, lx: CASE_R * Math.sin(a), lz: CASE_R * Math.cos(a), ry: a + Math.PI };
-});
+/** The cases round floor 15, a ring inside the boards' line under them, facing in (their name plate and star toward the room) */
+export const FAME_CASES: { id: ArcadeId; lx: number; lz: number; ry: number }[] = aroundTheGlass(ALL_GAMES.length, 4.85, 4.4).map((p, i) => ({ id: ALL_GAMES[i].id, ...p }));
 
 /** The daily board just inside the grand front, east of its east door (clear of its way in), turned south-west to whoever comes in */
 export const DAILY_BOARD = { x: MX + 4.6, z: MAIN_PODIUM[3] - 1.0, w: 1.0, h: 0.62, y0: 0.45, d: 0.06, ry: -Math.PI / 5 } as const;
