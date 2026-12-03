@@ -510,7 +510,9 @@ site plan) and `section.webp` (the three towers in section).
      (each with its view). Tests `tests/arcade-bowl.test.ts` (the scoring, the hook, a pocket ball, seeded games, the
      house), `tests/gamefloors.test.ts`, each new game's (a bot past its mark, a still player not), and
      `tests/hometrophies.test.ts`; the smoke test's `lanes` scene (a ball bowled, Moon Hop at its cabinet, a shot at
-     Hoop Shot).
+     Hoop Shot). Shots: `docs/emporium-shots/phase-10-lanes.webp` (the lanes, a ball rolling in, the pins down, the
+     pin on the trophy wall) and `phase-10-alley-museum.webp` (the museum's T12, a cabinet's card and plaque, Hoop
+     Shot, Flash Wall, Bell Ringer, Hoop Shot played).
 **The owner's call (2026-12-03): Phases 10 to 15 in one run**, each phase live as it passes every check (no stop
 for a sign-off between them), on the answers below; Phase 14 as the design above.
 

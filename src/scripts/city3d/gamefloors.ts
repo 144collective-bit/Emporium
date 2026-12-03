@@ -80,9 +80,10 @@ export function lanePoint(p: LanePair, which: 'you' | 'house', x: number, z: num
 export const laneStand = (p: LanePair): Stand => facing('main', p.floor, [laneX(-1.3), p.side * LANE_Z.you + 0.18 * LANE_K], [PIT_X, p.side * LANE_Z.you]);
 /** The camera: behind the ball (the rules' z `bz`, x `bx`; null at its rest), down the lane; on the pins once it's there */
 export function laneView(p: LanePair, ball: { x: number; z: number } | null): View {
+  // (at rest from over his left shoulder, a little higher, so he's not in the way of the lane)
   const z = ball ? Math.min(ball.z, HEAD - 3.4) : -0.4;
-  const x = ball ? ball.x * 0.6 : 0.12;
-  return { eye: lanePoint(p, 'you', x, z - 2.2, 0.95), at: lanePoint(p, 'you', 0, Math.max(z + 7, HEAD - 2), 0.12) };
+  const x = ball ? ball.x * 0.6 : -0.5;
+  return { eye: lanePoint(p, 'you', x, z - 2.2, ball ? 0.95 : 1.15), at: lanePoint(p, 'you', 0, Math.max(z + 7, HEAD - 2), 0.12) };
 }
 /** The lanes' feet (each pair's beds, gutters and the house's return between, the hood): from the foul line to the pit */
 export function laneFeet(): { floor: number; b: Rect }[] {

@@ -285,7 +285,7 @@ export function gameFloors(b: Batch, g: THREE.Group, low: boolean, steel: THREE.
   ].map(([r, y]) => new THREE.Vector2(r * PIN * 1.3, y * PIN_H));
   const pins = make(new THREE.LatheGeometry(prof, low ? 6 : 10), LANE_PAIRS.length * 20, toon('#f4f1e8'));
   const balls = make(new THREE.SphereGeometry(BALL, low ? 10 : 14, low ? 8 : 10), LANE_PAIRS.length * 2, toon('#ffffff'));
-  const dots = make(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 6), DOTS, light(PAL.cyan));
+  const dots = make(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 8), DOTS, light(PAL.cyan));
   dots.count = 0;
   const meter = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1, 0.04).translate(0, 0.5, 0), light(PAL.magenta));
   meter.visible = false;
