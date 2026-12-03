@@ -15,7 +15,7 @@
  * `toWorld()`).
  */
 import { ALL_GAMES, RIVALS, TIERS, dailyFor, tierOf, type ArcadeId } from './arcade';
-import { MX, MZ } from './arcadehall';
+import { MX } from './arcadehall';
 import { MAIN_PODIUM } from './complex';
 import type { ArcadeSave } from './tycoon';
 
