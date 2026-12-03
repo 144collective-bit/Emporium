@@ -29,7 +29,8 @@ keep it up to date when what it describes changes.
   - The wardrobe is data: `wardrobe.ts` (DOM-free: the outfits,
     `lookOutfit()`, the shapes and `items()`; `restSkin()` is a piece at
     rest with its bones, what `createDegen()` and the crowd skin with);
-    character.ts adds only the soldiers' rifle (guns.ts draws it).
+    character.ts adds only the soldiers' rifle (guns.ts draws it; its
+    shapes are their own chunk, `loadGuns()`: build a soldier after it).
   - The trunk is one weight field (`trunk()` in skeleton.ts): the torso,
     the pelvis and the legs down to `LEG_FREE` are weighted by where a
     point is, not what it's part of, so every layer over the hips bends as
