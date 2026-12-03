@@ -130,6 +130,7 @@ import type { GameDeps } from './ui';
 import { vehFace, type Mode, type Vehicle as NetVehicle } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
+import { FIND_XP, findNear, findSet, found, pickUp } from './finds';
 import { layoutControls } from './controls';
 import { cleanTouch, type TouchPrefs } from './touchlayout';
 import { UNDER, createGroundHeight } from './groundheight';
@@ -144,7 +145,7 @@ import type { CardInput } from './ctrlcard';
 import { LENS, nearFor } from './lens';
 
 /** What a prompt can open: a landmark's door, or one of walk mode's own places and vehicles */
-type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | 'karts' | 'trainer' | 'bench' | 'stand' | 'put' | `place:${string}` | `spar:${PartnerId}`;
+type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | 'karts' | 'trainer' | 'bench' | 'stand' | 'put' | `place:${string}` | `spar:${PartnerId}` | `find:${string}`;
 /** The prompts the owner can close (live settings, live.ts) and the feature that closes each */
 const GATED: Partial<Record<Near, FeatureId>> = { gear: 'guns', garage: 'drive', hangar: 'fly', karts: 'karts', trainer: 'fight', boat: 'boat', golfclub: 'golf' };
 /** The landmarks' doors, Trench Avenue's, the Harbour Master's, Sunridge's, the resorts', the Sphere's and Crestmont's (their prompts open their panels) */
@@ -328,6 +329,8 @@ export interface WalkDeps {
   tyres(level: number): void;
   /** Your business's places on foot (your stall, your units): where to stand, and the prompt's label */
   places(): { id: string; x: number; z: number; label: string }[];
+  /** Set the world map's waypoint (the bag's "Find more": the nearest place an item is sold, the inventory plan's Phase 6) */
+  waypoint?(at: { x: number; z: number }, name: string): void;
   /** Open one of them (tycoon-ui.ts) */
   openPlace(id: string): void;
   /** The economy, for the shops in walk mode (buying, mods) */
@@ -604,8 +607,8 @@ export function createWalk(d: WalkDeps) {
     const door = (at: { x: number; z: number }) => doorMark(at, pos.x, pos.z, y, (bx, bz) => blocked(bx, bz, pos.y));
     if (n.id === 'gear') return n.label === ARMS.name ? counterMark({ x: ARMS.counter.x, z: ARMS.street }, y + ARMS.hatch.y, y, pos.x, pos.z) : counterMark(RACK_TOP, y + RACK_TOP_H, y, pos.x, pos.z);
     if (n.id === 'trainer') return counterMark(TRAINER_TOP, y + TRAINER_TOP_H, y, pos.x, pos.z);
-    // (a sparring partner: the spar starts at once)
-    if (n.id.startsWith('spar:')) return null;
+    // (a sparring partner: the spar starts at once; a find is picked up there and then)
+    if (n.id.startsWith('spar:') || n.id.startsWith('find:')) return null;
     if (n.id === 'garage') return door(garageAt === 'workshop' ? HOME_WORKSHOP_DOOR : garageAt === 'home' ? HOME_GARAGE_DOOR : GARAGE_SITE.door);
     if (n.id === 'hangar') return door(HANGAR_DOOR);
     if (n.id === 'karts') return door(HUT_DOOR);
@@ -721,7 +724,7 @@ export function createWalk(d: WalkDeps) {
     }
     if (!near) return;
     // Closed for now by the owner (live settings): getting into things, never out of them
-    const f = near.id === 'car' ? (drive.active ? null : 'drive') : near.id === 'plane' ? (fly.active ? null : 'fly') : near.id === 'boat' ? (boating() ? null : 'boat') : near.id.startsWith('spar:') ? 'fight' : GATED[near.id];
+    const f = near.id === 'car' ? (drive.active ? null : 'drive') : near.id === 'plane' ? (fly.active ? null : 'fly') : near.id === 'boat' ? (boating() ? null : 'boat') : near.id.startsWith('spar:') ? 'fight' : near.id.startsWith('find:') ? 'finds' : GATED[near.id];
     const shut = f && live.closed(f);
     if (shut) return d.game.toast(shut, 3000);
     const n = near;
@@ -740,6 +743,8 @@ export function createWalk(d: WalkDeps) {
       else if (n.id === 'bench' || n.id === 'stand') return;
       // (a snack, an energy drink, a nitro can or flyers are bought there and then: the mouse stays captured)
       else if (n.id.startsWith('place:buy:')) hotbar?.buy(n.id.slice(10));
+      // (a find: into the collection, the mouse staying captured)
+      else if (n.id.startsWith('find:')) pickFind(n.id.slice(5));
       else if (n.id.startsWith('place:')) {
         if (document.pointerLockElement === canvas) document.exitPointerLock();
         d.openPlace(n.id.slice(6));
@@ -963,6 +968,8 @@ export function createWalk(d: WalkDeps) {
           }),
           boosts,
           now: boostNow,
+          pos: () => ({ x: pos.x, z: pos.z }),
+          waypoint: d.waypoint,
         });
       }),
     'your bag'
@@ -1014,6 +1021,26 @@ export function createWalk(d: WalkDeps) {
       }),
     'the fists'
   );
+  /**
+   * The finds lying about the city (finds.ts, finds3d.ts: the inventory plan's Phase 7, a chunk of its own fetched when
+   * walking starts): drawn near him, a "Pick up" prompt on top of one, into the collection (the hub's Bag tab)
+   */
+  let findsView: import('./finds3d').FindsView | null = null;
+  const loadFinds = lazy(
+    () =>
+    import('./finds3d').then((m) => {
+      findsView = m.createFinds(d.scene, (x, z) => groundAt(x, z), d.reduced);
+    }),
+    'the finds'
+  );
+  const pickFind = (id: string) => {
+    const r = pickUp(d.game.save(), id);
+    if (!r.ok) return;
+    d.game.commit();
+    const set = findSet(r.set);
+    d.game.toast(r.full ? `${set.name} · all ${r.of} found` : `${set.one} · ${r.n} of ${r.of} · +${FIND_XP} XP`, 3600);
+    d.sfx(r.full ? 'mission' : 'unlock');
+  };
   /**
    * The guard's and the whole-body moves' share of his pose; the right mouse button in the ring (the block); on the
    * street the right mouse button and LB held (or toggled on) lift the guard (the owner's call, 2026-11); the last
@@ -2555,6 +2582,10 @@ export function createWalk(d: WalkDeps) {
     fightUI.update(dt);
     if (ride) return rideFrame(dt, t);
     partners?.update(dt, pos.x, pos.z, sparWith);
+    if (findsView) {
+      const s = d.game.save();
+      findsView.update(t, pos.x, pos.z, (id) => found(s, id));
+    }
     if (fighting()) return fightFrame(dt, t);
     if (golf?.active) return golfFrame(dt, t);
     if (karts.active) return kartFrame(dt, t);
@@ -3256,6 +3287,12 @@ export function createWalk(d: WalkDeps) {
       best = { id: `spar:${sp.id}`, label: `Spar · ${sp.name}` };
       bestD = 0;
     }
+    // A find at his feet (finds.ts): on foot only
+    const fd = drive.active || fly.active ? null : findNear(d.game.save(), pos.x, pos.z);
+    if (fd) {
+      best = { id: `find:${fd.id}`, label: `Pick up · ${findSet(fd.set).one}` };
+      bestD = 0;
+    }
     let placeD = Infinity;
     if (!drive.active) {
       // (and the snack bars, the inventory chunk's; the nearest, where two are close: a lift's Up and Down doors)
@@ -3580,6 +3617,7 @@ export function createWalk(d: WalkDeps) {
       hotbar?.reset();
       void loadHotbar();
       void loadFists();
+      void loadFinds();
       root.dataset.mode = 'walk';
     },
     /** Up off the seat he was sat on as walking started (`enter()`'s `seat`), if he's still on it */
@@ -3609,6 +3647,7 @@ export function createWalk(d: WalkDeps) {
       // (the fists down)
       fists?.brawl.cancel();
       partners?.hide();
+      findsView?.hide();
       mouseBlock = fistsShown = false;
       letGoGuard();
       guardAmt = wholeAmt = 0;

@@ -54,6 +54,7 @@ import { DECK_SHOP_DOORS } from './southblocks';
 import { cleanInventory, cleanStash, emptyInventory, type Inventory, type Stash } from './inventory-save';
 import { FREE_PLAY } from './freeplay';
 import { FLYERS, flyersShare } from './boosts';
+import { cleanFinds } from './finds';
 import {
   BOT_LEVELS,
   type BotLevel,
@@ -569,6 +570,8 @@ export interface TycoonSave {
   stash: Stash;
   /** When the flyers handed out at your stall run out (ms; 0 none out: the inventory plan's Phase 5, boosts.ts `FLYERS`) */
   flyers: number;
+  /** The finds picked up round the city (finds.ts, the inventory plan's Phase 7): their ids; a save from before them has none */
+  finds: string[];
   /** The daily prize cap (save v13, catalog.ts PRIZE_CAP): the day (`dayKey()`), and the cup races, purses and golf rounds (v15) paid on it */
   prizes: Prizes;
   /** Golf at Knob Hill (save v15, docs/golf-game-plan.md Phase 3): a round on the go, the bests */
@@ -782,6 +785,7 @@ export function newSave(now: number): TycoonSave {
     inventory: emptyInventory(),
     stash: {},
     flyers: 0,
+    finds: [],
     prizes: emptyPrizes(),
     golf: emptyGolf(),
     arcade: emptyArcade(),
@@ -899,6 +903,7 @@ export function cleanSave(raw: unknown, now: number): TycoonSave {
     inventory: emptyInventory(),
     stash: {},
     flyers: 0,
+    finds: [],
     prizes: emptyPrizes(),
     golf: emptyGolf(),
     arcade: emptyArcade(),
@@ -912,6 +917,8 @@ export function cleanSave(raw: unknown, now: number): TycoonSave {
   s.flat = cleanFlat(o.flat);
   // (the flyers out at your stall: never further off than a fresh lot of them; a save from before them has none)
   s.flyers = Math.floor(num(o.flyers, 0, now + FLYERS.minutes * 60000, 0));
+  // (the finds picked up: known ids, each once; a save from before them has none)
+  s.finds = cleanFinds(o.finds);
   // Phase 3: staff only where there's a job for them; couriers and contracts checked against the rules
   const places = (v: unknown) => PLACE_IDS.find((p) => p === v);
   s.staff = [...new Set((Array.isArray(o.staff) ? o.staff : []).map(places).filter((p): p is PlaceId => !!p && !!roleAt(s, p)))];

@@ -49,7 +49,7 @@ unticked then (needing work, or not tried yet).
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
-| [inventory-plan](inventory-plan.md) | 1–3 and 5 built; 4 waits on multiplayer; 6–7 proposed |
+| [inventory-plan](inventory-plan.md) | 1–3 and 5–7 built; 4 waits on multiplayer |
 | [buildout-plan](buildout-plan.md) | Not started: Phase 0's questions are for the owner |
 | [blend-plan](blend-plan.md) | Phases 0–4 built; 5–10 not marked (later plans did much of it) |
 | [faces-plan](faces-plan.md) | 1–3 done; 4 (faces that move) optional, not started |

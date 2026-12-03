@@ -1503,6 +1503,31 @@
   min-width: 64px;
   justify-content: center;
 }
+/* The collection (the inventory plan's Phase 7): a gem in its set's colour, a badge once it's full */
+.find-art svg {
+  color: var(--find);
+}
+.find-row:not(.is-full) .find-art {
+  opacity: 0.6;
+}
+.find-left,
+.find-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.find-left {
+  color: var(--m-dim);
+}
+.find-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #2bff8826;
+  color: #2bff88;
+}
 @media (max-width: 380px) {
   .mk-hub .bag-row {
     grid-template-columns: 44px minmax(0, 1fr) auto;

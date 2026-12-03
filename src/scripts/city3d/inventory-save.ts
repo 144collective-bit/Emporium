@@ -10,6 +10,8 @@
  *   the 4 x 4 grid (`grid`, a key a space). The thing in his hand (a coffee,
  *   a phone) was retired with them (docs/wardrobe-plan.md Phase 1): a save
  *   that had one, and its space in the grid, loses it.
+ * - `bar`: what's on hotbar slots 3-7 (Phase 6: the player's own choice, a consumable a slot or none; a save from
+ *   before it has them in the catalog's order, as the hotbar was).
  * - `Stash` and `cleanStash()`: the save's `stash`, what's put away in the trunk at home.
  *
  * DOM-free; nothing here is real money.
@@ -28,11 +30,17 @@ export interface Inventory {
    * `item:snack`) or '' (inventory.ts's `layout()` puts anything new in a free space)
    */
   grid: string[];
+  /** Hotbar slots 3-7 (Phase 6), a consumable each or null: they stay where he put them, shown while he has any */
+  bar: (ItemId | null)[];
 }
 /** The inventory's grid: 4 x 4 spaces */
 export const GRID_COLS = 4;
 export const GRID_SIZE = 16;
-export const emptyInventory = (): Inventory => ({ guns: ['rifle', null], items: {}, grid: [] });
+/** Hotbar slots after the two weapons' (keys 3-7) */
+export const BAR_SIZE = 5;
+/** The hotbar as it was before he could choose: the consumables in the catalog's order */
+export const defaultBar = (): (ItemId | null)[] => Array.from({ length: BAR_SIZE }, (_, i) => ITEM_IDS[i] ?? null);
+export const emptyInventory = (): Inventory => ({ guns: ['rifle', null], items: {}, grid: [], bar: defaultBar() });
 const KEY = /^(gun|item):[a-z]{1,16}$/;
 
 /** A gun he owns: a starter, or one he bought (tycoon.ts's `ownsGun()`, without the save module) */
@@ -48,7 +56,7 @@ export function cleanInventory(raw: unknown, s: Pick<TycoonSave, 'armoury'>): In
   const own = (id: unknown): id is WeaponId => typeof id === 'string' && (GUN_IDS as string[]).includes(id) && owned(s, id as WeaponId);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     const bought = GUN_IDS.find((id) => s.armoury.owned.includes(id) && id !== 'rifle') ?? null;
-    return { guns: ['rifle', bought], items: {}, grid: [] };
+    return { guns: ['rifle', bought], items: {}, grid: [], bar: defaultBar() };
   }
   const o = raw as Record<string, unknown>;
   const g = Array.isArray(o.guns) ? o.guns : [];
@@ -63,7 +71,17 @@ export function cleanInventory(raw: unknown, s: Pick<TycoonSave, 'armoury'>): In
     if (k > 0) items[id] = k;
   }
   const grid = (Array.isArray(o.grid) ? o.grid : []).slice(0, GRID_SIZE).map((k) => (typeof k === 'string' && KEY.test(k) ? k : ''));
-  return { guns: [first, second], items, grid };
+  // (Phase 6: known consumables, each once, BAR_SIZE slots; a save from before it gets the catalog's order)
+  const seen = new Set<string>();
+  const bar = Array.isArray(o.bar)
+    ? Array.from({ length: BAR_SIZE }, (_, i): ItemId | null => {
+        const id = o.bar && (o.bar as unknown[])[i];
+        if (typeof id !== 'string' || !(ITEM_IDS as string[]).includes(id) || seen.has(id)) return null;
+        seen.add(id);
+        return id as ItemId;
+      })
+    : defaultBar();
+  return { guns: [first, second], items, grid, bar };
 }
 
 /** The stash, the trunk in Degen's house (home.ts, docs/home-plan.md Phase 4): consumables put away, how many of each */

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENERGY, FLYERS, NITRO, createBoosts, flyersShare, nitroAccel, nitroTop } from '../src/scripts/city3d/boosts';
 import { ITEM_CATALOG, ITEM_IDS, ITEM_MAX } from '../src/scripts/city3d/catalog';
-import { SELLERS, SNACK_BARS, buyItem, slotKey, slots, touchFirst, useItem, type Here } from '../src/scripts/city3d/inventory';
+import { SELLERS, SNACK_BARS, buyItem, slotKey, slots, useItem, type Here } from '../src/scripts/city3d/inventory';
 import { HOT_SLOTS } from '../src/scripts/city3d/touchlayout';
 import { CARTS } from '../src/scripts/city3d/streetlife';
 import { SHOPS, doorOf } from '../src/scripts/city3d/highroad';
@@ -34,12 +34,12 @@ test('four consumables, each priced in Dorras, used somewhere of its own, sold s
   // The hotbar has room for all of them: the two weapon slots and the four (the held items are retired: the wardrobe plan's Phase 1)
   const s = stocked(2);
   assert.equal(slots(s).length, 6);
-  // A touch screen's bar is HOT_SLOTS long: the weapons, the consumable that works where he is first, then the next
-  assert.deepEqual(slots(s, HOT_SLOTS, touchFirst(false)).map(slotKey), ['gun0', 'gun1', 'item:energy', 'item:snack']);
-  assert.deepEqual(slots(s, HOT_SLOTS, touchFirst(true)).map(slotKey), ['gun0', 'gun1', 'item:flyers', 'item:energy']);
-  // (with no energy drink, the next he has)
-  delete s.inventory.items.energy;
-  assert.deepEqual(slots(s, HOT_SLOTS, touchFirst(false)).map(slotKey), ['gun0', 'gun1', 'item:snack', 'item:flyers']);
+  // A touch screen's bar is HOT_SLOTS long: the weapons, then the first of his slots 3-7 he has something on
+  assert.deepEqual(slots(s, HOT_SLOTS).map(slotKey), ['gun0', 'gun1', 'item:snack', 'item:energy']);
+  // (with no snack, the next he has, keeping its own key)
+  delete s.inventory.items.snack;
+  assert.deepEqual(slots(s, HOT_SLOTS).map(slotKey), ['gun0', 'gun1', 'item:energy', 'item:nitro']);
+  assert.deepEqual(slots(s, HOT_SLOTS).map((x) => x.key), [1, 2, 4, 5]);
 });
 
 test('each is used only where it works, one at a time, and comes out of the bag', () => {

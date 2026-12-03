@@ -1401,6 +1401,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     canvas,
     root,
     hub,
+    // The bag's "Find more" (the inventory plan's Phase 6): the world map's waypoint (travel is made below, before any walk)
+    waypoint: (at, name) => travel.setWaypoint(at, name),
     // What's built on your units and big lots
     placedSolids: () => {
       const u = units.solids();

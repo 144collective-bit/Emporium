@@ -607,19 +607,22 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       <ul class="mission-tracker-list" id="mission-tracker-list" data-tracker-list></ul>
     </div>
     {/* The Armoury's store and workbench at its counter (gunshop.ts). The starters unlock with lifetime score; the rest cost Dorras earned in the city, never real money. */}
-    {/* The inventory (inventory-ui.ts, Tab): the two weapon slots over a 4 x 4 grid of everything else he carries;
-        drag between them, tap to see what a thing does, double tap to use it */}
+    {/* The inventory (inventory-ui.ts, Tab): the two weapon slots, hotbar slots 3-7 (the inventory plan's Phase 6) and
+        a 4 x 4 grid of everything else he carries; drag between them, tap to see what a thing does, double tap to use it */}
     <section class="inv mk-skin" data-inv hidden role="dialog" aria-modal="true" aria-labelledby="inv-title">
       <header class="inv-head">
         <h2 id="inv-title" class="shop-title">Inventory</h2>
+        <button type="button" class="mk-btn is-small inv-sort" data-inv-sort>Sort</button>
         <p class="inv-keys"><kbd>Tab</kbd> close</p>
         <button type="button" class="shop-close" data-inv-close aria-label="Close the inventory">
           <svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>
         </button>
       </header>
-      <p class="inv-label">Weapons</p>
+      <p class="inv-label inv-label-w">Weapons</p>
       <div class="inv-weapons" data-inv-weapons role="group" aria-label="Weapon slots"></div>
-      <p class="inv-label">Bag</p>
+      <p class="inv-label inv-label-h">Hotbar</p>
+      <div class="inv-bar" data-inv-bar role="group" aria-label="Hotbar slots 3 to 7"></div>
+      <p class="inv-label inv-label-g">Bag</p>
       <div class="inv-grid" data-inv-grid role="group" aria-label="Your bag"></div>
       <div class="inv-info" data-inv-info aria-live="polite"></div>
     </section>

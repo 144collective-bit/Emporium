@@ -177,12 +177,12 @@ brawlsite.ts      the sparring partners' spots (DOM-free, tested)
    and the flyers (at your stall: twice the customers, 5 min), each sold
    at a place of its own and used only where it works, a chip with its
    time left, N / X / a tap in the speed readout for the nitro.
-6. **An easier bag** (proposed). Anything dragged onto hotbar slots
-   3-7; a card for each item (what it does, where to buy more, "Set
-   waypoint"); a sort button.
-7. **Finds in the world** (proposed). Hidden collectibles picked up into
-   the bag across the districts, a collection page, a badge for each
-   full set.
+6. **An easier bag** (built; as built below; the owner's go, 2026-12).
+   Anything dragged onto hotbar slots 3-7; a card for each item (what it
+   does, where to buy more, a waypoint to it); a sort button.
+7. **Finds in the world** (built; as built below; the owner's go,
+   2026-12). Hidden collectibles picked up into the bag across the
+   districts, a collection page, a badge for each full set.
 
 ## Phase 1, as built
 
@@ -480,6 +480,79 @@ brawlsite.ts      the sparring partners' spots (DOM-free, tested)
   while one's on, the nitro fired from N and from a tap.
 - **Not changed**: goods still move between your places only by car (the
   question below), nothing outside the ring hurts or heals Degen.
+
+## Phase 6, as built
+
+- **Slots 3-7 his own**: the save's `inventory.bar` (inventory-save.ts:
+  five, a consumable or empty each, never one twice; a save from before it
+  gets the catalog's order, as the hotbar was, so nothing moves under his
+  fingers; no version bump, `cleanInventory()` fills it). Rules in
+  inventory.ts: `assignBar()` (a thing already on another slot trades
+  places with what was there), `toBar()`, `offBar()`; `slots()` reads the
+  bar, each slot keeping its key (`Slot.key`) and showing while he has
+  some, so 4 is always the energy drink until he moves it. The hotbar
+  picks by key. On touch the bar is the weapons and the first two of his
+  slots 3-7 he has something on: `touchFirst()` (the one that works where
+  he is first) is gone, since the slots are now his to order.
+- **In the inventory**: a Hotbar row of five (`[data-inv-bar]`) between
+  the weapons and the grid. Drag from the grid onto a slot (guns are
+  refused: "Only things to use go on slots 3-7."), slot onto slot to swap,
+  slot onto the grid to take it off; right-click a slot to clear it. A
+  thing to use offers Use, To hotbar or Off hotbar, and **Find more**; a
+  slot Use (while he has some), Find more and Off hotbar.
+- **The card**: what it does, how many, the price and where it's sold (as
+  Phase 5 had it), and Find more: the world map's waypoint (its beam and
+  compass) to the nearest place that sells it (`nearestSeller()`), named
+  "Coffee cart · Energy drink" and so on; a hotbar slot offers it too, most useful once he has none left. Stood within 8 tiles of
+  that seller already, it says "Sold right here" instead (a waypoint that
+  close would only say "Arrived" at once).
+- **Sort** in the panel's header: the grid laid out as `carried()` lists
+  it (the guns in the catalog's order, then the things to use), no gaps.
+- **Keys**: the arrows and the d-pad move row by row (`bagRows()`,
+  `moveSel()`), the hotbar row between the weapons and the grid.
+- **Checks**: `tests/bag.test.ts` (the bar's cleaning and default, keys
+  kept, swaps, the first free slot, full, sort, the nearest seller, the
+  arrows), `tests/boosts.test.ts`'s touch bar; the smoke's `items` scene
+  now drinks on the energy drink's own key, opens the bag, sorts it and
+  tries Find more at the cart ("Sold right here") and on the flyers' slot (a
+  waypoint to the nearest newsstand). Checked in a browser at 320, 375, 768,
+  1024 and 1440 wide and on phones on their side.
+
+## Phase 7, as built
+
+- **The finds** (`finds.ts`, DOM-free, `tests/finds.test.ts`): six sets of
+  five, one to a district, each a made-up kind of thing in a colour of its
+  own: ticket stubs (Downtown), bottle caps (The Trenches), cufflinks
+  (Uptown), brass tags (Southbank Docks), pine cones (Crestmont) and
+  marbles (Endswood). Their spots are fixed, chosen once from points along
+  the street plan's pavements: on a slab, at least 6 tiles inside their
+  district, clear of anything solid and of every road, more than 3 tiles
+  from every seller, partner, bench and place, the five of a set spread
+  across it (more than 25 apart). The test holds all of that.
+- **Picking one up**: on foot, within a tile of one not yet found, the
+  prompt reads "Pick up · Ticket stub"; F (or the prompt's tap) picks it up
+  there and then: into the save's `finds`, 25 XP, a toast ("Ticket stub · 2
+  of 5"), "all 5 found" and the mission sound when the set is full. The
+  owner can switch it off with the live feature `finds`.
+- **The badges**: one a set (`finds-<set>`, missions.ts `{ set }`: "Stub
+  collector", "Cap hunter", "Well turned out", "Dock combers", "Hill
+  walker", "Lost marbles"), 300 XP each, awarded by `checkBadges()` and
+  listed with the rest in the hub's Missions. XP only: nothing real,
+  nothing bought or sold.
+- **On the street** (`finds3d.ts`, a chunk fetched when walking starts):
+  a small gem a find in its set's colour, turning and bobbing over the
+  pavement; one instanced mesh (one draw call), only those not found
+  within 45 tiles drawn, none when none is near; still under reduced
+  motion.
+- **The collection** is the hub's Bag tab (`findsHtml()`, under the bag):
+  how many of the thirty, then a row a set (its gem, where to look, how
+  many of five, how many left or its badge once full), and "Look on the
+  pavements, on foot". It shows in the City view too. Not a page of the
+  site: a section of the hub, as the plan's "collection page" was meant.
+- **Save**: `finds` cleaned by `cleanFinds()` (known ids, each once), no
+  version bump: a save from before it has none.
+- **Checks**: `tests/finds.test.ts`, and the smoke's `finds` scene (beside
+  Downtown's first stub: the prompt, picked up, the prompt gone).
 
 ## Open questions (small; the owner can answer as they come)
 

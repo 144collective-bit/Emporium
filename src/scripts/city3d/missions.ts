@@ -12,6 +12,7 @@
  */
 import { levelFor } from './catalog';
 import { PARTNER_IDS } from './fight-moves';
+import { FIND_SETS, setProgress, type FindSetId } from './finds';
 import { addXp, book, count, level, newCounters, type ActiveMission, type CounterId, type Counters, type TycoonSave } from './tycoon';
 
 /** A target on a counter (from when it's taken), or sparring partners sparred with (each once, ever) */
@@ -139,8 +140,8 @@ export interface Badge {
   name: string;
   blurb: string;
   xp: number;
-  /** A counter threshold, or a level */
-  on: { counter: CounterId; n: number } | { level: number };
+  /** A counter threshold, a level, or a set of finds full (finds.ts, the inventory plan's Phase 7) */
+  on: { counter: CounterId; n: number } | { level: number } | { set: FindSetId };
 }
 const b = (id: string, name: string, blurb: string, counterId: CounterId, n: number, xp: number): Badge => ({ id, name, blurb, xp, on: { counter: counterId, n } });
 export const BADGES: Badge[] = [
@@ -178,10 +179,13 @@ export const BADGES: Badge[] = [
   { id: 'level-10', name: 'Level 10', blurb: 'Reached level 10.', xp: 0, on: { level: 10 } },
   { id: 'level-20', name: 'Level 20', blurb: 'Reached level 20.', xp: 0, on: { level: 20 } },
   { id: 'level-30', name: 'Level 30', blurb: 'Reached level 30.', xp: 0, on: { level: 30 } },
+  // A badge for each set of finds full (finds.ts)
+  ...FIND_SETS.map((f): Badge => ({ id: `finds-${f.id}`, name: f.badge, blurb: `Found every ${f.one.toLowerCase()} in ${f.area}.`, xp: f.xp, on: { set: f.id } })),
 ];
 export const badge = (id: string) => BADGES.find((x) => x.id === id) ?? null;
 export const hasBadge = (s: TycoonSave, id: string) => s.badges.includes(id);
-export const badgeMet = (s: TycoonSave, x: Badge) => ('level' in x.on ? levelFor(s.xp) >= x.on.level : (s.counters[x.on.counter] ?? 0) >= x.on.n);
+export const badgeMet = (s: TycoonSave, x: Badge) =>
+  'level' in x.on ? levelFor(s.xp) >= x.on.level : 'set' in x.on ? setProgress(s, x.on.set).full : (s.counters[x.on.counter] ?? 0) >= x.on.n;
 /** Award every badge whose line was just crossed; returns the new ones */
 export function checkBadges(s: TycoonSave) {
   const fresh: Badge[] = [];

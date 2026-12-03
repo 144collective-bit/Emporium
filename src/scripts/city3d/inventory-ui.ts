@@ -36,8 +36,6 @@ import { GUN_MODS, GUN_MOD_IDS, ITEM_CATALOG, ITEM_MAX, applyGunMods, type ItemI
 import { WEAPONS, type Weapon, type WeaponId } from './combat-sim';
 import { ART, STATS } from './gunart';
 import {
-  GRID_COLS,
-  GRID_SIZE,
   buyItem,
   equipCell,
   layout,
@@ -50,13 +48,21 @@ import {
   swapSlots,
   unequip,
   useItem,
-  touchFirst,
   SELLERS,
+  BAR_KEY,
+  BAR_SIZE,
+  assignBar,
+  moveSel,
+  nearestSeller,
+  offBar,
+  sortGrid,
+  toBar,
   type Here,
   type InvResult,
   type Slot,
 } from './inventory';
 import { FLYERS, type BoostId, type Boosts } from './boosts';
+import { FINDS, FIND_SETS, setProgress } from './finds';
 import { HOT_SLOTS } from './touchlayout';
 import { gunMods, type TycoonSave } from './tycoon';
 import { esc, fmt, onTap, repaint, whyNot, type GameDeps } from './ui';
@@ -110,14 +116,14 @@ export interface GridOpts {
   may(id: WeaponId): boolean;
   /** Buttons to drag and tap (the inventory) or a picture of it (the business card) */
   live: boolean;
-  /** What's selected: a grid space (0-15) or a weapon slot (-1, -2) */
+  /** What's selected: a grid space (0-15), a weapon slot (-1, -2) or a hotbar slot (-3 to -7: keys 3-7) */
   sel?: number | null;
   /** The weapon slot whose gun is out */
   out?: { slot: 0 | 1 | null };
   /** Where something was just dropped (it settles with a bounce) */
   land?: number | null;
 }
-/** The two weapon slots, then the 4 x 4 grid, as two strings of markup */
+/** The two weapon slots, hotbar slots 3-7 (Phase 6) and the 4 x 4 grid, as strings of markup */
 export function gridParts(save: TycoonSave, o: GridOpts) {
   const tag = o.live ? 'button type="button"' : 'div';
   const end = o.live ? 'button' : 'div';
@@ -134,6 +140,20 @@ export function gridParts(save: TycoonSave, o: GridOpts) {
       );
     })
     .join('');
+  // Hotbar slots 3-7: what he put on each (dim while he has none of it), or empty
+  const bar = save.inventory.bar
+    .map((id, b) => {
+      const t = id ? thing(save, `item:${id}`) : null;
+      const i = -3 - b;
+      const on = o.sel === i;
+      const none = !!id && !(save.inventory.items[id] ?? 0);
+      return (
+        `<${tag} class="inv-slot inv-barslot${t ? '' : ' is-empty'}${none ? ' is-none' : ''}${on ? ' is-sel' : ''}${o.land === i ? ' is-landed' : ''}" data-bar="${b}"${o.live ? ` aria-pressed="${on}"` : ''} aria-label="Hotbar slot ${BAR_KEY + b}: ${t ? esc(t.name) : 'empty'}">` +
+        `<span class="inv-key">${BAR_KEY + b}</span>${t ? `<span class="inv-art">${t.art}</span><span class="inv-name">${esc(t.short)}</span><span class="inv-count">${t.count}</span>` : '<span class="inv-name">Empty</span>'}` +
+        `</${end}>`
+      );
+    })
+    .join('');
   const cells = layout(save, o.may)
     .map((k, i) => {
       const t = k ? thing(save, k, o.ammo) : null;
@@ -145,7 +165,7 @@ export function gridParts(save: TycoonSave, o: GridOpts) {
       );
     })
     .join('');
-  return { weapons, cells };
+  return { weapons, bar, cells };
 }
 /**
  * The hub's Bag tab (docs/header-plan.md): the two weapon slots, then only what's in the bag (a row each: its art,
@@ -171,7 +191,32 @@ export function bagHtml(save: TycoonSave, o: { may(id: WeaponId): boolean; walki
     `<p class="bag-head bag-head-row"><span>Your bag</span><span class="bag-count">${things.length} / ${keys.length}</span></p>` +
     (rows ? `<ul class="bag-list">${rows}</ul>` : '<p class="hub-text">Nothing in it yet</p>') +
     (o.walking ? '' : '<p class="walk-pad">Use things on foot</p>') +
-    `<div class="city-panel-actions bag-ways"><button type="button" class="chip-link" data-bag-go="plan">The Armoury</button><button type="button" class="chip-link" data-bag-go="nightmarket">The Night Market</button></div>`
+    `<div class="city-panel-actions bag-ways"><button type="button" class="chip-link" data-bag-go="plan">The Armoury</button><button type="button" class="chip-link" data-bag-go="nightmarket">The Night Market</button></div>` +
+    findsHtml(save)
+  );
+}
+
+/** Closer than this to the nearest seller (tiles), Find more says it's right here (travel-ui.ts's ARRIVE is 6) */
+const HERE_R = 8;
+/** A gem, as the finds are drawn on the street (finds3d.ts) */
+const GEM = 'M12 2l6 10-6 10-6-10z M6 12h12';
+/**
+ * The collection (the inventory plan's Phase 7, finds.ts): how many he's found of all of them, then a row a set with
+ * its colour, where to look, how many of its five, and its badge once it's full
+ */
+export function findsHtml(save: TycoonSave) {
+  const rows = FIND_SETS.map((f) => {
+    const p = setProgress(save, f.id);
+    return (
+      `<li class="set-row bag-row find-row${p.full ? ' is-full' : ''}"><span class="bag-art find-art" style="--find:${f.colour}" aria-hidden="true">${icon(GEM)}</span>` +
+      `<span class="set-name"><span class="set-label">${esc(f.name)}</span><small class="set-hint">${esc(f.area)} · ${p.n} of ${p.of}</small></span>` +
+      `${p.full ? `<span class="find-badge">${esc(f.badge)}</span>` : `<span class="find-left">${p.of - p.n} left</span>`}</li>`
+    );
+  }).join('');
+  return (
+    `<p class="bag-head bag-head-row"><span>Finds</span><span class="bag-count">${save.finds.length} / ${FINDS.length}</span></p>` +
+    `<ul class="bag-list" aria-label="Finds">${rows}</ul>` +
+    `<p class="walk-pad">Look on the pavements, on foot</p>`
   );
 }
 
@@ -267,6 +312,9 @@ export interface HotbarDeps {
   /** The boosts on him (walk mode's), on its clock in seconds */
   boosts: Boosts;
   now(): number;
+  /** Where he stands, and the world map's waypoint (the item card's "Set waypoint" to the nearest seller: Phase 6) */
+  pos(): { x: number; z: number };
+  waypoint?(at: { x: number; z: number }, name: string): void;
 }
 
 /** Two taps on the same thing this close together (ms) are a double tap */
@@ -285,10 +333,11 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   const panel = root.querySelector<HTMLElement>('[data-inv]')!;
   const weaponsEl = panel.querySelector<HTMLElement>('[data-inv-weapons]')!;
   const gridEl = panel.querySelector<HTMLElement>('[data-inv-grid]')!;
+  const barRowEl = panel.querySelector<HTMLElement>('[data-inv-bar]')!;
   const infoEl = panel.querySelector<HTMLElement>('[data-inv-info]')!;
   let shown = '';
   let open = false;
-  /** Selected in the inventory: a grid space (0-15) or a weapon slot (-1 slot 1, -2 slot 2) */
+  /** Selected in the inventory: a grid space (0-15), a weapon slot (-1 slot 1, -2 slot 2) or a hotbar slot (-3 to -7) */
   let sel: number | null = null;
   let tapped = { at: -99, t: 0 };
   let wheelAt = 0;
@@ -298,9 +347,9 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
 
   const save = () => d.game.save();
-  /** The bar's slots: all seven on a keyboard's 1-7; a touch screen's four, the consumable that works where he is first (Phase 5) */
+  /** The bar's slots: all he put on 1-7 on a keyboard; a touch screen's four, the first of his slots 3-7 he has something on (Phase 6) */
   const coarse = matchMedia('(pointer: coarse)');
-  const barSlots = () => (coarse.matches ? slots(save(), HOT_SLOTS, touchFirst(!!d.here().atStall)) : slots(save()));
+  const barSlots = () => (coarse.matches ? slots(save(), HOT_SLOTS) : slots(save()));
   const may = (id: WeaponId) => d.combat.canTake(id);
   /** The hotbar slot lit now ('hands': nothing out) */
   function current() {
@@ -342,8 +391,8 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     paint();
     return true;
   }
-  /** Pick the hotbar slot numbered n + 1 (1-7) */
-  const pick = (n: number) => pickAt(barSlots()[n]);
+  /** Pick the hotbar slot with key n + 1 (1-7) */
+  const pick = (n: number) => pickAt(barSlots().find((x) => x.key === n + 1));
   /** Step to the next (or previous) of the weapons and empty hands */
   function step(dir: 1 | -1) {
     const key = stepKey(save(), current(), dir);
@@ -358,9 +407,9 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   /* ----- The inventory ----- */
 
   /** A rule changed the save: keep it, let the rules read the weapons again, repaint */
-  function done(r: InvResult, sfx = true) {
+  function done(r: InvResult, sfx = true, place = 'Only guns go in the weapon slots.') {
     if (!r.ok) {
-      d.game.toast(r.why === 'room' ? 'No room there' : r.why === 'place' ? 'Only guns go in the weapon slots.' : whyNot(r.why === 'stock' ? 'stock' : 'place'));
+      d.game.toast(r.why === 'room' ? 'No room there' : r.why === 'place' ? place : whyNot(r.why === 'stock' ? 'stock' : 'place'));
       d.game.sfx('denied');
       paint();
       return false;
@@ -377,10 +426,25 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     sel = i;
     paint();
   }
-  /** Drop what was dragged from `from` onto `to` (grid spaces 0-15, weapon slots -1 and -2) */
+  /** A hotbar slot's index (0 is key 3) from a selection (-3 to -7), or -1 */
+  const barOf = (i: number) => (i <= -3 && i >= -2 - BAR_SIZE ? -3 - i : -1);
+  /** Drop what was dragged from `from` onto `to` (grid spaces 0-15, weapon slots -1 and -2, hotbar slots -3 to -7) */
   function drop(from: number, to: number) {
     if (from === to) return;
     const s = save();
+    const fb = barOf(from);
+    const tb = barOf(to);
+    // Onto a hotbar slot: a consumable from the bag, or another hotbar slot's (they trade places)
+    if (tb >= 0) {
+      const id = fb >= 0 ? s.inventory.bar[fb] : from >= 0 ? (parseKey(layout(s, may)[from]) as { item?: ItemId } | null)?.item : undefined;
+      if (done(id ? assignBar(s, tb, id) : { ok: false, why: 'place' }, true, 'Only things to use go on slots 3-7.')) landed(to);
+      return;
+    }
+    // Off a hotbar slot, into the bag: off the hotbar (it stays in the bag)
+    if (fb >= 0) {
+      if (to >= 0 && done(assignBar(s, fb, null))) sel = null;
+      return paint();
+    }
     let r: InvResult = { ok: true };
     if (from >= 0 && to >= 0) r = moveCell(s, from, to, may);
     else if (from >= 0) r = equipCell(s, from, (-1 - to) as 0 | 1, may);
@@ -392,13 +456,19 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   function at(i: number | null) {
     if (i === null) return null;
     const s = save();
-    const key = i >= 0 ? layout(s, may)[i] : s.inventory.guns[-1 - i] ? `gun:${s.inventory.guns[-1 - i]}` : '';
+    const b = barOf(i);
+    const key = i >= 0 ? layout(s, may)[i] : b >= 0 ? (s.inventory.bar[b] ? `item:${s.inventory.bar[b]}` : '') : s.inventory.guns[-1 - i] ? `gun:${s.inventory.guns[-1 - i]}` : '';
     return key ? thing(s, key, (w) => d.combat.ammo(w)) : null;
   }
   /** The actions on the selected thing, the first the one a double tap or Enter does */
   function actions(i: number | null): { id: string; label: string }[] {
     const t = at(i);
     if (!t || i === null) return [];
+    // A hotbar slot: use it (while he has some), take it off the slot
+    if (barOf(i) >= 0) {
+      const has = t.it.kind === 'item' && (save().inventory.items[t.it.item] ?? 0) > 0;
+      return [...(has ? [{ id: 'use', label: 'Use' }] : []), ...(d.waypoint ? [{ id: 'way', label: 'Find more' }] : []), { id: 'clear', label: 'Off hotbar' }];
+    }
     if (i < 0) {
       const slot = -1 - i;
       return [outSlot() === slot ? { id: 'away', label: 'Put away' } : { id: 'draw', label: 'Draw' }, { id: 'unequip', label: 'Back in bag' }];
@@ -409,10 +479,18 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
       const first = !g[0] ? 0 : !g[1] ? 1 : out === 0 ? 1 : 0;
       return [first, 1 - first].map((k) => ({ id: `slot${k}`, label: `${g[k] ? 'Swap' : 'To'} slot ${k + 1}` }));
     }
-    return [{ id: 'use', label: 'Use' }];
+    // A consumable: use it, on or off the hotbar, and the way to more of it (the nearest seller on the world map)
+    if (t.it.kind !== 'item') return [];
+    const onBar = save().inventory.bar.includes(t.it.item);
+    return [
+      { id: 'use', label: 'Use' },
+      onBar ? { id: 'offbar', label: 'Off hotbar' } : { id: 'tobar', label: 'To hotbar' },
+      ...(d.waypoint ? [{ id: 'way', label: 'Find more' }] : []),
+    ];
   }
-  /** A right-click's quick move: a weapon back in the bag, the rest their first action */
-  const quick = (i: number) => (i < 0 ? (at(i) ? { id: 'unequip', label: 'Back in bag' } : undefined) : actions(i)[0]);
+  /** A right-click's quick move: a weapon back in the bag, a hotbar slot cleared, the rest their first action */
+  const quick = (i: number) =>
+    barOf(i) >= 0 ? (at(i) ? { id: 'clear', label: 'Off hotbar' } : undefined) : i < 0 ? (at(i) ? { id: 'unequip', label: 'Back in bag' } : undefined) : actions(i)[0];
   function act(id: string, i: number | null = sel) {
     const t = at(i);
     if (!t || i === null) return;
@@ -430,6 +508,27 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
         else sel = null;
       }
       return paint();
+    }
+    if (id === 'clear') {
+      if (done(assignBar(save(), barOf(i), null))) sel = null;
+      return paint();
+    }
+    if ((id === 'tobar' || id === 'offbar') && t.it.kind === 'item') {
+      const item = t.it.item;
+      const r = id === 'tobar' ? toBar(save(), item) : offBar(save(), item);
+      if (!r.ok && r.why === 'room') d.game.toast('Slots 3-7 are full. Take one off first.', 3600);
+      else if (done(r) && id === 'tobar') d.game.toast(`${t.name} · key ${BAR_KEY + save().inventory.bar.indexOf(item)}`, 2600);
+      return paint();
+    }
+    if (id === 'way' && t.it.kind === 'item' && d.waypoint) {
+      const p = d.pos();
+      const b = nearestSeller(t.it.item, p.x, p.z);
+      if (!b) return void d.game.toast('Not sold anywhere yet');
+      // (stood at it already: the waypoint would only say "Arrived")
+      if (Math.hypot(b.x - p.x, b.z - p.z) < HERE_R) return void d.game.toast(`Sold right here · ${b.name}`, 3200);
+      d.waypoint({ x: b.x, z: b.z }, `${b.name} · ${ITEM_CATALOG[b.sells].name}`);
+      d.game.toast(`Waypoint set · ${b.name}`, 3200);
+      return;
     }
     if (id === 'draw' && t.it.kind === 'gun') drawGun(t.it.weapon);
     else if (id === 'away') hands();
@@ -464,8 +563,8 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
             const count = ammo ? `<span class="hb-count">${ammo[0]}</span><small class="hb-res">/${ammo[1]}</small>` : x.kind === 'item' ? `<span class="hb-count">×${x.n}</span>` : '';
             const name = slotName(x);
             return (
-              `<button type="button" class="hb-slot hb-${x.kind}${x.kind === 'gun' && !x.weapon ? ' is-empty' : ''}" data-hb="${i}" aria-pressed="${k === now}" aria-label="${i + 1}: ${esc(name)}">` +
-              `<span class="hb-art">${art}</span><span class="hb-name">${esc(name)}</span>${count}<kbd class="hb-key">${i + 1}</kbd></button>`
+              `<button type="button" class="hb-slot hb-${x.kind}${x.kind === 'gun' && !x.weapon ? ' is-empty' : ''}" data-hb="${x.key - 1}" aria-pressed="${k === now}" aria-label="${x.key}: ${esc(name)}">` +
+              `<span class="hb-art">${art}</span><span class="hb-name">${esc(name)}</span>${count}<kbd class="hb-key">${x.key}</kbd></button>`
             );
           })
           .join('')
@@ -474,8 +573,9 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     if (!open) return;
     const out = { slot: outSlot() };
     const landing = land.at !== null && performance.now() - land.t < LAND_MS ? land.at : null;
-    const { weapons, cells } = gridParts(s, { ammo: (w) => d.combat.ammo(w), may, live: true, sel, out, land: landing });
+    const { weapons, bar: barRow, cells } = gridParts(s, { ammo: (w) => d.combat.ammo(w), may, live: true, sel, out, land: landing });
     repaint(weaponsEl, weapons);
+    repaint(barRowEl, barRow);
     repaint(gridEl, cells);
     const t = at(sel);
     repaint(
@@ -486,8 +586,8 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
             .join('')}</div>`
         : `<div class="inv-about"><b>Your bag</b><small>${
             fine.matches
-              ? 'Drag guns to slot 1 or 2. Double click to use.'
-              : 'Drag guns to slot 1 or 2. Double tap to use.'
+              ? 'Drag guns to slots 1-2, things to use to 3-7. Double click to use.'
+              : 'Drag guns to slots 1-2, things to use to 3-7. Double tap to use.'
           }</small></div>`
     );
     // (the tip follows what it shows: ammo after a reload, a space emptied under it)
@@ -547,12 +647,14 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     d.closed();
     return true;
   }
-  /** Where a press landed: a grid space (0-15) or a weapon slot (-1, -2) */
+  /** Where a press landed: a grid space (0-15), a weapon slot (-1, -2) or a hotbar slot (-3 to -7) */
   const targetOf = (el: Element | null) => {
-    const c = el?.closest<HTMLElement>('[data-cell], [data-slot]');
+    const c = el?.closest<HTMLElement>('[data-cell], [data-slot], [data-bar]');
     if (!c || !panel.contains(c)) return null;
-    return c.dataset.cell !== undefined ? Number(c.dataset.cell) : -1 - Number(c.dataset.slot);
+    return c.dataset.cell !== undefined ? Number(c.dataset.cell) : c.dataset.bar !== undefined ? -3 - Number(c.dataset.bar) : -1 - Number(c.dataset.slot);
   };
+  /** The element at a selection */
+  const elOf = (i: number) => panel.querySelector<HTMLElement>(i >= 0 ? `[data-cell="${i}"]` : barOf(i) >= 0 ? `[data-bar="${barOf(i)}"]` : `[data-slot="${-1 - i}"]`);
   const filled = (i: number) => !!at(i);
 
   // Dragging (mouse or finger): a press that moves becomes a drag with a ghost under the pointer; one that doesn't is a tap
@@ -568,7 +670,7 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > DRAG && filled(drag.from)) {
       drag.moved = true;
-      const src = panel.querySelector(drag.from >= 0 ? `[data-cell="${drag.from}"]` : `[data-slot="${-1 - drag.from}"]`);
+      const src = elOf(drag.from);
       ghost = document.createElement('div');
       ghost.className = 'inv-ghost';
       ghost.innerHTML = src?.querySelector('.inv-art')?.outerHTML ?? '';
@@ -579,7 +681,7 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
     if (!drag.moved || !ghost) return;
     e.preventDefault();
     ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cell], [data-slot]') ?? null;
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cell], [data-slot], [data-bar]') ?? null;
     if (el !== over) {
       over?.classList.remove('is-over');
       over = el && panel.contains(el) ? el : null;
@@ -619,7 +721,7 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   // A mouse: the tip over what's hovered, and the right-click's quick move
   panel.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse' || !fine.matches || drag?.moved) return;
-    const el = (e.target as Element).closest('[data-cell], [data-slot]');
+    const el = (e.target as Element).closest('[data-cell], [data-slot], [data-bar]');
     const i = targetOf(el);
     if (i !== tipAt) tipFor(i, el ?? undefined);
   });
@@ -636,6 +738,13 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   panel.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-inv-close]')) return void close();
+    // Sort the bag (Phase 6): the guns, then the things to use, no gaps
+    if (t.closest('[data-inv-sort]')) {
+      sortGrid(save(), may);
+      sel = null;
+      done({ ok: true });
+      return;
+    }
     const a = t.closest<HTMLElement>('[data-inv-act]')?.dataset.invAct;
     if (a) return act(a);
     // (Enter or Space on a space or a slot: a click with no pointer: its first action)
@@ -647,18 +756,9 @@ export function createHotbar(root: HTMLElement, d: HotbarDeps) {
   });
   /** Arrow keys (the d-pad): round the grid, up from its top row to the weapon slots */
   function move(dx: number, dy: number) {
-    let i = sel ?? -1;
-    if (i < 0) {
-      if (dy > 0) i = i === -1 ? 0 : 2;
-      else if (dx) i = i === -1 ? -2 : -1;
-    } else {
-      const col = i % GRID_COLS;
-      if (dy < 0 && i < GRID_COLS) i = col < GRID_COLS / 2 ? -1 : -2;
-      else if (dx) i = Math.floor(i / GRID_COLS) * GRID_COLS + ((col + dx + GRID_COLS) % GRID_COLS);
-      else i = Math.min(GRID_SIZE - 1, Math.max(0, i + dy * GRID_COLS));
-    }
+    const i = moveSel(sel, dx, dy);
     select(i);
-    panel.querySelector<HTMLElement>(i >= 0 ? `[data-cell="${i}"]` : `[data-slot="${-1 - i}"]`)?.focus({ preventScroll: true });
+    elOf(i)?.focus({ preventScroll: true });
   }
   panel.addEventListener('keydown', (e) => {
     const k = e.key;

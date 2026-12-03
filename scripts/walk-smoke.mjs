@@ -478,10 +478,40 @@ await scene('items', '-184.3,0.55', async (t) => {
   await t.prompt('Energy drink');
   await t.until('an energy drink in the hotbar', () => [...document.querySelectorAll('.hb-slot')].some((s) => /Energy/.test(s.getAttribute('aria-label') ?? '')));
   await t.step('an energy drink bought');
-  const i = await t.page.evaluate(() => [...document.querySelectorAll('.hb-slot')].findIndex((s) => /Energy/.test(s.getAttribute('aria-label') ?? '')));
-  await t.page.keyboard.press(`Digit${i + 1}`);
+  // (each slot keeps its own key, Phase 6: the energy drink's is 4 while slot 3's snack is empty)
+  const key = await t.page.evaluate(() => [...document.querySelectorAll('.hb-slot')].find((s) => /Energy/.test(s.getAttribute('aria-label') ?? ''))?.querySelector('.hb-key')?.textContent);
+  await t.page.keyboard.press(`Digit${key}`);
   await t.until('its chip counting down', () => /\d+s/.test(document.querySelector('[data-boosts]:not([hidden])')?.textContent ?? ''), null, 60000);
-  await t.step('drunk: its chip counting down');
+  await t.step(`drunk on key ${key}: its chip counting down`);
+  // The bag (Phase 6): hotbar slots 3-7 between the weapons and the grid, sorted, and the way to more of a thing
+  await t.page.keyboard.press('Tab');
+  await t.until('the bag with slots 3-7', () => document.querySelectorAll('[data-inv]:not([hidden]) [data-bar]').length === 5);
+  await t.click('[data-inv-sort]');
+  await t.step('the bag open, sorted');
+  // (none left: the energy drink's slot 4 stays, dim, with the way to more; stood at the cart, it says so)
+  await t.page.click('[data-inv] [data-bar="1"]');
+  const acts = await t.page.evaluate(() => [...document.querySelectorAll('[data-inv-act]')].map((b) => b.dataset.invAct).join(', '));
+  await t.step(`slot 4 picked: ${acts}`);
+  await t.click('[data-inv-act="way"]');
+  await t.until('sold right here', () => /Sold right here/.test(document.querySelector('[data-toast]')?.textContent ?? ''));
+  await t.step('Find more at the cart: sold right here');
+  // (the flyers' slot 6: none carried, the nearest newsstand a waypoint away)
+  await t.page.click('[data-inv] [data-bar="3"]');
+  await t.click('[data-inv-act="way"]');
+  await t.until('a waypoint to the nearest newsstand', () => !document.querySelector('[data-compass]')?.hidden && /Flyers/.test(document.querySelector('[data-compass-name]')?.textContent ?? ''));
+  await t.step(`Find more: a waypoint to ${await t.page.evaluate(() => document.querySelector('[data-compass-name]')?.textContent)}`);
+  await t.page.keyboard.press('Tab');
+  await t.until('the bag to close', () => !!document.querySelector('[data-inv][hidden]'));
+});
+
+// Finds in the world (docs/inventory-plan.md Phase 7): beside Downtown's first ticket stub (finds.ts FINDS), its
+// "Pick up" prompt, picked up into the collection (the hub's Bag tab)
+await scene('finds', '36.9,14.2', async (t) => {
+  await t.prompt('Pick up');
+  await t.until('the stub in the collection', () => /Ticket stub · 1 of 5/.test(document.querySelector('[data-toast]')?.textContent ?? ''));
+  await t.step('a ticket stub picked up');
+  await t.until('no prompt for it now', () => !/Pick up/.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''));
+  await t.step('its prompt gone');
 });
 
 // The gun store: at the Armoury's counter (solids.ts RACK), the store open and closed

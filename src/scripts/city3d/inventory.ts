@@ -39,33 +39,55 @@ import { SHOPS } from './highroad';
 import { FLYERS, type BoostId } from './boosts';
 
 // The save's side (the boot's): its shape and cleaning
-import { GRID_SIZE, STASH_MAX } from './inventory-save';
-export { GRID_COLS, GRID_SIZE, STASH_MAX, cleanInventory, cleanStash, emptyInventory, type Inventory, type Stash } from './inventory-save';
+import { BAR_SIZE, GRID_COLS, GRID_SIZE, STASH_MAX } from './inventory-save';
+export { BAR_SIZE, GRID_COLS, GRID_SIZE, STASH_MAX, cleanInventory, cleanStash, defaultBar, emptyInventory, type Inventory, type Stash } from './inventory-save';
 
 /* ---------- The hotbar ---------- */
 
+/** A hotbar slot and its key (1-7: the weapons 1 and 2, then the bar's 3-7) */
 export type Slot =
-  | { kind: 'gun'; i: 0 | 1; weapon: WeaponId | null }
-  | { kind: 'item'; item: ItemId; n: number };
+  | { kind: 'gun'; i: 0 | 1; weapon: WeaponId | null; key: number }
+  | { kind: 'item'; item: ItemId; n: number; key: number };
 /** The most slots a hotbar holds (1-7) */
 export const SLOTS_MAX = 7;
+/** The key of the bar's first slot (after the weapons' 1 and 2) */
+export const BAR_KEY = 3;
 /**
- * The hotbar in his order: weapon slots 1 and 2 (empty or not), the consumables he has. A
- * touch screen's is shorter (`max`, touchlayout.ts `HOT_SLOTS`), its consumables in the order `first` puts them
- * (the one that works where he is first: Phase 5); the rest wait in the bag.
+ * The hotbar: weapon slots 1 and 2 (empty or not), then what he put on slots 3-7 (Phase 6, the save's `bar`), each
+ * shown while he has any and keeping its key. A touch screen's is shorter (`max`, touchlayout.ts `HOT_SLOTS`): the
+ * first of his slots 3-7 he has something on; the rest wait in the bag.
  */
-export function slots(s: Pick<TycoonSave, 'inventory'>, max = SLOTS_MAX, first: ItemId[] = ITEM_IDS): Slot[] {
+export function slots(s: Pick<TycoonSave, 'inventory'>, max = SLOTS_MAX): Slot[] {
   const inv = s.inventory;
-  const out: Slot[] = [{ kind: 'gun', i: 0, weapon: inv.guns[0] }, { kind: 'gun', i: 1, weapon: inv.guns[1] }];
-  for (const id of [...new Set([...first, ...ITEM_IDS])]) {
-    const n = inv.items[id] ?? 0;
-    if (n > 0) out.push({ kind: 'item', item: id, n });
-  }
+  const out: Slot[] = [{ kind: 'gun', i: 0, weapon: inv.guns[0], key: 1 }, { kind: 'gun', i: 1, weapon: inv.guns[1], key: 2 }];
+  inv.bar.forEach((id, b) => {
+    const n = id ? (inv.items[id] ?? 0) : 0;
+    if (id && n > 0) out.push({ kind: 'item', item: id, n, key: BAR_KEY + b });
+  });
   return out.slice(0, Math.min(max, SLOTS_MAX));
 }
-/** A touch hotbar's consumables, the one that works where he is first: the flyers at his stall, else the energy drink (the nitro has its own button in the car) */
-export const touchFirst = (atStall: boolean): ItemId[] => (atStall ? ['flyers', 'energy', 'snack', 'nitro'] : ['energy', 'snack', 'flyers', 'nitro']);
-/** A slot's key, the same while it's the same thing (the view compares them); 'hands' is nothing out (his fists) */
+/** Hotbar slot `b` (0 is key 3) given `id`, or emptied (null); a thing already on another slot trades places with what was here */
+export function assignBar(s: Pick<TycoonSave, 'inventory'>, b: number, id: ItemId | null): InvResult {
+  const bar = s.inventory.bar;
+  if (!Number.isInteger(b) || b < 0 || b >= BAR_SIZE || (id !== null && !ITEM_IDS.includes(id))) return { ok: false, why: 'place' };
+  const was = id ? bar.indexOf(id) : -1;
+  if (was >= 0) bar[was] = bar[b];
+  bar[b] = id;
+  return { ok: true };
+}
+/** Onto the first free slot of 3-7 ('owned': it's on one already; 'room': all five are taken) */
+export function toBar(s: Pick<TycoonSave, 'inventory'>, id: ItemId): InvResult {
+  const bar = s.inventory.bar;
+  if (bar.includes(id)) return { ok: false, why: 'owned' };
+  const free = bar.indexOf(null);
+  return free < 0 ? { ok: false, why: 'room' } : assignBar(s, free, id);
+}
+/** Off slots 3-7 (it stays in the bag) */
+export function offBar(s: Pick<TycoonSave, 'inventory'>, id: ItemId): InvResult {
+  const b = s.inventory.bar.indexOf(id);
+  return b < 0 ? { ok: false, why: 'stock' } : assignBar(s, b, null);
+}
+/** A slot's id, the same while it's the same thing (the view compares them); 'hands' is nothing out (his fists) */
 export const slotKey = (x: Slot) => (x.kind === 'gun' ? `gun${x.i}` : `item:${x.item}`);
 
 /** What picking a slot does */
@@ -136,6 +158,10 @@ export function layout(s: TycoonSave, may?: (id: WeaponId) => boolean): GridKey[
     cells[free] = k;
   }
   return cells;
+}
+/** Sort the bag (Phase 6): the guns in the catalog's order, then the consumables, from the first space, no gaps */
+export function sortGrid(s: TycoonSave, may?: (id: WeaponId) => boolean) {
+  s.inventory.grid = carried(s, may);
 }
 /** Write the layout back to the save (before moving things round in it) */
 function settle(s: TycoonSave, may?: (id: WeaponId) => boolean) {
@@ -351,3 +377,40 @@ export const SELLERS: Seller[] = [
     return { id: `fuel${i}`, x: sh.at[0] - sh.face[0] * back, z: sh.at[1] - sh.face[1] * back, name: sh.name, sells: 'nitro' };
   }),
 ];
+/** The nearest place selling `id` to (x, z): the item card's "Set waypoint" (Phase 6) */
+export function nearestSeller(id: ItemId, x: number, z: number): Seller | null {
+  let best: Seller | null = null;
+  let d = Infinity;
+  for (const b of SELLERS) {
+    if (b.sells !== id) continue;
+    const e = Math.hypot(b.x - x, b.z - z);
+    if (e < d) {
+      d = e;
+      best = b;
+    }
+  }
+  return best;
+}
+
+/* ---------- Moving round the bag with the arrows or the d-pad (Phase 6: the hotbar's row between) ---------- */
+
+/** The bag's rows, top down: the weapon slots (-1, -2), hotbar slots 3-7 (-3 to -7), then the grid's rows (0-15) */
+export function bagRows(): number[][] {
+  const rows = [[-1, -2], Array.from({ length: BAR_SIZE }, (_, b) => -3 - b)];
+  for (let r = 0; r < GRID_SIZE / GRID_COLS; r++) rows.push(Array.from({ length: GRID_COLS }, (_, c) => r * GRID_COLS + c));
+  return rows;
+}
+/** Where an arrow goes from `sel`: round its row left and right; up and down to the row above or below, at about the same place across */
+export function moveSel(sel: number | null, dx: number, dy: number): number {
+  const rows = bagRows();
+  let r = rows.findIndex((row) => row.includes(sel ?? -1));
+  if (r < 0) r = 0;
+  let c = Math.max(0, rows[r].indexOf(sel ?? -1));
+  if (dx) c = (c + Math.sign(dx) + rows[r].length) % rows[r].length;
+  if (dy) {
+    const across = (c + 0.5) / rows[r].length;
+    r = Math.min(rows.length - 1, Math.max(0, r + Math.sign(dy)));
+    c = Math.min(rows[r].length - 1, Math.floor(across * rows[r].length));
+  }
+  return rows[r][c];
+}

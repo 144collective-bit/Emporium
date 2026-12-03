@@ -16,8 +16,8 @@ keep it up to date when what it describes changes.
   shape and cleaning in `inventory-save.ts` (the boot's; `GRID_SIZE` 16,
   `GRID_COLS` 4) and its rules in `inventory.ts` (DOM-free, tested in
   `tests/inventory.test.ts`, loaded with the hotbar and the gun store):
-  the hotbar's slots in his order (`slots()`: weapon 1, weapon 2, the
-  consumables he has; no fists slot: empty hands
+  the hotbar's slots (`slots()`: weapon 1, weapon 2, then what he put on
+  slots 3-7, each keeping its key, shown while he has some; no fists slot: empty hands
   are the fists; `pickSlot()` (the drawn weapon's key again puts it away),
   `stepKey()` through the weapons and empty hands), the grid (`carried()`,
   `layout()`: what was where stays there, the new in the first free
@@ -45,8 +45,46 @@ keep it up to date when what it describes changes.
   carts and newsstands, Kestrel Fuel's kiosk; prompts `buy:<id>`). On
   screen: chips with the time left (`[data-boosts]`, `paintBoosts()`),
   the nitro's cell in the speed readout (`[data-drive-nitro]`,
-  `.has-nitro`, a tap fires it; N, X on a pad), a touch hotbar of four
-  (`touchFirst()`), the bag's line saying where each is sold.
+  `.has-nitro`, a tap fires it; N, X on a pad), the bag's line saying
+  where each is sold.
+- **An easier bag** (Phase 6, the owner's go): hotbar slots 3-7 are his
+  own. The save's `inventory.bar` (`BAR_SIZE` five, a consumable or
+  `null` each, never one twice; `defaultBar()` the catalog's order, which
+  a save from before it gets; cleaned in `cleanInventory()`) and
+  `assignBar()` (onto a slot taken by another of his slots, they trade
+  places), `toBar()` (the first free slot), `offBar()` in inventory.ts.
+  A slot keeps its key whether or not he has any of it (`Slot.key`;
+  `BAR_KEY` 3); on touch the bar is the two weapons and the first two of
+  slots 3-7 he has something on (`HOT_SLOTS`). In the inventory a
+  **Hotbar** row (`[data-inv-bar]`, five `[data-bar]` slots, selections
+  -3 to -7) sits between the weapons and the grid: drag a thing to use
+  onto it (a gun is refused), one slot onto another to swap, a slot onto
+  the grid to clear it; a thing's actions add To hotbar / Off hotbar and
+  **Find more** (`nearestSeller()`: the world map's waypoint to the
+  nearest place that sells it, walk.ts `waypoint` from index.ts
+  `travel.setWaypoint()`); a slot's are Use, Find more and Off hotbar (its
+  right-click). **Sort** (`[data-inv-sort]`, `sortGrid()`) lays the grid
+  out as `carried()` does: the guns, then the things to use, no gaps. The
+  arrows and the d-pad go row by row (`bagRows()`, `moveSel()`: the
+  weapons, the hotbar, the grid's four rows, round each row, up and down
+  to what's under about the same place across).
+- **Finds in the world** (Phase 7, the owner's go): `finds.ts` (DOM-free,
+  tested in `tests/finds.test.ts`): six sets of five (`FIND_SETS`,
+  `FINDS`): ticket stubs in Downtown, bottle caps in The Trenches,
+  cufflinks in Uptown, brass tags at Southbank Docks, pine cones in
+  Crestmont, marbles in Endswood, at fixed spots on the pavement well
+  inside each district, clear of solids, the roads and every prompt. The
+  save's `finds` (the ids picked up; `cleanFinds()` in `cleanSave()`, a
+  save from before them has none). `findNear()` (within `FIND_R`, one not
+  yet found) gives walk mode its "Pick up · Ticket stub" prompt (`find:<id>`,
+  gated by the live feature `finds`); `pickUp()` adds it and `FIND_XP`,
+  and a full set's badge (missions.ts `{ set }`, 300 XP) comes with the
+  next badge check. Drawn by `finds3d.ts` (a chunk fetched when walking
+  starts): one instanced mesh of small gems in each set's colour, those
+  not found within 45 tiles, turning and bobbing (still under reduced
+  motion). The collection is the hub's Bag tab (`findsHtml()` under the
+  bag: how many of all of them, a row a set with where to look, how many
+  of five and its badge once full).
 - **The stash** (the home plan's Phase 4): the trunk in Degen's house
   keeps consumables he doesn't carry. The save's `stash` (how many of
   each, up to `STASH_MAX` 20; `cleanStash()` in inventory-save.ts, run by
@@ -64,20 +102,20 @@ keep it up to date when what it describes changes.
   inventory** (`[data-inv]`: Tab, the hub's Bag tab's button
   `[data-inv-open]` or the gamepad's View open and close it, Esc and × close
   it; open, Degen stops, the mouse is freed and `.city.is-inv` hides the
-  HUD's buttons, the hotbar and the prompt; the two weapon slots over the
-  4 x 4 grid, dragged between with pointer events and a ghost, a tap
+  HUD's buttons, the hotbar and the prompt; the two weapon slots and
+  hotbar slots 3-7 over the 4 x 4 grid, dragged between with pointer events and a ghost, a tap
   selecting with the actions and a gun's stat bars (`STATS` in gunart.ts)
   in the bar under it, a double tap, double click or Enter the first; with
   a mouse a tip on hover (`.inv-tip`) and a right-click's quick move;
   what's dropped settles with a bounce (`is-landed`) and the panel rises
   in, neither under reduced motion; arrows or the d-pad move round it; a card in
   the middle on desktops, a sheet over the bottom on phones upright, the
-  weapons beside the grid on their side) and `bagHtml()` for the hub's
+  weapons and the hotbar row beside the grid on their side) and `bagHtml()` for the hub's
   Bag tab (`docs/header-plan.md`: the two weapon slots, then only what's
   in the bag, a row each with its count, Use on a snack or a boost through
   walk.ts `useItem()`, the hotbar's own use, greyed in the City view; how
   full it is; the Armoury and the Night Market as ways to get more). 1 / 2 draw a weapon (again puts
-  it away), 3-7 the rest, X, the touch Swap button, RB and the d-pad
+  it away), 3-7 use what's on those slots, X, the touch Swap button, RB and the d-pad
   step, and the wheel steps while the mouse is captured (free, it still
   sets the camera's distance); first person is the gamepad's right stick
   click. Which gun is out isn't saved. The thing in his hand (its hotbar

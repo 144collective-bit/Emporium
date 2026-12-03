@@ -50,7 +50,7 @@ const rich = () => {
 
 test('a new save carries the rifle in weapon slot 1 and nothing else', () => {
   const s = newSave(NOW);
-  assert.deepEqual(s.inventory, { guns: ['rifle', null], items: {}, grid: [] });
+  assert.deepEqual(s.inventory, { guns: ['rifle', null], items: {}, grid: [], bar: ['snack', 'energy', 'nitro', 'flyers', null] });
   assert.deepEqual(cleanSave(null, NOW).inventory, s.inventory);
 });
 
@@ -79,7 +79,7 @@ test('a loaded inventory is cleaned: owned guns, no gun twice, nothing in the ha
     NOW
   );
   // (its space in the grid emptied too)
-  assert.deepEqual(t.inventory, { guns: ['burst', 'rifle'], items: { snack: 2 }, grid: ['', 'gun:lmg', ''] });
+  assert.deepEqual(t.inventory, { guns: ['burst', 'rifle'], items: { snack: 2 }, grid: ['', 'gun:lmg', ''], bar: ['snack', 'energy', 'nitro', 'flyers', null] });
   // Both weapon slots emptied on purpose stay empty (empty hands)
   assert.deepEqual(cleanSave({ v: 11, inventory: { guns: [null, null] } }, NOW).inventory.guns, [null, null]);
   assert.deepEqual(cleanInventory('junk', { armoury: { owned: [], mods: {} } }).guns, ['rifle', null]);
