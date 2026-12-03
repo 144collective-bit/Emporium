@@ -555,6 +555,11 @@ export function registerMansions(low: boolean, scene: THREE.Scene | null) {
 
 const DRY_STONE = toon('#b9ab8f');
 const COPING = toon('#d3c8b0');
+/** The walls' finish (H19): the darker foot they stand on, and the courses laid along their face */
+const PLINTH = toon('#8d8170');
+/** A wall's band from `from` to `to` above its foot (each post's own), no higher than its top */
+const band = (w: Post[], from: number, to: number) =>
+  w.map((p) => ({ x: p.x, z: p.z, y0: Math.min(p.y0 + from, p.y1), y1: Math.min(p.y0 + to, p.y1) }));
 const BED_SOIL = toon(SOIL.bed);
 const ROCK = toon('#8e8a84');
 /** A pad's yard, mown (the palette's lawns) */
@@ -617,6 +622,15 @@ function drawBank(into: THREE.Object3D, bank: Bank, low: boolean) {
     b.add(wallGeometry(w, 0.17), DRY_STONE);
     // (its coping: not on phones)
     if (!low) b.add(wallGeometry(w, 0.21, 0.07), COPING);
+    // Its foot: a darker plinth a little proud of the face, from the ground up, so it stands on something
+    // (sunk a little, so it meets ground that dips under it)
+    b.add(wallGeometry(band(w, -0.25, 0.38), 0.2), PLINTH);
+    // Its courses: a thin proud line every so often up the face, near only (where the face is tall enough)
+    if (!low)
+      b.detail(() => {
+        const tall = Math.max(...w.map((p) => p.y1 - p.y0));
+        for (let y = 0.85; y < tall - 0.3; y += 0.5) b.add(wallGeometry(band(w, y, y + 0.04), 0.185), PLINTH);
+      });
   }
   // The beds: strips of soil laid densely on the grass as drawn (crestdrape.ts)
   for (const bed of bank.beds) b.add(meshGeometry(bandMesh(bed.map((s) => [s.ax, s.az]), bed.map((s) => [s.bx, s.bz]), DRAPE.bed)), BED_SOIL);
