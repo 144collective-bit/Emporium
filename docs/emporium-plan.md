@@ -480,6 +480,37 @@ site plan) and `section.webp` (the three towers in section).
      museum** (west T9-12) **six new retro games** in a chunky 8-bit look and sound on period cabinets, each with a
      plaque of made-up history (all original, never a copy of a real classic); **all of it, then one sign-off**, with
      the full tie-in (XP, the daily turn, the hall of fame, a trophy), started once Phase 9 is live.
+   - **Built** (2026-12-03, live under the owner's call to put Phases 10-15 live as each passes every check). **The
+     lanes** on the main tower's T9-10: two pairs a floor along the plate, north and south of the core, yours the
+     inner lane and the house's bowler's the outer; maple beds raised on the floor, gutters, the approach behind a
+     neon foul line, the arrows, the kickbacks, the pit and a hood lit along its front, the ball return and a bench.
+     Step up to the approach, F: the camera behind the ball; ←/→ line up, the button held fills the power (rising
+     and falling) while ←/→ set the spin you let go with (↑/↓ too); a dotted line down the lane shows the hook the
+     ball will take. The ball skids on the oil, hooks past it, and knocks the pins as circles (off each other and the
+     kickbacks); ten frames scored as bowling is, the tenth's extra balls, the house bowling on its lane as you do
+     (its line planned for the pocket, off by a seeded error: it averages about 125). The camera follows the ball
+     and stays on the pins as they fall. **Skill alley** on the west tower: Hoop Shot on T7 (a netted ramp to the
+     hoop; baskets against the clock, three-pointers in the last seconds, the hoop sliding from 20 s), Ring Roll on
+     T13 (an alley up to the rings; nine balls, rings and corner pockets), Flash Wall on T14 (a wall of lights; hit
+     each before it fades), Bell Ringer on T15 (the tower and its bell; five timed swings on a moving meter), two
+     machines a floor, each full screen as a cabinet is. **The retro museum** on the west tower's T9-12: six new
+     games in a chunky 8-bit look with square-wave chip sounds, on squarer, older cabinets with their colours down
+     their sides and a still of the game on the screen, two a floor on T9-11 and all six on T12; each has a brass
+     plaque on a post and its made-up history on the game's card: **Moon Hop** (set a hopper down on the pads, the
+     fuel shrinking, the wind from the third), **Vault Run** (coins in a maze, patrol bots), **Star Lanes** (hold the
+     lanes against waves of raiders), **Volley** (first to seven against the machine), **Neon Worm** (eat and grow)
+     and **Rotor Run** (one button: climb through the cave). **The full tie-in:** all eleven in `ARCADE_IDS` (the
+     card's XP and plays), the daily challenge's turn (now twenty-three), a board and a trophy case each in the hall
+     of fame (its boards and cases now spread round the floor's glass on every side, `aroundTheGlass()`), and **the
+     pin** on his trophy wall at home, after the badge, by the best game (`PIN_TIERS`: 120, 170, 220). Layout
+     gamefloors.ts (DOM-free: `LANE_PAIRS`, `laneX()` the lane drawn shortened down its middle, `MACHINES`,
+     `RETRO_CABS`, their feet, and `GAME_SPOTS`, every table, board, lane, machine and cabinet in one list, the pool
+     hall's first), drawn by gamefloors3d.ts in the inside's chunk (the pins, balls and the aim's dots instanced);
+     the rules arcade-bowl.ts and arcade-hoops, -roll, -react, -bell, -lander, -vault, -raid, -volley, -worm, -rotor
+     (each with its view). Tests `tests/arcade-bowl.test.ts` (the scoring, the hook, a pocket ball, seeded games, the
+     house), `tests/gamefloors.test.ts`, each new game's (a bot past its mark, a still player not), and
+     `tests/hometrophies.test.ts`; the smoke test's `lanes` scene (a ball bowled, Moon Hop at its cabinet, a shot at
+     Hoop Shot).
 **The owner's call (2026-12-03): Phases 10 to 15 in one run**, each phase live as it passes every check (no stop
 for a sign-off between them), on the answers below; Phase 14 as the design above.
 

@@ -56,6 +56,20 @@ keep it up to date when what it describes changes.
   crosshair and the fire button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the
   card and the daily turn (`WALK_GAMES` in arcade.ts, `TIERS.tag` is hometrophies.ts `BADGE_TIERS`, whose tier sets
   the badge's metal on his trophy wall at home).
+  The lanes, skill alley and the retro museum (Phase 10): gamefloors.ts (DOM-free) lays them out: the lanes on the
+  main tower's floors 8 and 9 (`LANE_PAIRS`, two a floor, ±z of the core; `laneX()` maps the rules' metres down the
+  lane to the plate's x, `LANE_K` across and on the deck, `LONG_K` shortened down its middle; `lanePoint()`,
+  `laneStand()`, `laneView()`; `laneFeet()`), skill alley's `MACHINES` (west floors 6, 12, 13, 14: `ALLEY_FLOORS`)
+  and the museum's `RETRO_CABS` (west floors 8 to 11, plaques at `plaqueAt()`), their feet in `westFeet()`, and
+  `GAME_SPOTS`: every game spot off the grand hall in one list (poolhall.ts `TABLE_SPOTS` first, their indices
+  kept), each with its `stand` and `view`, which complexlifts.ts prompts as `arcade:<game>@<k>` and arcade-ui.ts
+  frames and stands him at. `GAME_FLOORS` have no coming-soon spot. Drawn by gamefloors3d.ts (`gameFloors()` into
+  the inside's batch; `showBowl()` / `bowlCam()` the pins, balls, the aim's dots along arcade-bowl.ts `pathOf()` and
+  the power's bar). Ten-Pin's rules arcade-bowl.ts (`rules`: `frameScores()`, `release()`, `houseShot()`,
+  `planAim()`); the ten screen games arcade-<id>.ts with arcade-<id>-view.ts, their state's `ev` (arcade.ts `ChipEv`)
+  played as sound.ts's `chip*` (the lanes' as their own). The museum's cards carry a `plaque` (made-up history,
+  shown on the ready card). Cards in arcade.ts `LANE_GAMES`, `ALLEY_GAMES`, `RETRO_GAMES`; the pin trophy
+  hometrophies.ts `PIN_TIERS` (arcade.ts `TIERS.bowl`), drawn in home3d.ts `trophy()`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
