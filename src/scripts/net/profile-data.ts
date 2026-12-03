@@ -4,7 +4,7 @@
  * No DOM, no scene code.
  *
  * Nothing here can carry typed text: names come from vetted word lists and
- * phrases are a fixed list, so nothing offensive or confidential appears in
+ * phrases are a fixed list (chat.ts), so nothing offensive or confidential appears in
  * public.
  */
 import type { WeaponId } from '../city3d/combat-sim';
@@ -419,31 +419,6 @@ export function cleanLook(raw: unknown): Look {
     character: orNull(o.character, CHARACTER_IDS, null),
   };
 }
-
-/* ---------- Emotes and phrases (fixed lists) ---------- */
-
-export const EMOTES = [
-  { id: 'wave', label: 'Wave', icon: '👋' },
-  { id: 'dance', label: 'Dance', icon: '🕺' },
-  { id: 'salute', label: 'Salute', icon: '🫡' },
-  { id: 'cheer', label: 'Cheer', icon: '🙌' },
-] as const;
-export type EmoteId = (typeof EMOTES)[number]['id'];
-
-export const PHRASES = [
-  'GM degens',
-  'GN degens',
-  'LFG!',
-  'Nice shot!',
-  'GG',
-  'Follow me',
-  'Over here',
-  'Meet at the Emporium',
-  'Gear up at the Armoury',
-  'Thanks!',
-  'Sorry!',
-  'BRB',
-] as const;
 
 /* ---------- The profile ---------- */
 

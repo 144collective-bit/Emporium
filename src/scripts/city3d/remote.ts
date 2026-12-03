@@ -34,7 +34,8 @@ import { wrap } from './inertia';
 import { buildGun, gunSpec, type Gun } from './guns';
 import { holdGun, newStance, type Stance } from './stance';
 import { WEAPONS } from './combat-sim';
-import { EMOTES, PHRASES, RANKS } from '../net/profile-data';
+import { RANKS } from '../net/profile-data';
+import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
 import { remoteVehicle, type RemoteVehicle } from './remoteveh';
 
