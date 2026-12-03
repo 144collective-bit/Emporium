@@ -45,6 +45,17 @@ keep it up to date when what it describes changes.
   cue, the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade
   game's `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No
   numbers on the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
+  Laser tag (Phase 9): the main tower's T5-7 (floor indices 4 to 6). lasertag.ts (DOM-free: `TAG_FLOORS`, `COVER`
+  on each floor's plate, `tagFeet()` stopping you in complexinside.ts, the shafts `TAG_VOIDS` (complexplan.ts
+  `CX_VOIDS`, cut in towers.ts `openings()` and holed in complexinside.ts), `TAG_START` / `tagStart()` the pad and
+  its prompt (`lasertag` in complexlifts.ts), `rayArena()` / `sees()` the shots and sight lines, the drones' web
+  `NODES` / `EDGES`, `KINDS`, `create()` / `step()` the round, seeded); drawn by lasertag3d.ts (`laserArena()`, in the
+  inside's `Batch`); the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards,
+  the strip, the drones and halos instanced, the beams, bursts and the blaster on `hero.torso`). It plays in walk
+  mode through walk.ts `play(p)` (a `FootPlay`: `trigger()`, `frame()`, `held`; the `is-tagging` class shows the
+  crosshair and the fire button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the
+  card and the daily turn (`WALK_GAMES` in arcade.ts, `TIERS.tag` is hometrophies.ts `BADGE_TIERS`, whose tier sets
+  the badge's metal on his trophy wall at home).
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

@@ -448,6 +448,29 @@ site plan) and `section.webp` (the three towers in section).
      (they glow, dodge when aimed at, duck behind cover; each tag scores, the faster more; a round against the clock;
      nothing attacks you); **the full tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and
      a trophy case in the hall of fame, the laser tag badge on his wall at home.
+   - Built (2026-12-03, waiting for the owner's sign-off): **the arena** on T5, T6 and T7 of the main tower, each
+     level's cover on its own floor's plate (turned with it): low walls with a thin neon line along the top to shoot over, tall
+     dark panels with a neon stripe to hide behind (cyan on T5, magenta on T6, gold on T7), the middle kept clear for
+     the core, the lift doors and the stairs. **The openings:** two railed shafts cut through T6's floor and two
+     through T7's at opposite corners (`CX_VOIDS`), glass round each with a neon line at its foot, so you see and shoot
+     up and down between the levels; you climb by the stairs (no ramps). **The round:** the prompt by T5's lift,
+     its card (start, the day's challenge if it's laser tag's), then you're on the pad on foot, the blaster out in his
+     hand: aim with the camera, the button fires a beam along the sight (one shot each 0.22 s; cover, the slabs and the
+     core stop it). Six drones at once over the three levels, flying a web of points and up and down the shafts: a
+     drifter, a darter and an ace (from 20 s in), quicker ones worth more; aimed at they may dodge aside, seen too long
+     they hide where you can't see them, then come out again; a tagged one bursts and is back a moment later out of
+     sight. Tags close together build a combo. Sixty seconds, a strip at the top with the score, the time and the
+     tags, its × to stop; leaving the floors ends the round. Nothing shoots back, no health. **The full tie-in:** in
+     the arcade card's XP and plays (`ARCADE_IDS`), the daily challenge's turn of games (now twelve), a board and a
+     trophy case in the hall of fame (twelve each; the sheet 4 by 4), and **the badge** on his trophy wall at home, at
+     the bottom shelf's end, in bronze, silver or gold by the best round (`BADGE_TIERS`: 2500, 4000, 5500, arcade.ts
+     `TIERS.tag`). The keys card has a "Laser tag" mode. Rules and layout lasertag.ts (DOM-free, seeded: the cover,
+     the shafts, the shots and sight lines, the drones' web, dodging and hiding, the round), the arena drawn by
+     lasertag3d.ts in the inside's chunk, the round lasertag-ui.ts (its own lazy chunk: the cards, the strip, the
+     drones instanced, the beams, the blaster), walk mode's `play()` hook (the fire button, the crosshair, the arms
+     up). Tests `tests/lasertag.test.ts` (a bot moving round the arena averages over 4000 against under 400 firing
+     wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
+     `lasertag` scene. Shots: `docs/emporium-shots/phase-9.webp`.
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**
 12. **The drone hangar and the race; the free-run course.**

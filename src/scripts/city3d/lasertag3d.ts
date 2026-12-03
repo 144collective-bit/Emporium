@@ -1,6 +1,6 @@
 /*
  * The laser tag arena drawn (docs/emporium-plan.md Phase 9; its layout is lasertag.ts): on the main tower's T5-7, its
- * cover (low walls topped with a neon strip, tall dark panels with a neon stripe down each long face), the open shafts
+ * cover (low walls with a thin neon line along the top, tall dark panels with a neon stripe down each long face), the open shafts
  * between the levels railed in glass and edged in neon on the floor, and the start's pad on T5. Fixed, all in the
  * inside's `Batch` (complexinside3d.ts); the drones, the beams and the blaster are the round's (lasertag-ui.ts).
  */
@@ -37,8 +37,9 @@ export function laserArena(b: Batch, low: boolean, glass: THREE.Material, cap: T
     const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
     plate(q.floor, mx, mz, w, d, 0, q.h, dark);
     if (q.h <= LOW) {
-      // (a low wall: its top's neon strip, just over it)
-      plate(q.floor, mx, mz, Math.max(0.04, w - 0.04), Math.max(0.04, d - 0.04), q.h + 0.006, 0.02, neon);
+      // (a low wall: a thin neon line down its top's middle, just over it; never the whole top lit)
+      const along = w >= d;
+      plate(q.floor, mx, mz, along ? w - 0.08 : 0.04, along ? 0.04 : d - 0.08, q.h + 0.006, 0.014, neon);
     } else if (!low) {
       // (a tall panel: a stripe down the middle of each long face, just off it)
       const along = w >= d;
