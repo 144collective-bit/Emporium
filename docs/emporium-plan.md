@@ -472,6 +472,14 @@ site plan) and `section.webp` (the three towers in section).
      wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
      `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge).
 10. **The lanes, skill alley and the retro museum.**
+   - The owner's answers (2026-12-03): **the lanes** (main T9-10) played **behind the ball** as pool is (step up,
+     F, the camera behind the ball; ←/→ line up, hold for power, spin on release), ten frames against the house's
+     bowler on the next lane; **skill alley** (west T7, T13-15) **all four**: hoops (baskets against the clock, the
+     hoop sliding later), rolling lanes (balls up a ramp into scoring rings), the reaction wall (lights to hit before
+     they fade) and the strength tester (a timed swing on a moving meter, the puck up to the bell); **the retro
+     museum** (west T9-12) **six new retro games** in a chunky 8-bit look and sound on period cabinets, each with a
+     plaque of made-up history (all original, never a copy of a real classic); **all of it, then one sign-off**, with
+     the full tie-in (XP, the daily turn, the hall of fame, a trophy), started once Phase 9 is live.
 11. **Hologram mini golf.**
 12. **The drone hangar and the race; the free-run course.**
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
