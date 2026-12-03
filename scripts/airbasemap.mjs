@@ -1,6 +1,7 @@
-// The map of Northgate Air Base made smaller (docs/airbase-shrink-plan.md): today's north from the city's own data
-// (airbase.ts, wall.ts, outskirts.ts, golf.ts, highway.ts: all DOM-free) with the plan's draft lines over it, for the
-// owner's sign-off. The draft's numbers are this file's `DRAFT`; they go into airbase.ts when its phases are built.
+// The map of Northgate Air Base made smaller (docs/airbase-shrink-plan.md): the north from the city's own data
+// (airbase.ts, wall.ts, outskirts.ts, golf.ts, highway.ts: all DOM-free), the base as it stands in the new line's colour,
+// and what it was before (`OLD`, this file's: the line and what went or moved, from docs/military-plan.md) dashed and
+// crossed out. Drawn first as the plan's draft for the owner's sign-off; now it reads what was built.
 //   npm run airbasemap        writes docs/airbase-shrink-map.png
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -9,27 +10,26 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-/** The plan's draft lines (world numbers, x across, z north to south) */
-const DRAFT = {
-  // The wall's gate: the gap between the floodlights at -124 and -88 (no camera in it), its yard 21 either side
-  wallGate: [-121, -758, -91, -746],
-  yard: 21,
-  // The new line, clockwise from the south-west corner: the south and west sides are today's
+/** The base as it was till 2026-12-03 (world numbers, x across, z north to south): its line, and what went or moved */
+const OLD = {
   fence: [
-    [-730, -330], [-640, -318], [-520, -326], [-400, -312], [-300, -318], [-200, -306], [-110, -312], [-52, -306],
-    [-40, -380], [-48, -470], [-38, -560], [-50, -650], [-44, -728],
-    [-70, -736], [-70, -760], [-142, -760], [-142, -736], [-300, -738], [-450, -732], [-600, -736], [-700, -730],
+    [-730, -330], [-640, -318], [-520, -326], [-400, -312], [-300, -318], [-200, -306], [-110, -312], [-40, -307], [30, -308], [120, -314], [200, -322], [262, -336],
+    [272, -420], [266, -500], [276, -600], [266, -690], [258, -730],
+    [150, -736], [40, -734], [2, -736], [2, -760], [-70, -760], [-70, -736], [-150, -730], [-300, -738], [-450, -732], [-600, -736], [-700, -730],
     [-722, -650], [-732, -560], [-724, -460], [-732, -380],
   ],
-  mainGate: { x: -43, z: -404 },
-  gateDrive: [[-4.5, -396], [-24, -402], [-43, -404]],
-  avenue: [[-43, -404], [-150, -404], [-190, -440], [-200, -470]],
-  wallRoad: [[-78, -404], [-78, -700], [-92, -724], [-106, -746]],
-  serviceRoad: [[-150, -404], [-270, -410], [-335, -400]],
-  parade: [-102, -362, -58, -324],
-  hq: [-102, -394, -58, -370],
-  mess: [-310, -344, -270, -324],
-  motorPool: [-420, -400, -335, -328],
+  avenue: [[-4.5, -307.5], [-4.5, -700], [-14, -722], [-34, -746]],
+  gone: [
+    [-80, -360, -12, -322], // the parade ground
+    [-72, -392, -18, -368], // the HQ
+    [10, -340, 50, -320], // the mess hall
+    [10, -372, 46, -350], // the gym
+    [10, -400, 44, -382], // the medical centre
+    [80, -400, 165, -328], // the motor pool
+    [185, -440, 250, -350], // the heliport
+    [193, -517, 217, -493], // the radar
+    [-49, -758, -19, -746], // the wall's gate
+  ],
 };
 
 const dir = mkdtempSync(join(tmpdir(), 'airbasemap-'));
@@ -64,7 +64,7 @@ try {
   // The pine woods, in 6-tile squares
   for (let z = Z0; z < Z1; z += 6) for (let x = X0; x < X1; x += 6) if (inWoods(x + 3, z + 3)) s.push(rect([x, z, x + 6, z + 6], '#7da564'));
   // Inside the new line, and the land it gives back
-  s.push(`<polygon points="${pts(A.FENCE)}" fill="#fff" fill-opacity="0.28"/>`, `<polygon points="${pts(DRAFT.fence)}" fill="#8f9a6a" fill-opacity="0.35"/>`);
+  s.push(`<polygon points="${pts(OLD.fence)}" fill="#fff" fill-opacity="0.28"/>`, `<polygon points="${pts(A.FENCE)}" fill="#8f9a6a" fill-opacity="0.35"/>`);
   // The golf course, the kart park, the highway, the two country roads back to their old loops
   s.push(`<polygon points="${pts(G.COURSE)}" fill="#9fd08a" stroke="#5c8a4c" stroke-width="2"/>`, label(400, -560, 'Golf course'));
   s.push(rect(KART_AREA, '#e6dccb', 'stroke="#9a9080" stroke-width="2"'), label((KART_AREA[0] + KART_AREA[2]) / 2, -170, 'Kart park'));
@@ -86,25 +86,25 @@ try {
   for (const r of A.BARRACKS) s.push(rect(r, '#7b8266', 'stroke="#333" stroke-width="1.5"'));
   s.push(rect(A.VISITORS, '#b9bcc8', 'stroke="#555" stroke-width="1.5"'), rect(A.VISITOR_CENTRE, '#2f8fb5'), rect(A.VISITORS_DRIVE, '#8d8fa0'));
   // What goes
-  for (const r of [A.PARADE, A.HQ, ...A.SERVICES.map((q) => q.rect), A.MOTOR_POOL, [185, -440, 250, -350], [A.RADAR.x - 12, A.RADAR.z - 12, A.RADAR.x + 12, A.RADAR.z + 12], A.WALL_GATE]) s.push(gone(r));
-  s.push(line(A.AVENUE, '#8a2d2d', 3, 'stroke-dasharray="8 7"'), line(A.FENCE.concat([A.FENCE[0]]), '#6b6b6b', 3, 'stroke-dasharray="10 8"'));
+  for (const r of OLD.gone) s.push(gone(r));
+  s.push(line(OLD.avenue, '#8a2d2d', 3, 'stroke-dasharray="8 7"'), line(OLD.fence.concat([OLD.fence[0]]), '#6b6b6b', 3, 'stroke-dasharray="10 8"'));
   // What's new
-  s.push(line(DRAFT.gateDrive, '#3b3e4d', 9), line(DRAFT.avenue, '#3b3e4d', 9), line(DRAFT.wallRoad, '#3b3e4d', 7), line(DRAFT.serviceRoad, '#3b3e4d', 6));
-  s.push(rect(DRAFT.parade, '#d6cdb8', NEW), rect(DRAFT.hq, '#7d5a3c', NEW), rect(DRAFT.mess, '#7b8266', NEW), rect(DRAFT.motorPool, '#a9a9a0', NEW), rect(DRAFT.wallGate, '#c0392b', NEW));
-  s.push(line(DRAFT.fence.concat([DRAFT.fence[0]]), '#d81b78', 5));
-  s.push(rect([DRAFT.mainGate.x - 3, DRAFT.mainGate.z - 6, DRAFT.mainGate.x + 3, DRAFT.mainGate.z + 6], '#d81b78'));
+  s.push(rect(A.GATE_DRIVE, '#3b3e4d'), line([[A.MAIN_GATE.x, A.MAIN_GATE.z], ...A.AVENUE], '#3b3e4d', 9), line(A.WALL_ROAD, '#3b3e4d', 7), line(A.SERVICE_ROAD, '#3b3e4d', 6));
+  s.push(rect(A.PARADE, '#d6cdb8', NEW), rect(A.HQ, '#7d5a3c', NEW), ...A.SERVICES.map((q) => rect(q.rect, '#7b8266', NEW)), rect(A.MOTOR_POOL, '#a9a9a0', NEW), rect(A.WALL_GATE, '#c0392b', NEW));
+  s.push(line(A.FENCE.concat([A.FENCE[0]]), '#d81b78', 5));
+  s.push(rect([A.MAIN_GATE.x - 3, A.MAIN_GATE.z - 6, A.MAIN_GATE.x + 3, A.MAIN_GATE.z + 6], '#d81b78'));
   // The names
   s.push(label(-400, -690, 'NORTHGATE AIR BASE', 'font-size="40" font-weight="700"'), label(-370, -640, 'Hardened shelters'), label(-370, -534, 'Runway (stays)', 'fill="#fff" stroke="#2a2d38"'));
   s.push(label(-335, -480, 'Apron and hangars'), label(-548, -436, 'Fuel farm'), label(-658, -426, 'Firing range (stays)'), label(-187, -394, 'Barracks (all twelve stay)'));
-  s.push(label(-80, -310, 'HQ and parade (new)', 'fill="#a0125a"'), label(-290, -306, 'Mess (new)', 'fill="#a0125a"'), label(-378, -408, 'Motor pool (new)', 'fill="#a0125a"'));
+  s.push(label(-80, -310, 'HQ and parade (new)', 'fill="#a0125a"'), label(-290, -356, 'Mess (new)', 'fill="#a0125a"'), label(-378, -408, 'Motor pool (new)', 'fill="#a0125a"'));
   s.push(label(8, -410, 'Main gate (new)', 'fill="#a0125a" text-anchor="start"'), label(-106, -716, 'Wall gate (new)', 'fill="#a0125a"'), label(-120, -610, 'Wall road', 'text-anchor="start" dx="46"'));
   s.push(label(-55, -246, "Visitors' centre (stays)"), label(170, -470, 'Given back: bare land', 'font-size="34" fill="#555"'), label(170, -440, "(the old line dashed, what goes crossed out)", 'fill="#555"'));
   s.push(label(128, -372, 'Motor pool'), label(218, -340, 'Heliport'), label(205, -524, 'Radar'), label(-34, -730, 'Old wall gate', 'text-anchor="start" dx="50"'));
   // The key
   s.push(`<rect y="${h}" width="${w}" height="${KEY}" fill="#f3f1e6"/>`);
-  const key = [['#d81b78', 'New line, gate and buildings'], ['#6b6b6b', "Today's line (dashed)"], ['#8a2d2d', 'Goes (crossed out)'], ['#3b3e4d', "The base's new roads"], ['#7da564', 'Pine woods today'], ['#e8b84a', "The wall's floodlights"]];
+  const key = [['#d81b78', 'New line, gate and buildings'], ['#6b6b6b', 'The old line (dashed)'], ['#8a2d2d', 'Goes (crossed out)'], ['#3b3e4d', "The base's new roads"], ['#7da564', 'Pine woods today'], ['#e8b84a', "The wall's floodlights"]];
   key.forEach(([c, t], i) => s.push(`<rect x="${40 + i * 520}" y="${h + 40}" width="34" height="22" fill="${c}"/>`, `<text x="${86 + i * 520}" y="${h + 59}" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#1d2030">${t}</text>`));
-  s.push(`<text x="40" y="${h + 118}" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#555">North is up. Draft for sign-off: Northgate Air Base in the north-west only (docs/airbase-shrink-plan.md). 1 tile is about 1.8 m.</text>`);
+  s.push(`<text x="40" y="${h + 118}" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#555">North is up. Northgate Air Base in the north-west only, as built (docs/airbase-shrink-plan.md). 1 tile is about 1.8 m.</text>`);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h + KEY}">${s.join('')}</svg>`;
   await sharp(Buffer.from(svg)).png().toFile('docs/airbase-shrink-map.png');
   console.log('docs/airbase-shrink-map.png');

@@ -1,15 +1,16 @@
 /*
- * Northgate Air Base drawn, Phase 1 (docs/military-plan.md; the numbers are airbase.ts): a district loaded as you
+ * Northgate Air Base drawn (docs/military-plan.md, made smaller by docs/airbase-shrink-plan.md; the numbers are airbase.ts): a district loaded as you
  * approach (districts.ts `LAZY_DISTRICTS` id `airbase-camp`), as sites:
  *
  * - the wall on the fence's line (Phase 6, the owner's call: the chain-link became a large concrete wall), a stretch of
  *   each run a site: the precast slab, its footing and its capping; near only the panels' posts, the coiled razor wire
  *   along the top (not on phones) and the lights on its top facing out (their washes down its outer face at night: one
  *   mesh, `wallWash()`);
- * - each gate: the wall's piers either side, its steel sliding gate shut, the barrier down outside it (red and white),
- *   the guardhouse inside on its east, the apron from the turning loop to the barrier; the base's name on a low wall by
- *   the main gate;
- * - the parade avenue's asphalt north from the main gate (no traffic till the plan's Phase 4);
+ * - the gate (in the east side, drawn in its own frame and turned: airbase.ts `gatePt()`): the wall's piers either
+ *   side, its steel sliding gate shut, the barrier down outside it (red and white), the guardhouse inside, the apron
+ *   to the barrier and the drive on to the country road; the base's name on a low wall by it;
+ * - the avenue's asphalt in from the gate to the apron, and the wall road north off it to the wall's gate (no
+ *   traffic but the base's jeep: they aren't in the street plan);
  * - the visitors' car park and its drive, and the visitors' centre (a place, coming soon) with its roof's terrace, over
  *   the wall's top (Phase 6).
  *
@@ -26,7 +27,7 @@ import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, piersOf, GATES, GUARDHOUSE_H, LOOP_SHORT, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, barrierOf, guardhouseOf, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HELI_HUT, HELI_PADS, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RADAR, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, searchRest } from './airbasedress';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
@@ -65,10 +66,10 @@ const RED = toon('#c8302c');
 const WHITE = toon('#ecebf2');
 const BRICK = toon('#6d4a52');
 
-/** The signs: the base's name, the service gate's and the visitors' centre's, a row each */
-const SIGNS = ['NORTHGATE AIR BASE', 'SERVICE GATE', "VISITORS' CENTRE"] as const;
+/** The signs: the base's name and the visitors' centre's, a row each */
+const SIGNS = ['NORTHGATE AIR BASE', "VISITORS' CENTRE"] as const;
 const ROWS = SIGNS.length;
-// (1024 by 192: a row of 64 a sign, no spare row; the build's texture budget is tight)
+// (1024 by 128: a row of 64 a sign, no spare row; the build's texture budget is tight)
 const ATLAS = canvasTex(1024, ROWS * 64, (c) => {
   c.fillStyle = '#10142a';
   c.fillRect(0, 0, 1024, ROWS * 64);
@@ -160,22 +161,32 @@ function toSeg([x, z]: Pt, a: Pt, c: Pt) {
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 }
 
-/** A gate: the wall's piers, its steel sliding gate shut, the barrier outside it, the guardhouse inside, the apron to it */
-function gate(b: Batch, g: Gate, low: boolean) {
+/**
+ * A gate: the wall's piers, its steel sliding gate shut, the barrier outside it, the guardhouse inside, the apron to
+ * it. Drawn in the gate's own frame (its opening along x, out of the base +z, its middle at 0, 0) and turned into
+ * place as it's added (airbase.ts `gatePt()`'s turn)
+ */
+function gate(into: Batch, g: Gate, low: boolean) {
+  const b = Object.create(into) as Batch;
+  b.add = (geo, m) => into.add(geo.rotateY(g.ry).translate(g.x, 0, g.z), m);
+  b.detail = (draw, lod) => {
+    into.detail(draw, lod);
+    return b;
+  };
+  const h = g.half;
   const [w, e]: [Pt, Pt] = [
-    [g.x - g.half, g.z],
-    [g.x + g.half, g.z],
+    [-h, 0],
+    [h, 0],
   ];
-  // The apron: from the turning loop's asphalt to the gate, and on in to the guardhouse
-  const loopEdge = g.z + LOOP_SHORT - 7.6;
-  block(b, [g.x - g.half + 0.2, g.z - 10, g.x + g.half - 0.2, loopEdge], Y.apron - 0.01, Y.apron, ASPHALT);
-  for (const s of [-1, 1]) strip(b, [g.x + s * (g.half - 0.5), g.z - 10], [g.x + s * (g.half - 0.5), loopEdge - 0.3], 0.06, Y.line, LINE);
+  // The apron: from the drive's end to the gate, and on in to the guardhouse
+  block(b, [-h + 0.2, -10, h - 0.2, APRON_OUT], Y.apron - 0.01, Y.apron, ASPHALT);
+  for (const s of [-1, 1]) strip(b, [s * (h - 0.5), -10], [s * (h - 0.5), APRON_OUT - 0.3], 0.06, Y.line, LINE);
   // (the stop line before the barrier)
-  strip(b, [g.x - g.half + 0.6, g.z + 2.6], [g.x + g.half - 0.6, g.z + 2.6], 0.15, Y.line, LINE);
+  strip(b, [-h + 0.6, 2.6], [h - 0.6, 2.6], 0.15, Y.line, LINE);
   // The wall's piers either side (Phase 6): square, a little taller than the wall, a cap on each
-  for (const [x, z] of piersOf(g)) {
-    block(b, [x - PIER / 2, z - PIER / 2, x + PIER / 2, z + PIER / 2], 0, PIER_H - 0.18, PANEL);
-    block(b, [x - PIER / 2 - 0.08, z - PIER / 2 - 0.08, x + PIER / 2 + 0.08, z + PIER / 2 + 0.08], PIER_H - 0.18, PIER_H, CONCRETE_DARK);
+  for (const x of [-h - PIER / 2, h + PIER / 2]) {
+    block(b, [x - PIER / 2, -PIER / 2, x + PIER / 2, PIER / 2], 0, PIER_H - 0.18, PANEL);
+    block(b, [x - PIER / 2 - 0.08, -PIER / 2 - 0.08, x + PIER / 2 + 0.08, PIER / 2 + 0.08], PIER_H - 0.18, PIER_H, CONCRETE_DARK);
   }
   // Its steel sliding gate, shut: a solid leaf on its track, a rail along its top (near only its ribs, both faces)
   const LEAF = FENCE_H - 0.35;
@@ -184,40 +195,44 @@ function gate(b: Batch, g: Gate, low: boolean) {
   bar(b, w, e, 0.08 + LEAF + 0.05, 0.18, STEEL_DARK, 0.1);
   if (!low)
     b.detail(() => {
-      // (a lamp on each pier's outer face, as the wall's: its wash is wallWash()'s)
-      for (const l of PIER_LIGHTS) {
-        if (Math.abs(l.z - l.nz * (PIER / 2) - g.z) > 0.05 || Math.abs(l.x - g.x) > g.half + PIER + 0.05) continue;
-        const z = l.z + l.nz * 0.1;
-        b.add(new THREE.BoxGeometry(0.34, 0.14, 0.2).translate(l.x, LIGHT_Y, z), STEEL_DARK);
-        b.add(new THREE.BoxGeometry(0.28, 0.02, 0.14).translate(l.x, LIGHT_Y - 0.08, z), WALL_LAMP);
+      // (a lamp on each pier's outer face, as the wall's: its wash is wallWash()'s, airbasedress.ts `PIER_LIGHTS`)
+      for (const x of [-h - PIER / 2, h + PIER / 2]) {
+        b.add(new THREE.BoxGeometry(0.34, 0.14, 0.2).translate(x, LIGHT_Y, PIER / 2 + 0.1), STEEL_DARK);
+        b.add(new THREE.BoxGeometry(0.28, 0.02, 0.14).translate(x, LIGHT_Y - 0.08, PIER / 2 + 0.1), WALL_LAMP);
       }
-      const n = Math.round((e[0] - w[0]) / 0.6);
-      for (let k = 1; k < n; k++) {
-        const x = w[0] + ((e[0] - w[0]) * k) / n;
-        b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(x, 0.18 + (LEAF - 0.2) / 2, g.z), STEEL);
-      }
+      const n = Math.round((2 * h) / 0.6);
+      for (let k = 1; k < n; k++) b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(-h + (2 * h * k) / n, 0.18 + (LEAF - 0.2) / 2, 0), STEEL);
     });
-  // The barrier, down: its post on the west, the arm across in red and white
-  const [p, q] = barrierOf(g);
+  // The barrier, down: its post past one end of the opening, the arm across in red and white
+  const [p, q]: [Pt, Pt] = [
+    [-h - 0.6, 1.2],
+    [h, 1.2],
+  ];
   block(b, [p[0] - 0.2, p[1] - 0.2, p[0] + 0.2, p[1] + 0.2], 0, BARRIER_Y + 0.15, WHITE);
   const seg = 0.9;
   const n = Math.round((q[0] - p[0]) / seg);
   for (let k = 0; k < n; k++) bar(b, [p[0] + 0.2 + k * seg, p[1]], [p[0] + 0.2 + (k + 1) * seg, p[1]], BARRIER_Y, 0.09, k % 2 ? WHITE : RED, 0.12);
   // The guardhouse: walls, a band of windows all round, a door to the road, the roof over
-  const r = guardhouseOf(g);
+  const r: Rect = [h + 1.2, -5.5, h + 5.2, -1.5];
   block(b, r, 0, GUARDHOUSE_H - 0.3, CONCRETE);
   block(b, [r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3], GUARDHOUSE_H - 0.3, GUARDHOUSE_H, ROOF);
   block(b, [r[0] - 0.02, r[1] - 0.02, r[2] + 0.02, r[3] + 0.02], 1.2, 2.2, GLASS);
   block(b, [r[0] - 0.03, r[1] + 0.8, r[0], r[1] + 1.8], 0, 2.1, DOOR);
   if (!low) b.detail(() => block(b, [r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.4], GUARDHOUSE_H - 0.05, GUARDHOUSE_H + 0.08, STEEL_DARK));
 }
+/** The main gate's drive out to the country road: asphalt, its edges lined (the visitors' drive's way) */
+function gateDrive(b: Batch) {
+  const d = GATE_DRIVE;
+  b.add(new THREE.PlaneGeometry(d[2] - d[0] + 0.6, d[3] - d[1]).rotateX(-Math.PI / 2).translate((d[0] + d[2]) / 2 + 0.3, Y.park, (d[1] + d[3]) / 2), ASPHALT);
+  for (const z of [d[1] + 0.3, d[3] - 0.3]) strip(b, [d[0], z], [d[2], z], 0.06, Y.line, LINE);
+}
 
-/** The parade avenue: asphalt north from the main gate (past the apron), its edges lined, in pieces */
-function avenue(b: Batch, a: Pt, c: Pt) {
-  strip(b, a, c, AVENUE_HALF, Y.avenue, ASPHALT);
+/** The avenue: asphalt, its edges lined, in pieces */
+function avenue(b: Batch, a: Pt, c: Pt, half = AVENUE_HALF, y = Y.avenue) {
+  strip(b, a, c, half, y, ASPHALT);
   const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
   const [nx, nz] = [-(c[1] - a[1]) / len, (c[0] - a[0]) / len];
-  for (const s of [-1, 1]) strip(b, [a[0] + nx * s * (AVENUE_HALF - 0.3), a[1] + nz * s * (AVENUE_HALF - 0.3)], [c[0] + nx * s * (AVENUE_HALF - 0.3), c[1] + nz * s * (AVENUE_HALF - 0.3)], 0.07, Y.line, LINE);
+  for (const s of [-1, 1]) strip(b, [a[0] + nx * s * (half - 0.3), a[1] + nz * s * (half - 0.3)], [c[0] + nx * s * (half - 0.3), c[1] + nz * s * (half - 0.3)], 0.07, Y.line, LINE);
 }
 
 /** The visitors' car park, its drive and its bays */
@@ -254,7 +269,7 @@ function centre(b: Batch, low: boolean) {
   const cx = (r[0] + r[2]) / 2;
   block(b, [cx - 1.1, r[3] + 0.02, cx + 1.1, r[3] + 0.05], 0, 2.3, DOOR);
   block(b, [cx - 5.2, r[3] + 0.2, cx + 5.2, r[3] + 0.5], H - 1.3, H - 0.5, BRICK);
-  sign(b, 2, 9.6, 1.2, cx, H - 0.9, r[3] + 0.506);
+  sign(b, 1, 9.6, 1.2, cx, H - 0.9, r[3] + 0.506);
   // The stair: a solid concrete flight, a step a box from the ground up; the landing on its column; their rails
   const [sx0, sz0, sx1, sz1] = VISITOR_STAIR.rect;
   const n = VISITOR_STAIR.steps;
@@ -300,26 +315,19 @@ function centre(b: Batch, low: boolean) {
   else b.detail(rest);
 }
 
-/** The base's name on its low wall by the main gate */
+/** The base's name on its low wall by the main gate, on the face that looks out along the way in (east, since the
+ * gate's in the east side) */
 function nameWall(b: Batch) {
   const s = SIGN_WALL;
   block(b, s, 0, SIGN_WALL_H, BRICK);
   block(b, [s[0] - 0.05, s[1] - 0.05, s[2] + 0.05, s[3] + 0.05], SIGN_WALL_H, SIGN_WALL_H + 0.08, CONCRETE_DARK);
-  sign(b, 0, s[2] - s[0] - 0.6, 0.85, (s[0] + s[2]) / 2, SIGN_WALL_H / 2 + 0.1, s[3] + 0.006);
-}
-/** The service gate's board by its barrier, on two posts, facing the way in */
-const BOARD: Pt = [GATES[1].x + GATES[1].half + 1.6, GATES[1].z + 3];
-function board(b: Batch) {
-  const [x, z] = BOARD;
-  for (const dx of [-1.2, 1.2]) block(b, [x + dx - 0.05, z - 0.05, x + dx + 0.05, z + 0.05], 0, 2.1, STEEL);
-  block(b, [x - 1.45, z - 0.02, x + 1.45, z + 0.05], 1.64, 2.06, STEEL_DARK);
-  sign(b, 1, 2.8, 0.36, x, 1.85, z + 0.056);
+  if (MAIN_GATE.ry) sign(b, 0, s[3] - s[1] - 0.6, 0.85, s[2] + 0.006, SIGN_WALL_H / 2 + 0.1, (s[1] + s[3]) / 2, Math.PI / 2);
+  else sign(b, 0, s[2] - s[0] - 0.6, 0.85, (s[0] + s[2]) / 2, SIGN_WALL_H / 2 + 0.1, s[3] + 0.006);
 }
 
 /* ---------- The base itself (Phase 3) ---------- */
 
 const PAVE = toon(STONE.paving);
-const GRASS = toon(COVER.lawn);
 const EARTH = toon(COVER.dirt);
 const HQ_WALL = toon('#b8b2c9');
 const BLOCK_WALL = toon('#a59fb8');
@@ -328,8 +336,6 @@ const OLIVE = toon('#5d6b52');
 const YELLOW = toon(ROAD.yellow);
 const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
-const MED = toon('#3d8f5a');
-const DOME = toon('#e3e1ee');
 const DARK = toon('#191a28');
 
 /** A block's window bands on its two long faces (along x), a band a storey */
@@ -386,12 +392,9 @@ function barracks(b: Batch, r: Rect, low: boolean) {
   block(b, [r[2] - 4.9, r[3], r[2] - 3.1, r[3] + 0.05], 0, 2.3, DOOR);
 }
 
-/** The mess hall, the gym (taller, a clerestory) and the medical centre (its green band) */
+/** The mess hall */
 function services(b: Batch, low: boolean) {
-  for (const { id, rect, h } of SERVICES) {
-    building(b, rect, h, id === 'gym' ? 1 : 1, BLOCK_WALL, (rect[0] + rect[2]) / 2, low);
-    if (id === 'medical') block(b, [rect[0] - 0.02, rect[3], rect[2] + 0.02, rect[3] + 0.04], h - 1.2, h - 0.7, MED);
-  }
+  for (const { rect, h } of SERVICES) building(b, rect, h, 1, BLOCK_WALL, (rect[0] + rect[2]) / 2, low);
 }
 
 /** The motor pool: its concrete yard, the shed along its north side (open bays), its trucks in a row, its road in */
@@ -412,26 +415,7 @@ function motorPool(b: Batch, low: boolean) {
     block(b, [x - 1.1, z + 2.2, x + 1.1, z + 3.22], 1.5, 2.1, GLASS);
     if (!low) for (const [wx, wz] of [[x - 1.2, z - 2], [x + 1.2, z - 2], [x - 1.2, z + 2.3], [x + 1.2, z + 2.3]] as Pt[]) cyl(b, 0.5, 0.35, wx - 0.17, 0, wz, DARK, 10);
   }
-  for (let i = 1; i < SERVICE_ROAD.length; i++) strip(b, SERVICE_ROAD[i - 1], SERVICE_ROAD[i], 3.5, Y.avenue, ASPHALT);
-}
-
-/** The heliport: four concrete pads, each its yellow ring and H, and the hut */
-function heliport(b: Batch) {
-  for (const [x, z, r] of HELI_PADS) {
-    b.add(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2).translate(x, Y.park, z), CONCRETE);
-    b.add(new THREE.RingGeometry(r - 0.9, r - 0.6, 28).rotateX(-Math.PI / 2).translate(x, Y.line, z), YELLOW);
-    for (const dx of [-1.6, 1.6]) block(b, [x + dx - 0.3, z - 2.4, x + dx + 0.3, z + 2.4], Y.line - 0.004, Y.line, WHITE);
-    block(b, [x - 1.6, z - 0.3, x + 1.6, z + 0.3], Y.line - 0.004, Y.line, WHITE);
-  }
-  building(b, HELI_HUT, 3, 1, BLOCK_WALL, (HELI_HUT[0] + HELI_HUT[2]) / 2, true);
-}
-
-/** The radar dome on its grassy mound, its plinth */
-function radar(b: Batch, low: boolean) {
-  const { x, z, mound, moundH, r, plinth } = RADAR;
-  b.add(new THREE.CylinderGeometry(mound * 0.55, mound, moundH, low ? 14 : 24).translate(x, moundH / 2, z), GRASS);
-  block(b, [x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8], moundH, moundH + plinth, CONCRETE);
-  b.add(new THREE.SphereGeometry(r, low ? 14 : 22, low ? 8 : 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, moundH + plinth, z), DOME);
+  for (let i = 1; i < SERVICE_ROAD.length; i++) strip(b, SERVICE_ROAD[i - 1], SERVICE_ROAD[i], ROAD_HALF, i % 2 ? 0.015 : 0.01, ASPHALT);
 }
 
 /** The water tower: four legs, the tank, its cap */
@@ -653,27 +637,36 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
   });
   // The gates
   for (const g of GATES)
-    site(`airbase gate ${g.id}`, [g.x - g.half - 3, g.z - 11, g.x + g.half + 6, g.z + LOOP_SHORT - 7], (into) => {
+    site(`airbase gate ${g.id}`, rectOf([gatePt(g, -g.half - 3, -11), gatePt(g, g.half + 6, APRON_OUT)], 0), (into) => {
       const b = new Batch();
       gate(b, g, low);
       b.build(into, { cast: true, receive: true });
     });
-  // The parade avenue, past the main gate's apron, in pieces
-  const [start, ...rest] = AVENUE;
-  let prev: Pt = [start[0], start[1] - 10];
-  for (const c of rest) {
-    const len = Math.hypot(c[0] - prev[0], c[1] - prev[1]);
-    const n = Math.max(1, Math.ceil(len / 40));
-    for (let k = 0; k < n; k++) {
-      const p: Pt = [prev[0] + ((c[0] - prev[0]) * k) / n, prev[1] + ((c[1] - prev[1]) * k) / n];
-      const q: Pt = [prev[0] + ((c[0] - prev[0]) * (k + 1)) / n, prev[1] + ((c[1] - prev[1]) * (k + 1)) / n];
-      site(`airbase avenue ${Math.round(p[1])}`, rectOf([p, q], AVENUE_HALF + 1), (into) => {
-        const b = new Batch();
-        avenue(b, p, q);
-        b.build(into, { cast: false, receive: true });
-      });
+  site('airbase gate drive', GATE_DRIVE, (into) => {
+    const b = new Batch();
+    gateDrive(b);
+    b.build(into, { cast: false, receive: true });
+  });
+  // The avenue and the wall road, in pieces (each run at its own height: the runs lap at a bend, the wall road meets
+  // the avenue's edge and the avenue's last run laps the apron's slab, and nothing's flush)
+  for (const [name, road, half, ys] of [
+    ['avenue', AVENUE, AVENUE_HALF, [Y.avenue, 0.02, 0.0295]],
+    ['wall road', WALL_ROAD, ROAD_HALF, [0.014, 0.009, 0.014]],
+  ] as const) {
+    let k0 = 0;
+    for (let i = 1; i < road.length; i++) {
+      const [a, c] = [road[i - 1], road[i]];
+      const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 40));
+      for (let k = 0; k < n; k++) {
+        const p: Pt = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
+        const q: Pt = [a[0] + ((c[0] - a[0]) * (k + 1)) / n, a[1] + ((c[1] - a[1]) * (k + 1)) / n];
+        site(`airbase ${name} ${k0++}`, rectOf([p, q], half + 1), (into) => {
+          const b = new Batch();
+          avenue(b, p, q, half, ys[i - 1]);
+          b.build(into, { cast: false, receive: true });
+        });
+      }
     }
-    prev = c;
   }
   // The visitors' area and the base's names
   site('airbase visitors', [VISITORS[0] - 1, VISITORS[1] - 1, VISITORS_DRIVE[2] + 1, VISITORS[3] + 1], (into) => {
@@ -687,11 +680,6 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     nameWall(b);
     b.build(into, { cast: true, receive: true });
   });
-  site('airbase service board', [BOARD[0] - 2, BOARD[1] - 1, BOARD[0] + 2, BOARD[1] + 1], (into) => {
-    const b = new Batch();
-    board(b);
-    b.build(into, { cast: true, receive: true });
-  });
   // The base itself (Phase 3), a site each (the barracks a row a site, the watchtowers each their own)
   const one = (id: string, r: Rect, draw: (b: Batch) => void) =>
     site(id, [r[0] - 2, r[1] - 2, r[2] + 2, r[3] + 2], (into) => {
@@ -701,14 +689,12 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     });
   one('airbase parade', [PARADE[0], MONUMENT[1] - 2, PARADE[2], PARADE[3]], (b) => parade(b, low));
   one('airbase hq', [HQ[0], HQ[1], HQ[2], HQ[3] + 3], (b) => hq(b, low));
+  one('airbase services', [Math.min(...SERVICES.map((q) => q.rect[0])), Math.min(...SERVICES.map((q) => q.rect[1])), Math.max(...SERVICES.map((q) => q.rect[2])), Math.max(...SERVICES.map((q) => q.rect[3]))], (b) => services(b, low));
+  one('airbase motor pool', rectOf([[MOTOR_POOL[0], MOTOR_POOL[1]], [MOTOR_POOL[2], MOTOR_POOL[3]], ...SERVICE_ROAD], 2), (b) => motorPool(b, low));
   for (let i = 0; i < BARRACKS.length; i += 4) {
     const row = BARRACKS.slice(i, i + 4);
     one(`airbase barracks ${i / 4}`, [row[0][0], row[0][1], row[row.length - 1][2], row[0][3]], (b) => row.forEach((r) => barracks(b, r, low)));
   }
-  one('airbase services', [Math.min(...SERVICES.map((q) => q.rect[0])), Math.min(...SERVICES.map((q) => q.rect[1])), Math.max(...SERVICES.map((q) => q.rect[2])), Math.max(...SERVICES.map((q) => q.rect[3]))], (b) => services(b, low));
-  one('airbase motor pool', [SERVICE_ROAD[0][0] - 4, MOTOR_POOL[1], MOTOR_POOL[2], SERVICE_ROAD[0][1]], (b) => motorPool(b, low));
-  one('airbase heliport', [Math.min(...HELI_PADS.map((p) => p[0] - p[2])), Math.min(...HELI_PADS.map((p) => p[1] - p[2])), Math.max(...HELI_PADS.map((p) => p[0] + p[2])), Math.max(...HELI_PADS.map((p) => p[1] + p[2]))], (b) => heliport(b));
-  one('airbase radar', [RADAR.x - RADAR.mound, RADAR.z - RADAR.mound, RADAR.x + RADAR.mound, RADAR.z + RADAR.mound], (b) => radar(b, low));
   one('airbase water tower', [WATER_TOWER.x - WATER_TOWER.r, WATER_TOWER.z - WATER_TOWER.r, WATER_TOWER.x + WATER_TOWER.r, WATER_TOWER.z + WATER_TOWER.r], (b) => waterTower(b, low));
   one('airbase range', RANGE, (b) => range(b));
   WATCHTOWERS.forEach(([x, z], i) => one(`airbase watchtower ${i}`, [x - 1.6, z - 1.6, x + 1.6, z + 1.6], (b) => watchtower(b, x, z, low)));

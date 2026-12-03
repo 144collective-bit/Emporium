@@ -7,12 +7,15 @@ plan pulls it back to the north-west, round its airfield, and gives the
 middle north back as bare land. Built one phase at a time, each with the
 owner's sign-off. Keep this plan and its row in `docs/plans.md` up to date.
 
-**Where it stands: Phase 0 (this plan and its map) is drawn and waiting for
-the owner's sign-off. Nothing is built.**
+**Where it stands: Phase 0 signed off (2026-12-03, the owner's answers
+below). Phases 1 and 2 are built together and Phase 3 (polish and
+measuring) after them, in one go on the owner's word ("commit when done and
+move through the remaining stages in one go, then polish"). Waiting for the
+owner's review.**
 
 The map is `docs/airbase-shrink-map.png` (`npm run airbasemap` redraws it
-from the city's own data and this plan's draft lines, `DRAFT` in
-`scripts/airbasemap.mjs`).
+from the city's own data: the base as built, with the old line and what
+went, `OLD` in `scripts/airbasemap.mjs`, dashed and crossed out).
 
 ## The owner's answers (2026-12-03)
 
@@ -26,8 +29,12 @@ from the city's own data and this plan's draft lines, `DRAFT` in
 | The wall's shut exit gate | **Move it into the base**, along the north wall. |
 | The freed land | **Leave it bare for now**: nothing new planted or built. |
 | How to start | **The plan and its map first**, then the owner's sign-off before any code changes. |
+| The east edge (second round) | **About x −45, as on the map**: the whole airfield kept, its east approach lights too. |
+| How many gates | **One: the new main gate.** The service gate goes. |
+| The visitors' centre | **Stays where it is.** |
+| The phases | **All in one go, then polish** (the owner's word while Phase 1 was being built). |
 
-## The new lines (draft, for sign-off)
+## The new lines (signed off 2026-12-03, as built)
 
 World numbers, x across and z north to south (north is −z). They go into
 `airbase.ts` in Phase 1, where the tests hold them.
@@ -37,7 +44,7 @@ World numbers, x across and z north to south (north is −z). They go into
   (−110, −312). From there:
   - **the new south-east corner** is at (−52, −306), 8 north of the visitors'
     centre, as the wall stands to it today;
-  - **the new east side** wanders north by (−40, −380), (−48, −470),
+  - **the new east side** wanders north by (−42, −380), (−45, −470),
     (−38, −560) and (−50, −650) to (−44, −728). It's about 40 west of the
     north avenue's country road (x −4.5);
   - **the north side** runs west by the wall gate's yard (x −142 to −70,
@@ -47,17 +54,13 @@ World numbers, x across and z north to south (north is −z). They go into
 - **One thing differs from "about x −100" as first asked:** the runway's
   east approach lights run out to x −60. An edge at −100 would leave them
   outside the wall, or mean cutting them. The edge at about −45 keeps the
-  whole airfield as it stands. **This is the owner's to confirm** (the other
-  way: the edge at about −100 and the east approach lights shortened to
-  three).
-- **The main gate** moves to the east side at about (−43, −404), facing
-  east. A short drive bends west to it off `ns0-n` (from about z −396): the
-  base's own drive, like the visitors', not a street in the street plan.
-  Its guardhouse, barrier, piers and the base's name on its low wall move
-  with it.
-- **The service gate goes.** The base has one gate. **The owner's to
-  confirm** (the other way: a second, plain gate on the south side by the
-  motor pool, with no road to it).
+  whole airfield as it stands (the owner's pick, the second round).
+- **The main gate** moved to the east side at (−42.8, −404), facing east.
+  A short drive runs straight east from its apron to `ns0-n`'s edge (7
+  wide, 28 long, as the visitors' drive does further south): the base's own
+  drive, not a street in the street plan. Its guardhouse, barrier, piers,
+  lamp and the base's name on its low wall moved with it.
+- **The service gate went.** The base has one gate (the owner's pick).
 - **The two country roads** (`ns0-n`, `ns3-n`) go back to their old turning
   loops at z −660, as they were before the base. The snapshot is rewritten
   for those two only.
@@ -71,20 +74,22 @@ World numbers, x across and z north to south (north is −z). They go into
   behind its doors. The old gatehouse at x −34 goes.
 - **The base's roads** (its own, not in the street plan, as the avenue is
   today):
-  - **the avenue** from the main gate west along z −404, north of the
-    barracks, bending north-west to the apron's east side (it takes the
-    place of today's apron road);
-  - **the wall road** north off the avenue at x −78, past the runway's east
-    end (under the approach lights' line, between two of them) to z −700,
-    then bending to the wall gate;
-  - **the service road** west off the avenue to the motor pool.
+  - **the avenue** from the main gate west along z −404, north of the HQ
+    and the barracks, to x −150, bending north-west to the apron's east
+    side at (−200, −470) (it takes the place of the old apron road), a
+    lamp either side every 40 along its straight;
+  - **the wall road** north off the avenue at x −79.5, past the runway's
+    east end (across the approach lights' line between the two at x −87
+    and −72) to z −700, then bending to the wall gate;
+  - **the service road** off the avenue's bend, round the north of the
+    barracks, to the motor pool's east side.
 - **The camp, re-laid:**
 
   | Part | Today | New |
   | --- | --- | --- |
   | The parade ground | x −80 to −12, z −360 to −322 | x −102 to −58, z −362 to −324 (44 across, from 68) |
   | The HQ | x −72 to −18, z −392 to −368 | x −102 to −58, z −394 to −370, facing the parade ground (44 across, from 54) |
-  | The mess hall | x 10 to 50, z −340 to −320 | x −310 to −270, z −344 to −324, west of the barracks |
+  | The mess hall | x 10 to 50, z −340 to −320 | x −310 to −270, z −352 to −332, west of the barracks |
   | The motor pool, its shed and trucks | x 80 to 165, z −400 to −328 | x −420 to −335, z −400 to −328 |
   | The twelve barracks, the water tower, the firing range | | don't move |
   | The whole airfield (runway, taxiways, shelters, apron, hangars, tower, fire station, fuel farm, masts) | | doesn't move |
@@ -112,9 +117,11 @@ World numbers, x across and z north to south (north is −z). They go into
 - **The world's size is final:** the wall gate is still worked out from the
   wall's floodlights and cameras, so it holds under `npm run test:wide`.
 - **The base's trainer keeps its circuit** (off east, round the north,
-  landing from the east): it turns over the bare land east of the new line.
-  Its test's "inside the fence" becomes "inside the old line's box, west of
-  the hills". Flying your own aircraft over the base stays allowed.
+  landing from the east): it turns over the bare land east of the new line,
+  and comes in a little higher, over the new east wall. Its test's "inside
+  the fence" became "over the base and the land east of it, west of the
+  hills, low only inside the fence". Flying your own aircraft over the base
+  stays allowed.
 
 ## Performance
 

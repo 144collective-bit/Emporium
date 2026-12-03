@@ -1,8 +1,8 @@
-// Northgate Air Base (docs/military-plan.md Phase 1): its land, its fence (its wall since Phase 6) and its gates, where
-// the plan's signed-off lines put them (docs/military-map.png)
+// Northgate Air Base (docs/military-plan.md, made smaller by docs/airbase-shrink-plan.md): its land, its fence (its wall
+// since Phase 6) and its gate, where the plans' signed-off lines put them (docs/airbase-shrink-map.png)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AIRBASE_RECT, AIRBASE_SOLIDS, AVENUE, FENCE, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, VISITOR_TERRACE, piersOf, stairY, visitorsFloorAt, visitorsUp, visitorsWall, GATES, GATE_ROAD_ENDS, KEPT, LOOP_SHORT, MAIN_GATE, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_SPAWN, WALL_GATE, barrierOf, guardhouseOf, inAirbase, southFenceZ } from '../src/scripts/city3d/airbase';
+import { AIRBASE_RECT, AIRBASE_SOLIDS, AVENUE, FENCE, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, VISITOR_TERRACE, piersOf, stairY, visitorsFloorAt, visitorsUp, visitorsWall, GATES, GATE_DRIVE, GATE_ROAD_ENDS, KEPT, MAIN_GATE, WALL_ROAD, eastFenceX, gatePt, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_SPAWN, WALL_GATE, barrierOf, guardhouseOf, inAirbase, southFenceZ } from '../src/scripts/city3d/airbase';
 import { CAMERAS, FLOODS, WALL_INNER } from '../src/scripts/city3d/wall';
 import { RURAL, RURAL_RUNS } from '../src/scripts/city3d/rural';
 import { PLAN, distToStreet, type Pt } from '../src/scripts/city3d/streetplan';
@@ -16,7 +16,7 @@ const distSeg = ([px, pz]: Pt, [a, b]: [Pt, Pt]) => {
 };
 const fenceDist = (p: Pt) => Math.min(...FENCE_RUNS.map((r) => distSeg(p, r)));
 
-test('the fence: a closed line that wanders, across the whole north, inside the wall and clear of its floodlights', () => {
+test('the fence: a closed line that wanders, round the north-west only, inside the wall and clear of its floodlights', () => {
   // (its runs never square to each other along a side: no straight rectangle of land)
   let square = 0;
   for (let i = 0; i < FENCE.length; i++) {
@@ -25,16 +25,18 @@ test('the fence: a closed line that wanders, across the whole north, inside the 
   }
   // (the wall gate's yard is square to the wall: its two sides and its face; everything else slants)
   assert.ok(square <= 3, `${square} runs square to the axes`);
-  // From the west wall to Crestmont's hills, north of where the stadium stood (its block's north edge, z -262: removed
-  // 2026-11-22, the fence stays where it was)
-  assert.ok(AIRBASE_RECT[0] < -720 && AIRBASE_RECT[2] < 285 && AIRBASE_RECT[2] > 260);
+  // From the west wall to just past the runway's east approach lights (they reach x -60), well west of the north
+  // avenue's country road (x -4.5): the north-west only (the owner's call, 2026-12-03); north of where the stadium
+  // stood (its block's north edge, z -262: removed 2026-11-22, the south side stays where it was)
+  assert.ok(AIRBASE_RECT[0] < -720 && AIRBASE_RECT[2] < -30 && AIRBASE_RECT[2] > -60, `the east side at ${AIRBASE_RECT[2]}`);
+  for (let z = -310; z >= -725; z -= 5) assert.ok(eastFenceX(z) < -30 && eastFenceX(z) > -56, `the east side at z ${z}: ${eastFenceX(z)}`);
   const stadiumN = -262;
-  for (let x = FENCE[0][0]; x <= 262; x += 4) assert.ok(southFenceZ(x) < stadiumN - 40, `the fence at x ${x} is too near where the stadium stood`);
-  // About the size of the whole built city: a sixth of the land inside the wall
+  for (let x = FENCE[0][0]; x <= -52; x += 4) assert.ok(southFenceZ(x) < stadiumN - 40, `the fence at x ${x} is too near where the stadium stood`);
+  // About two thirds of what it was (416,600 square tiles, the whole north)
   let n = 0;
   for (let x = AIRBASE_RECT[0]; x < AIRBASE_RECT[2]; x += 2) for (let z = AIRBASE_RECT[1]; z < AIRBASE_RECT[3]; z += 2) if (inAirbase(x, z)) n += 4;
   // (on the site's own world: a wider one's wall is further off, and the wall gate's yard runs on to it)
-  assert.ok(n > 400000 && (WALL_INNER[1] !== -760 || n < 430000), `${n} square tiles`);
+  assert.ok(n > 260000 && (WALL_INNER[1] !== -760 || n < 300000), `${n} square tiles`);
   // Inside the wall, with grass to its foot all round (but the yard, which meets it)
   for (const p of FENCE) {
     assert.ok(p[0] > WALL_INNER[0] + 20 && p[0] < WALL_INNER[2] && p[1] >= WALL_INNER[1]);
@@ -43,48 +45,52 @@ test('the fence: a closed line that wanders, across the whole north, inside the 
   for (const f of FLOODS) assert.ok(fenceDist([f.x, f.z]) > 15 || inRect(WALL_GATE, f.x, f.z, 25), `a floodlight at ${f.x}, ${f.z} by the fence`);
 });
 
-test('the wall gate stands in a gap between the floodlights, with no camera on it, and the parade avenue reaches it', () => {
+test('the wall gate stands in a gap between the floodlights, with no camera on it, inside the base, and the wall road reaches it', () => {
   // (on the site's own world, where the owner signed it off)
-  if (WALL_INNER[1] === -760) assert.deepEqual(WALL_GATE, [-49, -758, -19, -746]);
+  if (WALL_INNER[1] === -760) assert.deepEqual(WALL_GATE, [-121, -758, -91, -746]);
   for (const f of FLOODS.filter((q) => q.side === 'n')) assert.ok(f.x < WALL_GATE[0] || f.x > WALL_GATE[2], `a floodlight at x ${f.x} on the gate`);
   for (const c of CAMERAS.filter((q) => q.side === 'n')) assert.ok(c.x < WALL_GATE[0] || c.x > WALL_GATE[2], `a camera at x ${c.x} on the gate`);
   assert.equal(WALL_GATE[1], WALL_INNER[1] + 2);
-  // The avenue: straight north from the main gate in line with the road, then bending to the wall gate
-  assert.deepEqual(AVENUE[0], [MAIN_GATE.x, MAIN_GATE.z]);
-  assert.equal(AVENUE[1][0], MAIN_GATE.x);
-  const end = AVENUE[AVENUE.length - 1];
+  assert.ok(inAirbase((WALL_GATE[0] + WALL_GATE[2]) / 2, WALL_GATE[3] + 2), 'the wall gate outside the base');
+  // The avenue: in from the main gate, to the apron's east side; the wall road north off it to the wall gate
+  assert.ok(Math.hypot(AVENUE[0][0] - gatePt(MAIN_GATE, 0, -10)[0], AVENUE[0][1] - gatePt(MAIN_GATE, 0, -10)[1]) < 1e-9);
+  assert.ok(Math.abs(WALL_ROAD[0][1] - AVENUE[0][1]) <= 5.01 && WALL_ROAD[0][0] < AVENUE[0][0] && WALL_ROAD[0][0] > AVENUE[1][0]);
+  const end = WALL_ROAD[WALL_ROAD.length - 1];
   assert.ok(inRect(WALL_GATE, end[0], end[1], 0.01));
-  for (let i = 1; i < AVENUE.length; i++) for (let k = 0; k <= 10; k++) {
-    const [a, b] = [AVENUE[i - 1], AVENUE[i]];
-    const p: Pt = [a[0] + ((b[0] - a[0]) * k) / 10, a[1] + ((b[1] - a[1]) * k) / 10];
-    assert.ok(inAirbase(p[0], p[1] - 0.5) || p[1] < -735, `the avenue outside the fence at ${p}`);
-  }
+  for (const road of [AVENUE, WALL_ROAD])
+    for (let i = 1; i < road.length; i++) for (let k = 0; k <= 10; k++) {
+      const [a, b] = [road[i - 1], road[i]];
+      const p: Pt = [a[0] + ((b[0] - a[0]) * k) / 10, a[1] + ((b[1] - a[1]) * k) / 10];
+      assert.ok((inAirbase(...p) && fenceDist(p) > 5) || p[1] < -735, `a road of the base's outside the fence at ${p}`);
+    }
 });
 
-test('both country roads end at their gates: a turning loop in front of each shut gate, open toward it', () => {
-  assert.equal(GATES.length, 2);
-  const want: Record<string, Pt> = { 'ns0-n': [-4.5, -292], 'ns3-n': [64.5, -294] };
-  for (const g of GATES) {
-    // On the wall's line, on its road's line (the wall stops at the piers either side of the opening)
-    assert.ok(fenceDist([g.x - g.half - PIER - 0.01, g.z]) < 0.5 && fenceDist([g.x + g.half + PIER + 0.01, g.z]) < 0.5);
-    const r = RURAL_RUNS.find((q) => q.id === g.road);
-    assert.ok(r && r.gated && r.c === g.x, `${g.road} doesn't end at the ${g.name}`);
-    assert.equal(r.to, GATE_ROAD_ENDS[g.road]);
-    // Its loop where the plan put it, its far side and its fence short of the barrier
-    assert.ok(Math.hypot(r.centre[0] - want[g.road][0], r.centre[1] - want[g.road][1]) < 0.5, `${g.road}'s loop at ${r.centre}`);
-    assert.ok(Math.abs(r.centre[1] - (g.z + LOOP_SHORT)) < 1e-9);
-    const [, bz] = barrierOf(g)[0];
-    assert.ok(r.centre[1] - RURAL.turn - RURAL.half > bz + 2);
-    // The loop's fence: two arcs, open to the road and to the gate
-    const rings = FENCES.filter((f) => f.run === g.road && f.pts.length > 2);
-    assert.equal(rings.length, 2);
-    for (const f of rings) for (const p of f.pts) assert.ok(Math.abs(p[0] - g.x) > RURAL.half + 0.5, `${g.road}'s loop's fence across its way at ${p}`);
-    // The guardhouse inside the fence, the barrier outside it
-    const gh = guardhouseOf(g);
-    assert.ok(inAirbase(gh[0], gh[1]) && inAirbase(gh[2], gh[3]));
-    for (const p of barrierOf(g)) assert.ok(!inAirbase(...p));
+test("one gate, in the east side, facing east: its drive out to the north avenue's country road; both country roads run to their own loops again", () => {
+  assert.equal(GATES.length, 1);
+  const g = MAIN_GATE;
+  // On the wall's east side, facing east (the wall stops at the piers either side of the opening)
+  assert.ok(Math.abs(g.x - eastFenceX(g.z)) < 1e-9 && g.ry === Math.PI / 2);
+  for (const s of [-1, 1]) assert.ok(fenceDist(gatePt(g, s * (g.half + PIER + 0.01), 0)) < 0.5);
+  assert.ok(inAirbase(...gatePt(g, 0, -3)) && !inAirbase(...gatePt(g, 0, 3)));
+  // The guardhouse inside the fence, the barrier outside it
+  const gh = guardhouseOf(g);
+  assert.ok(inAirbase(gh[0], gh[1]) && inAirbase(gh[2], gh[3]) && fenceDist([gh[2], gh[1]]) > 0.5 && fenceDist([gh[2], gh[3]]) > 0.5);
+  for (const p of barrierOf(g)) assert.ok(!inAirbase(...p));
+  // Its drive: from the apron outside the barrier to the country road's edge, clear of the fence
+  const ns0n = PLAN.streets.find((s) => s.id === 'ns0-n')!;
+  assert.ok(GATE_DRIVE[0] > barrierOf(g)[0][0] + 2 && distToStreet(ns0n, [GATE_DRIVE[2] + 0.1, g.z]) < ns0n.half + 0.1);
+  for (let x = GATE_DRIVE[0]; x <= GATE_DRIVE[2]; x += 2) for (const z of [GATE_DRIVE[1], GATE_DRIVE[3]]) assert.ok(!inAirbase(x, z));
+  // (the road's own fence opens for it, as for the visitors' drive)
+  for (const f of FENCES.filter((q) => q.run === 'ns0-n')) for (const p of f.pts) assert.ok(!inRect(GATE_DRIVE, p[0], p[1], 0.3), `ns0-n's fence across the gate's drive at ${p}`);
+  // No country road ends at a gate: the two that did run to their own turning loops again, north of the gate's drive
+  assert.deepEqual(GATE_ROAD_ENDS, {});
+  for (const id of ['ns0-n', 'ns3-n']) {
+    const r = RURAL_RUNS.find((q) => q.id === id);
+    assert.ok(r && !r.gated, `${id} still gated`);
+    if (WALL_INNER[1] === -760) assert.ok(Math.abs(r.centre[1] - -660) < 1, `${id}'s loop at ${r.centre}`);
+    assert.ok(r.to < g.z - 50);
   }
-  // Nothing else of the north's country roads left past the gates: the town's pieces end where they did
+  // Nothing of the town's streets inside the base
   for (const id of ['ns0', 'ns3']) for (const p of PLAN.streets.find((s) => s.id === id)!.pts) assert.ok(p[1] > -250, `${id} runs on to ${p}`);
   for (const s of PLAN.streets) for (const p of s.pts) assert.ok(!inAirbase(...p), `${s.id} inside the base at ${p}`);
 });
@@ -92,19 +98,19 @@ test('both country roads end at their gates: a turning loop in front of each shu
 test('the wall and its shut gates are solid, over a truck (Phase 6); a pier each side of each gate; nothing in town stands on it', () => {
   assert.ok(FENCE_H >= 4.5, 'the wall stands over a truck');
   const fence = AIRBASE_SOLIDS.filter((b) => b[4] === FENCE_H);
-  assert.ok(fence.length > 500);
+  assert.ok(fence.length > 350);
   // (as thick as the wall's panels: a slanting run's pieces at most 0.3 wider)
   for (const b of fence) assert.ok(Math.min(b[2] - b[0], b[3] - b[1]) < FENCE_T + 0.31 && Math.max(b[2] - b[0], b[3] - b[1]) > FENCE_T - 0.01, `a wall box ${b}`);
   // Each gate's opening is closed (a box across it at the wall's height), between its two piers
   for (const g of GATES) {
-    assert.ok(fence.some((b) => b[0] <= g.x && b[2] >= g.x && b[1] <= g.z && b[3] >= g.z), `the ${g.name} open`);
+    assert.ok(fence.some((b) => b[0] <= g.x + 0.01 && b[2] >= g.x - 0.01 && b[1] <= g.z && b[3] >= g.z), `the ${g.name} open`);
     for (const [x, z] of piersOf(g)) assert.ok(AIRBASE_SOLIDS.some((b) => b[4] === PIER_H && b[0] <= x && b[2] >= x && b[1] <= z && b[3] >= z), `no pier at ${x}, ${z}`);
   }
   // (and the wall meets each pier: no gap either side of a gate's opening)
   for (const g of GATES)
     for (const s of [-1, 1]) {
-      const x = g.x + s * (g.half + 1.15);
-      assert.ok(fence.some((b) => b[0] <= x && b[2] >= x && b[1] <= g.z + 0.5 && b[3] >= g.z - 0.5), `a gap by the ${g.name} at ${x}`);
+      const [x, z] = gatePt(g, s * (g.half + 1.15), 0);
+      assert.ok(fence.some((b) => b[0] <= x + 0.5 && b[2] >= x - 0.5 && b[1] <= z + 0.5 && b[3] >= z - 0.5), `a gap by the ${g.name} at ${x}, ${z}`);
     }
   // A walk along every country road keeps off the fence
   for (const r of RURAL_RUNS) for (let v = Math.min(r.from, r.to); v <= Math.max(r.from, r.to); v += 2) {
@@ -114,13 +120,13 @@ test('the wall and its shut gates are solid, over a truck (Phase 6); a pier each
   for (const s of PLAN.streets.filter((q) => q.kind !== 'rural')) for (const p of s.pts) assert.ok(fenceDist(p) > s.half + 1, `${s.id} on the fence at ${p}`);
 });
 
-test("the visitors' car park and centre outside the main gate, off the road, where it stood", () => {
+test("the visitors' car park and centre outside the base's south-east corner, off the road, where they stood", () => {
   for (const r of [VISITORS, VISITOR_CENTRE, VISITORS_DRIVE]) for (const [x, z] of [[r[0], r[1]], [r[2], r[3]], [r[0], r[3]], [r[2], r[1]]] as Pt[]) assert.ok(!inAirbase(x, z) && fenceDist([x, z]) > 5);
   assert.ok(inRect(VISITORS, VISITOR_CENTRE[0], VISITOR_CENTRE[1], 0.01) && inRect(VISITORS, VISITOR_CENTRE[2], VISITOR_CENTRE[3], 0.01));
   // (where the stadium's car park's loop reached, z -251, before the stadium was removed)
   assert.ok(VISITORS[3] < -255);
   for (const s of PLAN.streets) for (let x = VISITORS[0]; x <= VISITORS[2]; x += 2) for (let z = VISITORS[1]; z <= VISITORS[3]; z += 2) assert.ok(distToStreet(s, [x, z]) > s.half, `${s.id} through the car park at ${x}, ${z}`);
-  // Its drive meets the north avenue's road, south of its loop
+  // Its drive meets the north avenue's road
   const ns0n = PLAN.streets.find((s) => s.id === 'ns0-n')!;
   assert.ok(distToStreet(ns0n, [VISITORS_DRIVE[2] + 0.1, (VISITORS_DRIVE[1] + VISITORS_DRIVE[3]) / 2]) < ns0n.half + 0.1);
   assert.ok(!inRect(VISITOR_CENTRE, VISITOR_SPAWN.x, VISITOR_SPAWN.z, 0.5) && inRect(VISITORS, VISITOR_SPAWN.x, VISITOR_SPAWN.z));
@@ -167,7 +173,7 @@ test('the lots kept for the airfield and the base are inside the fence', () => {
 });
 
 test("the airfield (Phase 2): the runway, taxiways, apron and buildings inside the fence, clear of each other, under the Emporium", async () => {
-  const { APPROACH, APRON, APRON_ROAD, CONNECTORS, FIRE_STATION, FUEL_FARM, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_TOP } = ({ ...(await import('../src/scripts/city3d/airbase')), ...(await import('../src/scripts/city3d/airbasedress')) });
+  const { APPROACH, APRON, CONNECTORS, FIRE_STATION, FUEL_FARM, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_TOP } = ({ ...(await import('../src/scripts/city3d/airbase')), ...(await import('../src/scripts/city3d/airbasedress')) });
   const corners = (r: readonly number[]): Pt[] => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
   const runway = [RUNWAY.x0, RUNWAY.z - RUNWAY.half, RUNWAY.x1, RUNWAY.z + RUNWAY.half];
   const taxi = [TAXIWAY.x0, TAXIWAY.z - TAXIWAY.half, TAXIWAY.x1, TAXIWAY.z + TAXIWAY.half];
@@ -188,9 +194,11 @@ test("the airfield (Phase 2): the runway, taxiways, apron and buildings inside t
   // The tower on its own, its top under the Emporium's roof (12.5); the hangars too
   assert.ok(TOWER_TOP < 12.5 && HANGAR_H < 12.5);
   for (const [id, r] of parts) assert.ok(!inRect(r, TOWER[0], TOWER[1], 3), `the tower in the ${id}`);
-  // The apron's road from the avenue: inside the fence, clear of the kept lots of Phase 3
-  for (const p of APRON_ROAD) assert.ok(inAirbase(...p));
-  for (const k of KEPT.filter((q) => q.phase === 3)) assert.ok(APRON_ROAD[0][1] < k.rect[1] - 5 || APRON_ROAD[0][1] > k.rect[3] + 5, `the apron road through ${k.id}`);
+  // The avenue ends on the apron's east side; the wall road crosses the approach lights' line between two of them
+  // (they stand every 15 out from the runway's end)
+  const last = AVENUE[AVENUE.length - 1];
+  assert.ok(Math.abs(last[0] - APRON[2]) < 0.01 && last[1] > APRON[1] && last[1] < APRON[3]);
+  for (let x = APPROACH[1][0]; x <= APPROACH[1][1]; x += 15) assert.ok(Math.abs(x - WALL_ROAD[0][0]) > 3.5 + 2, `an approach light at x ${x} on the wall road`);
 });
 
 test("what's parked (Phase 2): on the apron or in the open hangar, clear of each other and of the buildings", async () => {
@@ -236,9 +244,6 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
     ...A.BARRACKS.map((r, i): [string, readonly number[]] => [`barracks ${i}`, r]),
     ...A.SERVICES.map((s): [string, readonly number[]] => [s.id, s.rect]),
     ['motor pool', A.MOTOR_POOL],
-    ...A.HELI_PADS.map(([x, z, r], i): [string, readonly number[]] => [`pad ${i}`, [x - r, z - r, x + r, z + r]]),
-    ['heli hut', A.HELI_HUT],
-    ['radar', [A.RADAR.x - A.RADAR.mound, A.RADAR.z - A.RADAR.mound, A.RADAR.x + A.RADAR.mound, A.RADAR.z + A.RADAR.mound]],
     ['water tower', [A.WATER_TOWER.x - A.WATER_TOWER.r, A.WATER_TOWER.z - A.WATER_TOWER.r, A.WATER_TOWER.x + A.WATER_TOWER.r, A.WATER_TOWER.z + A.WATER_TOWER.r]],
     ['range', A.RANGE],
     ...A.WATCHTOWERS.map(([x, z], i): [string, readonly number[]] => [`watchtower ${i}`, [x - 1.6, z - 1.6, x + 1.6, z + 1.6]]),
@@ -250,32 +255,48 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
     ['fire station', A.FIRE_STATION],
     ['fuel farm', A.FUEL_FARM],
     ...A.HANGARS.map((h, i): [string, readonly number[]] => [`hangar ${i}`, h]),
-    ['apron road', [A.APRON_ROAD[1][0], A.APRON_ROAD[0][1] - 3.5, A.APRON_ROAD[0][0], A.APRON_ROAD[0][1] + 3.5]],
-    ['avenue', [A.MAIN_GATE.x - A.AVENUE_HALF, -700, A.MAIN_GATE.x + A.AVENUE_HALF, A.MAIN_GATE.z]],
+    ["avenue's straight", [A.AVENUE[1][0], A.AVENUE[0][1] - A.AVENUE_HALF, A.AVENUE[0][0], A.AVENUE[0][1] + A.AVENUE_HALF]],
+    ['wall road', [A.WALL_ROAD[0][0] - A.ROAD_HALF, A.WALL_ROAD[1][1], A.WALL_ROAD[0][0] + A.ROAD_HALF, A.WALL_ROAD[0][1]]],
   ];
+  // (the base's roads' slanting runs: sampled, clear of everything built by their half width and a little)
+  const slanting: [Pt[], number][] = [[A.AVENUE.slice(1), A.AVENUE_HALF], [A.WALL_ROAD.slice(1), A.ROAD_HALF], [A.SERVICE_ROAD, A.ROAD_HALF]];
   const overlap = (a: readonly number[], b: readonly number[]) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   for (const [id, r] of parts) {
     for (const p of [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]] as Pt[]) assert.ok(inAirbase(...p) && fenceDist(p) > 4, `${id} at ${p}`);
     for (const [other, q] of airfield) assert.ok(!overlap(r, q), `${id} on the ${other}`);
   }
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) assert.ok(!overlap(parts[i][1], parts[j][1]), `${parts[i][0]} on ${parts[j][0]}`);
+  for (const [road, half] of slanting)
+    for (let i = 1; i < road.length; i++) for (let k = 0; k <= 40; k++) {
+      const p: Pt = [road[i - 1][0] + ((road[i][0] - road[i - 1][0]) * k) / 40, road[i - 1][1] + ((road[i][1] - road[i - 1][1]) * k) / 40];
+      assert.ok(inAirbase(...p) || p[1] < -735, `a road outside at ${p}`);
+      // (the service road ends at the motor pool's yard: it's its way in)
+      for (const [id, r] of [...parts, ...airfield.slice(3, -2)]) if (id !== 'motor pool') assert.ok(!inRect(r, p[0], p[1], half + 0.5), `a road through the ${id} at ${p}`);
+    }
+  // What went with the base's east: no gym, medical centre, heliport or radar
+  assert.deepEqual(A.SERVICES.map((q) => q.id), ['mess']);
+  assert.ok(!('HELI_PADS' in A) && !('RADAR' in A));
   // Each in the plan's kept lot for it (Phase 3's)
   const kept = (id: string) => A.KEPT.find((k) => k.id === id)!.rect;
   assert.ok(inRect(kept('parade'), A.PARADE[0] + 0.5, A.PARADE[1] + 0.5) && inRect(kept('hq'), A.HQ[0] + 0.5, A.HQ[1] + 0.5));
   for (const b of A.BARRACKS) assert.ok(inRect(kept('barracks'), b[0] + 0.1, b[1] + 0.1, 0.01) && inRect(kept('barracks'), b[2] - 0.1, b[3] - 0.1, 0.01));
-  // Under the Emporium (12.5): the water tower, the radar dome, the HQ, the flags
-  assert.ok(A.WATER_TOWER.top < 12.5 && A.RADAR.moundH + A.RADAR.plinth + A.RADAR.r < 12.5 && A.HQ_H < 12.5 && A.FLAG_H < 12.5 && A.GATEHOUSE_H < 12.5);
+  // Under the Emporium (12.5): the water tower, the HQ, the flags
+  assert.ok(A.WATER_TOWER.top < 12.5 && A.HQ_H < 12.5 && A.FLAG_H < 12.5 && A.GATEHOUSE_H < 12.5);
   for (const b of A.BASE_SOLIDS) assert.ok(b[4] < 12.5 && b[0] < b[2] && b[1] < b[3]);
   // The watchtowers round the fence, a handful, none by a gate
-  assert.ok(A.WATCHTOWERS.length >= 6 && A.WATCHTOWERS.length <= 12);
+  assert.ok(A.WATCHTOWERS.length >= 5 && A.WATCHTOWERS.length <= 12);
   for (const [x, z] of A.WATCHTOWERS) assert.ok(fenceDist([x, z]) > 5 && fenceDist([x, z]) < 7 && A.GATES.every((g) => Math.hypot(x - g.x, z - g.z) > 25));
   // The avenue's lamps beside it, clear of everything built
+  assert.ok(A.AVENUE_LAMPS.length >= 4);
   for (const [x, z] of A.AVENUE_LAMPS) {
-    assert.ok(Math.abs(x - A.MAIN_GATE.x) > A.AVENUE_HALF && Math.abs(x - A.MAIN_GATE.x) < A.AVENUE_HALF + 2);
+    assert.ok(Math.abs(z - A.AVENUE[0][1]) > A.AVENUE_HALF && Math.abs(z - A.AVENUE[0][1]) < A.AVENUE_HALF + 2 && x < A.AVENUE[0][0] && x > A.AVENUE[1][0]);
+    assert.ok(Math.abs(x - A.WALL_ROAD[0][0]) > A.ROAD_HALF + 1, 'an avenue lamp in the wall road');
     for (const [id, r] of parts) assert.ok(!inRect(r, x, z, 0.5), `an avenue lamp in the ${id}`);
   }
-  // The service road from the gate to the motor pool, inside the fence
+  // The service road from the avenue's bend to the motor pool's yard, inside the fence
   for (const p of A.SERVICE_ROAD) assert.ok(inAirbase(...p));
+  assert.deepEqual(A.SERVICE_ROAD[0], A.AVENUE[1]);
+  assert.ok(Math.abs(A.SERVICE_ROAD[A.SERVICE_ROAD.length - 1][0] - A.MOTOR_POOL[2]) < 0.01);
 });
 
 test('at night (Phase 4): the apron\'s masts and their pools, the searchlights turned in towards the base', async () => {

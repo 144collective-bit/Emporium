@@ -4,7 +4,7 @@
  * uniforms (crowdlook.ts `STYLES.airbase`): made up, unarmed, never a target, and they never stop or chase you.
  *
  * - `BASE_IDLE`: standing about: pairs chatting outside the HQ and the barracks, a queue at the mess hall, people round
- *   the motor pool's trucks, one waiting by the heliport's hut (no sentries at the gates since Phase 4's trim).
+ *   the motor pool's trucks (no sentries at the gates since Phase 4's trim).
  * - `BASE_MOVERS`: the drill squad in a column round the parade ground, people walking round the barracks rows, and the
  *   patrols along the inside of the south fence, back and forth.
  * Every other one is left out on phones (`trim`, or the chunk's own `i % 2`).
@@ -12,7 +12,7 @@
 import type { Idle } from './landmarks';
 import { WALK_PACE, type Moment, type ParkPerson } from './parklife';
 import { loopAt, loopLen } from './civic';
-import { BARRACKS, HELI_HUT, HQ, MOTOR_POOL, PARADE, SERVICES, southFenceZ } from './airbase';
+import { BARRACKS, HQ, MOTOR_POOL, PARADE, SERVICES, southFenceZ } from './airbase';
 import type { Rect } from './tiles';
 
 /** The base's ground (open land: the people stand on it) */
@@ -21,9 +21,6 @@ export const BASE_Y = 0;
 /** Standing about (ry: 0 faces +z, south; π/2 faces +x) */
 export const BASE_IDLE: Idle[] = [
   // (no sentries at the gates: trimmed, the owner's call on Phase 4's measure, the people nearest the main gate's view)
-  // (outside the HQ's portico, a pair talking)
-  { x: (HQ[0] + HQ[2]) / 2 - 7, z: HQ[3] + 4, ry: Math.PI / 2, y: BASE_Y, act: 'chat' },
-  { x: (HQ[0] + HQ[2]) / 2 - 5.8, z: HQ[3] + 4, ry: -Math.PI / 2, y: BASE_Y, act: 'chat' },
   // (outside a block of each row, a pair talking)
   ...[0, 5, 10].flatMap((i): Idle[] => {
     const b = BARRACKS[i];
@@ -33,6 +30,9 @@ export const BASE_IDLE: Idle[] = [
       { x: x + 0.6, z, ry: -Math.PI / 2, y: BASE_Y, act: 'chat' },
     ];
   }),
+  // (outside the HQ's portico, a pair talking)
+  { x: (HQ[0] + HQ[2]) / 2 - 7, z: HQ[3] + 4, ry: Math.PI / 2, y: BASE_Y, act: 'chat' },
+  { x: (HQ[0] + HQ[2]) / 2 - 5.8, z: HQ[3] + 4, ry: -Math.PI / 2, y: BASE_Y, act: 'chat' },
   // (a queue at the mess hall's door)
   ...[0, 1, 2].map((k): Idle => {
     const r = SERVICES[0].rect;
@@ -40,8 +40,6 @@ export const BASE_IDLE: Idle[] = [
   }),
   // (round the motor pool's trucks)
   ...[0, 2, 4].map((k): Idle => ({ x: MOTOR_POOL[0] + 10 + k * 11 + 2.4, z: MOTOR_POOL[1] + 31, ry: -Math.PI / 2, y: BASE_Y, act: 'look' })),
-  // (by the heliport's hut)
-  { x: (HELI_HUT[0] + HELI_HUT[2]) / 2, z: HELI_HUT[3] + 3, ry: Math.PI, y: BASE_Y, act: 'wait' },
 ];
 
 /** The drill squad's loop round the parade ground (in from its edge), how many, how far apart, their pace */
@@ -51,8 +49,8 @@ export const DRILL = { n: 8, gap: 1.6, pace: WALK_PACE * 1.15 };
 export const ROW_LOOPS: Rect[] = [0, 4, 8].map((i): Rect => [BARRACKS[i][0] - 3, BARRACKS[i][1] - 3, BARRACKS[i + 3][2] + 3, BARRACKS[i][3] + 3]);
 export const PATROL_IN = 8;
 export const BEATS: [number, number][] = [
-  [-200, -60],
-  [85, 200],
+  [-560, -300],
+  [-260, -75],
 ];
 
 /** A beat's point: back and forth from x0 to x1 along the fence, `PATROL_IN` inside it (and which way they face) */
@@ -118,21 +116,24 @@ export function loopPoint(pts: readonly Way2[], d: number): { x: number; z: numb
 export const loopLength = (pts: readonly Way2[]) => pts.reduce((n, p, i) => n + Math.hypot(pts[(i + 1) % pts.length][0] - p[0], pts[(i + 1) % pts.length][1] - p[1]), 0);
 
 /**
- * The base's vehicles: a jeep up the parade avenue on its right, along the apron's road and back down (the base keeps to
- * the right, as the town does); its kind (cars.ts), loop and pace. (The motor pool's truck on its rounds was trimmed,
- * the owner's call on Phase 4's measure: its parked trucks stay.)
+ * The base's vehicles: a jeep in from the main gate along the avenue on its right, round its bend to the apron and back
+ * (the base keeps to the right, as the town does: west on the avenue's north half, back east on its south); its kind
+ * (cars.ts), loop and pace. (The motor pool's truck on its rounds was trimmed, the owner's call on Phase 4's measure:
+ * its parked trucks stay.)
  */
 export const BASE_VEHICLES: { id: string; car: 'offroad'; loop: Way2[]; pace: number }[] = [
   {
     id: 'airbase-jeep',
     car: 'offroad',
     loop: [
-      [-2, -322],
-      [-2, -471.7],
-      [-200, -471.7],
-      [-200, -468.3],
-      [-7, -468.3],
-      [-7, -322],
+      [-56, -405.7],
+      [-148.9, -405.7],
+      [-188.6, -441.4],
+      [-198.4, -470.5],
+      [-201.6, -469.5],
+      [-191.4, -438.6],
+      [-151.1, -402.3],
+      [-56, -402.3],
     ],
     pace: 7,
   },
