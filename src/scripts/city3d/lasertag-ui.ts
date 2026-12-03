@@ -67,7 +67,7 @@ export function createLaserTag(root: HTMLElement, d: TagDeps) {
   }
   // (the beams: a few thin rods from the blaster to where each shot stopped, a moment each)
   const BEAMS = 4;
-  const beamGeo = new THREE.CylinderGeometry(0.012, 0.012, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  const beamGeo = new THREE.CylinderGeometry(0.018, 0.018, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
   const beams = Array.from({ length: BEAMS }, () => {
     const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ff2bd6', transparent: true, depthWrite: false }));
     m.visible = false;
@@ -218,6 +218,9 @@ export function createLaserTag(root: HTMLElement, d: TagDeps) {
       finish();
       return;
     }
+    // (the beams and bursts counted down first, so one fired this frame is drawn at least once, however slow the frame)
+    for (const b of beams) b.t -= dt;
+    for (const bu of bursts) bu.t -= dt;
     d.camera.getWorldDirection(fwd);
     const origin = d.camera.position;
     // (the rules on their fixed step, catching up on a slow frame but no more than a few)
@@ -270,12 +273,10 @@ export function createLaserTag(root: HTMLElement, d: TagDeps) {
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
     if (halo.instanceColor) halo.instanceColor.needsUpdate = true;
     for (const b of beams) {
-      b.t -= dt;
       b.m.visible = b.t > 0;
       if (b.m.visible) (b.m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, b.t / 0.06);
     }
     for (const bu of bursts) {
-      bu.t -= dt;
       bu.m.visible = bu.t > 0;
       if (bu.m.visible) {
         const k = 1 + (0.4 - bu.t) * 6;
