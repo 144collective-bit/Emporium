@@ -413,6 +413,13 @@ site plan) and `section.webp` (the three towers in section).
      it shows changes; the stars one instanced mesh). Tests `tests/halloffame.test.ts`, `tests/arcade.test.ts`; the
      smoke test's `arcade` scene reads the ready card's daily line. Shots: `docs/emporium-shots/phase-7.webp`.
 8. **Pool and darts.**
+   - The owner's answers (2026-12-03): **pool in 3D at the table** in the west tower's pool hall (T1-4: the camera
+     over the real table, aim along a guide line, pull back for power, spin; Degen leaning over with the cue), **darts
+     in 3D at the oche** in its darts lounge (T5-6: the camera behind Degen facing the real board, a sight that drifts,
+     thrown when it's on; he throws in 3D); the games **8-ball and 9-ball against the house's player, 501 against the
+     house (finished on a double) and round the clock** (1 to 20, then the bull, against the clock); **the full
+     tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and a trophy case each in the hall
+     of fame.
 9. **Laser tag.**
 10. **The lanes, skill alley and the retro museum.**
 11. **Hologram mini golf.**
