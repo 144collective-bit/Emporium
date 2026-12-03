@@ -25,6 +25,7 @@ import {
   URNS,
   WALL,
   WALLS,
+  WALL_RING_O,
 } from '../src/scripts/city3d/gardens';
 import {
   BENCHES,
@@ -50,6 +51,7 @@ import {
   type Pt,
 } from '../src/scripts/city3d/westlake';
 import { RINGS, ringLine } from '../src/scripts/city3d/parklife';
+import { ringS } from '../src/scripts/city3d/viaduct';
 import { SOLIDS, SOLID_GRID } from '../src/scripts/city3d/solids';
 
 const inBox = (b: readonly number[], x: number, z: number, m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m;
@@ -77,7 +79,9 @@ test('the park\'s wall: round the edge of every block, open at each gate and whe
   assert.ok(WALLS.length >= GATES.length && WALLS.flat().length > 1000);
   for (const run of WALLS)
     for (const p of run) {
-      assert.ok(inPark(p, 0.3) && !inPark(p, 0.6), `the wall off the park's edge at ${p}`);
+      // (on the park's edge, or where the ring's new ramps pass, stepped in to stand clear of them: `WALL_RING_O`)
+      const stepped = Math.abs(ringS(p[0], p[1]).o - WALL_RING_O) < 1e-6;
+      assert.ok(inPark(p, 0.3) && (!inPark(p, 0.6) || stepped), `the wall off the park's edge at ${p}`);
       assert.ok(!onPath(p, WALL.w / 2), `the wall across a path at ${p}`);
     }
   // Every gate open: its path's middle clear, and the wall either side of it
