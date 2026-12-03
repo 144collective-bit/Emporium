@@ -5,9 +5,9 @@
 // anyone's way.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLOTMENTS, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_RECT, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing } from '../src/scripts/city3d/council';
+import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, ALLOTMENT_TRACK, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_RECT, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing } from '../src/scripts/city3d/council';
 import { BROOK, COMPOUND, COUNCIL_LAND, FOOTPATHS, PATH_HALF, REC, zoneAt, type Pt } from '../src/scripts/city3d/south';
-import { HOUSES, houseFoot } from '../src/scripts/city3d/southterraces';
+import { HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { SHOPS, shopFoot } from '../src/scripts/city3d/highroad';
 import { BLOCKS } from '../src/scripts/city3d/southblocks';
 import { ENDS_SPAWNS } from '../src/scripts/city3d/endsplaces';
@@ -50,6 +50,18 @@ test('the allotments: plots on the brook\'s north bank, off the rec ground; shed
     assert.ok(!inside(REC, q), 'a plot on the rec ground');
     assert.ok(offStreet(q) > 0.5, 'a plot on a street');
     for (const h of HOUSES) assert.ok(!inside(houseFoot(h), q), 'a plot in a house');
+  }
+});
+
+test('the allotments\' track: from the gate to a street\'s edge, through no house or garden wall', () => {
+  assert.ok(ALLOTMENT_TRACK.length >= 4, 'no track');
+  const [a, e] = [ALLOTMENT_TRACK[0], ALLOTMENT_TRACK[ALLOTMENT_TRACK.length - 1]];
+  assert.ok(Math.hypot(a[0] - ALLOTMENT_GATE[0], a[1] - ALLOTMENT_GATE[1]) < 0.01, 'the track not at the gate');
+  assert.ok(Math.abs(offStreet(e) + 0.8) < 0.5, `the track ends ${offStreet(e) + 0.8} off a street's edge`);
+  for (const p of ALLOTMENT_TRACK) {
+    for (const h of HOUSES) assert.ok(!inside(plotOf(h), p), `the track through ${h.id}'s plot`);
+    for (const s of [...SEMIS, ...BUNGALOWS]) assert.ok(!inside(lotRing(s, 2, 14), p), `the track through ${s.id}'s plot`);
+    assert.ok(distTo(BROOK, p) > 3, 'the track in the brook');
   }
 });
 

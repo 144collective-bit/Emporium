@@ -469,9 +469,36 @@ export const LAID_FOOTPATHS: Footpath[] = [...grown.paths, TUNNEL_PATH];
 const NO_PATH = new Set(['south-c0', 'south-c15']);
 /** Larch Gardens' path (from its old head west to Alder Crescent) is the joined street's now: a cut-through between the two */
 const OF_JOINED = (f: Footpath): Footpath => (f.from === 'south-c11' ? { ...f, from: POPPY_GARDENS.id } : f);
+/**
+ * A path grown straight made to wander (the owner's call, 2026-12-03: none laid like a ruler; docs/endswood-repair-plan.md
+ * Phase 6): a shallow S between its two ends, which stay where they were (on their streets), its swing its own
+ * (`SWING`: about a metre at most), so it keeps between the plots it ran between.
+ */
+/** Each path's swing: the most it can take, and the way, that keeps it clear of the houses and yard walls beside it */
+const SWING: Record<string, number> = {
+  'south-c1-path': -0.9,
+  'south-c4-path': -0.6,
+  'south-c5-path': 1,
+  'south-c8-path': 0.6,
+  'south-c10-path': 0.4,
+  'south-c11-path': -1.2,
+  'south-c13-path': -0.6,
+  'south-c18-path': -0.9,
+};
+export function wander(f: Footpath, by?: number): Footpath {
+  const [a, b] = f.pts;
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n: Pt = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  const k = by ?? SWING[f.id] ?? 0;
+  const at = (u: number, v: number): Pt => [a[0] + (b[0] - a[0]) * u + n[0] * v, a[1] + (b[1] - a[1]) * u + n[1] * v];
+  const pts = smooth([a, at(0.28, k), at(0.72, -k), b], 1.5);
+  pts[0] = a;
+  pts[pts.length - 1] = b;
+  return { ...f, pts };
+}
 export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.filter((f) => !GONE_CLOSES.has(f.from) && !NO_PATH.has(f.from)).map(OF_JOINED).map((f) => {
   const bent = BENT[f.id];
-  if (!bent) return f;
+  if (!bent) return f.id === TUNNEL_PATH.id || f.pts.length !== 2 ? f : wander(f);
   const own = SOUTH_STREETS.find((s) => s.id === f.from)!;
   const last = bent.pts[bent.pts.length - 1];
   const to = SOUTH_STREETS.filter((s) => s !== own).reduce((m, s) => {

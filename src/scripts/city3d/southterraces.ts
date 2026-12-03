@@ -12,6 +12,7 @@
  */
 import { blockNow, CHURCHYARD, COMPOUND_GATES, laidBlocks, LAID_FOOTPATHS, LAID_STREETS, PATH_HALF, SOUTH_BLOCKS, type Pt, type SouthBlock } from './south';
 import { distTo, inside, seeded } from './streetfaces';
+import { WALK_W } from './layout';
 import { southLift } from './southground';
 import { BUILT, baked } from './baked';
 import { cover, type Box } from './southblocks';
@@ -283,7 +284,9 @@ export const ALLEYS: { house: string; poly: Pt[]; rear: number }[] = HOUSES.flat
     const [a, c]: Pt[] = [[a0[0] + nx * into, a0[1] + nz * into], [c0[0] + nx * into, c0[1] + nz * into]];
     const poly: Pt[] = [a, c, [c[0] - nx * w, c[1] - nz * w], [a[0] - nx * w, a[1] - nz * w]];
     const ok =
-      shrink(poly, 0.1).every((q) => inside(b.poly, q)) &&
+      // (and off its block's pavement: an alley out over the sidewalk read as a slab dropped on it,
+      // docs/endswood-repair-plan.md Phase 8)
+      shrink(poly, 0.1).every((q) => inside(b.poly, q) && distTo(b.poly, q, true) > WALK_W + 0.3) &&
       !HOUSES.some((o, i) => {
         if (o === h) return false;
         // (a box clear of its reach can't meet it: shrinking keeps an outline in its box)

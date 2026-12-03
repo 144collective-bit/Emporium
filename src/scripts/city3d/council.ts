@@ -15,7 +15,7 @@
  * Degen's compound and what's already laid.
  */
 import { blockNow, BROOK, BULB, COMPOUND, FOOTPATHS, laidBlocks, LAID_FOOTPATHS, LAID_STREETS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt, type Pt, type Zone } from './south';
-import { distTo, inside, seeded, shift } from './streetfaces';
+import { distTo, inside, seeded, shift, smooth } from './streetfaces';
 import { southLift } from './southground';
 import { BLOCKS, CORES, COURTS, cover, type Box } from './southblocks';
 import { SHOPS, shopFoot } from './highroad';
@@ -345,7 +345,8 @@ export const ALLOTMENTS: Pt[] = (() => {
     const t: Pt = [q[0] - o[0], q[1] - o[1]];
     const l2 = Math.hypot(t[0], t[1]) || 1;
     const n: Pt = [t[1] / l2, -t[0] / l2];
-    const d = k ? 15 : 3.5;
+    // (its far edge wanders, no ruler's line: docs/endswood-repair-plan.md Phase 7)
+    const d = k ? 15.6 + 1.1 * Math.sin(i * 0.31) + 0.7 * Math.sin(i * 0.13 + 1) : 3.75 + 0.25 * Math.sin(i * 0.2);
     return [p[0] + n[0] * d, p[1] + n[1] * d];
   }));
   return [...near, ...far.reverse()];
@@ -383,6 +384,24 @@ export const ALLOTMENT_GATE: Pt = (() => {
   const n = ALLOTMENTS.length / 2;
   const [a, b] = [ALLOTMENTS[n - 1], ALLOTMENTS[n]];
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+})();
+/**
+ * The track from the gate to the nearest street's edge (docs/endswood-repair-plan.md Phase 7: the allotments had a
+ * gate and no way to it): worn earth, bending a little on its way
+ */
+export const ALLOTMENT_TRACK: Pt[] = (() => {
+  let best: { p: Pt; d: number; half: number } | null = null;
+  for (const st of SOUTH_STREETS)
+    for (const p of st.pts) {
+      const d = Math.hypot(p[0] - ALLOTMENT_GATE[0], p[1] - ALLOTMENT_GATE[1]);
+      if (!best || d < best.d) best = { p, d, half: st.half };
+    }
+  if (!best || best.d > 40) return [];
+  const [g, e] = [ALLOTMENT_GATE, best.p];
+  const u: Pt = [(e[0] - g[0]) / best.d, (e[1] - g[1]) / best.d];
+  const L = best.d - best.half - 0.1;
+  const at = (t: number, v: number): Pt => [g[0] + u[0] * L * t - u[1] * v, g[1] + u[1] * L * t + u[0] * v];
+  return smooth([at(0, 0), at(0.35, 0.9), at(0.7, -0.6), at(1, 0)], 1.2);
 })();
 
 /* ---------- Solids ---------- */

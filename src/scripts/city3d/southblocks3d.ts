@@ -32,6 +32,7 @@ import { ATLAS, kit, type Frame } from './infill';
 import { site } from './tilework';
 import { PLANT, TREE } from './palette';
 import { SQUARE, SQUARES, SQUARE_SOLIDS } from './southsquares';
+import { COURT_BEDS, RAMPART_COURT, RAMPART_COURT_SOLIDS } from './rampartcourt';
 import { inside as insideOf, shift } from './streetfaces';
 import {
   ACCENTS, BLOCKS, BRIDGES, BRIDGE_HALF, BUNKER, CAGE, CAGES, CONCRETE, CORES, PIERS, PIER_HALF, DECKS, GALLERY_W, GROUND_H, PARAPET, PLANT_H, BEACON_H,
@@ -2147,6 +2148,33 @@ function registerYard(low: boolean, scene: THREE.Scene | null) {
       b.build(into, { cast: true, receive: true });
     });
   if (scene) addSolids(SQUARE_SOLIDS);
+  // The Rampart's court along Fennel Way (rampartcourt.ts, docs/endswood-repair-plan.md Phase 2): two planted beds, a
+  // mown kerb round each, trees, a path worn across; benches on the paving (not on phones)
+  site('south-blocks rampart court', rectOf(COURT_BEDS.flatMap((q) => q.ring), 2), (into) => {
+    const b = new Batch();
+    for (const q of COURT_BEDS) {
+      flat(b, q.ring, ON + 0.002, LAWN);
+      stripAlong(b, [...q.ring, q.ring[0]], 0, MOWN_EDGE, ON + 0.014, CONC, true);
+      if (q.worn) stripAlong(b, q.worn, 0, RAMPART_COURT.worn, ON + 0.008, WORN, true);
+      for (const [x, z] of q.trees) {
+        b.add(plain(new THREE.CylinderGeometry(0.11, 0.15, RAMPART_COURT.trunkH, 6).translate(x, ON + RAMPART_COURT.trunkH / 2, z)), SQ_TRUNK);
+        b.add(new THREE.IcosahedronGeometry(RAMPART_COURT.crown, low ? 0 : 1).scale(1, 0.85, 1).translate(x, ON + RAMPART_COURT.trunkH + RAMPART_COURT.crown * 0.6, z), SQ_CROWN);
+      }
+      if (low) continue;
+      for (const be of q.benches) {
+        const m = new THREE.Matrix4().makeRotationY(be.yaw).setPosition(be.x, ON, be.z);
+        for (const [x0, y0, z0, x1, y1, z1, mat] of [
+          [-0.7, 0.36, -0.2, 0.7, 0.42, 0.2, SQ_WOOD],
+          [-0.7, 0.42, -0.22, 0.7, 0.8, -0.17, SQ_WOOD],
+          [-0.62, 0, -0.18, -0.55, 0.36, 0.18, CONC_DARK],
+          [0.55, 0, -0.18, 0.62, 0.36, 0.18, CONC_DARK],
+        ] as const)
+          b.add(plain(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(m)), mat);
+      }
+    }
+    b.build(into, { cast: true, receive: true });
+  });
+  if (scene) addSolids(low ? RAMPART_COURT_SOLIDS.filter((q) => q[4] > 1) : RAMPART_COURT_SOLIDS);
   site('south-blocks play', rectOf(PLAY, 1), (into) => {
     const b = new Batch();
     drawPlay(b, low);

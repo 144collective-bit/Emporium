@@ -174,7 +174,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   terraces' gutters. The fences, walls and pillars solid (`plotSolids()`, joined by council3d.ts on the main thread),
   the drives, front paths, side gates and alleys open; the terraces' garden fences still not solid.
   Baked (baked.ts key `village-plots`, scripts/bake.mjs; the posts, `postsOf()`, worked out on load). Left out after
-  their lays, each laid crossing another: council.ts `GONE` (`bungalow-12`; `LAID_BUNGALOWS` as laid) and
+  their lays, each laid crossing another: (council.ts's `GONE` is retired: the bungalows are laid whole plot by whole plot now, the repair below) and
   southterraces.ts `GONE_HOUSES` (`house-232`; `LAID_HOUSES` as laid, which council.ts lays round).
 - **Footpaths bent round houses** (south.ts `BENT`, docs/village-plan.md): six grown straight through a house now go
   round it; `FOOTPATHS` are the walked and drawn ones (a path is a line, not always two points: `pointAlong()`,
@@ -386,3 +386,45 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   parade, the subways and well, the common, the west rows, the far west's bungalows and allotments) was taken up for
   the re-laying, the owner's call: its plans (`docs/estate-plan.md`, `docs/ends-west-plan.md`,
   `docs/ends-far-west-plan.md`) are the history of how it was, not what stands now.
+
+## Endswood repaired (docs/endswood-repair-plan.md, the owner's calls, 2026-12-03)
+
+- **The closes that served nothing are gone** (`south.ts` `GONE_CLOSES`: fifteen closes and Dove Crescent, none with
+  a house on it), their footpaths and bollards with them. The web is kept twice: `LAID_STREETS` is the web as grown
+  (what the terraces, semis and shops were laid round: `laidBlocks()`, so no house moved), `SOUTH_STREETS` the web
+  as it is. `blockNow()` gives a laid lot its block in the web as it is. The roads' beds (`southground.ts`) are still
+  built from every street as grown (`BED_STREETS`), so the land's heights didn't change under anything standing.
+  The closes kept: Fern, Ivy, Linden, Nettle and Sedge Closes; the crescents kept theirs.
+- **Poppy Gardens and Larch Gardens are one street** (`POPPY_GARDENS`, id `south-poppy`; `JOINED`): two closes whose
+  heads were a garden apart joined into a through street, which gave the bungalows the frontage for even rows.
+  Larch's old footpath is a cut-through from it to Alder Crescent (`OF_JOINED`); Alder Crescent, both ends on
+  Bramble Lane, has no path of its own (`NO_PATH`).
+- **The bungalow quarter is laid in rows** (`council.ts` `layBungalows()`, `BUNGALOW_ROW`): along each kerb of a
+  bungalow block, spaced evenly over each clear stretch, square to the street, whole plots asked (never one on
+  another, on a footpath, a turning head or a corner's wedge). Their gardens are capped (`villageplots.ts`
+  `PLOT.bungalowRear`, `bungalowSide`), so each is a rectangle with a fence of its own; a garden's tree stands inside it.
+- **The flats' court** (`council.ts` `GONE_SEMIS`: the seven semis on the estate's paving, `LAID_SEMIS` as laid;
+  `rampartcourt.ts`, DOM-free, `tests/rampartcourt.test.ts`): two planted beds along Fennel Way's north side
+  (`COURT_BEDS`), a pavement's width off the kerb, edges wandering, trees in them, a path worn across from the stair
+  cage, benches on the paving (not on phones); `RAMPART_COURT_SOLIDS`. Drawn by southblocks3d.ts in a site of its own.
+- **Junction mouths** (`south3d.ts` `mouthOf()`): each crossing's mouth is a fan out to its arms' edges, the corner
+  between two arms rounded by a fillet (`FILLET`), in place of the round disc (kept only by the Circus and where a
+  slab's cut meets it). **Turning circles** are rings of short faces (`fineDisc()`) on a level bed
+  (`southground.ts`: a bed piece per circle), so the ground can't stand through them.
+- **Pavements** (`world.ts`, the `south` ref's branch): the sidewalk ring and the lot inside it are laid side by
+  side, sharing an edge (`ring()` hands back its inner edge), not one over the other, so the rolling ground can't
+  tear one through the other.
+- **Verges** (`south3d.ts` `openRuns()`, `VERGE_W`): where a street has open land beside it (no block), a strip of
+  dry grass along its edge, so a lane through the fields has a soft edge. Hedges are fieldhedges.ts's, as before.
+- **The brook** (`south3d.ts` `offBridges()`): its banks are two strips beside the water, not under it, and both stop
+  at a bridge's deck, so nothing of the brook lies over a road.
+- **Footpaths wander** (`south.ts` `wander()`): a path grown straight is a shallow S between the same two ends (its
+  swing its own, `SWING`, about a metre at most: tuned to stay clear of the houses and yard walls beside it). `LAID_FOOTPATHS` is still the straight ones the houses were laid round.
+- **The allotments** (`council.ts` `ALLOTMENTS`): the edge away from the brook wanders; the beds are raised and
+  boarded (`council3d.ts` `BED_UP`), not soil a hair over the lawn; a worn track (`ALLOTMENT_TRACK`) runs from the
+  gate to the nearest street's edge.
+- **Hedges along Southfold Lane** (`fieldhedges.ts` `BOUNDS`, `SOUTH_AREA`): the lane's open stretch south of the
+  village has the fields' hedges both sides, gated, clear of the brook, the rec ground and Lot 9.
+- **Back alleys keep off the pavement** (`southterraces.ts` `ALLEYS`): an alley is kept only where it's inside its
+  block's sidewalk too (it was read as a slab dropped on the pavement at tight corners); about three houses in four
+  have one now.

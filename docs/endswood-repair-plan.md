@@ -145,9 +145,33 @@ written: Phase 0 looks through them and adds what they show to this table before
 - The six kept closes: Fern, Ivy, Linden, Nettle and Sedge Closes, Larch and Poppy Gardens.
 - No new places, signs, names or prices.
 
-## Open questions for the owner
-- Dove Crescent (no house on it): go with the closes, or get a row of houses?
-- Sedge Close has one house and Poppy Gardens two: kept by call 1; say if they should go too.
+## The owner's answers (2026-12-03)
+- Dove Crescent: "Remove it too". Sedge Close and Poppy Gardens: "Keep both". "Yes, build it all."
 
 ## Status
-- 2026-12-03: surveyed, the four calls made, the plan written. Nothing built yet.
+- 2026-12-03: surveyed, the four calls made, the plan written.
+- 2026-12-03, **built, Phases 0 to 9** (the before: `docs/endswood-repair-shots/before/`, the after: `after/`):
+  - **1**: 15 closes and Dove Crescent gone (`GONE_CLOSES`); the terraces, semis and shops laid round the web as
+    grown (`LAID_STREETS`, `laidBlocks()`), so none moved; the roads' beds from the web as grown, so no height moved.
+  - **2**: the 7 semis gone (`GONE_SEMIS`); the Rampart's court along Fennel Way (`rampartcourt.ts`: two beds, five
+    trees, three benches, a worn path).
+  - **3**: the bungalows laid in rows (`layBungalows()`), 16 of them, each with a fenced rectangle of garden.
+    **Different from the plan**: Poppy Gardens and Larch Gardens, kept as two closes by the owner's answer, are
+    joined into one through street (their heads were a garden apart, and the rows needed the frontage); Alder
+    Crescent has no footpath (the close it led to is gone; a crescent is no dead end); Larch's old path is a
+    cut-through from the joined street to Alder Crescent. The block south of Fennel Way reads as council land now
+    (grass, not paving).
+  - **4**: junction mouths filleted (`mouthOf()`), turning circles in short faces on level beds, pavements laid
+    beside their lots (not over them), grass verges where a street has open land beside it. Not done: the centre
+    lines still stop at every crossing (finding 17).
+  - **5**: verges on every open stretch; hedges along Southfold Lane's open stretch as Field Lane's and Church
+    Road's; the brook's banks beside its water and cut at the bridge's deck. The lanes keep their width, lamps and
+    centre lines (no `kind: 'lane'`: it would have moved the traffic's lanes).
+  - **6**: the eight straight footpaths left wander (`wander()`, `SWING`); their width is as it was (the gardens'
+    fences were laid to it).
+  - **7**: the allotments' edge wanders, raised boarded beds, a worn track from the gate to Brookside's end. The
+    closes that ran into them went in Phase 1.
+  - **8**: the terraces' back alleys kept off the pavements. No house taken out: the jammed corners read well
+    enough with the closes gone; `GONE_HOUSES` is as it was.
+  - **9**: typecheck, lint, tests (both worlds), build, budget, smoke; the snapshot's fixture rewritten for the
+    south's streets only.

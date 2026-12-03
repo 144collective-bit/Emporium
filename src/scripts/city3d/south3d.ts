@@ -13,11 +13,12 @@ import { SLAB, holedPoly } from './world';
 import { Batch, PAL, fx, glowMat, lit, toon } from './kit';
 import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
+import { offsetLine } from './streetplan';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
-import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
+import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
-import { lengthOf, sliceLine } from './streetfaces';
+import { inside, lengthOf, sliceLine } from './streetfaces';
 import { PLOT } from './endsfar';
 import { addCurtains, denCharts, denPosters, firepitFlames, homeGlow, homeTellies, homeWardrobe, houseLights, registerHome, trophyWall } from './home3d';
 import { HOME, HOME_POOLS, STAIR } from './home';
@@ -89,6 +90,121 @@ function cutRect([x0, z0, x1, z1]: Rect, most = 13): Rect[] {
   return out;
 }
 
+/** A disc at y in rings of short faces (a fan at its middle, `rings` rings round it): it follows rolling ground */
+function fineDisc(x: number, z: number, r: number, y: number, segs: number, rings: number) {
+  const pos: number[] = [];
+  const at = (k: number, i: number) => [x + Math.cos((i / segs) * Math.PI * 2) * ((r * k) / rings), y, z - Math.sin((i / segs) * Math.PI * 2) * ((r * k) / rings)];
+  for (let i = 0; i < segs; i++) {
+    pos.push(x, y, z, ...at(1, i), ...at(1, i + 1));
+    for (let k = 1; k < rings; k++) pos.push(...at(k, i), ...at(k + 1, i), ...at(k + 1, i + 1), ...at(k, i), ...at(k + 1, i + 1), ...at(k, i + 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  return g;
+}
+/** A lane's verge: how wide, and its mown, sun-dried grass (the highway's verges' colour) */
+const VERGE_W = 1.1;
+const VERGE_GRASS = toon(COVER.dryGrass);
+const BLOCK_BOXES = SOUTH_BLOCKS.map((b) => rectOf(b.poly, 0));
+/** Is a point on open land: on no block, and clear of every other street's asphalt and its junction's mouth */
+function openAt(own: string, p: Pt) {
+  if (SOUTH_BLOCKS.some((b, i) => p[0] > BLOCK_BOXES[i][0] && p[0] < BLOCK_BOXES[i][2] && p[1] > BLOCK_BOXES[i][1] && p[1] < BLOCK_BOXES[i][3] && inside(b.poly, p))) return false;
+  for (const o of SOUTH_STREETS) {
+    if (o.id === own) continue;
+    const reach = o.half + VERGE_W + FILLET + 1.2;
+    for (let i = 1; i < o.pts.length; i++) {
+      const [a, c] = [o.pts[i - 1], o.pts[i]];
+      if (Math.min(a[0], c[0]) - reach > p[0] || Math.max(a[0], c[0]) + reach < p[0] || Math.min(a[1], c[1]) - reach > p[1] || Math.max(a[1], c[1]) + reach < p[1]) continue;
+      const [vx, vz] = [c[0] - a[0], c[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / (vx * vx + vz * vz || 1)));
+      if (Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vz * t) < reach) return false;
+    }
+  }
+  return true;
+}
+/** The stretches of a street's line with open land on one side (its points there, three or more together) */
+function openRuns(own: string, pts: Pt[], half: number, side: number): Pt[][] {
+  const out: Pt[][] = [];
+  let run: Pt[] = [];
+  // (ribbon()'s own sides: the line moved across as it moves it)
+  const [near, far] = [offsetLine(pts, side * (half + 0.3)), offsetLine(pts, side * (half + VERGE_W + 0.5))];
+  for (let i = 0; i < pts.length; i++) {
+    const open = openAt(own, near[i]) && openAt(own, far[i]);
+    if (open) run.push(pts[i]);
+    else {
+      if (run.length >= 3) out.push(run);
+      run = [];
+    }
+  }
+  if (run.length >= 3) out.push(run);
+  return out;
+}
+/** How round a junction's corners are (the fillet's radius), and how far along an arm its way is read */
+const FILLET = 2.4;
+const ARM = 3;
+/**
+ * A junction's mouth: a fan from the crossing out to each arm's two edges, the corner between each two arms next to
+ * one another rounded by a fillet (an arc touching both their edges). Under the streets' own ribbons, a hair lower.
+ */
+function mouthOf(at: Pt, streets: string[]): THREE.BufferGeometry | null {
+  // The arms: each street's line either way out of the crossing, its way read a few metres along it
+  const arms: { a: number; half: number }[] = [];
+  for (const id of streets) {
+    const s = SOUTH_STREETS.find((q) => q.id === id);
+    const pts = NODED[id];
+    if (!s || !pts) continue;
+    const k = pts.findIndex((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) < 1e-4);
+    if (k < 0) continue;
+    for (const dir of [-1, 1]) {
+      let j = k + dir;
+      if (j < 0 || j >= pts.length) continue;
+      while (j + dir >= 0 && j + dir < pts.length && Math.hypot(pts[j][0] - at[0], pts[j][1] - at[1]) < ARM) j += dir;
+      arms.push({ a: Math.atan2(pts[j][1] - at[1], pts[j][0] - at[0]), half: s.half });
+    }
+  }
+  if (arms.length < 3) return null;
+  arms.sort((p, q) => p.a - q.a);
+  const y = Y - 0.003;
+  const pos: number[] = [];
+  const tri = (p: Pt, q: Pt, t: Pt) => {
+    const up = (q[1] - p[1]) * (t[0] - p[0]) - (q[0] - p[0]) * (t[1] - p[1]) > 0;
+    for (const w of up ? [p, q, t] : [p, t, q]) pos.push(w[0], y, w[1]);
+  };
+  for (let i = 0; i < arms.length; i++) {
+    const [p, q] = [arms[i], arms[(i + 1) % arms.length]];
+    const turn = (q.a - p.a + Math.PI * 2) % (Math.PI * 2) || Math.PI * 2;
+    // (two arms straight on from one another, or nearly: no corner between them)
+    if (turn > Math.PI - 0.25) continue;
+    const [up, uq]: Pt[] = [[Math.cos(p.a), Math.sin(p.a)], [Math.cos(q.a), Math.sin(q.a)]];
+    // (p's edge on q's side: its arm's line moved across by its half width)
+    const np: Pt = [-up[1], up[0]];
+    // The corner where the two edges cross, then the fillet: its tangent points `t` along each edge from the corner
+    const sin = Math.sin(turn);
+    const dp = (q.half + p.half * Math.cos(turn)) / sin;
+    const corner: Pt = [at[0] + np[0] * p.half + up[0] * dp, at[1] + np[1] * p.half + up[1] * dp];
+    const t = Math.min(FILLET / Math.tan(turn / 2), 6);
+    const rad = t * Math.tan(turn / 2);
+    const [tp, tq]: Pt[] = [[corner[0] + up[0] * t, corner[1] + up[1] * t], [corner[0] + uq[0] * t, corner[1] + uq[1] * t]];
+    // (the arc's middle: off the corner along the bisector)
+    const bis: Pt = [up[0] + uq[0], up[1] + uq[1]];
+    const bl = Math.hypot(bis[0], bis[1]) || 1;
+    const mid: Pt = [corner[0] + (bis[0] / bl) * (rad / Math.sin(turn / 2)), corner[1] + (bis[1] / bl) * (rad / Math.sin(turn / 2))];
+    const [a0, a1] = [Math.atan2(tp[1] - mid[1], tp[0] - mid[0]), Math.atan2(tq[1] - mid[1], tq[0] - mid[0])];
+    let sweep = a1 - a0;
+    while (sweep > Math.PI) sweep -= Math.PI * 2;
+    while (sweep < -Math.PI) sweep += Math.PI * 2;
+    const arc: Pt[] = Array.from({ length: 7 }, (_, k): Pt => [mid[0] + Math.cos(a0 + (sweep * k) / 6) * rad, mid[1] + Math.sin(a0 + (sweep * k) / 6) * rad]);
+    // (the crossing out to the arc, and the arms' own edges back from its ends to the crossing's)
+    for (let k = 1; k < arc.length; k++) tri(at, arc[k - 1], arc[k]);
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  return g;
+}
+
 /** The streets: asphalt along each, a dashed centre line down the main roads and links, the turning circles */
 function registerStreets(low: boolean) {
   const crossings = SOUTH_CROSSINGS.map((c) => c.at);
@@ -100,6 +216,9 @@ function registerStreets(low: boolean) {
       site(`south street ${s.id} ${k}`, pc.rect, (into) => {
         const b = new Batch();
         b.add(ribbon(pc.pts, -s.half, s.half, () => y), ASPHALT);
+        // (a grass verge along each side with open land beside it, docs/endswood-repair-plan.md Phases 4 and 5: the
+        // asphalt ran straight onto the fields with no edge at all)
+        if (!s.loop) for (const side of [-1, 1]) for (const run of openRuns(s.id, pc.pts, s.half, side)) b.add(ribbon(run, side * (s.half - 0.05), side * (s.half + VERGE_W), () => GROUND + 0.004), VERGE_GRASS);
         if (lined) {
           const ds: THREE.Matrix4[] = [];
           dashes(ds, pc.pts, 0, 1.6, 1.2, 0.09, () => LINE_Y, (x, z) => nearCrossing(x, z, s.half + 4));
@@ -112,25 +231,29 @@ function registerStreets(low: boolean) {
       const e = s.pts[s.pts.length - 1];
       site(`south bulb ${s.id}`, [e[0] - BULB - 1, e[1] - BULB - 1, e[0] + BULB + 1, e[1] + BULB + 1], (into) => {
         const b = new Batch();
-        b.add(new THREE.CircleGeometry(BULB, low ? 20 : 32).rotateX(-Math.PI / 2).translate(e[0], Y + 0.002, e[1]), ASPHALT);
+        // (in rings of short faces: one fan of long ones stood under the rolling ground between its corners)
+        b.add(fineDisc(e[0], e[1], BULB, Y + 0.002, low ? 20 : 32, 3), ASPHALT);
         b.build(into, { cast: false, receive: true });
       });
     }
   }
-  // Each junction's mouth filled: where two curved streets meet, the gap between their ribbons' edges is asphalt too (a
-  // disc under them; the blocks' slabs stand over its rim)
+  // Each junction's mouth filled: where two streets meet, the gap between their ribbons' edges is asphalt too. By the
+  // Circus or an underpass, a disc under them (the estate's paved slabs stand over its rim, their cuttings cut out of
+  // it: circus.ts, underpasses.ts). Everywhere else the mouth's own shape (docs/endswood-repair-plan.md Phase 4: on open
+  // land the disc showed as a round blob of tarmac at every junction): each corner between two arms rounded by a
+  // fillet, so a junction in the fields reads as a junction.
   for (const [i, c] of SOUTH_CROSSINGS.entries()) {
-    // (as far as the kerbs' corners reach at a sharpish junction, short of showing on open ground beyond)
-    const r = c.streets.includes('south-circus') ? 6.2 : 4.4;
+    const onCircus = c.streets.includes('south-circus');
+    const r = onCircus ? 6.2 : 4.4;
+    const cuts = SLAB_CUTS.filter((h) => {
+      const [x0, z0, x1, z1] = boundsOf(h);
+      return x0 < c.at[0] + r && x1 > c.at[0] - r && z0 < c.at[1] + r && z1 > c.at[1] - r;
+    });
+    const mouth = onCircus || cuts.length ? null : mouthOf(c.at, c.streets);
     site(`south junction ${i}`, [c.at[0] - r - 0.5, c.at[1] - r - 0.5, c.at[0] + r + 0.5, c.at[1] + r + 0.5], (into) => {
       const b = new Batch();
-      // (by the Circus or an underpass, their cuttings cut out of it: circus.ts, underpasses.ts)
-      const round = disc(c.at[0], c.at[1], r, low ? 16 : 24);
-      const cuts = SLAB_CUTS.filter((h) => {
-        const [x0, z0, x1, z1] = boundsOf(h);
-        return x0 < c.at[0] + r && x1 > c.at[0] - r && z0 < c.at[1] + r && z1 > c.at[1] - r;
-      });
-      b.add(cuts.length ? holedPoly(round, Y - 0.003, cuts) : new THREE.CircleGeometry(r, low ? 16 : 24).rotateX(-Math.PI / 2).translate(c.at[0], Y - 0.003, c.at[1]), ASPHALT);
+      if (mouth) b.add(mouth, ASPHALT);
+      else b.add(cuts.length ? holedPoly(disc(c.at[0], c.at[1], r, low ? 16 : 24), Y - 0.003, cuts) : new THREE.CircleGeometry(r, low ? 16 : 24).rotateX(-Math.PI / 2).translate(c.at[0], Y - 0.003, c.at[1]), ASPHALT);
       b.build(into, { cast: false, receive: true });
     });
   }
@@ -190,14 +313,43 @@ function registerFootpaths(low: boolean) {
   }
 }
 
+/** A stretch of the brook's line cut where a bridge's road crosses it: the runs between the bridges' parapets */
+function offBridges(pts: Pt[]): Pt[][] {
+  const roads = BRIDGES.map((br) => SOUTH_STREETS.find((q) => q.id === br.street)!);
+  const under = (p: Pt) =>
+    roads.some((s, k) => Math.hypot(p[0] - BRIDGES[k].at[0], p[1] - BRIDGES[k].at[1]) < 12 && s.pts.some((q, i) => i > 0 && segDist(p, s.pts[i - 1], q) < s.half + 0.5));
+  const out: Pt[][] = [];
+  let run: Pt[] = [];
+  for (const p of pts) {
+    if (!under(p)) run.push(p);
+    else {
+      if (run.length > 1) out.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 1) out.push(run);
+  return out;
+}
+const segDist = (p: Pt, a: Pt, c: Pt) => {
+  const [vx, vz] = [c[0] - a[0], c[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / (vx * vx + vz * vz || 1)));
+  return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vz * t);
+};
 /** The brook between its banks, and its bridge where Southfold Lane crosses */
 function registerBrook() {
   pieces(BROOK, BROOK_HALF + 1.8).forEach((pc, k) =>
     site(`south brook ${k}`, pc.rect, (into) => {
       const b = new Batch();
-      // (a little over the ground: in the valley the ground's mesh is a hair over the curve it follows, kit.ts LIFT_EDGE)
-      b.add(ribbon(pc.pts, -BROOK_HALF - 1.4, BROOK_HALF + 1.4, () => BROOK_Y), BANKS);
-      b.add(ribbon(pc.pts, -BROOK_HALF, BROOK_HALF, () => BROOK_Y + 0.006), WATER);
+      // (a little over the ground: in the valley the ground's mesh is a hair over the curve it follows, kit.ts LIFT_EDGE.
+      // The banks either side of the water, sharing its edges, not under it: one over the other they were lifted
+      // onto the ground as different faces and the banks showed through the water in pieces. And not over a bridge:
+      // the brook stops at each parapet, where it ran up over the road's bed and across the asphalt:
+      // docs/endswood-repair-plan.md Phase 5)
+      for (const run of offBridges(pc.pts)) {
+        b.add(ribbon(run, -BROOK_HALF - 1.4, -BROOK_HALF, () => BROOK_Y), BANKS);
+        b.add(ribbon(run, BROOK_HALF, BROOK_HALF + 1.4, () => BROOK_Y), BANKS);
+        b.add(ribbon(run, -BROOK_HALF, BROOK_HALF, () => BROOK_Y), WATER);
+      }
       b.build(into, { cast: false, receive: true });
     })
   );
