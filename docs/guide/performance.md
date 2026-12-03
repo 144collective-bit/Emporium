@@ -185,6 +185,13 @@ keep it up to date when what it describes changes.
     features that aren't needed until they're used come the same way. three.js is a chunk of its own (`manualChunks` in
     `astro.config.mjs`), so a deploy that doesn't change it leaves it
     cached.
+  - **What the multiplayer adds to the boot** (the game-server build, the Worker's): a module the multiplayer's chunk
+    imports that the boot imports too is split by the bundler into a file of its own, with everything either side
+    uses of it, so the game-server build's boot runs a little over the site's. Kept small (2026-12-03: 1.1 KB, its
+    boot 769.3 to 768.2, the site's 767.6 as it was): the emotes and phrases are `net/chat.ts`, the multiplayer's
+    only; remoteveh.ts writes the bike's gravity out (bike-sim.ts `G`) and walk.ts the vehicle's facing (protocol.ts
+    `vehFace()`) rather than import them. What's left (about 0.9 KB) is the online switch's own code in index.ts and
+    the weapons' file. Before the multiplayer's chunk imports a module the boot holds, measure both builds.
   - A service worker (`public/sw.js`, registered in `Base.astro` in the
     built site only) keeps the files in `/_astro/` (named by their contents)
     on the device for return visits; pages always come from the network.
