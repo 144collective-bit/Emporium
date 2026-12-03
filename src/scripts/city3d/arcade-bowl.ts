@@ -9,8 +9,8 @@
  * the ball and by each other, off the kickbacks at the sides; a pin moved off its spot is down. Standard scoring:
  * ten frames, a strike's next two balls and a spare's next one added, the tenth's extra balls.
  *
- * You line up (←/→ the angle), set the spin (↑/↓), hold the button for the power (rising and falling) and let go to
- * roll; the house bowls its ball on its own lane as you bowl yours (its line planned, off by a seeded error). The
+ * You line up (←/→ the angle), hold the button for the power (rising and falling; ←/→ now the spin, ↑/↓ too) and
+ * let go to roll; the house bowls its ball on its own lane as you bowl yours (its line planned, off by a seeded error). The
  * score is your pinfall, 0 to 300; the header shows the frame and the two totals.
  */
 import { arcadeRng, type ArcadeInput, type ArcadeRules, type ChipEv } from './arcade';
@@ -311,19 +311,24 @@ export function planAim(tx: number, power: number, spin: number): number {
   return (lo + hi) / 2;
 }
 /** Where a ball rolled so crosses the head pin's line (no pins, no gutters) */
-export function crossAt(aim: number, power: number, spin: number): number {
+export const crossAt = (aim: number, power: number, spin: number): number => pathOf(aim, power, spin, HEAD).x;
+/** A ball's line rolled so (no pins, no gutters) to `to` down the lane, `every` metres a point on it (the aim's guide) */
+export function pathOf(aim: number, power: number, spin: number, to: number, every = 0): { x: number; z: number; pts: [number, number][] } {
   const s = freshSide();
   s.pins = [];
   release(s, aim, power, spin);
   const b = s.ball3;
-  for (let k = 0; k < 4000 && b.z < HEAD; k++) {
+  const pts: [number, number][] = [];
+  let next = every;
+  for (let k = 0; k < 4000 && b.z < to; k++) {
     const f = Math.max(0, Math.min(1, (b.z - OIL) / (HOOK_FULL - OIL)));
     const h = 1 / 240;
     b.vx -= b.spin * HOOK * f * h;
     b.x += b.vx * h;
     b.z += b.vz * h;
+    if (every > 0 && b.z >= next) pts.push([b.x, b.z]), (next += every);
   }
-  return b.x;
+  return { x: b.x, z: b.z, pts };
 }
 
 function hud(s: State) {
@@ -345,13 +350,20 @@ export const rules: ArcadeRules<State> = {
     s.ev.length = 0;
     s.t += dt;
     if (s.phase === 'over') return;
-    if (s.phase === 'aim' || s.phase === 'power') {
+    // (lining up, ←/→ aim; holding the button, they set the spin you let go with: ← hooks left; ↑/↓ the spin either way)
+    if (s.phase === 'aim') {
       if (input.left) s.aim = Math.max(-AIM_MAX, s.aim - AIM_RATE * dt);
       if (input.right) s.aim = Math.min(AIM_MAX, s.aim + AIM_RATE * dt);
+    } else if (s.phase === 'power') {
+      if (input.left) s.spin = Math.min(1, s.spin + SPIN_RATE * dt);
+      if (input.right) s.spin = Math.max(-1, s.spin - SPIN_RATE * dt);
+    }
+    if (s.phase === 'aim' || s.phase === 'power') {
       if (input.up) s.spin = Math.min(1, s.spin + SPIN_RATE * dt);
       if (input.down) s.spin = Math.max(-1, s.spin - SPIN_RATE * dt);
     }
-    if (s.phase === 'aim' && input.pressed) {
+    // (the button pressed and held: ↑ alone presses too in the arcade, so it's the button's own)
+    if (s.phase === 'aim' && input.pressed && input.action) {
       s.phase = 'power';
       s.pt = 0;
     } else if (s.phase === 'power') {

@@ -88,10 +88,17 @@ test('the controls: the aim and spin move, holding fills the power, letting go r
   const s = rules.create(2);
   for (let k = 0; k < 30; k++) rules.step(s, { ...NO_INPUT, right: true, up: true }, STEP);
   assert.ok(s.aim > 0 && s.spin > 0.4);
+  // (↑ alone presses in the arcade: it doesn't start the power)
+  rules.step(s, { ...NO_INPUT, pressed: true, up: true }, STEP);
+  assert.equal(s.phase, 'aim');
   rules.step(s, { ...NO_INPUT, pressed: true, action: true }, STEP);
   assert.equal(s.phase, 'power');
-  for (let k = 0; k < 20; k++) rules.step(s, { ...NO_INPUT, action: true }, STEP);
+  const aim = s.aim;
+  const spin = s.spin;
+  for (let k = 0; k < 20; k++) rules.step(s, { ...NO_INPUT, action: true, right: true }, STEP);
   assert.ok(s.power > 0.2);
+  assert.equal(s.aim, aim);
+  assert.ok(s.spin < spin);
   rules.step(s, NO_INPUT, STEP);
   assert.equal(s.phase, 'roll');
   assert.ok(s.you.rolling && s.house.rolling);

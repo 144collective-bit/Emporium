@@ -7,7 +7,7 @@
  * (arcadehall.ts); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
-import { TABLE_SPOTS, standAt } from './poolhall';
+import { GAME_SPOTS } from './gamefloors';
 import { TAG_START, tagStart } from './lasertag';
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
@@ -114,13 +114,13 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
         ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name }))
         : f.id === 'main:p2'
           ? FLOOR_STANDS.map((c) => ({ id: `arcade:${c.id}`, x: c.x, z: c.z, label: cabinet(c.id).name }))
-          : // (the west tower's pool tables and darts boards, Phase 8: poolhall.ts; the spot's index after the @)
-            f.tower === 'west' && f.index !== null
-            ? TABLE_SPOTS.flatMap((t, k) => (t.floor === f.index ? [{ id: `arcade:${t.game}@${k}`, ...xz(standAt(t)), label: cabinet(t.game).name }] : []))
-            : // (the laser tag arena's start, on the main tower's T5, Phase 9: lasertag.ts)
-              f.tower === 'main' && f.index === TAG_START.floor
-              ? [{ id: 'lasertag', ...xz(tagStart()), label: cabinet('tag').name }]
-              : [];
+          : [
+              // (the towers' tables, boards, lanes, machines and cabinets, Phases 8 and 10: gamefloors.ts; the spot's
+              // index after the @)
+              ...GAME_SPOTS.flatMap((t, k) => (t.tower === f.tower && t.floor === f.index ? [{ id: `arcade:${t.game}@${k}`, ...xz(t.stand), label: cabinet(t.game).name }] : [])),
+              // (the laser tag arena's start, on the main tower's T5, Phase 9: lasertag.ts)
+              ...(f.tower === 'main' && f.index === TAG_START.floor ? [{ id: 'lasertag', ...xz(tagStart()), label: cabinet('tag').name }] : []),
+            ];
     return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }

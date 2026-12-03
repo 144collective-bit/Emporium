@@ -18,6 +18,7 @@ import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE
 import { CASE, chuteAt, clawCase } from './claw3d';
 import { hallOfFame } from './hallfame3d';
 import { poolHall } from './poolhall3d';
+import { gameFloors } from './gamefloors3d';
 import { laserArena } from './lasertag3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
@@ -162,6 +163,8 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   const fame = hallOfFame(b, inside, low, steel, glass, light);
   // (the west tower's pool hall and darts lounge: poolhall3d.ts, the balls and darts moved while a game's on)
   poolHall(b, inside, low, steel, light);
+  // (the main tower's lanes, the west's skill alley and retro museum: gamefloors3d.ts, the pins and balls moved in a game)
+  gameFloors(b, inside, low, steel, light);
   // (the main tower's laser tag arena: lasertag3d.ts, its cover, its shafts' rails, the start's pad)
   laserArena(b, low, glass, cap, light);
   b.build(inside, { cast: false, receive: false });

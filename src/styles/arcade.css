@@ -134,6 +134,17 @@
   color: var(--m-dim);
   font-size: 13px;
 }
+/* A museum cabinet's plaque (Phase 10): its made-up history, a brass plate's colours */
+.arcade-plaque {
+  max-width: 34ch;
+  padding: 6px 10px;
+  border: 2px solid #b08a3e;
+  background: #2a2214;
+  color: #f0d79a;
+  font-size: 12px;
+  line-height: 1.4;
+  font-style: italic;
+}
 .arcade-final {
   display: flex;
   gap: 10px;

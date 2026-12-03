@@ -2,8 +2,9 @@
 // kart cups in their metals, the Fight Club's belt and a glove a level beaten, a frame a milestone level), empty stands
 // for what's not won yet, and the feed that tells the drawing only when what it shows has changed.
 import { test } from 'node:test';
+import { TIERS } from '../src/scripts/city3d/arcade';
 import assert from 'node:assert/strict';
-import { BADGE_TIERS, MILESTONES, SHELF, createShelf, trophies, trophyKey, type TrophySave } from '../src/scripts/city3d/hometrophies';
+import { BADGE_TIERS, PIN_TIERS, MILESTONES, SHELF, createShelf, trophies, trophyKey, type TrophySave } from '../src/scripts/city3d/hometrophies';
 import { CUP_IDS } from '../src/scripts/city3d/kart-cups';
 import { BOT_LEVELS, MAX_LEVEL, xpForLevel } from '../src/scripts/city3d/catalog';
 import { newSave } from '../src/scripts/city3d/tycoon';
@@ -13,7 +14,7 @@ const blank = (): TrophySave => ({ xp: 0, karts: { trophies: {} }, fight: { wins
 test('a new save: every slot on the wall, none won', () => {
   for (const s of [blank(), newSave(Date.now())]) {
     const slots = trophies(s);
-    assert.equal(slots.length, CUP_IDS.length + 1 + BOT_LEVELS.length + MILESTONES.length + 1);
+    assert.equal(slots.length, CUP_IDS.length + 1 + BOT_LEVELS.length + MILESTONES.length + 2);
     assert.ok(slots.every((t) => !t.won), 'nothing won yet');
     assert.equal(new Set(slots.map((t) => t.id)).size, slots.length, 'each slot its own');
   }
@@ -23,7 +24,7 @@ test('three shelves: the cups on top, the belt and gloves in the middle, the mil
   const slots = trophies(blank());
   assert.deepEqual([...new Set(slots.filter((t) => t.shelf === 0).map((t) => t.kind))], ['cup']);
   assert.deepEqual([...new Set(slots.filter((t) => t.shelf === 1).map((t) => t.kind))], ['belt', 'glove']);
-  assert.deepEqual([...new Set(slots.filter((t) => t.shelf === 2).map((t) => t.kind))], ['frame', 'badge']);
+  assert.deepEqual([...new Set(slots.filter((t) => t.shelf === 2).map((t) => t.kind))], ['frame', 'badge', 'pin']);
   for (const shelf of [0, 1, 2]) {
     const along = slots.filter((t) => t.shelf === shelf).map((t) => t.along);
     for (const a of along) assert.ok(a > 0 && a < 1, 'off the shelf\'s ends');
@@ -110,6 +111,18 @@ test('the laser tag badge (Phase 9): at the bottom shelf\'s end, in the metal of
   assert.equal(badge(BADGE_TIERS[0] - 1).won, false);
   assert.deepEqual([badge(BADGE_TIERS[0]), badge(BADGE_TIERS[1]), badge(BADGE_TIERS[2] + 900)].map((t) => [t.won, t.metal]), [[true, 3], [true, 2], [true, 1]]);
   const bottom = trophies(base).filter((t) => t.shelf === 2);
-  assert.equal(bottom[bottom.length - 1].kind, 'badge', 'after the milestones');
+  assert.equal(bottom[bottom.length - 2].kind, 'badge', 'after the milestones');
   assert.notEqual(trophyKey([badge(BADGE_TIERS[0])]), trophyKey([badge(BADGE_TIERS[1])]), 'a better tier redraws the wall');
+});
+
+test('the lanes\' pin (Phase 10): after the badge, in the metal of the best game\'s tier, none under the first', () => {
+  const base = { xp: 0, karts: { trophies: {} }, fight: { wins: 0, bots: {} } };
+  const pin = (bowl?: number) => trophies({ ...base, arcade: { plushies: [], best: bowl === undefined ? {} : { bowl } } }).find((t) => t.kind === 'pin')!;
+  assert.equal(trophies(base).find((t) => t.kind === 'pin')!.won, false, 'an older save: an empty stand');
+  assert.equal(pin(PIN_TIERS[0] - 1).won, false);
+  assert.deepEqual([pin(PIN_TIERS[0]), pin(PIN_TIERS[1]), pin(300)].map((t) => [t.won, t.metal]), [[true, 3], [true, 2], [true, 1]]);
+  const bottom = trophies(base).filter((t) => t.shelf === 2);
+  assert.equal(bottom[bottom.length - 1].kind, 'pin');
+  assert.ok(bottom.every((t, k) => k === 0 || t.along > bottom[k - 1].along));
+  assert.deepEqual(PIN_TIERS, TIERS.bowl);
 });

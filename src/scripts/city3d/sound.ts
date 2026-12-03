@@ -1185,6 +1185,22 @@ export function createSound(given?: AudioContext) {
         case 'go':
           tone(t, 'square', 880, 880, 0.22, 0.42);
           break;
+        // The retro museum's and skill alley's chips (Phase 10): plain square waves, short, as an old cabinet's
+        case 'chipBlip':
+          tone(t, 'square', 990, 990, 0.05, 0.16);
+          break;
+        case 'chipHit':
+          tone(t, 'square', 330, 160, 0.08, 0.2);
+          break;
+        case 'chipScore':
+          [660, 990].forEach((f, i) => tone(t + i * 0.06, 'square', f, f, 0.07, 0.17));
+          break;
+        case 'chipLose':
+          tone(t, 'square', 440, 70, 0.42, 0.2);
+          break;
+        case 'chipPower':
+          [523, 659, 784, 1046].forEach((f, i) => tone(t + i * 0.05, 'square', f, f, 0.06, 0.16));
+          break;
         case 'finish':
           [784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(t + i * 0.08, 'triangle', f, f, 0.18, 0.28));
           crack(t, 'bandpass', 1200, 0.6, 0.3, 0.3, true);
