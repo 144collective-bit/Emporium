@@ -2,7 +2,7 @@
  * The High Road's places (docs/south-plan.md Phase 3, step 3c; the owner's calls, 2026-11-17): both sides of the High
  * Road, from the Circus west to Degen's gates, patchy as high roads are: Endswood Parade (a 60s parade, two storeys),
  * Victorian rows of three storeys with shops under flats (Rosa's Café among them), the Brook & Lantern on the corner of
- * Bell Street (two storeys under a big gable), a gap site behind a hoarding, Kestrel Fuel, Aldwyn's Green Bus Garage
+ * Bell Street (two storeys under a big gable), a gap site (a pocket green since docs/highroad-plan.md), Kestrel Fuel, Aldwyn's Green Bus Garage
  * (Victorian brick), the underground station's building (Phase 4e: its stairs down to the line, southline.ts), Sparkle Hand Wash by Degen's gates,
  * and the boarded Duke of Endswood on the estate's edge. Made-up names only, no numbers on any sign. The big four (the
  * pub, the café, the petrol station, the bus garage) are places (endsplaces.ts). DOM-free, tested in
@@ -192,7 +192,7 @@ export const BACK_IN = 0.6;
 export const doorOf = (s: Shop): Pt => [s.at[0] + s.face[0] * 0.6, s.at[1] + s.face[1] * 0.6];
 
 /** The solids: the buildings (their tops over their bases); the forecourts' and the car wash's canopies stand on
- * posts (only the kiosk and the wash bay are solid); a gap site's hoarding along its front; the station building's walls
+ * posts (only the kiosk and the wash bay are solid); the gap site (a pocket green) none of its own; the station building's walls
  * round its landing and stairs, its door left open */
 export const SHOP_SOLIDS: Box[] = SHOPS.flatMap((s): Box[] => {
   if (s.kind === 'petrol' || s.kind === 'carwash') {
@@ -201,7 +201,9 @@ export const SHOP_SOLIDS: Box[] = SHOPS.flatMap((s): Box[] => {
     const back = shopFoot({ ...s, at: [s.at[0] - s.face[0] * (s.d - 4), s.at[1] - s.face[1] * (s.d - 4)], d: 4 - BACK_IN, w: s.w * 0.45 });
     return cover(shrink(back, 0.04), s.base + 2.2, 0.25);
   }
-  if (s.kind === 'gap') return cover(shrink(shopFoot({ ...s, d: 0.3 }), 0.02), s.base + HEIGHT.hoarding, 0.5);
+  // (the gap site's a pocket green since docs/highroad-plan.md: its railings, benches and tree solid with the village's
+  // chunk, highroaddress.ts `STREET_SOLIDS`; its hoarding gone)
+  if (s.kind === 'gap') return [];
   if (s.kind === 'station') return stationWalls(s).flatMap((w) => cover(w, s.base + topOf(s), 0.25));
   // (in fine strips: a slanted front's strips stand out from it no more than a hand)
   // (pulled a little in, so a strip at a slanted back never stands past the block's edge)

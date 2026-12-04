@@ -9,10 +9,13 @@
  * Each building level on its base (a plinth where the hill falls), not lifted onto the ground.
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, PAL, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
+import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { PLAN, onSlab } from './streetplan';
-import { STONE as STONE_PAL } from './palette';
+import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
+import { addSolids } from './solids';
+import { fruitTree } from './gardenkit3d';
+import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenRails, type ShopDress, type StreetThing } from './highroaddress';
 import { BACK_IN, HEIGHT, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
@@ -160,7 +163,7 @@ function kit(b: Batch, s: Shop) {
     g.computeVertexNormals();
     put(g, roof);
   };
-  return { box, pane, sign, gable };
+  return { box, pane, sign, gable, put };
 }
 
 /** A sash window's glass on the front, lit or dark by a seeded pick */
@@ -207,9 +210,18 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
       case 'boarded': {
         const parade = s.kind === 'parade';
         const pub = s.kind === 'pub' || s.kind === 'boarded';
-        k.box(-w, w, -plinth, top, -s.d, 0, parade ? CONCRETE : brick);
+        const dress = SHOP_DRESS_OF.get(s.id);
+        if (dress) {
+          // (docs/highroad-plan.md: the shopfront set back in its piers, its windows' goods, the flat's door, its
+          // shutter's box; the walls round it)
+          k.box(-w, w, -plinth, top, -s.d, -SF.recess, parade ? CONCRETE : brick);
+          k.box(-w, w, floor - 0.3, top, -SF.recess, 0, parade ? CONCRETE : brick);
+          shopfront(b, k, s, dress, low, parade ? CONCRETE : brick, plinth);
+        } else k.box(-w, w, -plinth, top, -s.d, 0, parade ? CONCRETE : brick);
         // The ground floor's front: its shopfront glass, the fascia and its sign over it
-        if (s.kind === 'boarded') {
+        if (dress) {
+          // (drawn above)
+        } else if (s.kind === 'boarded') {
           k.pane(-w + 0.4, w - 0.4, 0.3, floor - 0.3, 0.012, PLY);
           for (let x = -w + 1; x < w - 0.5; x += 1.6) k.pane(x - 0.4, x + 0.4, floor + 0.3, floor + 0.9, 0.012, PLY);
         } else {
@@ -224,7 +236,12 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
           const y0 = floor + (f - 1) * HEIGHT.storey + 0.25;
           if (parade) glass(0, y0, y0 + 0.55, s.w - 0.6, f);
           else if (s.kind !== 'boarded') for (const x of pub ? [-w + 1.5, -w + 4, w - 4, w - 1.5] : [-w + 1.1, w - 1.1]) glass(x, y0, y0 + 0.62, 0.7, f * 7 + x);
+          // (the windows' sills, and up close their frames: docs/highroad-plan.md Phase 3)
+          if (parade) upstairs(b, k, low, [[0, s.w - 0.6]], y0, y0 + 0.55, 0.7);
+          else if (s.kind !== 'boarded') upstairs(b, k, low, (pub ? [-w + 1.5, -w + 4, w - 4, w - 1.5] : [-w + 1.1, w - 1.1]).map((x) => [x, 0.7]), y0, y0 + 0.62, 0);
         }
+        if (s.kind === 'row') roofline(b, k, s, low, brick, top);
+        if (s.kind === 'pub') pubSign(b, k, s, low);
         if (pub) k.gable(-w, w, -s.d - 0.2, 0.2, top, 2.2, false, SLATE, s.kind === 'boarded' ? DARK : brick);
         else {
           k.box(-w, w, top, top + 0.35, -0.15, 0, parade ? CONCRETE : brick);
@@ -313,8 +330,8 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
         break;
       }
       case 'gap': {
-        // A hoarding along the front, rough ground behind it
-        k.box(-w, w, -plinth, HEIGHT.hoarding, -0.3, 0, PLY);
+        // (the pocket green now, the owner's pick: docs/highroad-plan.md; drawn with the sidewalk's things, on the
+        // ground, `drawStreet()`)
         break;
       }
     }
@@ -327,8 +344,9 @@ function put(k: ReturnType<typeof kit>, _s: Shop, x0: number, x1: number, y0: nu
 
 const rectOf = (pts: Pt[], pad: number): [number, number, number, number] => [Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad, Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad];
 
-/** The High Road's buildings, a site of a few each, in the order they stand */
-export function registerHighRoad(low: boolean) {
+/** The High Road's buildings, a site of a few each, in the order they stand; the sidewalk's things and the pocket green
+ * (on the ground, lifted with it), their solids, and the shutters (on the main thread: `scene`) */
+export function registerHighRoad(low: boolean, scene: THREE.Scene | null = null) {
   for (let i = 0; i < SHOPS.length; i += 5) {
     const list = SHOPS.slice(i, i + 5);
     site(`village high road ${i}`, rectOf(list.flatMap((s) => shopFoot(s)), 3), (into) => {
@@ -337,4 +355,536 @@ export function registerHighRoad(low: boolean) {
       b.build(into, { cast: true, receive: true, lift: false });
     });
   }
+  const spots = [...STREET.map((t) => SHOPS.find((s) => s.id === t.shop)!.at), ...(GAP ? shopFoot(GAP) : [])];
+  site('village high road street', rectOf(spots, 3), (into) => {
+    const b = new Batch();
+    for (const t of STREET) drawThing(b, t, low);
+    if (GAP) drawGreen(b, GAP, low);
+    b.build(into, { cast: true, receive: true });
+  });
+  if (scene) {
+    addSolids(STREET_SOLIDS);
+    const m = shutters();
+    if (m) scene.add(m);
+  }
 }
+
+/* ---------- The shops dressed (docs/highroad-plan.md, the owner's ask, 2026-12-04; the data is highroaddress.ts) ---------- */
+
+type Kit = ReturnType<typeof kit>;
+const IRON = toon('#1e2128');
+const METAL = toon('#5d6270');
+const CREAM = toon('#f1e6cf');
+const WOOD = toon('#a07a4e');
+const DARK_WOOD = toon('#5a3d28');
+const STEEL = toon('#c8ccd6');
+const WHITE = toon('#eceef2');
+const DRUM = toon('#3a4152');
+const MIRROR = toon('#bcd6e6');
+const RED = toon('#c23a3a');
+const GOODS = ['#d9443a', '#f08a2a', '#6cbf3a', '#f2d23c', '#3a7bd5', '#b04fc4', '#2aabee', '#e86fa0'].map((c) => toon(c));
+const BOTTLES = ['#2f6a4a', '#7a1f2b', '#c9a85a'].map((c) => toon(c));
+const MENU = neon('#ffe0a0', 0.35, 1.3);
+const SCREEN = neon('#8fe3ff', 0.4, 1.2);
+const CROSS = neon('#3fd07a', 0.6, 1.6);
+const LANTERN = neon('#ffc870', 0.3, 1.5);
+const GRASS = toon(COVER.lawn);
+const PAVING = toon(STONE_PAL.paving);
+const COPING = toon(STONE_PAL.cap);
+const SOIL_BED = toon(SOIL.bed);
+const SHRUB = toon(PLANT.shrub);
+const FLOWERS = ['#d9608a', '#f2d23c', '#e8e8ee'].map((c) => toon(c));
+const BIN_GREEN = toon('#2f4a3a');
+const POST_RED = toon('#c8262e');
+const FLAT_DOORS = ['#2b2e38', '#2f4a3a', '#1f3a5f', '#7a1f2b'].map((c) => toon(c));
+
+/** A shop's shopfront's spans: the shop's whole (between its piers, short of the flat's door), its windows either side of its door */
+function spans(s: Shop, d: ShopDress) {
+  const w = s.w / 2 - SF.pier;
+  const [s0, s1] = d.flat == null ? [-w, w] : d.flat < 0 ? [d.flat + SF.flatDoor / 2 + 0.05, w] : [-w, d.flat - SF.flatDoor / 2 - 0.05];
+  const wins: [number, number][] = [[s0, d.door - SF.door / 2], [d.door + SF.door / 2, s1]].filter(([a, c]) => c - a > 0.2) as [number, number][];
+  return { s0, s1, wins };
+}
+/** The windows' tops (under the shutter's box, under the fascia) */
+const winTop = () => HEIGHT.shop - 0.3 - SF.shutterBox;
+
+/** A shopfront: set back between its piers, a stall riser under its windows, their frames, its door, the flat's door
+ * (a row's), the shutter's box under the fascia, the shop lit inside; its goods in the window; an awning over some */
+function shopfront(b: Batch, k: Kit, s: Shop, d: ShopDress, low: boolean, wall: THREE.Material, plinth: number) {
+  const w = s.w / 2;
+  const R = SF.recess;
+  const fl = HEIGHT.shop - 0.3;
+  const wt = winTop();
+  const paint = paintOf(s.colour);
+  const { s0, s1, wins } = spans(s, d);
+  // (the floor of the recess, the piers either end, the shop lit inside at the back)
+  k.box(-w, w, -plinth, 0, -R, 0, wall);
+  k.box(-w, -w + SF.pier, 0, fl, -R, 0, wall);
+  k.box(w - SF.pier, w, 0, fl, -R, 0, wall);
+  k.pane(s0, s1, 0, fl, -R + 0.006, d.late ? SHOP_GLASS : SHOP_INSIDE);
+  // (the flat's door and the brick round it)
+  if (d.flat != null) {
+    const f = d.flat;
+    const [f0, f1] = d.flat < 0 ? [-w + SF.pier, f + SF.flatDoor / 2 + 0.05] : [f - SF.flatDoor / 2 - 0.05, w - SF.pier];
+    k.box(f0, f - SF.flatDoor / 2, 0, fl, -R, 0, wall);
+    k.box(f + SF.flatDoor / 2, f1, 0, fl, -R, 0, wall);
+    k.box(f - SF.flatDoor / 2, f + SF.flatDoor / 2, wt + 0.02, fl, -R, 0, wall);
+    k.box(f - SF.flatDoor / 2, f + SF.flatDoor / 2, 0, wt + 0.02, -R, -0.08, FLAT_DOORS[Math.floor(pick(s, 4) * FLAT_DOORS.length)]);
+    k.box(f - SF.flatDoor / 2 - 0.03, f + SF.flatDoor / 2 + 0.03, wt + 0.02, wt + 0.07, -0.08, 0.02, STONE);
+  }
+  // (the stall riser and its sill under each window; the frames: the transom over, the mullions)
+  for (const [a, c] of wins) {
+    k.box(a, c, 0, SF.riser, -R, -0.05, paint);
+    k.box(a - 0.02, c + 0.02, SF.riser, SF.riser + 0.03, -R, 0.01, STONE);
+    k.box(a, c, wt - 0.05, wt, -0.06, 0, paint);
+    const n = Math.max(1, Math.round((c - a) / 0.8));
+    for (let i = 0; i <= n; i++) {
+      const x = a + ((c - a) * i) / n;
+      k.box(x - 0.025, x + 0.025, SF.riser + 0.03, wt - 0.05, -0.06, 0, paint);
+    }
+  }
+  // (the door: its leaf set back, glazed over its middle rail; the transom over it)
+  const dx = d.door;
+  k.box(dx - SF.door / 2, dx + SF.door / 2, wt - 0.05, wt, -0.06, 0, paint);
+  k.box(dx - SF.door / 2, dx + SF.door / 2, 0, wt - 0.05, -R, -R + 0.04, paint);
+  k.pane(dx - SF.door / 2 + 0.07, dx + SF.door / 2 - 0.07, 0.42, wt - 0.12, -R + 0.046, d.late ? SHOP_GLASS : GLASS_DARK);
+  // (the shutter's box under the fascia, over the shop's whole front: its shutter rolls down at dusk, `shutters()`)
+  k.box(s0, s1, fl - SF.shutterBox, fl, -0.07, 0.08, METAL);
+  if (d.awning) awning(b, k, s0, s1, paint, low);
+  if (low) return;
+  b.detail(() => {
+    // (the door's handle and kick plate, the step)
+    k.box(dx + SF.door / 2 - 0.13, dx + SF.door / 2 - 0.09, 0.45, 0.55, -R + 0.04, -R + 0.07, BRASS_HR);
+    k.box(dx - SF.door / 2 + 0.04, dx + SF.door / 2 - 0.04, 0.03, 0.14, -R + 0.04, -R + 0.05, STEEL);
+    goods(k, s, d, wins);
+    if (d.trade === 'barber') pole(k, s0 > -w + SF.pier ? s0 - 0.15 : s1 + 0.15, wt);
+    if (d.trade === 'pharmacy') {
+      // (the green cross out from the wall over the fascia, lit)
+      const x = w - 0.35;
+      k.box(x - 0.02, x + 0.02, HEIGHT.shop + 0.15, HEIGHT.shop + 0.45, 0.02, 0.42, METAL);
+      k.box(x - 0.03, x + 0.03, HEIGHT.shop + 0.21, HEIGHT.shop + 0.39, 0.13, 0.37, CROSS);
+      k.box(x - 0.03, x + 0.03, HEIGHT.shop + 0.27, HEIGHT.shop + 0.33, 0.07, 0.43, CROSS);
+    }
+  });
+}
+const SHOP_INSIDE = neon('#ffe7b8', 0.22, 0.05);
+const BRASS_HR = toon('#c9a14a');
+
+/** An awning over a shop's windows: striped (in its paint and cream), sloping out from under the fascia to its valance */
+function awning(b: Batch, k: Kit, a: number, c: number, paint: THREE.Material, low: boolean) {
+  const y0 = HEIGHT.shop - 0.3 - 0.02;
+  const y1 = SF.awningLow + 0.08;
+  const z0 = 0.12;
+  const z1 = SF.awningOut;
+  const len = Math.hypot(z1 - z0, y0 - y1);
+  const tilt = Math.atan2(y0 - y1, z1 - z0);
+  const n = low ? 1 : Math.max(2, Math.round((c - a) / 0.22));
+  for (let i = 0; i < n; i++) {
+    const [x0, x1] = [a + ((c - a) * i) / n, a + ((c - a) * (i + 1)) / n];
+    const m = n === 1 || i % 2 ? paint : CREAM;
+    k.put(new THREE.BoxGeometry(x1 - x0, 0.025, len).rotateX(tilt).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), m);
+    k.box(x0, x1, SF.awningLow, y1, z1 - 0.02, z1, m);
+  }
+  // (its arms either end, back to the wall)
+  if (!low) b.detail(() => [a + 0.04, c - 0.04].forEach((x) => k.put(new THREE.BoxGeometry(0.02, 0.02, len).rotateX(tilt).translate(x, (y0 + y1) / 2 - 0.03, (z0 + z1) / 2), IRON)));
+}
+
+/** A barber's pole on the wall by the door: red and white bands, a cap and a foot */
+function pole(k: Kit, x: number, wt: number) {
+  for (let i = 0; i < 6; i++) {
+    const y = wt - 0.5 + i * 0.07;
+    k.put(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8).translate(x, y + 0.035, 0.1), i % 2 ? WHITE : RED);
+  }
+  k.box(x - 0.045, x + 0.045, wt - 0.08, wt - 0.06, 0.055, 0.145, STEEL);
+  k.box(x - 0.045, x + 0.045, wt - 0.52, wt - 0.5, 0.055, 0.145, STEEL);
+  k.box(x - 0.01, x + 0.01, wt - 0.2, wt - 0.18, 0.0, 0.07, STEEL);
+}
+
+/** What's in a shop's windows, by its trade: on the riser's shelf and back into the shop */
+function goods(k: Kit, s: Shop, d: ShopDress, wins: [number, number][]) {
+  const R = SF.recess;
+  const y = SF.riser + 0.03;
+  const wt = winTop();
+  const back = -R + 0.01;
+  const g = (i: number) => GOODS[Math.floor(pick(s, i) * GOODS.length * 7) % GOODS.length];
+  for (const [wi, [a, c]] of wins.entries()) {
+    const span = c - a - 0.12;
+    const x0 = a + 0.06;
+    const each = (step: number, f: (x: number, i: number) => void) => {
+      const n = Math.max(1, Math.floor(span / step));
+      for (let i = 0; i < n; i++) f(x0 + (span * (i + 0.5)) / n, i + wi * 31);
+    };
+    // (shelves across the back of the window: the corner shops, the chemist's, the bookshop, the cellar, the phones)
+    const shelves = (rows: number[], m: THREE.Material = WOOD) => rows.forEach((h) => k.box(a + 0.04, c - 0.04, h, h + 0.02, back, back + 0.14, m));
+    switch (d.trade) {
+      case 'grocer':
+      case 'pharmacy': {
+        shelves([y + 0.18, y + 0.42], d.trade === 'pharmacy' ? WHITE : WOOD);
+        for (const [r, h] of [[y, 0.12], [y + 0.2, 0.14], [y + 0.44, 0.12]] as const) each(0.1, (x, i) => k.box(x - 0.035, x + 0.035, r, r + h * (0.7 + 0.3 * pick(s, i + r)), back + 0.02, back + 0.11, d.trade === 'pharmacy' ? (i % 3 ? WHITE : g(i)) : g(i + r * 9)));
+        break;
+      }
+      case 'books': {
+        shelves([y + 0.2, y + 0.44]);
+        for (const r of [y, y + 0.22, y + 0.46]) each(0.045, (x, i) => k.box(x - 0.018, x + 0.018, r, r + 0.12 + 0.06 * pick(s, i * 3 + r), back + 0.02, back + 0.12, g(i * 5 + r * 7)));
+        // (and a few face out on the sill)
+        each(0.35, (x, i) => k.box(x - 0.08, x + 0.08, y, y + 0.2, -0.16, -0.14, g(i + 2)));
+        break;
+      }
+      case 'cellar': {
+        shelves([y + 0.16, y + 0.36, y + 0.56], DARK_WOOD);
+        for (const r of [y, y + 0.18, y + 0.38]) each(0.07, (x, i) => k.put(new THREE.CylinderGeometry(0.018, 0.022, 0.15, 6).translate(x, r + 0.075, back + 0.07), BOTTLES[(i + Math.round(r * 10)) % BOTTLES.length]));
+        break;
+      }
+      case 'phones': {
+        each(0.22, (x, i) => {
+          k.box(x - 0.05, x + 0.05, y, y + 0.04, -0.2, -0.1, METAL);
+          k.box(x - 0.035, x + 0.035, y + 0.04, y + 0.17, -0.16, -0.15, DRUM);
+          k.box(x - 0.028, x + 0.028, y + 0.05, y + 0.16, -0.145, -0.14, i % 2 ? SCREEN : g(i));
+        });
+        k.box(a + 0.1, c - 0.1, wt - 0.32, wt - 0.12, back, back + 0.01, SCREEN);
+        break;
+      }
+      case 'laundrette': {
+        // (the washers along the back, their round doors)
+        each(0.36, (x) => {
+          k.box(x - 0.16, x + 0.16, 0, 0.36, back, back + 0.3, WHITE);
+          k.put(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12).rotateX(Math.PI / 2).translate(x, 0.2, back + 0.31), DRUM);
+        });
+        break;
+      }
+      case 'takeaway':
+      case 'chippy': {
+        // (the counter, the menu board lit over the back, the fryers behind for the chippy)
+        k.box(a + 0.05, c - 0.05, 0, 0.4, back + 0.06, back + 0.2, d.trade === 'chippy' ? STEEL : WHITE);
+        k.box(a + 0.05, c - 0.05, 0.4, 0.43, back + 0.05, back + 0.22, DARK);
+        k.pane(a + 0.12, c - 0.12, wt - 0.3, wt - 0.08, back + 0.002, MENU);
+        if (d.trade === 'chippy') each(0.4, (x) => k.box(x - 0.12, x + 0.12, 0.43, 0.55, back + 0.02, back + 0.06, STEEL));
+        break;
+      }
+      case 'cafe': {
+        // (a table and two chairs in each window, the cake stand on the sill)
+        const x = (a + c) / 2;
+        k.put(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 10).translate(x, 0.34, -0.17), WHITE);
+        k.box(x - 0.015, x + 0.015, 0, 0.33, -0.185, -0.155, IRON);
+        for (const sx of [-0.22, 0.22]) {
+          k.box(x + sx - 0.07, x + sx + 0.07, 0.2, 0.22, -0.24, -0.1, WOOD);
+          k.box(x + sx - 0.07, x + sx + 0.07, 0.22, 0.42, -0.25, -0.24, WOOD);
+        }
+        k.put(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10).translate(c - 0.15, y + 0.03, -0.12), toon('#e8a0b8'));
+        break;
+      }
+      case 'barber': {
+        // (the chairs facing the mirror along the back)
+        k.pane(a + 0.06, c - 0.06, 0.32, wt - 0.15, back + 0.002, MIRROR);
+        each(0.5, (x) => {
+          k.box(x - 0.09, x + 0.09, 0.18, 0.24, back + 0.1, back + 0.26, RED);
+          k.box(x - 0.09, x + 0.09, 0.24, 0.46, back + 0.24, back + 0.27, RED);
+          k.box(x - 0.025, x + 0.025, 0, 0.18, back + 0.15, back + 0.21, STEEL);
+        });
+        break;
+      }
+      case 'cards': {
+        // (racks of cards facing out, a balloon or two)
+        each(0.3, (x, i) => {
+          k.box(x - 0.1, x + 0.1, 0, 0.7, back + 0.04, back + 0.07, WHITE);
+          for (let r = 0; r < 4; r++) k.box(x - 0.08, x + 0.08, 0.08 + r * 0.16, 0.2 + r * 0.16, back + 0.075, back + 0.08, g(i * 4 + r));
+        });
+        k.put(new THREE.IcosahedronGeometry(0.07, 0).translate(c - 0.2, wt - 0.2, -0.18), GOODS[7]);
+        break;
+      }
+      case 'greengrocer':
+      case 'hardware': {
+        // (crates of produce on the sill / the tools on a board at the back, buckets under it)
+        if (d.trade === 'greengrocer')
+          each(0.3, (x, i) => {
+            k.box(x - 0.13, x + 0.13, y, y + 0.1, -0.24, -0.06, WOOD);
+            k.box(x - 0.11, x + 0.11, y + 0.1, y + 0.13, -0.22, -0.08, GOODS[[0, 1, 2, 3][i % 4]]);
+          });
+        else {
+          k.box(a + 0.06, c - 0.06, 0.3, wt - 0.08, back, back + 0.015, PLY);
+          each(0.16, (x, i) => k.box(x - 0.015, x + 0.015, 0.45 + 0.1 * (i % 3), 0.7 + 0.08 * (i % 2), back + 0.02, back + 0.04, i % 3 ? METAL : RED));
+          each(0.3, (x, i) => k.put(new THREE.CylinderGeometry(0.07, 0.06, 0.14, 8).translate(x, y + 0.07, -0.15), g(i)));
+        }
+        break;
+      }
+    }
+  }
+}
+
+/** The upstairs windows' sills (every distance) and their frames (near): each window x and width (a band's: its mullions every `bars`) */
+function upstairs(b: Batch, k: Kit, low: boolean, wins: [number, number][], y0: number, y1: number, bars: number) {
+  for (const [x, ww] of wins) k.box(x - ww / 2 - 0.05, x + ww / 2 + 0.05, y0 - 0.05, y0, 0, 0.06, STONE);
+  if (low) return;
+  b.detail(() => {
+    for (const [x, ww] of wins) {
+      const [a, c] = [x - ww / 2, x + ww / 2];
+      k.box(a - 0.04, a, y0, y1, 0, 0.03, STONE);
+      k.box(c, c + 0.04, y0, y1, 0, 0.03, STONE);
+      k.box(a - 0.04, c + 0.04, y1, y1 + 0.04, 0, 0.03, STONE);
+      if (bars) for (let u = a + bars; u < c - 0.1; u += bars) k.box(u - 0.02, u + 0.02, y0, y1, 0, 0.025, STONE);
+      else {
+        // (a sash's meeting rail and its glazing bar)
+        k.box(a, c, (y0 + y1) / 2 - 0.015, (y0 + y1) / 2 + 0.015, 0, 0.025, STONE);
+        k.box(x - 0.012, x + 0.012, y0, y1, 0, 0.02, STONE);
+      }
+    }
+  });
+}
+
+/** A row's roofline: a chimney stack at its party wall with its pots, the gutter's down pipe, a dish on some */
+function roofline(b: Batch, k: Kit, s: Shop, low: boolean, brick: THREE.Material, top: number) {
+  const w = s.w / 2;
+  const zm = -s.d / 2;
+  k.box(w - 0.42, w - 0.02, top + 0.4, top + 1.75, zm - 0.3, zm + 0.3, brick);
+  k.box(w - 0.46, w + 0.0, top + 1.75, top + 1.82, zm - 0.34, zm + 0.34, COPING);
+  const x = pick(s, 6) < 0.5 ? -w + 0.08 : w - 0.08;
+  k.box(x - 0.035, x + 0.035, 0, top + 0.3, 0.005, 0.075, DARK);
+  if (low) return;
+  b.detail(() => {
+    for (const dz of [-0.15, 0.0, 0.15]) k.put(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 6).translate(w - 0.22, top + 1.92, zm + dz), CHIMNEY_POT);
+    k.box(x - 0.06, x + 0.06, top + 0.26, top + 0.35, -0.02, 0.1, DARK);
+    if (pick(s, 8) < 0.35) {
+      const dx = -x * 0.6;
+      k.put(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12).rotateX(Math.PI / 2 - 0.3).translate(dx, top - 0.3, 0.2), WHITE);
+      k.box(dx - 0.015, dx + 0.015, top - 0.32, top - 0.28, 0, 0.2, METAL);
+    }
+  });
+}
+const CHIMNEY_POT = toon('#b5653a');
+
+/** The pub's hanging sign: an iron bracket out from the wall over the door's side, the board in its paint framed in
+ * gold, a lantern on each face (lit at night); its hanging baskets and the lamps by its door up close */
+function pubSign(b: Batch, k: Kit, s: Shop, low: boolean) {
+  const w = s.w / 2;
+  const x = -w + 0.8;
+  const y = HEIGHT.shop;
+  k.box(x - 0.02, x + 0.02, y + 0.58, y + 0.62, 0, 0.66, IRON);
+  k.box(x - 0.02, x + 0.02, y + 0.06, y + 0.54, 0.16, 0.6, BRASS_HR);
+  for (const sx of [-1, 1]) {
+    k.box(x + sx * 0.026 - 0.003, x + sx * 0.026 + 0.003, y + 0.1, y + 0.5, 0.2, 0.56, paintOf(s.colour));
+    k.box(x + sx * 0.034 - 0.005, x + sx * 0.034 + 0.005, y + 0.2, y + 0.38, 0.32, 0.44, LANTERN);
+  }
+  if (low) return;
+  b.detail(() => {
+    for (const bx of [-1.4, 1.4]) {
+      k.box(bx - 0.01, bx + 0.01, y + 0.15, y + 0.4, 0, 0.3, IRON);
+      k.put(new THREE.IcosahedronGeometry(0.15, 0).scale(1, 0.75, 1).translate(bx, y + 0.02, 0.3), SHRUB);
+      for (let i = 0; i < 4; i++) k.put(new THREE.IcosahedronGeometry(0.04, 0).translate(bx + Math.cos(i * 1.6) * 0.13, y - 0.02 + (i % 2) * 0.06, 0.3 + Math.sin(i * 1.6) * 0.13), FLOWERS[i % FLOWERS.length]);
+      k.box(bx * 0.55 - 0.05, bx * 0.55 + 0.05, y - 0.4, y - 0.22, 0.04, 0.12, LANTERN);
+    }
+  });
+}
+
+/* ---------- Out on the sidewalk, and the pocket green (lifted with the ground) ---------- */
+
+/** In a shop's frame, on the ground (the sidewalk's, the green's: lifted by the Batch), a box x0..x1 along, v0..v1 out */
+function groundKit(b: Batch, s: Shop) {
+  const [nx, nz] = s.face;
+  const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(nz, 0, -nx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, nz)).setPosition(s.at[0], GROUND_Y, s.at[1]);
+  const put = (g: THREE.BufferGeometry, m: THREE.Material) => {
+    if (g.getAttribute('uv')) g.deleteAttribute('uv');
+    b.add(g.applyMatrix4(M), m);
+  };
+  const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, m: THREE.Material) => put(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), m);
+  return { put, box, M };
+}
+const GROUND_Y = 0.15;
+
+/** The things on the sidewalk (highroaddress.ts `STREET`) */
+function drawThing(b: Batch, t: StreetThing, low: boolean) {
+  const s = SHOPS.find((q) => q.id === t.shop)!;
+  const g = groundKit(b, s);
+  const { x, v } = t;
+  const [al, out, h] = t.size;
+  switch (t.kind) {
+    case 'bin':
+      g.put(new THREE.CylinderGeometry(0.12, 0.11, h - 0.04, 10).translate(x, (h - 0.04) / 2, v), BIN_GREEN);
+      g.put(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10).translate(x, h - 0.02, v), IRON);
+      break;
+    case 'postbox':
+      g.box(x - 0.11, x + 0.11, 0, 0.05, v - 0.11, v + 0.11, IRON);
+      g.put(new THREE.CylinderGeometry(0.1, 0.1, h - 0.12, 12).translate(x, 0.05 + (h - 0.12) / 2, v), POST_RED);
+      g.put(new THREE.SphereGeometry(0.11, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, h - 0.07, v), POST_RED);
+      if (!low) b.detail(() => g.box(x - 0.05, x + 0.05, h - 0.2, h - 0.18, v - 0.105, v - 0.095, IRON));
+      break;
+    case 'bikes': {
+      // (a cycle stand: an inverted U along the kerb; a bike locked to it up close)
+      for (const k of [-1, 1]) g.box(x + (k * al) / 2 - 0.02, x + (k * al) / 2 + 0.02, 0, h, v - 0.02, v + 0.02, STEEL);
+      g.box(x - al / 2 - 0.02, x + al / 2 + 0.02, h - 0.04, h, v - 0.02, v + 0.02, STEEL);
+      if (!low && pick(s, x * 3) < 0.7)
+        b.detail(() => {
+          for (const k of [-1, 1]) g.put(new THREE.TorusGeometry(0.15, 0.012, 4, 14).translate(x + k * 0.26, 0.16, v - 0.06), IRON);
+          g.box(x - 0.26, x + 0.26, 0.28, 0.3, v - 0.07, v - 0.05, POST_RED);
+          g.box(x - 0.02, x + 0.02, 0.16, 0.36, v - 0.07, v - 0.05, POST_RED);
+        });
+      break;
+    }
+    case 'aboard': {
+      // (an A-board: two leaves leaning together, dark, its chalked lines)
+      for (const k of [-1, 1]) {
+        const geo = new THREE.BoxGeometry(al, h, 0.02).rotateX(k * 0.22).translate(x, h / 2, v + k * (out / 2 - 0.05));
+        g.put(geo, DARK_WOOD);
+      }
+      if (!low) b.detail(() => [0.32, 0.25, 0.18].forEach((yy, i) => g.box(x - 0.1 + i * 0.02, x + 0.1 - i * 0.03, yy, yy + 0.02, v + out / 2 - 0.05 + 0.02, v + out / 2 - 0.04 + 0.02, CREAM)));
+      break;
+    }
+    case 'crates':
+      // (a tiered stand of crates against the window: fruit and veg on top)
+      g.box(x - al / 2, x + al / 2, 0, 0.16, v - out / 2, v + out / 2, WOOD);
+      g.box(x - al / 2, x + al / 2, 0.16, h, v - out / 2, v, WOOD);
+      if (!low)
+        b.detail(() => {
+          const n = 4;
+          for (let i = 0; i < n; i++) {
+            const [x0, x1] = [x - al / 2 + (al * i) / n + 0.02, x - al / 2 + (al * (i + 1)) / n - 0.02];
+            g.box(x0, x1, 0.16, 0.2, v + 0.01, v + out / 2 - 0.02, GOODS[i % 4]);
+            g.box(x0, x1, h, h + 0.04, v - out / 2 + 0.02, v - 0.01, GOODS[(i + 2) % 4]);
+          }
+        });
+      break;
+    case 'buckets':
+      for (let i = 0; i < 3; i++) g.put(new THREE.CylinderGeometry(0.09, 0.07, 0.17, 10).translate(x - al / 2 + 0.1 + i * 0.17, 0.085 + (i === 1 ? 0.17 : 0), v), GOODS[[4, 3, 0][i]]);
+      g.box(x - al / 2 + 0.03, x + al / 2 - 0.03, 0.17, 0.18, v - 0.08, v + 0.08, WOOD);
+      if (!low)
+        b.detail(() => {
+          for (const k of [0, 1]) {
+            const bx = x + al / 2 - 0.08 - k * 0.07;
+            g.put(new THREE.CylinderGeometry(0.01, 0.01, h, 4).rotateX(-0.15).translate(bx, h / 2, v - 0.06), WOOD);
+            g.box(bx - 0.06, bx + 0.06, 0, 0.07, v - 0.02, v + 0.04, k ? RED : DARK);
+          }
+        });
+      break;
+    case 'bistro': {
+      // (a round table and two chairs against the pub's front)
+      g.put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 10).translate(x, 0.36, v), IRON);
+      g.box(x - 0.015, x + 0.015, 0, 0.35, v - 0.015, v + 0.015, IRON);
+      for (const k of [-1, 1]) {
+        const cx = x + k * 0.27;
+        g.box(cx - 0.08, cx + 0.08, 0.2, 0.22, v - 0.08, v + 0.08, IRON);
+        g.box(cx + k * 0.07 - 0.01, cx + k * 0.07 + 0.01, 0.22, 0.42, v - 0.08, v + 0.08, IRON);
+        for (const lx of [-0.06, 0.06]) g.box(cx + lx - 0.01, cx + lx + 0.01, 0, 0.2, v - 0.01, v + 0.01, IRON);
+      }
+      break;
+    }
+  }
+}
+
+/** The pocket green on the gap site: grass inside low railings, its gate open, a path in to a paved strip with two
+ * benches facing the street, a tree behind, planters at the front corners, a bin, a low wall at the back */
+function drawGreen(b: Batch, s: Shop, low: boolean) {
+  const g = groundKit(b, s);
+  const w = s.w / 2;
+  const d = s.d;
+  const lift = 0.008;
+  g.box(-w + 0.06, w - 0.06, 0, lift, -d + 0.22, -0.1, GRASS);
+  g.box(-GREEN.path, GREEN.path, 0, lift + 0.006, GREEN.pad[1], -0.1, PAVING);
+  g.box(-w + 0.5, w - 0.5, 0, lift + 0.006, GREEN.pad[0], GREEN.pad[1], PAVING);
+  // (the railings either side of the gate: a rail top and bottom, the bars between, near only; brick piers at the gate)
+  for (const [a, c] of greenRails(s)) {
+    const [x0, x1] = [Math.min(a[0], c[0]), Math.max(a[0], c[0])];
+    for (const y of [0.08, GREEN.railing - 0.03]) g.box(x0, x1, y, y + 0.03, -0.075, -0.045, IRON);
+    if (!low) b.detail(() => {
+      for (let x = x0 + 0.06; x < x1; x += 0.12) g.box(x - 0.012, x + 0.012, 0, GREEN.railing, -0.072, -0.048, IRON);
+    });
+  }
+  for (const k of [-1, 1]) {
+    g.box(k * GREEN.gate - 0.06, k * GREEN.gate + 0.06, 0, GREEN.railing + 0.12, -0.12, 0, BRICK);
+    g.box(k * GREEN.gate - 0.08, k * GREEN.gate + 0.08, GREEN.railing + 0.12, GREEN.railing + 0.16, -0.14, 0.02, COPING);
+    // (each gate's leaf swung open, in against the railing)
+    const hx = k * (GREEN.gate - 0.08);
+    g.box(hx - 0.012, hx + 0.012, 0.06, GREEN.railing - 0.02, -0.5, -0.1, IRON);
+  }
+  // (the benches facing the street)
+  for (const [bx, bv] of GREEN.benches) {
+    g.box(bx - 0.5, bx + 0.5, 0.2, 0.24, bv - 0.16, bv + 0.14, WOOD);
+    g.box(bx - 0.5, bx + 0.5, 0.26, 0.44, bv - 0.18, bv - 0.15, WOOD);
+    for (const lx of [-0.42, 0.42]) g.box(bx + lx - 0.03, bx + lx + 0.03, 0, 0.44, bv - 0.17, bv + 0.12, IRON);
+  }
+  // (the planters: brick, soil, a shrub and flowers)
+  for (const [px, pv] of GREEN.planters) {
+    g.box(px - 0.55, px + 0.55, 0, 0.35, pv - 0.3, pv + 0.3, BRICK);
+    g.box(px - 0.5, px + 0.5, 0.35, 0.36, pv - 0.25, pv + 0.25, SOIL_BED);
+    g.put(new THREE.IcosahedronGeometry(0.22, low ? 0 : 1).scale(1.4, 0.8, 0.9).translate(px, 0.48, pv), SHRUB);
+    if (!low) b.detail(() => {
+      for (let i = 0; i < 7; i++) g.put(new THREE.IcosahedronGeometry(0.045, 0).translate(px - 0.42 + i * 0.14, 0.4, pv + 0.18 * (i % 2 ? 1 : -1)), FLOWERS[i % FLOWERS.length]);
+    });
+  }
+  // (the bin by the benches; the low wall at the back with its coping)
+  g.put(new THREE.CylinderGeometry(0.12, 0.11, 0.41, 10).translate(GREEN.bin[0], 0.205, GREEN.bin[1]), BIN_GREEN);
+  g.put(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10).translate(GREEN.bin[0], 0.43, GREEN.bin[1]), IRON);
+  // (in from its ends: where the High Road bends, the shop beside it leans in at the back)
+  g.box(-w + 0.3, w - 0.3, 0, GREEN.backWall, -d + 0.06, -d + 0.2, BRICK);
+  g.box(-w + 0.28, w - 0.28, GREEN.backWall, GREEN.backWall + 0.05, -d + 0.04, -d + 0.22, COPING);
+  // (the tree)
+  const p = shopPoint(s, GREEN.tree[0], GREEN.tree[1]);
+  fruitTree(b, p, 0.3, low, false);
+}
+
+/** The roller shutters of the shops shut after dark (highroaddress.ts `LATE` stay open): one mesh, out of the ink
+ * (drawn, never inked: kit.ts FX), each shutter rolled up into its box by day and down over the shopfront at dusk by
+ * its shader (`aTop` its top: every vertex drawn up to it by day), its slats and frame painted in it */
+let shutterMat: THREE.MeshBasicMaterial | null = null;
+function shutters(): THREE.Mesh | null {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const tops: number[] = [];
+  const idx: number[] = [];
+  const v = new THREE.Vector3();
+  for (const d of SHOP_DRESS) {
+    if (d.late) continue;
+    const s = SHOPS.find((q) => q.id === d.id)!;
+    const M = frameOf(s);
+    const { s0, s1 } = spans(s, d);
+    const top = winTop();
+    const n = pos.length / 3;
+    for (const [x, y, u, t] of [[s0, 0, 0, 0], [s1, 0, 1, 0], [s1, top, 1, 1], [s0, top, 0, 1]]) {
+      v.set(x, y, 0.035).applyMatrix4(M);
+      pos.push(v.x, v.y, v.z);
+      uv.push(u, t);
+      tops.push(s.base + top);
+    }
+    idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aTop', new THREE.Float32BufferAttribute(tops, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  shutterMat ??= (() => {
+    const m = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uNight = nightU;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aTop;\nuniform float uNight;\nvarying float vShDepth;\nvarying vec2 vShUv;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float shRoll = smoothstep(0.3, 0.65, uNight);
+          transformed.y = aTop - (aTop - transformed.y) * shRoll;
+          vShDepth = aTop - transformed.y;
+          vShUv = uv;`
+        );
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vShDepth;\nvarying vec2 vShUv;')
+        .replace(
+          'vec4 diffuseColor = vec4( diffuse, opacity );',
+          `float shSlat = step(0.78, fract(vShDepth * 16.0));
+          float shEdge = clamp(step(vShUv.x, 0.012) + step(0.988, vShUv.x) + step(vShUv.y, 0.04), 0.0, 1.0);
+          vec3 shC = mix(vec3(0.40, 0.43, 0.50), vec3(0.20, 0.22, 0.27), shSlat);
+          shC = mix(shC, vec3(0.035, 0.035, 0.05), shEdge);
+          vec4 diffuseColor = vec4(shC * mix(1.0, 0.32, uNight), opacity);`
+        );
+    };
+    m.customProgramCacheKey = () => 'highroad-shutters';
+    return m;
+  })();
+  const mesh = new THREE.Mesh(g, shutterMat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.matrixAutoUpdate = false;
+  return fx(mesh);
+}
+const shopPoint = (s: Shop, x: number, v: number): Pt => [s.at[0] + s.face[1] * x + s.face[0] * v, s.at[1] - s.face[0] * x + s.face[1] * v];
