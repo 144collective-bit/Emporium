@@ -247,7 +247,8 @@ The top floors (Phase 14): skyfloors.ts (DOM-free). **The photo studio** is the 
 its tripod), `studioStand()` on the mark and `studioView()` the tripod's. **The dance club** is T24 (`CLUB_FLOOR`,
 `CLUB`: a lit dance floor of tiles that step their colours twice a second while you're on the floor, still under
 reduced motion; the DJ's booth between two speaker stacks along the glass behind it; a bar along the north glass with
-stools), `danceStand()` its middle. **The sky lounges** are main T25-31 and the twins' T17-22 (`LOUNGE_FLOORS`):
+stools), `danceStand()` its middle (Dance puts him there once the floors' chunk is in, but only if he's still where he
+asked: gone by then, a lift taken, he's left where he is; `walk.emoting` reads the dance begun). **The sky lounges** are main T25-31 and the twins' T17-22 (`LOUNGE_FLOORS`):
 armchairs (`CHAIR`) in pairs along the north and south glass and a row along the east, all facing out, a side table
 (`TABLE`) between each pair, a juice bar along the west glass (`juiceBar()`; the club's floor has one too,
 `JUICE_FLOORS`), a plant (`PLANT`) in each corner, a rug; each floor its own colours (`LOUNGE_LOOKS`, `loungeLook()`)

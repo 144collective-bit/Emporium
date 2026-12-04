@@ -3574,6 +3574,10 @@ export function createWalk(d: WalkDeps) {
     playEmote(id: string) {
       emote = { id, t: 0 };
     },
+    /** The emote under way, if any (for the headless checks: the club's dance begun) */
+    get emoting() {
+      return emote?.id ?? null;
+    },
     /** The motion capture and its animator module, once they're in (remote.ts: other players move on it too) */
     get motion() {
       return anim && mocapData && onFoot ? { anim, data: mocapData, onFoot } : null;
