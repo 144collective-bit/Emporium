@@ -276,6 +276,6 @@ city draws elsewhere on the same phone (`?bench`: downtown's street 369 / 1.00M,
 379 / 1.18M). Headless frame rates are software-drawn and say nothing; a real phone's `?bench` (its Copy results)
 is the measure. **Found and fixed at the go-live**: sat over a seat that's a solid (the theatre, the lounges) he sank
 a floor and stood up on it (`walk-mode.md`: his feet kept on the floor he sat on); F while an emote played did
-nothing, so Sit after the club's dance didn't sit him (F cuts it short now). **Left as it is**: walking up to a
-lounge armchair from the glass side, the view is pinned between him and the glass and the chair's back fills it
-till he sits (the chairs face out at the view; sat, the camera comes round to his front).
+nothing, so Sit after the club's dance didn't sit him (F cuts it short now). **After the review** (the owner's
+pick): stood at a lounge armchair's sitting spot facing it, the view was pinned against the glass, so close it hid
+him; it now eases round to the side with room (`walk-mode.md`, "Squeezed by a seat").

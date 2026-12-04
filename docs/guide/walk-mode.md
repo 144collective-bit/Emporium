@@ -38,6 +38,10 @@ keep it up to date when what it describes changes.
   2026-11: a tight over the shoulder, `WALK_ZOOM` in views.ts, `homeZoom()` in walk.ts; the mouse wheel sets
   it after), its shoulder offset eased on an upright screen so he stays in
   the middle (all of it armed, so the crosshair stays off his head).
+- **Squeezed by a seat** (the Emporium's theatre and lounges, `cxSeat()`): stood still where Sit is offered and the
+  view so close it hides him (`SEAT_SQUEEZE`, 0.6: a lounge armchair faces out with the glass a fifth of a tile behind
+  its sitting spot), the view eases round to the side with room (`SEAT_TURNS`, nearest first); a turn by hand
+  (`look()`: the mouse, a drag, the pad's right stick) leaves it alone for 0.8 s (`lookedAt`).
 - **The lens up close** (`lens.ts`, DOM-free, `tests/lens.test.ts`): the city's
   near plane is 0.5, and on foot the camera stops a third of a tile off a
   wall, so walls were cut away and you saw through them. Each frame on foot,
