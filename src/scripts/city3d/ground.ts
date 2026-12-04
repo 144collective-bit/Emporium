@@ -39,7 +39,7 @@ import { inTrenches } from './trenches';
 import { inSunridge } from './sunridge';
 import { inTown } from './outer';
 import { BUILT_UP } from './bounds';
-import { AIRBASE_RECT, VISITORS, fromFence, inAirbase } from './airbase';
+import { AIRBASE_RECT, EAST_SPAN, VISITORS, eastOfFence, fromFence, inAirbase } from './airbase';
 import { FOOTPATH, GOLF_RECT, PATH_HALF, golfShare } from './golflift';
 
 /** A mix of covers: each cover's share, the shares summing to 1 */
@@ -171,6 +171,23 @@ export const INFLUENCES: Influence[] = [
   // Northgate Air Base (airbase.ts): mown grass inside its fence, a little past it, and worn round the visitors' car park
   { id: 'airbase', cover: 'lawn', reach: 6, strength: 0.5, box: [AIRBASE_RECT[0] - 6, AIRBASE_RECT[1] - 6, AIRBASE_RECT[2] + 6, AIRBASE_RECT[3] + 6], dist: (x, z) => (inAirbase(x, z) ? 0 : fromFence(x, z)) },
   around('airbase-visitors', VISITORS, 'worn', 3, 0.5),
+  // (the polish, 2026-12-04: outside its new east side the mown strip gives way to a band of meadow that wanders
+  // nearer and further along the wall, so the wall's line isn't ruled on the bare land)
+  {
+    id: 'airbase-east',
+    cover: 'meadow',
+    reach: 26,
+    strength: 0.5,
+    box: [AIRBASE_RECT[2] - 20, AIRBASE_RECT[1], AIRBASE_RECT[2] + 36, AIRBASE_RECT[3]],
+    dist: (x, z) => {
+      const d = eastOfFence(x, z);
+      if (d < 0) return 99;
+      // (a band whose middle wanders 13 to 19 out from the wall, fading to nothing at the wall, 13 either side of
+      // its middle and toward the side's two ends)
+      const mid = 16 + 2 * Math.sin(z / 23) + Math.sin(z / 7.5);
+      return Math.abs(d - mid) * 2 + Math.max(0, 26 - Math.min(EAST_SPAN[0] - z, z - EAST_SPAN[1]));
+    },
+  },
   // The golf course (golflift.ts, docs/golf-plan.md Phase 2): its native grass between the holes, then its rough round
   // them (its fairways, greens, tees and sand are drawn over it: golf3d.ts)
   // (each by its share of the land round a point, blurred: its edge eases over a few tiles; its rough well clear of the

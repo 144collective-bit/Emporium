@@ -716,7 +716,8 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.click('[data-lift-to="13"]');
   await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
   await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
-  await t.go('w', 1.5, 'walked out across the floor');
+  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them)
+  await t.go('w', 0.6, 'walked out across the floor');
   await t.toward('s', 'Lift', 'back to the lift');
   await t.prompt('Lift');
   await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
@@ -774,6 +775,36 @@ await scene('floorgames', '23.8,24.4,0', async (t) => {
 // The west tower's pool hall and darts lounge (Phase 8): at an 8-ball table on its first floor, the break (aim, hold
 // the button, let go) and the balls rolling; then at a 501 board, a dart thrown; each closed back to the floor
 const extra = () => document.querySelector('[data-arcade-extra]')?.textContent ?? '';
+// Laser tag in the main tower's T5-7 (Phase 9): its card at the start's pad, a round started, the blaster fired (the
+// mouse's left), the round ended early from its strip, its card's score, back to walking
+const tagState = () => globalThis.__city?.tag()?.state ?? null;
+await scene('lasertag', '29.57,26.38,0.1232', async (t) => {
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: 29.57, z: 26.38, y: 11.65, yaw: 0.1232 }));
+  }
+  await t.prompt('Laser Tag');
+  await t.until('its card', () => !!document.querySelector('.ltag:not([hidden]) [data-ltag-ready]:not([hidden])'), null, 120000);
+  await t.step('its card');
+  await t.click('[data-ltag-start]');
+  await t.until('the round on', () => !!globalThis.__city?.tag()?.playing && !document.querySelector('.ltag-strip[hidden]'), null, 30000);
+  await t.step('the round on');
+  // (the first click may capture the mouse; then held, the blaster fires)
+  const box = await t.page.locator('canvas').first().boundingBox();
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  await t.page.mouse.click(cx, cy);
+  await t.page.mouse.move(cx, cy);
+  await t.page.mouse.down();
+  await t.until('the blaster fired', () => (globalThis.__city?.tag()?.state?.shots ?? 0) > 1, null, 60000);
+  await t.page.mouse.up();
+  await t.step(`the blaster fired (${JSON.stringify(await t.page.evaluate(tagState))})`);
+  await t.click('[data-ltag-quit]');
+  await t.until('the round over', () => !!document.querySelector('.ltag:not([hidden]) [data-ltag-over]:not([hidden])'), null, 30000);
+  await t.step(`the round over (${await t.page.evaluate(() => document.querySelector('[data-ltag-final]')?.textContent)})`);
+  await t.click('[data-ltag-done]');
+  await t.until('back to walking', () => !document.querySelector('.ltag:not([hidden])') && !document.querySelector('.city.is-tagging'), null, 30000);
+  await t.step('back in the arena');
+});
 await scene('pooldarts', '5.95,32.8,-1.5708', async (t) => {
   for (const k of [0, 1]) {
     if (k) await t.page.waitForTimeout(3000);
@@ -808,6 +839,154 @@ await scene('pooldarts', '5.95,32.8,-1.5708', async (t) => {
   await t.page.keyboard.press('Escape');
   await t.until('back at the oche', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
   await t.step('back in the darts lounge');
+});
+// The lanes, skill alley and the retro museum (Phase 10): a ball bowled on the main tower's T9 lanes (aim, hold the
+// button, let go) and the frame's count; Moon Hop played at its museum cabinet on the west tower's T9; a shot at Hoop
+// Shot's machine on its T7; each closed back to the floor
+const enterAt = async (t, at) => {
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate((a) => globalThis.__city?.walk.enter(a), at);
+  }
+};
+await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
+  await enterAt(t, { x: 25.845, z: 34.991, y: 18.05, yaw: -1.3136 });
+  await t.prompt('Ten-Pin');
+  await t.until('the lane', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step('the lane opened');
+  await t.click('[data-arcade-start]');
+  const before = await t.page.evaluate(extra);
+  await t.page.keyboard.down('Space');
+  await t.page.waitForTimeout(700);
+  await t.page.keyboard.up('Space');
+  await t.until('a ball bowled', (b) => (document.querySelector('[data-arcade-extra]')?.textContent ?? '') !== b, before, 120000);
+  await t.step(`a ball bowled (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back on the approach', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await enterAt(t, { x: 6.302, z: 32.217, y: 18.05, yaw: 2.7608 });
+  await t.prompt('Moon Hop');
+  await t.until('the museum cabinet', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]') && !document.querySelector('[data-arcade-plaque]')?.hasAttribute('hidden'), null, 120000);
+  await t.step('the museum cabinet and its plaque');
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('Space');
+  await t.page.waitForTimeout(1500);
+  await t.page.keyboard.up('Space');
+  await t.step(`hopping (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back in the museum', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await enterAt(t, { x: 5.054, z: 32.644, y: 14.85, yaw: -1.8564 });
+  await t.prompt('Hoop Shot');
+  await t.until('the machine', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('Space');
+  await t.page.waitForTimeout(600);
+  await t.page.keyboard.up('Space');
+  await t.page.waitForTimeout(1500);
+  await t.step(`a shot (${await t.page.evaluate(() => document.querySelector('[data-arcade-score]')?.textContent)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back in skill alley', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('back in skill alley');
+  // (mini golf on the main tower's T11, Phase 11: a putt with golf's three presses)
+  await enterAt(t, { x: 28.3604, z: 32.9426, y: 21.25, yaw: -1.2628 });
+  await t.prompt('Holo Links');
+  await t.until('the first tee', () => !!document.querySelector('.arcade.is-strip:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  for (const wait of [200, 650, 520]) {
+    await t.page.keyboard.press('Space');
+    await t.page.waitForTimeout(wait);
+  }
+  await t.until('a putt played', () => /Stroke 2|Hole 2/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.step(`a putt (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back by the tee', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  // (the drone race out of the main tower's hangar on T17, Phase 12: straight out of the doors through the first ring)
+  await enterAt(t, { x: 29.1004, z: 25.8496, y: 30.85, yaw: 0.8145 });
+  await t.prompt('Ring Run');
+  await t.until('the pad', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('KeyW');
+  await t.until('out through the first ring', () => /Ring 2/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.page.keyboard.up('KeyW');
+  await t.step(`out of the doors (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back at the pad', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  // (the free-run on T20, Phase 12: a run started, down into the drop and put back at the start's gate)
+  await enterAt(t, { x: 34.0745, z: 30.7489, y: 35.65, yaw: -2.5564 });
+  await t.prompt('Sky Dash');
+  await t.until('the ready card', () => !!document.querySelector('[data-run-ready]:not([hidden]) [data-run-start]'), null, 120000);
+  await t.click('[data-run-start]');
+  await t.until('the run on', () => /^Check 1 of 8/.test(document.querySelector('[data-run-hud]')?.textContent ?? ''), null, 60000);
+  await t.step(`the run on (${await t.page.evaluate(() => document.querySelector('[data-run-hud]')?.textContent)})`);
+  await t.page.waitForTimeout(1500);
+  await t.page.evaluate(() => globalThis.__city.walk.placeAt({ x: 32.7337, z: 34.1566, y: 35.65, yaw: 2.156 }));
+  await t.until('a fall into the drop', () => (globalThis.__city.run()?.state?.falls ?? 0) >= 1, null, 60000);
+  await t.until('put back at the start', () => Math.hypot(globalThis.__city.walk.position.x - 35.6513, globalThis.__city.walk.position.z - 32.2233) < 0.3, null, 30000);
+  await t.step('down into the drop and back at the start');
+  await t.click('[data-run-quit]');
+  await t.until('the result card', () => !!document.querySelector('[data-run-over]:not([hidden])'), null, 30000);
+  await t.click('[data-run-done]');
+  await t.until('the card closed', () => !document.querySelector('.ltag:not([hidden])'), null, 30000);
+  // (a sim rig on the east tower's T1, Phase 13: the lights, away on the gas, the clock running; sat in the rig after)
+  await enterAt(t, { x: 51.95, z: 32.79, y: 5.25, yaw: -3.1416 });
+  await t.prompt('Sim Rig');
+  await t.until('the rig\'s card', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-ready]:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowUp');
+  await t.until('away from the lights', () => /^Lap 1 of 2 · 0:0[1-9]/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 180000);
+  await t.page.keyboard.up('ArrowUp');
+  await t.step(`racing (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('sat in the rig', () => !document.querySelector('.arcade:not([hidden])') && /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in the rig');
+  // (the hologram theatre on the east tower's T5, Phase 13: Sit on a seat in front of the stage)
+  await t.page.keyboard.press('s');
+  await enterAt(t, { x: 52.251, z: 27.314, y: 11.65, yaw: 1.9738 });
+  await t.prompt('Sit');
+  await t.until('sat in the theatre', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in the theatre');
+  // (stood up again on the theatre's own floor, not dropped to one below: the key held till he's up, as a push while
+  // he's still sitting down does nothing; on a slow machine the sit outlasts a short press)
+  await t.page.keyboard.down('s');
+  await t.until('stood up in the theatre', () => !/Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '') && globalThis.__city.walk.position.y > 11.3, null, 30000);
+  await t.page.keyboard.up('s');
+  await t.step(`stood up on the theatre's floor (${(await t.page.evaluate(() => globalThis.__city.walk.position.y)).toFixed(2)})`);
+  // (a VR booth on the east tower's T13: Far Worlds started, looked round, closed)
+  await enterAt(t, { x: 49.8001, z: 31.7581, y: 24.45, yaw: 2.5704 });
+  await t.prompt('Far Worlds');
+  await t.until('the booth\'s card', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-ready]:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowRight');
+  await t.until('looking round', () => /^Found 0 of 6 · \d+s/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.page.keyboard.up('ArrowRight');
+  await t.step(`in the headset (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('out of the booth', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('out of the booth');
+  // (the photo studio on the main tower's T23, Phase 14: on the mark, a pose, the shot snapped and framed as a comic
+  // page, closed)
+  await enterAt(t, { x: 33.0406, z: 33.6285, y: 40.45, yaw: 0.6776 });
+  await t.prompt('Photo studio');
+  await t.until('the studio\'s card', () => !!document.querySelector('.photo:not([hidden]) [data-photo-snap]'), null, 60000);
+  await t.click('[data-photo-pose="cheer"]');
+  await t.click('[data-photo-snap]');
+  await t.until('the photo', () => !!document.querySelector('.photo:not([hidden]) [data-photo-done]:not([hidden]) img[src^="blob:"]'), null, 60000);
+  await t.step(`the photo (${await t.page.evaluate(() => { const i = document.querySelector('[data-photo-img]'); return `${i.naturalWidth}x${i.naturalHeight}`; })})`);
+  await t.click('[data-photo-close]');
+  await t.until('the studio closed', () => !document.querySelector('.photo:not([hidden])'), null, 30000);
+  // (the dance club on T24: Dance on its floor)
+  await enterAt(t, { x: 32.4398, z: 32.6978, y: 42.05, yaw: -2.4332 });
+  await t.prompt('Dance');
+  await t.step('dancing in the club');
+  // (a sky lounge on T27: Sit in an armchair facing out at the view)
+  await enterAt(t, { x: 22.4881, z: 28.8342, y: 46.85, yaw: 3.9424 });
+  await t.prompt('Sit');
+  await t.until('sat in the lounge', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in a lounge chair');
+  // (and up again on the lounge's own floor: sat over the chair's solid, he used to sink a floor)
+  await t.page.keyboard.down('s');
+  await t.until('stood up in the lounge', () => !/Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '') && globalThis.__city.walk.position.y > 46.5, null, 30000);
+  await t.page.keyboard.up('s');
+  await t.step(`stood up on the lounge's floor (${(await t.page.evaluate(() => globalThis.__city.walk.position.y)).toFixed(2)})`);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

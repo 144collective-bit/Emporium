@@ -7,7 +7,10 @@
  * (arcadehall.ts); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
-import { TABLE_SPOTS, standAt } from './poolhall';
+import { SKY_SPOTS } from './skyfloors';
+import { GAME_SPOTS } from './gamefloors';
+import { TAG_START, tagStart } from './lasertag';
+import { FREE_FLOORS, freeFeet, freeStart } from './freerun';
 import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
@@ -113,10 +116,17 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
         ? PLAY_CABINETS.map((c) => ({ id: `arcade:${c.id}`, x: c.stand.x, z: c.stand.z, label: cabinet(c.id).name }))
         : f.id === 'main:p2'
           ? FLOOR_STANDS.map((c) => ({ id: `arcade:${c.id}`, x: c.x, z: c.z, label: cabinet(c.id).name }))
-          : // (the west tower's pool tables and darts boards, Phase 8: poolhall.ts; the spot's index after the @)
-            f.tower === 'west' && f.index !== null
-            ? TABLE_SPOTS.flatMap((t, k) => (t.floor === f.index ? [{ id: `arcade:${t.game}@${k}`, ...xz(standAt(t)), label: cabinet(t.game).name }] : []))
-            : [];
+          : [
+              // (the towers' tables, boards, lanes, machines and cabinets, Phases 8 and 10: gamefloors.ts; the spot's
+              // index after the @)
+              ...GAME_SPOTS.flatMap((t, k) => (t.tower === f.tower && t.floor === f.index ? [{ id: `arcade:${t.game}@${k}`, ...xz(t.stand), label: cabinet(t.game).name }] : [])),
+              // (the laser tag arena's start, on the main tower's T5, Phase 9: lasertag.ts)
+              ...(f.tower === 'main' && f.index === TAG_START.floor ? [{ id: 'lasertag', ...xz(tagStart()), label: cabinet('tag').name }] : []),
+              // (the free-run's start, on the main tower's T20, Phase 12: freerun.ts)
+              ...(f.tower === 'main' && f.index === FREE_FLOORS[0] ? [{ id: 'freerun', ...xz(freeStart()), label: cabinet('run').name }] : []),
+              // (the top floors' studio, dance floor, juice bars and photo booth, Phase 14: skyfloors.ts)
+              ...SKY_SPOTS.filter((s) => s.tower === f.tower && s.floor === f.index).map((s) => ({ id: s.id, ...xz(s.stand), label: s.label })),
+            ];
     return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }
@@ -179,6 +189,30 @@ function edgeBoxes(cx: number, cz: number, th: number, H: number, y0: number, y1
   }
   return out;
 }
+/**
+ * The free-run's glass panes on a floor of the main tower (freerun.ts) as the camera's boxes, floor to ceiling, in
+ * pieces along each: the camera stays on the band behind him, never out past a pane's end looking back through it
+ */
+function paneBoxes(t: Tower, i: number, y0: number, y1: number): CamBox[] {
+  const out: CamBox[] = [];
+  if (t.id !== 'main' || !FREE_FLOORS.includes(i)) return out;
+  const th = towerTurn(t, i);
+  for (const p of freeFeet('pane').filter((q) => q.floor === i)) {
+    const [x0, z0, x1, z1] = p.b;
+    const alongX = x1 - x0 >= z1 - z0;
+    const len = alongX ? x1 - x0 : z1 - z0;
+    const n = Math.max(1, Math.ceil(len / 0.6));
+    for (let j = 0; j < n; j++) {
+      const [a0, a1] = [j / n, (j + 1) / n];
+      const r = alongX ? [x0 + (x1 - x0) * a0, z0, x0 + (x1 - x0) * a1, z1] : [x0, z0 + (z1 - z0) * a0, x1, z0 + (z1 - z0) * a1];
+      const c = [toWorld(t.cx, t.cz, th, r[0], r[1]), toWorld(t.cx, t.cz, th, r[2], r[1]), toWorld(t.cx, t.cz, th, r[0], r[3]), toWorld(t.cx, t.cz, th, r[2], r[3])];
+      const xs = c.map((q) => q[0]);
+      const zs = c.map((q) => q[1]);
+      out.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), y1, y0]);
+    }
+  }
+  return out;
+}
 const camCache = new Map<string, CamBox[]>();
 const near: CamBox[] = [];
 /**
@@ -198,7 +232,7 @@ export function cameraAt(x: number, z: number, y: number): CamBox[] {
     const H = t.half;
     const top = f.index! + 1 < t.floors ? towerY(t, f.index! + 1) : roofY(t);
     const reach = H * Math.SQRT2;
-    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12]];
+    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top)];
     camCache.set(f.id, boxes);
   }
   return boxes;

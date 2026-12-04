@@ -107,6 +107,10 @@ chunk's). For the owner's look: the phone tier and night.
   the fences' posts worked out from the fences as the village loads), as the council rows are: laying them had grown to
   most of a second.
 
-## Left over
+## The phone tier and night (shot, 2026-12-03)
 
-- The phone tier and night not yet shot.
+From the air, low over the bungalows and behind the terraces, on the phone tier by day and night and on the desktop
+at night: `docs/village-shots/phone-*.webp` and `night-*.webp` (full size in `shots/village-phone-night`, not kept in
+git). On the phone the fences and walls stand as their panels (the posts, rails and coping near and not on phones),
+the gardens, alleys and front walls read as on the desktop; at night the windows and the lamps light the village and
+nothing washes out. Nothing left over.

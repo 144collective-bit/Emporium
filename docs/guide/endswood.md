@@ -292,7 +292,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   by the front door (home.ts `BOLLARDS`, `PLANTERS`, in `HOME_SOLIDS`).
   Phase 2 (the ground floor refit) is built: the lounge, kitchen island and hall in `FURNITURE`, the open stairs, and
   the trophy wall (`hometrophies.ts`: `trophies()` from the save, the `SHELF` feed set by tycoon-boot.ts; drawn on the
-  main thread by home3d.ts `trophyWall()`, added by south3d.ts).
+  main thread by home3d.ts `trophyWall()`, added by south3d.ts). The bottom shelf ends with the Emporium's laser tag
+  badge (`BADGE_TIERS`: bronze, silver, gold by the best round, its empty stand till the first tier).
   Phase 3 (the upstairs) is built: the house's floors by height (home.ts `homeLevel()`, `UP_Y`, `UP_CEIL`;
   `homeWall(x, z, r, y)`, `homeFloorY()` for groundheight.ts's `home` layer, `homeCamera(y)` for walk.ts), `UPSTAIRS`
   (the landing, bedroom and office), the stairs re-routed room ↔ landing ↔ terrace (`HOME_PORTALS`, each with its

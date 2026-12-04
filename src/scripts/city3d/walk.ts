@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxWall } from './complexplan';
+import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -127,7 +127,7 @@ import type { PartnerId } from './fight-moves';
 import type { FightStart } from './fight-types';
 import type { Hub } from './hub';
 import type { GameDeps } from './ui';
-import { vehFace, type Mode, type Vehicle as NetVehicle } from '../net/protocol';
+import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
 import { layoutControls } from './controls';
@@ -298,6 +298,17 @@ const AUTO_ADS_HOLD = 0.35;
 /* ---------- Walk mode ---------- */
 
 /** A ride (taxi.ts, the metro): each frame it moves on and says where Degen is (in it); `end` when walk mode stops mid-ride */
+/**
+ * A game played on foot in walk mode (laser tag, docs/emporium-plan.md Phase 9: lasertag-ui.ts): while it's on, the
+ * fire button is its (the mouse's left, RT, the touch Fire), the gun stays holstered and the fists down, his arm's out
+ * holding `held` (on his chest, as a gun is), and `frame()` runs once the camera's placed each frame
+ */
+export interface FootPlay {
+  trigger(on: boolean, touch: boolean): void;
+  frame(dt: number): void;
+  held: THREE.Object3D;
+}
+
 export interface Ride {
   /** Which ride (the toast names its first person: views.ts `RIDE_FIRST`) */
   kind: RideKind;
@@ -636,6 +647,10 @@ export function createWalk(d: WalkDeps) {
         const sy = groundAt(hs.s.x, hs.s.z, pos.y);
         return hs.s.stand ? chairMark(hs.s, hs.s.stand, sy) : seatMark(hs.s, sy);
       }
+      // (a seat in the Emporium's theatre or a sky lounge, theatre.ts, skyfloors.ts: on the floor he stands on, as a
+      // seat at home; under the seat itself is its solid, so the ground there would be the floor below)
+      const ts = cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench);
+      if (ts) return seatMark(ts, groundAt(pos.x, pos.z, pos.y));
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }
@@ -745,8 +760,10 @@ export function createWalk(d: WalkDeps) {
         d.openPlace(n.id.slice(6));
       } else openSpot(n.id as SpotId);
     };
-    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands)
-    const mk = !drive.active && !over && !slide && !emote && !carrying ? markFor(n) : null;
+    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands; an emote
+    // under way is cut short for it, or Sit after the club's dance did nothing till the dance was over)
+    emote = null;
+    const mk = !drive.active && !over && !slide && !carrying ? markFor(n) : null;
     if (mk === 'quick') {
       // (the city fades out and in round the swap, as fast travel's does)
       root.classList.add('is-fading');
@@ -808,8 +825,10 @@ export function createWalk(d: WalkDeps) {
     // Inside Starlight Mall (mallinside.ts): the upper floor's edges and what stands on your floor; in the Skywalk's
     // pavilion at street level, its escalators' sides; in Palm Court (courtinside.ts), its upper floor's edges
     if (mallWall(x, z, y, RADIUS) || linkWall(x, z, y, RADIUS) || courtWall(x, z, y, RADIUS)) return true;
-    // Inside the Emporium complex (complexinside.ts): the edges of the floor you're on, its openings, cores and rails
-    if (cxWall(x, z, y, RADIUS)) return true;
+    // Inside the Emporium complex (complexinside.ts): the edges of the floor you're on, its openings, cores and rails;
+    // the free-run's ledges and bars (but for a bar on the way over it: `tryOver()`), and its beams unless he's down
+    if (cxWall(x, z, y, RADIUS, !!skip)) return true;
+    if (!crouched && !slide && cxDuck(x, z, y, RADIUS)) return true;
     // (the river is a wall at its edges, wherever they curve (river.ts), but at the bridges, on The Trenches' boardwalk and pier and on Uptown's esplanade: their railings are the decks' edges)
     if (inWater(x, z, -0.3) && !onBridge(x, z) && !onDeck(x, z, RADIUS) && !onEsplanade(x, z, RADIUS)) return true;
     // ...and the swing bridge's barriers while they're down (swingbridge.ts)
@@ -1030,7 +1049,7 @@ export function createWalk(d: WalkDeps) {
   let tiredAt = -1e9;
   let fistsShown = false;
   /** His hands are empty and he's on his feet with nothing else on: the fists are his */
-  const fistsReady = () => !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
+  const fistsReady = () => !play && !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
 
   /* ---------- The control card (docs/views-plan.md Phase 4): the mode's keys for the input in use ---------- */
   const cardEl = root.querySelector<HTMLElement>('[data-ctrlcard]');
@@ -1050,6 +1069,7 @@ export function createWalk(d: WalkDeps) {
     if (boating()) return 'boat';
     if (fly.active) return 'plane';
     if (drive.active) return drive.vehicle?.kind === 'bike' ? 'bike' : 'car';
+    if (play) return 'tag';
     if (combat.armed) return 'armed';
     // (by what's in his hands, not whether the fists' chunk is in yet: empty hands are the fists)
     return carrying || (hotbar && !hotbar.handsEmpty) ? 'foot' : 'fists';
@@ -1680,6 +1700,14 @@ export function createWalk(d: WalkDeps) {
   const shownAt = new THREE.Vector3();
   let viewShifted = false;
   hero.torso.add(combat.gun);
+  /** A game played on foot, when one's on (`play()`) */
+  let play: FootPlay | null = null;
+  /** The fire button as the touch controls and the pad press it: the game on foot's while it's on, else the gun's */
+  const fire = {
+    trigger: (on: boolean, touch?: boolean) => (play ? play.trigger(on, !!touch) : combat.trigger(on, touch)),
+    reload: () => void (play ? undefined : combat.reload()),
+    toggleHolster: () => void (play ? undefined : combat.toggleHolster()),
+  };
   let aimAmt = 0;
   let armAmt = 0;
   let recoil = 0;
@@ -1884,7 +1912,7 @@ export function createWalk(d: WalkDeps) {
     fightUI,
     fly,
     drive,
-    combat,
+    combat: fire,
     fightBtns,
     moments,
     fighting,
@@ -1939,7 +1967,7 @@ export function createWalk(d: WalkDeps) {
     root.classList.toggle('is-looking', locked());
     if (!locked()) {
       unlockedAt = performance.now();
-      if (mouseL) combat.trigger(false);
+      if (mouseL) fire.trigger(false);
       mouseL = false;
     }
   });
@@ -1959,6 +1987,15 @@ export function createWalk(d: WalkDeps) {
   canvas.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true);
   canvas.addEventListener('mousedown', (e) => {
     if (!active || lastPointer !== 'mouse' || fighting()) return;
+    // (a game on foot: its fire on the left button, once the mouse is captured)
+    if (play) {
+      if (e.button === 0 && (locked() || noLock)) {
+        mouseL = true;
+        play.trigger(true, false);
+      }
+      d.touched();
+      return;
+    }
     // Empty hands: the right button held lifts the guard (the owner's call, 2026-11), and a click punches with it
     // up (once the mouse is captured; brawl-sim.ts throws nothing without the guard)
     if (fistsReady()) {
@@ -1983,7 +2020,7 @@ export function createWalk(d: WalkDeps) {
     if (e.button === 2 && mouseR) aim = mouseR = false;
     if (e.button === 0 && mouseL) {
       mouseL = false;
-      combat.trigger(false);
+      fire.trigger(false);
     }
   });
 
@@ -2074,7 +2111,7 @@ export function createWalk(d: WalkDeps) {
       aim = v;
     },
     drive,
-    combat,
+    combat: fire,
     hm,
     tryJump,
     setSprintLock,
@@ -2213,7 +2250,7 @@ export function createWalk(d: WalkDeps) {
     const g0 = groundAt(pos.x, pos.z, pos.y + 0.3);
     const ahead = SOLID_GRID.near(pos.x + Math.sin(dir) * 1.1, pos.z + Math.cos(dir) * 1.1, 1.5, []);
     if (!onFoot) return null;
-    const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS);
+    const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS) ?? overCx(dir, g0);
     if (!o) return null;
     const g1 = groundAt(o.x1, o.z1, g0 + 0.3);
     if (Math.abs(g1 - g0) > onFoot.OVER.drop || blocked(o.x1, o.z1, g1)) return null;
@@ -2222,6 +2259,23 @@ export function createWalk(d: WalkDeps) {
       if (blocked(at.x, at.z, at.y, (b) => onFoot!.isLow(b) && b[4] <= o.top + 0.02)) return null;
     }
     return { o, t: 0, g0, g1, v: speedNow };
+  }
+
+  /**
+   * The free-run's bars on a tower's turned floor (complexinside.ts `cxLows()`, docs/emporium-plan.md Phase 12): looked
+   * for on the plate, square to it, as vault.ts does outside, and the way over brought back into the world
+   */
+  function overCx(dir: number, g0: number) {
+    const lows = onFoot ? cxLows(pos.x, pos.z, pos.y) : null;
+    if (!lows || !onFoot) return null;
+    const [lx, lz] = cxLocal(lows.cx, lows.cz, lows.th, pos.x, pos.z);
+    const [ox, oz] = cxLocal(0, 0, lows.th, 0, 0);
+    const [dx, dz] = cxLocal(0, 0, lows.th, Math.sin(dir), Math.cos(dir));
+    const o = onFoot.overAhead(lx, lz, Math.atan2(dx - ox, dz - oz), g0, lows.boxes, RADIUS, () => true);
+    if (!o) return null;
+    const [x0, z0] = cxWorld(lows.cx, lows.cz, lows.th, o.x0, o.z0);
+    const [x1, z1] = cxWorld(lows.cx, lows.cz, lows.th, o.x1, o.z1);
+    return { ...o, dir, x0, z0, x1, z1 };
   }
 
   const headAt = new THREE.Vector3();
@@ -2785,6 +2839,9 @@ export function createWalk(d: WalkDeps) {
 
     face = ms.face;
     // Seated (moments.ts): the root on the seat, down to it
+    // (his feet kept on the floor he sat down on, `seatFloor`: over a seat that's a solid, the Emporium's theatre and
+    // lounges, the ground under it reads as the floor below, and he'd sink a floor sitting there and stand up on it)
+    let seatFloor: number | null = null;
     {
       const rs = moments.root();
       if (rs) {
@@ -2792,7 +2849,8 @@ export function createWalk(d: WalkDeps) {
         pos.z = rs.z;
         vel.set(0, 0);
         ms.vx = ms.vz = 0;
-        momentDy = rs.y - pos.y;
+        if (moments.mark?.kind === 'bench') seatFloor = moments.mark.y;
+        momentDy = rs.y - (seatFloor ?? pos.y);
       } else momentDy = 0;
     }
 
@@ -2822,8 +2880,15 @@ export function createWalk(d: WalkDeps) {
     else {
       vy -= (GRAVITY + (!jumpHeld && vy > 0 ? CUT_JUMP : 0)) * dt;
       pos.y += vy * dt;
+      // (the free-run's ceiling: his head stops under the floor above's slab, complexinside.ts `cxCeil()` the highest
+      // his feet go there)
+      const top = vy > 0 ? cxCeil(pos.x, pos.z, pos.y) : null;
+      if (top !== null && pos.y > top) {
+        pos.y = top;
+        vy = 0;
+      }
     }
-    const ground = groundAt(pos.x, pos.z, pos.y + 0.3);
+    const ground = seatFloor ?? groundAt(pos.x, pos.z, pos.y + 0.3);
     const fall = vy;
     const wasGrounded = grounded;
     // Down a slope (Crestmont's hills) he keeps his feet rather than stepping off into the air at every stride
@@ -2936,7 +3001,7 @@ export function createWalk(d: WalkDeps) {
     hotbar?.update();
     // Both hands on the gun (after walking and jumping have posed the arms)
     const gunInHand = combat.geared && combat.poseGun(P, { aim: aimAmt, pitch, recoil, run: runAmt, dt });
-    if (!gunInHand && aim && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
+    if (!gunInHand && (aim || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
     // The head follows the camera: turns towards where you look, tilts up and down
     const lookYaw = THREE.MathUtils.clamp(wrap(lookFace - face), -0.9, 0.9);
     headYaw += ((speed < 0.25 || aim ? lookYaw : 0) - headYaw) * damp(8, dt);
@@ -3057,7 +3122,7 @@ export function createWalk(d: WalkDeps) {
 
     // Camera: over the shoulder, pulled in when something's in the way
     // Armed, he steps further left of the crosshair so it never sits on his head
-    armAmt += ((combat.armed ? 1 : 0) - armAmt) * damp(6, dt);
+    armAmt += ((combat.armed || play ? 1 : 0) - armAmt) * damp(6, dt);
     // (less of it on an upright screen, whose narrow view would put him at its edge; armed, all of it, so the
     // crosshair stays off his head)
     let shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
@@ -3187,6 +3252,12 @@ export function createWalk(d: WalkDeps) {
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
     combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air });
+    // (a game on foot: the gun kept holstered, then its frame, the camera placed)
+    if (play) {
+      if (combat.armed) combat.toggleHolster();
+      play.held.visible = !firstPerson;
+      play.frame(dt);
+    }
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
     fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
@@ -3299,7 +3370,7 @@ export function createWalk(d: WalkDeps) {
       // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
       const hs = nearestHomeSeat();
       if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
-      else if (!best && nearestBench()) best = { id: 'bench', label: 'Sit' };
+      else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench))) best = { id: 'bench', label: 'Sit' };
     }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
@@ -3401,7 +3472,7 @@ export function createWalk(d: WalkDeps) {
       return !!best && drive.bring(best.x, best.z, best.yaw);
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
-    placeAt(at: { x: number; z: number; yaw: number; y?: number }) {
+    placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
       if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
@@ -3420,6 +3491,8 @@ export function createWalk(d: WalkDeps) {
       keys.clear();
       near = null;
       prompt.hidden = true;
+      // (`seat`: sat down on it now, as at his desk at home, standing up beside it where he was put: the sims' rigs)
+      if (at.seat) moments.sit(chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y));
       d.touched();
       return true;
     },
@@ -3494,7 +3567,7 @@ export function createWalk(d: WalkDeps) {
       if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
       const y = fly.active ? fly.state.y : boating() ? WATER_Y : karts.active ? (karts.sim?.player.y ?? pos.y) : pos.y;
       netPos.set(pos.x, y, pos.z);
-      return { pos: netPos, face: vehFace(v.yaw), pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
+      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
     },
     /** What he's in, for everyone else to draw: your car, bike or kart, your aircraft or the hire boat (null on foot or riding) */
     netVehicle(): NetVehicle | null {
@@ -3537,6 +3610,7 @@ export function createWalk(d: WalkDeps) {
       crouched = false;
       slide = null;
       over = null;
+      emote = null;
       moments.cancel();
       dropCrate();
       momentAmt = momentDy = 0;
@@ -3665,6 +3739,22 @@ export function createWalk(d: WalkDeps) {
      * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
     frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null, hero = false) {
       cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero } : null;
+    },
+    /** A game on foot on (laser tag: lasertag-ui.ts) or off (null) */
+    play(p: FootPlay | null) {
+      if (play) {
+        play.trigger(false, false);
+        hero.torso.remove(play.held);
+      }
+      play = p;
+      root.classList.toggle('is-tagging', !!p);
+      if (p) {
+        if (combat.armed) combat.toggleHolster();
+        combat.trigger(false);
+        combat.trigger(false, true);
+        mouseL = false;
+        hero.torso.add(p.held);
+      }
     },
     releaseMouse() {
       if (locked()) {

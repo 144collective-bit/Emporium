@@ -44,7 +44,7 @@ import { EAST_X as COURT_EAST, NORTH as COURT_NORTH, SOUTH as COURT_SOUTH, WEST_
 import { TERRAIN_RECT, heightAt } from './terrain';
 import { EXITS } from './viaduct';
 import { exitBadge } from './viadress';
-import { AVENUE, AVENUE_HALF, FENCE, GATES, VISITORS, VISITOR_CENTRE, guardhouseOf } from './airbase';
+import { AVENUE, AVENUE_HALF, FENCE, GATES, GATE_DRIVE, ROAD_HALF, SERVICE_ROAD, VISITORS, VISITOR_CENTRE, WALL_ROAD, guardhouseOf } from './airbase';
 
 export interface WorldMapDeps {
   /** Where you are and which way you face (walking), else where the camera looks */
@@ -277,14 +277,20 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     ctx.strokeStyle = C.tower;
     ctx.lineWidth = 1;
     ctx.stroke();
-    // (Northgate Air Base, airbase.ts: its wall round the north (a heavier line than a fence's, Phase 6), the parade
-    // avenue, the visitors' car park and centre, the gates' guardhouses)
+    // (Northgate Air Base, airbase.ts: its wall round the north-west (a heavier line than a fence's, Phase 6), its
+    // avenue, the visitors' car park and centre, the gate's drive and guardhouse)
     rect(VISITORS, C.slab);
+    rect(GATE_DRIVE, C.road);
     for (const r of [VISITOR_CENTRE, ...GATES.map(guardhouseOf)]) rect(r, C.tower);
     poly(AVENUE);
     ctx.strokeStyle = C.road;
     ctx.lineWidth = Math.max(1, AVENUE_HALF * 2 * view.s);
     ctx.stroke();
+    for (const road of [WALL_ROAD, SERVICE_ROAD]) {
+      poly(road);
+      ctx.lineWidth = Math.max(1, ROAD_HALF * 2 * view.s);
+      ctx.stroke();
+    }
     poly(FENCE);
     ctx.closePath();
     ctx.strokeStyle = C.tower;

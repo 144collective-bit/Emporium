@@ -442,12 +442,237 @@ site plan) and `section.webp` (the three towers in section).
      `tests/poolhall.test.ts`, `tests/arcade.test.ts`, `tests/halloffame.test.ts`; the smoke test's `pooldarts` scene.
      Shots: `docs/emporium-shots/phase-8.webp`.
 9. **Laser tag.**
+   - The owner's answers (2026-12-03): **three linked levels** on the main tower's T5-7 (each floor a level of cover
+     and neon walls, ramps and openings between them, so you shoot up and down; the floors kept); played **on foot in
+     walk mode** with a laser blaster that aims and fires as target practice's guns do; the drones **dodge and hide**
+     (they glow, dodge when aimed at, duck behind cover; each tag scores, the faster more; a round against the clock;
+     nothing attacks you); **the full tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and
+     a trophy case in the hall of fame, the laser tag badge on his wall at home.
+   - Built, signed off and live (2026-12-03): **the arena** on T5, T6 and T7 of the main tower, each
+     level's cover on its own floor's plate (turned with it): low walls with a thin neon line along the top to shoot over, tall
+     dark panels with a neon stripe to hide behind (cyan on T5, magenta on T6, gold on T7), the middle kept clear for
+     the core, the lift doors and the stairs. **The openings:** two railed shafts cut through T6's floor and two
+     through T7's at opposite corners (`CX_VOIDS`), glass round each with a neon line at its foot, so you see and shoot
+     up and down between the levels; you climb by the stairs (no ramps). **The round:** the prompt by T5's lift,
+     its card (start, the day's challenge if it's laser tag's), then you're on the pad on foot, the blaster out in his
+     hand: aim with the camera, the button fires a beam along the sight (one shot each 0.22 s; cover, the slabs and the
+     core stop it). Six drones at once over the three levels, flying a web of points and up and down the shafts: a
+     drifter, a darter and an ace (from 20 s in), quicker ones worth more; aimed at they may dodge aside, seen too long
+     they hide where you can't see them, then come out again; a tagged one bursts and is back a moment later out of
+     sight. Tags close together build a combo. Sixty seconds, a strip at the top with the score, the time and the
+     tags, its × to stop; leaving the floors ends the round. Nothing shoots back, no health. **The full tie-in:** in
+     the arcade card's XP and plays (`ARCADE_IDS`), the daily challenge's turn of games (now twelve), a board and a
+     trophy case in the hall of fame (twelve each; the sheet 4 by 4), and **the badge** on his trophy wall at home, at
+     the bottom shelf's end, in bronze, silver or gold by the best round (`BADGE_TIERS`: 2500, 4000, 5500, arcade.ts
+     `TIERS.tag`). The keys card has a "Laser tag" mode. Rules and layout lasertag.ts (DOM-free, seeded: the cover,
+     the shafts, the shots and sight lines, the drones' web, dodging and hiding, the round), the arena drawn by
+     lasertag3d.ts in the inside's chunk, the round lasertag-ui.ts (its own lazy chunk: the cards, the strip, the
+     drones instanced, the beams, the blaster), walk mode's `play()` hook (the fire button, the crosshair, the arms
+     up). Tests `tests/lasertag.test.ts` (a bot moving round the arena averages over 4000 against under 400 firing
+     wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
+     `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge) and `phase-9-round.webp` (a round: the beams, the drones).
 10. **The lanes, skill alley and the retro museum.**
+   - The owner's answers (2026-12-03): **the lanes** (main T9-10) played **behind the ball** as pool is (step up,
+     F, the camera behind the ball; ←/→ line up, hold for power, spin on release), ten frames against the house's
+     bowler on the next lane; **skill alley** (west T7, T13-15) **all four**: hoops (baskets against the clock, the
+     hoop sliding later), rolling lanes (balls up a ramp into scoring rings), the reaction wall (lights to hit before
+     they fade) and the strength tester (a timed swing on a moving meter, the puck up to the bell); **the retro
+     museum** (west T9-12) **six new retro games** in a chunky 8-bit look and sound on period cabinets, each with a
+     plaque of made-up history (all original, never a copy of a real classic); **all of it, then one sign-off**, with
+     the full tie-in (XP, the daily turn, the hall of fame, a trophy), started once Phase 9 is live.
+   - **Built** (2026-12-03, live under the owner's call to put Phases 10-15 live as each passes every check). **The
+     lanes** on the main tower's T9-10: two pairs a floor along the plate, north and south of the core, yours the
+     inner lane and the house's bowler's the outer; maple beds raised on the floor, gutters, the approach behind a
+     neon foul line, the arrows, the kickbacks, the pit and a hood lit along its front, the ball return and a bench.
+     Step up to the approach, F: the camera behind the ball; ←/→ line up, the button held fills the power (rising
+     and falling) while ←/→ set the spin you let go with (↑/↓ too); a dotted line down the lane shows the hook the
+     ball will take. The ball skids on the oil, hooks past it, and knocks the pins as circles (off each other and the
+     kickbacks); ten frames scored as bowling is, the tenth's extra balls, the house bowling on its lane as you do
+     (its line planned for the pocket, off by a seeded error: it averages about 125). The camera follows the ball
+     and stays on the pins as they fall. **Skill alley** on the west tower: Hoop Shot on T7 (a netted ramp to the
+     hoop; baskets against the clock, three-pointers in the last seconds, the hoop sliding from 20 s), Ring Roll on
+     T13 (an alley up to the rings; nine balls, rings and corner pockets), Flash Wall on T14 (a wall of lights; hit
+     each before it fades), Bell Ringer on T15 (the tower and its bell; five timed swings on a moving meter), two
+     machines a floor, each full screen as a cabinet is. **The retro museum** on the west tower's T9-12: six new
+     games in a chunky 8-bit look with square-wave chip sounds, on squarer, older cabinets with their colours down
+     their sides and a still of the game on the screen, two a floor on T9-11 and all six on T12; each has a brass
+     plaque on a post and its made-up history on the game's card: **Moon Hop** (set a hopper down on the pads, the
+     fuel shrinking, the wind from the third), **Vault Run** (coins in a maze, patrol bots), **Star Lanes** (hold the
+     lanes against waves of raiders), **Volley** (first to seven against the machine), **Neon Worm** (eat and grow)
+     and **Rotor Run** (one button: climb through the cave). **The full tie-in:** all eleven in `ARCADE_IDS` (the
+     card's XP and plays), the daily challenge's turn (now twenty-three), a board and a trophy case each in the hall
+     of fame (its boards and cases now spread round the floor's glass on every side, `aroundTheGlass()`), and **the
+     pin** on his trophy wall at home, after the badge, by the best game (`PIN_TIERS`: 120, 170, 220). Layout
+     gamefloors.ts (DOM-free: `LANE_PAIRS`, `laneX()` the lane drawn shortened down its middle, `MACHINES`,
+     `RETRO_CABS`, their feet, and `GAME_SPOTS`, every table, board, lane, machine and cabinet in one list, the pool
+     hall's first), drawn by gamefloors3d.ts in the inside's chunk (the pins, balls and the aim's dots instanced);
+     the rules arcade-bowl.ts and arcade-hoops, -roll, -react, -bell, -lander, -vault, -raid, -volley, -worm, -rotor
+     (each with its view). Tests `tests/arcade-bowl.test.ts` (the scoring, the hook, a pocket ball, seeded games, the
+     house), `tests/gamefloors.test.ts`, each new game's (a bot past its mark, a still player not), and
+     `tests/hometrophies.test.ts`; the smoke test's `lanes` scene (a ball bowled, Moon Hop at its cabinet, a shot at
+     Hoop Shot). Shots: `docs/emporium-shots/phase-10-lanes.webp` (the lanes, a ball rolling in, the pins down, the
+     pin on the trophy wall) and `phase-10-alley-museum.webp` (the museum's T12, a cabinet's card and plaque, Hoop
+     Shot, Flash Wall, Bell Ringer, Hoop Shot played).
+**The owner's call (2026-12-03): Phases 10 to 15 in one run**, each phase live as it passes every check (no stop
+for a sign-off between them), on the answers below; Phase 14 as the design above.
+
 11. **Hologram mini golf.**
+   - The owner's answers (2026-12-03): **eighteen holes** over main T11-13, played with Knob Hill golf's pull-back
+     swing and camera; par a hole, a scorecard, hologram scenery (ramps, a loop, a spinner, a river).
+   *Built (2026-12-04), live as it passed (the owner's call): **Holo Links**, eighteen holes on main T11-13, six a
+     floor on patches round the core (two along the north side, one down the east, two along the south, one up the
+     west, played round the floor in that order), each named and a par of two to four (par 53 all told). The
+     scenery: ramps and plateaus, a loop of light you need the speed to get through (or the ball rolls back), the
+     spinners' bars turning, the river (a stroke's penalty and back where you played from) with bridges over it,
+     bumpers that kick, walls and posts; the felt with a hologram grid, the rails lit along their tops in the floor's
+     colour, a flag and cup a hole (no numbers). **Golf's swing and camera:** ←/→ aim, the button three times as
+     Knob Hill's meter (start, the power on the way up, past full harder; the accuracy on the way down, early a pull,
+     late a push), or golf's pull-back on a touch screen (down for the power, across for the lean); the camera
+     behind the ball down the aim, further back as it rolls. **The round** is always all eighteen, from the floor's
+     tee you start at round the course (from T13: its six, then T11's and T12's), up the floors as it goes; the
+     scorecard a row of eighteen cells along the strip with golf's meter under it (gold a hole in one, green under
+     par, cyan par, pink over), the header the hole, its par, the stroke and the card against par. A hole scores
+     points by its strokes (a hole in one 500, par 300, a hundred a stroke either way); seven strokes and it's
+     picked up. In the arcade card and the daily turn (`TIERS.mini`: 4200, 5400, 6300). Layout minigolf.ts
+     (DOM-free: `PATCHES`, `HOLES`, `miniFeet()`, `miniStand()`, `miniView()`), the rules arcade-mini.ts (DOM-free:
+     `rollStep()`, golf's `METER` and `pullShot()` held the same by the tests), the strip arcade-mini-view.ts, drawn
+     by minigolf3d.ts in the inside's chunk (the ball, the aim's dots and the spinners' bars moved in a round), run
+     by arcade-ui.ts in its new `strip` mode (the game's `at()`, `stand()` and `pull()` hooks). Tests
+     `tests/minigolf.test.ts` (the patches, each hole's pieces, the camera inside the glass, every hole holed at par
+     by a bot that plays round the walls) and `tests/arcade-mini.test.ts` (golf's meter and pull-back, the cup, the
+     river, the loop, the spinners, a round of eighteen from two floors); the smoke test's `lanes` scene plays a
+     putt. Shots: `docs/emporium-shots/phase-11-links.webp`.*
 12. **The drone hangar and the race; the free-run course.**
+   - The owner's answers (2026-12-03): the drone flies out of the hangar's doors (main T17-19) on **flying's own
+     controls**, through rings round the three towers against the clock; **the free-run** (T20-22) a timed course of
+     ledges and gaps with walk mode's jump, vault and crouch.
+   - *The drone race built (2026-12-04), live as it passed (the owner's call), the free-run to follow it: **Ring Run**.
+     **The hangar** on main T17-19: racks along the side walls of all three floors with drones parked on them, and on
+     T17 the launch pad (a deck, its landing mark, a ring of light) in front of **the hangar's doors**, an opening in
+     the glass of the plate's north face (complex.ts `HANGAR_DOOR`; towers.ts cuts the glass there and puts a transom
+     over it), the hazard-lit sill and a low rail across it (you never walk out). You stand at the pad's rail to fly.
+     **The controls are flying's helicopter's:** ←/→ turn, ↑/↓ ahead and back, Shift or Space climb, C or Q sink (a
+     sink button of its own on a touch screen); let go and it holds where it is, easing into its speed. **The race:**
+     out of the doors and through sixteen rings in order (the next one magenta, the few after it cyan), round the
+     west tower, past the main tower's scoreboard, round the east tower, over the top and back in through the doors,
+     against the clock (two and a half minutes). The drone slides off the towers (each floor's square, turned with
+     it, up to the crowns), the sky bridges and the hangar's walls; never below the city's roofs away from the doors;
+     no damage, no crash. A finish scores by its time (twelve thousand less a hundred a second, at least two
+     thousand); out of time, a hundred a ring. In the arcade card and the daily turn (`TIERS.drone`: 5500, 7000,
+     8500). The rules drone.ts (DOM-free: `HANGAR_FLOORS`, `RINGS`, `collide()`, `stepDrone()`, `droneStand()`,
+     `droneView()`), drawn by drone3d.ts (the hangar into the inside's batch, the parked drones on the bare layer; the
+     race's drone and rings hung in the city's group while a race is on), run by arcade-ui.ts in its `3d` mode (the
+     game's `sink`: the held lever and its touch button). Tests `tests/drone.test.ts` (the floors and the spot, the
+     stand and the pad, every ring clear of every solid, a bot round the course in good time, out through the doors,
+     the hangar's walls, the towers and bridges, a ring only the way it faces, out of time, the chase camera); the
+     smoke test's `lanes` scene flies out through the first ring. Shots: `docs/emporium-shots/phase-12-drone.webp`.*
+   - *The free-run built (2026-12-04), live as it passed: **Sky Dash**. The course is the band of floor between the
+     glass and a glass partition round each floor's middle (the lifts and the stairs stay in the middle, untouched),
+     one way round each of T20, T21 and T22 and up the stairs between them: the partition open where the course goes
+     into and out of the middle, a pane across the band at each end. Along it: **ledges** (dark blocks with lit edges)
+     to jump onto, the tallest climbed from the one before it; **gaps** over **the drop** (a near-black floor with a lit
+     edge: feet down on it put you back at the last checkpoint); **bars** to vault (Jump going at one goes over it,
+     as outside); **beams** too low to stand or jump under, ducked by crouching or sliding (sprint, then Crouch).
+     **The ceiling** is real on the band: a jump stops his head under the floor above's slab (it used to carry him
+     up through it from a tall ledge, the browser check found), so the ledges are low (at most 0.7) and every gap
+     is sized for a jump with the head room there is. The walk camera stays on the band (the panes are its walls
+     too). A beam never comes just after a bar (off a vault he's too slow to slide). Every band was run in a browser:
+     the jumps, the vaults, crouching and sliding under the beams.
+     **Checkpoints** are gates over the band (the start gold, the finish pink, the rest cyan), counted only in order.
+     The start's prompt is in T20's middle by its way in; Start puts you at the start gate and the clock runs (five
+     minutes at most); leaving the course (a lift, the stairs down) ends the run. A finish scores by its time (twelve
+     thousand less a hundred a second, at least fifteen hundred); out of time or ended, two hundred a checkpoint.
+     In the arcade card and the daily turn (`TIERS.run`: 5000, 6500, 8000). The rules freerun.ts (DOM-free: `PIECES`,
+     `CHECKS`, `stepRun()`, `inPit()`), drawn by freerun3d.ts into the inside's batch; complexinside.ts gives walk.ts
+     the ledges to stand on (`cxFloorAt()`), the ledges and bars as walls (`cxWall()`, a bar passed on the way over
+     it), the beams (`cxDuck()`) and the bars to vault (`cxLows()`, walk.ts `overCx()`); the cards and strip
+     freerun-ui.ts (laser tag's). Tests `tests/freerun.test.ts` (the band on the plate and out of the middle, the
+     ways in and out over the stairs, every gap on the line jumpable under the ceiling and every climb reachable, the bars vaultable and
+     the beams too low, walk.ts's hooks, the checkpoints in order and their put-backs, the run's rules); the smoke
+     test's `lanes` scene starts a run, falls into the drop and is put back at the start. Shots:
+     `docs/emporium-shots/phase-12-freerun.webp`.*
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
+   - The owner's answers (2026-12-03): **all four, as planned**: the sims (T1-4) a rig to sit in, racing the kart
+     park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and
+     watch; the rhythm hall (T9-12) two new rhythm games; the VR rooms (T13-15) three short made-up worlds to look
+     round.
+   - *The sims built (2026-12-04), live the same day as they passed (the owner's call): **Sim Rig**. Four rigs on each of the east tower's T1-4, two along each long side of the plate facing
+     out at the glass: a bucket seat on its frame, the pedal box, the wheel on its column and three screens round the
+     front (dark, the road drawn on them in a few thin lines). A course a floor: the kart park's circuit on T1, the
+     circuit the other way on T2, Riverside Raceway on T3, Riverside the other way on T4. You walk up beside a rig,
+     the camera goes in over the seat onto its screens and the race fills the screen; he's sat in the rig as it
+     starts and stays sat when you close it (moving stands him up, as at his desk at home). **The kart's own
+     physics:** kart-sim.ts's time trial, the rocket kart at the sport class, alone on the course (↑ gas, ↓ brake,
+     ←/→ steer, the button the hop and drift; the pads, the jump, the run-off and the put-back all the park's): two
+     laps of the circuit, one of Riverside (twice the length). The picture is a chase view in perspective drawn from
+     the course's own line at night (the run-off, red and white kerbs, the tarmac in two tones a stretch, the pads'
+     chevrons, the start's chequers, the banking), the skyline turning with the kart, the kart from behind sliding in
+     a drift with its sparks and its flame on a boost, the start's three lights, a little map and the speed's bar;
+     the header the lap, the time and the best lap. **The score** is the time against par (the park's own driver's
+     time over the laps): ten thousand at par, more faster, less slower; out of time (twice par), a share of two
+     thousand by how far round. In the arcade card and the daily turn (`TIERS.sim`: 7000, 8500, 9800). Layout
+     simrig.ts (DOM-free: `SIM_FLOORS`, `SIM_COURSES`, `RIGS`, `rigStand()`), the race arcade-sim.ts (DOM-free:
+     `PAR`, `SIM_LAPS`, `simScore()`, `rulesFor()`), its picture arcade-sim-view.ts, the rigs simrig3d.ts in the
+     inside's chunk; walk.ts `placeAt()` takes a `seat`. A wide game keeps its shape on an upright phone now
+     (`object-fit: contain` on the arcade's screen). Tests `tests/simrig.test.ts`, `tests/arcade-sim.test.ts`; the
+     smoke test's `lanes` scene races away from the lights and is sat in the rig after. Shots:
+     `docs/emporium-shots/phase-13-sims.webp`.*
+   - *The theatre, the rhythm hall and the VR rooms built (2026-12-04), live with the sims. **The hologram theatre**
+     (T5-7): a round stage on each floor near the glass (the south side on T5 and T7, the north on T6), two curved
+     rows of seats round its inner side, fourteen, each facing the stage's middle, an aisle down the middle to the
+     lifts. Walk up to a seat and Sit, as on a bench in a park; the show plays over the stage as hologram pieces:
+     four acts in a loop (a dancer; the Emporium's tower built floor by floor; the Sky Wheel turning; a comet's tail
+     spiralling up), sixteen seconds each, fading in and out, each floor a quarter of the loop on from the one below
+     so the three never show the same act; under reduced motion each holds a still of its act. **The rhythm hall**
+     (T9-12): four cabinets a floor, two along each long side with their backs to the glass, a lit step pad in front
+     of each. Two new games on the dance floor's song, windows, points and life bar: **Beat Lanes** (three lanes, ←,
+     the button and →, notes falling to the line, some holds to keep held to their end) and **Orbit** (a needle sweeps
+     the ring once a bar; the button as it crosses a gold tap, ← or → at a pink flip, which turns it back the other
+     way: flips score double). **The VR rooms** (T13-15): four booths a floor, a round pad with a rail along its glass
+     side and the headset on a post; a made-up world a floor: Coral Deep (fish in deep water, coral and light falling
+     from above), Moon Garden (glowing moths under a ringed planet over grey hills), Cloud Harbour (kites over a sea
+     of cloud and floating islands at sunset). **Far Worlds**: look all the way round and up and down with the
+     arrows, find the world's six creatures as they drift and tag each in the sights with the button, ninety seconds;
+     a thousand a find and, all six found, fifty a second left; after thirty seconds the edges show where the hidden
+     ones are. In the arcade card and the daily turn (`TIERS.beat` 20000, 32000, 44000; `TIERS.orbit` 20000, 33000,
+     44000; `TIERS.vr` 4000, 7500, 9500). Layout theatre.ts and eastfloors.ts (DOM-free), the games arcade-beat.ts,
+     arcade-orbit.ts and arcade-vr.ts (DOM-free) with their pictures, the drawing theatre3d.ts and eastfloors3d.ts;
+     complexplan.ts's new `seat` hook for the seats. Tests `tests/theatre.test.ts`, `tests/eastfloors.test.ts`,
+     `tests/arcade-beat.test.ts`, `tests/arcade-orbit.test.ts`, `tests/arcade-vr.test.ts`. Shots:
+     `docs/emporium-shots/phase-13-east.webp`.*
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
+   - *Built (2026-12-04) as designed, live the same day as it passed (the owner's call). **The photo studio** (main T23): a
+     backdrop along the south glass with its paper run out over the floor, a mark on it, two soft lights on stands and
+     the camera on its tripod. On the mark, "Photo studio" puts him there and the camera on him from the tripod; a card
+     along the bottom picks a pose (Wave, Cheer, Salute, Dance: walk mode's emotes) and Snap: he strikes it and at its
+     moment the frame is taken, given the comic look (the colours stepped, a touch more saturated, halftone dots in the
+     darks), and set on a portrait page with an ink-edged panel, a burst word in a star and a caption ("Live at the
+     Emporium"); Save downloads it as a picture, Again takes another; nothing costs. **The dance club** (T24): a dance
+     floor of lit tiles stepping their colours while you're on the floor (still under reduced motion), the DJ's booth
+     between two speaker stacks on the south glass, a bar with stools along the north glass; "Dance" on the floor dances.
+     **The sky lounges** (main T25-31, the twins' T17-22): armchairs in pairs along the north and south glass and a row
+     along the east, all facing out at the view, a side table between each pair, a juice bar along the west glass (and
+     one in the club), a plant in each corner and a rug; each floor its own colours (blue, plum, sea) and its own
+     made-up juice, "on the house". Walk up to a chair and Sit, as in the theatre. **The sky deck** (T32-34): the photo
+     booth, an arch at the north glass on T32, the same card with the city behind you ("Sector 7, from the sky deck");
+     on T34 a glass floor over the drop, walked on, the floors under it on T33 and T32 open and railed (each opening
+     leaning the twist's way, so the glass is over it), looking down three floors to the lounge on T31; armchairs round
+     them facing out. Layout skyfloors.ts (DOM-free), the photo's rules photo.ts (DOM-free), the card studio-ui.ts,
+     drawn by skyfloors3d.ts in the inside's chunk (the club's tiles instanced); complexplan.ts's `CX_GLASS` (a hole in
+     the drawn slab, still a floor). Sit now puts him on the floor he's on (walk.ts, from his own height), never the one
+     below, and keeps his feet on it while he's sat (found at go-live: he sank a floor in the theatre and stood up
+     there). Tests `tests/skyfloors.test.ts`, `tests/photo.test.ts`; the smoke test's `lanes` scene snaps a photo in
+     the studio, dances in the club, sits in a lounge and stands up there and in the theatre on their own floors. Shots: `docs/emporium-shots/phase-14-top.webp`.*
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
+   - *Done (2026-12-04), live as it passed (the owner's call). The guide's own file `docs/guide/emporium.md` (the
+     Emporium's text moved there word for word from `landmarks.md`, a section a phase, the rules for the whole
+     complex and a floor-by-floor table checked against the code), in CLAUDE.md's index. The shots: a sheet a phase,
+     and `docs/emporium-shots/phase-15-phone.webp`, every floor of the run on an emulated phone at the low tier. On
+     the phone tier the floors draw 227-371 calls and 0.72-1.16M triangles (the VR rooms and the theatre the
+     heaviest), inside the city's own range on the same phone (`?bench`: the street 369 / 1.00M, the route's peak
+     379 / 1.18M). Two bugs found at the go-live and fixed: he sank a floor sat in the theatre or a lounge, and Sit
+     did nothing during an emote. Left as it is: walking up to a lounge armchair from the glass side the chair's
+     back fills the view till he sits. The figures and notes: `docs/guide/emporium.md`'s "The review".*
 
 Each phase is built only with the owner's sign-off. The order of phases 6 to 14 is the owner's to change.

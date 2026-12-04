@@ -14,8 +14,11 @@ test("the base's sites build: the wall a stretch a site, the gates, the avenue, 
   const fence = sites.filter((s) => s.id.startsWith('airbase wall '));
   assert.ok(fence.length >= FENCE_RUNS.length && fence.length < 200, `${fence.length} stretches of wall`);
   for (const g of GATES) assert.ok(sites.some((s) => s.id === `airbase gate ${g.id}`));
-  for (const id of ['airbase visitors', 'airbase name', 'airbase service board']) assert.ok(sites.some((s) => s.id === id), `no ${id}`);
-  assert.ok(sites.some((s) => s.id.startsWith('airbase avenue ')));
+  for (const id of ['airbase visitors', 'airbase name', 'airbase gate drive', 'airbase parade', 'airbase hq', 'airbase services', 'airbase motor pool', 'airbase wall gate']) assert.ok(sites.some((s) => s.id === id), `no ${id}`);
+  assert.ok(sites.some((s) => s.id.startsWith('airbase avenue ')) && sites.some((s) => s.id.startsWith('airbase wall road ')));
+  // (every site its own name; nothing left of what went with the base's east)
+  assert.equal(new Set(sites.map((s) => s.id)).size, sites.length);
+  for (const gone of ['heliport', 'radar', 'service board', 'gate service']) assert.ok(!sites.some((s) => s.id.includes(gone)), `${gone} still drawn`);
   // Each builds, inside its own rect (a little over, for the arms leaning out)
   for (const s of sites) {
     const g = new THREE.Group();
@@ -24,7 +27,7 @@ test("the base's sites build: the wall a stretch a site, the gates, the avenue, 
     const box = new THREE.Box3().setFromObject(g);
     assert.ok(box.min.x > s.rect[0] - 1 && box.max.x < s.rect[2] + 1 && box.min.z > s.rect[1] - 1 && box.max.z < s.rect[3] + 1, `${s.id} spills out of its site`);
     // (nothing over the Emporium's roof, 12.5; Phase 1's no higher than the visitors' centre's terrace rail)
-    const phase1 = /^airbase (wall \d|gate (main|service)|avenue|visitors|name|service board)/.test(s.id);
+    const phase1 = /^airbase (wall \d|gate (main|drive)|avenue|wall road|visitors|name)/.test(s.id);
     assert.ok(box.max.y < (phase1 ? VISITOR_CENTRE_H + 1.2 : 12.5), `${s.id} stands ${box.max.y.toFixed(1)} high`);
   }
   // A stretch of wall: solid (nothing see-through in the FX layer now), its posts, lights and wire near only
@@ -143,6 +146,7 @@ test("the wall's lights (Phase 6): along every run, outside the base, facing out
 test("the wall's lights clear of the panels' joints, and a lamp on each gate pier facing out (Phase 6's polish)", async () => {
   const { WALL_LIGHTS, PIER_LIGHTS } = await import('../src/scripts/city3d/airbasedress');
   const { FENCE_RUNS, GATES, PIER, WALL_PANEL, inAirbase, piersOf } = await import('../src/scripts/city3d/airbase');
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
   for (const l of WALL_LIGHTS) {
     const run = FENCE_RUNS.find(([a, c]) => {
       const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -159,7 +163,7 @@ test("the wall's lights clear of the panels' joints, and a lamp on each gate pie
   }
   assert.equal(PIER_LIGHTS.length, GATES.length * 2);
   for (const l of PIER_LIGHTS) {
-    assert.ok(GATES.some((g) => piersOf(g).some(([x, z]) => x === l.x && Math.abs(l.z - z) === PIER / 2)), `a pier's lamp off its pier at ${l.x}, ${l.z}`);
-    assert.ok(!inAirbase(l.x, l.z + l.nz * 2) && inAirbase(l.x, l.z - l.nz * 3), `a pier's lamp facing in at ${l.x}, ${l.z}`);
+    assert.ok(GATES.some((g) => piersOf(g).some(([x, z]) => near(Math.hypot(l.x - x, l.z - z), PIER / 2) && near(l.x - x, (l.nx * PIER) / 2) && near(l.z - z, (l.nz * PIER) / 2))), `a pier's lamp off its pier at ${l.x}, ${l.z}`);
+    assert.ok(!inAirbase(l.x + l.nx * 2, l.z + l.nz * 2) && inAirbase(l.x - l.nx * 3, l.z - l.nz * 3), `a pier's lamp facing in at ${l.x}, ${l.z}`);
   }
 });

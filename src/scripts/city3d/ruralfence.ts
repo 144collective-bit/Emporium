@@ -7,13 +7,13 @@
  * - `GATES`: a field gate now and then (`RURAL.gateGap`), each side in turn, with a track over the verge and the ditch.
  */
 import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
-import { VISITORS_DRIVE } from './airbase';
+import { GATE_DRIVE, VISITORS_DRIVE } from './airbase';
 import { CLUB_GAPS } from './golflift';
 import type { Rect } from './tiles';
 
-/** The drives that cross a country road's fence (the visitors' car park's at Northgate Air Base; the golf course's drive
- * and footpath, golflift.ts) */
-const DRIVES: Rect[] = [VISITORS_DRIVE, ...CLUB_GAPS];
+/** The drives that cross a country road's fence (the visitors' car park's and the main gate's at Northgate Air Base;
+ * the golf course's drive and footpath, golflift.ts) */
+const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS];
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import type { Pt } from './streetplan';
 
@@ -31,7 +31,10 @@ export const GATES: Gate[] = RURAL_RUNS.flatMap((r) => {
   for (let d = RURAL.gateGap * 0.6; d < len - 20; d += RURAL.gateGap, k++) {
     const side = k % 2 ? 1 : -1;
     // (on the river's side of a bank avenue, the field's across the road)
-    out.push({ run: r.id, v: r.from + r.out * d, side: riverSide(r, side) ? (-side as 1 | -1) : side });
+    const g: Gate = { run: r.id, v: r.from + r.out * d, side: riverSide(r, side) ? (-side as 1 | -1) : side };
+    // (never in a drive's mouth: the fence is open there already, and a field gate would stand across the drive)
+    if (drivesAcross(r, g.side).some(([v0, v1]) => g.v > Math.min(v0, v1) - GATE_W && g.v < Math.max(v0, v1) + GATE_W)) continue;
+    out.push(g);
   }
   return out;
 });

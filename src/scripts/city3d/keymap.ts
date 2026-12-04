@@ -32,7 +32,7 @@ export interface Binding {
   shares?: Job[];
 }
 
-export type ModeId = 'foot' | 'fists' | 'armed' | 'car' | 'bike' | 'boat' | 'plane' | 'kart' | 'ring' | 'ride' | 'golf';
+export type ModeId = 'foot' | 'fists' | 'armed' | 'tag' | 'car' | 'bike' | 'boat' | 'plane' | 'kart' | 'ring' | 'ride' | 'golf';
 
 export interface KeyMode {
   name: string;
@@ -96,6 +96,12 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'peek', label: 'Peek', keys: ['Q', 'E'], pad: ['LB', 'RB'], touch: 'Aim by a corner', shares: ['hotbar'] },
       { job: 'holster', label: 'Holster', keys: ['G'], pad: ['D-pad ↑'] },
     ],
+  },
+  /** The Emporium's laser tag (docs/emporium-plan.md Phase 9): on foot, the blaster out */
+  tag: {
+    name: 'Laser tag',
+    base: 'foot',
+    binds: [{ job: 'fire', label: 'Fire', keys: ['Click'], pad: ['RT'], touch: 'Fire' }],
   },
   car: {
     name: 'Your car',

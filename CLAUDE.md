@@ -68,7 +68,7 @@ it and has been retired completely. Build only on what's here.
 | The Neon Mile, its resorts, shows and monorail | `docs/guide/neon-mile.md` |
 | Sunridge | `docs/guide/sunridge.md` |
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |
-| Northgate Air Base (the north's base and airfield: its fence, gates, visitors' centre; its plan `docs/military-plan.md`) | `docs/guide/airbase.md` |
+| Northgate Air Base (the north-west's base and airfield: its wall, gate, visitors' centre; its plan `docs/military-plan.md`, made smaller by `docs/airbase-shrink-plan.md`) | `docs/guide/airbase.md` |
 | Everything south of The Trenches redesigned (Endswood, Aldwyn's Green, Lot 9), its phases | `docs/south-plan.md` |
 | Endswood as re-laid: the street web (`south.ts`), its land, lamps and places, Degen's home and compound (`docs/home-plan.md`), waking there at the start (`docs/spawn-plan.md`), the village round the compound done up (`docs/village-plan.md`) | `docs/guide/endswood.md` |
 | The raised highway, its exits, turn lanes, country roads, street wear | `docs/guide/highway.md` |
@@ -76,7 +76,8 @@ it and has been retired completely. Build only on what's here.
 | The ground palette, ground cover, verges, rolls, Southfield, the fringes, lamps by district, the seams, the review shots | `docs/guide/blend.md` |
 | Palm Court and Starlight Mall, inside the mall | `docs/guide/mall.md` |
 | Sector 7 Airport, flying | `docs/guide/airport.md` |
-| The Emporium, the Armoury, Liberty, Kestrel and Harbour bridges | `docs/guide/landmarks.md` |
+| The Emporium complex: its towers, insides, lifts and every game in them, floor by floor (its plan `docs/emporium-plan.md`) | `docs/guide/emporium.md` |
+| The Armoury, Liberty, Kestrel and Harbour bridges | `docs/guide/landmarks.md` |
 | How traffic, people, buses and boats behave; dusk, wind, thunder | `docs/guide/city-life.md` |
 | The car models, the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
 | The kart park, its circuit, races, karts and save | `docs/guide/kart-park.md` |

@@ -245,12 +245,45 @@ lettered steps, each merged.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.
+   **Done** (2026-12-04, the owner's calls the same day): Westlake Gardens' "hedge" was the park's stone wall: it
+   steps in to `o` -12.6 where the north interchange passes (gardens.ts `WALL_RING_O`); the wash ends short of the
+   interchanges' land, so both headwalls are clear (fringes.ts `clearOfRamps()` reads `EXIT_LANDS`); General
+   Aviation's fence steps in to `o` 12.6 west of x 200 (airfield.ts `GA_FENCE`: at 14 it would meet the GA building
+   behind it) and the airport's gateway wall is trimmed at its west end. The Crestmont line ran right over the north
+   and east interchanges' outside ramps, too low over them for portal frames: it moved out from `o` 9.5 to 13
+   (metro.ts `CREST`, its junction bend radius 9 to keep room to turn round), the plan's other way; its east run now
+   stands at the hills' very foot, its pillars a few cm up it (the owner's call (b): allowed in tests/terrain.test.ts,
+   held to 8 cm), and Crestmont station is back at its own height now the line clears the old slips (the owner's
+   call (a)). Left for Phase 7, the owner's call: the two main-line pillars in the west interchange's ramps where the
+   line crosses the ring (`s` 1280; clearing them now would need a span of about 24, the metro's limit 18), with the
+   old ramps' piers. The grit and Lot 9's posts are in no new ramp's way (the exits test). The test lists emptied:
+   the gardens', the fringes', the airport's; the metro's down to `x4-cw-off` and `x4-acw-on`.
 6. **Traffic, taxis, walking and driving, behind the switch.** The street plan takes the new ramps and frontage roads;
    the routes get the diverge and the third lane (`merge` and a new `diverge` turn), the signals' phases, the ramp
    meters (cars wait their turn); taxis take the quickest way through them; walking keeps off the ramps (`walkOff()`)
    and walks the frontage roads' sidewalks; the ramps are ground by height and walled (`viaground.ts`). 6a the routes
    and lights, 6b taxis and walking, 6c driving: banking on the ramps' curves (4%) and the ring's corners (6%) in
    `drive-sim.ts`, the smoke run driving through each interchange.
+   **The owner's calls (2026-12-04): 6a in three steps**, each merged: 6a1 the new street plan as data, 6a2 the
+   routes baked from it and wired to the switch, 6a3 the signals' phases and the ramp meters; **the new routes in a
+   baked file of their own**, fetched only behind `?exits=new` (nothing more for anyone else to download until Phase 7).
+   **6a1 done** (2026-12-04): exitsplan.ts (on `DOM_FREE`, read by nothing in the city yet), `exitsPlan()`: the city's
+   plan as it stands but for the old ramps (every `ramp-` street, exit 6A's slips among them, and the crossings they
+   made), and each interchange's ramps as one-way `ramp-` streets (meeting the deck on its third lane, a merge, and
+   their frontage road at the foot, straight on: a `-join`), its frontage roads (one way, two lanes, lit where each of
+   its streets crosses them) and its U-turn lanes (giving way at each end). Tested in tests/exitsplan.test.ts: nothing
+   else in the plan changes, every new crossing is on its streets, the frontage roads and U-turn lanes cross no street
+   at grade but their own, and every movement works on the plan's own graph (turned as routes.ts turns: merges and
+   joins straight on, no U-turns): off the deck each way onto every street (one way along the deck only), and from
+   every street back on both ways.
+   **6a2, the first half done** (2026-12-04): routes.ts works its graph out from any plan (`netOf()`: the junctions,
+   ways, what's near each junction, the ramps' heights from the plan's own ramp streets) and `routesFor(plan)` works
+   routes out on another plan, from the same seed, its ramps leaving and joining the deck's third lane (the city's
+   own routes come out exactly as before: the same baked data, tested). exitsplan.ts's ramps now leave the deck's
+   third lane across the gore (`GORE`, 18 along the ring) and join it the same way. On the new plan: 159 routes, every
+   new ramp, frontage road and U-turn lane driven, the ramps' climbs within the standard's grade and the deck's third
+   lane beside them at the deck's height (tests/exitsroutes.test.ts). Left for the second half: baking them into their
+   own file and the switch reading it.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose

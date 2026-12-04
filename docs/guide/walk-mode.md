@@ -15,6 +15,22 @@ keep it up to date when what it describes changes.
   `degen-city-walk-v1` in localStorage. The HUD markup (the controls, Run
   and Jump buttons, joystick) is in `CityMap.astro`; `walk.ts` expects every
   `data-walk-*` element to exist.
+- **The Emporium's free-run** (Sky Dash, `emporium.md`): on main T20-22 `blocked()` asks complexplan.ts's
+  `cxWall()` with `overBars` while a vault is under way and `cxDuck()` (a beam: a wall unless he's crouched or
+  sliding); `tryOver()` falls back on `overCx()`, which looks for the course's bars (`cxLows()`) on the tower's
+  turned plate with vault.ts's `overAhead()` and turns the way over back into the world. Its ledges are floors to
+  `cxFloorAt()`. On its band a jump stops at `cxCeil()` (his head under the slab above), the only ceiling a jump
+  meets in the complex. The keys are walk mode's own; nothing in `keymap.ts` changed.
+- **Sat in a sim rig** (Sim Rig, `emporium.md`): `placeAt()` takes a `seat` (its middle and his hips' height) and
+  sits him on it at once (moments.ts `sit()` with his desk chair's `chairMark()`); he stands up beside it, where he
+  was put, as from his desk at home. No key changed.
+- **The theatre's seats** (`emporium.md`): complexplan.ts's `seat` hook (`cxSeat()`) is asked next to the park's
+  benches for the Sit prompt and the bench moment's mark (`seatMark()`); in the theatre it finds the seat whose
+  standing spot he's by, then (`skySeat()`) the sky lounges' and the deck's armchairs. Sit is the bench's own key;
+  nothing in `keymap.ts` changed. Sitting puts him on the floor he's on (`groundAt()` from his own height), never the
+  one below, and while a seat holds him his feet stay on that floor (`seatFloor`, the mark's `y`): the ground under a
+  seat that's a solid reads as the floor below, and he used to sink a floor sitting and stand up on it. F cuts an
+  emote under way short for what it does (`act()`), so Sit straight after the club's dance sits him.
 - Nothing lifts or glows on hover (the owner's call, with the pins off by
   default); the cursor shows a building is clickable in City view, and
   while walking nothing is hovered (Degen stands on the same ground).

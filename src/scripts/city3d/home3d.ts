@@ -4822,6 +4822,28 @@ function trophy(b: Batch, t: TrophySlot, low: boolean) {
     g.deleteAttribute('uv');
     b.add(g.translate(x, sy + 0.07, z), paint(GLOVE));
     drum(b, x, z, 0.03, 0.032, sy, sy + 0.035, PALE_TOP, n);
+  } else if (t.kind === 'badge') {
+    // Laser tag's badge (Phase 9) leaning on the back panel: a round plate in its metal, a neon target on it
+    const c = METALS[t.metal];
+    icube(b, [x0 + 0.03, z - 0.03, x0 + 0.07, z + 0.03], sy, sy + 0.018, INK);
+    const disc = new THREE.CylinderGeometry(0.065, 0.065, 0.012, n).rotateZ(Math.PI / 2);
+    disc.deleteAttribute('uv');
+    b.add(disc.translate(x0 + 0.045, sy + 0.08, z), paint(c));
+    const ring = new THREE.TorusGeometry(0.04, 0.008, 4, n).rotateY(Math.PI / 2);
+    ring.deleteAttribute('uv');
+    b.add(ring.translate(x0 + 0.056, sy + 0.08, z), paint(PAL.cyan));
+    icube(b, [x0 + 0.0515, z - 0.012, x0 + 0.06, z + 0.012], sy + 0.068, sy + 0.092, PAL.magenta);
+  } else if (t.kind === 'pin') {
+    // Ten-Pin's trophy (Phase 10): a pin in its metal on a small ink block, the lanes' magenta band round its neck
+    const c = METALS[t.metal];
+    icube(b, [x0 + 0.06, z - 0.035, x0 + 0.13, z + 0.035], sy, sy + 0.02, INK);
+    const prof = [[0, 0], [0.022, 0], [0.03, 0.03], [0.036, 0.055], [0.024, 0.095], [0.014, 0.115], [0.018, 0.14], [0.012, 0.158], [0, 0.162]].map(([r, y]) => new THREE.Vector2(r, y));
+    const pin = new THREE.LatheGeometry(prof, n);
+    pin.deleteAttribute('uv');
+    b.add(pin.translate(x0 + 0.095, sy + 0.02, z), paint(c));
+    const band = new THREE.TorusGeometry(0.0145, 0.004, 4, n).rotateX(Math.PI / 2);
+    band.deleteAttribute('uv');
+    b.add(band.translate(x0 + 0.095, sy + 0.02 + 0.112, z), paint(PAL.magenta));
   } else if (t.kind === 'plushie') {
     // A plushie from the Emporium's claw machine (arcade.ts `PLUSHIES`): a round body, its head, two ears, sat on the top
     const p = PLUSHIE_LOOKS[(t.metal - 1) % PLUSHIE_LOOKS.length];

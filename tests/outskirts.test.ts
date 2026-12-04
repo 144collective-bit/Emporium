@@ -143,8 +143,9 @@ test('woods stand only well away from the city, never on the land the world had 
   // since Crestmont's hills took the north-east corner's: they carry their own oaks and scrub, landscape.ts; and a few
   // dozen more since Lot 9 cleared its land south of the highway's south-west corner, lot9.ts; and about two hundred more
   // since the kart park moved west onto a patch of them, docs/kart-west-plan.md: 765; a few dozen fewer with Lot 9's Field and the
-  // Endswood streets' country roads starting further south: 699)
-  assert.ok(woods.length > 650 && woods.length < 5000, `${woods.length} trees in the woods`);
+  // Endswood streets' country roads starting further south: 699; a hundred fewer since Northgate Air Base was made smaller,
+  // docs/airbase-shrink-plan.md: its new east side, its wall road and the wall gate's yard run through the pines: 599)
+  assert.ok(woods.length > 560 && woods.length < 5000, `${woods.length} trees in the woods`);
   const pines = woods.filter((t) => t.pine).length / woods.length;
   assert.ok(Math.abs(pines - WOODS.pine) < 0.05, `pines ${pines}`);
   for (const t of woods) {
