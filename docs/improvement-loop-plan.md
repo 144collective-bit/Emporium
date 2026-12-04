@@ -1021,3 +1021,7 @@ session.)
   GA's fence and the airport's gateway clear of the new ramps; the Crestmont line moved out to `o` 13; its pillars at
   the hills' foot allowed (held to 8 cm), Crestmont station back at 5.2; the west crossing's two pillars left for
   Phase 7. Checks green; merged.
+- 2026-12-04, by day (the owner: "A", then "own file, switch only" and "three steps"): Exits 6a1 done. The street
+  plan with the new interchanges in it as data (exitsplan.ts `exitsPlan()`): the old ramps out, the new ramps,
+  frontage roads and U-turn lanes in, every movement driven on the plan's own graph in tests/exitsplan.test.ts.
+  Nothing in the city reads it yet. Checks green; merged.
