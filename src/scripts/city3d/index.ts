@@ -512,7 +512,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Northgate Air Base's (airbase.ts): along its south fence, at its gates, round the visitors' car park
   for (const [x, z, ry, y] of [...AIRBASE_LAMPS, ...AVENUE_LAMPS, ...ROAD_LAMPS, ...CAMP_LAMPS]) addLamp(x, z, ry, y);
   // (and its apron's floodlights' pools, at the boot as the airport's; the masts are its chunk's)
-  for (const [x, z, size] of [...BASE_POOLS, ...GATE_POOLS, ...CAMP_POOLS]) addPool(x, z, size, 0);
+  for (const [x, z, size] of BASE_POOLS) addPool(x, z, size, 0);
+  // (the gate's and the camp's doors' a touch higher: over their paving, which the apron's height would leave them under)
+  for (const [x, z, size] of [...GATE_POOLS, ...CAMP_POOLS]) addPool(x, z, size, 0.04);
   for (const [x, z, sc] of BASE_TREES) addTree(x, z, sc, false, 0);
   for (const [x, z, s] of LOT9_TREES) addTree(x, z, s, false, LOT9_Y);
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));

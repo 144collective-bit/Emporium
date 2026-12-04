@@ -572,7 +572,7 @@ export const CAMP_LAMPS: [number, number, number, number][] = (() => {
 /** The pools of light at the camp's doors (as the apron's): the HQ's portico, the mess hall's door, the motor pool's
  * shed's open front */
 export const CAMP_POOLS: [number, number, number][] = [
-  [(HQ[0] + HQ[2]) / 2, HQ[3] + 2.2, 7],
+  [(HQ[0] + HQ[2]) / 2, HQ[3] + 4.5, 8],
   [(SERVICES[0].rect[0] + SERVICES[0].rect[2]) / 2, SERVICES[0].rect[3] + 2, 7],
   ...[MOTOR_SHED[0] + 18, MOTOR_SHED[2] - 18].map((x): [number, number, number] => [x, MOTOR_SHED[3] + 2.5, 9]),
 ];
