@@ -184,7 +184,9 @@ keep it up to date when what it describes changes.
   - `inTown()` keeps the outskirts' trees out of all this. Tested in
     `tests/outer.test.ts`.
 - **Traffic** follows `routes.ts` (DOM-free), generated from the street
-  plan (growth plan Phase 7): its drivable streets and crossings make a
+  plan (growth plan Phase 7; the graph worked out from any plan by `netOf()`,
+  and `routesFor(plan)` works routes out on another, the new interchanges'
+  plan behind `?exits=new`: docs/exits-plan.md 6a2): its drivable streets and crossings make a
   graph (each street cut into stretches between crossings, either way, or
   the one way a one-way street (`oneway`, the airport's car park loop)
   allows; a stretch that goes nowhere carries no traffic: the country

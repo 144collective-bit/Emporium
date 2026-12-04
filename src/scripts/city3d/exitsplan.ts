@@ -13,8 +13,11 @@
  * Nothing else in the plan changes: the same streets, blocks and crossings, in the same order, the new ones after.
  */
 import { DECK3, interchanges, type Interchange2 } from './exits2';
-import { ringPoint, ringS } from './viaduct';
+import { DECK_Y, ringPoint, ringS, sGap, wrapS } from './viaduct';
 import { PLAN, type Crossing, type Pt, type Street, type StreetPlan } from './streetplan';
+
+/** The gore's length along the ring, from where a ramp leaves the deck's third lane to its nose (exits2.ts's wedge) */
+export const GORE = 18;
 
 /** Where two segments cross (a-b, c-d), if they do */
 function meet(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
@@ -44,13 +47,18 @@ export function interchangeStreets(x: Interchange2, streets: Street[]): { street
   const find = (id: string) => streets.find((s) => s.id === id)!;
   for (const r of x.ramps) {
     const id = `ramp-${r.id}`;
-    add.push({ id, kind: 'ramp', pts: r.pts, half: r.width / 2, lanes: 2, oneway: 1, ys: r.y });
     const front = x.frontage.find((f) => f.id === r.id.replace(/-(off|on)$/, '-front'))!;
-    // (the deck where it leaves or joins it; the frontage road at its foot, straight on)
-    // (on the deck's third lane, beside the ramp's top: the exit-only lane it leaves, the entry lane it joins)
-    const top = r.pts[r.kind === 'off' ? 0 : r.pts.length - 1];
-    const q = ringS(top[0], top[1]);
-    cross.push({ id: `${id}-deck`, at: ringPoint(q.s, Math.sign(q.o) * DECK3.laneMids[2]), streets: ['highway', id], lights: false });
+    // (the way it runs along the ring, and its top beside the deck)
+    const [a, b] = [ringS(r.pts[0][0], r.pts[0][1]), ringS(r.pts[1][0], r.pts[1][1])];
+    const dir = Math.sign(sGap(a.s, b.s));
+    const top = r.kind === 'off' ? a : ringS(r.pts.at(-1)![0], r.pts.at(-1)![1]);
+    // It leaves (or joins) the deck's third lane across the gore: from its back, on the exit-only lane, to its nose
+    // beside the deck (or from the nose on to the entry lane), where the deck crossing is (a merge)
+    const lane = ringPoint(wrapS(top.s + (r.kind === 'off' ? -dir : dir) * GORE), Math.sign(top.o) * DECK3.laneMids[2]);
+    const [pts, ys] = r.kind === 'off' ? [[lane, ...r.pts], [DECK_Y, ...r.y]] : [[...r.pts, lane], [...r.y, DECK_Y]];
+    add.push({ id, kind: 'ramp', pts, half: r.width / 2, lanes: 2, oneway: 1, ys });
+    cross.push({ id: `${id}-deck`, at: lane, streets: ['highway', id], lights: false });
+    // (the frontage road at its foot, straight on)
     cross.push({ id: `${id}-join`, at: r.pts[r.kind === 'off' ? r.pts.length - 1 : 0], streets: r.kind === 'off' ? [id, front.id] : [front.id, id], lights: false });
   }
   for (const f of x.frontage) {
