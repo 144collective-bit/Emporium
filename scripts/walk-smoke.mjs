@@ -944,8 +944,13 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.prompt('Sit');
   await t.until('sat in the theatre', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
   await t.step('sat in the theatre');
+  // (stood up again on the theatre's own floor, not dropped to one below)
+  await t.page.keyboard.down('s');
+  await t.page.waitForTimeout(1200);
+  await t.page.keyboard.up('s');
+  await t.until('stood up in the theatre', () => !/Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '') && globalThis.__city.walk.position.y > 11.3, null, 30000);
+  await t.step(`stood up on the theatre's floor (${(await t.page.evaluate(() => globalThis.__city.walk.position.y)).toFixed(2)})`);
   // (a VR booth on the east tower's T13: Far Worlds started, looked round, closed)
-  await t.page.keyboard.press('s');
   await enterAt(t, { x: 49.8001, z: 31.7581, y: 24.45, yaw: 2.5704 });
   await t.prompt('Far Worlds');
   await t.until('the booth\'s card', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-ready]:not([hidden]) [data-arcade-start]'), null, 120000);
@@ -957,6 +962,26 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.page.keyboard.press('Escape');
   await t.until('out of the booth', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
   await t.step('out of the booth');
+  // (the photo studio on the main tower's T23, Phase 14: on the mark, a pose, the shot snapped and framed as a comic
+  // page, closed)
+  await enterAt(t, { x: 33.0406, z: 33.6285, y: 40.45, yaw: 0.6776 });
+  await t.prompt('Photo studio');
+  await t.until('the studio\'s card', () => !!document.querySelector('.photo:not([hidden]) [data-photo-snap]'), null, 60000);
+  await t.click('[data-photo-pose="cheer"]');
+  await t.click('[data-photo-snap]');
+  await t.until('the photo', () => !!document.querySelector('.photo:not([hidden]) [data-photo-done]:not([hidden]) img[src^="blob:"]'), null, 60000);
+  await t.step(`the photo (${await t.page.evaluate(() => { const i = document.querySelector('[data-photo-img]'); return `${i.naturalWidth}x${i.naturalHeight}`; })})`);
+  await t.click('[data-photo-close]');
+  await t.until('the studio closed', () => !document.querySelector('.photo:not([hidden])'), null, 30000);
+  // (the dance club on T24: Dance on its floor)
+  await enterAt(t, { x: 32.4398, z: 32.6978, y: 42.05, yaw: -2.4332 });
+  await t.prompt('Dance');
+  await t.step('dancing in the club');
+  // (a sky lounge on T27: Sit in an armchair facing out at the view)
+  await enterAt(t, { x: 22.4881, z: 28.8342, y: 46.85, yaw: 3.9424 });
+  await t.prompt('Sit');
+  await t.until('sat in the lounge', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in a lounge chair');
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

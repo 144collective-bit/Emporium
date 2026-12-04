@@ -26,7 +26,9 @@ keep it up to date when what it describes changes.
   was put, as from his desk at home. No key changed.
 - **The theatre's seats** (`landmarks.md`): complexplan.ts's `seat` hook (`cxSeat()`) is asked next to the park's
   benches for the Sit prompt and the bench moment's mark (`seatMark()`); in the theatre it finds the seat whose
-  standing spot he's by. Sit is the bench's own key; nothing in `keymap.ts` changed.
+  standing spot he's by, then (`skySeat()`) the sky lounges' and the deck's armchairs. Sit is the bench's own key;
+  nothing in `keymap.ts` changed. Sitting puts him on the floor he's on (`groundAt()` from his own height), never the
+  one below.
 - Nothing lifts or glows on hover (the owner's call, with the pins off by
   default); the cursor shows a building is clickable in City view, and
   while walking nothing is hovered (Degen stands on the same ground).

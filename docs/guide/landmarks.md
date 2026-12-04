@@ -148,6 +148,28 @@ keep it up to date when what it describes changes.
   arcade-vr.ts (DOM-free: look round all the way and up and down, six creatures of the world's kind drifting round
   their spots, the button tags the one in the sights; `FIND` each, `QUICK` a second left if all six; `LIMIT`), its
   world through arcade-ui.ts's `at()`. `eastFeet()` puts the cabinets, rails and posts in the east tower's solids.
+  The top floors (Phase 14): skyfloors.ts (DOM-free). **The photo studio** is the main tower's T23 (`STUDIO_FLOOR`,
+  `STUDIO`: a backdrop along the south glass, its paper run out over the floor, a mark, two soft lights, the camera on
+  its tripod), `studioStand()` on the mark and `studioView()` the tripod's. **The dance club** is T24 (`CLUB_FLOOR`,
+  `CLUB`: a lit dance floor of tiles that step their colours twice a second while you're on the floor, still under
+  reduced motion; the DJ's booth between two speaker stacks along the glass behind it; a bar along the north glass
+  with stools), `danceStand()` its middle. **The sky lounges** are main T25-31 and the twins' T17-22
+  (`LOUNGE_FLOORS`): armchairs (`CHAIR`) in pairs along the north and south glass and a row along the east, all facing
+  out, a side table (`TABLE`) between each pair, a juice bar along the west glass (`juiceBar()`; the club's floor has
+  one too, `JUICE_FLOORS`), a plant (`PLANT`) in each corner, a rug; each floor its own colours (`LOUNGE_LOOKS`,
+  `loungeLook()`) and juice (`JUICES`, made up, `juiceFor()`: "on the house", a toast, nothing costs). **The sky
+  deck** is T32-34 (`DECK_FLOORS`): the photo booth, an arch at the north glass on T32 (`BOOTH_FLOOR`,
+  `PHOTO_BOOTH`, `boothStand()`, `boothView()` with the city behind), and on T34 a glass floor (`DECK_GLASS`, from
+  complexplan.ts's `CX_GLASS`: a hole in the drawn slab only, still walked on) over openings in T33 and T32
+  (`DECK_VOIDS`, from `CX_VOIDS`: railed, each round the glass as it falls on that floor, the plates turning). The
+  armchairs are sat on as the theatre's seats are (`skySeat()` on the `seat` hook after `theatreSeat()`, `chairFoot()`
+  the back half solid); `skyFeet()` puts every piece in its tower's solids; `SKY_SPOTS` are the prompts (`photo:studio`,
+  `dance`, `photo:booth`, `juice:<tower>:<floor>`), and `SKY_FLOORS` the floors with no coming-soon spot. The photo:
+  studio-ui.ts (its card along the bottom: a pose, Snap, then the page with Save and Again; keys held from walk mode
+  while it's open, Esc closes), its rules photo.ts (DOM-free: `POSES` and the moment in each to shoot, `BURSTS`,
+  `CAPTIONS`, `PHOTO` the page, `photoLayout()`, `cropFor()`, `comicPixels()` stepped colours and halftone in the
+  darks, `starPoints()`); index.ts takes the frame straight after it's drawn (`snapWant`). Drawn by skyfloors3d.ts into
+  the inside's batch, the club's tiles instanced.
   Their pictures are arcade-beat-view.ts, arcade-orbit-view.ts and arcade-vr-view.ts (a panorama turning with his
   head); eastfloors3d.ts draws the cabinets, pads and booths into the inside's batch. Cards `RHYTHM_GAMES`,
   `VR_GAMES`; `TIERS.beat`, `TIERS.orbit`, `TIERS.vr`.

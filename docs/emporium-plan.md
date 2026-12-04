@@ -641,6 +641,27 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      `tests/arcade-beat.test.ts`, `tests/arcade-orbit.test.ts`, `tests/arcade-vr.test.ts`. Shots:
      `docs/emporium-shots/phase-13-east.webp`.*
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
+   - *Built (2026-12-04) as designed, live as it passes (the owner's call). **The photo studio** (main T23): a
+     backdrop along the south glass with its paper run out over the floor, a mark on it, two soft lights on stands and
+     the camera on its tripod. On the mark, "Photo studio" puts him there and the camera on him from the tripod; a card
+     along the bottom picks a pose (Wave, Cheer, Salute, Dance: walk mode's emotes) and Snap: he strikes it and at its
+     moment the frame is taken, given the comic look (the colours stepped, a touch more saturated, halftone dots in the
+     darks), and set on a portrait page with an ink-edged panel, a burst word in a star and a caption ("Live at the
+     Emporium"); Save downloads it as a picture, Again takes another; nothing costs. **The dance club** (T24): a dance
+     floor of lit tiles stepping their colours while you're on the floor (still under reduced motion), the DJ's booth
+     between two speaker stacks on the south glass, a bar with stools along the north glass; "Dance" on the floor dances.
+     **The sky lounges** (main T25-31, the twins' T17-22): armchairs in pairs along the north and south glass and a row
+     along the east, all facing out at the view, a side table between each pair, a juice bar along the west glass (and
+     one in the club), a plant in each corner and a rug; each floor its own colours (blue, plum, sea) and its own
+     made-up juice, "on the house". Walk up to a chair and Sit, as in the theatre. **The sky deck** (T32-34): the photo
+     booth, an arch at the north glass on T32, the same card with the city behind you ("Sector 7, from the sky deck");
+     on T34 a glass floor over the drop, walked on, the floors under it on T33 and T32 open and railed (each opening
+     leaning the twist's way, so the glass is over it), looking down three floors to the lounge on T31; armchairs round
+     them facing out. Layout skyfloors.ts (DOM-free), the photo's rules photo.ts (DOM-free), the card studio-ui.ts,
+     drawn by skyfloors3d.ts in the inside's chunk (the club's tiles instanced); complexplan.ts's `CX_GLASS` (a hole in
+     the drawn slab, still a floor). Sit now puts him on the floor he's on (walk.ts, from his own height), never the one
+     below. Tests `tests/skyfloors.test.ts`, `tests/photo.test.ts`; the smoke test's `lanes` scene snaps a photo in the
+     studio, dances in the club and sits in a lounge. Shots: `docs/emporium-shots/phase-14-top.webp`.*
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
 

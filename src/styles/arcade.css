@@ -480,3 +480,67 @@
     display: none;
   }
 }
+
+/* ---------- The photo studio and the photo booth (studio-ui.ts; docs/emporium-plan.md Phase 14) ----------
+   A card along the bottom, so he's seen on his mark above it: the poses and Snap, then the picture to keep. */
+.mk.photo {
+  inset: auto;
+  left: 50%;
+  bottom: 12px;
+  top: auto;
+  right: auto;
+  width: min(420px, calc(100% - 32px));
+  transform: translateX(-50%);
+  animation: none;
+}
+.photo-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 16px 14px;
+  background: rgb(12 13 16 / 0.94);
+  border: 2px solid var(--m-edge);
+  clip-path: var(--notch-3);
+  text-align: center;
+}
+.photo-card > b {
+  font-family: var(--font-pixel);
+  font-size: 20px;
+  color: var(--m-coin);
+}
+.photo-card [hidden] {
+  display: none;
+}
+.photo-card .photo-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.photo-line {
+  margin: 0 0 6px;
+  color: var(--m-dim);
+  font-size: 13px;
+}
+.photo-poses,
+.photo-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.photo-btns {
+  margin: 8px 0 0;
+}
+.photo-pose.is-on {
+  outline: 2px solid var(--m-coin);
+  outline-offset: 1px;
+}
+.photo-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(46vh, 420px);
+  border: 2px solid var(--m-edge);
+}

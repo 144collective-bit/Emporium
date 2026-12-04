@@ -7,6 +7,7 @@
  * (arcadehall.ts); the walk camera's boxes round you in the complex
  * (`cameraAt()`). Made-up names only.
  */
+import { SKY_SPOTS } from './skyfloors';
 import { GAME_SPOTS } from './gamefloors';
 import { TAG_START, tagStart } from './lasertag';
 import { FREE_FLOORS, freeFeet, freeStart } from './freerun';
@@ -123,6 +124,8 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
               ...(f.tower === 'main' && f.index === TAG_START.floor ? [{ id: 'lasertag', ...xz(tagStart()), label: cabinet('tag').name }] : []),
               // (the free-run's start, on the main tower's T20, Phase 12: freerun.ts)
               ...(f.tower === 'main' && f.index === FREE_FLOORS[0] ? [{ id: 'freerun', ...xz(freeStart()), label: cabinet('run').name }] : []),
+              // (the top floors' studio, dance floor, juice bars and photo booth, Phase 14: skyfloors.ts)
+              ...SKY_SPOTS.filter((s) => s.tower === f.tower && s.floor === f.index).map((s) => ({ id: s.id, ...xz(s.stand), label: s.label })),
             ];
     return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });

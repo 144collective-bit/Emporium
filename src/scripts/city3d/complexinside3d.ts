@@ -24,6 +24,7 @@ import { droneHangar } from './drone3d';
 import { freeCourse } from './freerun3d';
 import { simRigs } from './simrig3d';
 import { eastFloors } from './eastfloors3d';
+import { skyFloors } from './skyfloors3d';
 import { theatre } from './theatre3d';
 import { laserArena } from './lasertag3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
@@ -183,6 +184,9 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   const show = theatre(b, inside, low, steel, light);
   // (the east tower's rhythm hall over T9-12 and VR rooms over T13-15: eastfloors3d.ts)
   eastFloors(b, low, steel, light);
+  // (the towers' top floors, Phase 14: skyfloors3d.ts, the studio, the club, the lounges and the deck; the dance
+  // floor's tiles stepped below)
+  const club = skyFloors(b, inside, low, steel, light, glass);
   // (the main tower's laser tag arena: lasertag3d.ts, its cover, its shafts' rails, the start's pad)
   laserArena(b, low, glass, cap, light);
   b.build(inside, { cast: false, receive: false });
@@ -198,6 +202,7 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
     if (inside.visible) {
       fame();
       show(at.y, performance.now() / 1000);
+      club(at.y, performance.now() / 1000);
     }
   };
 }

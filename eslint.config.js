@@ -28,6 +28,8 @@ const DOM_FREE = [
   'src/scripts/city3d/arcade-beat.ts',
   'src/scripts/city3d/arcade-orbit.ts',
   'src/scripts/city3d/arcade-vr.ts',
+  'src/scripts/city3d/skyfloors.ts',
+  'src/scripts/city3d/photo.ts',
   'src/scripts/city3d/arcade-darts.ts',
   'src/scripts/city3d/arcade-pool.ts',
   'src/scripts/city3d/lasertag.ts',

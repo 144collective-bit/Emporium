@@ -119,7 +119,13 @@ export const CX_VOIDS: CxVoid[] = [
   { tower: 'main', floor: 5, b: [3.9, 5.4, -5.4, -3.9] },
   { tower: 'main', floor: 6, b: [3.9, 5.4, 3.9, 5.4] },
   { tower: 'main', floor: 6, b: [-5.4, -3.9, -5.4, -3.9] },
+  // (the sky deck's drop under its glass floor, Phase 14: skyfloors.ts; each round the glass as it falls on that floor,
+  // the plates turning a little a floor down, so it leans the twist's way)
+  { tower: 'main', floor: 32, b: [-2.2, 2.47, 3.13, 5.67] },
+  { tower: 'main', floor: 31, b: [-2.1, 2.64, 3.05, 5.73] },
 ];
+/** The sky deck's glass floor on the main tower's T34 (Phase 14): an opening in the slab as drawn, walked on as floor */
+export const CX_GLASS: CxVoid[] = [{ tower: 'main', floor: 33, b: [-2.2, 2.2, 3.3, 5.5] }];
 
 /* ---------- The complex's reach, its doorways' switch, the hooks ---------- */
 

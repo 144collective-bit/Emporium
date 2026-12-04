@@ -647,9 +647,10 @@ export function createWalk(d: WalkDeps) {
         const sy = groundAt(hs.s.x, hs.s.z, pos.y);
         return hs.s.stand ? chairMark(hs.s, hs.s.stand, sy) : seatMark(hs.s, sy);
       }
-      // (a seat in the Emporium's theatre, theatre.ts: its own height, as a seat at home)
+      // (a seat in the Emporium's theatre or a sky lounge, theatre.ts, skyfloors.ts: on the floor he stands on, as a
+      // seat at home; under the seat itself is its solid, so the ground there would be the floor below)
       const ts = cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench);
-      if (ts) return seatMark(ts, groundAt(ts.x, ts.z, pos.y));
+      if (ts) return seatMark(ts, groundAt(pos.x, pos.z, pos.y));
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }

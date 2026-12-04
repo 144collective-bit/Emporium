@@ -26,6 +26,7 @@ import { GAME_FLOORS, laneFeet, westFeet } from './gamefloors';
 import { simFeet } from './simrig';
 import { theatreFeet, theatreSeat } from './theatre';
 import { eastFeet } from './eastfloors';
+import { SKY_FLOORS, skyFeet, skySeat } from './skyfloors';
 import { miniFeet } from './minigolf';
 import { hangarFeet } from './drone';
 import { BAND, BAR_UP, CEIL, FREE_FLOORS, HEAD, LEDGE_UP, freeFeet } from './freerun';
@@ -141,9 +142,9 @@ function buildFloors(): CxFloor[] {
         // (the hall of fame's boards and cases on the main tower's 14 and 15: halloffame.ts)
         // (and the west's pool tables and darts' backboards on its floors 1 to 6: poolhall.ts)
         // (and the laser tag arena's cover on its 5 to 7: lasertag.ts)
-        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet(), ...miniFeet(), ...hangarFeet(), ...freeFeet('pane')] : t.id === 'west' ? [...hallFeet(), ...westFeet()] : [...simFeet(), ...theatreFeet(), ...eastFeet()]).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
+        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet(), ...miniFeet(), ...hangarFeet(), ...freeFeet('pane'), ...skyFeet('main')] : t.id === 'west' ? [...hallFeet(), ...westFeet(), ...skyFeet('west')] : [...simFeet(), ...theatreFeet(), ...eastFeet(), ...skyFeet('east')]).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
         core: c,
-        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases || TAG_FLOORS.includes(i) || GAME_FLOORS.main.includes(i))) || (t.id === 'west' && GAME_FLOORS.west.includes(i)) || (t.id === 'east' && GAME_FLOORS.east.includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
+        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases || TAG_FLOORS.includes(i) || GAME_FLOORS.main.includes(i))) || (t.id === 'west' && GAME_FLOORS.west.includes(i)) || (t.id === 'east' && GAME_FLOORS.east.includes(i)) || SKY_FLOORS[t.id].includes(i) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
         turn: th,
         index: i,
       });
@@ -327,4 +328,4 @@ export function cxWall(x: number, z: number, y: number, m = 0, overBars = false)
 }
 
 // (complexplan.ts's hooks answered from here on: walk.ts's walls, the ground's `complex` layer)
-setCxHooks({ wall: cxWall, floorAt: cxFloorAt, duck: cxDuck, lows: cxLows, ceil: cxCeil, seat: theatreSeat });
+setCxHooks({ wall: cxWall, floorAt: cxFloorAt, duck: cxDuck, lows: cxLows, ceil: cxCeil, seat: (x, z, y, stand) => theatreSeat(x, z, y, stand) ?? skySeat(x, z, y, stand) });

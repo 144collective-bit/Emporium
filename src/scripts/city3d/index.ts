@@ -1373,6 +1373,34 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ),
     'the free-run'
   );
+  // The photo studio on the main tower's T23 and the photo booth on its T32 (studio-ui.ts, docs/emporium-plan.md Phase
+  // 14): a pose struck on the mark and the next frame drawn taken for a comic-style picture to keep
+  let studioUI: import('./studio-ui').StudioUI | null = null;
+  let snapWant: ((c: HTMLCanvasElement) => void) | null = null;
+  const loadStudio = lazy(
+    () =>
+      import('./studio-ui').then(({ createStudio }) =>
+      (studioUI = createStudio(root, {
+        ...game,
+        frameAt: (view, hero) => walk.frameAt(view, hero),
+        place: (at) => void walk.placeAt(at),
+        emote: (e) => walk.playEmote(e),
+        snap: () =>
+          new Promise<HTMLCanvasElement>((ok, no) => {
+            const late = setTimeout(() => ((snapWant = null), no(new Error('no frame'))), 4000);
+            snapWant = (c) => (clearTimeout(late), ok(c));
+          }),
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          skyLiftUI?.close();
+        },
+        reduced,
+      }))
+    ),
+    'the photo studio'
+  );
   // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
   // (the hall of fame's and the daily board's scores: hallfame3d.ts)
   setCxSave(() => tycoon?.save.arcade ?? null);
@@ -1527,6 +1555,21 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         return void loadRun().then((ui) => ui.open());
+      }
+      // (the top floors, Phase 14: skyfloors.ts; gated as the Emporium is)
+      if (id.startsWith('photo:') || id === 'dance' || id.startsWith('juice:')) {
+        const gate = live.place('emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
+        if (id.startsWith('photo:')) return void loadStudio().then((ui) => ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
+        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk)
+        return void import('./skyfloors').then(({ danceStand, juiceFor }) => {
+          if (id === 'dance') {
+            walk.placeAt(danceStand());
+            return walk.playEmote('dance');
+          }
+          const [, tw, fl] = id.split(':');
+          tycoon?.toast(`${juiceFor(tw as 'main' | 'west' | 'east', Number(fl))} · on the house`, 2500);
+        });
       }
       if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.soonName(id.slice('cx-soon:'.length)) ?? 'The Emporium'} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
@@ -1783,6 +1826,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     riverBusUI?.close();
     monoUI?.close();
     skyLiftUI?.close();
+    studioUI?.close();
     stashUI?.close();
     flatUI?.close();
     mp?.walkChanged(false);
@@ -2504,6 +2548,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // (the dance and the claw are in the 3D view: drawn every frame, a still city's too)
       if (!arcadeUI.covers) dirty = true;
     }
+    // (a photo wanted: a frame drawn for it, a still city's too)
+    if (snapWant) dirty = true;
     // (a free-run on: its checkpoints, the drop and the clock, freerun-ui.ts)
     if (runUI?.playing) runUI.frame(dt);
     if (!reduced) for (const f of ticks) f(env);
@@ -2603,6 +2649,16 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       part('between');
       post.render();
+      // (the photo studio's shot: this frame, taken before the browser clears it)
+      if (snapWant) {
+        const want = snapWant;
+        snapWant = null;
+        const c = document.createElement('canvas');
+        c.width = renderer.domElement.width;
+        c.height = renderer.domElement.height;
+        c.getContext('2d')!.drawImage(renderer.domElement, 0, 0);
+        want(c);
+      }
       part('render');
       shots?.drawn();
       dirty = false;
