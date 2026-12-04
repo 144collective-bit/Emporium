@@ -24,13 +24,17 @@ import { TABLE_SPOTS, dartsView, poolView, standAt } from './poolhall';
 import { HOLES, MINI_FLOORS, PATCHES, miniStand, miniView } from './minigolf';
 import { HANGAR_FLOORS, LAUNCH, droneStand, droneView, launchPose } from './drone';
 import { FREE_FLOORS } from './freerun';
+import { RIGS, SIM_FLOORS, rigStand, rigView } from './simrig';
+import { THEATRE_FLOORS } from './theatre';
+import { BOOTHS, RHYTHM_CABS, RHYTHM_FLOORS, VR_FLOORS, boothStand, boothView, rhythmStand, rhythmView } from './eastfloors';
 
 type Pt = [number, number];
 type Rect = [number, number, number, number];
 type V3 = { x: number; y: number; z: number };
 export type View = { eye: V3; at: V3 };
-export type Stand = { x: number; z: number; y: number; yaw: number };
-type TowerId = 'main' | 'west';
+/** Where he stands to play (`seat`: sat down there as it starts, its middle and his hips' height: the sims' rigs) */
+export type Stand = { x: number; z: number; y: number; yaw: number; seat?: { x: number; z: number; h: number } };
+type TowerId = 'main' | 'west' | 'east';
 const tower = (id: TowerId) => TOWERS.find((t) => t.id === id)!;
 
 /** A floor's walking height and turn; a point on its plate in the world */
@@ -188,7 +192,7 @@ export interface GameSpot {
   tower: TowerId;
   floor: number;
   game: ArcadeId;
-  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet' | 'mini' | 'drone';
+  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet' | 'mini' | 'drone' | 'sim' | 'rhythm' | 'vr';
   stand: Stand;
   view: View;
   /** Its lane pair, machine or cabinet (the drawing's) */
@@ -207,9 +211,15 @@ export const GAME_SPOTS: GameSpot[] = [
   }),
   // (the drone hangar's pad, Phase 12: drone.ts)
   { tower: 'main' as const, floor: LAUNCH, game: 'drone' as ArcadeId, kind: 'drone' as const, stand: droneStand(), view: (() => { const p = launchPose(); return droneView(p.pos, p.yaw); })() },
+  // (the east tower's sim rigs, Phase 13: simrig.ts)
+  ...RIGS.map((r) => ({ tower: 'east' as const, floor: r.floor, game: 'sim' as ArcadeId, kind: 'sim' as const, stand: rigStand(r), view: rigView(r) })),
+  // (its rhythm hall's cabinets and its VR rooms' booths, Phase 13: eastfloors.ts)
+  ...RHYTHM_CABS.map((c) => ({ tower: 'east' as const, floor: c.floor, game: c.game as ArcadeId, kind: 'rhythm' as const, stand: rhythmStand(c), view: rhythmView(c) })),
+  ...BOOTHS.map((b) => ({ tower: 'east' as const, floor: b.floor, game: 'vr' as ArcadeId, kind: 'vr' as const, stand: boothStand(b), view: boothView(b) })),
 ];
 /** The floors with games on them, by tower (no coming-soon spot there) */
 export const GAME_FLOORS: Record<TowerId, number[]> = {
   main: [...LANE_FLOORS, ...MINI_FLOORS, ...HANGAR_FLOORS, ...FREE_FLOORS],
   west: [...new Set(GAME_SPOTS.filter((s) => s.tower === 'west').map((s) => s.floor))],
+  east: [...SIM_FLOORS, ...THEATRE_FLOORS, ...RHYTHM_FLOORS, ...VR_FLOORS],
 };

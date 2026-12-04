@@ -119,7 +119,13 @@ export const CX_VOIDS: CxVoid[] = [
   { tower: 'main', floor: 5, b: [3.9, 5.4, -5.4, -3.9] },
   { tower: 'main', floor: 6, b: [3.9, 5.4, 3.9, 5.4] },
   { tower: 'main', floor: 6, b: [-5.4, -3.9, -5.4, -3.9] },
+  // (the sky deck's drop under its glass floor, Phase 14: skyfloors.ts; each round the glass as it falls on that floor,
+  // the plates turning a little a floor down, so it leans the twist's way)
+  { tower: 'main', floor: 32, b: [-2.2, 2.47, 3.13, 5.67] },
+  { tower: 'main', floor: 31, b: [-2.1, 2.64, 3.05, 5.73] },
 ];
+/** The sky deck's glass floor on the main tower's T34 (Phase 14): an opening in the slab as drawn, walked on as floor */
+export const CX_GLASS: CxVoid[] = [{ tower: 'main', floor: 33, b: [-2.2, 2.2, 3.3, 5.5] }];
 
 /* ---------- The complex's reach, its doorways' switch, the hooks ---------- */
 
@@ -150,10 +156,13 @@ interface CxHooks {
   lows: (y: number) => { cx: number; cz: number; th: number; boxes: [number, number, number, number, number][] } | null;
   /** The highest his feet go under the ceiling on the free-run's band (complexinside.ts `cxCeil()`; null: no limit) */
   ceil: (x: number, z: number, y: number) => number | null;
+  /** The seat to sit on near someone `y` high at x, z (the east tower's theatre: theatre.ts `theatreSeat()`), its hips
+   * `h` over the floor; `stand` how far in front of it he stands to sit */
+  seat: (x: number, z: number, y: number, stand: number) => { x: number; z: number; ry: number; h: number } | null;
   camera: (x: number, z: number, y: number) => CamBox[];
   camTop: (x: number, z: number, y: number) => number | null;
 }
-const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, duck: () => false, lows: () => null, ceil: () => null, camera: () => [], camTop: () => null };
+const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, duck: () => false, lows: () => null, ceil: () => null, seat: () => null, camera: () => [], camTop: () => null };
 export const setCxHooks = (h: Partial<CxHooks>) => void Object.assign(HOOKS, h);
 /** Whether someone `y` high stepping to x, z, `m` round, is stopped inside the complex (complexinside.ts `cxWall()`) */
 export const cxWall = (x: number, z: number, y: number, m = 0, overBars = false) => inComplex(x, z) && HOOKS.wall(x, z, y, m, overBars);
@@ -163,6 +172,8 @@ export const cxDuck = (x: number, z: number, y: number, m = 0) => inComplex(x, z
 export const cxLows = (x: number, z: number, y: number) => (inComplex(x, z) ? HOOKS.lows(y) : null);
 /** The highest someone `y` high at x, z goes under the free-run's ceiling (complexinside.ts `cxCeil()`; null: no limit) */
 export const cxCeil = (x: number, z: number, y: number) => (inComplex(x, z) ? HOOKS.ceil(x, z, y) : null);
+/** The theatre's seat to sit on near someone `y` high at x, z (complexinside.ts, theatre.ts `theatreSeat()`) */
+export const cxSeat = (x: number, z: number, y: number, stand: number) => (inComplex(x, z) ? HOOKS.seat(x, z, y, stand) : null);
 /** The floor under x, z inside the complex for someone `yNow` high (complexinside.ts `cxFloorAt()`; null: none) */
 export const cxFloorAt = (x: number, z: number, yNow: number) => (inComplex(x, z) ? HOOKS.floorAt(x, z, yNow) : null);
 /** The walk camera's boxes round someone at x, z, `y` high in the complex (complexlifts.ts `cameraAt()`) */

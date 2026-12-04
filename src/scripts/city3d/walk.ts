@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -647,6 +647,10 @@ export function createWalk(d: WalkDeps) {
         const sy = groundAt(hs.s.x, hs.s.z, pos.y);
         return hs.s.stand ? chairMark(hs.s, hs.s.stand, sy) : seatMark(hs.s, sy);
       }
+      // (a seat in the Emporium's theatre or a sky lounge, theatre.ts, skyfloors.ts: on the floor he stands on, as a
+      // seat at home; under the seat itself is its solid, so the ground there would be the floor below)
+      const ts = cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench);
+      if (ts) return seatMark(ts, groundAt(pos.x, pos.z, pos.y));
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }
@@ -756,8 +760,10 @@ export function createWalk(d: WalkDeps) {
         d.openPlace(n.id.slice(6));
       } else openSpot(n.id as SpotId);
     };
-    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands)
-    const mk = !drive.active && !over && !slide && !emote && !carrying ? markFor(n) : null;
+    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands; an emote
+    // under way is cut short for it, or Sit after the club's dance did nothing till the dance was over)
+    emote = null;
+    const mk = !drive.active && !over && !slide && !carrying ? markFor(n) : null;
     if (mk === 'quick') {
       // (the city fades out and in round the swap, as fast travel's does)
       root.classList.add('is-fading');
@@ -2833,6 +2839,9 @@ export function createWalk(d: WalkDeps) {
 
     face = ms.face;
     // Seated (moments.ts): the root on the seat, down to it
+    // (his feet kept on the floor he sat down on, `seatFloor`: over a seat that's a solid, the Emporium's theatre and
+    // lounges, the ground under it reads as the floor below, and he'd sink a floor sitting there and stand up on it)
+    let seatFloor: number | null = null;
     {
       const rs = moments.root();
       if (rs) {
@@ -2840,7 +2849,8 @@ export function createWalk(d: WalkDeps) {
         pos.z = rs.z;
         vel.set(0, 0);
         ms.vx = ms.vz = 0;
-        momentDy = rs.y - pos.y;
+        if (moments.mark?.kind === 'bench') seatFloor = moments.mark.y;
+        momentDy = rs.y - (seatFloor ?? pos.y);
       } else momentDy = 0;
     }
 
@@ -2878,7 +2888,7 @@ export function createWalk(d: WalkDeps) {
         vy = 0;
       }
     }
-    const ground = groundAt(pos.x, pos.z, pos.y + 0.3);
+    const ground = seatFloor ?? groundAt(pos.x, pos.z, pos.y + 0.3);
     const fall = vy;
     const wasGrounded = grounded;
     // Down a slope (Crestmont's hills) he keeps his feet rather than stepping off into the air at every stride
@@ -3360,7 +3370,7 @@ export function createWalk(d: WalkDeps) {
       // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
       const hs = nearestHomeSeat();
       if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
-      else if (!best && nearestBench()) best = { id: 'bench', label: 'Sit' };
+      else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench))) best = { id: 'bench', label: 'Sit' };
     }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
@@ -3462,7 +3472,7 @@ export function createWalk(d: WalkDeps) {
       return !!best && drive.bring(best.x, best.z, best.yaw);
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
-    placeAt(at: { x: number; z: number; yaw: number; y?: number }) {
+    placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
       if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
@@ -3481,6 +3491,8 @@ export function createWalk(d: WalkDeps) {
       keys.clear();
       near = null;
       prompt.hidden = true;
+      // (`seat`: sat down on it now, as at his desk at home, standing up beside it where he was put: the sims' rigs)
+      if (at.seat) moments.sit(chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y));
       d.touched();
       return true;
     },
@@ -3598,6 +3610,7 @@ export function createWalk(d: WalkDeps) {
       crouched = false;
       slide = null;
       over = null;
+      emote = null;
       moments.cancel();
       dropCrate();
       momentAmt = momentDy = 0;

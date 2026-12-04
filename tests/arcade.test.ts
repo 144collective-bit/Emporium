@@ -120,7 +120,7 @@ test('the mezzanine\'s floor games: each stood at clear with its prompt; the cla
 
 test('the daily challenge: a game a day from every one in turn, its target over its mark; beaten once a day for its XP, over the cap', () => {
   const seen = new Set<string>();
-  for (let d = 0; d < 120; d++) {
+  for (let d = 0; d < 400; d++) {
     const day = dayKey(DAY + d * 86400000);
     const c = dailyFor(day);
     assert.deepEqual(dailyFor(day), c, 'the same all day');

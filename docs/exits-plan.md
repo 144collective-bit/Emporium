@@ -276,6 +276,14 @@ lettered steps, each merged.
    at grade but their own, and every movement works on the plan's own graph (turned as routes.ts turns: merges and
    joins straight on, no U-turns): off the deck each way onto every street (one way along the deck only), and from
    every street back on both ways.
+   **6a2, the first half done** (2026-12-04): routes.ts works its graph out from any plan (`netOf()`: the junctions,
+   ways, what's near each junction, the ramps' heights from the plan's own ramp streets) and `routesFor(plan)` works
+   routes out on another plan, from the same seed, its ramps leaving and joining the deck's third lane (the city's
+   own routes come out exactly as before: the same baked data, tested). exitsplan.ts's ramps now leave the deck's
+   third lane across the gore (`GORE`, 18 along the ring) and join it the same way. On the new plan: 159 routes, every
+   new ramp, frontage road and U-turn lane driven, the ramps' climbs within the standard's grade and the deck's third
+   lane beside them at the deck's height (tests/exitsroutes.test.ts). Left for the second half: baking them into their
+   own file and the switch reading it.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose

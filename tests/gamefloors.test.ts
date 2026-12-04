@@ -26,11 +26,12 @@ import {
 import { TABLE_SPOTS } from '../src/scripts/city3d/poolhall';
 import { miniFeet } from '../src/scripts/city3d/minigolf';
 import { hangarFeet } from '../src/scripts/city3d/drone';
+import { simFeet } from '../src/scripts/city3d/simrig';
 import { DECK_FROM } from '../src/scripts/city3d/gamefloors';
 import { HEAD, PIT } from '../src/scripts/city3d/arcade-bowl';
 import { ALLEY_GAMES, RETRO_GAMES } from '../src/scripts/city3d/arcade';
 
-const half = (t: 'main' | 'west') => TOWERS.find((q) => q.id === t)!.half;
+const half = (t: 'main' | 'west' | 'east') => TOWERS.find((q) => q.id === t)!.half;
 const fid = (t: string, i: number) => `${t}:t${i + 1}`;
 
 test('the lanes: two pairs a floor on T9-10; skill alley a game a floor; the museum all six', () => {
@@ -71,6 +72,7 @@ test('the lane drawn: the foul line, the shortened middle, the deck at its own s
 const towersFeet = [
   ['main', [...laneFeet(), ...miniFeet(), ...hangarFeet()]],
   ['west', westFeet()],
+  ['east', simFeet()],
 ] as const;
 test('what stands there: on the plate, clear of the core, the lift doors, the stairs; it stops you, not the floor over', () => {
   for (const [t, feet] of towersFeet)

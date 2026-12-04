@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
 import { PLAN, distToStreet, raised, type Crossing, type Pt, type Street, type StreetPlan } from '../src/scripts/city3d/streetplan';
-import { BESIDE_O, DECK3, interchanges } from '../src/scripts/city3d/exits2';
+import { DECK3, interchanges } from '../src/scripts/city3d/exits2';
 import { exitsPlan, meets } from '../src/scripts/city3d/exitsplan';
 
 const XS = interchanges(PLAN.streets);
@@ -39,9 +39,10 @@ test("each interchange's ramps, frontage roads and U-turn lanes are in it, and e
     if (PLAN.crossings.includes(c)) continue;
     for (const id of c.streets) {
       assert.ok(ids.has(id), `${c.id}: no ${id}`);
-      // (a ramp meets the deck on its third lane, beside the ramp's top)
-      const near = c.id.endsWith('-deck') ? (id === 'highway' ? DECK3.laneMids[2] : BESIDE_O - DECK3.laneMids[2]) + 0.05 : 0.05;
-      assert.ok(distToStreet(byId(NEW, id), c.at) < near, `${c.id} is off ${id}`);
+      // (a ramp meets the deck on its third lane: the ring's true line, the deck's drawn round its corners in pieces)
+      const d = distToStreet(byId(NEW, id), c.at);
+      if (c.id.endsWith('-deck') && id === 'highway') assert.ok(Math.abs(d - DECK3.laneMids[2]) < 0.1, `${c.id} is off the third lane`);
+      else assert.ok(d < 0.05, `${c.id} is off ${id}`);
     }
   }
   assert.equal(new Set(NEW.crossings.map((c) => c.id)).size, NEW.crossings.length);

@@ -596,8 +596,83 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and
      watch; the rhythm hall (T9-12) two new rhythm games; the VR rooms (T13-15) three short made-up worlds to look
      round.
+   - *The sims built (2026-12-04), live the same day as they passed (the owner's call): **Sim Rig**. Four rigs on each of the east tower's T1-4, two along each long side of the plate facing
+     out at the glass: a bucket seat on its frame, the pedal box, the wheel on its column and three screens round the
+     front (dark, the road drawn on them in a few thin lines). A course a floor: the kart park's circuit on T1, the
+     circuit the other way on T2, Riverside Raceway on T3, Riverside the other way on T4. You walk up beside a rig,
+     the camera goes in over the seat onto its screens and the race fills the screen; he's sat in the rig as it
+     starts and stays sat when you close it (moving stands him up, as at his desk at home). **The kart's own
+     physics:** kart-sim.ts's time trial, the rocket kart at the sport class, alone on the course (↑ gas, ↓ brake,
+     ←/→ steer, the button the hop and drift; the pads, the jump, the run-off and the put-back all the park's): two
+     laps of the circuit, one of Riverside (twice the length). The picture is a chase view in perspective drawn from
+     the course's own line at night (the run-off, red and white kerbs, the tarmac in two tones a stretch, the pads'
+     chevrons, the start's chequers, the banking), the skyline turning with the kart, the kart from behind sliding in
+     a drift with its sparks and its flame on a boost, the start's three lights, a little map and the speed's bar;
+     the header the lap, the time and the best lap. **The score** is the time against par (the park's own driver's
+     time over the laps): ten thousand at par, more faster, less slower; out of time (twice par), a share of two
+     thousand by how far round. In the arcade card and the daily turn (`TIERS.sim`: 7000, 8500, 9800). Layout
+     simrig.ts (DOM-free: `SIM_FLOORS`, `SIM_COURSES`, `RIGS`, `rigStand()`), the race arcade-sim.ts (DOM-free:
+     `PAR`, `SIM_LAPS`, `simScore()`, `rulesFor()`), its picture arcade-sim-view.ts, the rigs simrig3d.ts in the
+     inside's chunk; walk.ts `placeAt()` takes a `seat`. A wide game keeps its shape on an upright phone now
+     (`object-fit: contain` on the arcade's screen). Tests `tests/simrig.test.ts`, `tests/arcade-sim.test.ts`; the
+     smoke test's `lanes` scene races away from the lights and is sat in the rig after. Shots:
+     `docs/emporium-shots/phase-13-sims.webp`.*
+   - *The theatre, the rhythm hall and the VR rooms built (2026-12-04), live with the sims. **The hologram theatre**
+     (T5-7): a round stage on each floor near the glass (the south side on T5 and T7, the north on T6), two curved
+     rows of seats round its inner side, fourteen, each facing the stage's middle, an aisle down the middle to the
+     lifts. Walk up to a seat and Sit, as on a bench in a park; the show plays over the stage as hologram pieces:
+     four acts in a loop (a dancer; the Emporium's tower built floor by floor; the Sky Wheel turning; a comet's tail
+     spiralling up), sixteen seconds each, fading in and out, each floor a quarter of the loop on from the one below
+     so the three never show the same act; under reduced motion each holds a still of its act. **The rhythm hall**
+     (T9-12): four cabinets a floor, two along each long side with their backs to the glass, a lit step pad in front
+     of each. Two new games on the dance floor's song, windows, points and life bar: **Beat Lanes** (three lanes, ←,
+     the button and →, notes falling to the line, some holds to keep held to their end) and **Orbit** (a needle sweeps
+     the ring once a bar; the button as it crosses a gold tap, ← or → at a pink flip, which turns it back the other
+     way: flips score double). **The VR rooms** (T13-15): four booths a floor, a round pad with a rail along its glass
+     side and the headset on a post; a made-up world a floor: Coral Deep (fish in deep water, coral and light falling
+     from above), Moon Garden (glowing moths under a ringed planet over grey hills), Cloud Harbour (kites over a sea
+     of cloud and floating islands at sunset). **Far Worlds**: look all the way round and up and down with the
+     arrows, find the world's six creatures as they drift and tag each in the sights with the button, ninety seconds;
+     a thousand a find and, all six found, fifty a second left; after thirty seconds the edges show where the hidden
+     ones are. In the arcade card and the daily turn (`TIERS.beat` 20000, 32000, 44000; `TIERS.orbit` 20000, 33000,
+     44000; `TIERS.vr` 4000, 7500, 9500). Layout theatre.ts and eastfloors.ts (DOM-free), the games arcade-beat.ts,
+     arcade-orbit.ts and arcade-vr.ts (DOM-free) with their pictures, the drawing theatre3d.ts and eastfloors3d.ts;
+     complexplan.ts's new `seat` hook for the seats. Tests `tests/theatre.test.ts`, `tests/eastfloors.test.ts`,
+     `tests/arcade-beat.test.ts`, `tests/arcade-orbit.test.ts`, `tests/arcade-vr.test.ts`. Shots:
+     `docs/emporium-shots/phase-13-east.webp`.*
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
+   - *Built (2026-12-04) as designed, live the same day as it passed (the owner's call). **The photo studio** (main T23): a
+     backdrop along the south glass with its paper run out over the floor, a mark on it, two soft lights on stands and
+     the camera on its tripod. On the mark, "Photo studio" puts him there and the camera on him from the tripod; a card
+     along the bottom picks a pose (Wave, Cheer, Salute, Dance: walk mode's emotes) and Snap: he strikes it and at its
+     moment the frame is taken, given the comic look (the colours stepped, a touch more saturated, halftone dots in the
+     darks), and set on a portrait page with an ink-edged panel, a burst word in a star and a caption ("Live at the
+     Emporium"); Save downloads it as a picture, Again takes another; nothing costs. **The dance club** (T24): a dance
+     floor of lit tiles stepping their colours while you're on the floor (still under reduced motion), the DJ's booth
+     between two speaker stacks on the south glass, a bar with stools along the north glass; "Dance" on the floor dances.
+     **The sky lounges** (main T25-31, the twins' T17-22): armchairs in pairs along the north and south glass and a row
+     along the east, all facing out at the view, a side table between each pair, a juice bar along the west glass (and
+     one in the club), a plant in each corner and a rug; each floor its own colours (blue, plum, sea) and its own
+     made-up juice, "on the house". Walk up to a chair and Sit, as in the theatre. **The sky deck** (T32-34): the photo
+     booth, an arch at the north glass on T32, the same card with the city behind you ("Sector 7, from the sky deck");
+     on T34 a glass floor over the drop, walked on, the floors under it on T33 and T32 open and railed (each opening
+     leaning the twist's way, so the glass is over it), looking down three floors to the lounge on T31; armchairs round
+     them facing out. Layout skyfloors.ts (DOM-free), the photo's rules photo.ts (DOM-free), the card studio-ui.ts,
+     drawn by skyfloors3d.ts in the inside's chunk (the club's tiles instanced); complexplan.ts's `CX_GLASS` (a hole in
+     the drawn slab, still a floor). Sit now puts him on the floor he's on (walk.ts, from his own height), never the one
+     below, and keeps his feet on it while he's sat (found at go-live: he sank a floor in the theatre and stood up
+     there). Tests `tests/skyfloors.test.ts`, `tests/photo.test.ts`; the smoke test's `lanes` scene snaps a photo in
+     the studio, dances in the club, sits in a lounge and stands up there and in the theatre on their own floors. Shots: `docs/emporium-shots/phase-14-top.webp`.*
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
+   - *Done (2026-12-04), live as it passed (the owner's call). The guide's own file `docs/guide/emporium.md` (the
+     Emporium's text moved there word for word from `landmarks.md`, a section a phase, the rules for the whole
+     complex and a floor-by-floor table checked against the code), in CLAUDE.md's index. The shots: a sheet a phase,
+     and `docs/emporium-shots/phase-15-phone.webp`, every floor of the run on an emulated phone at the low tier. On
+     the phone tier the floors draw 227-371 calls and 0.72-1.16M triangles (the VR rooms and the theatre the
+     heaviest), inside the city's own range on the same phone (`?bench`: the street 369 / 1.00M, the route's peak
+     379 / 1.18M). Two bugs found at the go-live and fixed: he sank a floor sat in the theatre or a lounge, and Sit
+     did nothing during an emote. Left as it is: walking up to a lounge armchair from the glass side the chair's
+     back fills the view till he sits. The figures and notes: `docs/guide/emporium.md`'s "The review".*
 
 Each phase is built only with the owner's sign-off. The order of phases 6 to 14 is the owner's to change.
