@@ -93,6 +93,10 @@ keep it up to date when what it describes changes.
     station (`CREST_S`; a train between them runs on past it and turns round,
     `TURN`, `TURN_S`, then through Starlight Mall without stopping on a ride), east between the old Kart Road's line and the highway, round
     outside the highway's north-east corner and south to Crestmont station
+    (moved out to `o` 13 from the ring in the exits plan's Phase 5, clear of the
+    north and east interchanges; its junction bend radius 9; its pillars at the
+    hills' foot sunk a few cm in the ground, the owner's call; the station at
+    its own height again)
     past Alder Way (`CREST`, `CREST_END`; nothing grows under it,
     `SPUR_CLEAR`), facing north, so its runs turn round past it (`TURN_S`;
     the timetable's legs to and from the turn stand `TURN_STOP` there, not a
