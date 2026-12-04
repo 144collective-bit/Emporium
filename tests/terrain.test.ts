@@ -20,6 +20,7 @@ import { AIRSIDE, FLIGHTS, PERIOD, poseAt } from '../src/scripts/city3d/airfield
 import { MANSION_SOLIDS } from '../src/scripts/city3d/mansions';
 import { golfSolids } from '../src/scripts/city3d/golflift';
 import { SITE_SOLIDS } from '../src/scripts/city3d/crestsites';
+import { PILLARS, PILLAR_HALF } from '../src/scripts/city3d/metro';
 
 const TILE_M = 1.8;
 const grid = (step: number, f: (x: number, z: number) => void) => {
@@ -68,7 +69,12 @@ test('flat everywhere but the hills: 0 outside their land, and under every stree
   // (and Knob Hill Golf Club's on the course's ground, tests/golflift.test.ts)
   const golf = golfSolids();
   const isGolf = (b: readonly number[]) => golf.some((g) => g.every((v, i) => v === b[i]));
-  for (const b of SOLIDS.filter((b) => !MANSION_SOLIDS.includes(b) && !SITE_SOLIDS.includes(b) && !isGolf(b))) for (const [x, z] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) assert.equal(crestAt(x, z), 0, `a solid at ${x}, ${z} is on the hills`);
+  // (and, the owner's call (2026-12-04, Exits 5): Crestmont's metro line, moved out clear of the new interchanges, has
+  // pillars at the hills' very foot, on ground a hair over flat: held to 8 cm, their feet sunk in it)
+  const crestPillar = (b: readonly number[]) =>
+    PILLARS.some((p) => p.track === 'crest' && Math.abs(p.at[0] - PILLAR_HALF - b[0]) < 1e-6 && Math.abs(p.at[1] - PILLAR_HALF - b[1]) < 1e-6);
+  for (const b of SOLIDS.filter(crestPillar)) for (const [x, z] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) assert.ok(crestAt(x, z) < 0.08, `a metro pillar at ${x}, ${z} up the hills`);
+  for (const b of SOLIDS.filter((b) => !MANSION_SOLIDS.includes(b) && !SITE_SOLIDS.includes(b) && !isGolf(b) && !crestPillar(b))) for (const [x, z] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) assert.equal(crestAt(x, z), 0, `a solid at ${x}, ${z} is on the hills`);
   // (but the landmarks up in the hills: the overlook and the reservoir, tests/crestsites.test.ts)
   // (and THE ASTERLY and the cable car's top station, arrived at on the overlook: the premium upgrade's Phase 4)
   // (and Knob Hill Golf Club, arrived at on the course's ground: docs/golf-plan.md Phase 4, tests/golflift.test.ts)

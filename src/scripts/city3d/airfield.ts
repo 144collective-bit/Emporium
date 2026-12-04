@@ -147,9 +147,16 @@ export const MASTS: [number, number, 1 | -1][] = [...[209, 287, 365].map((x): [n
 export const MAST_POOLS: [number, number, number][] = MASTS.flatMap(([x, z, f]): [number, number, number][] => [8, 16].map((d): [number, number, number] => [x, z + f * d, 13]));
 /** A windsock on the grass between the taxiway and the runway */
 export const WINDSOCK: Pt = [182, 432.5];
+/**
+ * Where the fence's north side steps in, by General Aviation (docs/exits-plan.md Phase 5): west of `x` it runs at `z`,
+ * clear of the south interchange's outside on-ramp and its frontage road's sidewalk (`o` 12.1), short of the hangars
+ */
+export const GA_FENCE = { x: 200, z: AIRSIDE[1] + 1.6 };
 /** The perimeter fence (round the airside, broken for the hall, the crew gate by it and the cargo shed) */
 export const FENCE: { a: Pt; b: Pt }[] = [
-  { a: [AIRSIDE[0], AIRSIDE[1]], b: [255, AIRSIDE[1]] },
+  { a: [AIRSIDE[0], GA_FENCE.z], b: [GA_FENCE.x, GA_FENCE.z] },
+  { a: [GA_FENCE.x, GA_FENCE.z], b: [GA_FENCE.x, AIRSIDE[1]] },
+  { a: [GA_FENCE.x, AIRSIDE[1]], b: [255, AIRSIDE[1]] },
   // (the crew gate: from the kerb past the hall's west end onto the airside)
   { a: [259, AIRSIDE[1]], b: [HALL[0], AIRSIDE[1]] },
   { a: [HALL[0], AIRSIDE[1]], b: [HALL[0], HALL[1]] },
@@ -161,7 +168,7 @@ export const FENCE: { a: Pt; b: Pt }[] = [
   { a: [AIRSIDE[2], AIRSIDE[3]], b: [AIRSIDE[0], AIRSIDE[3]] },
   // (the west side, broken for the GA gate)
   { a: [AIRSIDE[0], AIRSIDE[3]], b: [AIRSIDE[0], GA_GATE.z1] },
-  { a: [AIRSIDE[0], GA_GATE.z0], b: [AIRSIDE[0], AIRSIDE[1]] },
+  { a: [AIRSIDE[0], GA_GATE.z0], b: [AIRSIDE[0], GA_FENCE.z] },
 ];
 export const FENCE_H = 2.2;
 
@@ -519,8 +526,9 @@ export const ROAD_SIGNS: RoadSign[] = [
   { x: GA_ROAD.loopX + 8, z: GA_ROAD.z - GA_ROAD.half - 2.6, y: 2.0, yaw: -Math.PI / 2, w: 3.2, text: 'ga', posts: [] },
 ];
 /** At the drive's way in off the avenue: a low stone wall with SECTOR 7 AIRPORT on it in a planted bed, flags across the drive */
-// (its west end short of the raised highway's exit 4 slip ramp beside the deck: docs/highway-plan.md Phase 3)
-export const GATEWAY = { x0: ROAD.x - ROAD.half - 12, x1: ROAD.x - ROAD.half - 3.2, z: ROAD.z0 + 13, h: 2, bed: 1.6 };
+// (its west end short of the raised highway's exit 4 slip ramp beside the deck: docs/highway-plan.md Phase 3; and of the
+// east interchange's outside off-ramp and its frontage road's sidewalk, `o` 12.6: docs/exits-plan.md Phase 5)
+export const GATEWAY = { x0: ROAD.x - ROAD.half - 10.7, x1: ROAD.x - ROAD.half - 3.2, z: ROAD.z0 + 13, h: 2, bed: 1.6 };
 export const FLAGS: Pt[] = [0, 1, 2, 3, 4].map((k): Pt => [ROAD.x + ROAD.half + 3.4 + k * 2.4, ROAD.z0 + 13]);
 export const FLAG_H = 5.2;
 /**

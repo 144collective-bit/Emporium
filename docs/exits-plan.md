@@ -245,6 +245,19 @@ lettered steps, each merged.
 5. **Clearing the way** (live): the Crestmont line's pillars as portal frames (or the line moved out), the crossings'
    pillars re-spaced, the General Aviation fence and Westlake Gardens' hedge moved, the grit and Lot 9's posts
    cleared. The metro's own tests hold; nothing in the snapshot moves.
+   **Done** (2026-12-04, the owner's calls the same day): Westlake Gardens' "hedge" was the park's stone wall: it
+   steps in to `o` -12.6 where the north interchange passes (gardens.ts `WALL_RING_O`); the wash ends short of the
+   interchanges' land, so both headwalls are clear (fringes.ts `clearOfRamps()` reads `EXIT_LANDS`); General
+   Aviation's fence steps in to `o` 12.6 west of x 200 (airfield.ts `GA_FENCE`: at 14 it would meet the GA building
+   behind it) and the airport's gateway wall is trimmed at its west end. The Crestmont line ran right over the north
+   and east interchanges' outside ramps, too low over them for portal frames: it moved out from `o` 9.5 to 13
+   (metro.ts `CREST`, its junction bend radius 9 to keep room to turn round), the plan's other way; its east run now
+   stands at the hills' very foot, its pillars a few cm up it (the owner's call (b): allowed in tests/terrain.test.ts,
+   held to 8 cm), and Crestmont station is back at its own height now the line clears the old slips (the owner's
+   call (a)). Left for Phase 7, the owner's call: the two main-line pillars in the west interchange's ramps where the
+   line crosses the ring (`s` 1280; clearing them now would need a span of about 24, the metro's limit 18), with the
+   old ramps' piers. The grit and Lot 9's posts are in no new ramp's way (the exits test). The test lists emptied:
+   the gardens', the fringes', the airport's; the metro's down to `x4-cw-off` and `x4-acw-on`.
 6. **Traffic, taxis, walking and driving, behind the switch.** The street plan takes the new ramps and frontage roads;
    the routes get the diverge and the third lane (`merge` and a new `diverge` turn), the signals' phases, the ramp
    meters (cars wait their turn); taxis take the quickest way through them; walking keeps off the ramps (`walkOff()`)

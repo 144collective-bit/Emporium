@@ -18,7 +18,8 @@ keep it up to date when what it describes changes.
   inside the highway is open land, kept for later. `airfield.ts` (DOM-free,
   tested in `tests/airfield.test.ts`) holds it all, in fixed numbers:
   `AIRPORT_AREAS` (`AIRSIDE` in its `FENCE` with a crew gate by the hall
-  and the GA gate, `GA_GATE`; `LANDSIDE`, for step 2; the forecourt;
+  and the GA gate, `GA_GATE`; the fence's north side stepped in west of
+  `GA_FENCE.x`, clear of the south interchange's on-ramp: exits plan Phase 5; `LANDSIDE`, for step 2; the forecourt;
   `GA_LANDSIDE`), `SITE` the box round them, the runway (`RUNWAY`, 300
   long, east-west, take-offs and landings eastwards), the parallel
   taxiway, connectors A-D (`CONNECTORS`) and the taxilane, the aprons
@@ -75,7 +76,8 @@ keep it up to date when what it describes changes.
   one instanced screen); the masts' pools on the side each faces
   (`MAST_POOLS`); the approach's rabbit at night (`RABBIT`, `rabbit()`, not
   under reduced motion); road signs from one atlas (`ROAD_SIGNS`, fixed
-  copy), the SECTOR 7 AIRPORT gateway wall and its flags (`GATEWAY`,
+  copy), the SECTOR 7 AIRPORT gateway wall (its west end short of the east
+  interchange's ramp and sidewalk, docs/exits-plan.md Phase 5) and its flags (`GATEWAY`,
   `FLAGS`, solid), flower beds, hedges, shrubs (`BEDS`, `HEDGES`, `SHRUBS`;
   `roadside()`, a site) and trees along Cargo Road (`CARGO_TREES`).
 - **The flying traffic:** four airliners (from `FLYING_STANDS`; the other

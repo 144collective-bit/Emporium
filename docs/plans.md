@@ -18,7 +18,7 @@ unticked then (needing work, or not tried yet).
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off and live, 2026-12-02; 7 (the daily challenge, the hall of fame) signed off and live, 2026-12-03; 8 (pool and darts) signed off and live, 2026-12-03; 9 (laser tag) signed off and live, 2026-12-03; 10 (the lanes, skill alley, the retro museum) live, 2026-12-03; 11 (hologram mini golf) live, 2026-12-04; 12 (the drone race, the free-run) live, 2026-12-04; 13 to 15 to come, each live as it passes (the owner's call) |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–4 done; 5–8 left for the loop, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–5 done; 6–8 left for the loop, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
@@ -99,7 +99,7 @@ unticked then (needing work, or not tried yet).
 | [trenches-variety-plan](trenches-variety-plan.md) | Phases 1–6 done |
 | [vehicle-plan](vehicle-plan.md) | Phases 0–9 built; Phase 10 (a more realistic design, no black outlines) built 2026-11-30, the owner's review to come |
 | [views-plan](views-plan.md) | Built |
-| [village-plan](village-plan.md) | Phases 1–4 and the owner's later calls built; signed off to merge (2026-11-29). Left: the phone tier's and night's shots |
+| [village-plan](village-plan.md) | Phases 1–4 and the owner's later calls built; signed off to merge (2026-11-29). The phone tier's and night's shots taken (2026-12-03): done |
 | [wardrobe-plan](wardrobe-plan.md) | Phases 1–8 built |
 | [weapons-plan](weapons-plan.md) | Phases 1–2 built |
 | [westlake-plan](westlake-plan.md) | Phases 1–7 signed off |

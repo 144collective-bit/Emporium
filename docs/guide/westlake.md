@@ -236,7 +236,9 @@ keep it up to date when what it describes changes.
     a raised stone kerb both sides (`KERBS`, `KERB`), the gravel paths with
     a flush stone edge (`EDGES`), both cut where a path joins, at the
     jetty, the round places and the terraces; the park's low stone wall
-    (`WALLS`, `WALL`), broken at the gates and the paths; the formal garden
+    (`WALLS`, `WALL`), broken at the gates and the paths (and stepped in from
+    the ring to `WALL_RING_O` where the north interchange's inside ramp and
+    sidewalk pass: docs/exits-plan.md Phase 5); the formal garden
     on the stadium's old site (`GARDEN_SITE`) in its own wall
     (`GARDEN_WALLS`): the cross walk and two garden walks (`garden-cross`,
     `garden-w`, `garden-e` in westlake.ts's `PATHS`), two round places with

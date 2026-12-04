@@ -123,11 +123,12 @@ test("what still stands in the new ramps' way, by name: the old ramps' piers (Ph
   const hits = (around: { solids?: Rect[]; pillars?: [number, number][] }) => RAMPS.filter((r) => checkRamp(r, around).length).map((r) => r.id);
   const solids = (list: readonly (readonly number[])[]) => hits({ solids: list.map(rect) });
   assert.deepEqual(solids(RAMP_PIER_SOLIDS), RAMPS.map((r) => r.id), "the old ramps' piers (out with the deck's third lanes: in every new ramp's way)");
-  assert.deepEqual(solids(METRO_SOLIDS), ['x1-acw-off', 'x2-acw-on', 'x4-cw-off', 'x4-acw-on'], "the metro's");
-  assert.deepEqual(hits({ pillars: PILLARS.map((p) => p.at) }), ['x1-acw-off', 'x2-acw-on', 'x4-cw-off', 'x4-acw-on'], "the metro's pillars");
-  assert.deepEqual(solids(GARDEN_SOLIDS), ['x1-cw-off'], "Westlake Gardens' hedge");
-  assert.deepEqual(solids(AIRPORT_SOLIDS), ['x2-acw-off', 'x3-acw-on'], "the airport's wall (east) and General Aviation's fence (south)");
-  assert.deepEqual(solids(FRINGE_SOLIDS), ['x1-cw-on', 'x2-cw-off'], 'two fringe pieces by the inside ramps');
+  // (the Crestmont line moved out past the north and east interchanges' ramps and frontage roads: metro.ts `CREST`)
+  assert.deepEqual(solids(METRO_SOLIDS), ['x4-cw-off', 'x4-acw-on'], "the metro's");
+  assert.deepEqual(hits({ pillars: PILLARS.map((p) => p.at) }), ['x4-cw-off', 'x4-acw-on'], "the metro's pillars");
+  assert.deepEqual(solids(GARDEN_SOLIDS), [], "Westlake Gardens' wall (stepped in: gardens.ts `WALL_RING_O`)");
+  assert.deepEqual(solids(AIRPORT_SOLIDS), [], "the airport's gateway wall (east, trimmed) and General Aviation's fence (south, stepped in: airfield.ts `GA_FENCE`)");
+  assert.deepEqual(solids(FRINGE_SOLIDS), [], "the wash's headwalls (its ends clear of the interchanges' land: fringes.ts `clearOfRamps()`)");
 });
 
 test("Exits 3: the deck at three lanes each way, and nothing above its underside where it widened but the old ramps' piers", async () => {
