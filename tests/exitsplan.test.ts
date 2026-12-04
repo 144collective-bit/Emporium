@@ -48,6 +48,29 @@ test("each interchange's ramps, frontage roads and U-turn lanes are in it, and e
   assert.equal(new Set(NEW.crossings.map((c) => c.id)).size, NEW.crossings.length);
 });
 
+test("each on-ramp's foot has its meter and nothing else does; each frontage road's lights know its way, in step across the deck", () => {
+  const ons = new Set(XS.flatMap((x) => x.ramps.filter((r) => r.kind === 'on').map((r) => `ramp-${r.id}-join`)));
+  assert.equal(ons.size, 8);
+  for (const c of NEW.crossings) assert.equal(c.meter === true, ons.has(c.id), c.id);
+  for (const x of XS) {
+    const sync = new Map<string, number>();
+    for (const f of x.frontage)
+      for (const s of x.streets) {
+        const c = NEW.crossings.find((q) => q.id === `${f.id}-${s.id}`)!;
+        assert.ok(c.signal, c.id);
+        // (the frontage road runs along its axis there: a step along it stays on it)
+        const step: Pt = c.signal.along === 'x' ? [c.at[0] + 1, c.at[1]] : [c.at[0], c.at[1] + 1];
+        assert.ok(distToStreet(byId(NEW, f.id), step) < 0.05, `${c.id}: not along ${c.signal.along}`);
+        // (the street's crossing on the other frontage road: the same offset)
+        if (sync.has(s.id)) assert.equal(c.signal.sync, sync.get(s.id), c.id);
+        else sync.set(s.id, c.signal.sync);
+      }
+    assert.equal(new Set(sync.values()).size, x.streets.length, x.id);
+  }
+  // (the city's own crossings: no meters, no frontage lights)
+  for (const c of PLAN.crossings) assert.ok(!c.meter && !c.signal, c.id);
+});
+
 test('the frontage roads and U-turn lanes cross no street at grade but their own', () => {
   const ground = PLAN.streets.filter((s) => !raised(s));
   for (const x of XS) {
