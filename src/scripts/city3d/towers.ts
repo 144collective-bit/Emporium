@@ -18,7 +18,7 @@ import type { Idle, LandmarkCtx, Spot } from './landmarks';
 import { V, sign, signMat, spot, unitBox } from './landmark-kit';
 import { SHOWS, WALL_W, drawWall, holoMaterial } from './emporium';
 import { band, complexGlass, galleryEnd, outline, offset, plate, strip } from './podiums';
-import { CX_FLIGHTS, holeCorners, holed, podY, toLocal } from './complexplan';
+import { CX_FLIGHTS, CX_VOIDS, holeCorners, holed, podY, toLocal, toWorld } from './complexplan';
 import {
   BRIDGE,
   BRIDGES,
@@ -273,8 +273,14 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
   };
   const N = t.floors;
   // (a floor's openings over the stairs up into it, Phase 4: its corners in the floor's own turned frame)
-  const openings = (i: number, th: number) =>
-    CX_FLIGHTS.filter((f) => f.upper === `${t.id}:t${i + 1}` && holed(f)).map((f) => holeCorners(f).map(([x, z]) => toLocal(t.cx, t.cz, th, x, z)));
+  // (and the laser tag arena's open shafts, Phase 9: complexplan.ts `CX_VOIDS`, on their floor's plate: the ceiling
+  // under one is cut in the floor below's frame)
+  const openings = (i: number, th: number) => [
+    ...CX_FLIGHTS.filter((f) => f.upper === `${t.id}:t${i + 1}` && holed(f)).map((f) => holeCorners(f).map(([x, z]) => toLocal(t.cx, t.cz, th, x, z))),
+    ...CX_VOIDS.filter((v) => v.tower === t.id && v.floor === i).map(({ b: [x0, x1, z0, z1] }) =>
+      ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as [number, number][]).map(([lx, lz]) => toLocal(t.cx, t.cz, th, ...toWorld(t.cx, t.cz, towerTurn(t, i), lx, lz))),
+    ),
+  ];
   /** A square `h` either side, its openings cut, flat in the turned frame (up: its face up; else down, a ceiling) */
   const square = (h: number, holes: [number, number][][], up: boolean) => {
     const sh = new THREE.Shape([new THREE.Vector2(-h, -h), new THREE.Vector2(h, -h), new THREE.Vector2(h, h), new THREE.Vector2(-h, h)]);

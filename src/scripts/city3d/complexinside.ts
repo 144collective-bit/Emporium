@@ -20,9 +20,13 @@
  */
 import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerTurn, type Tower } from './complex';
 import { hallBlocks } from './arcadehall';
-import { ATRIUM_R, CX_FLIGHTS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
+import { FAME_FLOORS, dailyFoot, fameFeet } from './halloffame';
+import { hallFeet } from './poolhall';
+import { GAME_FLOORS, laneFeet, westFeet } from './gamefloors';
+import { TAG_FLOORS, tagFeet } from './lasertag';
+import { ATRIUM_R, CX_FLIGHTS, CX_VOIDS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
-export { ATRIUM_R, CX_FLIGHTS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
+export { ATRIUM_R, CX_FLIGHTS, CX_VOIDS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
 export type { CxFlight } from './complexplan';
 
 type Rect = [number, number, number, number];
@@ -128,9 +132,12 @@ function buildFloors(): CxFloor[] {
         over,
         stairs: [],
         holes: [],
-        solid: [core(c)],
+        // (the hall of fame's boards and cases on the main tower's 14 and 15: halloffame.ts)
+        // (and the west's pool tables and darts' backboards on its floors 1 to 6: poolhall.ts)
+        // (and the laser tag arena's cover on its 5 to 7: lasertag.ts)
+        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet()] : t.id === 'west' ? [...hallFeet(), ...westFeet()] : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
         core: c,
-        spot: toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
+        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases || TAG_FLOORS.includes(i) || GAME_FLOORS.main.includes(i))) || (t.id === 'west' && GAME_FLOORS.west.includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
         turn: th,
         index: i,
       });
@@ -143,6 +150,11 @@ function buildFloors(): CxFloor[] {
   for (const f of CX_FLIGHTS) {
     for (const id of [f.lower, f.upper]) out.find((q) => q.id === id)!.stairs.push(flightShape(f));
     if (holed(f)) out.find((q) => q.id === f.upper)!.holes.push(flightHole(f));
+  }
+  // The laser tag arena's open shafts (complexplan.ts `CX_VOIDS`): holes in their floor, a wall to walk into
+  for (const v of CX_VOIDS) {
+    const t = TOWERS.find((q) => q.id === v.tower)!;
+    out.find((q) => q.id === towerFloorId(v.tower, v.floor))!.holes.push(box(t.cx, t.cz, towerTurn(t, v.floor), v.b));
   }
   return out.sort((p, q) => p.y - q.y);
 }
@@ -221,7 +233,7 @@ function buildRails(): CxRail[] {
 }
 export const CX_RAILS: CxRail[] = buildRails();
 /** What stands on the floors (arcadehall.ts `hallBlocks()`) */
-const BLOCKS = hallBlocks();
+const BLOCKS = [...hallBlocks(), { floor: 'main:p1' as const, rect: dailyFoot() }];
 const SHUT: CxRail[] = CX_DOORWAYS.map((d) => {
   const [x0, z0, x1, z1] = doorwayRect(d, 0);
   return { a: [x0, z0] as Pt, b: [x1, z1] as Pt, y0: -1, y1: podY(0) + BAND_UP };

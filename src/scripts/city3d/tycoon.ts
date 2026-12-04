@@ -578,7 +578,7 @@ export interface TycoonSave {
 }
 /** The arcade's games (arcade.ts): the cabinets (`CABINETS`: Pulse Breaker, Neon Runner, Sky Stack, Trench Dash) and the
  * mezzanine's floor games (`FLOOR_GAMES`: air hockey, the dance floor, the claw machine; docs/emporium-plan.md Phase 6) */
-export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash', 'hockey', 'dance', 'claw'] as const;
+export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash', 'hockey', 'dance', 'claw', 'pool8', 'pool9', 'darts', 'clock', 'tag', 'bowl', 'hoops', 'roll', 'react', 'bell', 'lander', 'vault', 'raid', 'volley', 'worm', 'rotor'] as const;
 export type ArcadeId = (typeof ARCADE_IDS)[number];
 /** Each game's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`);
  * the plushies won at the claw machine (each kind's count: they sit on a shelf in his lounge, Phase 6) */
@@ -588,10 +588,13 @@ export interface ArcadeSave {
   day: string;
   xp: number;
   plushies: number[];
+  /** The daily challenge (arcade.ts `dailyFor()`, Phase 7): the day it's for, its game (Phase 8: the games' turn
+   * changed as pool and darts joined it, so a best is kept only for the game it was made at), its best that day, beaten */
+  daily: { day: string; id: ArcadeId | ''; best: number; done: boolean };
 }
 /** The claw machine's plushies: how many kinds (arcade.ts `PLUSHIES`) */
 export const PLUSHIE_KINDS = 8;
-export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0, plushies: Array(PLUSHIE_KINDS).fill(0) });
+export const emptyArcade = (): ArcadeSave => ({ plays: {}, best: {}, day: '', xp: 0, plushies: Array(PLUSHIE_KINDS).fill(0), daily: { day: '', id: '', best: 0, done: false } });
 export interface Prizes {
   day: string;
   races: number;
@@ -723,6 +726,8 @@ export function cleanArcade(v: unknown): ArcadeSave {
   if (typeof o.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.day)) (a.day = o.day), (a.xp = Math.round(num(o.xp, 0, 1e6, 0)));
   const pl = Array.isArray(o.plushies) ? o.plushies : [];
   a.plushies = a.plushies.map((_, i) => Math.round(num(pl[i], 0, 999, 0)));
+  const dl = obj(o.daily);
+  if (typeof dl.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dl.day)) a.daily = { day: dl.day, id: (ARCADE_IDS as readonly string[]).includes(dl.id as string) ? (dl.id as ArcadeId) : '', best: Math.round(num(dl.best, 0, 1e9, 0)), done: dl.done === true };
   return a;
 }
 /** How many steps Getting started has (guide.ts's GUIDE) */

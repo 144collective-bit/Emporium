@@ -566,6 +566,18 @@ session.)
   rule kept (the loop's suggestion); (b) keep it in the core and close the card; (c) allow a lazy pack of ordinary runs
   and change the test's rule (your call: it was set on purpose).
 
+- **Exits 5, clearing the way: two calls on the Crestmont line (2026-12-03, night 13 pass 1).** On branch
+  `loop/2026-12-03-exits-5` (draft PR "Loop (needs owner): Exits 5"): Westlake Gardens' wall stepped in where the north
+  interchange passes, the wash short of the interchanges' land, General Aviation's fence and the airport's gateway clear,
+  and the Crestmont line moved out from `o` 9.5 to 13 (it ran right over the north and east interchanges' new ramps,
+  so portal frames couldn't give them headroom: the plan's other way). Two things follow from the move:
+  1. Its east run now stands 3 inside the hills' foot (x 285): two pillars on ground 1 to 2 cm above flat, so the
+     terrain test fails. (a) flatten a thin strip under the line at the foot, a few cm (suggested); (b) let the terrain
+     test allow metro pillars on the hills; (c) keep the east run where it was and move only the north side (the east
+     ramp stays blocked until Phase 7).
+  2. Crestmont station, raised to 7.4 for the old slips (your call in 3b), drops back to 5.2 by itself now the line
+     clears them. (a) let it drop back (suggested); (b) keep it at 7.4.
+
 ## The log
 
 (One line for each run: the date, the item, the pull request, the numbers.)
@@ -989,3 +1001,17 @@ session.)
   red-roofed villa on beige slabs whose sides stand plain above the grass (the same look's upper left, about
   x 300-350, z -180). Which module draws them, and their sides given walls or banks down to the ground, is the next
   pass's (too long for this one). Logged only; H19 stays Ready.
+- 2026-12-03, day run (the owner: "A and b in one run"): H19 done. What read as raw slab sides was the mansions'
+  bank walls: a plain beige face from the grass up, nothing at its foot. mansions3d.ts `drawBank()` gives each wall a
+  darker plinth at its foot (sunk a little, so ground dipping under it meets stone) and, near, a thin proud course
+  every half a metre up a tall face; the coping as before (not on phones). Same camera before and after (338, 16, -82
+  to 386, 4, -114). One material more per bank site. Checks green; merged.
+- 2026-12-03, night 13 pass 1 (22:08): Exits 5 needs the owner (two calls on the Crestmont line: Waiting on the owner);
+  its work in a draft PR. Only this plan edit merged.
+- 2026-12-04, night 13 passes 4 to 6 (01:07 to 03:07; the 23:08 and 00:08 passes missed while the worker was down): H7,
+  the air base (the board's top Ready card past the exits' phases, which wait on Exits 5). Re-shot from the hunt's views
+  and close: since the hunt the military plan gave the hangars doors, high windows and gabled roofs, the tower its glass
+  cab, the apron its joints. What was left: the shelters (plain arches) get a dark olive frame round the doors' arch
+  and, near, ribs every 4 down their length; the apron gets its markings (a yellow taxi lane, a lead-in to each
+  hangar's doors, a white stop bar short of them), a hair over the joints (airbasefield3d.ts). No new materials.
+  Typecheck, lint, test, test:wide, build, bake, budget (texFull 4459.5 of 4955), smoke pass. Merged.

@@ -34,7 +34,8 @@ function modeOf(root: HTMLElement): Mode {
   if (c.contains('is-fighting')) return 'ring';
   if (c.contains('is-karting')) return 'kart';
   if (c.contains('is-driving')) return 'drive';
-  return c.contains('is-armed') ? 'armed' : 'fists';
+  // (laser tag's round, lasertag-ui.ts: the fire button where a gun's is)
+  return c.contains('is-armed') || c.contains('is-tagging') ? 'armed' : 'fists';
 }
 
 function put(el: HTMLElement | null, s: Spot) {

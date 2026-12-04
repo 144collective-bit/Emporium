@@ -384,7 +384,7 @@ site plan) and `section.webp` (the three towers in section).
      lounge** (each one won sits there, counted on the arcade card; no Dorras value, nothing real); **air hockey full
      screen** top-down against the machine as the cabinets are, **the dance floor's arrows full screen over the 3D view**
      with Degen dancing the steps you hit (his emotes) under the lights behind.
-   - *Built, signed off by the owner (2026-12-02):* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
+   - *Built, signed off by the owner (2026-12-02), live:* the floor games on the mezzanine (arcadehall.ts `CLAW`, `HOCKEY`,
      `DANCE`, their prompts `FLOOR_STANDS`; arcade.ts `FLOOR_GAMES`); **air hockey** (arcade-hockey.ts and -view.ts:
      first to seven against the machine, full screen as a cabinet), **the dance floor** (arcade-dance.ts and -view.ts:
      a seeded chart of steps on the beat, judged perfect, great, good or miss, a combo, a life bar; its strip over the 3D
@@ -396,12 +396,138 @@ site plan) and `section.webp` (the three towers in section).
      The dance and the claw keep the city drawn every frame; the rest cover it. Tests `tests/arcade-hockey.test.ts`,
      `-dance`, `-claw`, `tests/arcade.test.ts`, `tests/hometrophies.test.ts`; the smoke test's `floorgames` scene. Shots: `docs/emporium-shots/phase-6.webp`.
 7. **The Cabinets:** the daily challenge, the hall of fame (the four cabinets came in Phase 5, the owner's call).
+   - The owner's answers (2026-12-02): the daily challenge pays **XP only** (no Dorras); it shows on **a lit board at
+     the grand hall's entrance** (today's game lit, its target as a bar, no numbers) **and on the day's game's ready
+     card** (the target and your best today); the hall of fame on the main tower's floors 14 and 15 has **a board a game
+     and glass trophy cases** (you against the made-up rivals by rank and bars, no numbers on the boards; a bronze,
+     silver or gold star a game as your best passes each tier).
+   - *Built, signed off by the owner (2026-12-03), live:* the daily challenge (arcade.ts `dailyFor()`: a game picked
+     from the day, its target a little over its mark, a win at air hockey, a plushie at the claw; beaten once a day it
+     pays `DAILY_XP`, on the arcade card's `daily`, tycoon.ts `cleanArcade()`); the day's game's ready card says its
+     target and your best today, the game-over card when it's beaten (arcade-ui.ts); **the daily board** inside the
+     grand front, east of its east door, turned to whoever walks in: today's game lit, a bar your best today fills, a
+     tick when beaten; **the hall of fame** on the main tower's floors 14 and 15 (their coming-soon spots gone): on 14 a
+     board a game round the glass (you against the made-up rivals, ranked, a bar each, the best rival over gold), on 15
+     a glass case a game round the core, a bronze, silver or gold star by `tierOf()` (the claw's by the kinds of plushie
+     won). halloffame.ts (DOM-free) and hallfame3d.ts (in the inside's chunk: one painted sheet, painted again when what
+     it shows changes; the stars one instanced mesh). Tests `tests/halloffame.test.ts`, `tests/arcade.test.ts`; the
+     smoke test's `arcade` scene reads the ready card's daily line. Shots: `docs/emporium-shots/phase-7.webp`.
 8. **Pool and darts.**
+   - The owner's answers (2026-12-03): **pool in 3D at the table** in the west tower's pool hall (T1-4: the camera
+     over the real table, aim along a guide line, pull back for power, spin; Degen leaning over with the cue), **darts
+     in 3D at the oche** in its darts lounge (T5-6: the camera behind Degen facing the real board, a sight that drifts,
+     thrown when it's on; he throws in 3D); the games **8-ball and 9-ball against the house's player, 501 against the
+     house (finished on a double) and round the clock** (1 to 20, then the bull, against the clock); **the full
+     tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and a trophy case each in the hall
+     of fame.
+   - *Built, signed off by the owner (2026-12-03), live:* **the pool hall** on the west tower's floors 1 to 4 (their
+     coming-soon spots gone): two tables a floor, 8-ball north of the core and 9-ball south, a long lamp over each; walk
+     up to the west end, press F. The camera comes down behind the cue ball along the aim;
+     ←/→ turn it along the guide line, ↑/↓ set top or back spin, hold the button to pull the cue back (the power rises
+     and falls), let go to shoot; Degen stands at the table's end while
+     the cue's drawn at the ball (his lean over it not yet: a pose of his own to come). **The house's player** takes its turns on the
+     same table (a moment's think, its cue turning to its pick, the ghost-ball shot, off by a seeded error so it misses
+     now and then). 8-ball: open table, groups on the first legal pot, fouls pass the table with the cue ball back on
+     its spot, the black last wins; 9-ball: lowest ball first, the 9 on a legal shot wins (a combination or the break
+     too). **The darts lounge** on floors 5 and 6: two boards a floor on a dark backboard along the north glass, the oche
+     a line in front of each; 501 at the west board (three darts a turn against the house, finished on a double, a bust
+     back to the turn's start), round the clock at the east (1 to 20, then the bull, against the clock). The camera
+     behind Degen on the board, a sight drifting over it; press when it's on and the dart flies and sticks where it
+     lands. The boards carry no numbers (the rings and segments only). **The full tie-in:** all four in the arcade
+     card's XP and plays (`ARCADE_IDS`), in the daily challenge's turn of games (now eleven; the day's challenge keyed to
+     its game, `daily.id`), a board and a trophy case each in the hall of fame (the sheet 4 by 3, the boards and cases
+     eleven). Rules arcade-pool.ts and arcade-darts.ts (DOM-free, seeded), the layout poolhall.ts (DOM-free: the
+     tables, the lanes, their feet, where you stand, the views), the drawing poolhall3d.ts (in the inside's chunk: the
+     balls and the darts instanced). Tests `tests/arcade-pool.test.ts`, `tests/arcade-darts.test.ts`,
+     `tests/poolhall.test.ts`, `tests/arcade.test.ts`, `tests/halloffame.test.ts`; the smoke test's `pooldarts` scene.
+     Shots: `docs/emporium-shots/phase-8.webp`.
 9. **Laser tag.**
+   - The owner's answers (2026-12-03): **three linked levels** on the main tower's T5-7 (each floor a level of cover
+     and neon walls, ramps and openings between them, so you shoot up and down; the floors kept); played **on foot in
+     walk mode** with a laser blaster that aims and fires as target practice's guns do; the drones **dodge and hide**
+     (they glow, dodge when aimed at, duck behind cover; each tag scores, the faster more; a round against the clock;
+     nothing attacks you); **the full tie-in**: XP as the arcade's, in the daily challenge's turn of games, a board and
+     a trophy case in the hall of fame, the laser tag badge on his wall at home.
+   - Built, signed off and live (2026-12-03): **the arena** on T5, T6 and T7 of the main tower, each
+     level's cover on its own floor's plate (turned with it): low walls with a thin neon line along the top to shoot over, tall
+     dark panels with a neon stripe to hide behind (cyan on T5, magenta on T6, gold on T7), the middle kept clear for
+     the core, the lift doors and the stairs. **The openings:** two railed shafts cut through T6's floor and two
+     through T7's at opposite corners (`CX_VOIDS`), glass round each with a neon line at its foot, so you see and shoot
+     up and down between the levels; you climb by the stairs (no ramps). **The round:** the prompt by T5's lift,
+     its card (start, the day's challenge if it's laser tag's), then you're on the pad on foot, the blaster out in his
+     hand: aim with the camera, the button fires a beam along the sight (one shot each 0.22 s; cover, the slabs and the
+     core stop it). Six drones at once over the three levels, flying a web of points and up and down the shafts: a
+     drifter, a darter and an ace (from 20 s in), quicker ones worth more; aimed at they may dodge aside, seen too long
+     they hide where you can't see them, then come out again; a tagged one bursts and is back a moment later out of
+     sight. Tags close together build a combo. Sixty seconds, a strip at the top with the score, the time and the
+     tags, its × to stop; leaving the floors ends the round. Nothing shoots back, no health. **The full tie-in:** in
+     the arcade card's XP and plays (`ARCADE_IDS`), the daily challenge's turn of games (now twelve), a board and a
+     trophy case in the hall of fame (twelve each; the sheet 4 by 4), and **the badge** on his trophy wall at home, at
+     the bottom shelf's end, in bronze, silver or gold by the best round (`BADGE_TIERS`: 2500, 4000, 5500, arcade.ts
+     `TIERS.tag`). The keys card has a "Laser tag" mode. Rules and layout lasertag.ts (DOM-free, seeded: the cover,
+     the shafts, the shots and sight lines, the drones' web, dodging and hiding, the round), the arena drawn by
+     lasertag3d.ts in the inside's chunk, the round lasertag-ui.ts (its own lazy chunk: the cards, the strip, the
+     drones instanced, the beams, the blaster), walk mode's `play()` hook (the fire button, the crosshair, the arms
+     up). Tests `tests/lasertag.test.ts` (a bot moving round the arena averages over 4000 against under 400 firing
+     wild), `tests/hometrophies.test.ts`, `tests/halloffame.test.ts`, `tests/walkkeys.test.ts`; the smoke test's
+     `lasertag` scene. Shots: `docs/emporium-shots/phase-9-arena.webp` (the levels, a shaft, the card, the badge) and `phase-9-round.webp` (a round: the beams, the drones).
 10. **The lanes, skill alley and the retro museum.**
+   - The owner's answers (2026-12-03): **the lanes** (main T9-10) played **behind the ball** as pool is (step up,
+     F, the camera behind the ball; ←/→ line up, hold for power, spin on release), ten frames against the house's
+     bowler on the next lane; **skill alley** (west T7, T13-15) **all four**: hoops (baskets against the clock, the
+     hoop sliding later), rolling lanes (balls up a ramp into scoring rings), the reaction wall (lights to hit before
+     they fade) and the strength tester (a timed swing on a moving meter, the puck up to the bell); **the retro
+     museum** (west T9-12) **six new retro games** in a chunky 8-bit look and sound on period cabinets, each with a
+     plaque of made-up history (all original, never a copy of a real classic); **all of it, then one sign-off**, with
+     the full tie-in (XP, the daily turn, the hall of fame, a trophy), started once Phase 9 is live.
+   - **Built** (2026-12-03, live under the owner's call to put Phases 10-15 live as each passes every check). **The
+     lanes** on the main tower's T9-10: two pairs a floor along the plate, north and south of the core, yours the
+     inner lane and the house's bowler's the outer; maple beds raised on the floor, gutters, the approach behind a
+     neon foul line, the arrows, the kickbacks, the pit and a hood lit along its front, the ball return and a bench.
+     Step up to the approach, F: the camera behind the ball; ←/→ line up, the button held fills the power (rising
+     and falling) while ←/→ set the spin you let go with (↑/↓ too); a dotted line down the lane shows the hook the
+     ball will take. The ball skids on the oil, hooks past it, and knocks the pins as circles (off each other and the
+     kickbacks); ten frames scored as bowling is, the tenth's extra balls, the house bowling on its lane as you do
+     (its line planned for the pocket, off by a seeded error: it averages about 125). The camera follows the ball
+     and stays on the pins as they fall. **Skill alley** on the west tower: Hoop Shot on T7 (a netted ramp to the
+     hoop; baskets against the clock, three-pointers in the last seconds, the hoop sliding from 20 s), Ring Roll on
+     T13 (an alley up to the rings; nine balls, rings and corner pockets), Flash Wall on T14 (a wall of lights; hit
+     each before it fades), Bell Ringer on T15 (the tower and its bell; five timed swings on a moving meter), two
+     machines a floor, each full screen as a cabinet is. **The retro museum** on the west tower's T9-12: six new
+     games in a chunky 8-bit look with square-wave chip sounds, on squarer, older cabinets with their colours down
+     their sides and a still of the game on the screen, two a floor on T9-11 and all six on T12; each has a brass
+     plaque on a post and its made-up history on the game's card: **Moon Hop** (set a hopper down on the pads, the
+     fuel shrinking, the wind from the third), **Vault Run** (coins in a maze, patrol bots), **Star Lanes** (hold the
+     lanes against waves of raiders), **Volley** (first to seven against the machine), **Neon Worm** (eat and grow)
+     and **Rotor Run** (one button: climb through the cave). **The full tie-in:** all eleven in `ARCADE_IDS` (the
+     card's XP and plays), the daily challenge's turn (now twenty-three), a board and a trophy case each in the hall
+     of fame (its boards and cases now spread round the floor's glass on every side, `aroundTheGlass()`), and **the
+     pin** on his trophy wall at home, after the badge, by the best game (`PIN_TIERS`: 120, 170, 220). Layout
+     gamefloors.ts (DOM-free: `LANE_PAIRS`, `laneX()` the lane drawn shortened down its middle, `MACHINES`,
+     `RETRO_CABS`, their feet, and `GAME_SPOTS`, every table, board, lane, machine and cabinet in one list, the pool
+     hall's first), drawn by gamefloors3d.ts in the inside's chunk (the pins, balls and the aim's dots instanced);
+     the rules arcade-bowl.ts and arcade-hoops, -roll, -react, -bell, -lander, -vault, -raid, -volley, -worm, -rotor
+     (each with its view). Tests `tests/arcade-bowl.test.ts` (the scoring, the hook, a pocket ball, seeded games, the
+     house), `tests/gamefloors.test.ts`, each new game's (a bot past its mark, a still player not), and
+     `tests/hometrophies.test.ts`; the smoke test's `lanes` scene (a ball bowled, Moon Hop at its cabinet, a shot at
+     Hoop Shot). Shots: `docs/emporium-shots/phase-10-lanes.webp` (the lanes, a ball rolling in, the pins down, the
+     pin on the trophy wall) and `phase-10-alley-museum.webp` (the museum's T12, a cabinet's card and plaque, Hoop
+     Shot, Flash Wall, Bell Ringer, Hoop Shot played).
+**The owner's call (2026-12-03): Phases 10 to 15 in one run**, each phase live as it passes every check (no stop
+for a sign-off between them), on the answers below; Phase 14 as the design above.
+
 11. **Hologram mini golf.**
+   - The owner's answers (2026-12-03): **eighteen holes** over main T11-13, played with Knob Hill golf's pull-back
+     swing and camera; par a hole, a scorecard, hologram scenery (ramps, a loop, a spinner, a river).
 12. **The drone hangar and the race; the free-run course.**
+   - The owner's answers (2026-12-03): the drone flies out of the hangar's doors (main T17-19) on **flying's own
+     controls**, through rings round the three towers against the clock; **the free-run** (T20-22) a timed course of
+     ledges and gaps with walk mode's jump, vault and crouch.
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
+   - The owner's answers (2026-12-03): **all four, as planned**: the sims (T1-4) a rig to sit in, racing the kart
+     park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and
+     watch; the rhythm hall (T9-12) two new rhythm games; the VR rooms (T13-15) three short made-up worlds to look
+     round.
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).

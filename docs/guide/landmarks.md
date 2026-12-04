@@ -27,7 +27,49 @@ keep it up to date when what it describes changes.
   mezzanine's lounges stand, `hallBlocks()` for the walls), each game's rules arcade-<id>.ts and drawing
   arcade-<id>-view.ts, and arcade-ui.ts (its own chunk: the camera onto the screen through walk.ts `frameAt()`, the
   game full screen in the kit, run on the city's frame; arcade.css); the hall's furnishings are drawn in
-  complexinside3d.ts `arcadeHall()`.
+  complexinside3d.ts `arcadeHall()`. The daily challenge and the hall of fame (Phase 7): arcade.ts `dailyFor()` (a
+  game a day and its target, `DAILY_XP` once a day, XP only; the card's `ArcadeSave.daily`), `TIERS` and `tierOf()`
+  (bronze, silver, gold); halloffame.ts (DOM-free: the daily board inside the grand front, `DAILY_BOARD`; the main
+  tower's floors 14 and 15, `FAME_FLOORS`, a board a game round 14's glass, `FAME_BOARDS`, `fameTable()` you against
+  the made-up rivals as bars, a trophy case a game round 15's core, `FAME_CASES`, `starOf()`; their feet, `fameFeet()`,
+  stop you in complexinside.ts), drawn by hallfame3d.ts in the inside's chunk (one painted sheet for the boards,
+  painted again from the save when `fameKey()` changes, read through complexplan.ts `cxSave()`, set by index.ts; the
+  stars one instanced mesh). No numbers on the boards. The day's game's ready card says its target and your best today.
+  Pool and darts (Phase 8): the west tower's pool hall (floors 1 to 4, two tables a floor: 8-ball north, 9-ball
+  south) and darts lounge (floors 5 and 6, two boards a floor: 501 west, round the clock east). poolhall.ts (DOM-free:
+  `POOL_TABLES`, `DART_LANES`, `TABLE_SPOTS` the prompts' index, `arcade:<game>@<k>` in complexlifts.ts; `hallFeet()`
+  their feet, stopping you in complexinside.ts; `standAt()`, `poolView()`, `dartsView()`, `tablePoint()`,
+  `boardPoint()`); the rules arcade-pool.ts (`rules8`, `rules9`: the table in its own units, the house's player
+  `plan()`) and arcade-darts.ts (`rules501`, `rulesClock`: `scoreAt()`, the drifting sight); drawn by poolhall3d.ts in
+  the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool()` / `showDarts()` the balls, the
+  cue, the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade
+  game's `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No
+  numbers on the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
+  Laser tag (Phase 9): the main tower's T5-7 (floor indices 4 to 6). lasertag.ts (DOM-free: `TAG_FLOORS`, `COVER`
+  on each floor's plate, `tagFeet()` stopping you in complexinside.ts, the shafts `TAG_VOIDS` (complexplan.ts
+  `CX_VOIDS`, cut in towers.ts `openings()` and holed in complexinside.ts), `TAG_START` / `tagStart()` the pad and
+  its prompt (`lasertag` in complexlifts.ts), `rayArena()` / `sees()` the shots and sight lines, the drones' web
+  `NODES` / `EDGES`, `KINDS`, `create()` / `step()` the round, seeded); drawn by lasertag3d.ts (`laserArena()`, in the
+  inside's `Batch`); the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards,
+  the strip, the drones and halos instanced, the beams, bursts and the blaster on `hero.torso`). It plays in walk
+  mode through walk.ts `play(p)` (a `FootPlay`: `trigger()`, `frame()`, `held`; the `is-tagging` class shows the
+  crosshair and the fire button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the
+  card and the daily turn (`WALK_GAMES` in arcade.ts, `TIERS.tag` is hometrophies.ts `BADGE_TIERS`, whose tier sets
+  the badge's metal on his trophy wall at home).
+  The lanes, skill alley and the retro museum (Phase 10): gamefloors.ts (DOM-free) lays them out: the lanes on the
+  main tower's floors 8 and 9 (`LANE_PAIRS`, two a floor, ±z of the core; `laneX()` maps the rules' metres down the
+  lane to the plate's x, `LANE_K` across and on the deck, `LONG_K` shortened down its middle; `lanePoint()`,
+  `laneStand()`, `laneView()`; `laneFeet()`), skill alley's `MACHINES` (west floors 6, 12, 13, 14: `ALLEY_FLOORS`)
+  and the museum's `RETRO_CABS` (west floors 8 to 11, plaques at `plaqueAt()`), their feet in `westFeet()`, and
+  `GAME_SPOTS`: every game spot off the grand hall in one list (poolhall.ts `TABLE_SPOTS` first, their indices
+  kept), each with its `stand` and `view`, which complexlifts.ts prompts as `arcade:<game>@<k>` and arcade-ui.ts
+  frames and stands him at. `GAME_FLOORS` have no coming-soon spot. Drawn by gamefloors3d.ts (`gameFloors()` into
+  the inside's batch; `showBowl()` / `bowlCam()` the pins, balls, the aim's dots along arcade-bowl.ts `pathOf()` and
+  the power's bar). Ten-Pin's rules arcade-bowl.ts (`rules`: `frameScores()`, `release()`, `houseShot()`,
+  `planAim()`); the ten screen games arcade-<id>.ts with arcade-<id>-view.ts, their state's `ev` (arcade.ts `ChipEv`)
+  played as sound.ts's `chip*` (the lanes' as their own). The museum's cards carry a `plaque` (made-up history,
+  shown on the ready card). Cards in arcade.ts `LANE_GAMES`, `ALLEY_GAMES`, `RETRO_GAMES`; the pin trophy
+  hometrophies.ts `PIN_TIERS` (arcade.ts `TIERS.bowl`), drawn in home3d.ts `trophy()`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

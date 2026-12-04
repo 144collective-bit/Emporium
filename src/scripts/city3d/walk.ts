@@ -127,7 +127,7 @@ import type { PartnerId } from './fight-moves';
 import type { FightStart } from './fight-types';
 import type { Hub } from './hub';
 import type { GameDeps } from './ui';
-import { vehFace, type Mode, type Vehicle as NetVehicle } from '../net/protocol';
+import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
 import { layoutControls } from './controls';
@@ -298,6 +298,17 @@ const AUTO_ADS_HOLD = 0.35;
 /* ---------- Walk mode ---------- */
 
 /** A ride (taxi.ts, the metro): each frame it moves on and says where Degen is (in it); `end` when walk mode stops mid-ride */
+/**
+ * A game played on foot in walk mode (laser tag, docs/emporium-plan.md Phase 9: lasertag-ui.ts): while it's on, the
+ * fire button is its (the mouse's left, RT, the touch Fire), the gun stays holstered and the fists down, his arm's out
+ * holding `held` (on his chest, as a gun is), and `frame()` runs once the camera's placed each frame
+ */
+export interface FootPlay {
+  trigger(on: boolean, touch: boolean): void;
+  frame(dt: number): void;
+  held: THREE.Object3D;
+}
+
 export interface Ride {
   /** Which ride (the toast names its first person: views.ts `RIDE_FIRST`) */
   kind: RideKind;
@@ -1030,7 +1041,7 @@ export function createWalk(d: WalkDeps) {
   let tiredAt = -1e9;
   let fistsShown = false;
   /** His hands are empty and he's on his feet with nothing else on: the fists are his */
-  const fistsReady = () => !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
+  const fistsReady = () => !play && !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
 
   /* ---------- The control card (docs/views-plan.md Phase 4): the mode's keys for the input in use ---------- */
   const cardEl = root.querySelector<HTMLElement>('[data-ctrlcard]');
@@ -1050,6 +1061,7 @@ export function createWalk(d: WalkDeps) {
     if (boating()) return 'boat';
     if (fly.active) return 'plane';
     if (drive.active) return drive.vehicle?.kind === 'bike' ? 'bike' : 'car';
+    if (play) return 'tag';
     if (combat.armed) return 'armed';
     // (by what's in his hands, not whether the fists' chunk is in yet: empty hands are the fists)
     return carrying || (hotbar && !hotbar.handsEmpty) ? 'foot' : 'fists';
@@ -1674,12 +1686,20 @@ export function createWalk(d: WalkDeps) {
   let showroom = 0;
   let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
   /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
-  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null;
+  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean } | null = null;
   const showEye = new THREE.Vector3();
   const shownEye = new THREE.Vector3();
   const shownAt = new THREE.Vector3();
   let viewShifted = false;
   hero.torso.add(combat.gun);
+  /** A game played on foot, when one's on (`play()`) */
+  let play: FootPlay | null = null;
+  /** The fire button as the touch controls and the pad press it: the game on foot's while it's on, else the gun's */
+  const fire = {
+    trigger: (on: boolean, touch?: boolean) => (play ? play.trigger(on, !!touch) : combat.trigger(on, touch)),
+    reload: () => void (play ? undefined : combat.reload()),
+    toggleHolster: () => void (play ? undefined : combat.toggleHolster()),
+  };
   let aimAmt = 0;
   let armAmt = 0;
   let recoil = 0;
@@ -1884,7 +1904,7 @@ export function createWalk(d: WalkDeps) {
     fightUI,
     fly,
     drive,
-    combat,
+    combat: fire,
     fightBtns,
     moments,
     fighting,
@@ -1939,7 +1959,7 @@ export function createWalk(d: WalkDeps) {
     root.classList.toggle('is-looking', locked());
     if (!locked()) {
       unlockedAt = performance.now();
-      if (mouseL) combat.trigger(false);
+      if (mouseL) fire.trigger(false);
       mouseL = false;
     }
   });
@@ -1959,6 +1979,15 @@ export function createWalk(d: WalkDeps) {
   canvas.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), true);
   canvas.addEventListener('mousedown', (e) => {
     if (!active || lastPointer !== 'mouse' || fighting()) return;
+    // (a game on foot: its fire on the left button, once the mouse is captured)
+    if (play) {
+      if (e.button === 0 && (locked() || noLock)) {
+        mouseL = true;
+        play.trigger(true, false);
+      }
+      d.touched();
+      return;
+    }
     // Empty hands: the right button held lifts the guard (the owner's call, 2026-11), and a click punches with it
     // up (once the mouse is captured; brawl-sim.ts throws nothing without the guard)
     if (fistsReady()) {
@@ -1983,7 +2012,7 @@ export function createWalk(d: WalkDeps) {
     if (e.button === 2 && mouseR) aim = mouseR = false;
     if (e.button === 0 && mouseL) {
       mouseL = false;
-      combat.trigger(false);
+      fire.trigger(false);
     }
   });
 
@@ -2074,7 +2103,7 @@ export function createWalk(d: WalkDeps) {
       aim = v;
     },
     drive,
-    combat,
+    combat: fire,
     hm,
     tryJump,
     setSprintLock,
@@ -2281,7 +2310,7 @@ export function createWalk(d: WalkDeps) {
     camera.position.lerp(shownEye, s);
     lookAt.lerp(shownAt, s);
     camera.lookAt(lookAt);
-    hero.g.visible = showFrom !== 'cabinet';
+    hero.g.visible = showFrom !== 'cabinet' || !!cabinetView?.hero;
     if (showFrom === 'cabinet') return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -2936,7 +2965,7 @@ export function createWalk(d: WalkDeps) {
     hotbar?.update();
     // Both hands on the gun (after walking and jumping have posed the arms)
     const gunInHand = combat.geared && combat.poseGun(P, { aim: aimAmt, pitch, recoil, run: runAmt, dt });
-    if (!gunInHand && aim && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
+    if (!gunInHand && (aim || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
     // The head follows the camera: turns towards where you look, tilts up and down
     const lookYaw = THREE.MathUtils.clamp(wrap(lookFace - face), -0.9, 0.9);
     headYaw += ((speed < 0.25 || aim ? lookYaw : 0) - headYaw) * damp(8, dt);
@@ -3057,7 +3086,7 @@ export function createWalk(d: WalkDeps) {
 
     // Camera: over the shoulder, pulled in when something's in the way
     // Armed, he steps further left of the crosshair so it never sits on his head
-    armAmt += ((combat.armed ? 1 : 0) - armAmt) * damp(6, dt);
+    armAmt += ((combat.armed || play ? 1 : 0) - armAmt) * damp(6, dt);
     // (less of it on an upright screen, whose narrow view would put him at its edge; armed, all of it, so the
     // crosshair stays off his head)
     let shoulder = firstPerson ? 0 : THREE.MathUtils.clamp(1 - zoom / 10, 0, 1) * 0.3 * Math.min(1, camera.aspect) + armAmt * 0.33;
@@ -3187,6 +3216,12 @@ export function createWalk(d: WalkDeps) {
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
     combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air });
+    // (a game on foot: the gun kept holstered, then its frame, the camera placed)
+    if (play) {
+      if (combat.armed) combat.toggleHolster();
+      play.held.visible = !firstPerson;
+      play.frame(dt);
+    }
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
     fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
@@ -3494,7 +3529,7 @@ export function createWalk(d: WalkDeps) {
       if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
       const y = fly.active ? fly.state.y : boating() ? WATER_Y : karts.active ? (karts.sim?.player.y ?? pos.y) : pos.y;
       netPos.set(pos.x, y, pos.z);
-      return { pos: netPos, face: vehFace(v.yaw), pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
+      return { pos: netPos, face: v.yaw + Math.PI / 2 /* protocol.ts `vehFace()`, written out: the boot's code needn't hold the protocol */, pitch, speed: speedNow, air: fly.active && !fly.state.ground, run: false, aim: false, mode, gear: fly.active && fly.state.gear };
     },
     /** What he's in, for everyone else to draw: your car, bike or kart, your aircraft or the hire boat (null on foot or riding) */
     netVehicle(): NetVehicle | null {
@@ -3661,9 +3696,26 @@ export function createWalk(d: WalkDeps) {
       still();
     },
     /** True if Esc was used to free the mouse (so it shouldn't also stop walking). */
-    /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back */
-    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null) {
-      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z) } : null;
+    /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back.
+     * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
+    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null, hero = false) {
+      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero } : null;
+    },
+    /** A game on foot on (laser tag: lasertag-ui.ts) or off (null) */
+    play(p: FootPlay | null) {
+      if (play) {
+        play.trigger(false, false);
+        hero.torso.remove(play.held);
+      }
+      play = p;
+      root.classList.toggle('is-tagging', !!p);
+      if (p) {
+        if (combat.armed) combat.toggleHolster();
+        combat.trigger(false);
+        combat.trigger(false, true);
+        mouseL = false;
+        hero.torso.add(p.held);
+      }
     },
     releaseMouse() {
       if (locked()) {
