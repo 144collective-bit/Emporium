@@ -264,6 +264,18 @@ lettered steps, each merged.
    and walks the frontage roads' sidewalks; the ramps are ground by height and walled (`viaground.ts`). 6a the routes
    and lights, 6b taxis and walking, 6c driving: banking on the ramps' curves (4%) and the ring's corners (6%) in
    `drive-sim.ts`, the smoke run driving through each interchange.
+   **The owner's calls (2026-12-04): 6a in three steps**, each merged: 6a1 the new street plan as data, 6a2 the
+   routes baked from it and wired to the switch, 6a3 the signals' phases and the ramp meters; **the new routes in a
+   baked file of their own**, fetched only behind `?exits=new` (nothing more for anyone else to download until Phase 7).
+   **6a1 done** (2026-12-04): exitsplan.ts (on `DOM_FREE`, read by nothing in the city yet), `exitsPlan()`: the city's
+   plan as it stands but for the old ramps (every `ramp-` street, exit 6A's slips among them, and the crossings they
+   made), and each interchange's ramps as one-way `ramp-` streets (meeting the deck on its third lane, a merge, and
+   their frontage road at the foot, straight on: a `-join`), its frontage roads (one way, two lanes, lit where each of
+   its streets crosses them) and its U-turn lanes (giving way at each end). Tested in tests/exitsplan.test.ts: nothing
+   else in the plan changes, every new crossing is on its streets, the frontage roads and U-turn lanes cross no street
+   at grade but their own, and every movement works on the plan's own graph (turned as routes.ts turns: merges and
+   joins straight on, no U-turns): off the deck each way onto every street (one way along the deck only), and from
+   every street back on both ways.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose
