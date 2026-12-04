@@ -716,7 +716,8 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.click('[data-lift-to="13"]');
   await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
   await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
-  await t.go('w', 1.5, 'walked out across the floor');
+  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them)
+  await t.go('w', 0.6, 'walked out across the floor');
   await t.toward('s', 'Lift', 'back to the lift');
   await t.prompt('Lift');
   await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
@@ -909,6 +910,22 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.step(`out of the doors (${await t.page.evaluate(extra)})`);
   await t.page.keyboard.press('Escape');
   await t.until('back at the pad', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  // (the free-run on T20, Phase 12: a run started, down into the drop and put back at the start's gate)
+  await enterAt(t, { x: 34.0745, z: 30.7489, y: 35.65, yaw: -2.5564 });
+  await t.prompt('Sky Dash');
+  await t.until('the ready card', () => !!document.querySelector('[data-run-ready]:not([hidden]) [data-run-start]'), null, 120000);
+  await t.click('[data-run-start]');
+  await t.until('the run on', () => /^Check 1 of 8/.test(document.querySelector('[data-run-hud]')?.textContent ?? ''), null, 60000);
+  await t.step(`the run on (${await t.page.evaluate(() => document.querySelector('[data-run-hud]')?.textContent)})`);
+  await t.page.waitForTimeout(1500);
+  await t.page.evaluate(() => globalThis.__city.walk.placeAt({ x: 32.7337, z: 34.1566, y: 35.65, yaw: 2.156 }));
+  await t.until('a fall into the drop', () => (globalThis.__city.run()?.state?.falls ?? 0) >= 1, null, 60000);
+  await t.until('put back at the start', () => Math.hypot(globalThis.__city.walk.position.x - 35.6513, globalThis.__city.walk.position.z - 32.2233) < 0.3, null, 30000);
+  await t.step('down into the drop and back at the start');
+  await t.click('[data-run-quit]');
+  await t.until('the result card', () => !!document.querySelector('[data-run-over]:not([hidden])'), null, 30000);
+  await t.click('[data-run-done]');
+  await t.until('the card closed', () => !document.querySelector('.ltag:not([hidden])'), null, 30000);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

@@ -23,6 +23,7 @@ import { GUTTER, HEAD, PIT } from './arcade-bowl';
 import { TABLE_SPOTS, dartsView, poolView, standAt } from './poolhall';
 import { HOLES, MINI_FLOORS, PATCHES, miniStand, miniView } from './minigolf';
 import { HANGAR_FLOORS, LAUNCH, droneStand, droneView, launchPose } from './drone';
+import { FREE_FLOORS } from './freerun';
 
 type Pt = [number, number];
 type Rect = [number, number, number, number];
@@ -209,6 +210,6 @@ export const GAME_SPOTS: GameSpot[] = [
 ];
 /** The floors with games on them, by tower (no coming-soon spot there) */
 export const GAME_FLOORS: Record<TowerId, number[]> = {
-  main: [...LANE_FLOORS, ...MINI_FLOORS, ...HANGAR_FLOORS],
+  main: [...LANE_FLOORS, ...MINI_FLOORS, ...HANGAR_FLOORS, ...FREE_FLOORS],
   west: [...new Set(GAME_SPOTS.filter((s) => s.tower === 'west').map((s) => s.floor))],
 };

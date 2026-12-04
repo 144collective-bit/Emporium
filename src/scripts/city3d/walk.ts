@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxWall } from './complexplan';
+import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -819,8 +819,10 @@ export function createWalk(d: WalkDeps) {
     // Inside Starlight Mall (mallinside.ts): the upper floor's edges and what stands on your floor; in the Skywalk's
     // pavilion at street level, its escalators' sides; in Palm Court (courtinside.ts), its upper floor's edges
     if (mallWall(x, z, y, RADIUS) || linkWall(x, z, y, RADIUS) || courtWall(x, z, y, RADIUS)) return true;
-    // Inside the Emporium complex (complexinside.ts): the edges of the floor you're on, its openings, cores and rails
-    if (cxWall(x, z, y, RADIUS)) return true;
+    // Inside the Emporium complex (complexinside.ts): the edges of the floor you're on, its openings, cores and rails;
+    // the free-run's ledges and bars (but for a bar on the way over it: `tryOver()`), and its beams unless he's down
+    if (cxWall(x, z, y, RADIUS, !!skip)) return true;
+    if (!crouched && !slide && cxDuck(x, z, y, RADIUS)) return true;
     // (the river is a wall at its edges, wherever they curve (river.ts), but at the bridges, on The Trenches' boardwalk and pier and on Uptown's esplanade: their railings are the decks' edges)
     if (inWater(x, z, -0.3) && !onBridge(x, z) && !onDeck(x, z, RADIUS) && !onEsplanade(x, z, RADIUS)) return true;
     // ...and the swing bridge's barriers while they're down (swingbridge.ts)
@@ -2242,7 +2244,7 @@ export function createWalk(d: WalkDeps) {
     const g0 = groundAt(pos.x, pos.z, pos.y + 0.3);
     const ahead = SOLID_GRID.near(pos.x + Math.sin(dir) * 1.1, pos.z + Math.cos(dir) * 1.1, 1.5, []);
     if (!onFoot) return null;
-    const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS);
+    const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS) ?? overCx(dir, g0);
     if (!o) return null;
     const g1 = groundAt(o.x1, o.z1, g0 + 0.3);
     if (Math.abs(g1 - g0) > onFoot.OVER.drop || blocked(o.x1, o.z1, g1)) return null;
@@ -2251,6 +2253,23 @@ export function createWalk(d: WalkDeps) {
       if (blocked(at.x, at.z, at.y, (b) => onFoot!.isLow(b) && b[4] <= o.top + 0.02)) return null;
     }
     return { o, t: 0, g0, g1, v: speedNow };
+  }
+
+  /**
+   * The free-run's bars on a tower's turned floor (complexinside.ts `cxLows()`, docs/emporium-plan.md Phase 12): looked
+   * for on the plate, square to it, as vault.ts does outside, and the way over brought back into the world
+   */
+  function overCx(dir: number, g0: number) {
+    const lows = onFoot ? cxLows(pos.x, pos.z, pos.y) : null;
+    if (!lows || !onFoot) return null;
+    const [lx, lz] = cxLocal(lows.cx, lows.cz, lows.th, pos.x, pos.z);
+    const [ox, oz] = cxLocal(0, 0, lows.th, 0, 0);
+    const [dx, dz] = cxLocal(0, 0, lows.th, Math.sin(dir), Math.cos(dir));
+    const o = onFoot.overAhead(lx, lz, Math.atan2(dx - ox, dz - oz), g0, lows.boxes, RADIUS, () => true);
+    if (!o) return null;
+    const [x0, z0] = cxWorld(lows.cx, lows.cz, lows.th, o.x0, o.z0);
+    const [x1, z1] = cxWorld(lows.cx, lows.cz, lows.th, o.x1, o.z1);
+    return { ...o, dir, x0, z0, x1, z1 };
   }
 
   const headAt = new THREE.Vector3();
@@ -2851,6 +2870,13 @@ export function createWalk(d: WalkDeps) {
     else {
       vy -= (GRAVITY + (!jumpHeld && vy > 0 ? CUT_JUMP : 0)) * dt;
       pos.y += vy * dt;
+      // (the free-run's ceiling: his head stops under the floor above's slab, complexinside.ts `cxCeil()` the highest
+      // his feet go there)
+      const top = vy > 0 ? cxCeil(pos.x, pos.z, pos.y) : null;
+      if (top !== null && pos.y > top) {
+        pos.y = top;
+        vy = 0;
+      }
     }
     const ground = groundAt(pos.x, pos.z, pos.y + 0.3);
     const fall = vy;

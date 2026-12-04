@@ -21,6 +21,7 @@ import { poolHall } from './poolhall3d';
 import { gameFloors } from './gamefloors3d';
 import { miniCourse } from './minigolf3d';
 import { droneHangar } from './drone3d';
+import { freeCourse } from './freerun3d';
 import { laserArena } from './lasertag3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
@@ -171,6 +172,8 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   miniCourse(b, inside, low, steel, light);
   // (the main tower's drone hangar over T17-19: drone3d.ts, its racks and pad; the race's drone and rings hung outside)
   droneHangar(b, inside, low, steel, light);
+  // (the main tower's free-run course over T20-22: freerun3d.ts, its panes, ledges, bars, beams, drops and gates)
+  freeCourse(b, low, steel, light, glass);
   // (the main tower's laser tag arena: lasertag3d.ts, its cover, its shafts' rails, the start's pad)
   laserArena(b, low, glass, cap, light);
   b.build(inside, { cast: false, receive: false });

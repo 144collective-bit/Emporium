@@ -566,6 +566,31 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      stand and the pad, every ring clear of every solid, a bot round the course in good time, out through the doors,
      the hangar's walls, the towers and bridges, a ring only the way it faces, out of time, the chase camera); the
      smoke test's `lanes` scene flies out through the first ring. Shots: `docs/emporium-shots/phase-12-drone.webp`.*
+   - *The free-run built (2026-12-04), live as it passed: **Sky Dash**. The course is the band of floor between the
+     glass and a glass partition round each floor's middle (the lifts and the stairs stay in the middle, untouched),
+     one way round each of T20, T21 and T22 and up the stairs between them: the partition open where the course goes
+     into and out of the middle, a pane across the band at each end. Along it: **ledges** (dark blocks with lit edges)
+     to jump onto, the tallest climbed from the one before it; **gaps** over **the drop** (a near-black floor with a lit
+     edge: feet down on it put you back at the last checkpoint); **bars** to vault (Jump going at one goes over it,
+     as outside); **beams** too low to stand or jump under, ducked by crouching or sliding (sprint, then Crouch).
+     **The ceiling** is real on the band: a jump stops his head under the floor above's slab (it used to carry him
+     up through it from a tall ledge, the browser check found), so the ledges are low (at most 0.7) and every gap
+     is sized for a jump with the head room there is. The walk camera stays on the band (the panes are its walls
+     too). A beam never comes just after a bar (off a vault he's too slow to slide). Every band was run in a browser:
+     the jumps, the vaults, crouching and sliding under the beams.
+     **Checkpoints** are gates over the band (the start gold, the finish pink, the rest cyan), counted only in order.
+     The start's prompt is in T20's middle by its way in; Start puts you at the start gate and the clock runs (five
+     minutes at most); leaving the course (a lift, the stairs down) ends the run. A finish scores by its time (twelve
+     thousand less a hundred a second, at least fifteen hundred); out of time or ended, two hundred a checkpoint.
+     In the arcade card and the daily turn (`TIERS.run`: 5000, 6500, 8000). The rules freerun.ts (DOM-free: `PIECES`,
+     `CHECKS`, `stepRun()`, `inPit()`), drawn by freerun3d.ts into the inside's batch; complexinside.ts gives walk.ts
+     the ledges to stand on (`cxFloorAt()`), the ledges and bars as walls (`cxWall()`, a bar passed on the way over
+     it), the beams (`cxDuck()`) and the bars to vault (`cxLows()`, walk.ts `overCx()`); the cards and strip
+     freerun-ui.ts (laser tag's). Tests `tests/freerun.test.ts` (the band on the plate and out of the middle, the
+     ways in and out over the stairs, every gap on the line jumpable under the ceiling and every climb reachable, the bars vaultable and
+     the beams too low, walk.ts's hooks, the checkpoints in order and their put-backs, the run's rules); the smoke
+     test's `lanes` scene starts a run, falls into the drop and is put back at the start. Shots:
+     `docs/emporium-shots/phase-12-freerun.webp`.*
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
    - The owner's answers (2026-12-03): **all four, as planned**: the sims (T1-4) a rig to sit in, racing the kart
      park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and

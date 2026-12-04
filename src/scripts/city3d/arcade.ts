@@ -115,7 +115,11 @@ export const MINI_GAMES: GameCard[] = [
 export const DRONE_GAMES: GameCard[] = [
   { id: 'drone', name: 'Ring Run', line: 'Fly out of the hangar and through every ring', colours: ['#00eaff', '#ff2bd6'], mark: 5000, controls: 'Left and right: turn · Up and down: ahead and back · Shift or Space: climb · C or Q: sink' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES, ...DRONE_GAMES];
+/** The main tower's free-run course (Phase 12: ledges and gaps over T20-22 on foot) */
+export const RUN_GAMES: GameCard[] = [
+  { id: 'run', name: 'Sky Dash', line: 'Run, jump, vault and duck up three floors', colours: ['#ffd36a', '#ff3ea5'], mark: 4500, controls: 'Walk mode\'s own: Jump onto ledges, Jump at a bar to vault, Crouch under a beam' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES, ...DRONE_GAMES, ...RUN_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -163,6 +167,7 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   bowl: PIN_TIERS,
   mini: [4200, 5400, 6300],
   drone: [5500, 7000, 8500],
+  run: [5000, 6500, 8000],
   hoops: [35, 50, 65],
   roll: [250, 400, 550],
   react: [35, 50, 65],

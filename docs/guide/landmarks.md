@@ -94,6 +94,24 @@ keep it up to date when what it describes changes.
   drones on kit.ts's `BARE` layer, as every aircraft) and, while a race is on, the drone and the instanced rings in
   the city's group (`showRace()`, `raceCam()`). arcade-ui.ts runs it in `3d` mode; a game's `sink` shows the touch
   sink button (`.has-sink`) and the keys add Shift (the button) and C / Q (sink). Card `DRONE_GAMES`, `TIERS.drone`.
+  The free-run, Sky Dash (Phase 12): freerun.ts (DOM-free) holds the course on main 19 to 21 (`FREE_FLOORS`): `BAND`
+  (the floor between the glass and the partition round the middle, `IN`..`PART` the partition, out to `OUT`),
+  `PIECES` on each plate (`pane`s, the partition by `partition()` open where the course goes in and out and a pane
+  across each end of the band; `ledge`s with their tops, `bar`s, `beam`s with their undersides, `pit`s, the drop),
+  `CHECKS` (the start, the gates in order, the finish: where each counts, where a fall puts you back, the way on),
+  `freeStart()` the prompt's spot (`freerun` in complexlifts.ts), and the run (`createRun()`, `stepRun()`: a gate
+  only in order, feet on the drop `inPit()` a fall back to the last gate, `LIMIT`; `runScore()`, `inCourse()`).
+  complexinside.ts turns the pieces into walk.ts's world: the panes in the main tower's solids, the ledges' tops in
+  `cxFloorAt()`, the ledges walled to the feet until `LEDGE_UP` under their tops and the bars until `BAR_UP` under
+  theirs (`cxWall()`'s `overBars` lets a vault over), the beams (`cxDuck()`: a wall unless crouched or sliding) and
+  the bars as vault.ts's boxes on the plate (`cxLows()`, walk.ts `overCx()` turning them to and from the world)
+  and the ceiling on the band (`cxCeil()`: the highest his feet go, his `HEAD` under the floor above's slab, `CEIL`
+  under its top; walk.ts stops a jump there). complexlifts.ts gives the walk camera the panes as boxes floor to
+  ceiling (`paneBoxes()`), so it stays on the band behind him.
+  freerun3d.ts draws it into the inside's batch (`freeCourse()`: glass panes with a lit top, the ledges' lit edges,
+  the drop's near-black floor and lit edge, the padded bars, the striped beams, the gates); freerun-ui.ts the ready
+  and result cards and the strip (laser tag's `.ltag`), index.ts running its `frame()` in the loop. Card
+  `RUN_GAMES`, `TIERS.run`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
