@@ -760,8 +760,10 @@ export function createWalk(d: WalkDeps) {
         d.openPlace(n.id.slice(6));
       } else openSpot(n.id as SpotId);
     };
-    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands)
-    const mk = !drive.active && !over && !slide && !emote && !carrying ? markFor(n) : null;
+    // (on foot and not in the middle of something: the moment first, then what it opens as the hand lands; an emote
+    // under way is cut short for it, or Sit after the club's dance did nothing till the dance was over)
+    emote = null;
+    const mk = !drive.active && !over && !slide && !carrying ? markFor(n) : null;
     if (mk === 'quick') {
       // (the city fades out and in round the swap, as fast travel's does)
       root.classList.add('is-fading');
@@ -3608,6 +3610,7 @@ export function createWalk(d: WalkDeps) {
       crouched = false;
       slide = null;
       over = null;
+      emote = null;
       moments.cancel();
       dropCrate();
       momentAmt = momentDy = 0;
