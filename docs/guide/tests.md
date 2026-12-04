@@ -120,7 +120,7 @@ keep it up to date when what it describes changes.
   small signs hidden far off, clear glows not drawn).
 - Endswood's repair (docs/endswood-repair-plan.md): `tests/rampartcourt.test.ts` holds the Rampart's court (its
   beds on the estate's paving, off the pavements and the buildings, trees in them, benches facing them, solids
-  clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/baked.test.ts` the grown web
+  clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/dashes.test.ts` a dash every gap however finely a line is stepped (roads3d.ts `dashes()`); `tests/baked.test.ts` the grown web
   against `LAID_STREETS`; `tests/council.test.ts` the allotments' track; `tests/southterraces.test.ts` the alleys
   off their blocks' pavements.
 - Browser checks (the widths above, walk and drive flows) are still done by
