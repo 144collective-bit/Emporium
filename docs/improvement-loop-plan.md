@@ -1008,3 +1008,10 @@ session.)
   to 386, 4, -114). One material more per bank site. Checks green; merged.
 - 2026-12-03, night 13 pass 1 (22:08): Exits 5 needs the owner (two calls on the Crestmont line: Waiting on the owner);
   its work in a draft PR. Only this plan edit merged.
+- 2026-12-04, night 13 passes 4 to 6 (01:07 to 03:07; the 23:08 and 00:08 passes missed while the worker was down): H7,
+  the air base (the board's top Ready card past the exits' phases, which wait on Exits 5). Re-shot from the hunt's views
+  and close: since the hunt the military plan gave the hangars doors, high windows and gabled roofs, the tower its glass
+  cab, the apron its joints. What was left: the shelters (plain arches) get a dark olive frame round the doors' arch
+  and, near, ribs every 4 down their length; the apron gets its markings (a yellow taxi lane, a lead-in to each
+  hangar's doors, a white stop bar short of them), a hair over the joints (airbasefield3d.ts). No new materials.
+  Typecheck, lint, test, test:wide, build, bake, budget (texFull 4459.5 of 4955), smoke pass. Merged.
