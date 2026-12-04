@@ -5,7 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
-import { JUNCTIONS, ROUTES, heightOn, packRoutes, pointOn, routesFor } from '../src/scripts/city3d/routes';
+import * as R from '../src/scripts/city3d/routes';
+import { JUNCTIONS, METER, ROUTES, heightOn, lightState, packRoutes, pointOn, routesFor } from '../src/scripts/city3d/routes';
+import { useExitsTraffic } from '../src/scripts/city3d/exitsroutes';
+import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { exitsPlan } from '../src/scripts/city3d/exitsplan';
 import { EXIT_STD } from '../src/scripts/city3d/exitstd';
@@ -73,4 +76,67 @@ test("the ramps' traffic climbs within the standard's grade, and the deck's besi
       assert.ok(hits.length > 0, `${ramp.id}: nothing drives the third lane beside it`);
       for (const y of hits) assert.ok(Math.abs(y - DECK_Y) < 1e-6, `${ramp.id}: the third lane beside it at ${y}`);
     }
+});
+
+test("the meters let a car on every few seconds, and the frontage roads' lights give their traffic and the street's a phase each", () => {
+  const meters = OUT.junctions.filter((j) => j.meter);
+  assert.equal(meters.length, 8);
+  for (const j of meters) {
+    const seen: string[] = [];
+    for (let t = 0; t < 60; t += 0.05) seen.push(lightState(j, 'x', t));
+    assert.ok(!seen.includes('y'));
+    const green = seen.filter((s) => s === 'g').length / seen.length;
+    assert.ok(Math.abs(green - METER.green / METER.cycle) < 0.02, `${green}`);
+    assert.ok(METER.cycle - METER.green >= 2.5 && METER.green >= 1);
+  }
+  const lit = OUT.junctions.filter((j) => j.signal);
+  assert.equal(lit.length, XS.reduce((n, x) => n + x.streets.length * 2, 0));
+  for (const j of lit) {
+    const other = j.signal!.along === 'x' ? 'z' : 'x';
+    // (a phase each: never both going at once, and each green in turn)
+    let [a, b] = [false, false];
+    for (let t = 0; t < 44; t += 0.25) {
+      const [f, s] = [lightState(j, j.signal!.along, t), lightState(j, other, t)];
+      assert.ok(f === 'r' || s === 'r', `${j.ix} at ${t}`);
+      a ||= f === 'g';
+      b ||= s === 'g';
+    }
+    assert.ok(a && b);
+    // (in step with the street's other crossing)
+    const twin = lit.find((k) => k !== j && k.signal!.sync === j.signal!.sync)!;
+    for (let t = 0; t < 22; t += 0.5) assert.equal(lightState(twin, other, t), lightState(j, other, t));
+  }
+  // The routes' stops there: along the frontage road its phase, along the street the other
+  let n = 0;
+  for (const r of OUT.routes)
+    for (const s of r.stops) {
+      if (!s.j.signal) continue;
+      const d = pointOn(r, s.enter, 0).dir;
+      const front = s.j.signal.along === 'x' ? Math.abs(d[0]) : Math.abs(d[1]);
+      assert.equal(s.phase, front > 0.7 ? s.j.signal.along : s.j.signal.along === 'x' ? 'z' : 'x');
+      n++;
+    }
+  assert.ok(n > 40, `${n}`);
+  // (the city's own: no meters, no frontage lights)
+  for (const j of JUNCTIONS) assert.ok(!j.meter && !j.signal);
+});
+
+// (last: it changes the module's traffic for good, as the switch does in the page)
+test("the switch puts them in place of the city's: the routes, their junctions, the spots and the bus route", async () => {
+  const cityBus = R.SOUTH_BUS_ROUTE;
+  await useExitsTraffic(makeExitsRoutes);
+  assert.deepEqual(packRoutes(R.ROUTES), packRoutes(OUT.routes));
+  assert.equal(R.JUNCTIONS.length, NEW.crossings.length);
+  for (const r of R.ROUTES) for (const s of r.stops) assert.equal(R.JUNCTIONS[s.j.ix], s.j);
+  // (the ring's own first, up on the deck, as the city's are)
+  for (let i = 0; i < R.RING_ROUTES; i++) assert.equal(R.ROUTES[i].deck, true);
+  assert.equal(R.SOUTH_BUS_ROUTE, R.ROUTES.length - 1);
+  assert.ok(cityBus >= 0 && R.SOUTH_BUS_ROUTE >= 0);
+  assert.ok(R.SPOTS.length > 500);
+  for (const sp of R.SPOTS) assert.ok(sp.r < R.ROUTES.length);
+  // (spots on the new ramps: traffic can be put back on them)
+  const ramps = NEW.streets.filter((q) => q.id.startsWith('ramp-x'));
+  assert.ok(R.SPOTS.some((sp) => ramps.some((q) => distToStreet(q, [sp.x, sp.z]) < 0.5)));
+  // (a taxi's drive works out on the new plan's graph)
+  assert.ok(R.pathBetween([-40, 60], [120, -100]));
 });

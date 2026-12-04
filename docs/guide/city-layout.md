@@ -186,7 +186,9 @@ keep it up to date when what it describes changes.
 - **Traffic** follows `routes.ts` (DOM-free), generated from the street
   plan (growth plan Phase 7; the graph worked out from any plan by `netOf()`,
   and `routesFor(plan)` works routes out on another, the new interchanges'
-  plan behind `?exits=new`: docs/exits-plan.md 6a2): its drivable streets and crossings make a
+  plan behind `?exits=new`: docs/exits-plan.md 6a2; behind the switch
+  exitsroutes.ts fetches their baked routes and `useTraffic()` puts them and
+  their graph in place of the city's before the traffic's built): its drivable streets and crossings make a
   graph (each street cut into stretches between crossings, either way, or
   the one way a one-way street (`oneway`, the airport's car park loop)
   allows; a stretch that goes nowhere carries no traffic: the country

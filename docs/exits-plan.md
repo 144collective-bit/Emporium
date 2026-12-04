@@ -282,8 +282,24 @@ lettered steps, each merged.
    own routes come out exactly as before: the same baked data, tested). exitsplan.ts's ramps now leave the deck's
    third lane across the gore (`GORE`, 18 along the ring) and join it the same way. On the new plan: 159 routes, every
    new ramp, frontage road and U-turn lane driven, the ramps' climbs within the standard's grade and the deck's third
-   lane beside them at the deck's height (tests/exitsroutes.test.ts). Left for the second half: baking them into their
-   own file and the switch reading it.
+   lane beside them at the deck's height (tests/exitsroutes.test.ts).
+   **6a2 done** (2026-12-04, the second half): the routes on the new plan are baked when the site is built
+   (exitsbake.ts, which only the bake and the tests load, so the route generator stays out of the boot) into a file of
+   their own, `/_astro/exits-routes.<hash>.json` (bake.mjs `APART`, baked.ts `bakedApart()`; about 249 KB, about
+   60 KB gzipped), fetched only with `?exits=new`: index.ts then loads exitsroutes.ts (its own chunk, about 2 KB) and
+   it puts the new plan's graph, routes and spots in place of the city's before the traffic is built (routes.ts
+   `useTraffic()`). Without the switch nothing changes: the same baked file, byte for byte, and the boot about 0.2 KB
+   bigger. The traffic lights at the new junctions run on today's rules until 6a3; the taxis already drive the new
+   plan's graph behind the switch, which 6b checks; the turn arrows painted on the streets stay the city's until
+   Phase 7.
+   **6a3 done** (2026-12-04): the lights. Where a frontage road crosses a street (`Crossing.signal`, exitsplan.ts) the
+   frontage road's traffic has a phase of its own and the street's the other, whichever way either runs in the world
+   (routes.ts `phaseAt()`: the routes' stops at those crossings take it; no turn arrows there), and the street's two
+   crossings, one each side of the deck, run in step (`signal.sync`), so the street's traffic goes under the deck on
+   one green. Each on-ramp's foot has a ramp meter (`Crossing.meter`, `METER`: green for 1.2 seconds in every 4.5, green
+   and red only, each meter on its own beat), which the traffic and the taxis wait at, its signal on a pole by the
+   frontage road (life.ts). The city's own junctions and routes unchanged (tested); the new routes' baked file
+   rebaked. 6a done: next 6b, taxis and walking.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose
