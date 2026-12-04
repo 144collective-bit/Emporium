@@ -926,6 +926,37 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.until('the result card', () => !!document.querySelector('[data-run-over]:not([hidden])'), null, 30000);
   await t.click('[data-run-done]');
   await t.until('the card closed', () => !document.querySelector('.ltag:not([hidden])'), null, 30000);
+  // (a sim rig on the east tower's T1, Phase 13: the lights, away on the gas, the clock running; sat in the rig after)
+  await enterAt(t, { x: 51.95, z: 32.79, y: 5.25, yaw: -3.1416 });
+  await t.prompt('Sim Rig');
+  await t.until('the rig\'s card', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-ready]:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowUp');
+  await t.until('away from the lights', () => /^Lap 1 of 2 · 0:0[1-9]/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 180000);
+  await t.page.keyboard.up('ArrowUp');
+  await t.step(`racing (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('sat in the rig', () => !document.querySelector('.arcade:not([hidden])') && /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in the rig');
+  // (the hologram theatre on the east tower's T5, Phase 13: Sit on a seat in front of the stage)
+  await t.page.keyboard.press('s');
+  await enterAt(t, { x: 52.251, z: 27.314, y: 11.65, yaw: 1.9738 });
+  await t.prompt('Sit');
+  await t.until('sat in the theatre', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('sat in the theatre');
+  // (a VR booth on the east tower's T13: Far Worlds started, looked round, closed)
+  await t.page.keyboard.press('s');
+  await enterAt(t, { x: 49.8001, z: 31.7581, y: 24.45, yaw: 2.5704 });
+  await t.prompt('Far Worlds');
+  await t.until('the booth\'s card', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-ready]:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowRight');
+  await t.until('looking round', () => /^Found 0 of 6 · \d+s/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.page.keyboard.up('ArrowRight');
+  await t.step(`in the headset (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('out of the booth', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('out of the booth');
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

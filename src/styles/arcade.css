@@ -98,6 +98,8 @@
   width: auto;
   height: 100%;
   aspect-ratio: auto;
+  /* (a wide game, Neon Runner's or the sims', on an upright phone: its picture kept its shape, not squeezed) */
+  object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   touch-action: none;

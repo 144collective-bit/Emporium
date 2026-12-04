@@ -83,6 +83,20 @@ const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
       view: (s: unknown) => v.raceCam(s),
       sink: true,
     })),
+  // (the east tower's sims, Phase 13: the kart park's race on the rig's screens, its course by the rig's floor)
+  sim: () =>
+    Promise.all([import('./arcade-sim'), import('./arcade-sim-view'), import('./simrig')]).then(([r, v, m]) => ({
+      ...as(r, v),
+      at: (spot: number) => r.rulesFor(m.simCourse(GAME_SPOTS[spot]?.floor ?? m.SIM_FLOORS[0])) as ArcadeRules<unknown>,
+    })),
+  // (the east tower's rhythm hall and VR rooms, Phase 13: full screen as a cabinet is; the VR world by the booth's floor)
+  beat: () => Promise.all([import('./arcade-beat'), import('./arcade-beat-view')]).then(([r, v]) => as(r, v)),
+  orbit: () => Promise.all([import('./arcade-orbit'), import('./arcade-orbit-view')]).then(([r, v]) => as(r, v)),
+  vr: () =>
+    Promise.all([import('./arcade-vr'), import('./arcade-vr-view'), import('./eastfloors')]).then(([r, v, m]) => ({
+      ...as(r, v),
+      at: (spot: number) => r.rulesFor(m.vrWorld(GAME_SPOTS[spot]?.floor ?? m.VR_FLOORS[0])) as ArcadeRules<unknown>,
+    })),
   // (skill alley's machines and the retro museum's cabinets, full screen as a cabinet is: Phase 10)
   hoops: () => Promise.all([import('./arcade-hoops'), import('./arcade-hoops-view')]).then(([r, v]) => as(r, v)),
   roll: () => Promise.all([import('./arcade-roll'), import('./arcade-roll-view')]).then(([r, v]) => as(r, v)),
@@ -111,7 +125,7 @@ export interface ArcadeDeps extends GameDeps {
   closed(): void;
   reduced: boolean;
   /** Put him somewhere (the dance floor's middle: `y` over the slab, as walk.ts `placeAt()`), and play an emote */
-  place(at: { x: number; z: number; y: number; yaw: number }): void;
+  place(at: { x: number; z: number; y: number; yaw: number; seat?: { x: number; z: number; h: number } }): void;
   emote(id: 'dance' | 'cheer'): void;
 }
 

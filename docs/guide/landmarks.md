@@ -112,6 +112,45 @@ keep it up to date when what it describes changes.
   the drop's near-black floor and lit edge, the padded bars, the striped beams, the gates); freerun-ui.ts the ready
   and result cards and the strip (laser tag's `.ltag`), index.ts running its `frame()` in the loop. Card
   `RUN_GAMES`, `TIERS.run`.
+  The sims, Sim Rig (Phase 13): simrig.ts (DOM-free) holds the east tower's T1-4 (`SIM_FLOORS`), a course a floor
+  (`SIM_COURSES`, `simCourse()`: the circuit, the circuit reversed, Riverside Raceway, Riverside reversed), four rigs a
+  floor (`RIGS`, two along the plate's north edge and two along its south, facing out at the glass; `RIG` its size,
+  seat and screens), `rigStand()` beside the rig with the `seat` he's sat on when a race starts (walk.ts `placeAt()`'s
+  `seat`, his desk chair's `chairMark()`: he stands up beside it), `rigView()` and `simFeet()` (the east tower's
+  solids in complexinside.ts). The race is arcade-sim.ts (DOM-free): kart-sim.ts's own time trial on the rig's course
+  in the rocket kart at the sport class (`SIM_KART`, `SIM_CLASS`), `SIM_LAPS` (two of the circuit, one of Riverside),
+  `PAR` (the park's own driver's time, the tests hold it), `simScore()` ten thousand at par by the ratio, `limit`
+  twice par; `rulesFor()` each rig's rules through arcade-ui.ts's `at()`. arcade-sim-view.ts draws it full screen:
+  a chase view in perspective from the course's samples (the run-off, the kerbs, the tarmac, the pads, the start's
+  chequers, the banking), the skyline turning with the kart, the kart from behind in a drift with its sparks, the
+  start's lights, a map and the speed's bar. simrig3d.ts draws the rigs into the inside's batch. Card `SIM_GAMES`,
+  `TIERS.sim`; `.arcade-screen`'s `object-fit: contain` keeps a wide game's shape on an upright phone.
+  The hologram theatre (Phase 13): theatre.ts (DOM-free) holds the east tower's T5-7 (`THEATRE_FLOORS`), a round
+  stage a floor near the glass (`STAGES`, `STAGE`; south, north, south), two curved rows of seats round its inner side
+  (`SEATS`, `ROWS`, `SEAT`: fourteen a floor, every one facing the stage's middle, an aisle down the middle to the
+  lifts), `seatFoot()` (the back half of a seat solid, the front where he sits and stands) and `theatreFeet()` (the
+  stages and the seats' backs, in the east tower's solids). A seat's sat on as a bench in a park: complexplan.ts's
+  `seat` hook (`cxSeat()`, set to `theatreSeat()` by complexinside.ts) finds the seat whose standing spot he's near
+  and walk.ts offers Sit and sits him on it with `seatMark()`. The show is `showAt()`: four acts in a loop (`ACTS`: a
+  dancer, the Emporium's tower built floor by floor, the Sky Wheel turning, a comet's tail spiralling up), `ACT_LEN`
+  each, fading over `FADE`, each floor a quarter of the loop on from the one below; under reduced motion each holds
+  `STILL`. theatre3d.ts draws the stages and seats into the inside's batch and the show over each stage (on the
+  camera's floor only) as transparent hologram pieces, played from complexinside3d.ts's per-frame step.
+  The rhythm hall and the VR rooms (Phase 13): eastfloors.ts (DOM-free). The rhythm hall is T9-12 (`RHYTHM_FLOORS`):
+  four cabinets a floor, two along each long side with their backs to the glass, Beat Lanes and Orbit on each side
+  (`RHYTHM_CABS`, `RHYTHM_CAB`), a lit step pad in front of each where you stand (`rhythmPad()`, `rhythmStand()`,
+  `rhythmView()`). Beat Lanes is arcade-beat.ts (DOM-free: three lanes, `beatChart()` from the seed, holds held to
+  their end for `HOLD_TICK` a beat) and Orbit arcade-orbit.ts (DOM-free: a needle sweeping the ring once a bar, taps
+  and flips that turn it back, `orbitChart()`, `angleAt()`); both on the dance floor's song, windows, points, combo
+  and life (arcade-dance.ts). The VR rooms are T13-15 (`VR_FLOORS`), a world a floor (`VR_WORLDS`, `vrWorld()`:
+  Coral Deep, Moon Garden, Cloud Harbour), four booths a floor (`BOOTHS`, `BOOTH`: a round pad, a rail along its
+  glass side, the headset on a post), `boothStand()` in the pad's middle facing the glass. Far Worlds is
+  arcade-vr.ts (DOM-free: look round all the way and up and down, six creatures of the world's kind drifting round
+  their spots, the button tags the one in the sights; `FIND` each, `QUICK` a second left if all six; `LIMIT`), its
+  world through arcade-ui.ts's `at()`. `eastFeet()` puts the cabinets, rails and posts in the east tower's solids.
+  Their pictures are arcade-beat-view.ts, arcade-orbit-view.ts and arcade-vr-view.ts (a panorama turning with his
+  head); eastfloors3d.ts draws the cabinets, pads and booths into the inside's batch. Cards `RHYTHM_GAMES`,
+  `VR_GAMES`; `TIERS.beat`, `TIERS.orbit`, `TIERS.vr`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

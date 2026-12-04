@@ -119,7 +119,20 @@ export const DRONE_GAMES: GameCard[] = [
 export const RUN_GAMES: GameCard[] = [
   { id: 'run', name: 'Sky Dash', line: 'Run, jump, vault and duck up three floors', colours: ['#ffd36a', '#ff3ea5'], mark: 4500, controls: 'Walk mode\'s own: Jump onto ledges, Jump at a bar to vault, Crouch under a beam' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES, ...DRONE_GAMES, ...RUN_GAMES];
+/** The east tower's racing simulators (Phase 13: a rig to sit in, the kart park's circuits on the kart's physics) */
+export const SIM_GAMES: GameCard[] = [
+  { id: 'sim', name: 'Sim Rig', line: "Race the kart park's circuits against the clock", colours: ['#ff3ea5', '#00eaff'], mark: 6500, controls: 'Up: gas · Down: brake · Left and right: steer · Hold the button: drift' },
+];
+/** The east tower's rhythm hall (Phase 13: two new rhythm games on the dance floor's song) */
+export const RHYTHM_GAMES: GameCard[] = [
+  { id: 'beat', name: 'Beat Lanes', line: 'Three lanes; hit and hold on the beat', colours: ['#00eaff', '#ffd36a'], mark: 20000, controls: 'Left, the button (or Up) and Right: the three lanes · Hold for the long notes' },
+  { id: 'orbit', name: 'Orbit', line: 'Tap and flip as the needle sweeps round', colours: ['#9a7cff', '#7cf4a0'], mark: 20000, controls: 'The button (or Up): tap · Left or Right: flip the needle' },
+];
+/** The east tower's VR rooms (Phase 13: three made-up worlds, a floor each) */
+export const VR_GAMES: GameCard[] = [
+  { id: 'vr', name: 'Far Worlds', line: 'Look round a made-up world; find its creatures', colours: ['#7cf4a0', '#ff9a3c'], mark: 6000, controls: 'Arrows: look round · Button: tag the creature in your sights' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES, ...DRONE_GAMES, ...RUN_GAMES, ...SIM_GAMES, ...RHYTHM_GAMES, ...VR_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -168,6 +181,12 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   mini: [4200, 5400, 6300],
   drone: [5500, 7000, 8500],
   run: [5000, 6500, 8000],
+  // (the sims: par is ten thousand, the park's own driver's time)
+  sim: [7000, 8500, 9800],
+  // (the rhythm hall: the dance floor's scale; the VR rooms: finds, all six and quick)
+  beat: [20000, 32000, 44000],
+  orbit: [20000, 33000, 44000],
+  vr: [4000, 7500, 9500],
   hoops: [35, 50, 65],
   roll: [250, 400, 550],
   react: [35, 50, 65],

@@ -21,6 +21,12 @@ keep it up to date when what it describes changes.
   turned plate with vault.ts's `overAhead()` and turns the way over back into the world. Its ledges are floors to
   `cxFloorAt()`. On its band a jump stops at `cxCeil()` (his head under the slab above), the only ceiling a jump
   meets in the complex. The keys are walk mode's own; nothing in `keymap.ts` changed.
+- **Sat in a sim rig** (Sim Rig, `landmarks.md`): `placeAt()` takes a `seat` (its middle and his hips' height) and
+  sits him on it at once (moments.ts `sit()` with his desk chair's `chairMark()`); he stands up beside it, where he
+  was put, as from his desk at home. No key changed.
+- **The theatre's seats** (`landmarks.md`): complexplan.ts's `seat` hook (`cxSeat()`) is asked next to the park's
+  benches for the Sit prompt and the bench moment's mark (`seatMark()`); in the theatre it finds the seat whose
+  standing spot he's by. Sit is the bench's own key; nothing in `keymap.ts` changed.
 - Nothing lifts or glows on hover (the owner's call, with the pins off by
   default); the cursor shows a building is clickable in City view, and
   while walking nothing is hovered (Degen stands on the same ground).

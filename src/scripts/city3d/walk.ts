@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -647,6 +647,9 @@ export function createWalk(d: WalkDeps) {
         const sy = groundAt(hs.s.x, hs.s.z, pos.y);
         return hs.s.stand ? chairMark(hs.s, hs.s.stand, sy) : seatMark(hs.s, sy);
       }
+      // (a seat in the Emporium's theatre, theatre.ts: its own height, as a seat at home)
+      const ts = cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench);
+      if (ts) return seatMark(ts, groundAt(ts.x, ts.z, pos.y));
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }
@@ -3360,7 +3363,7 @@ export function createWalk(d: WalkDeps) {
       // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
       const hs = nearestHomeSeat();
       if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
-      else if (!best && nearestBench()) best = { id: 'bench', label: 'Sit' };
+      else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench))) best = { id: 'bench', label: 'Sit' };
     }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
@@ -3462,7 +3465,7 @@ export function createWalk(d: WalkDeps) {
       return !!best && drive.bring(best.x, best.z, best.yaw);
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
-    placeAt(at: { x: number; z: number; yaw: number; y?: number }) {
+    placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
       if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
@@ -3481,6 +3484,8 @@ export function createWalk(d: WalkDeps) {
       keys.clear();
       near = null;
       prompt.hidden = true;
+      // (`seat`: sat down on it now, as at his desk at home, standing up beside it where he was put: the sims' rigs)
+      if (at.seat) moments.sit(chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y));
       d.touched();
       return true;
     },
