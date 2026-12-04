@@ -596,7 +596,7 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and
      watch; the rhythm hall (T9-12) two new rhythm games; the VR rooms (T13-15) three short made-up worlds to look
      round.
-   - *The sims built (2026-12-04), live as they pass (the owner's call): **Sim Rig**. Four rigs on each of the east tower's T1-4, two along each long side of the plate facing
+   - *The sims built (2026-12-04), live the same day as they passed (the owner's call): **Sim Rig**. Four rigs on each of the east tower's T1-4, two along each long side of the plate facing
      out at the glass: a bucket seat on its frame, the pedal box, the wheel on its column and three screens round the
      front (dark, the road drawn on them in a few thin lines). A course a floor: the kart park's circuit on T1, the
      circuit the other way on T2, Riverside Raceway on T3, Riverside the other way on T4. You walk up beside a rig,
@@ -641,7 +641,7 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      `tests/arcade-beat.test.ts`, `tests/arcade-orbit.test.ts`, `tests/arcade-vr.test.ts`. Shots:
      `docs/emporium-shots/phase-13-east.webp`.*
 14. **The photo studio, the dance club, the sky lounges and the sky deck.**
-   - *Built (2026-12-04) as designed, live as it passes (the owner's call). **The photo studio** (main T23): a
+   - *Built (2026-12-04) as designed, live the same day as it passed (the owner's call). **The photo studio** (main T23): a
      backdrop along the south glass with its paper run out over the floor, a mark on it, two soft lights on stands and
      the camera on its tripod. On the mark, "Photo studio" puts him there and the camera on him from the tripod; a card
      along the bottom picks a pose (Wave, Cheer, Salute, Dance: walk mode's emotes) and Snap: he strikes it and at its
