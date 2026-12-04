@@ -41,6 +41,8 @@ export function createStudio(root: HTMLElement, d: StudioDeps) {
   let shots = 0;
   let url = '';
   let busy = false;
+  /** When the camera was sent onto him: it eases in over about a second (walk.ts `frameShowroom()`) */
+  let framedAt = 0;
   const show = (which: 'pick' | 'wait' | 'done') => {
     q('pick').hidden = which !== 'pick';
     q('wait').hidden = which !== 'wait';
@@ -56,6 +58,7 @@ export function createStudio(root: HTMLElement, d: StudioDeps) {
     const w = where();
     d.place(w.stand);
     d.frameAt(w.view, true);
+    framedAt = performance.now();
     show('pick');
     el.hidden = false;
     q<HTMLButtonElement>('snap').focus({ preventScroll: true });
@@ -138,7 +141,8 @@ export function createStudio(root: HTMLElement, d: StudioDeps) {
     const w = where();
     d.place(w.stand);
     d.frameAt(w.view, true);
-    await wait(250);
+    // (a Snap straight after the card opens waits for the camera to arrive: never a shot of the way in)
+    await wait(Math.max(250, 1600 - (performance.now() - framedAt)));
     if (!kind) return;
     d.emote(pose);
     const p = POSES.find((o) => o.id === pose)!;
