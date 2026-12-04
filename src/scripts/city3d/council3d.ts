@@ -230,7 +230,7 @@ function semiDetail(h: number) {
   const pots = merge([-0.27, -0.09, 0.09, 0.27].map((x) => new THREE.CylinderGeometry(0.065, 0.075, 0.24, 6).translate(x, SE + SR + 0.61, -SD / 2)));
   const hoppers = merge([-1, 1].flatMap((k) => [box(0.13, 0.12, 0.11, k * (h - 0.12), SE - 0.21, 0.065), box(0.13, 0.12, 0.11, k * (h - 0.12), SE - 0.21, -SD - 0.065)]));
   // The doors' panels (in their own paint, two below), the glazed light above them (lit with the hall), the brass
-  const panels = (k: number) => [-0.13, 0.13].map((x) => box(0.2, 0.36, 0.012, door(k) + x, 0.34, 0.018));
+  const panels = (k: number) => [-0.13, 0.13].map((x) => box(0.2, 0.36, 0.03, door(k) + x, 0.34, 0.03));
   const light = (k: number) => win(door(k), 0.66, 0.96, 0.32, 0.02);
   const brass = merge([-1, 1].flatMap((k) => [box(0.22, 0.045, 0.012, door(k), 0.6, 0.03), box(0.04, 0.12, 0.03, door(k) - k * 0.22, 0.6, 0.036)]));
   /* ---- Phases 3 and 4: each half's dressing ---- */

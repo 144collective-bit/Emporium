@@ -29,7 +29,8 @@ made-up and wordless (no numbers on the doors, no names); the fine detail near o
 ## Phase 2: the front gardens (`semidress.ts`, new, DOM-free)
 
 Each half its own, seeded by its home's id (`semi-3-a`): its boundary a clipped privet hedge (as now), a low coped
-brick wall or a low timber picket fence, with piers at its gate and the gate open into the garden; its garden lawn,
+brick wall or a low timber picket fence, the wall and the fence with piers or posts at the gate and the gate open into
+the garden (the hedge just gapped at its path); its garden lawn,
 paved, gravel or a planted border, the path to the door in each. The gap between two pairs stays open (the side
 passages to the side gates).
 
@@ -41,6 +42,7 @@ the sidewalk and the side passages clear (tested: every front door reached from 
 - Windows: curtains half drawn (the terraces' six colours), nets or blinds; a window box under some bedroom windows.
 - Out front: pots by the door, a hanging basket where there's no porch, a mat, a bike against the boundary now and
   then, a satellite dish high on the end wall on a few, the wheelie bins in the front garden under the window.
+  (Built: the bike leans on the house under the front window, clear of the path.)
 
 ## Phase 4: the side and back
 
@@ -53,3 +55,23 @@ the sidewalk and the side passages clear (tested: every front door reached from 
 Before and after shots (`scripts/shots.mjs`: the semis' backs, the fronts from the street, a door up close; desktop
 and phone, day and night), typecheck, lint, the tests (both worlds), the build and its budget; the guide
 (`docs/guide/endswood.md`) and `docs/plans.md` brought up to date; a PR for the owner to merge.
+
+## Built (2026-12-04)
+
+All five phases in one go, as the owner picked:
+
+- **The build** (`council3d.ts` `semiDetail()`): a dark brick plinth course broken at the doors, lintels over every
+  window, a concrete step at each door front and back, ridge and hip tiles, the chimney's cap and four pots, the
+  gutters' hoppers, the doors' two raised panels in their own paint, a glazed light over each (lit with the hall), a
+  brass letterbox and handle.
+- **The front gardens** (`semidress.ts`, new, DOM-free): across the 26 halves, 13 hedges, 6 walls and 7 pickets; 11
+  lawns, 8 borders, 4 paved and 3 gravel. Solid as `FRONT_SOLIDS` (796 small boxes), joined as the village's chunk
+  loads; the gates open, the doors, sidewalk, side passages and footpaths clear (`tests/semidress.test.ts`).
+- **The lived-in look**: curtains (12), nets (6) and blinds (8), window boxes, pots, hanging baskets only where
+  there's no porch, mats, the bins, bikes and satellite dishes.
+- **The side and back**: canopies over some back doors, benches on some patios facing the house, bird feeders, each
+  clear of its own shed, line and trees.
+- **On phones** (`low`): the build's tiles, plinth, lintels, steps and cap and every boundary kept (a picket a plain
+  board), the fine detail (pots, panels, brass, curtains, bins and the rest) left off.
+- **The review**: before and after shots in `docs/blend-shots/semis-before/` and `semis-after/`; typecheck, lint,
+  the tests in both worlds, the build and its budget all pass; the semis' code only in the village's lazy chunk.
