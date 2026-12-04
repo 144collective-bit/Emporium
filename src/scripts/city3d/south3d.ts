@@ -105,6 +105,8 @@ function fineDisc(x: number, z: number, r: number, y: number, segs: number, ring
 }
 /** A lane's verge: how wide, and its mown, sun-dried grass (the highway's verges' colour) */
 const VERGE_W = 1.1;
+/** (a few centimetres over the land: a hair over it, the rolling ground stood through the strip in patches) */
+const VERGE_UP = 0.03;
 const VERGE_GRASS = toon(COVER.dryGrass);
 const BLOCK_BOXES = SOUTH_BLOCKS.map((b) => rectOf(b.poly, 0));
 /** Is a point on open land: on no block, and clear of every other street's asphalt and its junction's mouth */
@@ -123,22 +125,53 @@ function openAt(own: string, p: Pt) {
   }
   return true;
 }
-/** The stretches of a street's line with open land on one side (its points there, three or more together) */
-function openRuns(own: string, pts: Pt[], half: number, side: number): Pt[][] {
-  const out: Pt[][] = [];
-  let run: Pt[] = [];
+/**
+ * A street's verge on one side: how wide it is at each of its line's points (0 where there's a block or another
+ * street beside it), tapering to nothing over a few points at each end of a stretch so no strip ends square
+ */
+const VERGE_WIDTHS = new Map<string, number[]>();
+function vergeWidths(own: string, pts: Pt[], half: number, side: number): number[] {
+  const key = `${own} ${side}`;
+  let w = VERGE_WIDTHS.get(key);
+  if (w) return w;
   // (ribbon()'s own sides: the line moved across as it moves it)
   const [near, far] = [offsetLine(pts, side * (half + 0.3)), offsetLine(pts, side * (half + VERGE_W + 0.5))];
-  for (let i = 0; i < pts.length; i++) {
-    const open = openAt(own, near[i]) && openAt(own, far[i]);
-    if (open) run.push(pts[i]);
-    else {
-      if (run.length >= 3) out.push(run);
-      run = [];
+  const open = pts.map((_, i) => openAt(own, near[i]) && openAt(own, far[i]));
+  w = pts.map(() => 0);
+  for (let i = 0; i < pts.length; ) {
+    if (!open[i]) {
+      i++;
+      continue;
     }
+    let j = i;
+    while (j + 1 < pts.length && open[j + 1]) j++;
+    // (a stretch of five points or more; a street's own end is no taper: the land goes on)
+    if (j - i >= 4) for (let k = i; k <= j; k++) w[k] = VERGE_W * Math.min(1, i === 0 ? 1 : (k - i) / 3, j === pts.length - 1 ? 1 : (j - k) / 3);
+    i = j + 1;
   }
-  if (run.length >= 3) out.push(run);
-  return out;
+  VERGE_WIDTHS.set(key, w);
+  return w;
+}
+/** The verge beside one piece of a street (its points `from` on along the street's line), or nothing */
+function vergeOf(own: string, pts: Pt[], half: number, side: number, from: number, n: number): THREE.BufferGeometry | null {
+  const w = vergeWidths(own, pts, half, side);
+  const [inner, one] = [offsetLine(pts, side * (half - 0.05)), offsetLine(pts, side)];
+  const outer = (i: number): Pt => [pts[i][0] + (one[i][0] - pts[i][0]) * (half + w[i]), pts[i][1] + (one[i][1] - pts[i][1]) * (half + w[i])];
+  const pos: number[] = [];
+  const y = GROUND + VERGE_UP;
+  for (let i = from; i + 1 < from + n && i + 1 < pts.length; i++) {
+    if (w[i] <= 0 && w[i + 1] <= 0) continue;
+    const [a, c, d, e] = [inner[i], inner[i + 1], outer(i + 1), outer(i)];
+    // (wound to face up, whichever side it's on)
+    const quad = side > 0 ? [a, c, d, a, d, e] : [a, d, c, a, e, d];
+    const up = (quad[1][1] - quad[0][1]) * (quad[2][0] - quad[0][0]) - (quad[1][0] - quad[0][0]) * (quad[2][1] - quad[0][1]) > 0;
+    for (const q of up ? quad : [quad[0], quad[2], quad[1], quad[3], quad[5], quad[4]]) pos.push(q[0], y, q[1]);
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  return g;
 }
 /** How round a junction's corners are (the fillet's radius), and how far along an arm its way is read */
 const FILLET = 2.4;
@@ -218,7 +251,14 @@ function registerStreets(low: boolean) {
         b.add(ribbon(pc.pts, -s.half, s.half, () => y), ASPHALT);
         // (a grass verge along each side with open land beside it, docs/endswood-repair-plan.md Phases 4 and 5: the
         // asphalt ran straight onto the fields with no edge at all)
-        if (!s.loop) for (const side of [-1, 1]) for (const run of openRuns(s.id, pc.pts, s.half, side)) b.add(ribbon(run, side * (s.half - 0.05), side * (s.half + VERGE_W), () => GROUND + 0.004), VERGE_GRASS);
+        if (!s.loop) {
+          const from = s.pts.indexOf(pc.pts[0]);
+          if (from >= 0)
+            for (const side of [-1, 1]) {
+              const g = vergeOf(s.id, s.pts, s.half, side, from, pc.pts.length);
+              if (g) b.add(g, VERGE_GRASS);
+            }
+        }
         if (lined) {
           const ds: THREE.Matrix4[] = [];
           dashes(ds, pc.pts, 0, 1.6, 1.2, 0.09, () => LINE_Y, (x, z) => nearCrossing(x, z, s.half + 4));

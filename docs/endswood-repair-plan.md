@@ -154,7 +154,8 @@ written: Phase 0 looks through them and adds what they show to this table before
   - **1**: 15 closes and Dove Crescent gone (`GONE_CLOSES`); the terraces, semis and shops laid round the web as
     grown (`LAID_STREETS`, `laidBlocks()`), so none moved; the roads' beds from the web as grown, so no height moved.
   - **2**: the 7 semis gone (`GONE_SEMIS`); the Rampart's court along Fennel Way (`rampartcourt.ts`: two beds, five
-    trees, three benches, a worn path).
+    trees, three benches, a worn path; a third bed west of the community centre); the corner shop left in the
+    grass by Teal Close's going has an apron and a path to the road (`SHOP_PATHS`).
   - **3**: the bungalows laid in rows (`layBungalows()`), 16 of them, each with a fenced rectangle of garden.
     **Different from the plan**: Poppy Gardens and Larch Gardens, kept as two closes by the owner's answer, are
     joined into one through street (their heads were a garden apart, and the rows needed the frontage); Alder
@@ -173,5 +174,8 @@ written: Phase 0 looks through them and adds what they show to this table before
     closes that ran into them went in Phase 1.
   - **8**: the terraces' back alleys kept off the pavements. No house taken out: the jammed corners read well
     enough with the closes gone; `GONE_HOUSES` is as it was.
-  - **9**: typecheck, lint, tests (both worlds), build, budget, smoke; the snapshot's fixture rewritten for the
-    south's streets only.
+  - **9**: typecheck, lint, tests (both worlds), build, budget; the snapshot's fixture rewritten for the south's
+    streets only. `npm run smoke` passed its 144 steps up to the golf scene (Endswood's among them) and was cut off
+    there by the session's time limit: to be run through once more. Not measured: `?bench` before and after (no
+    before was taken); fewer sites are drawn (16 streets and 17 paths gone, 1 site added). Not shot: the phone
+    tier and night.

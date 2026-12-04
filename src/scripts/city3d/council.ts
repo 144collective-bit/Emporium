@@ -403,6 +403,25 @@ export const ALLOTMENT_TRACK: Pt[] = (() => {
   const at = (t: number, v: number): Pt => [g[0] + u[0] * L * t - u[1] * v, g[1] + u[1] * L * t + u[0] * v];
   return smooth([at(0, 0), at(0.35, 0.9), at(0.7, -0.6), at(1, 0)], 1.2);
 })();
+/**
+ * A corner shop left off the road (docs/endswood-repair-plan.md Phase 2: the one on Fennel Way's south side faced a
+ * close that's gone, and stood alone in the grass): a paved apron before its front and a path from it to the nearest
+ * street's pavement, bending a little on its way. None where a shop's front is at a kerb.
+ */
+export const SHOP_PATHS: { apron: Pt[]; path: Pt[] }[] = CORNER_SHOPS.flatMap((sh) => {
+  const door: Pt = [sh.at[0] + sh.face[0] * 1.6, sh.at[1] + sh.face[1] * 1.6];
+  let best: { p: Pt; d: number; half: number } | null = null;
+  for (const st of SOUTH_STREETS)
+    for (const p of st.pts) {
+      const d = Math.hypot(p[0] - door[0], p[1] - door[1]);
+      if (!best || d < best.d) best = { p, d, half: st.half };
+    }
+  if (!best || best.d - best.half < 4 || best.d > 40) return [];
+  const u: Pt = [(best.p[0] - door[0]) / best.d, (best.p[1] - door[1]) / best.d];
+  const L = best.d - best.half - 0.9;
+  const at = (t: number, v: number): Pt => [door[0] + u[0] * L * t - u[1] * v, door[1] + u[1] * L * t + u[0] * v];
+  return [{ apron: lotRing(sh, 2.4, 0, 0.7), path: smooth([at(0, 0), at(0.4, 0.7), at(0.75, -0.4), at(1, 0)], 1.2) }];
+});
 
 /* ---------- Solids ---------- */
 

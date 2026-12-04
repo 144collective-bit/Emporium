@@ -5,7 +5,7 @@
 // anyone's way.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, ALLOTMENT_TRACK, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_RECT, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing } from '../src/scripts/city3d/council';
+import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, ALLOTMENT_TRACK, SHOP_PATHS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_RECT, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing } from '../src/scripts/city3d/council';
 import { BROOK, COMPOUND, COUNCIL_LAND, FOOTPATHS, PATH_HALF, REC, zoneAt, type Pt } from '../src/scripts/city3d/south';
 import { HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { SHOPS, shopFoot } from '../src/scripts/city3d/highroad';
@@ -62,6 +62,18 @@ test('the allotments\' track: from the gate to a street\'s edge, through no hous
     for (const h of HOUSES) assert.ok(!inside(plotOf(h), p), `the track through ${h.id}'s plot`);
     for (const s of [...SEMIS, ...BUNGALOWS]) assert.ok(!inside(lotRing(s, 2, 14), p), `the track through ${s.id}'s plot`);
     assert.ok(distTo(BROOK, p) > 3, 'the track in the brook');
+  }
+});
+
+test('a corner shop off the road has a path to it: from its front to a street\'s pavement, through no house or plot', () => {
+  assert.ok(SHOP_PATHS.length >= 1, 'no shop path');
+  for (const f of SHOP_PATHS) {
+    const e = f.path[f.path.length - 1];
+    assert.ok(offStreet(e) > -0.6 && offStreet(e) < 1, `a shop's path ends ${offStreet(e)} off a street`);
+    for (const p of f.path) {
+      for (const h of HOUSES) assert.ok(!inside(plotOf(h), p), `a shop's path through ${h.id}'s plot`);
+      for (const s of [...SEMIS, ...BUNGALOWS]) assert.ok(!inside(lotRing(s, 2, 14), p), `a shop's path through ${s.id}'s plot`);
+    }
   }
 });
 

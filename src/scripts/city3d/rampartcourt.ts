@@ -32,7 +32,7 @@ interface Bed {
 }
 
 /** A bed along Fennel Way's north side between two x's: where its trees stand (0..1 along), its benches, its worn path */
-function bed(x0: number, x1: number, trees: number[], benches: number[], worn: number | null, phase: number): Bed {
+function bed(x0: number, x1: number, trees: number[], benches: number[], worn: number | null, phase: number, depth: number = RAMPART_COURT.depth): Bed {
   const line = FENNEL_WAY.pts.filter((p) => p[0] >= x0 && p[0] <= x1);
   const n = line.length;
   // (north of the road: the side its line's left or right has the lesser z)
@@ -45,7 +45,7 @@ function bed(x0: number, x1: number, trees: number[], benches: number[], worn: n
   const C = RAMPART_COURT;
   const near = FENNEL_WAY.half + C.back;
   // (rounded at its ends, wandering between)
-  const deep = (i: number) => Math.sqrt(Math.sin(Math.PI * (0.03 + (0.94 * i) / (n - 1)))) * (C.depth + C.wander * Math.sin(i * 0.8 + phase));
+  const deep = (i: number) => Math.sqrt(Math.sin(Math.PI * (0.03 + (0.94 * i) / (n - 1)))) * (depth + C.wander * (depth / C.depth) * Math.sin(i * 0.8 + phase));
   const at = (t: number, across: number): Pt => {
     const i = Math.round(t * (n - 1));
     const m = norm(i);
@@ -68,8 +68,13 @@ function bed(x0: number, x1: number, trees: number[], benches: number[], worn: n
   };
 }
 
-/** The two beds: the longer west of the way through from the slab's stairs, the shorter east of it */
-export const COURT_BEDS: Bed[] = [bed(-167, -142, [0.2, 0.42, 0.85], [0.3, 0.78], 0.62, 0), bed(-136, -118, [0.3, 0.7], [0.5], null, 2)];
+/** The beds: the longer west of the way through from the slab's stairs, the shorter east of it, one by the centre */
+export const COURT_BEDS: Bed[] = [
+  bed(-167, -142, [0.2, 0.42, 0.85], [0.3, 0.78], 0.62, 0),
+  bed(-136, -118, [0.3, 0.7], [0.5], null, 2),
+  // (and a narrower one west of the community centre, where the paving is a strip: it stood bare)
+  bed(-212, -188, [0.3, 0.7], [], null, 4, 2.4),
+];
 
 /** What's solid: the trees' trunks and the benches */
 export const RAMPART_COURT_SOLIDS: Box[] = COURT_BEDS.flatMap((b): Box[] => [

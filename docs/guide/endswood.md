@@ -405,8 +405,11 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `PLOT.bungalowRear`, `bungalowSide`), so each is a rectangle with a fence of its own; a garden's tree stands inside it.
 - **The flats' court** (`council.ts` `GONE_SEMIS`: the seven semis on the estate's paving, `LAID_SEMIS` as laid;
   `rampartcourt.ts`, DOM-free, `tests/rampartcourt.test.ts`): two planted beds along Fennel Way's north side
-  (`COURT_BEDS`), a pavement's width off the kerb, edges wandering, trees in them, a path worn across from the stair
-  cage, benches on the paving (not on phones); `RAMPART_COURT_SOLIDS`. Drawn by southblocks3d.ts in a site of its own.
+  (`COURT_BEDS`: two under the slab, a narrower one west of the community centre), a pavement's width off the kerb,
+  edges wandering, trees in them, a path worn across from the stair cage, benches on the paving (not on phones);
+  `RAMPART_COURT_SOLIDS`. Drawn by southblocks3d.ts in a site of its own. The corner shop on the road's south side
+  faced the close that went: it has a paved apron and a path to Fennel Way's pavement (`council.ts` `SHOP_PATHS`,
+  any corner shop whose front is off the road gets one).
 - **Junction mouths** (`south3d.ts` `mouthOf()`): each crossing's mouth is a fan out to its arms' edges, the corner
   between two arms rounded by a fillet (`FILLET`), in place of the round disc (kept only by the Circus and where a
   slab's cut meets it). **Turning circles** are rings of short faces (`fineDisc()`) on a level bed
@@ -414,8 +417,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **Pavements** (`world.ts`, the `south` ref's branch): the sidewalk ring and the lot inside it are laid side by
   side, sharing an edge (`ring()` hands back its inner edge), not one over the other, so the rolling ground can't
   tear one through the other.
-- **Verges** (`south3d.ts` `openRuns()`, `VERGE_W`): where a street has open land beside it (no block), a strip of
-  dry grass along its edge, so a lane through the fields has a soft edge. Hedges are fieldhedges.ts's, as before.
+- **Verges** (`south3d.ts` `vergeWidths()`, `vergeOf()`, `VERGE_W`): where a street has open land beside it (no
+  block), a strip of dry grass along its edge, tapering to nothing at each end of a stretch, a few centimetres over
+  the land (`VERGE_UP`: a hair over it, the rolling ground stood through), so a lane through the fields has a soft edge. Hedges are fieldhedges.ts's, as before.
 - **The brook** (`south3d.ts` `offBridges()`): its banks are two strips beside the water, not under it, and both stop
   at a bridge's deck, so nothing of the brook lies over a road.
 - **Footpaths wander** (`south.ts` `wander()`): a path grown straight is a shallow S between the same two ends (its

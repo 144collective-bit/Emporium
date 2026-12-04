@@ -16,9 +16,10 @@ import { site } from './tilework';
 import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
+import { ribbon } from './roads3d';
 import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
-import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_TRACK, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
+import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_TRACK, SHOP_PATHS, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
 type Pt = [number, number];
 
@@ -409,7 +410,7 @@ function drawCornerShops(b: Batch) {
 /* ---------- The allotments ---------- */
 
 const BED_UP = 0.16;
-const TRACK = toon(COVER.dry);
+const TRACK = toon(SOIL.garden);
 function drawAllotments(b: Batch, low: boolean) {
   flat(b, ALLOTMENTS, ON - 0.002, LAWN);
   // (raised beds, boarded round: soil laid a hair over the lawn tore on the rolling ground, docs/endswood-repair-plan.md Phase 7)
@@ -423,13 +424,8 @@ function drawAllotments(b: Batch, low: boolean) {
     b.add(g, SHED);
     b.add(box(1.5, 0.08, 1.3, 0, 1.55, 0).rotateY(-p.rot).translate(p.shed[0], 0.15, p.shed[1]), TILE);
   }
-  // The track to its gate: worn earth on the grass, in short lengths so it lies on the land
-  for (let i = 1; i < ALLOTMENT_TRACK.length; i++) {
-    const [a, c] = [ALLOTMENT_TRACK[i - 1], ALLOTMENT_TRACK[i]];
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-    const n: Pt = [(-(c[1] - a[1]) / l) * 0.75, ((c[0] - a[0]) / l) * 0.75];
-    flat(b, [[a[0] + n[0], a[1] + n[1]], [c[0] + n[0], c[1] + n[1]], [c[0] - n[0], c[1] - n[1]], [a[0] - n[0], a[1] - n[1]]], 0.035, TRACK);
-  }
+  // The track to its gate: worn earth on the grass, a ribbon of short lengths so it lies on the land
+  if (ALLOTMENT_TRACK.length > 1) b.add(ribbon(ALLOTMENT_TRACK, -0.7, 0.7, () => 0.035), TRACK);
   // The fence round it (posts and a rail), its gate left open
   for (let i = 0; i < ALLOTMENTS.length; i++) {
     const [a, c] = [ALLOTMENTS[i], ALLOTMENTS[(i + 1) % ALLOTMENTS.length]];
@@ -477,12 +473,19 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     });
   }
   if (CORNER_SHOPS.length || COMMUNITY_CENTRE)
-    site('village corner shops', rectOf([...CORNER_SHOPS.flatMap((s) => lotRing(s, 1, CORNER.depth)), ...(COMMUNITY_CENTRE ? lotRing(COMMUNITY_CENTRE, 1, CENTRE.depth) : [])], 2), (into) => {
+    site('village corner shops', rectOf([...CORNER_SHOPS.flatMap((s) => lotRing(s, 1, CORNER.depth)), ...SHOP_PATHS.flatMap((f) => f.path), ...(COMMUNITY_CENTRE ? lotRing(COMMUNITY_CENTRE, 1, CENTRE.depth) : [])], 2), (into) => {
       const b = new Batch();
       drawCornerShops(b);
       b.build(into, level);
+      // (a shop off the road: its apron and the path to it, on the land)
+      const g = new Batch();
+      for (const f of SHOP_PATHS) {
+        flat(g, f.apron, ON + 0.003, PATH);
+        g.add(ribbon(f.path, -0.8, 0.8, () => ON + 0.002), PATH);
+      }
+      g.build(into, lifted);
     });
-  site('village allotments', rectOf(ALLOTMENTS, 1), (into) => {
+  site('village allotments', rectOf([...ALLOTMENTS, ...ALLOTMENT_TRACK], 1), (into) => {
     const b = new Batch();
     drawAllotments(b, low);
     b.build(into, lifted);

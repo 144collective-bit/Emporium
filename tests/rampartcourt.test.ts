@@ -13,7 +13,7 @@ const cageFoot = (c: (typeof CAGES)[number]): Pt[] => [c.at(0, -CAGE.half), c.at
 const feet = (): Pt[][] => [...BLOCKS.map((b) => b.foot), ...CAGES.map(cageFoot), ...(COMMUNITY_CENTRE ? [lotRing(COMMUNITY_CENTRE, 0, CENTRE.depth)] : []), ...SEMIS.map((s) => lotRing(s, SEMI.front, SEMI.depth + SEMI.rear))];
 
 test('the court\'s beds: on the estate\'s paving north of Fennel Way, off the pavements, clear of what stands there', () => {
-  assert.equal(COURT_BEDS.length, 2);
+  assert.equal(COURT_BEDS.length, 3);
   const estate = SOUTH_BLOCKS.filter((b) => b.zone === 'estate');
   for (const bed of COURT_BEDS) {
     for (const p of bed.ring) {
@@ -23,7 +23,7 @@ test('the court\'s beds: on the estate\'s paving north of Fennel Way, off the pa
       for (const f of FOOTPATHS) assert.ok(distTo(f.pts, p) > PATH_HALF + 0.5, 'a bed over a footpath');
     }
     assert.ok(bed.trees.length >= 2);
-    for (const t of bed.trees) assert.ok(inside(bed.ring, t) && distTo(bed.ring, t, true) > 1, 'a tree off its bed');
+    for (const t of bed.trees) assert.ok(inside(bed.ring, t) && distTo(bed.ring, t, true) > 0.6, 'a tree off its bed');
     for (const q of bed.benches) {
       const p: Pt = [q.x, q.z];
       assert.ok(!inside(bed.ring, p), 'a bench in the bed');
@@ -38,7 +38,7 @@ test('the court\'s beds: on the estate\'s paving north of Fennel Way, off the pa
     const far = bed.ring.slice(bed.ring.length / 2);
     const [a, c] = [far[0], far[far.length - 1]];
     const off = Math.max(...far.map((p) => Math.abs((c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0])) / Math.hypot(c[0] - a[0], c[1] - a[1])));
-    assert.ok(off > 1, `a bed's back edge straight (${off.toFixed(2)})`);
+    assert.ok(off > 0.6, `a bed's back edge straight (${off.toFixed(2)})`);
   }
 });
 
