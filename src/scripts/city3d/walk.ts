@@ -244,6 +244,9 @@ const STILL_GAZE = { yaw: 0, pitch: 0 };
 const SCALE = FIGURE_SCALE;
 /** The camera's pitch flattened to under a low ceiling in the house (`flat`) */
 const FLAT_PITCH = 0.05;
+/** By an Emporium seat, a view with less room than this (it hides him) swings round, trying these turns nearest first */
+const SEAT_SQUEEZE = 0.6;
+const SEAT_TURNS = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI];
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
 const HAND_ON = 0.35;
 /** The quick swap's fade out (ms), as fast travel's */
@@ -596,6 +599,8 @@ export function createWalk(d: WalkDeps) {
   let wakeYaw: number | null = null;
   const WAKE_SWING = 2.5;
   let wakeLeft = 0;
+  /** When the view was last turned by hand (`look()`): the swing off a squeezed seat leaves it alone a moment after */
+  let lookedAt = 0;
   const benchEye = new THREE.Vector3();
   const benchDir = new THREE.Vector3();
   function pickBenchYaw(mk: { face: number; y: number; seat?: { x: number; z: number } }) {
@@ -1744,8 +1749,10 @@ export function createWalk(d: WalkDeps) {
       d.touched();
       return;
     }
-    // (the view turned by hand: waking's swing round behind him lets go, `wakeYaw`)
+    // (the view turned by hand: waking's swing round behind him lets go, `wakeYaw`; the swing off a squeezed seat
+    // waits, `lookedAt`)
     wakeYaw = null;
+    lookedAt = performance.now();
     // Finer control down the sight
     k *= 1 - combat.aimed * 0.4;
     const dyaw = -dx * k * settings.sens;
@@ -3180,7 +3187,23 @@ export function createWalk(d: WalkDeps) {
     offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
     const want = firstPerson ? 0 : zoom * (aimNow ? 0.62 : 1);
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)
-    const room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5);
+    let room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5);
+    // (stood still by a seat in the Emporium, the theatre's or a lounge's armchair facing out with the glass just behind
+    // its sitting spot, and the view so squeezed it hides him: it eases round to the side with room, unless turned by
+    // hand a moment ago)
+    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench)) {
+      let to = yaw;
+      let most = room;
+      for (const turn of SEAT_TURNS) {
+        offset.set(Math.sin(yaw + turn) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw + turn) * Math.cos(camPitch));
+        const r = cameraRoom(pivot, offset, want, 0.35, 0.5);
+        if (r > most + 0.2) (most = r), (to = yaw + turn);
+        if (r >= want - 0.05) break;
+      }
+      yaw += wrap(to - yaw) * damp(3, dt);
+      offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
+      room = cameraRoom(pivot, offset, want, 0.35, 0.5);
+    }
     camDist = room < camDist ? room : camDist + (room - camDist) * damp(4, dt);
     camera.position.copy(pivot).addScaledVector(offset, camDist);
     if (shakeT > 0) {
@@ -3550,6 +3573,10 @@ export function createWalk(d: WalkDeps) {
     },
     playEmote(id: string) {
       emote = { id, t: 0 };
+    },
+    /** The emote under way, if any (for the headless checks: the club's dance begun) */
+    get emoting() {
+      return emote?.id ?? null;
     },
     /** The motion capture and its animator module, once they're in (remote.ts: other players move on it too) */
     get motion() {

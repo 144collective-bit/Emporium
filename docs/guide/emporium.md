@@ -247,7 +247,8 @@ The top floors (Phase 14): skyfloors.ts (DOM-free). **The photo studio** is the 
 its tripod), `studioStand()` on the mark and `studioView()` the tripod's. **The dance club** is T24 (`CLUB_FLOOR`,
 `CLUB`: a lit dance floor of tiles that step their colours twice a second while you're on the floor, still under
 reduced motion; the DJ's booth between two speaker stacks along the glass behind it; a bar along the north glass with
-stools), `danceStand()` its middle. **The sky lounges** are main T25-31 and the twins' T17-22 (`LOUNGE_FLOORS`):
+stools), `danceStand()` its middle (Dance puts him there once the floors' chunk is in, but only if he's still where he
+asked: gone by then, a lift taken, he's left where he is; `walk.emoting` reads the dance begun). **The sky lounges** are main T25-31 and the twins' T17-22 (`LOUNGE_FLOORS`):
 armchairs (`CHAIR`) in pairs along the north and south glass and a row along the east, all facing out, a side table
 (`TABLE`) between each pair, a juice bar along the west glass (`juiceBar()`; the club's floor has one too,
 `JUICE_FLOORS`), a plant (`PLANT`) in each corner, a rug; each floor its own colours (`LOUNGE_LOOKS`, `loungeLook()`)
@@ -276,6 +277,6 @@ city draws elsewhere on the same phone (`?bench`: downtown's street 369 / 1.00M,
 379 / 1.18M). Headless frame rates are software-drawn and say nothing; a real phone's `?bench` (its Copy results)
 is the measure. **Found and fixed at the go-live**: sat over a seat that's a solid (the theatre, the lounges) he sank
 a floor and stood up on it (`walk-mode.md`: his feet kept on the floor he sat on); F while an emote played did
-nothing, so Sit after the club's dance didn't sit him (F cuts it short now). **Left as it is**: walking up to a
-lounge armchair from the glass side, the view is pinned between him and the glass and the chair's back fills it
-till he sits (the chairs face out at the view; sat, the camera comes round to his front).
+nothing, so Sit after the club's dance didn't sit him (F cuts it short now). **After the review** (the owner's
+pick): stood at a lounge armchair's sitting spot facing it, the view was pinned against the glass, so close it hid
+him; it now eases round to the side with room (`walk-mode.md`, "Squeezed by a seat").

@@ -42,7 +42,7 @@ keep it up to date when what it describes changes.
   interchanges drawn behind `?exits=new` since Phase 4 (all four): exitswitch.ts `EXITS_NEW`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
   the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
-  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; read by nothing yet, 6a2 bakes routes from it);
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked into a file of their own, exitsbake.ts, and driven behind the switch, exitsroutes.ts: 6a2);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
@@ -97,6 +97,14 @@ keep it up to date when what it describes changes.
   give the avenue's left turns a green arrow first (`lightState(j, phase, t,
   left)`, a route stop's `left`, `ARROW`, `arrowCycle()`; a fourth head, an
   arrow, in life.ts; people wait while it's lit, pedestrians.ts `redLeft()`).
+  Behind `?exits=new` (docs/exits-plan.md 6a3) the new interchanges' lights
+  run their own way: where a frontage road crosses a street
+  (`Crossing.signal`, `Junction.signal`) its traffic has one phase and the
+  street's the other, whichever way either runs (routes.ts `phaseAt()`, no
+  arrows there), the street's two crossings either side of the deck in step
+  (`signal.sync`); and each on-ramp's foot has a ramp meter (`Crossing.meter`,
+  `Junction.meter`, `METER`: green for one car, red for a few seconds, a pole
+  of its own in life.ts), which the traffic and the taxis wait at.
   Phase 7 (country roads) is built: past the highway and whatever stands
   along them, the grid's roads run on to the edge as two-lane country roads
   (`rural.ts`: `ruralSplit()` in `cityPlan()`, streets of kind `rural`

@@ -19,7 +19,7 @@
 import { swingRoadY } from './swingbridge';
 import { onRural } from './rural';
 import { LANE, MEDIAN } from './layout';
-import { PLAN, distToStreet, offsetLine, raised, type Street, type StreetPlan } from './streetplan';
+import { PLAN, distToStreet, offsetLine, raised, type Crossing, type Street, type StreetPlan } from './streetplan';
 import { cornerCurve, fromHighway } from './highway';
 import { DECK_HALF, DECK_Y, ringAt, ringS } from './viaduct';
 import { BUILT, baked } from './baked';
@@ -47,6 +47,10 @@ export interface Junction {
   arrows: Phase[];
   /** A road carries on here as another street (a grid road's town piece into its country road, rural.ts): straight on only */
   join: boolean;
+  /** A ramp meter (streetplan.ts `Crossing.meter`): lets a car on every few seconds, `METER` */
+  meter: boolean;
+  /** A frontage road's lights (`Crossing.signal`): its traffic on the `along` phase, the street's on the other, from `sync` */
+  signal: { along: 'x' | 'z'; sync: number } | null;
 }
 /**
  * A route a car drives, round and round: a closed centre line in its lane
@@ -69,6 +73,8 @@ const CYCLE2 = 22;
 const CYCLE3 = 30;
 /** Where a way has an arrow (`Junction.arrows`): its left turns first (green, yellow), then its traffic ahead and right */
 export const ARROW = { left: 6, ahead: 8, side: 9, amber: 1, yellow: 2 };
+/** A ramp meter's cycle (docs/exits-plan.md Phase 6a3): green long enough for one car, then red, every few seconds */
+export const METER = { green: 1.2, cycle: 4.5 };
 /** An arrow junction's slots in turn: [phase, left (its arrow) or not, green, yellow] */
 function slotsOf(j: Junction): [Phase, boolean, number, number][] {
   const out: [Phase, boolean, number, number][] = [];
@@ -84,6 +90,8 @@ export const arrowCycle = (j: Junction) => slotsOf(j).reduce((n, [, , g, y]) => 
  * arrow; elsewhere it goes with the rest)
  */
 export function lightState(j: Junction, phase: Phase, t: number, left = false): 'g' | 'y' | 'r' {
+  // (a ramp meter: green and red only, each meter on its own beat)
+  if (j.meter) return (t + j.ix * 1.7) % METER.cycle < METER.green ? 'g' : 'r';
   if (j.arrows.length) {
     const slots = slotsOf(j);
     let k = (t + j.ix * 5.5) % arrowCycle(j);
@@ -101,7 +109,8 @@ export function lightState(j: Junction, phase: Phase, t: number, left = false): 
     const d = k - start;
     return d >= 0 && d < 8 ? 'g' : d >= 8 && d < 10 ? 'y' : 'r';
   }
-  const k = (t + j.ix * 5.5) % CYCLE2;
+  // (a frontage road's crossing: in step with the street's other, `signal.sync`)
+  const k = (t + (j.signal ? j.signal.sync : j.ix * 5.5)) % CYCLE2;
   if (phase !== 'z') return k < 9 ? 'g' : k < 11 ? 'y' : 'r';
   return k < 11 ? 'r' : k < 20 ? 'g' : 'y';
 }
@@ -111,8 +120,9 @@ export function lightState(j: Junction, phase: Phase, t: number, left = false): 
  * lit four-way crossroads where an avenue (two lanes each way) meets a street going on both sides, not where a
  * diagonal comes in or a ramp lands
  */
-function arrowsAt(c: { at: Pt; streets: string[]; lights: boolean }, plan: StreetPlan): Phase[] {
-  if (!c.lights || c.streets.some((id) => id.startsWith('diag') || id === 'uptown-diag' || id === 'highway' || id.startsWith('ramp-'))) return [];
+function arrowsAt(c: Crossing, plan: StreetPlan): Phase[] {
+  // (nor a frontage road's lights: two phases, its own and the street's, docs/exits-plan.md 6a3)
+  if (!c.lights || c.signal || c.streets.some((id) => id.startsWith('diag') || id === 'uptown-diag' || id === 'highway' || id.startsWith('ramp-'))) return [];
   const streets = c.streets.map((id) => plan.streets.find((s) => s.id === id)!);
   // (each way in: a street's asphalt 6 out along each axis)
   const arm = (dx: number, dz: number) => streets.find((s) => distToStreet(s, [c.at[0] + dx, c.at[1] + dz]) < 0.5);
@@ -135,7 +145,18 @@ const junctionsOf = (plan: StreetPlan): Junction[] => plan.crossings.map((c, ix)
   arrows: arrowsAt(c, plan),
   // (and where a grid road bends on as one of the south's streets, south.ts: ns1s into Endswood Road, ns2s into Marsh Lane)
   join: c.id.endsWith('-join') && (c.streets.some((id) => plan.streets.find((s) => s.id === id)?.kind === 'rural') || c.streets.length === 2),
+  meter: c.meter === true,
+  signal: c.signal ?? null,
 }));
+/**
+ * The lights' phase for traffic coming into a junction heading `a`: the way it runs in the world (`phaseOf()`), but at
+ * a frontage road's lights (`signal`) by which road it's on: along the frontage road, its phase; else the other
+ */
+export function phaseAt(j: Junction, a: Pt): Phase {
+  if (!j.signal) return phaseOf(a[0], a[1]);
+  const front = j.signal.along === 'x' ? Math.abs(a[0]) : Math.abs(a[1]);
+  return front > 0.7 ? j.signal.along : j.signal.along === 'x' ? 'z' : 'x';
+}
 
 /** The right-hand side of travel along (dx, dz) */
 export const rightOf = (dx: number, dz: number): Pt => [-dz, dx];
@@ -669,7 +690,7 @@ function makeRoute(pts: Pt[]): Route {
         const b = pointOn(route, exit, 0).dir;
         // (a left turn: it comes out heading to its left, across the way coming the other way)
         const left = a[0] * b[1] - a[1] * b[0] < -0.5;
-        route.stops.push({ j, enter: mm(enter), exit: mm(exit), phase: phaseOf(a[0], a[1]), ...(left ? { left } : {}) });
+        route.stops.push({ j, enter: mm(enter), exit: mm(exit), phase: phaseAt(j, a), ...(left ? { left } : {}) });
       }
     }
   }
@@ -828,7 +849,7 @@ export const SOUTH_BUS_WAY: Pt[] = [
   [-82, 407],
   [-216, 420],
 ];
-export const ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
+export let ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
 function allRoutes(): Route[] {
   const r = rng(7007);
   const routes: Pt[][] = [highwayLoop(1, IN), highwayLoop(1, OUT), highwayLoop(-1, IN), highwayLoop(-1, OUT), highwayLoop(1, THIRD), highwayLoop(-1, THIRD)];
@@ -920,7 +941,7 @@ function busLoop(stops: Pt[]): Pt[] | null {
   return loopOf(legsOf(cycle, rng(8008)));
 }
 /** The south's bus route's place in `ROUTES` (the last), or -1 if it couldn't be laid */
-export const SOUTH_BUS_ROUTE = ROUTES.length - 1;
+export let SOUTH_BUS_ROUTE = ROUTES.length - 1;
 
 /**
  * Spots along the routes, every few tiles: where a car can be put on the
@@ -929,7 +950,8 @@ export const SOUTH_BUS_ROUTE = ROUTES.length - 1;
  */
 /** On the country roads, one spot in this many (rural.ts: a little traffic out there) */
 export const RURAL_SPOTS = 6;
-export const SPOTS: { r: number; p: number; x: number; z: number; y: number }[] = ROUTES.flatMap((route, ri) => {
+type Spot = { r: number; p: number; x: number; z: number; y: number };
+const spotsOf = (routes: Route[]): Spot[] => routes.flatMap((route, ri) => {
   const out: { r: number; p: number; x: number; z: number; y: number }[] = [];
   for (let p = 0; p < route.len; p += 7) {
     // Not inside a junction
@@ -942,6 +964,20 @@ export const SPOTS: { r: number; p: number; x: number; z: number; y: number }[] 
   }
   return out;
 });
+export let SPOTS: Spot[] = spotsOf(ROUTES);
+
+/**
+ * The traffic on another street plan from here on (the new interchanges', behind `?exits=new`: exitsroutes.ts,
+ * docs/exits-plan.md Phase 6a2): its graph in place of the city's (`JUNCTIONS`, the taxis' drives), its routes
+ * (baked, `packRoutes()`) in place of `ROUTES`, and their spots. Called before the traffic is built (index.ts), so
+ * everything that reads them reads these
+ */
+export function useTraffic(plan: StreetPlan, packed: PackedRoute[]) {
+  useNet(netOf(plan, THIRD));
+  ROUTES = unpackRoutes(packed);
+  SOUTH_BUS_ROUTE = ROUTES.length - 1;
+  SPOTS = spotsOf(ROUTES);
+}
 
 /* ---------- A drive from one place to another (a taxi's) ---------- */
 

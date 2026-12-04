@@ -8,7 +8,17 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Every module that calls `baked()` */
-const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline'];
+const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline', 'exitsbake'];
+/**
+ * The keys baked into a file of their own, fetched only where they're asked for (baked.ts `bakedApart()`): the new
+ * interchanges' traffic, behind `?exits=new` (exitsbake.ts, exitsroutes.ts)
+ */
+export const APART = ['exits-routes'];
+/** The baked data split: what every visit fetches, and each key baked apart */
+export function splitBaked(data) {
+  const main = Object.fromEntries(Object.entries(data).filter(([k]) => !APART.includes(k)));
+  return { main, apart: Object.fromEntries(APART.filter((k) => k in data).map((k) => [k, data[k]])) };
+}
 
 export async function bake({ quiet = false } = {}) {
   const t0 = performance.now();

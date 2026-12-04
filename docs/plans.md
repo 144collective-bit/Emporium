@@ -19,7 +19,7 @@ unticked then (needing work, or not tried yet).
 | [endswood-repair-plan](endswood-repair-plan.md) | **Built, 2026-12-03** on the owner's calls and "build it all": 15 empty closes and Dove Crescent gone, the flats' 7 semis gone and the Rampart's court planted, the bungalow quarter in rows (Poppy and Larch Gardens joined into one street), filleted junctions, level turning circles, pavements beside their lots, verges and hedges on the lanes, the brook cut at its bridge, footpaths that wander, the allotments' raised beds and track, alleys off the pavements. Checks finished 2026-12-04 (smoke, phone tier, night, draw calls the same as before). Centre lines run through the side streets' joins (2026-12-04). Waiting on the owner's look |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–5, 6a1 and half of 6a2 done (routes worked out on the new plan); 6a2's bake and switch next, then 6a3–8, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–5 and 6a done (the traffic drives the new interchanges behind the switch, its routes in their own baked file, with their lights' phases and ramp meters); 6b (taxis, walking) next, then 6c–8, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
@@ -94,6 +94,7 @@ unticked then (needing work, or not tried yet).
 | [phone-far-plan](phone-far-plan.md) | Phases 1–5 done; closed (2026-11-21) |
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
+| [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; the owner's sign-off to merge to come |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |

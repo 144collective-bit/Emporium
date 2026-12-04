@@ -190,6 +190,18 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   pots, a basket, a bike, a dish, its party line brick or timber, its yard's gate onto the alley (`backRuns()`), bins,
   a washing line, a feeder); the yards solid (`YARD_SOLIDS`, joined by village3d.ts `register()` on the main thread;
   never across an alley or a ginnel, `onWay()`), the front gates, yard gates, alleys and ginnels open.
+- **The council semis in detail** (the owner's ask, 2026-12-04, `docs/semis-plan.md`): the build (council3d.ts
+  `SEMI_PIECES`, made by `semiDetail()`: `plinthCourse`, `lintels`, `steps` front and back, `tiles` (the ridge and the
+  four hips, `rod()`), the chimney's `cap` and four `pots`, `hoppers`, the doors' `panelsL` / `panelsR`, `lightL` /
+  `lightR` (lit with the hall) and `brass`); each half's dress (`semidress.ts`, DOM-free, drawing-only, tested in
+  `tests/semidress.test.ts`: `SEMI_DRESS` / `SEMI_DRESS_OF` by home id (`semi-3-a`), seeded by it; its front
+  boundary a hedge, a coped wall with brick piers and an iron gate, or a picket fence with posts and a timber gate
+  (`FRONT`, `frontRuns()`), its garden lawn, paved, gravel or bordered, its windows' curtains (the terraces'
+  `CURTAINS`), nets or blinds, a window box, pots, a basket (never under a porch), a mat, bins, a bike, a dish on the
+  end wall, a back-door canopy, a bench on the patio and a feeder; drawn by `drawSemis()` (the dressing pieces
+  `dressL` / `dressR`) and `semiHalf()`, near only and not on phones but the boundary, the floor and Phase 1's
+  courses, lintels, steps, tiles and cap); the boundaries solid (`FRONT_SOLIDS`, a hedge three chains across, joined
+  by `registerCouncil()` on the main thread), the gates, the sidewalk and the side passages between the pairs open.
 - **St Aldwyn's** (`aldwyns.ts`, DOM-free, tested in `tests/aldwyns.test.ts`, 3b): `NAVE`, `CHANCEL`, `TOWER`, `PORCH`
   (rects, the nave along x), `HEIGHTS`, `SPIRE_TIP` (22.5 over `CHURCH_BASE`), `PORCH_DOOR` / `DOOR_SPOT` (its door,
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,

@@ -78,6 +78,14 @@ export interface Crossing {
   streets: string[];
   /** Traffic lights (the rest give way) */
   lights: boolean;
+  /** A ramp meter at an on-ramp's foot (docs/exits-plan.md Phase 6a3): a signal that lets a car on every few seconds */
+  meter?: boolean;
+  /**
+   * Lights that give a frontage road's traffic its own phase and the street's the other, whichever way either runs
+   * in the world, in step with the street's other frontage crossing (exitsplan.ts, Phase 6a3): the axis the frontage
+   * road runs along here, and the offset into the lights' cycle the two share
+   */
+  signal?: { along: 'x' | 'z'; sync: number };
 }
 
 export type BlockUse = 'landmark' | 'district' | 'lot' | 'park' | 'plaza' | 'plain';

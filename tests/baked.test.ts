@@ -2,7 +2,8 @@
 // the page is exactly what each module works out for itself, so baking never changes the city.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bake } from '../scripts/bake.mjs';
+import { APART, bake, splitBaked } from '../scripts/bake.mjs';
+import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
 import { JUNCTIONS, ROUTES, packRoutes, unpackRoutes, type PackedRoute } from '../src/scripts/city3d/routes';
 import { AMENITIES } from '../src/scripts/city3d/commons';
 import { JOG_STRIDE, WALK_STRIDE, MARCH_STRIDE } from '../src/scripts/city3d/crowdclips';
@@ -17,7 +18,9 @@ import { plots } from '../src/scripts/city3d/villageplots';
 import { LINE, SOUTH_STATIONS } from '../src/scripts/city3d/southline';
 import { FOOTPATHS, GONE_CLOSES, GROWN, LAID_FOOTPATHS, LAID_STREETS, SOUTH_STREETS } from '../src/scripts/city3d/south';
 
-const made: Record<string, unknown> = await bake({ quiet: true });
+const all: Record<string, unknown> = await bake({ quiet: true });
+/** What every visit fetches (the keys baked apart are in files of their own: bake.mjs `APART`) */
+const made: Record<string, unknown> = splitBaked(all).main;
 /** Into the page and back, as the browser gets it */
 const viaPage = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
@@ -34,6 +37,16 @@ function assertPlain(v: unknown, path: string) {
 test('everything baked is plain data: it comes into the page as it was made', () => {
   assert.deepEqual(Object.keys(made).sort(), ['amenities', 'cable-supports', 'council', 'crest-land', 'crest-paths', 'garden-benches', 'garden-people', 'garden-urns', 'golf-ground', 'grand', 'highroad', 'hill-fine', 'jog-cycle', 'lake', 'lake-core', 'lake-parts', 'mall-beds', 'mansion-ground', 'march-cycle', 'metro-pillars', 'metro-plateaus', 'metro-portals', 'park-benches', 'park-lamps', 'park-lilies', 'park-picnics', 'park-planters', 'park-reeds', 'park-ring', 'park-rocks', 'park-route', 'park-shrubs', 'park-trees', 'rolls', 'routes', 'south-grown', 'southline', 'sun-gardens', 'sun-lots', 'terraces', 'under-deck', 'verges', 'village-plots', 'walk-cycle']);
   for (const [key, v] of Object.entries(made)) assertPlain(v, key);
+});
+
+test("the keys baked apart are left out of the one file every visit fetches, and each is in its own, as it was made", () => {
+  const { main, apart } = splitBaked(all);
+  assert.deepEqual(Object.keys(apart), APART);
+  assert.deepEqual({ ...main, ...apart }, all);
+  for (const k of APART) assert.ok(!(k in main), k);
+  for (const [key, v] of Object.entries(apart)) assertPlain(v, key);
+  // (the new interchanges' traffic: their routes, worked out on their plan, exitsbake.ts)
+  assert.deepStrictEqual(viaPage(apart['exits-routes']), makeExitsRoutes());
 });
 
 test('the routes from the page are the routes worked out here, junctions and all', () => {

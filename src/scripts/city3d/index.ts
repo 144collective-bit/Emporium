@@ -217,6 +217,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
   KARTS2.on = kartsNewAsked(location.search);
   EXITS_NEW.on = exitsNewAsked(location.search);
+  // (the traffic on the new interchanges' plan, its own chunk and baked file, before anything reads the routes:
+  // exitsroutes.ts, docs/exits-plan.md Phase 6a2)
+  if (EXITS_NEW.on) await (await import('./exitsroutes')).useExitsTraffic();
   // (its land's rolls levelled before anything's built on them: rolls.ts)
   if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
@@ -1564,9 +1567,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         if (id.startsWith('photo:')) return void loadStudio().then((ui) => ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
-        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk)
+        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk;
+        // the chunk slow to come and him gone from where he asked by then, a lift taken or walked off, he's left there:
+        // put on the floor late, he was pulled back to the club from wherever he'd gone)
+        const from = { x: walk.position.x, y: walk.position.y, z: walk.position.z };
         return void import('./skyfloors').then(({ danceStand, juiceFor }) => {
           if (id === 'dance') {
+            const at = walk.position;
+            if (Math.hypot(at.x - from.x, at.z - from.z) > 1.5 || Math.abs(at.y - from.y) > 1) return;
             walk.placeAt(danceStand());
             return walk.playEmote('dance');
           }

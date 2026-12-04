@@ -976,6 +976,8 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   // (the dance club on T24: Dance on its floor)
   await enterAt(t, { x: 32.4398, z: 32.6978, y: 42.05, yaw: -2.4332 });
   await t.prompt('Dance');
+  // (on the floor once the club's chunk is in: going on before then, the late arrival used to pull him back from the lounge)
+  await t.until('on the dance floor', () => globalThis.__city.walk.emoting === 'dance', null, 60000);
   await t.step('dancing in the club');
   // (a sky lounge on T27: Sit in an armchair facing out at the view)
   await enterAt(t, { x: 22.4881, z: 28.8342, y: 46.85, yaw: 3.9424 });

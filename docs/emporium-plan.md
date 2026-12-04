@@ -672,7 +672,7 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      the phone tier the floors draw 227-371 calls and 0.72-1.16M triangles (the VR rooms and the theatre the
      heaviest), inside the city's own range on the same phone (`?bench`: the street 369 / 1.00M, the route's peak
      379 / 1.18M). Two bugs found at the go-live and fixed: he sank a floor sat in the theatre or a lounge, and Sit
-     did nothing during an emote. Left as it is: walking up to a lounge armchair from the glass side the chair's
-     back fills the view till he sits. The figures and notes: `docs/guide/emporium.md`'s "The review".*
+     did nothing during an emote. After it, the owner's pick: a view pinned against the glass at a lounge
+     armchair now eases round to the side with room. The figures and notes: `docs/guide/emporium.md`'s "The review".*
 
 Each phase is built only with the owner's sign-off. The order of phases 6 to 14 is the owner's to change.
