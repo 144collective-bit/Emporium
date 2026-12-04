@@ -41,6 +41,8 @@ keep it up to date when what it describes changes.
   docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`; the new
   interchanges drawn behind `?exits=new` since Phase 4 (all four): exitswitch.ts `EXITS_NEW`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
+  the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; read by nothing yet, 6a2 bakes routes from it);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
@@ -99,9 +101,10 @@ keep it up to date when what it describes changes.
   along them, the grid's roads run on to the edge as two-lane country roads
   (`rural.ts`: `ruralSplit()` in `cityPlan()`, streets of kind `rural`
   `<id>-w/e/n/s` from an unlit join, routes.ts's `join`, to a one-way turning
-  loop near the edge, a bank avenue's up a stub inland; the two north of
-  Stadium Road, `ns0-n` and `ns3-n`, end at Northgate Air Base's gates instead,
-  `gated`, at airbase.ts `GATE_ROAD_ENDS`: `docs/guide/airbase.md`; `RURAL`,
+  loop near the edge, a bank avenue's up a stub inland; a road can end at a
+  gate instead, `gated`, at airbase.ts `GATE_ROAD_ENDS`: none does since
+  Northgate Air Base was made smaller, 2026-12-03, and `ns0-n` and `ns3-n` run
+  to their own loops again: `docs/guide/airbase.md`; `RURAL`,
   `RURAL_RUNS`, `onRural()`), with verges, ditches, post-and-rail fences and
   field gates (`ruralfence.ts`: `FENCES`, `GATES`; `ruraldress.ts`: `riverSide()`;
   `RURAL_KEEPS` in landuse.ts), the odd lamp (`RURAL_LAMPS`, at the boot) and

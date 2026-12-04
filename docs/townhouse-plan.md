@@ -68,3 +68,11 @@ Each front yard its own: paved (as now), gravel, a scrap of lawn, or a planted b
 
 Before and after by day at a front door, the yards from the alley and along a street; the terraces from the air; a
 door at night; the street on the phone tier: `docs/townhouse-shots/` (full size in `shots/after-t`, not kept in git).
+
+## The phone tier and night in full (shot, 2026-12-03)
+
+The same views (a street, a front door, the yards from above, from the air) on the phone tier by day and night and on
+the desktop at night: `docs/townhouse-shots/phone-*.webp` and `night-*.webp` (full size in
+`shots/terraces-phone-night`, not kept in git). On the phone the courses, quoins, lintels and walls stand and the small
+dressing is left off, as planned; at night the windows light the rows, the lamps the streets and St Aldwyn's windows
+its churchyard, and nothing washes out. Nothing to fix.

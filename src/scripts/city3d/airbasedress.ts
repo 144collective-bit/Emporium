@@ -4,7 +4,7 @@
  * lamps and keep): what's parked on the airfield, the apron's kit, the aircraft's grey, the searchlights' sweep and the
  * range's lanes.
  */
-import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, PIER, WALL_PANEL, inAirbase, piersOf, toRun } from './airbase';
+import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, PIER, WALL_PANEL, gatePt, inAirbase, toRun } from './airbase';
 import type { Pt } from './streetplan';
 
 /** How many lanes the range has (scenery) */
@@ -75,6 +75,10 @@ export const WALL_LIGHTS: { x: number; z: number; nx: number; nz: number }[] = F
 });
 /** A lamp on the outer face of each gate's piers (Phase 6's polish), facing out of the base as the wall's lights do */
 export const PIER_LIGHTS: { x: number; z: number; nx: number; nz: number }[] = GATES.flatMap((g) => {
-  const nz = inAirbase(g.x, g.z + 3) ? -1 : 1;
-  return piersOf(g).map(([x, z]) => ({ x, z: z + (nz * PIER) / 2, nx: 0, nz }));
+  // (out of the base: the gate's own +d, airbase.ts `gatePt()`)
+  const [nx, nz] = [Math.round(Math.sin(g.ry)), Math.round(Math.cos(g.ry))];
+  return [-g.half - PIER / 2, g.half + PIER / 2].map((a) => {
+    const [x, z] = gatePt(g, a, PIER / 2);
+    return { x, z, nx, nz };
+  });
 });

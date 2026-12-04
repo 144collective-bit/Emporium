@@ -1,20 +1,22 @@
 /*
- * Northgate Air Base (docs/military-plan.md, the owner's call, 2026-11): a very large base and airfield across the
- * whole north, from the west wall to Crestmont's hills. Phase 1 is its land, its fence and its gates; the airfield
- * and the base itself come later. DOM-free (the drawing, walking, the street plan and the tests read it).
+ * Northgate Air Base (docs/military-plan.md, the owner's call, 2026-11): a large base and airfield in the north-west,
+ * from the west wall to just past its runway's east end. It was the whole north to Crestmont's hills till the owner's
+ * call of 2026-12-03 (docs/airbase-shrink-plan.md): the line pulled back, one gate on its east side, the wall's gate
+ * moved along the wall, the camp re-laid beside the barracks. DOM-free (the drawing, walking, the street plan and the
+ * tests read it).
  *
- * The numbers are the plan's lines, signed off 2026-11-19 (`docs/military-map.png`), in fixed world numbers; only
- * where the base meets the wall (the wall gate's yard) are they worked out from the wall, so it holds against
- * whatever world a test run sets (`npm run test:wide`).
+ * The numbers are the plans' lines, signed off 2026-11-19 (`docs/military-map.png`) and 2026-12-03
+ * (`docs/airbase-shrink-map.png`), in fixed world numbers; only where the base meets the wall (the wall gate's yard)
+ * are they worked out from the wall, so it holds against whatever world a test run sets (`npm run test:wide`).
  *
  * - `FENCE`: the fence's closed line, wandering (no straight rectangle of land meets another). Chain-link with wire
  *   on top, see-through (the owner's pick), solid for walking, driving and the camera (`AIRBASE_SOLIDS`).
- * - `GATES`: the main gate on the north avenue from town (`ns0-n`) and the service gate on `ns3-n`, both shut; each
- *   country road ends in a turning loop in front of its gate (rural.ts `RURAL_ENDS`).
- * - `VISITORS`, `VISITOR_CENTRE`: the visitors' car park and centre outside the main gate (a place, coming soon).
- * - `AVENUE`, `WALL_GATE`: the parade avenue's line north from the main gate, and the wall's gate it ends at (the
- *   wall stays solid behind its doors: docs/wall-plan.md).
- * - `KEPT`: the lots kept for the plan's Phases 2 and 3 (the airfield and the cantonment).
+ * - `GATES`: the main gate in the fence's east side, shut, facing east; its drive (`GATE_DRIVE`) runs out to the north
+ *   avenue's country road (`ns0-n`), which runs on north to its own turning loop, as `ns3-n` does.
+ * - `VISITORS`, `VISITOR_CENTRE`: the visitors' car park and centre outside the south-east corner (a place, coming soon).
+ * - `AVENUE`, `WALL_ROAD`, `WALL_GATE`: the avenue in from the main gate to the apron, the road north off it to the
+ *   wall's gate, and that gate (the wall stays solid behind its doors: docs/wall-plan.md).
+ * - `KEPT`: the lots kept clear (the airfield and the camp).
  */
 import { CAMERAS, FLOOD, FLOODS, WALL_INNER } from './wall';
 import type { Box } from './solids';
@@ -28,12 +30,13 @@ const WALL_N = WALL_INNER[1];
 const GATE_W = 30;
 const YARD = 21;
 /**
- * The wall's gate: in the gap between two of the wall's floodlights (with no camera in it) nearest the parade avenue
- * (x -34 on the site's own world: the floodlights at -52 and -16), so nothing on the wall moves; its gatehouse 12 deep
+ * The wall's gate: in the gap between two of the wall's floodlights (with no camera in it) nearest x -106 (on the
+ * site's own world the gap between the floodlights at -124 and -88; it stood at x -34 till the base was made smaller,
+ * docs/airbase-shrink-plan.md), so nothing on the wall moves; its gatehouse 12 deep
  * (x0, z0, x1, z1)
  */
 export const WALL_GATE: Rect = (() => {
-  const want = -34;
+  const want = -106;
   const xs = FLOODS.filter((f) => f.side === 'n')
     .map((f) => f.x)
     .sort((a, b) => a - b);
@@ -61,29 +64,41 @@ export const WALL_CAP = 0.08;
 /** The piers each side of a gate's opening (square, a little taller than the wall) */
 export const PIER = 1.0;
 export const PIER_H = 5.0;
+/**
+ * A point in a gate's own frame: `a` along its opening and `d` out of the base from its middle, turned by its `ry`
+ * (ry 0: a gate in a south side, a east and d south; a quarter turn: one in an east side, a north and d east)
+ */
+export const gatePt = (g: Gate, a: number, d: number): Pt => [g.x + a * Math.cos(g.ry) + d * Math.sin(g.ry), g.z - a * Math.sin(g.ry) + d * Math.cos(g.ry)];
+/** ...and a world point in that frame: [a, d] */
+export const inGate = (g: Gate, x: number, z: number): Pt => [(x - g.x) * Math.cos(g.ry) - (z - g.z) * Math.sin(g.ry), (x - g.x) * Math.sin(g.ry) + (z - g.z) * Math.cos(g.ry)];
+/** The rect of a box given in a gate's frame (a0, d0, a1, d1) */
+const gateRect = (g: Gate, a0: number, d0: number, a1: number, d1: number): Rect => {
+  const [p, q] = [gatePt(g, a0, d0), gatePt(g, a1, d1)];
+  return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])];
+};
 /** A gate's two piers' centres: on its line, just outside its opening */
-export const piersOf = (g: Gate): Pt[] => [
-  [g.x - g.half - PIER / 2, g.z],
-  [g.x + g.half + PIER / 2, g.z],
-];
+export const piersOf = (g: Gate): Pt[] => [gatePt(g, -g.half - PIER / 2, 0), gatePt(g, g.half + PIER / 2, 0)];
 
 /**
- * The fence, a closed line, clockwise from the south-west corner: the south side 44 north of where the stadium stood (removed 2026-11-22), the east
- * side west of Crestmont's hills (which start at x 285), the north side with the wall gate's yard running up to the
- * wall, the west side clear of the wall's floodlights
+ * The fence, a closed line, clockwise from the south-west corner: the south side 44 north of where the stadium stood
+ * (removed 2026-11-22) to its corner by the visitors' centre, the east side past the runway's east approach lights
+ * (they reach x -60) and some 40 west of the north avenue's country road (docs/airbase-shrink-plan.md: it stood west
+ * of Crestmont's hills till then), the north side with the wall gate's yard running up to the wall, the west side
+ * clear of the wall's floodlights
  */
 export const FENCE: Pt[] = [
   // The south side
-  [-730, -330], [-640, -318], [-520, -326], [-400, -312], [-300, -318], [-200, -306], [-110, -312], [-40, -307], [30, -308], [120, -314], [200, -322], [262, -336],
-  // The east side
-  [272, -420], [266, -500], [276, -600], [266, -690], [258, -730],
+  [-730, -330], [-640, -318], [-520, -326], [-400, -312], [-300, -318], [-200, -306], [-110, -312], [-52, -306],
+  // The east side (its north end east of the yard, wherever the wall's gap stands)
+  [-42, -380], [-45, -470], [-38, -560], [-50, -650], [Math.max(-44, WALL_GATE[2] + YARD + 20), -728],
   // The north side, the wall gate's yard up to the wall's face
-  [150, -736], [40, -734], [WALL_GATE[2] + YARD, -736], [WALL_GATE[2] + YARD, WALL_N], [WALL_GATE[0] - YARD, WALL_N], [WALL_GATE[0] - YARD, -736], [-150, -730], [-300, -738], [-450, -732], [-600, -736], [-700, -730],
+  [WALL_GATE[2] + YARD, -736], [WALL_GATE[2] + YARD, WALL_N], [WALL_GATE[0] - YARD, WALL_N], [WALL_GATE[0] - YARD, -736], [Math.min(-300, WALL_GATE[0] - YARD - 40), -738], [-450, -732], [-600, -736], [-700, -730],
   // The west side
   [-722, -650], [-732, -560], [-724, -460], [-732, -380],
 ];
-/** How many of its runs are the south side (its first 12 points) */
-const SOUTH_RUNS = 11;
+/** How many of its runs are the south side (its first 8 points), and the east side (the next five) */
+const SOUTH_RUNS = 7;
+const EAST_RUNS = 5;
 /** Where the yard meets the wall: no fence along the wall itself (the wall closes it) */
 const ALONG_WALL = (a: Pt, b: Pt) => a[1] === WALL_N && b[1] === WALL_N;
 
@@ -109,26 +124,47 @@ export function southFenceZ(x: number): number {
   throw new Error(`no south fence at x ${x}`);
 }
 
-/** A gate in the fence's south side: on its country road's line (x), the opening's half width, shut */
+/** Where the fence's east side crosses z (its x) */
+export function eastFenceX(z: number): number {
+  for (let i = SOUTH_RUNS; i < SOUTH_RUNS + EAST_RUNS; i++) {
+    const [a, b] = [FENCE[i], FENCE[i + 1]];
+    if (z <= a[1] && z >= b[1]) return a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]);
+  }
+  throw new Error(`no east fence at z ${z}`);
+}
+/** The east side's ends (z: its south corner, its north end) */
+export const EAST_SPAN: [number, number] = [FENCE[SOUTH_RUNS][1], FENCE[SOUTH_RUNS + EAST_RUNS][1]];
+/** How far east of the east side x, z is (0 at the wall; −1 west of it, or north or south of the side's ends) */
+export function eastOfFence(x: number, z: number): number {
+  if (z > FENCE[SOUTH_RUNS][1] || z < FENCE[SOUTH_RUNS + EAST_RUNS][1]) return -1;
+  return Math.max(-1, x - eastFenceX(z));
+}
+
+/** A gate in the fence: the middle of its opening on the fence's line, the opening's half width, which way it faces, shut */
 export interface Gate {
-  id: 'main' | 'service';
+  id: 'main';
   name: string;
-  /** The road's line, and where it meets the fence */
   x: number;
   z: number;
   half: number;
-  /** The country road it ends (rural.ts) */
-  road: string;
+  /** Its turn about y: 0 faces south (out of a south side), a quarter turn east (`gatePt()`) */
+  ry: number;
 }
-const gate = (id: Gate['id'], name: string, x: number, half: number, road: string): Gate => ({ id, name, x, z: southFenceZ(x), half, road });
-export const GATES: Gate[] = [gate('main', 'Main gate', -4.5, 5, 'ns0-n'), gate('service', 'Service gate', 64.5, 4.5, 'ns3-n')];
+/** The main gate: in the east side, facing east to the north avenue's country road (docs/airbase-shrink-plan.md: it
+ * stood on that road's own line in the south side, and a service gate on `ns3-n`, till the base was made smaller) */
+const MAIN_GATE_Z = -404;
+export const GATES: Gate[] = [{ id: 'main', name: 'Main gate', x: eastFenceX(MAIN_GATE_Z), z: MAIN_GATE_Z, half: 5, ry: Math.PI / 2 }];
 export const MAIN_GATE = GATES[0];
 
-/** How far short of its gate each country road's turning loop's centre stands (the loop, its fence and an apron to
- * the barrier between) */
-export const LOOP_SHORT = 16;
-/** Where each gated country road ends (rural.ts `ruralSplit()`: its loop's centre a turn's radius, 6, on) */
-export const GATE_ROAD_ENDS: Record<string, number> = Object.fromEntries(GATES.map((g) => [g.road, g.z + LOOP_SHORT + 6]));
+/** How far out from its gate the apron runs (to the barrier and past it), where its drive takes over */
+export const APRON_OUT = 8.4;
+/** The north avenue's country road's line (`ns0-n`, rural.ts), and its asphalt's west edge (the visitors' drive's end too) */
+const NS0_EDGE = -6.2;
+/** The main gate's drive, from its apron east to the country road (x0, z0, x1, z1): the base's own, as the visitors' is */
+export const GATE_DRIVE: Rect = [MAIN_GATE.x + APRON_OUT, MAIN_GATE.z - 3.5, NS0_EDGE, MAIN_GATE.z + 3.5];
+/** No country road ends at a gate any more (rural.ts `ruralSplit()` still reads it: the two that did, `ns0-n` and
+ * `ns3-n`, run to their own turning loops again) */
+export const GATE_ROAD_ENDS: Record<string, number> = {};
 
 /** The fence in straight runs (each edge of its line, but along the wall), broken at the gates */
 export const FENCE_RUNS: [Pt, Pt][] = (() => {
@@ -136,15 +172,18 @@ export const FENCE_RUNS: [Pt, Pt][] = (() => {
   for (let i = 0; i < FENCE.length; i++) {
     const [a, b] = [FENCE[i], FENCE[(i + 1) % FENCE.length]];
     if (ALONG_WALL(a, b)) continue;
-    // (a gate on this run of the south side: the run in two, either side of its opening)
-    const g = i < SOUTH_RUNS ? GATES.find((q) => (q.x - a[0]) * (q.x - b[0]) < 0) : undefined;
+    // (a gate on this run: the run in two, either side of its opening)
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+    const len = Math.hypot(dx, dz);
+    const along = (q: Gate) => ((q.x - a[0]) * dx + (q.z - a[1]) * dz) / len;
+    const g = GATES.find((q) => along(q) > 0 && along(q) < len && Math.abs((q.x - a[0]) * dz - (q.z - a[1]) * dx) / len < 0.01);
     if (!g) {
       out.push([a, b]);
       continue;
     }
-    const at = (x: number): Pt => [x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])];
+    const at = (d: number): Pt => [a[0] + (dx * d) / len, a[1] + (dz * d) / len];
     // (the wall meets each pier: the run stops at its outer face)
-    out.push([a, at(g.x - g.half - PIER)], [at(g.x + g.half + PIER), b]);
+    out.push([a, at(along(g) - g.half - PIER)], [at(along(g) + g.half + PIER), b]);
   }
   return out;
 })();
@@ -164,25 +203,27 @@ export function runBoxes([a, b]: [Pt, Pt], h = FENCE_H, t = FENCE_T): Box[] {
   return out;
 }
 
-/** Each gate's guardhouse, inside the fence on the east of its opening (x0, z0, x1, z1), and its height */
+/** Each gate's guardhouse, inside the fence past one end of its opening (x0, z0, x1, z1), and its height */
 export const GUARDHOUSE_H = 3.1;
-export const guardhouseOf = (g: Gate): Rect => [g.x + g.half + 1.2, g.z - 5.5, g.x + g.half + 5.2, g.z - 1.5];
-/** Each gate's barrier arm (down, outside its shut gate), from its post on the west of the opening */
+/** The checkpoint's canopy over the way in, outside each gate (the second polish, 2026-12-04): a flat roof on four
+ * posts, from `out[0]` to `out[1]` out from the gate's line and `side` past the opening each side, its underside at `h`
+ * (over the piers), its posts `post` square at `postA` past the opening */
+export const CANOPY = { out: [1.8, 7.2] as [number, number], side: 1.5, h: 5.2, top: 5.5, post: 0.3, postA: 1.1 };
+export const canopyPostsOf = (g: Gate): Pt[] => [-1, 1].flatMap((s) => [CANOPY.out[0] + 0.6, CANOPY.out[1] - 0.6].map((d) => gatePt(g, s * (g.half + CANOPY.postA), d)));
+export const guardhouseOf = (g: Gate): Rect => gateRect(g, g.half + 1.2, -5.5, g.half + 5.2, -1.5);
+/** Each gate's barrier arm (down, outside its shut gate), from its post past the opening's other end */
 export const BARRIER_Y = 1.0;
-export const barrierOf = (g: Gate): [Pt, Pt] => [
-  [g.x - g.half - 0.6, g.z + 1.2],
-  [g.x + g.half, g.z + 1.2],
-];
+export const barrierOf = (g: Gate): [Pt, Pt] => [gatePt(g, -g.half - 0.6, 1.2), gatePt(g, g.half, 1.2)];
 
-/** The base's name on a low wall outside the main gate, east of the road past its fence, facing the way in (x0, z0,
- * x1, z1), and its height */
-export const SIGN_WALL: Rect = [MAIN_GATE.x + MAIN_GATE.half + 2, MAIN_GATE.z + 4.6, MAIN_GATE.x + MAIN_GATE.half + 12, MAIN_GATE.z + 5.1];
+/** The base's name on a low wall outside the main gate, beside the way in past its fence and facing out along it
+ * (x0, z0, x1, z1), and its height */
+export const SIGN_WALL: Rect = gateRect(MAIN_GATE, MAIN_GATE.half + 2, 4.6, MAIN_GATE.half + 12, 5.1);
 export const SIGN_WALL_H = 1.5;
 
-/** The visitors' car park outside the main gate, west of the road (clear of where the stadium's car park's loop was, -251) */
+/** The visitors' car park outside the base's south-east corner, west of the road (clear of where the stadium's car park's loop was, -251) */
 export const VISITORS: Rect = [-90, -298, -20, -262];
-/** Its drive from the north avenue's loop (x0, z0, x1, z1: across to the road's verge) */
-export const VISITORS_DRIVE: Rect = [-20, -284, -6.2, -277];
+/** Its drive from the north avenue's country road (x0, z0, x1, z1: across to the road's verge) */
+export const VISITORS_DRIVE: Rect = [-20, -284, NS0_EDGE, -277];
 /** The visitors' centre, along the car park's north edge (a place, coming soon), its roof a viewing terrace */
 export const VISITOR_CENTRE: Rect = [-62, -298, -32, -286];
 /** Its height: its roof's terrace over the wall's top (Phase 6, the owner's call: raised so you see over the wall) */
@@ -226,28 +267,52 @@ export function visitorsWall(x: number, z: number, y: number, m = 0): boolean {
   return false;
 }
 
+/** All the base's land: the fence's box out to the visitors' car park and the two drives' ends on the country road
+ * (the camp's chunk's land, districts.ts, and the kept land's box, landuse.ts: both lie east of the fence's box since
+ * the base was made smaller) */
+export const AIRBASE_LAND: Rect = [AIRBASE_RECT[0], AIRBASE_RECT[1], Math.max(AIRBASE_RECT[2], VISITORS[2], VISITORS_DRIVE[2], GATE_DRIVE[2]), VISITORS[3]];
+
 /** Where you stand in front of the visitors' centre (its door faces the car park, south) */
 export const VISITOR_SPAWN = { x: -47, z: -283, yaw: 0 };
 
-/** The parade avenue: north from the main gate in line with the road to z -700, then bending to the wall gate */
+/**
+ * The base's avenue (docs/airbase-shrink-plan.md Phase 2): in from the main gate's apron, west along the north of the
+ * HQ and the barracks, then bending north-west to the apron's east side (it ran north from the old main gate to the
+ * wall's gate till the base was made smaller). The base's own road: not in the street plan
+ */
 export const AVENUE_HALF = 5;
+const AVENUE_Z = MAIN_GATE.z;
 export const AVENUE: Pt[] = [
-  [MAIN_GATE.x, MAIN_GATE.z],
-  [MAIN_GATE.x, -700],
-  [-14, -722],
-  [(WALL_GATE[0] + WALL_GATE[2]) / 2, WALL_GATE[3]],
+  [MAIN_GATE.x - 10, AVENUE_Z],
+  [-150, AVENUE_Z],
+  [-190, -440],
+  [-200, -470],
+];
+/** The base's lesser roads' half width */
+export const ROAD_HALF = 3.5;
+/**
+ * The wall road: north off the avenue, past the runway's east end between two of its approach lights (they stand
+ * every 15 from x -117: at -87 and -72 here), bending short of the north side to the line of the wall's gate and up
+ * its yard to it (wherever the wall's gap stands, however far off the wall: `npm run test:wide`)
+ */
+const WALL_ROAD_X = -79.5;
+const WALL_GATE_X = (WALL_GATE[0] + WALL_GATE[2]) / 2;
+export const WALL_ROAD: Pt[] = [
+  [WALL_ROAD_X, AVENUE_Z - AVENUE_HALF],
+  [WALL_ROAD_X, -700],
+  [WALL_GATE_X, -718],
+  [WALL_GATE_X, WALL_GATE[3]],
 ];
 
-/** The lots kept for later phases (the plan's layout): nothing else is built on them */
+/** The lots kept clear (the plans' layout): nothing else is built on them */
 export const KEPT: { id: string; phase: 2 | 3; rect: Rect }[] = [
   { id: 'airfield', phase: 2, rect: [-690, -640, -110, -420] },
   { id: 'fuel', phase: 2, rect: [-575, -490, -520, -450] },
-  { id: 'parade', phase: 3, rect: [-80, -360, -12, -322] },
-  { id: 'hq', phase: 3, rect: [-72, -392, -18, -368] },
+  { id: 'parade', phase: 3, rect: [-102, -362, -58, -324] },
+  { id: 'hq', phase: 3, rect: [-102, -394, -58, -370] },
   { id: 'barracks', phase: 3, rect: [-262, -388, -112, -324] },
-  { id: 'services', phase: 3, rect: [10, -400, 50, -320] },
-  { id: 'motorpool', phase: 3, rect: [80, -400, 165, -328] },
-  { id: 'heliport', phase: 3, rect: [185, -440, 250, -350] },
+  { id: 'services', phase: 3, rect: [-310, -352, -270, -332] },
+  { id: 'motorpool', phase: 3, rect: [-420, -400, -335, -328] },
   { id: 'range', phase: 3, rect: [-716, -420, -600, -340] },
 ];
 
@@ -255,9 +320,10 @@ export const KEPT: { id: string; phase: 2 | 3; rect: Rect }[] = [
 export const AIRBASE_SOLIDS: Box[] = [
   ...FENCE_RUNS.flatMap((r) => runBoxes(r)),
   // (each gate shut: a steel sliding gate across its opening, between its piers)
-  ...GATES.flatMap((g) => runBoxes([[g.x - g.half, g.z], [g.x + g.half, g.z]])),
+  ...GATES.flatMap((g) => runBoxes([gatePt(g, -g.half, 0), gatePt(g, g.half, 0)])),
   ...GATES.flatMap((g) => piersOf(g).map(([x, z]): Box => [x - PIER / 2, z - PIER / 2, x + PIER / 2, z + PIER / 2, PIER_H])),
   ...GATES.map((g): Box => [...guardhouseOf(g), GUARDHOUSE_H]),
+  ...GATES.flatMap((g) => canopyPostsOf(g).map(([x, z]): Box => [x - CANOPY.post / 2, z - CANOPY.post / 2, x + CANOPY.post / 2, z + CANOPY.post / 2, CANOPY.h])),
   ...GATES.map((g): Box => {
     const [p] = barrierOf(g);
     return [p[0] - 0.2, p[1] - 0.2, p[0] + 0.2, p[1] + 0.2, BARRIER_Y + 0.2];
@@ -276,26 +342,30 @@ export function toRun(x: number, z: number, [a, b]: [Pt, Pt]) {
   return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
 }
 const inR = (r: Rect, x: number, z: number, m: number) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
-/** How far trees keep from the fence (its belt either side), and from the parade avenue's middle */
+/** How far trees keep from the fence (its belt either side), and from the avenue's middle */
 export const FENCE_CLEAR = 4;
 export const AVENUE_CLEAR = AVENUE_HALF + 4;
 /**
- * The base's land kept clear of trees (landuse.ts `KEEPS`), `m` further: the fence's line, the gates, the visitors'
- * area and its drive, the avenue and the lots kept for later. The rest of it keeps its woods (the plan's: round the
- * shelters, along the avenue, the north-east), today's open ground as it is till its phase builds on it
+ * The base's land kept clear of trees (landuse.ts `KEEPS`), `m` further: the fence's line, the gate and its drive, the
+ * visitors' area and its drive, the avenue and the kept lots. The rest of it keeps its woods (round the shelters)
  */
 export function airbaseKeep(x: number, z: number, m = 0): boolean {
   if (FENCE_RUNS.some((r) => toRun(x, z, r) < FENCE_CLEAR + m)) return true;
-  if (GATES.some((g) => Math.abs(x - g.x) < g.half + 8 + m && z > g.z - 10 - m && z < g.z + 4 + m)) return true;
+  if (
+    GATES.some((g) => {
+      const [a, d] = inGate(g, x, z);
+      return Math.abs(a) < g.half + 8 + m && d > -10 - m && d < APRON_OUT + m;
+    })
+  )
+    return true;
   for (let i = 1; i < AVENUE.length; i++) if (toRun(x, z, [AVENUE[i - 1], AVENUE[i]]) < AVENUE_CLEAR + m) return true;
-  // (the airfield's road in from the avenue, and the approach lights past the runway's east end, outside its lot)
-  if (APRON_ROAD.length && Math.abs(z - APRON_ROAD[0][1]) < 3.5 + 3 + m && x > APRON_ROAD[1][0] - m && x < APRON_ROAD[0][0] + m) return true;
+  for (const road of [WALL_ROAD, SERVICE_ROAD]) for (let i = 1; i < road.length; i++) if (toRun(x, z, [road[i - 1], road[i]]) < ROAD_HALF + 2.5 + m) return true;
+  // (the approach lights past the runway's east end, outside its lot)
   if (Math.abs(z - RUNWAY.z) < 4 + m && x > APPROACH[1][0] - 2 - m && x < APPROACH[1][1] + 2 + m) return true;
-  // (Phase 3's outside its lots: the radar's mound, the water tower, the watchtowers, the road to the motor pool)
-  if (Math.hypot(x - RADAR.x, z - RADAR.z) < RADAR.mound + 3 + m || Math.hypot(x - WATER_TOWER.x, z - WATER_TOWER.z) < WATER_TOWER.r + 3 + m) return true;
+  // (Phase 3's outside its lots: the water tower, the watchtowers)
+  if (Math.hypot(x - WATER_TOWER.x, z - WATER_TOWER.z) < WATER_TOWER.r + 3 + m) return true;
   if (WATCHTOWERS.some(([wx, wz]) => Math.hypot(x - wx, z - wz) < 4 + m)) return true;
-  for (let i = 1; i < SERVICE_ROAD.length; i++) if (toRun(x, z, [SERVICE_ROAD[i - 1], SERVICE_ROAD[i]]) < 6 + m) return true;
-  return [VISITORS, VISITORS_DRIVE, WALL_GATE, ...KEPT.map((k) => k.rect)].some((r) => inR(r, x, z, 2 + m));
+  return [VISITORS, VISITORS_DRIVE, GATE_DRIVE, WALL_GATE, ...KEPT.map((k) => k.rect)].some((r) => inR(r, x, z, 2 + m));
 }
 
 /** How far x, z is from the fence's line (any run of it) */
@@ -306,17 +376,15 @@ export const fromFence = (x: number, z: number) => Math.min(...FENCE_RUNS.map((r
 export const FENCE_LAMP_GAP = 90;
 const LAMP_Y = 0.02;
 /**
- * The base's lamps (x, z, ry, y; world.ts `addLamp()`: ry 0 reaches east, a half turn up north): along the inside of
- * the south fence, every `FENCE_LAMP_GAP` and clear of the gates; one outside each gate, by its barrier's post, over
- * the way in; and round the visitors' car park
+ * The base's lamps (x, z, ry, y; world.ts `addLamp()`: ry 0 reaches east, a quarter turn north): along the inside of
+ * the south fence, every `FENCE_LAMP_GAP`, short of its east corner; one outside each gate, by its barrier's post,
+ * over the way in; and round the visitors' car park
  */
 export const AIRBASE_LAMPS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
-  for (let x = FENCE[0][0] + FENCE_LAMP_GAP / 2; x < FENCE[SOUTH_RUNS][0]; x += FENCE_LAMP_GAP) {
-    if (GATES.some((g) => Math.abs(x - g.x) < 20)) continue;
-    out.push([x, southFenceZ(x) - 2.5, -Math.PI / 2, LAMP_Y]);
-  }
-  for (const g of GATES) out.push([g.x - g.half - 2.2, g.z + 3, 0, LAMP_Y]);
+  for (let x = FENCE[0][0] + FENCE_LAMP_GAP / 2; x < FENCE[SOUTH_RUNS][0] - 20; x += FENCE_LAMP_GAP) out.push([x, southFenceZ(x) - 2.5, -Math.PI / 2, LAMP_Y]);
+  // (out past the checkpoint's canopy)
+  for (const g of GATES) out.push([...gatePt(g, -g.half - 2.2, CANOPY.out[1] + 2.4), g.ry, LAMP_Y]);
   for (const x of [VISITORS[0] + 8, (VISITORS[0] + VISITORS[2]) / 2, VISITORS[2] - 8]) out.push([x, VISITORS[3] - 2, Math.PI / 2, LAMP_Y]);
   return out;
 })();
@@ -350,13 +418,9 @@ export const TOWER: Pt = [-262, -452];
 export const TOWER_TOP = 11.6;
 export const FIRE_STATION: Rect = [-238, -462, -214, -446];
 export const FUEL_FARM: Rect = [-575, -490, -520, -450];
-/** Where the apron's road from the avenue comes in (from the parade avenue along z, to the apron's east side) */
-export const APRON_ROAD: Pt[] = [
-  [MAIN_GATE.x - AVENUE_HALF, -470],
-  [APRON[2], -470],
-];
-/** The airfield's chunk's land (districts.ts `airbase-field`: airbasefield3d.ts draws it in strips across it) */
-export const AIRFIELD_RECT: Rect = [-700, -640, 0, -440];
+/** The airfield's chunk's land (districts.ts `airbase-field`: airbasefield3d.ts draws it in strips across it), out to
+ * the east approach lights' end */
+export const AIRFIELD_RECT: Rect = [-700, -640, -40, -440];
 
 
 /** The fire station's height, the fuel farm's tanks (x, z middles, radius, height) and its bund wall's height */
@@ -387,42 +451,31 @@ export const AIRFIELD_SOLIDS: Box[] = [
 
 /* ---------- The base itself (docs/military-plan.md Phase 3): the plan's signed-off layout ---------- */
 
-/** The parade ground (west of the avenue), its three flagpoles along its north edge and the monument by the HQ */
-export const PARADE: Rect = [-80, -360, -12, -322];
-export const FLAGPOLES: Pt[] = [-62, -46, -30].map((x) => [x, -358] as Pt);
+/** The parade ground (east of the barracks, inside the main gate: docs/airbase-shrink-plan.md), its three flagpoles along its north edge and the monument by the HQ */
+export const PARADE: Rect = [-102, -362, -58, -324];
+export const FLAGPOLES: Pt[] = [-96, -80, -64].map((x) => [x, -360] as Pt);
 export const FLAG_H = 9;
-export const MONUMENT: Pt = [-45, -364];
+export const MONUMENT: Pt = [-80, -366];
 /** The HQ facing the parade ground (its door south), three storeys */
-export const HQ: Rect = [-72, -392, -18, -368];
+export const HQ: Rect = [-102, -394, -58, -370];
 export const HQ_H = 9.6;
 /** Twelve barracks blocks, three rows of four, two storeys, their doors south */
 export const BARRACKS: Rect[] = [0, 1, 2].flatMap((r) => [0, 1, 2, 3].map((c): Rect => [-262 + c * 40, -336 - r * 26, -232 + c * 40, -324 - r * 26]));
 export const BARRACKS_H = 6.4;
-/** East of the avenue: the mess hall, the gym and the medical centre (x0, z0, x1, z1, height) */
-export const SERVICES: { id: 'mess' | 'gym' | 'medical'; rect: Rect; h: number }[] = [
-  { id: 'mess', rect: [10, -340, 50, -320], h: 5.2 },
-  { id: 'gym', rect: [10, -372, 46, -350], h: 7.2 },
-  { id: 'medical', rect: [10, -400, 44, -382], h: 5.6 },
-];
-/** The motor pool: its yard, its shed along the north side, and the road in from the service gate */
-export const MOTOR_POOL: Rect = [80, -400, 165, -328];
-export const MOTOR_SHED: Rect = [86, -398, 160, -384];
+/** West of the barracks: the mess hall (x0, z0, x1, z1, height; the gym and the medical centre went when the base was
+ * made smaller, docs/airbase-shrink-plan.md) */
+export const SERVICES: { id: 'mess'; rect: Rect; h: number }[] = [{ id: 'mess', rect: [-310, -352, -270, -332], h: 5.2 }];
+/** The motor pool, west of the mess hall: its yard, its shed along the north side, and the service road in to its
+ * east side, off the avenue's bend and round the north of the barracks */
+export const MOTOR_POOL: Rect = [-420, -400, -335, -328];
+export const MOTOR_SHED: Rect = [-414, -398, -340, -384];
 export const MOTOR_SHED_H = 6;
 export const SERVICE_ROAD: Pt[] = [
-  [GATES[1].x, GATES[1].z - 10],
-  [GATES[1].x, -330],
-  [MOTOR_POOL[0], -340],
+  [AVENUE[1][0], AVENUE[1][1]],
+  [-268, -397],
+  [-322, -372],
+  [MOTOR_POOL[2], -364],
 ];
-/** The heliport's four pads (x, z, radius) and its hut */
-export const HELI_PADS: [number, number, number][] = [
-  [200, -420, 9],
-  [235, -420, 9],
-  [200, -370, 9],
-  [235, -370, 9],
-];
-export const HELI_HUT: Rect = [190, -398, 204, -390];
-/** The radar dome on its low mound (x, z, the mound's radius and height, the dome's radius and its plinth's height) */
-export const RADAR = { x: 205, z: -505, mound: 12, moundH: 2, r: 4.5, plinth: 3 };
 /** The water tower: its legs' footprint half, its tank (from, to, radius) and its cap's top */
 export const WATER_TOWER = { x: -120, z: -432, half: 2.6, tank: [8, 11.2] as [number, number], r: 3.4, top: 12.1 };
 /** The firing range (scenery: lanes, the berm the lanes face, the range house; no targets, nothing on show) */
@@ -448,6 +501,11 @@ export const WATCHTOWERS: Pt[] = (() => {
       // (6 in from the fence, on its inside)
       const [nx, nz] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
       const p: Pt = inAirbase(x + nx * 6, z + nz * 6) ? [x + nx * 6, z + nz * 6] : [x - nx * 6, z - nz * 6];
+      // (in a corner, nearer the next run than its own: a little further on instead)
+      if (FENCE_RUNS.some((r) => toRun(p[0], p[1], r) < 5.5)) {
+        next += 15;
+        continue;
+      }
       if (!GATES.some((g) => Math.hypot(p[0] - g.x, p[1] - g.z) < 30) && !(p[0] > WALL_GATE[0] - 40 && p[0] < WALL_GATE[2] + 40 && p[1] < -720)) out.push(p);
       next += TOWER_GAP;
     }
@@ -456,12 +514,26 @@ export const WATCHTOWERS: Pt[] = (() => {
   return out;
 })();
 
-/** The lamp standards down both sides of the parade avenue, from the main gate to its bend (added to the city's lamps) */
+/** The lamp standards down both sides of the avenue's straight, from the main gate to its bend (added to the city's
+ * lamps): the north side's reach south over it, the south side's north */
 export const AVENUE_LAMP_GAP = 40;
 export const AVENUE_LAMPS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
-  for (let z = MAIN_GATE.z - 20; z > AVENUE[1][1] + 10; z -= AVENUE_LAMP_GAP)
-    for (const s of [-1, 1]) out.push([MAIN_GATE.x + s * (AVENUE_HALF + 1.2), z, s < 0 ? 0 : Math.PI, 0.02]);
+  for (let x = AVENUE[0][0] - 12; x > AVENUE[1][0] + 4; x -= AVENUE_LAMP_GAP)
+    for (const s of [-1, 1]) out.push([x, AVENUE_Z + s * (AVENUE_HALF + 1.2), s < 0 ? -Math.PI / 2 : Math.PI / 2, 0.02]);
+  return out;
+})();
+
+/** The base's other roads' lamps (the polish, 2026-12-04; added to the city's lamps): down the east side of the wall
+ * road's straight every `ROAD_LAMP_GAP`, reaching west over it, none within `RUNWAY_CLEAR` of the runway's line (it
+ * crosses the approach lights there); and one by the gate's drive, half way out, reaching south over it */
+export const ROAD_LAMP_GAP = 50;
+export const RUNWAY_CLEAR = 45;
+export const ROAD_LAMPS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const [[x, z0], [, z1]] = WALL_ROAD;
+  for (let z = z0 - 30; z > z1 + 10; z -= ROAD_LAMP_GAP) if (Math.abs(z - RUNWAY.z) > RUNWAY_CLEAR) out.push([x + ROAD_HALF + 1.2, z, Math.PI, 0.02]);
+  out.push([(GATE_DRIVE[0] + GATE_DRIVE[2]) / 2, GATE_DRIVE[1] - 1.2, -Math.PI / 2, 0.02]);
   return out;
 })();
 
@@ -476,15 +548,55 @@ export const APRON_MASTS: Pt[] = [
 export const MAST_H = 10.5;
 /** Their pools of light on the apron (x, z, size: world.ts `addPool()`, at the boot, as the airport's) */
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
+/** The pool of light under each gate's canopy (as the apron's) */
+export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);
+/** The camp's own lamps (the lit camp, 2026-12-04; added to the city's lamps): up the spine path at each barracks row's
+ * path, at the front row's two other gaps, at the two back rows' ends, by the mess hall's terrace, along the south
+ * edge of the motor pool's yard and down the east side of the parade ground, each reaching over its path or yard */
+export const CAMP_LAMPS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const y = 0.02;
+  const gap = (c: number) => (BARRACKS[c][2] + BARRACKS[c + 1][0]) / 2;
+  for (const r of [0, 1, 2]) {
+    const z = BARRACKS[r * 4][3] + 2.7;
+    out.push([gap(1) + 1.8, z, Math.PI, y]);
+    if (r === 0) for (const c of [0, 2]) out.push([gap(c), z, Math.PI / 2, y]);
+    else out.push([BARRACKS[0][0] - 1.5, z, 0, y], [BARRACKS[3][2] + 1.5, z, Math.PI, y]);
+  }
+  const m = SERVICES[0].rect;
+  out.push([(m[0] + m[2]) / 2 + 7, m[3] + 7, Math.PI / 2, y]);
+  for (const x of [MOTOR_POOL[0] + 20, MOTOR_POOL[2] - 25]) out.push([x, MOTOR_POOL[3] + 0.9, Math.PI / 2, y]);
+  for (const z of [PARADE[3] - 10, PARADE[1] + 10]) out.push([PARADE[2] + 1.2, z, Math.PI, y]);
+  return out;
+})();
+/** The pools of light at the camp's doors (as the apron's): the HQ's portico, the mess hall's door, the motor pool's
+ * shed's open front */
+export const CAMP_POOLS: [number, number, number][] = [
+  [(HQ[0] + HQ[2]) / 2, HQ[3] + 4.5, 8],
+  [(SERVICES[0].rect[0] + SERVICES[0].rect[2]) / 2, SERVICES[0].rect[3] + 2, 7],
+  ...[MOTOR_SHED[0] + 18, MOTOR_SHED[2] - 18].map((x): [number, number, number] => [x, MOTOR_SHED[3] + 2.5, 9]),
+];
+/** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
+export const JEEP_H = 1.7;
+export const PARKED_JEEPS: Rect[] = [0, 1].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
+/** The camp's planted trees (x, z, size; broadleaf, added to the city's trees at the boot): along the avenue's
+ * straight clear of its lamps and the HQ, down the parade ground's and the HQ's west side, between the barracks rows
+ * at the gaps between their blocks (clear of the rows' loops), and either end of the mess hall's terrace */
+export const BASE_TREES: [number, number, number][] = [
+  ...[-92, -118, -132].map((x): [number, number, number] => [x, AVENUE_Z - AVENUE_HALF - 2.4, 0.9]),
+  ...[-118, -132].map((x): [number, number, number] => [x, AVENUE_Z + AVENUE_HALF + 2.4, 0.9]),
+  ...[PARADE[3] - 6, (PARADE[1] + PARADE[3]) / 2, PARADE[1] + 6, HQ[3] - 6, HQ[1] + 6].map((z): [number, number, number] => [PARADE[0] - 3.5, z, 0.85]),
+  ...[1, 2].flatMap((r) => [0, 2].map((c): [number, number, number] => [(BARRACKS[c][2] + BARRACKS[c + 1][0]) / 2, (BARRACKS[(r - 1) * 4][1] + BARRACKS[r * 4][3]) / 2, 0.8])),
+  ...[SERVICES[0].rect[0] + 4, SERVICES[0].rect[2] - 4].map((x): [number, number, number] => [x, SERVICES[0].rect[3] + 3.5, 0.8]),
+];
 /** The base's buildings' solids (in `SOLIDS`) */
 export const BASE_SOLIDS: Box[] = [
   ...APRON_MASTS.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, MAST_H]),
   [...HQ, HQ_H],
+  ...PARKED_JEEPS.map((r): Box => [...r, JEEP_H]),
   ...BARRACKS.map((r): Box => [...r, BARRACKS_H]),
   ...SERVICES.map(({ rect, h }): Box => [...rect, h]),
   [...MOTOR_SHED, MOTOR_SHED_H],
-  [...HELI_HUT, 3],
-  [RADAR.x - RADAR.r, RADAR.z - RADAR.r, RADAR.x + RADAR.r, RADAR.z + RADAR.r, RADAR.moundH + RADAR.plinth + RADAR.r],
   [WATER_TOWER.x - WATER_TOWER.r, WATER_TOWER.z - WATER_TOWER.r, WATER_TOWER.x + WATER_TOWER.r, WATER_TOWER.z + WATER_TOWER.r, WATER_TOWER.top],
   [...BERM, BERM_H],
   [...RANGE_HOUSE, 4],
