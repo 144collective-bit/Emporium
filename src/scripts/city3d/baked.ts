@@ -22,6 +22,7 @@
  */
 declare const __CITY_BAKED_URL__: string | undefined;
 declare const __CITY_BUILT__: boolean | undefined;
+declare const __CITY_BAKED_APART__: Record<string, string> | undefined;
 /**
  * The site's own build (astro.config.mjs): every key is in the baked file, so a `make()` passed as `BUILT ? undefined :
  * make` folds away with what only it uses (the traffic's route generator: what the boot downloads is the data)
@@ -57,6 +58,35 @@ export const FROM_BUILD: Baked = BAKED_URL
     ((globalThis as { __cityTestBaked?: Baked }).__cityTestBaked ?? {});
 /** A bake run's record of what each key made (scripts/bake.mjs sets it before loading the modules) */
 const BAKING = (globalThis as { __cityBake?: Map<string, unknown> }).__cityBake ?? null;
+/** This is a bake run (scripts/bake.mjs): a module baking data apart (`bakedApart()`) makes it as it loads */
+export const BAKING_NOW = BAKING !== null;
+
+/**
+ * Where the built site keeps each key baked apart: a hashed file of its own under /_astro/ (astro.config.mjs; the
+ * keys are bake.mjs `APART`), not in the one every visit fetches
+ */
+const APART: Record<string, string> = typeof __CITY_BAKED_APART__ !== 'undefined' ? __CITY_BAKED_APART__ : {};
+/**
+ * Data baked into a file of its own, fetched only when it's asked for (the new interchanges' traffic, behind a
+ * switch: exitsroutes.ts, made by exitsbake.ts), as it was made (packed); with no build (the tests, a bake run) worked out with `make()`
+ * and, in a bake, recorded. A failed fetch is tried once more, and its error starts `baked:` as the main file's does
+ */
+export async function bakedApart<P>(key: string, make: (() => P) | undefined): Promise<P> {
+  const at = APART[key];
+  if (at) {
+    const url = new URL(at, import.meta.url).href;
+    const once = () =>
+      fetch(url).then((r) => {
+        if (!r.ok) throw new Error(`baked: ${url} answered ${r.status}`);
+        return r.json() as Promise<P>;
+      });
+    return once().catch(() => once());
+  }
+  if (!make) throw new Error(`baked: ${key} is missing from the build's data`);
+  const v = make();
+  BAKING?.set(key, v);
+  return v;
+}
 
 export function baked<T, P = T>(key: string, make: (() => T) | undefined, pack?: (v: T) => P, unpack?: (p: P) => T): T {
   if (key in FROM_BUILD) {

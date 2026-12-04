@@ -1028,3 +1028,8 @@ session.)
 - 2026-12-04, by day (the owner: "A"): Exits 6a2, the first half. routes.ts works its graph out from any street
   plan (`routesFor()`), the city's routes exactly as before; 159 routes on the new plan, every new ramp, frontage road
   and U-turn lane driven (tests/exitsroutes.test.ts). Nothing in the city reads them yet. Checks green; merged.
+- 2026-12-04, by day (the owner: "A"): Exits 6a2, the second half. The new plan's routes baked into a file of their
+  own (`exits-routes`, bake.mjs `APART`, baked.ts `bakedApart()`), fetched only with `?exits=new`, when exitsroutes.ts
+  (its own chunk) puts them in place of the city's (routes.ts `useTraffic()`); the main baked file unchanged, the boot
+  0.2 KB bigger (the generator first slipped into the boot through the new chunk's import: its maker moved to
+  exitsbake.ts, which only the bake loads).
