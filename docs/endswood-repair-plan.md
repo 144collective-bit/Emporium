@@ -175,7 +175,8 @@ written: Phase 0 looks through them and adds what they show to this table before
   - **8**: the terraces' back alleys kept off the pavements. No house taken out: the jammed corners read well
     enough with the closes gone; `GONE_HOUSES` is as it was.
   - **9**: typecheck, lint, tests (both worlds), build, budget; the snapshot's fixture rewritten for the south's
-    streets only. `npm run smoke` passed its 144 steps up to the golf scene (Endswood's among them) and was cut off
-    there by the session's time limit: to be run through once more. Not measured: `?bench` before and after (no
-    before was taken); fewer sites are drawn (16 streets and 17 paths gone, 1 site added). Not shot: the phone
-    tier and night.
+    streets only. `npm run smoke` run through alone: all 253 steps, "walk mode is fine". The
+    phone tier and night shot too (`docs/endswood-repair-shots/after/low-day.webp`, `full-night.webp`). `?bench`
+    of the whole city can't finish under software drawing, so the draw calls of a frame were counted instead on
+    four Endswood views, this build against the one before the repair (`1c4cecf`): the same on both tiers
+    (desktop 213, 213, 214, 279 before and after; phone 188, 189, 190, 250 before and after).
