@@ -93,7 +93,7 @@ unticked then (needing work, or not tried yet).
 | [phone-far-plan](phone-far-plan.md) | Phases 1–5 done; closed (2026-11-21) |
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
-| [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; the owner's sign-off to merge to come |
+| [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
 | [suburb-plan](suburb-plan.md) | Phases 1–8 signed off (Sunridge; 8 live 2026-11-29) |
