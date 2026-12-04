@@ -660,8 +660,9 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      them facing out. Layout skyfloors.ts (DOM-free), the photo's rules photo.ts (DOM-free), the card studio-ui.ts,
      drawn by skyfloors3d.ts in the inside's chunk (the club's tiles instanced); complexplan.ts's `CX_GLASS` (a hole in
      the drawn slab, still a floor). Sit now puts him on the floor he's on (walk.ts, from his own height), never the one
-     below. Tests `tests/skyfloors.test.ts`, `tests/photo.test.ts`; the smoke test's `lanes` scene snaps a photo in the
-     studio, dances in the club and sits in a lounge. Shots: `docs/emporium-shots/phase-14-top.webp`.*
+     below, and keeps his feet on it while he's sat (found at go-live: he sank a floor in the theatre and stood up
+     there). Tests `tests/skyfloors.test.ts`, `tests/photo.test.ts`; the smoke test's `lanes` scene snaps a photo in
+     the studio, dances in the club, sits in a lounge and stands up there and in the theatre on their own floors. Shots: `docs/emporium-shots/phase-14-top.webp`.*
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
 

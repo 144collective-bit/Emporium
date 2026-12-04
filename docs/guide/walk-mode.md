@@ -28,7 +28,8 @@ keep it up to date when what it describes changes.
   benches for the Sit prompt and the bench moment's mark (`seatMark()`); in the theatre it finds the seat whose
   standing spot he's by, then (`skySeat()`) the sky lounges' and the deck's armchairs. Sit is the bench's own key;
   nothing in `keymap.ts` changed. Sitting puts him on the floor he's on (`groundAt()` from his own height), never the
-  one below.
+  one below, and while a seat holds him his feet stay on that floor (`seatFloor`, the mark's `y`): the ground under a
+  seat that's a solid reads as the floor below, and he used to sink a floor sitting and stand up on it.
 - Nothing lifts or glows on hover (the owner's call, with the pins off by
   default); the cursor shows a building is clickable in City view, and
   while walking nothing is hovered (Degen stands on the same ground).
