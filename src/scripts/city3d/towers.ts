@@ -18,7 +18,7 @@ import type { Idle, LandmarkCtx, Spot } from './landmarks';
 import { V, sign, signMat, spot, unitBox } from './landmark-kit';
 import { SHOWS, WALL_W, drawWall, holoMaterial } from './emporium';
 import { band, complexGlass, galleryEnd, outline, offset, plate, strip } from './podiums';
-import { CX_FLIGHTS, holeCorners, holed, podY, toLocal } from './complexplan';
+import { CX_FLIGHTS, CX_VOIDS, holeCorners, holed, podY, toLocal, toWorld } from './complexplan';
 import {
   BRIDGE,
   BRIDGES,
@@ -27,6 +27,7 @@ import {
   DOME,
   EMPORIUM_DOOR,
   GALLERIES,
+  HANGAR_DOOR,
   HOLO_TOP,
   MAIN_PODIUM,
   PODIUM,
@@ -273,8 +274,14 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
   };
   const N = t.floors;
   // (a floor's openings over the stairs up into it, Phase 4: its corners in the floor's own turned frame)
-  const openings = (i: number, th: number) =>
-    CX_FLIGHTS.filter((f) => f.upper === `${t.id}:t${i + 1}` && holed(f)).map((f) => holeCorners(f).map(([x, z]) => toLocal(t.cx, t.cz, th, x, z)));
+  // (and the laser tag arena's open shafts, Phase 9: complexplan.ts `CX_VOIDS`, on their floor's plate: the ceiling
+  // under one is cut in the floor below's frame)
+  const openings = (i: number, th: number) => [
+    ...CX_FLIGHTS.filter((f) => f.upper === `${t.id}:t${i + 1}` && holed(f)).map((f) => holeCorners(f).map(([x, z]) => toLocal(t.cx, t.cz, th, x, z))),
+    ...CX_VOIDS.filter((v) => v.tower === t.id && v.floor === i).map(({ b: [x0, x1, z0, z1] }) =>
+      ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as [number, number][]).map(([lx, lz]) => toLocal(t.cx, t.cz, th, ...toWorld(t.cx, t.cz, towerTurn(t, i), lx, lz))),
+    ),
+  ];
   /** A square `h` either side, its openings cut, flat in the turned frame (up: its face up; else down, a ceiling) */
   const square = (h: number, holes: [number, number][][], up: boolean) => {
     const sh = new THREE.Shape([new THREE.Vector2(-h, -h), new THREE.Vector2(h, -h), new THREE.Vector2(h, h), new THREE.Vector2(-h, h)]);
@@ -309,6 +316,14 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
       // (open where a sky bridge's walkways meet it, Phase 4: in pieces round them)
       const a = th + phi;
       const cuts = bridgeCuts(t, i, gx, gz, a, H);
+      // (the drone hangar's doors, Phase 12: open on T17's north face, the glass over them kept)
+      if (t.id === 'main' && i === HANGAR_DOOR.floor && k === 2) {
+        const [d0, d1] = [-HANGAR_DOOR.w / 2, HANGAR_DOOR.w / 2];
+        cuts.push([d0, d1]);
+        cuts.sort((p, q) => p[0] - q[0]);
+        const tall = FH - 0.1 - HANGAR_DOOR.h;
+        glassB.add(new THREE.PlaneGeometry(d1 - d0, tall).rotateY(a).translate(gx, y + 0.1 + HANGAR_DOOR.h + tall / 2, gz), glass);
+      }
       let u = -H;
       for (const [c0, c1] of [...cuts, [H, H] as [number, number]]) {
         if (c0 - u > 0.02) {

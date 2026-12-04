@@ -17,7 +17,8 @@
  */
 import * as THREE from 'three';
 import { createNetClient, type NetState } from '../net/client';
-import { EMOTES, PHRASES, RANKS } from '../net/profile-data';
+import { RANKS } from '../net/profile-data';
+import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type OwnProfile, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat } from './combat';
 import type { ProfileUI } from './profile-ui';

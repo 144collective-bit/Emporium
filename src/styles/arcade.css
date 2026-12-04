@@ -134,6 +134,17 @@
   color: var(--m-dim);
   font-size: 13px;
 }
+/* A museum cabinet's plaque (Phase 10): its made-up history, a brass plate's colours */
+.arcade-plaque {
+  max-width: 34ch;
+  padding: 6px 10px;
+  border: 2px solid #b08a3e;
+  background: #2a2214;
+  color: #f0d79a;
+  font-size: 12px;
+  line-height: 1.4;
+  font-style: italic;
+}
 .arcade-final {
   display: flex;
   gap: 10px;
@@ -201,6 +212,17 @@
 .arcade-fire.is-on {
   filter: brightness(0.8);
 }
+/* The drone race's sink lever (Phase 12): beside the button, only for a game with one */
+.arcade-sink {
+  display: none;
+  margin-left: auto;
+}
+.mk.arcade.has-sink .arcade-sink {
+  display: grid;
+}
+.mk.arcade.has-sink .arcade-sink + .arcade-fire {
+  margin-left: 0;
+}
 /* Small screens and phones on their side: a slimmer head, the touch row tighter */
 @media (max-width: 480px), (max-height: 480px) {
   .arcade-name {
@@ -220,6 +242,21 @@
   .arcade-fire {
     width: 62px;
     height: 62px;
+  }
+}
+/* Upright phones: the name and the close on the first row, the scores and the game's line under them (no name cut short) */
+@media (max-width: 480px) {
+  .arcade-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .arcade-name {
+    flex: 1 1 0;
+  }
+  .arcade-scores {
+    order: 3;
+    width: 100%;
+    margin: 0;
   }
 }
 @media (max-height: 480px) and (pointer: coarse) {
@@ -255,34 +292,40 @@
 /* The dance floor (.is-overlay): see-through, the steps' strip down the right over the 3D view where he dances; the
    claw machine (.is-3d): only the header and the touch row, the case in the 3D view (Phase 6) */
 .mk.arcade.is-overlay,
-.mk.arcade.is-3d {
+.mk.arcade.is-3d,
+.mk.arcade.is-strip {
   background: transparent;
   clip-path: none;
   pointer-events: none;
 }
 .mk.arcade.is-overlay::before,
-.mk.arcade.is-3d::before {
+.mk.arcade.is-3d::before,
+.mk.arcade.is-strip::before {
   display: none;
 }
 .mk.arcade.is-overlay > *,
-.mk.arcade.is-3d > * {
+.mk.arcade.is-3d > *,
+.mk.arcade.is-strip > * {
   pointer-events: auto;
 }
 .mk.arcade.is-overlay .arcade-head,
-.mk.arcade.is-3d .arcade-head {
+.mk.arcade.is-3d .arcade-head,
+.mk.arcade.is-strip .arcade-head {
   align-self: center;
   width: min(560px, 100%);
   background: rgb(12 13 16 / 0.86);
   clip-path: var(--notch-3);
 }
 .mk.arcade.is-overlay .arcade-bezel,
-.mk.arcade.is-3d .arcade-bezel {
+.mk.arcade.is-3d .arcade-bezel,
+.mk.arcade.is-strip .arcade-bezel {
   background: none;
   clip-path: none;
   pointer-events: none;
 }
 .mk.arcade.is-overlay .arcade-bezel::before,
-.mk.arcade.is-3d .arcade-bezel::before {
+.mk.arcade.is-3d .arcade-bezel::before,
+.mk.arcade.is-strip .arcade-bezel::before {
   display: none;
 }
 .mk.arcade.is-overlay .arcade-bezel {
@@ -294,8 +337,32 @@
 .mk.arcade.is-3d .arcade-screen {
   display: none;
 }
+/* Mini golf (.is-strip, Phase 11): the course in the 3D view, the card and golf's meter a strip along the bottom; the
+   pad over the view takes golf's touch pull-back */
+.mk.arcade.is-strip .arcade-bezel {
+  align-items: end;
+}
+.mk.arcade.is-strip .arcade-screen {
+  /* (its own shape, 320 by 56: as wide as fits, no taller than a fifth of the screen) */
+  width: auto;
+  height: min(98px, 20vh, calc((100vw - 44px) * 56 / 320));
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 320 / 56;
+  clip-path: var(--notch-3);
+}
+.arcade-pad {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  pointer-events: auto;
+}
+.arcade-pad[hidden] {
+  display: none;
+}
 .mk.arcade.is-overlay .arcade-card,
-.mk.arcade.is-3d .arcade-card {
+.mk.arcade.is-3d .arcade-card,
+.mk.arcade.is-strip .arcade-card {
   pointer-events: auto;
 }
 .arcade-new[data-arcade-prize] {
@@ -308,4 +375,106 @@
 }
 .arcade-daily[hidden] {
   display: none;
+}
+
+/* ---------- Laser tag (lasertag-ui.ts; docs/emporium-plan.md Phase 9) ----------
+   The ready and round-over cards in the middle, the city still drawn round them; during a round, a strip along the
+   top (the clock, the score) and walk mode's own controls (walk.css: the sight, the touch Fire). */
+.mk.ltag {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  right: auto;
+  width: min(340px, calc(100% - 32px));
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+.ltag-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  background: rgb(12 13 16 / 0.94);
+  border: 2px solid var(--arcade-a, var(--m-edge));
+  clip-path: var(--notch-3);
+  text-align: center;
+}
+.ltag-card[hidden] {
+  display: none;
+}
+.ltag-card > b {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  color: var(--arcade-a, var(--m-coin));
+}
+.ltag-card p {
+  margin: 0;
+}
+.ltag-card .ltag-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.ltag-controls {
+  color: var(--m-dim);
+  font-size: 13px;
+}
+.ltag-daily,
+.ltag-xp {
+  color: var(--m-go);
+  font-size: 13px;
+}
+.ltag-daily[hidden],
+.ltag-new[hidden] {
+  display: none;
+}
+.ltag-final {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-pixel);
+}
+.ltag-final b {
+  font-size: 26px;
+}
+.ltag-new {
+  font-family: var(--font-pixel);
+  color: var(--m-coin);
+}
+.ltag-btns {
+  display: flex;
+  gap: 10px;
+}
+.mk.ltag-strip {
+  top: calc(var(--head-h) + 8px);
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  max-width: calc(100% - 24px);
+  flex-direction: row;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 8px 6px 14px;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  white-space: nowrap;
+  animation: none;
+}
+.ltag-strip .ltag-name {
+  color: var(--arcade-a, var(--m-coin));
+}
+.ltag-strip span {
+  color: var(--m-dim);
+}
+.ltag-strip span b {
+  color: var(--m-text);
+}
+@media (max-width: 420px) {
+  .ltag-strip .ltag-name {
+    display: none;
+  }
 }

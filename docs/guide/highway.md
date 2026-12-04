@@ -41,6 +41,8 @@ keep it up to date when what it describes changes.
   docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`; the new
   interchanges drawn behind `?exits=new` since Phase 4 (all four): exitswitch.ts `EXITS_NEW`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
+  the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; read by nothing yet, 6a2 bakes routes from it);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;

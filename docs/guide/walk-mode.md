@@ -15,6 +15,12 @@ keep it up to date when what it describes changes.
   `degen-city-walk-v1` in localStorage. The HUD markup (the controls, Run
   and Jump buttons, joystick) is in `CityMap.astro`; `walk.ts` expects every
   `data-walk-*` element to exist.
+- **The Emporium's free-run** (Sky Dash, `landmarks.md`): on main T20-22 `blocked()` asks complexplan.ts's
+  `cxWall()` with `overBars` while a vault is under way and `cxDuck()` (a beam: a wall unless he's crouched or
+  sliding); `tryOver()` falls back on `overCx()`, which looks for the course's bars (`cxLows()`) on the tower's
+  turned plate with vault.ts's `overAhead()` and turns the way over back into the world. Its ledges are floors to
+  `cxFloorAt()`. On its band a jump stops at `cxCeil()` (his head under the slab above), the only ceiling a jump
+  meets in the complex. The keys are walk mode's own; nothing in `keymap.ts` changed.
 - Nothing lifts or glows on hover (the owner's call, with the pins off by
   default); the cursor shows a building is clickable in City view, and
   while walking nothing is hovered (Degen stands on the same ground).

@@ -101,6 +101,26 @@ export function holeCorners(f: CxFlight): Pt[] {
   return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as Pt[]).map(([lx, lz]) => toWorld(f.cx, f.cz, f.th, lx, lz));
 }
 
+/* ---------- The laser tag arena's openings ---------- */
+
+/**
+ * Open shafts through a floor with no flight in them (docs/emporium-plan.md Phase 9: the laser tag arena's three
+ * levels, the main tower's T5-7, joined by openings to shoot up and down through): floor `floor`'s (0-based) slab cut
+ * at `b` (x0, x1, z0, z1, on its plate, turned with it). towers.ts cuts them as it does a flight's; complexinside.ts
+ * makes them holes (a wall to walk into) and lasertag3d.ts rails them.
+ */
+export interface CxVoid {
+  tower: TowerId;
+  floor: number;
+  b: Rect;
+}
+export const CX_VOIDS: CxVoid[] = [
+  { tower: 'main', floor: 5, b: [-5.4, -3.9, 3.9, 5.4] },
+  { tower: 'main', floor: 5, b: [3.9, 5.4, -5.4, -3.9] },
+  { tower: 'main', floor: 6, b: [3.9, 5.4, 3.9, 5.4] },
+  { tower: 'main', floor: 6, b: [-5.4, -3.9, -5.4, -3.9] },
+];
+
 /* ---------- The complex's reach, its doorways' switch, the hooks ---------- */
 
 /** The complex's reach: the three podiums and what's between, `pad` round (its rules loaded `LOAD_PAD` out: index.ts) */
@@ -122,15 +142,27 @@ export const cxSave = () => saveOf();
 type CamBox = [number, number, number, number, number, number];
 /** What walk.ts and groundheight.ts ask of the complex, answered by the rules once loaded (complexinside.ts, complexlifts.ts) */
 interface CxHooks {
-  wall: (x: number, z: number, y: number, m: number) => boolean;
+  wall: (x: number, z: number, y: number, m: number, overBars?: boolean) => boolean;
   floorAt: (x: number, z: number, yNow: number) => number | null;
+  /** A free-run beam he must duck under there (complexinside.ts `cxDuck()`) */
+  duck: (x: number, z: number, y: number, m: number) => boolean;
+  /** The free-run's bars on his floor, on its plate (complexinside.ts `cxLows()`) */
+  lows: (y: number) => { cx: number; cz: number; th: number; boxes: [number, number, number, number, number][] } | null;
+  /** The highest his feet go under the ceiling on the free-run's band (complexinside.ts `cxCeil()`; null: no limit) */
+  ceil: (x: number, z: number, y: number) => number | null;
   camera: (x: number, z: number, y: number) => CamBox[];
   camTop: (x: number, z: number, y: number) => number | null;
 }
-const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, camera: () => [], camTop: () => null };
+const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, duck: () => false, lows: () => null, ceil: () => null, camera: () => [], camTop: () => null };
 export const setCxHooks = (h: Partial<CxHooks>) => void Object.assign(HOOKS, h);
 /** Whether someone `y` high stepping to x, z, `m` round, is stopped inside the complex (complexinside.ts `cxWall()`) */
-export const cxWall = (x: number, z: number, y: number, m = 0) => inComplex(x, z) && HOOKS.wall(x, z, y, m);
+export const cxWall = (x: number, z: number, y: number, m = 0, overBars = false) => inComplex(x, z) && HOOKS.wall(x, z, y, m, overBars);
+/** A free-run beam he must duck under at x, z (complexinside.ts `cxDuck()`) */
+export const cxDuck = (x: number, z: number, y: number, m = 0) => inComplex(x, z) && HOOKS.duck(x, z, y, m);
+/** The free-run's bars on the floor someone `y` high is on, near x, z (complexinside.ts `cxLows()`) */
+export const cxLows = (x: number, z: number, y: number) => (inComplex(x, z) ? HOOKS.lows(y) : null);
+/** The highest someone `y` high at x, z goes under the free-run's ceiling (complexinside.ts `cxCeil()`; null: no limit) */
+export const cxCeil = (x: number, z: number, y: number) => (inComplex(x, z) ? HOOKS.ceil(x, z, y) : null);
 /** The floor under x, z inside the complex for someone `yNow` high (complexinside.ts `cxFloorAt()`; null: none) */
 export const cxFloorAt = (x: number, z: number, yNow: number) => (inComplex(x, z) ? HOOKS.floorAt(x, z, yNow) : null);
 /** The walk camera's boxes round someone at x, z, `y` high in the complex (complexlifts.ts `cameraAt()`) */

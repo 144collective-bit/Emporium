@@ -18,6 +18,11 @@ import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE
 import { CASE, chuteAt, clawCase } from './claw3d';
 import { hallOfFame } from './hallfame3d';
 import { poolHall } from './poolhall3d';
+import { gameFloors } from './gamefloors3d';
+import { miniCourse } from './minigolf3d';
+import { droneHangar } from './drone3d';
+import { freeCourse } from './freerun3d';
+import { laserArena } from './lasertag3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
 type Pt = [number, number];
@@ -161,6 +166,16 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   const fame = hallOfFame(b, inside, low, steel, glass, light);
   // (the west tower's pool hall and darts lounge: poolhall3d.ts, the balls and darts moved while a game's on)
   poolHall(b, inside, low, steel, light);
+  // (the main tower's lanes, the west's skill alley and retro museum: gamefloors3d.ts, the pins and balls moved in a game)
+  gameFloors(b, inside, low, steel, light);
+  // (the main tower's hologram mini golf over T11-13: minigolf3d.ts, the ball and the spinners' bars moved in a round)
+  miniCourse(b, inside, low, steel, light);
+  // (the main tower's drone hangar over T17-19: drone3d.ts, its racks and pad; the race's drone and rings hung outside)
+  droneHangar(b, inside, low, steel, light);
+  // (the main tower's free-run course over T20-22: freerun3d.ts, its panes, ledges, bars, beams, drops and gates)
+  freeCourse(b, low, steel, light, glass);
+  // (the main tower's laser tag arena: lasertag3d.ts, its cover, its shafts' rails, the start's pad)
+  laserArena(b, low, glass, cap, light);
   b.build(inside, { cast: false, receive: false });
   // (the claw machine's insides: the plushies and the claw, moved while it's played: claw3d.ts)
   clawCase(inside, low);

@@ -20,9 +20,12 @@ import { paintHex, type PlayerCar } from './mycar';
 import type { BikeId } from './mybike';
 import type { KartId } from './mykart';
 import type { PlaneId } from './myplane';
-import { G } from './bike-sim';
 import type { Degen } from './character';
 import { FLAG, faceYaw, type Vehicle } from '../net/protocol';
+
+/** Gravity in tiles a second squared, as bike-sim.ts `G` (written here, not imported: the multiplayer's chunk importing
+ * bike-sim.ts split it from the boot's code into a file of its own, about 0.4 KB more to download) */
+const G = 9.8 / 1.8;
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp;

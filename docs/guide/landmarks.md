@@ -45,6 +45,73 @@ keep it up to date when what it describes changes.
   cue, the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade
   game's `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No
   numbers on the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
+  Laser tag (Phase 9): the main tower's T5-7 (floor indices 4 to 6). lasertag.ts (DOM-free: `TAG_FLOORS`, `COVER`
+  on each floor's plate, `tagFeet()` stopping you in complexinside.ts, the shafts `TAG_VOIDS` (complexplan.ts
+  `CX_VOIDS`, cut in towers.ts `openings()` and holed in complexinside.ts), `TAG_START` / `tagStart()` the pad and
+  its prompt (`lasertag` in complexlifts.ts), `rayArena()` / `sees()` the shots and sight lines, the drones' web
+  `NODES` / `EDGES`, `KINDS`, `create()` / `step()` the round, seeded); drawn by lasertag3d.ts (`laserArena()`, in the
+  inside's `Batch`); the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards,
+  the strip, the drones and halos instanced, the beams, bursts and the blaster on `hero.torso`). It plays in walk
+  mode through walk.ts `play(p)` (a `FootPlay`: `trigger()`, `frame()`, `held`; the `is-tagging` class shows the
+  crosshair and the fire button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the
+  card and the daily turn (`WALK_GAMES` in arcade.ts, `TIERS.tag` is hometrophies.ts `BADGE_TIERS`, whose tier sets
+  the badge's metal on his trophy wall at home).
+  The lanes, skill alley and the retro museum (Phase 10): gamefloors.ts (DOM-free) lays them out: the lanes on the
+  main tower's floors 8 and 9 (`LANE_PAIRS`, two a floor, ±z of the core; `laneX()` maps the rules' metres down the
+  lane to the plate's x, `LANE_K` across and on the deck, `LONG_K` shortened down its middle; `lanePoint()`,
+  `laneStand()`, `laneView()`; `laneFeet()`), skill alley's `MACHINES` (west floors 6, 12, 13, 14: `ALLEY_FLOORS`)
+  and the museum's `RETRO_CABS` (west floors 8 to 11, plaques at `plaqueAt()`), their feet in `westFeet()`, and
+  `GAME_SPOTS`: every game spot off the grand hall in one list (poolhall.ts `TABLE_SPOTS` first, their indices
+  kept), each with its `stand` and `view`, which complexlifts.ts prompts as `arcade:<game>@<k>` and arcade-ui.ts
+  frames and stands him at. `GAME_FLOORS` have no coming-soon spot. Drawn by gamefloors3d.ts (`gameFloors()` into
+  the inside's batch; `showBowl()` / `bowlCam()` the pins, balls, the aim's dots along arcade-bowl.ts `pathOf()` and
+  the power's bar). Ten-Pin's rules arcade-bowl.ts (`rules`: `frameScores()`, `release()`, `houseShot()`,
+  `planAim()`); the ten screen games arcade-<id>.ts with arcade-<id>-view.ts, their state's `ev` (arcade.ts `ChipEv`)
+  played as sound.ts's `chip*` (the lanes' as their own). The museum's cards carry a `plaque` (made-up history,
+  shown on the ready card). Cards in arcade.ts `LANE_GAMES`, `ALLEY_GAMES`, `RETRO_GAMES`; the pin trophy
+  hometrophies.ts `PIN_TIERS` (arcade.ts `TIERS.bowl`), drawn in home3d.ts `trophy()`.
+  Hologram mini golf, Holo Links (Phase 11): minigolf.ts (DOM-free) lays out the eighteen holes on main floors 10
+  to 12 (`MINI_FLOORS`), six a floor on `PATCHES` round the core; a patch is a hole's frame (`u` along from its
+  start, `v` across, + to the right; `toPlate()`), and a hole (`HOLES`) its tee, cup, par and pieces in that frame:
+  `walls`, `posts` (a bumper kicks), `ramps` (a height along u or v), `water` with `bridges`, a `loop` (a gate that
+  needs `speed`) and `spinners`. `miniFeet()` (each patch, in the main tower's solids), `miniStand()` (by the
+  floor's first tee), `holePoint()` and `miniView()` (golf's camera behind the ball, kept inside the glass and off
+  the core). The rules arcade-mini.ts (`rollStep()` the ball a step in the hole's frame in world units;
+  `strike()`, `pullStroke()`; `METER`, `PULL` and `pullShot()` mirror golfgame-sim.ts's, held equal by the test;
+  `rulesFrom(f)` a round of all eighteen from floor f's first hole, wrapping round), the strip arcade-mini-view.ts
+  (the card and golf's meter), drawn by minigolf3d.ts (`miniCourse()` into the inside's batch; `showMini()` /
+  `miniCam()`). arcade-ui.ts runs it in its `strip` mode (`.is-strip` in arcade.css: the canvas a strip along the
+  bottom over the 3D view; the `pad` over the view takes the pull-back), the game's `at(spot)` its rules for the
+  spot, `stand(s)` moving him up a floor as the round climbs. Card `MINI_GAMES`, `TIERS.mini`.
+  The drone hangar and Ring Run (Phase 12): drone.ts (DOM-free) holds the hangar (`HANGAR_FLOORS` main 16 to 18,
+  `LAUNCH` the doors' floor, complex.ts `HANGAR_DOOR` the opening towers.ts cuts in the glass of the plate's local −z
+  face; `PAD`, `RACK`, `PAD_RAIL`, `rackFeet()` and `hangarFeet()` in the main tower's solids; `droneStand()`), the
+  course (`RINGS` on a path round the three towers, each with the way it's flown through; `through()`), the drone's
+  solids (`collide()`: the race's `BOX`, `FLOOR_Y` away from the doors, the hangar's room out only through the
+  doors, each tower floor by floor turned with it up to the crowns, the sky bridges) and the race (`stepDrone()` on
+  flying's helicopter's controls, the input's `sink` the down lever; `raceScore()`; `droneView()` the chase camera
+  kept in the hangar's room). drone3d.ts draws the hangar into the inside's batch (`droneHangar()`, the parked
+  drones on kit.ts's `BARE` layer, as every aircraft) and, while a race is on, the drone and the instanced rings in
+  the city's group (`showRace()`, `raceCam()`). arcade-ui.ts runs it in `3d` mode; a game's `sink` shows the touch
+  sink button (`.has-sink`) and the keys add Shift (the button) and C / Q (sink). Card `DRONE_GAMES`, `TIERS.drone`.
+  The free-run, Sky Dash (Phase 12): freerun.ts (DOM-free) holds the course on main 19 to 21 (`FREE_FLOORS`): `BAND`
+  (the floor between the glass and the partition round the middle, `IN`..`PART` the partition, out to `OUT`),
+  `PIECES` on each plate (`pane`s, the partition by `partition()` open where the course goes in and out and a pane
+  across each end of the band; `ledge`s with their tops, `bar`s, `beam`s with their undersides, `pit`s, the drop),
+  `CHECKS` (the start, the gates in order, the finish: where each counts, where a fall puts you back, the way on),
+  `freeStart()` the prompt's spot (`freerun` in complexlifts.ts), and the run (`createRun()`, `stepRun()`: a gate
+  only in order, feet on the drop `inPit()` a fall back to the last gate, `LIMIT`; `runScore()`, `inCourse()`).
+  complexinside.ts turns the pieces into walk.ts's world: the panes in the main tower's solids, the ledges' tops in
+  `cxFloorAt()`, the ledges walled to the feet until `LEDGE_UP` under their tops and the bars until `BAR_UP` under
+  theirs (`cxWall()`'s `overBars` lets a vault over), the beams (`cxDuck()`: a wall unless crouched or sliding) and
+  the bars as vault.ts's boxes on the plate (`cxLows()`, walk.ts `overCx()` turning them to and from the world)
+  and the ceiling on the band (`cxCeil()`: the highest his feet go, his `HEAD` under the floor above's slab, `CEIL`
+  under its top; walk.ts stops a jump there). complexlifts.ts gives the walk camera the panes as boxes floor to
+  ceiling (`paneBoxes()`), so it stays on the band behind him.
+  freerun3d.ts draws it into the inside's batch (`freeCourse()`: glass panes with a lit top, the ledges' lit edges,
+  the drop's near-black floor and lit edge, the padded bars, the striped beams, the gates); freerun-ui.ts the ready
+  and result cards and the strip (laser tag's `.ltag`), index.ts running its `frame()` in the loop. Card
+  `RUN_GAMES`, `TIERS.run`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

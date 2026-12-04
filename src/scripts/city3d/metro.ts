@@ -118,7 +118,7 @@ export const AIRPORT_END = 324;
  * bend east over Alder Way into the block kept for it (crest-0-0) to Crestmont station, the line's end at `CREST_END`
  * (x). It leaves the main line facing north: a run from it to anywhere but Starlight Mall turns round there.
  */
-export const CREST = { z: -189.5, r: 10, corridor: -179.5, cx: 205, cz: -100, x: 284.5, south: -46.5, station: -36.5 };
+export const CREST = { z: -192, r: 9, corridor: -183, cx: 205, cz: -100, x: 288, south: -46.5, station: -36.5 };
 export const CREST_END = 320;
 
 export interface Track {

@@ -21,10 +21,15 @@
 import { BRIDGE, BRIDGES, CX_DOORWAYS, GALLERIES, MAIN_PODIUM, PODIUM, PODIUMS, TOWERS, doorwayRect, towerTurn, type Tower } from './complex';
 import { hallBlocks } from './arcadehall';
 import { FAME_FLOORS, dailyFoot, fameFeet } from './halloffame';
-import { DART_FLOORS, POOL_FLOORS, hallFeet } from './poolhall';
-import { ATRIUM_R, CX_FLIGHTS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
+import { hallFeet } from './poolhall';
+import { GAME_FLOORS, laneFeet, westFeet } from './gamefloors';
+import { miniFeet } from './minigolf';
+import { hangarFeet } from './drone';
+import { BAND, BAR_UP, CEIL, FREE_FLOORS, HEAD, LEDGE_UP, freeFeet } from './freerun';
+import { TAG_FLOORS, tagFeet } from './lasertag';
+import { ATRIUM_R, CX_FLIGHTS, CX_VOIDS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
-export { ATRIUM_R, CX_FLIGHTS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
+export { ATRIUM_R, CX_FLIGHTS, CX_VOIDS, complexOpen, coreR, holeCorners, holed, inComplex, podY, roofY, setComplexOpen, toLocal, toWorld, towerY, zoneOf, ZONE_STARTS } from './complexplan';
 export type { CxFlight } from './complexplan';
 
 type Rect = [number, number, number, number];
@@ -132,9 +137,10 @@ function buildFloors(): CxFloor[] {
         holes: [],
         // (the hall of fame's boards and cases on the main tower's 14 and 15: halloffame.ts)
         // (and the west's pool tables and darts' backboards on its floors 1 to 6: poolhall.ts)
-        solid: [core(c), ...(t.id === 'main' ? fameFeet() : t.id === 'west' ? hallFeet() : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
+        // (and the laser tag arena's cover on its 5 to 7: lasertag.ts)
+        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet(), ...miniFeet(), ...hangarFeet(), ...freeFeet('pane')] : t.id === 'west' ? [...hallFeet(), ...westFeet()] : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
         core: c,
-        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases)) || (t.id === 'west' && [...POOL_FLOORS, ...DART_FLOORS].includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
+        spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases || TAG_FLOORS.includes(i) || GAME_FLOORS.main.includes(i))) || (t.id === 'west' && GAME_FLOORS.west.includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
         turn: th,
         index: i,
       });
@@ -147,6 +153,11 @@ function buildFloors(): CxFloor[] {
   for (const f of CX_FLIGHTS) {
     for (const id of [f.lower, f.upper]) out.find((q) => q.id === id)!.stairs.push(flightShape(f));
     if (holed(f)) out.find((q) => q.id === f.upper)!.holes.push(flightHole(f));
+  }
+  // The laser tag arena's open shafts (complexplan.ts `CX_VOIDS`): holes in their floor, a wall to walk into
+  for (const v of CX_VOIDS) {
+    const t = TOWERS.find((q) => q.id === v.tower)!;
+    out.find((q) => q.id === towerFloorId(v.tower, v.floor))!.holes.push(box(t.cx, t.cz, towerTurn(t, v.floor), v.b));
   }
   return out.sort((p, q) => p.y - q.y);
 }
@@ -198,7 +209,57 @@ export function cxFloorAt(x: number, z: number, yNow: number): number | null {
     const y = flightY(f, x, z);
     if (y !== null && y <= yNow + STEP && (best === null || y > best)) best = y;
   }
+  // (the free-run's ledges, stood on: freerun.ts)
+  for (const r of LEDGES) if (r.top <= yNow + STEP && (best === null || r.top > best) && inShape(r.shape, x, z)) best = r.top;
   return best;
+}
+
+/* ---------- The free-run's pieces (freerun.ts, docs/emporium-plan.md Phase 12) ---------- */
+
+const mainT = TOWERS.find((t) => t.id === 'main')!;
+interface Raised {
+  floor: number;
+  /** The floor's height and the piece's top (a beam's underside), world */
+  y: number;
+  top: number;
+  shape: Shape;
+  /** On the plate: x0, z0, x1, z1 */
+  b: [number, number, number, number];
+}
+const raisedOf = (kind: 'ledge' | 'bar' | 'beam'): Raised[] =>
+  freeFeet(kind).map((p) => ({ floor: p.floor, y: towerY(mainT, p.floor), top: towerY(mainT, p.floor) + p.h, shape: box(mainT.cx, mainT.cz, towerTurn(mainT, p.floor), [p.b[0], p.b[2], p.b[1], p.b[3]]), b: p.b }));
+const LEDGES = raisedOf('ledge');
+const BARS = raisedOf('bar');
+const BEAMS = raisedOf('beam');
+/** Within `m` of a shape */
+const nearShape = (s: Shape, x: number, z: number, m: number) => inShape(s, x, z) || (m > 0 && RING.some(([dx, dz]) => inShape(s, x + dx * m, z + dz * m)));
+/** A free-run beam over someone `y` high (his feet) at x, z, `m` round: he passes under it only crouched or sliding */
+export function cxDuck(x: number, z: number, y: number, m = 0): boolean {
+  return BEAMS.some((r) => y >= r.y - BAND_DOWN && y < r.top && nearShape(r.shape, x, z, m));
+}
+/**
+ * The free-run's bars on the floor someone `y` high is on, as vault.ts's boxes on its plate (x0, z0, x1, z1, the top's
+ * height in the world) with the plate's middle and turn: walk.ts goes over them as it does a low thing outside
+ */
+export function cxLows(y: number): { cx: number; cz: number; th: number; boxes: [number, number, number, number, number][] } | null {
+  const on = BARS.filter((r) => y >= r.y - BAND_DOWN && y < r.y + BAND_UP);
+  if (!on.length) return null;
+  return { cx: mainT.cx, cz: mainT.cz, th: towerTurn(mainT, on[0].floor), boxes: on.map((r) => [...r.b, r.top]) };
+}
+
+/**
+ * The highest someone's feet go at x, z, `y` high on the free-run's band: his head (`HEAD`) under the ceiling, the
+ * floor above's slab (`CEIL` under its top). A jump off a ledge stops there (walk.ts), never up through the slab onto
+ * the floor above. Null off the band (elsewhere a jump from the floor never reaches the slab over it)
+ */
+export function cxCeil(x: number, z: number, y: number): number | null {
+  for (const i of FREE_FLOORS) {
+    const f = towerY(mainT, i);
+    if (y < f - BAND_DOWN || y >= f + BAND_UP) continue;
+    const [lx, lz] = toLocal(mainT.cx, mainT.cz, towerTurn(mainT, i), x, z);
+    return Math.max(Math.abs(lx), Math.abs(lz)) >= BAND.IN - 0.3 ? towerY(mainT, i + 1) - CEIL - HEAD : null;
+  }
+  return null;
 }
 
 /* ---------- What keeps you on your floor ---------- */
@@ -243,8 +304,12 @@ export const RING = Array.from({ length: 8 }, (_, k): Pt => [Math.cos((k * Math.
  * glass, an opening, a core), or across a rail. Only once he's on one of the complex's floors (outside, the city's
  * solids; the grand hall's walls are solids too)
  */
-export function cxWall(x: number, z: number, y: number, m = 0): boolean {
+export function cxWall(x: number, z: number, y: number, m = 0, overBars = false): boolean {
   if (!inBounds(x, z)) return false;
+  // (the free-run's ledges to his feet until they're near the top, its bars until they're near theirs: freerun.ts;
+  // over a bar on the way over one, walk.ts `tryOver()`)
+  for (const r of LEDGES) if (y >= r.y - BAND_DOWN && y < r.top - LEDGE_UP && nearShape(r.shape, x, z, m)) return true;
+  if (!overBars) for (const r of BARS) if (y >= r.y - BAND_DOWN && y < r.top - BAR_UP && nearShape(r.shape, x, z, m)) return true;
   for (const r of CX_RAILS) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
   if (!complexOpen()) for (const r of SHUT) if (y >= r.y0 && y < r.y1 && segDist(r.a, r.b, x, z) < m) return true;
   const lv = levelFloors(y);
@@ -259,4 +324,4 @@ export function cxWall(x: number, z: number, y: number, m = 0): boolean {
 }
 
 // (complexplan.ts's hooks answered from here on: walk.ts's walls, the ground's `complex` layer)
-setCxHooks({ wall: cxWall, floorAt: cxFloorAt });
+setCxHooks({ wall: cxWall, floorAt: cxFloorAt, duck: cxDuck, lows: cxLows, ceil: cxCeil });
