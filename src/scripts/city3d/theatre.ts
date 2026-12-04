@@ -40,7 +40,7 @@ export const STAGES: Stage[] = THEATRE_FLOORS.map((floor, k) => {
 export const SEAT = { w: 0.46, d: 0.44, hip: 0.42, back: 0.78 } as const;
 export const ROWS: { r: number; at: number[] }[] = [
   { r: 1.5, at: [56, 78, 100, 122] },
-  { r: 2.24, at: [62, 80, 98] },
+  { r: 2.4, at: [80, 94, 108] },
 ];
 export interface Seat {
   floor: number;
@@ -108,7 +108,8 @@ export const FADE = 1.6;
 export const SHOW_LEN = ACTS.length * ACT_LEN;
 /** What's on over stage `k` at `t` seconds: the act, how far into it (seconds), how materialised (0..1) */
 export function showAt(t: number, k: number): { act: Act; at: number; fade: number } {
-  const u = (((t + k * ACT_LEN) % SHOW_LEN) + SHOW_LEN) % SHOW_LEN;
+  let u = (t + k * ACT_LEN) % SHOW_LEN;
+  if (u < 0) u += SHOW_LEN;
   const i = Math.floor(u / ACT_LEN);
   const at = u - i * ACT_LEN;
   return { act: ACTS[i], at, fade: Math.max(0, Math.min(1, at / FADE, (ACT_LEN - at) / FADE)) };
