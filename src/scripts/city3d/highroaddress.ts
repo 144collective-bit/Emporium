@@ -179,23 +179,46 @@ export const STREET: StreetThing[] = WANT.flatMap((t) => {
 
 /* ---------- The pocket green (the gap site) ---------- */
 
-/** The green, in the gap site's frame (8 along its front, 6 deep: its v negative, into the site) */
-export const GREEN = {
-  /** Its railings along the front, the gate's opening in the middle; their height */
-  gate: 0.45,
-  railing: 0.42,
-  /** The path from the gate in, and the paved strip across where the benches stand */
-  path: 0.45,
-  pad: [-3.15, -2.5] as [number, number],
-  /** The benches (their middles, facing the street), the tree, the planters (along, in), the back wall's height */
-  benches: [[-1.7, -2.95], [1.7, -2.95]] as Pt[],
-  tree: [0, -4.4] as Pt,
-  planters: [[-3.1, -0.75], [3.1, -0.75]] as Pt[],
-  bin: [2.5, -2.95] as Pt,
-  backWall: 0.5,
-} as const;
 /** The gap site (there's one) */
 export const GAP: Shop | undefined = SHOPS.find((s) => s.kind === 'gap');
+/**
+ * Where the footpath from the close behind crosses the gap site (south.ts `FOOTPATHS`: south-c5-path, which the
+ * hoarding had shut), in its frame: its x at the front (v 0) and at the back (v -d). The green's gate and its paved way
+ * follow it, the back wall open where it leaves (a site no path crosses: the way down its middle, the wall whole).
+ */
+function crossing(s: Shop): { front: number; back: number; through: boolean } {
+  for (const f of FOOTPATHS) {
+    const L = f.pts.map((p) => local(s, p));
+    for (let i = 1; i < L.length; i++) {
+      const [a, c] = [L[i - 1], L[i]];
+      if (Math.min(a[1], c[1]) > -s.d || Math.max(a[1], c[1]) < 0) continue;
+      const xAt = (v: number) => a[0] + ((c[0] - a[0]) * (v - a[1])) / (c[1] - a[1]);
+      const [front, back] = [xAt(0), xAt(-s.d)];
+      if (Math.abs(front) < s.w / 2 - 1.5 && Math.abs(back) < s.w / 2 - 1.5) return { front, back, through: true };
+    }
+  }
+  return { front: 0, back: 0, through: false };
+}
+export const GREEN_PATH = GAP ? crossing(GAP) : { front: 0, back: 0, through: false };
+/** The way's middle across the green at v (0 the front, -d the back) */
+export const pathX = (v: number) => (GAP ? GREEN_PATH.front + ((GREEN_PATH.back - GREEN_PATH.front) * -v) / GAP.d : 0);
+
+/** The green, in the gap site's frame (8 along its front, 6 deep: its v negative, into the site) */
+export const GREEN = {
+  /** Half the gate's opening (on the footpath), the railings' height, half the paved way */
+  gate: 0.75,
+  railing: 0.42,
+  path: 0.55,
+  /** The paved strip across from the way to the benches (v from, to) */
+  pad: [-3.15, -2.5] as [number, number],
+  /** The benches (their middles, facing the street) east of the way, the trees, the planters, the bin, the back
+   * wall's height */
+  benches: [[1.2, -2.95], [2.7, -2.95]] as Pt[],
+  trees: [[2.1, -4.75], [-2.75, -4.1]] as Pt[],
+  planters: [[-2.75, -0.75], [3.1, -0.75]] as Pt[],
+  bin: [3.5, -2.95] as Pt,
+  backWall: 0.5,
+} as const;
 
 const GROUND = 0.15;
 const STEP = 0.2;
@@ -223,13 +246,25 @@ function boxOf(s: Shop, x: number, v: number, along: number, out: number, h: num
     }
   return out_;
 }
-/** The green's railings either side of its gate, along its front (a little in from the site's ends) */
+/** The green's railings either side of its gate (on the footpath), along its front (a little in from the site's ends) */
 export const greenRails = (s: Shop): [Pt, Pt][] => {
   const w = s.w / 2 - 0.08;
+  const g = pathX(0);
   return [
-    [[-w, -0.06], [-GREEN.gate, -0.06]],
-    [[GREEN.gate, -0.06], [w, -0.06]],
+    [[-w, -0.06], [g - GREEN.gate, -0.06]],
+    [[g + GREEN.gate, -0.06], [w, -0.06]],
   ];
+};
+/** The back wall's runs either side of the way out (where the bend leans the shop beside it in: in from the ends) */
+export const greenBack = (s: Shop): [Pt, Pt][] => {
+  const [w, v] = [s.w / 2 - 0.3, -s.d + 0.12];
+  const g = pathX(-s.d);
+  return GREEN_PATH.through
+    ? [
+        [[-w, v], [g - GREEN.gate, v]],
+        [[g + GREEN.gate, v], [w, v]],
+      ]
+    : [[[-w, v], [w, v]]];
 };
 
 /** The solids: the things on the sidewalk (on the ground, lifted with it); the green's railings (its gate open),
@@ -242,10 +277,10 @@ export const STREET_SOLIDS: Box[] = [
     ? [
         ...greenRails(GAP).flatMap(([a, c]) => chain(GAP, a, c, GROUND + GREEN.railing)),
         ...GREEN.benches.flatMap(([x, v]) => boxOf(GAP, x, v, 1.0, 0.36, 0.42)),
-        ...boxOf(GAP, GREEN.tree[0], GREEN.tree[1], 0.3, 0.3, 2.4),
+        ...GREEN.trees.flatMap(([x, v]) => boxOf(GAP, x, v, 0.3, 0.3, 2.4)),
         ...GREEN.planters.flatMap(([x, v]) => boxOf(GAP, x, v, 1.1, 0.6, 0.35)),
         ...boxOf(GAP, GREEN.bin[0], GREEN.bin[1], 0.26, 0.26, 0.45),
-        ...chain(GAP, [-GAP.w / 2 + 0.3, -GAP.d + 0.12], [GAP.w / 2 - 0.3, -GAP.d + 0.12], GROUND + GREEN.backWall),
+        ...greenBack(GAP).flatMap(([a, c]) => chain(GAP, a, c, GROUND + GREEN.backWall)),
       ]
     : []),
 ];

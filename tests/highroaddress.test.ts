@@ -5,12 +5,12 @@
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AWNING, CLEAR, FRONT, GAP, GREEN, KERB, LATE, SHOP_DRESS, STREET, STREET_SOLIDS, TRADE_OF, at, greenRails, local } from '../src/scripts/city3d/highroaddress';
+import { AWNING, CLEAR, FRONT, GAP, GREEN, GREEN_PATH, KERB, LATE, SHOP_DRESS, STREET, STREET_SOLIDS, TRADE_OF, at, greenBack, greenRails, local, pathX } from '../src/scripts/city3d/highroaddress';
 import { SHOPS, SHOP_SOLIDS, doorOf, shopFoot } from '../src/scripts/city3d/highroad';
 import { ENDS_LAMPS } from '../src/scripts/city3d/endswood';
 import { ENDS_SPAWNS } from '../src/scripts/city3d/endsplaces';
-import { SOUTH_CROSSINGS, type Pt } from '../src/scripts/city3d/south';
-import { inside } from '../src/scripts/city3d/streetfaces';
+import { FOOTPATHS, SOUTH_CROSSINGS, type Pt } from '../src/scripts/city3d/south';
+import { distTo, inside } from '../src/scripts/city3d/streetfaces';
 
 const SHOP_OF = new Map(SHOPS.map((s) => [s.id, s]));
 const R = 0.18;
@@ -64,6 +64,7 @@ test('the things out on the sidewalk: on it, a way past each, clear of the lamps
     const r = Math.hypot(t.size[0], t.size[1]) / 2;
     for (const l of lamps) assert.ok(Math.hypot(l[0] - mid[0], l[1] - mid[1]) > CLEAR.lamp + r - 1e-9, `${t.kind} by ${t.shop} at a lamp`);
     for (const p of prompts) assert.ok(Math.hypot(p[0] - mid[0], p[1] - mid[1]) > CLEAR.door, `${t.kind} by ${t.shop} at a door`);
+    for (const f of FOOTPATHS) assert.ok(distTo(f.pts, mid) > 0.6 + r, `${t.kind} by ${t.shop} on the footpath ${f.id}`);
     for (const c of SOUTH_CROSSINGS) assert.ok(Math.hypot(c.at[0] - mid[0], c.at[1] - mid[1]) > CLEAR.crossing, `${t.kind} by ${t.shop} at a crossing`);
     for (const o of STREET) if (o !== t) {
       const q = at(SHOP_OF.get(o.shop)!, o.x, o.v);
@@ -82,16 +83,22 @@ test('the pocket green: inside its site, its railings solid but its gate open, t
   const foot = shopFoot(s);
   const pull = (p: Pt): Pt => [p[0] - s.face[0] * 0.01, p[1] - s.face[1] * 0.01];
   for (const [a, c] of greenRails(s)) for (const p of [a, c]) assert.ok(inside(foot, pull(at(s, p[0], p[1]))), 'a railing out of its site');
-  for (const [x, v] of [...GREEN.benches, GREEN.tree, ...GREEN.planters, GREEN.bin]) assert.ok(inside(foot, at(s, x, v)), `${x},${v} out of the site`);
+  for (const [a, c] of greenBack(s)) for (const p of [a, c]) assert.ok(inside(foot, pull(at(s, p[0], p[1]))), 'the back wall out of its site');
+  for (const [x, v] of [...GREEN.benches, ...GREEN.trees, ...GREEN.planters, GREEN.bin]) assert.ok(inside(foot, at(s, x, v)), `${x},${v} out of the site`);
   // (from the sidewalk in through the gate to the paved strip, then along it to each bench's front)
   const padV = (GREEN.pad[0] + GREEN.pad[1]) / 2 + 0.05;
-  for (const p of along(at(s, 0, 0.6), at(s, 0, GREEN.pad[1] + 0.05))) assert.ok(!hits(p), `the gate shut at ${local(s, p)}`);
+  // (the footpath from the close behind, which the hoarding shut, walked through it end to end)
+  assert.ok(GREEN_PATH.through, 'the footpath through the gap site found');
+  const fp = FOOTPATHS.find((f) => f.id === 'south-c5-path')!;
+  for (const p of along(fp.pts[0], fp.pts[fp.pts.length - 1])) assert.ok(!hits(p), `the footpath shut at ${local(s, p)}`);
+  const mid = pathX((GREEN.pad[0] + GREEN.pad[1]) / 2);
+  for (const p of along(at(s, pathX(0), 0.6), at(s, mid, GREEN.pad[1] + 0.05))) assert.ok(!hits(p), `the gate shut at ${local(s, p)}`);
   for (const [bx, bv] of GREEN.benches) {
-    for (const p of along(at(s, 0, GREEN.pad[1] + 0.05), at(s, bx, GREEN.pad[1] + 0.05))) assert.ok(!hits(p, 0.12), `the way to a bench blocked at ${local(s, p)}`);
+    for (const p of along(at(s, mid, GREEN.pad[1] + 0.05), at(s, bx, GREEN.pad[1] + 0.05))) assert.ok(!hits(p, 0.12), `the way to a bench blocked at ${local(s, p)}`);
     assert.ok(bv < padV + 0.5 && bv > GREEN.pad[0] - 0.5, 'a bench off its paved strip');
   }
   // (and the railings stop you elsewhere along the front)
-  for (const x of [-2.5, -1.5, 1.5, 2.5]) assert.ok(hits(at(s, x, -0.06), 0.05), `no railing at ${x}`);
+  for (const x of [-3, -2.2, 1.5, 2.5]) assert.ok(hits(at(s, x, -0.06), 0.05), `no railing at ${x}`);
   // (nothing of the green's in a shop)
   for (const o of SHOPS) if (o !== s) for (const b of STREET_SOLIDS) assert.ok(!inside(shopFoot(o), [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]) || o.kind === 'petrol' || o.kind === 'carwash', `a solid in ${o.id}`);
   // (the gap site's hoarding gone from the High Road's own solids)

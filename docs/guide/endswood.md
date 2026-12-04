@@ -221,8 +221,10 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   Lantern's hanging sign, baskets and door lamps). Out on the sidewalk `STREET` (bins, the post box, cycle stands,
   A-boards, the greengrocer's crates, the hardware's buckets, the pub's tables), each kept clear of the lamps
   (`ENDS_LAMPS`), the doors' prompts, the crossings and the footpaths' ends (`clearOf()`), drawn by `drawThing()`; the
-  gap site a pocket green (`GREEN`, `greenRails()`, drawn by `drawGreen()`: railings with the gate open, a path to two
-  benches, a tree, planters, a bin, a back wall), its hoarding gone from `SHOP_SOLIDS`. Their solids `STREET_SOLIDS`
+  gap site a pocket green (`GREEN`, `greenRails()`, `greenBack()`, drawn by `drawGreen()`: railings with the gate open
+  on the footpath from the close behind, south-c5-path, which the hoarding had shut, its way through to the back
+  wall's opening, `GREEN_PATH` / `pathX()`; a paved strip to two benches, two trees, planters, a bin), its hoarding
+  gone from `SHOP_SOLIDS`. Their solids `STREET_SOLIDS`
   (small boxes on a grid: the fronts aren't square to the world), joined by `registerHighRoad(low, scene)` on the main
   thread, with the site `village high road street` (lifted). After dark the shops not late roll their shutters down:
   `shutters()`, one mesh on the FX layer (never inked), its shader drawing each down from its box with the night

@@ -15,7 +15,7 @@ import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
 import { fruitTree } from './gardenkit3d';
-import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenRails, type ShopDress, type StreetThing } from './highroaddress';
+import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
 import { BACK_IN, HEIGHT, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
@@ -457,10 +457,12 @@ function shopfront(b: Batch, k: Kit, s: Shop, d: ShopDress, low: boolean, wall: 
     k.box(dx + SF.door / 2 - 0.13, dx + SF.door / 2 - 0.09, 0.45, 0.55, -R + 0.04, -R + 0.07, BRASS_HR);
     k.box(dx - SF.door / 2 + 0.04, dx + SF.door / 2 - 0.04, 0.03, 0.14, -R + 0.04, -R + 0.05, STEEL);
     goods(k, s, d, wins);
-    if (d.trade === 'barber') pole(k, s0 > -w + SF.pier ? s0 - 0.15 : s1 + 0.15, wt);
+    // (on the pier at the end away from the flat's door)
+    if (d.trade === 'barber') pole(k, d.flat != null && d.flat > 0 ? -w + 0.09 : w - 0.09, wt);
     if (d.trade === 'pharmacy') {
       // (the green cross out from the wall over the fascia, lit)
-      const x = w - 0.35;
+      // (at the party wall's end, clear of the window over)
+      const x = w - 0.12;
       k.box(x - 0.02, x + 0.02, HEIGHT.shop + 0.15, HEIGHT.shop + 0.45, 0.02, 0.42, METAL);
       k.box(x - 0.03, x + 0.03, HEIGHT.shop + 0.21, HEIGHT.shop + 0.39, 0.13, 0.37, CROSS);
       k.box(x - 0.03, x + 0.03, HEIGHT.shop + 0.27, HEIGHT.shop + 0.33, 0.07, 0.43, CROSS);
@@ -493,11 +495,12 @@ function awning(b: Batch, k: Kit, a: number, c: number, paint: THREE.Material, l
 function pole(k: Kit, x: number, wt: number) {
   for (let i = 0; i < 6; i++) {
     const y = wt - 0.5 + i * 0.07;
-    k.put(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8).translate(x, y + 0.035, 0.1), i % 2 ? WHITE : RED);
+    k.put(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8).translate(x, y + 0.035, 0.16), i % 2 ? WHITE : RED);
   }
-  k.box(x - 0.045, x + 0.045, wt - 0.08, wt - 0.06, 0.055, 0.145, STEEL);
-  k.box(x - 0.045, x + 0.045, wt - 0.52, wt - 0.5, 0.055, 0.145, STEEL);
-  k.box(x - 0.01, x + 0.01, wt - 0.2, wt - 0.18, 0.0, 0.07, STEEL);
+  // (its cap and foot, and its bracket back to the pilaster's face)
+  k.box(x - 0.045, x + 0.045, wt - 0.08, wt - 0.06, 0.115, 0.205, STEEL);
+  k.box(x - 0.045, x + 0.045, wt - 0.52, wt - 0.5, 0.115, 0.205, STEEL);
+  k.box(x - 0.01, x + 0.01, wt - 0.2, wt - 0.18, 0.0, 0.13, STEEL);
 }
 
 /** What's in a shop's windows, by its trade: on the riser's shelf and back into the shop */
@@ -721,11 +724,11 @@ function drawThing(b: Batch, t: StreetThing, low: boolean) {
     }
     case 'aboard': {
       // (an A-board: two leaves leaning together, dark, its chalked lines)
-      for (const k of [-1, 1]) {
-        const geo = new THREE.BoxGeometry(al, h, 0.02).rotateX(k * 0.22).translate(x, h / 2, v + k * (out / 2 - 0.05));
-        g.put(geo, DARK_WOOD);
-      }
-      if (!low) b.detail(() => [0.32, 0.25, 0.18].forEach((yy, i) => g.box(x - 0.1 + i * 0.02, x + 0.1 - i * 0.03, yy, yy + 0.02, v + out / 2 - 0.05 + 0.02, v + out / 2 - 0.04 + 0.02, CREAM)));
+      // (each leaf's foot out from the middle, its top leaning in to meet the other's)
+      const lean = 0.22;
+      const leaf = (geo: THREE.BufferGeometry, k: number) => geo.rotateX(-k * lean).translate(x, h / 2, v + k * (out / 2 - 0.05));
+      for (const k of [-1, 1]) g.put(leaf(new THREE.BoxGeometry(al, h, 0.02), k), DARK_WOOD);
+      if (!low) b.detail(() => [0.32, 0.25, 0.18].forEach((yy, i) => [-1, 1].forEach((k) => g.put(leaf(new THREE.BoxGeometry(0.2 - i * 0.04, 0.02, 0.004).translate(0, yy - h / 2, k * 0.013), k), CREAM))));
       break;
     }
     case 'crates':
@@ -769,30 +772,43 @@ function drawThing(b: Batch, t: StreetThing, low: boolean) {
   }
 }
 
-/** The pocket green on the gap site: grass inside low railings, its gate open, a path in to a paved strip with two
- * benches facing the street, a tree behind, planters at the front corners, a bin, a low wall at the back */
+/** The pocket green on the gap site: grass inside low railings, its gate open on the footpath from the close behind (its
+ * paved way through, the back wall open where it leaves), a paved strip off it with two benches facing the street,
+ * two trees, planters at the front corners, a bin */
 function drawGreen(b: Batch, s: Shop, low: boolean) {
   const g = groundKit(b, s);
   const w = s.w / 2;
   const d = s.d;
   const lift = 0.008;
   g.box(-w + 0.06, w - 0.06, 0, lift, -d + 0.22, -0.1, GRASS);
-  g.box(-GREEN.path, GREEN.path, 0, lift + 0.006, GREEN.pad[1], -0.1, PAVING);
-  g.box(-w + 0.5, w - 0.5, 0, lift + 0.006, GREEN.pad[0], GREEN.pad[1], PAVING);
+  // (the way: along the footpath's line, front to back)
+  const [f, k0] = [pathX(0), pathX(-d)];
+  const tilt = Math.atan2(k0 - f, d);
+  g.put(new THREE.BoxGeometry(GREEN.path * 2, lift + 0.006, d + 0.1).translate(0, (lift + 0.006) / 2, 0).rotateY(tilt).translate((f + k0) / 2, 0, -d / 2), PAVING);
+  const padX = pathX((GREEN.pad[0] + GREEN.pad[1]) / 2);
+  g.box(padX, w - 0.5, 0, lift + 0.006, GREEN.pad[0], GREEN.pad[1], PAVING);
   // (the railings either side of the gate: a rail top and bottom, the bars between, near only; brick piers at the gate)
   for (const [a, c] of greenRails(s)) {
     const [x0, x1] = [Math.min(a[0], c[0]), Math.max(a[0], c[0])];
     for (const y of [0.08, GREEN.railing - 0.03]) g.box(x0, x1, y, y + 0.03, -0.075, -0.045, IRON);
-    if (!low) b.detail(() => {
-      for (let x = x0 + 0.06; x < x1; x += 0.12) g.box(x - 0.012, x + 0.012, 0, GREEN.railing, -0.072, -0.048, IRON);
-    });
+    if (!low)
+      b.detail(() => {
+        for (let x = x0 + 0.06; x < x1; x += 0.12) g.box(x - 0.012, x + 0.012, 0, GREEN.railing, -0.072, -0.048, IRON);
+      });
   }
   for (const k of [-1, 1]) {
-    g.box(k * GREEN.gate - 0.06, k * GREEN.gate + 0.06, 0, GREEN.railing + 0.12, -0.12, 0, BRICK);
-    g.box(k * GREEN.gate - 0.08, k * GREEN.gate + 0.08, GREEN.railing + 0.12, GREEN.railing + 0.16, -0.14, 0.02, COPING);
+    const px = f + k * (GREEN.gate + 0.06);
+    g.box(px - 0.06, px + 0.06, 0, GREEN.railing + 0.12, -0.12, 0, BRICK);
+    g.box(px - 0.08, px + 0.08, GREEN.railing + 0.12, GREEN.railing + 0.16, -0.14, 0.02, COPING);
     // (each gate's leaf swung open, in against the railing)
-    const hx = k * (GREEN.gate - 0.08);
-    g.box(hx - 0.012, hx + 0.012, 0.06, GREEN.railing - 0.02, -0.5, -0.1, IRON);
+    const hx = f + k * (GREEN.gate - 0.02);
+    g.box(hx - 0.012, hx + 0.012, 0.06, GREEN.railing - 0.02, -0.55, -0.15, IRON);
+  }
+  // (the low wall at the back with its coping, open on the way out)
+  for (const [a, c] of greenBack(s)) {
+    const [x0, x1] = [Math.min(a[0], c[0]), Math.max(a[0], c[0])];
+    g.box(x0, x1, 0, GREEN.backWall, -d + 0.06, -d + 0.2, BRICK);
+    g.box(x0 - 0.02, x1 + 0.02, GREEN.backWall, GREEN.backWall + 0.05, -d + 0.04, -d + 0.22, COPING);
   }
   // (the benches facing the street)
   for (const [bx, bv] of GREEN.benches) {
@@ -805,19 +821,15 @@ function drawGreen(b: Batch, s: Shop, low: boolean) {
     g.box(px - 0.55, px + 0.55, 0, 0.35, pv - 0.3, pv + 0.3, BRICK);
     g.box(px - 0.5, px + 0.5, 0.35, 0.36, pv - 0.25, pv + 0.25, SOIL_BED);
     g.put(new THREE.IcosahedronGeometry(0.22, low ? 0 : 1).scale(1.4, 0.8, 0.9).translate(px, 0.48, pv), SHRUB);
-    if (!low) b.detail(() => {
-      for (let i = 0; i < 7; i++) g.put(new THREE.IcosahedronGeometry(0.045, 0).translate(px - 0.42 + i * 0.14, 0.4, pv + 0.18 * (i % 2 ? 1 : -1)), FLOWERS[i % FLOWERS.length]);
-    });
+    if (!low)
+      b.detail(() => {
+        for (let i = 0; i < 7; i++) g.put(new THREE.IcosahedronGeometry(0.045, 0).translate(px - 0.42 + i * 0.14, 0.4, pv + 0.18 * (i % 2 ? 1 : -1)), FLOWERS[i % FLOWERS.length]);
+      });
   }
-  // (the bin by the benches; the low wall at the back with its coping)
+  // (the bin by the benches; the trees)
   g.put(new THREE.CylinderGeometry(0.12, 0.11, 0.41, 10).translate(GREEN.bin[0], 0.205, GREEN.bin[1]), BIN_GREEN);
   g.put(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10).translate(GREEN.bin[0], 0.43, GREEN.bin[1]), IRON);
-  // (in from its ends: where the High Road bends, the shop beside it leans in at the back)
-  g.box(-w + 0.3, w - 0.3, 0, GREEN.backWall, -d + 0.06, -d + 0.2, BRICK);
-  g.box(-w + 0.28, w - 0.28, GREEN.backWall, GREEN.backWall + 0.05, -d + 0.04, -d + 0.22, COPING);
-  // (the tree)
-  const p = shopPoint(s, GREEN.tree[0], GREEN.tree[1]);
-  fruitTree(b, p, 0.3, low, false);
+  GREEN.trees.forEach(([tx, tv], i) => fruitTree(b, shopPoint(s, tx, tv), 0.3 + i * 0.4, low, false));
 }
 
 /** The roller shutters of the shops shut after dark (highroaddress.ts `LATE` stay open): one mesh, out of the ink

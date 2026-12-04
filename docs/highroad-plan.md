@@ -46,10 +46,12 @@ pub's tables either side of its door. Each kept clear of the lamps, the doors' p
 footpaths' ends, a way past each (`STREET`, `clearOf()`). Solid (`STREET_SOLIDS`, joined as the village's chunk
 loads).
 
-The pocket green on the gap site (the hoarding gone): grass inside low railings, the gate open, brick piers at
-it, a path in to a paved strip with two benches facing the street, a tree behind them, brick planters with a
-shrub and flowers at the front corners, a bin, a low wall at the back. Its railings, benches, tree, planters,
-bin and back wall solid, its gate open.
+The pocket green on the gap site (the hoarding gone). A footpath from the close behind (south-c5-path) runs
+across the site to the High Road, and the hoarding had shut it: the green carries it through. Grass inside low
+railings, its gate open on the footpath with brick piers at it, the paved way through to an opening in the low
+wall at the back (`GREEN_PATH`, `pathX()`), a paved strip off it with two benches facing the street, two trees,
+brick planters with a shrub and flowers at the front corners, a bin. Its railings, benches, trees, planters, bin
+and back wall solid, the gate and the way through open (tested: the footpath walked end to end).
 
 ## Phase 5: at night
 
