@@ -376,6 +376,14 @@ sets the order (rule 2).
       each), the slab given its use or its edges.
 - [ ] **J20 (R1, small): the Docks' warehouse roofs** (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
       roofs; roof lights, vents, a parapet line.
+- [x] **H6 (R1): the south yards' featureless boxes**, part 1 (2026-12-04, night 14 pass 1): the two lock-up rows by
+      the railside walk and the truck depot's office (southfield3d.ts `dress()`): a darker plinth, a gutter along the
+      back with downpipes, near, the cladding's joints and the roof sheets' ribs; the office windows on every face, a
+      canopy over its door and a unit on its roof. Cameras: `south-band`; close, `lockups` [160,8,240] to [170,1,256],
+      `office` [136,6,208] to [146.5,1.5,217.5].
+- [ ] **H6b (R1): the works' back and west walls** (the `southfield` view): the factory kit's big shed seen from the
+      truck yard is a blank wall; roller doors on the yard side, a plinth, gutters, in Southfield's own drawing (the
+      kit is shared city-wide).
 - [x] **The hunt of Endswood, Aldwyn's Green and Lot 9, part 2** (2026-11-24, night 3 pass 2: Lot 9 by day, Endswood
       and Aldwyn's Green from the air at night; J9 and J3's night side logged; the Green reads well at night). The
       on-foot shots stood inside things (`h-highroad-foot`, `h-lot9-foot`): retaken with the next hunt here, on the
