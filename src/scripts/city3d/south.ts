@@ -561,6 +561,25 @@ const WEB = web(SOUTH_STREETS);
 export const NODED: Record<string, Pt[]> = WEB.noded;
 /** Where streets meet: two or more of them at a node (the avenues by their street plan ids) */
 export const SOUTH_CROSSINGS: SouthCrossing[] = WEB.crossings;
+/** A street with a painted centre line: a main road or a link (not the Circus, a ring) */
+export const lined = (s: SouthStreet): boolean => !s.loop && (s.kind === 'main' || s.kind === 'link');
+/**
+ * Where a lined street's centre line breaks (docs/endswood-repair-plan.md finding 17): only where it meets another
+ * lined road, the Circus or an avenue (an id that's none of the south's own), and at its own ends. A side street or
+ * a close joining it breaks nothing: the line runs through.
+ */
+export function lineBreaks(id: string): Pt[] {
+  const own = SOUTH_STREETS.find((s) => s.id === id);
+  if (!own) return [];
+  const ends = [own.pts[0], own.pts[own.pts.length - 1]];
+  const major = (o: string) => {
+    const st = SOUTH_STREETS.find((s) => s.id === o);
+    return !st || st.loop || lined(st);
+  };
+  return SOUTH_CROSSINGS.filter(
+    (c) => c.streets.includes(id) && (c.streets.some((o) => o !== id && major(o)) || ends.some((e) => Math.hypot(e[0] - c.at[0], e[1] - c.at[1]) < 1.5))
+  ).map((c) => c.at);
+}
 /** The slivers' outlines (the greens between a crescent and its street) */
 export const SOUTH_GREENS: Pt[][] = WEB.greens;
 /** The blocks between the streets, each with the zone it's mostly in */

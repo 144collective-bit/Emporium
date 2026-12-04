@@ -15,7 +15,7 @@ import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
 import { offsetLine } from './streetplan';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
-import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, type Pt } from './south';
+import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, lined, lineBreaks, type Pt } from './south';
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { inside, lengthOf, sliceLine } from './streetfaces';
@@ -240,10 +240,11 @@ function mouthOf(at: Pt, streets: string[]): THREE.BufferGeometry | null {
 
 /** The streets: asphalt along each, a dashed centre line down the main roads and links, the turning circles */
 function registerStreets(low: boolean) {
-  const crossings = SOUTH_CROSSINGS.map((c) => c.at);
-  const nearCrossing = (x: number, z: number, r: number) => crossings.some((c) => Math.hypot(c[0] - x, c[1] - z) < r);
   for (const s of SOUTH_STREETS) {
-    const lined = !s.loop && (s.kind === 'main' || s.kind === 'link');
+    const line = lined(s);
+    // (the line runs through where a side street joins: it breaks only at another lined road and its own ends)
+    const breaks = line ? lineBreaks(s.id) : [];
+    const nearCrossing = (x: number, z: number, r: number) => breaks.some((c) => Math.hypot(c[0] - x, c[1] - z) < r);
     const y = s.loop ? RING_Y : Y;
     pieces(s.pts, s.half + 0.5).forEach((pc, k) =>
       site(`south street ${s.id} ${k}`, pc.rect, (into) => {
@@ -259,7 +260,7 @@ function registerStreets(low: boolean) {
               if (g) b.add(g, VERGE_GRASS);
             }
         }
-        if (lined) {
+        if (line) {
           const ds: THREE.Matrix4[] = [];
           dashes(ds, pc.pts, 0, 1.6, 1.2, 0.09, () => LINE_Y, (x, z) => nearCrossing(x, z, s.half + 4));
           b.instances(unit, LINE, ds);

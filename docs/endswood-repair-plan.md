@@ -163,8 +163,9 @@ written: Phase 0 looks through them and adds what they show to this table before
     cut-through from the joined street to Alder Crescent. The block south of Fennel Way reads as council land now
     (grass, not paving).
   - **4**: junction mouths filleted (`mouthOf()`), turning circles in short faces on level beds, pavements laid
-    beside their lots (not over them), grass verges where a street has open land beside it. Not done: the centre
-    lines still stop at every crossing (finding 17).
+    beside their lots (not over them), grass verges where a street has open land beside it. The centre lines (finding 17,
+    2026-12-04): they break only where a lined road meets another lined road, the Circus or an avenue, and at its
+    own ends (south.ts `lineBreaks()`); a side street or a close joining breaks nothing.
   - **5**: verges on every open stretch; hedges along Southfold Lane's open stretch as Field Lane's and Church
     Road's; the brook's banks beside its water and cut at the bridge's deck. The lanes keep their width, lamps and
     centre lines (no `kind: 'lane'`: it would have moved the traffic's lanes).

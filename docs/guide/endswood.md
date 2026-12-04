@@ -53,7 +53,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   the tall band's ref `endswood`, paved as the Docks'; the village's, the rows' and the bungalows' ref `south`,
   grassed; areas.ts reads both as Endswood's), and Lot Lane joins Lot 9's `lot9-w` crossing.
 - **Drawn** by `south3d.ts` (`LAZY_DISTRICTS` id `south`, `SOUTH_DRAWN`), all sites: the asphalt along each street
-  (roads3d.ts's `ribbon()`, the Circus a hair over its spokes), a dashed centre line down the main roads and links,
+  (roads3d.ts's `ribbon()`, the Circus a hair over its spokes), a dashed centre line down the main roads and links
+  (broken only where one meets another lined road, the Circus or an avenue, and at its own ends: south.ts
+  `lineBreaks()`; it runs through a side street's join),
   the turning circles, the Circus's planted island, the footpaths (paved, over the blocks) and their bollards, the
   brook between its banks and the bridge's parapets, the hedges, the rec ground's and the churchyard's grass, the
   compound's paved plot and the compound itself (`registerHome()`, home3d.ts), and Lot 9's tunnel under the ring road
