@@ -665,5 +665,14 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
      the studio, dances in the club, sits in a lounge and stands up there and in the theatre on their own floors. Shots: `docs/emporium-shots/phase-14-top.webp`.*
 15. **The review:** the full shot set, phones, `?fps` and `?bench` on the phone tier, the guide brought up to date
     (a guide file of its own, `docs/guide/emporium.md`, listed in CLAUDE.md's index).
+   - *Done (2026-12-04), live as it passed (the owner's call). The guide's own file `docs/guide/emporium.md` (the
+     Emporium's text moved there word for word from `landmarks.md`, a section a phase, the rules for the whole
+     complex and a floor-by-floor table checked against the code), in CLAUDE.md's index. The shots: a sheet a phase,
+     and `docs/emporium-shots/phase-15-phone.webp`, every floor of the run on an emulated phone at the low tier. On
+     the phone tier the floors draw 227-371 calls and 0.72-1.16M triangles (the VR rooms and the theatre the
+     heaviest), inside the city's own range on the same phone (`?bench`: the street 369 / 1.00M, the route's peak
+     379 / 1.18M). Two bugs found at the go-live and fixed: he sank a floor sat in the theatre or a lounge, and Sit
+     did nothing during an emote. Left as it is: walking up to a lounge armchair from the glass side the chair's
+     back fills the view till he sits. The figures and notes: `docs/guide/emporium.md`'s "The review".*
 
 Each phase is built only with the owner's sign-off. The order of phases 6 to 14 is the owner's to change.

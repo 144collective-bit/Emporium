@@ -264,3 +264,18 @@ closes), its rules photo.ts (DOM-free: `POSES` and the moment in each to shoot, 
 page, `photoLayout()`, `cropFor()`, `comicPixels()` stepped colours and halftone in the darks, `starPoints()`);
 index.ts takes the frame straight after it's drawn (`snapWant`). Drawn by skyfloors3d.ts into the inside's batch, the
 club's tiles instanced.
+
+## The review (Phase 15)
+
+Done 2026-12-04, at the end of the run of Phases 10-15. **The shots**: a sheet a phase in `docs/emporium-shots/`
+(`phase-1.webp` to `phase-14-top.webp`), and the review's own `phase-15-phone.webp`: every floor built in the run on
+an emulated phone (390 x 664, the low tier), each at its prompt. **On the phone tier** (`?fps` on each floor, the
+low tier, no shadows): 227-371 draw calls and 0.72-1.16M triangles, the VR rooms (east T13, 371 / 1.16M) and the
+theatre (east T5, 363 / 1.08M) the heaviest, the top floors the lightest (the booth 227 / 0.72M); inside what the
+city draws elsewhere on the same phone (`?bench`: downtown's street 369 / 1.00M, the camera route's peak
+379 / 1.18M). Headless frame rates are software-drawn and say nothing; a real phone's `?bench` (its Copy results)
+is the measure. **Found and fixed at the go-live**: sat over a seat that's a solid (the theatre, the lounges) he sank
+a floor and stood up on it (`walk-mode.md`: his feet kept on the floor he sat on); F while an emote played did
+nothing, so Sit after the club's dance didn't sit him (F cuts it short now). **Left as it is**: walking up to a
+lounge armchair from the glass side, the view is pinned between him and the glass and the chair's back fills it
+till he sits (the chairs face out at the view; sat, the camera comes round to his front).
