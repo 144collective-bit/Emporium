@@ -205,6 +205,11 @@ export function runBoxes([a, b]: [Pt, Pt], h = FENCE_H, t = FENCE_T): Box[] {
 
 /** Each gate's guardhouse, inside the fence past one end of its opening (x0, z0, x1, z1), and its height */
 export const GUARDHOUSE_H = 3.1;
+/** The checkpoint's canopy over the way in, outside each gate (the second polish, 2026-12-04): a flat roof on four
+ * posts, from `out[0]` to `out[1]` out from the gate's line and `side` past the opening each side, its underside at `h`
+ * (over the piers), its posts `post` square at `postA` past the opening */
+export const CANOPY = { out: [1.8, 7.2] as [number, number], side: 1.5, h: 5.2, top: 5.5, post: 0.3, postA: 1.1 };
+export const canopyPostsOf = (g: Gate): Pt[] => [-1, 1].flatMap((s) => [CANOPY.out[0] + 0.6, CANOPY.out[1] - 0.6].map((d) => gatePt(g, s * (g.half + CANOPY.postA), d)));
 export const guardhouseOf = (g: Gate): Rect => gateRect(g, g.half + 1.2, -5.5, g.half + 5.2, -1.5);
 /** Each gate's barrier arm (down, outside its shut gate), from its post past the opening's other end */
 export const BARRIER_Y = 1.0;
@@ -318,6 +323,7 @@ export const AIRBASE_SOLIDS: Box[] = [
   ...GATES.flatMap((g) => runBoxes([gatePt(g, -g.half, 0), gatePt(g, g.half, 0)])),
   ...GATES.flatMap((g) => piersOf(g).map(([x, z]): Box => [x - PIER / 2, z - PIER / 2, x + PIER / 2, z + PIER / 2, PIER_H])),
   ...GATES.map((g): Box => [...guardhouseOf(g), GUARDHOUSE_H]),
+  ...GATES.flatMap((g) => canopyPostsOf(g).map(([x, z]): Box => [x - CANOPY.post / 2, z - CANOPY.post / 2, x + CANOPY.post / 2, z + CANOPY.post / 2, CANOPY.h])),
   ...GATES.map((g): Box => {
     const [p] = barrierOf(g);
     return [p[0] - 0.2, p[1] - 0.2, p[0] + 0.2, p[1] + 0.2, BARRIER_Y + 0.2];
@@ -377,7 +383,8 @@ const LAMP_Y = 0.02;
 export const AIRBASE_LAMPS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
   for (let x = FENCE[0][0] + FENCE_LAMP_GAP / 2; x < FENCE[SOUTH_RUNS][0] - 20; x += FENCE_LAMP_GAP) out.push([x, southFenceZ(x) - 2.5, -Math.PI / 2, LAMP_Y]);
-  for (const g of GATES) out.push([...gatePt(g, -g.half - 2.2, 3), g.ry, LAMP_Y]);
+  // (out past the checkpoint's canopy)
+  for (const g of GATES) out.push([...gatePt(g, -g.half - 2.2, CANOPY.out[1] + 2.4), g.ry, LAMP_Y]);
   for (const x of [VISITORS[0] + 8, (VISITORS[0] + VISITORS[2]) / 2, VISITORS[2] - 8]) out.push([x, VISITORS[3] - 2, Math.PI / 2, LAMP_Y]);
   return out;
 })();
@@ -541,10 +548,26 @@ export const APRON_MASTS: Pt[] = [
 export const MAST_H = 10.5;
 /** Their pools of light on the apron (x, z, size: world.ts `addPool()`, at the boot, as the airport's) */
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
+/** The pool of light under each gate's canopy (as the apron's) */
+export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);
+/** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
+export const JEEP_H = 1.7;
+export const PARKED_JEEPS: Rect[] = [0, 1].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
+/** The camp's planted trees (x, z, size; broadleaf, added to the city's trees at the boot): along the avenue's
+ * straight clear of its lamps and the HQ, down the parade ground's and the HQ's west side, between the barracks rows
+ * at the gaps between their blocks (clear of the rows' loops), and either end of the mess hall's terrace */
+export const BASE_TREES: [number, number, number][] = [
+  ...[-92, -118, -132].map((x): [number, number, number] => [x, AVENUE_Z - AVENUE_HALF - 2.4, 0.9]),
+  ...[-118, -132].map((x): [number, number, number] => [x, AVENUE_Z + AVENUE_HALF + 2.4, 0.9]),
+  ...[PARADE[3] - 6, (PARADE[1] + PARADE[3]) / 2, PARADE[1] + 6, HQ[3] - 6, HQ[1] + 6].map((z): [number, number, number] => [PARADE[0] - 3.5, z, 0.85]),
+  ...[1, 2].flatMap((r) => [0, 2].map((c): [number, number, number] => [(BARRACKS[c][2] + BARRACKS[c + 1][0]) / 2, (BARRACKS[(r - 1) * 4][1] + BARRACKS[r * 4][3]) / 2, 0.8])),
+  ...[SERVICES[0].rect[0] + 4, SERVICES[0].rect[2] - 4].map((x): [number, number, number] => [x, SERVICES[0].rect[3] + 3.5, 0.8]),
+];
 /** The base's buildings' solids (in `SOLIDS`) */
 export const BASE_SOLIDS: Box[] = [
   ...APRON_MASTS.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, MAST_H]),
   [...HQ, HQ_H],
+  ...PARKED_JEEPS.map((r): Box => [...r, JEEP_H]),
   ...BARRACKS.map((r): Box => [...r, BARRACKS_H]),
   ...SERVICES.map(({ rect, h }): Box => [...rect, h]),
   [...MOTOR_SHED, MOTOR_SHED_H],

@@ -12,7 +12,7 @@
 import type { Idle } from './landmarks';
 import { WALK_PACE, type Moment, type ParkPerson } from './parklife';
 import { loopAt, loopLen } from './civic';
-import { BARRACKS, HQ, MOTOR_POOL, PARADE, SERVICES, southFenceZ } from './airbase';
+import { BARRACKS, HQ, MOTOR_POOL, MOTOR_SHED, PARADE, SERVICES, southFenceZ } from './airbase';
 import type { Rect } from './tiles';
 
 /** The base's ground (open land: the people stand on it) */
@@ -38,6 +38,15 @@ export const BASE_IDLE: Idle[] = [
     const r = SERVICES[0].rect;
     return { x: (r[0] + r[2]) / 2 + 2.5, z: r[3] + 2 + k * 1.1, ry: Math.PI, y: BASE_Y, act: 'queue' };
   }),
+  // (the second polish: a pair at one of the mess hall's tables, one reading the HQ's noticeboard, a pair by the
+  // benches along the parade ground's west side, a pair by the motor pool's drums)
+  { x: SERVICES[0].rect[0] + 12 - 1.5, z: SERVICES[0].rect[3] + 3.2, ry: Math.PI / 2, y: BASE_Y, act: 'chat' },
+  { x: SERVICES[0].rect[0] + 12 + 1.5, z: SERVICES[0].rect[3] + 3.2, ry: -Math.PI / 2, y: BASE_Y, act: 'chat' },
+  { x: (HQ[0] + HQ[2]) / 2 - 3, z: HQ[1] - 3.6, ry: 0, y: BASE_Y, act: 'look' },
+  { x: PARADE[0] - 1.2, z: (PARADE[1] + PARADE[3]) / 2 - 0.6, ry: 0, y: BASE_Y, act: 'chat' },
+  { x: PARADE[0] - 1.2, z: (PARADE[1] + PARADE[3]) / 2 + 0.6, ry: Math.PI, y: BASE_Y, act: 'chat' },
+  { x: MOTOR_SHED[2] + 1.2, z: MOTOR_SHED[3] + 3.6, ry: Math.PI / 2, y: BASE_Y, act: 'chat' },
+  { x: MOTOR_SHED[2] + 2.6, z: MOTOR_SHED[3] + 3.6, ry: -Math.PI / 2, y: BASE_Y, act: 'chat' },
   // (round the motor pool's trucks)
   ...[0, 2, 4].map((k): Idle => ({ x: MOTOR_POOL[0] + 10 + k * 11 + 2.4, z: MOTOR_POOL[1] + 31, ry: -Math.PI / 2, y: BASE_Y, act: 'look' })),
 ];

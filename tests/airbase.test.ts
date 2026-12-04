@@ -305,6 +305,35 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
     assert.ok(inRect(A.AIRBASE_LAND, x, z, 0), 'a road lamp off the base\'s land');
     assert.ok(A.airbaseKeep(x, z, 0), 'a tree could stand on a road lamp');
   }
+  // The camp's planted trees (the second polish): inside the wall, well clear of everything solid, off the roads,
+  // the paved lots, the lamps and each other
+  assert.ok(A.BASE_TREES.length >= 12);
+  const lamps = [...A.AIRBASE_LAMPS, ...A.AVENUE_LAMPS, ...A.ROAD_LAMPS];
+  A.BASE_TREES.forEach(([x, z], i) => {
+    assert.ok(A.inAirbase(x, z) && fenceDist([x, z]) > 6, `a tree at the wall: ${x}, ${z}`);
+    for (const b of [...A.AIRBASE_SOLIDS, ...A.BASE_SOLIDS]) assert.ok(!inRect([b[0], b[1], b[2], b[3]], x, z, 2), `a tree in something solid at ${x}, ${z}`);
+    for (const r of [A.PARADE, A.MOTOR_POOL]) assert.ok(!inRect(r, x, z, 1), `a tree on a paved lot at ${x}, ${z}`);
+    assert.ok(Math.abs(z - A.AVENUE[0][1]) > A.AVENUE_HALF + 1.5 || x < A.AVENUE[1][0], `a tree on the avenue at ${x}`);
+    assert.ok(Math.abs(x - A.WALL_ROAD[0][0]) > A.ROAD_HALF + 1.5 || z > A.WALL_ROAD[0][1], `a tree on the wall road at ${x}`);
+    for (const [lx, lz] of lamps) assert.ok(Math.hypot(x - lx, z - lz) > 4, `a tree on a lamp at ${x}, ${z}`);
+    A.BASE_TREES.forEach(([x2, z2], j) => assert.ok(i === j || Math.hypot(x - x2, z - z2) > 6, `two trees together at ${x}, ${z}`));
+  });
+  // The checkpoint's canopy: over the piers, under the Emporium's old roof, its posts outside the gate, clear of the
+  // way in, solid; the gate's lamp out past it; the jeeps behind the HQ, off the avenue, solid
+  assert.ok(A.CANOPY.h > A.PIER_H && A.CANOPY.top < 12.5);
+  for (const g of A.GATES) {
+    const posts = A.canopyPostsOf(g);
+    assert.equal(posts.length, 4);
+    for (const [x, z] of posts) {
+      assert.ok(!A.inAirbase(x, z), 'a canopy post inside the wall');
+      assert.ok(Math.abs(z - g.z) > g.half + 0.5 || Math.abs(x - g.x) > g.half + 0.5, 'a canopy post in the way in');
+      assert.ok(A.AIRBASE_SOLIDS.some((b) => inRect([b[0], b[1], b[2], b[3]], x, z, 0)), 'a canopy post that isn\'t solid');
+    }
+  }
+  for (const j of A.PARKED_JEEPS) {
+    assert.ok(j[3] < A.HQ[1] - 1 && j[1] > A.AVENUE[0][1] + A.AVENUE_HALF + 0.3, 'a parked jeep on the avenue or in the HQ');
+    assert.ok(A.BASE_SOLIDS.some((b) => b[0] === j[0] && b[1] === j[1] && b[4] === A.JEEP_H));
+  }
   // East of the east side: 0 at the wall, growing out, none inside or past its ends
   assert.equal(A.eastOfFence(A.eastFenceX(-500) + 12, -500), 12);
   assert.equal(A.eastOfFence(A.eastFenceX(-500) - 30, -500), -1);

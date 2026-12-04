@@ -27,7 +27,7 @@ import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, searchRest } from './airbasedress';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
@@ -205,6 +205,19 @@ function gate(into: Batch, g: Gate, low: boolean) {
         }
       block(b, [h + 0.4, -6.3, h + 6, -0.7], 0.004, 0.03, PAVE);
     });
+  // The checkpoint's canopy over the way in (the second polish): a flat roof on four posts, a darker fascia round it;
+  // near only the strip lights under it (lit: they're the gate's glow at night)
+  {
+    const [d0, d1] = CANOPY.out;
+    const w = h + CANOPY.side;
+    block(b, [-w, d0, w, d1], CANOPY.h, CANOPY.top, CONCRETE);
+    block(b, [-w - 0.12, d0 - 0.12, w + 0.12, d1 + 0.12], CANOPY.top - 0.12, CANOPY.top + 0.1, ROOF);
+    for (const s of [-1, 1])
+      for (const d of [d0 + 0.6, d1 - 0.6]) block(b, [s * (h + CANOPY.postA) - CANOPY.post / 2, d - CANOPY.post / 2, s * (h + CANOPY.postA) + CANOPY.post / 2, d + CANOPY.post / 2], 0, CANOPY.h, STEEL_DARK);
+    if (!low) b.detail(() => {
+      for (const d of [d0 + 1.4, d1 - 1.4]) block(b, [-h + 0.8, d - 0.12, h - 0.8, d + 0.12], CANOPY.h - 0.06, CANOPY.h - 0.005, WALL_LAMP);
+    });
+  }
   // The wall's piers either side (Phase 6): square, a little taller than the wall, a cap on each
   for (const x of [-h - PIER / 2, h + PIER / 2]) {
     block(b, [x - PIER / 2, -PIER / 2, x + PIER / 2, PIER / 2], 0, PIER_H - 0.18, PANEL);
@@ -398,6 +411,16 @@ function nameWall(b: Batch) {
   const f: Rect = MAIN_GATE.ry ? [s[2] + 0.02, s[1] + 0.2, s[2] + 0.9, s[3] - 0.2] : [s[0] + 0.2, s[3] + 0.02, s[2] - 0.2, s[3] + 0.9];
   block(b, f, 0, 0.3, BRICK);
   block(b, [f[0] + 0.1, f[1] + 0.1, f[2] - 0.1, f[3] - 0.1], 0.3, 0.48, HEDGE);
+  // (two flags on their poles behind it, flying along the wall: the city's colours, as the parade ground's)
+  NAME_FLAGS.forEach(([a, d], i) => {
+    const [x, z] = gatePt(MAIN_GATE, a, d);
+    cyl(b, 0.07, NAME_FLAG_H, x, 0, z, STEEL, 8);
+    const [p, q] = [gatePt(MAIN_GATE, a + 0.08, d), gatePt(MAIN_GATE, a + 2.4, d)];
+    const r: Rect = [Math.min(p[0], q[0]) - 0.01, Math.min(p[1], q[1]) - 0.01, Math.max(p[0], q[0]) + 0.01, Math.max(p[1], q[1]) + 0.01];
+    const [top, bottom] = i ? [FLAG_C, FLAG_M] : [FLAG_M, FLAG_C];
+    block(b, r, NAME_FLAG_H - 0.75, NAME_FLAG_H - 0.15, top);
+    block(b, [r[0] - 0.002, r[1] - 0.002, r[2] + 0.002, r[3] + 0.002], NAME_FLAG_H - 1.35, NAME_FLAG_H - 0.75, bottom);
+  });
 }
 
 /* ---------- The base itself (Phase 3) ---------- */
@@ -413,6 +436,14 @@ const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
 const DARK = toon('#191a28');
 const HEDGE = toon(PLANT.hedge);
+/** The name wall's flagpoles' height: shorter than the parade ground's, under the visitors' centre's rail (nothing at
+ * the gate stands over it) */
+const NAME_FLAG_H = 6.5;
+/** The name wall's two flagpoles, in the main gate's frame (along its line, out from it): behind the wall */
+const NAME_FLAGS: Pt[] = [
+  [MAIN_GATE.half + 4, 3.5],
+  [MAIN_GATE.half + 8.5, 3.5],
+];
 /** The patrol's track: worn grass, not bare earth (it read too red against the lawn) */
 const TRACK = toon(COVER.worn);
 
@@ -429,7 +460,18 @@ function building(b: Batch, r: Rect, h: number, storeys: number, wall: THREE.Mat
   block(b, [r[0] - 0.15, r[1] - 0.15, r[2] + 0.15, r[3] + 0.15], h - 0.3, h, TRIM);
   bands(b, r, storeys, (h - 0.3) / storeys);
   block(b, [doorX - 0.9, r[3], doorX + 0.9, r[3] + 0.05], 0, 2.3, DOOR);
-  if (!low) b.detail(() => block(b, [doorX - 1.6, r[3], doorX + 1.6, r[3] + 1.2], 2.5, 2.7, TRIM));
+  if (!low)
+    b.detail(() => {
+      block(b, [doorX - 1.6, r[3], doorX + 1.6, r[3] + 1.2], 2.5, 2.7, TRIM);
+      // (the second polish: a darker course round its foot, a step at the door, a window band a storey on its two
+      // end walls, a drainpipe at each end of the front, and two units on the roof)
+      block(b, [r[0] - 0.03, r[1] - 0.03, r[2] + 0.03, r[3] + 0.03], 0, 0.35, TRIM);
+      block(b, [doorX - 1.3, r[3] + 0.06, doorX + 1.3, r[3] + 0.9], 0, 0.1, CONCRETE);
+      const sh = (h - 0.3) / storeys;
+      for (let k = 0; k < storeys; k++) for (const x of [r[0] - 0.03, r[2]]) block(b, [x, r[1] + 1.5, x + 0.03, r[3] - 1.5], k * sh + sh * 0.38, k * sh + sh * 0.78, GLASS);
+      for (const x of [r[0] + 0.4, r[2] - 0.52]) block(b, [x, r[3] + 0.035, x + 0.12, r[3] + 0.15], 0.35, h - 0.3, TRIM);
+      for (const x of [r[0] + 4, r[2] - 6.2]) block(b, [x, (r[1] + r[3]) / 2 - 0.9, x + 2.2, (r[1] + r[3]) / 2 + 0.9], h, h + 0.7, STEEL);
+    });
 }
 
 /** The parade ground: paved, its edge kerbed; the three flags on their poles; the monument by the HQ */
@@ -454,6 +496,8 @@ function parade(b: Batch, low: boolean) {
       for (const [a, c] of [[[x0, z0], [x1, z0]], [[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]] as [Pt, Pt][]) strip(b, a, c, 0.06, y, LINE);
       strip(b, [x0 + 6, z0 + 5], [x1 - 6, z0 + 5], 0.1, y, YELLOW);
       for (let z = z0 + 11; z < z1 - 4; z += 5) for (let x = x0 + 8; x <= x1 - 8; x += 5.5) strip(b, [x - 0.5, z], [x + 0.5, z], 0.05, y, LINE);
+      // (two benches along its west side, between the trees, facing the square)
+      for (const z of [r[1] + 12.5, r[3] - 12.5]) bench(b, r[0] - 1.4, z, false);
     });
   FLAGPOLES.forEach(([x, z], i) => {
     cyl(b, 0.07, FLAG_H, x, 0, z, STEEL, 8);
@@ -479,12 +523,51 @@ function hq(b: Batch, low: boolean) {
   for (const [x0, x1] of [[r[0] + 1, cx - 6], [cx + 6, r[2] - 1]]) block(b, [x0, r[3] + 0.5, x1, r[3] + 1.3], 0, 0.7, HEDGE);
   block(b, [cx - 0.9, r[1] - 0.05, cx + 0.9, r[1]], 0, 2.3, DOOR);
   block(b, [cx - 1.2, AVENUE[0][1] + AVENUE_HALF - 0.1, cx + 1.2, r[1] - 0.2], 0.004, 0.02, PAVE);
+  // (the second polish: the two jeeps parked behind it on their pad, every tier (they're solid); near only the
+  // portico's steps, the stair head and mast on the roof, a bin either side of the door and a blank noticeboard by
+  // the back path)
+  const [j0, j1] = [PARKED_JEEPS[0], PARKED_JEEPS[PARKED_JEEPS.length - 1]];
+  block(b, [j0[0] - 1, j0[1] - 0.4, j1[2] + 1, j0[3] + 0.4], 0.004, 0.018, CONCRETE_DARK);
+  for (const j of PARKED_JEEPS) {
+    block(b, [j[0], j[1], j[2], j[3]], 0.4, 1.05, OLIVE);
+    block(b, [j[0] + 1.3, j[1] + 0.05, j[2] - 0.1, j[3] - 0.05], 1.05, JEEP_H, OLIVE);
+    block(b, [j[0] + 1.27, j[1] + 0.15, j[0] + 1.3, j[3] - 0.15], 1.12, JEEP_H - 0.12, GLASS);
+    if (!low) for (const [wx, wz] of [[j[0] + 0.7, j[1]], [j[2] - 0.7, j[1]], [j[0] + 0.7, j[3] + 0.17], [j[2] - 0.7, j[3] + 0.17]] as Pt[]) b.add(new THREE.CylinderGeometry(0.4, 0.4, 0.17, 10).rotateX(Math.PI / 2).translate(wx, 0.4, wz - 0.085), DARK);
+  }
+  if (!low)
+    b.detail(() => {
+      block(b, [cx - 5, r[3] + 3, cx + 5, r[3] + 3.6], 0, 0.12, CONCRETE);
+      block(b, [cx - 3, r[1] + 3, cx + 3, r[1] + 8], HQ_H, HQ_H + 2, HQ_WALL);
+      block(b, [cx - 3.15, r[1] + 2.85, cx + 3.15, r[1] + 8.15], HQ_H + 2, HQ_H + 2.2, TRIM);
+      cyl(b, 0.05, 2.4, cx + 12, HQ_H, r[1] + 5, STEEL, 6);
+      for (const x of [cx - 5.8, cx + 5.8]) cyl(b, 0.25, 0.8, x, 0, r[3] + 3.4, STEEL_DARK, 10);
+      const [nx, nz] = [cx - 3, r[1] - 2.6];
+      for (const x of [nx - 0.9, nx + 0.9]) block(b, [x - 0.05, nz - 0.05, x + 0.05, nz + 0.05], 0, 2, STEEL_DARK);
+      block(b, [nx - 0.9, nz - 0.04, nx + 0.9, nz + 0.04], 0.9, 1.9, DARK);
+      block(b, [nx - 0.75, nz - 0.05, nx + 0.75, nz - 0.04], 1.05, 1.75, WHITE);
+    });
+}
+/** A plain bench: a seat and back on two legs, along z (`alongX`: along x), facing +x (or +z) */
+function bench(b: Batch, x: number, z: number, alongX: boolean) {
+  const box = (dx0: number, dz0: number, dx1: number, dz1: number, y0: number, y1: number) =>
+    alongX ? block(b, [x + dz0, z + dx0, x + dz1, z + dx1], y0, y1, TRIM) : block(b, [x + dx0, z + dz0, x + dx1, z + dz1], y0, y1, TRIM);
+  box(-0.25, -0.9, 0.25, 0.9, 0.4, 0.47);
+  box(-0.3, -0.9, -0.24, 0.9, 0.47, 0.9);
+  for (const dz of [-0.7, 0.7]) box(-0.2, dz - 0.04, 0.2, dz + 0.04, 0, 0.4);
 }
 
 /** A barracks block: two storeys, window bands, a door at each end of its south face */
 function barracks(b: Batch, r: Rect, low: boolean) {
   building(b, r, BARRACKS_H, 2, BLOCK_WALL, r[0] + 4, low);
   block(b, [r[2] - 4.9, r[3], r[2] - 3.1, r[3] + 0.05], 0, 2.3, DOOR);
+  if (!low)
+    b.detail(() => {
+      // (the second polish: its other door's canopy and step, a bin by the first, a bench under the windows)
+      block(b, [r[2] - 5.6, r[3], r[2] - 2.4, r[3] + 1.2], 2.5, 2.7, TRIM);
+      block(b, [r[2] - 5.3, r[3] + 0.06, r[2] - 2.7, r[3] + 0.9], 0, 0.1, CONCRETE);
+      cyl(b, 0.25, 0.8, r[0] + 6.2, 0.02, r[3] + 0.75, STEEL_DARK, 10);
+      bench(b, (r[0] + r[2]) / 2, r[3] + 0.75, true);
+    });
 }
 
 /** The mess hall */
@@ -495,6 +578,13 @@ function services(b: Batch, low: boolean) {
     block(b, [rect[0] + 8, rect[3] + 0.06, rect[2] - 8, rect[3] + 6.2], 0.004, 0.022, PAVE);
     if (!low)
       b.detail(() => {
+        // (the second polish: an awning over the door's half of the terrace on four posts, a bike rack at its east
+        // end, a bin by the door)
+        const mx = (rect[0] + rect[2]) / 2;
+        block(b, [mx - 6, rect[3] + 0.05, mx + 6, rect[3] + 2.6], 2.9, 3.0, OLIVE);
+        for (const x of [mx - 5.8, mx + 5.8]) block(b, [x - 0.06, rect[3] + 2.4, x + 0.06, rect[3] + 2.52], 0.022, 2.9, STEEL_DARK);
+        for (let k = 0; k < 5; k++) block(b, [rect[2] - 9.4 + k * 0.5, rect[3] + 4.9, rect[2] - 9.34 + k * 0.5, rect[3] + 5.7], 0.022, 0.8, STEEL);
+        cyl(b, 0.25, 0.8, mx - 2.2, 0.022, rect[3] + 0.6, STEEL_DARK, 10);
         for (const x of [rect[0] + 12, rect[2] - 12]) {
           const z = rect[3] + 3.2;
           block(b, [x - 0.9, z - 0.4, x + 0.9, z + 0.4], 0.68, 0.75, TRIM);
@@ -549,6 +639,9 @@ function motorPool(b: Batch, low: boolean) {
     b.detail(() => {
       // (the trucks' bays painted on the yard, and a few drums by the shed's east end)
       for (let k = 0; k <= 6; k++) strip(b, [r[0] + 4.5 + k * 11, r[1] + 25], [r[0] + 4.5 + k * 11, r[1] + 35], 0.07, 0.036, YELLOW);
+      // (the second polish: the shed's posts between its open bays, and a strip light under its roof's front)
+      for (let x = s[0] + 12.2; x < s[2] - 6; x += 12.2) block(b, [x - 0.2, s[3] - 0.4, x + 0.2, s[3]], 0.03, MOTOR_SHED_H, BLOCK_WALL);
+      block(b, [s[0] + 1, s[3] + 0.2, s[2] - 1, s[3] + 0.4], MOTOR_SHED_H - 0.06, MOTOR_SHED_H - 0.005, WALL_LAMP);
       for (const [dx, dz, red] of [[0, 0, 0], [0.75, 0.1, 0], [0.35, 0.72, 1], [1.5, 0.05, 0]] as const) cyl(b, 0.3, 0.9, s[2] + 1.6 + dx, 0.03, s[3] + 1.5 + dz, red ? RED : OLIVE, 10);
     });
   for (let i = 1; i < SERVICE_ROAD.length; i++) roadPiece(b, SERVICE_ROAD, i, 0, 1, ROAD_HALF, i % 2 ? 0.015 : 0.01, { lineFrom: i === 1 ? (AVENUE_HALF + 2) / Math.hypot(SERVICE_ROAD[1][0] - SERVICE_ROAD[0][0], SERVICE_ROAD[1][1] - SERVICE_ROAD[0][1]) : 0 });
@@ -815,7 +908,7 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     centre(b, low);
     b.build(into, { cast: true, receive: true });
   });
-  site('airbase name', [SIGN_WALL[0] - 1, SIGN_WALL[1] - 1, SIGN_WALL[2] + 1, SIGN_WALL[3] + 1], (into) => {
+  site('airbase name', [SIGN_WALL[0] - 2.5, SIGN_WALL[1] - 2.5, SIGN_WALL[2] + 2.5, SIGN_WALL[3] + 2.5], (into) => {
     const b = new Batch();
     nameWall(b);
     b.build(into, { cast: true, receive: true });
