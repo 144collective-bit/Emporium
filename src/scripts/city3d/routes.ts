@@ -828,7 +828,7 @@ export const SOUTH_BUS_WAY: Pt[] = [
   [-82, 407],
   [-216, 420],
 ];
-export const ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
+export let ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
 function allRoutes(): Route[] {
   const r = rng(7007);
   const routes: Pt[][] = [highwayLoop(1, IN), highwayLoop(1, OUT), highwayLoop(-1, IN), highwayLoop(-1, OUT), highwayLoop(1, THIRD), highwayLoop(-1, THIRD)];
@@ -920,7 +920,7 @@ function busLoop(stops: Pt[]): Pt[] | null {
   return loopOf(legsOf(cycle, rng(8008)));
 }
 /** The south's bus route's place in `ROUTES` (the last), or -1 if it couldn't be laid */
-export const SOUTH_BUS_ROUTE = ROUTES.length - 1;
+export let SOUTH_BUS_ROUTE = ROUTES.length - 1;
 
 /**
  * Spots along the routes, every few tiles: where a car can be put on the
@@ -929,7 +929,8 @@ export const SOUTH_BUS_ROUTE = ROUTES.length - 1;
  */
 /** On the country roads, one spot in this many (rural.ts: a little traffic out there) */
 export const RURAL_SPOTS = 6;
-export const SPOTS: { r: number; p: number; x: number; z: number; y: number }[] = ROUTES.flatMap((route, ri) => {
+type Spot = { r: number; p: number; x: number; z: number; y: number };
+const spotsOf = (routes: Route[]): Spot[] => routes.flatMap((route, ri) => {
   const out: { r: number; p: number; x: number; z: number; y: number }[] = [];
   for (let p = 0; p < route.len; p += 7) {
     // Not inside a junction
@@ -942,6 +943,20 @@ export const SPOTS: { r: number; p: number; x: number; z: number; y: number }[] 
   }
   return out;
 });
+export let SPOTS: Spot[] = spotsOf(ROUTES);
+
+/**
+ * The traffic on another street plan from here on (the new interchanges', behind `?exits=new`: exitsroutes.ts,
+ * docs/exits-plan.md Phase 6a2): its graph in place of the city's (`JUNCTIONS`, the taxis' drives), its routes
+ * (baked, `packRoutes()`) in place of `ROUTES`, and their spots. Called before the traffic is built (index.ts), so
+ * everything that reads them reads these
+ */
+export function useTraffic(plan: StreetPlan, packed: PackedRoute[]) {
+  useNet(netOf(plan, THIRD));
+  ROUTES = unpackRoutes(packed);
+  SOUTH_BUS_ROUTE = ROUTES.length - 1;
+  SPOTS = spotsOf(ROUTES);
+}
 
 /* ---------- A drive from one place to another (a taxi's) ---------- */
 
