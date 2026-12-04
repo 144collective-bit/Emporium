@@ -86,9 +86,11 @@ with the owner's answers and every phase, is `docs/military-plan.md`; the signed
 - **The airfield drawn, `airbasefield3d.ts`** (its chunk `airbase-field`; tested in `tests/airbase3d.test.ts`): strips
   30 across (`airbase field <x>`): the runway (shoulders, edge lines, dashes, threshold and touchdown bars: no numbers;
   edge lights white, the ends' green and red, `light()`), the approach lights, the taxiways (yellow centre lines, blue
-  edge lights near only), the apron (concrete, joints) and its road, in the airport's colours and kit (`airportkit.ts`).
+  edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
+  lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
-  tower, the fire station, the fuel farm, the shelters in their threes (a flattened half-cylinder, doors south) and the
+  tower, the fire station, the fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).
 - **The base itself (Phase 3)**, in `airbase.ts`: `PARADE`, `FLAGPOLES` (`FLAG_H`), `MONUMENT`, `HQ` (`HQ_H`),
