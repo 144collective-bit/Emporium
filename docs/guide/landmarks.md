@@ -148,6 +148,9 @@ keep it up to date when what it describes changes.
   arcade-vr.ts (DOM-free: look round all the way and up and down, six creatures of the world's kind drifting round
   their spots, the button tags the one in the sights; `FIND` each, `QUICK` a second left if all six; `LIMIT`), its
   world through arcade-ui.ts's `at()`. `eastFeet()` puts the cabinets, rails and posts in the east tower's solids.
+  Their pictures are arcade-beat-view.ts, arcade-orbit-view.ts and arcade-vr-view.ts (a panorama turning with his
+  head); eastfloors3d.ts draws the cabinets, pads and booths into the inside's batch. Cards `RHYTHM_GAMES`,
+  `VR_GAMES`; `TIERS.beat`, `TIERS.orbit`, `TIERS.vr`.
   The top floors (Phase 14): skyfloors.ts (DOM-free). **The photo studio** is the main tower's T23 (`STUDIO_FLOOR`,
   `STUDIO`: a backdrop along the south glass, its paper run out over the floor, a mark, two soft lights, the camera on
   its tripod), `studioStand()` on the mark and `studioView()` the tripod's. **The dance club** is T24 (`CLUB_FLOOR`,
@@ -170,9 +173,6 @@ keep it up to date when what it describes changes.
   `CAPTIONS`, `PHOTO` the page, `photoLayout()`, `cropFor()`, `comicPixels()` stepped colours and halftone in the
   darks, `starPoints()`); index.ts takes the frame straight after it's drawn (`snapWant`). Drawn by skyfloors3d.ts into
   the inside's batch, the club's tiles instanced.
-  Their pictures are arcade-beat-view.ts, arcade-orbit-view.ts and arcade-vr-view.ts (a panorama turning with his
-  head); eastfloors3d.ts draws the cabinets, pads and booths into the inside's batch. Cards `RHYTHM_GAMES`,
-  `VR_GAMES`; `TIERS.beat`, `TIERS.orbit`, `TIERS.vr`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign
