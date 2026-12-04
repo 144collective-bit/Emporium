@@ -944,11 +944,11 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.prompt('Sit');
   await t.until('sat in the theatre', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
   await t.step('sat in the theatre');
-  // (stood up again on the theatre's own floor, not dropped to one below)
+  // (stood up again on the theatre's own floor, not dropped to one below: the key held till he's up, as a push while
+  // he's still sitting down does nothing; on a slow machine the sit outlasts a short press)
   await t.page.keyboard.down('s');
-  await t.page.waitForTimeout(1200);
-  await t.page.keyboard.up('s');
   await t.until('stood up in the theatre', () => !/Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '') && globalThis.__city.walk.position.y > 11.3, null, 30000);
+  await t.page.keyboard.up('s');
   await t.step(`stood up on the theatre's floor (${(await t.page.evaluate(() => globalThis.__city.walk.position.y)).toFixed(2)})`);
   // (a VR booth on the east tower's T13: Far Worlds started, looked round, closed)
   await enterAt(t, { x: 49.8001, z: 31.7581, y: 24.45, yaw: 2.5704 });
