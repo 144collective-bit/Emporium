@@ -249,7 +249,10 @@ function registerStreets(low: boolean) {
     pieces(s.pts, s.half + 0.5).forEach((pc, k) =>
       site(`south street ${s.id} ${k}`, pc.rect, (into) => {
         const b = new Batch();
-        b.add(ribbon(pc.pts, -s.half, s.half, () => y), ASPHALT);
+        // (a lined road's asphalt in two strips meeting down its middle, so its crown stands on the rolling ground where
+        // the dashes do: one strip edge to edge ran straight across a dip and buried the centre line in it)
+        if (line) for (const [l, r] of [[-s.half, 0], [0, s.half]]) b.add(ribbon(pc.pts, l, r, () => y), ASPHALT);
+        else b.add(ribbon(pc.pts, -s.half, s.half, () => y), ASPHALT);
         // (a grass verge along each side with open land beside it, docs/endswood-repair-plan.md Phases 4 and 5: the
         // asphalt ran straight onto the fields with no edge at all)
         if (!s.loop) {
