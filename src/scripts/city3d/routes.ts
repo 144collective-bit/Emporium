@@ -19,9 +19,9 @@
 import { swingRoadY } from './swingbridge';
 import { onRural } from './rural';
 import { LANE, MEDIAN } from './layout';
-import { PLAN, distToStreet, offsetLine, raised, type Street } from './streetplan';
+import { PLAN, distToStreet, offsetLine, raised, type Street, type StreetPlan } from './streetplan';
 import { cornerCurve, fromHighway } from './highway';
-import { DECK_HALF, DECK_Y, RAMPS, RAMP_HALF, ringAt, ringS } from './viaduct';
+import { DECK_HALF, DECK_Y, ringAt, ringS } from './viaduct';
 import { BUILT, baked } from './baked';
 import { GOLF_CLUBHOUSE } from './golflift';
 
@@ -111,9 +111,9 @@ export function lightState(j: Junction, phase: Phase, t: number, left = false): 
  * lit four-way crossroads where an avenue (two lanes each way) meets a street going on both sides, not where a
  * diagonal comes in or a ramp lands
  */
-function arrowsAt(c: { at: Pt; streets: string[]; lights: boolean }): Phase[] {
+function arrowsAt(c: { at: Pt; streets: string[]; lights: boolean }, plan: StreetPlan): Phase[] {
   if (!c.lights || c.streets.some((id) => id.startsWith('diag') || id === 'uptown-diag' || id === 'highway' || id.startsWith('ramp-'))) return [];
-  const streets = c.streets.map((id) => PLAN.streets.find((s) => s.id === id)!);
+  const streets = c.streets.map((id) => plan.streets.find((s) => s.id === id)!);
   // (each way in: a street's asphalt 6 out along each axis)
   const arm = (dx: number, dz: number) => streets.find((s) => distToStreet(s, [c.at[0] + dx, c.at[1] + dz]) < 0.5);
   const ways = [arm(6, 0), arm(-6, 0), arm(0, 6), arm(0, -6)];
@@ -123,17 +123,18 @@ function arrowsAt(c: { at: Pt; streets: string[]; lights: boolean }): Phase[] {
   if (ways[2]!.lanes === 2 && ways[3]!.lanes === 2) out.push('z');
   return out;
 }
-export const JUNCTIONS: Junction[] = PLAN.crossings.map((c, ix) => ({
+/** A plan's crossings as traffic sees them */
+const junctionsOf = (plan: StreetPlan): Junction[] => plan.crossings.map((c, ix) => ({
   ix,
   at: c.at,
-  streets: c.streets.map((id) => PLAN.streets.find((s) => s.id === id)!),
+  streets: c.streets.map((id) => plan.streets.find((s) => s.id === id)!),
   lit: c.lights,
   // (downtown's diagonals and Uptown's: uptown.ts)
   three: c.streets.some((id) => id.startsWith('diag') || id === 'uptown-diag'),
   merge: c.streets.includes('highway') && c.streets.some((id) => id.startsWith('ramp-')),
-  arrows: arrowsAt(c),
+  arrows: arrowsAt(c, plan),
   // (and where a grid road bends on as one of the south's streets, south.ts: ns1s into Endswood Road, ns2s into Marsh Lane)
-  join: c.id.endsWith('-join') && (c.streets.some((id) => PLAN.streets.find((s) => s.id === id)?.kind === 'rural') || c.streets.length === 2),
+  join: c.id.endsWith('-join') && (c.streets.some((id) => plan.streets.find((s) => s.id === id)?.kind === 'rural') || c.streets.length === 2),
 }));
 
 /** The right-hand side of travel along (dx, dz) */
@@ -190,12 +191,13 @@ function between(w: Way, a: number, b: number, dir: 1 | -1): Pt[] {
   return dir === 1 ? fwd(a, b) : fwd(b, a).reverse();
 }
 
-const WAYS: Way[] = PLAN.streets
+/** A plan's drivable streets as ways, with their junctions */
+const waysOf = (plan: StreetPlan, junctions: Junction[]): Way[] => plan.streets
   .filter((s) => s.lanes > 0)
   .map((s) => {
     let len = 0;
     for (let i = 1; i < s.pts.length; i++) len += Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]);
-    const stations: Way['stations'] = JUNCTIONS.filter((j) => j.streets.includes(s)).map((j) => ({ along: alongOf(s, j.at), j }));
+    const stations: Way['stations'] = junctions.filter((j) => j.streets.includes(s)).map((j) => ({ along: alongOf(s, j.at), j }));
     // Its ends, where they aren't crossings, are dead ends (out at the world's edge)
     if (!s.loop) for (const d of [0, len]) if (!stations.some((t) => Math.abs(t.along - d) < 0.5)) stations.push({ along: d });
     stations.sort((a, b) => a.along - b.along);
@@ -391,7 +393,7 @@ function legsOf(cycle: { from: State; turn: Turn }[], r: () => number): Leg[] {
       ? l.states.flatMap((s, k) => between(way, way.stations[s.i].along, way.stations[next(s)!].along, s.d).slice(k ? 1 : 0))
       : between(way, way.stations[l.first.i].along, way.stations[next(l.last)!].along, l.first.d);
     // An avenue's lane: the outer one into a right turn or onto or off a ramp, the inner one into a left turn
-    l.off = way.s.lanes === 2 ? wide(way.s) + (l.turn === 'right' || l.turn === 'merge' || l.inMerge ? OUT : l.turn === 'left' ? IN : r() < 0.5 ? IN : OUT) : ST + (way.s.median ?? 0) / 2;
+    l.off = way.s.kind === 'highway' && (l.turn === 'merge' || l.inMerge) ? MERGE_LANE : way.s.lanes === 2 ? wide(way.s) + (l.turn === 'right' || l.turn === 'merge' || l.inMerge ? OUT : l.turn === 'left' ? IN : r() < 0.5 ? IN : OUT) : ST + (way.s.median ?? 0) / 2;
     if (way.s.oneway) l.off = 0;
   }
   return legs;
@@ -433,7 +435,7 @@ function wayBack(w: number, n: number, d: 1 | -1, goal: State): { turn: Turn; mo
 }
 
 /** Each junction's streets cut down to their segments within 24 of it (quicker to measure against) */
-const NEAR: { half: number; segs: [Pt, Pt][] }[][] = JUNCTIONS.map((j) =>
+const nearOf = (junctions: Junction[]): { half: number; segs: [Pt, Pt][] }[][] => junctions.map((j) =>
   j.streets.map((s) => {
     const segs: [Pt, Pt][] = [];
     for (let i = 1; i < s.pts.length; i++) {
@@ -493,13 +495,66 @@ function cumOf(pts: Pt[]) {
 }
 /* ---------- Heights: the raised highway's deck and its ramps ---------- */
 
-/** Each ramp's points and the box round them (to look at only those near a point) */
-const RAMP_LOOK = RAMPS.map((r) => {
+/**
+ * Each of a plan's ramps (its points and heights), how near its centre line a point is on it, and the box round it (to
+ * look at only those near a point): a one-lane ramp across its asphalt and a little; a two-lane one of the new
+ * interchanges (docs/exits-plan.md Phase 6a2) close to the middle its traffic drives, as it runs beside the deck's
+ * third lane, which keeps the deck's height
+ */
+const rampLookOf = (plan: StreetPlan) => plan.streets.filter((s) => s.kind === 'ramp' && s.ys).map((s) => {
+  const r = { pts: s.pts, ys: s.ys! };
+  const reach = s.lanes === 2 ? 1 : s.half + 0.5;
   const xs = r.pts.map((p) => p[0]);
   const zs = r.pts.map((p) => p[1]);
-  const m = RAMP_HALF + 1;
-  return { r, box: [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m] };
+  const m = reach + 0.5;
+  return { r, reach, box: [Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m] };
 });
+/**
+ * The graph traffic drives for a street plan: its junctions, its ways, each junction's streets near it and its ramps;
+ * and the deck's lane its ramps leave and join (the outer lane for today's ramps; the third, the exit-only and entry
+ * lane, for the new interchanges': docs/exits-plan.md Phase 6a2). The city's plan's is the one in use (`JUNCTIONS`
+ * and the rest); `routesFor()` works routes out on another's and puts the city's back
+ */
+interface Net {
+  junctions: Junction[];
+  ways: Way[];
+  near: { half: number; segs: [Pt, Pt][] }[][];
+  rampLook: ReturnType<typeof rampLookOf>;
+  mergeLane: number;
+}
+function netOf(plan: StreetPlan, mergeLane: number): Net {
+  const junctions = junctionsOf(plan);
+  return { junctions, ways: waysOf(plan, junctions), near: nearOf(junctions), rampLook: rampLookOf(plan), mergeLane };
+}
+const CITY_NET = netOf(PLAN, OUT);
+let NET = CITY_NET;
+export let JUNCTIONS: Junction[] = NET.junctions;
+let WAYS: Way[] = NET.ways;
+let NEAR = NET.near;
+let RAMP_LOOK = NET.rampLook;
+/** The deck's lane a ramp leaves or joins */
+let MERGE_LANE = NET.mergeLane;
+function useNet(n: Net) {
+  NET = n;
+  [JUNCTIONS, WAYS, NEAR, RAMP_LOOK, MERGE_LANE] = [n.junctions, n.ways, n.near, n.rampLook, n.mergeLane];
+  ONWARD.clear();
+  jGrid = null;
+}
+/**
+ * The routes traffic drives on another street plan (the new interchanges', exitsplan.ts: docs/exits-plan.md Phase
+ * 6a2), its ramps leaving and joining the deck's third lane (or its outer lane, as today's do); and its junctions,
+ * which the routes' stops point at. Worked out as `ROUTES` are, from the same seed
+ */
+export function routesFor(plan: StreetPlan, merge: 'third' | 'outer' = 'third'): { routes: Route[]; junctions: Junction[] } {
+  const was = NET;
+  const net = netOf(plan, merge === 'third' ? THIRD : OUT);
+  useNet(net);
+  try {
+    return { routes: allRoutes(), junctions: net.junctions };
+  } finally {
+    useNet(was);
+  }
+}
 /**
  * The road's height at each point of a line driven along it (docs/highway-plan.md Phase 3): on a ramp (near its
  * centre line and running along it) its height there; on the deck (within its parapets and running along the ring,
@@ -518,7 +573,7 @@ export function heightsOf(pts: Pt[]): number[] {
     if (off > 60) return 0;
     let best = Infinity;
     let y = -1;
-    for (const { r, box } of RAMP_LOOK) {
+    for (const { r, reach, box } of RAMP_LOOK) {
       if (p[0] < box[0] || p[0] > box[2] || p[1] < box[1] || p[1] > box[3]) continue;
       for (let k = 1; k < r.pts.length; k++) {
         const [q0, q1] = [r.pts[k - 1], r.pts[k]];
@@ -527,7 +582,7 @@ export function heightsOf(pts: Pt[]): number[] {
         if (l2 < 1e-9) continue;
         const t = Math.max(0, Math.min(1, ((p[0] - q0[0]) * vx + (p[1] - q0[1]) * vz) / l2));
         const d = Math.hypot(p[0] - q0[0] - vx * t, p[1] - q0[1] - vz * t);
-        if (d >= RAMP_HALF + 0.5 || d >= best || Math.abs((u[0] * vx + u[1] * vz) / Math.sqrt(l2)) < 0.7) continue;
+        if (d >= reach || d >= best || Math.abs((u[0] * vx + u[1] * vz) / Math.sqrt(l2)) < 0.7) continue;
         best = d;
         y = r.ys[k - 1] + (r.ys[k] - r.ys[k - 1]) * t;
       }
@@ -1045,7 +1100,7 @@ export function pathBetween(a: Pt, b: Pt): Route | null {
   legs.forEach((l, k) => {
     const way = WAYS[runs[k].w];
     const inMerge = k > 0 && legs[k - 1].turn === 'merge';
-    l.off = way.s.oneway ? 0 : way.s.lanes === 2 ? wide(way.s) + (l.turn === 'right' || l.turn === 'merge' || inMerge || k === legs.length - 1 ? OUT : l.turn === 'left' ? IN : OUT) : ST + (way.s.median ?? 0) / 2;
+    l.off = way.s.oneway ? 0 : way.s.kind === 'highway' && (l.turn === 'merge' || inMerge) ? MERGE_LANE : way.s.lanes === 2 ? wide(way.s) + (l.turn === 'right' || l.turn === 'merge' || inMerge || k === legs.length - 1 ? OUT : l.turn === 'left' ? IN : OUT) : ST + (way.s.median ?? 0) / 2;
   });
   // (a leg too short to draw is dropped: the corners round over it)
   const kept = legs.filter((l) => Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) > 0.05);
