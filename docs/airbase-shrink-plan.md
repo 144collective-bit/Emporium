@@ -9,7 +9,8 @@ owner's sign-off. Keep this plan and its row in `docs/plans.md` up to date.
 
 **Where it stands: all three phases built (2026-12-03), in one go on the
 owner's word ("commit when done and move through the remaining stages in
-one go, then polish"). Waiting for the owner's review.**
+one go, then polish"), and Phase 4, a fuller dressing the owner picked at
+the review (2026-12-04). Waiting for the owner's review.**
 
 The map is `docs/airbase-shrink-map.png` (`npm run airbasemap` redraws it
 from the city's own data: the base as built, with the old line and what
@@ -193,6 +194,35 @@ and the owner's sign-off.
   draws less than it did (about a third less wall and its lights, four
   buildings, twenty lamps, the heliport, the radar and one flight fewer);
   the budgets pass unchanged.
+
+## Phase 4: a fuller dressing (the owner's pick, 2026-12-04)
+
+Asked for after the review: "more polish on the base", all four parts
+(the gate and drive, the camp, the roads, the new east wall's edge), a
+fuller dressing, in one go. Nothing moved; nothing new is solid; the fine
+detail is near only and left off phones.
+
+- **The gate and drive.** The apron's centre line in dashes in and out, a
+  row of red-banded bollards down each side outside, the guardhouse on a
+  paved pad. The drive kerbed, its centre dashed, a give-way line where it
+  meets `ns0-n`, a lamp half way along. A low brick planter with a clipped
+  hedge at the foot of the base's name.
+- **The camp.** The parade ground kerbed on its fourth side, its drill
+  lines painted (a border, the saluting line, the ranks' markers), paved
+  through to the HQ's portico round the monument. The HQ's front hedged,
+  a back door and a path to the avenue. A footpath along each barracks
+  row's doors, a spine path north between the blocks to the service road,
+  and one west to the mess hall's new terrace (two tables with benches).
+  The motor pool's bays painted, a few drums by its shed.
+- **The roads.** Centre dashes on the avenue and the wall road, edge lines
+  on the service road, a stop line where the wall road meets the avenue,
+  lamps down the wall road's east side every 50 (`ROAD_LAMPS`; none within
+  45 of the runway's line).
+- **The east wall's edge.** Inside, the patrol's worn track 8.8 in from
+  the wall. Outside, past the mown strip, a band of meadow whose middle
+  wanders 13 to 19 out (`INFLUENCES` `airbase-east`): ground colour only,
+  nothing planted, so the freed land stays bare as asked.
+- The shots are `docs/blend-shots/airbase-polish/`.
 
 ## For the owner's sign-off
 

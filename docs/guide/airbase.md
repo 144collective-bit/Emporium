@@ -149,3 +149,27 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
 - **The review views** (Phase 5): `airbase-gate`, `airbase-runway`, `airbase-overview` in `BLEND_VIEWS` (blendviews.ts),
   as in `BENCH_VIEWS` since Phase 0; their shots in `docs/blend-shots/airbase-phase5/`.
 
+## The dressing (docs/airbase-shrink-plan.md Phase 4, 2026-12-04)
+
+Drawing only, in the sites that were there (but for `airbase camp paths`); nothing solid, the fine detail near only
+(`b.detail`) and left off phones.
+
+- **The gate** (`gate()`): the apron's centre dashes, three bollards a side outside, the guardhouse's paved pad.
+  **The drive** (`gateDrive()`): a kerb each side (every tier), centre dashes and the give-way line at the road.
+  **The name wall** (`nameWall()`): a brick planter and its hedge (`PLANT.hedge`).
+- **The parade ground** (`parade()`): its fourth kerb, the paving through to the HQ's portico, the painted drill
+  lines. **The HQ** (`hq()`): hedges either side of the portico, a back door, its path to the avenue (its site
+  reaches to the avenue's edge for it).
+- **The camp's paths**: each barracks row's footpath in the row's own site (`PATH_OUT`); `campPaths()` (the site
+  `airbase camp paths`) is the spine at `SPINE_X` north to the service road and the path west to the mess hall,
+  both a few millimetres under the rows' paths they cross. The mess hall's terrace and tables are `services()`'s;
+  the motor pool's bays and drums `motorPool()`'s.
+- **The roads**: `roadPiece()` takes `{ dashes, lineFrom }`: centre dashes (near only, counted from the run's start
+  so the pieces agree) and where its edge lines begin (the service road's start past the avenue's asphalt). The
+  wall road's stop line is in its first piece. `ROAD_LAMPS` (airbase.ts, the boot's; added in index.ts with the
+  avenue's): down the wall road's east side every `ROAD_LAMP_GAP`, none within `RUNWAY_CLEAR` of the runway's line,
+  and one by the drive.
+- **The east wall's edge**: `wall()`'s `track` (the patrol's worn track `TRACK_IN` inside the east side's runs,
+  each run's at its own height; the runs' sites reach in to take it). Outside, ground.ts `INFLUENCES`
+  `airbase-east`: a band of meadow that wanders 13 to 19 out, measured by `eastOfFence()` between `EAST_SPAN`'s
+  ends, fading to nothing at the wall and at the side's ends (the ground test's "no step").
