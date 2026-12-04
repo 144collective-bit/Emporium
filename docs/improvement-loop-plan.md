@@ -577,6 +577,8 @@ session.)
      ramp stays blocked until Phase 7).
   2. Crestmont station, raised to 7.4 for the old slips (your call in 3b), drops back to 5.2 by itself now the line
      clears them. (a) let it drop back (suggested); (b) keep it at 7.4.
+  **Owner's answer (2026-12-04): 1 (b), 2 (a).** And the two main-line pillars left in the west interchange's ramps
+  (`s` 1280; a span of about 24 to clear them, the metro's limit 18): merged now, moved at the switch (Phase 7).
 
 ## The log
 
@@ -1015,3 +1017,7 @@ session.)
   and, near, ribs every 4 down their length; the apron gets its markings (a yellow taxi lane, a lead-in to each
   hangar's doors, a white stop bar short of them), a hair over the joints (airbasefield3d.ts). No new materials.
   Typecheck, lint, test, test:wide, build, bake, budget (texFull 4459.5 of 4955), smoke pass. Merged.
+- 2026-12-04, by day (the owner: "1b2a", then "merge now, pillars later"): Exits 5 done. The gardens' wall, the wash,
+  GA's fence and the airport's gateway clear of the new ramps; the Crestmont line moved out to `o` 13; its pillars at
+  the hills' foot allowed (held to 8 cm), Crestmont station back at 5.2; the west crossing's two pillars left for
+  Phase 7. Checks green; merged.
