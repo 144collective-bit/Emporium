@@ -266,34 +266,40 @@
 /* The dance floor (.is-overlay): see-through, the steps' strip down the right over the 3D view where he dances; the
    claw machine (.is-3d): only the header and the touch row, the case in the 3D view (Phase 6) */
 .mk.arcade.is-overlay,
-.mk.arcade.is-3d {
+.mk.arcade.is-3d,
+.mk.arcade.is-strip {
   background: transparent;
   clip-path: none;
   pointer-events: none;
 }
 .mk.arcade.is-overlay::before,
-.mk.arcade.is-3d::before {
+.mk.arcade.is-3d::before,
+.mk.arcade.is-strip::before {
   display: none;
 }
 .mk.arcade.is-overlay > *,
-.mk.arcade.is-3d > * {
+.mk.arcade.is-3d > *,
+.mk.arcade.is-strip > * {
   pointer-events: auto;
 }
 .mk.arcade.is-overlay .arcade-head,
-.mk.arcade.is-3d .arcade-head {
+.mk.arcade.is-3d .arcade-head,
+.mk.arcade.is-strip .arcade-head {
   align-self: center;
   width: min(560px, 100%);
   background: rgb(12 13 16 / 0.86);
   clip-path: var(--notch-3);
 }
 .mk.arcade.is-overlay .arcade-bezel,
-.mk.arcade.is-3d .arcade-bezel {
+.mk.arcade.is-3d .arcade-bezel,
+.mk.arcade.is-strip .arcade-bezel {
   background: none;
   clip-path: none;
   pointer-events: none;
 }
 .mk.arcade.is-overlay .arcade-bezel::before,
-.mk.arcade.is-3d .arcade-bezel::before {
+.mk.arcade.is-3d .arcade-bezel::before,
+.mk.arcade.is-strip .arcade-bezel::before {
   display: none;
 }
 .mk.arcade.is-overlay .arcade-bezel {
@@ -305,8 +311,32 @@
 .mk.arcade.is-3d .arcade-screen {
   display: none;
 }
+/* Mini golf (.is-strip, Phase 11): the course in the 3D view, the card and golf's meter a strip along the bottom; the
+   pad over the view takes golf's touch pull-back */
+.mk.arcade.is-strip .arcade-bezel {
+  align-items: end;
+}
+.mk.arcade.is-strip .arcade-screen {
+  /* (its own shape, 320 by 56: as wide as fits, no taller than a fifth of the screen) */
+  width: auto;
+  height: min(98px, 20vh, calc((100vw - 44px) * 56 / 320));
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 320 / 56;
+  clip-path: var(--notch-3);
+}
+.arcade-pad {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  pointer-events: auto;
+}
+.arcade-pad[hidden] {
+  display: none;
+}
 .mk.arcade.is-overlay .arcade-card,
-.mk.arcade.is-3d .arcade-card {
+.mk.arcade.is-3d .arcade-card,
+.mk.arcade.is-strip .arcade-card {
   pointer-events: auto;
 }
 .arcade-new[data-arcade-prize] {

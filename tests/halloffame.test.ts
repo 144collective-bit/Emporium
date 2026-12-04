@@ -1,4 +1,6 @@
 // The daily challenge board and the hall of fame (docs/emporium-plan.md Phase 7)
+import { miniFeet } from '../src/scripts/city3d/minigolf';
+import { GAME_FLOORS } from '../src/scripts/city3d/gamefloors';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CX_DOORWAYS, CX_FLIGHTS, cxFloor, cxFloorAt, cxWall, toLocal, toWorld } from '../src/scripts/city3d/complexinside';
@@ -50,7 +52,9 @@ test('the boards and cases: on the plate, clear of the core, the lift doors and 
     // (it stops you on its floor, not on the floor under it)
     const [mx, mz] = pts[4];
     assert.ok(cxWall(mx, mz, f.y + 0.1, 0.25), `${f.id} stops you`);
-    assert.ok(!cxWall(mx, mz, cxFloor(`main:t${ft.floor}`).y + 0.1, 0.25), 'not the floor under');
+    // (the floor under, where nothing of its own stands there: mini golf's course is under the boards, Phase 11)
+    const under = miniFeet().some((q) => q.floor === ft.floor - 1 && toLocal(main.cx, main.cz, cxFloor(`main:t${ft.floor}`).turn, mx, mz).every((v, n) => v >= q.b[n] - 0.3 && v <= q.b[n + 2] + 0.3));
+    if (!under) assert.ok(!cxWall(mx, mz, cxFloor(`main:t${ft.floor}`).y + 0.1, 0.25), 'not the floor under');
   }
   // (you can stand in front of each: a board's face, a case's front toward the core)
   for (const [list, floor, out] of [[FAME_BOARDS, FAME_FLOORS.boards, 0.55], [FAME_CASES, FAME_FLOORS.cases, 0.6]] as const) {
@@ -69,7 +73,8 @@ test('the hall of fame\'s floors have no coming-soon spot; their neighbours keep
     assert.equal(f.spot, null);
     assert.ok(!cxPlaces(f.y + 0.1).some((p) => p.id.startsWith('cx-soon:main:t')));
   }
-  assert.ok(cxFloor('main:t13').spot && cxFloor('main:t16').spot);
+  // (under them T13 is mini golf's, Phase 11: a game floor, no spot; over them T16 keeps its)
+  assert.ok(cxFloor('main:t13').spot === null && GAME_FLOORS.main.includes(12) && cxFloor('main:t16').spot);
 });
 
 test('the daily board: inside the grand front, clear of its doors\' ways in and of the hall\'s things; it stops you', () => {

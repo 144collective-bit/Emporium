@@ -21,6 +21,7 @@ import { TOWERS, towerTurn } from './complex';
 import { toWorld, towerY } from './complexplan';
 import { GUTTER, HEAD, PIT } from './arcade-bowl';
 import { TABLE_SPOTS, dartsView, poolView, standAt } from './poolhall';
+import { HOLES, MINI_FLOORS, PATCHES, miniStand, miniView } from './minigolf';
 
 type Pt = [number, number];
 type Rect = [number, number, number, number];
@@ -164,6 +165,16 @@ export function westFeet(): { floor: number; b: Rect }[] {
   return out;
 }
 
+/* ---------- Mini golf (Phase 11: its holes minigolf.ts) ---------- */
+
+/** The camera on hole `k`'s tee (the tee in the hole's 0-1 frame), down the line to its cup */
+function miniTeeView(k: number, tee: { x: number; z: number }): View {
+  const p = PATCHES[k % 6];
+  const b = { x: tee.x * p.L, z: tee.z * p.W };
+  const c = HOLES[k].cup;
+  return miniView(k, b, Math.atan2(c[1] * p.W - b.z, c[0] * p.L - b.x));
+}
+
 /* ---------- Every spot ---------- */
 
 /**
@@ -175,7 +186,7 @@ export interface GameSpot {
   tower: TowerId;
   floor: number;
   game: ArcadeId;
-  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet';
+  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet' | 'mini';
   stand: Stand;
   view: View;
   /** Its lane pair, machine or cabinet (the drawing's) */
@@ -186,9 +197,15 @@ export const GAME_SPOTS: GameSpot[] = [
   ...LANE_PAIRS.map((p) => ({ tower: 'main' as const, floor: p.floor, game: 'bowl' as ArcadeId, kind: 'lane' as const, stand: laneStand(p), view: laneView(p, null), pair: p })),
   ...MACHINES.map((m) => ({ tower: 'west' as const, floor: m.floor, game: m.game, kind: 'machine' as const, stand: machineStand(m), view: machineView(m) })),
   ...RETRO_CABS.map((c) => ({ tower: 'west' as const, floor: c.floor, game: c.game, kind: 'cabinet' as const, stand: cabStand(c), view: cabView(c) })),
+  // (mini golf's three floors, Phase 11: each floor's first tee, a round from there round all eighteen: minigolf.ts)
+  ...MINI_FLOORS.map((f, n) => {
+    const k = n * 6;
+    const tee = { x: HOLES[k].tee[0], z: HOLES[k].tee[1] };
+    return { tower: 'main' as const, floor: f, game: 'mini' as ArcadeId, kind: 'mini' as const, stand: miniStand(f), view: miniTeeView(k, tee) };
+  }),
 ];
 /** The floors with games on them, by tower (no coming-soon spot there) */
 export const GAME_FLOORS: Record<TowerId, number[]> = {
-  main: LANE_FLOORS,
+  main: [...LANE_FLOORS, ...MINI_FLOORS],
   west: [...new Set(GAME_SPOTS.filter((s) => s.tower === 'west').map((s) => s.floor))],
 };

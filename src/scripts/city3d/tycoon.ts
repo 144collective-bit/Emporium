@@ -578,7 +578,7 @@ export interface TycoonSave {
 }
 /** The arcade's games (arcade.ts): the cabinets (`CABINETS`: Pulse Breaker, Neon Runner, Sky Stack, Trench Dash) and the
  * mezzanine's floor games (`FLOOR_GAMES`: air hockey, the dance floor, the claw machine; docs/emporium-plan.md Phase 6) */
-export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash', 'hockey', 'dance', 'claw', 'pool8', 'pool9', 'darts', 'clock', 'tag', 'bowl', 'hoops', 'roll', 'react', 'bell', 'lander', 'vault', 'raid', 'volley', 'worm', 'rotor'] as const;
+export const ARCADE_IDS = ['breaker', 'runner', 'stack', 'dash', 'hockey', 'dance', 'claw', 'pool8', 'pool9', 'darts', 'clock', 'tag', 'bowl', 'hoops', 'roll', 'react', 'bell', 'lander', 'vault', 'raid', 'volley', 'worm', 'rotor', 'mini'] as const;
 export type ArcadeId = (typeof ARCADE_IDS)[number];
 /** Each game's plays and best score; the day (`dayKey()`) and the arcade's XP paid on it (arcade.ts `ARCADE_XP_DAY`);
  * the plushies won at the claw machine (each kind's count: they sit on a shelf in his lounge, Phase 6) */

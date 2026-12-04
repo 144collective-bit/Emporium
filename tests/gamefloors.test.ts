@@ -24,6 +24,7 @@ import {
   westFeet,
 } from '../src/scripts/city3d/gamefloors';
 import { TABLE_SPOTS } from '../src/scripts/city3d/poolhall';
+import { miniFeet } from '../src/scripts/city3d/minigolf';
 import { DECK_FROM } from '../src/scripts/city3d/gamefloors';
 import { HEAD, PIT } from '../src/scripts/city3d/arcade-bowl';
 import { ALLEY_GAMES, RETRO_GAMES } from '../src/scripts/city3d/arcade';
@@ -67,7 +68,7 @@ test('the lane drawn: the foul line, the shortened middle, the deck at its own s
 });
 
 const towersFeet = [
-  ['main', laneFeet()],
+  ['main', [...laneFeet(), ...miniFeet()]],
   ['west', westFeet()],
 ] as const;
 test('what stands there: on the plate, clear of the core, the lift doors, the stairs; it stops you, not the floor over', () => {

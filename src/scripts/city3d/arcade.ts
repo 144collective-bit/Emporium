@@ -107,7 +107,11 @@ export const RETRO_GAMES: GameCard[] = [
   { id: 'worm', name: 'Neon Worm', line: 'Eat, grow, and never bite yourself', colours: ['#7cf4a0', '#ff2bd6'], mark: 300, controls: 'Arrows: turn', plaque: "Born on a shop's till screen on Trench Avenue, played on the counter between customers until the owner gave it a cabinet of its own." },
   { id: 'rotor', name: 'Rotor Run', line: 'Hold to climb; thread the cave', colours: ['#ff9a3c', '#9a7cff'], mark: 1500, controls: 'Hold the button: climb', plaque: "Its maker flew traffic helicopters over the ring road and built it on his days off: one button, because he said you only ever need one." },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES];
+/** The main tower's hologram mini golf (Phase 11: eighteen holes over T11-13, golf's swing) */
+export const MINI_GAMES: GameCard[] = [
+  { id: 'mini', name: 'Holo Links', line: 'Eighteen holes of hologram mini golf', colours: ['#7cf4a0', '#00eaff'], mark: 4500, controls: 'Left and right: aim · Button three times: swing, power, accuracy · Or pull back' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -153,6 +157,7 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   tag: BADGE_TIERS,
   // (Phase 10: tuned to each game's simple player, its tests)
   bowl: PIN_TIERS,
+  mini: [4200, 5400, 6300],
   hoops: [35, 50, 65],
   roll: [250, 400, 550],
   react: [35, 50, 65],

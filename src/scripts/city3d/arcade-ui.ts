@@ -19,7 +19,7 @@ import { dayKey } from './tycoon';
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
  * Degen dancing behind it), or in 3D with only the header and the touch row (the claw machine) */
-type Mode = 'screen' | 'overlay' | '3d';
+type Mode = 'screen' | 'overlay' | '3d' | 'strip';
 type View = { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } };
 interface Game {
   rules: ArcadeRules<unknown>;
@@ -30,6 +30,14 @@ interface Game {
   show?(s: unknown, spot: number): void;
   /** The camera's view as the game goes (pool's behind the cue; Degen in the shot) */
   view?(s: unknown, spot: number): View | null;
+  /** Its rules for a spot (mini golf's round from that floor's first hole) */
+  at?(spot: number): ArcadeRules<unknown>;
+  /** Where he stands as the game goes (mini golf's: up a floor as the round climbs); null where he is */
+  stand?(s: unknown): { x: number; z: number; y: number; yaw: number } | null;
+  /** A touch pull-back over the view, golf's (how far across and down, its full length; `done` let go) */
+  pull?(s: unknown, dx: number, dy: number, full: number, done: boolean): void;
+  /** The pull's full length's share of the screen's height, its least and most (golf's `PULL`) */
+  pullSize?: { share: number; min: number; max: number };
 }
 const as = (r: { rules: unknown }, v: { draw: unknown }, mode: Mode = 'screen'): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw, mode });
 /** Each game's rules and drawing, loaded the first time its cabinet's played */
@@ -52,6 +60,18 @@ const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
   // (the main tower's lanes in 3D, Phase 10: the rules arcade-bowl.ts, shown on the lanes by gamefloors3d.ts, the
   // camera behind the ball)
   bowl: () => Promise.all([import('./arcade-bowl'), import('./gamefloors3d')]).then(([r, v]) => ({ ...as(r, { draw: () => {} }, '3d'), show: v.showBowl, view: v.bowlCam })),
+  // (mini golf over the main tower's T11-13, Phase 11: the course and ball in 3D by minigolf3d.ts, golf's camera behind
+  // the ball; the strip along the bottom the card and golf's meter, arcade-mini-view.ts; a round from the floor's tee)
+  mini: () =>
+    Promise.all([import('./arcade-mini'), import('./arcade-mini-view'), import('./minigolf3d'), import('./minigolf')]).then(([r, v, w, m]) => ({
+      ...as(r, v, 'strip'),
+      at: (spot: number) => r.rulesFrom(Math.max(0, m.MINI_FLOORS.indexOf(GAME_SPOTS[spot]?.floor ?? m.MINI_FLOORS[0]))) as ArcadeRules<unknown>,
+      show: (s: unknown) => w.showMini(s),
+      view: (s: unknown) => w.miniCam(s),
+      stand: (s: unknown) => m.miniStand(m.holeFloor((s as { hole: number }).hole)),
+      pull: (s: unknown, dx: number, dy: number, full: number, done: boolean) => r.pullStroke(s as Parameters<typeof r.pullStroke>[0], dx, dy, full, done),
+      pullSize: r.PULL,
+    })),
   // (skill alley's machines and the retro museum's cabinets, full screen as a cabinet is: Phase 10)
   hoops: () => Promise.all([import('./arcade-hoops'), import('./arcade-hoops-view')]).then(([r, v]) => as(r, v)),
   roll: () => Promise.all([import('./arcade-roll'), import('./arcade-roll-view')]).then(([r, v]) => as(r, v)),
@@ -67,6 +87,8 @@ const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
 /** The games' events (arcade.ts `ChipEv`) as sounds: the retro games' and skill alley's chips; the lanes' own */
 const CHIPS: Record<ChipEv, Sfx> = { blip: 'chipBlip', hit: 'chipHit', score: 'chipScore', lose: 'chipLose', power: 'chipPower' };
 const LANE_SOUNDS: Record<ChipEv, Sfx> = { blip: 'whoosh', hit: 'thud', score: 'golfCup', lose: 'denied', power: 'golfClap' };
+/** Mini golf's: golf's putt, the rail's knock, the cup, the splash, the loop and the bumpers' clap */
+const MINI_SOUNDS: Record<ChipEv, Sfx> = { blip: 'golfPutt', hit: 'thud', score: 'golfCup', lose: 'golfSplash', power: 'golfClap' };
 
 export interface ArcadeDeps extends GameDeps {
   /** Ease the camera onto a view and hold it (null: let it go back) */
@@ -90,7 +112,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Arcade');
   el.innerHTML = `<div class="arcade-head"><b class="arcade-name" data-arcade-name></b><p class="arcade-scores"><span>Score <b data-arcade-score>0</b></span><span>Best <b data-arcade-best>0</b></span><span data-arcade-extra></span></p><button type="button" class="mk-x arcade-x" data-arcade-close aria-label="Close"><svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg></button></div>
-<div class="arcade-bezel" data-arcade-bezel><canvas class="arcade-screen" data-arcade-canvas></canvas>
+<div class="arcade-bezel" data-arcade-bezel><div class="arcade-pad" data-arcade-pad hidden></div><canvas class="arcade-screen" data-arcade-canvas></canvas>
 <div class="arcade-card" data-arcade-ready hidden><b data-arcade-title></b><p data-arcade-line></p><p class="arcade-controls" data-arcade-controls></p><p class="arcade-plaque" data-arcade-plaque hidden></p><p class="arcade-daily" data-arcade-daily hidden></p><button type="button" class="mk-btn arcade-go" data-arcade-start>Start</button></div>
 <div class="arcade-card" data-arcade-over hidden><b>Game over</b><p class="arcade-final"><span>Score</span><b data-arcade-final>0</b></p><p class="arcade-new" data-arcade-new hidden>New best</p><p class="arcade-xp" data-arcade-xp></p><p class="arcade-new" data-arcade-prize hidden></p><div class="arcade-btns"><button type="button" class="mk-btn arcade-go" data-arcade-again>Again</button><button type="button" class="mk-btn" data-arcade-done>Done</button></div></div></div>
 <div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
@@ -111,6 +133,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   let wanted = 0;
   const held = { left: false, right: false, up: false, down: false, action: false };
   let pressed = false;
+  /** The floor he was last stood on by a game (mini golf moves him up as the round climbs) */
+  let placedY = NaN;
 
   /** The camera's view of a cabinet's screen (in front of its face, a little above its middle), or of a floor game */
   function viewOf(a: ArcadeId) {
@@ -168,12 +192,15 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     // (at a table, the oche, a lane, a machine or a cabinet: he stands there to play, gamefloors.ts)
     const gs = GAME_SPOTS[spot];
     if (gs) d.place(gs.stand);
+    placedY = gs ? gs.stand.y : NaN;
+    pad.hidden = !game.pull;
     d.sfx('go');
     canvas.focus({ preventScroll: true });
   }
   function finish() {
     if (!id || !game || !state) return;
     phase = 'over';
+    pad.hidden = true;
     const s = d.save();
     // (a plushie won goes home: counted on the card, on the trophy wall's top in his lounge)
     const won = id === 'claw' ? (state as { won: number }).won : -1;
@@ -202,7 +229,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     d.opened();
     // (him in the shot at the 3D games: the tables, the oche, the lanes)
     d.frameAt(viewOf(a), spot >= 0 && ['pool', 'darts', 'lane'].includes(GAME_SPOTS[spot].kind));
-    el.classList.remove('is-overlay', 'is-3d');
+    el.classList.remove('is-overlay', 'is-3d', 'is-strip');
     const c = cabinet(a);
     el.style.setProperty('--arcade-a', c.colours[0]);
     el.style.setProperty('--arcade-b', c.colours[1]);
@@ -225,11 +252,14 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     const ticket = ++wanted;
     const load = GAMES[a];
     if (!load) return;
-    void load().then((g) => {
+    void load().then((loaded) => {
       if (ticket !== wanted || phase !== 'easing') return;
+      // (its rules for this spot: mini golf's round from the floor's tee)
+      const g = loaded.at ? { ...loaded, rules: loaded.at(spot) } : loaded;
       game = g;
       el.classList.toggle('is-overlay', g.mode === 'overlay');
       el.classList.toggle('is-3d', g.mode === '3d');
+      el.classList.toggle('is-strip', g.mode === 'strip');
       canvas.width = g.rules.w;
       canvas.height = g.rules.h;
       state = g.rules.create(1);
@@ -250,6 +280,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     wanted++;
     phase = 'off';
     el.hidden = true;
+    pad.hidden = true;
+    drag.id = -1;
     root.classList.remove('is-arcade');
     Object.assign(held, { left: false, right: false, up: false, down: false, action: false });
     game?.show?.(null, spot);
@@ -287,7 +319,10 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
           break;
         }
       }
-      for (const e of heard) d.sfx((id === 'bowl' ? LANE_SOUNDS : CHIPS)[e]);
+      for (const e of heard) d.sfx((id === 'bowl' ? LANE_SOUNDS : id === 'mini' ? MINI_SOUNDS : CHIPS)[e]);
+      // (where he stands as the game goes: up a floor as mini golf's round climbs)
+      const at = game.stand?.(state);
+      if (at && at.y !== placedY) (placedY = at.y), d.place(at);
       hud();
     }
     game.draw(ctx, state, clock);
@@ -336,6 +371,32 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     b.addEventListener('pointerdown', set(true));
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) b.addEventListener(ev, set(false));
   }
+  // Golf's touch pull-back over the view (mini golf): down for the power, across for a pull or a push; let go to play
+  const pad = q('pad');
+  const drag = { id: -1, x: 0, y: 0 };
+  const full = () => {
+    const z = game?.pullSize ?? { share: 0.3, min: 110, max: 240 };
+    return Math.max(z.min, Math.min(z.max, window.innerHeight * z.share));
+  };
+  const pulled = (e: PointerEvent, done: boolean) => {
+    if (e.pointerId !== drag.id || !game?.pull || !state) return;
+    e.preventDefault();
+    if (phase === 'play') game.pull(state, e.clientX - drag.x, e.clientY - drag.y, full(), done);
+    if (done) drag.id = -1;
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    if (phase !== 'play' || !game?.pull) return;
+    e.preventDefault();
+    Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY });
+    pad.setPointerCapture?.(e.pointerId);
+  });
+  pad.addEventListener('pointermove', (e) => pulled(e, false));
+  pad.addEventListener('pointerup', (e) => pulled(e, true));
+  pad.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== drag.id) return;
+    drag.id = -1;
+    if (game?.pull && state) game.pull(state, 0, 0, full(), false);
+  });
   // (a tap on the screen itself is the button too, while playing)
   canvas.addEventListener('pointerdown', (e) => {
     if (phase !== 'play') return;

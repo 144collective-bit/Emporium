@@ -885,6 +885,19 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.page.keyboard.press('Escape');
   await t.until('back in skill alley', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
   await t.step('back in skill alley');
+  // (mini golf on the main tower's T11, Phase 11: a putt with golf's three presses)
+  await enterAt(t, { x: 28.3604, z: 32.9426, y: 21.25, yaw: -1.2628 });
+  await t.prompt('Holo Links');
+  await t.until('the first tee', () => !!document.querySelector('.arcade.is-strip:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  for (const wait of [200, 650, 520]) {
+    await t.page.keyboard.press('Space');
+    await t.page.waitForTimeout(wait);
+  }
+  await t.until('a putt played', () => /Stroke 2|Hole 2/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.step(`a putt (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back by the tee', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

@@ -19,6 +19,7 @@ import { CASE, chuteAt, clawCase } from './claw3d';
 import { hallOfFame } from './hallfame3d';
 import { poolHall } from './poolhall3d';
 import { gameFloors } from './gamefloors3d';
+import { miniCourse } from './minigolf3d';
 import { laserArena } from './lasertag3d';
 import { CABINETS, RIVALS, cabinet } from './arcade';
 
@@ -165,6 +166,8 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
   poolHall(b, inside, low, steel, light);
   // (the main tower's lanes, the west's skill alley and retro museum: gamefloors3d.ts, the pins and balls moved in a game)
   gameFloors(b, inside, low, steel, light);
+  // (the main tower's hologram mini golf over T11-13: minigolf3d.ts, the ball and the spinners' bars moved in a round)
+  miniCourse(b, inside, low, steel, light);
   // (the main tower's laser tag arena: lasertag3d.ts, its cover, its shafts' rails, the start's pad)
   laserArena(b, low, glass, cap, light);
   b.build(inside, { cast: false, receive: false });

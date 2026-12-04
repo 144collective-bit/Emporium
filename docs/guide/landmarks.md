@@ -70,6 +70,19 @@ keep it up to date when what it describes changes.
   played as sound.ts's `chip*` (the lanes' as their own). The museum's cards carry a `plaque` (made-up history,
   shown on the ready card). Cards in arcade.ts `LANE_GAMES`, `ALLEY_GAMES`, `RETRO_GAMES`; the pin trophy
   hometrophies.ts `PIN_TIERS` (arcade.ts `TIERS.bowl`), drawn in home3d.ts `trophy()`.
+  Hologram mini golf, Holo Links (Phase 11): minigolf.ts (DOM-free) lays out the eighteen holes on main floors 10
+  to 12 (`MINI_FLOORS`), six a floor on `PATCHES` round the core; a patch is a hole's frame (`u` along from its
+  start, `v` across, + to the right; `toPlate()`), and a hole (`HOLES`) its tee, cup, par and pieces in that frame:
+  `walls`, `posts` (a bumper kicks), `ramps` (a height along u or v), `water` with `bridges`, a `loop` (a gate that
+  needs `speed`) and `spinners`. `miniFeet()` (each patch, in the main tower's solids), `miniStand()` (by the
+  floor's first tee), `holePoint()` and `miniView()` (golf's camera behind the ball, kept inside the glass and off
+  the core). The rules arcade-mini.ts (`rollStep()` the ball a step in the hole's frame in world units;
+  `strike()`, `pullStroke()`; `METER`, `PULL` and `pullShot()` mirror golfgame-sim.ts's, held equal by the test;
+  `rulesFrom(f)` a round of all eighteen from floor f's first hole, wrapping round), the strip arcade-mini-view.ts
+  (the card and golf's meter), drawn by minigolf3d.ts (`miniCourse()` into the inside's batch; `showMini()` /
+  `miniCam()`). arcade-ui.ts runs it in its `strip` mode (`.is-strip` in arcade.css: the canvas a strip along the
+  bottom over the 3D view; the `pad` over the view takes the pull-back), the game's `at(spot)` its rules for the
+  spot, `stand(s)` moving him up a floor as the round climbs. Card `MINI_GAMES`, `TIERS.mini`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

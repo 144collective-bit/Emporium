@@ -519,6 +519,29 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
 11. **Hologram mini golf.**
    - The owner's answers (2026-12-03): **eighteen holes** over main T11-13, played with Knob Hill golf's pull-back
      swing and camera; par a hole, a scorecard, hologram scenery (ramps, a loop, a spinner, a river).
+   *Built (2026-12-04), live as it passed (the owner's call): **Holo Links**, eighteen holes on main T11-13, six a
+     floor on patches round the core (two along the north side, one down the east, two along the south, one up the
+     west, played round the floor in that order), each named and a par of two to four (par 53 all told). The
+     scenery: ramps and plateaus, a loop of light you need the speed to get through (or the ball rolls back), the
+     spinners' bars turning, the river (a stroke's penalty and back where you played from) with bridges over it,
+     bumpers that kick, walls and posts; the felt with a hologram grid, the rails lit along their tops in the floor's
+     colour, a flag and cup a hole (no numbers). **Golf's swing and camera:** ←/→ aim, the button three times as
+     Knob Hill's meter (start, the power on the way up, past full harder; the accuracy on the way down, early a pull,
+     late a push), or golf's pull-back on a touch screen (down for the power, across for the lean); the camera
+     behind the ball down the aim, further back as it rolls. **The round** is always all eighteen, from the floor's
+     tee you start at round the course (from T13: its six, then T11's and T12's), up the floors as it goes; the
+     scorecard a row of eighteen cells along the strip with golf's meter under it (gold a hole in one, green under
+     par, cyan par, pink over), the header the hole, its par, the stroke and the card against par. A hole scores
+     points by its strokes (a hole in one 500, par 300, a hundred a stroke either way); seven strokes and it's
+     picked up. In the arcade card and the daily turn (`TIERS.mini`: 4200, 5400, 6300). Layout minigolf.ts
+     (DOM-free: `PATCHES`, `HOLES`, `miniFeet()`, `miniStand()`, `miniView()`), the rules arcade-mini.ts (DOM-free:
+     `rollStep()`, golf's `METER` and `pullShot()` held the same by the tests), the strip arcade-mini-view.ts, drawn
+     by minigolf3d.ts in the inside's chunk (the ball, the aim's dots and the spinners' bars moved in a round), run
+     by arcade-ui.ts in its new `strip` mode (the game's `at()`, `stand()` and `pull()` hooks). Tests
+     `tests/minigolf.test.ts` (the patches, each hole's pieces, the camera inside the glass, every hole holed at par
+     by a bot that plays round the walls) and `tests/arcade-mini.test.ts` (golf's meter and pull-back, the cup, the
+     river, the loop, the spinners, a round of eighteen from two floors); the smoke test's `lanes` scene plays a
+     putt. Shots: `docs/emporium-shots/phase-11-links.webp`.*
 12. **The drone hangar and the race; the free-run course.**
    - The owner's answers (2026-12-03): the drone flies out of the hangar's doors (main T17-19) on **flying's own
      controls**, through rings round the three towers against the clock; **the free-run** (T20-22) a timed course of
