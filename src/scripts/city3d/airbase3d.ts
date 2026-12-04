@@ -43,7 +43,7 @@ const FOOT_H = 0.32;
 /** The razor wire's coils: how far apart, how big round, and their middle's height over the capping */
 const COIL_GAP = 0.42;
 const COIL_R = 0.24;
-/** How far inside the east wall the patrol's track runs (its middle; 1.6 wide) */
+/** How far inside the east wall the patrol's track runs (its middle; 1.2 wide) */
 const TRACK_IN = 8.8;
 /** Where the lights hang on the wall's outer face, and how far their wash reaches down it */
 const LIGHT_Y = FENCE_H - 0.42;
@@ -134,7 +134,7 @@ function wall(b: Batch, a: Pt, c: Pt, low: boolean, track = 0) {
     b.detail(() => {
       const s = inAirbase((a[0] + c[0]) / 2 - uz * TRACK_IN, (a[1] + c[1]) / 2 + ux * TRACK_IN) ? 1 : -1;
       const at = ([x, z]: Pt, d: number): Pt => [x - uz * s * d, z + ux * s * d];
-      quad(b, [at(a, TRACK_IN - 0.8), at(c, TRACK_IN - 0.8), at(c, TRACK_IN + 0.8), at(a, TRACK_IN + 0.8)], track, EARTH);
+      quad(b, [at(a, TRACK_IN - 0.6), at(c, TRACK_IN - 0.6), at(c, TRACK_IN + 0.6), at(a, TRACK_IN + 0.6)], track, TRACK);
     });
   bar(b, a, c, (FENCE_H - CAP_H) / 2, FENCE_T, PANEL, FENCE_H - CAP_H);
   bar(b, a, c, FENCE_H - CAP_H / 2, FENCE_T + 2 * WALL_CAP, CONCRETE_DARK, CAP_H);
@@ -413,6 +413,8 @@ const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
 const DARK = toon('#191a28');
 const HEDGE = toon(PLANT.hedge);
+/** The patrol's track: worn grass, not bare earth (it read too red against the lawn) */
+const TRACK = toon(COVER.worn);
 
 /** A block's window bands on its two long faces (along x), a band a storey */
 function bands(b: Batch, r: Rect, storeys: number, storeyH: number) {
