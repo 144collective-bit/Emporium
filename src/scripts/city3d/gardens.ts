@@ -32,6 +32,7 @@
  */
 import { BUILT, baked } from './baked';
 import { offsetLine } from './streetplan';
+import { ringPoint, ringS } from './viaduct';
 import {
   BENCHES,
   BIG,
@@ -134,9 +135,19 @@ const inGate = (p: Pt) =>
     const [dx, dz] = [p[0] - g.at[0], p[1] - g.at[1]];
     return Math.abs(dx * across[0] + dz * across[1]) < g.half + 0.2 + PIER.w / 2 && Math.abs(dx * g.out[0] + dz * g.out[1]) < 1.5;
   });
+/**
+ * How far inside the ring the wall keeps (docs/exits-plan.md Phase 5): the north interchange's inside ramp and its
+ * frontage road's sidewalk reach `o` -12.1 along the park's north side, so the wall there steps in to stand clear
+ */
+export const WALL_RING_O = -12.6;
+/** A point on the wall's line, moved in from the ring where it stood closer than `WALL_RING_O` */
+const clearOfRing = (p: Pt): Pt => {
+  const { s, o } = ringS(p[0], p[1]);
+  return o < 0 && o > WALL_RING_O ? ringPoint(s, WALL_RING_O) : p;
+};
 /** The wall's runs round the park's block, broken at the gates and where a path goes out */
 export const WALLS: Pt[][] = [BIG].flatMap((poly) => {
-  const line = dense(inset(poly, WALL.in), 0.5, true);
+  const line = dense(inset(poly, WALL.in), 0.5, true).map(clearOfRing);
   return runs(line, (p) => !inGate(p) && !onPath(p, WALL.w / 2 + 0.25) && !inSquare(p, WALL.w / 2 + 0.2), true, 3);
 });
 
