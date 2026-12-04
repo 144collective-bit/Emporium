@@ -293,6 +293,22 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
   // The watchtowers round the fence, a handful, none by a gate
   assert.ok(A.WATCHTOWERS.length >= 5 && A.WATCHTOWERS.length <= 12);
   for (const [x, z] of A.WATCHTOWERS) assert.ok(fenceDist([x, z]) > 5 && fenceDist([x, z]) < 7 && A.GATES.every((g) => Math.hypot(x - g.x, z - g.z) > 25));
+  // The other roads' lamps (the polish): beside the wall road and the gate's drive, off their asphalt, clear of
+  // everything built and of the runway's line
+  assert.ok(A.ROAD_LAMPS.length >= 4);
+  for (const [x, z] of A.ROAD_LAMPS) {
+    assert.ok(Math.abs(z - A.RUNWAY.z) > A.RUNWAY_CLEAR || x > A.GATE_DRIVE[0], `a road lamp by the runway's line at ${z}`);
+    assert.ok(!inRect(A.GATE_DRIVE, x, z, 0.5), 'a road lamp on the drive');
+    assert.ok(Math.abs(x - A.WALL_ROAD[0][0]) > A.ROAD_HALF + 1 || z > A.WALL_ROAD[0][1], 'a road lamp on the wall road');
+    assert.ok(Math.abs(z - A.AVENUE[0][1]) > A.AVENUE_HALF + 1 || x > A.MAIN_GATE.x, 'a road lamp on the avenue');
+    for (const [id, r] of parts) assert.ok(!inRect(r, x, z, 0.5), `a road lamp in the ${id}`);
+    assert.ok(inRect(A.AIRBASE_LAND, x, z, 0), 'a road lamp off the base\'s land');
+    assert.ok(A.airbaseKeep(x, z, 0), 'a tree could stand on a road lamp');
+  }
+  // East of the east side: 0 at the wall, growing out, none inside or past its ends
+  assert.equal(A.eastOfFence(A.eastFenceX(-500) + 12, -500), 12);
+  assert.equal(A.eastOfFence(A.eastFenceX(-500) - 30, -500), -1);
+  assert.equal(A.eastOfFence(0, -200), -1);
   // The avenue's lamps beside it, clear of everything built
   assert.ok(A.AVENUE_LAMPS.length >= 4);
   for (const [x, z] of A.AVENUE_LAMPS) {

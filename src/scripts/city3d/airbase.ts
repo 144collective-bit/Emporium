@@ -132,6 +132,13 @@ export function eastFenceX(z: number): number {
   }
   throw new Error(`no east fence at z ${z}`);
 }
+/** The east side's ends (z: its south corner, its north end) */
+export const EAST_SPAN: [number, number] = [FENCE[SOUTH_RUNS][1], FENCE[SOUTH_RUNS + EAST_RUNS][1]];
+/** How far east of the east side x, z is (0 at the wall; −1 west of it, or north or south of the side's ends) */
+export function eastOfFence(x: number, z: number): number {
+  if (z > FENCE[SOUTH_RUNS][1] || z < FENCE[SOUTH_RUNS + EAST_RUNS][1]) return -1;
+  return Math.max(-1, x - eastFenceX(z));
+}
 
 /** A gate in the fence: the middle of its opening on the fence's line, the opening's half width, which way it faces, shut */
 export interface Gate {
@@ -507,6 +514,19 @@ export const AVENUE_LAMPS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
   for (let x = AVENUE[0][0] - 12; x > AVENUE[1][0] + 4; x -= AVENUE_LAMP_GAP)
     for (const s of [-1, 1]) out.push([x, AVENUE_Z + s * (AVENUE_HALF + 1.2), s < 0 ? -Math.PI / 2 : Math.PI / 2, 0.02]);
+  return out;
+})();
+
+/** The base's other roads' lamps (the polish, 2026-12-04; added to the city's lamps): down the east side of the wall
+ * road's straight every `ROAD_LAMP_GAP`, reaching west over it, none within `RUNWAY_CLEAR` of the runway's line (it
+ * crosses the approach lights there); and one by the gate's drive, half way out, reaching south over it */
+export const ROAD_LAMP_GAP = 50;
+export const RUNWAY_CLEAR = 45;
+export const ROAD_LAMPS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const [[x, z0], [, z1]] = WALL_ROAD;
+  for (let z = z0 - 30; z > z1 + 10; z -= ROAD_LAMP_GAP) if (Math.abs(z - RUNWAY.z) > RUNWAY_CLEAR) out.push([x + ROAD_HALF + 1.2, z, Math.PI, 0.02]);
+  out.push([(GATE_DRIVE[0] + GATE_DRIVE[2]) / 2, GATE_DRIVE[1] - 1.2, -Math.PI / 2, 0.02]);
   return out;
 })();
 
