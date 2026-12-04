@@ -2837,6 +2837,9 @@ export function createWalk(d: WalkDeps) {
 
     face = ms.face;
     // Seated (moments.ts): the root on the seat, down to it
+    // (his feet kept on the floor he sat down on, `seatFloor`: over a seat that's a solid, the Emporium's theatre and
+    // lounges, the ground under it reads as the floor below, and he'd sink a floor sitting there and stand up on it)
+    let seatFloor: number | null = null;
     {
       const rs = moments.root();
       if (rs) {
@@ -2844,7 +2847,8 @@ export function createWalk(d: WalkDeps) {
         pos.z = rs.z;
         vel.set(0, 0);
         ms.vx = ms.vz = 0;
-        momentDy = rs.y - pos.y;
+        if (moments.mark?.kind === 'bench') seatFloor = moments.mark.y;
+        momentDy = rs.y - (seatFloor ?? pos.y);
       } else momentDy = 0;
     }
 
@@ -2882,7 +2886,7 @@ export function createWalk(d: WalkDeps) {
         vy = 0;
       }
     }
-    const ground = groundAt(pos.x, pos.z, pos.y + 0.3);
+    const ground = seatFloor ?? groundAt(pos.x, pos.z, pos.y + 0.3);
     const fall = vy;
     const wasGrounded = grounded;
     // Down a slope (Crestmont's hills) he keeps his feet rather than stepping off into the air at every stride

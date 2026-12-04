@@ -982,6 +982,11 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.prompt('Sit');
   await t.until('sat in the lounge', () => /Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 30000);
   await t.step('sat in a lounge chair');
+  // (and up again on the lounge's own floor: sat over the chair's solid, he used to sink a floor)
+  await t.page.keyboard.down('s');
+  await t.until('stood up in the lounge', () => !/Stand up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '') && globalThis.__city.walk.position.y > 46.5, null, 30000);
+  await t.page.keyboard.up('s');
+  await t.step(`stood up on the lounge's floor (${(await t.page.evaluate(() => globalThis.__city.walk.position.y)).toFixed(2)})`);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');
