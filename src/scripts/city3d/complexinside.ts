@@ -24,6 +24,7 @@ import { FAME_FLOORS, dailyFoot, fameFeet } from './halloffame';
 import { hallFeet } from './poolhall';
 import { GAME_FLOORS, laneFeet, westFeet } from './gamefloors';
 import { miniFeet } from './minigolf';
+import { hangarFeet } from './drone';
 import { TAG_FLOORS, tagFeet } from './lasertag';
 import { ATRIUM_R, CX_FLIGHTS, CX_VOIDS, HOLE_FROM, complexOpen, coreR, holed, inComplex, podY, roofY, setCxHooks, toLocal, toWorld, towerFloorId, towerY, zoneOf, type CxFlight } from './complexplan';
 export { CX_DOORWAYS, doorwayRect };
@@ -136,7 +137,7 @@ function buildFloors(): CxFloor[] {
         // (the hall of fame's boards and cases on the main tower's 14 and 15: halloffame.ts)
         // (and the west's pool tables and darts' backboards on its floors 1 to 6: poolhall.ts)
         // (and the laser tag arena's cover on its 5 to 7: lasertag.ts)
-        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet(), ...miniFeet()] : t.id === 'west' ? [...hallFeet(), ...westFeet()] : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
+        solid: [core(c), ...(t.id === 'main' ? [...fameFeet(), ...tagFeet(), ...laneFeet(), ...miniFeet(), ...hangarFeet()] : t.id === 'west' ? [...hallFeet(), ...westFeet()] : []).filter((q) => q.floor === i).map((q) => box(t.cx, t.cz, th, [q.b[0], q.b[2], q.b[1], q.b[3]]))],
         core: c,
         spot: (t.id === 'main' && (i === FAME_FLOORS.boards || i === FAME_FLOORS.cases || TAG_FLOORS.includes(i) || GAME_FLOORS.main.includes(i))) || (t.id === 'west' && GAME_FLOORS.west.includes(i)) ? null : toWorld(t.cx, t.cz, th, 0, -(H - (t.id === 'main' ? 2.0 : 1.6))),
         turn: th,

@@ -22,6 +22,7 @@ import { toWorld, towerY } from './complexplan';
 import { GUTTER, HEAD, PIT } from './arcade-bowl';
 import { TABLE_SPOTS, dartsView, poolView, standAt } from './poolhall';
 import { HOLES, MINI_FLOORS, PATCHES, miniStand, miniView } from './minigolf';
+import { HANGAR_FLOORS, LAUNCH, droneStand, droneView, launchPose } from './drone';
 
 type Pt = [number, number];
 type Rect = [number, number, number, number];
@@ -186,7 +187,7 @@ export interface GameSpot {
   tower: TowerId;
   floor: number;
   game: ArcadeId;
-  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet' | 'mini';
+  kind: 'pool' | 'darts' | 'lane' | 'machine' | 'cabinet' | 'mini' | 'drone';
   stand: Stand;
   view: View;
   /** Its lane pair, machine or cabinet (the drawing's) */
@@ -203,9 +204,11 @@ export const GAME_SPOTS: GameSpot[] = [
     const tee = { x: HOLES[k].tee[0], z: HOLES[k].tee[1] };
     return { tower: 'main' as const, floor: f, game: 'mini' as ArcadeId, kind: 'mini' as const, stand: miniStand(f), view: miniTeeView(k, tee) };
   }),
+  // (the drone hangar's pad, Phase 12: drone.ts)
+  { tower: 'main' as const, floor: LAUNCH, game: 'drone' as ArcadeId, kind: 'drone' as const, stand: droneStand(), view: (() => { const p = launchPose(); return droneView(p.pos, p.yaw); })() },
 ];
 /** The floors with games on them, by tower (no coming-soon spot there) */
 export const GAME_FLOORS: Record<TowerId, number[]> = {
-  main: [...LANE_FLOORS, ...MINI_FLOORS],
+  main: [...LANE_FLOORS, ...MINI_FLOORS, ...HANGAR_FLOORS],
   west: [...new Set(GAME_SPOTS.filter((s) => s.tower === 'west').map((s) => s.floor))],
 };

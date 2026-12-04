@@ -898,6 +898,17 @@ await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await t.step(`a putt (${await t.page.evaluate(extra)})`);
   await t.page.keyboard.press('Escape');
   await t.until('back by the tee', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  // (the drone race out of the main tower's hangar on T17, Phase 12: straight out of the doors through the first ring)
+  await enterAt(t, { x: 29.1004, z: 25.8496, y: 30.85, yaw: 0.8145 });
+  await t.prompt('Ring Run');
+  await t.until('the pad', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('KeyW');
+  await t.until('out through the first ring', () => /Ring 2/.test(document.querySelector('[data-arcade-extra]')?.textContent ?? ''), null, 120000);
+  await t.page.keyboard.up('KeyW');
+  await t.step(`out of the doors (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back at the pad', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
 });
 await scene('stair', '-56.6,377.6,-1.786', async (t) => {
   await t.go('w', 4, 'walked up the stair');

@@ -546,6 +546,26 @@ for a sign-off between them), on the answers below; Phase 14 as the design above
    - The owner's answers (2026-12-03): the drone flies out of the hangar's doors (main T17-19) on **flying's own
      controls**, through rings round the three towers against the clock; **the free-run** (T20-22) a timed course of
      ledges and gaps with walk mode's jump, vault and crouch.
+   - *The drone race built (2026-12-04), live as it passed (the owner's call), the free-run to follow it: **Ring Run**.
+     **The hangar** on main T17-19: racks along the side walls of all three floors with drones parked on them, and on
+     T17 the launch pad (a deck, its landing mark, a ring of light) in front of **the hangar's doors**, an opening in
+     the glass of the plate's north face (complex.ts `HANGAR_DOOR`; towers.ts cuts the glass there and puts a transom
+     over it), the hazard-lit sill and a low rail across it (you never walk out). You stand at the pad's rail to fly.
+     **The controls are flying's helicopter's:** ←/→ turn, ↑/↓ ahead and back, Shift or Space climb, C or Q sink (a
+     sink button of its own on a touch screen); let go and it holds where it is, easing into its speed. **The race:**
+     out of the doors and through sixteen rings in order (the next one magenta, the few after it cyan), round the
+     west tower, past the main tower's scoreboard, round the east tower, over the top and back in through the doors,
+     against the clock (two and a half minutes). The drone slides off the towers (each floor's square, turned with
+     it, up to the crowns), the sky bridges and the hangar's walls; never below the city's roofs away from the doors;
+     no damage, no crash. A finish scores by its time (twelve thousand less a hundred a second, at least two
+     thousand); out of time, a hundred a ring. In the arcade card and the daily turn (`TIERS.drone`: 5500, 7000,
+     8500). The rules drone.ts (DOM-free: `HANGAR_FLOORS`, `RINGS`, `collide()`, `stepDrone()`, `droneStand()`,
+     `droneView()`), drawn by drone3d.ts (the hangar into the inside's batch, the parked drones on the bare layer; the
+     race's drone and rings hung in the city's group while a race is on), run by arcade-ui.ts in its `3d` mode (the
+     game's `sink`: the held lever and its touch button). Tests `tests/drone.test.ts` (the floors and the spot, the
+     stand and the pad, every ring clear of every solid, a bot round the course in good time, out through the doors,
+     the hangar's walls, the towers and bridges, a ring only the way it faces, out of time, the chase camera); the
+     smoke test's `lanes` scene flies out through the first ring. Shots: `docs/emporium-shots/phase-12-drone.webp`.*
 13. **The east tower's floors:** the simulators, the theatre, the rhythm hall, the VR rooms.
    - The owner's answers (2026-12-03): **all four, as planned**: the sims (T1-4) a rig to sit in, racing the kart
      park's circuits on the kart's own physics against the clock; the hologram theatre (T5-7) a show to sit and

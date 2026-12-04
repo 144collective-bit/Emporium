@@ -83,6 +83,17 @@ keep it up to date when what it describes changes.
   `miniCam()`). arcade-ui.ts runs it in its `strip` mode (`.is-strip` in arcade.css: the canvas a strip along the
   bottom over the 3D view; the `pad` over the view takes the pull-back), the game's `at(spot)` its rules for the
   spot, `stand(s)` moving him up a floor as the round climbs. Card `MINI_GAMES`, `TIERS.mini`.
+  The drone hangar and Ring Run (Phase 12): drone.ts (DOM-free) holds the hangar (`HANGAR_FLOORS` main 16 to 18,
+  `LAUNCH` the doors' floor, complex.ts `HANGAR_DOOR` the opening towers.ts cuts in the glass of the plate's local −z
+  face; `PAD`, `RACK`, `PAD_RAIL`, `rackFeet()` and `hangarFeet()` in the main tower's solids; `droneStand()`), the
+  course (`RINGS` on a path round the three towers, each with the way it's flown through; `through()`), the drone's
+  solids (`collide()`: the race's `BOX`, `FLOOR_Y` away from the doors, the hangar's room out only through the
+  doors, each tower floor by floor turned with it up to the crowns, the sky bridges) and the race (`stepDrone()` on
+  flying's helicopter's controls, the input's `sink` the down lever; `raceScore()`; `droneView()` the chase camera
+  kept in the hangar's room). drone3d.ts draws the hangar into the inside's batch (`droneHangar()`, the parked
+  drones on kit.ts's `BARE` layer, as every aircraft) and, while a race is on, the drone and the instanced rings in
+  the city's group (`showRace()`, `raceCam()`). arcade-ui.ts runs it in `3d` mode; a game's `sink` shows the touch
+  sink button (`.has-sink`) and the keys add Shift (the button) and C / Q (sink). Card `DRONE_GAMES`, `TIERS.drone`.
 - The Armoury (`armoury()` in `armoury.ts`) is a modern
   military compound and the players' gun store, not a castle: blast walls
   with razor wire, steel watchtowers, a checkpoint (booth, boom barrier, sign

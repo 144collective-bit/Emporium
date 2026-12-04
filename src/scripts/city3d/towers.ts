@@ -27,6 +27,7 @@ import {
   DOME,
   EMPORIUM_DOOR,
   GALLERIES,
+  HANGAR_DOOR,
   HOLO_TOP,
   MAIN_PODIUM,
   PODIUM,
@@ -315,6 +316,14 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
       // (open where a sky bridge's walkways meet it, Phase 4: in pieces round them)
       const a = th + phi;
       const cuts = bridgeCuts(t, i, gx, gz, a, H);
+      // (the drone hangar's doors, Phase 12: open on T17's north face, the glass over them kept)
+      if (t.id === 'main' && i === HANGAR_DOOR.floor && k === 2) {
+        const [d0, d1] = [-HANGAR_DOOR.w / 2, HANGAR_DOOR.w / 2];
+        cuts.push([d0, d1]);
+        cuts.sort((p, q) => p[0] - q[0]);
+        const tall = FH - 0.1 - HANGAR_DOOR.h;
+        glassB.add(new THREE.PlaneGeometry(d1 - d0, tall).rotateY(a).translate(gx, y + 0.1 + HANGAR_DOOR.h + tall / 2, gz), glass);
+      }
       let u = -H;
       for (const [c0, c1] of [...cuts, [H, H] as [number, number]]) {
         if (c0 - u > 0.02) {

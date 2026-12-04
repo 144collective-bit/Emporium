@@ -111,7 +111,11 @@ export const RETRO_GAMES: GameCard[] = [
 export const MINI_GAMES: GameCard[] = [
   { id: 'mini', name: 'Holo Links', line: 'Eighteen holes of hologram mini golf', colours: ['#7cf4a0', '#00eaff'], mark: 4500, controls: 'Left and right: aim · Button three times: swing, power, accuracy · Or pull back' },
 ];
-const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES];
+/** The main tower's drone hangar (Phase 12: out of the doors on T17 and through the rings round the three towers) */
+export const DRONE_GAMES: GameCard[] = [
+  { id: 'drone', name: 'Ring Run', line: 'Fly out of the hangar and through every ring', colours: ['#00eaff', '#ff2bd6'], mark: 5000, controls: 'Left and right: turn · Up and down: ahead and back · Shift or Space: climb · C or Q: sink' },
+];
+const GAMES_ALL = [...CABINETS, ...FLOOR_GAMES, ...TABLE_GAMES, ...WALK_GAMES, ...LANE_GAMES, ...ALLEY_GAMES, ...RETRO_GAMES, ...MINI_GAMES, ...DRONE_GAMES];
 /**
  * The claw machine's plushies (Phase 6): made-up characters, each its name (the win's toast) and its colours (its body
  * and its trim); won ones sit on top of the trophy wall in his lounge (hometrophies.ts), counted on the arcade card
@@ -158,6 +162,7 @@ export const TIERS: Record<ArcadeId, [number, number, number]> = {
   // (Phase 10: tuned to each game's simple player, its tests)
   bowl: PIN_TIERS,
   mini: [4200, 5400, 6300],
+  drone: [5500, 7000, 8500],
   hoops: [35, 50, 65],
   roll: [250, 400, 550],
   react: [35, 50, 65],

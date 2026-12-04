@@ -212,6 +212,17 @@
 .arcade-fire.is-on {
   filter: brightness(0.8);
 }
+/* The drone race's sink lever (Phase 12): beside the button, only for a game with one */
+.arcade-sink {
+  display: none;
+  margin-left: auto;
+}
+.mk.arcade.has-sink .arcade-sink {
+  display: grid;
+}
+.mk.arcade.has-sink .arcade-sink + .arcade-fire {
+  margin-left: 0;
+}
 /* Small screens and phones on their side: a slimmer head, the touch row tighter */
 @media (max-width: 480px), (max-height: 480px) {
   .arcade-name {
@@ -231,6 +242,21 @@
   .arcade-fire {
     width: 62px;
     height: 62px;
+  }
+}
+/* Upright phones: the name and the close on the first row, the scores and the game's line under them (no name cut short) */
+@media (max-width: 480px) {
+  .arcade-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .arcade-name {
+    flex: 1 1 0;
+  }
+  .arcade-scores {
+    order: 3;
+    width: 100%;
+    margin: 0;
   }
 }
 @media (max-height: 480px) and (pointer: coarse) {

@@ -38,6 +38,8 @@ interface Game {
   pull?(s: unknown, dx: number, dy: number, full: number, done: boolean): void;
   /** The pull's full length's share of the screen's height, its least and most (golf's `PULL`) */
   pullSize?: { share: number; min: number; max: number };
+  /** It has a held "down" lever as well as the button's "up" (the drone's: C / Q, a touch button of its own) */
+  sink?: boolean;
 }
 const as = (r: { rules: unknown }, v: { draw: unknown }, mode: Mode = 'screen'): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw, mode });
 /** Each game's rules and drawing, loaded the first time its cabinet's played */
@@ -72,6 +74,15 @@ const GAMES: Partial<Record<ArcadeId, () => Promise<Game>>> = {
       pull: (s: unknown, dx: number, dy: number, full: number, done: boolean) => r.pullStroke(s as Parameters<typeof r.pullStroke>[0], dx, dy, full, done),
       pullSize: r.PULL,
     })),
+  // (the drone race out of the main tower's hangar, Phase 12: the rules drone.ts, the drone and the rings in 3D by
+  // drone3d.ts, the camera chasing it; flying's helicopter's controls, the sink lever its own)
+  drone: () =>
+    Promise.all([import('./drone'), import('./drone3d')]).then(([r, v]) => ({
+      ...as(r, { draw: () => {} }, '3d'),
+      show: (s: unknown) => v.showRace(s),
+      view: (s: unknown) => v.raceCam(s),
+      sink: true,
+    })),
   // (skill alley's machines and the retro museum's cabinets, full screen as a cabinet is: Phase 10)
   hoops: () => Promise.all([import('./arcade-hoops'), import('./arcade-hoops-view')]).then(([r, v]) => as(r, v)),
   roll: () => Promise.all([import('./arcade-roll'), import('./arcade-roll-view')]).then(([r, v]) => as(r, v)),
@@ -89,6 +100,8 @@ const CHIPS: Record<ChipEv, Sfx> = { blip: 'chipBlip', hit: 'chipHit', score: 'c
 const LANE_SOUNDS: Record<ChipEv, Sfx> = { blip: 'whoosh', hit: 'thud', score: 'golfCup', lose: 'denied', power: 'golfClap' };
 /** Mini golf's: golf's putt, the rail's knock, the cup, the splash, the loop and the bumpers' clap */
 const MINI_SOUNDS: Record<ChipEv, Sfx> = { blip: 'golfPutt', hit: 'thud', score: 'golfCup', lose: 'golfSplash', power: 'golfClap' };
+/** The drone race's: a ring's whoosh, a knock off a tower, the last ring, out of time */
+const DRONE_SOUNDS: Record<ChipEv, Sfx> = { blip: 'whoosh', hit: 'thud', score: 'chipScore', lose: 'denied', power: 'chipPower' };
 
 export interface ArcadeDeps extends GameDeps {
   /** Ease the camera onto a view and hold it (null: let it go back) */
@@ -115,7 +128,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
 <div class="arcade-bezel" data-arcade-bezel><div class="arcade-pad" data-arcade-pad hidden></div><canvas class="arcade-screen" data-arcade-canvas></canvas>
 <div class="arcade-card" data-arcade-ready hidden><b data-arcade-title></b><p data-arcade-line></p><p class="arcade-controls" data-arcade-controls></p><p class="arcade-plaque" data-arcade-plaque hidden></p><p class="arcade-daily" data-arcade-daily hidden></p><button type="button" class="mk-btn arcade-go" data-arcade-start>Start</button></div>
 <div class="arcade-card" data-arcade-over hidden><b>Game over</b><p class="arcade-final"><span>Score</span><b data-arcade-final>0</b></p><p class="arcade-new" data-arcade-new hidden>New best</p><p class="arcade-xp" data-arcade-xp></p><p class="arcade-new" data-arcade-prize hidden></p><div class="arcade-btns"><button type="button" class="mk-btn arcade-go" data-arcade-again>Again</button><button type="button" class="mk-btn" data-arcade-done>Done</button></div></div></div>
-<div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
+<div class="arcade-touch"><button type="button" class="arcade-tb" data-arcade-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb" data-arcade-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-sink" data-arcade-key="sink" aria-label="Sink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6 7-6M5 13l7 6 7-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button><button type="button" class="arcade-tb arcade-fire" data-arcade-key="action" aria-label="Button"></button></div>`;
   root.append(el);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(`[data-arcade-${s}]`)!;
   const canvas = q<HTMLCanvasElement>('canvas');
@@ -131,7 +144,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   let acc = 0;
   let clock = 0;
   let wanted = 0;
-  const held = { left: false, right: false, up: false, down: false, action: false };
+  const held = { left: false, right: false, up: false, down: false, action: false, sink: false };
   let pressed = false;
   /** The floor he was last stood on by a game (mini golf moves him up as the round climbs) */
   let placedY = NaN;
@@ -260,6 +273,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
       el.classList.toggle('is-overlay', g.mode === 'overlay');
       el.classList.toggle('is-3d', g.mode === '3d');
       el.classList.toggle('is-strip', g.mode === 'strip');
+      el.classList.toggle('has-sink', !!g.sink);
       canvas.width = g.rules.w;
       canvas.height = g.rules.h;
       state = g.rules.create(1);
@@ -283,7 +297,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     pad.hidden = true;
     drag.id = -1;
     root.classList.remove('is-arcade');
-    Object.assign(held, { left: false, right: false, up: false, down: false, action: false });
+    Object.assign(held, { left: false, right: false, up: false, down: false, action: false, sink: false });
     game?.show?.(null, spot);
     state = null;
     id = null;
@@ -319,7 +333,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
           break;
         }
       }
-      for (const e of heard) d.sfx((id === 'bowl' ? LANE_SOUNDS : id === 'mini' ? MINI_SOUNDS : CHIPS)[e]);
+      for (const e of heard) d.sfx((id === 'bowl' ? LANE_SOUNDS : id === 'mini' ? MINI_SOUNDS : id === 'drone' ? DRONE_SOUNDS : CHIPS)[e]);
       // (where he stands as the game goes: up a floor as mini golf's round climbs)
       const at = game.stand?.(state);
       if (at && at.y !== placedY) (placedY = at.y), d.place(at);
@@ -338,7 +352,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   }
 
   // Keys: the game's while it's open (walk mode's held off), Esc closes
-  const KEYS: Record<string, keyof typeof held> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'action', Enter: 'action', KeyJ: 'action' };
+  const KEYS: Record<string, keyof typeof held> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'action', Enter: 'action', KeyJ: 'action', ShiftLeft: 'action', ShiftRight: 'action', KeyC: 'sink', KeyQ: 'sink' };
   const onKey = (e: KeyboardEvent) => {
     if (phase === 'off') return;
     if (e.code === 'Escape') {
