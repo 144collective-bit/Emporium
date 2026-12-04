@@ -217,6 +217,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
   KARTS2.on = kartsNewAsked(location.search);
   EXITS_NEW.on = exitsNewAsked(location.search);
+  // (the traffic on the new interchanges' plan, its own chunk and baked file, before anything reads the routes:
+  // exitsroutes.ts, docs/exits-plan.md Phase 6a2)
+  if (EXITS_NEW.on) await (await import('./exitsroutes')).useExitsTraffic();
   // (its land's rolls levelled before anything's built on them: rolls.ts)
   if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
