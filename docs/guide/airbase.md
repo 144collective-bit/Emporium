@@ -173,3 +173,17 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   each run's at its own height; the runs' sites reach in to take it). Outside, ground.ts `INFLUENCES`
   `airbase-east`: a band of meadow that wanders 13 to 19 out, measured by `eastOfFence()` between `EAST_SPAN`'s
   ends, fading to nothing at the wall and at the side's ends (the ground test's "no step").
+
+## The second polish (docs/airbase-shrink-plan.md Phase 5, 2026-12-04)
+
+- **Trees**: `BASE_TREES` (airbase.ts, the boot's; index.ts adds them with `addTree()`, broadleaf, on the open
+  ground): the test keeps them inside the wall, 2 clear of every solid, off the roads, the paved lots and the lamps.
+- **The gate's canopy**: `CANOPY`, `canopyPostsOf()` (its four posts, in `AIRBASE_SOLIDS`), drawn in `gate()` on
+  every tier, its strip lights near only; `GATE_POOLS` is its pool of light (added with `BASE_POOLS`). The gate's
+  lamp stands out past it. The name wall's two flags are `NAME_FLAGS` at `NAME_FLAG_H` (6.5: the drawing's test
+  holds everything at the gate under the visitors' centre's rail).
+- **The buildings**: `building()`'s near detail (the foot course, the door's step, the end walls' windows, the
+  drainpipes, the roof units); `hq()`'s stair head, mast, steps, bins and noticeboard; `barracks()`'s second canopy,
+  bin and `bench()`; `services()`'s awning, bike rack and bin; `motorPool()`'s shed posts and strip light.
+- **The parked jeeps**: `PARKED_JEEPS` behind the HQ (in `BASE_SOLIDS`, `JEEP_H`), drawn by `hq()` on every tier.
+- **People**: seven more in `BASE_IDLE` (airbaselife.ts), every other left off phones as the rest.

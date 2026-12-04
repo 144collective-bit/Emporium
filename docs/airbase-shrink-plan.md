@@ -9,8 +9,9 @@ owner's sign-off. Keep this plan and its row in `docs/plans.md` up to date.
 
 **Where it stands: all three phases built (2026-12-03), in one go on the
 owner's word ("commit when done and move through the remaining stages in
-one go, then polish"), and Phase 4, a fuller dressing the owner picked at
-the review (2026-12-04). Waiting for the owner's review.**
+one go, then polish"), Phase 4, a fuller dressing the owner picked at
+the review, and Phase 5, a second polish picked at the next (both
+2026-12-04). Waiting for the owner's review.**
 
 The map is `docs/airbase-shrink-map.png` (`npm run airbasemap` redraws it
 from the city's own data: the base as built, with the old line and what
@@ -223,6 +224,36 @@ detail is near only and left off phones.
   wanders 13 to 19 out (`INFLUENCES` `airbase-east`): ground colour only,
   nothing planted, so the freed land stays bare as asked.
 - The shots are `docs/blend-shots/airbase-polish/`.
+
+## Phase 5: the second polish (the owner's pick, 2026-12-04)
+
+Asked for at the next review: the buildings look plain, the camp feels
+empty, the gate needs presence, the grounds are bare; day and night.
+
+- **The grounds.** Sixteen planted trees (`BASE_TREES`, the city's own
+  instanced trees): along the avenue clear of its lamps, down the west
+  side of the parade ground and the HQ, between the barracks rows, either
+  end of the mess hall's terrace. All inside the wall: the freed land
+  stays bare.
+- **The gate.** A flat-roofed checkpoint canopy on four posts over the way
+  in (`CANOPY`: over the piers, well under the visitors' centre; its posts
+  solid), strip lights under it and a pool of light at night, the gate's
+  lamp moved out past it, two flags behind the name wall (shorter than the
+  parade ground's: nothing at the gate stands over the visitors' centre).
+- **The buildings.** Each block gets a darker foot course, a step at its
+  door, a window band on its end walls, drainpipes and two roof units. The
+  HQ: a stair head and a mast on the roof (under 12.5), steps to the
+  portico. The barracks: the second door's canopy and step. The mess hall:
+  an awning over the door's half of the terrace. The motor pool's shed:
+  posts between its bays, a strip light under its roof.
+- **The camp's life.** Two jeeps parked behind the HQ on their pad
+  (solid), benches along the parade ground and under the barracks'
+  windows, bins by the doors, a bike rack at the mess hall, a blank
+  noticeboard by the HQ's back path, and seven more people standing about
+  (at a mess table, at the noticeboard, by the benches, by the drums).
+- All fine detail is near only and left off phones; the canopy, the flags
+  and the jeeps are on every tier (they're solid or seen from far).
+- The shots, day and night, are `docs/blend-shots/airbase-polish2/`.
 
 ## For the owner's sign-off
 
