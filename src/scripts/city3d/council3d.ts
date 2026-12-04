@@ -18,6 +18,7 @@ import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
 import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
+import { CURTAINS, FRONT, FRONT_SOLIDS, SEMI_DRESS_OF, at as semiAt, frontRuns, type SemiDress } from './semidress';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
 type Pt = [number, number];
@@ -46,6 +47,25 @@ const PATH = toon(STONE.paving);
 const BED = toon(SOIL.bed);
 const SHED = toon('#5f7a4a');
 const FENCE = toon('#6e6a8c');
+// (the semis in detail: docs/semis-plan.md)
+const PLINTH_COURSE = toon('#3a2a28');
+const RIDGE = toon('#43363a');
+const BRASS = toon('#c9a14a');
+const NETS = toon('#efece4');
+const BLIND = toon('#d9cdb4');
+const WOOD = toon('#7a5638');
+const FLOWER = toon('#d9608a');
+const IRON = toon('#1e2128');
+const DISH = toon('#d7d9de');
+const MAT = toon('#5a4636');
+const TYRE = toon('#1b1b1f');
+const BIKE = toon('#2c9a92');
+const LIDS = [toon('#2f4a3a'), toon('#2a4f8a'), toon('#6b4a32'), toon('#2b2d3a')];
+const LINE_POST = toon('#c8c6cf');
+const WALL_BRICK = toon('#9a6650');
+const GRAVEL = toon(STONE.gravel);
+const SHRUB = toon(PLANT.shrub);
+const CURTAIN_MATS = CURTAINS.map((c) => toon(c));
 const doors = new Map<string, THREE.Material>();
 const doorOf = (c: string) => doors.get(c) ?? (doors.set(c, toon(c)), doors.get(c)!);
 
@@ -149,8 +169,116 @@ const SEMI_PIECES = (() => {
     pipes: merge([-1, 1].flatMap((k) => [box(0.06, SE - 0.08, 0.06, k * (h - 0.12), (SE - 0.08) / 2, 0.04), box(0.06, 0.06, 0.26, k * (h - 0.12), SE - 0.12, 0.15), box(0.06, SE - 0.08, 0.06, k * (h - 0.12), (SE - 0.08) / 2, -SD - 0.04), box(0.06, 0.06, 0.26, k * (h - 0.12), SE - 0.12, -SD - 0.15)])),
     porchL: merge([box(1.1, 0.08, 0.7, -h + 0.75, 1.2, 0.35)]),
     porchR: merge([box(1.1, 0.08, 0.7, h - 0.75, 1.2, 0.35)]),
+    ...semiDetail(h),
   };
 })();
+/** A rod from a to c (a roll of tiles along a ridge or a hip: square, turned 45° about its length) */
+function rod(a: number[], c: number[], s: number) {
+  const [va, vc] = [new THREE.Vector3(...a), new THREE.Vector3(...c)];
+  const d = vc.clone().sub(va);
+  const g = new THREE.BoxGeometry(d.length(), s, s).rotateX(Math.PI / 4);
+  g.deleteAttribute('uv');
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.clone().normalize()));
+  return g.translate((va.x + vc.x) / 2, (va.y + vc.y) / 2, (va.z + vc.z) / 2);
+}
+/**
+ * The semis in detail (docs/semis-plan.md): Phase 1's brick, doors and roof for every pair; Phases 3 and 4's dressing
+ * for each half, the left (x < 0, its home `-a`) and the right (`-b`), drawn where semidress.ts says
+ */
+function semiDetail(h: number) {
+  const [x0, x1, z0, z1] = [-h - 0.25, h + 0.25, -SD - 0.25, 0.25];
+  const zm = (z0 + z1) / 2;
+  const hip = Math.min(SR * 1.2, (x1 - x0) / 2 - 0.1);
+  const top = SE + SR;
+  const door = (k: number) => k * (h - 0.75);
+  const backDoor = (k: number) => k * (h - 0.85);
+  // A dark plinth course round the foot (2 cm proud), broken at the doors
+  const course = (xa: number, xb: number, z: number) => box(xb - xa, 0.22, 0.02, (xa + xb) / 2, 0.11, z);
+  const plinthCourse = merge([
+    course(-h, door(-1) - 0.36, 0.01),
+    course(door(-1) + 0.36, door(1) - 0.36, 0.01),
+    course(door(1) + 0.36, h, 0.01),
+    course(-h, backDoor(-1) - 0.36, -SD - 0.01),
+    course(backDoor(-1) + 0.36, backDoor(1) - 0.36, -SD - 0.01),
+    course(backDoor(1) + 0.36, h, -SD - 0.01),
+    box(0.02, 0.22, SD, -h - 0.01, 0.11, -SD / 2),
+    box(0.02, 0.22, SD, h + 0.01, 0.11, -SD / 2),
+  ]);
+  // Concrete lintels over every opening, front and back (clear of the frames' heads)
+  const lintel = (x: number, y1: number, w: number, z: number) => box(w + 0.3, 0.09, 0.04, x, y1 + 0.1, z);
+  const lintels = merge([-1, 1].flatMap((k) => [
+    lintel(k * 1.25, 1.05, 1.2, 0.02),
+    lintel(k * 1.25, 2.0, 1.2, 0.02),
+    lintel(door(k), 1.95, 0.5, 0.02),
+    lintel(door(k), 1.05, 0.6, 0.02),
+    lintel(k * 1.5, 1.05, 0.9, -SD - 0.02),
+    lintel(k * 1.5, 2.0, 0.9, -SD - 0.02),
+    lintel(backDoor(k), 1.05, 0.6, -SD - 0.02),
+  ]));
+  // The steps, front and back (their tops just under the doors' foot, down into the garden)
+  const steps = merge([-1, 1].flatMap((k) => [box(0.9, 0.3, 0.34, door(k), -0.115, 0.17), box(0.85, 0.3, 0.32, backDoor(k), -0.115, -SD - 0.16)]));
+  // The roof: ridge and hip tiles; the chimney's oversailing cap and its four pots; a hopper at each downpipe's head
+  const [r0, r1] = [x0 + hip, x1 - hip];
+  const tiles = merge([
+    rod([r0 - 0.02, top + 0.01, zm], [r1 + 0.02, top + 0.01, zm], 0.09),
+    rod([x0, SE + 0.01, z1], [r0, top + 0.01, zm], 0.08),
+    rod([x0, SE + 0.01, z0], [r0, top + 0.01, zm], 0.08),
+    rod([x1, SE + 0.01, z1], [r1, top + 0.01, zm], 0.08),
+    rod([x1, SE + 0.01, z0], [r1, top + 0.01, zm], 0.08),
+  ]);
+  const cap = box(0.82, 0.08, 0.62, 0, SE + SR + 0.445, -SD / 2);
+  const pots = merge([-0.27, -0.09, 0.09, 0.27].map((x) => new THREE.CylinderGeometry(0.065, 0.075, 0.24, 6).translate(x, SE + SR + 0.61, -SD / 2)));
+  const hoppers = merge([-1, 1].flatMap((k) => [box(0.13, 0.12, 0.11, k * (h - 0.12), SE - 0.21, 0.065), box(0.13, 0.12, 0.11, k * (h - 0.12), SE - 0.21, -SD - 0.065)]));
+  // The doors' panels (in their own paint, two below), the glazed light above them (lit with the hall), the brass
+  const panels = (k: number) => [-0.13, 0.13].map((x) => box(0.2, 0.36, 0.012, door(k) + x, 0.34, 0.018));
+  const light = (k: number) => win(door(k), 0.66, 0.96, 0.32, 0.02);
+  const brass = merge([-1, 1].flatMap((k) => [box(0.22, 0.045, 0.012, door(k), 0.6, 0.03), box(0.04, 0.12, 0.03, door(k) - k * 0.22, 0.6, 0.036)]));
+  /* ---- Phases 3 and 4: each half's dressing ---- */
+  // (between the glass and the frame: 3 mm off the glass, in from the frame's edges, as the terraces' panes)
+  const pane = (x: number, w: number, y0: number, y1: number) => box(w - 0.024, y1 - y0 - 0.024, 0.002, x, (y0 + y1) / 2, 0.015);
+  const OPEN = (k: number) => [
+    { x: k * 1.25, w: 1.2, y0: 0.35, y1: 1.05 },
+    { x: k * 1.25, w: 1.2, y0: 1.4, y1: 2.0 },
+    { x: door(k), w: 0.5, y0: 1.5, y1: 1.95 },
+  ];
+  const side = (k: number) => {
+    const curtains = merge(OPEN(k).flatMap((o) => [pane(o.x - o.w / 2 + 0.1, 0.2, o.y0, o.y1), pane(o.x + o.w / 2 - 0.1, 0.2, o.y0, o.y1)]));
+    const nets = merge(OPEN(k).map((o) => pane(o.x, o.w, o.y0, o.y0 + (o.y1 - o.y0) * 0.6)));
+    const blinds = merge(OPEN(k).map((o) => pane(o.x, o.w, o.y1 - (o.y1 - o.y0) * 0.36, o.y1)));
+    // A window box on brackets under the front bedroom's sill, its flowers
+    const windowBox = box(1.0, 0.11, 0.13, k * 1.25, 1.27, 0.12);
+    const flowers = merge([-0.36, -0.18, 0, 0.18, 0.36].map((x, i) => box(0.14, 0.08 + (i % 2) * 0.03, 0.08, k * 1.25 + x, 1.37 + (i % 2) * 0.015, 0.12)));
+    // A hanging basket on a bracket on the door's outer side (where there's no porch)
+    const bx = k * (h - 0.22);
+    const basket = merge([box(0.03, 0.03, 0.22, bx, 1.24, 0.11), new THREE.SphereGeometry(0.11, 8, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(bx, 1.12, 0.2)]);
+    const basketFlowers = new THREE.SphereGeometry(0.12, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(bx, 1.12, 0.2);
+    basketFlowers.deleteAttribute('uv');
+    // A satellite dish high on the end wall, near the front, on its arm
+    const dish = merge([
+      new THREE.CylinderGeometry(0.15, 0.13, 0.03, 12).rotateZ(k * (Math.PI / 2 - 0.5)).rotateY(k * -0.5).translate(k * (h + 0.17), 2.0, -0.7),
+      box(0.14, 0.03, 0.03, k * (h + 0.07), 1.97, -0.7),
+    ]);
+    // A small canopy over the back door, on two brackets
+    const backCanopy = merge([box(0.95, 0.06, 0.45, backDoor(k), 1.32, -SD - 0.225), ...[-0.4, 0.4].map((x) => box(0.04, 0.2, 0.04, backDoor(k) + x, 1.2, -SD - 0.25))]);
+    return { curtains, nets, blinds, windowBox, flowers, basket, basketFlowers, dish, backCanopy };
+  };
+  return {
+    plinthCourse,
+    lintels,
+    steps,
+    tiles,
+    cap,
+    pots,
+    hoppers,
+    brass,
+    panelsL: merge(panels(-1)),
+    panelsR: merge(panels(1)),
+    lightL: light(-1),
+    lightR: light(1),
+    dressL: side(-1),
+    dressR: side(1),
+  };
+}
 function frameOf(l: Lot, unit: number, sy = 1, mirror = false) {
   const [nx, nz] = l.face;
   const sx = (l.w / unit) * (mirror ? -1 : 1);
@@ -179,6 +307,13 @@ function drawSemis(b: Batch, list: Semi[], low: boolean) {
     b.instances(P.winR, WIN_DARK, list.filter((s) => !(s.lit & 4)).map(F));
     b.instances(P.porchL, CANOPY, list.filter((s) => s.porch[0]).map(F));
     b.instances(P.porchR, CANOPY, list.filter((s) => s.porch[1]).map(F));
+    // (docs/semis-plan.md Phase 1: the plinth course, the lintels, the steps, the roof's tiles and the chimney's cap)
+    const all = list.map(F);
+    b.instances(P.plinthCourse, PLINTH_COURSE, all);
+    b.instances(P.lintels, STEP, all);
+    b.instances(P.steps, STEP, all);
+    b.instances(P.tiles, RIDGE, all);
+    b.instances(P.cap, CHIMNEY, all);
   }, 'all');
   if (low) return;
   b.detail(() => {
@@ -186,6 +321,31 @@ function drawSemis(b: Batch, list: Semi[], low: boolean) {
     b.instances(P.frames, CANOPY, all);
     b.instances(P.fascia, GUTTER, all);
     b.instances(P.pipes, GUTTER, all);
+    // (Phase 1's fine detail: the pots, the hoppers, the doors' panels, lights and brass)
+    b.instances(P.pots, POT, all);
+    b.instances(P.hoppers, GUTTER, all);
+    b.instances(P.brass, BRASS, all);
+    for (const [c, ss] of by((s) => s.doors[0])) b.instances(P.panelsL, doorOf(c), ss.map(F));
+    for (const [c, ss] of by((s) => s.doors[1])) b.instances(P.panelsR, doorOf(c), ss.map(F));
+    b.instances(P.lightL, WIN_LIT, list.filter((s) => s.lit & 1).map(F));
+    b.instances(P.lightL, WIN_DARK, list.filter((s) => !(s.lit & 1)).map(F));
+    b.instances(P.lightR, WIN_LIT, list.filter((s) => s.lit & 4).map(F));
+    b.instances(P.lightR, WIN_DARK, list.filter((s) => !(s.lit & 4)).map(F));
+    // (Phases 3 and 4: each half dressed as semidress.ts has it)
+    for (const side of [-1, 1] as const) {
+      const D = side < 0 ? P.dressL : P.dressR;
+      const dress = (s: Semi) => SEMI_DRESS_OF.get(`${s.id}-${side < 0 ? 'a' : 'b'}`)!;
+      const where = (f: (d: SemiDress) => boolean) => list.filter((s) => f(dress(s))).map(F);
+      CURTAIN_MATS.forEach((m, k) => b.instances(D.curtains, m, where((d) => d.window === 'curtains' && d.curtain === k)));
+      b.instances(D.nets, NETS, where((d) => d.window === 'nets'));
+      b.instances(D.blinds, BLIND, where((d) => d.window === 'blinds'));
+      b.instances(D.windowBox, WOOD, where((d) => d.windowBox));
+      b.instances(D.flowers, FLOWER, where((d) => d.windowBox));
+      b.instances(D.basket, IRON, where((d) => d.basket));
+      b.instances(D.basketFlowers, FLOWER, where((d) => d.basket));
+      b.instances(D.dish, DISH, where((d) => d.dish));
+      b.instances(D.backCanopy, CANOPY, where((d) => d.backCanopy));
+    }
   });
 }
 
@@ -308,13 +468,12 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolea
   for (const s of semis) {
     flat(b, lotRing(s, SEMI.front - 0.05, 0), ON, LAWN);
     flat(b, lotRing({ ...s, at: [s.at[0] - s.face[0] * SEMI.depth, s.at[1] - s.face[1] * SEMI.depth] }, 0, SEMI.rear), ON, LAWN);
-    // (the hedge along the front, a gap at each door's path; the paths)
+    // (the paths, one to each door)
     const sx = s.w / SW;
     const gaps = [-(SW / 2 - 0.75) * sx, (SW / 2 - 0.75) * sx];
-    const v = SEMI.front - 0.35;
-    const runs: [number, number][] = [[-s.w / 2, gaps[0] - 0.45], [gaps[0] + 0.45, gaps[1] - 0.45], [gaps[1] + 0.45, s.w / 2]];
-    for (const [u0, u1] of runs) along(b, inFrame(s, -u0, v), inFrame(s, -u1, v), 0.5, 0.15, 0.85, HEDGE);
     for (const u of gaps) along(b, inFrame(s, -u, 0.05), inFrame(s, -u, SEMI.front - 0.05), 0.8, ON, ON + 0.004, PATH);
+    // Each half's front and back as semidress.ts has it (docs/semis-plan.md Phases 2 to 4)
+    for (const side of [-1, 1] as const) semiHalf(b, s, SEMI_DRESS_OF.get(`${s.id}-${side < 0 ? 'a' : 'b'}`)!, low);
   }
   for (const s of bungalows) {
     flat(b, lotRing(s, BUNGALOW.front - 0.05, 0), ON, LAWN);
@@ -348,6 +507,140 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolea
   for (const t of P.sheds) if (mine.has(t.home)) shed(b, t.at, t.rot, VILLAGE_SHED, low);
   for (const t of P.lines) if (mine.has(t.home)) rotaryLine(b, t.at, t.rot, low);
   P.trees.forEach((t, k) => mine.has(t.home) && fruitTree(b, t.at, t.rot, low, k % 3 === 0));
+}
+/**
+ * A semi's half: its front garden's floor, its boundary (a hedge, a coped wall with brick piers and an iron gate, or a
+ * picket fence with its posts and a timber gate; the gates open into the garden), and what's about out front and at
+ * the back (docs/semis-plan.md)
+ */
+function semiHalf(b: Batch, s: Semi, d: SemiDress, low: boolean) {
+  const k = d.side;
+  const P = (x: number, v: number) => semiAt(s, x, v);
+  const [nx, nz] = s.face;
+  const sx = s.w / SW;
+  const T = FRONT.thick[d.boundary];
+  const inner = FRONT.line - T / 2 - 0.03;
+  const [xo, xm] = [k * (SW / 2 - FRONT.end), k * 0.02];
+  const door = k * FRONT.door;
+  // Its floor over the lawn (the path over it): paved, gravel, or a planted border inside the boundary
+  const quad4 = (xa: number, xb: number, va: number, vb: number) => [P(xa, va), P(xb, va), P(xb, vb), P(xa, vb)];
+  const ring = (xa: number, xb: number, va: number, vb: number) => {
+    const q = quad4(xa, xb, va, vb);
+    // (wound one way whichever side: the shape's triangles face up)
+    const area = q.reduce((t, p, i) => t + p[0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * p[1], 0);
+    return area < 0 ? q : q.reverse();
+  };
+  if (d.floor === 'paved' || d.floor === 'gravel') flat(b, ring(xo, xm, 0.05, inner), ON + 0.002, d.floor === 'paved' ? PATH : GRAVEL);
+  if (d.floor === 'border') {
+    const [g0, g1] = [door + k * (FRONT.gateHalf + 0.05), door - k * (FRONT.gateHalf + 0.05)];
+    for (const [xa, xb] of [[xo, g0], [g1, xm]]) flat(b, ring(xa, xb, inner - 0.5, inner), ON + 0.002, BED);
+    if (!low)
+      b.detail(() => {
+        for (const [xa, xb] of [[xo, g0], [g1, xm]]) {
+          const n = Math.floor(Math.abs(xb - xa) / 0.7);
+          for (let i = 0; i < n; i++) {
+            const q = P(xa + ((xb - xa) * (i + 0.5)) / n, inner - 0.25);
+            const g = new THREE.IcosahedronGeometry(0.2 + (i % 2) * 0.05, 0).scale(1, 0.8, 1).translate(q[0], 0.15 + 0.16, q[1]);
+            g.deleteAttribute('uv');
+            b.add(g, i % 3 === 1 ? FLOWER : SHRUB);
+          }
+        }
+      });
+  }
+  // Its boundary
+  const top = 0.15 + FRONT.height[d.boundary];
+  const runs = frontRuns(s, k);
+  if (d.boundary === 'hedge') for (const [a, c] of runs) along(b, a, c, T, 0.15, top, HEDGE);
+  if (d.boundary === 'wall')
+    for (const [a, c] of runs) {
+      along(b, a, c, T, 0.15, top - 0.04, WALL_BRICK);
+      if (!low) b.detail(() => along(b, a, c, T + 0.04, top - 0.04, top, STEP));
+    }
+  if (d.boundary === 'picket')
+    for (const [a, c] of runs) {
+      // (two rails at every distance; the pickets near only, a board on phones)
+      for (const y of [0.32, top - 0.14]) along(b, a, c, 0.03, y, y + 0.05, CANOPY);
+      if (low) along(b, a, c, 0.02, 0.2, top - 0.05, CANOPY);
+      else
+        b.detail(() => {
+          const n = Math.max(2, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.12));
+          for (let i = 0; i <= n; i++) {
+            const q: Pt = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n];
+            const e: Pt = [(c[0] - a[0]) / n / 3, (c[1] - a[1]) / n / 3];
+            along(b, [q[0] - e[0], q[1] - e[1]], [q[0] + e[0], q[1] + e[1]], 0.02 + 0.026, 0.17, top - 0.02 - (i % 2) * 0.03, CANOPY);
+          }
+        });
+    }
+  if (low) return;
+  b.detail(() => {
+    // The gate's piers or posts and the gate swung open into the garden, on its hinge on the door's outer side
+    if (d.boundary !== 'hedge') {
+      const wall = d.boundary === 'wall';
+      const ph = wall ? top + 0.12 : top + 0.08;
+      const half = (wall ? FRONT.pier : 0.09) / 2;
+      for (const x of [door + k * (FRONT.gateHalf + half), door - k * (FRONT.gateHalf + half)]) {
+        const q = P(x, FRONT.line);
+        const t: Pt = [nz * half * sx, -nx * half * sx];
+        along(b, [q[0] - t[0], q[1] - t[1]], [q[0] + t[0], q[1] + t[1]], half * 2, 0.15, ph, wall ? WALL_BRICK : CANOPY);
+        if (wall) along(b, [q[0] - t[0] * 1.2, q[1] - t[1] * 1.2], [q[0] + t[0] * 1.2, q[1] + t[1] * 1.2], half * 2.4, ph, ph + 0.05, STEP);
+      }
+      const hinge = P(door + k * (FRONT.gateHalf - 0.03), FRONT.line - 0.05);
+      const leaf = 2 * FRONT.gateHalf - 0.08;
+      const end: Pt = [hinge[0] - nx * leaf, hinge[1] - nz * leaf];
+      const m = wall ? IRON : CANOPY;
+      for (const y of [0.24, top - 0.12]) along(b, hinge, end, 0.03, y, y + 0.04, m);
+      for (let i = 0; i <= 5; i++) {
+        const q: Pt = [hinge[0] + (end[0] - hinge[0]) * (i / 5), hinge[1] + (end[1] - hinge[1]) * (i / 5)];
+        along(b, [q[0] - nx * 0.015, q[1] - nz * 0.015], [q[0] + nx * 0.015, q[1] + nz * 0.015], wall ? 0.025 : 0.05, 0.2, top - 0.04, m);
+      }
+    }
+    // What's about out front: a mat at the step, pots by the door, the bins inside the boundary, a bike by the house
+    flat(b, ring(door - 0.22, door + 0.22, 0.38, 0.52), ON + 0.008, MAT);
+    for (const [x, v] of [[door - k * 0.62, 0.26], [door + k * 0.55, 0.22]].slice(0, d.pots)) {
+      const q = P(x, v);
+      const pot = new THREE.CylinderGeometry(0.09, 0.065, 0.16, 8).translate(q[0], 0.15 + 0.08, q[1]);
+      pot.deleteAttribute('uv');
+      b.add(pot, POT);
+      const leaf = new THREE.IcosahedronGeometry(0.12, 0).scale(1, 1.2, 1).translate(q[0], 0.15 + 0.26, q[1]);
+      leaf.deleteAttribute('uv');
+      b.add(leaf, SHRUB);
+    }
+    const { w: bw, d: bd, h: bh } = FRONT.bin;
+    for (let i = 0; i < d.bins; i++) {
+      const x = k * (0.42 + i * (bw + 0.08));
+      const v = inner - 0.05 - bd / 2;
+      along(b, P(x - (k * bw) / 2, v), P(x + (k * bw) / 2, v), bd, 0.15, 0.15 + bh, BIN);
+      along(b, P(x - (k * bw * 0.53), v), P(x + (k * bw * 0.53), v), bd + 0.04, 0.15 + bh, 0.15 + bh + 0.05, LIDS[(i + s.lit + (k < 0 ? 0 : 1)) % LIDS.length]);
+    }
+    if (d.bike) {
+      const [w0, w1] = [P(k * 0.95, 0.22), P(k * 1.75, 0.22)];
+      const dir = -Math.atan2(w1[1] - w0[1], w1[0] - w0[0]);
+      for (const q of [w0, w1]) {
+        const wheel = new THREE.TorusGeometry(0.17, 0.02, 4, 12).rotateY(dir).translate(q[0], 0.15 + 0.18, q[1]);
+        wheel.deleteAttribute('uv');
+        b.add(wheel, TYRE);
+      }
+      along(b, w0, w1, 0.03, 0.15 + 0.31, 0.15 + 0.34, BIKE);
+      along(b, P(k * 1.2, 0.22), P(k * 1.55, 0.22), 0.03, 0.15 + 0.48, 0.15 + 0.51, BIKE);
+    }
+    // At the back: a bench on the patio facing the house, a bird feeder on its pole
+    if (d.bench) {
+      const { at: q, rot } = d.bench;
+      const [tx, tz] = [Math.cos(rot), -Math.sin(rot)];
+      const [ox, oz] = [Math.sin(rot), Math.cos(rot)];
+      const o = (along_: number, out: number): Pt => [q[0] + tx * along_ + ox * out, q[1] + tz * along_ + oz * out];
+      along(b, o(-0.5, 0), o(0.5, 0), 0.36, 0.15 + 0.4, 0.15 + 0.45, WOOD);
+      along(b, o(-0.5, -0.19), o(0.5, -0.19), 0.04, 0.15 + 0.5, 0.15 + 0.8, WOOD);
+      for (const a of [-0.44, 0.44]) along(b, o(a - 0.03, -0.05), o(a + 0.03, -0.05), 0.3, 0.15, 0.15 + 0.4, IRON);
+    }
+    if (d.feeder) {
+      const q = d.feeder;
+      along(b, [q[0] - 0.015, q[1]], [q[0] + 0.015, q[1]], 0.03, 0.15, 1.45, LINE_POST);
+      along(b, [q[0] - 0.12, q[1]], [q[0] + 0.12, q[1]], 0.18, 1.3, 1.33, WOOD);
+      along(b, [q[0] - 0.14, q[1]], [q[0] + 0.14, q[1]], 0.2, 1.5, 1.53, WOOD);
+      along(b, [q[0] - 0.05, q[1]], [q[0] + 0.05, q[1]], 0.08, 1.33, 1.5, NETS);
+    }
+  });
 }
 /** Everything a site's gardens reach: its homes' fences and things (the long gardens reach far past their lots) */
 function gardenReach(semis: Semi[], bungalows: Bungalow[]): Pt[] {
@@ -438,6 +731,8 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     addSolids(ALLOTMENT_SOLIDS);
     // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
     addSolids(plotSolids());
+    // (the semis' front boundaries, their gates open: docs/semis-plan.md Phase 2)
+    addSolids(FRONT_SOLIDS);
   }
   const lifted = { cast: true, receive: true };
   const level = { cast: true, receive: true, lift: false };
