@@ -1033,3 +1033,7 @@ session.)
   (its own chunk) puts them in place of the city's (routes.ts `useTraffic()`); the main baked file unchanged, the boot
   0.2 KB bigger (the generator first slipped into the boot through the new chunk's import: its maker moved to
   exitsbake.ts, which only the bake loads).
+- 2026-12-04, by day (the owner: "A"): Exits 6a3, the lights. The frontage roads' crossings give their traffic and
+  the street's a phase each (`phaseAt()`, no arrows), the street's two crossings in step across the deck; a ramp meter
+  at each on-ramp's foot (`METER`), which traffic and taxis wait at, on a pole of its own. Behind `?exits=new` only;
+  the city's routes unchanged.

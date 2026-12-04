@@ -20,7 +20,7 @@ import { departuresRoadY, departuresSlope } from './airfield';
 import { heightAt, onHills, riseAlong } from './terrain';
 import { WATER_Y } from './river';
 import { DECK_Y as BOARDWALK_Y, STROLL, boatZ } from './waterfront';
-import { JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseOf, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
+import { JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
 import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
 import { BIKES, type BikeId } from './mybike';
 import { DRIVER_SCALE } from './carinside';
@@ -645,8 +645,10 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   const tq = new THREE.Quaternion();
   const yAxis = new THREE.Vector3(0, 1, 0);
   for (const j of JUNCTIONS) {
-    if (!j.lit) continue;
+    // (and a ramp meter's, at its on-ramp's foot facing the frontage road's traffic: docs/exits-plan.md 6a3)
+    if (!j.lit && !j.meter) continue;
     for (const s of j.streets) {
+      if (j.meter && s.kind === 'ramp') continue;
       // Each way the street comes into the junction: from before it along the street and from after it
       // (a diagonal only from its far end; round a loop, both)
       const len = streetLength(s);
@@ -675,7 +677,7 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
           if (j.streets.every((o) => o === s || distToStreet(o, [x, z]) > o.half + 0.3)) break;
         }
         const ry = Math.atan2(-u[0], -u[1]);
-        const phase = phaseOf(u[0], u[1]);
+        const phase = phaseAt(j, u);
         tq.setFromAxisAngle(yAxis, ry);
         poleMats.push(new THREE.Matrix4().compose(new THREE.Vector3(x, SLAB + 0.95, z), tq, new THREE.Vector3(0.07, 1.9, 0.07)));
         const arrow = j.arrows.includes(phase);
@@ -813,7 +815,7 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       for (const s of v.route.stops) {
         const d = s.enter - 1.0 - (v.p + v.len / 2);
         if (d < -0.05 || d > 10) continue;
-        const light = s.j.lit ? lightState(s.j, s.phase, t, s.left) : 'g';
+        const light = s.j.lit || s.j.meter ? lightState(s.j, s.phase, t, s.left) : 'g';
         let blocked = false;
         for (const ph of occupied[s.j.ix]) if (ph !== s.phase) blocked = true;
         // Turning left across the oncoming lane: wait at the line for whoever's coming the other way on the same

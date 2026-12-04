@@ -19,6 +19,21 @@ import { PLAN, type Crossing, type Pt, type Street, type StreetPlan } from './st
 /** The gore's length along the ring, from where a ramp leaves the deck's third lane to its nose (exits2.ts's wedge) */
 export const GORE = 18;
 
+/** The step between the offsets of one interchange's streets' lights (routes.ts `lightState()`, a cycle of 22) */
+const SYNC = 3.5;
+/** The way a line runs (a unit vector) on its piece nearest p */
+function alongAt(pts: Pt[], p: Pt): Pt {
+  let [best, out]: [number, Pt] = [Infinity, [1, 0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1e-9) continue;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (l * l)));
+    const d = Math.hypot(a[0] + (b[0] - a[0]) * t - p[0], a[1] + (b[1] - a[1]) * t - p[1]);
+    if (d < best) [best, out] = [d, [(b[0] - a[0]) / l, (b[1] - a[1]) / l]];
+  }
+  return out;
+}
 /** Where two segments cross (a-b, c-d), if they do */
 function meet(a: Pt, b: Pt, c: Pt, d: Pt): Pt | null {
   const [rx, rz, sx, sz] = [b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]];
@@ -59,16 +74,20 @@ export function interchangeStreets(x: Interchange2, streets: Street[]): { street
     add.push({ id, kind: 'ramp', pts, half: r.width / 2, lanes: 2, oneway: 1, ys });
     cross.push({ id: `${id}-deck`, at: lane, streets: ['highway', id], lights: false });
     // (the frontage road at its foot, straight on)
-    cross.push({ id: `${id}-join`, at: r.pts[r.kind === 'off' ? r.pts.length - 1 : 0], streets: r.kind === 'off' ? [id, front.id] : [front.id, id], lights: false });
+    // (an on-ramp's foot: its meter, Phase 6a3)
+    cross.push({ id: `${id}-join`, at: r.pts[r.kind === 'off' ? r.pts.length - 1 : 0], streets: r.kind === 'off' ? [id, front.id] : [front.id, id], lights: false, ...(r.kind === 'on' ? { meter: true } : {}) });
   }
   for (const f of x.frontage) {
     add.push({ id: f.id, kind: 'street', pts: f.pts, half: f.half, lanes: 2, oneway: 1 });
-    // (lit where each of its streets crosses it)
-    for (const c of x.streets) {
+    // (lit where each of its streets crosses it: the frontage road's traffic on one phase, the street's on the other,
+    // the street's two crossings, one each side of the deck, in step so its traffic goes through both on one green)
+    x.streets.forEach((c, k) => {
       const at = meets(f.pts, find(c.id).pts);
       if (at.length !== 1) throw new Error(`${c.id} crosses ${f.id} ${at.length} times`);
-      cross.push({ id: `${f.id}-${c.id}`, at: at[0], streets: [f.id, c.id], lights: true });
-    }
+      const [dx, dz] = alongAt(f.pts, at[0]);
+      const signal = { along: Math.abs(dx) >= Math.abs(dz) ? ('x' as const) : ('z' as const), sync: SYNC * (Number(x.id.slice(1)) * 7 + k) };
+      cross.push({ id: `${f.id}-${c.id}`, at: at[0], streets: [f.id, c.id], lights: true, signal });
+    });
   }
   for (const u of x.uturns) {
     add.push({ id: u.id, kind: 'street', pts: u.pts, half: 1.1, lanes: 1, oneway: 1 });
