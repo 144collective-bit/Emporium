@@ -111,6 +111,9 @@ export const towerTurn = (t: Tower, i: number) => (i / t.floors) * t.twist;
 /** A tower's roof's height */
 export const towerRoof = (t: Tower) => towerFloorY(t, t.floors);
 /** The main tower's crown's top, and Degen's hologram's on it (the skyline's tallest: the plan's ~75) */
+/** The drone hangar's doors (docs/emporium-plan.md Phase 12): an opening in the main tower's glass on T17 (0-based 16),
+ * in the middle of its plate's north face (local −z), `w` wide and `h` high (drone.ts; towers.ts cuts the glass) */
+export const HANGAR_DOOR = { floor: 16, w: 2.6, h: 1.25 } as const;
 export const CROWN_H = 4.2;
 export const HOLO_TOP = towerRoof(TOWERS[0]) + CROWN_H + 11;
 

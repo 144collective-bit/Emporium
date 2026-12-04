@@ -34,7 +34,7 @@ import { SOUTH_PEOPLE } from './southpeople';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
-import { AIRBASE_LAMPS, AVENUE_LAMPS, BASE_POOLS, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
+import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, GATE_POOLS, CAMP_LAMPS, CAMP_POOLS, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
@@ -510,9 +510,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // ...and the odd lamp along the country roads past the highway (ruraldress.ts, Phase 7)
   for (const [x, z, ry, y] of RURAL_LAMPS) addLamp(x, z, ry, y);
   // Northgate Air Base's (airbase.ts): along its south fence, at its gates, round the visitors' car park
-  for (const [x, z, ry, y] of [...AIRBASE_LAMPS, ...AVENUE_LAMPS]) addLamp(x, z, ry, y);
+  for (const [x, z, ry, y] of [...AIRBASE_LAMPS, ...AVENUE_LAMPS, ...ROAD_LAMPS, ...CAMP_LAMPS]) addLamp(x, z, ry, y);
   // (and its apron's floodlights' pools, at the boot as the airport's; the masts are its chunk's)
   for (const [x, z, size] of BASE_POOLS) addPool(x, z, size, 0);
+  // (the gate's and the camp's doors' a touch higher: over their paving, which the apron's height would leave them under)
+  for (const [x, z, size] of [...GATE_POOLS, ...CAMP_POOLS]) addPool(x, z, size, 0.04);
+  for (const [x, z, sc] of BASE_TREES) addTree(x, z, sc, false, 0);
   for (const [x, z, s] of LOT9_TREES) addTree(x, z, s, false, LOT9_Y);
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...and its floodlight masts' pools (docksport.ts; the masts are the chunk's)
@@ -1329,6 +1332,50 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ),
     'the arcade'
   );
+  // Laser tag in the main tower's T5-7 (lasertag-ui.ts, docs/emporium-plan.md Phase 9): the start's prompt opens its
+  // card; a round is played on foot in walk mode, the fire button the blaster's (walk.ts `play()`)
+  let tagUI: import('./lasertag-ui').TagUI | null = null;
+  const loadTag = lazy(
+    () =>
+      import('./lasertag-ui').then(({ createLaserTag }) =>
+      (tagUI = createLaserTag(root, {
+        ...game,
+        scene,
+        camera,
+        reduced,
+        play: (p) => walk.play(p),
+        place: (at) => void walk.placeAt(at),
+        where: () => walk.position,
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          skyLiftUI?.close();
+        },
+      }))
+    ),
+    'laser tag'
+  );
+  // The free-run on the main tower's T20-22 (freerun-ui.ts, docs/emporium-plan.md Phase 12): the start's prompt opens
+  // its card; a run is walk mode's own running, jumping, vaulting and ducking, the clock in a strip along the top
+  let runUI: import('./freerun-ui').RunUI | null = null;
+  const loadRun = lazy(
+    () =>
+      import('./freerun-ui').then(({ createFreeRun }) =>
+      (runUI = createFreeRun(root, {
+        ...game,
+        place: (at) => void walk.placeAt(at),
+        where: () => walk.position,
+        opened: () => {
+          walk.releaseMouse();
+          close();
+          tycoon?.closeCard();
+          skyLiftUI?.close();
+        },
+      }))
+    ),
+    'the free-run'
+  );
   // The Emporium complex's doors shut while the owner has it closed (complexinside.ts, the live settings)
   // (the hall of fame's and the daily board's scores: hallfame3d.ts)
   setCxSave(() => tycoon?.save.arcade ?? null);
@@ -1471,6 +1518,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
         const [game, spot] = id.slice('arcade:'.length).split('@');
         return void loadArcade().then((ui) => ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
+      }
+      // (laser tag's start on the main tower's T5: lasertag-ui.ts; gated as the Emporium is)
+      if (id === 'lasertag') {
+        const gate = live.place('emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
+        return void loadTag().then((ui) => ui.open());
+      }
+      // (the free-run's start on the main tower's T20: freerun-ui.ts; gated as the Emporium is)
+      if (id === 'freerun') {
+        const gate = live.place('emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
+        return void loadRun().then((ui) => ui.open());
       }
       if (id.startsWith('cx-soon:')) return void tycoon?.toast(`${cxLifts?.soonName(id.slice('cx-soon:'.length)) ?? 'The Emporium'} · coming soon`, 2500);
       // (Starlight Mall station's glass lift in the Skywalk, malllink.ts: the same floor picker)
@@ -2200,7 +2259,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   if (statsEl) {
     // For the headless checks (scratch scripts): the scene, renderer and camera on the page; opening a place, building what waits round a spot,
     // and walking in somewhere without a click through the city
-    (window as unknown as { __city?: unknown }).__city = { scene, renderer, camera, controls, traffic: bodies, view: CROWD_VIEW, open, startWalking, walk, sky, works, mp };
+    (window as unknown as { __city?: unknown }).__city = { scene, renderer, camera, controls, traffic: bodies, view: CROWD_VIEW, open, startWalking, walk, sky, works, mp, tag: () => tagUI, run: () => runUI };
     statsEl.className = 'city-stats';
     statsEl.setAttribute('aria-hidden', 'true');
     host.append(statsEl);
@@ -2448,6 +2507,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // (the dance and the claw are in the 3D view: drawn every frame, a still city's too)
       if (!arcadeUI.covers) dirty = true;
     }
+    // (a free-run on: its checkpoints, the drop and the clock, freerun-ui.ts)
+    if (runUI?.playing) runUI.frame(dt);
     if (!reduced) for (const f of ticks) f(env);
     else if (stillTicks.due(env) || frames === 0) {
       for (const f of ticks) f(env);

@@ -9,6 +9,9 @@
  * - **The middle shelf**: the Fight Club's belt once you've won a bout (`fight.wins`), and a glove for each level of
  *   opponent you've beaten (`fight.bots`, catalog.ts `BOT_LEVELS`).
  * - **The bottom shelf**: a framed milestone for each level in `MILESTONES` you've reached (tycoon.ts `level()`).
+ * - **The bottom shelf's end**: the Emporium's laser tag badge (docs/emporium-plan.md Phase 9) and its lanes' pin
+ *   (Phase 10, by a game's best over `PIN_TIERS`), the badge once a round's best
+ *   reaches `BADGE_TIERS`' first, in the metal of the best tier reached (arcade.ts `TIERS.tag` is this).
  * - **On its top**: each plushie won at the Emporium's claw machine (the save's `arcade.plushies`, arcade.ts
  *   `PLUSHIES`: docs/emporium-plan.md Phase 6), only those won, one of each kind.
  *
@@ -33,10 +36,14 @@ export const PLUSHIE_LOOKS: { body: string; trim: string }[] = [
   { body: '#3a3f58', trim: '#ff3ea5' },
 ];
 
+/** Laser tag's tiers (bronze, silver, gold: a round's best at or over each), the badge's metal; arcade.ts `TIERS.tag` */
+export const BADGE_TIERS: [number, number, number] = [2500, 4000, 5500];
+/** Ten-Pin's tiers (a game's best at or over each), the pin trophy's metal; arcade.ts `TIERS.bowl` */
+export const PIN_TIERS: [number, number, number] = [120, 170, 220];
 /** The levels with a framed milestone on the bottom shelf */
 export const MILESTONES = [5, 10, 20, 30, 40] as const;
 
-export type TrophyKind = 'cup' | 'belt' | 'glove' | 'frame' | 'plushie';
+export type TrophyKind = 'cup' | 'belt' | 'glove' | 'frame' | 'badge' | 'pin' | 'plushie';
 /** A place on the wall: its shelf (0 the top), how far along it (0 to 1, left to right as you face the wall), what stands there, and whether it's won (and in what metal: 1 gold, 2 silver, 3 bronze) */
 export interface TrophySlot {
   id: string;
@@ -54,7 +61,7 @@ export interface TrophySave {
   karts: { trophies: Partial<Record<CupId, number>> };
   fight: { wins: number; bots: Partial<Record<BotLevel, { beaten: number }>> };
   /** (the claw machine's plushies won, each kind's count; an older save has none) */
-  arcade?: { plushies: number[] };
+  arcade?: { plushies: number[]; best?: Partial<Record<string, number>> };
 }
 
 /** Evenly along a shelf: the i-th of n, kept off its ends */
@@ -74,9 +81,18 @@ export function trophies(s: TrophySave): TrophySlot[] {
     out.push({ id: `glove:${b}`, kind: 'glove', shelf: 1, along: spread(i + 1, middle), won: (s.fight.bots[b]?.beaten ?? 0) > 0, metal: 1 });
   });
   const level = levelFor(s.xp);
+  const bottom = MILESTONES.length + 2;
   MILESTONES.forEach((m, i) => {
-    out.push({ id: `level:${m}`, kind: 'frame', shelf: 2, along: spread(i, MILESTONES.length), won: level >= m, metal: 1 });
+    out.push({ id: `level:${m}`, kind: 'frame', shelf: 2, along: spread(i, bottom), won: level >= m, metal: 1 });
   });
+  // (laser tag's badge at the end: gold, silver or bronze by its best round)
+  const tag = s.arcade?.best?.tag ?? 0;
+  const tier = BADGE_TIERS.filter((t) => tag >= t).length;
+  out.push({ id: 'badge:tag', kind: 'badge', shelf: 2, along: spread(MILESTONES.length, bottom), won: tier > 0, metal: tier >= 3 ? 1 : tier === 2 ? 2 : 3 });
+  // (the lanes' pin after it, the same way by its best game: Phase 10)
+  const bowl = s.arcade?.best?.bowl ?? 0;
+  const pt = PIN_TIERS.filter((t) => bowl >= t).length;
+  out.push({ id: 'pin:bowl', kind: 'pin', shelf: 2, along: spread(MILESTONES.length + 1, bottom), won: pt > 0, metal: pt >= 3 ? 1 : pt === 2 ? 2 : 3 });
   // (the plushies: one of each kind won, along the unit's top in the kinds' order; `metal` its kind's place + 1)
   const pl = s.arcade?.plushies ?? [];
   pl.forEach((n, k) => {

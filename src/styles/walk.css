@@ -213,6 +213,21 @@
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
+/* Laser tag (lasertag-ui.ts): the sight in the middle all round, on touch too */
+.city.is-tagging[data-mode="walk"] .walk-crosshair {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #ff2bd6;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
 .walk-prompt {
   position: absolute;
   left: 50%;
@@ -544,6 +559,7 @@
   }
   /* Which touch buttons show; where they stand and how they look is controls.css's (docs/controls-plan.md) */
   .city.is-armed .walk-fire,
+  .city.is-tagging .walk-fire,
   .city.is-armed .walk-reload,
   .city.is-armed .walk-aim,
   .city.is-armed .walk-swap,
@@ -1149,6 +1165,7 @@
     transform: translate(-50%, calc(-50% + 12px));
   }
 }
+.city.is-tagging .walk-prompt,
 .city.is-shopping .walk-prompt,
 .city.is-shopping .walk-look,
 .city.is-shopping .combat-cross,

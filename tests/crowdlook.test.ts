@@ -149,7 +149,10 @@ test('a district is found where a person stands, the town everywhere else', () =
   assert.equal(districtAt(...mid(CREST_RECT)), 'crest');
   assert.equal(districtAt(...mid(STRIP_RECT)), 'strip');
   // (Northgate Air Base: inside its fence, not the open land or the visitors' car park outside it)
-  assert.equal(districtAt(-45, -340), 'airbase');
+  assert.equal(districtAt(-100, -345), 'airbase');
+  // (the land the base gave back, east of its line since 2026-12-03: docs/airbase-shrink-plan.md)
+  assert.notEqual(districtAt(-4.5, -340), 'airbase');
+  assert.notEqual(districtAt(150, -450), 'airbase');
   assert.equal(districtAt(-300, -540), 'airbase');
   assert.notEqual(districtAt(-95, -280), 'airbase');
   assert.notEqual(districtAt(-45, -290), 'airbase');

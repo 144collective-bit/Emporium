@@ -63,7 +63,9 @@ export type Sfx =
   /** The golf game (docs/golf-game-plan.md Phase 4): a club's strike, a putt's tap, the ball landing, off a tree, into the water, into the cup */
   | 'golfHit' | 'golfPutt' | 'golfLand' | 'golfTree' | 'golfSplash' | 'golfCup'
   /** The golf game's pass 6: a full drive's crack, the gallery's applause by the green */
-  | 'golfDrive' | 'golfClap';
+  | 'golfDrive' | 'golfClap'
+  /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
+  | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower';
 
 export interface CombatDeps {
   scene: THREE.Scene;

@@ -262,6 +262,8 @@ test("keymap.ts's table and the handler agree: every key a mode lists is walk mo
     foot: () => ({ near: {} }),
     fists: () => ({ near: {}, fistsReady: () => true }),
     armed: () => ({ near: {} }),
+    // (laser tag's one key is the mouse's: the rest are on foot's)
+    tag: () => ({ near: {} }),
     car: () => ({ drive: { active: true, horn: () => {} } }),
     bike: () => ({ drive: { active: true, horn: () => {} } }),
     boat: () => ({ boat: { active: true, horn: () => {} } }),

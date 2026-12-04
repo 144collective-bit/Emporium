@@ -1,5 +1,9 @@
 # The military base and airfield (the owner's call, 2026-11)
 
+**Changed by `docs/airbase-shrink-plan.md` (the owner's call, 2026-12-03): the base is in the north-west only now.
+Its line, gate, camp and wall gate are as that plan and `docs/guide/airbase.md` have them; what's below is how the
+base was first built.**
+
 The military base by the north wall, from the build-out plan's land plan
 (`docs/buildout-plan.md`, the North Ward, power), grown into a very large
 base with its own airfield. It guards the wall and holds the wall's first

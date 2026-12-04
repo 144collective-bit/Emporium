@@ -14,11 +14,11 @@ import { TOWERS } from './complex';
 import { dayKey, emptyArcade, type ArcadeSave } from './tycoon';
 import { DAILY_BOARD, FAME_BOARD, FAME_BOARDS, FAME_CASE, FAME_CASES, FAME_FLOORS, STAR_COLOURS, dailyBoard, fameKey, fameTable, starOf, yoursAt } from './halloffame';
 
-/** The sheet: four cells across, three down; the games' boards, then the daily board */
+/** The sheet: six cells across, as many down as the games' boards and the daily board need */
 const CW = 256;
 const CH = 160;
-const COLS = 4;
-const ROWS = 3;
+const COLS = 6;
+const ROWS = Math.ceil((ALL_GAMES.length + 1) / COLS);
 const W = CW * COLS;
 const H = CH * ROWS;
 const DAILY_CELL = ALL_GAMES.length;

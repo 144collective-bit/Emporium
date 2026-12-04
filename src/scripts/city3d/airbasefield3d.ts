@@ -20,9 +20,8 @@ import { BASE_FLIGHTS } from './airbaseflights';
 import { nearGate } from './nearby';
 import type { Tick } from './world';
 import { site } from './tilework';
-import { ROAD } from './palette';
 import { MARK, G, TOP, box, cyl, light, mark } from './airportkit';
-import { AIRFIELD_RECT as FIELD, APPROACH, APRON, APRON_ROAD, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FUEL_FARM, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
+import { AIRFIELD_RECT as FIELD, APPROACH, APRON, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FUEL_FARM, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
 import { APRON_VEHICLES, baseGrey, PARKED, WINDSOCK } from './airbasedress';
 import type { Rect } from './tiles';
 
@@ -39,7 +38,6 @@ const CONCRETE = toon('#8a85aa');
 const JOINT = toon('#7a7598');
 const WHITE = toon('#e6e3f2');
 const YELLOW = toon('#ffd23f');
-const ROADWAY = toon(ROAD.asphalt);
 const POLE = toon('#4b4766');
 
 /** A flat box from x0 to x1 (clipped to the strip), z0 to z1, y0 to y1: in pieces no longer than 15 */
@@ -142,7 +140,7 @@ function taxiways(b: Batch, sx0: number, sx1: number, low: boolean) {
   for (const [x, z] of SHELTERS) taxiAcross(b, sx0, sx1, x, z, N.z - N.half, SHELTER.w / 2 - 3);
 }
 
-/** The main apron, out to the hangars' doors, its joints; its road from the parade avenue */
+/** The main apron, out to the hangars' doors, its joints (the avenue runs to its east side: airbase3d.ts) */
 function apron(b: Batch, sx0: number, sx1: number) {
   const [x0, z0, x1] = APRON;
   // (from the taxiway's edge to the hangars' fronts: one slab, the hangars standing on its south edge)
@@ -151,10 +149,17 @@ function apron(b: Batch, sx0: number, sx1: number) {
   slab(b, sx0, sx1, x0, x1, zTop, zEnd, G, TOP - 0.006, CONCRETE);
   for (let z = z0 + 10; z < zEnd - 1; z += 10) line(b, sx0, sx1, x0, x1, z - 0.06, z + 0.06, JOINT, TOP - 0.006 + 0.004);
   for (let x = Math.ceil(x0 / 15) * 15; x < x1; x += 15) if (inS(x, sx0, sx1)) mark(b, x - 0.06, zTop, x + 0.06, zEnd, JOINT, TOP - 0.006 + 0.004);
-  // The road in: from the avenue's west edge along z to the apron's east side
-  const [[ax, az], [bx]] = APRON_ROAD;
-  slab(b, sx0, sx1, Math.min(ax, bx), Math.max(ax, bx), az - 3.5, az + 3.5, G, TOP - 0.004, ROADWAY);
-  line(b, sx0, sx1, Math.min(ax, bx) + 1, Math.max(ax, bx) - 1, az - 0.08, az + 0.08, WHITE);
+  // Its markings (H7), a hair over the joints: a yellow taxi lane along it, from it a yellow lead-in to each hangar's
+  // doors, a white stop bar short of them
+  const paint = TOP - 0.006 + 0.009;
+  const lane = zTop + 8;
+  line(b, sx0, sx1, x0 + 4, x1 - 4, lane - 0.1, lane + 0.1, YELLOW, paint);
+  for (const [hx0, hz0, hx1] of HANGARS) {
+    const x = (hx0 + hx1) / 2;
+    if (!inS(x, sx0, sx1)) continue;
+    mark(b, x - 0.1, lane + 0.1, x + 0.1, hz0 - 3, YELLOW, paint);
+    mark(b, x - 2.5, hz0 - 3, x + 2.5, hz0 - 2.6, WHITE, paint);
+  }
 }
 
 /* ---------- The buildings (Phase 2) ---------- */
@@ -283,8 +288,16 @@ function shelter(b: Batch, x: number, z: number, low: boolean) {
   const face = new THREE.CircleGeometry(w / 2, low ? 10 : 16, 0, Math.PI).scale(1, h / (w / 2), 1);
   b.add(face.clone().rotateY(Math.PI).translate(x, 0, z - d + 0.05), SHELTER_SKIN);
   b.add(face.translate(x, 0, z - 0.05), SHELTER_DOOR);
+  // (H7) The door's frame: a thicker concrete rim round the arch's mouth, standing proud of the skin
+  const rim = (len: number, grow: number) => {
+    const g = new THREE.CylinderGeometry(w / 2 + grow, w / 2 + grow, len, low ? 10 : 16, 1, true, -Math.PI / 2, Math.PI);
+    return g.rotateX(-Math.PI / 2).scale(1, (h + grow) / (w / 2 + grow), 1);
+  };
+  b.add(rim(0.9, 0.18).translate(x, 0, z - 0.45), SHELTER_DOOR);
   if (!low) b.detail(() => {
     for (const k of [-1, 1]) box(b, x + k * w * 0.02 - 0.06, 0, z - 0.03, x + k * w * 0.02 + 0.06, h * 0.92, z + 0.02, SHELTER_SKIN);
+    // Its arch's ribs: the joints between its cast sections, every few metres down its length
+    for (let t = 4; t < d - 1; t += 4) b.add(rim(0.2, 0.08).translate(x, 0, z - t), SHELTER_DOOR);
   });
 }
 

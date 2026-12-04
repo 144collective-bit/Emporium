@@ -21,6 +21,7 @@ import {
   tablePoint,
 } from '../src/scripts/city3d/poolhall';
 import { BALL } from '../src/scripts/city3d/poolhall3d';
+import { GAME_FLOORS } from '../src/scripts/city3d/gamefloors';
 import { BALL_R, TABLE } from '../src/scripts/city3d/arcade-pool';
 
 const west = TOWERS.find((t) => t.id === 'west')!;
@@ -76,7 +77,10 @@ test('where you stand to play each: on the floor, clear, its prompt there; the f
     assert.equal(cxFloor(id(i)).spot, null);
     assert.ok(!cxPlaces(cxFloor(id(i)).y + 0.1).some((p) => p.id === `cx-soon:${id(i)}`));
   }
-  assert.ok(cxFloor(id(DART_FLOORS[DART_FLOORS.length - 1] + 1)).spot, 'the floor above keeps its spot');
+  // (the floor above is skill alley's since Phase 10: the first after with no game keeps its spot)
+  let free = DART_FLOORS[DART_FLOORS.length - 1] + 1;
+  while (GAME_FLOORS.west.includes(free)) free++;
+  assert.ok(cxFloor(id(free)).spot, 'a floor with no game keeps its spot');
 });
 
 test('the views: inside the glass and under the ceiling, not inside a table; the board\'s points', () => {

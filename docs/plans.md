@@ -15,10 +15,10 @@ unticked then (needing work, or not tried yet).
 
 | Plan | Where it stands |
 |---|---|
-| [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off and live, 2026-12-02; 7 (the daily challenge, the hall of fame) signed off and live, 2026-12-03; 8 (pool and darts) signed off and live, 2026-12-03; 9 (laser tag) next; 10 to 15 to come |
+| [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off and live, 2026-12-02; 7 (the daily challenge, the hall of fame) signed off and live, 2026-12-03; 8 (pool and darts) signed off and live, 2026-12-03; 9 (laser tag) signed off and live, 2026-12-03; 10 (the lanes, skill alley, the retro museum) live, 2026-12-03; 11 (hologram mini golf) live, 2026-12-04; 12 (the drone race, the free-run) live, 2026-12-04; 13 to 15 to come, each live as it passes (the owner's call) |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–4 done; 5–8 left for the loop, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–5 and 6a1 done; 6a2 on (routes baked for the switch), then 6a3–8, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
@@ -32,6 +32,7 @@ unticked then (needing work, or not tried yet).
 
 | Plan | What waits |
 |---|---|
+| [airbase-shrink-plan](airbase-shrink-plan.md) | All three phases built 2026-12-03 in one go on the owner's word (Northgate Air Base in the north-west only: the line pulled back to about x −45, one gate on the east side off `ns0-n`, the camp re-laid, the wall gate moved, the middle north bare), and Phase 4, a fuller dressing the owner picked (2026-12-04: the gate and drive, the camp's paths and markings, the roads' lines and lamps, the east wall's edge), and Phase 5, a second polish (trees inside the wall, the gate's canopy, the buildings' detail, the camp's clutter and people; day and night), and Phase 6, the camp lit at night (lamps along its paths, pools of light at its doors); waiting for the owner's review |
 | [animation-plan](animation-plan.md) | 3–4 signed off (2026-12-01); 5 (crouch, slide, vault, climb) and 8 (the rifle in his shoulder) built, for sign-off |
 | [hats-plan](hats-plan.md) | Phase 1 (the cap, the diamond off every hat) to 5 (all seven hats) built and signed off 2026-11-29; the logo session to come |
 | [animation-revamp-plan](animation-revamp-plan.md) | Phases 1–8 built, for sign-off |

@@ -102,7 +102,7 @@ export const BENCH_VIEWS: BenchView[] = [
   // main gate at eye level and its runway (open land until the base is built: each phase is measured against these)
   { id: 'north-road', name: 'The north, from over Stadium Road', pos: [-95, 30, -250], target: [-95, 0, -420] },
   { id: 'airbase-overview', name: 'Northgate Air Base, from high', pos: [-200, 110, -230], target: [-260, 0, -560] },
-  { id: 'airbase-gate', name: 'Northgate Air Base, the main gate', pos: [-10, 2.2, -285], target: [-4.5, 1.6, -340] },
+  { id: 'airbase-gate', name: 'Northgate Air Base, the main gate', pos: [-13, 2.2, -398], target: [-43, 1.6, -404] },
   { id: 'airbase-runway', name: 'Northgate Air Base, the runway', pos: [-60, 16, -560], target: [-300, 2, -540] },
   // The golf course in the north-east corner (docs/golf-plan.md, Phase 2 on): over it from the clubhouse, and its Knob's
   // green at eye level
