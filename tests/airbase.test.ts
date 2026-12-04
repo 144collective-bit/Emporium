@@ -305,10 +305,21 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
     assert.ok(inRect(A.AIRBASE_LAND, x, z, 0), 'a road lamp off the base\'s land');
     assert.ok(A.airbaseKeep(x, z, 0), 'a tree could stand on a road lamp');
   }
+  // The camp's lamps (the lit camp): inside the wall, clear of everything solid, off the roads and the paved lots,
+  // apart from each other; the doors' pools inside the wall too
+  assert.ok(A.CAMP_LAMPS.length >= 10 && A.CAMP_LAMPS.length <= 20);
+  A.CAMP_LAMPS.forEach(([x, z], i) => {
+    assert.ok(A.inAirbase(x, z) && fenceDist([x, z]) > 4, `a camp lamp at the wall: ${x}, ${z}`);
+    for (const b of [...A.AIRBASE_SOLIDS, ...A.BASE_SOLIDS]) assert.ok(!inRect([b[0], b[1], b[2], b[3]], x, z, 0.8), `a camp lamp in something solid at ${x}, ${z}`);
+    for (const r of [A.PARADE, A.MOTOR_POOL]) assert.ok(!inRect(r, x, z, 0.5), `a camp lamp on a paved lot at ${x}, ${z}`);
+    assert.ok(Math.abs(z - A.AVENUE[0][1]) > A.AVENUE_HALF + 1, `a camp lamp on the avenue at ${x}`);
+    A.CAMP_LAMPS.forEach(([x2, z2], j) => assert.ok(i === j || Math.hypot(x - x2, z - z2) > 8, `two camp lamps together at ${x}, ${z}`));
+  });
+  for (const [x, z] of A.CAMP_POOLS) assert.ok(A.inAirbase(x, z));
   // The camp's planted trees (the second polish): inside the wall, well clear of everything solid, off the roads,
   // the paved lots, the lamps and each other
   assert.ok(A.BASE_TREES.length >= 12);
-  const lamps = [...A.AIRBASE_LAMPS, ...A.AVENUE_LAMPS, ...A.ROAD_LAMPS];
+  const lamps = [...A.AIRBASE_LAMPS, ...A.AVENUE_LAMPS, ...A.ROAD_LAMPS, ...A.CAMP_LAMPS];
   A.BASE_TREES.forEach(([x, z], i) => {
     assert.ok(A.inAirbase(x, z) && fenceDist([x, z]) > 6, `a tree at the wall: ${x}, ${z}`);
     for (const b of [...A.AIRBASE_SOLIDS, ...A.BASE_SOLIDS]) assert.ok(!inRect([b[0], b[1], b[2], b[3]], x, z, 2), `a tree in something solid at ${x}, ${z}`);

@@ -187,3 +187,11 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   bin and `bench()`; `services()`'s awning, bike rack and bin; `motorPool()`'s shed posts and strip light.
 - **The parked jeeps**: `PARKED_JEEPS` behind the HQ (in `BASE_SOLIDS`, `JEEP_H`), drawn by `hq()` on every tier.
 - **People**: seven more in `BASE_IDLE` (airbaselife.ts), every other left off phones as the rest.
+
+## The camp lit (docs/airbase-shrink-plan.md Phase 6, 2026-12-04)
+
+- `CAMP_LAMPS` (airbase.ts, the boot's; index.ts adds them with the base's other lamps): the city's lamp standards
+  up the spine path at each barracks row, at the front row's gaps, the back rows' ends, the mess hall's terrace, the
+  motor pool's south edge and the parade ground's east side. `CAMP_POOLS` (added with `BASE_POOLS`): pools of light
+  at the HQ's portico, the mess hall's door and the motor shed's front. A lamp keeps clear of the solids, the paved
+  lots, the avenue, the trees and the other lamps (airbase.test.ts).

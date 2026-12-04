@@ -255,6 +255,22 @@ empty, the gate needs presence, the grounds are bare; day and night.
   and the jeeps are on every tier (they're solid or seen from far).
 - The shots, day and night, are `docs/blend-shots/airbase-polish2/`.
 
+## Phase 6: the camp lit (2026-12-04, the owner's pick)
+
+The second polish's night shots showed the camp near black: only the wall's
+lamps and the gate's canopy lit. The owner picked "Light the camp".
+
+- **Lamps** (`CAMP_LAMPS`, the city's own lamp standards, so no new
+  drawing): up the spine path at each barracks row, at the front row's
+  other two gaps, at the back rows' ends, by the mess hall's terrace, along
+  the south edge of the motor pool's yard and down the east side of the
+  parade ground.
+- **Door lights** (`CAMP_POOLS`, pools of light as the apron's): the HQ's
+  portico, the mess hall's door, the motor shed's open front.
+- Small pools only, nothing washed out; the same on every tier (the lamps
+  are instanced with the city's).
+- The night shots are `docs/blend-shots/airbase-lit/`.
+
 ## For the owner's sign-off
 
 1. The edge at about x −45, keeping the east approach lights (or about

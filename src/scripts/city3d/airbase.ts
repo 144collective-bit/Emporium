@@ -550,6 +550,32 @@ export const MAST_H = 10.5;
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
 /** The pool of light under each gate's canopy (as the apron's) */
 export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);
+/** The camp's own lamps (the lit camp, 2026-12-04; added to the city's lamps): up the spine path at each barracks row's
+ * path, at the front row's two other gaps, at the two back rows' ends, by the mess hall's terrace, along the south
+ * edge of the motor pool's yard and down the east side of the parade ground, each reaching over its path or yard */
+export const CAMP_LAMPS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const y = 0.02;
+  const gap = (c: number) => (BARRACKS[c][2] + BARRACKS[c + 1][0]) / 2;
+  for (const r of [0, 1, 2]) {
+    const z = BARRACKS[r * 4][3] + 2.7;
+    out.push([gap(1) + 1.8, z, Math.PI, y]);
+    if (r === 0) for (const c of [0, 2]) out.push([gap(c), z, Math.PI / 2, y]);
+    else out.push([BARRACKS[0][0] - 1.5, z, 0, y], [BARRACKS[3][2] + 1.5, z, Math.PI, y]);
+  }
+  const m = SERVICES[0].rect;
+  out.push([(m[0] + m[2]) / 2 + 7, m[3] + 7, Math.PI / 2, y]);
+  for (const x of [MOTOR_POOL[0] + 20, MOTOR_POOL[2] - 25]) out.push([x, MOTOR_POOL[3] + 0.9, Math.PI / 2, y]);
+  for (const z of [PARADE[3] - 10, PARADE[1] + 10]) out.push([PARADE[2] + 1.2, z, Math.PI, y]);
+  return out;
+})();
+/** The pools of light at the camp's doors (as the apron's): the HQ's portico, the mess hall's door, the motor pool's
+ * shed's open front */
+export const CAMP_POOLS: [number, number, number][] = [
+  [(HQ[0] + HQ[2]) / 2, HQ[3] + 2.2, 7],
+  [(SERVICES[0].rect[0] + SERVICES[0].rect[2]) / 2, SERVICES[0].rect[3] + 2, 7],
+  ...[MOTOR_SHED[0] + 18, MOTOR_SHED[2] - 18].map((x): [number, number, number] => [x, MOTOR_SHED[3] + 2.5, 9]),
+];
 /** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;
 export const PARKED_JEEPS: Rect[] = [0, 1].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
