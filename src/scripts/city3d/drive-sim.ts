@@ -127,7 +127,17 @@ export interface DriveWorld {
   soft: { x: number; z: number; r: number }[];
   /** Up on the raised highway (viaground.ts): the river's, the lake's and the basin's walls are below */
   up?: boolean;
+  /** The road's tilt across the car (`bankRoll()`: positive, its right side up), banking.ts's behind the switch */
+  bank?: number;
 }
+
+/**
+ * The banking's hold (docs/exits-plan.md 6c2): turning into a banked curve (its outside up) the slide follows the
+ * nose this much quicker per unit of tilt; flat, or turning against the bank, nothing changes
+ */
+export const BANK_HOLD = 4;
+/** A road's slope across (a world-space vector: the way it rises, the rise per unit) as a tilt across a car facing `yaw` (its right side up positive) */
+export const bankRoll = ([gx, gz]: [number, number], yaw: number) => gx * Math.sin(yaw) + gz * Math.cos(yaw);
 
 /**
  * How far round a car the solid boxes need gathering for a step (the collision
@@ -235,7 +245,9 @@ export function stepCar(c: CarState, inp: DriveInput, t: DriveTune, dt: number, 
   c.yaw += c.yawRate * dt;
 
   // The slide catches up with the nose, slower in a drift
-  const grip = t.grip * (1 - DRIFT.grip * c.drift);
+  // (a banked curve holds the car into it: turning left (yaw rising) with its right side up, or right with its left up)
+  const hold = 1 + BANK_HOLD * Math.max(0, (world.bank ?? 0) * Math.sign(c.yawRate));
+  const grip = t.grip * (1 - DRIFT.grip * c.drift) * hold;
   const k = 1 - Math.exp(-grip * dt);
   const nfx = Math.cos(c.yaw);
   const nfz = -Math.sin(c.yaw);

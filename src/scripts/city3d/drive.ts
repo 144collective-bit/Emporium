@@ -41,7 +41,8 @@ import { createDegen, type Degen, type Outfit } from './character';
 import type { Sfx } from './combat';
 import { CARS, type Car } from './cars';
 import { inWorld } from './carinside';
-import { carLights, circles, gearOf, motorOf, newCar, newSignal, reachOf, skidding, stepCar, tune, type CarState, type DriveInput, type DriveTune, type TurnSignal } from './drive-sim';
+import { bankRoll, carLights, circles, gearOf, motorOf, newCar, newSignal, reachOf, skidding, stepCar, tune, type CarState, type DriveInput, type DriveTune, type TurnSignal } from './drive-sim';
+import { EXITS_NEW } from './exitswitch';
 import { blinkOn } from './traffic';
 import { DECK_WALLS, departuresSurface } from './airfield';
 import { viaWallsNear } from './viaground';
@@ -619,7 +620,10 @@ export function createDrive(d: DriveDeps) {
       if (frozen) inp = { throttle: 0, steer: 0, handbrake: true };
       const px = s.x;
       const pz = s.z;
-      const hit = stepCar(s, inp, T, Math.min(dt, 1 / 20), { boxes, soft: gatherSoft(s, v.y), up: v.y > 1 }, d.bounds);
+      // (the highway's banking behind the switch: exitswitch.ts `EXITS_NEW.bank`, banking.ts)
+      const tilt = EXITS_NEW.bank?.(s.x, s.z, v.y);
+      const bank = tilt ? bankRoll(tilt, s.yaw) : 0;
+      const hit = stepCar(s, inp, T, Math.min(dt, 1 / 20), { boxes, soft: gatherSoft(s, v.y), up: v.y > 1, bank }, d.bounds);
       const moved = Math.hypot(s.x - px, s.z - pz);
       clock += dt;
       if (hit > 1.2) {
@@ -636,7 +640,7 @@ export function createDrive(d: DriveDeps) {
       // The body: up the kerbs smoothly (and the kart track's ramps, decks and banking), leans into turns and squats under gas or brakes
       const track = d.track(s.x, s.z, v.y);
       v.y += (Math.max(d.groundAt(s.x, s.z, v.y), track?.y ?? -Infinity) - v.y) * damp(14, dt);
-      v.bank += (-Math.atan(track?.roll ?? 0) - v.bank) * damp(8, dt);
+      v.bank += (-Math.atan(track?.roll ?? bank) - v.bank) * damp(8, dt);
       const accel = (s.speed - lastSpeed) / Math.max(dt, 1e-3);
       lastSpeed = s.speed;
       // Readout and engine: four gears up the speed range (drive-sim.ts gearOf), the revs dropping at each shift
