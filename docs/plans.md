@@ -96,6 +96,7 @@ unticked then (needing work, or not tried yet).
 | [river-plan](river-plan.md) | Steps 1–4 built |
 | [highroad-plan](highroad-plan.md) | Phases 1–6 built in one go (2026-12-04): the High Road at street level, its shopfronts, windows, upstairs, street furniture, pocket green and shutters; signed off and merged (#382) |
 | [pub-plan](pub-plan.md) | Phases 1–6 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night |
+| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar |
 | [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |

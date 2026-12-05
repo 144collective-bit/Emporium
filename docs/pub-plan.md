@@ -86,7 +86,8 @@ All six phases, in one go, as the owner asked:
   - the side door on the passage, with its lantern; the back door with a lantern either side
   - windows down the side and along the back; a down pipe; the barrels by the side wall
 - **Inside** (`pubInside()`, near only): through the upper panes, the lit room with the bar's shelves, bottles,
-  counter and taps (and a barman), or drinkers.
+  counter and taps (and a barman), or drinkers. *Replaced by the real room* (`docs/pub-inside-plan.md`, 2026-12-05): the
+  pub walked in, its upper panes open on to it, `pubInside()` gone.
 - **At night** (`FESTOONS`, `along()`, `bulbs()`): festoon bulbs from hooks on the pub's back and side walls to posts
   at the garden's far wall and on Bell Street's, the wires sagging but over head height (tested; the wires near only,
   the bulbs half as many on phones). The windows, fanlight and lanterns are lit. The shutters' stand-ins for the

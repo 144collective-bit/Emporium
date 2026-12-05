@@ -117,6 +117,8 @@ const DOM_FREE = [
   'src/scripts/city3d/semidress.ts',
   'src/scripts/city3d/highroaddress.ts',
   'src/scripts/city3d/pubdress.ts',
+  'src/scripts/city3d/pubroom.ts',
+  'src/scripts/city3d/pubround.ts',
   'src/scripts/city3d/sungreens.ts',
   'src/scripts/city3d/southsquares.ts',
   'src/scripts/city3d/rampartcourt.ts',
