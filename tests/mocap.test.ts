@@ -187,6 +187,7 @@ test('every clip carries its tags, marks and pack, through the file and its mirr
     split.map((p) => [p.pack, p.file]),
     [
       [CORE_PACK, 'clips.bin'],
+      ['runs', 'clips-runs.bin'],
       ['stairs', 'clips-stairs.bin'],
       ['crouch', 'clips-crouch.bin'],
       ['jumps', 'clips-jumps.bin'],

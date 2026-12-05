@@ -18,15 +18,16 @@ import clipsUrl from '../../data/mocap/clips.bin?url';
 import crouchUrl from '../../data/mocap/clips-crouch.bin?url';
 import crowdUrl from '../../data/mocap/clips-crowd.bin?url';
 import jumpsUrl from '../../data/mocap/clips-jumps.bin?url';
+import runsUrl from '../../data/mocap/clips-runs.bin?url';
 import stairsUrl from '../../data/mocap/clips-stairs.bin?url';
 import { CORE_PACK, decodeMocap, type MoData } from './mocap';
 
 /** Each pack's file (written by `npm run mocap`): the core, the ones fetched on first use, and the crowd's (crowdclips.ts, fetched at the boot) */
 export const CROWD_PACK = 'crowd';
 /** The packs the animator asks for as it first needs them (the tag it searches for → the pack) */
-export const LAZY_PACKS = ['crouch', 'jumps', 'stairs'] as const;
+export const LAZY_PACKS = ['crouch', 'jumps', 'stairs', 'runs'] as const;
 export type LazyPack = (typeof LAZY_PACKS)[number];
-const PACKS: Record<string, string> = { [CORE_PACK]: clipsUrl, [CROWD_PACK]: crowdUrl, crouch: crouchUrl, jumps: jumpsUrl, stairs: stairsUrl };
+const PACKS: Record<string, string> = { [CORE_PACK]: clipsUrl, [CROWD_PACK]: crowdUrl, crouch: crouchUrl, jumps: jumpsUrl, stairs: stairsUrl, runs: runsUrl };
 
 const loading = new Map<string, Promise<MoData>>();
 export function loadMocap(pack = CORE_PACK): Promise<MoData> {

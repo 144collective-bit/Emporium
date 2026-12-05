@@ -107,7 +107,7 @@ const BUDGETS = {
    * the crouched walks, the standing jumps and the stairs climb into packs fetched on first use (464 KB left)
    */
   mocap: 600,
-  /** Those packs together (`clips-crouch.bin`, `clips-jumps.bin`, `clips-stairs.bin`: mocap-load.ts `LAZY_PACKS`) */
+  /** Those packs together (`clips-crouch.bin`, `clips-jumps.bin`, `clips-stairs.bin`, `clips-runs.bin`: mocap-load.ts `LAZY_PACKS`) */
   mocapLazy: 120,
   /** The crowd's pack (`clips-crowd.bin`, fetched at the boot and swapped into the crowd's rows: crowdclips.ts) */
   mocapCrowd: 80,
@@ -179,7 +179,7 @@ if (tex) {
 // The motion capture's core pack (named by its contents), raw: any other pack is fetched on first use
 const mocap = files.filter((f) => /^clips\.[\w-]+\.bin$/.test(f));
 if (mocap.length) rows.push(['mocap', mocap.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${mocap.join(' ')} (${mocap.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);
-const lazyPacks = files.filter((f) => /^clips-(crouch|jumps|stairs)\.[\w-]+\.bin$/.test(f));
+const lazyPacks = files.filter((f) => /^clips-(crouch|jumps|stairs|runs)\.[\w-]+\.bin$/.test(f));
 if (lazyPacks.length) rows.push(['mocapLazy', lazyPacks.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${lazyPacks.join(' ')} (${lazyPacks.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);
 const crowdPack = files.filter((f) => /^clips-crowd\.[\w-]+\.bin$/.test(f));
 if (crowdPack.length) rows.push(['mocapCrowd', crowdPack.reduce((s, f) => s + readFileSync(join(astro, f)).length, 0) / 1024, `${crowdPack.join(' ')} (${crowdPack.map((f) => gz(join(astro, f)).toFixed(0)).join(' ')} KB gz)`]);

@@ -40,6 +40,8 @@ import { buildDatabase, cost, type Database, AHEAD, FEATURES, JUMPS_ONLY, search
 import type { LazyPack } from './mocap-load';
 import { ahead, type MoveState, STAIRS, climbAhead } from './movesim';
 import { ANKLE_H, SHIN_GROUND, THIGH, type Skeleton } from './skeleton';
+/** The speed (tiles a second at his scale) over which he's running: halfway from the walk to the run (movesim.ts `GAITS`) */
+const RUNS_AT = 1.4;
 
 export interface AnimInput {
   dt: number;
@@ -763,6 +765,9 @@ export function createAnimator(data: MoData) {
       const dz = Math.abs(m.vx) + Math.abs(m.vz) > 0.05 ? m.vz : Math.cos(face);
       const rising = !inAir && !crouched && simSpeed < STAIRS.fast && Math.hypot(inp.gx, inp.gz) > 0.1 && climbAhead(inp.ground, inp.x, inp.z, inp.y, dx, dz, inp.scale);
       if (rising) ask('stairs');
+      // (the second long run, subject 9's, is in its own pack since the loop's speed card: asked for the first time he
+      // runs; the core's runs serve till then)
+      if (!inAir && simSpeed > RUNS_AT) ask('runs');
       // (the stairs take not in yet: the walks take the slope, as they did before it was captured)
       climbing = rising && hasStairs;
     }
