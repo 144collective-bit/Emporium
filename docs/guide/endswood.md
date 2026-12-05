@@ -207,6 +207,12 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
   the loop's J7), `YARD_WALL` (drawn on a darker plinth with a coping, its courses near only: J7),
   `CHURCH_SOLIDS` (unlifted) / `CHURCHYARD_SOLIDS` (lifted). Drawn by village3d.ts (`drawChurch()`, `drawChurchyard()`).
+  **The churchyard as walled** (`YARD_EDGE`, the owner's call, 2026-12-05) is fitted to the terraces round it: its wall
+  runs 0.3 past the back alleys of the rows that back onto it (Church Road's house-147 to -152 on the north, the
+  lychgate in the gap between them, moved onto that line; Chapel Row's house-139 to -145 on the south-east) and along the
+  side fences of the end houses at its two eastern corners, so yards, alley and wall stand side by side. Its grass, wall,
+  graves and yews go by `YARD_EDGE`; south.ts `CHURCHYARD` (the outline as first laid) stays for what was laid round it
+  (the terraces, the streets kept off it, the hill's ground). Tested in `tests/aldwyns.test.ts`.
   Bench view `village-church`.
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,

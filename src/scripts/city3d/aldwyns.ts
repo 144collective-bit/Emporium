@@ -37,8 +37,45 @@ export const CHURCH_LOW = SLAB + Math.min(...PARTS.flatMap(corners).map(([x, z])
 /** The porch's door (its north face's middle) and where you stand at it */
 export const PORCH_DOOR: Pt = [(PORCH[0] + PORCH[2]) / 2, PORCH[1]];
 export const DOOR_SPOT: Pt = [PORCH_DOOR[0], PORCH_DOOR[1] - 0.8];
-/** The lychgate: on the churchyard's north edge, in line with the porch, facing Church Road; its roof's span */
-export const LYCHGATE = { at: [PORCH_DOOR[0], 450.1] as Pt, w: 2.6, d: 1.6, h: 2.4 };
+/** The lychgate: on the churchyard's north edge (`YARD_EDGE`), in line with the porch, facing Church Road down the
+ * gap between the rows; its roof's span */
+export const LYCHGATE = { at: [PORCH_DOOR[0], 452.6] as Pt, w: 2.6, d: 1.6, h: 2.4 };
+
+/**
+ * The churchyard as walled (the owner's call, 2026-12-05): fitted to the terraces round it. Where a row backs onto it
+ * the wall runs 0.3 beyond the row's back alley (southterraces.ts `ALLEYS`), so yards, alley and wall stand side by side
+ * with nothing between and nothing over: on the north the rows on Church Road (house-147 to -152, the lychgate in the
+ * gap between them), on the south-east those on Chapel Row (house-139 to -145), and at its north-east and south-east
+ * corners the side fences of the rows' end houses (house-146, house-145). Its west side and the corners on the streets
+ * are as they were. The outline as first laid (south.ts `CHURCHYARD`) is what the terraces were laid round and what the
+ * hill's ground is shaped by, so it stays for them. Worked out from the alleys once and written down:
+ * tests/aldwyns.test.ts holds it to them.
+ */
+export const YARD_EDGE: Pt[] = [
+  [-191.6, 448.4],
+  [-196.8, 451.8],
+  [-197.7, 452.4],
+  [-201.5, 452.4],
+  [-204.2, 452.4],
+  [-209.3, 452.7],
+  [-212.1, 453.0],
+  [-215.1, 453.5],
+  [-218.2, 454.1],
+  [-221.0, 454.7],
+  [-222, 461],
+  [-220, 472],
+  [-213.1, 479.1],
+  [-210.3, 478.8],
+  [-207.7, 478.3],
+  [-205.6, 477.7],
+  [-203.1, 476.6],
+  [-200.6, 475.0],
+  [-198.7, 473.4],
+  [-197.4, 471.3],
+  [-195.7, 472.1],
+  [-190.8, 475.2],
+  [-190, 462],
+];
 /** The path: from Church Road's sidewalk through the lychgate to the porch door */
 export const CHURCH_PATH: Pt[] = (() => {
   const x = PORCH_DOOR[0];
@@ -52,19 +89,20 @@ export const PATH_W = 1.3;
 /** The yews: dark, by the path and the churchyard's corners (the graves keep clear of them) */
 export const YEWS: [number, number, number][] = (
   [
-    [PORCH_DOOR[0] - 2.4, 453.6, 0.85],
-    [PORCH_DOOR[0] + 2.4, 453.6, 0.85],
+    [PORCH_DOOR[0] - 2.4, 454.4, 0.85],
+    [PORCH_DOOR[0] + 2.4, 454.4, 0.85],
     [-219, 468.5, 1],
     [-193, 468.5, 0.95],
     [-219.5, 455.5, 0.9],
   ] as [number, number, number][]
-).filter(([x, z]) => inside(CHURCHYARD, [x, z]) && distTo(CHURCHYARD, [x, z], true) > 1);
+).filter(([x, z]) => inside(YARD_EDGE, [x, z]) && distTo(YARD_EDGE, [x, z], true) > 1);
 
 /** The gravestones: rows of them, each [x, z, turn, kind] (0 an upright headstone, 1 a cross, 2 a low chest tomb), on
  * the hill round the church, off the path and clear of the church and the yard's edge */
 export const GRAVES: [number, number, number, number][] = (() => {
   const r = seeded(1880);
   const out: [number, number, number, number][] = [];
+  // (laid over the churchyard as first laid, so the rows' random draws are as they were, then kept to the walled one)
   const clear = (p: Pt) =>
     inside(CHURCHYARD, p) &&
     distTo(CHURCHYARD, p, true) > 1.2 &&
@@ -79,7 +117,7 @@ export const GRAVES: [number, number, number, number][] = (() => {
       const k = r();
       out.push([p[0], p[1], (r() - 0.5) * 0.15, k < 0.7 ? 0 : k < 0.88 ? 1 : 2]);
     }
-  return out;
+  return out.filter(([x, z]) => inside(YARD_EDGE, [x, z]) && distTo(YARD_EDGE, [x, z], true) > 1.2);
 })();
 /* ---------- Solids ---------- */
 
@@ -104,8 +142,8 @@ export const YARD_WALL_H = 0.7;
 export const YARD_WALL: [Pt, Pt][] = (() => {
   const out: [Pt, Pt][] = [];
   const gap = LYCHGATE.w / 2 - 0.15;
-  CHURCHYARD.forEach((a, i) => {
-    const c = CHURCHYARD[(i + 1) % CHURCHYARD.length];
+  YARD_EDGE.forEach((a, i) => {
+    const c = YARD_EDGE[(i + 1) % YARD_EDGE.length];
     const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const n = Math.max(1, Math.ceil(l / 0.8));
     for (let k = 0; k < n; k++) {
