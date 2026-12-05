@@ -47,7 +47,7 @@ unticked then (needing work, or not tried yet).
 | Plan | Why it's held |
 |---|---|
 | [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
-| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch |
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch; the view cleared (the slim HUD on touch, no header in a round, no ink on the course, 2026-12-05) built on the branch; the upgrade's six phases planned (the owner's answers, 2026-12-05), Phase 1 (the looks) next on the owner's go |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |

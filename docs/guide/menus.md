@@ -52,7 +52,9 @@ keep it up to date when what it describes changes.
   (`Nav.astro`) is left out there (`<Base nav={false}>`) and stays on the
   other pages. Walk mode carries the same header as the City view (the
   owner's call, after Phase 5 had it down to ☰ in play), so City / Walk
-  switches between the two from either. Left to right: the game's title
+  switches between the two from either. The owner's exception (2026-12-05): a round of
+  golf hides the header while its HUD shows (golf.css, `docs/guide/golf.md`
+  "The view cleared"); ✕ and Esc leave the round. Left to right: the game's title
   art, small (`.city-head-logo`, the owner's call, 2026-11-21:
   `docs/header-plan.md`; the mode's title and line, City view, Walk mode,
   Driving · City Hatch, are for screen readers only, and what they told
