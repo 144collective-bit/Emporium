@@ -1535,3 +1535,355 @@
   color: var(--m-dim);
   font-size: 12px;
 }
+/* ---------- The view cleared (the owner's call, 2026-12-05: "the golf game on the phone looks crowded by the hud.
+   Redesign it so the view of the game is not obscured"; docs/golf-game-plan.md "The view cleared") ----------
+   The city's header hides while a round's on (the owner's pick: ✕ and Esc still quit), so everything pinned under it
+   moves up. On touch the HUD is a slim strip along the top (the hole and stroke, the pin's distance and the lie, the
+   wind and ✕) and the controls sit low in the corners: aim bottom left, View and Hole by Swing bottom right, the club
+   a chip over them, the meter slim between; the course in between is left clear (and is the pull-back's). */
+.city.is-golfing:has(.golf-hud:not([hidden])) {
+  --head-h: 0px;
+}
+.city.is-golfing:has(.golf-hud:not([hidden])) .city-head {
+  display: none;
+}
+@media (pointer: coarse) {
+  .golf-hud {
+    inset: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 6px;
+  }
+  /* (the strip: three slim bars on one line, see-through enough to read the course behind) */
+  .golf-hud-left,
+  .golf-hud-mid,
+  .golf-hud-right,
+  .golf-club,
+  .golf-note {
+    border-width: 1px;
+    background: color-mix(in srgb, var(--m-cab) 74%, transparent);
+    box-shadow: none;
+  }
+  .golf-hud-left,
+  .golf-hud-mid,
+  .golf-hud-right {
+    grid-row: 1;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 3px 10px 3px 3px;
+  }
+  .golf-hud-left {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .golf-hud-mid {
+    grid-column: 2;
+    justify-self: center;
+    min-width: 0;
+    padding: 3px 10px;
+  }
+  .golf-hud-right {
+    grid-column: 3 / 5;
+    justify-self: end;
+    padding: 3px 3px 3px 6px;
+  }
+  .golf-holecard {
+    gap: 6px;
+  }
+  .golf-num {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 16px;
+  }
+  .golf-hole {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .golf-hole b,
+  .golf-name,
+  .golf-to-what,
+  .golf-keys,
+  .golf-key {
+    display: none;
+  }
+  .golf-hole span:first-of-type {
+    font-size: 14px;
+  }
+  .golf-stroke {
+    flex-wrap: nowrap;
+    gap: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .golf-to b {
+    font-size: 18px;
+  }
+  .golf-lie {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .golf-lie-take {
+    font-size: 11px;
+  }
+  .golf-wind {
+    gap: 6px;
+  }
+  .golf-wind p {
+    grid-auto-flow: column;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .golf-wind b {
+    font-size: 13px;
+  }
+  .golf-compass {
+    width: 26px;
+    height: 26px;
+    border-width: 1px;
+  }
+  .golf-arrow {
+    border-right-width: 4px;
+    border-bottom-width: 12px;
+    border-left-width: 4px;
+  }
+  .golf-quit {
+    width: 28px;
+    height: 28px;
+    border-width: 1px;
+  }
+  .golf-quit .mk-xi {
+    width: 14px;
+    height: 14px;
+  }
+  /* (the course between: the pull-back's, the pops, notes, the scorecard and the replay's tag over it) */
+  .golf-pull {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 40px;
+  }
+  .golf-pop,
+  .golf-note,
+  .golf-sc-over,
+  .golf-replay {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .golf-pop {
+    font-size: clamp(22px, 5vw, 36px);
+  }
+  .golf-note {
+    align-self: start;
+    padding: 3px 10px 4px;
+    font-size: 12px;
+  }
+  .golf-look {
+    grid-column: 1 / -1;
+    grid-row: 3 / 5;
+    align-self: end;
+    padding: 4px 12px 5px;
+  }
+  /* (the corners: the touch bar's and the bottom's pieces placed one by one) */
+  .golf-hud .golf-touch,
+  .golf-hud .golf-bottom {
+    display: contents;
+  }
+  .golf-touch > .golf-tgroup:first-child {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: end;
+    pointer-events: auto;
+  }
+  .golf-touch > .golf-tgroup:last-child {
+    grid-column: 3;
+    grid-row: 4;
+    align-self: end;
+    pointer-events: auto;
+  }
+  .golf-tgroup {
+    gap: 6px;
+  }
+  .golf-tb {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 3px 5px;
+    border-width: 1px;
+    font-size: 9px;
+  }
+  .golf-tb:not(.golf-swing, :active) {
+    background: color-mix(in srgb, var(--m-cab) 70%, transparent);
+  }
+  .golf-tb svg {
+    width: 18px;
+    height: 18px;
+  }
+  .golf-hud .golf-swing {
+    grid-column: 4;
+    grid-row: 4;
+    align-self: end;
+    min-width: 88px;
+    min-height: 56px;
+    pointer-events: auto;
+  }
+  .golf-swing b {
+    font-size: 16px;
+  }
+  .golf-swing span {
+    font-size: 8px;
+  }
+  .golf-clubs {
+    grid-column: 3 / 5;
+    grid-row: 3;
+    justify-self: end;
+    align-self: end;
+    gap: 4px;
+  }
+  .golf-cstep {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    border-width: 1px;
+  }
+  .golf-cstep span {
+    display: none;
+  }
+  .golf-club {
+    gap: 6px;
+    padding: 3px 10px 4px;
+  }
+  .golf-club b {
+    font-size: 14px;
+  }
+  .golf-carry {
+    font-size: 12px;
+  }
+  .golf-meter {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: center;
+    justify-self: center;
+    width: min(360px, 100%);
+    height: 12px;
+    border-width: 1px;
+  }
+  .golf-meter-read {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: end;
+    justify-self: center;
+    width: min(360px, 100%);
+    font-size: 12px;
+  }
+  .golf-meter-dist {
+    font-size: 12px;
+  }
+}
+/* (a phone upright: too narrow for the meter between the corners, so it runs full width over them; the strip keeps
+   to one line, its least needed words dropped first) */
+@media (pointer: coarse) and (max-width: 560px) {
+  .golf-hud {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  }
+  .golf-touch > .golf-tgroup:first-child,
+  .golf-touch > .golf-tgroup:last-child,
+  .golf-hud .golf-swing {
+    grid-row: 5;
+  }
+  .golf-clubs {
+    grid-row: 3;
+  }
+  .golf-meter {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    width: 100%;
+  }
+  .golf-meter-read {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    justify-self: start;
+    width: auto;
+  }
+  .golf-look {
+    grid-row: 3 / 6;
+  }
+  .golf-hud-left,
+  .golf-hud-mid,
+  .golf-hud-right {
+    gap: 6px;
+    padding-right: 6px;
+  }
+  .golf-hole span + span,
+  .golf-round,
+  .golf-lie-take,
+  .golf-wind p span {
+    display: none;
+  }
+  .golf-hud-mid {
+    padding-left: 6px;
+    overflow: hidden;
+  }
+  .golf-meter-read {
+    align-self: center;
+    gap: 2px 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+}
+/* (a narrow phone upright: the distance and the lie a second slim line under the strip, the rest a row lower) */
+@media (pointer: coarse) and (max-width: 420px) {
+  .golf-hud {
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  }
+  .golf-hud-left {
+    grid-column: 1 / 3;
+  }
+  .golf-hud-mid {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 2px 10px;
+    min-height: 28px;
+  }
+  .golf-pull,
+  .golf-pop,
+  .golf-note,
+  .golf-sc-over,
+  .golf-replay {
+    grid-row: 3;
+  }
+  .golf-clubs,
+  .golf-meter-read {
+    grid-row: 4;
+  }
+  .golf-meter {
+    grid-row: 5;
+  }
+  .golf-touch > .golf-tgroup:first-child,
+  .golf-touch > .golf-tgroup:last-child,
+  .golf-hud .golf-swing {
+    grid-row: 6;
+  }
+  .golf-look {
+    grid-row: 4 / 7;
+  }
+  .golf-lie-take:not(:empty) {
+    display: inline;
+  }
+  .golf-hole span + span {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-width: 360px) {
+  .golf-hole {
+    display: none;
+  }
+  .golf-tb {
+    min-width: 42px;
+  }
+  .golf-hud .golf-swing {
+    min-width: 76px;
+  }
+}
