@@ -142,6 +142,7 @@ import { actions, acted, onSettings, setSettings, settings as storedSettings } f
 import { flyInput } from './flight-sim';
 import type { CardInput } from './ctrlcard';
 import { LENS, nearFor } from './lens';
+import { newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
 
 /** What a prompt can open: a landmark's door, or one of walk mode's own places and vehicles */
 type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | 'karts' | 'trainer' | 'bench' | 'stand' | 'put' | `place:${string}` | `spar:${PartnerId}`;
@@ -170,8 +171,8 @@ const RADIUS = 0.17;
 const { walk: WALK, run: RUN, sprint: SPRINT } = GAITS;
 /**
  * First person with empty hands: the pace (a share of RUN) over which his swinging arms come into shot (from a
- * walk: WALK is 0.28 of RUN; the owner's calls, arms at a walk too), and over which the walk's low, small bob
- * grows into the jog's
+ * walk: WALK is 0.28 of RUN; the owner's calls, arms at a walk too), and over which the walk's low, small swing
+ * grows into the jog's (and the view's step with it: fpfeel.ts)
  */
 const FP_PUMP = [0.12, 0.26] as const;
 const FP_WALK = [0.3, 0.6] as const;
@@ -416,6 +417,14 @@ export function createWalk(d: WalkDeps) {
   let mocapW = 0;
   /** The capture's hips' height, slowly followed: the first-person eye rides what's left (its steps and landings) */
   let hipMean = 0;
+  /**
+   * First person's feel on foot (fpfeel.ts, docs/fp-arms-plan.md Phase 1): his steps' clock (his feet as the capture
+   * plants them, else the procedural walk's cycle), the foot that came down this frame, and the view's step
+   */
+  const strideClock = newStride();
+  let stepHit = -1;
+  const stepState = newStepCam();
+  const stepOut: StepOut = { x: 0, y: 0, roll: 0, pitch: 0, fov: 0 };
   /** The head's follow-through in turns (follow.ts) */
   const headFollow = createFollow();
   /** How much of his upper body is his own pose over the motion capture's legs (the gun's hold, an arm out aiming) */
@@ -3232,10 +3241,25 @@ export function createWalk(d: WalkDeps) {
       hipMean += (animator.hips.y - hipMean) * damp(2.5, dt);
       if (Math.abs(animator.hips.y - hipMean) > 0.3) hipMean = animator.hips.y;
     }
+    // His steps' clock (fpfeel.ts): on the capture, his feet as it plants them (0 the left, 1 the right); else the
+    // procedural walk's cycle
+    stepHit = animator && mocapW > 0.5 ? strideStep(strideClock, dt, [animator.feet[0].locked, animator.feet[1].locked]) : strideFollow(strideClock, loco.cycle);
+    const fpWalk = 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]);
+    // (aiming, the steps calmed)
+    const fpCalm = 1 - combat.aimed * 0.8;
     if (firstPerson && !d.reduced) {
       const steps = Math.sin(phase * 2) * 0.025 * stride * (1 - air);
       const hips = animator ? (animator.hips.y - hipMean) * SCALE * FP_BOB : 0;
-      camera.position.y += (steps * (1 - mocapW) + hips * mocapW) * (1 - combat.aimed * 0.8);
+      camera.position.y += (steps * (1 - mocapW) + hips * mocapW) * fpCalm;
+      // The view's step (fpfeel.ts STEP_FEEL): the head side to side over the foot he's on, a footfall's dip (the
+      // jolts only with Settings > Camera shake on); the roll, the nod and the sprint's punch laid on below
+      stepCam(stepState, dt, { phase: strideClock.phase, hit: stepHit, move: THREE.MathUtils.smoothstep(stride, 0.05, 0.3), walk: fpWalk, sprint: runAmt, air, jolts: storedSettings().shake }, stepOut);
+      camera.position.x += Math.cos(yaw) * stepOut.x * SCALE * fpCalm;
+      camera.position.z -= Math.sin(yaw) * stepOut.x * SCALE * fpCalm;
+      camera.position.y += stepOut.y * SCALE * fpCalm;
+    } else {
+      stepCamReset(stepState);
+      stepOut.x = stepOut.y = stepOut.roll = stepOut.pitch = stepOut.fov = 0;
     }
     // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
     if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
@@ -3247,6 +3271,11 @@ export function createWalk(d: WalkDeps) {
     camera.lookAt(lookAt);
     // (leaning out in first person, the view tilts with his head a little)
     if (firstPerson && peek && !d.reduced) camera.rotateZ(-peek * PEEK.roll);
+    // (first person, the view's step: its roll over the foot he's on and a footfall's nod: fpfeel.ts)
+    if (stepOut.roll || stepOut.pitch) {
+      camera.rotateZ(stepOut.roll * fpCalm);
+      camera.rotateX(-stepOut.pitch * fpCalm);
+    }
     // (first person, the view turns a touch with each punch's shoulder and leans in: fparm.ts PUNCH_FEEL)
     if (firstPerson && !d.reduced && fistsOn && fistsMod) {
       const c = fists!.brawl.clip();
@@ -3283,7 +3312,7 @@ export function createWalk(d: WalkDeps) {
     }
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
-    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
+    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: fpWalk, phase: strideClock.phase, step: stepHit >= 0 ? 1 : 0, land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
     landDip = 0;
 
     // Field of view widens with speed, narrows when aiming, and in first person a touch with the guard up (the
@@ -3294,8 +3323,10 @@ export function createWalk(d: WalkDeps) {
       (d.reduced ? 0 : 2 * Math.min(1, speed / RUN) + 6 * runAmt - (firstPerson ? GUARD_ZOOM * guardAmt : 0)) -
       (aimNow ? (firstPerson && combat.armed ? combat.adsZoom : 10) : 0);
     fov += (wantFov - fov) * damp(6, dt);
-    if (Math.abs(camera.fov - fov) > 0.05) {
-      camera.fov = fov;
+    // (and the sprint's punch as it starts, first person: fpfeel.ts)
+    const shownFov = fov + stepOut.fov;
+    if (Math.abs(camera.fov - shownFov) > 0.05) {
+      camera.fov = shownFov;
       camera.updateProjectionMatrix();
     }
 

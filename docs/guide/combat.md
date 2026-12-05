@@ -130,18 +130,22 @@ keep it up to date when what it describes changes.
   with the guard up a first-person correction (`FP_FIX`) raises the fists,
   draws them in, carries them forward the more the arm is bent and never
   nearer the eye than `near`, the elbow solved again round towards his own
-  (`solveArm()`), never moving his body. Running with his hands down (the
-  owner's calls: "a classic FPS pump", "his steps, a designed arc", loose
-  fists, then "his hands should just move up and down... his whole arm
-  locks out when sprinting") the pump takes over (`pumpArm()`, `PUMP`):
-  his body sets the timing (each arm's wrist ahead of the other's, about
-  the middle of his swing lately, so a sprint carrying one hand ahead
-  never sticks it forward, against its size, `pumpSwing()`) and each fist
-  bobs up and down in its lower corner (`low` to `high`, a touch forward
-  through the middle), the elbow always bent, from a shoulder of its own
-  (`PUMP.shoulder`: the sprint carries his head ahead of his real one),
-  higher sprinting, lower and smaller at a walk (`walkLow`, `walkHigh`;
-  walk.ts `FP_PUMP` from a walk, `FP_WALK`); the fist is loose
+  (`solveArm()`), never moving his body. Running with his hands down the
+  swing takes over (`docs/fp-arms-plan.md` Phase 1, the owner's call,
+  2026-12: "premium... his arms when running look too basic"; it replaced
+  the earlier pump, `pumpArm()`, that only bobbed up and down): on his
+  steps' clock (fpfeel.ts `strideStep()`, run by walk.ts from his feet as
+  the capture plants them, the procedural walk's cycle otherwise), each arm
+  follows a designed loop (fparm.ts `swingArm()`, `swingCurve()`, `SWING`):
+  his right forward as his left foot lands, the fist driven up and in
+  across the body to its lower corner with a touch of pop (`drive`,
+  `snap`), falling back slower out of shot below, the way forward a touch
+  in and under the way back (`loop`), the forearm rolling the back of the
+  fist up (`roll`), the shoulder coming forward with it (`shoulder`), the
+  left arm a touch smaller and later (`asym`, `lag`); higher and further
+  across sprinting, lower walking (fistsview.ts `FistsState.phase`,
+  walk.ts `FP_PUMP` from a walk, `FP_WALK`), and each footfall the arms
+  drop a touch and spring back (`bounce`, `FistsState.step`); the fist is loose
   (`fistGeometry(thumb, loose)`, a second forearm swapped in, so still two
   draws an arm). **The fist is one smooth shape** (the owner's call,
   2026-11: "smoothing... more natural", a chunky cartoon fist, first person
