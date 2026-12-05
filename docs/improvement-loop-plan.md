@@ -381,9 +381,11 @@ sets the order (rule 2).
       back with downpipes, near, the cladding's joints and the roof sheets' ribs; the office windows on every face, a
       canopy over its door and a unit on its roof. Cameras: `south-band`; close, `lockups` [160,8,240] to [170,1,256],
       `office` [136,6,208] to [146.5,1.5,217.5].
-- [ ] **H6b (R1): the works' back and west walls** (the `southfield` view): the factory kit's big shed seen from the
-      truck yard is a blank wall; roller doors on the yard side, a plinth, gutters, in Southfield's own drawing (the
-      kit is shared city-wide).
+- [x] **H6b (R1): the big plain shed in the `southfield` view** (2026-12-05, night 14 pass 4): measured, the works
+      is a small body at its lot's east end; the big shed beyond the warehouses is the bus depot's (`DEPOT_SHED`),
+      seen from behind: a 40 m blank cladding wall. Its plinth carried round the sides, high windows in each bay and
+      on the sides, a gutter with downpipes, two back doors under canopies, and near, the cladding's joints
+      (southfield3d.ts, the depot's site).
 - [x] **The hunt of Endswood, Aldwyn's Green and Lot 9, part 2** (2026-11-24, night 3 pass 2: Lot 9 by day, Endswood
       and Aldwyn's Green from the air at night; J9 and J3's night side logged; the Green reads well at night). The
       on-foot shots stood inside things (`h-highroad-foot`, `h-lot9-foot`): retaken with the next hunt here, on the

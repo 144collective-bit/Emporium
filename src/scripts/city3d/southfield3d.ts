@@ -293,6 +293,26 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       b.add(g, roofGrey);
       b.add(new THREE.PlaneGeometry(x1 - x0 - 1.2, 0.7).rotateY(Math.PI).translate((x0 + x1) / 2, S + h + 0.55, z - 0.61), glass);
     }
+    // Its back and sides as the yard sees them (the hunt's H6b): the plinth carried round, high windows in each bay, a
+    // gutter with downpipes, two back doors under canopies
+    rbox(b, [x0 - 0.02, z0 + 0.4, x0, z1 - t - 0.02], S, 0.9, brick);
+    rbox(b, [x1, z0 + 0.4, x1 + 0.02, z1 - t - 0.02], S, 0.9, brick);
+    const bay = (x1 - x0) / 4;
+    const wallPlane = (w: number, hh: number, x: number, y: number, z: number, ry: number, m: THREE.Material) =>
+      b.add(new THREE.PlaneGeometry(w, hh).rotateY(ry).translate(x, y, z), m);
+    for (let k = 0; k < 4; k++) wallPlane(bay - 2, 0.8, x0 + (k + 0.5) * bay, S + h - 1.4, z1 + 0.012, 0, glass);
+    for (const [x, ry] of [[x0 - 0.012, -Math.PI / 2], [x1 + 0.012, Math.PI / 2]] as [number, number][])
+      for (const z of [z0 + (z1 - z0) * 0.35, z0 + (z1 - z0) * 0.7]) wallPlane(4, 0.8, x, S + h - 1.4, z, ry, glass);
+    rbox(b, [x0 - 0.1, z1, x1 + 0.1, z1 + 0.18], S + h - 0.2, 0.16, steel);
+    for (let x = x0 + 0.4; x < x1; x += Math.min(10, (x1 - x0 - 0.8) / 4)) b.box(x - 0.05, S, z1 + 0.04, 0.1, h - 0.2, 0.1, steel);
+    for (const x of [x0 + bay * 0.5, x1 - bay * 0.5]) {
+      wallPlane(1, 2.1, x, S + 1.05, z1 + 0.03, 0, doorDark);
+      b.box(x - 0.8, S + 2.35, z1, 1.6, 0.1, 0.8, steel);
+    }
+    if (!low)
+      b.detail(() => {
+        for (let x = x0 + 1.5; x < x1 - 0.5; x += 1.5) wallPlane(0.05, h - 1.1, x, S + 0.9 + (h - 1.1) / 2, z1 + 0.014, 0, steel);
+      });
     b.detail(() => {
       // Inside the bays: painted bay lines on the floor, a pit's edge, lights hanging
       for (let k = 1; k < 4; k++) b.box(x0 + (k * (x1 - x0)) / 4 - 0.06, S + 0.004, z0 + 1, 0.12, 0.004, z1 - z0 - 2, white);
