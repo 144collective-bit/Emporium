@@ -31,6 +31,7 @@ import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
+import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
@@ -73,6 +74,7 @@ import { buildInfill } from './infill';
 import { buildNeighbourhoods } from './neighbourhoods';
 import { addTrafficBikes, bodies, buildLife, walker } from './life';
 import { createWalk } from './walk';
+import { stayedPut } from './moments';
 import { buildGarage } from './garage';
 import { buildAirport } from './airport';
 import { CAMERA_FAR, PAN_BOUNDS } from './bounds';
@@ -501,6 +503,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The south's people about (southpeople.ts, docs/south-plan.md Phase 6c): on the High Road, the podium deck, the
   // Circus's plaza, in the churchyard and at the rec (phones: half of them, the trim)
   SOUTH_PEOPLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act }));
+  // ...and in the Brook & Lantern (pubroom.ts, docs/pub-inside-plan.md): the barman, regulars at the bar, in a booth,
+  // by the fire, at the oche and the pool table (phones: every other one, the barman first)
+  pubPeople().forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
   // ...up its exits' ramps, and the lights under its deck where a street passes under (viadress.ts, Phase 4)
@@ -1500,7 +1505,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces()],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1538,43 +1543,59 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         }
         return rideTo(p.to, 'home', 'Home', p.arrived);
       }
+      // (the Brook & Lantern's bar, pubroom.ts: a round for a few Dorras, pubround.ts, gated as the pub is; a cheer)
+      if (id === 'pub:order') {
+        const gate = live.place('brook');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Brook & Lantern', gate), 3500);
+        return void import('./pubround').then(({ orderRound }) => {
+          const r = orderRound(game.save());
+          if (!r.ok) {
+            game.sfx('denied');
+            return game.toast(r.why === 'money' ? 'Not enough Dorras' : r.why === 'level' ? 'Level too low' : 'Not now');
+          }
+          game.commit();
+          game.sfx('buy');
+          game.toast(r.dorras ? 'The Brook & Lantern · a round in, cheers' : 'The Brook & Lantern · a round on the house', 3000);
+          walk.playEmote('cheer');
+        });
+      }
       if (id === 'lift:up' || id === 'lift:down') return ride(id === 'lift:up');
-      if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
+      // (the Emporium's games, cards and lifts: their chunks fetched on F, and only opened if he's still there when they're
+      // in, moments.ts `stayedPut`; come late, they opened wherever he'd gone, or put him back at the cabinet)
+      const from = { x: walk.position.x, y: walk.position.y, z: walk.position.z };
+      const here = () => walk.active && stayedPut(from, walk.position);
+      if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => here() && ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
-      if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
+      if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => here() && ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
       // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
       if (id.startsWith('arcade:')) {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
         const [game, spot] = id.slice('arcade:'.length).split('@');
-        return void loadArcade().then((ui) => ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
+        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
       }
       // (laser tag's start on the main tower's T5: lasertag-ui.ts; gated as the Emporium is)
       if (id === 'lasertag') {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        return void loadTag().then((ui) => ui.open());
+        return void loadTag().then((ui) => here() && ui.open());
       }
       // (the free-run's start on the main tower's T20: freerun-ui.ts; gated as the Emporium is)
       if (id === 'freerun') {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        return void loadRun().then((ui) => ui.open());
+        return void loadRun().then((ui) => here() && ui.open());
       }
       // (the top floors, Phase 14: skyfloors.ts; gated as the Emporium is)
       if (id.startsWith('photo:') || id === 'dance' || id.startsWith('juice:')) {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        if (id.startsWith('photo:')) return void loadStudio().then((ui) => ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
-        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk;
-        // the chunk slow to come and him gone from where he asked by then, a lift taken or walked off, he's left there:
-        // put on the floor late, he was pulled back to the club from wherever he'd gone)
-        const from = { x: walk.position.x, y: walk.position.y, z: walk.position.z };
+        if (id.startsWith('photo:')) return void loadStudio().then((ui) => here() && ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
+        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk)
         return void import('./skyfloors').then(({ danceStand, juiceFor }) => {
+          if (!here()) return;
           if (id === 'dance') {
-            const at = walk.position;
-            if (Math.hypot(at.x - from.x, at.z - from.z) > 1.5 || Math.abs(at.y - from.y) > 1) return;
             walk.placeAt(danceStand());
             return walk.playEmote('dance');
           }

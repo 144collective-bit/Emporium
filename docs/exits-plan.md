@@ -300,6 +300,26 @@ lettered steps, each merged.
    and red only, each meter on its own beat), which the traffic and the taxis wait at, its signal on a pole by the
    frontage road (life.ts). The city's own junctions and routes unchanged (tested); the new routes' baked file
    rebaked. 6a done: next 6b, taxis and walking.
+   **The owner's calls (2026-12-05): 6c before 6b, and 6c in three steps**, each merged: 6c1 the new ramps as ground
+   and walls, 6c2 the banking, 6c3 the smoke run driving through each interchange.
+   **6c1 done** (2026-12-05): behind the switch the new ramps are the ground up there in place of the old ones
+   (viaground.ts `useGround()`, from exitsroutes.ts `groundRamps()`: every `ramp` street of the new plan, its line,
+   heights and half width): their road at its height all the way down for your car, your bike and walking's
+   `walkOff()`, their sides walled where they're off the ground (not at grade, nor on the side by the deck; in pieces of
+   half a unit, as a box round a slanting piece would stand on the road), and the deck's parapet open across each gore
+   (`deckOpen()`, which the deck's drawing follows: behind the switch it opens there and closes across the old ramps'
+   tapers; the old ones still stand, drawn, until Phase 7). Without the switch nothing changes (`rampAt()`,
+   `DECK_GAPS`, `deckGap()` and every wall as before). Tested in tests/exitsroutes.test.ts.
+   **6c2 done** (2026-12-05, the owner: "A", both behind the switch): the banking (banking.ts, on `DOM_FREE`, loaded with
+   the switch by exitsroutes.ts, which puts `bankAt()` on exitswitch.ts `EXITS_NEW.bank`; nothing in the boot but the
+   hook). The ring's four corners (its arcs, `RING_CORNERS`) tilt 6%, the outside up, eased in over 25 before each arc
+   and out after (`ringBank()`, `BANK`); the new ramps tilt 4% where they bend, the outside up, eased over the points
+   round it (`rampBanks()`): they're straight slips beside the deck but for the bend where each leaves or joins the
+   third lane, so that's where they tilt. A road's slope across is a world-space vector; drive-sim.ts `bankRoll()`
+   turns it into a tilt across your car whichever way it faces, drive.ts leans the body by it (as the kart track's
+   banking does), and turning into a bank the slide follows the nose quicker (`BANK_HOLD`; flat, or turning against
+   it, nothing changes). The road's height stays as it was: the tilt is the body's and the grip's. Tested in
+   tests/banking.test.ts.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose

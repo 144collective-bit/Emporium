@@ -20,7 +20,7 @@ unticked then (needing work, or not tried yet).
 | [fp-arms-plan](fp-arms-plan.md) | Phase 1 (the running arms' swing on his steps, the view's step, the `?fp` tuning page) built 2026-12-05, for the owner's sign-off |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
-| [exits-plan](exits-plan.md) | Phases 0–5 and 6a done (the traffic drives the new interchanges behind the switch, its routes in their own baked file, with their lights' phases and ramp meters); 6b (taxis, walking) next, then 6c–8, behind `?exits=new` until Phase 7 |
+| [exits-plan](exits-plan.md) | Phases 0–5, 6a, 6c1 and 6c2 done (the traffic drives the new interchanges behind the switch, its routes in their own baked file, with their lights' phases and ramp meters; their ramps the ground and walls up there; the ring's corners and the ramps' bends banked); 6c3 (a smoke drive through each) next, then 6b, 7 and 8, behind `?exits=new` until Phase 7 |
 | [kart-harbour-plan](kart-harbour-plan.md) | Phases 0–3 done and 4 under way (4a–4b done), behind `?karts=new`; 5–9 to come |
 | [den-plan](den-plan.md) | Phase 1 (the den) live, 2026-11-29; 2 (the stair showpiece) signed off and live, 2026-12-01; 3 (light) signed off and live, 2026-12-01; 4 (using things) signed off and live, 2026-12-01: the plan complete |
 | [house-detail-plan](house-detail-plan.md) | Phases 1-4 (the dressing room, the lounge and kitchen, the bedroom and bathroom, the office and the den) signed off and live, 2026-11-30; 5 (the review: every room fewer draws than before, desktop and phone) signed off and live, 2026-12-01: the plan is finished |
@@ -96,6 +96,8 @@ unticked then (needing work, or not tried yet).
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
 | [highroad-plan](highroad-plan.md) | Phases 1–6 built in one go (2026-12-04): the High Road at street level, its shopfronts, windows, upstairs, street furniture, pocket green and shutters; signed off and merged (#382) |
+| [pub-plan](pub-plan.md) | Phases 1–6 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night |
+| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar |
 | [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |

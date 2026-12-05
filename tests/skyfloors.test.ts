@@ -112,3 +112,15 @@ test('the deck: the glass floor walked on, the openings under it in the floors b
   }
   assert.ok(BOOTH_FLOOR === 31);
 });
+
+// The lifts' pickers say what's on each floor (complexlifts.ts `floorName()`): every lounge floor "Sky lounges", the
+// studio's and the club's "Studio and club", the deck's "Sky deck" (the main tower's T25, a lounge in the studio and
+// club's zone, was called "Studio and club")
+test("the lifts' pickers name the top floors for what's on them", async () => {
+  const { floorName } = await import('../src/scripts/city3d/complexlifts');
+  const { cxFloor } = await import('../src/scripts/city3d/complexinside');
+  const name = (t: TowerId, i: number) => floorName(cxFloor(`${t}:t${i + 1}`));
+  for (const t of ['main', 'west', 'east'] as const) for (const i of LOUNGE_FLOORS[t]) assert.equal(name(t, i), `${i + 1} · Sky lounges`);
+  for (const i of [STUDIO_FLOOR, CLUB_FLOOR]) assert.equal(name('main', i), `${i + 1} · Studio and club`);
+  for (const i of DECK_FLOORS) assert.equal(name('main', i), `${i + 1} · Sky deck`);
+});

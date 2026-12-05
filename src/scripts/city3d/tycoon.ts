@@ -361,6 +361,7 @@ export const ENTRIES = {
   staff: { name: 'Staff', in: false },
   couriers: { name: 'Couriers', in: false },
   repaid: { name: 'Loans repaid', in: false },
+  drinks: { name: 'Drinks', in: false },
 } as const;
 export type Entry = keyof typeof ENTRIES;
 export const ENTRY_IDS = Object.keys(ENTRIES) as Entry[];

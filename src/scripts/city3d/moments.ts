@@ -97,6 +97,15 @@ export interface Mark {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
+/** Across and up or down he can move and still be where he asked for something whose code comes after F (`stayedPut`) */
+export const STAYED = { r: 1.5, h: 1 } as const;
+/**
+ * Still where he asked, now the thing he asked for is in? (index.ts: the Emporium's games, cards and lifts, their chunks
+ * fetched on F) Gone by then, walked off or a lift taken, it's dropped: come late, it opened wherever he'd got to, or
+ * put him back at the cabinet or on the club's floor.
+ */
+export const stayedPut = (from: { x: number; y: number; z: number }, at: { x: number; y: number; z: number }) => Math.hypot(at.x - from.x, at.z - from.z) <= STAYED.r && Math.abs(at.y - from.y) <= STAYED.h;
+
 /**
  * A door's mark: he comes at it from where he is (`fx`, `fz`), stands `stand.door` short of it facing it, and the
  * handle is `handleSide` to his right at `handleY`; `blocked` says the stand spot can't be stood on (then he stays

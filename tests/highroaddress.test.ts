@@ -50,7 +50,7 @@ test("each shopfront's door and the flat's door inside its piers, apart; Rosa's 
 
 test('the things out on the sidewalk: on it, a way past each, clear of the lamps, the doors, the crossings, each other', () => {
   assert.ok(STREET.length >= 10, 'too few');
-  for (const k of ['bin', 'postbox', 'bikes', 'aboard', 'crates', 'buckets', 'bistro']) assert.ok(STREET.some((t) => t.kind === k), `no ${k}`);
+  for (const k of ['bin', 'postbox', 'bikes', 'aboard', 'crates', 'buckets', 'bistro', 'bench']) assert.ok(STREET.some((t) => t.kind === k), `no ${k}`);
   const lamps: Pt[] = ENDS_LAMPS.map((l) => [l[0], l[1]]);
   const prompts: Pt[] = [...Object.values(ENDS_SPAWNS).map((p): Pt => [p.x, p.z]), ...SHOPS.map((s) => doorOf(s))];
   for (const t of STREET) {
