@@ -94,6 +94,7 @@ unticked then (needing work, or not tried yet).
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
 | [highroad-plan](highroad-plan.md) | Phases 1–6 built in one go (2026-12-04): the High Road at street level, its shopfronts, windows, upstairs, street furniture, pocket green and shutters; signed off and merged (#382) |
+| [pub-plan](pub-plan.md) | Phases 1–6 being built in one go (2026-12-05): the Brook & Lantern at street level, its front, beer garden and side passage, side and roof, the glow inside, festoons at night |
 | [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
