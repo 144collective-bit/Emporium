@@ -212,6 +212,23 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts` (the petrol station's, car wash's and bus garage's forecourts a dropped kerb over
   their frontage, laid in pieces each at the kerb found there, the loop's R2)
   (`registerHighRoad()`, from village3d.ts): every kind in a building's own frame, the signs one atlas (`siteMat`).
+  **At street level** (`docs/highroad-plan.md`, the owner's ask, 2026-12-04; `highroaddress.ts`, DOM-free, tested in
+  `tests/highroaddress.test.ts`): each parade and row shop's trade from its sign (`TRADE_OF`), its door and a row's
+  flat's door (`SHOP_DRESS`: Rosa's door in its middle), the late ones (`LATE`: the takeaways, the chippy, the corner
+  shops) and the awnings (`AWNING`); drawn by highroad3d.ts `shopfront()` (set back between its piers, a stall riser,
+  the frames, the door, the shutter's box, `goods()` in the window near only, `awning()`), `upstairs()` (sills, and
+  near the frames), `roofline()` (a row's chimney stack, down pipe, a dish on some), `pubSign()` (the Brook &
+  Lantern's hanging sign, baskets and door lamps). Out on the sidewalk `STREET` (bins, the post box, cycle stands,
+  A-boards, the greengrocer's crates, the hardware's buckets, the pub's tables), each kept clear of the lamps
+  (`ENDS_LAMPS`), the doors' prompts, the crossings and the footpaths' ends (`clearOf()`), drawn by `drawThing()`; the
+  gap site a pocket green (`GREEN`, `greenRails()`, `greenBack()`, drawn by `drawGreen()`: railings with the gate open
+  on the footpath from the close behind, south-c5-path, which the hoarding had shut, its way through to the back
+  wall's opening, `GREEN_PATH` / `pathX()`; a paved strip to two benches, two trees, planters, a bin), its hoarding
+  gone from `SHOP_SOLIDS`. Their solids `STREET_SOLIDS`
+  (small boxes on a grid: the fronts aren't square to the world), joined by `registerHighRoad(low, scene)` on the main
+  thread, with the site `village high road street` (lifted). After dark the shops not late roll their shutters down:
+  `shutters()`, one mesh on the FX layer (never inked), its shader drawing each down from its box with the night
+  (`nightU`, its top per vertex in `aTop`), its slats and frame painted in it.
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`
