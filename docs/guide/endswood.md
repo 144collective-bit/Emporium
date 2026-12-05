@@ -230,7 +230,26 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   (small boxes on a grid: the fronts aren't square to the world), joined by `registerHighRoad(low, scene)` on the main
   thread, with the site `village high road street` (lifted). After dark the shops not late roll their shutters down:
   `shutters()`, one mesh on the FX layer (never inked), its shader drawing each down from its box with the night
-  (`nightU`, its top per vertex in `aTop`), its slats and frame painted in it.
+  (`nightU`, its top per vertex in `aTop`), its slats and frame painted in it; a stand-in on the OCC layer rolled down
+  by the same sum hides the displays' outlines behind them.
+
+  **The Brook & Lantern** (`docs/pub-plan.md`, the owner's ask, 2026-12-05; `pubdress.ts`, DOM-free, tested in
+  `tests/pubdress.test.ts`): its ground floor set back behind its painted front (`PUB_FRONT`: four windows, each an
+  etched lower half and leaded panes over, its door in the middle with its glass, fanlight and step), its name in gold
+  on the fascia, a bench under a window (a `STREET` thing); through the upper panes the lit room, the bar (bottles,
+  counter, taps) or drinkers' heads and shoulders (`pubInside()`, near only); chimney stacks on its side walls, barge
+  boards and finials on both gables, a side door on the passage (`SIDE_DOOR`), the back door on the terrace
+  (`BACK_DOOR`), windows down its Bell Street side and along its back (`pubFront()`, `pubSide()` in highroad3d.ts). The
+  beer garden on the open ground beside it and behind it (`YARD`, `yardWalls()`, `GATES`, `YARD_RINGS`, `inYard()`),
+  in two parts either side of the Bell Street terrace's end house (house-0), its yard and its back alley, which stand
+  behind the pub's Bell Street half: the side yard between the pub and Bell Street (a hedge inside its wall, house-0's
+  gable its end), its passage paved from a gate on the High Road down the pub's side and out through a gate on Bell
+  Street (`YARD.passage`, `YARD.bellGate`); the walled garden behind the pub's other half, between the next terrace's
+  plot and the alley, with its own gate on Yew Walk (`YARD.backGate`) and one on the alley's head
+  (`YARD.alleyGate`: the alley, which ends at the pub's back, carries on through the garden, not a dead end): a paved terrace and grass, `TABLES` (two under parasols), the cellar's `HATCH`
+  and `BARRELS`, `PLANTERS` by the back door, a `BIN`; `FESTOONS` from hooks on its walls to `POSTS` (`along()`,
+  `bulbs()`: over head height, lit at night), drawn by `drawYard()` in the street's site. Their solids `PUB_SOLIDS`,
+  joined with `STREET_SOLIDS`.
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`

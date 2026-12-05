@@ -99,7 +99,7 @@ const SHOP_OF = new Map(SHOPS.map((s) => [s.id, s]));
 
 /* ---------- Out on the sidewalk ---------- */
 
-export type StreetKind = 'bin' | 'postbox' | 'bikes' | 'aboard' | 'crates' | 'buckets' | 'bistro';
+export type StreetKind = 'bin' | 'postbox' | 'bikes' | 'aboard' | 'crates' | 'buckets' | 'bistro' | 'bench';
 export interface StreetThing {
   kind: StreetKind;
   /** The shop it stands by */
@@ -118,6 +118,7 @@ export const SIZE: Record<StreetKind, [number, number, number]> = {
   crates: [1.2, 0.3, 0.32],
   buckets: [0.55, 0.24, 0.5],
   bistro: [0.75, 0.3, 0.38],
+  bench: [0.9, 0.28, 0.4],
 };
 /** Kept clear: a street lamp's post by this (the way past it), a door's prompt, a crossing, a footpath's end */
 export const CLEAR = { lamp: 0.75, door: 0.45, crossing: 1.6, path: 1.2 };
@@ -148,6 +149,8 @@ const WANT: { shop: string; kind: StreetKind; x: number; v?: number }[] = [
   // (the Brook & Lantern's tables against its front, either side of its door)
   { shop: 'brook', kind: 'bistro', x: -2.6 },
   { shop: 'brook', kind: 'bistro', x: 2.6 },
+  // (and a bench under its window at the Bell Street end: docs/pub-plan.md Phase 1)
+  { shop: 'brook', kind: 'bench', x: 3.95 },
 ];
 
 const lamps: Pt[] = ENDS_LAMPS.map((l) => [l[0], l[1]]);
@@ -220,11 +223,11 @@ export const GREEN = {
   backWall: 0.5,
 } as const;
 
-const GROUND = 0.15;
+export const GROUND = 0.15;
 const STEP = 0.2;
 const HALF = 0.07;
 /** A chain of small boxes from a to c (in a shop's frame), its top over the ground */
-function chain(s: Shop, a: Pt, c: Pt, top: number): Box[] {
+export function chain(s: Pick<Shop, 'at' | 'face'>, a: Pt, c: Pt, top: number): Box[] {
   const [p, q] = [at(s, a[0], a[1]), at(s, c[0], c[1])];
   const n = Math.max(1, Math.ceil(near(p, q) / STEP));
   return Array.from({ length: n + 1 }, (_, i): Box => {
@@ -234,7 +237,7 @@ function chain(s: Shop, a: Pt, c: Pt, top: number): Box[] {
 }
 /** A thing in a shop's frame as small boxes on a grid over it (a long one's single box would stand far past it where
  * the front isn't square to the world), its top over the ground */
-function boxOf(s: Shop, x: number, v: number, along: number, out: number, h: number): Box[] {
+export function boxOf(s: Pick<Shop, 'at' | 'face'>, x: number, v: number, along: number, out: number, h: number): Box[] {
   const [na, no] = [Math.max(1, Math.ceil(along / STEP)), Math.max(1, Math.ceil(out / STEP))];
   const [ha, ho] = [along / na / 2, out / no / 2];
   const out_: Box[] = [];
