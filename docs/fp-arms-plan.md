@@ -66,6 +66,12 @@ time, each with the owner's sign-off. Keep this file and its row in
   walk / jog / sprint triple. Aiming calms it (as the hips' bob was).
   Nothing under reduced motion; the footfall's dip and nod are off with
   Settings > Camera shake off. It applies with a gun in his hands too.
+- **Out of the boot** (2026-12-05, the owner's pick: the boot's headroom):
+  fpfeel.ts is a chunk of its own, fetched through `lazy()` the first time
+  first person comes on (walk.ts `loadFeel`, asked once each time first
+  person comes on); until it's in, the arms swing on the procedural walk's
+  cycle and the view keeps only the hips' bob. It took the boot from 773.8
+  to 773.0 KB (773.5 with the game server's build).
 - **The tuning page** (`?fp` in the address, fptune.ts, its own chunk,
   animlab.css `.fp-tune`): every number above on a slider, live. Copy puts
   them on the clipboard as text (shown to copy by hand where the clipboard

@@ -142,7 +142,7 @@ import { actions, acted, onSettings, setSettings, settings as storedSettings } f
 import { flyInput } from './flight-sim';
 import type { CardInput } from './ctrlcard';
 import { LENS, nearFor } from './lens';
-import { newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
+import type { StepCam, StepOut, Stride } from './fpfeel';
 
 /** What a prompt can open: a landmark's door, or one of walk mode's own places and vehicles */
 type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | 'karts' | 'trainer' | 'bench' | 'stand' | 'put' | `place:${string}` | `spar:${PartnerId}`;
@@ -419,11 +419,24 @@ export function createWalk(d: WalkDeps) {
   let hipMean = 0;
   /**
    * First person's feel on foot (fpfeel.ts, docs/fp-arms-plan.md Phase 1): his steps' clock (his feet as the capture
-   * plants them, else the procedural walk's cycle), the foot that came down this frame, and the view's step
+   * plants them, else the procedural walk's cycle), the foot that came down this frame, and the view's step. A chunk
+   * of its own, fetched the first time first person is used (not in the boot); asked for once each time first
+   * person comes on, so a failed fetch isn't tried again every frame
    */
-  const strideClock = newStride();
+  let feel: typeof import('./fpfeel') | null = null;
+  let strideClock: Stride | null = null;
+  let stepState: StepCam | null = null;
+  let feelAsked = false;
+  const loadFeel = lazy(
+    () =>
+      import('./fpfeel').then((m) => {
+        strideClock = m.newStride();
+        stepState = m.newStepCam();
+        feel = m;
+      }),
+    'the first-person feel'
+  );
   let stepHit = -1;
-  const stepState = newStepCam();
   const stepOut: StepOut = { x: 0, y: 0, roll: 0, pitch: 0, fov: 0 };
   /** The head's follow-through in turns (follow.ts) */
   const headFollow = createFollow();
@@ -3243,7 +3256,13 @@ export function createWalk(d: WalkDeps) {
     }
     // His steps' clock (fpfeel.ts): on the capture, his feet as it plants them (0 the left, 1 the right); else the
     // procedural walk's cycle
-    stepHit = animator && mocapW > 0.5 ? strideStep(strideClock, dt, [animator.feet[0].locked, animator.feet[1].locked]) : strideFollow(strideClock, loco.cycle);
+    if (!firstPerson) feelAsked = false;
+    else if (!feel && !feelAsked) {
+      feelAsked = true;
+      loadFeel().catch(() => {});
+    }
+    stepHit = -1;
+    if (feel && strideClock) stepHit = animator && mocapW > 0.5 ? feel.strideStep(strideClock, dt, [animator.feet[0].locked, animator.feet[1].locked]) : feel.strideFollow(strideClock, loco.cycle);
     const fpWalk = 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]);
     // (aiming, the steps calmed)
     const fpCalm = 1 - combat.aimed * 0.8;
@@ -3251,14 +3270,16 @@ export function createWalk(d: WalkDeps) {
       const steps = Math.sin(phase * 2) * 0.025 * stride * (1 - air);
       const hips = animator ? (animator.hips.y - hipMean) * SCALE * FP_BOB : 0;
       camera.position.y += (steps * (1 - mocapW) + hips * mocapW) * fpCalm;
+    }
+    if (firstPerson && !d.reduced && feel && strideClock && stepState) {
       // The view's step (fpfeel.ts STEP_FEEL): the head side to side over the foot he's on, a footfall's dip (the
       // jolts only with Settings > Camera shake on); the roll, the nod and the sprint's punch laid on below
-      stepCam(stepState, dt, { phase: strideClock.phase, hit: stepHit, move: THREE.MathUtils.smoothstep(stride, 0.05, 0.3), walk: fpWalk, sprint: runAmt, air, jolts: storedSettings().shake }, stepOut);
+      feel.stepCam(stepState, dt, { phase: strideClock.phase, hit: stepHit, move: THREE.MathUtils.smoothstep(stride, 0.05, 0.3), walk: fpWalk, sprint: runAmt, air, jolts: storedSettings().shake }, stepOut);
       camera.position.x += Math.cos(yaw) * stepOut.x * SCALE * fpCalm;
       camera.position.z -= Math.sin(yaw) * stepOut.x * SCALE * fpCalm;
       camera.position.y += stepOut.y * SCALE * fpCalm;
     } else {
-      stepCamReset(stepState);
+      if (feel && stepState) feel.stepCamReset(stepState);
       stepOut.x = stepOut.y = stepOut.roll = stepOut.pitch = stepOut.fov = 0;
     }
     // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
@@ -3312,7 +3333,7 @@ export function createWalk(d: WalkDeps) {
     }
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
-    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: fpWalk, phase: strideClock.phase, step: stepHit >= 0 ? 1 : 0, land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
+    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: fpWalk, phase: strideClock?.phase ?? loco.cycle * 2, step: stepHit >= 0 ? 1 : 0, land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
     landDip = 0;
 
     // Field of view widens with speed, narrows when aiming, and in first person a touch with the guard up (the
