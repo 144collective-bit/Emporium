@@ -213,7 +213,10 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   side fences of the end houses at its two eastern corners, so yards, alley and wall stand side by side. Its outline, yews,
   graves, wall and their solids are in `churchyard.ts` (DOM-free; the solids join as the village's chunk comes in,
   village3d.ts `register()`, so none of it is in the start); its grass, wall, graves and yews go by `YARD_EDGE`; south.ts `CHURCHYARD` (the outline as first laid) stays for what was laid round it
-  (the terraces, the streets kept off it, the hill's ground). Tested in `tests/aldwyns.test.ts`.
+  (the terraces, the streets kept off it, the hill's ground). The ground it took in to the south-east is dressed (the
+  owner's call, 2026-12-05): two more rows of graves laid in a pass of their own (`seeded(1881)`, only where the first
+  pass couldn't reach, clear of every grave) so the first rows stand where they stood, and a yew in the corner (the
+  first clear spot along z 476, kept 1.9 off the first graves). Tested in `tests/aldwyns.test.ts`.
   Bench view `village-church`.
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,

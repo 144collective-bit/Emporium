@@ -48,7 +48,7 @@ export const YARD_EDGE: Pt[] = [
 /* ---------- The churchyard ---------- */
 
 /** The yews: dark, by the path and the churchyard's corners (the graves keep clear of them) */
-export const YEWS: [number, number, number][] = (
+const FIRST_YEWS: [number, number, number][] = (
   [
     [PORCH_DOOR[0] - 2.4, 454.4, 0.85],
     [PORCH_DOOR[0] + 2.4, 454.4, 0.85],
@@ -60,7 +60,7 @@ export const YEWS: [number, number, number][] = (
 
 /** The gravestones: rows of them, each [x, z, turn, kind] (0 an upright headstone, 1 a cross, 2 a low chest tomb), on
  * the hill round the church, off the path and clear of the church and the yard's edge */
-export const GRAVES: [number, number, number, number][] = (() => {
+const FIRST_GRAVES: [number, number, number, number][] = (() => {
   const r = seeded(1880);
   const out: [number, number, number, number][] = [];
   // (laid over the churchyard as first laid, so the rows' random draws are as they were, then kept to the walled one)
@@ -70,7 +70,7 @@ export const GRAVES: [number, number, number, number][] = (() => {
     PARTS.every((q) => p[0] < q[0] - 1.4 || p[0] > q[2] + 1.4 || p[1] < q[1] - 1.4 || p[1] > q[3] + 1.4) &&
     distTo(CHURCH_PATH, p) > PATH_W / 2 + 0.6 &&
     Math.hypot(p[0] - LYCHGATE.at[0], p[1] - LYCHGATE.at[1]) > 2.5 &&
-    YEWS.every(([x, z]) => Math.hypot(p[0] - x, p[1] - z) > 1.7);
+    FIRST_YEWS.every(([x, z]) => Math.hypot(p[0] - x, p[1] - z) > 1.7);
   for (let z = 451.5; z < 475; z += 1.9)
     for (let x = -221; x < -189; x += 1.25) {
       const p: Pt = [x + (r() - 0.5) * 0.4, z + (r() - 0.5) * 0.3];
@@ -79,6 +79,50 @@ export const GRAVES: [number, number, number, number][] = (() => {
       out.push([p[0], p[1], (r() - 0.5) * 0.15, k < 0.7 ? 0 : k < 0.88 ? 1 : 2]);
     }
   return out.filter(([x, z]) => inside(YARD_EDGE, [x, z]) && distTo(YARD_EDGE, [x, z], true) > 1.2);
+})();
+
+/** The yews: the first ones, and one more on the ground the walled churchyard took in to the south-east (its spot the
+ * first one on the line along the new ground that's clear of the old graves) */
+export const YEWS: [number, number, number][] = (() => {
+  const more: [number, number, number][] = [];
+  for (let x = -208; x < -200 && !more.length; x += 0.25)
+    for (const z of [476.4, 475.9, 476.9]) {
+      const p: Pt = [x, z];
+      if (
+        inside(YARD_EDGE, p) &&
+        distTo(YARD_EDGE, p, true) > 1.2 &&
+        FIRST_GRAVES.every(([gx, gz]) => Math.hypot(gx - x, gz - z) > 1.9)
+      ) {
+        more.push([x, z, 0.95]);
+        break;
+      }
+    }
+  return [...FIRST_YEWS, ...more];
+})();
+
+/** The gravestones: the first rows, and more laid on the new ground (where the first pass couldn't reach: outside the
+ * churchyard as first laid or by its old edge), in a pass of their own so the first ones stay where they stand */
+export const GRAVES: [number, number, number, number][] = (() => {
+  const r = seeded(1881);
+  const out = [...FIRST_GRAVES];
+  const first = (p: Pt) => inside(CHURCHYARD, p) && distTo(CHURCHYARD, p, true) > 1.2;
+  const clear = (p: Pt) =>
+    !first(p) &&
+    inside(YARD_EDGE, p) &&
+    distTo(YARD_EDGE, p, true) > 1.2 &&
+    PARTS.every((q) => p[0] < q[0] - 1.4 || p[0] > q[2] + 1.4 || p[1] < q[1] - 1.4 || p[1] > q[3] + 1.4) &&
+    distTo(CHURCH_PATH, p) > PATH_W / 2 + 0.6 &&
+    Math.hypot(p[0] - LYCHGATE.at[0], p[1] - LYCHGATE.at[1]) > 2.5 &&
+    YEWS.every(([x, z]) => Math.hypot(p[0] - x, p[1] - z) > 1.7) &&
+    out.every(([x, z]) => Math.abs(p[0] - x) > 1 || Math.abs(p[1] - z) > 1.5);
+  for (let z = 451.5; z < 481; z += 1.9)
+    for (let x = -221; x < -189; x += 1.25) {
+      const p: Pt = [x + (r() - 0.5) * 0.4, z + (r() - 0.5) * 0.3];
+      if (!clear(p) || r() < 0.3) continue;
+      const k = r();
+      out.push([p[0], p[1], (r() - 0.5) * 0.15, k < 0.7 ? 0 : k < 0.88 ? 1 : 2]);
+    }
+  return out;
 })();
 
 /* ---------- Solids ---------- */

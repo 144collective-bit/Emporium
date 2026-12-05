@@ -54,6 +54,20 @@ test('the graves and yews: in the churchyard, off the path, clear of the church'
   for (const [x, z] of YEWS) assert.ok(inside(YARD_EDGE, [x, z]) && distTo(CHURCH_PATH, [x, z]) > 1.2, 'a yew on the path or out of the yard');
 });
 
+test("the churchyard's new ground dressed: graves and a yew in the south-east, none on another, the first rows kept", () => {
+  // (the ground the walled churchyard took in past its first south edge, z 474 or so)
+  const south = GRAVES.filter(([, z]) => z > 473.8);
+  assert.ok(south.length >= 10, `${south.length} graves on the new ground`);
+  assert.ok(YEWS.some(([x, z]) => z > 475 && x > -212 && x < -200), 'no yew in the south-east corner');
+  assert.equal(GRAVES.length, 87);
+  // the first rows stand where they stood
+  assert.deepEqual(GRAVES[0].map((v) => +v.toFixed(3)), [-195.978, 453.407, 0.018, 0]);
+  for (let i = 0; i < GRAVES.length; i++)
+    for (let j = i + 1; j < GRAVES.length; j++)
+      assert.ok(Math.abs(GRAVES[i][0] - GRAVES[j][0]) > 0.5 || Math.abs(GRAVES[i][1] - GRAVES[j][1]) > 0.8, 'two graves on one spot');
+  for (const [x, z] of GRAVES) for (const [yx, yz] of YEWS) assert.ok(Math.hypot(x - yx, z - yz) > 1.6, 'a grave under a yew');
+});
+
 test("the churchyard's wall: round its edge, open at the lychgate, clear of every house", () => {
   assert.ok(YARD_WALL.length > 20);
   for (const [p, q] of YARD_WALL) {
