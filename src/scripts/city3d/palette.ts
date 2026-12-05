@@ -118,6 +118,12 @@ export const TREE = {
   lilyFlower: '#f2d6e6',
 } as const;
 
+/** A ball court's painted ground (The Block's): its surround and its playing area */
+export const COURT = {
+  surround: '#2d4a8a',
+  play: '#3a62b0',
+} as const;
+
 /** The roads' paint (the polish plan's Phase 10): asphalt, the lane lines, zebras, the yellow centre line */
 export const ROAD = {
   asphalt: '#26243f',
