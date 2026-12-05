@@ -46,6 +46,71 @@ function pillar(b: Batch, [x, z]: Pt) {
   // The head: wider across the beam, tapering into the column
   box(b, x - 0.35, SLAB + y0 - 0.5, z - PILLAR.head / 2, x + 0.35, SLAB + y0, z + PILLAR.head / 2, CONCRETE_DARK);
 }
+/** The canopy's lights' colour */
+const PLATFORM_LIGHT = '#fff1d0';
+const LIFT_STEEL = toon('#c3c5d0');
+const BOARD_FACE = toon('#16141f');
+/** The departure boards' lines a station: which way the next train goes (west first) */
+const BOARDS: Record<string, string[]> = {
+  link: ['EAST · THE SPHERE'],
+  west: ['WEST · DOWNTOWN LINK', 'EAST · THE SPHERE'],
+  central: ['WEST · DOWNTOWN LINK', 'EAST · THE SPHERE'],
+  east: ['WEST · DOWNTOWN LINK'],
+};
+
+/**
+ * A lift's doors on a face (its middle at fx, fz, facing n), from y0, `h` tall: a dark frame, two brushed-steel leaves
+ * with the seam between, an amber bar over them; near, the call panel beside them with its lit button
+ */
+function liftDoors(b: Batch, fx: number, fz: number, n: Pt, y0: number, h: number, low: boolean) {
+  const a: Pt = [Math.abs(n[1]), Math.abs(n[0])];
+  /** A box from a0 to a1 along the face, y0 to y1, n0 to n1 out from it */
+  const at = (a0: number, a1: number, ya: number, yb: number, n0: number, n1: number, m: THREE.Material) => {
+    const [p, q] = [
+      [fx + a[0] * a0 + n[0] * n0, fz + a[1] * a0 + n[1] * n0],
+      [fx + a[0] * a1 + n[0] * n1, fz + a[1] * a1 + n[1] * n1],
+    ];
+    box(b, Math.min(p[0], q[0]), ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), yb, Math.max(p[1], q[1]), m);
+  };
+  at(-0.7, 0.7, y0, y0 + h, 0.02, 0.055, STEEL);
+  for (const [l0, l1] of [
+    [-0.56, -0.012],
+    [0.012, 0.56],
+  ])
+    at(l0, l1, y0 + 0.02, y0 + h - 0.2, 0.055, 0.07, LIFT_STEEL);
+  at(-0.4, 0.4, y0 + h - 0.13, y0 + h - 0.07, 0.055, 0.07, neonOf(AMBER));
+  if (!low)
+    b.detail(() => {
+      at(0.82, 0.96, y0 + 0.95, y0 + 1.3, 0.02, 0.045, STEEL);
+      at(0.87, 0.91, y0 + 1.1, y0 + 1.14, 0.045, 0.055, neonOf(AMBER));
+    });
+}
+/** A bench on the platform against its rail (at z0), x its middle, facing the train */
+function platformBench(b: Batch, x: number, y: number, z0: number) {
+  box(b, x - 0.8, y + 0.42, z0 + 0.34, x + 0.8, y + 0.48, z0 + 0.72, toon('#7a4cff'));
+  box(b, x - 0.8, y + 0.48, z0 + 0.32, x + 0.8, y + 0.9, z0 + 0.38, toon('#7a4cff'));
+  for (const lx of [x - 0.65, x + 0.65]) box(b, lx - 0.04, y, z0 + 0.4, lx + 0.04, y + 0.42, z0 + 0.66, STEEL);
+}
+/** A departure board hung from the canopy (its underside at roofY) at x, z: NEXT TRAIN over which way, both faces */
+function board(b: Batch, x: number, z: number, roofY: number, way: string) {
+  box(b, x - 1.3, roofY - 0.95, z - 0.05, x + 1.3, roofY - 0.35, z + 0.05, BOARD_FACE);
+  for (const hx of [x - 1, x + 1]) box(b, hx - 0.02, roofY - 0.35, z - 0.02, hx + 0.02, roofY - 0.004, z + 0.02, STEEL);
+  for (const f of [-1, 1] as const) {
+    sign(b, 'NEXT TRAIN', x, roofY - 0.5, z + f * 0.05, [0, f], 2.2, 0.26, 0.012);
+    sign(b, way, x, roofY - 0.8, z + f * 0.05, [0, f], 2.2, 0.26, 0.012);
+  }
+}
+/** The line's map on a dark panel by the rail (at z0), x its middle: an amber line, a dot a station, this one magenta */
+function lineMap(b: Batch, x: number, y: number, z0: number, here: string) {
+  for (const lx of [x - 0.38, x + 0.38]) box(b, lx - 0.03, y, z0 + 0.14, lx + 0.03, y + 0.9, z0 + 0.2, STEEL);
+  box(b, x - 0.45, y + 0.9, z0 + 0.12, x + 0.45, y + 1.5, z0 + 0.18, BOARD_FACE);
+  box(b, x - 0.36, y + 1.19, z0 + 0.18, x + 0.36, y + 1.22, z0 + 0.19, neonOf(AMBER));
+  MONO_STATIONS.forEach((st, i) => {
+    const dx = x - 0.33 + (0.66 * i) / (MONO_STATIONS.length - 1);
+    const r = st.id === here ? 0.045 : 0.03;
+    box(b, dx - r, y + 1.205 - r, z0 + 0.19, dx + r, y + 1.205 + r, z0 + 0.205, st.id === here ? neonOf('#e2197a') : WHITE);
+  });
+}
 function station(b: Batch, s: MonoStation, low: boolean) {
   const [x0, z0, x1, z1] = s.platform;
   const y = SLAB + FLOOR;
@@ -84,7 +149,19 @@ function station(b: Batch, s: MonoStation, low: boolean) {
     box(b, cx - 3.6, roofY + 0.25, ze - 0.03, cx + 3.6, roofY + 0.95, ze + 0.03, STEEL);
     sign(b, NAMES[s.id], cx, roofY + 0.6, ze + n * 0.03, [0, n], 7, 0.62, 0.012);
   }
-  // The skybridge from the tower to the platform: a deck, glass sides, a roof
+  // Lights under the canopy (a row over the benches, a row over the train's edge), small and bright
+  for (let k = -2; k <= 2; k++)
+    for (const zz of [z0 + 0.55, z1 - 0.3]) box(b, cx + k * 2.4 - 0.4, roofY - 0.03, zz - 0.04, cx + k * 2.4 + 0.4, roofY - 0.005, zz + 0.04, neonOf(PLATFORM_LIGHT));
+  // Benches against the rail between the canopy's posts, facing the train
+  for (const bx of [cx - 3, cx + 3]) platformBench(b, bx, y, z0);
+  // The departure boards, hung from the canopy: which way the next train goes from here, both faces
+  const ways = BOARDS[s.id] ?? [];
+  ways.forEach((way, i) => board(b, ways.length > 1 ? cx + (i === 0 ? -3 : 3) : cx, z0 + 1.3, roofY, way));
+  // Near: the line's map at the platform's east end, a bin by each bench
+  b.detail(() => {
+    lineMap(b, x1 - 0.65, y, z0, s.id);
+    for (const bx of [cx - 3, cx + 3]) box(b, bx + 1.05, y, z0 + 0.25, bx + 1.3, y + 0.55, z0 + 0.5, STEEL);
+  });
   const [bx0, bz0, bx1, bz1] = s.bridge;
   box(b, bx0, y - 0.3, bz0, bx1, y, bz1, CONCRETE);
   for (const x of [bx0, bx1]) {
@@ -104,12 +181,14 @@ function station(b: Batch, s: MonoStation, low: boolean) {
   ])
     box(b, x - 0.18, SLAB, z - 0.18, x + 0.18, top + 0.1, z + 0.18, WHITE);
   box(b, tx0 - 0.2, top, tz0 - 0.2, tx1 + 0.2, top + 0.3, tz1 + 0.2, WHITE);
+  // The lift's doors at the top too, into the skybridge
+  liftDoors(b, (bx0 + bx1) / 2, tz1, [0, 1], y, 2.0, low);
   // The door on its face, the sign over it
   const n = s.face;
   const along: Pt = [Math.abs(n[1]), Math.abs(n[0])];
   const fx = n[0] !== 0 ? (n[0] > 0 ? tx1 : tx0) : s.door.x;
   const fz = n[1] !== 0 ? (n[1] > 0 ? tz1 : tz0) : s.door.z;
-  box(b, fx - along[0] * 0.6 + n[0] * 0.02, SLAB, fz - along[1] * 0.6 + n[1] * 0.02, fx + along[0] * 0.6 + n[0] * 0.06, SLAB + 2.2, fz + along[1] * 0.6 + n[1] * 0.06, STEEL);
+  liftDoors(b, fx, fz, n, SLAB, 2.35, low);
   sign(b, 'MONORAIL', fx, SLAB + 2.8, fz, n, 2.2, 0.32, 0.08);
   if (!low) b.detail(() => beam(b, [fx - along[0] * 1.1 + n[0] * 0.1, SLAB + 2.45, fz - along[1] * 1.1 + n[1] * 0.1], [fx + along[0] * 1.1 + n[0] * 0.1, SLAB + 2.45, fz + along[1] * 1.1 + n[1] * 0.1], 0.05, neonOf(AMBER)));
 }

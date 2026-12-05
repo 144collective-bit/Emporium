@@ -88,7 +88,16 @@ keep it up to date when what it describes changes.
   from `LOD_EYE`) and never on the low tier, poles, handrails, a lit
   ceiling and simple riders (the river bus's kind of
   figure, `RIDERS`), lit panes standing in further off. No rider sits by
-  the middle car's south windows, where a ride's window seat looks out. Phase 5 (life and sound) is built: two new
+  the middle car's south windows, where a ride's window seat looks out.
+  The stations done up to match (the owner's call, 2026-12-05): two
+  benches against each platform's rail between the canopy's posts, a row
+  of small lights under the canopy over them and over the train's edge,
+  departure boards hung from the canopy (NEXT TRAIN over which way,
+  `BOARDS`: made-up copy in resorts3d.ts's `SIGN_CELLS`, never a time or a
+  number), the lift's doors (`liftDoors()`: a frame, brushed-steel leaves,
+  an amber bar; near, a call button) at the street and at the top into the
+  skybridge, and near only the line's map at the platform's east end (a dot
+  a station, this one magenta) and a bin by each bench. Phase 5 (life and sound) is built: two new
   traffic-only models, the Velvet Stretch limo and the Party Liner open-top
   bus (`limo`, `partybus` in carspec.ts and the model tables; cars.ts
   `EXTRAS`); the Strip's own traffic (strip.ts `STRIP_LEAD`, `STRIP_MIX`,
