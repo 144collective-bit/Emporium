@@ -43,9 +43,12 @@ export function zoneName(f: CxFloor): string | null {
   if (f.zone !== null) return ZONE_NAMES[f.tower][f.zone];
   return f.spot ? PODIUM_NAMES[f.id] ?? null : null;
 }
+/** Floors named for what's on them, not their zone: the main tower's T25 is the first sky lounge (skyfloors.ts
+ * `LOUNGE_FLOORS`) though in the studio and club's zone, its stair down to the club; the picker called it "Studio and club" */
+const OWN_NAMES: Record<string, string> = { 'main:t25': 'Sky lounges' };
 /** A floor's name in its lift's picker: a tower's floor its number and zone, the podiums' by name, the roofs */
 export function floorName(f: CxFloor): string {
-  if (f.index !== null) return `${f.index + 1} · ${ZONE_NAMES[f.tower][f.zone!]}`;
+  if (f.index !== null) return `${f.index + 1} · ${OWN_NAMES[f.id] ?? ZONE_NAMES[f.tower][f.zone!]}`;
   return PODIUM_NAMES[f.id] ?? 'Roof';
 }
 
