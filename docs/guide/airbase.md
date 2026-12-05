@@ -197,3 +197,22 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   motor pool's south edge and the parade ground's east side. `CAMP_POOLS` (added with `BASE_POOLS`): pools of light
   at the HQ's portico, the mess hall's door and the motor shed's front. A lamp keeps clear of the solids, the paved
   lots, the avenue, the trees and the other lamps (airbase.test.ts).
+
+## The polish loop (docs/airbase-shrink-plan.md Phase 7, 2026-12-05)
+
+- **The airfield** (airbasefield3d.ts): `runway()` adds the aiming-point bars (clipped to the strip with `line()`) and
+  the threshold's green row; `edgeLine()` the taxiways' broken edge lines; `hold()` a runway hold on each connector and
+  link (its sign near only, within 2.5 high like the rest of a strip); `apron()` the stands of `PARKED` and the fire
+  station's keep-clear box. Lit materials: `CAB` (the tower's cab), `HALL_GLASS` (the hangars', the tower base's and the
+  fire station's windows), `HALL_FLOOR` (the open hangar's floor). `FIRE_TOWER`, `FIRE_TOWER_H`, `PUMP_HOUSE`, `PUMP_H`
+  (airbase.ts) are in `AIRFIELD_SOLIDS`; `FIELD_POOLS` added at the boot with the gate's and the camp's pools.
+- **The visitors' centre**: airbase.ts `VISITOR_FORECOURT`, `VISITOR_BAY_ROWS`, `VISITOR_ISLANDS`, `VISITOR_TREES`
+  (index.ts adds them with the base's trees), `VISITOR_CARS` (in `AIRBASE_SOLIDS`; drawn on the main thread by
+  `parkedCars()` in airbase3d.ts `register()`), `VISITOR_POOLS`. `carPark()` draws the forecourt and islands, `centre()`
+  the canopy, lit glass (`CENTRE_GLASS`) and, near only, the forecourt's and the terrace's furniture (under the visitors'
+  site's height cap, `VISITOR_CENTRE_H` + 1.2). `bench()` takes a height.
+- **The range, watchtowers and wall gate** (airbase3d.ts `range()`, `watchtower()`, `gatehouse()`), and `WINDOWS`, the
+  camp's lit window glass (`bands()`, `building()`'s end walls, the guardhouse, the watchtowers' cabins). The range
+  house's and the wall gate's pools are in `CAMP_POOLS`.
+- Tested in airbase.test.ts (the hose tower and pump house, the cars in their bays clear of everything) and by
+  airbase3d.test.ts's site bounds and heights.
