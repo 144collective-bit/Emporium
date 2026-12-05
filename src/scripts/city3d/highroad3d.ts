@@ -9,7 +9,7 @@
  * Each building level on its base (a plinth where the hill falls), not lifted onto the ground.
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
+import { Batch, FONT_DISPLAY, OCC, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
@@ -836,6 +836,8 @@ function drawGreen(b: Batch, s: Shop, low: boolean) {
  * (drawn, never inked: kit.ts FX), each shutter rolled up into its box by day and down over the shopfront at dusk by
  * its shader (`aTop` its top: every vertex drawn up to it by day), its slats and frame painted in it */
 let shutterMat: THREE.MeshBasicMaterial | null = null;
+/** The shutters' stand-in in the ink pre-pass (`OCC`), rolled down as they are: the displays' outlines hidden behind them */
+let shutterOcc: THREE.ShaderMaterial | null = null;
 function shutters(): THREE.Mesh | null {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -893,10 +895,33 @@ function shutters(): THREE.Mesh | null {
     m.customProgramCacheKey = () => 'highroad-shutters';
     return m;
   })();
+  shutterOcc ??= new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uNight: nightU },
+    vertexShader: /* glsl */ `
+      attribute float aTop; uniform float uNight; varying vec3 vN;
+      void main() {
+        vec3 p = position;
+        p.y = aTop - (aTop - p.y) * smoothstep(0.3, 0.65, uNight);
+        vN = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN;
+      void main() { vec3 n = gl_FrontFacing ? vN : -vN; gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }
+    `,
+  });
   const mesh = new THREE.Mesh(g, shutterMat);
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.matrixAutoUpdate = false;
-  return fx(mesh);
+  fx(mesh);
+  // (after fx(), which leaves a stand-in on the OCC layer as it is)
+  const stand = new THREE.Mesh(g, shutterOcc);
+  stand.layers.set(OCC);
+  stand.castShadow = false;
+  mesh.add(stand);
+  return mesh;
 }
 const shopPoint = (s: Shop, x: number, v: number): Pt => [s.at[0] + s.face[1] * x + s.face[0] * v, s.at[1] - s.face[0] * x + s.face[1] * v];

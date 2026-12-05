@@ -64,3 +64,23 @@ chippy, the corner shops) stay lit inside, their doors' glass lit; the pubs as t
 Before and after shots (`scripts/shots.mjs`: the High Road from above, the parade, the green, a shopfront up
 close; desktop and phone, day and night), typecheck, lint, the tests (both worlds), the build and its budget;
 the guide (`docs/guide/endswood.md`) and `docs/plans.md` brought up to date; a PR for the owner to merge.
+
+## Built (2026-12-05, all six phases in one go)
+
+- **Data** in `highroaddress.ts` (DOM-free, on `DOM_FREE`, tested in `tests/highroaddress.test.ts`): each dressed
+  shop's trade, late or not, awning or not, its door and its flat's door (`SHOP_DRESS`); the things on the sidewalk
+  (`STREET`, each kept clear by `clearOf()`); the pocket green's layout (`GREEN`, `greenRails()`, `greenBack()`,
+  the footpath through it `GREEN_PATH`, `pathX()`); their solids (`STREET_SOLIDS`, small boxes along each, so the
+  bend's turned shops aren't caught in one big one).
+- **Drawing** in `highroad3d.ts`: `shopfront()` (piers, the recessed glass, the riser and sill, the transom and
+  mullions, the doors, the shutter box, the awnings), `goods()` and the barber's `pole()` (near only), `upstairs()`,
+  `roofline()`, `pubSign()`, `drawThing()`, `drawGreen()` and `shutters()`. The street's things and the green are
+  their own site (`village high road street`); the solids and the shutters join as the village's chunk loads
+  (`registerHighRoad(low, scene)`).
+- **The shutters** are one mesh on the `FX` layer with a stand-in on `OCC` rolled down by the same sum, so the
+  displays' outlines don't show through them at night.
+- **The gap site's hoarding** is gone from `SHOP_SOLIDS`; the footpath `south-c5-path` is walked end to end in the
+  test.
+- **Review**: the before and after shots are in `docs/blend-shots/highroad-before/` and `highroad-after/`. The
+  parade's camera sat inside the building opposite in the before shots; it was moved for the after ones, so the
+  parade has no matching before.
