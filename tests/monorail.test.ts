@@ -5,7 +5,8 @@
 // straight between them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FLOOR, GAP, MONO, MONO_DWELL, MONO_PERIOD, MONO_PILLARS, MONO_PILLAR_SOLIDS, MONO_RIDE_MAX, MONO_SOLIDS, MONO_STATIONS, MONO_TRAIN, PILLAR, TRAIN_LEN, MONO_DOORS, monoAt, monoDoorsAt, monoResume, monoRide } from '../src/scripts/city3d/monorail';
+import { FLOOR, GAP, MONO, MONO_DWELL, MONO_PERIOD, MONO_PILLARS, MONO_PILLAR_SOLIDS, MONO_RIDE_MAX, MONO_SOLIDS, MONO_STATIONS, MONO_TRAIN, PILLAR, TRAIN_LEN, monoAt, monoResume, monoRide } from '../src/scripts/city3d/monorail';
+import { MONO_DOORS, monoDoorsAt } from '../src/scripts/city3d/monodoors';
 import { EW_ROADS, MEDIAN, RING_HI, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { PLAN, distToStreet, onSlab } from '../src/scripts/city3d/streetplan';
 import { SOLIDS } from '../src/scripts/city3d/solids';
