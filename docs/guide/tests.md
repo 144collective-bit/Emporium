@@ -61,7 +61,10 @@ keep it up to date when what it describes changes.
   garage's menu, his workshop's door (the same menu on its Kit tab), the stairs up to his
   roof terrace and down, the
   stash's card at his trunk, the fitting room at his wardrobe, the car
-  (in at his garage, out through its door, a drive, out), on foot (walk,
+  (in at his garage, out through its door, a drive, out), the motorway's new interchanges behind `?exits=new`
+  (`exits-north`, `-east`, `-south`, `-west`, docs/exits-plan.md 6c3: your car brought to each drive's start by
+  walk.ts `driveFrom()`, the headless checks' hook; up an on-ramp from its frontage road, its lane held, then down an
+  off-ramp from beside the deck to the ground; at the north, round the ring's banked corner, leaning with it), on foot (walk,
   sprint, jump, crouch, the hub), the gun store's counter, the metro (the
   card, a ride, skipped), the south's underground (the Circus, an underpass,
   down each station's stairs, the High Road's to its platform (lined up
