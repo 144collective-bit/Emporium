@@ -1045,3 +1045,10 @@ session.)
   the street's a phase each (`phaseAt()`, no arrows), the street's two crossings in step across the deck; a ramp meter
   at each on-ramp's foot (`METER`), which traffic and taxis wait at, on a pole of its own. Behind `?exits=new` only;
   the city's routes unchanged.
+- 2026-12-04, night 14 passes 1 to 3 (22:11 to 00:50; the smoke run ran past its hour once and was run again): H6
+  part 1 (the board's top Ready card past the exits, which alternate with Track A). The hunt's two long dark slabs are
+  the lock-up rows seen from their backs, its grey cube the truck depot's office: each gets a darker plinth, a gutter
+  along the back with downpipes, and near, the cladding's joints and the roof sheets' ribs; the office windows on
+  every face, a canopy over its door and a unit on its roof (southfield3d.ts `dress()`; no new materials). The big
+  plain shed is the works, the shared factory kit: split off as H6b. Typecheck, lint, `npm test` and `test:wide`
+  2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
