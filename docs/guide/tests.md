@@ -63,7 +63,7 @@ keep it up to date when what it describes changes.
   stash's card at his trunk, the fitting room at his wardrobe, the car
   (in at his garage, out through its door, a drive, out), the motorway's new interchanges behind `?exits=new`
   (`exits-north`, `-east`, `-south`, `-west`, docs/exits-plan.md 6c3: your car brought to each drive's start by
-  walk.ts `driveFrom()`, the headless checks' hook; up an on-ramp from its frontage road, its lane held, then down an
+  walk.ts's `drive`, the headless checks' hook; up an on-ramp from its frontage road, its lane held, then down an
   off-ramp from beside the deck to the ground; at the north, round the ring's banked corner, leaning with it), on foot (walk,
   sprint, jump, crouch, the hub), the gun store's counter, the metro (the
   card, a ride, skipped), the south's underground (the Circus, an underpass,

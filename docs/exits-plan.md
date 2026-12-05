@@ -322,9 +322,9 @@ lettered steps, each merged.
    tests/banking.test.ts.
    **6c3 done** (2026-12-05, the owner: "A", a drive at each): the smoke run drives each interchange behind the switch
    (scripts/walk-smoke.mjs `exits-north`, `-east`, `-south`, `-west`): your car brought to the drive's start (walk.ts
-   `driveFrom()`, a hook for the headless checks: drive.ts `bring()` takes a height, and moves the car you're in),
+   `drive`, a hook for the headless checks: drive.ts `bring()` takes a height, and moves the car you're in),
    up an on-ramp from its frontage road (climbing, its lane held), then down an off-ramp from beside the deck to the
-   ground; at the north, round the ring's banked corner on the deck, the car leaning with it (`driveLean`, 0.06).
+   ground; at the north, round the ring's banked corner on the deck, the car leaning with it (its `vehicle.lean`, 0.06).
    The ramps run straight along the ring's sides, so no drive steers. 6c done: next 6b, taxis and walking.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,

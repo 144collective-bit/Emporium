@@ -452,8 +452,8 @@ await scene('car', '-241.3,379.3', async (t) => {
 // The motorway's new interchanges behind `?exits=new` (docs/exits-plan.md 6c3): at each, your car up an on-ramp from
 // its frontage road onto the climb, then down an off-ramp from beside the deck to the ground, holding its lane (the
 // ramps run straight along the ring's sides: no steering); at the north, also round the ring's banked corner, the car
-// leaning with it (banking.ts). Started where each drive starts (walk.ts `driveFrom()`: the debug hook); the numbers
-// are the new plan's (exitsplan.ts), the deck at 3.8.
+// leaning with it (banking.ts). Started where each drive starts (walk.ts's `drive`, the debug hook: drive.ts `bring()`
+// takes a height and moves the car you're in; its `height` and `vehicle.lean` read); the numbers are the new plan's (exitsplan.ts), the deck at 3.8.
 const EXIT_DRIVES = {
   north: { on: { x: 77.5, z: -161.3, yaw: 0, y: 0.24 }, off: { x: -87.5, z: -161.3, yaw: 0, y: 3.56 }, corner: { x: 240.38, z: -155.06, yaw: -0.57, y: 3.8 } },
   east: { on: { x: 266.3, z: 150, yaw: -1.57, y: 0.24 }, off: { x: 266.3, z: -87.5, yaw: -1.57, y: 3.56 } },
@@ -465,27 +465,29 @@ for (const [side, drive] of Object.entries(EXIT_DRIVES))
     `exits-${side}`,
     `${drive.on.x},${drive.on.z}`,
     async (t) => {
-      const height = () => t.page.evaluate(() => globalThis.__city.walk.driveHeight);
+      const height = () => t.page.evaluate(() => globalThis.__city.walk.drive.height);
       /** Off the ramp's line (it runs along x or z): how far across it from where it started */
       const across = async (from) => {
         const at = await t.where();
         return Math.abs(Math.cos(from.yaw)) > 0.5 ? Math.abs(at[1] - from.z) : Math.abs(at[0] - from.x);
       };
       const start = async (at, what) => {
-        if (!(await t.page.evaluate((a) => globalThis.__city.walk.driveFrom(a), at))) throw new Error(`no car at ${what}`);
+        // (your car brought there, at its height; walking, you're standing on it: in you get; driving, it's moved on)
+        if (!(await t.page.evaluate((a) => globalThis.__city.walk.drive.bring(a.x, a.z, a.yaw, a.y), at))) throw new Error(`no car at ${what}`);
+        if (!(await t.page.evaluate(() => globalThis.__city.walk.driving))) await t.page.keyboard.press('f');
         await t.until(`in the car at ${what}`, () => !!document.querySelector('.city.is-driving'));
         await t.step(`in the car at ${what} (${(await height()).toFixed(2)} up)`);
       };
       await start(drive.on, 'the on-ramp\'s foot');
-      await t.hold('w', 'up the on-ramp, climbing', (y) => globalThis.__city.walk.driveHeight >= y, drive.on.y + 1.2, 240000);
+      await t.hold('w', 'up the on-ramp, climbing', (y) => globalThis.__city.walk.drive.height >= y, drive.on.y + 1.2, 240000);
       if ((await across(drive.on)) > 1.2) throw new Error(`off its lane: ${(await across(drive.on)).toFixed(2)} across`);
       await start(drive.off, 'the off-ramp, beside the deck');
-      await t.hold('w', 'down the off-ramp to the ground', () => globalThis.__city.walk.driveHeight < 0.6, null, 240000);
+      await t.hold('w', 'down the off-ramp to the ground', () => globalThis.__city.walk.drive.height < 0.6, null, 240000);
       if ((await across(drive.off)) > 1.2) throw new Error(`off its lane: ${(await across(drive.off)).toFixed(2)} across`);
       if (drive.corner) {
         await start(drive.corner, "the ring's corner, up on the deck");
         await t.go('w', 4, 'round the corner');
-        const lean = await t.page.evaluate(() => globalThis.__city.walk.driveLean);
+        const lean = await t.page.evaluate(() => globalThis.__city.walk.drive.vehicle.lean);
         const up = await height();
         if (Math.abs(lean) < 0.03 || Math.abs(up - 3.8) > 0.2) throw new Error(`not banked on the deck: leaning ${lean.toFixed(3)}, ${up.toFixed(2)} up`);
         await t.step(`leaning with the corner's banking (${lean.toFixed(3)}), on the deck`);
