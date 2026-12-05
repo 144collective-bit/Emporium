@@ -153,7 +153,7 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'recentre', label: 'Aim back at the pin', keys: ['R'], pad: ['L3'] },
       { job: 'swing', label: 'Swing: start, power, accuracy', keys: ['Space'], pad: ['A'], touch: 'Swing, or pull back' },
       camera('Camera: behind the ball, the landing, over the hole'),
-      { job: 'preview', label: 'Look over the hole (move: W A S D)', keys: ['P'], pad: ['X'], touch: 'Hole' },
+      { job: 'preview', label: 'Look over the hole, or read the green (move: W A S D)', keys: ['P'], pad: ['X'], touch: 'Hole' },
       { job: 'scorecard', label: 'Scorecard (a round of holes)', keys: ['C'], pad: ['View'], touch: 'Card' },
       quit('Quit the round'),
     ],
