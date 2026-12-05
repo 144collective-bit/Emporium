@@ -1092,5 +1092,6 @@ session.)
   `bring()` takes a height and moves the car you're in; walk.ts's `drive`, the headless checks' hook), up an on-ramp
   holding its lane, down an off-ramp to the ground, and at the north round the ring's banked corner, leaning 0.060.
   The first hook (a `driveFrom()` and two getters) put the boot 42 bytes over once main's pub came in; cut to one
-  getter, the boot 774.98 of 775 (no budget raised). Typecheck, lint, `npm test` and `test:wide` 2884 of 2884, build,
-  bake, budget, smoke pass (a full run's Emporium lift wait once timed out before the merge: the rerun passed). 6c done.
+  getter (no budget raised; the boot 774.5 of 775 with main's first person in). Typecheck, lint, `npm test` and
+  `test:wide` 2892 of 2892, build, bake, budget, smoke pass (a full run's Emporium lift wait once timed out before
+  main's merges: the rerun passed). 6c done.
