@@ -1054,3 +1054,9 @@ session.)
   every face, a canopy over its door and a unit on its roof (southfield3d.ts `dress()`; no new materials). The big
   plain shed is the works, the shared factory kit: split off as H6b. Typecheck, lint, `npm test` and `test:wide`
   2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
+- 2026-12-05, night 14 passes 4 and 5 (01:07 to 02:20): H6b (split from H6; a Track A card, as Exits 6b waits on the
+  owner's word by day). Measured first: the works is a small body at its lot's east end, so the hunt's big plain shed
+  is the bus depot's, seen from behind. Its brick plinth carried round the sides, high windows in each bay and on the
+  sides, a gutter with a downpipe between bays, two back doors under canopies, and near, the cladding's joints
+  (southfield3d.ts, the depot's site; no new materials). H6 (#380) live. Typecheck, lint, `npm test` and `test:wide`
+  2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
