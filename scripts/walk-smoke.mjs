@@ -719,7 +719,7 @@ await scene('emporium', '30,40.6,0', async (t) => {
   // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them; he's let
   // out stepped out from the lift, a hole's edge ahead, so along the walkway to his right)
   await t.go('d', 0.6, 'walked out across the floor');
-  await t.toward('s', 'Lift', 'back to the lift');
+  await t.toward('a', 'Lift', 'back to the lift');
   await t.prompt('Lift');
   await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
   await t.page.evaluate(() => [...document.querySelectorAll('[data-metro] [data-lift-to]')].at(-1).click());
