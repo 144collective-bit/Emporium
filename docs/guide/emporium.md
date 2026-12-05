@@ -110,7 +110,11 @@ their feet, stopping you in complexinside.ts; `standAt()`, `poolView()`, `dartsV
 the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool()` / `showDarts()` the balls, the cue,
 the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade game's
 `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
-the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
+the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
+pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
+(`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,
+`docs/guide/endswood.md`), where the same four games are played at a spot of its own (arcade-ui.ts `ArcadeSpot`: its
+stand, view, pieces and camera, and its lines said with the regular for the house).
 
 ## Laser tag (Phase 9)
 
