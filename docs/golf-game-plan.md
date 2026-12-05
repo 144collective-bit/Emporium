@@ -23,6 +23,8 @@ Nothing is built until the owner signs off a phase; keep this plan up to date. T
 | Phase 5 | Golf paused after Phase 4 (the owner's call, 2026-11-24); go 2026-12-02 ("Pass 5: the game modes"): the challenges and the caddie built and merged; the records board (the owner's pick, 2026-12-02) built on the branch |
 | The polish | "polish the golf course and the golf game play" (2026-12-01): game feel straight away, gameplay first, "make the hud and controls to the highest possible standard. do 3 passes of improvement"; each pass kept on the branch, main only on the owner's word |
 | Pass 4 | "run another pass and make improvements and upgrades to the game. Menus, camera angles, controls, course map upgrade with hole selection" (2026-12-01); the course map drawn in the menu, smart follow for the camera, shown to the owner before main |
+| The view cleared | "The golf game on the phone looks crowded by the hud. Redesign it so the view of the game is not obscured. Also remove the black outline around the greens and fair etc" (2026-12-05): the slim top strip, the city's header hidden in a round, all the course's ink gone (greens, tees, bunkers, cart paths) |
+| The upgrade | The owner's answers, 2026-12-05 (below, "The upgrade"): looks first |
 
 ## What it is
 
@@ -319,3 +321,41 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
   best today and ever, Long drive's and Putting's bests, the latest results).
 - **In the menu**: Records under the bests opens the board over the menu's side (its three tabs, Back).
   The pictures: `docs/golf-shots/polish/records.jpg`.
+
+### The view cleared (the owner's call, 2026-12-05)
+
+- **The city's header** hidden while a round's HUD shows (the owner's pick: ✕ and Esc still quit; the scorecard and
+  the hole's card still close).
+- **On touch, a slim strip** along the top (the owner's pick of four layouts): the hole's badge, par and stroke; the
+  distance, up or down, and the lie; the wind and ✕; three thin see-through bars on one line. The controls low in the
+  corners: aim bottom left, View, Hole and Card by Swing bottom right, the club a chip over them, the meter slim
+  between (upright, full width over them). The course between is clear and is still the pull-back's.
+- **No ink on the course** (the owner's pick: all of it): the lines round the greens, tees and bunkers and along the
+  cart paths are gone.
+- Upright at 420 wide and under, the distance and the lie a second slim line under the strip; at 360 and under the
+  par left to the hole's badge, card and fly-over. The pictures: `docs/golf-shots/polish/view-cleared.jpg` (a phone on
+  its side, and upright at 375).
+
+### The upgrade (the owner's answers, 2026-12-05; nothing built till a phase is signed off)
+
+| Question | The owner's answer |
+| --- | --- |
+| The course's look | All four: sharper turf near the ball (crisp stripes and fringe, so the edges read without ink; phones keep half), 3D grass tufts near the camera, better water and sand (a shine and ripples; raked sand, a soft edge), trees and scenery (fuller trees by the holes, tee signs, yardage markers, a gallery by the greens) |
+| The camera | TV-style shots (low behind the golfer, tracking the ball, a cut to the green as it lands, slow motion on a near thing), a green reader (low over the green, a moving grid of the slope), a richer fly-over (the hole's name, par, its hazards called out) |
+| The swing | Keep the meter and the pull-back; add shot shapes (draw, fade, punch, flop) and a spin dial (top and back) |
+| The ball | Lies and slopes (the ball above or below the feet, up and down hill, plugged in a bunker) that change the shot and show on the HUD; a better trail (a glow, a puff or splash where it lands, a scuff on the green); real-feel putting (each green's own speed, grain, lip-outs) |
+| New ways to play | A match against rivals (made-up club golfers with their own skill and lines, hole by hole), a weekly tournament (four rounds, a board of made-up golfers, Dorras and XP only), skills and lessons (drills for each shot, XP), twists (target greens, a night round with glowing balls, a long-drive contest) |
+| Getting better | Club sets bought and upgraded with Dorras (made-up makers: distance, forgiveness, spin), golf clothes from a pro shop at the clubhouse (the wardrobe's), ball colours and trails unlocked by playing, a golfer's skill tree on XP (a steadier putt, a better read of the wind) |
+| Sound and character | A commentator's lines on screen (sound optional), Degen's reactions after a shot (the motion capture's), the course's sound (the gallery's murmurs and gasps, birds by the hole, the cup's rattle), a made-up caddie by the tee giving the tips |
+| What first | The looks (the turf, the water and sand, the grass, the scenery), then to be set with the owner |
+
+The phases, in that order, each for the owner's sign-off (rewards Dorras and XP only, every name made up, phones
+checked on their tier, the draw-call budget kept):
+
+1. **The looks**: the sharper turf, the water and the sand, the grass tufts, the scenery.
+2. **The camera**: TV-style shots, the green reader, the fly-over.
+3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting.
+4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
+5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
+6. **The character**: the commentator, Degen's reactions, the course's sound, the caddie.
+
