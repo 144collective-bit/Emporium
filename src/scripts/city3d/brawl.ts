@@ -35,6 +35,8 @@ export { PARTNER_SOLIDS } from './brawlsite';
 export { KICK, createFistsView, type FistsView } from './fistsview';
 /** A punch's feel in first person (fparm.ts): walk mode turns and kicks the view by it */
 export { PUNCH_FEEL, punchEnvelope } from './fparm';
+// (first person's feel on foot rides in this chunk too: docs/fp-arms-plan.md, out of the boot)
+export { createFpStep } from './fpstep';
 
 /** The hands closed into fists with the guard up (0 open, 1 a fist), and as they are relaxed */
 const FIST = 1;

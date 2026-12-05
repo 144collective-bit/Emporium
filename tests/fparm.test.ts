@@ -145,7 +145,7 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
-import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, blendArm, bodyArm, eyeFrame, newLaidArm, pumpArm, pumpSwing, type BodyJoints } from '../src/scripts/city3d/fparm';
+import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
 function body(unit: number, arms?: (p: ReturnType<typeof newPose>) => void) {
@@ -219,54 +219,77 @@ test('the guard\'s first-person correction: the fists up, in and never at the ey
   }
 });
 
-test('the pump: the fists bob up and down in their corners, the elbow always bent, never locked out', () => {
+test('the running swing: a loop, driven up and in to its corner, back out of shot below; the elbow always bent', () => {
   const knuckles = (a: ReturnType<typeof newLaidArm>) => a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), KNUCKLES);
   const inView = (w: THREE.Vector3) => w.z < -0.2 && Math.abs(w.y / w.z) < Math.tan((32.5 * Math.PI) / 180) && w.y < 0;
   for (const side of [1, -1]) {
-    for (const [sprint, walk] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-    ]) {
-      let last: THREE.Vector3 | null = null;
-      for (let k = -1; k <= 1.0001; k += 0.05) {
-        const a = pumpArm(side, k, sprint, newLaidArm(), walk);
-        // (the arm's lengths, and the elbow bent all the way: an arm that's never straight)
-        assert.ok(near(a.shoulder.distanceTo(a.elbow), ARM.upper, 1e-4) && near(a.elbow.distanceTo(a.wrist), ARM.fore, 1e-4));
-        const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
-        assert.ok(bend > 65 && bend < 115, `elbow ${bend.toFixed(0)}`);
-        // (smooth: never a jump, never stopped against an edge)
-        if (last) assert.ok(a.wrist.distanceTo(last) < 0.04 && a.wrist.distanceTo(last) > 1e-5, 'smooth');
-        last = a.wrist.clone();
-        // (the back of the fist out; the elbow below and behind the wrist, on its own side)
-        assert.ok(a.face.x * side > 0 && a.elbow.y < a.wrist.y && a.elbow.z > a.wrist.z && a.elbow.x * side > 0);
+    for (const lead of [0, 1] as const) {
+      for (const [sprint, walk] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ]) {
+        let last: THREE.Vector3 | null = null;
+        let jumps = 0;
+        for (let p = 0; p <= 2.0001; p += 0.02) {
+          const a = swingArm(side, p, lead, sprint, newLaidArm(), walk);
+          // (the arm's lengths, and the elbow bent all the way: an arm that's never straight, never folded shut)
+          assert.ok(near(a.shoulder.distanceTo(a.elbow), ARM.upper, 1e-4) && near(a.elbow.distanceTo(a.wrist), ARM.fore, 1e-4));
+          const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
+          assert.ok(bend > 55 && bend < 130, `elbow ${bend.toFixed(0)}`);
+          // (smooth: never a jump; the drive off the back is quick, so a little more there, out of shot)
+          if (last && a.wrist.distanceTo(last) > 0.03) jumps++;
+          last = a.wrist.clone();
+          // (the back of the fist out; the elbow below the wrist and behind it, on its own side)
+          assert.ok(a.face.x * side > 0 && a.elbow.y < a.wrist.y + 0.02 && a.elbow.z > a.wrist.z && a.elbow.x * side > 0, `p ${p.toFixed(2)}`);
+        }
+        assert.equal(jumps, 0, 'smooth');
+        // At the front (his arm forward: the right as his left foot lands), the fist in its own lower corner and in
+        // across the body from the back; at the back, out of shot below
+        const front = swingArm(side, lead === 0 ? 0 : 1 - SWING.lag, lead, sprint, newLaidArm(), walk);
+        const back = swingArm(side, lead === 0 ? 1 : 2 - SWING.lag, lead, sprint, newLaidArm(), walk);
+        assert.ok(inView(knuckles(front)) && front.wrist.x * side > 0, `front ${knuckles(front).toArray().map((n) => n.toFixed(2))}`);
+        assert.ok(Math.abs(front.wrist.x) < Math.abs(back.wrist.x), 'in across the body');
+        assert.ok(front.wrist.y - back.wrist.y > 0.08, 'up');
+        assert.ok(!inView(knuckles(back)), 'out of shot at the back');
+        // The forearm rolls the back of the fist up as it comes forward
+        assert.ok(front.face.y > back.face.y + 0.2, 'rolled');
       }
-      const up = pumpArm(side, 1, sprint, newLaidArm(), walk);
-      const down = pumpArm(side, -1, sprint, newLaidArm(), walk);
-      // Mostly up and down: it rises far more than it travels forward and back
-      assert.ok(up.wrist.y - down.wrist.y > 2 * Math.abs(up.wrist.z - down.wrist.z), 'up and down');
-      // At the top, the fist in its own lower corner
-      assert.ok(inView(knuckles(up)) && up.wrist.x * side > 0 && up.wrist.y < -0.1, `top ${knuckles(up).toArray().map((n) => n.toFixed(2))}`);
     }
-    // Sprinting it bobs higher, walking lower
-    assert.ok(pumpArm(side, 1, 1, newLaidArm()).wrist.y > pumpArm(side, 1, 0, newLaidArm()).wrist.y);
-    assert.ok(pumpArm(side, 1, 0, newLaidArm(), 1).wrist.y < pumpArm(side, 1, 0, newLaidArm()).wrist.y);
+    // Sprinting it goes higher and further across, walking lower
+    const at = (sprint: number, walk = 0) => swingArm(side, 0, 0, sprint, newLaidArm(), walk).wrist;
+    assert.ok(at(1).y > at(0).y && Math.abs(at(1).x) < Math.abs(at(0).x));
+    assert.ok(at(0, 1).y < at(0).y);
   }
+  // The two arms are never twins: on the same beat half a cycle apart, the late one a touch smaller
+  const right = swingArm(1, 0, 0, 0, newLaidArm());
+  const left = swingArm(-1, 1, 1, 0, newLaidArm());
+  assert.ok(Math.abs(right.wrist.x + left.wrist.x) > 1e-3 || Math.abs(right.wrist.y - left.wrist.y) > 1e-3, 'not mirrored');
 });
 
-test('the pump\'s timing is his: each arm\'s swing from how far it is ahead of the other, and blending keeps the arm whole', () => {
-  assert.equal(pumpSwing(0, 0.1), 0);
-  assert.ok(pumpSwing(0.1, 0.1) > 0.5 && pumpSwing(-0.1, 0.1) < -0.5);
-  assert.equal(pumpSwing(5, 0.1), 1);
-  // (blended half way from his own arm to the pump, the arm keeps its lengths)
-  // (his own arm from a shoulder elsewhere: the blend moves the shoulder too)
-  const own = pumpArm(1, -1, 0, newLaidArm());
+test('the swing\'s timing: a quick drive with a touch of pop, a slower fall back, the loop each way', () => {
+  // (the front at 0, the back where the fall ends; the fall takes the longer share)
+  assert.ok(near(swingCurve(0).s, 1) && near(swingCurve(1 - SWING.drive).s, -1, 1e-9));
+  assert.ok(1 - SWING.drive > SWING.drive, 'the drive quicker than the fall');
+  // (past the front just before it ends, with pop; never with none)
+  let most = -2;
+  for (let c = 1 - SWING.drive; c < 1; c += 0.001) most = Math.max(most, swingCurve(c).s);
+  assert.ok(most > 1 && most < 1.3, `pop ${most.toFixed(3)}`);
+  most = -2;
+  for (let c = 1 - SWING.drive; c < 1; c += 0.001) most = Math.max(most, swingCurve(c, SWING.drive, 0).s);
+  assert.ok(most <= 1 + 1e-9);
+  // (the loop: out on the way back, in on the drive, none at either end)
+  assert.ok(swingCurve((1 - SWING.drive) / 2).l > 0.99 && swingCurve(1 - SWING.drive / 2).l < -0.99);
+  assert.ok(Math.abs(swingCurve(0).l) < 1e-9);
+  // Blended half way from his own arm to the swing, the arm keeps its lengths and the shoulder goes half way
+  const own = swingArm(1, 1, 0, 0, newLaidArm());
   own.shoulder.add(V(0, 0.03, 0.12));
   own.elbow.add(V(0, 0.03, 0.12));
   own.wrist.add(V(0, 0.03, 0.12));
-  const pump = pumpArm(1, 1, 0, newLaidArm());
-  const mid = blendArm(own, pump, 0.5);
-  assert.ok(near(mid.shoulder.z, (0.06 + 0.12 + 0.06) / 2, 1e-6), 'the shoulder half way');
+  const zOwn = own.shoulder.z;
+  const swing = swingArm(1, 0, 0, 0, newLaidArm());
+  const mid = blendArm(own, swing, 0.5);
+  assert.ok(near(mid.shoulder.z, (zOwn + swing.shoulder.z) / 2, 1e-6), 'the shoulder half way');
   assert.ok(near(mid.shoulder.distanceTo(mid.elbow), ARM.upper, 1e-4) && near(mid.elbow.distanceTo(mid.wrist), ARM.fore, 1e-4));
 });
 

@@ -125,3 +125,65 @@
 .anim-lab-score[hidden] {
   display: none;
 }
+
+/* The first-person tuning panel (?fp, fptune.ts: docs/fp-arms-plan.md): the arms' swing and the view's step on sliders,
+   in the menus' kit, at the left so the fists in their corners stay in sight */
+.mk.fp-tune {
+  right: auto;
+  bottom: auto;
+  left: 12px;
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - var(--head-h) - 24px);
+  font-size: 12.5px;
+}
+.fp-tune .mk-title {
+  font-size: 20px;
+}
+.fp-tune-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 8px 18px;
+}
+.fp-tune summary {
+  padding: 6px 0;
+  color: var(--m-coin);
+  font: 700 12px/1 var(--font-pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fp-tune-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 3.6em;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.fp-tune-row span {
+  overflow: hidden;
+  color: var(--m-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fp-tune-row input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--m-coin);
+}
+.fp-tune-row output {
+  font: 11px/1 var(--font-mono);
+  text-align: right;
+}
+.fp-tune-btns {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px 14px 18px;
+}
+.fp-tune-out {
+  height: 5em;
+  margin: 0 14px 14px 18px;
+  font: 10px/1.3 var(--font-mono);
+}
+.fp-tune-out[hidden] {
+  display: none;
+}
