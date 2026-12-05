@@ -73,6 +73,7 @@ import { buildInfill } from './infill';
 import { buildNeighbourhoods } from './neighbourhoods';
 import { addTrafficBikes, bodies, buildLife, walker } from './life';
 import { createWalk } from './walk';
+import { stayedPut } from './moments';
 import { buildGarage } from './garage';
 import { buildAirport } from './airport';
 import { CAMERA_FAR, PAN_BOUNDS } from './bounds';
@@ -1539,42 +1540,42 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         return rideTo(p.to, 'home', 'Home', p.arrived);
       }
       if (id === 'lift:up' || id === 'lift:down') return ride(id === 'lift:up');
-      if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => ui.open(id.slice('sky-lift:'.length)));
+      // (the Emporium's games, cards and lifts: their chunks fetched on F, and only opened if he's still there when they're
+      // in, moments.ts `stayedPut`; come late, they opened wherever he'd gone, or put him back at the cabinet)
+      const from = { x: walk.position.x, y: walk.position.y, z: walk.position.z };
+      const here = () => walk.active && stayedPut(from, walk.position);
+      if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => here() && ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
-      if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
+      if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => here() && ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
       // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
       if (id.startsWith('arcade:')) {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
         const [game, spot] = id.slice('arcade:'.length).split('@');
-        return void loadArcade().then((ui) => ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
+        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
       }
       // (laser tag's start on the main tower's T5: lasertag-ui.ts; gated as the Emporium is)
       if (id === 'lasertag') {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        return void loadTag().then((ui) => ui.open());
+        return void loadTag().then((ui) => here() && ui.open());
       }
       // (the free-run's start on the main tower's T20: freerun-ui.ts; gated as the Emporium is)
       if (id === 'freerun') {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        return void loadRun().then((ui) => ui.open());
+        return void loadRun().then((ui) => here() && ui.open());
       }
       // (the top floors, Phase 14: skyfloors.ts; gated as the Emporium is)
       if (id.startsWith('photo:') || id === 'dance' || id.startsWith('juice:')) {
         const gate = live.place('emporium');
         if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
-        if (id.startsWith('photo:')) return void loadStudio().then((ui) => ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
-        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk;
-        // the chunk slow to come and him gone from where he asked by then, a lift taken or walked off, he's left there:
-        // put on the floor late, he was pulled back to the club from wherever he'd gone)
-        const from = { x: walk.position.x, y: walk.position.y, z: walk.position.z };
+        if (id.startsWith('photo:')) return void loadStudio().then((ui) => here() && ui.open(id === 'photo:booth' ? 'booth' : 'studio'));
+        // (the club's floor: he dances there, until he moves; a juice bar's juice, on the house: the floors' own chunk)
         return void import('./skyfloors').then(({ danceStand, juiceFor }) => {
+          if (!here()) return;
           if (id === 'dance') {
-            const at = walk.position;
-            if (Math.hypot(at.x - from.x, at.z - from.z) > 1.5 || Math.abs(at.y - from.y) > 1) return;
             walk.placeAt(danceStand());
             return walk.playEmote('dance');
           }

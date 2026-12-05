@@ -496,3 +496,15 @@ test('carrying: the hands land on the crate on the ground, lift it into his hand
   assert.ok(last < 1e-6, 'on the ground at the end');
   assert.equal(set, 1, 'set down once');
 });
+
+// Asked for a thing whose code comes after F (index.ts: the Emporium's games, cards and lifts): still there when it's in,
+// it opens; walked off or a lift taken by then, it's dropped (the club's Dance used to pull him back from a lounge)
+test('stayedPut: near where he asked, on the same floor, and nowhere else', async () => {
+  const { STAYED, stayedPut } = await import('../src/scripts/city3d/moments');
+  const at = { x: 32.4, y: 42.05, z: 32.7 };
+  assert.ok(stayedPut(at, at), 'where he asked');
+  assert.ok(stayedPut(at, { x: at.x + 1, y: at.y + 0.3, z: at.z + 0.5 }), 'a step or two off, a step up');
+  assert.ok(!stayedPut(at, { x: at.x + STAYED.r + 0.1, y: at.y, z: at.z }), 'walked off');
+  assert.ok(!stayedPut(at, { x: at.x, y: at.y + 1.6, z: at.z }), 'a floor up, straight above');
+  assert.ok(!stayedPut(at, { x: 22.49, y: 46.84, z: 28.83 }), 'taken a lift to a lounge');
+});
