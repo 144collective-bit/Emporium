@@ -363,7 +363,8 @@ keep it up to date when what it describes changes.
     yours with its name, the umbrella up, your goods in tubs on the lid,
     stars by the sign for its level, a neon trim at level 2. Its cook and
     queue are the crowd's as before.
-  - **The Block** is a place (`theblock.ts`, built at the boot): spot
+  - **The Block** is a place (`theblock.ts`, built at the boot; its ground's colours from palette.ts, `STONE`,
+    `COVER`, `COURT`, the paving's joints near only, kept out from under what's laid on it): spot
     `trenches` (pin over the court, directory entry, panel
     `data-panel-tpl="trenches"`: the storyline starts here, coming soon,
     with **Walk in** to `BLOCK_SPAWN`; place `trenches` in `places.ts`).
