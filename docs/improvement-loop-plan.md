@@ -376,6 +376,21 @@ sets the order (rule 2).
       each), the slab given its use or its edges.
 - [ ] **J20 (R1, small): the Docks' warehouse roofs** (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
       roofs; roof lights, vents, a parapet line.
+- [x] **H6 (R1): the south yards' featureless boxes**, part 1 (2026-12-04, night 14 pass 1): the two lock-up rows by
+      the railside walk and the truck depot's office (southfield3d.ts `dress()`): a darker plinth, a gutter along the
+      back with downpipes, near, the cladding's joints and the roof sheets' ribs; the office windows on every face, a
+      canopy over its door and a unit on its roof. Cameras: `south-band`; close, `lockups` [160,8,240] to [170,1,256],
+      `office` [136,6,208] to [146.5,1.5,217.5].
+- [x] **H6b (R1): the big plain shed in the `southfield` view** (2026-12-05, night 14 pass 4): measured, the works
+      is a small body at its lot's east end; the big shed beyond the warehouses is the bus depot's (`DEPOT_SHED`),
+      seen from behind: a 40 m blank cladding wall. Its plinth carried round the sides, high windows in each bay and
+      on the sides, a gutter with downpipes, two back doors under canopies, and near, the cladding's joints
+      (southfield3d.ts, the depot's site).
+- [x] **H5 (R1): The Block's courtyard, raw colours** (2026-12-05, night 14 pass 6): its paving, plaza, grass and
+      court drawn in their own hex colours, against the palette rule. Now from palette.ts (the paving `STONE.edge`, the
+      plaza `STONE.kerb`, the grass `COVER.planted`, the court a new `COURT`, the same blues), and near, the paving's
+      joints, a 1.2 m slab grid kept out from under the plaza, grass, court and playground (theblock.ts). Camera:
+      `block` [-112,9,176] to [-96,0,196].
 - [x] **The hunt of Endswood, Aldwyn's Green and Lot 9, part 2** (2026-11-24, night 3 pass 2: Lot 9 by day, Endswood
       and Aldwyn's Green from the air at night; J9 and J3's night side logged; the Green reads well at night). The
       on-foot shots stood inside things (`h-highroad-foot`, `h-lot9-foot`): retaken with the next hunt here, on the
@@ -1037,3 +1052,22 @@ session.)
   the street's a phase each (`phaseAt()`, no arrows), the street's two crossings in step across the deck; a ramp meter
   at each on-ramp's foot (`METER`), which traffic and taxis wait at, on a pole of its own. Behind `?exits=new` only;
   the city's routes unchanged.
+- 2026-12-04, night 14 passes 1 to 3 (22:11 to 00:50; the smoke run ran past its hour once and was run again): H6
+  part 1 (the board's top Ready card past the exits, which alternate with Track A). The hunt's two long dark slabs are
+  the lock-up rows seen from their backs, its grey cube the truck depot's office: each gets a darker plinth, a gutter
+  along the back with downpipes, and near, the cladding's joints and the roof sheets' ribs; the office windows on
+  every face, a canopy over its door and a unit on its roof (southfield3d.ts `dress()`; no new materials). The big
+  plain shed is the works, the shared factory kit: split off as H6b. Typecheck, lint, `npm test` and `test:wide`
+  2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
+- 2026-12-05, night 14 passes 4 and 5 (01:07 to 02:20): H6b (split from H6; a Track A card, as Exits 6b waits on the
+  owner's word by day). Measured first: the works is a small body at its lot's east end, so the hunt's big plain shed
+  is the bus depot's, seen from behind. Its brick plinth carried round the sides, high windows in each bay and on the
+  sides, a gutter with a downpipe between bays, two back doors under canopies, and near, the cladding's joints
+  (southfield3d.ts, the depot's site; no new materials). H6 (#380) live. Typecheck, lint, `npm test` and `test:wide`
+  2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
+- 2026-12-05, night 14 pass 6 (03:07, run on past the hour for the smoke run): H5, The Block's courtyard (the board's
+  next Ready card). Its paving, plaza, grass and court took hex colours of their own: now palette.ts's (the nearest
+  stone and cover shades; the court's two blues kept as a new `COURT`), and near, the paving's joints on a 1.2 m grid,
+  5 mm over it and kept out from under the plaza, grass, court and playground, which lie 6 mm up (theblock.ts). Looked
+  at close: the paving reads as slabs, the joints stop clean at each. H6b (#381) live. Typecheck, lint, `npm test`
+  and `test:wide` 2854 of 2854, build, bake, budget (bootJs 771.5 of 775), smoke pass. Merged.

@@ -91,7 +91,8 @@ keep it up to date when what it describes changes.
     bank avenue, Forge Street, its south leg and Kiln Lane, with Yard Street
     `sy-yard` across it, lit at the avenue; the bus depot and Kingpost
     Builders north of Yard Street, warehouses and a works (`YARD_LOTS`, the
-    kits), a truck depot and lock-ups south of it; sodium lamps,
+    kits), a truck depot and lock-ups south of it (their plain blocks dressed
+    by southfield3d.ts `dress()`: plinth, gutter and downpipes, near the joints and roof ribs; the bus depot's back and sides likewise, with high windows and back doors); sodium lamps,
     `inYards()`), Southfield Park (ref `southfield`, a park: paths, the pond
     `POND` walked round, the community garden, `PARK_TREES`), the
     allotments in the south strips (`PLOTS`, `shedOf()`, the hut), the
