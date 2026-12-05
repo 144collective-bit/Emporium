@@ -11,7 +11,7 @@ import { SKY_SPOTS } from './skyfloors';
 import { GAME_SPOTS } from './gamefloors';
 import { TAG_START, tagStart } from './lasertag';
 import { FREE_FLOORS, freeFeet, freeStart } from './freerun';
-import { BRIDGE, BRIDGES, GALLERIES, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
+import { BRIDGE, BRIDGES, GALLERIES, bridgeSpan, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
 import { FLOOR_STANDS, PLAY_CABINETS } from './arcadehall';
@@ -101,13 +101,45 @@ function doorsAround(f: CxFloor): { x: number; z: number; yaw: number }[] {
       return clearOn(f, x, z, 0.3) ? [{ x, z, yaw }] : [];
     });
 }
-/** Where a ride to floor `id` lets you out (`y` over the slab, as walk.ts `placeAt()`) */
+/**
+ * How far out from the core a ride lets you out, past its door: far enough that the camera behind you is out on the
+ * floor, not in the shaft (`ARRIVE_OUT` where the floor's clear that far; else as far as it is: a twin's 18th floor,
+ * its flights' rails either side of the core, keeps you near the door, and the view eases round from the shaft there,
+ * walk.ts)
+ */
+export const ARRIVE_OUT = 1.5;
+const ARRIVE_STEP = 0.05;
+/** How far out from the core along door `d`'s line the floor stays clear (from `DOOR_OUT`; at most `ARRIVE_OUT`) */
+function clearOut(f: CxFloor, d: { x: number; z: number }): number {
+  const [ux, uz] = [d.x - f.core.cx, d.z - f.core.cz];
+  const l = Math.hypot(ux, uz) || 1;
+  let out = DOOR_OUT;
+  for (let s = DOOR_OUT + ARRIVE_STEP; s <= ARRIVE_OUT + 1e-9; s += ARRIVE_STEP) {
+    const [x, z] = [f.core.cx + (ux / l) * (f.core.r + s), f.core.cz + (uz / l) * (f.core.r + s)];
+    if (!clearOn(f, x, z, 0.3) || f.stairs.some((q) => inShape(q, x, z))) break;
+    out = s;
+  }
+  return out;
+}
+/** Where a ride to floor `id` lets you out (`y` over the slab, as walk.ts `placeAt()`): stepped out from its door, facing out */
 export function cxArrival(id: string): { x: number; z: number; y: number; yaw: number } {
   const f = cxFloor(id);
-  const d = liftDoors(f)[0];
-  return { x: d.x, z: d.z, y: f.y - S, yaw: d.yaw };
+  // (the first door, south first, clear all the way out; else the one clear furthest)
+  let best = liftDoors(f)[0];
+  let most = -1;
+  for (const d of liftDoors(f)) {
+    const out = clearOut(f, d);
+    if (out > most + 1e-9) (most = out), (best = d);
+    if (out >= ARRIVE_OUT - 1e-9) break;
+  }
+  const s = Math.max(most, DOOR_OUT);
+  const [ux, uz] = [best.x - f.core.cx, best.z - f.core.cz];
+  const l = Math.hypot(ux, uz) || 1;
+  return { x: f.core.cx + (ux / l) * (f.core.r + s), z: f.core.cz + (uz / l) * (f.core.r + s), y: f.y - S, yaw: best.yaw };
 }
 
+/** How near a floor's height someone's feet are, to be at its lift's doors (not on a flight going by them) */
+export const LIFT_LEVEL = 0.3;
 /** The prompts on the floors someone `y` high is on the level of: the lifts' doors and the zones' coming-soon spots */
 const xz = (p: { x: number; z: number }) => ({ x: p.x, z: p.z });
 export function cxPlaces(y: number): { id: string; x: number; z: number; label: string }[] {
@@ -130,7 +162,10 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
               // (the top floors' studio, dance floor, juice bars and photo booth, Phase 14: skyfloors.ts)
               ...SKY_SPOTS.filter((s) => s.tower === f.tower && s.floor === f.index).map((s) => ({ id: s.id, ...xz(s.stand), label: s.label })),
             ];
-    return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
+    // (a lift's doors only stood on its floor: a tower's flights run up past the doors, and halfway up one the floor
+    // below's still on your level)
+    const doors = Math.abs(y - f.y) < LIFT_LEVEL ? liftDoors(f) : [];
+    return [...doors.map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }
 
@@ -175,6 +210,7 @@ export function podiumCamera(): CamBox[] {
 }
 const PODIUM_CAMERA = podiumCamera();
 
+const SUBS = 6;
 /** A turned square's edge in pieces, each piece's box from `y0` to `y1` (skipping where `skip` stands) */
 function edgeBoxes(cx: number, cz: number, th: number, H: number, y0: number, y1: number, skip: Shape[]): CamBox[] {
   const out: CamBox[] = [];
@@ -182,12 +218,21 @@ function edgeBoxes(cx: number, cz: number, th: number, H: number, y0: number, y1
   for (let k = 0; k < 4; k++) {
     for (let j = 0; j < n; j++) {
       const u0 = -H + (j * 2 * H) / n;
-      const u1 = u0 + (2 * H) / n;
       const at = (u: number): Pt => (k === 0 ? [u, -H] : k === 1 ? [H, u] : k === 2 ? [u, H] : [-H, u]);
-      const [a, b] = [toWorld(cx, cz, th, ...at(u0)), toWorld(cx, cz, th, ...at(u1))];
-      const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (skip.some((s) => inShape(s, m[0], m[1]))) continue;
-      out.push([Math.min(a[0], b[0]) - 0.04, Math.min(a[1], b[1]) - 0.04, Math.max(a[0], b[0]) + 0.04, Math.max(a[1], b[1]) + 0.04, y1, y0]);
+      // (a piece only partly over an opening (a sky bridge's door) is cut to what's glass, in sixths: else its box
+      // stood in the door and squeezed the camera behind him as he went through)
+      let from: number | null = null;
+      for (let q = 0; q <= SUBS; q++) {
+        const [v0, v1] = [u0 + (q * 2 * H) / n / SUBS, u0 + ((q + 1) * 2 * H) / n / SUBS];
+        const m = toWorld(cx, cz, th, ...at((v0 + v1) / 2));
+        const glass = q < SUBS && !skip.some((s) => inShape(s, m[0], m[1]));
+        if (glass && from === null) from = v0;
+        if (!glass && from !== null) {
+          const [a, b] = [toWorld(cx, cz, th, ...at(from)), toWorld(cx, cz, th, ...at(v0))];
+          out.push([Math.min(a[0], b[0]) - 0.04, Math.min(a[1], b[1]) - 0.04, Math.max(a[0], b[0]) + 0.04, Math.max(a[1], b[1]) + 0.04, y1, y0]);
+          from = null;
+        }
+      }
     }
   }
   return out;
@@ -216,6 +261,10 @@ function paneBoxes(t: Tower, i: number, y0: number, y1: number): CamBox[] {
   }
   return out;
 }
+/** The lift's house on a roof, how tall (complexinside3d.ts draws it) */
+export const LIFT_HOUSE = 1.5;
+/** A floor's core (its lift shaft) as the camera's box, floor to `top`: the camera's kept out of the shaft behind you */
+const coreBox = (f: CxFloor, top: number): CamBox => [f.core.cx - f.core.r, f.core.cz - f.core.r, f.core.cx + f.core.r, f.core.cz + f.core.r, top, f.y - 0.1];
 const camCache = new Map<string, CamBox[]>();
 const near: CamBox[] = [];
 /**
@@ -223,7 +272,13 @@ const near: CamBox[] = [];
  * else the podiums', the galleries' and the bridges' near him
  */
 export function cameraAt(x: number, z: number, y: number): CamBox[] {
-  const f = y > PODIUM_H ? levelFloors(y).find((q) => q.index !== null && onFloor(q, x, z)) : undefined;
+  const f = y > PODIUM_H ? levelFloors(y).find((q) => (q.index !== null || q.id.endsWith(':roof')) && onFloor(q, x, z)) : undefined;
+  // (up on a roof, its lift's house round the core, `LIFT_HOUSE` tall: complexinside3d.ts)
+  if (f && f.index === null) {
+    let boxes = camCache.get(f.id);
+    if (!boxes) camCache.set(f.id, (boxes = [coreBox(f, f.y + LIFT_HOUSE)]));
+    return boxes;
+  }
   if (!f) {
     near.length = 0;
     for (const b of PODIUM_CAMERA) if (x > b[0] - 4 && x < b[2] + 4 && z > b[1] - 4 && z < b[3] + 4) near.push(b);
@@ -235,21 +290,27 @@ export function cameraAt(x: number, z: number, y: number): CamBox[] {
     const H = t.half;
     const top = f.index! + 1 < t.floors ? towerY(t, f.index! + 1) : roofY(t);
     const reach = H * Math.SQRT2;
-    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top)];
+    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top), coreBox(f, top)];
     camCache.set(f.id, boxes);
   }
   return boxes;
 }
+/** How far into a tower from a sky bridge's door the camera's still held under the bridge's roof (it rides behind him, out on the bridge) */
+export const BRIDGE_REACH = 1.8;
 /**
  * The walk camera's highest on a sky bridge out between the towers (its roof `BRIDGE.h` over the walkway, under where
- * the camera rides): a little under the roof; null anywhere else
+ * the camera rides): a little under the roof; and in a tower by its door, `BRIDGE_REACH` in, where the camera behind
+ * him can be out on the bridge; null anywhere else
  */
 export function cameraTop(x: number, z: number, y: number): number | null {
   for (const br of BRIDGES) {
     const fy = S + br.y;
-    if (Math.abs(y - fy) > 0.6 || x < br.x0 || x > br.x1 || Math.abs(Math.abs(z - br.z) - (BRIDGE.gap + BRIDGE.w) / 2) > BRIDGE.w / 2 + 0.3) continue;
-    const inTower = TOWERS.some((t) => (t.id === 'main' || t.id === br.twin) && inShape({ k: 'tb', cx: t.cx, cz: t.cz, th: towerTurn(t, br.floor), b: [-t.half, t.half, -t.half, t.half] }, x, z));
-    if (!inTower) return fy + BRIDGE.h - 0.2;
+    if (Math.abs(y - fy) > 0.6 || x < br.x0 || x > br.x1) continue;
+    for (const sd of [-1, 1] as const) {
+      const { za, zb, w, e } = bridgeSpan(br, sd);
+      if (z < za - 0.3 || z > zb + 0.3) continue;
+      if (x > w(z) - BRIDGE_REACH && x < e(z) + BRIDGE_REACH) return fy + BRIDGE.h - 0.2;
+    }
   }
   return null;
 }
