@@ -2450,7 +2450,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const cap = fpsCap(settings());
     const rate = Math.min(cap || Infinity, idleFps && !busy ? idleFps : Infinity);
     if (rate < Infinity && t - lastT < 1 / rate - 0.004) return spare(6);
-    const dt = Math.min(t - lastT, 0.1);
+    // (never backwards: a headless browser's patched clock can step back by many seconds, which ran the sky's easing
+    // the wrong way and lit a night review shot as day, the air base's polish loop, 2026-12-05)
+    const dt = Math.max(0, Math.min(t - lastT, 0.1));
     lastT = t;
 
     // The benchmark has the camera while it runs (and the review shots while they hold a view)
