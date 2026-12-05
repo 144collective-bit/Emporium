@@ -3,8 +3,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BESIDE, PLAYING, offCourse, CARTS, CART_LOOPS, CART_PACE, DUCKS, FLAG, FURNITURE, GOLFERS, GROUPS, MARKERS, MOW_HOLE, MOW_LOOP, cartAt, duckAt, golferAt, mowerAt, onLoop } from '../src/scripts/city3d/golflife';
-import { HOLES, LAKES, TEE, fairwayIn, fromPaths, inCourse, inLake, lakeAt, onGreen, onTee, surfaceAt, teeOf } from '../src/scripts/city3d/golf';
+import { BESIDE, GALLERY, PLAYING, STAKES, TILE_M, galleryOf, stakesOf, offCourse, CARTS, CART_LOOPS, CART_PACE, DUCKS, FLAG, FURNITURE, GOLFERS, GROUPS, MARKERS, MOW_HOLE, MOW_LOOP, cartAt, duckAt, golferAt, mowerAt, onLoop } from '../src/scripts/city3d/golflife';
+import { HOLES, LAKES, TEE, fairwayIn, fromPaths, greenOf, inCourse, inLake, lakeAt, lengthOf, nearestOn, onGreen, onTee, surfaceAt, teeOf } from '../src/scripts/city3d/golf';
 import { GOLF_CLUBHOUSE } from '../src/scripts/city3d/golflift';
 
 test('what stands on the course: a flag on every green, the tee markers on the tee, the washer, bench and sign beside it off the play, a rake by each bunker', () => {
@@ -212,3 +212,45 @@ test("the crowd's golfers keep off the hole being played, and every leg knows it
   assert.ok(!offCourse(p, 100));
   PLAYING.hole = -1;
 });
+
+test("the upgrade's scenery: the distance stakes at the fairways' edges, in the first cut or the rough, the right distance from the green", () => {
+  let n = 0;
+  for (const h of HOLES) {
+    const stakes = stakesOf(h);
+    if (!h.fairway) assert.equal(stakes.length, 0, `hole ${h.n}: a par 3 with stakes`);
+    for (const st of stakes) {
+      n++;
+      assert.ok(['cut', 'rough'].includes(surfaceAt(...st.at) ?? ''), `hole ${h.n}: a stake on ${surfaceAt(...st.at)}`);
+      assert.ok(!inLake(...st.at, -1) && fromPaths(...st.at) > 1.6, `hole ${h.n}: a stake in the water or on a path`);
+      // (that far from the green's middle along the hole: where it's set across from, and nearer the green the further on)
+      const along = lengthOf(h) - nearestOn(h, ...st.at).s;
+      assert.ok(Math.abs(along * TILE_M - STAKES.at[st.c]) < 24, `hole ${h.n}: a ${STAKES.at[st.c]} m stake ${(along * TILE_M).toFixed(0)} m out`);
+      const others = stakes.filter((o) => o.side === st.side && o.c > st.c);
+      for (const o of others) assert.ok(lengthOf(h) - nearestOn(h, ...o.at).s > along, `hole ${h.n}: the stakes out of order`);
+    }
+  }
+  assert.ok(n >= 30, `${n} stakes over the course`);
+});
+
+test("the upgrade's scenery: a gallery round each green, on the grass past it, never in front of it or the water, facing the pin", () => {
+  for (const [i, f] of FURNITURE.entries()) {
+    const h = HOLES[i];
+    const g = greenOf(h);
+    const gallery = galleryOf(h, f);
+    assert.ok(gallery.length >= GALLERY.low && gallery.length <= GALLERY.per, `hole ${h.n}: ${gallery.length} watching`);
+    assert.deepEqual(galleryOf(h, f), gallery, 'the same every time');
+    for (const p of gallery) {
+      assert.ok(['cut', 'rough', 'native'].includes(surfaceAt(...p.at) ?? ''), `hole ${h.n}: one watching from ${surfaceAt(...p.at)}`);
+      assert.ok(!inLake(...p.at, -1) && fromPaths(...p.at) > 1.6, `hole ${h.n}: one in the water or on a path`);
+      // (not in front: the way in down the hole is clear)
+      const [dx, dz] = [p.at[0] - g.at[0], p.at[1] - g.at[1]];
+      const ahead = (dx * g.dir[0] + dz * g.dir[1]) / Math.hypot(dx, dz);
+      assert.ok(ahead > -Math.cos(GALLERY.front) - 1e-9, `hole ${h.n}: one in front of the green`);
+      // (facing the pin)
+      const ry = Math.atan2(f.pin[0] - p.at[0], f.pin[1] - p.at[1]);
+      assert.ok(Math.abs(Math.atan2(Math.sin(ry - p.ry), Math.cos(ry - p.ry))) < 1e-6);
+      for (const q of gallery) if (q !== p) assert.ok(Math.hypot(q.at[0] - p.at[0], q.at[1] - p.at[1]) >= GALLERY.apart);
+    }
+  }
+});
+

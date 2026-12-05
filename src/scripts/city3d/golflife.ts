@@ -14,8 +14,11 @@
  * - **The carts** (`CARTS`) round each nine's cart paths (`CART_LOOPS`, `cartAt()`), the greenkeeper's mower up and
  *   down the 10th's fairway in its stripes (`MOW_LOOP`, `mowerAt()`), ducks paddling slow rounds on the lakes
  *   (`DUCKS`, `duckAt()`).
+ * - **The upgrade's scenery** (docs/golf-game-plan.md "The upgrade", Phase 1): the distance stakes at the fairways'
+ *   edges (`STAKES`, `stakesOf()`: red, white and blue at 100, 150 and 200 m from the green, colour only, no number),
+ *   and a gallery watching from round each green (`GALLERY`, `galleryOf()`), by day.
  */
-import { HOLES, LAKES, LIP, PATHS, TEE, arcOf, bunkersOf, lobeAt, fairwayHalf, framePt, fromPaths, greenOf, inLake, nearestOn, onGreen, onTee, surfaceAt, teeOf, type Hole, type Pt, type Surface } from './golf';
+import { FIRST_CUT, FRINGE, HOLES, LAKES, LIP, PATHS, TEE, arcOf, bunkersOf, fairwayEnd, lengthOf, lobeAt, fairwayHalf, framePt, fromPaths, greenOf, inLake, nearestOn, onGreen, onTee, surfaceAt, teeOf, type Hole, type Pt, type Surface } from './golf';
 
 /* ---------- What stands on the course ---------- */
 
@@ -101,6 +104,57 @@ function furnish(h: Hole): HoleFurniture {
   });
   return { n: h.n, pin, markers: [teePt(h, MARKERS.along, -MARKERS.across), teePt(h, MARKERS.along, MARKERS.across)], side, washer, bench, sign, rakes };
 }
+
+/* ---------- The upgrade's scenery (docs/golf-game-plan.md "The upgrade", Phase 1) ---------- */
+
+/** A tile on the HUD's scale (golfgame.ts `metres()`: a tile is about 1.8 m) */
+export const TILE_M = 1.8;
+/** The distance stakes: how far from the green's middle (metres, on the HUD's scale) and their colour (0 red, 1 white,
+ * 2 blue); how far into the first cut past the fairway's edge they stand (a share of it) */
+export const STAKES = { at: [100, 150, 200], into: 0.55 } as const;
+/** A hole's distance stakes: either side of its fairway, where that distance from the green falls on it, each in the
+ * first cut or the rough (never in the water, on a path or in the sand) */
+export function stakesOf(h: Hole): { at: Pt; c: 0 | 1 | 2; side: 1 | -1 }[] {
+  const out: { at: Pt; c: 0 | 1 | 2; side: 1 | -1 }[] = [];
+  if (!h.fairway) return out;
+  const L = lengthOf(h);
+  STAKES.at.forEach((m, c) => {
+    const s = L - m / TILE_M;
+    if (s < h.fairway!.from || s > fairwayEnd(h)) return;
+    for (const side of [1, -1] as const) {
+      const p = framePt(h, s, side * (fairwayHalf(h, s) + FIRST_CUT * STAKES.into));
+      if (!['cut', 'rough'].includes(surfaceAt(...p) ?? '') || inLake(...p, -1) || fromPaths(...p) <= PATH_CLEAR) continue;
+      out.push({ at: p, c: c as 0 | 1 | 2, side });
+    }
+  });
+  return out;
+}
+/** The gallery round a green: how many (phones keep `low`), how far past its fringe they stand (tiles, nearest and
+ * furthest), how wide the way in in front of it is kept clear (radians either side of straight down the hole), and
+ * how far apart they keep */
+export const GALLERY = { per: 4, low: 2, near: 2.2, far: 4.2, front: 1.05, apart: 1.1 };
+/** Who's watching by a green: on the grass past its fringe (never in front of it, where the approach comes in), off
+ * the paths, the sand and the water, clear of its rakes and of each other, each facing the pin; seeded, the same every
+ * time */
+export function galleryOf(h: Hole, f: HoleFurniture): { at: Pt; ry: number; act: 'look' | 'chat' }[] {
+  const g = greenOf(h);
+  const out: { at: Pt; ry: number; act: 'look' | 'chat' }[] = [];
+  for (let k = 0; k < 40 && out.length < GALLERY.per; k++) {
+    // (round from straight down the hole beyond the green, either way, short of its front)
+    const a = (hash(h.n * 13 + k, 31) * 2 - 1) * (Math.PI - GALLERY.front);
+    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+    const edge = Math.hypot(h.green[0] * ca, h.green[1] * sa) + FRINGE;
+    const r = edge + GALLERY.near + hash(h.n * 13 + k, 37) * (GALLERY.far - GALLERY.near);
+    const p: Pt = [g.at[0] + (g.dir[0] * ca - g.dir[1] * sa) * r, g.at[1] + (g.dir[1] * ca + g.dir[0] * sa) * r];
+    if (!['cut', 'rough', 'native'].includes(surfaceAt(...p) ?? '') || inLake(...p, -1) || fromPaths(...p) <= PATH_CLEAR) continue;
+    if (onGreen(h, ...p) < 1 || f.rakes.some((q) => Math.hypot(q.at[0] - p[0], q.at[1] - p[1]) < 1.4)) continue;
+    if (out.some((q) => Math.hypot(q.at[0] - p[0], q.at[1] - p[1]) < GALLERY.apart)) continue;
+    out.push({ at: p, ry: facing(f.pin[0] - p[0], f.pin[1] - p[1]), act: hash(h.n * 13 + k, 41) < 0.3 ? 'chat' : 'look' });
+  }
+  return out;
+}
+/** The hours the gallery's out (the city's clock) */
+export const GALLERY_HOURS = [8, 19] as const;
 
 /** How far the tee's things keep from a cart path's line (tiles: its half width and a little) */
 export const PATH_CLEAR = 1.6;
