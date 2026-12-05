@@ -7,13 +7,15 @@ import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
 import * as R from '../src/scripts/city3d/routes';
 import { JUNCTIONS, METER, ROUTES, heightOn, lightState, packRoutes, pointOn, routesFor } from '../src/scripts/city3d/routes';
-import { useExitsTraffic } from '../src/scripts/city3d/exitsroutes';
+import { groundRamps, useExitsTraffic } from '../src/scripts/city3d/exitsroutes';
+import * as V from '../src/scripts/city3d/viaground';
+import { fromHighway, HIGHWAY_HALF } from '../src/scripts/city3d/highway';
 import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { exitsPlan } from '../src/scripts/city3d/exitsplan';
 import { EXIT_STD } from '../src/scripts/city3d/exitstd';
-import { DECK3, interchanges } from '../src/scripts/city3d/exits2';
-import { DECK_Y, ringS } from '../src/scripts/city3d/viaduct';
+import { BESIDE_O, DECK3, interchanges } from '../src/scripts/city3d/exits2';
+import { DECK_Y, RING_LEN, ringS } from '../src/scripts/city3d/viaduct';
 
 const NEW = exitsPlan();
 const junctionsBefore = JUNCTIONS;
@@ -139,4 +141,53 @@ test("the switch puts them in place of the city's: the routes, their junctions, 
   assert.ok(R.SPOTS.some((sp) => ramps.some((q) => distToStreet(q, [sp.x, sp.z]) < 0.5)));
   // (a taxi's drive works out on the new plan's graph)
   assert.ok(R.pathBetween([-40, 60], [120, -100]));
+});
+
+test('with the switch, the new ramps are the ground up there: their road all the way down, walled where they are up, the deck open where they meet it', async () => {
+  const gr = groundRamps(NEW);
+  assert.equal(gr.length, 16);
+  const oldGap = V.DECK_GAPS[0];
+  const oldS = (oldGap.s0 + oldGap.s1) / 2;
+  await useExitsTraffic(makeExitsRoutes);
+  assert.ok(!V.deckOpen(oldGap.q, oldS) || gr.some((r) => r.q === oldGap.q && r.pts.some((p) => Math.abs(ringS(p[0], p[1]).s - oldS) < 1)), "an old ramp's gap closed unless a new one meets the deck there");
+  assert.ok(V.deckGap(oldGap.q, oldS), "the old ramps' own gaps stay as they were for what draws them");
+  for (const r of gr) {
+    assert.ok(r.half > 2 && r.half < 2.5, `two lanes wide: ${r.half}`);
+    let walls = 0;
+    let open = 0;
+    let walk = 0;
+    for (let k = 1; k < r.pts.length; k++) {
+      const [a, b] = [r.pts[k - 1], r.pts[k]];
+      for (let t = 0; t < 1; t += 0.1) {
+        const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const want = r.ys[k - 1] + (r.ys[k] - r.ys[k - 1]) * t;
+        const y = V.viaductSurface(x, z);
+        assert.ok(y !== null && Math.abs(y - (fromHighway(x, z) <= HIGHWAY_HALF ? DECK_Y : want)) < 0.05, `the road under ${x.toFixed(1)}, ${z.toFixed(1)}: ${y} for ${want.toFixed(2)}`);
+        // (nothing stands on the road itself)
+        assert.ok(!V.viaWallsNear(x, z, 0, y + 0.1).some((w) => x > w[0] && x < w[2] && z > w[1] && z < w[3]), `a wall on the road at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        if (V.walkOff(x, z)) walk++;
+      }
+      const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const s = ringS(mid[0], mid[1]).s;
+      if (fromHighway(mid[0], mid[1]) < BESIDE_O - 0.3 && V.deckOpen(r.q, s)) open++;
+      const hi = Math.max(r.ys[k - 1], r.ys[k]);
+      if (hi > 1 && fromHighway(mid[0], mid[1]) > HIGHWAY_HALF + r.half) {
+        // (its side away from the deck)
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+        const sides = [1, -1].map((sd): [number, number] => [mid[0] + nx * sd * r.half, mid[1] + nz * sd * r.half]);
+        const [px, pz] = sides.sort((p, q) => fromHighway(q[0], q[1]) - fromHighway(p[0], p[1]))[0];
+        if (V.viaWallsNear(px, pz, 0.3, hi).length) walls++;
+      }
+    }
+    assert.ok(open > 0, 'the deck is open where it meets the deck');
+    assert.ok(walk > 0, 'walking is kept off its climb');
+    assert.ok(walls > 0, 'walled where it is up away from the deck');
+  }
+  // The deck's parapet stands between the interchanges
+  const xs = interchanges(PLAN.streets).map((x) => x.at).sort((a, b) => a - b);
+  for (let i = 0; i < xs.length; i++) {
+    const mid = i + 1 < xs.length ? (xs[i] + xs[i + 1]) / 2 : (xs[i] + xs[0] + RING_LEN) / 2 % RING_LEN;
+    for (const q of [-1, 1] as const) assert.ok(!V.deckOpen(q, mid), `the parapet stands at ${mid.toFixed(0)}`);
+  }
 });

@@ -1071,3 +1071,12 @@ session.)
   5 mm over it and kept out from under the plaza, grass, court and playground, which lie 6 mm up (theblock.ts). Looked
   at close: the paving reads as slabs, the joints stop clean at each. H6b (#381) live. Typecheck, lint, `npm test`
   and `test:wide` 2854 of 2854, build, bake, budget (bootJs 771.5 of 775), smoke pass. Merged.
+- 2026-12-05, by day (the owner: "B", 6c before 6b; then "a", 6c in three steps): Exits 6c1, the new interchanges'
+  ramps as ground and walls behind the switch. viaground.ts builds its ground from any set of ramps (the old ones by
+  default, every export as before); `useGround()`, called by exitsroutes.ts with the new plan's ramp streets
+  (`groundRamps()`), puts them in place of the old: their road at its height all the way down, their sides walled
+  where they're off the ground (in pieces of half a unit: a box round a slanting piece would stand on the road), the
+  deck's parapet open across each gore (`deckOpen()`, which the deck's drawing follows). Looked at behind the switch:
+  the parapet stops at the gore's crash cushion. Typecheck, lint, `npm test` and `test:wide` 2870 of 2870, build,
+  bake, budget (bootJs 772.9 of 775, 0.8 of it this), smoke pass (run on the branch, and again after main's Endswood
+  and High Road work came in; main's pub after that, drawing only, re-checked without smoke). Merged.
