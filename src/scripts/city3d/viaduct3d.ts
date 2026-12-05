@@ -25,7 +25,7 @@ import { WATER_Y, inChannel, shoreY } from './river';
 import { fromHighway } from './highway';
 import { DECK_HALF, DECK_Y, GIRDER, OUTER_LANE, PARAPET, PIER, RAMPS, RAMP_HALF, RING_LEN, ringAt, ringPoint, type Pt, type Ramp } from './viaduct';
 import { BARRIER_TOP, JOINT_EVERY, PIERS } from './viapiers';
-import { RAMP_PARAPET, RAMP_PIER, RAMP_PIERS, deckGap, rampSegs } from './viaground';
+import { RAMP_PARAPET, RAMP_PIER, RAMP_PIERS, deckOpen, rampSegs } from './viaground';
 import { BAY, LOCKUP, SOFFIT_Y, UNDER, UNDER_CARS, UNDER_LIGHTS, skateParts, type Under } from './viadress';
 import { buildFx, tag } from './grime';
 import { EXIT_SIGNS, GANTRIES, GANTRY, MURALS, MURAL_ART, RAMP_SIGNS, SOUND_WALL, gantryPanel, soundWall, type Gantry } from './viasigns';
@@ -145,7 +145,7 @@ function openRuns(q: 1 | -1, s0: number, s1: number): [number, number][] {
   let from: number | null = null;
   for (let k = 0; k <= n; k++) {
     const s = s0 + ((s1 - s0) * k) / n;
-    const open = !deckGap(q, s);
+    const open = !deckOpen(q, s);
     if (open && from === null) from = s;
     if ((!open || k === n) && from !== null) {
       if (s - from > 0.05) out.push([from, s]);
@@ -492,7 +492,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       b.add(g, concrete);
       // The asphalt, both carriageways and the median between, and the parapets either side
       b.add(band(-HIGHWAY_HALF, HIGHWAY_HALF, s0, s1, DECK_Y + ROAD_UP), asphalt);
-      // (open where a ramp tapers in or out: viaground.ts deckGap)
+      // (open where a ramp tapers in or out: viaground.ts deckOpen, the new interchanges' behind the switch)
       for (const side of [1, -1] as const)
         for (const [a0, a1] of openRuns(side, s0, s1)) {
           const sec = PARAPET_SECTION.map(([o, y]): Pt => [o * side, y]);

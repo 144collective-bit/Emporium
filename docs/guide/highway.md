@@ -42,7 +42,7 @@ keep it up to date when what it describes changes.
   interchanges drawn behind `?exits=new` since Phase 4 (all four): exitswitch.ts `EXITS_NEW`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
   the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
-  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked into a file of their own, exitsbake.ts, and driven behind the switch, exitsroutes.ts: 6a2);
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked into a file of their own, exitsbake.ts, and driven behind the switch, exitsroutes.ts: 6a2; their lights and ramp meters, 6a3; their ramps the ground and walls up there in place of the old ones, viaground.ts `useGround()`, `deckOpen()`: 6c1);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
