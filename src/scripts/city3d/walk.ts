@@ -2550,7 +2550,7 @@ export function createWalk(d: WalkDeps) {
       if (combat.armed) combat.toggleHolster();
       golfFrom.x = pos.x;
       golfFrom.z = pos.z;
-      golf ??= m.createGolfGame({ scene: d.scene, camera, root, hero, scale: SCALE, toast: (text, ms) => d.game.toast(text, ms), game: d.game, prizes: () => !live.closed('prizes'), end: endGolf, sfx: (k) => d.sfx(k), reduced: d.reduced });
+      golf ??= m.createGolfGame({ scene: d.scene, camera, root, hero, scale: SCALE, toast: (text, ms) => d.game.toast(text, ms), game: d.game, prizes: () => !live.closed('prizes'), end: endGolf, sfx: (k) => d.sfx(k), reduced: d.reduced, low: d.low });
       keys.clear();
       near = null;
       prompt.hidden = true;
