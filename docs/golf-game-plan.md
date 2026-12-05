@@ -352,7 +352,13 @@ Game feel first. Each pass is checked in pictures (desktop 1280 wide, a phone up
 The phases, in that order, each for the owner's sign-off (rewards Dorras and XP only, every name made up, phones
 checked on their tier, the draw-call budget kept):
 
-1. **The looks**: the sharper turf, the water and the sand, the grass tufts, the scenery.
+1. **The looks**: the sharper turf, the water and the sand, the grass tufts, the scenery. Go (2026-12-05: "A");
+   built on the branch, for the owner's sign-off: the hole being played painted sharp (8 pixels a tile, phones 4: a
+   live texture, the baked textures' budget untouched) with the sand's soft lip and rake lines and the grass mottled;
+   ankle-high tufts in the long grass round the ball; the lakes' own still water (a sheen, ripples, glints, the shallows
+   and a lapping edge); the distance stakes (colour only) and a gallery round each green by day. Not yet: fuller
+   trees by the holes (the course's woods are the boot's baked data: more of them is the boot's budget, so it waits
+   for the owner's word). The pictures: `docs/golf-shots/polish/phase1-looks.jpg`.
 2. **The camera**: TV-style shots, the green reader, the fly-over.
 3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
