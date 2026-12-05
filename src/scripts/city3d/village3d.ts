@@ -21,7 +21,8 @@ import { boardFence, sideGate } from './gardenkit3d';
 import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from './terracedress';
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
-import { CHANCEL, CHURCH_BASE, YARD_EDGE, CHURCH_LOW, CHURCH_PATH, GRAVES, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER, YARD_WALL, YARD_WALL_H, YEWS } from './aldwyns';
+import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from './aldwyns';
+import { CHURCHYARD_SOLIDS, GRAVES, YARD_EDGE, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
 import { registerCouncil } from './council3d';
@@ -735,6 +736,8 @@ export const CHUNK = 10;
 export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
   if (scene) addSolids(YARD_SOLIDS);
+  // (St Aldwyn's churchyard: its wall, lychgate posts and graves, on the ground and lifted with it)
+  if (scene) addSolids(CHURCHYARD_SOLIDS);
   for (let i = 0; i < HOUSES.length; i += CHUNK) {
     const list = HOUSES.slice(i, i + CHUNK);
     site(`village houses ${i}`, rectOf(list.flatMap((h) => plotOf(h)), 1.5), (into) => {

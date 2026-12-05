@@ -16,7 +16,7 @@ import { dashes, pieces, ribbon, unit } from './roads3d';
 import { offsetLine } from './streetplan';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
 import { BRIDGES, BROOK, BROOK_HALF, BULB, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, lined, lineBreaks, type Pt } from './south';
-import { YARD_EDGE } from './aldwyns';
+import { YARD_EDGE } from './churchyard';
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { inside, lengthOf, sliceLine } from './streetfaces';

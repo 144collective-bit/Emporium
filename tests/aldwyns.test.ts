@@ -4,7 +4,8 @@
 // yews in the churchyard, off the path and clear of the church; nothing solid in the way in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, CHURCH_SOLIDS, CHURCHYARD_SOLIDS, DOOR_SPOT, GRAVES, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER, YARD_EDGE, YARD_WALL, YEWS } from '../src/scripts/city3d/aldwyns';
+import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, CHURCH_SOLIDS, DOOR_SPOT, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from '../src/scripts/city3d/aldwyns';
+import { CHURCHYARD_SOLIDS, GRAVES, YARD_EDGE, YARD_WALL, YEWS } from '../src/scripts/city3d/churchyard';
 import { FOOTPATHS, SOUTH_STREETS, type Pt } from '../src/scripts/city3d/south';
 import { ALLEYS, HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { GARDENS } from '../src/scripts/city3d/southgardens';
