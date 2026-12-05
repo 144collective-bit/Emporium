@@ -366,8 +366,9 @@ function drawRoom(b: Batch, low: boolean) {
   sheet(FIRE.hearth.x[1] - FIRE.hearth.x[0], FIRE.hearth.v[1] - FIRE.hearth.v[0], -Math.PI / 2, 0, (FIRE.hearth.x[0] + FIRE.hearth.x[1]) / 2, 0.016, (FIRE.hearth.v[0] + FIRE.hearth.v[1]) / 2, paint(C.stone));
   cube(br.x[1], br.x[1] + 0.08, FIRE.mantel - 0.04, FIRE.mantel, br.v[0] - 0.05, br.v[1] + 0.05, C.wood);
   // (the coals and the flames, small: the bloom passes only them)
-  cube(br.x[1] - 0.28, br.x[1] - 0.14, 0.02, 0.07, mv0 + 0.08, mv1 - 0.08, C.black);
-  for (const [dz, h] of [[-0.1, 0.13], [0, 0.18], [0.1, 0.12]]) add(new THREE.ConeGeometry(0.045, h, 5).translate(br.x[1] - 0.2, 0.07 + h / 2, (mv0 + mv1) / 2 + dz), FLAME);
+  // (in the firebox's mouth, before its black back: the grate's coals, the flames over them)
+  cube(br.x[1] - 0.11, br.x[1] - 0.01, 0.02, 0.07, mv0 + 0.08, mv1 - 0.08, C.black);
+  for (const [dz, h] of [[-0.1, 0.13], [0, 0.18], [0.1, 0.12]]) add(new THREE.ConeGeometry(0.04, h, 5).translate(br.x[1] - 0.06, 0.07 + h / 2, (mv0 + mv1) / 2 + dz), FLAME);
   b.detail(() => {
     // (the brass fender round the hearth, the fire irons, the picture over the mantel and two candlesticks)
     rod(new THREE.Vector3(FIRE.hearth.x[1], 0.04, FIRE.hearth.v[0]), new THREE.Vector3(FIRE.hearth.x[1], 0.04, FIRE.hearth.v[1]), 0.01, paint(C.brass));

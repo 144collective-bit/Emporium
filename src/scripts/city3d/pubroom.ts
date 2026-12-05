@@ -2,8 +2,8 @@
  * The Brook & Lantern's ground floor walked in (docs/pub-inside-plan.md, the owner's ask, 2026-12-05): its frame, its
  * room, where Degen sits (the bar's stools, the booths, the settle, the armchairs, the round tables' and the snug's
  * stools, the snug's bench), the seats the regulars are on, where he orders a round.
- * DOM-free, tested in tests/pubroom.test.ts. In the boot (walk.ts reads its seats, index.ts the bar's prompt), so
- * kept to the room, its seats and where they stand: the rest of the furniture and who's in are pubfurniture.ts, the
+ * DOM-free, tested in tests/pubroom.test.ts. In the boot (walk.ts reads its seats, index.ts its people and the bar's prompt), so
+ * kept to the room, its seats, where they stand and who's in: the rest of the furniture is pubfurniture.ts, the
  * drawing pubinside3d.ts, the furniture's solids pubdress.ts `PUB_ROOM_SOLIDS`, all in the village's chunk; the walls
  * are highroad.ts `pubWalls()`.
  *
@@ -104,8 +104,41 @@ export const PUB_SEATS: PubSeat[] = [
   ...SNUG_STOOLS.map(([x, v]): PubSeat => ({ x, v, a: -Math.PI / 2, h: STOOL.low + 0.02, stand: [x + 0.42, v] })),
 ];
 
-/** The seats the regulars are on (not his: pubfurniture.ts `PUB_PEOPLE` sits them; the tests hold the two the same) */
-export const TAKEN: ReadonlySet<number> = new Set([1, 3, 6, 7, 12]);
+/* ---------- Who's in (in the boot's crowd, sure of a place: the chunks' spare slots are full) ---------- */
+
+/** A regular (or the barman): where, facing, what they're doing (crowdclips.ts `IdleAct`), sat `seat` over the floor
+ * (on the seat `on`: PUB_SEATS' index, not Degen's while they're on it) */
+export interface PubPerson {
+  x: number;
+  v: number;
+  a: number;
+  act: 'serve' | 'eat' | 'sit' | 'look' | 'chat';
+  seat?: number;
+  on?: number;
+}
+const sat = (i: number, act: 'eat' | 'sit', top: number): PubPerson => ({ x: PUB_SEATS[i].x, v: PUB_SEATS[i].v, a: PUB_SEATS[i].a, act, seat: top, on: i });
+/** The barman behind the bar by where you order, two at the bar, two in a booth, one by the fire, one at the oche (by
+ * the dartboard: pubfurniture.ts `DARTS`), one watching the pool table (`POOL`; phones: every other one, the barman
+ * first) */
+export const PUB_PEOPLE: PubPerson[] = [
+  { x: 1.55, v: -7.8, a: 0, act: 'serve' },
+  sat(1, 'eat', STOOL.h),
+  { x: 4.06, v: -2.75, a: Math.PI / 2, act: 'look' },
+  sat(3, 'eat', STOOL.h),
+  sat(6, 'sit', SEAT_H.bench),
+  sat(7, 'eat', SEAT_H.bench),
+  sat(12, 'sit', SEAT_H.bench),
+  { x: 2.1, v: -4.45, a: 0, act: 'chat' },
+];
+/** The seats someone's on (not his) */
+export const TAKEN: ReadonlySet<number> = new Set(PUB_PEOPLE.flatMap((p) => (p.on === undefined ? [] : [p.on])));
+
+/** The people in the world (x, z, facing, their height: the floor, or a sitter's seat) */
+export const pubPeople = () =>
+  PUB_PEOPLE.map((p) => {
+    const [x, z] = pubWorld(p.x, p.v);
+    return { x, z, ry: pubYaw(p.a), y: PUB_FLOOR + (p.seat ?? 0), act: p.act };
+  });
 
 /**
  * The free seat nearest where he'd stand up onto, within `reach`, for someone at x, z in the room (walk.ts): in the

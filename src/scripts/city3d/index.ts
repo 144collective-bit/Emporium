@@ -31,7 +31,7 @@ import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
-import { PUB_PLACES } from './pubroom';
+import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
@@ -502,6 +502,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The south's people about (southpeople.ts, docs/south-plan.md Phase 6c): on the High Road, the podium deck, the
   // Circus's plaza, in the churchyard and at the rec (phones: half of them, the trim)
   SOUTH_PEOPLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act }));
+  // ...and in the Brook & Lantern (pubroom.ts, docs/pub-inside-plan.md): the barman, regulars at the bar, in a booth,
+  // by the fire, at the oche and the pool table (phones: every other one, the barman first)
+  pubPeople().forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
   // ...up its exits' ramps, and the lights under its deck where a street passes under (viadress.ts, Phase 4)

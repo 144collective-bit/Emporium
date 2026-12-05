@@ -1,11 +1,10 @@
 /*
  * The Brook & Lantern's furniture and who's in (docs/pub-inside-plan.md, the owner's ask, 2026-12-05): the bar, the
  * booths' tables and benches, the round tables, the pool table, the dartboard, the fire, the settle, the armchairs, the
- * jukebox, the snug; the barman and the regulars. DOM-free, tested in tests/pubroom.test.ts. In the village's chunk
- * (pubdress.ts's solids, pubinside3d.ts's drawing, which puts the people in the crowd's spare slots): the boot's part,
- * the room, its seats and where they stand, is pubroom.ts. Positions are in the pub's frame, as pubroom.ts's.
+ * jukebox, the snug. DOM-free, tested in tests/pubroom.test.ts. In the village's chunk (pubdress.ts's solids,
+ * pubinside3d.ts's drawing): the boot's part, the room, its seats, where they stand and who's in, is pubroom.ts. Positions are in the pub's frame, as pubroom.ts's.
  */
-import { ARMCHAIRS, BAR_STOOLS, BOOTHS, PUB_FLOOR, PUB_SEATS, ROOM, ROUND_STOOL, SEAT_H, SNUG_STOOLS, STOOL, pubWorld, pubYaw } from './pubroom';
+import { ARMCHAIRS, BAR_STOOLS, BOOTHS, ROOM, ROUND_STOOL, SEAT_H, SNUG_STOOLS, STOOL } from './pubroom';
 
 export { ARMCHAIRS, BAR_STOOLS, BOOTHS, STOOL };
 export { BAR_STOOL_V, ROOM, ROUND_TABLES } from './pubroom';
@@ -46,37 +45,3 @@ export const SNUG = {
   table: { at: [-3.85, -7.7] as Pt, along: 0.5, across: 0.6, h: 0.47 },
   stools: SNUG_STOOLS,
 };
-
-/* ---------- Who's in ---------- */
-
-/** A regular (or the barman): where, facing, what they're doing (crowdclips.ts `IdleAct`), sat `seat` over the floor
- * (on the seat `on`: PUB_SEATS' index, not Degen's while they're on it) */
-export interface PubPerson {
-  x: number;
-  v: number;
-  a: number;
-  act: 'serve' | 'eat' | 'sit' | 'look' | 'chat';
-  seat?: number;
-  on?: number;
-}
-const sat = (i: number, act: 'eat' | 'sit', top: number): PubPerson => ({ x: PUB_SEATS[i].x, v: PUB_SEATS[i].v, a: PUB_SEATS[i].a, act, seat: top, on: i });
-/** The barman behind the bar by where you order, two at the bar, two in a booth, one by the fire, one at the oche, one
- * watching the pool table (phones: every other one, the barman first) */
-export const PUB_PEOPLE: PubPerson[] = [
-  { x: 1.55, v: -7.8, a: 0, act: 'serve' },
-  sat(1, 'eat', STOOL.h),
-  { x: DARTS.oche + 0.12, v: DARTS.v, a: Math.PI / 2, act: 'look' },
-  sat(3, 'eat', STOOL.h),
-  sat(6, 'sit', BOOTH.bench.seat),
-  sat(7, 'eat', BOOTH.bench.seat),
-  sat(12, 'sit', SETTLE.seat),
-  { x: POOL.at[0] + 0.2, v: POOL.at[1] - POOL.across / 2 - 0.45, a: 0, act: 'chat' },
-];
-
-/** The people in the world (x, z, facing, their height: the floor, or a sitter's seat: life.ts `Idle`) */
-export const pubPeople = () =>
-  PUB_PEOPLE.map((p) => {
-    const [x, z] = pubWorld(p.x, p.v);
-    return { x, z, ry: pubYaw(p.a), y: PUB_FLOOR + (p.seat ?? 0), act: p.act };
-  });
-

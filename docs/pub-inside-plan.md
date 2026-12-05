@@ -14,8 +14,8 @@ the bar's and drinkers' silhouettes (`pubInside()`), and its three doors were sh
 | How | Ready, all phases: plan, before shots, build every phase in one go, test, after shots, a PR to merge |
 
 Its layout is in two new DOM-free files on `DOM_FREE`, tested in `tests/pubroom.test.ts`. `pubroom.ts` is in the
-boot, so it's kept to the room, its seats and the bar's prompt. `pubfurniture.ts` holds the rest of the furniture and
-who's in, in the village's chunk. The room is drawn by `pubinside3d.ts` (new, in the village's chunk). The furniture's solids are
+boot, so it's kept to the room, its seats, who's in and the bar's prompt. `pubfurniture.ts` holds the rest of the
+furniture, in the village's chunk. The room is drawn by `pubinside3d.ts` (new, in the village's chunk). The furniture's solids are
 `PUB_ROOM_SOLIDS` in `pubdress.ts`, and the walls are `pubWalls()` in `highroad.ts`. Positions are in the pub's frame,
 as in `pubdress.ts`.
 
@@ -61,8 +61,8 @@ etched half is seen from both sides.
 
 ## Phase 3: who's in, sitting, a round
 
-- **Who's in** (`PUB_PEOPLE`, put in the crowd's spare slots by the village's chunk, as Crestmont's are; on phones,
-  every other one):
+- **Who's in** (`PUB_PEOPLE`, pushed into the boot's crowd as the south's people are, since the chunks' spare slots
+  are already full; on phones, every other one):
   - the barman behind the bar by where you order
   - two regulars on bar stools and two in a booth
   - one on the settle by the fire

@@ -5,8 +5,8 @@
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_PLACES, PUB_SEATS, ROOM, SEAT_H, STOOL, TAKEN, inPub, pubLocal, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
-import { ARMCHAIR, BOOTH, PUB_PEOPLE, SETTLE, SNUG, pubPeople } from '../src/scripts/city3d/pubfurniture';
+import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_PEOPLE, PUB_PLACES, PUB_SEATS, ROOM, SEAT_H, STOOL, TAKEN, inPub, pubLocal, pubPeople, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
+import { ARMCHAIR, BOOTH, DARTS, POOL, SETTLE, SNUG } from '../src/scripts/city3d/pubfurniture';
 import { ROUND, orderRound } from '../src/scripts/city3d/pubround';
 import { PUB, PUB_ROOM_SOLIDS, PUB_SOLIDS } from '../src/scripts/city3d/pubdress';
 import { PUB_CAMERA, PUB_DOORS, PUB_SHELL, SHOP_SOLIDS, topOf } from '../src/scripts/city3d/highroad';
@@ -118,9 +118,10 @@ test('the furniture and the people are in the room; the standing ones clear; the
     if (p.on === undefined) assert.ok(clear(p.x, p.v), `${p.act} at ${p.x}, ${p.v}`);
     else assert.ok(TAKEN.has(p.on));
   }
-  // (the boot's taken seats are the ones the regulars are on, and sat at that seat's height)
-  assert.deepEqual([...TAKEN].sort((a, b) => a - b), PUB_PEOPLE.flatMap((p) => (p.on === undefined ? [] : [p.on])).sort((a, b) => a - b));
+  // (sat at their seat's height; the one at the oche by the board, the other by the pool table, as the furniture stands)
   for (const p of PUB_PEOPLE) if (p.on !== undefined) assert.ok(Math.abs(PUB_SEATS[p.on].h - (p.seat ?? 0)) < 0.05, `on ${p.on}`);
+  assert.ok(PUB_PEOPLE.some((p) => p.act === 'look' && Math.abs(p.x - (DARTS.oche + 0.12)) < 1e-9 && p.v === DARTS.v));
+  assert.ok(PUB_PEOPLE.some((p) => p.act === 'chat' && Math.abs(p.x - POOL.at[0]) < 0.3 && Math.abs(p.v - (POOL.at[1] - POOL.across / 2 - 0.45)) < 1e-9));
   // (the seats' heights are the furniture's)
   assert.deepEqual([BOOTH.bench.seat, SETTLE.seat, SNUG.bench.seat, ARMCHAIR.seat], [SEAT_H.bench, SEAT_H.bench, SEAT_H.bench, SEAT_H.arm]);
   assert.ok(STOOL.h > STOOL.low);
