@@ -82,9 +82,11 @@ keep it up to date when what it describes changes.
   raked wraparound windscreen; a door each car on the platform's (north)
   side, its two leaves sliding apart at each stop (`monoDoorsAt()`,
   `MONO_DOORS`, in monorail.ts; a ride's held train once it's stopped);
-  white lamps ahead and red behind by `dir`; inside, near only
-  (`CABIN_NEAR`, from `LOD_EYE`) and never on the low tier, benches, poles,
-  handrails, a lit ceiling and simple riders (the river bus's kind of
+  white lamps ahead and red behind by `dir`; its floor and benches at every
+  distance and on every tier (in the shell's paint, no draw of their own:
+  an open door never shows an empty car); inside, near only (`CABIN_NEAR`,
+  from `LOD_EYE`) and never on the low tier, poles, handrails, a lit
+  ceiling and simple riders (the river bus's kind of
   figure, `RIDERS`), lit panes standing in further off. No rider sits by
   the middle car's south windows, where a ride's window seat looks out. Phase 5 (life and sound) is built: two new
   traffic-only models, the Velvet Stretch limo and the Party Liner open-top

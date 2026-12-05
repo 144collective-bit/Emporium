@@ -7,8 +7,8 @@
  * cars straddling the beam, each a shell (its underframe and skirts, walls, a rounded roof with its kit in a pod) with
  * real panes in its window band, gangway bellows between them, a lofted nose at each end with a raked wraparound
  * windscreen; sliding doors on the platform's side (open at each stop, `monoDoorsAt()`), white lamps ahead and red
- * behind whichever way it's going; inside (near only, never on phones: lit panes stand in further off) benches, poles,
- * handrails, a lit ceiling and its riders. Placed every frame from `MONO_VIEW` (a ride's hold, or the timetable
+ * behind whichever way it's going; its floor and benches at every distance; inside near only (never on phones: lit panes
+ * stand in further off) poles, handrails, a lit ceiling and its riders. Placed every frame from `MONO_VIEW` (a ride's hold, or the timetable
  * `monoAt()`); still at a station, its doors open, under reduced motion.
  */
 import * as THREE from 'three';
@@ -317,6 +317,14 @@ function car(b: Batch, far: Batch, x0: number, x1: number, nose: number) {
   band(b, far, -1, d1, x1, 1, 0.06, 0.14);
   bulkhead(b, x0 + 0.004, 0.05);
   bulkhead(b, x1 - 0.054, 0.05);
+  // Its floor and benches, at every distance and on phones too (in the shell's paint: no draw of their own), so an open
+  // door never shows an empty car
+  const iz = HALF - WALL - 0.006;
+  box(b, x0 + 0.06, 0.006, -iz, x1 - 0.06, 0.02, iz, FLOORING);
+  bench(b, 1, x0 + 0.1, xm - 0.06);
+  bench(b, 1, xm + 0.06, x1 - 0.1);
+  bench(b, -1, x0 + 0.1, d0 - 0.06);
+  bench(b, -1, d1 + 0.06, x1 - 0.1);
   // The amber stripe, panel seams near the ends, a gutter under the roof's curve (all a little proud)
   const proud = (s: number, a: number, c: number, y0: number, y1: number, m: THREE.Material, out = 0.012) =>
     box(b, a, y0, s > 0 ? HALF + 0.006 : -HALF - 0.006 - out, c, y1, s > 0 ? HALF + 0.006 + out : -HALF - 0.006, m);
@@ -384,18 +392,13 @@ function bench(b: Batch, s: number, a: number, c: number) {
 }
 
 /**
- * Inside a car (near only): the floor, benches along both walls (the north one either side of the door), poles by the
- * door and down the middle, handrails along the ceiling, the ceiling's lit panel and its strip of light; its riders
+ * Inside a car (near only; its floor and benches are the shell's, `car()`): poles by the door and down the middle,
+ * handrails along the ceiling, the ceiling's lit panel and its strip of light; its riders
  */
 function cabin(b: Batch, x0: number, x1: number, riders: Rider[], k: number) {
   const xm = (x0 + x1) / 2;
   const [d0, d1] = [xm - DOOR_W / 2, xm + DOOR_W / 2];
   const iz = HALF - WALL - 0.006;
-  box(b, x0 + 0.06, 0.006, -iz, x1 - 0.06, 0.02, iz, FLOORING);
-  bench(b, 1, x0 + 0.1, xm - 0.06);
-  bench(b, 1, xm + 0.06, x1 - 0.1);
-  bench(b, -1, x0 + 0.1, d0 - 0.06);
-  bench(b, -1, d1 + 0.06, x1 - 0.1);
   for (const [x, z] of [
     [d0 + 0.04, -iz + 0.14],
     [d1 - 0.04, -iz + 0.14],
