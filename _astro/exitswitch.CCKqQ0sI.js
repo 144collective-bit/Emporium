@@ -1,0 +1,1 @@
+var e={on:!1},t=e=>new URLSearchParams(e).get(`exits`)===`new`,n={north:[-117,-185,177,-155],east:[260,-118,290,249],south:[-117,305,177,335],west:[-230,-118,-200,249]};export{n,t as r,e as t};

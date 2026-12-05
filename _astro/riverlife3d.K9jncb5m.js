@@ -1,0 +1,1 @@
+import{n as e,r as t,t as n}from"./riverlife3d.DMUF50mm.js";export{n as SELF,e as hireBoat,t as register};
