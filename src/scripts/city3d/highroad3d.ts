@@ -16,8 +16,9 @@ import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
 import { fruitTree } from './gardenkit3d';
 import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
-import { BACK_IN, HEIGHT, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
-import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, GATES, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_SOLIDS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RINGS, along, bulbs, pubAt, yardWalls } from './pubdress';
+import { BACK_IN, HEIGHT, PUB_SHELL, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
+import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, GATES, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_ROOM_SOLIDS, PUB_SOLIDS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RINGS, along, bulbs, pubAt, yardWalls } from './pubdress';
+import { registerPubInside } from './pubinside3d';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
 type Pt = [number, number];
@@ -220,8 +221,20 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
           k.box(-w, w, floor - 0.3, top, -SF.recess, 0, parade ? CONCRETE : brick);
           shopfront(b, k, s, dress, low, parade ? CONCRETE : brick, plinth);
         } else if (s.kind === 'pub') {
-          // (docs/pub-plan.md: its ground floor set back behind its painted front, its windows and door in it)
-          k.box(-w, w, -plinth, top, -s.d, -PUB_FRONT.recess, brick);
+          // (docs/pub-plan.md: its ground floor set back behind its painted front, its windows and door in it; hollow
+          // since docs/pub-inside-plan.md: its room walked in, under the floor over it, its walls round it with its side
+          // and back doors open, the room itself pubinside3d.ts)
+          const [R, t, ceil] = [PUB_FRONT.recess, PUB_SHELL.wall, PUB_SHELL.ceil];
+          const [sd, bd] = [SIDE_DOOR, BACK_DOOR];
+          k.box(-w, w, -plinth, 0, -s.d, -R, brick);
+          k.box(-w, w, ceil, top, -s.d, -R, brick);
+          k.box(-w, -w + t, 0, ceil, -s.d, -R, brick);
+          k.box(w - t, w, 0, ceil, -s.d, sd.v - sd.half, brick);
+          k.box(w - t, w, 0, ceil, sd.v + sd.half, -R, brick);
+          k.box(w - t, w, DOOR_TOP, ceil, sd.v - sd.half, sd.v + sd.half, brick);
+          k.box(-w + t, bd.x - bd.half, 0, ceil, -s.d, -s.d + t, brick);
+          k.box(bd.x + bd.half, w - t, 0, ceil, -s.d, -s.d + t, brick);
+          k.box(bd.x - bd.half, bd.x + bd.half, DOOR_TOP, ceil, -s.d, -s.d + t, brick);
           k.box(-w, w, floor - 0.3, top, -PUB_FRONT.recess, 0, brick);
           k.box(-w, w, -plinth, 0, -PUB_FRONT.recess, 0, brick);
           pubFront(b, k, s, low);
@@ -370,9 +383,12 @@ export function registerHighRoad(low: boolean, scene: THREE.Scene | null = null)
     drawYard(b, low);
     b.build(into, { cast: true, receive: true });
   });
+  // (the Brook & Lantern's room, docs/pub-inside-plan.md: a site of its own, no shadows, lit from inside)
+  registerPubInside(low);
   if (scene) {
     addSolids(STREET_SOLIDS);
     addSolids(PUB_SOLIDS);
+    addSolids(PUB_ROOM_SOLIDS);
     const m = shutters();
     if (m) scene.add(m);
   }
@@ -944,12 +960,10 @@ const shopPoint = (s: Shop, x: number, v: number): Pt => [s.at[0] + s.face[1] * 
 
 /* ---------- The Brook & Lantern dressed (docs/pub-plan.md, the owner's ask, 2026-12-05; the data is pubdress.ts) ---------- */
 
-const PUB_ROOM = neon('#ffc98a', 0.3, 1.1);
 const ETCHED = neon('#efe4c8', 0.62, 0.8);
 const FANLIGHT = neon('#ffd99a', 0.3, 1.3);
 const PUB_DOOR = toon('#1c2f25');
 const LEAD = toon('#2a2622');
-const SIL = toon('#20181f');
 const BULB = neon('#ffd98a', 0.35, 1.9);
 const BEER = toon('#d99a2b');
 
@@ -976,9 +990,11 @@ function pubFront(b: Batch, k: Kit, s: Shop, low: boolean) {
   // The windows
   F.windows.forEach((m, i) => {
     const [a, c] = [m - F.winW / 2, m + F.winW / 2];
-    k.pane(a, c, y0, y1, -R + 0.006, PUB_ROOM);
+    // (its upper panes open on to the room inside, docs/pub-inside-plan.md: the leads over them; the etched half's
+    // glass seen from both sides)
     k.box(a - 0.05, c + 0.05, y0 - 0.04, y0, -R, 0.09, STONE);
     k.pane(a, c, y0, F.etch, -0.06, ETCHED);
+    k.put(new THREE.PlaneGeometry(c - a, F.etch - y0).rotateY(Math.PI).translate(m, (y0 + F.etch) / 2, -0.066), ETCHED);
     k.box(a, c, F.etch - 0.02, F.etch + 0.02, -0.09, -0.04, paint);
     k.box(m - 0.025, m + 0.025, y0, y1, -0.09, -0.04, paint);
     if (low) return;
@@ -990,52 +1006,42 @@ function pubFront(b: Batch, k: Kit, s: Shop, low: boolean) {
         k.box(p, q, y0 + 0.05, y0 + 0.058, -0.059, -0.054, LEAD);
         k.box(p, q, F.etch - 0.06, F.etch - 0.052, -0.059, -0.054, LEAD);
       }
-      pubInside(k, F.inside[i], a, c, R, i);
     });
   });
-  // The door: its leaf set back, its glass over its rail, the fanlight over it, its frame, the step
+  // The door: open (docs/pub-inside-plan.md), its leaf swung in against the room's side of its west jamb; the
+  // fanlight over it, its frame, the step
   const zi = -F.doorIn;
-  k.box(d - h + 0.05, d + h - 0.05, 0.04, F.doorH, zi - 0.03, zi, PUB_DOOR);
-  k.pane(d - 0.2, d + 0.2, 0.56, 0.9, zi + 0.006, PUB_ROOM);
+  openLeaf(k, d - h + 0.05, zi - 0.03, 2 * h - 0.1, 'v', -1);
   k.pane(d - h + 0.05, d + h - 0.05, F.doorH + 0.02, F.fanTop - 0.005, zi + 0.012, FANLIGHT);
   k.box(d - h + 0.05, d + h - 0.05, F.doorH, F.doorH + 0.02, zi - 0.03, zi + 0.025, paint);
   for (const e of [d - h, d + h - 0.05]) k.box(e, e + 0.05, 0, F.fanTop, zi - 0.03, zi + 0.025, paint);
   k.box(d - h - 0.04, d + h + 0.04, 0, 0.04, zi - 0.03, 0.07, STONE);
   if (low) return;
   b.detail(() => {
-    k.box(d + 0.2, d + 0.23, 0.48, 0.56, zi, zi + 0.03, BRASS_HR);
-    k.box(d - h + 0.07, d + h - 0.07, 0.04, 0.12, zi, zi + 0.008, BRASS_HR);
-    for (const [p, q] of [[d - 0.24, d - 0.03], [d + 0.03, d + 0.24]]) k.box(p, q, 0.16, 0.48, zi, zi + 0.012, PAINT_PANEL);
     for (const t of [-0.6, 0, 0.6]) k.box(d + Math.sin(t) * 0.12 - 0.005, d + Math.sin(t) * 0.12 + 0.005, F.doorH + 0.02, F.fanTop - 0.01, zi + 0.014, zi + 0.02, LEAD);
   });
 }
 const PAINT_PANEL = toon('#26402f');
 
-/** What's seen through a window's upper panes: the bar (its back shelf of bottles, the counter, its taps; the barman in
- * one) or drinkers (heads and shoulders, a pint by one) dark against the lit room */
-function pubInside(k: Kit, what: 'bar' | 'drinkers', a: number, c: number, R: number, i: number) {
-  const back = -R + 0.006;
-  if (what === 'bar') {
-    for (const y of [0.8, 0.93]) {
-      k.box(a + 0.04, c - 0.04, y - 0.012, y, back, back + 0.06, DARK_WOOD);
-      let n = 0;
-      for (let x = a + 0.08; x < c - 0.08; x += 0.075, n++) k.box(x - 0.017, x + 0.017, y, y + 0.08 + (n % 3) * 0.012, back + 0.015, back + 0.045, BOTTLES[(n + i) % BOTTLES.length]);
-    }
-    k.box(a, c, 0.6, 0.635, back + 0.1, back + 0.2, DARK_WOOD);
-    for (let t = 0; t < 3; t++) k.put(new THREE.CylinderGeometry(0.012, 0.014, 0.1, 6).translate(a + 0.3 + t * 0.12, 0.685, back + 0.16), BRASS_HR);
-    if (i === 1) {
-      const x = c - 0.3;
-      k.box(x - 0.1, x + 0.1, 0.56, 0.7, back + 0.05, back + 0.09, SIL);
-      k.put(new THREE.IcosahedronGeometry(0.055, 1).translate(x, 0.76, back + 0.07), SIL);
-    }
-    return;
+/** A door's leaf open, swung in: its hinge at (x, z) in the frame, `w` wide, lying along z (into the room: `dir` -1)
+ * or along x (`dir` the way it lies), its panels, glass over its rail and brass handle on both faces */
+function openLeaf(k: Kit, x: number, z: number, w: number, run: 'v' | 'x', dir: 1 | -1) {
+  const T = 0.035;
+  const [x0, x1, z0, z1] = run === 'v' ? [x, x + T, Math.min(z, z + dir * w), Math.max(z, z + dir * w)] : [Math.min(x, x + dir * w), Math.max(x, x + dir * w), z, z + T];
+  k.box(x0, x1, 0.04, DOOR_TOP - 0.01, z0, z1, PUB_DOOR);
+  // (the glass over its rail and two panels under it, on both faces)
+  const [m0, m1] = run === 'v' ? [z0, z1] : [x0, x1];
+  const along = (p: number) => m0 + (m1 - m0) * p;
+  for (const e of [-0.004, T + 0.004]) {
+    const at = (a0: number, a1: number, y0: number, y1: number, mat: THREE.Material) =>
+      run === 'v' ? k.box(x + e - 0.002, x + e + 0.002, y0, y1, along(a0), along(a1), mat) : k.box(along(a0), along(a1), y0, y1, z + e - 0.002, z + e + 0.002, mat);
+    at(0.18, 0.82, 0.56, 0.9, FANLIGHT);
+    at(0.12, 0.46, 0.16, 0.48, PAINT_PANEL);
+    at(0.54, 0.88, 0.16, 0.48, PAINT_PANEL);
   }
-  for (const [x, z] of [[a + 0.32, -0.16], [c - 0.38, -0.2]]) {
-    k.box(x - 0.1, x + 0.1, 0.55, 0.7, z - 0.03, z + 0.03, SIL);
-    k.put(new THREE.IcosahedronGeometry(0.055, 1).translate(x, 0.77, z), SIL);
-  }
-  k.put(new THREE.CylinderGeometry(0.022, 0.018, 0.07, 8).translate(a + 0.55, 0.655, -0.12), BEER);
 }
+/** The doors' openings' head (a leaf's top), over the floor */
+const DOOR_TOP = 0.98;
 
 /** A pane on a side wall (facing +x, or -x at the far side), its middle at v */
 const sidePane = (k: Kit, x: number, y0: number, y1: number, v: number, wv: number, m: THREE.Material, out = 1) =>
@@ -1066,7 +1072,8 @@ function pubSide(b: Batch, k: Kit, s: Shop, low: boolean, top: number, brick: TH
   }
   // The side door on the passage, its frame, fanlight, step and the lamp over it
   const sd = SIDE_DOOR;
-  k.box(w, w + 0.035, 0.04, 0.98, sd.v - sd.half, sd.v + sd.half, PUB_DOOR);
+  // (open, docs/pub-inside-plan.md: swung in against the room's side of the wall, toward the front)
+  openLeaf(k, w - PUB_SHELL.wall - 0.035, sd.v + sd.half - 0.02, 2 * sd.half - 0.04, 'x', -1);
   k.box(w, w + 0.05, 0.98, 1.08, sd.v - sd.half - 0.05, sd.v + sd.half + 0.05, paint);
   for (const e of [sd.v - sd.half - 0.05, sd.v + sd.half]) k.box(w, w + 0.05, 0, 0.98, e, e + 0.05, paint);
   sidePane(k, w + 0.056, 1.0, 1.06, sd.v, sd.half * 2, FANLIGHT);
@@ -1075,7 +1082,7 @@ function pubSide(b: Batch, k: Kit, s: Shop, low: boolean, top: number, brick: TH
   k.box(w + 0.06, w + 0.14, 1.12, 1.26, sd.v - 0.05, sd.v + 0.05, LANTERN);
   // (its windows down that side, lit or not)
   for (const v of SIDE_WINDOWS.ground) {
-    sidePane(k, w + 0.012, 0.4, 1.0, v, 0.7, pick(s, v) < 0.6 ? GLASS_LIT : GLASS_DARK);
+    sidePane(k, w + 0.012, 0.4, 1.0, v, 0.7, GLASS_LIT);
     k.box(w, w + 0.07, 0.36, 0.4, v - 0.4, v + 0.4, STONE);
   }
   for (const v of SIDE_WINDOWS.upper) {
@@ -1084,14 +1091,14 @@ function pubSide(b: Batch, k: Kit, s: Shop, low: boolean, top: number, brick: TH
   }
   // The back door on the terrace, a lantern either side; the back windows; a down pipe at the corner
   const bd = BACK_DOOR;
-  k.box(bd.x - bd.half, bd.x + bd.half, 0.04, 0.98, -d - 0.035, -d, PUB_DOOR);
-  backPane(k, bd.x, 0.56, 0.9, -d - 0.041, 0.36, PUB_ROOM);
+  // (open: swung in along the room's side of its west jamb)
+  openLeaf(k, bd.x - bd.half + 0.02, -d + PUB_SHELL.wall, 2 * bd.half - 0.04, 'v', 1);
   k.box(bd.x - bd.half - 0.05, bd.x + bd.half + 0.05, 0.98, 1.06, -d - 0.05, -d, paint);
   for (const e of [bd.x - bd.half - 0.05, bd.x + bd.half]) k.box(e, e + 0.05, 0, 0.98, -d - 0.05, -d, paint);
   k.box(bd.x - bd.half - 0.05, bd.x + bd.half + 0.05, 0, 0.04, -d - 0.2, -d, STONE);
   for (const sx of [-1, 1]) k.box(bd.x + sx * 0.55 - 0.05, bd.x + sx * 0.55 + 0.05, 1.1, 1.24, -d - 0.12, -d - 0.02, LANTERN);
   for (const x of BACK_WINDOWS) {
-    backPane(k, x, 0.4, 1.0, -d - 0.012, 0.7, pick(s, x * 5) < 0.65 ? GLASS_LIT : GLASS_DARK);
+    backPane(k, x, 0.4, 1.0, -d - 0.012, 0.7, GLASS_LIT);
     k.box(x - 0.4, x + 0.4, 0.36, 0.4, -d - 0.07, -d, STONE);
     backPane(k, x, floor + 0.25, floor + 0.87, -d - 0.012, 0.7, pick(s, x * 7) < 0.45 ? GLASS_LIT : GLASS_DARK);
     k.box(x - 0.4, x + 0.4, floor + 0.21, floor + 0.25, -d - 0.07, -d, STONE);

@@ -106,7 +106,9 @@ test('walled all round but for its gates; every table, the side door and the bac
   const garden = walk([YARD.backGate, YARD.back + 0.3]);
   for (const [x, v] of [...side.out, ...garden.out]) {
     const gate = GATES.some((g) => (g.run === 'x' ? Math.abs(x - g.x) < YARD.gate && Math.abs(v - g.v) < 0.5 : Math.abs(v - g.v) < YARD.gate && Math.abs(x - g.x) < 0.5));
-    assert.ok(gate, `out of the yard at ${x.toFixed(2)}, ${v.toFixed(2)}, not by a gate`);
+    // (or into the pub by its side or back door, open since docs/pub-inside-plan.md: tests/pubroom.test.ts walks the room)
+    const door = (Math.abs(v - SIDE_DOOR.v) < SIDE_DOOR.half && Math.abs(x - W) < 0.5) || (Math.abs(x - BACK_DOOR.x) < BACK_DOOR.half && Math.abs(v + D) < 0.5);
+    assert.ok(gate || door, `out of the yard at ${x.toFixed(2)}, ${v.toFixed(2)}, not by a gate`);
   }
   const reached = (x: number, v: number) => side.reached(x, v) || garden.reached(x, v);
   // (the garden walked from Yew Walk's gate out to the alley's)
@@ -143,7 +145,6 @@ test("the front's windows and door inside its walls, apart; its door's prompt an
   const spans = [...F.windows.map((x) => [x - F.winW / 2, x + F.winW / 2]), [F.door - F.doorHalf, F.door + F.doorHalf]].sort((a, b) => a[0] - b[0]);
   assert.ok(spans[0][0] > -W + 0.2 && spans[spans.length - 1][1] < W - 0.2, 'an opening past its pilasters');
   for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] - spans[i - 1][1] > 0.3, 'two openings too close');
-  assert.equal(F.inside.length, F.windows.length);
   assert.ok(F.fanTop < 1.1, 'the fanlight into the fascia');
   // (the door's prompt and the place's spawn open; the bench out on the sidewalk)
   const prompts: Pt[] = [doorOf(PUB), [ENDS_SPAWNS.brook.x, ENDS_SPAWNS.brook.z]];

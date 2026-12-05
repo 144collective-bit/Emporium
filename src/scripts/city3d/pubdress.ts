@@ -10,9 +10,10 @@
  * v out of its front, the garden behind it negative); `at(PUB, x, v)` is the point in the world. The pub is 10.5 along
  * (its walls at x ±5.25) and 9 deep (its back wall at v -9); a Degen is about 0.86 tall.
  */
-import { SHOPS, type Shop } from './highroad';
+import { PUB_DOORS, PUB_SHELL, SHOPS, type Shop } from './highroad';
 import { GROUND, at, boxOf, chain } from './highroaddress';
 import type { Box } from './solids';
+import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, FIRE, JUKEBOX, POOL, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubfurniture';
 
 type Pt = [number, number];
 
@@ -25,17 +26,15 @@ const D = PUB.d;
 
 export const PUB_FRONT = {
   /** How far its windows and door are set back behind its painted front */
-  recess: 0.3,
+  recess: PUB_SHELL.recess,
   /** Its windows' middles along its front, their width, their sill and head, the etched lower half's top */
   windows: [-3.9, -1.85, 1.85, 3.9],
   winW: 1.2,
   winY: [0.36, 1.02] as [number, number],
   etch: 0.62,
-  /** What's seen through each window's upper panes (docs/pub-plan.md Phase 4): drinkers at the ends, the bar between */
-  inside: ['drinkers', 'bar', 'bar', 'drinkers'] as const,
   /** Its door's middle, the opening's half width, the leaf's height, the fanlight's top, how far the leaf is in */
-  door: 0,
-  doorHalf: 0.36,
+  door: PUB_DOORS.front.x,
+  doorHalf: PUB_DOORS.front.half,
   doorH: 0.98,
   fanTop: 1.08,
   doorIn: 0.22,
@@ -44,8 +43,8 @@ export const PUB_FRONT = {
 /* ---------- Its side and back ---------- */
 
 /** The side door on the passage (its middle along the side wall: v), the back door on the terrace (x) */
-export const SIDE_DOOR = { v: -4.5, half: 0.28 };
-export const BACK_DOOR = { x: -0.35, half: 0.3 };
+export const SIDE_DOOR = PUB_DOORS.side;
+export const BACK_DOOR = PUB_DOORS.back;
 /** The windows down its Bell Street side (v), on the ground floor and the floor over; along its back (x) */
 export const SIDE_WINDOWS = { ground: [-2.0, -6.9], upper: [-2.0, -4.5, -6.9] };
 export const BACK_WINDOWS = [-3.6, -1.8, 1.8, 3.6];
@@ -225,6 +224,38 @@ export const PUB_SOLIDS: Box[] = [
   ...BARRELS.flatMap(([x, v]) => boxOf(PUB, x, v, BARREL.r * 2, BARREL.r * 2, BARREL.h)),
   ...PLANTERS.flatMap(([x, v]) => boxOf(PUB, x, v, 0.6, 0.32, 0.32)),
   ...boxOf(PUB, BIN[0], BIN[1], 0.26, 0.26, 0.45),
+];
+
+/** The room's furniture as solids (docs/pub-inside-plan.md; pubroom.ts and pubfurniture.ts lay it out): the bar, its return and back bar,
+ * the booths' tables and benches, the stools, the round tables, the pool table, the chimney breast, the settle, the
+ * armchairs, the jukebox, the snug's partitions (the arch through), bench, table and stools */
+const rect = (x: readonly number[], v: readonly number[], h: number) => boxOf(PUB, (x[0] + x[1]) / 2, (v[0] + v[1]) / 2, x[1] - x[0], v[1] - v[0], h);
+const stool = ([x, v]: [number, number], h: number) => boxOf(PUB, x, v, STOOL.r * 2, STOOL.r * 2, h);
+export const PUB_ROOM_SOLIDS: Box[] = [
+  ...rect(BAR.counter.x, BAR.counter.v, BAR.counter.h),
+  ...rect(BAR.ret.x, BAR.ret.v, BAR.ret.h),
+  ...rect(BAR.back.x, BAR.back.v, BAR.back.h),
+  ...BAR_STOOLS.flatMap((x) => stool([x, BAR_STOOL_V], STOOL.h)),
+  ...BOOTHS.flatMap((m) => [
+    ...rect([m - BOOTH.table.half, m + BOOTH.table.half], BOOTH.table.v, BOOTH.table.h),
+    ...rect([m - BOOTH.bench.to, m - BOOTH.bench.from], BOOTH.bench.v, BOOTH.bench.back),
+    ...rect([m + BOOTH.bench.from, m + BOOTH.bench.to], BOOTH.bench.v, BOOTH.bench.back),
+  ]),
+  ...ROUND_TABLES.flatMap(([x, v]) => [
+    ...boxOf(PUB, x, v, ROUND.r * 1.6, ROUND.r * 1.6, ROUND.h),
+    ...[[x - ROUND.stool, v], [x + ROUND.stool, v], [x, v - ROUND.stool]].flatMap((p) => stool(p as [number, number], STOOL.low)),
+  ]),
+  ...boxOf(PUB, POOL.at[0], POOL.at[1], POOL.along, POOL.across, POOL.h),
+  ...rect(FIRE.breast.x, FIRE.breast.v, PUB_SHELL.ceil),
+  ...rect(SETTLE.x, SETTLE.v, SETTLE.back),
+  ...ARMCHAIRS.flatMap((c) => boxOf(PUB, c.at[0], c.at[1], ARMCHAIR.half * 2, ARMCHAIR.half * 2, ARMCHAIR.back)),
+  ...rect(JUKEBOX.x, JUKEBOX.v, JUKEBOX.h),
+  ...rect([SNUG.wall.x[0], SNUG.wall.arch[0]], [SNUG.wall.v - SNUG.wall.t / 2, SNUG.wall.v + SNUG.wall.t / 2], PUB_SHELL.ceil),
+  ...rect([SNUG.wall.arch[1], SNUG.wall.x[1]], [SNUG.wall.v - SNUG.wall.t / 2, SNUG.wall.v + SNUG.wall.t / 2], PUB_SHELL.ceil),
+  ...rect([SNUG.side.x - SNUG.wall.t / 2, SNUG.side.x + SNUG.wall.t / 2], SNUG.side.v, PUB_SHELL.ceil),
+  ...rect(SNUG.bench.x, SNUG.bench.v, SNUG.bench.back),
+  ...boxOf(PUB, SNUG.table.at[0], SNUG.table.at[1], SNUG.table.along, SNUG.table.across, SNUG.table.h),
+  ...SNUG.stools.flatMap((p) => stool(p, STOOL.low)),
 ];
 
 /** The yard's two outlines (x, v): the side yard (the pub's side its edge, the terrace's gable its end) and the garden

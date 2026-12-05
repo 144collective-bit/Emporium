@@ -7,6 +7,8 @@
 export const EXITS_NEW: {
   /** The new interchanges are on (this page asked for them) */
   on: boolean;
+  /** The highway's banking up there (banking.ts `bankAt()`, put here by exitsroutes.ts with the switch: docs/exits-plan.md 6c2) */
+  bank?: (x: number, z: number, y: number) => [number, number] | null;
 } = { on: false };
 
 /** Whether a page's query asks for the new interchanges (`?exits=new`) */

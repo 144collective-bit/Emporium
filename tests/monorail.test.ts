@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FLOOR, GAP, MONO, MONO_DWELL, MONO_PERIOD, MONO_PILLARS, MONO_PILLAR_SOLIDS, MONO_RIDE_MAX, MONO_SOLIDS, MONO_STATIONS, MONO_TRAIN, PILLAR, TRAIN_LEN, monoAt, monoResume, monoRide } from '../src/scripts/city3d/monorail';
+import { MONO_DOORS, monoDoorsAt } from '../src/scripts/city3d/monodoors';
 import { EW_ROADS, MEDIAN, RING_HI, WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { PLAN, distToStreet, onSlab } from '../src/scripts/city3d/streetplan';
 import { SOLIDS } from '../src/scripts/city3d/solids';
@@ -109,4 +110,18 @@ test('a ride runs straight from station to station, under about half a minute; t
     }
   assert.ok(MONO_RIDE_MAX < 32, `${MONO_RIDE_MAX}`);
   assert.ok(MONO_PILLAR_SOLIDS.length === MONO_PILLARS.length);
+});
+
+test("the train's doors open only while it stands at a station, shut in time before it leaves", () => {
+  for (let t = 0; t < MONO_PERIOD; t += 0.25) {
+    if (!monoDoorsAt(t)) continue;
+    assert.ok(monoAt(t).stopped, `doors open on the move at ${t}`);
+    // (still standing once they've had time to shut)
+    assert.ok(monoAt(t + MONO_DOORS.slide).stopped, `doors not shut before leaving at ${t}`);
+  }
+  // Open at every stop, at some point in its dwell
+  let opened = 0;
+  for (let t = 0; t < MONO_PERIOD; t += 0.25) if (monoDoorsAt(t) && !monoDoorsAt(t - 0.25)) opened++;
+  assert.equal(opened, 2 * (MONO_STATIONS.length - 1));
+  assert.ok(MONO_DOORS.after + MONO_DOORS.slide < MONO_DWELL - MONO_DOORS.before);
 });

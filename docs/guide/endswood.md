@@ -207,6 +207,13 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `ENDS_DOORS`), `LYCHGATE`, `CHURCH_PATH` (southterraces.ts leaves a gap for it), `GRAVES`, `YEWS` (drawn rounded: a bell and a crown,
   the loop's J7), `YARD_WALL` (drawn on a darker plinth with a coping, its courses near only: J7),
   `CHURCH_SOLIDS` (unlifted) / `CHURCHYARD_SOLIDS` (lifted). Drawn by village3d.ts (`drawChurch()`, `drawChurchyard()`).
+  **The churchyard as walled** (`YARD_EDGE`, the owner's call, 2026-12-05) is fitted to the terraces round it: its wall
+  runs 0.3 past the back alleys of the rows that back onto it (Church Road's house-147 to -152 on the north, the
+  lychgate in the gap between them, moved onto that line; Chapel Row's house-139 to -145 on the south-east) and along the
+  side fences of the end houses at its two eastern corners, so yards, alley and wall stand side by side. Its outline, yews,
+  graves, wall and their solids are in `churchyard.ts` (DOM-free; the solids join as the village's chunk comes in,
+  village3d.ts `register()`, so none of it is in the start); its grass, wall, graves and yews go by `YARD_EDGE`; south.ts `CHURCHYARD` (the outline as first laid) stays for what was laid round it
+  (the terraces, the streets kept off it, the hill's ground). Tested in `tests/aldwyns.test.ts`.
   Bench view `village-church`.
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
@@ -236,8 +243,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   **The Brook & Lantern** (`docs/pub-plan.md`, the owner's ask, 2026-12-05; `pubdress.ts`, DOM-free, tested in
   `tests/pubdress.test.ts`): its ground floor set back behind its painted front (`PUB_FRONT`: four windows, each an
   etched lower half and leaded panes over, its door in the middle with its glass, fanlight and step), its name in gold
-  on the fascia, a bench under a window (a `STREET` thing); through the upper panes the lit room, the bar (bottles,
-  counter, taps) or drinkers' heads and shoulders (`pubInside()`, near only); chimney stacks on its side walls, barge
+  on the fascia, a bench under a window (a `STREET` thing); through the upper panes its room (below); chimney stacks on its side walls, barge
   boards and finials on both gables, a side door on the passage (`SIDE_DOOR`), the back door on the terrace
   (`BACK_DOOR`), windows down its Bell Street side and along its back (`pubFront()`, `pubSide()` in highroad3d.ts). The
   beer garden on the open ground beside it and behind it (`YARD`, `yardWalls()`, `GATES`, `YARD_RINGS`, `inYard()`),
@@ -250,6 +256,42 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   and `BARRELS`, `PLANTERS` by the back door, a `BIN`; `FESTOONS` from hooks on its walls to `POSTS` (`along()`,
   `bulbs()`: over head height, lit at night), drawn by `drawYard()` in the street's site. Their solids `PUB_SOLIDS`,
   joined with `STREET_SOLIDS`.
+  **Walked in** (`docs/pub-inside-plan.md`, the owner's ask, 2026-12-05): the ground floor hollow under the floor over
+  it (`PUB_SHELL`: its walls, its ceiling at 1.32), its solids its walls in fine strips (highroad.ts `pubWalls()`) with
+  its three doors open (`PUB_DOORS`; the leaves swung in, `openLeaf()`), the walk camera under its ceiling
+  (`PUB_CAMERA`, read by walk.ts only near it, levelled as in Degen's house), its door's "Enter" not asked inside. Its
+  layout is in two files, both DOM-free and tested in `tests/pubroom.test.ts`. `pubroom.ts` is the boot's part, kept
+  small: its frame (`pubWorld()`, `pubLocal()`, `pubYaw()`, `inPub()`), the `ROOM`, and where the seats stand
+  (`BAR_STOOLS`, `BOOTHS` under the front windows, `ROUND_TABLES`, `ARMCHAIRS`, `SNUG_STOOLS`, `SEAT_H`, `BAR_SPOT`)
+  and who's in.
+  `pubfurniture.ts` is the rest, in the village's chunk: the bar (`BAR`: its counter, the return where you order, the
+  back bar), the `POOL` table, the `DARTS` on the Bell Street wall (the oche, a wordless chalkboard), the `FIRE` on the
+  west wall with the `SETTLE` and the `ARMCHAIR`'s shape, the `JUKEBOX`, the `SNUG` through its arch. Its
+  furniture's solids are `PUB_ROOM_SOLIDS` (pubdress.ts, joined with the village's chunk).
+  Drawn by `pubinside3d.ts` (`registerPubInside()`, a site of its own: no shadows, lit from inside in the shared neon
+  paint as Degen's house is, three shades a box; the big pieces at every distance, the small near only, phones
+  without the finest). `PUB_SEATS` (each stood up off to a spot clear of it) found by `pubSeatNear()` in walk.ts's
+  seats, as his house's; `PUB_PEOPLE` (the barman, regulars at the bar, in a booth, by the fire, at the oche and the
+  pool table; `TAKEN` their seats) pushed into the crowd by index.ts (`pubPeople()`; phones every other one: in the
+  boot's crowd, not the chunks' spare slots, which the other districts' people already fill); the bar's prompt `pub:order`
+  ("Bar · Order a drink", `PUB_PLACES`, at `BAR_SPOT`) buys a round (`pubround.ts`, `ROUND`: a game price, booked as
+  Drinks; gated as the pub is; a toast and a cheer).
+  **Its pool and darts played** (`docs/pub-games-plan.md`, the owner's calls, 2026-12-05): the Emporium's 8-ball,
+  9-ball, 501 and round the clock (their rules, the arcade screen and the arcade card: `docs/guide/emporium.md`)
+  against the regulars, XP only. The prompts are pubgames.ts `PUB_GAMES` ("Pool · 8-ball" at the table's west end,
+  "Pool · 9-ball" at its east, "Darts · 501" at the oche, "Darts · Round the clock" by the chalkboard), put in
+  pubroom.ts `PUB_PLACES` with the bar's (`pubPlaces()`) when the village's chunk comes in (village3d.ts `register()`:
+  he can't be in the pub before, and the boot stays light). index.ts opens them through the Emporium's arcade handler
+  as `arcade:<game>@pub`, gated as the pub is (`live.place('brook')`). `pubgames.ts` (DOM-free, tested in
+  `tests/pubgames.test.ts`) puts the rules' table on the pub's felt (`PUB_TABLE_K`, `pubTablePoint()`) and its board on
+  the pub's (`PUB_BOARD`, `pubBoardPoint()`), and holds where he stands (`PUB_STANDS`, `pubStand()`), the cameras under
+  the low ceiling (`pubPoolView()`, `pubDartsView()`) and who he plays (`PUB_RIVAL`: Benny at the table, Dot at the
+  oche, named for the house by `rivalLine()`). `pubgames3d.ts` (in the village's chunk with pubgames.ts) makes the
+  arcade screen's spot for a game (`pubSpot()`, arcade-ui.ts `ArcadeSpot`): the shared pieces (tablegame3d.ts) at the
+  pub's size, put in the scene while he plays and taken out after. village3d.ts sets pubroom.ts `PUB_PLAY.spot` to it,
+  and arcade-ui.ts `open()` reads it for `@pub`. While a darts game is on, `PUB_PLAY.darts` says so and the
+  oche's regular's `when` swaps him for his copy stood back beside the oche. The table rests empty between games, the
+  cues in a rack on the Bell Street wall; the board has the Emporium's face (tablegame3d.ts `boardFace()`).
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`

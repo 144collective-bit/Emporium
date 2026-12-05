@@ -1080,3 +1080,10 @@ session.)
   the parapet stops at the gore's crash cushion. Typecheck, lint, `npm test` and `test:wide` 2870 of 2870, build,
   bake, budget (bootJs 772.9 of 775, 0.8 of it this), smoke pass (run on the branch, and again after main's Endswood
   and High Road work came in; main's pub after that, drawing only, re-checked without smoke). Merged.
+- 2026-12-05, by day (the owner: "A", both behind the switch): Exits 6c2, the banking. banking.ts (DOM-free, loaded
+  with the switch; only the hook, `EXITS_NEW.bank`, in the boot): the ring's four corners tilt 6%, eased in and out
+  over 25; the new ramps tilt 4% at their one bend each, where they leave or join the deck's third lane (straight slips
+  beside the deck otherwise), the outside up. The slope is a world-space vector: drive-sim.ts `bankRoll()` turns it
+  into a tilt across the car whichever way it faces, drive.ts leans the body by it, and turning into the bank the grip
+  holds (`BANK_HOLD`). Typecheck, lint, `npm test` and `test:wide` 2879 of 2879, build, bake, budget (bootJs 773.1 of
+  775, 0.2 of it this), smoke pass (on the branch; main's Emporium change after it re-checked without smoke). Merged.

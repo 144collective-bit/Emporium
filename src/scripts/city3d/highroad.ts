@@ -52,6 +52,12 @@ export const HEIGHT = { shop: 1.4, storey: 1, canopy: 2.6, garage: 4.6, garageRi
  * its frontage from its middle, east +), at its east end, on to the landing inside (southline.ts `BUILDING_STAIRS`) */
 export const STATION_WALL = 0.15;
 export const STATION_DOOR: [number, number] = [1.6, 3.5];
+/** The Brook & Lantern's ground floor walked in (docs/pub-inside-plan.md): its walls' thickness, its ceiling over its
+ * base, how far its front is set back (pubdress.ts `PUB_FRONT`); its doors, in its frame (x along its front from its
+ * middle, its Bell Street end +; v out of its front): the front door's middle and half width, the side door's on the
+ * passage (along its Bell Street wall: v), the back door's on the terrace */
+export const PUB_SHELL = { wall: 0.15, ceil: 1.32, recess: 0.3 } as const;
+export const PUB_DOORS = { front: { x: 0, half: 0.36 }, side: { v: -4.5, half: 0.28 }, back: { x: -0.35, half: 0.3 } } as const;
 
 /** What stands along each stretch of the High Road (a block's run on it), in order from the run's start */
 type Item = { kind: ShopKind; name: string; colour?: string; id?: string };
@@ -206,6 +212,9 @@ export const SHOP_SOLIDS: Box[] = SHOPS.flatMap((s): Box[] => {
   // chunk, highroaddress.ts `STREET_SOLIDS`; its hoarding gone)
   if (s.kind === 'gap') return [];
   if (s.kind === 'station') return stationWalls(s).flatMap((w) => cover(w, s.base + topOf(s), 0.25));
+  // (the pub's ground floor is walked in: its walls, its three doors open; in fine strips, so a door's edge stands
+  // out into it no more than a few centimetres)
+  if (s.kind === 'pub') return pubWalls(s).flatMap((w) => cover(w, s.base + topOf(s), 0.1));
   // (in fine strips: a slanted front's strips stand out from it no more than a hand)
   // (pulled a little in, so a strip at a slanted back never stands past the block's edge)
   return cover(shrink(shopFoot(s), 0.02), s.base + topOf(s), 0.25);
@@ -221,6 +230,33 @@ export function stationWalls(s: Shop): Pt[][] {
   const [w, d, k] = [s.w / 2, s.d, STATION_WALL];
   return [quad(-w, STATION_DOOR[0], -k, 0), quad(STATION_DOOR[1], w, -k, 0), quad(-w, w, -d, -d + k), quad(-w, -w + k, -d, 0), quad(w - k, w, -d, 0)];
 }
+/** A point of a shop's frame (x along its front, v out of it) in the world (as highroaddress.ts `at()`) */
+function atOf(s: Pick<Shop, 'at' | 'face'>, x: number, v: number): Pt {
+  return [s.at[0] + s.face[1] * x + s.face[0] * v, s.at[1] - s.face[0] * x + s.face[1] * v];
+}
+/** The pub's walls round its ground floor (docs/pub-inside-plan.md), each as its four corners: its front (the painted
+ * front, set back) either side of its door, its side walls (the side door in the Bell Street one), its back either
+ * side of the back door */
+export function pubWalls(s: Shop): Pt[][] {
+  const quad = (x0: number, x1: number, v0: number, v1: number): Pt[] => [atOf(s, x0, v0), atOf(s, x1, v0), atOf(s, x1, v1), atOf(s, x0, v1)];
+  const [w, d, t, r] = [s.w / 2, s.d, PUB_SHELL.wall, PUB_SHELL.recess];
+  const { front: f, side: sd, back: b } = PUB_DOORS;
+  return [
+    quad(-w, f.x - f.half, -r, 0),
+    quad(f.x + f.half, w, -r, 0),
+    quad(-w, -w + t, -d, -r),
+    quad(w - t, w, -d, sd.v - sd.half),
+    quad(w - t, w, sd.v + sd.half, -r),
+    quad(-w, b.x - b.half, -d, -d + t),
+    quad(b.x + b.half, w, -d, -d + t),
+  ];
+}
+/** The walk camera's box over the pub's room (walk.ts): its ceiling and the floor over it, up to its roof, as a box
+ * with a bottom ([x0, z0, x1, z1, top, bottom]: the camera's only, never walked), in strips over its rotated plan */
+export const PUB_CAMERA: [number, number, number, number, number, number][] = SHOPS.filter((s) => s.kind === 'pub').flatMap((s) =>
+  cover(shopFoot(s), s.base + topOf(s), 0.3).map((b): [number, number, number, number, number, number] => [b[0], b[1], b[2], b[3], b[4], s.base + PUB_SHELL.ceil - 0.08]),
+);
+
 /** Where the High Road's buildings stand, all of them */
 export const HIGHROAD_RECT: [number, number, number, number] = (() => {
   const pts = SHOPS.flatMap((s) => shopFoot(s));

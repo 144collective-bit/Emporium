@@ -105,6 +105,8 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
+import { PUB_CAMERA } from './highroad';
+import { PUB_MID, inPub, pubSeatNear } from './pubroom';
 import { DEN_CAM_TOP, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
@@ -142,6 +144,7 @@ import { actions, acted, onSettings, setSettings, settings as storedSettings } f
 import { flyInput } from './flight-sim';
 import type { CardInput } from './ctrlcard';
 import { LENS, nearFor } from './lens';
+import type { FpStep } from './fpstep';
 
 /** What a prompt can open: a landmark's door, or one of walk mode's own places and vehicles */
 type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | 'karts' | 'trainer' | 'bench' | 'stand' | 'put' | `place:${string}` | `spar:${PartnerId}`;
@@ -170,8 +173,8 @@ const RADIUS = 0.17;
 const { walk: WALK, run: RUN, sprint: SPRINT } = GAITS;
 /**
  * First person with empty hands: the pace (a share of RUN) over which his swinging arms come into shot (from a
- * walk: WALK is 0.28 of RUN; the owner's calls, arms at a walk too), and over which the walk's low, small bob
- * grows into the jog's
+ * walk: WALK is 0.28 of RUN; the owner's calls, arms at a walk too), and over which the walk's low, small swing
+ * grows into the jog's (and the view's step with it: fpfeel.ts)
  */
 const FP_PUMP = [0.12, 0.26] as const;
 const FP_WALK = [0.3, 0.6] as const;
@@ -210,8 +213,6 @@ const GRAVITY = 8.92;
 const CUT_JUMP = 12.4;
 /** How long a hard landing shakes the camera */
 const LAND_SHAKE = 0.3;
-/** How much of the hips' rise and fall the first-person eye takes (the head steadies some of it) */
-const FP_BOB = 0.7;
 /**
  * A menu whose module loads the first time it's opened (the gun store, the garage's, the hangar's and the
  * trainer's: none in the boot): until then it's shut (`open` false, its other calls do nothing) and a call in `opens` loads it and then
@@ -414,8 +415,11 @@ export function createWalk(d: WalkDeps) {
   /** After a failed fetch, when it's next tried (ms, performance.now) */
   let mocapRetryAt = 0;
   let mocapW = 0;
-  /** The capture's hips' height, slowly followed: the first-person eye rides what's left (its steps and landings) */
-  let hipMean = 0;
+  /**
+   * First person's feel on foot (fpstep.ts on fpfeel.ts, docs/fp-arms-plan.md Phase 1): his steps' clock, the eye's
+   * ride on them and the view's step; in the fists' chunk (brawl.ts), so none of it is in the boot
+   */
+  let fpStep: FpStep | null = null;
   /** The head's follow-through in turns (follow.ts) */
   const headFollow = createFollow();
   /** How much of his upper body is his own pose over the motion capture's legs (the gun's hold, an arm out aiming) */
@@ -656,6 +660,13 @@ export function createWalk(d: WalkDeps) {
       // seat at home; under the seat itself is its solid, so the ground there would be the floor below)
       const ts = cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench);
       if (ts) return seatMark(ts, groundAt(pos.x, pos.z, pos.y));
+      // (a seat in the Brook & Lantern, pubroom.ts: a stool, a booth's bench, the settle, an armchair; its floor's
+      // the ground he stands on, under the seat is its solid)
+      const ps = pubSeatNear(pos.x, pos.z);
+      if (ps) {
+        const sy = groundAt(pos.x, pos.z, pos.y);
+        return ps.s.stand ? chairMark(ps.s, ps.s.stand, sy) : seatMark(ps.s, sy);
+      }
       const b = nearestBench();
       return b ? benchMark(b, groundAt(b.x, b.z, pos.y)) : null;
     }
@@ -883,7 +894,7 @@ export function createWalk(d: WalkDeps) {
     // (and up a tower of the Emporium complex, the glass and the ceiling of the floor you're on: complexinside.ts)
     const cxBoxes = cxCameraAt(pos.x, pos.z, pos.y);
     const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y)) as number[][];
-    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...house] as number[][]) {
+    for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...(Math.hypot(pos.x - PUB_MID[0], pos.z - PUB_MID[1]) < 16 ? PUB_CAMERA : []), ...house] as number[][]) {
       if (b[4] < skipUnder && !house.includes(b)) continue;
       const lo = [b[0] - 0.18, b[5] ?? 0, b[1] - 0.18];
       const hi = [b[2] + 0.18, b[4] + 0.15, b[3] + 0.18];
@@ -1031,6 +1042,7 @@ export function createWalk(d: WalkDeps) {
         fists = m.createStreetFists(d.game.save().fight.style);
         fistsView = m.createFistsView(d.scene, d.low);
         fistsView.setOutfit(outfit);
+        fpStep = m.createFpStep(root);
         // The sparring partners waiting on the street (Phase 3): drawn near him, solid where they stand
         partners = m.createPartners(d.scene, d.low, (x, z) => groundAt(x, z));
         // (solid where they stand: into the grids now, not the city's SOLIDS, whose lawn walks were routed at the load)
@@ -3176,7 +3188,8 @@ export function createWalk(d: WalkDeps) {
     // behind him met it at once and squashed into him: where a level camera has clearly more room it eases down to
     // that, under the ceiling, and back up as the room opens)
     let flatWant = 0;
-    if (!firstPerson && camPitch > FLAT_PITCH && inHouse(pos.x, pos.z, pos.y)) {
+    // (and in the Brook & Lantern, its ceiling as low: pubroom.ts)
+    if (!firstPerson && camPitch > FLAT_PITCH && (inHouse(pos.x, pos.z, pos.y) || inPub(pos.x, pos.z))) {
       offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       const high = cameraRoom(pivot, offset, zoom, 0.35, 0.5);
       offset.set(Math.sin(yaw) * Math.cos(FLAT_PITCH), Math.sin(FLAT_PITCH), Math.cos(yaw) * Math.cos(FLAT_PITCH));
@@ -3227,17 +3240,10 @@ export function createWalk(d: WalkDeps) {
       kickBob = Math.max(0, kickBob - dt);
       camera.position.y -= fistsMod.KICK.bob * Math.sin(Math.PI * (1 - kickBob / fistsMod.KICK.settle));
     }
-    // First person, the eye rides the steps: on the motion capture its hips' rise and fall (high-passed: each
-    // step's bob and a landing's squash, not the crouch, which lowers the eye itself), else the procedural walk's
-    if (animator && mocapW > 0) {
-      hipMean += (animator.hips.y - hipMean) * damp(2.5, dt);
-      if (Math.abs(animator.hips.y - hipMean) > 0.3) hipMean = animator.hips.y;
-    }
-    if (firstPerson && !d.reduced) {
-      const steps = Math.sin(phase * 2) * 0.025 * stride * (1 - air);
-      const hips = animator ? (animator.hips.y - hipMean) * SCALE * FP_BOB : 0;
-      camera.position.y += (steps * (1 - mocapW) + hips * mocapW) * (1 - combat.aimed * 0.8);
-    }
+    // The eye rides the steps (the capture's hips' rise and fall, else the procedural walk's), his steps' clock and
+    // the view's step: the head side to side over the foot he's on, a footfall's dip (the jolts only with Settings >
+    // Camera shake on); the roll, the nod and the sprint's punch laid on below
+    fpStep?.frame(camera, dt, animator, mocapW, loco.cycle, firstPerson && !d.reduced, stride, runAmt, air, combat.aimed, yaw);
     // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
     if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
     // (and on the Emporium complex's sky bridges, under their low roofs: complexinside.ts `cxCamTop()`)
@@ -3248,6 +3254,8 @@ export function createWalk(d: WalkDeps) {
     camera.lookAt(lookAt);
     // (leaning out in first person, the view tilts with his head a little)
     if (firstPerson && peek && !d.reduced) camera.rotateZ(-peek * PEEK.roll);
+    // (first person, the view's step: its roll over the foot he's on and a footfall's nod: fpfeel.ts)
+    fpStep?.turn(camera);
     // (first person, the view turns a touch with each punch's shoulder and leans in: fparm.ts PUNCH_FEEL)
     if (firstPerson && !d.reduced && fistsOn && fistsMod) {
       const c = fists!.brawl.clip();
@@ -3284,7 +3292,7 @@ export function createWalk(d: WalkDeps) {
     }
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
-    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
+    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), feel: fpStep, land: landDip, still: d.reduced }, firstPerson && fistsOn, { rig: hero.rig, root: hero.g });
     landDip = 0;
 
     // Field of view widens with speed, narrows when aiming, and in first person a touch with the guard up (the
@@ -3292,7 +3300,7 @@ export function createWalk(d: WalkDeps) {
     const wantFov =
       (firstPerson ? 70 : 52) +
       fovShift(storedSettings()) +
-      (d.reduced ? 0 : 2 * Math.min(1, speed / RUN) + 6 * runAmt - (firstPerson ? GUARD_ZOOM * guardAmt : 0)) -
+      (d.reduced ? 0 : 2 * Math.min(1, speed / RUN) + 6 * runAmt - (firstPerson ? GUARD_ZOOM * guardAmt : 0) + (fpStep?.fov ?? 0)) -
       (aimNow ? (firstPerson && combat.armed ? combat.adsZoom : 10) : 0);
     fov += (wantFov - fov) * damp(6, dt);
     if (Math.abs(camera.fov - fov) > 0.05) {
@@ -3381,7 +3389,10 @@ export function createWalk(d: WalkDeps) {
       best = carD <= planeD ? { id: 'car', label: drive.nearKind(pos.x, pos.z) === 'bike' ? 'Get on' : 'Get in' } : { id: 'plane', label: `Fly the ${fly.name}` };
       bestD = 0;
     }
+    // (inside the Brook & Lantern its door's "Enter" isn't asked: he's in)
+    const inThePub = inPub(pos.x, pos.z);
     for (const door of ALL_DOORS) {
+      if (inThePub && door.id === 'brook') continue;
       const dd = Math.hypot(door.x - pos.x, door.z - pos.z);
       if (dd < bestD) {
         bestD = dd;
@@ -3394,7 +3405,7 @@ export function createWalk(d: WalkDeps) {
       // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
       const hs = nearestHomeSeat();
       if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
-      else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench))) best = { id: 'bench', label: 'Sit' };
+      else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench) || (inThePub && pubSeatNear(pos.x, pos.z)))) best = { id: 'bench', label: 'Sit' };
     }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
