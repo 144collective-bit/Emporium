@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxByLift, cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -3189,9 +3189,9 @@ export function createWalk(d: WalkDeps) {
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)
     let room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5);
     // (stood still by a seat in the Emporium, the theatre's or a lounge's armchair facing out with the glass just behind
-    // its sitting spot, and the view so squeezed it hides him: it eases round to the side with room, unless turned by
-    // hand a moment ago)
-    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench)) {
+    // its sitting spot, or by a lift's doors with the shaft behind him, and the view so squeezed it hides him: it eases
+    // round to the side with room, unless turned by hand a moment ago)
+    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && (cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench) || cxByLift(pos.x, pos.z, pos.y))) {
       let to = yaw;
       let most = room;
       for (const turn of SEAT_TURNS) {

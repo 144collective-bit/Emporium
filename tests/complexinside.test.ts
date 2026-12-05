@@ -19,7 +19,7 @@ import {
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
 import { cxCameraAt } from '../src/scripts/city3d/complexplan';
-import { CX_LIFTS, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
+import { ARRIVE_OUT, CX_LIFTS, byLift, cameraAt, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
 import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 
 const R = 0.25;
@@ -72,6 +72,34 @@ test('every lift door lets you out on its floor, clear, the ground under you the
       assert.equal(cxStopAt(l.tower, f.y), id);
     }
   }
+});
+
+test('a ride lets you out stepped out from the lift, facing out, the shaft behind you stopping the camera', () => {
+  let full = 0;
+  for (const f of CX_FLOORS) {
+    const a = cxArrival(f.id);
+    const [ux, uz] = [a.x - f.core.cx, a.z - f.core.cz];
+    const out = Math.hypot(ux, uz) - f.core.r;
+    // (out past the door's own spot: the full step but where a floor's flights hem the core in)
+    assert.ok(out > 0.8 && out < ARRIVE_OUT + 1e-6, `${f.id} stepped out (${out.toFixed(2)})`);
+    if (out > ARRIVE_OUT - 1e-6) full++;
+    // (facing straight out: the camera's line behind him meets the core)
+    const k = liftDoors(f).find((d) => Math.abs(Math.atan2(d.x - f.core.cx, d.z - f.core.cz) - Math.atan2(ux, uz)) < 1e-6);
+    assert.ok(k && k.yaw === a.yaw, `${f.id} facing out of its door`);
+    // (and everything between the door and there clear to walk)
+    for (let s = 0; s <= 1; s += 0.1) assert.ok(clearOn(f, k.x + (a.x - k.x) * s, k.z + (a.z - k.z) * s, 0.3), `${f.id} clear from its door`);
+    assert.ok(byLift(a.x, a.z, f.y), `${f.id}: by the lift there`);
+    // (up a tower and on the roofs, the core's among the camera's boxes there, to the ceiling or the lift house's top)
+    if (f.index !== null || f.id.endsWith(':roof')) {
+      const core = cameraAt(a.x, a.z, f.y + 0.05).find((b) => b[0] <= f.core.cx - f.core.r + 1e-6 && b[2] >= f.core.cx + f.core.r - 1e-6 && b[1] <= f.core.cz - f.core.r + 1e-6 && b[3] >= f.core.cz + f.core.r - 1e-6 && b[4] - f.y > 1.4 && b[5] < f.y);
+      assert.ok(core, `${f.id}: the shaft stops the camera`);
+    }
+  }
+  assert.ok(full >= CX_FLOORS.length - 6, `the full step out on most floors (${full} of ${CX_FLOORS.length})`);
+  // (out on a floor away from the core: not by the lift)
+  const t = TOWERS[0];
+  const f = cxFloor('main:t20');
+  assert.ok(!byLift(...toWorld(t.cx, t.cz, f.turn, 0, -(t.half - 1)), f.y));
 });
 
 test('the stairs: a flight between every two floors of a zone, walked up from the one to the other', () => {

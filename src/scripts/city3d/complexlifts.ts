@@ -101,11 +101,45 @@ function doorsAround(f: CxFloor): { x: number; z: number; yaw: number }[] {
       return clearOn(f, x, z, 0.3) ? [{ x, z, yaw }] : [];
     });
 }
-/** Where a ride to floor `id` lets you out (`y` over the slab, as walk.ts `placeAt()`) */
+/**
+ * How far out from the core a ride lets you out, past its door: far enough that the camera behind you is out on the
+ * floor, not in the shaft (`ARRIVE_OUT` where the floor's clear that far; else as far as it is: a twin's 18th floor,
+ * its flights' rails either side of the core, keeps you near the door, and the view eases round from the shaft there,
+ * walk.ts)
+ */
+export const ARRIVE_OUT = 1.5;
+const ARRIVE_STEP = 0.05;
+/** How far out from the core along door `d`'s line the floor stays clear (from `DOOR_OUT`; at most `ARRIVE_OUT`) */
+function clearOut(f: CxFloor, d: { x: number; z: number }): number {
+  const [ux, uz] = [d.x - f.core.cx, d.z - f.core.cz];
+  const l = Math.hypot(ux, uz) || 1;
+  let out = DOOR_OUT;
+  for (let s = DOOR_OUT + ARRIVE_STEP; s <= ARRIVE_OUT + 1e-9; s += ARRIVE_STEP) {
+    const [x, z] = [f.core.cx + (ux / l) * (f.core.r + s), f.core.cz + (uz / l) * (f.core.r + s)];
+    if (!clearOn(f, x, z, 0.3) || f.stairs.some((q) => inShape(q, x, z))) break;
+    out = s;
+  }
+  return out;
+}
+/** Where a ride to floor `id` lets you out (`y` over the slab, as walk.ts `placeAt()`): stepped out from its door, facing out */
 export function cxArrival(id: string): { x: number; z: number; y: number; yaw: number } {
   const f = cxFloor(id);
-  const d = liftDoors(f)[0];
-  return { x: d.x, z: d.z, y: f.y - S, yaw: d.yaw };
+  // (the first door, south first, clear all the way out; else the one clear furthest)
+  let best = liftDoors(f)[0];
+  let most = -1;
+  for (const d of liftDoors(f)) {
+    const out = clearOut(f, d);
+    if (out > most + 1e-9) (most = out), (best = d);
+    if (out >= ARRIVE_OUT - 1e-9) break;
+  }
+  const s = Math.max(most, DOOR_OUT);
+  const [ux, uz] = [best.x - f.core.cx, best.z - f.core.cz];
+  const l = Math.hypot(ux, uz) || 1;
+  return { x: f.core.cx + (ux / l) * (f.core.r + s), z: f.core.cz + (uz / l) * (f.core.r + s), y: f.y - S, yaw: best.yaw };
+}
+/** Near a lift's doors on one of the complex's floors (walk.ts: a squeezed view there eases round to the side with room) */
+export function byLift(x: number, z: number, y: number): boolean {
+  return levelFloors(y).some((f) => Math.abs(y - f.y) < 0.3 && Math.hypot(x - f.core.cx, z - f.core.cz) < f.core.r + ARRIVE_OUT + 0.4);
 }
 
 /** The prompts on the floors someone `y` high is on the level of: the lifts' doors and the zones' coming-soon spots */
@@ -216,6 +250,10 @@ function paneBoxes(t: Tower, i: number, y0: number, y1: number): CamBox[] {
   }
   return out;
 }
+/** The lift's house on a roof, how tall (complexinside3d.ts draws it) */
+export const LIFT_HOUSE = 1.5;
+/** A floor's core (its lift shaft) as the camera's box, floor to `top`: the camera's kept out of the shaft behind you */
+const coreBox = (f: CxFloor, top: number): CamBox => [f.core.cx - f.core.r, f.core.cz - f.core.r, f.core.cx + f.core.r, f.core.cz + f.core.r, top, f.y - 0.1];
 const camCache = new Map<string, CamBox[]>();
 const near: CamBox[] = [];
 /**
@@ -223,7 +261,13 @@ const near: CamBox[] = [];
  * else the podiums', the galleries' and the bridges' near him
  */
 export function cameraAt(x: number, z: number, y: number): CamBox[] {
-  const f = y > PODIUM_H ? levelFloors(y).find((q) => q.index !== null && onFloor(q, x, z)) : undefined;
+  const f = y > PODIUM_H ? levelFloors(y).find((q) => (q.index !== null || q.id.endsWith(':roof')) && onFloor(q, x, z)) : undefined;
+  // (up on a roof, its lift's house round the core, `LIFT_HOUSE` tall: complexinside3d.ts)
+  if (f && f.index === null) {
+    let boxes = camCache.get(f.id);
+    if (!boxes) camCache.set(f.id, (boxes = [coreBox(f, f.y + LIFT_HOUSE)]));
+    return boxes;
+  }
   if (!f) {
     near.length = 0;
     for (const b of PODIUM_CAMERA) if (x > b[0] - 4 && x < b[2] + 4 && z > b[1] - 4 && z < b[3] + 4) near.push(b);
@@ -235,7 +279,7 @@ export function cameraAt(x: number, z: number, y: number): CamBox[] {
     const H = t.half;
     const top = f.index! + 1 < t.floors ? towerY(t, f.index! + 1) : roofY(t);
     const reach = H * Math.SQRT2;
-    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top)];
+    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top), coreBox(f, top)];
     camCache.set(f.id, boxes);
   }
   return boxes;
@@ -253,4 +297,4 @@ export function cameraTop(x: number, z: number, y: number): number | null {
   }
   return null;
 }
-setCxHooks({ camera: cameraAt, camTop: cameraTop });
+setCxHooks({ camera: cameraAt, camTop: cameraTop, byLift });

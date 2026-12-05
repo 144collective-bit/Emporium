@@ -78,6 +78,12 @@ complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and comp
 names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
 own chunk); the grand hall's doorways `CX_DOORWAYS` in complex.ts.
 
+A ride lets you out stepped out from the lift, facing out (`cxArrival()`): up to `ARRIVE_OUT` (1.5) from the core
+along the clearest door's line, less only where a floor's flights hem the core in (the twins' 18th, about 0.85). The
+core is among the walk camera's boxes up a tower and on the roofs (`coreBox()`, to the lift house's top there,
+`LIFT_HOUSE`), so the camera behind you stays out of the shaft; by the lift (`byLift()`, `cxByLift()`) a squeezed view
+stood still eases round to the side with room, as by a seat (walk.ts `SEAT_TURNS`).
+
 ## The grand hall: the arcade (Phase 5)
 
 The grand hall is the arcade (Phase 5): arcade.ts (DOM-free: the cabinets `CABINETS`, what a game is to the frame
