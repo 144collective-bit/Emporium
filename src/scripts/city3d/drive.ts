@@ -370,6 +370,10 @@ export function createDrive(d: DriveDeps) {
     get height() {
       return out?.y ?? 0;
     },
+    /** How far what you're in leans with the road's banking (radians; the headless checks') */
+    get lean() {
+      return out?.bank ?? 0;
+    },
     /** Driving the car (not the kart)? */
     get inCar() {
       return !!out && out.kind === 'car';
@@ -535,8 +539,9 @@ export function createDrive(d: DriveDeps) {
      * Bring the car to x, z facing yaw (the world map's Bring my car, growth plan Phase 8): off the turntable if
      * it's home, or from wherever it's parked; not while you're driving
      */
-    bring(x: number, z: number, yaw: number) {
-      if (out) return false;
+    bring(x: number, z: number, yaw: number, y?: number) {
+      // (parked; or, for the headless checks, the car you're in moved on: walk.ts `driveFrom()`)
+      if (out && out !== car) return false;
       const v = car ?? (car = takeCar());
       if (!v) return false;
       const s = v.state;
@@ -544,7 +549,8 @@ export function createDrive(d: DriveDeps) {
       s.z = z;
       s.yaw = yaw;
       s.speed = s.vx = s.vz = s.steer = 0;
-      v.y = d.groundAt(x, z);
+      // (`y`: up on something, the headless checks' raised highway: walk.ts `driveFrom()`)
+      v.y = y ?? d.groundAt(x, z);
       place(v);
       return true;
     },

@@ -3424,6 +3424,24 @@ export function createWalk(d: WalkDeps) {
     get driving() {
       return drive.active;
     },
+    /**
+     * For the headless checks (scripts/walk-smoke.mjs `exits-*`): your car brought to a spot, at a height (up on the
+     * raised highway), and got into (or, already in it, moved there); then how high it is and how far it leans
+     */
+    driveFrom(at: { x: number; z: number; yaw: number; y: number }) {
+      if (!drive.bring(at.x, at.z, at.yaw, at.y)) return false;
+      if (drive.active) return true;
+      pos.x = at.x;
+      pos.z = at.z;
+      getIn();
+      return drive.active;
+    },
+    get driveHeight() {
+      return drive.height;
+    },
+    get driveLean() {
+      return drive.lean;
+    },
     /** Flying your aircraft? */
     get flying() {
       return fly.active;
