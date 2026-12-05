@@ -75,7 +75,35 @@ keep it up to date when what it describes changes.
   walk prompts (`mono:<id>`) opening `monorail-ui.ts` (loaded on first use,
   the metro's card and bar), the stations places (`mono-<id>`, kind `mono`
   on the world map), `monorail` in `LIVE_FEATURES`; drawn by `monorail3d.ts`
-  (`registerMono()`). Phase 5 (life and sound) is built: two new
+  (`registerMono()`). The train in high detail (the owner's call,
+  2026-12-05, the train only): each car a shell (underframe and skirts,
+  walls, a roof with rounded corners and a kit pod) with real panes in its
+  window band, ribbed bellows between cars, a lofted nose each end with a
+  raked wraparound windscreen; a door each car on the platform's (north)
+  side, its two leaves sliding apart at each stop (`monoDoorsAt()`,
+  `MONO_DOORS`, in monodoors.ts, out of the boot; a ride's held train once it's stopped);
+  white lamps ahead and red behind by `dir`; its floor and benches at every
+  distance and on every tier (in the shell's paint, no draw of their own:
+  an open door never shows an empty car); inside, near only (`CABIN_NEAR`,
+  from `LOD_EYE`) and never on the low tier, poles, handrails, a lit
+  ceiling and simple riders (the river bus's kind of
+  figure, `RIDERS`), lit panes standing in further off. No rider sits by
+  the middle car's south windows, where a ride's window seat looks out.
+  The stations done up to match (the owner's call, 2026-12-05): two
+  benches against each platform's rail between the canopy's posts, a row
+  of small lights under the canopy over them and over the train's edge,
+  departure boards hung from the canopy (NEXT TRAIN over which way,
+  `BOARDS`: made-up copy in resorts3d.ts's `SIGN_CELLS`, never a time or a
+  number), the lift's doors (`liftDoors()`: a frame, brushed-steel leaves,
+  an amber bar; near, a call button) at the street and at the top into the
+  skybridge, and near only the line's map at the platform's east end (a dot
+  a station, this one magenta) and a bin by each bench. The beam and
+  pillars done up too (2026-12-05): a running plate along the beam's top
+  and a guide rail down each side (thin: 1.8 cm under the train's floor,
+  2.5 cm inside its skirts), a dark joint round the beam over each pillar;
+  each pillar a plinth and an eight-sided column inside `PILLAR.w` (its
+  solid unchanged), a flared hammerhead, bearings under the beam, and near
+  only a conduit down its east face. Phase 5 (life and sound) is built: two new
   traffic-only models, the Velvet Stretch limo and the Party Liner open-top
   bus (`limo`, `partybus` in carspec.ts and the model tables; cars.ts
   `EXTRAS`); the Strip's own traffic (strip.ts `STRIP_LEAD`, `STRIP_MIX`,

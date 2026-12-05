@@ -82,7 +82,7 @@ it and has been retired completely. Build only on what's here.
 | The car models, the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
 | The kart park, its circuit, races, karts and save | `docs/guide/kart-park.md` |
 | Degen's body, skeleton, wardrobe, clothes, tailoring, the hats' remodel (`docs/hats-plan.md`), crowds, faces (`docs/faces-plan.md`), new characters (`docs/characters-plan.md`) | `docs/guide/character.md` |
-| Motion capture, the animator, contact, moments, emotes, the crowd's acts, the lab | `docs/guide/animation.md` |
+| Motion capture, the animator, contact, moments, emotes, the crowd's acts, the lab, first person's feel on foot (`docs/fp-arms-plan.md`) | `docs/guide/animation.md` |
 | Walk mode, collisions, the ground under a point, the split of `walk.ts` (`docs/walk-plan.md`) | `docs/guide/walk-mode.md` |
 | The inventory, fists on the street, sparring partners, free play | `docs/guide/inventory.md` |
 | Target practice, the guns, the gun store, the Fight Club | `docs/guide/combat.md` |
@@ -105,7 +105,8 @@ it and has been retired completely. Build only on what's here.
   flat cartoon shading, PulseChain neon (`src/scripts/city3d/`, three.js).
   The owner's exception (2026-11-30): the cars carry no ink outlines and no
   black panel lines, nor the bikes, karts, boats and aircraft since 2026-12-01
-  (`docs/guide/vehicles.md`); don't put them back.
+  (`docs/guide/vehicles.md`); don't put them back. Nor the golf course's greens, tees,
+  bunkers and cart paths (the owner's call, 2026-12-05: `docs/guide/golf.md`).
 - **Buildings are places in the city's game**: each opens its own panel,
   never the comic page or an outside link. The comic page, the merch store
   and X / Telegram live in the hub's Map tab only. Places not built yet say

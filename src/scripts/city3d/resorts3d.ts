@@ -330,6 +330,10 @@ const SIGN_CELLS: { text: string; fg: string; bg?: string }[] = [
   { text: 'NEON MILE WEST', fg: '#ffffff', bg: '#2a1a08' },
   { text: 'NEON MILE CENTRAL', fg: '#ffffff', bg: '#2a1a08' },
   { text: 'THE SPHERE · MONORAIL', fg: '#ffffff', bg: '#2a1a08' },
+  // (the monorail's departure boards: which way, never a time)
+  { text: 'NEXT TRAIN', fg: '#ffb21e', bg: '#0b0a10' },
+  { text: 'EAST · THE SPHERE', fg: '#ffb21e', bg: '#0b0a10' },
+  { text: 'WEST · DOWNTOWN LINK', fg: '#ffb21e', bg: '#0b0a10' },
 ];
 const SIGN_TEX = canvasTex(1024, 1024, (c) => {
   c.fillStyle = '#07060c';
