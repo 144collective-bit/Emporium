@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, glowMat, glowTex, lit, neon, occlude, toon } from './kit';
 import { SLAB as S, addLamp, addPool, addTree, type Tick } from './world';
 import { THE_BLOCK, blockFence } from './projects';
+import { COURT, COVER as COVER_G, STONE as STONE_G } from './palette';
 import type { Idle, Spot } from './landmarks';
 import type { Pt, Rect } from './downtown';
 
@@ -113,18 +114,38 @@ export function buildTheBlock(scene: THREE.Scene, crowd: Idle[], opts: { tick: (
   const b = new Batch();
   const low = opts.low;
 
-  /* ----- The ground: paving over the courtyard, the plaza a shade lighter, paths ----- */
-  const paving = toon('#6c6794');
+  /* ----- The ground: paving over the courtyard, the plaza a shade lighter, paths (palette.ts, the hunt's H5) ----- */
+  const paving = toon(STONE_G.edge);
   flat(b, [X0 + 0.5, Z0 + 0.5, X1 - 0.5, Z1 - 0.5], 0.012, paving);
-  flat(b, B.plaza, 0.018, toon('#837eab'));
+  // (near, the paving's joints: a slab grid just over it, under everything laid on top)
+  if (!low)
+    b.detail(() => {
+      const joint = toon(COVER_G.concrete);
+      // (kept out from under the layers laid on the paving: the plaza, the grass, the court's surround, the playground)
+      const [c0, cz0, c1, cz1] = B.court;
+      const holes: Rect[] = [B.plaza, [X0 + 1.5, Z1 - 8.5, X0 + 14, Z1 - 1.5], [c0 - 0.4, cz0 - 0.4, c1 + 0.4, cz1 + 0.4], B.playground];
+      /** The pieces of a run from a to b at `at` across the other axis, clear of the holes */
+      const runs = (at: number, a: number, b0: number, alongX: boolean): [number, number][] => {
+        let out: [number, number][] = [[a, b0]];
+        for (const [hx0, hz0, hx1, hz1] of holes) {
+          const [o0, o1, s0, s1] = alongX ? [hz0, hz1, hx0, hx1] : [hx0, hx1, hz0, hz1];
+          if (at < o0 - 0.05 || at > o1 + 0.05) continue;
+          out = out.flatMap(([u, v]): [number, number][] => [[u, Math.min(v, s0 - 0.05)], [Math.max(u, s1 + 0.05), v]]).filter(([u, v]) => v - u > 0.1);
+        }
+        return out;
+      };
+      for (let x = X0 + 1.7; x < X1 - 0.6; x += 1.2) for (const [u, v] of runs(x, Z0 + 0.5, Z1 - 0.5, false)) flat(b, [x - 0.025, u, x + 0.025, v], 0.017, joint);
+      for (let z = Z0 + 1.7; z < Z1 - 0.6; z += 1.2) for (const [u, v] of runs(z, X0 + 0.5, X1 - 0.5, true)) flat(b, [u, z - 0.025, v, z + 0.025], 0.0172, joint);
+    });
+  flat(b, B.plaza, 0.018, toon(STONE_G.kerb));
   // Grass round the garden and the playground's edge
-  flat(b, [X0 + 1.5, Z1 - 8.5, X0 + 14, Z1 - 1.5], 0.018, toon('#3f8a55'));
+  flat(b, [X0 + 1.5, Z1 - 8.5, X0 + 14, Z1 - 1.5], 0.018, toon(COVER_G.planted));
 
   /* ----- The court ----- */
   const [c0, cz0, c1, cz1] = B.court;
   const [cx, cz] = [(c0 + c1) / 2, (cz0 + cz1) / 2];
-  flat(b, [c0 - 0.4, cz0 - 0.4, c1 + 0.4, cz1 + 0.4], 0.018, toon('#2d4a8a'));
-  flat(b, [c0 + 0.8, cz0 + 0.8, c1 - 0.8, cz1 - 0.8], 0.024, toon('#3a62b0'));
+  flat(b, [c0 - 0.4, cz0 - 0.4, c1 + 0.4, cz1 + 0.4], 0.018, toon(COURT.surround));
+  flat(b, [c0 + 0.8, cz0 + 0.8, c1 - 0.8, cz1 - 0.8], 0.024, toon(COURT.play));
   // Lines: the edge, half way, the circle, the keys and the arcs
   const line = CREAM;
   const L = 0.07;

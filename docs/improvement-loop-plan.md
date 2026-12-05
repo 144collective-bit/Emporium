@@ -386,6 +386,11 @@ sets the order (rule 2).
       seen from behind: a 40 m blank cladding wall. Its plinth carried round the sides, high windows in each bay and
       on the sides, a gutter with downpipes, two back doors under canopies, and near, the cladding's joints
       (southfield3d.ts, the depot's site).
+- [x] **H5 (R1): The Block's courtyard, raw colours** (2026-12-05, night 14 pass 6): its paving, plaza, grass and
+      court drawn in their own hex colours, against the palette rule. Now from palette.ts (the paving `STONE.edge`, the
+      plaza `STONE.kerb`, the grass `COVER.planted`, the court a new `COURT`, the same blues), and near, the paving's
+      joints, a 1.2 m slab grid kept out from under the plaza, grass, court and playground (theblock.ts). Camera:
+      `block` [-112,9,176] to [-96,0,196].
 - [x] **The hunt of Endswood, Aldwyn's Green and Lot 9, part 2** (2026-11-24, night 3 pass 2: Lot 9 by day, Endswood
       and Aldwyn's Green from the air at night; J9 and J3's night side logged; the Green reads well at night). The
       on-foot shots stood inside things (`h-highroad-foot`, `h-lot9-foot`): retaken with the next hunt here, on the
@@ -1060,3 +1065,9 @@ session.)
   sides, a gutter with a downpipe between bays, two back doors under canopies, and near, the cladding's joints
   (southfield3d.ts, the depot's site; no new materials). H6 (#380) live. Typecheck, lint, `npm test` and `test:wide`
   2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
+- 2026-12-05, night 14 pass 6 (03:07, run on past the hour for the smoke run): H5, The Block's courtyard (the board's
+  next Ready card). Its paving, plaza, grass and court took hex colours of their own: now palette.ts's (the nearest
+  stone and cover shades; the court's two blues kept as a new `COURT`), and near, the paving's joints on a 1.2 m grid,
+  5 mm over it and kept out from under the plaza, grass, court and playground, which lie 6 mm up (theblock.ts). Looked
+  at close: the paving reads as slabs, the joints stop clean at each. H6b (#381) live. Typecheck, lint, `npm test`
+  and `test:wide` 2854 of 2854, build, bake, budget (bootJs 771.5 of 775), smoke pass. Merged.
