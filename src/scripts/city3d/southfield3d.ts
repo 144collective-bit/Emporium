@@ -237,6 +237,39 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     const [x, z] = onFace(s, u + w / 2, out);
     b.add(new THREE.PlaneGeometry(w, h).rotateY(Math.atan2(n[0], n[1])).translate(x, S + y0 + h / 2, z), m);
   }
+  const BACK: Record<Shed['face'], Shed['face']> = { n: 's', s: 'n', e: 'w', w: 'e' };
+  const SIDES: Record<Shed['face'], Shed['face'][]> = { n: ['e', 'w'], s: ['e', 'w'], e: ['n', 's'], w: ['n', 's'] };
+  /** A strip d deep along a shed's face, outside it */
+  const along = (s: Shed, d: number): Rect => {
+    const [x0, z0, x1, z1] = s.rect;
+    return s.face === 'n' ? [x0, z0 - d, x1, z0] : s.face === 's' ? [x0, z1, x1, z1 + d] : s.face === 'w' ? [x0 - d, z0, x0, z1] : [x1, z0, x1 + d, z1];
+  };
+  /**
+   * The faces a plain block turns to the yard but its door (the hunt's H6): a darker plinth at the foot, a gutter along
+   * the back with downpipes, and near, the cladding's joints and the roof sheets' ribs
+   */
+  function dress(b: Batch, s: Shed, joints = true) {
+    const faces = [BACK[s.face], ...SIDES[s.face]].map((face) => ({ ...s, face }));
+    for (const f of faces) panel(b, f, 0, faceLen(f), 0, 0.35, steel, 0.02);
+    const back = faces[0];
+    const L = faceLen(back);
+    rbox(b, along(back, 0.16), S + s.h - 0.2, 0.16, steel);
+    for (const u of L > 10 ? [0.3, L / 2, L - 0.3] : [0.3, L - 0.3]) {
+      const [x, z] = onFace(back, u, 0.07);
+      b.box(x - 0.05, S, z - 0.05, 0.1, s.h - 0.1, 0.1, steel);
+    }
+    if (low) return;
+    b.detail(() => {
+      if (joints)
+        for (const f of faces)
+          for (let u = 1.2; u < faceLen(f) - 0.3; u += 1.2) panel(b, f, u - 0.025, 0.05, 0.35, s.h - 0.35, steel, 0.014);
+      const [x0, z0, x1, z1] = s.rect;
+      const ns = s.face === 'n' || s.face === 's';
+      for (let t = 0.5; t < (ns ? x1 - x0 : z1 - z0) - 0.2; t += 0.5)
+        if (ns) b.box(x0 + t - 0.03, S + s.h + 0.08, z0 + 0.12, 0.06, 0.04, z1 - z0 - 0.24, roofGrey);
+        else b.box(x0 + 0.12, S + s.h + 0.08, z0 + t - 0.03, x1 - x0 - 0.24, 0.04, 0.06, roofGrey);
+    });
+  }
 
   // The bus depot's shed: walls on three sides, its north side open between steel columns, roof lights, its name
   site('southfield depot', grow(DEPOT_SHED.rect, 2), (into) => {
@@ -313,6 +346,23 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     block(b, TRUCK_OFFICE, cladding, roofGrey);
     panel(b, TRUCK_OFFICE, 0.6, 1, 0, 2.1, doorDark);
     panel(b, TRUCK_OFFICE, 2.2, 3, 1, 1, glass);
+    dress(b, TRUCK_OFFICE, false);
+    // (windows on its other faces, a canopy over the door, a unit on the roof)
+    for (const face of [BACK[TRUCK_OFFICE.face], ...SIDES[TRUCK_OFFICE.face]]) {
+      const f = { ...TRUCK_OFFICE, face };
+      const L = faceLen(f);
+      for (const u of [L * 0.3, L * 0.7]) {
+        panel(b, f, u - 0.8, 1.6, 1, 1.1, glass);
+        panel(b, f, u - 0.9, 1.8, 0.9, 0.1, steel, 0.02);
+      }
+    }
+    {
+      const [x, z] = onFace(TRUCK_OFFICE, 1.1, 0.45);
+      const n = NORMAL[TRUCK_OFFICE.face];
+      b.box(x - (n[0] ? 0.45 : 0.75), S + 2.3, z - (n[1] ? 0.45 : 0.75), n[0] ? 0.9 : 1.5, 0.1, n[1] ? 0.9 : 1.5, steel);
+      const [x0, z0, x1, z1] = TRUCK_OFFICE.rect;
+      b.box((x0 + x1) / 2 - 0.6, S + TRUCK_OFFICE.h + 0.08, (z0 + z1) / 2 - 0.4, 1.2, 0.6, 0.8, door);
+    }
     b.build(into, { cast: true, receive: true });
   });
   // Lock-ups: a row of roller doors in a low block
@@ -320,6 +370,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     site(`southfield ${s.id}`, grow(s.rect, 1), (into) => {
       const b = new Batch();
       block(b, s, s.id.startsWith('west') ? brick : claddingDark, roofGrey);
+      dress(b, s, !s.id.startsWith('west'));
       const L = faceLen(s);
       const n = Math.floor(L / LOCKUP_W);
       const pad = (L - n * LOCKUP_W) / 2;
