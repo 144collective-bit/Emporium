@@ -43,7 +43,8 @@ dish on some.
 On the sidewalk (about a metre wide; the lamps half a metre out): litter bins and the post box at the kerb, cycle
 stands, A-boards by the doors, the greengrocer's crates and the hardware's buckets against their fronts, the
 pub's tables either side of its door. Each kept clear of the lamps, the doors' prompts, the crossings and the
-footpaths' ends, a way past each (`STREET`, `clearOf()`). Solid (`STREET_SOLIDS`, joined as the village's chunk
+footpaths' ends, a way past each (`STREET`, `clearOf()`). (The cycle racks at shop-3 and shop-16 moved along their fronts when
+Endswood's repair, `docs/endswood-repair-plan.md`, moved the lamps they'd stood clear of.) Solid (`STREET_SOLIDS`, joined as the village's chunk
 loads).
 
 The pocket green on the gap site (the hoarding gone). A footpath from the close behind (south-c5-path) runs

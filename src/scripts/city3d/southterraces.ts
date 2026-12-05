@@ -10,8 +10,9 @@
  * frontage is 3c's shops), a house at a time, its front a yard back from the sidewalk, kept where it fits in the block,
  * clear of the footpaths, the churchyard and the houses already laid.
  */
-import { CHURCHYARD, COMPOUND_GATES, LAID_FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, type Pt } from './south';
+import { blockNow, CHURCHYARD, COMPOUND_GATES, laidBlocks, LAID_FOOTPATHS, LAID_STREETS, PATH_HALF, SOUTH_BLOCKS, type Pt, type SouthBlock } from './south';
 import { distTo, inside, seeded } from './streetfaces';
+import { WALK_W } from './layout';
 import { southLift } from './southground';
 import { BUILT, baked } from './baked';
 import { cover, type Box } from './southblocks';
@@ -111,8 +112,7 @@ const shrink = (r: Pt[], k: number): Pt[] => {
 const GATE_NEAR = 34;
 const gateRun = (r: { street?: string; pts: Pt[] }) =>
   r.street === COMPOUND_GATES.on && r.pts.length > 1 && r.pts.every((p) => p[0] > GATE_AT[0]) && r.pts.some((p) => Math.hypot(p[0] - GATE_AT[0], p[1] - GATE_AT[1]) < GATE_NEAR);
-const terraced = SOUTH_BLOCKS.filter((b) => b.zone === 'village' || (b.zone === 'council' && b.runs.some(gateRun)));
-const runsOf = (b: (typeof SOUTH_BLOCKS)[number]) => (b.zone === 'village' ? b.runs : b.runs.filter(gateRun));
+const runsOf = (b: SouthBlock) => (b.zone === 'village' ? b.runs : b.runs.filter(gateRun));
 /** The streets whose frontage isn't the terraces' (the High Road's shops, 3c) */
 const NOT_TERRACED = new Set(['south-high']);
 
@@ -126,6 +126,9 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
   const out: House[] = [];
   const plots: Pt[][] = [];
   const feet: Pt[][] = [];
+  // (along the web as it was grown, the closes since taken out too: docs/endswood-repair-plan.md Phase 1, so every
+  // house keeps its place; each is then told the block it stands on now)
+  const terraced = laidBlocks().filter((b) => b.zone === 'village' || (b.zone === 'council' && b.runs.some(gateRun)));
   for (const b of terraced) {
     for (const run of runsOf(b)) {
       if (!run.street || NOT_TERRACED.has(run.street) || run.pts.length < 2) continue;
@@ -169,7 +172,7 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
           distTo(plot, CHURCH_PATH[0], true) > PATH_W / 2 + 0.4 &&
           !inside(plot, [(CHURCH_PATH[0][0] + CHURCH_PATH[1][0]) / 2, Math.min(CHURCH_PATH[0][1] + 3, CHURCH_PATH[1][1])]) &&
           // (an end house's back corner kept off a side street's sidewalk)
-          foot.every((q) => SOUTH_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
+          foot.every((q) => LAID_STREETS.every((st) => distTo(st.pts, q, st.loop) - st.half - 0.8 > 0.4)) &&
           LAID_FOOTPATHS.every((f) => foot.every((q) => distTo(f.pts, q) > PATH_HALF + 0.4)) &&
           !plots.some((o) => overlaps(shrink(plot, 0.15), o)) &&
           // (the High Road's buildings first, highroad.ts: a house's plot keeps out of theirs)
@@ -221,6 +224,7 @@ function layTerraces(): { houses: House[]; ginnels: Ginnel[] } {
     const [tx, tz] = [-h.face[1], h.face[0]];
     const side = (s: number) => [h.at[0] + tx * s * (h.w / 2 + 0.3) - h.face[0] * 2, h.at[1] + tz * s * (h.w / 2 + 0.3) - h.face[1] * 2] as Pt;
     const has = (q: Pt) => out.some((o) => o !== h && inside(houseFoot(o), q));
+    h.block = blockNow([h.at[0] - h.face[0] * 2, h.at[1] - h.face[1] * 2]) ?? h.block;
     h.endL = !has(side(-1));
     h.endR = !has(side(1));
     const lifts = houseFoot(h).map((q) => southLift(q[0], q[1]));
@@ -280,7 +284,9 @@ export const ALLEYS: { house: string; poly: Pt[]; rear: number }[] = HOUSES.flat
     const [a, c]: Pt[] = [[a0[0] + nx * into, a0[1] + nz * into], [c0[0] + nx * into, c0[1] + nz * into]];
     const poly: Pt[] = [a, c, [c[0] - nx * w, c[1] - nz * w], [a[0] - nx * w, a[1] - nz * w]];
     const ok =
-      shrink(poly, 0.1).every((q) => inside(b.poly, q)) &&
+      // (and off its block's pavement: an alley out over the sidewalk read as a slab dropped on it,
+      // docs/endswood-repair-plan.md Phase 8)
+      shrink(poly, 0.1).every((q) => inside(b.poly, q) && distTo(b.poly, q, true) > WALK_W + 0.3) &&
       !HOUSES.some((o, i) => {
         if (o === h) return false;
         // (a box clear of its reach can't meet it: shrinking keeps an outline in its box)

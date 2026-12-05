@@ -6,7 +6,7 @@
 // owner's rule: no ruler-straight edges).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BRIDGES, BROOK, BROOK_HALF, brookDist, BULB, CHURCHYARD, CIRCUS, COMPOUND, EDGE_Z, FOOTPATHS, GATE_LANE, HEDGES, LOT9_BOUNDS, LOT9_EDGE, LOT9_W, LOT_LANE, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, zoneAt, type Pt } from '../src/scripts/city3d/south';
+import { BRIDGES, BROOK, BROOK_HALF, brookDist, BULB, CHURCHYARD, CIRCUS, COMPOUND, EDGE_Z, FOOTPATHS, GATE_LANE, GONE_CLOSES, HEDGES, LOT9_BOUNDS, LOT9_EDGE, LOT9_W, LOT_LANE, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, lined, lineBreaks, zoneAt, type Pt } from '../src/scripts/city3d/south';
 import { area, cross, distTo, inside, insideRow, nearLine, rowCrossings, selfCrossings } from '../src/scripts/city3d/streetfaces';
 import { HEAD, PLOT } from '../src/scripts/city3d/endsfar';
 import { HIGHWAY_HALF, fromHighway } from '../src/scripts/city3d/highway';
@@ -27,8 +27,11 @@ test('its streets: ids unique, every one named, a real line', () => {
     assert.ok(s.pts.length >= 3, `${s.id}: a line`);
     for (const p of s.pts) assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]), `${s.id}: a number`);
   }
-  assert.ok(SOUTH_STREETS.filter((s) => s.kind === 'close').length >= 15, 'closes');
+  // (the closes with no house on them taken out, the owner's call, 2026-12-03, docs/endswood-repair-plan.md: the five
+  // that serve houses are left, and Poppy and Larch Gardens joined into one street)
+  assert.deepStrictEqual(SOUTH_STREETS.filter((s) => s.kind === 'close').map((s) => s.name).sort(), ['Fern Close', 'Ivy Close', 'Linden Close', 'Nettle Close', 'Sedge Close']);
   assert.ok(SOUTH_STREETS.filter((s) => s.kind === 'crescent').length >= 3, 'crescents');
+  for (const id of GONE_CLOSES) assert.ok(!ids.includes(id), `${id} was taken out`);
 });
 
 test('clear of the ring road and its ramps, the Docks and the airport; south of the ring road', () => {
@@ -107,8 +110,9 @@ test('streets meet at angles, and bend with the land (the owner\'s rule)', () =>
   }
 });
 
-test('nowhere is a dead end on foot: a footpath out of every close and crescent (the owner\'s rule)', () => {
-  const ways = SOUTH_STREETS.filter((s) => s.kind === 'close' || s.kind === 'crescent');
+test('nowhere is a dead end on foot: a footpath out of every close (the owner\'s rule)', () => {
+  // (a crescent is no dead end, both its ends on its street: Alder Crescent's path led to a close since taken out)
+  const ways = SOUTH_STREETS.filter((s) => s.kind === 'close' || (s.kind === 'crescent' && s.id !== 'south-c0'));
   for (const s of ways) {
     const paths = FOOTPATHS.filter((f) => f.from === s.id);
     assert.equal(paths.length, 1, `${s.id}: its footpath`);
@@ -236,4 +240,25 @@ test("the scan-line test: exactly inside() along every row, on the south's block
       for (let x = Math.min(...b.poly.map((p) => p[0])) - 2; x < Math.max(...b.poly.map((p) => p[0])) + 2; x += 0.9) assert.equal(insideRow(row, x), inside(b.poly, [x, z]), `${b.id} at ${x}, ${z}`);
     }
   }
+});
+
+test("a lined road's centre line breaks only at another lined road, the Circus, an avenue and its own ends", () => {
+  let [broken, through] = [0, 0];
+  for (const s of SOUTH_STREETS.filter(lined)) {
+    const breaks = lineBreaks(s.id);
+    const ends = [s.pts[0], s.pts[s.pts.length - 1]];
+    for (const c of SOUTH_CROSSINGS.filter((q) => q.streets.includes(s.id))) {
+      const others = c.streets.filter((o) => o !== s.id).map((o) => SOUTH_STREETS.find((q) => q.id === o));
+      const major = others.some((o) => !o || o.loop || lined(o));
+      const end = ends.some((e) => Math.hypot(e[0] - c.at[0], e[1] - c.at[1]) < 1.5);
+      const breaksHere = breaks.some((b) => b[0] === c.at[0] && b[1] === c.at[1]);
+      assert.equal(breaksHere, major || end, `${s.id} at ${c.id}`);
+      if (breaksHere) broken++;
+      else through++;
+    }
+  }
+  // (the side streets' and closes' joins the line now runs through, and the crossings it still stops for)
+  assert.ok(through > 10, `${through} run through`);
+  assert.ok(broken > 10, `${broken} broken`);
+  assert.deepEqual(lineBreaks('no-such-street'), []);
 });

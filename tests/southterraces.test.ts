@@ -78,11 +78,14 @@ test("a row facing Degen's gates; and no row longer than twelve without a ginnel
 });
 
 test('behind the rows: a back alley behind most houses, in no one else\'s plot; level houses on the hill', () => {
-  assert.ok(ALLEYS.length / HOUSES.length > 0.8, `alleys behind ${ALLEYS.length} of ${HOUSES.length}`);
+  // (0.8 before the alleys were kept off their blocks' pavements: docs/endswood-repair-plan.md Phase 8)
+  assert.ok(ALLEYS.length / HOUSES.length > 0.7, `alleys behind ${ALLEYS.length} of ${HOUSES.length}`);
   for (const a of ALLEYS) {
     const h = HOUSES.find((q) => q.id === a.house)!;
     assert.ok(a.rear >= 0.9, `${h.id}'s rear yard all alley`);
     for (const p of a.poly) assert.ok(offStreet(p) > -0.9, `${h.id}'s alley on a street`);
+    const blk = SOUTH_BLOCKS.find((q) => q.id === h.block)!;
+    for (const p of a.poly) assert.ok(inside(blk.poly, p) && distTo(blk.poly, p, true) > 0.9, `${h.id}'s alley on its block's pavement`);
     for (const o of HOUSES) if (o !== h && Math.hypot(o.at[0] - h.at[0], o.at[1] - h.at[1]) < 14) for (const p of houseFoot(o)) assert.ok(!inside(a.poly, p), `${h.id}'s alley through ${o.id}`);
   }
   assert.ok(GINNELS.length >= 1, 'a ginnel through a long row');

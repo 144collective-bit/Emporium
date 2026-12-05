@@ -8,7 +8,7 @@
  * pub, the café, the petrol station, the bus garage) are places (endsplaces.ts). DOM-free, tested in
  * tests/highroad.test.ts; drawn by village3d.ts.
  */
-import { SOUTH_BLOCKS, type Pt } from './south';
+import { laidBlocks, type Pt } from './south';
 import { inside } from './streetfaces';
 import { southLift } from './southground';
 import { BUILT, baked } from './baked';
@@ -126,7 +126,8 @@ function layShops(): Shop[] {
   for (const { from, items } of ITEMS) {
     // (the block whose High Road run starts nearest `from`)
     let best: { run: Pt[]; poly: Pt[]; e: number } | null = null;
-    for (const b of SOUTH_BLOCKS)
+    // (the web as it was grown: a close since taken out still ends a frontage where it did, so no shop moves)
+    for (const b of laidBlocks())
       for (const r of b.runs) {
         if (r.street !== 'south-high' || r.pts.length < 2) continue;
         const e = Math.hypot(r.pts[0][0] - from[0], r.pts[0][1] - from[1]);

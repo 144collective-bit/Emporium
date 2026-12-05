@@ -139,12 +139,12 @@ const WANT: { shop: string; kind: StreetKind; x: number; v?: number }[] = [
   // (out at the kerb: the bins, the post box, a cycle stand or two)
   { shop: 'shop-1', kind: 'postbox', x: 1.2, v: KERB - 0.2 },
   { shop: 'shop-2', kind: 'bin', x: -1.4, v: KERB - 0.2 },
-  { shop: 'shop-3', kind: 'bikes', x: -0.6, v: KERB - 0.18 },
+  { shop: 'shop-3', kind: 'bikes', x: -1.0, v: KERB - 0.18 },
   { shop: 'rosas', kind: 'bin', x: -1.6, v: KERB - 0.2 },
   { shop: 'shop-11', kind: 'bin', x: 1.2, v: KERB - 0.2 },
   { shop: 'shop-15', kind: 'bin', x: 0.8, v: KERB - 0.2 },
-  { shop: 'shop-16', kind: 'bikes', x: 0.4, v: KERB - 0.18 },
-  { shop: 'shop-16', kind: 'bikes', x: 1.3, v: KERB - 0.18 },
+  { shop: 'shop-16', kind: 'bikes', x: -0.8, v: KERB - 0.18 },
+  { shop: 'shop-16', kind: 'bikes', x: -1.7, v: KERB - 0.18 },
   // (the Brook & Lantern's tables against its front, either side of its door)
   { shop: 'brook', kind: 'bistro', x: -2.6 },
   { shop: 'brook', kind: 'bistro', x: 2.6 },

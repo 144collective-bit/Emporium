@@ -13,7 +13,7 @@
  * - **The ground** (`southHeightAt()`): the land, eased onto the beds near the roads (`BED_EASE` past the sidewalk), so
  *   a block's edge meets its kerb, as Crestmont's hill roads' banks do (terrain.ts).
  */
-import { BROOK_HALF, brookDist, CHURCHYARD, COMPOUND, EDGE_Z, LOT9_EDGE, SOUTH_STREETS, type Pt } from './south';
+import { BED_STREETS, BROOK_HALF, brookDist, BULB, CHURCHYARD, COMPOUND, EDGE_Z, LOT9_EDGE, SOUTH_STREETS, type Pt } from './south';
 import { nearLine } from './streetfaces';
 import { smooth } from './hills';
 
@@ -179,7 +179,9 @@ function profileOf(pts: Pt[]): number[] {
 }
 const keyOf = (p: Pt) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
 export const ROAD_BEDS: Bed[] = (() => {
-  const beds = SOUTH_STREETS.map((s) => ({ street: s.id, pts: s.pts, y: profileOf(s.pts), half: s.half, ...(s.loop ? { loop: true as const } : {}) }));
+  // (every street as grown, the closes since taken out too: docs/endswood-repair-plan.md Phase 1, so the ground is as it
+  // was and nothing laid on it sinks or floats)
+  const beds = BED_STREETS.map((s) => ({ street: s.id, pts: s.pts, y: profileOf(s.pts), half: s.half, ...(s.loop ? { loop: true as const } : {}) }));
   // Where streets meet (a point in two or more), the height they share: the mean of their profiles there
   const shared = new Map<string, number[]>();
   for (const b of beds) for (const [i, p] of b.pts.entries()) shared.set(keyOf(p), [...(shared.get(keyOf(p)) ?? []), b.y[i]]);
@@ -238,6 +240,23 @@ for (const b of ROAD_BEDS) {
         PIECES.get(key)!.push(p);
       }
   }
+}
+// A turning circle's whole round is level at its close's end (docs/endswood-repair-plan.md Phase 4: the circle reached
+// past its close's bed onto the slope, and the ground stood through its asphalt)
+for (const s of SOUTH_STREETS) {
+  if (!s.bulb) continue;
+  const b = ROAD_BEDS.find((q) => q.street === s.id);
+  if (!b) continue;
+  const [e, y] = [b.pts[b.pts.length - 1], b.y[b.y.length - 1]];
+  const core = BULB + WALK;
+  const reach = core + BED_EASE;
+  const p: Piece = { ax: e[0], az: e[1], bx: e[0], bz: e[1], ya: y, yb: y, core };
+  for (let i = Math.floor((e[0] - reach) / CELL); i <= Math.floor((e[0] + reach) / CELL); i++)
+    for (let j = Math.floor((e[1] - reach) / CELL); j <= Math.floor((e[1] + reach) / CELL); j++) {
+      const key = cellKey(i, j);
+      if (!PIECES.has(key)) PIECES.set(key, []);
+      PIECES.get(key)!.push(p);
+    }
 }
 /** The beds over a point: their height there (the nearest all but deciding) and how firmly they hold (1 on a road
  * and its sidewalk) */
