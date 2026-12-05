@@ -5,7 +5,7 @@
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_PEOPLE, PUB_PLACES, PUB_SEATS, ROOM, SEAT_H, STOOL, TAKEN, inPub, pubLocal, pubPeople, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
+import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_GAMES, PUB_PEOPLE, PUB_PLACES, PUB_PLAY, PUB_SEATS, ROOM, SEAT_H, STOOL, TAKEN, inPub, pubLocal, pubPeople, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
 import { ARMCHAIR, BOOTH, DARTS, POOL, SETTLE, SNUG } from '../src/scripts/city3d/pubfurniture';
 import { ROUND, orderRound } from '../src/scripts/city3d/pubround';
 import { PUB, PUB_ROOM_SOLIDS, PUB_SOLIDS } from '../src/scripts/city3d/pubdress';
@@ -111,7 +111,9 @@ test('the furniture and the people are in the room; the standing ones clear; the
     assert.ok(u > ROOM.x0 - 0.12 && u < ROOM.x1 + 0.12 && v > ROOM.v0 - 0.12 && v < ROOM.v1 + 0.12, `${u}, ${v}`);
     assert.ok(b[4] > PUB_FLOOR && b[4] <= PUB_FLOOR + PUB_SHELL.ceil + 0.01);
   }
-  assert.equal(PUB_PEOPLE.length, 8);
+  // (eight in, and the oche's regular a second time, stood back while he throws)
+  assert.equal(PUB_PEOPLE.length, 9);
+  assert.equal(PUB_PEOPLE.filter((p) => !p.only).length, 8);
   assert.equal(PUB_PEOPLE[0].act, 'serve');
   for (const p of PUB_PEOPLE) {
     assert.ok(inPub(...pubWorld(p.x, p.v)));
@@ -157,7 +159,8 @@ test("a seat is found by where you'd stand up onto it, never one a regular's on"
 });
 
 test('a round at the bar: its prompt, its price booked as Drinks, refused without the Dorras', () => {
-  assert.equal(PUB_PLACES.length, 1);
+  // (the bar's, then the games': docs/pub-games-plan.md)
+  assert.deepEqual(PUB_PLACES.map((p) => p.id), ['pub:order', 'pub:play:pool8', 'pub:play:pool9', 'pub:play:darts', 'pub:play:clock']);
   assert.equal(PUB_PLACES[0].id, 'pub:order');
   assert.equal(PUB_PLACES[0].label, 'Bar · Order a drink');
   assert.equal(FREE_PLAY, false);
@@ -172,4 +175,36 @@ test('a round at the bar: its prompt, its price booked as Drinks, refused withou
   const no = orderRound(s);
   assert.ok(!no.ok && no.why === 'money');
   assert.equal(s.dorras, ROUND.price - 1);
+});
+
+test("the games' prompts are walked up to from the front door, on clear floor, each the nearest at its own spot", () => {
+  for (const g of PUB_GAMES) {
+    assert.ok(clear(...g.at) && reached(...g.at), g.game);
+    const [x, z] = pubWorld(...g.at);
+    // (walk.ts takes the nearest prompt within a metre: here, its own)
+    const nearest = [...PUB_PLACES].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+    assert.equal(nearest.id, `pub:play:${g.game}`);
+  }
+  // (no two within half a metre: walking between them, each comes up in turn)
+  for (const a of PUB_PLACES) for (const b of PUB_PLACES) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5, `${a.id} ${b.id}`);
+});
+
+test("the oche's regular stands back beside it while a darts game's on, and only then", () => {
+  const people = pubPeople();
+  const oche = PUB_PEOPLE.findIndex((p) => p.off === 'darts');
+  const back = PUB_PEOPLE.findIndex((p) => p.only === 'darts');
+  assert.ok(oche >= 0 && back > oche);
+  // (on phones every other one is kept: both of them)
+  assert.ok(oche % 2 === 0 && back % 2 === 0);
+  for (const on of ['', 'pool', 'darts'] as const) {
+    PUB_PLAY.on = on;
+    assert.equal(people[oche].when!(12), on !== 'darts');
+    assert.equal(people[back].when!(12), on === 'darts');
+    assert.ok(people.every((p, i) => i === oche || i === back || !p.when));
+  }
+  PUB_PLAY.on = '';
+  // (stood back clear of the oche's line and of anything solid, facing the board)
+  assert.ok(clear(PUB_PEOPLE[back].x, PUB_PEOPLE[back].v));
+  assert.ok(PUB_PEOPLE[back].x < DARTS.oche - 0.3);
+  assert.equal(PUB_PEOPLE[back].a, Math.PI / 2);
 });

@@ -32,6 +32,7 @@ import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
 import { PUB_PLACES, pubPeople } from './pubroom';
+import type { PubGame } from './pubgames';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
@@ -1567,6 +1568,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => here() && ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
       if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => here() && ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
+      // (the Brook & Lantern's table and oche: the Emporium's pool and darts against the regulars, pubgames3d.ts; gated as
+      // the pub is)
+      if (id.startsWith('pub:play:')) {
+        const gate = live.place('brook');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Brook & Lantern', gate), 3500);
+        const g = id.slice('pub:play:'.length) as PubGame;
+        return void Promise.all([loadArcade(), import('./pubgames3d')]).then(([ui, p]) => here() && ui.open(g, p.pubSpot(g, scene, tier === 'low')));
+      }
       // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
       if (id.startsWith('arcade:')) {
         const gate = live.place('emporium');
