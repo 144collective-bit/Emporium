@@ -748,7 +748,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     });
   }
   // The High Road's places (highroad3d.ts, 3c)
-  registerHighRoad(low);
+  registerHighRoad(low, scene);
   // The council rows, the bungalows, the corner shops, the community centre, the allotments (council3d.ts, 3d)
   registerCouncil(low, scene);
   // Aldwyn's Green Rec (rec.ts, 3e): its ground on the rolling ground, its footbridge level on its own

@@ -7,22 +7,28 @@
  *
  * DOM-free, drawing-only (Endswood's chunk, south3d.ts; tested in tests/fieldhedges.test.ts).
  */
-import { BROOK, BROOK_HALF, FOOTPATHS, HEDGES, PATH_HALF, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt } from './south';
+import { BROOK, BROOK_HALF, FOOTPATHS, HEDGES, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_STREETS, zoneAt } from './south';
 import { distTo, inside, type Pt } from './streetfaces';
 
 /** The lanes the fields are bounded by; how far past a lane's edge the hedge stands; the gates' half width and spacing */
-const BOUNDS = ['south-field', 'south-church'];
+// (Southfold Lane too, where it leaves the village for the brook's bridge and the south: a country lane, the owner's
+// call, 2026-12-03, docs/endswood-repair-plan.md Phase 5)
+const BOUNDS = ['south-field', 'south-church', 'south-southfold'];
 const OFF = 1.2;
 const GATE_HALF = 1.8;
 const GATE_EVERY = 40;
 /** Where the fields are (west of the bungalows) */
 const AREA = { x0: -426, x1: -270, z0: 320, z1: 490 };
+/** ...and the fields Southfold Lane runs through south of the village */
+const SOUTH_AREA = { x0: -300, x1: -60, z0: 498, z1: 640 };
+const inArea = (a: typeof AREA, p: Pt) => p[0] >= a.x0 && p[0] <= a.x1 && p[1] >= a.z0 && p[1] <= a.z1;
 /** How far an old line's loose end may be carried on to a new one */
 const REACH = 9;
 
 /** Whether a hedge may stand here: in the fields, off every street, footpath, block and the brook */
 export function clearForHedge(p: Pt): boolean {
-  if (p[0] < AREA.x0 || p[0] > AREA.x1 || p[1] < AREA.z0 || p[1] > AREA.z1) return false;
+  if (!inArea(AREA, p) && !inArea(SOUTH_AREA, p)) return false;
+  if (inside(REC, p) || distTo(REC, p, true) < 1.5) return false;
   if (zoneAt(p[0], p[1]) !== 'fields') return false;
   if (SOUTH_BLOCKS.some((b) => inside(b.poly, p))) return false;
   if (SOUTH_STREETS.some((s) => distTo(s.pts, p) < s.half + OFF - 0.25)) return false;

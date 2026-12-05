@@ -287,7 +287,7 @@ export function holedPoly(poly: Pt[], y: number, holes: Pt[][], repeat = BS - 0.
  * The ring of a sidewalk `w` wide just inside an outline, at y: its edges cut every few tiles so no triangle is long
  * (tileBatch() files each under the tile its middle is in)
  */
-function ring(poly: Pt[], w: number, y: number) {
+function ring(poly: Pt[], w: number, y: number, innerOut?: Pt[]) {
   const dense: Pt[] = [];
   poly.forEach((p, i) => {
     const q = poly[(i + 1) % poly.length];
@@ -295,6 +295,8 @@ function ring(poly: Pt[], w: number, y: number) {
     for (let k = 0; k < n; k++) dense.push([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
   });
   const inner = insetPoly(dense, w);
+  // (its inner edge handed back: what lies inside it can start exactly there, sharing its corners)
+  innerOut?.push(...inner);
   const pos: number[] = [];
   for (let i = 0; i < dense.length; i++) {
     const j = (i + 1) % dense.length;
@@ -1178,6 +1180,19 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
         for (const g of tiled(slab, SLAB, YARD_REPEAT)) b.add(g, LOTS.yard);
         b.add(ring(slab, blk.walk + 0.4, SLAB + 0.004), trenchKerb);
       }
+      return;
+    }
+    // (the south's grassed blocks, on its rolling ground: the sidewalk a ring and the lot inside it side by side, sharing
+    // their edge, neither over the other. One over the other a few millimetres apart, each is split into its own
+    // faces as it's lifted onto the ground, up to a centimetre apart in places, and each showed through the other in
+    // shards: docs/endswood-repair-plan.md Phase 4)
+    if (blk.ref === 'south' && blk.walk && !isRect(slab)) {
+      const inner: Pt[] = [];
+      slabKerb(slab, tiledSlab(slab, SLAB)[0], kerb);
+      slabKerb(slab, ring(slab, blk.walk + 0.4, SLAB, inner), kerb);
+      const lot = LOTS[lots[blk.id] ?? 'grass'];
+      if (bigPoly(slab)) for (const g of tiled(inner, SLAB)) b.add(g, lot);
+      else b.add(flatPoly(inner, SLAB), lot);
       return;
     }
     const kind: LotKind =

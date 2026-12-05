@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { COMPOUND_RING, HOMES, OBSTACLES, PLOT, SHED, TREE_CLEAR, gapsOf, inLot, lotUV, ownerAt, plotSolids, plots } from '../src/scripts/city3d/villageplots';
 import { DOORS } from '../src/scripts/city3d/solids';
 import { ENDS_SPAWNS } from '../src/scripts/city3d/endsplaces';
-import { BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, GONE, SEMI, lotRing } from '../src/scripts/city3d/council';
+import { BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, GONE_SEMIS, SEMI, SEMIS, lotRing } from '../src/scripts/city3d/council';
 import { GONE_HOUSES, HOUSES, houseFoot } from '../src/scripts/city3d/southterraces';
 import { SHOPS, shopFoot } from '../src/scripts/city3d/highroad';
 import { COMPOUND, FOOTPATHS, PATH_HALF, SOUTH_BLOCKS, type Pt } from '../src/scripts/city3d/south';
@@ -120,7 +120,7 @@ test('no two buildings overlap: every bungalow, semi, terraced house, shop, corn
         if (inside(feet[j].f, p)) assert.ok(row && distTo(feet[j].f, p, true) < ROW, `${feet[i].id} in ${feet[j].id}`);
     }
   // (the one left out, laid on another: its neighbours' gardens have its land)
-  for (const id of GONE) assert.ok(!BUNGALOWS.some((b) => b.id === id) && !HOMES.some((h) => h.id === id), `${id} still stands`);
+  for (const id of GONE_SEMIS) assert.ok(!SEMIS.some((b) => b.id === id) && !HOMES.some((h) => h.id.startsWith(`${id}-`)), `${id} still stands`);
   for (const id of GONE_HOUSES) assert.ok(!HOUSES.some((h) => h.id === id), `${id} still stands`);
   // (and the one it crossed has its gable ends, alone again)
   const h231 = HOUSES.find((h) => h.id === 'house-231')!;

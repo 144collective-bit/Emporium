@@ -406,8 +406,34 @@ function growStreets(): { streets: SouthStreet[]; paths: Footpath[] } {
 export const GROWN = baked('south-grown', BUILT ? undefined : growStreets);
 const grown = GROWN;
 
+/**
+ * The closes (and one crescent) grown with no house on them, taken out (the owner's call, 2026-12-03,
+ * docs/endswood-repair-plan.md Phase 1: "remove the numerous cul-de-sacs that aren't needed"): Dove Crescent, Gorse,
+ * Heron, Juniper, Moss and Willow Gardens, Oriel, Quince, Rowan, Teal, Yarrow, Aspen, Bracken, Clover and Daisy Closes.
+ * Their footpaths go with them. The web is still grown as it was (`GROWN`), so what was laid round it keeps its place.
+ */
+export const GONE_CLOSES = new Set(['south-c3', 'south-c6', 'south-c7', 'south-c9', 'south-c12', 'south-c14', 'south-c16', 'south-c17', 'south-c19', 'south-c20', 'south-c21', 'south-c22', 'south-c23', 'south-c24', 'south-c25']);
+/** The web as it was grown, the gone closes too: what the terraces, the semis and the High Road were laid round */
+export const LAID_STREETS: SouthStreet[] = [...MAIN, ...grown.streets];
+/**
+ * Poppy Gardens and Larch Gardens joined into one street (docs/endswood-repair-plan.md Phase 3, the bungalow quarter
+ * re-laid: "re design this to make sense"): two dead ends 30 apart become a street through the quarter, from Bramble
+ * Lane round the compound's west wall and down to Gate Lane, bungalows along both its sides. It runs along both
+ * closes' own lines (so it meets Bramble Lane and Gate Lane where they did) and bends between their old heads.
+ */
+const JOINED = new Set(['south-c11', 'south-c15']);
+export const POPPY_GARDENS: SouthStreet = (() => {
+  const [poppy, larch] = [grown.streets.find((q) => q.id === 'south-c15')!, grown.streets.find((q) => q.id === 'south-c11')!];
+  const back = [...larch.pts].reverse();
+  const pick = (pts: Pt[], n: number) => Array.from({ length: n }, (_, k) => pts[Math.round((k * (pts.length - 1)) / (n - 1))]);
+  const ctrl: Pt[] = [...pick(poppy.pts, 4).slice(0, 3), [-251.4, 377.6], [-249.8, 386], [-248.2, 395], ...pick(back, 5)];
+  return { id: 'south-poppy', name: 'Poppy Gardens', kind: 'street', pts: smooth(ctrl), half: HALF };
+})();
 /** Every street the south adds to the street plan */
-export const SOUTH_STREETS: SouthStreet[] = [...MAIN, ...grown.streets];
+export const SOUTH_STREETS: SouthStreet[] = [...LAID_STREETS.filter((s) => !GONE_CLOSES.has(s.id) && !JOINED.has(s.id)), POPPY_GARDENS];
+/** The streets whose beds shape the ground (southground.ts): every one as grown, the closes since taken out too (so the
+ * ground is as it was and nothing laid on it sinks or floats), but the two joined: theirs is the joined street's */
+export const BED_STREETS: SouthStreet[] = [...LAID_STREETS.filter((s) => !JOINED.has(s.id)), POPPY_GARDENS];
 
 /** The tunnel's mouth (lot9.ts `TUNNEL`, under the ring road from The Trenches) to Underhill Lane's turning circle */
 const TUNNEL_PATH: Footpath = { id: 'south-tunnel-path', pts: [[-112, 337], [-109.5, 345.6]], from: UNDERHILL.id };
@@ -420,12 +446,6 @@ const TUNNEL_PATH: Footpath = { id: 'south-tunnel-path', pts: [[-112, 337], [-10
  */
 const BENT: Record<string, { start?: Pt; pts: Pt[] }> = {
   'south-c2-path': { pts: [[-110.9, 381], [-111.85, 375.4], [-111.9, 370.58]] },
-  // (and through the bungalows: round them, clear of every house by more than the lay's margin and of the other paths)
-  'south-c6-path': { pts: [[-255.61, 341.77], [-249.109375, 338.30078125]] },
-  'south-c7-path': { pts: [[-227.06, 351.36], [-219.63, 351.43], [-215.981712962963, 355.8449074074074]] },
-  'south-c12-path': { pts: [[-240.32, 425.1], [-233.5, 421.8], [-230.23, 420.27]] },
-  // (Alder Crescent's, with no way round from where it began: from a little further round the crescent's back)
-  'south-c0-path': { start: [-275.205, 411.805], pts: [[-277.282, 418.469], [-268.724, 427.209], [-264.926, 430.08]] },
 };
 /** The point of a street's line nearest p (a bent path's ends: exactly on the streets they meet) */
 const onLine = (pts: Pt[], p: Pt): Pt => {
@@ -444,9 +464,45 @@ const onLine = (pts: Pt[], p: Pt): Pt => {
  * bending a path never moves a house */
 export const LAID_FOOTPATHS: Footpath[] = [...grown.paths, TUNNEL_PATH];
 /** The footpaths: out of every close and crescent, and from the tunnel (bent where they ran through a house) */
-export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.map((f) => {
+/** Alder Crescent's path led to Moss Gardens, since taken out: a crescent is no dead end, both its ends on Bramble
+ * Lane, so it has none now (docs/endswood-repair-plan.md Phase 1) */
+const NO_PATH = new Set(['south-c0', 'south-c15']);
+/** Larch Gardens' path (from its old head west to Alder Crescent) is the joined street's now: a cut-through between the two */
+const OF_JOINED = (f: Footpath): Footpath => (f.from === 'south-c11' ? { ...f, from: POPPY_GARDENS.id } : f);
+/**
+ * A path grown straight made to wander (the owner's call, 2026-12-03: none laid like a ruler; docs/endswood-repair-plan.md
+ * Phase 6): a shallow S between its two ends, which stay where they were (on their streets), its swing its own
+ * (`SWING`: about a metre at most), so it keeps between the plots it ran between.
+ */
+/** Each path's swing: the most it can take, and the way, that keeps it clear of the houses and yard walls beside it */
+const SWING: Record<string, number> = {
+  'south-c1-path': -0.9,
+  'south-c4-path': -0.6,
+  'south-c8-path': 0.6,
+  'south-c10-path': 0.4,
+  'south-c11-path': -1.2,
+  'south-c13-path': -0.6,
+  'south-c18-path': -0.9,
+};
+/**
+ * Paths kept straight: c5's crosses the High Road's gap site, whose pocket green (highroaddress.ts `GREEN_PATH`) lays
+ * its gate and paved way along the path's straight line
+ */
+const STRAIGHT = new Set(['south-c5-path']);
+export function wander(f: Footpath, by?: number): Footpath {
+  const [a, b] = f.pts;
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n: Pt = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  const k = by ?? SWING[f.id] ?? 0;
+  const at = (u: number, v: number): Pt => [a[0] + (b[0] - a[0]) * u + n[0] * v, a[1] + (b[1] - a[1]) * u + n[1] * v];
+  const pts = smooth([a, at(0.28, k), at(0.72, -k), b], 1.5);
+  pts[0] = a;
+  pts[pts.length - 1] = b;
+  return { ...f, pts };
+}
+export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.filter((f) => !GONE_CLOSES.has(f.from) && !NO_PATH.has(f.from)).map(OF_JOINED).map((f) => {
   const bent = BENT[f.id];
-  if (!bent) return f;
+  if (!bent) return f.id === TUNNEL_PATH.id || STRAIGHT.has(f.id) || f.pts.length !== 2 ? f : wander(f);
   const own = SOUTH_STREETS.find((s) => s.id === f.from)!;
   const last = bent.pts[bent.pts.length - 1];
   const to = SOUTH_STREETS.filter((s) => s !== own).reduce((m, s) => {
@@ -458,33 +514,11 @@ export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.map((f) => {
 
 /* ---------- The graph, its crossings and its blocks ---------- */
 
-const GRAPH = node([
-  ...SOUTH_STREETS.map((s): GraphLine => ({ pts: s.pts, w: s.half + WALK, street: s.id, ...(s.loop ? { closed: true } : {}) })),
-  ...AVENUE_RUNS,
-  { pts: RING_EDGE, w: 0 },
-]);
-/** The streets' lines as noded (a crossing's point in each street that meets it) */
-export const NODED: Record<string, Pt[]> = Object.fromEntries(GRAPH.lines.filter((l) => l.street).map((l) => [l.street!, l.pts]));
-
 export interface SouthCrossing {
   id: string;
   at: Pt;
   streets: string[];
 }
-/** Where streets meet: two or more of them at a node (the avenues by their street plan ids) */
-export const SOUTH_CROSSINGS: SouthCrossing[] = (() => {
-  const out: SouthCrossing[] = [];
-  for (const n of GRAPH.nodes) {
-    const ids = GRAPH.lines.filter((l) => l.street && l.pts.some((p) => Math.abs(p[0] - n[0]) < 1e-4 && Math.abs(p[1] - n[1]) < 1e-4)).map((l) => l.street!);
-    const uniq = [...new Set(ids)];
-    if (uniq.length < 2) continue;
-    // (where a bent avenue carries on as a south street, end to end: a join, straight on only, routes.ts)
-    const bend = Object.entries(NS_BENDS).find(([id, z]) => uniq.includes(id) && Math.abs(n[1] - z) < 1e-6);
-    out.push({ id: bend ? `south-${bend[0]}-join` : `south-x${out.length}`, at: [n[0], n[1]], streets: uniq });
-  }
-  return out;
-})();
-
 export interface SouthBlock extends FaceBlock {
   zone: Zone;
 }
@@ -499,17 +533,70 @@ const centroid = (poly: Pt[]): Pt => {
   }
   return a ? [cx / (3 * a), cz / (3 * a)] : poly[0];
 };
-/** The blocks between the streets, each with the zone it's mostly in */
-const FACES = faces(GRAPH, SOUTH_STREETS.filter((s) => s.bulb).map((s) => ({ at: s.pts[s.pts.length - 1], r: BULB })), 'south-b', WALK);
 /** A face too thin for anything to stand on (inside a tight crescent, say): left as the grass of the verge */
 const sliver = (b: FaceBlock) => Math.abs(area(b.poly)) < 120 || selfCrossings(b.poly) > 0;
+/** A web of streets noded: its lines, where they meet, the blocks between them and the slivers left as grass */
+function web(streets: SouthStreet[]) {
+  const graph = node([
+    ...streets.map((s): GraphLine => ({ pts: s.pts, w: s.half + WALK, street: s.id, ...(s.loop ? { closed: true } : {}) })),
+    ...AVENUE_RUNS,
+    { pts: RING_EDGE, w: 0 },
+  ]);
+  const noded: Record<string, Pt[]> = Object.fromEntries(graph.lines.filter((l) => l.street).map((l) => [l.street!, l.pts]));
+  const crossings: SouthCrossing[] = [];
+  for (const n of graph.nodes) {
+    const ids = graph.lines.filter((l) => l.street && l.pts.some((p) => Math.abs(p[0] - n[0]) < 1e-4 && Math.abs(p[1] - n[1]) < 1e-4)).map((l) => l.street!);
+    const uniq = [...new Set(ids)];
+    if (uniq.length < 2) continue;
+    // (where a bent avenue carries on as a south street, end to end: a join, straight on only, routes.ts)
+    const bend = Object.entries(NS_BENDS).find(([id, z]) => uniq.includes(id) && Math.abs(n[1] - z) < 1e-6);
+    crossings.push({ id: bend ? `south-${bend[0]}-join` : `south-x${crossings.length}`, at: [n[0], n[1]], streets: uniq });
+  }
+  const all = faces(graph, streets.filter((s) => s.bulb).map((s) => ({ at: s.pts[s.pts.length - 1], r: BULB })), 'south-b', WALK);
+  const blocks = all.filter((b) => !sliver(b)).map((b, i) => ({ ...b, id: `south-b${i}` })).map((b): SouthBlock => {
+    const c = centroid(b.poly);
+    const zone = inside(b.poly, c) ? zoneAt(c[0], c[1]) : zoneAt(b.poly[0][0], b.poly[0][1]);
+    return { ...b, zone };
+  });
+  return { noded, crossings, blocks, greens: all.filter(sliver).map((b) => b.poly) };
+}
+const WEB = web(SOUTH_STREETS);
+/** The streets' lines as noded (a crossing's point in each street that meets it) */
+export const NODED: Record<string, Pt[]> = WEB.noded;
+/** Where streets meet: two or more of them at a node (the avenues by their street plan ids) */
+export const SOUTH_CROSSINGS: SouthCrossing[] = WEB.crossings;
+/** A street with a painted centre line: a main road or a link (not the Circus, a ring) */
+export const lined = (s: SouthStreet): boolean => !s.loop && (s.kind === 'main' || s.kind === 'link');
+/**
+ * Where a lined street's centre line breaks (docs/endswood-repair-plan.md finding 17): only where it meets another
+ * lined road, the Circus or an avenue (an id that's none of the south's own), and at its own ends. A side street or
+ * a close joining it breaks nothing: the line runs through.
+ */
+export function lineBreaks(id: string): Pt[] {
+  const own = SOUTH_STREETS.find((s) => s.id === id);
+  if (!own) return [];
+  const ends = [own.pts[0], own.pts[own.pts.length - 1]];
+  const major = (o: string) => {
+    const st = SOUTH_STREETS.find((s) => s.id === o);
+    return !st || st.loop || lined(st);
+  };
+  return SOUTH_CROSSINGS.filter(
+    (c) => c.streets.includes(id) && (c.streets.some((o) => o !== id && major(o)) || ends.some((e) => Math.hypot(e[0] - c.at[0], e[1] - c.at[1]) < 1.5))
+  ).map((c) => c.at);
+}
 /** The slivers' outlines (the greens between a crescent and its street) */
-export const SOUTH_GREENS: Pt[][] = FACES.filter(sliver).map((b) => b.poly);
-export const SOUTH_BLOCKS: SouthBlock[] = FACES.filter((b) => !sliver(b)).map((b, i) => ({ ...b, id: `south-b${i}` })).map((b) => {
-  const c = centroid(b.poly);
-  const zone = inside(b.poly, c) ? zoneAt(c[0], c[1]) : zoneAt(b.poly[0][0], b.poly[0][1]);
-  return { ...b, zone };
-});
+export const SOUTH_GREENS: Pt[][] = WEB.greens;
+/** The blocks between the streets, each with the zone it's mostly in */
+export const SOUTH_BLOCKS: SouthBlock[] = WEB.blocks;
+let laidWeb: ReturnType<typeof web> | null = null;
+/**
+ * The blocks of the web as it was grown (`LAID_STREETS`): what the lays ran along when the site is built (the
+ * terraces', the semis', the High Road's), so taking a close out moves none of them. Worked out only when asked (a
+ * bake, the tests): the page never does.
+ */
+export const laidBlocks = (): SouthBlock[] => (laidWeb ??= web(LAID_STREETS)).blocks;
+/** The block a point laid on the web as grown stands on now (a block only grows when a close is taken out of it) */
+export const blockNow = (p: Pt): string | null => SOUTH_BLOCKS.find((b) => inside(b.poly, p))?.id ?? null;
 
 /** Where a street crosses the brook (a bridge each) */
 export const BRIDGES: { street: string; at: Pt }[] = (() => {

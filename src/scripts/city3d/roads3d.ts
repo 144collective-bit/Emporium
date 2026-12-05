@@ -68,6 +68,12 @@ export function dashes(list: THREE.Matrix4[], pts: Pt[], off: number, gap: numbe
     const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (seg < 1e-6) continue;
     const [ux, uz] = [(b[0] - a[0]) / seg, (b[1] - a[1]) / seg];
+    // (a step shorter than what's left to the next dash still counts towards it: uncounted, a finely stepped line got
+    // a dash only where a longer step came along, and its centre line came and went)
+    if (carry >= seg) {
+      carry -= seg;
+      continue;
+    }
     for (let d = carry; d < seg; d += gap) {
       const [x, z] = [a[0] + ux * d, a[1] + uz * d];
       carry = d + gap - seg;
