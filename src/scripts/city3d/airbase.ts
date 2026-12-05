@@ -585,12 +585,14 @@ export const MAST_H = 10.5;
 /** Their pools of light on the apron (x, z, size: world.ts `addPool()`, at the boot, as the airport's) */
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
 /** The airfield's own pools of light at night (the loop's polish): before the fire station's doors, the tower's door,
- * the open hangar's mouth and the fuel farm's pump house */
+ * the open hangar's mouth, the fuel farm's pump house and the shelters' stubs */
 export const FIELD_POOLS: [number, number, number][] = [
   [(FIRE_STATION[0] + FIRE_STATION[2]) / 2, FIRE_STATION[1] - 3, 9],
   [TOWER[0], TOWER_BASE[1] - 2, 6],
   [(HANGARS[OPEN_HANGAR][0] + HANGARS[OPEN_HANGAR][2]) / 2, HANGARS[OPEN_HANGAR][1] - 3, 11],
   [(PUMP_HOUSE[0] + PUMP_HOUSE[2]) / 2, PUMP_HOUSE[3] + 1.4, 4],
+  // (and on each shelter's stub, under the lamp over its doors)
+  ...SHELTERS.map(([x, z]): [number, number, number] => [x, z + 4, 7]),
 ];
 /** The pool of light under each gate's canopy (as the apron's) */
 export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);

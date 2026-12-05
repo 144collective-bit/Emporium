@@ -292,8 +292,8 @@ in one go, each merged once green.
   the fire station's hose tower (`FIRE_TOWER`, solid), a lamp over each
   door; the fuel farm's pump house (`PUMP_HOUSE`, solid), ladders and
   roof rails on the tanks, a hazard band on the bund. `FIELD_POOLS`: pools
-  of light at the fire station, the tower's door, the open hangar and the
-  pump house.
+  of light at the fire station, the tower's door, the open hangar, the
+  pump house and each shelter's stub, under a lamp over its doors.
 - **The visitors' centre** (airbase3d.ts): a paved, kerbed forecourt before
   the door (`VISITOR_FORECOURT`, where you stand), a flat canopy and lamp
   over the door, the glass lit at night, benches, bins and bollards (near
