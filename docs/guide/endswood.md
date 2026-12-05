@@ -276,6 +276,22 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   boot's crowd, not the chunks' spare slots, which the other districts' people already fill); the bar's prompt `pub:order`
   ("Bar · Order a drink", `PUB_PLACES`, at `BAR_SPOT`) buys a round (`pubround.ts`, `ROUND`: a game price, booked as
   Drinks; gated as the pub is; a toast and a cheer).
+  **Its pool and darts played** (`docs/pub-games-plan.md`, the owner's calls, 2026-12-05): the Emporium's 8-ball,
+  9-ball, 501 and round the clock (their rules, the arcade screen and the arcade card: `docs/guide/emporium.md`)
+  against the regulars, XP only. The prompts are pubgames.ts `PUB_GAMES` ("Pool · 8-ball" at the table's west end,
+  "Pool · 9-ball" at its east, "Darts · 501" at the oche, "Darts · Round the clock" by the chalkboard), put in
+  pubroom.ts `PUB_PLACES` with the bar's (`pubPlaces()`) when the village's chunk comes in (village3d.ts `register()`:
+  he can't be in the pub before, and the boot stays light). index.ts opens them through the Emporium's arcade handler
+  as `arcade:<game>@pub`, gated as the pub is (`live.place('brook')`). `pubgames.ts` (DOM-free, tested in
+  `tests/pubgames.test.ts`) puts the rules' table on the pub's felt (`PUB_TABLE_K`, `pubTablePoint()`) and its board on
+  the pub's (`PUB_BOARD`, `pubBoardPoint()`), and holds where he stands (`PUB_STANDS`, `pubStand()`), the cameras under
+  the low ceiling (`pubPoolView()`, `pubDartsView()`) and who he plays (`PUB_RIVAL`: Benny at the table, Dot at the
+  oche, named for the house by `rivalLine()`). `pubgames3d.ts` (in the village's chunk with pubgames.ts) makes the
+  arcade screen's spot for a game (`pubSpot()`, arcade-ui.ts `ArcadeSpot`): the shared pieces (tablegame3d.ts) at the
+  pub's size, put in the scene while he plays and taken out after. village3d.ts sets pubroom.ts `PUB_PLAY.spot` to it,
+  and arcade-ui.ts `open()` reads it for `@pub`. While a darts game is on, `PUB_PLAY.darts` says so and the
+  oche's regular's `when` swaps him for his copy stood back beside the oche. The table rests empty between games, the
+  cues in a rack on the Bell Street wall; the board has the Emporium's face (tablegame3d.ts `boardFace()`).
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`

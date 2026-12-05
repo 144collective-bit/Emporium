@@ -22,6 +22,7 @@ import { CX_FLIGHTS, CX_GLASS, CX_VOIDS, holeCorners, holed, podY, toLocal, toWo
 import {
   BRIDGE,
   BRIDGES,
+  bridgeSpan,
   CX_DOORWAYS,
   CROWN_H,
   DOME,
@@ -216,21 +217,33 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
   for (const t of TOWERS) drawTower(b, glassB, t, t.id === 'main' ? MAIN_ZONES : TWIN_ZONES, t.id === 'main' ? wallFloors : null, low);
 
   /* ----- The sky bridges: two glass walkways each, their floors lit ----- */
+  // (each only between the towers' faces, cut along them as they're turned on its floor, `bridgeSpan()`: never on into
+  // a tower's floor; at the height it's walked, the slab's `S` up as the towers' floors)
   const bridgeFloor = lit(new THREE.MeshBasicMaterial({ color: '#7fdfff' }), 0.6, 0.9);
   for (const br of BRIDGES) {
-    for (const side of [-1, 1]) {
-      const z = br.z + side * (BRIDGE.gap / 2 + BRIDGE.w / 2);
-      const len = br.x1 - br.x0;
-      const mx = (br.x0 + br.x1) / 2;
-      b.add(new THREE.BoxGeometry(len, 0.12, BRIDGE.w + 0.1).translate(mx, br.y - 0.06, z), slabEdge);
-      b.add(new THREE.PlaneGeometry(len, BRIDGE.w * 0.5).rotateX(-Math.PI / 2).translate(mx, br.y + 0.006, z), bridgeFloor);
-      for (const s of [-1, 1]) glassB.add(new THREE.PlaneGeometry(len, BRIDGE.h).translate(mx, br.y + BRIDGE.h / 2, z + (s * BRIDGE.w) / 2), glass);
-      glassB.add(new THREE.PlaneGeometry(len, BRIDGE.w).rotateX(Math.PI / 2).translate(mx, br.y + BRIDGE.h, z), glass);
-      b.add(new THREE.BoxGeometry(len, 0.05, BRIDGE.w + 0.1).translate(mx, br.y + BRIDGE.h + 0.02, z), fin);
+    const Y = S + br.y;
+    for (const side of [-1, 1] as const) {
+      const { za, zb, w, e } = bridgeSpan(br, side);
+      // (a stretch of the walkway from z0 to z1 between the towers as a flat shape, its ends along their plates' edges,
+      // sampled across it: a turned plate's corner can fall in its width)
+      const quad = (z0: number, z1: number, flip: boolean) => {
+        const zs = Array.from({ length: 7 }, (_, k) => z0 + ((z1 - z0) * k) / 6);
+        return new THREE.Shape([...zs.map((z) => [e(z), z]), ...zs.reverse().map((z) => [w(z), z])].map(([x, z]) => new THREE.Vector2(x, flip ? z : -z)));
+      };
+      const z = (za + zb) / 2;
+      // (its slab's top a little under the floor's: where it meets a tower's, whose slab runs out past the face, never flush)
+      b.add(new THREE.ExtrudeGeometry(quad(za - 0.05, zb + 0.05, false), { depth: 0.12, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, Y - 0.126, 0), slabEdge);
+      b.add(new THREE.ShapeGeometry(quad(z - BRIDGE.w / 4, z + BRIDGE.w / 4, false)).rotateX(-Math.PI / 2).translate(0, Y + 0.006, 0), bridgeFloor);
+      for (const zs of [za, zb]) {
+        const [x0, x1] = [w(zs), e(zs)];
+        glassB.add(new THREE.PlaneGeometry(x1 - x0, BRIDGE.h).translate((x0 + x1) / 2, Y + BRIDGE.h / 2, zs), glass);
+      }
+      glassB.add(new THREE.ShapeGeometry(quad(za, zb, true)).rotateX(Math.PI / 2).translate(0, Y + BRIDGE.h, 0), glass);
+      b.add(new THREE.ExtrudeGeometry(quad(za - 0.05, zb + 0.05, false), { depth: 0.05, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, Y + BRIDGE.h - 0.005, 0), fin);
       // (its ribs frames round the walkway, walked through: a post each side and a beam over, Phase 4)
-      for (let x = br.x0 + 0.8; x < br.x1 - 0.5; x += 1.6) {
-        for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.05, BRIDGE.h, 0.06).translate(x, br.y + BRIDGE.h / 2, z + (s * (BRIDGE.w + 0.04)) / 2), fin);
-        b.add(new THREE.BoxGeometry(0.05, 0.06, BRIDGE.w + 0.1).translate(x, br.y + BRIDGE.h - 0.03, z), fin);
+      for (let x = Math.max(w(za), w(z), w(zb)) + 0.6; x < Math.min(e(za), e(z), e(zb)) - 0.4; x += 1.6) {
+        for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.05, BRIDGE.h, 0.06).translate(x, Y + BRIDGE.h / 2, z + (s * (BRIDGE.w + 0.04)) / 2), fin);
+        b.add(new THREE.BoxGeometry(0.05, 0.06, BRIDGE.w + 0.1).translate(x, Y + BRIDGE.h - 0.03, z), fin);
       }
     }
   }
@@ -307,7 +320,12 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
     if (!above.length) b.add(new THREE.PlaneGeometry(H * 2 - 0.4, H * 2 - 0.4).rotateX(Math.PI / 2).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
     else b.add(new THREE.ShapeGeometry(square(H - 0.2, above, false)).rotateX(Math.PI / 2).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
     b.add(new THREE.CylinderGeometry(H * 0.24, H * 0.24, FH - 0.1, low ? 8 : 14).translate(fx0, y + 0.1 + (FH - 0.1) / 2, fz0), core);
-    for (const [ccx, ccz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) boxIn(th, ccx * (H - 0.06), y + 0.1, ccz * (H - 0.06), 0.16, FH - 0.1, 0.16, column);
+    // (a corner's column, but where a sky bridge's walkway comes in over it: a plate turned far puts it in the door)
+    for (const [ccx, ccz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const [kx, kz] = loc(th, ccx * (H - 0.06), ccz * (H - 0.06));
+      const inDoor = BRIDGES.some((br) => br.floor === i && (t.id === 'main' || br.twin === t.id) && kx > br.x0 && kx < br.x1 && ([-1, 1] as const).some((sd) => { const { za, zb } = bridgeSpan(br, sd); return kz > za - 0.1 && kz < zb + 0.1; }));
+      if (!inDoor) boxIn(th, ccx * (H - 0.06), y + 0.1, ccz * (H - 0.06), 0.16, FH - 0.1, 0.16, column);
+    }
     const wall = !!wallFloors && i >= 1 && i <= N - 2;
     if (wall) wallFloors!.push(i);
     for (let k = 0; k < 4; k++) {
@@ -400,8 +418,9 @@ function bridgeCuts(t: Tower, i: number, gx: number, gz: number, a: number, H: n
   for (const br of BRIDGES) {
     if (br.floor !== i || (t.id !== 'main' && br.twin !== t.id)) continue;
     const other = TOWERS.find((q) => q.id === (t.id === 'main' ? br.twin : 'main'))!;
-    // (the face looking the bridge's way)
-    if (Math.sin(a) * Math.sign(other.cx - t.cx) < 0.7) continue;
+    // (the faces looking the bridge's way: the one that faces it, and the one beside where a corner turned far falls
+    // in a walkway's width, `bridgeSpan()`)
+    if (Math.sin(a) * Math.sign(other.cx - t.cx) < 0.2) continue;
     for (const sd of [-1, 1]) {
       const [za, zb] = [br.z + sd * (BRIDGE.gap / 2), br.z + sd * (BRIDGE.gap / 2 + BRIDGE.w)];
       const [u0, u1] = [(gz - za) / Math.sin(a), (gz - zb) / Math.sin(a)].sort((p, q) => p - q);
