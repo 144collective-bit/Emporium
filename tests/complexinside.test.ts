@@ -19,8 +19,9 @@ import {
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
 import { cxCameraAt } from '../src/scripts/city3d/complexplan';
-import { ARRIVE_OUT, CX_LIFTS, LIFT_LEVEL, byLift, cameraAt, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
-import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
+import { ARRIVE_OUT, BRIDGE_REACH, CX_LIFTS, LIFT_LEVEL, cameraAt, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
+import { SLAB as S } from '../src/scripts/city3d/world';
+import { BRIDGE, BRIDGES, MAIN_PODIUM, bridgeSpan, towerTurn, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 
 const R = 0.25;
 const [MX, MZ] = [(MAIN_PODIUM[0] + MAIN_PODIUM[2]) / 2, (MAIN_PODIUM[1] + MAIN_PODIUM[3]) / 2];
@@ -88,7 +89,6 @@ test('a ride lets you out stepped out from the lift, facing out, the shaft behin
     assert.ok(k && k.yaw === a.yaw, `${f.id} facing out of its door`);
     // (and everything between the door and there clear to walk)
     for (let s = 0; s <= 1; s += 0.1) assert.ok(clearOn(f, k.x + (a.x - k.x) * s, k.z + (a.z - k.z) * s, 0.3), `${f.id} clear from its door`);
-    assert.ok(byLift(a.x, a.z, f.y), `${f.id}: by the lift there`);
     // (up a tower and on the roofs, the core's among the camera's boxes there, to the ceiling or the lift house's top)
     if (f.index !== null || f.id.endsWith(':roof')) {
       const core = cameraAt(a.x, a.z, f.y + 0.05).find((b) => b[0] <= f.core.cx - f.core.r + 1e-6 && b[2] >= f.core.cx + f.core.r - 1e-6 && b[1] <= f.core.cz - f.core.r + 1e-6 && b[3] >= f.core.cz + f.core.r - 1e-6 && b[4] - f.y > 1.4 && b[5] < f.y);
@@ -96,10 +96,6 @@ test('a ride lets you out stepped out from the lift, facing out, the shaft behin
     }
   }
   assert.ok(full >= CX_FLOORS.length - 6, `the full step out on most floors (${full} of ${CX_FLOORS.length})`);
-  // (out on a floor away from the core: not by the lift)
-  const t = TOWERS[0];
-  const f = cxFloor('main:t20');
-  assert.ok(!byLift(...toWorld(t.cx, t.cz, f.turn, 0, -(t.half - 1)), f.y));
 });
 
 test('a lift\'s prompt is only on its floor, never halfway up a flight going past its doors', () => {
@@ -219,6 +215,47 @@ test('the towers\' floors: their glass and cores stop you; the sky bridges walke
   // (on the bridge floors only: a floor up, the glass)
   const up = towerY(t, BRIDGES[0].floor + 1);
   assert.ok(walk([t.cx - 3, BRIDGES[0].z + 1.1], [t.cx - 9, BRIDGES[0].z + 1.1], up).stopped);
+});
+
+test('the sky bridges: drawn from face to face, the camera under their roofs by their doors and out through them', () => {
+  const inside = (id: string, i: number, x: number, z: number) => {
+    const t = TOWERS.find((q) => q.id === id)!;
+    const [lx, lz] = toLocal(t.cx, t.cz, towerTurn(t, i), x, z);
+    return Math.abs(lx) <= t.half && Math.abs(lz) <= t.half;
+  };
+  for (const br of BRIDGES) {
+    const twin = TOWERS.find((q) => q.id === br.twin)!;
+    const [wid, eid] = twin.cx < TOWERS[0].cx ? [twin.id, 'main'] : ['main', twin.id];
+    const y = S + br.y;
+    for (const sd of [-1, 1] as const) {
+      const { za, zb, w, e } = bridgeSpan(br, sd);
+      assert.ok(Math.abs(zb - za - BRIDGE.w) < 1e-9);
+      // (each end on its tower's face: just in, inside it; just out, not)
+      for (let zz = za; zz <= zb + 1e-9; zz += BRIDGE.w / 10) {
+        assert.ok(inside(wid, br.floor, w(zz) - 0.03, zz) && !inside(wid, br.floor, w(zz) + 0.03, zz), `${br.twin} ${br.floor + 1}: its western end on the face`);
+        assert.ok(inside(eid, br.floor, e(zz) + 0.03, zz) && !inside(eid, br.floor, e(zz) - 0.03, zz), `${br.twin} ${br.floor + 1}: its eastern end on the face`);
+      }
+      const z = (za + zb) / 2;
+      const [x0, x1] = [w(z), e(z)];
+      // (the camera held under the roof all along it and in either tower by its door; not deep inside)
+      for (let x = x0 - BRIDGE_REACH + 0.6; x < x1 + BRIDGE_REACH - 0.6; x += 0.25) {
+        const top = cameraTop(x, z, y);
+        assert.ok(top !== null && top < y + BRIDGE.h - 0.1, `${br.twin} ${br.floor + 1} at ${x.toFixed(2)}: under the roof`);
+      }
+      assert.equal(cameraTop(x0 - BRIDGE_REACH - 0.5, z, y), null);
+      assert.equal(cameraTop(x1 + BRIDGE_REACH + 0.5, z, y), null);
+      // (stood in a tower by the door, the camera behind him has the door's width to go out through, its glass's boxes
+      // cut round it: never one stood in the door)
+      for (const [from, dir] of [[x0 - 0.6, 1], [x1 + 0.6, -1]] as const) {
+        const boxes = cameraAt(from, z, y);
+        for (let s = 0; s <= 1.6; s += 0.05) {
+          const [px, pz, py] = [from + dir * s, z, y + 1.0];
+          const hit = boxes.find((b) => px > b[0] - 0.18 && px < b[2] + 0.18 && pz > b[1] - 0.18 && pz < b[3] + 0.18 && py > (b[5] ?? 0) && py < b[4] + 0.15);
+          assert.ok(!hit, `${br.twin} ${br.floor + 1} side ${sd}: out through the door at ${s.toFixed(2)} (${hit?.map((v) => v.toFixed(2))})`);
+        }
+      }
+    }
+  }
 });
 
 test('the roofs: walked round the crown, railed', () => {

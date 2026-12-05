@@ -160,10 +160,9 @@ interface CxHooks {
    * `h` over the floor; `stand` how far in front of it he stands to sit */
   seat: (x: number, z: number, y: number, stand: number) => { x: number; z: number; ry: number; h: number } | null;
   camera: (x: number, z: number, y: number) => CamBox[];
-  byLift: (x: number, z: number, y: number) => boolean;
   camTop: (x: number, z: number, y: number) => number | null;
 }
-const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, duck: () => false, lows: () => null, ceil: () => null, seat: () => null, camera: () => [], camTop: () => null, byLift: () => false };
+const HOOKS: CxHooks = { wall: () => false, floorAt: () => null, duck: () => false, lows: () => null, ceil: () => null, seat: () => null, camera: () => [], camTop: () => null };
 export const setCxHooks = (h: Partial<CxHooks>) => void Object.assign(HOOKS, h);
 /** Whether someone `y` high stepping to x, z, `m` round, is stopped inside the complex (complexinside.ts `cxWall()`) */
 export const cxWall = (x: number, z: number, y: number, m = 0, overBars = false) => inComplex(x, z) && HOOKS.wall(x, z, y, m, overBars);
@@ -179,7 +178,5 @@ export const cxSeat = (x: number, z: number, y: number, stand: number) => (inCom
 export const cxFloorAt = (x: number, z: number, yNow: number) => (inComplex(x, z) ? HOOKS.floorAt(x, z, yNow) : null);
 /** The walk camera's boxes round someone at x, z, `y` high in the complex (complexlifts.ts `cameraAt()`) */
 export const cxCameraAt = (x: number, z: number, y: number): CamBox[] => (inComplex(x, z) ? HOOKS.camera(x, z, y) : []);
-/** Near a lift's doors on one of its floors (complexlifts.ts `byLift()`) */
-export const cxByLift = (x: number, z: number, y: number) => inComplex(x, z) && HOOKS.byLift(x, z, y);
 /** The walk camera's highest there (a sky bridge's low roof: complexlifts.ts `cameraTop()`; null, none) */
 export const cxCamTop = (x: number, z: number, y: number): number | null => (inComplex(x, z) ? HOOKS.camTop(x, z, y) : null);

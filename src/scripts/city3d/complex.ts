@@ -134,6 +134,35 @@ export const BRIDGES = BRIDGE_FLOORS.flatMap((f) =>
   }),
 );
 
+/** Where a line `z` across tower `t`'s plate on floor `i` (turned with it) is inside it, x from and to (null: it misses) */
+function across(t: Tower, i: number, z: number): [number, number] | null {
+  const th = towerTurn(t, i);
+  const [c, s] = [Math.cos(th), Math.sin(th)];
+  const dz = z - t.cz;
+  // (|lx| and |lz| each under `half`, lx = dx·c − dz·s and lz = dx·s + dz·c: each a stretch of dx)
+  let [lo, hi] = [-Infinity, Infinity];
+  for (const [k, off] of [[c, -dz * s], [s, dz * c]]) {
+    if (Math.abs(k) < 1e-9) {
+      if (Math.abs(off) > t.half) return null;
+      continue;
+    }
+    const [a, b] = [(-t.half - off) / k, (t.half - off) / k].sort((p, q) => p - q);
+    [lo, hi] = [Math.max(lo, a), Math.min(hi, b)];
+  }
+  return lo <= hi ? [t.cx + lo, t.cx + hi] : null;
+}
+/**
+ * A sky bridge's walkway (`side` −1 the north, 1 the south) out between its towers: its edges' lines `za`, `zb`, and
+ * where a line `z` along it leaves the western tower (`w(z)`) and meets the eastern (`e(z)`), their plates turned with
+ * their floor (towers.ts draws it that long; the walk camera's held under its roof that far, complexlifts.ts)
+ */
+export function bridgeSpan(br: (typeof BRIDGES)[number], side: -1 | 1) {
+  const [za, zb] = [br.z + side * (BRIDGE.gap / 2), br.z + side * (BRIDGE.gap / 2 + BRIDGE.w)].sort((p, q) => p - q);
+  const twin = TOWERS.find((t) => t.id === br.twin)!;
+  const [wt, et] = twin.cx < TOWERS[0].cx ? [twin, TOWERS[0]] : [TOWERS[0], twin];
+  return { za, zb, w: (z: number) => across(wt, br.floor, z)![1], e: (z: number) => across(et, br.floor, z)![0] };
+}
+
 /**
  * The glass galleries across the closed streets (`ns1` and `ns2` between the podiums), on the upper two storeys: the
  * three podiums one building, and the street walked under them. x0 to x1 across the street, z0 to z1 along it, from
