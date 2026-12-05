@@ -243,7 +243,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   behind the pub's Bell Street half: the side yard between the pub and Bell Street (a hedge inside its wall, house-0's
   gable its end), its passage paved from a gate on the High Road down the pub's side and out through a gate on Bell
   Street (`YARD.passage`, `YARD.bellGate`); the walled garden behind the pub's other half, between the next terrace's
-  plot and the alley, with its own gate on Yew Walk (`YARD.backGate`): a paved terrace and grass, `TABLES` (two under parasols), the cellar's `HATCH`
+  plot and the alley, with its own gate on Yew Walk (`YARD.backGate`) and one on the alley's head
+  (`YARD.alleyGate`: the alley, which ends at the pub's back, carries on through the garden, not a dead end): a paved terrace and grass, `TABLES` (two under parasols), the cellar's `HATCH`
   and `BARRELS`, `PLANTERS` by the back door, a `BIN`; `FESTOONS` from hooks on its walls to `POSTS` (`along()`,
   `bulbs()`: over head height, lit at night), drawn by `drawYard()` in the street's site. Their solids `PUB_SOLIDS`,
   joined with `STREET_SOLIDS`.

@@ -64,6 +64,9 @@ test('the passage from the High Road down the side and out to Bell Street clear;
   const yew = street('south-yew');
   assert.ok(distTo(bell.pts, pubAt(YARD.side + 0.6, YARD.bellGate)) < bell.half + 1.5, 'the side gate opens on to Bell Street');
   assert.ok(distTo(yew.pts, pubAt(YARD.backGate, YARD.back - 0.6)) < yew.half + 1.5, 'the back gate opens on to Yew Walk');
+  // (the terrace's back alley, whose head is at the pub's back, through the garden's side gate: not a dead end)
+  assert.ok(ALLEYS.some((a) => inside(a.poly, pubAt(YARD.east + 0.5, YARD.alleyGate))), 'the side gate opens on to the alley');
+  line(pubAt(YARD.east + 0.5, YARD.alleyGate), pubAt(YARD.east - 1.2, YARD.alleyGate));
 });
 
 // (the yard's cells walked from a gate: what's reached)
@@ -106,6 +109,8 @@ test('walled all round but for its gates; every table, the side door and the bac
     assert.ok(gate, `out of the yard at ${x.toFixed(2)}, ${v.toFixed(2)}, not by a gate`);
   }
   const reached = (x: number, v: number) => side.reached(x, v) || garden.reached(x, v);
+  // (the garden walked from Yew Walk's gate out to the alley's)
+  assert.ok(garden.out.some(([x, v]) => x > YARD.east && Math.abs(v - YARD.alleyGate) < YARD.gate), "the alley's gate out of reach");
   for (const t of TABLES) {
     const [a, o] = tableSize(t);
     // (beside it, along one of its long sides or at an end: somewhere a Degen sits down)

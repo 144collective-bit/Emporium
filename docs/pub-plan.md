@@ -37,8 +37,9 @@ the way through and the way to every table clear (tested).
 So the yard is in two parts either side of them. The side yard runs between the pub and Bell Street, closed at its
 end by house-0's gable. Its passage comes down the pub's side from the High Road's gate and turns out through a
 second gate on Bell Street. The walled garden is behind the pub's other half, between the next terrace's plot and
-the alley, with its own gate on Yew Walk. The passage can't run straight through to Yew Walk without going through
-house-0.
+the alley, with its own gate on Yew Walk and a gate on the alley's head. The alley ran up to the pub's back with open
+ground beside it; the garden's wall would have made it a dead end, so its gate carries the alley on through the
+garden to Yew Walk. The passage can't run straight through to Yew Walk without going through house-0.
 
 ## Phase 3: the side and the roof
 
@@ -78,7 +79,7 @@ All six phases, in one go, as the owner asked:
   - the side yard has its paved passage and the cellar's hatch, two tables, the hedge, and its gates on the High
     Road and Bell Street
   - the garden behind has its terrace, grass and four tables (two under parasols), the planters, the bin, and its
-    gate on Yew Walk
+    gates on Yew Walk and on the terrace's back alley
   - brick walls with coping, the piers, and the gates' iron leaves swung open
 - **The side and roof** (`pubSide()`):
   - chimney stacks with pots on both side walls; barge boards and finials on both gables

@@ -61,7 +61,8 @@ export const CHIMNEYS: Pt[] = [
  * closes the side yard at v `end`) and its back alley: the side yard between the pub and Bell Street (its walls on the
  * High Road at v `front`, on Bell Street at x `side`), the passage down it from a gate on the High Road (x `passage`)
  * turning out through a gate on Bell Street (v `bellGate`); and the walled garden behind the pub (its walls at x `west`,
- * clear of the next terrace's plot, x `east` along the alley, v `back` on Yew Walk with its gate at x `backGate`).
+ * clear of the next terrace's plot, x `east` along the alley with a gate at its head at v `alleyGate`, so the alley
+ * isn't a dead end against the pub; v `back` on Yew Walk with its gate at x `backGate`).
  * The gates' half width, the paving's, the walls' height, the piers', the terrace's depth behind the pub (v from, to) */
 export const YARD = {
   front: -0.08,
@@ -73,6 +74,7 @@ export const YARD = {
   passage: 6.6,
   bellGate: -8.1,
   backGate: -2.3,
+  alleyGate: -10.0,
   gate: 0.5,
   paving: 0.85,
   wall: 0.42,
@@ -124,9 +126,10 @@ export const PLANTERS: Pt[] = [
 export const BIN: Pt = [-3.4, -14.75];
 
 /** The yard's wall runs (x, v): the High Road's either side of the passage's gate, Bell Street's either side of its
- * gate (to the terrace's gable), the garden's west, Yew Walk's either side of its gate, the garden's east */
+ * gate (to the terrace's gable), the garden's west, Yew Walk's either side of its gate, the garden's east either side
+ * of the alley's */
 export function yardWalls(): [Pt, Pt][] {
-  const { front, side, end, back, west, east, passage: g, bellGate: bg, backGate: kg, gate } = YARD;
+  const { front, side, end, back, west, east, passage: g, bellGate: bg, backGate: kg, alleyGate: ag, gate } = YARD;
   return [
     [[W + 0.06, front], [g - gate, front]],
     [[g + gate, front], [side, front]],
@@ -135,11 +138,12 @@ export function yardWalls(): [Pt, Pt][] {
     [[west, -D - 0.06], [west, back]],
     [[west, back], [kg - gate, back]],
     [[kg + gate, back], [east, back]],
-    [[east, back], [east, -D - 0.06]],
+    [[east, back], [east, ag - gate]],
+    [[east, ag + gate], [east, -D - 0.06]],
   ];
 }
 /** The gates (each its middle, which way its opening runs, which way is in): the passage's on the High Road, its way
- * out on Bell Street, the garden's on Yew Walk */
+ * out on Bell Street, the garden's on Yew Walk and on the terrace's back alley */
 export interface Gate {
   x: number;
   v: number;
@@ -150,6 +154,7 @@ export const GATES: Gate[] = [
   { x: YARD.passage, v: YARD.front, run: 'x', inward: -1 },
   { x: YARD.side, v: YARD.bellGate, run: 'v', inward: -1 },
   { x: YARD.backGate, v: YARD.back, run: 'x', inward: 1 },
+  { x: YARD.east, v: YARD.alleyGate, run: 'v', inward: -1 },
 ];
 /** The gates' piers (x, v): either side of each gate */
 export const PIERS: Pt[] = GATES.flatMap((g) => [-1, 1].map((k): Pt => (g.run === 'x' ? [g.x + k * (YARD.gate + 0.07), g.v] : [g.x, g.v + k * (YARD.gate + 0.07)])));
