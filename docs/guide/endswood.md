@@ -238,9 +238,12 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   counter, taps) or drinkers' heads and shoulders (`pubInside()`, near only); chimney stacks on its side walls, barge
   boards and finials on both gables, a side door on the passage (`SIDE_DOOR`), the back door on the terrace
   (`BACK_DOOR`), windows down its Bell Street side and along its back (`pubFront()`, `pubSide()` in highroad3d.ts). The
-  beer garden on the open ground beside it and behind it (`YARD`, `yardWalls()`, `YARD_RING`): walled along the High
-  Road, Bell Street (a hedge inside) and Yew Walk, its passage paved straight through from a gate on the High Road to
-  a gate on Yew Walk (`YARD.passage`); a paved terrace and grass, `TABLES` (two under parasols), the cellar's `HATCH`
+  beer garden on the open ground beside it and behind it (`YARD`, `yardWalls()`, `GATES`, `YARD_RINGS`, `inYard()`),
+  in two parts either side of the Bell Street terrace's end house (house-0), its yard and its back alley, which stand
+  behind the pub's Bell Street half: the side yard between the pub and Bell Street (a hedge inside its wall, house-0's
+  gable its end), its passage paved from a gate on the High Road down the pub's side and out through a gate on Bell
+  Street (`YARD.passage`, `YARD.bellGate`); the walled garden behind the pub's other half, between the next terrace's
+  plot and the alley, with its own gate on Yew Walk (`YARD.backGate`): a paved terrace and grass, `TABLES` (two under parasols), the cellar's `HATCH`
   and `BARRELS`, `PLANTERS` by the back door, a `BIN`; `FESTOONS` from hooks on its walls to `POSTS` (`along()`,
   `bulbs()`: over head height, lit at night), drawn by `drawYard()` in the street's site. Their solids `PUB_SOLIDS`,
   joined with `STREET_SOLIDS`.

@@ -27,10 +27,18 @@ others are).
 ## Phase 2: the beer garden and the side passage
 
 The open ground walled: a low wall along the High Road with a gate and piers at the passage, along Bell Street
-(a hedge inside it, so the line isn't bare), and along Yew Walk with a gate; the passage paved straight through from
-gate to gate (nowhere a dead end on foot). Behind the pub a paved terrace and grass beyond: picnic tables, two under
+(a hedge inside it, so the line isn't bare), and along Yew Walk with a gate; the passage paved from its gate down the
+pub's side (nowhere a dead end on foot). Behind the pub a paved terrace and grass beyond: picnic tables, two under
 parasols, two in the side yard; a bin; planters by the back door. Solid (`PUB_SOLIDS`, joined with the street's),
 the way through and the way to every table clear (tested).
+
+*As built:* the ground behind the pub is narrower than it looked. The end house of the terrace on Bell Street
+(house-0), its back yard and its back alley stand behind the pub's Bell Street half, from the pub's back to Yew Walk.
+So the yard is in two parts either side of them. The side yard runs between the pub and Bell Street, closed at its
+end by house-0's gable. Its passage comes down the pub's side from the High Road's gate and turns out through a
+second gate on Bell Street. The walled garden is behind the pub's other half, between the next terrace's plot and
+the alley, with its own gate on Yew Walk. The passage can't run straight through to Yew Walk without going through
+house-0.
 
 ## Phase 3: the side and the roof
 
@@ -55,3 +63,32 @@ Before and after shots (`scripts/shots.mjs`: the pub from across the road, the g
 passage, the door up close; desktop and phone, day and night), typecheck, lint, the tests (both worlds), the build
 and its budget; the guide (`docs/guide/endswood.md`) and `docs/plans.md` brought up to date; a PR for the owner to
 merge.
+
+## Built (2026-12-05)
+
+All six phases, in one go, as the owner asked:
+
+- **The front** (`PUB_FRONT`, `pubFront()`):
+  - four windows set back 0.3 behind the painted front, each with an etched lower half, leaded panes over it and a
+    stone sill
+  - the door in the middle with its glass, fanlight, panels, handle, kick plate and step
+  - the name in gold on the fascia
+  - a bench under its Bell Street window
+- **The garden** (`YARD`, `yardWalls()`, `GATES`, `YARD_RINGS`):
+  - the side yard has its paved passage and the cellar's hatch, two tables, the hedge, and its gates on the High
+    Road and Bell Street
+  - the garden behind has its terrace, grass and four tables (two under parasols), the planters, the bin, and its
+    gate on Yew Walk
+  - brick walls with coping, the piers, and the gates' iron leaves swung open
+- **The side and roof** (`pubSide()`):
+  - chimney stacks with pots on both side walls; barge boards and finials on both gables
+  - the side door on the passage, with its lantern; the back door with a lantern either side
+  - windows down the side and along the back; a down pipe; the barrels by the side wall
+- **Inside** (`pubInside()`, near only): through the upper panes, the lit room with the bar's shelves, bottles,
+  counter and taps (and a barman), or drinkers.
+- **At night** (`FESTOONS`, `along()`, `bulbs()`): festoon bulbs from hooks on the pub's back and side walls to posts
+  at the garden's far wall and on Bell Street's, the wires sagging but over head height (tested; the wires near only,
+  the bulbs half as many on phones). The windows, fanlight and lanterns are lit. The shutters' stand-ins for the
+  outlines are fixed too (`docs/guide/endswood.md`).
+- **The review:** before and after shots (`docs/blend-shots/pub-before/`, `pub-after/`), typecheck, lint, both test
+  worlds, the build and its budget. The pub's dressing loads with the village's lazy chunk; the boot didn't grow.

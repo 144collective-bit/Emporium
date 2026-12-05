@@ -17,7 +17,7 @@ import { addSolids } from './solids';
 import { fruitTree } from './gardenkit3d';
 import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
 import { BACK_IN, HEIGHT, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
-import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_SOLIDS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RING, along, bulbs, pubAt, yardWalls } from './pubdress';
+import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, GATES, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_SOLIDS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RINGS, along, bulbs, pubAt, yardWalls } from './pubdress';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
 type Pt = [number, number];
@@ -362,7 +362,7 @@ export function registerHighRoad(low: boolean, scene: THREE.Scene | null = null)
       b.build(into, { cast: true, receive: true, lift: false });
     });
   }
-  const spots = [...STREET.map((t) => SHOPS.find((s) => s.id === t.shop)!.at), ...(GAP ? shopFoot(GAP) : []), ...YARD_RING.map(([x, v]) => pubAt(x, v))];
+  const spots = [...STREET.map((t) => SHOPS.find((s) => s.id === t.shop)!.at), ...(GAP ? shopFoot(GAP) : []), ...YARD_RINGS.flat().map(([x, v]) => pubAt(x, v))];
   site('village high road street', rectOf(spots, 3), (into) => {
     const b = new Batch();
     for (const t of STREET) drawThing(b, t, low);
@@ -1118,12 +1118,15 @@ function drawYard(b: Batch, low: boolean) {
   const lift = 0.008;
   const pave = lift + 0.006;
   const [pa, pc] = [W + 0.02, Y.passage + Y.paving];
-  // (the grass: the side yard, the garden behind; the paving over it: the passage, the terrace either side of it)
-  g.box(W + 0.02, Y.side - 0.06, 0, lift, -D, Y.front - 0.02, GRASS);
-  g.box(Y.west + 0.06, Y.side - 0.06, 0, lift, Y.back + 0.06, -D, GRASS);
-  g.box(pa, pc, 0, pave, Y.back + 0.06, Y.front - 0.02, PAVING);
-  g.box(Y.west + 0.06, pa, 0, pave, Y.terrace[1], -D, PAVING);
-  g.box(pc, Y.side - 0.06, 0, pave, Y.terrace[1], -D, PAVING);
+  // (the grass: the side yard, the garden behind; the paving over it: the passage and its turn out to Bell Street, the
+  // terrace behind the pub and the path from it to the back gate)
+  g.box(W + 0.02, Y.side - 0.06, 0, lift, Y.end + 0.04, Y.front - 0.02, GRASS);
+  g.box(Y.west + 0.06, Y.east - 0.06, 0, lift, Y.back + 0.06, -D, GRASS);
+  const turn: [number, number] = [Y.bellGate - Y.gate - 0.15, Y.bellGate + Y.gate + 0.15];
+  g.box(pa, pc, 0, pave, turn[0], Y.front - 0.02, PAVING);
+  g.box(pc, Y.side - 0.06, 0, pave, turn[0], turn[1], PAVING);
+  g.box(Y.west + 0.06, Y.east - 0.06, 0, pave, Y.terrace[1], -D, PAVING);
+  g.box(Y.backGate - Y.gate - 0.1, Y.backGate + Y.gate + 0.1, 0, pave, Y.back + 0.06, Y.terrace[1], PAVING);
   // The walls (each corner the run along x's), their coping; the piers and the gates' leaves swung open
   const xRuns = yardWalls().filter(([a, c]) => a[1] === c[1]);
   const ends = xRuns.flatMap(([a, c]) => [a, c]);
@@ -1143,10 +1146,16 @@ function drawYard(b: Batch, low: boolean) {
     g.box(x - 0.07, x + 0.07, 0, Y.pier, v - 0.07, v + 0.07, BRICK);
     g.box(x - 0.09, x + 0.09, Y.pier, Y.pier + 0.05, v - 0.09, v + 0.09, COPING);
   }
-  for (const [v, inward] of [[Y.front, -1], [Y.back, 1]] as const)
+  for (const gt of GATES)
     for (const sx of [-1, 1]) {
-      const hx = Y.passage + sx * (Y.gate - 0.04);
-      g.box(hx - 0.012, hx + 0.012, 0.05, Y.wall - 0.02, Math.min(v + inward * 0.1, v + inward * 0.5), Math.max(v + inward * 0.1, v + inward * 0.5), IRON);
+      const [o0, o1] = [Math.min(gt.inward * 0.1, gt.inward * 0.5), Math.max(gt.inward * 0.1, gt.inward * 0.5)];
+      if (gt.run === 'x') {
+        const hx = gt.x + sx * (Y.gate - 0.04);
+        g.box(hx - 0.012, hx + 0.012, 0.05, Y.wall - 0.02, gt.v + o0, gt.v + o1, IRON);
+      } else {
+        const hv = gt.v + sx * (Y.gate - 0.04);
+        g.box(gt.x + o0, gt.x + o1, 0.05, Y.wall - 0.02, hv - 0.012, hv + 0.012, IRON);
+      }
     }
   // (the hedge inside Bell Street's wall along the side yard)
   const hx = Y.side - 0.06 - Y.hedgeDepth / 2;
