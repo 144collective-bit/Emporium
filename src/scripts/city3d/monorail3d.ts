@@ -19,7 +19,8 @@ import { isNear } from './tiles';
 import { site } from './tilework';
 import { SLAB, type Tick } from './world';
 import { beam, box, neonOf, sign } from './resorts3d';
-import { FLOOR, MONO, MONO_DOORS, MONO_PILLARS, MONO_STATIONS, MONO_TRAIN, MONO_VIEW, PILLAR, TRAIN_LEN, monoAt, monoDoorsAt, type MonoStation } from './monorail';
+import { FLOOR, MONO, MONO_PILLARS, MONO_STATIONS, MONO_TRAIN, MONO_VIEW, PILLAR, TRAIN_LEN, monoAt, type MonoStation } from './monorail';
+import { MONO_DOORS, monoDoorsAt } from './monodoors';
 
 type Pt = [number, number];
 

@@ -81,7 +81,7 @@ keep it up to date when what it describes changes.
   window band, ribbed bellows between cars, a lofted nose each end with a
   raked wraparound windscreen; a door each car on the platform's (north)
   side, its two leaves sliding apart at each stop (`monoDoorsAt()`,
-  `MONO_DOORS`, in monorail.ts; a ride's held train once it's stopped);
+  `MONO_DOORS`, in monodoors.ts: DOM-free, out of the boot; a ride's held train once it's stopped);
   white lamps ahead and red behind by `dir`; its floor and benches at every
   distance and on every tier (in the shell's paint, no draw of their own:
   an open door never shows an empty car); inside, near only (`CABIN_NEAR`,
