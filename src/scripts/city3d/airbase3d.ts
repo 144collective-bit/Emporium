@@ -21,13 +21,13 @@ import { bare, Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, siteMat, toon } 
 import { nearGate } from './nearby';
 import { addPeople } from './life';
 import { BASE_IDLE, BASE_MOVERS, BASE_VEHICLES, vehicleAt } from './airbaselife';
-import { carGeometry, carMaterials } from './cars';
+import { carGeometry, carMaterials, parkedCars, type CarId } from './cars';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, VISITOR_FORECOURT, VISITOR_ISLANDS, VISITOR_CARS, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, searchRest } from './airbasedress';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
@@ -63,6 +63,9 @@ const CONCRETE = toon('#c3bfd2');
 const CONCRETE_DARK = toon('#9e99b2');
 const ROOF = toon('#4a4b5e');
 const GLASS = toon('#33405e');
+/** (the loop's polish) The buildings' windows, lit warm inside at night: the camp's, the guardhouse's, the watchtowers'
+ * cabins' (the jeeps' and the mess's tables keep the plain glass) */
+const WINDOWS = siteMat('airbase-windows', lit(toon('#33405e', { emissive: '#ffd9a0' }), 0, 0.34));
 const DOOR = toon('#2c3046');
 const RED = toon('#c8302c');
 const WHITE = toon('#ecebf2');
@@ -251,7 +254,7 @@ function gate(into: Batch, g: Gate, low: boolean) {
   const r: Rect = [h + 1.2, -5.5, h + 5.2, -1.5];
   block(b, r, 0, GUARDHOUSE_H - 0.3, CONCRETE);
   block(b, [r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3], GUARDHOUSE_H - 0.3, GUARDHOUSE_H, ROOF);
-  block(b, [r[0] - 0.02, r[1] - 0.02, r[2] + 0.02, r[3] + 0.02], 1.2, 2.2, GLASS);
+  block(b, [r[0] - 0.02, r[1] - 0.02, r[2] + 0.02, r[3] + 0.02], 1.2, 2.2, WINDOWS);
   block(b, [r[0] - 0.03, r[1] + 0.8, r[0], r[1] + 1.8], 0, 2.1, DOOR);
   if (!low) b.detail(() => block(b, [r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.4], GUARDHOUSE_H - 0.05, GUARDHOUSE_H + 0.08, STEEL_DARK));
 }
@@ -336,6 +339,15 @@ function carPark(b: Batch) {
   for (const z of [r[3] - 5.2, r[1] + 22]) {
     for (let x = r[0] + 3; x <= r[2] - 3; x += 2.6) strip(b, [x, z - 2.4], [x, z + 2.4], 0.05, Y.bay, LINE);
   }
+  // (the loop's polish) The forecourt's paving before the centre, kerbed along its front; the kerbed islands at the
+  // rows' west ends, their beds dug for a tree (the city's: airbase.ts `VISITOR_TREES`)
+  const f = VISITOR_FORECOURT;
+  block(b, f, 0.004, 0.045, PAVE);
+  bar(b, [f[0], f[3]], [f[2], f[3]], 0.07, 0.2, KERB, 0.12);
+  for (const i of VISITOR_ISLANDS) {
+    block(b, i, 0.004, 0.13, KERB);
+    block(b, [i[0] + 0.2, i[1] + 0.2, i[2] - 0.2, i[3] - 0.2], 0.13, 0.17, EARTH);
+  }
 }
 
 /**
@@ -348,12 +360,33 @@ function centre(b: Batch, low: boolean) {
   block(b, r, 0, H - 0.4, CONCRETE);
   block(b, [r[0] - 0.2, r[1] - 0.2, r[2] + 0.2, r[3] + 0.2], H - 0.4, H, CONCRETE_DARK);
   // (glass along its south face on both floors, the door in the middle, the name over the upper band)
-  block(b, [r[0] + 1.5, r[3], r[2] - 1.5, r[3] + 0.02], 0.5, 2.9, GLASS);
-  block(b, [r[0] + 1.5, r[3], r[2] - 1.5, r[3] + 0.02], 3.4, H - 1.5, GLASS);
+  block(b, [r[0] + 1.5, r[3], r[2] - 1.5, r[3] + 0.02], 0.5, 2.9, CENTRE_GLASS);
+  block(b, [r[0] + 1.5, r[3], r[2] - 1.5, r[3] + 0.02], 3.4, H - 1.5, CENTRE_GLASS);
   const cx = (r[0] + r[2]) / 2;
   block(b, [cx - 1.1, r[3] + 0.02, cx + 1.1, r[3] + 0.05], 0, 2.3, DOOR);
   block(b, [cx - 5.2, r[3] + 0.2, cx + 5.2, r[3] + 0.5], H - 1.3, H - 0.5, BRICK);
   sign(b, 1, 9.6, 1.2, cx, H - 0.9, r[3] + 0.506);
+  // (the loop's polish) A flat canopy over the door between the two floors' glass, on two posts; a lamp under it
+  block(b, [cx - 2.6, r[3] + 0.02, cx + 2.6, r[3] + 2.4], 2.95, 3.12, CONCRETE_DARK);
+  for (const s of [-1, 1]) block(b, [cx + s * 2.4 - 0.08, r[3] + 2.15, cx + s * 2.4 + 0.08, r[3] + 2.31], 0.045, 2.95, STEEL);
+  block(b, [cx - 0.3, r[3] + 1.0, cx + 0.3, r[3] + 1.3], 2.88, 2.95, light('#fff1d0'));
+  // ...and near only, the forecourt's benches and bins either side, the bollards along its kerb; up on the terrace, the
+  // viewing binoculars along its north rail, looking over the wall at the base, and two benches facing them
+  const F = VISITOR_FORECOURT;
+  const near = () => {
+    for (const x of [F[0] + 3.5, F[2] - 3.5]) {
+      bench(b, x, F[1] + 1.6, true, 0.045);
+      cyl(b, 0.26, 0.85, x + (x < cx ? 2 : -2), 0.045, F[1] + 1.2, DARK, 8);
+    }
+    for (let x = F[0] + 1; x <= F[2] - 1 + 1e-6; x += (F[2] - F[0] - 2) / 8) if (Math.abs(x - cx) > 3) cyl(b, 0.1, 0.85, x, 0.045, F[3] - 0.35, STEEL_DARK, 6);
+    for (const x of [r[0] + 6, cx, r[2] - 6]) {
+      cyl(b, 0.07, 0.9, x, H, r[1] + 1.1, STEEL_DARK, 6);
+      block(b, [x - 0.14, r[1] + 0.95, x + 0.14, r[1] + 1.35], H + 0.9, H + 1.1, STEEL_DARK);
+      for (const d of [-0.07, 0.07]) cyl(b, 0.05, 0.12, x + d, H + 0.94, r[1] + 0.88, DARK, 6);
+    }
+    for (const x of [cx - 5, cx + 5]) bench(b, x, r[1] + 4.2, true, H);
+  };
+  if (!low) b.detail(near);
   // The stair: a solid concrete flight, a step a box from the ground up; the landing on its column; their rails
   const [sx0, sz0, sx1, sz1] = VISITOR_STAIR.rect;
   const n = VISITOR_STAIR.steps;
@@ -436,6 +469,8 @@ const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
 const DARK = toon('#191a28');
 const HEDGE = toon(PLANT.hedge);
+/** (the loop's polish) The visitors' centre's glass, lit inside at night */
+const CENTRE_GLASS = siteMat('airbase-centre-glass', lit(toon('#33405e', { emissive: '#ffe2b0' }), 0, 0.42));
 /** The name wall's flagpoles' height: shorter than the parade ground's, under the visitors' centre's rail (nothing at
  * the gate stands over it) */
 const NAME_FLAG_H = 6.5;
@@ -451,7 +486,7 @@ const TRACK = toon(COVER.worn);
 function bands(b: Batch, r: Rect, storeys: number, storeyH: number) {
   for (let k = 0; k < storeys; k++) {
     const [y0, y1] = [k * storeyH + storeyH * 0.38, k * storeyH + storeyH * 0.78];
-    for (const z of [r[1] - 0.03, r[3]]) block(b, [r[0] + 0.8, z, r[2] - 0.8, z + 0.03], y0, y1, GLASS);
+    for (const z of [r[1] - 0.03, r[3]]) block(b, [r[0] + 0.8, z, r[2] - 0.8, z + 0.03], y0, y1, WINDOWS);
   }
 }
 /** A plain flat-roofed block: walls, its parapet, window bands, a door on its south face at x */
@@ -468,7 +503,7 @@ function building(b: Batch, r: Rect, h: number, storeys: number, wall: THREE.Mat
       block(b, [r[0] - 0.03, r[1] - 0.03, r[2] + 0.03, r[3] + 0.03], 0, 0.35, TRIM);
       block(b, [doorX - 1.3, r[3] + 0.06, doorX + 1.3, r[3] + 0.9], 0, 0.1, CONCRETE);
       const sh = (h - 0.3) / storeys;
-      for (let k = 0; k < storeys; k++) for (const x of [r[0] - 0.03, r[2]]) block(b, [x, r[1] + 1.5, x + 0.03, r[3] - 1.5], k * sh + sh * 0.38, k * sh + sh * 0.78, GLASS);
+      for (let k = 0; k < storeys; k++) for (const x of [r[0] - 0.03, r[2]]) block(b, [x, r[1] + 1.5, x + 0.03, r[3] - 1.5], k * sh + sh * 0.38, k * sh + sh * 0.78, WINDOWS);
       for (const x of [r[0] + 0.4, r[2] - 0.52]) block(b, [x, r[3] + 0.035, x + 0.12, r[3] + 0.15], 0.35, h - 0.3, TRIM);
       for (const x of [r[0] + 4, r[2] - 6.2]) block(b, [x, (r[1] + r[3]) / 2 - 0.9, x + 2.2, (r[1] + r[3]) / 2 + 0.9], h, h + 0.7, STEEL);
     });
@@ -548,9 +583,9 @@ function hq(b: Batch, low: boolean) {
     });
 }
 /** A plain bench: a seat and back on two legs, along z (`alongX`: along x), facing +x (or +z) */
-function bench(b: Batch, x: number, z: number, alongX: boolean) {
+function bench(b: Batch, x: number, z: number, alongX: boolean, y = 0) {
   const box = (dx0: number, dz0: number, dx1: number, dz1: number, y0: number, y1: number) =>
-    alongX ? block(b, [x + dz0, z + dx0, x + dz1, z + dx1], y0, y1, TRIM) : block(b, [x + dx0, z + dz0, x + dx1, z + dz1], y0, y1, TRIM);
+    alongX ? block(b, [x + dz0, z + dx0, x + dz1, z + dx1], y + y0, y + y1, TRIM) : block(b, [x + dx0, z + dz0, x + dx1, z + dz1], y + y0, y + y1, TRIM);
   box(-0.25, -0.9, 0.25, 0.9, 0.4, 0.47);
   box(-0.3, -0.9, -0.24, 0.9, 0.47, 0.9);
   for (const dz of [-0.7, 0.7]) box(-0.2, dz - 0.04, 0.2, dz + 0.04, 0, 0.4);
@@ -672,6 +707,16 @@ function range(b: Batch) {
   const bank = new THREE.CylinderGeometry(1, (bx1 - bx0) / 2, BERM_H, 4, 1).rotateY(Math.PI / 4).scale(1, 1, (bz1 - bz0) / (bx1 - bx0));
   b.add(bank.translate((bx0 + bx1) / 2, BERM_H / 2, (bz0 + bz1) / 2), EARTH);
   building(b, RANGE_HOUSE, 4, 1, BLOCK_WALL, (RANGE_HOUSE[0] + RANGE_HOUSE[2]) / 2, true);
+  // (the loop's polish) The firing line's shelter: a flat roof on posts across the lanes before the range house, a
+  // post at each lane's line; the range's red flag on its pole north of the house (flying: the range is in use)
+  const [fx0, fx1] = [RANGE_HOUSE[0] - 7, RANGE_HOUSE[0] - 1.5];
+  const [fz0, fz1] = [r[1] + 5.5, r[3] - 5.5];
+  block(b, [fx0, fz0, fx1, fz1], 2.9, 3.1, ROOF);
+  for (let k = 0; k <= RANGE_LANES; k++) block(b, [fx0 + 0.3, r[1] + 6 + k * w - 0.09, fx0 + 0.48, r[1] + 6 + k * w + 0.09], 0, 2.9, STEEL);
+  for (const z of [fz0 + 0.3, fz1 - 0.48]) block(b, [fx1 - 0.48, z, fx1 - 0.3, z + 0.18], 0, 2.9, STEEL);
+  const [px, pz] = [(RANGE_HOUSE[0] + RANGE_HOUSE[2]) / 2, RANGE_HOUSE[1] - 2.5];
+  cyl(b, 0.06, 7, px, 0, pz, STEEL, 6);
+  block(b, [px + 0.06, pz - 0.015, px + 1.6, pz + 0.015], 6.1, 6.9, RED);
 }
 
 /** A watchtower: four legs, a platform, a cabin with windows all round, its roof and searchlight */
@@ -680,11 +725,20 @@ function watchtower(b: Batch, x: number, z: number, low: boolean) {
   for (const [dx, dz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]] as Pt[]) block(b, [x + dx - 0.1, z + dz - 0.1, x + dx + 0.1, z + dz + 0.1], 0, H - 2.4, STEEL);
   block(b, [x - 1.5, z - 1.5, x + 1.5, z + 1.5], H - 2.5, H - 2.3, TRIM);
   block(b, [x - 1.3, z - 1.3, x + 1.3, z + 1.3], H - 2.3, H - 0.6, BLOCK_WALL);
-  block(b, [x - 1.32, z - 1.32, x + 1.32, z + 1.32], H - 1.7, H - 0.9, GLASS);
+  block(b, [x - 1.32, z - 1.32, x + 1.32, z + 1.32], H - 1.7, H - 0.9, WINDOWS);
   block(b, [x - 1.6, z - 1.6, x + 1.6, z + 1.6], H - 0.6, H - 0.35, ROOF);
   block(b, [x - 0.2, z - 0.2, x + 0.2, z + 0.2], H - 0.35, H - 0.05, light('#fff1d0'));
   if (!low) b.detail(() => {
     for (const s of [-1, 1]) bar(b, [x - 1.2, z + s * 1.2], [x + 1.2, z + s * 1.2], (H - 2.4) / 2, 0.06, STEEL);
+    // (the loop's polish: a ladder up between two legs to a hatch in the platform, the platform's rail round the cabin,
+    // the cabin's door)
+    for (const d of [-0.25, 0.25]) block(b, [x + d - 0.03, z + 1.28, x + d + 0.03, z + 1.34], 0, H - 2.5, STEEL_DARK);
+    for (let y = 0.35; y < H - 2.6; y += 0.35) block(b, [x - 0.25, z + 1.29, x + 0.25, z + 1.33], y, y + 0.04, STEEL_DARK);
+    for (const s of [-1, 1]) {
+      block(b, [x - 1.48, z + s * 1.46 - 0.02, x + 1.48, z + s * 1.46 + 0.02], H - 1.45, H - 1.4, STEEL);
+      block(b, [x + s * 1.46 - 0.02, z - 1.48, x + s * 1.46 + 0.02, z + 1.48], H - 1.45, H - 1.4, STEEL);
+    }
+    block(b, [x - 0.4, z + 1.3, x + 0.4, z + 1.33], H - 2.3, H - 0.95, DOOR);
   });
 }
 
@@ -696,9 +750,17 @@ function gatehouse(b: Batch, low: boolean) {
   block(b, [r[0] - 0.3, r[1], r[2] + 0.3, r[3] - 0.3], H - 0.6, H, TRIM);
   const cx = (r[0] + r[2]) / 2;
   for (const s of [-1, 1]) block(b, [cx + (s < 0 ? -9 : 0.06), r[3] - 0.6, cx + (s < 0 ? -0.06 : 9), r[3] - 0.2], 0, 7, STEEL_DARK);
+  // (the loop's polish) A lamp over each side of the doors, and a lit window band either side of them high on its face
+  for (const s of [-1, 1]) block(b, [cx + s * 9.6 - 0.3, r[3] - 0.25, cx + s * 9.6 + 0.3, r[3] + 0.05], 7.3, 7.5, light('#fff1d0'));
+  for (const s of [-1, 1]) {
+    const [a, c] = s < 0 ? [r[0] + 0.8, cx - 10.2] : [cx + 10.2, r[2] - 0.8];
+    if (c - a > 1) block(b, [a, r[3] - 0.6, c, r[3] - 0.57], 5.6, 6.6, WINDOWS);
+  }
   if (!low)
     b.detail(() => {
       for (let k = 0; k < 9; k++) block(b, [cx - 9 + k * 2, r[3] - 0.2, cx - 8 + k * 2, r[3] - 0.17], 0.4, 0.9, k % 2 ? DARK : YELLOW);
+      // (a yellow and dark band down each side of the doors' opening, and the doors' seam)
+      for (const s of [-1, 1]) for (let k = 0; k < 7; k++) block(b, [cx + s * 9.05 - 0.07, r[3] - 0.2, cx + s * 9.05 + 0.07, r[3] - 0.16], k, k + 0.5, YELLOW);
     });
 }
 
@@ -901,6 +963,8 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
       }
     }
   }
+  // The cars in the visitors' bays (the main thread's: the loop's polish)
+  if (scene) parkedCars(scene, 0.03, VISITOR_CARS.map(([id, x, z, yaw, c]) => [id as CarId, x, z, yaw, c]));
   // The visitors' area and the base's names
   site('airbase visitors', [VISITORS[0] - 1, VISITORS[1] - 1, VISITORS_DRIVE[2] + 1, VISITORS[3] + 1], (into) => {
     const b = new Batch();
