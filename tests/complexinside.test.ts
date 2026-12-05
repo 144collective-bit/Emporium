@@ -19,7 +19,7 @@ import {
   zoneOf,
 } from '../src/scripts/city3d/complexinside';
 import { cxCameraAt } from '../src/scripts/city3d/complexplan';
-import { ARRIVE_OUT, CX_LIFTS, byLift, cameraAt, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
+import { ARRIVE_OUT, CX_LIFTS, LIFT_LEVEL, byLift, cameraAt, cameraTop, clearOn, cxArrival, cxPlaces, cxStopAt, floorName, liftDoors, podiumCamera, zoneName } from '../src/scripts/city3d/complexlifts';
 import { BRIDGES, MAIN_PODIUM, P2_H, PODIUMS, PODIUM_H, TOWERS, centreSolids, podiumSolids } from '../src/scripts/city3d/complex';
 
 const R = 0.25;
@@ -100,6 +100,20 @@ test('a ride lets you out stepped out from the lift, facing out, the shaft behin
   const t = TOWERS[0];
   const f = cxFloor('main:t20');
   assert.ok(!byLift(...toWorld(t.cx, t.cz, f.turn, 0, -(t.half - 1)), f.y));
+});
+
+test('a lift\'s prompt is only on its floor, never halfway up a flight going past its doors', () => {
+  for (const fl of CX_FLIGHTS) {
+    const lx = (fl.b[0] + fl.b[1]) / 2;
+    for (let t = 0.2; t <= 0.8; t += 0.05) {
+      const [x, z] = toWorld(fl.cx, fl.cz, fl.th, lx, fl.b[2] + t * (fl.b[3] - fl.b[2]));
+      const y = flightY(fl, x, z)!;
+      if (y - fl.y0 < LIFT_LEVEL || fl.y1 - y < LIFT_LEVEL) continue;
+      assert.ok(!cxPlaces(y).some((p) => p.id.startsWith('cx-lift') && Math.hypot(p.x - x, p.z - z) < 1), `${fl.lower} up to ${fl.upper}, ${t.toFixed(2)} up`);
+    }
+  }
+  // (and still at every door, stood on the floor)
+  for (const f of CX_FLOORS) for (const d of liftDoors(f)) assert.ok(cxPlaces(f.y).some((p) => p.id === `cx-lift:${f.tower}` && p.x === d.x && p.z === d.z), f.id);
 });
 
 test('the stairs: a flight between every two floors of a zone, walked up from the one to the other', () => {

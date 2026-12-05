@@ -142,6 +142,8 @@ export function byLift(x: number, z: number, y: number): boolean {
   return levelFloors(y).some((f) => Math.abs(y - f.y) < 0.3 && Math.hypot(x - f.core.cx, z - f.core.cz) < f.core.r + ARRIVE_OUT + 0.4);
 }
 
+/** How near a floor's height someone's feet are, to be at its lift's doors (not on a flight going by them) */
+export const LIFT_LEVEL = 0.3;
 /** The prompts on the floors someone `y` high is on the level of: the lifts' doors and the zones' coming-soon spots */
 const xz = (p: { x: number; z: number }) => ({ x: p.x, z: p.z });
 export function cxPlaces(y: number): { id: string; x: number; z: number; label: string }[] {
@@ -164,7 +166,10 @@ export function cxPlaces(y: number): { id: string; x: number; z: number; label: 
               // (the top floors' studio, dance floor, juice bars and photo booth, Phase 14: skyfloors.ts)
               ...SKY_SPOTS.filter((s) => s.tower === f.tower && s.floor === f.index).map((s) => ({ id: s.id, ...xz(s.stand), label: s.label })),
             ];
-    return [...liftDoors(f).map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
+    // (a lift's doors only stood on its floor: a tower's flights run up past the doors, and halfway up one the floor
+    // below's still on your level)
+    const doors = Math.abs(y - f.y) < LIFT_LEVEL ? liftDoors(f) : [];
+    return [...doors.map((d) => ({ id: `cx-lift:${f.tower}`, x: d.x, z: d.z, label: 'Lift' })), ...(f.spot && zone ? [{ id: `cx-soon:${f.id}`, x: f.spot[0], z: f.spot[1], label: zone }] : []), ...play];
   });
 }
 
