@@ -13,7 +13,7 @@
 import { PUB_DOORS, PUB_SHELL, SHOPS, type Shop } from './highroad';
 import { GROUND, at, boxOf, chain } from './highroaddress';
 import type { Box } from './solids';
-import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, FIRE, JUKEBOX, POOL, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubroom';
+import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, FIRE, JUKEBOX, POOL, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubfurniture';
 
 type Pt = [number, number];
 
@@ -226,7 +226,7 @@ export const PUB_SOLIDS: Box[] = [
   ...boxOf(PUB, BIN[0], BIN[1], 0.26, 0.26, 0.45),
 ];
 
-/** The room's furniture as solids (docs/pub-inside-plan.md; pubroom.ts lays it out): the bar, its return and back bar,
+/** The room's furniture as solids (docs/pub-inside-plan.md; pubroom.ts and pubfurniture.ts lay it out): the bar, its return and back bar,
  * the booths' tables and benches, the stools, the round tables, the pool table, the chimney breast, the settle, the
  * armchairs, the jukebox, the snug's partitions (the arch through), bench, table and stools */
 const rect = (x: readonly number[], v: readonly number[], h: number) => boxOf(PUB, (x[0] + x[1]) / 2, (v[0] + v[1]) / 2, x[1] - x[0], v[1] - v[0], h);

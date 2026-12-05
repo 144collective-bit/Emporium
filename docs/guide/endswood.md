@@ -253,16 +253,19 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   it (`PUB_SHELL`: its walls, its ceiling at 1.32), its solids its walls in fine strips (highroad.ts `pubWalls()`) with
   its three doors open (`PUB_DOORS`; the leaves swung in, `openLeaf()`), the walk camera under its ceiling
   (`PUB_CAMERA`, read by walk.ts only near it, levelled as in Degen's house), its door's "Enter" not asked inside. Its
-  layout is `pubroom.ts` (DOM-free, in the boot, tested in `tests/pubroom.test.ts`; its frame `pubWorld()`,
-  `pubLocal()`, `pubYaw()`, `inPub()`): the bar (`BAR`: its counter, the return where you order, the back bar),
-  `BAR_STOOLS`, `BOOTHS` under the front windows, `ROUND_TABLES`, the `POOL` table, the `DARTS` on the Bell Street wall
-  (the oche, a wordless chalkboard), the `FIRE` on the west wall with the `SETTLE` and `ARMCHAIRS`, the `JUKEBOX`, the
-  `SNUG` through its arch; its furniture's solids `PUB_ROOM_SOLIDS` (pubdress.ts, joined with the village's chunk).
+  layout is in two files, both DOM-free and tested in `tests/pubroom.test.ts`. `pubroom.ts` is the boot's part, kept
+  small: its frame (`pubWorld()`, `pubLocal()`, `pubYaw()`, `inPub()`), the `ROOM`, and where the seats stand
+  (`BAR_STOOLS`, `BOOTHS` under the front windows, `ROUND_TABLES`, `ARMCHAIRS`, `SNUG_STOOLS`, `SEAT_H`, `BAR_SPOT`).
+  `pubfurniture.ts` is the rest, in the village's chunk: the bar (`BAR`: its counter, the return where you order, the
+  back bar), the `POOL` table, the `DARTS` on the Bell Street wall (the oche, a wordless chalkboard), the `FIRE` on the
+  west wall with the `SETTLE` and the `ARMCHAIR`'s shape, the `JUKEBOX`, the `SNUG` through its arch, and who's in. Its
+  furniture's solids are `PUB_ROOM_SOLIDS` (pubdress.ts, joined with the village's chunk).
   Drawn by `pubinside3d.ts` (`registerPubInside()`, a site of its own: no shadows, lit from inside in the shared neon
   paint as Degen's house is, three shades a box; the big pieces at every distance, the small near only, phones
   without the finest). `PUB_SEATS` (each stood up off to a spot clear of it) found by `pubSeatNear()` in walk.ts's
-  seats, as his house's; `PUB_PEOPLE` (the barman, regulars at the bar, in a booth, by the fire, at the oche and the
-  pool table; `TAKEN` their seats) pushed into the crowd by index.ts (`pubPeople()`); the bar's prompt `pub:order`
+  seats, as his house's; `PUB_PEOPLE` (pubfurniture.ts: the barman, regulars at the bar, in a booth, by the
+  fire, at the oche and the pool table) put in the crowd's spare slots by the village's chunk (highroad3d.ts,
+  life.ts `addPeople()`; phones every other one), the boot's `TAKEN` their seats (the tests hold the two the same); the bar's prompt `pub:order`
   ("Bar · Order a drink", `PUB_PLACES`, at `BAR_SPOT`) buys a round (`pubround.ts`, `ROUND`: a game price, booked as
   Drinks; gated as the pub is; a toast and a cheer).
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`

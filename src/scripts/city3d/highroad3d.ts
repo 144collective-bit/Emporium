@@ -14,6 +14,8 @@ import { site } from './tilework';
 import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
+import { addPeople } from './life';
+import { pubPeople } from './pubfurniture';
 import { fruitTree } from './gardenkit3d';
 import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
 import { BACK_IN, HEIGHT, PUB_SHELL, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
@@ -389,6 +391,9 @@ export function registerHighRoad(low: boolean, scene: THREE.Scene | null = null)
     addSolids(STREET_SOLIDS);
     addSolids(PUB_SOLIDS);
     addSolids(PUB_ROOM_SOLIDS);
+    // (who's in the Brook & Lantern, into the crowd's spare slots: the barman, regulars at the bar, in a booth, by the
+    // fire, at the oche and the pool table; phones every other one, the barman first: pubfurniture.ts)
+    addPeople(pubPeople().filter((_, i) => !low || i % 2 === 0), []);
     const m = shutters();
     if (m) scene.add(m);
   }

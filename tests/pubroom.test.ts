@@ -5,7 +5,8 @@
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_PEOPLE, PUB_PLACES, PUB_SEATS, ROOM, TAKEN, inPub, pubLocal, pubPeople, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
+import { ARMCHAIRS, BAR_SPOT, PUB_FLOOR, PUB_PLACES, PUB_SEATS, ROOM, SEAT_H, STOOL, TAKEN, inPub, pubLocal, pubSeatNear, pubWorld, pubYaw } from '../src/scripts/city3d/pubroom';
+import { ARMCHAIR, BOOTH, PUB_PEOPLE, SETTLE, SNUG, pubPeople } from '../src/scripts/city3d/pubfurniture';
 import { ROUND, orderRound } from '../src/scripts/city3d/pubround';
 import { PUB, PUB_ROOM_SOLIDS, PUB_SOLIDS } from '../src/scripts/city3d/pubdress';
 import { PUB_CAMERA, PUB_DOORS, PUB_SHELL, SHOP_SOLIDS, topOf } from '../src/scripts/city3d/highroad';
@@ -117,6 +118,12 @@ test('the furniture and the people are in the room; the standing ones clear; the
     if (p.on === undefined) assert.ok(clear(p.x, p.v), `${p.act} at ${p.x}, ${p.v}`);
     else assert.ok(TAKEN.has(p.on));
   }
+  // (the boot's taken seats are the ones the regulars are on, and sat at that seat's height)
+  assert.deepEqual([...TAKEN].sort((a, b) => a - b), PUB_PEOPLE.flatMap((p) => (p.on === undefined ? [] : [p.on])).sort((a, b) => a - b));
+  for (const p of PUB_PEOPLE) if (p.on !== undefined) assert.ok(Math.abs(PUB_SEATS[p.on].h - (p.seat ?? 0)) < 0.05, `on ${p.on}`);
+  // (the seats' heights are the furniture's)
+  assert.deepEqual([BOOTH.bench.seat, SETTLE.seat, SNUG.bench.seat, ARMCHAIR.seat], [SEAT_H.bench, SEAT_H.bench, SEAT_H.bench, SEAT_H.arm]);
+  assert.ok(STOOL.h > STOOL.low);
   const world = pubPeople();
   assert.equal(world.length, PUB_PEOPLE.length);
   assert.ok(world.every((p) => p.y >= PUB_FLOOR && p.y < PUB_FLOOR + 0.5));

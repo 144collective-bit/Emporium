@@ -1,5 +1,5 @@
 /*
- * The Brook & Lantern's room drawn (docs/pub-inside-plan.md, the owner's ask, 2026-12-05; the layout is pubroom.ts),
+ * The Brook & Lantern's room drawn (docs/pub-inside-plan.md, the owner's ask, 2026-12-05; the layout is pubroom.ts and pubfurniture.ts),
  * in the village's chunk (highroad3d.ts `registerHighRoad()` makes its site): a boarded floor (the snug carpeted), dark
  * panelling to the dado rail and warm ochre over it (the snug's deep red), a cream ceiling crossed by dark beams; the
  * bar in mahogany with its brass foot rail, pumps and pint glasses, the back bar's lit shelves of bottles and its
@@ -20,7 +20,7 @@ import { Batch, neon } from './kit';
 import { site } from './tilework';
 import { PUB_DOORS, shopFoot } from './highroad';
 import { PUB, PUB_FRONT, SIDE_WINDOWS, BACK_WINDOWS } from './pubdress';
-import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, DARTS, FIRE, JUKEBOX, POOL, ROOM, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubroom';
+import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, DARTS, FIRE, JUKEBOX, POOL, ROOM, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubfurniture';
 
 type Rect = [number, number, number, number];
 
