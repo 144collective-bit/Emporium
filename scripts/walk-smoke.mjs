@@ -716,8 +716,9 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.click('[data-lift-to="13"]');
   await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
   await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
-  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them)
-  await t.go('w', 0.6, 'walked out across the floor');
+  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them; he's let
+  // out stepped out from the lift, a hole's edge ahead, so along the walkway to his right)
+  await t.go('d', 0.6, 'walked out across the floor');
   await t.toward('s', 'Lift', 'back to the lift');
   await t.prompt('Lift');
   await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
