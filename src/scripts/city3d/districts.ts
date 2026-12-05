@@ -22,6 +22,7 @@ import { rectDistance } from './tileplan';
 import type { Rect } from './tiles';
 import type { Tick } from './world';
 import { WESTLAKE_RECT } from './westlake';
+import { MARKET_DECK } from './waterfront';
 import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { KART_AREA } from './kartfacility';
 import { KARTS2, KART2_LAND } from './kartswitch';
@@ -48,6 +49,7 @@ import { FIGHT_CLUB } from './fightsite';
 /** How much further out than its land Uptown loads (its towers stand over the whole town) */
 const UPTOWN_REACH = 240;
 const STRIP_REACH = 160;
+const MARKET_REACH = 80;
 
 export interface LazyDistrict {
   id: string;
@@ -133,6 +135,10 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // The Fight Club on the south bank (fightsite.ts, docs/fight-plan.md; fightclub.ts): the yard, the ring under its shed,
   // the bags, the lockers, the bleachers, the sign (out of the boot, 2026-11-25: its pin and lamps stay there)
   { id: 'fightclub', rect: [FIGHT_CLUB.x0 - 4, FIGHT_CLUB.z0 - 4, FIGHT_CLUB.x1 + 4, FIGHT_CLUB.z1 + 4], load: () => import('./fightclub') },
+  // The Night Market on its deck in front of Harbor Stores (nightmarket3d.ts): the stalls, tables, gantry and lights; its
+  // pools, people, pin and pick boxes are the boot's (index.ts). Loaded from a way out (`MARKET_REACH`): it's lit, and
+  // seen from across the river
+  { id: 'nightmarket', rect: [MARKET_DECK[0] - MARKET_REACH, MARKET_DECK[1] - MARKET_REACH, MARKET_DECK[2] + MARKET_REACH, MARKET_DECK[3] + MARKET_REACH], load: () => import('./nightmarket3d') },
   // The kart park's buildings and stands (kartpark-draw.ts, the boot's slimming, 2026-11-27): the spot, its screens'
   // picture, its cabinet, people, trees and lamps stay with the boot (kartpark3d.ts)
   { id: 'kartpark', rect: KART_AREA, load: () => import('./kartpark-draw') },
