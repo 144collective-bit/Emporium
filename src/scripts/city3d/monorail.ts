@@ -197,20 +197,6 @@ export function monoResume(id: string, dir: 1 | -1): number {
   return (from.find((l) => Math.sign(l.to - l.from) === dir) ?? from[0]).t0;
 }
 
-/**
- * The doors (the platform's side, north): how long they take to slide open or shut (seconds), how long after the train
- * stops they start to open, and how long before it leaves they've started to shut
- */
-export const MONO_DOORS = { slide: 0.8, after: 1, before: 2.2 };
-/** Whether the doors are open (or opening) at the clock's t: at a station, a moment after it stops until before it leaves */
-export function monoDoorsAt(t: number): boolean {
-  const s = ((t % MONO_PERIOD) + MONO_PERIOD) % MONO_PERIOD;
-  let leg = LEGS[LEGS.length - 1];
-  for (const l of LEGS) if (s >= l.t0) leg = l;
-  const u = s - leg.t0;
-  return u >= MONO_DOORS.after && u < MONO_DWELL - MONO_DOORS.before;
-}
-
 /* ---------- Solids ---------- */
 
 export const MONO_PILLAR_SOLIDS: Box[] = MONO_PILLARS.map(([x, z]): Box => [x - PILLAR.w / 2, z - PILLAR.w / 2, x + PILLAR.w / 2, z + PILLAR.w / 2, SLAB_Y + MONO.y1]);
