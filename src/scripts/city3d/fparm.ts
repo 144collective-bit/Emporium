@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAND, UPPER_ARM, WRIST_Y, WRIST_Z } from './skeleton';
+import { SWING } from './fpfeel';
 
 /** The fist's wrist (its origin) to its knuckles, along +y */
 export const KNUCKLES = 0.09;
@@ -531,39 +532,8 @@ const tB = new THREE.Vector3();
 export const FP_FIX = { lift: 0.1, pull: 0.45, reach: 0.12, near: 0.3, top: -0.03, soft: 0.03 };
 /** `y` eased under `top` (a soft minimum over `soft`): the uppercut's fist peaks at the eye's height instead of leaving the top of the shot, with no edge to slide along */
 export const softTop = (y: number, top: number, soft: number) => -soft * Math.log(Math.exp(-y / soft) + Math.exp(-top / soft));
-/**
- * Running with his hands down (docs/fp-arms-plan.md Phase 1, the owner's call, 2026-12: "premium... his arms when
- * running look too basic", the feel of a tight FPS sprint with a bounce of cartoon; it took over the earlier pump that
- * only went up and down): each arm swings on his steps' clock (fpfeel.ts `strideStep()`), the right forward as his left
- * foot lands. Its fist drives up and in across the body to `fwd`, its lower corner, quickly and with a touch of pop
- * past it (`drive`: the share of the swing the drive takes; `snap`: the overshoot), then falls back slower to `back`,
- * out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
- * the way back, the other way on the drive), so the fist draws a loop, not a line. The forearm rolls the back of the
- * fist up as it comes forward (`roll`) and the shoulder comes forward with its arm (`shoulder`: in, up, ahead at the
- * front). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
- * (`walkFwd`, `walkBack`). The two arms are never twins: the left a touch smaller (`asym`) and a touch late (`lag`,
- * steps). The elbow always bent (`pole`: down, back and out), the fist loose; each footfall the arms drop a touch and
- * spring back (`bounce`, metres a second, fistsview.ts). For the arm on the right, the eye's frame; the left mirrors
- * it. Every number can be tuned live on `?fp` (fptune.ts).
- */
-export const SWING = {
-  shoulderAt: [0.2, -0.21, 0.06],
-  back: [0.215, -0.36, -0.21],
-  fwd: [0.13, -0.2, -0.36],
-  sprintBack: [0.225, -0.38, -0.19],
-  sprintFwd: [0.095, -0.155, -0.38],
-  walkBack: [0.22, -0.4, -0.25],
-  walkFwd: [0.18, -0.26, -0.33],
-  loop: [0.028, 0.018, 0.004],
-  drive: 0.42,
-  snap: 0.9,
-  roll: 0.55,
-  shoulder: [0.012, 0.006, 0.03],
-  asym: 0.08,
-  lag: 0.04,
-  bounce: 0.22,
-  pole: [0.4, -0.7, 0.6],
-};
+/** The running swing's numbers (fpfeel.ts `SWING`: kept there, with no three.js, so the `?fp` panel loads light) */
+export { SWING };
 /** The back of the fist at the back of the swing (out, thumb up) and turned up as it comes forward, `roll` of the way */
 const FACE_BACK = new THREE.Vector3(1, 0.15, 0.1).normalize();
 const FACE_FWD = new THREE.Vector3(0.55, 0.7, 0.45).normalize();

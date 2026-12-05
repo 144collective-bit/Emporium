@@ -225,13 +225,13 @@ keep it up to date when what it describes changes.
   DOM-free, tested in `tests/follow.test.ts`: `FOLLOW`, `createFollow()`,
   fed `chestYaw()` from animator.ts, laid on with `addLook()`; not armed,
   not in first person); in first person the eye rides the capture's hips
-  (high-passed `hipMean`, `FP_BOB`; off under reduced motion), and the
+  (fpstep.ts: high-passed `hipMean`, `BOB`; off under reduced motion), and the
   view's step is laid over it (`docs/fp-arms-plan.md` Phase 1: fpfeel.ts
   `STEP_FEEL`, `stepCam()` on his steps' clock, `strideStep()`: the head
   side to side over the foot he's on with a roll, a footfall's dip and
   nod (off with Settings > Camera shake off), a punch wider as a sprint
-  starts; tuned live on `?fp`, fptune.ts; fpfeel.ts its own chunk, fetched
-  the first time first person comes on, walk.ts `loadFeel`). The
+  starts; tuned live on `?fp`, fptune.ts; run each frame by fpstep.ts, in
+  the fists' chunk with brawl.ts, so none of it is in the boot). The
   collarbones from capture are held back (CMU's shoulder sits at the
   neck), and `locomotion.ts` stays (the gun's upper body, the fallbacks,
   the crowd's `march`, the lab's compare). The core clips file's limits are 560 KB (test) and 600 KB (budget),

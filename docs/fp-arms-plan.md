@@ -44,7 +44,7 @@ time, each with the owner's sign-off. Keep this file and its row in
   footfall pulls it onto that foot over a moment, never a jump. It waits
   when no foot comes down (stopped, in the air). With the procedural walk
   standing in it reads that walk's cycle (`strideFollow()`).
-- **The running arms** (fparm.ts `SWING`, `swingCurve()`, `swingArm()`, in
+- **The running arms** (fparm.ts `swingCurve()`, `swingArm()`, their numbers fpfeel.ts `SWING`, in
   place of the pump; `tests/fparm.test.ts`): on the clock, his right arm
   forward as his left foot lands. The fist drives up and in across the
   body to its lower corner, quickly and with a touch of pop past it
@@ -63,15 +63,16 @@ time, each with the owner's sign-off. Keep this file and its row in
   figure of eight. A footfall dips the eye and nods the view on a spring,
   harder the faster he goes. Going into a sprint the view punches a few
   degrees wider and settles back to the sprint's own width. Each is a
-  walk / jog / sprint triple. Aiming calms it (as the hips' bob was).
+  walk / jog / sprint triple. Aiming calms it, as it does the hips' bob.
   Nothing under reduced motion; the footfall's dip and nod are off with
   Settings > Camera shake off. It applies with a gun in his hands too.
 - **Out of the boot** (2026-12-05, the owner's pick: the boot's headroom):
-  fpfeel.ts is a chunk of its own, fetched through `lazy()` the first time
-  first person comes on (walk.ts `loadFeel`, asked once each time first
-  person comes on); until it's in, the arms swing on the procedural walk's
-  cycle and the view keeps only the hips' bob. It took the boot from 773.8
-  to 773.0 KB (773.5 with the game server's build).
+  the clock, the view's step and the eye's ride on the hips' bob are run by
+  fpstep.ts (`createFpStep()`), which rides in the fists' chunk (brawl.ts,
+  fetched as walk mode starts), so none of it is in the boot; until it's
+  in, the view stands still. With `?fp` it opens the tuning panel. Merged
+  with the latest `main` the boot measured 793,562 bytes gz of its 793,600
+  (775 KB): not raised.
 - **The tuning page** (`?fp` in the address, fptune.ts, its own chunk,
   animlab.css `.fp-tune`): every number above on a slider, live. Copy puts
   them on the clipboard as text (shown to copy by hand where the clipboard

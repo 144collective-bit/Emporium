@@ -2304,9 +2304,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         query.get('shots') === 'night'
       );
     });
-  // ?fp: the first-person tuning panel (fptune.ts, docs/fp-arms-plan.md: the running arms' swing and the view's step
-  // on sliders), a chunk of its own too
-  if (query.has('fp')) void import('./fptune').then(({ createFpTune }) => createFpTune(root));
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
   let perf: typeof import('./perf') | null = null;

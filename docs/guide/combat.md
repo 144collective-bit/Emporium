@@ -134,8 +134,9 @@ keep it up to date when what it describes changes.
   swing takes over (`docs/fp-arms-plan.md` Phase 1, the owner's call,
   2026-12: "premium... his arms when running look too basic"; it replaced
   the earlier pump, `pumpArm()`, that only bobbed up and down): on his
-  steps' clock (fpfeel.ts `strideStep()`, run by walk.ts from his feet as
-  the capture plants them, the procedural walk's cycle otherwise), each arm
+  steps' clock (fpfeel.ts `strideStep()`, run by fpstep.ts for walk.ts from
+  his feet as the capture plants them, the procedural walk's cycle
+  otherwise; until the fists' chunk is in, the procedural cycle), each arm
   follows a designed loop (fparm.ts `swingArm()`, `swingCurve()`, `SWING`):
   his right forward as his left foot lands, the fist driven up and in
   across the body to its lower corner with a touch of pop (`drive`,
@@ -143,9 +144,9 @@ keep it up to date when what it describes changes.
   in and under the way back (`loop`), the forearm rolling the back of the
   fist up (`roll`), the shoulder coming forward with it (`shoulder`), the
   left arm a touch smaller and later (`asym`, `lag`); higher and further
-  across sprinting, lower walking (fistsview.ts `FistsState.phase`,
+  across sprinting, lower walking (fistsview.ts `FistsState.feel.phase`,
   walk.ts `FP_PUMP` from a walk, `FP_WALK`), and each footfall the arms
-  drop a touch and spring back (`bounce`, `FistsState.step`); the fist is loose
+  drop a touch and spring back (`bounce`, `FistsState.feel.step`); the fist is loose
   (`fistGeometry(thumb, loose)`, a second forearm swapped in, so still two
   draws an arm). **The fist is one smooth shape** (the owner's call,
   2026-11: "smoothing... more natural", a chunky cartoon fist, first person

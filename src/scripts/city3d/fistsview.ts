@@ -58,10 +58,11 @@ export interface FistsState {
   sprint: number;
   /** How near a walk (0 a jog .. 1 a walk): the swing lower and smaller (the owner's call: arms at a walk too) */
   walk: number;
-  /** His steps' clock (fpfeel.ts `Stride.phase`: steps, 0 his left foot down, 1 his right) */
-  phase: number;
-  /** A footfall this frame (0..1, how hard): the arms drop a touch and spring back */
-  step?: number;
+  /**
+   * First person's feel on foot (fpstep.ts): `phase` his steps' clock (steps, 0 his left foot down, 1 his right) and
+   * `step` a footfall this frame (0..1: the arms drop a touch and spring back); null till it's made
+   */
+  feel?: { phase: number; step: number } | null;
   /** A landing this frame (0..1, how hard): the arms dip and spring back */
   land?: number;
   /** Reduced motion: no sway */
@@ -284,7 +285,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         // bent all the way; eased in over the run's share
         // (taken over quickly once he's jogging: half way to his hanging arm, a fist would sit below the shot)
         const runIn = Math.min(1, run * PUMP_IN);
-        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.phase, h.lead, s.sprint, h.pump, s.walk), runIn);
+        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk), runIn);
         // Natural motion (the owner's call, 2026-11: "robotic", subtle): the hands' paths up into the guard and into
         // the run are arcs (fparm.ts ARC), and the guard held is alive (LIFE: a breath, each hand its own drift, a
         // slow weight shift), eased off while either hand is out punching and as the run takes over
@@ -318,7 +319,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
       // (a landing: the arms dip and spring back, settling with a touch of overshoot; each footfall running a little)
       if (s.land && !s.still) dipVel -= LAND_DIP.kick * s.land;
-      if (s.step && !s.still) dipVel -= SWING.bounce * s.step * run;
+      if (s.feel?.step && !s.still) dipVel -= SWING.bounce * s.feel.step * run;
       const ddt = Math.min(dt, 0.05);
       dipVel += (-LAND_DIP.spring * dip - LAND_DIP.damp * dipVel) * ddt;
       dip = Math.max(-LAND_DIP.most, dip + dipVel * ddt);

@@ -1,7 +1,7 @@
 /*
  * First person's feel on foot (docs/fp-arms-plan.md Phase 1, the owner's call, 2026-12: "premium... the walking
  * animations are robotic"): his steps' clock and what the view does with each step. DOM-free, tested in
- * tests/fpfeel.test.ts; walk.ts runs both, fistsview.ts swings the arms on the clock (fparm.ts `swingArm()`).
+ * tests/fpfeel.test.ts; fpstep.ts runs both for walk.ts, fistsview.ts swings the arms on the clock (fparm.ts `swingArm()`).
  *
  * - **The stride clock** (`newStride()`, `strideStep()`): his feet as the motion capture plants them (animator.ts
  *   `feet[i].locked`, 0 the left, 1 the right) are the beat. Between footfalls the clock runs at the rate his last
@@ -9,16 +9,50 @@
  *   time with his legs whatever the take. Its phase is in steps: 0 the left foot down, 1 the right, round to 2. With
  *   the procedural walk standing in, `strideFollow()` reads its cycle instead.
  * - **The view's step** (`STEP_FEEL`, `stepCam()`): the head carried side to side over each pair of steps, over the
- *   foot he stands on, the view rolling a little with it; with the hips' rise and fall (walk.ts `FP_BOB`) the eye
+ *   foot he stands on, the view rolling a little with it; with the hips' rise and fall (fpstep.ts `BOB`) the eye
  *   traces a figure of eight. Each footfall drops the eye a touch and nods the view on a spring, harder the faster he
  *   goes; going into a sprint the view widens with a quick punch and settles back to the sprint's own width. A walk
  *   is the smallest, a sprint the biggest, a jog between.
  *
- * Lengths are tiles before his scale (walk.ts multiplies by `SCALE`), angles radians, the punch degrees. Walk.ts
+ * Lengths are tiles before his scale (fpstep.ts multiplies by `FIGURE_SCALE`), angles radians, the punch degrees. Walk.ts
  * runs none of it under reduced motion, and no jolts (the footfall's dip and nod) with Settings > Camera shake off.
  * Every number here can be tuned live on `?fp` (fptune.ts).
  */
 
+/**
+ * Running with his hands down (docs/fp-arms-plan.md Phase 1, the owner's call, 2026-12: "premium... his arms when
+ * running look too basic", the feel of a tight FPS sprint with a bounce of cartoon; it took over the earlier pump that
+ * only went up and down): each arm swings on his steps' clock (fpfeel.ts `strideStep()`), the right forward as his left
+ * foot lands. Its fist drives up and in across the body to `fwd`, its lower corner, quickly and with a touch of pop
+ * past it (`drive`: the share of the swing the drive takes; `snap`: the overshoot), then falls back slower to `back`,
+ * out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
+ * the way back, the other way on the drive), so the fist draws a loop, not a line. The forearm rolls the back of the
+ * fist up as it comes forward (`roll`) and the shoulder comes forward with its arm (`shoulder`: in, up, ahead at the
+ * front). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
+ * (`walkFwd`, `walkBack`). The two arms are never twins: the left a touch smaller (`asym`) and a touch late (`lag`,
+ * steps). The elbow always bent (`pole`: down, back and out), the fist loose; each footfall the arms drop a touch and
+ * spring back (`bounce`, metres a second, fistsview.ts). For the arm on the right, the eye's frame; the left mirrors
+ * it. Every number can be tuned live on `?fp` (fptune.ts). The swing itself is fparm.ts `swingArm()`; its numbers are
+ * here, with no three.js, so the tuning panel's chunk stays light.
+ */
+export const SWING = {
+  shoulderAt: [0.2, -0.21, 0.06],
+  back: [0.215, -0.36, -0.21],
+  fwd: [0.13, -0.2, -0.36],
+  sprintBack: [0.225, -0.38, -0.19],
+  sprintFwd: [0.095, -0.155, -0.38],
+  walkBack: [0.22, -0.4, -0.25],
+  walkFwd: [0.18, -0.26, -0.33],
+  loop: [0.028, 0.018, 0.004],
+  drive: 0.42,
+  snap: 0.9,
+  roll: 0.55,
+  shoulder: [0.012, 0.006, 0.03],
+  asym: 0.08,
+  lag: 0.04,
+  bounce: 0.22,
+  pole: [0.4, -0.7, 0.6],
+};
 /** The stride clock: how fast steps may go (steps a second), how quickly a footfall pulls it onto its foot, and how many steps' time without one before it stops running */
 export const STRIDE = { rate: [1.4, 6] as [number, number], pull: 9, lost: 1.6 };
 

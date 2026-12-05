@@ -1,12 +1,11 @@
 /*
  * The first-person tuning panel (?fp in the address: docs/fp-arms-plan.md, the owner's call, 2026-12: "a tuning page
- * with sliders"): every number of the running arms' swing (fparm.ts `SWING`) and the view's step (fpfeel.ts
+ * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`) and the view's step (fpfeel.ts
  * `STEP_FEEL`) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
  * send back so they can be made the city's own; Reset puts them back. Nothing is kept: a reload starts from the
  * city's numbers. Its own chunk, loaded only with ?fp; never in the boot.
  */
-import { SWING } from './fparm';
-import { STEP_FEEL } from './fpfeel';
+import { STEP_FEEL, SWING } from './fpfeel';
 
 type Obj = Record<string, number | number[]>;
 /** A slider: its label (1-3 words), the numbers it moves, which (`i`, of a list), and its range */
