@@ -97,7 +97,13 @@ keep it up to date when what it describes changes.
   number), the lift's doors (`liftDoors()`: a frame, brushed-steel leaves,
   an amber bar; near, a call button) at the street and at the top into the
   skybridge, and near only the line's map at the platform's east end (a dot
-  a station, this one magenta) and a bin by each bench. Phase 5 (life and sound) is built: two new
+  a station, this one magenta) and a bin by each bench. The beam and
+  pillars done up too (2026-12-05): a running plate along the beam's top
+  and a guide rail down each side (thin: 1.8 cm under the train's floor,
+  2.5 cm inside its skirts), a dark joint round the beam over each pillar;
+  each pillar a plinth and an eight-sided column inside `PILLAR.w` (its
+  solid unchanged), a flared hammerhead, bearings under the beam, and near
+  only a conduit down its east face. Phase 5 (life and sound) is built: two new
   traffic-only models, the Velvet Stretch limo and the Party Liner open-top
   bus (`limo`, `partybus` in carspec.ts and the model tables; cars.ts
   `EXTRAS`); the Strip's own traffic (strip.ts `STRIP_LEAD`, `STRIP_MIX`,

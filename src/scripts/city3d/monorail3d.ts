@@ -1,8 +1,9 @@
 /*
  * The Neon Mile's monorail drawn (docs/strip-plan.md Phase 4; the data and the timetable are monorail.ts), in the
- * Strip's chunk (strip3d.ts's `register()`). Sites: the beam in pieces (pale concrete, an amber neon edge each side),
- * the T-shaped pillars in the avenue's median, each station (its platform over the westbound lanes with a glass
- * rail, a white canopy with the station's name both ways, the glazed skybridge to its lift tower, the tower with
+ * Strip's chunk (strip3d.ts's `register()`). Sites: the beam in pieces (pale concrete, an amber neon edge each side,
+ * a running plate and guide rails, a joint over each pillar), the pillars in the avenue's median (a plinth, an
+ * eight-sided column, a hammerhead, bearings; near, a conduit), each station (its platform over the westbound lanes
+ * with a glass rail, a white canopy with the station's name both ways, the glazed skybridge to its lift tower, the tower with
  * MONORAIL over its door). On the main thread the train, in high detail (the owner's call, 2026-12-05): three white
  * cars straddling the beam, each a shell (its underframe and skirts, walls, a rounded roof with its kit in a pod) with
  * real panes in its window band, gangway bellows between them, a lofted nose at each end with a raked wraparound
@@ -34,17 +35,47 @@ const PIECE = 24;
 /** Station names on the atlas */
 const NAMES: Record<string, string> = { link: 'DOWNTOWN LINK', west: 'NEON MILE WEST', central: 'NEON MILE CENTRAL', east: 'THE SPHERE · MONORAIL' };
 
+const RUNNING = toon('#5a5866');
+/** The beam's joints over the pillars: a dark band round it, this far either side */
+const JOINT = 0.025;
+
 function beamPiece(b: Batch, x0: number, x1: number) {
   const { z, y0, y1, w } = MONO;
   box(b, x0, SLAB + y0, z - w / 2, x1, SLAB + y1, z + w / 2, CONCRETE);
   // (an amber neon edge along each side, just under its top)
   for (const s of [-1, 1]) beam(b, [x0, SLAB + y1 - 0.12, z + s * (w / 2 + 0.02)], [x1, SLAB + y1 - 0.12, z + s * (w / 2 + 0.02)], 0.05, neonOf(AMBER));
+  // The running plate along its top and a guide rail down each side: thin, in under the train's floor and inside its
+  // skirts (1.8 cm and 2.5 cm to spare)
+  box(b, x0, SLAB + y1, z - 0.3, x1, SLAB + y1 + 0.012, z + 0.3, RUNNING);
+  for (const s of [-1, 1]) box(b, x0, SLAB + y1 - 0.5, s > 0 ? z + w / 2 : z - w / 2 - 0.025, x1, SLAB + y1 - 0.42, s > 0 ? z + w / 2 + 0.025 : z - w / 2, RUNNING);
 }
+/** A joint where the beam sits on a pillar: a dark band round it */
+function joint(b: Batch, x: number) {
+  const { z, y0, y1, w } = MONO;
+  box(b, x - JOINT, SLAB + y0 - 0.005, z - w / 2 - 0.012, x + JOINT, SLAB + y1 + 0.006, z + w / 2 + 0.012, STEEL);
+}
+/** The hammerhead's outline across the beam (z across, y up from its foot) */
+const HAMMER: Pt[] = [
+  [-0.25, 0],
+  [0.25, 0],
+  [PILLAR.head / 2, 0.5],
+  [PILLAR.head / 2, 0.6],
+  [-PILLAR.head / 2, 0.6],
+  [-PILLAR.head / 2, 0.5],
+];
 function pillar(b: Batch, [x, z]: Pt) {
   const { y0 } = MONO;
-  box(b, x - PILLAR.w / 2, SLAB, z - PILLAR.w / 2, x + PILLAR.w / 2, SLAB + y0 - 0.5, z + PILLAR.w / 2, CONCRETE_DARK);
-  // The head: wider across the beam, tapering into the column
-  box(b, x - 0.35, SLAB + y0 - 0.5, z - PILLAR.head / 2, x + 0.35, SLAB + y0, z + PILLAR.head / 2, CONCRETE_DARK);
+  const neck = SLAB + y0 - 0.66;
+  // A square plinth, an eight-sided column on it (both inside the column's square, `PILLAR.w`: its solid)
+  box(b, x - PILLAR.w / 2, SLAB, z - PILLAR.w / 2, x + PILLAR.w / 2, SLAB + 0.3, z + PILLAR.w / 2, CONCRETE);
+  b.add(new THREE.CylinderGeometry(0.24, 0.24, neck + 0.02 - (SLAB + 0.3), 8).rotateY(Math.PI / 8).translate(x, (SLAB + 0.3 + neck + 0.02) / 2, z), CONCRETE_DARK);
+  // The hammerhead: flaring from the column out across the beam's width
+  const head = new THREE.Shape(HAMMER.map(([u, v]) => new THREE.Vector2(u, v)));
+  b.add(new THREE.ExtrudeGeometry(head, { depth: 0.6, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x - 0.3, neck, z), CONCRETE_DARK);
+  // Bearings under the beam, either side
+  for (const s of [-1, 1]) box(b, x - 0.18, neck + 0.6, z + s * 0.3 - 0.1, x + 0.18, SLAB + y0, z + s * 0.3 + 0.1, STEEL);
+  // Near: a cable conduit down the column's east face
+  b.detail(() => box(b, x + 0.222, SLAB + 0.3, z - 0.03, x + 0.27, neck, z + 0.03, STEEL));
 }
 /** The canopy's lights' colour */
 const PLATFORM_LIGHT = '#fff1d0';
@@ -517,7 +548,11 @@ export function registerMono({ low, scene, tick }: { low: boolean; scene: THREE.
     site(`mono beam ${k}`, [x0 - 1, MONO.z - 1, x1 + 1, MONO.z + 1], (into) => {
       const b = new Batch();
       beamPiece(b, x0, x1);
-      for (const p of MONO_PILLARS) if (p[0] >= x0 && p[0] < x1) pillar(b, p);
+      for (const p of MONO_PILLARS)
+        if (p[0] >= x0 && p[0] < x1) {
+          pillar(b, p);
+          joint(b, p[0]);
+        }
       b.build(into, { cast: true, receive: true });
     });
   }
