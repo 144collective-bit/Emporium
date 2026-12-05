@@ -9,6 +9,7 @@ import tseslint from 'typescript-eslint';
 const DOM_FREE = [
   'src/scripts/city3d/exitsplan.ts',
   'src/scripts/city3d/exitsroutes.ts',
+  'src/scripts/city3d/banking.ts',
   'src/scripts/city3d/exitsbake.ts',
   'src/scripts/city3d/garments.ts',
   'src/scripts/city3d/complex.ts',
