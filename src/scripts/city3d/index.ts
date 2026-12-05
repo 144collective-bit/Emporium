@@ -31,6 +31,7 @@ import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
+import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
@@ -502,6 +503,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The south's people about (southpeople.ts, docs/south-plan.md Phase 6c): on the High Road, the podium deck, the
   // Circus's plaza, in the churchyard and at the rec (phones: half of them, the trim)
   SOUTH_PEOPLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act }));
+  // ...and in the Brook & Lantern (pubroom.ts, docs/pub-inside-plan.md): the barman, regulars at the bar, in a booth,
+  // by the fire, at the oche and the pool table (phones: every other one, the barman first)
+  pubPeople().forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
   // ...up its exits' ramps, and the lights under its deck where a street passes under (viadress.ts, Phase 4)
@@ -1501,7 +1505,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces()],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1538,6 +1542,22 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           game.commit();
         }
         return rideTo(p.to, 'home', 'Home', p.arrived);
+      }
+      // (the Brook & Lantern's bar, pubroom.ts: a round for a few Dorras, pubround.ts, gated as the pub is; a cheer)
+      if (id === 'pub:order') {
+        const gate = live.place('brook');
+        if (!gate.open) return void tycoon?.toast(closedLine('The Brook & Lantern', gate), 3500);
+        return void import('./pubround').then(({ orderRound }) => {
+          const r = orderRound(game.save());
+          if (!r.ok) {
+            game.sfx('denied');
+            return game.toast(r.why === 'money' ? 'Not enough Dorras' : r.why === 'level' ? 'Level too low' : 'Not now');
+          }
+          game.commit();
+          game.sfx('buy');
+          game.toast(r.dorras ? 'The Brook & Lantern · a round in, cheers' : 'The Brook & Lantern · a round on the house', 3000);
+          walk.playEmote('cheer');
+        });
       }
       if (id === 'lift:up' || id === 'lift:down') return ride(id === 'lift:up');
       // (the Emporium's games, cards and lifts: their chunks fetched on F, and only opened if he's still there when they're
