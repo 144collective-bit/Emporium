@@ -1065,3 +1065,9 @@ session.)
   sides, a gutter with a downpipe between bays, two back doors under canopies, and near, the cladding's joints
   (southfield3d.ts, the depot's site; no new materials). H6 (#380) live. Typecheck, lint, `npm test` and `test:wide`
   2854 of 2854, build, bake, budget (bootJs 771.3 of 775), smoke pass. Merged.
+- 2026-12-05, night 14 pass 6 (03:07, run on past the hour for the smoke run): H5, The Block's courtyard (the board's
+  next Ready card). Its paving, plaza, grass and court took hex colours of their own: now palette.ts's (the nearest
+  stone and cover shades; the court's two blues kept as a new `COURT`), and near, the paving's joints on a 1.2 m grid,
+  5 mm over it and kept out from under the plaza, grass, court and playground, which lie 6 mm up (theblock.ts). Looked
+  at close: the paving reads as slabs, the joints stop clean at each. H6b (#381) live. Typecheck, lint, `npm test`
+  and `test:wide` 2854 of 2854, build, bake, budget (bootJs 771.5 of 775), smoke pass. Merged.
