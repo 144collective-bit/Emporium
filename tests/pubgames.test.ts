@@ -1,12 +1,12 @@
-// The Brook & Lantern's pool and darts played (pubgames.ts, pubroom.ts `PUB_GAMES`, `PUB_PLAY`; docs/pub-games-plan.md,
+// The Brook & Lantern's pool and darts played (pubgames.ts, pubroom.ts `PUB_PLAY`, `PUB_PLACES`; docs/pub-games-plan.md,
 // the owner's calls, 2026-12-05): the rules' table on the pub's felt and its board on the pub's, turned as the pieces
 // draw them; where he stands to play each, facing it, clear of the furniture; the cameras in the room under its
 // ceiling; the regulars named for the house; the board's face the Emporium's share.
 import '../src/scripts/city3d/golfbake';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PUB_BOARD, PUB_CLOTH, PUB_INTO, PUB_OCHE, PUB_PIECES, PUB_RIVAL, PUB_STANDS, PUB_TABLE_K, PUB_TURN, pubBoardPoint, pubDartsView, pubPoolView, pubStand, pubTablePoint, rivalLine, type PubGame } from '../src/scripts/city3d/pubgames';
-import { PUB_FLOOR, PUB_GAMES, ROOM, inPub, pubLocal, pubWorld } from '../src/scripts/city3d/pubroom';
+import { PUB_BOARD, PUB_CLOTH, PUB_GAMES, PUB_INTO, PUB_OCHE, PUB_PIECES, PUB_RIVAL, PUB_STANDS, PUB_TABLE_K, PUB_TURN, pubBoardPoint, pubDartsView, pubPoolView, pubStand, pubTablePoint, rivalLine, type PubGame } from '../src/scripts/city3d/pubgames';
+import { PUB_FLOOR, ROOM, inPub, pubLocal } from '../src/scripts/city3d/pubroom';
 import { DARTS, POOL } from '../src/scripts/city3d/pubfurniture';
 import { PUB_ROOM_SOLIDS } from '../src/scripts/city3d/pubdress';
 import { BOARD, BOARD_R } from '../src/scripts/city3d/poolhall';

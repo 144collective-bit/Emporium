@@ -2,8 +2,8 @@
  * A game at the Brook & Lantern's table or oche, drawn (docs/pub-games-plan.md; where everything is, pubgames.ts): the
  * pieces (tablegame3d.ts, at the pub's size) put in the scene when he starts playing there and taken out when he's
  * done, the camera behind the cue or over his shoulder at the oche, the regular he plays named in the game's lines.
- * Its own chunk with pubgames.ts, loaded the first time he plays at the pub (index.ts); the arcade screen runs it
- * (arcade-ui.ts `ArcadeSpot`).
+ * In the village's chunk with pubgames.ts (village3d.ts sets pubroom.ts `PUB_PLAY.spot` to `pubSpot()`); the arcade
+ * screen runs it at `@pub` (arcade-ui.ts `ArcadeSpot`).
  */
 import * as THREE from 'three';
 import { neon, toon } from './kit';
@@ -36,7 +36,7 @@ export function pubSpot(g: PubGame, scene: THREE.Object3D, low: boolean): Arcade
         pieces = tablePieces(group, { tables: 1, k: PUB_TABLE_K, s: PUB_PIECES, low, steel: toon('#b9c0c8'), light });
       }
       scene.add(group);
-      PUB_PLAY.on = pool ? 'pool' : 'darts';
+      PUB_PLAY.darts = !pool;
       this.show(null);
     },
     show(s) {
@@ -50,7 +50,7 @@ export function pubSpot(g: PubGame, scene: THREE.Object3D, low: boolean): Arcade
     leave() {
       this.show(null);
       group?.removeFromParent();
-      PUB_PLAY.on = '';
+      PUB_PLAY.darts = false;
     },
     rename: (line) => rivalLine(g, line),
   };

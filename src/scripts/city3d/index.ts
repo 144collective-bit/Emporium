@@ -32,7 +32,6 @@ import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
 import { PUB_PLACES, pubPeople } from './pubroom';
-import type { PubGame } from './pubgames';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
@@ -1568,21 +1567,15 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => here() && ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
       if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => here() && ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
-      // (the Brook & Lantern's table and oche: the Emporium's pool and darts against the regulars, pubgames3d.ts; gated as
-      // the pub is)
-      if (id.startsWith('pub:play:')) {
-        const gate = live.place('brook');
-        if (!gate.open) return void tycoon?.toast(closedLine('The Brook & Lantern', gate), 3500);
-        const g = id.slice('pub:play:'.length) as PubGame;
-        return void Promise.all([loadArcade(), import('./pubgames3d')]).then(([ui, p]) => here() && ui.open(g, p.pubSpot(g, scene, tier === 'low')));
-      }
-      // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
+      // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is. The Brook & Lantern's table
+      // and oche play its pool and darts too, `@pub`, gated as the pub is: pubgames.ts, docs/pub-games-plan.md)
       if (id.startsWith('arcade:')) {
-        const gate = live.place('emporium');
-        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
         const [game, spot] = id.slice('arcade:'.length).split('@');
-        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
+        const pub = spot === 'pub';
+        const gate = live.place(pub ? 'brook' : 'emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine(pub ? 'The Brook & Lantern' : 'The Emporium', gate), 3500);
+        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot));
       }
       // (laser tag's start on the main tower's T5: lasertag-ui.ts; gated as the Emporium is)
       if (id === 'lasertag') {

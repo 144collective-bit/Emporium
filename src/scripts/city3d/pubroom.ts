@@ -12,6 +12,8 @@
  * ceiling. A facing `a` in the frame: 0 out of the front (+v), PI to the back, PI / 2 toward Bell Street (+x).
  */
 import { PUB_SHELL, SHOPS, type Shop } from './highroad';
+import type { ArcadeSpot } from './arcade-ui';
+import type { PubGame } from './pubgames';
 
 type Pt = [number, number];
 
@@ -47,8 +49,6 @@ export const BAR_STOOLS: number[] = [2.1, 2.85, 3.6, 4.35];
 export const BAR_STOOL_V = -6.58;
 /** The stools' tops: the bar's high ones, the tables' low ones */
 export const STOOL = { r: 0.12, h: 0.42, low: 0.3 };
-/** Where you order (the counter's end by its return: walk prompts "Bar · Order a drink") */
-export const BAR_SPOT: Pt = [0.95, -6.55];
 /** The booths, one under each front window (their middles along the front): a table between two high-backed benches */
 export const BOOTHS: number[] = [-3.9, -1.85, 1.85, 3.9];
 /** The round tables, each with three stools round it (east, west, and on its back side), the stools' distance out */
@@ -115,9 +115,8 @@ export interface PubPerson {
   act: 'serve' | 'eat' | 'sit' | 'look' | 'chat';
   seat?: number;
   on?: number;
-  /** Away while a game of this kind's on (`PUB_PLAY`), or only there while one is */
-  off?: 'darts';
-  only?: 'darts';
+  /** Only there while a darts game's on (`PUB_PLAY`), or (false) away while one is */
+  darts?: boolean;
 }
 const sat = (i: number, act: 'eat' | 'sit', top: number): PubPerson => ({ x: PUB_SEATS[i].x, v: PUB_SEATS[i].v, a: PUB_SEATS[i].a, act, seat: top, on: i });
 /** The barman behind the bar by where you order, two at the bar, two in a booth, one by the fire, one at the oche (by
@@ -126,14 +125,14 @@ const sat = (i: number, act: 'eat' | 'sit', top: number): PubPerson => ({ x: PUB
 export const PUB_PEOPLE: PubPerson[] = [
   { x: 1.55, v: -7.8, a: 0, act: 'serve' },
   sat(1, 'eat', STOOL.h),
-  { x: 4.06, v: -2.75, a: Math.PI / 2, act: 'look', off: 'darts' },
+  { x: 4.06, v: -2.75, a: Math.PI / 2, act: 'look', darts: false },
   sat(3, 'eat', STOOL.h),
   sat(6, 'sit', SEAT_H.bench),
   sat(7, 'eat', SEAT_H.bench),
   sat(12, 'sit', SEAT_H.bench),
   { x: 2.1, v: -4.45, a: 0, act: 'chat' },
   // (the oche's regular stood back beside it while he throws: docs/pub-games-plan.md)
-  { x: 3.55, v: -3.25, a: Math.PI / 2, act: 'look', only: 'darts' },
+  { x: 3.55, v: -3.25, a: Math.PI / 2, act: 'look', darts: true },
 ];
 /** The seats someone's on (not his) */
 export const TAKEN: ReadonlySet<number> = new Set(PUB_PEOPLE.flatMap((p) => (p.on === undefined ? [] : [p.on])));
@@ -142,7 +141,7 @@ export const TAKEN: ReadonlySet<number> = new Set(PUB_PEOPLE.flatMap((p) => (p.o
 export const pubPeople = () =>
   PUB_PEOPLE.map((p) => {
     const [x, z] = pubWorld(p.x, p.v);
-    return { x, z, ry: pubYaw(p.a), y: PUB_FLOOR + (p.seat ?? 0), act: p.act, when: p.off ? () => PUB_PLAY.on !== p.off : p.only ? () => PUB_PLAY.on === p.only : undefined };
+    return { x, z, ry: pubYaw(p.a), y: PUB_FLOOR + (p.seat ?? 0), act: p.act, when: p.darts === undefined ? undefined : () => PUB_PLAY.darts === p.darts };
   });
 
 /**
@@ -167,24 +166,12 @@ export function pubSeatNear(x: number, z: number, reach = 0.8) {
   return { s: { x: sx, z: sz, ry: pubYaw(s.a), h: s.h, back: 0, ...(stand ? { stand: { x: stand[0], z: stand[1] } } : {}) }, d: bd };
 }
 
-/* ---------- The games (docs/pub-games-plan.md): the Emporium's pool and darts at the table and the oche ---------- */
+/* ---------- The prompts, the games (docs/pub-games-plan.md) ---------- */
 
-/** Which game's on at the table or the oche (pubgames3d.ts sets it; the regulars' `when` read it) */
-export const PUB_PLAY = { on: '' as '' | 'pool' | 'darts' };
-/** The games' prompts: 8-ball at the table's west end, 9-ball at its east, 501 at the oche, round the clock by the
- * chalkboard (played from the oche); where he stands to play is pubgames.ts's */
-export const PUB_GAMES = [
-  { game: 'pool8', at: [1.05, -3.7] as Pt, label: 'Pool · 8-ball' },
-  { game: 'pool9', at: [2.75, -3.7] as Pt, label: 'Pool · 9-ball' },
-  { game: 'darts', at: [ROOM.x1 - 1.5, -2.55] as Pt, label: 'Darts · 501' },
-  { game: 'clock', at: [ROOM.x1 - 1.5, -3.2] as Pt, label: 'Darts · Round the clock' },
-] as const;
-
-/** The bar's prompt (index.ts `places`): ordering a round (pubround.ts); the games' (`pub:play:<game>`) */
-export const PUB_PLACES = [
-  { id: 'pub:order', at: BAR_SPOT, label: 'Bar · Order a drink' },
-  ...PUB_GAMES.map((g) => ({ id: `pub:play:${g.game}`, at: g.at, label: g.label })),
-].map(({ id, at, label }) => {
-  const [x, z] = pubWorld(at[0], at[1]);
-  return { id, x, z, label };
-});
+/** Whether a darts game's on at the oche (pubgames3d.ts sets it; the oche's regular's `when` reads it), and the
+ * games' opener (pubgames3d.ts `pubSpot()`, set when the village's chunk comes in: the arcade screen opens a game at `@pub` through it,
+ * arcade-ui.ts) */
+export const PUB_PLAY: { darts: boolean; spot: ((g: PubGame) => ArcadeSpot) | null } = { darts: false, spot: null };
+/** The bar's prompt and the games' (index.ts `places`): filled when the village's chunk comes in (pubgames.ts
+ * `pubPlaces()`, village3d.ts), as he can't be in the pub before; the boot keeps only the list */
+export const PUB_PLACES: { id: string; x: number; z: number; label: string }[] = [];

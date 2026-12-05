@@ -15,6 +15,8 @@ import { GAME_SPOTS } from './gamefloors';
 import type { Sfx } from './combat';
 import type { GameDeps } from './ui';
 import { dayKey } from './tycoon';
+import { PUB_PLAY } from './pubroom';
+import type { PubGame } from './pubgames';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
@@ -265,12 +267,13 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q<HTMLButtonElement>('again').focus({ preventScroll: true });
   }
 
-  /** Open a cabinet: the camera onto its screen, then the game (at a numbered spot, or a spot of its own) */
-  function open(a: ArcadeId, where?: number | ArcadeSpot) {
+  /** Open a cabinet: the camera onto its screen, then the game (at a numbered spot, `where` its index, or at the Brook &
+   * Lantern's, `pub`: pubroom.ts `PUB_PLAY`) */
+  function open(a: ArcadeId, where?: string) {
     if (phase !== 'off') return;
     id = a;
-    ext = typeof where === 'object' ? where : null;
-    spot = typeof where === 'number' && GAME_SPOTS[where]?.game === a ? where : -1;
+    ext = where === 'pub' ? (PUB_PLAY.spot?.(a as PubGame) ?? null) : null;
+    spot = GAME_SPOTS[Number(where)]?.game === a ? Number(where) : -1;
     phase = 'easing';
     d.opened();
     ext?.enter();

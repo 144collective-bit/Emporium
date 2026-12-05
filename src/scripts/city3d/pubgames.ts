@@ -2,19 +2,40 @@
  * The Brook & Lantern's pool table and dartboard played (docs/pub-games-plan.md, the owner's calls, 2026-12-05: 8-ball,
  * 9-ball, 501 and round the clock, the Emporium's games, against the regulars, XP only): the rules' table and board
  * on the pub's, where he stands to play each, the camera's views, who he plays. DOM-free (on `DOM_FREE`), tested in
- * tests/pubgames.test.ts; in the pub games' chunk with pubgames3d.ts, which draws a game's pieces. The prompts are
- * pubroom.ts `PUB_GAMES` (in the boot), the rules arcade-pool.ts and arcade-darts.ts.
+ * tests/pubgames.test.ts; in the village's chunk with pubgames3d.ts, which draws a game's pieces. Its prompts fill
+ * pubroom.ts `PUB_PLACES` when that chunk comes in; the rules are arcade-pool.ts and arcade-darts.ts.
  *
  * Positions are in the pub's frame (pubroom.ts: x along its front, v out of it, a facing 0 out of the front, PI / 2
  * toward Bell Street, +x). The rules' table (x −1 to 1 by z −0.5 to 0.5) lies along the pub's x, its z along v; the
  * board hangs on the Bell Street wall facing −x, the rules' x (to your right as you face it) along the pub's +v.
  */
 import { DARTS, POOL, ROOM } from './pubfurniture';
-import { PUB_FLOOR, PUB_GAMES, pubWorld, pubYaw } from './pubroom';
+import { PUB_FLOOR, pubWorld, pubYaw } from './pubroom';
 
 type Pt = [number, number];
 type V3 = { x: number; y: number; z: number };
+
+/* ---------- The prompts ---------- */
+
+/** Where you order (the counter's end by its return: walk prompts "Bar · Order a drink") */
+export const BAR_SPOT: Pt = [0.95, -6.55];
+
+/** The games' prompts: 8-ball at the table's west end, 9-ball at its east, 501 at the oche, round the clock by the
+ * chalkboard (played from the oche) */
+export const PUB_GAMES = [
+  { game: 'pool8', at: [1.05, -3.7] as Pt, label: 'Pool · 8-ball' },
+  { game: 'pool9', at: [2.75, -3.7] as Pt, label: 'Pool · 9-ball' },
+  { game: 'darts', at: [ROOM.x1 - 1.5, -2.55] as Pt, label: 'Darts · 501' },
+  { game: 'clock', at: [ROOM.x1 - 1.5, -3.2] as Pt, label: 'Darts · Round the clock' },
+] as const;
 export type PubGame = (typeof PUB_GAMES)[number]['game'];
+/** The pub's prompts in the world (pubroom.ts `PUB_PLACES`, filled by village3d.ts): the bar's, ordering a round
+ * (pubround.ts), then the games' (`arcade:<game>@pub`: index.ts opens them on the arcade screen, arcade-ui.ts) */
+export const pubPlaces = () =>
+  [{ id: 'pub:order', at: BAR_SPOT, label: 'Bar · Order a drink' }, ...PUB_GAMES.map((g) => ({ id: `arcade:${g.game}@pub`, at: g.at, label: g.label }))].map(({ id, at, label }) => {
+    const [x, z] = pubWorld(at[0], at[1]);
+    return { id, x, z, label };
+  });
 
 /* ---------- The table ---------- */
 

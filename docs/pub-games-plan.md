@@ -19,24 +19,28 @@ are the pub's.
 
 ## Phase 1: the pub's spots
 
-- **Layout:** `pubgames.ts` (new, DOM-free, on `DOM_FREE`, tested), in the pub games' chunk. It holds:
+- **Layout:** `pubgames.ts` (new, DOM-free, on `DOM_FREE`, tested), in the village's chunk (it's loaded before he
+  can reach the pub, and keeps the boot light). It holds:
   - the table's and the board's frames in the pub's: the rules' table on the pub's felt (`PUB_TABLE_K` to the unit),
     and the rules' board on the pub's (`PUB_BOARD_R`, the same share of the board as the Emporium's)
   - where he stands to play each game, and the camera's views (lower and closer than the Emporium's: the pub's room is
     smaller and its ceiling low)
   - where the opponent stands while a game's on
-- **Prompts:** four, in the boot's `PUB_PLACES` (pubroom.ts):
+- **Prompts:** four, `PUB_GAMES` in pubgames.ts, put in the boot's `PUB_PLACES` (pubroom.ts) with the bar's when the
+  village's chunk comes in (village3d.ts):
   - "Pool · 8-ball" at the table's west end, "Pool · 9-ball" at its east end
   - "Darts · 501" at the oche, "Darts · Round the clock" by the chalkboard
-  - index.ts opens them as `pub:play:<game>`, gated as the pub is (`live.place('brook')`)
-- **The arcade screen** opens a game at a spot given to it (its stand, its view, its drawing), as well as at the
-  Emporium's numbered spots.
+  - index.ts opens them through the Emporium's arcade handler as `arcade:<game>@pub`, gated as the pub is
+    (`live.place('brook')`)
+- **The arcade screen** opens a game at a spot of its own (arcade-ui.ts `ArcadeSpot`: its stand, its view, its
+  drawing), as well as at the Emporium's numbered spots: for `@pub`, the one pubroom.ts `PUB_PLAY.spot` makes (set by
+  village3d.ts to pubgames3d.ts `pubSpot()`).
 
 ## Phase 2: drawn
 
 - **Shared pieces:** the moving pieces (the balls, the cue and its guide, the darts, the sight) and the board's face
   move out of poolhall3d.ts into `tablegame3d.ts`, shared by the Emporium and the pub.
-- **The pub's pieces:** `pubgames3d.ts` (new, the pub games' chunk) adds the pub's own pieces to the scene while a game
+- **The pub's pieces:** `pubgames3d.ts` (new, the village's chunk) adds the pub's own pieces to the scene while a game
   is on, at the pub's scale, and takes them away after.
 - **The room** (pubinside3d.ts):
   - the dartboard gets the Emporium's face (rings and segments, no numbers)
@@ -49,7 +53,7 @@ are the pub's.
 - **At the oche:** the regular at the oche steps back beside it while a darts game is on. He's the opponent, and is
   named in the game's line in place of "House" (the rules are the Emporium's).
 - **At the table:** the regular watching pool is the opponent there. He stays by its long side, already watching it.
-- **How:** pubroom.ts `PUB_PLAY` says which game is on. The regulars' `when` (life.ts) swaps the oche's regular for
+- **How:** pubroom.ts `PUB_PLAY.darts` says a darts game is on. The regulars' `when` (life.ts) swaps the oche's regular for
   the copy stood back. Phones keep every other person, as before.
 
 ## Phase 4: the review
