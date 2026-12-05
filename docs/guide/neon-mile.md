@@ -75,7 +75,18 @@ keep it up to date when what it describes changes.
   walk prompts (`mono:<id>`) opening `monorail-ui.ts` (loaded on first use,
   the metro's card and bar), the stations places (`mono-<id>`, kind `mono`
   on the world map), `monorail` in `LIVE_FEATURES`; drawn by `monorail3d.ts`
-  (`registerMono()`). Phase 5 (life and sound) is built: two new
+  (`registerMono()`). The train in high detail (the owner's call,
+  2026-12-05, the train only): each car a shell (underframe and skirts,
+  walls, a roof with rounded corners and a kit pod) with real panes in its
+  window band, ribbed bellows between cars, a lofted nose each end with a
+  raked wraparound windscreen; a door each car on the platform's (north)
+  side, its two leaves sliding apart at each stop (`monoDoorsAt()`,
+  `MONO_DOORS`, in monorail.ts; a ride's held train once it's stopped);
+  white lamps ahead and red behind by `dir`; inside, near only
+  (`CABIN_NEAR`, from `LOD_EYE`) and never on the low tier, benches, poles,
+  handrails, a lit ceiling and simple riders (the river bus's kind of
+  figure, `RIDERS`), lit panes standing in further off. No rider sits by
+  the middle car's south windows, where a ride's window seat looks out. Phase 5 (life and sound) is built: two new
   traffic-only models, the Velvet Stretch limo and the Party Liner open-top
   bus (`limo`, `partybus` in carspec.ts and the model tables; cars.ts
   `EXTRAS`); the Strip's own traffic (strip.ts `STRIP_LEAD`, `STRIP_MIX`,
