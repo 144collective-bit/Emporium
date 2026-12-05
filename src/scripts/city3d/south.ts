@@ -478,13 +478,17 @@ const OF_JOINED = (f: Footpath): Footpath => (f.from === 'south-c11' ? { ...f, f
 const SWING: Record<string, number> = {
   'south-c1-path': -0.9,
   'south-c4-path': -0.6,
-  'south-c5-path': 1,
   'south-c8-path': 0.6,
   'south-c10-path': 0.4,
   'south-c11-path': -1.2,
   'south-c13-path': -0.6,
   'south-c18-path': -0.9,
 };
+/**
+ * Paths kept straight: c5's crosses the High Road's gap site, whose pocket green (highroaddress.ts `GREEN_PATH`) lays
+ * its gate and paved way along the path's straight line
+ */
+const STRAIGHT = new Set(['south-c5-path']);
 export function wander(f: Footpath, by?: number): Footpath {
   const [a, b] = f.pts;
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -498,7 +502,7 @@ export function wander(f: Footpath, by?: number): Footpath {
 }
 export const FOOTPATHS: Footpath[] = LAID_FOOTPATHS.filter((f) => !GONE_CLOSES.has(f.from) && !NO_PATH.has(f.from)).map(OF_JOINED).map((f) => {
   const bent = BENT[f.id];
-  if (!bent) return f.id === TUNNEL_PATH.id || f.pts.length !== 2 ? f : wander(f);
+  if (!bent) return f.id === TUNNEL_PATH.id || STRAIGHT.has(f.id) || f.pts.length !== 2 ? f : wander(f);
   const own = SOUTH_STREETS.find((s) => s.id === f.from)!;
   const last = bent.pts[bent.pts.length - 1];
   const to = SOUTH_STREETS.filter((s) => s !== own).reduce((m, s) => {

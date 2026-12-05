@@ -173,7 +173,8 @@ written: Phase 0 looks through them and adds what they show to this table before
   - **5**: verges on every open stretch; hedges along Southfold Lane's open stretch as Field Lane's and Church
     Road's; the brook's banks beside its water and cut at the bridge's deck. The lanes keep their width, lamps and
     centre lines (no `kind: 'lane'`: it would have moved the traffic's lanes).
-  - **6**: the eight straight footpaths left wander (`wander()`, `SWING`); their width is as it was (the gardens'
+  - **6**: seven of the eight straight footpaths left wander (`wander()`, `SWING`); c5's stays straight (`STRAIGHT`:
+    the High Road's pocket green, `docs/highroad-plan.md`, lays its gate and way along it); their width is as it was (the gardens'
     fences were laid to it).
   - **7**: the allotments' edge wanders, raised boarded beds, a worn track from the gate to Brookside's end. The
     closes that ran into them went in Phase 1.
