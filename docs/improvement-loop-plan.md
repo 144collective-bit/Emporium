@@ -1095,3 +1095,10 @@ session.)
   getter (no budget raised; the boot 774.5 of 775 with main's first person in). Typecheck, lint, `npm test` and
   `test:wide` 2892 of 2892, build, bake, budget, smoke pass (a full run's Emporium lift wait once timed out before
   main's merges: the rerun passed). 6c done.
+- 2026-12-06, the night's last pass (the owner: "A", one step): Exits 6b, taxis and walking on the new plan.
+  tests/exits6b.test.ts: with the switch a taxi drives from any place to any other on the new plan's roads, never an
+  old ramp, to the kerb nearest it, and a long ride goes up a new on-ramp, waiting at its meter (taxis already read the
+  switch's graph). The crowd crossed at 20 new places, the east and west frontage roads' lit junctions with no sidewalk
+  drawn yet: pedestrians.ts `crossingLinks()` takes only a junction of the streets it's given, so it crosses where it
+  does today until Phase 7. Typecheck, lint, `npm test` and `test:wide` 2910 of 2910, build, bake, budget (bootJs
+  774.8 of 775, 0.1 of it this), smoke (the four drives and on foot) pass. Phase 6 done: next 7.
