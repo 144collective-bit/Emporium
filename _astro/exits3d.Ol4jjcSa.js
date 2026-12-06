@@ -1,0 +1,1 @@
+import{n as e,r as t,t as n}from"./exits3d.CVNQeGuU.js";export{n as SELF,e as register,t as registerInterchange};
