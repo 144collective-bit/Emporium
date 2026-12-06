@@ -33,8 +33,9 @@ commons3d.ts, grit3d.ts and streetwall3d.ts (about 17 KB gz by themselves), and 
 
 ## Phase 2: if more room is needed
 
-The riverside's and the waterfront's sites the same way, the pieces the Night Market shares moved to a module of their
-own first.
+Not needed: Phase 1 freed 20.7 KB (the boot 775.0 to 754.3 KB gz; the game-server build's 755.3). Kept for later: the
+riverside's and the waterfront's sites the same way, the pieces the Night Market shares moved to a module of their own
+first (about 10 KB more).
 
 ## Phase 3: the review
 
