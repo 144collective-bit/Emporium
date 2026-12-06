@@ -223,6 +223,58 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
   // A storey line between the cladding and the fins
   box(b, x0 - 0.05, S + 3.2, front, x1 + 0.02, S + 3.34, F(0.12), CLUB_TRIM);
 
+  /* --- Its back and far side, as the riverside park sees them (the hunt's H3): the plinth, cladding and storey line
+   * carried round, panel joints, two service doors under canopies, louvred vents, a steel fire stair --- */
+  const out = (o: number) => R(-o);
+  box(b, x0 - 0.05, S, rear, x1 + 0.05, S + 0.45, out(0.05), CLUB_TRIM);
+  box(b, x1, S, front, x1 + 0.05, S + 0.45, rear, CLUB_TRIM);
+  box(b, x0 - 0.03, S + 0.45, rear, x1 + 0.03, S + 3.2, out(0.03), CLUB_CLAD);
+  box(b, x1, S + 0.45, front, x1 + 0.03, S + 3.2, rear, CLUB_CLAD);
+  box(b, x0 - 0.05, S + 3.2, rear, x1 + 0.05, S + 3.34, out(0.12), CLUB_TRIM);
+  box(b, x1, S + 3.2, front, x1 + 0.12, S + 3.34, rear, CLUB_TRIM);
+  // Service doors: steel in a dark frame, a canopy over each, a small warm lamp
+  for (const dx of [x0 + (x1 - x0) * 0.3, x0 + (x1 - x0) * 0.72]) {
+    box(b, dx - 0.72, S, rear, dx + 0.72, S + 2.35, out(0.05), INK);
+    box(b, dx - 0.6, S, out(0.05), dx + 0.6, S + 2.2, out(0.06), METAL);
+    box(b, dx - 0.9, S + 2.5, rear, dx + 0.9, S + 2.6, out(0.7), CLUB_TRIM);
+    box(b, dx - 0.08, S + 2.38, out(0.05), dx + 0.08, S + 2.46, out(0.12), glow('#ffcf8a'));
+  }
+  // Louvred vents high up, clear of the doors and the stair
+  const vents = [x0 + (x1 - x0) * 0.45, x0 + (x1 - x0) * 0.58, x0 + (x1 - x0) * 0.86];
+  for (const vx of vents) box(b, vx - 0.65, S + 5.6, rear, vx + 0.65, S + 6.5, out(0.08), INK);
+  // The fire stair at the back's west end, between the corner and the fly tower: two landings, a flight between, a
+  // ladder up to the roof, the lowest landing's drop ladder held up out of reach
+  const [sx0, sx1] = [x0 + 0.3, CLUB.fly.rect[0] - 0.3];
+  const landings = [S + 3.5, S + 6.3];
+  for (const y of landings) {
+    box(b, sx0, y - 0.08, rear, sx1, y, out(1.05), METAL);
+    // (a dark door onto each landing)
+    box(b, sx1 - 1.05, y, rear, sx1 - 0.2, y + 2, out(0.04), INK);
+  }
+  {
+    // The flight: up from the first landing's east end to the second's west end
+    const [ax, ay, cx, cy] = [sx1 - 0.2, landings[0], sx0 + 0.2, landings[1] - 0.08];
+    const len = Math.hypot(cx - ax, cy - ay);
+    const g = new THREE.BoxGeometry(len, 0.08, 0.8).rotateZ(Math.atan2(cy - ay, cx - ax)).translate((ax + cx) / 2, (ay + cy) / 2, out(0.55));
+    b.add(g, METAL);
+  }
+  b.detail(() => {
+    // Panel joints up the back and the far side, above the storey line
+    for (let x = x0 + 2.4; x < x1 - 0.3; x += 2.4) box(b, x - 0.025, S + 3.34, rear, x + 0.025, top, out(0.02), CLUB_TRIM);
+    for (let z = Math.min(front, rear) + 2.4; z < Math.max(front, rear) - 0.3; z += 2.4) box(b, x1, S + 3.34, z - 0.025, x1 + 0.02, top, z + 0.025, CLUB_TRIM);
+    // The vents' slats
+    for (const vx of vents) for (let y = S + 5.7; y < S + 6.45; y += 0.15) box(b, vx - 0.58, y, out(0.08), vx + 0.58, y + 0.04, out(0.12), METAL);
+    // The stair's rails, its posts, the ladder to the roof and the drop ladder
+    for (const y of landings) {
+      box(b, sx0, y + 0.95, out(1.02), sx1, y + 1, out(1.07), METAL);
+      for (const x of [sx0, (sx0 + sx1) / 2, sx1]) box(b, x - 0.025, y, out(1.02), x + 0.025, y + 1, out(1.07), METAL);
+    }
+    for (const o of [0.25, 0.65]) box(b, sx0 + 0.15, landings[1], out(o - 0.02), sx0 + 0.2, top + 0.4, out(o + 0.02), METAL);
+    for (let y = landings[1] + 0.3; y < top + 0.3; y += 0.3) box(b, sx0 + 0.15, y, out(0.25), sx0 + 0.2, y + 0.03, out(0.65), METAL);
+    for (const o of [0.35, 0.75]) box(b, sx1 - 0.6, landings[0] - 1.7, out(o - 0.02), sx1 - 0.55, landings[0], out(o + 0.02), METAL);
+    for (let y = landings[0] - 1.6; y < landings[0]; y += 0.3) box(b, sx1 - 0.6, y, out(0.35), sx1 - 0.55, y + 0.03, out(0.75), METAL);
+  });
+
   /* --- The front: dark glass behind neon fins, throbbing with the beat --- */
   const p = CLUB.pylon.rect;
   const fx0 = p[2] + 0.2;
