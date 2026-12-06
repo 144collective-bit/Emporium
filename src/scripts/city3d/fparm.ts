@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAND, UPPER_ARM, WRIST_Y, WRIST_Z } from './skeleton';
+import { SWING } from './fpfeel';
 
 /** The fist's wrist (its origin) to its knuckles, along +y */
 export const KNUCKLES = 0.09;
@@ -531,28 +532,11 @@ const tB = new THREE.Vector3();
 export const FP_FIX = { lift: 0.1, pull: 0.45, reach: 0.12, near: 0.3, top: -0.03, soft: 0.03 };
 /** `y` eased under `top` (a soft minimum over `soft`): the uppercut's fist peaks at the eye's height instead of leaving the top of the shot, with no edge to slide along */
 export const softTop = (y: number, top: number, soft: number) => -soft * Math.log(Math.exp(-y / soft) + Math.exp(-top / soft));
-/**
- * Running with his hands down (the owner's calls, 2026-11: "a classic FPS pump", "his steps, a designed arc", loose
- * fists; then "his hands should just move up and down, but his whole arm locks out when sprinting"): his body sets
- * the timing (each arm's own swing, `pumpSwing()`), the arm a designed bob (`pumpArm()`): the fist rising from `low`
- * (its top just peeking over the bottom of the shot) to `high` in its lower corner and back, mostly up and down, the
- * elbow always bent (`pole`: down, back and out), higher and a touch bigger sprinting (`sprint`), lower and smaller
- * walking (`walk`: `walkLow`, `walkHigh`), the back of the loose fist facing out, thumb up (`face`), all from a
- * shoulder of its own (`shoulder`: his real one moves about the eye as he leans). For the arm on the right, the
- * eye's frame; the left mirrors it.
- */
-export const PUMP = {
-  shoulder: new THREE.Vector3(0.2, -0.21, 0.06),
-  low: new THREE.Vector3(0.2, -0.33, -0.28),
-  high: new THREE.Vector3(0.165, -0.19, -0.35),
-  sprint: new THREE.Vector3(0.155, -0.15, -0.37),
-  walkLow: new THREE.Vector3(0.215, -0.39, -0.27),
-  walkHigh: new THREE.Vector3(0.2, -0.265, -0.31),
-  /** (a touch forward through the middle of the bob, as a fist swings on a bent arm) */
-  bulge: 0.02,
-  pole: new THREE.Vector3(0.4, -0.7, 0.6),
-  face: new THREE.Vector3(1, 0.3, 0.1),
-};
+/** The running swing's numbers (fpfeel.ts `SWING`: kept there, with no three.js, so the `?fp` panel loads light) */
+export { SWING };
+/** The back of the fist at the back of the swing (out, thumb up) and turned up as it comes forward, `roll` of the way */
+const FACE_BACK = new THREE.Vector3(1, 0.15, 0.1).normalize();
+const FACE_FWD = new THREE.Vector3(0.55, 0.7, 0.45).normalize();
 
 /** How far out an arm laid in the eye's frame is (0 folded, 1 at full stretch) */
 export const stretch = (l: LaidArm) => THREE.MathUtils.clamp(l.wrist.distanceTo(l.shoulder) / (ARM.upper + ARM.fore), 0, 1);
@@ -589,35 +573,54 @@ export function bodyArm(j: BodyJoints, eye: THREE.Matrix4, unit: number, out: La
 }
 
 /**
- * One arm's swing from his body (-1 back, 1 forward), the timing of the pump: how far ahead of the other arm its wrist
- * is (`ahead`: this arm's wrist forward of the other's, in these metres; the two swing opposite, so this stays centred
- * whatever his lean), against `amp`, the size of his swing as it's been lately (the caller keeps it)
+ * Where an arm is in its swing at `c` (0..1 round its cycle, 0 the front): `s` from -1 at the back to 1 at the front
+ * (a touch past it just after the drive, `snap`), `l` the loop's share (+ on the way back, - on the drive). The fall
+ * back takes `1 - drive` of the cycle, eased at both ends; the drive the rest, quick off the back and slowing into
+ * the front (an ease out with `snap`'s overshoot)
  */
-export function pumpSwing(ahead: number, amp: number) {
-  return THREE.MathUtils.clamp(ahead / Math.max(amp * 1.4, 0.02), -1, 1);
+export function swingCurve(c: number, drive = SWING.drive, snap = SWING.snap) {
+  c = ((c % 1) + 1) % 1;
+  const fall = 1 - drive;
+  if (c < fall) {
+    const t = c / fall;
+    return { s: Math.cos(Math.PI * t), l: Math.sin(Math.PI * t) };
+  }
+  const t = (c - fall) / drive;
+  const u = t - 1;
+  const e = 1 + (snap + 1) * u * u * u + snap * u * u;
+  return { s: 2 * e - 1, l: -Math.sin(Math.PI * t) };
 }
 
 const pDir = new THREE.Vector3();
 const pFwd = new THREE.Vector3();
 const pBack = new THREE.Vector3();
+const pLoop = new THREE.Vector3();
+const v3 = (a: readonly number[], o: THREE.Vector3, side: number) => o.set(a[0] * side, a[1], a[2]);
 
 /**
- * The pump's arm on side `side` (1 the right of the eye, -1 the left), swung `swing` (-1 down .. 1 up, `pumpSwing()`),
- * `sprint` (0 a jog .. 1 a sprint) of the way to the sprint's height and `walk` (0 a jog .. 1 a walk) of the way down
- * to the walk's: into `out` (its own shoulder, the elbow bent, the wrist on its bob, the back of the fist out)
+ * The running arm on side `side` of the eye (1 the right, -1 the left) at `phase` on his steps' clock (fpfeel.ts:
+ * steps, 0 his left foot down, 1 his right), `lead` which arm of his it is (0 the one forward as his left foot lands,
+ * 1 the other), `sprint` (0 a jog .. 1 a sprint) and `walk` (0 a jog .. 1 a walk): into `out` (its shoulder, the
+ * elbow bent, the fist on its loop, its back turned as the forearm rolls)
  */
-export function pumpArm(side: number, swing: number, sprint: number, out: LaidArm, walk = 0) {
+export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: number, out: LaidArm, walk = 0) {
   side = Math.sign(side) || 1;
-  const mirror = (v: THREE.Vector3, o: THREE.Vector3) => o.set(v.x * side, v.y, v.z);
-  const low = mirror(PUMP.low, pBack).lerp(mirror(PUMP.walkLow, pDir), walk);
-  const high = mirror(PUMP.high, pFwd).lerp(mirror(PUMP.sprint, pDir), sprint).lerp(mirror(PUMP.walkHigh, pDir), walk);
-  // (eased at the ends, as an arm slows to turn at the top and the bottom of its swing)
-  const t = THREE.MathUtils.smoothstep((swing + 1) / 2, 0, 1);
-  const target = tA.copy(low).lerp(high, t);
-  target.z -= PUMP.bulge * Math.sin(Math.PI * t);
-  const shoulder = mirror(PUMP.shoulder, out.shoulder);
-  solveArm(shoulder, target, mirror(PUMP.pole, tB), out.elbow, out.wrist);
-  mirror(PUMP.face, out.face).normalize();
+  const W = SWING;
+  const late = lead === 1;
+  const { s, l } = swingCurve((phase + lead + (late ? W.lag : 0)) / 2);
+  const back = v3(W.back, pBack, side).lerp(v3(W.sprintBack, pDir, side), sprint).lerp(v3(W.walkBack, pDir, side), walk);
+  const fwd = v3(W.fwd, pFwd, side).lerp(v3(W.sprintFwd, pDir, side), sprint).lerp(v3(W.walkFwd, pDir, side), walk);
+  // (the late arm's swing a touch smaller: its front drawn back towards its back)
+  if (late) fwd.lerp(back, W.asym);
+  const t = (s + 1) / 2;
+  const target = tA.copy(back).lerp(fwd, t).addScaledVector(v3(W.loop, pLoop, side).setZ(-W.loop[2]), l);
+  // (the shoulder forward with its arm, back as it goes back)
+  const k = s;
+  out.shoulder.set((W.shoulderAt[0] - W.shoulder[0] * k) * side, W.shoulderAt[1] + W.shoulder[1] * k, W.shoulderAt[2] - W.shoulder[2] * k);
+  solveArm(out.shoulder, target, v3(W.pole, tB, side), out.elbow, out.wrist);
+  out.face.copy(FACE_BACK).lerp(FACE_FWD, W.roll * Math.max(0, Math.min(1, t))).normalize();
+  out.face.x *= side;
+  out.face.normalize();
   return out;
 }
 

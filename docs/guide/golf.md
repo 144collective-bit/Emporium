@@ -86,9 +86,12 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   (`drawTurf()`, `TURF_SCALE` pixels a tile, one on every tier: phones ask for two and paint it at half; the owner's call, 2026-11-24, to keep `texFull` in budget; the palette's golf covers, mown stripes `FAIRWAY_STRIPE` / `GREEN_STRIPE`,
   the bunkers' `LIP`, clear over the water) on a toon material, alpha-tested (`golf-turf`); laid by `turfMesh()` on
   `golfMesh()`'s own triangles `TURF_LIFT` over the grass, only where `mownNear()`, near and far; a site a tile, in the FX layer.
-  The ink round the greens' fringes and the bunkers' lips (D1: the texture's two pixels a tile can't hold a crisp
-  edge): `INK_LOOPS`, cut to each tile by `inkRuns()`, laid by `inkMesh()` (roads3d.ts `ribbon()`, `EDGE_INK` wide and
-  over the turf) in `COVER.courseInk`, near only, in the turf's own batch (no draws of its own). The second cut
+  **No ink on the course** (the owner's call, 2026-12-05: "remove the black outline around the greens and fair etc"):
+  the lines once drawn round the greens' fringes, the tees, the bunkers' lips (D1's `INK_LOOPS`) and along the cart
+  paths (D4's `PATH_INK`) are gone; every edge on the course is the paint's alone. Don't put them back.
+  (`COVER.courseInk` is left in palette.ts, unused: the boot's code sat 25 bytes under its budget, and changing
+  palette.ts renames every chunk that imports it, which gzipped 40 bytes worse. Take it out with a change that makes
+  room in the boot.) The second cut
   (D2, `SECOND_CUT` in golf.ts, `COVER.secondCut`): a band of shorter rough past each fairway's first cut, each green's
   fringe and round each tee, painted first, under the paths (only paint: it plays as the rough). The wildflowers (D2,
   `flowersIn()`, `FLOWERS`, `FLOWER_COLOURS` from the palette): patches in the native grass's glades, a colour a patch,
@@ -96,7 +99,8 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   (kit.ts `fx()`: the ink's pre-pass draws a mesh solid, the texture's clear parts too, so the turf's triangles came
   out as ink zig-zags across the rough; fixed in Phase 5). The
   cart paths painted in it (warm gravel, `COVER.cartPath`, D4: from behind each tee round its side, smoothed by golf.ts
-  `smoothLine()`), over the second cut, under the rest that's mown, inked along both sides (the owner's tune of D4: golf3d.ts `PATH_INK`, `pathInk()` worked out a path at a time the first time a tile by it is built, cut to tiles by `inkRuns()` with the loops; it breaks where golf.ts `pathShows()` says mown turf's painted over, and where another path, the grounds or the drive meets it); each tee in a band of darker cut, `TEE_EDGE`, inked. Clubhouse Drive (`driveMesh()`, `DRIVE_LIFT`, `DRIVE_LAMPS`, `LAMP_H`),
+  `smoothLine()`), over the second cut, under the rest that's mown (their ink, the owner's tune of D4, gone since
+  2026-12-05: above); each tee in a band of darker cut, `TEE_EDGE`. Clubhouse Drive (`driveMesh()`, `DRIVE_LIFT`, `DRIVE_LAMPS`, `LAMP_H`),
   a site a stretch; the club's edge near only (`FENCE_RUNS`, `FENCE_GAPS`, `FENCE`: a white post-and-rail fence, stone
   pillars at the drive, posts at the footpath; `reedsOf()`: the design pass's D3, two to four clumps a
   lake, `reedClumps()` / `REED_CLUMPS`, in the shallows at the water's real edge (in from the shore where the bank stands
@@ -215,3 +219,32 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   `afterShot()`; sound.ts `golfClap`), a full drive's crack and shake (`golfDrive`, `shakeT`), the downswing's swish. The
   records (golfrecords.ts, DOM-free: `golfBoard()`; the save's `golf.log`, golfscore.ts `logGolf()`;
   tests/golfrecords.test.ts) on the menu's Records (golfgame.ts `paintRecords()`, `[data-golf-recs]`).
+  **The view cleared** (the owner's call, 2026-12-05: "the golf game on the phone looks crowded by the hud"; golf.css's
+  last block, `docs/golf-game-plan.md` "The view cleared"): the city's header hidden while the round's HUD shows (every
+  screen; `--head-h` 0 under it, so what's pinned under the header moves up; ✕ and Esc quit); on touch the HUD a slim
+  strip of three bars along the top (`.golf-hud-left` the hole's badge, par and stroke; `.golf-hud-mid` the distance and
+  the lie; `.golf-hud-right` the wind and ✕), `.golf-touch` and `.golf-bottom` `display: contents` so their pieces go to
+  the corners (aim bottom left, View, Hole and Card by Swing bottom right, the club's chip over them, the meter slim
+  between; upright the meter full width over them, the strip's least needed words dropped), the course between the
+  pull-back's.
+  **The upgrade's Phase 1, the looks** (the owner's go, 2026-12-05: `docs/golf-game-plan.md` "The upgrade"):
+  - The sharp turf (**`golfnear.ts`**, the golf game's chunk's, tested in `tests/golfnear.test.ts`): while a round's on,
+    the hole being played painted again at `NEAR.px` pixels a tile (phones `NEAR.pxLow`; the longer side held to
+    `NEAR.maxSide` / `maxSideLow`) over its box (`holeBox()`, `nearSize()`), a live texture (`liveTex()`: nothing baked, the
+    textures' budget as it was), laid `NEAR.lift` over the course's turf (golf3d.ts `turfMesh()`'s `box`), on the FX
+    layer; painted again when the hole changes, let go when the round ends (`createGolfNear()`: `hole()`, `clear()`).
+    golf3d.ts `drawTurf()` takes a `box` and `fine`: fine, the bunkers' lip eases into the sand (`mixHex()` of the
+    palette's two), the sand raked along its length with a shade in from the lip (`rakeSand()`), the grass mottled
+    (`mottle()`; `FINE`).
+  - The long grass's tufts (golfnear.ts `tuftsAt()`, `TUFTS`): three ankle-high blades each, one instanced mesh round
+    the ball in the rough, the cut and the native grass, coloured as what's painted under them; laid again where each
+    shot's played from (walk.ts passes the phone tier, `GolfDeps.low`: fewer and nearer on phones).
+  - The lakes' own still water (golf3d.ts `lakeMat()`, `lakeGeometry()`, `LAKE_RINGS`): the sky's sheen looking across,
+    slow crossing ripples, the sun's glints by day, the shallows and a soft lapping edge at the shore (rings to the
+    shore carry `shore`); the city water's uniforms shared, so it holds still under reduced motion.
+  - The scenery (golflife.ts, tested in `tests/golflife.test.ts`; drawn by golflife3d.ts): the distance stakes
+    (`STAKES`, `stakesOf()`, `TILE_M`: red, white and blue at 100, 150 and 200 m from the green at each fairway's edges,
+    colour only, `STAKE_COLOURS`; a site a hole, near only) and a gallery round each green (`GALLERY`, `galleryOf()`,
+    `GALLERY_HOURS`: past the fringe, never in front, facing the pin, by day; into the crowd's spare slots, phones
+    `GALLERY.low` a green).
+

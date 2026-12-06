@@ -15,7 +15,8 @@ import { site } from './tilework';
 import { dashes, pieces, ribbon, unit } from './roads3d';
 import { offsetLine } from './streetplan';
 import { COVER, KERB, PLANT, ROAD, STONE, VERGE } from './palette';
-import { BRIDGES, BROOK, BROOK_HALF, BULB, CHURCHYARD, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, lined, lineBreaks, type Pt } from './south';
+import { BRIDGES, BROOK, BROOK_HALF, BULB, CIRCUS, FOOTPATHS, HEDGES, NODED, PATH_HALF, REC, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, lined, lineBreaks, type Pt } from './south';
+import { YARD_EDGE } from './churchyard';
 import { FIELD_HEDGES } from './fieldhedges';
 import { BOLLARD, PATH_BOLLARDS } from './endswood';
 import { inside, lengthOf, sliceLine } from './streetfaces';
@@ -452,9 +453,9 @@ function registerGreens() {
     flatPoly(b, REC, GROUND + 0.004, REC_GRASS);
     b.build(into, { cast: false, receive: true });
   });
-  site('south churchyard', rectOf(CHURCHYARD, 1), (into) => {
+  site('south churchyard', rectOf(YARD_EDGE, 1), (into) => {
     const b = new Batch();
-    flatPoly(b, CHURCHYARD, OVER, YARD_GRASS);
+    flatPoly(b, YARD_EDGE, OVER, YARD_GRASS);
     b.build(into, { cast: false, receive: true });
   });
 }

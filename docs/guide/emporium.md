@@ -78,6 +78,21 @@ complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and comp
 names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
 own chunk); the grand hall's doorways `CX_DOORWAYS` in complex.ts.
 
+A ride lets you out stepped out from the lift, facing out (`cxArrival()`): up to `ARRIVE_OUT` (1.5) from the core
+along the clearest door's line, less only where a floor's flights hem the core in (the twins' 18th, about 0.85). The
+core is among the walk camera's boxes up a tower and on the roofs (`coreBox()`, to the lift house's top there,
+`LIFT_HOUSE`), so the camera behind you stays out of the shaft. Anywhere in the complex (`inComplex()`), a view
+squeezed so tight it hides him while he stands still eases round to the side with room (walk.ts `SEAT_SQUEEZE`,
+`SEAT_TURNS`): by a seat or a lift, at a game, on a flight. A lift's prompt shows only stood on its floor
+(`LIFT_LEVEL`), never halfway up a tower's flight going past its doors.
+
+The sky bridges (complex.ts `BRIDGES`) are walked as `over` shapes from tower middle to tower middle, but drawn only
+between the towers' faces (towers.ts): `bridgeSpan()` gives each walkway's edges and where a line along it leaves one
+tower's turned plate and meets the other's (a corner turned far can fall in a walkway's width, on T16: the glass of
+both faces is cut there and its corner column left out). The walk camera's held under a bridge's low roof out on it
+and `BRIDGE_REACH` (1.8) into a tower by its door (complexlifts.ts `cameraTop()`); the towers' glass, as the camera's
+boxes, is cut round the doors (`edgeBoxes()`, in sixths of a piece).
+
 ## The grand hall: the arcade (Phase 5)
 
 The grand hall is the arcade (Phase 5): arcade.ts (DOM-free: the cabinets `CABINETS`, what a game is to the frame
@@ -110,7 +125,11 @@ their feet, stopping you in complexinside.ts; `standAt()`, `poolView()`, `dartsV
 the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool()` / `showDarts()` the balls, the cue,
 the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade game's
 `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
-the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts.
+the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
+pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
+(`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,
+`docs/guide/endswood.md`), where the same four games are played at a spot of its own (arcade-ui.ts `ArcadeSpot`: its
+stand, view, pieces and camera, and its lines said with the regular for the house).
 
 ## Laser tag (Phase 9)
 
@@ -251,7 +270,7 @@ stools), `danceStand()` its middle (Dance puts him there once the floors' chunk 
 asked: gone by then, a lift taken, he's left where he is; `walk.emoting` reads the dance begun). **The sky lounges** are main T25-31 and the twins' T17-22 (`LOUNGE_FLOORS`):
 armchairs (`CHAIR`) in pairs along the north and south glass and a row along the east, all facing out, a side table
 (`TABLE`) between each pair, a juice bar along the west glass (`juiceBar()`; the club's floor has one too,
-`JUICE_FLOORS`), a plant (`PLANT`) in each corner, a rug; each floor its own colours (`LOUNGE_LOOKS`, `loungeLook()`)
+`JUICE_FLOORS`), a plant (`PLANT`) in each corner, a rug (open where the flight from the floor below comes up through it); each floor its own colours (`LOUNGE_LOOKS`, `loungeLook()`)
 and juice (`JUICES`, made up, `juiceFor()`: "on the house", a toast, nothing costs). **The sky deck** is T32-34
 (`DECK_FLOORS`): the photo booth, an arch at the north glass on T32 (`BOOTH_FLOOR`, `PHOTO_BOOTH`, `boothStand()`,
 `boothView()` with the city behind), and on T34 a glass floor (`DECK_GLASS`, from complexplan.ts's `CX_GLASS`: a hole

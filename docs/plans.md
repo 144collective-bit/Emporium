@@ -17,6 +17,7 @@ unticked then (needing work, or not tried yet).
 |---|---|
 | [emporium-plan](emporium-plan.md) | Phases 0–3 signed off and live (the ground, the side podiums, the centre); 4 (the insides, walked) signed off and live, 2026-12-02; 5 (the grand hall and the arcade, all four cabinets) signed off and live, 2026-12-02; 6 (the floor games) signed off and live, 2026-12-02; 7 (the daily challenge, the hall of fame) signed off and live, 2026-12-03; 8 (pool and darts) signed off and live, 2026-12-03; 9 (laser tag) signed off and live, 2026-12-03; 10 (the lanes, skill alley, the retro museum) live, 2026-12-03; 11 (hologram mini golf) live, 2026-12-04; 12 (the drone race, the free-run) live, 2026-12-04; 13 (the east tower: the sims, the theatre, the rhythm hall, the VR rooms) live, 2026-12-04; 14 (the photo studio, the dance club, the sky lounges, the sky deck) live, 2026-12-04; 15 (the review: the shots, the phone tier, `docs/guide/emporium.md`) done, 2026-12-04, live as it passes (the owner's call) |
 | [endswood-repair-plan](endswood-repair-plan.md) | **Built, 2026-12-03** on the owner's calls and "build it all": 15 empty closes and Dove Crescent gone, the flats' 7 semis gone and the Rampart's court planted, the bungalow quarter in rows (Poppy and Larch Gardens joined into one street), filleted junctions, level turning circles, pavements beside their lots, verges and hedges on the lanes, the brook cut at its bridge, footpaths that wander, the allotments' raised beds and track, alleys off the pavements. Checks finished 2026-12-04 (smoke, phone tier, night, draw calls the same as before). Centre lines run through the side streets' joins (2026-12-04). Waiting on the owner's look |
+| [fp-arms-plan](fp-arms-plan.md) | Phase 1 (the running arms' swing on his steps, the view's step, the `?fp` tuning page) built 2026-12-05, for the owner's sign-off |
 | [spawn-plan](spawn-plan.md) | 1, 2 and 3a done; 3b (the boot split) has the owner's go (2026-12-01), next; then 4 |
 | [improvement-loop-plan](improvement-loop-plan.md) | Running nightly (and by day on the owner's word). Done 2026-11-29: J8b, J9, R1's sweep in every district, R2's sweep in every district (Sunridge the owner's own call). Open: the hunt's jobs J10–J20, Track C (the exits), Levels 1–3 |
 | [exits-plan](exits-plan.md) | Phases 0–5, 6a, 6c1 and 6c2 done (the traffic drives the new interchanges behind the switch, its routes in their own baked file, with their lights' phases and ramp meters; their ramps the ground and walls up there; the ring's corners and the ramps' bends banked); 6c3 (a smoke drive through each) next, then 6b, 7 and 8, behind `?exits=new` until Phase 7 |
@@ -41,13 +42,14 @@ unticked then (needing work, or not tried yet).
 | [docks-plan](docks-plan.md) | Phases 1–3 built; 4 (life and sound) waits |
 | [controls-plan](controls-plan.md) | Built; sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
+| [pub-games-plan](pub-games-plan.md) | Phases 1–4 built in one go (2026-12-05), the owner's sign-off to come: the Brook & Lantern's pool table and dartboard played (8-ball, 9-ball, 501, round the clock) against the regulars, XP only |
 
 ## Paused, or later by the owner's choice
 
 | Plan | Why it's held |
 |---|---|
 | [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
-| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch |
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch; the view cleared (the slim HUD on touch, no header in a round, no ink on the course, 2026-12-05) built on the branch; the view cleared merged and live (2026-12-05); the upgrade's six phases planned (the owner's answers, 2026-12-05), Phase 1 (the looks: sharp turf, tufts, the lakes' water, stakes, a gallery) built on the branch for the owner's sign-off |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
@@ -95,8 +97,8 @@ unticked then (needing work, or not tried yet).
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
 | [highroad-plan](highroad-plan.md) | Phases 1–6 built in one go (2026-12-04): the High Road at street level, its shopfronts, windows, upstairs, street furniture, pocket green and shutters; signed off and merged (#382) |
-| [pub-plan](pub-plan.md) | Phases 1–6 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night |
-| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar |
+| [pub-plan](pub-plan.md) | Phases 1–6 built in one go (2026-12-05): the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night; signed off and merged (#384) |
+| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built in one go (2026-12-05): the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar; signed off and merged (#388) |
 | [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |
