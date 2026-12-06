@@ -220,7 +220,11 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   (oak on iron ends, its back to the wall, facing the church; a solid) and `FLOWER_BED` (dark earth in a low stone ring,
   clumps in four colours) on its other side; and `GRAVE_DRESS`, in step with `GRAVES` from a draw of its own: flowers at
   the foot of about one in four (near only, not on phones) and a few old headstones and crosses leaning a little (never
-  a chest tomb). Tested in `tests/aldwyns.test.ts`.
+  a chest tomb). `YARD_PATH` (gravel, `YARD_PATH_W` 0.9, 5 mm over the grass) runs from the church path by the porch,
+  along the church's north side, round the chancel's end and down between the rows to the front of the bench: found once as
+  the shortest way clear of every grave, the church and the yews, then written out (re-find it if a grave or yew moves).
+  The bed was thinned to seven clumps in two staggered rows (the owner's call, 2026-12-06). Tested in
+  `tests/aldwyns.test.ts`.
   Bench view `village-church`.
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
