@@ -139,8 +139,8 @@ import { HARBOUR_SPAWN } from './harbour';
 import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
 import { buildAvenue } from './avenue3d';
-import { buildRiverside } from './riverside3d';
-import { buildPier, buildWaterfront } from './waterfront3d';
+import { placeRiverside } from './riversideplaced';
+import { buildPier } from './waterfront3d';
 import { BOARDWALK, MARKET_DECK, PIER_SPAWN } from './waterfront';
 import { DINERS, FLOOR_Y as MARKET_Y, GANTRY, HEATERS, MARKET_SPAWN, MX as MARKET_X, MY_STALL, QUEUE, STALLS, VENDORS, showNight } from './nightmarket';
 import { BLOCK_SPAWN } from './projects';
@@ -379,8 +379,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   spots.push(...buildAvenue(scene, crowd, { tick, reduced, low: tier === 'low' }).spots);
   // ...and the riverside (the owner's call): the Wharf, the Refinery and Harbor Stores (sites), the boardwalk out over
   // the water and the old docks (sites), and Pier 7 with the Pier House at its head, a place (its pin and panel)
-  buildRiverside(tier === 'low', scene);
-  buildWaterfront(tier === 'low');
+  placeRiverside(scene);
   spots.push(buildPier(scene, crowd, { tick, low: tier === 'low' }).spot);
   // The Night Market on its deck in front of Harbor Stores, a place: its drawing is its own chunk (nightmarket3d.ts, a
   // district loaded as you come near; your cart from `showNight()`). Here, in the order they always were: the pools at

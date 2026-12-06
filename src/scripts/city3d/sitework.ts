@@ -30,8 +30,6 @@ import { takeSites } from './tilework';
 import { buildLamps, buildTrees, usePlaced, type Placed, type Tick } from './world';
 import { buildTrenches } from './trenches3d';
 import { buildUptownStreets } from './streets3d';
-import { buildRiverside } from './riverside3d';
-import { buildWaterfront } from './waterfront3d';
 import { buildBusStops } from './transit3d';
 import { buildOuterDress } from './outerdress3d';
 
@@ -90,8 +88,6 @@ export async function serveSites(scope: Scope, init: SiteInit) {
   initFarCars(scene, 400, init.low);
   buildTrenches();
   buildUptownStreets();
-  buildRiverside(init.low);
-  buildWaterfront(init.low);
   // (the trees and lamps every builder placed: the main thread's list, not these builders' few)
   usePlaced(init.placed);
   buildTrees(init.low);

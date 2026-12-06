@@ -275,14 +275,29 @@
     flex: 1 1 0;
     height: calc(100% - 44px);
   }
+  /* (the head across the whole width, the 3D games' too: narrower, the touch column came up beside it and the
+     game's card went under the screen's bottom edge) */
+  .mk.arcade.is-overlay .arcade-head,
+  .mk.arcade.is-3d .arcade-head,
+  .mk.arcade.is-strip .arcade-head {
+    width: 100%;
+  }
+  /* (the keys two by two, the button under them: one column of five ran off the bottom) */
   .arcade-touch {
     order: 1;
-    flex-direction: column;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
     padding: 0 6px 8px;
   }
   .arcade-touch .arcade-fire {
-    margin: auto 0 0;
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+  }
+  .mk.arcade.has-sink .arcade-touch .arcade-fire {
+    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

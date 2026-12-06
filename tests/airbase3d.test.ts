@@ -167,3 +167,38 @@ test("the wall's lights clear of the panels' joints, and a lamp on each gate pie
     assert.ok(!inAirbase(l.x + l.nx * 2, l.z + l.nz * 2) && inAirbase(l.x - l.nx * 3, l.z - l.nz * 3), `a pier's lamp facing in at ${l.x}, ${l.z}`);
   }
 });
+
+test("the base's lit glass shares its site's one neon draw with the lamps on phones (the polish loop's speed round)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const draws = new Map<string, number>();
+  for (const mod of [await import('../src/scripts/city3d/airbase3d'), await import('../src/scripts/city3d/airbasefield3d')]) {
+    takeSites();
+    mod.register({ low: true });
+    for (const s of takeSites().filter((x) => x.id.startsWith('airbase'))) {
+      const g = new THREE.Group();
+      s.build(g);
+      let n = 0;
+      g.traverse((o) => {
+        const m = o as InstanceType<typeof THREE.Mesh>;
+        if (m.isMesh) n += [m.material].flat().length;
+      });
+      draws.set(s.id, n);
+    }
+  }
+  // (the base material and the shared neon: the glass no draw of its own, even with lamps in the site)
+  for (const [id, n] of draws) if (/^airbase (watchtower|tower$|wall gate$|barracks|hq$|hangar)/.test(id)) assert.ok(n <= 2, `${id}: ${n} draws on a phone`);
+  // (the visitors' centre: and its sign; the whole base no more than this)
+  assert.ok(draws.get('airbase visitors')! <= 3);
+  // (and the glass lit: steady neon, warm and near white in colour, dark by day, brighter at night)
+  const { WINDOWS, CENTRE_GLASS } = await import('../src/scripts/city3d/airbase3d');
+  const { CAB, HALL_GLASS } = await import('../src/scripts/city3d/airbasefield3d');
+  for (const m of [WINDOWS, CENTRE_GLASS, CAB, HALL_GLASS]) {
+    const n = m.userData.neon as { color: InstanceType<typeof THREE.Color>; day: number; night: number; flicker: number };
+    assert.ok(n && !n.flicker && n.color.r > 0.9 && n.color.b < n.color.r && n.day <= 0.1 && n.night >= 1, 'glass not lit warm at night');
+  }
+  // (the wall's stretches left out: how many there are follows the world's edge, and each has its own cap, above;
+  // the rest 109 on a phone, 117 in the wide world, its wall road longer)
+  const total = [...draws].filter(([id]) => !/^airbase wall \d/.test(id)).reduce((a, [, n]) => a + n, 0);
+  assert.ok(total <= 120, `${total} draws over the base's sites on a phone`);
+});
