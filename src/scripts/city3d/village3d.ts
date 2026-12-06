@@ -22,7 +22,7 @@ import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from '.
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from './aldwyns';
-import { CHURCHYARD_SOLIDS, GRAVES, YARD_EDGE, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
+import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_PATH, YARD_PATH_W, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
 import { registerCouncil } from './council3d';
@@ -541,6 +541,11 @@ const GLASS_DARK = toon('#2a2f45');
 const OAK = toon('#4a2e1f');
 const GRAVE = toon('#a7a39b');
 const YEW = toon(PLANT.shrubDark);
+const BENCH_IRON = toon('#3b3d40');
+const BLOOM_WHITE = toon(COVER.flowerWhite);
+const BLOOM_YELLOW = toon(COVER.flowerYellow);
+const BLOOM_PURPLE = toon(COVER.flowerPurple);
+const BED_LEAF = toon(PLANT.wisteriaLeaf);
 const GRAVEL = toon(STONE.gravel);
 
 type R4 = [number, number, number, number];
@@ -633,13 +638,65 @@ function drawChurchyard(b: Batch, low: boolean) {
   gabled(b, [g.at[0] - g.w / 2, g.at[1] - g.d / 2, g.at[0] + g.w / 2, g.at[1] + g.d / 2], 0.15 + g.h - 0.6, 0.7, true, SPIRE, OAK, 0.25);
   // The graves: headstones, crosses, a few chest tombs
   const m = new THREE.Matrix4();
-  const at = (x: number, z: number, ry: number) => m.clone().makeRotationY(ry).setPosition(x, 0.15, z);
+  // (an old one leans, about its foot: GRAVE_DRESS)
+  const at = (x: number, z: number, ry: number, lean = 0) => m.clone().makeRotationY(ry).multiply(new THREE.Matrix4().makeRotationX(lean)).setPosition(x, 0.15, z);
   const HEAD = box(0.5, 0.72, 0.12, 0, 0.36, 0);
   const CROSS = merge([box(0.12, 0.95, 0.1, 0, 0.475, 0), box(0.5, 0.11, 0.1, 0, 0.66, 0)]);
   const TOMB = box(1.0, 0.5, 0.55, 0, 0.25, 0);
-  b.instances(HEAD, GRAVE, GRAVES.filter((q) => q[3] === 0).map(([x, z, ry]) => at(x, z, ry)));
-  b.instances(CROSS, GRAVE, GRAVES.filter((q) => q[3] === 1).map(([x, z, ry]) => at(x, z, ry)));
-  b.instances(TOMB, GRAVE, GRAVES.filter((q) => q[3] === 2).map(([x, z, ry]) => at(x, z, ry)));
+  const kind = (k: number) => GRAVES.flatMap(([x, z, ry, q], i) => (q === k ? [at(x, z, ry, GRAVE_DRESS[i].lean)] : []));
+  b.instances(HEAD, GRAVE, kind(0));
+  b.instances(CROSS, GRAVE, kind(1));
+  b.instances(TOMB, GRAVE, kind(2));
+  // Flowers left at the foot of some (near only, not on phones): a little bunch, pink or yellow, on the side to the south
+  if (!low)
+    b.detail(() => {
+      const BUNCH = merge([box(0.1, 0.1, 0.08, -0.07, 0.05, 0), box(0.09, 0.13, 0.08, 0.05, 0.065, 0.02), box(0.08, 0.08, 0.07, 0, 0.04, 0.07)]);
+      const foot = (i: number) => {
+        const [x, z, ry, k] = GRAVES[i];
+        const off = k === 2 ? 0.42 : 0.24;
+        return at(x + Math.sin(ry) * off, z + Math.cos(ry) * off, ry);
+      };
+      const dressed = GRAVE_DRESS.flatMap((d, i) => (d.flowers ? [i] : []));
+      b.instances(BUNCH, FLOWER, dressed.filter((_, j) => j % 3 !== 2).map(foot));
+      b.instances(BUNCH, BLOOM_YELLOW, dressed.filter((_, j) => j % 3 === 2).map(foot));
+    });
+  // The bench by the yew in the south-east corner: oak seat and back on stone-grey iron ends, its back to the wall
+  {
+    const { at: c, yaw, face } = YARD_BENCH;
+    const t: Pt = [Math.cos(yaw), -Math.sin(yaw)];
+    const p = (u: number, v: number): Pt => [c[0] + t[0] * u + face[0] * v, c[1] + t[1] * u + face[1] * v];
+    const h = BENCH_L / 2;
+    along(b, p(-h, 0.02), p(h, 0.02), 0.42, 0.15 + 0.4, 0.15 + 0.46, OAK);
+    along(b, p(-h, -0.2), p(h, -0.2), 0.05, 0.15 + 0.56, 0.15 + 0.86, OAK);
+    for (const u of [-h + 0.12, h - 0.12]) {
+      along(b, p(u - 0.03, -0.2), p(u + 0.03, -0.2), 0.06, 0.15, 0.15 + 0.88, BENCH_IRON);
+      along(b, p(u - 0.03, 0.18), p(u + 0.03, 0.18), 0.06, 0.15, 0.15 + 0.42, BENCH_IRON);
+      along(b, p(u, -0.22), p(u, 0.2), 0.06, 0.15 + 0.36, 0.15 + 0.41, BENCH_IRON);
+    }
+  }
+  // The gravel path round the church to the bench (5 mm over the churchyard's grass, south3d.ts's OVER; a disc at each
+  // bend so the turns stay whole)
+  {
+    const Y = 0.15 + 0.012 + 0.005;
+    const [l, r] = [shift(YARD_PATH, -YARD_PATH_W / 2), shift(YARD_PATH, YARD_PATH_W / 2)];
+    for (let i = 1; i < YARD_PATH.length; i++) flat(b, [l[i - 1], l[i], r[i], r[i - 1]], Y, GRAVEL);
+    for (const [x, z] of YARD_PATH.slice(1, -1)) {
+      const g = new THREE.CircleGeometry(YARD_PATH_W / 2, 12).rotateX(-Math.PI / 2).translate(x, Y - 0.0005, z);
+      g.deleteAttribute('uv');
+      b.add(g, GRAVEL);
+    }
+  }
+  // The flower bed on the yew's other side: dark earth, a low stone edge, clumps of flowers in it
+  flat(b, FLOWER_BED.ring, ON + 0.012, SOIL_BED);
+  for (let k = 0; k < FLOWER_BED.ring.length; k++) along(b, FLOWER_BED.ring[k], FLOWER_BED.ring[(k + 1) % FLOWER_BED.ring.length], 0.08, 0.15, 0.15 + 0.07, DRESSING);
+  {
+    const CLUMP = merge([box(0.2, 0.18, 0.2, 0, 0.09, 0), box(0.14, 0.12, 0.14, 0.09, 0.2, 0.04)]);
+    const LEAVES = box(0.26, 0.1, 0.26, 0, 0.05, 0);
+    const put = (x: number, z: number, ry: number) => m.clone().makeRotationY(ry).setPosition(x, 0.15, z);
+    const cols = [FLOWER, BLOOM_WHITE, BLOOM_YELLOW, BLOOM_PURPLE];
+    b.instances(LEAVES, BED_LEAF, FLOWER_BED.plants.map(([x, z], i) => put(x, z, i)));
+    cols.forEach((mat, c) => b.instances(CLUMP, mat, FLOWER_BED.plants.flatMap(([x, z, q], i) => (q === c ? [put(x, z, i * 0.7).multiply(new THREE.Matrix4().makeTranslation(0, 0.06, 0))] : []))));
+  }
   // The yews: dark, old and rounded (J7): a broad bell of a body, a smaller crown over it, a short trunk under
   for (const [x, z, sc] of YEWS) {
     const d = low ? 0 : 1;

@@ -35,7 +35,7 @@ time, each with the owner's sign-off. Keep this file and its row in
   bounce of cartoon, to match Degen's ink.
 - **A tuning page:** yes, `?fp`, sliders for every number.
 
-## Phase 1: the arms and the view's step (built 2026-12-05, for the owner's sign-off)
+## Phase 1: the arms and the view's step (built 2026-12-05, signed off 2026-12-06)
 
 - **His steps' clock** (fpfeel.ts, DOM-free, `tests/fpfeel.test.ts`:
   `newStride()`, `strideStep()`): the beat is his feet as the motion capture
@@ -81,14 +81,44 @@ time, each with the owner's sign-off. Keep this file and its row in
 - **Checks:** typecheck, lint, `npm test`, `npm run budget`, `npm run
   smoke` before and after.
 
-## Phase 2: walking and moments (next, waits on Phase 1's sign-off)
+## Phase 2: walking and moments (built 2026-12-06, for the owner's sign-off)
 
-- A gentle walking swing, the hands just peeking into view at the front.
-- The arms rising into a jump and catching the landing; swinging forward
-  and settling as he stops; a stumble out of a hard landing.
-- The sprint's start and stop: the arms thrown into it, the view leaning
-  in a touch, and back.
-- The numbers the owner settles on with `?fp` made the city's own.
+The owner's picks (2026-12-06): Phase 1 signed off as it was (no `?fp`
+numbers sent back); all three parts in one go; merged once the checks are
+green. The moments' rules are fpfeel.ts `MOMENTS`, `momentsStep()`
+(DOM-free, `tests/fpfeel.test.ts`), run by fpstep.ts each frame (walk.ts
+hands it his speed up, `vy`, and the landing, `landDip`); the arms lay
+them on in fistsview.ts (fparm.ts `reachArm()`), only with the hands down,
+never under reduced motion.
+
+- **Walking:** the swing an even, gentle pendulum (`SWING.walkDrive`,
+  `walkSnap`: hardly any pop), the loop and the wrist's roll half a run's
+  (`walkLoop`), the footfall's bounce a third of it (`walkBounce`), the
+  hands just peeking in at the front.
+- **Jumps and landings:** the arms rise into the jump, the fists up and out
+  into the lower corners going up (`MOMENTS.air.up`), a touch higher and
+  wider falling (`fall`), the late arm a touch lower; the landing kicks the
+  eye down on the footfall's spring (`land.dip`, with Settings > Camera
+  shake) as the arms catch it with their own dip. Harder than `land.hard`
+  (about a fall from a ledge) he stumbles: the fists thrown out to brace
+  (`brace`, the side he lurches to the more), the view lurching down and to
+  one side and back (`pitch`, `roll`: a quick rise, a slow recovery, the
+  side the other each time; with Camera shake).
+- **Stopping:** pulling up from a run (from a run's pace to nearly still
+  within `stop.within` seconds; a run eased to a walk first doesn't count)
+  both arms swing on forward into view (`stop.ahead`), back to hanging, a
+  smaller swing forward, and settle (`time`, `swings`, `reach`).
+- **The sprint's start and stop:** breaking into one the arms are thrown
+  into it, the swing's front further up, ahead and across for a moment
+  (`SWING.boost`, `MOMENTS.sprint.time`), the view leaning in a touch
+  (`lean`) and back; easing out of one, the view straightens up past level
+  a touch (`back`) and settles.
+- **Tuning:** every new number is on `?fp` (Arms: the walk's and the
+  throw's; a Moments group), copied with the rest.
+- **Checked:** the unit tests (the moments' timing, smoothness, triggers and
+  reset; every moment's arm in shot, whole, its elbow bent), and recorded
+  frames in a browser of a standing jump, a stop from a run and a sprint's
+  start. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
 
 ## Phase 3: the rest of first person (to be agreed)
 
