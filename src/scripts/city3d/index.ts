@@ -139,8 +139,8 @@ import { HARBOUR_SPAWN } from './harbour';
 import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
 import { buildAvenue } from './avenue3d';
-import { buildRiverside } from './riverside3d';
-import { buildPier, buildWaterfront } from './waterfront3d';
+import { placeRiverside } from './riversideplaced';
+import { buildPier } from './waterfront3d';
 import { PIER_SPAWN } from './waterfront';
 import { buildNightMarket } from './nightmarket3d';
 import { MARKET_SPAWN } from './nightmarket';
@@ -381,8 +381,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   spots.push(...buildAvenue(scene, crowd, { tick, reduced, low: tier === 'low' }).spots);
   // ...and the riverside (the owner's call): the Wharf, the Refinery and Harbor Stores (sites), the boardwalk out over
   // the water and the old docks (sites), and Pier 7 with the Pier House at its head, a place (its pin and panel)
-  buildRiverside(tier === 'low', scene);
-  buildWaterfront(tier === 'low');
+  placeRiverside(scene);
   spots.push(buildPier(scene, crowd, { tick, low: tier === 'low' }).spot);
   // The Night Market on its deck in front of Harbor Stores, a place
   const nightMarket = buildNightMarket(scene, crowd, { tick, low: tier === 'low' });

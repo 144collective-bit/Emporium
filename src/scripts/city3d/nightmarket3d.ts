@@ -36,7 +36,7 @@ import type { Idle, Spot } from './landmarks';
 import { DINERS, FLOOR_Y as T, GANTRY, HEATERS, MARKET_RAILS, MX, MY_STALL, POLES, QUEUE, STALLS, STALL_NAMES, STRINGS, TABLE, TABLES, TRUCK, VENDORS, type Stall } from './nightmarket';
 import { NIGHT_PLACE, NIGHT_STALL, capacityMul, good, placeLevel, type Corner, type TycoonSave } from './tycoon';
 import { BOARDWALK, MARKET_DECK } from './waterfront';
-import { box } from './riverside3d';
+import { box } from './riversidekit';
 import { deck, railX, railZ } from './waterfront3d';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
