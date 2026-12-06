@@ -136,10 +136,7 @@ import { HIGH_Y as LIBERTY_HIGH, LIBERTY_SPAWN, LIFTS as LIBERTY_LIFTS, LOW_Y as
 import { buildLibertyBridge } from './libertybridge';
 import { buildHarbourBridge } from './harbour3d';
 import { HARBOUR_SPAWN } from './harbour';
-import { buildProjects } from './projects3d';
-import { buildCommons } from './commons3d';
-import { buildGrit } from './grit3d';
-import { buildStreetWalls } from './streetwall3d';
+import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
 import { buildAvenue } from './avenue3d';
 import { buildRiverside } from './riverside3d';
@@ -374,14 +371,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The Trenches (growth plan Phase 9): its streets, built as you go (its blocks are the street plan's)
   buildTrenches();
   buildUptownStreets();
-  // ...its towers, lawns and rows (sites too), and The Block, a place (its pin and panel) with its people
-  buildProjects(tier === 'low');
-  // ...the lawns' communal areas, the rec block, parking bays and railings (the redesign's step B), and the people out there
-  buildCommons(scene, crowd, { low: tier === 'low' });
-  // ...and its grit (the owner's call): worn yards, tree pits, dumpsters, trash, barriers, shutters, tags and bills
-  buildGrit(scene, crowd, { low: tier === 'low' });
-  // ...and built up (the grit's step 2): tenement street walls, vacant lots, low commercial along Bottom Street and West Street
-  buildStreetWalls(scene, crowd, { low: tier === 'low' });
+  // ...its towers, lawns and rows, the lawns' communal areas, its grit and its street walls: sites in a district of
+  // their own (trenchsites3d.ts, docs/boot-room-plan.md); the trees, lamps, parked cars and people they place, here
+  placeTrenches(scene, crowd, tier === 'low');
+  // ...and The Block, a place (its pin and panel) with its people
   const theBlock = buildTheBlock(scene, crowd, { tick, reduced, low: tier === 'low' });
   spots.push(theBlock.spot);
   // ...and its three places on the riverside (the grit's step 3): Club PULSE, The Rusty Nail, Trench Arms

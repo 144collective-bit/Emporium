@@ -643,7 +643,10 @@ keep it up to date when what it describes changes.
   in the street plan, its solids, where its trees and lamps stand, its
   places) is DOM-free data in the boot, so nothing waits on the chunk.
   `?bench` loads every district before it starts. A new district comes
-  the same way.
+  the same way. Since 2026-12-05 (`docs/boot-room-plan.md`) The Trenches' sites are one too (`trenches`,
+  `trenchsites3d.ts`: the towers, rows, commons, grit and street walls), what their builders placed besides (trees,
+  lamps, parked cars, people) left at the boot in `trenchplaced.ts`: 20.7 KB, the boot from 775.0 to 754.3 (the
+  game-server build's 755.3).
 - **A district's chunk does little as it loads** (2026-11-19): a chunk's top-level code runs on the main thread when the
   district comes into reach, all at once, a freeze on screen. Work only its sites draw is laid the first time a site
   asks for it (in the site worker): Crestmont's banks (`crestbanks.ts` `banks()`, `siteBanks()`, `driveLights()`) and
