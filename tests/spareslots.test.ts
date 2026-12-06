@@ -1,8 +1,9 @@
-// The crowd's spare slots (life.ts `addPeople()`, index.ts's `reserve`: 360, phones 180) taking every district chunk's
+// The crowd's spare slots (life.ts `addPeople()`, index.ts's `reserve`: 520, phones 280) taking every district chunk's
 // people at once: the shots and a long walk load every chunk, and the slots are never given back, so the last chunk in
 // (the village's, Aldwyn's Green Rec's people: docs/rec-plan.md) must still find room. Each list as its chunk trims it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SUN_IDLE, SUN_PEOPLE } from '../src/scripts/city3d/sunlife';
 import { STRIP_IDLE } from '../src/scripts/city3d/striplife';
 import { PORCH_SITTERS } from '../src/scripts/city3d/lot9homes';
@@ -35,8 +36,10 @@ function count(low: boolean) {
   return { by, all: Object.values(by).reduce((a, b) => a + b, 0) };
 }
 
-test("the crowd's spare slots take every chunk's people at once, the rec's last in with them (360, phones 180)", () => {
-  for (const [low, slots] of [[false, 360], [true, 180]] as const) {
+test("the crowd's spare slots take every chunk's people at once, the rec's last in with them (520, phones 280)", () => {
+  const tiers = readFileSync(new URL('../src/scripts/city3d/index.ts', import.meta.url), 'utf8');
+  const reserve = (tier: string) => Number(new RegExp(`\\b${tier}: \\{[^}]*\\breserve: (\\d+)`).exec(tiers)![1]);
+  for (const [low, slots] of [[false, reserve('high')], [false, reserve('medium')], [true, reserve('low')]] as const) {
     const { by, all } = count(low);
     assert.ok(all <= slots, `${all} people for ${slots} spare slots${low ? ' on phones' : ''}: ${JSON.stringify(by)}`);
   }

@@ -50,13 +50,13 @@ const corners = (s: { x: number; z: number; yaw: number }, long: number, deep: n
   return [-1, 1].flatMap((a) => [-1, 1].map((b): Pt => [s.x + lx * a * long * 0.5 + fx * b * deep * 0.5, s.z + lz * a * long * 0.5 + fz * b * deep * 0.5]));
 };
 
-test('the crowd\'s spare slots take every chunk\'s people, these with them (index.ts: 360, phones 180)', () => {
+test('the crowd\'s spare slots take every chunk\'s people, these with them (index.ts: 520, phones 280; every chunk at once: tests/spareslots.test.ts)', () => {
   const half = <T,>(l: readonly T[]) => l.filter((_, i) => i % 2 === 0).length;
   const high = SUN_IDLE.length + SUN_PEOPLE.length + STRIP_IDLE.length + PORCH_SITTERS.length + CAMP_PEOPLE.length + DOCK_PEOPLE.length + LEISURE_IDLE.length + LEISURE_PEOPLE.length;
   const low =
     half(SUN_IDLE) + SUN_PEOPLE.filter((p) => !p.trim).length + half(STRIP_IDLE) + half([...PORCH_SITTERS, ...CAMP_PEOPLE]) + DOCK_PEOPLE.length + half(LEISURE_IDLE) + LEISURE_PEOPLE.filter((p) => !p.trim).length;
-  assert.ok(high <= 360, `${high} people for 360 spare slots`);
-  assert.ok(low <= 180, `${low} people for 180 spare slots on phones`);
+  assert.ok(high <= 520, `${high} people for 520 spare slots`);
+  assert.ok(low <= 280, `${low} people for 280 spare slots on phones`);
   assert.ok(LEISURE_IDLE.length >= 30 && LEISURE_IDLE.length <= 60, `${LEISURE_IDLE.length} at leisure`);
   // (all in Crestmont, dressed as its people are: crowdlook.ts, the hills east of its streets too)
   for (const p of LEISURE_IDLE) assert.equal(districtAt(p.x, p.z), 'crest', `someone outside Crestmont at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
