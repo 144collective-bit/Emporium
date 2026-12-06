@@ -73,6 +73,12 @@ still its own spot. The hologram plaza (the glass-and-light fountain, the arches
 
 ## The insides, walked (Phase 4)
 
+In the complex the city's solids that are under his feet don't stop him (complexplan.ts `solidStops()`, walk.ts
+`blocked()`): the side podiums are solid boxes to their first floor (complex.ts `podiumSolids()`), and up on their
+floors and the twins' above he stood "in" one, which walk.ts takes for stuck, letting every step through: nothing
+held him there (the third glitch walk: he walked out through the twins' glass and fell). The tests walk every floor
+clear of them.
+
 Its insides are walked (Phase 4): complexplan.ts (in the boot: the stairs, the levels, the reach, the hooks),
 complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and complexlifts.ts (the lifts, the floors'
 names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
