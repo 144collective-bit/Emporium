@@ -57,3 +57,9 @@ counts every chunk's people against them. The swings' frame stood on two solid p
 Typecheck, lint, the tests in both worlds, the build and its budget, the smoke run, and the rec looked at by day and
 night, desktop and phone (`docs/blend-shots/rec-before/`, `rec-after/`). Bring `docs/guide/endswood.md` and
 `docs/guide/tests.md` up to date, then open a PR for the owner to merge.
+
+Done (2026-12-06): typecheck, lint, the tests and the budget passed. The village's chunk grew from 41.5 to 47.1 KB gz (its cap is 60), and the
+boot is 747.7 of 775. The headless `?bench` didn't finish in an hour on main's build (the software renderer), so its
+draws weren't compared. The crowd draws instanced, so the extra 160 slots (unfilled ones off the world) add no
+draws. The first desktop-day after shot was taken before the village's chunk was in (its far form, nobody about); a
+second pass shows it as built.
