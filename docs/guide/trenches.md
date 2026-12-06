@@ -308,7 +308,7 @@ keep it up to date when what it describes changes.
     shapes with extruded frames (`archPane()`, `archFrame()`), the
     riverside's sign atlas `SIGNS` / `signPlane()` with fixed made-up copy;
     those shared pieces are `riversidekit.ts`, at the boot for the Pier
-    House, the Night Market and the docks' port).
+    House and the docks' port, and shared with the Night Market's chunk).
   - **The riverside's and the waterfront's sites are a district of their
     own** (2026-12-06, `docs/boot-room-plan.md` Phase 2):
     `riversidesites3d.ts` (`riverside` in districts.ts `LAZY_DISTRICTS`,
@@ -357,10 +357,14 @@ keep it up to date when what it describes changes.
     on the `GANTRY` over the boardwalk (both ways), string lights and paper
     lanterns from the stalls' roofs to the `POLES`, `HEATERS`, the cooks
     (`VENDORS`) and diners (`DINERS`), `NIGHT_MARKET_SOLIDS` (in `SOLIDS`).
-    Drawn by `nightmarket3d.ts` (`buildNightMarket()`, a place at the boot:
-    spot `nightmarket`, its pin over the gantry, directory entry, panel
+    Drawn by `nightmarket3d.ts`, its own district since 2026-12-05
+    (`LAZY_DISTRICTS` id `nightmarket`, loaded within `MARKET_REACH` of the
+    deck; one sign atlas of fixed made-up copy); left at the boot in
+    index.ts: its pools, cooks and diners, its pick boxes (the stalls and
+    the gantry) and the place itself (`pickSpot()`: spot `nightmarket`, its
+    pin over the gantry, directory entry, panel
     `data-panel-tpl="nightmarket"` with Walk in to `MARKET_SPAWN`, a `PLACES`
-    entry; one sign atlas of fixed made-up copy).
+    entry).
   - **The Night Market's stall** (the polish plan's Phase 10, the owner's
     call: "stalls to run"): the cart at the end of the row (`MY_STALL`,
     `MY_STALL_NAME`, `MY_STALL_DOOR` in nightmarket.ts) is a place in the
@@ -377,9 +381,10 @@ keep it up to date when what it describes changes.
     card's Units tab has its chip after the corner shops (`nightView()`), the
     Vault's estate agent lists it, the market hall and the Post office take
     it, walk mode prompts at the cart's counter ("Sweets cart · For sale").
-    Drawn from the save by nightmarket3d.ts (`buildNightMarket().show()`,
-    rebuilt only when what it shows changes; index.ts's `stock` hook calls
-    it): for sale with a FOR SALE board on its front and the umbrella furled;
+    Drawn from the save by nightmarket3d.ts (its `show()`, rebuilt only
+    when what it shows changes; index.ts's `stock` hook calls nightmarket.ts
+    `showNight()`, which keeps the last save in `NIGHT_VIEW` for the chunk
+    to draw when it comes in): for sale with a FOR SALE board on its front and the umbrella furled;
     yours with its name, the umbrella up, your goods in tubs on the lid,
     stars by the sign for its level, a neon trim at level 2. Its cook and
     queue are the crowd's as before.

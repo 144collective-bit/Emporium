@@ -1,8 +1,8 @@
 /*
  * The riverside's shared pieces (docs/boot-room-plan.md, Phase 2): drawing in world numbers, the walls and flat roofs,
  * the arches, and the riverside's sign atlas, at the boot for what's built there (the Pier House and the pier,
- * waterfront3d.ts; the Night Market, nightmarket3d.ts; the docks' port, docksport3d.ts) and shared with the riverside's
- * own landmarks, drawn in their district's chunk (riverside3d.ts).
+ * waterfront3d.ts; the docks' port, docksport3d.ts) and shared with the chunks that draw near it: the riverside's own
+ * landmarks (riverside3d.ts, in riversidesites3d.ts's) and the Night Market (nightmarket3d.ts).
  */
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, siteMat } from './kit';

@@ -38,7 +38,8 @@ Phase 1 freed 20.7 KB (the boot 775.0 to 754.3 KB gz; the game-server build's 75
 
 - **The shared pieces first:** drawing in world numbers, the walls and flat roofs, the arches and the riverside's sign
   atlas moved out of `riverside3d.ts` to `riversidekit.ts`, at the boot for the Pier House and the pier
-  (`waterfront3d.ts`), the Night Market (`nightmarket3d.ts`) and the docks' port (`docksport3d.ts`).
+  (`waterfront3d.ts`) and the docks' port (`docksport3d.ts`), and shared with the Night Market's own chunk
+  (`nightmarket3d.ts`, a district since 2026-12-06).
 - **The district:** `riversidesites3d.ts` (`riverside` in districts.ts `LAZY_DISTRICTS`, over all its sites' land and
   4 m round) registers the Wharf, the Refinery, Harbor Stores and the service yards (`riverside3d.ts`), and the
   boardwalk and the old docks (`boardwalk3d.ts`, moved out of `waterfront3d.ts`, which keeps Pier 7 and the Pier House

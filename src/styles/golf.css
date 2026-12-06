@@ -48,7 +48,8 @@
 }
 .golf-hud[hidden],
 .golf-card[hidden],
-.golf-pin[hidden] {
+.golf-pin[hidden],
+.golf-call[hidden] {
   display: none;
 }
 .golf-hud p {
@@ -286,6 +287,50 @@
   border-top: 6px solid transparent;
   border-bottom: 6px solid transparent;
   border-left: 12px solid var(--m-coin);
+}
+/* The fly-over's call-outs over the hole's hazards (the upgrade's Phase 2; golfgame.ts places them): a tag on a short
+   stem, its dot the hazard's colour */
+.golf-call {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 8px 4px;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
+  color: var(--m-text);
+  font: 700 12px/1 var(--font-pixel);
+  white-space: nowrap;
+  translate: -50% calc(-100% - 14px);
+  pointer-events: none;
+  animation: golf-pop 0.3s var(--m-ease);
+}
+.golf-call::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e9d8a6;
+  box-shadow: 0 0 0 2px #0008;
+}
+.golf-call[data-kind='water']::before {
+  background: #4fa3e0;
+}
+.golf-call[data-kind='green']::before {
+  background: var(--m-go);
+}
+.golf-call::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 14px;
+  background: var(--m-edge);
 }
 /* Along the bottom: the club's picker, the meter, the distance, the legend */
 .golf-bottom {

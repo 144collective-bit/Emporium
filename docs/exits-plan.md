@@ -338,6 +338,21 @@ lettered steps, each merged.
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose
    (`UPDATE_SNAPSHOT=1 npm test -- snapshot`); `docs/guide/highway.md` rewritten. 7a the switch and the retirements,
    7b the signs and the kit.
+   **The split, signed off (2026-12-06, the owner: "A")**, each step merged on its own, every check each time:
+   - **7a1, the switch flipped.** The new interchanges on by default (`EXITS_NEW.on` true unless `?exits=old`, kept a
+     while to compare); with it on, the old ramps, exit 6A's slips, their piers, lamps and signs are neither drawn nor
+     solid. The city's street plan and its baked routes stay in the code for now, so the snapshot doesn't change yet.
+     Every visitor fetches the new routes' file (about 60 KB gzipped) as the switch does today. Smoke run in full.
+   - **7a2, the old retired.** The new plan becomes the city's own (exitsplan.ts folded into the street plan, its routes
+     baked into the city's file, the separate file and `?exits=old` gone); the old ramps' data and code removed
+     (`RAMPS`, `DECK_GAPS`, `rampAt()`, 6A), which should free start-up space; the snapshot rewritten on purpose for
+     the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
+   - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
+     pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
+     the owner's call).
+   - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
+     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
+   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.

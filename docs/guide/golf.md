@@ -247,4 +247,25 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
     colour only, `STAKE_COLOURS`; a site a hole, near only) and a gallery round each green (`GALLERY`, `galleryOf()`,
     `GALLERY_HOURS`: past the fringe, never in front, facing the pin, by day; into the crowd's spare slots, phones
     `GALLERY.low` a green).
+  **The upgrade's Phase 2, the camera** (the owner's go, 2026-12-05; the rules **`golfcam.ts`**, DOM-free, on `DOM_FREE`,
+  the golf game's chunk's, tested in `tests/golfcam.test.ts`; drawn by golfgame.ts):
+  - The TV shot (`tvPlan()`, `TV`, `tvRate()`, `strikeCam()`, `STRIKE`, `cupCam()`, `CUP`): as he swings a full shot the
+    camera eases down low behind him (the `swing` phase); the flight follows the ball up, then cuts to where it comes
+    down (`followTo`, by the green on an approach) `TV.cutBefore` before it lands (`cutAt`, a carry of `TV.minCarry` or
+    more, no penalty); a ball finishing within `TV.near` of the pin (a putt `TV.nearPutt`) or holed slows to `TV.slow`
+    of its pace once it's down and inside `TV.slowFrom` (`slowFromPutt`) of the pin, eased over `TV.ease` points; a
+    putt's cuts to low by the cup then (`cupCam`). The flight's progress is `flyF` (points), the plan `tv`, the cut
+    `cut`. None of it under reduced motion.
+  - The green's read: on the green the hole's preview is the read (`readOn`; P, the pad's X, the touch button, which
+    reads Read on the green, `paintKeys()`): the camera low round the putt's middle (`readCam()`, `readStart()`: side-on,
+    on its low side; `readA`, `readZ`; the preview's keys, stick, drag and wheel turn it and draw it in or out,
+    `lookMove()`), a grid over the green (`gridOf()`, `READ`: its lines warmer where it's steeper, `readGrid`,
+    `paintGrid()`) and dots running downhill over it (`flowDot()`, `seedDot()`, `flowDots`, `runDots()`; phones
+    `READ.dotsLow`; still under reduced motion), the slope's chevrons hidden while it's on; `endRead()`.
+  - The fly-over (`tourCam()`, `tourTime()`, `tourS()`, `TOUR`): from high behind the tee (`TOUR.back`, `TOUR.up`) along
+    the hole to over the green looking at the pin, then a glide back to the ball (`tourEnd()`, `skipTour()`); the
+    hole's hazards called out as they come up (`hazardsOf()`, `CALLS`, `callOn()`: each fairway bunker and the water by
+    the line with its distance from the tee, the green's bunkers as one; `.golf-call` tags placed by `paintCalls()`,
+    golf.css; the pin's tag gives way while one shows). The pin's, the landing's and the call-outs' tags carry
+    `mk-skin` (the arcade kit's colours: their boxes had shown as bare text).
 

@@ -358,8 +358,20 @@ checked on their tier, the draw-call budget kept):
    ankle-high tufts in the long grass round the ball; the lakes' own still water (a sheen, ripples, glints, the shallows
    and a lapping edge); the distance stakes (colour only) and a gallery round each green by day. Not yet: fuller
    trees by the holes (the course's woods are the boot's baked data: more of them is the boot's budget, so it waits
-   for the owner's word). The pictures: `docs/golf-shots/polish/phase1-looks.jpg`.
-2. **The camera**: TV-style shots, the green reader, the fly-over.
+   for the owner's word). The pictures: `docs/golf-shots/polish/phase1-looks.jpg`. Signed off and merged
+   (2026-12-05: "Merge it").
+2. **The camera**: TV-style shots, the green reader, the fly-over. Go (2026-12-05: "Camera", "Ready, go"); built on
+   the branch, for the owner's sign-off (the rules golfcam.ts, DOM-free and tested; drawn in golfgame.ts): a full
+   shot's camera eases down low behind him as he swings, follows the ball up, and cuts to where it comes down (by the
+   green on an approach) a moment before it lands; a ball finishing by the pin (or holed) slows as it rolls up to the
+   cup, a putt's with a cut to low by the cup; on the green the Hole button (P, the pad's X) is Read, the camera low
+   over the green round the putt (turned and drawn in by the preview's controls), a grid over the green warmer where
+   it's steeper and dots running downhill; each hole's fly-over runs from high behind the tee along the hole to over
+   the green, its fairway bunkers, the water by it and the green's bunkers called out as they come up (each a tag with
+   its distance from the tee), then back to the ball. Under reduced motion none of it: the cuts and the slow motion
+   off, the fly-over skipped as before, the read's dots still. The pin's, the landing's and the call-outs' tags carry
+   the arcade kit's colours (`mk-skin`: their boxes had shown as bare text). The pictures:
+   `docs/golf-shots/polish/phase2-camera.jpg`. Signed off and merged (2026-12-06: "Merge it").
 3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
 5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
