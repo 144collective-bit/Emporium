@@ -139,11 +139,10 @@ import { HARBOUR_SPAWN } from './harbour';
 import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
 import { buildAvenue } from './avenue3d';
-import { buildRiverside } from './riverside3d';
-import { buildPier, buildWaterfront } from './waterfront3d';
-import { PIER_SPAWN } from './waterfront';
-import { buildNightMarket } from './nightmarket3d';
-import { MARKET_SPAWN } from './nightmarket';
+import { placeRiverside } from './riversideplaced';
+import { buildPier } from './waterfront3d';
+import { BOARDWALK, MARKET_DECK, PIER_SPAWN } from './waterfront';
+import { DINERS, FLOOR_Y as MARKET_Y, GANTRY, HEATERS, MARKET_SPAWN, MX as MARKET_X, MY_STALL, QUEUE, STALLS, VENDORS, showNight } from './nightmarket';
 import { BLOCK_SPAWN } from './projects';
 import { AVENUE_SPAWNS } from './avenue';
 import { fightRecordHtml } from './fight-records';
@@ -381,12 +380,35 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   spots.push(...buildAvenue(scene, crowd, { tick, reduced, low: tier === 'low' }).spots);
   // ...and the riverside (the owner's call): the Wharf, the Refinery and Harbor Stores (sites), the boardwalk out over
   // the water and the old docks (sites), and Pier 7 with the Pier House at its head, a place (its pin and panel)
-  buildRiverside(tier === 'low', scene);
-  buildWaterfront(tier === 'low');
+  placeRiverside(scene);
   spots.push(buildPier(scene, crowd, { tick, low: tier === 'low' }).spot);
-  // The Night Market on its deck in front of Harbor Stores, a place
-  const nightMarket = buildNightMarket(scene, crowd, { tick, low: tier === 'low' });
-  spots.push(nightMarket.spot);
+  // The Night Market on its deck in front of Harbor Stores, a place: its drawing is its own chunk (nightmarket3d.ts, a
+  // district loaded as you come near; your cart from `showNight()`). Here, in the order they always were: the pools at
+  // the counters, under the heaters and the gantry; its people (the cooks, the queues, the diners, every other one on
+  // phones, a few under the gantry); its pick boxes (the stalls, the gantry), the hover ring and the pin over the gantry
+  {
+    const T = MARKET_Y;
+    for (const st of STALLS) addPool((st.rect[0] + st.rect[2]) / 2, st.front + 0.7, 2.6, T + 0.02, true);
+    for (const [x, z] of HEATERS) addPool(x, z, 2.4, T + 0.02, true);
+    addPool(GANTRY.x, GANTRY.z, 4, T + 0.02);
+    for (const v of VENDORS) crowd.push({ x: v.x, z: v.z, y: T + v.y, ry: v.yaw, act: 'cook' });
+    for (const q of QUEUE) crowd.push({ x: q.x, z: q.z, y: T, ry: q.yaw, act: 'queue' });
+    DINERS.forEach((d, i) => {
+      if (tier !== 'low' || i % 2 === 0) crowd.push({ x: d.x, z: d.z, y: T + 0.3, ry: d.yaw, act: 'eat' });
+    });
+    for (const [dx, dz, ry] of [
+      [-2.2, 0.4, 0.6],
+      [-1.5, 0.6, -2.2],
+      [3.4, 0.2, Math.PI],
+    ] as [number, number, number][])
+      crowd.push({ x: MARKET_X + dx, z: BOARDWALK[3] - 1.6 + dz, y: T, ry, act: 'chat' });
+    const G = GANTRY;
+    const boxes = STALLS.filter((_, i) => i !== MY_STALL).map((st) => ({ rect: st.rect, h: st.h }));
+    boxes.push({ rect: STALLS[MY_STALL].rect, h: STALLS[MY_STALL].h }, { rect: [G.x - G.half, G.z - 0.3, G.x + G.half, G.z + 0.3], h: G.h + G.board.h });
+    const land: [number, number, number, number] = [MARKET_DECK[0], MARKET_DECK[1], MARKET_DECK[2], BOARDWALK[3]];
+    const s = pickSpot(scene, 'nightmarket', T, boxes, land, G.h + 1.1, [G.x, G.z]);
+    spots.push({ ...s, focus: new THREE.Vector3(MARKET_X, 1.4, (MARKET_DECK[1] + BOARDWALK[3]) / 2), size: 22 });
+  }
   // Uptown's spire as a place, Sector 7 Tower (finance plan Phase 6): its spot only (the tower is Uptown's, drawn as a site)
   spots.push(buildTower(scene).spot);
   // ...and Palm Court and Starlight Mall north of downtown: their spots (they're drawn in their own chunk)
@@ -1690,7 +1712,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       units.show(s);
       bigLots.show(s);
       corners.show(s);
-      nightMarket.show(s);
+      showNight(s);
       setDeckLook(deckLook(s));
       beacons.show(s.contracts.map((c) => destAt(c.to)));
       beacons.guide(guideAt(s));

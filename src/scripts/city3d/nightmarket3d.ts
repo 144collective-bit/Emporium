@@ -28,15 +28,13 @@
  * level 2 and stars by level.
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, glowMat, lit, toon } from './kit';
+import { Batch, FONT_DISPLAY, canvasTex, lit, toon } from './kit';
 import { INK, METAL, WOOD, glow, soft } from './infill';
-import { addPool, type Tick } from './world';
 import type { Pt } from './downtown';
-import type { Idle, Spot } from './landmarks';
-import { DINERS, FLOOR_Y as T, GANTRY, HEATERS, MARKET_RAILS, MX, MY_STALL, POLES, QUEUE, STALLS, STALL_NAMES, STRINGS, TABLE, TABLES, TRUCK, VENDORS, type Stall } from './nightmarket';
+import { FLOOR_Y as T, GANTRY, HEATERS, MARKET_RAILS, MY_STALL, NIGHT_VIEW, POLES, STALLS, STALL_NAMES, STRINGS, TABLE, TABLES, TRUCK, type Stall } from './nightmarket';
 import { NIGHT_PLACE, NIGHT_STALL, capacityMul, good, placeLevel, type Corner, type TycoonSave } from './tycoon';
-import { BOARDWALK, MARKET_DECK } from './waterfront';
-import { box } from './riverside3d';
+import { MARKET_DECK } from './waterfront';
+import { box } from './riversidekit';
 import { deck, railX, railZ } from './waterfront3d';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -337,12 +335,11 @@ function heaters(b: Batch) {
     b.add(new THREE.CylinderGeometry(0.04, 0.05, 1.9, 8).translate(x, T + 1.0, z), STEEL);
     b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 10).translate(x, T + 1.95, z), glow('#ff6a2f'));
     b.add(new THREE.ConeGeometry(0.42, 0.18, 14, 1, true).translate(x, T + 2.2, z), STEEL);
-    addPool(x, z, 2.4, T + 0.02, true);
   }
 }
 
-/** The Night Market: a place (its pin over the gantry), its deck and railing, the stalls, tables and lights, its people; `show()` draws your cart as the save has it */
-export function buildNightMarket(scene: THREE.Scene, crowd: Idle[], opts: { tick: (f: Tick) => void; low: boolean }): { spot: Spot; show(s: TycoonSave): boolean } {
+/** The market drawn (its people, pools of light and pick boxes are the boot's: index.ts) */
+function buildNightMarket(scene: THREE.Scene, opts: { low: boolean }) {
   const { low } = opts;
   const group = new THREE.Group();
   group.name = 'nightmarket';
@@ -350,9 +347,9 @@ export function buildNightMarket(scene: THREE.Scene, crowd: Idle[], opts: { tick
   const b = new Batch();
   // The deck (out over the water) and its railing round the water's sides
   deck(b, MARKET_DECK, low);
-  const [mx0, mz0, mx1, mz1] = MARKET_DECK;
-  box(b, mx0 - 0.02, T - 0.32, mz0, mx0 + 0.06, T - 0.06, mz1, toon('#4a3424'));
-  box(b, mx1 - 0.06, T - 0.32, mz0, mx1 + 0.02, T - 0.06, mz1, toon('#4a3424'));
+  const [mx0, mz0, mx1] = MARKET_DECK;
+  box(b, mx0 - 0.02, T - 0.32, mz0, mx0 + 0.06, T - 0.06, MARKET_DECK[3], toon('#4a3424'));
+  box(b, mx1 - 0.06, T - 0.32, mz0, mx1 + 0.02, T - 0.06, MARKET_DECK[3], toon('#4a3424'));
   for (const [x0, z0, x1, z1] of MARKET_RAILS) {
     if (z0 === z1) railX(b, x0, x1, z0 + 0.08, low);
     else railZ(b, z0, z1, x0 + (x0 === mx0 ? 0.08 : -0.08), low);
@@ -361,10 +358,9 @@ export function buildNightMarket(scene: THREE.Scene, crowd: Idle[], opts: { tick
   let k = 0;
   STALLS.forEach((s, i) => {
     // (the cart at the end is yours to run: drawn from the save below)
-    if (i === MY_STALL) return void addPool((s.rect[0] + s.rect[2]) / 2, s.front + 0.7, 2.6, T + 0.02, true);
+    if (i === MY_STALL) return;
     if (s.kind === 'container') container(b, s, c++, low);
     else if (s.kind === 'truck') truck(b, s, k++, low);
-    addPool((s.rect[0] + s.rect[2]) / 2, s.front + 0.7, 2.6, T + 0.02, true);
   });
   const mine = new THREE.Group();
   mine.name = 'nightmarket stall';
@@ -380,39 +376,27 @@ export function buildNightMarket(scene: THREE.Scene, crowd: Idle[], opts: { tick
     b.add(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10).translate(x, T + 0.62, mz0 + 2.2), INK);
   }
   b.build(group);
-  addPool(GANTRY.x, GANTRY.z, 4, T + 0.02);
-  // The people: the cooks, the queues, the diners (every other one on phones), a few standing about under the gantry
-  for (const v of VENDORS) crowd.push({ x: v.x, z: v.z, y: T + v.y, ry: v.yaw, act: 'cook' });
-  for (const q of QUEUE) crowd.push({ x: q.x, z: q.z, y: T, ry: q.yaw, act: 'queue' });
-  DINERS.forEach((d, i) => {
-    if (!low || i % 2 === 0) crowd.push({ x: d.x, z: d.z, y: T + 0.3, ry: d.yaw, act: 'eat' });
-  });
-  for (const [dx, dz, ry] of [
-    [-2.2, 0.4, 0.6],
-    [-1.5, 0.6, -2.2],
-    [3.4, 0.2, Math.PI],
-  ] as [number, number, number][])
-    crowd.push({ x: MX + dx, z: BOARDWALK[3] - 1.6 + dz, y: T, ry, act: 'chat' });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(14, 14.25, 64), glowMat(PAL.cyan, 0, null));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(MX, T + 0.05, (mz0 + BOARDWALK[3]) / 2);
-  group.add(fx(ring));
-  return {
-    spot: { id: 'nightmarket', group, focus: V(MX, 1.4, (mz0 + BOARDWALK[3]) / 2), size: 22, pin: V(GANTRY.x, T + GANTRY.h + 1.1, GANTRY.z), ring },
-    show(s) {
-      const lvl = placeLevel(s, NIGHT_PLACE);
-      const cap = Math.round(NIGHT_STALL.capacity * capacityMul(s, NIGHT_PLACE));
-      const key = look(s.night, lvl, cap);
-      if (key === shown) return false;
-      shown = key;
-      for (const child of [...mine.children]) {
-        mine.remove(child);
-        child.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-      }
-      const mb = new Batch();
-      cart(mb, STALLS[MY_STALL], low, s.night ? { c: s.night, lvl, cap } : null);
-      mb.build(mine);
-      return true;
-    },
+  // Your cart, from the save the boot was last handed, and from every save after (nightmarket.ts `showNight()`)
+  const show = (s: TycoonSave) => {
+    const lvl = placeLevel(s, NIGHT_PLACE);
+    const cap = Math.round(NIGHT_STALL.capacity * capacityMul(s, NIGHT_PLACE));
+    const key = look(s.night, lvl, cap);
+    if (key === shown) return;
+    shown = key;
+    for (const child of [...mine.children]) {
+      mine.remove(child);
+      child.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    }
+    const mb = new Batch();
+    cart(mb, STALLS[MY_STALL], low, s.night ? { c: s.night, lvl, cap } : null);
+    mb.build(mine);
   };
+  NIGHT_VIEW.show = show;
+  if (NIGHT_VIEW.last) show(NIGHT_VIEW.last);
+}
+
+export const SELF = import.meta.url;
+/** The Night Market as a district (districts.ts `LAZY_DISTRICTS`): drawn on the main thread when it's near, no sites */
+export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null }) {
+  if (scene) buildNightMarket(scene, { low });
 }

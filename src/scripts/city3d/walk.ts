@@ -3245,7 +3245,7 @@ export function createWalk(d: WalkDeps) {
     // The eye rides the steps (the capture's hips' rise and fall, else the procedural walk's), his steps' clock and
     // the view's step: the head side to side over the foot he's on, a footfall's dip (the jolts only with Settings >
     // Camera shake on); the roll, the nod and the sprint's punch laid on below
-    fpStep?.frame(camera, dt, animator, mocapW, loco.cycle, firstPerson && !d.reduced, stride, runAmt, air, combat.aimed, yaw);
+    fpStep?.frame(camera, dt, animator, mocapW, loco.cycle, firstPerson && !d.reduced, stride, runAmt, air, combat.aimed, yaw, vy, landDip);
     // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
     if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
     // (and on the Emporium complex's sky bridges, under their low roofs: complexinside.ts `cxCamTop()`)

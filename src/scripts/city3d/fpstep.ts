@@ -4,12 +4,14 @@
  * fists' chunk (brawl.ts, fetched as walk mode starts), so none of it is in the boot; until it's in, the arms swing
  * on the procedural walk's cycle and the view stands still. The eye's ride on his steps (the hips' bob, `BOB`) is
  * here too, with the step: all of first person's feel on foot out of the boot. With `?fp` in the address it also
- * opens the tuning panel (fptune.ts).
+ * opens the tuning panel (fptune.ts). The moments (Phase 2, fpfeel.ts `MOMENTS`: in the air, the landing and its
+ * stumble, pulling up, the sprint's start and end) run here too: the view's share laid on the camera, the arms'
+ * handed to fistsview.ts (`moments`).
  */
 import type * as THREE from 'three';
 import { FIGURE_SCALE } from './figure';
 import { settings } from './settings-store';
-import { newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
+import { MOMENTS, momentsReset, momentsStep, newMoments, newMomentsOut, newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
 
 /** Walk.ts's `FP_WALK`: the pace (a share of a run) over which the walk's small step grows into the jog's */
 const WALK_IN = [0.3, 0.6] as const;
@@ -38,6 +40,11 @@ export function createFpStep(root: HTMLElement) {
   let calm = 1;
   /** The capture's hips' height, slowly followed: the eye rides what's left */
   let hipMean = 0;
+  const mom = newMoments();
+  const moments = newMomentsOut();
+  /** The view's lean and lurch this frame (radians: + down; + rolled right) */
+  let lean = 0;
+  let lurch = 0;
   if (new URLSearchParams(location.search).has('fp')) void import('./fptune').then(({ createFpTune }) => createFpTune(root));
   return {
     /** Where he is in his stride (steps: 0 his left foot down, 1 his right) */
@@ -52,15 +59,17 @@ export function createFpStep(root: HTMLElement) {
     get fov() {
       return out.fov;
     },
+    /** The moments this frame, for the arms (fistsview.ts) */
+    moments,
     /**
      * Each frame, after the camera's placed and before it's turned to look. `capture` the motion capture's animator
      * (or null) and `mocapW` its share (his feet set the clock past half of it; else the procedural walk's `cycle`,
      * 0..1 a pair of steps); with `on` (first person, motion allowed) the eye rides his steps and the view's step is
      * laid on its position. `stride` how far into a run he is (0..1), `sprint` into a sprint, `air` in the air,
      * `aimed` how far he's aiming (calming it), `yaw` the way he looks (a footfall's dip and nod only with
-     * Settings > Camera shake on)
+     * Settings > Camera shake on), `vy` his speed up and `land` a landing this frame (0..1, how hard)
      */
-    frame(camera: THREE.Camera, dt: number, capture: Capture | null, mocapW: number, cycle: number, on: boolean, stride: number, sprint: number, air: number, aimed: number, yaw: number) {
+    frame(camera: THREE.Camera, dt: number, capture: Capture | null, mocapW: number, cycle: number, on: boolean, stride: number, sprint: number, air: number, aimed: number, yaw: number, vy: number, land: number) {
       const feet = capture && mocapW > 0.5 ? capture.feet : null;
       hit = feet ? strideStep(clock, dt, [feet[0].locked, feet[1].locked]) : strideFollow(clock, cycle);
       calm = 1 - aimed * 0.8;
@@ -70,13 +79,20 @@ export function createFpStep(root: HTMLElement) {
       }
       if (!on) {
         stepCamReset(cam);
-        out.x = out.y = out.roll = out.pitch = out.fov = 0;
+        momentsReset(mom, moments);
+        out.x = out.y = out.roll = out.pitch = out.fov = lean = lurch = 0;
         return;
       }
+      const jolts = settings().shake;
+      momentsStep(mom, dt, { air, vy, land, pace: stride, sprint }, moments);
+      // (the landing's kick to the eye on the footfall's spring, and a stumble's lurch: with Settings > Camera shake)
+      if (jolts) cam.dipV += moments.kick;
+      lean = moments.lean + (jolts ? MOMENTS.land.pitch * moments.stumble : 0);
+      lurch = jolts ? MOMENTS.land.roll * moments.stumble * moments.side : 0;
       const steps = Math.sin(cycle * Math.PI * 4) * BOB.steps * stride * (1 - air);
       const hips = capture ? (capture.hips.y - hipMean) * BOB.hips : 0;
       camera.position.y += (steps * (1 - mocapW) + hips * FIGURE_SCALE * mocapW) * calm;
-      stepCam(cam, dt, { phase: clock.phase, hit, move: smooth(stride, 0.05, 0.3), walk: 1 - smooth(stride, WALK_IN[0], WALK_IN[1]), sprint, air, jolts: settings().shake }, out);
+      stepCam(cam, dt, { phase: clock.phase, hit, move: smooth(stride, 0.05, 0.3), walk: 1 - smooth(stride, WALK_IN[0], WALK_IN[1]), sprint, air, jolts }, out);
       const k = FIGURE_SCALE * calm;
       camera.position.x += Math.cos(yaw) * out.x * k;
       camera.position.z -= Math.sin(yaw) * out.x * k;
@@ -84,9 +100,9 @@ export function createFpStep(root: HTMLElement) {
     },
     /** After the camera's turned to look: its roll over the foot he's on and a footfall's nod */
     turn(camera: THREE.Camera) {
-      if (out.roll || out.pitch) {
-        camera.rotateZ(out.roll * calm);
-        camera.rotateX(-out.pitch * calm);
+      if (out.roll || out.pitch || lean || lurch) {
+        camera.rotateZ((out.roll - lurch) * calm);
+        camera.rotateX(-(out.pitch + lean) * calm);
       }
     },
   };

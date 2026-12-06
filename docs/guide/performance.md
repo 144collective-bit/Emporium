@@ -174,7 +174,10 @@ keep it up to date when what it describes changes.
     behind character.ts `loadGuns()`, the Armoury's counter rifle and its
     soldiers built as they come in, 2026-12-02: 7.3 KB, the boot from 773.4
     to 766.1, and the game-server build's, which had gone over at 775.5,
-    to 767.7) behind `lazyFront()` (`lazyfront.ts`): the same
+    to 767.7; and the Night Market's drawing, its own district since
+    2026-12-05, `nightmarket3d.ts`, its pools, crowd, pick boxes and spot
+    left at the boot in index.ts, its stall's look handed over through
+    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing
@@ -646,7 +649,11 @@ keep it up to date when what it describes changes.
   the same way. Since 2026-12-05 (`docs/boot-room-plan.md`) The Trenches' sites are one too (`trenches`,
   `trenchsites3d.ts`: the towers, rows, commons, grit and street walls), what their builders placed besides (trees,
   lamps, parked cars, people) left at the boot in `trenchplaced.ts`: 20.7 KB, the boot from 775.0 to 754.3 (the
-  game-server build's 755.3).
+  game-server build's 755.3). Since 2026-12-06 (its Phase 2) the riverside's and the waterfront's too (`riverside`,
+  `riversidesites3d.ts`: the Wharf, the Refinery, Harbor Stores, the service yards, the boardwalk and the old docks),
+  the pieces the boot still draws with moved first to `riversidekit.ts`, the yards' pools and vans and the boardwalk's
+  lamps and trees left at the boot in `riversideplaced.ts`: 4.8 KB more, the boot 752.4 to 747.6 (the game-server
+  build's 748.2).
 - **A district's chunk does little as it loads** (2026-11-19): a chunk's top-level code runs on the main thread when the
   district comes into reach, all at once, a freeze on screen. Work only its sites draw is laid the first time a site
   asks for it (in the site worker): Crestmont's banks (`crestbanks.ts` `banks()`, `siteBanks()`, `driveLights()`) and

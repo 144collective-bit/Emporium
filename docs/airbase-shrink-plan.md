@@ -317,6 +317,18 @@ in one go, each merged once green.
   are their chunks' data, their solids joined as the chunks come in; every
   pool at a door in one written-out list (`DOOR_POOLS`), tested against
   what it lights.
+  Measured after (2026-12-06), every site of the base built in Node, before
+  the loop (b77e157) and after (70d4f41), draws counted as meshes' materials:
+  desktop 426 to 467 draws over the whole base (+10%; 237 to 254 of them near
+  only), triangles 345K to 353K (+2%); phones 181 to 205 draws (+13%),
+  triangles 16.2K to 17.5K. A view draws only the sites it sees, so a view
+  of part of the base adds less. Headless `?bench` was too slow on the
+  software renderer to finish (about 20 minutes a view), so no frame times.
+  Then (the owner's pick, 2026-12-06) the lit glass made steady neon, so
+  it shares a site's one neon draw with its lamps: phones 205 to 196 draws
+  (desktop 467 to 455), the same glow at night, the glass by day a dark
+  warm grey rather than navy. The rest of the extra draws are the camp's
+  buildings' glass, where a site has no lamp to share with.
 - **The night flip**: the review shots' night came out lit as day because
   headless Chromium's clock steps back; a frame's time step is never
   negative now (index.ts), and the night shots are night.

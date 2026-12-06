@@ -1,11 +1,11 @@
 /*
  * The first-person tuning panel (?fp in the address: docs/fp-arms-plan.md, the owner's call, 2026-12: "a tuning page
- * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`) and the view's step (fpfeel.ts
- * `STEP_FEEL`) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
+ * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`), the view's step (fpfeel.ts
+ * `STEP_FEEL`) and the moments (fpfeel.ts `MOMENTS`: jumps, landings, stopping, the sprint) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
  * send back so they can be made the city's own; Reset puts them back. Nothing is kept: a reload starts from the
  * city's numbers. Its own chunk, loaded only with ?fp; never in the boot.
  */
-import { STEP_FEEL, SWING } from './fpfeel';
+import { MOMENTS, STEP_FEEL, SWING } from './fpfeel';
 
 type Obj = Record<string, number | number[]>;
 /** A slider: its label (1-3 words), the numbers it moves, which (`i`, of a list), and its range */
@@ -20,6 +20,7 @@ interface Row {
 
 const arm = (label: string, key: keyof typeof SWING, min: number, max: number, i?: number): Row => ({ label, of: SWING as unknown as Obj, key, i, min, max });
 const view = (label: string, key: keyof typeof STEP_FEEL, min: number, max: number, i?: number): Row => ({ label, of: STEP_FEEL as unknown as Obj, key, i, min, max });
+const mo = <K extends keyof typeof MOMENTS>(label: string, part: K, key: keyof (typeof MOMENTS)[K], min: number, max: number, i?: number): Row => ({ label, of: MOMENTS[part] as unknown as Obj, key: key as string, i, min, max });
 /** A walk / jog / sprint triple: three sliders */
 const gaits = (label: string, key: keyof typeof STEP_FEEL, max: number) => ['Walk', 'Jog', 'Sprint'].map((g, i) => view(`${label} ${g.toLowerCase()}`, key, 0, max, i));
 
@@ -45,6 +46,36 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       arm('Left smaller', 'asym', 0, 0.3),
       arm('Left late', 'lag', 0, 0.2),
       arm('Step bounce', 'bounce', 0, 0.8),
+      arm('Walk drive', 'walkDrive', 0.2, 0.7),
+      arm('Walk pop', 'walkSnap', 0, 1.5),
+      arm('Walk loop', 'walkLoop', 0, 1),
+      arm('Walk bounce', 'walkBounce', 0, 1),
+      arm('Sprint throw', 'boost', 0, 0.08, 1),
+      arm('Throw ahead', 'boost', -0.08, 0, 2),
+    ],
+  },
+  {
+    name: 'Moments',
+    rows: [
+      mo('Jump height', 'air', 'up', -0.35, -0.1, 1),
+      mo('Jump width', 'air', 'up', 0.1, 0.4, 0),
+      mo('Fall height', 'air', 'fall', -0.35, -0.08, 1),
+      mo('Fall width', 'air', 'fall', 0.1, 0.4, 0),
+      mo('Arms up', 'air', 'in', 2, 20),
+      mo('Arms down', 'air', 'out', 2, 20),
+      mo('Land dip', 'land', 'dip', 0, 1.5),
+      mo('Stumble from', 'land', 'hard', 0.2, 1),
+      mo('Stumble time', 'land', 'time', 0.2, 1.5),
+      mo('Brace out', 'land', 'brace', 0, 0.15, 0),
+      mo('Brace ahead', 'land', 'brace', -0.15, 0, 2),
+      mo('Lurch down', 'land', 'pitch', 0, 0.15),
+      mo('Lurch roll', 'land', 'roll', 0, 0.1),
+      mo('Stop time', 'stop', 'time', 0.4, 2),
+      mo('Stop swing', 'stop', 'reach', 0.5, 1.5),
+      mo('Stop height', 'stop', 'ahead', -0.4, -0.15, 1),
+      mo('Sprint lean', 'sprint', 'lean', 0, 0.08),
+      mo('Lean back', 'sprint', 'back', 0, 0.04),
+      mo('Lean time', 'sprint', 'time', 0.2, 1),
     ],
   },
   {
@@ -89,6 +120,7 @@ const X_ICON = '<svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="curre
 export function createFpTune(root: HTMLElement) {
   const startArms = clone(SWING) as unknown as Obj;
   const startView = clone(STEP_FEEL) as unknown as Obj;
+  const startMoments = clone(MOMENTS);
   const el = document.createElement('section');
   el.className = 'mk fp-tune';
   el.setAttribute('role', 'dialog');
@@ -122,6 +154,7 @@ export function createFpTune(root: HTMLElement) {
   el.querySelector('[data-fpt-reset]')!.addEventListener('click', () => {
     restore(SWING as unknown as Obj, startArms);
     restore(STEP_FEEL as unknown as Obj, startView);
+    for (const k of Object.keys(MOMENTS) as (keyof typeof MOMENTS)[]) restore(MOMENTS[k] as unknown as Obj, startMoments[k] as unknown as Obj);
     rows.forEach((r, i) => {
       el.querySelector<HTMLInputElement>(`[data-fpt="${i}"]`)!.value = String(get(r));
       show(i);
@@ -129,7 +162,7 @@ export function createFpTune(root: HTMLElement) {
   });
   const copyBtn = el.querySelector<HTMLButtonElement>('[data-fpt-copy]')!;
   copyBtn.addEventListener('click', () => {
-    const text = JSON.stringify({ SWING, STEP_FEEL }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
+    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
     const out = el.querySelector<HTMLTextAreaElement>('[data-fpt-out]')!;
     const said = () => {
       copyBtn.textContent = 'Copied';
