@@ -28,7 +28,10 @@
  * out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
  * the way back, the other way on the drive), so the fist draws a loop, not a line. The forearm rolls the back of the
  * fist up as it comes forward (`roll`) and the shoulder comes forward with its arm (`shoulder`: in, up, ahead at the
- * front). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
+ * front). Walking it's gentler (Phase 2): an even pendulum, the drive half the swing (`walkDrive`), hardly any pop
+ * (`walkSnap`), the loop and the roll `walkLoop` of a run's and the footfall's bounce `walkBounce` of it, the hands
+ * just peeking in at the front. A sprint's start throws the arms into it: for a moment the swing reaches further,
+ * the front up and ahead and across (`boost`, metres at its height: fpfeel.ts `MOMENTS.sprint`). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
  * (`walkFwd`, `walkBack`). The two arms are never twins: the left a touch smaller (`asym`) and a touch late (`lag`,
  * steps). The elbow always bent (`pole`: down, back and out), the fist loose; each footfall the arms drop a touch and
  * spring back (`bounce`, metres a second, fistsview.ts). For the arm on the right, the eye's frame; the left mirrors
@@ -47,6 +50,11 @@ export const SWING = {
   drive: 0.42,
   snap: 0.9,
   roll: 0.55,
+  walkDrive: 0.5,
+  walkSnap: 0.12,
+  walkLoop: 0.5,
+  walkBounce: 0.35,
+  boost: [-0.015, 0.035, -0.035],
   shoulder: [0.012, 0.006, 0.03],
   asym: 0.08,
   lag: 0.04,
@@ -227,4 +235,139 @@ export function stepCamReset(c: StepCam) {
   c.dip = c.dipV = c.nod = c.nodV = 0;
   c.punchT = -1;
   c.sprinting = false;
+}
+
+/**
+ * First person's moments on foot (docs/fp-arms-plan.md Phase 2, the owner's call, 2026-12-06): what the arms and the
+ * view do as he jumps, lands, stops and breaks into a sprint, each a share that fistsview.ts and fpstep.ts lay on.
+ *
+ * - **In the air** (`air`): the arms rise into the jump, the fists up and out into the lower corners (`up`) as he
+ *   goes up, a touch higher and wider as he falls (`fall`: the cartoon's flail), eased in at `in` and out at `out` a
+ *   second. `vy` is his speed up (tiles a second) that counts as all the way up or down.
+ * - **The landing** (`land`): the view's dip on the footfall's spring (`dip`, tiles a second at full strength, with
+ *   Settings > Camera shake) as the arms catch it (fistsview.ts, their own dip). Harder than `hard` (0..1, walk.ts'
+ *   landing strength: about a fall from a ledge) he stumbles: for `time` seconds the fists thrown out and forward to
+ *   brace (`brace`, metres: out, up, ahead), the view lurching down and to one side (`pitch`, `roll`, radians) and
+ *   back; a quick rise and a slow recovery, the side each time the other.
+ * - **Stopping** (`stop`): pulling up from a run (his pace from above `from` to under `to`, a share of a run, within
+ *   `within` seconds) the arms swing on forward into view and settle (`time` seconds: `swings` swings forward, the first all the
+ *   way to the front and the next smaller, `reach` the first's height), both fists towards `ahead` from where they hang (`hang`: out of shot below).
+ * - **The sprint** (`sprint`): breaking into one, the arms thrown into it (the swing's `boost` for `time` seconds) and
+ *   the view leaning in a touch (`lean`, radians down); easing out of one, the view straightening up past level a
+ *   touch (`back`) and settling. Its own threshold as the punch's (fpfeel.ts `stepCam()`).
+ */
+export const MOMENTS = {
+  air: { up: [0.25, -0.2, -0.31], fall: [0.29, -0.15, -0.28], in: 9, out: 7, vy: 3 },
+  land: { dip: 0.5, hard: 0.5, time: 0.6, brace: [0.06, 0.06, -0.08], pitch: 0.06, roll: 0.035 },
+  stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.16, -0.25, -0.34], hang: [0.21, -0.48, -0.12] },
+  sprint: { time: 0.45, lean: 0.03, back: 0.012 },
+};
+
+/** The moments as they are */
+export interface Moments {
+  air: number;
+  rise: number;
+  /** Seconds since each began (-1: not on) */
+  stumbleT: number;
+  stopT: number;
+  sprintT: number;
+  easeT: number;
+  /** The stumble's side (+1 the right) */
+  side: number;
+  /** Seconds since his pace was last a run's (`MOMENTS.stop.from`): pulling up within a moment of it is a stop */
+  ran: number;
+  sprinting: boolean;
+}
+export const newMoments = (): Moments => ({ air: 0, rise: 0, stumbleT: -1, stopT: -1, sprintT: -1, easeT: -1, side: 1, ran: 99, sprinting: false });
+
+/** What they come to this frame: each a share, for the arms (fistsview.ts) and the view (fpstep.ts) */
+export interface MomentsOut {
+  /** In the air (0..1) and going up (1) or down (-1) */
+  air: number;
+  rise: number;
+  /** The stumble's share (0..1) and its side */
+  stumble: number;
+  side: number;
+  /** Stopping: the share (0..1) and where in the swing the arms are (1 at the front, -1 hanging) */
+  stop: number;
+  swing: number;
+  /** The sprint's start: the arms' throw (0..1) */
+  boost: number;
+  /** The view's lean (radians, + down) and the landing's kick down to the eye this frame (tiles a second) */
+  lean: number;
+  kick: number;
+}
+export const newMomentsOut = (): MomentsOut => ({ air: 0, rise: 0, stumble: 0, side: 1, stop: 0, swing: -1, boost: 0, lean: 0, kick: 0 });
+
+export interface MomentsIn {
+  /** In the air (0..1, walk.ts' eased `air`) and his speed up (tiles a second) */
+  air: number;
+  vy: number;
+  /** A landing this frame (0..1, how hard; 0 none) */
+  land: number;
+  /** His pace (a share of a run) and how far into a sprint (0..1) */
+  pace: number;
+  sprint: number;
+}
+
+const ease = (x: number) => {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+};
+/** An envelope `t` seconds into one lasting `time`: up over `rise` of it, back down over the rest */
+const envelope = (t: number, time: number, rise: number) => (t < 0 || t >= time ? 0 : t < time * rise ? ease(t / (time * rise)) : 1 - ease((t - time * rise) / (time * (1 - rise))));
+
+/** One frame of the moments, into `out` */
+export function momentsStep(m: Moments, dt: number, s: MomentsIn, out: MomentsOut): MomentsOut {
+  const M = MOMENTS;
+  const h = Math.min(dt, 0.1);
+  // In the air: eased in quickly, out a touch slower (the landing's catch shows as they come down)
+  const inAir = s.air > 0.5 ? 1 : 0;
+  m.air += (inAir - m.air) * (1 - Math.exp(-(inAir ? M.air.in : M.air.out) * h));
+  m.rise += (Math.max(-1, Math.min(1, s.vy / M.air.vy)) - m.rise) * (1 - Math.exp(-10 * h));
+  // The landing: a kick to the eye, and a stumble out of a hard one (each its own side from the last)
+  out.kick = s.land > 0 ? -M.land.dip * s.land : 0;
+  if (s.land >= M.land.hard) {
+    m.stumbleT = 0;
+    m.side = -m.side;
+  }
+  // Stopping: his pace dropping from a run to nearly nothing on the ground, within a moment of running
+  m.ran = s.pace > M.stop.from ? 0 : m.ran + h;
+  if (m.ran < M.stop.within && s.pace < M.stop.to && s.air < 0.5 && m.stopT < 0) {
+    m.stopT = 0;
+    m.ran = 99;
+  }
+  if (s.pace > M.stop.from) m.stopT = -1;
+  // The sprint: breaking into one, and easing out of one
+  const sprinting = m.sprinting ? s.sprint > 0.35 : s.sprint > 0.6;
+  if (sprinting && !m.sprinting && s.air < 0.5) m.sprintT = 0;
+  if (!sprinting && m.sprinting) m.easeT = 0;
+  m.sprinting = sprinting;
+  const tick = (t: number, time: number) => (t < 0 ? -1 : t + h >= time ? -1 : t + h);
+  out.air = m.air;
+  out.rise = m.rise;
+  out.stumble = envelope(m.stumbleT, M.land.time, 0.2);
+  out.side = m.side;
+  out.boost = envelope(m.sprintT, M.sprint.time, 0.25);
+  out.lean = M.sprint.lean * out.boost - M.sprint.back * envelope(m.easeT, M.sprint.time, 0.3);
+  if (m.stopT >= 0) {
+    const u = m.stopT / M.stop.time;
+    // (from hanging, a swing forward, back, a smaller one forward, settling hanging: its share easing off over the last of it)
+    out.swing = Math.min(1, -1 + M.stop.reach * (1 - Math.cos(Math.PI * 2 * M.stop.swings * u)) * Math.sqrt(1 - u));
+    out.stop = Math.min(1, u * 8) * (1 - ease((u - 0.6) / 0.4));
+  } else {
+    out.stop = 0;
+    out.swing = -1;
+  }
+  m.stumbleT = tick(m.stumbleT, M.land.time);
+  m.stopT = tick(m.stopT, M.stop.time);
+  m.sprintT = tick(m.sprintT, M.sprint.time);
+  m.easeT = tick(m.easeT, M.sprint.time);
+  return out;
+}
+
+/** Everything still (reduced motion, out of first person) */
+export function momentsReset(m: Moments, out: MomentsOut) {
+  Object.assign(m, newMoments(), { side: m.side });
+  Object.assign(out, newMomentsOut());
 }

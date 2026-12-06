@@ -23,6 +23,7 @@
  * benches, the gantry's posts and the heaters.
  */
 import type { Footprint, Pt, Rect } from './downtown';
+import type { TycoonSave } from './tycoon';
 import { BOARDWALK, DECK_Y, MARKET_DECK } from './waterfront';
 
 const [MX0, MZ0, MX1] = MARKET_DECK;
@@ -154,3 +155,17 @@ export const MARKET_RAILS: Rect[] = [
   [MX0, MZ0, MX0, BZ0],
   [MX1, MZ0, MX1, BZ0],
 ];
+
+/**
+ * The drawing's side of the boot (nightmarket3d.ts is a district of its own, loaded as you come near): the last save
+ * the boot was handed, for your cart, and how to show it once the drawing's in
+ */
+export const NIGHT_VIEW = {
+  last: null as TycoonSave | null,
+  show: null as ((s: TycoonSave) => void) | null,
+};
+/** Your cart on the market shows what this save holds (now, or as soon as the drawing loads) */
+export function showNight(s: TycoonSave) {
+  NIGHT_VIEW.last = s;
+  NIGHT_VIEW.show?.(s);
+}

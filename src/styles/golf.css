@@ -48,7 +48,8 @@
 }
 .golf-hud[hidden],
 .golf-card[hidden],
-.golf-pin[hidden] {
+.golf-pin[hidden],
+.golf-call[hidden] {
   display: none;
 }
 .golf-hud p {
@@ -187,6 +188,14 @@
 .golf-lie-take:empty {
   display: none;
 }
+/* (the stance on a slope, a green's speed and grain: the upgrade's Phase 3) */
+.golf-lie-stance {
+  color: var(--m-dim);
+  font-size: 12px;
+}
+.golf-lie-stance:empty {
+  display: none;
+}
 /* The wind's compass (up the screen is down the aim) and Quit */
 .golf-hud-right {
   justify-self: end;
@@ -287,6 +296,50 @@
   border-bottom: 6px solid transparent;
   border-left: 12px solid var(--m-coin);
 }
+/* The fly-over's call-outs over the hole's hazards (the upgrade's Phase 2; golfgame.ts places them): a tag on a short
+   stem, its dot the hazard's colour */
+.golf-call {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 8px 4px;
+  border: 2px solid var(--m-edge);
+  background: color-mix(in srgb, var(--m-cab) 88%, transparent);
+  color: var(--m-text);
+  font: 700 12px/1 var(--font-pixel);
+  white-space: nowrap;
+  translate: -50% calc(-100% - 14px);
+  pointer-events: none;
+  animation: golf-pop 0.3s var(--m-ease);
+}
+.golf-call::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e9d8a6;
+  box-shadow: 0 0 0 2px #0008;
+}
+.golf-call[data-kind='water']::before {
+  background: #4fa3e0;
+}
+.golf-call[data-kind='green']::before {
+  background: var(--m-go);
+}
+.golf-call::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 14px;
+  background: var(--m-edge);
+}
 /* Along the bottom: the club's picker, the meter, the distance, the legend */
 .golf-bottom {
   grid-column: 1 / -1;
@@ -361,6 +414,76 @@
 .golf-cstep:disabled {
   opacity: 0.35;
   cursor: default;
+}
+/* The shot's shape and spin by the club (the upgrade's Phase 3): an icon each, a word and a key where there's room;
+   on touch a pair of their own at the right, over the club's row (below) */
+.golf-clubrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.golf-shot {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.golf-shape svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.golf-shape > span,
+.golf-spin > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.golf-shape b,
+.golf-spin b {
+  font-weight: 700;
+}
+.golf-shape[data-on='true'],
+.golf-spin[data-on='true'] {
+  border-color: var(--m-coin);
+  color: var(--m-text);
+}
+.golf-shape[data-on='true'] svg {
+  color: var(--m-coin);
+}
+/* (the spin's dial: the ball, its dot where the club meets it, low for back spin, high for top) */
+.golf-dial {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  /* (a ball: round, as the wind's compass is, against the arcade kit's square corners) */
+  border-radius: 50% !important;
+}
+.golf-dial-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50% !important;
+  background: currentColor;
+  transition: transform 0.15s;
+}
+.golf-dial-dot[data-spin='back'] {
+  transform: translateY(4px);
+  background: var(--m-coin);
+}
+.golf-dial-dot[data-spin='top'] {
+  transform: translateY(-4px);
+  background: var(--m-coin);
+}
+@media (prefers-reduced-motion: reduce) {
+  .golf-dial-dot {
+    transition: none;
+  }
 }
 /* The meter: its left the end of the swing's way down, its right the top; the zones placed by golfgame.ts from METER */
 .golf-meter {
@@ -1885,5 +2008,25 @@
   }
   .golf-hud .golf-swing {
     min-width: 76px;
+  }
+}
+
+/* (touch: the shape and the spin a pair at the right edge just over the club's row, out of the club row's way) */
+@media (pointer: coarse) {
+  .golf-hud .golf-clubrow {
+    display: contents;
+  }
+  .golf-shot {
+    grid-column: 4;
+    grid-row: 2;
+    align-self: end;
+    justify-self: end;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+@media (pointer: coarse) and (max-width: 420px) {
+  .golf-shot {
+    grid-row: 3;
   }
 }

@@ -141,7 +141,7 @@ test("the caddie: the most useful thing first", () => {
 test("a great shot: an ace, a chip-in, a long putt holed, an approach stiff to the pin; nothing for the ordinary", () => {
   const pin: Pt = [100, 100];
   const at = (x: number, z: number) => ({ x, y: 0, z });
-  const shot = (end: { x: number; y: number; z: number }, holed: boolean, penalty: 'water' | 'out' | null = null) => ({ at: end, path: [end], lie: 'green' as const, holed, penalty, tree: false, time: 1, carry: 0, land: null });
+  const shot = (end: { x: number; y: number; z: number }, holed: boolean, penalty: 'water' | 'out' | null = null) => ({ at: end, path: [end], lie: 'green' as const, holed, penalty, tree: false, time: 1, carry: 0, land: null, fall: 0, plugged: false, lipOut: false });
   assert.equal(greatShot(shot(at(100, 100), true), at(100, 20), pin, 1, false), 'Hole in one!');
   assert.equal(greatShot(shot(at(100, 100), true), at(100, 90), pin, 3, false), 'Chip in!');
   assert.equal(greatShot(shot(at(100, 100), true), at(100, 50), pin, 3, false), 'Holed out!');

@@ -358,9 +358,40 @@ checked on their tier, the draw-call budget kept):
    ankle-high tufts in the long grass round the ball; the lakes' own still water (a sheen, ripples, glints, the shallows
    and a lapping edge); the distance stakes (colour only) and a gallery round each green by day. Not yet: fuller
    trees by the holes (the course's woods are the boot's baked data: more of them is the boot's budget, so it waits
-   for the owner's word). The pictures: `docs/golf-shots/polish/phase1-looks.jpg`.
-2. **The camera**: TV-style shots, the green reader, the fly-over.
-3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting.
+   for the owner's word). The pictures: `docs/golf-shots/polish/phase1-looks.jpg`. Signed off and merged
+   (2026-12-05: "Merge it").
+2. **The camera**: TV-style shots, the green reader, the fly-over. Go (2026-12-05: "Camera", "Ready, go"); built on
+   the branch, for the owner's sign-off (the rules golfcam.ts, DOM-free and tested; drawn in golfgame.ts): a full
+   shot's camera eases down low behind him as he swings, follows the ball up, and cuts to where it comes down (by the
+   green on an approach) a moment before it lands; a ball finishing by the pin (or holed) slows as it rolls up to the
+   cup, a putt's with a cut to low by the cup; on the green the Hole button (P, the pad's X) is Read, the camera low
+   over the green round the putt (turned and drawn in by the preview's controls), a grid over the green warmer where
+   it's steeper and dots running downhill; each hole's fly-over runs from high behind the tee along the hole to over
+   the green, its fairway bunkers, the water by it and the green's bunkers called out as they come up (each a tag with
+   its distance from the tee), then back to the ball. Under reduced motion none of it: the cuts and the slow motion
+   off, the fly-over skipped as before, the read's dots still. The pin's, the landing's and the call-outs' tags carry
+   the arcade kit's colours (`mk-skin`: their boxes had shown as bare text). The pictures:
+   `docs/golf-shots/polish/phase2-camera.jpg`. Signed off and merged (2026-12-06: "Merge it").
+3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting. Go (2026-12-06: "Play",
+   "Ready, go"); built on the branch, for the owner's sign-off (the rules golfplay.ts, DOM-free and tested; played by
+   golfgame-sim.ts `strike()`; drawn in golfgame.ts): five shapes (straight, a draw and a fade that start off the line
+   and curl back to land on it, the draw running on and the fade stopping sooner; a low punch with the irons, under
+   the wind; a high flop with the wedges, stopping dead) on Q, the pad's LT or the shape's button by the club, and a
+   spin dial (back checks it up, a wedge's spins back on the green; top runs it on) on E, the pad's RT or the dial; both
+   back to straight and none each shot. The stance on a slope (uphill, downhill, the ball above or below his feet)
+   changes the shot and is said beside the lie; a steep fall into a bunker (a full flop) plugs, the next shot out
+   shorter and wilder, the lie saying so (kept on the save). Each green its own speed and grain, said while putting;
+   a putt too quick over the cup lips out. Where the ball comes down, a puff of sand, a splash or a little turf, and a
+   pitch mark on the green; the trail fades behind the ball with a soft glow. Phones half the bits; under reduced
+   motion none. The pictures: `docs/golf-shots/polish/phase3-play.jpg`. Signed off and merged (2026-12-06: "Merge
+   it"; the shape and spin back to straight and none each shot, the owner's call). Next, the owner's pick: the pin's
+   tag kept on its flag on a short screen, then Phase 4. The pin's tag fixed on the branch, for the owner's sign-off:
+   it had been placed only while aiming, so through the flight it stayed where it was on screen as the camera moved
+   (on a phone on its side most of all); now it follows its flag through the flight and after (the shot's own hole,
+   the round moved on once it's holed), its distance the ball's as it flies, hidden once holed and in a replay, and
+   kept over the bottom's controls as measured (`pinBottom`), not a fixed 150 pixels. Signed off and merged (2026-12-06:
+   "Merge it"). Golf paused after it (the owner's call, 2026-12-06: "Pause golf"): Phases 4 to 6 wait for the
+   owner's word.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
 5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
 6. **The character**: the commentator, Degen's reactions, the course's sound, the caddie.

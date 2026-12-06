@@ -145,7 +145,8 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
-import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
+import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
+import { MOMENTS } from '../src/scripts/city3d/fpfeel';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
 function body(unit: number, arms?: (p: ReturnType<typeof newPose>) => void) {
@@ -252,8 +253,8 @@ test('the running swing: a loop, driven up and in to its corner, back out of sho
         assert.ok(Math.abs(front.wrist.x) < Math.abs(back.wrist.x), 'in across the body');
         assert.ok(front.wrist.y - back.wrist.y > 0.08, 'up');
         assert.ok(!inView(knuckles(back)), 'out of shot at the back');
-        // The forearm rolls the back of the fist up as it comes forward
-        assert.ok(front.face.y > back.face.y + 0.2, 'rolled');
+        // The forearm rolls the back of the fist up as it comes forward (walking, less: SWING.walkLoop)
+        assert.ok(front.face.y > back.face.y + (walk ? 0.08 : 0.2), 'rolled');
       }
     }
     // Sprinting it goes higher and further across, walking lower
@@ -499,4 +500,35 @@ test('running into a turn: the arms lean into it, more the faster, never past th
   assert.equal(standing, 0);
   // (eased: one frame takes only part of the way)
   assert.ok(turnLean(0, 2, 1, 1 / 60) < 0.5 * 2 * TURN_LEAN.gain);
+});
+
+test('Phase 2: walking an even, gentle pendulum; a sprint\'s start throws the arm further; the moments\' arms in shot', () => {
+  const knuckles = (a: ReturnType<typeof newLaidArm>) => a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), KNUCKLES);
+  const inView = (w: THREE.Vector3) => w.z < -0.2 && Math.abs(w.y / w.z) < Math.tan((32.5 * Math.PI) / 180) && w.y < 0 && Math.abs(w.x / w.z) < 1;
+  // (walking: no pop past the front, the drive and the fall even)
+  let most = -2;
+  for (let c = 0; c <= 1; c += 0.001) most = Math.max(most, swingCurve(c, SWING.walkDrive, SWING.walkSnap).s);
+  assert.ok(most < 1.02, `walk pop ${most.toFixed(3)}`);
+  for (const side of [1, -1]) {
+    // (a sprint's start: the front further ahead and up, still in shot, the arm whole)
+    const plain = swingArm(side, 0, 0, 1, newLaidArm());
+    const thrown = swingArm(side, 0, 0, 1, newLaidArm(), 0, 1);
+    assert.ok(thrown.wrist.z < plain.wrist.z - 0.01 && thrown.wrist.y > plain.wrist.y + 0.01, 'thrown');
+    assert.ok(inView(knuckles(thrown)), `thrown in shot ${knuckles(thrown).toArray().map((n) => n.toFixed(2))}`);
+    assert.ok(near(thrown.shoulder.distanceTo(thrown.elbow), ARM.upper, 1e-4) && near(thrown.elbow.distanceTo(thrown.wrist), ARM.fore, 1e-4));
+    // (in the air, up and falling, and pulled up at the front: in their lower corner, on their own side, the elbow
+    // bent and below the wrist; hanging, out of shot)
+    for (const at of [MOMENTS.air.up, MOMENTS.air.fall, MOMENTS.stop.ahead]) {
+      const a = reachArm(side, at, 0.4, newLaidArm());
+      assert.ok(inView(knuckles(a)) && a.wrist.x * side > 0, `${at} in shot: ${knuckles(a).toArray().map((n) => n.toFixed(2))}`);
+      assert.ok(near(a.wrist.distanceTo(new THREE.Vector3(at[0] * side, at[1], at[2])), 0, 1e-3), 'reached');
+      const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
+      assert.ok(bend > 55 && bend < 140 && a.elbow.y < a.wrist.y + 0.02 && a.elbow.x * side > 0, `elbow ${bend.toFixed(0)}`);
+    }
+    assert.ok(!inView(knuckles(reachArm(side, MOMENTS.stop.hang, 0, newLaidArm()))), 'hanging out of shot');
+    // (falling the fists higher and wider than going up)
+    const up = reachArm(side, MOMENTS.air.up, 0, newLaidArm()).wrist;
+    const fall = reachArm(side, MOMENTS.air.fall, 0, newLaidArm()).wrist;
+    assert.ok(fall.y > up.y && Math.abs(fall.x) > Math.abs(up.x));
+  }
 });

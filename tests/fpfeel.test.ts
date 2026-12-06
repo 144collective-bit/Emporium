@@ -141,3 +141,76 @@ test('going into a sprint the view punches wider once, quickly up and slowly bac
   stepCamReset(c);
   assert.equal(c.punchT, -1);
 });
+
+// Phase 2: the moments (fpfeel.ts MOMENTS, momentsStep())
+import { MOMENTS, momentsReset, momentsStep, newMoments, newMomentsOut, type MomentsIn } from '../src/scripts/city3d/fpfeel';
+
+/** Run the moments for `secs` with `at(t)` the frame's input; returns every frame's output */
+function runMoments(secs: number, at: (t: number) => Partial<MomentsIn>, m = newMoments()) {
+  const dt = 1 / 60;
+  const frames: ReturnType<typeof newMomentsOut>[] = [];
+  for (let t = 0; t < secs; t += dt) frames.push({ ...momentsStep(m, dt, { air: 0, vy: 0, land: 0, pace: 0, sprint: 0, ...at(t) }, newMomentsOut()) });
+  return frames;
+}
+
+test('a jump: the arms rise into it going up, a touch higher falling, and ease out after the landing', () => {
+  const f = runMoments(1.6, (t) => (t < 0.7 ? { air: 1, vy: 3 - 8.9 * t } : {}));
+  const up = f[Math.round(0.15 * 60)];
+  const down = f[Math.round(0.65 * 60)];
+  assert.ok(up.air > 0.6 && up.rise > 0.5, `up ${up.air.toFixed(2)} ${up.rise.toFixed(2)}`);
+  assert.ok(down.air > 0.9 && down.rise < -0.5, `down ${down.rise.toFixed(2)}`);
+  assert.ok(f[f.length - 1].air < 0.01, 'eased out once down');
+  // (never a jump in the share)
+  for (let i = 1; i < f.length; i++) assert.ok(Math.abs(f[i].air - f[i - 1].air) < 0.2);
+});
+
+test('a landing kicks the eye; only a hard one stumbles, a quick lurch and a slow recovery, the side the other each time', () => {
+  const soft = runMoments(1, (t) => (t < 1 / 60 ? { land: 0.3 } : {}));
+  assert.ok(soft[0].kick < 0 && soft.every((o) => o.stumble === 0), 'a soft landing: a kick, no stumble');
+  const m = newMoments();
+  const hard = runMoments(1, (t) => (t < 1 / 60 ? { land: 0.9 } : {}), m);
+  const most = Math.max(...hard.map((o) => o.stumble));
+  const peakAt = hard.findIndex((o) => o.stumble === most) / 60;
+  assert.ok(most > 0.95 && peakAt < MOMENTS.land.time * 0.35, `peak ${most.toFixed(2)} at ${peakAt.toFixed(2)} s`);
+  assert.equal(hard[hard.length - 1].stumble, 0, 'over');
+  const side = hard[0].side;
+  const again = runMoments(0.1, (t) => (t < 1 / 60 ? { land: 0.9 } : {}), m);
+  assert.equal(again[0].side, -side, 'the other side');
+});
+
+test('pulling up from a run: the arms swing on forward into view, back a little, and settle; a walk to a stop does nothing', () => {
+  // (running, then pulling up as walk.ts slows him: his speed on a spring, half of it gone each 0.1 s, movesim.ts MOVE.stop)
+  const f = runMoments(2, (t) => ({ pace: t < 0.5 ? 1 : Math.pow(0.5, (t - 0.5) / 0.1) }));
+  const on = f.filter((o) => o.stop > 0);
+  assert.ok(on.length > 0, 'it plays');
+  const front = Math.max(...on.map((o) => o.swing));
+  assert.ok(front > 0.5, `forward ${front.toFixed(2)}`);
+  assert.equal(f[f.length - 1].stop, 0, 'settled');
+  for (let i = 1; i < f.length; i++) assert.ok(Math.abs(f[i].stop - f[i - 1].stop) < 0.25 && Math.abs(f[i].swing - f[i - 1].swing) < 0.3, `smooth at ${i}`);
+  const walk = runMoments(2, (t) => ({ pace: t < 0.5 ? 0.3 : 0 }));
+  assert.ok(walk.every((o) => o.stop === 0), 'a walk stopping: nothing');
+  // (slowing gently from a run to a walk and stopping later: nothing either)
+  const slow = runMoments(3, (t) => ({ pace: t < 0.5 ? 1 : t < 1.5 ? 0.3 : 0 }));
+  assert.ok(slow.every((o) => o.stop === 0), 'a run, a walk, then a stop: nothing');
+});
+
+test("the sprint: thrown into it, the view leaning in and back; easing out of it, straightening past level and settling", () => {
+  const f = runMoments(2, (t) => ({ pace: 1, sprint: t > 0.2 && t < 1 ? 1 : 0 }));
+  const boost = Math.max(...f.map((o) => o.boost));
+  const lean = Math.max(...f.map((o) => o.lean));
+  const back = Math.min(...f.map((o) => o.lean));
+  assert.ok(boost > 0.95 && Math.abs(lean - MOMENTS.sprint.lean) < 0.003, `boost ${boost.toFixed(2)}, lean ${lean.toFixed(3)}`);
+  assert.ok(back < -MOMENTS.sprint.back * 0.9, `back ${back.toFixed(3)}`);
+  assert.ok(Math.abs(f[f.length - 1].lean) < 1e-9 && f[f.length - 1].boost === 0, 'settled');
+  // (once into it, holding the sprint: no more throw)
+  assert.ok(f[Math.round(0.9 * 60)].boost === 0);
+});
+
+test('the moments reset to still', () => {
+  const m = newMoments();
+  const o = newMomentsOut();
+  momentsStep(m, 1 / 60, { air: 1, vy: 3, land: 0.9, pace: 1, sprint: 1 }, o);
+  momentsReset(m, o);
+  assert.ok(o.air === 0 && o.stumble === 0 && o.stop === 0 && o.boost === 0 && o.lean === 0 && o.kick === 0);
+  assert.ok(m.air === 0 && m.stumbleT < 0 && m.sprintT < 0);
+});

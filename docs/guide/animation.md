@@ -230,8 +230,11 @@ keep it up to date when what it describes changes.
   `STEP_FEEL`, `stepCam()` on his steps' clock, `strideStep()`: the head
   side to side over the foot he's on with a roll, a footfall's dip and
   nod (off with Settings > Camera shake off), a punch wider as a sprint
-  starts; tuned live on `?fp`, fptune.ts; run each frame by fpstep.ts, in
-  the fists' chunk with brawl.ts, so none of it is in the boot). The
+  starts; and the moments, Phase 2, fpfeel.ts `MOMENTS`, `momentsStep()`:
+  a landing's kick to the eye, a hard one's stumble lurching the view, the
+  sprint's lean in and back; tuned live on `?fp`, fptune.ts; run each frame
+  by fpstep.ts, in the fists' chunk with brawl.ts, so none of it is in the
+  boot). The
   collarbones from capture are held back (CMU's shoulder sits at the
   neck), and `locomotion.ts` stays (the gun's upper body, the fallbacks,
   the crowd's `march`, the lab's compare). The core clips file's limits are 560 KB (test) and 600 KB (budget),
