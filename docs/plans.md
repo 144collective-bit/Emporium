@@ -42,13 +42,14 @@ unticked then (needing work, or not tried yet).
 | [docks-plan](docks-plan.md) | Phases 1–3 built; 4 (life and sound) waits |
 | [controls-plan](controls-plan.md) | Built; sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
+| [pub-games-plan](pub-games-plan.md) | Phases 1–4 built in one go (2026-12-05), the owner's sign-off to come: the Brook & Lantern's pool table and dartboard played (8-ball, 9-ball, 501, round the clock) against the regulars, XP only |
 
 ## Paused, or later by the owner's choice
 
 | Plan | Why it's held |
 |---|---|
 | [walk-plan](walk-plan.md) | 0–3 built, 3 signed off (2026-12-01); 4–7 (the rest of `walk.ts` split) not started |
-| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch; the view cleared (the slim HUD on touch, no header in a round, no ink on the course, 2026-12-05) built on the branch; the upgrade's six phases planned (the owner's answers, 2026-12-05), Phase 1 (the looks) next on the owner's go |
+| [golf-game-plan](golf-game-plan.md) | Phases 1–4 done; the polish's six passes merged (the shot's preview, the HUD, touch's bar, the hole's preview, the course map, the challenges and the caddie, spin, replays, the gallery); the records board (Phase 5's last piece) built on the branch; the view cleared (the slim HUD on touch, no header in a round, no ink on the course, 2026-12-05) built on the branch; the view cleared merged and live (2026-12-05); the upgrade's six phases planned (the owner's answers, 2026-12-05), Phase 1 (the looks: sharp turf, tufts, the lakes' water, stakes, a gallery) built on the branch for the owner's sign-off |
 | [golf-plan](golf-plan.md) | Phases 1–4 built; 5 (life, night, sound) open; 6 is the golf game's plan |
 | [multiplayer-plan](multiplayer-plan.md) | Phase 1 built, testing on workers.dev; paused with Cloudflare |
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
@@ -96,8 +97,8 @@ unticked then (needing work, or not tried yet).
 | [polish-plan](polish-plan.md) | Phases 1–10 built; what was left went to the loop's Level 1 |
 | [river-plan](river-plan.md) | Steps 1–4 built |
 | [highroad-plan](highroad-plan.md) | Phases 1–6 built in one go (2026-12-04): the High Road at street level, its shopfronts, windows, upstairs, street furniture, pocket green and shutters; signed off and merged (#382) |
-| [pub-plan](pub-plan.md) | Phases 1–6 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night |
-| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built (2026-12-05), the owner's sign-off to come: the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar |
+| [pub-plan](pub-plan.md) | Phases 1–6 built in one go (2026-12-05): the Brook & Lantern at street level, its front, beer garden (in two parts round the terrace's end house) and side passage, side and roof, the glow inside, festoons at night; signed off and merged (#384) |
+| [pub-inside-plan](pub-inside-plan.md) | Phases 1–4 built in one go (2026-12-05): the Brook & Lantern walked in, its bar, booths, round tables, darts and pool (for looks), the fire with a settle and armchairs, the jukebox and the snug; the barman and regulars, sitting down, a round at the bar; signed off and merged (#388) |
 | [semis-plan](semis-plan.md) | Phases 1–5 built in one go (2026-12-04): the council semis round the compound in detail; signed off and merged (#379) |
 | [south-plan](south-plan.md) | Phases 1–6 built and signed off |
 | [strip-plan](strip-plan.md) | Phases 1–6 built |

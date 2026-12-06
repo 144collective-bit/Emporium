@@ -227,3 +227,24 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
   the corners (aim bottom left, View, Hole and Card by Swing bottom right, the club's chip over them, the meter slim
   between; upright the meter full width over them, the strip's least needed words dropped), the course between the
   pull-back's.
+  **The upgrade's Phase 1, the looks** (the owner's go, 2026-12-05: `docs/golf-game-plan.md` "The upgrade"):
+  - The sharp turf (**`golfnear.ts`**, the golf game's chunk's, tested in `tests/golfnear.test.ts`): while a round's on,
+    the hole being played painted again at `NEAR.px` pixels a tile (phones `NEAR.pxLow`; the longer side held to
+    `NEAR.maxSide` / `maxSideLow`) over its box (`holeBox()`, `nearSize()`), a live texture (`liveTex()`: nothing baked, the
+    textures' budget as it was), laid `NEAR.lift` over the course's turf (golf3d.ts `turfMesh()`'s `box`), on the FX
+    layer; painted again when the hole changes, let go when the round ends (`createGolfNear()`: `hole()`, `clear()`).
+    golf3d.ts `drawTurf()` takes a `box` and `fine`: fine, the bunkers' lip eases into the sand (`mixHex()` of the
+    palette's two), the sand raked along its length with a shade in from the lip (`rakeSand()`), the grass mottled
+    (`mottle()`; `FINE`).
+  - The long grass's tufts (golfnear.ts `tuftsAt()`, `TUFTS`): three ankle-high blades each, one instanced mesh round
+    the ball in the rough, the cut and the native grass, coloured as what's painted under them; laid again where each
+    shot's played from (walk.ts passes the phone tier, `GolfDeps.low`: fewer and nearer on phones).
+  - The lakes' own still water (golf3d.ts `lakeMat()`, `lakeGeometry()`, `LAKE_RINGS`): the sky's sheen looking across,
+    slow crossing ripples, the sun's glints by day, the shallows and a soft lapping edge at the shore (rings to the
+    shore carry `shore`); the city water's uniforms shared, so it holds still under reduced motion.
+  - The scenery (golflife.ts, tested in `tests/golflife.test.ts`; drawn by golflife3d.ts): the distance stakes
+    (`STAKES`, `stakesOf()`, `TILE_M`: red, white and blue at 100, 150 and 200 m from the green at each fairway's edges,
+    colour only, `STAKE_COLOURS`; a site a hole, near only) and a gallery round each green (`GALLERY`, `galleryOf()`,
+    `GALLERY_HOURS`: past the fringe, never in front, facing the pin, by day; into the crowd's spare slots, phones
+    `GALLERY.low` a green).
+

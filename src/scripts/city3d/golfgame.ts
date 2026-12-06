@@ -85,6 +85,7 @@ import { dropRound, finishChallenge, finishGolfHole, finishGolfRound, keepRound,
 import { dayKey, type SavedRound, type TycoonSave } from './tycoon';
 import { menuKit } from './menukit';
 import { courseSvg, holeSvg } from './golfmap';
+import { createGolfNear } from './golfnear';
 import { golfBoard, nearOf, type BoardRow } from './golfrecords';
 import { CHALLENGES, caddieTip, challengeHole, challengeResult, daySeed, greatShot, scoreShot, startBall, type ChallengeId } from './golfmodes';
 import type { Sfx } from './combat';
@@ -136,6 +137,8 @@ export interface GolfDeps {
   sfx?(kind: Sfx): void;
   /** prefers-reduced-motion: the camera cuts between shots */
   reduced?: boolean;
+  /** The phone tier: the course's close-up lighter (golfnear.ts) */
+  low?: boolean;
 }
 export interface GolfGame {
   readonly active: boolean;
@@ -218,6 +221,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
   /* ----- What's drawn: the ball, its trail, the aim's ring and line, the club in his hand ----- */
   const group = new THREE.Group();
   group.name = 'golf game';
+  // (the course close up: the hole's sharp turf, the long grass's tufts round the ball: golfnear.ts)
+  const near = createGolfNear(group, !!d.low);
   // (the ball a touch big to be seen, plain white and out of the ink's pre-pass: at its size an outline is all of it)
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   const TRAIL_N = 240;
@@ -546,6 +551,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     meterT = 0;
     ball.position.set(b.x, b.y + 0.05, b.z);
     ball.visible = true;
+    near.hole(round!.play.hole);
+    near.tufts(b.x, b.z);
     // (the last shot's trail gone: a ball played again from the same spot must not look like it's still out there)
     trail.geometry.setDrawRange(0, 0);
     // (the crowd's golfers off this hole while it's played; the green's slope shown for a putt)
@@ -1050,6 +1057,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     el.note.hidden = el.pop.hidden = el.lookBar.hidden = true;
     scene.remove(group);
     club.removeFromParent();
+    near.clear();
     hud.hidden = card.hidden = menu.hidden = true;
     root.classList.remove('is-golfing');
     held.clear();

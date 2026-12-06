@@ -26,6 +26,9 @@ import { CHURCHYARD_SOLIDS, GRAVES, YARD_EDGE, YARD_WALL, YARD_WALL_H, YEWS } fr
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
 import { registerCouncil } from './council3d';
+import { pubPlaces } from './pubgames';
+import { pubSpot } from './pubgames3d';
+import { PUB_PLACES, PUB_PLAY } from './pubroom';
 import { BENCHES, BOWL, BRIDGE, FOOTPATH, FUNBOX, GOALS, PAVILION, PAVILION_H, PITCH, PLAYGROUND, QUARTER, RAIL, REC_PATH, SKATE, SLIDE, SWINGS, VERANDA, PATH_W as REC_PATH_W, recBridgeY } from './rec';
 
 export const SELF = import.meta.url;
@@ -734,6 +737,10 @@ function drawRecBridge(b: Batch) {
 /** The houses in sites of about ten (in the order they were laid: along a street) */
 export const CHUNK = 10;
 export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  // (the Brook & Lantern's prompts, its bar's and its games', and the games' opener: pubgames.ts, pubgames3d.ts; in this
+  // chunk, so the pub's games add next to nothing to the boot: docs/pub-games-plan.md)
+  if (!PUB_PLACES.length) PUB_PLACES.push(...pubPlaces());
+  PUB_PLAY.spot = scene && ((g) => pubSpot(g, scene, low));
   // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
   if (scene) addSolids(YARD_SOLIDS);
   // (St Aldwyn's churchyard: its wall, lychgate posts and graves, on the ground and lifted with it)
