@@ -320,11 +320,39 @@ lettered steps, each merged.
    banking does), and turning into a bank the slide follows the nose quicker (`BANK_HOLD`; flat, or turning against
    it, nothing changes). The road's height stays as it was: the tilt is the body's and the grip's. Tested in
    tests/banking.test.ts.
+   **6c3 done** (2026-12-05, the owner: "A", a drive at each): the smoke run drives each interchange behind the switch
+   (scripts/walk-smoke.mjs `exits-north`, `-east`, `-south`, `-west`): your car brought to the drive's start (walk.ts
+   `drive`, a hook for the headless checks: drive.ts `bring()` takes a height, and moves the car you're in),
+   up an on-ramp from its frontage road (climbing, its lane held), then down an off-ramp from beside the deck to the
+   ground; at the north, round the ring's banked corner on the deck, the car leaning with it (its `vehicle.lean`, 0.06).
+   The ramps run straight along the ring's sides, so no drive steers. 6c done: next 6b, taxis and walking.
+   **6b done** (2026-12-06, the owner: "A", one step; tests/exits6b.test.ts). Taxis already drove the switch's graph
+   (routes.ts `pathBetween()` reads it); now tested: from any place to any other on the new plan's roads (never an old
+   ramp) to the kerb nearest it, and a long ride up a new on-ramp to the deck, waiting at its meter. Walking off the
+   new ramps' low ends was 6c1's (`walkOff()` reads the live ground). The crowd crossed at 20 new places behind the
+   switch, at the east and west frontage roads' lit junctions, where no sidewalk is drawn yet: pedestrians.ts
+   `crossingLinks()` now takes only a junction all of whose streets it's given (the city's), so it crosses where it
+   does today until Phase 7 draws the frontage roads' sidewalks. Phase 6 done: next 7, the switch on for everyone.
 7. **The switch, signs and the high-tech kit.** The new interchanges on for everyone; the old ramps, 6A, their piers,
    lamps and signs retired; the exits renumbered on the signs and the world map (`EXIT_SIGNS`, `GANTRIES`,
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose
    (`UPDATE_SNAPSHOT=1 npm test -- snapshot`); `docs/guide/highway.md` rewritten. 7a the switch and the retirements,
    7b the signs and the kit.
+   **The split, signed off (2026-12-06, the owner: "A")**, each step merged on its own, every check each time:
+   - **7a1, the switch flipped.** The new interchanges on by default (`EXITS_NEW.on` true unless `?exits=old`, kept a
+     while to compare); with it on, the old ramps, exit 6A's slips, their piers, lamps and signs are neither drawn nor
+     solid. The city's street plan and its baked routes stay in the code for now, so the snapshot doesn't change yet.
+     Every visitor fetches the new routes' file (about 60 KB gzipped) as the switch does today. Smoke run in full.
+   - **7a2, the old retired.** The new plan becomes the city's own (exitsplan.ts folded into the street plan, its routes
+     baked into the city's file, the separate file and `?exits=old` gone); the old ramps' data and code removed
+     (`RAMPS`, `DECK_GAPS`, `rampAt()`, 6A), which should free start-up space; the snapshot rewritten on purpose for
+     the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
+   - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
+     pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
+     the owner's call).
+   - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
+     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
+   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.

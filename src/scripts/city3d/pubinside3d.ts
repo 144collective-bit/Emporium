@@ -16,7 +16,8 @@
  * the scribbles, the pictures' scenes).
  */
 import * as THREE from 'three';
-import { Batch, neon } from './kit';
+import { Batch, lit, neon } from './kit';
+import { boardFace } from './tablegame3d';
 import { site } from './tilework';
 import { PUB_DOORS, shopFoot } from './highroad';
 import { PUB, PUB_FRONT, SIDE_WINDOWS, BACK_WINDOWS } from './pubdress';
@@ -44,6 +45,11 @@ const JUKE_PINK = neon('#ff4fd8', 0.55, 0.9);
 /** The side and back windows from in: the day's pale sky, dark at night */
 const WINDOW_IN = neon('#cfe3ef', 0.95, 0.22);
 const MIRROR = neon('#b7c9d1', 0.7, 0.62);
+/** The dartboard's face (tablegame3d.ts), lit as the room is; made once */
+let face: THREE.Material | null = null;
+const FACE = () => (face ??= lit(new THREE.MeshBasicMaterial({ map: boardFace() }), DAY, NIGHT));
+/** The cue rack's middle along the Bell Street wall (between the side door's picture and the wall lamp) */
+const CUE_RACK = -5.25;
 
 const C = {
   boards: '#5b3a24',
@@ -123,7 +129,6 @@ function drawRoom(b: Batch, low: boolean) {
   };
   /** A round thing: r0 at its top, r1 at its foot, y0 to y1 */
   const drum = (x: number, z: number, r0: number, r1: number, y0: number, y1: number, m: THREE.Material, n = 8) => add(new THREE.CylinderGeometry(r0, r1, y1 - y0, n).translate(x, (y0 + y1) / 2, z), m);
-  const ball = (x: number, y: number, z: number, r: number, m: THREE.Material) => add(new THREE.IcosahedronGeometry(r, 0).translate(x, y, z), m);
   /** A thin rod from p to q */
   const rod = (p: THREE.Vector3, q: THREE.Vector3, r: number, m: THREE.Material) => {
     const dir = q.clone().sub(p);
@@ -324,11 +329,12 @@ function drawRoom(b: Batch, low: boolean) {
     cube(px - 0.36, px + 0.36, 0.98, 1.04, pz - 0.08, pz + 0.08, C.shade, true);
     for (const dx of [-0.22, 0, 0.22]) sheet(0.12, 0.06, Math.PI / 2, 0, px + dx, 0.975, pz, BULB);
     for (const dx of [-0.3, 0.3]) rod(new THREE.Vector3(px + dx, 1.04, pz), new THREE.Vector3(px + dx, ceil - 0.11, pz), 0.004, paint(C.black));
-    // (a cue across it, the balls)
-    rod(new THREE.Vector3(px - 0.42, POOL.h + 0.012, pz + 0.12), new THREE.Vector3(px + 0.3, POOL.h + 0.012, pz - 0.18), 0.007, paint(C.cream));
-    if (low) return;
-    const cols = ['#f2d23c', '#c23a3a', '#1a1a1a', '#3a7bd5', '#e86f2a', '#efe9da', '#6cbf3a'];
-    cols.forEach((col, i) => ball(px - 0.2 + (i % 3) * 0.05 + (i > 2 ? 0.2 : 0), POOL.h + 0.018, pz - 0.08 + Math.floor(i / 3) * 0.06, 0.018, paint(col)));
+    // (the table rests empty between games: a game's balls and cue are pubgames3d.ts's. The cues in their rack on the
+    // Bell Street wall: a rail at the top with their tips in it, a block at the foot)
+    const rv = CUE_RACK;
+    cube(x1 - E - 0.05, x1 - E, 0.8, 0.86, rv - 0.16, rv + 0.16, C.wood);
+    cube(x1 - E - 0.06, x1 - E, 0.02, 0.07, rv - 0.16, rv + 0.16, C.wood);
+    for (const dv of [-0.1, 0, 0.1]) rod(new THREE.Vector3(x1 - E - 0.045, 0.07, rv + dv), new THREE.Vector3(x1 - E - 0.03, 0.9, rv + dv), 0.007, paint(C.cream));
   });
 
   /* ----- The darts ----- */
@@ -337,13 +343,10 @@ function drawRoom(b: Batch, low: boolean) {
   // (the cabinet open either side of the board, the board in its rings, the oche's brass strip, the chalkboard)
   cube(wx - 0.04, wx, DARTS.y - 0.2, DARTS.y + 0.2, dv - 0.2, dv + 0.2, C.wood);
   for (const k of [-1, 1]) cube(wx - 0.2, wx - 0.17, DARTS.y - 0.2, DARTS.y + 0.2, dv + k * 0.2 - (k < 0 ? 0.03 : 0), dv + k * 0.2 + (k > 0 ? 0.03 : 0), C.wood);
-  const disc = (r: number, d: number, col: string) => add(new THREE.CylinderGeometry(r, r, 0.006, 24).rotateZ(Math.PI / 2).translate(wx - 0.045 - d, DARTS.y, dv), paint(col));
-  disc(DARTS.r, 0, C.black);
-  disc(DARTS.r * 0.86, 0.004, C.red);
-  disc(DARTS.r * 0.8, 0.008, C.board);
-  disc(DARTS.r * 0.5, 0.012, C.green);
-  disc(DARTS.r * 0.45, 0.016, C.board);
-  disc(DARTS.r * 0.12, 0.02, C.red);
+  // (the board: a black drum off the cabinet's back, its face the Emporium's rings and segments, no numbers: the
+  // games are played on it, pubgames.ts `PUB_BOARD`)
+  add(new THREE.CylinderGeometry(DARTS.r, DARTS.r, 0.006, 24).rotateZ(Math.PI / 2).translate(wx - 0.045, DARTS.y, dv), paint(C.black));
+  b.add(new THREE.CircleGeometry(DARTS.r, low ? 20 : 40).rotateY(-Math.PI / 2).translate(wx - 0.048, DARTS.y, dv).applyMatrix4(M), FACE());
   sheet(0.05, 0.6, -Math.PI / 2, 0, DARTS.oche, 0.016, dv, paint(C.brass));
   cube(wx - 0.02, wx, DARTS.y - 0.22, DARTS.y + 0.16, DARTS.chalk - 0.17, DARTS.chalk + 0.17, C.wood);
   sheet(0.3, 0.34, 0, -Math.PI / 2, wx - 0.024, DARTS.y - 0.03, DARTS.chalk, paint(C.chalk));
@@ -352,8 +355,6 @@ function drawRoom(b: Batch, low: boolean) {
       // (the scores: chalk scribbles in two columns, no numbers)
       for (let i = 0; i < 6; i++)
         for (const c of [-0.07, 0.07]) sheet(0.08 - (i % 3) * 0.015, 0.008, 0, -Math.PI / 2, wx - 0.03, DARTS.y + 0.1 - i * 0.045, DARTS.chalk + c, paint(C.chalkMark));
-      // (three darts in the board)
-      for (const [dy, dz] of [[0.02, -0.03], [-0.04, 0.02], [0.05, 0.04]]) rod(new THREE.Vector3(wx - 0.06, DARTS.y + dy, dv + dz), new THREE.Vector3(wx - 0.14, DARTS.y + dy + 0.01, dv + dz), 0.005, paint(C.red));
     });
 
   /* ----- The fire ----- */

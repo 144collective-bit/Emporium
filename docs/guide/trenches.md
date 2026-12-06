@@ -76,6 +76,13 @@ keep it up to date when what it describes changes.
     buildings and their alleys' bollards. `TRENCH_WALKS` are the blocks
     people walk round (`life.ts`, with walkers of their own so downtown
     keeps its crowd).
+  - **Its sites are a district of their own** (2026-12-05, `docs/boot-room-plan.md`): `projects3d.ts`,
+    `commons3d.ts`, `grit3d.ts` and `streetwall3d.ts` only register sites, from `trenchsites3d.ts` (`trenches` in
+    districts.ts `LAZY_DISTRICTS`, over `TRENCH_RECT` and 4 m round it), a chunk loaded as The Trenches comes into
+    reach, on the main thread and in the site worker. What they placed besides (the towers' door lamps, the trees
+    behind Bottom Street and the strip and in the yards, the bays' and aprons' parked cars, the rec block's lamps, the
+    lawns', boombox corners' and strip's people) is `trenchplaced.ts` (`placeTrenches()`), at the boot where the
+    builders were and in their order. Tested in `tests/trenchsites.test.ts`.
   - `projects3d.ts` draws them as sites (`buildProjects()`), each tower a
     site per piece (its shell, each wall's details, its scaffolding: none
     takes long to build): the shell (`towerShell()`'s walls from the wall
@@ -115,9 +122,9 @@ keep it up to date when what it describes changes.
     cage's; the garden's came out in the trim), ramps, grills, washing poles,
     the rec block's buildings and the pavilion's posts, the parked cars);
     and `commonsPeople()` (kids at play, neighbours at the grills, chess
-    and the pavilion). Drawn by `commons3d.ts` as sites (`buildCommons()`,
-    before the trees, lamps and crowd: the parked cars a lot to a block,
-    the rec block's lamps, the people, kids smaller through `Idle.scale`;
+    and the pavilion). Drawn by `commons3d.ts` as sites (`buildCommons()`;
+    the parked cars a lot to a block, the rec block's lamps and the people,
+    kids smaller through `Idle.scale`, are `trenchplaced.ts`'s, at the boot;
     the courts on old asphalt with faded lines and a tagged backboard, the
     rubber faded, the cage's turf worn bald, the chain-link's mesh in the
     FX layer, `chainMesh()` / `buildFx()` in `grime.ts`); the signs

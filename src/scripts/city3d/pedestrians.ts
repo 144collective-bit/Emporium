@@ -71,12 +71,14 @@ function samplesOf(s: Street) {
  * The crossings between walked blocks (`blocks`: their outlines, in the order the walkers know them):
  * a corner of one and a corner of another, LINK_MAX or less apart, whose middle lies on exactly one
  * street (never across a junction's middle), the way over roughly square to it, at a lit junction
- * within reach that the street runs through. Both ways of each are listed (a to b and b to a).
+ * within reach that the street runs through, all of whose streets are in `streets`. Both ways of each are listed (a to
+ * b and b to a).
  */
 export function crossingLinks(blocks: Pt[][], streets: Street[], junctions: Junction[] = JUNCTIONS): Link[] {
   const out: Link[] = [];
   const roads = streets.filter((s) => s.lanes > 0 && !raised(s));
-  const lit = junctions.filter((j) => j.lit);
+  // (only a junction of the streets it's given: behind `?exits=new`, not the frontage roads', whose sidewalks are Phase 7's)
+  const lit = junctions.filter((j) => j.lit && j.streets.every((s) => streets.includes(s)));
   // (each road's box, padded past how near counts: a middle outside it is further, so the road isn't measured)
   const boxes = roads.map((s) => {
     const e = s.half + 1.2 + 0.01;

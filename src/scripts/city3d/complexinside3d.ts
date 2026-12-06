@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { Batch, PAL, canvasTex, lit, neon, toon } from './kit';
 import { complexGlass } from './podiums';
 import { ATRIUM_R, CORE_BRIDGE, CX_FLIGHTS, CX_FLOORS, holeCorners, holed, podY, toWorld, type CxFlight } from './complexinside';
-import { liftDoors } from './complexlifts';
+import { LIFT_HOUSE, liftDoors } from './complexlifts';
 import { CX_DOORWAYS, PODIUM, TOWERS, doorwayRect } from './complex';
 import { SLAB as S } from './world';
 import { BENCH, BENCHES, CAB, CLAW, DANCE, DRESS_CABINETS, FLOOR_STRIPS, HISCORE_WALL, HOCKEY, LOUNGE, LOUNGES, PLAY_CABINETS, SNACK_BAR, type CabinetSpot } from './arcadehall';
@@ -131,7 +131,7 @@ export function complexInside(g: THREE.Group, low: boolean): (cam: THREE.Camera)
     const t = TOWERS.find((q) => q.id === f.tower)!;
     const col = ZONE_LIGHT[((f.zone ?? 0) + (f.tower === 'main' ? 0 : f.tower === 'west' ? 2 : 4)) % ZONE_LIGHT.length];
     // (the lift's house up on the roof, round the core)
-    if (roof) b.add(new THREE.CylinderGeometry(f.core.r, f.core.r, 1.5, low ? 10 : 18).translate(f.core.cx, f.y + 0.75, f.core.cz), steel);
+    if (roof) b.add(new THREE.CylinderGeometry(f.core.r, f.core.r, LIFT_HOUSE, low ? 10 : 18).translate(f.core.cx, f.y + LIFT_HOUSE / 2, f.core.cz), steel);
     for (const d of liftDoors(f)) {
       // (on the core's face: a door between dark posts, its head lit)
       const [ux, uz] = [d.x - f.core.cx, d.z - f.core.cz];

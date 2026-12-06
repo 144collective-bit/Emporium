@@ -449,6 +449,55 @@ await scene('car', '-241.3,379.3', async (t) => {
   await t.step('out of the car');
 });
 
+// The motorway's new interchanges behind `?exits=new` (docs/exits-plan.md 6c3): at each, your car up an on-ramp from
+// its frontage road onto the climb, then down an off-ramp from beside the deck to the ground, holding its lane (the
+// ramps run straight along the ring's sides: no steering); at the north, also round the ring's banked corner, the car
+// leaning with it (banking.ts). Started where each drive starts (walk.ts's `drive`, the debug hook: drive.ts `bring()`
+// takes a height and moves the car you're in; its `height` and `vehicle.lean` read); the numbers are the new plan's (exitsplan.ts), the deck at 3.8.
+const EXIT_DRIVES = {
+  north: { on: { x: 77.5, z: -161.3, yaw: 0, y: 0.24 }, off: { x: -87.5, z: -161.3, yaw: 0, y: 3.56 }, corner: { x: 240.38, z: -155.06, yaw: -0.57, y: 3.8 } },
+  east: { on: { x: 266.3, z: 150, yaw: -1.57, y: 0.24 }, off: { x: 266.3, z: -87.5, yaw: -1.57, y: 3.56 } },
+  south: { on: { x: -17.5, z: 311.3, yaw: -3.14, y: 0.24 }, off: { x: 147.5, z: 311.3, yaw: -3.14, y: 3.56 } },
+  west: { on: { x: -206.3, z: -17.5, yaw: 1.57, y: 0.24 }, off: { x: -206.3, z: 220, yaw: 1.57, y: 3.56 } },
+};
+for (const [side, drive] of Object.entries(EXIT_DRIVES))
+  await scene(
+    `exits-${side}`,
+    `${drive.on.x},${drive.on.z}`,
+    async (t) => {
+      const height = () => t.page.evaluate(() => globalThis.__city.walk.drive.height);
+      /** Off the ramp's line (it runs along x or z): how far across it from where it started */
+      const across = async (from) => {
+        const at = await t.where();
+        return Math.abs(Math.cos(from.yaw)) > 0.5 ? Math.abs(at[1] - from.z) : Math.abs(at[0] - from.x);
+      };
+      const start = async (at, what) => {
+        // (your car brought there, at its height; walking, you're standing on it: in you get; driving, it's moved on)
+        if (!(await t.page.evaluate((a) => globalThis.__city.walk.drive.bring(a.x, a.z, a.yaw, a.y), at))) throw new Error(`no car at ${what}`);
+        if (!(await t.page.evaluate(() => globalThis.__city.walk.driving))) await t.page.keyboard.press('f');
+        await t.until(`in the car at ${what}`, () => !!document.querySelector('.city.is-driving'));
+        await t.step(`in the car at ${what} (${(await height()).toFixed(2)} up)`);
+      };
+      await start(drive.on, 'the on-ramp\'s foot');
+      await t.hold('w', 'up the on-ramp, climbing', (y) => globalThis.__city.walk.drive.height >= y, drive.on.y + 1.2, 240000);
+      if ((await across(drive.on)) > 1.2) throw new Error(`off its lane: ${(await across(drive.on)).toFixed(2)} across`);
+      await start(drive.off, 'the off-ramp, beside the deck');
+      await t.hold('w', 'down the off-ramp to the ground', () => globalThis.__city.walk.drive.height < 0.6, null, 240000);
+      if ((await across(drive.off)) > 1.2) throw new Error(`off its lane: ${(await across(drive.off)).toFixed(2)} across`);
+      if (drive.corner) {
+        await start(drive.corner, "the ring's corner, up on the deck");
+        await t.go('w', 4, 'round the corner');
+        const lean = await t.page.evaluate(() => globalThis.__city.walk.drive.vehicle.lean);
+        const up = await height();
+        if (Math.abs(lean) < 0.03 || Math.abs(up - 3.8) > 0.2) throw new Error(`not banked on the deck: leaning ${lean.toFixed(3)}, ${up.toFixed(2)} up`);
+        await t.step(`leaning with the corner's banking (${lean.toFixed(3)}), on the deck`);
+      }
+    },
+    undefined,
+    undefined,
+    '&exits=new'
+  );
+
 // On foot, out on the garage's forecourt (open ground all round): walk, sprint, jump, crouch, and the hub
 await scene('foot', '86,138.5', async (t) => {
   await t.go('w', 1.5, 'walked');
@@ -716,9 +765,10 @@ await scene('emporium', '30,40.6,0', async (t) => {
   await t.click('[data-lift-to="13"]');
   await t.until('up on the thirteenth floor', () => Number(document.querySelector('.city-stats')?.textContent.match(/ · up ([\d.]+)/)?.[1] ?? 0) > 20, null, 120000);
   await t.step(`up on the thirteenth floor (${(await t.page.evaluate(upNow)).toFixed(1)})`);
-  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them)
-  await t.go('w', 0.6, 'walked out across the floor');
-  await t.toward('s', 'Lift', 'back to the lift');
+  // (since Phase 11 its floor's mini golf holes ring the core: a short walk out on the walkway between them; he's let
+  // out stepped out from the lift, a hole's edge ahead, so along the walkway to his right)
+  await t.go('d', 0.6, 'walked out across the floor');
+  await t.toward('a', 'Lift', 'back to the lift');
   await t.prompt('Lift');
   await t.until('the lift card again', () => !!document.querySelector('[data-metro]:not([hidden]) [data-lift-to]'));
   await t.page.evaluate(() => [...document.querySelectorAll('[data-metro] [data-lift-to]')].at(-1).click());
@@ -839,6 +889,44 @@ await scene('pooldarts', '5.95,32.8,-1.5708', async (t) => {
   await t.page.keyboard.press('Escape');
   await t.until('back at the oche', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
   await t.step('back in the darts lounge');
+});
+// The Brook & Lantern's table and oche (docs/pub-games-plan.md): 8-ball's break against Benny at the table's west end,
+// then a dart at 501 against Dot, the oche's regular stood back while it's on; each closed back to the room
+await scene('pub', '-142.92,402.82,1.2218', async (t) => {
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: -142.916, z: 402.816, y: 0.15, yaw: 1.2218 }));
+  }
+  await t.prompt('Pool · 8-ball');
+  await t.until('the pub table', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step(`the table opened (${await t.page.evaluate(() => document.querySelector('[data-arcade-line]')?.textContent)})`);
+  await t.click('[data-arcade-start]');
+  await t.page.keyboard.down('ArrowLeft');
+  await t.page.waitForTimeout(300);
+  await t.page.keyboard.up('ArrowLeft');
+  const before = await t.page.evaluate(extra);
+  await t.page.keyboard.down('Space');
+  await t.page.waitForTimeout(900);
+  await t.page.keyboard.up('Space');
+  await t.until('the break played', (b) => (document.querySelector('[data-arcade-extra]')?.textContent ?? '') !== b, before, 120000);
+  await t.step(`the break played (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back by the pub table', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  for (const k of [0, 1]) {
+    if (k) await t.page.waitForTimeout(3000);
+    await t.page.evaluate(() => globalThis.__city?.walk.enter({ x: -144.919, z: 400.863, y: 0.15, yaw: 1.2218 }));
+  }
+  await t.prompt('Darts · 501');
+  await t.until('the pub oche', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
+  await t.step(`the oche opened (${await t.page.evaluate(() => document.querySelector('[data-arcade-line]')?.textContent)})`);
+  await t.click('[data-arcade-start]');
+  const first = await t.page.evaluate(extra);
+  await t.page.keyboard.press('Space');
+  await t.until('a dart thrown at the pub', (b) => (document.querySelector('[data-arcade-extra]')?.textContent ?? '') !== b, first, 60000);
+  await t.step(`a dart thrown (${await t.page.evaluate(extra)})`);
+  await t.page.keyboard.press('Escape');
+  await t.until('back at the pub oche', () => !document.querySelector('.arcade:not([hidden])'), null, 30000);
+  await t.step('back in the pub');
 });
 // The lanes, skill alley and the retro museum (Phase 10): a ball bowled on the main tower's T9 lanes (aim, hold the
 // button, let go) and the frame's count; Moon Hop played at its museum cabinet on the west tower's T9; a shot at Hoop
