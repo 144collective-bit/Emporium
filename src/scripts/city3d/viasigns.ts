@@ -19,10 +19,9 @@ import { SUNRIDGE_RECT } from './sunridge';
 import { TRENCH_RECT } from './trenches';
 import { NORTH_RECT } from './uptownnorth';
 
-import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RAMPS, RAMP_HALF, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
+import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RAMPS, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
 import { DECK_LAMPS, PIERS } from './viapiers';
-import { RAMP_PARAPET, deckGap, deckOpen, rampAt, viaductSurface } from './viaground';
-import { EXITS_NEW } from './exitswitch';
+import { RAMP_PARAPET, deckOpen, viaductSurface } from './viaground';
 
 import { besideIn } from './viadress';
 
@@ -118,11 +117,9 @@ export const SOUND_WALLS: { q: 1 | -1; s0: number; s1: number }[] = (() => {
     const STEP = 2;
     for (let s = 0; s <= RING_LEN; s += STEP) {
       const home = [10, 20, 32].some((d) => HOMES.some((r) => inRect(r, ...ringPoint(s, q * (DECK_HALF + d)))));
-      // (broken where a ramp meets the deck or runs beside it: the new interchanges' with them on, Phase 7a1)
-      const beside = ringPoint(s, q * BESIDE);
-      const along = EXITS_NEW.on ? viaductSurface(...beside, -0.5) !== null : !!rampAt(...beside) && rampAt(...beside)!.d < RAMP_HALF + 0.5;
-      const gap = EXITS_NEW.on ? deckOpen : deckGap;
-      const ok = home && !nearMetro(s, 8) && ![-6, 0, 6].some((d) => gap(q, wrapS(s + d))) && !along;
+      // (broken where a ramp meets the deck or runs beside it)
+      const along = viaductSurface(...ringPoint(s, q * BESIDE), -0.5) !== null;
+      const ok = home && !nearMetro(s, 8) && ![-6, 0, 6].some((d) => deckOpen(q, wrapS(s + d))) && !along;
       if (ok && from === null) from = s;
       if ((!ok || s + STEP > RING_LEN) && from !== null) {
         if (s - from >= SOUND_WALL.min) out.push({ q, s0: from, s1: s });

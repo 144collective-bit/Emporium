@@ -11,11 +11,11 @@
  *   there, below they'd be walls in the open) and along the ramps' sides (`ramp`: always; nothing drives under a ramp).
  * - `walkOff()`: a walker's step onto a ramp where it's climbed off the ground but not yet high enough to walk under.
  */
-import { EXITS_NEW } from './exitswitch';
+import { BESIDE_O, EX2 } from './exits2';
 import { BoxGrid } from './boxgrid';
 import type { Box } from './solids';
 import { HIGHWAY_HALF, fromHighway } from './highway';
-import { PLAN, distToStreet } from './streetplan';
+import { PLAN, distToStreet, type StreetPlan } from './streetplan';
 import { BESIDE, DECK_HALF, DECK_Y, EXITS, PARAPET, RAMPS, RAMP_HALF, RING_LEN, ringPoint, ringS, type Pt, type Ramp } from './viaduct';
 
 /** How far under a surface you can be and still drive up onto it (a kerb's worth, and the step of a climb) */
@@ -209,11 +209,11 @@ function groundOf(grid: Map<number, Seg<unknown>[]>, gaps: Gap[], rampBoxes: Box
   const deck = deckBoxes(gaps);
   return { grid, gaps, walls: new BoxGrid([...deck, ...rampBoxes]), deck: new Set(deck) };
 }
-/** Today's: the old ramps */
-let G: Ground = groundOf(GRID, DECK_GAPS, RAMP_BOXES);
+/** The ramps the city drives and walks on: the new interchanges' since docs/exits-plan.md Phase 7a2 (below) */
+let G!: Ground;
 /**
- * The new interchanges' ramps as the ground in place of the old ones (behind `?exits=new`: exitsroutes.ts, docs/exits-plan.md
- * 6c1): each one's road by its height, its sides walled where it's off the ground (not at grade, where it runs into its
+ * The new interchanges' ramps as the ground in place of the old ones (docs/exits-plan.md 6c1; the city's own since
+ * 7a2): each one's road by its height, its sides walled where it's off the ground (not at grade, where it runs into its
  * frontage road, nor on its side by the deck), the deck's parapet open where it's alongside the deck (`beside` out)
  */
 export function useGround(ramps: GroundRamp[], beside: number, deckHalf: number) {
@@ -236,6 +236,17 @@ export function useGround(ramps: GroundRamp[], beside: number, deckHalf: number)
   G = groundOf(segGrid(ramps, (r) => r.half), gapsOf(ramps, beside, 0.5), boxes);
 }
 
+/** A plan's ramps as ground: each ramp street's line, heights and half width, and its side of the ring by its middle */
+export function groundRamps(plan: StreetPlan): GroundRamp[] {
+  return plan.streets
+    .filter((st) => st.kind === 'ramp' && st.ys)
+    .map((st) => {
+      const mid = st.pts[Math.floor(st.pts.length / 2)];
+      return { pts: st.pts, ys: st.ys!, half: st.half, q: ringS(mid[0], mid[1]).o < 0 ? -1 : 1 };
+    });
+}
+useGround(groundRamps(PLAN), BESIDE_O, EX2.deckHalf);
+
 /** How far apart a ramp's piers are, and how high it must be for piers (lower, it stands on a filled bank between walls) */
 export const RAMP_PIER = { gap: 10, from: 1.6, half: 0.3 };
 /** A ramp's piers: under its centre line where it's high, clear of the deck (x, z, the road's height there) */
@@ -252,8 +263,6 @@ export const RAMP_PIERS: [number, number, number][] = RAMPS.flatMap((r) => {
   }
   return out;
 });
-/** What's solid of the ramps: their piers (to under the road); none with the new interchanges on (exitswitch.ts) */
-export const RAMP_PIER_SOLIDS: Box[] = EXITS_NEW.on ? [] : RAMP_PIERS.map(([x, z, y]): Box => [x - RAMP_PIER.half, z - RAMP_PIER.half, x + RAMP_PIER.half, z + RAMP_PIER.half, y - 0.5]);
 /** The old ramps' walls, counted */
 export const VIA_WALLS = { deck: G.deck.size, ramp: RAMP_BOXES.length };
 /**

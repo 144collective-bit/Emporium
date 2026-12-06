@@ -162,42 +162,9 @@ test('the piers stand clear of every street that passes under, the metro, the bo
   }
 });
 
-// Phase 1b (the owner's call: open land only moves): what each exit takes is clear. Every ramp keeps off every
-// district's land and block, every street but its own arterial, the water and everything solid (the metro's pillars
-// among it since Phase 2: placed clear of the ramps)
-import { landMap, C, AREAS } from '../src/scripts/city3d/seams';
-import { SOLID_GRID } from '../src/scripts/city3d/solids';
-import { RAMP_PIER_SOLIDS } from '../src/scripts/city3d/viaground';
 
-test('every ramp keeps clear of the districts, the streets, the water and everything solid', () => {
-  const m = landMap();
-  const cell = (x: number, z: number) => m.get(Math.floor((x - m.x0) / 2), Math.floor((z - m.z0) / 2));
-  // (the ramps are streets of their own since Phase 3, their piers solid)
-  const under = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp');
-  const piers = new Set(RAMP_PIER_SOLIDS.map((b) => b.join()));
-  const hits: string[] = [];
-  for (const r of RAMPS) {
-    const e = EXITS.find((x) => x.n === r.exit)!;
-    for (let i = 0; i < r.pts.length; i++) {
-      const p = r.pts[i];
-      const q = r.pts[Math.min(i + 1, r.pts.length - 1)];
-      const pp = r.pts[Math.max(i - 1, 0)];
-      const l = Math.hypot(q[0] - pp[0], q[1] - pp[1]) || 1;
-      const n = [-(q[1] - pp[1]) / l, (q[0] - pp[0]) / l];
-      for (const w of [-RAMP_HALF, 0, RAMP_HALF]) {
-        const [x, z] = [p[0] + n[0] * w, p[1] + n[1] * w];
-        const c = cell(x, z);
-        if (c >= 0) hits.push(`${r.id} on ${AREAS[c].id}`);
-        else if (c === C.water) hits.push(`${r.id} in the water`);
-        else if (r.ys[i] < DECK_Y) for (const s of under) if (s.id !== e.street && distToStreet(s, [x, z]) <= s.half) hits.push(`${r.id} on ${s.id}`);
-        for (const b of SOLID_GRID.near(x, z, 0.1))
-          if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && b[4] > r.ys[i] - 0.5 && !piers.has(b.join())) hits.push(`${r.id} into a solid at ${b.slice(0, 4).map((v) => v.toFixed(1))}`);
-      }
-    }
-  }
-  const seen = [...new Set(hits)];
-  assert.deepEqual(seen, [], seen.slice(0, 20).join('\n'));
-});
+// (the old ramps kept clear of the districts, streets, water and solids: retired with them, docs/exits-plan.md 7a2;
+// the new interchanges' own clearances are tests/exits2.test.ts's)
 
 // Phase 2: the viaduct drawn and the ring raised. Its traffic up on the deck, nothing at street level meeting it, the
 // metro rising over it and its ramps, the piers solid and the deck the camera's, its lamps on the median
