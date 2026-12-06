@@ -7,7 +7,10 @@
  *
  * It moves like it has weight: it lags behind the mouse (sway), bobs with
  * each step, tips down to sprint, kicks back on every shot, drops away when
- * holstered, and the left hand swaps the magazine on a reload.
+ * holstered, and the left hand swaps the magazine on a reload. Its bob keeps
+ * time with his real footsteps, and it rides the moments on foot as the empty
+ * hands do, smaller, calmed down the sight (docs/fp-arms-plan.md Phase 3:
+ * fpfeel.ts `GUN_FEEL`, the clock and the moments from fpstep.ts, `feel`).
  *
  * Drawing it: the city camera's near plane is 0.5 m, too far for hands. Scaling
  * everything about the eye doesn't change the picture, so the hands are built
@@ -22,6 +25,7 @@ import type { WeaponId } from './combat-sim';
 import { PLAYER, type Outfit } from './character';
 import { bakedHand } from './body';
 import { gloveColour, shadeRGB } from './wardrobe';
+import { GUN_FEEL, MOMENTS, type MomentsOut } from './fpfeel';
 
 const K = 8;
 /** The gun and hands are drawn a little smaller than life, so they don't swamp the screen */
@@ -195,6 +199,11 @@ export interface ViewState {
   shells?: number;
   /** Seconds the gun takes from the hip to down the sight (gunfeel.ts ADS) */
   adsTime?: number;
+  /**
+   * First person's feel on foot (fpstep.ts, Phase 3): his steps' clock (`phase`, steps: 0 his left foot down, 1 his
+   * right; it takes over the step cycle above), a footfall this frame (`step`) and the moments; null till it's made
+   */
+  feel?: { phase: number; step: number; moments?: MomentsOut } | null;
 }
 
 export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: WeaponId = 'rifle') {
@@ -262,6 +271,9 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
   let ads = 0;
   let swayX = 0;
   let swayY = 0;
+  /** The footfall's and the landing's dip (metres) and its speed (fpfeel.ts GUN_FEEL) */
+  let gDip = 0;
+  let gDipV = 0;
   let kickZ = 0;
   let kickX = 0;
   let kickRoll = 0;
@@ -371,10 +383,29 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       kickX *= kd;
       kickRoll *= kd;
 
-      // Step bob and breathing; much smaller down the sight
+      // Step bob and breathing; much smaller down the sight (on his steps' clock once it's made: a footfall at the bob's lowest)
+      const phase = s.feel ? s.feel.phase * Math.PI : s.phase;
       const bobK = (1 - ads * 0.8) * s.move * (1 - s.air);
-      const bx = Math.sin(s.phase) * 0.011 * bobK * (1 + sprint);
-      const by = -Math.abs(Math.cos(s.phase)) * 0.012 * bobK * (1 + sprint * 0.8);
+      const bx = Math.sin(phase) * 0.011 * bobK * (1 + sprint);
+      const by = -Math.abs(Math.cos(phase)) * 0.012 * bobK * (1 + sprint * 0.8);
+      // The moments on foot (fpfeel.ts GUN_FEEL): a footfall's and a landing's dip on a spring, up into a jump, a
+      // stumble's drop and roll, swinging on as he pulls up, thrown into a sprint; all calmed down the sight
+      const G = GUN_FEEL;
+      const calm = 1 - ads * G.aimed;
+      const mo = s.feel?.moments;
+      if (s.feel?.step) gDipV -= G.bounce * s.move * (1 + sprint * 0.5) * calm;
+      if (mo?.kick) gDipV += (mo.kick / MOMENTS.land.dip) * G.land * calm;
+      for (let n = Math.max(1, Math.ceil(Math.min(dt, 0.1) * 120)), i = 0; i < n; i++) {
+        const h = Math.min(dt, 0.1) / n;
+        gDipV += (-G.spring * gDip - G.damp * gDipV) * h;
+        gDip += gDipV * h;
+      }
+      const ahead = mo ? mo.stop * (mo.swing + 1) * 0.5 : 0;
+      const lift = mo ? mo.air * (G.up * (1 + mo.rise) + G.fall * (1 - mo.rise)) * 0.5 : 0;
+      const gy = (gDip + lift - (mo ? G.drop * mo.stumble : 0)) * calm;
+      const gz = -G.ahead * ahead * calm;
+      const gTip = mo ? (G.tip * mo.air - G.stumbleTip * mo.stumble - G.stopTip * ahead - G.sprintTip * mo.boost) * calm : 0;
+      const gRoll = mo ? G.roll * mo.stumble * mo.side * calm : 0;
       idle += dt;
       const breathe = Math.sin(idle * 1.5) * 0.0025 * (1 - ads * 0.7);
 
@@ -392,16 +423,16 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       const down = 1 - draw;
       holder.position.set(
         P.x + bx - swayX * 0.05 * swayK - sprint * 0.03 + tilt * 0.02,
-        P.y + by + breathe - swayY * 0.04 * swayK - down * 0.22 - sprint * 0.035 - s.air * 0.015 + tilt * 0.04 - rf.pull * 0.3,
-        P.z + kickZ * (1 - ads * 0.4) + sprint * 0.02 + bolt * 0.012
+        P.y + by + gy + breathe - swayY * 0.04 * swayK - down * 0.22 - sprint * 0.035 - s.air * 0.015 + tilt * 0.04 - rf.pull * 0.3,
+        P.z + gz + kickZ * (1 - ads * 0.4) + sprint * 0.02 + bolt * 0.012
       );
       // Scaling the whole gun about the eye keeps the sight on the line of sight
       holder.position.multiplyScalar(m);
       holder.scale.setScalar(m);
       holder.rotation.set(
-        kickX * (1 - ads * 0.5) - down * 0.7 - sprint * 0.32 - swayY * 0.6 * swayK + rf.pitch + bolt * 0.05,
+        kickX * (1 - ads * 0.5) - down * 0.7 - sprint * 0.32 - swayY * 0.6 * swayK + rf.pitch + bolt * 0.05 + gTip,
         P.ry + swayX * 0.6 * swayK + sprint * 0.55 + tilt * 0.2,
-        P.rz + kickRoll + swayX * 0.3 * swayK + tilt - sprint * 0.12,
+        P.rz + kickRoll + swayX * 0.3 * swayK + tilt - sprint * 0.12 + gRoll,
         'YXZ'
       );
 
