@@ -353,6 +353,20 @@ lettered steps, each merged.
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
      `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
    - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
+
+   **7a1 done** (2026-12-06): the new interchanges are on for everyone. exitswitch.ts reads the page's address as the
+   code loads (`?exits=old` the old ramps, kept to compare until 7a2; with no page, the tests and the bake, off), and
+   the site worker is told before the city's chunk loads (sitework.ts `exitsOld`, `__cityExitsOld`), where it puts the
+   new ramps in as the ground too (exitsroutes.ts `useExitsGround()`), so the deck's parapet opens at the new gores
+   there as well. With them on: the old ramps, 6A's slips, their gantries and on-ramp signs aren't drawn (viaduct3d.ts),
+   their piers aren't solid (viaground.ts `RAMP_PIER_SOLIDS`), their lamps aren't lit (index.ts `RAMP_LAMPS`); the
+   arterials' medians and lane lines, the street wear's stop lines and the world map follow the new plan
+   (`EXITS_NEW.plan`: the frontage roads' crossings, not the old ramps' feet); the sound walls break at the new gores;
+   the world map's old exit badges are gone until 7b1 letters the new ones. Two fixes found on the way: life.ts worked
+   its spots and the districts' cars out from the city's routes before the switch put the new ones in (now when the
+   traffic's built), and districts asked of the site worker before it was ready were lost (now they wait). Left for
+   7a3: the new ramps have no lamps of their own yet (dark at night where the old ones were lit). The old code is still
+   in, unused, until 7a2.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.
