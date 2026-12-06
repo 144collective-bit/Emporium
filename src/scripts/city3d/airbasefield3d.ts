@@ -21,7 +21,9 @@ import { nearGate } from './nearby';
 import type { Tick } from './world';
 import { site } from './tilework';
 import { MARK, G, TOP, box, cyl, light, mark } from './airportkit';
-import { AIRFIELD_RECT as FIELD, APPROACH, APRON, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FIRE_TOWER, FIRE_TOWER_H, FUEL_FARM, PUMP_HOUSE, PUMP_H, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
+import { AIRFIELD_RECT as FIELD, APPROACH, APRON, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FUEL_FARM, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
+import { FIELD_SOLIDS, FIRE_TOWER, FIRE_TOWER_H, PUMP_HOUSE, PUMP_H } from './airbasedress';
+import { addSolids } from './solids';
 import { APRON_VEHICLES, baseGrey, PARKED, WINDSOCK } from './airbasedress';
 import type { Rect } from './tiles';
 
@@ -483,6 +485,8 @@ function windsock(b: Batch) {
 }
 
 export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  // (the hose tower's and the pump house's solids, the chunk's, joining the grids as it comes in)
+  if (scene) addSolids(FIELD_SOLIDS);
   for (let sx0 = FIELD[0]; sx0 < FIELD[2]; sx0 += STRIP) {
     const sx1 = sx0 + STRIP;
     site(`airbase field ${sx0}`, [sx0, FIELD[1], sx1, FIELD[3]], (into) => {

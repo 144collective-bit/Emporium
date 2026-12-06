@@ -272,30 +272,12 @@ export function visitorsWall(x: number, z: number, y: number, m = 0): boolean {
  * the base was made smaller) */
 export const AIRBASE_LAND: Rect = [AIRBASE_RECT[0], AIRBASE_RECT[1], Math.max(AIRBASE_RECT[2], VISITORS[2], VISITORS_DRIVE[2], GATE_DRIVE[2]), VISITORS[3]];
 
-/** The visitors' car park's dressing (the loop's polish, 2026-12-05): the paved forecourt before the centre's door,
- * its two rows of bays (their middles in z), the kerbed island with a tree at each row's west end, and the cars
- * parked in the bays (model, x, z, yaw, paint; along the bays, nose in; a few bays in each row left empty) */
-export const VISITOR_FORECOURT: Rect = [VISITOR_CENTRE[0], VISITOR_CENTRE[3], VISITOR_CENTRE[2], VISITOR_CENTRE[3] + 3.6];
-export const VISITOR_BAY_ROWS = [VISITORS[1] + 22, VISITORS[3] - 5.2] as const;
-export const VISITOR_ISLANDS: Rect[] = VISITOR_BAY_ROWS.map((z): Rect => [VISITORS[0] + 0.4, z - 2.4, VISITORS[0] + 2.5, z + 2.4]);
-export const VISITOR_TREES: [number, number, number][] = VISITOR_ISLANDS.map((r): [number, number, number] => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0.7]);
-export const VISITOR_CARS: [string, number, number, number, string][] = (() => {
-  const models = ['hatch', 'sedan', 'pickup', 'hatch', 'van', 'coupe'];
-  const paints = ['#f3f2f7', '#2b2d3a', '#8a86a8', '#2aabee', '#e23b3b', '#5d6b52', '#ffd23f'];
-  const out: [string, number, number, number, string][] = [];
-  let n = 0;
-  VISITOR_BAY_ROWS.forEach((z, row) => {
-    for (let x = VISITORS[0] + 3 + 1.3, k = 0; x < VISITORS[2] - 3; x += 2.6, k++) {
-      // (a fixed scatter: about two bays in five taken)
-      if (Math.abs(Math.sin(k * 3.7 + row * 11.3) * 9137.31) % 1 > 0.4) continue;
-      out.push([models[n % models.length], x, z, row ? -Math.PI / 2 : Math.PI / 2, paints[n % paints.length]]);
-      n++;
-    }
-  });
-  return out;
-})();
-/** The visitors' centre's pool of light before its door at night */
-export const VISITOR_POOLS: [number, number, number][] = [[(VISITOR_CENTRE[0] + VISITOR_CENTRE[2]) / 2, VISITOR_CENTRE[3] + 2, 7]];
+/** The tree on the island at each of the visitors' car park's bay rows' west end (the loop's polish, 2026-12-05;
+ * written out, to keep the boot light: airbase.test.ts holds them to airbasedress.ts `VISITOR_BAY_ROWS`) */
+export const VISITOR_TREES: [number, number, number][] = [
+  [-88.55, -276, 0.7],
+  [-88.55, -267.2, 0.7],
+];
 
 /** Where you stand in front of the visitors' centre (its door faces the car park, south) */
 export const VISITOR_SPAWN = { x: -47, z: -283, yaw: 0 };
@@ -359,7 +341,6 @@ export const AIRBASE_SOLIDS: Box[] = [
   [VISITOR_STAIR.rect[0], VISITOR_LANDING[1], VISITOR_STAIR.rect[2], VISITOR_STAIR.rect[3] - 1.4, VISITOR_CENTRE_H],
   [...SIGN_WALL, SIGN_WALL_H],
   // (the cars parked in the visitors' bays: you walk round them)
-  ...VISITOR_CARS.map(([, x, z]): Box => [x - 0.95, z - 2.2, x + 0.95, z + 2.2, 1.5]),
 ];
 
 /** The nearest a point is to a run */
@@ -460,13 +441,6 @@ export const FUEL_TANKS: [number, number, number, number][] = [
   [-530, -470, 3.2, 4.4],
 ];
 export const BUND_H = 1.1;
-/** The fire station's hose tower at its back east corner, and its height (the loop's polish, 2026-12-05) */
-export const FIRE_TOWER: Rect = [FIRE_STATION[2] - 4.5, FIRE_STATION[3] - 4.5, FIRE_STATION[2], FIRE_STATION[3]];
-export const FIRE_TOWER_H = 9.4;
-/** The fuel farm's pump house, inside its bund between the big tanks and the small one (its door south, to the
- * tanks), and its height */
-export const PUMP_HOUSE: Rect = [-541, -489, -535.5, -484.5];
-export const PUMP_H = 2.6;
 /** Which hangar stands open, a transport inside (Phase 2's parked aircraft) */
 export const OPEN_HANGAR = 1;
 /** The tower's footprint (its base building) and its shaft's (x0, z0, x1, z1) */
@@ -479,8 +453,6 @@ export const AIRFIELD_SOLIDS: Box[] = [
   [...TOWER_BASE, 3.6],
   [...TOWER_SHAFT, TOWER_TOP],
   [...FIRE_STATION, FIRE_H],
-  [...FIRE_TOWER, FIRE_TOWER_H],
-  [...PUMP_HOUSE, PUMP_H],
   ...FUEL_TANKS.map(([x, z, r, h]): Box => [x - r, z - r, x + r, z + r, h]),
   ...SHELTERS.map(([x, z]): Box => [x - SHELTER.w / 2, z - SHELTER.d, x + SHELTER.w / 2, z, SHELTER.h]),
 ];
@@ -584,18 +556,6 @@ export const APRON_MASTS: Pt[] = [
 export const MAST_H = 10.5;
 /** Their pools of light on the apron (x, z, size: world.ts `addPool()`, at the boot, as the airport's) */
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
-/** The airfield's own pools of light at night (the loop's polish): before the fire station's doors, the tower's door,
- * the open hangar's mouth, the fuel farm's pump house and the shelters' stubs */
-export const FIELD_POOLS: [number, number, number][] = [
-  [(FIRE_STATION[0] + FIRE_STATION[2]) / 2, FIRE_STATION[1] - 3, 9],
-  [TOWER[0], TOWER_BASE[1] - 2, 6],
-  [(HANGARS[OPEN_HANGAR][0] + HANGARS[OPEN_HANGAR][2]) / 2, HANGARS[OPEN_HANGAR][1] - 3, 11],
-  [(PUMP_HOUSE[0] + PUMP_HOUSE[2]) / 2, PUMP_HOUSE[3] + 1.4, 4],
-  // (and on each shelter's stub, under the lamp over its doors)
-  ...SHELTERS.map(([x, z]): [number, number, number] => [x, z + 4, 7]),
-];
-/** The pool of light under each gate's canopy (as the apron's) */
-export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);
 /** The camp's own lamps (the lit camp, 2026-12-04; added to the city's lamps): up the spine path at each barracks row's
  * path, at the front row's two other gaps, at the two back rows' ends, by the mess hall's terrace, along the south
  * edge of the motor pool's yard and down the east side of the parade ground, each reaching over its path or yard */
@@ -615,15 +575,28 @@ export const CAMP_LAMPS: [number, number, number, number][] = (() => {
   for (const z of [PARADE[3] - 10, PARADE[1] + 10]) out.push([PARADE[2] + 1.2, z, Math.PI, y]);
   return out;
 })();
-/** The pools of light at the camp's doors (as the apron's): the HQ's portico, the mess hall's door, the motor pool's
- * shed's open front */
-export const CAMP_POOLS: [number, number, number][] = [
-  [(HQ[0] + HQ[2]) / 2, HQ[3] + 4.5, 8],
-  [(SERVICES[0].rect[0] + SERVICES[0].rect[2]) / 2, SERVICES[0].rect[3] + 2, 7],
-  ...[MOTOR_SHED[0] + 18, MOTOR_SHED[2] - 18].map((x): [number, number, number] => [x, MOTOR_SHED[3] + 2.5, 9]),
-  // (the loop's polish: the range house's door, and either side of the wall gate's doors, under their lamps)
-  [(RANGE_HOUSE[0] + RANGE_HOUSE[2]) / 2, RANGE_HOUSE[3] + 2, 5],
-  ...[-1, 1].map((s): [number, number, number] => [(WALL_GATE[0] + WALL_GATE[2]) / 2 + s * 9.6, WALL_GATE[3] + 2.2, 6]),
+/**
+ * The base's pools of light at night, other than the apron masts' (x, z, size; written out, to keep the boot light:
+ * airbase.test.ts holds each by what it lights): under the gate's canopy; the camp's doors (the HQ's portico, the mess
+ * hall's, the motor shed's front, the range house's, either side of the wall gate's doors); the airfield's (the fire
+ * station, the tower's door, the open hangar's mouth, the pump house); the visitors' centre's door; and each
+ * shelter's stub, under the lamp over its doors
+ */
+export const DOOR_POOLS: [number, number, number][] = [
+  [-38.3, -404, 11],
+  [-80, -365.5, 8],
+  [-290, -330, 7],
+  [-396, -381.5, 9],
+  [-358, -381.5, 9],
+  [-606, -362, 5],
+  [-115.6, -743.8, 6],
+  [-96.4, -743.8, 6],
+  [-226, -465, 9],
+  [-262, -458, 6],
+  [-380, -461, 11],
+  [-538.2, -483.1, 4],
+  [-47, -284, 7],
+  ...SHELTERS.map(([x, z]): [number, number, number] => [x, z + 4, 7]),
 ];
 /** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;

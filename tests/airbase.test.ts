@@ -308,29 +308,36 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
   // The airfield's polish (the loop, 2026-12-05): the hose tower on the fire station, the pump house inside the fuel
   // farm's bund and clear of its tanks, both solid and under the Emporium; the field's pools inside the base
   {
-    const [f, t, p, ff] = [A.FIRE_STATION, A.FIRE_TOWER, A.PUMP_HOUSE, A.FUEL_FARM];
-    assert.ok(t[0] >= f[0] && t[1] >= f[1] && t[2] <= f[2] && t[3] <= f[3] && A.FIRE_TOWER_H > A.FIRE_H && A.FIRE_TOWER_H < 12.5);
+    const F = await import('../src/scripts/city3d/airbasedress');
+    const [f, t, p, ff] = [A.FIRE_STATION, F.FIRE_TOWER, F.PUMP_HOUSE, A.FUEL_FARM];
+    assert.ok(t[0] >= f[0] && t[1] >= f[1] && t[2] <= f[2] && t[3] <= f[3] && F.FIRE_TOWER_H > A.FIRE_H && F.FIRE_TOWER_H < 12.5);
     assert.ok(p[0] > ff[0] + 0.4 && p[1] > ff[1] + 0.4 && p[2] < ff[2] - 0.4 && p[3] < ff[3] - 0.4);
     for (const [x, z, r] of A.FUEL_TANKS) assert.ok(!inRect(p, x, z, r + 0.5), 'the pump house in a tank');
-    for (const r of [t, p]) assert.ok(A.AIRFIELD_SOLIDS.some((b) => b[0] === r[0] && b[1] === r[1] && b[2] === r[2] && b[3] === r[3]));
-    for (const [x, z] of A.FIELD_POOLS) assert.ok(A.inAirbase(x, z));
+    for (const r of [t, p]) assert.ok(F.FIELD_SOLIDS.some((b) => b[0] === r[0] && b[1] === r[1] && b[2] === r[2] && b[3] === r[3]));
   }
   // The visitors' car park's dressing (the loop): the forecourt before the centre's door, the islands and cars inside
   // the car park, the cars in the bays' rows, clear of the islands, the forecourt, the drive, the lamps and where you
   // stand, apart from each other
   {
-    const [f, v, c] = [A.VISITOR_FORECOURT, A.VISITORS, A.VISITOR_CENTRE];
-    assert.ok(f[1] === c[3] && f[0] >= v[0] && f[2] <= v[2] && f[3] < Math.min(...A.VISITOR_BAY_ROWS) - 2.4);
+    const D = await import('../src/scripts/city3d/airbasedress');
+    const [f, v, c] = [D.VISITOR_FORECOURT, A.VISITORS, A.VISITOR_CENTRE];
+    assert.ok(f[1] === c[3] && f[0] >= v[0] && f[2] <= v[2] && f[3] < Math.min(...D.VISITOR_BAY_ROWS) - 2.4);
     assert.ok(inRect(f, A.VISITOR_SPAWN.x, A.VISITOR_SPAWN.z));
-    for (const i of A.VISITOR_ISLANDS) assert.ok(i[0] >= v[0] && i[2] <= v[2] && i[1] >= v[1] && i[3] <= v[3]);
-    assert.ok(A.VISITOR_CARS.length >= 6 && A.VISITOR_CARS.length <= 24);
-    A.VISITOR_CARS.forEach(([, x, z], i) => {
-      assert.ok(A.VISITOR_BAY_ROWS.includes(z as never) && x > v[0] + 3 && x < v[2] - 3, `a car off the bays at ${x}, ${z}`);
-      for (const r of [...A.VISITOR_ISLANDS, f, A.VISITORS_DRIVE]) assert.ok(!inRect(r, x, z, 0.9), `a car on something at ${x}`);
+    for (const i of D.VISITOR_ISLANDS) assert.ok(i[0] >= v[0] && i[2] <= v[2] && i[1] >= v[1] && i[3] <= v[3]);
+    assert.ok(D.VISITOR_CARS.length >= 6 && D.VISITOR_CARS.length <= 24);
+    D.VISITOR_CARS.forEach(([x, z], i) => {
+      assert.ok(D.VISITOR_BAY_ROWS.includes(z as never) && x > v[0] + 3 && x < v[2] - 3, `a car off the bays at ${x}, ${z}`);
+      // (in a bay: half way between two of its lines, every 2.6 from 3 in)
+      assert.ok(Math.abs(((x - v[0] - 3) % 2.6) - 1.3) < 0.01, `a car across a bay's line at ${x}`);
+      for (const r of [...D.VISITOR_ISLANDS, f, A.VISITORS_DRIVE]) assert.ok(!inRect(r, x, z, 0.9), `a car on something at ${x}`);
       for (const [lx, lz] of A.AIRBASE_LAMPS) assert.ok(Math.hypot(x - lx, z - lz) > 1.5, `a car on a lamp at ${x}`);
       assert.ok(Math.hypot(x - A.VISITOR_SPAWN.x, z - A.VISITOR_SPAWN.z) > 4);
-      A.VISITOR_CARS.forEach(([, x2, z2], j) => assert.ok(i === j || Math.hypot(x - x2, z - z2) > 2.5));
+      D.VISITOR_CARS.forEach(([x2, z2], j) => assert.ok(i === j || Math.hypot(x - x2, z - z2) > 2.5));
     });
+    // (the islands' trees, written out in the boot, one on each island; the cars' solids, the chunk's, one a car)
+    assert.equal(A.VISITOR_TREES.length, D.VISITOR_ISLANDS.length);
+    A.VISITOR_TREES.forEach(([x, z], i) => assert.ok(Math.abs(x - (v[0] + 1.45)) < 0.01 && z === D.VISITOR_BAY_ROWS[i] && inRect(D.VISITOR_ISLANDS[i], x, z)));
+    assert.equal(D.VISITOR_CAR_SOLIDS.length, D.VISITOR_CARS.length);
   }
   // The camp's lamps (the lit camp): inside the wall, clear of everything solid, off the roads and the paved lots,
   // apart from each other; the doors' pools inside the wall too
@@ -342,7 +349,26 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
     assert.ok(Math.abs(z - A.AVENUE[0][1]) > A.AVENUE_HALF + 1, `a camp lamp on the avenue at ${x}`);
     A.CAMP_LAMPS.forEach(([x2, z2], j) => assert.ok(i === j || Math.hypot(x - x2, z - z2) > 8, `two camp lamps together at ${x}, ${z}`));
   });
-  for (const [x, z] of A.CAMP_POOLS) assert.ok(A.inAirbase(x, z));
+  // The pools of light at the doors (written out): each where it was worked out from what it lights
+  {
+    const at = (x: number, z: number, size: number) => A.DOOR_POOLS.some((p) => Math.abs(p[0] - x) < 0.1 && Math.abs(p[1] - z) < 0.1 && p[2] === size);
+    const mid = (r: readonly number[]) => (r[0] + r[2]) / 2;
+    const g = A.gatePt(A.MAIN_GATE, 0, (A.CANOPY.out[0] + A.CANOPY.out[1]) / 2);
+    assert.ok(at(g[0], g[1], 11), 'the gate');
+    assert.ok(at(mid(A.HQ), A.HQ[3] + 4.5, 8) && at(mid(A.SERVICES[0].rect), A.SERVICES[0].rect[3] + 2, 7), 'the HQ, the mess');
+    for (const x of [A.MOTOR_SHED[0] + 18, A.MOTOR_SHED[2] - 18]) assert.ok(at(x, A.MOTOR_SHED[3] + 2.5, 9), 'the motor shed');
+    assert.ok(at(mid(A.RANGE_HOUSE), A.RANGE_HOUSE[3] + 2, 5), 'the range house');
+    for (const s of [-1, 1]) assert.ok(at(mid(A.WALL_GATE) + s * 9.6, A.WALL_GATE[3] + 2.2, 6), 'the wall gate');
+    assert.ok(at(mid(A.FIRE_STATION), A.FIRE_STATION[1] - 3, 9) && at(A.TOWER[0], A.TOWER_BASE[1] - 2, 6), 'the fire station, the tower');
+    assert.ok(at(mid(A.HANGARS[A.OPEN_HANGAR]), A.HANGARS[A.OPEN_HANGAR][1] - 3, 11), 'the open hangar');
+    {
+      const { PUMP_HOUSE } = await import('../src/scripts/city3d/airbasedress');
+      assert.ok(at(mid(PUMP_HOUSE), PUMP_HOUSE[3] + 1.4, 4), 'the pump house');
+    }
+    assert.ok(at(mid(A.VISITOR_CENTRE), A.VISITOR_CENTRE[3] + 2, 7), "the visitors' centre");
+    for (const [x, z] of A.SHELTERS) assert.ok(at(x, z + 4, 7), 'a shelter');
+    for (const [x, z] of A.DOOR_POOLS) assert.ok(A.inAirbase(x, z) || inRect(A.AIRBASE_LAND, x, z), `a pool off the base at ${x}, ${z}`);
+  }
   // The camp's planted trees (the second polish): inside the wall, well clear of everything solid, off the roads,
   // the paved lots, the lamps and each other
   assert.ok(A.BASE_TREES.length >= 12);
