@@ -13,7 +13,7 @@
  * The lights are `light()`s: small and bright, under the bloom's threshold but for their cores (visual-rules.md).
  */
 import * as THREE from 'three';
-import { Batch, toon } from './kit';
+import { Batch, lit, siteMat, toon } from './kit';
 import { createFleet } from './aircraft';
 import { poseAt } from './airfield';
 import { BASE_FLIGHTS } from './airbaseflights';
@@ -22,6 +22,8 @@ import type { Tick } from './world';
 import { site } from './tilework';
 import { MARK, G, TOP, box, cyl, light, mark } from './airportkit';
 import { AIRFIELD_RECT as FIELD, APPROACH, APRON, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FUEL_FARM, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
+import { FIELD_SOLIDS, FIRE_TOWER, FIRE_TOWER_H, PUMP_HOUSE, PUMP_H } from './airbasedress';
+import { addSolids } from './solids';
 import { APRON_VEHICLES, baseGrey, PARKED, WINDSOCK } from './airbasedress';
 import type { Rect } from './tiles';
 
@@ -69,6 +71,8 @@ function runway(b: Batch, sx0: number, sx1: number, low: boolean) {
           const zz = z + s * (0.7 + k * 0.7);
           mark(b, Math.min(end + dir, end + dir * 8), zz, Math.max(end + dir, end + dir * 8), zz + s * 0.4, WHITE);
         }
+    // (the loop's polish: the aiming point's two broad bars past the touchdown zone's pairs)
+    for (const s of [-1, 1]) line(b, sx0, sx1, Math.min(end + dir * 88, end + dir * 108), Math.max(end + dir * 88, end + dir * 108), z + s * 1.5 - (s < 0 ? 1.8 : 0), z + s * 1.5 + (s > 0 ? 1.8 : 0), WHITE);
     for (const [d, n] of [
       [24, 3],
       [42, 2],
@@ -91,6 +95,12 @@ function runway(b: Batch, sx0: number, sx1: number, low: boolean) {
   }
   for (const end of [x0, x1])
     if (inS(end, sx0, sx1)) for (let k = -half + 0.6; k <= half - 0.5; k += 1.6) box(b, end - 0.1, 0.12, z + k - 0.1, end + 0.1, 0.22, z + k + 0.1, light('#ff2b2b'));
+  // (the loop's polish: the threshold's row of green lights across each end, just outside it, facing the approach)
+  for (const [end, out] of [
+    [x0, -0.8],
+    [x1, 0.8],
+  ] as const)
+    if (inS(end, sx0, sx1)) for (let k = -half + 0.2; k <= half - 0.1; k += low ? 2.4 : 1.2) box(b, end + out - 0.1, 0.1, z + k - 0.1, end + out + 0.1, 0.2, z + k + 0.1, light('#3dff7a'));
 }
 
 /** The approach lights: a pole every 15 out past each end, its crossbar of lamps */
@@ -128,11 +138,52 @@ function taxiAcross(b: Batch, sx0: number, sx1: number, x: number, z0: number, z
   mark(b, x - 0.1, Math.min(z0, z1) + 0.6, x + 0.1, Math.max(z0, z1) - 0.6, YELLOW);
 }
 
+/** A taxiway's edge line along x from x0 to x1 at z, broken where something joins it (gaps: [x0, x1] pairs) */
+function edgeLine(b: Batch, sx0: number, sx1: number, x0: number, x1: number, z: number, gaps: [number, number][]) {
+  const cuts = [...gaps].sort((p, q) => p[0] - q[0]);
+  let a = x0;
+  for (const [g0, g1] of [...cuts, [x1, x1] as [number, number]]) {
+    if (g0 > a + 1) line(b, sx0, sx1, a, g0, z - 0.08, z + 0.08, YELLOW);
+    a = Math.max(a, g1);
+  }
+}
+/** A runway hold across a taxiway at x (its half), at z: two dashed lines on the runway's side, two solid on the
+ * taxiway's (`toRunway` the way to the runway in z), and near only its sign beside it: a blank red board on two legs */
+function hold(b: Batch, sx0: number, sx1: number, x: number, half: number, z: number, toRunway: number, low: boolean) {
+  if (!inS(x, sx0, sx1)) return;
+  for (const [k, dashed] of [
+    [0.75, true],
+    [0.45, true],
+    [-0.45, false],
+    [-0.75, false],
+  ] as const) {
+    const zz = z + toRunway * k;
+    if (!dashed) mark(b, x - half + 0.3, zz - 0.08, x + half - 0.3, zz + 0.08, YELLOW, MARK + 0.005);
+    else for (let a = x - half + 0.3; a < x + half - 0.5; a += 1.2) mark(b, a, zz - 0.08, Math.min(a + 0.7, x + half - 0.3), zz + 0.08, YELLOW, MARK + 0.005);
+  }
+  if (low) return;
+  b.detail(() => {
+    const sx = x + half + 1.6;
+    for (const d of [-0.5, 0.5]) box(b, sx + d - 0.04, 0, z - 0.04, sx + d + 0.04, 0.45, z + 0.04, POLE);
+    box(b, sx - 0.8, 0.45, z - 0.09, sx + 0.8, 1.15, z + 0.09, SIGN_RED);
+    // (its face's white band, a hair proud either side)
+    for (const f of [-1, 1]) box(b, sx - 0.6, 0.72, z + f * 0.09 - (f < 0 ? 0.006 : 0), sx + 0.6, 0.88, z + f * 0.09 + (f > 0 ? 0.006 : 0), WHITE);
+  });
+}
+
 function taxiways(b: Batch, sx0: number, sx1: number, low: boolean) {
   const T = TAXIWAY;
   const N = NORTH_TAXI;
   taxiAlong(b, sx0, sx1, T.x0, T.x1, T.z, T.half, low);
   taxiAlong(b, sx0, sx1, N.x0 - N.half, N.x1 + N.half, N.z, N.half, low);
+  // (the loop's polish) Their edge lines, broken where a connector, a link, a stub or the apron joins them
+  edgeLine(b, sx0, sx1, T.x0 + 0.5, T.x1 - 0.5, T.z - T.half + 0.3, CONNECTORS.map((x): [number, number] => [x - 4.5, x + 4.5]));
+  edgeLine(b, sx0, sx1, T.x0 + 0.5, T.x1 - 0.5, T.z + T.half - 0.3, [[APRON[0] - 0.5, APRON[2] + 0.5]]);
+  edgeLine(b, sx0, sx1, N.x0 - N.half + 0.5, N.x1 + N.half - 0.5, N.z + N.half - 0.3, NORTH_LINKS.map((x): [number, number] => [x - 4, x + 4]));
+  edgeLine(b, sx0, sx1, N.x0 - N.half + 0.5, N.x1 + N.half - 0.5, N.z - N.half + 0.3, SHELTERS.map(([x]): [number, number] => [x - SHELTER.w / 2 + 2.5, x + SHELTER.w / 2 - 2.5]));
+  // ...and each way onto the runway held short of it: the connectors' south of it, the links' north
+  for (const x of CONNECTORS) hold(b, sx0, sx1, x, 4, RUNWAY.z + RUNWAY.half + 4.5, -1, low);
+  for (const x of NORTH_LINKS) hold(b, sx0, sx1, x, 3.5, RUNWAY.z - RUNWAY.half - 4.5, 1, low);
   // The connectors from the taxiway to the runway, the links from the runway to the north taxiway
   for (const x of CONNECTORS) taxiAcross(b, sx0, sx1, x, RUNWAY.z + RUNWAY.half, T.z - T.half, 4);
   for (const x of NORTH_LINKS) taxiAcross(b, sx0, sx1, x, N.z + N.half, RUNWAY.z - RUNWAY.half, 3.5);
@@ -160,6 +211,29 @@ function apron(b: Batch, sx0: number, sx1: number) {
     mark(b, x - 0.1, lane + 0.1, x + 0.1, hz0 - 3, YELLOW, paint);
     mark(b, x - 2.5, hz0 - 3, x + 2.5, hz0 - 2.6, WHITE, paint);
   }
+  // (the loop's polish) Each parked aircraft's stand: its yellow lead-in off the taxi lane to a white stop bar, the
+  // helicopters' a yellow ring; and the yellow hatched box kept clear before the fire station's doors
+  for (const { kind, at: [x, z] } of PARKED) {
+    if (z > zEnd || !inS(x, sx0, sx1)) continue;
+    if (kind === 'heli') {
+      b.add(new THREE.RingGeometry(4.4, 4.7, 32).rotateX(-Math.PI / 2).translate(x, paint, z), YELLOW);
+      continue;
+    }
+    mark(b, x - 0.1, lane + 0.1, x + 0.1, z + 2, YELLOW, paint);
+    mark(b, x - 1.5, z + 2, x + 1.5, z + 2.35, WHITE, paint);
+  }
+  const [fx0, fz0, fx1] = FIRE_STATION;
+  const kz = fz0 - 7;
+  for (const [a, c] of [
+    [[fx0, kz], [fx1, kz + 0.15]],
+    [[fx0, fz0 - 0.65], [fx1, fz0 - 0.5]],
+    [[fx0, kz], [fx0 + 0.15, fz0 - 0.5]],
+    [[fx1 - 0.15, kz], [fx1, fz0 - 0.5]],
+  ] as [[number, number], [number, number]][])
+    if (inS(a[0], sx0, sx1) || inS(c[0] - 0.01, sx0, sx1)) line(b, sx0, sx1, a[0], c[0], a[1], c[1], YELLOW, paint);
+  // (the hatching: short slanted bars, each a thin plane turned in the ground)
+  for (let x = fx0 + 1.2; x < fx1 - 1.1; x += 1.6)
+    if (inS(x, sx0, sx1)) b.add(new THREE.PlaneGeometry(0.18, 5.6).rotateX(-Math.PI / 2).rotateY(0.35).translate(x, paint, kz + 3.2), YELLOW);
 }
 
 /* ---------- The buildings (Phase 2) ---------- */
@@ -175,6 +249,14 @@ const SHELTER_DOOR = toon('#5c5f57');
 const GLASS = toon('#2f4a6e');
 const FIRE_RED = toon('#c2352e');
 const TANK = toon('#d9d6e4');
+/** (the loop's polish) Glass lit from inside at night: the tower's cab warm, the rest a dimmer warm */
+const CAB = siteMat('airbase-cab', lit(toon('#2f4a6e', { emissive: '#ffd59a' }), 0, 0.62));
+const HALL_GLASS = siteMat('airbase-hall-glass', lit(toon('#2f4a6e', { emissive: '#ffe2b0' }), 0, 0.4));
+/** The open hangar's floor and back wall, lit inside at night */
+const HALL_FLOOR = siteMat('airbase-hall-floor', lit(toon('#a8a3bd', { emissive: '#fff0d6' }), 0, 0.28));
+const SIGN_RED = toon('#c2352e');
+const HAZARD = toon('#ffd23f');
+const RAIL = toon('#4b4766');
 const PIPE = toon('#8a8aa0');
 
 /** A hangar: clad walls, a low arched roof in three slabs, its doors on the apron side (north): shut, or slid open on a
@@ -190,7 +272,7 @@ function hangar(b: Batch, r: Rect, open: boolean, low: boolean) {
     box(b, x0 + 0.4, 0.006, z1 - 0.45, x1 - 0.4, wall - 0.05, z1 - 0.4, DARK);
     for (const x of [x0 + 0.4, x1 - 0.45]) box(b, x, 0.006, z0 + 0.45, x + 0.05, wall - 0.05, z1 - 0.45, DARK);
     box(b, x0 + 0.4, wall - 0.3, z0 + 0.4, x1 - 0.4, wall, z1 - 0.4, DARK);
-    box(b, x0 + 0.4, 0, z0 + 0.4, x1 - 0.4, 0.03, z1 - 0.4, CONCRETE_WALL);
+    box(b, x0 + 0.4, 0, z0 + 0.4, x1 - 0.4, 0.03, z1 - 0.4, HALL_FLOOR);
   }
   // (the roof: a flat crown between two sloping halves, the gable ends filled)
   const w = z1 - z0;
@@ -218,7 +300,18 @@ function hangar(b: Batch, r: Rect, open: boolean, low: boolean) {
   box(b, x0 + 0.8, wall - 0.5, z0 + 0.05, x1 - 0.8, wall, z0 + 0.4, CLAD_DARK);
   if (!low) b.detail(() => {
     // (a band of high windows along each side, the door tracks, a light over each door)
-    box(b, x0 + 2, wall - 2.2, z1 + 0.02, x1 - 2, wall - 1.4, z1 + 0.06, GLASS);
+    box(b, x0 + 2, wall - 2.2, z1 + 0.02, x1 - 2, wall - 1.4, z1 + 0.06, HALL_GLASS);
+    // (the loop's polish: the same band down each side, a door in each side wall near its front with a lamp over it,
+    // and a yellow and dark band along the doors' foot)
+    for (const [x, f] of [
+      [x0, -1],
+      [x1, 1],
+    ] as const) {
+      box(b, x + f * 0.02 - (f < 0 ? 0.04 : 0), wall - 2.2, z0 + 3, x + f * 0.02 + (f > 0 ? 0.04 : 0), wall - 1.4, z1 - 2, HALL_GLASS);
+      box(b, x + f * 0.02 - (f < 0 ? 0.04 : 0), 0, z0 + 3, x + f * 0.02 + (f > 0 ? 0.04 : 0), 2.3, z0 + 4.2, DARK);
+      box(b, x + f * 0.1 - 0.12, 2.5, z0 + 3.45, x + f * 0.1 + 0.12, 2.7, z0 + 3.75, light('#fff1d0'));
+    }
+    if (!open) for (let k = 0; k < 6; k++) box(b, x0 + 1 + k * dw + 0.05, 0.02, z0 + 0.05, x0 + 1 + (k + 1) * dw - 0.05, 0.42, z0 + 0.1, k % 2 ? DARK : HAZARD);
     box(b, x0 + 0.5, 0, z0 - 0.4, x1 - 0.5, 0.06, z0 + 0.1, DOORS);
     for (let k = 0; k < 3; k++) box(b, x0 + 4 + k * ((x1 - x0 - 8) / 2) - 0.25, wall + 0.05, z0 - 0.2, x0 + 4 + k * ((x1 - x0 - 8) / 2) + 0.25, wall + 0.25, z0 + 0.05, light('#fff1d0'));
   });
@@ -234,7 +327,7 @@ function tower(b: Batch, low: boolean) {
   const [x, z] = TOWER;
   // (the cab: wider than the shaft, glass all round, its roof overhanging)
   box(b, x - 2.6, 8.4, z - 2.6, x + 2.6, 8.7, z + 2.6, CLAD_DARK);
-  box(b, x - 2.5, 8.7, z - 2.5, x + 2.5, 10.4, z + 2.5, GLASS);
+  box(b, x - 2.5, 8.7, z - 2.5, x + 2.5, 10.4, z + 2.5, CAB);
   box(b, x - 2.9, 10.4, z - 2.9, x + 2.9, 10.75, z + 2.9, CLAD_DARK);
   cyl(b, 0.06, TOWER_TOP - 10.75 - 0.15, x + 1.6, 10.75, z + 1.6, CLAD_DARK, 6);
   box(b, x + 1.5, TOWER_TOP - 0.15, z + 1.5, x + 1.7, TOWER_TOP, z + 1.7, light('#ff2b2b'));
@@ -245,16 +338,47 @@ function tower(b: Batch, low: boolean) {
       box(b, x + s * 2.52 - 0.03, 8.7, z + k - 0.05, x + s * 2.52 + 0.03, 10.4, z + k + 0.05, CLAD_DARK);
     }
     box(b, x - 0.8, 0, bz0 - 0.05, x + 0.8, 2.3, bz0, DARK);
+    // (the loop's polish: the cab's walkway's rail on the ledge below it; a window band round the base building, lit
+    // at night, broken by the door; a canopy over the door; aerials on the base's roof)
+    box(b, x - 3.2, 8.45, z - 3.2, x + 3.2, 8.6, z + 3.2, CLAD_DARK);
+    for (const s of [-1, 1]) {
+      box(b, x - 3.15, 9.5, z + s * 3.15 - 0.03, x + 3.15, 9.56, z + s * 3.15 + 0.03, RAIL);
+      box(b, x + s * 3.15 - 0.03, 9.5, z - 3.15, x + s * 3.15 + 0.03, 9.56, z + 3.15, RAIL);
+      for (const k of [-3.1, -1, 1, 3.1]) {
+        box(b, x + k - 0.03, 8.6, z + s * 3.15 - 0.03, x + k + 0.03, 9.5, z + s * 3.15 + 0.03, RAIL);
+        box(b, x + s * 3.15 - 0.03, 8.6, z + k - 0.03, x + s * 3.15 + 0.03, 9.5, z + k + 0.03, RAIL);
+      }
+    }
+    for (const [a, c] of [
+      [bx0 + 0.6, x - 1.4],
+      [x + 1.4, bx1 - 0.6],
+    ])
+      box(b, a, 1.6, bz0 - 0.05, c, 2.5, bz0, HALL_GLASS);
+    box(b, bx0 + 0.6, 1.6, bz1, bx1 - 0.6, 2.5, bz1 + 0.05, HALL_GLASS);
+    box(b, x - 1.3, 2.55, bz0 - 1.1, x + 1.3, 2.7, bz0, CLAD_DARK);
+    for (const dx of [-4, 4.3]) cyl(b, 0.04, 2.2, x + dx, 3.6, (bz0 + bz1) / 2, RAIL, 5);
   });
 }
 
 /** The fire station: three red doors on the apron, its name-less lamp over them */
-function fireStation(b: Batch) {
+function fireStation(b: Batch, low: boolean) {
   const [x0, z0, x1, z1] = FIRE_STATION;
   box(b, x0, 0, z0, x1, FIRE_H, z1, CONCRETE_WALL);
   box(b, x0 - 0.2, FIRE_H, z0 - 0.2, x1 + 0.2, FIRE_H + 0.25, z1 + 0.2, CLAD_DARK);
   const dw = (x1 - x0 - 3) / 3;
   for (let k = 0; k < 3; k++) box(b, x0 + 1 + k * (dw + 0.5), 0, z0 - 0.05, x0 + 1 + k * (dw + 0.5) + dw, 4, z0, FIRE_RED);
+  // (the loop's polish) The hose tower over its back corner, a lamp over each door, near only a window band on its sides
+  const [tx0, tz0, tx1, tz1] = FIRE_TOWER;
+  box(b, tx0, FIRE_H, tz0, tx1, FIRE_TOWER_H - 0.3, tz1, CONCRETE_WALL);
+  box(b, tx0 - 0.2, FIRE_TOWER_H - 0.3, tz0 - 0.2, tx1 + 0.2, FIRE_TOWER_H, tz1 + 0.2, CLAD_DARK);
+  for (let k = 0; k < 3; k++) {
+    const mx = x0 + 1 + k * (dw + 0.5) + dw / 2;
+    box(b, mx - 0.35, 4.35, z0 - 0.3, mx + 0.35, 4.55, z0, light('#fff1d0'));
+  }
+  if (!low) b.detail(() => {
+    for (const x of [x0 - 0.05, x1]) box(b, x, 2.8, z0 + 2, x + 0.05, 3.7, z1 - 6, HALL_GLASS);
+    box(b, tx0 + 1.4, FIRE_H + 1.2, tz0 - 0.05, tx1 - 1.4, FIRE_TOWER_H - 1.2, tz0, DARK);
+  });
 }
 
 /** The fuel farm: its tanks inside a low bund wall, the pipes between */
@@ -272,7 +396,23 @@ function fuelFarm(b: Batch, low: boolean) {
     cyl(b, r, h, x, 0, z, TANK, low ? 12 : 20);
     cyl(b, r * 0.6, 0.4, x, h, z, PIPE, low ? 12 : 20, r * 0.98);
   }
-  if (!low) b.detail(() => box(b, FUEL_TANKS[0][0], 0.6, FUEL_TANKS[0][1] - 0.15, FUEL_TANKS[4][0], 0.9, FUEL_TANKS[0][1] + 0.15, PIPE));
+  // (the loop's polish) The pump house between the big tanks and the small one, its door north, a lamp over it
+  const [px0, pz0, px1, pz1] = PUMP_HOUSE;
+  box(b, px0, 0, pz0, px1, PUMP_H, pz1, CONCRETE_WALL);
+  box(b, px0 - 0.15, PUMP_H, pz0 - 0.15, px1 + 0.15, PUMP_H + 0.18, pz1 + 0.15, CLAD_DARK);
+  box(b, (px0 + px1) / 2 - 0.2, PUMP_H - 0.5, pz1, (px0 + px1) / 2 + 0.2, PUMP_H - 0.35, pz1 + 0.2, light('#fff1d0'));
+  if (!low)
+    b.detail(() => {
+      box(b, FUEL_TANKS[0][0], 0.6, FUEL_TANKS[0][1] - 0.15, FUEL_TANKS[4][0], 0.9, FUEL_TANKS[0][1] + 0.15, PIPE);
+      box(b, (px0 + px1) / 2 - 0.6, 0, pz1, (px0 + px1) / 2 + 0.6, 2, pz1 + 0.04, DARK);
+      // (a ladder up each tank's east side to a rail round its roof's edge; a yellow and dark band along the bund's top)
+      for (const [tx, tz, r, h] of FUEL_TANKS) {
+        for (const d of [-0.25, 0.25]) box(b, tx + r, 0, tz + d - 0.03, tx + r + 0.08, h + 0.9, tz + d + 0.03, RAIL);
+        for (let y = 0.4; y < h + 0.8; y += 0.4) box(b, tx + r, y, tz - 0.25, tx + r + 0.06, y + 0.04, tz + 0.25, RAIL);
+        b.add(new THREE.TorusGeometry(r - 0.1, 0.03, 4, 24).rotateX(Math.PI / 2).translate(tx, h + 0.85, tz), RAIL);
+      }
+      for (let x = x0 + 0.4; x < x1 - 0.4; x += 1.2) box(b, x, BUND_H, z1 - 0.4, Math.min(x + 0.6, x1 - 0.4), BUND_H + 0.04, z1, HAZARD);
+    });
 }
 
 /** A hardened shelter: a low concrete arch, its back wall, its doors (south, onto its stub) */
@@ -294,6 +434,8 @@ function shelter(b: Batch, x: number, z: number, low: boolean) {
     return g.rotateX(-Math.PI / 2).scale(1, (h + grow) / (w / 2 + grow), 1);
   };
   b.add(rim(0.9, 0.18).translate(x, 0, z - 0.45), SHELTER_DOOR);
+  // (the loop's polish) A lamp over the doors, at the rim's crown, lighting the stub at night
+  box(b, x - 0.35, h - 0.2, z + 0.02, x + 0.35, h + 0.02, z + 0.3, light('#fff1d0'));
   if (!low) b.detail(() => {
     for (const k of [-1, 1]) box(b, x + k * w * 0.02 - 0.06, 0, z - 0.03, x + k * w * 0.02 + 0.06, h * 0.92, z + 0.02, SHELTER_SKIN);
     // Its arch's ribs: the joints between its cast sections, every few metres down its length
@@ -343,6 +485,8 @@ function windsock(b: Batch) {
 }
 
 export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  // (the hose tower's and the pump house's solids, the chunk's, joining the grids as it comes in)
+  if (scene) addSolids(FIELD_SOLIDS);
   for (let sx0 = FIELD[0]; sx0 < FIELD[2]; sx0 += STRIP) {
     const sx1 = sx0 + STRIP;
     site(`airbase field ${sx0}`, [sx0, FIELD[1], sx1, FIELD[3]], (into) => {
@@ -369,7 +513,7 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
   });
   site('airbase fire station', [FIRE_STATION[0] - 1, FIRE_STATION[1] - 1, FIRE_STATION[2] + 1, FIRE_STATION[3] + 1], (into) => {
     const b = new Batch();
-    fireStation(b);
+    fireStation(b, low);
     b.build(into, { cast: true, receive: true });
   });
   site('airbase fuel farm', [FUEL_FARM[0] - 1, FUEL_FARM[1] - 1, FUEL_FARM[2] + 1, FUEL_FARM[3] + 1], (into) => {

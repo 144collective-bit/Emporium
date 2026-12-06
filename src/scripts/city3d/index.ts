@@ -35,7 +35,7 @@ import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
-import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, GATE_POOLS, CAMP_LAMPS, CAMP_POOLS, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
+import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
@@ -522,8 +522,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (and its apron's floodlights' pools, at the boot as the airport's; the masts are its chunk's)
   for (const [x, z, size] of BASE_POOLS) addPool(x, z, size, 0);
   // (the gate's and the camp's doors' a touch higher: over their paving, which the apron's height would leave them under)
-  for (const [x, z, size] of [...GATE_POOLS, ...CAMP_POOLS]) addPool(x, z, size, 0.04);
-  for (const [x, z, sc] of BASE_TREES) addTree(x, z, sc, false, 0);
+  for (const [x, z, size] of DOOR_POOLS) addPool(x, z, size, 0.06);
+  for (const [x, z, sc] of [...BASE_TREES, ...VISITOR_TREES]) addTree(x, z, sc, false, 0);
   for (const [x, z, s] of LOT9_TREES) addTree(x, z, s, false, LOT9_Y);
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...and its floodlight masts' pools (docksport.ts; the masts are the chunk's)
@@ -2452,7 +2452,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const cap = fpsCap(settings());
     const rate = Math.min(cap || Infinity, idleFps && !busy ? idleFps : Infinity);
     if (rate < Infinity && t - lastT < 1 / rate - 0.004) return spare(6);
-    const dt = Math.min(t - lastT, 0.1);
+    // (never backwards: a headless browser's patched clock can step back by many seconds, which ran the sky's easing
+    // the wrong way and lit a night review shot as day, the air base's polish loop, 2026-12-05)
+    const dt = Math.max(0, Math.min(t - lastT, 0.1));
     lastT = t;
 
     // The benchmark has the camera while it runs (and the review shots while they hold a view)

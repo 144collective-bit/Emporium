@@ -265,11 +265,63 @@ lamps and the gate's canopy lit. The owner picked "Light the camp".
   other two gaps, at the back rows' ends, by the mess hall's terrace, along
   the south edge of the motor pool's yard and down the east side of the
   parade ground.
-- **Door lights** (`CAMP_POOLS`, pools of light as the apron's): the HQ's
+- **Door lights** (pools of light as the apron's; since Phase 7 in `DOOR_POOLS`): the HQ's
   portico, the mess hall's door, the motor shed's open front.
 - Small pools only, nothing washed out; the same on every tier (the lamps
   are instanced with the city's).
 - The night shots are `docs/blend-shots/airbase-lit/`.
+
+## Phase 7: the polish loop (2026-12-05, the owner's picks)
+
+The owner asked for a polish and improvement loop over the whole base: the
+airfield, the visitors' centre, the range and the walls, then the night
+flip in the review shots; detail and finish, night, and phones; all rounds
+in one go, each merged once green.
+
+- **The airfield** (airbasefield3d.ts): the runway's aiming-point bars and
+  a row of green threshold lights across each end; the taxiways' yellow
+  edge lines, broken where anything joins them; a runway hold (two dashed
+  and two solid yellow lines) on every connector and link, with a blank
+  red board beside it (near only); each parked aircraft's stand (a yellow
+  lead-in and a white stop bar; the helicopters' a yellow ring); a yellow
+  hatched box kept clear before the fire station. The tower's cab glass
+  lit warm at night, a walkway and rail round the cab, a window band, a
+  door canopy and aerials on its base; the hangars' high windows lit at
+  night down their sides too, a door and lamp in each side wall, a hazard
+  band along the shut doors' foot, the open hangar's floor lit inside;
+  the fire station's hose tower (`FIRE_TOWER`, solid), a lamp over each
+  door; the fuel farm's pump house (`PUMP_HOUSE`, solid), ladders and
+  roof rails on the tanks, a hazard band on the bund. Pools
+  of light at the fire station, the tower's door, the open hangar, the
+  pump house and each shelter's stub, under a lamp over its doors.
+- **The visitors' centre** (airbase3d.ts): a paved, kerbed forecourt before
+  the door (`VISITOR_FORECOURT`, where you stand), a flat canopy and lamp
+  over the door, the glass lit at night, benches, bins and bollards (near
+  only); kerbed islands with a tree at the bay rows' west ends
+  (`VISITOR_ISLANDS`, `VISITOR_TREES`); cars parked in about two bays in
+  five (`VISITOR_CARS`, the city's `parkedCars()`, solid); on the roof
+  terrace three viewing binoculars along the north rail and two benches.
+- **The range and the walls**: the firing line's shelter (a flat roof on
+  posts across the lanes before the range house) and the range's red flag;
+  the watchtowers' ladders, platform rails and cabin doors (near only),
+  their cabins' windows lit at night; the wall gate's lamps either side of
+  its doors, a lit window band each side, hazard bands down the opening.
+- **Night across the camp**: the buildings' window bands (the HQ, the
+  barracks, the mess hall, the range house) and the guardhouse's lit warm
+  at night (`WINDOWS`, one lit material); pools at the range house's door
+  and the wall gate.
+- Fine detail is near only; on phones only the markings, the solid
+  buildings, the cars (always the far model) and the lit glass.
+- **Phones and speed**: the boot's code held at its budget (775 KB, not
+  raised): the car park's cars and the field's hose tower and pump house
+  are their chunks' data, their solids joined as the chunks come in; every
+  pool at a door in one written-out list (`DOOR_POOLS`), tested against
+  what it lights.
+- **The night flip**: the review shots' night came out lit as day because
+  headless Chromium's clock steps back; a frame's time step is never
+  negative now (index.ts), and the night shots are night.
+- The shots, before and after, day and night: `docs/blend-shots/airbase-loop-before/`
+  and `airbase-loop/` (phones: `airbase-loop-phone/`).
 
 ## For the owner's sign-off
 
