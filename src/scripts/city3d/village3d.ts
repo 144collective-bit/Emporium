@@ -22,7 +22,7 @@ import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from '.
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from './aldwyns';
-import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
+import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_PATH, YARD_PATH_W, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
 import { registerCouncil } from './council3d';
@@ -672,6 +672,18 @@ function drawChurchyard(b: Batch, low: boolean) {
       along(b, p(u - 0.03, -0.2), p(u + 0.03, -0.2), 0.06, 0.15, 0.15 + 0.88, BENCH_IRON);
       along(b, p(u - 0.03, 0.18), p(u + 0.03, 0.18), 0.06, 0.15, 0.15 + 0.42, BENCH_IRON);
       along(b, p(u, -0.22), p(u, 0.2), 0.06, 0.15 + 0.36, 0.15 + 0.41, BENCH_IRON);
+    }
+  }
+  // The gravel path round the church to the bench (5 mm over the churchyard's grass, south3d.ts's OVER; a disc at each
+  // bend so the turns stay whole)
+  {
+    const Y = 0.15 + 0.012 + 0.005;
+    const [l, r] = [shift(YARD_PATH, -YARD_PATH_W / 2), shift(YARD_PATH, YARD_PATH_W / 2)];
+    for (let i = 1; i < YARD_PATH.length; i++) flat(b, [l[i - 1], l[i], r[i], r[i - 1]], Y, GRAVEL);
+    for (const [x, z] of YARD_PATH.slice(1, -1)) {
+      const g = new THREE.CircleGeometry(YARD_PATH_W / 2, 12).rotateX(-Math.PI / 2).translate(x, Y - 0.0005, z);
+      g.deleteAttribute('uv');
+      b.add(g, GRAVEL);
     }
   }
   // The flower bed on the yew's other side: dark earth, a low stone edge, clumps of flowers in it
