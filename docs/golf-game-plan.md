@@ -389,7 +389,9 @@ checked on their tier, the draw-call budget kept):
    it had been placed only while aiming, so through the flight it stayed where it was on screen as the camera moved
    (on a phone on its side most of all); now it follows its flag through the flight and after (the shot's own hole,
    the round moved on once it's holed), its distance the ball's as it flies, hidden once holed and in a replay, and
-   kept over the bottom's controls as measured (`pinBottom`), not a fixed 150 pixels.
+   kept over the bottom's controls as measured (`pinBottom`), not a fixed 150 pixels. Signed off and merged (2026-12-06:
+   "Merge it"). Golf paused after it (the owner's call, 2026-12-06: "Pause golf"): Phases 4 to 6 wait for the
+   owner's word.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
 5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
 6. **The character**: the commentator, Degen's reactions, the course's sound, the caddie.
