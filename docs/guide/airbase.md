@@ -216,6 +216,11 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
 - **The range, watchtowers and wall gate** (airbase3d.ts `range()`, `watchtower()`, `gatehouse()`), and `WINDOWS`, the
   camp's lit window glass (`bands()`, `building()`'s end walls, the guardhouse, the watchtowers' cabins). The range
   house's and the wall gate's pools are in `DOOR_POOLS`.
+- **The lit glass is steady neon** (the speed round, 2026-12-06): `WINDOWS`, `CENTRE_GLASS` (airbase3d.ts), `CAB` and
+  `HALL_GLASS` (airbasefield3d.ts) are `neon(GLASS_LIT, 0.06, night)`: a warm white scaled near black by day (dark
+  glass) and to a glow at night. A Batch's steady neon is one draw with its lamps' (kit.ts `neonAllMat()`), so the
+  glass costs a site no draw of its own where it has a lamp: the base's phone draws 205 to 196 (desktop 467 to 455).
+  `HALL_FLOOR` stays a lit toon. airbase3d.test.ts holds the phone draws per site and the glass warm and lit at night.
 - **`DOOR_POOLS`** (airbase.ts, the boot's; index.ts adds them with `addPool()`): every pool of light at a door or
   under a canopy, other than the apron masts' `BASE_POOLS`: the gate's canopy, the camp's doors, the airfield's, the
   visitors' centre's door and each shelter's stub. Written out as plain numbers to keep the boot's code under its

@@ -43,6 +43,7 @@ unticked then (needing work, or not tried yet).
 | [controls-plan](controls-plan.md) | Built; sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
 | [pub-games-plan](pub-games-plan.md) | Phases 1–4 built in one go (2026-12-05), the owner's sign-off to come: the Brook & Lantern's pool table and dartboard played (8-ball, 9-ball, 501, round the clock) against the regulars, XP only |
+| [boot-room-plan](boot-room-plan.md) | Phase 2 built (2026-12-06), for the owner to merge: The Trenches' sites (20.7 KB) and the riverside's and waterfront's (4.8 KB more) moved to districts of their own, the boot 775.0 to 747.6 KB gz (with the Night Market's own district) |
 
 ## Paused, or later by the owner's choice
 

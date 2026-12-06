@@ -17,7 +17,7 @@
  * The lamps along the fence, at the gates and round the car park are the city's own (airbase.ts `AIRBASE_LAMPS`).
  */
 import * as THREE from 'three';
-import { bare, Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, siteMat, toon } from './kit';
+import { bare, Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, neon, siteMat, toon } from './kit';
 import { nearGate } from './nearby';
 import { addPeople } from './life';
 import { BASE_IDLE, BASE_MOVERS, BASE_VEHICLES, vehicleAt } from './airbaselife';
@@ -64,9 +64,12 @@ const CONCRETE = toon('#c3bfd2');
 const CONCRETE_DARK = toon('#9e99b2');
 const ROOF = toon('#4a4b5e');
 const GLASS = toon('#33405e');
+/** The lit glass's colour, a warm white: by day scaled near to black (dark glass), at night to a warm glow (one colour a vertex) */
+const GLASS_LIT = '#ffe2b0';
 /** (the loop's polish) The buildings' windows, lit warm inside at night: the camp's, the guardhouse's, the watchtowers'
- * cabins' (the jeeps' and the mess's tables keep the plain glass) */
-const WINDOWS = siteMat('airbase-windows', lit(toon('#33405e', { emissive: '#ffd9a0' }), 0, 0.34));
+ * cabins' (the jeeps' and the mess's tables keep the plain glass). Steady neon, dark by day: a Batch's steady neon is
+ * one draw with its lamps' (kit.ts `neonAllMat()`), so the glass costs a site no draw of its own where it has a lamp */
+export const WINDOWS = neon(GLASS_LIT, 0.06, 1.1);
 const DOOR = toon('#2c3046');
 const RED = toon('#c8302c');
 const WHITE = toon('#ecebf2');
@@ -471,7 +474,7 @@ const FLAG_C = toon('#00c2ff');
 const DARK = toon('#191a28');
 const HEDGE = toon(PLANT.hedge);
 /** (the loop's polish) The visitors' centre's glass, lit inside at night */
-const CENTRE_GLASS = siteMat('airbase-centre-glass', lit(toon('#33405e', { emissive: '#ffe2b0' }), 0, 0.42));
+export const CENTRE_GLASS = neon(GLASS_LIT, 0.06, 1.2);
 /** The name wall's flagpoles' height: shorter than the parade ground's, under the visitors' centre's rail (nothing at
  * the gate stands over it) */
 const NAME_FLAG_H = 6.5;
