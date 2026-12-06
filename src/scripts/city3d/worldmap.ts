@@ -16,6 +16,7 @@ import { edgeSamples } from './river';
 import { BASIN, CHANNEL, DRY_DOCK } from './docks';
 import { SHIP } from './docksport';
 import { PLAN, type Pt } from './streetplan';
+import { EXITS_NEW } from './exitswitch';
 import { PLACES, placeName, type Place } from './places';
 import { BANDSTAND, LAKEHOUSE, PATHS, WESTLAKE_BLOCKS, lakeLine } from './westlake';
 import { TRACKS } from './metro';
@@ -324,7 +325,8 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     // The roads, the highway widest, their real width (at least a hairline)
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const s of PLAN.streets) {
+    // (with the new interchanges on, their plan's: their ramps and frontage roads, not the old ramps, Phase 7a1)
+    for (const s of (EXITS_NEW.plan ?? PLAN).streets) {
       if (s.kind === 'alley') continue;
       ctx.strokeStyle = s.kind === 'highway' || s.kind === 'ramp' ? C.highway : C.road;
       ctx.lineWidth = Math.max(s.kind === 'highway' ? 2.5 : 1, s.half * 2 * view.s);
@@ -363,7 +365,8 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     ctx.font = '700 10px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const e of EXITS) {
+    // (the old exits' numbers only: the new interchanges' letters are Phase 7b1's)
+    for (const e of EXITS_NEW.on ? [] : EXITS) {
       const [x, y] = toScreen(...exitBadge(e));
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
       ctx.fillStyle = C.exit;

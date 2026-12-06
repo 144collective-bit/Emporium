@@ -20,6 +20,7 @@
  * again). The worker closes once every site is built.
  */
 import { KARTS2, KART2_LAND } from './kartswitch';
+import { EXITS_NEW } from './exitswitch';
 import { flattenRolls } from './rolls';
 import * as THREE from 'three';
 import { FROM_BUILD } from './baked';
@@ -37,6 +38,8 @@ export interface SiteInit {
   placed: Placed;
   /** Riverside Raceway's switch (`?karts=new`, kartswitch.ts): its land's rolls levelled as the main thread's are */
   karts2?: boolean;
+  /** The old ramps asked for (`?exits=old`, exitswitch.ts): set before the chunk loads, so its fixed data knows */
+  exitsOld?: boolean;
 }
 
 /** One of a built site's meshes, as arrays */
@@ -72,7 +75,9 @@ export interface DistrictModule {
 }
 
 /** In the worker: register the sites, then build each one when it's asked for */
-export function serveSites(scope: Scope, init: SiteInit) {
+export async function serveSites(scope: Scope, init: SiteInit) {
+  // (the new interchanges' ramps the ground up there, as on the main thread: the deck's parapet open where they meet it)
+  if (EXITS_NEW.on) (await import('./exitsroutes')).useExitsGround();
   if (init.karts2) {
     KARTS2.on = true;
     flattenRolls([KART2_LAND]);
@@ -182,7 +187,7 @@ export interface SiteWorker {
 export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | null {
   if (typeof Worker === 'undefined') return null;
   // (the build's baked data goes with the chunk's address, so the worker's copy of baked.ts waits on no fetch of its own)
-  const src = `self.onmessage = (e) => { self.onmessage = null; self.__cityBakedP = Promise.resolve(e.data.baked); import(e.data.chunk).then(() => self.serveCitySites(self, e.data.init)).catch((err) => postMessage({ failed: String(err) })); };`;
+  const src = `self.onmessage = (e) => { self.onmessage = null; self.__cityExitsOld = !!e.data.init.exitsOld; self.__cityBakedP = Promise.resolve(e.data.baked); import(e.data.chunk).then(() => self.serveCitySites(self, e.data.init)).catch((err) => postMessage({ failed: String(err) })); };`;
   let w: Worker;
   try {
     w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
@@ -193,6 +198,9 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
   let done: BuiltSite[] = [];
   let closed = false;
   const loading = new Map<string, () => void>();
+  // (districts asked for before it's ready wait for it: until it's served it hears nothing, and it may first load the
+  // new interchanges' ground, serveSites())
+  let early: string[] | null = [];
   const close = () => {
     if (closed) return;
     closed = true;
@@ -205,6 +213,8 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
     const d = e.data;
     if ('ready' in d) {
       ids = new Set([...(ids ?? []), ...d.ready]);
+      if (early) for (const url of early) w.postMessage({ load: url });
+      early = null;
       if (d.loaded) {
         loading.get(d.loaded)?.();
         loading.delete(d.loaded);
@@ -222,7 +232,8 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
       if (closed) return Promise.resolve();
       return new Promise((r) => {
         loading.set(url, r);
-        w.postMessage({ load: url });
+        if (early) early.push(url);
+        else w.postMessage({ load: url });
       });
     },
     take() {
