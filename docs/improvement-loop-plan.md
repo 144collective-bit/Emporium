@@ -1129,3 +1129,10 @@ session.)
   Typecheck, lint, `npm test` and `test:wide` 2912 of 2912, build, bake, budget (bootJs 754.7 of 775: two lazy kits
   no longer pulled into the boot by the chunking, 20 KB less), the full smoke run pass; after main's golf merge the
   four drives, on foot and golf again.
+- 2026-12-06, night 15 pass 2 (the exits wait on the owner): H3, Club PULSE's back. Its back and far side, a blank
+  navy block from the riverside park, dressed (avenue3d.ts `drawClub()`): the plinth, cladding and storey line
+  carried round, panel joints (near only), two service doors under canopies with small warm lamps, three louvred
+  vents, and a steel fire stair at the back's west end (two landings, a flight, a ladder to the roof, the drop ladder
+  held up out of reach: nothing solid added). Shot from the park. Typecheck, lint, `npm test` and `test:wide` 2949 of
+  2949, build, bake, budget (bootJs 748.5 of 775: the club's chunk is lazy), smoke (on foot, car, The Trenches,
+  items, guns) pass.

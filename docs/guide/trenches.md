@@ -227,7 +227,11 @@ keep it up to date when what it describes changes.
     pylon by the cross street (`pylon`: the vertical PULSE on its two outer
     faces, neon up its edges, a cyan crown ring and a mast, its top under
     the Emporium), the fly tower at the back with a heartbeat traced in neon
-    across its face (`fly`, `ECG`), the sky deck on the roof (`deck`: its
+    across its face (`fly`, `ECG`), its back and far side dressed for the
+    riverside park (the loop's hunt, H3: the plinth, cladding and storey line
+    carried round, panel joints, two service doors under canopies, louvred
+    vents, a steel fire stair at the back's west end with its drop ladder
+    held up out of reach, nothing solid added), the sky deck on the roof (`deck`: its
     rail, the DJ booth under a canopy with SKY DECK, string lights,
     dancers), two searchlights sweeping the sky at night (`searchlights`,
     `beams()`: soft cones of their own, still under reduced motion), a wide
