@@ -46,6 +46,16 @@ import { HIGHWAY_BOX } from './highway';
 import { AIRBASE_LAND, AIRFIELD_RECT } from './airbase';
 import { FIGHT_CLUB } from './fightsite';
 import { TRENCH_RECT } from './trenches';
+import { REFINERY, STORES, WHARF } from './riverside';
+import { YARDS } from './serviceyards';
+import { BARGE, BOARDWALK, CRANE } from './waterfront';
+
+/** The riverside's and the waterfront's sites' land (riversidesites3d.ts): its three landmarks, its service yards, the
+ *  boardwalk and the old docks' crane and barge, all of them together, and a little round */
+const RIVERSIDE_LAND = ((): Rect => {
+  const rs: Rect[] = [WHARF.lot, REFINERY.lot, STORES.lot, ...YARDS.map((y) => y.rect), BOARDWALK, [CRANE.portal[0] - 1, BARGE[1], CRANE.portal[2] + 1, CRANE.portal[3]]];
+  return [Math.min(...rs.map((r) => r[0])) - 4, Math.min(...rs.map((r) => r[1])) - 4, Math.max(...rs.map((r) => r[2])) + 4, Math.max(...rs.map((r) => r[3])) + 4];
+})();
 
 /** How much further out than its land Uptown loads (its towers stand over the whole town) */
 const UPTOWN_REACH = 240;
@@ -150,6 +160,11 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // commons, grit and street walls; the trees, lamps, parked cars and people they place stay with the boot
   // (trenchplaced.ts), and its places (The Block, the avenue's, the riverside's) are built there as before
   { id: 'trenches', rect: [TRENCH_RECT[0] - 4, TRENCH_RECT[1] - 4, TRENCH_RECT[2] + 4, TRENCH_RECT[3] + 4], load: () => import('./trenchsites3d') },
+  // The riverside's and the waterfront's sites (riversidesites3d.ts, the boot's room, 2026-12-06: docs/boot-room-plan.md
+  // Phase 2): the Wharf, the Refinery, Harbor Stores, the service yards, the boardwalk and the old docks; their pools,
+  // vans, lamps and trees stay with the boot (riversideplaced.ts), and Pier 7 and the Pier House are
+  // built there as before
+  { id: 'riverside', rect: RIVERSIDE_LAND, load: () => import('./riversidesites3d') },
 ];
 
 
