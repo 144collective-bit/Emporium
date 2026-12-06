@@ -600,25 +600,46 @@ const v3 = (a: readonly number[], o: THREE.Vector3, side: number) => o.set(a[0] 
 /**
  * The running arm on side `side` of the eye (1 the right, -1 the left) at `phase` on his steps' clock (fpfeel.ts:
  * steps, 0 his left foot down, 1 his right), `lead` which arm of his it is (0 the one forward as his left foot lands,
- * 1 the other), `sprint` (0 a jog .. 1 a sprint) and `walk` (0 a jog .. 1 a walk): into `out` (its shoulder, the
- * elbow bent, the fist on its loop, its back turned as the forearm rolls)
+ * 1 the other), `sprint` (0 a jog .. 1 a sprint) and `walk` (0 a jog .. 1 a walk; gentler: an even pendulum, the
+ * loop and the roll smaller), `boost` (0..1: a sprint's start throwing it further, `SWING.boost`): into `out` (its
+ * shoulder, the elbow bent, the fist on its loop, its back turned as the forearm rolls)
  */
-export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: number, out: LaidArm, walk = 0) {
+export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: number, out: LaidArm, walk = 0, boost = 0) {
   side = Math.sign(side) || 1;
   const W = SWING;
   const late = lead === 1;
-  const { s, l } = swingCurve((phase + lead + (late ? W.lag : 0)) / 2);
+  const lerp = THREE.MathUtils.lerp;
+  const { s, l } = swingCurve((phase + lead + (late ? W.lag : 0)) / 2, lerp(W.drive, W.walkDrive, walk), lerp(W.snap, W.walkSnap, walk));
   const back = v3(W.back, pBack, side).lerp(v3(W.sprintBack, pDir, side), sprint).lerp(v3(W.walkBack, pDir, side), walk);
   const fwd = v3(W.fwd, pFwd, side).lerp(v3(W.sprintFwd, pDir, side), sprint).lerp(v3(W.walkFwd, pDir, side), walk);
+  if (boost > 0) fwd.addScaledVector(v3(W.boost, pDir, side), boost);
   // (the late arm's swing a touch smaller: its front drawn back towards its back)
   if (late) fwd.lerp(back, W.asym);
   const t = (s + 1) / 2;
-  const target = tA.copy(back).lerp(fwd, t).addScaledVector(v3(W.loop, pLoop, side).setZ(-W.loop[2]), l);
+  const gentle = lerp(1, W.walkLoop, walk);
+  const target = tA.copy(back).lerp(fwd, t).addScaledVector(v3(W.loop, pLoop, side).setZ(-W.loop[2]), l * gentle);
   // (the shoulder forward with its arm, back as it goes back)
   const k = s;
   out.shoulder.set((W.shoulderAt[0] - W.shoulder[0] * k) * side, W.shoulderAt[1] + W.shoulder[1] * k, W.shoulderAt[2] - W.shoulder[2] * k);
   solveArm(out.shoulder, target, v3(W.pole, tB, side), out.elbow, out.wrist);
-  out.face.copy(FACE_BACK).lerp(FACE_FWD, W.roll * Math.max(0, Math.min(1, t))).normalize();
+  out.face.copy(FACE_BACK).lerp(FACE_FWD, W.roll * gentle * Math.max(0, Math.min(1, t))).normalize();
+  out.face.x *= side;
+  out.face.normalize();
+  return out;
+}
+
+/**
+ * An arm on side `side` of the eye (1 the right, -1 the left) reaching its fist to `at` (the right arm's, metres in
+ * the eye's frame: mirrored for the left), from the swing's resting shoulder, the elbow bent round the swing's pole,
+ * the back of the fist `roll` (0..1) of the way from out to up: the moments' arms (fpfeel.ts `MOMENTS`: in the air,
+ * pulling up), into `out`
+ */
+export function reachArm(side: number, at: readonly number[], roll: number, out: LaidArm) {
+  side = Math.sign(side) || 1;
+  const W = SWING;
+  out.shoulder.set(W.shoulderAt[0] * side, W.shoulderAt[1], W.shoulderAt[2]);
+  solveArm(out.shoulder, v3(at, tA, side), v3(W.pole, tB, side), out.elbow, out.wrist);
+  out.face.copy(FACE_BACK).lerp(FACE_FWD, roll).normalize();
   out.face.x *= side;
   out.face.normalize();
   return out;
