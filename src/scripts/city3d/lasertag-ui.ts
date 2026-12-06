@@ -190,9 +190,13 @@ export function createLaserTag(root: HTMLElement, d: TagDeps) {
   });
   for (const k of ['done', 'done-x']) q(k).addEventListener('click', close);
   q('quit', strip).addEventListener('click', () => phase === 'play' && finish());
-  el.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
-  });
+  // (Esc shuts the card, wherever the focus is, and stops there: on to the page, the same press opened the pause
+  // hub behind it; caught before the page's own keys, as the arcade's cards are, arcade-ui.ts)
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || el.hidden) return;
+    e.stopImmediatePropagation();
+    close();
+  }, true);
 
   /** Still in the arena: on one of its three floors, inside the glass */
   function inArena(): boolean {

@@ -3531,7 +3531,14 @@ export function createWalk(d: WalkDeps) {
       near = null;
       prompt.hidden = true;
       // (`seat`: sat down on it now, as at his desk at home, standing up beside it where he was put: the sims' rigs)
-      if (at.seat) moments.sit(chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y));
+      // (and the view on him there as on any seat, a three-quarter view from the side with room: left behind him, the
+      // rig's seat back filled the screen once its card was shut)
+      if (at.seat) {
+        const mk = chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y);
+        moments.sit(mk);
+        pickBenchYaw(mk);
+        yaw = benchYaw;
+      }
       d.touched();
       return true;
     },

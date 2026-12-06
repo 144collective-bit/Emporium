@@ -138,7 +138,9 @@ each floor's plate, `tagFeet()` stopping you in complexinside.ts, the shafts `TA
 cut in towers.ts `openings()` and holed in complexinside.ts), `TAG_START` / `tagStart()` the pad and its prompt
 (`lasertag` in complexlifts.ts), `rayArena()` / `sees()` the shots and sight lines, the drones' web `NODES` / `EDGES`,
 `KINDS`, `create()` / `step()` the round, seeded); drawn by lasertag3d.ts (`laserArena()`, in the inside's `Batch`);
-the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards, the strip, the drones
+the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards (Esc shuts one,
+caught on `window` before the page's keys and stopped, as freerun-ui.ts's: let through, the same press opened the
+pause hub behind it), the strip, the drones
 and halos instanced, the beams, bursts and the blaster on `hero.torso`). It plays in walk mode through walk.ts
 `play(p)` (a `FootPlay`: `trigger()`, `frame()`, `held`; the `is-tagging` class shows the crosshair and the fire
 button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the card and the daily turn
@@ -218,7 +220,9 @@ The sims, Sim Rig (Phase 13): simrig.ts (DOM-free) holds the east tower's T1-4 (
 (`SIM_COURSES`, `simCourse()`: the circuit, the circuit reversed, Riverside Raceway, Riverside reversed), four rigs a
 floor (`RIGS`, two along the plate's north edge and two along its south, facing out at the glass; `RIG` its size, seat
 and screens), `rigStand()` beside the rig with the `seat` he's sat on when a race starts (walk.ts `placeAt()`'s
-`seat`, his desk chair's `chairMark()`: he stands up beside it), `rigView()` and `simFeet()` (the east tower's solids
+`seat`, his desk chair's `chairMark()`: he stands up beside it; the view on him there picked as on any seat,
+`pickBenchYaw()`, a three-quarter view from the side with room, so the card shut he isn't seen through the seat's
+back), `rigView()` and `simFeet()` (the east tower's solids
 in complexinside.ts). The race is arcade-sim.ts (DOM-free): kart-sim.ts's own time trial on the rig's course in the
 rocket kart at the sport class (`SIM_KART`, `SIM_CLASS`), `SIM_LAPS` (two of the circuit, one of Riverside), `PAR`
 (the park's own driver's time, the tests hold it), `simScore()` ten thousand at par by the ratio, `limit` twice par;
