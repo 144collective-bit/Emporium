@@ -47,6 +47,11 @@ A kickabout on the pitch (kids running round each half, a keeper in each goal), 
 slide; by day, a parent on the playground's bench, two at the tea hatch, two on the skate park's wall and one watching
 the bowl. Phones get half (the trim).
 
+Found on the way: with every district's chunk loaded (the shots, a long walk), 486 people wanted the crowd's 360 spare
+slots (256 for 180 on phones), so the last chunks in, the village's among them, got nobody. The slots are now 520, 280
+on phones (index.ts's tiers; unfilled slots stand idle off the world and aren't drawn), and `tests/spareslots.test.ts`
+counts every chunk's people against them. The swings' frame stood on two solid panels; its ends are A-frames now.
+
 ## Phase 6: the review
 
 Typecheck, lint, the tests in both worlds, the build and its budget, the smoke run, and the rec looked at by day and
