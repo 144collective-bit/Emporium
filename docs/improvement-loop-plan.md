@@ -595,6 +595,24 @@ session.)
   **Owner's answer (2026-12-04): 1 (b), 2 (a).** And the two main-line pillars left in the west interchange's ramps
   (`s` 1280; a span of about 24 to clear them, the metro's limit 18): merged now, moved at the switch (Phase 7).
 
+- **Exits 7a2: the new interchanges' streets clip a few things nothing checked them against (2026-12-06, by day,
+  then the night's first pass).** 7a2a (draft PR "Loop (needs owner): Exits 7a2a", branch
+  `loop/2026-12-06-exits-7a2`) makes the new interchanges the city's own street plan, routes and ground, retires the
+  switch and the old ramps' drawing, and rewrites the snapshot for the ramps' streets only (22 old ramp streets out,
+  6A's slips among them; the 32 new ramps, frontage roads and U-turn lanes in; nothing else moved). With them in the
+  plan, the land tests now check them, which Phase 5 (solids and streets only) never did, and 18 tests fail. Most
+  are tests written for the old ramps (to retire with them in 7a2b) or for the switch; the rest are real clashes:
+  a Sunridge billboard on a ramp; trees standing on two ramps (about 30 fewer once kept off); a Trenches sidewalk
+  corner and a Westlake verge bank at a ramp's edge; the north ramp `x1-cw-off` passing 1.5 to 3.8 up over
+  Westlake's big block; the airport's land rectangle reaching under the south ramp; the hills rising 0.2 mm under
+  an east ramp; a gap in the main line's metro pillars (22 to 46 apart). Fixing them moves existing things a
+  little, which is the owner's call. Which do you want? (a) nudge each existing thing just clear (the billboard a
+  few metres, trees kept off the new ramps, the sidewalk, verge and airport edges trimmed, the hills levelled under
+  the ramp, the pillars re-spaced), with before and after shots of each before 7a2 merges; (b) shift the new ramps
+  or frontage roads instead, keeping everything that exists exactly where it is (harder: the ramps are tied to the
+  deck's third lane and the standard); (c) a full clearance survey first (a Phase 5b) listing every overlap with
+  its size and a shot, each decided before any fix. Until then the exits wait at 7a2; the live site has 7a1.
+
 ## The log
 
 (One line for each run: the date, the item, the pull request, the numbers.)
