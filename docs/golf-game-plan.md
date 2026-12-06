@@ -383,7 +383,9 @@ checked on their tier, the draw-call budget kept):
    shorter and wilder, the lie saying so (kept on the save). Each green its own speed and grain, said while putting;
    a putt too quick over the cup lips out. Where the ball comes down, a puff of sand, a splash or a little turf, and a
    pitch mark on the green; the trail fades behind the ball with a soft glow. Phones half the bits; under reduced
-   motion none. The pictures: `docs/golf-shots/polish/phase3-play.jpg`.
+   motion none. The pictures: `docs/golf-shots/polish/phase3-play.jpg`. Signed off and merged (2026-12-06: "Merge
+   it"; the shape and spin back to straight and none each shot, the owner's call). Next, the owner's pick: the pin's
+   tag kept on its flag on a short screen, then Phase 4.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
 5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
 6. **The character**: the commentator, Degen's reactions, the course's sound, the caddie.
