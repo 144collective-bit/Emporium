@@ -6,12 +6,13 @@
  * here too, with the step: all of first person's feel on foot out of the boot. With `?fp` in the address it also
  * opens the tuning panel (fptune.ts). The moments (Phase 2, fpfeel.ts `MOMENTS`: in the air, the landing and its
  * stumble, pulling up, the sprint's start and end) run here too: the view's share laid on the camera, the arms'
- * handed to fistsview.ts (`moments`).
+ * handed to fistsview.ts (`moments`) and viewmodel.ts (the gun's hands, Phase 3). Standing still the view rides a
+ * slow breath and now and then he glances at his hands (Phase 3, fpfeel.ts `IDLE`: `idle`, for fistsview.ts).
  */
 import type * as THREE from 'three';
 import { FIGURE_SCALE } from './figure';
 import { settings } from './settings-store';
-import { MOMENTS, momentsReset, momentsStep, newMoments, newMomentsOut, newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
+import { IDLE, MOMENTS, idleReset, idleStep, newIdle, newIdleOut, momentsReset, momentsStep, newMoments, newMomentsOut, newStepCam, newStride, stepCam, stepCamReset, strideFollow, strideStep, type StepOut } from './fpfeel';
 
 /** Walk.ts's `FP_WALK`: the pace (a share of a run) over which the walk's small step grows into the jog's */
 const WALK_IN = [0.3, 0.6] as const;
@@ -45,22 +46,29 @@ export function createFpStep(root: HTMLElement) {
   /** The view's lean and lurch this frame (radians: + down; + rolled right) */
   let lean = 0;
   let lurch = 0;
+  const idle = newIdle();
+  const still = newIdleOut();
+  let lastYaw: number | null = null;
+  /** First person with motion allowed: footfalls and moments are only told while it is */
+  let live = false;
   if (new URLSearchParams(location.search).has('fp')) void import('./fptune').then(({ createFpTune }) => createFpTune(root));
   return {
     /** Where he is in his stride (steps: 0 his left foot down, 1 his right) */
     get phase() {
       return clock.phase;
     },
-    /** A foot came down this frame: 1, else 0 */
+    /** A foot came down this frame: 1, else 0 (always 0 out of first person or under reduced motion) */
     get step() {
-      return hit >= 0 ? 1 : 0;
+      return live && hit >= 0 ? 1 : 0;
     },
     /** How much wider the view is this frame (degrees: the sprint's punch) */
     get fov() {
       return out.fov;
     },
-    /** The moments this frame, for the arms (fistsview.ts) */
+    /** The moments this frame, for the arms (fistsview.ts) and the gun's hands (viewmodel.ts) */
     moments,
+    /** Standing still this frame: the breath and the glance at his hands, for the arms (fistsview.ts) */
+    idle: still,
     /**
      * Each frame, after the camera's placed and before it's turned to look. `capture` the motion capture's animator
      * (or null) and `mocapW` its share (his feet set the clock past half of it; else the procedural walk's `cycle`,
@@ -77,14 +85,20 @@ export function createFpStep(root: HTMLElement) {
         hipMean += (capture.hips.y - hipMean) * (1 - Math.exp(-BOB.follow * dt));
         if (Math.abs(capture.hips.y - hipMean) > BOB.snap) hipMean = capture.hips.y;
       }
+      // (how fast his look is turning: looking about isn't standing idle)
+      const look = lastYaw === null ? 0 : Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)) / Math.max(dt, 1e-3);
+      lastYaw = yaw;
+      live = on;
       if (!on) {
         stepCamReset(cam);
         momentsReset(mom, moments);
+        idleReset(idle, still);
         out.x = out.y = out.roll = out.pitch = out.fov = lean = lurch = 0;
         return;
       }
       const jolts = settings().shake;
       momentsStep(mom, dt, { air, vy, land, pace: stride, sprint }, moments);
+      idleStep(idle, dt, stride < 0.03 && air < 0.05, look, still);
       // (the landing's kick to the eye on the footfall's spring, and a stumble's lurch: with Settings > Camera shake)
       if (jolts) cam.dipV += moments.kick;
       lean = moments.lean + (jolts ? MOMENTS.land.pitch * moments.stumble : 0);
@@ -96,13 +110,14 @@ export function createFpStep(root: HTMLElement) {
       const k = FIGURE_SCALE * calm;
       camera.position.x += Math.cos(yaw) * out.x * k;
       camera.position.z -= Math.sin(yaw) * out.x * k;
-      camera.position.y += out.y * k;
+      camera.position.y += (out.y + IDLE.breath.rise * still.breath) * k;
     },
     /** After the camera's turned to look: its roll over the foot he's on and a footfall's nod */
     turn(camera: THREE.Camera) {
-      if (out.roll || out.pitch || lean || lurch) {
+      const breath = IDLE.breath.nod * still.breath;
+      if (out.roll || out.pitch || lean || lurch || breath) {
         camera.rotateZ((out.roll - lurch) * calm);
-        camera.rotateX(-(out.pitch + lean) * calm);
+        camera.rotateX(-(out.pitch + lean - breath) * calm);
       }
     },
   };

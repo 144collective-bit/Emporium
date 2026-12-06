@@ -103,7 +103,12 @@ keep it up to date when what it describes changes.
   closed round the pistol grip, the left under the front) wear the sleeves of Degen's outfit (`setOutfit()`, called
   from `walk.setLook()` through `combat.setOutfit()`: a suit sleeve with a
   shirt cuff, or a looser hoodie / track sleeve with a ribbed cuff and the
-  track top's stripes). With empty hands the view shows his own arms
+  track top's stripes). Their bob keeps time with his real footsteps (his
+  steps' clock from fpstep.ts, `ViewState.feel`), and they ride the moments
+  on foot as the empty hands do, smaller and calmed down the sight (a
+  footfall's and a landing's dip on a spring, up into a jump, a stumble's
+  drop and roll, swinging on as he pulls up, tipped into a sprint:
+  fpfeel.ts `GUN_FEEL`, `docs/fp-arms-plan.md` Phase 3). With empty hands the view shows his own arms
   instead (rebuilt on the owner's call, 2026-11: "premium", not
   deformed): `fparm.ts` (DOM-free, tested in `tests/fparm.test.ts`) makes
   them, each arm jointed at the elbow (the upper arm from a shoulder out
@@ -153,7 +158,11 @@ keep it up to date when what it describes changes.
   `walkSnap`, `walkLoop`, `walkBounce`); breaking into a sprint the arms
   thrown into it (`boost`); in the air the fists up into the lower corners,
   higher and wider falling; a hard landing's stumble throwing them out to
-  brace; pulling up from a run both swinging on forward and settling. The fist is loose
+  brace; pulling up from a run both swinging on forward and settling.
+  Standing still a while he now and then glances at his hands (Phase 3,
+  fpfeel.ts `IDLE`, `FistsState.feel.idle`): both fists up into the bottom
+  of the view, turned over to show the knuckles, and down; moving or
+  looking about calls it off. The fist is loose
   (`fistGeometry(thumb, loose)`, a second forearm swapped in, so still two
   draws an arm). **The fist is one smooth shape** (the owner's call,
   2026-11: "smoothing... more natural", a chunky cartoon fist, first person

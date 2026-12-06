@@ -232,7 +232,8 @@ keep it up to date when what it describes changes.
   nod (off with Settings > Camera shake off), a punch wider as a sprint
   starts; and the moments, Phase 2, fpfeel.ts `MOMENTS`, `momentsStep()`:
   a landing's kick to the eye, a hard one's stumble lurching the view, the
-  sprint's lean in and back; tuned live on `?fp`, fptune.ts; run each frame
+  sprint's lean in and back; standing still, a slow breath, Phase 3,
+  fpfeel.ts `IDLE`, `idleStep()`; tuned live on `?fp`, fptune.ts; run each frame
   by fpstep.ts, in the fists' chunk with brawl.ts, so none of it is in the
   boot). The
   collarbones from capture are held back (CMU's shoulder sits at the

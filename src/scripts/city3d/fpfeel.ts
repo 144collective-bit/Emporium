@@ -371,3 +371,110 @@ export function momentsReset(m: Moments, out: MomentsOut) {
   Object.assign(m, newMoments(), { side: m.side });
   Object.assign(out, newMomentsOut());
 }
+
+/**
+ * The gun's hands on foot (docs/fp-arms-plan.md Phase 3, the owner's call, 2026-12-06: "the gun's hands on the same
+ * clock", and the moments too, smaller): viewmodel.ts's bob reads his steps' clock (`strideStep()`), and the moments
+ * (`MOMENTS`) move the gun as they do the fists, a little, calmed by `aimed` of the way down the sight. Each footfall
+ * drops it a touch on a spring (`bounce`, metres a second at a jog; `spring`, `damp`) and a landing's kick does
+ * (`land`: of the eye's); in the air it rises a touch going up (`up`) and more falling (`fall`), its muzzle tipping
+ * up (`tip`); a stumble drops it and rolls it aside (`drop`, metres; `roll`, radians, the way he lurches) and tips it
+ * down (`stumbleTip`); pulling up it swings on forward and tips down (`ahead`, metres; `stopTip`); thrown into a
+ * sprint it tips further into the sprint's carry (`sprintTip`, radians). These metres are the gun's (viewmodel.ts:
+ * life size before its scale).
+ */
+export const GUN_FEEL = { bounce: 0.09, spring: 150, damp: 15, land: 0.05, up: 0.006, fall: 0.012, tip: 0.05, drop: 0.022, roll: 0.1, stumbleTip: 0.08, ahead: 0.012, stopTip: 0.05, sprintTip: 0.1, aimed: 0.85 };
+
+/**
+ * Standing still with empty hands (Phase 3, the owner's call: "idle life"): the view rides a slow breath (`breath`:
+ * its period in seconds, how far up, tiles before his scale, and how much the view nods with it, radians), and now
+ * and then he glances at his hands (`glance`): after standing still `first` seconds, then every `every` (a range:
+ * seeded, never the same twice in a row), both fists come up into the bottom of the view (`at`, the right's, metres in
+ * the eye's frame: mirrored for the left; on a narrow screen, a phone upright, `tight`: that share closer
+ * together, metres higher and further off, clear of the touch controls), turn over to look at the knuckles and back
+ * (`turn`), and go down again, over `time` seconds. Moving, jumping or looking about calls it off at once and starts the wait again (`look`: how
+ * fast a turn of the look, radians a second, counts). How quickly the stillness comes on and goes (`in`, `out`, a
+ * second).
+ */
+export const IDLE = {
+  breath: { period: 4.6, rise: 0.0025, nod: 0.0025 },
+  glance: { first: 12, every: [16, 30] as [number, number], time: 2.8, at: [0.12, -0.215, -0.31], tight: [0.2, 0.05, 0.04], turn: 0.9, look: 0.6 },
+  in: 1.5,
+  out: 8,
+};
+
+/** Standing still: how long, how still, the breath's clock, and the next glance */
+export interface Idle {
+  /** Seconds standing still (looking about resets it) */
+  still: number;
+  /** How still he is (0..1, eased) */
+  calm: number;
+  breathT: number;
+  /** When (in `still` seconds) the next glance starts, and how far into one (-1: none) */
+  next: number;
+  glanceT: number;
+  /** A glance called off: its share as it was, fading away */
+  fade: number;
+  /** The glances' seeded generator */
+  seed: number;
+}
+export const newIdle = (seed = 7): Idle => ({ still: 0, calm: 0, breathT: 0, next: IDLE.glance.first, glanceT: -1, fade: 0, seed });
+
+/** What standing still comes to this frame */
+export interface IdleOut {
+  /** The breath (-1..1), already scaled by how still he is */
+  breath: number;
+  /** The glance's share (0..1: the fists up in view) and how far turned over (0..1) */
+  glance: number;
+  turn: number;
+}
+export const newIdleOut = (): IdleOut => ({ breath: 0, glance: 0, turn: 0 });
+
+/** A seeded number in [0, 1) (a small LCG), the seed moved on */
+function rand(i: Idle) {
+  i.seed = (Math.imul(i.seed, 1664525) + 1013904223) >>> 0;
+  return i.seed / 4294967296;
+}
+
+/** One frame standing (or not): `still` he's on the ground and not moving, `look` how fast his look is turning (radians a second) */
+export function idleStep(i: Idle, dt: number, still: boolean, look: number, out: IdleOut): IdleOut {
+  const G = IDLE.glance;
+  const h = Math.min(dt, 0.1);
+  const quiet = still && Math.abs(look) < G.look;
+  i.calm += ((still ? 1 : 0) - i.calm) * (1 - Math.exp(-(still ? IDLE.in : IDLE.out) * h));
+  i.breathT = (i.breathT + h) % IDLE.breath.period;
+  out.breath = Math.sin((Math.PI * 2 * i.breathT) / IDLE.breath.period) * i.calm;
+  i.fade *= Math.exp(-IDLE.out * h);
+  if (!quiet) {
+    // (moving or looking about: the wait starts again, and a glance under way is called off, fading from where it was)
+    i.still = 0;
+    i.next = G.first;
+    if (i.glanceT >= 0) i.fade = Math.max(i.fade, out.glance);
+    i.glanceT = -1;
+  } else i.still += h;
+  if (i.glanceT < 0 && quiet && i.still >= i.next) {
+    i.glanceT = 0;
+    i.next = i.still + G.time + G.every[0] + (G.every[1] - G.every[0]) * rand(i);
+  }
+  if (i.glanceT >= 0) {
+    const u = i.glanceT / G.time;
+    // (up over the first quarter, held, down over the last third; turned over and back in the middle)
+    const up = Math.min(1, u / 0.25);
+    const down = u > 2 / 3 ? (u - 2 / 3) * 3 : 0;
+    const e = (x: number) => x * x * (3 - 2 * x);
+    out.glance = Math.max(i.fade, e(up) * (1 - e(Math.min(1, down))));
+    out.turn = G.turn * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.55))));
+    i.glanceT += h;
+    if (i.glanceT >= G.time) i.glanceT = -1;
+  } else {
+    out.glance = i.fade;
+    out.turn *= Math.exp(-IDLE.out * h);
+  }
+  return out;
+}
+
+/** Everything still (reduced motion, out of first person) */
+export function idleReset(i: Idle, out: IdleOut) {
+  Object.assign(i, newIdle(i.seed));
+  Object.assign(out, newIdleOut());
+}
