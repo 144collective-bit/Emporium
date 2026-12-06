@@ -371,7 +371,7 @@ checked on their tier, the draw-call budget kept):
    its distance from the tee), then back to the ball. Under reduced motion none of it: the cuts and the slow motion
    off, the fly-over skipped as before, the read's dots still. The pin's, the landing's and the call-outs' tags carry
    the arcade kit's colours (`mk-skin`: their boxes had shown as bare text). The pictures:
-   `docs/golf-shots/polish/phase2-camera.jpg`.
+   `docs/golf-shots/polish/phase2-camera.jpg`. Signed off and merged (2026-12-06: "Merge it").
 3. **The play**: shot shapes and spin, lies and slopes, the trail, real-feel putting.
 4. **The ways to play**: the rivals' matches, the weekly tournament, the lessons, the twists.
 5. **Getting better**: the club sets, the pro shop, the balls and trails, the skill tree.
