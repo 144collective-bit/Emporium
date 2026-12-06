@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { bare, Batch, FONT_DISPLAY, canvasTex, lit, moving, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { ATLAS, kit } from './infill';
-import { WORLD, flatRoof, walls } from './riverside3d';
+import { WORLD, flatRoof, walls } from './riversidekit';
 import { carGeometry, carMaterials, parkedCars } from './cars';
 import { nearGate } from './nearby';
 import { addPeople } from './life';
