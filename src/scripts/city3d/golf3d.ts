@@ -7,7 +7,8 @@
  *   the water), laid on the course's ground's own triangles a hair over the grass (`turfMesh()`: only where it shows,
  *   on golflift.ts `golfMesh()` as the grass is, near and far, so it never sinks into it nor parts from a neighbour),
  *   its edges the texture's (alpha-tested), so they're crisp however coarse the triangles.
- * - **The water**: each lake at its level (golflift.ts `golfWater()`), the city's water shader, on the main thread.
+ * - **The water**: each lake at its level (golflift.ts `golfWater()`), still water of its own (`lakeMat()`, the city's
+ *   water's clock and colours), laid in rings so it knows its shore (`lakeGeometry()`), on the main thread.
  * - **The cart paths** in the turf too (golf.ts `PATHS`, Phase 3), under what's mown.
  * - **Clubhouse Drive** (Phase 3): asphalt over the ground from the country road up to the grounds (`driveMesh()`), its
  *   lamps (`DRIVE_LAMPS`), stone pillars where it comes onto the club's land.
@@ -109,8 +110,69 @@ function fairwayOutline(h: Hole, pad: number): { edge: Pt[]; caps: [Pt, number][
   return { edge: [...left, ...right.reverse()], caps: [[along(h, f.from).at, fairwayHalf(h, f.from) + pad], [along(h, end).at, fairwayHalf(h, end) + pad]] };
 }
 
-/** Draws the turf into a canvas `w` x `h` over the course's grid's box */
-export function drawTurf(ctx: CanvasRenderingContext2D, w: number, h: number) {
+/** What the turf paints only when it's painted sharp (golfnear.ts, the hole being played): the rake lines across the
+ * sand (`rake` apart, their shade over it), the shade inside its lip, the grass's blots (how many a square tile, their
+ * sizes, how dark or light) */
+export const FINE = { rake: 0.32, rakeShade: 0.32, lipShade: 0.22, blots: 0.7, blot: [0.12, 0.4], blotShade: 0.02 };
+/** Two of the palette's colours mixed (`t` of the way from `a` to `b`) */
+export function mixHex(a: string, b: string, t: number): string {
+  const n = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [p, q] = [n(a), n(b)];
+  return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+/** The rake's lines across a bunker's sand, along its length, and a shade in from its lip (clipped to the sand) */
+function rakeSand(ctx: CanvasRenderingContext2D, P: (p: Pt) => Pt, poly: (pts: Pt[]) => void, sand: Pt[], dir: Pt, sx: number) {
+  ctx.save();
+  poly(sand);
+  ctx.clip();
+  // (the shade in from the lip: the sand's outline drawn thick, half of it inside)
+  ctx.strokeStyle = COVER.sandLip;
+  ctx.globalAlpha = FINE.lipShade;
+  ctx.lineWidth = 0.9 * sx;
+  poly(sand);
+  ctx.stroke();
+  // (the rake's lines: gently waved, along the bunker)
+  const xs = sand.map((p) => p[0]);
+  const zs = sand.map((p) => p[1]);
+  const [cx, cz] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+  const R = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+  ctx.globalAlpha = FINE.rakeShade;
+  ctx.lineWidth = Math.max(1, 0.07 * sx);
+  for (let v = -R; v <= R; v += FINE.rake) {
+    ctx.beginPath();
+    for (let u = -R, k = 0; u <= R; u += 0.5, k++) {
+      const vv = v + Math.sin(u * 0.7 + v * 3) * 0.06;
+      const p = P([cx + dir[0] * u - dir[1] * vv, cz + dir[1] * u + dir[0] * vv]);
+      if (k) ctx.lineTo(...p);
+      else ctx.moveTo(...p);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/** The grass's blots over what's painted in a box (only over it: `source-atop`), seeded by where they are */
+function mottle(ctx: CanvasRenderingContext2D, box: Rect, sx: number, sz: number) {
+  const [x0, z0, x1, z1] = box;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  for (let i = Math.floor(x0); i < x1; i++)
+    for (let j = Math.floor(z0); j < z1; j++)
+      for (let k = 0; k < 2; k++) {
+        if (hash3(i, j, 70 + k) >= FINE.blots) continue;
+        const [x, z] = [i + hash3(i, j, 80 + k), j + hash3(i, j, 90 + k)];
+        const r = FINE.blot[0] + hash3(i, j, 100 + k) * (FINE.blot[1] - FINE.blot[0]);
+        ctx.fillStyle = hash3(i, j, 110 + k) < 0.5 ? `rgba(0,0,0,${FINE.blotShade})` : `rgba(255,255,255,${FINE.blotShade})`;
+        ctx.beginPath();
+        ctx.ellipse((x - x0) * sx, (z - z0) * sz, r * sx, r * sz * 0.7, hash3(i, j, 120 + k) * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+  ctx.restore();
+}
+/** Draws the turf into a canvas `w` x `h` over a box (the course's grid's, or the hole being played's: golfnear.ts);
+ * `fine` (a few pixels a tile and more) adds what only shows close: the sand's soft lip and its rake lines, and the
+ * grass's mottle (`FINE`) */
+export function drawTurf(ctx: CanvasRenderingContext2D, w: number, h: number, box: Rect = GOLF_RECT, fine = false) {
+  const [X0, Z0, X1, Z1] = box;
   const [sx, sz] = [w / (X1 - X0), h / (Z1 - Z0)];
   const P = ([x, z]: Pt): Pt => [(x - X0) * sx, (z - Z0) * sz];
   const poly = (pts: Pt[]) => {
@@ -238,10 +300,20 @@ export function drawTurf(ctx: CanvasRenderingContext2D, w: number, h: number) {
       ctx.fillStyle = COVER.sandLip;
       poly(shapeOutline(b.at, b.dir, b.r, b.lobes, LIP, 48));
       ctx.fill();
+      if (fine) {
+        // (close, the lip eases into the sand: a step between them)
+        ctx.fillStyle = mixHex(COVER.sandLip, COVER.sand, 0.5);
+        poly(shapeOutline(b.at, b.dir, b.r, b.lobes, LIP * 0.45, 64));
+        ctx.fill();
+      }
       ctx.fillStyle = COVER.sand;
-      poly(shapeOutline(b.at, b.dir, b.r, b.lobes, 0, 48));
+      const sand = shapeOutline(b.at, b.dir, b.r, b.lobes, 0, fine ? 64 : 48);
+      poly(sand);
       ctx.fill();
+      if (fine) rakeSand(ctx, P, poly, sand, b.dir, sx);
     }
+  // Close, the grass mottled (a darker or lighter blot here and there over what's mown, seeded, the same every time)
+  if (fine) mottle(ctx, box, sx, sz);
   // Nothing mown over the water
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = '#000000';
@@ -330,7 +402,8 @@ export const TURF_LIFT = 0.04;
 /** The turf over a box, near or far: the course's ground's own triangles (golflift.ts `golfMesh()`, as the grass is
  * drawn on, so it never sinks into it nor parts from its neighbour's) where it shows, `lift` over the grass, its uv the
  * texture's */
-export function turfMesh(r: Rect, far: boolean, lift: number): THREE.BufferGeometry | null {
+export function turfMesh(r: Rect, far: boolean, lift: number, box: Rect = GOLF_RECT): THREE.BufferGeometry | null {
+  const [X0, Z0, X1, Z1] = box;
   const m = golfMesh(r, far);
   const at = new Map<number, number>();
   const pos: number[] = [];
@@ -368,15 +441,107 @@ export function turfMesh(r: Rect, far: boolean, lift: number): THREE.BufferGeome
 
 let TURF: THREE.Texture | null = null;
 let TURF_MAT: THREE.Material | null = null;
+/** The box the course's own turf leaves to the sharp turf while a round's on (golfnear.ts: x0, z0, x1, z1; none while
+ * x1 isn't past x0): its blurrier edges would show past the sharp ones */
+const TURF_HOLE = { value: new THREE.Vector4(0, 0, 0, 0) };
+/** The box the course's turf leaves to the sharp turf (golfnear.ts), or none */
+export function turfHole(box: Rect | null) {
+  TURF_HOLE.value.set(...(box ?? ([0, 0, 0, 0] as Rect)));
+}
 /** The turf's material (made once: its texture painted, or downloaded as the build made it) */
 function turfMat() {
   if (!TURF_MAT) {
     const k = TURF_SCALE * (paintsHalf() ? 2 : 1);
     TURF = canvasTex(Math.round((X1 - X0) * k), Math.round((Z1 - Z0) * k), drawTurf);
     TURF.anisotropy = 4;
-    TURF_MAT = siteMat('golf-turf', toon('#ffffff', { map: TURF, alphaTest: 0.5 }));
+    const m = toon('#ffffff', { map: TURF, alphaTest: 0.5 });
+    // (inside the box left to the sharp turf, nothing: `turfHole()`)
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.golfHole = TURF_HOLE;
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'varying vec2 vGolfXZ;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vGolfXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'uniform vec4 golfHole;\nvarying vec2 vGolfXZ;\nvoid main() {\n  if (golfHole.z > golfHole.x && vGolfXZ.x > golfHole.x && vGolfXZ.x < golfHole.z && vGolfXZ.y > golfHole.y && vGolfXZ.y < golfHole.w) discard;');
+    };
+    m.customProgramCacheKey = () => 'golf-turf';
+    TURF_MAT = siteMat('golf-turf', m);
   }
   return TURF_MAT;
+}
+
+/* ---------- The lakes' water (the upgrade's Phase 1, docs/golf-game-plan.md) ---------- */
+
+/** The rings a lake's water is laid in, from its middle (0) out to its shore (1): the shader's `shore` reads how near */
+export const LAKE_RINGS = [0.55, 0.8, 0.93, 1];
+/** A lake's water at its level: its shore's points (`shoreOf()`) and rings in towards its middle, each point's `shore`
+ * how far out it is (0 at the middle, 1 on the shore) */
+export function lakeGeometry(l: Lake, y: number, n = 96): THREE.BufferGeometry {
+  const shore = shoreOf(l, n);
+  const pos: number[] = [l.at[0], y, l.at[1]];
+  const out: number[] = [0];
+  for (const t of LAKE_RINGS)
+    for (const [x, z] of shore) {
+      pos.push(l.at[0] + (x - l.at[0]) * t, y, l.at[1] + (z - l.at[1]) * t);
+      out.push(t);
+    }
+  const idx: number[] = [];
+  const at = (ring: number, k: number) => 1 + ring * n + (k % n);
+  // (wound to face up: a point, the next round, the middle, from above)
+  for (let k = 0; k < n; k++) idx.push(0, at(0, k + 1), at(0, k));
+  for (let r = 0; r + 1 < LAKE_RINGS.length; r++)
+    for (let k = 0; k < n; k++) idx.push(at(r, k), at(r, k + 1), at(r + 1, k + 1), at(r, k), at(r + 1, k + 1), at(r + 1, k));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('shore', new THREE.Float32BufferAttribute(out, 1));
+  g.setIndex(idx);
+  return g;
+}
+/** The lakes' still water: the city's water's clock, night, rain and colours (world.ts `waterMat`'s uniforms, so it holds
+ * still under reduced motion as the river does), but still, not flowing: the sky's sheen as you look across it, slow
+ * crossing ripples, a few glints of the sun by day, and at the shore its shallows and a soft lapping edge */
+let LAKE_MAT: THREE.ShaderMaterial | null = null;
+export function lakeMat(): THREE.ShaderMaterial {
+  if (LAKE_MAT) return LAKE_MAT;
+  const u = waterMat.uniforms;
+  LAKE_MAT = new THREE.ShaderMaterial({
+    uniforms: { time: u.time, night: u.night, rain: u.rain, deep: u.deep, sky: u.sky },
+    vertexShader: /* glsl */ `
+      attribute float shore;
+      varying vec3 vPos;
+      varying float vShore;
+      void main() { vShore = shore; vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float time; uniform float night; uniform float rain; uniform vec3 deep; uniform vec3 sky;
+      varying vec3 vPos;
+      varying float vShore;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        // (the sky's sheen as you look across the water: more the lower you look)
+        vec3 v = normalize(cameraPosition - vPos);
+        float sheen = pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0);
+        // (slow ripples, two swells crossing)
+        float wave = sin(vPos.x * 1.6 + time * 0.8 + sin(vPos.z * 0.55)) * sin(vPos.z * 1.8 - time * 0.6 + sin(vPos.x * 0.45));
+        vec3 col = mix(mix(deep, sky, 0.2), sky, clamp(sheen * 0.7 + 0.07 * wave, 0.0, 1.0));
+        // (the sun's glints by day: a few small points twinkling)
+        vec2 cell = floor(vPos.xz * 2.5);
+        float g = h(cell);
+        float glint = step(0.988, g) * smoothstep(0.7, 1.0, 0.5 + 0.5 * sin(time * (1.5 + g * 3.0) + g * 40.0));
+        col += glint * (1.0 - night) * 0.45;
+        // (the shallows by the shore, then a soft edge lapping at it)
+        col = mix(col, mix(col, sky, 0.35), smoothstep(0.78, 1.0, vShore) * 0.6);
+        float lap = smoothstep(0.95, 1.0, vShore) * (0.6 + 0.4 * sin(time * 1.1 + vPos.x * 1.7 + vPos.z * 1.3));
+        col = mix(col, vec3(0.86, 0.93, 0.92), lap * 0.3 * (1.0 - night * 0.7));
+        // (rain's rings)
+        float ring = smoothstep(0.96, 1.0, sin(length(fract(vPos.xz * 0.8) - 0.5) * 40.0 - time * 8.0));
+        col += ring * rain * 0.25;
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  return LAKE_MAT;
 }
 
 /* ---------- Clubhouse Drive ---------- */
@@ -823,13 +988,9 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   }
   // What stands on the course, its flags and its life (Phase 5, golflife3d.ts)
   registerGolfLife({ low, scene, tick });
-  // The lakes' water, on the main thread (the city's water shader), all in one mesh: one draw
+  // The lakes' water, on the main thread (their own still water, `lakeMat()`), all in one mesh: one draw
   if (scene) {
-    const lakes = LAKES.map((l, i) => {
-      const shape = new THREE.Shape(shoreOf(l, 96).map(([x, z]) => new THREE.Vector2(x, -z)));
-      return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, golfWater(i), 0);
-    });
-    const water = new THREE.Mesh(mergeGeometries(lakes, false)!, waterMat);
+    const water = new THREE.Mesh(mergeGeometries(LAKES.map((l, i) => lakeGeometry(l, golfWater(i))), false)!, lakeMat());
     water.name = 'golf lakes water';
     water.matrixAutoUpdate = false;
     water.updateMatrix();

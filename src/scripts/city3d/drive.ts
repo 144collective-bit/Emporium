@@ -389,9 +389,9 @@ export function createDrive(d: DriveDeps) {
     get model() {
       return (car?.model as PlayerCar | undefined) ?? d.myCar().model;
     },
-    /** What you're driving */
+    /** What you're driving (and how far it leans with the road's banking, radians: the headless checks') */
     get vehicle() {
-      return out ? { kind: out.kind, name: out.name, model: out.model } : null;
+      return out ? { kind: out.kind, name: out.name, model: out.model, lean: out.bank } : null;
     },
     /** How far Degen is from a vehicle he can get into (Infinity if there isn't one), and which it is */
     nearCar(x: number, z: number) {
@@ -535,8 +535,9 @@ export function createDrive(d: DriveDeps) {
      * Bring the car to x, z facing yaw (the world map's Bring my car, growth plan Phase 8): off the turntable if
      * it's home, or from wherever it's parked; not while you're driving
      */
-    bring(x: number, z: number, yaw: number) {
-      if (out) return false;
+    bring(x: number, z: number, yaw: number, y?: number) {
+      // (parked; or, for the headless checks, the car you're in moved on: scripts/walk-smoke.mjs `exits-*`)
+      if (out && out !== car) return false;
       const v = car ?? (car = takeCar());
       if (!v) return false;
       const s = v.state;
@@ -544,7 +545,8 @@ export function createDrive(d: DriveDeps) {
       s.z = z;
       s.yaw = yaw;
       s.speed = s.vx = s.vz = s.steer = 0;
-      v.y = d.groundAt(x, z);
+      // (`y`: up on something, the headless checks' raised highway: scripts/walk-smoke.mjs `exits-*`)
+      v.y = y ?? d.groundAt(x, z);
       place(v);
       return true;
     },

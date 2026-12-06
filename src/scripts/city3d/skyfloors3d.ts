@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { Batch, PAL, toon } from './kit';
 import { PLANT as LEAF, TREE } from './palette';
 import { TOWERS } from './complex';
+import { CX_FLIGHTS, holeCorners, holed, toLocal } from './complexplan';
 import { BOOTH_FLOOR, CHAIR, CHAIRS, CLUB, CLUB_FLOOR, DECK_GLASS, DECK_VOIDS, LOUNGE_FLOORS, PHOTO_BOOTH, PLANT, PLANTS, STUDIO, STUDIO_FLOOR, TABLE, TABLES, juiceBar, loungeLook, skyTurn, skyY, type TowerId } from './skyfloors';
 
 type Rect = [number, number, number, number];
@@ -117,8 +118,13 @@ export function skyFloors(b: Batch, g: THREE.Group, low: boolean, steel: THREE.M
     for (const i of LOUNGE_FLOORS[t]) {
       const E = tw(t).half - 0.18;
       const L = lookOf(t, i);
-      // (a rug inside the band of chairs, round the middle; the lifts' doors and stairs on it)
-      flat(t, i, [-E + 0.9, -E + 0.9, E - 0.9, E - 0.9], 0.005, L.rug);
+      // (a rug inside the band of chairs, round the middle; the lifts' doors and stairs on it, open where the flight
+      // from the floor below comes up through the floor, as towers.ts opens the slab: else you climb up through it)
+      const r = E - 0.9;
+      const rug = new THREE.Shape([new THREE.Vector2(-r, r), new THREE.Vector2(r, r), new THREE.Vector2(r, -r), new THREE.Vector2(-r, -r)]);
+      const T = tw(t);
+      for (const f of CX_FLIGHTS) if (f.upper === `${t}:t${i + 1}` && holed(f)) rug.holes.push(new THREE.Path(holeCorners(f).map(([x, z]) => toLocal(T.cx, T.cz, skyTurn(t, i), x, z)).map(([x, z]) => new THREE.Vector2(x, -z))));
+      b.add(place(t, i, new THREE.ShapeGeometry(rug).rotateX(-Math.PI / 2), 0, 0.005, 0), L.rug);
       const jb = juiceBar(t);
       box(t, i, jb, 0, 1.05, wood);
       box(t, i, [jb[0], jb[1] - 0.04, jb[2] + 0.05, jb[3] + 0.04], 1.05, 1.09, dark);

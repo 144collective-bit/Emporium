@@ -15,6 +15,8 @@ import { GAME_SPOTS } from './gamefloors';
 import type { Sfx } from './combat';
 import type { GameDeps } from './ui';
 import { dayKey } from './tycoon';
+import { PUB_PLAY } from './pubroom';
+import type { PubGame } from './pubgames';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
@@ -40,6 +42,20 @@ interface Game {
   pullSize?: { share: number; min: number; max: number };
   /** It has a held "down" lever as well as the button's "up" (the drone's: C / Q, a touch button of its own) */
   sink?: boolean;
+}
+/**
+ * A game played somewhere of its own, not at one of the Emporium's numbered spots (the Brook & Lantern's table and
+ * oche: pubgames3d.ts): where he stands, the camera to start, the game's pieces shown there and the camera as it goes,
+ * what happens as he comes and goes, and a game's lines said its way (the regular for the house)
+ */
+export interface ArcadeSpot {
+  stand: { x: number; z: number; y: number; yaw: number };
+  view: View;
+  enter(): void;
+  show(s: unknown): void;
+  cam(s: unknown): View | null;
+  leave(): void;
+  rename?(line: string): string;
 }
 const as = (r: { rules: unknown }, v: { draw: unknown }, mode: Mode = 'screen'): Game => ({ rules: r.rules as ArcadeRules<unknown>, draw: v.draw as Draw, mode });
 /** Each game's rules and drawing, loaded the first time its cabinet's played */
@@ -152,6 +168,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   /** The spot played (gamefloors.ts `GAME_SPOTS`: a table, a board, a lane, a machine, a museum cabinet); −1 a
    * cabinet's in the grand hall or the hall's one */
   let spot = -1;
+  /** Or a spot of its own (the pub's) */
+  let ext: ArcadeSpot | null = null;
   let game: Game | null = null;
   let state: unknown = null;
   let phase: 'off' | 'easing' | 'ready' | 'play' | 'over' = 'off';
@@ -167,6 +185,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   function viewOf(a: ArcadeId) {
     // (a pool table from over its side, the oche over his shoulder, behind the ball on a lane, onto a machine or a
     // museum cabinet: gamefloors.ts)
+    if (ext) return ext.view;
     const gs = GAME_SPOTS[spot];
     if (gs) return gs.view;
     const fy = podY(1);
@@ -187,10 +206,11 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
   function hud() {
     if (!id) return;
     const s = d.save().arcade;
+    const said = (t: string) => (ext?.rename ? ext.rename(t) : t);
     q('score').textContent = String(game && state ? game.rules.score(state) : 0);
     q('best').textContent = String(s.best[id] ?? 0);
     const st = state as { lives?: number; you?: number; cpu?: number; left?: number; phase?: string; combo?: number; hud?: string } | null;
-    q('extra').textContent = !st
+    q('extra').textContent = said(!st
       ? ''
       : typeof st.hud === 'string'
         ? // (a game's own line, and its lives with it if it has them and doesn't say: Vault Run's)
@@ -207,7 +227,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
               : ''
             : typeof st.combo === 'number' && st.combo > 1
               ? `Combo ${st.combo}`
-              : '';
+              : '');
   }
   function start() {
     if (!game || !id) return;
@@ -217,7 +237,7 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     show(null);
     if (id === 'dance') d.place({ x: DANCE.x, z: DANCE.z, y: podY(1) - 0.15, yaw: Math.PI }), d.emote('dance');
     // (at a table, the oche, a lane, a machine or a cabinet: he stands there to play, gamefloors.ts)
-    const gs = GAME_SPOTS[spot];
+    const gs = ext ?? GAME_SPOTS[spot];
     if (gs) d.place(gs.stand);
     placedY = gs ? gs.stand.y : NaN;
     pad.hidden = !game.pull;
@@ -247,22 +267,25 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     q<HTMLButtonElement>('again').focus({ preventScroll: true });
   }
 
-  /** Open a cabinet: the camera onto its screen, then the game */
-  function open(a: ArcadeId, where?: number) {
+  /** Open a cabinet: the camera onto its screen, then the game (at a numbered spot, `where` its index, or at the Brook &
+   * Lantern's, `pub`: pubroom.ts `PUB_PLAY`) */
+  function open(a: ArcadeId, where?: string) {
     if (phase !== 'off') return;
     id = a;
-    spot = where !== undefined && GAME_SPOTS[where]?.game === a ? where : -1;
+    ext = where === 'pub' ? (PUB_PLAY.spot?.(a as PubGame) ?? null) : null;
+    spot = GAME_SPOTS[Number(where)]?.game === a ? Number(where) : -1;
     phase = 'easing';
     d.opened();
+    ext?.enter();
     // (him in the shot at the 3D games: the tables, the oche, the lanes)
-    d.frameAt(viewOf(a), spot >= 0 && ['pool', 'darts', 'lane'].includes(GAME_SPOTS[spot].kind));
+    d.frameAt(viewOf(a), !!ext || (spot >= 0 && ['pool', 'darts', 'lane'].includes(GAME_SPOTS[spot].kind)));
     el.classList.remove('is-overlay', 'is-3d', 'is-strip');
     const c = cabinet(a);
     el.style.setProperty('--arcade-a', c.colours[0]);
     el.style.setProperty('--arcade-b', c.colours[1]);
     q('name').textContent = c.name;
     q('title').textContent = c.name;
-    q('line').textContent = c.line;
+    q('line').textContent = ext?.rename ? ext.rename(c.line) : c.line;
     q('controls').textContent = c.controls;
     // (a museum cabinet's plaque: its made-up history)
     const plaque = 'plaque' in c && typeof c.plaque === 'string' ? c.plaque : '';
@@ -312,7 +335,9 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     drag.id = -1;
     root.classList.remove('is-arcade');
     Object.assign(held, { left: false, right: false, up: false, down: false, action: false, sink: false });
-    game?.show?.(null, spot);
+    if (ext) ext.leave();
+    else game?.show?.(null, spot);
+    ext = null;
     state = null;
     id = null;
     spot = -1;
@@ -354,9 +379,10 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
       hud();
     }
     game.draw(ctx, state, clock);
-    game.show?.(state, spot);
+    if (ext) ext.show(state);
+    else game.show?.(state, spot);
     // (the camera with the game: behind the cue as it turns, Degen in the shot)
-    const v = game.view?.(state, spot);
+    const v = ext ? ext.cam(state) : game.view?.(state, spot);
     if (v) d.frameAt(v, true);
     // (the dance: he keeps dancing while the steps land, cheers at each tens of combo)
     if (id === 'dance' && phase === 'play') {

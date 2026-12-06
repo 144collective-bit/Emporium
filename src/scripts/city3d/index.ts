@@ -35,7 +35,7 @@ import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
-import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, GATE_POOLS, CAMP_LAMPS, CAMP_POOLS, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
+import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
@@ -136,10 +136,7 @@ import { HIGH_Y as LIBERTY_HIGH, LIBERTY_SPAWN, LIFTS as LIBERTY_LIFTS, LOW_Y as
 import { buildLibertyBridge } from './libertybridge';
 import { buildHarbourBridge } from './harbour3d';
 import { HARBOUR_SPAWN } from './harbour';
-import { buildProjects } from './projects3d';
-import { buildCommons } from './commons3d';
-import { buildGrit } from './grit3d';
-import { buildStreetWalls } from './streetwall3d';
+import { placeTrenches } from './trenchplaced';
 import { buildTheBlock } from './theblock';
 import { buildAvenue } from './avenue3d';
 import { buildRiverside } from './riverside3d';
@@ -374,14 +371,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // The Trenches (growth plan Phase 9): its streets, built as you go (its blocks are the street plan's)
   buildTrenches();
   buildUptownStreets();
-  // ...its towers, lawns and rows (sites too), and The Block, a place (its pin and panel) with its people
-  buildProjects(tier === 'low');
-  // ...the lawns' communal areas, the rec block, parking bays and railings (the redesign's step B), and the people out there
-  buildCommons(scene, crowd, { low: tier === 'low' });
-  // ...and its grit (the owner's call): worn yards, tree pits, dumpsters, trash, barriers, shutters, tags and bills
-  buildGrit(scene, crowd, { low: tier === 'low' });
-  // ...and built up (the grit's step 2): tenement street walls, vacant lots, low commercial along Bottom Street and West Street
-  buildStreetWalls(scene, crowd, { low: tier === 'low' });
+  // ...its towers, lawns and rows, the lawns' communal areas, its grit and its street walls: sites in a district of
+  // their own (trenchsites3d.ts, docs/boot-room-plan.md); the trees, lamps, parked cars and people they place, here
+  placeTrenches(scene, crowd, tier === 'low');
+  // ...and The Block, a place (its pin and panel) with its people
   const theBlock = buildTheBlock(scene, crowd, { tick, reduced, low: tier === 'low' });
   spots.push(theBlock.spot);
   // ...and its three places on the riverside (the grit's step 3): Club PULSE, The Rusty Nail, Trench Arms
@@ -522,8 +515,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (and its apron's floodlights' pools, at the boot as the airport's; the masts are its chunk's)
   for (const [x, z, size] of BASE_POOLS) addPool(x, z, size, 0);
   // (the gate's and the camp's doors' a touch higher: over their paving, which the apron's height would leave them under)
-  for (const [x, z, size] of [...GATE_POOLS, ...CAMP_POOLS]) addPool(x, z, size, 0.04);
-  for (const [x, z, sc] of BASE_TREES) addTree(x, z, sc, false, 0);
+  for (const [x, z, size] of DOOR_POOLS) addPool(x, z, size, 0.06);
+  for (const [x, z, sc] of [...BASE_TREES, ...VISITOR_TREES]) addTree(x, z, sc, false, 0);
   for (const [x, z, s] of LOT9_TREES) addTree(x, z, s, false, LOT9_Y);
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...and its floodlight masts' pools (docksport.ts; the masts are the chunk's)
@@ -1567,13 +1560,15 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id.startsWith('sky-lift:')) return void loadSkyLift().then((ui) => here() && ui.open(id.slice('sky-lift:'.length)));
       // (the Emporium complex's lifts, complexinside.ts: the same floor picker; its floors' games to come)
       if (id.startsWith('cx-lift:')) return void loadSkyLift().then((ui) => here() && ui.openComplex(id.slice('cx-lift:'.length) as 'main' | 'west' | 'east'));
-      // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is)
+      // (the Emporium's arcade: a cabinet's game, arcade-ui.ts; gated as the Emporium is. The Brook & Lantern's table
+      // and oche play its pool and darts too, `@pub`, gated as the pub is: pubgames.ts, docs/pub-games-plan.md)
       if (id.startsWith('arcade:')) {
-        const gate = live.place('emporium');
-        if (!gate.open) return void tycoon?.toast(closedLine('The Emporium', gate), 3500);
         // (a pool table's or a dartboard's prompt says which: `arcade:<game>@<spot>`, poolhall.ts `TABLE_SPOTS`)
         const [game, spot] = id.slice('arcade:'.length).split('@');
-        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot === undefined ? undefined : Number(spot)));
+        const pub = spot === 'pub';
+        const gate = live.place(pub ? 'brook' : 'emporium');
+        if (!gate.open) return void tycoon?.toast(closedLine(pub ? 'The Brook & Lantern' : 'The Emporium', gate), 3500);
+        return void loadArcade().then((ui) => here() && ui.open(game as ArcadeId, spot));
       }
       // (laser tag's start on the main tower's T5: lasertag-ui.ts; gated as the Emporium is)
       if (id === 'lasertag') {
@@ -2450,7 +2445,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const cap = fpsCap(settings());
     const rate = Math.min(cap || Infinity, idleFps && !busy ? idleFps : Infinity);
     if (rate < Infinity && t - lastT < 1 / rate - 0.004) return spare(6);
-    const dt = Math.min(t - lastT, 0.1);
+    // (never backwards: a headless browser's patched clock can step back by many seconds, which ran the sky's easing
+    // the wrong way and lit a night review shot as day, the air base's polish loop, 2026-12-05)
+    const dt = Math.max(0, Math.min(t - lastT, 0.1));
     lastT = t;
 
     // The benchmark has the camera while it runs (and the review shots while they hold a view)

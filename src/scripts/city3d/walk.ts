@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -245,7 +245,7 @@ const STILL_GAZE = { yaw: 0, pitch: 0 };
 const SCALE = FIGURE_SCALE;
 /** The camera's pitch flattened to under a low ceiling in the house (`flat`) */
 const FLAT_PITCH = 0.05;
-/** By an Emporium seat, a view with less room than this (it hides him) swings round, trying these turns nearest first */
+/** Stood still in the Emporium, a view with less room than this (it hides him) swings round, trying these turns nearest first */
 const SEAT_SQUEEZE = 0.6;
 const SEAT_TURNS = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI];
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
@@ -2550,7 +2550,7 @@ export function createWalk(d: WalkDeps) {
       if (combat.armed) combat.toggleHolster();
       golfFrom.x = pos.x;
       golfFrom.z = pos.z;
-      golf ??= m.createGolfGame({ scene: d.scene, camera, root, hero, scale: SCALE, toast: (text, ms) => d.game.toast(text, ms), game: d.game, prizes: () => !live.closed('prizes'), end: endGolf, sfx: (k) => d.sfx(k), reduced: d.reduced });
+      golf ??= m.createGolfGame({ scene: d.scene, camera, root, hero, scale: SCALE, toast: (text, ms) => d.game.toast(text, ms), game: d.game, prizes: () => !live.closed('prizes'), end: endGolf, sfx: (k) => d.sfx(k), reduced: d.reduced, low: d.low });
       keys.clear();
       near = null;
       prompt.hidden = true;
@@ -3201,10 +3201,11 @@ export function createWalk(d: WalkDeps) {
     const want = firstPerson ? 0 : zoom * (aimNow ? 0.62 : 1);
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)
     let room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5);
-    // (stood still by a seat in the Emporium, the theatre's or a lounge's armchair facing out with the glass just behind
-    // its sitting spot, and the view so squeezed it hides him: it eases round to the side with room, unless turned by
-    // hand a moment ago)
-    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench)) {
+    // (stood still anywhere in the Emporium with the view so squeezed it hides him: by a seat, the theatre's or a
+    // lounge's armchair facing out with the glass just behind its sitting spot, by a lift's doors with the shaft behind
+    // him, at a game with its machine or the glass behind him, on a flight under the floor above: it eases round to the
+    // side with room, unless turned by hand a moment ago)
+    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && inComplex(pos.x, pos.z)) {
       let to = yaw;
       let most = room;
       for (const turn of SEAT_TURNS) {
@@ -3434,6 +3435,10 @@ export function createWalk(d: WalkDeps) {
     /** Driving your car? */
     get driving() {
       return drive.active;
+    },
+    /** For the headless checks (scripts/walk-smoke.mjs `exits-*`): the drive (its `bring()`, `height`, `vehicle`) */
+    get drive() {
+      return drive;
     },
     /** Flying your aircraft? */
     get flying() {

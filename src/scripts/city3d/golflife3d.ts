@@ -13,6 +13,9 @@
  * - **The carts, the mower and the ducks**: one instanced mesh each (`cartGeometry()`, `mowerGeometry()`,
  *   `duckGeometry()`), moved on the main thread's tick while the camera's near the course; the carts' drivers and the
  *   greenkeeper the crowd's, seated, riding with them.
+ * - **The upgrade's scenery** (docs/golf-game-plan.md "The upgrade", Phase 1): each hole's distance stakes
+ *   (golflife.ts `stakesOf()`, `STAKE_COLOURS`: a post with a coloured cap, no number), a site a hole, near only; the
+ *   gallery round the greens (`galleryOf()`), into the crowd's spare slots, by day (`GALLERY_HOURS`), phones fewer.
  */
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, paintMat, siteMat, toon } from './kit';
@@ -20,7 +23,7 @@ import { site } from './tilework';
 import { CROWD_VIEW } from './character';
 import { GOLF_RECT, golfLift } from './golflift';
 import { HOLES, type Pt } from './golf';
-import { CART, CARTS, DUCKS, FLAG, FURNITURE, GOLFERS, PLAYING, cartAt, duckAt, golferAt, mowerAt, type HoleFurniture } from './golflife';
+import { CART, CARTS, DUCKS, FLAG, FURNITURE, GALLERY, GALLERY_HOURS, GOLFERS, PLAYING, cartAt, duckAt, galleryOf, golferAt, mowerAt, stakesOf, type HoleFurniture } from './golflife';
 import { golfWater } from './golflift';
 import { addPeople } from './life';
 import type { ParkPerson } from './parklife';
@@ -29,6 +32,8 @@ import type { Tick } from './world';
 
 /** The front nine's flags and the back nine's */
 export const FLAG_COLOURS = ['#e23b3b', '#f2c230'];
+/** The distance stakes' caps: 100, 150 and 200 m from the green (golflife.ts `STAKES`) */
+export const STAKE_COLOURS = ['#d8443a', '#f2efe6', '#2f6fb5'];
 /** The hole signs' board (tiles) and the texture's rows */
 const SIGN = { w: 1.1, h: 0.34, post: 0.75 };
 const ROW_H = 56;
@@ -208,7 +213,33 @@ export function registerGolfLife({ low, scene, tick }: { low: boolean; scene: TH
     });
   }
 
+  // The distance stakes, a site a hole, near only: a short white post, its cap the distance's colour
+  const caps = STAKE_COLOURS.map((c) => toon(c));
+  for (const h of HOLES) {
+    const stakes = stakesOf(h);
+    if (!stakes.length) continue;
+    site(`golf stakes ${h.n}`, rectOf(stakes.map((st) => st.at)), (into) => {
+      const b = new Batch();
+      b.lod = 'near';
+      for (const st of stakes) {
+        const y = golfLift(...st.at);
+        b.add(at(new THREE.BoxGeometry(0.05, 0.36, 0.05), st.at, y + 0.18), m.white);
+        b.add(at(new THREE.BoxGeometry(0.07, 0.08, 0.07), st.at, y + 0.4), caps[st.c]);
+      }
+      b.build(into, { cast: !low, receive: true });
+    });
+  }
+
   if (!scene) return;
+  // The gallery round each green, by day (phones fewer), facing the pin
+  addPeople(
+    FURNITURE.flatMap((f, i) =>
+      galleryOf(HOLES[i], f)
+        .slice(0, low ? GALLERY.low : GALLERY.per)
+        .map((g) => ({ x: g.at[0], z: g.at[1], y: golfLift(...g.at), ry: g.ry, act: g.act, when: (hour: number) => hour >= GALLERY_HOURS[0] && hour < GALLERY_HOURS[1] }))
+    ),
+    []
+  );
   // The golfers, into the crowd's spare slots (phones the trimmed half left out)
   addPeople(
     [],

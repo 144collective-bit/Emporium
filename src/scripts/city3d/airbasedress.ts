@@ -4,8 +4,10 @@
  * lamps and keep): what's parked on the airfield, the apron's kit, the aircraft's grey, the searchlights' sweep and the
  * range's lanes.
  */
-import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, PIER, WALL_PANEL, gatePt, inAirbase, toRun } from './airbase';
+import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, PIER, VISITORS, VISITOR_CENTRE, WALL_PANEL, FIRE_STATION, gatePt, inAirbase, toRun } from './airbase';
 import type { Pt } from './streetplan';
+import type { Rect } from './tiles';
+import type { Box } from './solids';
 
 /** How many lanes the range has (scenery) */
 export const RANGE_LANES = 6;
@@ -82,3 +84,36 @@ export const PIER_LIGHTS: { x: number; z: number; nx: number; nz: number }[] = G
     return { x, z, nx, nz };
   });
 });
+
+/* ---------- The visitors' car park's dressing (the loop's polish, 2026-12-05; drawing only) ---------- */
+
+/** The paved forecourt before the visitors' centre's door (where you stand) */
+export const VISITOR_FORECOURT: Rect = [VISITOR_CENTRE[0], VISITOR_CENTRE[3], VISITOR_CENTRE[2], VISITOR_CENTRE[3] + 3.6];
+/** The fire station's hose tower at its back east corner, and its height (the loop's polish, 2026-12-05; the chunk's,
+ * their solids joining the grids as airbasefield3d.ts comes in: `FIELD_SOLIDS`) */
+export const FIRE_TOWER: Rect = [FIRE_STATION[2] - 4.5, FIRE_STATION[3] - 4.5, FIRE_STATION[2], FIRE_STATION[3]];
+export const FIRE_TOWER_H = 9.4;
+/** The fuel farm's pump house, inside its bund between the big tanks and the small one (its door south, to the
+ * tanks), and its height */
+export const PUMP_HOUSE: Rect = [-541, -489, -535.5, -484.5];
+export const PUMP_H = 2.6;
+export const FIELD_SOLIDS: Box[] = [
+  [...FIRE_TOWER, FIRE_TOWER_H],
+  [...PUMP_HOUSE, PUMP_H],
+];
+/** The visitors' car park's dressing (the loop's polish, 2026-12-05; the chunk's, its cars' solids joining the grids
+ * when it comes in): the two rows of bays (their middles in z), and the cars parked in them (x, z: a fixed scatter,
+ * about two bays in five) */
+export const VISITOR_BAY_ROWS = [VISITORS[1] + 22, VISITORS[3] - 5.2] as const;
+export const VISITOR_CARS: Pt[] = VISITOR_BAY_ROWS.flatMap((z, row) => (row ? [1, 4, 5, 9, 13, 14, 18, 22] : [0, 3, 7, 8, 12, 16, 19, 23]).map((k): Pt => [VISITORS[0] + 4.3 + 2.6 * k, z]));
+export const VISITOR_CAR_SOLIDS: Box[] = VISITOR_CARS.map(([x, z]): Box => [x - 0.95, z - 2.2, x + 0.95, z + 2.2, 1.5]);
+/** The kerbed island at each bay row's west end, its tree the city's (airbase.ts `VISITOR_TREES`) */
+export const VISITOR_ISLANDS: Rect[] = VISITOR_BAY_ROWS.map((z): Rect => [VISITORS[0] + 0.4, z - 2.4, VISITORS[0] + 2.5, z + 2.4]);
+/** The cars in the bays (`VISITOR_CARS`) as `parkedCars()` takes them: model, x, z, yaw (along the bays,
+ * nose in), paint */
+export const visitorCars = (): [string, number, number, number, string][] => {
+  const models = ['hatch', 'sedan', 'pickup', 'hatch', 'van', 'coupe'];
+  const paints = ['#f3f2f7', '#2b2d3a', '#8a86a8', '#2aabee', '#e23b3b', '#5d6b52', '#ffd23f'];
+  return VISITOR_CARS.map(([x, z], n) => [models[n % models.length], x, z, z === VISITOR_BAY_ROWS[0] ? Math.PI / 2 : -Math.PI / 2, paints[n % paints.length]]);
+};
+
