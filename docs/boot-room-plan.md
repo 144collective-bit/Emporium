@@ -47,8 +47,9 @@ Phase 1 freed 20.7 KB (the boot 775.0 to 754.3 KB gz; the game-server build's 75
 - **What stays at the boot:** the yards' pools of light and vans, the boardwalk's lamps and its planters' trees
   (`riversideplaced.ts`, `placeRiverside()`), where and in the order they were (checked to the byte, both tiers).
 
-It freed 3.7 KB, less than the 10 KB guessed (the moved drawing is a 5.6 KB chunk, but the data it reads stays at the
-boot): the boot 754.4 to 750.7 KB gz, the game-server build's 751.3.
+It freed 4.8 KB, less than the 10 KB guessed (the moved drawing is a 5.6 KB chunk, but the data it reads stays at the
+boot): on main as it stood (with the Night Market's own district, 2026-12-06) the boot 752.4 to 747.6 KB gz, the
+game-server build's 748.2.
 
 ## Phase 3: the review
 

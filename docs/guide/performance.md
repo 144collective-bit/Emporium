@@ -652,8 +652,8 @@ keep it up to date when what it describes changes.
   game-server build's 755.3). Since 2026-12-06 (its Phase 2) the riverside's and the waterfront's too (`riverside`,
   `riversidesites3d.ts`: the Wharf, the Refinery, Harbor Stores, the service yards, the boardwalk and the old docks),
   the pieces the boot still draws with moved first to `riversidekit.ts`, the yards' pools and vans and the boardwalk's
-  lamps and trees left at the boot in `riversideplaced.ts`: 3.7 KB more, the boot 750.7 (the game-server build's
-  751.3).
+  lamps and trees left at the boot in `riversideplaced.ts`: 4.8 KB more, the boot 752.4 to 747.6 (the game-server
+  build's 748.2).
 - **A district's chunk does little as it loads** (2026-11-19): a chunk's top-level code runs on the main thread when the
   district comes into reach, all at once, a freeze on screen. Work only its sites draw is laid the first time a site
   asks for it (in the site worker): Crestmont's banks (`crestbanks.ts` `banks()`, `siteBanks()`, `driveLights()`) and
