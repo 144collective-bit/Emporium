@@ -16,7 +16,7 @@ export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
   | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
-  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre';
+  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin';
 
 export interface Binding {
   job: Job;
@@ -143,7 +143,7 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       quit('Quit the race (no prize)'),
     ],
   },
-  // The golf game (docs/golf-game-plan.md Phases 2 and 4): aim, the club, the swing's three presses (start, power,
+  // The golf game (docs/golf-game-plan.md Phases 2 and 4; the shape and spin the upgrade's Phase 3): aim, the club, the swing's three presses (start, power,
   // accuracy); on touch the pull-back (its length the power, its lean the accuracy)
   golf: {
     name: 'A round of golf',
@@ -151,6 +151,8 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'steer', label: 'Aim (hold Shift: finer)', keys: ['A', 'D', '←', '→'], pad: ['Left stick', 'D-pad ← →'], touch: '◀ ▶' },
       { job: 'club', label: 'Club (1 to 8 picks one)', keys: ['W', 'S', '↑', '↓'], pad: ['LB', 'RB', 'D-pad ↑ ↓'], touch: 'Club' },
       { job: 'recentre', label: 'Aim back at the pin', keys: ['R'], pad: ['L3'] },
+      { job: 'shape', label: "The shot's shape: straight, draw, fade, punch, flop", keys: ['Q'], pad: ['LT'], touch: 'Shape' },
+      { job: 'spin', label: 'Spin: none, back, top', keys: ['E'], pad: ['RT'], touch: 'Spin' },
       { job: 'swing', label: 'Swing: start, power, accuracy', keys: ['Space'], pad: ['A'], touch: 'Swing, or pull back' },
       camera('Camera: behind the ball, the landing, over the hole'),
       { job: 'preview', label: 'Look over the hole, or read the green (move: W A S D)', keys: ['P'], pad: ['X'], touch: 'Hole' },
