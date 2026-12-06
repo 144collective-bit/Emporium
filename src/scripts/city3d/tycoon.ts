@@ -609,7 +609,8 @@ export interface SavedRound {
   holes: number[];
   at: number;
   card: (number | null)[];
-  play: { hole: number; strokes: number; ball: { x: number; y: number; z: number }; from: { x: number; y: number; z: number }; holed: boolean };
+  /** (`plugged`: the ball's plugged in a bunker, golfplay.ts `PLUG`; a save from before it has none) */
+  play: { hole: number; strokes: number; ball: { x: number; y: number; z: number }; from: { x: number; y: number; z: number }; holed: boolean; plugged?: boolean };
   wind: { dir: number; speed: number };
   shots: number;
 }
@@ -674,7 +675,7 @@ export function cleanRound(v: unknown): SavedRound | null {
     holes: holes as number[],
     at,
     card: card as (number | null)[],
-    play: { hole: holes[at] as number, strokes: Math.round(num(pl.strokes, 0, 20, 0)), ball, from, holed: false },
+    play: { hole: holes[at] as number, strokes: Math.round(num(pl.strokes, 0, 20, 0)), ball, from, holed: false, ...(pl.plugged === true ? { plugged: true } : {}) },
     wind: { dir: num(w.dir, -100, 100, 0), speed: num(w.speed, 0, 20, 0) },
     shots: Math.round(num(o.shots, 0, 1e4, 0)),
   };
