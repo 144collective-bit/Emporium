@@ -1102,3 +1102,12 @@ session.)
   drawn yet: pedestrians.ts `crossingLinks()` takes only a junction of the streets it's given, so it crosses where it
   does today until Phase 7. Typecheck, lint, `npm test` and `test:wide` 2910 of 2910, build, bake, budget (bootJs
   774.8 of 775, 0.1 of it this), smoke (the four drives and on foot) pass. Phase 6 done: next 7.
+- 2026-12-06, by day (the owner: "A", Phase 7's split signed off, #399): Exits 7a1, the new interchanges on for
+  everyone (`?exits=old` to compare until 7a2). The switch is read as the code loads, the site worker told before the
+  city's chunk loads; with it on the old ramps, 6A's slips, their gantries, signs, piers' solids and lamps are left
+  out, and the medians, stop lines, sound walls and world map follow the new plan. Fixed on the way: life.ts's spots
+  and districts' cars worked out before the new routes were in; districts asked of the site worker before it was ready
+  lost (a race the worker's new wait widened: the page hung). Review shots at the north interchange new and old.
+  Typecheck, lint, `npm test` and `test:wide` 2912 of 2912, build, bake, budget (bootJs 754.7 of 775: two lazy kits
+  no longer pulled into the boot by the chunking, 20 KB less), the full smoke run pass; after main's golf merge the
+  four drives, on foot and golf again.
