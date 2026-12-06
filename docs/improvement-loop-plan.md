@@ -1087,3 +1087,11 @@ session.)
   into a tilt across the car whichever way it faces, drive.ts leans the body by it, and turning into the bank the grip
   holds (`BANK_HOLD`). Typecheck, lint, `npm test` and `test:wide` 2879 of 2879, build, bake, budget (bootJs 773.1 of
   775, 0.2 of it this), smoke pass (on the branch; main's Emporium change after it re-checked without smoke). Merged.
+- 2026-12-05, by day (the owner: "A", a drive at each): Exits 6c3, the smoke drives. scripts/walk-smoke.mjs
+  `exits-north`, `-east`, `-south`, `-west` behind `?exits=new`: the car brought to each drive's start (drive.ts
+  `bring()` takes a height and moves the car you're in; walk.ts's `drive`, the headless checks' hook), up an on-ramp
+  holding its lane, down an off-ramp to the ground, and at the north round the ring's banked corner, leaning 0.060.
+  The first hook (a `driveFrom()` and two getters) put the boot 42 bytes over once main's pub came in; cut to one
+  getter (no budget raised; the boot 774.5 of 775 with main's first person in). Typecheck, lint, `npm test` and
+  `test:wide` 2892 of 2892, build, bake, budget, smoke pass (a full run's Emporium lift wait once timed out before
+  main's merges: the rerun passed). 6c done.

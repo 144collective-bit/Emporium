@@ -3436,6 +3436,10 @@ export function createWalk(d: WalkDeps) {
     get driving() {
       return drive.active;
     },
+    /** For the headless checks (scripts/walk-smoke.mjs `exits-*`): the drive (its `bring()`, `height`, `vehicle`) */
+    get drive() {
+      return drive;
+    },
     /** Flying your aircraft? */
     get flying() {
       return fly.active;

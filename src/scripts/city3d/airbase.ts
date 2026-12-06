@@ -272,6 +272,13 @@ export function visitorsWall(x: number, z: number, y: number, m = 0): boolean {
  * the base was made smaller) */
 export const AIRBASE_LAND: Rect = [AIRBASE_RECT[0], AIRBASE_RECT[1], Math.max(AIRBASE_RECT[2], VISITORS[2], VISITORS_DRIVE[2], GATE_DRIVE[2]), VISITORS[3]];
 
+/** The tree on the island at each of the visitors' car park's bay rows' west end (the loop's polish, 2026-12-05;
+ * written out, to keep the boot light: airbase.test.ts holds them to airbasedress.ts `VISITOR_BAY_ROWS`) */
+export const VISITOR_TREES: [number, number, number][] = [
+  [-88.55, -276, 0.7],
+  [-88.55, -267.2, 0.7],
+];
+
 /** Where you stand in front of the visitors' centre (its door faces the car park, south) */
 export const VISITOR_SPAWN = { x: -47, z: -283, yaw: 0 };
 
@@ -333,6 +340,7 @@ export const AIRBASE_SOLIDS: Box[] = [
   // foot's open, to step onto)
   [VISITOR_STAIR.rect[0], VISITOR_LANDING[1], VISITOR_STAIR.rect[2], VISITOR_STAIR.rect[3] - 1.4, VISITOR_CENTRE_H],
   [...SIGN_WALL, SIGN_WALL_H],
+  // (the cars parked in the visitors' bays: you walk round them)
 ];
 
 /** The nearest a point is to a run */
@@ -548,8 +556,6 @@ export const APRON_MASTS: Pt[] = [
 export const MAST_H = 10.5;
 /** Their pools of light on the apron (x, z, size: world.ts `addPool()`, at the boot, as the airport's) */
 export const BASE_POOLS: [number, number, number][] = APRON_MASTS.flatMap(([x, z]) => [8, 17].map((d): [number, number, number] => [x, z - d, 13]));
-/** The pool of light under each gate's canopy (as the apron's) */
-export const GATE_POOLS: [number, number, number][] = GATES.map((g): [number, number, number] => [...gatePt(g, 0, (CANOPY.out[0] + CANOPY.out[1]) / 2), 11]);
 /** The camp's own lamps (the lit camp, 2026-12-04; added to the city's lamps): up the spine path at each barracks row's
  * path, at the front row's two other gaps, at the two back rows' ends, by the mess hall's terrace, along the south
  * edge of the motor pool's yard and down the east side of the parade ground, each reaching over its path or yard */
@@ -569,12 +575,28 @@ export const CAMP_LAMPS: [number, number, number, number][] = (() => {
   for (const z of [PARADE[3] - 10, PARADE[1] + 10]) out.push([PARADE[2] + 1.2, z, Math.PI, y]);
   return out;
 })();
-/** The pools of light at the camp's doors (as the apron's): the HQ's portico, the mess hall's door, the motor pool's
- * shed's open front */
-export const CAMP_POOLS: [number, number, number][] = [
-  [(HQ[0] + HQ[2]) / 2, HQ[3] + 4.5, 8],
-  [(SERVICES[0].rect[0] + SERVICES[0].rect[2]) / 2, SERVICES[0].rect[3] + 2, 7],
-  ...[MOTOR_SHED[0] + 18, MOTOR_SHED[2] - 18].map((x): [number, number, number] => [x, MOTOR_SHED[3] + 2.5, 9]),
+/**
+ * The base's pools of light at night, other than the apron masts' (x, z, size; written out, to keep the boot light:
+ * airbase.test.ts holds each by what it lights): under the gate's canopy; the camp's doors (the HQ's portico, the mess
+ * hall's, the motor shed's front, the range house's, either side of the wall gate's doors); the airfield's (the fire
+ * station, the tower's door, the open hangar's mouth, the pump house); the visitors' centre's door; each
+ * shelter's stub, under the lamp over its doors
+ */
+export const DOOR_POOLS: [number, number, number][] = [
+  [-38.3, -404, 11],
+  [-80, -365.5, 8],
+  [-290, -330, 7],
+  [-396, -381.5, 9],
+  [-358, -381.5, 9],
+  [-606, -362, 5],
+  [-226, -465, 9],
+  [-262, -458, 6],
+  [-380, -461, 11],
+  [-538.2, -483.1, 4],
+  [-47, -284, 7],
+  ...SHELTERS.map(([x, z]): [number, number, number] => [x, z + 4, 7]),
+  // (the wall gate's, either side of its doors, worked out: it stands at the world's edge, which the wide world moves)
+  ...[-9.6, 9.6].map((d): [number, number, number] => [(WALL_GATE[0] + WALL_GATE[2]) / 2 + d, WALL_GATE[3] + 2.2, 6]),
 ];
 /** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;
