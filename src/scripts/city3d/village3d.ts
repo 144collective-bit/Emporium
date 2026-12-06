@@ -765,7 +765,7 @@ function drawRec(b: Batch, low: boolean) {
   for (const p of RAIL) along(b, p, [p[0] + 0.01, p[1]], 0.06, G, G + 0.5, PAINT_RED);
   // The playground: bark under it, the swings' frame, a slide
   flat(b, ringOf(PLAYGROUND as R4b), G + 0.006, BARK);
-  for (const x of [SWINGS[0] + 0.08, SWINGS[2] - 0.08]) along(b, [x, SWINGS[1]], [x, SWINGS[3]], 0.1, G, G + 1.6, PAINT_BLUE);
+  // (the swings' A-frame ends: recdress3d.ts's)
   along(b, [SWINGS[0], (SWINGS[1] + SWINGS[3]) / 2], [SWINGS[2], (SWINGS[1] + SWINGS[3]) / 2], 0.1, G + 1.5, G + 1.6, PAINT_BLUE);
   rb(b, [SLIDE[0], SLIDE[1], SLIDE[0] + 0.6, SLIDE[3]], G, G + 1.3, PAINT_RED);
   b.add(tris(quad([SLIDE[0] + 0.6, G + 1.3, SLIDE[1]], [SLIDE[0] + 0.6, G + 1.3, SLIDE[3]], [SLIDE[2], G + 0.1, SLIDE[3]], [SLIDE[2], G + 0.1, SLIDE[1]], [0.4, 1, 0])), PAINT_BLUE);

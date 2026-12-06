@@ -9,7 +9,7 @@ import { Batch, neon, toon } from './kit';
 import { addSolids } from './solids';
 import { addPeople } from './life';
 import { SOIL, STONE } from './palette';
-import { GOALS, PAVILION, PAVILION_H, BOWL, QUARTER } from './rec';
+import { GOALS, PAVILION, PAVILION_H, BOWL, QUARTER, SWINGS } from './rec';
 import {
   BALL_NET, BAR_Y, BIN, BIN_R, BOARD, CORNER_FLAGS, DOOR_LAMP, DOWNPIPES, EAVES, FLAG_H, G, HATCH, KIT_BAG, LEDGE, LEDGE_H, NET, PANELS, PARENT_BENCH, PAV_DOOR, PAV_WINDOWS, PLAY_GATE, RAIL_H,
   REC_DRESS_SOLIDS, REC_IDLE, REC_MOVERS, RIDER, RIDGE_X, ROUNDABOUT, SCUFFS, SEAT_Y, SKATE_WALL, SKATE_WALL_H, SPOTS, SPRAYS, SPRAY_COLOURS, SWING_SEATS, VERANDA_BENCH, WEAR, netDir, railRuns, sprayOutline,
@@ -225,6 +225,9 @@ function drawSkate(b: Batch) {
 /* ---------- The playground ---------- */
 
 function drawPlayground(b: Batch, low: boolean) {
+  // The swings' frame's ends: an A of two legs each, splayed out under the bar (village3d.ts's bar over them)
+  const zm = (SWINGS[1] + SWINGS[3]) / 2;
+  for (const x of [SWINGS[0] + 0.08, SWINGS[2] - 0.08]) for (const z of [SWINGS[1] + 0.06, SWINGS[3] - 0.06]) bar(b, V(x, G, z), V(x, G + 1.6, zm), 0.05, BLUE);
   // The swings' seats on their chains
   for (const [x, z] of SWING_SEATS) {
     box(b, x - 0.22, G + SEAT_Y - 0.04, z - 0.1, x + 0.22, G + SEAT_Y, z + 0.1, toon('#2b2e38'));
