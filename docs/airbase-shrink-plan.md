@@ -324,6 +324,11 @@ in one go, each merged once green.
   triangles 16.2K to 17.5K. A view draws only the sites it sees, so a view
   of part of the base adds less. Headless `?bench` was too slow on the
   software renderer to finish (about 20 minutes a view), so no frame times.
+  Then (the owner's pick, 2026-12-06) the lit glass made steady neon, so
+  it shares a site's one neon draw with its lamps: phones 205 to 196 draws
+  (desktop 467 to 455), the same glow at night, the glass by day a dark
+  warm grey rather than navy. The rest of the extra draws are the camp's
+  buildings' glass, where a site has no lamp to share with.
 - **The night flip**: the review shots' night came out lit as day because
   headless Chromium's clock steps back; a frame's time step is never
   negative now (index.ts), and the night shots are night.

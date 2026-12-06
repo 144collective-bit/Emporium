@@ -13,7 +13,7 @@
  * The lights are `light()`s: small and bright, under the bloom's threshold but for their cores (visual-rules.md).
  */
 import * as THREE from 'three';
-import { Batch, lit, siteMat, toon } from './kit';
+import { Batch, lit, neon, siteMat, toon } from './kit';
 import { createFleet } from './aircraft';
 import { poseAt } from './airfield';
 import { BASE_FLIGHTS } from './airbaseflights';
@@ -250,8 +250,11 @@ const GLASS = toon('#2f4a6e');
 const FIRE_RED = toon('#c2352e');
 const TANK = toon('#d9d6e4');
 /** (the loop's polish) Glass lit from inside at night: the tower's cab warm, the rest a dimmer warm */
-const CAB = siteMat('airbase-cab', lit(toon('#2f4a6e', { emissive: '#ffd59a' }), 0, 0.62));
-const HALL_GLASS = siteMat('airbase-hall-glass', lit(toon('#2f4a6e', { emissive: '#ffe2b0' }), 0, 0.4));
+/** The lit glass's colour, a warm white: by day scaled near to black (dark glass), at night to a warm glow (one colour a vertex) */
+const GLASS_LIT = '#ffe2b0';
+// (steady neon, dark by day, sharing a site's one neon draw with its lamps: airbase3d.ts `WINDOWS`)
+export const CAB = neon(GLASS_LIT, 0.06, 1.3);
+export const HALL_GLASS = neon(GLASS_LIT, 0.06, 1.05);
 /** The open hangar's floor and back wall, lit inside at night */
 const HALL_FLOOR = siteMat('airbase-hall-floor', lit(toon('#a8a3bd', { emissive: '#fff0d6' }), 0, 0.28));
 const SIGN_RED = toon('#c2352e');
