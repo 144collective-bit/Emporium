@@ -268,4 +268,31 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
     the line with its distance from the tee, the green's bunkers as one; `.golf-call` tags placed by `paintCalls()`,
     golf.css; the pin's tag gives way while one shows). The pin's, the landing's and the call-outs' tags carry
     `mk-skin` (the arcade kit's colours: their boxes had shown as bare text).
+  **The upgrade's Phase 3, the play** (the owner's go, 2026-12-06; the rules **`golfplay.ts`**, DOM-free, on `DOM_FREE`,
+  the golf game's chunk's, tested in `tests/golfplay.test.ts`; read by golfgame-sim.ts `strike()`, drawn by
+  golfgame.ts):
+  - The shot's shape (`SHAPES`, `ShapeId`, `shapesFor()`): straight, a draw (out right, curling back, running on), a
+    fade (out left, curling back, stopping sooner), a punch (the irons and the pitching wedge: low, `wind` under the
+    wind, running out) and a flop (the wedges: high, soft, stopping dead). A draw or fade starts off its aim by
+    `shapeStart()` (`START`), so it lands about on its line. `ShotInput.shape`; a shape the club can't play is played
+    straight. Q, the pad's LT, the shape's button by the club (`stepShape()`, its icon `SHAPE_PATHS`).
+  - The spin (`SPINS`, `SPIN_IDS`, `spinRun()`, `SPIN_FX`, `SPIN_BACK`): back spin checks the first landing's run up
+    (a wedge past `SPIN_BACK.loft` onto the green spins back), top spin runs it on. `ShotInput.spin` (1 back, -1 top).
+    E, the pad's RT, the dial by the club (`stepSpin()`: its dot low for back, high for top). Both go back to straight
+    and none at each new shot (`ready()`); `fitShot()` when the club changes.
+  - The stance (`stanceAt()`, `STANCE`): the ground's slope along the aim (uphill higher and shorter, downhill lower) and
+    across it (the ball above his feet pulls it left, below pushes it right); not off a tee or with the putter. Said
+    beside the lie (`[data-golf-stance]`, `paintStance()`: Uphill, Downhill, Above feet, Below feet).
+  - A plugged ball (`PLUG`): a ball that comes down faster than `PLUG.fall` into a bunker (a full flop does; a plain
+    wedge doesn't) plugs (`ShotResult.plugged`, `HolePlay.plugged`, kept on the save: tycoon.ts `SavedRound`,
+    `cleanRound()`); the next shot out keeps `PLUG.take` of its distance and sprays `PLUG.spray` as wide. The lie
+    reads "Bunker · Plugged", its share of a full shot with it.
+  - The greens (`FEELS`, `GREENS`, `greenFeel()`, `greenWords()`): each green its own speed (the roll's hold divided by
+    it) and grain (a gentle pull), fixed by the hole; said beside the lie while putting ("Fast · grain with you"). A ball
+    over the cup too quick to drop but under `LIP.fast` of the cup's speed lips out (`lipOut()`, `ShotResult.lipOut`:
+    "Lip out!").
+  - The landing (`burstOf()`, `Burst`, `PITCH_MARK`; `ShotResult.fall`): bits of sand, a splash or turf thrown up where
+    it comes down (`bits`, `burst()`, `runBurst()`; `BITS`, phones half; none under reduced motion), a pitch mark on
+    the green (`pitchMark`, till the hole's done). The trail fades out behind the ball with a soft glow round it
+    (`paintTrail()`, `clearTrail()`, `GLOW`: a ribbon turned to the camera, on the FX layer).
 
