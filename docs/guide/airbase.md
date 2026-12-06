@@ -181,7 +181,7 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
 - **Trees**: `BASE_TREES` (airbase.ts, the boot's; index.ts adds them with `addTree()`, broadleaf, on the open
   ground): the test keeps them inside the wall, 2 clear of every solid, off the roads, the paved lots and the lamps.
 - **The gate's canopy**: `CANOPY`, `canopyPostsOf()` (its four posts, in `AIRBASE_SOLIDS`), drawn in `gate()` on
-  every tier, its strip lights near only; `GATE_POOLS` is its pool of light (added with `BASE_POOLS`). The gate's
+  every tier, its strip lights near only; its pool of light is in `DOOR_POOLS` (below). The gate's
   lamp stands out past it. The name wall's two flags are `NAME_FLAGS` at `NAME_FLAG_H` (6.5: the drawing's test
   holds everything at the gate under the visitors' centre's rail).
 - **The buildings**: `building()`'s near detail (the foot course, the door's step, the end walls' windows, the
@@ -194,6 +194,36 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
 
 - `CAMP_LAMPS` (airbase.ts, the boot's; index.ts adds them with the base's other lamps): the city's lamp standards
   up the spine path at each barracks row, at the front row's gaps, the back rows' ends, the mess hall's terrace, the
-  motor pool's south edge and the parade ground's east side. `CAMP_POOLS` (added with `BASE_POOLS`): pools of light
-  at the HQ's portico, the mess hall's door and the motor shed's front. A lamp keeps clear of the solids, the paved
+  motor pool's south edge and the parade ground's east side. Pools of light at the HQ's portico, the mess hall's door
+  and the motor shed's front (in `DOOR_POOLS`, below). A lamp keeps clear of the solids, the paved
   lots, the avenue, the trees and the other lamps (airbase.test.ts).
+
+## The polish loop (docs/airbase-shrink-plan.md Phase 7, 2026-12-05)
+
+- **The airfield** (airbasefield3d.ts): `runway()` adds the aiming-point bars (clipped to the strip with `line()`) and
+  the threshold's green row; `edgeLine()` the taxiways' broken edge lines; `hold()` a runway hold on each connector and
+  link (its sign near only, within 2.5 high like the rest of a strip); `apron()` the stands of `PARKED` and the fire
+  station's keep-clear box. Lit materials: `CAB` (the tower's cab), `HALL_GLASS` (the hangars', the tower base's and the
+  fire station's windows), `HALL_FLOOR` (the open hangar's floor). `FIRE_TOWER`, `FIRE_TOWER_H`, `PUMP_HOUSE`, `PUMP_H`
+  are airbasedress.ts's (the chunk's): their solids, `FIELD_SOLIDS`, join the grids through `addSolids()` as
+  airbasefield3d.ts comes in, as Crestmont's do.
+- **The visitors' centre**: airbasedress.ts `VISITOR_FORECOURT`, `VISITOR_BAY_ROWS`, `VISITOR_ISLANDS`,
+  `VISITOR_CARS` and their solids `VISITOR_CAR_SOLIDS` (drawn on the main thread by `parkedCars()` in airbase3d.ts
+  `register()`, the solids joining with `addSolids()` there); airbase.ts `VISITOR_TREES`, written out (index.ts adds
+  them with the base's trees; the test holds one on each island). `carPark()` draws the forecourt and islands, `centre()`
+  the canopy, lit glass (`CENTRE_GLASS`) and, near only, the forecourt's and the terrace's furniture (under the visitors'
+  site's height cap, `VISITOR_CENTRE_H` + 1.2). `bench()` takes a height.
+- **The range, watchtowers and wall gate** (airbase3d.ts `range()`, `watchtower()`, `gatehouse()`), and `WINDOWS`, the
+  camp's lit window glass (`bands()`, `building()`'s end walls, the guardhouse, the watchtowers' cabins). The range
+  house's and the wall gate's pools are in `DOOR_POOLS`.
+- **`DOOR_POOLS`** (airbase.ts, the boot's; index.ts adds them with `addPool()`): every pool of light at a door or
+  under a canopy, other than the apron masts' `BASE_POOLS`: the gate's canopy, the camp's doors, the airfield's, the
+  visitors' centre's door and each shelter's stub. Written out as plain numbers to keep the boot's code under its
+  budget; airbase.test.ts holds each where it was worked out from what it lights, so a building that moves fails it.
+- **What's out of the boot** (the loop kept the boot's code at its 775 KB budget, unraised): the car park's cars and
+  the field's two new buildings are the chunks' data, their solids joined as the chunks come in (above).
+- **The review shots' night** (index.ts's frame loop): a frame's time step never runs backwards. Headless Chromium's
+  clock can step back many seconds, which ran the sky's easing (`hourSmooth`) towards day and lit a night shot as
+  day; a real browser's clock never does, but the clamp is free.
+- Tested in airbase.test.ts (the hose tower and pump house, the cars in their bays clear of everything, the pools
+  pinned to what they light) and by airbase3d.test.ts's site bounds and heights.

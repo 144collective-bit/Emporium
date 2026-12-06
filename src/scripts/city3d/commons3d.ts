@@ -33,29 +33,24 @@ import { Batch, canvasTex, FONT_DISPLAY, lit, siteMat, toon } from './kit';
 import { ATLAS, CREAM, INK, LEAF, METAL, ROOF, STONE, WOOD, glow, kit, type Frame } from './infill';
 import { buildFx, chainMesh, tag } from './grime';
 import { EDGES, EDGE_H, EDGE_W } from './streetwall';
-import { SLAB as S, addLamp } from './world';
-import { KID } from './play';
+import { SLAB as S } from './world';
 import { site } from './tilework';
-import { parkedCars, type CarId } from './cars';
 import { towerShell } from './projects';
 import { TRENCH_BLOCKS } from './trenches';
 import {
   AMENITIES,
   BAYS,
-  BAY_CARS,
   HYDRANTS,
   REC,
   REC_DOORS,
   SPACE,
   amenityWay,
-  commonsPeople,
   gardenGrills,
   overlaps,
   pavilionPosts,
   washingPoles,
   type Amenity,
 } from './commons';
-import type { Idle } from './landmarks';
 import type { Pt, Rect } from './downtown';
 import { BANK, PLANT } from './palette';
 
@@ -543,7 +538,7 @@ function hydrant(b: Batch, [x, z]: Pt) {
 }
 
 /** The commons: their sites, and at the boot the parked cars, the rec block's trees and lamps, and the people */
-export function buildCommons(scene: THREE.Scene, crowd: Idle[], opts: { low: boolean }) {
+export function buildCommons() {
   const pad = (r: Rect, m: number): Rect => [r[0] - m, r[1] - m, r[2] + m, r[3] + m];
   for (const a of AMENITIES)
     site(`trench ${a.kind} ${a.id}`, pad(a.rect, 1), (into) => {
@@ -577,20 +572,5 @@ export function buildCommons(scene: THREE.Scene, crowd: Idle[], opts: { low: boo
       b.build(into);
     });
   }
-
-  // The parked cars, a lot to a block (each swaps to its far form on its own)
-  const byBlock = new Map<string, [CarId, number, number, number, string][]>();
-  for (const { bay: id, car } of BAY_CARS) {
-    const block = BAYS.find((y) => y.id === id)!.block;
-    byBlock.set(block, [...(byBlock.get(block) ?? []), car as [CarId, number, number, number, string]]);
-  }
-  for (const list of byBlock.values()) parkedCars(scene, S, list);
-
-  // The rec block's lamps (its trees are the yards', grit3d.ts)
-  for (const d of Object.values(REC_DOORS)) addLamp(d.x + 2.2, d.z + 1.8, 0);
-  addLamp(REC.path[0] - 0.6, REC.rect[3] - 6, Math.PI / 2);
-  addLamp(REC.path[0] - 0.6, (REC.pavilion[1] + REC.pavilion[3]) / 2 - 4, Math.PI / 2);
-
-  // The people out on the lawns (kids smaller)
-  for (const p of commonsPeople(opts.low)) crowd.push({ x: p.x, z: p.z, ry: p.ry, act: p.act, y: p.seat !== undefined ? S + p.seat : undefined, scale: p.kid ? KID : undefined });
+  // (the bays' parked cars, the rec block's lamps and the people on the lawns: trenchplaced.ts, at the boot)
 }

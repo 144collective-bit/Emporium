@@ -44,6 +44,7 @@ import { REC_RECT } from './rec';
 import { HIGHWAY_BOX } from './highway';
 import { AIRBASE_LAND, AIRFIELD_RECT } from './airbase';
 import { FIGHT_CLUB } from './fightsite';
+import { TRENCH_RECT } from './trenches';
 
 /** How much further out than its land Uptown loads (its towers stand over the whole town) */
 const UPTOWN_REACH = 240;
@@ -139,6 +140,10 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // The garage's building on the south bank (garage3d.ts, the boot's slimming, 2026-11-26): your car's and bike's
   // stands stay with the boot (garage.ts)
   { id: 'garage', rect: [GARAGE.ox - 4, GARAGE.oz - 4, GARAGE.ox + 13, GARAGE.oz + 13], load: () => import('./garage3d') },
+  // The Trenches' sites (trenchsites3d.ts, the boot's room, 2026-12-05: docs/boot-room-plan.md): its towers, lawns, rows,
+  // commons, grit and street walls; the trees, lamps, parked cars and people they place stay with the boot
+  // (trenchplaced.ts), and its places (The Block, the avenue's, the riverside's) are built there as before
+  { id: 'trenches', rect: [TRENCH_RECT[0] - 4, TRENCH_RECT[1] - 4, TRENCH_RECT[2] + 4, TRENCH_RECT[3] + 4], load: () => import('./trenchsites3d') },
 ];
 
 

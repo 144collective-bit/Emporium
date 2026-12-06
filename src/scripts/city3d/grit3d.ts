@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Batch, toon } from './kit';
 import { INK, METAL, frameOf, kit, soft } from './infill';
-import { SLAB as S, addTree, flatPoly } from './world';
+import { SLAB as S, flatPoly } from './world';
 import { site } from './tilework';
 import { SHOP_H, type Infill, type Pt, type Rect } from './downtown';
 import { ROW_BLOCKS, rows } from './projects';
@@ -20,7 +20,6 @@ import { buildFx, poster, tag } from './grime';
 import { POLE, POLE_WIRES, STREET_POLES, YARD_BITS, type StreetPole, type YardBit } from './yardbits';
 import { TENEMENTS } from './streetwall';
 import type { Lot } from './kits';
-import type { Idle } from './landmarks';
 import { COVER } from './palette';
 
 const PATCH = { grass: toon(COVER.worn), dirt: toon(COVER.bare), lawn: toon(COVER.wornLawn) };
@@ -125,9 +124,7 @@ function chair(b: Batch, x: number, z: number, ry: number, paint: THREE.Material
   }
 }
 
-export function buildGrit(scene: THREE.Scene, crowd: Idle[], opts: { low: boolean }) {
-  const low = opts.low;
-  void scene;
+export function buildGrit(low: boolean) {
   // Each yard: its worn patches, tree pits, dumpsters, trash, boombox corner
   for (const blk of YARDS) {
     const xs = blk.poly.map((p) => p[0]);
@@ -172,12 +169,7 @@ export function buildGrit(scene: THREE.Scene, crowd: Idle[], opts: { low: boolea
       buildFx(fxb, into);
     });
   }
-  // The yards' trees (pits or patches of grass) and the people round the boombox
-  for (const t of YARD_TREES) addTree(t.x, t.z, t.s, false);
-  for (const bx of BOOMBOXES) {
-    for (const [x, z, ry] of bx.chairs) crowd.push({ x, z, ry, act: 'lounge', y: S + 0.42 });
-    for (const [x, z, ry] of bx.standing) crowd.push({ x, z, ry, act: 'chat' });
-  }
+  // (the yards' trees and the people round the boombox: trenchplaced.ts, at the boot)
 
   // The jersey barriers along the back of Bottom Street's car parks, some tagged
   for (const cp of CAR_PARKS) {
