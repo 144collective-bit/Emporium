@@ -125,6 +125,48 @@ export const GRAVES: [number, number, number, number][] = (() => {
   return out;
 })();
 
+/** Each grave's dressing (the owner's call, 2026-12-06), in step with `GRAVES`: flowers at its foot (about one in four),
+ * and how far it leans (radians, about its foot; an old headstone or cross now and then, never a chest tomb). Its own
+ * draws, so the graves stand where they stood. */
+export const GRAVE_DRESS: { flowers: boolean; lean: number }[] = (() => {
+  const r = seeded(1882);
+  return GRAVES.map(([, , , k]) => {
+    const flowers = r() < 0.27;
+    const tilt = r();
+    const side = r() < 0.5 ? -1 : 1;
+    return { flowers, lean: k !== 2 && tilt < 0.16 ? side * (0.07 + tilt * 0.6) : 0 };
+  });
+})();
+
+/** The bench by the yew in the south-east corner: its back to the wall, facing the church; `yaw` as the rec's benches
+ * (along it is [cos yaw, -sin yaw]), `face` the way a sitter looks */
+export const YARD_BENCH: { at: Pt; yaw: number; face: Pt } = (() => {
+  const [a, c]: Pt[] = [[-207.7, 478.3], [-203.1, 476.6]];
+  const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const t: Pt = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+  return { at: [-205.6, 476.3], yaw: Math.atan2(-t[1], t[0]), face: [t[1], -t[0]] };
+})();
+export const BENCH_L = 1.5;
+
+/** The flower bed on the yew's other side, along the wall: a rounded bed, [x, z] its middle, `w` along, `d` across */
+export const FLOWER_BED: { at: Pt; w: number; d: number; ring: Pt[]; plants: [number, number, number][] } = (() => {
+  const at: Pt = [-212, 477.65];
+  const [w, d] = [1.5, 0.7];
+  const ring: Pt[] = Array.from({ length: 14 }, (_, k): Pt => {
+    const a = (k / 14) * Math.PI * 2;
+    return [at[0] + (Math.cos(a) * w) / 2, at[1] + (Math.sin(a) * d) / 2];
+  });
+  // the plants in it: [x, z, which colour (0 pink, 1 white, 2 yellow, 3 purple)]
+  const r = seeded(1883);
+  const plants: [number, number, number][] = [];
+  for (let k = 0; k < 16; k++) {
+    const a = r() * Math.PI * 2;
+    const f = Math.sqrt(r()) * 0.8;
+    plants.push([at[0] + (Math.cos(a) * f * w) / 2, at[1] + (Math.sin(a) * f * d) / 2, Math.floor(r() * 4)]);
+  }
+  return { at, w, d, ring, plants };
+})();
+
 /* ---------- Solids ---------- */
 
 /** On the ground (lifted with it): the lychgate's posts, the graves and the wall; joined as the village's chunk comes in
@@ -135,6 +177,8 @@ export const CHURCHYARD_SOLIDS: Box[] = [
     return [x - 0.15, z - 0.15, x + 0.15, z + 0.15, LYCHGATE.h];
   }),
   ...GRAVES.map(([x, z, , k]): Box => (k === 2 ? [x - 0.5, z - 0.3, x + 0.5, z + 0.3, 0.5] : [x - 0.3, z - 0.1, x + 0.3, z + 0.1, k === 1 ? 0.9 : 0.75])),
+  // the bench (its middle, short of its ends, so the way round it stays open)
+  [YARD_BENCH.at[0] - 0.55, YARD_BENCH.at[1] - 0.3, YARD_BENCH.at[0] + 0.55, YARD_BENCH.at[1] + 0.3, 0.9],
 ];
 
 /** The churchyard's low stone wall: round its edge, open at the lychgate (each run in short pieces for its solids) */

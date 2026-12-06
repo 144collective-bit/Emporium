@@ -20,12 +20,17 @@
  *   bounds) a stroke and the shot again from where it was played.
  * - **A round** (`newRound()`, `playShot()`): a hole, a nine or the eighteen, the card (strokes a hole), a hole picked up
  *   at `MAX_STROKES`.
+ * - **The play** (the upgrade's Phase 3, golfplay.ts's rules): the shot's shape (`ShotInput.shape`: a draw, a fade, a punch,
+ *   a flop) and spin (`ShotInput.spin`), the stance on a slope (`stanceAt()`: up or downhill, the ball above or below
+ *   his feet), a plugged ball in a bunker (`ShotResult.plugged`, `HolePlay.plugged`), each green's speed and grain
+ *   (`greenFeel()`) and a lip-out at the cup (`ShotResult.lipOut`).
  * - **The bot** (`botShot()`): the test golfer, aiming at the pin (or down the hole's line when it's out of reach) with
  *   the club that gets there, trying a spread of aims and powers on the sim itself and keeping the best: every hole is
  *   playable within par plus two.
  */
 import { CLUB_GROUNDS, HOLES, LAKES, along, greenOf, inCourse, lakeAt, lengthOf, nearestOn, surfaceAt, teeOf, type Hole, type Pt, type Surface } from './golf';
 import { golfLift, golfTrees, golfWater } from './golflift';
+import { LIP, PLUG, SHAPES, SPIN_FX, STANCE, greenFeel, lipOut, shapeStart, shapesFor, spinRun, stanceAt, type GreenFeel, type ShapeId } from './golfplay';
 
 /* ---------- The clubs ---------- */
 
@@ -162,6 +167,12 @@ export interface ShotResult {
   carry: number;
   /** Where it first came down (null for a putt) */
   land: Ball | null;
+  /** How fast it was falling where it first came down (tiles a second; 0 for a putt): the view's burst */
+  fall: number;
+  /** It plugged in a bunker (the next shot from it shorter and wilder: `PLUG`) */
+  plugged: boolean;
+  /** It lipped out of the cup */
+  lipOut: boolean;
 }
 /** How many steps between the points of a shot's path */
 export const TRACE = 3;
@@ -242,6 +253,38 @@ export function launchOf(id: ClubId): number {
   }
   return launch.get(id)!;
 }
+/** The launch speed that carries `carry` at a loft (a shape's or a stance's), worked out on the flight as `launchOf()`
+ * is and kept, its carry and loft rounded so a few dozen cover every lie */
+const launchAts = new Map<string, number>();
+export function launchAt(carry: number, loft: number): number {
+  const [c, l] = [Math.round(carry * 2) / 2, Math.round((loft * 180) / Math.PI * 2) / 2];
+  const key = `${c}:${l}`;
+  let v = launchAts.get(key);
+  if (v === undefined) {
+    const lf = (l * Math.PI) / 180;
+    const carryAt = (sp: number) => {
+      let [x, y, vx, vy] = [0, 0, sp * Math.cos(lf), sp * Math.sin(lf)];
+      for (let k = 0; k < 6000; k++) {
+        const q = Math.hypot(vx, vy);
+        vx -= DRAG * q * vx * STEP;
+        vy -= (GRAVITY + DRAG * q * vy) * STEP;
+        x += vx * STEP;
+        y += vy * STEP;
+        if (y < 0) return x;
+      }
+      return x;
+    };
+    let [lo, hi] = [1, 200];
+    for (let k = 0; k < 32; k++) {
+      const mid = (lo + hi) / 2;
+      if (carryAt(mid) < c) lo = mid;
+      else hi = mid;
+    }
+    v = (lo + hi) / 2;
+    launchAts.set(key, v);
+  }
+  return v;
+}
 /** A putt's starting speed for a roll of `d` on a flat green */
 export const puttSpeed = (d: number) => Math.sqrt(2 * ROLL.green * d);
 
@@ -265,20 +308,35 @@ export interface ShotInput {
   power: number;
   /** -1 (a hook, left) to 1 (a slice, right), 0 straight */
   accuracy: number;
+  /** The shot's shape (golfplay.ts `SHAPES`; none: straight; one its club can't play is played straight) */
+  shape?: ShapeId;
+  /** The spin's dial: 1 back spin, -1 top, 0 (none) none */
+  spin?: number;
 }
 
 /**
  * Play a shot from where the ball lies: its flight, landing, bounces and roll, to where it stops (or into the cup, the
  * water or out of bounds). `spray` is the lie's seeded wobble of the line (-1 to 1); the hole's pin for the cup.
  */
-export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, spray = 0, opts: { toLand?: boolean } = {}): ShotResult {
+export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, spray = 0, opts: { toLand?: boolean; plugged?: boolean } = {}): ShotResult {
   const lie = surfaceAt(from.x, from.z);
   const c = club(shot.club);
   const power = Math.max(0, Math.min(OVER.power, shot.power));
-  // (off the top of the meter: more distance, more miss)
+  const putt = shot.club === 'putter';
+  // The play (golfplay.ts): its shape (straight if its club can't play it), its spin, the stance (a tee's teed up: flat)
+  const shape = SHAPES[shot.shape && shapesFor(shot.club).includes(shot.shape) ? shot.shape : 'straight'];
+  const spinK = putt ? 0 : Math.max(-1, Math.min(1, shot.spin ?? 0));
+  const stance = putt || lie === 'tee' ? { up: 0, above: 0 } : stanceAt(slopeAt(from.x, from.z), shot.aim);
+  const plugged = !!opts.plugged && lie === 'bunker';
+  const loft = putt ? 0 : Math.max((6 * Math.PI) / 180, Math.min((72 * Math.PI) / 180, c.loft * shape.loft + stance.up * STANCE.loft));
+  // (off the top of the meter: more distance, more miss; the shape's curl and the stance's pull bend it too)
   const over = Math.max(0, power - 1) / (OVER.power - 1 || 1);
-  const miss = Math.max(-1, Math.min(1, shot.accuracy)) * (1 + OVER.miss * over);
-  const aim = shot.aim + (SPRAY[lie ?? 'rough'] ?? 0) * spray;
+  const miss = Math.max(-1, Math.min(1, shot.accuracy)) * (1 + OVER.miss * over) + (putt ? 0 : shape.curl - stance.above * STANCE.pull);
+  const carryOf = c.carry * shape.carry * (1 - STANCE.carry * Math.abs(stance.up)) * (spinK < 0 ? 1 - SPIN_FX.topCarry * -spinK : 1);
+  const launchSp = putt ? 0 : shape === SHAPES.straight && !stance.up && !spinK ? launchOf(shot.club) : launchAt(carryOf, loft);
+  // (a draw or fade starts off its aim by its curl's drift, so it comes back to about its line)
+  const start = putt ? 0 : shapeStart(shape.curl, CURVE, launchSp, loft, GRAVITY);
+  const aim = shot.aim + start + (SPRAY[lie ?? 'rough'] ?? 0) * spray * (plugged ? PLUG.spray : 1);
   const [fx, fz] = [Math.sin(aim), Math.cos(aim)];
   const b = { x: from.x, y: from.y, z: from.z };
   const path: Ball[] = [{ ...b }];
@@ -292,12 +350,13 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
     vx = Math.sin(a) * sp;
     vz = Math.cos(a) * sp;
   } else {
-    const sp = launchOf(shot.club) * Math.sqrt(lieTake(lie, shot.club)) * power;
-    vx = fx * Math.cos(c.loft) * sp;
-    vz = fz * Math.cos(c.loft) * sp;
-    vy = Math.sin(c.loft) * sp;
+    const sp = launchSp * Math.sqrt(lieTake(lie, shot.club) * (plugged ? PLUG.take : 1)) * power;
+    vx = fx * Math.cos(loft) * sp;
+    vz = fz * Math.cos(loft) * sp;
+    vy = Math.sin(loft) * sp;
   }
-  const [wx, wz] = [Math.sin(wind.dir) * wind.speed, Math.cos(wind.dir) * wind.speed];
+  // (a punch flies under the wind, a flop up in it)
+  const [wx, wz] = [Math.sin(wind.dir) * wind.speed * shape.wind, Math.cos(wind.dir) * wind.speed * shape.wind];
   let t = 0;
   let k = 0;
   let tree = false;
@@ -309,9 +368,15 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
   let dry: Pt = [from.x, from.z];
   let carry = 0;
   let land: Ball | null = null;
-  const done = (r: Omit<ShotResult, 'path' | 'tree' | 'time' | 'carry' | 'land'>): ShotResult => {
+  let fall = 0;
+  let plug = false;
+  /** The green under it as it rolls (its speed and grain), a lip-out, and the cup not read again till it's rolled clear */
+  let feel: GreenFeel | null = null;
+  let lipped = false;
+  let clearOfCup = true;
+  const done = (r: Omit<ShotResult, 'path' | 'tree' | 'time' | 'carry' | 'land' | 'fall' | 'plugged' | 'lipOut'>): ShotResult => {
     path.push({ ...r.at });
-    return { ...r, path, tree, time: t, carry: carry || (air ? Math.hypot(b.x - from.x, b.z - from.z) : 0), land };
+    return { ...r, path, tree, time: t, carry: carry || (air ? Math.hypot(b.x - from.x, b.z - from.z) : 0), land, fall, plugged: plug && r.lie === 'bunker', lipOut: lipped };
   };
   while (t < 60) {
     t += STEP;
@@ -348,6 +413,7 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
         if (!carry) {
           carry = Math.hypot(b.x - from.x, b.z - from.z);
           land = { ...b };
+          fall = -vy;
           // (a preview wants only where it comes down: `reachTable()`, the aim's arc)
           if (opts.toLand) return done({ at: { ...b }, lie: surfaceAt(b.x, b.z), holed: false, penalty: null });
         }
@@ -355,11 +421,15 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
         if (outOfBounds(b.x, b.z)) return done({ at: { ...b }, lie: null, holed: false, penalty: 'out' });
         if (s === 'water') return done({ at: { ...b }, lie: 'water', holed: false, penalty: 'water', drop: dropBy(dry, [from.x, from.z]) });
         const bo = BOUNCE[s ?? 'rough'];
-        // (a lofted club's first landing on the green checks: its spin)
-        const hold = first && (s === 'green' || s === 'fringe') ? spinHold(c.loft) : 1;
+        // (a steep fall into the sand plugs it)
+        if (s === 'bunker' && -vy > PLUG.fall) plug = true;
+        // (a lofted club's first landing on the green checks: its loft's spin, the dial's, the shape's run; never more
+        // run than it came in with; back spin on a wedge spins it back)
+        const hold = first ? ((s === 'green' || s === 'fringe') && spinK >= 0 ? spinHold(loft) : 1) * spinRun(spinK, loft, s) * shape.run : 1;
+        const run = Math.min(0.95, bo.run * hold);
         vy = -vy * bo.up;
-        vx *= bo.run * hold;
-        vz *= bo.run * hold;
+        vx *= run;
+        vz *= run;
         if (vy < 1.2) {
           vy = 0;
           air = false;
@@ -371,6 +441,7 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
       if (Math.hypot(b.x - here[0], b.z - here[1]) > 0.2) {
         here = [b.x, b.z];
         under = surfaceAt(b.x, b.z);
+        feel = under === 'green' ? greenFeel(b.x, b.z) : null;
       }
       const s = under;
       if (s === null && outOfBounds(b.x, b.z)) return done({ at: { ...b }, lie: null, holed: false, penalty: 'out' });
@@ -378,9 +449,15 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
       dry = [b.x, b.z];
       const [gx, gz] = slopeAt(b.x, b.z);
       const sp = Math.hypot(vx, vz);
-      const slow = ROLL[s ?? 'rough'] * STEP;
+      // (a green's own speed: a fast one holds the ball less)
+      const slow = (ROLL[s ?? 'rough'] / (feel?.speed ?? 1)) * STEP;
       vx -= gx * GRAVITY * SLOPE_PULL * STEP;
       vz -= gz * GRAVITY * SLOPE_PULL * STEP;
+      // (and its grain's gentle pull while it's running)
+      if (feel && sp > slow) {
+        vx += Math.sin(feel.grain) * feel.pull * STEP;
+        vz += Math.cos(feel.grain) * feel.pull * STEP;
+      }
       if (sp <= slow) {
         // (it stops unless the slope's pull beats the grass's hold)
         if (Math.hypot(gx, gz) * GRAVITY * SLOPE_PULL < ROLL[s ?? 'rough'] * 0.8) {
@@ -395,10 +472,24 @@ export function strike(from: Ball, shot: ShotInput, wind: Wind, pin: Pt | null, 
       b.x += vx * STEP;
       b.z += vz * STEP;
       b.y = groundAt(b.x, b.z) + BALL_R;
-      if (pin && Math.hypot(b.x - pin[0], b.z - pin[1]) < CUP.r && Math.hypot(vx, vz) < CUP.speed) {
-        b.x = pin[0];
-        b.z = pin[1];
-        return done({ at: { ...b }, lie: 'green', holed: true, penalty: null });
+      if (pin) {
+        const dc = Math.hypot(b.x - pin[0], b.z - pin[1]);
+        const v = Math.hypot(vx, vz);
+        if (dc >= CUP.r * 1.5) clearOfCup = true;
+        else if (clearOfCup && dc < CUP.r) {
+          if (v < CUP.speed) {
+            b.x = pin[0];
+            b.z = pin[1];
+            return done({ at: { ...b }, lie: 'green', holed: true, penalty: null });
+          }
+          // A lip-out: over the cup a little too fast to drop, turned round its lip and out
+          if (v < CUP.speed * LIP.fast) {
+            const off = ((b.x - pin[0]) * -vz + (b.z - pin[1]) * vx) / (v || 1);
+            [vx, vz] = lipOut([vx, vz], off, CUP.r);
+            lipped = true;
+          }
+          clearOfCup = false;
+        }
       }
     }
     if (k % TRACE === 0) path.push({ ...b });
@@ -434,6 +525,8 @@ export interface HolePlay {
   /** Where the last shot was played from (out of bounds plays again from here) */
   from: Ball;
   holed: boolean;
+  /** The ball's plugged in a bunker (golfplay.ts `PLUG`) */
+  plugged?: boolean;
 }
 export interface Round {
   seed: number;
@@ -480,8 +573,9 @@ export function playShot(r: Round, shot: ShotInput, pinOf: PinOf): ShotResult | 
   const pin = pinOf(p.hole);
   const spray = rng(r.seed * 7919 + r.shots * 104729)() * 2 - 1;
   r.shots++;
-  const res = strike(p.ball, shot, windOn(r), pin, spray);
+  const res = strike(p.ball, shot, windOn(r), pin, spray, { plugged: p.plugged });
   p.strokes++;
+  p.plugged = res.plugged && !res.penalty;
   p.from = { ...p.ball };
   if (res.penalty === 'out') {
     // (stroke and distance: the shot again from where it was played)
@@ -618,10 +712,10 @@ export const REACH_POWERS = Array.from({ length: Math.round(METER.top / 0.05) + 
  * straight (the lie's spray left out): the meter's pin mark and its live distance read from it (`powerFor()`,
  * `reachAt()`). A club's is its carry; the putter's the length of the roll, the cup left out.
  */
-export function reachTable(from: Ball, id: ClubId, aim: number, wind: Wind): Reach[] {
+export function reachTable(from: Ball, id: ClubId, aim: number, wind: Wind, play: { shape?: ShapeId; spin?: number; plugged?: boolean } = {}): Reach[] {
   return REACH_POWERS.map((power) => {
     if (power <= 0) return { power, reach: 0 };
-    const res = strike(from, { club: id, aim, power, accuracy: 0 }, wind, null, 0, { toLand: id !== 'putter' });
+    const res = strike(from, { club: id, aim, power, accuracy: 0, shape: play.shape, spin: play.spin }, wind, null, 0, { toLand: id !== 'putter', plugged: play.plugged });
     return { power, reach: id === 'putter' ? Math.hypot(res.at.x - from.x, res.at.z - from.z) : res.carry };
   });
 }
