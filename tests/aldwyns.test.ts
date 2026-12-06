@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, CHURCH_SOLIDS, DOOR_SPOT, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from '../src/scripts/city3d/aldwyns';
-import { CHURCHYARD_SOLIDS, GRAVES, YARD_EDGE, YARD_WALL, YEWS } from '../src/scripts/city3d/churchyard';
+import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_WALL, YEWS } from '../src/scripts/city3d/churchyard';
 import { FOOTPATHS, SOUTH_STREETS, type Pt } from '../src/scripts/city3d/south';
 import { ALLEYS, HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { GARDENS } from '../src/scripts/city3d/southgardens';
@@ -109,4 +109,39 @@ test('the churchyard fitted to the rows round it: its wall just past their alley
     assert.ok(SOUTH_STREETS.every((s) => distTo(s.pts, p, s.loop) > s.half + 2.5), 'the wall on a street or its sidewalk');
     assert.ok(FOOTPATHS.every((f) => distTo(f.pts, p) > 1), 'the wall across a footpath');
   }
+});
+
+test("the churchyard's corner: a bench and a flower bed by the yew, flowers on some graves, a few leaning", () => {
+  const yew = YEWS[YEWS.length - 1];
+  // the bench: by the yew, inside the wall, its ends clear of every grave and yew, facing into the churchyard
+  const { at, yaw, face } = YARD_BENCH;
+  assert.ok(Math.hypot(at[0] - yew[0], at[1] - yew[1]) < 3.5, 'the bench far from the yew');
+  const t: Pt = [Math.cos(yaw), -Math.sin(yaw)];
+  for (const u of [-BENCH_L / 2, 0, BENCH_L / 2])
+    for (const v of [-0.25, 0.25]) {
+      const p: Pt = [at[0] + t[0] * u + face[0] * v, at[1] + t[1] * u + face[1] * v];
+      assert.ok(inside(YARD_EDGE, p) && distTo(YARD_EDGE, p, true) > 0.5, `the bench against the wall at ${p}`);
+      assert.ok(GRAVES.every(([x, z]) => Math.hypot(x - p[0], z - p[1]) > 0.9), 'the bench on a grave');
+      assert.ok(YEWS.every(([x, z]) => Math.hypot(x - p[0], z - p[1]) > 1), 'the bench in a yew');
+    }
+  const into: Pt = [at[0] + face[0] * 1.5, at[1] + face[1] * 1.5];
+  assert.ok(distTo(YARD_EDGE, into, true) > distTo(YARD_EDGE, at, true), 'the bench faces the wall');
+  // the bed: by the yew, inside the wall, clear of graves, yews and the bench
+  assert.ok(Math.hypot(FLOWER_BED.at[0] - yew[0], FLOWER_BED.at[1] - yew[1]) < 5, 'the bed far from the yew');
+  for (const p of FLOWER_BED.ring) {
+    assert.ok(inside(YARD_EDGE, p) && distTo(YARD_EDGE, p, true) > 0.4, 'the bed against the wall');
+    assert.ok(GRAVES.every(([x, z]) => Math.hypot(x - p[0], z - p[1]) > 0.6), 'the bed on a grave');
+    assert.ok(YEWS.every(([x, z]) => Math.hypot(x - p[0], z - p[1]) > 1.2), 'the bed under a yew');
+  }
+  assert.ok(FLOWER_BED.plants.length >= 10 && FLOWER_BED.plants.every(([x, z]) => inside(FLOWER_BED.ring, [x, z])), 'a plant out of the bed');
+  // the graves' dressing: one for each, flowers on some, a few leaning a little, never a chest tomb
+  assert.equal(GRAVE_DRESS.length, GRAVES.length);
+  const flowers = GRAVE_DRESS.filter((d) => d.flowers).length;
+  const leaning = GRAVE_DRESS.filter((d) => d.lean !== 0).length;
+  assert.ok(flowers > 12 && flowers < GRAVES.length / 2, `${flowers} with flowers`);
+  assert.ok(leaning >= 4 && leaning < GRAVES.length / 4, `${leaning} leaning`);
+  GRAVE_DRESS.forEach((d, i) => {
+    assert.ok(Math.abs(d.lean) < 0.2, 'a grave leaning too far');
+    if (GRAVES[i][3] === 2) assert.equal(d.lean, 0, 'a chest tomb leaning');
+  });
 });
