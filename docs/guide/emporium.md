@@ -106,7 +106,9 @@ The grand hall is the arcade (Phase 5): arcade.ts (DOM-free: the cabinets `CABIN
 tycoon.ts `TycoonSave.arcade`, `cleanArcade()`), arcadehall.ts (where the cabinets, the snack bar, the benches, the
 hi-score wall and the mezzanine's lounges stand, `hallBlocks()` for the walls), each game's rules arcade-<id>.ts and
 drawing arcade-<id>-view.ts, and arcade-ui.ts (its own chunk: the camera onto the screen through walk.ts `frameAt()`,
-the game full screen in the kit, run on the city's frame; arcade.css); the hall's furnishings are drawn in
+the game full screen in the kit, run on the city's frame; arcade.css: on a phone on its side the head across the
+whole width, the 3D games' too, and the touch keys two by two with the button under them, so the card and the
+button stay on screen); the hall's furnishings are drawn in
 complexinside3d.ts `arcadeHall()`.
 
 ## The daily challenge and the hall of fame (Phase 7)
