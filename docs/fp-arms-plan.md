@@ -81,7 +81,7 @@ time, each with the owner's sign-off. Keep this file and its row in
 - **Checks:** typecheck, lint, `npm test`, `npm run budget`, `npm run
   smoke` before and after.
 
-## Phase 2: walking and moments (built 2026-12-06, for the owner's sign-off)
+## Phase 2: walking and moments (built 2026-12-06, signed off 2026-12-06)
 
 The owner's picks (2026-12-06): Phase 1 signed off as it was (no `?fp`
 numbers sent back); all three parts in one go; merged once the checks are
@@ -120,9 +120,43 @@ never under reduced motion.
   frames in a browser of a standing jump, a stop from a run and a sprint's
   start. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
 
-## Phase 3: the rest of first person (to be agreed)
+## Phase 3: the rest of first person (built 2026-12-06, for the owner's sign-off)
 
-- The gun's hands (fine as they are, the owner says) on the same clock, so
-  their bob and the arms' swing match.
-- Idle life with empty hands (a breath, a glance at the hands).
-- The phone tier checked for every piece.
+The owner's picks (2026-12-06): Phase 2 signed off as it was; all four
+parts; merged once the checks are green.
+
+- **The gun on his steps' clock:** the gun's hands (viewmodel.ts, fine as
+  they were, the owner says) bob on fpstep.ts's clock instead of the
+  procedural walk's (`ViewState.feel`: a footfall at the bob's lowest), so
+  their bob and the empty hands' swing keep the same time as his legs.
+  fpstep.ts tells no footfalls out of first person or under reduced motion.
+- **The gun's moments:** the gun rides the moments as the fists do, smaller,
+  calmed `aimed` of the way down the sight (fpfeel.ts `GUN_FEEL`): each
+  footfall and a landing drop it on a spring, it rises a touch into a jump
+  (more falling) with its muzzle tipping up, a stumble drops it and rolls
+  it the way he lurches, pulling up it swings on forward and tips down, and
+  thrown into a sprint it tips further into the sprint's carry.
+- **Idle life with empty hands** (fpfeel.ts `IDLE`, `idleStep()`, run by
+  fpstep.ts, drawn in fistsview.ts): standing still the view rides a slow
+  breath (a few millimetres and a touch of nod); after `first` seconds
+  still, then at seeded, never-even gaps, both fists come up into the
+  bottom of the view, turn over to show the knuckles and go down again.
+  Moving, jumping or looking about calls a glance off (fading from where it
+  was) and starts the wait again; the guard up, a gun out or reduced motion
+  shows none of it.
+- **Tuning:** `?fp` gains a Gun group and an Idle group, copied with the
+  rest.
+- **The phone tier:** checked in a browser as a phone upright (375 by 667)
+  and on its side (667 by 375): the fists running, jumping and glancing,
+  the gun out and running, and the `?fp` panel (scrolls, closes). Found
+  upright: the glance's fists sat under the joystick and buttons, so on a
+  narrow screen they come up closer together, higher and further off
+  (`IDLE.glance.tight`). Seen, left as it was for the owner: upright, the
+  running fists at the front of their swing sit partly behind the touch
+  buttons (Phase 1's placement). Nothing new draws (no new meshes or
+  draws, a few sums a frame), and none of it is in the boot.
+- **Checked:** the unit tests (the breath, the glances' timing, seeding,
+  smoothness and calling off, the reset; the glance's arms in shot,
+  apart, their elbows bent, turned over), recorded frames of the glance,
+  the run and the gun. Typecheck, lint, `npm test`, `npm run budget`,
+  `npm run smoke`.

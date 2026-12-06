@@ -146,7 +146,7 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
 import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
-import { MOMENTS } from '../src/scripts/city3d/fpfeel';
+import { IDLE, MOMENTS } from '../src/scripts/city3d/fpfeel';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
 function body(unit: number, arms?: (p: ReturnType<typeof newPose>) => void) {
@@ -531,4 +531,28 @@ test('Phase 2: walking an even, gentle pendulum; a sprint\'s start throws the ar
     const fall = reachArm(side, MOMENTS.air.fall, 0, newLaidArm()).wrist;
     assert.ok(fall.y > up.y && Math.abs(fall.x) > Math.abs(up.x));
   }
+});
+
+test('Phase 3: the glance at his hands: both fists in the bottom of the view, apart, the elbows bent, turned over to show the knuckles', () => {
+  const knuckles = (a: ReturnType<typeof newLaidArm>) => a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), KNUCKLES);
+  const inView = (w: THREE.Vector3) => w.z < -0.2 && Math.abs(w.y / w.z) < Math.tan((32.5 * Math.PI) / 180) && w.y < 0 && Math.abs(w.x / w.z) < 1;
+  const r = reachArm(1, IDLE.glance.at, 0.3, newLaidArm());
+  const l = reachArm(-1, IDLE.glance.at, 0.3, newLaidArm());
+  for (const a of [r, l]) {
+    assert.ok(inView(knuckles(a)), `in shot ${knuckles(a).toArray().map((n) => n.toFixed(2))}`);
+    const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
+    assert.ok(bend > 55 && bend < 140, `elbow ${bend.toFixed(0)}`);
+  }
+  assert.ok(knuckles(r).x - knuckles(l).x > 0.15, 'apart');
+  // (on a phone upright, fistsview.ts lays them closer together, higher and further off: still in shot, apart, bent)
+  const T = IDLE.glance.tight;
+  const at = IDLE.glance.at;
+  const tr = reachArm(1, [at[0] * (1 - T[0]), at[1] + T[1], at[2] - T[2]], 0.3, newLaidArm());
+  const tl = reachArm(-1, [at[0] * (1 - T[0]), at[1] + T[1], at[2] - T[2]], 0.3, newLaidArm());
+  assert.ok(inView(knuckles(tr)) && inView(knuckles(tl)) && knuckles(tr).x - knuckles(tl).x > 0.1 && knuckles(tr).y > knuckles(r).y);
+  const tb = (tr.shoulder.clone().sub(tr.elbow).angleTo(tr.wrist.clone().sub(tr.elbow)) * 180) / Math.PI;
+  assert.ok(tb > 55 && tb < 150, `phone elbow ${tb.toFixed(0)}`);
+  // (turned over: the back of the fist up and towards the eye)
+  const over = reachArm(1, IDLE.glance.at, 0.3 + 0.7 * IDLE.glance.turn, newLaidArm());
+  assert.ok(over.face.y > r.face.y + 0.2 && over.face.z > r.face.z);
 });
