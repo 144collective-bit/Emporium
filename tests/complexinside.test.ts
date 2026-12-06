@@ -290,3 +290,31 @@ test('the prompts: the lifts\' doors and the zones\' coming-soon spots on every 
   for (const c of podiumCamera()) assert.ok(c[5] > 1.5 && c[4] > c[5]);
   assert.ok(cxCameraAt(MX, MZ, 0.4).length > 5);
 });
+
+import { SOLIDS } from '../src/scripts/city3d/solids';
+import { solidStops } from '../src/scripts/city3d/complexplan';
+import { onFloor } from '../src/scripts/city3d/complexinside';
+test("up on the complex's floors no solid of the city's holds him: the side podiums' bodies are under his feet (he was taken for stuck, and walked out through the twins' glass)", () => {
+  const R = 0.17;
+  const bad: string[] = [];
+  for (const f of CX_FLOORS) {
+    let n = 0;
+    const xs = f.areas.flatMap((a) => (a.k === 'rr' ? [a.rect[0], a.rect[2]] : []));
+    const zs = f.areas.flatMap((a) => (a.k === 'rr' ? [a.rect[1], a.rect[3]] : []));
+    const [x0, x1, z0, z1] = xs.length ? [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] : [-1e9, -1e9, 0, 0];
+    const tower = TOWERS.find((t) => t.id === f.tower)!;
+    const [a0, a1, b0, b1] = f.id.includes(':p') ? [x0, x1, z0, z1] : [tower.cx - tower.half * 1.5, tower.cx + tower.half * 1.5, tower.cz - tower.half * 1.5, tower.cz + tower.half * 1.5];
+    for (let x = a0; x <= a1; x += 0.37)
+      for (let z = b0; z <= b1; z += 0.37) {
+        if (!onFloor(f, x, z) || cxWall(x, z, f.y, R)) continue;
+        n++;
+        const hit = SOLIDS.find((b) => x > b[0] - R && x < b[2] + R && z > b[1] - R && z < b[3] + R && solidStops(b, x, z, f.y));
+        // (the grand hall at street level: its walls are the city's solids, complex.ts `centreSolids()`, and stop him)
+        if (hit && f.id !== 'main:p1') bad.push(`${f.id} ${x.toFixed(2)},${z.toFixed(2)} in [${hit.map((v) => v.toFixed(1))}]`);
+      }
+    assert.ok(n > 10, `${f.id}: walked`);
+  }
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} spots`);
+  // (out in the city every solid stops him, whatever his height)
+  assert.ok(solidStops([0, 0, 1, 1, 0.4], 0.5, 0.5 - 500, 3));
+});

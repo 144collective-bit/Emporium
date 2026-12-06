@@ -274,3 +274,16 @@ test('rounds: the clock ends them; a sharp shooter beats the mark, wild firing d
   for (const dt of [0, -1, NaN, Infinity, 5]) step(s, dt, { origin: eyeAt(), dir: unit(0, 0, -1), fire: true });
   assert.ok(Number.isFinite(s.score) && s.drones.every((d) => Number.isFinite(d.x + d.y + d.z)));
 });
+
+import { readFileSync } from 'node:fs';
+test("Esc on laser tag's and the free-run's cards shuts the card only: never the pause hub behind it too", () => {
+  for (const f of ['lasertag-ui.ts', 'freerun-ui.ts']) {
+    const src = readFileSync(`src/scripts/city3d/${f}`, 'utf8');
+    // (caught before the page's keys, wherever the focus is, and stopped there: index.ts's Esc opens the hub)
+    const at = src.indexOf("e.key !== 'Escape' || el.hidden");
+    assert.ok(at > 0, `${f}: Esc read while the card shows`);
+    const tail = src.slice(at, at + 200);
+    assert.ok(tail.includes('e.stopImmediatePropagation()') && /\}, true\);/.test(tail), `${f}: Esc stopped, in the capture phase`);
+    assert.ok(!/el\.addEventListener\('keydown', \(e\) => \{\s*if \(e\.key === 'Escape'\) close\(\);/.test(src), `${f}: the old handler that let Esc through`);
+  }
+});

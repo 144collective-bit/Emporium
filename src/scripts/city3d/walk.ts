@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxWall, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxWall, solidStops, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -855,7 +855,9 @@ export function createWalk(d: WalkDeps) {
     if (KARTS2.wall?.(x, z, y, RADIUS)) return true;
     // Westlake Park's lake (westlake.ts): you stop on the lawn at its stone rim, but out along the jetty (its edges stop you)
     if (inLake(x, z, RADIUS + RIM.w + 0.1) && !onJetty(x, z, RADIUS) && !onTerrace(x, z, RADIUS) && !onParkBridge(x, z, RADIUS) && !onGrand(x, z, RADIUS) && !onCafeDeck(x, z, RADIUS)) return true;
-    if (SOLID_GRID.near(x, z, RADIUS, nearBoxes).some((b) => inBox(b, x, z, RADIUS) && !skip?.(b))) return true;
+    // (in the complex, not what's under his feet: up on the side podiums' floors he stood over their solid bodies,
+    // `solidStops()`)
+    if (SOLID_GRID.near(x, z, RADIUS, nearBoxes).some((b) => inBox(b, x, z, RADIUS) && !skip?.(b) && solidStops(b, x, z, y))) return true;
     if (drive.blocks(x, z, RADIUS) || fly.blocks(x, z, RADIUS)) return true;
     return d.placedSolids().some((b) => inBox(b, x, z, RADIUS));
   }
@@ -3531,7 +3533,14 @@ export function createWalk(d: WalkDeps) {
       near = null;
       prompt.hidden = true;
       // (`seat`: sat down on it now, as at his desk at home, standing up beside it where he was put: the sims' rigs)
-      if (at.seat) moments.sit(chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y));
+      // (and the view on him there as on any seat, a three-quarter view from the side with room: left behind him, the
+      // rig's seat back filled the screen once its card was shut)
+      if (at.seat) {
+        const mk = chairMark({ x: at.seat.x, z: at.seat.z, ry: face, h: at.seat.h }, { x: pos.x, z: pos.z }, pos.y);
+        moments.sit(mk);
+        pickBenchYaw(mk);
+        yaw = benchYaw;
+      }
       d.touched();
       return true;
     },

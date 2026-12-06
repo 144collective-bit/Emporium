@@ -73,6 +73,12 @@ still its own spot. The hologram plaza (the glass-and-light fountain, the arches
 
 ## The insides, walked (Phase 4)
 
+In the complex the city's solids that are under his feet don't stop him (complexplan.ts `solidStops()`, walk.ts
+`blocked()`): the side podiums are solid boxes to their first floor (complex.ts `podiumSolids()`), and up on their
+floors and the twins' above he stood "in" one, which walk.ts takes for stuck, letting every step through: nothing
+held him there (the third glitch walk: he walked out through the twins' glass and fell). The tests walk every floor
+clear of them.
+
 Its insides are walked (Phase 4): complexplan.ts (in the boot: the stairs, the levels, the reach, the hooks),
 complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and complexlifts.ts (the lifts, the floors'
 names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
@@ -100,7 +106,9 @@ The grand hall is the arcade (Phase 5): arcade.ts (DOM-free: the cabinets `CABIN
 tycoon.ts `TycoonSave.arcade`, `cleanArcade()`), arcadehall.ts (where the cabinets, the snack bar, the benches, the
 hi-score wall and the mezzanine's lounges stand, `hallBlocks()` for the walls), each game's rules arcade-<id>.ts and
 drawing arcade-<id>-view.ts, and arcade-ui.ts (its own chunk: the camera onto the screen through walk.ts `frameAt()`,
-the game full screen in the kit, run on the city's frame; arcade.css); the hall's furnishings are drawn in
+the game full screen in the kit, run on the city's frame; arcade.css: on a phone on its side the head across the
+whole width, the 3D games' too, and the touch keys two by two with the button under them, so the card and the
+button stay on screen); the hall's furnishings are drawn in
 complexinside3d.ts `arcadeHall()`.
 
 ## The daily challenge and the hall of fame (Phase 7)
@@ -138,7 +146,9 @@ each floor's plate, `tagFeet()` stopping you in complexinside.ts, the shafts `TA
 cut in towers.ts `openings()` and holed in complexinside.ts), `TAG_START` / `tagStart()` the pad and its prompt
 (`lasertag` in complexlifts.ts), `rayArena()` / `sees()` the shots and sight lines, the drones' web `NODES` / `EDGES`,
 `KINDS`, `create()` / `step()` the round, seeded); drawn by lasertag3d.ts (`laserArena()`, in the inside's `Batch`);
-the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards, the strip, the drones
+the round lasertag-ui.ts (`loadTag` in index.ts, its own lazy chunk: the ready and over cards (Esc shuts one,
+caught on `window` before the page's keys and stopped, as freerun-ui.ts's: let through, the same press opened the
+pause hub behind it), the strip, the drones
 and halos instanced, the beams, bursts and the blaster on `hero.torso`). It plays in walk mode through walk.ts
 `play(p)` (a `FootPlay`: `trigger()`, `frame()`, `held`; the `is-tagging` class shows the crosshair and the fire
 button, controls.ts reads it as armed, the keys card's mode `tag`). An arcade game in the card and the daily turn
@@ -218,7 +228,9 @@ The sims, Sim Rig (Phase 13): simrig.ts (DOM-free) holds the east tower's T1-4 (
 (`SIM_COURSES`, `simCourse()`: the circuit, the circuit reversed, Riverside Raceway, Riverside reversed), four rigs a
 floor (`RIGS`, two along the plate's north edge and two along its south, facing out at the glass; `RIG` its size, seat
 and screens), `rigStand()` beside the rig with the `seat` he's sat on when a race starts (walk.ts `placeAt()`'s
-`seat`, his desk chair's `chairMark()`: he stands up beside it), `rigView()` and `simFeet()` (the east tower's solids
+`seat`, his desk chair's `chairMark()`: he stands up beside it; the view on him there picked as on any seat,
+`pickBenchYaw()`, a three-quarter view from the side with room, so the card shut he isn't seen through the seat's
+back), `rigView()` and `simFeet()` (the east tower's solids
 in complexinside.ts). The race is arcade-sim.ts (DOM-free): kart-sim.ts's own time trial on the rig's course in the
 rocket kart at the sport class (`SIM_KART`, `SIM_CLASS`), `SIM_LAPS` (two of the circuit, one of Riverside), `PAR`
 (the park's own driver's time, the tests hold it), `simScore()` ten thousand at par by the ratio, `limit` twice par;

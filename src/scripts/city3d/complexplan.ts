@@ -133,6 +133,14 @@ export const CX_GLASS: CxVoid[] = [{ tower: 'main', floor: 33, b: [-2.2, 2.2, 3.
 const BOUNDS: Rect = [PODIUMS.west[0] - 1, Math.min(PODIUMS.west[1], MAIN_PODIUM[1]) - 1, PODIUMS.east[2] + 1, Math.max(PODIUMS.west[3], MAIN_PODIUM[3]) + 1];
 export const inComplex = (x: number, z: number, pad = 0) => x > BOUNDS[0] - pad && x < BOUNDS[2] + pad && z > BOUNDS[1] - pad && z < BOUNDS[3] + pad;
 export const LOAD_PAD = 14;
+/**
+ * Whether one of the city's solids (solids.ts, flat boxes with a top, [4]) stops someone `y` high (his feet) in the
+ * complex: not when it's under his feet. The side podiums are solid to their first floor (complex.ts
+ * `podiumSolids()`): up on their floors and the twins' above, he was always "in" one, walk.ts took that for stuck
+ * and let every step through, and nothing held him (he walked out through the twins' glass and fell). Outside the
+ * complex every solid stops him, as ever
+ */
+export const solidStops = (b: readonly number[], x: number, z: number, y: number) => !inComplex(x, z) || b[4] > y + 0.05;
 
 /** The doorways shut (the owner's live settings: the Emporium closed) */
 const STATE = { open: true };
