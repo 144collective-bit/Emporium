@@ -1,4 +1,4 @@
-# Trench Brawl: a 1 v 1 fighting game (a plan)
+# Last Standing: a 1 v 1 fighting game (a plan)
 
 The owner's ask (2026-12-06): "a 1 v 1 fighting game. Platform style with characters facing each other." A side-on
 versus fighter in the spirit of the classic arcade fighters (two health bars, rounds, a timer, special moves, a
@@ -15,11 +15,13 @@ gore. The city's "nothing threatening" rule holds: it's a game on a screen, and 
 | Modes | **The CPU ladder** (made-up rivals, harder as you climb, a boss at the top) and **two players on one device** (one keyboard split, or two gamepads) |
 | Fighters | **A select screen of six**, Degen one of them, each with its own speed, reach and moves |
 | How | **Plan first**, for the owner's sign-off, then a phase at a time |
+| Name | **Last Standing** (2026-12-06) |
+| Roster | **Some to change** (2026-12-06): which to come; not to start building yet |
 
 ## Draft names (all copy is draft till the owner says)
 
-- **The game:** *Trench Brawl* (others to choose from: *Pulse Brawl*, *Neon Knockout*, *Sector Smash*).
-- **The six:** Degen (all-round), **Volt** (fast, short reach, a dash punch), **Brick** (slow, heavy, a throw that
+- **The game:** *Last Standing* (the owner's pick, 2026-12-06).
+- **The six** (the owner wants some changed, 2026-12-06: which, to come): Degen (all-round), **Volt** (fast, short reach, a dash punch), **Brick** (slow, heavy, a throw that
   carries), **Kite** (long legs, kicks, an air kick), **Static** (a trickster, a short teleport), **Ozone** (keeps
   you out: a slow neon orb). **The boss:** *The Landlord* (only on the ladder's last rung; big, slow, hits hard).
 - Every name is made up; no fighter is a real person, crew or brand. No numbers on signs; the ladder's rungs are
@@ -109,4 +111,4 @@ gore. The city's "nothing threatening" rule holds: it's a game on a screen, and 
 
 ## Status
 
-- Plan written 2026-12-06, waiting on the owner's sign-off before Phase 1.
+- Plan written 2026-12-06. Named *Last Standing*; the roster's changes to come; not started (the owner's "not yet").
