@@ -1132,12 +1132,20 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     slopes.visible = putting() && slopesOn === round!.play.hole && show && !readOn;
     paintPin();
   }
-  /** The highest the pin's flag goes: under the HUD's blocks (measured when a shot's ready: they don't move between) */
+  /** The highest the pin's flag goes: under the HUD's blocks; the lowest: over the bottom's controls (the tag hangs
+   * over its point; measured when a shot's ready: they don't move between) */
   let pinTop = 120;
+  let pinBottom = -1;
   function measurePinTop() {
     const r = root.getBoundingClientRect();
     const low = Math.max(...[...hud.querySelectorAll<HTMLElement>('.golf-hud-left, .golf-hud-mid, .golf-hud-right')].map((b) => b.getBoundingClientRect().bottom - r.top));
     pinTop = Math.max(90, low + 48);
+    // (the bottom's pieces that are drawn: on touch its box is only a layout's, none of its own)
+    const tops = [...hud.querySelectorAll<HTMLElement>('.golf-clubs, .golf-shot, .golf-meter, .golf-meter-read, .golf-keys, .golf-tgroup, .golf-swing')]
+      .map((b) => b.getBoundingClientRect())
+      .filter((b) => b.height > 0 && b.width > 0)
+      .map((b) => b.top - r.top);
+    pinBottom = tops.length ? Math.max(pinTop + 20, Math.min(...tops) - 6) : -1;
   }
   /** A tag over the course at a point, kept on screen (the pin's flag, the landing's lie) */
   function place(tag: HTMLElement, x: number, y: number, z: number, top: number): boolean {
@@ -1158,13 +1166,14 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       landTag.dataset.tone = landWhat.tone;
     }
   }
-  function paintPin() {
+  /** The pin's tag over its flag (`hole`: the shot's own while it's out, the round having moved on once it's holed) */
+  function paintPin(hole = round?.play.hole ?? 0) {
     paintLand();
-    if (!round || phase === 'card') {
+    if (!round || phase === 'card' || phase === 'replay') {
       pinTag.hidden = true;
       return;
     }
-    const p = pinOf(round.play.hole);
+    const p = pinOf(hole);
     pv.set(p[0], groundAt(p[0], p[1]) + 2.4, p[1]).project(camera);
     if (pv.z > 1) {
       pinTag.hidden = true;
@@ -1173,7 +1182,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     const W = root.clientWidth;
     const H = root.clientHeight;
     const x = Math.max(28, Math.min(W - 28, ((pv.x + 1) / 2) * W));
-    const y = Math.max(pinTop, Math.min(H - 150, ((1 - pv.y) / 2) * H));
+    const y = Math.max(pinTop, Math.min(pinBottom > 0 ? pinBottom : H - 150, ((1 - pv.y) / 2) * H));
     pinTag.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
     pinTag.hidden = false;
     set(el.pinD, metres(Math.hypot(p[0] - ball.position.x, p[1] - ball.position.z)));
@@ -1819,6 +1828,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       }
       camLook.lerp(ball.position, k);
       camera.lookAt(camLook);
+      // (the pin's tag kept on its flag as the camera moves, its distance the ball's as it flies)
+      paintPin(round.holes[shotOn]);
       if (f >= n - 1) {
         phase = 'settle';
         settleT = 0;
@@ -1858,6 +1869,8 @@ export function createGolfGame(d: GolfDeps): GolfGame {
       settleT += dt;
       camLook.lerp(ball.position, k);
       camera.lookAt(camLook);
+      if (shot?.holed) pinTag.hidden = true;
+      else paintPin(round.holes[shotOn]);
       if (settleT < 1.1) return;
       if (great && !d.reduced) return startReplay();
       return afterShot();
@@ -1900,6 +1913,7 @@ export function createGolfGame(d: GolfDeps): GolfGame {
     camera.lookAt(camLook);
     clearTrail();
     shadow.visible = landRing.visible = false;
+    pinTag.hidden = true;
     set(el.replayWhat, great ?? '');
     el.replay.hidden = false;
     hud.classList.add('is-replay');

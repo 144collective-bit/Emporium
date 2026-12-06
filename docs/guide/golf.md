@@ -295,4 +295,8 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
     it comes down (`bits`, `burst()`, `runBurst()`; `BITS`, phones half; none under reduced motion), a pitch mark on
     the green (`pitchMark`, till the hole's done). The trail fades out behind the ball with a soft glow round it
     (`paintTrail()`, `clearTrail()`, `GLOW`: a ribbon turned to the camera, on the FX layer).
+  - The pin's tag (`paintPin(hole)`) follows its flag every frame of the flight and the settle (`round.holes[shotOn]`:
+    the round's moved on once a hole's holed), its distance the ball's; hidden once holed, in a replay and on the
+    card; held between `pinTop` (under the top's blocks) and `pinBottom` (over the bottom's controls, measured by
+    `measurePinTop()` when a shot's ready).
 
