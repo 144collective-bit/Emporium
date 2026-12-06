@@ -174,7 +174,10 @@ keep it up to date when what it describes changes.
     behind character.ts `loadGuns()`, the Armoury's counter rifle and its
     soldiers built as they come in, 2026-12-02: 7.3 KB, the boot from 773.4
     to 766.1, and the game-server build's, which had gone over at 775.5,
-    to 767.7) behind `lazyFront()` (`lazyfront.ts`): the same
+    to 767.7; and the Night Market's drawing, its own district since
+    2026-12-05, `nightmarket3d.ts`, its pools, crowd, pick boxes and spot
+    left at the boot in index.ts, its stall's look handed over through
+    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing
