@@ -175,8 +175,10 @@ const POOL_FAR = 320;
 const POOL_SEEN = 130;
 const BOAT_R = 170;
 
-/** The spots cars can be put back at (routes.ts SPOTS), by tile */
-const SPOTS_BY_TILE = (() => {
+/** The spots cars can be put back at (routes.ts SPOTS), by tile: worked out when first wanted, after the new
+ * interchanges' traffic is in (routes.ts `useTraffic()`, Phase 7a1) */
+let byTile: Map<string, typeof SPOTS> | null = null;
+const spotsByTile = () => (byTile ??= (() => {
   const m = new Map<string, typeof SPOTS>();
   for (const s of SPOTS) {
     const k = tileKey(...tileOf(s.x, s.z));
@@ -185,7 +187,7 @@ const SPOTS_BY_TILE = (() => {
     l.push(s);
   }
   return m;
-})();
+})());
 /** The spots within r of x, z */
 function spotsNear(x: number, z: number, r: number) {
   const out: typeof SPOTS = [];
@@ -193,7 +195,7 @@ function spotsNear(x: number, z: number, r: number) {
   const [i1, j1] = tileOf(x + r, z + r);
   for (let i = i0; i <= i1; i++)
     for (let j = j0; j <= j1; j++) {
-      const l = SPOTS_BY_TILE.get(tileKey(i, j));
+      const l = spotsByTile().get(tileKey(i, j));
       if (l) for (const s of l) if (Math.hypot(s.x - x, s.z - z) < r) out.push(s);
     }
   return out;
@@ -215,21 +217,22 @@ const homeOf = (rect: readonly [number, number, number, number], bus: string, mi
   const share = ROUTES.map((r) => r.pts.filter(([x, z]) => inRect(rect, x, z)).length / Math.max(1, r.pts.length));
   return { rect, spots: SPOTS.filter((s) => inRect(rect, s.x, s.z) && share[s.r] >= 0.5), bus, mix, lead, paints };
 };
-/** Crestmont's (crestmont.ts: its tour bus and its coupes, town cars and supercars) and Sunridge's (sunridge.ts: its
+/** (each worked out when the traffic's built, after the new interchanges' routes are in: Phase 7a1)
+ * Crestmont's (crestmont.ts: its tour bus and its coupes, town cars and supercars) and Sunridge's (sunridge.ts: its
  * school bus and its family cars) */
-const CREST_HOME = homeOf(CREST_RECT, TOUR_PAINT, CREST_MIX);
-const SUN_HOME = homeOf(SUNRIDGE_RECT, SCHOOL_BUS_PAINT, SUN_MIX);
+const crestHome = () => homeOf(CREST_RECT, TOUR_PAINT, CREST_MIX);
+const sunHome = () => homeOf(SUNRIDGE_RECT, SCHOOL_BUS_PAINT, SUN_MIX);
 /** The Neon Mile's (strip.ts, docs/strip-plan.md Phase 5): its party bus, limos, taxis, supercars and town cars */
-const STRIP_HOME = homeOf(STRIP_RECT, '', STRIP_MIX, STRIP_LEAD, STRIP_PAINTS);
+const stripHome = () => homeOf(STRIP_RECT, '', STRIP_MIX, STRIP_LEAD, STRIP_PAINTS);
 /** The south's bus (docs/south-plan.md Phase 6c): on its own route round the High Road, the Circus and the village
  * (routes.ts `SOUTH_BUS_ROUTE`), put back only on it, in Aldwyn's Green's green */
-const SOUTH_HOME: Home | null = (() => {
+const southHome = (): Home | null => {
   const spots = SPOTS.filter((s) => s.r === SOUTH_BUS_ROUTE);
   if (SOUTH_BUS_ROUTE < 0 || !spots.length) return null;
   const xs = spots.map((s) => s.x);
   const zs = spots.map((s) => s.z);
   return { rect: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], spots, bus: SOUTH_BUS_PAINT, mix: [], lead: 'bus', paints: {} };
-})();
+};
 /** The traffic's mix of cars, repeated (buses come first, as many as the quality tier allows, then the trucks and the patrol cars) */
 const MIX: CarId[] = ['hatch', 'sedan', 'van', 'hatch', 'pickup', 'sedan', 'coupe', 'hatch', 'sedan', 'van', 'pickup', 'exec'];
 /** The delivery trucks, in turn */
@@ -424,11 +427,12 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   // The districts' own (docs/crestmont-plan.md Phase 8: Crestmont's tour bus and its coupes, town cars and supercars;
   // docs/suburb-plan.md Phase 5: Sunridge's school bus and its family cars), on the routes that keep mostly to their streets
   let extra = 0;
+  const south = southHome();
   for (const [home, n] of [
-    [CREST_HOME, nCrest],
-    [SUN_HOME, nSun],
-    [STRIP_HOME, nStrip],
-    ...(SOUTH_HOME ? ([[SOUTH_HOME, 1]] as const) : []),
+    [crestHome(), nCrest],
+    [sunHome(), nSun],
+    [stripHome(), nStrip],
+    ...(south ? ([[south, 1]] as const) : []),
   ] as const)
     for (let k = 0; k < n && home.spots.length; k++) {
       const v = newVehicle(total + extra++, k === 0 ? home.lead : home.mix[(k - 1) % home.mix.length], false, home.spots[Math.floor((((k * 7919) % 1000) / 1000) * home.spots.length)]);

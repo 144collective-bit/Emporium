@@ -11,6 +11,7 @@
  *   there, below they'd be walls in the open) and along the ramps' sides (`ramp`: always; nothing drives under a ramp).
  * - `walkOff()`: a walker's step onto a ramp where it's climbed off the ground but not yet high enough to walk under.
  */
+import { EXITS_NEW } from './exitswitch';
 import { BoxGrid } from './boxgrid';
 import type { Box } from './solids';
 import { HIGHWAY_HALF, fromHighway } from './highway';
@@ -251,8 +252,8 @@ export const RAMP_PIERS: [number, number, number][] = RAMPS.flatMap((r) => {
   }
   return out;
 });
-/** What's solid of the ramps: their piers (to under the road) */
-export const RAMP_PIER_SOLIDS: Box[] = RAMP_PIERS.map(([x, z, y]): Box => [x - RAMP_PIER.half, z - RAMP_PIER.half, x + RAMP_PIER.half, z + RAMP_PIER.half, y - 0.5]);
+/** What's solid of the ramps: their piers (to under the road); none with the new interchanges on (exitswitch.ts) */
+export const RAMP_PIER_SOLIDS: Box[] = EXITS_NEW.on ? [] : RAMP_PIERS.map(([x, z, y]): Box => [x - RAMP_PIER.half, z - RAMP_PIER.half, x + RAMP_PIER.half, z + RAMP_PIER.half, y - 0.5]);
 /** The old ramps' walls, counted */
 export const VIA_WALLS = { deck: G.deck.size, ramp: RAMP_BOXES.length };
 /**

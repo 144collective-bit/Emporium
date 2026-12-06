@@ -14,6 +14,7 @@
  */
 import { LANE, MEDIAN, RIVER } from './layout';
 import { PLAN, onSlab, type Pt, type Street } from './streetplan';
+import { EXITS_NEW } from './exitswitch';
 import { rightOf } from './routes';
 import { fromHighway, insideHighway } from './highway';
 import { UPTOWN_RECT } from './uptown';
@@ -54,11 +55,13 @@ const lanesOf = (s: Street) => (s.lanes === 2 ? [-(MEDIAN / 2 + LANE * 1.5), -(M
 
 /** Each crossing on a street: how far along, how far either side of it the junction (and its zebras) reaches, lit */
 function cutsOf(l: Line) {
-  return PLAN.crossings
+  // (with the new interchanges on, their plan's crossings: their frontage roads', not the old ramps' feet, Phase 7a1)
+  const plan = EXITS_NEW.plan ?? PLAN;
+  return plan.crossings
     .filter((c) => c.streets.includes(l.s.id))
     .map((c) => {
       const v = (c.at[0] - l.a[0]) * l.u[0] + (c.at[1] - l.a[1]) * l.u[1];
-      const others = c.streets.filter((id) => id !== l.s.id).map((id) => PLAN.streets.find((q) => q.id === id)!);
+      const others = c.streets.filter((id) => id !== l.s.id).map((id) => plan.streets.find((q) => q.id === id)!);
       const reach = Math.max(0, ...others.map((o) => o.half)) + 1.6;
       return { v, reach, lit: c.lights, j: c };
     });
