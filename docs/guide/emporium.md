@@ -79,6 +79,13 @@ floors and the twins' above he stood "in" one, which walk.ts takes for stuck, le
 held him there (the third glitch walk: he walked out through the twins' glass and fell). The tests walk every floor
 clear of them.
 
+Stuck, he still never steps off his floor in the complex: walk.ts lets a stuck step through only onto floor at his
+own level (complexplan.ts `cxStuckStep()`: a flight's step down, never an edge, an opening or the glass). And under a
+free-run beam he's put down (walk.ts `beamDown`, `underBeam()`), however he came to stand there (crouch let go or
+toggled, a sprint, a lift or a fast travel), and stands again once out from under it if the beam put him down: stood
+under one he was "in" it, taken for stuck, and walked off main:t22's floor into the open column (the fourth glitch
+walk). The tests check both.
+
 Its insides are walked (Phase 4): complexplan.ts (in the boot: the stairs, the levels, the reach, the hooks),
 complexinside.ts (the floors, the ground's `complex` layer, `cxWall()`) and complexlifts.ts (the lifts, the floors'
 names, the prompts, the walk camera's boxes), both loaded near it, and complexinside3d.ts (the inside's detail, its
