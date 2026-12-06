@@ -265,7 +265,7 @@ lamps and the gate's canopy lit. The owner picked "Light the camp".
   other two gaps, at the back rows' ends, by the mess hall's terrace, along
   the south edge of the motor pool's yard and down the east side of the
   parade ground.
-- **Door lights** (`CAMP_POOLS`, pools of light as the apron's): the HQ's
+- **Door lights** (pools of light as the apron's; since Phase 7 in `DOOR_POOLS`): the HQ's
   portico, the mess hall's door, the motor shed's open front.
 - Small pools only, nothing washed out; the same on every tier (the lamps
   are instanced with the city's).
@@ -291,7 +291,7 @@ in one go, each merged once green.
   band along the shut doors' foot, the open hangar's floor lit inside;
   the fire station's hose tower (`FIRE_TOWER`, solid), a lamp over each
   door; the fuel farm's pump house (`PUMP_HOUSE`, solid), ladders and
-  roof rails on the tanks, a hazard band on the bund. `FIELD_POOLS`: pools
+  roof rails on the tanks, a hazard band on the bund. Pools
   of light at the fire station, the tower's door, the open hangar, the
   pump house and each shelter's stub, under a lamp over its doors.
 - **The visitors' centre** (airbase3d.ts): a paved, kerbed forecourt before
@@ -312,8 +312,16 @@ in one go, each merged once green.
   and the wall gate.
 - Fine detail is near only; on phones only the markings, the solid
   buildings, the cars (always the far model) and the lit glass.
+- **Phones and speed**: the boot's code held at its budget (775 KB, not
+  raised): the car park's cars and the field's hose tower and pump house
+  are their chunks' data, their solids joined as the chunks come in; every
+  pool at a door in one written-out list (`DOOR_POOLS`), tested against
+  what it lights.
+- **The night flip**: the review shots' night came out lit as day because
+  headless Chromium's clock steps back; a frame's time step is never
+  negative now (index.ts), and the night shots are night.
 - The shots, before and after, day and night: `docs/blend-shots/airbase-loop-before/`
-  and `airbase-loop/`.
+  and `airbase-loop/` (phones: `airbase-loop-phone/`).
 
 ## For the owner's sign-off
 

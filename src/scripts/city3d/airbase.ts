@@ -579,7 +579,7 @@ export const CAMP_LAMPS: [number, number, number, number][] = (() => {
  * The base's pools of light at night, other than the apron masts' (x, z, size; written out, to keep the boot light:
  * airbase.test.ts holds each by what it lights): under the gate's canopy; the camp's doors (the HQ's portico, the mess
  * hall's, the motor shed's front, the range house's, either side of the wall gate's doors); the airfield's (the fire
- * station, the tower's door, the open hangar's mouth, the pump house); the visitors' centre's door; and each
+ * station, the tower's door, the open hangar's mouth, the pump house); the visitors' centre's door; each
  * shelter's stub, under the lamp over its doors
  */
 export const DOOR_POOLS: [number, number, number][] = [
@@ -589,14 +589,14 @@ export const DOOR_POOLS: [number, number, number][] = [
   [-396, -381.5, 9],
   [-358, -381.5, 9],
   [-606, -362, 5],
-  [-115.6, -743.8, 6],
-  [-96.4, -743.8, 6],
   [-226, -465, 9],
   [-262, -458, 6],
   [-380, -461, 11],
   [-538.2, -483.1, 4],
   [-47, -284, 7],
   ...SHELTERS.map(([x, z]): [number, number, number] => [x, z + 4, 7]),
+  // (the wall gate's, either side of its doors, worked out: it stands at the world's edge, which the wide world moves)
+  ...[-9.6, 9.6].map((d): [number, number, number] => [(WALL_GATE[0] + WALL_GATE[2]) / 2 + d, WALL_GATE[3] + 2.2, 6]),
 ];
 /** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;
