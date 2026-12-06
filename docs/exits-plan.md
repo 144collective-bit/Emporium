@@ -338,7 +338,7 @@ lettered steps, each merged.
    `exitBadge()`); the smart gantries, the LED studs, CCTV masts and curve chevrons; the snapshot rewritten on purpose
    (`UPDATE_SNAPSHOT=1 npm test -- snapshot`); `docs/guide/highway.md` rewritten. 7a the switch and the retirements,
    7b the signs and the kit.
-   **Proposed split (2026-12-06, for the owner's sign-off)**, each step merged on its own, every check each time:
+   **The split, signed off (2026-12-06, the owner: "A")**, each step merged on its own, every check each time:
    - **7a1, the switch flipped.** The new interchanges on by default (`EXITS_NEW.on` true unless `?exits=old`, kept a
      while to compare); with it on, the old ramps, exit 6A's slips, their piers, lamps and signs are neither drawn nor
      solid. The city's street plan and its baked routes stay in the code for now, so the snapshot doesn't change yet.
