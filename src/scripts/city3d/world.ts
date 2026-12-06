@@ -438,7 +438,8 @@ function highwayGaps(axis: 'ew' | 'ns', i: number): [number, number][] {
   // (and a north-south road's south piece past the river, `ns<i>s`: its crossings broke nothing until docs/estate-plan.md Phase 2)
   const mine = (id: string) => id === road || id === `${road}e` || id === `${road}s` || id === `${road}p`;
   // (with the new interchanges on, their plan's: their frontage roads cross it, not the old ramps' feet, Phase 7a1)
-  const gaps = (EXITS_NEW.plan ?? PLAN).crossings
+  const plan = EXITS_NEW.plan ?? PLAN;
+  const gaps = plan.crossings
     .filter((c) => c.streets.some(mine) && c.streets.some((id) => id.includes('-front') || id.startsWith('trench-') || id.startsWith('uptown-') || id.startsWith('mall-') || id.startsWith('crest-') || id.startsWith('docks-') || id.startsWith('sy-') || id.startsWith('strip-') || id.startsWith('sun-') || id.startsWith('ramp-') || id.startsWith('lot9-') || id.startsWith('ends-')))
     .flatMap((c): [number, number][] => {
       const v = axis === 'ew' ? c.at[0] : c.at[1];
@@ -447,7 +448,7 @@ function highwayGaps(axis: 'ew' | 'ns', i: number): [number, number][] {
       return c.streets
         .filter((id) => !mine(id))
         .map((id): [number, number] => {
-          const s = PLAN.streets.find((q) => q.id === id)!;
+          const s = plan.streets.find((q) => q.id === id)!;
           const k = s.pts.findIndex((p) => Math.hypot(p[0] - c.at[0], p[1] - c.at[1]) < 1e-6);
           const [a, b] = k < 0 ? [s.pts[0], s.pts[1]] : k < s.pts.length - 1 ? [s.pts[k], s.pts[k + 1]] : [s.pts[k - 1], s.pts[k]];
           const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;

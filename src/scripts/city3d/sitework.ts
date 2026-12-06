@@ -202,6 +202,9 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
   let done: BuiltSite[] = [];
   let closed = false;
   const loading = new Map<string, () => void>();
+  // (districts asked for before it's ready wait for it: until it's served it hears nothing, and it may first load the
+  // new interchanges' ground, serveSites())
+  let early: string[] | null = [];
   const close = () => {
     if (closed) return;
     closed = true;
@@ -214,6 +217,8 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
     const d = e.data;
     if ('ready' in d) {
       ids = new Set([...(ids ?? []), ...d.ready]);
+      if (early) for (const url of early) w.postMessage({ load: url });
+      early = null;
       if (d.loaded) {
         loading.get(d.loaded)?.();
         loading.delete(d.loaded);
@@ -231,7 +236,8 @@ export function startSiteWorker(chunk: string, init: SiteInit): SiteWorker | nul
       if (closed) return Promise.resolve();
       return new Promise((r) => {
         loading.set(url, r);
-        w.postMessage({ load: url });
+        if (early) early.push(url);
+        else w.postMessage({ load: url });
       });
     },
     take() {
