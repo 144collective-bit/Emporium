@@ -382,6 +382,8 @@ export const waterMat = new THREE.ShaderMaterial({
       // Rain rings
       float ring = smoothstep(0.96, 1.0, sin(length(fract(vPos.xz * 0.8) - 0.5) * 40.0 - time * 8.0));
       col += ring * rain * 0.25;
+      // (and far off into the horizon's colour, as the land round it pales: never dark streaks on the skyline)
+      col = mix(col, sky, smoothstep(250.0, 800.0, distance(vPos, cameraPosition)));
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
       #include <fog_fragment>
