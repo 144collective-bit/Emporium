@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, fx, lit, toon } from './kit';
 import { SKY_RADIUS } from './bounds';
+import { SKY_NOW } from './sky';
 import { ARCH, ARCH_SPAN, BEYOND, CAMERAS, CULVERT_FLOOR, CULVERT_X, EDGES, FLOOD, FLOODS, TOP, WALL, WALL_HAZE, WALL_LOOK, WALL_OUTER, WALL_RUNS, archTop, onEdge } from './wall';
 import { RIVER } from './layout';
 import type { Tick } from './world';
@@ -25,12 +26,20 @@ const HAZE: [number, number] = [WALL_HAZE.from * SKY_RADIUS, WALL_HAZE.to * SKY_
  * band it makes round the horizon softens upwards into the sky; the wire on it the same from `from` to `wire`
  */
 const MELT = { from: 0.3 * SKY_RADIUS, to: 0.75 * SKY_RADIUS, low: 0.35, wire: 0.5 * SKY_RADIUS };
-/** The vertex shader's height out to the fragment shader (the slab and the kit stand in world space: no transform) */
-const withHeight = (sh: THREE.WebGLProgramParametersWithUniforms) => {
+/** The vertex shader's place out to the fragment shader (the slab, the kit and the wire stand in world space: no transform) */
+const withPlace = (sh: THREE.WebGLProgramParametersWithUniforms) => {
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vWallY;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallY = position.y;');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWallAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallAt = position;');
 };
+/** The sky's colour the way the camera looks at this point: the dome's own (sky.ts `SKY_NOW`, its gradient), so what
+ * melts into it far off leaves no edge against it */
+const SKY_GLSL = `uniform vec3 uSkyTop; uniform vec3 uSkyHor; varying vec3 vWallAt;
+vec3 skyThere() {
+  float h = clamp(normalize(vWallAt - cameraPosition).y, 0.0, 1.0);
+  return mix(uSkyHor, uSkyTop, pow(h, 0.55));
+}`;
+const skyUniforms = () => ({ uSkyTop: { value: SKY_NOW.top }, uSkyHor: { value: SKY_NOW.hor } });
 
 /**
  * The slab's material: the city's toon shading, its fog swapped for its own haze: a share of the city's haze
@@ -43,8 +52,9 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHaze = { value: new THREE.Vector2(...HAZE) };
     sh.uniforms.uMelt = { value: new THREE.Vector4(MELT.from, MELT.to, WALL.h * MELT.low, WALL.h + TOP.parapet.h) };
-    withHeight(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uHaze;\nuniform vec4 uMelt;\nvarying float vWallY;').replace(
+    Object.assign(sh.uniforms, skyUniforms());
+    withPlace(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uHaze;\nuniform vec4 uMelt;\n${SKY_GLSL}`).replace(
       '#include <fog_fragment>',
       `#ifdef USE_FOG
   {
@@ -54,8 +64,10 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
     #else
       float city = smoothstep(fogNear, fogFar, vFogDepth);
     #endif
-    float melt = smoothstep(uMelt.x, uMelt.y, length(vViewPosition)) * smoothstep(uMelt.z, uMelt.w, vWallY);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(max(far, melt), city * ${WALL_LOOK.std.toFixed(3)}));
+    float melt = smoothstep(uMelt.x, uMelt.y, length(vViewPosition)) * smoothstep(uMelt.z, uMelt.w, vWallAt.y);
+    // (the city's haze a share, then far off and up its top the sky's own colour there)
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, city * ${WALL_LOOK.std.toFixed(3)});
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, skyThere(), max(far, melt));
   }
 #endif`
     );
@@ -302,9 +314,11 @@ function wireMesh(low: boolean) {
   // (into the horizon's colour far off, with the wall's top: `MELT`)
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWire = { value: new THREE.Vector2(MELT.from, MELT.wire) };
+    Object.assign(sh.uniforms, skyUniforms());
+    withPlace(sh);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec2 uWire;')
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(uWire.x, uWire.y, vFogDepth));\n#endif');
+      .replace('#include <common>', `#include <common>\nuniform vec2 uWire;\n${SKY_GLSL}`)
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, skyThere(), smoothstep(uWire.x, uWire.y, length(vWallAt - cameraPosition)));');
   };
   mat.customProgramCacheKey = () => 'wall-wire-melt';
   const m = fx(new THREE.Mesh(g, mat));
