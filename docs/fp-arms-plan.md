@@ -175,11 +175,15 @@ over a button about two thirds of every swing. Lifting the whole swing
 only brought its back, which had dropped out of shot, up into the buttons,
 so only its front moves: on a narrow screen (fistsview.ts's `tight`, the
 glance's own share) `swingArm()` takes the front of the swing in and up,
-a touch further off (fpfeel.ts `SWING.tight`: half way in, 18 cm up, 2 cm
-off), over the buttons in the middle of the screen; its back still drops
-out of shot under them. Now a fist only crosses a button on its way, about
-a fifth of the swing (a third on the smallest phone, 320 by 568). Wide
-screens are as they were. `?fp` gains Phone in and Phone lift. Checked:
+a touch further off (fpfeel.ts `SWING.tight`: half way in, 12 cm up, 2 cm
+off), just over the buttons; its back still drops out of shot under them.
+Now a fist only crosses a button on its way, about a third of the swing
+(two fifths on the smallest phone, 320 by 568). Wide screens are as they
+were. First built 18 cm up (#418: the front half way down the screen, a
+fifth of the swing over a button); the owner's pick, trying it live, was
+lower, so 12 cm: the front 57% of the way down jogging, still clear of
+every button. `?fp` gains Phone in and Phone lift. Checked:
 `tests/fparm.test.ts` (the front clear of every button at three phone
 sizes, jogging and sprinting, the time over them halved at least, wide
-screens unchanged) and recorded frames before and after.
+screens unchanged, the time over them down by a third at least) and
+recorded frames before and after.

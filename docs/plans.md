@@ -70,7 +70,7 @@ unticked then (needing work, or not tried yet).
 
 | Plan | |
 |---|---|
-| [fp-arms-plan](fp-arms-plan.md) | Phases 1–3 built and signed off (2026-12-07): the running and walking arms, the moments, the gun on his steps, idle life. After it (2026-12-07): upright on a phone, the running fists' front lifted over the touch buttons |
+| [fp-arms-plan](fp-arms-plan.md) | Phases 1–3 built and signed off (2026-12-07): the running and walking arms, the moments, the gun on his steps, idle life. After it (2026-12-07): upright on a phone, the running fists' front lifted just over the touch buttons |
 | [wall-plan](wall-plan.md) | Phases 1–6 built; 2–6 signed off (2026-12-01) |
 | [tailoring-plan](tailoring-plan.md) | 1–2 cancelled; 3–4 built and signed off (2026-12-01) |
 | [scale-plan](scale-plan.md) | Signed off (2026-12-01) |
