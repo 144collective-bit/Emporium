@@ -333,6 +333,19 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   back; phones half). Drawn by `allotdress3d.ts` (`drawAllotDress()` at the end of council3d.ts's `drawAllotments()`:
   the sheds are now the garden kit's, `gardenkit3d.ts` `shed()`; `registerAllotDress()` adds its solids and people when
   the village's chunk loads). The crops' and chips' colours are the palette's (`PLANT.crop*`, `SOIL.chips`, `clods`).
+- **The community centre done up** (`docs/centre-plan.md`; it stood boarded): the data in `centredress.ts` (DOM-free,
+  tested in `tests/centredress.test.ts`), all in the hall's own frame (`world()`, `heading()`: x across the front, z out
+  of it, y up from its floor): the front's windows and door glazed where the plywood was (`FRONT_WINDOWS`, `DOOR`), two
+  windows down one side (`SIDE_WINDOWS`), the sign with its made-up name, the canopy and lamp (`SIGN`, `HALL_NAME`,
+  `CANOPY`, `LAMP`); the forecourt paved level with the floor across the front garden (`FORECOURT`), the door's lane kept
+  clear (`WAY_IN`), the rack's three hoops (`HOOPS`), the bench under a window (`BENCH`), the planters and the
+  noticeboard by the door (`PLANTERS`, `BOARD`, `CARDS`: no words); the mural of shapes on the blind side
+  (`MURAL_SIDE`, `MURAL_SHAPES`: no words), the bins round the back (`BINS`); `CENTRE_DRESS_SOLIDS` (the rack, bench,
+  planters and bins), and its people `CENTRE_IDLE` (nine till nine: two chatting, one at the rack, one on the bench, one
+  at the board) and `CENTRE_MOVERS` (a walker between the door and the rack; phones half, no walker). Drawn by
+  `centredress3d.ts` (`drawCentreDress()` at the end of council3d.ts's `drawCornerShops()`, in the corner shops' site,
+  not lifted: the hall's floor is level with the land; its glass the village's lit window gold, a bike at the rack and
+  the cards near only; `registerCentreDress()` adds its solids and people when the village's chunk loads).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the
