@@ -53,10 +53,20 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
  * and east sides carry the culverts over the river's band (Phase 5): the wall there from under the water to the top
  * with the low arch cut through it. On top, the parapet along both edges (Phase 4), in the slab's own concrete.
  */
-function slabGeometry() {
+/** How far apart the panels' joints are along the city's face */
+const JOINT = 6;
+/** How much darker or lighter a part of the slab is than its face (its vertex colours: one draw for all of it) */
+const TONE = { plinth: 0.8, joint: 0.86, pour: 0.9, coping: 1.1 };
+/** A geometry's every vertex at one tone */
+function toned(g: THREE.BufferGeometry, k: number) {
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(k), 3));
+  return g;
+}
+
+function slabGeometry(low = false) {
   const parts: THREE.BufferGeometry[] = [];
-  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
-    parts.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k = 1) =>
+    parts.push(toned(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), k));
   for (const { side, rect: [x0, z0, x1, z1] } of WALL_RUNS) {
     if (side === 'n' || side === 's') {
       box(x0, 0, z0, x1, WALL.h, z1);
@@ -64,7 +74,7 @@ function slabGeometry() {
     }
     box(x0, 0, z0, x1, WALL.h, RIVER[0]);
     box(x0, 0, RIVER[1], x1, WALL.h, z1);
-    parts.push(culvertGeometry(x0, x1));
+    parts.push(toned(culvertGeometry(x0, x1), 1));
   }
   // The parapet along both edges of the top
   const { h, w } = TOP.parapet;
@@ -73,6 +83,28 @@ function slabGeometry() {
       const [ax, az] = onEdge(e, e.from - (e.axis === 'x' ? WALL.thick : 0), v);
       const [bx, bz] = onEdge(e, e.to + (e.axis === 'x' ? WALL.thick : 0), v + w);
       box(Math.min(ax, bx), WALL.h, Math.min(az, bz), Math.max(ax, bx), WALL.h + h, Math.max(az, bz));
+      // (its coping, a shade lighter and a hair wider: the hunt's H2)
+      const [cx, cz] = onEdge(e, e.from - (e.axis === 'x' ? WALL.thick : 0), v - 0.05);
+      const [dx, dz] = onEdge(e, e.to + (e.axis === 'x' ? WALL.thick : 0), v + w + 0.05);
+      box(Math.min(cx, dx), WALL.h + h, Math.min(cz, dz), Math.max(cx, dx), WALL.h + h + 0.14, Math.max(cz, dz), TONE.coping);
+    }
+  // The city's face (the hunt's H2): a darker plinth at the foot, and near enough to read, the panels' joints up it
+  // and the pours' lines along it, each a hair proud of the face (none across the culverts' arches)
+  /** A strip on an edge's face from u0 to u1 along it, y0 to y1 up, `p` proud of it */
+  const strip = (e: (typeof EDGES)[number], u0: number, u1: number, y0: number, y1: number, p: number, k: number) => {
+    const [ax, az] = onEdge(e, u0, -p);
+    const [bx, bz] = onEdge(e, u1, 0.01);
+    box(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), k);
+  };
+  /** An edge's runs along its face, clear of the river's culvert on the west and east */
+  const spans = (e: (typeof EDGES)[number]): [number, number][] =>
+    e.axis === 'x' ? [[e.from, e.to]] : [[e.from, RIVER[0]], [RIVER[1], e.to]].filter(([a, b]) => b > a) as [number, number][];
+  for (const e of EDGES)
+    for (const [u0, u1] of spans(e)) {
+      strip(e, u0, u1, 0, 1.4, 0.12, TONE.plinth);
+      if (low) continue;
+      for (let y = 4.5; y < WALL.h - 1; y += 4.5) strip(e, u0, u1, y, y + 0.08, 0.04, TONE.pour);
+      for (let u = u0 + JOINT; u < u1 - 1; u += JOINT) strip(e, u - 0.06, u + 0.06, 1.4, WALL.h, 0.04, TONE.joint);
     }
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   for (const p of parts) p.dispose();
@@ -314,7 +346,10 @@ const lum = (c: THREE.Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
 
 /** The wall and the murk past it, at the boot; `low`: a phone (the finest wire left out) */
 export function buildWall(scene: THREE.Scene, tick: (f: Tick) => void, low = false) {
-  const slab = new THREE.Mesh(slabGeometry(), slabMaterial());
+  const slabMat = slabMaterial();
+  // (its parts' tones, vertex colours on the one material: the hunt's H2)
+  slabMat.vertexColors = true;
+  const slab = new THREE.Mesh(slabGeometry(low), slabMat);
   slab.name = 'wall';
   scene.add(slab);
 

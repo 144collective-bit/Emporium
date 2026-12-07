@@ -1136,3 +1136,8 @@ session.)
   held up out of reach: nothing solid added). Shot from the park. Typecheck, lint, `npm test` and `test:wide` 2949 of
   2949, build, bake, budget (bootJs 748.5 of 775: the club's chunk is lazy), smoke (on foot, car, The Trenches,
   items, guns) pass.
+- 2026-12-07, night 15 pass 3: H2, the wall's bare faces. Its city face dressed in the slab's one draw (wall3d.ts:
+  vertex colours on its material, `TONE`): a darker plinth at the foot, the parapet's coping a shade lighter, and but
+  on phones the panels' joints every 6 and the pours' lines every 4.5 up, a hair proud (about 12k triangles, no draw
+  more). Shot at `wall-corner` on both tiers. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake,
+  budget (bootJs 748.8 of 775), smoke (on foot, car, flying) pass.
