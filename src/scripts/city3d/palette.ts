@@ -156,7 +156,7 @@ export const PLANT = {
   wisteriaLeaf: '#5f8f4a',
   /** The allotments' crops (docs/allotments-plan.md): greens, bean leaves, root tops */
   crop: '#4f9a45',
-  cropDark: '#2f7a3a',
+  cropDark: '#2e7838',
   cropFeather: '#7cbf52',
 } as const;
 
@@ -165,7 +165,7 @@ export const SOIL = {
   bed: '#4a3326',
   garden: '#5a4436',
   /** The allotments' wood-chip path, and a dug bed's turned clods */
-  chips: '#8a6a48',
+  chips: '#8b6b47',
   clods: '#3d2a1f',
 } as const;
 
