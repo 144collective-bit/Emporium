@@ -479,3 +479,57 @@ export function idleReset(i: Idle, out: IdleOut) {
   Object.assign(i, newIdle(i.seed));
   Object.assign(out, newIdleOut());
 }
+
+/**
+ * The neck (the owner's call, 2026-12-07: "when the camera moves dont link the arms movement with it. the camera
+ * mimicks the head movement not the whole body"): the view is his head; his arms, with empty hands down, hang from
+ * his chest. Turning, the head goes first: a small look turns only the head (`turn` radians either way standing,
+ * `moving` at a run, his body keeping his heading), the arms left where they were, sliding off to the side; past
+ * it the body sets off after the head (`catch`, a share a second) until it's within `settle`, never further behind
+ * than `most`. Looking up the arms stay at chest height, dropping out of the view; looking down they stay too, till
+ * the head's `down` radians down, then follow it (his shoulders never in sight). The gun, the guard and the punches
+ * stay with the head (fistsview.ts). Angles are radians, yaw about the up axis.
+ */
+export const NECK = { turn: 0.45, moving: 0.12, catch: 7, settle: 0.05, most: 1.1, down: 0.45 };
+
+/** The neck's state: where his body faces, whether it's turning after the head, and `fresh` (take the head's way) */
+export interface Neck {
+  yaw: number;
+  turning: boolean;
+  fresh: boolean;
+}
+export const newNeck = (): Neck => ({ yaw: 0, turning: false, fresh: true });
+
+/** `a` brought into -π..π */
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * One step of the neck: the head facing `headYaw`, `moving` (0 standing .. 1 running) how much his heading holds his
+ * body to it; returns (and keeps in `n`) the way his body, and so his arms, face
+ */
+export function neckStep(n: Neck, dt: number, headYaw: number, moving: number): number {
+  const N = NECK;
+  if (n.fresh || !Number.isFinite(n.yaw)) {
+    n.yaw = headYaw;
+    n.turning = false;
+    n.fresh = false;
+    return n.yaw;
+  }
+  const m = Math.min(1, Math.max(0, moving));
+  const free = N.turn + (N.moving - N.turn) * m;
+  let off = wrapAngle(headYaw - n.yaw);
+  if (Math.abs(off) > free) n.turning = true;
+  if (n.turning) {
+    n.yaw += off * (1 - Math.exp(-N.catch * Math.max(0, dt)));
+    off = wrapAngle(headYaw - n.yaw);
+    if (Math.abs(off) < N.settle) n.turning = false;
+  }
+  if (Math.abs(off) > N.most) n.yaw = headYaw - Math.sign(off) * N.most;
+  n.yaw = wrapAngle(n.yaw);
+  return n.yaw;
+}
+
+/** How far his chest, and so his arms, tilt with the head `headPitch` (radians, up positive): level, but past `down` looking down */
+export function chestPitch(headPitch: number): number {
+  return headPitch < -NECK.down ? headPitch + NECK.down : 0;
+}

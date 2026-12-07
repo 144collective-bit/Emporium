@@ -187,3 +187,36 @@ every button. `?fp` gains Phone in and Phone lift. Checked:
 sizes, jogging and sprinting, the time over them halved at least, wide
 screens unchanged, the time over them down by a third at least) and
 recorded frames before and after.
+
+## After the plan: the head and the chest (2026-12-07)
+
+The owner's call (2026-12-07): "when the camera moves dont link the arms
+movement with it. the camera mimicks the head movement not the whole
+body." Until now the empty hands' arms were held to the view, its every
+turn and tilt, with only a springy lag (fistsview.ts `SWAY`). The owner's
+picks: the arms stay with the chest looking up and down; turning, the
+neck first; the gun and the guard (with its punches) stay with the head.
+
+- **The neck** (fpfeel.ts `NECK`, `neckStep()`, drawn by fistsview.ts): his
+  chest has its own way. A small look turns the head alone (`turn`, 0.45
+  rad either way standing; `moving`, 0.12, at a run, his heading holding
+  his body), the arms left where they were, sliding off to the side; past
+  it the body sets off after the head (`catch`, smoothly, no step) until
+  within `settle`, and is never more than `most` (1.1 rad) behind, so a
+  flick leaves the arms out of the view and they swing back in.
+- **The chest's tilt** (`chestPitch()`): level looking up (the arms drop
+  out of the view) and looking down to `down` (0.45 rad: you see more of
+  them, from above); past it the arms follow the head, so his shoulders,
+  where the arms end, are never in sight.
+- **The head's:** the guard and its punches (the arms eased onto the
+  head's frame as the guard comes up, so a punch goes where he looks), the
+  gun (viewmodel.ts, not changed) and reduced motion. The sway and the
+  run's lean now come from the arms' own turn, not the view's.
+- **Tuning:** `?fp` gains a Neck group (Head alone, Head running, Body
+  catches, Most behind, Chest down), copied with the rest.
+- **Checked:** `tests/fpfeel.test.ts` (a small look the head's alone, past
+  it the body following smoothly and settling, a look back the head's
+  again, a flick at most `most` behind, closer at a run, the short way
+  round through ±π; the chest level up and a little down, following past
+  `down` with no step), recorded frames running (level, up, down, far
+  down, a small look, a flick, the guard up looking up).

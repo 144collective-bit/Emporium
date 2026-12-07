@@ -2,11 +2,12 @@
  * The first-person tuning panel (?fp in the address: docs/fp-arms-plan.md, the owner's call, 2026-12: "a tuning page
  * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`), the view's step (fpfeel.ts
  * `STEP_FEEL`) the moments (fpfeel.ts `MOMENTS`: jumps, landings, stopping, the sprint), the gun's hands
- * (`GUN_FEEL`) and standing still (`IDLE`: the breath, the glance at his hands) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
+ * (`GUN_FEEL`), standing still (`IDLE`: the breath, the glance at his hands) and the neck (`NECK`: the head turning
+ * before the body, the arms with the chest) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
  * send back so they can be made the city's own; Reset puts them back. Nothing is kept: a reload starts from the
  * city's numbers. Its own chunk, loaded only with ?fp; never in the boot.
  */
-import { GUN_FEEL, IDLE, MOMENTS, STEP_FEEL, SWING } from './fpfeel';
+import { GUN_FEEL, IDLE, MOMENTS, NECK, STEP_FEEL, SWING } from './fpfeel';
 
 type Obj = Record<string, number | number[]>;
 /** A slider: its label (1-3 words), the numbers it moves, which (`i`, of a list), and its range */
@@ -24,6 +25,7 @@ const view = (label: string, key: keyof typeof STEP_FEEL, min: number, max: numb
 const mo = <K extends keyof typeof MOMENTS>(label: string, part: K, key: keyof (typeof MOMENTS)[K], min: number, max: number, i?: number): Row => ({ label, of: MOMENTS[part] as unknown as Obj, key: key as string, i, min, max });
 const gun = (label: string, key: keyof typeof GUN_FEEL, min: number, max: number): Row => ({ label, of: GUN_FEEL as unknown as Obj, key, min, max });
 const idle = (label: string, of: object, key: string, min: number, max: number, i?: number): Row => ({ label, of: of as Obj, key, i, min, max });
+const neck = (label: string, key: keyof typeof NECK, min: number, max: number): Row => ({ label, of: NECK as unknown as Obj, key, min, max });
 /** A walk / jog / sprint triple: three sliders */
 const gaits = (label: string, key: keyof typeof STEP_FEEL, max: number) => ['Walk', 'Jog', 'Sprint'].map((g, i) => view(`${label} ${g.toLowerCase()}`, key, 0, max, i));
 
@@ -116,6 +118,16 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     ],
   },
   {
+    name: 'Neck',
+    rows: [
+      neck('Head alone', 'turn', 0, 1.2),
+      neck('Head running', 'moving', 0, 0.6),
+      neck('Body catches', 'catch', 1, 20),
+      neck('Most behind', 'most', 0.3, 2),
+      neck('Chest down', 'down', 0, 1.2),
+    ],
+  },
+  {
     name: 'View',
     rows: [
       ...gaits('Sway', 'sway', 0.04),
@@ -160,6 +172,7 @@ export function createFpTune(root: HTMLElement) {
   const startMoments = clone(MOMENTS);
   const startGun = clone(GUN_FEEL) as unknown as Obj;
   const startIdle = clone(IDLE);
+  const startNeck = clone(NECK) as unknown as Obj;
   const el = document.createElement('section');
   el.className = 'mk fp-tune';
   el.setAttribute('role', 'dialog');
@@ -197,6 +210,7 @@ export function createFpTune(root: HTMLElement) {
     restore(GUN_FEEL as unknown as Obj, startGun);
     restore(IDLE.breath as unknown as Obj, startIdle.breath as unknown as Obj);
     restore(IDLE.glance as unknown as Obj, startIdle.glance as unknown as Obj);
+    restore(NECK as unknown as Obj, startNeck);
     rows.forEach((r, i) => {
       el.querySelector<HTMLInputElement>(`[data-fpt="${i}"]`)!.value = String(get(r));
       show(i);
@@ -204,7 +218,7 @@ export function createFpTune(root: HTMLElement) {
   });
   const copyBtn = el.querySelector<HTMLButtonElement>('[data-fpt-copy]')!;
   copyBtn.addEventListener('click', () => {
-    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS, GUN_FEEL, IDLE }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
+    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS, GUN_FEEL, IDLE, NECK }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
     const out = el.querySelector<HTMLTextAreaElement>('[data-fpt-out]')!;
     const said = () => {
       copyBtn.textContent = 'Copied';
