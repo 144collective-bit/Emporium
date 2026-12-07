@@ -346,6 +346,21 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `centredress3d.ts` (`drawCentreDress()` at the end of council3d.ts's `drawCornerShops()`, in the corner shops' site,
   not lifted: the hall's floor is level with the land; its glass the village's lit window gold, a bike at the rack and
   the cards near only; `registerCentreDress()` adds its solids and people when the village's chunk loads).
+- **The corner shops done up** (`docs/shops-plan.md`; Daily Needs on Fennel Way, Corner Dairy on its apron by the
+  community centre): the data in `shopdress.ts` (DOM-free, tested in `tests/shopdress.test.ts`), worked out per shop so
+  any the street plan lays is dressed (`SHOP_DRESS`: each in its own frame, `world()`, `local()`, `heading()`): the
+  side with room down it for a bike (how far back and how wide it's clear of the buildings, fences, walls and the
+  neighbours' lots), the door at that end, whether it stands on an apron (`SHOP_PATHS`) or at a pavement (the clear
+  depth to the kerb, a way past kept); the front's heights (`FRONT`: riser, glass, door, the fascia raised to 1.97-2.37;
+  `AWNING`); the bin, fruit stand and papers' rack under the window (`BIN`, `STAND`, `RACK`, `FRUIT`), the ice-cream
+  board (`BOARD`: on the apron by the door, or at the side's mouth turned along the pavement), the bike (`BIKE`);
+  `SHOP_DRESS_SOLIDS`, and its people `SHOP_IDLE` (seven till nine: someone at each shop's fruit, two chatting on an
+  apron) and `SHOP_MOVERS` (a walker at each who comes up the pavement or the path, goes in, out of the world, a while
+  and comes back out; phones half, no walkers). Drawn by `shopdress3d.ts` (`drawShopDress()` at the end of council3d.ts's
+  `drawCornerShops()`, which keeps the shops' boxes, caps, fascias and signs, raised; the riser, the lit window and door
+  in the shop's colour, the striped awning, the lamp, the stand, rack, board, bin and the bike near only;
+  `parkedBike()` is the community centre's bike too; `registerShopDress()` adds its solids and people when the
+  village's chunk loads).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the
