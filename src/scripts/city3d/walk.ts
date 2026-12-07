@@ -3296,7 +3296,7 @@ export function createWalk(d: WalkDeps) {
     hero.g.visible = !firstPerson && camDist > (seated() ? 0.3 : 0.6);
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
-    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air });
+    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep });
     // (a game on foot: the gun kept holstered, then its frame, the camera placed)
     if (play) {
       if (combat.armed) combat.toggleHolster();

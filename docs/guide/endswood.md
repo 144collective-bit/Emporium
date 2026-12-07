@@ -316,6 +316,14 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `SKATE` and its features, `PLAYGROUND`, `BENCHES`, `GATE`, `FOOTPATH`, `BRIDGE` / `recBridgeY()` (groundheight.ts's
   `recbridge` layer), `REC_PATH`, `REC_SPAWN`, `REC_SOLIDS`, `REC_RECT`; a place (`rec`, endsplaces.ts). Drawn by
   village3d.ts (`drawRec()`, `drawRecBridge()`).
+  Done up (`docs/rec-plan.md`): its dressing's data in `recdress.ts` (DOM-free, tested in `tests/recdress.test.ts`):
+  the pavilion's `PAV_WINDOWS`, `PAV_DOOR`, tea `HATCH`, `BOARD`, `DOWNPIPES`, `VERANDA_BENCH`, `KIT_BAG`, `BALL_NET`,
+  `DOOR_LAMP`; the pitch's `SPOTS`, `CORNER_FLAGS`, `WEAR`, the goals' `NET`; the skate park's `BOWL_RIM`, `LEDGE`,
+  `SKATE_WALL`, `BIN`, sprayed shapes (`PANELS`, `SPRAYS`, `sprayOutline()`) and `SCUFFS`; the playground's
+  `SWING_SEATS`, `ROUNDABOUT`, `RIDER`, railing (`RAIL_RECT`, `railRuns()`) with its open `PLAY_GATE`, `PARENT_BENCH`;
+  `REC_DRESS_SOLIDS`; its people `REC_IDLE` (by day) and `REC_MOVERS` (a kickabout, the swings, the slide; phones
+  half). Drawn by `recdress3d.ts` (`drawRecDress()` at the end of `drawRec()`; `registerRecDress()` adds its solids and
+  people when the village's chunk loads).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the

@@ -12,12 +12,34 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, fx, lit, toon } from './kit';
 import { SKY_RADIUS } from './bounds';
+import { SKY_NOW } from './sky';
 import { ARCH, ARCH_SPAN, BEYOND, CAMERAS, CULVERT_FLOOR, CULVERT_X, EDGES, FLOOD, FLOODS, TOP, WALL, WALL_HAZE, WALL_LOOK, WALL_OUTER, WALL_RUNS, archTop, onEdge } from './wall';
 import { RIVER } from './layout';
 import type { Tick } from './world';
 
 /** Where the wall's haze starts and ends, as distances from the camera */
 const HAZE: [number, number] = [WALL_HAZE.from * SKY_RADIUS, WALL_HAZE.to * SKY_RADIUS];
+/**
+ * The wall's top melting into the horizon far off (the hunt's H1: seen across the city its top was a hard straight
+ * edge against the sky, its wire black streaks over it): from `from` to `to` of the sky dome's radius away, the slab
+ * from `low` of its height up to its top takes the horizon's colour, all of it at the top and none at `low`, so the
+ * band it makes round the horizon softens upwards into the sky; the wire on it the same from `from` to `wire`
+ */
+const MELT = { from: 0.3 * SKY_RADIUS, to: 0.75 * SKY_RADIUS, low: 0.35, wire: 0.5 * SKY_RADIUS };
+/** The vertex shader's place out to the fragment shader (the slab, the kit and the wire stand in world space: no transform) */
+const withPlace = (sh: THREE.WebGLProgramParametersWithUniforms) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWallAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallAt = position;');
+};
+/** The sky's colour the way the camera looks at this point: the dome's own (sky.ts `SKY_NOW`, its gradient), so what
+ * melts into it far off leaves no edge against it */
+const SKY_GLSL = `uniform vec3 uSkyTop; uniform vec3 uSkyHor; varying vec3 vWallAt;
+vec3 skyThere() {
+  float h = clamp(normalize(vWallAt - cameraPosition).y, 0.0, 1.0);
+  return mix(uSkyHor, uSkyTop, pow(h, 0.55));
+}`;
+const skyUniforms = () => ({ uSkyTop: { value: SKY_NOW.top }, uSkyHor: { value: SKY_NOW.hor } });
 
 /**
  * The slab's material: the city's toon shading, its fog swapped for its own haze: a share of the city's haze
@@ -29,7 +51,10 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
   m.name = name;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHaze = { value: new THREE.Vector2(...HAZE) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uHaze;').replace(
+    sh.uniforms.uMelt = { value: new THREE.Vector4(MELT.from, MELT.to, WALL.h * MELT.low, WALL.h + TOP.parapet.h) };
+    Object.assign(sh.uniforms, skyUniforms());
+    withPlace(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec2 uHaze;\nuniform vec4 uMelt;\n${SKY_GLSL}`).replace(
       '#include <fog_fragment>',
       `#ifdef USE_FOG
   {
@@ -39,12 +64,15 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
     #else
       float city = smoothstep(fogNear, fogFar, vFogDepth);
     #endif
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(far, city * ${WALL_LOOK.std.toFixed(3)}));
+    float melt = smoothstep(uMelt.x, uMelt.y, length(vViewPosition)) * smoothstep(uMelt.z, uMelt.w, vWallAt.y);
+    // (the city's haze a share, then far off and up its top the sky's own colour there)
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, city * ${WALL_LOOK.std.toFixed(3)});
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, skyThere(), max(far, melt));
   }
 #endif`
     );
   };
-  m.customProgramCacheKey = () => 'wall-haze';
+  m.customProgramCacheKey = () => 'wall-haze-melt';
   return m;
 }
 
@@ -53,10 +81,20 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
  * and east sides carry the culverts over the river's band (Phase 5): the wall there from under the water to the top
  * with the low arch cut through it. On top, the parapet along both edges (Phase 4), in the slab's own concrete.
  */
-function slabGeometry() {
+/** How far apart the panels' joints are along the city's face */
+const JOINT = 6;
+/** How much darker or lighter a part of the slab is than its face (its vertex colours: one draw for all of it) */
+const TONE = { plinth: 0.8, joint: 0.86, pour: 0.9, coping: 1.1 };
+/** A geometry's every vertex at one tone */
+function toned(g: THREE.BufferGeometry, k: number) {
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(k), 3));
+  return g;
+}
+
+function slabGeometry(low = false) {
   const parts: THREE.BufferGeometry[] = [];
-  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
-    parts.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k = 1) =>
+    parts.push(toned(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), k));
   for (const { side, rect: [x0, z0, x1, z1] } of WALL_RUNS) {
     if (side === 'n' || side === 's') {
       box(x0, 0, z0, x1, WALL.h, z1);
@@ -64,7 +102,7 @@ function slabGeometry() {
     }
     box(x0, 0, z0, x1, WALL.h, RIVER[0]);
     box(x0, 0, RIVER[1], x1, WALL.h, z1);
-    parts.push(culvertGeometry(x0, x1));
+    parts.push(toned(culvertGeometry(x0, x1), 1));
   }
   // The parapet along both edges of the top
   const { h, w } = TOP.parapet;
@@ -73,6 +111,28 @@ function slabGeometry() {
       const [ax, az] = onEdge(e, e.from - (e.axis === 'x' ? WALL.thick : 0), v);
       const [bx, bz] = onEdge(e, e.to + (e.axis === 'x' ? WALL.thick : 0), v + w);
       box(Math.min(ax, bx), WALL.h, Math.min(az, bz), Math.max(ax, bx), WALL.h + h, Math.max(az, bz));
+      // (its coping, a shade lighter and a hair wider: the hunt's H2)
+      const [cx, cz] = onEdge(e, e.from - (e.axis === 'x' ? WALL.thick : 0), v - 0.05);
+      const [dx, dz] = onEdge(e, e.to + (e.axis === 'x' ? WALL.thick : 0), v + w + 0.05);
+      box(Math.min(cx, dx), WALL.h + h, Math.min(cz, dz), Math.max(cx, dx), WALL.h + h + 0.14, Math.max(cz, dz), TONE.coping);
+    }
+  // The city's face (the hunt's H2): a darker plinth at the foot, and near enough to read, the panels' joints up it
+  // and the pours' lines along it, each a hair proud of the face (none across the culverts' arches)
+  /** A strip on an edge's face from u0 to u1 along it, y0 to y1 up, `p` proud of it */
+  const strip = (e: (typeof EDGES)[number], u0: number, u1: number, y0: number, y1: number, p: number, k: number) => {
+    const [ax, az] = onEdge(e, u0, -p);
+    const [bx, bz] = onEdge(e, u1, 0.01);
+    box(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), k);
+  };
+  /** An edge's runs along its face, clear of the river's culvert on the west and east */
+  const spans = (e: (typeof EDGES)[number]): [number, number][] =>
+    e.axis === 'x' ? [[e.from, e.to]] : [[e.from, RIVER[0]], [RIVER[1], e.to]].filter(([a, b]) => b > a) as [number, number][];
+  for (const e of EDGES)
+    for (const [u0, u1] of spans(e)) {
+      strip(e, u0, u1, 0, 1.4, 0.12, TONE.plinth);
+      if (low) continue;
+      for (let y = 4.5; y < WALL.h - 1; y += 4.5) strip(e, u0, u1, y, y + 0.08, 0.04, TONE.pour);
+      for (let u = u0 + JOINT; u < u1 - 1; u += JOINT) strip(e, u - 0.06, u + 0.06, 1.4, WALL.h, 0.04, TONE.joint);
     }
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   for (const p of parts) p.dispose();
@@ -251,6 +311,16 @@ function wireMesh(low: boolean) {
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   for (const p of parts) p.dispose();
   const mat = new THREE.MeshBasicMaterial({ name: 'wall-wire', color: '#3c434c', map: tex, alphaTest: 0.5, side: THREE.DoubleSide, fog: true });
+  // (into the horizon's colour far off, with the wall's top: `MELT`)
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWire = { value: new THREE.Vector2(MELT.from, MELT.wire) };
+    Object.assign(sh.uniforms, skyUniforms());
+    withPlace(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform vec2 uWire;\n${SKY_GLSL}`)
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, skyThere(), smoothstep(uWire.x, uWire.y, length(vWallAt - cameraPosition)));');
+  };
+  mat.customProgramCacheKey = () => 'wall-wire-melt';
   const m = fx(new THREE.Mesh(g, mat));
   m.name = 'wall-wire';
   m.frustumCulled = false;
@@ -314,7 +384,10 @@ const lum = (c: THREE.Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
 
 /** The wall and the murk past it, at the boot; `low`: a phone (the finest wire left out) */
 export function buildWall(scene: THREE.Scene, tick: (f: Tick) => void, low = false) {
-  const slab = new THREE.Mesh(slabGeometry(), slabMaterial());
+  const slabMat = slabMaterial();
+  // (its parts' tones, vertex colours on the one material: the hunt's H2)
+  slabMat.vertexColors = true;
+  const slab = new THREE.Mesh(slabGeometry(low), slabMat);
   slab.name = 'wall';
   scene.add(slab);
 

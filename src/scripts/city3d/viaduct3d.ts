@@ -31,6 +31,7 @@ import { buildFx, tag } from './grime';
 import { EXIT_SIGNS, GANTRIES, GANTRY, MURALS, MURAL_ART, RAMP_SIGNS, SOUND_WALL, gantryPanel, soundWall, type Gantry } from './viasigns';
 import { ROAD } from './palette';
 import { registerCorner } from './corner3d';
+import { EXITS_NEW } from './exitswitch';
 
 export const SELF = import.meta.url;
 
@@ -583,7 +584,10 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   }
   // Phase 4: the gantries, the on-ramps' signs, under the deck (car parks, lock-ups, courts), the murals, the lights
   const sm = { steel: toon('#4a5563'), back: toon('#3b4a52') };
-  for (const g of GANTRIES) {
+  // (the old ramps' gantries, signs and ramps only: retired with the new interchanges on, exitswitch.ts, Phase 7a1;
+  // the new ones' signs are 7b1's)
+  const old = !EXITS_NEW.on;
+  if (old) for (const g of GANTRIES) {
     const [x, z] = ringPoint(g.s, 0);
     site(`viaduct gantry ${g.id}`, [x - DECK_HALF - 1, z - DECK_HALF - 1, x + DECK_HALF + 1, z + DECK_HALF + 1], (into) => {
       const b = new Batch();
@@ -591,7 +595,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       b.build(into, { cast: true, receive: true });
     });
   }
-  RAMP_SIGNS.forEach((rs, i) =>
+  if (old) RAMP_SIGNS.forEach((rs, i) =>
     site(`viaduct ramp sign ${i}`, [rs.at[0] - 2, rs.at[1] - 2, rs.at[0] + 2, rs.at[1] + 2], (into) => {
       const b = new Batch();
       for (const k of [-1, 1]) b.box(rs.at[0] + rs.face[1] * k * 1.1 - 0.05, 0, rs.at[1] - rs.face[0] * k * 1.1 - 0.05, 0.1, 2.2, 0.1, sm.steel);
@@ -639,7 +643,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   if (scene) parkedCars(scene, 0.03, UNDER_CARS);
   // The exits' ramps: a site every so many of their points
   const PIECE = 14;
-  for (const r of RAMPS)
+  if (old) for (const r of RAMPS)
     for (let i0 = 0; i0 < r.pts.length - 1; i0 += PIECE) {
       const i1 = Math.min(r.pts.length - 1, i0 + PIECE);
       const ps = r.pts.slice(i0, i1 + 1);

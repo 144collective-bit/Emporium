@@ -214,3 +214,63 @@ test('the moments reset to still', () => {
   assert.ok(o.air === 0 && o.stumble === 0 && o.stop === 0 && o.boost === 0 && o.lean === 0 && o.kick === 0);
   assert.ok(m.air === 0 && m.stumbleT < 0 && m.sprintT < 0);
 });
+
+// Phase 3: standing still (fpfeel.ts IDLE, idleStep())
+import { IDLE, idleReset, idleStep, newIdle, newIdleOut } from '../src/scripts/city3d/fpfeel';
+
+/** Stand (or not) for `secs`: `at(t)` the frame's stillness and look; every frame's output */
+function runIdle(secs: number, at: (t: number) => { still: boolean; look?: number }, i = newIdle()) {
+  const dt = 1 / 60;
+  const o = newIdleOut();
+  const frames: ReturnType<typeof newIdleOut>[] = [];
+  for (let t = 0; t < secs; t += dt) {
+    const f = at(t);
+    frames.push({ ...idleStep(i, dt, f.still, f.look ?? 0, o) });
+  }
+  return frames;
+}
+
+test('standing still: a slow breath comes on; moving it goes', () => {
+  const f = runIdle(10, (t) => ({ still: t < 6 }));
+  const breath = (from: number, to: number) => Math.max(...f.slice(from * 60, to * 60).map((o) => Math.abs(o.breath)));
+  assert.ok(breath(3, 6) > 0.8, `breathing ${breath(3, 6).toFixed(2)}`);
+  assert.ok(breath(7, 10) < 0.05, 'gone once moving');
+  // (smooth: eased out quickly as he moves off, IDLE.out, a 2.5 mm breath, never a jump)
+  for (let k = 1; k < f.length; k++) assert.ok(Math.abs(f[k].breath - f[k - 1].breath) < 1 - Math.exp(-IDLE.out / 60) + 0.03, 'smooth');
+});
+
+test('a glance at his hands: after standing a while, up, turned over and back, down; then again later, never on a fixed beat', () => {
+  const f = runIdle(80, () => ({ still: true }));
+  const starts: number[] = [];
+  for (let k = 1; k < f.length; k++) if (f[k].glance > 0 && f[k - 1].glance === 0) starts.push(k / 60);
+  assert.ok(Math.abs(starts[0] - IDLE.glance.first) < 0.1, `first at ${starts[0]}`);
+  assert.ok(starts.length >= 3, `${starts.length} glances`);
+  const gaps = starts.slice(1).map((s, k) => s - starts[k]);
+  for (const g of gaps) assert.ok(g >= IDLE.glance.time + IDLE.glance.every[0] - 0.1 && g <= IDLE.glance.time + IDLE.glance.every[1] + 0.1, `gap ${g.toFixed(1)}`);
+  assert.ok(Math.abs(gaps[0] - gaps[1]) > 0.05, 'not on a beat');
+  // (one glance: up to all of it, turned over in the middle, down to nothing, smoothly)
+  const one = f.slice(Math.round(starts[0] * 60), Math.round((starts[0] + IDLE.glance.time) * 60) + 2);
+  assert.ok(Math.max(...one.map((o) => o.glance)) > 0.99 && Math.max(...one.map((o) => o.turn)) > IDLE.glance.turn * 0.95);
+  assert.equal(one[one.length - 1].glance, 0);
+  for (let k = 1; k < one.length; k++) assert.ok(Math.abs(one[k].glance - one[k - 1].glance) < 0.1, 'smooth');
+});
+
+test('moving or looking about calls a glance off, fading from where it was, and starts the wait again', () => {
+  for (const cut of [(t: number) => ({ still: t < IDLE.glance.first + 1 }), (t: number) => ({ still: true, look: t > IDLE.glance.first + 1 && t < IDLE.glance.first + 1.5 ? 2 : 0 })]) {
+    const f = runIdle(IDLE.glance.first + 8, cut);
+    const k0 = Math.round((IDLE.glance.first + 1) * 60);
+    assert.ok(f[k0 - 1].glance > 0.5, 'under way');
+    for (let k = k0; k < k0 + 60; k++) assert.ok(f[k].glance <= f[k - 1].glance + 1e-9 && f[k - 1].glance - f[k].glance < 0.2, `fading at ${k}`);
+    assert.ok(f[k0 + 60].glance < 0.01, 'gone');
+    // (no new glance until he's stood still `first` seconds again)
+    assert.ok(f.slice(k0 + 60).every((o) => o.glance < 0.01));
+  }
+});
+
+test('idle resets to still', () => {
+  const i = newIdle();
+  const o = newIdleOut();
+  for (let k = 0; k < 900; k++) idleStep(i, 1 / 60, true, 0, o);
+  idleReset(i, o);
+  assert.ok(o.breath === 0 && o.glance === 0 && o.turn === 0 && i.calm === 0 && i.still === 0 && i.glanceT < 0);
+});

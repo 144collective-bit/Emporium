@@ -25,6 +25,11 @@ const DAY = { top: C('#3d8bff'), hor: C('#c4e4ff') };
 const DUSK = { top: C('#2b1055'), hor: C('#ff6a5a') };
 /** What the sky brightens towards in a flash of lightning (city life plan, Phase 4): pale, never white */
 const FLASH = C('#b9b0e8');
+/**
+ * The dome's colours as they are now, its top's and its horizon's (the dome's uniforms are these very objects): what
+ * stands far off against the sky melts into the sky's own colour in its direction (wall3d.ts, the hunt's H1)
+ */
+export const SKY_NOW = { top: NIGHT.top.clone(), hor: NIGHT.hor.clone() };
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -44,7 +49,7 @@ export function createSky(scene: THREE.Scene, opts: { shadows: number; shadowRad
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: { top: { value: NIGHT.top.clone() }, hor: { value: NIGHT.hor.clone() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: C('#ffffff') }, sunAmt: { value: 0 } },
+    uniforms: { top: { value: SKY_NOW.top }, hor: { value: SKY_NOW.hor }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: C('#ffffff') }, sunAmt: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
