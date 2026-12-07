@@ -320,7 +320,7 @@ test("up on the complex's floors no solid of the city's holds him: the side podi
 });
 
 import { freeFeet } from '../src/scripts/city3d/freerun';
-import { cxDuck as cxDuckAt, cxStuckStep, toWorld, towerY as tY } from '../src/scripts/city3d/complexplan';
+import { cxDuck as cxDuckAt, cxStuckStep, towerY as tY } from '../src/scripts/city3d/complexplan';
 test("under a free-run beam he's down (walk.ts puts him down there, however he came); stuck, he never steps off his floor", () => {
   const main = TOWERS.find((t) => t.id === 'main')!;
   const beams = freeFeet('beam');
