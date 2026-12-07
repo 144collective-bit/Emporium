@@ -29,6 +29,7 @@ import { registerCouncil } from './council3d';
 import { pubPlaces } from './pubgames';
 import { pubSpot } from './pubgames3d';
 import { PUB_PLACES, PUB_PLAY } from './pubroom';
+import { drawRecDress, registerRecDress } from './recdress3d';
 import { BENCHES, BOWL, BRIDGE, FOOTPATH, FUNBOX, GOALS, PAVILION, PAVILION_H, PITCH, PLAYGROUND, QUARTER, RAIL, REC_PATH, SKATE, SLIDE, SWINGS, VERANDA, PATH_W as REC_PATH_W, recBridgeY } from './rec';
 
 export const SELF = import.meta.url;
@@ -713,7 +714,6 @@ function drawChurchyard(b: Batch, low: boolean) {
 /* ---------- Aldwyn's Green Rec (rec.ts, 3e) ---------- */
 
 const LINE = toon('#f2f0e8');
-const NET = toon('#d8d4e6');
 const SKATE_CONC = toon('#b8b3ab');
 const BARK = toon('#7a5a3c');
 const PAINT_RED = toon('#c43c2c');
@@ -740,10 +740,9 @@ function drawRec(b: Batch, low: boolean) {
     strip([gx + s * 4, zm + 4.5], [gx, zm + 4.5]);
   }
   for (const g of GOALS) {
-    const s = g.at[0] < xm ? -1 : 1;
     for (const e of [-1, 1]) along(b, [g.at[0], g.at[1] + (e * g.w) / 2], [g.at[0] + 0.01, g.at[1] + (e * g.w) / 2], 0.12, G, G + g.h, LINE);
     along(b, [g.at[0], g.at[1] - g.w / 2], [g.at[0], g.at[1] + g.w / 2], 0.12, G + g.h - 0.12, G + g.h, LINE);
-    if (!low) b.detail(() => along(b, [g.at[0] + s * 0.9, g.at[1] - g.w / 2], [g.at[0] + s * 0.9, g.at[1] + g.w / 2], 0.02, G, G + g.h * 0.8, NET));
+    // (its net: recdress3d.ts's)
   }
   // The pavilion: brick, a pitched roof, its veranda on posts facing the pitch, its windows and door
   rb(b, PAVILION as R4b, G - 0.3, G + PAVILION_H.eaves, FRONTS.red);
@@ -766,7 +765,7 @@ function drawRec(b: Batch, low: boolean) {
   for (const p of RAIL) along(b, p, [p[0] + 0.01, p[1]], 0.06, G, G + 0.5, PAINT_RED);
   // The playground: bark under it, the swings' frame, a slide
   flat(b, ringOf(PLAYGROUND as R4b), G + 0.006, BARK);
-  for (const x of [SWINGS[0] + 0.08, SWINGS[2] - 0.08]) along(b, [x, SWINGS[1]], [x, SWINGS[3]], 0.1, G, G + 1.6, PAINT_BLUE);
+  // (the swings' A-frame ends: recdress3d.ts's)
   along(b, [SWINGS[0], (SWINGS[1] + SWINGS[3]) / 2], [SWINGS[2], (SWINGS[1] + SWINGS[3]) / 2], 0.1, G + 1.5, G + 1.6, PAINT_BLUE);
   rb(b, [SLIDE[0], SLIDE[1], SLIDE[0] + 0.6, SLIDE[3]], G, G + 1.3, PAINT_RED);
   b.add(tris(quad([SLIDE[0] + 0.6, G + 1.3, SLIDE[1]], [SLIDE[0] + 0.6, G + 1.3, SLIDE[3]], [SLIDE[2], G + 0.1, SLIDE[3]], [SLIDE[2], G + 0.1, SLIDE[1]], [0.4, 1, 0])), PAINT_BLUE);
@@ -777,6 +776,9 @@ function drawRec(b: Batch, low: boolean) {
   }
   // The paths: from Brookside to the bridge and on from the gate to the pavilion
   for (const line of [FOOTPATH, REC_PATH]) for (let i = 1; i < line.length; i++) along(b, line[i - 1], line[i], REC_PATH_W, G - 0.02, G + 0.008, GRAVEL);
+  // Done up (docs/rec-plan.md): the pavilion's windows, hatch and veranda things, the pitch's spots, flags, wear and
+  // nets, the skate park's coping, ledge, wall and sprayed shapes, the playground's seats, roundabout, rider and railing
+  drawRecDress(b, low);
 }
 /** The footbridge (level on its own: its deck humped over the brook's valley, its rails) */
 function drawRecBridge(b: Batch) {
@@ -817,7 +819,9 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   registerHighRoad(low, scene);
   // The council rows, the bungalows, the corner shops, the community centre, the allotments (council3d.ts, 3d)
   registerCouncil(low, scene);
-  // Aldwyn's Green Rec (rec.ts, 3e): its ground on the rolling ground, its footbridge level on its own
+  // Aldwyn's Green Rec (rec.ts, 3e): its ground on the rolling ground, its footbridge level on its own; done up
+  // (recdress3d.ts): its solids and its people on the main thread
+  if (scene) registerRecDress(low);
   site('village rec', [PITCH[0] - 16, PITCH[1] - 4, SKATE[2] + 4, PITCH[3] + 6], (into) => {
     const b = new Batch();
     drawRec(b, low);
