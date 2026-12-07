@@ -557,7 +557,8 @@ test('Phase 3: the glance at his hands: both fists in the bottom of the view, ap
   assert.ok(over.face.y > r.face.y + 0.2 && over.face.z > r.face.z);
 });
 
-// On a phone upright the running fists' front comes in and up over the touch controls (the owner's pick, 2026-12-07)
+// On a phone upright the running fists' front comes in and up over the touch controls (the owner's pick, 2026-12-07,
+// then lowered: just over them, not in the middle of the screen)
 import { centreOf, layoutFor } from '../src/scripts/city3d/touchlayout';
 
 test('on a phone upright, the running swing\'s front sits over the touch controls; wide screens are as they were', () => {
@@ -595,10 +596,10 @@ test('on a phone upright, the running swing\'s front sits over the touch control
       }
       // (the front of the swing, as his left foot lands: clear of every button, in the screen's lower half)
       const front = screen(swingArm(1, 0, 0, sprint, newLaidArm(), 0, 0, tight), fov);
-      assert.ok(!covers(front), `${W}x${H} sprint ${sprint}: the front at ${front.x.toFixed(0)},${front.y.toFixed(0)}`);
+      assert.ok(!covers(front) && !covers({ x: front.x, y: front.y + 12 }), `${W}x${H} sprint ${sprint}: the front at ${front.x.toFixed(0)},${front.y.toFixed(0)}`);
       assert.ok(front.y > H * 0.4 && front.x > W / 2 && front.x < W, `${W}x${H}: the front in the lower right, ${front.x.toFixed(0)},${front.y.toFixed(0)}`);
-      // (only passing over them on the way: about a third of the swing at most, the smallest phone the most, from most of it)
-      assert.ok(after < 80 * 0.35 && after < before / 2, `${W}x${H} sprint ${sprint}: covering ${after} of 80 (was ${before})`);
+      // (only passing over them on the way: under half the swing, the smallest phone the most, from most of it)
+      assert.ok(after < 80 * 0.45 && after < (before * 2) / 3, `${W}x${H} sprint ${sprint}: covering ${after} of 80 (was ${before})`);
     }
   }
 });
