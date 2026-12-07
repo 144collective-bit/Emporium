@@ -20,6 +20,8 @@ import { ribbon } from './roads3d';
 import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
 import { CURTAINS, FRONT, FRONT_SOLIDS, SEMI_DRESS_OF, at as semiAt, frontRuns, type SemiDress } from './semidress';
+import { BED_UP } from './allotdress';
+import { drawAllotDress, registerAllotDress } from './allotdress3d';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_TRACK, SHOP_PATHS, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
 type Pt = [number, number];
@@ -46,7 +48,6 @@ const LAWN = toon(COVER.garden);
 const HEDGE = toon(PLANT.hedge);
 const PATH = toon(STONE.paving);
 const BED = toon(SOIL.bed);
-const SHED = toon('#5f7a4a');
 const FENCE = toon('#6e6a8c');
 // (the semis in detail: docs/semis-plan.md)
 const PLINTH_COURSE = toon('#3a2a28');
@@ -702,7 +703,6 @@ function drawCornerShops(b: Batch) {
 
 /* ---------- The allotments ---------- */
 
-const BED_UP = 0.16;
 const TRACK = toon(SOIL.garden);
 function drawAllotments(b: Batch, low: boolean) {
   flat(b, ALLOTMENTS, ON - 0.002, LAWN);
@@ -710,12 +710,6 @@ function drawAllotments(b: Batch, low: boolean) {
   for (const p of PLOTS) {
     flat(b, p.ring, ON + BED_UP, BED);
     p.ring.forEach((a, i) => along(b, a, p.ring[(i + 1) % p.ring.length], 0.08, ON - 0.1, ON + BED_UP + 0.02, FENCE));
-  }
-  for (const p of PLOTS) {
-    if (!p.shed) continue;
-    const g = box(1.3, 1.5, 1.1, 0, 0.75, 0).rotateY(-p.rot).translate(p.shed[0], 0.15, p.shed[1]);
-    b.add(g, SHED);
-    b.add(box(1.5, 0.08, 1.3, 0, 1.55, 0).rotateY(-p.rot).translate(p.shed[0], 0.15, p.shed[1]), TILE);
   }
   // The track to its gate: worn earth on the grass, a ribbon of short lengths so it lies on the land
   if (ALLOTMENT_TRACK.length > 1) b.add(ribbon(ALLOTMENT_TRACK, -0.7, 0.7, () => 0.035), TRACK);
@@ -727,6 +721,9 @@ function drawAllotments(b: Batch, low: boolean) {
     along(b, a, c, 0.06, 0.95, 1.02, FENCE);
     if (!low) b.detail(() => along(b, a, [a[0] + 0.01, a[1] + 0.01], 0.08, 0.15, 1.05, FENCE));
   }
+  // Done up (docs/allotments-plan.md, allotdress3d.ts): the crops, the sheds (the garden kit's, where the flat boxes
+  // stood) with their butts and chairs, the chip path, the east end's fence and gate, the bays, trough, board, barrow
+  drawAllotDress(b, low);
 }
 
 /* ---------- Registered ---------- */
@@ -738,6 +735,8 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
   if (scene) {
     addSolids(COUNCIL_SOLIDS, false);
     addSolids(ALLOTMENT_SOLIDS);
+    // (the allotments' do-up: its bays, trough, board and butts, and its people: allotdress3d.ts)
+    registerAllotDress(low);
     // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
     addSolids(plotSolids());
     // (the semis' front boundaries, their gates open: docs/semis-plan.md Phase 2)

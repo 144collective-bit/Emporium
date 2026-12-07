@@ -42,6 +42,7 @@ unticked then (needing work, or not tried yet).
 | [docks-plan](docks-plan.md) | Phases 1–3 built; 4 (life and sound) waits |
 | [controls-plan](controls-plan.md) | Built; sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
+| [allotments-plan](allotments-plan.md) | Phases 1–5 built in one go (2026-12-07), for the owner to merge: the village's allotments done up, crops in the beds, proper sheds with water butts, a chip path, compost bays, trough and noticeboard by the gate, people working the plots |
 | [rec-plan](rec-plan.md) | Phases 1–6 built in one go (2026-12-06), for the owner to merge: Aldwyn's Green Rec done up, the pavilion's windows, tea hatch and veranda, the pitch's nets, flags and wear, the skate park's coping, ledge and sprayed shapes, the playground's seats, roundabout and railing, a kickabout and people about |
 | [pub-games-plan](pub-games-plan.md) | Phases 1–4 built in one go (2026-12-05), the owner's sign-off to come: the Brook & Lantern's pool table and dartboard played (8-ball, 9-ball, 501, round the clock) against the regulars, XP only |
 | [boot-room-plan](boot-room-plan.md) | Phase 2 built (2026-12-06), for the owner to merge: The Trenches' sites (20.7 KB) and the riverside's and waterfront's (4.8 KB more) moved to districts of their own, the boot 775.0 to 747.6 KB gz (with the Night Market's own district) |
