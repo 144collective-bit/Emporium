@@ -139,6 +139,7 @@ const DOM_FREE = [
   'src/scripts/city3d/rec.ts',
   'src/scripts/city3d/recdress.ts',
   'src/scripts/city3d/allotdress.ts',
+  'src/scripts/city3d/centredress.ts',
   'src/scripts/city3d/circus.ts',
   'src/scripts/city3d/underpasses.ts',
   'src/scripts/city3d/holes.ts',

@@ -1,7 +1,7 @@
 // The crowd's spare slots (life.ts `addPeople()`, index.ts's `reserve`: 520, phones 280) taking every district chunk's
 // people at once: the shots and a long walk load every chunk, and the slots are never given back, so the last chunk in
-// (the village's: Aldwyn's Green Rec's people, docs/rec-plan.md, and the allotments', docs/allotments-plan.md) must
-// still find room. Each list as its chunk trims it.
+// (the village's: Aldwyn's Green Rec's people, docs/rec-plan.md, the allotments', docs/allotments-plan.md, and the
+// community centre's, docs/centre-plan.md) must still find room. Each list as its chunk trims it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ import { DINERS, RAMBLE_PEOPLE, bandPeople, listeners } from '../src/scripts/cit
 import { CARTS, FURNITURE, GALLERY, GOLFERS } from '../src/scripts/city3d/golflife';
 import { REC_IDLE, REC_MOVERS } from '../src/scripts/city3d/recdress';
 import { ALLOT_IDLE, ALLOT_MOVERS } from '../src/scripts/city3d/allotdress';
+import { CENTRE_IDLE, CENTRE_MOVERS } from '../src/scripts/city3d/centredress';
 
 type Trimmed = { trim?: boolean };
 const every = (low: boolean) => <T,>(l: readonly T[]) => (low ? l.filter((_, i) => i % 2 === 0).length : l.length);
@@ -35,6 +36,7 @@ function count(low: boolean) {
     golf: FURNITURE.length * (low ? GALLERY.low : GALLERY.per) + kept(GOLFERS) + kept(CARTS) + 1,
     rec: half(REC_IDLE) + kept(REC_MOVERS),
     allotments: half(ALLOT_IDLE) + kept(ALLOT_MOVERS),
+    centre: half(CENTRE_IDLE) + kept(CENTRE_MOVERS),
   };
   return { by, all: Object.values(by).reduce((a, b) => a + b, 0) };
 }
