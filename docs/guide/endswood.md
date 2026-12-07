@@ -324,6 +324,15 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `REC_DRESS_SOLIDS`; its people `REC_IDLE` (by day) and `REC_MOVERS` (a kickabout, the swings, the slide; phones
   half). Drawn by `recdress3d.ts` (`drawRecDress()` at the end of `drawRec()`; `registerRecDress()` adds its solids and
   people when the village's chunk loads).
+- **The allotments done up** (`docs/allotments-plan.md`): the data in `allotdress.ts` (DOM-free, tested in
+  `tests/allotdress.test.ts`): each bed's frame (`frameOf()`, `at()`) and crop (`BEDS`: greens, beans, roots, netted,
+  dug; neighbours different, short of a shed), the sheds' butts and chairs (`SHEDS`), the chip path between the rows
+  (`CHIP_PATH`, `alongPath()`), the east end fenced with a gate (`EAST_RUNS`, `GATE_POSTS`, `GATE_LEAF`; it was one
+  open run), the bays, trough, board and barrow placed clear by the gate (`COMPOST`, `TROUGH`, `NOTICEBOARD`, `BARROW`,
+  `CARDS`), `ALLOT_DRESS_SOLIDS`, and its people `ALLOT_IDLE` (by day) and `ALLOT_MOVERS` (a walker up the path and
+  back; phones half). Drawn by `allotdress3d.ts` (`drawAllotDress()` at the end of council3d.ts's `drawAllotments()`:
+  the sheds are now the garden kit's, `gardenkit3d.ts` `shed()`; `registerAllotDress()` adds its solids and people when
+  the village's chunk loads). The crops' and chips' colours are the palette's (`PLANT.crop*`, `SOIL.chips`, `clods`).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the
