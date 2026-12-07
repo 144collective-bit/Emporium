@@ -1,7 +1,7 @@
 /*
  * The community centre done up, drawn (docs/centre-plan.md; the data in centredress.ts): its windows and doors glazed
  * and lit at night, the side windows, the sign, canopy and lamp, the paved forecourt, the bike rack (a bike at it),
- * the bench, planters and noticeboard, the mural on its side and the bins round the back. In the village's lazy chunk
+ * the bench, planters and noticeboard, the mural on its side and the bins round the back. In the estate's lazy chunk
  * only, drawn into the corner shops' site (council3d.ts `drawCornerShops()`, not lifted: the hall's floor is level
  * with the land); the fine pieces near only.
  */

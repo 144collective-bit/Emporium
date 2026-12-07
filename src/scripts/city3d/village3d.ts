@@ -25,7 +25,6 @@ import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE,
 import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_PATH, YARD_PATH_W, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
-import { registerCouncil } from './council3d';
 import { pubPlaces } from './pubgames';
 import { pubSpot } from './pubgames3d';
 import { PUB_PLACES, PUB_PLAY } from './pubroom';
@@ -817,8 +816,6 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   }
   // The High Road's places (highroad3d.ts, 3c)
   registerHighRoad(low, scene);
-  // The council rows, the bungalows, the corner shops, the community centre, the allotments (council3d.ts, 3d)
-  registerCouncil(low, scene);
   // Aldwyn's Green Rec (rec.ts, 3e): its ground on the rolling ground, its footbridge level on its own; done up
   // (recdress3d.ts): its solids and its people on the main thread
   if (scene) registerRecDress(low);

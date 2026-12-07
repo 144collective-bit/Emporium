@@ -2,7 +2,7 @@
  * The council semis round Degen's compound dressed (docs/semis-plan.md, the owner's ask, 2026-12-04: "give the semis
  * round the compound the treatment the terraces just had"): each half's own choices, seeded by its home's id
  * (`semi-3-a`, the left half as the street sees it; `-b` the right) so they're the same every time, and its front
- * boundary made solid. DOM-free, drawing-only (council3d.ts, the village's lazy chunk; the solids joined there on the
+ * boundary made solid. DOM-free, drawing-only (council3d.ts, the estate's lazy chunk; the solids joined there on the
  * main thread), tested in tests/semidress.test.ts.
  *
  * - Its front boundary: a clipped privet hedge (as they were), a low coped brick wall or a low timber picket fence,
@@ -135,7 +135,7 @@ const GROUND = 0.15;
 const SOLID_STEP = 0.2;
 const SOLID_HALF = 0.07;
 /** The front boundaries solid (the owner's pick: solid, the gates open), a chain of small boxes along each run, on the
- * ground (lifted with it: solids.ts); joined on the main thread as the village's chunk loads (council3d.ts) */
+ * ground (lifted with it: solids.ts); joined on the main thread as the estate's chunk loads (council3d.ts) */
 export const FRONT_SOLIDS: Box[] = (() => {
   const out: Box[] = [];
   for (const d of SEMI_DRESS) {

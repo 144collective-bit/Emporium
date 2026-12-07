@@ -1,7 +1,7 @@
 /*
  * The council rows, the bungalows, the allotments, the corner shops and the community centre (docs/south-plan.md
  * Phase 3, step 3d; the owner's calls, 2026-11-17). DOM-free, tested in tests/council.test.ts; drawn by council3d.ts in
- * the village's chunk.
+ * the estate's chunk.
  *
  * - **The council rows** on the council land north of the High Road: 1950s semis (pairs, and a short row of four now
  *   and then), pale brick or render, hipped roofs, front gardens behind hedges, some porches, some pebble-dash.
@@ -434,7 +434,7 @@ export const COUNCIL_SOLIDS: Box[] = [
 ];
 /** The allotments' sheds (on the ground: lifted with it, solids.ts) */
 export const ALLOTMENT_SOLIDS: Box[] = PLOTS.filter((p) => p.shed).map((p): Box => [p.shed![0] - 0.7, p.shed![1] - 0.6, p.shed![0] + 0.7, p.shed![1] + 0.6, 1.6]);
-/** Where it all stands (the village's chunk covers it) */
+/** Where it all stands (the estate's chunk covers it) */
 export const COUNCIL_RECT: [number, number, number, number] = (() => {
   const pts = [...SEMIS.flatMap((s) => lotRing(s, SEMI.front, SEMI.depth + SEMI.rear)), ...BUNGALOWS.flatMap((s) => lotRing(s, BUNGALOW.front, BUNGALOW.depth + BUNGALOW.rear)), ...ALLOTMENTS];
   return [Math.min(...pts.map((p) => p[0])) - 4, Math.min(...pts.map((p) => p[1])) - 4, Math.max(...pts.map((p) => p[0])) + 4, Math.max(...pts.map((p) => p[1])) + 4];

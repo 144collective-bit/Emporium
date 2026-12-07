@@ -15,7 +15,7 @@ import { ALLOTMENT_SOLIDS, COUNCIL_SOLIDS } from '../src/scripts/city3d/council'
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { treeSpot } from '../src/scripts/city3d/outskirts';
-/** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
+/** What's solid, the council rows' and the allotments' too (they join with the estate's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
 type Pt = [number, number];

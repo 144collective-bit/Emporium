@@ -9,7 +9,7 @@ import { GUIDE_STEPS, addXp, cleanSave, level, newSave } from '../src/scripts/ci
 import { DOORS, SOLIDS as BOOT_SOLIDS } from '../src/scripts/city3d/solids';
 import { ALLOTMENT_SOLIDS, COUNCIL_SOLIDS } from '../src/scripts/city3d/council';
 import { pointIn, pointOnSlab } from './world';
-/** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
+/** What's solid, the council rows' and the allotments' too (they join with the estate's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
 const NOW = Date.UTC(2026, 9, 21, 12);

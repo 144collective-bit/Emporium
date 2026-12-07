@@ -306,8 +306,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`
-  (what's laid; inside `COUNCIL_LAND`, fixed in south.ts, which the village's chunk covers: tested). **Not in the
-  boot**: only the village's chunk imports it (laying it out took seconds as the page loaded), so its solids join
+  (what's laid; inside `COUNCIL_LAND`, fixed in south.ts, which the estate's chunk covers: tested). **Not in the
+  boot**: only the estate's own chunk imports it (`council3d.ts`, district `council`, split from the village's on 2026-12-07: docs/village-split-plan.md; laying it out took seconds as the page loaded), so its solids join
   there, `registerCouncil()` calling `addSolids()` on the main thread (the houses' with `lift` false, their tops
   already over their plinths), as Sunridge's houses do; tests that check against `SOLIDS` across the south add them
   (`[...SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS]`). Drawn by `council3d.ts` (`registerCouncil()`, from village3d.ts; at each bungalow's drive a dropped kerb in pale
@@ -332,7 +332,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `CARDS`), `ALLOT_DRESS_SOLIDS`, and its people `ALLOT_IDLE` (by day) and `ALLOT_MOVERS` (a walker up the path and
   back; phones half). Drawn by `allotdress3d.ts` (`drawAllotDress()` at the end of council3d.ts's `drawAllotments()`:
   the sheds are now the garden kit's, `gardenkit3d.ts` `shed()`; `registerAllotDress()` adds its solids and people when
-  the village's chunk loads). The crops' and chips' colours are the palette's (`PLANT.crop*`, `SOIL.chips`, `clods`).
+  the estate's chunk loads). The crops' and chips' colours are the palette's (`PLANT.crop*`, `SOIL.chips`, `clods`).
 - **The community centre done up** (`docs/centre-plan.md`; it stood boarded): the data in `centredress.ts` (DOM-free,
   tested in `tests/centredress.test.ts`), all in the hall's own frame (`world()`, `heading()`: x across the front, z out
   of it, y up from its floor): the front's windows and door glazed where the plywood was (`FRONT_WINDOWS`, `DOOR`), two
@@ -345,7 +345,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   at the board) and `CENTRE_MOVERS` (a walker between the door and the rack; phones half, no walker). Drawn by
   `centredress3d.ts` (`drawCentreDress()` at the end of council3d.ts's `drawCornerShops()`, in the corner shops' site,
   not lifted: the hall's floor is level with the land; its glass the village's lit window gold, a bike at the rack and
-  the cards near only; `registerCentreDress()` adds its solids and people when the village's chunk loads).
+  the cards near only; `registerCentreDress()` adds its solids and people when the estate's chunk loads).
 - **The corner shops done up** (`docs/shops-plan.md`; Daily Needs on Fennel Way, Corner Dairy on its apron by the
   community centre): the data in `shopdress.ts` (DOM-free, tested in `tests/shopdress.test.ts`), worked out per shop so
   any the street plan lays is dressed (`SHOP_DRESS`: each in its own frame, `world()`, `local()`, `heading()`): the
@@ -360,7 +360,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `drawCornerShops()`, which keeps the shops' boxes, caps, fascias and signs, raised; the riser, the lit window and door
   in the shop's colour, the striped awning, the lamp, the stand, rack, board, bin and the bike near only;
   `parkedBike()` is the community centre's bike too; `registerShopDress()` adds its solids and people when the
-  village's chunk loads).
+  estate's chunk loads).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the

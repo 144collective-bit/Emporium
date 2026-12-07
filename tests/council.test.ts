@@ -92,7 +92,7 @@ test("nothing solid in anyone's way: the places' arrivals, the High Road's doors
   for (const b of COUNCIL_SOLIDS) for (const p of [[b[0], b[1]], [b[2], b[3]]] as Pt[]) assert.ok(offStreet(p) > 0, `a solid on a street at ${p}`);
 });
 
-test("the council's land (fixed in south.ts, what the village's chunk loads round) holds everything laid", () => {
+test("the council's land (fixed in south.ts, what the estate's chunk loads round) holds everything laid", () => {
   const [x0, z0, x1, z1] = COUNCIL_LAND;
   assert.ok(COUNCIL_RECT[0] >= x0 && COUNCIL_RECT[1] >= z0 && COUNCIL_RECT[2] <= x1 && COUNCIL_RECT[3] <= z1, `laid over ${COUNCIL_RECT.join(',')}, the land ${COUNCIL_LAND.join(',')}`);
   for (const b of [...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS]) assert.ok(b[0] >= x0 && b[1] >= z0 && b[2] <= x1 && b[3] <= z1, `a solid at ${b[0]},${b[1]} past the land`);

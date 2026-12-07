@@ -3,7 +3,7 @@
  * person's height (a stall riser, the lit window, a glazed door, the fascia and sign raised over them, an awning, a lamp
  * over the door), a stand of fruit and veg and a rack of papers under the window, an ice-cream A-board, a bin, a bike
  * leant on a side wall, and people popping in and out. DOM-free, drawing-only but for the solids and the people
- * (shopdress3d.ts draws it, in the village's lazy chunk; the solids are joined and the people added there, on the main
+ * (shopdress3d.ts draws it, in the estate's lazy chunk; the solids are joined and the people added there, on the main
  * thread), tested in tests/shopdress.test.ts.
  *
  * Worked out for any shop the street plan lays (the wide world lays others): which side has room for the bike, whether

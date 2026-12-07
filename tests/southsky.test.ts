@@ -10,7 +10,7 @@ import { SOLIDS as BOOT_SOLIDS } from '../src/scripts/city3d/solids';
 import { ALLOTMENT_SOLIDS, COUNCIL_SOLIDS } from '../src/scripts/city3d/council';
 import { distTo, inside } from '../src/scripts/city3d/streetfaces';
 import { createGroundHeight } from '../src/scripts/city3d/groundheight';
-/** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
+/** What's solid, the council rows' and the allotments' too (they join with the estate's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
 const STREETS = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp');

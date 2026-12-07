@@ -118,14 +118,20 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // Endswood's blocks (southblocks.ts, docs/south-plan.md Phase 2; southblocks3d.ts): the Rampart, the twin towers, the
   // stairwell blocks and the sky network; their towers seen from further off, as Uptown's
   { id: 'south-blocks', rect: BLOCKS_RECT, load: () => import('./southblocks3d') },
-  // Aldwyn's Green's terraces (southterraces.ts, docs/south-plan.md Phase 3a; village3d.ts), and the council rows, the
-  // bungalows and the allotments (council.ts, Phase 3d: laid out only with the chunk, their solids joining then)
+  // Aldwyn's Green's terraces (southterraces.ts, docs/south-plan.md Phase 3a; village3d.ts), the High Road and its pub,
+  // the Rec and St Aldwyn's
   {
     id: 'village',
-    // (its terraces' land, the High Road's, the council rows', the bungalows' and the allotments' together)
+    // (its terraces' land, the High Road's and the Rec's together; the council estate's too, as before the split, so
+    // the village comes in no later than it did)
     rect: [Math.min(TERRACES_RECT[0], HIGHROAD_RECT[0], COUNCIL_LAND[0], REC_RECT[0]), Math.min(TERRACES_RECT[1], HIGHROAD_RECT[1], COUNCIL_LAND[1]), Math.max(TERRACES_RECT[2], HIGHROAD_RECT[2], COUNCIL_LAND[2], REC_RECT[2]), Math.max(TERRACES_RECT[3], HIGHROAD_RECT[3], COUNCIL_LAND[3], REC_RECT[3])],
     load: () => import('./village3d'),
   },
+  // The council estate (council.ts, Phase 3d: laid out only with the chunk, its solids and people joining then;
+  // council3d.ts): the semis, the bungalows, their gardens, the corner shops, the community centre and the allotments,
+  // split from the village's chunk (docs/village-split-plan.md)
+  // (a little past its land: a site's box takes in a garden's or a lot's reach)
+  { id: 'council', rect: [COUNCIL_LAND[0] - 4, COUNCIL_LAND[1] - 4, COUNCIL_LAND[2] + 4, COUNCIL_LAND[3] + 4], load: () => import('./council3d') },
   // The raised ring highway's viaduct (viaduct.ts, docs/highway-plan.md Phase 2; viaduct3d.ts): all the way round the
   // town, so it comes in as soon as the city's up
   { id: 'viaduct', rect: [HIGHWAY_BOX[0] - 10, HIGHWAY_BOX[1] - 10, HIGHWAY_BOX[2] + 10, HIGHWAY_BOX[3] + 10], load: () => import('./viaduct3d') },

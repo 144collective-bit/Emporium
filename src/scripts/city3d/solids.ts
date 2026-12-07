@@ -321,7 +321,8 @@ export const SOLIDS: Box[] = onGround([...DRAWN.map(designBox), ...DOWNTOWN_SOLI
   // (the High Road's buildings: theirs too, highroad.ts)
   SHOP_SOLIDS
   // (the council rows', the bungalows', the corner shops', the community centre's and the allotments' sheds join with the
-  // village's chunk: council3d.ts `registerCouncil()`, through `addSolids()`; St Aldwyn's churchyard's too: village3d.ts)
+  // estate's own chunk: council3d.ts `registerCouncil()`, through `addSolids()`; St Aldwyn's churchyard's with the
+  // village's: village3d.ts)
 );
 /** What bullets stop on: everything solid except the dummies' footprints (they test their own shape) */
 export const SHOT_SOLIDS = SOLIDS.filter((b) => !DUMMY_SOLIDS.includes(b));
