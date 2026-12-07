@@ -47,3 +47,13 @@ feet on the ground as it rolls (`southLift()`).
 Typecheck, lint, the tests in both worlds, the build and its budget, the smoke run, and the allotments looked at by
 day and night, desktop and phone (`docs/blend-shots/allot-before/`, `allot-after/`). Bring
 `docs/guide/endswood.md` and `docs/guide/tests.md` up to date, then open a PR for the owner to merge.
+
+Done (2026-12-07): typecheck, lint, the tests in both worlds, the budget and the smoke run (waking, home, on foot)
+passed. The village's chunk grew from 47.1 to 51.5 KB gz (its cap is 60), and the boot is 749.1 of 775. The people
+take five more of the crowd's spare slots (491 of 520, 259 of 280 on phones: `tests/spareslots.test.ts`).
+
+Found on the way: the strip's east end was one open run 13 m wide (council3d.ts left out any run whose middle was
+near the gate, and that end is a single run). It's fenced now either side of a 1.4 m gate. Two of the new colours
+were already plain paint elsewhere (`tests/palette.test.ts`), so they have their own values. In the first after
+shots the bean wigwams' smooth leafy cones read as little firs; the beans now climb their canes in leafy clumps.
+
