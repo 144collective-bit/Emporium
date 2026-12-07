@@ -129,13 +129,23 @@ function drawBed(
       break;
     }
     case 'beans': {
-      // Wigwams of canes, a leafy column up each
+      // Wigwams of canes, the beans climbing them in leafy clumps (not a smooth cone: that read as a little fir)
       for (const u of [0.85, 2.15])
-        for (let v = v0 + 0.45; v < v1 - 0.3; v += 1.15) {
+        for (let v = v0 + 0.45, j = 0; v < v1 - 0.3; v += 1.15, j++) {
           const c = at(f, u, v);
-          const g = new THREE.CylinderGeometry(0.1, 0.3, 1.25, 6).translate(c[0], BED_TOP + 0.7, c[1]);
-          g.deleteAttribute('uv');
-          b.add(g, CROP);
+          [
+            [0.38, 0.27],
+            [0.82, 0.23],
+            [1.22, 0.17],
+          ].forEach(([y, r], i) => {
+            const a = (k + j) * 1.7 + i * 2.1;
+            const g = new THREE.IcosahedronGeometry(r, 0)
+              .scale(1, 0.85, 1)
+              .rotateY(a)
+              .translate(c[0] + Math.cos(a) * 0.07, BED_TOP + y, c[1] + Math.sin(a) * 0.07);
+            g.deleteAttribute('uv');
+            b.add(g, i === 1 ? CROP_DARK : CROP);
+          });
           if (low) continue;
           b.detail(() => {
             for (let i = 0; i < 4; i++) {
@@ -180,7 +190,7 @@ function drawBed(
     }
     case 'dug': {
       // Turned soil in clods, a fork left standing in it
-      for (const u of rowsOf(bed, 4)) span(u, 0.3, 0.04, CLODS);
+      for (const u of rowsOf(bed, 5)) span(u, 0.14, 0.03, CLODS);
       for (let i = 0; i < 14; i++)
         near.clod.push(M4(at(f, 0.3 + ((i * 0.37) % 1) * (f.len - 0.6), v0 + ((i * 0.61) % 1) * (v1 - v0)), BED_TOP + 0.03, i, 0.09 + 0.03 * jit(i + k)));
       if (low) break;
