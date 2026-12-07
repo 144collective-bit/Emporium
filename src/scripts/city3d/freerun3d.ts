@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Batch, PAL, toon } from './kit';
-import { BEAM_DEEP, CHECKS, PIECES, freeTurn, freeY } from './freerun';
+import { CHECKS, PIECES, freeTurn, freeY } from './freerun';
 import { TOWERS } from './complex';
 
 const main = TOWERS.find((t) => t.id === 'main')!;
@@ -83,11 +83,11 @@ export function freeCourse(b: Batch, low: boolean, steel: THREE.Material, light:
         const a = (k / n) * w;
         const c = ((k + 1) / n) * w;
         const r: Rect = across ? [x0, z0 + a, x1, z0 + c] : [x0 + a, z0, x0 + c, z1];
-        b.add(boxOn(i, r, p.h, p.h + BEAM_DEEP), k % 2 ? stripe : pad);
+        b.add(boxOn(i, r, p.h, p.h + 0.12), k % 2 ? stripe : pad);
       }
       for (const s of [0.04, w - 0.04]) {
         const r: Rect = across ? [m - 0.035, z0 + s - 0.035, m + 0.035, z0 + s + 0.035] : [x0 + s - 0.035, m - 0.035, x0 + s + 0.035, m + 0.035];
-        b.add(boxOn(i, r, 0.004, p.h + BEAM_DEEP), steel);
+        b.add(boxOn(i, r, 0.004, p.h + 0.12), steel);
       }
       if (!low) b.add(boxOn(i, across ? [m - 0.006, z0, m + 0.006, z1] : [x0, m - 0.006, x1, m + 0.006], p.h - 0.012, p.h - 0.002), pink);
     }

@@ -90,8 +90,6 @@ const endN = (floor: number, x: number): Piece => ({ floor, kind: 'pane', b: [x 
 
 const ledge = (floor: number, b: Rect, h: number): Piece => ({ floor, kind: 'ledge', b, h });
 const bar = (floor: number, b: Rect, h: number): Piece => ({ floor, kind: 'bar', b, h });
-/** How deep a beam is, its underside (its `h`) to its top: drawn so (freerun3d.ts), the camera's box (complexlifts.ts) */
-export const BEAM_DEEP = 0.12;
 const beam = (floor: number, b: Rect, h = 0.62): Piece => ({ floor, kind: 'beam', b, h });
 const pit = (floor: number, b: Rect): Piece => ({ floor, kind: 'pit', b, h: 0 });
 

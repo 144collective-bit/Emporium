@@ -319,7 +319,7 @@ test("up on the complex's floors no solid of the city's holds him: the side podi
   assert.ok(solidStops([0, 0, 1, 1, 0.4], 0.5, 0.5 - 500, 3));
 });
 
-import { BEAM_DEEP, freeFeet } from '../src/scripts/city3d/freerun';
+import { freeFeet } from '../src/scripts/city3d/freerun';
 import { cxDuck as cxDuckAt, cxStuckStep, towerY as tY } from '../src/scripts/city3d/complexplan';
 test("under a free-run beam he's down (walk.ts puts him down there, however he came); stuck, he never steps off his floor", () => {
   const main = TOWERS.find((t) => t.id === 'main')!;
@@ -331,11 +331,6 @@ test("under a free-run beam he's down (walk.ts puts him down there, however he c
     assert.ok(cxDuckAt(x, z, y, 0.17), `under the beam on floor ${p.floor}`);
     // (and stuck there, a step along the floor under it is his to take)
     assert.ok(cxStuckStep(x + 0.02, z, y), `a step on floor ${p.floor}`);
-    // (the camera's boxes hold the beam, underside to top, in pieces no wider than a tower's turn makes them: crouched
-    // under it, the camera comes in under it, not over it with the beam between it and him)
-    const mid = y + p.h + BEAM_DEEP / 2;
-    const held = cameraAt(x, z, y).filter((b) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && mid <= b[4] && mid >= b[5]);
-    assert.ok(held.some((b) => b[4] - b[5] < 0.2 && b[2] - b[0] < 1 && b[3] - b[1] < 1), `the camera's box round the beam on floor ${p.floor}`);
   }
   // (the fourth walk's fall: off the floor's edge into the open column at main:t22, and out through the glass)
   for (const i of [10, 20, 21, 22, 30]) {

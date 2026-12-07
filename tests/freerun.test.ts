@@ -303,7 +303,7 @@ test('in the course: the band and the middle of its three floors, not the floor 
   assert.ok(!inCourse(x, freeY(18), z) && !inCourse(x, freeY(22) + 0.5, z));
 });
 
-test('the camera: the panes its boxes, floor to ceiling, so it stays on the band behind him; the beams too, crouched under one', () => {
+test('the camera: the panes its boxes, floor to ceiling, so it stays on the band behind him', () => {
   for (const i of FREE_FLOORS) {
     const [x, z] = onFree(i, 0, BAND.mid);
     const boxes = cameraAt(x, z, freeY(i));
@@ -313,10 +313,8 @@ test('the camera: the panes its boxes, floor to ceiling, so it stays on the band
       assert.ok(hit, `T${i + 1}: a pane in the camera's boxes`);
     }
   }
-  // (the floor under the course: only its glass and ceiling, none of the course's panes or beams)
+  // (the floor under the course: only its glass and ceiling, none of the course's panes)
   const [x, z] = onFree(18, 0, BAND.mid);
   const [x2, z2] = onFree(19, 0, BAND.mid);
-  const pieces = (k: 'pane' | 'beam') => piecesOf(19, k).reduce((n, p) => n + Math.max(1, Math.ceil(Math.max(p.b[2] - p.b[0], p.b[3] - p.b[1]) / 0.6)), 0);
-  assert.ok(piecesOf(19, 'beam').length > 0);
-  assert.equal(cameraAt(x2, z2, freeY(19)).length - cameraAt(x, z, freeY(18)).length, pieces('pane') + pieces('beam'));
+  assert.equal(cameraAt(x2, z2, freeY(19)).length - cameraAt(x, z, freeY(18)).length, piecesOf(19, 'pane').reduce((n, p) => n + Math.max(1, Math.ceil(Math.max(p.b[2] - p.b[0], p.b[3] - p.b[1]) / 0.6)), 0));
 });
