@@ -144,18 +144,23 @@ keep it up to date when what it describes changes.
   otherwise; until the fists' chunk is in, the procedural cycle), each arm
   follows a designed loop (fparm.ts `swingArm()`, `swingCurve()`, `SWING`):
   his right forward as his left foot lands, the fist driven up and in
-  across the body to its lower corner with a touch of pop (`drive`,
-  `snap`), falling back slower out of shot below, the way forward a touch
+  across the body to his chest, the elbow about square, with a touch of
+  pop (`drive`, `snap`), falling back slower to beside his hip (the owner's
+  call, 2026-12-07: "the arms are too far out in front of him. They don't
+  have to be in shot at all times as long as they act naturally": jogging
+  and walking under the view, a sprint's fist, up to his chin, peeking in
+  at the bottom, all of them seen looking down), the way forward a touch
   in and under the way back (`loop`), the forearm rolling the back of the
   fist up (`roll`), the shoulder coming forward with it (`shoulder`), the
   left arm a touch smaller and later (`asym`, `lag`); higher and further
   across sprinting, lower walking (fistsview.ts `FistsState.feel.phase`,
   walk.ts `FP_PUMP` from a walk, `FP_WALK`), and each footfall the arms
   drop a touch and spring back (`bounce`, `FistsState.feel.step`). On a
-  narrow screen, a phone upright, the front of the swing comes in and up
-  over the touch controls, its back still dropping out of shot under them
-  (`tight`, by fistsview.ts's narrow share; the owner's pick, 2026-12-07:
-  `docs/fp-arms-plan.md`, after Phase 3). The
+  narrow screen, a phone upright, the front of the swing comes in towards
+  the gap between the touch controls (`tight`, by fistsview.ts's narrow
+  share), hanging as anywhere else, out of shot or peeking at the bottom;
+  only the guard and the glance at his hands are held further off there,
+  to stay in shot (`docs/fp-arms-plan.md`, after Phase 3). The
   moments (`docs/fp-arms-plan.md` Phase 2, fpfeel.ts `MOMENTS`,
   `FistsState.feel.moments`, the arms laid by fparm.ts `reachArm()`, only
   with the hands down): walking an even, gentle pendulum (`walkDrive`,

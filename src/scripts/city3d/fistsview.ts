@@ -304,7 +304,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         h.out = stretch(bodyArm(h.j, eye, unit, h.laid));
       }
       const run = s.run * (1 - s.guard);
-      // (narrow screens, a phone upright: the arms held further off, so the fists stay in shot and apart)
+      // (narrow screens, a phone upright: the guard and the glance held further off, so the fists stay in shot and apart)
       const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
       const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
       // (the fists loose for the run, tight again as the guard comes up: swapped either side of half way)
@@ -384,7 +384,10 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       const ddt = Math.min(dt, 0.05);
       dipVel += (-LAND_DIP.spring * dip - LAND_DIP.damp * dipVel) * ddt;
       dip = Math.max(-LAND_DIP.most, dip + dipVel * ddt);
-      holder.position.set(-swayX.x * 0.05, -0.025 * tight - swayY.x * 0.04 + dip, -0.17 * tight);
+      // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
+      // running, walking, in the air they hang as they would, in shot or not: the owner's call, 2026-12-07)
+      const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
+      holder.position.set(-swayX.x * 0.05, -0.025 * push - swayY.x * 0.04 + dip, -0.17 * push);
       holder.rotation.set(-swayY.x * 0.3, swayX.x * 0.3, lean, 'YXZ');
     },
   };

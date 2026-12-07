@@ -23,14 +23,16 @@
  * Running with his hands down (docs/fp-arms-plan.md Phase 1, the owner's call, 2026-12: "premium... his arms when
  * running look too basic", the feel of a tight FPS sprint with a bounce of cartoon; it took over the earlier pump that
  * only went up and down): each arm swings on his steps' clock (fpfeel.ts `strideStep()`), the right forward as his left
- * foot lands. Its fist drives up and in across the body to `fwd`, its lower corner, quickly and with a touch of pop
+ * foot lands. Its fist drives up and in across the body to `fwd`, at his chest, the elbow about square, under the
+ * view (the owner's call, 2026-12-07: "the arms are too far out in front of him. They don't have to be in shot at all
+ * times as long as they act naturally"; sprinting up to his chin, the fists peeking in at the top), quickly and with a touch of pop
  * past it (`drive`: the share of the swing the drive takes; `snap`: the overshoot), then falls back slower to `back`,
- * out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
+ * beside his hip (behind it sprinting), out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
  * the way back, the other way on the drive), so the fist draws a loop, not a line. The forearm rolls the back of the
  * fist up as it comes forward (`roll`) and the shoulder comes forward with its arm (`shoulder`: in, up, ahead at the
  * front). Walking it's gentler (Phase 2): an even pendulum, the drive half the swing (`walkDrive`), hardly any pop
  * (`walkSnap`), the loop and the roll `walkLoop` of a run's and the footfall's bounce `walkBounce` of it, the hands
- * just peeking in at the front. A sprint's start throws the arms into it: for a moment the swing reaches further,
+ * low and out of the view. A sprint's start throws the arms into it: for a moment the swing reaches further,
  * the front up and ahead and across (`boost`, metres at its height: fpfeel.ts `MOMENTS.sprint`). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
  * (`walkFwd`, `walkBack`). The two arms are never twins: the left a touch smaller (`asym`) and a touch late (`lag`,
  * steps). The elbow always bent (`pole`: down, back and out), the fist loose; each footfall the arms drop a touch and
@@ -40,12 +42,12 @@
  */
 export const SWING = {
   shoulderAt: [0.2, -0.21, 0.06],
-  back: [0.215, -0.36, -0.21],
-  fwd: [0.13, -0.2, -0.36],
-  sprintBack: [0.225, -0.38, -0.19],
-  sprintFwd: [0.095, -0.155, -0.38],
-  walkBack: [0.22, -0.4, -0.25],
-  walkFwd: [0.18, -0.26, -0.33],
+  back: [0.22, -0.55, 0.04],
+  fwd: [0.12, -0.42, -0.22],
+  sprintBack: [0.23, -0.56, 0.09],
+  sprintFwd: [0.09, -0.27, -0.28],
+  walkBack: [0.21, -0.53, -0.01],
+  walkFwd: [0.17, -0.5, -0.14],
   loop: [0.028, 0.018, 0.004],
   drive: 0.42,
   snap: 0.9,
@@ -55,7 +57,7 @@ export const SWING = {
   walkLoop: 0.5,
   walkBounce: 0.35,
   boost: [-0.015, 0.035, -0.035],
-  tight: [0.5, 0.12, 0.02],
+  tight: [0.5, 0, 0],
   shoulder: [0.012, 0.006, 0.03],
   asym: 0.08,
   lag: 0.04,
@@ -258,9 +260,9 @@ export function stepCamReset(c: StepCam) {
  *   touch (`back`) and settling. Its own threshold as the punch's (fpfeel.ts `stepCam()`).
  */
 export const MOMENTS = {
-  air: { up: [0.25, -0.2, -0.31], fall: [0.29, -0.15, -0.28], in: 9, out: 7, vy: 3 },
+  air: { up: [0.24, -0.24, -0.24], fall: [0.28, -0.19, -0.21], in: 9, out: 7, vy: 3 },
   land: { dip: 0.5, hard: 0.5, time: 0.6, brace: [0.06, 0.06, -0.08], pitch: 0.06, roll: 0.035 },
-  stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.16, -0.25, -0.34], hang: [0.21, -0.48, -0.12] },
+  stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.14, -0.38, -0.25], hang: [0.21, -0.48, -0.12] },
   sprint: { time: 0.45, lean: 0.03, back: 0.012 },
 };
 
