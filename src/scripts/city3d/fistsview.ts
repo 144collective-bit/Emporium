@@ -300,11 +300,11 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         const pull = 1 - PUNCH_ASIDE * THREE.MathUtils.smoothstep(other.out - h.out, 0.25, 0.5);
         const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull);
         // Running with his hands down, the swing: on his steps' clock, the designed loop (fparm.ts SWING), the elbow
-        // bent all the way; eased in over the run's share
+        // bent all the way; eased in over the run's share (on a narrow screen in and up, clear of the touch controls)
         // (taken over quickly once he's jogging: half way to his hanging arm, a fist would sit below the shot)
         const runIn = Math.min(1, run * PUMP_IN);
         const m = s.still ? null : s.feel?.moments;
-        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost), runIn);
+        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost, tight), runIn);
         // The moments, with the hands down (fpfeel.ts MOMENTS): up into the air (higher and wider falling, the late arm
         // a touch lower), and pulling up from a run, the arms swinging on forward into view and settling
         const free = 1 - s.guard;

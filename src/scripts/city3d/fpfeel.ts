@@ -55,6 +55,7 @@ export const SWING = {
   walkLoop: 0.5,
   walkBounce: 0.35,
   boost: [-0.015, 0.035, -0.035],
+  tight: [0.5, 0.18, 0.02],
   shoulder: [0.012, 0.006, 0.03],
   asym: 0.08,
   lag: 0.04,
