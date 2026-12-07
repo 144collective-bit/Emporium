@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
 import { addSolids } from './solids';
 import { addPeople } from './life';
+import { parkedBike } from './shopdress3d';
 import { PLANT, STONE } from './palette';
 import {
   BENCH,
@@ -54,8 +55,6 @@ const BOARD_FRAME = toon('#2f5d46');
 const MURAL_BASE = toon('#3b2a6e');
 const BIN = toon('#2f4a3a');
 const BIN_LID = toon('#26392e');
-const BIKE = toon('#2c9a92');
-const TYRE = toon('#1b1b1f');
 const BULB = neon('#fff1c9', 0.15, 1.9);
 const PAINT = new Map<string, THREE.Material>();
 const paint = (c: string) => PAINT.get(c) ?? (PAINT.set(c, toon(c)), PAINT.get(c)!);
@@ -88,13 +87,6 @@ function frame() {
 }
 const bare = (g: THREE.BufferGeometry) => (g.deleteAttribute('uv'), g);
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => bare(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-/** A rod `t` thick from a to b */
-function rod(a: THREE.Vector3, b: THREE.Vector3, t: number) {
-  const d = new THREE.Vector3().subVectors(b, a);
-  const g = bare(new THREE.BoxGeometry(t, t, d.length()));
-  g.lookAt(d);
-  return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-}
 /** A pane facing out of the front (+z) */
 const pane = (o: Opening, z: number) => bare(new THREE.PlaneGeometry(o.w, o.y1 - o.y0).translate(o.u, (o.y0 + o.y1) / 2, z));
 /** A window's frame, mullion and sill, on the front */
@@ -153,29 +145,11 @@ export function drawCentreDress(b: Batch, low: boolean) {
     add(box(0.05, HOOP.h, 0.05, x, top + HOOP.h / 2, z1), RACK);
     add(box(0.05, 0.05, HOOP.len + 0.05, x, top + HOOP.h, z), RACK);
   }
-  // A bike locked to the middle hoop
+  // A bike locked to the middle hoop (the shops' parked bike, shopdress3d.ts)
   if (!low)
     b.detail(() => {
       const [hx, hz] = HOOPS[1];
-      const x = hx + 0.12;
-      const y = top + 0.34;
-      const [rz, fz] = [hz - 0.52, hz + 0.52];
-      for (const wz of [rz, fz]) add(bare(new THREE.TorusGeometry(0.31, 0.025, 6, 18).rotateY(Math.PI / 2).translate(x, y, wz)), TYRE);
-      const V = (a: number, c: number) => new THREE.Vector3(x, a, c);
-      const seat = V(y + 0.48, hz - 0.22);
-      const head = V(y + 0.5, hz + 0.34);
-      const crank = V(y + 0.02, hz - 0.04);
-      for (const [a, c] of [
-        [V(y, rz), crank],
-        [V(y, rz), seat],
-        [seat, crank],
-        [seat, head],
-        [head, crank],
-        [head, V(y, fz)],
-      ])
-        add(rod(a, c, 0.035), BIKE);
-      add(box(0.06, 0.04, 0.22, x, seat.y + 0.05, seat.z), IRON);
-      add(box(0.46, 0.03, 0.03, x, head.y + 0.12, head.z - 0.04), IRON);
+      for (const [g, m] of parkedBike(hz + 0.52)) add(g.translate(hx + 0.12, top, 0), m);
     });
   // The bench under the window, its back to the wall
   {
