@@ -203,7 +203,15 @@ keep it up to date when what it describes changes.
   either hand is out punching and as the run takes over; the hands' paths
   up into the guard and into the run are arcs (`ARC`, `arcBulge()`: out and
   forward part way, nothing at either end), each a nudge of the fist with
-  the elbow solved again (`nudgeArm()`); the look's lag has weight (`SWAY`,
+  the elbow solved again (`nudgeArm()`); the view is his head and the arms
+  hang from his chest (the owner's call, 2026-12-07: "the camera mimicks
+  the head movement not the whole body"; fpfeel.ts `NECK`, `neckStep()`,
+  `chestPitch()`, fistsview.ts): with the hands down the arms face his
+  chest's way, a small look turning the head alone (the arms sliding off to
+  the side), past it the body following, closer at a run; level looking up
+  (out of the view) and a little down, following the head past `down`; the
+  guard and its punches, and reduced motion, the head's; the gun is
+  viewmodel.ts's, the head's as ever; their turn's lag has weight (`SWAY`,
   `springStep()`: a damped spring a touch under critical, so the arms
   swing a little past before settling); follow-through and overlap
   (`FOLLOW`, `followStep()`, run last on each arm): each fist follows its

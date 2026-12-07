@@ -40,7 +40,7 @@ import { gloveColour } from './wardrobe';
 import { FP_LEVEL, FP_SCALE, FP_SHIRT, FP_SKIN, FP_VARSITY, fpShade, upFront } from './viewmodel';
 import type { Skeleton } from './skeleton';
 import { UPPER_ARM } from './skeleton';
-import { IDLE, MOMENTS, type IdleOut, type MomentsOut } from './fpfeel';
+import { IDLE, MOMENTS, chestPitch, neckStep, newNeck, type IdleOut, type MomentsOut } from './fpfeel';
 import { ARC, ARM, SWAY, SWING, aimPiece, turnLean, arcBulge, blendArm, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints } from './fparm';
 
 /** A kick: how far the hands drop and the view bobs (metres), and how long after the strike the bob settles */
@@ -208,6 +208,11 @@ export function createFistsView(scene: THREE.Scene, low = false) {
   const lastDir = new THREE.Vector3();
   const dirNow = new THREE.Vector3();
   let haveDir = false;
+  /** The neck (fpfeel.ts NECK): where his chest faces, the arms with it with the hands down; the camera's way, his head's */
+  const neck = newNeck();
+  const chest = new THREE.Quaternion();
+  const chestTurn = new THREE.Euler(0, 0, 0, 'YXZ');
+  const look = new THREE.Vector3();
   const eye = new THREE.Matrix4();
   const head = new THREE.Vector3();
   const fwd = new THREE.Vector3();
@@ -247,14 +252,25 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       root.visible = on && !!body;
       if (!root.visible || !body) {
         haveDir = false;
+        neck.fresh = true;
         for (const h of arms) h.follow.fresh = true;
         return;
       }
       root.position.copy(camera.position);
-      root.quaternion.copy(camera.quaternion);
-      // Sway: the arms lag the look, with weight: pushed back by a turn, then a spring brings them home, swinging a
-      // little past before they settle (fparm.ts SWAY)
-      camera.getWorldDirection(dirNow);
+      // The view is his head, the arms hang from his chest (the owner's call, 2026-12-07): with the hands down they
+      // face his chest's way, the head turning alone first and the body following past a small look (fpfeel.ts
+      // `neckStep()`), and level, but for looking well down (`chestPitch()`); with the guard up (and its punches)
+      // they're the head's, aimed where he looks. Under reduced motion, the head's.
+      camera.getWorldDirection(look);
+      const headYaw = Math.atan2(-look.x, -look.z);
+      const headPitch = Math.asin(THREE.MathUtils.clamp(look.y, -1, 1));
+      chestTurn.set(chestPitch(headPitch), neckStep(neck, dt, headYaw, s.run), 0);
+      chest.setFromEuler(chestTurn);
+      const headLock = s.still ? 1 : THREE.MathUtils.smoothstep(s.guard, 0, 1);
+      root.quaternion.copy(chest).slerp(camera.quaternion, headLock);
+      // Sway: the arms lag their own turn, with weight: pushed back by a turn, then a spring brings them home,
+      // swinging a little past before they settle (fparm.ts SWAY)
+      dirNow.set(0, 0, -1).applyQuaternion(root.quaternion);
       if (haveDir && !s.still) {
         const dyaw = Math.atan2(dirNow.x, dirNow.z) - Math.atan2(lastDir.x, lastDir.z);
         yawRate = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)) / Math.max(dt, 1 / 240);
