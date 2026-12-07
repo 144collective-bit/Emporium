@@ -120,7 +120,7 @@ never under reduced motion.
   frames in a browser of a standing jump, a stop from a run and a sprint's
   start. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
 
-## Phase 3: the rest of first person (built 2026-12-06, for the owner's sign-off)
+## Phase 3: the rest of first person (built 2026-12-06, signed off 2026-12-07)
 
 The owner's picks (2026-12-06): Phase 2 signed off as it was; all four
 parts; merged once the checks are green.
@@ -160,3 +160,8 @@ parts; merged once the checks are green.
   apart, their elbows bent, turned over), recorded frames of the glance,
   the run and the gun. Typecheck, lint, `npm test`, `npm run budget`,
   `npm run smoke`.
+- **Signed off** (2026-12-07): the owner signed it off as it was, live on
+  degenemporium.com (#408). That's the plan's last phase: first person's
+  feel is done. Left open for the owner, if they ever want it: upright on a
+  phone, the running fists at the front of their swing sit partly behind
+  the touch buttons.
