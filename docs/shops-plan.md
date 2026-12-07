@@ -47,3 +47,29 @@ up the path at Corner Dairy. Phones get half (the trim) and no walkers.
 Typecheck, lint, the tests in both worlds, the build and its budget, the smoke run, and the shops looked at by day
 and night, desktop and phone (`docs/blend-shots/shops-before/`, `shops-after/`). Bring `docs/guide/endswood.md` and
 `docs/guide/tests.md` up to date, then open a PR for the owner to merge.
+
+## Done (2026-12-07)
+
+All four phases, in one go on the owner's pick. The data is `shopdress.ts` (DOM-free, on `DOM_FREE`, tested in
+`tests/shopdress.test.ts`), drawn by `shopdress3d.ts` from council3d.ts's `drawCornerShops()` (the corner shops'
+site, now reaching 2.4 out in front of each shop for the apron's pieces), its solids and people added by
+`registerShopDress()`. The community centre's bike is the same parked bike (`parkedBike()`), so the two match.
+
+- **The fronts:** each shop is now one storey under its parapet: the upstairs windows gone, a brick riser, the window
+  lit in the village's warm glass from 0.42 to 1.86 with posts and a head rail in the shop's colour, a glazed door
+  (kick panel, push bar near only) to 1.9 at one end, the fascia raised to 1.97–2.37 with the sign on it, a small lamp
+  over it. A striped awning in the shop's colour and cream over the window, its valance's foot over 1.7.
+- **Outside:** under the window from the far end a bin, a trestle of fruit and veg in crates (the lower row near only)
+  and a rack of papers (no words, the papers near only); the ice-cream A-board (a cone and two scoops each side, no
+  words) out on Corner Dairy's apron and tight to Daily Needs' corner on its pavement; a bike leant on a side wall,
+  near only, 0.35 back from the front so it clears the back-yard walls: Daily Needs' on its east side (the yard's
+  mouth, the wider and the only one it fits), Corner Dairy's on its south side (it faces west). A way past of 0.6 or more kept along Daily
+  Needs' pavement and each door's way in kept clear; the stand, rack, board, bin and bike are solid.
+- **Its people:** seven till nine someone browsing the fruit at each, and two chatting on Corner Dairy's apron; at
+  each shop a walker who comes up, goes in (out of the world a while), comes out and walks off, along the pavement at
+  Daily Needs, up the path at Corner Dairy (rounding the shop's corner). The walkers come and go at all hours, as the
+  centre's and the allotments' (the crowd's movers carry no hours). Phones get half the idles and no walkers.
+  `tests/spareslots.test.ts` counts them.
+- **Checks:** typecheck, lint, `npm test` and `npm run test:wide` (2978 each) and the smoke run pass; the budget
+  passes, but the village's chunk is 57.7 KB gz of its 60, so the next thing added to the village wants a chunk of its
+  own or a trim. Shots in `docs/blend-shots/shops-before/` and `shops-after/`.
