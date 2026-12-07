@@ -162,6 +162,24 @@ parts; merged once the checks are green.
   `npm run smoke`.
 - **Signed off** (2026-12-07): the owner signed it off as it was, live on
   degenemporium.com (#408). That's the plan's last phase: first person's
-  feel is done. Left open for the owner, if they ever want it: upright on a
-  phone, the running fists at the front of their swing sit partly behind
-  the touch buttons.
+  feel is done.
+
+## After the plan: the running fists on a phone upright (2026-12-07)
+
+The owner's pick (2026-12-07), the one thing Phase 3's phone check left
+open: upright on a phone, the running fists at the front of their swing
+sat behind the touch buttons (the right one in the right-hand cluster most
+of every step). Measured from the eye onto the screen (fparm.ts's swing,
+the camera's lens, touchlayout.ts's buttons at 375 by 667): the fist was
+over a button about two thirds of every swing. Lifting the whole swing
+only brought its back, which had dropped out of shot, up into the buttons,
+so only its front moves: on a narrow screen (fistsview.ts's `tight`, the
+glance's own share) `swingArm()` takes the front of the swing in and up,
+a touch further off (fpfeel.ts `SWING.tight`: half way in, 18 cm up, 2 cm
+off), over the buttons in the middle of the screen; its back still drops
+out of shot under them. Now a fist only crosses a button on its way, about
+a fifth of the swing (a third on the smallest phone, 320 by 568). Wide
+screens are as they were. `?fp` gains Phone in and Phone lift. Checked:
+`tests/fparm.test.ts` (the front clear of every button at three phone
+sizes, jogging and sprinting, the time over them halved at least, wide
+screens unchanged) and recorded frames before and after.

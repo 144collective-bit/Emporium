@@ -556,3 +556,49 @@ test('Phase 3: the glance at his hands: both fists in the bottom of the view, ap
   const over = reachArm(1, IDLE.glance.at, 0.3 + 0.7 * IDLE.glance.turn, newLaidArm());
   assert.ok(over.face.y > r.face.y + 0.2 && over.face.z > r.face.z);
 });
+
+// On a phone upright the running fists' front comes in and up over the touch controls (the owner's pick, 2026-12-07)
+import { centreOf, layoutFor } from '../src/scripts/city3d/touchlayout';
+
+test('on a phone upright, the running swing\'s front sits over the touch controls; wide screens are as they were', () => {
+  // (a wide screen: no change at all)
+  for (const phase of [0, 0.5, 1, 1.5])
+    for (const sprint of [0, 1]) {
+      const a = swingArm(1, phase, 0, sprint, newLaidArm());
+      const b = swingArm(1, phase, 0, sprint, newLaidArm(), 0, 0, 0);
+      assert.ok(a.wrist.distanceTo(b.wrist) < 1e-9);
+    }
+  for (const [W, H] of [[375, 667], [320, 568], [390, 844]]) {
+    const aspect = W / H;
+    const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
+    const L = layoutFor(W, H, 'fists');
+    const spots = [...Object.values(L.buttons), L.stick].map((s) => {
+      const [x, y] = centreOf(s!, W, H);
+      return { x, y, r: (s!.d * L.scale) / 2 };
+    });
+    // (where the knuckles land on the screen, from the eye: fistsview.ts holds the arms off the eye on a narrow screen)
+    const off = new THREE.Vector3(0, -0.025 * tight, -0.17 * tight);
+    const screen = (a: ReturnType<typeof newLaidArm>, fov: number) => {
+      const k = a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), 0.07).add(off);
+      const t = Math.tan((fov * Math.PI) / 360);
+      return { x: ((k.x / -k.z / (t * aspect)) * 0.5 + 0.5) * W, y: (0.5 - (k.y / -k.z / t) * 0.5) * H };
+    };
+    const covers = (p: { x: number; y: number }) => p.y < H && spots.some((s) => Math.hypot(p.x - s.x, p.y - s.y) < s.r + 12);
+    for (const sprint of [0, 1]) {
+      const fov = 72 + 6 * sprint;
+      let before = 0;
+      let after = 0;
+      for (let i = 0; i < 80; i++) {
+        const phase = (i / 80) * 2;
+        if (covers(screen(swingArm(1, phase, 0, sprint, newLaidArm()), fov))) before++;
+        if (covers(screen(swingArm(1, phase, 0, sprint, newLaidArm(), 0, 0, tight), fov))) after++;
+      }
+      // (the front of the swing, as his left foot lands: clear of every button, in the screen's lower half)
+      const front = screen(swingArm(1, 0, 0, sprint, newLaidArm(), 0, 0, tight), fov);
+      assert.ok(!covers(front), `${W}x${H} sprint ${sprint}: the front at ${front.x.toFixed(0)},${front.y.toFixed(0)}`);
+      assert.ok(front.y > H * 0.4 && front.x > W / 2 && front.x < W, `${W}x${H}: the front in the lower right, ${front.x.toFixed(0)},${front.y.toFixed(0)}`);
+      // (only passing over them on the way: about a third of the swing at most, the smallest phone the most, from most of it)
+      assert.ok(after < 80 * 0.35 && after < before / 2, `${W}x${H} sprint ${sprint}: covering ${after} of 80 (was ${before})`);
+    }
+  }
+});

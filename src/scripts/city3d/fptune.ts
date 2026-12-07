@@ -55,6 +55,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       arm('Walk bounce', 'walkBounce', 0, 1),
       arm('Sprint throw', 'boost', 0, 0.08, 1),
       arm('Throw ahead', 'boost', -0.08, 0, 2),
+      arm('Phone in', 'tight', 0, 0.8, 0),
+      arm('Phone lift', 'tight', 0, 0.3, 1),
     ],
   },
   {
