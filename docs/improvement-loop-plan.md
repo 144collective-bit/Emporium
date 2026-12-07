@@ -1141,3 +1141,11 @@ session.)
   on phones the panels' joints every 6 and the pours' lines every 4.5 up, a hair proud (about 12k triangles, no draw
   more). Shot at `wall-corner` on both tiers. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake,
   budget (bootJs 748.8 of 775), smoke (on foot, car, flying) pass.
+- 2026-12-07, night 15 passes 4 and 5: H1, the horizon's hard-edged band. It was the far wall: hazed into the
+  horizon's pale (the fog's colour), it stood against a sky already bluer a degree or two up (the dome's gradient), a
+  pale strip with a hard top. Now far off the wall's top and its razor wire melt into the dome's own colour the way
+  the camera looks (wall3d.ts `MELT`, `skyThere()`; sky.ts `SKY_NOW`, the dome's uniforms shared), so the band softens
+  up into the sky by day and night; near, the wall is as it was. Left, a new job (H1b): the dark streaks low on the
+  horizon in the countryside view are something else (lit cyan at night). Shots: countryside, harbour, wall-corner by
+  day and night. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake, budget (bootJs 749.1 of 775),
+  smoke (on foot, flying) pass.
