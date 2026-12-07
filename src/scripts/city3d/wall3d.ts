@@ -18,6 +18,19 @@ import type { Tick } from './world';
 
 /** Where the wall's haze starts and ends, as distances from the camera */
 const HAZE: [number, number] = [WALL_HAZE.from * SKY_RADIUS, WALL_HAZE.to * SKY_RADIUS];
+/**
+ * The wall's top melting into the horizon far off (the hunt's H1: seen across the city its top was a hard straight
+ * edge against the sky, its wire black streaks over it): from `from` to `to` of the sky dome's radius away, the slab
+ * from `low` of its height up to its top takes the horizon's colour, all of it at the top and none at `low`, so the
+ * band it makes round the horizon softens upwards into the sky; the wire on it the same from `from` to `wire`
+ */
+const MELT = { from: 0.3 * SKY_RADIUS, to: 0.75 * SKY_RADIUS, low: 0.35, wire: 0.5 * SKY_RADIUS };
+/** The vertex shader's height out to the fragment shader (the slab and the kit stand in world space: no transform) */
+const withHeight = (sh: THREE.WebGLProgramParametersWithUniforms) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vWallY;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallY = position.y;');
+};
 
 /**
  * The slab's material: the city's toon shading, its fog swapped for its own haze: a share of the city's haze
@@ -29,7 +42,9 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
   m.name = name;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHaze = { value: new THREE.Vector2(...HAZE) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uHaze;').replace(
+    sh.uniforms.uMelt = { value: new THREE.Vector4(MELT.from, MELT.to, WALL.h * MELT.low, WALL.h + TOP.parapet.h) };
+    withHeight(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uHaze;\nuniform vec4 uMelt;\nvarying float vWallY;').replace(
       '#include <fog_fragment>',
       `#ifdef USE_FOG
   {
@@ -39,12 +54,13 @@ function slabMaterial(colour = WALL_LOOK.face, name = 'wall') {
     #else
       float city = smoothstep(fogNear, fogFar, vFogDepth);
     #endif
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(far, city * ${WALL_LOOK.std.toFixed(3)}));
+    float melt = smoothstep(uMelt.x, uMelt.y, length(vViewPosition)) * smoothstep(uMelt.z, uMelt.w, vWallY);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(max(far, melt), city * ${WALL_LOOK.std.toFixed(3)}));
   }
 #endif`
     );
   };
-  m.customProgramCacheKey = () => 'wall-haze';
+  m.customProgramCacheKey = () => 'wall-haze-melt';
   return m;
 }
 
@@ -283,6 +299,14 @@ function wireMesh(low: boolean) {
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   for (const p of parts) p.dispose();
   const mat = new THREE.MeshBasicMaterial({ name: 'wall-wire', color: '#3c434c', map: tex, alphaTest: 0.5, side: THREE.DoubleSide, fog: true });
+  // (into the horizon's colour far off, with the wall's top: `MELT`)
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWire = { value: new THREE.Vector2(MELT.from, MELT.wire) };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uWire;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(uWire.x, uWire.y, vFogDepth));\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'wall-wire-melt';
   const m = fx(new THREE.Mesh(g, mat));
   m.name = 'wall-wire';
   m.frustumCulled = false;
