@@ -1149,3 +1149,10 @@ session.)
   horizon in the countryside view are something else (lit cyan at night). Shots: countryside, harbour, wall-corner by
   day and night. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake, budget (bootJs 749.1 of 775),
   smoke (on foot, flying) pass.
+- 2026-12-07, night 16 passes 1 and 2: H1b, the dark streaks low on the horizon (left by H1). Found by hiding the
+  scene's meshes half at a time and reading the pixels back: the river's water. Its shader took no fog, so far off it
+  stayed deep blue against the land paled by the haze, a dashed dark line on the skyline (its neon reflections cyan at
+  night). world.ts `waterMat` now takes the city's fog and fades into the horizon's colour from 250 to 800 away (every
+  water that uses it: the river, the lakes, the pools); near, as it was. Shots: countryside and harbour by day and
+  night. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775), smoke
+  (on foot, metro, flying) pass.

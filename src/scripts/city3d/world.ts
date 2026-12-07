@@ -343,7 +343,10 @@ const isRect = (poly: Pt[]) => poly.length === 4 && poly.every((p, i) => { const
 
 /** Water: deep colour with drifting highlights and, at night, neon streaks. */
 export const waterMat = new THREE.ShaderMaterial({
+  // (in the city's haze as the land round it is: far off it read as dark streaks low on the horizon, the loop's hunt H1b)
+  fog: true,
   uniforms: {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     time: { value: 0 },
     night: { value: 1 },
     rain: { value: 0 },
@@ -352,11 +355,18 @@ export const waterMat = new THREE.ShaderMaterial({
   },
   vertexShader: /* glsl */ `
     varying vec3 vPos;
-    void main() { vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }
+    #include <fog_pars_vertex>
+    void main() {
+      vPos = (modelMatrix * vec4(position, 1.0)).xyz;
+      vec4 mvPosition = viewMatrix * vec4(vPos, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }
   `,
   fragmentShader: /* glsl */ `
     uniform float time; uniform float night; uniform float rain; uniform vec3 deep; uniform vec3 sky;
     varying vec3 vPos;
+    #include <fog_pars_fragment>
     float h(float n) { return fract(sin(n) * 43758.5453); }
     void main() {
       float wave = sin(vPos.x * 0.9 + time * 1.3) * sin(vPos.z * 2.7 - time * 0.8);
@@ -372,8 +382,11 @@ export const waterMat = new THREE.ShaderMaterial({
       // Rain rings
       float ring = smoothstep(0.96, 1.0, sin(length(fract(vPos.xz * 0.8) - 0.5) * 40.0 - time * 8.0));
       col += ring * rain * 0.25;
+      // (and far off into the horizon's colour, as the land round it pales: never dark streaks on the skyline)
+      col = mix(col, sky, smoothstep(250.0, 800.0, distance(vPos, cameraPosition)));
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
+      #include <fog_fragment>
     }
   `,
 });
