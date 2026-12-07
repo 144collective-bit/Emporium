@@ -224,7 +224,8 @@ lets a vault over), the beams (`cxDuck()`: a wall unless crouched or sliding) an
 plate (`cxLows()`, walk.ts `overCx()` turning them to and from the world) and the ceiling on the band (`cxCeil()`: the
 highest his feet go, his `HEAD` under the floor above's slab, `CEIL` under its top; walk.ts stops a jump there).
 complexlifts.ts gives the walk camera the panes as boxes floor to ceiling (`paneBoxes()`), so it stays on the band
-behind him. freerun3d.ts draws it into the inside's batch (`freeCourse()`: glass panes with a lit top, the ledges' lit
+behind him, and the beams as boxes underside to top (`beamBoxes()`, freerun.ts `BEAM_DEEP` deep, as drawn): crouched
+under one, the camera comes in under it rather than riding over it with the beam hiding him (the fourth glitch walk). freerun3d.ts draws it into the inside's batch (`freeCourse()`: glass panes with a lit top, the ledges' lit
 edges, the drop's near-black floor and lit edge, the padded bars, the striped beams, the gates); freerun-ui.ts the
 ready and result cards and the strip (laser tag's `.ltag`), index.ts running its `frame()` in the loop. Card
 `RUN_GAMES`, `TIERS.run`.

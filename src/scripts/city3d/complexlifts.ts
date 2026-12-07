@@ -10,7 +10,7 @@
 import { SKY_SPOTS } from './skyfloors';
 import { GAME_SPOTS } from './gamefloors';
 import { TAG_START, tagStart } from './lasertag';
-import { FREE_FLOORS, freeFeet, freeStart } from './freerun';
+import { BEAM_DEEP, FREE_FLOORS, freeFeet, freeStart } from './freerun';
 import { BRIDGE, BRIDGES, GALLERIES, bridgeSpan, MAIN_PODIUM, P2_H, PODIUM, PODIUMS, PODIUM_H, TOWERS, facePieces, midOf, pieceBox, towerTurn, type Tower } from './complex';
 import { BAND_DOWN, BAND_UP, CX_FLOORS, CX_RAILS, RING, cxFloor, inShape, levelFloors, onFloor, roofY, segDist, toWorld, towerY, type CxFloor, type Shape } from './complexinside';
 import { setCxHooks } from './complexplan';
@@ -242,10 +242,23 @@ function edgeBoxes(cx: number, cz: number, th: number, H: number, y0: number, y1
  * pieces along each: the camera stays on the band behind him, never out past a pane's end looking back through it
  */
 function paneBoxes(t: Tower, i: number, y0: number, y1: number): CamBox[] {
+  return freeBoxes(t, i, 'pane', () => [y0, y1]);
+}
+/**
+ * The free-run's beams on a floor of the main tower (freerun.ts) as the camera's boxes, the beam's underside to its
+ * top (freerun.ts `BEAM_DEEP`): crouched under one, the camera behind him comes in under it instead of
+ * riding over it with the beam between it and him (the fourth glitch walk)
+ */
+function beamBoxes(t: Tower, i: number, y: number): CamBox[] {
+  return freeBoxes(t, i, 'beam', (h) => [y + h, y + h + BEAM_DEEP]);
+}
+/** A kind of the free-run's pieces on a floor as the camera's boxes, in pieces along each (a turned tower's box round a long one is wide) */
+function freeBoxes(t: Tower, i: number, kind: 'pane' | 'beam', ys: (h: number) => [number, number]): CamBox[] {
   const out: CamBox[] = [];
   if (t.id !== 'main' || !FREE_FLOORS.includes(i)) return out;
   const th = towerTurn(t, i);
-  for (const p of freeFeet('pane').filter((q) => q.floor === i)) {
+  for (const p of freeFeet(kind).filter((q) => q.floor === i)) {
+    const [y0, y1] = ys(p.h);
     const [x0, z0, x1, z1] = p.b;
     const alongX = x1 - x0 >= z1 - z0;
     const len = alongX ? x1 - x0 : z1 - z0;
@@ -290,7 +303,7 @@ export function cameraAt(x: number, z: number, y: number): CamBox[] {
     const H = t.half;
     const top = f.index! + 1 < t.floors ? towerY(t, f.index! + 1) : roofY(t);
     const reach = H * Math.SQRT2;
-    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top), coreBox(f, top)];
+    boxes = [...edgeBoxes(t.cx, t.cz, f.turn, H, f.y - 0.1, top, f.over.filter((s) => s.k === 'rr')), [t.cx - reach, t.cz - reach, t.cx + reach, t.cz + reach, top + 0.05, top - 0.12], ...paneBoxes(t, f.index!, f.y - 0.1, top), ...beamBoxes(t, f.index!, f.y), coreBox(f, top)];
     camCache.set(f.id, boxes);
   }
   return boxes;
