@@ -220,3 +220,39 @@ neck first; the gun and the guard (with its punches) stay with the head.
   round through ±π; the chest level up and a little down, following past
   `down` with no step), recorded frames running (level, up, down, far
   down, a small look, a flick, the guard up looking up).
+
+## After the plan: arms that hang naturally (2026-12-07)
+
+The owner's call (2026-12-07), trying the head and chest live: "It's good
+but the arms are too far out in front of him. They don't have to be in
+shot at all times as long as they act naturally." The swing had been laid
+to stay in shot: at its front the fist was about 40 cm ahead of his
+shoulder at shoulder height (the arm nearly straight out), at its back
+still 25 cm in front of him, never back past his hip; and on a phone the
+arms were held 17 cm further off and lifted over the buttons.
+
+- **The swing** (fpfeel.ts `SWING`): the front at his chest, a forearm or
+  less ahead of his shoulder, the elbow about square (`fwd`); sprinting up
+  to his chin (`sprintFwd`); walking lower (`walkFwd`); the back beside his
+  hip, behind it sprinting (`back`, `sprintBack`, `walkBack`). From his
+  eyes, jogging and walking the fists are under the view (seen looking a
+  little down), a sprint's peeks in at the bottom at the top of each swing.
+- **The moments** come in to match: in the air the arms up for balance,
+  closer (`MOMENTS.air`), pulling up the swing on forward lower and closer
+  (`MOMENTS.stop.ahead`).
+- **The phone:** the arms hang as on any screen. The lift over the buttons
+  (above: first 18 cm, then 12) goes (`SWING.tight`: half way in towards
+  the gap between the touch controls, nothing up or off), and the 17 cm
+  further off is now only for the guard and the glance at his hands, which
+  must be in shot (fistsview.ts). Jogging, nothing over a button; a
+  sprint's fist peeks in at the bottom edge, over a button less than a
+  quarter of the swing.
+- **`?fp`:** the swing's sliders' ranges widened to the new places.
+- **Checked:** `tests/fparm.test.ts` (the front close, no higher than the
+  shoulder, jogging and walking under the view, the sprint's peeking, the
+  back by his hip, the forearm up wherever the fist could be seen, smooth
+  by the swing's own length; the sprint's start still close; the moments
+  close; on three phone sizes, out of shot or peeking at the bottom),
+  recorded frames on a desktop and a phone upright (jogging, sprinting,
+  looking down, a jump).
+
