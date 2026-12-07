@@ -22,6 +22,7 @@ import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, 
 import { CURTAINS, FRONT, FRONT_SOLIDS, SEMI_DRESS_OF, at as semiAt, frontRuns, type SemiDress } from './semidress';
 import { BED_UP } from './allotdress';
 import { drawAllotDress, registerAllotDress } from './allotdress3d';
+import { drawCentreDress, registerCentreDress } from './centredress3d';
 import { ALLOTMENTS, ALLOTMENT_GATE, ALLOTMENT_TRACK, SHOP_PATHS, ALLOTMENT_SOLIDS, BUNGALOW, BUNGALOWS, CENTRE, COMMUNITY_CENTRE, CORNER, CORNER_SHOPS, COUNCIL_SOLIDS, PLOTS, SEMI, SEMIS, lotRing, type Bungalow, type Finish, type Lot, type Semi } from './council';
 
 type Pt = [number, number];
@@ -43,7 +44,6 @@ const RIB = toon('#a8a39b');
 const BIN = toon('#2f4a3a');
 const BIN_LID = toon('#26392e');
 const SHOPGLASS = neon('#ffe7b8', 0.22, 1.2);
-const PLY = toon('#a3804f');
 const LAWN = toon(COVER.garden);
 const HEDGE = toon(PLANT.hedge);
 const PATH = toon(STONE.paving);
@@ -674,7 +674,7 @@ const SIGNS = (() => {
   });
   return siteMat('corner-signs', lit(new THREE.MeshBasicMaterial({ map: tex, toneMapped: true }), 0.95, 1.15));
 })();
-function drawCornerShops(b: Batch) {
+function drawCornerShops(b: Batch, low: boolean) {
   CORNER_SHOPS.forEach((s, i) => {
     const M = frameOf(s, s.w);
     const add = (g: THREE.BufferGeometry, m: THREE.Material) => b.add(g.applyMatrix4(M), m);
@@ -697,8 +697,9 @@ function drawCornerShops(b: Batch) {
   const add = (g: THREE.BufferGeometry, m: THREE.Material) => b.add(g.applyMatrix4(M), m);
   add(box(c.w, CENTRE.eaves + (c.base - c.low) + 0.1, CENTRE.depth, 0, (CENTRE.eaves - (c.base - c.low) - 0.1) / 2, -CENTRE.depth / 2), FINISH.brick);
   add(box(c.w + 0.3, 0.25, CENTRE.depth + 0.3, 0, CENTRE.eaves + 0.1, -CENTRE.depth / 2), FINISH.render);
-  // (boarded: its windows and doors under plywood)
-  add(merge([...[-4.5, -2.5, 2.5, 4.5].map((x) => win(x, 0.9, 2.2, 1.4)), win(0, 0.04, 2.0, 2.2)]), PLY);
+  // Open again (docs/centre-plan.md, centredress3d.ts): glazed and lit where the plywood was, its sign, canopy and lamp,
+  // the forecourt, rack, bench, planters and board, the mural and the bins
+  drawCentreDress(b, low);
 }
 
 /* ---------- The allotments ---------- */
@@ -737,6 +738,8 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     addSolids(ALLOTMENT_SOLIDS);
     // (the allotments' do-up: its bays, trough, board and butts, and its people: allotdress3d.ts)
     registerAllotDress(low);
+    // (the community centre's do-up: its rack, bench, planters and bins, and its people: centredress3d.ts)
+    registerCentreDress(low);
     // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
     addSolids(plotSolids());
     // (the semis' front boundaries, their gates open: docs/semis-plan.md Phase 2)
@@ -767,9 +770,9 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     });
   }
   if (CORNER_SHOPS.length || COMMUNITY_CENTRE)
-    site('village corner shops', rectOf([...CORNER_SHOPS.flatMap((s) => lotRing(s, 1, CORNER.depth)), ...SHOP_PATHS.flatMap((f) => f.path), ...(COMMUNITY_CENTRE ? lotRing(COMMUNITY_CENTRE, 1, CENTRE.depth) : [])], 2), (into) => {
+    site('village corner shops', rectOf([...CORNER_SHOPS.flatMap((s) => lotRing(s, 1, CORNER.depth)), ...SHOP_PATHS.flatMap((f) => f.path), ...(COMMUNITY_CENTRE ? lotRing(COMMUNITY_CENTRE, CENTRE.front, CENTRE.depth + CENTRE.rear) : [])], 2), (into) => {
       const b = new Batch();
-      drawCornerShops(b);
+      drawCornerShops(b, low);
       b.build(into, level);
       // (a shop off the road: its apron and the path to it, on the land)
       const g = new Batch();

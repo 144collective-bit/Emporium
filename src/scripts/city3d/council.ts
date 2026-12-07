@@ -8,7 +8,7 @@
  * - **The bungalows** on the land round Degen's compound towards the fields: detached, low hipped roofs, a garage,
  *   a lawn, a caravan on a drive here and there (never in the compound's plot).
  * - **The allotments** on the brook's north bank west of the village: plots in rows, sheds, a path, a fence and gate.
- * - **Corner shops** at a few junctions; **the derelict community centre** on a corner of the council estate.
+ * - **Corner shops** at a few junctions; **the community centre** on a corner of the council estate (boarded once, open again: docs/centre-plan.md).
  *
  * Laid like the terraces (southterraces.ts), along each block's kerb runs, a lot at a time where it fits: in its
  * block (every point of its edges), off the footpaths, clear of the High Road's buildings, the terraces' plots,
@@ -281,7 +281,7 @@ function layBungalows(taken: Pt[][]): Lot[] {
 /* ---------- All of it laid, in turn (worked out when the site is built: baked.ts) ---------- */
 
 /**
- * The corner shops (a shop on a corner: the first lots that fit, apart), the derelict community centre (the first plot
+ * The corner shops (a shop on a corner: the first lots that fit, apart), the community centre (the first plot
  * on the council land that fits), the semis on the council land, the bungalows round the compound: each laid where
  * the ones before it left room
  */
