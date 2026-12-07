@@ -29,3 +29,14 @@ Typecheck, lint, the tests in both worlds, the build and its budget (both chunks
 the village looked at by day and night, desktop and phone, to see nothing has changed (`docs/blend-shots/`
 `village-split-before/`, `village-split-after/`). Bring `docs/guide/performance.md`, `docs/guide/endswood.md` and
 `docs/guide/tests.md` up to date, then open a PR for the owner to merge.
+
+## Done (2026-12-07)
+
+Both phases built in one go. The estate is the district `council` (`council3d.ts`'s `register()`, on `COUNCIL_LAND`
+and 4 m round, as The Trenches' is, a garden's or a lot's reach going a little past the land); `village3d.ts` no
+longer imports it, and the village's land still takes in the estate's, so the two load together. The build: the
+village's chunk 57.7 to 33.7 KB gz, the estate's 21.0, the boot unchanged (749.3 of 775), the biggest lazy chunk still
+the south's (59.0). `tests/councilsites.test.ts` holds the estate's sites on its land, each building, none of them the
+village's, and nothing the village draws with importing the estate's. Typecheck, lint and the tests in both worlds
+pass; the shots before and after (`docs/blend-shots/village-split-before/`, `village-split-after/`) show the same
+village.
