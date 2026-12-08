@@ -52,3 +52,12 @@ where they are, the ways through them stay open.
 Typecheck, lint, the tests in both worlds, the build and its budget, the smoke run, and the alleys looked at by day
 and night, desktop and phone (`docs/blend-shots/backalleys-before/`, `backalleys-after/`). Bring
 `docs/guide/endswood.md` and `docs/guide/tests.md` up to date, then open a PR for the owner to merge.
+
+## Done (2026-12-08)
+
+All three phases built (`alleydress.ts`, `alley3d.ts`, `tests/alleydress.test.ts`). Beyond the plan: the grass
+left shut in where alleys meet (a wedge or a sliver between two strips and a yard) is paved too (`PATCHES`, about
+36), and each back street carries one channel, drawn by one of its two rows, joined across the rows' steps. The
+checks passed: typecheck, lint, the tests in both worlds, the build and its budget, the smoke run (`wake`, `home`,
+`foot`). The shots are `docs/blend-shots/backalleys-before/` and `backalleys-after/`. The phone tier keeps its
+existing trims.
