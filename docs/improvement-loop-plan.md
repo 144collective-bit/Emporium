@@ -1171,3 +1171,12 @@ session.)
   `docks-highway` on both tiers. Left for the second half: the olive triangle under the monorail west of the Trenches'
   riverside park. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775),
   smoke (on foot, metro, car) pass.
+- 2026-12-08, owner's session: Exits 7a2a, the new interchanges the city's own (#411). `PLAN` is `exitsPlan(cityPlan())`:
+  the city's routes, net and ground take the new ramps and frontage roads; the switch, `?exits=old`, exitsroutes.ts,
+  exitsbake.ts and the separate routes file gone; the snapshot rewritten for the ramps' streets and Westlake's block
+  only. With the owner's (a) on the overlaps: the Sunridge and west billboards, trees, the airport's airside land,
+  the east hills, Westlake's big block (`RAMP_STEP`), Bottom Street's row (`BY_RAMP`, its car parks kept 3 deep by
+  grit.ts `carPark()`) and row W nudged just clear, each shot before and after (eight spots). With the owner's (a)
+  on the metro: its pillars by `PLAN_BEFORE_EXITS` until 7a3 (three spans of 23 to 24 if stood by the new plan).
+  Typecheck, lint, `npm test` and `test:wide` 2994 of 2994, build, bake, budget, full smoke (all four interchanges
+  driven) pass. Next 7a2b, the old ramps' code and data removed.
