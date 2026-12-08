@@ -581,3 +581,18 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **Back alleys keep off the pavement** (`southterraces.ts` `ALLEYS`): an alley is kept only where it's inside its
   block's sidewalk too (it was read as a slab dropped on the pavement at tight corners); about three houses in four
   have one now.
+- **The back alleys done up** (the owner's ask, 2026-12-08, `docs/backalleys-plan.md`): the data `alleydress.ts`
+  (DOM-free, drawing-only, tested in `tests/alleydress.test.ts`, seeded by each house's id): `STRIPS` (each house's
+  alley strip and the way `out` across it), `JOINS` (a bend's gap between neighbours' strips filled), `FILLS` (where two
+  rows back onto each other: the house `across`, the ground between `paved` where there's any, once a pair),
+  `PATCHES` (the grass left shut in by alleys and yards where alleys meet at an angle or rows splay apart, paved: found
+  on an `ALLEY.cell` grid outward from the alleys' edges, none reaching a pavement, none over `ALLEY.patchMost` by much),
+  `CHANNELS` (down each strip's middle, or a back street's, drawn by one of its two rows: `drawsBack()`; carried on to
+  the next house's where they don't meet, where it stays on the alley), `DRAINS`, `WEEDS`, `ALLEY_DRESS` (each house's `binsOut` and `cat`), `BINS_OUT`, `CATS`,
+  `LINES_ACROSS` (wall to wall over a back street, `ALLEY.lineH` up, the hems over `ALLEY.hem`), `ALLEY_LAMPS` (on a
+  wall's end, the head out over the alley, lit at night), `ALLEY_BOLLARDS` (at each open end), `onAlley()`,
+  `ALLEY_SOLIDS` (the bins out and the bollards, joined by village3d.ts `register()`). Drawn by `alley3d.ts`
+  `drawAlley()` from village3d.ts `drawGround()`, each house's piece in its own site: the setts (`STONE.setts`), joins,
+  back streets, patches and channel everywhere; the lamps and bollards everywhere; the weeds, drains, bins out, cats and
+  washing near only, not on phones. A house with its bins out has none in its yard; the yards' gates are painted to
+  match each house's front door (gardenkit3d.ts `sideGate()` takes a paint).

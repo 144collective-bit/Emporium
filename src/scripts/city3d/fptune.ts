@@ -2,12 +2,12 @@
  * The first-person tuning panel (?fp in the address: docs/fp-arms-plan.md, the owner's call, 2026-12: "a tuning page
  * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`), the view's step (fpfeel.ts
  * `STEP_FEEL`) the moments (fpfeel.ts `MOMENTS`: jumps, landings, stopping, the sprint), the gun's hands
- * (`GUN_FEEL`), standing still (`IDLE`: the breath, the glance at his hands) and the neck (`NECK`: the head turning
+ * (`GUN_FEEL`) and how it's carried (`GUN_CARRY`: the low ready, the sprint, relaxed, at a wall), standing still (`IDLE`: the breath, the glance at his hands) and the neck (`NECK`: the head turning
  * before the body, the arms with the chest) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
  * send back so they can be made the city's own; Reset puts them back. Nothing is kept: a reload starts from the
  * city's numbers. Its own chunk, loaded only with ?fp; never in the boot.
  */
-import { GUN_FEEL, IDLE, MOMENTS, NECK, STEP_FEEL, SWING } from './fpfeel';
+import { GUN_CARRY, GUN_FEEL, IDLE, MOMENTS, NECK, STEP_FEEL, SWING } from './fpfeel';
 
 type Obj = Record<string, number | number[]>;
 /** A slider: its label (1-3 words), the numbers it moves, which (`i`, of a list), and its range */
@@ -105,6 +105,23 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     ],
   },
   {
+    name: 'Carry',
+    rows: [
+      idle('Jog tip', GUN_CARRY.jog, 'pitch', -0.8, 0),
+      idle('Jog low', GUN_CARRY.jog, 'y', -0.08, 0),
+      idle('Sprint tip', GUN_CARRY.sprint, 'pitch', -1.2, 0),
+      idle('Sprint across', GUN_CARRY.sprint, 'yaw', 0, 1.4),
+      idle('Sprint low', GUN_CARRY.sprint, 'y', -0.15, 0),
+      idle('Sprint roll', GUN_CARRY.sprint, 'roll', -0.8, 0),
+      idle('Relax after', GUN_CARRY.idle, 'after', 1, 12),
+      idle('Relax tip', GUN_CARRY.idle, 'pitch', -0.5, 0),
+      idle('Wall reach', GUN_CARRY.wall, 'reach', 0.5, 1),
+      idle('Wall lift', GUN_CARRY.wall, 'pitch', 0, 1.2),
+      idle('Back up', GUN_CARRY as unknown as object, 'up', 2, 30),
+      idle('Down again', GUN_CARRY as unknown as object, 'down', 1, 12),
+    ],
+  },
+  {
     name: 'Idle',
     rows: [
       idle('Breath time', IDLE.breath, 'period', 2, 8),
@@ -173,6 +190,7 @@ export function createFpTune(root: HTMLElement) {
   const startGun = clone(GUN_FEEL) as unknown as Obj;
   const startIdle = clone(IDLE);
   const startNeck = clone(NECK) as unknown as Obj;
+  const startCarry = clone(GUN_CARRY);
   const el = document.createElement('section');
   el.className = 'mk fp-tune';
   el.setAttribute('role', 'dialog');
@@ -211,6 +229,8 @@ export function createFpTune(root: HTMLElement) {
     restore(IDLE.breath as unknown as Obj, startIdle.breath as unknown as Obj);
     restore(IDLE.glance as unknown as Obj, startIdle.glance as unknown as Obj);
     restore(NECK as unknown as Obj, startNeck);
+    for (const k of ['jog', 'sprint', 'idle', 'wall'] as const) restore(GUN_CARRY[k] as unknown as Obj, startCarry[k] as unknown as Obj);
+    restore(GUN_CARRY as unknown as Obj, { up: startCarry.up, down: startCarry.down, hold: startCarry.hold });
     rows.forEach((r, i) => {
       el.querySelector<HTMLInputElement>(`[data-fpt="${i}"]`)!.value = String(get(r));
       show(i);
@@ -218,7 +238,7 @@ export function createFpTune(root: HTMLElement) {
   });
   const copyBtn = el.querySelector<HTMLButtonElement>('[data-fpt-copy]')!;
   copyBtn.addEventListener('click', () => {
-    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS, GUN_FEEL, IDLE, NECK }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
+    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS, GUN_FEEL, GUN_CARRY, IDLE, NECK }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
     const out = el.querySelector<HTMLTextAreaElement>('[data-fpt-out]')!;
     const said = () => {
       copyBtn.textContent = 'Copied';

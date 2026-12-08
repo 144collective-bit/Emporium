@@ -256,3 +256,36 @@ arms were held 17 cm further off and lifted over the buttons.
   recorded frames on a desktop and a phone upright (jogging, sprinting,
   looking down, a jump).
 
+
+## After the plan: the gun carried (2026-12-08)
+
+The owner's picks (2026-12-08) for the gun in first person: a low ready
+when moving, relaxed when idle, pulling back at walls. Not leaning into
+turns, and no smaller gun on a phone. Before this, running only tipped the
+gun a little (a sprint turned it a third of the way across) and it stood
+at the hip, on aim, whatever he did.
+
+- **Low ready** (fpfeel.ts `GUN_CARRY.jog`): jogging, the muzzle tips down
+  and the gun sits a little lower and closer. Walking, a share of it.
+- **Sprinting** (`GUN_CARRY.sprint`): carried across his chest, the muzzle
+  down and to the left, mostly below the view.
+- **Back up at once:** aiming, reloading or a shot brings it straight back
+  to the hip or the sight (`up`, fast), and it stays up a moment after the
+  last shot (`hold`) before easing low again (`down`, slow). The shooting
+  rules don't change: the bullets go where they always did.
+- **Relaxed when idle** (`GUN_CARRY.idle`): standing still and quiet for a
+  few seconds (`after`), the gun lowers a little, tips and breathes deeper.
+  Any move, look, aim or shot brings it straight back.
+- **At a wall** (`GUN_CARRY.wall`): walk.ts measures the room straight
+  ahead of his eyes (`cameraRoom()`, level, out to a metre) and hands it
+  to the view (`ViewState.wall`); inside `reach` the muzzle lifts and the
+  gun pulls in towards him, the closer the more, eased so it doesn't snap.
+  Aiming or shooting at a wall puts it back on the sight.
+- The rules are fpfeel.ts's (`carryStep()`, `carryPose()`), the drawing
+  viewmodel.ts's. `?fp` has a Carry group for its numbers.
+- **Checked:** `tests/fpfeel.test.ts` (the low ready and the sprint's
+  carry, straight up on aim, a shot (held a moment) and a reload; relaxed
+  after a few seconds, back on a look, a move, aim or a shot; the wall's
+  lift and pull-in, back on the sight aiming or shooting; smooth at 30, 60 and 144 frames a second), recorded
+  frames on a desktop and a phone upright (standing, relaxed, jogging,
+  sprinting, aiming and firing on the run, walking into a wall).

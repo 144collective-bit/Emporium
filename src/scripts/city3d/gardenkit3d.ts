@@ -107,9 +107,9 @@ export function pillar(b: Batch, p: Pt, h: number, low: boolean) {
   b.detail(() => post(b, p, 0.36, GROUND + h, GROUND + h + 0.06, COPING));
 }
 
-/** A timber side gate from a to c (a house's corner to its side fence), `h` tall; near, its frame's brace */
-export function sideGate(b: Batch, a: Pt, c: Pt, h: number, low: boolean) {
-  along(b, a, c, 0.05, GROUND + 0.05, GROUND + h, GATE);
+/** A timber side gate from a to c (a house's corner to its side fence), `h` tall, in its timber or a `paint`; near, its frame's brace */
+export function sideGate(b: Batch, a: Pt, c: Pt, h: number, low: boolean, paint: THREE.Material = GATE) {
+  along(b, a, c, 0.05, GROUND + 0.05, GROUND + h, paint);
   if (low) return;
   b.detail(() => {
     // (its ledges and brace on the garden side read as a gate, not a panel: two rails and a diagonal, just proud)

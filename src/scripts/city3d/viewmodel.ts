@@ -6,7 +6,9 @@
  * sights, or the scope, which then hands over to a full-screen scope view).
  *
  * It moves like it has weight: it lags behind the mouse (sway), bobs with
- * each step, tips down to sprint, kicks back on every shot, drops away when
+ * each step, comes down to the low ready moving and across his chest
+ * sprinting, relaxes standing still, lifts at a wall (fpfeel.ts `GUN_CARRY`,
+ * straight back up to aim or fire), kicks back on every shot, drops away when
  * holstered, and the left hand swaps the magazine on a reload. Its bob keeps
  * time with his real footsteps, and it rides the moments on foot as the empty
  * hands do, smaller, calmed down the sight (docs/fp-arms-plan.md Phase 3:
@@ -25,7 +27,7 @@ import type { WeaponId } from './combat-sim';
 import { PLAYER, type Outfit } from './character';
 import { bakedHand } from './body';
 import { gloveColour, shadeRGB } from './wardrobe';
-import { GUN_FEEL, MOMENTS, type MomentsOut } from './fpfeel';
+import { GUN_FEEL, MOMENTS, carryPose, carryStep, newCarry, type MomentsOut } from './fpfeel';
 
 const K = 8;
 /** The gun and hands are drawn a little smaller than life, so they don't swamp the screen */
@@ -204,6 +206,8 @@ export interface ViewState {
    * right; it takes over the step cycle above), a footfall this frame (`step`) and the moments; null till it's made
    */
   feel?: { phase: number; step: number; moments?: MomentsOut } | null;
+  /** Metres to the wall straight ahead of the eye, level (walk.ts; none: nothing near) */
+  wall?: number;
 }
 
 export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: WeaponId = 'rifle') {
@@ -280,6 +284,10 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
   let flashT = 0;
   let idle = 0;
   let glowing = false;
+  /** How he carries it when he isn't using it (fpfeel.ts GUN_CARRY), a shot this frame, and its offsets */
+  const carry = newCarry();
+  let shot = false;
+  const carried = [0, 0, 0, 0, 0, 0, 1];
   const lastDir = new THREE.Vector3();
   const dirNow = new THREE.Vector3();
   let haveDir = false;
@@ -332,6 +340,7 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       kickZ += 0.028 * power;
       kickX += 0.055 * power;
       kickRoll += (Math.random() - 0.5) * 0.05;
+      shot = true;
       flashT = 0.045;
       flash.rotation.z = Math.random() * Math.PI;
       flash.scale.setScalar(0.8 + Math.random() * 0.5);
@@ -356,6 +365,8 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       if (!root.visible) {
         haveDir = false;
         flash.visible = false;
+        Object.assign(carry, newCarry());
+        shot = false;
         return;
       }
       root.position.copy(camera.position);
@@ -365,6 +376,7 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
 
       // Sway: lag behind the look direction, then settle
       camera.getWorldDirection(dirNow);
+      let looking = false;
       if (haveDir) {
         const dyaw = Math.atan2(dirNow.x, dirNow.z) - Math.atan2(lastDir.x, lastDir.z);
         const yawStep = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
@@ -372,6 +384,7 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
         // Positive swayX: the gun trails to the left (you turned right); positive swayY: it trails low
         swayX = THREE.MathUtils.clamp(swayX - yawStep * 0.9, -0.12, 0.12);
         swayY = THREE.MathUtils.clamp(swayY - pitchStep * 0.9, -0.1, 0.1);
+        looking = Math.hypot(yawStep, pitchStep) > 0.3 * Math.max(dt, 1 / 240);
       }
       lastDir.copy(dirNow);
       haveDir = true;
@@ -406,8 +419,13 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       const gz = -G.ahead * ahead * calm;
       const gTip = mo ? (G.tip * mo.air - G.stumbleTip * mo.stumble - G.stopTip * ahead - G.sprintTip * mo.boost) * calm : 0;
       const gRoll = mo ? G.roll * mo.stumble * mo.side * calm : 0;
+      // Carried when he isn't using it: the low ready moving, across his chest sprinting, relaxed standing, up at a
+      // wall; straight back up to aim, reload or fire (the shots are the rules', not this)
+      carryStep(carry, dt, { move: s.move, sprint: s.run, air: s.air, aim: s.aim, reload: s.reload > 0, shot, looking, wall: s.wall ?? Infinity });
+      shot = false;
+      const [cx, cy, cz, cPitch, cYaw, cRoll, cBreath] = carryPose(carry, carried);
       idle += dt;
-      const breathe = Math.sin(idle * 1.5) * 0.0025 * (1 - ads * 0.7);
+      const breathe = Math.sin(idle * 1.5) * 0.0025 * (1 - ads * 0.7) * cBreath;
 
       // Narrow (portrait) screens see less to the side: tuck the gun in and hold it further off
       const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
@@ -422,17 +440,17 @@ export function createViewmodel(scene: THREE.Scene, skin: SkinId, weapon: Weapon
       const bolt = rf.bolt;
       const down = 1 - draw;
       holder.position.set(
-        P.x + bx - swayX * 0.05 * swayK - sprint * 0.03 + tilt * 0.02,
-        P.y + by + gy + breathe - swayY * 0.04 * swayK - down * 0.22 - sprint * 0.035 - s.air * 0.015 + tilt * 0.04 - rf.pull * 0.3,
-        P.z + gz + kickZ * (1 - ads * 0.4) + sprint * 0.02 + bolt * 0.012
+        P.x + bx - swayX * 0.05 * swayK + cx + tilt * 0.02,
+        P.y + by + gy + breathe - swayY * 0.04 * swayK - down * 0.22 + cy - s.air * 0.015 + tilt * 0.04 - rf.pull * 0.3,
+        P.z + gz + kickZ * (1 - ads * 0.4) + cz + bolt * 0.012
       );
       // Scaling the whole gun about the eye keeps the sight on the line of sight
       holder.position.multiplyScalar(m);
       holder.scale.setScalar(m);
       holder.rotation.set(
-        kickX * (1 - ads * 0.5) - down * 0.7 - sprint * 0.32 - swayY * 0.6 * swayK + rf.pitch + bolt * 0.05 + gTip,
-        P.ry + swayX * 0.6 * swayK + sprint * 0.55 + tilt * 0.2,
-        P.rz + kickRoll + swayX * 0.3 * swayK + tilt - sprint * 0.12 + gRoll,
+        kickX * (1 - ads * 0.5) - down * 0.7 + cPitch - swayY * 0.6 * swayK + rf.pitch + bolt * 0.05 + gTip,
+        P.ry + swayX * 0.6 * swayK + cYaw + tilt * 0.2,
+        P.rz + kickRoll + swayX * 0.3 * swayK + tilt + cRoll + gRoll,
         'YXZ'
       );
 
