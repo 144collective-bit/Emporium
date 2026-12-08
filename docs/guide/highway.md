@@ -39,12 +39,13 @@ keep it up to date when what it describes changes.
   (`OUTER_SLIPS` went; `RING_MEETS` in streetplan.ts, where each arterial
   passes under), its traffic on the deck (routes.ts `RING_ROUTES`, six since
   docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`; the new
-  interchanges drawn since Phase 4 (all four), on for everyone since 7a1 (`?exits=old` the old ramps to compare until
-  7a2; with them on the old ramps, 6A's slips, their gantries, signs, piers' solids and lamps are left out, and what's
-  drawn at grade follows `EXITS_NEW.plan`): exitswitch.ts `EXITS_NEW`, exits3d.ts
+  interchanges drawn since Phase 4 (all four), on for everyone since 7a1, and the city's own street plan, routes and
+  ground since 7a2 (the switch and `?exits=old` gone; the old ramps, 6A's slips, their gantries, signs, piers' solids
+  and lamps neither drawn nor solid, their code left until 7a2b): exitswitch.ts now only `EXITS_NEW.bank` (banking.ts,
+  loaded at boot) and `EXIT_LANDS`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
-  the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
-  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked into a file of their own, exitsbake.ts, and driven behind the switch, exitsroutes.ts: 6a2; their lights and ramp meters, 6a3; their ramps the ground and walls up there in place of the old ones, viaground.ts `useGround()`, `deckOpen()`: 6c1; the ring's corners banked 6% and the ramps' bends 4%, banking.ts `bankAt()` on `EXITS_NEW.bank`, drive-sim.ts `bankRoll()`, `BANK_HOLD`: 6c2; driven by the smoke run at each, `exits-<side>`: 6c3; taxis on the new plan and the crowd off the frontage roads' junctions, tests/exits6b.test.ts: 6b);
+  the street plan with them in it, exitsplan.ts `exitsPlan()`, the city's `PLAN` since 7a2 (docs/exits-plan.md
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked with the city's since 7a2, exitsbake.ts and exitsroutes.ts gone: 6a2; their lights and ramp meters, 6a3; their ramps the ground and walls up there in place of the old ones, viaground.ts `useGround()`, `deckOpen()`: 6c1; the ring's corners banked 6% and the ramps' bends 4%, banking.ts `bankAt()` on `EXITS_NEW.bank`, drive-sim.ts `bankRoll()`, `BANK_HOLD`: 6c2; driven by the smoke run at each, `exits-<side>`: 6c3; taxis on the new plan and the crowd off the frontage roads' junctions, tests/exits6b.test.ts: 6b);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
