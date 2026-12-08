@@ -612,6 +612,8 @@ session.)
   or frontage roads instead, keeping everything that exists exactly where it is (harder: the ramps are tied to the
   deck's third lane and the standard); (c) a full clearance survey first (a Phase 5b) listing every overlap with
   its size and a shot, each decided before any fix. Until then the exits wait at 7a2; the live site has 7a1.
+  **Owner's answer (2026-12-08): (a).** Each existing thing nudged just clear of the new streets, with before and
+  after shots of each, before 7a2 merges.
 
 ## The log
 
