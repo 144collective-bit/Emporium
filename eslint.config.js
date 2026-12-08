@@ -118,6 +118,7 @@ const DOM_FREE = [
   'src/scripts/city3d/southgardens.ts',
   'src/scripts/city3d/villageplots.ts',
   'src/scripts/city3d/terracedress.ts',
+  'src/scripts/city3d/alleydress.ts',
   'src/scripts/city3d/semidress.ts',
   'src/scripts/city3d/highroaddress.ts',
   'src/scripts/city3d/pubdress.ts',
