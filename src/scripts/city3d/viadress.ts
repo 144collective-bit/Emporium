@@ -14,7 +14,6 @@
 import type { CarId } from './carspec';
 import { CAR_SCALE } from './carspec';
 import type { Box } from './solids';
-import { fromHighway } from './highway';
 import { PLAN, RING_MEETS, distToStreet, raised } from './streetplan';
 import { TRACKS } from './metro';
 import { inChannel } from './river';
@@ -27,7 +26,7 @@ import { TRENCH_RECT } from './trenches';
 import { YARDS_RECT } from './southfield';
 import { DOCKS_RECT } from './docks';
 import { onHills } from './terrain';
-import { DECK_HALF, DECK_Y, GIRDER, RAMPS, RING_LEN, exitS, ringAt, ringPoint, ringS, sGap, type Exit, type Pt } from './viaduct';
+import { DECK_HALF, DECK_Y, GIRDER, RING_LEN, ringAt, ringPoint, ringS, sGap, type Pt } from './viaduct';
 import { PIERS } from './viapiers';
 import { ROAD } from './palette';
 import { BUILT, baked } from './baked';

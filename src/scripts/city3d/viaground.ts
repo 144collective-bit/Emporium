@@ -15,8 +15,8 @@ import { BESIDE_O, EX2 } from './exits2';
 import { BoxGrid } from './boxgrid';
 import type { Box } from './solids';
 import { HIGHWAY_HALF, fromHighway } from './highway';
-import { PLAN, distToStreet, type StreetPlan } from './streetplan';
-import { BESIDE, DECK_HALF, DECK_Y, EXITS, PARAPET, RAMPS, RAMP_HALF, RING_LEN, ringPoint, ringS, type Pt, type Ramp } from './viaduct';
+import { PLAN, type StreetPlan } from './streetplan';
+import { DECK_Y, PARAPET, RING_LEN, ringPoint, ringS, type Pt } from './viaduct';
 
 /** How far under a surface you can be and still drive up onto it (a kerb's worth, and the step of a climb) */
 export const VIA_STEP = 0.6;
