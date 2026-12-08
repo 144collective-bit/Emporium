@@ -19,8 +19,8 @@ import { SUNRIDGE_RECT } from './sunridge';
 import { TRENCH_RECT } from './trenches';
 import { NORTH_RECT } from './uptownnorth';
 
-import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RAMPS, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
-import { DECK_LAMPS, PIERS } from './viapiers';
+import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
+import { PIERS } from './viapiers';
 import { deckOpen, viaductSurface } from './viaground';
 
 import { besideIn } from './viadress';

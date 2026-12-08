@@ -1186,3 +1186,8 @@ session.)
   `rampSegs()`; viadress.ts `RAMP_LAMPS`, `exitBadge()`; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; their tests retired.
   Nothing drawn or solid changes. Typecheck, lint, `npm test` and `test:wide` 2993 of 2993, build, bake, budget
   (bootJs 751.4 of 775) pass. Next 7a2b2: the deck's piers and the fringes off the new ramps, shot before and after.
+- 2026-12-08, night 17 pass 2 (23:07): main's "Build site" failed at typecheck after #432 (Exits 7a2b1): the imports
+  the removed code had used were left behind (viadress.ts, viaground.ts, viasigns.ts; `noUnusedLocals`). Fixed by
+  dropping them (#433). **Correction (pass 1):** its "typecheck" was a bare `tsc --noEmit`, which doesn't report unused
+  locals; `npm run typecheck` does. Use the script, never a bare `tsc`. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget pass.
