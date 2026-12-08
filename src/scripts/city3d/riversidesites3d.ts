@@ -8,6 +8,7 @@
 import type * as THREE from 'three';
 import { buildRiverside } from './riverside3d';
 import { buildWaterfront } from './boardwalk3d';
+import { registerFringes } from './fringes3d';
 import type { Tick } from './world';
 
 export const SELF = import.meta.url;
@@ -16,4 +17,6 @@ export const SELF = import.meta.url;
 export function register({ low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   buildRiverside(low);
   buildWaterfront(low);
+  // (the open triangle under the monorail west of the riverside park, scrub over it: fringes3d.ts, the loop's hunt H10)
+  registerFringes(['trenches'], low);
 }

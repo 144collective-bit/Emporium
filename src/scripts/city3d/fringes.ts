@@ -28,9 +28,10 @@ type Box = [number, number, number, number, number];
 
 /**
  * Which sliver: the south band and east of Kiln Lane, Sunridge's fringe, Westlake's west verge, the north verge; and
- * outside the ring, the strip between the Docks and the highway (the loop's hunt H10: a broad flat green)
+ * outside the ring, the strip between the Docks and the highway; and the triangle under the monorail west of the
+ * Trenches' riverside park (the loop's hunt H10: each a broad flat green)
  */
-export type FringeId = 'south' | 'sunridge' | 'west' | 'north' | 'docks';
+export type FringeId = 'south' | 'sunridge' | 'west' | 'north' | 'docks' | 'trenches';
 /** The land each one's scrub is scattered over (the clearing rule and the highway decide where, inside it) */
 export const REGIONS: Record<FringeId, Rect> = {
   south: [69, 141, 273, 318],
@@ -40,6 +41,8 @@ export const REGIONS: Record<FringeId, Rect> = {
   // (from the Docks' east edge to the highway, its quay's end to before the highway bends away: off the west
   // interchange's land, `OUTSIDE`)
   docks: [DOCKS_RECT[2], 133, -213, 270],
+  // (the clearing rule keeps it off the streets round it, the blocks and the monorail's line)
+  trenches: [-54, 160, -10, 178],
 };
 /** The slivers outside the ring highway (the rest are inside it), and the land each keeps clear of besides */
 export const OUTSIDE: Partial<Record<FringeId, Rect[]>> = { docks: [DOCKS_RECT, EXIT_LANDS.west] };
