@@ -275,22 +275,8 @@ test('up on the deck a car drives on it, under it it stays on the ground; the pa
 });
 
 // Phase 4 (viadress.ts): the signs, the sound walls, what's under the deck and its lights
-import { RAMP_LAMPS, UNDER, UNDER_CARS, UNDER_LIGHTS, UNDER_SOLIDS, exitBadge } from '../src/scripts/city3d/viadress';
-import { GANTRIES, GANTRY, METRO_S, MURALS, RAMP_SIGNS, SOUND_WALLS, gantryPanel } from '../src/scripts/city3d/viasigns';
-
-test('two gantries before every off-ramp, over its own carriageway, clear of the metro overhead and the deck lamps', () => {
-  const offs = RAMPS.filter((r) => r.kind === 'off');
-  for (const r of offs) assert.equal(GANTRIES.filter((g) => g.id.startsWith(r.id + '-')).length, 2, r.id);
-  for (const g of GANTRIES) {
-    const p = gantryPanel(g);
-    // (over its lanes, under the metro wherever it's near)
-    assert.ok(Math.abs(fromHighway(p.x, p.z) - (OUTER_LANE - 0.8)) < 0.3 && p.y - 0.6 > DECK_Y + 2.9);
-    for (const m of METRO_S) assert.ok(Math.abs(sGap(m, g.s)) >= GANTRY.metro - 1e-6, `${g.id} under the metro`);
-    for (const t of Object.values(TRACKS)) for (const q of t.pts) assert.ok(Math.hypot(q[0] - p.x, q[1] - p.z) > 6, `${g.id} under the el`);
-    for (const [x, z] of DECK_LAMPS) assert.ok(Math.abs(sGap(ringS(x, z).s, g.s)) >= GANTRY.lamp - 1e-6, `${g.id} on a lamp`);
-  }
-  assert.equal(RAMP_SIGNS.length, RAMPS.filter((r) => r.kind === 'on').length);
-});
+import { UNDER, UNDER_CARS, UNDER_LIGHTS, UNDER_SOLIDS } from '../src/scripts/city3d/viadress';
+import { MURALS, SOUND_WALLS } from '../src/scripts/city3d/viasigns';
 
 test('sound walls only where homes are beside the deck, on their side, never where a ramp joins', async () => {
   const { SUNRIDGE_RECT } = await import('../src/scripts/city3d/sunridge');
@@ -327,16 +313,7 @@ test("what's under the deck stays clear of the streets under it, the water and t
   }
 });
 
-test('lights under the deck over every street passing under, lamps up the ramps at their height, a badge by each exit', () => {
+test('lights under the deck over every street passing under', () => {
   assert.equal(UNDER_LIGHTS.length, RING_MEETS.length * 2);
   for (const [x, z] of UNDER_LIGHTS) assert.ok(fromHighway(x, z) < DECK_HALF - 2);
-  assert.ok(RAMP_LAMPS.length > RAMPS.length);
-  for (const [x, z, , y] of RAMP_LAMPS) {
-    assert.ok(fromHighway(x, z) > DECK_HALF);
-    assert.ok(y > 0 && y <= DECK_Y + 0.05);
-  }
-  for (const e of EXITS) {
-    const [x, z] = exitBadge(e);
-    assert.ok(fromHighway(x, z) > DECK_HALF + 5);
-  }
 });

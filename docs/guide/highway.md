@@ -70,17 +70,18 @@ keep it up to date when what it describes changes.
   `viaground.ts` (DOM-free): the deck and ramps as ground by height
   (`viaductY()` in walk.ts's `groundAt()`), their walls (`viaWallsNear()`:
   the ramps' sides always, the parapets only for a car up there, open at each
-  ramp's taper, `deckGap()`), walking stopped at a ramp's foot (`walkOff()`),
-  the ramps' piers (`RAMP_PIER_SOLIDS`); drive-sim.ts's `up` skips the
-  river's walls under the deck; no getting out up there; viaduct3d.ts draws
-  the ramps (`rampSegs()`: asphalt, edge lines, parapets, on piers where high,
-  a filled bank where low). Phase 4 (signs and the look) is built:
+  ramp's taper, `deckOpen()`), walking stopped at a ramp's foot (`walkOff()`);
+  since docs/exits-plan.md 7a2 all of it the new interchanges' ramps
+  (`useGround()`), the old ramps' `rampAt()`, gaps, walls, piers and `rampSegs()`
+  removed in 7a2b1; drive-sim.ts's `up` skips the
+  river's walls under the deck; no getting out up there; exits3d.ts draws
+  the ramps. Phase 4 (signs and the look) is built:
   `viadress.ts` and `viasigns.ts` (DOM-free; the signs' file the chunk's
-  only): green gantries before every off-ramp
-  (`GANTRIES`: an advance one and one where it leaves, kept off the metro
-  overhead, `METRO_S`, and the deck's lamps; one sign atlas
-  `viaduct-signs`, the exits' own made-up names, `EXIT_SIGNS`), a sign by
-  every on-ramp's foot (`RAMP_SIGNS`), sound walls on the parapet past homes
+  only): the old ramps' green gantries and on-ramp signs retired with them
+  (7a1 hid them, 7a2b1 removed their data; the new interchanges' come with
+  7b1, which keeps the kit: `GANTRY`, `gantryPanel()`, kept off the metro
+  overhead, `METRO_S`; one sign atlas `viaduct-signs`, the exits' own made-up
+  names, `EXIT_SIGNS`), sound walls on the parapet past homes
   (`SOUND_WALLS`, `soundWall()`), under the deck between its piers
   (`UNDER`: car parks in town with their cars, `UNDER_CARS`; lock-ups by
   the yards and the Docks; half courts by The Trenches and Endswood, and
@@ -88,8 +89,8 @@ keep it up to date when what it describes changes.
   `skateParts()`, Endswood's Phase 6), murals on
   the piers there, `MURALS`, made-up words; `UNDER_SOLIDS` in `SOLIDS`), the
   soffit's lights over every street under it (`UNDER_LIGHTS`, pools at the
-  boot) and lamps up the ramps (`RAMP_LAMPS`, at the boot), and each exit's
-  number on the world map (`exitBadge()`); drawn by viaduct3d.ts. Phase 5
+  boot; the old ramps' lamps and the world map's exit badges retired in 7a2b1,
+  the new ramps' lamps 7a3's, their badges 7b1's); drawn by viaduct3d.ts. Phase 5
   (the swing bridge, Uptown to The Trenches) is built: see Kestrel Bridge
   below. Phase 6 (turn lanes and signals) is built: at the busiest avenue
   junctions (routes.ts `arrowsAt()`, `Junction.arrows`: lit four-way
