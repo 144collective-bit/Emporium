@@ -37,9 +37,9 @@ export const REGIONS: Record<FringeId, Rect> = {
   sunridge: [69, -168, 274, -5],
   west: [-213, -168, -138, -5],
   north: [-138, -168, -5, -154],
-  // (from the Docks' east edge to the highway, its quay's end to where the highway bends away: off the west
+  // (from the Docks' east edge to the highway, its quay's end to before the highway bends away: off the west
   // interchange's land, `OUTSIDE`)
-  docks: [DOCKS_RECT[2], 133, -213, 292],
+  docks: [DOCKS_RECT[2], 133, -213, 270],
 };
 /** The slivers outside the ring highway (the rest are inside it), and the land each keeps clear of besides */
 export const OUTSIDE: Partial<Record<FringeId, Rect[]>> = { docks: [DOCKS_RECT, EXIT_LANDS.west] };
