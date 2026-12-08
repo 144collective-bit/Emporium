@@ -6,7 +6,8 @@
  * - **A pair of semis**: one shape made once and copied to every pair (stretched to its frontage, level on its base):
  *   walls (pale brick, render or pebble-dash), a hipped roof, a shared chimney, a door at each end (its colour), a
  *   porch over some, windows lit at night by each home's rooms; a hedged front garden with a path to each door.
- * - **A bungalow**: the house and its garage beside it (to its left or right), a low hipped roof, a lawn and a drive,
+ * - **A bungalow**: the house and its garage beside it (to its left or right), a low hipped roof, a lawn and a drive
+ *   (done up: docs/bungalows-plan.md, bungalowdress.ts),
  *   a caravan on a few drives.
  * - **A corner shop** (one storey, its shopfront at a person's height: docs/shops-plan.md) and **the community centre**
  *   (one storey, open again: docs/centre-plan.md).
