@@ -1180,7 +1180,7 @@ session.)
   on the metro: its pillars by `PLAN_BEFORE_EXITS` until 7a3 (three spans of 23 to 24 if stood by the new plan).
   Typecheck, lint, `npm test` and `test:wide` 2994 of 2994, build, bake, budget, full smoke (all four interchanges
   driven) pass. Next 7a2b, the old ramps' code and data removed.
-- 2026-12-08, night 17 pass 1 (22:07): Exits 7a2b1, the old ramps' dead pieces removed (#PR). 7a2b taken in slices: the
+- 2026-12-08, night 17 pass 1 (22:07): Exits 7a2b1, the old ramps' dead pieces removed (#432). 7a2b taken in slices: the
   old ramps' data still places the deck's piers, the fringes and the metro (the owner's (a) until 7a3), so this slice
   removes only what nothing live read: viaground.ts `rampAt()`, `DECK_GAPS` / `deckGap()`, the old walls, piers and
   `rampSegs()`; viadress.ts `RAMP_LAMPS`, `exitBadge()`; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; their tests retired.
