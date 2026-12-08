@@ -9,7 +9,6 @@ import { outskirtsTrees, treeSpot } from '../src/scripts/city3d/outskirts';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { HIGHWAY_HALF, fromHighway } from '../src/scripts/city3d/highway';
 import { TRACKS } from '../src/scripts/city3d/metro';
-import { RAMPS } from '../src/scripts/city3d/viaduct';
 import { EXT, NS_ROADS } from '../src/scripts/city3d/layout';
 import { TRENCH_RECT } from '../src/scripts/city3d/trenches';
 import { UPTOWN_RECT } from '../src/scripts/city3d/uptown';
@@ -79,6 +78,7 @@ test('a tree line along a street is ragged, not ruled', () => {
 });
 
 test("the raised highway's ramps keep their land clear (docs/highway-plan.md Phase 1b), and nothing grows downtown", () => {
-  for (const r of RAMPS) for (const p of r.pts) assert.ok(!treeSpot(p[0], p[1]), `a tree could stand on ${r.id} at ${p.map((v) => v.toFixed(1))}`);
+  // (the plan's ramps: the new interchanges' since docs/exits-plan.md Phase 7a2)
+  for (const r of PLAN.streets.filter((s) => s.kind === 'ramp')) for (const p of r.pts) assert.ok(!treeSpot(p[0], p[1]), `a tree could stand on ${r.id} at ${p.map((v) => v.toFixed(1))}`);
   assert.notEqual(keptOff(30, 30), null, 'nothing grows in downtown');
 });

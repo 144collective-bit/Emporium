@@ -191,7 +191,8 @@ export const TRENCH_BLOCKS: TrenchBlock[] = (() => {
     // (in a sidewalk's width more from the highway, where the west interchange's off-ramp runs beside it the whole way:
     // docs/exits-plan.md Phase 7a2, the owner's (a))
     const [x0, z0, x1, z1] = [HX0 + HIGHWAY_CLEAR + WALK_W * 2, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]];
-    const C = 6;
+    // (its corner by the slip cut back on the same diagonal as before its edge came in)
+    const C = 6 - WALK_W;
     out.push({ id: 'trench-w0', row: 'W', poly: [[x0, z0 + C], [x0, z1], [x1, z1], [x1, z0], [x0 + C, z0]] as Pt[] });
   }
   return out;
