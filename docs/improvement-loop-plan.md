@@ -614,6 +614,12 @@ session.)
   its size and a shot, each decided before any fix. Until then the exits wait at 7a2; the live site has 7a1.
   **Owner's answer (2026-12-08): (a).** Each existing thing nudged just clear of the new streets, with before and
   after shots of each, before 7a2 merges.
+  **The metro, asked again (2026-12-08).** With the new plan the city's, metro.ts stood its pillars off the new
+  frontage roads and ramps too, which left three spans over its 18: 24 where the main line crosses the north
+  interchange on ns3, 23 at the exit 7 crossing (the owner's exception there was 19) and 23.3 along the west run at
+  z 64.5. Choices: (a) keep the metro as it stands today for 7a2 (its pillars read the plan without the new
+  interchanges until 7a3, which already has the west pillars); (b) allow up to 24 at the three crossings; (c) portal
+  frames or extra legs between the new roads now; (d) hold 7a2 and do the metro first. **Owner's answer: (a).**
 
 ## The log
 

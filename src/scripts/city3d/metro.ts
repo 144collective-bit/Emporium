@@ -54,7 +54,7 @@
  */
 import { MEDIAN, NS_ROADS, RING_HI, RIVER, WIDEN } from './layout';
 import { DOCKS_NAME, EL_STATION, EL_X } from './docks';
-import { PLAN, distToStreet, type Street } from './streetplan';
+import { PLAN_BEFORE_EXITS, distToStreet, type Street } from './streetplan';
 import { AVENUE_Z, NS_X } from './trenches';
 import type { Box } from './solids';
 import { LINK_LIFT, LINK_Z } from './mall';
@@ -414,7 +414,8 @@ export const HANGERS: number[] = (() => {
 
 /* ---------- Pillars ---------- */
 
-const ROADS = PLAN.streets
+// (the plan without the new interchanges: its spans over the new ramps are Phase 7a3's, the owner's call (a), 2026-12-08)
+const ROADS = PLAN_BEFORE_EXITS.streets
   .filter((s) => s.kind !== 'alley')
   // (with its bounds out as far as `clearFor()` looks: a point outside them is off it, no need to measure)
   .map((s) => {

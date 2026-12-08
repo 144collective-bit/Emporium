@@ -349,7 +349,9 @@ lettered steps, each merged.
      the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
    - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
      pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
-     the owner's call).
+     the owner's call); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
+     the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
      `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
    - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.

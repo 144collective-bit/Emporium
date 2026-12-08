@@ -52,7 +52,7 @@ import {
   timetableAt,
   trainAt,
 } from '../src/scripts/city3d/metro';
-import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
+import { PLAN_BEFORE_EXITS, distToStreet } from '../src/scripts/city3d/streetplan';
 import { DEPARTURES, LOOP } from '../src/scripts/city3d/airfield';
 import { MEDIAN, RING_HI, RIVER, SOUTH_ROAD } from '../src/scripts/city3d/layout';
 import { BASIN, CHANNEL, DOCKS_NAME, EL_X, inBasin, inDocks } from '../src/scripts/city3d/docks';
@@ -70,7 +70,9 @@ import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { heightAt } from '../src/scripts/city3d/terrain';
 import { PALMS } from '../src/scripts/city3d/landscape';
 
-const roads = PLAN.streets.filter((s) => s.kind !== 'alley');
+// (the plan without the new interchanges, as metro.ts stands its pillars, until the exits plan's Phase 7a3 clears its
+// spans over the new ramps (the owner's call (a), 2026-12-08); what of it stands in their way: tests/exits2.test.ts)
+const roads = PLAN_BEFORE_EXITS.streets.filter((s) => s.kind !== 'alley');
 const near = (a: [number, number], b: [number, number], e = 1e-6) => Math.hypot(a[0] - b[0], a[1] - b[1]) < e;
 
 test('the line runs down the east ring avenue, bends west onto Trench Avenue and on to the Docks and Uptown, and the Airport branch carries on south and out east to the terminal', () => {
