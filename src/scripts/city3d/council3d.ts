@@ -18,11 +18,13 @@ import { site } from './tilework';
 import type { Tick } from './world';
 import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
-import { COVER, PLANT, SOIL, STONE } from './palette';
+import { addPeople } from './life';
+import { BANK, COVER, PLANT, ROAD, SOIL, STONE, TREE } from './palette';
 import { ribbon } from './roads3d';
 import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
 import { CURTAINS, FRONT, FRONT_SOLIDS, SEMI_DRESS_OF, at as semiAt, frontRuns, type SemiDress } from './semidress';
+import { BBQ_AT, BENCH_AT, BEDS, BUNG_DRESS_OF, BUNG_IDLE, BUNG_MOVERS, BUNG_SOLIDS, KIT, SPOT, TABLE_AT, at as bungAt, type BungDress } from './bungalowdress';
 import { BED_UP } from './allotdress';
 import { drawAllotDress, registerAllotDress } from './allotdress3d';
 import { drawCentreDress, registerCentreDress } from './centredress3d';
@@ -72,6 +74,22 @@ const WALL_BRICK = toon('#9a6650');
 const GRAVEL = toon(STONE.gravel);
 const SHRUB = toon(PLANT.shrub);
 const CURTAIN_MATS = CURTAINS.map((c) => toon(c));
+// (the bungalows done up: docs/bungalows-plan.md)
+const TARMAC = toon(ROAD.asphalt);
+const BLOCKS = toon(STONE.setts);
+const EDGING = toon(STONE.edge);
+const ROCK = toon(BANK.rock);
+const SOIL_MOUND = toon(SOIL.garden);
+const TRUNK = toon(TREE.trunk);
+const CROWNS = TREE.crowns.map((c) => toon(c));
+const PINE = toon(TREE.pine);
+const LEAD = toon('#5d6270');
+const GLASS = toon('#cfe3e2');
+const GNOME_COAT = toon('#2f5fa8');
+const GNOME_HAT = toon('#c8323a');
+const SKIN = toon('#e9b896');
+const MILK = toon('#f4f2ec');
+const FOIL = toon('#c9cfd8');
 const doors = new Map<string, THREE.Material>();
 const doorOf = (c: string) => doors.get(c) ?? (doors.set(c, toon(c)), doors.get(c)!);
 
@@ -395,8 +413,81 @@ const BUNG_PIECES = (() => {
     ribs: merge([0.32, 0.64, 0.96, 1.28].map((y) => box(gx1 - gx0 - 0.4, 0.035, 0.016, (gx0 + gx1) / 2, y, -0.58))),
     bins: merge([box(0.5, 0.92, 0.55, hx0 + 0.45, 0.46, 0.55), box(0.5, 0.92, 0.55, hx0 + 1.05, 0.46, 0.55)]),
     lids: merge([box(0.54, 0.05, 0.6, hx0 + 0.45, 0.945, 0.55), box(0.54, 0.05, 0.6, hx0 + 1.05, 0.945, 0.55)]),
+    ...bungDetail(hx0, hx1, gx0, gx1),
   };
 })();
+/**
+ * The bungalows done up (docs/bungalows-plan.md): Phase 1's brick, roof, door, porch lamp and garage for every one;
+ * Phase 3's dressing (curtains, nets or blinds, a hanging basket, a dish, milk on the step) drawn where
+ * bungalowdress.ts says
+ */
+function bungDetail(hx0: number, hx1: number, gx0: number, gx1: number) {
+  const E = BUNGALOW.eaves;
+  const D = BUNGALOW.depth;
+  const door = SPOT.door;
+  const half = SPOT.doorHalf + 0.03;
+  const gd = SPOT.garageBack;
+  // A dark plinth course round the foot (2 cm proud), broken at the doors (the garage's front is all door)
+  const run = (xa: number, xb: number, z: number) => box(xb - xa, 0.22, 0.02, (xa + xb) / 2, 0.11, z);
+  const end = (x: number, za: number, zb: number) => box(0.02, 0.22, za - zb, x, 0.11, (za + zb) / 2);
+  const plinthCourse = merge([
+    run(hx0, door - half, 0.01),
+    run(door + half, hx1, 0.01),
+    run(hx0, SPOT.backDoor - half, -D - 0.01),
+    run(SPOT.backDoor + half, gx1, -D - 0.01),
+    end(hx0 - 0.01, 0, -D),
+    end(hx1 + 0.01, 0, -gd),
+    end(gx1 + 0.01, -gd, -D),
+  ]);
+  // A soldier course (a band of upright brick) over each front window
+  const soldiers = merge(SPOT.windows.map((w) => box(w.w + 0.16, 0.09, 0.03, w.x, w.y1 + 0.1, 0.015)));
+  // The roof's ridge and hip tiles (the hipped roof's own lines), the chimney's oversailing cap, a hopper at each
+  // downpipe's head
+  const [x0, x1, z0, z1] = [hx0 - 0.3, hx1 + 0.3, -D - 0.3, 0.3];
+  const zm = (z0 + z1) / 2;
+  const hip = Math.min(BUNGALOW.roof * 1.2, (x1 - x0) / 2 - 0.1);
+  const [r0, r1] = [x0 + hip, x1 - hip];
+  const top = E + BUNGALOW.roof + 0.01;
+  const tiles = merge([
+    rod([r0 - 0.02, top, zm], [r1 + 0.02, top, zm], 0.09),
+    rod([x0, E + 0.01, z1], [r0, top, zm], 0.08),
+    rod([x0, E + 0.01, z0], [r0, top, zm], 0.08),
+    rod([x1, E + 0.01, z1], [r1, top, zm], 0.08),
+    rod([x1, E + 0.01, z0], [r1, top, zm], 0.08),
+  ]);
+  const cap = box(0.62, 0.07, 0.67, hx0 + 2.3, E + 1.585, -1.7);
+  const hoppers = merge([box(0.13, 0.12, 0.11, hx0 + 0.12, E - 0.24, 0.065), box(0.13, 0.12, 0.11, hx0 + 0.12, E - 0.24, -D - 0.065)]);
+  // The front door's two raised panels (in its own paint), a glazed light in its head (lit with the hall), the brass
+  const panels = merge([-0.14, 0.14].map((x) => box(0.2, 0.32, 0.03, door + x, 0.36, 0.03)));
+  const light = win(door, 0.82, 1.1, 0.4, 0.028);
+  const brass = merge([box(0.2, 0.04, 0.012, door, 0.66, 0.034), box(0.04, 0.1, 0.03, door + 0.24, 0.62, 0.04)]);
+  // The porch canopy's lead edge, 5 mm over it; a coach lamp on the wall by the door, under the canopy
+  const lead = box(1.46, 0.04, 0.86, door, 1.44, 0.4);
+  const lampX = door + 0.51;
+  const lampIron = merge([box(0.03, 0.03, 0.12, lampX, 1.2, 0.06), box(0.12, 0.03, 0.12, lampX, 1.19, 0.13), box(0.1, 0.02, 0.1, lampX, 1.02, 0.13)]);
+  const lampGlass = box(0.08, 0.14, 0.08, lampX, 1.1, 0.13);
+  // The garage door's handle and the weather strip at its foot
+  const garageKit = merge([box(0.16, 0.04, 0.03, (gx0 + gx1) / 2, 0.75, -gd + 0.03), box(gx1 - gx0 - 0.4, 0.05, 0.02, (gx0 + gx1) / 2, 0.045, -gd + 0.022)]);
+  /* ---- Phase 3: each bungalow's dressing ---- */
+  // (between the glass and the frame: 3 mm off the glass, in from the frame's edges, as the semis' panes)
+  const pane = (x: number, w: number, y0: number, y1: number) => box(w - 0.024, y1 - y0 - 0.024, 0.002, x, (y0 + y1) / 2, 0.015);
+  const curtains = merge(SPOT.windows.flatMap((o) => [pane(o.x - o.w / 2 + 0.12, Math.min(0.24, o.w / 3), o.y0, o.y1), pane(o.x + o.w / 2 - 0.12, Math.min(0.24, o.w / 3), o.y0, o.y1)]));
+  const nets = merge(SPOT.windows.map((o) => pane(o.x, o.w, o.y0, o.y0 + (o.y1 - o.y0) * 0.6)));
+  const blinds = merge(SPOT.windows.map((o) => pane(o.x, o.w, o.y1 - (o.y1 - o.y0) * 0.36, o.y1)));
+  // A hanging basket on a bracket between the big window and the porch
+  const bx = SPOT.path + 0.1;
+  const basket = merge([box(0.03, 0.03, 0.22, bx, 1.3, 0.11), new THREE.SphereGeometry(0.11, 8, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(bx, 1.18, 0.2)]);
+  const basketFlowers = new THREE.SphereGeometry(0.12, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(bx, 1.18, 0.2);
+  basketFlowers.deleteAttribute('uv');
+  // A satellite dish on the garage's flat roof, or on the chimney's front
+  const dishOn = (x: number, y: number, z: number, arm: number) => merge([new THREE.CylinderGeometry(0.15, 0.13, 0.03, 12).rotateX(Math.PI / 2 - 0.5).translate(x, y, z + arm), box(0.03, 0.03, arm, x, y - 0.02, z + arm / 2)]);
+  const dishGarage = merge([new THREE.CylinderGeometry(0.15, 0.13, 0.03, 12).rotateX(Math.PI / 2 - 0.5).translate(gx1 - 0.4, 2.05, -gd - 0.45), box(0.03, 0.26, 0.03, gx1 - 0.4, 1.94, -gd - 0.6)]);
+  const dishChimney = dishOn(hx0 + 2.3, E + 1.25, -1.7 + 0.29, 0.1);
+  // Two pints of milk on the step, their foil tops
+  const milk = merge([door + 0.24, door + 0.34].map((x) => new THREE.CylinderGeometry(0.035, 0.04, 0.16, 7).translate(x, 0.18, 0.3)));
+  const foil = merge([door + 0.24, door + 0.34].map((x) => new THREE.CylinderGeometry(0.03, 0.03, 0.015, 7).translate(x, 0.265, 0.3)));
+  return { plinthCourse, soldiers, tiles, cap, hoppers, panels, light, brass, lead, lampIron, lampGlass, garageKit, curtains, nets, blinds, basket, basketFlowers, dishGarage, dishChimney, milk, foil };
+}
 function drawBungalows(b: Batch, list: Bungalow[], low: boolean) {
   const P = BUNG_PIECES;
   // (its garage to its right as drawn; mirrored where it's to its left: the frame flipped, its triangles turned back)
@@ -431,6 +522,11 @@ function drawBungalows(b: Batch, list: Bungalow[], low: boolean) {
     put(cv, CARAVAN, list.filter((s) => s.caravan));
     put(P.chimney, CHIMNEY, list);
     put(P.porch, CANOPY, list);
+    // (Phase 1's build, at every distance and on phones: the course, the soldiers, the ridge and hips, the cap)
+    put(P.plinthCourse, PLINTH_COURSE, list);
+    put(P.soldiers, WALL_BRICK, list);
+    put(P.tiles, RIDGE, list);
+    put(P.cap, CHIMNEY, list);
   }, 'all');
   if (low) return;
   b.detail(() => {
@@ -442,6 +538,28 @@ function drawBungalows(b: Batch, list: Bungalow[], low: boolean) {
     put(P.ribs, RIB, list);
     put(P.bins, BIN, list);
     put(P.lids, BIN_LID, list);
+    // (Phase 1's fine detail: the hoppers, the door's panels, light and brass, the lead, the lamp, the garage's kit)
+    put(P.hoppers, GUTTER, list);
+    for (const c of new Set(list.map((s) => s.door))) put(P.panels, doorOf(c), list.filter((s) => s.door === c));
+    put(P.light, WIN_LIT, list.filter((s) => s.lit & 1));
+    put(P.light, WIN_DARK, list.filter((s) => !(s.lit & 1)));
+    put(P.brass, BRASS, list);
+    put(P.lead, LEAD, list);
+    put(P.lampIron, IRON, list);
+    put(P.lampGlass, WIN_LIT, list);
+    put(P.garageKit, IRON, list);
+    // (Phase 3: each dressed as bungalowdress.ts has it)
+    const dress = (s: Bungalow) => BUNG_DRESS_OF.get(s.id)!;
+    const where = (f: (d: BungDress) => boolean) => list.filter((s) => f(dress(s)));
+    CURTAIN_MATS.forEach((m, k) => put(P.curtains, m, where((d) => d.window === 'curtains' && d.curtain === k)));
+    put(P.nets, NETS, where((d) => d.window === 'nets'));
+    put(P.blinds, BLIND, where((d) => d.window === 'blinds'));
+    put(P.basket, IRON, where((d) => d.basket));
+    put(P.basketFlowers, FLOWER, where((d) => d.basket));
+    put(P.dishGarage, DISH, where((d) => d.dish === 'garage'));
+    put(P.dishChimney, DISH, where((d) => d.dish === 'chimney'));
+    put(P.milk, MILK, where((d) => d.milk));
+    put(P.foil, FOIL, where((d) => d.milk));
   });
 }
 
@@ -483,19 +601,19 @@ function drawGardens(b: Batch, semis: Semi[], bungalows: Bungalow[], low: boolea
   }
   for (const s of bungalows) {
     flat(b, lotRing(s, BUNGALOW.front - 0.05, 0), ON, LAWN);
+    // (the drive in front of the garage and the path by the porch, where the front wall is gapped for them: they were
+    // drawn mirrored, off the gaps, before docs/bungalows-plan.md)
     const gu = (s.garageLeft ? -1 : 1) * (BW / 2 - 1.3) * (s.w / BW);
-    along(b, inFrame(s, -gu, 0.05), inFrame(s, -gu, BUNGALOW.front - 0.05), 2.4, ON, ON + 0.004, PATH);
     // (the improvement loop's R2 sweep, the owner's pick for Endswood, as Sunridge's: the drive stops at the sidewalk,
     // the sidewalk runs on unbroken, and at the kerb a dropped kerb in pale stone over the drive's width and a flare
     // each side, its face dressed, so it reads as a way in; the kerb found where the block's slab ends, each side)
-    const [ua, uc] = [-gu - 1.7, -gu + 1.7];
+    const [ua, uc] = [gu - 1.7, gu + 1.7];
     const [ka, kc] = [kerbAhead(s, ua), kerbAhead(s, uc)];
     if (ka - BUNGALOW.front < 1.6 && kc - BUNGALOW.front < 1.6 && Math.abs(ka - kc) < 0.4) {
       along(b, inFrame(s, ua, ka - 0.09), inFrame(s, uc, kc - 0.09), 0.16, ON - 0.004, ON + 0.006, DROPPED_KERB);
       along(b, inFrame(s, ua, ka + 0.005), inFrame(s, uc, kc + 0.005), 0.012, 0.02, ON + 0.002, DROPPED_KERB);
     }
-    const du = -Math.sign(gu) * 1.3 * (s.w / BW);
-    along(b, inFrame(s, -du, 0.05), inFrame(s, -du, BUNGALOW.front - 0.05), 0.8, ON, ON + 0.004, PATH);
+    bungFront(b, s, BUNG_DRESS_OF.get(s.id)!, low);
   }
   // Their gardens laid to the land (villageplots.ts, docs/village-plan.md): the fences and walls, the pillars and gates,
   // the patios at every distance; the sheds, lines and trees
@@ -648,6 +766,185 @@ function semiHalf(b: Batch, s: Semi, d: SemiDress, low: boolean) {
     }
   });
 }
+/**
+ * A bungalow's front and back as bungalowdress.ts has it (docs/bungalows-plan.md): its drive's surface, its path in
+ * by the porch and along to the step, its front garden's floor, its rockery, tree, conifer or bird bath, its gnome and
+ * pots; at the back, its bench or table, barbecue, greenhouse, feeder and the washing on its line
+ */
+function bungFront(b: Batch, s: Bungalow, d: BungDress, low: boolean) {
+  const P = (x: number, v: number) => bungAt(s, x, v);
+  // (a rectangle in the drawn frame, wound so its triangles face up whichever way the frame is mirrored)
+  const rect = (xa: number, xb: number, va: number, vb: number): Pt[] => {
+    const q = [P(xa, va), P(xb, va), P(xb, vb), P(xa, vb)];
+    const area = q.reduce((t, p, i) => t + p[0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * p[1], 0);
+    return area < 0 ? q : q.reverse();
+  };
+  const blob = (q: Pt, r: number, h: number, y: number, m: THREE.Material, detail = 0) => {
+    const g = new THREE.IcosahedronGeometry(r, detail).scale(1, h / r, 1).translate(q[0], y, q[1]);
+    g.deleteAttribute('uv');
+    b.add(g, m);
+  };
+  const G = 0.15;
+  const front = BUNGALOW.front - 0.05;
+  // The drive: concrete, tarmac, block paving with an edging, or two concrete strips with the lawn between
+  const [dx0, dx1] = [SPOT.drive - SPOT.driveW / 2, SPOT.drive + SPOT.driveW / 2];
+  if (d.drive === 'strips') for (const x of [SPOT.drive - 0.65, SPOT.drive + 0.65]) flat(b, rect(x - 0.27, x + 0.27, 0.05, front), ON + 0.004, PATH);
+  else flat(b, rect(dx0, dx1, 0.05, front), ON + 0.004, d.drive === 'tarmac' ? TARMAC : d.drive === 'blocks' ? BLOCKS : PATH);
+  if (d.drive === 'blocks') for (const x of [dx0, dx1 - 0.1]) flat(b, rect(x, x + 0.1, 0.05, front), ON + 0.006, EDGING);
+  // The path: in through the wall's gap by the porch, then along to the step
+  const { x0: ax0, x1: ax1, v0: av0, v1: av1 } = SPOT.apron;
+  flat(b, rect(SPOT.path - SPOT.pathW / 2, SPOT.path + SPOT.pathW / 2, 0.05, front), ON + 0.004, PATH);
+  flat(b, rect(ax0, ax1, av0, av1), ON + 0.005, PATH);
+  // The front garden's floor: the beds either side of the path (the path and its turn laid over them)
+  const beds = BEDS(d.wall);
+  if (d.garden === 'gravel' || d.garden === 'paved') for (const r of beds) flat(b, rect(r.x0, r.x1, r.v0, r.v1), ON + 0.002, d.garden === 'paved' ? PATH : GRAVEL);
+  if (d.garden === 'border') for (const r of beds) flat(b, rect(r.x0, r.x1, d.wall - KIT.border, d.wall), ON + 0.002, BED);
+  if (low) return;
+  b.detail(() => {
+    // The border's plants, a gravel or paved garden's shrubs and tubs
+    if (d.garden === 'border')
+      beds.forEach((r, j) => {
+        const n = Math.max(1, Math.floor((r.x1 - r.x0) / 0.55));
+        for (let i = 0; i < n; i++) blob(P(r.x0 + ((r.x1 - r.x0) * (i + 0.5)) / n, d.wall - KIT.border / 2), 0.2 + ((i + j) % 2) * 0.05, 0.17, G + 0.16, (i + j) % 3 === 1 ? FLOWER : SHRUB);
+      });
+    if (d.garden === 'gravel') for (const [x, v] of [[beds[0].x0 + 0.4, d.wall - 0.45], [beds[1].x1 - 0.35, d.wall - 0.4]]) blob(P(x, v), 0.24, 0.2, G + 0.18, SHRUB);
+    if (d.garden === 'paved')
+      for (const [x, v] of [[beds[0].x0 + 0.35, d.wall - 0.35], [beds[1].x1 - 0.3, d.wall - 0.35]]) {
+        const q = P(x, v);
+        const tub = new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8).translate(q[0], G + 0.15, q[1]);
+        tub.deleteAttribute('uv');
+        b.add(tub, POT);
+        blob(q, 0.2, 0.2, G + 0.42, SHRUB);
+      }
+    // The rockery: a low mound, its stones and the small plants between
+    if (d.rockery) {
+      const c = P(d.rockery[0], d.rockery[1]);
+      blob(c, KIT.rockery.r, KIT.rockery.h * 0.55, G, SOIL_MOUND, 1);
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4;
+        const rr = i === 0 ? 0 : 0.22 + (i % 3) * 0.1;
+        const q = P(d.rockery[0] + Math.cos(a) * rr, d.rockery[1] + Math.sin(a) * rr * 0.8);
+        blob(q, 0.11 + (i % 3) * 0.04, 0.09 + (i % 2) * 0.04, G + 0.1 + (rr < 0.3 ? 0.08 : 0), i % 3 === 2 ? SHRUB : ROCK);
+      }
+    }
+    // A corner's small tree, clipped conifer or bird bath
+    if (d.feature) {
+      const q = P(d.feature.x, d.feature.v);
+      if (d.feature.kind === 'tree') {
+        const t = new THREE.CylinderGeometry(0.05, 0.08, KIT.tree.h * 0.6, 6).translate(q[0], G + KIT.tree.h * 0.3, q[1]);
+        t.deleteAttribute('uv');
+        b.add(t, TRUNK);
+        blob(q, KIT.tree.crown, KIT.tree.crown * 0.85, G + KIT.tree.h * 0.6 + 0.35, CROWNS[(s.lit + s.w * 10) % CROWNS.length | 0], 1);
+      }
+      if (d.feature.kind === 'conifer') {
+        const c = new THREE.ConeGeometry(KIT.conifer.r, KIT.conifer.h, 8).translate(q[0], G + KIT.conifer.h / 2, q[1]);
+        c.deleteAttribute('uv');
+        b.add(c, PINE);
+      }
+      if (d.feature.kind === 'bath') {
+        const ped = new THREE.CylinderGeometry(0.06, 0.09, KIT.bath.h - 0.08, 7).translate(q[0], G + (KIT.bath.h - 0.08) / 2, q[1]);
+        const bowl = new THREE.CylinderGeometry(KIT.bath.r, 0.1, 0.08, 10).translate(q[0], G + KIT.bath.h - 0.04, q[1]);
+        for (const g of [ped, bowl]) (g.deleteAttribute('uv'), b.add(g, STEP));
+      }
+    }
+    // A gnome: his coat, his face, his red hat
+    if (d.gnome) {
+      const q = P(d.gnome[0], d.gnome[1]);
+      const coat = new THREE.CylinderGeometry(0.045, 0.065, 0.14, 7).translate(q[0], G + 0.07, q[1]);
+      const head = new THREE.SphereGeometry(0.045, 7, 5).translate(q[0], G + 0.18, q[1]);
+      const hat = new THREE.ConeGeometry(0.05, 0.12, 7).translate(q[0], G + 0.27, q[1]);
+      for (const [g, m] of [[coat, GNOME_COAT], [head, SKIN], [hat, GNOME_HAT]] as const) (g.deleteAttribute('uv'), b.add(g, m));
+    }
+    // A mat at the step, pots by the door
+    flat(b, rect(SPOT.door - 0.28, SPOT.door + 0.28, SPOT.step + 0.02, SPOT.step + 0.32), ON + 0.009, MAT);
+    for (const [x, v] of [[SPOT.door - SPOT.doorHalf - 0.38, 0.24], [SPOT.door + SPOT.doorHalf + 0.33, 0.24]].slice(0, d.pots)) {
+      const q = P(x, v);
+      const pot = new THREE.CylinderGeometry(0.09, 0.065, 0.16, 8).translate(q[0], G + 0.08, q[1]);
+      pot.deleteAttribute('uv');
+      b.add(pot, POT);
+      blob(q, 0.12, 0.14, G + 0.26, SHRUB);
+    }
+    // At the back: the bench against the back wall facing the garden, or the table and its two chairs
+    const outward = Math.atan2(-s.face[0], -s.face[1]);
+    if (d.sit === 'bench') bench(b, P(BENCH_AT[0], BENCH_AT[1]), outward);
+    if (d.sit === 'table') {
+      const q = P(TABLE_AT[0], TABLE_AT[1]);
+      const topG = new THREE.CylinderGeometry(KIT.table.r, KIT.table.r, 0.04, 12).translate(q[0], G + 0.72, q[1]);
+      const leg = new THREE.CylinderGeometry(0.03, 0.05, 0.7, 6).translate(q[0], G + 0.35, q[1]);
+      for (const g of [topG, leg]) (g.deleteAttribute('uv'), b.add(g, g === topG ? CANOPY : IRON));
+      // (a chair either side: its seat, its back on the far side, a frame down each side)
+      for (const k of [-1, 1]) {
+        const x = TABLE_AT[0] + k * 0.72;
+        along(b, P(x, TABLE_AT[1] - 0.2), P(x, TABLE_AT[1] + 0.2), 0.4, G + 0.42, G + 0.46, CANOPY);
+        along(b, P(x + k * 0.2, TABLE_AT[1] - 0.2), P(x + k * 0.2, TABLE_AT[1] + 0.2), 0.04, G + 0.46, G + 0.82, CANOPY);
+        for (const dv of [-0.17, 0.17]) along(b, P(x - 0.18, TABLE_AT[1] + dv), P(x + 0.18, TABLE_AT[1] + dv), 0.03, G, G + 0.42, IRON);
+      }
+    }
+    // A kettle barbecue on its legs
+    if (d.bbq) {
+      const q = P(BBQ_AT[0], BBQ_AT[1]);
+      const bowl = new THREE.SphereGeometry(0.23, 9, 6).scale(1, 0.85, 1).translate(q[0], G + 0.66, q[1]);
+      bowl.deleteAttribute('uv');
+      b.add(bowl, IRON);
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3;
+        const f: Pt = [q[0] + Math.cos(a) * 0.17, q[1] + Math.sin(a) * 0.17];
+        along(b, [f[0] - 0.015, f[1]], [f[0] + 0.015, f[1]], 0.03, G, G + 0.55, IRON);
+      }
+    }
+    // A greenhouse: a low brick base, its glass, its pitched roof, its frame at the corners
+    if (d.greenhouse) {
+      const { w, d: dd, h } = KIT.greenhouse;
+      const { at: c, rot } = d.greenhouse;
+      const [tx, tz] = [Math.cos(rot), -Math.sin(rot)];
+      const o = (a: number, e: number): Pt => [c[0] + tx * a + Math.sin(rot) * e, c[1] + tz * a + Math.cos(rot) * e];
+      along(b, o(-w / 2, 0), o(w / 2, 0), dd, G, G + 0.3, WALL_BRICK);
+      along(b, o(-w / 2 + 0.02, 0), o(w / 2 - 0.02, 0), dd - 0.04, G + 0.3, G + h - 0.45, GLASS);
+      // (a triangular prism along its length, a ridge up, flattened: its base the glass's width)
+      const R = dd / Math.sqrt(3);
+      const roof = new THREE.CylinderGeometry(R, R, w - 0.04, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.75, 1).rotateY(rot).translate(c[0], G + h - 0.45 + 0.375 * R, c[1]);
+      roof.deleteAttribute('uv');
+      b.add(roof, GLASS);
+      for (const a of [-w / 2 + 0.03, w / 2 - 0.03])
+        for (const e of [-dd / 2 + 0.03, dd / 2 - 0.03]) {
+          const q = o(a, e);
+          along(b, [q[0] - 0.025, q[1]], [q[0] + 0.025, q[1]], 0.05, G + 0.3, G + h - 0.44, CANOPY);
+        }
+    }
+    // A bird feeder on its pole
+    if (d.feeder) {
+      const q = d.feeder;
+      along(b, [q[0] - 0.015, q[1]], [q[0] + 0.015, q[1]], 0.03, G, G + KIT.feeder.h - 0.15, LINE_POST);
+      along(b, [q[0] - 0.12, q[1]], [q[0] + 0.12, q[1]], 0.18, G + 1.15, G + 1.18, WOOD);
+      along(b, [q[0] - 0.14, q[1]], [q[0] + 0.14, q[1]], 0.2, G + 1.35, G + 1.38, WOOD);
+      along(b, [q[0] - 0.05, q[1]], [q[0] + 0.05, q[1]], 0.08, G + 1.18, G + 1.35, NETS);
+    }
+    // The washing out on its rotary line: a few things pegged along two of its arms
+    if (d.washing)
+      for (const t of plots().lines)
+        if (t.home === s.id)
+          for (let k = 0; k < 2; k++) {
+            const a = t.rot + k * Math.PI;
+            const [cx, cz] = [Math.cos(a), -Math.sin(a)];
+            for (let j = 0; j < 3; j++) {
+              const [r0, r1] = [0.18 + j * 0.24, 0.36 + j * 0.24];
+              const yTop = G + 1.4 - 0.12 * ((r0 + r1) / 2 / 0.9) - 0.02;
+              const len = 0.22 + ((j + k + s.lit) % 3) * 0.08;
+              along(b, [t.at[0] + cx * r0, t.at[1] + cz * r0], [t.at[0] + cx * r1, t.at[1] + cz * r1], 0.012, yTop - len, yTop, CURTAIN_MATS[(j * 2 + k + s.lit) % CURTAIN_MATS.length]);
+            }
+          }
+  });
+}
+/** A garden bench at q, facing `rot` (0 is +z), its back behind it: the seat, the back rail, two iron ends */
+function bench(b: Batch, q: Pt, rot: number) {
+  const [tx, tz] = [Math.cos(rot), -Math.sin(rot)];
+  const [ox, oz] = [Math.sin(rot), Math.cos(rot)];
+  const o = (a: number, out: number): Pt => [q[0] + tx * a + ox * out, q[1] + tz * a + oz * out];
+  const half = KIT.bench.w / 2;
+  along(b, o(-half, 0), o(half, 0), 0.36, 0.15 + 0.4, 0.15 + 0.45, WOOD);
+  along(b, o(-half, -0.19), o(half, -0.19), 0.04, 0.15 + 0.5, 0.15 + 0.8, WOOD);
+  for (const a of [-half + 0.06, half - 0.06]) along(b, o(a - 0.03, -0.05), o(a + 0.03, -0.05), 0.3, 0.15, 0.15 + 0.4, IRON);
+}
 /** Everything a site's gardens reach: its homes' fences and things (the long gardens reach far past their lots) */
 function gardenReach(semis: Semi[], bungalows: Bungalow[]): Pt[] {
   const mine = new Set([...semis.flatMap((s) => [`${s.id}-a`, `${s.id}-b`]), ...bungalows.map((s) => s.id)]);
@@ -758,6 +1055,12 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     addSolids(plotSolids());
     // (the semis' front boundaries, their gates open: docs/semis-plan.md Phase 2)
     addSolids(FRONT_SOLIDS);
+    // (the bungalows done up: what's about in their gardens, and their people: docs/bungalows-plan.md)
+    addSolids(BUNG_SOLIDS);
+    addPeople(
+      BUNG_IDLE.filter((_, i) => !low || i % 2 === 0),
+      BUNG_MOVERS.filter((p) => !(low && p.trim)),
+    );
   }
   const lifted = { cast: true, receive: true };
   const level = { cast: true, receive: true, lift: false };
