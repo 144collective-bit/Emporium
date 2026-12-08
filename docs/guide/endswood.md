@@ -558,6 +558,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   - **The front laid right:** the drive in front of the garage and the path in by the porch, along to the step, where
     the front wall is gapped for them (villageplots.ts `gapsOf()`). Both, and the dropped kerb, had been drawn mirrored,
     off the gaps. `SPOT` holds where everything is on the drawn bungalow; `at()`, `uOf()`, `xvOf()` turn its frame.
+    The drive, path and beds are laid a centimetre over the lawn (`LAID`): the lawn's long faces and their short ones
+    are split differently when lifted onto the rolling ground, and closer than that they flickered from above.
   - **The build** (`bungDetail()`): a plinth course, a soldier course over each front window, ridge and hip tiles,
     the chimney's cap, hoppers, the door's panels, glazed light and brass, the porch's lead edge, a coach lamp, the
     garage door's handle and weather strip.

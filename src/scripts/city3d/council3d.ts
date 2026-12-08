@@ -567,6 +567,9 @@ function drawBungalows(b: Batch, list: Bungalow[], low: boolean) {
 /* ---------- The gardens, the hedges, the drives (on the rolling ground: lifted) ---------- */
 
 const ON = 0.15 + 0.006;
+// (what the bungalows' do-up lays on the lawn: a centimetre clear of it, since the lawn's long faces and the drive's
+// short ones are lifted onto the rolling ground split differently, and so part by up to a centimetre: docs/bungalows-plan.md)
+const LAID = ON + 0.012;
 function flat(b: Batch, ring: Pt[], y: number, m: THREE.Material) {
   const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0);
   g.deleteAttribute('uv');
@@ -789,17 +792,17 @@ function bungFront(b: Batch, s: Bungalow, d: BungDress, low: boolean) {
   const front = BUNGALOW.front - 0.05;
   // The drive: concrete, tarmac, block paving with an edging, or two concrete strips with the lawn between
   const [dx0, dx1] = [SPOT.drive - SPOT.driveW / 2, SPOT.drive + SPOT.driveW / 2];
-  if (d.drive === 'strips') for (const x of [SPOT.drive - 0.65, SPOT.drive + 0.65]) flat(b, rect(x - 0.27, x + 0.27, 0.05, front), ON + 0.004, PATH);
-  else flat(b, rect(dx0, dx1, 0.05, front), ON + 0.004, d.drive === 'tarmac' ? TARMAC : d.drive === 'blocks' ? BLOCKS : PATH);
-  if (d.drive === 'blocks') for (const x of [dx0, dx1 - 0.1]) flat(b, rect(x, x + 0.1, 0.05, front), ON + 0.006, EDGING);
+  if (d.drive === 'strips') for (const x of [SPOT.drive - 0.65, SPOT.drive + 0.65]) flat(b, rect(x - 0.27, x + 0.27, 0.05, front), LAID + 0.004, PATH);
+  else flat(b, rect(dx0, dx1, 0.05, front), LAID + 0.004, d.drive === 'tarmac' ? TARMAC : d.drive === 'blocks' ? BLOCKS : PATH);
+  if (d.drive === 'blocks') for (const x of [dx0, dx1 - 0.1]) flat(b, rect(x, x + 0.1, 0.05, front), LAID + 0.007, EDGING);
   // The path: in through the wall's gap by the porch, then along to the step
   const { x0: ax0, x1: ax1, v0: av0, v1: av1 } = SPOT.apron;
-  flat(b, rect(SPOT.path - SPOT.pathW / 2, SPOT.path + SPOT.pathW / 2, 0.05, front), ON + 0.004, PATH);
-  flat(b, rect(ax0, ax1, av0, av1), ON + 0.005, PATH);
+  flat(b, rect(SPOT.path - SPOT.pathW / 2, SPOT.path + SPOT.pathW / 2, 0.05, front), LAID + 0.004, PATH);
+  flat(b, rect(ax0, ax1, av0, av1), LAID + 0.007, PATH);
   // The front garden's floor: the beds either side of the path (the path and its turn laid over them)
   const beds = BEDS(d.wall);
-  if (d.garden === 'gravel' || d.garden === 'paved') for (const r of beds) flat(b, rect(r.x0, r.x1, r.v0, r.v1), ON + 0.002, d.garden === 'paved' ? PATH : GRAVEL);
-  if (d.garden === 'border') for (const r of beds) flat(b, rect(r.x0, r.x1, d.wall - KIT.border, d.wall), ON + 0.002, BED);
+  if (d.garden === 'gravel' || d.garden === 'paved') for (const r of beds) flat(b, rect(r.x0, r.x1, r.v0, r.v1), LAID, d.garden === 'paved' ? PATH : GRAVEL);
+  if (d.garden === 'border') for (const r of beds) flat(b, rect(r.x0, r.x1, d.wall - KIT.border, d.wall), LAID, BED);
   if (low) return;
   b.detail(() => {
     // The border's plants, a gravel or paved garden's shrubs and tubs
@@ -857,7 +860,7 @@ function bungFront(b: Batch, s: Bungalow, d: BungDress, low: boolean) {
       for (const [g, m] of [[coat, GNOME_COAT], [head, SKIN], [hat, GNOME_HAT]] as const) (g.deleteAttribute('uv'), b.add(g, m));
     }
     // A mat at the step, pots by the door
-    flat(b, rect(SPOT.door - 0.28, SPOT.door + 0.28, SPOT.step + 0.02, SPOT.step + 0.32), ON + 0.009, MAT);
+    flat(b, rect(SPOT.door - 0.28, SPOT.door + 0.28, SPOT.step + 0.02, SPOT.step + 0.32), LAID + 0.011, MAT);
     for (const [x, v] of [[SPOT.door - SPOT.doorHalf - 0.38, 0.24], [SPOT.door + SPOT.doorHalf + 0.33, 0.24]].slice(0, d.pots)) {
       const q = P(x, v);
       const pot = new THREE.CylinderGeometry(0.09, 0.065, 0.16, 8).translate(q[0], G + 0.08, q[1]);

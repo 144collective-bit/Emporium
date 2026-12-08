@@ -98,3 +98,29 @@ quarter from above, on desktop and phone, by day and night. Then:
 - the smoke run;
 - the guide (`docs/guide/endswood.md`, `docs/guide/tests.md`) and `docs/plans.md` brought up to date;
 - a PR for the owner to merge.
+
+## Built (2026-12-08)
+
+All six phases in one go, the owner's pick (`bungalowdress.ts` for the rules, `council3d.ts` for the drawing, 7 tests
+in `tests/bungalowdress.test.ts`):
+
+- **A fix on the way:** the drive, the path and the dropped kerb were drawn mirrored (the drive on the house's side,
+  the path on the garage's), so neither met its gap in the front wall. Each is now through its own gap: the drive to
+  the garage, the path to the porch's step (tested against `gapsOf()`).
+- **The build:** a dark plinth course round the foot, a soldier course over each front window, the roof's ridge and
+  hip tiles and the chimney's cap, a hopper at each downpipe's head; the door with two raised panels, a glazed light
+  in its head (lit with the hall) and its brass, a coach lamp by it under the canopy and a lead edge on the canopy;
+  the garage door's handle and the weather strip at its foot.
+- **Out front:** concrete, tarmac, block paving with an edging, or two strips; a border, a rockery, gravel or paving;
+  a tree, a conifer or a bird bath; a gnome on a few; pots by the door, a hanging basket on about half, milk on the
+  step now and then, a dish on the garage or the chimney on a few. Curtains, nets or blinds in every window.
+- **The back:** a bench or a table and two chairs on the patio, a barbecue on some, a greenhouse where there's room,
+  a bird feeder, and washing on the line some days.
+- **Life:** someone at the border or the rockery, someone on the back bench, neighbours chatting at the front wall,
+  and three people walking home up their drives, going in a while and back out along the pavement. By day, half on
+  phones.
+- **Laid clear of the lawn:** the drive, the path and the beds sit a centimetre over the lawn (`LAID`), since the
+  rolling ground lifts the lawn's long faces and the drive's short ones split differently, and the two otherwise
+  flickered into each other seen from above.
+- **Shots:** `docs/blend-shots/bungalows-before/` and `bungalows-after/`, and a back garden seen from its patio,
+  `bungalows-yard-before/` and `bungalows-yard-after/` (the quarter's own back-garden shot is behind a tree).
