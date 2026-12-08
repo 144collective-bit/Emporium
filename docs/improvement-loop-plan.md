@@ -1156,3 +1156,10 @@ session.)
   water that uses it: the river, the lakes, the pools); near, as it was. Shots: countryside and harbour by day and
   night. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775), smoke
   (on foot, metro, flying) pass.
+- 2026-12-08, night 16 passes 3 to 5: H10, the bare lots, its first half. The strip between the Docks and the highway
+  (a broad flat green with three trees) is a fringe of its own, the first outside the ring (fringes.ts `REGIONS.docks`,
+  `OUTSIDE`: kept off the Docks' land and the west interchange's, ending before the highway bends away so it stays
+  within the fringes' reach; registered by docks3d.ts): the verges' brambles, gorse and grass tufts in clumps. Shot at
+  `docks-highway` on both tiers. Left for the second half: the olive triangle under the monorail west of the Trenches'
+  riverside park. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775),
+  smoke (on foot, metro, car) pass.

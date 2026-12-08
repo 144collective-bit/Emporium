@@ -20,20 +20,29 @@
 import { HIGHWAY, fromHighway, insideHighway } from './highway';
 import { RAMPS, RAMP_HALF } from './viaduct';
 import { EXIT_LANDS } from './exitswitch';
+import { DOCKS_RECT } from './docks';
 
 export type Pt = [number, number];
 export type Rect = [number, number, number, number];
 type Box = [number, number, number, number, number];
 
-/** Which sliver: the south band and east of Kiln Lane, Sunridge's fringe, Westlake's west verge, the north verge */
-export type FringeId = 'south' | 'sunridge' | 'west' | 'north';
+/**
+ * Which sliver: the south band and east of Kiln Lane, Sunridge's fringe, Westlake's west verge, the north verge; and
+ * outside the ring, the strip between the Docks and the highway (the loop's hunt H10: a broad flat green)
+ */
+export type FringeId = 'south' | 'sunridge' | 'west' | 'north' | 'docks';
 /** The land each one's scrub is scattered over (the clearing rule and the highway decide where, inside it) */
 export const REGIONS: Record<FringeId, Rect> = {
   south: [69, 141, 273, 318],
   sunridge: [69, -168, 274, -5],
   west: [-213, -168, -138, -5],
   north: [-138, -168, -5, -154],
+  // (from the Docks' east edge to the highway, its quay's end to before the highway bends away: off the west
+  // interchange's land, `OUTSIDE`)
+  docks: [DOCKS_RECT[2], 133, -213, 270],
 };
+/** The slivers outside the ring highway (the rest are inside it), and the land each keeps clear of besides */
+export const OUTSIDE: Partial<Record<FringeId, Rect[]>> = { docks: [DOCKS_RECT, EXIT_LANDS.west] };
 
 /** Nothing of the slivers' own comes nearer the highway's centre line than this: its lamps stand at 4.7 */
 export const HIGHWAY_KEEP = 6;
