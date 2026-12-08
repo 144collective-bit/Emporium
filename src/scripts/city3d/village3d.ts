@@ -18,6 +18,8 @@ import { COVER, SOIL, STONE } from './palette';
 import { shift } from './streetfaces';
 import { GARDEN, GARDENS } from './southgardens';
 import { boardFence, sideGate } from './gardenkit3d';
+import { drawAlley } from './alley3d';
+import { ALLEY_DRESS_OF, ALLEY_SOLIDS } from './alleydress';
 import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from './terracedress';
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
@@ -449,7 +451,9 @@ export function drawGround(b: Batch, list: House[], low: boolean) {
     const rear = alley?.rear ?? TERRACE.rear;
     const back = houseFoot({ ...h, at: [h.at[0] - nx * TERRACE.depth, h.at[1] - nz * TERRACE.depth] }, rear);
     flat(b, back, ON, YARD);
-    if (alley) flat(b, alley.poly, ON + 0.002, ALLEY);
+    // Its piece of the back alley (alley3d.ts: the setts, joined at bends and across back streets, and what's out
+    // there: docs/backalleys-plan.md)
+    drawAlley(b, h.id, low);
     // Its garden (southgardens.ts, the loop's J6): the patio at the back wall; the fences, the back wall along the
     // yard's end and the shed near only
     const gd = GARDEN_OF.get(h.id);
@@ -473,10 +477,12 @@ export function drawGround(b: Batch, list: House[], low: boolean) {
         // (open into the yard on its hinge, the end away from the bins)
         const far = (q: Pt) => (d.bins.length ? Math.hypot(q[0] - d.bins[0][0], q[1] - d.bins[0][1]) : 0);
         const hinge = far(d.gate[0]) >= far(d.gate[1]) ? d.gate[0] : d.gate[1];
-        sideGate(b, hinge, [hinge[0] + nx * (YARD_DRESS.gate - 0.05), hinge[1] + nz * (YARD_DRESS.gate - 0.05)], GARDEN.wallH - 0.05, low);
+        // (painted to match its front door: docs/backalleys-plan.md)
+        sideGate(b, hinge, [hinge[0] + nx * (YARD_DRESS.gate - 0.05), hinge[1] + nz * (YARD_DRESS.gate - 0.05)], GARDEN.wallH - 0.05, low, doorOf(h.door));
       }
-      // Its bins by the gate, a washing line down the yard with a few things pegged out, a bird feeder
-      d.bins.forEach((q, k) => {
+      // Its bins by the gate (unless they're out in the alley), a washing line down the yard with a few things pegged
+      // out, a bird feeder
+      if (!ALLEY_DRESS_OF.get(h.id)?.binsOut.length) d.bins.forEach((q, k) => {
         const { w, d: dp, h: bh } = YARD_DRESS.bin;
         const [tx, tz] = [-nz, nx];
         along(b, [q[0] - tx * w * 0.5, q[1] - tz * w * 0.5], [q[0] + tx * w * 0.5, q[1] + tz * w * 0.5], dp, 0.15, 0.15 + bh, BIN);
@@ -801,6 +807,8 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   PUB_PLAY.spot = scene && ((g) => pubSpot(g, scene, low));
   // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
   if (scene) addSolids(YARD_SOLIDS);
+  // (the alleys' bins out and their bollards: docs/backalleys-plan.md)
+  if (scene) addSolids(ALLEY_SOLIDS);
   // (St Aldwyn's churchyard: its wall, lychgate posts and graves, on the ground and lifted with it)
   if (scene) addSolids(CHURCHYARD_SOLIDS);
   for (let i = 0; i < HOUSES.length; i += CHUNK) {

@@ -141,6 +141,8 @@ export const STONE = {
   gravel: '#9a91b8',
   paving: '#b7b0cf',
   inlay: '#b9b3d6',
+  /** The terraces' back alleys' setts (docs/backalleys-plan.md): greyer and darker than a path's flags */
+  setts: '#8f89a8',
 } as const;
 
 /** Planting on the ground: hedges (and their lighter tops), clipped box, shrubs, the medians' low shrubs */
