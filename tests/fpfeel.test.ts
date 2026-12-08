@@ -330,3 +330,85 @@ test('the chest: level looking up and a little down, following the head past `do
   // (no step where it starts following)
   assert.ok(Math.abs(chestPitch(-NECK.down - 1e-6)) < 1e-5);
 });
+
+// How he carries the gun when he isn't using it (the owner's picks, 2026-12-08)
+import { GUN_CARRY, carryPose, carryStep, newCarry, type CarryIn } from '../src/scripts/city3d/fpfeel';
+
+const carryIn = (o: Partial<CarryIn> = {}): CarryIn => ({ move: 0, sprint: 0, air: 0, aim: false, reload: false, shot: false, looking: false, wall: Infinity, ...o });
+const runCarry = (c: ReturnType<typeof newCarry>, secs: number, i: CarryIn) => {
+  for (let t = 0; t < secs; t += 1 / 60) carryStep(c, 1 / 60, i);
+  return c;
+};
+
+test('the carry: moving, the low ready; sprinting, across his chest; aiming, a reload or a shot brings it straight up', () => {
+  const c = runCarry(newCarry(), 2, carryIn({ move: 1 }));
+  assert.ok(c.low > 0.99 && c.sprint < 0.01, 'the low ready jogging');
+  const pose = carryPose(c, []);
+  assert.ok(pose[3] < -0.2 && pose[1] < 0, 'muzzle down, lower');
+  runCarry(c, 2, carryIn({ move: 1, sprint: 1 }));
+  assert.ok(c.sprint > 0.99, 'the sprint carry');
+  const sprintPose = carryPose(c, []);
+  assert.ok(sprintPose[3] < pose[3] && sprintPose[4] > 0.5 && sprintPose[1] < pose[1], 'further down, across, lower');
+  // (aiming: up in well under the time it took to come down)
+  runCarry(c, 0.25, carryIn({ move: 1, sprint: 1, aim: true }));
+  assert.ok(c.low < 0.05 && c.sprint < 0.05, `up to aim: ${c.low.toFixed(3)}`);
+  // (a shot from the low ready: up, and held up a while after)
+  const f = runCarry(newCarry(), 2, carryIn({ move: 1 }));
+  carryStep(f, 1 / 60, carryIn({ move: 1, shot: true }));
+  runCarry(f, 0.25, carryIn({ move: 1 }));
+  assert.ok(f.low < 0.05, 'up after a shot');
+  runCarry(f, GUN_CARRY.hold, carryIn({ move: 1 }));
+  assert.ok(f.low > 0.3, 'and down again once the shooting stops');
+  // (a reload: up)
+  const r = runCarry(newCarry(), 2, carryIn({ move: 1 }));
+  runCarry(r, 0.3, carryIn({ move: 1, reload: true }));
+  assert.ok(r.low < 0.05);
+  // (standing, none of it; walking slowly, a little)
+  assert.equal(runCarry(newCarry(), 2, carryIn()).low, 0);
+});
+
+test('the carry: relaxed standing a while, back up at anything; the wall lifts the muzzle and pulls it in', () => {
+  const c = runCarry(newCarry(), GUN_CARRY.idle.after - 0.5, carryIn());
+  assert.ok(c.idle < 0.01, 'not yet');
+  runCarry(c, 3, carryIn());
+  assert.ok(c.idle > 0.9, 'relaxed');
+  const p = carryPose(c, []);
+  assert.ok(p[3] < 0 && p[1] < 0 && p[6] > 1, 'down a little, breathing deeper');
+  for (const what of [{ looking: true }, { move: 0.5 }, { aim: true }, { shot: true }] as Partial<CarryIn>[]) {
+    const d = runCarry(newCarry(), GUN_CARRY.idle.after + 3, carryIn());
+    runCarry(d, 0.25, carryIn(what));
+    assert.ok(d.idle < 0.05 && d.still === 0, `up again: ${JSON.stringify(what)}`);
+  }
+  // (the wall: nothing past reach; all the way by reach - span; muzzle up, gun in, the carry's tip gone under it)
+  const w = runCarry(newCarry(), 2, carryIn({ move: 1, wall: GUN_CARRY.wall.reach + 0.1 }));
+  assert.ok(w.wall < 0.01);
+  runCarry(w, 1, carryIn({ move: 1, wall: GUN_CARRY.wall.reach - GUN_CARRY.wall.span }));
+  assert.ok(w.wall > 0.99);
+  const q = carryPose(w, []);
+  assert.ok(Math.abs(q[3] - GUN_CARRY.wall.pitch) < 0.02 && q[2] > 0.05 && Math.abs(q[4]) < 0.01, `muzzle up, in: ${q.map((n) => n.toFixed(3))}`);
+  // (aiming or shooting at the wall: back on the sight)
+  runCarry(w, 0.5, carryIn({ aim: true, wall: 0.2 }));
+  assert.ok(w.wall < 0.01, `aimed at a wall: ${w.wall}`);
+  runCarry(w, 1, carryIn({ wall: 0.2 }));
+  assert.ok(w.wall > 0.99);
+  runCarry(w, 0.3, carryIn({ shot: true, wall: 0.2 }));
+  assert.ok(w.wall < 0.05, `shooting at a wall: ${w.wall}`);
+});
+
+test('the carry: smooth whatever happens, at any frame rate', () => {
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
+    const c = newCarry();
+    let last = carryPose(c, []);
+    let worst = 0;
+    const script: [number, Partial<CarryIn>][] = [[1, { move: 1 }], [1, { move: 1, sprint: 1 }], [0.5, { move: 1, aim: true }], [6, {}], [0.5, { looking: true }], [1, { wall: 0.4 }], [1, {}]];
+    for (const [secs, i] of script)
+      for (let t = 0; t < secs; t += dt) {
+        carryStep(c, dt, carryIn(i));
+        const p = carryPose(c, []);
+        worst = Math.max(worst, ...p.map((v, k) => Math.abs(v - last[k]) / dt));
+        last = p;
+      }
+    // (no faster than coming straight up to aim: the biggest share a second times the biggest offset)
+    assert.ok(worst < GUN_CARRY.up * 1.5 + 1e-6, `dt ${dt.toFixed(4)}: ${worst.toFixed(2)} a second`);
+  }
+});

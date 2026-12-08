@@ -535,3 +535,94 @@ export function neckStep(n: Neck, dt: number, headYaw: number, moving: number): 
 export function chestPitch(headPitch: number): number {
   return headPitch < -NECK.down ? headPitch + NECK.down : 0;
 }
+
+/**
+ * How he carries the gun when he isn't using it (the owner's picks, 2026-12-08: the gun view done up): moving, it
+ * comes down to the low ready, the muzzle tipped down, lower and closer (`jog`), and sprinting it's carried across
+ * his chest, muzzle down and mostly under the view (`sprint`); standing still a while it relaxes a little and
+ * breathes deeper (`idle`: after `after` seconds with no move, look, aim or shot); walking up to a wall the muzzle
+ * lifts and the gun pulls in (`wall`: from `reach` metres ahead of the eye, all the way by `reach - span`). Aiming, a
+ * reload or a shot in the last `hold` seconds brings it straight back up (`up`, a share a second), and it eases down
+ * again slower (`down`; the idle `relax`). Only the view: the shots and their rules are the same either way. Offsets
+ * are the gun's metres (viewmodel.ts, before its scale; x right, y up, z back) and radians (pitch up, yaw left, roll).
+ */
+export const GUN_CARRY = {
+  jog: { x: -0.004, y: -0.022, z: 0.03, pitch: -0.32, yaw: 0.14, roll: -0.08 },
+  sprint: { x: -0.05, y: -0.075, z: 0.05, pitch: -0.62, yaw: 0.85, roll: -0.38 },
+  idle: { after: 4, relax: 1.2, y: -0.018, z: 0.012, pitch: -0.16, roll: -0.06, breath: 2.2 },
+  wall: { reach: 0.95, span: 0.5, y: -0.012, z: 0.1, pitch: 0.55, rate: 10 },
+  up: 14,
+  down: 4,
+  hold: 0.9,
+  /** Moving from this share of a jog the gun starts down, fully by `moving[1]` */
+  moving: [0.12, 0.5] as [number, number],
+};
+
+/** The carry's state: each share 0..1 (`low` the low ready, `sprint` its sprint carry, `idle`, `wall`), seconds still and since a shot */
+export interface Carry {
+  low: number;
+  sprint: number;
+  idle: number;
+  wall: number;
+  still: number;
+  sinceShot: number;
+}
+export const newCarry = (): Carry => ({ low: 0, sprint: 0, idle: 0, wall: 0, still: 0, sinceShot: 99 });
+
+/** What the carry reads each frame */
+export interface CarryIn {
+  /** 0..1 of a jog (his stride), 0..1 sprinting, off the ground */
+  move: number;
+  sprint: number;
+  air: number;
+  /** Aiming, reloading, a shot this frame, looking about (the view turning) */
+  aim: boolean;
+  reload: boolean;
+  shot: boolean;
+  looking: boolean;
+  /** Metres to the wall straight ahead of the eye, level (Infinity: none near) */
+  wall: number;
+}
+
+const toward = (v: number, want: number, upRate: number, downRate: number, dt: number) =>
+  v + (want - v) * (1 - Math.exp(-(want < v ? upRate : downRate) * dt));
+
+/** One step of the carry */
+export function carryStep(c: Carry, dt: number, i: CarryIn): Carry {
+  const C = GUN_CARRY;
+  const h = Math.max(0, Math.min(dt, 0.1));
+  c.sinceShot = i.shot ? 0 : c.sinceShot + h;
+  const ready = i.aim || i.reload || c.sinceShot < C.hold;
+  const m = Math.min(1, Math.max(0, (i.move - C.moving[0]) / (C.moving[1] - C.moving[0])));
+  const sprint = Math.min(1, Math.max(0, i.sprint));
+  // (the low ready and the sprint's carry: up quickly, down slower; the sprint's carry inside the low ready)
+  c.low = toward(c.low, ready ? 0 : Math.max(m, sprint), C.up, C.down, h);
+  c.sprint = toward(c.sprint, ready ? 0 : sprint, C.up, C.down, h);
+  // (standing still a while: relaxed; anything at all and it's up again)
+  const quiet = !ready && !i.looking && i.move < 0.03 && i.air < 0.05;
+  c.still = quiet ? c.still + h : 0;
+  c.idle = toward(c.idle, c.still > C.idle.after ? 1 : 0, C.up, C.idle.relax, h);
+  // (a wall ahead: the muzzle up and the gun in, both ways at the wall's own pace; aiming or shooting, on the sight)
+  const firing = i.aim || c.sinceShot < C.hold;
+  const near = !firing && Number.isFinite(i.wall) ? Math.min(1, Math.max(0, (C.wall.reach - i.wall) / C.wall.span)) : 0;
+  c.wall = toward(c.wall, near, C.wall.rate, C.wall.rate, h);
+  return c;
+}
+
+/** The carry's offsets from the hip, into `out` ([x, y, z, pitch, yaw, roll]: the gun's metres, radians); `breath` the idle's breath's size */
+export function carryPose(c: Carry, out: number[]): number[] {
+  const C = GUN_CARRY;
+  const jog = Math.max(0, c.low - c.sprint);
+  const s = c.sprint;
+  const w = c.wall;
+  const d = c.idle * (1 - c.low) * (1 - w);
+  out[0] = C.jog.x * jog + C.sprint.x * s;
+  out[1] = C.jog.y * jog + C.sprint.y * s + C.idle.y * d + C.wall.y * w;
+  out[2] = C.jog.z * jog + C.sprint.z * s + C.idle.z * d + C.wall.z * w;
+  // (at a wall the muzzle up, over whatever else tips it down)
+  out[3] = (C.jog.pitch * jog + C.sprint.pitch * s + C.idle.pitch * d) * (1 - w) + C.wall.pitch * w;
+  out[4] = (C.jog.yaw * jog + C.sprint.yaw * s) * (1 - w);
+  out[5] = (C.jog.roll * jog + C.sprint.roll * s + C.idle.roll * d) * (1 - w);
+  out[6] = 1 + (C.idle.breath - 1) * d;
+  return out;
+}

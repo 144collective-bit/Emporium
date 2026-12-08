@@ -3292,11 +3292,18 @@ export function createWalk(d: WalkDeps) {
       gap = Math.min(gap, cameraRoom(camera.position, lensDir, LENS.probe, 0) + 0.15);
     }
     setNear(nearFor(gap, firstPerson, baseNear));
+    // (the wall straight ahead, level, up to a metre, for the gun to lift at (fpfeel.ts GUN_CARRY.wall): first person
+    // with it out only; looking at the floor isn't one)
+    let gunWall = Infinity;
+    if (firstPerson && combat.armed) {
+      lensDir.set(lensFwd.x, 0, lensFwd.z);
+      if (lensDir.lengthSq() > 1e-6) gunWall = cameraRoom(camera.position, lensDir.normalize(), 1, 0);
+    }
     // (seated, the bench and what's round it may keep the camera close: he still shows)
     hero.g.visible = !firstPerson && camDist > (seated() ? 0.3 : 0.6);
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
-    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep });
+    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep, wall: gunWall });
     // (a game on foot: the gun kept holstered, then its frame, the camera placed)
     if (play) {
       if (combat.armed) combat.toggleHolster();

@@ -108,7 +108,12 @@ keep it up to date when what it describes changes.
   on foot as the empty hands do, smaller and calmed down the sight (a
   footfall's and a landing's dip on a spring, up into a jump, a stumble's
   drop and roll, swinging on as he pulls up, tipped into a sprint:
-  fpfeel.ts `GUN_FEEL`, `docs/fp-arms-plan.md` Phase 3). With empty hands the view shows his own arms
+  fpfeel.ts `GUN_FEEL`, `docs/fp-arms-plan.md` Phase 3). It's carried as
+  he moves (fpfeel.ts `GUN_CARRY`, `carryStep()`, `carryPose()`): a low
+  ready jogging, across his chest sprinting, lowered and breathing after a
+  few seconds standing still, the muzzle lifted and pulled in at a wall
+  (walk.ts's `cameraRoom()` ahead, `ViewState.wall`); aiming, reloading or
+  a shot brings it straight back up. With empty hands the view shows his own arms
   instead (rebuilt on the owner's call, 2026-11: "premium", not
   deformed): `fparm.ts` (DOM-free, tested in `tests/fparm.test.ts`) makes
   them, each arm jointed at the elbow (the upper arm from a shoulder out
