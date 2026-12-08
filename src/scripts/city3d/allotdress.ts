@@ -4,7 +4,7 @@
  * chairs, a wood-chip path down the strip, the east end fenced with a gate (its leaf stood open), compost bays, a
  * trough and a noticeboard by the gate, and its people (two at the trough, one looking over their bed, one sat
  * outside their shed, one walking the path). DOM-free, drawing-only but for the solids and the people
- * (allotdress3d.ts draws it, in the village's lazy chunk; the solids are joined and the people added there, on the
+ * (allotdress3d.ts draws it, in the estate's lazy chunk; the solids are joined and the people added there, on the
  * main thread), tested in tests/allotdress.test.ts. Heights are over the flat ground the site is drawn on (lifted
  * with the land as it rolls), but for the people's, which are the world's (`southLift()` added).
  */

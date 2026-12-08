@@ -3,7 +3,7 @@
  * Its windows and doors glazed (in the openings the plywood covered), two windows down one side, a sign board, a
  * canopy and lamp over the door; the front garden paved as a forecourt level with the floor, a bike rack, a bench,
  * planters and a noticeboard; a mural on the other side wall, bins round the back; and its people. DOM-free,
- * drawing-only but for the solids and the people (centredress3d.ts draws it, in the village's lazy chunk; the solids
+ * drawing-only but for the solids and the people (centredress3d.ts draws it, in the estate's lazy chunk; the solids
  * are joined and the people added there, on the main thread), tested in tests/centredress.test.ts.
  *
  * Everything's in the lot's own frame, as council3d.ts draws the hall (`frameOf()`): `x` across its front (+x the

@@ -2,7 +2,7 @@
  * The village's corner shops done up, drawn (docs/shops-plan.md; the data in shopdress.ts): each front at a person's
  * height (the riser, the lit window and its frame, the glazed door, the awning, the lamp over the door; the fascia and
  * sign themselves are council3d.ts's, raised), the fruit stand and the papers' rack, the ice-cream board, the bin and a
- * bike leant on a side wall. In the village's lazy chunk only, drawn into the corner shops' site (council3d.ts
+ * bike leant on a side wall. In the estate's lazy chunk only, drawn into the corner shops' site (council3d.ts
  * `drawCornerShops()`, not lifted: the shops' floors are level with the land); the fine pieces near only.
  */
 import * as THREE from 'three';

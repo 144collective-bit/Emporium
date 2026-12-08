@@ -1,6 +1,7 @@
 /*
  * The council rows, the bungalows, the corner shops, the community centre and the allotments drawn (docs/south-plan.md
- * Phase 3, step 3d; the data is council.ts), in the village's chunk (village3d.ts calls `registerCouncil()`).
+ * Phase 3, step 3d; the data is council.ts), a district of its own loaded as you approach (districts.ts
+ * `LAZY_DISTRICTS` id `council`, on `COUNCIL_LAND` and 4 m round; split from the village's chunk: docs/village-split-plan.md).
  *
  * - **A pair of semis**: one shape made once and copied to every pair (stretched to its frontage, level on its base):
  *   walls (pale brick, render or pebble-dash), a hipped roof, a shared chimney, a door at each end (its colour), a
@@ -14,6 +15,7 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, canvasTex, lit, neon, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import type { Tick } from './world';
 import { PLAN, onSlab } from './streetplan';
 import { addSolids } from './solids';
 import { COVER, PLANT, SOIL, STONE } from './palette';
@@ -734,6 +736,12 @@ function drawAllotments(b: Batch, low: boolean) {
 /* ---------- Registered ---------- */
 
 const rectOf = (pts: Pt[], pad: number): [number, number, number, number] => [Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad, Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad];
+export const SELF = import.meta.url;
+/** The district's sites, and on the main thread its solids and people (districts.ts) */
+export function register({ low, scene }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  registerCouncil(low, scene);
+}
+
 export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
   // (on the main thread: the houses, shops and sheds join the grids, so walking, driving and shots meet them; the
   // houses' tops already over their plinths, the sheds on the ground and lifted with it)

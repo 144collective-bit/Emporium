@@ -1,7 +1,7 @@
 /*
  * The allotments done up, drawn (docs/allotments-plan.md; the data in allotdress.ts): the beds' crops, the sheds (the
  * garden kit's, gardenkit3d.ts `shed()`) with their butts and chairs, the chip path, the east end's fence and gate,
- * the compost bays, trough, noticeboard and barrow. In the village's lazy chunk only, drawn into the allotments' site
+ * the compost bays, trough, noticeboard and barrow. In the estate's lazy chunk only, drawn into the allotments' site
  * (council3d.ts `drawAllotments()`); the fine pieces near only, the many small ones instanced into the site's batch.
  */
 import * as THREE from 'three';
@@ -376,7 +376,7 @@ export function drawAllotDress(b: Batch, low: boolean) {
   drawGround(b, low);
 }
 
-/** On the main thread, when the village's chunk loads: its solids, and its people into the crowd's spare slots (phones
+/** On the main thread, when the estate's chunk loads: its solids, and its people into the crowd's spare slots (phones
  * get half) */
 export function registerAllotDress(low: boolean) {
   addSolids(ALLOT_DRESS_SOLIDS);
