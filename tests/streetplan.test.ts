@@ -11,6 +11,7 @@ import { PLAN, blockAt, cityPlan, distToStreet, gridCrossings, gridStreets, inPo
 import { BRIDGED_NS, CORE_ROADS, EW_ROADS, EXT, EXTRA_LOTS, NS_ROADS, RING_HI, RING_LO, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, laneCentres, CAR_FREE } from '../src/scripts/city3d/layout';
 import { BLOCKS_DT, DIAGONALS } from '../src/scripts/city3d/downtown';
 import { BEND_KERBS, OUTER_BLOCKS } from '../src/scripts/city3d/outer';
+import { exitsPlan } from '../src/scripts/city3d/exitsplan';
 import { DISTRICTS } from '../src/scripts/city3d/layout';
 import { CREST_BLOCKS, CREST_CROSSINGS } from '../src/scripts/city3d/crestmont';
 import { DOCK_BLOCKS, DOCK_CROSSINGS } from '../src/scripts/city3d/docks';
@@ -141,8 +142,8 @@ test('the city\'s blocks: downtown\'s outlines, every district and lot, off the 
   for (const q of [[17, 30], [43, 30], [30, 43], [7, 53]] as [number, number][]) assert.ok(onSlab(p, q), `the plaza at ${q}`);
 });
 
-test('the city is built from the city plan', () => {
-  assert.deepEqual(PLAN, cityPlan());
+test('the city is built from the city plan, with the motorway exits laid on it (Exits 7a2)', () => {
+  assert.deepEqual(PLAN, exitsPlan(cityPlan()));
 });
 
 test('sidewalks round a triangle are cut square at its sharp tips', () => {

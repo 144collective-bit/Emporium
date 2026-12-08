@@ -24,10 +24,10 @@ import { ROOF_TONES, aerialAt, roofTone, tankAt, ventsAt } from './rooftones';
 import { drawLot } from './kits3d';
 import { SLAB as S } from './world';
 import { site } from './tilework';
-import { boarded } from './grit';
+import { boarded, carPark } from './grit';
 import { buildFx, tag } from './grime';
 import { SCAFFOLD_OUT, STOOP, TOWERS, ROW_BLOCKS, isCorner, rows, towerShell, type Brick, type Tower, type TowerWall } from './projects';
-import { RECIPES, rng } from './recipes';
+import { rng } from './recipes';
 import { TRENCH_BLOCKS } from './trenches';
 import type { Pt, Rect } from './downtown';
 import { BANK, ROAD } from './palette';
@@ -540,13 +540,9 @@ export function buildProjects(low: boolean) {
 
   // Behind Bottom Street's row: a car park (its trees along the highway are trenchplaced.ts's)
   for (const blk of TRENCH_BLOCKS.filter((o) => o.row === 'C')) {
-    const xs = blk.poly.map((p) => p[0]);
-    const zs = blk.poly.map((p) => p[1]);
-    const [x0, z0, x1, z1] = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-    const pz0 = z0 + RECIPES.rowhouses.depth + 1;
-    const pz1 = z1 - 2.6;
-    const px0 = x0 + (blk.poly.length > 4 ? 6 : 1);
-    if (pz1 - pz0 > 3)
+    const cp = carPark(blk);
+    if (cp) {
+      const [px0, pz0, x1, pz1] = [cp[0], cp[1], cp[2] + 1, cp[3]];
       site(`trench parking ${blk.id}`, [px0, pz0, x1 - 1, pz1], (into) => {
         const b = new Batch();
         const k = kit(b, WORLD);
@@ -554,6 +550,7 @@ export function buildProjects(low: boolean) {
         for (let x = px0 + 0.4; x < x1 - 1.4; x += 1.25) k.lbox(x, x + 0.06, S, S + 0.02, pz0 + 0.3, pz0 + 2.3, CREAM);
         b.build(into, { cast: false, receive: true });
       });
+    }
   }
 }
 
