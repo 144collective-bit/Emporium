@@ -615,7 +615,7 @@ export const ESTATE_LAND: Rect = [-176, EDGE_Z, AVE.ns3.x, 470];
 export const VILLAGE_LAND: Rect = [-322, EDGE_Z, -104, 530];
 
 /** Where the council rows, the bungalows and the allotments stand (council.ts lays them inside it, tested): fixed here
- * so the village's chunk can load round them (districts.ts) without the boot laying them out */
+ * so the estate's chunk (and the village's) can load round them (districts.ts) without the boot laying them out */
 export const COUNCIL_LAND: Rect = [-355, 336, -96, 528];
 
 /** What the south's drawing covers (districts.ts: its chunk loads as you come near): the streets, the brook, the

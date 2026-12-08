@@ -98,7 +98,7 @@ import { skyDeckWall, upOnDeck } from './skydeck';
 import { MALL_CAMERA, mallWall } from './mallinside';
 import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
-import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxWall, solidStops, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
+import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxStuckStep, cxWall, solidStops, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
 import { visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
@@ -442,6 +442,9 @@ export function createWalk(d: WalkDeps) {
   let cornerIn = 0;
   /** Crouched, and how far into it (eased); the slide under way, and how much of its pose shows */
   let crouched = false;
+  /** Put down by a free-run beam over him (`underBeam()`), not by you: he stands again once out from under it */
+  let beamDown = false;
+  const underBeam = () => cxDuck(pos.x, pos.z, pos.y, RADIUS);
   let crouchAmt = 0;
   let slide: Slide | null = null;
   let slideAmt = 0;
@@ -2803,12 +2806,20 @@ export function createWalk(d: WalkDeps) {
       vel.set(ms.vx, ms.vz);
       // (getting into your car at home, the approach steps onto the turntable)
       const skip = moments.active && moments.mark?.kind === 'board' && moments.mark.side !== undefined ? isTurntable : undefined;
+      // (under a free-run beam he stays down, however he came to stand there (crouch let go or toggled, a sprint, put
+      // there by a lift or a fast travel), and stands again once out from under it if it was this that put him down:
+      // stood under one, he was "in" it, taken for stuck, and every step was let through, the glass and the floor's
+      // openings too: the fourth glitch walk)
+      if (!slide && underBeam()) {
+        if (!crouched) beamDown = crouched = true;
+      } else if (beamDown) beamDown = crouched = false;
       const stuck = blocked(pos.x, pos.z, pos.y, skip);
+      // (stuck, he steps out of whatever holds him, but in the complex never off his floor: `cxStuckStep()`)
       const nx = pos.x + vel.x * dt;
-      if (stuck || !blocked(nx, pos.z, pos.y, skip)) pos.x = nx;
+      if (stuck ? cxStuckStep(nx, pos.z, pos.y) : !blocked(nx, pos.z, pos.y, skip)) pos.x = nx;
       else vel.x = 0;
       const nz = pos.z + vel.y * dt;
-      if (stuck || !blocked(pos.x, nz, pos.y, skip)) pos.z = nz;
+      if (stuck ? cxStuckStep(pos.x, nz, pos.y) : !blocked(pos.x, nz, pos.y, skip)) pos.z = nz;
       else vel.y = 0;
       // (a slide into something stops there, crouched)
       if (slide && (vel.x !== ms.vx || vel.y !== ms.vz)) {
@@ -2965,7 +2976,7 @@ export function createWalk(d: WalkDeps) {
     // The slide's pose, blended in quickly and out a little slower (the motion capture steps aside for it)
     slideAmt += ((slide ? 1 : 0) - slideAmt) * damp(slide ? 18 : 9, dt);
     // (crouch on hold: let go, he stands, a slide ending in a crouch too)
-    if (crouched && !slide && settings.holds.crouch === 'hold' && !crouchKey && !crouchPad && !crouchTouch) crouched = false;
+    if (crouched && !slide && settings.holds.crouch === 'hold' && !crouchKey && !crouchPad && !crouchTouch && !underBeam()) crouched = false;
     crouchAmt += ((crouched ? 1 : 0) - crouchAmt) * damp(10, dt);
     if (crouchBtn.ariaPressed !== String(crouched)) crouchBtn.setAttribute('aria-pressed', String(crouched));
     slidePose(P, slideAmt);
@@ -3285,7 +3296,7 @@ export function createWalk(d: WalkDeps) {
     hero.g.visible = !firstPerson && camDist > (seated() ? 0.3 : 0.6);
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
-    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air });
+    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep });
     // (a game on foot: the gun kept holstered, then its frame, the camera placed)
     if (play) {
       if (combat.armed) combat.toggleHolster();

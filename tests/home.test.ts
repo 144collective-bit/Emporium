@@ -26,7 +26,7 @@ import { CARS } from '../src/scripts/city3d/carspec';
 import { PLAYER_CARS } from '../src/scripts/city3d/mycar';
 import { BENCH_VIEWS } from '../src/scripts/city3d/bench';
 import { benchMark, chairMark, seatMark } from '../src/scripts/city3d/moments';
-/** What's solid, the council rows' and the allotments' too (they join with the village's chunk: council3d.ts) */
+/** What's solid, the council rows' and the allotments' too (they join with the estate's chunk: council3d.ts) */
 const SOLIDS = [...BOOT_SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS];
 
 type Rect = [number, number, number, number];

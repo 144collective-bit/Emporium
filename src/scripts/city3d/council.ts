@@ -1,14 +1,14 @@
 /*
  * The council rows, the bungalows, the allotments, the corner shops and the community centre (docs/south-plan.md
  * Phase 3, step 3d; the owner's calls, 2026-11-17). DOM-free, tested in tests/council.test.ts; drawn by council3d.ts in
- * the village's chunk.
+ * the estate's chunk.
  *
  * - **The council rows** on the council land north of the High Road: 1950s semis (pairs, and a short row of four now
  *   and then), pale brick or render, hipped roofs, front gardens behind hedges, some porches, some pebble-dash.
  * - **The bungalows** on the land round Degen's compound towards the fields: detached, low hipped roofs, a garage,
  *   a lawn, a caravan on a drive here and there (never in the compound's plot).
  * - **The allotments** on the brook's north bank west of the village: plots in rows, sheds, a path, a fence and gate.
- * - **Corner shops** at a few junctions; **the derelict community centre** on a corner of the council estate.
+ * - **Corner shops** at a few junctions; **the community centre** on a corner of the council estate (boarded once, open again: docs/centre-plan.md).
  *
  * Laid like the terraces (southterraces.ts), along each block's kerb runs, a lot at a time where it fits: in its
  * block (every point of its edges), off the footpaths, clear of the High Road's buildings, the terraces' plots,
@@ -281,7 +281,7 @@ function layBungalows(taken: Pt[][]): Lot[] {
 /* ---------- All of it laid, in turn (worked out when the site is built: baked.ts) ---------- */
 
 /**
- * The corner shops (a shop on a corner: the first lots that fit, apart), the derelict community centre (the first plot
+ * The corner shops (a shop on a corner: the first lots that fit, apart), the community centre (the first plot
  * on the council land that fits), the semis on the council land, the bungalows round the compound: each laid where
  * the ones before it left room
  */
@@ -434,7 +434,7 @@ export const COUNCIL_SOLIDS: Box[] = [
 ];
 /** The allotments' sheds (on the ground: lifted with it, solids.ts) */
 export const ALLOTMENT_SOLIDS: Box[] = PLOTS.filter((p) => p.shed).map((p): Box => [p.shed![0] - 0.7, p.shed![1] - 0.6, p.shed![0] + 0.7, p.shed![1] + 0.6, 1.6]);
-/** Where it all stands (the village's chunk covers it) */
+/** Where it all stands (the estate's chunk covers it) */
 export const COUNCIL_RECT: [number, number, number, number] = (() => {
   const pts = [...SEMIS.flatMap((s) => lotRing(s, SEMI.front, SEMI.depth + SEMI.rear)), ...BUNGALOWS.flatMap((s) => lotRing(s, BUNGALOW.front, BUNGALOW.depth + BUNGALOW.rear)), ...ALLOTMENTS];
   return [Math.min(...pts.map((p) => p[0])) - 4, Math.min(...pts.map((p) => p[1])) - 4, Math.max(...pts.map((p) => p[0])) + 4, Math.max(...pts.map((p) => p[1])) + 4];

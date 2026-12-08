@@ -601,10 +601,12 @@ const v3 = (a: readonly number[], o: THREE.Vector3, side: number) => o.set(a[0] 
  * The running arm on side `side` of the eye (1 the right, -1 the left) at `phase` on his steps' clock (fpfeel.ts:
  * steps, 0 his left foot down, 1 his right), `lead` which arm of his it is (0 the one forward as his left foot lands,
  * 1 the other), `sprint` (0 a jog .. 1 a sprint) and `walk` (0 a jog .. 1 a walk; gentler: an even pendulum, the
- * loop and the roll smaller), `boost` (0..1: a sprint's start throwing it further, `SWING.boost`): into `out` (its
- * shoulder, the elbow bent, the fist on its loop, its back turned as the forearm rolls)
+ * loop and the roll smaller), `boost` (0..1: a sprint's start throwing it further, `SWING.boost`) and `tight` (0..1: a
+ * narrow screen, a phone upright: the front of the swing brought in, towards the gap between the touch controls'
+ * corners, and up and further off by as much as `SWING.tight` says: none since the arms hang naturally, 2026-12-07): into `out` (its shoulder, the elbow bent, the fist on its loop, its back
+ * turned as the forearm rolls)
  */
-export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: number, out: LaidArm, walk = 0, boost = 0) {
+export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: number, out: LaidArm, walk = 0, boost = 0, tight = 0) {
   side = Math.sign(side) || 1;
   const W = SWING;
   const late = lead === 1;
@@ -613,6 +615,8 @@ export function swingArm(side: number, phase: number, lead: 0 | 1, sprint: numbe
   const back = v3(W.back, pBack, side).lerp(v3(W.sprintBack, pDir, side), sprint).lerp(v3(W.walkBack, pDir, side), walk);
   const fwd = v3(W.fwd, pFwd, side).lerp(v3(W.sprintFwd, pDir, side), sprint).lerp(v3(W.walkFwd, pDir, side), walk);
   if (boost > 0) fwd.addScaledVector(v3(W.boost, pDir, side), boost);
+  // (a narrow screen: the front of the swing in towards the gap between the touch controls)
+  if (tight > 0) fwd.set(fwd.x * (1 - W.tight[0] * tight), fwd.y + W.tight[1] * tight, fwd.z - W.tight[2] * tight);
   // (the late arm's swing a touch smaller: its front drawn back towards its back)
   if (late) fwd.lerp(back, W.asym);
   const t = (s + 1) / 2;

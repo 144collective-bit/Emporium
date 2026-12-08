@@ -318,3 +318,37 @@ test("up on the complex's floors no solid of the city's holds him: the side podi
   // (out in the city every solid stops him, whatever his height)
   assert.ok(solidStops([0, 0, 1, 1, 0.4], 0.5, 0.5 - 500, 3));
 });
+
+import { freeFeet } from '../src/scripts/city3d/freerun';
+import { cxDuck as cxDuckAt, cxStuckStep, towerY as tY } from '../src/scripts/city3d/complexplan';
+test("under a free-run beam he's down (walk.ts puts him down there, however he came); stuck, he never steps off his floor", () => {
+  const main = TOWERS.find((t) => t.id === 'main')!;
+  const beams = freeFeet('beam');
+  assert.ok(beams.length > 0);
+  for (const p of beams) {
+    const [x, z] = toWorld(main.cx, main.cz, towerTurn(main, p.floor), (p.b[0] + p.b[2]) / 2, (p.b[1] + p.b[3]) / 2);
+    const y = tY(main, p.floor);
+    assert.ok(cxDuckAt(x, z, y, 0.17), `under the beam on floor ${p.floor}`);
+    // (and stuck there, a step along the floor under it is his to take)
+    assert.ok(cxStuckStep(x + 0.02, z, y), `a step on floor ${p.floor}`);
+  }
+  // (the fourth walk's fall: off the floor's edge into the open column at main:t22, and out through the glass)
+  for (const i of [10, 20, 21, 22, 30]) {
+    const y = tY(main, i);
+    const f = CX_FLOORS.find((q) => q.id === `main:t${i}`)!;
+    let on = 0;
+    let off = 0;
+    for (let x = main.cx - main.half * 1.3; x <= main.cx + main.half * 1.3; x += 0.29)
+      for (let z = main.cz - main.half * 1.3; z <= main.cz + main.half * 1.3; z += 0.29) {
+        const fl = cxFloorAt(x, z, y + 0.3);
+        if (onFloor(f, x, z) && fl !== null && Math.abs(fl - y) < 0.05) {
+          on++;
+          assert.ok(cxStuckStep(x, z, y), `on main:t${i} at ${x.toFixed(2)},${z.toFixed(2)}`);
+        } else if (fl === null || fl < y - 0.5) {
+          off++;
+          assert.ok(!cxStuckStep(x, z, y), `off main:t${i} at ${x.toFixed(2)},${z.toFixed(2)}`);
+        }
+      }
+    assert.ok(on > 100 && off > 20, `main:t${i}: ${on} on, ${off} off`);
+  }
+});

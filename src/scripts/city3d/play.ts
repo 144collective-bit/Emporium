@@ -84,7 +84,7 @@ export function loopOf(rect: Rect, inset: number): Loop {
 }
 
 /** Someone running a loop: `phase` of the way round at t = 0, at `pace` */
-function runner(id: string, loop: Loop, phase: number, pace: number, scale: number | undefined, trim: boolean): ParkPerson {
+export function runner(id: string, loop: Loop, phase: number, pace: number, scale: number | undefined, trim: boolean): ParkPerson {
   return {
     id,
     trim,
@@ -102,7 +102,7 @@ function runner(id: string, loop: Loop, phase: number, pace: number, scale: numb
   };
 }
 /** Someone standing (or sitting, `y` the seat) in one spot playing `clip` */
-function still(id: string, x: number, z: number, ry: number, clip: Moment['clip'], scale: number | undefined, trim = false, y = SLAB): ParkPerson {
+export function still(id: string, x: number, z: number, ry: number, clip: Moment['clip'], scale: number | undefined, trim = false, y = SLAB): ParkPerson {
   return {
     id,
     trim,

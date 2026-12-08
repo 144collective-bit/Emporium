@@ -81,7 +81,7 @@ time, each with the owner's sign-off. Keep this file and its row in
 - **Checks:** typecheck, lint, `npm test`, `npm run budget`, `npm run
   smoke` before and after.
 
-## Phase 2: walking and moments (built 2026-12-06, for the owner's sign-off)
+## Phase 2: walking and moments (built 2026-12-06, signed off 2026-12-06)
 
 The owner's picks (2026-12-06): Phase 1 signed off as it was (no `?fp`
 numbers sent back); all three parts in one go; merged once the checks are
@@ -120,9 +120,139 @@ never under reduced motion.
   frames in a browser of a standing jump, a stop from a run and a sprint's
   start. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
 
-## Phase 3: the rest of first person (to be agreed)
+## Phase 3: the rest of first person (built 2026-12-06, signed off 2026-12-07)
 
-- The gun's hands (fine as they are, the owner says) on the same clock, so
-  their bob and the arms' swing match.
-- Idle life with empty hands (a breath, a glance at the hands).
-- The phone tier checked for every piece.
+The owner's picks (2026-12-06): Phase 2 signed off as it was; all four
+parts; merged once the checks are green.
+
+- **The gun on his steps' clock:** the gun's hands (viewmodel.ts, fine as
+  they were, the owner says) bob on fpstep.ts's clock instead of the
+  procedural walk's (`ViewState.feel`: a footfall at the bob's lowest), so
+  their bob and the empty hands' swing keep the same time as his legs.
+  fpstep.ts tells no footfalls out of first person or under reduced motion.
+- **The gun's moments:** the gun rides the moments as the fists do, smaller,
+  calmed `aimed` of the way down the sight (fpfeel.ts `GUN_FEEL`): each
+  footfall and a landing drop it on a spring, it rises a touch into a jump
+  (more falling) with its muzzle tipping up, a stumble drops it and rolls
+  it the way he lurches, pulling up it swings on forward and tips down, and
+  thrown into a sprint it tips further into the sprint's carry.
+- **Idle life with empty hands** (fpfeel.ts `IDLE`, `idleStep()`, run by
+  fpstep.ts, drawn in fistsview.ts): standing still the view rides a slow
+  breath (a few millimetres and a touch of nod); after `first` seconds
+  still, then at seeded, never-even gaps, both fists come up into the
+  bottom of the view, turn over to show the knuckles and go down again.
+  Moving, jumping or looking about calls a glance off (fading from where it
+  was) and starts the wait again; the guard up, a gun out or reduced motion
+  shows none of it.
+- **Tuning:** `?fp` gains a Gun group and an Idle group, copied with the
+  rest.
+- **The phone tier:** checked in a browser as a phone upright (375 by 667)
+  and on its side (667 by 375): the fists running, jumping and glancing,
+  the gun out and running, and the `?fp` panel (scrolls, closes). Found
+  upright: the glance's fists sat under the joystick and buttons, so on a
+  narrow screen they come up closer together, higher and further off
+  (`IDLE.glance.tight`). Seen, left as it was for the owner: upright, the
+  running fists at the front of their swing sit partly behind the touch
+  buttons (Phase 1's placement). Nothing new draws (no new meshes or
+  draws, a few sums a frame), and none of it is in the boot.
+- **Checked:** the unit tests (the breath, the glances' timing, seeding,
+  smoothness and calling off, the reset; the glance's arms in shot,
+  apart, their elbows bent, turned over), recorded frames of the glance,
+  the run and the gun. Typecheck, lint, `npm test`, `npm run budget`,
+  `npm run smoke`.
+- **Signed off** (2026-12-07): the owner signed it off as it was, live on
+  degenemporium.com (#408). That's the plan's last phase: first person's
+  feel is done.
+
+## After the plan: the running fists on a phone upright (2026-12-07)
+
+The owner's pick (2026-12-07), the one thing Phase 3's phone check left
+open: upright on a phone, the running fists at the front of their swing
+sat behind the touch buttons (the right one in the right-hand cluster most
+of every step). Measured from the eye onto the screen (fparm.ts's swing,
+the camera's lens, touchlayout.ts's buttons at 375 by 667): the fist was
+over a button about two thirds of every swing. Lifting the whole swing
+only brought its back, which had dropped out of shot, up into the buttons,
+so only its front moves: on a narrow screen (fistsview.ts's `tight`, the
+glance's own share) `swingArm()` takes the front of the swing in and up,
+a touch further off (fpfeel.ts `SWING.tight`: half way in, 12 cm up, 2 cm
+off), just over the buttons; its back still drops out of shot under them.
+Now a fist only crosses a button on its way, about a third of the swing
+(two fifths on the smallest phone, 320 by 568). Wide screens are as they
+were. First built 18 cm up (#418: the front half way down the screen, a
+fifth of the swing over a button); the owner's pick, trying it live, was
+lower, so 12 cm: the front 57% of the way down jogging, still clear of
+every button. `?fp` gains Phone in and Phone lift. Checked:
+`tests/fparm.test.ts` (the front clear of every button at three phone
+sizes, jogging and sprinting, the time over them halved at least, wide
+screens unchanged, the time over them down by a third at least) and
+recorded frames before and after.
+
+## After the plan: the head and the chest (2026-12-07)
+
+The owner's call (2026-12-07): "when the camera moves dont link the arms
+movement with it. the camera mimicks the head movement not the whole
+body." Until now the empty hands' arms were held to the view, its every
+turn and tilt, with only a springy lag (fistsview.ts `SWAY`). The owner's
+picks: the arms stay with the chest looking up and down; turning, the
+neck first; the gun and the guard (with its punches) stay with the head.
+
+- **The neck** (fpfeel.ts `NECK`, `neckStep()`, drawn by fistsview.ts): his
+  chest has its own way. A small look turns the head alone (`turn`, 0.45
+  rad either way standing; `moving`, 0.12, at a run, his heading holding
+  his body), the arms left where they were, sliding off to the side; past
+  it the body sets off after the head (`catch`, smoothly, no step) until
+  within `settle`, and is never more than `most` (1.1 rad) behind, so a
+  flick leaves the arms out of the view and they swing back in.
+- **The chest's tilt** (`chestPitch()`): level looking up (the arms drop
+  out of the view) and looking down to `down` (0.45 rad: you see more of
+  them, from above); past it the arms follow the head, so his shoulders,
+  where the arms end, are never in sight.
+- **The head's:** the guard and its punches (the arms eased onto the
+  head's frame as the guard comes up, so a punch goes where he looks), the
+  gun (viewmodel.ts, not changed) and reduced motion. The sway and the
+  run's lean now come from the arms' own turn, not the view's.
+- **Tuning:** `?fp` gains a Neck group (Head alone, Head running, Body
+  catches, Most behind, Chest down), copied with the rest.
+- **Checked:** `tests/fpfeel.test.ts` (a small look the head's alone, past
+  it the body following smoothly and settling, a look back the head's
+  again, a flick at most `most` behind, closer at a run, the short way
+  round through ±π; the chest level up and a little down, following past
+  `down` with no step), recorded frames running (level, up, down, far
+  down, a small look, a flick, the guard up looking up).
+
+## After the plan: arms that hang naturally (2026-12-07)
+
+The owner's call (2026-12-07), trying the head and chest live: "It's good
+but the arms are too far out in front of him. They don't have to be in
+shot at all times as long as they act naturally." The swing had been laid
+to stay in shot: at its front the fist was about 40 cm ahead of his
+shoulder at shoulder height (the arm nearly straight out), at its back
+still 25 cm in front of him, never back past his hip; and on a phone the
+arms were held 17 cm further off and lifted over the buttons.
+
+- **The swing** (fpfeel.ts `SWING`): the front at his chest, a forearm or
+  less ahead of his shoulder, the elbow about square (`fwd`); sprinting up
+  to his chin (`sprintFwd`); walking lower (`walkFwd`); the back beside his
+  hip, behind it sprinting (`back`, `sprintBack`, `walkBack`). From his
+  eyes, jogging and walking the fists are under the view (seen looking a
+  little down), a sprint's peeks in at the bottom at the top of each swing.
+- **The moments** come in to match: in the air the arms up for balance,
+  closer (`MOMENTS.air`), pulling up the swing on forward lower and closer
+  (`MOMENTS.stop.ahead`).
+- **The phone:** the arms hang as on any screen. The lift over the buttons
+  (above: first 18 cm, then 12) goes (`SWING.tight`: half way in towards
+  the gap between the touch controls, nothing up or off), and the 17 cm
+  further off is now only for the guard and the glance at his hands, which
+  must be in shot (fistsview.ts). Jogging, nothing over a button; a
+  sprint's fist peeks in at the bottom edge, over a button less than a
+  quarter of the swing.
+- **`?fp`:** the swing's sliders' ranges widened to the new places.
+- **Checked:** `tests/fparm.test.ts` (the front close, no higher than the
+  shoulder, jogging and walking under the view, the sprint's peeking, the
+  back by his hip, the forearm up wherever the fist could be seen, smooth
+  by the swing's own length; the sprint's start still close; the moments
+  close; on three phone sizes, out of shot or peeking at the bottom),
+  recorded frames on a desktop and a phone upright (jogging, sprinting,
+  looking down, a jump).
+

@@ -23,14 +23,16 @@
  * Running with his hands down (docs/fp-arms-plan.md Phase 1, the owner's call, 2026-12: "premium... his arms when
  * running look too basic", the feel of a tight FPS sprint with a bounce of cartoon; it took over the earlier pump that
  * only went up and down): each arm swings on his steps' clock (fpfeel.ts `strideStep()`), the right forward as his left
- * foot lands. Its fist drives up and in across the body to `fwd`, its lower corner, quickly and with a touch of pop
+ * foot lands. Its fist drives up and in across the body to `fwd`, at his chest, the elbow about square, under the
+ * view (the owner's call, 2026-12-07: "the arms are too far out in front of him. They don't have to be in shot at all
+ * times as long as they act naturally"; sprinting up to his chin, the fists peeking in at the top), quickly and with a touch of pop
  * past it (`drive`: the share of the swing the drive takes; `snap`: the overshoot), then falls back slower to `back`,
- * out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
+ * beside his hip (behind it sprinting), out of shot below; the way forward runs a touch in and under the way back (`loop`: out, up, ahead at the middle of
  * the way back, the other way on the drive), so the fist draws a loop, not a line. The forearm rolls the back of the
  * fist up as it comes forward (`roll`) and the shoulder comes forward with its arm (`shoulder`: in, up, ahead at the
  * front). Walking it's gentler (Phase 2): an even pendulum, the drive half the swing (`walkDrive`), hardly any pop
  * (`walkSnap`), the loop and the roll `walkLoop` of a run's and the footfall's bounce `walkBounce` of it, the hands
- * just peeking in at the front. A sprint's start throws the arms into it: for a moment the swing reaches further,
+ * low and out of the view. A sprint's start throws the arms into it: for a moment the swing reaches further,
  * the front up and ahead and across (`boost`, metres at its height: fpfeel.ts `MOMENTS.sprint`). Sprinting the fists go higher and further across (`sprintFwd`, `sprintBack`), walking lower and smaller
  * (`walkFwd`, `walkBack`). The two arms are never twins: the left a touch smaller (`asym`) and a touch late (`lag`,
  * steps). The elbow always bent (`pole`: down, back and out), the fist loose; each footfall the arms drop a touch and
@@ -40,12 +42,12 @@
  */
 export const SWING = {
   shoulderAt: [0.2, -0.21, 0.06],
-  back: [0.215, -0.36, -0.21],
-  fwd: [0.13, -0.2, -0.36],
-  sprintBack: [0.225, -0.38, -0.19],
-  sprintFwd: [0.095, -0.155, -0.38],
-  walkBack: [0.22, -0.4, -0.25],
-  walkFwd: [0.18, -0.26, -0.33],
+  back: [0.22, -0.55, 0.04],
+  fwd: [0.12, -0.42, -0.22],
+  sprintBack: [0.23, -0.56, 0.09],
+  sprintFwd: [0.09, -0.27, -0.28],
+  walkBack: [0.21, -0.53, -0.01],
+  walkFwd: [0.17, -0.5, -0.14],
   loop: [0.028, 0.018, 0.004],
   drive: 0.42,
   snap: 0.9,
@@ -55,6 +57,7 @@ export const SWING = {
   walkLoop: 0.5,
   walkBounce: 0.35,
   boost: [-0.015, 0.035, -0.035],
+  tight: [0.5, 0, 0],
   shoulder: [0.012, 0.006, 0.03],
   asym: 0.08,
   lag: 0.04,
@@ -257,9 +260,9 @@ export function stepCamReset(c: StepCam) {
  *   touch (`back`) and settling. Its own threshold as the punch's (fpfeel.ts `stepCam()`).
  */
 export const MOMENTS = {
-  air: { up: [0.25, -0.2, -0.31], fall: [0.29, -0.15, -0.28], in: 9, out: 7, vy: 3 },
+  air: { up: [0.24, -0.24, -0.24], fall: [0.28, -0.19, -0.21], in: 9, out: 7, vy: 3 },
   land: { dip: 0.5, hard: 0.5, time: 0.6, brace: [0.06, 0.06, -0.08], pitch: 0.06, roll: 0.035 },
-  stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.16, -0.25, -0.34], hang: [0.21, -0.48, -0.12] },
+  stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.14, -0.38, -0.25], hang: [0.21, -0.48, -0.12] },
   sprint: { time: 0.45, lean: 0.03, back: 0.012 },
 };
 
@@ -370,4 +373,165 @@ export function momentsStep(m: Moments, dt: number, s: MomentsIn, out: MomentsOu
 export function momentsReset(m: Moments, out: MomentsOut) {
   Object.assign(m, newMoments(), { side: m.side });
   Object.assign(out, newMomentsOut());
+}
+
+/**
+ * The gun's hands on foot (docs/fp-arms-plan.md Phase 3, the owner's call, 2026-12-06: "the gun's hands on the same
+ * clock", and the moments too, smaller): viewmodel.ts's bob reads his steps' clock (`strideStep()`), and the moments
+ * (`MOMENTS`) move the gun as they do the fists, a little, calmed by `aimed` of the way down the sight. Each footfall
+ * drops it a touch on a spring (`bounce`, metres a second at a jog; `spring`, `damp`) and a landing's kick does
+ * (`land`: of the eye's); in the air it rises a touch going up (`up`) and more falling (`fall`), its muzzle tipping
+ * up (`tip`); a stumble drops it and rolls it aside (`drop`, metres; `roll`, radians, the way he lurches) and tips it
+ * down (`stumbleTip`); pulling up it swings on forward and tips down (`ahead`, metres; `stopTip`); thrown into a
+ * sprint it tips further into the sprint's carry (`sprintTip`, radians). These metres are the gun's (viewmodel.ts:
+ * life size before its scale).
+ */
+export const GUN_FEEL = { bounce: 0.09, spring: 150, damp: 15, land: 0.05, up: 0.006, fall: 0.012, tip: 0.05, drop: 0.022, roll: 0.1, stumbleTip: 0.08, ahead: 0.012, stopTip: 0.05, sprintTip: 0.1, aimed: 0.85 };
+
+/**
+ * Standing still with empty hands (Phase 3, the owner's call: "idle life"): the view rides a slow breath (`breath`:
+ * its period in seconds, how far up, tiles before his scale, and how much the view nods with it, radians), and now
+ * and then he glances at his hands (`glance`): after standing still `first` seconds, then every `every` (a range:
+ * seeded, never the same twice in a row), both fists come up into the bottom of the view (`at`, the right's, metres in
+ * the eye's frame: mirrored for the left; on a narrow screen, a phone upright, `tight`: that share closer
+ * together, metres higher and further off, clear of the touch controls), turn over to look at the knuckles and back
+ * (`turn`), and go down again, over `time` seconds. Moving, jumping or looking about calls it off at once and starts the wait again (`look`: how
+ * fast a turn of the look, radians a second, counts). How quickly the stillness comes on and goes (`in`, `out`, a
+ * second).
+ */
+export const IDLE = {
+  breath: { period: 4.6, rise: 0.0025, nod: 0.0025 },
+  glance: { first: 12, every: [16, 30] as [number, number], time: 2.8, at: [0.12, -0.215, -0.31], tight: [0.2, 0.05, 0.04], turn: 0.9, look: 0.6 },
+  in: 1.5,
+  out: 8,
+};
+
+/** Standing still: how long, how still, the breath's clock, and the next glance */
+export interface Idle {
+  /** Seconds standing still (looking about resets it) */
+  still: number;
+  /** How still he is (0..1, eased) */
+  calm: number;
+  breathT: number;
+  /** When (in `still` seconds) the next glance starts, and how far into one (-1: none) */
+  next: number;
+  glanceT: number;
+  /** A glance called off: its share as it was, fading away */
+  fade: number;
+  /** The glances' seeded generator */
+  seed: number;
+}
+export const newIdle = (seed = 7): Idle => ({ still: 0, calm: 0, breathT: 0, next: IDLE.glance.first, glanceT: -1, fade: 0, seed });
+
+/** What standing still comes to this frame */
+export interface IdleOut {
+  /** The breath (-1..1), already scaled by how still he is */
+  breath: number;
+  /** The glance's share (0..1: the fists up in view) and how far turned over (0..1) */
+  glance: number;
+  turn: number;
+}
+export const newIdleOut = (): IdleOut => ({ breath: 0, glance: 0, turn: 0 });
+
+/** A seeded number in [0, 1) (a small LCG), the seed moved on */
+function rand(i: Idle) {
+  i.seed = (Math.imul(i.seed, 1664525) + 1013904223) >>> 0;
+  return i.seed / 4294967296;
+}
+
+/** One frame standing (or not): `still` he's on the ground and not moving, `look` how fast his look is turning (radians a second) */
+export function idleStep(i: Idle, dt: number, still: boolean, look: number, out: IdleOut): IdleOut {
+  const G = IDLE.glance;
+  const h = Math.min(dt, 0.1);
+  const quiet = still && Math.abs(look) < G.look;
+  i.calm += ((still ? 1 : 0) - i.calm) * (1 - Math.exp(-(still ? IDLE.in : IDLE.out) * h));
+  i.breathT = (i.breathT + h) % IDLE.breath.period;
+  out.breath = Math.sin((Math.PI * 2 * i.breathT) / IDLE.breath.period) * i.calm;
+  i.fade *= Math.exp(-IDLE.out * h);
+  if (!quiet) {
+    // (moving or looking about: the wait starts again, and a glance under way is called off, fading from where it was)
+    i.still = 0;
+    i.next = G.first;
+    if (i.glanceT >= 0) i.fade = Math.max(i.fade, out.glance);
+    i.glanceT = -1;
+  } else i.still += h;
+  if (i.glanceT < 0 && quiet && i.still >= i.next) {
+    i.glanceT = 0;
+    i.next = i.still + G.time + G.every[0] + (G.every[1] - G.every[0]) * rand(i);
+  }
+  if (i.glanceT >= 0) {
+    const u = i.glanceT / G.time;
+    // (up over the first quarter, held, down over the last third; turned over and back in the middle)
+    const up = Math.min(1, u / 0.25);
+    const down = u > 2 / 3 ? (u - 2 / 3) * 3 : 0;
+    const e = (x: number) => x * x * (3 - 2 * x);
+    out.glance = Math.max(i.fade, e(up) * (1 - e(Math.min(1, down))));
+    out.turn = G.turn * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.55))));
+    i.glanceT += h;
+    if (i.glanceT >= G.time) i.glanceT = -1;
+  } else {
+    out.glance = i.fade;
+    out.turn *= Math.exp(-IDLE.out * h);
+  }
+  return out;
+}
+
+/** Everything still (reduced motion, out of first person) */
+export function idleReset(i: Idle, out: IdleOut) {
+  Object.assign(i, newIdle(i.seed));
+  Object.assign(out, newIdleOut());
+}
+
+/**
+ * The neck (the owner's call, 2026-12-07: "when the camera moves dont link the arms movement with it. the camera
+ * mimicks the head movement not the whole body"): the view is his head; his arms, with empty hands down, hang from
+ * his chest. Turning, the head goes first: a small look turns only the head (`turn` radians either way standing,
+ * `moving` at a run, his body keeping his heading), the arms left where they were, sliding off to the side; past
+ * it the body sets off after the head (`catch`, a share a second) until it's within `settle`, never further behind
+ * than `most`. Looking up the arms stay at chest height, dropping out of the view; looking down they stay too, till
+ * the head's `down` radians down, then follow it (his shoulders never in sight). The gun, the guard and the punches
+ * stay with the head (fistsview.ts). Angles are radians, yaw about the up axis.
+ */
+export const NECK = { turn: 0.45, moving: 0.12, catch: 7, settle: 0.05, most: 1.1, down: 0.45 };
+
+/** The neck's state: where his body faces, whether it's turning after the head, and `fresh` (take the head's way) */
+export interface Neck {
+  yaw: number;
+  turning: boolean;
+  fresh: boolean;
+}
+export const newNeck = (): Neck => ({ yaw: 0, turning: false, fresh: true });
+
+/** `a` brought into -π..π */
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * One step of the neck: the head facing `headYaw`, `moving` (0 standing .. 1 running) how much his heading holds his
+ * body to it; returns (and keeps in `n`) the way his body, and so his arms, face
+ */
+export function neckStep(n: Neck, dt: number, headYaw: number, moving: number): number {
+  const N = NECK;
+  if (n.fresh || !Number.isFinite(n.yaw)) {
+    n.yaw = headYaw;
+    n.turning = false;
+    n.fresh = false;
+    return n.yaw;
+  }
+  const m = Math.min(1, Math.max(0, moving));
+  const free = N.turn + (N.moving - N.turn) * m;
+  let off = wrapAngle(headYaw - n.yaw);
+  if (Math.abs(off) > free) n.turning = true;
+  if (n.turning) {
+    n.yaw += off * (1 - Math.exp(-N.catch * Math.max(0, dt)));
+    off = wrapAngle(headYaw - n.yaw);
+    if (Math.abs(off) < N.settle) n.turning = false;
+  }
+  if (Math.abs(off) > N.most) n.yaw = headYaw - Math.sign(off) * N.most;
+  n.yaw = wrapAngle(n.yaw);
+  return n.yaw;
+}
+
+/** How far his chest, and so his arms, tilt with the head `headPitch` (radians, up positive): level, but past `down` looking down */
+export function chestPitch(headPitch: number): number {
+  return headPitch < -NECK.down ? headPitch + NECK.down : 0;
 }

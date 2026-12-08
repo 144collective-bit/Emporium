@@ -306,8 +306,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
 - **The council rows, bungalows, allotments** (`council.ts`, DOM-free, tested in `tests/council.test.ts`, 3d): `lay()`
   (lots along a block's runs where they fit, in zones), `lotRing()`, `SEMIS`, `BUNGALOWS`, `CORNER_SHOPS`,
   `COMMUNITY_CENTRE`, `ALLOTMENTS`, `PLOTS`, `COUNCIL_SOLIDS` (unlifted), `ALLOTMENT_SOLIDS` (lifted), `COUNCIL_RECT`
-  (what's laid; inside `COUNCIL_LAND`, fixed in south.ts, which the village's chunk covers: tested). **Not in the
-  boot**: only the village's chunk imports it (laying it out took seconds as the page loaded), so its solids join
+  (what's laid; inside `COUNCIL_LAND`, fixed in south.ts, which the estate's chunk covers: tested). **Not in the
+  boot**: only the estate's own chunk imports it (`council3d.ts`, district `council`, split from the village's on 2026-12-07: docs/village-split-plan.md; laying it out took seconds as the page loaded), so its solids join
   there, `registerCouncil()` calling `addSolids()` on the main thread (the houses' with `lift` false, their tops
   already over their plinths), as Sunridge's houses do; tests that check against `SOLIDS` across the south add them
   (`[...SOLIDS, ...COUNCIL_SOLIDS, ...ALLOTMENT_SOLIDS]`). Drawn by `council3d.ts` (`registerCouncil()`, from village3d.ts; at each bungalow's drive a dropped kerb in pale
@@ -316,6 +316,51 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `SKATE` and its features, `PLAYGROUND`, `BENCHES`, `GATE`, `FOOTPATH`, `BRIDGE` / `recBridgeY()` (groundheight.ts's
   `recbridge` layer), `REC_PATH`, `REC_SPAWN`, `REC_SOLIDS`, `REC_RECT`; a place (`rec`, endsplaces.ts). Drawn by
   village3d.ts (`drawRec()`, `drawRecBridge()`).
+  Done up (`docs/rec-plan.md`): its dressing's data in `recdress.ts` (DOM-free, tested in `tests/recdress.test.ts`):
+  the pavilion's `PAV_WINDOWS`, `PAV_DOOR`, tea `HATCH`, `BOARD`, `DOWNPIPES`, `VERANDA_BENCH`, `KIT_BAG`, `BALL_NET`,
+  `DOOR_LAMP`; the pitch's `SPOTS`, `CORNER_FLAGS`, `WEAR`, the goals' `NET`; the skate park's `BOWL_RIM`, `LEDGE`,
+  `SKATE_WALL`, `BIN`, sprayed shapes (`PANELS`, `SPRAYS`, `sprayOutline()`) and `SCUFFS`; the playground's
+  `SWING_SEATS`, `ROUNDABOUT`, `RIDER`, railing (`RAIL_RECT`, `railRuns()`) with its open `PLAY_GATE`, `PARENT_BENCH`;
+  `REC_DRESS_SOLIDS`; its people `REC_IDLE` (by day) and `REC_MOVERS` (a kickabout, the swings, the slide; phones
+  half). Drawn by `recdress3d.ts` (`drawRecDress()` at the end of `drawRec()`; `registerRecDress()` adds its solids and
+  people when the village's chunk loads).
+- **The allotments done up** (`docs/allotments-plan.md`): the data in `allotdress.ts` (DOM-free, tested in
+  `tests/allotdress.test.ts`): each bed's frame (`frameOf()`, `at()`) and crop (`BEDS`: greens, beans, roots, netted,
+  dug; neighbours different, short of a shed), the sheds' butts and chairs (`SHEDS`), the chip path between the rows
+  (`CHIP_PATH`, `alongPath()`), the east end fenced with a gate (`EAST_RUNS`, `GATE_POSTS`, `GATE_LEAF`; it was one
+  open run), the bays, trough, board and barrow placed clear by the gate (`COMPOST`, `TROUGH`, `NOTICEBOARD`, `BARROW`,
+  `CARDS`), `ALLOT_DRESS_SOLIDS`, and its people `ALLOT_IDLE` (by day) and `ALLOT_MOVERS` (a walker up the path and
+  back; phones half). Drawn by `allotdress3d.ts` (`drawAllotDress()` at the end of council3d.ts's `drawAllotments()`:
+  the sheds are now the garden kit's, `gardenkit3d.ts` `shed()`; `registerAllotDress()` adds its solids and people when
+  the estate's chunk loads). The crops' and chips' colours are the palette's (`PLANT.crop*`, `SOIL.chips`, `clods`).
+- **The community centre done up** (`docs/centre-plan.md`; it stood boarded): the data in `centredress.ts` (DOM-free,
+  tested in `tests/centredress.test.ts`), all in the hall's own frame (`world()`, `heading()`: x across the front, z out
+  of it, y up from its floor): the front's windows and door glazed where the plywood was (`FRONT_WINDOWS`, `DOOR`), two
+  windows down one side (`SIDE_WINDOWS`), the sign with its made-up name, the canopy and lamp (`SIGN`, `HALL_NAME`,
+  `CANOPY`, `LAMP`); the forecourt paved level with the floor across the front garden (`FORECOURT`), the door's lane kept
+  clear (`WAY_IN`), the rack's three hoops (`HOOPS`), the bench under a window (`BENCH`), the planters and the
+  noticeboard by the door (`PLANTERS`, `BOARD`, `CARDS`: no words); the mural of shapes on the blind side
+  (`MURAL_SIDE`, `MURAL_SHAPES`: no words), the bins round the back (`BINS`); `CENTRE_DRESS_SOLIDS` (the rack, bench,
+  planters and bins), and its people `CENTRE_IDLE` (nine till nine: two chatting, one at the rack, one on the bench, one
+  at the board) and `CENTRE_MOVERS` (a walker between the door and the rack; phones half, no walker). Drawn by
+  `centredress3d.ts` (`drawCentreDress()` at the end of council3d.ts's `drawCornerShops()`, in the corner shops' site,
+  not lifted: the hall's floor is level with the land; its glass the village's lit window gold, a bike at the rack and
+  the cards near only; `registerCentreDress()` adds its solids and people when the estate's chunk loads).
+- **The corner shops done up** (`docs/shops-plan.md`; Daily Needs on Fennel Way, Corner Dairy on its apron by the
+  community centre): the data in `shopdress.ts` (DOM-free, tested in `tests/shopdress.test.ts`), worked out per shop so
+  any the street plan lays is dressed (`SHOP_DRESS`: each in its own frame, `world()`, `local()`, `heading()`): the
+  side with room down it for a bike (how far back and how wide it's clear of the buildings, fences, walls and the
+  neighbours' lots), the door at that end, whether it stands on an apron (`SHOP_PATHS`) or at a pavement (the clear
+  depth to the kerb, a way past kept); the front's heights (`FRONT`: riser, glass, door, the fascia raised to 1.97-2.37;
+  `AWNING`); the bin, fruit stand and papers' rack under the window (`BIN`, `STAND`, `RACK`, `FRUIT`), the ice-cream
+  board (`BOARD`: on the apron by the door, or at the side's mouth turned along the pavement), the bike (`BIKE`);
+  `SHOP_DRESS_SOLIDS`, and its people `SHOP_IDLE` (seven till nine: someone at each shop's fruit, two chatting on an
+  apron) and `SHOP_MOVERS` (a walker at each who comes up the pavement or the path, goes in, out of the world, a while
+  and comes back out; phones half, no walkers). Drawn by `shopdress3d.ts` (`drawShopDress()` at the end of council3d.ts's
+  `drawCornerShops()`, which keeps the shops' boxes, caps, fascias and signs, raised; the riser, the lit window and door
+  in the shop's colour, the striped awning, the lamp, the stand, rack, board, bin and the bike near only;
+  `parkedBike()` is the community centre's bike too; `registerShopDress()` adds its solids and people when the
+  estate's chunk loads).
 - **The rolling ground** (`southground.ts`, docs/south-plan.md Phase 1c, tested in `tests/southground.test.ts`): the
   village's hill (`HILL_H` 2.4, St Aldwyn's on top), swells in the fields, the brook's valley, today's ground wherever
   the south meets what's fixed (`freedom()`); each street on a bed (`ROAD_BEDS`, one in ten at most, level across, the

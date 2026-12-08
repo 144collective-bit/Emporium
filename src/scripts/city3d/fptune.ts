@@ -1,11 +1,13 @@
 /*
  * The first-person tuning panel (?fp in the address: docs/fp-arms-plan.md, the owner's call, 2026-12: "a tuning page
  * with sliders"): every number of the running arms' swing (fpfeel.ts `SWING`, fparm.ts `swingArm()`), the view's step (fpfeel.ts
- * `STEP_FEEL`) and the moments (fpfeel.ts `MOMENTS`: jumps, landings, stopping, the sprint) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
+ * `STEP_FEEL`) the moments (fpfeel.ts `MOMENTS`: jumps, landings, stopping, the sprint), the gun's hands
+ * (`GUN_FEEL`), standing still (`IDLE`: the breath, the glance at his hands) and the neck (`NECK`: the head turning
+ * before the body, the arms with the chest) on a slider, changed live as you run in first person. Copy puts them all on the clipboard as text, to
  * send back so they can be made the city's own; Reset puts them back. Nothing is kept: a reload starts from the
  * city's numbers. Its own chunk, loaded only with ?fp; never in the boot.
  */
-import { MOMENTS, STEP_FEEL, SWING } from './fpfeel';
+import { GUN_FEEL, IDLE, MOMENTS, NECK, STEP_FEEL, SWING } from './fpfeel';
 
 type Obj = Record<string, number | number[]>;
 /** A slider: its label (1-3 words), the numbers it moves, which (`i`, of a list), and its range */
@@ -21,6 +23,9 @@ interface Row {
 const arm = (label: string, key: keyof typeof SWING, min: number, max: number, i?: number): Row => ({ label, of: SWING as unknown as Obj, key, i, min, max });
 const view = (label: string, key: keyof typeof STEP_FEEL, min: number, max: number, i?: number): Row => ({ label, of: STEP_FEEL as unknown as Obj, key, i, min, max });
 const mo = <K extends keyof typeof MOMENTS>(label: string, part: K, key: keyof (typeof MOMENTS)[K], min: number, max: number, i?: number): Row => ({ label, of: MOMENTS[part] as unknown as Obj, key: key as string, i, min, max });
+const gun = (label: string, key: keyof typeof GUN_FEEL, min: number, max: number): Row => ({ label, of: GUN_FEEL as unknown as Obj, key, min, max });
+const idle = (label: string, of: object, key: string, min: number, max: number, i?: number): Row => ({ label, of: of as Obj, key, i, min, max });
+const neck = (label: string, key: keyof typeof NECK, min: number, max: number): Row => ({ label, of: NECK as unknown as Obj, key, min, max });
 /** A walk / jog / sprint triple: three sliders */
 const gaits = (label: string, key: keyof typeof STEP_FEEL, max: number) => ['Walk', 'Jog', 'Sprint'].map((g, i) => view(`${label} ${g.toLowerCase()}`, key, 0, max, i));
 
@@ -32,13 +37,13 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       arm('Pop', 'snap', 0, 2.5),
       arm('Wrist roll', 'roll', 0, 1),
       arm('Front across', 'fwd', 0, 0.25, 0),
-      arm('Front height', 'fwd', -0.35, -0.1, 1),
-      arm('Front reach', 'fwd', -0.5, -0.25, 2),
+      arm('Front height', 'fwd', -0.5, -0.1, 1),
+      arm('Front reach', 'fwd', -0.5, -0.1, 2),
       arm('Sprint across', 'sprintFwd', 0, 0.25, 0),
-      arm('Sprint height', 'sprintFwd', -0.35, -0.08, 1),
-      arm('Sprint reach', 'sprintFwd', -0.5, -0.25, 2),
+      arm('Sprint height', 'sprintFwd', -0.45, -0.08, 1),
+      arm('Sprint reach', 'sprintFwd', -0.5, -0.1, 2),
       arm('Back height', 'back', -0.5, -0.25, 1),
-      arm('Walk height', 'walkFwd', -0.4, -0.15, 1),
+      arm('Walk height', 'walkFwd', -0.55, -0.15, 1),
       arm('Loop out', 'loop', -0.05, 0.05, 0),
       arm('Loop up', 'loop', -0.05, 0.05, 1),
       arm('Shoulder in', 'shoulder', 0, 0.04, 0),
@@ -52,6 +57,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       arm('Walk bounce', 'walkBounce', 0, 1),
       arm('Sprint throw', 'boost', 0, 0.08, 1),
       arm('Throw ahead', 'boost', -0.08, 0, 2),
+      arm('Phone in', 'tight', 0, 0.8, 0),
+      arm('Phone lift', 'tight', 0, 0.3, 1),
     ],
   },
   {
@@ -76,6 +83,48 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       mo('Sprint lean', 'sprint', 'lean', 0, 0.08),
       mo('Lean back', 'sprint', 'back', 0, 0.04),
       mo('Lean time', 'sprint', 'time', 0.2, 1),
+    ],
+  },
+  {
+    name: 'Gun',
+    rows: [
+      gun('Step drop', 'bounce', 0, 0.4),
+      gun('Land drop', 'land', 0, 1),
+      gun('Spring', 'spring', 40, 400),
+      gun('Damping', 'damp', 4, 40),
+      gun('Jump rise', 'up', 0, 0.03),
+      gun('Fall rise', 'fall', 0, 0.04),
+      gun('Jump tip', 'tip', 0, 0.2),
+      gun('Stumble drop', 'drop', 0, 0.06),
+      gun('Stumble roll', 'roll', 0, 0.3),
+      gun('Stumble tip', 'stumbleTip', 0, 0.25),
+      gun('Stop swing', 'ahead', 0, 0.04),
+      gun('Stop tip', 'stopTip', 0, 0.15),
+      gun('Sprint tip', 'sprintTip', 0, 0.3),
+      gun('Aimed calm', 'aimed', 0, 1),
+    ],
+  },
+  {
+    name: 'Idle',
+    rows: [
+      idle('Breath time', IDLE.breath, 'period', 2, 8),
+      idle('Breath rise', IDLE.breath, 'rise', 0, 0.01),
+      idle('Breath nod', IDLE.breath, 'nod', 0, 0.01),
+      idle('Glance after', IDLE.glance, 'first', 2, 30),
+      idle('Glance time', IDLE.glance, 'time', 1, 5),
+      idle('Glance height', IDLE.glance, 'at', -0.3, -0.12, 1),
+      idle('Glance across', IDLE.glance, 'at', 0.04, 0.2, 0),
+      idle('Turn over', IDLE.glance, 'turn', 0, 1),
+    ],
+  },
+  {
+    name: 'Neck',
+    rows: [
+      neck('Head alone', 'turn', 0, 1.2),
+      neck('Head running', 'moving', 0, 0.6),
+      neck('Body catches', 'catch', 1, 20),
+      neck('Most behind', 'most', 0.3, 2),
+      neck('Chest down', 'down', 0, 1.2),
     ],
   },
   {
@@ -121,6 +170,9 @@ export function createFpTune(root: HTMLElement) {
   const startArms = clone(SWING) as unknown as Obj;
   const startView = clone(STEP_FEEL) as unknown as Obj;
   const startMoments = clone(MOMENTS);
+  const startGun = clone(GUN_FEEL) as unknown as Obj;
+  const startIdle = clone(IDLE);
+  const startNeck = clone(NECK) as unknown as Obj;
   const el = document.createElement('section');
   el.className = 'mk fp-tune';
   el.setAttribute('role', 'dialog');
@@ -155,6 +207,10 @@ export function createFpTune(root: HTMLElement) {
     restore(SWING as unknown as Obj, startArms);
     restore(STEP_FEEL as unknown as Obj, startView);
     for (const k of Object.keys(MOMENTS) as (keyof typeof MOMENTS)[]) restore(MOMENTS[k] as unknown as Obj, startMoments[k] as unknown as Obj);
+    restore(GUN_FEEL as unknown as Obj, startGun);
+    restore(IDLE.breath as unknown as Obj, startIdle.breath as unknown as Obj);
+    restore(IDLE.glance as unknown as Obj, startIdle.glance as unknown as Obj);
+    restore(NECK as unknown as Obj, startNeck);
     rows.forEach((r, i) => {
       el.querySelector<HTMLInputElement>(`[data-fpt="${i}"]`)!.value = String(get(r));
       show(i);
@@ -162,7 +218,7 @@ export function createFpTune(root: HTMLElement) {
   });
   const copyBtn = el.querySelector<HTMLButtonElement>('[data-fpt-copy]')!;
   copyBtn.addEventListener('click', () => {
-    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
+    const text = JSON.stringify({ SWING, STEP_FEEL, MOMENTS, GUN_FEEL, IDLE, NECK }, (_k, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
     const out = el.querySelector<HTMLTextAreaElement>('[data-fpt-out]')!;
     const said = () => {
       copyBtn.textContent = 'Copied';

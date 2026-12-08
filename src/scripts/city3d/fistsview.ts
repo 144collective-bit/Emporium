@@ -22,6 +22,9 @@
  *   lower corners, a touch higher and wider falling, and catch the landing (the dip); a hard landing's stumble throws
  *   the fists out to brace; pulling up from a run they swing on forward into view and settle. Only with the hands
  *   down (the guard holds), never under reduced motion.
+ * - Standing still a while (Phase 3, fpfeel.ts `IDLE`, run by fpstep.ts), now and then he glances at his hands: both
+ *   fists come up into the bottom of the view, turn over to look at the knuckles and go down again; moving or looking
+ *   about calls it off.
  * - The arms are tied to the camera (so they stay in shot looking up or down) and lag the look (sway); narrow screens
  *   hold them further off. A kick also bobs the view (walk.ts: `kickBob()`, `KICK`).
  *
@@ -37,7 +40,7 @@ import { gloveColour } from './wardrobe';
 import { FP_LEVEL, FP_SCALE, FP_SHIRT, FP_SKIN, FP_VARSITY, fpShade, upFront } from './viewmodel';
 import type { Skeleton } from './skeleton';
 import { UPPER_ARM } from './skeleton';
-import { MOMENTS, type MomentsOut } from './fpfeel';
+import { IDLE, MOMENTS, chestPitch, neckStep, newNeck, type IdleOut, type MomentsOut } from './fpfeel';
 import { ARC, ARM, SWAY, SWING, aimPiece, turnLean, arcBulge, blendArm, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints } from './fparm';
 
 /** A kick: how far the hands drop and the view bobs (metres), and how long after the strike the bob settles */
@@ -68,7 +71,7 @@ export interface FistsState {
    * First person's feel on foot (fpstep.ts): `phase` his steps' clock (steps, 0 his left foot down, 1 his right) and
    * `step` a footfall this frame (0..1: the arms drop a touch and spring back); null till it's made
    */
-  feel?: { phase: number; step: number; moments?: MomentsOut } | null;
+  feel?: { phase: number; step: number; moments?: MomentsOut; idle?: IdleOut } | null;
   /** A landing this frame (0..1, how hard): the arms dip and spring back */
   land?: number;
   /** Reduced motion: no sway */
@@ -205,6 +208,11 @@ export function createFistsView(scene: THREE.Scene, low = false) {
   const lastDir = new THREE.Vector3();
   const dirNow = new THREE.Vector3();
   let haveDir = false;
+  /** The neck (fpfeel.ts NECK): where his chest faces, the arms with it with the hands down; the camera's way, his head's */
+  const neck = newNeck();
+  const chest = new THREE.Quaternion();
+  const chestTurn = new THREE.Euler(0, 0, 0, 'YXZ');
+  const look = new THREE.Vector3();
   const eye = new THREE.Matrix4();
   const head = new THREE.Vector3();
   const fwd = new THREE.Vector3();
@@ -244,14 +252,25 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       root.visible = on && !!body;
       if (!root.visible || !body) {
         haveDir = false;
+        neck.fresh = true;
         for (const h of arms) h.follow.fresh = true;
         return;
       }
       root.position.copy(camera.position);
-      root.quaternion.copy(camera.quaternion);
-      // Sway: the arms lag the look, with weight: pushed back by a turn, then a spring brings them home, swinging a
-      // little past before they settle (fparm.ts SWAY)
-      camera.getWorldDirection(dirNow);
+      // The view is his head, the arms hang from his chest (the owner's call, 2026-12-07): with the hands down they
+      // face his chest's way, the head turning alone first and the body following past a small look (fpfeel.ts
+      // `neckStep()`), and level, but for looking well down (`chestPitch()`); with the guard up (and its punches)
+      // they're the head's, aimed where he looks. Under reduced motion, the head's.
+      camera.getWorldDirection(look);
+      const headYaw = Math.atan2(-look.x, -look.z);
+      const headPitch = Math.asin(THREE.MathUtils.clamp(look.y, -1, 1));
+      chestTurn.set(chestPitch(headPitch), neckStep(neck, dt, headYaw, s.run), 0);
+      chest.setFromEuler(chestTurn);
+      const headLock = s.still ? 1 : THREE.MathUtils.smoothstep(s.guard, 0, 1);
+      root.quaternion.copy(chest).slerp(camera.quaternion, headLock);
+      // Sway: the arms lag their own turn, with weight: pushed back by a turn, then a spring brings them home,
+      // swinging a little past before they settle (fparm.ts SWAY)
+      dirNow.set(0, 0, -1).applyQuaternion(root.quaternion);
       if (haveDir && !s.still) {
         const dyaw = Math.atan2(dirNow.x, dirNow.z) - Math.atan2(lastDir.x, lastDir.z);
         yawRate = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)) / Math.max(dt, 1 / 240);
@@ -285,6 +304,9 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         h.out = stretch(bodyArm(h.j, eye, unit, h.laid));
       }
       const run = s.run * (1 - s.guard);
+      // (narrow screens, a phone upright: the guard and the glance held further off, so the fists stay in shot and apart)
+      const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
+      const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
       // (the fists loose for the run, tight again as the guard comes up: swapped either side of half way)
       loose = loose ? run > 0.3 && s.guard < 0.4 : run > 0.6 && s.guard < 0.2;
       for (const h of arms) {
@@ -294,11 +316,11 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         const pull = 1 - PUNCH_ASIDE * THREE.MathUtils.smoothstep(other.out - h.out, 0.25, 0.5);
         const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull);
         // Running with his hands down, the swing: on his steps' clock, the designed loop (fparm.ts SWING), the elbow
-        // bent all the way; eased in over the run's share
+        // bent all the way; eased in over the run's share (on a narrow screen in and up, clear of the touch controls)
         // (taken over quickly once he's jogging: half way to his hanging arm, a fist would sit below the shot)
         const runIn = Math.min(1, run * PUMP_IN);
         const m = s.still ? null : s.feel?.moments;
-        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost), runIn);
+        if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost, tight), runIn);
         // The moments, with the hands down (fpfeel.ts MOMENTS): up into the air (higher and wider falling, the late arm
         // a touch lower), and pulling up from a run, the arms swinging on forward into view and settling
         const free = 1 - s.guard;
@@ -309,6 +331,16 @@ export function createFistsView(scene: THREE.Scene, low = false) {
           }
           const stop = m.stop * free * (1 - m.air);
           if (stop > 0.001) blendArm(laid, reachArm(h.s, mix(MOMENTS.stop.hang, MOMENTS.stop.ahead, (m.swing + 1) / 2), 0.4 * (m.swing + 1) / 2, h.moment), stop);
+        }
+        // (standing a while, a glance at his hands: up into view, turned over to see the knuckles, and down)
+        const idle = s.still ? null : s.feel?.idle;
+        // (on a narrow screen closer together, higher and further off: clear of a phone's touch controls)
+        if (idle && idle.glance > 0.001 && free > 0) {
+          const G = IDLE.glance.at;
+          aim[0] = G[0] * (1 - IDLE.glance.tight[0] * tight);
+          aim[1] = G[1] + IDLE.glance.tight[1] * tight;
+          aim[2] = G[2] - IDLE.glance.tight[2] * tight;
+          blendArm(laid, reachArm(h.s, aim, 0.3 + 0.7 * idle.turn, h.moment), idle.glance * free * (1 - runIn));
         }
         // Natural motion (the owner's call, 2026-11: "robotic", subtle): the hands' paths up into the guard and into
         // the run are arcs (fparm.ts ARC), and the guard held is alive (LIFE: a breath, each hand its own drift, a
@@ -346,16 +378,16 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         h.foreLoose.position.copy(h.fore.position);
         h.foreLoose.quaternion.copy(h.fore.quaternion);
       }
-      // (narrow screens, a phone upright: the arms held further off, so the fists stay in shot and apart)
-      const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
-      const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
       // (a landing: the arms dip and spring back, settling with a touch of overshoot; each footfall running a little)
       if (s.land && !s.still) dipVel -= LAND_DIP.kick * s.land;
       if (s.feel?.step && !s.still) dipVel -= SWING.bounce * s.feel.step * run * THREE.MathUtils.lerp(1, SWING.walkBounce, s.walk);
       const ddt = Math.min(dt, 0.05);
       dipVel += (-LAND_DIP.spring * dip - LAND_DIP.damp * dipVel) * ddt;
       dip = Math.max(-LAND_DIP.most, dip + dipVel * ddt);
-      holder.position.set(-swayX.x * 0.05, -0.025 * tight - swayY.x * 0.04 + dip, -0.17 * tight);
+      // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
+      // running, walking, in the air they hang as they would, in shot or not: the owner's call, 2026-12-07)
+      const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
+      holder.position.set(-swayX.x * 0.05, -0.025 * push - swayY.x * 0.04 + dip, -0.17 * push);
       holder.rotation.set(-swayY.x * 0.3, swayX.x * 0.3, lean, 'YXZ');
     },
   };

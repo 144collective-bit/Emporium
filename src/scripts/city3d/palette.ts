@@ -154,12 +154,19 @@ export const PLANT = {
   /** Westlake Park's formal garden (docs/westlake-plan.md Phase 4): the pergola's wisteria, its leaves */
   wisteria: '#9a7fd6',
   wisteriaLeaf: '#5f8f4a',
+  /** The allotments' crops (docs/allotments-plan.md): greens, bean leaves, root tops */
+  crop: '#4f9a45',
+  cropDark: '#2e7838',
+  cropFeather: '#7cbf52',
 } as const;
 
 /** Soil in a bed */
 export const SOIL = {
   bed: '#4a3326',
   garden: '#5a4436',
+  /** The allotments' wood-chip path, and a dug bed's turned clods */
+  chips: '#8b6b47',
+  clods: '#3d2a1f',
 } as const;
 
 /** The river's banks (world.ts `riverBanks()`): the quay walls, the sand and pebbles where the water pulls back, the rocks */

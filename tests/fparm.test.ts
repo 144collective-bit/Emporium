@@ -146,7 +146,7 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
 import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
-import { MOMENTS } from '../src/scripts/city3d/fpfeel';
+import { IDLE, MOMENTS } from '../src/scripts/city3d/fpfeel';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
 function body(unit: number, arms?: (p: ReturnType<typeof newPose>) => void) {
@@ -232,26 +232,39 @@ test('the running swing: a loop, driven up and in to its corner, back out of sho
       ]) {
         let last: THREE.Vector3 | null = null;
         let jumps = 0;
+        // (a jump: more than a sixth of the way from back to front in one fiftieth of the stride)
+        const span = swingArm(side, 0, lead, sprint, newLaidArm(), walk).wrist.distanceTo(swingArm(side, 1, lead, sprint, newLaidArm(), walk).wrist);
         for (let p = 0; p <= 2.0001; p += 0.02) {
           const a = swingArm(side, p, lead, sprint, newLaidArm(), walk);
           // (the arm's lengths, and the elbow bent all the way: an arm that's never straight, never folded shut)
           assert.ok(near(a.shoulder.distanceTo(a.elbow), ARM.upper, 1e-4) && near(a.elbow.distanceTo(a.wrist), ARM.fore, 1e-4));
           const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
-          assert.ok(bend > 55 && bend < 130, `elbow ${bend.toFixed(0)}`);
+          assert.ok(bend > 45 && bend < 130, `elbow ${bend.toFixed(0)}`);
           // (smooth: never a jump; the drive off the back is quick, so a little more there, out of shot)
-          if (last && a.wrist.distanceTo(last) > 0.03) jumps++;
+          if (last && a.wrist.distanceTo(last) > span / 6) jumps++;
           last = a.wrist.clone();
-          // (the back of the fist out; the elbow below the wrist and behind it, on its own side)
-          assert.ok(a.face.x * side > 0 && a.elbow.y < a.wrist.y + 0.02 && a.elbow.z > a.wrist.z && a.elbow.x * side > 0, `p ${p.toFixed(2)}`);
+          // (the back of the fist out and the elbow on its own side; where the fist could be seen, its knuckles within 60
+          // degrees of level, the elbow below the wrist and behind it: the forearm up; back by his hip it hangs)
+          assert.ok(a.face.x * side > 0 && a.elbow.x * side > 0, `p ${p.toFixed(2)}`);
+          const k = knuckles(a);
+          if (Math.atan2(-k.y, -k.z) < Math.PI / 3) assert.ok(a.elbow.y < a.wrist.y + 0.02 && a.elbow.z > a.wrist.z, `forearm up at ${p.toFixed(2)}`);
         }
         assert.equal(jumps, 0, 'smooth');
-        // At the front (his arm forward: the right as his left foot lands), the fist in its own lower corner and in
-        // across the body from the back; at the back, out of shot below
+        // At the front (his arm forward: the right as his left foot lands), the fist close to him, as a runner's is (the
+        // owner's call, 2026-12-07: "too far out in front of him... they don't have to be in shot"): a forearm's length
+        // or less ahead of his shoulder and no higher than it, on its own side and in across the body from the back;
+        // walking and jogging under the view, the sprint's peeking in at the bottom; at the back, by his hip, out of shot
         const front = swingArm(side, lead === 0 ? 0 : 1 - SWING.lag, lead, sprint, newLaidArm(), walk);
         const back = swingArm(side, lead === 0 ? 1 : 2 - SWING.lag, lead, sprint, newLaidArm(), walk);
-        assert.ok(inView(knuckles(front)) && front.wrist.x * side > 0, `front ${knuckles(front).toArray().map((n) => n.toFixed(2))}`);
+        const ahead = front.shoulder.z - front.wrist.z;
+        assert.ok(ahead > 0.1 && ahead < 0.33, `ahead of the shoulder ${ahead.toFixed(2)}`);
+        assert.ok(front.wrist.y < front.shoulder.y + 0.03 && front.wrist.x * side > 0, `front ${front.wrist.toArray().map((n) => n.toFixed(2))}`);
+        if (!sprint) assert.ok(!inView(knuckles(front)), `under the view ${knuckles(front).toArray().map((n) => n.toFixed(2))}`);
+        else assert.ok(Math.atan2(-knuckles(front).y, -knuckles(front).z) < (40 * Math.PI) / 180, 'the sprint\'s peeking in');
+        assert.ok(back.wrist.z > back.shoulder.z - 0.1, 'back by his hip');
         assert.ok(Math.abs(front.wrist.x) < Math.abs(back.wrist.x), 'in across the body');
-        assert.ok(front.wrist.y - back.wrist.y > 0.08, 'up');
+        // (up from the back: walking hardly, as a walker's hand)
+        assert.ok(front.wrist.y - back.wrist.y > (walk ? 0.02 : 0.08), 'up');
         assert.ok(!inView(knuckles(back)), 'out of shot at the back');
         // The forearm rolls the back of the fist up as it comes forward (walking, less: SWING.walkLoop)
         assert.ok(front.face.y > back.face.y + (walk ? 0.08 : 0.2), 'rolled');
@@ -510,17 +523,22 @@ test('Phase 2: walking an even, gentle pendulum; a sprint\'s start throws the ar
   for (let c = 0; c <= 1; c += 0.001) most = Math.max(most, swingCurve(c, SWING.walkDrive, SWING.walkSnap).s);
   assert.ok(most < 1.02, `walk pop ${most.toFixed(3)}`);
   for (const side of [1, -1]) {
-    // (a sprint's start: the front further ahead and up, still in shot, the arm whole)
+    // (a sprint's start: the front further ahead and up, still close to him, the arm whole; the sprint's front higher
+    // and further ahead than the jog's)
     const plain = swingArm(side, 0, 0, 1, newLaidArm());
     const thrown = swingArm(side, 0, 0, 1, newLaidArm(), 0, 1);
+    const jog = swingArm(side, 0, 0, 0, newLaidArm());
     assert.ok(thrown.wrist.z < plain.wrist.z - 0.01 && thrown.wrist.y > plain.wrist.y + 0.01, 'thrown');
-    assert.ok(inView(knuckles(thrown)), `thrown in shot ${knuckles(thrown).toArray().map((n) => n.toFixed(2))}`);
+    assert.ok(plain.wrist.y > jog.wrist.y + 0.04 && plain.wrist.z < jog.wrist.z, 'the sprint higher and further');
+    assert.ok(thrown.shoulder.z - thrown.wrist.z < 0.38, `thrown, still close ${thrown.wrist.toArray().map((n) => n.toFixed(2))}`);
     assert.ok(near(thrown.shoulder.distanceTo(thrown.elbow), ARM.upper, 1e-4) && near(thrown.elbow.distanceTo(thrown.wrist), ARM.fore, 1e-4));
-    // (in the air, up and falling, and pulled up at the front: in their lower corner, on their own side, the elbow
-    // bent and below the wrist; hanging, out of shot)
+    // (in the air, up and falling, and pulled up at the front: close to him, no higher than his shoulder, on their own
+    // side, the elbow bent and below the wrist; in the air higher than a jog's front, thrown up for balance; hanging,
+    // out of shot)
     for (const at of [MOMENTS.air.up, MOMENTS.air.fall, MOMENTS.stop.ahead]) {
       const a = reachArm(side, at, 0.4, newLaidArm());
-      assert.ok(inView(knuckles(a)) && a.wrist.x * side > 0, `${at} in shot: ${knuckles(a).toArray().map((n) => n.toFixed(2))}`);
+      assert.ok(a.shoulder.z - a.wrist.z < 0.33 && a.wrist.y < a.shoulder.y + 0.03 && a.wrist.x * side > 0, `${at}: ${a.wrist.toArray().map((n) => n.toFixed(2))}`);
+      if (at !== MOMENTS.stop.ahead) assert.ok(a.wrist.y > jog.wrist.y, `${at} up for balance`);
       assert.ok(near(a.wrist.distanceTo(new THREE.Vector3(at[0] * side, at[1], at[2])), 0, 1e-3), 'reached');
       const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
       assert.ok(bend > 55 && bend < 140 && a.elbow.y < a.wrist.y + 0.02 && a.elbow.x * side > 0, `elbow ${bend.toFixed(0)}`);
@@ -530,5 +548,74 @@ test('Phase 2: walking an even, gentle pendulum; a sprint\'s start throws the ar
     const up = reachArm(side, MOMENTS.air.up, 0, newLaidArm()).wrist;
     const fall = reachArm(side, MOMENTS.air.fall, 0, newLaidArm()).wrist;
     assert.ok(fall.y > up.y && Math.abs(fall.x) > Math.abs(up.x));
+  }
+});
+
+test('Phase 3: the glance at his hands: both fists in the bottom of the view, apart, the elbows bent, turned over to show the knuckles', () => {
+  const knuckles = (a: ReturnType<typeof newLaidArm>) => a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), KNUCKLES);
+  const inView = (w: THREE.Vector3) => w.z < -0.2 && Math.abs(w.y / w.z) < Math.tan((32.5 * Math.PI) / 180) && w.y < 0 && Math.abs(w.x / w.z) < 1;
+  const r = reachArm(1, IDLE.glance.at, 0.3, newLaidArm());
+  const l = reachArm(-1, IDLE.glance.at, 0.3, newLaidArm());
+  for (const a of [r, l]) {
+    assert.ok(inView(knuckles(a)), `in shot ${knuckles(a).toArray().map((n) => n.toFixed(2))}`);
+    const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
+    assert.ok(bend > 55 && bend < 140, `elbow ${bend.toFixed(0)}`);
+  }
+  assert.ok(knuckles(r).x - knuckles(l).x > 0.15, 'apart');
+  // (on a phone upright, fistsview.ts lays them closer together, higher and further off: still in shot, apart, bent)
+  const T = IDLE.glance.tight;
+  const at = IDLE.glance.at;
+  const tr = reachArm(1, [at[0] * (1 - T[0]), at[1] + T[1], at[2] - T[2]], 0.3, newLaidArm());
+  const tl = reachArm(-1, [at[0] * (1 - T[0]), at[1] + T[1], at[2] - T[2]], 0.3, newLaidArm());
+  assert.ok(inView(knuckles(tr)) && inView(knuckles(tl)) && knuckles(tr).x - knuckles(tl).x > 0.1 && knuckles(tr).y > knuckles(r).y);
+  const tb = (tr.shoulder.clone().sub(tr.elbow).angleTo(tr.wrist.clone().sub(tr.elbow)) * 180) / Math.PI;
+  assert.ok(tb > 55 && tb < 150, `phone elbow ${tb.toFixed(0)}`);
+  // (turned over: the back of the fist up and towards the eye)
+  const over = reachArm(1, IDLE.glance.at, 0.3 + 0.7 * IDLE.glance.turn, newLaidArm());
+  assert.ok(over.face.y > r.face.y + 0.2 && over.face.z > r.face.z);
+});
+
+// On a phone upright the running arms hang as on any screen (the owner's call, 2026-12-07: natural, not always in
+// shot), their front brought in towards the gap between the touch controls; walking and jogging out of shot under
+// the buttons, the sprint's fist peeking in at the bottom edge, over a button only briefly
+import { centreOf, layoutFor } from '../src/scripts/city3d/touchlayout';
+
+test('on a phone upright, the running fists out of shot or peeking at the bottom, over the buttons only briefly; wide screens untouched', () => {
+  // (a wide screen: no change at all)
+  for (const phase of [0, 0.5, 1, 1.5])
+    for (const sprint of [0, 1]) {
+      const a = swingArm(1, phase, 0, sprint, newLaidArm());
+      const b = swingArm(1, phase, 0, sprint, newLaidArm(), 0, 0, 0);
+      assert.ok(a.wrist.distanceTo(b.wrist) < 1e-9);
+    }
+  for (const [W, H] of [[375, 667], [320, 568], [390, 844]]) {
+    const aspect = W / H;
+    const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
+    const L = layoutFor(W, H, 'fists');
+    const spots = [...Object.values(L.buttons), L.stick].map((s) => {
+      const [x, y] = centreOf(s!, W, H);
+      return { x, y, r: (s!.d * L.scale) / 2 };
+    });
+    // (where the knuckles land on the screen, from the eye: running, the arms aren't held off the eye, fistsview.ts)
+    const screen = (a: ReturnType<typeof newLaidArm>, fov: number) => {
+      const k = a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), 0.07);
+      const t = Math.tan((fov * Math.PI) / 360);
+      // (by his hip, level with the eye or behind it: nowhere on the screen)
+      if (k.z > -0.05) return { x: W / 2, y: Infinity };
+      return { x: ((k.x / -k.z / (t * aspect)) * 0.5 + 0.5) * W, y: (0.5 - (k.y / -k.z / t) * 0.5) * H };
+    };
+    const covers = (p: { x: number; y: number }) => p.y < H && spots.some((s) => Math.hypot(p.x - s.x, p.y - s.y) < s.r + 12);
+    for (const [sprint, walk] of [[0, 1], [0, 0], [1, 0]]) {
+      const fov = 72 + 6 * sprint;
+      let over = 0;
+      let top = Infinity;
+      for (let i = 0; i < 80; i++) {
+        const p = screen(swingArm(1, (i / 80) * 2, 0, sprint, newLaidArm(), walk, 0, tight), fov);
+        if (covers(p)) over++;
+        top = Math.min(top, p.y);
+      }
+      if (!sprint) assert.ok(top > H && over === 0, `${W}x${H} walk ${walk}: out of shot (top ${top.toFixed(0)})`);
+      else assert.ok(top < H && top > H * 0.8 && over < 80 * 0.25, `${W}x${H} sprint: peeking at the bottom (top ${top.toFixed(0)}, over a button ${over} of 80)`);
+    }
   }
 });

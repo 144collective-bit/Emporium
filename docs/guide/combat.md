@@ -103,7 +103,12 @@ keep it up to date when what it describes changes.
   closed round the pistol grip, the left under the front) wear the sleeves of Degen's outfit (`setOutfit()`, called
   from `walk.setLook()` through `combat.setOutfit()`: a suit sleeve with a
   shirt cuff, or a looser hoodie / track sleeve with a ribbed cuff and the
-  track top's stripes). With empty hands the view shows his own arms
+  track top's stripes). Their bob keeps time with his real footsteps (his
+  steps' clock from fpstep.ts, `ViewState.feel`), and they ride the moments
+  on foot as the empty hands do, smaller and calmed down the sight (a
+  footfall's and a landing's dip on a spring, up into a jump, a stumble's
+  drop and roll, swinging on as he pulls up, tipped into a sprint:
+  fpfeel.ts `GUN_FEEL`, `docs/fp-arms-plan.md` Phase 3). With empty hands the view shows his own arms
   instead (rebuilt on the owner's call, 2026-11: "premium", not
   deformed): `fparm.ts` (DOM-free, tested in `tests/fparm.test.ts`) makes
   them, each arm jointed at the elbow (the upper arm from a shoulder out
@@ -139,21 +144,34 @@ keep it up to date when what it describes changes.
   otherwise; until the fists' chunk is in, the procedural cycle), each arm
   follows a designed loop (fparm.ts `swingArm()`, `swingCurve()`, `SWING`):
   his right forward as his left foot lands, the fist driven up and in
-  across the body to its lower corner with a touch of pop (`drive`,
-  `snap`), falling back slower out of shot below, the way forward a touch
+  across the body to his chest, the elbow about square, with a touch of
+  pop (`drive`, `snap`), falling back slower to beside his hip (the owner's
+  call, 2026-12-07: "the arms are too far out in front of him. They don't
+  have to be in shot at all times as long as they act naturally": jogging
+  and walking under the view, a sprint's fist, up to his chin, peeking in
+  at the bottom, all of them seen looking down), the way forward a touch
   in and under the way back (`loop`), the forearm rolling the back of the
   fist up (`roll`), the shoulder coming forward with it (`shoulder`), the
   left arm a touch smaller and later (`asym`, `lag`); higher and further
   across sprinting, lower walking (fistsview.ts `FistsState.feel.phase`,
   walk.ts `FP_PUMP` from a walk, `FP_WALK`), and each footfall the arms
-  drop a touch and spring back (`bounce`, `FistsState.feel.step`). The
+  drop a touch and spring back (`bounce`, `FistsState.feel.step`). On a
+  narrow screen, a phone upright, the front of the swing comes in towards
+  the gap between the touch controls (`tight`, by fistsview.ts's narrow
+  share), hanging as anywhere else, out of shot or peeking at the bottom;
+  only the guard and the glance at his hands are held further off there,
+  to stay in shot (`docs/fp-arms-plan.md`, after Phase 3). The
   moments (`docs/fp-arms-plan.md` Phase 2, fpfeel.ts `MOMENTS`,
   `FistsState.feel.moments`, the arms laid by fparm.ts `reachArm()`, only
   with the hands down): walking an even, gentle pendulum (`walkDrive`,
   `walkSnap`, `walkLoop`, `walkBounce`); breaking into a sprint the arms
   thrown into it (`boost`); in the air the fists up into the lower corners,
   higher and wider falling; a hard landing's stumble throwing them out to
-  brace; pulling up from a run both swinging on forward and settling. The fist is loose
+  brace; pulling up from a run both swinging on forward and settling.
+  Standing still a while he now and then glances at his hands (Phase 3,
+  fpfeel.ts `IDLE`, `FistsState.feel.idle`): both fists up into the bottom
+  of the view, turned over to show the knuckles, and down; moving or
+  looking about calls it off. The fist is loose
   (`fistGeometry(thumb, loose)`, a second forearm swapped in, so still two
   draws an arm). **The fist is one smooth shape** (the owner's call,
   2026-11: "smoothing... more natural", a chunky cartoon fist, first person
@@ -190,7 +208,15 @@ keep it up to date when what it describes changes.
   either hand is out punching and as the run takes over; the hands' paths
   up into the guard and into the run are arcs (`ARC`, `arcBulge()`: out and
   forward part way, nothing at either end), each a nudge of the fist with
-  the elbow solved again (`nudgeArm()`); the look's lag has weight (`SWAY`,
+  the elbow solved again (`nudgeArm()`); the view is his head and the arms
+  hang from his chest (the owner's call, 2026-12-07: "the camera mimicks
+  the head movement not the whole body"; fpfeel.ts `NECK`, `neckStep()`,
+  `chestPitch()`, fistsview.ts): with the hands down the arms face his
+  chest's way, a small look turning the head alone (the arms sliding off to
+  the side), past it the body following, closer at a run; level looking up
+  (out of the view) and a little down, following the head past `down`; the
+  guard and its punches, and reduced motion, the head's; the gun is
+  viewmodel.ts's, the head's as ever; their turn's lag has weight (`SWAY`,
   `springStep()`: a damped spring a touch under critical, so the arms
   swing a little past before settling); follow-through and overlap
   (`FOLLOW`, `followStep()`, run last on each arm): each fist follows its

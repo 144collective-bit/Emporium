@@ -1,7 +1,7 @@
 /*
  * The bungalows' and the council semis' gardens laid to the land (docs/village-plan.md Phase 1, the owner's calls,
  * 2026-11-29: long gardens, no new houses; mixed fences; the alleys kept). DOM-free, drawing-only (council3d.ts, the
- * village's lazy chunk), out of the boot; tested in tests/villageplots.test.ts.
+ * estate's lazy chunk), out of the boot; tested in tests/villageplots.test.ts.
  *
  * Every home in a block takes the land nearest it that it can reach without crossing a footpath (so the footpaths stay
  * alleys between the gardens, never inside one): the bungalows to the block's edge, a semi's pair split down its party
@@ -640,7 +640,7 @@ const SOLID_HALF = 0.08;
 /**
  * The fences, walls and pillars solid (the owner's call, 2026-11-29: "solid, alleys open"): a chain of small boxes along
  * each, on the ground (lifted with it, solids.ts); the side gates left open, as the gaps in the front walls are. Joined on
- * the main thread as the village's chunk loads (council3d.ts `registerCouncil()`)
+ * the main thread as the estate's chunk loads (council3d.ts `registerCouncil()`)
  */
 export function plotSolids(): Box[] {
   const P = plots();

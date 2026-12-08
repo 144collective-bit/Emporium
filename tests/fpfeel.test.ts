@@ -214,3 +214,119 @@ test('the moments reset to still', () => {
   assert.ok(o.air === 0 && o.stumble === 0 && o.stop === 0 && o.boost === 0 && o.lean === 0 && o.kick === 0);
   assert.ok(m.air === 0 && m.stumbleT < 0 && m.sprintT < 0);
 });
+
+// Phase 3: standing still (fpfeel.ts IDLE, idleStep())
+import { IDLE, idleReset, idleStep, newIdle, newIdleOut } from '../src/scripts/city3d/fpfeel';
+
+/** Stand (or not) for `secs`: `at(t)` the frame's stillness and look; every frame's output */
+function runIdle(secs: number, at: (t: number) => { still: boolean; look?: number }, i = newIdle()) {
+  const dt = 1 / 60;
+  const o = newIdleOut();
+  const frames: ReturnType<typeof newIdleOut>[] = [];
+  for (let t = 0; t < secs; t += dt) {
+    const f = at(t);
+    frames.push({ ...idleStep(i, dt, f.still, f.look ?? 0, o) });
+  }
+  return frames;
+}
+
+test('standing still: a slow breath comes on; moving it goes', () => {
+  const f = runIdle(10, (t) => ({ still: t < 6 }));
+  const breath = (from: number, to: number) => Math.max(...f.slice(from * 60, to * 60).map((o) => Math.abs(o.breath)));
+  assert.ok(breath(3, 6) > 0.8, `breathing ${breath(3, 6).toFixed(2)}`);
+  assert.ok(breath(7, 10) < 0.05, 'gone once moving');
+  // (smooth: eased out quickly as he moves off, IDLE.out, a 2.5 mm breath, never a jump)
+  for (let k = 1; k < f.length; k++) assert.ok(Math.abs(f[k].breath - f[k - 1].breath) < 1 - Math.exp(-IDLE.out / 60) + 0.03, 'smooth');
+});
+
+test('a glance at his hands: after standing a while, up, turned over and back, down; then again later, never on a fixed beat', () => {
+  const f = runIdle(80, () => ({ still: true }));
+  const starts: number[] = [];
+  for (let k = 1; k < f.length; k++) if (f[k].glance > 0 && f[k - 1].glance === 0) starts.push(k / 60);
+  assert.ok(Math.abs(starts[0] - IDLE.glance.first) < 0.1, `first at ${starts[0]}`);
+  assert.ok(starts.length >= 3, `${starts.length} glances`);
+  const gaps = starts.slice(1).map((s, k) => s - starts[k]);
+  for (const g of gaps) assert.ok(g >= IDLE.glance.time + IDLE.glance.every[0] - 0.1 && g <= IDLE.glance.time + IDLE.glance.every[1] + 0.1, `gap ${g.toFixed(1)}`);
+  assert.ok(Math.abs(gaps[0] - gaps[1]) > 0.05, 'not on a beat');
+  // (one glance: up to all of it, turned over in the middle, down to nothing, smoothly)
+  const one = f.slice(Math.round(starts[0] * 60), Math.round((starts[0] + IDLE.glance.time) * 60) + 2);
+  assert.ok(Math.max(...one.map((o) => o.glance)) > 0.99 && Math.max(...one.map((o) => o.turn)) > IDLE.glance.turn * 0.95);
+  assert.equal(one[one.length - 1].glance, 0);
+  for (let k = 1; k < one.length; k++) assert.ok(Math.abs(one[k].glance - one[k - 1].glance) < 0.1, 'smooth');
+});
+
+test('moving or looking about calls a glance off, fading from where it was, and starts the wait again', () => {
+  for (const cut of [(t: number) => ({ still: t < IDLE.glance.first + 1 }), (t: number) => ({ still: true, look: t > IDLE.glance.first + 1 && t < IDLE.glance.first + 1.5 ? 2 : 0 })]) {
+    const f = runIdle(IDLE.glance.first + 8, cut);
+    const k0 = Math.round((IDLE.glance.first + 1) * 60);
+    assert.ok(f[k0 - 1].glance > 0.5, 'under way');
+    for (let k = k0; k < k0 + 60; k++) assert.ok(f[k].glance <= f[k - 1].glance + 1e-9 && f[k - 1].glance - f[k].glance < 0.2, `fading at ${k}`);
+    assert.ok(f[k0 + 60].glance < 0.01, 'gone');
+    // (no new glance until he's stood still `first` seconds again)
+    assert.ok(f.slice(k0 + 60).every((o) => o.glance < 0.01));
+  }
+});
+
+test('idle resets to still', () => {
+  const i = newIdle();
+  const o = newIdleOut();
+  for (let k = 0; k < 900; k++) idleStep(i, 1 / 60, true, 0, o);
+  idleReset(i, o);
+  assert.ok(o.breath === 0 && o.glance === 0 && o.turn === 0 && i.calm === 0 && i.still === 0 && i.glanceT < 0);
+});
+
+// The neck (the owner's call, 2026-12-07): the view his head, the arms with his chest
+import { NECK, chestPitch, neckStep, newNeck } from '../src/scripts/city3d/fpfeel';
+
+const wrapped = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+test('the neck: a small look turns the head alone; past it the body follows, smoothly, and settles on the head', () => {
+  const n = newNeck();
+  assert.equal(neckStep(n, 1 / 60, 0.3, 0), 0.3, 'fresh: facing the head');
+  // (a look a little to the side, standing: the body stays)
+  for (let i = 0; i < 120; i++) neckStep(n, 1 / 60, 0.3 + NECK.turn * 0.8, 0);
+  assert.ok(Math.abs(n.yaw - 0.3) < 1e-9, `the body stayed: ${n.yaw}`);
+  // (further: the body sets off after it, never jumping, and ends within settle of the head)
+  const head = 0.3 + NECK.turn + 0.3;
+  let last = n.yaw;
+  let biggest = 0;
+  for (let i = 0; i < 180; i++) {
+    neckStep(n, 1 / 60, head, 0);
+    biggest = Math.max(biggest, Math.abs(n.yaw - last));
+    last = n.yaw;
+  }
+  assert.ok(Math.abs(wrapped(head - n.yaw)) <= NECK.settle + 1e-9, `caught up: ${wrapped(head - n.yaw)}`);
+  assert.ok(biggest < 0.1, `smooth: ${biggest}`);
+  assert.equal(n.turning, false, 'stopped turning');
+  // (then a small look back the other way turns the head alone again)
+  const at = n.yaw;
+  for (let i = 0; i < 60; i++) neckStep(n, 1 / 60, head - NECK.turn * 0.5, 0);
+  assert.ok(Math.abs(n.yaw - at) < 1e-9);
+});
+
+test('the neck: a flick leaves the body at most `most` behind; at a run the body keeps closer; across ±π', () => {
+  const n = newNeck();
+  neckStep(n, 1 / 60, 0, 0);
+  neckStep(n, 1 / 60, 2.5, 0);
+  assert.ok(Math.abs(wrapped(2.5 - n.yaw)) <= NECK.most + 1e-9, `at most most behind: ${wrapped(2.5 - n.yaw)}`);
+  // (running: a look inside the standing window still turns the body)
+  const r = newNeck();
+  neckStep(r, 1 / 60, 0, 1);
+  for (let i = 0; i < 120; i++) neckStep(r, 1 / 60, NECK.turn * 0.8, 1);
+  assert.ok(Math.abs(r.yaw - NECK.turn * 0.8) <= NECK.settle + 1e-9, `followed at a run: ${r.yaw}`);
+  // (turning through the back, from just under π to just over -π: the short way round)
+  const b = newNeck();
+  neckStep(b, 1 / 60, 3.0, 0);
+  for (let i = 0; i < 240; i++) neckStep(b, 1 / 60, -3.0 + i * 0.005, 0);
+  assert.ok(Math.abs(wrapped(b.yaw - (-3.0 + 239 * 0.005))) < NECK.turn + 1e-6, `the short way: ${b.yaw}`);
+  assert.ok(Number.isFinite(b.yaw) && Math.abs(b.yaw) <= Math.PI);
+});
+
+test('the chest: level looking up and a little down, following the head past `down`', () => {
+  assert.equal(chestPitch(0.8), 0);
+  assert.equal(chestPitch(0), 0);
+  assert.equal(chestPitch(-NECK.down * 0.9), 0);
+  assert.ok(Math.abs(chestPitch(-1.35) - (-1.35 + NECK.down)) < 1e-12);
+  // (no step where it starts following)
+  assert.ok(Math.abs(chestPitch(-NECK.down - 1e-6)) < 1e-5);
+});

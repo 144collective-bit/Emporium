@@ -595,6 +595,26 @@ session.)
   **Owner's answer (2026-12-04): 1 (b), 2 (a).** And the two main-line pillars left in the west interchange's ramps
   (`s` 1280; a span of about 24 to clear them, the metro's limit 18): merged now, moved at the switch (Phase 7).
 
+- **Exits 7a2: the new interchanges' streets clip a few things nothing checked them against (2026-12-06, by day,
+  then the night's first pass).** 7a2a (draft PR "Loop (needs owner): Exits 7a2a", branch
+  `loop/2026-12-06-exits-7a2`) makes the new interchanges the city's own street plan, routes and ground, retires the
+  switch and the old ramps' drawing, and rewrites the snapshot for the ramps' streets only (22 old ramp streets out,
+  6A's slips among them; the 32 new ramps, frontage roads and U-turn lanes in; nothing else moved). With them in the
+  plan, the land tests now check them, which Phase 5 (solids and streets only) never did, and 18 tests fail. Most
+  are tests written for the old ramps (to retire with them in 7a2b) or for the switch; the rest are real clashes:
+  a Sunridge billboard on a ramp; trees standing on two ramps (about 30 fewer once kept off); a Trenches sidewalk
+  corner and a Westlake verge bank at a ramp's edge; the north ramp `x1-cw-off` passing 1.5 to 3.8 up over
+  Westlake's big block; the airport's land rectangle reaching under the south ramp; the hills rising 0.2 mm under
+  an east ramp; a gap in the main line's metro pillars (22 to 46 apart). Fixing them moves existing things a
+  little, which is the owner's call. Which do you want? (a) nudge each existing thing just clear (the billboard a
+  few metres, trees kept off the new ramps, the sidewalk, verge and airport edges trimmed, the hills levelled under
+  the ramp, the pillars re-spaced), with before and after shots of each before 7a2 merges; (b) shift the new ramps
+  or frontage roads instead, keeping everything that exists exactly where it is (harder: the ramps are tied to the
+  deck's third lane and the standard); (c) a full clearance survey first (a Phase 5b) listing every overlap with
+  its size and a shot, each decided before any fix. Until then the exits wait at 7a2; the live site has 7a1.
+  **Owner's answer (2026-12-08): (a).** Each existing thing nudged just clear of the new streets, with before and
+  after shots of each, before 7a2 merges.
+
 ## The log
 
 (One line for each run: the date, the item, the pull request, the numbers.)
@@ -1111,3 +1131,37 @@ session.)
   Typecheck, lint, `npm test` and `test:wide` 2912 of 2912, build, bake, budget (bootJs 754.7 of 775: two lazy kits
   no longer pulled into the boot by the chunking, 20 KB less), the full smoke run pass; after main's golf merge the
   four drives, on foot and golf again.
+- 2026-12-06, night 15 pass 2 (the exits wait on the owner): H3, Club PULSE's back. Its back and far side, a blank
+  navy block from the riverside park, dressed (avenue3d.ts `drawClub()`): the plinth, cladding and storey line
+  carried round, panel joints (near only), two service doors under canopies with small warm lamps, three louvred
+  vents, and a steel fire stair at the back's west end (two landings, a flight, a ladder to the roof, the drop ladder
+  held up out of reach: nothing solid added). Shot from the park. Typecheck, lint, `npm test` and `test:wide` 2949 of
+  2949, build, bake, budget (bootJs 748.5 of 775: the club's chunk is lazy), smoke (on foot, car, The Trenches,
+  items, guns) pass.
+- 2026-12-07, night 15 pass 3: H2, the wall's bare faces. Its city face dressed in the slab's one draw (wall3d.ts:
+  vertex colours on its material, `TONE`): a darker plinth at the foot, the parapet's coping a shade lighter, and but
+  on phones the panels' joints every 6 and the pours' lines every 4.5 up, a hair proud (about 12k triangles, no draw
+  more). Shot at `wall-corner` on both tiers. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake,
+  budget (bootJs 748.8 of 775), smoke (on foot, car, flying) pass.
+- 2026-12-07, night 15 passes 4 and 5: H1, the horizon's hard-edged band. It was the far wall: hazed into the
+  horizon's pale (the fog's colour), it stood against a sky already bluer a degree or two up (the dome's gradient), a
+  pale strip with a hard top. Now far off the wall's top and its razor wire melt into the dome's own colour the way
+  the camera looks (wall3d.ts `MELT`, `skyThere()`; sky.ts `SKY_NOW`, the dome's uniforms shared), so the band softens
+  up into the sky by day and night; near, the wall is as it was. Left, a new job (H1b): the dark streaks low on the
+  horizon in the countryside view are something else (lit cyan at night). Shots: countryside, harbour, wall-corner by
+  day and night. Typecheck, lint, `npm test` and `test:wide` 2949 of 2949, build, bake, budget (bootJs 749.1 of 775),
+  smoke (on foot, flying) pass.
+- 2026-12-07, night 16 passes 1 and 2: H1b, the dark streaks low on the horizon (left by H1). Found by hiding the
+  scene's meshes half at a time and reading the pixels back: the river's water. Its shader took no fog, so far off it
+  stayed deep blue against the land paled by the haze, a dashed dark line on the skyline (its neon reflections cyan at
+  night). world.ts `waterMat` now takes the city's fog and fades into the horizon's colour from 250 to 800 away (every
+  water that uses it: the river, the lakes, the pools); near, as it was. Shots: countryside and harbour by day and
+  night. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775), smoke
+  (on foot, metro, flying) pass.
+- 2026-12-08, night 16 passes 3 to 5: H10, the bare lots, its first half. The strip between the Docks and the highway
+  (a broad flat green with three trees) is a fringe of its own, the first outside the ring (fringes.ts `REGIONS.docks`,
+  `OUTSIDE`: kept off the Docks' land and the west interchange's, ending before the highway bends away so it stays
+  within the fringes' reach; registered by docks3d.ts): the verges' brambles, gorse and grass tufts in clumps. Shot at
+  `docks-highway` on both tiers. Left for the second half: the olive triangle under the monorail west of the Trenches'
+  riverside park. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775),
+  smoke (on foot, metro, car) pass.

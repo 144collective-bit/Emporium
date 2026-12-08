@@ -140,6 +140,16 @@ export const LOAD_PAD = 14;
  * and let every step through, and nothing held him (he walked out through the twins' glass and fell). Outside the
  * complex every solid stops him, as ever
  */
+/**
+ * A step someone `y` high (his feet) may take to x, z while walk.ts has him stuck (in a wall's margin, under a beam
+ * stood up): in the complex only onto floor at his own level (a flight's step down, not over an edge or an opening).
+ * Stuck, every step was let through, and he walked off his floor through the glass or into the openings
+ */
+export const cxStuckStep = (x: number, z: number, y: number) => {
+  if (!inComplex(x, z)) return true;
+  const f = HOOKS.floorAt(x, z, y);
+  return f !== null && f > y - 0.35;
+};
 export const solidStops = (b: readonly number[], x: number, z: number, y: number) => !inComplex(x, z) || b[4] > y + 0.05;
 
 /** The doorways shut (the owner's live settings: the Emporium closed) */
