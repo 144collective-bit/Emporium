@@ -46,7 +46,12 @@ export const SITE: Rect = [AIRSIDE[0], LANDSIDE[1], AIRSIDE[2], AIRSIDE[3]];
 /** General aviation's way in, west of the fence (its road and car park, `GA_ROAD`), and the fence's west gate opposite it */
 export const GA_LANDSIDE: Rect = [70.5, 338, AIRSIDE[0], 360];
 export const GA_GATE = { z0: 345, z1: 349 };
-export const AIRPORT_AREAS: Rect[] = [AIRSIDE, LANDSIDE, FORECOURT, DEPARTURES_LAND, GA_LANDSIDE];
+/**
+ * Its land as rects: the airside (its west end, past the general aviation fence where no fence runs on its north edge,
+ * two in from the south interchange's on-ramp since docs/exits-plan.md Phase 7a2, the owner's (a)), the landside, the
+ * forecourt, the departures' land, general aviation's landside, and the airside's fenced east part last
+ */
+export const AIRPORT_AREAS: Rect[] = [[AIRSIDE[0], AIRSIDE[1] + 2, 200, AIRSIDE[3]], LANDSIDE, FORECOURT, DEPARTURES_LAND, GA_LANDSIDE, [200, AIRSIDE[1], AIRSIDE[2], AIRSIDE[3]]];
 
 /** The runway, 09/27: east-west along the south edge, take-offs and landings eastwards */
 export const RUNWAY = { x0: 100, x1: 400, z: 442, half: 5 };

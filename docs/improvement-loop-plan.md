@@ -614,6 +614,12 @@ session.)
   its size and a shot, each decided before any fix. Until then the exits wait at 7a2; the live site has 7a1.
   **Owner's answer (2026-12-08): (a).** Each existing thing nudged just clear of the new streets, with before and
   after shots of each, before 7a2 merges.
+  **The metro, asked again (2026-12-08).** With the new plan the city's, metro.ts stood its pillars off the new
+  frontage roads and ramps too, which left three spans over its 18: 24 where the main line crosses the north
+  interchange on ns3, 23 at the exit 7 crossing (the owner's exception there was 19) and 23.3 along the west run at
+  z 64.5. Choices: (a) keep the metro as it stands today for 7a2 (its pillars read the plan without the new
+  interchanges until 7a3, which already has the west pillars); (b) allow up to 24 at the three crossings; (c) portal
+  frames or extra legs between the new roads now; (d) hold 7a2 and do the metro first. **Owner's answer: (a).**
 
 ## The log
 
@@ -1165,3 +1171,12 @@ session.)
   `docks-highway` on both tiers. Left for the second half: the olive triangle under the monorail west of the Trenches'
   riverside park. Typecheck, lint, `npm test` and `test:wide` 2981 of 2981, build, bake, budget (bootJs 749.6 of 775),
   smoke (on foot, metro, car) pass.
+- 2026-12-08, owner's session: Exits 7a2a, the new interchanges the city's own (#411). `PLAN` is `exitsPlan(cityPlan())`:
+  the city's routes, net and ground take the new ramps and frontage roads; the switch, `?exits=old`, exitsroutes.ts,
+  exitsbake.ts and the separate routes file gone; the snapshot rewritten for the ramps' streets and Westlake's block
+  only. With the owner's (a) on the overlaps: the Sunridge and west billboards, trees, the airport's airside land,
+  the east hills, Westlake's big block (`RAMP_STEP`), Bottom Street's row (`BY_RAMP`, its car parks kept 3 deep by
+  grit.ts `carPark()`) and row W nudged just clear, each shot before and after (eight spots). With the owner's (a)
+  on the metro: its pillars by `PLAN_BEFORE_EXITS` until 7a3 (three spans of 23 to 24 if stood by the new plan).
+  Typecheck, lint, `npm test` and `test:wide` 2994 of 2994, build, bake, budget, full smoke (all four interchanges
+  driven) pass. Next 7a2b, the old ramps' code and data removed.

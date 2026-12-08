@@ -13,6 +13,7 @@ import { HILLS, TERRAIN_RECT, natural, smooth, swell, type Rect } from './hills'
 import { BED, HILL_ROADS } from './crestmont';
 import { MANSIONS, MANSION_LEVELS } from './mansions';
 import { SITE_LEVELS } from './crestsites';
+import { EXIT_LANDS } from './exitswitch';
 import { SOUTH_GROUND_RECT, onSouthGround, southLift } from './southground';
 import { GOLF_RECT, golfLift, onGolf } from './golflift';
 import { BUILT, baked } from './baked';
@@ -27,8 +28,12 @@ export interface Level {
   /** One site's levels nested in each other (the reservoir's basin in its apron): which site they're all of */
   of?: string;
 }
-/** The hills' mansions' pads (mansions.ts, Phase 6) and the landmarks' ground (crestsites.ts, Phase 7) */
-export const LEVELS: Level[] = [...MANSION_LEVELS, ...SITE_LEVELS];
+/**
+ * The hills' mansions' pads (mansions.ts, Phase 6), the landmarks' ground (crestsites.ts, Phase 7), and the east
+ * interchange's land where the hills' foot reaches it, held flat (docs/exits-plan.md Phase 7a2, the owner's (a): its
+ * outer on-ramp's edge stood a hair up the first of the slope)
+ */
+export const LEVELS: Level[] = [...MANSION_LEVELS, ...SITE_LEVELS, { rect: [EXIT_LANDS.east[0], EXIT_LANDS.east[1], EXIT_LANDS.east[2], -70], y: 0, ease: 6 }];
 
 /** How far a level's hold reaches at a point: 1 inside its rectangle, easing to 0 over `ease` round it */
 function hold(l: Level, x: number, z: number) {

@@ -37,6 +37,7 @@ import { LOT9_CROSSINGS, LOT9_RECT, LOT9_STREETS, PARK as LOT9_PARK } from './lo
 import { NS_BENDS, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, type Zone } from './south';
 import { ruralSplit } from './rural';
 import { golfStreets } from './golflift';
+import { exitsPlan } from './exitsplan';
 
 export type Pt = [number, number];
 
@@ -620,8 +621,12 @@ export function cityPlan(): StreetPlan {
   return withSlabs({ streets, crossings, blocks, plazas });
 }
 
-/** The plan the city is built from */
-export const PLAN: StreetPlan = cityPlan();
+/** The plan the city is built from: with the motorway's new interchanges in place of the old ramps since
+ * docs/exits-plan.md Phase 7a2 (exitsplan.ts) */
+/** The plan without the new interchanges (the old ramps in their place): the metro's pillars still stand by it until
+ * docs/exits-plan.md Phase 7a3 clears its spans over the new ramps (the owner's call (a), 2026-12-08) */
+export const PLAN_BEFORE_EXITS: StreetPlan = cityPlan();
+export const PLAN: StreetPlan = exitsPlan(PLAN_BEFORE_EXITS);
 
 /**
  * The river and its bridges, from the plan (growth plan Phase 5): where it

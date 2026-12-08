@@ -1,8 +1,6 @@
 /*
- * The street plan with the new interchanges in it, for the traffic behind `?exits=new` (docs/exits-plan.md Phase 6a1).
- * DOM-free, tested in tests/exitsplan.test.ts. Nothing in the city reads it yet: 6a2 bakes the traffic's routes
- * from it into a file of their own, fetched only behind the switch (the owner's call, 2026-12-04), and 6a3 adds the
- * signals' phases and the ramp meters. Phase 7 makes it the plan.
+ * The new interchanges put into the street plan (docs/exits-plan.md Phase 6a1; the city's own since 7a2: streetplan.ts
+ * `PLAN` is `exitsPlan(cityPlan())`). DOM-free, tested in tests/exitsplan.test.ts.
  *
  * The city's plan (streetplan.ts `PLAN`) as it stands, but for the motorway's exits: the old ramps (every `ramp-`
  * street and its crossings, exit 6A's slips among them) are left out, and each new interchange (exits2.ts) goes in:
@@ -14,7 +12,7 @@
  */
 import { DECK3, interchanges, type Interchange2 } from './exits2';
 import { DECK_Y, ringPoint, ringS, sGap, wrapS } from './viaduct';
-import { PLAN, type Crossing, type Pt, type Street, type StreetPlan } from './streetplan';
+import type { Crossing, Pt, Street, StreetPlan } from './streetplan';
 
 /** The gore's length along the ring, from where a ramp leaves the deck's third lane to its nose (exits2.ts's wedge) */
 export const GORE = 18;
@@ -98,7 +96,7 @@ export function interchangeStreets(x: Interchange2, streets: Street[]): { street
 }
 
 /** The city's plan with the new interchanges in place of the old ramps */
-export function exitsPlan(plan: StreetPlan = PLAN, xs: Interchange2[] = interchanges(plan.streets)): StreetPlan {
+export function exitsPlan(plan: StreetPlan, xs: Interchange2[] = interchanges(plan.streets)): StreetPlan {
   // (the old ramps: every ramp the plan has today)
   const olds = new Set(plan.streets.filter((s) => s.kind === 'ramp').map((s) => s.id));
   const old = (id: string) => olds.has(id);

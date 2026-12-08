@@ -8,12 +8,12 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Every module that calls `baked()` */
-const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline', 'exitsbake'];
+const MODULES = ['golfbake', 'mansions', 'westlake', 'parklife', 'gardens', 'parktrees', 'terrain', 'crestland', 'crestcover', 'sunridgelots', 'routes', 'crowdclips', 'commons', 'verges', 'rolls', 'metro', 'viadress', 'south', 'highroad', 'southterraces', 'council', 'villageplots', 'southline', 'cableline'];
 /**
- * The keys baked into a file of their own, fetched only where they're asked for (baked.ts `bakedApart()`): the new
- * interchanges' traffic, behind `?exits=new` (exitsbake.ts, exitsroutes.ts)
+ * The keys baked into a file of their own, fetched only where they're asked for (baked.ts `bakedApart()`): none since
+ * the new interchanges' traffic became the city's (docs/exits-plan.md Phase 7a2)
  */
-export const APART = ['exits-routes'];
+export const APART = [];
 /** The baked data split: what every visit fetches, and each key baked apart */
 export function splitBaked(data) {
   const main = Object.fromEntries(Object.entries(data).filter(([k]) => !APART.includes(k)));

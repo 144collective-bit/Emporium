@@ -4,18 +4,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
-import { BANK, RING_CORNERS, bankAt, rampBanks, ringBank, useBankedRamps } from '../src/scripts/city3d/banking';
+import { BANK, RING_CORNERS, bankAt, rampBanks, ringBank, useBankedRamps, useBanking } from '../src/scripts/city3d/banking';
 import { BANK_HOLD, bankRoll, newCar, slipOf, stepCar, tune, type CarState, type DriveWorld } from '../src/scripts/city3d/drive-sim';
 import { DRIVE } from '../src/scripts/city3d/mycar';
-import { EXITS_NEW } from '../src/scripts/city3d/exitswitch';
-import { exitsPlan } from '../src/scripts/city3d/exitsplan';
-import { groundRamps } from '../src/scripts/city3d/exitsroutes';
+import { groundRamps } from '../src/scripts/city3d/viaground';
+import { PLAN } from '../src/scripts/city3d/streetplan';
 import { SIDE_MID } from '../src/scripts/city3d/exits2';
 import { HIGHWAY_HALF, HIGHWAY_R, fromHighway } from '../src/scripts/city3d/highway';
 import { DECK_Y, RING_LEN, ringAt, ringPoint } from '../src/scripts/city3d/viaduct';
 import type { Box } from '../src/scripts/city3d/solids';
 
-const RAMPS = groundRamps(exitsPlan());
+const RAMPS = groundRamps(PLAN);
 useBankedRamps(RAMPS);
 
 test("the ring's four corners are its arcs, and the deck tilts all the way round them, flat on the straights", () => {
@@ -120,7 +119,13 @@ test('a banked curve holds a car turning into it, and only then', () => {
   assert.ok(BANK_HOLD * BANK.ring < 0.5, 'a help, not a rail');
 });
 
-test('the switch is off by default: no banking anywhere', () => {
-  assert.equal(EXITS_NEW.on, false);
-  assert.equal(EXITS_NEW.bank, undefined);
+test("the boot's banking is the city's own ramps (index.ts puts `useBanking()`'s lookup on the drive's hook)", () => {
+  useBankedRamps([]);
+  assert.equal(useBanking(), bankAt);
+  // (a bend of one of the city's ramps banked again)
+  const r = RAMPS[0];
+  const g = rampBanks(r);
+  const k = g.findIndex((v) => Math.hypot(...v) > 0.02 && fromHighway(...r.pts[g.indexOf(v)]) > HIGHWAY_HALF + 0.5);
+  assert.ok(k > 0);
+  assert.ok(Math.hypot(...bankAt(r.pts[k][0], r.pts[k][1], r.ys[k])!) > 0.02);
 });

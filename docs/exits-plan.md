@@ -349,7 +349,9 @@ lettered steps, each merged.
      the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
    - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
      pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
-     the owner's call).
+     the owner's call); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
+     the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
      `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
    - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
@@ -367,6 +369,24 @@ lettered steps, each merged.
    traffic's built), and districts asked of the site worker before it was ready were lost (now they wait). Left for
    7a3: the new ramps have no lamps of their own yet (dark at night where the old ones were lit). The old code is still
    in, unused, until 7a2.
+
+   **7a2a done** (2026-12-08; 7a2 taken in two, its code removal 7a2b): the new interchanges are the city's own.
+   streetplan.ts `PLAN` is `exitsPlan(cityPlan())`, so the city's baked routes, `CITY_NET`, the ground (viaground.ts
+   `G` from `groundRamps(PLAN)`) and everything that reads the plan take the new ramps and frontage roads; the switch
+   is gone (exitswitch.ts keeps only `EXITS_NEW.bank`, banking.ts loaded at boot, and `EXIT_LANDS`), with `?exits=old`,
+   exitsroutes.ts, exitsbake.ts and the separate routes file. The snapshot was rewritten on purpose: the 22 old ramp
+   streets (6A's slips among them) out, the new ones in, and Westlake's big block (below); nothing else moved. With
+   the new streets in the plan the land tests checked them for the first time, and what stood in their way was
+   nudged just clear (the owner's call (a), 2026-12-08), each shot before and after: the Sunridge and west
+   billboards moved off the ramps (fringes.ts); trees kept off the ramps (landuse.ts keeps each ramp at its half and
+   `RAMP_CLEAR`); the airport's airside land stops short of the south ramp (airfield.ts `AIRPORT_AREAS`); the hills
+   levelled under the east ramp (terrain.ts `LEVELS`, from `EXIT_LANDS.east`); Westlake's big block stepped in
+   1.7 where `x1-cw-off` passes over it (westlake.ts `RAMP_STEP`); The Trenches' Bottom Street row a sidewalk's width
+   shallower beside the south on-ramp (trenches.ts `BY_RAMP`), its car parks eased to stay 3 deep (grit.ts
+   `carPark()`, drawn by projects3d.ts from the same), and row W a sidewalk's width either side further in from the
+   west ramps, its south corner's chamfer kept. The metro stood its pillars off the new roads too, which opened
+   three spans over its 18 (24 at the north interchange, 23 at exit 7, 23.3 on the west run): the owner's call (a),
+   2026-12-08, metro.ts reads `PLAN_BEFORE_EXITS` (the plan without them) until 7a3 brings them within 18.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.

@@ -10,7 +10,6 @@ import { EXIT_STD, checkInterchanges, checkRamp, rampWidth, type Rect } from '..
 import { CLEARANCE, DECK_Y, RING_LEN, ringS, sGap } from '../src/scripts/city3d/viaduct';
 import { SOLIDS } from '../src/scripts/city3d/solids';
 import { PILLARS, METRO_SOLIDS } from '../src/scripts/city3d/metro';
-import { RAMP_PIER_SOLIDS } from '../src/scripts/city3d/viaground';
 import { GARDEN_SOLIDS } from '../src/scripts/city3d/gardens';
 import { FRINGE_SOLIDS } from '../src/scripts/city3d/fringes';
 import { AIRPORT_SOLIDS } from '../src/scripts/city3d/airfield';
@@ -18,7 +17,9 @@ import { AIRPORT_SOLIDS } from '../src/scripts/city3d/airfield';
 const XS = interchanges(PLAN.streets);
 const north = XS.find((x) => x.side === 'north')!;
 const RAMPS = XS.flatMap((x) => x.ramps);
-const streets = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp').map((s) => ({ id: s.id, pts: s.pts, half: s.half }));
+/** The city's streets but the highway, the ramps and the interchanges' own frontage roads and U-turn lanes (`x1-` to
+ * `x4-`: in the plan since docs/exits-plan.md Phase 7a2, and the interchanges' own, which `checkInterchanges()` holds) */
+const streets = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !/^x\d-/.test(s.id)).map((s) => ({ id: s.id, pts: s.pts, half: s.half }));
 const rect = (b: readonly number[]): Rect => [b[0], b[1], b[2], b[3]];
 
 test('the north interchange is laid from where its streets cross the ring today', () => {
@@ -114,15 +115,14 @@ test('every movement works: off either carriageway to each street, and from each
   assert.ok(reach(north.links, 'x1-cw-front').has('x1-acw-on'));
 });
 
-test("what still stands in the new ramps' way, by name: the old ramps' piers (Phase 7); the metro, the gardens' hedge, the airport's walls and two fringe pieces (Phase 5)", () => {
-  // Every solid but the known ones: none in the way
-  const known = new Set([...RAMP_PIER_SOLIDS, ...METRO_SOLIDS, ...GARDEN_SOLIDS, ...FRINGE_SOLIDS, ...AIRPORT_SOLIDS].map((b) => rect(b).join(',')));
+test("what still stands in the new ramps' way, by name: the metro's two pillars at the west (Phase 7a3); the gardens' hedge, the airport's walls and the fringes clear (Phase 5); the old ramps' piers gone (Phase 7a2)", () => {
+  // Every solid but the known ones: none in the way (the old ramps' piers among them, solid no more)
+  const known = new Set([...METRO_SOLIDS, ...GARDEN_SOLIDS, ...FRINGE_SOLIDS, ...AIRPORT_SOLIDS].map((b) => rect(b).join(',')));
   const others = SOLIDS.filter((b) => !known.has(rect(b).join(','))).map(rect);
   assert.deepEqual(checkInterchanges(XS, RING_LEN, { solids: others }), []);
   // The known ones, each in the way of exactly these ramps
   const hits = (around: { solids?: Rect[]; pillars?: [number, number][] }) => RAMPS.filter((r) => checkRamp(r, around).length).map((r) => r.id);
   const solids = (list: readonly (readonly number[])[]) => hits({ solids: list.map(rect) });
-  assert.deepEqual(solids(RAMP_PIER_SOLIDS), RAMPS.map((r) => r.id), "the old ramps' piers (out with the deck's third lanes: in every new ramp's way)");
   // (the Crestmont line moved out past the north and east interchanges' ramps and frontage roads: metro.ts `CREST`)
   assert.deepEqual(solids(METRO_SOLIDS), ['x4-cw-off', 'x4-acw-on'], "the metro's");
   assert.deepEqual(hits({ pillars: PILLARS.map((p) => p.at) }), ['x4-cw-off', 'x4-acw-on'], "the metro's pillars");
@@ -154,7 +154,7 @@ test("Exits 3: the deck at three lanes each way, and nothing above its underside
     [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2],
   ];
   // (the metro's pillars by their middles, below: a square one's corner reaches a hair further round the ring's bends)
-  const skip = new Set([...RAMP_PIER_SOLIDS.map((b) => rect(b).join(',')), ...PILLARS.map((p) => `${p.at[0] - 0.25},${p.at[1] - 0.25},${p.at[0] + 0.25},${p.at[1] + 0.25}`)]);
+  const skip = new Set([...PILLARS.map((p) => `${p.at[0] - 0.25},${p.at[1] - 0.25},${p.at[0] + 0.25},${p.at[1] + 0.25}`)]);
   assert.deepEqual(SOLIDS.filter((b) => b[4] > CLEARANCE && !skip.has(rect(b).join(',')) && band(corners(b))).map((b) => rect(b).join(',')), []);
   assert.deepEqual(PILLARS.filter((p) => band([p.at])).map((p) => p.track), [], "the metro's pillars by the crossings clear of the wider deck");
 });

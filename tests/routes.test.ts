@@ -78,6 +78,8 @@ const airportWay = (q: Pt) =>
 const cornerWay = (q: Pt) => PLAN.streets.some((s) => s.id.startsWith('corner-') && distToStreet(s, q) <= s.half + 1);
 const exitWay = (q: Pt) =>
   PLAN.streets.some((s) => s.kind === 'ramp' && distToStreet(s, q) <= s.half + 0.5) ||
+  // (the interchanges' frontage roads and U-turn lanes, `x1-` to `x4-`, beside the deck either side: docs/exits-plan.md 7a2)
+  PLAN.streets.some((s) => /^x\d-/.test(s.id) && distToStreet(s, q) <= s.half + 0.5) ||
   (fromHighway(q[0], q[1]) < 36 && EXITS.some((e) => distToStreet(PLAN.streets.find((s) => s.id === e.street)!, q) <= 5));
 
 /** How far along a line a point lies (its nearest point's) */
