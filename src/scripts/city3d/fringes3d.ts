@@ -23,7 +23,7 @@ import { fromHighway, insideHighway } from './highway';
 import { keepsNear, noise } from './landuse';
 import { vergeY } from './verges';
 import {
-  BILLBOARDS, BOARD, BOARD_COPY, FRINGE_BENCHES, FRINGE_PATH, HEADWALL, HEADWALLS, REGIONS, SUBSTATION, WASH, WASH_W, legsOf, lineDist, onFringe, pathWidth,
+  BILLBOARDS, BOARD, BOARD_COPY, FRINGE_BENCHES, FRINGE_PATH, HEADWALL, HEADWALLS, OUTSIDE, REGIONS, SUBSTATION, WASH, WASH_W, legsOf, lineDist, onFringe, pathWidth,
   type Billboard, type FringeId, type Pt, type Rect,
 } from './fringes';
 
@@ -446,8 +446,11 @@ function drawBench(b: Batch, P: Paint, at: Pt, face: Pt) {
  * tree would (the clearing rule's margins `IN` less, not wobbled out), off the slivers' own things
  */
 const IN = 0.6;
-function wild(x: number, z: number) {
-  if (!insideHighway(x, z) || fromHighway(x, z) < SCRUB_KEEP) return false;
+function wild(x: number, z: number, id: FringeId) {
+  // (inside the ring but for the slivers outside it, which keep off their neighbours' land too: `OUTSIDE`)
+  const out = OUTSIDE[id];
+  if (insideHighway(x, z) === !!out || fromHighway(x, z) < SCRUB_KEEP) return false;
+  if (out?.some((r) => x > r[0] - 2 && x < r[2] + 2 && z > r[1] - 2 && z < r[3] + 2)) return false;
   for (const k of keepsNear(x, z)) if (k.id !== 'highway' && k.id !== 'wash' && k.id !== 'fringe-path' && k.hit(x, z, -IN)) return false;
   return !onFringe(x, z, 0.45);
 }
@@ -528,7 +531,7 @@ function drawScrub(b: Batch, P: Paint, S: ReturnType<typeof shapes>, id: FringeI
       const clump = noise(x * 1.8 + 311, z * 1.8 - 173);
       if (!bank && (clump < 0.42 || keep > 0.45 + clump)) continue;
       if (low && hash01(gx, gz, 5) < 0.5) continue;
-      if (!wild(x, z)) continue;
+      if (!wild(x, z, id)) continue;
       plant(x, z, pick, keep, 1);
       // A clump: a plant or two more of the same kind beside it, smaller
       const more = Math.floor(hash01(gx, gz, 6) * (low ? 2 : 3));
@@ -536,7 +539,7 @@ function drawScrub(b: Batch, P: Paint, S: ReturnType<typeof shapes>, id: FringeI
         const a = hash01(gx, gz, 7 + k) * Math.PI * 2;
         const d = 0.55 + hash01(gx, gz, 9 + k) * 0.5;
         const [sx, sz] = [x + Math.cos(a) * d, z + Math.sin(a) * d];
-        if (wild(sx, sz)) plant(sx, sz, Math.min(0.99, pick + (k + 1) * 0.013), hash01(gx, gz, 11 + k) * 0.6, 0.75);
+        if (wild(sx, sz, id)) plant(sx, sz, Math.min(0.99, pick + (k + 1) * 0.013), hash01(gx, gz, 11 + k) * 0.6, 0.75);
       }
     }
   for (const { geo, mat, list } of groups.values()) b.instances(geo, mat, list);

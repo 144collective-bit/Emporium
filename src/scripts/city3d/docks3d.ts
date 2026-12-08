@@ -17,6 +17,7 @@ import { AVENUE_KERB, BASIN, CAISSON, CHANNEL, DOCK_BRIDGE, DOCK_CROSSINGS, DOCK
 import { register as registerPort } from './docksport3d';
 import type { Tick } from './world';
 import { ROAD } from './palette';
+import { registerFringes } from './fringes3d';
 
 export const SELF = import.meta.url;
 
@@ -61,6 +62,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   const yellow = neon(ROAD.yellow, 0.9, 1.1);
   const zebra = toon(ROAD.zebra);
   const coping = toon('#9a96a8');
+  // The strip between the Docks and the highway, scrub over its open grass (fringes3d.ts, the loop's hunt H10)
+  registerFringes(['docks'], low);
   const iron = toon('#2b2a33');
   const rust = toon('#7a4a34');
   const rail = toon('#c9c4e6');
