@@ -28,7 +28,9 @@ keep it up to date when what it describes changes.
   and modelled in `gunshapes.ts` `SHAPES` (parts round gunfit.ts's muzzle, sight and hand spots): the
   Assault Rifle (holo red-dot, also carried by the soldiers via
   `rifleGeometry()`), Buzz SMG, Street Sweeper shotgun (pellets, iron sights)
-  and Long Shot marksman rifle (scope, full-screen scope view) unlock with
+  and Long Shot marksman rifle (scope, full-screen scope view; aiming, the mouse
+  wheel does nothing, so a scroll down the scope neither swaps the gun away nor
+  leaves first person: walk.ts, the owner's report 2026-12-08) unlock with
   score and are free; the Hand Cannon revolver, Tri-Tap burst carbine and
   Belt Feeder are bought with Dorras (`GUN_CATALOG`), and every gun's mods
   (`GUN_MODS`: barrel, extended mag, grip and stock; `applyGunMods()`, per

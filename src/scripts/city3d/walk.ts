@@ -1071,7 +1071,7 @@ export function createWalk(d: WalkDeps) {
   let tiredAt = -1e9;
   let fistsShown = false;
   /** His hands are empty and he's on his feet with nothing else on: the fists are his */
-  const fistsReady = () => !play && !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
+  const fistsReady = () => !play && !cabinetView && !!fists && !!hotbar?.handsEmpty && !hotbar.open && !carrying && !drive.active && !fly.active && !karts.active && !boat?.active && !fighting() && !ride && !shop.open && !garageUI.open && !hangarUI.open && !kartUI.open && !fightUI.open;
 
   /* ---------- The control card (docs/views-plan.md Phase 4): the mode's keys for the input in use ---------- */
   const cardEl = root.querySelector<HTMLElement>('[data-ctrlcard]');
@@ -2082,6 +2082,12 @@ export function createWalk(d: WalkDeps) {
     'wheel',
     (e) => {
       if (!active || drive.active || fly.active) return;
+      // Aiming, the wheel does nothing: a scroll down the scope swapped the gun away or dropped him out of first
+      // person, his aiming arm in front of the lens (the owner's report, 2026-12-08)
+      if (aimNow && combat.armed) {
+        e.preventDefault();
+        return;
+      }
       // With the mouse captured the wheel steps the hotbar (as a shooter's does); free, it sets the camera's distance
       if (locked() && !boating() && !karts.active && !fighting()) {
         if (e.deltaY) hotbar?.wheel(Math.sign(e.deltaY) as 1 | -1);
@@ -2694,7 +2700,13 @@ export function createWalk(d: WalkDeps) {
     // Aim when firing: the sight comes up while the trigger is held, and stays a moment after
     const autoFire = settings.autoAds === 'always' ? combat.firing : settings.autoAds === 'touch' ? combat.touchFiring : false;
     autoAdsT = combat.armed && autoFire ? AUTO_ADS_HOLD : Math.max(0, autoAdsT - dt);
-    aimNow = aim || autoAdsT > 0;
+    // (empty hands have nothing to aim: a sight still held from the gun that was swapped away lets go, and his arm
+    // isn't left raised for it, in shot in first person)
+    if (aim && hotbar?.handsEmpty) {
+      setAim(false);
+      mouseR = false;
+    }
+    aimNow = (aim || autoAdsT > 0) && !hotbar?.handsEmpty;
     const shooting = combat.armed && (aimNow || combat.firing);
     // Peeking: Q / E, the gamepad's lean, or on touch aiming by a corner; as far out as there's room for
     cornerIn -= dt;
@@ -3033,7 +3045,7 @@ export function createWalk(d: WalkDeps) {
     hotbar?.update();
     // Both hands on the gun (after walking and jumping have posed the arms)
     const gunInHand = combat.geared && combat.poseGun(P, { aim: aimAmt, pitch, recoil, run: runAmt, dt });
-    if (!gunInHand && (aim || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
+    if (!gunInHand && (aimNow || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
     // The head follows the camera: turns towards where you look, tilts up and down
     const lookYaw = THREE.MathUtils.clamp(wrap(lookFace - face), -0.9, 0.9);
     headYaw += ((speed < 0.25 || aim ? lookYaw : 0) - headYaw) * damp(8, dt);
@@ -3303,7 +3315,10 @@ export function createWalk(d: WalkDeps) {
     hero.g.visible = !firstPerson && camDist > (seated() ? 0.3 : 0.6);
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
-    combat.view(dt, t, { firstPerson, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep, wall: gunWall });
+    // (an arcade game on, the pool table's or a cabinet's: the gun put away as laser tag's, and nothing of the first
+    // person's hands drawn over its view; the owner's report, 2026-12-08: at pool the gun stayed up)
+    if (cabinetView && combat.armed) combat.toggleHolster();
+    combat.view(dt, t, { firstPerson: firstPerson && !cabinetView, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep, wall: gunWall });
     // (a game on foot: the gun kept holstered, then its frame, the camera placed)
     if (play) {
       if (combat.armed) combat.toggleHolster();
@@ -3808,6 +3823,13 @@ export function createWalk(d: WalkDeps) {
     /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back.
      * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
     frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null, hero = false) {
+      // (a game opening: the trigger and the sight let go; the frame keeps the gun put away while it's on)
+      if (view && !cabinetView) {
+        combat.trigger(false);
+        combat.trigger(false, true);
+        mouseL = false;
+        setAim(false);
+      }
       cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero } : null;
     },
     /** A game on foot on (laser tag: lasertag-ui.ts) or off (null) */
