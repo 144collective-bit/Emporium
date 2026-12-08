@@ -9,7 +9,7 @@ import { Batch, neon, toon } from './kit';
 import { PLANT, STONE } from './palette';
 import { GARDENS } from './southgardens';
 import { YARD } from './terracedress';
-import { ALLEY, ALLEY_BOLLARDS, ALLEY_DRESS_OF, ALLEY_LAMPS, CHANNELS, DRAINS, FILLS, JOINS, LINES_ACROSS, STRIPS, WALL_TOP, WEEDS, type Coat, type Pose } from './alleydress';
+import { ALLEY, ALLEY_BOLLARDS, ALLEY_DRESS_OF, ALLEY_LAMPS, CHANNELS, DRAINS, FILLS, JOINS, PATCHES, LINES_ACROSS, STRIPS, WALL_TOP, WEEDS, type Coat, type Pose } from './alleydress';
 
 type Pt = [number, number];
 
@@ -45,6 +45,7 @@ const groupBy = <T extends { house: string }>(list: T[]) => {
 };
 const JOINS_OF = groupBy(JOINS.map((j) => ({ ...j, house: j.from })));
 const FILLS_OF = groupBy(FILLS);
+const PATCHES_OF = groupBy(PATCHES);
 const CHANNELS_OF = groupBy(CHANNELS);
 const DRAINS_OF = groupBy(DRAINS);
 const LINES_OF = groupBy(LINES_ACROSS);
@@ -116,6 +117,7 @@ export function drawAlley(b: Batch, house: string, low: boolean) {
   if (s) flat(b, s.poly, ON + 0.002, SETTS);
   for (const j of JOINS_OF.get(house) ?? []) flat(b, j.poly, ON + 0.002, SETTS);
   for (const f of FILLS_OF.get(house) ?? []) if (f.paved) flat(b, f.poly, ON + 0.002, SETTS);
+  for (const x of PATCHES_OF.get(house) ?? []) flat(b, x.poly, ON + 0.002, SETTS);
   for (const { line } of CHANNELS_OF.get(house) ?? []) band(b, line[0], line[1], ALLEY.channel, ON + 0.004, CHANNEL);
   // The lamps and the bollards, everywhere (the lamps light the alley at night; the bollards are solid)
   for (const l of LAMPS_OF.get(house) ?? []) {

@@ -6,7 +6,8 @@
  * the same every time; tested in tests/alleydress.test.ts.
  *
  * - The ground: at a bend the gap between two neighbours' strips filled (`JOINS`); where two rows back onto each other
- *   the grass between their strips paved (`FILLS`); a channel down the middle (`CHANNELS`), a drain now and then
+ *   the grass between their strips paved (`FILLS`); what grass is left shut in where alleys meet at an angle paved
+ *   (`PATCHES`); a channel down the middle (`CHANNELS`), a drain now and then
  *   (`DRAINS`), weeds at the back walls' feet (`WEEDS`).
  * - What's out there: bins put out against the back wall by the gate (`BINS_OUT`, solid, a clear way past), washing
  *   strung across where rows back onto each other (`LINES_ACROSS`), cats on the walls (`CATS`), a lamp where two
@@ -18,7 +19,7 @@ import { DRESS_OF, YARD, backRuns, rollsOf } from './terracedress';
 import { SOUTH_BLOCKS } from './south';
 import { WALK_W } from './layout';
 import type { Box } from './solids';
-import { distTo, inside, selfCrossings } from './streetfaces';
+import { distTo, inside, nearLine, selfCrossings } from './streetfaces';
 
 type Pt = [number, number];
 
@@ -45,6 +46,9 @@ export const ALLEY = {
   /** A bollard: radius, height; how far in from the alley's end */
   bollard: { r: 0.07, h: 0.55 },
   bollardIn: 0.3,
+  /** The leftover grass paved: the grid it's found on, the biggest patch paved */
+  cell: 0.2,
+  patchMost: 14,
   /** A cat's length nose to rump (sitting, it's about half as tall) */
   cat: 0.26,
 } as const;
@@ -77,19 +81,45 @@ const H = new Map(HOUSES.map((h) => [h.id, h]));
 const ORDER = new Map(HOUSES.map((h, i) => [h.id, i]));
 const GARDEN_OF = new Map(GARDENS.map((g) => [g.house, g]));
 const BLOCK_OF = new Map(SOUTH_BLOCKS.map((b) => [b.id, b]));
-/** Each house's foot and yard, in a box, for the "is it clear" tests below */
-const TAKEN = HOUSES.flatMap((h) => {
-  const out: Pt[][] = [houseFoot(h)];
-  const g = GARDEN_OF.get(h.id);
-  if (g) out.push(g.yard);
-  return out;
-}).map((poly) => ({
-  poly,
-  box: [Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))],
-}));
+/** Things with outlines filed by a coarse grid of their boxes, for a quick "which might hold this point" */
+function filed<T extends { poly: Pt[] }>(items: T[]) {
+  const S = 4;
+  const cells = new Map<string, { it: T; box: number[] }[]>();
+  for (const it of items) {
+    const { poly } = it;
+    const box = [
+      Math.min(...poly.map((p) => p[0])),
+      Math.min(...poly.map((p) => p[1])),
+      Math.max(...poly.map((p) => p[0])),
+      Math.max(...poly.map((p) => p[1])),
+    ];
+    for (let i = Math.floor(box[0] / S); i <= Math.floor(box[2] / S); i++)
+      for (let k = Math.floor(box[1] / S); k <= Math.floor(box[3] / S); k++) {
+        const id = `${i},${k}`;
+        const l = cells.get(id);
+        if (l) l.push({ it, box });
+        else cells.set(id, [{ it, box }]);
+      }
+  }
+  /** The things whose outline holds p */
+  return (p: Pt) =>
+    (cells.get(`${Math.floor(p[0] / S)},${Math.floor(p[1] / S)}`) ?? [])
+      .filter(({ box }) => p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3])
+      .map(({ it }) => it)
+      .filter((it) => inside(it.poly, p));
+}
+/** Each house's foot and yard, filed */
+const TAKEN = filed(
+  HOUSES.flatMap((h) => {
+    const out: Pt[][] = [houseFoot(h)];
+    const g = GARDEN_OF.get(h.id);
+    if (g) out.push(g.yard);
+    return out.map((poly) => ({ poly }));
+  }),
+);
 /** Whether a point's in a house or a yard (a little in from their edges: the alleys meet the yards' walls) */
 export function taken(p: Pt, edge = 0.06) {
-  return TAKEN.some(({ poly, box }) => p[0] > box[0] && p[0] < box[2] && p[1] > box[1] && p[1] < box[3] && inside(poly, p) && distTo(poly, p, true) > edge);
+  return TAKEN(p).some(({ poly }) => distTo(poly, p, true) > edge);
 }
 /** Whether a piece of ground is clear to pave: in its block, off its pavement, in no house or yard */
 function clearGround(poly: Pt[], block: string) {
@@ -115,6 +145,8 @@ export const STRIPS: Strip[] = ALLEYS.map((a) => {
   return { house: a.house, poly: a.poly, out: [-nx, -nz] };
 });
 const STRIP_OF = new Map(STRIPS.map((s) => [s.house, s]));
+/** The strips holding a point */
+const STRIPS_AT = filed(STRIPS);
 
 /** At a bend: the gap from one house's strip to its neighbour's along the row, filled (its four corners) */
 export const JOINS: { from: string; to: string; poly: Pt[] }[] = (() => {
@@ -157,7 +189,7 @@ export const FILLS: Fill[] = (() => {
     const hit = (p: Pt): { d: number; house: string } | null => {
       for (let d = 0.02; d <= ALLEY.fillMost + 0.02; d += 0.04) {
         const q: Pt = [p[0] + s.out[0] * d, p[1] + s.out[1] * d];
-        const o = STRIPS.find((t) => t !== s && Math.abs(H.get(t.house)!.face[0] * s.out[0] + H.get(t.house)!.face[1] * s.out[1]) > 0.7 && inside(t.poly, q));
+        const o = STRIPS_AT(q).find((t) => t !== s && Math.abs(H.get(t.house)!.face[0] * s.out[0] + H.get(t.house)!.face[1] * s.out[1]) > 0.7);
         if (o) return { d, house: o.house };
         if (taken(q)) return null;
       }
@@ -182,21 +214,186 @@ export const FILLS: Fill[] = (() => {
   }
   return out;
 })();
-const FILL_OF = new Map(FILLS.map((f) => [f.house, f]));
-/** The houses whose strip is the far half of a back street (its channel the other's) */
-const FAR_HALF = new Set(FILLS.map((f) => f.across));
 
-/** The channel down the middle: a strip's (down the back street's middle where it's one, drawn by the nearer row's
- * strip), and one across each join from end to end */
+/** How far across to the row behind (from a strip's far side's middle, out to the strip facing it), every strip on a
+ * back street (whether or not its pair's paved) */
+const BACK = (() => {
+  const back = new Map<string, number>();
+  const across = new Map<string, string>();
+  for (const s of STRIPS) {
+    const m = mid(s.poly[3], s.poly[2]);
+    for (let d = 0.02; d <= ALLEY.fillMost + 0.02; d += 0.04) {
+      const q: Pt = [m[0] + s.out[0] * d, m[1] + s.out[1] * d];
+      const o = STRIPS_AT(q).find((t) => t !== s && H.get(t.house)!.face[0] * s.out[0] + H.get(t.house)!.face[1] * s.out[1] > 0.7);
+      if (o) {
+        back.set(s.house, d);
+        across.set(s.house, o.house);
+        break;
+      }
+      if (taken(q)) break;
+    }
+  }
+  // (the row across on the back street too, where its own look across missed: a back street has two sides)
+  for (const [h, o] of [...across])
+    if (!back.has(o)) {
+      back.set(o, back.get(h)!);
+      across.set(o, h);
+    }
+  return new Map([...back].map(([h, d]) => [h, { d, across: across.get(h)! }]));
+})();
+/** Which of a back street's two rows draws its channel: the one on the street that sorts first (the same row all
+ * along), or for a row backing onto its own street, the one facing a fixed way */
+function drawsBack(h: string, across: string) {
+  const [a, b] = [H.get(h)!, H.get(across)!];
+  if (a.street !== b.street) return a.street < b.street;
+  return -a.face[0] * 0.6 - a.face[1] * 0.8 >= 0;
+}
+
+/** The grass left over where alleys meet at an angle or rows splay apart: each small patch shut in by the alleys and the
+ * yards (none reaching a pavement or open land), paved; the house whose strip it's nearest draws it */
+export const PATCHES: { house: string; poly: Pt[] }[] = (() => {
+  const C = ALLEY.cell;
+  const most = ALLEY.patchMost / (C * C);
+  const pieces = filed([...STRIPS, ...JOINS, ...FILLS.filter((f) => f.paved)]);
+  const key = (i: number, k: number) => `${i},${k}`;
+  // (a cell's ground, looked at when first needed: 0 grass, 1 alley, 2 a house or yard, 3 out: the pavement, open land)
+  // (a cell near its block's edge is out: reached by spreading from inside the block, it's in the block till then)
+  const state = new Map<string, number>();
+  const edges = new Map<string, (p: Pt) => number>();
+  const edgeOf = (b: (typeof SOUTH_BLOCKS)[number]) => {
+    let f = edges.get(b.id);
+    if (!f) edges.set(b.id, (f = nearLine(b.poly, WALK_W + 0.5, true)));
+    return f;
+  };
+  const look = (i: number, k: number, b: (typeof SOUTH_BLOCKS)[number]) => {
+    const id = key(i, k);
+    let st = state.get(id);
+    if (st === undefined) {
+      const p: Pt = [(i + 0.5) * C, (k + 0.5) * C];
+      st = pieces(p).length ? 1 : taken(p, 0) ? 2 : edgeOf(b)(p) < WALK_W + 0.3 ? 3 : 0;
+      state.set(id, st);
+    }
+    return st;
+  };
+  const out: { house: string; poly: Pt[] }[] = [];
+  const done = new Set<string>();
+  const ground: { house: string; poly: Pt[] }[] = [...STRIPS, ...JOINS.map((j) => ({ house: j.from, poly: j.poly })), ...FILLS.filter((f) => f.paved)];
+  for (const s of ground) {
+    const b = BLOCK_OF.get(H.get(s.house)!.block)!;
+    // (from just off each of the piece's sides, outward)
+    const c: Pt = [s.poly.reduce((t, p) => t + p[0], 0) / s.poly.length, s.poly.reduce((t, p) => t + p[1], 0) / s.poly.length];
+    const seeds: Pt[] = s.poly.flatMap((p, i) => {
+      const q = s.poly[(i + 1) % s.poly.length];
+      return [0.25, 0.5, 0.75].map((f): Pt => {
+        const m = lerp(p, q, f);
+        const l = dist(m, c) || 1;
+        return [m[0] + ((m[0] - c[0]) / l) * C * 1.5, m[1] + ((m[1] - c[1]) / l) * C * 1.5];
+      });
+    });
+    for (const seed of seeds) {
+      const [si, sk] = [Math.floor(seed[0] / C), Math.floor(seed[1] / C)];
+      if (done.has(key(si, sk)) || look(si, sk, b) !== 0) continue;
+      // (the patch: its cells, and whether it's shut in by alleys and yards with the alleys round much of it)
+      const cells: [number, number][] = [];
+      const todo: [number, number][] = [[si, sk]];
+      done.add(key(si, sk));
+      let open = false;
+      let alley = 0;
+      let edge = 0;
+      while (todo.length && !open) {
+        const [i, k] = todo.pop()!;
+        cells.push([i, k]);
+        if (cells.length > most) open = true;
+        for (const [di, dk] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const ns = look(i + di, k + dk, b);
+          if (ns === 3) open = true;
+          else if (ns === 0) {
+            const n = key(i + di, k + dk);
+            if (!done.has(n)) {
+              done.add(n);
+              todo.push([i + di, k + dk]);
+            }
+          } else {
+            edge++;
+            if (ns === 1) alley++;
+          }
+        }
+      }
+      if (open || alley < edge * 0.3) continue;
+      // (its outline: the hull of its cells' corners where that keeps off the houses and yards, else of their middles)
+      const corners = cells.flatMap(([i, k]): Pt[] => [
+        [i * C, k * C],
+        [(i + 1) * C, k * C],
+        [(i + 1) * C, (k + 1) * C],
+        [i * C, (k + 1) * C],
+      ]);
+      const middles = cells.map(([i, k]): Pt => [(i + 0.5) * C, (k + 0.5) * C]);
+      const poly = [hull(corners), hull(middles)].find((h) => h.length >= 3 && area(h) <= ALLEY.patchMost * 1.2 && clearPatch(h));
+      if (!poly) continue;
+      const m = middles[Math.floor(middles.length / 2)];
+      const near = STRIPS.reduce((x, t) => (dist(mid(t.poly[0], t.poly[2]), m) < dist(mid(x.poly[0], x.poly[2]), m) ? t : x));
+      out.push({ house: near.house, poly });
+    }
+  }
+  return out;
+})();
+/** The alleys' ground: the strips, joins, paved back streets and patches holding a point */
+const ALLEY_AT = filed<{ poly: Pt[] }>([...STRIPS, ...JOINS, ...FILLS.filter((f) => f.paved), ...PATCHES]);
+
+/** Whether a patch's outline keeps off the houses, the yards and the pavement (points across it, a little in from its
+ * edge) */
+function clearPatch(poly: Pt[]) {
+  const xs = poly.map((p) => p[0]);
+  const zs = poly.map((p) => p[1]);
+  const c: Pt = [xs.reduce((t, v) => t + v, 0) / xs.length, zs.reduce((t, v) => t + v, 0) / zs.length];
+  if ([c, ...poly.map((p) => lerp(p, c, 0.15))].some((p) => taken(p, 0))) return false;
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.1)
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += 0.1) {
+      const p: Pt = [x, z];
+      if (inside(poly, p) && taken(p, 0.06)) return false;
+    }
+  return true;
+}
+/** A polygon's area */
+export function area(poly: Pt[]) {
+  return Math.abs(poly.reduce((t, a, i) => t + a[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * a[1], 0)) / 2;
+}
+/** The convex hull of some points */
+function hull(pts: Pt[]): Pt[] {
+  const ps = [...new Map(pts.map((p) => [`${p[0].toFixed(3)},${p[1].toFixed(3)}`, p])).values()].sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+  if (ps.length < 3) return ps;
+  const cross = (o: Pt, a: Pt, c: Pt) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+  const lo: Pt[] = [];
+  for (const p of ps) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  const hi: Pt[] = [];
+  for (const p of [...ps].reverse()) {
+    while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop();
+    hi.push(p);
+  }
+  return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+}
+
+/** The channel down the middle: a strip's (down the back street's middle where it's one, drawn by one row's strips
+ * only, the same row all along), and on from each to the next house's where they don't meet */
 export const CHANNELS: { house: string; line: [Pt, Pt]; join: boolean }[] = (() => {
   const out: { house: string; line: [Pt, Pt]; join: boolean }[] = [];
   const ends = new Map<string, [Pt, Pt]>();
   for (const s of STRIPS) {
-    if (FAR_HALF.has(s.house) && !FILL_OF.has(s.house)) continue;
-    const f = FILL_OF.get(s.house);
+    const back = BACK.get(s.house);
+    const d = back?.d;
+    // (a back street's: one of its rows draws it)
+    if (back && !drawsBack(s.house, back.across)) continue;
     // (how far out from the back wall: the strip's middle, or the back street's)
     const w = TERRACE.alley;
-    const o = f ? (2 * w + f.d) / 2 : w / 2;
+    const o = d !== undefined ? w + d / 2 : w / 2;
     const [a0, a1] = [s.poly[0], s.poly[1]];
     const e: [Pt, Pt] = [
       [a0[0] + s.out[0] * o, a0[1] + s.out[1] * o],
@@ -205,14 +402,18 @@ export const CHANNELS: { house: string; line: [Pt, Pt]; join: boolean }[] = (() 
     ends.set(s.house, e);
     out.push({ house: s.house, line: e, join: false });
   }
-  for (const j of JOINS) {
-    const [a, b] = [ends.get(j.from), ends.get(j.to)];
-    if (!a || !b || FILL_OF.has(j.from) !== FILL_OF.has(j.to)) continue;
+  // (each house's channel on to its neighbour's along the row, where they don't meet: at a bend, or where the alley
+  // widens into a back street)
+  for (const s of STRIPS) {
+    const h = H.get(s.house)!;
+    const n = HOUSES[ORDER.get(s.house)! + 1];
+    const [a, c] = [ends.get(s.house), n && ends.get(n.id)];
+    if (!a || !c || n.street !== h.street || n.block !== h.block) continue;
     // (the nearer ends)
-    const pairs: [Pt, Pt][] = [[a[1], b[0]], [a[0], b[1]], [a[1], b[1]], [a[0], b[0]]];
-    const [p, q] = pairs.reduce((m, c) => (dist(c[0], c[1]) < dist(m[0], m[1]) ? c : m));
+    const pairs: [Pt, Pt][] = [[a[1], c[0]], [a[0], c[1]], [a[1], c[1]], [a[0], c[0]]];
+    const [p, q] = pairs.reduce((m, x) => (dist(x[0], x[1]) < dist(m[0], m[1]) ? x : m));
     // (only where it runs on the alley's ground all the way: between two back streets' middles it can cut a corner)
-    if (dist(p, q) > 0.04 && [0.25, 0.5, 0.75].every((f) => onAlley(lerp(p, q, f)))) out.push({ house: j.from, line: [p, q], join: true });
+    if (dist(p, q) > 0.04 && dist(p, q) < ALLEY.joinMost + 0.4 && [0.25, 0.5, 0.75].every((f) => onAlley(lerp(p, q, f)))) out.push({ house: s.house, line: [p, q], join: true });
   }
   return out;
 })();
@@ -222,7 +423,11 @@ export const DRAINS: { house: string; at: Pt; along: Pt }[] = CHANNELS.filter((c
   .filter((_, i) => i % ALLEY.drainEvery === 1)
   .map(({ house, line: [a, c] }) => {
     const l = dist(a, c) || 1;
-    return { house, at: mid(a, c), along: [(c[0] - a[0]) / l, (c[1] - a[1]) / l] as Pt };
+    return {
+      house,
+      at: mid(a, c),
+      along: [(c[0] - a[0]) / l, (c[1] - a[1]) / l] as Pt,
+    };
   });
 
 /** Weeds at the foot of each back wall, on the alley's side (near only) */
@@ -334,9 +539,9 @@ export const LINES_ACROSS: { house: string; across: string; ends: [Pt, Pt] }[] =
   return [];
 });
 
-/** Whether a point's on the alleys' ground: a strip, a join or a fill */
+/** Whether a point's on the alleys' ground: a strip, a join, a paved back street or a patch */
 export function onAlley(p: Pt) {
-  return STRIPS.some((s) => inside(s.poly, p)) || JOINS.some((j) => inside(j.poly, p)) || FILLS.some((f) => f.paved && inside(f.poly, p));
+  return ALLEY_AT(p).length > 0;
 }
 
 /** A lamp where two yards' back walls meet, every few houses along an alley: the post on the wall's end (the end away
@@ -375,7 +580,7 @@ export const ALLEY_BOLLARDS: { house: string; at: Pt }[] = (() => {
       const at = (d: number): Pt => [e[0] + t[0] * d, e[1] + t[1] * d];
       const carried = [0.15, 0.35].some((d) => {
         const q = at(d);
-        return STRIPS.some((x) => x !== s && inside(x.poly, q)) || JOINS.some((x) => inside(x.poly, q)) || FILLS.some((x) => x.paved && inside(x.poly, q));
+        return ALLEY_AT(q).some((x) => x !== s);
       });
       if (carried) continue;
       // (the way on: clear of houses and yards for a metre, then out to the pavement or a ginnel within four)

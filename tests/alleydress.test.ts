@@ -5,7 +5,7 @@
 // either side; nothing solid on a way through, a door or a spawn; and every house's piece drawing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLEY, ALLEY_BOLLARDS, ALLEY_DRESS, ALLEY_LAMPS, ALLEY_SOLIDS, BINS_OUT, CATS, CHANNELS, DRAINS, FILLS, JOINS, LINES_ACROSS, STRIPS, WALL_TOP, onAlley, segDist } from '../src/scripts/city3d/alleydress';
+import { ALLEY, ALLEY_BOLLARDS, ALLEY_DRESS, ALLEY_LAMPS, ALLEY_SOLIDS, BINS_OUT, CATS, CHANNELS, DRAINS, FILLS, JOINS, LINES_ACROSS, PATCHES, STRIPS, WALL_TOP, area, onAlley, segDist } from '../src/scripts/city3d/alleydress';
 import { DRESS_OF, YARD, YARD_SOLIDS, backRuns } from '../src/scripts/city3d/terracedress';
 import { GARDENS } from '../src/scripts/city3d/southgardens';
 import { GINNELS, HOUSES, TERRACE, houseFoot } from '../src/scripts/city3d/southterraces';
@@ -55,10 +55,26 @@ test('the bends joined and the back streets paved, over no house, yard or paveme
   }
 });
 
+test('the grass left shut in where alleys meet paved: small, off houses, yards and pavement', () => {
+  assert.ok(PATCHES.length >= 10, `${PATCHES.length} patches`);
+  // (Brookside's back street, where the rows splay apart: no grass wedge)
+  assert.ok(onAlley([-149, 459.5]) && onAlley([-148, 459]), "Brookside's wedge not paved");
+  for (const x of PATCHES) {
+    assert.ok(area(x.poly) <= ALLEY.patchMost * 1.2, `${x.house}'s patch ${area(x.poly).toFixed(1)} m²`);
+    assert.ok(!selfCrossings(x.poly), `${x.house}'s patch twisted`);
+    const b = SOUTH_BLOCKS.find((k) => k.id === H.get(x.house)!.block)!;
+    const c = centre(x.poly);
+    for (const p of [c, ...x.poly.map((v) => lerp(v, c, 0.15))]) {
+      assert.ok(!inTaken(p), `${x.house}'s patch over a house or a yard at ${p}`);
+      assert.ok(distTo(b.poly, p, true) > WALK_W, `${x.house}'s patch on the pavement at ${p}`);
+    }
+  }
+});
+
 test('the channel down each back street once, a drain every few houses', () => {
   const owners = new Set(CHANNELS.filter((c) => !c.join).map((c) => c.house));
-  // (a back street's far half draws none: its channel runs down the middle, drawn by the nearer row)
-  for (const f of FILLS) assert.ok(owners.has(f.house) && (!owners.has(f.across) || FILLS.some((x) => x.house === f.across)), `${f.house}'s back street's channel`);
+  // (a back street's channel down its middle, drawn by one of its two rows only)
+  for (const f of FILLS) assert.ok(owners.has(f.house) !== owners.has(f.across), `${f.house} and ${f.across}'s back street's channel`);
   for (const c of CHANNELS) assert.ok(onAlley(lerp(c.line[0], c.line[1], 0.5)), `${c.house}'s channel off the alley`);
   assert.ok(DRAINS.length >= STRIPS.length / 5, `${DRAINS.length} drains`);
 });
