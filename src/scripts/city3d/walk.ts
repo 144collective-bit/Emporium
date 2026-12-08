@@ -34,6 +34,7 @@ import { FIGURE_SCALE } from './skeleton';
 import * as THREE from 'three';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
+import type { CueStance } from './cuestance';
 import { LAND_CROUCH, LAND_ROLL, copyPose, createLocomotion, placeRoot, type Root } from './locomotion';
 import type { Animator } from './animator';
 import type { Contact } from './contact';
@@ -1716,7 +1717,17 @@ export function createWalk(d: WalkDeps) {
   let showroom = 0;
   let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
   /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
-  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean } | null = null;
+  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean; cue: CueStance | null } | null = null;
+  /** His arms down a pool shot in first person (cuehands.ts, docs/table-fp-plan.md), loaded the first time */
+  let cueHands: import('./cuehands').CueHands | null = null;
+  const loadCueHands = lazy(
+    () =>
+      import('./cuehands').then((m) => {
+        cueHands = m.createCueHands(d.scene, d.low);
+        cueHands.setOutfit(outfit);
+      }),
+    'the cue'
+  );
   const showEye = new THREE.Vector3();
   const shownEye = new THREE.Vector3();
   const shownAt = new THREE.Vector3();
@@ -2342,6 +2353,7 @@ export function createWalk(d: WalkDeps) {
    * turntable, and the picture slides so the car sits in the space the panel leaves free (left of
    * it on wide screens, above the bottom sheet on phones).
    */
+  const showHead = new THREE.Vector3();
   function frameShowroom(dt: number) {
     const showing = garageUI.open || hangarUI.open || !!cabinetView;
     if (showing) showFrom = cabinetView ? 'cabinet' : hangarUI.open ? 'hangar' : 'garage';
@@ -2365,7 +2377,10 @@ export function createWalk(d: WalkDeps) {
     camera.position.lerp(shownEye, s);
     lookAt.lerp(shownAt, s);
     camera.lookAt(lookAt);
-    hero.g.visible = showFrom !== 'cabinet' || !!cabinetView?.hero;
+    // (down a pool shot in first person he's the eye, his own arms drawn on the cue: cuehands.ts; nor while the camera's
+    // still easing out of his head after the shot, his cap filling the view)
+    const inHead = firstPerson && camera.position.distanceToSquared(showHead.copy(hero.g.position).setY(hero.g.position.y + 1.0 * SCALE)) < 0.36;
+    hero.g.visible = showFrom !== 'cabinet' || (!!cabinetView?.hero && !cabinetView.cue && !inHead);
     if (showFrom === 'cabinet') return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -3318,6 +3333,8 @@ export function createWalk(d: WalkDeps) {
     // (an arcade game on, the pool table's or a cabinet's: the gun put away as laser tag's, and nothing of the first
     // person's hands drawn over its view; the owner's report, 2026-12-08: at pool the gun stayed up)
     if (cabinetView && combat.armed) combat.toggleHolster();
+    // (down a pool shot in first person: his arms on the cue, once the camera's down there with him)
+    cueHands?.update(firstPerson && cabinetView?.cue && showroom > 0.5 ? cabinetView.cue : null);
     combat.view(dt, t, { firstPerson: firstPerson && !cabinetView, aim: aimNow, move: stride, phase, run: runAmt, air, feel: fpStep, wall: gunWall });
     // (a game on foot: the gun kept holstered, then its frame, the camera placed)
     if (play) {
@@ -3458,6 +3475,10 @@ export function createWalk(d: WalkDeps) {
     },
     /** For the headless checks (index.ts `__city`, `?fps`): a race at the kart park, the kart game fetched first */
     race: (setup: RaceStart) => loadKarts().then(() => startKart(setup)),
+    /** First person (the arcade asks: pool's shots are then played down the cue) */
+    get firstPerson() {
+      return firstPerson;
+    },
     get active() {
       return active;
     },
@@ -3628,6 +3649,7 @@ export function createWalk(d: WalkDeps) {
       d.scene.add(hero.g);
       combat.setOutfit(o);
       fistsView?.setOutfit(o);
+      cueHands?.setOutfit(o);
     },
     playEmote(id: string) {
       emote = { id, t: 0 };
@@ -3822,7 +3844,7 @@ export function createWalk(d: WalkDeps) {
     /** True if Esc was used to free the mouse (so it shouldn't also stop walking). */
     /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back.
      * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
-    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } } | null, hero = false) {
+    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance } | null, hero = false) {
       // (a game opening: the trigger and the sight let go; the frame keeps the gun put away while it's on)
       if (view && !cabinetView) {
         combat.trigger(false);
@@ -3830,7 +3852,8 @@ export function createWalk(d: WalkDeps) {
         mouseL = false;
         setAim(false);
       }
-      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero } : null;
+      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero, cue: view.cue ?? null } : null;
+      if (view?.cue && !cueHands) void loadCueHands();
     },
     /** A game on foot on (laser tag: lasertag-ui.ts) or off (null) */
     play(p: FootPlay | null) {

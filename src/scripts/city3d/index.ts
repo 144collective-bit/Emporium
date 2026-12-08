@@ -1339,6 +1339,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       (arcadeUI = createArcadeUI(root, {
         ...game,
         frameAt: (view, hero) => walk.frameAt(view, hero),
+        firstPerson: () => walk.firstPerson,
         opened: () => {
           walk.releaseMouse();
           close();

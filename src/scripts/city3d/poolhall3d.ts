@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { Batch, PAL, lit, toon } from './kit';
 import { BOARD, DART_LANES, OCHE, POOL_TABLE, POOL_TABLES, TABLE_HALF, TABLE_K, TABLE_SPOTS, WEST, boardPoint, dartsView, floorTurn, floorY, poolView, standAt, tablePoint, type DartLane, type PoolTable } from './poolhall';
-import { boardFace, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import { boardFace, cueStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import type { CueStance } from './cuestance';
 
 export { BALL } from './tablegame3d';
 
@@ -86,6 +87,8 @@ const spotIs = <K extends 'pool' | 'darts'>(spot: number, kind: K) => {
   return s && s.kind === kind ? (s as Extract<(typeof TABLE_SPOTS)[number], { kind: K }>) : null;
 };
 let lastPool = -1;
+/** First person (the arcade's last view asked): your shots are played down the cue (docs/table-fp-plan.md Phase 1) */
+let fp = false;
 /** Pool's game shown at its table (`spot`: poolhall.ts `TABLE_SPOTS`); null puts its rack back at rest */
 export function showPool(s: unknown, spot: number) {
   if (!built) return;
@@ -94,17 +97,23 @@ export function showPool(s: unknown, spot: number) {
   if (k < 0) return;
   const st = s as PoolState | null;
   lastPool = st ? k : -1;
-  built.pool(k, tableAt(POOL_TABLES[k]), st);
+  const at = tableAt(POOL_TABLES[k]);
+  built.pool(k, at, st, false, fp ? cueStanceAt(at, st) : null);
 }
-/** The camera at the table: behind the cue ball while a shot's lined up, else from over its side */
-export function poolCam(s: unknown, spot: number) {
+/** The camera at the table: behind the cue ball while a shot's lined up, else from over its side; in first person
+ * (`first`) your shot from his eye down the cue, his stance with it (`cue`) */
+export function poolCam(s: unknown, spot: number, first = false): { eye: V3; at: V3; cue?: CueStance } | null {
+  fp = first;
   const t = spotIs(spot, 'pool');
   if (!t) return null;
   const st = s as PoolState | null;
+  const stance = first ? cueStanceAt(tableAt(t), st) : null;
+  if (stance) return { eye: stance.eye, at: stance.at, cue: stance };
   const cueBall = st?.balls.find((b2) => b2.n === 0 && b2.on);
   const lining = !!st && !!cueBall && (st.phase === 'aim' || st.phase === 'charge' || st.phase === 'house');
   return poolView(t, lining && cueBall ? { x: cueBall.x, z: cueBall.z, aim: st!.aim } : null);
 }
+type V3 = { x: number; y: number; z: number };
 
 /** Darts' game shown at its board: the darts in it, one in the air, your sight; null clears it */
 export function showDarts(s: unknown, spot: number) {

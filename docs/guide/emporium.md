@@ -141,7 +141,10 @@ the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool(
 the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade game's
 `view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn; while any arcade game's on, the gun's put away as laser
 tag's is, the trigger and the sight let go, and first person's gun and fists aren't drawn over its view: walk.ts's
-frame, the owner's report 2026-12-08). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
+frame, the owner's report 2026-12-08). In first person your shot's played down the cue (`docs/table-fp-plan.md`
+Phase 1): his eye low over the cue (cuestance.ts `cueStance()`, tablegame3d.ts `cueStanceAt()`, the view's `cue`), his
+open bridge on the cloth and right hand on the butt drawn by cuehands.ts (fparm.ts `bridgeGeometry()`), the charge
+sliding the cue back through the bridge; the pub's table the same. Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
 the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
 pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
 (`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,

@@ -85,7 +85,7 @@ export interface FistsBody {
 }
 
 /** Flat cartoon shading lit from a fixed key light over the left shoulder, as the gun's hands (viewmodel.ts), each piece its own colour */
-function flatPainted() {
+export function flatPainted() {
   return new THREE.ShaderMaterial({
     uniforms: { level: FP_LEVEL },
     // (each piece's colour is its own attribute, not three's vertex colours, so the ink's pre-pass draws them as it does everything else)
@@ -113,8 +113,12 @@ function flatPainted() {
   });
 }
 
-/** One arm's pieces for an outfit: the upper arm, and the forearm with its cuff and the fist (`thumb`: which side of the fist's x) */
-function armPieces(o: Outfit, thumb: -1 | 1, loose = 0, low = false) {
+/** His hands' colour in an outfit: its gloves', else his skin */
+export const handColour = (o: Outfit) => gloveColour(o) ?? o.skin ?? FP_SKIN;
+
+/** One arm's pieces for an outfit: the upper arm, and the forearm with its cuff and the fist (`thumb`: which side of the
+ * fist's x; `fist` false: the forearm ends at the cuff, for a hand of its own, cuehands.ts's bridge) */
+export function armPieces(o: Outfit, thumb: -1 | 1, loose = 0, low = false, fist = true) {
   const top = o.top;
   const suit = o.kind === 'suit';
   const varsity = o.kind === 'varsity';
@@ -163,7 +167,7 @@ function armPieces(o: Outfit, thumb: -1 | 1, loose = 0, low = false) {
       upper.push(paint(stripeGeometry(Math.PI / 2 + a, ...up, 0.03, ARM.upper - 0.01, STRIPE.w), FP_SHIRT));
       fore.push(paint(stripeGeometry(out + a, ...lo, 0.02, end - 0.054, STRIPE.w), FP_SHIRT));
     }
-  fore.push(paintFist(fistGeometry(thumb, loose, low).translate(0, end, 0), gloveColour(o) ?? o.skin ?? FP_SKIN));
+  if (fist) fore.push(paintFist(fistGeometry(thumb, loose, low).translate(0, end, 0), handColour(o)));
   return { upper: merge(upper), fore: merge(fore) };
 }
 
