@@ -17,7 +17,9 @@ import { AIRPORT_SOLIDS } from '../src/scripts/city3d/airfield';
 const XS = interchanges(PLAN.streets);
 const north = XS.find((x) => x.side === 'north')!;
 const RAMPS = XS.flatMap((x) => x.ramps);
-const streets = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp').map((s) => ({ id: s.id, pts: s.pts, half: s.half }));
+/** The city's streets but the highway, the ramps and the interchanges' own frontage roads and U-turn lanes (`x1-` to
+ * `x4-`: in the plan since docs/exits-plan.md Phase 7a2, and the interchanges' own, which `checkInterchanges()` holds) */
+const streets = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !/^x\d-/.test(s.id)).map((s) => ({ id: s.id, pts: s.pts, half: s.half }));
 const rect = (b: readonly number[]): Rect => [b[0], b[1], b[2], b[3]];
 
 test('the north interchange is laid from where its streets cross the ring today', () => {

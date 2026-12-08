@@ -101,10 +101,12 @@ export const BILLBOARDS: Billboard[] = [
   { id: 'kiln', at: [261.2, 214], face: turn([1, 0], 0.42), copy: 0 },
   // The south band, on the inside of the highway's south-east bend
   { id: 'bend', at: [205 + 61.4 * Math.SQRT1_2, 250 + 61.4 * Math.SQRT1_2], face: turn([Math.SQRT1_2, Math.SQRT1_2], 0.42), copy: 1 },
-  // Sunridge's fringe, facing the highway's north side (squarer: the wash is close behind it)
-  { id: 'sunridge', at: [168, -162.4], face: turn([0, -1], 0.26), copy: 2 },
-  // Westlake's west verge, facing the highway's west side (squarer: the park's hedge is close behind it)
-  { id: 'west', at: [-207.4, -100], face: turn([-1, 0], 0.26), copy: 3 },
+  // Sunridge's fringe, facing the highway's north side (squarer: the wash is close behind it; east of the north
+  // interchange's on-ramp since docs/exits-plan.md Phase 7a2, the owner's (a): it stood on the ramp at 168)
+  { id: 'sunridge', at: [182, -158], face: turn([0, -1], 0.26), copy: 2 },
+  // Westlake's west verge, facing the highway's west side (squarer: the park's hedge is close behind it; north of the
+  // west interchange's land since docs/exits-plan.md Phase 7a2, the owner's (a): it stood on its on-ramp at -100)
+  { id: 'west', at: [-203.4, -123], face: turn([-1, 0], 0.26), copy: 3 },
 ];
 /** A board's two legs (a quarter of its width in from each end), on the ground */
 export function legsOf(b: Billboard): Pt[] {

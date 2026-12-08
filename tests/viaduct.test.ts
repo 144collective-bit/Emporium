@@ -237,85 +237,41 @@ test('the piers are solid, the deck is the camera\'s, its lamps on the median cl
 // Phase 3: the exits in the network. Every ramp a one-way street meeting the deck at a merge and its arterial at a lit
 // foot; driven by the traffic up and down it at its own height; the deck and the ramps the ground for a car up there,
 // their walls round it, and walked onto no further than a ramp's foot
-import { heightOn, pathBetween, pointOn as routeAt, JUNCTIONS } from '../src/scripts/city3d/routes';
-import { DECK_GAPS, RAMP_PIERS, VIA_STEP, WALK_OFF, deckGap, rampAt, viaWallsNear, viaductSurface, viaductY, walkOff } from '../src/scripts/city3d/viaground';
+import { heightOn, pathBetween, pointOn as routeAt } from '../src/scripts/city3d/routes';
+import { viaWallsNear, viaductSurface, viaductY } from '../src/scripts/city3d/viaground';
 
-test('every ramp is a one-way street in the plan, merging with the deck and meeting its arterial at a lit junction', () => {
-  for (const r of RAMPS) {
-    const s = PLAN.streets.find((t) => t.id === `ramp-${r.id}`)!;
-    assert.ok(s && s.kind === 'ramp' && s.oneway === 1 && s.lanes === 1 && s.ys!.length === s.pts.length);
-    const deck = JUNCTIONS.find((j) => j.streets.includes(s) && j.streets.some((t) => t.kind === 'highway'))!;
-    assert.ok(deck && deck.merge && !deck.lit, `${r.id} merges`);
-    const foot = JUNCTIONS.find((j) => j.streets.includes(s) && !j.merge)!;
-    assert.ok(foot && foot.lit && Math.hypot(foot.at[0] - r.terminal[0], foot.at[1] - r.terminal[1]) < 1e-6, `${r.id}'s foot`);
-  }
-});
+// (the old ramps as one-way streets, driven at their height and climbed: retired with them, docs/exits-plan.md 7a2;
+// the new interchanges' are tests/exitsplan.test.ts's and tests/exitsroutes.test.ts's)
 
-test('the traffic drives every ramp, each car at the ramp\'s height, and nothing off the ramps and the deck is raised', () => {
-  for (const r of RAMPS) {
-    const mid = r.pts[Math.floor(r.pts.length / 2)];
-    const want = r.ys[Math.floor(r.pts.length / 2)];
-    let found = false;
-    for (const route of ROUTES)
-      for (let p = 0; p < route.len && !found; p += 0.25) {
-        const q = routeAt(route, p, 0).at;
-        if (Math.hypot(q[0] - mid[0], q[1] - mid[1]) < 0.3) {
-          found = true;
-          assert.ok(Math.abs(heightOn(route, p) - want) < 0.15, `${r.id}: ${heightOn(route, p).toFixed(2)} for ${want.toFixed(2)}`);
-        }
-      }
-    assert.ok(found, `nobody drives ${r.id}`);
-  }
+test('nothing off the ramps and the deck is raised, and a long taxi ride takes the highway', () => {
   // Up off the ground only on a ramp or the deck (not on an arterial passing under it)
   for (const route of ROUTES)
     for (let p = 0; p < route.len; p += 2) {
       const y = heightOn(route, p);
       if (y < 0.05) continue;
       const q = routeAt(route, p, 0).at;
-      const rp = rampAt(q[0], q[1]);
       // (or over the swing bridge's hump, swingbridge.ts: Phase 5)
       const sw = swingRoadY(q[0], q[1]);
       if (sw !== null) {
         assert.ok(Math.abs(y - sw) < 0.08, `off the swing bridge's deck at ${q[1].toFixed(1)}`);
         continue;
       }
-      assert.ok(fromHighway(q[0], q[1]) < HIGHWAY_HALF + 0.2 || (rp && rp.d < RAMP_HALF + 0.6), `raised off the viaduct at ${q.map((v) => v.toFixed(1))}`);
+      assert.ok(fromHighway(q[0], q[1]) < HIGHWAY_HALF + 0.2 || viaductSurface(q[0], q[1], -0.6) !== null, `raised off the viaduct at ${q.map((v) => v.toFixed(1))}`);
     }
   // A taxi takes the highway where it's quicker: from out past Uptown round to the stadium
   const r = pathBetween([-230, 0], [-4.5, -230]);
   assert.ok(r && r.ys && r.ys.some((y) => y > DECK_Y - 0.01), 'a long taxi ride takes the highway');
 });
 
-test('up on the deck and the ramps a car drives on them; under them it stays on the ground; walking stops at a ramp\'s foot', () => {
+test('up on the deck a car drives on it, under it it stays on the ground; the parapets are walls only up there', () => {
   // On the deck: its surface only from up there
   const [dx, dz] = ringPoint(300, 2);
   assert.equal(viaductY(dx, dz, DECK_Y), DECK_Y);
   assert.equal(viaductY(dx, dz, 0.04), null);
   assert.equal(viaductSurface(dx, dz), DECK_Y);
-  for (const r of RAMPS) {
-    // Up a ramp from its foot, step by step, never more than a step at a time
-    let y = 0.04;
-    for (let i = 0; i < r.pts.length; i++) {
-      const k = r.kind === 'on' ? i : r.pts.length - 1 - i;
-      const [x, z] = r.pts[k];
-      const g = viaductY(x, z, y);
-      if (g === null) {
-        assert.ok(r.ys[k] < VIA_STEP + 0.05, `${r.id}: off it at ${k}`);
-        continue;
-      }
-      assert.ok(g - y < VIA_STEP + 1e-6, `${r.id}: a step up of ${(g - y).toFixed(2)}`);
-      y = g;
-    }
-    assert.ok(Math.abs(y - DECK_Y) < 0.01, `${r.id} reaches the deck`);
-    // Walked onto no further than its foot
-    for (let k = 0; k < r.pts.length; k++) if (r.ys[k] > WALK_OFF + 0.05 && r.ys[k] < 2) assert.ok(walkOff(r.pts[k][0], r.pts[k][1]), `${r.id}: walked up at ${k}`);
-  }
-  // Walls: the ramps' sides for anyone, the deck's parapets only for a car up there, open where a ramp tapers in
+  // Walls: the deck's parapets only for a car up there (the new ramps' walls and gaps: tests/exitsroutes.test.ts)
   const [px, pz] = ringPoint(300, HIGHWAY_HALF + 0.05);
   assert.ok(viaWallsNear(px, pz, 1, DECK_Y).length > 0 && viaWallsNear(px, pz, 1, 0.04).length === 0);
-  assert.equal(DECK_GAPS.length, RAMPS.length);
-  for (const g of DECK_GAPS) assert.ok(g.s1 - g.s0 > 3 && g.s1 - g.s0 < 20 && deckGap(g.q, (g.s0 + g.s1) / 2));
-  assert.ok(RAMP_PIERS.length > 10);
 });
 
 // Phase 4 (viadress.ts): the signs, the sound walls, what's under the deck and its lights
@@ -341,14 +297,14 @@ test('sound walls only where homes are beside the deck, on their side, never whe
   const { TRENCH_RECT } = await import('../src/scripts/city3d/trenches');
   const { ENDSWOOD_RECT } = await import('../src/scripts/city3d/endswood');
   const { NORTH_RECT } = await import('../src/scripts/city3d/uptownnorth');
-  const { deckGap } = await import('../src/scripts/city3d/viaground');
+  const { deckOpen } = await import('../src/scripts/city3d/viaground');
   const homes = [SUNRIDGE_RECT, TRENCH_RECT, ENDSWOOD_RECT, NORTH_RECT];
   const inR = (r: number[], x: number, z: number) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
   assert.ok(SOUND_WALLS.length >= 2);
   for (const w of SOUND_WALLS)
     for (let s = w.s0; s < w.s1; s += 2) {
       assert.ok([10, 20, 32].some((d) => homes.some((r) => inR(r as number[], ...ringPoint(s, w.q * (DECK_HALF + d))))), `wall at ${s} by no home`);
-      assert.ok(!deckGap(w.q, s), `wall over a ramp's gap at ${s}`);
+      assert.ok(!deckOpen(w.q, s), `wall over a ramp's gap at ${s}`);
     }
 });
 

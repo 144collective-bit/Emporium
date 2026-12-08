@@ -68,12 +68,18 @@ export const EXIT_NOTCH: Pt[] = (() => {
   return [[X0, pts[0][1] - 3], ...bend, [pts.at(-1)![0], ZS]];
 })();
 
+/** Where the north interchange's off-ramp runs beside the block's north edge: stepped in `in` from there east (x), eased
+ * back out over `ease` west of it (docs/exits-plan.md Phase 7a2) */
+export const RAMP_STEP = { x: -99, in: 1.7, ease: 3 };
 /** The big block, inside its sidewalk, counter-clockwise seen from above (the order the street plan's blocks keep) */
 export const BIG: Pt[] = (() => {
   // Where the bend meets the west edge: from straight up (the north edge) round to there
   const aW = -Math.PI + Math.acos((BEND_C[0] - X0) / BEND_IN);
   const bend = arc(-Math.PI / 2, aW, 16);
-  return [[X0, bend.at(-1)![1]], ...EXIT_NOTCH, [X1, ZS], [X1, Z0], ...bend.slice(0, -1)];
+  // (its north edge stepped in where the north interchange's off-ramp runs beside it, from the corner west to `RAMP_STEP.x`,
+  // easing back out over `ease`: docs/exits-plan.md Phase 7a2, the owner's (a), its sidewalk on the ramp)
+  const inZ = Z0 + RAMP_STEP.in;
+  return [[X0, bend.at(-1)![1]], ...EXIT_NOTCH, [X1, ZS], [X1, inZ], [RAMP_STEP.x, inZ], [RAMP_STEP.x - RAMP_STEP.ease, Z0], ...bend.slice(0, -1)];
 })();
 
 export interface ParkBlock {

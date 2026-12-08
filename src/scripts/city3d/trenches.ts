@@ -144,6 +144,9 @@ function cutByBend(x0: number, z0: number, x1: number, z1: number): Pt[] {
 /** The south row's bend reaches out to here (x) at the bank avenue: row A stops short of it */
 export const ROW_A_EAST = -48;
 
+/** Where the south interchange's inside on-ramp runs up beside row C, along x (docs/exits-plan.md Phase 7a2, the
+ * owner's (a): a block's sidewalk there stood under its edge) */
+const BY_RAMP: [number, number] = [-98, -9];
 export const TRENCH_BLOCKS: TrenchBlock[] = (() => {
   const out: TrenchBlock[] = [];
   const cols = [...NS_X, RING_W.c];
@@ -176,14 +179,18 @@ export const TRENCH_BLOCKS: TrenchBlock[] = (() => {
     const x0 = cols[i] + IN;
     // (the last stops short of the slip lane off the highway onto the west ring avenue)
     const x1 = i === cols.length - 2 ? cols[i + 1] - IN_AVE - 7 : cols[i + 1] - IN;
-    out.push({ id: `trench-c${i}`, row: 'C', poly: i === cols.indexOf(bottomWest) ? cutByBend(x0, cz0, x1, cz1) : rect(x0, cz0, x1, cz1) });
+    // (in a sidewalk's width more where the south interchange's on-ramp runs beside it: `BY_RAMP`)
+    const z1 = x1 > BY_RAMP[0] && x0 < BY_RAMP[1] ? cz1 - WALK_W : cz1;
+    out.push({ id: `trench-c${i}`, row: 'C', poly: i === cols.indexOf(bottomWest) ? cutByBend(x0, cz0, x1, z1) : rect(x0, cz0, x1, z1) });
   }
   // Row W (step 2 of the grit): the strip between West Street and the highway, from the bank avenue down to where
   // the highway starts to bend (the gritty low commercial: streetwall.ts); its north end clear of the slip lane
   // off the highway onto the bank avenue, its corner by the slip cut back (the slip moved out with the deck's third
   // lanes, docs/exits-plan.md Phase 3)
   {
-    const [x0, z0, x1, z1] = [HX0 + HIGHWAY_CLEAR + WALK_W, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]];
+    // (in a sidewalk's width more from the highway, where the west interchange's off-ramp runs beside it the whole way:
+    // docs/exits-plan.md Phase 7a2, the owner's (a))
+    const [x0, z0, x1, z1] = [HX0 + HIGHWAY_CLEAR + WALK_W * 2, BANK.c + BANK.half + WALK_W + 2.5, WEST_X - IN, BEND_C[1]];
     const C = 6;
     out.push({ id: 'trench-w0', row: 'W', poly: [[x0, z0 + C], [x0, z1], [x1, z1], [x1, z0], [x0 + C, z0]] as Pt[] });
   }

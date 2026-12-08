@@ -116,8 +116,9 @@ test("the meters let a car on every few seconds, and the frontage roads' lights 
       n++;
     }
   assert.ok(n > 40, `${n}`);
-  // (the city's own: no meters, no frontage lights)
-  for (const j of JUNCTIONS) assert.ok(!j.meter && !j.signal);
+  // (the city's own are these since docs/exits-plan.md Phase 7a2: its meters and frontage lights the new plan's)
+  assert.equal(JUNCTIONS.filter((j) => j.meter).length, meters.length);
+  assert.equal(JUNCTIONS.filter((j) => j.signal).length, lit.length);
 });
 
 test("the city's traffic is theirs: the routes, their junctions, the spots and the bus route", () => {
