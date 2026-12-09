@@ -1198,3 +1198,8 @@ session.)
   for the path), trees in two groups, shrubs at its corners; hedges, trunks and bollards in `CORAL_SOLIDS`. Shot
   before and after at `c-flats-air` and a street view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
   smoke (foot, walk, car) pass. Left for R3's sweep: the lawns' outlines still square inside their hedges.
+- 2026-12-09, night 17 pass 5 (02:07): Exits 7a2b2 (#PR). The deck's piers keep clear of the city's ramps (viapiers.ts
+  `RAMP_PTS` from the plan's ramp streets) and the fringes' wash of the interchanges' land alone (`EXIT_LANDS` holds
+  every new ramp); diffed before and after: the same 121 piers and every fringes list unchanged, nothing moves, no
+  shots needed. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget pass. The old ramps' data now shapes
+  only the metro (with `PLAN_BEFORE_EXITS`, the owner's (a) until 7a3).
