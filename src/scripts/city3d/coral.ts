@@ -376,13 +376,14 @@ export const CORAL_SOLIDS: Box[] = [
   ...FOUNTAINS.map((f) => sq(f.x, f.z, f.r * 0.8, SLAB_Y + f.rim + 0.9 * f.tiers)),
   ...PLANTERS.map(([x, z]) => sq(x, z, PLANTER.half, SLAB_Y + PLANTER.h)),
   ...VALET_STANDS.map(([x, z]) => sq(x, z, STAND.half, SLAB_Y + STAND.h)),
-  ...CORAL_CARS.map(([, x, z]): Box => [x - CAR_HALF.w, z - CAR_HALF.l, x + CAR_HALF.w, z + CAR_HALF.l, 1.2]),
   // (the garden courts' hedges, the trees' trunks and the bollards)
   ...COURTS.flatMap((c) => [
     ...c.hedges.map((h): Box => [...h, SLAB_Y + COURT_HEDGE.h]),
     ...c.trees.map(([x, z]) => sq(x, z, 0.15, SLAB_Y + 1.6)),
     ...c.bollards.map(([x, z]) => sq(x, z, COURT_BOLLARD.half, SLAB_Y + COURT_BOLLARD.h)),
   ]),
+  // (the cars last: tests/solids.test.ts reads the bays' cars as the list's tail)
+  ...CORAL_CARS.map(([, x, z]): Box => [x - CAR_HALF.w, z - CAR_HALF.l, x + CAR_HALF.w, z + CAR_HALF.l, 1.2]),
 ];
 /** On the Drive's buildings, the lane, the piazza, the strip in front of the shops or a bay (padded `m`): where nothing grows */
 export function onDrive(x: number, z: number, m = 0) {
