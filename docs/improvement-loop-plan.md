@@ -1191,7 +1191,7 @@ session.)
   dropping them (#433). **Correction (pass 1):** its "typecheck" was a bare `tsc --noEmit`, which doesn't report unused
   locals; `npm run typecheck` does. Use the script, never a bare `tsc`. Typecheck, lint, `npm test`, `test:wide`,
   build, bake, budget pass.
-- 2026-12-09, night 17 pass 3 (00:07): J10 (R3), Crestmont's Flats' two bare blocks (#PR). Not the game's lots for sale:
+- 2026-12-09, night 17 pass 3 (00:07): J10 (R3), Crestmont's Flats' two bare blocks (#435). Not the game's lots for sale:
   the Drive's blocks' backs behind the boutiques, bare slab (crest-0-1, crest-1-1, crest-1-2; crest-0-2's back is Via
   Coral's piazza). Each now a garden court (coral.ts `COURTS`, drawn by coral3d.ts): a paved walk along the shops'
   backs, a gravel path through to the far street with bollards at its mouth, a lawn closed by clipped hedges (broken
