@@ -46,6 +46,10 @@ keep it up to date when what it describes changes.
   `CORAL_CARS`); the bays are crestmont.ts's (`CORAL_BAYS`, `crestPoly()`:
   the block notched so the sidewalk wraps round them, `inBay()`);
   `CORAL_SOLIDS` (in `SOLIDS`), `onDrive()` (the planting keeps off);
+  behind the boutiques, the blocks' backs are garden courts (`COURTS`, the
+  improvement loop's J10: a walk along the shops' backs, a gravel path
+  through to the street with bollards, a lawn closed by hedges, trees in
+  groups; the lane's block's back is the piazza);
   drawn by `coral3d.ts` (one sign atlas `coral-signs`, the cars through
   `parkedCars()`). Phase 5 (the Flats' estates) is built: `estates.ts`
   (DOM-free, tested in `tests/estates.test.ts`): `ESTATES` on
