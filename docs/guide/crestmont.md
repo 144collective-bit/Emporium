@@ -124,7 +124,8 @@ keep it up to date when what it describes changes.
   stripes; the hotel's, the civic hall's and the club's, `SITE_GARDENS`), drawn by
   `crestgardens3d.ts`, their solids (`GARDEN_SOLIDS`) joining the grids through
   `addSolids()` when the chunk loads; the land round them is `crestland.ts`
-  (vineyards, olive groves, meadows, the mansions' cypress avenues and drive
+  (vineyards, their rows along the hill's contour and their ends wandering
+  since the improvement loop's J11, olive groves, meadows, the mansions' cypress avenues and drive
   piers, `onLand()` keeping the oaks and scrub off). The grounds pass (the
   owner's call, 2026-11: "the landscape needs adjusting around buildings...
   improve the grounds around the houses"; `docs/crestmont-plan.md`, the

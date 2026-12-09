@@ -345,7 +345,7 @@ sets the order (rule 2).
       [375,0,10]): two whole blocks of plain lilac paving with a couple of trees. Check first whether they're the game's
       lots for sale (lots don't move or change price): if so, dress them as plots waiting to build (hoarding round,
       worn gravel, a site board with no words); if not, R3.
-- [ ] **J11 (R1): a flat grid patch on Crestmont's hillside** (`c-hills-air` [300,110,-120] to [380,0,-260]): a
+- [x] **J11 (R1): a flat grid patch on Crestmont's hillside** (2026-12-09, night 17 pass 6: a vineyard, crestland.ts `VINEYARDS`; its rows now along the contour, their ends wandering) (`c-hills-air` [300,110,-120] to [380,0,-260]): a
       flat green grid (a vineyard?) lies square on the slope west of the hill road, its edges cut straight. Rows that
       follow the ground's contours, posts and a wandering edge, or gone.
 - [x] **J12 (R3): Sunridge's greens between the cul-de-sacs** (`s-air` [180,85,30] to [180,0,-80]): the greens the
@@ -1203,3 +1203,9 @@ session.)
   every new ramp); diffed before and after: the same 121 piers and every fringes list unchanged, nothing moves, no
   shots needed. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget pass. The old ramps' data now shapes
   only the metro (with `PLAN_BEFORE_EXITS`, the owner's (a) until 7a3).
+- 2026-12-09, night 17 pass 6 (03:07): J11 (R1), the flat grid on Crestmont's hillside (#PR): one of the hills'
+  vineyards (crestland.ts `VINEYARDS`), its rows laid due east-west across a square rect whatever the slope, ending
+  in one straight line. Now each row runs along the hill's contour at the vineyard's middle, clipped to a rounded
+  outline inside its rect with its ends trimmed at random, drawn as rotated pieces with posts along it
+  (crestgardens3d.ts); the rects don't move. Tested (rows square to the fall, inside, ends not in line). Shot before
+  and after at `c-hills-air`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
