@@ -1203,7 +1203,7 @@ session.)
   every new ramp); diffed before and after: the same 121 piers and every fringes list unchanged, nothing moves, no
   shots needed. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget pass. The old ramps' data now shapes
   only the metro (with `PLAN_BEFORE_EXITS`, the owner's (a) until 7a3).
-- 2026-12-09, night 17 pass 6 (03:07): J11 (R1), the flat grid on Crestmont's hillside (#PR): one of the hills'
+- 2026-12-09, night 17 pass 6 (03:07): J11 (R1), the flat grid on Crestmont's hillside (#437): one of the hills'
   vineyards (crestland.ts `VINEYARDS`), its rows laid due east-west across a square rect whatever the slope, ending
   in one straight line. Now each row runs along the hill's contour at the vineyard's middle, clipped to a rounded
   outline inside its rect with its ends trimmed at random, drawn as rotated pieces with posts along it
