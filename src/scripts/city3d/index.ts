@@ -28,7 +28,7 @@ import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, 
 import { DOCK_LAMPS } from './docks';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
-import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
+import { UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
 import { PUB_PLACES, pubPeople } from './pubroom';
@@ -214,9 +214,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const progress = (k: number) => bar.style.setProperty('--p', String(k));
   // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
   KARTS2.on = kartsNewAsked(location.search);
-  // (the traffic on the new interchanges' plan, its own chunk and baked file, before anything reads the routes:
-  // exitsroutes.ts, docs/exits-plan.md Phase 6a2)
-  if (EXITS_NEW.on) await (await import('./exitsroutes')).useExitsTraffic();
+  // (the raised highway's banking, its own chunk, there before anyone drives: banking.ts, docs/exits-plan.md 6c2)
+  void import('./banking').then((b) => (EXITS_NEW.bank = b.useBanking()));
   // (its land's rolls levelled before anything's built on them: rolls.ts)
   if (KARTS2.on) flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
@@ -522,9 +521,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   pubPeople().forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
-  // ...up its exits' ramps, and the lights under its deck where a street passes under (viadress.ts, Phase 4)
-  // (the old ramps' only: the new interchanges light their own, exits3d.ts, since Phase 7a1)
-  if (!EXITS_NEW.on) for (const [x, z, ry, y] of RAMP_LAMPS) addLamp(x, z, ry, y);
+  // ...the lights under its deck where a street passes under (viadress.ts, Phase 4; the old ramps' lamps retired with
+  // them, docs/exits-plan.md Phase 7a2)
   // ...and along exit 6A's road in, Corner Road and Gate Hill (cornerroad.ts, docs/south-plan.md Phase 5b)
   for (const [x, z, ry, y] of CORNER_LAMPS) addLamp(x, z, ry, y);
   for (const [x, z] of UNDER_LIGHTS) addPool(x, z, 4.2, 0.03);
@@ -701,7 +699,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Building as you go (growth plan Phase 3): of the sites (the fixed city drawn from data: trees, lamps, the
   // airport's grounds, the kart park's circuit), only those in the home view and the intro's are built now
   // Most sites built off the main thread (performance phase 4): in the built site, unless ?worker=0
-  const siteWorker = import.meta.env.PROD && new URLSearchParams(location.search).get('worker') !== '0' ? startSiteWorker(import.meta.url, { low: tier === 'low', placed: everyPlaced(), karts2: KARTS2.on, exitsOld: !EXITS_NEW.on }) : null;
+  const siteWorker = import.meta.env.PROD && new URLSearchParams(location.search).get('worker') !== '0' ? startSiteWorker(import.meta.url, { low: tier === 'low', placed: everyPlaced(), karts2: KARTS2.on }) : null;
   const horizonAsked = new URLSearchParams(location.search).get('horizon');
   const horizonOff = horizonAsked === '0';
   const horizonForced = Number(horizonAsked) || 0;

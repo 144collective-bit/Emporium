@@ -280,7 +280,8 @@ keep it up to date when what it describes changes.
   (right-click held block, Shift nothing; on the street right-click held
   is the fists' guard, `guard`, the control card's first row), the gamepad's sprint L3 only,
   Start quits a kart race, B skips a ride, M opens the world map at the
-  wheel too. When a handler in walk.ts changes, change its line in
+  wheel too. Aiming with a gun, the mouse wheel does nothing (it steps the
+  hotbar or sets the camera's distance otherwise; 2026-12-08). When a handler in walk.ts changes, change its line in
   keymap.ts. Phase 4 (the control card) is built, waiting on the
   owner's sign-off: `[data-ctrlcard]`, painted by `ctrlcard.ts` (its own
   chunk) from `cardBinds()` for walk.ts's `modeNow()` and the input in use,

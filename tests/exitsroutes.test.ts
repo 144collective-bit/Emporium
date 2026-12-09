@@ -1,31 +1,28 @@
 // The traffic's routes on the street plan with the new interchanges in it (routes.ts `routesFor()`, exitsplan.ts;
-// docs/exits-plan.md Phase 6a2): worked out as the city's are, every new ramp, frontage road and U-turn lane driven, the
-// ramps leaving and joining the deck's third lane, every climb within the standard's grade; and the city's own routes
-// and junctions untouched by working them out.
+// docs/exits-plan.md Phase 6a2, the city's own since 7a2): worked out from the same seed, every new ramp, frontage road
+// and U-turn lane driven, the ramps leaving and joining the deck's third lane, every climb within the standard's grade;
+// the city's junctions untouched by working them out; and the new ramps the ground up there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
 import * as R from '../src/scripts/city3d/routes';
 import { JUNCTIONS, METER, ROUTES, heightOn, lightState, packRoutes, pointOn, routesFor } from '../src/scripts/city3d/routes';
-import { groundRamps, useExitsTraffic } from '../src/scripts/city3d/exitsroutes';
 import * as V from '../src/scripts/city3d/viaground';
 import { fromHighway, HIGHWAY_HALF } from '../src/scripts/city3d/highway';
-import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
-import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
-import { exitsPlan } from '../src/scripts/city3d/exitsplan';
+import { PLAN, cityPlan, distToStreet } from '../src/scripts/city3d/streetplan';
 import { EXIT_STD } from '../src/scripts/city3d/exitstd';
 import { BESIDE_O, DECK3, interchanges } from '../src/scripts/city3d/exits2';
-import { DECK_Y, RING_LEN, ringS } from '../src/scripts/city3d/viaduct';
+import { BESIDE, DECK_Y, RAMPS, RING_LEN, ringS } from '../src/scripts/city3d/viaduct';
 
-const NEW = exitsPlan();
+const NEW = PLAN;
 const junctionsBefore = JUNCTIONS;
 const OUT = routesFor(NEW);
 const XS = interchanges(PLAN.streets);
 
-test("working them out leaves the city's own routes and junctions as they are", () => {
+test("they're the city's routes (Phase 7a2), and working them out leaves its junctions as they are", () => {
   assert.equal(JUNCTIONS, junctionsBefore);
-  // (the same seed on the city's own plan: the routes it drives today, exactly)
-  assert.deepEqual(packRoutes(routesFor(PLAN, 'outer').routes), packRoutes(ROUTES));
+  // (the same seed on the city's own plan: the routes it drives, exactly)
+  assert.deepEqual(packRoutes(OUT.routes), packRoutes(ROUTES));
   assert.equal(JUNCTIONS, junctionsBefore);
 });
 
@@ -38,7 +35,7 @@ test('every new ramp, frontage road and U-turn lane is driven, and nothing drive
   for (const s of NEW.streets.filter((q) => /^(ramp-x\d|x\d-)/.test(q.id))) {
     assert.ok(OUT.routes.some((r) => r.pts.filter((p) => distToStreet(s, p) < 0.3).length >= 2), `${s.id} isn't driven`);
   }
-  const old = PLAN.streets.filter((s) => s.kind === 'ramp');
+  const old = cityPlan().streets.filter((s) => s.kind === 'ramp' && !s.id.startsWith('ramp-x'));
   for (const r of OUT.routes)
     for (let p = 0; p < r.len; p += 2) {
       const q = pointOn(r, p, 0).at;
@@ -119,21 +116,19 @@ test("the meters let a car on every few seconds, and the frontage roads' lights 
       n++;
     }
   assert.ok(n > 40, `${n}`);
-  // (the city's own: no meters, no frontage lights)
-  for (const j of JUNCTIONS) assert.ok(!j.meter && !j.signal);
+  // (the city's own are these since docs/exits-plan.md Phase 7a2: its meters and frontage lights the new plan's)
+  assert.equal(JUNCTIONS.filter((j) => j.meter).length, meters.length);
+  assert.equal(JUNCTIONS.filter((j) => j.signal).length, lit.length);
 });
 
-// (last: it changes the module's traffic for good, as the switch does in the page)
-test("the switch puts them in place of the city's: the routes, their junctions, the spots and the bus route", async () => {
-  const cityBus = R.SOUTH_BUS_ROUTE;
-  await useExitsTraffic(makeExitsRoutes);
+test("the city's traffic is theirs: the routes, their junctions, the spots and the bus route", () => {
   assert.deepEqual(packRoutes(R.ROUTES), packRoutes(OUT.routes));
   assert.equal(R.JUNCTIONS.length, NEW.crossings.length);
   for (const r of R.ROUTES) for (const s of r.stops) assert.equal(R.JUNCTIONS[s.j.ix], s.j);
   // (the ring's own first, up on the deck, as the city's are)
   for (let i = 0; i < R.RING_ROUTES; i++) assert.equal(R.ROUTES[i].deck, true);
   assert.equal(R.SOUTH_BUS_ROUTE, R.ROUTES.length - 1);
-  assert.ok(cityBus >= 0 && R.SOUTH_BUS_ROUTE >= 0);
+  assert.ok(R.SOUTH_BUS_ROUTE >= 0);
   assert.ok(R.SPOTS.length > 500);
   for (const sp of R.SPOTS) assert.ok(sp.r < R.ROUTES.length);
   // (spots on the new ramps: traffic can be put back on them)
@@ -143,14 +138,14 @@ test("the switch puts them in place of the city's: the routes, their junctions, 
   assert.ok(R.pathBetween([-40, 60], [120, -100]));
 });
 
-test('with the switch, the new ramps are the ground up there: their road all the way down, walled where they are up, the deck open where they meet it', async () => {
-  const gr = groundRamps(NEW);
+test('the new ramps are the ground up there: their road all the way down, walled where they are up, the deck open where they meet it', () => {
+  const gr = V.groundRamps(NEW);
   assert.equal(gr.length, 16);
-  const oldGap = V.DECK_GAPS[0];
-  const oldS = (oldGap.s0 + oldGap.s1) / 2;
-  await useExitsTraffic(makeExitsRoutes);
+  // (where the first old ramp met the deck: the middle of its stretch alongside it, as its parapet's gap was)
+  const ss = RAMPS[0].pts.filter((p) => fromHighway(p[0], p[1]) < BESIDE - 0.3).map((p) => ringS(p[0], p[1]).s);
+  const oldGap = { q: RAMPS[0].q, s: (Math.min(...ss) + Math.max(...ss)) / 2 };
+  const oldS = oldGap.s;
   assert.ok(!V.deckOpen(oldGap.q, oldS) || gr.some((r) => r.q === oldGap.q && r.pts.some((p) => Math.abs(ringS(p[0], p[1]).s - oldS) < 1)), "an old ramp's gap closed unless a new one meets the deck there");
-  assert.ok(V.deckGap(oldGap.q, oldS), "the old ramps' own gaps stay as they were for what draws them");
   for (const r of gr) {
     assert.ok(r.half > 2 && r.half < 2.5, `two lanes wide: ${r.half}`);
     let walls = 0;

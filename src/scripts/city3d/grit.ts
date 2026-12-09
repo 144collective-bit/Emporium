@@ -203,12 +203,19 @@ export interface Barrier {
 /** A barrier's length, its foot's width and its height */
 export const JERSEY = { l: 1.6, w: 0.5, h: 0.55 };
 /** Bottom Street's car parks (behind its row), as projects3d.ts draws them */
-export const CAR_PARKS: Rect[] = TRENCH_BLOCKS.filter((o) => o.row === 'C').flatMap((blk) => {
+// (a block whose back gave a sidewalk's width to the south interchange's on-ramp, `BY_RAMP` in trenches.ts, eases
+// its car park 0.3 nearer the houses' backs and 0.3 nearer the trees along its back to keep it 3 deep)
+export const carPark = (blk: { poly: Pt[] }): Rect | null => {
   const [x0, z0, x1, z1] = bounds(blk.poly);
-  const pz0 = z0 + RECIPES.rowhouses.depth! + 1;
-  const pz1 = z1 - 2.6;
+  let pz0 = z0 + RECIPES.rowhouses.depth! + 1;
+  let pz1 = z1 - 2.6;
+  if (pz1 - pz0 < 3.2) [pz0, pz1] = [pz0 - 0.3, pz1 + 0.3];
   const px0 = x0 + (blk.poly.length > 4 ? 6 : 1);
-  return pz1 - pz0 > 3 ? [[px0, pz0, x1 - 1, pz1] as Rect] : [];
+  return pz1 - pz0 > 3 ? [px0, pz0, x1 - 1, pz1] : null;
+};
+export const CAR_PARKS: Rect[] = TRENCH_BLOCKS.filter((o) => o.row === 'C').flatMap((blk) => {
+  const cp = carPark(blk);
+  return cp ? [cp] : [];
 });
 export const BARRIERS: Barrier[] = CAR_PARKS.flatMap(([x0, , x1, z1]) => {
   // Along the back of the car park, end to end with a hand's width between

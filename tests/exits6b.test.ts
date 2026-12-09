@@ -1,4 +1,4 @@
-// Taxis and walking on the new interchanges behind `?exits=new` (docs/exits-plan.md 6b): with the switch, a taxi
+// Taxis and walking on the new interchanges (docs/exits-plan.md 6b; the city's own since 7a2): a taxi
 // drives from any place to any other on the new plan's roads (never an old ramp), to the kerb nearest it, up the new
 // ramps where they're quicker and waiting at their meters; and the crowd crosses where it crosses today, never at the
 // frontage roads' junctions, whose sidewalks Phase 7 draws. (Walking off the new ramps' low ends: exitsroutes.test.ts.)
@@ -7,10 +7,7 @@ import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
 import * as R from '../src/scripts/city3d/routes';
 import { pointOn } from '../src/scripts/city3d/routes';
-import { useExitsTraffic } from '../src/scripts/city3d/exitsroutes';
-import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
-import { exitsPlan } from '../src/scripts/city3d/exitsplan';
-import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
+import { PLAN, cityPlan, distToStreet } from '../src/scripts/city3d/streetplan';
 import { crossingLinks, type Link } from '../src/scripts/city3d/pedestrians';
 import { PLACES } from '../src/scripts/city3d/places';
 import { HILL_ROADS } from '../src/scripts/city3d/crestmont';
@@ -18,14 +15,14 @@ import { RESORTS } from '../src/scripts/city3d/resorts';
 import { STRIP_BLVD } from '../src/scripts/city3d/layout';
 import { DECK_Y } from '../src/scripts/city3d/viaduct';
 
-const NEW = exitsPlan();
+const NEW = PLAN;
 const BLOCKS = PLAN.blocks.map((b) => b.poly);
 const key = (l: Link) => `${l.a}>${l.b} ${l.from} ${l.to}`;
-/** The crowd's crossings on the city's own junctions, before the switch */
-const CITY_LINKS = crossingLinks(BLOCKS, PLAN.streets);
-await useExitsTraffic(makeExitsRoutes);
+/** The crowd's crossings as they were before the interchanges went in: the city's plan then and its junctions */
+const BASE = cityPlan();
+const CITY_LINKS = crossingLinks(BLOCKS, BASE.streets, R.routesFor(BASE, 'outer').junctions);
 
-test("with the switch, a taxi drives from any place to any other on the new plan's roads, to the kerb nearest it", () => {
+test("a taxi drives from any place to any other on the new plan's roads, to the kerb nearest it", () => {
   const roads = NEW.streets.filter((s) => s.lanes > 0);
   const kerbs = roads.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !HILL_ROADS.some((r) => r.id === s.id && r.deadEnd));
   for (const a of PLACES)
@@ -63,8 +60,9 @@ test('a long ride takes a new on-ramp up to the deck, waiting its turn at the me
   assert.ok(climb > 10, `${climb} tiles up a new ramp`);
 });
 
-test("with the switch, the crowd crosses where it does today: never at a frontage road's junction", () => {
-  const links = crossingLinks(BLOCKS, PLAN.streets);
+test("the crowd crosses where it does today: never at a frontage road's junction", () => {
+  // (as life.ts asks: the streets but the interchanges' own, `x1-` to `x4-`, until 7a3 draws their sidewalks)
+  const links = crossingLinks(BLOCKS, PLAN.streets.filter((s) => !/^x\d-/.test(s.id)));
   assert.deepEqual(links.map(key).sort(), CITY_LINKS.map(key).sort());
   const city = new Set(PLAN.streets);
   for (const l of links) assert.ok(l.j.streets.every((s) => city.has(s)), `at ${l.j.streets.map((s) => s.id).join(' and ')}`);

@@ -185,10 +185,10 @@ keep it up to date when what it describes changes.
     `tests/outer.test.ts`.
 - **Traffic** follows `routes.ts` (DOM-free), generated from the street
   plan (growth plan Phase 7; the graph worked out from any plan by `netOf()`,
-  and `routesFor(plan)` works routes out on another, the new interchanges'
-  plan behind `?exits=new`: docs/exits-plan.md 6a2; behind the switch
-  exitsroutes.ts fetches their baked routes and `useTraffic()` puts them and
-  their graph in place of the city's before the traffic's built): its drivable streets and crossings make a
+  and `routesFor(plan)` works routes out on another; since docs/exits-plan.md
+  7a2 the new interchanges are in the city's own plan, `PLAN = exitsPlan(cityPlan())`,
+  so the city's baked routes are theirs; `PLAN_BEFORE_EXITS`, the plan without
+  them, is kept only for the metro's pillars until 7a3): its drivable streets and crossings make a
   graph (each street cut into stretches between crossings, either way, or
   the one way a one-way street (`oneway`, the airport's car park loop)
   allows; a stretch that goes nowhere carries no traffic: the country

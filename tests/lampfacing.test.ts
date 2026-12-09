@@ -15,7 +15,6 @@ import { SUN_PLACE_LAMPS } from '../src/scripts/city3d/sunplaces';
 import { DOCK_LAMPS } from '../src/scripts/city3d/docks';
 import { STRIP_LAMPS } from '../src/scripts/city3d/strip';
 import { DECK_LAMPS as VIA_DECK } from '../src/scripts/city3d/viapiers';
-import { RAMP_LAMPS } from '../src/scripts/city3d/viadress';
 import { SWING_LAMPS } from '../src/scripts/city3d/swingbridge';
 import { ENDS_LAMPS } from '../src/scripts/city3d/endswood';
 import { RURAL_LAMPS } from '../src/scripts/city3d/ruraldress';
@@ -35,7 +34,7 @@ import { UPTOWN_LAMPS } from '../src/scripts/city3d/uptown';
 import { DIAGONALS, DIAGONAL_LAMPS } from '../src/scripts/city3d/downtown';
 import { LANE } from '../src/scripts/city3d/layout';
 import { AIRBASE_LAMPS } from '../src/scripts/city3d/airbase';
-const lists: Record<string, readonly (readonly unknown[])[]> = { PARK_LAMPS, SQUARE_LAMPS, CREST_LAMPS, SUN_LAMPS, SUN_PLACE_LAMPS, DOCK_LAMPS, STRIP_LAMPS, VIA_DECK, RAMP_LAMPS, SWING_LAMPS, ENDS_LAMPS, RURAL_LAMPS, AIRBASE_LAMPS, LOT9_LAMPS, SF_PARK, SF_LAMPS, GARDEN_LAMPS, PLAZA_LAMPS, TERRACE_LAMPS, EDGE_LAMPS, MALL_LAMPS, NORTH_LAMPS, PARK_EDGE, STADIUM_LAMPS, AIRPORT_LAMPS, AIR_DECK, KART_LAMPS, RING_LAMPS, PARK_SIDE_LAMPS, MALL_SIDE_LAMPS, UPTOWN_LAMPS, DIAGONAL: DIAGONAL_LAMPS.map((l) => [l.at[0], l.at[1], l.ry]) };
+const lists: Record<string, readonly (readonly unknown[])[]> = { PARK_LAMPS, SQUARE_LAMPS, CREST_LAMPS, SUN_LAMPS, SUN_PLACE_LAMPS, DOCK_LAMPS, STRIP_LAMPS, VIA_DECK, SWING_LAMPS, ENDS_LAMPS, RURAL_LAMPS, AIRBASE_LAMPS, LOT9_LAMPS, SF_PARK, SF_LAMPS, GARDEN_LAMPS, PLAZA_LAMPS, TERRACE_LAMPS, EDGE_LAMPS, MALL_LAMPS, NORTH_LAMPS, PARK_EDGE, STADIUM_LAMPS, AIRPORT_LAMPS, AIR_DECK, KART_LAMPS, RING_LAMPS, PARK_SIDE_LAMPS, MALL_SIDE_LAMPS, UPTOWN_LAMPS, DIAGONAL: DIAGONAL_LAMPS.map((l) => [l.at[0], l.at[1], l.ry]) };
 const NEAR = 3;
 const streets = [
   ...PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp'),

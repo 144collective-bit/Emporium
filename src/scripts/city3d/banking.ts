@@ -1,7 +1,7 @@
 /*
- * The banking on the raised highway behind `?exits=new` (docs/exits-plan.md 6c2; DOM-free, tested in
+ * The banking on the raised highway (docs/exits-plan.md 6c2; DOM-free, tested in
  * tests/banking.test.ts): the ring's corners tilted 6% and the new interchanges' ramps' curves 4%, the outside of each
- * curve up. Loaded with the switch (exitsroutes.ts puts `bankAt()` on `EXITS_NEW.bank`), never in the boot.
+ * curve up. Its own chunk, loaded at the boot (index.ts puts `useBanking()`'s lookup on `EXITS_NEW.bank`).
  *
  * - `ringBank(s)`: how much of the corners' tilt the deck has at `s` round the ring: all of it round a corner's arc,
  *   easing in over `BANK.runoff` before it and out after (the arcs meet their straights with no transition of their
@@ -16,7 +16,8 @@
 import { radiusThrough, EXIT_STD } from './exitstd';
 import { fromHighway, HIGHWAY_HALF } from './highway';
 import { DECK_Y, RING_LEN, ringAt, ringS, type Pt } from './viaduct';
-import type { GroundRamp } from './viaground';
+import { groundRamps, type GroundRamp } from './viaground';
+import { PLAN } from './streetplan';
 
 export const BANK = {
   /** The ring's corners and the ramps' curves at their sharpest: rise per unit across */
@@ -101,9 +102,14 @@ export function rampBanks(r: Pick<GroundRamp, 'pts'>): Pt[] {
 
 /** The ramps' tilts, ready to look up: each ramp's points, heights, half width and tilts */
 let RAMPS: { r: GroundRamp; g: Pt[] }[] = [];
-/** The ramps the banking reads (exitsroutes.ts, with the switch) */
+/** The ramps the banking reads */
 export function useBankedRamps(ramps: GroundRamp[]) {
   RAMPS = ramps.map((r) => ({ r, g: rampBanks(r) }));
+}
+/** The city's ramps banked (index.ts, at the boot): the lookup for exitswitch.ts `EXITS_NEW.bank` */
+export function useBanking() {
+  useBankedRamps(groundRamps(PLAN));
+  return bankAt;
 }
 
 /** The road's slope across at x, z for something `y` high: the deck's or a ramp's, as a world-space vector; else null */

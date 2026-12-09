@@ -547,7 +547,7 @@ function netOf(plan: StreetPlan, mergeLane: number): Net {
   const junctions = junctionsOf(plan);
   return { junctions, ways: waysOf(plan, junctions), near: nearOf(junctions), rampLook: rampLookOf(plan), mergeLane };
 }
-const CITY_NET = netOf(PLAN, OUT);
+const CITY_NET = netOf(PLAN, THIRD);
 let NET = CITY_NET;
 export let JUNCTIONS: Junction[] = NET.junctions;
 let WAYS: Way[] = NET.ways;

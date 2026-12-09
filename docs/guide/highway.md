@@ -39,12 +39,13 @@ keep it up to date when what it describes changes.
   (`OUTER_SLIPS` went; `RING_MEETS` in streetplan.ts, where each arterial
   passes under), its traffic on the deck (routes.ts `RING_ROUTES`, six since
   docs/exits-plan.md Phase 3c: a loop in each of the three lanes each way, `THIRD` the third; `deck`; the new
-  interchanges drawn since Phase 4 (all four), on for everyone since 7a1 (`?exits=old` the old ramps to compare until
-  7a2; with them on the old ramps, 6A's slips, their gantries, signs, piers' solids and lamps are left out, and what's
-  drawn at grade follows `EXITS_NEW.plan`): exitswitch.ts `EXITS_NEW`, exits3d.ts
+  interchanges drawn since Phase 4 (all four), on for everyone since 7a1, and the city's own street plan, routes and
+  ground since 7a2 (the switch and `?exits=old` gone; the old ramps, 6A's slips, their gantries, signs, piers' solids
+  and lamps neither drawn nor solid, their code left until 7a2b): exitswitch.ts now only `EXITS_NEW.bank` (banking.ts,
+  loaded at boot) and `EXIT_LANDS`, exits3d.ts
   `registerInterchange()`, a lazy district each (exits3d.ts the north's, exits-east3d.ts, -south3d.ts, -west3d.ts);
-  the street plan with them in it for the traffic behind the switch, exitsplan.ts `exitsPlan()` (docs/exits-plan.md
-  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked into a file of their own, exitsbake.ts, and driven behind the switch, exitsroutes.ts: 6a2; their lights and ramp meters, 6a3; their ramps the ground and walls up there in place of the old ones, viaground.ts `useGround()`, `deckOpen()`: 6c1; the ring's corners banked 6% and the ramps' bends 4%, banking.ts `bankAt()` on `EXITS_NEW.bank`, drive-sim.ts `bankRoll()`, `BANK_HOLD`: 6c2; driven by the smoke run at each, `exits-<side>`: 6c3; taxis on the new plan and the crowd off the frontage roads' junctions, tests/exits6b.test.ts: 6b);
+  the street plan with them in it, exitsplan.ts `exitsPlan()`, the city's `PLAN` since 7a2 (docs/exits-plan.md
+  6a1: the old ramps out, the new ramps, frontage roads and U-turn lanes in; its routes baked with the city's since 7a2, exitsbake.ts and exitsroutes.ts gone: 6a2; their lights and ramp meters, 6a3; their ramps the ground and walls up there in place of the old ones, viaground.ts `useGround()`, `deckOpen()`: 6c1; the ring's corners banked 6% and the ramps' bends 4%, banking.ts `bankAt()` on `EXITS_NEW.bank`, drive-sim.ts `bankRoll()`, `BANK_HOLD`: 6c2; driven by the smoke run at each, `exits-<side>`: 6c3; taxis on the new plan and the crowd off the frontage roads' junctions, tests/exits6b.test.ts: 6b);
   life.ts draws them at `DECK_Y` and keeps them from following, stopping
   for or bumping anything at street level, `bodies.cars`' `y`), world.ts's
   street-level asphalt, lines, lamps, slips and river bridges gone;
@@ -69,17 +70,18 @@ keep it up to date when what it describes changes.
   `viaground.ts` (DOM-free): the deck and ramps as ground by height
   (`viaductY()` in walk.ts's `groundAt()`), their walls (`viaWallsNear()`:
   the ramps' sides always, the parapets only for a car up there, open at each
-  ramp's taper, `deckGap()`), walking stopped at a ramp's foot (`walkOff()`),
-  the ramps' piers (`RAMP_PIER_SOLIDS`); drive-sim.ts's `up` skips the
-  river's walls under the deck; no getting out up there; viaduct3d.ts draws
-  the ramps (`rampSegs()`: asphalt, edge lines, parapets, on piers where high,
-  a filled bank where low). Phase 4 (signs and the look) is built:
+  ramp's taper, `deckOpen()`), walking stopped at a ramp's foot (`walkOff()`);
+  since docs/exits-plan.md 7a2 all of it the new interchanges' ramps
+  (`useGround()`), the old ramps' `rampAt()`, gaps, walls, piers and `rampSegs()`
+  removed in 7a2b1; drive-sim.ts's `up` skips the
+  river's walls under the deck; no getting out up there; exits3d.ts draws
+  the ramps. Phase 4 (signs and the look) is built:
   `viadress.ts` and `viasigns.ts` (DOM-free; the signs' file the chunk's
-  only): green gantries before every off-ramp
-  (`GANTRIES`: an advance one and one where it leaves, kept off the metro
-  overhead, `METRO_S`, and the deck's lamps; one sign atlas
-  `viaduct-signs`, the exits' own made-up names, `EXIT_SIGNS`), a sign by
-  every on-ramp's foot (`RAMP_SIGNS`), sound walls on the parapet past homes
+  only): the old ramps' green gantries and on-ramp signs retired with them
+  (7a1 hid them, 7a2b1 removed their data; the new interchanges' come with
+  7b1, which keeps the kit: `GANTRY`, `gantryPanel()`, kept off the metro
+  overhead, `METRO_S`; one sign atlas `viaduct-signs`, the exits' own made-up
+  names, `EXIT_SIGNS`), sound walls on the parapet past homes
   (`SOUND_WALLS`, `soundWall()`), under the deck between its piers
   (`UNDER`: car parks in town with their cars, `UNDER_CARS`; lock-ups by
   the yards and the Docks; half courts by The Trenches and Endswood, and
@@ -87,8 +89,8 @@ keep it up to date when what it describes changes.
   `skateParts()`, Endswood's Phase 6), murals on
   the piers there, `MURALS`, made-up words; `UNDER_SOLIDS` in `SOLIDS`), the
   soffit's lights over every street under it (`UNDER_LIGHTS`, pools at the
-  boot) and lamps up the ramps (`RAMP_LAMPS`, at the boot), and each exit's
-  number on the world map (`exitBadge()`); drawn by viaduct3d.ts. Phase 5
+  boot; the old ramps' lamps and the world map's exit badges retired in 7a2b1,
+  the new ramps' lamps 7a3's, their badges 7b1's); drawn by viaduct3d.ts. Phase 5
   (the swing bridge, Uptown to The Trenches) is built: see Kestrel Bridge
   below. Phase 6 (turn lanes and signals) is built: at the busiest avenue
   junctions (routes.ts `arrowsAt()`, `Junction.arrows`: lit four-way

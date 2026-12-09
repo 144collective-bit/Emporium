@@ -14,7 +14,6 @@
 import type { CarId } from './carspec';
 import { CAR_SCALE } from './carspec';
 import type { Box } from './solids';
-import { fromHighway } from './highway';
 import { PLAN, RING_MEETS, distToStreet, raised } from './streetplan';
 import { TRACKS } from './metro';
 import { inChannel } from './river';
@@ -27,9 +26,8 @@ import { TRENCH_RECT } from './trenches';
 import { YARDS_RECT } from './southfield';
 import { DOCKS_RECT } from './docks';
 import { onHills } from './terrain';
-import { DECK_HALF, DECK_Y, GIRDER, RAMPS, RING_LEN, exitS, ringAt, ringPoint, ringS, sGap, type Exit, type Pt } from './viaduct';
+import { DECK_HALF, DECK_Y, GIRDER, RING_LEN, ringAt, ringPoint, ringS, sGap, type Pt } from './viaduct';
 import { PIERS } from './viapiers';
-import { RAMP_PARAPET, rampSegs } from './viaground';
 import { ROAD } from './palette';
 import { BUILT, baked } from './baked';
 
@@ -178,35 +176,3 @@ export const UNDER_LIGHTS: Pt[] = RING_MEETS.flatMap((m) => {
 /** The soffit's height over the ground (where the lights hang) */
 export const SOFFIT_Y = DECK_Y - GIRDER;
 
-/* ---------- Up the ramps: their lamps ---------- */
-
-/** Between a ramp's lamps */
-export const RAMP_LAMP_GAP = 22;
-/** The ramps' lamps (x, z, the way the arm faces, the foot's height): on the outer side, up the climb, none over the deck or at the foot */
-const GROUND_STREETS = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !raised(s));
-export const RAMP_LAMPS: [number, number, number, number][] = RAMPS.flatMap((r) => {
-  const out: [number, number, number, number][] = [];
-  let run = RAMP_LAMP_GAP / 2;
-  for (const sg of rampSegs(r)) {
-    const l = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]);
-    run += l;
-    if (run < RAMP_LAMP_GAP || sg.foot) continue;
-    const [nx, nz] = [-(sg.b[1] - sg.a[1]) / l, (sg.b[0] - sg.a[0]) / l];
-    // (the side away from the ring, where it has a parapet)
-    const out1 = fromHighway(sg.a[0] + nx, sg.a[1] + nz) > fromHighway(sg.a[0], sg.a[1]);
-    const sd = out1 ? 1 : -1;
-    if (!(sd > 0 ? sg.left : sg.right) || fromHighway(sg.a[0], sg.a[1]) < DECK_HALF + 1) continue;
-    run = 0;
-    const w = RAMP_PARAPET.out + 0.15;
-    const [x, z] = [sg.a[0] + nx * sd * w, sg.a[1] + nz * sd * w];
-    // (none right by a street on the ground, where it would lean back off it: a ramp moved out with the wider deck
-    // passes close to Stadium Road)
-    if (GROUND_STREETS.some((st) => distToStreet(st, [x, z]) < st.half + 3)) continue;
-    // (the arm reaching in over the ramp: towards -n)
-    out.push([x, z, Math.atan2(nz * sd, -nx * sd), r.ys[sg.k - 1] + 0.02]);
-  }
-  return out;
-});
-
-/** Where the world map puts an exit's number: by the deck on its ramps' side, a little out */
-export const exitBadge = (e: Exit): Pt => ringPoint(exitS(e) + e.side * 22, DECK_HALF + 10);

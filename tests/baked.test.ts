@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { APART, bake, splitBaked } from '../scripts/bake.mjs';
-import { makeExitsRoutes } from '../src/scripts/city3d/exitsbake';
 import { JUNCTIONS, ROUTES, packRoutes, unpackRoutes, type PackedRoute } from '../src/scripts/city3d/routes';
 import { AMENITIES } from '../src/scripts/city3d/commons';
 import { JOG_STRIDE, WALK_STRIDE, MARCH_STRIDE } from '../src/scripts/city3d/crowdclips';
@@ -45,8 +44,8 @@ test("the keys baked apart are left out of the one file every visit fetches, and
   assert.deepEqual({ ...main, ...apart }, all);
   for (const k of APART) assert.ok(!(k in main), k);
   for (const [key, v] of Object.entries(apart)) assertPlain(v, key);
-  // (the new interchanges' traffic: their routes, worked out on their plan, exitsbake.ts)
-  assert.deepStrictEqual(viaPage(apart['exits-routes']), makeExitsRoutes());
+  // (none since docs/exits-plan.md Phase 7a2: the new interchanges' traffic is the city's own routes, below)
+  assert.deepEqual(APART, []);
 });
 
 test('the routes from the page are the routes worked out here, junctions and all', () => {

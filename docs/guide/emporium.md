@@ -139,7 +139,9 @@ their feet, stopping you in complexinside.ts; `standAt()`, `poolView()`, `dartsV
 `plan()`) and arcade-darts.ts (`rules501`, `rulesClock`: `scoreAt()`, the drifting sight); drawn by poolhall3d.ts in
 the inside's chunk (`poolHall()` the tables, lamps, boards and oches; `showPool()` / `showDarts()` the balls, the cue,
 the guide, the darts and the sight from the state; `poolCam()` / `dartsCam()` the camera, through the arcade game's
-`view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
+`view()` and walk.ts `frameAt(view, hero)` so Degen stays drawn; while any arcade game's on, the gun's put away as laser
+tag's is, the trigger and the sight let go, and first person's gun and fists aren't drawn over its view: walk.ts's
+frame, the owner's report 2026-12-08). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
 the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
 pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
 (`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,

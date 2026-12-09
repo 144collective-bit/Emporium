@@ -19,10 +19,9 @@ import { SUNRIDGE_RECT } from './sunridge';
 import { TRENCH_RECT } from './trenches';
 import { NORTH_RECT } from './uptownnorth';
 
-import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RAMPS, RAMP_HALF, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
-import { DECK_LAMPS, PIERS } from './viapiers';
-import { RAMP_PARAPET, deckGap, deckOpen, rampAt, viaductSurface } from './viaground';
-import { EXITS_NEW } from './exitswitch';
+import { BESIDE, DECK_HALF, DECK_Y, EXITS, OUTER_LANE, RING_LEN, ringPoint, ringS, sGap, wrapS, type Pt } from './viaduct';
+import { PIERS } from './viapiers';
+import { deckOpen, viaductSurface } from './viaground';
 
 import { besideIn } from './viadress';
 
@@ -68,42 +67,6 @@ export interface Gantry {
 }
 /** The exits' names (the signs read them), their made-up copy */
 export const EXIT_SIGNS: { n: number; label: string; name: string }[] = EXITS.map((e) => ({ n: e.n, label: e.label, name: e.name }));
-export const GANTRIES: Gantry[] = RAMPS.filter((r) => r.kind === 'off').flatMap((r): Gantry[] => {
-  const dir = r.q < 0 ? 1 : -1;
-  const sd = ringS(r.pts[0][0], r.pts[0][1]).s;
-  const place = (want: number) => {
-    // (nudged up or down the road off the metro and the deck's lamps, the nearest clear spot)
-    for (let k = 0; k < 40; k++)
-      for (const sg of k ? [-1, 1] : [1]) {
-        const s = wrapS(want - dir * k * sg);
-        const lamp = DECK_LAMPS.some(([x, z]) => Math.abs(sGap(ringS(x, z).s, s)) < GANTRY.lamp);
-        if (!nearMetro(s, GANTRY.metro) && !lamp) return s;
-      }
-    return null;
-  };
-  const out: Gantry[] = [];
-  for (const [kind, back] of [
-    ['advance', 60],
-    ['exit', 5],
-  ] as const) {
-    const s = place(sd - dir * back);
-    if (s !== null) out.push({ id: `${r.id}-${kind}`, exit: r.exit, q: r.q, s, kind, dir });
-  }
-  return out;
-});
-
-/** A sign by each on-ramp's foot, outside its parapet a few tiles up it (x, z, the way it faces, its exit) */
-export const RAMP_SIGNS: { exit: number; at: Pt; face: Pt }[] = RAMPS.filter((r) => r.kind === 'on').map((r) => {
-  const k = Math.min(r.pts.length - 2, 8);
-  const [a, b] = [r.pts[k], r.pts[k + 1]];
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  // (on its side away from the ring, facing the traffic coming up from its foot)
-  let n: Pt = [-uz, ux];
-  if (fromHighway(a[0] + n[0], a[1] + n[1]) < fromHighway(a[0], a[1])) n = [-n[0], -n[1]];
-  const w = RAMP_PARAPET.out + 0.7;
-  return { exit: r.exit, at: [a[0] + n[0] * w, a[1] + n[1] * w], face: [-ux, -uz] };
-});
 
 /* ---------- Sound walls ---------- */
 
@@ -118,11 +81,9 @@ export const SOUND_WALLS: { q: 1 | -1; s0: number; s1: number }[] = (() => {
     const STEP = 2;
     for (let s = 0; s <= RING_LEN; s += STEP) {
       const home = [10, 20, 32].some((d) => HOMES.some((r) => inRect(r, ...ringPoint(s, q * (DECK_HALF + d)))));
-      // (broken where a ramp meets the deck or runs beside it: the new interchanges' with them on, Phase 7a1)
-      const beside = ringPoint(s, q * BESIDE);
-      const along = EXITS_NEW.on ? viaductSurface(...beside, -0.5) !== null : !!rampAt(...beside) && rampAt(...beside)!.d < RAMP_HALF + 0.5;
-      const gap = EXITS_NEW.on ? deckOpen : deckGap;
-      const ok = home && !nearMetro(s, 8) && ![-6, 0, 6].some((d) => gap(q, wrapS(s + d))) && !along;
+      // (broken where a ramp meets the deck or runs beside it)
+      const along = viaductSurface(...ringPoint(s, q * BESIDE), -0.5) !== null;
+      const ok = home && !nearMetro(s, 8) && ![-6, 0, 6].some((d) => deckOpen(q, wrapS(s + d))) && !along;
       if (ok && from === null) from = s;
       if ((!ok || s + STEP > RING_LEN) && from !== null) {
         if (s - from >= SOUND_WALL.min) out.push({ q, s0: from, s1: s });

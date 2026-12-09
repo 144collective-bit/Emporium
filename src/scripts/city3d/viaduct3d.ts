@@ -22,16 +22,14 @@ import { site } from './tilework';
 import { LANE, MEDIAN } from './layout';
 import { HIGHWAY_HALF, HIGHWAY_LANES } from './highway';
 import { WATER_Y, inChannel, shoreY } from './river';
-import { fromHighway } from './highway';
-import { DECK_HALF, DECK_Y, GIRDER, OUTER_LANE, PARAPET, PIER, RAMPS, RAMP_HALF, RING_LEN, ringAt, ringPoint, type Pt, type Ramp } from './viaduct';
+import { DECK_HALF, DECK_Y, GIRDER, PARAPET, PIER, RING_LEN, ringAt, ringPoint, type Pt } from './viaduct';
 import { BARRIER_TOP, JOINT_EVERY, PIERS } from './viapiers';
-import { RAMP_PARAPET, RAMP_PIER, RAMP_PIERS, deckOpen, rampSegs } from './viaground';
+import { deckOpen } from './viaground';
 import { BAY, LOCKUP, SOFFIT_Y, UNDER, UNDER_CARS, UNDER_LIGHTS, skateParts, type Under } from './viadress';
 import { buildFx, tag } from './grime';
-import { EXIT_SIGNS, GANTRIES, GANTRY, MURALS, MURAL_ART, RAMP_SIGNS, SOUND_WALL, gantryPanel, soundWall, type Gantry } from './viasigns';
+import { MURALS, MURAL_ART, SOUND_WALL, soundWall } from './viasigns';
 import { ROAD } from './palette';
 import { registerCorner } from './corner3d';
-import { EXITS_NEW } from './exitswitch';
 
 export const SELF = import.meta.url;
 
@@ -182,74 +180,6 @@ function splitBy(s0: number, s1: number, keep: (s: number) => boolean): [number,
 
 /* ---------- Phase 4: the signs, under the deck ---------- */
 
-/** The sign atlas: each exit's advance panel and its exit panel (a row each), then the on-ramps' sign */
-const SIGN_ROWS = EXIT_SIGNS.length * 2 + 1;
-const ROW_H = 96;
-const SIGN_TEX = canvasTex(1024, SIGN_ROWS * ROW_H, (c) => {
-  const green = '#1d6b40';
-  const row = (i: number, draw: (y: number) => void) => {
-    const y = i * ROW_H;
-    c.fillStyle = green;
-    c.fillRect(0, y, 1024, ROW_H);
-    c.strokeStyle = '#f2f0ea';
-    c.lineWidth = 5;
-    c.strokeRect(8, y + 8, 1008, ROW_H - 16);
-    draw(y);
-  };
-  const fit = (text: string, max: number, size: number) => {
-    c.font = `800 ${size}px ${FONT_DISPLAY}`;
-    const w = c.measureText(text).width;
-    if (w > max) c.font = `800 ${Math.floor((size * max) / w)}px ${FONT_DISPLAY}`;
-  };
-  EXIT_SIGNS.forEach((e, k) => {
-    // Advance: the exit's number on a yellow tab, its names
-    row(k * 2, (y) => {
-      c.fillStyle = '#f2c230';
-      c.fillRect(24, y + 20, 150, ROW_H - 40);
-      c.fillStyle = '#17161c';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      fit(`EXIT ${e.label}`, 130, 40);
-      c.fillText(`EXIT ${e.label}`, 99, y + ROW_H / 2 + 2);
-      c.fillStyle = '#f2f0ea';
-      c.textAlign = 'left';
-      fit(e.name.toUpperCase(), 800, 50);
-      c.fillText(e.name.toUpperCase(), 200, y + ROW_H / 2 + 3);
-    });
-    // Where it leaves: EXIT n and an arrow up and to the side
-    row(k * 2 + 1, (y) => {
-      c.fillStyle = '#f2f0ea';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      fit(`EXIT ${e.label}`, 600, 60);
-      c.fillText(`EXIT ${e.label}`, 420, y + ROW_H / 2 + 3);
-      c.lineWidth = 10;
-      c.strokeStyle = '#f2f0ea';
-      c.beginPath();
-      c.moveTo(800, y + 74);
-      c.lineTo(870, y + 22);
-      c.moveTo(830, y + 22);
-      c.lineTo(870, y + 22);
-      c.lineTo(870, y + 60);
-      c.stroke();
-    });
-  });
-  row(SIGN_ROWS - 1, (y) => {
-    c.fillStyle = '#f2f0ea';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    fit('RING HIGHWAY', 900, 58);
-    c.fillText('RING HIGHWAY', 512, y + ROW_H / 2 + 3);
-  });
-});
-const SIGN_MAT = siteMat('viaduct-signs', lit(new THREE.MeshBasicMaterial({ map: SIGN_TEX, toneMapped: true }), 0.95, 1.15));
-/** A sign facing n (x, z) from the atlas's row, its middle at (x, y, z), w by h */
-function sign(b: Batch, row: number, x: number, y: number, z: number, n: Pt, w: number, h: number) {
-  const g = new THREE.PlaneGeometry(w, h);
-  const [v0, v1] = [1 - (row + 1) / SIGN_ROWS + 0.002, 1 - row / SIGN_ROWS - 0.002];
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, v1, 1, v1, 0, v0, 1, v0], 2));
-  b.add(g.rotateY(Math.atan2(n[0], n[1])).translate(x, y, z), SIGN_MAT);
-}
 /** The murals' atlas: a row each of made-up words in spray colours on a pale ground */
 const MURAL_TEX = canvasTex(512, MURAL_ART.length * 64, (c) => {
   const cols = ['#e2463b', '#2f8fd6', '#f2c230', '#36b37e', '#c04fd6', '#ff7a2f', '#3fc9c9', ROAD.zebra];
@@ -275,21 +205,6 @@ const MURAL_TEX = canvasTex(512, MURAL_ART.length * 64, (c) => {
 });
 const MURAL_MAT = siteMat('viaduct-murals', lit(new THREE.MeshBasicMaterial({ map: MURAL_TEX, toneMapped: true }), 0.85, 0.7));
 
-/** A gantry over its carriageway: posts on the median barrier and the parapet, a truss beam, the panel facing its traffic */
-function gantry(b: Batch, g: Gantry, m: { steel: THREE.Material; back: THREE.Material }) {
-  const r = ringAt(g.s);
-  const [p0, p1] = [ringPoint(g.s, g.q * 0.15), ringPoint(g.s, g.q * (DECK_HALF - 0.15))];
-  for (const [x, z] of [p0, p1]) b.box(x - 0.11, DECK_Y + 0.4, z - 0.11, 0.22, GANTRY.top - 0.4, 0.22, m.steel);
-  // The beam: two chords and the ties between, across the carriageway
-  for (const dy of [GANTRY.under + GANTRY.panel.h + 0.05, GANTRY.top - 0.15]) b.add(ringBox(g.s - g.dir * 0.2, g.q * (DECK_HALF / 2), DECK_Y + dy, 0.12, DECK_HALF - 0.1, 0.12), m.steel);
-  const pan = gantryPanel(g);
-  // (facing the traffic coming: against the way it runs)
-  const face: Pt = [-r.tx * g.dir, -r.tz * g.dir];
-  const row = EXIT_SIGNS.findIndex((e) => e.n === g.exit) * 2 + (g.kind === 'exit' ? 1 : 0);
-  const [fx, fz] = [pan.x + face[0] * 0.03, pan.z + face[1] * 0.03];
-  b.add(ringBox(g.s, g.q * (OUTER_LANE - 0.8), pan.y - GANTRY.panel.h / 2, 0.05, GANTRY.panel.w, GANTRY.panel.h), m.back);
-  sign(b, row, fx, pan.y, fz, face, GANTRY.panel.w, GANTRY.panel.h);
-}
 
 /** A shape drawn in the ring's frame at s (its x along the ring from s, its y up), extruded `across` either side of o */
 function ringShape(s: number, o: number, y: number, shape: THREE.Shape, across: number) {
@@ -378,92 +293,6 @@ function under(b: Batch, u: Under, m: Record<'asphalt' | 'white' | 'yellow' | 's
     b.add(ringBox(u.s1 - 0.6, 0, Y, 0.16, 0.16, 2.3), m.steel);
     b.add(ringBox(u.s1 - 0.85, 0, Y + 1.85, 0.05, 1.4, 0.85), m.board);
     b.add(ringBox(u.s1 - 1.15, 0, Y + 2.0, 0.45, 0.45, 0.03), m.yellow);
-  }
-}
-
-/** Triangles for a quad (corners in order round it), wound to face `want` */
-function quad(pos: number[], v: THREE.Vector3[], want: THREE.Vector3) {
-  const n = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[3], v[0]));
-  const q = n.dot(want) >= 0 ? [v[0], v[1], v[2], v[0], v[2], v[3]] : [v[0], v[2], v[1], v[0], v[3], v[2]];
-  for (const w of q) pos.push(w.x, w.y, w.z);
-}
-const geo = (pos: number[]) => {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
-};
-/** A ramp's road over the ground at a point (its asphalt a hair over the deck's where it runs onto it) */
-const RAMP_UP = 0.04;
-/** How deep a ramp's deck is where it stands on piers (lower, a filled bank between walls down to the ground) */
-const RAMP_DEPTH = 0.55;
-const FILL = RAMP_PIER.from - 0.4;
-
-/** A piece of a ramp (its points from i0 to i1) into a Batch: its deck, asphalt, edge lines, parapets */
-function rampPiece(b: Batch, r: Ramp, i0: number, i1: number, m: { concrete: THREE.Material; asphalt: THREE.Material; white: THREE.Material; pier: THREE.Material }) {
-  const segs = rampSegs(r).filter((sg) => sg.k > i0 && sg.k <= i1);
-  const P = (i: number, o: number, y: number) => {
-    const [a, c] = [r.pts[Math.max(0, i - 1)], r.pts[Math.min(r.pts.length - 1, i + 1)]];
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-    const [nx, nz] = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l];
-    return new THREE.Vector3(r.pts[i][0] + nx * o, y, r.pts[i][1] + nz * o);
-  };
-  const UPV = new THREE.Vector3(0, 1, 0);
-  const DOWN = new THREE.Vector3(0, -1, 0);
-  const road: number[] = [];
-  const body: number[] = [];
-  const lines: number[] = [];
-  for (const sg of segs) {
-    if (sg.foot) continue;
-    const [i, j] = [sg.k - 1, sg.k];
-    const [yi, yj] = [r.ys[i], r.ys[j]];
-    const top = (k: number) => r.ys[k] + RAMP_UP;
-    const bot = (k: number) => (r.ys[k] < FILL ? -0.05 : r.ys[k] - RAMP_DEPTH);
-    const mid: Pt = [(sg.a[0] + sg.b[0]) / 2, (sg.a[1] + sg.b[1]) / 2];
-    const overDeck = fromHighway(mid[0], mid[1]) < DECK_HALF;
-    // The asphalt, and its edge lines (not where it's joining the deck: the lane runs on)
-    quad(road, [P(i, -RAMP_HALF, top(i)), P(i, RAMP_HALF, top(i)), P(j, RAMP_HALF, top(j)), P(j, -RAMP_HALF, top(j))], UPV);
-    if (!overDeck)
-      for (const sd of [-1, 1]) {
-        const w = sd * (RAMP_PARAPET.in - 0.25);
-        quad(lines, [P(i, w - 0.05, top(i) + 0.008), P(i, w + 0.05, top(i) + 0.008), P(j, w + 0.05, top(j) + 0.008), P(j, w - 0.05, top(j) + 0.008)], UPV);
-      }
-    // Its body: the sides down to its underside (or the ground), the underside where it's up on piers; none over the deck
-    if (!overDeck) {
-      for (const sd of [-1, 1]) {
-        const w = sd * RAMP_HALF;
-        const pi = P(i, w, 0);
-        // (not its side against the deck's own edge, where it runs alongside)
-        if (fromHighway(pi.x, pi.z) < DECK_HALF + 0.05) continue;
-        const out = new THREE.Vector3().subVectors(P(i, w, 0), P(i, 0, 0));
-        quad(body, [P(i, w, top(i) - 0.01), P(j, w, top(j) - 0.01), P(j, w, bot(j)), P(i, w, bot(i))], out);
-      }
-      if (yi >= FILL || yj >= FILL) quad(body, [P(i, -RAMP_HALF, bot(i)), P(i, RAMP_HALF, bot(i)), P(j, RAMP_HALF, bot(j)), P(j, -RAMP_HALF, bot(j))], DOWN);
-    }
-    // The parapets: a low concrete wall each side where rampSegs() puts one
-    for (const [sd, on] of [
-      [1, sg.left],
-      [-1, sg.right],
-    ] as const) {
-      if (!on) continue;
-      const [a, c] = [sd * RAMP_PARAPET.in, sd * RAMP_PARAPET.out];
-      const h = PARAPET;
-      const inward = new THREE.Vector3().subVectors(P(i, -sd, 0), P(i, 0, 0));
-      const outward = inward.clone().negate();
-      quad(body, [P(i, a, top(i) - 0.01), P(j, a, top(j) - 0.01), P(j, a, top(j) + h), P(i, a, top(i) + h)], inward);
-      quad(body, [P(i, c, bot(i)), P(j, c, bot(j)), P(j, c, top(j) + h), P(i, c, top(i) + h)], outward);
-      quad(body, [P(i, a, top(i) + h), P(i, c, top(i) + h), P(j, c, top(j) + h), P(j, a, top(j) + h)], UPV);
-    }
-  }
-  if (road.length) b.add(geo(road), m.asphalt);
-  if (body.length) b.add(geo(body), m.concrete);
-  if (lines.length) b.add(geo(lines), m.white);
-  // Its piers in this piece: a square column under its centre line, a cap under the deck
-  for (const [x, z, y] of RAMP_PIERS) {
-    const k = r.pts.findIndex((p) => p[0] === x && p[1] === z);
-    if (k < i0 || k > i1) continue;
-    const h = RAMP_PIER.half;
-    b.box(x - h, -0.05, z - h, h * 2, y - RAMP_DEPTH + 0.05, h * 2, m.pier);
   }
 }
 
@@ -582,27 +411,9 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       b.build(into, { cast: true, receive: true });
     });
   }
-  // Phase 4: the gantries, the on-ramps' signs, under the deck (car parks, lock-ups, courts), the murals, the lights
+  // Phase 4: under the deck (car parks, lock-ups, courts), the murals, the lights (the old ramps' gantries and signs
+  // retired with them, docs/exits-plan.md Phase 7a2: the new interchanges' are 7b1's)
   const sm = { steel: toon('#4a5563'), back: toon('#3b4a52') };
-  // (the old ramps' gantries, signs and ramps only: retired with the new interchanges on, exitswitch.ts, Phase 7a1;
-  // the new ones' signs are 7b1's)
-  const old = !EXITS_NEW.on;
-  if (old) for (const g of GANTRIES) {
-    const [x, z] = ringPoint(g.s, 0);
-    site(`viaduct gantry ${g.id}`, [x - DECK_HALF - 1, z - DECK_HALF - 1, x + DECK_HALF + 1, z + DECK_HALF + 1], (into) => {
-      const b = new Batch();
-      gantry(b, g, sm);
-      b.build(into, { cast: true, receive: true });
-    });
-  }
-  if (old) RAMP_SIGNS.forEach((rs, i) =>
-    site(`viaduct ramp sign ${i}`, [rs.at[0] - 2, rs.at[1] - 2, rs.at[0] + 2, rs.at[1] + 2], (into) => {
-      const b = new Batch();
-      for (const k of [-1, 1]) b.box(rs.at[0] + rs.face[1] * k * 1.1 - 0.05, 0, rs.at[1] - rs.face[0] * k * 1.1 - 0.05, 0.1, 2.2, 0.1, sm.steel);
-      sign(b, SIGN_ROWS - 1, rs.at[0] + rs.face[0] * 0.07, 1.8, rs.at[1] + rs.face[1] * 0.07, rs.face, 2.4, 0.6);
-      b.build(into, { cast: true, receive: true });
-    })
-  );
   const SKATE_SMOOTH = toon('#9c99a6');
   const SKATE_CONCRETE = toon('#b2afba');
   const um = { asphalt, white, yellow, steel: sm.steel, lockup: toon('#8a7f6a'), door: toon('#c9c5b8'), court: toon('#3f6b56'), board: toon(ROAD.zebra) };
@@ -641,20 +452,6 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   );
   // (the car parks' cars on the main thread, with the city's other parked cars)
   if (scene) parkedCars(scene, 0.03, UNDER_CARS);
-  // The exits' ramps: a site every so many of their points
-  const PIECE = 14;
-  if (old) for (const r of RAMPS)
-    for (let i0 = 0; i0 < r.pts.length - 1; i0 += PIECE) {
-      const i1 = Math.min(r.pts.length - 1, i0 + PIECE);
-      const ps = r.pts.slice(i0, i1 + 1);
-      const m = RAMP_HALF + 1;
-      const rect: [number, number, number, number] = [Math.min(...ps.map((p) => p[0])) - m, Math.min(...ps.map((p) => p[1])) - m, Math.max(...ps.map((p) => p[0])) + m, Math.max(...ps.map((p) => p[1])) + m];
-      site(`viaduct ramp ${r.id} ${i0}`, rect, (into) => {
-        const b = new Batch();
-        rampPiece(b, r, i0, i1, { concrete, asphalt, white, pier });
-        b.build(into, { cast: true, receive: true });
-      });
-    }
   // Exit 6A's road in (corner3d.ts, docs/south-plan.md Phase 5b): Corner Road and Gate Hill
   registerCorner(low);
 }

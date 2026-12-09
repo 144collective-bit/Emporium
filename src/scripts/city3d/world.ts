@@ -12,7 +12,6 @@
  * avenue carries the south row of districts. Every block has a sidewalk, and
  * both banks a lamp-lit promenade.
  */
-import { EXITS_NEW } from './exitswitch';
 import * as THREE from 'three';
 import { WALL, WALL_LAND, WALL_OUTER } from './wall';
 /** How far past the wall's outer face the river runs on, into the murk (docs/wall-plan.md Phase 5) */
@@ -450,8 +449,8 @@ function highwayGaps(axis: 'ew' | 'ns', i: number): [number, number][] {
   // (an east-west road past the Strip is its east piece, `ew<i>e`: layout.ts STRIP_GAP)
   // (and a north-south road's south piece past the river, `ns<i>s`: its crossings broke nothing until docs/estate-plan.md Phase 2)
   const mine = (id: string) => id === road || id === `${road}e` || id === `${road}s` || id === `${road}p`;
-  // (with the new interchanges on, their plan's: their frontage roads cross it, not the old ramps' feet, Phase 7a1)
-  const plan = EXITS_NEW.plan ?? PLAN;
+  // (the new interchanges' frontage roads cross it too: docs/exits-plan.md Phase 7a1)
+  const plan = PLAN;
   const gaps = plan.crossings
     .filter((c) => c.streets.some(mine) && c.streets.some((id) => id.includes('-front') || id.startsWith('trench-') || id.startsWith('uptown-') || id.startsWith('mall-') || id.startsWith('crest-') || id.startsWith('docks-') || id.startsWith('sy-') || id.startsWith('strip-') || id.startsWith('sun-') || id.startsWith('ramp-') || id.startsWith('lot9-') || id.startsWith('ends-')))
     .flatMap((c): [number, number][] => {

@@ -16,7 +16,6 @@ import { edgeSamples } from './river';
 import { BASIN, CHANNEL, DRY_DOCK } from './docks';
 import { SHIP } from './docksport';
 import { PLAN, type Pt } from './streetplan';
-import { EXITS_NEW } from './exitswitch';
 import { PLACES, placeName, type Place } from './places';
 import { BANDSTAND, LAKEHOUSE, PATHS, WESTLAKE_BLOCKS, lakeLine } from './westlake';
 import { TRACKS } from './metro';
@@ -43,8 +42,6 @@ import { ANCHORS as MALL_ANCHORS, CINEMA as MALL_CINEMA, HALL as MALL_HALL, MSCP
 import { LINK as SKYWALK } from './malllink';
 import { EAST_X as COURT_EAST, NORTH as COURT_NORTH, SOUTH as COURT_SOUTH, WEST_X as COURT_WEST } from './courtinside';
 import { TERRAIN_RECT, heightAt } from './terrain';
-import { EXITS } from './viaduct';
-import { exitBadge } from './viadress';
 import { AVENUE, AVENUE_HALF, FENCE, GATES, GATE_DRIVE, ROAD_HALF, SERVICE_ROAD, VISITORS, VISITOR_CENTRE, WALL_ROAD, guardhouseOf } from './airbase';
 
 export interface WorldMapDeps {
@@ -325,8 +322,7 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     // The roads, the highway widest, their real width (at least a hairline)
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    // (with the new interchanges on, their plan's: their ramps and frontage roads, not the old ramps, Phase 7a1)
-    for (const s of (EXITS_NEW.plan ?? PLAN).streets) {
+    for (const s of PLAN.streets) {
       if (s.kind === 'alley') continue;
       ctx.strokeStyle = s.kind === 'highway' || s.kind === 'ramp' ? C.highway : C.road;
       ctx.lineWidth = Math.max(s.kind === 'highway' ? 2.5 : 1, s.half * 2 * view.s);
@@ -361,26 +357,8 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       [MONO.x1, MONO.z],
     ]);
     ctx.stroke();
-    // The raised highway's exits: a green badge with its number by each (docs/highway-plan.md Phase 4)
-    ctx.font = '700 10px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    // (the old exits' numbers only: the new interchanges' letters are Phase 7b1's)
-    for (const e of EXITS_NEW.on ? [] : EXITS) {
-      const [x, y] = toScreen(...exitBadge(e));
-      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
-      ctx.fillStyle = C.exit;
-      ctx.strokeStyle = C.edge;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      // (wider for 6A's two characters)
-      const bw = 10 + 6 * e.label.length;
-      ctx.roundRect(x - bw / 2, y - 7, bw, 14, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.fillText(e.label, x, y + 0.5);
-    }
+    // (the raised highway's old exits' numbered badges retired with them, docs/exits-plan.md Phase 7a1: the new
+    // interchanges' letters are 7b1's)
     ctx.textAlign = 'start';
     // The river bus's loop, dashed
     ctx.strokeStyle = C.riverbus;

@@ -4,23 +4,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
-import { PLAN, distToStreet, raised, type Crossing, type Pt, type Street, type StreetPlan } from '../src/scripts/city3d/streetplan';
+import { PLAN, cityPlan, distToStreet, raised, type Crossing, type Pt, type Street, type StreetPlan } from '../src/scripts/city3d/streetplan';
 import { DECK3, interchanges } from '../src/scripts/city3d/exits2';
 import { exitsPlan, meets } from '../src/scripts/city3d/exitsplan';
 
-const XS = interchanges(PLAN.streets);
-const NEW = exitsPlan();
-const OLD = new Set(PLAN.streets.filter((s) => s.kind === 'ramp').map((s) => s.id));
+/** The city's plan before the interchanges went in (the city's own since docs/exits-plan.md Phase 7a2: `PLAN`) */
+const BASE = cityPlan();
+const XS = interchanges(BASE.streets);
+const NEW = exitsPlan(BASE);
+const OLD = new Set(BASE.streets.filter((s) => s.kind === 'ramp').map((s) => s.id));
 const byId = (plan: StreetPlan, id: string) => plan.streets.find((s) => s.id === id)!;
+
+test("it's the city's plan (Phase 7a2): the plan the city is built from", () => {
+  assert.deepStrictEqual(PLAN, NEW);
+});
 
 test('nothing of the city changes but the old ramps', () => {
   assert.ok(OLD.size > 0);
-  const kept = PLAN.streets.filter((s) => !OLD.has(s.id));
+  const kept = BASE.streets.filter((s) => !OLD.has(s.id));
   assert.deepEqual(NEW.streets.slice(0, kept.length), kept);
-  assert.equal(NEW.blocks, PLAN.blocks);
+  assert.equal(NEW.blocks, BASE.blocks);
   for (const id of OLD) assert.ok(!NEW.streets.some((s) => s.id === id), id);
   // (every crossing that didn't meet an old ramp, as it was and in its order)
-  const same = PLAN.crossings.filter((c) => !c.streets.some((id) => OLD.has(id)));
+  const same = BASE.crossings.filter((c) => !c.streets.some((id) => OLD.has(id)));
   assert.deepEqual(NEW.crossings.slice(0, same.length).filter((c) => same.includes(c)), same);
   for (const c of NEW.crossings) for (const id of c.streets) assert.ok(!OLD.has(id), `${c.id} still meets ${id}`);
 });
@@ -36,7 +42,7 @@ test("each interchange's ramps, frontage roads and U-turn lanes are in it, and e
   }
   const ids = new Set(NEW.streets.map((s) => s.id));
   for (const c of NEW.crossings) {
-    if (PLAN.crossings.includes(c)) continue;
+    if (BASE.crossings.includes(c)) continue;
     for (const id of c.streets) {
       assert.ok(ids.has(id), `${c.id}: no ${id}`);
       // (a ramp meets the deck on its third lane: the ring's true line, the deck's drawn round its corners in pieces)
@@ -68,11 +74,11 @@ test("each on-ramp's foot has its meter and nothing else does; each frontage roa
     assert.equal(new Set(sync.values()).size, x.streets.length, x.id);
   }
   // (the city's own crossings: no meters, no frontage lights)
-  for (const c of PLAN.crossings) assert.ok(!c.meter && !c.signal, c.id);
+  for (const c of BASE.crossings) assert.ok(!c.meter && !c.signal, c.id);
 });
 
 test('the frontage roads and U-turn lanes cross no street at grade but their own', () => {
-  const ground = PLAN.streets.filter((s) => !raised(s));
+  const ground = BASE.streets.filter((s) => !raised(s));
   for (const x of XS) {
     const own = new Set(x.streets.map((s) => s.id));
     for (const line of [...x.frontage, ...x.uturns]) {
