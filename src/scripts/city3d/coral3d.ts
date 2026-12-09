@@ -12,10 +12,10 @@ import { Batch, canvasTex, lit, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { parkedCars, type CarId } from './cars';
 import { BAY_DEPTH, CORAL_BAYS, bayRect } from './crestmont';
-import { ARCH, CAFES, CORAL_PLACES, CORAL_PLACE_NAMES, COBBLES, CORAL_CARS, FOUNTAINS, FRONT, NAMES, PLANTER, PLANTERS, SHOPS, SLAB_Y, SPACE, STAND, STOREY, TABLES, TABLE_R, VALET, VALET_STANDS, VIA, VIA_NAME, doorOf, heightOf, outOf, type Boutique } from './coral';
-import { BULB, GOLD, LED, SPRAY, WATER, cyl, flat, planter, signAtlas } from './mallkit';
+import { ARCH, CAFES, COURTS, COURT_BOLLARD, COURT_HEDGE, CORAL_PLACES, CORAL_PLACE_NAMES, COBBLES, CORAL_CARS, FOUNTAINS, FRONT, NAMES, PLANTER, PLANTERS, SHOPS, SLAB_Y, SPACE, STAND, STOREY, TABLES, TABLE_R, VALET, VALET_STANDS, VIA, VIA_NAME, doorOf, heightOf, outOf, type Boutique } from './coral';
+import { BULB, GOLD, LED, SPRAY, WATER, box, cyl, flat, planter, signAtlas, tree } from './mallkit';
 import { FRONT as WINDOW, CURTAIN } from './mallkit';
-import { ROAD } from './palette';
+import { COVER, PLANT, ROAD, STONE as PAVE } from './palette';
 
 type Rect = [number, number, number, number];
 
@@ -68,6 +68,14 @@ const COBBLE = (() => {
   m.userData.worldUV = [1.6, 1.6];
   return siteMat('coral-cobble', m);
 })();
+
+/** The garden courts behind the boutiques (coral.ts `COURTS`): the lawn, the walk's paving, the path's gravel, the hedges, the shrubs */
+const LAWN = toon(COVER.lawn);
+const WALK = toon(PAVE.paving);
+const GRAVEL = toon(PAVE.gravel);
+const HEDGE = toon(PLANT.hedge);
+const HEDGE_TOP = toon(PLANT.hedgeTop);
+const SHRUB = toon(PLANT.shrub);
 
 /** Bay paint and the asphalt, at the streets' heights (crestmont3d.ts: 0.031) */
 const BAY_Y = 0.031;
@@ -243,6 +251,32 @@ export function registerCoral(low: boolean, scene: THREE.Scene | null) {
       p.build(into, { cast: false, receive: true });
     });
   }
+
+  /* ---------- Behind the boutiques: the garden courts ---------- */
+  for (const c of COURTS)
+    site(`coral court ${c.block}`, c.rect, (into) => {
+      const b = new Batch();
+      // (each a few mm over the last: the lot's slab, the lawn, the walk, the path across them)
+      flat(b, c.lawn[0], c.lawn[1], c.lawn[2], c.lawn[3], SLAB_Y + 0.01, LAWN);
+      flat(b, c.walk[0], c.walk[1], c.walk[2], c.walk[3], SLAB_Y + 0.016, WALK);
+      flat(b, c.path[0], c.path[1], c.path[2], c.path[3], SLAB_Y + 0.022, GRAVEL);
+      // (a stone edge along the walk's lawn side)
+      const [wx0, wz0, wx1, wz1] = c.walk;
+      const ex = wx0 < c.lawn[0] ? wx1 : wx0 - 0.08;
+      box(b, ex, SLAB_Y, wz0, ex + 0.08, SLAB_Y + 0.05, wz1, KERB);
+      for (const [x0, z0, x1, z1] of c.hedges) {
+        box(b, x0, SLAB_Y, z0, x1, SLAB_Y + COURT_HEDGE.h - 0.08, z1, HEDGE);
+        box(b, x0 + 0.02, SLAB_Y + COURT_HEDGE.h - 0.08, z0 + 0.02, x1 - 0.02, SLAB_Y + COURT_HEDGE.h, z1 - 0.02, HEDGE_TOP);
+      }
+      for (const [x, z, s] of c.trees) tree(b, x, z, SLAB_Y, s);
+      for (const [x, z, r] of c.shrubs) b.add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.7, 1).translate(x, SLAB_Y + r * 0.55, z), SHRUB);
+      const { half, h } = COURT_BOLLARD;
+      for (const [x, z] of c.bollards) {
+        box(b, x - half, SLAB_Y, z - half, x + half, SLAB_Y + h, z + half, STONE);
+        box(b, x - half - 0.02, SLAB_Y + h, z - half - 0.02, x + half + 0.02, SLAB_Y + h + 0.05, z + half + 0.02, BLACK);
+      }
+      b.build(into, { cast: !low, receive: true });
+    });
 
   /* ---------- Via Coral: the cobbles, the arch, the fountains ---------- */
   const [, lz0, lx1, lz1] = VIA.lane;
