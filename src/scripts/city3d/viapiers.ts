@@ -12,7 +12,7 @@ import { WALK as STADIUM_WALK } from './stadiumroad';
 import { inWater } from './river';
 import { BRIDGE_PIERS } from './waterfront';
 import { HIGHWAY_BOX } from './highway';
-import { DECK_HALF, DECK_Y, GIRDER, PARAPET, PIER, PIER_GAP, RAMPS, RING_LEN, ringAt, ringPoint, ringS, sGap, type Pt } from './viaduct';
+import { DECK_HALF, DECK_Y, GIRDER, PARAPET, PIER, PIER_GAP, RING_LEN, ringAt, ringPoint, ringS, sGap, type Pt } from './viaduct';
 
 /** The median barrier's top over the deck (viaduct3d.ts draws it) */
 export const BARRIER_TOP = 0.5;
@@ -43,6 +43,8 @@ function footprint(s: number): Pt[] {
   return out;
 }
 
+/** The city's ramps' points (the plan's ramp streets) */
+const RAMP_PTS: Pt[] = PLAN.streets.filter((s) => s.kind === 'ramp').flatMap((s) => s.pts);
 /** Is a pier at `s` clear of everything under the deck */
 export function pierClear(s: number) {
   const pts = footprint(s);
@@ -55,8 +57,9 @@ export function pierClear(s: number) {
   if (Math.abs(x - STADIUM_WALK.x) < STADIUM_WALK.half + r + PIER_CLEAR && z < STADIUM_WALK.z0 && z > STADIUM_WALK.z1) return false;
   // In the river only on the bridges' pier lines (between the boats' lanes)
   if (pts.some(([px, pz]) => inWater(px, pz))) return BRIDGE_PIERS.some((bz) => Math.abs(z - bz) < 0.5);
-  // Clear of the ramps' own lanes (they keep beside the deck, but their tapers come in over the shoulder)
-  for (const rp of RAMPS) for (const p of rp.pts) if (Math.hypot(p[0] - x, p[1] - z) < r + 1.3) return false;
+  // Clear of the ramps' own lanes (they keep beside the deck, but their tapers come in over the shoulder; the new
+  // interchanges' since docs/exits-plan.md 7a2b2)
+  for (const p of RAMP_PTS) if (Math.hypot(p[0] - x, p[1] - z) < r + 1.3) return false;
   return true;
 }
 
