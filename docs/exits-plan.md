@@ -394,9 +394,12 @@ lettered steps, each merged.
    exits; taking those out moves what's drawn, so each needs its shots. **7a2b1 done**: what nothing live read any
    more removed: viaground.ts `rampAt()`, `DECK_GAPS` / `deckGap()`, the old ramps' wall boxes, piers and
    `rampSegs()`, `RAMP_PARAPET`, `VIA_WALLS`; viadress.ts `RAMP_LAMPS` and `exitBadge()`; viasigns.ts `GANTRIES` and
-   `RAMP_SIGNS` (the gantry kit and `EXIT_SIGNS` kept for 7b1). Nothing drawn or solid changes. Next, 7a2b2: the deck's
-   piers and the fringes off the new ramps instead of the old (shot before and after); the metro's and
-   `PLAN_BEFORE_EXITS`' with 7a3; `RAMPS` and 6A's data last.
+   `RAMP_SIGNS` (the gantry kit and `EXIT_SIGNS` kept for 7b1). Nothing drawn or solid changes. **7a2b2 done**: the
+   deck's piers keep clear of the city's ramps (viapiers.ts `RAMP_PTS`, the plan's ramp streets) and the fringes' wash
+   of the interchanges' land alone (fringes.ts `clearOfRamps()`, `EXIT_LANDS` holding every new ramp); diffed before
+   and after, the same 121 piers at the same places and every fringes list the same, so nothing moves (no shots
+   needed). Left: the metro's climbs and pillars and `PLAN_BEFORE_EXITS` with 7a3; then `RAMPS`, `EXITS`' ramp data
+   and 6A's last, with streetplan.ts `cityPlan()` no longer laying the old ramps.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.
