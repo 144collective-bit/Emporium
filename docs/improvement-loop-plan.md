@@ -1209,3 +1209,7 @@ session.)
   outline inside its rect with its ends trimmed at random, drawn as rotated pieces with posts along it
   (crestgardens3d.ts); the rects don't move. Tested (rows square to the fall, inside, ends not in line). Shot before
   and after at `c-hills-air`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
+- 2026-12-09, night 18 pass 1 (22:07): main's "Build site" for #437 (J11) failed at its last step, publishing to the
+  `deploy` branch: GitHub refused the push (403); every check before it had passed. Re-run once (the failed job
+  only): it passed, so it was GitHub's, not the code's, and #437 is published. No code changed. (Were it to 403
+  again, the repository's Actions permissions would be the owner's to look at: hosting, not the loop's.)
