@@ -168,6 +168,8 @@ const CARPET = toon('#8c1426');
 /** The sky deck's boards (a warm stained timber, the improvement loop's J14: the roof read as a plain dark slab) and their joints */
 const DECK = toon('#5b4656');
 const DECK_JOINT = toon('#43323f');
+/** The fly tower's rooflights: a cool dark glass, unlit (under the bloom) */
+const GLASS_ROOF = toon('#3d5a78');
 /** Its dance floor's tiles (two tones, unlit: under the bloom), the lounge benches' cushions */
 const DANCE = [toon('#3b2f63'), toon('#6a4f9c')];
 const CUSHION = toon('#7a2348');
@@ -396,6 +398,25 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
   const ez = flyFront + f * 0.06;
   const ecg = ECG.map(([u, y]) => V(eu0 + (eu1 - eu0) * u, ey0 + (ey1 - ey0) * y, ez));
   for (let i = 1; i < ecg.length; i++) segment(ecg[i - 1], ecg[i], i >= 5 && i <= 8 ? BEAT.magenta : BEAT.cyan, 0.13);
+  // (the improvement loop's J14) Its roof, the hall's biggest from the air: a membrane a shade off the walls with its
+  // seams, two rows of rooflights in steel frames, a hatch, and the plant below
+  {
+    const [rz0, rz1] = [Math.min(fl[1], fl[3]), Math.max(fl[1], fl[3])];
+    box(b, fl[0] + 0.1, fh + 0.005, rz0 + 0.1, fl[2] - 0.1, fh + 0.012, rz1 - 0.1, CLUB_CLAD);
+    b.detail(() => {
+      for (let x = fl[0] + 1.5; x < fl[2] - 0.5; x += 1.5) box(b, x - 0.02, fh + 0.012, rz0 + 0.15, x + 0.02, fh + 0.018, rz1 - 0.15, CLUB_TRIM);
+    });
+    // The rooflights: two rows along the tower's width, a third and two thirds of the way back from its front
+    const span = rz1 - rz0;
+    for (const t of [0.35, 0.65]) {
+      const zc = rz0 + span * t;
+      for (let x = fl[0] + 1.2; x + 1.6 < fl[2] - 1; x += 2.4) {
+        box(b, x - 0.06, fh, zc - 0.56, x + 1.66, fh + 0.28, zc + 0.56, METAL);
+        box(b, x, fh + 0.28, zc - 0.5, x + 1.6, fh + 0.34, zc + 0.5, GLASS_ROOF);
+      }
+    }
+    box(b, fl[0] + 0.6, fh, rz0 + 0.5, fl[0] + 1.4, fh + 0.45, rz0 + 1.3, CLUB_TRIM);
+  }
   b.detail(() => {
     for (const [u, w] of [
       [0.25, 1.4],
