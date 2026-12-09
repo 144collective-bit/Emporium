@@ -341,7 +341,7 @@ sets the order (rule 2).
       streets, the lawn and podium go to a void. With J3's paths, low bollard lights along them (small and dim: the
       bloom rule), and the podium's edge lit. The bollard lamps done with J3 (2026-11-26); the podium's edge still to
       light, its own small job.
-- [ ] **J10 (R3): Crestmont's Flats' two bare blocks** (the hunt, 2026-11-25, `c-flats-air` [330,80,110] to
+- [x] **J10 (R3): Crestmont's Flats' two bare blocks** (2026-12-09, night 17 pass 3: not lots for sale, the Drive's blocks' bare backs behind the boutiques; garden courts, coral.ts `COURTS`; the lawns' outlines are still square inside their hedges, for the R3 sweep) (the hunt, 2026-11-25, `c-flats-air` [330,80,110] to
       [375,0,10]): two whole blocks of plain lilac paving with a couple of trees. Check first whether they're the game's
       lots for sale (lots don't move or change price): if so, dress them as plots waiting to build (hoarding round,
       worn gravel, a site board with no words); if not, R3.
@@ -1191,3 +1191,10 @@ session.)
   dropping them (#433). **Correction (pass 1):** its "typecheck" was a bare `tsc --noEmit`, which doesn't report unused
   locals; `npm run typecheck` does. Use the script, never a bare `tsc`. Typecheck, lint, `npm test`, `test:wide`,
   build, bake, budget pass.
+- 2026-12-09, night 17 pass 3 (00:07): J10 (R3), Crestmont's Flats' two bare blocks (#435). Not the game's lots for sale:
+  the Drive's blocks' backs behind the boutiques, bare slab (crest-0-1, crest-1-1, crest-1-2; crest-0-2's back is Via
+  Coral's piazza). Each now a garden court (coral.ts `COURTS`, drawn by coral3d.ts): a paved walk along the shops'
+  backs, a gravel path through to the far street with bollards at its mouth, a lawn closed by clipped hedges (broken
+  for the path), trees in two groups, shrubs at its corners; hedges, trunks and bollards in `CORAL_SOLIDS`. Shot
+  before and after at `c-flats-air` and a street view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
+  smoke (foot, walk, car) pass. Left for R3's sweep: the lawns' outlines still square inside their hedges.
