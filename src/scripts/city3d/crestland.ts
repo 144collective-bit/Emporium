@@ -24,11 +24,12 @@ import { LANES } from './crestlife';
 type Rect = [number, number, number, number];
 type Box = [number, number, number, number, number];
 
-/** A vineyard's rows (z) from x0 to x1, `ROW` apart */
+/** A vineyard's rows, `ROW` apart */
 export const ROW = 1.4;
 export interface Vineyard {
   rect: Rect;
-  rows: { z: number; x0: number; x1: number }[];
+  /** Each row from a to b, along the hill's contour (the improvement loop's J11: no longer square across the slope) */
+  rows: { a: [number, number]; b: [number, number] }[];
 }
 export interface Tree {
   x: number;
@@ -107,9 +108,39 @@ const RECTS: { vines: Rect[]; groves: Rect[]; meadows: Rect[] } = baked('crest-l
   return { vines, groves, meadows: keep(LAID.meadows, 14, 14, 0.7, [...vines, ...groves]) };
 });
 const vineRects = RECTS.vines;
-export const VINEYARDS: Vineyard[] = vineRects.map((rect) => {
+/**
+ * A vineyard's rows run along the hill's contour at its middle (across the fall, as a vineyard on a slope is planted),
+ * each clipped to a rounded outline inside its rect and its ends trimmed a little, so the edge wanders rather than
+ * cutting the slope square (the improvement loop's J11, R1)
+ */
+export const VINEYARDS: Vineyard[] = vineRects.map((rect, k) => {
+  const rand = rng(6630 + k);
+  const [cx, cz] = [(rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2];
+  // (the fall at the middle; the rows run square to it)
+  const e = 1;
+  const [gx, gz] = [heightAt(cx + e, cz) - heightAt(cx - e, cz), heightAt(cx, cz + e) - heightAt(cx, cz - e)];
+  const g = Math.hypot(gx, gz) || 1;
+  const [nx, nz] = [gx / g, gz / g];
+  const [ux, uz] = [-nz, nx];
+  // (a rounded outline: a superellipse inside the rect, 0.6 in from its edges)
+  const [rx, rz] = [(rect[2] - rect[0]) / 2 - 0.6, (rect[3] - rect[1]) / 2 - 0.6];
+  const inside = (x: number, z: number) => ((x - cx) / rx) ** 4 + ((z - cz) / rz) ** 4 <= 1;
+  const reach = Math.hypot(rx, rz);
   const rows: Vineyard['rows'] = [];
-  for (let z = rect[1] + 0.8; z < rect[3] - 0.5; z += ROW) rows.push({ z, x0: rect[0] + 0.6, x1: rect[2] - 0.6 });
+  for (let o = -reach; o <= reach; o += ROW) {
+    const at = (t: number): [number, number] => [cx + nx * o + ux * t, cz + nz * o + uz * t];
+    // (the row's run inside the outline, walked out from its foot nearest the middle)
+    let t0 = 0;
+    let t1 = 0;
+    if (!inside(...at(0))) continue;
+    while (t0 > -reach && inside(...at(t0 - 0.1))) t0 -= 0.1;
+    while (t1 < reach && inside(...at(t1 + 0.1))) t1 += 0.1;
+    // (each end a little short, a row to a row)
+    t0 += rand() * 1.2;
+    t1 -= rand() * 1.2;
+    if (t1 - t0 < 3) continue;
+    rows.push({ a: at(t0), b: at(t1) });
+  }
   return { rect, rows };
 });
 const groveRects = RECTS.groves;
