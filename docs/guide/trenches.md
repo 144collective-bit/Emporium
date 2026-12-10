@@ -125,7 +125,9 @@ keep it up to date when what it describes changes.
     and the pavilion). Drawn by `commons3d.ts` as sites (`buildCommons()`;
     the parked cars a lot to a block, the rec block's lamps and the people,
     kids smaller through `Idle.scale`, are `trenchplaced.ts`'s, at the boot;
-    the courts on old asphalt with faded lines and a tagged backboard, the
+    the skate spots' coping and painted pipes at every distance, a dark kerb
+    round their pads and scuffs where boards land (the loop's J15), the
+    courts on old asphalt with faded lines and a tagged backboard, the
     rubber faded, the cage's turf worn bald, the chain-link's mesh in the
     FX layer, `chainMesh()` / `buildFx()` in `grime.ts`); the signs
     (TRENCHES REC CENTER, WASH & FOLD) are fixed made-up copy.
