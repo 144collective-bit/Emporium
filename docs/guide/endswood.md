@@ -552,6 +552,26 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   bungalow block, spaced evenly over each clear stretch, square to the street, whole plots asked (never one on
   another, on a footpath, a turning head or a corner's wedge). Their gardens are capped (`villageplots.ts`
   `PLOT.bungalowRear`, `bungalowSide`), so each is a rectangle with a fence of its own; a garden's tree stands inside it.
+- **The bungalow quarter done up** (the owner's ask, 2026-12-08, `docs/bungalows-plan.md`, all phases built;
+  `bungalowdress.ts`, DOM-free, tested in `tests/bungalowdress.test.ts`; drawn by council3d.ts `bungDetail()`,
+  `bungFront()`, in the estate's chunk):
+  - **The front laid right:** the drive in front of the garage and the path in by the porch, along to the step, where
+    the front wall is gapped for them (villageplots.ts `gapsOf()`). Both, and the dropped kerb, had been drawn mirrored,
+    off the gaps. `SPOT` holds where everything is on the drawn bungalow; `at()`, `uOf()`, `xvOf()` turn its frame.
+    The drive, path and beds are laid a centimetre over the lawn (`LAID`): the lawn's long faces and their short ones
+    are split differently when lifted onto the rolling ground, and closer than that they flickered from above.
+  - **The build** (`bungDetail()`): a plinth course, a soldier course over each front window, ridge and hip tiles,
+    the chimney's cap, hoppers, the door's panels, glazed light and brass, the porch's lead edge, a coach lamp, the
+    garage door's handle and weather strip.
+  - **Each one's own** (`BUNG_DRESS`, seeded by its id): the drive concrete, tarmac, block paving or two strips; the
+    front garden a border along the wall, a rockery, gravel or paved; a small tree, a conifer or a bird bath; curtains,
+    nets or blinds; pots, a hanging basket, milk on the step, a gnome, a dish; at the back a bench against the wall or
+    a table and chairs, a barbecue, a greenhouse where there's room in its own garden, a feeder, washing on the line.
+  - **Solid** (`BUNG_SOLIDS`): the baths, trees, conifers, rockeries, greenhouses and barbecues; every door reached
+    from the pavement and every garage up its drive.
+  - **Its people by day** (`BUNG_IDLE`, `BUNG_MOVERS`): someone over the border, someone on the back bench,
+    neighbours over the wall, and people walking home along the pavement, up the path and in (`WALKS`).
+  - **On phones:** the build's course, soldiers, tiles and cap and the gardens' floors; not the fine detail.
 - **The flats' court** (`council.ts` `GONE_SEMIS`: the seven semis on the estate's paving, `LAID_SEMIS` as laid;
   `rampartcourt.ts`, DOM-free, `tests/rampartcourt.test.ts`): two planted beds along Fennel Way's north side
   (`COURT_BEDS`: two under the slab, a narrower one west of the community centre), a pavement's width off the kerb,

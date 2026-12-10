@@ -42,7 +42,8 @@ unticked then (needing work, or not tried yet).
 | [controls-plan](controls-plan.md) | Built; sign-off |
 | [home-plan](home-plan.md) | Phases 1–3 wait; the house has since been carried on by the compound, interior, house, garden and den plans |
 | [village-split-plan](village-split-plan.md) | Done (2026-12-07), merged: the village's lazy chunk (57.7 KB gz of 60) split, the council estate a district of its own (the village's 33.7, the estate's 21.0) |
-| [backalleys-plan](backalleys-plan.md) | Done (2026-12-08): the terraces' back alleys joined up and paved (the grass shut in where they meet paved too), bins out, gates painted, washing across, cats, lamps and bollards |
+| [bungalows-plan](bungalows-plan.md) | Done (2026-12-08): the bungalow quarter done up, the build's detail, front gardens and drives, curtains and porches, the back gardens, a bit of life |
+| [backalleys-plan](backalleys-plan.md) | Done (2026-12-08), merged: the terraces' back alleys joined up and paved (the grass shut in where they meet paved too), bins out, gates painted, washing across, cats, lamps and bollards |
 | [shops-plan](shops-plan.md) | Done (2026-12-07), merged: the village's two corner shops done up, shopfronts at a person's height lit at night, awnings, a stand of fruit and papers, an ice-cream sign, a bike on the wall, people popping in and out |
 | [centre-plan](centre-plan.md) | Done, Phases 1–5 in one go (2026-12-07), merged: the village's community centre reopened, its windows glazed and lit at night, a sign and canopy, a paved forecourt with a bike rack, bench, planters and noticeboard, a mural, people coming and going |
 | [allotments-plan](allotments-plan.md) | Phases 1–5 built in one go (2026-12-07), for the owner to merge: the village's allotments done up, crops in the beds, proper sheds with water butts, a chip path, compost bays, trough and noticeboard by the gate, people working the plots |
