@@ -89,8 +89,9 @@ keep it up to date when what it describes changes.
   `skateParts()`, Endswood's Phase 6), murals on
   the piers there, `MURALS`, made-up words; `UNDER_SOLIDS` in `SOLIDS`), the
   soffit's lights over every street under it (`UNDER_LIGHTS`, pools at the
-  boot; the old ramps' lamps and the world map's exit badges retired in 7a2b1,
-  the new ramps' lamps 7a3's, their badges 7b1's); drawn by viaduct3d.ts. Phase 5
+  boot; the old ramps' lamps and the world map's exit badges retired in 7a2b1;
+  the new ramps' lamps since 7a3's first slice, `RAMP_LAMPS` again, laid along
+  the plan's ramp streets; their badges 7b1's); drawn by viaduct3d.ts. Phase 5
   (the swing bridge, Uptown to The Trenches) is built: see Kestrel Bridge
   below. Phase 6 (turn lanes and signals) is built: at the busiest avenue
   junctions (routes.ts `arrowsAt()`, `Junction.arrows`: lit four-way
