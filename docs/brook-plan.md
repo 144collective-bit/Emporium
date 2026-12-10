@@ -75,3 +75,16 @@ isn't touched.
 Typecheck, lint, the tests (and `test:wide`), the build and its budget, the smoke run, before and after shots
 (`docs/blend-shots/brook-before/`, `brook-after/`), the guide (`docs/guide/endswood.md`), `docs/plans.md`, then a PR
 for the owner to merge.
+
+## Built (2026-12-10)
+
+All five phases in one go, waiting on the owner's sign-off. What changed from the plan while building:
+
+- The bank path runs along the **south** bank too, from the stepping stones east to the rec's west end, and the
+  field trees keep off both paths (`BROOK_WALK` and `WATERSIDE` in `south.ts`, kept in `landuse.ts` with `since`, so
+  the trees elsewhere don't move).
+- The bridge's faces sit where the water stops short of the road's bank, not under the parapets, filled back to the
+  bank so they read as one with the bridge.
+- The checks: typecheck, lint, `npm test` and `npm run test:wide` (3014 pass each), the build and its budget (the
+  boot and the south's chunk unchanged or smaller; `brook3d` about 15 KB), smoke, and the shots on the full and phone
+  tiers (`docs/blend-shots/brook-before/`, `brook-after/`).
