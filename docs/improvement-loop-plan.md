@@ -1228,7 +1228,7 @@ session.)
   ramp at its height, off the deck and streets, all four interchanges; lampfacing). Shot by day and night at the north
   interchange and the Sunridge view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
   (exits-north, exits-west, car) pass.
-- 2026-12-10, night 19 pass 1 (22:10): J15 (R1), the bare pale slab by The Trenches' tower (#PR): a commons skate spot
+- 2026-12-10, night 19 pass 1 (22:10): J15 (R1), the bare pale slab by The Trenches' tower (#443): a commons skate spot
   (commons3d.ts `skate()`), its quarter pipes' coping, painted sides and tags all near-only, so from the air a plain
   slab. Now the coping and paint are drawn at every distance, with a dark kerb round the pad and scuffs where boards
   land. The hunt's "riverside parks' inner lawns" are outer.ts `PADS` (the game's district plots and lots: they
