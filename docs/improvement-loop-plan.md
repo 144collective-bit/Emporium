@@ -1213,7 +1213,7 @@ session.)
   `deploy` branch: GitHub refused the push (403); every check before it had passed. Re-run once (the failed job
   only): it passed, so it was GitHub's, not the code's, and #437 is published. No code changed. (Were it to 403
   again, the repository's Actions permissions would be the owner's to look at: hosting, not the loop's.)
-- 2026-12-10, night 18 passes 2 to 3 (23:07, 00:07): J14 (R1), the big dark hall by The Trenches' river (#PR): Club
+- 2026-12-10, night 18 passes 2 to 3 (23:07, 00:07): J14 (R1), the big dark hall by The Trenches' river (#439): Club
   PULSE (avenue3d.ts `drawClub()`), its walls dressed by H3 (2026-12-06); what read as a plain flat roof from the air
   was its fly tower's top and the sky deck's near-black floor. Now: the fly tower's roof a membrane a shade off the
   walls with seams, two rows of rooflights in steel frames and a hatch; the deck's boards (a warm stained timber)
