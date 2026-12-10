@@ -319,6 +319,8 @@ export interface BridgeFace {
   out: Pt;
   /** The middle of the arch (on the brook's line) */
   mid: Pt;
+  /** How far back from the face the parapet's outer side is (the stonework fills between, at the road's level) */
+  back: number;
 }
 export const BRIDGE_FACES: BridgeFace[] = BRIDGES.flatMap((br) => {
   const st = SOUTH_STREETS.find((q) => q.id === br.street)!;
@@ -342,7 +344,8 @@ export const BRIDGE_FACES: BridgeFace[] = BRIDGES.flatMap((br) => {
     // (the way out of the face: along the brook, away from the road)
     const out: Pt = [(mid[0] - on[0]) / d, (mid[1] - on[1]) / d];
     const half = BROOK_HALF + 1.4;
-    return { a: [mid[0] - u[0] * half, mid[1] - u[1] * half], c: [mid[0] + u[0] * half, mid[1] + u[1] * half], out, mid };
+    const back = Math.max(0.3, distTo(st.pts, mid) - (st.half + 0.45 + 0.15) - 0.005);
+    return { a: [mid[0] - u[0] * half, mid[1] - u[1] * half], c: [mid[0] + u[0] * half, mid[1] + u[1] * half], out, mid, back };
   });
 });
 

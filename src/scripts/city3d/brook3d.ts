@@ -48,13 +48,13 @@ import {
 export const SELF = import.meta.url;
 
 const SHALLOW = toon('#4d7d98');
-const RIFFLE = toon('#d6e6ee');
+const RIFFLE = toon('#8fb6cc');
 const ROCK = toon(BANK.rock);
 const PEBBLE_BED = toon(BANK.pebbles);
 const PEBBLE = toon(STONE.edge);
 const STEP_TOP = toon(OUTCROP.top);
 const REED = toon(TREE.reed);
-const RUSH = toon(PLANT.hedge);
+const RUSH = toon(PLANT.cropDark);
 const HEAD = toon(TREE.bark);
 const LILY = toon(TREE.lily);
 const FLOWER = toon(TREE.lilyFlower);
@@ -186,7 +186,7 @@ function fileAll() {
       g.deleteAttribute('uv');
       b.add(g, ROCK);
       const n: Pt = [-s.t[1], s.t[0]];
-      const tail = (k: number, side: number): Pt => [s.at[0] + s.t[0] * (s.r + k * 0.55) + n[0] * side * (0.05 + k * 0.16), s.at[1] + s.t[1] * (s.r + k * 0.55) + n[1] * side * (0.05 + k * 0.16)];
+      const tail = (k: number, side: number): Pt => [s.at[0] + s.t[0] * (s.r + k * 0.4) + n[0] * side * (0.05 + k * 0.2), s.at[1] + s.t[1] * (s.r + k * 0.4) + n[1] * side * (0.05 + k * 0.2)];
       for (const side of [-1, 1]) b.add(strip([tail(0, side), tail(1, side)], [tail(0, side * 0.4), tail(1, side * 0.75)], ON_WATER + 0.003), RIFFLE);
     });
   // The lily pads (a notch out of each), a flower on some
@@ -346,13 +346,14 @@ function drawHeron(b: Batch, at: Pt, yaw: number) {
 function drawBridgeFaces(b: Batch) {
   for (const fc of BRIDGE_FACES) {
     const push = (p: Pt, d: number): Pt => [p[0] + fc.out[0] * d, p[1] + fc.out[1] * d];
-    // (just back from the water's end, towards the road: the water runs out of the arch)
-    const [a, c] = [push(fc.a, -0.12), push(fc.c, -0.12)];
-    const behind = push(fc.mid, -1.2);
+    // (from the water's end back to the parapet's side, the road's stonework coming out over the water: the water runs
+    // out of the arch)
+    const [a, c] = [push(fc.a, -fc.back / 2), push(fc.c, -fc.back / 2)];
+    const behind = push(fc.mid, -fc.back);
     const road = Math.max(southLift(behind[0], behind[1]), southLift(fc.mid[0], fc.mid[1]) + 0.5);
     const water = southLift(fc.mid[0], fc.mid[1]) + WATER;
     const top = road + 0.06;
-    along(b, a, c, 0.24, water - 0.3, top, FACE);
+    along(b, a, c, fc.back, water - 0.3, top, FACE);
     along(b, push(fc.a, -0.1), push(fc.c, -0.1), 0.32, top, top + 0.07, COPE);
     // (the arch: a half-ellipse a hair proud of the face, its ring of stones round it a hair prouder)
     const span = 1.15;
@@ -396,8 +397,8 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       const flat = new Batch();
       for (const f of c.flat) f(flat, low);
       const keep = (ms: THREE.Matrix4[]) => (low ? ms.filter((m) => !(m as THREE.Matrix4 & { trim?: boolean }).trim) : ms);
-      if (c.reeds.length) flat.instances(new THREE.ConeGeometry(0.022, 1, 3).translate(0, 0.5, 0), REED, keep(c.reeds));
-      if (c.rushes.length) flat.instances(new THREE.ConeGeometry(0.014, 1, 3).translate(0, 0.5, 0), RUSH, keep(c.rushes));
+      if (c.reeds.length) flat.instances(new THREE.ConeGeometry(0.032, 1, 4).translate(0, 0.5, 0), REED, keep(c.reeds));
+      if (c.rushes.length) flat.instances(new THREE.ConeGeometry(0.024, 1, 4).translate(0, 0.5, 0), RUSH, keep(c.rushes));
       if (!low && (c.heads.length || c.pebbles.length))
         flat.detail(() => {
           if (c.heads.length) flat.instances(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 5), HEAD, c.heads);
