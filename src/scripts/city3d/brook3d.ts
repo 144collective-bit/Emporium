@@ -346,12 +346,14 @@ function drawHeron(b: Batch, at: Pt, yaw: number) {
 function drawBridgeFaces(b: Batch) {
   for (const fc of BRIDGE_FACES) {
     const push = (p: Pt, d: number): Pt => [p[0] + fc.out[0] * d, p[1] + fc.out[1] * d];
-    const [a, c] = [push(fc.a, 0.32), push(fc.c, 0.32)];
-    const road = Math.max(southLift(fc.a[0], fc.a[1]), southLift(fc.c[0], fc.c[1]), southLift(fc.mid[0], fc.mid[1]));
+    // (just back from the water's end, towards the road: the water runs out of the arch)
+    const [a, c] = [push(fc.a, -0.12), push(fc.c, -0.12)];
+    const behind = push(fc.mid, -1.2);
+    const road = Math.max(southLift(behind[0], behind[1]), southLift(fc.mid[0], fc.mid[1]) + 0.5);
     const water = southLift(fc.mid[0], fc.mid[1]) + WATER;
     const top = road + 0.06;
     along(b, a, c, 0.24, water - 0.3, top, FACE);
-    along(b, push(fc.a, 0.34), push(fc.c, 0.34), 0.32, top, top + 0.07, COPE);
+    along(b, push(fc.a, -0.1), push(fc.c, -0.1), 0.32, top, top + 0.07, COPE);
     // (the arch: a half-ellipse a hair proud of the face, its ring of stones round it a hair prouder)
     const span = 1.15;
     const rise = Math.max(0.2, Math.min(0.55, top - water - 0.14));
@@ -368,7 +370,7 @@ function drawBridgeFaces(b: Batch) {
       shape.lineTo(-r, 0);
       const g = new THREE.ShapeGeometry(shape);
       g.deleteAttribute('uv');
-      const mid = push(fc.mid, 0.32 + 0.12 + d);
+      const mid = push(fc.mid, d);
       g.applyMatrix4(new THREE.Matrix4().makeBasis(x, UP, new THREE.Vector3(fc.out[0], 0, fc.out[1])));
       g.translate(mid[0], water - 0.02, mid[1]);
       b.add(g, m);

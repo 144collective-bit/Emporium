@@ -326,15 +326,23 @@ export const BRIDGE_FACES: BridgeFace[] = BRIDGES.flatMap((br) => {
   const [a, c] = [st.pts[Math.max(0, k - 3)], st.pts[Math.min(st.pts.length - 1, k + 3)]];
   const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
   const u: Pt = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
-  const nrm: Pt = [-u[1], u[0]];
-  const off = st.half + 0.45;
-  return [-1, 1].map((side): BridgeFace => {
-    // (the parapet's line on that side: where the brook crosses it)
-    const o: Pt = [br.at[0] + nrm[0] * off * side, br.at[1] + nrm[1] * off * side];
-    const s = sOf(o);
-    const mid = frameAt(s).p;
+  // (where south3d.ts `offBridges()` stops the water: within the road's half and half a metre of its line, near the
+  // bridge; the face stands at the last of the water each side, so its arch is over the water, not in the bank)
+  const under = (p: Pt) => Math.hypot(p[0] - br.at[0], p[1] - br.at[1]) < 12 && distTo(st.pts, p) < st.half + 0.5;
+  const at = BROOK.findIndex((p) => under(p));
+  let last = at;
+  while (last + 1 < BROOK.length && under(BROOK[last + 1])) last++;
+  return [
+    [at - 1, -1],
+    [last + 1, 1],
+  ].map(([i, dir]): BridgeFace => {
+    const mid = BROOK[i];
+    const on = BROOK[i - dir];
+    const d = Math.hypot(mid[0] - on[0], mid[1] - on[1]) || 1;
+    // (the way out of the face: along the brook, away from the road)
+    const out: Pt = [(mid[0] - on[0]) / d, (mid[1] - on[1]) / d];
     const half = BROOK_HALF + 1.4;
-    return { a: [mid[0] - u[0] * half, mid[1] - u[1] * half], c: [mid[0] + u[0] * half, mid[1] + u[1] * half], out: [nrm[0] * side, nrm[1] * side], mid };
+    return { a: [mid[0] - u[0] * half, mid[1] - u[1] * half], c: [mid[0] + u[0] * half, mid[1] + u[1] * half], out, mid };
   });
 });
 
