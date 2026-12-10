@@ -341,11 +341,11 @@ sets the order (rule 2).
       streets, the lawn and podium go to a void. With J3's paths, low bollard lights along them (small and dim: the
       bloom rule), and the podium's edge lit. The bollard lamps done with J3 (2026-11-26); the podium's edge still to
       light, its own small job.
-- [ ] **J10 (R3): Crestmont's Flats' two bare blocks** (the hunt, 2026-11-25, `c-flats-air` [330,80,110] to
+- [x] **J10 (R3): Crestmont's Flats' two bare blocks** (2026-12-09, night 17 pass 3: not lots for sale, the Drive's blocks' bare backs behind the boutiques; garden courts, coral.ts `COURTS`; the lawns' outlines are still square inside their hedges, for the R3 sweep) (the hunt, 2026-11-25, `c-flats-air` [330,80,110] to
       [375,0,10]): two whole blocks of plain lilac paving with a couple of trees. Check first whether they're the game's
       lots for sale (lots don't move or change price): if so, dress them as plots waiting to build (hoarding round,
       worn gravel, a site board with no words); if not, R3.
-- [ ] **J11 (R1): a flat grid patch on Crestmont's hillside** (`c-hills-air` [300,110,-120] to [380,0,-260]): a
+- [x] **J11 (R1): a flat grid patch on Crestmont's hillside** (2026-12-09, night 17 pass 6: a vineyard, crestland.ts `VINEYARDS`; its rows now along the contour, their ends wandering) (`c-hills-air` [300,110,-120] to [380,0,-260]): a
       flat green grid (a vineyard?) lies square on the slope west of the hill road, its edges cut straight. Rows that
       follow the ground's contours, posts and a wandering edge, or gone.
 - [x] **J12 (R3): Sunridge's greens between the cul-de-sacs** (`s-air` [180,85,30] to [180,0,-80]): the greens the
@@ -355,7 +355,7 @@ sets the order (rule 2).
       a bench each, 11 trees in groups; no lot taken (the owner's call). Ocotillo Court's circle is boxed in by lots.
 - [x] **J13 (R1, small): Sunridge's back-yard patios** (`s-street` [150,4,-60] to [200,1,-75]): pale bare slabs; a
       paving joint pattern or a darker border.
-- [ ] **J14 (R1): the big dark hall by The Trenches' river** (the hunt, 2026-11-25, `t-air` [-70,75,250] to
+- [x] **J14 (R1): the big dark hall by The Trenches' river** (2026-12-10, night 18 passes 2 to 3: Club PULSE; its walls were H3's, its roof now dressed: the fly tower's rooflights and membrane, the sky deck's boards, dance floor and benches, plant) (the hunt, 2026-11-25, `t-air` [-70,75,250] to
       [-40,0,160]): a huge dark box with a flat plain roof and no detail, between the riverside road and the terraces.
       Find what it is first (its file and plan); R1: roof plant, skylights, a parapet with coping, its walls broken up.
 - [ ] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (`t-air`): the two parks' inner lawns
@@ -1180,3 +1180,51 @@ session.)
   on the metro: its pillars by `PLAN_BEFORE_EXITS` until 7a3 (three spans of 23 to 24 if stood by the new plan).
   Typecheck, lint, `npm test` and `test:wide` 2994 of 2994, build, bake, budget, full smoke (all four interchanges
   driven) pass. Next 7a2b, the old ramps' code and data removed.
+- 2026-12-08, night 17 pass 1 (22:07): Exits 7a2b1, the old ramps' dead pieces removed (#432). 7a2b taken in slices: the
+  old ramps' data still places the deck's piers, the fringes and the metro (the owner's (a) until 7a3), so this slice
+  removes only what nothing live read: viaground.ts `rampAt()`, `DECK_GAPS` / `deckGap()`, the old walls, piers and
+  `rampSegs()`; viadress.ts `RAMP_LAMPS`, `exitBadge()`; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; their tests retired.
+  Nothing drawn or solid changes. Typecheck, lint, `npm test` and `test:wide` 2993 of 2993, build, bake, budget
+  (bootJs 751.4 of 775) pass. Next 7a2b2: the deck's piers and the fringes off the new ramps, shot before and after.
+- 2026-12-08, night 17 pass 2 (23:07): main's "Build site" failed at typecheck after #432 (Exits 7a2b1): the imports
+  the removed code had used were left behind (viadress.ts, viaground.ts, viasigns.ts; `noUnusedLocals`). Fixed by
+  dropping them (#433). **Correction (pass 1):** its "typecheck" was a bare `tsc --noEmit`, which doesn't report unused
+  locals; `npm run typecheck` does. Use the script, never a bare `tsc`. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget pass.
+- 2026-12-09, night 17 pass 3 (00:07): J10 (R3), Crestmont's Flats' two bare blocks (#435). Not the game's lots for sale:
+  the Drive's blocks' backs behind the boutiques, bare slab (crest-0-1, crest-1-1, crest-1-2; crest-0-2's back is Via
+  Coral's piazza). Each now a garden court (coral.ts `COURTS`, drawn by coral3d.ts): a paved walk along the shops'
+  backs, a gravel path through to the far street with bollards at its mouth, a lawn closed by clipped hedges (broken
+  for the path), trees in two groups, shrubs at its corners; hedges, trunks and bollards in `CORAL_SOLIDS`. Shot
+  before and after at `c-flats-air` and a street view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
+  smoke (foot, walk, car) pass. Left for R3's sweep: the lawns' outlines still square inside their hedges.
+- 2026-12-09, night 17 pass 5 (02:07): Exits 7a2b2 (#436). The deck's piers keep clear of the city's ramps (viapiers.ts
+  `RAMP_PTS` from the plan's ramp streets) and the fringes' wash of the interchanges' land alone (`EXIT_LANDS` holds
+  every new ramp); diffed before and after: the same 121 piers and every fringes list unchanged, nothing moves, no
+  shots needed. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget pass. The old ramps' data now shapes
+  only the metro (with `PLAN_BEFORE_EXITS`, the owner's (a) until 7a3).
+- 2026-12-09, night 17 pass 6 (03:07): J11 (R1), the flat grid on Crestmont's hillside (#437): one of the hills'
+  vineyards (crestland.ts `VINEYARDS`), its rows laid due east-west across a square rect whatever the slope, ending
+  in one straight line. Now each row runs along the hill's contour at the vineyard's middle, clipped to a rounded
+  outline inside its rect with its ends trimmed at random, drawn as rotated pieces with posts along it
+  (crestgardens3d.ts); the rects don't move. Tested (rows square to the fall, inside, ends not in line). Shot before
+  and after at `c-hills-air`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
+- 2026-12-09, night 18 pass 1 (22:07): main's "Build site" for #437 (J11) failed at its last step, publishing to the
+  `deploy` branch: GitHub refused the push (403); every check before it had passed. Re-run once (the failed job
+  only): it passed, so it was GitHub's, not the code's, and #437 is published. No code changed. (Were it to 403
+  again, the repository's Actions permissions would be the owner's to look at: hosting, not the loop's.)
+- 2026-12-10, night 18 passes 2 to 3 (23:07, 00:07): J14 (R1), the big dark hall by The Trenches' river (#439): Club
+  PULSE (avenue3d.ts `drawClub()`), its walls dressed by H3 (2026-12-06); what read as a plain flat roof from the air
+  was its fly tower's top and the sky deck's near-black floor. Now: the fly tower's roof a membrane a shade off the
+  walls with seams, two rows of rooflights in steel frames and a hatch; the deck's boards (a warm stained timber)
+  with their joints, a tiled dance floor before the DJ booth (unlit, under the bloom), lounge benches along the side
+  rails; plant units and a duct on the hall's bare strips beside the fly tower. Nothing solid added. Shot before and
+  after at `t-air`, day and night, both tiers. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
+  (The Trenches, foot) pass.
+- 2026-12-10, night 18 pass 4 (02:10): Exits 7a3, first slice: the new interchanges' ramps lit (#440). Dark at night
+  since 7a1 (the old ramps' lamps went with them). viadress.ts `RAMP_LAMPS` again, laid along the plan's ramp streets:
+  the side away from the ring, just outside the wall, every 22 up the raised stretch, at the road's height, the arm
+  over the ramp; none over the deck, at grade or by a ground street; lit at boot (index.ts). Tested (every lamp by a
+  ramp at its height, off the deck and streets, all four interchanges; lampfacing). Shot by day and night at the north
+  interchange and the Sunridge view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
+  (exits-north, exits-west, car) pass.

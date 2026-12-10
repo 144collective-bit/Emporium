@@ -53,3 +53,22 @@ test("the mansions' drives: cypresses either side, the piers at the mouth, clear
     }
 
 });
+
+test("the vineyards' rows run along the hill's contour, inside their ground, their ends wandering (the improvement loop's J11)", () => {
+  for (const v of VINEYARDS) {
+    const [cx, cz] = [(v.rect[0] + v.rect[2]) / 2, (v.rect[1] + v.rect[3]) / 2];
+    const [gx, gz] = [heightAt(cx + 1, cz) - heightAt(cx - 1, cz), heightAt(cx, cz + 1) - heightAt(cx, cz - 1)];
+    const g = Math.hypot(gx, gz);
+    for (const { a, b } of v.rows) {
+      for (const [x, z] of [a, b]) assert.ok(x > v.rect[0] && x < v.rect[2] && z > v.rect[1] && z < v.rect[3], 'a row off its vineyard');
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      const l = Math.hypot(dx, dz);
+      // (square to the fall at the middle: no climb along it)
+      if (g > 1e-6) assert.ok(Math.abs((dx * gx + dz * gz) / (l * g)) < 0.02, 'a row across the slope');
+      assert.ok(l >= 3);
+    }
+    // Their ends don't line up (no edge cut straight)
+    const ends = v.rows.map((r) => Math.round(r.a[0] * 10) / 10);
+    assert.ok(new Set(ends).size > ends.length / 2, 'the rows end in a straight line');
+  }
+});

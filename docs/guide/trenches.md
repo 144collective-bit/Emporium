@@ -231,7 +231,10 @@ keep it up to date when what it describes changes.
     riverside park (the loop's hunt, H3: the plinth, cladding and storey line
     carried round, panel joints, two service doors under canopies, louvred
     vents, a steel fire stair at the back's west end with its drop ladder
-    held up out of reach, nothing solid added), the sky deck on the roof (`deck`: its
+    held up out of reach, nothing solid added), its roof dressed (the loop's J14:
+    the fly tower's top a membrane with seams, rooflights and a hatch; plant
+    beside it), the sky deck on the roof (`deck`: its boards and their joints,
+    a tiled dance floor before the booth, lounge benches along its sides; its
     rail, the DJ booth under a canopy with SKY DECK, string lights,
     dancers), two searchlights sweeping the sky at night (`searchlights`,
     `beams()`: soft cones of their own, still under reduced motion), a wide

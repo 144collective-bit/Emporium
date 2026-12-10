@@ -349,7 +349,10 @@ lettered steps, each merged.
      the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
    - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
      pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
-     the owner's call); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     the owner's call). **First slice done (2026-12-10): the ramps lit** (viadress.ts `RAMP_LAMPS` from the plan's ramp
+     streets: on each one's side away from the ring, just outside its wall, every 22 up its raised stretch, at its
+     road's height; none over the deck, at grade or by a street on the ground; at boot, index.ts), so they're no longer
+     dark at night where the old ones were lit; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
@@ -387,6 +390,19 @@ lettered steps, each merged.
    west ramps, its south corner's chamfer kept. The metro stood its pillars off the new roads too, which opened
    three spans over its 18 (24 at the north interchange, 23 at exit 7, 23.3 on the west run): the owner's call (a),
    2026-12-08, metro.ts reads `PLAN_BEFORE_EXITS` (the plan without them) until 7a3 brings them within 18.
+
+   **7a2b in slices** (the loop, 2026-12-08): the old ramps' data still shapes four live things, the deck's piers
+   (viapiers.ts spaces them round the old ramps), the fringes (fringes.ts keeps them off the old ramps), the metro
+   (its climbs over them and its pillars by `PLAN_BEFORE_EXITS`, the owner's (a) until 7a3) and the plan without the
+   exits; taking those out moves what's drawn, so each needs its shots. **7a2b1 done**: what nothing live read any
+   more removed: viaground.ts `rampAt()`, `DECK_GAPS` / `deckGap()`, the old ramps' wall boxes, piers and
+   `rampSegs()`, `RAMP_PARAPET`, `VIA_WALLS`; viadress.ts `RAMP_LAMPS` and `exitBadge()`; viasigns.ts `GANTRIES` and
+   `RAMP_SIGNS` (the gantry kit and `EXIT_SIGNS` kept for 7b1). Nothing drawn or solid changes. **7a2b2 done**: the
+   deck's piers keep clear of the city's ramps (viapiers.ts `RAMP_PTS`, the plan's ramp streets) and the fringes' wash
+   of the interchanges' land alone (fringes.ts `clearOfRamps()`, `EXIT_LANDS` holding every new ramp); diffed before
+   and after, the same 121 piers at the same places and every fringes list the same, so nothing moves (no shots
+   needed). Left: the metro's climbs and pillars and `PLAN_BEFORE_EXITS` with 7a3; then `RAMPS`, `EXITS`' ramp data
+   and 6A's last, with streetplan.ts `cityPlan()` no longer laying the old ramps.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
    `npm run smoke`; this plan closed with what it measured.

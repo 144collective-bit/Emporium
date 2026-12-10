@@ -165,7 +165,14 @@ const GLASS = toon('#0c0b18');
 const BRASS = toon('#d4a64a');
 const VELVET = toon('#a0142e');
 const CARPET = toon('#8c1426');
-const DECK = toon('#2b2440');
+/** The sky deck's boards (a warm stained timber, the improvement loop's J14: the roof read as a plain dark slab) and their joints */
+const DECK = toon('#5b4656');
+const DECK_JOINT = toon('#43323f');
+/** The fly tower's rooflights: a cool dark glass, unlit (under the bloom) */
+const GLASS_ROOF = toon('#3d5a78');
+/** Its dance floor's tiles (two tones, unlit: under the bloom), the lounge benches' cushions */
+const DANCE = [toon('#3b2f63'), toon('#6a4f9c')];
+const CUSHION = toon('#7a2348');
 
 /** The heartbeat across the fly tower: (u, y) from 0 to 1 along its front and up its middle band */
 const ECG: Pt[] = [
@@ -391,6 +398,25 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
   const ez = flyFront + f * 0.06;
   const ecg = ECG.map(([u, y]) => V(eu0 + (eu1 - eu0) * u, ey0 + (ey1 - ey0) * y, ez));
   for (let i = 1; i < ecg.length; i++) segment(ecg[i - 1], ecg[i], i >= 5 && i <= 8 ? BEAT.magenta : BEAT.cyan, 0.13);
+  // (the improvement loop's J14) Its roof, the hall's biggest from the air: a membrane a shade off the walls with its
+  // seams, two rows of rooflights in steel frames, a hatch, and the plant below
+  {
+    const [rz0, rz1] = [Math.min(fl[1], fl[3]), Math.max(fl[1], fl[3])];
+    box(b, fl[0] + 0.1, fh + 0.005, rz0 + 0.1, fl[2] - 0.1, fh + 0.012, rz1 - 0.1, CLUB_CLAD);
+    b.detail(() => {
+      for (let x = fl[0] + 1.5; x < fl[2] - 0.5; x += 1.5) box(b, x - 0.02, fh + 0.012, rz0 + 0.15, x + 0.02, fh + 0.018, rz1 - 0.15, CLUB_TRIM);
+    });
+    // The rooflights: two rows along the tower's width, a third and two thirds of the way back from its front
+    const span = rz1 - rz0;
+    for (const t of [0.35, 0.65]) {
+      const zc = rz0 + span * t;
+      for (let x = fl[0] + 1.2; x + 1.6 < fl[2] - 1; x += 2.4) {
+        box(b, x - 0.06, fh, zc - 0.56, x + 1.66, fh + 0.28, zc + 0.56, METAL);
+        box(b, x, fh + 0.28, zc - 0.5, x + 1.6, fh + 0.34, zc + 0.5, GLASS_ROOF);
+      }
+    }
+    box(b, fl[0] + 0.6, fh, rz0 + 0.5, fl[0] + 1.4, fh + 0.45, rz0 + 1.3, CLUB_TRIM);
+  }
   b.detail(() => {
     for (const [u, w] of [
       [0.25, 1.4],
@@ -408,6 +434,44 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
   const dz1 = Math.max(dk[1], dk[3]);
   const deckY = top + 0.06;
   box(b, dk[0], top, dz0, dk[2], deckY, dz1, DECK);
+  // (the improvement loop's J14) The boards' joints across it, a dance floor of tiles in front of the booth, lounge
+  // benches along the side rails; and on the hall's bare roof either side of the fly tower, its plant
+  b.detail(() => {
+    for (let z = dz0 + 0.6; z < dz1 - 0.3; z += 0.6) box(b, dk[0] + 0.05, deckY, z - 0.02, dk[2] - 0.05, deckY + 0.005, z + 0.02, DECK_JOINT);
+  });
+  {
+    const bt0 = CLUB.deck.booth;
+    const bf = f > 0 ? Math.max(bt0[1], bt0[3]) : Math.min(bt0[1], bt0[3]);
+    const cx = (bt0[0] + bt0[2]) / 2;
+    // (four rows of six tiles, from 0.7 out of the booth's front)
+    const tz0 = Math.min(bf + f * 0.7, bf + f * 4.7);
+    for (let i = -3; i < 3; i++)
+      for (let j = 0; j < 4; j++) box(b, cx + i + 0.02, deckY + 0.008, tz0 + j + 0.02, cx + i + 0.98, deckY + 0.014, tz0 + j + 0.98, DANCE[(i + j + 6) % 2]);
+    for (const x of [dk[0] + 0.45, dk[2] - 0.45])
+      for (const z of [dz0 + (dz1 - dz0) * 0.3, dz0 + (dz1 - dz0) * 0.7]) {
+        box(b, x - 0.3, deckY, z - 1.1, x + 0.3, deckY + 0.32, z + 1.1, CLUB_TRIM);
+        box(b, x - 0.28, deckY + 0.32, z - 1.05, x + 0.28, deckY + 0.44, z + 1.05, CUSHION);
+      }
+  }
+  {
+    const fl0 = CLUB.fly.rect;
+    const [bx0, , bx1] = CLUB.body;
+    const [fz0, fz1] = [Math.min(fl0[1], fl0[3]) + 0.6, Math.max(fl0[1], fl0[3]) - 0.6];
+    for (const [sx0, sx1] of [
+      [bx0 + 0.4, fl0[0] - 0.3],
+      [fl0[2] + 0.3, bx1 - 0.4],
+    ] as Pt[]) {
+      if (sx1 - sx0 < 1.2) continue;
+      const mx = (sx0 + sx1) / 2;
+      // Two plant units on short legs, a duct run along the strip between them and into the fly tower's side
+      for (const z of [fz0 + (fz1 - fz0) * 0.25, fz0 + (fz1 - fz0) * 0.7]) {
+        box(b, mx - 0.7, top + 0.12, z - 0.55, mx + 0.7, top + 1.05, z + 0.55, METAL);
+        box(b, mx - 0.72, top + 1.05, z - 0.57, mx + 0.72, top + 1.12, z + 0.57, CLUB_TRIM);
+        b.add(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 12).translate(mx, top + 1.14, z), INK);
+      }
+      box(b, mx - 0.2, top, fz0, mx + 0.2, top + 0.4, fz1, CLUB_TRIM);
+    }
+  }
   b.detail(() => {
     // The rail: posts every metre or so, a top rail, a mid rail, round the front and the sides
     const rail = toon('#c9c4e6');

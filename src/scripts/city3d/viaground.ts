@@ -15,8 +15,8 @@ import { BESIDE_O, EX2 } from './exits2';
 import { BoxGrid } from './boxgrid';
 import type { Box } from './solids';
 import { HIGHWAY_HALF, fromHighway } from './highway';
-import { PLAN, distToStreet, type StreetPlan } from './streetplan';
-import { BESIDE, DECK_HALF, DECK_Y, EXITS, PARAPET, RAMPS, RAMP_HALF, RING_LEN, ringPoint, ringS, type Pt, type Ramp } from './viaduct';
+import { PLAN, type StreetPlan } from './streetplan';
+import { DECK_Y, PARAPET, RING_LEN, ringPoint, ringS, type Pt } from './viaduct';
 
 /** How far under a surface you can be and still drive up onto it (a kerb's worth, and the step of a climb) */
 export const VIA_STEP = 0.6;
@@ -60,12 +60,6 @@ function nearest<R>(grid: Map<number, Seg<R>[]>, x: number, z: number): { r: R; 
     if (!best || d < best.d) best = { r: s.r, d, y: s.ya + (s.yb - s.ya) * t, half: s.half };
   }
   return best;
-}
-const GRID = segGrid(RAMPS, () => RAMP_HALF);
-
-/** The old ramp nearest x, z (within a cell or so): which, how far off its centre line, its road's height there */
-export function rampAt(x: number, z: number): { r: Ramp; d: number; y: number } | null {
-  return nearest(GRID, x, z);
 }
 
 /** The road's height at x, z on the deck (inside its parapets, `m` in from them) or a ramp (`m` in from its kerbs), else null */
@@ -111,11 +105,8 @@ const gapsOf = (ramps: { pts: Pt[]; q: 1 | -1 }[], beside: number, step = 0): Ga
     // (the stretch doesn't straddle the ring's seam: no exit is at s 0)
     return { q: r.q, s0: Math.min(...ss) - 0.5, s1: Math.max(...ss) + 0.5 };
   });
-export const DECK_GAPS: Gap[] = gapsOf(RAMPS, BESIDE);
 const inGaps = (gaps: Gap[], q: 1 | -1, s: number) => gaps.some((g) => g.q === q && s >= g.s0 && s <= g.s1);
-/** Is the deck's parapet on side q open at s for the old ramps */
-export const deckGap = (q: 1 | -1, s: number) => inGaps(DECK_GAPS, q, s);
-/** Is it open at s for the ramps the city drives on now (the old ones, or the new interchanges' behind the switch) */
+/** Is it open at s for the ramps the city drives on now (the new interchanges') */
 export const deckOpen = (q: 1 | -1, s: number) => inGaps(G.gaps, q, s);
 /** A thin box round a stretch from a to b, up to `top` (none longer than a step: a box round a slanting one is wide) */
 const wallBox = (a: Pt, b: Pt, top: number): Box => [Math.min(a[0], b[0]) - T / 2, Math.min(a[1], b[1]) - T / 2, Math.max(a[0], b[0]) + T / 2, Math.max(a[1], b[1]) + T / 2, top];
@@ -134,23 +125,6 @@ function deckBoxes(gaps: Gap[]): Box[] {
   }
   return out;
 }
-/** A ramp's parapet: its inner face and outer face off the centre line (the wall stands between them) */
-export const RAMP_PARAPET = { in: RAMP_HALF - 0.2, out: RAMP_HALF + 0.05 };
-/** A ramp's sides, segment by segment: off its arterial's asphalt, not over the deck, and each with its parapet or not */
-export interface RampSeg {
-  k: number;
-  a: Pt;
-  b: Pt;
-  /** Its left (+1, of the way it's driven) and right (-1) sides: a parapet there */
-  left: boolean;
-  right: boolean;
-  /** Within its arterial's asphalt (its foot: drawn by the arterial's) */
-  foot: boolean;
-}
-/**
- * A ramp's segments with their parapets: none within its arterial's asphalt, none over the deck, and none on its side
- * by the deck where it runs alongside or joins it (the deck's own parapet is the wall there, open where it joins)
- */
 /** Whether a ramp's side sd at `mid` (its normal nx, nz) has a wall: not over the deck, nor the deck's side alongside it */
 function walled(mid: Pt, nx: number, nz: number, sd: number, half: number, deckHalf: number, beside: number) {
   const mc = fromHighway(mid[0], mid[1]);
@@ -158,35 +132,12 @@ function walled(mid: Pt, nx: number, nz: number, sd: number, half: number, deckH
   if (m < deckHalf - 0.1) return false;
   return !(m < mc && mc < beside + 0.6);
 }
-export function rampSegs(r: Ramp): RampSeg[] {
-  const art = PLAN.streets.find((s) => s.id === EXITS.find((e) => e.n === r.exit)!.street)!;
-  const out: RampSeg[] = [];
-  for (let k = 1; k < r.pts.length; k++) {
-    const [a, b] = [r.pts[k - 1], r.pts[k]];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (l < 1e-9) continue;
-    const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const foot = distToStreet(art, mid) < art.half + 0.3;
-    const [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-    const side = (sd: number) => !foot && walled(mid, nx, nz, sd, RAMP_HALF, DECK_HALF, BESIDE);
-    out.push({ k, a, b, left: side(1), right: side(-1), foot });
-  }
-  return out;
-}
 /** A side wall along a segment, `w0` off its centre line on side sd, up to `top` */
 function sideBox(a: Pt, b: Pt, sd: number, w0: number, top: number): Box {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const [nx, nz] = [(-(b[1] - a[1]) / l) * w0 * sd, ((b[0] - a[0]) / l) * w0 * sd];
   return wallBox([a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], top);
 }
-/** Each ramp's sides as walls (the parapets' middles, up to a car's door over the road), always: nothing drives under a ramp */
-const RAMP_BOXES: Box[] = RAMPS.flatMap((r) =>
-  rampSegs(r).flatMap((sg) => {
-    const top = Math.max(r.ys[sg.k - 1], r.ys[sg.k]) + UP;
-    const w0 = (RAMP_PARAPET.in + RAMP_PARAPET.out) / 2;
-    return ([[1, sg.left], [-1, sg.right]] as const).filter(([, on]) => on).map(([sd]) => sideBox(sg.a, sg.b, sd, w0, top));
-  })
-);
 
 /**
  * A ramp the city drives on, whichever set: its centre line the way it's driven, its road's height at each point, its
@@ -247,24 +198,6 @@ export function groundRamps(plan: StreetPlan): GroundRamp[] {
 }
 useGround(groundRamps(PLAN), BESIDE_O, EX2.deckHalf);
 
-/** How far apart a ramp's piers are, and how high it must be for piers (lower, it stands on a filled bank between walls) */
-export const RAMP_PIER = { gap: 10, from: 1.6, half: 0.3 };
-/** A ramp's piers: under its centre line where it's high, clear of the deck (x, z, the road's height there) */
-export const RAMP_PIERS: [number, number, number][] = RAMPS.flatMap((r) => {
-  const out: [number, number, number][] = [];
-  let run = RAMP_PIER.gap / 2;
-  for (let k = 1; k < r.pts.length; k++) {
-    const [a, b] = [r.pts[k - 1], r.pts[k]];
-    run += Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (run < RAMP_PIER.gap) continue;
-    if (r.ys[k] < RAMP_PIER.from || fromHighway(b[0], b[1]) < DECK_HALF + RAMP_PIER.half + 0.6) continue;
-    run = 0;
-    out.push([b[0], b[1], r.ys[k]]);
-  }
-  return out;
-});
-/** The old ramps' walls, counted */
-export const VIA_WALLS = { deck: G.deck.size, ramp: RAMP_BOXES.length };
 /**
  * The walls near x, z for a car `y` up (within `r`): the ramps' sides always; the deck's parapets only up there (down
  * below they'd be walls in the open)

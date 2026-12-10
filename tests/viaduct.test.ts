@@ -275,22 +275,8 @@ test('up on the deck a car drives on it, under it it stays on the ground; the pa
 });
 
 // Phase 4 (viadress.ts): the signs, the sound walls, what's under the deck and its lights
-import { RAMP_LAMPS, UNDER, UNDER_CARS, UNDER_LIGHTS, UNDER_SOLIDS, exitBadge } from '../src/scripts/city3d/viadress';
-import { GANTRIES, GANTRY, METRO_S, MURALS, RAMP_SIGNS, SOUND_WALLS, gantryPanel } from '../src/scripts/city3d/viasigns';
-
-test('two gantries before every off-ramp, over its own carriageway, clear of the metro overhead and the deck lamps', () => {
-  const offs = RAMPS.filter((r) => r.kind === 'off');
-  for (const r of offs) assert.equal(GANTRIES.filter((g) => g.id.startsWith(r.id + '-')).length, 2, r.id);
-  for (const g of GANTRIES) {
-    const p = gantryPanel(g);
-    // (over its lanes, under the metro wherever it's near)
-    assert.ok(Math.abs(fromHighway(p.x, p.z) - (OUTER_LANE - 0.8)) < 0.3 && p.y - 0.6 > DECK_Y + 2.9);
-    for (const m of METRO_S) assert.ok(Math.abs(sGap(m, g.s)) >= GANTRY.metro - 1e-6, `${g.id} under the metro`);
-    for (const t of Object.values(TRACKS)) for (const q of t.pts) assert.ok(Math.hypot(q[0] - p.x, q[1] - p.z) > 6, `${g.id} under the el`);
-    for (const [x, z] of DECK_LAMPS) assert.ok(Math.abs(sGap(ringS(x, z).s, g.s)) >= GANTRY.lamp - 1e-6, `${g.id} on a lamp`);
-  }
-  assert.equal(RAMP_SIGNS.length, RAMPS.filter((r) => r.kind === 'on').length);
-});
+import { UNDER, UNDER_CARS, UNDER_LIGHTS, UNDER_SOLIDS } from '../src/scripts/city3d/viadress';
+import { MURALS, SOUND_WALLS } from '../src/scripts/city3d/viasigns';
 
 test('sound walls only where homes are beside the deck, on their side, never where a ramp joins', async () => {
   const { SUNRIDGE_RECT } = await import('../src/scripts/city3d/sunridge');
@@ -327,16 +313,30 @@ test("what's under the deck stays clear of the streets under it, the water and t
   }
 });
 
-test('lights under the deck over every street passing under, lamps up the ramps at their height, a badge by each exit', () => {
+test('lights under the deck over every street passing under', () => {
   assert.equal(UNDER_LIGHTS.length, RING_MEETS.length * 2);
   for (const [x, z] of UNDER_LIGHTS) assert.ok(fromHighway(x, z) < DECK_HALF - 2);
-  assert.ok(RAMP_LAMPS.length > RAMPS.length);
+});
+
+// docs/exits-plan.md 7a3: the new interchanges' ramps lit as the old were
+import { RAMP_LAMPS } from '../src/scripts/city3d/viadress';
+import { EX2 } from '../src/scripts/city3d/exits2';
+
+test("lamps up the interchanges' ramps: just outside a ramp's wall at its road's height, away from the deck, off the ground streets, at every interchange", () => {
+  const ramps = PLAN.streets.filter((s) => s.kind === 'ramp' && s.ys);
+  assert.ok(RAMP_LAMPS.length >= 16, `${RAMP_LAMPS.length} lamps`);
+  const ground = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !s.ys);
+  const seen = new Set<string>();
   for (const [x, z, , y] of RAMP_LAMPS) {
-    assert.ok(fromHighway(x, z) > DECK_HALF);
-    assert.ok(y > 0 && y <= DECK_Y + 0.05);
+    // (by one ramp, just outside its wall, the foot at that ramp's road height near there)
+    const r = ramps.find((s) => Math.abs(distToStreet(s, [x, z]) - (s.half + 0.15)) < 0.05);
+    assert.ok(r, `a lamp at ${x.toFixed(1)}, ${z.toFixed(1)} by no ramp`);
+    seen.add(r.id.split('-')[1]);
+    const near = r.pts.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(r.pts[best][0] - x, r.pts[best][1] - z) ? i : best), 0);
+    assert.ok(Math.abs(y - r.ys![near]) < 1.5 && y > 0.3, `a lamp's foot at ${y.toFixed(2)} off its ramp's road`);
+    assert.ok(fromHighway(x, z) > EX2.deckHalf + 1, 'a lamp over the deck');
+    for (const g of ground) assert.ok(distToStreet(g, [x, z]) > g.half + 2.9, `a lamp over ${g.id}`);
   }
-  for (const e of EXITS) {
-    const [x, z] = exitBadge(e);
-    assert.ok(fromHighway(x, z) > DECK_HALF + 5);
-  }
+  // (each of the four interchanges, x1 to x4, lit)
+  assert.equal(seen.size, 4, [...seen].join(' '));
 });

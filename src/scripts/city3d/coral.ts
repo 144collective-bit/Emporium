@@ -286,12 +286,103 @@ export const CORAL_CARS: [string, number, number, number, string][] = (() => {
 /* ---------- What's solid, and what the planting keeps off ---------- */
 
 const sq = (x: number, z: number, h: number, top: number): Box => [x - h, z - h, x + h, z + h, top];
+/* ---------- Behind the boutiques: the garden courts (the improvement loop's J10, R3) ---------- */
+
+/**
+ * Each Drive block's back behind its boutiques (all but the lane's, whose back is the piazza), once bare slab: a
+ * garden court. A paved walk along the shops' backs; a gravel path from it across to the far street at the court's
+ * middle, bollards at its mouth; the rest lawn, closed by a clipped hedge along the street sides (broken for the
+ * path); trees in two small groups and shrubs at the lawn's corners so its edge wanders. Nothing moves: the courts
+ * stand inside the block's own lot, behind the shops.
+ */
+export interface Court {
+  block: string;
+  /** The whole back, inside the block's edge */
+  rect: Rect;
+  /** The walk along the shops' backs, the path across, the lawn */
+  walk: Rect;
+  path: Rect;
+  lawn: Rect;
+  /** The hedges (x0, z0, x1, z1), each `COURT_HEDGE.h` tall */
+  hedges: Rect[];
+  /** Trees (x, z, scale) and shrub clumps (x, z, radius) */
+  trees: [number, number, number][];
+  shrubs: [number, number, number][];
+  /** The bollards across the path's mouth (x, z) */
+  bollards: Pt[];
+}
+/** The walk's and path's widths, the hedge's thickness and height, kept in from the block's edge, a bollard's half side and height */
+export const COURT_WALK = 1.6;
+export const COURT_PATH = 1.4;
+export const COURT_HEDGE = { w: 0.6, h: 0.9, inset: 0.35 } as const;
+export const COURT_BOLLARD = { half: 0.1, h: 0.75 } as const;
+export const COURTS: Court[] = DRIVE_BLOCKS.filter((id) => id !== VIA_BLOCK).map((id, ci): Court => {
+  const [x0, z0, x1, z1] = rectOf(id);
+  const west = westOf(id);
+  // (the shops' backs: a west block's row stands against Coral Drive on its east, an east block's on its west)
+  const back = west ? x1 - FRONT - DEPTH : x0 + FRONT + DEPTH;
+  const [rx0, rx1] = west ? [x0, back] : [back, x1];
+  const rect: Rect = [rx0, z0, rx1, z1];
+  // (the far side, the street behind: west for a west block, east for an east one; dir points to it)
+  const dir = west ? -1 : 1;
+  const far = west ? rx0 + COURT_HEDGE.inset : rx1 - COURT_HEDGE.inset;
+  const walk: Rect = west ? [back - 0.02 - COURT_WALK, z0 + END, back - 0.02, z1 - END] : [back + 0.02, z0 + END, back + 0.02 + COURT_WALK, z1 - END];
+  const zm = (z0 + z1) / 2;
+  const walkOut = west ? walk[0] : walk[2];
+  const path: Rect = west ? [rx0, zm - COURT_PATH / 2, walkOut, zm + COURT_PATH / 2] : [walkOut, zm - COURT_PATH / 2, rx1, zm + COURT_PATH / 2];
+  const [hz0, hz1] = [z0 + COURT_HEDGE.inset, z1 - COURT_HEDGE.inset];
+  const [lx0, lx1] = west ? [far + COURT_HEDGE.w + 0.3, walkOut - 0.3] : [walkOut + 0.3, far - COURT_HEDGE.w - 0.3];
+  const lawn: Rect = [lx0, hz0 + COURT_HEDGE.w + 0.3, lx1, hz1 - COURT_HEDGE.w - 0.3];
+  // The hedges: along the far street, broken for the path; along the cross streets, from the far corner to the walk
+  const gap = COURT_PATH / 2 + 0.5;
+  const fx: [number, number] = west ? [far, far + COURT_HEDGE.w] : [far - COURT_HEDGE.w, far];
+  const hedges: Rect[] = [
+    [fx[0], hz0, fx[1], zm - gap],
+    [fx[0], zm + gap, fx[1], hz1],
+    ...[hz0, hz1 - COURT_HEDGE.w].map((hz): Rect => (west ? [fx[1] + 0.02, hz, walk[0] - 0.3, hz + COURT_HEDGE.w] : [walk[2] + 0.3, hz, fx[0] - 0.02, hz + COURT_HEDGE.w])),
+  ];
+  // Two groups of trees, one each side of the path, in the lawn's far corners (seeded, the same every load)
+  const r = rng(9100 + ci * 37);
+  const trees: [number, number, number][] = [];
+  for (const side of [-1, 1]) {
+    const cz = side < 0 ? lawn[1] + 2.2 : lawn[3] - 2.2;
+    const cx = (west ? lawn[0] : lawn[2]) - dir * 2.2;
+    const n = 2 + Math.floor(r() * 2);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + r();
+      trees.push([cx - dir * Math.abs(Math.cos(a)) * 1.3, cz - side * Math.abs(Math.sin(a)) * 1.3, 0.75 + r() * 0.3]);
+    }
+  }
+  // Shrubs breaking the lawn's corners by the walk, and either side of the path where it leaves the walk
+  const nearX = west ? lawn[2] : lawn[0];
+  const shrubs: [number, number, number][] = [
+    [nearX + dir * 0.7, lawn[1] + 0.8, 0.75],
+    [nearX + dir * 0.7, lawn[3] - 0.8, 0.75],
+    [nearX + dir * 0.8, zm - COURT_PATH / 2 - 0.9, 0.55],
+    [nearX + dir * 0.8, zm + COURT_PATH / 2 + 0.9, 0.55],
+  ];
+  // The bollards: two across the path's mouth, a stride in from the hedge line
+  const bx = far - dir * (COURT_HEDGE.w / 2);
+  const bollards: Pt[] = [
+    [bx, zm - COURT_PATH / 2 + 0.25],
+    [bx, zm + COURT_PATH / 2 - 0.25],
+  ];
+  return { block: id, rect, walk, path, lawn, hedges, trees, shrubs, bollards };
+});
+
 export const CORAL_SOLIDS: Box[] = [
   ...SHOPS.map((b): Box => [...b.rect, SLAB_Y + heightOf(b)]),
   ...ARCH.piers.map((z) => sq(ARCH.x, z, ARCH.half, SLAB_Y + ARCH.h)),
   ...FOUNTAINS.map((f) => sq(f.x, f.z, f.r * 0.8, SLAB_Y + f.rim + 0.9 * f.tiers)),
   ...PLANTERS.map(([x, z]) => sq(x, z, PLANTER.half, SLAB_Y + PLANTER.h)),
   ...VALET_STANDS.map(([x, z]) => sq(x, z, STAND.half, SLAB_Y + STAND.h)),
+  // (the garden courts' hedges, the trees' trunks and the bollards)
+  ...COURTS.flatMap((c) => [
+    ...c.hedges.map((h): Box => [...h, SLAB_Y + COURT_HEDGE.h]),
+    ...c.trees.map(([x, z]) => sq(x, z, 0.15, SLAB_Y + 1.6)),
+    ...c.bollards.map(([x, z]) => sq(x, z, COURT_BOLLARD.half, SLAB_Y + COURT_BOLLARD.h)),
+  ]),
+  // (the cars last: tests/solids.test.ts reads the bays' cars as the list's tail)
   ...CORAL_CARS.map(([, x, z]): Box => [x - CAR_HALF.w, z - CAR_HALF.l, x + CAR_HALF.w, z + CAR_HALF.l, 1.2]),
 ];
 /** On the Drive's buildings, the lane, the piazza, the strip in front of the shops or a bay (padded `m`): where nothing grows */

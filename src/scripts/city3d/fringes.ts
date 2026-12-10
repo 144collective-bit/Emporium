@@ -18,7 +18,6 @@
  * here is made up.
  */
 import { HIGHWAY, fromHighway, insideHighway } from './highway';
-import { RAMPS, RAMP_HALF } from './viaduct';
 import { EXIT_LANDS } from './exitswitch';
 import { DOCKS_RECT } from './docks';
 
@@ -156,23 +155,13 @@ function along(off: (s: number) => number, keep: (p: Pt) => boolean): Pt[] {
 /** How far a headwall reaches across from the wash's middle (its half width and its back), so its end keeps clear */
 const HEADWALL_REACH = (2.6 + 1) / 2 + 0.5;
 /**
- * A line's longest run of points clear of the highway's ramps by `reach` and a little: where a ramp crosses it (the
- * old exits' slips, moved out with the deck's three lanes, docs/exits-plan.md Phase 3), it ends at a culvert under it.
- * Clear too of the new interchanges' land (exitswitch.ts `EXIT_LANDS`, Phase 5: their ramps and frontage roads
- * run where the wash's ends were)
+ * A line's longest run of points clear of the highway's ramps by `reach`: of the interchanges' land (exitswitch.ts
+ * `EXIT_LANDS`, docs/exits-plan.md Phase 5: their ramps and frontage roads run where the wash's ends were), which
+ * holds every ramp since the old ones retired (7a2b2)
  */
 function clearOfRamps(pts: Pt[], reach: number): Pt[] {
   const near = (p: Pt) =>
-    Object.values(EXIT_LANDS).some(([x0, z0, x1, z1]) => p[0] > x0 - reach && p[0] < x1 + reach && p[1] > z0 - reach && p[1] < z1 + reach) ||
-    RAMPS.some((r) =>
-      r.pts.some((a, i) => {
-        if (!i) return false;
-        const b = r.pts[i - 1];
-        const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
-        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) < RAMP_HALF + reach + 0.4;
-      })
-    );
+    Object.values(EXIT_LANDS).some(([x0, z0, x1, z1]) => p[0] > x0 - reach && p[0] < x1 + reach && p[1] > z0 - reach && p[1] < z1 + reach);
   let best: Pt[] = [];
   let run: Pt[] = [];
   for (const p of pts) {

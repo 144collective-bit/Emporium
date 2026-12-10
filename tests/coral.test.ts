@@ -94,3 +94,41 @@ test("the strip in front: planters, tables and stands on the lots, off the stree
   // The Drive's solids are the city's
   for (const s of CORAL_SOLIDS) assert.ok(SOLIDS.includes(s));
 });
+
+// The improvement loop's J10 (R3): the Drive's blocks' backs, once bare slab, are garden courts
+import { COURTS, COURT_HEDGE, COURT_PATH } from '../src/scripts/city3d/coral';
+
+test('behind the boutiques: a garden court on each block\'s back, a walk along the shops, a path through to the street, hedges, trees in groups', () => {
+  assert.equal(COURTS.length, 3);
+  const within = (a: Rect, b: Rect, m = 0) => a[0] >= b[0] - m && a[2] <= b[2] + m && a[1] >= b[1] - m && a[3] <= b[3] + m;
+  for (const c of COURTS) {
+    const r = rectOf(c.block);
+    assert.ok(within(c.rect, r, 1e-9), `${c.block}'s court off its lot`);
+    // (behind the shops: none of them in it)
+    for (const b of SHOPS) assert.ok(!overlap(b.rect, c.rect), `${c.block}'s court over ${b.name}`);
+    for (const y of CORAL_BAYS) assert.ok(!overlap(bayRect(y), c.rect), `${c.block}'s court over a bay`);
+    for (const part of [c.walk, c.path, c.lawn, ...c.hedges]) assert.ok(within(part, c.rect, 1e-9), `${c.block}: a part off its court`);
+    // The walk runs along the shops' backs; the path reaches from it to the block's far edge
+    const west = r[2] < coral;
+    assert.ok(Math.abs((west ? c.walk[2] : c.walk[0]) - c.rect[west ? 2 : 0]) < 0.05, `${c.block}'s walk off the shops' backs`);
+    assert.ok(Math.abs((west ? c.path[0] : c.path[2]) - r[west ? 0 : 2]) < 1e-6 && Math.abs(c.path[3] - c.path[1] - COURT_PATH) < 1e-6, `${c.block}'s path short of the street`);
+    // No hedge across the path or the walk (the way through stays open); the bollards in the path's mouth
+    for (const h of c.hedges) assert.ok(!overlap(h, c.path) && !overlap(h, c.walk), `${c.block}: a hedge across the way`);
+    for (const [x, z] of c.bollards) assert.ok(inside(c.path, x, z), `${c.block}: a bollard off the path`);
+    // Trees in two groups, on the lawn, off the paths and hedges; shrubs on the lawn
+    assert.ok(c.trees.length >= 4);
+    for (const [x, z] of c.trees) {
+      assert.ok(inside(c.lawn, x, z, -0.4), `${c.block}: a tree off the lawn`);
+      assert.ok(!inside(c.path, x, z, 1) && !inside(c.walk, x, z, 1), `${c.block}: a tree on the way`);
+      for (const h of c.hedges) assert.ok(!inside(h, x, z, 0.8), `${c.block}: a tree in a hedge`);
+    }
+    for (const [x, z, rr] of c.shrubs) assert.ok(inside(c.lawn, x, z, -rr * 0.5) && !inside(c.path, x, z, rr), `${c.block}: a shrub off the lawn`);
+    // Nothing that stood there moves: the streets' palms and jacarandas, the lamps, every other solid stay clear
+    for (const p of [...PALMS.map((q) => [q.x, q.z]), ...JACARANDAS.map((q) => [q.x, q.z]), ...CREST_LAMPS.map((l) => [l[0], l[1]])])
+      for (const [x, z] of [...c.trees, ...c.bollards]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 1.2, `${c.block}: at ${x.toFixed(1)}, ${z.toFixed(1)} on a tree or lamp`);
+    for (const h of c.hedges) for (const p of [...PALMS.map((q) => [q.x, q.z]), ...CREST_LAMPS.map((l) => [l[0], l[1]])]) assert.ok(!inside(h, p[0], p[1], 0.3), `${c.block}: a hedge on a palm or lamp`);
+    assert.ok(COURT_HEDGE.h < 1.2);
+  }
+  // In the solids with the Drive's (walked round, the path's mouth open)
+  assert.ok(COURTS.every((c) => c.hedges.every((h) => CORAL_SOLIDS.some((b) => b[0] === h[0] && b[1] === h[1] && b[2] === h[2] && b[3] === h[3]))));
+});

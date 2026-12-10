@@ -636,18 +636,31 @@ export function registerLand(low: boolean) {
       const b = new Batch();
       for (const [j, row] of v.rows.entries()) {
         if (low && j % 2) continue;
-        // (each row in pieces a tile long, each at its ground, its foot a little under it)
-        for (let x = row.x0; x < row.x1 - 0.01; x += 1) {
-          const x1 = Math.min(row.x1, x + 1);
-          const y = drawnAt((x + x1) / 2, row.z);
-          b.box(x, y - 0.15, row.z - 0.16, x1 - x, 0.78, 0.32, VINE);
+        const [ax, az] = row.a;
+        const [dx, dz] = [row.b[0] - ax, row.b[1] - az];
+        const len = Math.hypot(dx, dz);
+        const [ux, uz] = [dx / len, dz / len];
+        const yaw = Math.atan2(-uz, ux);
+        const at = (t: number): [number, number] => [ax + ux * t, az + uz * t];
+        // (each row in pieces a tile long along its line, each at its ground, its foot a little under it)
+        for (let t = 0; t < len - 0.01; t += 1) {
+          const l = Math.min(1, len - t);
+          const [mx, mz] = at(t + l / 2);
+          b.add(new THREE.BoxGeometry(l, 0.78, 0.32).rotateY(yaw).translate(mx, drawnAt(mx, mz) - 0.15 + 0.39, mz), VINE);
         }
-        for (let x = row.x0; x <= row.x1 + 0.01; x += (row.x1 - row.x0) / Math.round((row.x1 - row.x0) / 3)) {
-          const y = drawnAt(x, row.z);
-          b.box(x - 0.04, y - 0.1, row.z - 0.04, 0.08, 1.05, 0.08, WOOD);
+        const posts = Math.max(1, Math.round(len / 3));
+        for (let i = 0; i <= posts; i++) {
+          const [px, pz] = at((len * i) / posts);
+          b.box(px - 0.04, drawnAt(px, pz) - 0.1, pz - 0.04, 0.08, 1.05, 0.08, WOOD);
         }
         b.detail(() => {
-          if (!low) for (let x = row.x0 + 0.4; x < row.x1 - 0.2; x += 0.7) b.add(new THREE.IcosahedronGeometry(0.06, 0).translate(x, drawnAt(x, row.z) + 0.38, row.z + (Math.round(x * 3) % 2 ? 0.17 : -0.17)), GRAPE);
+          if (!low)
+            for (let t = 0.4; t < len - 0.2; t += 0.7) {
+              const sd = Math.round(t * 3) % 2 ? 0.17 : -0.17;
+              const [gx, gz] = at(t);
+              const [x, z] = [gx - uz * sd, gz + ux * sd];
+              b.add(new THREE.IcosahedronGeometry(0.06, 0).translate(x, drawnAt(x, z) + 0.38, z), GRAPE);
+            }
         });
       }
       b.build(into, { cast: true, receive: true });

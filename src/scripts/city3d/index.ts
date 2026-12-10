@@ -28,7 +28,7 @@ import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, 
 import { DOCK_LAMPS } from './docks';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
-import { UNDER_LIGHTS } from './viadress';
+import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
 import { CORNER_LAMPS } from './cornerroad';
 import { SOUTH_PEOPLE } from './southpeople';
 import { PUB_PLACES, pubPeople } from './pubroom';
@@ -521,6 +521,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   pubPeople().forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // The raised ring highway's lamps on its median barrier (viapiers.ts, docs/highway-plan.md Phase 2)
   for (const [x, z, ry, y] of DECK_LAMPS) addLamp(x, z, ry, y);
+  // ...up the interchanges' ramps (viadress.ts `RAMP_LAMPS`, docs/exits-plan.md 7a3)
+  for (const [x, z, ry, y] of RAMP_LAMPS) addLamp(x, z, ry, y);
   // ...the lights under its deck where a street passes under (viadress.ts, Phase 4; the old ramps' lamps retired with
   // them, docs/exits-plan.md Phase 7a2)
   // ...and along exit 6A's road in, Corner Road and Gate Hill (cornerroad.ts, docs/south-plan.md Phase 5b)
