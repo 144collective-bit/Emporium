@@ -358,7 +358,7 @@ sets the order (rule 2).
 - [x] **J14 (R1): the big dark hall by The Trenches' river** (2026-12-10, night 18 passes 2 to 3: Club PULSE; its walls were H3's, its roof now dressed: the fly tower's rooflights and membrane, the sky deck's boards, dance floor and benches, plant) (the hunt, 2026-11-25, `t-air` [-70,75,250] to
       [-40,0,160]): a huge dark box with a flat plain roof and no detail, between the riverside road and the terraces.
       Find what it is first (its file and plan); R1: roof plant, skylights, a parapet with coping, its walls broken up.
-- [ ] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (`t-air`): the two parks' inner lawns
+- [x] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (2026-12-10, night 19 pass 1: the slab was a commons skate spot whose coping and paint were near-only, now drawn at every distance with a kerb and scuffs; the "parks' inner lawns" are outer.ts `PADS`, the game's district plots and lots, which don't move: handed to J16, one look for every empty lot) (`t-air`): the two parks' inner lawns
       are flat raised squares with nothing on them, and the plaza east of the tower has a bare pale slab structure (a
       skate spot?). R3 for the lawns (paths, groups of trees, a mown edge); R1 for the slab (ramps, rails, coping).
 - [ ] **J16 (R3, check first): empty lots city-wide, with J10** (`d-air` [90,90,140] to [40,0,40]): downtown's empty
@@ -1228,3 +1228,9 @@ session.)
   ramp at its height, off the deck and streets, all four interchanges; lampfacing). Shot by day and night at the north
   interchange and the Sunridge view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
   (exits-north, exits-west, car) pass.
+- 2026-12-10, night 19 pass 1 (22:10): J15 (R1), the bare pale slab by The Trenches' tower (#443): a commons skate spot
+  (commons3d.ts `skate()`), its quarter pipes' coping, painted sides and tags all near-only, so from the air a plain
+  slab. Now the coping and paint are drawn at every distance, with a dark kerb round the pad and scuffs where boards
+  land. The hunt's "riverside parks' inner lawns" are outer.ts `PADS` (the game's district plots and lots: they
+  don't move or change price), so they're J16's (one look for every empty lot), not R3 lawns. Shot at `t-air` and
+  close by. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (The Trenches, foot) pass.
