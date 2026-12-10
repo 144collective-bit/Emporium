@@ -621,6 +621,20 @@ export const COUNCIL_LAND: Rect = [-355, 336, -96, 528];
 /** What the south's drawing covers (districts.ts: its chunk loads as you come near): the streets, the brook, the
  * hedges and the fields' edge, the tunnel's mouth */
 export const SOUTH_DRAWN: Rect = [-432, 300, 66, 615];
+/** The brook's do-up (brookdress.ts, docs/brook-plan.md): its banks, crossings, the path to Church Road's field gate
+ * (districts.ts: brook3d.ts's chunk loads as you come near) */
+export const BROOK_LAND: Rect = [-436, 462, -120, 616];
+/** The brook's bank path (brookdress.ts draws it): down from Church Road's field gate to the stepping stones, and from
+ * them along the south bank to the rec's west corner; and the waterside trees' spots. Here, in the boot, so the
+ * countryside's trees keep off them (landuse.ts `KEEPS`); tests/brookdress.test.ts holds them to the brook and gate */
+export const BROOK_WALK: { north: Pt[]; south: Pt[] } = {
+  north: [[-389.6, 470.5], [-390.2, 479.6], [-393.1, 489.2], [-393.2, 490.1]],
+  south: [
+    [-394, 494], [-394.2, 494.9], [-388.7, 497.2], [-383, 498.5], [-377.4, 500.2], [-371.9, 502.2], [-366.6, 504.6], [-361.3, 507.3], [-356, 510], [-350.6, 512.6], [-345.2, 515.1],
+    [-339.6, 517.4], [-334, 519.6], [-328.4, 521.8], [-322.9, 524.1], [-317.4, 526.5], [-311.9, 529], [-306.5, 531.7], [-300.9, 534.3], [-295.4, 536.8], [-284.6, 546.6],
+  ],
+};
+export const WATERSIDE: Pt[] = [[-421, 494.4], [-408.8, 486.1], [-381.4, 490.9], [-363.9, 496.9], [-141.8, 552.1], [-137.7, 566.1], [-136.9, 583.8], [-134.7, 601.5]];
 
 /** The compound's gates face Gate Lane (endsfar.ts `GATES`), at `HEAD` */
 export const COMPOUND_GATES = { ...GATES, on: GATE_LANE.id };
