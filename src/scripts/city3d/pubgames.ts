@@ -47,6 +47,8 @@ export const PUB_CLOTH = POOL.h - 0.015;
 export const PUB_TURN = pubYaw(Math.PI / 2) - Math.PI / 2;
 /** The pieces' size against the Emporium's (its table's unit 0.78) */
 export const PUB_PIECES = PUB_TABLE_K / 0.78;
+/** The rail's outside: half its length and half across */
+export const PUB_RAIL = [POOL.along / 2, POOL.across / 2] as const;
 
 /** The table's point in the world: the rules' x, z on its bed, `h` over the floor */
 export function pubTablePoint(x: number, z: number, h: number = PUB_CLOTH): V3 {

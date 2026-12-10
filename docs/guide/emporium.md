@@ -144,7 +144,9 @@ tag's is, the trigger and the sight let go, and first person's gun and fists are
 frame, the owner's report 2026-12-08). In first person your shot's played down the cue (`docs/table-fp-plan.md`
 Phase 1): his eye low over the cue (cuestance.ts `cueStance()`, tablegame3d.ts `cueStanceAt()`, the view's `cue`), his
 open bridge on the cloth and right hand on the butt drawn by cuehands.ts (fparm.ts `bridgeGeometry()`), the charge
-sliding the cue back through the bridge; the pub's table the same. Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
+sliding the cue back through the bridge; the pub's table the same. In third person (Phase 2) he walks round the table to the
+shot and bends over the cue, the camera back over his shoulder (cuestance.ts `cueSpot()`, `cueRoute()`, `cueView()`,
+moments.ts's `cue`, tablegame3d.ts `cueCam()`). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
 the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
 pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
 (`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,

@@ -1,19 +1,21 @@
-// Pool in first person (docs/table-fp-plan.md Phase 1): his eye down the cue, the open bridge on the cloth with the
-// cue in its V, his right hand on the butt, every shot at the Emporium's tables and the pub's
+// Pool down the cue (docs/table-fp-plan.md): in first person (Phase 1) his eye down the cue, the open bridge on the
+// cloth with the cue in its V, his right hand on the butt; in third (Phase 2) where he stands for it, the way there
+// round the table and the camera on him; every shot at the Emporium's tables and the pub's
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BRIDGE, CUE_FP, cueStance, type CueStance, type V3 } from '../src/scripts/city3d/cuestance';
-import { cueAt, cueStanceAt, type PoolState, type TableAt } from '../src/scripts/city3d/tablegame3d';
-import { POOL_TABLE, POOL_TABLES, TABLE_K, floorTurn, tablePoint } from '../src/scripts/city3d/poolhall';
-import { PUB_CLOTH, PUB_PIECES, PUB_TABLE_K, PUB_TURN, pubTablePoint } from '../src/scripts/city3d/pubgames';
+import { BRIDGE, CUE_FP, CUE_TP, cueRoute, cueSpot, cueStance, cueView, inTable, type CueStance, type Spot, type V3 } from '../src/scripts/city3d/cuestance';
+import { MOMENT, createMoment } from '../src/scripts/city3d/moments';
+import { cueAt, cueCam, cueStanceAt, tableRect, type PoolState, type TableAt } from '../src/scripts/city3d/tablegame3d';
+import { POOL_TABLE, POOL_TABLES, TABLE_HALF, TABLE_K, floorTurn, tablePoint } from '../src/scripts/city3d/poolhall';
+import { PUB_CLOTH, PUB_PIECES, PUB_RAIL, PUB_TABLE_K, PUB_TURN, pubTablePoint } from '../src/scripts/city3d/pubgames';
 import { ARM, bridgeGeometry } from '../src/scripts/city3d/fparm';
 import { FIGURE_SCALE } from '../src/scripts/city3d/figure';
 
 const hall = POOL_TABLES[0];
 const TABLES: { name: string; t: TableAt; s: number }[] = [
-  { name: 'the hall', t: { game: 'pool8', k: TABLE_K, turn: floorTurn(hall.floor), cloth: POOL_TABLE.h - 0.015, point: (x, z, h) => tablePoint(hall, x, z, h) }, s: 1 },
-  { name: 'the pub', t: { game: 'pool8', k: PUB_TABLE_K, turn: PUB_TURN, cloth: PUB_CLOTH, point: pubTablePoint }, s: PUB_PIECES },
+  { name: 'the hall', t: { game: 'pool8', k: TABLE_K, turn: floorTurn(hall.floor), cloth: POOL_TABLE.h - 0.015, rail: TABLE_HALF, point: (x, z, h) => tablePoint(hall, x, z, h) }, s: 1 },
+  { name: 'the pub', t: { game: 'pool8', k: PUB_TABLE_K, turn: PUB_TURN, cloth: PUB_CLOTH, rail: PUB_RAIL, point: pubTablePoint }, s: PUB_PIECES },
 ];
 const state = (x: number, z: number, aim: number, phase = 'aim', power = 0, turn = 'you'): PoolState => ({
   balls: [{ n: 0, x, z, on: true, ax: 0, az: 0 }],
@@ -144,4 +146,111 @@ test('only your shot is down the cue: not the house’s, nor the balls rolling, 
   // (the stance from the cue ball's place and the drawn tip alone, at any scale)
   const st = cueStance({ x: 0, y: 1, z: 0 }, 0.98, { x: 0, z: -2 }, { x: 0, y: 1.01, z: 0.02 }, 1);
   assert.ok(st.eye.z > 0 && st.at.z < 0, 'behind the ball, looking along the shot');
+});
+
+/* ---------- Third person (Phase 2) ---------- */
+
+/** Does the walk from `a` to `b` go into the table itself (sampled every centimetre)? */
+function intoTable(r: ReturnType<typeof tableRect>, a: Spot, b: Spot, m = 0) {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.01) + 1;
+  for (let i = 0; i <= n; i++) if (inTable(r, { x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n }, m)) return true;
+  return false;
+}
+
+test('where he stands: clear of the table, behind his grip along the cue, to its left, facing down the shot', () => {
+  for (const { name, t, st } of stances()) {
+    const r = tableRect(t);
+    const p = cueSpot(st, r);
+    assert.ok(!inTable(r, p, CUE_TP.clear * FIGURE_SCALE * 0.99), `${name}: his feet clear of the rail`);
+    const d = new THREE.Vector2(st.cue.x, st.cue.z).normalize();
+    const back = (p.x - st.grip.x) * d.x + (p.z - st.grip.z) * d.y;
+    assert.ok(back < -CUE_TP.behind * FIGURE_SCALE * 0.99, `${name}: behind his grip (${back.toFixed(3)})`);
+    const left = (p.x - st.grip.x) * d.y - (p.z - st.grip.z) * d.x;
+    assert.ok(Math.abs(left - CUE_TP.left * FIGURE_SCALE) < 1e-6, `${name}: to the cue's left (${left.toFixed(3)})`);
+    assert.ok(Math.abs(Math.sin(p.face) - d.x) < 1e-9 && Math.abs(Math.cos(p.face) - d.y) < 1e-9, `${name}: facing down the shot`);
+    assert.equal(p.reach, p.pushed <= CUE_TP.reach * FIGURE_SCALE, `${name}: in reach only near the rail`);
+    if (!inTable(r, { x: st.grip.x - d.x * CUE_TP.behind * FIGURE_SCALE + d.y * CUE_TP.left * FIGURE_SCALE, z: st.grip.z - d.y * CUE_TP.behind * FIGURE_SCALE - d.x * CUE_TP.left * FIGURE_SCALE }, CUE_TP.clear * FIGURE_SCALE)) assert.equal(p.pushed, 0, `${name}: not pushed when clear`);
+  }
+  // (most of the shots off the rack's spot and the table's middle are his to play bent over the cue)
+  let inReach = 0;
+  let all = 0;
+  for (const { t, st } of stances()) (all++, (inReach += cueSpot(st, tableRect(t)).reach ? 1 : 0));
+  assert.ok(inReach / all > 0.6, `most shots in reach (${inReach}/${all})`);
+});
+
+test('the way there: round the table by its corners, never through it, the straight way when it’s clear', () => {
+  for (const { name, t } of TABLES) {
+    const r = tableRect(t);
+    // (from all round the table, a step out from it, to every spot all round)
+    const ring = Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2;
+      const k = 1 / Math.max(Math.abs(Math.cos(a)) / (r.hx + 0.25), Math.abs(Math.sin(a)) / (r.hz + 0.25));
+      const u = Math.cos(a) * k;
+      const w = Math.sin(a) * k;
+      return { x: r.x + u * r.ax - w * r.az, z: r.z + u * r.az + w * r.ax };
+    });
+    let walked = 0;
+    for (const from of ring)
+      for (const to of ring) {
+        const via = cueRoute(r, from, to);
+        assert.ok(via.length <= 2, `${name}: by two corners at most`);
+        const legs = [from, ...via, to];
+        for (let i = 1; i < legs.length; i++) assert.ok(!intoTable(r, legs[i - 1], legs[i]), `${name}: never through the table`);
+        // (straight there when the way keeps clear of the rail, a little room to spare)
+        if (!intoTable(r, from, to, CUE_TP.clear * FIGURE_SCALE * 0.62)) assert.equal(via.length, 0, `${name}: straight there when nothing's in the way`);
+        walked += via.length;
+      }
+    assert.ok(walked > 0, `${name}: some walks go round`);
+  }
+});
+
+test('the camera in third person: back over him and up, the bridge and the shot ahead of it', () => {
+  for (const { name, st } of stances()) {
+    const c = cueView(st);
+    const d = new THREE.Vector2(st.cue.x, st.cue.z).normalize();
+    const ahead = (p: V3) => (p.x - c.eye.x) * d.x + (p.z - c.eye.z) * d.y;
+    assert.ok(ahead(st.grip) > 0 && ahead(st.bridge) > ahead(st.grip), `${name}: his hands ahead of the camera`);
+    assert.ok(c.eye.y - st.bridge.y > 0.4 * FIGURE_SCALE, `${name}: up over him`);
+    assert.ok(ahead(c.at) > ahead(st.bridge), `${name}: looking down the shot`);
+  }
+  // (and the table's camera gives it in third person, his eye in first, null when it isn't your shot)
+  for (const { t, s } of TABLES) {
+    const ps = state(0, 0, 0.3);
+    assert.deepEqual(cueCam(t, ps, false, s)!.eye, cueView(cueStanceAt(t, ps, s)!).eye);
+    assert.deepEqual(cueCam(t, ps, true, s)!.eye, cueStanceAt(t, ps, s)!.eye);
+    assert.equal(cueCam(t, state(0, 0, 0.3, 'aim', 0, 'house'), false, s), null);
+  }
+});
+
+test('the moment: walked round by the corners, down over the cue, held, up again', () => {
+  const m = createMoment();
+  const via = [
+    { x: 1, z: 0 },
+    { x: 1, z: 1 },
+  ];
+  m.start({ kind: 'cue', x: 0, z: 1, y: 0, face: 0.5, hands: [], via: via.map((p) => ({ ...p })) }, undefined, 0, 0);
+  assert.equal(m.phase, 'approach');
+  // (follow its goals at a walk: by each corner in turn)
+  const p = { x: 0, z: 0, face: 0 };
+  const passed: number[] = [];
+  for (let i = 0; i < 2000 && m.phase === 'approach'; i++) {
+    const g = m.update({ dt: 1 / 60, x: p.x, z: p.z, face: p.face, speed: 0 });
+    if (!g) break;
+    p.x += (g.dx * g.speed) / 60;
+    p.z += (g.dz * g.speed) / 60;
+    if (g.face !== null) p.face = g.face;
+    for (let k = 0; k < via.length; k++) if (!passed.includes(k) && Math.hypot(p.x - via[k].x, p.z - via[k].z) < 0.2) passed.push(k);
+  }
+  assert.deepEqual(passed, [0, 1], 'by the corners in order');
+  assert.equal(m.phase, 'play');
+  for (let i = 0; i < 60; i++) m.update({ dt: 1 / 60, x: p.x, z: p.z, face: p.face, speed: 0 });
+  assert.equal(m.phase, 'hold');
+  assert.equal(m.amount(), 1);
+  m.release();
+  assert.equal(m.phase, 'back');
+  for (let i = 0; i < 60; i++) m.update({ dt: 1 / 60, x: p.x, z: p.z, face: p.face, speed: 0 });
+  assert.equal(m.phase, 'done');
+  // (from further round than a moment's usual walk, still walked)
+  m.start({ kind: 'cue', x: MOMENT.approach.max + 1, z: 0, y: 0, face: 0, hands: [] }, undefined, 0, 0);
+  assert.equal(m.phase, 'approach');
 });

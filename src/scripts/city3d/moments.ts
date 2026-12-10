@@ -49,6 +49,8 @@ export const MOMENT = {
   door: { t: 0.6, open: 0.55, handleY: 0.44, handleSide: 0.12, push: 0.04, lean: 0.22 },
   /** The lean on a counter: in and out, how far the spine leans, the hands' spread either side of his middle, the share of the lean-in at which the menu opens */
   counter: { in: 0.4, out: 0.35, lean: 0.32, hands: 0.13, open: 0.6 },
+  /** Down over a pool shot and up again (docs/table-fp-plan.md Phase 2); round the table he may walk this far and this long to get there */
+  cue: { down: 0.45, up: 0.38, max: 5, timeout: 9 },
   /** The sit-down and the stand-up; the seat's place back from his stand spot */
   bench: { down: 0.85, up: 0.7, back: 0.06 },
   /** Getting in: how far short of the vehicle's side he stands, the clip's length by vehicle, the share of it at which the vehicle takes him (the hero hidden, the ride's own figure in the seat), and getting out */
@@ -68,7 +70,7 @@ export const MOMENT = {
   palm: 0.035,
 };
 
-export type MomentKind = 'door' | 'counter' | 'bench' | 'board' | 'alight' | 'lift' | 'pick' | 'put';
+export type MomentKind = 'door' | 'counter' | 'bench' | 'board' | 'alight' | 'lift' | 'pick' | 'put' | 'cue';
 export type Vehicle = 'car' | 'kart' | 'plane' | 'boat' | 'bike';
 export type Phase = 'approach' | 'play' | 'hold' | 'back' | 'done';
 
@@ -92,6 +94,8 @@ export interface Mark {
   fireAt?: number;
   /** The clip's length (seconds), where it isn't the kind's own */
   t?: number;
+  /** The way there by these first (the corners of a pool table he walks round), each dropped as he gets to it */
+  via?: { x: number; z: number }[];
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -367,7 +371,7 @@ export function createMoment() {
     u = 0;
     from = { x, z };
     const d = Math.hypot(m.x - x, m.z - z);
-    phase = d > MOMENT.approach.max || m.kind === 'alight' ? 'play' : 'approach';
+    phase = d > (m.kind === 'cue' ? MOMENT.cue.max : MOMENT.approach.max) || m.kind === 'alight' ? 'play' : 'approach';
     if (phase === 'play') (from.x = m.x), (from.z = m.z);
   }
 
@@ -377,6 +381,7 @@ export function createMoment() {
     if (mark.t !== undefined) return mark.t;
     if (mark.kind === 'door') return MOMENT.door.t;
     if (mark.kind === 'counter') return phase === 'back' ? MOMENT.counter.out : MOMENT.counter.in;
+    if (mark.kind === 'cue') return phase === 'back' ? MOMENT.cue.up : MOMENT.cue.down;
     return phase === 'back' ? MOMENT.bench.up : MOMENT.bench.down;
   }
 
@@ -386,12 +391,21 @@ export function createMoment() {
     const dt = Math.min(inp.dt, 0.1);
     if (phase === 'approach') {
       t += dt;
+      // (by the way there first: each corner dropped as he comes to it, at his pace)
+      while (mark.via?.length && Math.hypot(mark.via[0].x - inp.x, mark.via[0].z - inp.z) < MOMENT.approach.at * 1.5) mark.via.shift();
+      const via = mark.via?.[0];
+      if (via) {
+        const vx = via.x - inp.x;
+        const vz = via.z - inp.z;
+        const vd = Math.hypot(vx, vz) || 1;
+        if (t <= MOMENT.cue.timeout) return { dx: vx / vd, dz: vz / vd, speed: MOMENT.approach.speed, face: null };
+      }
       const dx = mark.x - inp.x;
       const dz = mark.z - inp.z;
       const d = Math.hypot(dx, dz);
       const faceOff = Math.abs(wrap(mark.face - inp.face));
       const there = d < MOMENT.approach.at && faceOff < MOMENT.approach.faceAt && inp.speed < MOMENT.approach.still;
-      if (there || t > MOMENT.approach.timeout) {
+      if (there || t > (mark.kind === 'cue' ? MOMENT.cue.timeout : MOMENT.approach.timeout)) {
         phase = 'play';
         t = 0;
         u = 0;
@@ -411,7 +425,7 @@ export function createMoment() {
         // (what it opened may have dropped the moment: a vehicle taking him)
         if (!mark) return null;
         if (u >= 1) {
-          if (mark.kind === 'counter' || mark.kind === 'bench') {
+          if (mark.kind === 'counter' || mark.kind === 'bench' || mark.kind === 'cue') {
             phase = 'hold';
             t = 0;
           } else phase = 'done';
@@ -438,7 +452,7 @@ export function createMoment() {
       t = 0;
       u = 0;
       if (mark.kind !== 'bench') fire();
-    } else if (phase === 'play' && mark.kind !== 'counter' && mark.kind !== 'bench') {
+    } else if (phase === 'play' && mark.kind !== 'counter' && mark.kind !== 'bench' && mark.kind !== 'cue') {
       fire();
       phase = 'done';
     }
@@ -451,7 +465,7 @@ export function createMoment() {
       // (part way in: back from there)
       const left = phase === 'play' ? 1 - u : 0;
       phase = 'back';
-      t = left * (mark.kind === 'counter' ? MOMENT.counter.out : MOMENT.bench.up);
+      t = left * (mark.kind === 'counter' ? MOMENT.counter.out : mark.kind === 'cue' ? MOMENT.cue.up : MOMENT.bench.up);
       u = left;
     } else if (phase === 'approach') phase = 'done';
   }
