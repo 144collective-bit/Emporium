@@ -349,7 +349,10 @@ lettered steps, each merged.
      the ramps' streets and 6A's crossing only (stop if anything else shows in its diff).
    - **7a3, the loose ends.** The frontage roads' sidewalks drawn and walked (the crowd's crossings there come back:
      pedestrians.ts), and the west interchange's two main-line metro pillars cleared from its ramps (left for Phase 7,
-     the owner's call); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     the owner's call). **First slice done (2026-12-10): the ramps lit** (viadress.ts `RAMP_LAMPS` from the plan's ramp
+     streets: on each one's side away from the ring, just outside its wall, every 22 up its raised stretch, at its
+     road's height; none over the deck, at grade or by a street on the ground; at boot, index.ts), so they're no longer
+     dark at night where the old ones were lit; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
