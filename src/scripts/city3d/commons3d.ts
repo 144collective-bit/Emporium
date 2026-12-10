@@ -69,6 +69,9 @@ const TURF = toon('#3c6a44');
 const BALD = toon('#6a5644');
 const COURT = toon('#36334a');
 const CONCRETE = toon('#9a96b4');
+/** The skate spot's kerb round its pad and the scuffs where boards land (J15) */
+const SKATE_KERB = toon('#55516e');
+const SKATE_SCUFF = toon('#86829f');
 /** Galvanised pipe: the chain-link's posts and rails */
 const PIPE = toon('#8c90a2');
 const KERB = toon('#8a8698');
@@ -281,6 +284,20 @@ const QUARTER = (() => {
 function skate(b: Batch, a: Amenity, wire: Batch) {
   const f = frameOf(a);
   flat(b, a.rect, 0.016, CONCRETE);
+  // (the improvement loop's J15: from the air it read as a bare pale slab) A dark kerb round the pad, and the scuffed
+  // patches where boards land in front of each quarter pipe and either side of the fun box
+  const [rx0, rz0, rx1, rz1] = a.rect;
+  for (const [x0, z0, x1, z1] of [
+    [rx0, rz0, rx1, rz0 + 0.18],
+    [rx0, rz1 - 0.18, rx1, rz1],
+    [rx0, rz0, rx0 + 0.18, rz1],
+    [rx1 - 0.18, rz0, rx1, rz1],
+  ])
+    box(b, x0, S, z0, x1, S + 0.06, z1, SKATE_KERB);
+  for (const u of [2.7, f.L - 2.7, f.L / 2 - 1.9, f.L / 2 + 1.9]) {
+    const [cx, cz] = f.at(u, f.D / 2);
+    b.add(new THREE.CircleGeometry(0.75, 10).rotateX(-Math.PI / 2).scale(a.turned ? 1.4 : 1, 1, a.turned ? 1 : 1.4).translate(cx, S + 0.022, cz), SKATE_SCUFF);
+  }
   // A quarter pipe at each end, facing in, its sides painted
   for (const end of [0, 1]) {
     const g = new THREE.ExtrudeGeometry(QUARTER, { depth: f.D - 1, bevelEnabled: false });
@@ -290,7 +307,8 @@ function skate(b: Batch, a: Amenity, wire: Batch) {
     const [ex, ez] = f.at(end === 0 ? 1.6 : f.L - 1.6, f.D / 2);
     if (a.turned) g.rotateY(-Math.PI / 2);
     b.add(g.translate(ex, S + 0.016, ez), CONCRETE);
-    b.detail(() => {
+    // (the painted sides and the coping drawn at every distance: what makes the pipes read from the air)
+    {
       const [px, pz] = f.at(end === 0 ? 0.8 : f.L - 0.8, 0.5 - 0.006);
       const [qx, qz] = f.at(end === 0 ? 0.8 : f.L - 0.8, f.D - 0.5 + 0.006);
       const stripe = toon(end ? '#e219e5' : '#00c2ff');
@@ -306,7 +324,7 @@ function skate(b: Batch, a: Amenity, wire: Batch) {
       }
       // The coping along the top
       f.ubox(b, end === 0 ? 1.25 : f.L - 1.35, end === 0 ? 1.35 : f.L - 1.25, 0.9, 0.96, 0.5, f.D - 0.5, METAL);
-    });
+    }
   }
   // A fun box in the middle with a rail beside it
   const m = f.L / 2;
