@@ -1221,7 +1221,7 @@ session.)
   rails; plant units and a duct on the hall's bare strips beside the fly tower. Nothing solid added. Shot before and
   after at `t-air`, day and night, both tiers. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
   (The Trenches, foot) pass.
-- 2026-12-10, night 18 pass 4 (02:10): Exits 7a3, first slice: the new interchanges' ramps lit (#PR). Dark at night
+- 2026-12-10, night 18 pass 4 (02:10): Exits 7a3, first slice: the new interchanges' ramps lit (#440). Dark at night
   since 7a1 (the old ramps' lamps went with them). viadress.ts `RAMP_LAMPS` again, laid along the plan's ramp streets:
   the side away from the ring, just outside the wall, every 22 up the raised stretch, at the road's height, the arm
   over the ramp; none over the deck, at grade or by a ground street; lit at boot (index.ts). Tested (every lamp by a
