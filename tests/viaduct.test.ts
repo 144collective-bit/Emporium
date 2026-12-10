@@ -317,3 +317,26 @@ test('lights under the deck over every street passing under', () => {
   assert.equal(UNDER_LIGHTS.length, RING_MEETS.length * 2);
   for (const [x, z] of UNDER_LIGHTS) assert.ok(fromHighway(x, z) < DECK_HALF - 2);
 });
+
+// docs/exits-plan.md 7a3: the new interchanges' ramps lit as the old were
+import { RAMP_LAMPS } from '../src/scripts/city3d/viadress';
+import { EX2 } from '../src/scripts/city3d/exits2';
+
+test("lamps up the interchanges' ramps: just outside a ramp's wall at its road's height, away from the deck, off the ground streets, at every interchange", () => {
+  const ramps = PLAN.streets.filter((s) => s.kind === 'ramp' && s.ys);
+  assert.ok(RAMP_LAMPS.length >= 16, `${RAMP_LAMPS.length} lamps`);
+  const ground = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp' && !s.ys);
+  const seen = new Set<string>();
+  for (const [x, z, , y] of RAMP_LAMPS) {
+    // (by one ramp, just outside its wall, the foot at that ramp's road height near there)
+    const r = ramps.find((s) => Math.abs(distToStreet(s, [x, z]) - (s.half + 0.15)) < 0.05);
+    assert.ok(r, `a lamp at ${x.toFixed(1)}, ${z.toFixed(1)} by no ramp`);
+    seen.add(r.id.split('-')[1]);
+    const near = r.pts.reduce((best, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(r.pts[best][0] - x, r.pts[best][1] - z) ? i : best), 0);
+    assert.ok(Math.abs(y - r.ys![near]) < 1.5 && y > 0.3, `a lamp's foot at ${y.toFixed(2)} off its ramp's road`);
+    assert.ok(fromHighway(x, z) > EX2.deckHalf + 1, 'a lamp over the deck');
+    for (const g of ground) assert.ok(distToStreet(g, [x, z]) > g.half + 2.9, `a lamp over ${g.id}`);
+  }
+  // (each of the four interchanges, x1 to x4, lit)
+  assert.equal(seen.size, 4, [...seen].join(' '));
+});
