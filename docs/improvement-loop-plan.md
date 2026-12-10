@@ -355,7 +355,7 @@ sets the order (rule 2).
       a bench each, 11 trees in groups; no lot taken (the owner's call). Ocotillo Court's circle is boxed in by lots.
 - [x] **J13 (R1, small): Sunridge's back-yard patios** (`s-street` [150,4,-60] to [200,1,-75]): pale bare slabs; a
       paving joint pattern or a darker border.
-- [ ] **J14 (R1): the big dark hall by The Trenches' river** (the hunt, 2026-11-25, `t-air` [-70,75,250] to
+- [x] **J14 (R1): the big dark hall by The Trenches' river** (2026-12-10, night 18 passes 2 to 3: Club PULSE; its walls were H3's, its roof now dressed: the fly tower's rooflights and membrane, the sky deck's boards, dance floor and benches, plant) (the hunt, 2026-11-25, `t-air` [-70,75,250] to
       [-40,0,160]): a huge dark box with a flat plain roof and no detail, between the riverside road and the terraces.
       Find what it is first (its file and plan); R1: roof plant, skylights, a parapet with coping, its walls broken up.
 - [ ] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (`t-air`): the two parks' inner lawns
@@ -1213,3 +1213,11 @@ session.)
   `deploy` branch: GitHub refused the push (403); every check before it had passed. Re-run once (the failed job
   only): it passed, so it was GitHub's, not the code's, and #437 is published. No code changed. (Were it to 403
   again, the repository's Actions permissions would be the owner's to look at: hosting, not the loop's.)
+- 2026-12-10, night 18 passes 2 to 3 (23:07, 00:07): J14 (R1), the big dark hall by The Trenches' river (#439): Club
+  PULSE (avenue3d.ts `drawClub()`), its walls dressed by H3 (2026-12-06); what read as a plain flat roof from the air
+  was its fly tower's top and the sky deck's near-black floor. Now: the fly tower's roof a membrane a shade off the
+  walls with seams, two rows of rooflights in steel frames and a hatch; the deck's boards (a warm stained timber)
+  with their joints, a tiled dance floor before the DJ booth (unlit, under the bloom), lounge benches along the side
+  rails; plant units and a duct on the hall's bare strips beside the fly tower. Nothing solid added. Shot before and
+  after at `t-air`, day and night, both tiers. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
+  (The Trenches, foot) pass.
