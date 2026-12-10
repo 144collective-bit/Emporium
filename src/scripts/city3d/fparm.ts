@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HAND, UPPER_ARM, WRIST_Y, WRIST_Z } from './skeleton';
 import { SWING } from './fpfeel';
+import { BRIDGE } from './cuestance';
 
 /** The fist's wrist (its origin) to its knuckles, along +y */
 export const KNUCKLES = 0.09;
@@ -234,6 +235,69 @@ function fistField(thumb: -1 | 1, loose: number): (x: number, y: number, z: numb
     d = smin(d, smin(th, ball, 0.01), 0.005, cr);
     return d;
   };
+}
+
+/**
+ * The open bridge (docs/table-fp-plan.md, the owner's pick, 2026-12-08: a real player's): his left hand flat on the
+ * cloth, the heel of the palm and the fingertips down, the fingers spread and the knuckles raised, the thumb lifted
+ * against the base of the first finger so the cue rests in the V between them (cuestance.ts `BRIDGE`: where the cue
+ * lies, and the cloth). Its frame as the fist's: the wrist at the origin, +y out along the fingers, +z up off the back
+ * of the hand, the thumb on +x. One soft shape, its creases drawn in as the fist's are.
+ */
+function bridgeField(): (x: number, y: number, z: number, crease?: number[]) => number {
+  const floor = BRIDGE.floor;
+  // Four fingers, first (by the thumb) to little: the knuckle up, the middle joint, the tip down on the cloth
+  const fingers = [
+    { x: 0.028, tip: 0.156, r: 0.0105 },
+    { x: 0.0095, tip: 0.162, r: 0.011 },
+    { x: -0.0105, tip: 0.156, r: 0.0105 },
+    { x: -0.029, tip: 0.141, r: 0.0092 },
+  ].map((f) => ({
+    k: [f.x, 0.092, 0.016],
+    m: [f.x * 1.12, 0.092 + (f.tip - 0.092) * 0.5, 0.006],
+    t: [f.x * 1.3, f.tip, floor + f.r],
+    r: f.r,
+  }));
+  const t0 = [0.036, 0.03, -0.008];
+  const t1 = [0.05, 0.058, 0.016];
+  const t2 = [0.042, 0.08, 0.035];
+  return (x: number, y: number, z: number, cr?: number[]) => {
+    // The palm tented up from its heel to the knuckles, and the heel's pad on the cloth
+    const lift = -0.016 + (y - 0.008) * 0.36;
+    let d = boxAt(x, y, z - lift, [0, 0.05, 0], 0.041, 0.042, 0.011, 0.01);
+    const hx = (x - 0.004) / 0.03;
+    const hy = (y - 0.022) / 0.024;
+    const hz = (z - floor - 0.011) / 0.011;
+    d = smin(d, (len3(hx, hy, hz) - 1) * 0.011, 0.012);
+    // The wrist, as the fist's
+    d = smin(d, roundConeAt(x / WRIST.flat[0], y - WRIST.from, (z - WRIST.z) / WRIST.flat[1], WRIST.r0, WRIST.r1, WRIST.to - WRIST.from) * WRIST.flat[1], WRIST.blend);
+    let fs = Infinity;
+    for (const f of fingers) fs = smin(fs, smin(capsuleAt(x, y, z, f.k, f.m, f.r), capsuleAt(x, y, z, f.m, f.t, f.r * 0.92), 0.008), 0.007, cr);
+    d = smin(d, fs, 0.011);
+    // The thumb, lifted, and its ball in the heel of the hand
+    const th = smin(capsuleAt(x, y, z, t0, t1, 0.016), capsuleAt(x, y, z, t1, t2, 0.0145), 0.006);
+    const bx = (x - 0.026) / 0.017;
+    const by = (y - 0.03) / 0.022;
+    const bz = (z + 0.012) / 0.014;
+    d = smin(d, smin(th, (len3(bx, by, bz) - 1) * 0.014, 0.01), 0.006, cr);
+    return d;
+  };
+}
+const BRIDGE_BOX = { min: [-0.06, -0.045, -0.04], max: [0.075, 0.178, 0.07] } as const;
+const BRIDGES = new Map<boolean, THREE.BufferGeometry>();
+/** The open bridge hand (`bridgeField()`), its creases on the `tint` attribute for `paintFist()` */
+export function bridgeGeometry(low = false): THREE.BufferGeometry {
+  const had = BRIDGES.get(low);
+  if (had) return had.clone();
+  const field = bridgeField();
+  const crease = [0];
+  const g = meshField(field, BRIDGE_BOX, low ? FIST_CELL.low : FIST_CELL.high, (x, y, z) => {
+    crease[0] = 0;
+    field(x, y, z, crease);
+    return crease[0];
+  });
+  BRIDGES.set(low, g);
+  return g.clone();
 }
 
 /**

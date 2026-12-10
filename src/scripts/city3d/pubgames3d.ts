@@ -10,10 +10,12 @@ import { neon, toon } from './kit';
 import type { ArcadeSpot } from './arcade-ui';
 import { PUB_CLOTH, PUB_INTO, PUB_OCHE, PUB_PIECES, PUB_TABLE_K, PUB_TURN, pubBoardPoint, pubDartsView, pubPoolView, pubStand, pubTablePoint, rivalLine, type PubGame } from './pubgames';
 import { PUB_PLAY } from './pubroom';
-import { tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import { cueStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
 
 let group: THREE.Group | null = null;
 let pieces: TablePieces | null = null;
+/** First person (the arcade's last view asked): your shots played down the cue */
+let fp = false;
 const tableOf = (g: 'pool8' | 'pool9'): TableAt => ({ game: g, k: PUB_TABLE_K, turn: PUB_TURN, cloth: PUB_CLOTH, point: pubTablePoint });
 const BOARD: BoardAt = { into: PUB_INTO, oche: PUB_OCHE, point: pubBoardPoint };
 const lights = new Map<string, THREE.Material>();
@@ -41,11 +43,16 @@ export function pubSpot(g: PubGame, scene: THREE.Object3D, low: boolean): Arcade
     },
     show(s) {
       if (!pieces) return;
-      if (pool) pieces.pool(0, tableOf(g), s as PoolState | null, !s);
+      // (first person, your shot: the cue lies in his bridge)
+      if (pool) pieces.pool(0, tableOf(g), s as PoolState | null, !s, fp ? cueStanceAt(tableOf(g), s as PoolState | null, PUB_PIECES) : null);
       else pieces.board(s ? BOARD : null, s as DartsState | null);
     },
-    cam(s) {
-      return pool ? pubPoolView(g, lining(s as PoolState | null)) : pubDartsView();
+    cam(s, first = false) {
+      fp = first;
+      if (!pool) return pubDartsView();
+      // (first person, your shot: from his eye down the cue, docs/table-fp-plan.md)
+      const stance = first ? cueStanceAt(tableOf(g), s as PoolState | null, PUB_PIECES) : null;
+      return stance ? { eye: stance.eye, at: stance.at, cue: stance } : pubPoolView(g, lining(s as PoolState | null));
     },
     leave() {
       this.show(null);

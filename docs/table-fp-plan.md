@@ -1,0 +1,94 @@
+# The table games in first person: a plan
+
+The owner's call (2026-12-08), debugging the first-person gun: "playing pool
+keeps the gun up instead of putting it away" (fixed first: any arcade game
+puts the gun away, `docs/guide/emporium.md`), then "upgrade first person in
+the pool game so the player is holding the cue". Built one phase at a time,
+each with the owner's sign-off. Keep this file and its row in
+`docs/plans.md` up to date.
+
+## Where it starts
+
+- **Pool** (`docs/guide/emporium.md`, Phase 8 of `docs/emporium-plan.md`):
+  played at the real table, the camera over it (poolhall.ts `poolView()`:
+  behind the cue ball along the aim while a shot's lined up, else from over
+  his end). The cue floats on its own by the cue ball (tablegame3d.ts
+  `tablePieces()`), drawn back by the charge; Degen stands at the table's end,
+  not holding it, first person or not.
+- **Darts** at the oche: the camera over his shoulder on the board
+  (`dartsView()`); the dart flies from nowhere in particular.
+- **Bowling** on the lanes (gamefloors.ts `laneView()`): the camera behind
+  him; the ball rolls from the foul line.
+- The Brook & Lantern's table and oche (`docs/pub-games-plan.md`) share
+  tablegame3d.ts's pieces, so they get the same.
+
+## The owner's picks (2026-12-08)
+
+- **Pool's view in first person:** down the cue, from his eyes, bent low over
+  the table: his bridge hand on the cloth with the cue through it, his right
+  hand on the butt, pulling back as the power's charged.
+- **The bridge:** an open bridge, a new hand: the palm flat on the cloth,
+  the fingers spread, the cue resting in the V of the thumb.
+- **Also:** third person too (Degen bent over the cue, holding it), darts in
+  first person, bowling in first person.
+
+## Phase 1: pool in first person
+
+- **The view:** with first person on and your shot lined up (aim, charge),
+  the camera is his eye bent over the cue: low over the cloth, behind the cue
+  ball along the aim, looking down the shot (a new view beside `poolView()`,
+  DOM-free in poolhall.ts, tested). Between shots and the house's turn, he
+  stands at his end as now.
+- **His hands:** the right hand (fparm.ts's fist, closed round the butt) and
+  the forearm under the view; the left an open bridge on the cloth about a
+  forearm behind the cue ball, the cue's shaft lying in the V of its thumb.
+  Each arm solved to its shoulder (`solveArm()`), dressed by his outfit as the
+  fists are (fistsview.ts's sleeves).
+- **The cue in his hands:** the floating cue drawn through the bridge and
+  into his grip; the charge slides it back through the bridge and his right
+  arm back with it, the shot strokes it through; the guide as now.
+- **Third person** stays as it is for now (Phase 2).
+- **Checked:** the view and the hands' places in tests (the bridge on the
+  cloth, the cue through it to the grip, in shot, nothing through the table);
+  frames on a desktop and a phone (aim, charge, the stroke, the house's turn);
+  the draw calls and the phone tier; the smoke's pool scene.
+
+**Built (2026-12-08, waiting on the owner's sign-off):**
+
+- cuestance.ts (DOM-free, `tests/cuestance.test.ts`): `cueStance()` his stance
+  down a shot from the cue ball, the cloth and the aim (`CUE_FP`, his
+  metres: the eye back and up, the bridge's place, the grip, the
+  shoulders; `BRIDGE` where the cue rests in the hand's V), `cuePull()` how
+  far the charge draws the cue (to just short of the bridge). The tip slides
+  back along the cue's own line, as a stroke does. tablegame3d.ts
+  `cueStanceAt()` reads it from a table and a state (null for the house's
+  turn, a rolling table or a potted cue ball), and `pool()` draws the cue
+  through it.
+- The camera: poolhall3d.ts `poolCam()` and pubgames3d.ts `cam()` take first
+  person (arcade-ui.ts asks walk.ts `firstPerson`) and give his eye and
+  the stance as the view's `cue`; between shots `poolView()` as before.
+- The hands: cuehands.ts (lazy, `the cue` in walk.ts) draws them in the world
+  with the outfit's sleeves (fistsview.ts `armPieces()`, `fist` off for the
+  bridge's arm): the open bridge (fparm.ts `bridgeGeometry()`: the palm
+  tented, four fingers spread on the cloth, the thumb raised, its V), the
+  right fist round the butt, each arm solved to its shoulder. Degen's body
+  isn't drawn while they are.
+- Checked: the tests; frames at the hall's table on a desktop and a phone
+  upright (aim, charge, rolling, back out); the smoke.
+
+## Phase 2: pool in third person
+
+- Degen walks to the cue ball's side for each shot and bends over the cue:
+  the bridge hand on the cloth, the cue in his right hand, drawn back by the
+  charge; straightens between shots. The camera as today.
+
+## Phase 3: darts in first person
+
+- From his eyes at the oche: the dart in his right hand before the board,
+  drawn back and thrown as the throw's charged and let go; the sight as now.
+
+## Phase 4: bowling in first person
+
+- From his eyes on the approach: the ball in his right hand, the steps, the
+  swing back and the release at the foul line, the ball rolling on down the
+  lane in view.
