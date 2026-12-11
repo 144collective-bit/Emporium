@@ -7,8 +7,8 @@ ward's missing piece from the land plan's first round
 yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
-`docs/industry-map.png`, for the owner to look at and move before Phase 1.
-Phase 1 on waits for Riverside Raceway (the owner's answer 7).** Built a phase at a
+`docs/industry-map.png`, signed off by the owner the same day ("Map looks
+right"). Phase 1 on waits for Riverside Raceway (the owner's answer 7).** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -127,7 +127,7 @@ The pick taken is first in each.
 Each is small, tested, measured before and after on the phone tier (`?fps`,
 `?bench`), and waits for the owner's sign-off.
 
-### Phase 0: the survey and the drawing (done, 2026-12-11)
+### Phase 0: the survey and the drawing (done and signed off, 2026-12-11)
 
 `npm run industrymap` (`scripts/industrymap.mjs`) reads the city's own data,
 prints the survey and draws `docs/industry-map.png`: what stands there today
