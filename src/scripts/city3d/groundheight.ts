@@ -98,8 +98,8 @@ const FRONT_WALKS = interchanges(PLAN.streets).flatMap((x) =>
   })
 );
 /** The sidewalk's top (exits3d.ts draws it at 0.14, its kerb at 0.15) */
-const FRONT_WALK_Y = 0.14;
-function onFrontWalk(x: number, z: number) {
+export const FRONT_WALK_Y = 0.14;
+export function onFrontWalk(x: number, z: number) {
   for (const w of FRONT_WALKS) {
     if (x < w.box[0] || x > w.box[2] || z < w.box[1] || z > w.box[3]) continue;
     // (the nearest point on its centre line; on the walk if between the kerb and the walk's edge, on the side away from the deck)

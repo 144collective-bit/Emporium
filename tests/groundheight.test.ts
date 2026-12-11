@@ -8,7 +8,7 @@ import { SKY_LIFTS, skyFloorAt } from '../src/scripts/city3d/southsky';
 import { LOBBIES, floorY } from '../src/scripts/city3d/southblocks';
 import { BRIDGE as REC_BRIDGE, recBridgeY } from '../src/scripts/city3d/rec';
 import assert from 'node:assert/strict';
-import { GROUND_LAYERS, SLAB, STREET, UNDER, baseAt, createGroundHeight } from '../src/scripts/city3d/groundheight';
+import { FRONT_WALK_Y, GROUND_LAYERS, SLAB, STREET, UNDER, baseAt, createGroundHeight, onFrontWalk } from '../src/scripts/city3d/groundheight';
 import { HOME, ROOF_Y, homeFloorY } from '../src/scripts/city3d/home';
 import { DECK_Y, MARKET_DECK, onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
@@ -64,7 +64,10 @@ function reference(leavesOpen: () => boolean) {
     // (the rec's footbridge, rec.ts: new since the old groundAt() too)
     const rb = recBridgeY(x, z);
     if (rb !== null && Math.abs(yNow - rb) < 1.2) return rb;
-    const slab = slabs.some((s) => inBox(s.box, x, z) && inPoly(s.poly, [x, z])) ? SLAB : onDeck(x, z) || onEsplanade(x, z) ? DECK_Y : 0.035;
+    // (the interchanges' frontage roads' sidewalks, docs/exits-plan.md 7a3: new since the old groundAt(), so the reference
+    // takes them as the layers do, a slab at the sidewalk's height)
+    const front = !slabs.some((s) => inBox(s.box, x, z) && inPoly(s.poly, [x, z])) && onFrontWalk(x, z);
+    const slab = slabs.some((s) => inBox(s.box, x, z) && inPoly(s.poly, [x, z])) ? SLAB : front ? FRONT_WALK_Y : onDeck(x, z) || onEsplanade(x, z) ? DECK_Y : 0.035;
     // (the south's rolling ground, southground.ts: new since the old groundAt(), so the reference takes it as the layers do)
     if (onSouthGround(x, z) && (slab === SLAB || slab === 0.035)) {
       const l = southLift(x, z);
