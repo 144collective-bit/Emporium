@@ -6,8 +6,9 @@ ward's missing piece from the land plan's first round
 (`docs/buildout-plan.md`: "West (work): an industrial zone, the rail freight
 yard, the power station, the water works, the scrapyard and landfill").
 
-**Not started. The owner's answers are in (2026-12-11); Phase 0's survey
-and drawing are next, on the owner's go.** Built a phase at a
+**Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
+`docs/industry-map.png`, for the owner to look at and move before Phase 1.
+Phase 1 on waits for Riverside Raceway (the owner's answer 7).** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -19,7 +20,7 @@ time, each with the owner's sign-off. Keep this plan and its row in
 Nothing else is settled yet: the name, the size, what stands in it and how
 much of it is a place to walk into are the questions below.
 
-## The land (read from the code, to be measured in Phase 0)
+## The land (read from the code; measured in Phase 0, below)
 
 - **The first idea doesn't fit.** The land straight west of the Docks (x -585
   to -410, z 145 to 300) is **Riverside Raceway**'s (`SITE2`,
@@ -126,16 +127,86 @@ The pick taken is first in each.
 Each is small, tested, measured before and after on the phone tier (`?fps`,
 `?bench`), and waits for the owner's sign-off.
 
-### Phase 0: the survey and the drawing
+### Phase 0: the survey and the drawing (done, 2026-12-11)
 
-- Measure the land on the seam map (`seams.ts` `landMap()`): what's open,
-  the woods on it, the raceway's edge, the road and its stubs.
-- A drawn map for the owner (`docs/industry-map.png`, as `npm run
-  airbasemap` draws the air base's): the outline, the works road, where each
-  works stands.
-- The owner's answers to the questions above, written here.
-- The baseline: the boot's size, the draw calls and the frame rate west of
-  the Docks today.
+`npm run industrymap` (`scripts/industrymap.mjs`) reads the city's own data,
+prints the survey and draws `docs/industry-map.png`: what stands there today
+and the quarter's draft over it (`DRAFT` in that script: nothing in the
+city's code yet). Nothing in the city changed.
+
+**The survey:**
+
+- **The land is clear.** From the raceway's west side (x -585) to the wall's
+  inner face (x -760) there are no solids, no district and no blocks. The
+  only streets are the riverside road `ew4-w` (z 137), its stub and its
+  turning loop (`ew4-w-turn`, centred x -654, z 155).
+- **Nothing bounds it to the south.** The Southfield road stops at x -424:
+  it doesn't reach this far west. The south's ground starts at x -440, z
+  335. The draft stops at about z 344 by choice, in line with it.
+- **The draft's outline:** x -750 to -594, z 143 to 344: **156 by 201**,
+  about 29,200 square tiles, a street's width off the raceway and 10 off the
+  wall and its floodlights (one every 36 along it).
+- **Past the old edge:** everything west of x -680 (`EXT`) is in the strip
+  out to the wall, 70 of the draft's 156 across. The seam map (`landMap()`)
+  stops at x -680, so Phase 1's tests can't lean on it there.
+- **Pine woods** stand on 11% of it: a strip along the south-east (about x
+  -670 to -610, z 260 to 350) and a corner by the raceway's north-west. The
+  south-east strip is kept in part as the belt between the cement works, the
+  cottages and the raceway; the rest is kept off (`WOODS_OFF`).
+- **The ground rolls** -0.31 to 0.53: one rise, the knoll, at about x -630 to
+  -590, z 210 to 260. The draft leaves it rough and bends the road round it.
+- **The river** is north of the road: nothing south of `ew4-w` touches the
+  bank. The water works stand on the road's south side with an intake
+  under it.
+
+**The draft** (the map's; every place is rough, for the owner to move):
+
+- **Ironside Road** leaves the country road's turning loop on its south
+  side and makes a wandering loop of its own, round the knoll on the east
+  and the tanks on the north, three short lanes off it.
+- **North, by the road:** the water works (three round tanks, the intake),
+  the gate and café by the loop.
+- **Inside the loop:** the power station: the turbine hall, the two
+  chimneys, the fuel yard, the switchyard, its pylons going east south of
+  the raceway to the Southfield road.
+- **West, along the wall:** the cannery, the sawmill and timber yard, the
+  scrapyard, the tip's mound in the south-west corner.
+- **East, towards the raceway:** the foundry, the knoll left rough, the
+  cement works and its silos.
+- **South:** the truck depot, the cottages and allotments.
+- **Four footpaths** through the back of every yard, so nothing is a dead
+  end on foot.
+
+**To settle in Phase 1** (found by the survey):
+
+- **The join.** A street off a one-way turning loop is new: no country
+  road's loop has one. If the street plan won't take it, Ironside Road
+  meets `ew4-w` at a junction of its own just east of the loop, which
+  stays where it is.
+- **The pylons** cross the land south of the raceway (z 300 to 340), open
+  today, and no part of the raceway's site.
+- **The chimneys** stand 70 from the raceway's nearest corner: seen from its
+  grandstand, which is the point.
+
+**The baseline** (this build, 2026-12-11, before anything is added):
+
+| | Now | Budget |
+|---|---|---|
+| The boot's code | 755.8 KB gz | 775 |
+| The biggest lazy chunk (`south3d`) | 58.4 KB gz | 60 |
+| The page | 23.3 KB gz | 110 |
+| The styles | 47.2 KB gz | 60 |
+| The baked data | 206.5 KB gz | (none) |
+
+**The land today**, shot with the review tool (`npm run shots`, desktop, by
+day; `docs/industry-shots/`): `before-east.webp` (from over the raceway's
+land), `before-loop.webp` (from the turning loop), `before-over.webp` (from
+above). Bare grass, the loop, the two patches of pines and the wall behind,
+34 high: the chimneys at 25 stay under it.
+
+**Left for Phase 1's own "before":** the phone tier's and night's shots and
+the draw calls there (`SHOTS_BENCH=1`), taken the day the building starts,
+so they're measured against the city as it stands then.
 
 ### Phase 1: the land and the streets
 
