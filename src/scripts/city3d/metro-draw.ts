@@ -244,13 +244,19 @@ export function drawMetro(into: THREE.Object3D, scene: THREE.Scene, tick: (f: Ti
             f.box(0, DECK_Y - DECK_T - 0.5, zc - 0.03, l, 0.5, 0.06, steel);
             f.box(0, DECK_Y - DECK_T - 0.55, zc - 0.13, l, 0.05, 0.26, steel);
           }
+          // (the improvement loop's J17: from below the deck's soffit read as a plain slab) Two stringers under the
+          // track between the girders
+          for (const s of [-1, 1]) f.box(0, DECK_Y - DECK_T - 0.24, s * 0.7 - 0.05, l, 0.24, 0.1, steel);
           b.detail(() => {
             const span = (DECK_HALF - 0.22) * 2;
-            for (let x = 0.7; x < l - 0.5; x += 1.4)
+            for (let x = 0.7; x < l - 0.5; x += 1.4) {
               for (const s of [-1, 1]) {
                 const g = new THREE.BoxGeometry(Math.hypot(1.2, span), 0.05, 0.05).rotateY(s * Math.atan2(span, 1.2));
                 f.add(g, steel, x, DECK_Y - DECK_T - 0.3, 0);
               }
+              // A cross beam under the soffit, girder to girder: the ribs seen from the street
+              f.box(x - 0.06, DECK_Y - DECK_T - 0.18, -(DECK_HALF - 0.25), 0.12, 0.18, (DECK_HALF - 0.25) * 2, steel);
+            }
           });
         }
         for (const s of [-1, 1]) f.box(0, DECK_Y, s * 0.5 - 0.04, l, 0.08, 0.08, steel);
@@ -281,6 +287,8 @@ export function drawMetro(into: THREE.Object3D, scene: THREE.Scene, tick: (f: Ti
       b.detail(() => {
         // Gusset plates where the column meets the hammerhead, a base plate on the plinth
         for (const s of [-1, 1]) f.box(-0.04, DECK - DECK_T - 0.75, s > 0 ? PILLAR_HALF - 0.03 : -0.6, 0.08, 0.45, 0.6 - PILLAR_HALF + 0.03, steel);
+        // (J17) The bearings: a block under each girder's bottom flange at the pillar, where the spans sit on it
+        for (const s of [-1, 1]) f.box(-0.35, DECK - DECK_T - 0.67, s * (DECK_HALF - 0.22) - 0.18, 0.7, 0.12, 0.36, plinth);
         f.box(-PILLAR_HALF - 0.01, y0, -PILLAR_HALF - 0.01, (PILLAR_HALF + 0.01) * 2, 0.04, (PILLAR_HALF + 0.01) * 2, steel);
       });
       continue;
