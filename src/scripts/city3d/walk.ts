@@ -34,7 +34,7 @@ import { FIGURE_SCALE } from './skeleton';
 import * as THREE from 'three';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
-import type { CueStance } from './cuestance';
+import { CUE_TP, cueRoute, cueSpot, type CueStance, type TableRect } from './cuestance';
 import { LAND_CROUCH, LAND_ROLL, copyPose, createLocomotion, placeRoot, type Root } from './locomotion';
 import type { Animator } from './animator';
 import type { Contact } from './contact';
@@ -1717,7 +1717,7 @@ export function createWalk(d: WalkDeps) {
   let showroom = 0;
   let showFrom: 'garage' | 'hangar' | 'cabinet' = 'garage';
   /** An arcade cabinet's screen the camera eases onto while its game's open (arcade-ui.ts, `frameAt()`) */
-  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean; cue: CueStance | null } | null = null;
+  let cabinetView: { eye: THREE.Vector3; at: THREE.Vector3; hero: boolean; cue: CueStance | null; table: TableRect | null } | null = null;
   /** His arms down a pool shot in first person (cuehands.ts, docs/table-fp-plan.md), loaded the first time */
   let cueHands: import('./cuehands').CueHands | null = null;
   const loadCueHands = lazy(
@@ -2354,6 +2354,39 @@ export function createWalk(d: WalkDeps) {
    * it on wide screens, above the bottom sheet on phones).
    */
   const showHead = new THREE.Vector3();
+  /**
+   * Down on your pool shot in third person (docs/table-fp-plan.md Phase 2): walked round the table to his spot behind
+   * the cue ball (cuestance.ts `cueSpot()`, `cueRoute()`) and bent over the cue (moments.ts's `cue`), the spot and his
+   * hands kept on the live aim; up again when it isn't his shot. Turned too far for a shuffle, he stands and walks round
+   */
+  function cueBody() {
+    const v = cabinetView;
+    const st = !firstPerson && v?.cue && v.table ? v.cue : null;
+    const mk = moments.mark;
+    const mine = moments.active && mk?.kind === 'cue';
+    // (a shot out of his reach over the rail: he stands, the cue on its own)
+    const spot = st && v?.table ? cueSpot(st, v.table) : null;
+    if (!st || !v?.table || !spot?.reach) {
+      if (mine && moments.phase !== 'back') moments.release();
+      return;
+    }
+    // (the right hand round the butt; the left on the cloth, the bridge's palm a little on from its wrist)
+    const w = st.hand.wrist;
+    const hands = [st.grip, { x: w.x + st.hand.fwd.x * 0.05 * st.scale, y: w.y, z: w.z + st.hand.fwd.z * 0.05 * st.scale }];
+    if (!mine) {
+      if (!moments.active) moments.start({ kind: 'cue', x: spot.x, z: spot.z, y: pos.y, face: spot.face, hands, via: cueRoute(v.table, pos, spot) }, undefined, pos.x, pos.z);
+      return;
+    }
+    if (moments.phase === 'back') return;
+    if (moments.phase !== 'approach' && Math.hypot(spot.x - mk.x, spot.z - mk.z) > CUE_TP.drift * SCALE) {
+      moments.release();
+      return;
+    }
+    mk.x = spot.x;
+    mk.z = spot.z;
+    mk.face = spot.face;
+    mk.hands = hands;
+  }
   function frameShowroom(dt: number) {
     const showing = garageUI.open || hangarUI.open || !!cabinetView;
     if (showing) showFrom = cabinetView ? 'cabinet' : hangarUI.open ? 'hangar' : 'garage';
@@ -2380,7 +2413,7 @@ export function createWalk(d: WalkDeps) {
     // (down a pool shot in first person he's the eye, his own arms drawn on the cue: cuehands.ts; nor while the camera's
     // still easing out of his head after the shot, his cap filling the view)
     const inHead = firstPerson && camera.position.distanceToSquared(showHead.copy(hero.g.position).setY(hero.g.position.y + 1.0 * SCALE)) < 0.36;
-    hero.g.visible = showFrom !== 'cabinet' || (!!cabinetView?.hero && !cabinetView.cue && !inHead);
+    hero.g.visible = showFrom !== 'cabinet' || (!!cabinetView?.hero && !(firstPerson && cabinetView.cue) && !inHead);
     if (showFrom === 'cabinet') return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -2776,6 +2809,7 @@ export function createWalk(d: WalkDeps) {
 
     // Towards it on the springs (movesim.ts; hardly any control in the air), facing where he's
     // going, or where you look when aiming / in first person; a moment's approach walks him onto its mark
+    cueBody();
     const mg = moments.update({ dt, x: pos.x, z: pos.z, face, speed: vel.length() });
     // Getting into your car: its door swings open as the hand comes to the handle (and shuts again if he never gets in)
     const bm = moments.mark;
@@ -3011,6 +3045,14 @@ export function createWalk(d: WalkDeps) {
     overAmt += ((over ? 1 : 0) - overAmt) * damp(over ? 30 : 8, dt);
     const ov = over?.o ?? overLast;
     if (ov && onFoot && overAmt > 0.01) onFoot.overPose(P, ov, over ? Math.min(1, over.t / over.o.dur) : 1, overAmt, pos.x, pos.y, pos.z, face, SCALE);
+    // (down on a pool shot: his feet onto the spot and him round to the line as the aim turns, a shuffle)
+    const cm = moments.mark;
+    if (cm?.kind === 'cue' && (moments.phase === 'play' || moments.phase === 'hold')) {
+      const k = damp(6, dt);
+      pos.x += (cm.x - pos.x) * k;
+      pos.z += (cm.z - pos.z) * k;
+      face += wrap(cm.face - face) * k;
+    }
     // ...and a moment's keyed pose (the door push, the lean on the counter, the sit), the motion capture stepping aside
     momentAmt += ((moments.posing ? 1 : 0) - momentAmt) * damp(moments.posing ? 12 : 8, dt);
     if (momentAmt > 0.01 && onFoot) onFoot.momentPose(P, moments, momentAmt, pos.x, pos.y + momentDy, pos.z, face, SCALE, t);
@@ -3844,7 +3886,7 @@ export function createWalk(d: WalkDeps) {
     /** True if Esc was used to free the mouse (so it shouldn't also stop walking). */
     /** Ease the camera onto a view (an arcade cabinet's screen, arcade-ui.ts) and hold it there; null lets it go back.
      * `hero`: he stays in the shot (at a pool table or the oche, Phase 8); a cabinet's view hides him */
-    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance } | null, hero = false) {
+    frameAt(view: { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance; table?: TableRect } | null, hero = false) {
       // (a game opening: the trigger and the sight let go; the frame keeps the gun put away while it's on)
       if (view && !cabinetView) {
         combat.trigger(false);
@@ -3852,8 +3894,8 @@ export function createWalk(d: WalkDeps) {
         mouseL = false;
         setAim(false);
       }
-      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero, cue: view.cue ?? null } : null;
-      if (view?.cue && !cueHands) void loadCueHands();
+      cabinetView = view ? { eye: new THREE.Vector3(view.eye.x, view.eye.y, view.eye.z), at: new THREE.Vector3(view.at.x, view.at.y, view.at.z), hero, cue: view.cue ?? null, table: view.table ?? null } : null;
+      if (view?.cue && firstPerson && !cueHands) void loadCueHands();
     },
     /** A game on foot on (laser tag: lasertag-ui.ts) or off (null) */
     play(p: FootPlay | null) {

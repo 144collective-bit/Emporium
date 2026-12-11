@@ -82,6 +82,29 @@ each with the owner's sign-off. Keep this file and its row in
   the bridge hand on the cloth, the cue in his right hand, drawn back by the
   charge; straightens between shots. The camera as today.
 
+**Built (2026-12-10, waiting on the owner's sign-off):**
+
+- cuestance.ts (DOM-free, tested): `cueSpot()` where he stands (back from
+  the grip along the cue and to its left, `CUE_TP`; pushed back clear of
+  the rail where that's in the table, and `reach` false when that took him
+  too far for a lean over the rail), `cueRoute()` the way there round the
+  table by one corner or two (a `TableRect`, tablegame3d.ts `tableRect()`
+  from the table's new `rail`), `cueView()` the camera.
+- moments.ts: a `cue` moment (walked there, `via` the corners; down,
+  held, up: `MOMENT.cue`); momentposes.ts `CUE_POSE` bends him over it,
+  the arms reaching the grip and the bridge. walk.ts `cueBody()` starts it
+  from the arcade's view (`cue`, `table`), keeps its spot and hands on the
+  live aim, shuffles him round as the aim turns and stands him up to walk
+  round past `CUE_TP.drift`, and lets him up for the house's turn.
+- **The camera changed after all:** today's view behind the cue ball sat
+  on his back once he was there, so your shot's view is now back over his
+  right shoulder (`CUE_TP.cam`); between shots and the house's as before.
+- **A shot beyond his reach** (the cue ball out in the middle, the shot
+  away from him) leaves him standing and the cue on its own, as before; a
+  bridge stick could come later.
+- His left hand is his own fist on the cloth, not the open bridge (that's
+  first person's); the slung rifle stays on his back.
+
 ## Phase 3: darts in first person
 
 - From his eyes at the oche: the dart in his right hand before the board,

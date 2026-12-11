@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { PAL, canvasTex, toon } from './kit';
-import { cuePull, cueStance, type CueStance } from './cuestance';
+import { cuePull, cueStance, cueView, type CueStance, type TableRect } from './cuestance';
 
 /** The rules' ball's radius (arcade-pool.ts `BALL_R`: tests/poolhall.test.ts holds them equal) */
 export const BALL = 0.028;
@@ -45,6 +45,8 @@ export interface TableAt {
   turn: number;
   point(x: number, z: number, h: number): V3;
   cloth: number;
+  /** The rail's outside, half its length and half across (the world's metres) */
+  rail: readonly [number, number];
 }
 /** A board in the world: its facing into it (a dart's +z turned by this), the oche's distance (in metres), a point of
  * it (the rules' x to the right as you face it, y up, `out` off its face) */
@@ -279,5 +281,23 @@ export function cueStanceAt(t: TableAt, st: PoolState | null, s = 1): CueStance 
   const at = cueAt(t, st, c, s, 0);
   const drawn = st.phase === 'charge' ? st.power * cuePull(s) * s : 0;
   return cueStance(at.ball, t.point(c.x, c.z, t.cloth).y, at.dir, at.tip, undefined, drawn);
+}
+/** The table on the floor (cuestance.ts's `TableRect`): its middle, its length's way, the rail's outside */
+export function tableRect(t: TableAt): TableRect {
+  const c = t.point(0, 0, 0);
+  const e = t.point(1, 0, 0);
+  const l = Math.hypot(e.x - c.x, e.z - c.z) || 1;
+  return { x: c.x, z: c.z, ax: (e.x - c.x) / l, az: (e.z - c.z) / l, hx: t.rail[0], hz: t.rail[1] };
+}
+/**
+ * The camera at a table while your shot's lined up: in first person his eye down the cue, in third the view back over
+ * him bent over it (cuestance.ts `cueView()`); with it his stance (`cue`) and the table (`table`) for walk.ts. Null when
+ * it isn't your shot (the table's own view then)
+ */
+export function cueCam(t: TableAt, st: PoolState | null, first: boolean, s = 1) {
+  const cue = cueStanceAt(t, st, s);
+  if (!cue) return null;
+  const v = first ? { eye: cue.eye, at: cue.at } : cueView(cue);
+  return { ...v, cue, table: tableRect(t) };
 }
 export type TablePieces = ReturnType<typeof tablePieces>;

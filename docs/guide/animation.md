@@ -100,7 +100,14 @@ keep it up to date when what it describes changes.
   down at the car's boot (`PUT_R`, "Load the car") or the place ("Unload
   here"), when `done` moves the goods; "Put it down" elsewhere moves
   nothing; a vehicle, a ride, a fast travel or walk mode ending puts it
-  away). The rides seen (the metro's, taxi's and river bus's seated
+  away), and **down on a pool shot** (`cue`, `docs/table-fp-plan.md`
+  Phase 2: in third person at the Emporium's tables and the pub's, walked
+  round the table by its corners, `Mark.via`, cuestance.ts `cueRoute()`,
+  to his spot behind the cue ball, `cueSpot()`, then bent over the cue,
+  momentposes.ts `CUE_POSE`, his right hand on the butt and his left the
+  bridge, held while it's your shot, walk.ts `cueBody()` keeping the spot
+  and hands on the live aim; up for the house's turn; a shot beyond his
+  reach over the rail leaves him standing, the cue on its own). The rides seen (the metro's, taxi's and river bus's seated
   figure) are held back, in the plan. Phase 5 (everyone on the same
   motion) is built; step 1: **the crowd on the capture**: six takes in
   their own pack (`pack: "crowd"` in takes.json → `clips-crowd.bin`, 56 KB,
