@@ -9,12 +9,21 @@
  * 4c, the paddock: its hardstanding with the bays' lines; the transporters (cab, box, the team's stripe) with their
  * awnings out (karts on stands, a chest and tyres under them, near only); the vans and their kart trailers; the kart
  * wash (its wall, splash screens and spray frame, a kart in it); the scrutineering bay and the weighbridge.
+ * 4d, race control and safety: the yard; the timing tower (three storeys, the glazed control room and its walkway on
+ * top, the timing board of lit bars on its track side, aerials); the medical cabin with its cross and its car; the
+ * recovery tractor and its flatbed; the fire point.
+ * 4e, the visitors' side: the fence round the site (posts and rails, riding the west bank) and the gate's arch; the
+ * gate's path and the plaza's paving; the kiosk, the toilet block, the café-bar and its deck with tables under
+ * umbrellas; the podium and its backdrop; the clubhouse (its glass front, the door, the trophy cabinet's case, the
+ * lounge's windows, the roof's rail); the covered grandstand's tiers, seats and roof; the screens' cabinets; the flags.
+ * The lettering, the screens' faces, the banners and the fans are kartgrounds2-3d.ts's main-thread part.
  */
 import { KART_STAND, KART_TROLLEY, mockHireKart, mockKart } from './kartmock';
 import * as THREE from 'three';
 import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
 import { SITE2 } from './kartcircuit2';
+import { GATE2_PATH, kart2Ground } from './kartpark2';
 import {
   APRON2,
   AWNING2,
@@ -42,6 +51,31 @@ import {
   WORKSHOP2,
   W2,
   PADDOCK2,
+  ARCH2,
+  CAFE_BAR2,
+  CAFE_DECK2,
+  CAFE_TABLES2,
+  CLUB2,
+  FENCE2,
+  FENCE_RUNS2,
+  FLAGS2,
+  GATE_GAP2,
+  GRAND2,
+  KIOSK2,
+  PLAZA2,
+  PODIUM2,
+  SCREENS2,
+  TOILETS2,
+  screenLegs2,
+  tierAt2,
+  FIRE2,
+  FLATBED2,
+  MEDICAL2,
+  MEDIC_CAR2,
+  RC_YARD2,
+  TOWER2,
+  TOWER_BOARD2,
+  TRACTOR2,
   SCRUT2,
   SCRUT_DESK2,
   SCRUT_TABLE2,
@@ -62,6 +96,7 @@ import {
   type URect,
 } from './kartvenue2';
 import { COVER } from './palette';
+import { PAL } from './kit';
 
 const PAVING = 0.025;
 const FLOOR = 0.045;
@@ -488,6 +523,433 @@ function registerPaddock(rectW: (r: URect, m?: number) => [number, number, numbe
   });
 }
 
+/* ---------- 4d: race control and safety ---------- */
+
+const TOWER_C = toon('#3d4a6b');
+const TOWER_BAND = toon('#2b3350');
+const RC_GLASS = toon('#7fc4ee');
+const MED_GREEN = toon('#1fbf6b');
+const TRACTOR_C = toon('#f28c28');
+const FIRE_RED = toon('#e23b3b');
+const BEACON = neon('#ffb02e', 0.6, 1.5);
+const BAR_LIT = TEAMS2.map((c) => neon(c, 0.55, 1.25));
+
+/** The timing tower: two clad storeys, the control room glazed all round on top under an overhanging roof, a walkway and rail outside it */
+function tower(b: Batch) {
+  const t = TOWER2;
+  const top = t.h - t.storey;
+  boxU(b, t, 0, top, TOWER_C);
+  // (a plinth, a band at each floor, windows on the track side of the lower storeys)
+  boxU(b, { u0: t.u0 - 0.03, v0: t.v0 - 0.03, u1: t.u1 + 0.03, v1: t.v1 + 0.03 }, 0, 0.5, TOWER_BAND);
+  boxU(b, { u0: t.u0 - 0.03, v0: t.v0 - 0.03, u1: t.u1 + 0.03, v1: t.v1 + 0.03 }, t.storey - 0.12, t.storey + 0.12, TOWER_BAND);
+  for (const u of [t.u0 + 0.8, t.u0 + 3.0, t.u0 + 5.2]) boxU(b, { u0: u, v0: t.v0 - 0.03, u1: u + 1.8, v1: t.v0 }, 1.1, 2.4, GLASS);
+  // The door on its east side, and steps up to it
+  boxU(b, { u0: t.u1, v0: t.v0 + 3, u1: t.u1 + 0.03, v1: t.v0 + 4.2 }, 0, 2.2, STEEL);
+  // The walkway round the control room, its rail
+  boxU(b, { u0: t.u0 - 0.9, v0: t.v0 - 0.9, u1: t.u1 + 0.9, v1: t.v1 + 0.9 }, top - 0.15, top, STEEL);
+  // The control room: glass all round between corner posts, a sill, the roof over it
+  boxU(b, { u0: t.u0 + 0.3, v0: t.v0 + 0.3, u1: t.u1 - 0.3, v1: t.v1 - 0.3 }, top, top + 0.8, TOWER_C);
+  boxU(b, { u0: t.u0 + 0.35, v0: t.v0 + 0.35, u1: t.u1 - 0.35, v1: t.v1 - 0.35 }, top + 0.8, t.h - 0.3, RC_GLASS);
+  for (const [u, v] of [
+    [t.u0 + 0.3, t.v0 + 0.3],
+    [t.u1 - 0.5, t.v0 + 0.3],
+    [t.u0 + 0.3, t.v1 - 0.5],
+    [t.u1 - 0.5, t.v1 - 0.5],
+  ])
+    boxU(b, { u0: u, v0: v, u1: u + 0.2, v1: v + 0.2 }, top + 0.8, t.h - 0.3, TOWER_BAND);
+  boxU(b, { u0: t.u0 - 0.6, v0: t.v0 - 0.6, u1: t.u1 + 0.6, v1: t.v1 + 0.6 }, t.h - 0.3, t.h, ROOF);
+  boxU(b, { u0: t.u0 - 0.6, v0: t.v0 - 0.66, u1: t.u1 + 0.6, v1: t.v0 - 0.6 }, t.h - 0.3, t.h, CLUB_A);
+  // The timing board's panel on the track side
+  const B = TOWER_BOARD2;
+  boxU(b, { u0: B.u0 - 0.15, v0: t.v0 - 0.1, u1: B.u1 + 0.15, v1: t.v0 - 0.03 }, B.y0 - 0.15, B.y1 + 0.15, SCREEN_C);
+}
+/** Near only: the rail's posts and bars, the board's lit bars (a row a kart: its colour, how far it's got), the aerials and a dish */
+function towerDetail(b: Batch, low: boolean) {
+  const t = TOWER2;
+  const top = t.h - t.storey;
+  const [u0, v0, u1, v1] = [t.u0 - 0.85, t.v0 - 0.85, t.u1 + 0.85, t.v1 + 0.85];
+  for (const y of [top + 0.55, top + 1.0]) {
+    boxU(b, { u0, v0, u1, v1: v0 + 0.05 }, y, y + 0.05, STEEL);
+    boxU(b, { u0, v0: v1 - 0.05, u1, v1 }, y, y + 0.05, STEEL);
+    boxU(b, { u0, v0, u1: u0 + 0.05, v1 }, y, y + 0.05, STEEL);
+    boxU(b, { u0: u1 - 0.05, v0, u1, v1 }, y, y + 0.05, STEEL);
+  }
+  if (!low)
+    for (let u = u0; u <= u1 + 1e-6; u += (u1 - u0) / 6)
+      for (const v of [v0, v1 - 0.05]) boxU(b, { u0: Math.min(u, u1 - 0.05), v0: v, u1: Math.min(u, u1 - 0.05) + 0.05, v1: v + 0.05 }, top, top + 1.0, STEEL);
+  const B = TOWER_BOARD2;
+  const rowH = (B.y1 - B.y0) / B.rows;
+  for (let k = 0; k < B.rows; k++) {
+    const y = B.y1 - (k + 1) * rowH;
+    // (a square in the kart's colour, then its bar: shorter down the order)
+    boxU(b, { u0: B.u0, v0: t.v0 - 0.13, u1: B.u0 + 0.3, v1: t.v0 - 0.1 }, y + 0.08, y + rowH - 0.08, BAR_LIT[k % BAR_LIT.length]);
+    boxU(b, { u0: B.u0 + 0.5, v0: t.v0 - 0.13, u1: B.u0 + 0.5 + (B.u1 - B.u0 - 0.5) * (1 - k * 0.11), v1: t.v0 - 0.1 }, y + 0.12, y + rowH - 0.12, k ? WHITE : LIGHT);
+  }
+  // Aerials and a dish on the roof
+  const [x, z] = W2((t.u0 + t.u1) / 2, (t.v0 + t.v1) / 2);
+  b.box(x - 1.5, t.h, z - 0.04, 0.06, 1.8, 0.06, STEEL);
+  b.box(x + 1.2, t.h, z + 1, 0.05, 1.2, 0.05, STEEL);
+  b.add(new THREE.SphereGeometry(0.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.4).rotateX(-0.9).translate(x, t.h + 0.6, z - 1.5), WHITE);
+  b.box(x - 0.04, t.h, z - 1.54, 0.08, 0.5, 0.08, STEEL);
+}
+/** The medical cabin: white, a green band and cross on its front, a door, a ramp; its car beside it */
+function medical(b: Batch) {
+  const m = MEDICAL2;
+  boxU(b, m, 0, m.h, WHITE);
+  boxU(b, { u0: m.u0 - 0.02, v0: m.v0 - 0.02, u1: m.u1 + 0.02, v1: m.v1 + 0.02 }, m.h - 0.5, m.h - 0.25, MED_GREEN);
+  boxU(b, { u0: m.u0 - 0.2, v0: m.v0 - 0.5, u1: m.u1 + 0.2, v1: m.v1 + 0.2 }, m.h, m.h + 0.15, ROOF);
+  boxU(b, { u0: m.door[0], v0: m.v0 - 0.03, u1: m.door[1], v1: m.v0 }, 0, 2.2, CLAD_DARK);
+  for (const [a, e] of [
+    [m.u0 + 0.6, m.u0 + 2.4],
+    [m.u1 - 2.4, m.u1 - 0.6],
+  ])
+    boxU(b, { u0: a, v0: m.v0 - 0.03, u1: e, v1: m.v0 }, 1.1, 2.1, GLASS);
+  // The cross over the door, proud of the wall
+  const c = (m.door[0] + m.door[1]) / 2;
+  boxU(b, { u0: c - 0.14, v0: m.v0 - 0.05, u1: c + 0.14, v1: m.v0 - 0.02 }, 2.32, 2.48 + 0.3, MED_GREEN);
+  boxU(b, { u0: c - 0.38, v0: m.v0 - 0.05, u1: c + 0.38, v1: m.v0 - 0.02 }, 2.43, 2.67, MED_GREEN);
+  // Its car: white, a green stripe, a light bar (the cars carry no outlines: the batch draws none of its own)
+  const r = MEDIC_CAR2;
+  boxU(b, { u0: r.u0, v0: r.v0, u1: r.u1, v1: r.v1 }, 0.3, 0.95, WHITE);
+  boxU(b, { u0: r.u0 + 0.12, v0: r.v0 + 1.3, u1: r.u1 - 0.12, v1: r.v1 - 0.25 }, 0.95, 1.45, CAB_GLASS);
+  boxU(b, { u0: r.u0 + 0.1, v0: r.v0 + 1.28, u1: r.u1 - 0.1, v1: r.v1 - 0.23 }, 1.45, 1.5, WHITE);
+  for (const u of [r.u0 - 0.012, r.u1]) boxU(b, { u0: u, v0: r.v0 + 0.3, u1: u + 0.012, v1: r.v1 - 0.3 }, 0.6, 0.78, MED_GREEN);
+  boxU(b, { u0: r.u0 + 0.4, v0: r.v0 + 2.2, u1: r.u1 - 0.4, v1: r.v0 + 2.4 }, 1.5, 1.6, BEACON);
+  for (const v of [r.v0 + 0.8, r.v1 - 0.9]) for (const u of [r.u0 + 0.1, r.u1 - 0.1]) wheel(b, u, v, 0.32, 0.22, true);
+}
+/** The recovery tractor (nose north): the bonnet, the seat under a roll bar, big rear wheels, a beacon; the flatbed behind it */
+function tractor(b: Batch) {
+  const r = TRACTOR2;
+  const m = (r.u0 + r.u1) / 2;
+  boxU(b, { u0: m - 0.4, v0: r.v0 + 0.1, u1: m + 0.4, v1: r.v0 + 1.6 }, 0.55, 1.25, TRACTOR_C);
+  boxU(b, { u0: m - 0.42, v0: r.v0 + 0.08, u1: m + 0.42, v1: r.v0 + 0.14 }, 0.6, 1.15, STEEL);
+  boxU(b, { u0: m - 0.5, v0: r.v0 + 1.6, u1: m + 0.5, v1: r.v1 - 0.2 }, 0.55, 0.95, TRACTOR_C);
+  boxU(b, { u0: m - 0.3, v0: r.v0 + 2.0, u1: m + 0.3, v1: r.v0 + 2.6 }, 0.95, 1.15, INK);
+  boxU(b, { u0: m - 0.3, v0: r.v0 + 2.55, u1: m + 0.3, v1: r.v0 + 2.7 }, 0.95, 1.6, INK);
+  // (the roll bar and the beacon on it)
+  for (const u of [m - 0.5, m + 0.44]) boxU(b, { u0: u, v0: r.v1 - 0.4, u1: u + 0.06, v1: r.v1 - 0.34 }, 0.95, 1.9, STEEL);
+  boxU(b, { u0: m - 0.5, v0: r.v1 - 0.4, u1: m + 0.5, v1: r.v1 - 0.34 }, 1.84, 1.9, STEEL);
+  boxU(b, { u0: m - 0.08, v0: r.v1 - 0.45, u1: m + 0.08, v1: r.v1 - 0.29 }, 1.9, 2.05, BEACON);
+  for (const u of [r.u0 + 0.12, r.u1 - 0.12]) {
+    wheel(b, u, r.v0 + 0.55, 0.36, 0.22, true);
+    wheel(b, u, r.v1 - 0.85, 0.62, 0.34, true);
+  }
+  const f = FLATBED2;
+  boxU(b, f, 0.5, 0.62, STEEL);
+  boxU(b, { u0: (f.u0 + f.u1) / 2 - 0.04, v0: r.v1 - 0.2, u1: (f.u0 + f.u1) / 2 + 0.04, v1: f.v0 }, 0.45, 0.53, STEEL);
+  boxU(b, { u0: f.u0, v0: f.v0, u1: f.u1, v1: f.v0 + 0.06 }, 0.62, 1.0, HAZARD);
+  for (const u of [f.u0 - 0.08, f.u1 + 0.08]) wheel(b, u, (f.v0 + f.v1) / 2, 0.3, 0.2, true);
+}
+/** The fire point: a red board, extinguishers hung on it, a sand bin */
+function firePoint(b: Batch) {
+  const f = FIRE2;
+  boxU(b, { u0: f.u0, v0: f.v1 - 0.06, u1: f.u0 + 1.5, v1: f.v1 }, 0.3, 1.2, FIRE_RED);
+  for (const u of [f.u0 + 0.06, f.u0 + 1.38]) boxU(b, { u0: u, v0: f.v1 - 0.06, u1: u + 0.06, v1: f.v1 }, 0, 0.3, STEEL);
+  for (let k = 0; k < 3; k++) {
+    const [x, z] = W2(f.u0 + 0.3 + k * 0.45, f.v0 + 0.3);
+    b.add(unitCyl(0.09, 0.5, 8).translate(x, 0.65, z), FIRE_RED);
+    b.box(x - 0.03, 0.9, z - 0.03, 0.06, 0.1, 0.06, INK);
+  }
+  boxU(b, { u0: f.u0 + 1.6, v0: f.v0, u1: f.u1, v1: f.v1 }, 0, 0.7, FIRE_RED);
+  boxU(b, { u0: f.u0 + 1.57, v0: f.v0 - 0.03, u1: f.u1 + 0.03, v1: f.v1 + 0.03 }, 0.7, 0.76, STEEL);
+}
+function registerRaceControl(rectW: (r: URect, m?: number) => [number, number, number, number], low: boolean) {
+  site('riverside race control yard', rectW(RC_YARD2), (into) => {
+    const b = new Batch();
+    flatU(b, RC_YARD2, PAVING, HARD);
+    // (a hatched box in front of the tower, kept clear)
+    for (const v of [TOWER2.v0 - 1.4, TOWER2.v0 - 0.4]) boxU(b, { u0: TOWER2.u0, v0: v, u1: TOWER2.u1, v1: v + 0.1 }, PAVING, PAVING + 0.012, HAZARD);
+    b.build(into, { cast: false, receive: true });
+  });
+  site('riverside timing tower', rectW(TOWER2, 1.5), (into) => {
+    const b = new Batch();
+    tower(b);
+    b.detail(() => towerDetail(b, low));
+    b.build(into);
+  });
+  site('riverside medical', rectW({ u0: MEDICAL2.u0, v0: MEDICAL2.v0, u1: MEDIC_CAR2.u1, v1: MEDICAL2.v1 }, 1), (into) => {
+    const b = new Batch();
+    medical(b);
+    b.build(into);
+  });
+  site('riverside recovery', rectW({ u0: FIRE2.u0, v0: FIRE2.v0, u1: TRACTOR2.u1, v1: FLATBED2.v1 }, 1), (into) => {
+    const b = new Batch();
+    tractor(b);
+    b.detail(() => firePoint(b));
+    b.build(into);
+  });
+}
+
+/* ---------- 4e: the visitors' side ---------- */
+
+const PAVE = toon(COVER.paving);
+const DECK = toon('#b08a5e');
+const DECK_DARK = toon('#8f6d47');
+const CLUB_WALL = toon('#3d4a6b');
+const CLUB_TRIM = toon('#16142a');
+const GOLD = toon(PAL.gold);
+const SILVER = toon('#c9cbd8');
+const BRONZE = toon('#cd7f32');
+const SEAT = [toon('#2aabee'), toon('#ff4fa3'), toon('#e8e6f0')];
+const STAND_C = toon('#6f6a8f');
+const softC = neon(PAL.cyan, 0.5, 1.3);
+const softP = neon(PAL.pink, 0.5, 1.3);
+const WARM = neon(PAL.warm, 0.5, 1.2);
+
+/** The fence round the site: posts (instanced) and three rails, on the park's ground (it rides the west bank) */
+function fence(b: Batch, low: boolean) {
+  const every = low ? FENCE2.every * 2 : FENCE2.every;
+  const posts: THREE.Matrix4[] = [];
+  for (const [a, c, e, g] of FENCE_RUNS2) {
+    const len = Math.hypot(e - a, g - c);
+    const n = Math.max(1, Math.round(len / every));
+    for (let k = 0; k <= n; k++) {
+      const [u, v] = [a + ((e - a) * k) / n, c + ((g - c) * k) / n];
+      const [x, z] = W2(u, v);
+      posts.push(new THREE.Matrix4().makeTranslation(x, kart2Ground(u, v) + FENCE2.h / 2, z));
+    }
+    // (the rails, in pieces of about five tiles, each end at the ground under it)
+    const m = Math.max(1, Math.ceil(len / 5));
+    for (let k = 0; k < m; k++) {
+      const [u0, v0, u1, v1] = [a + ((e - a) * k) / m, c + ((g - c) * k) / m, a + ((e - a) * (k + 1)) / m, c + ((g - c) * (k + 1)) / m];
+      const [y0, y1] = [kart2Ground(u0, v0), kart2Ground(u1, v1)];
+      const [x0, z0] = W2(u0, v0);
+      const [x1, z1] = W2(u1, v1);
+      for (const y of [0.42, 0.78, 1.14]) {
+        const dir = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0);
+        const l = dir.length();
+        const geo = new THREE.BoxGeometry(0.05, 0.05, l);
+        geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + y, (z0 + z1) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize()), new THREE.Vector3(1, 1, 1)));
+        b.add(geo, INK);
+      }
+    }
+  }
+  b.instances(new THREE.BoxGeometry(0.08, FENCE2.h, 0.08), INK, posts);
+}
+/** The gate's arch: two posts on plinths with a neon strip up each, the beam over the gap (its sign's the main thread's), chequered caps */
+function arch(b: Batch) {
+  const { h: H, post: pw } = ARCH2;
+  const us = [GATE_GAP2[0] - pw / 2, GATE_GAP2[1] + pw / 2];
+  for (const u of us) {
+    boxU(b, { u0: u - pw / 2, v0: 0, u1: u + pw / 2, v1: pw }, 0, H, STEEL);
+    boxU(b, { u0: u - pw / 2 - 0.1, v0: -0.1, u1: u + pw / 2 + 0.1, v1: pw + 0.1 }, 0, 0.3, CONCRETE);
+    boxU(b, { u0: u - pw / 2 - 0.02, v0: -0.02, u1: u + pw / 2 + 0.02, v1: 0.02 }, 0.6, H - 0.6, softC);
+    for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) boxU(b, { u0: u - pw / 2 + (k * pw) / 2, v0: (j * pw) / 2, u1: u - pw / 2 + ((k + 1) * pw) / 2, v1: ((j + 1) * pw) / 2 }, H + 1.36, H + 1.5, (k + j) % 2 ? INK : WHITE);
+  }
+  const span: URect = { u0: us[0] - 0.8, v0: pw / 2 - 0.35, u1: us[1] + 0.8, v1: pw / 2 + 0.35 };
+  boxU(b, span, H, H + 1.3, CLUB_TRIM);
+  boxU(b, { u0: span.u0, v0: span.v0 - 0.02, u1: span.u1, v1: span.v1 + 0.02 }, H - 0.06, H, softP);
+  boxU(b, { u0: span.u0, v0: span.v0 - 0.02, u1: span.u1, v1: span.v1 + 0.02 }, H + 1.3, H + 1.36, softP);
+}
+/** The flags: a pole and a pennant in the club's colours */
+function flags(b: Batch) {
+  FLAGS2.forEach(([u, v], i) => {
+    const [x, z] = W2(u, v);
+    b.box(x - 0.04, 0, z - 0.04, 0.08, 5, 0.08, STEEL);
+    b.box(x + 0.04, 3.9, z - 0.01, 1.1, 0.9, 0.02, i % 2 ? CLUB_B : CLUB_A);
+    b.box(x + 0.04, 3.9, z - 0.012, 1.1, 0.2, 0.024, WHITE);
+  });
+}
+/** The kiosk: a booth, its lit window and counter towards the gate, a canopy */
+function kiosk(b: Batch) {
+  const k = KIOSK2;
+  boxU(b, k, 0, k.h, CLUB_WALL);
+  boxU(b, { u0: k.u0 - 0.03, v0: k.v0 + 0.5, u1: k.u0, v1: k.v1 - 0.5 }, 1.0, 1.9, WARM);
+  boxU(b, { u0: k.u0 - 0.3, v0: k.v0 + 0.4, u1: k.u0, v1: k.v1 - 0.4 }, 0.95, 1.01, WHITE);
+  boxU(b, { u0: k.u0 - 0.8, v0: k.v0 - 0.3, u1: k.u1 + 0.3, v1: k.v1 + 0.3 }, k.h, k.h + 0.12, CLUB_B);
+}
+/** The toilet block: clad, two doorways in its south wall with a screen wall between them, a flat roof, high windows */
+function toilets(b: Batch) {
+  const t = TOILETS2;
+  boxU(b, t, 0, t.h, CLAD);
+  boxU(b, { u0: t.u0 - 0.02, v0: t.v0 - 0.02, u1: t.u1 + 0.02, v1: t.v1 + 0.02 }, 0, 0.45, CLAD_DARK);
+  boxU(b, { u0: t.u0 - 0.25, v0: t.v0 - 0.25, u1: t.u1 + 0.25, v1: t.v1 + 0.4 }, t.h, t.h + 0.15, ROOF);
+  const m = (t.u0 + t.u1) / 2;
+  for (const [u, mat] of [
+    [m - 2.6, CLUB_A],
+    [m + 1.4, CLUB_B],
+  ] as const) {
+    boxU(b, { u0: u, v0: t.v1, u1: u + 1.2, v1: t.v1 + 0.03 }, 0, 2.15, CLAD_DARK);
+    boxU(b, { u0: u + 0.3, v0: t.v1 + 0.03, u1: u + 0.9, v1: t.v1 + 0.05 }, 1.5, 1.9, mat);
+  }
+  boxU(b, { u0: m - 0.6, v0: t.v1, u1: m + 0.6, v1: t.v1 + 1.3 }, 0, 2, CLAD);
+  for (let u = t.u0 + 0.6; u < t.u1 - 1; u += 1.6) boxU(b, { u0: u, v0: t.v0 - 0.03, u1: u + 1, v1: t.v0 }, 2.1, 2.6, GLASS);
+}
+/** The café-bar: the deck's boards and its rail on the river side, the bar's hut with its counter and awning */
+function cafe(b: Batch) {
+  const d = CAFE_DECK2;
+  flatU(b, d, PAVING + 0.03, DECK);
+  boxU(b, { u0: d.u0, v0: d.v0, u1: d.u1, v1: d.v1 }, 0, PAVING + 0.025, DECK_DARK);
+  // (the rail along the deck's north edge and its east end)
+  for (const y of [0.5, 0.95]) {
+    boxU(b, { u0: d.u0, v0: d.v0, u1: d.u1, v1: d.v0 + 0.05 }, y, y + 0.05, STEEL);
+    boxU(b, { u0: d.u1 - 0.05, v0: d.v0, u1: d.u1, v1: d.v0 + 3.2 }, y, y + 0.05, STEEL);
+  }
+  for (let u = d.u0; u <= d.u1 + 1e-6; u += 2.4375) boxU(b, { u0: Math.min(u, d.u1 - 0.06), v0: d.v0, u1: Math.min(u, d.u1 - 0.06) + 0.06, v1: d.v0 + 0.06 }, 0, 1, STEEL);
+  const h = CAFE_BAR2;
+  boxU(b, h, 0, h.h, toon('#5a3d6b'));
+  boxU(b, { u0: h.u1, v0: h.v0 + 0.8, u1: h.u1 + 0.03, v1: h.v1 - 0.8 }, 1.05, 2.1, WARM);
+  boxU(b, { u0: h.u1, v0: h.v0 + 0.6, u1: h.u1 + 0.45, v1: h.v1 - 0.6 }, 1.0, 1.06, WOOD);
+  boxU(b, { u0: h.u0 - 0.2, v0: h.v0 - 0.2, u1: h.u1 + 1.4, v1: h.v1 + 0.2 }, h.h, h.h + 0.12, CLUB_A);
+  boxU(b, { u0: h.u1 + 1.36, v0: h.v0 - 0.2, u1: h.u1 + 1.4, v1: h.v1 + 0.2 }, h.h - 0.3, h.h, WHITE);
+}
+/** Near only: the deck's board lines, the tables with their chairs and umbrellas, the bar's stools */
+function cafeDetail(b: Batch) {
+  const d = CAFE_DECK2;
+  for (let v = d.v0 + 0.6; v < d.v1; v += 0.6) boxU(b, { u0: CAFE_BAR2.u1 + 0.5, v0: v, u1: d.u1, v1: v + 0.03 }, PAVING + 0.03, PAVING + 0.036, DECK_DARK);
+  CAFE_TABLES2.forEach(([u, v], i) => {
+    const [x, z] = W2(u, v);
+    b.add(unitCyl(0.42, 0.05, 12).translate(x, 0.78, z), WHITE);
+    b.add(unitCyl(0.04, 2.3, 6).translate(x, 1.15, z), STEEL);
+    b.add(new THREE.ConeGeometry(1.15, 0.45, 8).translate(x, 2.45, z), [CLUB_A, CLUB_B, HIRE][i % 3]);
+    for (const s of [-1, 1]) {
+      b.box(x + s * 0.62 - 0.2, PAVING + 0.03, z - 0.2, 0.4, 0.42, 0.4, STEEL);
+      b.box(x + s * 0.62 + (s > 0 ? 0.16 : -0.2), 0.45, z - 0.2, 0.04, 0.42, 0.4, STEEL);
+    }
+  });
+  for (let v = CAFE_BAR2.v0 + 1.2; v < CAFE_BAR2.v1 - 1; v += 1.1) {
+    const [x, z] = W2(CAFE_BAR2.u1 + 0.85, v);
+    b.add(unitCyl(0.17, 0.06, 8).translate(x, 0.72, z), INK);
+    b.add(unitCyl(0.03, 0.7, 6).translate(x, 0.37, z), STEEL);
+  }
+}
+/** The podium: three steps (gold, silver and bronze fronts), the backdrop behind it with a neon rim */
+function podium(b: Batch) {
+  const P = PODIUM2;
+  for (const st of P.steps) {
+    boxU(b, { u0: st.u0, v0: P.v0, u1: st.u1, v1: P.v1 }, 0, st.h, WHITE);
+    boxU(b, { u0: st.u0 + 0.5, v0: P.v1, u1: st.u1 - 0.5, v1: P.v1 + 0.03 }, st.h * 0.25, st.h * 0.75, st.place === 1 ? GOLD : st.place === 2 ? SILVER : BRONZE);
+  }
+  const [u0, u1] = [P.steps[1].u0 - 0.6, P.steps[2].u1 + 0.6];
+  boxU(b, { u0, v0: P.back.v0, u1, v1: P.back.v1 }, 0, P.back.h, CLUB_TRIM);
+  boxU(b, { u0, v0: P.back.v1, u1, v1: P.back.v1 + 0.03 }, P.back.h - 0.12, P.back.h, softP);
+  boxU(b, { u0, v0: P.back.v1, u1, v1: P.back.v1 + 0.03 }, 2.3, 2.4, softC);
+  // (chequers along the backdrop's foot)
+  for (let k = 0; k < 16; k++) boxU(b, { u0: u0 + (k * (u1 - u0)) / 16, v0: P.back.v1, u1: u0 + ((k + 1) * (u1 - u0)) / 16, v1: P.back.v1 + 0.025 }, 1.0 + (k % 2) * 0.3, 1.3 + (k % 2) * 0.3, WHITE);
+}
+/** The clubhouse: two storeys, the glass front and the door on the plaza's side, the trophy cabinet's case, the lounge's windows, the roof's rail and fascia */
+function clubhouse(b: Batch) {
+  const c = CLUB2;
+  boxU(b, c, 0, c.h, CLUB_WALL);
+  boxU(b, { u0: c.u0 - 0.03, v0: c.v0 - 0.03, u1: c.u1 + 0.03, v1: c.v1 + 0.03 }, 0, 0.4, CLUB_TRIM);
+  boxU(b, { u0: c.u0 - 0.03, v0: c.v0 - 0.03, u1: c.u1 + 0.03, v1: c.v1 + 0.03 }, c.floor - 0.15, c.floor + 0.15, CLUB_TRIM);
+  // The ground floor's front: glass either side of the door, the door, the cabinet's lit case
+  boxU(b, { u0: c.u0 + 1, v0: c.v0 - 0.04, u1: c.door[0] - 0.5, v1: c.v0 }, 0.6, c.floor - 0.4, GLASS);
+  boxU(b, { u0: c.door[0], v0: c.v0 - 0.05, u1: c.door[1], v1: c.v0 }, 0, 2.4, CLUB_TRIM);
+  boxU(b, { u0: c.door[0] + 0.15, v0: c.v0 - 0.07, u1: c.door[1] - 0.15, v1: c.v0 - 0.05 }, 0.3, 2.2, RC_GLASS);
+  boxU(b, { u0: c.cabinet[0], v0: c.v0 - 0.75, u1: c.cabinet[1], v1: c.v0 }, 0, 0.9, CLUB_TRIM);
+  boxU(b, { u0: c.cabinet[0], v0: c.v0 - 0.75, u1: c.cabinet[1], v1: c.v0 }, 2.5, 2.62, CLUB_TRIM);
+  boxU(b, { u0: c.cabinet[0] + 0.05, v0: c.v0 - 0.06, u1: c.cabinet[1] - 0.05, v1: c.v0 - 0.03 }, 0.9, 2.5, WARM);
+  for (const u of [c.cabinet[0], c.cabinet[1] - 0.08]) boxU(b, { u0: u, v0: c.v0 - 0.75, u1: u + 0.08, v1: c.v0 - 0.67 }, 0.9, 2.5, STEEL);
+  // A canopy over the door, the lounge's windows upstairs (all four sides), the fascia
+  boxU(b, { u0: c.door[0] - 0.8, v0: c.v0 - 1.6, u1: c.door[1] + 0.8, v1: c.v0 }, 2.7, 2.85, CLUB_A);
+  for (let u = c.u0 + 1; u < c.u1 - 2.5; u += 3.1) {
+    boxU(b, { u0: u, v0: c.v0 - 0.04, u1: u + 2.4, v1: c.v0 }, c.floor + 0.9, c.h - 1.1, GLASS);
+    boxU(b, { u0: u, v0: c.v1, u1: u + 2.4, v1: c.v1 + 0.04 }, c.floor + 0.9, c.h - 1.1, GLASS);
+  }
+  for (let v = c.v0 + 1.2; v < c.v1 - 2.5; v += 3.2)
+    for (const u of [c.u0 - 0.04, c.u1]) boxU(b, { u0: u, v0: v, u1: u + 0.04, v1: v + 2.4 }, c.floor + 0.9, c.h - 1.1, GLASS);
+  boxU(b, { u0: c.u0 - 0.3, v0: c.v0 - 0.3, u1: c.u1 + 0.3, v1: c.v1 + 0.3 }, c.h, c.h + 0.2, ROOF);
+  boxU(b, { u0: c.u0 - 0.3, v0: c.v0 - 0.34, u1: c.u1 + 0.3, v1: c.v0 - 0.3 }, c.h - 0.5, c.h + 0.2, CLUB_B);
+  for (const y of [c.h + 0.65, c.h + 1.05]) {
+    boxU(b, { u0: c.u0, v0: c.v0, u1: c.u1, v1: c.v0 + 0.05 }, y, y + 0.05, STEEL);
+    boxU(b, { u0: c.u0, v0: c.v1 - 0.05, u1: c.u1, v1: c.v1 }, y, y + 0.05, STEEL);
+    boxU(b, { u0: c.u0, v0: c.v0, u1: c.u0 + 0.05, v1: c.v1 }, y, y + 0.05, STEEL);
+    boxU(b, { u0: c.u1 - 0.05, v0: c.v0, u1: c.u1, v1: c.v1 }, y, y + 0.05, STEEL);
+  }
+}
+/** The grandstand: tiers rising to the north, a row of seats on each, the back wall, the roof on posts along its back and front */
+function grandstand(b: Batch) {
+  const G = GRAND2;
+  const depth = (G.v1 - G.v0) / G.tiers;
+  for (let k = 0; k < G.tiers; k++) {
+    const t = tierAt2(k);
+    boxU(b, { u0: G.u0, v0: t.v - depth / 2, u1: G.u1, v1: t.v + depth / 2 }, 0, t.y, STAND_C);
+    boxU(b, { u0: G.u0 + 0.5, v0: t.v - 0.3, u1: G.u1 - 0.5, v1: t.v + 0.05 }, t.y, t.y + 0.12, SEAT[k % 3]);
+  }
+  const top = tierAt2(G.tiers - 1).y;
+  boxU(b, { u0: G.u0, v0: G.v0 - 0.2, u1: G.u1, v1: G.v0 }, 0, top + 1.6, CLUB_WALL);
+  for (const u of [G.u0 - 0.2, G.u1]) boxU(b, { u0: u, v0: G.v0 - 0.2, u1: u + 0.2, v1: G.v0 + 3 }, 0, top + 1.2, CLUB_WALL);
+  // The roof: a slab from the back wall out over the front rows, held on posts along the back and a truss at the front
+  boxU(b, { u0: G.u0 - 0.6, v0: G.v0 - 0.5, u1: G.u1 + 0.6, v1: G.v1 - 1.2 }, G.roof, G.roof + 0.25, ROOF);
+  boxU(b, { u0: G.u0 - 0.6, v0: G.v1 - 1.25, u1: G.u1 + 0.6, v1: G.v1 - 1.2 }, G.roof - 0.4, G.roof + 0.25, CLUB_A);
+  for (let u = G.u0; u <= G.u1 + 1e-6; u += (G.u1 - G.u0) / 5) {
+    boxU(b, { u0: u - 0.15, v0: G.v0 - 0.2, u1: u + 0.15, v1: G.v0 + 0.1 }, top + 1.6, G.roof, STEEL);
+    boxU(b, { u0: u - 0.1, v0: G.v0, u1: u + 0.1, v1: G.v1 - 1.2 }, G.roof - 0.3, G.roof, STEEL);
+  }
+  // (steps up at each end, a rail along the front)
+  boxU(b, { u0: G.u0, v0: G.v1, u1: G.u1, v1: G.v1 + 0.05 }, 0.9, 0.95, STEEL);
+  for (let u = G.u0; u <= G.u1 + 1e-6; u += 4) boxU(b, { u0: Math.min(u, G.u1 - 0.05), v0: G.v1, u1: Math.min(u, G.u1 - 0.05) + 0.05, v1: G.v1 + 0.05 }, 0, 0.95, STEEL);
+}
+/** The screens: two legs on plinths, the cabinet with a neon rim top and bottom (the face is the main thread's) */
+function screens(b: Batch, which: (typeof SCREENS2)[number]) {
+  for (const sc of [which]) {
+    for (const [u, v] of screenLegs2(sc)) {
+      boxU(b, { u0: u - 0.2, v0: v - 0.2, u1: u + 0.2, v1: v + 0.2 }, 0, sc.base + sc.h * 0.6, STEEL);
+      boxU(b, { u0: u - 0.35, v0: v - 0.35, u1: u + 0.35, v1: v + 0.35 }, 0, 0.3, CONCRETE);
+    }
+    const cab: URect = sc.face === 'n' ? { u0: sc.u - sc.w / 2, v0: sc.v - 0.3, u1: sc.u + sc.w / 2, v1: sc.v + 0.2 } : { u0: sc.u - 0.3, v0: sc.v - sc.w / 2, u1: sc.u + 0.2, v1: sc.v + sc.w / 2 };
+    boxU(b, cab, sc.base, sc.base + sc.h, CLUB_TRIM);
+    boxU(b, { u0: cab.u0 - 0.04, v0: cab.v0 - 0.04, u1: cab.u1 + 0.04, v1: cab.v1 + 0.04 }, sc.base + sc.h, sc.base + sc.h + 0.08, softP);
+    boxU(b, { u0: cab.u0 - 0.04, v0: cab.v0 - 0.04, u1: cab.u1 + 0.04, v1: cab.v1 + 0.04 }, sc.base - 0.08, sc.base, softC);
+  }
+}
+function registerVisitors(rectW: (r: URect, m?: number) => [number, number, number, number], low: boolean) {
+  site('riverside plaza', rectW({ u0: PLAZA2[0].u0, v0: -8, u1: PLAZA2[0].u1, v1: PLAZA2[1].v1 }), (into) => {
+    const b = new Batch();
+    for (const r of PLAZA2) flatU(b, r, PAVING, PAVE);
+    // (the gate's path from the riverside road)
+    const [x0, z0, x1, z1] = GATE2_PATH;
+    b.add(new THREE.PlaneGeometry(x1 - x0, z1 - z0 + 0.6).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, PAVING, (z0 + z1) / 2 + 0.3), PAVE);
+    b.build(into, { cast: false, receive: true });
+  });
+  // The fence, in halves of the site
+  site('riverside fence', [SITE2.x0, SITE2.z0, SITE2.x1, SITE2.z1], (into) => {
+    const b = new Batch();
+    fence(b, low);
+    b.build(into);
+  });
+  site('riverside gate', rectW({ u0: GATE_GAP2[0] - 2, v0: -6, u1: KIOSK2.u1 + 1, v1: 7 }), (into) => {
+    const b = new Batch();
+    arch(b);
+    kiosk(b);
+    b.detail(() => flags(b));
+    b.build(into);
+  });
+  site('riverside toilets', rectW(TOILETS2, 1.5), (into) => {
+    const b = new Batch();
+    toilets(b);
+    b.build(into);
+  });
+  site('riverside cafe', rectW(CAFE_DECK2, 1), (into) => {
+    const b = new Batch();
+    cafe(b);
+    b.detail(() => cafeDetail(b));
+    b.build(into);
+  });
+  site('riverside podium', rectW({ u0: PODIUM2.steps[1].u0 - 1, v0: PODIUM2.back.v0, u1: PODIUM2.steps[2].u1 + 1, v1: PODIUM2.v1 }, 1), (into) => {
+    const b = new Batch();
+    podium(b);
+    b.build(into);
+  });
+  site('riverside clubhouse', rectW(CLUB2, 2), (into) => {
+    const b = new Batch();
+    clubhouse(b);
+    b.build(into);
+  });
+  site('riverside grandstand', rectW(GRAND2, 1.5), (into) => {
+    const b = new Batch();
+    grandstand(b);
+    b.build(into);
+  });
+  for (const [i, sc] of SCREENS2.entries())
+    site(`riverside screen ${i}`, rectW({ u0: sc.u - sc.w / 2, v0: sc.v - sc.w / 2, u1: sc.u + sc.w / 2, v1: sc.v + sc.w / 2 }), (into) => {
+      const b = new Batch();
+      screens(b, sc);
+      b.build(into);
+    });
+}
+
 /** 4a: registered with the track's district (kartgrounds2-3d.ts) */
 export function registerVenue({ low }: { low: boolean }) {
   const rectW = (r: URect, m = 0): [number, number, number, number] => [SITE2.x0 + r.u0 - m, SITE2.z0 + r.v0 - m, SITE2.x0 + r.u1 + m, SITE2.z0 + r.v1 + m];
@@ -523,6 +985,10 @@ export function registerVenue({ low }: { low: boolean }) {
   });
   // 4c: the paddock
   registerPaddock(rectW);
+  // 4d: race control and safety
+  registerRaceControl(rectW, low);
+  // 4e: the visitors' side
+  registerVisitors(rectW, low);
   // The stacks: by the sheds, and along the pit lane
   const near = STACKS2.filter((s) => s.v > 130);
   const pits = STACKS2.filter((s) => s.v <= 130);

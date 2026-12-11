@@ -9,8 +9,17 @@ keep it up to date when what it describes changes.
   a new winding circuit about 2.2 times today's with a tunnel under a hill (`kartcircuit2.ts`, its site and ground `kartpark2.ts`,
   `npm run kart-fit`; Phases 0 to 3 done: drawn and raced behind `?karts=new`, `kartswitch.ts`, `kartcourse2.ts`,
   `kart-track.ts`, `kartgrounds2-3d.ts`; `npm run smoke -- karts2`; its venue `kartvenue2.ts` / `kartvenue2-3d.ts`, Phases 4a
-  to 4c done: the workshops, the tyre store, the hire-kart garage and the paddock, `PADDOCK2`, `TRANSPORTERS2`, `VANS2`,
-  `WASH2`, `SCRUT2`, `WEIGH2`), built up as a real kart venue with night racing, a
+  to 4e done: the workshops, the tyre store, the hire-kart garage, the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`,
+  `WASH2`, `SCRUT2`, `WEIGH2`), race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`; the marshal posts and the
+  catch fencing as data in `kartside2.ts`, `MARSHALS2`, `CATCH2`, `clear2()`, their flags `KART_VIEW.flags2`) and the
+  visitors' side (`FENCE_RUNS2`, `ARCH2`, `PLAZA2`, `KIOSK2`, `TOILETS2`, `CAFE_DECK2`, `PODIUM2` / `STAGE2`, `CLUB2`,
+  `GRAND2` / `tierAt2()` / `standFans2()`, `SCREENS2`, `KART2_PEOPLE`; everything built is in `FIXTURES2`, which the
+  trackside furniture keeps off; the ceremony's rules take a `Stage`, kartcrowd.ts); Phase 5 done, night racing:
+  `kartside2.ts` `FLOODS2` / `FLOOD2` / `SIDE2_SOLIDS` (the masts; their lamps one instanced mesh on the main thread,
+  kartgrounds2-3d.ts `night()`), `lightShow()` / `FLOOD_SHARE2` (the show over a night race's countdown, set by
+  kart.ts in `KART_VIEW.show2`), `BOARDS2` / `corners2()` (each way's chevron boards and braking markers, shown by
+  `KART_VIEW.course2`), `LAMPS2` (the venue's lamps, added in index.ts), the kerbs' neon edges and the gantry's lines;
+  Phase 7 done: save v16 clears the kart records, boards, trophies and a series once, below), built up as a real kart venue with night racing, a
   river bus stop at its gate, records and trophies reset: `docs/kart-harbour-plan.md`. Until its switch, what's below describes the
   park as it stands.
 
@@ -301,8 +310,10 @@ keep it up to date when what it describes changes.
   `sound.ts`), pays through `finishKartRace()` (and `seriesRace()` in a
   series) + `commit()` and shows the results. **Ghosts** in time trials:
   your best lap on the course and class is recorded as it's set and
-  replayed (`degen-city-ghosts-v2` in localStorage, per key; the v1
-  ghosts were the full-size circuit's and are cleared), and a par
+  replayed (`degen-city-ghosts-v3` in localStorage, per key; the v1 and v2
+  ghosts were the kart park's circuits' and are cleared: the records reset of
+  docs/kart-harbour-plan.md Phase 7, save v16, which also clears the records, boards, splits,
+  trophies, challenge and series once and keeps the old circuit's records aside as `park-circuit`), and a par
   ghost is driven by the sim's `auto` at the class's pace; `setGhosts()`
   shows or hides each, the HUD shows the gap. `kart-ui.ts`
   (`createKartUI()`, markup `data-karts`, `data-kart-hud`,

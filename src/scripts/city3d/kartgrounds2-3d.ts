@@ -16,6 +16,7 @@
  */
 import * as THREE from 'three';
 import { Batch, PAL, neon, place, toon } from './kit';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { site } from './tilework';
 import { CIRCUIT2, CLEAR2, KERB2, PIT2_HALF, PIT2_LANE, SITE2, TRACK2_HALF, TUNNEL_CLEAR, type Pt } from './kartcircuit2';
 import { CUTTING_HALF, hillAt, kart2Ground, kart2GroundAt } from './kartpark2';
@@ -24,6 +25,12 @@ import { F, frame, type Line } from './kartpark';
 import { buildFx, chainMesh } from './grime';
 import { CLUB } from './kartvenue2';
 import { registerVenue } from './kartvenue2-3d';
+import { BARRIER2_OUT, BOARDS2, BOOTH2, CATCH2, CATCH_BANNERS2, FLOOD2, FLOODS2, FLOOD_SHARE2, MARSHALS2, lightShow } from './kartside2';
+import { CELL_CHEVRON, atlasTex, cellMarker, quad as signQuad } from './kartsigns';
+import { KART_PARK_LIVE, KART_VIEW } from './kartpark3d';
+import { FONT_DISPLAY, canvasTex, fx, lit, neonSign, occlude, plane } from './kit';
+import { ARCH2, GATE_GAP2, GRAND2, KIOSK2, SCREENS2, W2, standFans2 } from './kartvenue2';
+import { nearGate } from './nearby';
 import type { Tick } from './world';
 import { COVER, ROAD as PAL_ROAD } from './palette';
 
@@ -302,6 +309,28 @@ function asphalt(b: Batch, run: number[]) {
     const chunk = run.slice(j, j + 3);
     for (const s of [1, -1]) b.add(sweep(chunk, strip(s * TRACK2_HALF, s * EDGE, onRoad(KERB_Y))), Math.floor(run[j] / 2) % 2 ? WHITE : RED);
   }
+  // Night racing (Phase 5): a thin neon edge along the kerbs' outsides through the bends, cyan on the left and pink on
+  // the right as the lap runs forward (fine detail: near only)
+  b.detail(() => {
+    for (const r of runsIn(run, (i) => Math.abs(C.k[((i % N) + N) % N]) > 0.045))
+      for (const [s, mat] of [[1, KERB_NEON_L], [-1, KERB_NEON_R]] as const) b.add(sweep(r, strip(s * (EDGE - 0.09), s * EDGE, onRoad(KERB_Y + 0.006))), mat);
+  });
+}
+const KERB_NEON_L = neon(PAL.cyan, 0.35, 1.5);
+const KERB_NEON_R = neon(PAL.pink, 0.35, 1.5);
+/** The stretches of a run (in order) whose samples pass `keep`, two samples or more each */
+function runsIn(run: number[], keep: (i: number) => boolean): number[][] {
+  const out: number[][] = [];
+  let cur: number[] = [];
+  for (const i of run) {
+    if (keep(i)) cur.push(i);
+    else {
+      if (cur.length > 1) out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length > 1) out.push(cur);
+  return out;
 }
 
 /** The tunnel: its walls and ceiling (facing in), its roof's top in the hill, its portals and their frames, neon inside */
@@ -396,6 +425,14 @@ function start(b: Batch, low: boolean) {
   const [ax, az] = post(1);
   const [bx, bz] = post(-1);
   beam(b, V(ax, f.y + H, az), V(bx, f.y + H, bz), 0.45, INK, 0.7);
+  // (night racing: a thin neon line along the beam's top and bottom edges on both faces, and up the posts)
+  const glowLine = neon(PAL.cyan, 0.4, 1.5);
+  for (const face of [1, -1])
+    for (const dy of [0.3, -0.3]) beam(b, V(ax + f.tx * face * 0.235, f.y + H + dy, az + f.tz * face * 0.235), V(bx + f.tx * face * 0.235, f.y + H + dy, bz + f.tz * face * 0.235), 0.03, glowLine, 0.05);
+  for (const s of [1, -1]) {
+    const [x, z] = post(s);
+    for (const face of [1, -1]) b.add(place(unitBox, x + f.tx * face * 0.158, f.y + H / 2, z + f.tz * face * 0.158, 0.03, H - 0.8, 0.05, 0, Math.atan2(-f.tz, f.tx)), neon(PAL.pink, 0.4, 1.5));
+  }
   if (!low)
     for (let k = 0; k < 5; k++) {
       const t = (k + 1) / 6;
@@ -440,8 +477,7 @@ function pitLane(b: Batch) {
 
 /* ---------- Trackside ---------- */
 
-/** How far out the barriers stand, and the tyre walls' bends (tighter than this radius) */
-export const BARRIER2_OUT = CLEAR2 + 0.3;
+/** The tyre walls' bends (tighter than this radius); the barriers stand at kartside2.ts `BARRIER2_OUT` */
 const TYRE_BEND = 1 / 16;
 /** Whether a barrier may stand at a sample's side: open track, in the site, clear of the rest of the lap and the pits */
 function barrierOk(i: number, s: number) {
@@ -494,37 +530,333 @@ function barriers(b: Batch, low: boolean, run: number[]) {
   });
 }
 
-/** Catch fencing along the riverside straight's north side (in front of where the grandstand goes): posts, a top rail, the mesh */
+/** Catch fencing along the riverside straight's north side (kartside2.ts `CATCH2`): posts, a top rail, the mesh */
 function catchFence(b: Batch, fxb: Batch) {
-  const run: number[] = [];
-  for (let i = 0; i < N; i++) {
-    const v = C.z[i] - SITE2.z0;
-    if (v < 32 && Math.abs(C.k[i]) < 1 / 40 && !(flags(i) & F.tunnel)) run.push(i);
-  }
   const H = 2.6;
-  const out = CLEAR2 + 1.2;
-  let prev: Pt | null = null;
-  let prevI = -10;
-  for (let k = 0; k < run.length; k += 6) {
-    const i = run[k];
-    // (the left of the forward course along the north is the river side)
-    const pick = [1, -1].find((s) => side(i, s * out)[1] < C.z[i]) ?? 1;
-    const p = side(i, pick * out);
-    if (p[1] < SITE2.z0 + 0.6 || otherNear(p[0], p[1], CLEAR2 + 0.6, i)) {
-      prev = null;
-      continue;
-    }
-    b.box(p[0] - 0.05, 0, p[1] - 0.05, 0.1, H, 0.1, STEEL);
-    if (prev && i - prevI <= 6) {
+  for (const run of CATCH2)
+    run.forEach((p, k) => {
+      b.box(p[0] - 0.05, 0, p[1] - 0.05, 0.1, H, 0.1, STEEL);
+      if (!k) return;
+      const prev = run[k - 1];
       beam(b, V(prev[0], H, prev[1]), V(p[0], H, p[1]), 0.05, STEEL);
       chainMesh(fxb, prev, p, 0.05, H - 0.1);
-    }
-    prev = p;
-    prevI = i;
+    });
+}
+
+const YELLOW = toon('#ffd23f');
+const GREEN = toon('#1fbf6b');
+const BOOTH_ROOF = toon('#e8e6f0');
+const BOOTH_FRONT = toon('#f28c28');
+/** The marshal posts (kartside2.ts, every other on phones): a booth on four posts with a roof and a low front, a yellow and a green flag furled beside it */
+function marshalPosts(b: Batch, low: boolean, inRect: (x: number, z: number) => boolean) {
+  for (const { x, z, y, ry, side, trim, pad } of MARSHALS2) {
+    if ((low && trim) || !inRect(x, z)) continue;
+    const h = BOOTH2 / 2 - 0.15;
+    // (on the hill: a level pad built out of its side)
+    if (pad) b.add(place(unitBox, x, y - 0.9, z, BOOTH2 + 0.5, 1.8, BOOTH2 + 0.5, 0, ry), CONCRETE);
+    for (const [a, d] of [
+      [-h, -h],
+      [h, -h],
+      [-h, h],
+      [h, h],
+    ])
+      b.add(place(unitBox, x + Math.cos(ry) * a + Math.sin(ry) * d, y + 1.05, z - Math.sin(ry) * a + Math.cos(ry) * d, 0.07, 2.1, 0.07), INK);
+    b.add(place(unitBox, x, y + 2.15, z, BOOTH2, 0.1, BOOTH2, 0, ry), BOOTH_ROOF);
+    b.add(place(unitBox, x - Math.sin(ry) * side * h, y + 0.45, z - Math.cos(ry) * side * h, BOOTH2 - 0.2, 0.9, 0.05, 0, ry), BOOTH_FRONT);
+    b.detail(() => {
+      for (const [k, mat] of [
+        [-0.35, YELLOW],
+        [0.35, GREEN],
+      ] as const) {
+        const px = x + Math.cos(ry) * k - Math.sin(ry) * side * (h + 0.12);
+        const pz = z - Math.sin(ry) * k - Math.cos(ry) * side * (h + 0.12);
+        b.box(px - 0.02, y + 0.9, pz - 0.02, 0.04, 1.4, 0.04, INK);
+        b.add(place(unitBox, px + Math.cos(ry) * 0.22, y + 2.05, pz - Math.sin(ry) * 0.22, 0.42, 0.3, 0.02, 0, ry), mat);
+      }
+    });
   }
 }
 
-export function register({ low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+/**
+ * The floodlight masts (kartside2.ts `FLOODS2`, every other on phones): a plinth sunk in the ground, a tapering mast, a
+ * ladder up its back and a platform under the head, the head's frame tilted down at the track; its lamps are the main
+ * thread's (they come on one by one in the light show)
+ */
+function floodlights(b: Batch, low: boolean, inRect: (x: number, z: number) => boolean) {
+  for (const { x, z, y, ry, trim } of FLOODS2) {
+    if ((low && trim) || !inRect(x, z)) continue;
+    const H = FLOOD2.h;
+    b.box(x - FLOOD2.half, y - 1.2, z - FLOOD2.half, FLOOD2.half * 2, 1.5, FLOOD2.half * 2, CONCRETE);
+    b.add(new THREE.CylinderGeometry(0.11, 0.22, H, 8).translate(x, y + H / 2, z), STEEL);
+    b.detail(() => {
+      b.add(place(unitBox, x - Math.sin(ry) * 0.3, y + H / 2, z - Math.cos(ry) * 0.3, 0.34, H - 1, 0.03, 0, ry), INK);
+      b.add(place(unitBox, x, y + H - 0.25, z, 2, 0.08, 0.9, 0, ry), STEEL);
+    });
+    b.add(new THREE.BoxGeometry(2.2, FLOOD2.head, 0.18).rotateX(0.45).rotateY(ry).translate(x, y + H + FLOOD2.head / 2, z), STEEL);
+  }
+}
+
+/** The banners' made-up names (the venue's own, and two of the city's arcade games'), a row of the atlas each */
+const BANNERS = ['RIVERSIDE RACEWAY', 'SECTOR 7 KARTING', 'NEON RUNNER', 'PULSE BREAKER'];
+const BANNER_INK = ['#2aabee', '#ff4fa3', '#ffd23f', '#1fbf6b'];
+const bannerTex = () =>
+  canvasTex(512, 64 * BANNERS.length, (c, w) => {
+    BANNERS.forEach((name, k) => {
+      c.fillStyle = k % 2 ? '#16142a' : '#f3f2f7';
+      c.fillRect(0, k * 64, w, 64);
+      c.fillStyle = BANNER_INK[k];
+      c.fillRect(0, k * 64, w, 6);
+      c.fillRect(0, k * 64 + 58, w, 6);
+      c.font = `900 34px ${FONT_DISPLAY}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = k % 2 ? '#f3f2f7' : '#16142a';
+      c.fillText(name, w / 2, k * 64 + 33);
+    });
+  });
+
+/**
+ * The visitors' side's main-thread parts (kartvenue2.ts, Phase 4e): the arch's name both ways and the kiosk's sign, the
+ * screens' faces (the boot's one live picture, kartpark3d.ts), the banners along the catch fencing, and the stand's
+ * fans, whose bob it hands back
+ */
+function visitors(group: THREE.Group, low: boolean): (t: number) => void {
+  // The arch's name over the gate, read from the road and from the plaza
+  {
+    const span = GATE_GAP2[1] - GATE_GAP2[0] + ARCH2.post + 1.6;
+    const [cx, cz] = W2((GATE_GAP2[0] + GATE_GAP2[1]) / 2, ARCH2.post / 2);
+    const tex = neonSign(ARCH2.sign, PAL.cyan, { board: null, w: 1024, h: 160, size: 92, tracking: 8 });
+    const mat = lit(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), 1, 1.8);
+    for (const [dz, ry] of [
+      [0.37, 0],
+      [-0.37, Math.PI],
+    ] as const) {
+      const sign = plane(span - 0.4, (span - 0.4) * (160 / 1024), mat);
+      sign.position.set(cx, ARCH2.h + 0.65, cz + dz);
+      sign.rotation.y = ry;
+      occlude(sign, tex);
+      group.add(fx(sign));
+    }
+    const ktex = neonSign('TICKETS', PAL.warm, { board: null, w: 512, h: 128, size: 92, tracking: 10 });
+    const ks = plane(1.8, 0.45, lit(new THREE.MeshBasicMaterial({ map: ktex, transparent: true, depthWrite: false }), 1, 1.6));
+    const [kx, kz] = W2(KIOSK2.u0, (KIOSK2.v0 + KIOSK2.v1) / 2);
+    ks.position.set(kx - 0.04, KIOSK2.h + 0.45, kz);
+    ks.rotation.y = -Math.PI / 2;
+    occlude(ks, ktex);
+    group.add(fx(ks));
+  }
+  // The screens' faces: the one live picture (the race's order, or the park's name)
+  if (KART_PARK_LIVE.screenMat)
+    for (const sc of SCREENS2) {
+      const face = plane(sc.w - 0.24, sc.h - 0.24, KART_PARK_LIVE.screenMat);
+      const [x, z] = W2(sc.u, sc.v);
+      if (sc.face === 'n') {
+        face.position.set(x, sc.base + sc.h / 2, z - 0.31);
+        face.rotation.y = Math.PI;
+      } else {
+        face.position.set(x - 0.31, sc.base + sc.h / 2, z);
+        face.rotation.y = -Math.PI / 2;
+      }
+      group.add(fx(face));
+    }
+  // The banners along the catch fencing's foot, facing the track: one mesh, a row of the atlas each
+  {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    CATCH_BANNERS2.forEach(([a, c], k) => {
+      const row = k % BANNERS.length;
+      const [v0, v1] = [1 - (row + 1) / BANNERS.length, 1 - row / BANNERS.length];
+      const base = pos.length / 3;
+      // (a hair on the track's side of the mesh: south)
+      pos.push(a[0], 0.25, a[1] + 0.07, c[0], 0.25, c[1] + 0.07, c[0], 1.05, c[1] + 0.07, a[0], 1.05, a[1] + 0.07);
+      // (read from the track, the south, looking north: east is on the right, so u runs with x)
+      const flip = a[0] > c[0];
+      uv.push(flip ? 1 : 0, v0, flip ? 0 : 1, v0, flip ? 0 : 1, v1, flip ? 1 : 0, v1);
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    });
+    if (idx.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+      g.setIndex(idx);
+      const m = new THREE.Mesh(g, lit(new THREE.MeshBasicMaterial({ map: bannerTex(), side: THREE.DoubleSide }), 0.9, 0.8));
+      m.name = 'riverside banners';
+      m.matrixAutoUpdate = false;
+      group.add(m);
+    }
+  }
+  // The stand's fans: bobbing figures in their seats, in the club's and the teams' colours
+  const spots = standFans2(low);
+  const fans = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.16, 0.28, 2, 8), toon('#ffffff', { name: 'riverside fans' }), spots.length);
+  const cols = ['#2aabee', '#ff4fa3', '#ffd23f', '#f3f2f7', '#1fbf6b', '#ff8a3d'].map((c) => new THREE.Color(c));
+  const m4 = new THREE.Matrix4();
+  const paint = (t: number | null) => {
+    spots.forEach((f, i) => fans.setMatrixAt(i, m4.makeTranslation(f.x, f.y + (t === null ? 0 : Math.max(0, Math.sin(t * 3 + i * 1.7)) * 0.07), f.z)));
+    fans.instanceMatrix.needsUpdate = true;
+  };
+  spots.forEach((f, i) => fans.setColorAt(i, cols[f.c % cols.length]));
+  fans.castShadow = true;
+  fans.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  paint(null);
+  fans.computeBoundingSphere();
+  group.add(fans);
+  return paint;
+}
+
+/** Black and white squares for the chequered flag */
+const chequerTex = () =>
+  canvasTex(64, 64, (c, w, h) => {
+    for (let y = 0; y < h; y += 16)
+      for (let x = 0; x < w; x += 16) {
+        c.fillStyle = ((x + y) / 16) % 2 ? '#1a1830' : '#e8e6f0';
+        c.fillRect(x, y, 16, 16);
+      }
+  });
+
+/**
+ * Night racing and the way round (Phase 5), on the main thread: the floodlights' lamps (one instanced mesh, six lamps
+ * a head, dim by day and bright at night; in a night race's countdown they come on one after another round the lap and
+ * flash together as the lights go out: kartside2.ts `lightShow()`, simply on under reduced motion), and each way
+ * round's boards (chevron boards round the outside of the bends, braking markers into the hard ones), the raced way's
+ * shown (`KART_VIEW.course2`)
+ */
+function night(group: THREE.Group, tick: ((f: Tick) => void) | null, low: boolean, reduced: boolean) {
+  const masts = FLOODS2.map((m, i) => ({ m, share: FLOOD_SHARE2[i] })).filter(({ m }) => !(low && m.trim));
+  const panels: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) panels.push(new THREE.BoxGeometry(0.56, 0.44, 0.05).translate(-0.7 + i * 0.7, -0.27 + j * 0.54, 0.115).rotateX(0.45));
+  const lamps = new THREE.InstancedMesh(mergeGeometries(panels, false)!, lit(new THREE.MeshBasicMaterial({ color: '#fff4d6', fog: false }), 0.5, 1.3), masts.length);
+  lamps.name = 'riverside floodlights';
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const one = new THREE.Vector3(1, 1, 1);
+  const white = new THREE.Color(1, 1, 1);
+  const col = new THREE.Color();
+  masts.forEach(({ m }, i) => {
+    lamps.setMatrixAt(i, m4.compose(new THREE.Vector3(m.x, m.y + FLOOD2.h + FLOOD2.head / 2, m.z), q.setFromAxisAngle(up, m.ry), one));
+    lamps.setColorAt(i, white);
+  });
+  lamps.matrixAutoUpdate = false;
+  lamps.computeBoundingSphere();
+  group.add(lamps);
+  // The boards, a group a way round
+  const atlas = lit(new THREE.MeshBasicMaterial({ map: atlasTex(), alphaTest: 0.5, side: THREE.DoubleSide }), 0.95, 1.25);
+  const ways = new Map<string, THREE.Group>();
+  for (const id of ['riverside', 'riverside-reverse'] as const) {
+    const g = new THREE.Group();
+    g.name = `karts2-${id}`;
+    const posts = new Batch();
+    const signs = new Batch();
+    const post = (x: number, y: number, z: number, h: number) => posts.box(x - 0.05, y - 0.5, z - 0.05, 0.1, h + 0.5, 0.1, INK);
+    for (const bd of BOARDS2[id]) {
+      const { x, y, z, tx, tz, nx, nz } = bd;
+      if (bd.kind === 'chevron') {
+        post(x - tx * 0.5, y, z - tz * 0.5, 1.2);
+        post(x + tx * 0.5, y, z + tz * 0.5, 1.2);
+        // Facing the track, its arrows pointing this way round (on the right of the track its picture is mirrored)
+        const geo = signQuad(x, y + 1.45, z, tx * bd.side, tz * bd.side, 1.3, 0.65, CELL_CHEVRON, false);
+        if (bd.side < 0) {
+          const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+          for (const [a, c] of [[0, 1], [3, 2]]) {
+            const ua = uv.getX(a);
+            uv.setX(a, uv.getX(c));
+            uv.setX(c, ua);
+          }
+        }
+        signs.add(geo, atlas);
+      } else {
+        post(x, y, z, 1.2);
+        signs.add(signQuad(x, y + 1.5, z, -nx, -nz, 0.7, 0.7, cellMarker(bd.n), false), atlas);
+      }
+    }
+    posts.build(g);
+    signs.build(g, { cast: false, receive: false });
+    g.visible = false;
+    group.add(g);
+    ways.set(id, g);
+  }
+  let shown = '';
+  let showing = false;
+  const apply = () => {
+    if (KART_VIEW.course2 !== shown) {
+      shown = KART_VIEW.course2;
+      for (const [k, g] of ways) g.visible = k === shown;
+    }
+    const t = KART_VIEW.show2;
+    if (t === null && !showing) return;
+    showing = t !== null;
+    masts.forEach(({ share }, i) => lamps.setColorAt(i, t === null ? white : col.setScalar(Math.max(0.04, lightShow(t, share, reduced)))));
+    if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
+  };
+  apply();
+  tick?.(apply);
+}
+
+/**
+ * On the main thread: the marshals' flags (kartcrowd.ts `marshalFlags()`, set by the race in KART_VIEW.flags), each
+ * post's marshal waving the flag it shows from its track side; none between races, held still under reduced motion
+ */
+function mainThread(scene: THREE.Scene, tick: ((f: Tick) => void) | null, low: boolean) {
+  const group = new THREE.Group();
+  group.name = 'kartgrounds2';
+  scene.add(group);
+  const posts = MARSHALS2.map((m, i) => ({ m, i })).filter(({ m }) => !(low && m.trim));
+  const n = posts.length;
+  const cloth = new THREE.PlaneGeometry(0.75, 0.5).translate(0.4, 0, 0);
+  const solid = new THREE.InstancedMesh(cloth, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, fog: false }), n);
+  const chq = new THREE.InstancedMesh(cloth, new THREE.MeshBasicMaterial({ map: chequerTex(), side: THREE.DoubleSide, fog: false }), n);
+  const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 1.1, 0.04).translate(0, -0.3, 0), toon('#1b1830', { name: 'riverside marshal poles' }), n);
+  for (const m of [solid, chq, poles]) {
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false;
+    m.count = 0;
+    m.visible = false;
+    group.add(m);
+  }
+  const COLOURS: Record<string, THREE.Color> = { green: new THREE.Color('#1fbf6b'), yellow: new THREE.Color('#ffd23f'), blue: new THREE.Color('#2a6bff') };
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const one = new THREE.Vector3(1, 1, 1);
+  const p = new THREE.Vector3();
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const nearPark = nearGate();
+  const bobFans = visitors(group, low);
+  night(group, tick, low, reduced);
+  tick?.(({ t }) => {
+    if (!reduced && nearPark(SITE2.x0 + GRAND2.u0, SITE2.z0 + GRAND2.v0, SITE2.x0 + GRAND2.u1, SITE2.z0 + GRAND2.v1)) bobFans(t);
+  });
+  tick?.(({ t }) => {
+    const flags = KART_VIEW.flags2;
+    const show = !!flags && nearPark(SITE2.x0, SITE2.z0, SITE2.x1, SITE2.z1);
+    for (const m of [solid, chq, poles]) m.visible = show;
+    if (!flags || !show) return;
+    let [ns, nc, np] = [0, 0, 0];
+    for (const { m: mp, i } of posts) {
+      const f = flags[i];
+      if (!f || f === 'none') continue;
+      const h = BOOTH2 / 2 + 0.35;
+      p.set(mp.x - Math.sin(mp.ry) * mp.side * h, mp.y + 2.55, mp.z - Math.cos(mp.ry) * mp.side * h);
+      const swing = reduced ? 0.3 : Math.sin(t * 5.5 + i) * 0.7;
+      e.set(0, mp.ry + Math.PI / 2 + swing, reduced ? 0 : Math.sin(t * 11 + i) * 0.12);
+      m4.compose(p, q.setFromEuler(e), one);
+      if (f === 'chequered') chq.setMatrixAt(nc++, m4);
+      else {
+        solid.setMatrixAt(ns, m4);
+        solid.setColorAt(ns++, COLOURS[f]);
+      }
+      poles.setMatrixAt(np++, m4);
+    }
+    solid.count = ns;
+    chq.count = nc;
+    poles.count = np;
+    for (const m of [solid, chq, poles]) m.instanceMatrix.needsUpdate = true;
+    if (solid.instanceColor) solid.instanceColor.needsUpdate = true;
+  });
+}
+
+export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   // The venue round it (Phase 4: kartvenue2-3d.ts)
   registerVenue({ low });
   // The lawn over the site
@@ -579,6 +911,16 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
     b.build(into);
     buildFx(fxb, into);
   });
+  // The marshal posts, in quarters of the site (kartside2.ts), and their flags
+  const [mx, mz] = [(SITE2.x0 + SITE2.x1) / 2, (SITE2.z0 + SITE2.z1) / 2];
+  for (const [i, r] of ([[SITE2.x0, SITE2.z0, mx, mz], [mx, SITE2.z0, SITE2.x1, mz], [SITE2.x0, mz, mx, SITE2.z1], [mx, mz, SITE2.x1, SITE2.z1]] as [number, number, number, number][]).entries())
+    site(`riverside marshals ${i}`, r, (into) => {
+      const b = new Batch();
+      marshalPosts(b, low, (x, z) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3]);
+      floodlights(b, low, (x, z) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3]);
+      b.build(into);
+    });
+  if (scene) mainThread(scene, tick ?? null, low);
 }
 
 /** (for the tests: the drawn tunnel's samples, and the cutting's half width the drawing leaves at the road's level) */

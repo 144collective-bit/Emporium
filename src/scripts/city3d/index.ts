@@ -585,8 +585,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   if (river) {
     KARTS2.surfaceAt = river.riversideSurfaceAt;
     KARTS2.wall = river.riversideWall;
-    // (its venue's sheds, racks, benches and stacks: kartvenue2.ts)
-    addSolids((await import('./kartvenue2')).VENUE2_SOLIDS);
+    // (its venue's sheds, racks, benches and stacks, and its people, half on phones: kartvenue2.ts)
+    const venue = await import('./kartvenue2');
+    addSolids(venue.VENUE2_SOLIDS);
+    for (const p of venue.KART2_PEOPLE) if (!(tier === 'low' && p.trim)) crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act });
+    // (its floodlight masts and the venue's lamps: kartside2.ts)
+    const side = await import('./kartside2');
+    addSolids(side.SIDE2_SOLIDS);
+    for (const [x, z, ry, y] of side.LAMPS2) addLamp(x, z, ry, y);
   }
   scatterOutskirts(Q.trees, 0.6, tier === 'low' ? 0.5 : 1, river ? river.KART2_RECTS : []);
   buildTrees(tier === 'low');

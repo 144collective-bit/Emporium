@@ -96,3 +96,36 @@ test('the confetti flies up and out from the backdrop over the podium and the pl
   }
   assert.ok(landed > CONFETTI * 0.9, `${landed} of ${CONFETTI} on the plaza`);
 });
+
+test("Riverside Raceway's podium (kartvenue2.ts STAGE2): the ceremony's spots, camera and confetti there", async () => {
+  const { STAGE2, PODIUM2, CLUB2 } = await import('../src/scripts/city3d/kartvenue2');
+  const { SITE2 } = await import('../src/scripts/city3d/kartcircuit2');
+  const { podiumSpot, ceremonyCam, confettiAt, CEREMONY, CONFETTI, TODAY_STAGE } = await import('../src/scripts/city3d/kartcrowd');
+  const spots = ([1, 2, 3] as const).map((p) => podiumSpot(p, STAGE2));
+  // The three on their own steps, first in the middle and highest, all facing south to the plaza
+  assert.ok(spots[0].y > spots[1].y && spots[1].y > spots[2].y);
+  assert.ok(spots[1].x < spots[0].x && spots[0].x < spots[2].x);
+  for (const s of spots) {
+    assert.equal(s.yaw, -Math.PI / 2);
+    assert.ok(s.z > SITE2.z0 + PODIUM2.v0 && s.z < SITE2.z0 + PODIUM2.v1);
+  }
+  // (today's park's podium still where it was: the default)
+  assert.deepEqual(podiumSpot(1), podiumSpot(1, TODAY_STAGE));
+  assert.ok(Math.hypot(podiumSpot(1).x - spots[0].x, podiumSpot(1).z - spots[0].z) > 100);
+  // The camera: in front of the podium (south), over the plaza and short of the clubhouse, looking at the winner; still under reduced motion
+  for (let t = 0; t <= CEREMONY.seconds; t += 0.5) {
+    const cam = ceremonyCam(t, false, STAGE2);
+    assert.ok(cam.eye[2] > spots[0].z + 2 && cam.eye[2] < SITE2.z0 + CLUB2.v0, `the camera at ${t}s in the plaza`);
+    assert.ok(cam.eye[1] > 1 && Math.hypot(cam.at[0] - spots[0].x, cam.at[2] - spots[0].z) < 1);
+  }
+  assert.deepEqual(ceremonyCam(5, true, STAGE2), ceremonyCam(0, true, STAGE2));
+  // The confetti: from the backdrop's top corners, out over the steps, down to the ground
+  let seenUp = 0;
+  for (let i = 0; i < CONFETTI; i += 7) {
+    const a = confettiAt(i, 0.3, STAGE2);
+    assert.ok(a && a[1] > 1 && Math.abs(a[0] - spots[0].x) < 8 && Math.abs(a[2] - spots[0].z) < 8);
+    if (a[1] > PODIUM2.back.h) seenUp++;
+    assert.equal(confettiAt(i, 60, STAGE2), null);
+  }
+  assert.ok(seenUp > 5);
+});

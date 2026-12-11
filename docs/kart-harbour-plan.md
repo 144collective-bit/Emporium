@@ -170,16 +170,38 @@ Each phase merges on its own and leaves the city working; the new park is behind
    4c the paddock (done, 2026-12-11: on hardstanding east of the hire garage, the service road's end at its south edge;
    three team transporters along the south, each with its awning out and two karts on stands, a tool chest and tyres
    under it; three vans with their kart trailers; the kart wash in the north-west corner; the scrutineering bay and the
-   weighbridge by the pit entry; solids for all of it; `docs/kart-shots/phase-4c.webp`); 4d race control
-   and safety (the tower, start gantry, marshal posts, tractor, medical cabin); 4e the visitors' side (grandstand,
-   banks, café deck, kiosk, gate, toilets, banners) and the clubhouse, podium, screens and crowd moved over.
-5. **Night racing, behind the switch**: floodlights, neon kerbs, the boards and gantry, the light show; checked at
-   night against the bloom rule, on phones.
+   weighbridge by the pit entry; solids for all of it; `docs/kart-shots/phase-4c.webp`); 4d race control and safety
+   (done, 2026-12-11: on a yard east of the paddock, the timing tower by the line, three storeys with the glazed control
+   room and its walkway on top and a timing board of lit bars on its track side, no words or numbers; the medical cabin
+   and its car; the recovery tractor and its flatbed; a fire point; and the marshal posts round the lap, `kartside2.ts`
+   `MARSHALS2`, about every 45 tiles behind the barriers, on a pad built out of the hill where there's no level ground,
+   their flags live in a race through `marshalFlags()` and `KART_VIEW.flags2`; the catch fencing's runs moved there as
+   data, `CATCH2`); 4e the visitors' side (done, 2026-12-11: a fence round the site with the gate's arch on the
+   riverside road's side and the paddock's gap at the service road; the plaza inside the gate with the ticket kiosk,
+   the toilet block, the café-bar's deck along the river side with tables under umbrellas, the podium and the
+   clubhouse, two storeys with its door and trophy cabinet on the plaza; the covered grandstand behind the catch
+   fencing on the riverside straight with its bobbing fans; two LED screens showing the race; banners along the
+   fencing; flags; the people, `KART2_PEOPLE`; the podium ceremony runs there, `STAGE2`, kartcrowd.ts's `Stage`. The
+   café's deck stands inside the fence looking over the river rather than out over the water, which is the far side of
+   the riverside road; the west bank is the viewing bank. The clubhouse's menu, the show kart and the trophies move to
+   it at the switch, Phase 8).
+5. **Night racing, behind the switch** (done, 2026-12-11): floodlight masts round the whole lap (`kartside2.ts`
+   `FLOODS2`, about every 50 tiles on the outside past the marshal posts, every other on phones, their tops under the
+   old roof's cap; solids, `SIDE2_SOLIDS`), their lamps one instanced mesh on the main thread, dim by day and bright at
+   night; a thin neon edge along the kerbs' outsides through the bends (near only); neon lines along the start gantry;
+   the venue's lamps (`LAMPS2`, world.ts `addLamp()`); each way round's boards (`BOARDS2`: chevron boards on the
+   outside of the bends, 3-2-1 braking markers into the hard ones, no corner numbers), the raced way's shown
+   (`KART_VIEW.course2`); and the light show before a night race (`lightShow()`: over the countdown the masts come on
+   one after another round the lap from the line, then flash together as the lights go out; simply on under
+   `prefers-reduced-motion`). Only the lamps' small panels, the kerbs' thin edges and the gantry's lines glow.
 6. **The river bus stop**: the route extended past the Docks, the Kart Park landing at the gate, its timetable, the
    map and pins (live: the stop can open before the switch, saying "coming soon" at the gate until Phase 8).
-7. **The records reset** (the owner's call): the kart save's records, ghosts, trophies and cups cleared once by its migration
-   (`kart-records.ts` loader, `cleanSave()`'s rules: the save keeps its key and its backup), the boards empty on the
-   new circuit. Tested.
+7. **The records reset** (the owner's call; done, 2026-12-11): save v16. `cleanSave()` clears an older save's kart
+   records, boards, splits, par ghosts beaten, trophies, daily challenge and a series on the go, once (the times set
+   on the raceway behind its switch too); the old circuit's records are kept aside as `park-circuit` /
+   `park-circuit-reverse` (`karts.old`, shown with the other old tracks'); the karts you own, their mods and look
+   stay. The ghosts move to `degen-city-ghosts-v3` (in `BACKUP_KEYS`; the v1 and v2 ghosts are removed). The save
+   keeps its key and its backup. Tested (tests/kart.test.ts).
 8. **The switch**: the new park on for everyone; the old site removed (open land, Kart Road gone, exit 8's sign and the
    metro station's name changed, the new exit's sign added); places, map, pins, waypoints, taxis, spawn and fast
    travel moved; `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed); `npm run

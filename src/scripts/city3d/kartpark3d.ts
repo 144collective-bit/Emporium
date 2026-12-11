@@ -41,7 +41,7 @@ const ID = 'karts' as unknown as SpotId;
  * (kartcrowd.ts `marshalFlags()`, null between races): the race sets it
  * (`setCourse()`, `racing()`), the grounds (kartgrounds3d.ts) show it once they've loaded (`apply`)
  */
-export const KART_VIEW: { course: CourseId; racing: boolean; apply: (() => void) | null; flags: Flag[] | null } = { course: 'circuit', racing: false, apply: null, flags: null };
+export const KART_VIEW: { course: CourseId; racing: boolean; apply: (() => void) | null; flags: Flag[] | null; /** Riverside Raceway's posts' flags (kartside2.ts `MARSHALS2`), waved by kartgrounds2-3d.ts */ flags2: Flag[] | null; /** Riverside Raceway's way round being raced (its boards: kartgrounds2-3d.ts), and a night race's light show (0 to 1 over the countdown, null otherwise: kartside2.ts `lightShow()`) */ course2: 'riverside' | 'riverside-reverse'; show2: number | null } = { course: 'circuit', racing: false, apply: null, flags: null, flags2: null, course2: 'riverside', show2: null };
 
 /**
  * What the boot shares with the buildings' drawing (kartpark-draw.ts): the spot's group it draws into, the screens'
