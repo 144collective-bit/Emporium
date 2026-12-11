@@ -128,7 +128,7 @@ export const CUE_TP = {
    * reach over the rail: he stands and the cue plays on its own, as the house's does */
   reach: 0.3,
   /** The camera: back from the bridge along the shot, out to its right, up over the cloth; looking ahead of it */
-  cam: { back: 2.4, side: 0.45, up: 1.55, ahead: 0.7 },
+  cam: { back: 1.9, side: 0.4, up: 1.05, ahead: 0.35 },
 };
 
 /** A table on the floor: its middle, its length's way (unit), the rail's outside half its length and half across */

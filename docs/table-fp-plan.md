@@ -82,7 +82,7 @@ each with the owner's sign-off. Keep this file and its row in
   the bridge hand on the cloth, the cue in his right hand, drawn back by the
   charge; straightens between shots. The camera as today.
 
-**Built (2026-12-10, waiting on the owner's sign-off):**
+**Built (2026-12-10) and live:**
 
 - cuestance.ts (DOM-free, tested): `cueSpot()` where he stands (back from
   the grip along the cue and to its left, `CUE_TP`; pushed back clear of
@@ -104,13 +104,18 @@ each with the owner's sign-off. Keep this file and its row in
   bridge stick could come later.
 - His left hand is his own fist on the cloth, not the open bridge (that's
   first person's); the slung rifle stays on his back.
+- **Closer (2026-12-11, the owner's pick: "Pool camera closer"):**
+  `CUE_TP.cam` from 2.4 back and 1.55 up to 1.9 back and 1.05 up, a little
+  further out to his right (0.4) and looking nearer (0.35 ahead of the
+  bridge), so he and the shot fill the view; checked in the lounge, the
+  pub and a phone upright.
 
 ## Phase 3: darts in first person
 
 - From his eyes at the oche: the dart in his right hand before the board,
   drawn back and thrown as the throw's charged and let go; the sight as now.
 
-**Built (2026-12-11, waiting on the owner's sign-off):**
+**Built (2026-12-11) and live:**
 
 - dartstance.ts (DOM-free, `tests/dartstance.test.ts`): `dartStance()` his
   eye at the oche (first person's height, leant in, `DART_FP`), his right

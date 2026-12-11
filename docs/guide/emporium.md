@@ -145,7 +145,7 @@ frame, the owner's report 2026-12-08). In first person your shot's played down t
 Phase 1): his eye low over the cue (cuestance.ts `cueStance()`, tablegame3d.ts `cueStanceAt()`, the view's `cue`), his
 open bridge on the cloth and right hand on the butt drawn by cuehands.ts (fparm.ts `bridgeGeometry()`), the charge
 sliding the cue back through the bridge; the pub's table the same. In third person (Phase 2) he walks round the table to the
-shot and bends over the cue, the camera back over his shoulder (cuestance.ts `cueSpot()`, `cueRoute()`, `cueView()`,
+shot and bends over the cue, the camera close behind him over his right shoulder (`CUE_TP.cam`; cuestance.ts `cueSpot()`, `cueRoute()`, `cueView()`,
 moments.ts's `cue`, tablegame3d.ts `cueCam()`). Darts in first person (Phase 3) are from his eyes at the oche, the dart
 in his right hand pointing at the sight, drawn back and thrown from his fingers (dartstance.ts `dartStance()`,
 tablegame3d.ts `dartStanceAt()`, darthands.ts; the pub's oche the same). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
