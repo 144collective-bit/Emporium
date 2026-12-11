@@ -85,7 +85,7 @@ keep it up to date when what it describes changes.
   on T11 with golf's three presses, Ring Run out of the hangar's doors on T17 through the first ring),
   flying (into your aircraft, rolling out), the gamepad (a made-up pad:
   the stick, A, Start, B) and the touch controls (made-up fingers: the
-  stick, Aim, Gas); it fails on any page error, any NaN warning in
+  stick, Swap drawing the starter rifle, Aim, Gas); it fails on any page error, any NaN warning in
   the console (NaN geometry can black a real GPU's screen out,
   docs/stability-plan.md; the software renderer draws on regardless) or a
   step that didn't happen. `npm run smoke -- car,foot` runs only those scenes. The headless renderer draws about a

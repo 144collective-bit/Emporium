@@ -1249,7 +1249,8 @@ await scene(
 );
 
 // The touch controls (walktouch.ts): fingers made up in the page (pointer events of the touch kind): the stick pushed
-// up walks him and lets go when its finger lifts, Aim presses, a finger on Gas holds the pedal until it lifts
+// up walks him and lets go when its finger lifts, Swap draws a gun and Aim presses, a finger on Gas holds the pedal
+// until it lifts
 await scene('touch', '86,138.5', async (t) => {
   const finger = (sel, type, o = {}) =>
     t.page.evaluate(
@@ -1273,6 +1274,11 @@ await scene('touch', '86,138.5', async (t) => {
   await finger('window', 'pointerup', { id: 11 });
   await t.until('the stick to be let go', () => !document.querySelector('[data-walk-stick]').classList.contains('is-held'), null, 30000);
   await t.step('the stick let go');
+  // (empty hands have nothing to aim, so the sight lets go at once: walk.ts. Swap draws the starter rifle first)
+  await finger('[data-walk-swap]', 'pointerdown', { id: 14 });
+  await finger('[data-walk-swap]', 'pointerup', { id: 14 });
+  await t.until('Swap to draw a gun', () => !!document.querySelector('.is-armed'), null, 60000);
+  await t.step('Swap drew a gun');
   await finger('[data-walk-aim]', 'pointerdown', { id: 12 });
   await t.until('Aim to be pressed', () => document.querySelector('[data-walk-aim]').getAttribute('aria-pressed') === 'true', null, 30000);
   await t.step('Aim pressed');
