@@ -604,6 +604,18 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   on the south bank by day (`ANGLER`, the crowd's `fish` act), two at the stepping stones by day and a walker on the
   bank path (`BROOK_IDLE`, `BROOK_MOVERS`). What lies on the water is over a centimetre clear of it (`ON_WATER`), as is
   the path over the ground (`ON_GROUND`). The trees' trunks are solid (`BROOK_DRESS_SOLIDS`).
+- **Aldwyn's Green's green** (`docs/green-plan.md`, the owner's pick, 2026-12-11; `greendress.ts`, DOM-free, tested
+  in `tests/greendress.test.ts`; drawn by `green3d.ts`, its own lazy district, `LAZY_DISTRICTS` id `green`,
+  `GREEN_LAND`, one site): the open tip of the bungalows' block `south-b11` where Thorn Street, Church Road and Gate
+  Lane meet (`GREEN_RING`, written out and checked against the plots: about 150 m², between bungalow 0's and
+  bungalow 7's fences, `FENCE_SIDE`, and the roads, `ROAD_SIDE`). The lawn mown in stripes (`STRIPE_DIR`), gravel
+  paths in from the south tip and Gate Lane's side (`PATHS`) to a ring round a stone cross with no words (`CROSS`,
+  `CROSS_DIMS`, about 3.4 tall) in a bed of flowers (`BED`, near only), three benches facing it (`BENCHES_ON_GREEN`,
+  in walk mode's `BENCHES`: he sits on them) and a bin, a lime in the north corner (`TREE_AT`), white posts along the
+  roads a stride apart (`POSTS`, not by the fences or across a way in), bunting from two white poles and the tree to
+  the cross's arms (`POLES`, `BUNTING`, up day and night), two sat on the benches by day and a walker along the
+  paths (`GREEN_IDLE`, `GREEN_MOVERS`, phones one sitter). The cross's steps, the tree's trunk and the poles are
+  solid (`GREEN_SOLIDS`). No pond: there wasn't room.
 - **Footpaths wander** (`south.ts` `wander()`): a path grown straight is a shallow S between the same two ends (its
   swing its own, `SWING`, about a metre at most: tuned to stay clear of the houses and yard walls beside it). `LAID_FOOTPATHS` is still the straight ones the houses were laid round.
 - **The allotments** (`council.ts` `ALLOTMENTS`): the edge away from the brook wanders; the beds are raised and

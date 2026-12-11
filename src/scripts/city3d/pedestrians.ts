@@ -24,6 +24,7 @@ import { distToStreet, pointAt, streetLength, type Street, raised } from './stre
 import { PARKS, SQUARE } from './downtown';
 import { OUTER_PARKS, SQUARE_LAYOUTS } from './outer';
 import { THE_BLOCK } from './projects';
+import { BENCHES_ON_GREEN } from './greendress';
 import { keyed } from './acts';
 
 /** A way across a street for walkers: from block `a`'s corner `from` to block `b`'s corner `to` */
@@ -216,4 +217,6 @@ export const BENCHES: { x: number; z: number; ry: number }[] = [
   ...OUTER_PARKS.flatMap((p) => p.benches.map((b) => ({ x: b.at[0], z: b.at[1], ry: b.ry }))),
   ...SQUARE_LAYOUTS.flatMap((p) => p.benches.map((b) => ({ x: b.at[0], z: b.at[1], ry: b.ry }))),
   ...THE_BLOCK.benches.map(([x, z, ry]) => ({ x, z, ry })),
+  // (Aldwyn's Green's green, docs/green-plan.md)
+  ...BENCHES_ON_GREEN,
 ];
