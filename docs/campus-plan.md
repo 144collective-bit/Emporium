@@ -7,7 +7,8 @@ the east ward's missing piece from the land plan's first round
 university").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
-`docs/campus-map.png`, for the owner to look at and move before Phase 1.** Built a phase at a
+`docs/campus-map.png`, signed off by the owner the same day ("Map looks
+right"). Phase 1 (the land and the streets) is next, on the owner's go.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -115,7 +116,7 @@ The pick taken is first in each.
 Each is small, tested, measured before and after on the phone tier (`?fps`,
 `?bench`), and waits for the owner's sign-off.
 
-### Phase 0: the survey and the drawing (done, 2026-12-11)
+### Phase 0: the survey and the drawing (done and signed off, 2026-12-11)
 
 `npm run campusmap` (`scripts/campusmap.mjs`) reads the city's own data,
 prints the survey and draws `docs/campus-map.png`: what stands there today
