@@ -13,6 +13,7 @@ import { PLAN } from './streetplan';
 import { RIVER } from './layout';
 import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
 import type { Pt } from './streetplan';
+import { undressed } from './larkhill';
 
 /** (the plan is made before anything here reads the runs) */
 export const RURAL_READY = PLAN.streets.some((s) => s.kind === 'rural');
@@ -31,12 +32,15 @@ export const RURAL_LAMPS: [number, number, number, number][] = RURAL_RUNS.flatMa
   const at: number[] = [6];
   for (let d = RURAL.lampGap; d < len - 30; d += RURAL.lampGap) at.push(d);
   at.push(len - 4);
-  return at.map((d, k): [number, number, number, number] => {
+  return at.flatMap((d, k): [number, number, number, number][] => {
     const side = k % 2 ? 1 : -1;
-    const [x, z] = atRun(r, r.from + r.out * d, side * (RURAL.half + 0.9));
+    const v = r.from + r.out * d;
+    // (none where the side is Larkhill's sidewalk: its own lanterns light the road there, larkhill.ts)
+    if (!undressed(r.id, side, v - 1, v + 1).length) return [];
+    const [x, z] = atRun(r, v, side * (RURAL.half + 0.9));
     // (its arm back over the road)
     const ry = r.axis === 'x' ? (side * Math.PI) / 2 : side > 0 ? Math.PI : 0;
-    return [x, z, ry, 0.02];
+    return [[x, z, ry, 0.02]];
   });
 });
 

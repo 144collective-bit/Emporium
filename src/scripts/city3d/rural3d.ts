@@ -12,6 +12,7 @@ import { COVER, ROAD } from './palette';
 import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import { FENCES, GATES, GATE_W } from './ruralfence';
+import { undressed } from './larkhill';
 
 /** This module's address, for the site worker (districts.ts) */
 export const SELF = import.meta.url;
@@ -59,10 +60,13 @@ function road(b: Batch, r: RuralRun, v0: number, v1: number, m: Paint) {
   for (const side of [-1, 1]) {
     strip(b, r, v0, v1, side * (RURAL.half - 0.2), side * (RURAL.half - 0.1), Y.line, m.white);
     if (riverSide(r, side)) continue;
-    strip(b, r, v0, v1, side * RURAL.verge[0], side * RURAL.verge[1], Y.verge, m.verge);
-    strip(b, r, v0, v1, side * RURAL.ditch[0], side * RURAL.ditch[1], Y.ditch, m.ditch);
-    const mid = (RURAL.ditch[0] + RURAL.ditch[1]) / 2;
-    strip(b, r, v0, v1, side * (mid - 0.15), side * (mid + 0.15), Y.ditch + 0.002, m.mud);
+    // (no verge or ditch where Larkhill's sidewalk runs along this side: larkhill.ts)
+    for (const [p, q] of undressed(r.id, side, v0, v1)) {
+      strip(b, r, p, q, side * RURAL.verge[0], side * RURAL.verge[1], Y.verge, m.verge);
+      strip(b, r, p, q, side * RURAL.ditch[0], side * RURAL.ditch[1], Y.ditch, m.ditch);
+      const mid = (RURAL.ditch[0] + RURAL.ditch[1]) / 2;
+      strip(b, r, p, q, side * (mid - 0.15), side * (mid + 0.15), Y.ditch + 0.002, m.mud);
+    }
   }
   // (the centre line, dashed)
   const [a, c] = [Math.min(v0, v1), Math.max(v0, v1)];

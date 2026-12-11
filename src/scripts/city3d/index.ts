@@ -26,6 +26,7 @@ import { CREST_LAMPS } from './crestmont';
 import { SUN_LAMPS } from './sunridge';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, SUN_SPAWNS } from './sunplaces';
 import { DOCK_LAMPS } from './docks';
+import { LARK_LAMPS } from './larkhill';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
@@ -495,6 +496,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const [x, z, ry, y] of SUN_PLACE_LAMPS) addLamp(x, z, ry, y);
   // The Docks' (docks.ts): sodium, along their sidewalks (world.ts)
   for (const [x, z, ry, y] of DOCK_LAMPS) addLamp(x, z, ry, y);
+  // Larkhill's lanterns along its sidewalks (larkhill.ts, docs/campus-plan.md Phase 1)
+  for (const [x, z, ry, y] of LARK_LAMPS) addLamp(x, z, ry, y);
   // The Neon Mile's (strip.ts): along its boulevard and east road
   for (const [x, z, ry, y] of STRIP_LAMPS) addLamp(x, z, ry, y);
   // Southfield's (southfield.ts, docs/blend-plan.md Phase 5a): sodium round the yards, white along the park's paths; the

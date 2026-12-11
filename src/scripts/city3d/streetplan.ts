@@ -31,6 +31,7 @@ import { COURT, MALL_BLOCK, MALL_CROSSINGS, MALL_STREETS, PARK_BLOCK } from './m
 import { CREST_BLOCKS, CREST_CROSSINGS, CREST_STREETS, crestPoly } from './crestmont';
 import { SUN_BLOCKS, SUN_CROSSINGS, SUN_STREETS } from './sunridge';
 import { DOCK_BLOCKS, DOCK_CROSSINGS, DOCK_STREETS, EL_X } from './docks';
+import { LARK_BLOCKS } from './larkhill';
 import { STRIP_BLOCKS, STRIP_CROSSINGS, STRIP_STREETS } from './strip';
 import { SF_BLOCKS, SF_CROSSINGS, SF_STREETS } from './southfield';
 import { LOT9_CROSSINGS, LOT9_RECT, LOT9_STREETS, PARK as LOT9_PARK } from './lot9';
@@ -618,6 +619,9 @@ export function cityPlan(): StreetPlan {
   const golf = golfStreets();
   streets.push(...golf.streets);
   crossings.push(...golf.crossings);
+  // Larkhill's blocks along the four country roads east of Crestmont (larkhill.ts, docs/campus-plan.md Phase 1): laid
+  // after the split, so the roads stay country roads where they were, dressed as town streets along the quarter
+  blocks.push(...LARK_BLOCKS.map((b): Block => ({ id: b.id, poly: b.poly, use: 'plain', ref: 'larkhill', walk: b.walk })));
   return withSlabs({ streets, crossings, blocks, plazas });
 }
 

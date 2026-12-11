@@ -22,6 +22,7 @@ import { RIVER } from './layout';
 import { TOWN_BOX, noise } from './landuse';
 import { TRENCH_RECT } from './trenches';
 import { DOCKS_RECT } from './docks';
+import { LARKHILL_RECT } from './larkhill';
 import { AIRPORT_AREAS } from './airfield';
 import { SUNRIDGE_RECT } from './sunridge';
 import { CREST_RECT } from './crestmont';
@@ -151,6 +152,8 @@ export const INFLUENCES: Influence[] = [
   around('crestmont', CREST_RECT, 'dryGrass', 22, 0.5),
   // The airport's mown, sun-dried grass, and the Docks' gravel and dry grass
   ...AIRPORT_AREAS.map((r, i) => around(`airport-${i}`, r, 'dryGrass', 30, 0.55)),
+  // Larkhill's kept lawns round its rows (larkhill.ts)
+  around('larkhill', LARKHILL_RECT, 'lawn', 10, 0.45),
   around('docks', DOCKS_RECT, 'dryGrass', 28, 0.45),
   around('docks-yard', DOCKS_RECT, 'gravel', 9, 0.6),
   // The Trenches: worn grass, bare dirt at its edge

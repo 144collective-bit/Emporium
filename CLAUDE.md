@@ -68,6 +68,7 @@ it and has been retired completely. Build only on what's here.
 | The Neon Mile, its resorts, shows and monorail | `docs/guide/neon-mile.md` |
 | Sunridge | `docs/guide/sunridge.md` |
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |
+| Larkhill (the hospital and university quarter east of Crestmont: its dressed roads, blocks, car-free lanes; its plan `docs/campus-plan.md`) | `docs/guide/larkhill.md` |
 | Northgate Air Base (the north-west's base and airfield: its wall, gate, visitors' centre; its plan `docs/military-plan.md`, made smaller by `docs/airbase-shrink-plan.md`) | `docs/guide/airbase.md` |
 | Everything south of The Trenches redesigned (Endswood, Aldwyn's Green, Lot 9), its phases | `docs/south-plan.md` |
 | Endswood as re-laid: the street web (`south.ts`), its land, lamps and places, Degen's home and compound (`docs/home-plan.md`), waking there at the start (`docs/spawn-plan.md`), the village round the compound done up (`docs/village-plan.md`) | `docs/guide/endswood.md` |

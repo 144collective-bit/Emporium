@@ -6,6 +6,7 @@ import { HARBOUR_SOLIDS } from '../src/scripts/city3d/harbour';
 import { KERBSIDE_SOLIDS, LAYBY_CARS } from '../src/scripts/city3d/kerbside';
 import { METRO_SOLIDS } from '../src/scripts/city3d/metro';
 import { MONO_PILLAR_SOLIDS } from '../src/scripts/city3d/monorail';
+import { RURAL as RURAL_ROAD, onRural } from '../src/scripts/city3d/rural';
 import { test } from 'node:test';
 import { WELCOME_SOLIDS } from '../src/scripts/city3d/stripmarks';
 import { PIER_SOLIDS } from '../src/scripts/city3d/viapiers';
@@ -55,8 +56,9 @@ test('no solid box sits on a road (but the metro\'s pillars in an avenue\'s medi
     if (METRO_SOLIDS.includes(b) || MONO_PILLAR_SOLIDS.includes(b) || WALL_SOLIDS.includes(b) || AIRBASE_SOLIDS.includes(b) || AIRFIELD_SOLIDS.includes(b) || BASE_SOLIDS.includes(b)) continue;
     // (the short north-south streets only from the Parkway south: the mall's land past it, docs/mall-plan.md)
     NS_ROADS.forEach((r, i) => assert.ok(b[2] <= r.c - r.half || b[0] >= r.c + r.half || !nsRuns(i, b[3]), `box ${b.join(', ')} on the road at x ${r.c}`));
-    // (and the small east-west streets don't run across the Neon Mile: docs/strip-plan.md)
-    EW_ROADS.forEach((r, i) => assert.ok(b[3] <= r.c - r.half || b[1] >= r.c + r.half || (!ewRuns(i, b[0]) && !ewRuns(i, b[2])), `box ${b.join(', ')} on the road at z ${r.c}`));
+    // (and the small east-west streets don't run across the Neon Mile: docs/strip-plan.md; a grid road that's a country
+    // road out here is a country road's width, rural.ts: the hedge at the end of Larkhill's blocks)
+    EW_ROADS.forEach((r, i) => assert.ok(b[3] <= r.c - r.half || b[1] >= r.c + r.half || (!ewRuns(i, b[0]) && !ewRuns(i, b[2])) || (onRural(b[0], r.c) && onRural(b[2], r.c) && (b[3] <= r.c - RURAL_ROAD.half || b[1] >= r.c + RURAL_ROAD.half)), `box ${b.join(', ')} on the road at z ${r.c}`));
   }
 });
 

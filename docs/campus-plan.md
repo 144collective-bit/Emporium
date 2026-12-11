@@ -8,7 +8,8 @@ university").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/campus-map.png`, signed off by the owner the same day ("Map looks
-right"). Phase 1 (the land and the streets) is next, on the owner's go.** Built a phase at a
+right"). Phase 1 (the land and the streets) is built, 2026-12-11, and waits
+for the owner's sign-off; Phase 2 (the hospital) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -200,16 +201,35 @@ wasn't taken: the headless renderer ran too slow there.
 night's shots and the draw calls there (`SHOTS_BENCH=1`), taken the day the
 building starts.
 
-### Phase 1: the land and the streets
+### Phase 1: the land and the streets (built 2026-12-11, to sign off)
 
-- A DOM-free rules file with tests: the quarter's rect, the cross lanes in
-  the street plan, the blocks and sidewalks along the four roads, the lamps
-  (`lampStyle()`).
-- Its land in `KEEPS`, its ground in `INFLUENCES`, its edge in
-  `BY_CHARACTER`, the woods kept off where it builds and kept where it's
-  green.
-- Its chunk in `LAZY_DISTRICTS`, its builders in `serveSites()`.
-- The snapshot extended; nothing that exists moves.
+Built as `larkhill.ts` (DOM-free, `tests/larkhill.test.ts`) and
+`larkhill3d.ts` (its chunk, `LAZY_DISTRICTS` id `larkhill`); the detail is
+`docs/guide/larkhill.md`.
+
+- **The four roads keep their lines and stay country roads in the plan**,
+  dressed as town streets from x 484 to 684: no verge, ditch, fence or
+  field gate on a side with a block, a sidewalk and lanterns instead. The
+  top road's north side is dressed only along the hospital; the bottom
+  road's river side is as it was. Their joins, loops and traffic are
+  untouched.
+- **Ten blocks** (ref `larkhill`): three rows of three between the roads
+  and the hospital's block (x 507 to 569, z -30 to the top road) east of
+  the golf club's drive. Lawn inside a sidewalk for now.
+- **Two cross lanes, car-free** (College Lane, Scholars' Lane), bending at
+  each road, paved, with bollards at each mouth. **A call made while
+  building, for the owner to confirm:** the survey's open question was a
+  junction on a country road; rather than add streets that change the
+  baked traffic routes, the lanes are for walking and cycling only, and
+  cars keep to the four roads. If the owner wants them driven, they become
+  plan streets in a later phase.
+- **The land**: trees kept off the built land only (Larkhill Wood either
+  side of the hospital keeps its pines), the ground lawn, the area
+  `larkhill`, lantern lamps (29 along the sidewalks).
+- **Left for later phases**: the service lane to the sports ground and the
+  car park's block (4), the river walk (5), the crowd's style (6), the
+  map's pins and the hub's Map tab (7), the phone tier's and night's
+  shots.
 
 ### Phase 2: the hospital
 

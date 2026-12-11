@@ -1,5 +1,6 @@
 // The street plan (layout.ts): downtown's size and cross streets, streets, avenues,
 // lanes, the river, and the landmarks' old drawing grid with their seats today.
+import { RURAL, onRural } from '../src/scripts/city3d/rural';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCKS, BS, CITY_EXT, CORE_ROADS, DOWNTOWN, EW_ROADS, EXT, GARAGE, LANE, MEDIAN, NS_ROADS, RING_HI, RING_LO, RIVER, SEATS, SOUTH_ROAD, THIRDS, WALK_W, WORLD_BOUNDS, design, designBox, laneCentres, ewRuns, nsRuns, seat } from '../src/scripts/city3d/layout';
@@ -33,7 +34,9 @@ function clearOf(slab: [number, number][], axis: 'ns' | 'ew', i: number): boolea
   const [lo, hi] = axis === 'ns' ? [Math.min(...slab.map((p) => p[1])), Math.max(...slab.map((p) => p[1]))] : [Math.min(...slab.map((p) => p[0])), Math.max(...slab.map((p) => p[0]))];
   for (let v = lo; v <= hi; v += 0.25) {
     if (!(axis === 'ns' ? nsRuns(i, v) : ewRuns(i, v))) continue;
-    for (const k of [-r.half + 0.01, 0, r.half - 0.01]) if (inPoly(slab, axis === 'ns' ? [r.c + k, v] : [v, r.c + k])) return false;
+    // (a grid road that's a country road out here is a country road's width: rural.ts; Larkhill's blocks along the four)
+    const half = (axis === 'ns' ? onRural(r.c, v) : onRural(v, r.c)) ? RURAL.half : r.half;
+    for (const k of [-half + 0.01, 0, half - 0.01]) if (inPoly(slab, axis === 'ns' ? [r.c + k, v] : [v, r.c + k])) return false;
   }
   return true;
 }

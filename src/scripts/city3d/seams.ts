@@ -26,6 +26,7 @@ import { HIGHWAY_HALF, fromHighway, insideHighway } from './highway';
 import { rampLand } from './viaduct';
 import { inWater } from './river';
 import { inBasin, DOCKS_RECT } from './docks';
+import { inLarkhill } from './larkhill';
 import { inLake } from './westlake';
 import { AIRPORT_AREAS } from './airfield';
 import { KART_RECTS } from './kartfacility';
@@ -62,6 +63,7 @@ const LAND: [string, (x: number, z: number) => boolean][] = [
   ['karts', anyR(KART_RECTS)],
   ['stadium-road', anyR(STADIUM_ROAD_RECTS)],
   ['docks', inR(DOCKS_RECT)],
+  ['larkhill', (x, z) => inLarkhill(x, z)],
 ];
 
 /* ---------- The land map ---------- */
