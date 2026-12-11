@@ -51,8 +51,10 @@ import {
   stationAt,
   timetableAt,
   trainAt,
+  LONG_SPANS,
+  SPAN,
 } from '../src/scripts/city3d/metro';
-import { PLAN_BEFORE_EXITS, distToStreet } from '../src/scripts/city3d/streetplan';
+import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { DEPARTURES, LOOP } from '../src/scripts/city3d/airfield';
 import { MEDIAN, RING_HI, RIVER, SOUTH_ROAD } from '../src/scripts/city3d/layout';
 import { BASIN, CHANNEL, DOCKS_NAME, EL_X, inBasin, inDocks } from '../src/scripts/city3d/docks';
@@ -65,14 +67,12 @@ import { ANCHOR_X, SHIP } from '../src/scripts/city3d/liberty';
 import { WATER_Y } from '../src/scripts/city3d/river';
 import { AVENUE_Z } from '../src/scripts/city3d/trenches';
 import { HIGHWAY_HALF, fromHighway } from '../src/scripts/city3d/highway';
-import { RAMPS } from '../src/scripts/city3d/viaduct';
+import { EXIT_LANDS } from '../src/scripts/city3d/exitswitch';
 import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { heightAt } from '../src/scripts/city3d/terrain';
 import { PALMS } from '../src/scripts/city3d/landscape';
 
-// (the plan without the new interchanges, as metro.ts stands its pillars, until the exits plan's Phase 7a3 clears its
-// spans over the new ramps (the owner's call (a), 2026-12-08); what of it stands in their way: tests/exits2.test.ts)
-const roads = PLAN_BEFORE_EXITS.streets.filter((s) => s.kind !== 'alley');
+const roads = PLAN.streets.filter((s) => s.kind !== 'alley');
 const near = (a: [number, number], b: [number, number], e = 1e-6) => Math.hypot(a[0] - b[0], a[1] - b[1]) < e;
 
 test('the line runs down the east ring avenue, bends west onto Trench Avenue and on to the Docks and Uptown, and the Airport branch carries on south and out east to the terminal', () => {
@@ -155,15 +155,16 @@ test('the pillars stand in a median clear of every junction or on open ground, o
     const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === t.id).map((p) => p.s).concat(t.id === 'main' ? HANGERS : []).sort((a, b) => a - b);
     // (a spur's first stretch is held up by the main line's pillar at its junction)
     const all = t.id !== 'main' ? [0, ...ss] : ss;
-    // (the owner's one exception, 2026-12-02, until the old ramps retire at the exits plan's switch: where the main line
-    // crosses the widened deck at exit 7, its old slips pressed against the deck either side, the span is 19)
-    const exit7 = (s: number) => {
-      const p = pointOn(t.id, s).at;
-      return RAMPS.some((r) => r.id.startsWith('exit7') && r.pts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4));
-    };
+    // (the owner's exception, 2026-12-11, docs/exits-plan.md 7a3: where the line crosses an interchange there's no
+    // ground for a pillar between its frontage roads and the deck, so the span runs to 24 on deeper girders; such a
+    // span is one of LONG_SPANS and its middle inside that interchange's land)
     for (let i = 1; i < all.length; i++) {
-      const most = t.id === 'main' && exit7(all[i - 1]) && exit7(all[i]) ? 19.1 : 18.1;
-      assert.ok(all[i] - all[i - 1] <= most, `${t.id}: ${all[i - 1].toFixed(1)} to ${all[i].toFixed(1)}`);
+      const gap = all[i] - all[i - 1];
+      if (gap <= SPAN.most + 0.1) continue;
+      assert.ok(gap <= SPAN.long + 0.1, `${t.id}: ${all[i - 1].toFixed(1)} to ${all[i].toFixed(1)}`);
+      const mid = pointOn(t.id, (all[i - 1] + all[i]) / 2).at;
+      assert.ok(Object.values(EXIT_LANDS).some(([x0, z0, x1, z1]) => mid[0] > x0 && mid[0] < x1 && mid[1] > z0 && mid[1] < z1), `${t.id}: a long span at ${all[i - 1].toFixed(1)} off the interchanges`);
+      assert.ok(LONG_SPANS.some((l) => l.track === t.id && Math.abs(l.s0 - all[i - 1]) < 1e-6), `${t.id}: a long span at ${all[i - 1].toFixed(1)} not in LONG_SPANS`);
     }
     assert.ok(all[0] < 3 && t.len - all[all.length - 1] < 3, `${t.id} is held up at both ends`);
   }

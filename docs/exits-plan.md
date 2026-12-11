@@ -352,7 +352,14 @@ lettered steps, each merged.
      the owner's call). **First slice done (2026-12-10): the ramps lit** (viadress.ts `RAMP_LAMPS` from the plan's ramp
      streets: on each one's side away from the ring, just outside its wall, every 22 up its raised stretch, at its
      road's height; none over the deck, at grade or by a street on the ground; at boot, index.ts), so they're no longer
-     dark at night where the old ones were lit; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     dark at night where the old ones were lit. **The metro's half done (2026-12-11, the owner's call (a)):** the line
+     stands its pillars by the city's plan (metro.ts reads `PLAN`, its climbs and clearances the plan's ramp streets;
+     `PLAN_BEFORE_EXITS` gone), which leaves three spans over 18 where it crosses an interchange (no ground for a
+     pillar between the frontage roads and the deck): 23 at the north (ns3), 23.5 at exit 7, 23.3 on the west run,
+     `LONG_SPANS`, allowed to `SPAN.long` 24 (tests/metro.test.ts: each over an interchange's land), each carried on a
+     through truss along both edges over the parapets (metro-draw.ts: its depth above the deck, so the clearance over
+     the highway's traffic is unchanged). Nothing stands in the new ramps' way now (tests/exits2.test.ts). Left: the
+     frontage roads' sidewalks; then the old ramps' data (`RAMPS`, `EXITS`' ramps, 6A's) removed; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,

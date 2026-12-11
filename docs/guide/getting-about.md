@@ -136,7 +136,10 @@ keep it up to date when what it describes changes.
     a ride's stop for the train whenever it's drawn, `METRO_LIVE`; over The
     Trenches the el's spans carry stringers, cross-beam ribs and a bearing
     under each girder at every pillar, and the stations' platforms a fascia
-    beam, ribs and a conduit under them: the improvement loop's J17)
+    beam, ribs and a conduit under them: the improvement loop's J17; where
+    the line crosses an interchange the span runs to 24, no ground for a
+    pillar between its frontage roads and the deck, carried on a through truss
+    along both edges: `LONG_SPANS`, `SPAN`, docs/exits-plan.md 7a3)
     (the deck in short straight pieces between its pillars, portals and
     hangers, rails, parapets
     with magenta neon, hammerhead pillars (on Harbour Bridge, steel posts

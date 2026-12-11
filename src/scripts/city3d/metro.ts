@@ -54,12 +54,12 @@
  */
 import { MEDIAN, NS_ROADS, RING_HI, RIVER, WIDEN } from './layout';
 import { DOCKS_NAME, EL_STATION, EL_X } from './docks';
-import { PLAN_BEFORE_EXITS, distToStreet, type Street } from './streetplan';
+import { PLAN, distToStreet, type Street } from './streetplan';
 import { AVENUE_Z, NS_X } from './trenches';
 import type { Box } from './solids';
 import { LINK_LIFT, LINK_Z } from './mall';
 import { BUILT, baked } from './baked';
-import { DECK_HALF as RING_HALF, DECK_Y as RING_DECK, RAMPS, RAMP_HALF, ringS } from './viaduct';
+import { DECK_HALF as RING_HALF, DECK_Y as RING_DECK, ringS } from './viaduct';
 
 export type Pt = [number, number];
 export type TrackId = 'main' | 'branch' | 'crest';
@@ -301,13 +301,16 @@ const RAMP_LOOK = 130;
  * and through Starlight Mall's Skywalk over the east ring avenue (docs/mall-plan.md, "One mall": its platform floor is
  * the deck's height, malllink.ts), level a little past its glass ends
  */
+/** The highway's ramps (the plan's ramp streets: the interchanges' since docs/exits-plan.md 7a2), as the line rises
+ * over them and stands its pillars clear of them */
+const RAMPS = PLAN.streets.filter((st) => st.kind === 'ramp' && st.ys).map((st) => ({ pts: st.pts, ys: st.ys!, half: st.half }));
 function needAt(p: Pt) {
   if (Math.abs(p[0] - LINE_X) < 3 && p[1] > LINK_Z[0] - 2 && p[1] < LINK_Z[1] + 2) return HIGH_Y;
   const { o } = ringS(p[0], p[1]);
   if (Math.abs(o) > RAMP_LOOK) return 0;
   let need = Math.abs(o) < RING_HALF + 1.5 ? HIGH_Y : 0;
   for (const r of RAMPS)
-    for (let i = 0; i < r.pts.length; i++) if (Math.hypot(r.pts[i][0] - p[0], r.pts[i][1] - p[1]) < RAMP_HALF + 1.5) need = Math.max(need, r.ys[i] + OVER);
+    for (let i = 0; i < r.pts.length; i++) if (Math.hypot(r.pts[i][0] - p[0], r.pts[i][1] - p[1]) < r.half + 1.5) need = Math.max(need, r.ys[i] + OVER);
   return need;
 }
 /** The track's raised stretches (from, to along it; past an end where it's up there): flat at `HIGH_Y`, eased down over `RISE` either side */
@@ -414,8 +417,7 @@ export const HANGERS: number[] = (() => {
 
 /* ---------- Pillars ---------- */
 
-// (the plan without the new interchanges: its spans over the new ramps are Phase 7a3's, the owner's call (a), 2026-12-08)
-const ROADS = PLAN_BEFORE_EXITS.streets
+const ROADS = PLAN.streets
   .filter((s) => s.kind !== 'alley')
   // (with its bounds out as far as `clearFor()` looks: a point outside them is off it, no need to measure)
   .map((s) => {
@@ -442,7 +444,7 @@ function clearFor(p: Pt) {
         const [a, b] = [r.pts[i - 1], r.pts[i]];
         const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
         const f = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        if (Math.hypot(p[0] - a[0] - f * dx, p[1] - a[1] - f * dz) < RAMP_HALF + PILLAR_HALF + 0.4) return false;
+        if (Math.hypot(p[0] - a[0] - f * dx, p[1] - a[1] - f * dz) < r.half + PILLAR_HALF + 0.4) return false;
       }
   let median: Street | null = null;
   for (const { s, box } of ROADS) {
@@ -485,6 +487,16 @@ const makePillars = (): { track: TrackId; s: number; at: Pt }[] =>
  * tests/baked.test.ts)
  */
 export const PILLARS: { track: TrackId; s: number; at: Pt }[] = baked('metro-pillars', BUILT ? undefined : makePillars);
+/** The longest a span may be between supports, and the owner's exception (docs/exits-plan.md 7a3, the owner's call
+ * (a), 2026-12-11): where the line crosses an interchange there's no ground for a pillar between its frontage roads
+ * and the deck, so those spans run to 24, carried on deeper girders (metro-draw.ts) */
+export const SPAN = { most: 18, long: 24 };
+/** The spans over `SPAN.most` (the interchanges' crossings): their track and from, to along it */
+export const LONG_SPANS: { track: TrackId; s0: number; s1: number }[] = (Object.keys(TRACKS) as TrackId[]).flatMap((id) => {
+  const ss = [...PILLARS, ...PORTALS].filter((p) => p.track === id).map((p) => p.s).concat(id === 'main' ? HANGERS : []).sort((a, b) => a - b);
+  const all = id !== 'main' ? [0, ...ss] : ss;
+  return all.flatMap((s, i) => (i && s - all[i - 1] > SPAN.most + 0.1 ? [{ track: id, s0: all[i - 1], s1: s }] : []));
+});
 /**
  * A portal frame where a track runs along over an old ramp by the ring and no pillar can stand for more than 18 (the
  * Crestmont spur over exit 2's old slip, since the deck's third lanes put the slips out: docs/exits-plan.md Phase 3): a
