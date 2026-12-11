@@ -182,9 +182,10 @@ const carBox = (x: number, z: number, yaw: number, L: number, W: number): Box =>
   const [hx, hz] = Math.abs(Math.cos(yaw)) > 0.5 ? [L / 2, W / 2] : [W / 2, L / 2];
   return [x - hx, z - hz, x + hx, z + hz, SLAB_Y + 1.4];
 };
+/** The pool yard's and the courts' fences: climbed (docs/climb-plan.md Phase 2; marked as the chunk joins them, sunamenities3d.ts) */
+export const CLUB_FENCES: Box[] = [...fence(POOL_YARD, POOL_GATE, POOL_FENCE_H), ...fence(COURT_FENCE, COURT_GATE, COURT_FENCE_H)];
 export const AMENITY_SOLIDS: Box[] = [
-  ...fence(POOL_YARD, POOL_GATE, POOL_FENCE_H),
-  ...fence(COURT_FENCE, COURT_GATE, COURT_FENCE_H),
+  ...CLUB_FENCES,
   // The ramada's posts, the play towers, the goals' frames
   ...[RAMADA[0] + 0.15, RAMADA[2] - 0.15].flatMap((x) => [RAMADA[1] + 0.15, RAMADA[3] - 0.15].map((z): Box => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, SLAB_Y + RAMADA_H])),
   ...PLAY.towers.map(([x, z]): Box => [x - PLAY.tower, z - PLAY.tower, x + PLAY.tower, z + PLAY.tower, SLAB_Y + PLAY.roof]),

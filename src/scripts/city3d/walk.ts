@@ -2324,10 +2324,10 @@ export function createWalk(d: WalkDeps) {
     const ahead = SOLID_GRID.near(pos.x + Math.sin(dir) * 1.1, pos.z + Math.cos(dir) * 1.1, 1.5, []);
     if (!onFoot) return null;
     const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS) ?? overCx(dir, g0);
-    if (!o || (o.kind === 'wall' && carrying)) return null;
+    if (!o || (onFoot.staged(o) && carrying)) return null;
     const g1 = groundAt(o.x1, o.z1, g0 + 0.3);
     if (!onFoot.overLand(o, g1) || blocked(o.x1, o.z1, g1)) return null;
-    const n = o.kind === 'wall' ? 24 : 10;
+    const n = onFoot.staged(o) ? Math.max(24, Math.ceil(o.dur * 8)) : 10;
     for (let k = 1; k < n; k++) {
       const at = onFoot.overAt(o, k / n, g0, g1);
       if (blocked(at.x, at.z, at.y, (b) => (onFoot!.isLow(b) || onFoot!.isWall(b)) && b[4] <= o.top + 0.02)) return null;
@@ -2993,7 +2993,7 @@ export function createWalk(d: WalkDeps) {
       if (o) {
         over = o;
         // (a wall takes both hands: the gun's put away for it, and drawn again on the far side)
-        overDrew = o.o.kind === 'wall' && combat.armed;
+        overDrew = !!onFoot?.staged(o.o) && combat.armed;
         if (overDrew) combat.toggleHolster();
         jumpBuffer = 0;
         crouched = false;
@@ -3252,7 +3252,7 @@ export function createWalk(d: WalkDeps) {
         if (!firstPerson) anim.addLook(hero.rig, trail, 0, w * (1 - u));
       }
       // (upright on a wall: his hands and feet are put on it from where his figure stands)
-      const upright = (over?.o ?? overLast)?.kind === 'wall' ? 1 - overAmt : 1;
+      const upright = onFoot?.staged(over?.o ?? overLast) ? 1 - overAmt : 1;
       root0.roll = loco.root.roll * (1 - mocapW) * upright;
       root0.pitch = loco.root.pitch * (1 - mocapW) * upright;
       root0.pivot = loco.root.pivot;

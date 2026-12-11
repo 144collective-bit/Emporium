@@ -20,7 +20,8 @@ import { GARDEN, GARDENS } from './southgardens';
 import { boardFence, sideGate } from './gardenkit3d';
 import { drawAlley } from './alley3d';
 import { ALLEY_DRESS_OF, ALLEY_SOLIDS } from './alleydress';
-import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from './terracedress';
+import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_RUNS, YARD_SOLIDS, backRuns } from './terracedress';
+import { tagSegs } from './climbable';
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from './aldwyns';
@@ -806,7 +807,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   if (!PUB_PLACES.length) PUB_PLACES.push(...pubPlaces());
   PUB_PLAY.spot = scene && ((g) => pubSpot(g, scene, low));
   // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
-  if (scene) addSolids(YARD_SOLIDS);
+  if (scene) addSolids(YARD_SOLIDS), tagSegs(YARD_RUNS);
   // (the alleys' bins out and their bollards: docs/backalleys-plan.md)
   if (scene) addSolids(ALLEY_SOLIDS);
   // (St Aldwyn's churchyard: its wall, lychgate posts and graves, on the ground and lifted with it)

@@ -181,22 +181,18 @@ const SOLID_STEP = 0.2;
 const SOLID_HALF = 0.07;
 /** The yards' party fences and walls and their back walls (the gates left open), a chain of small boxes along each,
  * on the ground (lifted with it: solids.ts); joined on the main thread as the village's chunk loads */
-export const YARD_SOLIDS: Box[] = (() => {
-  const out: Box[] = [];
-  const chain = (a: Pt, c: Pt, top: number) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / SOLID_STEP));
-    for (let k = 0; k <= n; k++) {
-      const [x, z] = lerp(a, c, k / n);
-      out.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
-    }
-  };
+/** ...run by run, each with its solid boxes: climbed (docs/climb-plan.md Phase 2; marked as the village's chunk joins them) */
+export const YARD_RUNS: { kind: 'fence'; a: Pt; b: Pt; t: number; boxes: Box[] }[] = (() => {
+  const out: { kind: 'fence'; a: Pt; b: Pt; t: number; boxes: Box[] }[] = [];
   const open = onWay;
   const chainOpen = (a: Pt, c: Pt, top: number) => {
     const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / SOLID_STEP));
+    const boxes: Box[] = [];
     for (let k = 0; k <= n; k++) {
-      const p = lerp(a, c, k / n);
-      if (!open(p)) chain(p, p, top);
+      const [x, z] = lerp(a, c, k / n);
+      if (!open([x, z])) boxes.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
     }
+    out.push({ kind: 'fence', a, b: c, t: SOLID_HALF, boxes });
   };
   for (const g of GARDENS) {
     for (const [a, c] of g.fences) chainOpen(a, c, 0.15 + GARDEN.wallH + 0.04);
@@ -204,6 +200,7 @@ export const YARD_SOLIDS: Box[] = (() => {
   }
   return out;
 })();
+export const YARD_SOLIDS: Box[] = YARD_RUNS.flatMap((r) => r.boxes);
 
 /** Whether a point is in a house (for the tests and the yards' things) */
 export const inHouse = (p: Pt) => HOUSES.some((h) => inside(houseFoot(h), p));

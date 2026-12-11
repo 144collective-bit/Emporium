@@ -18,6 +18,11 @@
  *   faces by the leg reach, stepping up and down it; the legs over the top
  *   are keyed (the rig's hips don't pitch, so he sits it like a saddle).
  *
+ * A **fence** (Phase 2, `mesh`) is the same climb; one whose top is out of
+ * a jump's reach has two more stages: `scale`, up its face hand over hand
+ * from where the jump takes him till both hands are on the top, and
+ * `descend`, down the far face to a short drop (`FENCE`, `rung()`).
+ *
  * Everything's worked out in the wall's own frame: `s` along his way from
  * where he set off, `L` to the left of it, `y` up (world heights).
  */
@@ -66,6 +71,19 @@ export const WALL = {
   g: 8.92,
 } as const;
 
+/**
+ * A fence's own numbers (docs/climb-plan.md Phase 2): one too high to catch
+ * the top of from a jump is gone up hand over hand, his toes in it: how high
+ * a jump takes his feet's origin onto it (`rise`), how fast he goes up it
+ * and down it (tiles a second), how far apart a hand's holds are (`rung`)
+ * and how high over his feet's origin he takes a new one (`hold`), how far
+ * from its face his wrist is with his fingers in it (`palm`), how high over
+ * the ground his feet's origin is when he lets go on the far side (`drop`;
+ * only climbed down to from higher than `dropMax`), and how much he rocks
+ * side to side going up (`sway`)
+ */
+export const FENCE = { rise: 0.35, up: 0.9, down: 1.2, rung: 0.3, hold: 0.8, palm: 0.03, drop: 0.4, dropMax: 0.55, sway: 0.05 } as const;
+
 /** What the climb needs of the way over (vault.ts's `Over` is one): the way he goes, from where, the wall's faces along it, its top, the ground either side */
 export interface WallWay {
   dir: number;
@@ -82,11 +100,14 @@ export interface WallWay {
   sgn?: 1 | -1;
   /** The way he was going when he came at it: he turns square to it as he runs in */
   from?: number;
+  /** A fence: it can be held and stood in anywhere up its faces, so one too high to jump for is gone up hand over hand */
+  mesh?: boolean;
 }
 
 /** The stages, in order */
-export const STAGES = ['run', 'jump', 'catch', 'pull', 'mount', 'shift', 'dismount', 'lower', 'drop', 'land'] as const;
+export const STAGES = ['run', 'jump', 'catch', 'scale', 'pull', 'mount', 'shift', 'dismount', 'lower', 'descend', 'drop', 'land'] as const;
 export type Stage = (typeof STAGES)[number];
+const AT = Object.fromEntries(STAGES.map((s, i) => [s, i])) as Record<Stage, number>;
 export interface WallPlan {
   /** When each stage ends (seconds from the start); the last is the whole climb's time */
   ends: number[];
@@ -98,6 +119,12 @@ export interface WallPlan {
   seat1: [number, number];
   support1: [number, number];
   hang1: [number, number];
+  /** ...where he catches hold of it from the jump (a wall's top: `hang`; a high fence's face, lower) and where he lets go on the far side (`hang1`, or lower down a fence) */
+  grab: [number, number];
+  low1: [number, number];
+  /** A high fence's climb up it and down it: the height his hands are working at, from and to (see `rung()`); null where he doesn't */
+  scale: [number, number] | null;
+  descend: [number, number] | null;
   dur: number;
 }
 
@@ -114,25 +141,40 @@ export function wallPlan(o: WallWay): WallPlan {
   const seat1: [number, number] = [far - half, top - WALL.seat];
   const support1: [number, number] = [far + WALL.in, top - WALL.support];
   const hang1: [number, number] = [far + WALL.back, Math.max(g1, top - WALL.hang)];
-  const rise = hang[1] - g0;
-  const fall = hang1[1] - g1;
+  // (a fence too high to catch the top of: onto its face, and up it till both hands are on the top; down the far face to a short drop)
+  const both = top - FENCE.hold + FENCE.rung / 2;
+  const scale: [number, number] | null = o.mesh && hang[1] > g0 + FENCE.rise + 1e-6 ? [g0 + FENCE.rise, both] : null;
+  const descend: [number, number] | null = o.mesh && hang1[1] > g1 + FENCE.dropMax ? [both, g1 + FENCE.drop] : null;
+  const grab: [number, number] = scale ? [hang[0], scale[0]] : hang;
+  const low1: [number, number] = descend ? [hang1[0], descend[1]] : hang1;
+  const rise = grab[1] - g0;
+  const fall = low1[1] - g1;
   const times = [
     clamp(Math.abs(stand[0]) / WALL.run, 0.22, 0.32),
     clamp(Math.sqrt((2 * rise) / WALL.g) * 1.05, WALL.jump[0], WALL.jump[1]),
     WALL.catch,
+    scale ? ((scale[1] - scale[0]) / FENCE.up) * RAMP_T : 0,
     lerp(WALL.pull[0], WALL.pull[1], clamp((support[1] - hang[1]) / 0.45, 0, 1)),
     WALL.mount,
     WALL.shift + (seat1[0] - seat0[0]) * 1.2,
     WALL.dismount,
     lerp(WALL.lower[0], WALL.lower[1], clamp((support1[1] - hang1[1]) / 0.45, 0, 1)),
+    descend ? ((descend[0] - descend[1]) / FENCE.down) * RAMP_T : 0,
     Math.max(0.12, Math.sqrt((2 * fall) / WALL.g)),
     WALL.land,
   ];
   const ends: number[] = [];
   let t = 0;
   for (const x of times) ends.push((t += x));
-  return { ends, stand, hang, support, seat0, seat1, support1, hang1, dur: t };
+  return { ends, stand, hang, support, seat0, seat1, support1, hang1, grab, low1, scale, descend, dur: t };
 }
+
+/** A steady climb's share done by `v`: eased off the mark over its first part (`RAMP`), then at one pace; and how much longer that makes it */
+const RAMP = 0.15;
+const RAMP_T = 2 / (2 - RAMP);
+const ramp = (v: number) => (v < RAMP ? (v * v) / RAMP : 2 * v - RAMP) / (2 - RAMP);
+/** The lesser of `a` and `b`, the corner between them rounded over `r` */
+const smin = (a: number, b: number, r = 0.06) => (a < b - r ? a : a > b + r ? b : b - ((b + r - a) * (b + r - a)) / (4 * r));
 
 /** Which stage `t` seconds is in, and how far through it (0..1) */
 export function stageAt(pl: WallPlan, t: number): { k: number; v: number } {
@@ -146,16 +188,18 @@ export function stageAt(pl: WallPlan, t: number): { k: number; v: number } {
 const ease = (v: number) => v * v * (3 - 2 * v);
 /** How far round from facing the wall to facing away he's turned (0..1) by `t`: through the drop and most of the landing, at one pace however short the drop */
 function turned(pl: WallPlan, t: number) {
-  const from = pl.ends[7];
-  return ease(clamp((t - from) / (pl.ends[8] - from + (pl.ends[9] - pl.ends[8]) * 0.8), 0, 1));
+  const from = pl.ends[AT.descend];
+  return ease(clamp((t - from) / (pl.ends[AT.drop] - from + (pl.ends[AT.land] - pl.ends[AT.drop]) * 0.8), 0, 1));
 }
 /** In the wall's frame at `t`: along, up, and how far he's turned (radians, to his left) */
-function frameAt(o: WallWay, pl: WallPlan, t: number): { s: number; y: number; phi: number; k: number; v: number } {
+function frameAt(o: WallWay, pl: WallPlan, t: number): { s: number; y: number; phi: number; k: number; v: number; c: number } {
   const { k, v } = stageAt(pl, t);
   const e = ease(v);
   let s = 0;
   let y = o.g0;
   let phi = 0;
+  // (the height his hands are working at on a fence's face: `rung()`)
+  let c = pl.scale ? pl.scale[k < AT.scale ? 0 : 1] : 0;
   switch (STAGES[k]) {
     case 'run':
       s = pl.stand[0] * (v * 0.6 + e * 0.4);
@@ -163,12 +207,18 @@ function frameAt(o: WallWay, pl: WallPlan, t: number): { s: number; y: number; p
       break;
     case 'jump':
       // (up, slowing to the top of it: thrown at the wall)
-      s = lerp(pl.stand[0], pl.hang[0], e);
-      y = lerp(pl.stand[1], pl.hang[1], 1 - (1 - v) * (1 - v));
+      s = lerp(pl.stand[0], pl.grab[0], e);
+      y = lerp(pl.stand[1], pl.grab[1], 1 - (1 - v) * (1 - v));
       break;
     case 'catch':
-      [s, y] = pl.hang;
+      [s, y] = pl.grab;
       y -= 0.02 * Math.sin(Math.PI * v);
+      break;
+    case 'scale':
+      // (up it at one pace; his hands go on to the top as he comes up under it)
+      c = lerp(pl.scale![0], pl.scale![1], ramp(v));
+      s = pl.hang[0];
+      y = smin(c, pl.hang[1]);
       break;
     case 'pull':
       // (up first, then in over it)
@@ -195,10 +245,17 @@ function frameAt(o: WallWay, pl: WallPlan, t: number): { s: number; y: number; p
       y = lerp(pl.support1[1], pl.hang1[1], e);
       phi = Math.PI;
       break;
+    case 'descend':
+      // (down it, slowing to where he lets go)
+      c = lerp(pl.descend![1], pl.descend![0], ramp(1 - v));
+      s = pl.hang1[0];
+      y = smin(c, pl.hang1[1]);
+      phi = Math.PI;
+      break;
     case 'drop': {
       // (let go: the fall, pushed off out to where he lands, turning away from it)
-      const fall = pl.hang1[1] - o.g1;
-      s = lerp(pl.hang1[0], o.len, v);
+      const fall = pl.low1[1] - o.g1;
+      s = lerp(pl.low1[0], o.len, v);
       y = o.g1 + fall * (1 - v * v);
       phi = Math.PI + Math.PI * turned(pl, t);
       break;
@@ -208,7 +265,9 @@ function frameAt(o: WallWay, pl: WallPlan, t: number): { s: number; y: number; p
       y = o.g1;
       phi = Math.PI + Math.PI * turned(pl, t);
   }
-  return { s, y, phi, k, v };
+  if (k > AT.descend && pl.descend) c = pl.descend[1];
+  else if (k > AT.scale && k < AT.descend) c = pl.scale?.[1] ?? pl.descend?.[0] ?? 0;
+  return { s, y, phi, k, v, c };
 }
 
 /** Where he is `t` seconds into the climb (world), the way he faces, and the stage */
@@ -311,6 +370,29 @@ function wallStep(face: number, away: number, y: number, i: number, floor: numbe
   return { s: face - away * (WALL.toe + 0.045 * Math.sin(Math.PI * move)), L, y: Math.max(floor + 0.07, at), planted: move <= 0 || move >= 1 };
 }
 
+/**
+ * A hand's spot going up (or down) a fence's face hand over hand, his hands
+ * working at height `c`: holds `FENCE.rung` apart, counted down from the
+ * top, the second hand's half a rung out of turn; each held till the next
+ * one's last part, then moved (off the face a little) to it. A hold that
+ * would be over the top is the top: `onTop`, that hand's spot there.
+ */
+function rung(top: number, c: number, i: number, face: number, away: number, onTop: Spot): Spot & { planted: boolean } {
+  const off = i ? 0.5 : 0;
+  const q = (c - (top - FENCE.hold)) / FENCE.rung - off;
+  const k = Math.floor(q);
+  const m = smoothstep(q - k, 0.62, 1);
+  const up = (n: number) => n + off >= 0;
+  const at = (n: number): Spot => (up(n) ? onTop : { s: face - away * FENCE.palm, L: onTop.L, y: top + (n + off) * FENCE.rung });
+  const a = at(k);
+  if (m <= 0 || (up(k) && up(k + 1))) return { ...a, planted: true };
+  const b = at(k + 1);
+  // (to the top: up its face, then over the edge onto it)
+  const over = up(k + 1);
+  const sw = over ? smoothstep(m, 0.45, 1) : m;
+  return { s: lerp(a.s, b.s, sw) - away * 0.04 * Math.sin(Math.PI * m) * (over ? 1 - sw : 1), L: a.L, y: lerp(a.y, b.y, m) + (over ? 0.05 * Math.sin(Math.PI * m) : 0), planted: false };
+}
+
 /** What the pose has of his hands and feet at `t`: each one's spot in the wall's frame and how much it's held there (tests read it) */
 export interface WallHold {
   hands: [{ at: Spot; w: number; planted: boolean }, { at: Spot; w: number; planted: boolean }];
@@ -372,6 +454,10 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
     for (const i of [0, 1] as const) feet[i] = { at: spot(s, (i === R ? -1 : 1) * wide, g + ANKLE_H * scale), w: 1, planted: true };
   };
   const hold = (i: 0 | 1, at: Spot, wt = 1, planted = true) => (hands[i] = { at, w: wt, planted });
+  /** His hands on a fence's face (or its top, come up to it): the near side's, the far side's */
+  const nearHand = (i: 0 | 1, c: number) => rung(top, c, i, o.near, 1, N[i]);
+  const farHand = (i: 0 | 1, c: number) => rung(top, c, i, o.far, -1, F[i]);
+  let side = 0;
   switch (st) {
     case 'run':
       // Gathered for it: sunk onto bent legs, his arms swung back
@@ -390,8 +476,13 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
       // (reached for from below: his hands up from his chest along its face, over the edge and down onto it)
       const c = smoothstep(v, 0.62, 0.97);
       const upTo = smoothstep(v, 0.15, 0.62);
-      for (const i of [0, 1] as const) hold(i ? Lf : R, { s: lerp(o.near - 0.085, N[i].s, c), L: N[i].L, y: lerp(Math.min(top, f.y + 0.5), top + 0.07 * (1 - c), upTo) }, smoothstep(v, 0.1, 0.3), c >= 1);
-      grip = lerp(0.25, 0.7, c);
+      for (const i of [0, 1] as const) {
+        // (a high fence: for the holds on its face he starts up it from)
+        const to = pl.scale ? nearHand(i, pl.scale[0]) : N[i];
+        const lift = to === N[i] || to.y >= top ? 0.07 : 0;
+        hold(i ? Lf : R, { s: lerp(o.near - 0.085, to.s, c), L: to.L, y: lerp(Math.min(to.y, f.y + 0.5), to.y + lift * (1 - c), upTo) }, smoothstep(v, 0.1, 0.3), c >= 1);
+      }
+      grip = lerp(0.25, pl.scale ? 0.85 : 0.7, c);
       // (his legs straighten off the ground, then find the wall)
       for (const i of [0, 1] as const) {
         set(legs[i], limb(0.1, 0.04, 0.12, 0.5));
@@ -402,14 +493,24 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
       break;
     }
     case 'catch':
+    case 'scale':
     case 'pull': {
-      // Hanging off it, then pulled up: his feet walking up its face till his hips come in to it
+      // Hanging off it, (up a fence hand over hand,) then pulled up: his feet walking up its face till his hips come in to it
       const pv = st === 'pull' ? v : 0;
       lean = lerp(0.4, 0.72, smoothstep(pv, 0.2, 1));
       head = lerp(0.55, 0.1, pv);
       grip = 0.7;
-      hold(R, N[0]);
-      hold(Lf, N[1]);
+      if (st !== 'pull' && pl.scale) {
+        const hs = [nearHand(0, f.c), nearHand(1, f.c)];
+        hold(R, hs[0], 1, hs[0].planted);
+        hold(Lf, hs[1], 1, hs[1].planted);
+        grip = 0.85;
+        // (his weight over the hand that's holding, off the one that's reaching)
+        if (st === 'scale') side = FENCE.sway * Math.sin(((f.c - (top - FENCE.hold)) / FENCE.rung) * Math.PI * 2) * smoothstep(v, 0, 0.1) * (1 - smoothstep(v, 0.8, 1));
+      } else {
+        hold(R, N[0]);
+        hold(Lf, N[1]);
+      }
       const off = smoothstep(pv, 0.5, 0.85);
       for (const i of [0, 1] as const) {
         set(legs[i], HANG);
@@ -469,14 +570,23 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
       hold(R, between(A[0], F[0], m2, 0.03), 1, m2 <= 0 || m2 >= 1);
       break;
     }
-    case 'lower': {
-      // Let down on his arms to hang off it, his feet finding its face and walking down
-      lean = lerp(0.72, 0.4, v);
+    case 'lower':
+    case 'descend': {
+      // Let down on his arms to hang off it, his feet finding its face and walking down (and down a fence, hand under hand)
+      const lv = st === 'lower' ? v : 1;
+      lean = lerp(0.72, 0.4, lv);
       head = -0.2;
       grip = 0.7;
-      hold(R, F[0]);
-      hold(Lf, F[1]);
-      const on = smoothstep(v, 0.2, 0.5);
+      if (st === 'descend') {
+        const hs = [farHand(0, f.c), farHand(1, f.c)];
+        hold(R, hs[0], 1, hs[0].planted);
+        hold(Lf, hs[1], 1, hs[1].planted);
+        grip = 0.85;
+      } else {
+        hold(R, F[0]);
+        hold(Lf, F[1]);
+      }
+      const on = smoothstep(lv, 0.2, 0.5);
       for (const i of [0, 1] as const) {
         set(legs[i], HANG);
         const stp = wallStep(o.far, -1, f.y, i === R ? 0 : 1, o.g1, i === R ? WALL.apart : -WALL.apart);
@@ -489,12 +599,12 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
       lean = lerp(0.4, 0.2, v);
       head = -0.15;
       const go = smoothstep(v, 0, 0.18);
-      hold(R, F[0], 1 - go, false);
-      hold(Lf, F[1], 1 - go, false);
+      hold(R, pl.descend ? farHand(0, f.c) : F[0], 1 - go, false);
+      hold(Lf, pl.descend ? farHand(1, f.c) : F[1], 1 - go, false);
       for (const i of [0, 1] as const) {
         set(arms[i], mix({ ...LET_GO }, BALANCE, smoothstep(v, 0.25, 0.8)));
         set(legs[i], mix({ ...HANG }, FALL, smoothstep(v, 0, 0.5)));
-        const stp = wallStep(o.far, -1, pl.hang1[1], i === R ? 0 : 1, o.g1, i === R ? WALL.apart : -WALL.apart);
+        const stp = wallStep(o.far, -1, pl.low1[1], i === R ? 0 : 1, o.g1, i === R ? WALL.apart : -WALL.apart);
         feet[i] = { at: stp, w: 1 - go, planted: false };
       }
       break;
@@ -513,7 +623,7 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
   p.lean += (lean - p.lean) * w;
   p.bob += (bob - p.bob) * w;
   p.twist += (twist - p.twist) * w;
-  p.side *= 1 - w;
+  p.side += (side * sg - p.side) * w;
   p.sway = (p.sway ?? 0) * (1 - w);
   p.turn = (p.turn ?? 0) * (1 - w);
   p.headPitch += (head - p.headPitch) * w;

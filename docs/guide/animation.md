@@ -437,6 +437,27 @@ keep it up to date when what it describes changes.
     `face`, keeps the root upright for it, puts the gun away for it and
     draws it again on landing, and won't start one carrying a crate. The
     lab's walls floor has two to climb (1.15 and 1.8).
+  - **Fences, and runs (`docs/climb-plan.md` Phase 2)**: the kind `fence`
+    (marked `'fence'`, up to `OVER.fence`, 2.7; `Over.mesh`) is the same
+    climb with two more stages where the top is out of a jump's reach:
+    `scale` (up its face hand over hand, `rung()`: holds `FENCE.rung`
+    apart counted down from the top, his feet stepping in it) and
+    `descend` (down the far face to a short drop); a garden fence low
+    enough is caught by its top as a wall is. `staged(o)` says a way over
+    is either. **A run** (`climbable.ts` `tagRun()`, `tagSegs()`,
+    `climbRun()`) is the line a wall or fence stands on and its real
+    thickness, kept with its boxes: `overAhead()` goes over the line, not
+    the box, so slanted runs (pieces fatter than the fence), chains of
+    small boxes (the gardens') and a box wider than its fence (the kart
+    park's) all climb. Marked by vault.ts: `HIGH_FENCES` (the Commons'
+    cage and half-courts, The Block's court, the airport's) and
+    `FENCE_RUNS` (Lot 9's, Endswood's ball court's, the kart park's);
+    by their chunks: Sunridge Club's (`CLUB_FENCES`), the council
+    estate's (`plotRuns()`, its front walls as low `wall`s), the
+    terraces' (`YARD_RUNS`) and Sunridge's block walls, the slanted ones
+    too (`YARD_WALL_RUNS`). Never the handball wall, the substation's
+    palisade, the reservoir's fence or the air base's. The lab has a 1.4
+    and a 2.6 fence after its walls.
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

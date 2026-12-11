@@ -22,7 +22,8 @@ import { addSolids } from './solids';
 import { addPeople } from './life';
 import { BANK, COVER, PLANT, ROAD, SOIL, STONE, TREE } from './palette';
 import { ribbon } from './roads3d';
-import { PLOT, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
+import { PLOT, plotRuns, plotSolids, plots, SHED as VILLAGE_SHED } from './villageplots';
+import { tagSegs } from './climbable';
 import { boardFence, brickWall, fencePost, fruitTree, pillar, rotaryLine, shed, sideGate } from './gardenkit3d';
 import { CURTAINS, FRONT, FRONT_SOLIDS, SEMI_DRESS_OF, at as semiAt, frontRuns, type SemiDress } from './semidress';
 import { BBQ_AT, BENCH_AT, BEDS, BUNG_DRESS_OF, BUNG_IDLE, BUNG_MOVERS, BUNG_SOLIDS, KIT, SPOT, TABLE_AT, at as bungAt, type BungDress } from './bungalowdress';
@@ -1057,6 +1058,7 @@ export function registerCouncil(low: boolean, scene: THREE.Scene | null) {
     registerShopDress(low);
     // (the gardens' fences, walls and pillars: docs/village-plan.md, on the ground and lifted with it)
     addSolids(plotSolids());
+    tagSegs(plotRuns());
     // (the semis' front boundaries, their gates open: docs/semis-plan.md Phase 2)
     addSolids(FRONT_SOLIDS);
     // (the bungalows done up: what's about in their gardens, and their people: docs/bungalows-plan.md)

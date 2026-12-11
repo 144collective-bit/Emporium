@@ -172,6 +172,38 @@ are the plan's own defaults. **Any of them is the owner's to change.**
   the council estate's timber fences and the terraces' yard fences.
 - The lab: a 1.4 fence and a 2.6 one. Checked as Phase 1.
 
+**Built (2026-12-11).** As planned, with these differences and details:
+
+- **The same climb, two more stages.** A fence is the wall's climb
+  (wallclimb.ts) with `mesh` set: where its top is out of a jump's reach
+  (over about 1.2), he jumps onto its face (`FENCE.rise`), goes up it hand
+  over hand (`scale`: holds 0.3 apart counted down from the top, each hand
+  held till the next one's reached for, his feet stepping in it, his
+  weight rocking over the hand that holds), and on the far side comes down
+  it the same way (`descend`) to a short drop. Twelve stages in all; a
+  wall's or a low fence's has the two at no time. About 4 seconds for a
+  garden fence, 5 for a court's, 7 for the cage (three times his height).
+- **Runs.** A wall or fence is marked with the line it stands on and its
+  real thickness (`tagRun()`, `tagSegs()`), and it's the line he goes
+  over: square to it whatever way its boxes lie. That covers the slanted
+  runs (Lot 9's chain-link, Endswood's ball court, Sunridge's slanted yard
+  walls: Phase 1's leftover), the chains of small boxes the gardens'
+  fences are solid as (the way can't slip between two of them, and where
+  the chain stops, at a gate or an end, there's no hold), and the kart
+  park's fence, solid in a box wider than it is.
+- **Marked:** Lot 9's chain-link, Endswood's ball court, the Commons'
+  soccer cages and half-courts, The Block's court, the kart park's fence,
+  the airport's perimeter, Sunridge Club's pool yard and courts, the
+  council estate's timber fences, the terraces' yard fences and back
+  walls. The estate's front walls are marked as low walls with them (a
+  vault by their height: a start on Phase 3).
+- **Where there's nowhere to land he doesn't climb**, as ever: two garden
+  fences meeting in a narrow corner, a shed behind one.
+- **The lab:** a 1.4 fence and a 2.6 one after the walls, drawn as mesh.
+- **Still for Phase 5:** straight after landing the camera is tight
+  against the wall or fence behind him.
+- Tests: `tests/wallclimb.test.ts` (9 now).
+
 ## Phase 3: the low walls that were missed
 
 - The churchyard's wall, the terraces' and semis' front walls, the pub's

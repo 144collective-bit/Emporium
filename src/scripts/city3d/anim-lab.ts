@@ -49,7 +49,7 @@ import { GAITS, newMove, startSlide, stepMove, stepSlide, type MoveState, type S
 import { slidePose } from './poses';
 import { emotePose, emoteSeconds, emoteUpper, type EmoteId } from './emotes';
 import { NO_BRAWL, createStreetFists, type BrawlInput } from './brawl';
-import { overAhead, overAt, overLand, overPose, type Over } from './vault';
+import { overAhead, overAt, overLand, overPose, staged, type Over } from './vault';
 import { CONTACT, applyContact, createContact } from './contact';
 import type { Box } from './solids';
 import { toon } from './kit';
@@ -84,13 +84,15 @@ const LEDGE = { every: 16, ramp: 4, up: 6, flat: 2, top: 1.6 };
 /**
  * Walls to go over (vault.ts): every `every` tiles along +z, a low one (a park wall's height), a high one (a
  * dumpster's), then two to climb (docs/climb-plan.md Phase 1): one over his head (a yard's block wall) and one twice
- * his height (a compound's)
+ * his height (a compound's), and two fences (Phase 2): a ball court's and a cage's, three times his height
  */
-const WALLS = { every: 7, low: [0.55, 0.3], high: [1.0, 0.6], head: [1.15, 0.16], tall: [1.8, 0.3] } as const;
+const WALLS = { every: 7, low: [0.55, 0.3], high: [1.0, 0.6], head: [1.15, 0.16], tall: [1.8, 0.3], court: [1.4, 0.08], cage: [2.6, 0.08] } as const;
+/** Which of the lab's walls is a fence (the thin ones) */
+const labKind = (b: Box) => (b[3] - b[1] < 0.1 ? 'fence' : 'wall');
 const wallBoxes = (): Box[] => {
   const out: Box[] = [];
   for (let k = 0; k < 60; k++) {
-    const [h, d] = [WALLS.low, WALLS.high, WALLS.head, WALLS.tall][k % 4];
+    const [h, d] = [WALLS.low, WALLS.high, WALLS.head, WALLS.tall, WALLS.court, WALLS.cage][k % 6];
     const z0 = 4 + k * WALLS.every;
     out.push([-0.9, z0, 2.1, z0 + d, h]);
   }
@@ -494,6 +496,27 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
   const terrain = new THREE.Group();
   scene.add(terrain);
   const stone = toon('#a39ad8');
+  // (a fence's mesh: wire in diamonds, seen through)
+  const meshMat = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    g.strokeStyle = '#4a4290';
+    g.lineWidth = 5;
+    g.beginPath();
+    for (const [x0, y0, x1, y1] of [
+      [0, 0, 64, 64],
+      [0, 64, 64, 0],
+    ]) {
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+    }
+    g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide });
+  })();
   function buildFloor() {
     for (const m of terrain.children) (m as THREE.Mesh).geometry.dispose();
     terrain.clear();
@@ -512,7 +535,28 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
         const z2 = z0 + RUN_LEN + FLIGHT.landing;
         for (let k = 0; k < FLIGHT.steps; k++) box(z2 + k * FLIGHT.tread, z2 + (k + 1) * FLIGHT.tread, (FLIGHT.steps - k) * FLIGHT.rise);
       }
-    if (floorKind === 'walls') for (const b of wallBoxes()) box(b[1], b[3], b[4]);
+    if (floorKind === 'walls')
+      for (const b of wallBoxes()) {
+        if (labKind(b) === 'wall') {
+          box(b[1], b[3], b[4]);
+          continue;
+        }
+        // (a fence: its mesh, a rail along the top, a post each end)
+        const zc = (b[1] + b[3]) / 2;
+        const net = new THREE.Mesh(new THREE.PlaneGeometry(3, b[4]), meshMat);
+        net.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? b[4] : 3) * 8));
+        net.position.set(0.6, b[4] / 2, zc);
+        terrain.add(net);
+        for (const [w, h, x, y] of [
+          [3, 0.05, 0.6, b[4] - 0.025],
+          [0.07, b[4], -0.9, b[4] / 2],
+          [0.07, b[4], 2.1, b[4] / 2],
+        ]) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, b[3] - b[1]), stone);
+          m.position.set(x, y, zc);
+          terrain.add(m);
+        }
+      }
     if (floorKind === 'contact') {
       for (const b of contactBoxes()) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(b[2] - b[0], b[4], b[3] - b[1]), stone);
@@ -798,7 +842,7 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
     crouchPress = false;
     // Over a wall: Jump at one by hand, or by itself when the program comes up to it
     if (!over && floorKind === 'walls' && me.grounded && Math.hypot(gx, gz) > 0.1 && (p === 'over' || (p === 'manual' && jumpPress))) {
-      const o = overAhead(x, z, Math.atan2(gx, gz), ground(x, z), walls, 0.17, () => true, () => true);
+      const o = overAhead(x, z, Math.atan2(gx, gz), ground(x, z), walls, 0.17, () => true, labKind);
       if (o && (p === 'manual' || o.near < 0.45) && overLand(o, 0)) {
         over = { o, t: 0 };
         jumpPress = false;
@@ -903,7 +947,7 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
       slidePose(hero.pose, slideAmt);
       const ov = over?.o ?? overLast;
       // (a wall's climb turns him itself: shown facing its way, not the capture's)
-      if (ov?.kind === 'wall') wallFace = anim.face + wrapA(move.face - anim.face) * Math.min(1, overAmt * 1.5);
+      if (staged(ov)) wallFace = anim.face + wrapA(move.face - anim.face) * Math.min(1, overAmt * 1.5);
       if (ov && overAmt > 0.01) overPose(hero.pose, ov, over ? Math.min(1, over.t / over.o.dur) : 1, overAmt, x, y, z, wallFace ?? anim.face, SCALE);
       // (the hands as the playing take closes them, as walk.ts has it)
       if (!hero.pose.grip) hero.pose.grip = [anim.grip, anim.grip];
