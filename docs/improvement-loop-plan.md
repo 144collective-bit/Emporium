@@ -1277,3 +1277,9 @@ session.)
   `crossingLinks()` every street: 20 crossings back at the west and south interchanges, over the arterial only,
   never under a ramp or over a frontage road (tests/exits6b.test.ts, with the walked height). 7a3 done. Typecheck,
   lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot, walk, exits-west, exits-south, car) pass.
+- 2026-12-11, night 20 pass 1 (22:10): Exits 7a2b3, the city plan no longer lays the old ramps (#456). `cityPlan()`
+  laid them only for `exitsPlan()` to take out again; `PLAN` is the same byte for byte (hashed before and after).
+  tests/exitsplan.test.ts now holds the base plan to no ramps at all. Found on the way: the old ramps' land still
+  shapes The Trenches' land, the seams (`rampLand()`) and Westlake's outline by exit 8 (`quadrantEdge()`), so
+  `RAMPS` stays until those move to the interchanges' land (a slice of its own, with shots). Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget pass. Nothing drawn or walked changed.
