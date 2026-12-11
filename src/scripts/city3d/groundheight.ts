@@ -54,6 +54,8 @@ import { lobbyFloorAt, skyFloorAt } from './southsky';
 import { recBridgeY } from './rec';
 import { GARAGE_SITE } from './solids';
 import { PLAN, inPoly, type Pt } from './streetplan';
+import { interchanges } from './exits2';
+import { fromHighway } from './highway';
 import { visitorsFloorAt } from './airbase';
 
 /** A block's slab's height (world.ts's `SLAB`), and the street's: a hair over the asphalt */
@@ -85,9 +87,41 @@ const inLand = (x: number, z: number) => x >= KART2_LAND[0] && x <= KART2_LAND[2
 const inPark = (x: number, z: number) => x >= KART_PARK.x0 && x <= KART_PARK.x1 && z >= KART_PARK.z0 && z <= KART_PARK.z1;
 const inBanks = (x: number, z: number) => x > BANKS_AREA[0] && x < BANKS_AREA[2] && z > BANKS_AREA[1] && z < BANKS_AREA[3];
 
+/**
+ * The interchanges' frontage roads' sidewalks (docs/exits-plan.md 7a3; drawn by exits3d.ts on each road's side away from
+ * the deck, from its kerb out to `walk`): walked on at the sidewalk's height, as a block's slab is
+ */
+const FRONT_WALKS = interchanges(PLAN.streets).flatMap((x) =>
+  x.frontage.map((f) => {
+    const e = f.half + f.walk + 0.1;
+    return { pts: f.pts, from: f.half + 0.2, to: f.half + f.walk, box: [Math.min(...f.pts.map((q) => q[0])) - e, Math.min(...f.pts.map((q) => q[1])) - e, Math.max(...f.pts.map((q) => q[0])) + e, Math.max(...f.pts.map((q) => q[1])) + e] };
+  })
+);
+/** The sidewalk's top (exits3d.ts draws it at 0.14, its kerb at 0.15) */
+export const FRONT_WALK_Y = 0.14;
+export function onFrontWalk(x: number, z: number) {
+  for (const w of FRONT_WALKS) {
+    if (x < w.box[0] || x > w.box[2] || z < w.box[1] || z > w.box[3]) continue;
+    // (the nearest point on its centre line; on the walk if between the kerb and the walk's edge, on the side away from the deck)
+    let best = Infinity;
+    let foot: Pt = w.pts[0];
+    for (let i = 1; i < w.pts.length; i++) {
+      const [a, b] = [w.pts[i - 1], w.pts[i]];
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      const q: Pt = [a[0] + dx * t, a[1] + dz * t];
+      const d = Math.hypot(x - q[0], z - q[1]);
+      if (d < best) [best, foot] = [d, q];
+    }
+    if (best >= w.from && best <= w.to && fromHighway(x, z) > fromHighway(foot[0], foot[1])) return true;
+  }
+  return false;
+}
+
 /** The base: a slab, a deck over the water, or the street */
 export function baseAt(x: number, z: number): { base: number; open: boolean; slab: boolean } {
   if (onSlab(x, z)) return { base: SLAB, open: false, slab: true };
+  if (onFrontWalk(x, z)) return { base: FRONT_WALK_Y, open: false, slab: true };
   if (onDeck(x, z) || onEsplanade(x, z)) return { base: DECK_Y, open: false, slab: false };
   return { base: STREET, open: true, slab: false };
 }

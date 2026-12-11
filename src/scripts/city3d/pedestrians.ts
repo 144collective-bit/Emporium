@@ -77,7 +77,7 @@ function samplesOf(s: Street) {
 export function crossingLinks(blocks: Pt[][], streets: Street[], junctions: Junction[] = JUNCTIONS): Link[] {
   const out: Link[] = [];
   const roads = streets.filter((s) => s.lanes > 0 && !raised(s));
-  // (only a junction of the streets it's given: behind `?exits=new`, not the frontage roads', whose sidewalks are Phase 7's)
+  // (only a junction all of whose streets it's given)
   const lit = junctions.filter((j) => j.lit && j.streets.every((s) => streets.includes(s)));
   // (each road's box, padded past how near counts: a middle outside it is further, so the road isn't measured)
   const boxes = roads.map((s) => {

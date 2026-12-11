@@ -1192,11 +1192,12 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
   const shopper = (p: Person) => p.kind === 'walk' && p.loop!.block >= drive && (p.phase * 7) % 3 < 2;
   const walkers = Math.round((opts.walkers * walks.length) / town);
   const blocks = walks.map((w) => w.poly);
-  // The crossings between the blocks (pedestrians.ts): at the lit junctions, over one street (not from the bridge's walkway;
-  // nor at the interchanges' frontage roads, `x1-` to `x4-`, until docs/exits-plan.md 7a3 draws their sidewalks)
+  // The crossings between the blocks (pedestrians.ts): at the lit junctions, over one street (not from the bridge's walkway);
+  // at the interchanges' frontage roads' junctions too since docs/exits-plan.md 7a3 (their sidewalks on the far side
+  // from the deck: exits3d.ts)
   const links = crossingLinks(
     walks.map((w) => (w.y === undefined ? w.poly : [])),
-    PLAN.streets.filter((s) => !/^x\d-/.test(s.id))
+    PLAN.streets
   );
   const nearestIdx = (pts: Pt[], at: Pt, tol: number) => {
     let best = -1;

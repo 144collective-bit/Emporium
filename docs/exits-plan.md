@@ -358,8 +358,13 @@ lettered steps, each merged.
      pillar between the frontage roads and the deck): 23 at the north (ns3), 23.5 at exit 7, 23.3 on the west run,
      `LONG_SPANS`, allowed to `SPAN.long` 24 (tests/metro.test.ts: each over an interchange's land), each carried on a
      through truss along both edges over the parapets (metro-draw.ts: its depth above the deck, so the clearance over
-     the highway's traffic is unchanged). Nothing stands in the new ramps' way now (tests/exits2.test.ts). Left: the
-     frontage roads' sidewalks; then the old ramps' data (`RAMPS`, `EXITS`' ramps, 6A's) removed; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     the highway's traffic is unchanged). Nothing stands in the new ramps' way now (tests/exits2.test.ts). **The
+     sidewalks' half done (2026-12-11, the owner's "A"):** the frontage roads' sidewalks (drawn by exits3d.ts on each
+     road's side away from the deck since Phase 4) are walked at their height (groundheight.ts `onFrontWalk()`:
+     0.14, the road and the deck side the street), and the crowd crosses at their lit junctions again (life.ts gives
+     `crossingLinks()` every street): 20 crossings back at the west and south interchanges, each over the arterial
+     only, never under a ramp nor over a frontage road (tests/exits6b.test.ts). **7a3 done.** Left of Phase 7a: the
+     old ramps' data (`RAMPS`, `EXITS`' ramps, 6A's) removed, nothing in the city reading it now; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
