@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { nightU, toon } from './kit';
 import { surfaceMatrix } from './airframe';
-import { GREY, INK, WHITE, clean, type AircraftModel, type Role } from './aircraft';
+import { GREY, INK, WHITE, clean, type AircraftModel, type Role } from './aircraftkit';
 
 /** The nav lights' and the beacon's brightness by day and at night (their neon's, `materials()`) */
 const LIT: Partial<Record<Role, [number, number]>> = { neon: [0.35, 2.4], strobe: [0.6, 2.4] };
@@ -24,6 +24,8 @@ export function farGeometry(model: AircraftModel) {
   if (hit) return hit;
   const list: THREE.BufferGeometry[] = [];
   const put = (g: THREE.BufferGeometry, color: THREE.Color | null, accent: number, lit?: [number, number]) => {
+    // (a light's own brightness, where it has one: a cockpit's glow is dimmer than the nav lights)
+    const own = lit && (g.attributes.lit as THREE.BufferAttribute | undefined);
     // (a copy: the near parts' geometry stays as it is)
     const n = clean(g.clone(), false, !color);
     const k = n.attributes.position.count;
@@ -36,7 +38,7 @@ export function farGeometry(model: AircraftModel) {
       (lit ? INK : c).toArray(col, i * 3);
       if (lit) {
         c.toArray(glow, i * 3);
-        glowLit.set(lit, i * 2);
+        glowLit.set(own ? [own.getX(i), own.getY(i)] : lit, i * 2);
       }
     }
     n.setAttribute('color', new THREE.BufferAttribute(col, 3));

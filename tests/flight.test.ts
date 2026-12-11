@@ -22,7 +22,9 @@ import {
 } from '../src/scripts/city3d/flight-sim';
 import { stepFly } from '../src/scripts/city3d/flight-step';
 import { AIRPORT_SOLIDS, HANGAR, HANGAR_DOOR, HANGAR_ROOF, HANGAR_SPOT, PROP_STAND, RUNWAY, STANDS, TERMINAL } from '../src/scripts/city3d/airfield';
-import { DEFAULT_PLANE, PLAYER_AIRCRAFT, cleanPlane, type PlaneId } from '../src/scripts/city3d/myplane';
+import { AIRCRAFT_AT, DEFAULT_PLANE, HANGAR_OF, PLAYER_AIRCRAFT, cleanPlane, type PlaneId } from '../src/scripts/city3d/myplane';
+import { BASE_HANGAR_DOOR, BASE_HANGAR_ROOF, BASE_HANGAR_SPAWN, BASE_HANGAR_SPOT, HANGARS, HANGAR_DOOR_W, OPEN_HANGAR } from '../src/scripts/city3d/airbase';
+import { PARKED } from '../src/scripts/city3d/airbasedress';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { PLAN, onSlab } from '../src/scripts/city3d/streetplan';
 import { SOLIDS, type Box } from '../src/scripts/city3d/solids';
@@ -343,7 +345,7 @@ test('whatever the stick does, every aircraft stays in the world, on or over the
 test('the hangar: your aircraft stands inside clear of its walls, rolls straight out past the prop plane, and keeps under the roof', () => {
   const walls = AIRPORT_SOLIDS.filter((b) => b[0] >= HANGAR[0] - 0.01 && b[2] <= HANGAR[2] + 0.01 && b[1] >= HANGAR[1] - 0.01 && b[3] <= HANGAR[3] + 0.01);
   assert.equal(walls.length, 3);
-  for (const id of PLAYER_AIRCRAFT) {
+  for (const id of AIRCRAFT_AT('airport')) {
     const T = TUNES[id];
     const s = newFlight(HANGAR_SPOT.x, HANGAR_SPOT.z, HANGAR_SPOT.yaw);
     assert.ok(!inside(s, id, SOLIDS));
@@ -370,6 +372,41 @@ test('the hangar: your aircraft stands inside clear of its walls, rolls straight
   assert.ok(!SOLIDS.some((b) => HANGAR_DOOR.x > b[0] - 0.22 && HANGAR_DOOR.x < b[2] + 0.22 && HANGAR_DOOR.z > b[1] - 0.22 && HANGAR_DOOR.z < b[3] + 0.22));
 });
 
+test("Northgate Air Base's hangar: the jet and the big helicopter stand inside clear of its walls and its parked jet, roll or fly out through its doors, and keep under its roof", () => {
+  assert.deepEqual(AIRCRAFT_AT('base'), ['fighter', 'chopper']);
+  assert.ok(PLAYER_AIRCRAFT.every((id) => HANGAR_OF[id] === 'base' || AIRCRAFT_AT('airport').includes(id)));
+  const H = HANGARS[OPEN_HANGAR];
+  const world: FlyWorld = { ...CITY, ceilings: [HANGAR_ROOF, BASE_HANGAR_ROOF] };
+  // (the doors' opening: between the door panels stacked at each end)
+  const gap = [H[0] + 0.4 + HANGAR_DOOR_W, H[2] - 0.4 - HANGAR_DOOR_W];
+  const parked = PARKED.filter((p) => p.at[0] > H[0] && p.at[0] < H[2] && p.at[1] > H[1] && p.at[1] < H[3]);
+  assert.equal(parked.length, 1);
+  for (const id of AIRCRAFT_AT('base')) {
+    const T = TUNES[id];
+    const S = BASE_HANGAR_SPOT;
+    const s = newFlight(S.x, S.z, S.yaw);
+    assert.ok(!inside(s, id, SOLIDS), `${id} in a wall`);
+    // Across it inside the opening, clear of the parked jet (its span 6.8), nose short of the doors, tail off the back
+    assert.ok(S.x - T.span / 2 > gap[0] + 0.5 && S.x + T.span / 2 < gap[1] - 0.5, `${id} doesn't fit the doors`);
+    assert.ok(Math.abs(S.x - parked[0].at[0]) > (T.span + 6.8) / 2 + 1, `${id} on the parked jet`);
+    assert.ok(S.z - T.L / 2 > H[1] + 0.5 && S.z + T.L / 2 < H[3] - 0.5);
+    assert.ok(T.tall < BASE_HANGAR_ROOF[4]);
+    if (T.kind === 'plane') {
+      s.power = 0.25;
+      const hit = fly(s, id, NONE, 8, world);
+      assert.equal(hit, 0, `${id} bumps on the way out`);
+      assert.ok(s.ground && s.z < H[1] - T.L / 2, `${id} is still in the hangar`);
+    } else {
+      fly(s, id, { throttle: 0, turn: 0, climb: 1 }, 5, world, (st) => assert.ok(st.y + T.tall <= BASE_HANGAR_ROOF[4] + 1e-6));
+      assert.ok(!s.ground);
+      fly(s, id, { throttle: 0.6, turn: 0, climb: 0.2 }, 5, world, (st) => assert.ok(!inside(st, id, SOLIDS)));
+      assert.ok(s.z < H[1] - 2, `${id} is still in the hangar`);
+    }
+  }
+  // Its door and the panel's Walk in spot are clear to stand at
+  for (const p of [BASE_HANGAR_DOOR, BASE_HANGAR_SPAWN]) assert.ok(!SOLIDS.some((b) => p.x > b[0] - 0.22 && p.x < b[2] + 0.22 && p.z > b[1] - 0.22 && p.z < b[3] + 0.22), `${p.x}, ${p.z} in a solid`);
+});
+
 test('getting out: only on the ground and stopped; the saved aircraft is cleaned', () => {
   const s = aloft('prop', 0, 0, 10, 0, 0.5);
   assert.ok(!canLeave(s));
@@ -380,4 +417,5 @@ test('getting out: only on the ground and stopped; the saved aircraft is cleaned
   assert.deepEqual(cleanPlane(null), DEFAULT_PLANE);
   assert.deepEqual(cleanPlane({ model: 'heli', paint: 'cyan' }), { model: 'heli', paint: 'cyan' });
   assert.deepEqual(cleanPlane({ model: 'airliner', paint: 'chrome' }), DEFAULT_PLANE);
+  assert.deepEqual(cleanPlane({ model: 'fighter', paint: 'cyan' }), { model: 'fighter', paint: 'cyan' });
 });

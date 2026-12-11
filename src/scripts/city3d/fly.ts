@@ -21,12 +21,14 @@
 import * as THREE from 'three';
 import { createFleet, type Fleet, type ModelKind } from './aircraft';
 import { HANGAR_ROOF, HANGAR_SPOT, type AircraftKind, type Pose } from './airfield';
+import { BASE_HANGAR_ROOF, BASE_HANGAR_SPOT } from './airbase';
+import { PARKED } from './airbasedress';
 import type { Sfx } from './combat';
 import { CEILING, TUNES, canLeave, flyReach, hullAt, newFlight, type FlyInput, type FlyState, type FlyTune } from './flight-sim';
 import type { stepFly } from './flight-step';
 import { lazy } from './lazy';
 import { paintHex } from './mycar';
-import { FLY, type MyPlane, type PlaneId } from './myplane';
+import { FLY, HANGAR_OF, type MyPlane, type PlaneId } from './myplane';
 import type { Box } from './solids';
 import { CHASE, chaseDistance, nextView, START_VIEW, type ViewId } from './views';
 import { fovShift } from './settings';
@@ -60,12 +62,17 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Tiles per second to km/h, and tiles to metres (a tile is about 1.8 m) */
 const KMH = 1.8 * 3.6;
 const METRES = 1.8;
-const MODEL: Record<PlaneId, ModelKind> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli' };
-const VOICE: Record<PlaneId, 'prop' | 'jet' | 'heli'> = { prop: 'prop', bizjet: 'jet', heli: 'heli' };
+const MODEL: Record<PlaneId, ModelKind> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
+const VOICE: Record<PlaneId, 'prop' | 'jet' | 'heli'> = { prop: 'prop', bizjet: 'jet', heli: 'heli', fighter: 'jet', chopper: 'heli' };
 /** The nose camera: just ahead of the nose (forward, up), clear of the propeller and the rotor */
-const NOSE: Record<PlaneId, [number, number]> = { prop: [3.05, 1.2], bizjet: [4.7, 1.25], heli: [2.05, 1.2] };
-/** Where Degen climbs out: forward along the left side, clear of the fuselage or the skids */
-const DOOR: Record<PlaneId, [number, number]> = { prop: [0.7, 1.15], bizjet: [2.65, 1.2], heli: [0.35, 1.45] };
+const NOSE: Record<PlaneId, [number, number]> = { prop: [3.05, 1.2], bizjet: [4.7, 1.25], heli: [2.05, 1.2], fighter: [5.3, 1.5], chopper: [3.1, 1.5] };
+/** Where Degen climbs out: forward along the left side, clear of the fuselage or the skids (the jet's by its ladder,
+ * ahead of the wing; the big helicopter's at its sliding door) */
+const DOOR: Record<PlaneId, [number, number]> = { prop: [0.7, 1.15], bizjet: [2.65, 1.2], heli: [0.35, 1.45], fighter: [2.3, 1.35], chopper: [0.1, 1.55] };
+/** Where each one lives: the hangar it's picked at (the airport's, or Northgate Air Base's) */
+const homeOf = (id: PlaneId) => (HANGAR_OF[id] === 'base' ? BASE_HANGAR_SPOT : HANGAR_SPOT);
+/** The base's parked aircraft (they stand for good), as spheres: bumped off as the airport's are */
+const PARKED_HULLS = PARKED.flatMap((p) => hullAt({ x: p.at[0], y: 0, z: p.at[1], yaw: p.at[2] }, p.kind));
 
 /** One aircraft on screen: a fleet of one, its pose from the sim's state */
 interface Craft {
@@ -104,7 +111,10 @@ export function createFly(d: FlyDeps) {
     }
     return f;
   }
-  const home = () => newFlight(HANGAR_SPOT.x, HANGAR_SPOT.z, HANGAR_SPOT.yaw);
+  const home = (id: PlaneId) => {
+    const h = homeOf(id);
+    return newFlight(h.x, h.z, h.yaw);
+  };
   function dress(slot: 'own' | 'show', p: MyPlane, state: FlyState): Craft {
     for (const [k, f] of fleets) if (k.startsWith(`${slot}:`)) f.group.visible = false;
     const fleet = fleetFor(slot, p.model);
@@ -122,7 +132,7 @@ export function createFly(d: FlyDeps) {
   };
 
   /** Yours: at home in the hangar, flying, or parked wherever you landed */
-  let craft = dress('own', d.myPlane(), home());
+  let craft = dress('own', d.myPlane(), home(d.myPlane().model));
   /** The hangar menu's pick while yours is away */
   let show: Craft | null = null;
   let flying = false;
@@ -147,7 +157,8 @@ export function createFly(d: FlyDeps) {
 
   const atHome = () => {
     const s = craft.state;
-    return Math.hypot(s.x - HANGAR_SPOT.x, s.z - HANGAR_SPOT.z) < 0.8 && Math.abs(wrap(s.yaw - HANGAR_SPOT.yaw)) < 0.2 && s.y < 0.3;
+    const h = homeOf(craft.id);
+    return Math.hypot(s.x - h.x, s.z - h.z) < 0.8 && Math.abs(wrap(s.yaw - h.yaw)) < 0.2 && s.y < 0.3;
   };
   /** The airport's aircraft nearby, as spheres */
   const soft: { x: number; y: number; z: number; r: number }[] = [];
@@ -157,6 +168,7 @@ export function createFly(d: FlyDeps) {
       if (Math.abs(p.x - s.x) > 30 || Math.abs(p.z - s.z) > 30 || Math.abs(p.y - s.y) > 20) continue;
       for (const c of hullAt(p, kind)) soft.push(c);
     }
+    for (const c of PARKED_HULLS) if (Math.abs(c.x - s.x) < 30 && Math.abs(c.z - s.z) < 30 && Math.abs(c.y - s.y) < 20) soft.push(c);
     return soft;
   }
   /** The pedals are the lever flying (walk.ts flyFrame): a plane's Faster and Slower, the helicopter's Up and Down */
@@ -220,19 +232,20 @@ export function createFly(d: FlyDeps) {
     /** The hangar menu: show a pick (on your aircraft at home, or in the showroom slot while yours is away) */
     preview(p: MyPlane) {
       if (flying) return;
+      // (at home: the pick stands in its own hangar, which may be the other one: the base's two live at the base)
       if (atHome()) {
-        craft = dress('own', p, craft.state);
+        craft = dress('own', p, HANGAR_OF[p.model] === HANGAR_OF[craft.id] ? craft.state : home(p.model));
         tune = TUNES[craft.id];
         if (show) show.fleet.group.visible = false;
         show = null;
-      } else show = dress('show', p, home());
+      } else show = dress('show', p, home(p.model));
     },
     /** Closed without keeping: your saved aircraft goes back, the showroom empties */
     cancel(saved: MyPlane) {
       if (show) show.fleet.group.visible = false;
       show = null;
       if (atHome()) {
-        craft = dress('own', saved, craft.state);
+        craft = dress('own', saved, HANGAR_OF[saved.model] === HANGAR_OF[craft.id] ? craft.state : home(saved.model));
         tune = TUNES[craft.id];
       }
     },
@@ -241,7 +254,7 @@ export function createFly(d: FlyDeps) {
       if (flying) return;
       if (show) show.fleet.group.visible = false;
       show = null;
-      craft = dress('own', p, home());
+      craft = dress('own', p, home(p.model));
       tune = TUNES[craft.id];
     },
     /** Climb in */
@@ -306,7 +319,7 @@ export function createFly(d: FlyDeps) {
       delete root.dataset.plane;
       setPedals(false);
       d.aero(VOICE[craft.id], -1);
-      craft = dress('own', p, home());
+      craft = dress('own', p, home(p.model));
       tune = TUNES[craft.id];
     },
     /** The next view (V): near, far, the cockpit; returns it, for the toast */
@@ -338,7 +351,7 @@ export function createFly(d: FlyDeps) {
       const px = s.x;
       const pz = s.z;
       // (it sits still the moment until its handling's in: fetched on the way up to it, `FETCH_NEAR`)
-      const hit = !step ? 0 : step(s, inp, T, Math.min(dt, 1 / 20), { boxes: d.solids(s.x, s.z, flyReach(s)), ceilings: [HANGAR_ROOF], soft: gatherSoft(s), ground: d.groundAt }, d.bounds);
+      const hit = !step ? 0 : step(s, inp, T, Math.min(dt, 1 / 20), { boxes: d.solids(s.x, s.z, flyReach(s)), ceilings: [HANGAR_ROOF, BASE_HANGAR_ROOF], soft: gatherSoft(s), ground: d.groundAt }, d.bounds);
       sinceBump += dt;
       if (hit > 1.5) {
         if (sinceBump > 0.4) d.sfx('bump', Math.min(1, hit / 8));

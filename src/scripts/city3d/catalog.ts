@@ -172,6 +172,7 @@ export const BIKE_CATALOG: Record<BikeId, CarEntry> = {
   scooter: { price: 0, level: 1, pitch: 'Yours from day one' },
   streetbike: { price: 9000, level: 3, pitch: 'The city on two wheels' },
   sportbike: { price: 36000, level: 8, pitch: 'Tuck in and hold on' },
+  atv: { price: 12000, level: 4, pitch: 'Four wheels, any ground' },
 };
 export const BIKE_IDS = Object.keys(BIKE_CATALOG) as BikeId[];
 export const STARTER_BIKES = BIKE_IDS.filter((id) => BIKE_CATALOG[id].price === 0);

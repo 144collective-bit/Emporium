@@ -29,7 +29,7 @@ const G = 9.8 / 1.8;
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp;
-const MODEL: Record<PlaneId, 'prop' | 'bizjet' | 'heli'> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli' };
+const MODEL: Record<PlaneId, 'prop' | 'bizjet' | 'heli' | 'fighter' | 'utility'> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
 
 /** Where they are this frame, as drawn (interpolated between snapshots) */
 export interface VehFrame {

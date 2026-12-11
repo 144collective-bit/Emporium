@@ -34,7 +34,7 @@ import type { Box } from './solids';
 import type { PlaneId } from './myplane';
 
 /** Everything that flies, for the collision shapes: the airport's own traffic and the players' */
-export type HullKind = 'jet' | 'prop' | 'heli' | 'bizjet';
+export type HullKind = 'jet' | 'prop' | 'heli' | 'bizjet' | 'transport' | 'trainer' | 'utility' | 'fighter';
 /** Each aircraft as spheres: [forward, to the right wing, height over the wheels, radius] */
 export const HULLS: Record<HullKind, [number, number, number, number][]> = {
   prop: [
@@ -60,6 +60,39 @@ export const HULLS: Record<HullKind, [number, number, number, number][]> = {
     [-1.9, 0, 2.83, 1.1],
     [0, 1.9, 2.83, 1.1],
     [0, -1.9, 2.83, 1.1],
+  ],
+  // (the air base's own, milcraft.ts: its parked ones, and the two you fly from its hangar)
+  transport: [
+    [6, 0, 2.1, 1.6],
+    [1, 0, 2.1, 1.7],
+    [-4.5, 0, 2.6, 1.5],
+    [-8, 0, 5.5, 1.4],
+    [1.4, 7, 3.2, 1.8],
+    [1.4, -7, 3.2, 1.8],
+  ],
+  trainer: [
+    [2.2, 0, 1.15, 0.55],
+    [0.3, 0, 1.3, 0.7],
+    [-1.9, 0, 1.45, 0.5],
+    [0.1, 2.3, 0.95, 0.55],
+    [0.1, -2.3, 0.95, 0.55],
+  ],
+  utility: [
+    [1.6, 0, 1.5, 1.1],
+    [-0.4, 0, 1.6, 1.1],
+    [-3.6, 0, 2.2, 0.5],
+    [2.4, 0, 3.46, 1.5],
+    [-2.4, 0, 3.46, 1.5],
+    [0, 2.4, 3.46, 1.5],
+    [0, -2.4, 3.46, 1.5],
+  ],
+  fighter: [
+    [3.4, 0, 1.45, 0.62],
+    [1.1, 0, 1.4, 0.85],
+    [-1.6, 0, 1.45, 0.85],
+    [-4, 0, 2.4, 0.7],
+    [-2.5, 2.4, 1.25, 0.6],
+    [-2.5, -2.4, 1.25, 0.6],
   ],
   jet: [
     [7, 0, 2.75, 1.5],
@@ -97,6 +130,9 @@ export interface FlyTune {
 export const TUNES: Record<PlaneId, FlyTune> = {
   prop: { kind: 'plane', hull: 'prop', top: 22, accel: 5, rotate: 9, minAir: 7.5, turn: 0.95, pitch: 0.4, climb: 0, bank: 0.6, tall: 2.6, L: 5.4, span: 7.2 },
   bizjet: { kind: 'plane', hull: 'bizjet', top: 34, accel: 6.5, rotate: 13, minAir: 11, turn: 0.72, pitch: 0.34, climb: 0, bank: 0.62, tall: 3.8, L: 9.4, span: 8.4 },
+  // (the base's: the jet quickest and sharpest, needing the longest run; the big helicopter steadier than the small one)
+  fighter: { kind: 'plane', hull: 'fighter', top: 42, accel: 9, rotate: 14, minAir: 12, turn: 1.0, pitch: 0.46, climb: 0, bank: 0.7, tall: 3.7, L: 10.3, span: 6.8 },
+  chopper: { kind: 'heli', hull: 'utility', top: 17, accel: 5, rotate: 0, minAir: 0, turn: 1.15, pitch: 0, climb: 6.5, bank: 0.28, tall: 3.5, L: 10.9, span: 8.4 },
   heli: { kind: 'heli', hull: 'heli', top: 14, accel: 5.5, rotate: 0, minAir: 0, turn: 1.35, pitch: 0, climb: 7, bank: 0.3, tall: 2.95, L: 6.2, span: 6.2 },
 };
 

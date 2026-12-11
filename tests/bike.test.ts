@@ -2,7 +2,7 @@
 // the lean, the foot down), buying and tuning them in the save (tycoon.ts), and getting on (moments.ts bikeMark).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BIKES, BIKE_CARGO, BIKE_DRIVE, DEFAULT_BIKE, PLAYER_BIKES, cleanBike, type BikeId } from '../src/scripts/city3d/mybike';
+import { BIKES, BIKE_CARGO, BIKE_DRIVE, DEFAULT_BIKE, PLAYER_BIKES, QUAD, cleanBike, type BikeId } from '../src/scripts/city3d/mybike';
 import { BIKE_FEEL, G, LEAN, REST, footDown, leanTarget, stepLean, tuneBike } from '../src/scripts/city3d/bike-sim';
 import { circles, newCar, stepCar, tune, type CarState } from '../src/scripts/city3d/drive-sim';
 import { BIKE_CATALOG, STARTER_BIKES } from '../src/scripts/city3d/catalog';
@@ -15,14 +15,15 @@ import { DRIVER_SCALE as RIDER_SCALE, SITTER } from '../src/scripts/city3d/carin
 const open = { boxes: [], soft: [] };
 const bounds: [number, number, number, number, number] = [-1e4, -1e4, 1e4, 1e4, 9];
 
-test('three bikes: the names and prices the plan settled, the scooter free', () => {
-  assert.deepEqual([...PLAYER_BIKES], ['scooter', 'streetbike', 'sportbike']);
+test('four bikes: the names and prices the plan settled, the scooter free (the ATV the air base\'s)', () => {
+  assert.deepEqual([...PLAYER_BIKES], ['scooter', 'streetbike', 'sportbike', 'atv']);
   assert.deepEqual(
     PLAYER_BIKES.map((id) => [BIKES[id].name, BIKE_CATALOG[id].price, BIKE_CATALOG[id].level]),
     [
       ['Hop Scoot', 0, 1],
       ['Alley Cat', 9000, 3],
       ['Neon Blade', 36000, 8],
+      ['Dune Mule', 12000, 4],
     ]
   );
   assert.deepEqual(STARTER_BIKES, ['scooter']);
@@ -43,7 +44,8 @@ test('each bike in proportion: the rider astride, the grips ahead of him in reac
     const s = BIKES[id];
     const [ra, fa] = s.axles;
     assert.ok(fa - ra > 0.8 && s.L > fa - ra + s.r * 2 - 0.05, `${id}: wheelbase and length`);
-    assert.ok(s.W < 0.6, `${id}: narrow`);
+    // (the ATV wide on its four wheels, docs/airbase-aircraft-plan.md Phase 6)
+    assert.ok(s.W < (QUAD[id] ? 0.7 : 0.6), `${id}: narrow`);
     const [sx, sy] = s.seat;
     assert.ok(sx > ra && sx < fa && sy > s.r * 2, `${id}: the seat between the wheels, over them`);
     const [bx, by, bh] = s.bars;
@@ -106,7 +108,12 @@ function ride(id: BikeId, steer: (t: number) => number, seconds: number, each?: 
 }
 
 test('it leans into a turn by its speed, right into a right turn, as far as its most and never further', () => {
-  for (const id of PLAYER_BIKES) {
+  // (the ATV stays near level on its four wheels: only a touch out of the turn, on its tyres)
+  for (const id of PLAYER_BIKES.filter((b) => QUAD[b])) {
+    const right = ride(id, (t) => (t > 2 ? 0.6 : 0), 4);
+    assert.ok(Math.abs(right.lean) <= LEAN.most[id] + 1e-9, `${id}: near level (${right.lean.toFixed(2)})`);
+  }
+  for (const id of PLAYER_BIKES.filter((b) => !QUAD[b])) {
     const right = ride(id, (t) => (t > 2 ? 0.6 : 0), 4);
     assert.ok(right.lean > 0.1, `${id}: leans right (${right.lean.toFixed(2)})`);
     const left = ride(id, (t) => (t > 2 ? -0.6 : 0), 4);
@@ -133,7 +140,7 @@ test('it leans into a turn by its speed, right into a right turn, as far as its 
       20,
       (_, l) => void (most = Math.max(most, Math.abs(l)))
     );
-    assert.ok(most <= LEAN.most[id] + 1e-9 && most > 0.2, `${id}: ${most.toFixed(2)}`);
+    assert.ok(most <= LEAN.most[id] + 1e-9 && most > (QUAD[id] ? 0.02 : 0.2), `${id}: ${most.toFixed(2)}`);
   }
 });
 
@@ -232,6 +239,8 @@ test('the rider sits astride: hands on the grips, feet on the pegs (the left on 
     }
     // Stopped: his left foot (the rig's +x, the bike's -z) down beside the seat, on the ground (on the sport bike's
     // tall seat a toe's length short of it in the bike's own space: the bike leans onto that side, REST)
+    // (not the ATV: it stands on its four wheels, its rider's feet stay in the footwells, bike-sim.ts footDown())
+    if (QUAD[id]) continue;
     const p = newPose();
     ridePose(p, id, 1);
     const f = at(p, id, 'footR');
@@ -246,4 +255,27 @@ test("every bike has an engine voice: the scooter a two-stroke's buzz, the stree
   assert.equal(BIKE_VOICE.scooter, 'twostroke');
   assert.equal(BIKE_VOICE.streetbike, 'bike');
   assert.equal(BIKE_VOICE.sportbike, 'bike');
+});
+
+test('the ATV (the air base\'s Dune Mule): four wheels on the ground inside its size, level when stopped, no foot down', async () => {
+  const THREE = await import('three');
+  const { bikeGeometry } = await import('../src/scripts/city3d/bikes');
+  const { restLean } = await import('../src/scripts/city3d/bike-sim');
+  const { wheelZs } = await import('../src/scripts/city3d/mybike');
+  const s = BIKES.atv;
+  assert.equal(wheelZs('atv').length, 2);
+  assert.equal(wheelZs('streetbike').length, 1);
+  const g = bikeGeometry('atv');
+  const box = new THREE.Box3();
+  for (const geo of [g.paint, g.detail]) {
+    geo.computeBoundingBox();
+    box.union(geo.boundingBox!);
+  }
+  assert.ok(box.min.y > -0.01 && box.min.y < 0.01, `on the ground (${box.min.y.toFixed(3)})`);
+  assert.ok(box.max.x - box.min.x < s.L + 0.05 && box.max.z - box.min.z < s.W + 0.02, `inside its size (${(box.max.x - box.min.x).toFixed(2)} x ${(box.max.z - box.min.z).toFixed(2)})`);
+  assert.equal(restLean('atv'), 0);
+  assert.equal(restLean('streetbike'), REST.lean);
+  const st = newCar(0, 0, 0);
+  assert.equal(footDown(st, 'atv'), 0);
+  assert.equal(footDown(st), 1);
 });
