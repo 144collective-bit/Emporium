@@ -64,6 +64,7 @@ unticked then (needing work, or not tried yet).
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
 | [inventory-plan](inventory-plan.md) | 1–3 and 5 built; 4 waits on multiplayer; 6–7 proposed |
 | [buildout-plan](buildout-plan.md) | Not started: Phase 0's questions are for the owner |
+| [industry-plan](industry-plan.md) | Written 2026-12-11 on the owner's pick (the industrial quarter first, the west's works beyond Riverside Raceway): not started, Phase 0's eight questions are for the owner |
 | [blend-plan](blend-plan.md) | Phases 0–4 built; 5–10 not marked (later plans did much of it) |
 | [faces-plan](faces-plan.md) | 1–3 done; 4 (faces that move) optional, not started |
 | [crestmont-plan](crestmont-plan.md) | Phases 1–9 and 11 built; 10 (an estate of your own) optional |
