@@ -1,8 +1,8 @@
 # Kart park plan: moved to the south bank, a new longer circuit, a real kart venue
 
-**Signed off by the owner (2026-11-23).** Phase 0 (the drawing) next, for the owner's look before Phase 1. It's built a phase at a time (by a session or the
+**Signed off by the owner (2026-11-23). Done, 2026-12-11: every phase built, the raceway on for everyone.** It was built a phase at a time (by a session or the
 improvement loop, `docs/improvement-loop-plan.md`), each phase merged on its own with its tests, before-and-after
-shots and the guide (`docs/guide/kart-park.md`) kept up to date. The new park is built behind a switch (`?karts=new`,
+shots and the guide (`docs/guide/kart-park.md`) kept up to date. The new park was built behind a switch (`?karts=new`,
 read in one place) and turned on for everyone in Phase 8. Keep this plan up to date.
 
 ## What the owner asked (2026-11-23)
@@ -117,7 +117,7 @@ changed.
 
 ## Phases
 
-Each phase merges on its own and leaves the city working; the new park is behind `?karts=new` until Phase 8.
+Each phase merges on its own and leaves the city working; the new park was behind `?karts=new` until Phase 8.
 
 0. **The survey and the drawing** (done, 2026-11-23): the land measured, four concepts drawn to scale for the owner,
    the fourth approved (above); `npm run kart-fit` draws it from the circuit's data.
@@ -215,8 +215,14 @@ Each phase merges on its own and leaves the city working; the new park is behind
    `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed). The old circuit's data
    stays for the Emporium's Sim Rigs only. Not built: the design's car park (visitors come by river bus, taxi or
    on foot); it can be a later ask.
-9. **Polish and performance**: a `?bench` view of the park (day and night), the phone tier's draws at or under today's
-   park's, review shots at the five widths for its menus, the guide brought up to date.
+9. **Polish and performance** (done, 2026-12-11): `?bench`'s kart view looks over the raceway from the river (bench.ts
+   `karts`; `?bench=night` for night). Headless on the phone tier by day the view draws 81 calls and 0.20M triangles,
+   against the old park's 135 and 0.59M from the commit before the switch; the route through every view 227 against
+   229. Review shots of the gate, the clubhouse, the whole site, the pit straight, the river bus stop and the old
+   site by day and night (`docs/kart-shots/phase-8-day.webp`, `phase-8-night.webp`). The clubhouse's menu checked
+   at 320, 375, 768, 1024 and 1440 wide and a phone on its side, its three tabs: no sideways scroll, nothing past
+   the screen; a cup's one-lap race reads "1 lap". The guide rewritten for the raceway (`docs/guide/kart-park.md`).
+   Not measured: the night bench and the desktop tier's (the day shots and night shots were looked at instead).
 
 ## Risks
 

@@ -307,7 +307,7 @@ export function createKartUI(root: HTMLElement, d: KartUIDeps): KartUI {
       const locked = lv < c.level;
       const going = sr?.cup === id;
       const courses = `<ol class="kart-series-courses" aria-label="Races">${c.races
-        .map((r, i) => `<li${going && i < sr.race ? ' class="is-done"' : going && i === sr.race ? ' class="is-next"' : ''}><span>${courseLabel(r.course)}</span><small>${r.laps} laps${r.cond === 'day' ? '' : ` · ${CONDS[r.cond].name}`}</small></li>`)
+        .map((r, i) => `<li${going && i < sr.race ? ' class="is-done"' : going && i === sr.race ? ' class="is-next"' : ''}><span>${courseLabel(r.course)}</span><small>${r.laps} ${r.laps === 1 ? 'lap' : 'laps'}${r.cond === 'day' ? '' : ` · ${CONDS[r.cond].name}`}</small></li>`)
         .join('')}</ol>`;
       const prizes = SERIES_PRIZES[id];
       const trophy = s.karts.trophies[id];

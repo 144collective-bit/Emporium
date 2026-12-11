@@ -57,7 +57,7 @@ export const CUPS: Record<CupId, Cup> = {
   neon: {
     id: 'neon',
     name: 'Neon Cup',
-    blurb: 'Neon pace, flat out, four-lap finale',
+    blurb: 'Neon pace, flat out, a longer finale',
     level: 9,
     cls: 'neon',
     races: [R('riverside', 2, 'night'), R('riverside-reverse', 2, 'rain'), R('riverside', 2, 'rain'), R('riverside-reverse', 3, 'night')],
