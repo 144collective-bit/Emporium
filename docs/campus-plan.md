@@ -6,7 +6,8 @@ the east ward's missing piece from the land plan's first round
 (`docs/buildout-plan.md`: "East (money and pleasure): the hospital, the
 university").
 
-**Not started. Phase 0's questions are for the owner.** Built a phase at a
+**Not started. The owner's answers are in (2026-12-11); Phase 0's survey
+and drawing are next, on the owner's go.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -65,9 +66,26 @@ the money ward's respectable side.
 - **Its people:** students with bags and bikes, staff in scrubs at the
   hospital's doors, rowers, a porter at the gate.
 
-## Questions for the owner (Phase 0)
+## The owner's answers (2026-12-11: "Use your picks")
 
-My pick is first in each.
+The first choice of each question below, all nine:
+
+1. **The name:** Larkhill (Larkhill General, Larkhill University).
+2. **Where:** the north bank east of Crestmont, between the four roads.
+3. **One quarter:** the hospital at the west end, the campus east of it.
+4. **The four roads:** their lines stay, dressed as town streets along the
+   quarter (sidewalks, lamps, trees).
+5. **How tall:** one exception, the hospital's ward block to about 20.
+   Everything else, the clock tower too, under 12.5.
+6. **Scenery first,** with three pinned places that say "coming soon": the
+   hospital, the library, the students' union.
+7. **The look:** old stone quads and a clean modern hospital.
+8. **Something to do there:** decided once it stands.
+9. **The order:** built before Ironside Works, which waits for the raceway.
+
+## The questions as asked
+
+The pick taken is first in each.
 
 1. **The name.** Larkhill (Larkhill General, Larkhill University) /
    Kingsmere / Ashby Fields / one of your own.
