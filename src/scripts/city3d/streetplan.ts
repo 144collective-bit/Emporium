@@ -623,10 +623,7 @@ export function cityPlan(): StreetPlan {
 
 /** The plan the city is built from: with the motorway's new interchanges in place of the old ramps since
  * docs/exits-plan.md Phase 7a2 (exitsplan.ts) */
-/** The plan without the new interchanges (the old ramps in their place): the metro's pillars still stand by it until
- * docs/exits-plan.md Phase 7a3 clears its spans over the new ramps (the owner's call (a), 2026-12-08) */
-export const PLAN_BEFORE_EXITS: StreetPlan = cityPlan();
-export const PLAN: StreetPlan = exitsPlan(PLAN_BEFORE_EXITS);
+export const PLAN: StreetPlan = exitsPlan(cityPlan());
 
 /**
  * The river and its bridges, from the plan (growth plan Phase 5): where it

@@ -37,6 +37,7 @@ import {
   DECK_T,
   DECK_Y,
   HANGERS,
+  LONG_SPANS,
   PILLARS,
   PILLAR_HALF,
   PLATFORM,
@@ -234,6 +235,24 @@ export function drawMetro(into: THREE.Object3D, scene: THREE.Scene, tick: (f: Ti
         // (dark steel over The Trenches and on through Southbank Docks: docs/docks-plan.md Phase 2)
         const el = !arch && grim(...pointOn(t.id, (a + c) / 2).at);
         f.box(0, DECK_Y - DECK_T, -DECK_HALF, l, DECK_T, DECK_HALF * 2, el ? grimy : concrete);
+        // Over an interchange, a long span (to 24, the owner's call: docs/exits-plan.md 7a3): a through truss along each
+        // edge, over the parapet (the depth above the deck, so the clearance over the highway's traffic is the same):
+        // a top chord, verticals every 1.5, diagonals between them
+        const mid = (a + c) / 2;
+        if (LONG_SPANS.some((ls) => ls.track === t.id && mid > ls.s0 && mid < ls.s1)) {
+          const H = 1.6;
+          for (const sd of [-1, 1]) {
+            const zc = sd * (DECK_HALF - 0.06);
+            f.box(0, DECK_Y + H, zc - 0.11, l, 0.2, 0.22, steel);
+            for (let x = 0; x < l - 0.05; x += 1.5) f.box(x, DECK_Y + 0.4, zc - 0.05, 0.1, H - 0.4, 0.1, steel);
+            b.detail(() => {
+              for (let x = 0; x + 1.5 < l + 0.05; x += 1.5) {
+                const g = new THREE.BoxGeometry(Math.hypot(1.5, H - 0.4), 0.06, 0.06).rotateZ(Math.atan2(H - 0.4, 1.5));
+                f.add(g, steel, x + 0.75, DECK_Y + 0.4 + (H - 0.4) / 2, zc);
+              }
+            });
+          }
+        }
         if (arch) {
           // Hung from the arch: a steel box girder under each edge in the arch's red
           for (const s of [-1, 1]) f.box(0, DECK_Y - DECK_T - 0.35, s > 0 ? DECK_HALF - 0.3 : -DECK_HALF, l, 0.35, 0.3, archRed);

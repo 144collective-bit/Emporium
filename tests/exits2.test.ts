@@ -115,7 +115,7 @@ test('every movement works: off either carriageway to each street, and from each
   assert.ok(reach(north.links, 'x1-cw-front').has('x1-acw-on'));
 });
 
-test("what still stands in the new ramps' way, by name: the metro's two pillars at the west (Phase 7a3); the gardens' hedge, the airport's walls and the fringes clear (Phase 5); the old ramps' piers gone (Phase 7a2)", () => {
+test("what still stands in the new ramps' way, by name: nothing; the metro's pillars clear since Phase 7a3; the gardens' hedge, the airport's walls and the fringes clear (Phase 5); the old ramps' piers gone (Phase 7a2)", () => {
   // Every solid but the known ones: none in the way (the old ramps' piers among them, solid no more)
   const known = new Set([...METRO_SOLIDS, ...GARDEN_SOLIDS, ...FRINGE_SOLIDS, ...AIRPORT_SOLIDS].map((b) => rect(b).join(',')));
   const others = SOLIDS.filter((b) => !known.has(rect(b).join(','))).map(rect);
@@ -124,8 +124,10 @@ test("what still stands in the new ramps' way, by name: the metro's two pillars 
   const hits = (around: { solids?: Rect[]; pillars?: [number, number][] }) => RAMPS.filter((r) => checkRamp(r, around).length).map((r) => r.id);
   const solids = (list: readonly (readonly number[])[]) => hits({ solids: list.map(rect) });
   // (the Crestmont line moved out past the north and east interchanges' ramps and frontage roads: metro.ts `CREST`)
-  assert.deepEqual(solids(METRO_SOLIDS), ['x4-cw-off', 'x4-acw-on'], "the metro's");
-  assert.deepEqual(hits({ pillars: PILLARS.map((p) => p.at) }), ['x4-cw-off', 'x4-acw-on'], "the metro's pillars");
+  // (and its main line's pillars stood by the city's plan since 7a3, the owner's call (a), 2026-12-11: spans to 24 over
+  // the interchanges, metro.ts `LONG_SPANS`)
+  assert.deepEqual(solids(METRO_SOLIDS), [], "the metro's");
+  assert.deepEqual(hits({ pillars: PILLARS.map((p) => p.at) }), [], "the metro's pillars");
   assert.deepEqual(solids(GARDEN_SOLIDS), [], "Westlake Gardens' wall (stepped in: gardens.ts `WALL_RING_O`)");
   assert.deepEqual(solids(AIRPORT_SOLIDS), [], "the airport's gateway wall (east, trimmed) and General Aviation's fence (south, stepped in: airfield.ts `GA_FENCE`)");
   assert.deepEqual(solids(FRINGE_SOLIDS), [], "the wash's headwalls (its ends clear of the interchanges' land: fringes.ts `clearOfRamps()`)");
