@@ -147,5 +147,19 @@ export const BASE_VEHICLES: { id: string; car: 'offroad'; loop: Way2[]; pace: nu
     pace: 7,
   },
 ];
+/** A tank on its laps of the motor pool's yard (docs/airbase-aircraft-plan.md Phase 4): north of the trucks east,
+ * down its east side, west along its south, clear of the parked tanks and ATVs and of the crew by the shed; slow */
+export const BASE_TANKS: { id: string; loop: Way2[]; pace: number }[] = [
+  {
+    id: 'airbase-tank',
+    loop: [
+      [MOTOR_POOL[0] + 4, MOTOR_POOL[1] + 21],
+      [MOTOR_POOL[2] - 9, MOTOR_POOL[1] + 21],
+      [MOTOR_POOL[2] - 9, MOTOR_POOL[3] - 6],
+      [MOTOR_POOL[0] + 4, MOTOR_POOL[3] - 6],
+    ],
+    pace: 2.6,
+  },
+];
 /** Where a vehicle is at time t (the same clock for everyone), and its stand under reduced motion (t 0) */
 export const vehicleAt = (v: (typeof BASE_VEHICLES)[number], t: number) => loopPoint(v.loop, t * v.pace);

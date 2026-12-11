@@ -447,9 +447,36 @@ export const OPEN_HANGAR = 1;
 export const TOWER_BASE: Rect = [TOWER[0] - 6, TOWER[1] - 4, TOWER[0] + 6, TOWER[1] + 4];
 export const TOWER_SHAFT: Rect = [TOWER[0] - 1.8, TOWER[1] - 1.8, TOWER[0] + 1.8, TOWER[1] + 1.8];
 
+/**
+ * The base's hangar (docs/airbase-aircraft-plan.md Phase 5): the open hangar walked into and flown out of. Its walls a
+ * shell (the back, the sides, the door panels stacked at each end of the opening), its roof a ceiling for flying
+ * (`BASE_HANGAR_ROOF`, under the hall's ceiling); your own aircraft from it stands in its east half, nose to the doors
+ * (`BASE_HANGAR_SPOT`); the door in its east wall, near the front, opens the hangar's menu (`BASE_HANGAR_DOOR`); the
+ * Northgate panel's Hangar walks you in on the apron there, looking in (`BASE_HANGAR_SPAWN`)
+ */
+const OPEN = HANGARS[OPEN_HANGAR];
+/** The hall's walls' height inside, and the door panels' width */
+export const HANGAR_WALL = HANGAR_H - 2.2;
+export const HANGAR_DOOR_W = (OPEN[2] - OPEN[0] - 2) / 6;
+export const BASE_HANGAR_SHELL: Box[] = [
+  [OPEN[0], OPEN[3] - 0.4, OPEN[2], OPEN[3], HANGAR_H],
+  [OPEN[0], OPEN[1], OPEN[0] + 0.4, OPEN[3], HANGAR_H],
+  [OPEN[2] - 0.4, OPEN[1], OPEN[2], OPEN[3], HANGAR_H],
+  [OPEN[0] + 0.4, OPEN[1] + 0.1, OPEN[0] + 0.4 + HANGAR_DOOR_W, OPEN[1] + 0.4, HANGAR_WALL - 0.5],
+  [OPEN[2] - 0.4 - HANGAR_DOOR_W, OPEN[1] + 0.1, OPEN[2] - 0.4, OPEN[1] + 0.4, HANGAR_WALL - 0.5],
+];
+export const BASE_HANGAR_ROOF: Box = [OPEN[0] + 0.4, OPEN[1], OPEN[2] - 0.4, OPEN[3] - 0.4, HANGAR_WALL - 0.3];
+export const BASE_HANGAR_SPOT = { x: OPEN[0] + 27, z: OPEN[1] + 12, yaw: Math.PI / 2 };
+export const BASE_HANGAR_DOOR = { x: OPEN[2] + 0.55, z: OPEN[1] + 3.6 };
+export const BASE_HANGAR_SPAWN = (() => {
+  const [x, z] = [BASE_HANGAR_DOOR.x + 1.6, OPEN[1] - 2.6];
+  return { x, z, yaw: Math.atan2(-(BASE_HANGAR_SPOT.x - x), -(BASE_HANGAR_SPOT.z - z)) };
+})();
+
 /** The airfield's buildings' solids (in `AIRBASE_SOLIDS`): for flying, the camera and anything that reaches them */
 export const AIRFIELD_SOLIDS: Box[] = [
-  ...HANGARS.map((h): Box => [...h, HANGAR_H]),
+  ...HANGARS.filter((_, i) => i !== OPEN_HANGAR).map((h): Box => [...h, HANGAR_H]),
+  ...BASE_HANGAR_SHELL,
   [...TOWER_BASE, 3.6],
   [...TOWER_SHAFT, TOWER_TOP],
   [...FIRE_STATION, FIRE_H],
@@ -601,6 +628,15 @@ export const DOOR_POOLS: [number, number, number][] = [
 /** Two jeeps parked behind the HQ, beside the avenue (x0, z0, x1, z1; nose west), on their concrete pad */
 export const JEEP_H = 1.7;
 export const PARKED_JEEPS: Rect[] = [0, 1].map((k): Rect => [(HQ[0] + HQ[2]) / 2 + 4.5 + k * 5, HQ[1] - 4.3, (HQ[0] + HQ[2]) / 2 + 8.3 + k * 5, HQ[1] - 2.5]);
+/**
+ * The motor pool's tanks and ATVs (docs/airbase-aircraft-plan.md Phase 4; the tanks' barrels the owner's exception,
+ * 2026-12-11: parked and driven as scenery, never firing, never turned on anyone): in rows on the yard south of the
+ * trucks, noses south (x, z middles; their size). The ATVs are ridden as the bikes are (the garage's Dune Mule)
+ */
+export const TANK = { L: 4.9, W: 2.12, H: 1.7 };
+export const ATV = { L: 1.2, W: 0.68, H: 0.72 };
+export const PARKED_TANKS: Pt[] = [-405, -395, -385].map((x): Pt => [x, MOTOR_POOL[3] - 17]);
+export const PARKED_ATVS: Pt[] = [-353, -350.5, -348].map((x): Pt => [x, MOTOR_POOL[3] - 17]);
 /** The camp's planted trees (x, z, size; broadleaf, added to the city's trees at the boot): along the avenue's
  * straight clear of its lamps and the HQ, down the parade ground's and the HQ's west side, between the barracks rows
  * at the gaps between their blocks (clear of the rows' loops), and either end of the mess hall's terrace */
@@ -619,6 +655,9 @@ export const BASE_SOLIDS: Box[] = [
   ...BARRACKS.map((r): Box => [...r, BARRACKS_H]),
   ...SERVICES.map(({ rect, h }): Box => [...rect, h]),
   [...MOTOR_SHED, MOTOR_SHED_H],
+  // (nose south: their length along z)
+  ...PARKED_TANKS.map(([x, z]): Box => [x - TANK.W / 2, z - TANK.L / 2, x + TANK.W / 2, z + TANK.L / 2, TANK.H]),
+  ...PARKED_ATVS.map(([x, z]): Box => [x - ATV.W / 2, z - ATV.L / 2, x + ATV.W / 2, z + ATV.L / 2, ATV.H]),
   [WATER_TOWER.x - WATER_TOWER.r, WATER_TOWER.z - WATER_TOWER.r, WATER_TOWER.x + WATER_TOWER.r, WATER_TOWER.z + WATER_TOWER.r, WATER_TOWER.top],
   [...BERM, BERM_H],
   [...RANGE_HOUSE, 4],

@@ -132,7 +132,9 @@ keep it up to date when what it describes changes.
   through `build(id, wheels, bare)`), drawn by carstyle.ts in the fine-detail chunk (`dress()` from `fitOut()`:
   rims, the kit on the body, the livery as one material on every painted piece with a `liveTex()` for the sides,
   the underglow dark by day), the garage menu's tabs (Model, Paint, Wheels, Kit, Livery, Glow). Phase 7
-  (motorbikes) is built: `mybike.ts` (the Hop Scoot scooter free, the Alley Cat and the Neon Blade for Dorras;
+  (motorbikes) is built: `mybike.ts` (the Hop Scoot scooter free, the Alley Cat, the Neon Blade and, since 2026-12-11, the *Dune Mule* ATV for
+  Dorras: four wheels, `QUAD` / `wheelZs()`, drawn by `shapeQuad()`, level with no lean or foot down, its front wheels
+  steering on their own knuckles, docs/airbase-aircraft-plan.md Phase 6;
   `BIKES`, `MyBike` saved as `degen-city-bike-v1`), `bike-sim.ts` (DOM-free, tested in `tests/bike.test.ts`: the
   cars' rules tuned as a bike, the lean into turns by speed within its most, the foot down as it stops), drawn by
   `bikes.ts` (a chunk fetched after the boot; the rider astride, hands on the grips, feet on the pegs); bought

@@ -35,7 +35,7 @@ import { carMaterials, extrude, lampMaterials, merge } from './cars';
 import type { Degen } from './character';
 import { bare, fx, mergeMeshes, moving, neon, toon } from './kit';
 import { paintAll } from './carparts';
-import { BIKES, steeringHead, type BikeId } from './mybike';
+import { BIKES, QUAD, steeringHead, wheelZs, type BikeId } from './mybike';
 import { ridePose, riderRoot } from './acts';
 import { DRIVER_SCALE } from './carinside';
 
@@ -153,6 +153,7 @@ const WHEELS: Record<BikeId, { rim: string; spokes: number; split: boolean; disc
   scooter: { rim: RIM_SILVER, spokes: 5, split: false, discs: 'left' },
   streetbike: { rim: RIM_DARK, spokes: 5, split: true, discs: 'twin' },
   sportbike: { rim: RIM_DARK, spokes: 3, split: true, discs: 'twin' },
+  atv: { rim: RIM_DARK, spokes: 5, split: false, discs: 'left' },
 };
 /** Where the rim is, inside the tyre's wall */
 const rimR = (s: { r: number }) => s.r - 0.055 * (s.r / 0.185);
@@ -165,7 +166,7 @@ function bikeWheel(id: BikeId, front: boolean) {
   if (g) return g;
   const s = BIKES[id];
   const w = WHEELS[id];
-  const tw = front ? s.tw * FRONT_TW : s.tw;
+  const tw = front && !QUAD[id] ? s.tw * FRONT_TW : s.tw;
   const r = s.r;
   const rc = rimR(s);
   const parts: THREE.BufferGeometry[] = [];
@@ -441,6 +442,7 @@ function shapeBike(id: BikeId, add: Add, paint: Col, tailLamp: Col, headLamp: Co
     for (const z of [-1, 1]) add(box(0.022, 0.02, 0.022), AMBER, rl[0], rl[1], z * rl[2]);
     return { head, frontLens: fl, rearLens: rl, frontSteers: true };
   }
+  if (QUAD[id]) return shapeQuad(id, add, paint, tailLamp, headLamp, head);
   if (id === 'sportbike') {
     /* The Neon Blade: a supersport. An alloy twin-spar frame, the fairing all round its engine with vents, twin slim
        lamps in its nose under a tinted screen, upside-down gold forks with radial red calipers on big twin discs, a
@@ -555,6 +557,71 @@ function shapeBike(id: BikeId, add: Add, paint: Col, tailLamp: Col, headLamp: Co
   return { head, frontLens: fl, rearLens: rl, frontSteers: true };
 }
 
+/**
+ * The Dune Mule, the air base's ATV (docs/airbase-aircraft-plan.md Phase 6): a steel frame on four fat tyres, the
+ * engine low in the middle, plastic fenders over each pair of wheels with a rack on each, a saddle over the engine,
+ * footwells either side, wide bars on a column, twin lamps in the front fender's nose. Its wheels are laid by
+ * `createBike` and `bikeGeometry` (`wheelZs`)
+ */
+function shapeQuad(id: BikeId, add: Add, paint: Col, tailLamp: Col, headLamp: Col, head: THREE.Vector3): Shaped {
+  const s = BIKES[id];
+  const [ra, fa] = s.axles;
+  const q = QUAD[id]!;
+  const [bx, by, bh] = s.bars;
+  // The frame: two rails from nose to tail, the engine between them, the axles' arms out to each hub
+  for (const z of [-0.11, 0.11]) add(bar([fa + 0.2, 0.26], [ra - 0.2, 0.27], 0.035, 0.03, z), FRAME);
+  add(box(0.3, 0.17, 0.2), ENGINE, -0.04, 0.2, 0);
+  add(box(0.14, 0.08, 0.16), ALLOY, 0.03, 0.31, 0);
+  add(tube(0.03, 2 * q + 0.1).rotateX(Math.PI / 2), DARK, ra, s.r, 0);
+  for (const z of [-1, 1]) {
+    add(rod3(0.016, [fa - 0.08, 0.24, z * 0.1], [fa, s.r, z * (q - 0.08)]), FRAME);
+    add(rod3(0.016, [fa + 0.06, 0.2, z * 0.1], [fa, s.r, z * (q - 0.08)]), FRAME);
+    add(coil([fa - 0.06, 0.33], [fa - 0.02, s.r + 0.03], z * (q - 0.12), 0.024, 5, 0.005), SPRING);
+  }
+  // The fenders: a shell over each pair of wheels, its rack on top (tubes along and across)
+  for (const [x0, x1, nose] of [[fa - 0.22, fa + 0.18, 1], [ra - 0.18, ra + 0.22, -1]] as const) {
+    const n = nose * 0.04;
+    const pts: V2[] = nose > 0
+      ? [[x0, 0.3], [x0, 0.39], [x1 - 0.06, 0.4], [x1 + n, 0.34], [x1, 0.28], [x0 + 0.12, 0.3]]
+      : [[x1, 0.3], [x1, 0.39], [x0 + 0.06, 0.4], [x0 + n, 0.34], [x0, 0.28], [x1 - 0.12, 0.3]];
+    add(sculpt(pts, 2 * q + 0.13, 0.05), paint);
+    for (const z of [-0.18, 0.18]) add(rod(0.01, [x0 + 0.05, 0.44], [x1 - 0.05, 0.44], z), DARK);
+    for (const x of [x0 + 0.08, (x0 + x1) / 2, x1 - 0.08]) add(rod3(0.009, [x, 0.44, -0.18], [x, 0.44, 0.18]), DARK);
+    for (const x of [x0 + 0.06, x1 - 0.06]) for (const z of [-0.18, 0.18]) add(rod(0.008, [x, 0.4], [x, 0.44], z), DARK);
+  }
+  // The body over the engine and the tank, the saddle on it back to the rear rack
+  add(sculpt([[0.22, 0.38], [0.16, 0.5], [-0.06, 0.52], [-0.18, 0.46], [-0.2, 0.36], [0.1, 0.33]], 0.32, 0.06), paint);
+  add(sculpt([[-0.04, 0.5], [-0.1, 0.56], [-0.44, 0.565], [-0.48, 0.52], [-0.44, 0.48], [-0.06, 0.48]], 0.26, 0.04), SEAT);
+  // The footwells either side: a plate with its rubber grip, a guard up to each fender
+  for (const z of [-1, 1]) {
+    add(box(0.34, 0.02, 0.15), DARK, -0.06, 0.21, z * 0.22);
+    for (let k = -2; k <= 2; k++) add(box(0.012, 0.008, 0.13), RUBBER, -0.06 + k * 0.06, 0.224, z * 0.22);
+    add(box(0.02, 0.12, 0.15), DARK, 0.12, 0.27, z * 0.22);
+    add(box(0.02, 0.12, 0.15), DARK, -0.24, 0.27, z * 0.22);
+  }
+  // The exhaust from the engine out under the rear rack to its silencer on the right
+  add(pipe([[0.02, 0.16, 0.08], [-0.15, 0.2, 0.15], [-0.36, 0.34, 0.18]], 0.016, 10), ALLOY);
+  add(rod(0.032, [-0.36, 0.34], [-0.54, 0.36], 0.18, 10), DARK);
+  // The column up from the steering head, the wide bars (they steer), their grips and levers, a little dial
+  add(rod(0.02, [head.x, head.y - 0.12], [bx - 0.02, by - 0.02]), FRAME, 0, 0, 0, true);
+  add(rod3(0.012, [bx, by, -bh], [bx, by, bh]), CHROME, 0, 0, 0, true);
+  for (const z of [-1, 1]) {
+    add(tube(0.017, 0.1).rotateX(Math.PI / 2), GRIP, bx, by, z * (bh - 0.04), true);
+    add(bar([bx + 0.01, by + 0.005], [bx + 0.09, by - 0.01], 0.008, 0.012, z * (bh - 0.09)), ALLOY, 0, 0, 0, true);
+  }
+  add(box(0.05, 0.04, 0.08), DARK, bx + 0.01, by + 0.03, 0, true);
+  add(new THREE.CircleGeometry(0.025, 12).rotateY(Math.PI / 2).rotateZ(0.6), DIAL, bx + 0.004, by + 0.035, 0, true);
+  // The lamps: twin heads in the front fender's nose, the tail on the rear's, a plate under it
+  for (const z of [-0.12, 0.12]) add(box(0.03, 0.04, 0.08), headLamp, fa + 0.2, 0.355, z);
+  add(box(0.024, 0.04, 0.14), tailLamp, ra - 0.195, 0.36, 0);
+  add(box(0.006, 0.06, 0.12), PLATE, ra - 0.19, 0.3, 0);
+  const fl: V3 = [fa + 0.18, 0.37, 0.25];
+  for (const z of [-1, 1]) add(box(0.024, 0.022, 0.024), AMBER, fl[0], fl[1], z * fl[2]);
+  const rl: V3 = [ra - 0.18, 0.37, 0.25];
+  for (const z of [-1, 1]) add(box(0.022, 0.02, 0.022), AMBER, rl[0], rl[1], z * rl[2]);
+  return { head, frontLens: fl, rearLens: rl, frontSteers: false };
+}
+
 export function createBike(id: BikeId, paint: string): Bike {
   const s = BIKES[id];
   const group = moving(new THREE.Group());
@@ -611,13 +678,29 @@ export function createBike(id: BikeId, paint: string): Bike {
 
   // The wheels: the rear on the body, the front in the fork; each rolls about z
   const { detail } = carMaterials();
-  const rear = new THREE.Mesh(bikeWheel(id, false), detail);
-  rear.position.set(ra, s.r, 0);
-  const front = new THREE.Mesh(bikeWheel(id, true), detail);
-  front.position.set(fa - head.x, s.r - head.y, 0);
-  for (const w of [rear, front]) w.castShadow = true;
-  group.add(rear);
-  forkPivot.add(front);
+  // (the ATV's four: its rear pair on the body, each front one on its own knuckle, turned with the bars)
+  const rears: THREE.Mesh[] = [];
+  const fronts: THREE.Mesh[] = [];
+  const knuckles: THREE.Group[] = [];
+  for (const z of wheelZs(id)) {
+    const rear = new THREE.Mesh(bikeWheel(id, false), detail);
+    rear.position.set(ra, s.r, z);
+    const front = new THREE.Mesh(bikeWheel(id, true), detail);
+    for (const w of [rear, front]) w.castShadow = true;
+    group.add(rear);
+    rears.push(rear);
+    fronts.push(front);
+    if (QUAD[id]) {
+      const k = new THREE.Group();
+      k.position.set(fa, s.r, z);
+      k.add(front);
+      group.add(k);
+      knuckles.push(k);
+    } else {
+      front.position.set(fa - head.x, s.r - head.y, 0);
+      forkPivot.add(front);
+    }
+  }
   // (never inked, as the cars: the owner's call, kit.ts BARE; the rider sat on it later keeps his)
   bare(group);
 
@@ -641,9 +724,10 @@ export function createBike(id: BikeId, paint: string): Bike {
     eye,
     drive(dist: number, steer = 0) {
       roll -= dist / s.r;
-      rear.rotation.z = front.rotation.z = roll;
-      // (the bars turn half as far as the cars' wheels: a bike steers by its lean)
+      for (const w of [...rears, ...fronts]) w.rotation.z = roll;
+      // (the bars turn half as far as the cars' wheels: a bike steers by its lean; the ATV's wheels as far as a car's)
       forkPivot.rotation.y = steer * 0.5;
+      for (const k of knuckles) k.rotation.y = steer;
     },
     pose(steer: number, foot: number) {
       const st = steer * 0.5;
@@ -721,7 +805,7 @@ export function bikeGeometry(id: BikeId): BikeGeometry {
     TAIL,
     HEAD
   );
-  for (const [k, ax] of s.axles.entries()) details.push(bikeWheel(id, k === 1).clone().translate(ax, s.r, 0));
+  for (const [k, ax] of s.axles.entries()) for (const z of wheelZs(id)) details.push(bikeWheel(id, k === 1).clone().translate(ax, s.r, z));
   const mid = (l: number[][]): [number, number, number] => [l.reduce((a, p) => a + p[0], 0) / l.length + 0.006, l.reduce((a, p) => a + p[1], 0) / l.length, 0];
   const h = mid(head);
   const t = mid(tail);

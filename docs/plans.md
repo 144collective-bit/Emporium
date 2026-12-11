@@ -101,6 +101,7 @@ unticked then (needing work, or not tried yet).
 | [life-plan](life-plan.md) | Phases 1–4 built |
 | [menu-plan](menu-plan.md) | Built |
 | [military-plan](military-plan.md) | Signed off: the plan done (Phase 6 added after, built) |
+| [airbase-aircraft-plan](airbase-aircraft-plan.md) | All six phases built 2026-12-11 in one go (the base's own aircraft models, lit at night, the ground kit, tanks and ATVs, flying the Arcwing and Rotorhound from the base's hangar, the Dune Mule ATV); waiting for the owner's review |
 | [north-plan](north-plan.md) | Stages 1–3 built (the stadium since retired) |
 | [performance-plan](performance-plan.md) | Every phase done |
 | [phone-far-plan](phone-far-plan.md) | Phases 1–5 done; closed (2026-11-21) |

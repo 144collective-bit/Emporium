@@ -209,14 +209,20 @@ test("the airfield (Phase 2): the runway, taxiways, apron and buildings inside t
 });
 
 test("what's parked (Phase 2): on the apron or in the open hangar, clear of each other and of the buildings", async () => {
-  const { APRON, APRON_VEHICLES, AIRFIELD_SOLIDS, HANGARS, OPEN_HANGAR, PARKED, RUNWAY, TAXIWAY, WINDSOCK } = ({ ...(await import('../src/scripts/city3d/airbase')), ...(await import('../src/scripts/city3d/airbasedress')) });
-  // (each one's reach: an airliner-sized transport 11, a trainer 4, a helicopter 4)
-  const reach = { freighter: 11, prop: 4, heli: 4 } as const;
+  const { APRON, APRON_VEHICLES, AIRFIELD_SOLIDS, HANGARS, NORTH_TAXI, OPEN_HANGAR, PARKED, RUNWAY, SHELTER, SHELTERS, TAXIWAY, WINDSOCK } = ({ ...(await import('../src/scripts/city3d/airbase')), ...(await import('../src/scripts/city3d/airbasedress')) });
+  // (each one's reach: the transport 11, a trainer 4, a helicopter 5 (its rotor), a fighter 5.5)
+  const reach = { transport: 11, trainer: 4, utility: 5, fighter: 5.5 } as const;
   const hangar = HANGARS[OPEN_HANGAR];
   for (const p of PARKED) {
     const [x, z] = p.at;
     const inHangar = inRect(hangar, x, z);
-    assert.ok(inHangar || (x - reach[p.kind] > APRON[0] && x + reach[p.kind] < APRON[2] && z - reach[p.kind] > TAXIWAY.z + TAXIWAY.half && z + reach[p.kind] < HANGARS[0][1]), `a ${p.kind} off the apron at ${x}, ${z}`);
+    // (or a fighter on the stub before its shelter, clear of the north taxiway)
+    const stub = SHELTERS.find(([sx, sz]) => Math.abs(x - sx) < 0.01 && z > sz && z < NORTH_TAXI.z);
+    if (stub) {
+      assert.equal(p.kind, 'fighter');
+      assert.ok(z - reach.fighter > stub[1] - 1 && z + reach.fighter < NORTH_TAXI.z - NORTH_TAXI.half - 1 && SHELTER.w / 2 > 3.4, `a fighter off its stub at ${x}, ${z}`);
+    }
+    assert.ok(inHangar || stub || (x - reach[p.kind] > APRON[0] && x + reach[p.kind] < APRON[2] && z - reach[p.kind] > TAXIWAY.z + TAXIWAY.half && z + reach[p.kind] < HANGARS[0][1]), `a ${p.kind} off the apron at ${x}, ${z}`);
     for (const b of AIRFIELD_SOLIDS) if (!(inHangar && b[0] === hangar[0] && b[1] === hangar[1])) assert.ok(!inRect(b, x, z, reach[p.kind] - 2), `a ${p.kind} in a building at ${x}, ${z}`);
   }
   for (let i = 0; i < PARKED.length; i++)

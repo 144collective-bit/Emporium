@@ -51,7 +51,7 @@ import type { Garage } from './garage';
 import type { Kart } from './karts';
 import type { Bike } from './bikes';
 import { BIKES, BIKE_VOICE, type BikeId, type MyBike } from './mybike';
-import { REST, footDown, stepLean, tuneBike } from './bike-sim';
+import { footDown, restLean, stepLean, tuneBike } from './bike-sim';
 import { bodies, stoppers } from './life';
 import { DRIVE, FEEL, VOICE, type MyCar, type PlayerCar, type Voice } from './mycar';
 import { KART_FEEL, KART_SIZE, type KartId } from './mykart';
@@ -223,7 +223,7 @@ export function createDrive(d: DriveDeps) {
     v.stop.y = v.y;
     v.stop.on = v !== out;
     // (a parked bike rests on its side stand, a touch over to its left)
-    v.group.rotation.set((v === out ? roll : v.kind === 'bike' ? REST.lean : 0) + v.bank, 0, v === out ? pitch : 0);
+    v.group.rotation.set((v === out ? roll : v.kind === 'bike' ? restLean(v.model as BikeId) : 0) + v.bank, 0, v === out ? pitch : 0);
   }
 
   /** Your motorbike off its stand at the garage (vehicle plan Phase 7) */
@@ -241,7 +241,7 @@ export function createDrive(d: DriveDeps) {
       name: spec.name,
       model,
       bike: taken.bike,
-      lean: REST.lean,
+      lean: restLean(model),
       group: taken.bike.group,
       drive: (dist, steer) => taken.bike.drive(dist, steer),
       dispose: () => taken.bike.dispose(),
@@ -525,7 +525,7 @@ export function createDrive(d: DriveDeps) {
       // Off the bike: from its seat, his hips at its height
       if (v.kind === 'bike') {
         const b = BIKES[v.model as BikeId];
-        v.lean = REST.lean;
+        v.lean = restLean(v.model as BikeId);
         place(v);
         return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x + fx * b.seat[0], z: s.z + fz * b.seat[0] }, seat: b.seat[1] };
       }
@@ -661,7 +661,7 @@ export function createDrive(d: DriveDeps) {
         v.lean = stepLean(v.lean ?? 0, s, v.model as BikeId, dt);
         roll = v.lean;
         pitch += (THREE.MathUtils.clamp(accel * 0.004, -0.04, 0.04) - pitch) * damp(6, dt);
-        v.bike.pose(-s.steer, footDown(s));
+        v.bike.pose(-s.steer, footDown(s, v.model as BikeId));
       } else if (!v.car?.ride?.(s, dt, slip, accel, box.revs, T.top, v.y, d.groundAt)) {
         roll += (THREE.MathUtils.clamp(s.yawRate * s.speed * 0.012, -0.07, 0.07) - roll) * damp(6, dt);
         pitch += (THREE.MathUtils.clamp(accel * 0.006, -0.05, 0.05) - pitch) * damp(6, dt);
