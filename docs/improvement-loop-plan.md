@@ -1257,7 +1257,7 @@ session.)
   outer edge (it shows), ribs between the brackets and a conduit run (near only: they don't show at that distance).
   Its canopy's pale underside is left for R1's sweep. Shot before and after at `t-high`, day and night. Typecheck,
   lint, `npm test`, `test:wide`, build, bake, budget, smoke (metro, The Trenches) pass.
-- 2026-12-11, night 19 pass 6 (03:10): J20 (R1, small), the Docks' warehouse roofs (#PR) (taken before J16 and
+- 2026-12-11, night 19 pass 6 (03:10): J20 (R1, small), the Docks' warehouse roofs (#446) (taken before J16 and
   J18 for the night's last pass: J16 is city-wide and to be split, J18 bigger than a pass). The five warehouses
   (docksport3d.ts `drawWarehouse()`) had a dark parapet and plant drawn near only on the full tier: now a stone coping
   along the parapet, two rows of glazed rooflights (unlit), a pair of vents and the plant at every distance. Shot
