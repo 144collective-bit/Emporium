@@ -107,7 +107,7 @@ export interface WallWay {
 /** The stages, in order */
 export const STAGES = ['run', 'jump', 'catch', 'scale', 'pull', 'mount', 'shift', 'dismount', 'lower', 'descend', 'drop', 'land'] as const;
 export type Stage = (typeof STAGES)[number];
-const AT = Object.fromEntries(STAGES.map((s, i) => [s, i])) as Record<Stage, number>;
+export const AT = Object.fromEntries(STAGES.map((s, i) => [s, i])) as Record<Stage, number>;
 export interface WallPlan {
   /** When each stage ends (seconds from the start); the last is the whole climb's time */
   ends: number[];
@@ -471,7 +471,9 @@ export function wallPose(p: Pose, o: WallWay, t: number, a: number, x: number, y
     case 'jump': {
       // Up: his arms thrown up for the top, a foot kicked off its face, then the other; his hands on it by the top of the jump
       lean = lerp(0.32, 0.4, v);
-      head = 0.55;
+      // (out of the gather over the first of it, not in a frame: his head would jump, and the view from his eyes with it)
+      bob = -0.11 * (1 - smoothstep(v, 0, 0.3));
+      head = lerp(0.25, 0.55, smoothstep(v, 0, 0.3));
       for (const i of [0, 1] as const) set(arms[i], mix({ ...BACK }, FOLDED, smoothstep(v, 0, 0.25)));
       // (reached for from below: his hands up from his chest along its face, over the edge and down onto it)
       const c = smoothstep(v, 0.62, 0.97);

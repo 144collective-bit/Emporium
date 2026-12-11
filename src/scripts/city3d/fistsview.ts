@@ -76,6 +76,14 @@ export interface FistsState {
   land?: number;
   /** Reduced motion: no sway */
   still?: boolean;
+  /**
+   * Climbing a wall or a fence (0..1, climbview.ts, docs/climb-plan.md Phase 4): the arms are his body's where it
+   * holds them in the world (his hands on the top, in the mesh), seen from the camera whichever way it looks: no
+   * swing, no sway, no lag; `squeeze` (climbview.ts `climbSqueeze()`): on a narrow screen they're drawn that share
+   * of the way out from his middle, so both hands fit in the view
+   */
+  climb?: number;
+  squeeze?: number;
 }
 
 /** His body as the view reads it: the skeleton, posed for this frame, under the figure's root (placed and turned in the world) */
@@ -298,6 +306,12 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       fwd.set(0, 0, 1).applyQuaternion(body.root.getWorldQuaternion(q));
       const unit = rig.bones.armR.getWorldPosition(tmp).distanceTo(rig.bones.foreR.getWorldPosition(new THREE.Vector3())) / UPPER_ARM;
       eyeFrame(head, fwd, unit, eye);
+      // (climbing: the arms where they are in the world, from wherever the camera is, turned as his body is and not as the look)
+      const climb = THREE.MathUtils.clamp(s.climb ?? 0, 0, 1);
+      if (climb > 0) {
+        eye.setPosition(tmp.setFromMatrixPosition(eye).lerp(camera.position, climb));
+        root.quaternion.slerp(q.setFromRotationMatrix(eye), climb);
+      }
       // (each arm as his body has it first: how far out each is)
       for (const h of arms) {
         const b = rig.bones;
@@ -307,7 +321,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         h.j.back.set(h.s, 0, 0).applyQuaternion(b[`hand${h.S}`].getWorldQuaternion(q));
         h.out = stretch(bodyArm(h.j, eye, unit, h.laid));
       }
-      const run = s.run * (1 - s.guard);
+      const run = s.run * (1 - s.guard) * (1 - climb);
       // (narrow screens, a phone upright: the guard and the glance held further off, so the fists stay in shot and apart)
       const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
       const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
@@ -319,6 +333,12 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         const other = arms[0] === h ? arms[1] : arms[0];
         const pull = 1 - PUNCH_ASIDE * THREE.MathUtils.smoothstep(other.out - h.out, 0.25, 0.5);
         const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull);
+        if (climb > 0 && s.squeeze !== undefined && s.squeeze < 1) {
+          const k = 1 + (s.squeeze - 1) * climb;
+          laid.shoulder.x *= k;
+          laid.elbow.x *= k;
+          laid.wrist.x *= k;
+        }
         // Running with his hands down, the swing: on his steps' clock, the designed loop (fparm.ts SWING), the elbow
         // bent all the way; eased in over the run's share (on a narrow screen in and up, clear of the touch controls)
         // (taken over quickly once he's jogging: half way to his hanging arm, a fist would sit below the shot)
@@ -327,7 +347,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost, tight), runIn);
         // The moments, with the hands down (fpfeel.ts MOMENTS): up into the air (higher and wider falling, the late arm
         // a touch lower), and pulling up from a run, the arms swinging on forward into view and settling
-        const free = 1 - s.guard;
+        const free = (1 - s.guard) * (1 - climb);
         if (m && free > 0) {
           if (m.air > 0.001) {
             mix(MOMENTS.air.up, MOMENTS.air.fall, (1 - m.rise) / 2)[1] -= h.lead * 0.015;
@@ -367,7 +387,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         nudgeArm(laid, nudge);
         // Follow-through and overlap (fparm.ts FOLLOW): the fist follows its place through a quick spring, a little
         // late and a little past, and its turn lags the forearm's, so the wrist snaps over at the end
-        if (s.still) h.follow.fresh = true;
+        if (s.still || climb > 0.5) h.follow.fresh = true;
         else {
           nudgeArm(laid, followStep(h.follow, laid.wrist, laid.face, dt, nudge));
           laid.face.copy(h.follow.face);
@@ -391,8 +411,10 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
       // running, walking, in the air they hang as they would, in shot or not: the owner's call, 2026-12-07)
       const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
-      holder.position.set(-swayX.x * 0.05, -0.025 * push - swayY.x * 0.04 + dip, -0.17 * push);
-      holder.rotation.set(-swayY.x * 0.3, swayX.x * 0.3, lean, 'YXZ');
+      // (climbing, none of the sway and none of the push: his hands are where the wall has them)
+      const hang = 1 - climb;
+      holder.position.set(-swayX.x * 0.05 * hang, (-0.025 * push - swayY.x * 0.04) * hang + dip, -0.17 * push * hang);
+      holder.rotation.set(-swayY.x * 0.3 * hang, swayX.x * 0.3 * hang, lean * hang, 'YXZ');
     },
   };
 }

@@ -472,6 +472,22 @@ keep it up to date when what it describes changes.
     (`FRONT_TOP`), and `overAhead()` goes by the real top. `chainSeg()`
     makes a run of a chain of boxes. `isLow()` knows a low thing by its
     plan's four numbers (its top is lifted on the south's ground).
+  - **The climb in first person (`docs/climb-plan.md` Phase 4)**:
+    `climbview.ts` (DOM-free, in the `onfoot` chunk,
+    `tests/climbview.test.ts`) and walk.ts. Through a staged climb the
+    camera is the eye in his head (`climbAmt()`: in over the run and the
+    jump, out over the landing), the view's heading takes his body's turn
+    (`climbTurn`, added to `yaw` at the end), and the look tips by the
+    stage or goes to his hands (`CLIMB_VIEW.tip` and `.hands`,
+    `climbLook()`, `aimTip()`, followed by `tipStep()`). The eye stands
+    back a little so both hands fit (`climbBack()`: less the further down
+    he looks, his shoulders never in shot), his arms are drawn nearer his
+    middle on a narrow screen (`climbSqueeze()`), and the camera is kept
+    clear of the wall (`clearOf()`). fistsview.ts with `climb` on draws
+    his body's arms where they are in the world (read from the camera,
+    turned to his body's facing), the fists' swing and sway scaled out.
+    With reduced motion the eye moves and the look is left alone. A new
+    stage needs its line in `CLIMB_VIEW.tip` and `.hands`.
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

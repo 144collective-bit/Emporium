@@ -12,4 +12,5 @@
 export * from './emotes';
 export * from './gaze';
 export * from './vault';
+export * from './climbview';
 export * from './momentposes';

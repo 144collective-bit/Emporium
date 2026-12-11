@@ -172,6 +172,7 @@ const DOM_FREE = [
   'src/scripts/city3d/bowlstance.ts',
   'src/scripts/city3d/climbable.ts',
   'src/scripts/city3d/wallclimb.ts',
+  'src/scripts/city3d/climbview.ts',
   'src/scripts/city3d/monodoors.ts',
   'src/scripts/city3d/lampposts.ts',
   'src/scripts/city3d/lampmix.ts',

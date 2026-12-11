@@ -252,6 +252,49 @@ are the plan's own defaults. **Any of them is the owner's to change.**
 - Checked: tests on the view (the hands in shot, the eye never inside the
   wall), frames on a desktop and a phone upright.
 
+**Built (2026-12-11).** The rules are `climbview.ts` (DOM-free, in the
+`onfoot` chunk; `tests/climbview.test.ts`), the view is walk.ts and
+fistsview.ts:
+
+- **The eye is in his head**: over the run and the jump the camera goes
+  from the standing eye to the eye in his head (his head bone and fparm's
+  `EYE` offsets), stays there to the drop, and comes back over the landing
+  (`climbAmt()`). It rises, leans and turns as he does. With reduced motion
+  the eye still moves (he has to end up over the wall), but the look is
+  left where the player has it.
+- **The view turns with his body**: he turns once round on the way over
+  (to face the wall from the far side, then round to the way he was
+  going), and the view's heading takes his body's turn since the take-off.
+  At the end the turn is added to the player's own heading, so the view
+  carries on the way he was going.
+- **The look tips by the stage, or goes to his hands** (`CLIMB_VIEW.tip`,
+  `.hands`, `climbLook()`, `aimTip()`): up to the top as he jumps and
+  hangs, over it as he pulls, down the far side astride it, on his grip
+  as he lets himself down, level by the landing. It follows where it's
+  wanted with a cap on its speed (`tipStep()`): his hands swing past his
+  face as he throws them up.
+- **His arms are his body's own**, placed in the world: with `climb` on,
+  fistsview.ts reads his arms from the camera and turns them to his
+  body's facing, so a hand planted on the top is drawn on the top. The
+  fists' swing, sway and lag are scaled out while he climbs.
+- **Both hands fit in the view**: the eye stands back from his head a
+  little (`climbBack()`: 0.1 at a wall, 0.2 at a fence, 0.22 on a phone
+  upright), less the further down he looks, so his shoulders never come
+  up into the bottom of the view (his arms would start in mid-air). On a
+  phone upright his arms are also drawn nearer his middle
+  (`climbSqueeze()`: 0.55 of the way out at a wall, 0.34 at a fence, where
+  his hands in the mesh are level with his eye and near it).
+- **Nothing through the view**: the camera is kept 0.1 from the wall's
+  faces and top, round its edges without a jump (`clearOf()`), past the
+  lens's nearest near plane's corners.
+- **The landing dips** as a fall's does (`landDip`, 0.4).
+- **The take-off's pop is eased** (wallclimb.ts, the jump stage): his head
+  moved 0.08 in a frame there, which the eye in it showed.
+- Tests: `tests/climbview.test.ts` (5): the eye's share and the look
+  through every climb at 60 frames a second, `clearOf()`, the camera never
+  in the wall and never jumping, his hands in shot and his shoulders out
+  of it on a desktop and a phone upright.
+
 ## Phase 5: the finish
 
 - The third-person camera at a wall (it mustn't cut through the wall or
