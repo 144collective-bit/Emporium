@@ -133,7 +133,10 @@ keep it up to date when what it describes changes.
     merged into the city's tiles once they're made, as the boot's own pieces
     are: index.ts; `metro3d.ts` keeps at the boot the pools of light under
     the el, `PLATFORM_Y` and the handle rides and the sound use, which holds
-    a ride's stop for the train whenever it's drawn, `METRO_LIVE`)
+    a ride's stop for the train whenever it's drawn, `METRO_LIVE`; over The
+    Trenches the el's spans carry stringers, cross-beam ribs and a bearing
+    under each girder at every pillar, and the stations' platforms a fascia
+    beam, ribs and a conduit under them: the improvement loop's J17)
     (the deck in short straight pieces between its pillars, portals and
     hangers, rails, parapets
     with magenta neon, hammerhead pillars (on Harbour Bridge, steel posts

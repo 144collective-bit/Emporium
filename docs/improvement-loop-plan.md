@@ -365,7 +365,7 @@ sets the order (rule 2).
       lots read as plain green squares with a lighter inner square, as Crestmont's Flats' bare blocks do. If they're the
       game's lots for sale (they don't move or change price), one look for every empty lot: a low fence or hoarding, worn
       ground, a site board with no words. One job with J10.
-- [ ] **J17 (R1, small): the elevated railway's underside in The Trenches** (`t-high` [-101,5,181] to [-70,1,170]):
+- [x] **J17 (R1, small): the elevated railway's underside in The Trenches** (2026-12-11, night 19 passes 4 to 5: the el's spans given stringers, cross-beam ribs and bearings; the view's pale slabs were Trench Avenue station's platform, given a fascia beam, ribs and a conduit; its canopy's underside left for R1's sweep) (`t-high` [-101,5,181] to [-70,1,170]):
       the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
 - [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
@@ -1250,3 +1250,10 @@ session.)
   interchange: no ground for a pillar or portal leg from s 23 to 45 (frontage road, deck, frontage road end to end),
   so the span is 24 whatever is built; the question under "Waiting on the owner". No code changed; the metro stays
   as it stands.
+- 2026-12-11, night 19 passes 4 to 5 (01:10, 02:10): J17 (R1), the el's underside in The Trenches (#PR). The el's
+  spans (metro-draw.ts) had plate girders and bracing; under the deck now two stringers, cross-beam ribs between the
+  girders (near only) and a bearing block under each girder at every pillar. The hunt's view (`t-high`) turned out
+  to look up at Trench Avenue station's platform, a plain 0.3 slab on brackets: given a steel fascia beam along its
+  outer edge (it shows), ribs between the brackets and a conduit run (near only: they don't show at that distance).
+  Its canopy's pale underside is left for R1's sweep. Shot before and after at `t-high`, day and night. Typecheck,
+  lint, `npm test`, `test:wide`, build, bake, budget, smoke (metro, The Trenches) pass.
