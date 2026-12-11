@@ -6,7 +6,8 @@ ward's missing piece from the land plan's first round
 (`docs/buildout-plan.md`: "West (work): an industrial zone, the rail freight
 yard, the power station, the water works, the scrapyard and landfill").
 
-**Not started. Phase 0's questions are for the owner.** Built a phase at a
+**Not started. The owner's answers are in (2026-12-11); Phase 0's survey
+and drawing are next, on the owner's go.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -78,9 +79,26 @@ and from the raceway's grandstand as a skyline of its own.
 - **Its streets:** a works road looping off `ew4-w` (as `docks-ring` does),
   bending round the tanks and the mound rather than square.
 
-## Questions for the owner (Phase 0)
+## The owner's answers (2026-12-11: "Use your picks")
 
-My pick is first in each.
+The first choice of each question below, all eight:
+
+1. **The name:** Ironside Works.
+2. **Trains:** the rule kept. A truck depot, rails in the cobbles, no trains.
+3. **How tall:** one exception, the power station's chimneys to about 25.
+   Everything else under 12.5.
+4. **Scenery or places:** scenery first, two or three pinned places that say
+   "coming soon".
+5. **How big:** the 150 by 200 west of the raceway only.
+6. **The look:** worn and smoky.
+7. **The order:** Riverside Raceway's Phases 5-9 are finished first. Phase 0
+   here (the survey and the drawing) changes nothing in the city, so it can
+   go ahead of them; Phase 1 on waits for the raceway.
+8. **Dorras:** contract drop-offs and one works to run, as the last phase.
+
+## The questions as asked
+
+The pick taken is first in each.
 
 1. **The name.** Ironside Works / Coldharbour Works / The Foundry Quarter /
    one of your own.
