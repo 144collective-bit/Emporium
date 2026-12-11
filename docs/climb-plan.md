@@ -1,0 +1,165 @@
+# Over high walls and fences: a plan
+
+The owner's call (2026-12-11): "make him vault walls and climb fences. we
+will need realistic climbing animations as he climbs over high walls and
+fences." Then: "go ahead with the plan", "start plan when it's ready", and
+after its last phase "a full polish across all first-person animations".
+Built one phase at a time. Keep this file and its row in `docs/plans.md` up
+to date.
+
+## Where it starts
+
+- **Low things only** (animation Phase 5, `docs/guide/animation.md`, the
+  owner's calls then: over and down, never standing on top). vault.ts
+  (DOM-free, `tests/vault.test.ts`): Jump while moving at something low goes
+  over it: a **vault** up to 0.58 over his ground (a hand planted, the legs
+  swung past), a **climb** up to 0.97 (both hands on the top, pulled up,
+  over and down). `LOW_THINGS` lists what counts (barriers, dumpsters, the
+  Trenches' yard kerbs, Westlake's walls and hedges, alley props, the
+  verges' hedges and walls); a solid's box carries no kind, so `isLow()`
+  matches them by their numbers. walk.ts `tryOver()` checks the landing and
+  the way, then `overAt()` moves him and `overPose()` poses him, the hands
+  put on the top by `reachArm()`.
+- **The scale:** a tile is about 1.8 m; he's 0.86 tiles tall. So today's
+  limit, 0.97, is a wall just over his head. His jump's apex is about 0.5.
+- **Every solid blocks at any height** outside the Emporium complex; a box's
+  top only matters to the vault, the camera and bullets. Nothing tags a
+  place as out of bounds: what keeps him out of anywhere is a wall.
+- **The capture has no climb.** The clips on hand are runs, walks, jumps and
+  stairs. The CMU database's climbing takes are on playground bars and a
+  ladder, not a wall or a fence, so they don't fit. The climb is keyed, as
+  the vault is, with his hands and feet planted by the IK the rig already
+  has (`reachArm()`, `reachLeg()`); realism comes from the stages a person
+  goes through, weight on the planted hand or foot, nothing sliding, and
+  time that grows with the height.
+
+## What stands in the city (surveyed 2026-12-11)
+
+Heights in tiles over the ground; ×H is against his height.
+
+| What | Where it's laid out | Height | Beyond it |
+|---|---|---|---|
+| Sunridge's back-yard walls | sunyards.ts `YARD_SOLIDS` | 1.0 (1.2×H) | private yards, closed all round |
+| Sunridge's perimeter wall | sunridge.ts `SUN_SOLIDS` | 1.05 | the fringe |
+| The council estate's timber fences | villageplots.ts `plotSolids()` | 1.03 | back gardens |
+| The terraces' yard fences and back walls | terracedress.ts `YARD_SOLIDS` | 1.0 | yards, alleys |
+| The kart park's fence | kartcircuit.ts `CIRCUIT_SOLIDS` | 1.2 | the park (open) |
+| Lot 9's chain-link | lot9.ts `FENCE_SOLIDS` | 1.35 | the trailer park |
+| Endswood's ball court | southyard.ts `YARD_SOLIDS` | 1.4 | the court |
+| Crestmont's mansion walls | mansions.ts `wallsOf()` | 1.5 | private grounds |
+| Sunridge Club's court fence | sunamenities.ts | 1.6 (pool yard 1.0) | the courts |
+| The Armoury's blast walls | solids.ts `DRAWN` | 1.6 | its yard (open) |
+| Degen's compound wall | home.ts `HOME_SOLIDS` | 1.8 (2.1×H) | his own yard |
+| The police yard wall | civic.ts `FLANK_SOLIDS` | 1.8 | the yard |
+| The airport's fence | airfield.ts `FENCE` | 2.2 | airside (open by its gates) |
+| The Commons' half-court, The Block's court | commons.ts, projects.ts | 2.2, 2.4 | the courts |
+| The Commons' soccer cage | commons.ts | 2.6 (3×H) | the pitch |
+| The Block's handball wall | projects.ts | 3.2 | the court |
+| The substation's palisade | fringes.ts | 2.4 | a live compound, shut |
+| The reservoir's fence | crestsites.ts | 1.6 | water |
+| The air base's wall | airbase.ts `FENCE_H` | 4.5 | the base, shut |
+| The city wall | wall.ts | 33.9 | the world's edge |
+
+Low walls within today's limit that `LOW_THINGS` misses: the churchyard's
+wall, the terraces' and semis' front walls, the pub's and the High Road's
+walls and railings, Crestmont's gateway wings, the Docks' fuel bund.
+
+## The picks
+
+The owner asked for the plan to be started without more questions, so these
+are the plan's own defaults. **Any of them is the owner's to change.**
+
+- **Two new ways over**, beside the vault and the low climb:
+  - a **wall climb** for solid walls from 0.97 to 1.9 (his reach with a
+    jump and a kick off the wall): run at it, a step up its face, both
+    hands catch the top, the feet walk up, pulled up onto straight arms, a
+    leg swung over, lowered from his hands and dropped;
+  - a **fence climb** for mesh, railings and boards up to 2.7: hand over
+    hand up it with his toes in it, over the top a leg at a time, down a
+    few holds and dropped.
+- **Over and down still, never standing on top** (the owner's earlier call):
+  no wall's top becomes a floor.
+- **Jump while moving at it**, as the vault: no new key. The keys' card says
+  "Jump · climb".
+- **Never climbed:** the city wall; the air base's wall and gate (the base
+  is seen from outside: `docs/military-plan.md`); the substation's palisade
+  and the reservoir's fence (nothing threatening: a live compound, water);
+  the handball wall (too high and smooth); buildings, cars, kiosks and
+  stalls; anything whose far side is water, a drop or blocked.
+- **Private yards can be climbed into** (Sunridge's walled gardens, the
+  mansions', the back gardens): he can always climb out again. The owner's
+  exception for Sunridge (no footpaths through the courts' block) stays:
+  nothing is built there.
+- **Guns:** a gun in his hands goes on his back for the climb and comes
+  back to them after. Carrying a crate, he doesn't climb.
+- **Hedges over his head** (the estates', 1.05) aren't climbed: a hedge
+  that tall doesn't hold him.
+
+## Phase 1: the wall climb
+
+- **What can be climbed is tagged, not matched by numbers.** A small
+  registry beside the solids (DOM-free): a box's plan (its four numbers,
+  not its top, which the rolling ground lifts) to its kind: `wall` or
+  `fence`. The data that lays a wall out tags it; a lazy district tags its
+  own as it adds its solids. `LOW_THINGS` stays as it is.
+- **vault.ts:** `overAhead()` gives the new kind `wall` for a tagged wall
+  from 0.97 to `OVER.wall` (1.9); a chain of small boxes (a slanted run)
+  reads as one wall. `overAt()` gets the climb's own path: to the wall, up
+  its face, over the top low, down the far face from his hands, the drop.
+  `overPose()` gets its stages, hands on the top's near edge then its far
+  edge, each foot planted on the face in turn. Its time grows with the
+  height.
+- **walk.ts:** `tryOver()` as now (the landing clear and near his ground,
+  the way clear but for the wall itself), a bigger `drop` for walls (yards
+  sit a little higher or lower); a gun put on his back for it.
+- **The first walls:** Degen's compound, the police yard, the Armoury's
+  blast walls, the mansions' walls, Sunridge's perimeter and back yards.
+- **The lab** (`?anim`, the walls floor): a head-high wall and a 1.8 wall
+  after the low ones; the Vault & climb program goes over all four.
+- **Checked:** tests (what's tagged is among the solids and nothing
+  forbidden is; the kinds by height; along the climb his root never passes
+  through the wall, his hands stay on the top while they hold it, a planted
+  foot doesn't slide, the path has no jump; the landing); frames in the lab
+  and at the compound's wall; the smoke.
+
+## Phase 2: the fence climb
+
+- The kind `fence` (to `OVER.fence`, 2.7): its path (up the mesh, over the
+  top rail, down a few holds, the drop) and its pose (hand over hand, a toe
+  in the mesh under each hand, a leg over at a time).
+- **The fences:** Lot 9's chain-link, the ball courts' (Endswood's, The
+  Commons', The Block's, Sunridge Club's), the kart park's, the airport's,
+  the council estate's timber fences and the terraces' yard fences.
+- The lab: a 1.4 fence and a 2.6 one. Checked as Phase 1.
+
+## Phase 3: the low walls that were missed
+
+- The churchyard's wall, the terraces' and semis' front walls, the pub's
+  and the High Road's walls and railings, Crestmont's gateway wings and the
+  fuel bund, tagged low (a vault or today's climb by their height).
+- `isLow()` for the south's lifted boxes: found among the solids by their
+  plan, as the new tags are (today up to one in twenty is missed).
+
+## Phase 4: first person
+
+- From his eyes: his hands come up onto the top (his own arms, as the
+  fists are drawn), the view rises with the pull, tips over the top and
+  looks down the far side, drops and lands with the landing's own dip
+  (fpfeel.ts); up a fence, each hand in turn into view.
+- Nothing through the view: the wall's top never clips the camera.
+- Checked: tests on the view (the hands in shot, the eye never inside the
+  wall), frames on a desktop and a phone upright.
+
+## Phase 5: the finish
+
+- The third-person camera at a wall (it mustn't cut through the wall or
+  snap as he lands), the sounds (hands on the top, feet on the face, the
+  landing), touch and the gamepad, the phone tier, the keys' card, and a
+  smoke scene that climbs the compound's wall both ways.
+- The guides: `docs/guide/animation.md`, `walk-mode.md`, `tests.md`.
+
+## After the plan
+
+The owner's next call, queued: a full polish pass over every first-person
+animation (hands, guns, fists, the table games, the climb), looking for
+bugs and bad builds.
