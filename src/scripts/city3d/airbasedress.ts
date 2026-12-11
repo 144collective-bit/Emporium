@@ -4,7 +4,7 @@
  * lamps and keep): what's parked on the airfield, the apron's kit, the aircraft's grey, the searchlights' sweep and the
  * range's lanes.
  */
-import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, PIER, VISITORS, VISITOR_CENTRE, WALL_PANEL, FIRE_STATION, gatePt, inAirbase, toRun } from './airbase';
+import { FENCE_RUNS, GATES, HANGARS, OPEN_HANGAR, SHELTERS, PIER, VISITORS, VISITOR_CENTRE, WALL_PANEL, FIRE_STATION, gatePt, inAirbase, toRun } from './airbase';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
 import type { Box } from './solids';
@@ -13,16 +13,21 @@ import type { Box } from './solids';
 export const RANGE_LANES = 6;
 
 /**
- * What's parked on the airfield (Phase 2): made-up, unarmed aircraft in the base's greys (the airport's models, its
- * titles left off), each [x, z, yaw] (yaw π/2: the nose north, to the taxiway); a transport in the open hangar
+ * What's parked on the airfield (Phase 2; the base's own models since docs/airbase-aircraft-plan.md): made-up,
+ * unarmed aircraft in the base's grey (milcraft.ts), each [x, z, yaw] (yaw π/2: the nose north, to the taxiway; -π/2
+ * south). The transports on the apron's east stands, the trainers and the helicopters along its west, a fighter in
+ * the open hangar's west half (your own from the base's hangar stands in its east half: `BASE_HANGAR_SPOT`) and three
+ * on the stubs before their shelters, noses to the north taxiway
  */
-export const PARKED: { kind: 'freighter' | 'prop' | 'heli'; livery: string; at: [number, number, number] }[] = [
-  { kind: 'freighter', livery: '#6f7a8c', at: [(HANGARS[OPEN_HANGAR][0] + HANGARS[OPEN_HANGAR][2]) / 2, -444, Math.PI / 2] },
-  { kind: 'freighter', livery: '#5d6b52', at: [-290, -488, Math.PI / 2] },
-  { kind: 'freighter', livery: '#6f7a8c', at: [-250, -488, Math.PI / 2] },
-  ...[-462, -448, -434, -420].map((x) => ({ kind: 'prop' as const, livery: '#8a93a3', at: [x, -496, Math.PI / 2] as [number, number, number] })),
-  { kind: 'heli', livery: '#5d6b52', at: [-340, -496, Math.PI / 2] },
-  { kind: 'heli', livery: '#6f7a8c', at: [-318, -496, Math.PI / 2] },
+export type ParkedKind = 'transport' | 'trainer' | 'utility' | 'fighter';
+export const PARKED: { kind: ParkedKind; livery: string; at: [number, number, number] }[] = [
+  { kind: 'transport', livery: '#5d6b52', at: [-290, -488, Math.PI / 2] },
+  { kind: 'transport', livery: '#6f7a8c', at: [-250, -488, Math.PI / 2] },
+  ...[-462, -448, -434, -420].map((x) => ({ kind: 'trainer' as const, livery: '#8a93a3', at: [x, -496, Math.PI / 2] as [number, number, number] })),
+  { kind: 'utility', livery: '#5d6b52', at: [-340, -496, Math.PI / 2] },
+  { kind: 'utility', livery: '#6f7a8c', at: [-318, -496, Math.PI / 2] },
+  { kind: 'fighter', livery: '#6f7a8c', at: [HANGARS[OPEN_HANGAR][0] + 11, -446, Math.PI / 2] },
+  ...[1, 4, 7].map((i) => ({ kind: 'fighter' as const, livery: i === 4 ? '#5d6b52' : '#6f7a8c', at: [SHELTERS[i][0], SHELTERS[i][1] + 8, -Math.PI / 2] as [number, number, number] })),
 ];
 /** The apron's vehicles: a tug and a fuel bowser (x, z, yaw), and the windsock between the runway and the taxiway */
 export const APRON_VEHICLES: { kind: 'tug' | 'bowser'; at: [number, number, number] }[] = [
@@ -31,14 +36,8 @@ export const APRON_VEHICLES: { kind: 'tug' | 'bowser'; at: [number, number, numb
 ];
 export const WINDSOCK: Pt = [-420, -526];
 
-/** The base's aircraft's grey (the owner's call: all grey): a colour as light as it was, in the base's cool grey */
-export const BASE_GREY = [0.62, 0.66, 0.7] as const;
-export function baseGrey(r: number, g: number, b: number): [number, number, number] {
-  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  // (the lights' and the glass's darks stay dark; the body's white comes down to the grey)
-  const v = 0.12 + l * 0.88;
-  return [v * BASE_GREY[0], v * BASE_GREY[1], v * BASE_GREY[2]];
-}
+/** The base's aircraft's grey (moved to airframe.ts, where the base's own models take it) */
+export { BASE_GREY, baseGrey } from './airframe';
 
 /** A watchtower's searchlight: its sweep about the way into the base (radians either side) and its beam's length */
 export const SWEEP = 0.8;

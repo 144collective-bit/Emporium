@@ -66,7 +66,7 @@ import type { createDrive } from './drive';
 import type { createFly } from './fly';
 import { lazyFront } from './lazyfront';
 import type { HangarUI } from './hangar-ui';
-import { loadPlane } from './myplane';
+import { HANGAR_OF, loadPlane, type HangarId } from './myplane';
 import { DECK_CAMERA, HANGAR_DOOR, HANGAR_SPOT, departuresWall, departuresY, type AircraftKind, type Pose } from './airfield';
 import { HUT_DOOR, circuitSurfaceAt as trackSurfaceAt } from './kartcircuit';
 import type { PadHost, PadState, pollPad as PollPad } from './walkpad';
@@ -103,7 +103,7 @@ import { LINK_CAMERA, linkUp, linkWall } from './malllink';
 import { COURT_CAMERA, courtWall } from './courtinside';
 import { cxCamTop, cxCameraAt, inComplex, cxCeil, cxDuck, cxLows, cxSeat, cxStuckStep, cxWall, solidStops, toLocal as cxLocal, toWorld as cxWorld } from './complexplan';
 import { skyUp, skyWall } from './southsky';
-import { visitorsUp, visitorsWall } from './airbase';
+import { BASE_HANGAR_DOOR, BASE_HANGAR_SPOT, visitorsUp, visitorsWall } from './airbase';
 import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
@@ -167,6 +167,8 @@ const TRAINER_TOP = { x: TRAINER.x, z: COUNTER.z1 - 0.1 };
 const TRAINER_TOP_H = 0.44;
 /** The hangar menu's shot: from the doors, looking in at your aircraft */
 const HANGAR_VIEW = { eye: new THREE.Vector3(HANGAR_SPOT.x - 6.5, 3.4, HANGAR_SPOT.z + 12.5), at: new THREE.Vector3(HANGAR_SPOT.x, 1.2, HANGAR_SPOT.z) };
+/** Northgate Air Base's hangar (docs/airbase-aircraft-plan.md): looking in from the apron, ahead and to the right of its spot */
+const BASE_HANGAR_VIEW = { eye: new THREE.Vector3(BASE_HANGAR_SPOT.x + 8.5, 4.6, BASE_HANGAR_SPOT.z - 13.5), at: new THREE.Vector3(BASE_HANGAR_SPOT.x, 1.6, BASE_HANGAR_SPOT.z) };
 
 /** Facing the Emporium's doors, the tower over his shoulder */
 const SPAWN_YAW = WALK_SPAWN.yaw;
@@ -633,7 +635,7 @@ export function createWalk(d: WalkDeps) {
     // (a sparring partner: the spar starts at once)
     if (n.id.startsWith('spar:')) return null;
     if (n.id === 'garage') return door(garageAt === 'workshop' ? HOME_WORKSHOP_DOOR : garageAt === 'home' ? HOME_GARAGE_DOOR : GARAGE_SITE.door);
-    if (n.id === 'hangar') return door(HANGAR_DOOR);
+    if (n.id === 'hangar') return door(hangarAt === 'base' ? BASE_HANGAR_DOOR : HANGAR_DOOR);
     if (n.id === 'karts') return door(HUT_DOOR);
     // Getting in (step 2): the car's or the kart's side nearest him, the aircraft's door, the hire boat's ladder
     if (n.id === 'car') {
@@ -765,7 +767,7 @@ export function createWalk(d: WalkDeps) {
     const open = () => {
       if (n.id === 'gear') shop.show(n.label === ARMS.name ? ARMS.name : 'Armoury');
       else if (n.id === 'garage') garageUI.show(garageTab, garageAt === 'workshop' ? 'Workshop' : 'Garage');
-      else if (n.id === 'hangar') hangarUI.show();
+      else if (n.id === 'hangar') hangarUI.show(hangarAt);
       else if (n.id === 'plane') (fly.active ? leavePlane() : board());
       else if (n.id === 'boat') (boating() ? leaveBoat() : takeBoat());
       else if (n.id === 'karts') void loadKarts().then(() => kartUI.show());
@@ -1297,7 +1299,11 @@ export function createWalk(d: WalkDeps) {
     {
       active: false,
       // (on the ground at the hangar, where an aircraft not flown yet stands: the world map's marker, never drawn while home)
-      state: { x: HANGAR_SPOT.x, y: 0, z: HANGAR_SPOT.z, yaw: HANGAR_SPOT.yaw, ground: true, gear: true } as unknown as ReturnType<typeof createFly>['state'],
+      // (the base's two stand in its hangar)
+      state: (() => {
+        const h = HANGAR_OF[loadPlane().model] === 'base' ? BASE_HANGAR_SPOT : HANGAR_SPOT;
+        return { x: h.x, y: 0, z: h.z, yaw: h.yaw, ground: true, gear: true };
+      })() as unknown as ReturnType<typeof createFly>['state'],
       away: false,
       canLeave: false,
       name: 'aircraft',
@@ -1305,6 +1311,8 @@ export function createWalk(d: WalkDeps) {
     },
     afterFirstFrame
   );
+  /** Which hangar's door you're at (the airport's or Northgate Air Base's): its menu, its camera */
+  let hangarAt: HangarId = 'airport';
   // The hangar menu: like the garage's, it frees the mouse and pauses walking while the camera looks into the hangar
   let fpBeforeHangar = false;
   const hangarUI = lazyMenu<HangarUI>(['show'], async () => (await import('./hangar-ui')).createHangarUI(root, {
@@ -2422,7 +2430,7 @@ export function createWalk(d: WalkDeps) {
       return;
     }
     const s = showroom * showroom * (3 - 2 * showroom);
-    const v = showFrom === 'cabinet' && cabinetView ? cabinetView : showFrom === 'hangar' ? HANGAR_VIEW : d.garage.view;
+    const v = showFrom === 'cabinet' && cabinetView ? cabinetView : showFrom === 'hangar' ? (hangarAt === 'base' ? BASE_HANGAR_VIEW : HANGAR_VIEW) : d.garage.view;
     // Upright screens see less across: step back so the whole car fits (a cabinet's screen: as it's framed)
     const back = showFrom === 'cabinet' ? 1 : THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.9);
     // (the workshop's view moves from part to part as you pick: eased, not cut; the first frame starts on it)
@@ -3496,11 +3504,16 @@ export function createWalk(d: WalkDeps) {
       best = { id: 'boat', label: 'Take a boat' };
       bestD = 0;
     }
-    // The hangar office's door at the airport
-    if (Math.hypot(HANGAR_DOOR.x - pos.x, HANGAR_DOOR.z - pos.z) < 1.2) {
-      best = { id: 'hangar', label: 'Hangar' };
-      bestD = 0;
-    }
+    // The hangar office's door at the airport, and the door into Northgate Air Base's hangar
+    for (const [at, dr] of [
+      ['airport', HANGAR_DOOR],
+      ['base', BASE_HANGAR_DOOR],
+    ] as const)
+      if (Math.hypot(dr.x - pos.x, dr.z - pos.z) < 1.2) {
+        best = { id: 'hangar', label: 'Hangar' };
+        bestD = 0;
+        if (!hangarUI.open) hangarAt = at;
+      }
     // Your car or kart, or your aircraft: whichever is nearer
     const carD = garageUI.open ? Infinity : drive.nearCar(pos.x, pos.z);
     const planeD = hangarUI.open ? Infinity : fly.near(pos.x, pos.z);

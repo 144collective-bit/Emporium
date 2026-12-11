@@ -64,7 +64,7 @@ test("clear of the airport's flights, of each other, of the base's parked aircra
         assert.ok(d >= REACH[ka] + REACH[BASE_FLIGHTS[j].kind], `${BASE_FLIGHTS[i].id} and ${BASE_FLIGHTS[j].id} ${d.toFixed(1)} apart at ${t}`);
       }
       town.forEach((b, j) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) >= REACH[ka] + REACH[FLIGHTS[j].kind] + 20, `${BASE_FLIGHTS[i].id} near ${FLIGHTS[j].id} at ${t}`));
-      for (const p of PARKED) assert.ok(Math.hypot(a.x - p.at[0], a.y, a.z - p.at[1]) > REACH[ka] + (p.kind === 'freighter' ? 10 : 3.6), `${BASE_FLIGHTS[i].id} near a parked ${p.kind} at ${t}`);
+      for (const p of PARKED) assert.ok(Math.hypot(a.x - p.at[0], a.y, a.z - p.at[1]) > REACH[ka] + (p.kind === 'transport' ? 10 : p.kind === 'fighter' ? 5 : 3.6), `${BASE_FLIGHTS[i].id} near a parked ${p.kind} at ${t}`);
       // Over anything built within reach, at least 4 over its top (but its own pad, where a helicopter sets down)
       for (const s of solids) {
         if (a.x < s[0] - REACH[ka] || a.x > s[2] + REACH[ka] || a.z < s[1] - REACH[ka] || a.z > s[3] + REACH[ka]) continue;

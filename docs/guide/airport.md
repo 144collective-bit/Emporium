@@ -185,3 +185,15 @@ keep it up to date when what it describes changes.
     helicopter rides over the floor flying along and settles only under
     `SETTLE_SPEED`. Check the readout, stick, pedals
     and prompt at phone widths, upright and on their side.
+
+## Northgate's hangar (docs/airbase-aircraft-plan.md Phase 5, 2026-12-11)
+
+- `PLAYER_AIRCRAFT` adds `fighter` (the *Arcwing*) and `chopper` (the *Rotorhound*); `HANGAR_OF` (vehicleids.ts) says
+  which hangar each lives in (`HangarId`: `airport` or `northgate`) and `AIRCRAFT_AT(h)` (myplane.ts) lists a hangar's.
+  They fly on the base's models (`TUNES` in flight-sim.ts: the fighter fastest and hardest-turning, the chopper a
+  steady helicopter; `HULLS` their hulls).
+- fly.ts `home(id)` stands each at its own hangar (`BASE_HANGAR_SPOT` for the base's), the ceilings `HANGAR_ROOF` and
+  `BASE_HANGAR_ROOF`; hangar-ui.ts `show(where)` shows only that hangar's cards. walk.ts's `hangarAt` is the hangar
+  whose door you're at (`BASE_HANGAR_VIEW` its camera).
+- Tested in flight.test.ts (the base's hangar: the aircraft fits between its doors, rolls out clear, the chopper lifts
+  under the roof and out).

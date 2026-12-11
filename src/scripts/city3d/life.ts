@@ -254,7 +254,7 @@ interface Rider {
 }
 const riders: Rider[] = [];
 /** The riders' row by their bike (crowdclips.ts) */
-const RIDE_CLIP: Record<BikeId, CrowdClip> = { scooter: 'scoot', streetbike: 'ride', sportbike: 'tuck' };
+const RIDE_CLIP: Record<BikeId, CrowdClip> = { scooter: 'scoot', streetbike: 'ride', sportbike: 'tuck', atv: 'ride' };
 /** The traffic's bikes are drawn at the crowd's size (their riders are), yours at the drivers' */
 const BIKE_K = 0.66 / DRIVER_SCALE;
 /**

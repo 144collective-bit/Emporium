@@ -6,7 +6,7 @@ import { aircraftModel, aircraftNear, type ModelKind } from '../src/scripts/city
 import { farGeometry } from '../src/scripts/city3d/aircraftfar';
 import { FAR_MARGIN } from '../src/scripts/city3d/tiles';
 
-const KINDS: ModelKind[] = ['jet', 'freighter', 'prop', 'heli', 'bizjet'];
+const KINDS: ModelKind[] = ['jet', 'freighter', 'prop', 'heli', 'bizjet', 'transport', 'trainer', 'utility', 'fighter'];
 
 test('each model far off is one piece: its body, livery, lights, surfaces and blades, without its gear or titles', () => {
   for (const kind of KINDS) {

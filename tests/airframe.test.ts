@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   BIZ_BODY,
+  FIGHTER_BODY,
+  TRAINER_BODY,
   FAIRINGS,
   GEAR_TIME,
   JET_BODY,
@@ -28,8 +30,8 @@ import {
   type Station,
 } from '../src/scripts/city3d/airframe';
 
-const KINDS: FrameKind[] = ['jet', 'bizjet', 'prop'];
-const BODY: Partial<Record<FrameKind, Station[]>> = { jet: JET_BODY, bizjet: BIZ_BODY };
+const KINDS: FrameKind[] = ['jet', 'bizjet', 'prop', 'transport', 'trainer', 'fighter'];
+const BODY: Partial<Record<FrameKind, Station[]>> = { jet: JET_BODY, bizjet: BIZ_BODY, trainer: TRAINER_BODY, fighter: FIGHTER_BODY };
 /** A surface's trailing edge's middle in the model at a deflection */
 const tail = (f: ReturnType<typeof frames>[number], d: number) => new THREE.Vector3(1, 0, 0).applyMatrix4(surfaceMatrix(f, d));
 
@@ -143,7 +145,7 @@ function legPoints(l: NonNullable<(typeof LEGS)['jet']>[number]) {
 }
 
 test('the gear stands on the ground when down and folds away inside the body when up', () => {
-  for (const k of ['jet', 'bizjet'] as const) {
+  for (const k of ['jet', 'bizjet', 'trainer', 'fighter'] as const) {
     const st = BODY[k]!;
     const fr = FAIRINGS[k]!;
     const wing = PANELS[k]!.wing;

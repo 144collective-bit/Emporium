@@ -168,8 +168,11 @@ They go into `airbase.ts` in Phase 1, where the tests hold them.
     watchtowers or the people;
   - the personnel and the patrols never stop or chase you;
   - the gate's barrier only stays down.
-  - There are no tanks or missiles. The vehicles are trucks, jeeps, fuel
-    bowsers, tugs, fire engines, buses and helicopters.
+  - There are no missiles. The vehicles are trucks, jeeps, fuel
+    bowsers, tugs, fire engines, buses, helicopters, ATVs and, the
+    owner's exception (2026-12-11, docs/airbase-aircraft-plan.md), tanks
+    with a barrel: parked or driving the base's roads, never firing,
+    never aimed at anyone, the barrel straight ahead.
 - **Made-up names only:**
   - the base, its units, its aircraft and its signs;
   - no real air force, roundel, insignia, aircraft type, maker or real base;

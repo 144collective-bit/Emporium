@@ -18,7 +18,7 @@
  * leans it.
  */
 import { tune, type CarState, type DriveTune, type Feel } from './drive-sim';
-import { BIKES, type BikeId } from './mybike';
+import { BIKES, QUAD, type BikeId } from './mybike';
 
 /** Each bike's feel: light, rear-driven, quick at the bars; the scooter the gentlest */
 // (the lock is the same turning circle as before the bikes came down to a real wheelbase, docs/bikes-plan.md: the
@@ -27,10 +27,11 @@ export const BIKE_FEEL: Record<BikeId, Feel> = {
   scooter: { mass: 0.5, loose: 0.15, rwd: true, steerRate: 4.6, lock: 0.623 },
   streetbike: { mass: 0.55, loose: 0.3, rwd: true, steerRate: 4.8, lock: 0.508 },
   sportbike: { mass: 0.6, loose: 0.35, rwd: true, steerRate: 4.6, lock: 0.416 },
+  atv: { mass: 0.65, loose: 0.1, rwd: true, steerRate: 4.2, lock: 0.56 },
 };
 
 /** The lean: as far over as each bike goes (radians), and how quickly it follows (1/s) */
-export const LEAN = { most: { scooter: 0.5, streetbike: 0.68, sportbike: 0.8 } as Record<BikeId, number>, rate: 7 };
+export const LEAN = { most: { scooter: 0.5, streetbike: 0.68, sportbike: 0.8, atv: 0.05 } as Record<BikeId, number>, rate: 7 };
 /** Gravity in tiles a second squared (9.8 m/s², a tile about 1.8 m) */
 export const G = 9.8 / 1.8;
 /** Resting on the left foot: how far over, and under what speed the foot starts coming down (tiles/s) */
@@ -45,13 +46,17 @@ export function tuneBike(d: { speed: number; accel: number; grip: number }, id: 
 
 const smooth = (k: number) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 
-/** How far the rider's foot is down: 1 stopped, 0 from `REST.below` up */
-export const footDown = (s: CarState) => 1 - smooth(Math.abs(s.speed) / REST.below);
+/** How far the rider's foot is down: 1 stopped, 0 from `REST.below` up (never on the ATV: it stands on its own) */
+export const footDown = (s: CarState, id?: BikeId) => (id && QUAD[id] ? 0 : 1 - smooth(Math.abs(s.speed) / REST.below));
+/** How far over it rests when stopped or parked: on the left foot or its side stand, the ATV level */
+export const restLean = (id: BikeId) => (QUAD[id] ? 0 : REST.lean);
 
 /** Where the lean is heading: into the turn by the pull of it, within its most, onto the foot as it stops */
 export function leanTarget(s: CarState, id: BikeId) {
   const most = LEAN.most[id];
   const turn = Math.max(-most, Math.min(most, -Math.atan((s.speed * s.yawRate) / G)));
+  // (the ATV leans out of a turn a touch on its tyres, never onto a foot)
+  if (QUAD[id]) return -turn;
   const f = footDown(s);
   return turn * (1 - f) + REST.lean * f;
 }
