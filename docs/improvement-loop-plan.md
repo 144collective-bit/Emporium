@@ -1246,7 +1246,7 @@ session.)
   land. The hunt's "riverside parks' inner lawns" are outer.ts `PADS` (the game's district plots and lots: they
   don't move or change price), so they're J16's (one look for every empty lot), not R3 lawns. Shot at `t-air` and
   close by. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (The Trenches, foot) pass.
-- 2026-12-11, night 19 pass 3 (00:10): Exits 7a3, the metro's spans, needs the owner (#PR). Measured at the north
+- 2026-12-11, night 19 pass 3 (00:10): Exits 7a3, the metro's spans, needs the owner (#444). Measured at the north
   interchange: no ground for a pillar or portal leg from s 23 to 45 (frontage road, deck, frontage road end to end),
   so the span is 24 whatever is built; the question under "Waiting on the owner". No code changed; the metro stays
   as it stands.
