@@ -43,6 +43,7 @@ import {
   type LanePair,
 } from './gamefloors';
 import { TOWERS } from './complex';
+import { BOWL_FP, bowlStance, type BowlNow, type BowlStance } from './bowlstance';
 
 /** The bed's top over the floor; the gutters' floor */
 const BED = 0.05;
@@ -83,6 +84,9 @@ interface Built {
 }
 let built: Built | null = null;
 const DOTS = 14;
+/** The power's bar in first person: down the lane past the foul line, in its left gutter (the rules' metres), where a
+ * phone held upright sees it too */
+const FP_METER = { x: -GUTTER + 0.07, z: BOWL_FP.look.arrows };
 
 type TowerId = 'main' | 'west';
 const towerOf = (t: TowerId) => TOWERS.find((q) => q.id === t)!;
@@ -305,8 +309,9 @@ const BALL_COL = { you: PAL.magenta, house: PAL.cyan };
 const restPins = (): PinS[] => SPOTS.map(([x, z]) => ({ x, z, vx: 0, vz: 0, down: false, out: false, up: true }));
 const restBall = { x: START_X, z: -0.4, gutter: false, live: false };
 
-/** Pair `k`'s pins and balls: the game's sides, or racked at rest */
-function setPair(k: number, st: BowlS | null) {
+/** Pair `k`'s pins and balls: the game's sides, or racked at rest; `fp` his stance in first person (your ball where it
+ * says: in his hand, or on its way from his fingers) */
+function setPair(k: number, st: BowlS | null, fp: BowlStance | null = null) {
   const B = built;
   if (!B) return;
   const p = LANE_PAIRS[k];
@@ -333,8 +338,9 @@ function setPair(k: number, st: BowlS | null) {
       B.pins.setMatrixAt(at, m4);
     }
     const ball = side?.ball3 ?? restBall;
-    const shown = !!side && (ball.live || ball.z < 0.1);
-    const bp = lanePoint(p, which, ball.x, Math.max(ball.z, -0.4), (ball.gutter ? GUTTER_Y : BED) + BALL);
+    const held = which === 'you' && fp?.ball;
+    const shown = !!side && (!!held || ball.live || (ball.z < 0.1 && !(fp && which === 'you')));
+    const bp = held || lanePoint(p, which, ball.x, Math.max(ball.z, -0.4), (ball.gutter ? GUTTER_Y : BED) + BALL);
     m4.compose(shown ? v.set(bp.x, bp.y, bp.z) : v.set(0, -999, 0), q.identity(), shown ? one : none);
     B.balls.setMatrixAt(k * 2 + w, m4);
     B.balls.setColorAt(k * 2 + w, col.set(BALL_COL[which]));
@@ -345,6 +351,10 @@ function setPair(k: number, st: BowlS | null) {
 
 const pairOf = (spot: number) => GAME_SPOTS[spot]?.pair ?? null;
 let lastPair = -1;
+/** First person on the approach (the arcade's last view asked): the ball in his hand (docs/table-fp-plan.md Phase 4) */
+let bowlFp = false;
+/** His stance on a pair's approach in first person (bowlstance.ts) */
+const stanceOn = (p: LanePair, st: BowlS) => bowlStance((x, z, h) => lanePoint(p, 'you', x, z, h), st as unknown as BowlNow);
 /** Ten-Pin's game shown on its pair of lanes (`spot`: gamefloors.ts `GAME_SPOTS`); null racks them at rest */
 export function showBowl(s: unknown, spot: number) {
   if (!built) return;
@@ -360,10 +370,11 @@ export function showBowl(s: unknown, spot: number) {
     return;
   }
   lastPair = k;
-  setPair(k, st);
+  const P = LANE_PAIRS[k];
+  const fp = bowlFp ? stanceOn(P, st) : null;
+  setPair(k, st, fp);
   // (lining up and holding: the line the ball will take, as dots down the lane; the power's bar beside the foul line)
   const lining = st.phase === 'aim' || st.phase === 'power';
-  const P = LANE_PAIRS[k];
   if (lining) {
     const path = pathOf(st.aim, st.phase === 'power' ? st.power : 0.6, st.spin, HEAD - 1, (HEAD - 1) / DOTS).pts;
     let n = 0;
@@ -378,16 +389,28 @@ export function showBowl(s: unknown, spot: number) {
   } else built.dots.count = 0;
   built.meter.visible = st.phase === 'power';
   if (built.meter.visible) {
-    const [mx, mz] = onFloor('main', P.floor, FOUL_X - 0.2, P.side * (LANE_Z.you - LANE_W / 2 - 0.12));
-    built.meter.position.set(mx, plateY('main', P.floor), mz);
+    // (in first person down the lane in its left gutter, where his eye sees it as he walks up)
+    if (fp) {
+      const m = lanePoint(P, 'you', FP_METER.x, FP_METER.z, GUTTER_Y);
+      built.meter.position.set(m.x, m.y, m.z);
+    } else {
+      const [mx, mz] = onFloor('main', P.floor, FOUL_X - 0.2, P.side * (LANE_Z.you - LANE_W / 2 - 0.12));
+      built.meter.position.set(mx, plateY('main', P.floor), mz);
+    }
     built.meter.scale.set(1, 0.05 + st.power * 0.6, 1);
   }
 }
-/** The camera on the lanes: behind your ball as it rolls, on the pins as they fall, behind it at rest between */
-export function bowlCam(s: unknown, spot: number) {
+/** The camera on the lanes: behind your ball as it rolls, on the pins as they fall, behind it at rest between; in first
+ * person (`first`) from his eyes on the approach, his stance with it (`bowl`) */
+export function bowlCam(s: unknown, spot: number, first = false) {
+  bowlFp = first;
   const p = pairOf(spot);
   if (!p) return null;
   const st = s as BowlS | null;
+  if (first && st) {
+    const fp = stanceOn(p as LanePair, st);
+    return { eye: fp.eye, at: fp.at, bowl: fp };
+  }
   const b = st?.you.ball3;
   const rolling = !!st && st.phase === 'roll' && !!b;
   return laneView(p as LanePair, rolling && b ? { x: b.x, z: b.live ? Math.max(0, b.z) : HEAD } : null);

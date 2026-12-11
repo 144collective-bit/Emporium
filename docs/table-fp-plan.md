@@ -139,3 +139,32 @@ each with the owner's sign-off. Keep this file and its row in
 - From his eyes on the approach: the ball in his right hand, the steps, the
   swing back and the release at the foul line, the ball rolling on down the
   lane in view.
+
+**Built (2026-12-11, waiting on the owner's sign-off):**
+
+- bowlstance.ts (DOM-free, `tests/bowlstance.test.ts`): `bowlStance()` his
+  eye over his feet back on the approach (`BOWL_FP.start`), on the arrows,
+  the ball held low and right before his chest in his right hand. Holding
+  the button he walks up the approach (`walk`, `steps`, the eye bobbing),
+  the ball pushed away and swung back on his straight arm as far as the
+  power's up and forward again as it falls (`swingAt()`). Let go: the slide
+  to the line, crouched and leant in (`crouchAt()`), the arm swung through
+  and up ahead (`throughAt()`), the ball leaving his fingers just past the
+  bottom by the foul line (`freeAt()`) and drawn from there onto the rules'
+  ball (`catch`); a quick let-go holds the arm a moment till he's slid up
+  (`armTime()`). The view lifts from the arrows to the pins as it rolls;
+  the arm drops out of view and he stands to watch. The rules
+  (arcade-bowl.ts) are unchanged.
+- The camera: gamefloors3d.ts `bowlCam()` gives his eye and the stance
+  (`bowl`) in first person, kept to as he walks up and slides (walk.ts),
+  not eased after; between balls it cuts back to the start. Third person
+  as before.
+- The arm: bowlhands.ts (lazy, `the ball` in walk.ts), his right arm in
+  his sleeve, the hand cupped under the ball; the ball is the lane's own,
+  drawn where the stance says (`showBowl()`). The power's bar stands in
+  the lane's left gutter at the arrows in first person, where a phone
+  upright sees it too.
+- Checked: the tests (every lane, five holds from a quick let-go to two
+  seconds, played through the rules); frames on desktop, a phone upright
+  and in third person; the smoke. The swing and the release are too quick
+  for the frames: their move is the tests'.

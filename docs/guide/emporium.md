@@ -148,7 +148,9 @@ sliding the cue back through the bridge; the pub's table the same. In third pers
 shot and bends over the cue, the camera close behind him over his right shoulder (`CUE_TP.cam`; cuestance.ts `cueSpot()`, `cueRoute()`, `cueView()`,
 moments.ts's `cue`, tablegame3d.ts `cueCam()`). Darts in first person (Phase 3) are from his eyes at the oche, the dart
 in his right hand pointing at the sight, drawn back and thrown from his fingers (dartstance.ts `dartStance()`,
-tablegame3d.ts `dartStanceAt()`, darthands.ts; the pub's oche the same). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
+tablegame3d.ts `dartStanceAt()`, darthands.ts; the pub's oche the same). Bowling in first person (Phase 4) is from his
+eyes on the approach, the ball in his right hand, walked up and swung back as the power's held, slid and let go at the
+foul line (bowlstance.ts `bowlStance()`, gamefloors3d.ts `bowlCam()` and `showBowl()`, bowlhands.ts). Its `BALL` is arcade-pool.ts `BALL_R`. No numbers on
 the boards. All four are arcade games: `ARCADE_IDS`, `TABLE_GAMES` in arcade.ts, `GAMES` in arcade-ui.ts. The moving
 pieces (the balls, the cue and its guide, the darts and the sight: `tablePieces()`) and the board's face
 (`boardFace()`) are tablegame3d.ts's, shared with the Brook & Lantern's table and oche (docs/pub-games-plan.md,
