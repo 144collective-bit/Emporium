@@ -19,13 +19,14 @@ import { PUB_PLAY } from './pubroom';
 import type { PubGame } from './pubgames';
 import type { CueStance, TableRect } from './cuestance';
 import type { DartStance } from './dartstance';
+import type { BowlStance } from './bowlstance';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
  * Degen dancing behind it), or in 3D with only the header and the touch row (the claw machine) */
 type Mode = 'screen' | 'overlay' | '3d' | 'strip';
 /** A view for the camera; at a pool table in first person, his stance down the shot with it (cuestance.ts) */
-type View = { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance; table?: TableRect; dart?: DartStance };
+type View = { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance; table?: TableRect; dart?: DartStance; bowl?: BowlStance };
 interface Game {
   rules: ArcadeRules<unknown>;
   draw: Draw;
