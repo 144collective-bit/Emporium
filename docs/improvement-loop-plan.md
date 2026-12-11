@@ -1250,7 +1250,7 @@ session.)
   interchange: no ground for a pillar or portal leg from s 23 to 45 (frontage road, deck, frontage road end to end),
   so the span is 24 whatever is built; the question under "Waiting on the owner". No code changed; the metro stays
   as it stands.
-- 2026-12-11, night 19 passes 4 to 5 (01:10, 02:10): J17 (R1), the el's underside in The Trenches (#PR). The el's
+- 2026-12-11, night 19 passes 4 to 5 (01:10, 02:10): J17 (R1), the el's underside in The Trenches (#445). The el's
   spans (metro-draw.ts) had plate girders and bracing; under the deck now two stringers, cross-beam ribs between the
   girders (near only) and a bearing block under each girder at every pillar. The hunt's view (`t-high`) turned out
   to look up at Trench Avenue station's platform, a plain 0.3 slab on brackets: given a steel fascia beam along its
