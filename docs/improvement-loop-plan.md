@@ -631,7 +631,7 @@ session.)
   (`PLAN_BEFORE_EXITS` stays, and with it the old ramps' data the metro reads); (c) move the line at these
   crossings (a different street or a skew crossing: many knock-ons, stations and portals with it); (d) hold 7a3's
   metro half and go on with the frontage roads' sidewalks first. Until then the metro stays as it stands (the owner's
-  (a), 2026-12-08).
+  (a), 2026-12-08). **Owner's answer (2026-12-11): (a).** Built the same day: see the exits plan's 7a3.
 
 ## The log
 
