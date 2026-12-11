@@ -1,7 +1,7 @@
 // Taxis and walking on the new interchanges (docs/exits-plan.md 6b; the city's own since 7a2): a taxi
 // drives from any place to any other on the new plan's roads (never an old ramp), to the kerb nearest it, up the new
-// ramps where they're quicker and waiting at their meters; and the crowd crosses where it crosses today, never at the
-// frontage roads' junctions, whose sidewalks Phase 7 draws. (Walking off the new ramps' low ends: exitsroutes.test.ts.)
+// ramps where they're quicker and waiting at their meters; and the crowd crosses where it did, and since 7a3 at the
+// frontage roads' lit junctions too, their sidewalks on the far side from the deck. (Walking off the new ramps' low ends: exitsroutes.test.ts.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/scripts/city3d/golfbake';
@@ -60,10 +60,50 @@ test('a long ride takes a new on-ramp up to the deck, waiting its turn at the me
   assert.ok(climb > 10, `${climb} tiles up a new ramp`);
 });
 
-test("the crowd crosses where it does today: never at a frontage road's junction", () => {
-  // (as life.ts asks: the streets but the interchanges' own, `x1-` to `x4-`, until 7a3 draws their sidewalks)
-  const links = crossingLinks(BLOCKS, PLAN.streets.filter((s) => !/^x\d-/.test(s.id)));
-  assert.deepEqual(links.map(key).sort(), CITY_LINKS.map(key).sort());
-  const city = new Set(PLAN.streets);
-  for (const l of links) assert.ok(l.j.streets.every((s) => city.has(s)), `at ${l.j.streets.map((s) => s.id).join(' and ')}`);
+test("the crowd crosses where it did, and at the frontage roads' lit junctions too (7a3): over the arterial only, never under a ramp nor over a frontage road", () => {
+  const links = crossingLinks(BLOCKS, PLAN.streets);
+  const keys = new Set(links.map(key));
+  // (every crossing there was before the interchanges still there)
+  for (const l of CITY_LINKS) assert.ok(keys.has(key(l)), `gone: ${key(l)}`);
+  const before = new Set(CITY_LINKS.map(key));
+  const added = links.filter((l) => !before.has(key(l)));
+  assert.ok(added.length >= 10, `${added.length} new crossings`);
+  const ramps = PLAN.streets.filter((s) => s.kind === 'ramp');
+  const fronts = PLAN.streets.filter((s) => /^x\d-.*-front$/.test(s.id));
+  for (const l of added) {
+    // (each at a frontage road's junction, waiting on its lights)
+    assert.ok(l.j.streets.some((s) => fronts.includes(s)), `a new crossing at ${l.j.streets.map((s) => s.id).join(' and ')}`);
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const p: [number, number] = [l.from[0] + (l.to[0] - l.from[0]) * t, l.from[1] + (l.to[1] - l.from[1]) * t];
+      for (const r of ramps) assert.ok(distToStreet(r, p) > r.half + 0.3, `a crossing under ${r.id}`);
+      for (const f of fronts) assert.ok(distToStreet(f, p) > f.half, `a crossing over ${f.id}`);
+    }
+  }
+});
+
+// docs/exits-plan.md 7a3: the frontage roads' sidewalks walked at their height, their roads and the deck side not
+import { baseAt } from '../src/scripts/city3d/groundheight';
+import { interchanges } from '../src/scripts/city3d/exits2';
+
+test("the frontage roads' sidewalks are walked at the sidewalk's height on their side away from the deck; the road and the deck side are the street", () => {
+  let walked = 0;
+  for (const x of interchanges(PLAN.streets))
+    for (const f of x.frontage)
+      for (let i = 1; i < f.pts.length; i++) {
+        const [a, b] = [f.pts[i - 1], f.pts[i]];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 1) continue;
+        const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const [nx, nz] = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+        const at = (w: number) => baseAt(m[0] + nx * w, m[1] + nz * w).base;
+        const w = f.half + f.walk / 2 + 0.1;
+        // (one side is the walk, the other isn't; the road between is the street)
+        assert.ok(Math.abs(at(0) - 0.035) < 1e-9, `${f.id}: its road raised`);
+        const sides = [at(w), at(-w)].sort((p, q) => p - q);
+        if (sides[1] < 0.1) continue; // (where a block's slab or another road takes the strip)
+        assert.ok(Math.abs(sides[1] - 0.14) < 1e-9 || Math.abs(sides[1] - 0.15) < 1e-9, `${f.id}: its walk at ${sides[1]}`);
+        if (Math.abs(sides[1] - 0.14) < 1e-9) walked++;
+      }
+  // (the frontage roads' own walks, not only the blocks' slabs beside them)
+  assert.ok(walked > 20, `${walked} segments walked`);
 });
