@@ -1262,7 +1262,7 @@ session.)
   (docksport3d.ts `drawWarehouse()`) had a dark parapet and plant drawn near only on the full tier: now a stone coping
   along the parapet, two rows of glazed rooflights (unlit), a pair of vents and the plant at every distance. Shot
   before and after at `e-docks`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
-- 2026-12-11, owner's session: Exits 7a3, the metro's half, with the owner's (a) (#PR). The metro stands its pillars
+- 2026-12-11, owner's session: Exits 7a3, the metro's half, with the owner's (a) (#449). The metro stands its pillars
   by the city's plan (metro.ts reads `PLAN`; its climbs and clearances the plan's ramp streets; `PLAN_BEFORE_EXITS`
   gone). Three spans over 18 where it crosses an interchange: 23 (north, ns3), 23.5 (exit 7), 23.3 (west run),
   `LONG_SPANS` to `SPAN.long` 24, each on a through truss along both edges (metro-draw.ts: the depth above the deck,
