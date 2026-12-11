@@ -6,6 +6,9 @@
  * the club's fascia, roller doors half up, strip lights; inside, benches with vices under the tool walls, karts up on
  * stands and one on a trolley, the engine rack, the parts counter and its shelves); the tyre store (racks of tyres,
  * the fitting machine); the loose stacks of tyres round them and along the pit lane. The insides are near only.
+ * 4c, the paddock: its hardstanding with the bays' lines; the transporters (cab, box, the team's stripe) with their
+ * awnings out (karts on stands, a chest and tyres under them, near only); the vans and their kart trailers; the kart
+ * wash (its wall, splash screens and spray frame, a kart in it); the scrutineering bay and the weighbridge.
  */
 import { KART_STAND, KART_TROLLEY, mockHireKart, mockKart } from './kartmock';
 import * as THREE from 'three';
@@ -14,6 +17,7 @@ import { site } from './tilework';
 import { SITE2 } from './kartcircuit2';
 import {
   APRON2,
+  AWNING2,
   BENCHES2,
   BRIEF_BENCHES2,
   CABIN2,
@@ -37,6 +41,24 @@ import {
   WALL,
   WORKSHOP2,
   W2,
+  PADDOCK2,
+  SCRUT2,
+  SCRUT_DESK2,
+  SCRUT_TABLE2,
+  TEAMS2,
+  TRAILER2,
+  TRANSPORTERS2,
+  TRUCK2,
+  VAN2,
+  VANS2,
+  WASH2,
+  WASHER2,
+  WASH_KART2,
+  WEIGH2,
+  WEIGH_POST2,
+  awningPosts,
+  scrutPosts,
+  type Transporter2,
   type URect,
 } from './kartvenue2';
 import { COVER } from './palette';
@@ -301,6 +323,171 @@ function cabinInside(b: Batch) {
   }
 }
 
+/* ---------- 4c: the paddock ---------- */
+
+const TEAM = TEAMS2.map((c) => toon(c));
+const HARD = toon('#4b4868');
+const CAB_GLASS = toon('#22304a');
+const WET = toon('#3c4f6e');
+const HAZARD = toon('#ffd23f');
+const DIAL = neon('#7dffb0', 0.5, 1.2);
+
+/** A wheel standing on the ground: its middle at u, v, its axle along u (`alongU`) or v */
+function wheel(b: Batch, u: number, v: number, r: number, w: number, alongU: boolean) {
+  const [x, z] = W2(u, v);
+  const g = unitCyl(r, w, 10);
+  b.add((alongU ? g.rotateZ(Math.PI / 2) : g.rotateX(Math.PI / 2)).translate(x, r, z), TYRE);
+}
+
+/** A transporter, nose west: the cab, the box on its chassis with the team's stripe along it, its wheels */
+function transporter(b: Batch, t: Transporter2) {
+  const r = t.body;
+  const team = TEAM[t.team % TEAM.length];
+  const cab: URect = { u0: r.u0, v0: r.v0 + 0.1, u1: r.u0 + TRUCK2.cab, v1: r.v1 - 0.1 };
+  boxU(b, cab, 0.5, TRUCK2.cabH, team);
+  boxU(b, { u0: cab.u0 - 0.02, v0: cab.v0 + 0.15, u1: cab.u0, v1: cab.v1 - 0.15 }, 1.45, 2.3, CAB_GLASS);
+  boxU(b, { u0: cab.u0 + 0.5, v0: cab.v0 - 0.02, u1: cab.u1 - 0.3, v1: cab.v0 }, 1.5, 2.25, CAB_GLASS);
+  boxU(b, { u0: cab.u0 - 0.12, v0: cab.v0, u1: cab.u0, v1: cab.v1 }, 0.45, 0.8, STEEL);
+  // The box: white, the team's stripe along both sides, a dark skirt under it
+  const box: URect = { u0: r.u0 + TRUCK2.cab + 0.25, v0: r.v0, u1: r.u1, v1: r.v1 };
+  boxU(b, box, 1.0, TRUCK2.h, WHITE);
+  boxU(b, { u0: box.u0, v0: box.v0 + 0.2, u1: box.u1, v1: box.v1 - 0.2 }, 0.55, 1.0, STEEL);
+  for (const v of [box.v0 - 0.012, box.v1]) boxU(b, { u0: box.u0 + 0.3, v0: v, u1: box.u1 - 0.3, v1: v + 0.012 }, 1.7, 2.5, team);
+  for (const u of [cab.u0 + 1.1, box.u0 + 1.2, box.u1 - 2.4, box.u1 - 1.2]) for (const v of [r.v0 + 0.2, r.v1 - 0.2]) wheel(b, u, v, 0.5, 0.32, false);
+}
+/** Its awning: a canvas roof from the box's side out to three posts, a valance along its outer edge */
+function awning(b: Batch, t: Transporter2) {
+  const a = t.awning;
+  const team = TEAM[t.team % TEAM.length];
+  for (const [u, v] of awningPosts(a)) boxU(b, { u0: u - 0.05, v0: v - 0.05, u1: u + 0.05, v1: v + 0.05 }, PAVING, AWNING2.h, STEEL);
+  boxU(b, { u0: a.u0 - 0.1, v0: a.v0 - 0.1, u1: a.u1 + 0.1, v1: a.v1 }, AWNING2.h, AWNING2.h + 0.08, team);
+  boxU(b, { u0: a.u0 - 0.1, v0: a.v0 - 0.14, u1: a.u1 + 0.1, v1: a.v0 - 0.1 }, AWNING2.h - 0.3, AWNING2.h + 0.08, WHITE);
+}
+/** Under an awning (near only): the karts on their stands, the tool chest, a stack of tyres, a mat under each kart */
+function awningInside(b: Batch, t: Transporter2) {
+  const team = TEAM[t.team % TEAM.length];
+  for (const [u, v] of t.karts) {
+    boxU(b, { u0: u - 0.9, v0: v - 0.7, u1: u + 0.9, v1: v + 0.7 }, PAVING, PAVING + 0.012, STEEL);
+    kartUp(b, u, v, Math.PI / 2, team, false);
+  }
+  boxU(b, t.chest, PAVING, 0.85, CLUB_B);
+  boxU(b, { u0: t.chest.u0 - 0.02, v0: t.chest.v0 - 0.02, u1: t.chest.u1 + 0.02, v1: t.chest.v1 + 0.02 }, 0.85, 0.9, STEEL);
+  for (let k = 0; k < 4; k++) flatTyre(b, t.tyres[0], t.tyres[1], PAVING + k * TYRE2.h, k === 3 ? team : TYRE);
+}
+/** A van, nose north, and the kart trailer behind it (a deck on two wheels, rails, a kart strapped on) */
+function van(b: Batch, v: (typeof VANS2)[number]) {
+  const r = v.van;
+  const team = TEAM[v.team % TEAM.length];
+  boxU(b, { u0: r.u0, v0: r.v0 + 1.2, u1: r.u1, v1: r.v1 }, 0.4, VAN2.h, WHITE);
+  boxU(b, { u0: r.u0, v0: r.v0, u1: r.u1, v1: r.v0 + 1.2 }, 0.4, 1.35, WHITE);
+  boxU(b, { u0: r.u0 + 0.12, v0: r.v0 + 1.14, u1: r.u1 - 0.12, v1: r.v0 + 1.2 }, 1.35, VAN2.h - 0.12, CAB_GLASS);
+  for (const u of [r.u0 - 0.012, r.u1]) boxU(b, { u0: u, v0: r.v0 + 1.5, u1: u + 0.012, v1: r.v1 - 0.3 }, 1.0, 1.5, team);
+  for (const vv of [r.v0 + 0.8, r.v1 - 0.9]) for (const u of [r.u0 + 0.12, r.u1 - 0.12]) wheel(b, u, vv, 0.36, 0.24, true);
+  const t = v.trailer;
+  boxU(b, t, TRAILER2.deck - 0.1, TRAILER2.deck, STEEL);
+  boxU(b, { u0: (t.u0 + t.u1) / 2 - 0.04, v0: r.v1, u1: (t.u0 + t.u1) / 2 + 0.04, v1: t.v0 }, TRAILER2.deck - 0.14, TRAILER2.deck - 0.06, STEEL);
+  for (const u of [t.u0, t.u1 - 0.05]) boxU(b, { u0: u, v0: t.v0, u1: u + 0.05, v1: t.v1 }, TRAILER2.deck, TRAILER2.rail, STEEL);
+  for (const u of [t.u0 - 0.1, t.u1 + 0.1]) wheel(b, u, (t.v0 + t.v1) / 2, 0.3, 0.2, true);
+}
+function trailerKart(b: Batch, v: (typeof VANS2)[number]) {
+  const t = v.trailer;
+  const [x, z] = W2((t.u0 + t.u1) / 2, (t.v0 + t.v1) / 2);
+  const paint = TEAM[v.team % TEAM.length];
+  mockKart((g, part) => b.add(g.rotateY(Math.PI / 2).translate(x, 0, z), part === 'paint' ? paint : part === 'tyre' ? TYRE : part === 'metal' ? STEEL : INK), TRAILER2.deck - 0.1);
+}
+/** The kart wash: a wet floor with a drain, the wall behind and the splash screens, a frame of spray bars, the washer; a kart on a stand in it */
+function wash(b: Batch) {
+  const w = WASH2;
+  flatU(b, { u0: w.u0, v0: w.v0, u1: w.u1, v1: w.v1 }, PAVING + 0.012, WET);
+  boxU(b, { u0: w.u0, v0: w.v0, u1: w.u0 + WALL, v1: w.v1 }, 0, w.h, CLAD);
+  for (const v of [w.v0, w.v1 - 0.12]) boxU(b, { u0: w.u0, v0: v, u1: w.u1 - 1.5, v1: v + 0.12 }, 0, w.screen, CLUB_A);
+  // The frame: a post at each outer corner of the screens, a bar across with the spray heads
+  for (const v of [w.v0 + 0.06, w.v1 - 0.06]) boxU(b, { u0: w.u1 - 1.6, v0: v - 0.05, u1: w.u1 - 1.5, v1: v + 0.05 }, 0, w.h, STEEL);
+  boxU(b, { u0: w.u1 - 1.6, v0: w.v0, u1: w.u1 - 1.5, v1: w.v1 }, w.h - 0.1, w.h, STEEL);
+  boxU(b, { u0: w.u0, v0: (w.v0 + w.v1) / 2 - 0.04, u1: w.u1 - 1.5, v1: (w.v0 + w.v1) / 2 + 0.04 }, w.h - 0.1, w.h - 0.02, STEEL);
+}
+function washInside(b: Batch) {
+  const w = WASH2;
+  boxU(b, { u0: WASH_KART2[0] - 0.5, v0: WASH_KART2[1] + 1.2, u1: WASH_KART2[0] + 0.5, v1: WASH_KART2[1] + 1.5 }, PAVING + 0.012, PAVING + 0.03, STEEL);
+  kartUp(b, WASH_KART2[0], WASH_KART2[1], 0, CLUB_A, false);
+  boxU(b, WASHER2, 0, 0.8, HAZARD);
+  boxU(b, { u0: WASHER2.u0 + 0.3, v0: WASHER2.v0 + 0.3, u1: WASHER2.u0 + 0.4, v1: WASHER2.v0 + 0.4 }, 0.8, 1.1, STEEL);
+  for (let u = w.u0 + 1; u < w.u1 - 2; u += 1.1) boxU(b, { u0: u, v0: (w.v0 + w.v1) / 2 - 0.05, u1: u + 0.1, v1: (w.v0 + w.v1) / 2 + 0.05 }, w.h - 0.22, w.h - 0.1, CLUB_B);
+}
+/** The scrutineering bay: a canopy on four posts, the inspection table and the desk; the weighbridge's plate and its readout */
+function scrutineering(b: Batch) {
+  const c = SCRUT2;
+  for (const [u, v] of scrutPosts()) boxU(b, { u0: u - 0.08, v0: v - 0.08, u1: u + 0.08, v1: v + 0.08 }, PAVING, c.h, STEEL);
+  boxU(b, { u0: c.u0 - 0.3, v0: c.v0 - 0.3, u1: c.u1 + 0.3, v1: c.v1 + 0.3 }, c.h, c.h + 0.16, ROOF);
+  boxU(b, { u0: c.u0 - 0.3, v0: c.v0 - 0.34, u1: c.u1 + 0.3, v1: c.v0 - 0.3 }, c.h - 0.3, c.h + 0.16, HAZARD);
+  // (hatched paint round the bay's floor)
+  for (const v of [c.v0, c.v1 - 0.12]) boxU(b, { u0: c.u0, v0: v, u1: c.u1, v1: v + 0.12 }, PAVING, PAVING + 0.012, HAZARD);
+  // The weighbridge: a steel plate a hair proud, a yellow border, the readout's post with a lit dial
+  const p = WEIGH2;
+  boxU(b, { u0: p.u0 - 0.12, v0: p.v0 - 0.12, u1: p.u1 + 0.12, v1: p.v1 + 0.12 }, PAVING, PAVING + 0.012, HAZARD);
+  boxU(b, p, PAVING, PAVING + 0.03, SHUTTER);
+  const [u, v] = WEIGH_POST2;
+  boxU(b, { u0: u - 0.05, v0: v - 0.05, u1: u + 0.05, v1: v + 0.05 }, PAVING, 1.2, STEEL);
+  boxU(b, { u0: u - 0.22, v0: v - 0.08, u1: u + 0.22, v1: v + 0.08 }, 1.2, 1.55, INK);
+  boxU(b, { u0: u - 0.24, v0: v - 0.15, u1: u - 0.22, v1: v + 0.15 }, 1.28, 1.48, DIAL);
+}
+function scrutInside(b: Batch) {
+  const t = SCRUT_TABLE2;
+  for (const u of [t.u0 + 0.1, t.u1 - 0.2]) boxU(b, { u0: u, v0: t.v0 + 0.1, u1: u + 0.1, v1: t.v1 - 0.1 }, PAVING, 0.5, STEEL);
+  boxU(b, t, 0.5, 0.56, SHUTTER);
+  const [x, z] = W2((t.u0 + t.u1) / 2, (t.v0 + t.v1) / 2);
+  mockKart((g, part) => b.add(g.translate(x, 0, z), part === 'paint' ? CLUB_B : part === 'tyre' ? TYRE : part === 'metal' ? STEEL : INK), 0.56);
+  boxU(b, SCRUT_DESK2, PAVING, 0.95, CLAD_DARK);
+  boxU(b, { u0: SCRUT_DESK2.u0 - 0.04, v0: SCRUT_DESK2.v0 - 0.04, u1: SCRUT_DESK2.u1 + 0.04, v1: SCRUT_DESK2.v1 + 0.04 }, 0.95, 1.0, WOOD);
+}
+/** The hardstanding, and the paint on it: a bay round each transporter and van, the lane's edges */
+function paddockGround(b: Batch) {
+  flatU(b, PADDOCK2, PAVING, HARD);
+  const line = (r: URect) => boxU(b, r, PAVING, PAVING + 0.012, PAINT);
+  for (const t of TRANSPORTERS2) {
+    const r = t.body;
+    line({ u0: r.u0 - 0.5, v0: r.v0 - AWNING2.d - 0.5, u1: r.u0 - 0.4, v1: r.v1 + 0.4 });
+    line({ u0: r.u1 + 0.4, v0: r.v0 - AWNING2.d - 0.5, u1: r.u1 + 0.5, v1: r.v1 + 0.4 });
+  }
+  for (const v of VANS2) for (const u of [v.van.u0 - 0.5, v.van.u1 + 0.4]) line({ u0: u, v0: v.van.v0 - 0.3, u1: u + 0.1, v1: v.trailer.v1 + 0.3 });
+}
+
+function registerPaddock(rectW: (r: URect, m?: number) => [number, number, number, number]) {
+  site('riverside paddock', rectW(PADDOCK2), (into) => {
+    const b = new Batch();
+    paddockGround(b);
+    b.build(into, { cast: false, receive: true });
+  });
+  TRANSPORTERS2.forEach((t, i) => {
+    site(`riverside transporter ${i}`, rectW({ u0: t.body.u0, v0: t.awning.v0, u1: t.body.u1, v1: t.body.v1 }, 1), (into) => {
+      const b = new Batch();
+      transporter(b, t);
+      awning(b, t);
+      b.detail(() => awningInside(b, t));
+      b.build(into);
+    });
+  });
+  const vans: URect = { u0: Math.min(...VANS2.map((v) => v.van.u0)), v0: Math.min(...VANS2.map((v) => v.van.v0)), u1: Math.max(...VANS2.map((v) => v.van.u1)), v1: Math.max(...VANS2.map((v) => v.trailer.v1)) };
+  site('riverside vans', rectW(vans, 1), (into) => {
+    const b = new Batch();
+    VANS2.forEach((v) => van(b, v));
+    b.detail(() => VANS2.forEach((v) => trailerKart(b, v)));
+    b.build(into);
+  });
+  site('riverside kart wash', rectW(WASH2, 1), (into) => {
+    const b = new Batch();
+    wash(b);
+    b.detail(() => washInside(b));
+    b.build(into);
+  });
+  site('riverside scrutineering', rectW({ u0: SCRUT2.u0, v0: SCRUT2.v0, u1: WEIGH_POST2[0] + 0.5, v1: SCRUT2.v1 }, 1), (into) => {
+    const b = new Batch();
+    scrutineering(b);
+    b.detail(() => scrutInside(b));
+    b.build(into);
+  });
+}
+
 /** 4a: registered with the track's district (kartgrounds2-3d.ts) */
 export function registerVenue({ low }: { low: boolean }) {
   const rectW = (r: URect, m = 0): [number, number, number, number] => [SITE2.x0 + r.u0 - m, SITE2.z0 + r.v0 - m, SITE2.x0 + r.u1 + m, SITE2.z0 + r.v1 + m];
@@ -334,6 +521,8 @@ export function registerVenue({ low }: { low: boolean }) {
     b.detail(() => cabinInside(b));
     b.build(into);
   });
+  // 4c: the paddock
+  registerPaddock(rectW);
   // The stacks: by the sheds, and along the pit lane
   const near = STACKS2.filter((s) => s.v > 130);
   const pits = STACKS2.filter((s) => s.v <= 130);

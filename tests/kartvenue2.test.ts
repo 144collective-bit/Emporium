@@ -106,3 +106,62 @@ test("4b, the hire-kart garage: on its land, the karts under the canopy clear of
   // (a kart, a post and the cabin's walls among the solids)
   assert.ok(VENUE2_SOLIDS.length >= 50 + CANOPY_POSTS2.length + HIRE_KARTS2.length);
 });
+
+test("4c, the paddock: on its hardstanding clear of the track and the pit lane, everything in it apart, the lane in kept clear", async () => {
+  const { PADDOCK2, PADDOCK_LANE2, TRANSPORTERS2, TRUCK2, VANS2, WASH2, WASHER2, WASH_KART2, SCRUT2, SCRUT_TABLE2, SCRUT_DESK2, WEIGH2, WEIGH_POST2, TEAMS2, APRON2, awningPosts, scrutPosts } = await import('../src/scripts/city3d/kartvenue2');
+  const { SERVICE2 } = await import('../src/scripts/city3d/kartpark2');
+  const H = SITE2.z1 - SITE2.z0;
+  assert.ok(PADDOCK2.v1 <= H && PADDOCK2.u0 >= APRON2.u1, 'in the site, east of the apron');
+  for (let u = PADDOCK2.u0; u <= PADDOCK2.u1; u += 1) {
+    assert.ok(trackDistance(u, PADDOCK2.v0) > CLEAR2 + 0.5, `the hardstanding in the run-off at u ${u}`);
+    assert.ok(pitDistance(u, PADDOCK2.v0) > PIT2_HALF + 1, `the hardstanding on the pit lane at u ${u}`);
+    assert.equal(kart2Ground(u, PADDOCK2.v0), 0);
+  }
+  // (the service road's end meets the lane in)
+  const end = SERVICE2[SERVICE2.length - 1];
+  assert.ok(end[0] - SITE2.x0 > PADDOCK_LANE2.u0 && end[0] - SITE2.x0 < PADDOCK_LANE2.u1 && Math.abs(end[1] - SITE2.z1) < 0.01, "the lane at the service road's end");
+  // Everything that stands in the paddock: in it, apart, off the lane
+  const things: [string, URect][] = [
+    ...TRANSPORTERS2.flatMap((t, i): [string, URect][] => [
+      [`truck ${i}`, t.body],
+      [`awning ${i}`, t.awning],
+    ]),
+    ...VANS2.flatMap((v, i): [string, URect][] => [
+      [`van ${i}`, v.van],
+      [`trailer ${i}`, v.trailer],
+    ]),
+    ['wash', WASH2],
+    ['scrutineering', SCRUT2],
+    ['weighbridge', WEIGH2],
+    ['weigh post', { u0: WEIGH_POST2[0] - 0.12, v0: WEIGH_POST2[1] - 0.12, u1: WEIGH_POST2[0] + 0.12, v1: WEIGH_POST2[1] + 0.12 }],
+  ];
+  for (const [i, [name, r]] of things.entries()) {
+    assert.ok(inside(r, PADDOCK2), `${name} on the hardstanding`);
+    assert.ok(!overlap(r, PADDOCK_LANE2), `${name} in the lane`);
+    for (const [other, o] of things.slice(i + 1)) {
+      // (an awning touches its own transporter's side)
+      if (name.startsWith('truck') && other === name.replace('truck', 'awning')) continue;
+      assert.ok(!overlap(r, o), `${name} and ${other} overlap`);
+    }
+  }
+  assert.equal(TRANSPORTERS2.length, 3);
+  for (const t of TRANSPORTERS2) {
+    assert.ok(Math.abs(t.body.u1 - t.body.u0 - TRUCK2.len) < 1e-9 && Math.abs(t.awning.v1 - t.body.v0) < 1e-9, 'the awning off its side');
+    assert.ok(t.team < TEAMS2.length);
+    for (const [u, v] of t.karts) assert.ok(inside({ u0: u - 0.6, v0: v - 0.75, u1: u + 0.6, v1: v + 0.75 }, t.awning), 'a kart under its awning');
+    assert.ok(inside(t.chest, t.awning) && t.karts.every(([u, v]) => !overlap(t.chest, { u0: u - 0.6, v0: v - 0.75, u1: u + 0.6, v1: v + 0.75 })));
+    assert.ok(t.karts.every(([u, v]) => Math.hypot(u - t.tyres[0], v - t.tyres[1]) > 1.2));
+    for (const [u, v] of awningPosts(t.awning)) assert.ok(inside({ u0: u - 0.1, v0: v - 0.1, u1: u + 0.1, v1: v + 0.1 }, t.awning));
+  }
+  for (const v of VANS2) assert.ok(v.trailer.v0 > v.van.v1 && v.trailer.u0 >= v.van.u0 && v.trailer.u1 <= v.van.u1, 'a trailer behind its van');
+  // The wash's kart and washer in the bay; the bay's table and desk under its canopy, off its posts
+  assert.ok(inside({ u0: WASH_KART2[0] - 0.6, v0: WASH_KART2[1] - 0.6, u1: WASH_KART2[0] + 0.6, v1: WASH_KART2[1] + 0.6 }, WASH2) && inside(WASHER2, WASH2));
+  for (const r of [SCRUT_TABLE2, SCRUT_DESK2]) {
+    assert.ok(inside(r, SCRUT2));
+    for (const [u, v] of scrutPosts()) assert.ok(!overlap(r, { u0: u - 0.3, v0: v - 0.3, u1: u + 0.3, v1: v + 0.3 }));
+  }
+  assert.ok(!overlap(SCRUT_TABLE2, SCRUT_DESK2));
+  // (by the pit entry: the bay nearer the pit lane's west end than its east)
+  assert.ok(Math.abs((SCRUT2.u0 + SCRUT2.u1) / 2 - 108) < Math.abs((SCRUT2.u0 + SCRUT2.u1) / 2 - 146));
+  assert.ok(VENUE2_SOLIDS.length >= 100);
+});

@@ -12,6 +12,10 @@
  *   walls painted in the club's colours (kartgrounds2-3d.ts).
  * 4b, the hire-kart garage, on the strip's east end (u 50 to 64): rows of hire karts under a canopy, a helmet rack, the
  * sign-on cabin with its desk and a briefing room's benches facing a screen (a circuit and flags on it: no words).
+ * 4c, the paddock, on hardstanding east of the hire garage (u 66 to 124), the service road's end at its south edge:
+ * team transporters along the south with an awning each (karts on stands, a tool chest, tyres under it), vans with
+ * their trailers, the kart wash in its north-west corner, and by the pit entry the scrutineering bay and the
+ * weighbridge.
  */
 import { SITE2 } from './kartcircuit2';
 
@@ -112,6 +116,82 @@ export const SCREEN2 = { u: CABIN2.u1 - WALL - 0.04, v0: 147, v1: 152, y0: 1.0, 
 /** The helmet rack on the cabin's front wall, west of its doorway */
 export const HELMET_RACK2: URect = { u0: 51.2, v0: CABIN2.v0 - 0.35, u1: 55, v1: CABIN2.v0 };
 
+/* ---------- 4c: the paddock, on its hardstanding east of the hire garage ---------- */
+
+/** The paddock's hardstanding, from past the pit lane's stacks to the site's south edge */
+export const PADDOCK2: URect = { u0: 66, v0: 131, u1: 124, v1: 154 };
+/** The way in off the service road (kartpark2.ts `SERVICE2` ends at u 100 on the site's south edge), kept clear */
+export const PADDOCK_LANE2: URect = { u0: 97, v0: 138.5, u1: 103, v1: 155 };
+/** The teams' colours (the transporters' stripes, their awnings, their karts) */
+export const TEAMS2 = ['#e23b3b', '#ffd23f', '#1fbf6b', '#9b5cff', '#ff8a3d'] as const;
+/** A transporter: a cab and its box trailer parked along the south edge, nose west, its awning out on its north side */
+export const TRUCK2 = { len: 10, w: 2.6, h: 3.4, cab: 2.3, cabH: 2.6 } as const;
+export const AWNING2 = { d: 4.6, h: 2.8, inset: 1 } as const;
+export interface Transporter2 {
+  /** Its body's rect, the team (an index into TEAMS2) */
+  body: URect;
+  team: number;
+  /** Its awning's rect, north of the body */
+  awning: URect;
+  /** The karts up on stands under the awning (their middles), a tool chest, a stack of tyres */
+  karts: [number, number][];
+  chest: URect;
+  tyres: [number, number];
+}
+export const TRANSPORTERS2: Transporter2[] = [68, 81, 106].map((u0, team): Transporter2 => {
+  const body: URect = { u0, v0: 150, u1: u0 + TRUCK2.len, v1: 150 + TRUCK2.w };
+  const awning: URect = { u0: u0 + AWNING2.inset, v0: body.v0 - AWNING2.d, u1: body.u1 - AWNING2.inset, v1: body.v0 };
+  return {
+    body,
+    team,
+    awning,
+    karts: [
+      [awning.u0 + 1.8, awning.v0 + 2.2],
+      [awning.u0 + 4.6, awning.v0 + 2.2],
+    ],
+    chest: { u0: awning.u1 - 1.5, v0: awning.v1 - 0.9, u1: awning.u1 - 0.5, v1: awning.v1 - 0.3 },
+    tyres: [awning.u1 - 1, awning.v0 + 1.2],
+  };
+});
+/** An awning's posts: its two outer corners and the middle of its outer edge (the transporter carries the inner edge) */
+export const awningPosts = (a: URect): [number, number][] => [
+  [a.u0 + 0.1, a.v0 + 0.1],
+  [(a.u0 + a.u1) / 2, a.v0 + 0.1],
+  [a.u1 - 0.1, a.v0 + 0.1],
+];
+/** A van and the kart trailer behind it, parked nose north: their rects, the team */
+export const VAN2 = { len: 4.6, w: 2, h: 2.1 } as const;
+export const TRAILER2 = { len: 3, w: 1.8, deck: 0.55, rail: 0.95 } as const;
+export const VANS2: { van: URect; trailer: URect; team: number }[] = (
+  [
+    [117.4, 138.5, 3],
+    [120.8, 139.6, 4],
+    [92.6, 139.4, 1],
+  ] as const
+).map(([u0, v0, team]) => ({
+  van: { u0, v0, u1: u0 + VAN2.w, v1: v0 + VAN2.len },
+  trailer: { u0: u0 + (VAN2.w - TRAILER2.w) / 2, v0: v0 + VAN2.len + 0.6, u1: u0 + (VAN2.w + TRAILER2.w) / 2, v1: v0 + VAN2.len + 0.6 + TRAILER2.len },
+  team,
+}));
+/** The kart wash: a wet bay in the paddock's north-west corner, a wall behind it (west) and a splash screen either side, a frame of spray bars over it */
+export const WASH2 = { u0: 68, v0: 133, u1: 74, v1: 138.4, h: 2.6, screen: 1.3 } as const;
+/** The kart being washed (on a stand in the bay), and the pressure washer by the back wall */
+export const WASH_KART2: [number, number] = [71.2, 135.7];
+export const WASHER2: URect = { u0: 68.5, v0: 133.5, u1: 69.3, v1: 134.4 };
+/** The scrutineering bay by the pit entry: a canopy on four posts over the inspection table (a kart on it) and the scrutineer's desk */
+export const SCRUT2 = { u0: 107, v0: 132.4, u1: 113, v1: 137.4, h: 2.9 } as const;
+export const SCRUT_TABLE2: URect = { u0: 109, v0: 134.2, u1: 110.8, v1: 135.5 };
+export const SCRUT_DESK2: URect = { u0: 111.6, v0: 136.2, u1: 112.7, v1: 136.9 };
+export const scrutPosts = (): [number, number][] => [
+  [SCRUT2.u0 + 0.15, SCRUT2.v0 + 0.15],
+  [SCRUT2.u1 - 0.15, SCRUT2.v0 + 0.15],
+  [SCRUT2.u0 + 0.15, SCRUT2.v1 - 0.15],
+  [SCRUT2.u1 - 0.15, SCRUT2.v1 - 0.15],
+];
+/** The weighbridge: a steel plate in the hardstanding beside the bay, its readout on a post (a dial and lights: no numbers) */
+export const WEIGH2: URect = { u0: 114.4, v0: 133.8, u1: 116.6, v1: 135.4 };
+export const WEIGH_POST2: [number, number] = [117.1, 134.6];
+
 /** The world's numbers of a point in the site's frame */
 export const W2 = (u: number, v: number): [number, number] => [SITE2.x0 + u, SITE2.z0 + v];
 const box = (r: URect, top: number): Box2 => [SITE2.x0 + r.u0, SITE2.z0 + r.v0, SITE2.x0 + r.u1, SITE2.z0 + r.v1, top];
@@ -154,4 +234,24 @@ export const VENUE2_SOLIDS: Box2[] = [
   box(DESK2, 1.05),
   ...BRIEF_BENCHES2.map((b) => box(b, 0.5)),
   box(HELMET_RACK2, 1.8),
+  // 4c: the transporters, their awnings' posts, karts and chests; the vans and trailers; the wash's walls, its kart
+  // and washer; the scrutineering bay's posts, table and desk; the weighbridge's post
+  ...TRANSPORTERS2.flatMap((t) => [
+    box(t.body, TRUCK2.h),
+    ...awningPosts(t.awning).map(([u, v]) => box({ u0: u - 0.1, v0: v - 0.1, u1: u + 0.1, v1: v + 0.1 }, AWNING2.h)),
+    ...t.karts.map(([u, v]) => box({ u0: u - 0.6, v0: v - 0.5, u1: u + 0.6, v1: v + 0.5 }, 0.7)),
+    box(t.chest, 0.9),
+    box({ u0: t.tyres[0] - TYRE2.r, v0: t.tyres[1] - TYRE2.r, u1: t.tyres[0] + TYRE2.r, v1: t.tyres[1] + TYRE2.r }, 1),
+  ]),
+  ...VANS2.flatMap((v) => [box(v.van, VAN2.h), box(v.trailer, TRAILER2.rail)]),
+  box({ u0: WASH2.u0, v0: WASH2.v0, u1: WASH2.u0 + WALL, v1: WASH2.v1 }, WASH2.h),
+  box({ u0: WASH2.u0, v0: WASH2.v0, u1: WASH2.u1 - 1.5, v1: WASH2.v0 + 0.12 }, WASH2.screen),
+  box({ u0: WASH2.u0, v0: WASH2.v1 - 0.12, u1: WASH2.u1 - 1.5, v1: WASH2.v1 }, WASH2.screen),
+  box({ u0: WASH_KART2[0] - 0.6, v0: WASH_KART2[1] - 0.5, u1: WASH_KART2[0] + 0.6, v1: WASH_KART2[1] + 0.5 }, 0.7),
+  box(WASHER2, 0.9),
+  ...scrutPosts().map(([u, v]) => box({ u0: u - 0.1, v0: v - 0.1, u1: u + 0.1, v1: v + 0.1 }, SCRUT2.h)),
+  box(SCRUT_TABLE2, 1),
+  box(SCRUT_DESK2, 1),
+  box({ u0: WEIGH_POST2[0] - 0.12, v0: WEIGH_POST2[1] - 0.12, u1: WEIGH_POST2[0] + 0.12, v1: WEIGH_POST2[1] + 0.12 }, 1.5),
 ];
+
