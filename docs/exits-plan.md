@@ -364,7 +364,12 @@ lettered steps, each merged.
      0.14, the road and the deck side the street), and the crowd crosses at their lit junctions again (life.ts gives
      `crossingLinks()` every street): 20 crossings back at the west and south interchanges, each over the arterial
      only, never under a ramp nor over a frontage road (tests/exits6b.test.ts). **7a3 done.** Left of Phase 7a: the
-     old ramps' data (`RAMPS`, `EXITS`' ramps, 6A's) removed, nothing in the city reading it now; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     old ramps' data (`RAMPS`, `EXITS`' ramps, 6A's) removed. **7a2b3 done (2026-12-11):** streetplan.ts
+     `cityPlan()` no longer lays the old ramps (`PLAN` the same byte for byte: hashed before and after). Still read,
+     found on the way: the old ramps' land shapes two live things, viaduct.ts `rampLand()` (where The Trenches' land
+     may go, trenches.ts `inTrenches()`, and the map's seams, seams.ts) and `quadrantEdge()` (Westlake's outline by
+     exit 8, westlake.ts). Taking them off the old ramps moves land and Westlake's blocks (the snapshot), so the
+     next slice swaps them for the interchanges' land with shots, and asks if anything would move; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
