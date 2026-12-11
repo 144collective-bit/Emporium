@@ -173,6 +173,7 @@ import { HIGH_Y, DECK_Y as EL_Y, PLATEAUS, RISE, STATIONS, TRACKS as EL_TRACKS, 
 import { SOLIDS } from '../src/scripts/city3d/solids';
 import { ROUTES, RING_ROUTES } from '../src/scripts/city3d/routes';
 
+const CITY_RAMPS = PLAN.streets.filter((s) => s.kind === 'ramp' && s.ys);
 test("the metro rises over the deck and the ramps with room for the tallest vehicle under it, its climbs gentle and its stations level", () => {
   const tallest = Math.max(...Object.values(CARS).flatMap((c) => [...c.cabin.map((p) => p[1]), ...c.top.map((p) => p[1]), c.box?.[2] ?? 0]), TRAILER.h);
   let over = 0;
@@ -188,9 +189,10 @@ test("the metro rises over the deck and the ramps with room for the tallest vehi
         over++;
         assert.ok(y - 0.5 > DECK_Y + tallest + 0.4, `${t.id} at ${s} over the deck at ${y.toFixed(2)}`);
       }
-      for (const r of RAMPS)
+      // (the city's ramps: the plan's ramp streets, the interchanges' since docs/exits-plan.md 7a2)
+      for (const r of CITY_RAMPS)
         for (let i = 0; i < r.pts.length; i++)
-          if (Math.hypot(r.pts[i][0] - p[0], r.pts[i][1] - p[1]) < RAMP_HALF + 0.5) assert.ok(y - 0.5 > r.ys[i] + tallest + 0.4, `${t.id} at ${s} over ${r.id}`);
+          if (Math.hypot(r.pts[i][0] - p[0], r.pts[i][1] - p[1]) < r.half + 0.5) assert.ok(y - 0.5 > r.ys![i] + tallest + 0.4, `${t.id} at ${s} over ${r.id}`);
     }
   assert.ok(over > 30, 'it crosses the ring');
   // Starlight Mall (Kart Park's until the park moved west), Southbank Docks, Kart Park (west of the highway) and the
@@ -202,7 +204,7 @@ test("the metro rises over the deck and the ramps with room for the tallest vehi
   // Its pillars stand clear of the ramps and off the deck
   for (const p of PILLARS) {
     assert.ok(Math.abs(ringS(p.at[0], p.at[1]).o) > DECK_HALF + PILLAR_HALF, `a pillar under the deck at ${p.at}`);
-    for (const r of RAMPS) for (const q of r.pts) assert.ok(Math.hypot(q[0] - p.at[0], q[1] - p.at[1]) > RAMP_HALF + PILLAR_HALF, `a pillar on ${r.id}`);
+    for (const r of CITY_RAMPS) for (const q of r.pts) assert.ok(Math.hypot(q[0] - p.at[0], q[1] - p.at[1]) > r.half + PILLAR_HALF, `a pillar on ${r.id}`);
   }
 });
 
