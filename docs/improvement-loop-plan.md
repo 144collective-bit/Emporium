@@ -374,7 +374,7 @@ sets the order (rule 2).
 - [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
-- [ ] **J20 (R1, small): the Docks' warehouse roofs** (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
+- [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
       roofs; roof lights, vents, a parapet line.
 - [x] **H6 (R1): the south yards' featureless boxes**, part 1 (2026-12-04, night 14 pass 1): the two lock-up rows by
       the railside walk and the truck depot's office (southfield3d.ts `dress()`): a darker plinth, a gutter along the
@@ -1257,3 +1257,8 @@ session.)
   outer edge (it shows), ribs between the brackets and a conduit run (near only: they don't show at that distance).
   Its canopy's pale underside is left for R1's sweep. Shot before and after at `t-high`, day and night. Typecheck,
   lint, `npm test`, `test:wide`, build, bake, budget, smoke (metro, The Trenches) pass.
+- 2026-12-11, night 19 pass 6 (03:10): J20 (R1, small), the Docks' warehouse roofs (#PR) (taken before J16 and
+  J18 for the night's last pass: J16 is city-wide and to be split, J18 bigger than a pass). The five warehouses
+  (docksport3d.ts `drawWarehouse()`) had a dark parapet and plant drawn near only on the full tier: now a stone coping
+  along the parapet, two rows of glazed rooflights (unlit), a pair of vents and the plant at every distance. Shot
+  before and after at `e-docks`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
