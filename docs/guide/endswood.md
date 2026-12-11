@@ -591,6 +591,19 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   the land (`VERGE_UP`: a hair over it, the rolling ground stood through), so a lane through the fields has a soft edge. Hedges are fieldhedges.ts's, as before.
 - **The brook** (`south3d.ts` `offBridges()`): its banks are two strips beside the water, not under it, and both stop
   at a bridge's deck, so nothing of the brook lies over a road.
+- **The brook done up** (`docs/brook-plan.md`, the owner's pick, 2026-12-10; `brookdress.ts`, DOM-free, tested in
+  `tests/brookdress.test.ts`; drawn by `brook3d.ts`, its own lazy district, `LAZY_DISTRICTS` id `brook`, `BROOK_LAND`,
+  a site a tile and one for the bridge): pale shallows along the water's edges (`SHALLOWS`), stones breaking the
+  surface with a riffle behind each (`STONES`), lily pads below the village (`LILIES`), reeds and rushes in clumps at
+  the edge (`CLUMPS`, fewer on phones), pebble beaches on the inside of the bends (`BEACHES`), willows and alders at
+  their spots (south.ts `WATERSIDE`), stepping stones in the fields to the west (`STEPS`) with a worn path to them from
+  Church Road's field gate (`FIELD_GATE`) and on along the south bank to the rec's west corner (south.ts `BROOK_WALK`,
+  `PATH_N`, `PATH_S`; the countryside's trees keep off it and the waterside trees, landuse.ts `brook-walk`,
+  `brook-tree`), Southfold Lane's bridge faced each side with a dark arch over the water (`BRIDGE_FACES`, drawn at the
+  land's own heights, `lift: false`) and a pier at each parapet's end (`BRIDGE_PIERS`), ducks and a heron, an angler
+  on the south bank by day (`ANGLER`, the crowd's `fish` act), two at the stepping stones by day and a walker on the
+  bank path (`BROOK_IDLE`, `BROOK_MOVERS`). What lies on the water is over a centimetre clear of it (`ON_WATER`), as is
+  the path over the ground (`ON_GROUND`). The trees' trunks are solid (`BROOK_DRESS_SOLIDS`).
 - **Footpaths wander** (`south.ts` `wander()`): a path grown straight is a shallow S between the same two ends (its
   swing its own, `SWING`, about a metre at most: tuned to stay clear of the houses and yard walls beside it). `LAID_FOOTPATHS` is still the straight ones the houses were laid round.
 - **The allotments** (`council.ts` `ALLOTMENTS`): the edge away from the brook wanders; the beds are raised and

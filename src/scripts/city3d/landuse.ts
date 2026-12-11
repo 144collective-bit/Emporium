@@ -43,7 +43,7 @@ import { TRACKS } from './metro';
 import { FRINGE_KEEPS } from './fringes';
 import { FOOTPATH as LOT9_PATH, LOT9_RECT, inLot9 } from './lot9';
 import { ENDSWOOD_RECT, inEndswood } from './endswood';
-import { BROOK, BROOK_HALF, REC } from './south';
+import { BROOK, BROOK_HALF, BROOK_WALK, REC, WATERSIDE } from './south';
 import { distTo, inside } from './streetfaces';
 import { RAMP, VERGES } from './verges';
 import { TILE, tileKey } from './tiles';
@@ -176,6 +176,10 @@ export const KEEPS: Keep[] = [
   // banks, the rec ground; Lot 9, the trailer park, south-east of it (lot9.ts), its land following its wandering fence
   { ...shaped('endswood', ENDSWOOD_RECT, 2, (x, z, m) => inEndswood(x, z, m)), since: true },
   ...line('south-brook', BROOK, BROOK_HALF + 2, false, true),
+  // (the brook's bank path and its waterside trees: docs/brook-plan.md)
+  ...line('brook-walk', BROOK_WALK.north, 1.6, false, true),
+  ...line('brook-walk', BROOK_WALK.south, 1.6, false, true),
+  ...WATERSIDE.map((p) => land('brook-tree', [p[0], p[1], p[0], p[1]], 3.5, true)),
   { ...shaped('south-rec', boxOf(REC), 1, (x, z, m) => inside(REC, [x, z]) || distTo(REC, [x, z], true) < m), since: true },
   { ...shaped('lot9', LOT9_RECT, 2, inLot9), since: true },
   // Northgate Air Base (airbase.ts, docs/military-plan.md Phase 1): its fence's line, gates, visitors' area, avenue and
