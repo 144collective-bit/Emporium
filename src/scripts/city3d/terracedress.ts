@@ -11,9 +11,10 @@
  * - Its yard: the party line on its left an old brick wall or timber panels; a gate in the back wall onto the alley
  *   (where there's an alley behind it), on the side away from the shed; bins by the gate, a washing line, a feeder.
  */
-import { ALLEYS, GINNELS, HOUSES, TERRACE, houseFoot, type House } from './southterraces';
+import { ALLEYS, FRONT_WALL_RUNS, GINNELS, HOUSES, TERRACE, WALL_H, houseFoot, type House } from './southterraces';
 import { GARDEN, GARDENS } from './southgardens';
 import type { Box } from './solids';
+import type { ClimbSeg } from './climbable';
 import { distTo, inside } from './streetfaces';
 
 type Pt = [number, number];
@@ -201,6 +202,25 @@ export const YARD_RUNS: { kind: 'fence'; a: Pt; b: Pt; t: number; boxes: Box[] }
   return out;
 })();
 export const YARD_SOLIDS: Box[] = YARD_RUNS.flatMap((r) => r.boxes);
+
+/** How high a front wall stands over the sidewalk as drawn (village3d.ts: its coping, its railings, the hedge behind it: his hand a centimetre into its leaves), and how far the hedge's back is behind the wall's line */
+export const FRONT_TOP = { plain: WALL_H + 0.04, railings: WALL_H + 0.38, hedge: WALL_H + 0.25, hedgeIn: 0.32 } as const;
+/** The front walls as runs to go over (docs/climb-plan.md Phase 3): their solid boxes stand lower than the walls are
+ * drawn (southterraces.ts: `WALL_H` from the ground, the wall from the sidewalk), so each run says how much higher its
+ * real top is; a hedged one's run is the wall and the hedge behind it together (marked as the village's chunk loads) */
+export const FRONT_RUNS: ClimbSeg[] = (() => {
+  const of = new Map(HOUSES.map((h) => [h.id, h]));
+  return FRONT_WALL_RUNS.map((r): ClimbSeg => {
+    const front = DRESS_OF.get(r.house)?.front ?? 'plain';
+    const rise = 0.15 + FRONT_TOP[front] - WALL_H;
+    if (front !== 'hedge') return { kind: 'wall', a: r.a, b: r.b, t: SOLID_HALF * 2, rise, boxes: r.boxes };
+    // (from the wall's street face to the hedge's back, its middle that much into the yard)
+    const [nx, nz] = of.get(r.house)!.face;
+    const t = SOLID_HALF + FRONT_TOP.hedgeIn;
+    const off = t / 2 - SOLID_HALF;
+    return { kind: 'wall', a: [r.a[0] - nx * off, r.a[1] - nz * off], b: [r.b[0] - nx * off, r.b[1] - nz * off], t, rise, boxes: r.boxes };
+  });
+})();
 
 /** Whether a point is in a house (for the tests and the yards' things) */
 export const inHouse = (p: Pt) => HOUSES.some((h) => inside(houseFoot(h), p));

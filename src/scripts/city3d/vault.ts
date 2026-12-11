@@ -52,6 +52,7 @@ import { COMMONS_FENCES } from './commons';
 import { THE_BLOCK, blockFence } from './projects';
 import { KART_FENCE } from './kartcircuit';
 import { FENCE_SOLIDS as AIRPORT_FENCE } from './airfield';
+import { BUND_WALLS } from './docksport';
 import { wallAt, wallPlan, wallPose, type WallHold } from './wallclimb';
 
 export const LOW_THINGS: Box[] = [
@@ -63,14 +64,17 @@ export const LOW_THINGS: Box[] = [
   // (the hedges and low walls along the blocks' edges onto open land, verges.ts)
   ...VERGE_SOLIDS,
 ];
-const key = (b: Box) => `${b[0].toFixed(3)},${b[1].toFixed(3)},${b[2].toFixed(3)},${b[3].toFixed(3)},${b[4].toFixed(3)}`;
+const key = (b: Box) => `${b[0].toFixed(3)},${b[1].toFixed(3)},${b[2].toFixed(3)},${b[3].toFixed(3)}`;
 const LOW_KEYS = new Set(LOW_THINGS.map(key));
-/** Whether a solid's box is one of the low things (matched by its numbers: the grids hold their own copies) */
+/** Whether a solid's box is one of the low things (matched by its plan's numbers: the grids hold their own copies, and a box on the south's rolling ground has its top lifted) */
 export const isLow = (b: Box) => LOW_KEYS.has(key(b));
 
 /** The city's own walls to climb (the lazy districts mark theirs as they load: climbable.ts) */
 export const HIGH_WALLS: Box[] = [...COMPOUND_WALLS, ...POLICE_YARD_WALLS, ...ARMOURY_WALLS, ...MANSION_WALLS, ...SUN_WALLS];
 tagClimb(HIGH_WALLS, 'wall');
+/** ...and low walls the list above misses (Phase 3), gone over by their height: the Docks' fuel bund (the lazy districts mark theirs: the churchyard's wall, the front walls, the pub's and the High Road's, Crestmont's gateway wings) */
+export const LOW_WALLS: Box[] = [...BUND_WALLS];
+tagClimb(LOW_WALLS, 'wall');
 /**
  * ...and its fences (Phase 2): Lot 9's chain-link and Endswood's ball court's by their runs (they slant), the kart
  * park's (its solid's wider than it is), the Commons' cage and half-courts, The Block's court and the airport's
@@ -177,7 +181,9 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
     if (miss || t0 > t1 || t1 < 0 || t0 > OVER.reach + radius || t0 < -radius) continue;
     if (t0 >= nearest) continue;
     nearest = t0;
-    const h = b[4] - ground;
+    // (a low wall's solid may be under its real top: its coping, its railings, the hedge behind it)
+    const top = b[4] + (run?.rise ?? 0);
+    const h = top - ground;
     let deep: number | null = null;
     if (run) {
       const len = Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]);
@@ -205,7 +211,7 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
     }
     if (h > OVER.climb) {
       // A wall or a fence to climb: square on to it from where he stands, its top wide enough there for his hands
-      best = tall && h <= (tall === 'fence' ? OVER.fence : OVER.wall) ? wallAhead(tall, x, z, dir, ground, b, t0 * cos, nx, nz, deep ?? (nx !== 0 ? b[2] - b[0] : b[3] - b[1]), radius, boxes, high) : null;
+      best = tall && h <= (tall === 'fence' ? OVER.fence : OVER.wall) ? wallAhead(tall, x, z, dir, ground, b, top, t0 * cos, nx, nz, deep ?? (nx !== 0 ? b[2] - b[0] : b[3] - b[1]), radius, boxes, high) : null;
       continue;
     }
     if (t1 - t0 > OVER.deep) {
@@ -224,7 +230,7 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
       z1: z + dz * end,
       near: Math.max(0, t0),
       far: t1,
-      top: b[4],
+      top,
       h,
       dur: kind === 'vault' ? OVER.vaultT + OVER.perTile * end : OVER.climbT + OVER.perTile * Math.max(0, end - 1.5),
       g0: ground,
@@ -241,7 +247,7 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
  * nothing if it's too thick, or its top stops within a hand's width of him
  * either side (unless another marked wall as high carries on there)
  */
-function wallAhead(kind: ClimbKind, x: number, z: number, from: number, ground: number, b: Box, gap: number, nx: number, nz: number, deep: number, radius: number, boxes: Box[], high: (b: Box) => ClimbKind | null): Over | null {
+function wallAhead(kind: ClimbKind, x: number, z: number, from: number, ground: number, b: Box, top: number, gap: number, nx: number, nz: number, deep: number, radius: number, boxes: Box[], high: (b: Box) => ClimbKind | null): Over | null {
   if (deep > OVER.wallDeep) return null;
   const near = Math.max(0, gap);
   const mid = near + deep / 2;
@@ -259,7 +265,7 @@ function wallAhead(kind: ClimbKind, x: number, z: number, from: number, ground: 
       return null;
   }
   const end = near + deep + OVER.land + radius;
-  const o: Over = { kind, mesh: kind === 'fence', box: b, dir: Math.atan2(-nx, -nz), x0: x, z0: z, x1: x - nx * end, z1: z - nz * end, near, far: near + deep, top: b[4], h: b[4] - ground, dur: 0, g0: ground, g1: ground, len: end, from };
+  const o: Over = { kind, mesh: kind === 'fence', box: b, dir: Math.atan2(-nx, -nz), x0: x, z0: z, x1: x - nx * end, z1: z - nz * end, near, far: near + deep, top, h: top - ground, dur: 0, g0: ground, g1: ground, len: end, from };
   o.dur = wallPlan(o).dur;
   return o;
 }

@@ -212,6 +212,36 @@ are the plan's own defaults. **Any of them is the owner's to change.**
 - `isLow()` for the south's lifted boxes: found among the solids by their
   plan, as the new tags are (today up to one in twenty is missed).
 
+**Built (2026-12-11).** As planned, with these differences and details:
+
+- **Marked as walls, gone over by their height**: a marked wall no higher
+  than `OVER.climb` is a vault or today's climb, as a low thing is; higher
+  (a gateway wing from the road below it) it's the staged climb. Nothing
+  new in the animation.
+- **Each is a run** (its line and its drawn thickness), so slanted ones and
+  chains of small boxes go over as Phase 2's fences do: the churchyard's
+  wall side by side of its edge (`YARD_WALL_RUNS`, the lychgate open), the
+  semis' front boundaries (`FRONT_RUNS` in `semidress.ts`: a hedge's three
+  chains one run as thick as the hedge), the pub's yard walls
+  (`PUB_WALL_RUNS`), the High Road green's railings and back wall
+  (`GREEN_WALL_RUNS`). Crestmont's wings (`WING_SOLIDS`) and the fuel
+  bund (`BUND_WALLS`, `LOW_WALLS` in vault.ts) are plain boxes.
+- **A run's `rise`** (new): the terraces' front walls' solids stand only
+  0.17 over the sidewalk, too low to count, though the walls are drawn to
+  0.36 (coped), 0.70 (railings) or 0.57 (the hedge behind). Their runs
+  (`FRONT_RUNS` in `terracedress.ts`, `FRONT_TOP`) say how much higher the
+  real top is, and `overAhead()` goes by that: his hand lands on the coping,
+  the rail or the hedge. A hedged one's run is the wall and hedge together.
+  The solid boxes keep their numbers.
+- **`isLow()` is by plan** (four numbers, not the top), so a low thing on
+  the south's lifted ground is found.
+- **Left unmarked**: the pub's hedge and gate piers (a hedge against the
+  building, piers at a gate that's open anyway).
+- **Known limit**: right at a corner where two runs meet, the nearer
+  piece's run may say the crossing is past its end, and he doesn't go over;
+  a step along the wall and he does.
+- Tests: `tests/wallclimb.test.ts` (10 now).
+
 ## Phase 4: first person
 
 - From his eyes: his hands come up onto the top (his own arms, as the

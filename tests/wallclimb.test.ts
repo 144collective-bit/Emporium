@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FIGURE_SCALE, makeSkeleton, newPose, poseSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
 import { climbKind, climbRun, climbTags, tagClimb, tagRun, tagSegs } from '../src/scripts/city3d/climbable';
-import { FENCE_RUNS, HIGH_FENCES, HIGH_WALLS, OVER, isLow, isWall, overAhead, overAt, overLand, overPose, staged, type Over } from '../src/scripts/city3d/vault';
+import { FENCE_RUNS, HIGH_FENCES, HIGH_WALLS, LOW_THINGS, LOW_WALLS, OVER, isLow, isWall, overAhead, overAt, overLand, overPose, staged, type Over } from '../src/scripts/city3d/vault';
 import { FENCE, STAGES, WALL, stageAt, wallAt, wallPlan, wallPose, wallWorld, type WallWay } from '../src/scripts/city3d/wallclimb';
 import { PROJECT_SOLIDS, THE_BLOCK } from '../src/scripts/city3d/projects';
 import { FRINGE_SOLIDS } from '../src/scripts/city3d/fringes';
@@ -20,6 +20,15 @@ import { WALL_SOLIDS, FLOOD_SOLIDS } from '../src/scripts/city3d/wall';
 import { AIRBASE_SOLIDS } from '../src/scripts/city3d/airbase';
 import { YARD_WALL_RUNS, YARD_SOLIDS, BLOCK } from '../src/scripts/city3d/sunyards';
 import { COMPOUND_WALLS, WALL_H } from '../src/scripts/city3d/home';
+import { YARD_WALL_RUNS as CHURCH_RUNS, CHURCHYARD_SOLIDS, YARD_WALL_H } from '../src/scripts/city3d/churchyard';
+import { LYCHGATE } from '../src/scripts/city3d/aldwyns';
+import { DRESS_OF, FRONT_RUNS as TERRACE_FRONTS, FRONT_TOP } from '../src/scripts/city3d/terracedress';
+import { FRONT_WALL_RUNS, TERRACE_GROUND_SOLIDS } from '../src/scripts/city3d/southterraces';
+import { FRONT_RUNS as SEMI_FRONTS, FRONT_SOLIDS as SEMI_SOLIDS } from '../src/scripts/city3d/semidress';
+import { PUB_SOLIDS, PUB_WALL_RUNS } from '../src/scripts/city3d/pubdress';
+import { GREEN_WALL_RUNS, STREET_SOLIDS } from '../src/scripts/city3d/highroaddress';
+import { GATEWAY_SOLIDS, WING_SOLIDS } from '../src/scripts/city3d/crestgate';
+import { PORT_SOLIDS } from '../src/scripts/city3d/docksport';
 
 const K = FIGURE_SCALE;
 const R = 0.17;
@@ -38,7 +47,7 @@ test('the walls marked to climb: real walls among the solids, thin enough to go 
     assert.ok(!isLow(b), `${b.join(',')}: a low thing too`);
   }
   // (every one is a solid walking meets: the grids' copies are known by their plan numbers, lifted or not)
-  assert.equal(SOLIDS.filter((b) => climbKind(b) === 'wall').length, HIGH_WALLS.length);
+  assert.equal(SOLIDS.filter((b) => climbKind(b) === 'wall').length, HIGH_WALLS.length + LOW_WALLS.length);
   assert.equal(COMPOUND_WALLS.length, 6);
   assert.ok(COMPOUND_WALLS.every((b) => b[4] - 0.15 <= OVER.wall && b[4] - 0.15 >= WALL_H - 1e-6), 'the compound wall is in reach of the climb from its yard');
   // (never the city's wall, the flood wall or the air base's)
@@ -92,6 +101,111 @@ test('the fences marked to climb (Phase 2): the courts\' and cages\', Lot 9\'s, 
   assert.ok(plots.some((b) => climbKind(b) === 'fence') && plots.some((b) => climbKind(b) === 'wall') && plots.some((b) => climbKind(b) === null), 'fences, front walls; not the pillars');
   tagSegs(TERRACE_RUNS);
   assert.ok(TERRACE_RUNS.length > 50 && TERRACE_SOLIDS.every((b) => climbKind(b) === 'fence'));
+});
+
+test('the low walls the vault missed (Phase 3): marked by their lines, gone over by their real tops; a low thing is known by its plan', () => {
+  // (a low thing on the south's rolling ground has its top lifted with it: known all the same)
+  const low = LOW_THINGS[0];
+  assert.ok(isLow(low) && isLow([low[0], low[1], low[2], low[3], low[4] + 3]));
+  assert.ok(!isLow([low[0] + 0.01, low[1], low[2], low[3], low[4]]));
+  // (the Docks' fuel bund: in the boot)
+  assert.equal(LOW_WALLS.length, 5);
+  for (const b of LOW_WALLS) assert.ok(climbKind(b) === 'wall' && PORT_SOLIDS.includes(b) && !climbRun(b));
+  // (the lazy districts' own, as their chunks do: the churchyard's wall, the terraces' and semis' front boundaries, the pub's yard walls, the High Road green's, Crestmont's wings)
+  tagSegs([...CHURCH_RUNS, ...TERRACE_FRONTS, ...SEMI_FRONTS, ...PUB_WALL_RUNS, ...GREEN_WALL_RUNS]);
+  tagClimb(WING_SOLIDS, 'wall');
+  const within = (runs: { boxes: readonly (readonly number[])[] }[], solids: Box[], name: string) => {
+    assert.ok(runs.length > 0, name);
+    // (by their numbers: the green's are worked out again for its runs)
+    const have = new Set(solids.map((b) => b.join(',')));
+    for (const r of runs) {
+      assert.ok(r.boxes.length > 0, `${name}: a run with no boxes`);
+      for (const b of r.boxes) assert.ok(have.has(b.join(',')) && climbKind(b) === 'wall' && climbRun(b), `${name}: ${b.join(',')}`);
+    }
+  };
+  within(CHURCH_RUNS, CHURCHYARD_SOLIDS, 'the churchyard');
+  within(TERRACE_FRONTS, TERRACE_GROUND_SOLIDS, 'the terraces');
+  within(SEMI_FRONTS, SEMI_SOLIDS, 'the semis');
+  within(PUB_WALL_RUNS, PUB_SOLIDS, 'the pub');
+  within(GREEN_WALL_RUNS, STREET_SOLIDS, 'the green');
+  assert.ok(WING_SOLIDS.length === 2 && WING_SOLIDS.every((b) => GATEWAY_SOLIDS.includes(b) && climbKind(b) === 'wall'));
+  // (every front boundary's box is in a run; the pub's hedge and piers, the green's benches are not)
+  assert.equal(SEMI_FRONTS.reduce((n, r) => n + r.boxes.length, 0), SEMI_SOLIDS.length);
+  assert.equal(TERRACE_FRONTS.length, FRONT_WALL_RUNS.length);
+  assert.ok(PUB_SOLIDS.some((b) => !isWall(b)) && STREET_SOLIDS.some((b) => !isWall(b)));
+  // (the terraces' walls' boxes are in the boot's solids, known there by their plan)
+  assert.ok(SOLIDS.filter((b) => climbRun(b)?.rise).length >= TERRACE_GROUND_SOLIDS.length);
+  // (the lychgate's way in stays open: no piece of the wall across it)
+  for (const r of CHURCH_RUNS) for (const b of r.boxes) assert.ok(Math.hypot((b[0] + b[2]) / 2 - LYCHGATE.at[0], (b[1] + b[3]) / 2 - LYCHGATE.at[1]) > LYCHGATE.w / 2 - 0.15);
+
+  // Jump at one, square on from either side, its middle: over it, by its line and its real top
+  const at = (r: { a: readonly number[]; b: readonly number[]; t: number }, f: number, side: 1 | -1, back = 0.3) => {
+    const len = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]);
+    const [tx, tz] = [(r.b[0] - r.a[0]) / len, (r.b[1] - r.a[1]) / len];
+    const [nx, nz] = [-tz * side, tx * side];
+    const d = r.t / 2 + back;
+    return { x: r.a[0] + (r.b[0] - r.a[0]) * f + nx * d, z: r.a[1] + (r.b[1] - r.a[1]) * f + nz * d, dir: Math.atan2(-nx, -nz), len };
+  };
+  const over = (r: Parameters<typeof at>[0], solids: Box[], ground: number, side: 1 | -1 = 1, f = 0.5) => {
+    const p = at(r, f, side);
+    return overAhead(p.x, p.z, p.dir, ground, solids, R);
+  };
+  // (a terrace's front wall: its solid's top is too low over the sidewalk to count; its coping's, railings' or hedge's isn't)
+  const frontOf = (r: (typeof TERRACE_FRONTS)[number]) => DRESS_OF.get(FRONT_WALL_RUNS[TERRACE_FRONTS.indexOf(r)].house)!.front;
+  for (const front of ['plain', 'railings', 'hedge'] as const) {
+    const runs = TERRACE_FRONTS.filter((r) => frontOf(r) === front && Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]) > 0.8);
+    assert.ok(runs.length > 0, front);
+    for (const r of runs.slice(0, 6))
+      for (const side of [1, -1] as const) {
+        const o = over(r, TERRACE_GROUND_SOLIDS, 0.15, side);
+        assert.ok(o, `${front} from side ${side}`);
+        assert.equal(o.kind, front === 'railings' ? 'climb' : 'vault', front);
+        assert.ok(Math.abs(o.h - FRONT_TOP[front]) < 1e-6 && Math.abs(o.top - 0.15 - FRONT_TOP[front]) < 1e-6, `${front}: ${o.h}`);
+        assert.ok(Math.abs(o.far - o.near - r.t) < 1e-6, `${front}: as deep as it's drawn`);
+        assert.ok(Math.abs(o.near - (0.3)) < 1e-6);
+      }
+    // (unmarked, the same wall is nothing: too low)
+    const p = at(runs[0], 0.5, 1);
+    assert.equal(overAhead(p.x, p.z, p.dir, 0.15, TERRACE_GROUND_SOLIDS, R, none, notHigh), null);
+  }
+  // (the churchyard's wall, the semis' boundaries, the pub's and the green's walls, the wings, the bund: a vault or a climb, never the staged one)
+  const lowWay = (o: Over | null, name: string) => {
+    assert.ok(o, name);
+    assert.ok((o.kind === 'vault' || o.kind === 'climb') && !staged(o), `${name}: ${o.kind}`);
+    assert.ok(o.h >= OVER.min && o.h <= OVER.climb, `${name}: ${o.h}`);
+  };
+  for (const r of CHURCH_RUNS.filter((q) => q.boxes.length > 2)) {
+    // (at a piece's middle, clear of the corners)
+    const b = r.boxes[1];
+    const len = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]);
+    const f = (((b[0] + b[2]) / 2 - r.a[0]) * (r.b[0] - r.a[0]) + ((b[1] + b[3]) / 2 - r.a[1]) * (r.b[1] - r.a[1])) / len / len;
+    for (const side of [1, -1] as const) {
+      // (from where he can stand: a slanting piece's box reaches out past its wall)
+      let back = 0.3;
+      const inBox = (q: { x: number; z: number }) => r.boxes.some((c) => q.x > c[0] - R && q.x < c[2] + R && q.z > c[1] - R && q.z < c[3] + R);
+      while (inBox(at(r, f, side, back))) back += 0.02;
+      assert.ok(back < OVER.reach + R, `${back}`);
+      const p = at(r, f, side, back);
+      const o = overAhead(p.x, p.z, p.dir, 0, CHURCHYARD_SOLIDS, R);
+      lowWay(o, 'the churchyard wall');
+      assert.ok(Math.abs(o!.h - YARD_WALL_H) < 1e-6 && Math.abs(o!.far - o!.near - 0.24) < 1e-6);
+    }
+  }
+  let semis = 0;
+  for (const r of SEMI_FRONTS.filter((q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 1).slice(0, 40))
+    for (const side of [1, -1] as const) {
+      lowWay(over(r, SEMI_SOLIDS, 0.15, side), 'a semi\'s front boundary');
+      semis++;
+    }
+  assert.ok(semis >= 20);
+  assert.ok(SEMI_FRONTS.some((r) => r.t === 0.5) && SEMI_FRONTS.some((r) => r.t === 0.14), 'hedges as thick as drawn, walls and pickets as their solids');
+  for (const r of PUB_WALL_RUNS.filter((q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 1.2)) lowWay(over(r, PUB_WALL_RUNS.flatMap((q) => q.boxes), 0.15), 'the pub\'s yard wall');
+  for (const r of GREEN_WALL_RUNS.filter((q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) > 1.2)) lowWay(over(r, GREEN_WALL_RUNS.flatMap((q) => q.boxes as Box[]), 0.15), 'the green\'s railings');
+  for (const b of [...WING_SOLIDS, ...LOW_WALLS]) {
+    const ew = b[2] - b[0] > b[3] - b[1];
+    const [x, z] = ew ? [(b[0] + b[2]) / 2, b[1] - 0.3] : [b[0] - 0.3, (b[1] + b[3]) / 2];
+    lowWay(overAhead(x, z, ew ? 0 : Math.PI / 2, WING_SOLIDS.includes(b) ? b[4] - 0.95 : 0, [b], R), 'a wing or the bund');
+  }
 });
 
 test('a run that slants, a chain of small boxes, a box wider than its fence: gone over by its line (Phase 2)', () => {

@@ -7,6 +7,7 @@
 import { CHURCHYARD, type Pt } from './south';
 import { distTo, inside, seeded } from './streetfaces';
 import type { Box } from './southblocks';
+import type { ClimbSeg } from './climbable';
 import { CHURCH_PATH, LYCHGATE, PARTS, PATH_W, PORCH_DOOR } from './aldwyns';
 
 /**
@@ -199,10 +200,10 @@ export const CHURCHYARD_SOLIDS: Box[] = [
 
 /** The churchyard's low stone wall: round its edge, open at the lychgate (each run in short pieces for its solids) */
 export const YARD_WALL_H = 0.7;
-export const YARD_WALL: [Pt, Pt][] = (() => {
-  const out: [Pt, Pt][] = [];
+const WALL_BY_EDGE: [Pt, Pt][][] = (() => {
   const gap = LYCHGATE.w / 2 - 0.15;
-  YARD_EDGE.forEach((a, i) => {
+  return YARD_EDGE.map((a, i) => {
+    const out: [Pt, Pt][] = [];
     const c = YARD_EDGE[(i + 1) % YARD_EDGE.length];
     const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const n = Math.max(1, Math.ceil(l / 0.8));
@@ -212,9 +213,12 @@ export const YARD_WALL: [Pt, Pt][] = (() => {
       if (Math.abs(m[0] - LYCHGATE.at[0]) < gap + 0.4 && Math.abs(m[1] - LYCHGATE.at[1]) < 2) continue;
       out.push([p, q]);
     }
+    return out;
   });
-  return out;
 })();
-CHURCHYARD_SOLIDS.push(
-  ...YARD_WALL.map(([p, q]): Box => [Math.min(p[0], q[0]) - 0.12, Math.min(p[1], q[1]) - 0.12, Math.max(p[0], q[0]) + 0.12, Math.max(p[1], q[1]) + 0.12, YARD_WALL_H])
-);
+export const YARD_WALL: [Pt, Pt][] = WALL_BY_EDGE.flat();
+const wallBox = ([p, q]: [Pt, Pt]): Box => [Math.min(p[0], q[0]) - 0.12, Math.min(p[1], q[1]) - 0.12, Math.max(p[0], q[0]) + 0.12, Math.max(p[1], q[1]) + 0.12, YARD_WALL_H];
+const WALL_BOXES: Box[][] = WALL_BY_EDGE.map((e) => e.map(wallBox));
+CHURCHYARD_SOLIDS.push(...WALL_BOXES.flat());
+/** The wall as runs to go over (docs/climb-plan.md Phase 3): each side of the yard's edge whole, its pieces' boxes with it (marked as the village's chunk joins them: village3d.ts) */
+export const YARD_WALL_RUNS: ClimbSeg[] = YARD_EDGE.map((a, i): ClimbSeg => ({ kind: 'wall', a, b: YARD_EDGE[(i + 1) % YARD_EDGE.length], t: 0.24, boxes: WALL_BOXES[i] })).filter((s) => s.boxes.length > 0);

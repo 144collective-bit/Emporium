@@ -458,6 +458,20 @@ keep it up to date when what it describes changes.
     too (`YARD_WALL_RUNS`). Never the handball wall, the substation's
     palisade, the reservoir's fence or the air base's. The lab has a 1.4
     and a 2.6 fence after its walls.
+  - **The low walls marked (`docs/climb-plan.md` Phase 3)**: walls the low
+    things' list misses are marked `'wall'` and gone over by their height
+    (a vault or the low climb up to `OVER.climb`, the staged climb over
+    it): the churchyard's (`YARD_WALL_RUNS`, churchyard.ts), the terraces'
+    front walls (`FRONT_RUNS`, terracedress.ts), the semis' front
+    boundaries (`FRONT_RUNS`, semidress.ts), the pub's yard walls
+    (`PUB_WALL_RUNS`), the High Road green's (`GREEN_WALL_RUNS`),
+    Crestmont's gateway wings (`WING_SOLIDS`) and the Docks' fuel bund
+    (`BUND_WALLS`, vault.ts `LOW_WALLS`). **A run's `rise`** is how much
+    higher the real top is than its solid boxes': the terraces' boxes
+    stand 0.17 over the sidewalk, their walls are drawn higher
+    (`FRONT_TOP`), and `overAhead()` goes by the real top. `chainSeg()`
+    makes a run of a chain of boxes. `isLow()` knows a low thing by its
+    plan's four numbers (its top is lifted on the south's ground).
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the
