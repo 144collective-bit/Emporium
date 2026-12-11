@@ -168,6 +168,7 @@ const DOM_FREE = [
   'src/scripts/city3d/fparm.ts',
   'src/scripts/city3d/fpfeel.ts',
   'src/scripts/city3d/cuestance.ts',
+  'src/scripts/city3d/dartstance.ts',
   'src/scripts/city3d/monodoors.ts',
   'src/scripts/city3d/lampposts.ts',
   'src/scripts/city3d/lampmix.ts',

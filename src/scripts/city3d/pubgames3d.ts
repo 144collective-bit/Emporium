@@ -10,12 +10,18 @@ import { neon, toon } from './kit';
 import type { ArcadeSpot } from './arcade-ui';
 import { PUB_CLOTH, PUB_INTO, PUB_OCHE, PUB_PIECES, PUB_RAIL, PUB_TABLE_K, PUB_TURN, pubBoardPoint, pubDartsView, pubPoolView, pubStand, pubTablePoint, rivalLine, type PubGame } from './pubgames';
 import { PUB_PLAY } from './pubroom';
-import { cueCam, cueStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import { cueCam, cueStanceAt, dartStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
 
 let group: THREE.Group | null = null;
 let pieces: TablePieces | null = null;
 const tableOf = (g: 'pool8' | 'pool9'): TableAt => ({ game: g, k: PUB_TABLE_K, turn: PUB_TURN, cloth: PUB_CLOTH, rail: PUB_RAIL, point: pubTablePoint });
 const BOARD: BoardAt = { into: PUB_INTO, oche: PUB_OCHE, point: pubBoardPoint };
+/** First person at the oche (the arcade's last view asked): your darts thrown from his hand (docs/table-fp-plan.md) */
+let dartsFp = false;
+const dartsStance = (g: PubGame, s: unknown) => {
+  const at = pubStand(g);
+  return dartStanceAt(BOARD, { x: at.x, y: at.y, z: at.z }, s as DartsState | null);
+};
 const lights = new Map<string, THREE.Material>();
 const light = (c: string) => lights.get(c) ?? (lights.set(c, neon(c, 0.7, 1.1)), lights.get(c)!);
 
@@ -43,10 +49,15 @@ export function pubSpot(g: PubGame, scene: THREE.Object3D, low: boolean): Arcade
       if (!pieces) return;
       // (your shot: the cue lies in his hands)
       if (pool) pieces.pool(0, tableOf(g), s as PoolState | null, !s, cueStanceAt(tableOf(g), s as PoolState | null, PUB_PIECES));
-      else pieces.board(s ? BOARD : null, s as DartsState | null);
+      else pieces.board(s ? BOARD : null, s as DartsState | null, s && dartsFp ? dartsStance(g, s) : null);
     },
     cam(s, first = false) {
-      if (!pool) return pubDartsView();
+      if (!pool) {
+        // (first person: from his eyes at the oche, the dart in his hand)
+        dartsFp = first;
+        const st = first ? dartsStance(g, s) : null;
+        return st ? { eye: st.eye, at: st.at, dart: st } : pubDartsView();
+      }
       // (your shot: down the cue, docs/table-fp-plan.md)
       return cueCam(tableOf(g), s as PoolState | null, first, PUB_PIECES) ?? pubPoolView(g, lining(s as PoolState | null));
     },

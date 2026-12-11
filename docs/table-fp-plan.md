@@ -110,6 +110,25 @@ each with the owner's sign-off. Keep this file and its row in
 - From his eyes at the oche: the dart in his right hand before the board,
   drawn back and thrown as the throw's charged and let go; the sight as now.
 
+**Built (2026-12-11, waiting on the owner's sign-off):**
+
+- dartstance.ts (DOM-free, `tests/dartstance.test.ts`): `dartStance()` his
+  eye at the oche (first person's height, leant in, `DART_FP`), his right
+  hand low and to the right of it so the board shows, the dart held at his
+  fingertips over the fist pointing at the sight, and the throw over the
+  dart's flight (`throwOffset()`: drawn back and up, snapped forward, let
+  go at `release` from `from`, followed through and dropping). Only your
+  throws are in his hand (tablegame3d.ts `dartStanceAt()`); the house's
+  turn and between visits his hand's down, the view still his eye.
+- The camera: poolhall3d.ts `dartsCam()` and the pub's `cam()` give his
+  eye and the stance (`dart`) in first person; third person as before.
+- The arm: darthands.ts (lazy, `the dart` in walk.ts), the right arm in
+  his sleeve and the dart (its flights a small cross, as seen from
+  behind); tablegame3d.ts's `board()` flies your dart from his fingers.
+- Checked: the tests; frames at the lounge's oche and the pub's, a phone
+  upright; the smoke. The throw is a quarter of a second, too quick for
+  the frames: its move is the tests'.
+
 ## Phase 4: bowling in first person
 
 - From his eyes on the approach: the ball in his right hand, the steps, the
