@@ -390,6 +390,17 @@ export function drawMetro(into: THREE.Object3D, scene: THREE.Scene, tick: (f: Ti
     f.box(-h, PLATFORM_Y, PLATFORM.from, h * 2, 0.006, w, paving);
     f.box(-h, PLATFORM_Y + 0.006, PLATFORM.from + 0.02, h * 2, 0.005, 0.16, edge);
     for (let x = -h + 1; x < h; x += 3) f.box(x - 0.15, DECK_Y - DECK_T - 0.2, DECK_HALF - 0.1, 0.3, 0.5, w + 0.1, pier);
+    // (the improvement loop's J17: from the street its underside read as a plain slab) A steel fascia beam along the
+    // platform's outer edge, ribs across its soffit between the brackets, and a conduit run hung under it
+    const under = PLATFORM_Y - 0.3;
+    f.box(-h, under - 0.28, PLATFORM.to - 0.14, h * 2, 0.28, 0.14, steel);
+    b.detail(() => {
+      for (let x = -h + 1; x < h - 0.5; x += 3)
+        for (const dx of [1, 2]) if (x + dx < h - 0.2) f.box(x + dx - 0.05, under - 0.14, PLATFORM.from + 0.1, 0.1, 0.14, w - 0.25, steel);
+      const cz = PLATFORM.from + w * 0.55;
+      f.add(new THREE.CylinderGeometry(0.06, 0.06, h * 2 - 0.4, 6).rotateZ(Math.PI / 2), steel, 0, under - 0.24, cz);
+      for (let x = -h + 0.6; x < h; x += 1.8) f.box(x - 0.02, under - 0.24, cz - 0.02, 0.04, 0.24, 0.04, steel);
+    });
     // The tower's middle along the track and how far out it is
     const [tx0, tz0, tx1, tz1] = s.tower;
     const tc: Pt = [(tx0 + tx1) / 2, (tz0 + tz1) / 2];
