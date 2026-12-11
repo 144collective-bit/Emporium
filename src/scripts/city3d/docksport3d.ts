@@ -569,6 +569,8 @@ function drawTug(b: Batch, t: (typeof TUGS)[number], low: boolean) {
 
 /* ---------- The yards ---------- */
 
+/** The warehouses' rooflights (J20): a cool dark glass, unlit (under the bloom) */
+const ROOF_GLASS = toon('#3d5a78');
 function drawWarehouse(b: Batch, w: (typeof WAREHOUSES)[number], low: boolean) {
   const k = kit(b, WORLD);
   const [x0, z0, x1, z1] = w.rect;
@@ -576,6 +578,21 @@ function drawWarehouse(b: Batch, w: (typeof WAREHOUSES)[number], low: boolean) {
   const band = ATLAS.wall[w.brick];
   k.all(() => walls(k, band, w.rect, S, top, w.n * 0.13));
   flatRoof(b, w.rect, top, toon('#4a2f35'), 0.5, 0.2);
+  // (the improvement loop's J20: from the air five plain dark roofs) A stone coping along the parapet, two rows of
+  // rooflights along its length, a pair of vents, and the plant drawn at every distance
+  box(b, x0 - 0.03, top + 0.5, z0 - 0.03, x1 + 0.03, top + 0.6, z0 + 0.23, STONE);
+  box(b, x0 - 0.03, top + 0.5, z1 - 0.23, x1 + 0.03, top + 0.6, z1 + 0.03, STONE);
+  box(b, x0 - 0.03, top + 0.5, z0 + 0.23, x0 + 0.23, top + 0.6, z1 - 0.23, STONE);
+  box(b, x1 - 0.23, top + 0.5, z0 + 0.23, x1 + 0.03, top + 0.6, z1 - 0.23, STONE);
+  for (const t of [0.3, 0.7]) {
+    const zc = z0 + (z1 - z0) * t;
+    for (let u = x0 + 1.5; u + 2.6 < x1 - 1; u += 3.6) {
+      box(b, u - 0.08, top, zc - 0.68, u + 2.68, top + 0.3, zc + 0.68, GREY);
+      box(b, u, top + 0.3, zc - 0.6, u + 2.6, top + 0.36, zc + 0.6, ROOF_GLASS);
+    }
+  }
+  for (const u of [x0 + 2, x1 - 2]) b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.8, 10).translate(u, top + 0.4, (z0 + z1) / 2), GREY);
+  for (let u = x0 + 3; u < x1 - 2; u += 6) box(b, u, top, (z0 + z1) / 2 - 0.6, u + 1.4, top + 0.9, (z0 + z1) / 2 + 0.6, GREY);
   // A stone base and a band of stone at the top, its number on a board over the front
   box(b, x0 - 0.04, S, z0 - 0.04, x1 + 0.04, S + 0.5, z1 + 0.04, STONE);
   box(b, x0 - 0.08, top - 0.6, z0 - 0.08, x1 + 0.08, top - 0.35, z1 + 0.08, STONE);
@@ -585,7 +602,6 @@ function drawWarehouse(b: Batch, w: (typeof WAREHOUSES)[number], low: boolean) {
   for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) pane(b, u + 1.4, S + 0.95 + 1.5, z1, [0, 1], 2.8, 3.0, DOOR);
   b.detail(() => {
     for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) box(b, u + 0.3, S + 0.2, z1 + 1.6, u + 0.6, S + 0.85, z1 + 1.75, TYRE);
-    if (!low) for (let u = x0 + 3; u < x1 - 2; u += 6) box(b, u, top, (z0 + z1) / 2 - 0.6, u + 1.4, top + 0.9, (z0 + z1) / 2 + 0.6, GREY);
   });
 }
 function drawFuel(b: Batch, low: boolean) {
