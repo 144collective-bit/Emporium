@@ -82,7 +82,7 @@ each with the owner's sign-off. Keep this file and its row in
   the bridge hand on the cloth, the cue in his right hand, drawn back by the
   charge; straightens between shots. The camera as today.
 
-**Built (2026-12-10, waiting on the owner's sign-off):**
+**Built (2026-12-10) and live:**
 
 - cuestance.ts (DOM-free, tested): `cueSpot()` where he stands (back from
   the grip along the cue and to its left, `CUE_TP`; pushed back clear of
@@ -104,11 +104,35 @@ each with the owner's sign-off. Keep this file and its row in
   bridge stick could come later.
 - His left hand is his own fist on the cloth, not the open bridge (that's
   first person's); the slung rifle stays on his back.
+- **Closer (2026-12-11, the owner's pick: "Pool camera closer"):**
+  `CUE_TP.cam` from 2.4 back and 1.55 up to 1.9 back and 1.05 up, a little
+  further out to his right (0.4) and looking nearer (0.35 ahead of the
+  bridge), so he and the shot fill the view; checked in the lounge, the
+  pub and a phone upright.
 
 ## Phase 3: darts in first person
 
 - From his eyes at the oche: the dart in his right hand before the board,
   drawn back and thrown as the throw's charged and let go; the sight as now.
+
+**Built (2026-12-11) and live:**
+
+- dartstance.ts (DOM-free, `tests/dartstance.test.ts`): `dartStance()` his
+  eye at the oche (first person's height, leant in, `DART_FP`), his right
+  hand low and to the right of it so the board shows, the dart held at his
+  fingertips over the fist pointing at the sight, and the throw over the
+  dart's flight (`throwOffset()`: drawn back and up, snapped forward, let
+  go at `release` from `from`, followed through and dropping). Only your
+  throws are in his hand (tablegame3d.ts `dartStanceAt()`); the house's
+  turn and between visits his hand's down, the view still his eye.
+- The camera: poolhall3d.ts `dartsCam()` and the pub's `cam()` give his
+  eye and the stance (`dart`) in first person; third person as before.
+- The arm: darthands.ts (lazy, `the dart` in walk.ts), the right arm in
+  his sleeve and the dart (its flights a small cross, as seen from
+  behind); tablegame3d.ts's `board()` flies your dart from his fingers.
+- Checked: the tests; frames at the lounge's oche and the pub's, a phone
+  upright; the smoke. The throw is a quarter of a second, too quick for
+  the frames: its move is the tests'.
 
 ## Phase 4: bowling in first person
 
