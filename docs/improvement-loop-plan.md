@@ -620,6 +620,18 @@ session.)
   z 64.5. Choices: (a) keep the metro as it stands today for 7a2 (its pillars read the plan without the new
   interchanges until 7a3, which already has the west pillars); (b) allow up to 24 at the three crossings; (c) portal
   frames or extra legs between the new roads now; (d) hold 7a2 and do the metro first. **Owner's answer: (a).**
+- **Exits 7a3, the metro's three long spans (2026-12-11, the loop).** Measured along the main line at the north
+  interchange (ns3, x 64.5): from s 23 to s 45 there's no ground at all for a pillar or a portal frame's leg: the
+  frontage road `x1-acw-front` (s 23 to 27) runs straight into the deck (s 28 to 40) and that into `x1-cw-front`
+  (s 41 to 45). The nearest pillars that may stand are in ns3's median at s 22 and s 46: a span of 24, over the
+  metro's 18, whatever is built. The exit 7 crossing (23) and the west run (23.3) are the same kind. Choices:
+  (a) allow these three crossings up to 24 as named exceptions (as exit 7's 19 was), drawn with a deeper girder or a
+  through truss over each so the long span reads as built for it, the metro then stood by the city's plan and the
+  old ramps' data removed (suggested); (b) keep the metro's pillars by the plan without the new exits for good
+  (`PLAN_BEFORE_EXITS` stays, and with it the old ramps' data the metro reads); (c) move the line at these
+  crossings (a different street or a skew crossing: many knock-ons, stations and portals with it); (d) hold 7a3's
+  metro half and go on with the frontage roads' sidewalks first. Until then the metro stays as it stands (the owner's
+  (a), 2026-12-08).
 
 ## The log
 
@@ -1234,3 +1246,7 @@ session.)
   land. The hunt's "riverside parks' inner lawns" are outer.ts `PADS` (the game's district plots and lots: they
   don't move or change price), so they're J16's (one look for every empty lot), not R3 lawns. Shot at `t-air` and
   close by. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (The Trenches, foot) pass.
+- 2026-12-11, night 19 pass 3 (00:10): Exits 7a3, the metro's spans, needs the owner (#444). Measured at the north
+  interchange: no ground for a pillar or portal leg from s 23 to 45 (frontage road, deck, frontage road end to end),
+  so the span is 24 whatever is built; the question under "Waiting on the owner". No code changed; the metro stays
+  as it stands.
