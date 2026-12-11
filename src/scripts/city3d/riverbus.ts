@@ -8,14 +8,17 @@
  * - **Downtown** (`downtown`): off the town's north promenade;
  * - **South Row** (`southrow`): off the south promenade, where the jetty
  *   stood, west of Liberty Bridge, its landing out as far as the boardwalk;
- * - **Pier 7** (`pier7`): off the boardwalk east of Pier 7.
+ * - **Pier 7** (`pier7`): off the boardwalk east of Pier 7;
+ * - **Riverside Raceway** (`raceway`, docs/kart-harbour-plan.md Phase 6): out west past the Docks, off the grass bank
+ *   in front of the raceway's gate: a paved pad on the bank's top (`RACEWAY_PAD`), a jetty out over the bank's slope
+ *   to the gangway, and a path back to the riverside road opposite the gate's own (`RACEWAY_PATH`).
  *
  * Its loop, timetable and rides are riverroute.ts (only what's loaded when
  * it's used reads them).
  *
  * x east, z south; world tiles (1 = about 1.8 m).
  */
-import { RIVER } from './layout';
+import { LANE, RIVER, SOUTH_ROAD } from './layout';
 import { BOARDWALK, DECK_Y } from './waterfront';
 
 /** A boat's size: its length, beam and how high its top stands over the water */
@@ -27,7 +30,7 @@ export interface Hull {
 /** The river bus: its hull, cruising pace, pick-up (and slowing), how long it waits at a stop */
 export const BUS = { hull: { len: 6, beam: 1.6, top: 1.3 } as Hull, v: 3.0, a: 0.5, dwell: 12 };
 
-export type StopId = 'uptown' | 'downtown' | 'southrow' | 'pier7';
+export type StopId = 'uptown' | 'downtown' | 'southrow' | 'pier7' | 'raceway';
 export interface Stop {
   id: StopId;
   name: string;
@@ -53,6 +56,15 @@ export const LANDING = { half: 3.5, out: 3 };
 /** The gangway: its half width, and how far out it reaches (onto the pontoon, which is the outer `PONTOON_W` of the landing) */
 export const GANGWAY = { half: 0.55, out: 1.9 };
 export const PONTOON_W = 1.4;
+/**
+ * Riverside Raceway's stop (docs/kart-harbour-plan.md Phase 6): in line with the raceway's gate (kartpark2.ts
+ * `GATE2.x`, written out so the boot needn't load the circuit; tested equal). The south bank's a grass slope there,
+ * the water's edge wandering (river.ts): its quay line is on the flat past the slope's top, and its landing reaches
+ * out `RACEWAY_OUT` to water deep enough for the pontoon
+ */
+export const RACEWAY_X = -498;
+export const RACEWAY_QUAY = RIVER[1] - 1.4;
+export const RACEWAY_OUT = 9;
 function stop(id: StopId, name: string, bank: 'north' | 'south', x: number, quay: number, y: number, out = LANDING.out): Stop {
   const s = bank === 'north' ? 1 : -1;
   const edge = quay + s * out;
@@ -81,7 +93,13 @@ export const STOPS: Stop[] = [
   stop('southrow', 'South Row', 'south', -38, RIVER[1], PAVING_Y, RIVER[1] - BOARDWALK[1] + LANDING.out),
   // (its gangway between a lamp and a bollard on the boardwalk)
   stop('pier7', 'Pier 7', 'south', -74.3, BOARDWALK[1], DECK_Y),
+  // (off the bank's top in front of the raceway's gate; its jetty out over the slope to where the water's deep enough)
+  stop('raceway', 'Riverside Raceway', 'south', RACEWAY_X, RACEWAY_QUAY, PAVING_Y, RACEWAY_OUT),
 ];
+/** The raceway's pad on the bank's top, behind its quay line: where its prompt stands and you arrive */
+export const RACEWAY_PAD: [number, number, number, number] = [RACEWAY_X - 4.6, RACEWAY_QUAY, RACEWAY_X + 3.4, RACEWAY_QUAY + 2.4];
+/** The path from the pad to the riverside road's north edge (ew4-w, z 137, a lane wide), in line with the gate's path across it */
+export const RACEWAY_PATH: [number, number, number, number] = [RACEWAY_X - 1.5, RACEWAY_PAD[3], RACEWAY_X + 1.5, SOUTH_ROAD - LANE];
 /**
  * The boat for hire (river plan step 4c, boat-sim.ts): moored along the quay east of Downtown's landing, bow east, a
  * ladder down the quay wall to it; its "Take a boat" prompt at the top of the ladder (`door`)

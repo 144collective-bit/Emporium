@@ -17,6 +17,7 @@
  *
  * The list is filed by tile (`TILE`) so a spot asks only what's near it.
  */
+import { RACEWAY_PAD, RACEWAY_PATH } from './riverbus';
 import { RURAL_KEEPS } from './ruraldress';
 import { RAMP_CLEAR } from './viaduct';
 import { EXT, LANE, RIVER } from './layout';
@@ -209,6 +210,10 @@ export const KEEPS: Keep[] = [
   { id: 'quay-north', box: [WORLD[0], RIVER[0] - 2.8 - WOBBLE, WORLD[2], RIVER[0] + 0.5 + WOBBLE], hit: (_x, z, w) => z > RIVER[0] - 2.8 - w && z < RIVER[0] + 0.5 },
   { id: 'quay-south', box: [WORLD[0], RIVER[1] - 0.5 - WOBBLE, WORLD[2], RIVER[1] + 2.6 + WOBBLE], hit: (_x, z, w) => z > RIVER[1] - 0.5 && z < RIVER[1] + 2.6 + w },
   shaped('river', [WORLD[0], RIVER[0] - 30, WORLD[2], RIVER[1] + 30], 0.8, (x, z, m) => inChannel(x, z, m)),
+  // The river bus's Riverside Raceway stop on the grass bank out west: its pad and its path to the riverside road
+  // (riverbus.ts, docs/kart-harbour-plan.md Phase 6)
+  land('raceway-pier', RACEWAY_PAD, 1, true),
+  land('raceway-path', RACEWAY_PATH, 1, true),
   // The blocks' banks onto open land and the hedges and walls along their feet (verges.ts): a tree stands past them
   ...VERGES.flatMap((v) => line(`verge:${v.block}`, [[v.a[0] + v.n[0] * RAMP * 0.6, v.a[1] + v.n[1] * RAMP * 0.6], [v.b[0] + v.n[0] * RAMP * 0.6, v.b[1] + v.n[1] * RAMP * 0.6]], RAMP, false, true)),
   // The metro's line: no tree under the el (metro.ts)

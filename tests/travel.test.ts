@@ -1,6 +1,7 @@
 // Getting about (growth plan Phase 8): every place on the map has a spot you can arrive at and stand on; walking
 // there counts it as visited (for fast travel, kept in the save); and a taxi can drive from any place to any
 // other along the streets, to the kerb nearest it, in about a minute at most.
+import { inChannel } from '../src/scripts/city3d/river';
 import { test } from 'node:test';
 import { RESORTS } from '../src/scripts/city3d/resorts';
 import { HILL_ROADS } from '../src/scripts/city3d/crestmont';
@@ -25,8 +26,9 @@ test('every place has a spot to arrive at, free to stand on, in the world and ou
   for (const p of PLACES) {
     assert.ok(!blocked(p.at.x, p.at.z), `${p.id}'s spot is in something solid`);
     assert.ok(p.at.x > WORLD_BOUNDS[0] && p.at.x < WORLD_BOUNDS[2] && p.at.z > WORLD_BOUNDS[1] && p.at.z < WORLD_BOUNDS[3]);
-    // (or on The Trenches' boardwalk or Uptown's esplanade, out over the water)
-    assert.ok(p.at.z < RIVER[0] || p.at.z > RIVER[1] || onDeck(p.at.x, p.at.z, 0.3) || onEsplanade(p.at.x, p.at.z, 0.3), `${p.id} is in the river`);
+    // (or on The Trenches' boardwalk or Uptown's esplanade, out over the water; or on a bank's flat top where the water
+    // pulls back from the quay line, off its slope: the river bus's Riverside Raceway stop, docs/kart-harbour-plan.md Phase 6)
+    assert.ok(p.at.z < RIVER[0] || p.at.z > RIVER[1] || onDeck(p.at.x, p.at.z, 0.3) || onEsplanade(p.at.x, p.at.z, 0.3) || !inChannel(p.at.x, p.at.z, 0.3), `${p.id} is in the river`);
     assert.ok(Number.isFinite(p.at.yaw));
     assert.ok(p.spot || p.name, `${p.id} has a name`);
   }
@@ -105,7 +107,10 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // Degen's compound: from Crestmont's grand hotel about 86 s)
       // (and Northgate Air Base's visitors' centre north of the stadium, out at the base's main gate, docs/military-plan.md
       // Phase 1: from the airport's metro station, the world's far south edge, about 79 s)
-      const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
+      // (and the river bus's Riverside Raceway stop on the riverside road out west past the Docks,
+      // docs/kart-harbour-plan.md Phase 6: from Crestmont's grand hotel about 80 s)
+      const raceway = (id: string) => id === 'riverbus-raceway';
+      const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
       // (from the docks out west to Crestmont's hills in the far north-east, right across the world: about 90 s)
       // (until the raised highway's exits come in, docs/highway-plan.md Phase 3, the far corners are the long way
       // round through town: the overlook to the airport's metro station about 94 s)

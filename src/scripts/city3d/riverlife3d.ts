@@ -37,7 +37,8 @@ import type { Tick } from './world';
 import { CROWD_VIEW } from './character';
 import { WATER_Y } from './river';
 import { CREW, CRUISE, DINGHIES, DINGHY, crewAt, cruiseAt, dinghyAt } from './riverlife';
-import { BUS, GANGWAY, HIRE, LANDING, PONTOON_W, STOPS, type Stop } from './riverbus';
+import { BUS, GANGWAY, HIRE, LANDING, PONTOON_W, RACEWAY_PAD, RACEWAY_PATH, STOPS, type Stop } from './riverbus';
+import { COVER } from './palette';
 import { BOAT, HIRE_VIEW } from './boat-sim';
 import { BUSES, BUS_VIEW, busAt } from './riverroute';
 import { site } from './tilework';
@@ -295,6 +296,32 @@ function landing(b: Batch, s: Stop, row: number, sign: THREE.Material) {
   b.add(board(row, 1.28, 0.32, bx, s.y + 1.75, bz + k * 0.045, k as 1 | -1), sign);
 }
 
+/**
+ * Riverside Raceway's stop stands on a grass bank, not a quay (riverbus.ts, docs/kart-harbour-plan.md Phase 6): a
+ * paved pad on the bank's top behind its quay line, kerbed on the land's sides, and a gravel path back to the
+ * riverside road, in line with the raceway's gate across it
+ */
+const PAD = toon(COVER.paving);
+const PAD_KERB = toon(COVER.concrete);
+const PATH = toon(COVER.gravel);
+function racewayPad(b: Batch, s: Stop) {
+  const [x0, z0, x1, z1] = RACEWAY_PAD;
+  box(b, x0, 0, z0, x1, s.y, z1, PAD);
+  // (a kerb round its land sides, open where the path leaves it; the quay side a low edge the jetty crosses)
+  const k = 0.18;
+  box(b, x0 - k, 0, z0, x0, s.y + 0.04, z1 + k, PAD_KERB);
+  box(b, x1, 0, z0, x1 + k, s.y + 0.04, z1 + k, PAD_KERB);
+  box(b, x0, 0, z1, RACEWAY_PATH[0], s.y + 0.04, z1 + k, PAD_KERB);
+  box(b, RACEWAY_PATH[2], 0, z1, x1, s.y + 0.04, z1 + k, PAD_KERB);
+  const [jx0, jx1] = [s.door.x - GANGWAY.half - 0.15, s.door.x + GANGWAY.half + 0.15];
+  box(b, x0 - k, 0, z0 - k, jx0, s.y + 0.04, z0, PAD_KERB);
+  box(b, jx1, 0, z0 - k, x1 + k, s.y + 0.04, z0, PAD_KERB);
+  // The path: gravel a little under the pad's top, timber edging either side
+  const [px0, pz0, px1, pz1] = RACEWAY_PATH;
+  box(b, px0, 0, pz0, px1, s.y - 0.015, pz1, PATH);
+  for (const x of [px0 - 0.08, px1]) box(b, x, 0, pz0 + k, x + 0.08, s.y + 0.02, pz1, TEAK);
+}
+
 /* ---------- The boat for hire ---------- */
 
 const CHROME = toon('#dcdaf0');
@@ -478,9 +505,10 @@ function hireBerth(b: Batch, sign: THREE.Material) {
 export function register({ scene, tick, low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   const sign = landingSigns();
   STOPS.forEach((s, i) =>
-    site(`river bus ${s.id}`, [s.landing[0] - 2, Math.min(s.landing[1], s.quay) - 2, s.landing[2] + 2, Math.max(s.landing[3], s.quay) + 2], (into) => {
+    site(`river bus ${s.id}`, [Math.min(s.landing[0], s.id === 'raceway' ? RACEWAY_PAD[0] : Infinity) - 2, Math.min(s.landing[1], s.quay) - 2, s.landing[2] + 2, Math.max(s.landing[3], s.quay, s.id === 'raceway' ? RACEWAY_PATH[3] : -Infinity) + 2], (into) => {
       const b = new Batch();
       landing(b, s, i, sign);
+      if (s.id === 'raceway') racewayPad(b, s);
       b.build(into, { cast: true, receive: true });
     })
   );
