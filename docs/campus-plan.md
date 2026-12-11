@@ -226,6 +226,9 @@ Built as `larkhill.ts` (DOM-free, `tests/larkhill.test.ts`) and
 - **The land**: trees kept off the built land only (Larkhill Wood either
   side of the hospital keeps its pines), the ground lawn, the area
   `larkhill`, lantern lamps (29 along the sidewalks).
+- **Checked**: typecheck, lint, the tests (3,045 pass), the budgets (the
+  boot 757.4 of 775 KB gz, 1.6 up; the biggest lazy chunk unchanged). The
+  picture is `docs/campus-shots/phase1-south.webp` (desktop, by day).
 - **Left for later phases**: the service lane to the sports ground and the
   car park's block (4), the river walk (5), the crowd's style (6), the
   map's pins and the hub's Map tab (7), the phone tier's and night's
