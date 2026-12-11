@@ -1271,3 +1271,9 @@ session.)
   ramps, not the retired ones. Shot before and after at the three crossings. Typecheck, lint, `npm test` and
   `test:wide` 3012 of 3012, build, bake, budget (bootJs 755.0 of 775), smoke (metro, exits-north, exits-west, tube,
   car) pass. Left in 7a3: the frontage roads' sidewalks; then the old ramps' data removed.
+- 2026-12-11, owner's session: Exits 7a3, the frontage roads' sidewalks, the owner's "A" (#PR). Their sidewalks were
+  drawn (exits3d.ts) but walked at street level (sunk 11 cm) and the crowd never crossed at their junctions. Now
+  groundheight.ts `onFrontWalk()` stands them at 0.14 on each road's side away from the deck, and life.ts gives
+  `crossingLinks()` every street: 20 crossings back at the west and south interchanges, over the arterial only,
+  never under a ramp or over a frontage road (tests/exits6b.test.ts, with the walked height). 7a3 done. Typecheck,
+  lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot, walk, exits-west, exits-south, car) pass.
