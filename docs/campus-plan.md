@@ -6,8 +6,8 @@ the east ward's missing piece from the land plan's first round
 (`docs/buildout-plan.md`: "East (money and pleasure): the hospital, the
 university").
 
-**Not started. The owner's answers are in (2026-12-11); Phase 0's survey
-and drawing are next, on the owner's go.** Built a phase at a
+**Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
+`docs/campus-map.png`, for the owner to look at and move before Phase 1.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -115,15 +115,89 @@ The pick taken is first in each.
 Each is small, tested, measured before and after on the phone tier (`?fps`,
 `?bench`), and waits for the owner's sign-off.
 
-### Phase 0: the survey and the drawing
+### Phase 0: the survey and the drawing (done, 2026-12-11)
 
-- The land measured and a drawn map for the owner (`docs/campus-map.png`,
-  as `npm run industrymap` draws Ironside's): the outline, the cross lanes,
-  where each building stands.
-- Checked against what flies: the airport's and the helicopters' paths over
-  the east.
-- The owner's answers written here; the baseline (the boot's size, the
-  shots of the land today).
+`npm run campusmap` (`scripts/campusmap.mjs`) reads the city's own data,
+prints the survey and draws `docs/campus-map.png`: what stands there today
+and the quarter's draft over it (`DRAFT` in that script: nothing in the
+city's code yet). Nothing in the city changed.
+
+**The survey:**
+
+- **The land is clear.** East of Crestmont (x 454) to the wall's inner face
+  (x 800), between the golf course and the river, there are no solids and no
+  blocks.
+- **The draft's outline:** x 457 to 791, z -67 to 74: **334 by 141** at its
+  widest (the hospital's corner runs north, west of the golf club's drive),
+  about 36,700 square tiles of land. It keeps off the golf course (its edge
+  at z -35 to -41) and 10 off the wall and its floodlights.
+- **The four roads:** `ew0`, `ew1e`, `ew2e` and `ew3` run as town streets
+  from Crestmont to x 479, then on as country roads (`ew0-e` at z -4.5,
+  `ew1e-e` at 17, `ew2e-e` at 43, `ew3-e` at 64.5) to turning loops at x
+  694. `ew3-e`'s loop is set back north on a stub and overlaps `ew2e-e`'s.
+  `golf-drive` leaves `ew0-e` at x 502.
+- **The strips between them** are 18 to 23 deep. North of `ew0-e`, under
+  the golf course, is the deepest, about 27.
+- **East of the loops** (x 706 to 790) is a block of about 84 by 105 with
+  no road on it at all.
+- **Pine woods** stand on 31% of the draft, between about x 516 and 660 on
+  every strip. The draft keeps the north strip's as Larkhill Wood and
+  builds on the rest.
+- **The ground is flat:** no hill and no roll anywhere on it.
+- **Past the old edge:** everything east of x 720 (`EXT`) is in the strip
+  out to the wall: the sports ground and the botanic garden. The seam map
+  stops at x 720.
+- **What flies:** the lowest of the airport's eight flights anywhere near
+  it passes at 44.7 (`jet-c`): a ward block at 20 is well under.
+
+**The draft** (the map's; every place is rough, for the owner to move):
+
+- **The hospital, north-west:** Larkhill General in the deep north strip
+  east of the golf club's drive, its ward block (to about 20) over a
+  podium, the helipad on its roof, the emergency entrance on `ew0-e`. West
+  of the drive: the car park and the patients' garden. This answers the
+  thin strips: the hospital stands where the land is deepest, with no
+  bridge over a road.
+- **The west end, by Crestmont:** a row of shops and cafés, staff houses,
+  halls of residence.
+- **The middle:** the science block and the lecture theatres on the first
+  strip; the Old Quad, the clock tower and the library on the second; halls
+  of residence on the third.
+- **The east end:** the students' union, the great hall, a new quad.
+- **Larkhill Wood:** the pines kept, north of the top road, a path through
+  from the drive to the pavilion.
+- **East of the loops:** the sports ground and its pavilion, the botanic
+  garden with its glasshouse and pond.
+- **On the bank:** the river walk end to end, the boathouse.
+- **Two cross lanes** wander north to south between the four roads, and a
+  service lane runs from a loop to the sports ground. Footpaths cross every
+  quad.
+
+**To settle in Phase 1** (found by the survey):
+
+- **Dressing the four roads.** They're `rural` streets with ditches, fences
+  and field gates (`ruralfence.ts`). As town streets along the quarter they
+  lose those and gain sidewalks and lamps: their lines and loops stay, but
+  their kind changes from x 479 to 694. The snapshot holds them, so this is
+  a change made on purpose, on the owner's answer 4.
+- **Cross lanes off country roads.** A junction on a `rural` street is new,
+  as at Ironside.
+- **The bank is thin.** From `ew3-e` to the water is 8 to 15: room for the
+  river walk and a small boathouse, nothing more.
+
+**The baseline** is Ironside's, taken the same day from the same build
+(`docs/industry-plan.md`): the boot 755.8 of 775 KB gz, the biggest lazy
+chunk 58.4 of 60.
+
+**The land today**, shot with the review tool (`npm run shots`, desktop, by
+day; `docs/campus-shots/`): `before-south.webp` (from over the river) and
+`before-road.webp` (along `ew1e-e`). Four straight roads over grass, pines
+scattered between, the golf course behind. A third view from the east wall
+wasn't taken: the headless renderer ran too slow there.
+
+**Left for Phase 1's own "before":** that third view, the phone tier's and
+night's shots and the draw calls there (`SHOTS_BENCH=1`), taken the day the
+building starts.
 
 ### Phase 1: the land and the streets
 
