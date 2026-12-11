@@ -2,7 +2,7 @@
  * The moments' keyed poses (moments.ts has the marks and the state machine;
  * this is what the figure plays, loaded with walk mode's on-foot chunk,
  * onfoot.ts, never in the boot): `momentPose()` keys the door push, the
- * lean on the counter, the sit, getting in and out of a vehicle and the
+ * lean on the counter, down over a pool shot (`CUE_POSE`), the sit, getting in and out of a vehicle and the
  * lift on the `Pose` rig, the hands put on the thing by `reachArm()`;
  * `carryPose()` holds the crate in both hands on the walk between a pick
  * and a put, `crateAt()` / `carriedAt()` say where the crate is. DOM-free,
@@ -20,6 +20,19 @@ const UP = new THREE.Vector3(0, 1, 0);
 const vHand = new THREE.Vector3();
 const vPos = new THREE.Vector3();
 const vScale = new THREE.Vector3();
+
+/** Down on a pool shot (Phase 2 of docs/table-fp-plan.md): the spine's lean from the hips, the hips' drop, the shoulders
+ * turned, the head up (negative), and each leg's [fwd, out, bend, foot] (legs[0] his right) */
+export const CUE_POSE = {
+  lean: 1.0,
+  bob: -0.03,
+  twist: 0.1,
+  head: -0.85,
+  legs: [
+    [-0.12, 0.08, 0.05, 0.1],
+    [0.32, 0.12, 0.38, -0.2],
+  ] as [number, number, number, number][],
+};
 
 /** Arm `i` reaches `w` of the way to a world point, from where the pose has it */
 function reachTo(p: Pose, i: 0 | 1, wx: number, wy: number, wz: number, w: number) {
@@ -72,6 +85,34 @@ export function momentPose(p: Pose, m: Moment, a: number, x: number, y: number, 
       const h = mark.hands[i];
       reachTo(p, i, h.x, h.y, h.z, k);
     }
+    return;
+  }
+  if (mark.kind === 'cue') {
+    // Down on a pool shot: bent from the hips over the cue, the left leg forward and bent, the right back and straight,
+    // the head up along the line; the right hand on the butt (hands[0]), the left the bridge on the cloth (hands[1])
+    const c = CUE_POSE;
+    p.lean += (c.lean - p.lean) * k;
+    p.bob += (c.bob - p.bob) * k;
+    p.twist += (c.twist - p.twist) * k;
+    p.headPitch += (c.head - p.headPitch) * k;
+    p.headYaw += (0 - p.headYaw) * k;
+    p.sway = (p.sway ?? 0) * (1 - k);
+    p.turn = (p.turn ?? 0) * (1 - k);
+    for (const i of [0, 1] as const) {
+      const l = p.legs[i];
+      const w = c.legs[i];
+      l.fwd += (w[0] - l.fwd) * k;
+      l.out += (w[1] - l.out) * k;
+      l.bend += (w[2] - l.bend) * k;
+      l.foot = (l.foot ?? 0) + (w[3] - (l.foot ?? 0)) * k;
+      l.toe = (l.toe ?? 0) * (1 - k);
+    }
+    frame(p, x, y, z, face, scale);
+    for (const i of [0, 1] as const) {
+      const h = mark.hands[i];
+      if (h) reachTo(p, i, h.x, h.y, h.z, k);
+    }
+    p.grip = [1, 0.15];
     return;
   }
   if (mark.kind === 'lift') return;

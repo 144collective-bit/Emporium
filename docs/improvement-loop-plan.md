@@ -358,14 +358,14 @@ sets the order (rule 2).
 - [x] **J14 (R1): the big dark hall by The Trenches' river** (2026-12-10, night 18 passes 2 to 3: Club PULSE; its walls were H3's, its roof now dressed: the fly tower's rooflights and membrane, the sky deck's boards, dance floor and benches, plant) (the hunt, 2026-11-25, `t-air` [-70,75,250] to
       [-40,0,160]): a huge dark box with a flat plain roof and no detail, between the riverside road and the terraces.
       Find what it is first (its file and plan); R1: roof plant, skylights, a parapet with coping, its walls broken up.
-- [ ] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (`t-air`): the two parks' inner lawns
+- [x] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (2026-12-10, night 19 pass 1: the slab was a commons skate spot whose coping and paint were near-only, now drawn at every distance with a kerb and scuffs; the "parks' inner lawns" are outer.ts `PADS`, the game's district plots and lots, which don't move: handed to J16, one look for every empty lot) (`t-air`): the two parks' inner lawns
       are flat raised squares with nothing on them, and the plaza east of the tower has a bare pale slab structure (a
       skate spot?). R3 for the lawns (paths, groups of trees, a mown edge); R1 for the slab (ramps, rails, coping).
 - [ ] **J16 (R3, check first): empty lots city-wide, with J10** (`d-air` [90,90,140] to [40,0,40]): downtown's empty
       lots read as plain green squares with a lighter inner square, as Crestmont's Flats' bare blocks do. If they're the
       game's lots for sale (they don't move or change price), one look for every empty lot: a low fence or hoarding, worn
       ground, a site board with no words. One job with J10.
-- [ ] **J17 (R1, small): the elevated railway's underside in The Trenches** (`t-high` [-101,5,181] to [-70,1,170]):
+- [x] **J17 (R1, small): the elevated railway's underside in The Trenches** (2026-12-11, night 19 passes 4 to 5: the el's spans given stringers, cross-beam ribs and bearings; the view's pale slabs were Trench Avenue station's platform, given a fascia beam, ribs and a conduit; its canopy's underside left for R1's sweep) (`t-high` [-101,5,181] to [-70,1,170]):
       the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
 - [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
@@ -374,7 +374,7 @@ sets the order (rule 2).
 - [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
-- [ ] **J20 (R1, small): the Docks' warehouse roofs** (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
+- [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
       roofs; roof lights, vents, a parapet line.
 - [x] **H6 (R1): the south yards' featureless boxes**, part 1 (2026-12-04, night 14 pass 1): the two lock-up rows by
       the railside walk and the truck depot's office (southfield3d.ts `dress()`): a darker plinth, a gutter along the
@@ -620,6 +620,18 @@ session.)
   z 64.5. Choices: (a) keep the metro as it stands today for 7a2 (its pillars read the plan without the new
   interchanges until 7a3, which already has the west pillars); (b) allow up to 24 at the three crossings; (c) portal
   frames or extra legs between the new roads now; (d) hold 7a2 and do the metro first. **Owner's answer: (a).**
+- **Exits 7a3, the metro's three long spans (2026-12-11, the loop).** Measured along the main line at the north
+  interchange (ns3, x 64.5): from s 23 to s 45 there's no ground at all for a pillar or a portal frame's leg: the
+  frontage road `x1-acw-front` (s 23 to 27) runs straight into the deck (s 28 to 40) and that into `x1-cw-front`
+  (s 41 to 45). The nearest pillars that may stand are in ns3's median at s 22 and s 46: a span of 24, over the
+  metro's 18, whatever is built. The exit 7 crossing (23) and the west run (23.3) are the same kind. Choices:
+  (a) allow these three crossings up to 24 as named exceptions (as exit 7's 19 was), drawn with a deeper girder or a
+  through truss over each so the long span reads as built for it, the metro then stood by the city's plan and the
+  old ramps' data removed (suggested); (b) keep the metro's pillars by the plan without the new exits for good
+  (`PLAN_BEFORE_EXITS` stays, and with it the old ramps' data the metro reads); (c) move the line at these
+  crossings (a different street or a skew crossing: many knock-ons, stations and portals with it); (d) hold 7a3's
+  metro half and go on with the frontage roads' sidewalks first. Until then the metro stays as it stands (the owner's
+  (a), 2026-12-08).
 
 ## The log
 
@@ -1228,3 +1240,25 @@ session.)
   ramp at its height, off the deck and streets, all four interchanges; lampfacing). Shot by day and night at the north
   interchange and the Sunridge view. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
   (exits-north, exits-west, car) pass.
+- 2026-12-10, night 19 pass 1 (22:10): J15 (R1), the bare pale slab by The Trenches' tower (#443): a commons skate spot
+  (commons3d.ts `skate()`), its quarter pipes' coping, painted sides and tags all near-only, so from the air a plain
+  slab. Now the coping and paint are drawn at every distance, with a dark kerb round the pad and scuffs where boards
+  land. The hunt's "riverside parks' inner lawns" are outer.ts `PADS` (the game's district plots and lots: they
+  don't move or change price), so they're J16's (one look for every empty lot), not R3 lawns. Shot at `t-air` and
+  close by. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (The Trenches, foot) pass.
+- 2026-12-11, night 19 pass 3 (00:10): Exits 7a3, the metro's spans, needs the owner (#444). Measured at the north
+  interchange: no ground for a pillar or portal leg from s 23 to 45 (frontage road, deck, frontage road end to end),
+  so the span is 24 whatever is built; the question under "Waiting on the owner". No code changed; the metro stays
+  as it stands.
+- 2026-12-11, night 19 passes 4 to 5 (01:10, 02:10): J17 (R1), the el's underside in The Trenches (#445). The el's
+  spans (metro-draw.ts) had plate girders and bracing; under the deck now two stringers, cross-beam ribs between the
+  girders (near only) and a bearing block under each girder at every pillar. The hunt's view (`t-high`) turned out
+  to look up at Trench Avenue station's platform, a plain 0.3 slab on brackets: given a steel fascia beam along its
+  outer edge (it shows), ribs between the brackets and a conduit run (near only: they don't show at that distance).
+  Its canopy's pale underside is left for R1's sweep. Shot before and after at `t-high`, day and night. Typecheck,
+  lint, `npm test`, `test:wide`, build, bake, budget, smoke (metro, The Trenches) pass.
+- 2026-12-11, night 19 pass 6 (03:10): J20 (R1, small), the Docks' warehouse roofs (#446) (taken before J16 and
+  J18 for the night's last pass: J16 is city-wide and to be split, J18 bigger than a pass). The five warehouses
+  (docksport3d.ts `drawWarehouse()`) had a dark parapet and plant drawn near only on the full tier: now a stone coping
+  along the parapet, two rows of glazed rooflights (unlit), a pair of vents and the plant at every distance. Shot
+  before and after at `e-docks`. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.

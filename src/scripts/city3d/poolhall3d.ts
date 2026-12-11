@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { Batch, PAL, lit, toon } from './kit';
 import { BOARD, DART_LANES, OCHE, POOL_TABLE, POOL_TABLES, TABLE_HALF, TABLE_K, TABLE_SPOTS, WEST, boardPoint, dartsView, floorTurn, floorY, poolView, standAt, tablePoint, type DartLane, type PoolTable } from './poolhall';
-import { boardFace, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import { boardFace, cueCam, cueStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import type { CueStance, TableRect } from './cuestance';
 
 export { BALL } from './tablegame3d';
 
@@ -20,7 +21,7 @@ const CLOTH = POOL_TABLE.h - 0.015;
 /** The moving pieces (tablegame3d.ts), once the hall's built */
 let built: TablePieces | null = null;
 /** A table, a board, as the pieces read them */
-const tableAt = (t: PoolTable): TableAt => ({ game: t.game, k: TABLE_K, turn: floorTurn(t.floor), cloth: CLOTH, point: (x, z, h) => tablePoint(t, x, z, h) });
+const tableAt = (t: PoolTable): TableAt => ({ game: t.game, k: TABLE_K, turn: floorTurn(t.floor), cloth: CLOTH, rail: TABLE_HALF, point: (x, z, h) => tablePoint(t, x, z, h) });
 const boardAt = (l: DartLane): BoardAt => ({ into: floorTurn(l.floor), oche: OCHE, point: (x, y, out) => boardPoint(l, x, y, out) });
 
 /** Builds the hall into `b` (fixed) and its moving pieces into `g` */
@@ -94,17 +95,22 @@ export function showPool(s: unknown, spot: number) {
   if (k < 0) return;
   const st = s as PoolState | null;
   lastPool = st ? k : -1;
-  built.pool(k, tableAt(POOL_TABLES[k]), st);
+  const at = tableAt(POOL_TABLES[k]);
+  built.pool(k, at, st, false, cueStanceAt(at, st));
 }
-/** The camera at the table: behind the cue ball while a shot's lined up, else from over its side */
-export function poolCam(s: unknown, spot: number) {
+/** The camera at the table: your shot down the cue (his eye in first person, back over him bent over it in third:
+ * tablegame3d.ts `cueCam()`, his stance with it), else behind the cue ball on the house's turn, or from over its side */
+export function poolCam(s: unknown, spot: number, first = false): { eye: V3; at: V3; cue?: CueStance; table?: TableRect } | null {
   const t = spotIs(spot, 'pool');
   if (!t) return null;
   const st = s as PoolState | null;
+  const yours = cueCam(tableAt(t), st, first);
+  if (yours) return yours;
   const cueBall = st?.balls.find((b2) => b2.n === 0 && b2.on);
   const lining = !!st && !!cueBall && (st.phase === 'aim' || st.phase === 'charge' || st.phase === 'house');
   return poolView(t, lining && cueBall ? { x: cueBall.x, z: cueBall.z, aim: st!.aim } : null);
 }
+type V3 = { x: number; y: number; z: number };
 
 /** Darts' game shown at its board: the darts in it, one in the air, your sight; null clears it */
 export function showDarts(s: unknown, spot: number) {

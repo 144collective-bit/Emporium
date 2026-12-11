@@ -17,12 +17,14 @@ import type { GameDeps } from './ui';
 import { dayKey } from './tycoon';
 import { PUB_PLAY } from './pubroom';
 import type { PubGame } from './pubgames';
+import type { CueStance, TableRect } from './cuestance';
 
 type Draw = (c: CanvasRenderingContext2D, s: unknown, t: number) => void;
 /** How a game shows: full screen over the city (the cabinets, air hockey), a strip over the 3D view (the dance floor:
  * Degen dancing behind it), or in 3D with only the header and the touch row (the claw machine) */
 type Mode = 'screen' | 'overlay' | '3d' | 'strip';
-type View = { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number } };
+/** A view for the camera; at a pool table in first person, his stance down the shot with it (cuestance.ts) */
+type View = { eye: { x: number; y: number; z: number }; at: { x: number; y: number; z: number }; cue?: CueStance; table?: TableRect };
 interface Game {
   rules: ArcadeRules<unknown>;
   draw: Draw;
@@ -31,7 +33,7 @@ interface Game {
    * poolhall.ts `TABLE_SPOTS`; −1 the hall's one) */
   show?(s: unknown, spot: number): void;
   /** The camera's view as the game goes (pool's behind the cue; Degen in the shot) */
-  view?(s: unknown, spot: number): View | null;
+  view?(s: unknown, spot: number, firstPerson?: boolean): View | null;
   /** Its rules for a spot (mini golf's round from that floor's first hole) */
   at?(spot: number): ArcadeRules<unknown>;
   /** Where he stands as the game goes (mini golf's: up a floor as the round climbs); null where he is */
@@ -53,7 +55,7 @@ export interface ArcadeSpot {
   view: View;
   enter(): void;
   show(s: unknown): void;
-  cam(s: unknown): View | null;
+  cam(s: unknown, firstPerson?: boolean): View | null;
   leave(): void;
   rename?(line: string): string;
 }
@@ -136,6 +138,8 @@ const DRONE_SOUNDS: Record<ChipEv, Sfx> = { blip: 'whoosh', hit: 'thud', score: 
 export interface ArcadeDeps extends GameDeps {
   /** Ease the camera onto a view and hold it (null: let it go back) */
   frameAt(view: View | null, hero?: boolean): void;
+  /** In first person (pool's shots are then played down the cue) */
+  firstPerson?(): boolean;
   /** Opened: the mouse let go, any other card closed, the city covered (drawn seldom behind it) */
   opened(): void;
   closed(): void;
@@ -382,7 +386,8 @@ export function createArcadeUI(root: HTMLElement, d: ArcadeDeps) {
     if (ext) ext.show(state);
     else game.show?.(state, spot);
     // (the camera with the game: behind the cue as it turns, Degen in the shot)
-    const v = ext ? ext.cam(state) : game.view?.(state, spot);
+    const fp = d.firstPerson?.() ?? false;
+    const v = ext ? ext.cam(state, fp) : game.view?.(state, spot, fp);
     if (v) d.frameAt(v, true);
     // (the dance: he keeps dancing while the steps land, cheers at each tens of combo)
     if (id === 'dance' && phase === 'play') {

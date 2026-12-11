@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { PAL, canvasTex, toon } from './kit';
+import { cuePull, cueStance, cueView, type CueStance, type TableRect } from './cuestance';
 
 /** The rules' ball's radius (arcade-pool.ts `BALL_R`: tests/poolhall.test.ts holds them equal) */
 export const BALL = 0.028;
@@ -44,6 +45,8 @@ export interface TableAt {
   turn: number;
   point(x: number, z: number, h: number): V3;
   cloth: number;
+  /** The rail's outside, half its length and half across (the world's metres) */
+  rail: readonly [number, number];
 }
 /** A board in the world: its facing into it (a dart's +z turned by this), the oche's distance (in metres), a point of
  * it (the rules' x to the right as you face it, y up, `out` off its face) */
@@ -186,8 +189,11 @@ export function tablePieces(g: THREE.Group, o: { tables: number; k: number; s?: 
     }
   }
 
-  /** Pool's game shown on table `i` (null: its rack back at rest; `hide`: no balls at all) */
-  function pool(i: number, t: TableAt, st: PoolState | null, hide = false) {
+  /**
+   * Pool's game shown on table `i` (null: its rack back at rest; `hide`: no balls at all). `stance`: down the shot in
+   * first person (cuestance.ts), the cue from its tip there resting in his bridge, else at its own tilt
+   */
+  function pool(i: number, t: TableAt, st: PoolState | null, hide = false, stance: CueStance | null = null) {
     if (!st) {
       rack(i, t, null, hide);
       cue.visible = guide.visible = false;
@@ -200,12 +206,13 @@ export function tablePieces(g: THREE.Group, o: { tables: number; k: number; s?: 
     cue.visible = aiming;
     guide.visible = aiming && st.turn !== 'house';
     if (!aiming || !cueBall) return;
-    const p = t.point(cueBall.x, cueBall.z, t.cloth + r);
-    // (the aim on the table turned into the world with the table)
-    const yaw = -st.aim + t.turn;
-    const back = (0.02 + (st.phase === 'charge' ? st.power * 0.18 : 0)) * s;
-    cue.position.set(p.x - Math.cos(yaw) * back, p.y + 0.012 * s, p.z + Math.sin(yaw) * back);
-    cue.rotation.set(0, yaw, -0.08);
+    const at = cueAt(t, st, cueBall, s);
+    const { yaw, ball: p } = at;
+    const tip = stance?.tip ?? at.tip;
+    cue.position.set(tip.x, tip.y, tip.z);
+    // (resting in his bridge: tipped up from the tip through it)
+    const rest = stance?.bridge;
+    cue.rotation.set(0, yaw, rest ? -Math.atan2(rest.y - tip.y, Math.hypot(rest.x - tip.x, rest.z - tip.z)) : -0.08);
     guide.position.set(p.x, p.y - r + 0.004 * s, p.z);
     guide.rotation.set(0, yaw, 0);
     guide.scale.set(0.5 * s, 1, 1);
@@ -249,5 +256,48 @@ export function tablePieces(g: THREE.Group, o: { tables: number; k: number; s?: 
     }
   }
   return { rack, pool, board };
+}
+/**
+ * Where the cue is while a shot's lined up (`st` lining up on `ball`, the cue ball): the cue ball's middle, the cue's
+ * tip (drawn back by the power while it's charged, `pull` at full power), the shot's way on the floor and its turn (`yaw`, the cue's), `s`
+ * the pieces' size. The drawing's, and first person's (cuestance.ts)
+ */
+export function cueAt(t: TableAt, st: PoolState, ball: { x: number; z: number }, s = 1, pull = 0.18) {
+  const r = BALL * t.k;
+  const p = t.point(ball.x, ball.z, t.cloth + r);
+  // (the aim on the table turned into the world with the table)
+  const yaw = -st.aim + t.turn;
+  const back = (0.02 + (st.phase === 'charge' ? st.power * pull : 0)) * s;
+  const dir = { x: Math.cos(yaw), z: -Math.sin(yaw) };
+  return { ball: p, tip: { x: p.x - dir.x * back, y: p.y + 0.012 * s, z: p.z - dir.z * back }, dir, yaw };
+}
+/** His stance down your shot at a table in first person (cuestance.ts, `s` the pieces' size); null while it isn't
+ * yours to play (the house's turn, the balls rolling) */
+export function cueStanceAt(t: TableAt, st: PoolState | null, s = 1): CueStance | null {
+  if (!st || st.turn === 'house' || (st.phase !== 'aim' && st.phase !== 'charge')) return null;
+  const c = st.balls.find((b2) => b2.n === 0 && b2.on);
+  if (!c) return null;
+  // (the cue at rest by the ball, then drawn back along its line, no further than the bridge lets it)
+  const at = cueAt(t, st, c, s, 0);
+  const drawn = st.phase === 'charge' ? st.power * cuePull(s) * s : 0;
+  return cueStance(at.ball, t.point(c.x, c.z, t.cloth).y, at.dir, at.tip, undefined, drawn);
+}
+/** The table on the floor (cuestance.ts's `TableRect`): its middle, its length's way, the rail's outside */
+export function tableRect(t: TableAt): TableRect {
+  const c = t.point(0, 0, 0);
+  const e = t.point(1, 0, 0);
+  const l = Math.hypot(e.x - c.x, e.z - c.z) || 1;
+  return { x: c.x, z: c.z, ax: (e.x - c.x) / l, az: (e.z - c.z) / l, hx: t.rail[0], hz: t.rail[1] };
+}
+/**
+ * The camera at a table while your shot's lined up: in first person his eye down the cue, in third the view back over
+ * him bent over it (cuestance.ts `cueView()`); with it his stance (`cue`) and the table (`table`) for walk.ts. Null when
+ * it isn't your shot (the table's own view then)
+ */
+export function cueCam(t: TableAt, st: PoolState | null, first: boolean, s = 1) {
+  const cue = cueStanceAt(t, st, s);
+  if (!cue) return null;
+  const v = first ? { eye: cue.eye, at: cue.at } : cueView(cue);
+  return { ...v, cue, table: tableRect(t) };
 }
 export type TablePieces = ReturnType<typeof tablePieces>;
