@@ -1130,8 +1130,14 @@ export function createWalk(d: WalkDeps) {
   /** A toast is up (the first-run pile-up, docs/polish-plan.md Phase 3: the card waits for it) */
   const toasts = Array.from(root.querySelectorAll<HTMLElement>('.city-toast'));
   const toastUp = () => toasts.some((t) => t.classList.contains('is-on'));
-  /** Each frame: a mode met for the first time brings its card up for a while; asked for, it follows the mode */
+  /** Each frame: a mode met for the first time brings its card up for a while; asked for, it follows the mode. Never
+   * over a game: an arcade cabinet, a table, the oche or the lanes (opening one puts the gun away, a mode met for the
+   * first time; walk mode's keys aren't the game's), the mode seen again once it's closed */
   function cardFrame(dt: number) {
+    if (cabinetView) {
+      if (cardMode) hideCard();
+      return;
+    }
     if (d.hub?.open || hotbar?.open || shop.open || garageUI.open || hangarUI.open || kartUI.open || fightUI.open || moments.active) return;
     if (!cardMode && toastUp()) return;
     const m = modeNow();
