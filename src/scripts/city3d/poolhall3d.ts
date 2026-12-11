@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { Batch, PAL, lit, toon } from './kit';
 import { BOARD, DART_LANES, OCHE, POOL_TABLE, POOL_TABLES, TABLE_HALF, TABLE_K, TABLE_SPOTS, WEST, boardPoint, dartsView, floorTurn, floorY, poolView, standAt, tablePoint, type DartLane, type PoolTable } from './poolhall';
-import { boardFace, cueCam, cueStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
+import { boardFace, cueCam, cueStanceAt, dartStanceAt, tablePieces, type BoardAt, type DartsState, type PoolState, type TableAt, type TablePieces } from './tablegame3d';
 import type { CueStance, TableRect } from './cuestance';
 
 export { BALL } from './tablegame3d';
@@ -112,15 +112,27 @@ export function poolCam(s: unknown, spot: number, first = false): { eye: V3; at:
 }
 type V3 = { x: number; y: number; z: number };
 
+/** First person at the oche (the arcade's last view asked): your darts thrown from his hand (docs/table-fp-plan.md
+ * Phase 3) */
+let dartsFp = false;
+/** His stance at a lane's oche in first person (dartstance.ts) */
+const dartsStance = (l: DartLane, s: unknown) => {
+  const at = standAt(l);
+  return dartStanceAt(boardAt(l), { x: at.x, y: at.y, z: at.z }, s as DartsState | null);
+};
 /** Darts' game shown at its board: the darts in it, one in the air, your sight; null clears it */
 export function showDarts(s: unknown, spot: number) {
-  const l = spotIs(spot, 'darts');
-  built?.board(l ? boardAt(l) : null, s as DartsState | null);
+  const l = spotIs(spot, 'darts') as DartLane | null;
+  built?.board(l ? boardAt(l) : null, s as DartsState | null, l && dartsFp ? dartsStance(l, s) : null);
 }
-/** The camera at the oche: over his shoulder on the board */
-export function dartsCam(_s: unknown, spot: number) {
-  const l = spotIs(spot, 'darts');
-  return l ? dartsView(l as DartLane) : null;
+/** The camera at the oche: over his shoulder on the board; in first person (`first`) from his eyes, his stance with it
+ * (`dart`) */
+export function dartsCam(s: unknown, spot: number, first = false) {
+  dartsFp = first;
+  const l = spotIs(spot, 'darts') as DartLane | null;
+  if (!l) return null;
+  const st = first ? dartsStance(l, s) : null;
+  return st ? { eye: st.eye, at: st.at, dart: st } : dartsView(l);
 }
 /** Where he stands at a spot (re-exported for the smoke test's checks) */
 export const standOf = (spot: number) => (TABLE_SPOTS[spot] ? standAt(TABLE_SPOTS[spot]) : null);

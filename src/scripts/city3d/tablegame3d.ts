@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { PAL, canvasTex, toon } from './kit';
 import { cuePull, cueStance, cueView, type CueStance, type TableRect } from './cuestance';
+import { dartStance, type DartStance } from './dartstance';
 
 /** The rules' ball's radius (arcade-pool.ts `BALL_R`: tests/poolhall.test.ts holds them equal) */
 export const BALL = 0.028;
@@ -218,8 +219,9 @@ export function tablePieces(g: THREE.Group, o: { tables: number; k: number; s?: 
     guide.scale.set(0.5 * s, 1, 1);
   }
 
-  /** Darts' game shown at a board: the darts in it, one in the air, your sight; null clears it */
-  function board(b: BoardAt | null, st: DartsState | null) {
+  /** Darts' game shown at a board: the darts in it, one in the air, your sight; null clears it. In first person
+   * (`fp`, dartstance.ts) your dart's in his hand till it's let go, and flies from his fingers */
+  function board(b: BoardAt | null, st: DartsState | null, fp: DartStance | null = null) {
     if (!st || !b) {
       darts.count = flights.count = 0;
       sight.visible = false;
@@ -238,8 +240,21 @@ export function tablePieces(g: THREE.Group, o: { tables: number; k: number; s?: 
       n++;
     };
     for (const d of st.darts.slice(-3)) put(d.x, d.y, 0.017 * s, d.by);
-    // (one in the air: from his hand at the oche toward where it'll land)
-    if (st.flying) {
+    // (one in the air: from his hand at the oche toward where it'll land; in first person from his fingers, once
+    // they've let it go)
+    if (st.flying && fp && st.flying.from === 'you') {
+      const u = (st.flying.f - fp.release) / (1 - fp.release);
+      if (u >= 0 && n < 4) {
+        const land = b.point(st.flying.x, st.flying.y, 0.017 * s);
+        e.set(0, b.into, 0);
+        q.setFromEuler(e);
+        m4.compose(v.set(fp.from.x + (land.x - fp.from.x) * u, fp.from.y + (land.y - fp.from.y) * u + Math.sin(u * Math.PI) * 0.03, fp.from.z + (land.z - fp.from.z) * u), q, one);
+        darts.setMatrixAt(n, m4);
+        flights.setMatrixAt(n, m4);
+        flights.setColorAt(n, col.set(PAL.cyan));
+        n++;
+      }
+    } else if (st.flying) {
       const f = st.flying.f;
       const out = (0.017 * s + (1 - f) * b.oche * 0.9);
       put(st.flying.x * f, st.flying.y * f + Math.sin(f * Math.PI) * 0.6, out, st.flying.from);
@@ -299,5 +314,14 @@ export function cueCam(t: TableAt, st: PoolState | null, first: boolean, s = 1) 
   if (!cue) return null;
   const v = first ? { eye: cue.eye, at: cue.at } : cueView(cue);
   return { ...v, cue, table: tableRect(t) };
+}
+/**
+ * His stance at a board in first person (dartstance.ts): his feet at `feet`, the dart in his hand on your throws (your
+ * turn while you aim, and through your dart's flight), down between them; null without a game
+ */
+export function dartStanceAt(b: BoardAt, feet: V3, st: DartsState | null): DartStance | null {
+  if (!st) return null;
+  const yours = st.turn !== 'house' && (st.phase === 'aim' || (st.phase === 'flying' && st.flying?.from === 'you'));
+  return dartStance(feet, b.point(0, 0, 0), b.into, b.point(st.sight.x, st.sight.y, 0), st.flying?.from === 'you' ? st.flying.f : null, yours);
 }
 export type TablePieces = ReturnType<typeof tablePieces>;
