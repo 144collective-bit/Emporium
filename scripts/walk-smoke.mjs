@@ -939,10 +939,17 @@ const enterAt = async (t, at) => {
 };
 await scene('lanes', '25.845,34.991,-1.3136', async (t) => {
   await enterAt(t, { x: 25.845, z: 34.991, y: 18.05, yaw: -1.3136 });
+  // (walk mode's key list asked for, as the hub's Settings › Keys does: it goes when a game opens, its keys aren't the
+  // game's)
+  await t.page.evaluate(() => document.querySelector('[data-ctrlcard-open]')?.click());
+  await t.until('the key list up', () => !document.querySelector('[data-ctrlcard]')?.hasAttribute('hidden'), null, 30000);
   await t.prompt('Ten-Pin');
   await t.until('the lane', () => !!document.querySelector('.arcade.is-3d:not([hidden]) [data-arcade-start]'), null, 120000);
   await t.step('the lane opened');
   await t.click('[data-arcade-start]');
+  await t.page.waitForTimeout(1500);
+  await t.until('no key list over the game', () => !!document.querySelector('[data-ctrlcard]')?.hasAttribute('hidden'), null, 5000);
+  await t.step('no key list over the game');
   const before = await t.page.evaluate(extra);
   await t.page.keyboard.down('Space');
   await t.page.waitForTimeout(700);
