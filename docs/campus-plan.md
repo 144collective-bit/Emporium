@@ -1,0 +1,172 @@
+# The hospital and university quarter (the east)
+
+The owner's call (2026-12-11): after Ironside Works (`docs/industry-plan.md`),
+the next district to plan while that one waits for Riverside Raceway. This is
+the east ward's missing piece from the land plan's first round
+(`docs/buildout-plan.md`: "East (money and pleasure): the hospital, the
+university").
+
+**Not started. Phase 0's questions are for the owner.** Built a phase at a
+time, each with the owner's sign-off. Keep this plan and its row in
+`docs/plans.md` up to date.
+
+## The land (read from the city's data, 2026-12-11; drawn in Phase 0)
+
+- **The first idea doesn't fit.** "East of the Neon Mile, below the golf
+  course" is Crestmont's: its flats run from x 294 to 454 and down to the
+  river (`CREST_RECT`). The quarter goes east of Crestmont.
+- **What's open on the north bank:** from Crestmont's east side (x 454) to
+  the wall's inner face (x 800), between the golf course to the north (its
+  edge at about z -40) and the river (z 71): about **330 by 100**.
+- **It already has streets.** Four country roads cross it from x 479 to
+  their turning loops at x 694: `ew0-e` (z -5), `ew1e-e` (z 17), `ew2e-e`
+  (z 43) and `ew3-e` (z 65, the bank). `golf-drive` leaves `ew0-e` at about
+  x 499 and climbs north to the clubhouse. Between the roads the land lies
+  in three strips, 22 to 26 deep and 215 long, with a fourth north of
+  `ew0-e` up to the golf course.
+- **Pine woods** stand on the strips between about x 520 and 660.
+- **Level ground:** Crestmont's hills end north of it; no rise shows on it.
+- **The other candidate:** the south bank east of the airport (about x 455
+  to 790, z 140 to 420), far bigger and with one road only (`ew4-e`). Kept
+  for the east bank's own district unless the owner picks it here
+  (question 2).
+- **Rules already made that touch it:**
+  - nothing that exists moves: the four roads' lines and loops stay, and
+    `golf-drive` with them;
+  - everything stays under the old roof's cap (`EMPORIUM_ROOF`, 12.5) but
+    for the owner's exceptions (question 5);
+  - nothing threatening: the hospital is a place, never a health system;
+    there's no player health outside the Fight Club's ring;
+  - the phones are near their limit: the quarter is its own lazy chunk,
+    measured on the phone tier every phase.
+
+## What it could be (to agree)
+
+A calm, leafy quarter beside Crestmont: the city's learning and its care,
+the money ward's respectable side.
+
+- **The hospital** at the west end, nearest town: a ward block over a wide
+  podium, the emergency entrance with its canopy and ambulance bays, a
+  helipad on the roof, a multi-storey car park, a small garden for the
+  patients, a pharmacy and a flower stall at the gate.
+- **The university** east of it: two or three quads of old stone round
+  lawns, a clock tower, a domed library, a great hall, lecture theatres, a
+  science block in glass, the students' union with a café terrace.
+- **Between and round them:** halls of residence, a row of bookshops and
+  cafés, a sports ground with a pavilion and a running track, a botanic
+  garden with a glasshouse, a boathouse on the river with rowing eights
+  out on the water.
+- **Its streets:** the four roads dressed as town streets along the
+  quarter (sidewalks, lamps, trees), short cross lanes between them that
+  wander rather than run square, and quads and paths open on foot from
+  every side: no dead ends.
+- **Its edges:** playing fields and the botanic garden towards the wall, a
+  hedge and trees against the golf course, the river walk along the bank.
+- **Its people:** students with bags and bikes, staff in scrubs at the
+  hospital's doors, rowers, a porter at the gate.
+
+## Questions for the owner (Phase 0)
+
+My pick is first in each.
+
+1. **The name.** Larkhill (Larkhill General, Larkhill University) /
+   Kingsmere / Ashby Fields / one of your own.
+2. **Where.** The north bank east of Crestmont, between the four roads /
+   the south bank east of the airport.
+3. **One quarter or two.** One, the hospital at the west end and the
+   campus east of it / the hospital only for now / the university only for
+   now.
+4. **The four roads.** Their lines stay, dressed as town streets along the
+   quarter (sidewalks, lamps, trees) / left as country roads, the quarter
+   set back behind hedges.
+5. **How tall.** One exception, the hospital's ward block to about 20 (as
+   the south's new blocks), the clock tower under 12.5 / everything under
+   12.5.
+6. **Scenery or places.** Scenery first with three pinned places that say
+   "coming soon" (the hospital, the library, the students' union) / places
+   to walk into from the start.
+7. **The look.** Old stone quads and a clean modern hospital / all
+   concrete, the dystopia's own / all modern glass.
+8. **Something to do there, later.** Decide once it stands / rowing on the
+   river as a mini-game / the running track as one.
+9. **The order.** Build it before Ironside Works, since Ironside waits for
+   the raceway / after Ironside.
+
+## Phases
+
+Each is small, tested, measured before and after on the phone tier (`?fps`,
+`?bench`), and waits for the owner's sign-off.
+
+### Phase 0: the survey and the drawing
+
+- The land measured and a drawn map for the owner (`docs/campus-map.png`,
+  as `npm run industrymap` draws Ironside's): the outline, the cross lanes,
+  where each building stands.
+- Checked against what flies: the airport's and the helicopters' paths over
+  the east.
+- The owner's answers written here; the baseline (the boot's size, the
+  shots of the land today).
+
+### Phase 1: the land and the streets
+
+- A DOM-free rules file with tests: the quarter's rect, the cross lanes in
+  the street plan, the blocks and sidewalks along the four roads, the lamps
+  (`lampStyle()`).
+- Its land in `KEEPS`, its ground in `INFLUENCES`, its edge in
+  `BY_CHARACTER`, the woods kept off where it builds and kept where it's
+  green.
+- Its chunk in `LAZY_DISTRICTS`, its builders in `serveSites()`.
+- The snapshot extended; nothing that exists moves.
+
+### Phase 2: the hospital
+
+- The ward block, the podium, the emergency canopy and bays, the helipad,
+  the car park, the garden. Solids and doors with it.
+
+### Phase 3: the university's quads
+
+- The quads from a kit, the clock tower, the library, the great hall.
+
+### Phase 4: the rest of the campus
+
+- The science block, the students' union, the halls, the row of shops.
+
+### Phase 5: the green and the river
+
+- The sports ground and pavilion, the botanic garden and its glasshouse,
+  the boathouse and the river walk.
+
+### Phase 6: life, night and sound
+
+- The crowd's style in `STYLES` / `districtAt()` (students, scrubs), bikes,
+  an ambulance on a route to town and back with no siren under reduced
+  motion and none by default, rowers on a line of their own on the water.
+- Lit windows, the quads' lamps, the clock's chime; a `campus` layer in
+  `ambience.ts`.
+
+### Phase 7: places, the map and the review
+
+- Its places in `PLACES` and `LIVE_PLACES` with their marquee and live
+  lines, through `live.closed()`, in a district of their own in `maptab.ts`
+  `AREAS`; pins on the world map.
+- Its guide file in `docs/guide/` and its line in `CLAUDE.md`'s index.
+- The review shots (day, night, the phone tier), the widths, `npm run
+  budget`, `npm run smoke`.
+
+## What has to keep working
+
+- Nothing that exists moves: the four roads, their loops, `golf-drive`,
+  Crestmont and the golf course stay as they are.
+- The budgets are raised only on purpose; the low tier's trims stay.
+- Made-up names only on every sign; no real hospital, university or crest.
+- Nothing threatening: no illness or injury shown, nothing in it attacks.
+
+## The risks
+
+- **Thin strips.** 22 to 26 deep between the roads is shallow for a
+  hospital: its block may need to span a road's two sides with a bridge
+  over it, or stand in the deeper strip north of `ew0-e`.
+- **Phones.** Stone quads with arcades are heavy if every arch is modelled:
+  kits and instances, the fine detail near only.
+- **Next to Crestmont and the golf course.** Two finished districts on two
+  sides: the edges need the most care.
