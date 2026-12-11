@@ -416,6 +416,27 @@ keep it up to date when what it describes changes.
     (`blocked()`'s `skip`); the motion capture steps aside for it, and he
     runs on after with the stick pushed. The jump's press is counted down
     after it's looked at, so a slow frame can't lose it.
+  - **High walls (`docs/climb-plan.md` Phase 1)**: a wall marked to climb
+    (`climbable.ts`: `tagClimb()`, `climbKind()`; the city's own in
+    vault.ts `HIGH_WALLS`: Degen's compound, the police yard, the
+    Armoury's blast walls, the mansions' walls, Sunridge's perimeter; a
+    lazy district marks its own beside `addSolids()`, as sunyards3d.ts
+    does; only runs along x or z; never the city's wall, the air base's, a
+    building or a car) taller than a climb and up to `OVER.wall` (2.0) is
+    the kind `wall`: `overAhead()` turns him square to it (`wallAhead()`,
+    its top wide enough either side for his hands), `overLand()` checks the
+    far side (a wall from there too, not too far down) and sets its time.
+    The climb is `wallclimb.ts` (DOM-free, `tests/wallclimb.test.ts`):
+    `wallPlan()` (ten stages: run, jump, catch, pull, mount, shift,
+    dismount, lower, drop, land; `WALL` holds its numbers), `wallAt()`
+    (where he is and the way he faces: he turns once round going over) and
+    `wallPose()` (his hands on fixed spots on the top by `reachArm()`, his
+    feet stepping up and down the faces by `reachLeg()` (`wallStep()`), the
+    legs going over the top on a path, astride it keyed). `overAt()` and
+    `overPose()` hand a wall on to them; walk.ts follows `overAt()`'s
+    `face`, keeps the root upright for it, puts the gun away for it and
+    draws it again on landing, and won't start one carrying a crate. The
+    lab's walls floor has two to climb (1.15 and 1.8).
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

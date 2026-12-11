@@ -17,6 +17,14 @@
  * - `overAt()`: where he is a share `u` of the way over (along, and up off
  *   the ground), and `overPose()` the keyed pose there: knees tucked, leant
  *   over it, his hands planted on its top by the arm IK.
+ * - **High walls** (docs/climb-plan.md Phase 1): a wall marked to climb
+ *   (climbable.ts: Degen's compound's, the police yard's, the Armoury's
+ *   blast walls, the mansions', Sunridge's perimeter and block walls) taller
+ *   than that, up to `OVER.wall` (twice his height and a little: the
+ *   compound's from the road outside it), is the kind `wall`: come at squarely
+ *   whatever way he ran at it, and climbed in stages (wallclimb.ts), which
+ *   `overAt()` and `overPose()` hand on to. Never the city's wall, the air
+ *   base's, a building, a car or anything not marked.
  */
 import * as THREE from 'three';
 import type { Box } from './solids';
@@ -26,6 +34,13 @@ import { BARRIERS, DUMPSTER, DUMPSTERS, JERSEY, barrierRect } from './grit';
 import { GARDEN_LOW } from './gardens';
 import { EDGES, edgeSolid } from './streetwall';
 import { type Pose, reachArm, torsoFrame } from './skeleton';
+import { climbKind, tagClimb } from './climbable';
+import { COMPOUND_WALLS } from './home';
+import { POLICE_YARD_WALLS } from './civic';
+import { ARMOURY_WALLS } from './solids';
+import { MANSION_WALLS } from './mansions';
+import { SUN_WALLS } from './sunridge';
+import { wallAt, wallPlan, wallPose, type WallHold } from './wallclimb';
 
 export const LOW_THINGS: Box[] = [
   ...BARRIERS.map((j): Box => [...barrierRect(j), JERSEY.h]),
@@ -41,6 +56,12 @@ const LOW_KEYS = new Set(LOW_THINGS.map(key));
 /** Whether a solid's box is one of the low things (matched by its numbers: the grids hold their own copies) */
 export const isLow = (b: Box) => LOW_KEYS.has(key(b));
 
+/** The city's own walls to climb (the lazy districts mark theirs as they load: climbable.ts) */
+export const HIGH_WALLS: Box[] = [...COMPOUND_WALLS, ...POLICE_YARD_WALLS, ...ARMOURY_WALLS, ...MANSION_WALLS, ...SUN_WALLS];
+tagClimb(HIGH_WALLS, 'wall');
+/** Whether a solid's box is a wall marked to climb */
+export const isWall = (b: Box) => climbKind(b) === 'wall';
+
 /**
  * The rules: how far ahead a low thing can be (from his middle to its near
  * face, tiles), how high over his ground it must be to need going over
@@ -51,11 +72,15 @@ export const isLow = (b: Box) => LOW_KEYS.has(key(b));
  * (plus `perTile` a tile of thickness), a climb `climbT`; a landing at most
  * `drop` lower or higher than where he set off; his feet (the figure's
  * root) go over its top by `clear` (a vault's, a climb's: below it, his
- * knees tucked lift his feet over it)
+ * knees tucked lift his feet over it). A wall marked to climb: the highest
+ * (`wall`) and thickest (`wallDeep`) he goes over, how much room on its top
+ * either side of him his hands need (`wallWide`), how far over the ground
+ * he lands on its top must be (`wallFar`: a wall from that side too) and
+ * how much lower than where he set off that ground may be (`wallDrop`)
  */
-export const OVER = { reach: 0.66, min: 0.19, vault: 0.58, climb: 0.97, deep: 1.0, square: 0.55, land: 0.33, vaultT: 0.55, climbT: 1.05, perTile: 0.2, drop: 0.35, clear: [-0.2, -0.155] };
+export const OVER = { reach: 0.66, min: 0.19, vault: 0.58, climb: 0.97, deep: 1.0, square: 0.55, land: 0.33, vaultT: 0.55, climbT: 1.05, perTile: 0.2, drop: 0.35, clear: [-0.2, -0.155], wall: 2.0, wallDeep: 0.55, wallWide: 0.2, wallFar: 0.6, wallDrop: 0.45 };
 
-export type OverKind = 'vault' | 'climb';
+export type OverKind = 'vault' | 'climb' | 'wall';
 export interface Over {
   kind: OverKind;
   box: Box;
@@ -73,6 +98,12 @@ export interface Over {
   h: number;
   /** Seconds it takes */
   dur: number;
+  /** The ground where he set off and where he lands (`overLand()` sets the landing's), and how far along the way that is */
+  g0: number;
+  g1: number;
+  len: number;
+  /** A wall's: the way he was going when he came at it (he turns square to it as he runs in) */
+  from?: number;
 }
 
 /**
@@ -81,7 +112,7 @@ export interface Over {
  * to go over, thin enough, come at squarely; among `boxes` (the solids near
  * him), only low things count, and nothing else may stand in front of it
  */
-export function overAhead(x: number, z: number, dir: number, ground: number, boxes: Box[], radius: number, low: (b: Box) => boolean = isLow): Over | null {
+export function overAhead(x: number, z: number, dir: number, ground: number, boxes: Box[], radius: number, low: (b: Box) => boolean = isLow, high: (b: Box) => boolean = isWall): Over | null {
   const dx = Math.sin(dir);
   const dz = Math.cos(dir);
   let best: Over | null = null;
@@ -116,7 +147,18 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
     nearest = t0;
     const h = b[4] - ground;
     // (something else in front of it, or the nearest thing isn't one to go over: nothing)
-    if (!low(b) || h < OVER.min || h > OVER.climb || t1 - t0 > OVER.deep || -(nx * dx + nz * dz) < OVER.square) {
+    const cos = -(nx * dx + nz * dz);
+    const tall = high(b);
+    if ((!low(b) && !tall) || h < OVER.min || cos < OVER.square) {
+      best = null;
+      continue;
+    }
+    if (h > OVER.climb) {
+      // A wall to climb: square on to it from where he stands, its top wide enough there for his hands
+      best = tall && h <= OVER.wall ? wallAhead(x, z, dir, ground, b, t0 * cos, nx, nz, radius, boxes, high) : null;
+      continue;
+    }
+    if (t1 - t0 > OVER.deep) {
       best = null;
       continue;
     }
@@ -135,9 +177,48 @@ export function overAhead(x: number, z: number, dir: number, ground: number, box
       top: b[4],
       h,
       dur: kind === 'vault' ? OVER.vaultT + OVER.perTile * end : OVER.climbT + OVER.perTile * Math.max(0, end - 1.5),
+      g0: ground,
+      g1: ground,
+      len: end,
     };
   }
   return best;
+}
+
+/**
+ * The climb over wall `b` from (x, z), its face `gap` away along its normal
+ * (`nx`, `nz`, pointing back at him): straight through it, to the far side;
+ * nothing if it's too thick, or its top stops within a hand's width of him
+ * either side (unless another marked wall as high carries on there)
+ */
+function wallAhead(x: number, z: number, from: number, ground: number, b: Box, gap: number, nx: number, nz: number, radius: number, boxes: Box[], high: (b: Box) => boolean): Over | null {
+  const deep = nx !== 0 ? b[2] - b[0] : b[3] - b[1];
+  if (deep > OVER.wallDeep) return null;
+  const near = Math.max(0, gap);
+  const mid = near + deep / 2;
+  // (along its top either side of where he goes over)
+  for (const side of [-1, 1]) {
+    const px = x - nx * mid + nz * side * OVER.wallWide;
+    const pz = z - nz * mid - nx * side * OVER.wallWide;
+    if (!boxes.some((w) => high(w) && Math.abs(w[4] - b[4]) < 0.06 && px >= w[0] && px <= w[2] && pz >= w[1] && pz <= w[3])) return null;
+  }
+  const end = near + deep + OVER.land + radius;
+  const o: Over = { kind: 'wall', box: b, dir: Math.atan2(-nx, -nz), x0: x, z0: z, x1: x - nx * end, z1: z - nz * end, near, far: near + deep, top: b[4], h: b[4] - ground, dur: 0, g0: ground, g1: ground, len: end, from };
+  o.dur = wallPlan(o).dur;
+  return o;
+}
+
+/**
+ * The ground he'd land on is `g1`: whether he can (near his own ground for
+ * a vault or a climb; for a wall, its top still a wall from that side and
+ * the drop from his hands not too far), the wall's time worked out for it
+ */
+export function overLand(o: Over, g1: number): boolean {
+  o.g1 = g1;
+  if (o.kind !== 'wall') return Math.abs(g1 - o.g0) <= OVER.drop;
+  if (o.top - g1 < OVER.wallFar || o.g0 - g1 > OVER.wallDrop) return false;
+  o.dur = wallPlan(o).dur;
+  return true;
 }
 
 const ease = (u: number) => u * u * (3 - 2 * u);
@@ -163,7 +244,8 @@ function phases(o: Over, u: number) {
  * way (world x, z) and how high off the ground under the start and the
  * landing (`g0`, `g1`) his feet are: clear of the top while he's over it
  */
-export function overAt(o: Over, u: number, g0: number, g1: number) {
+export function overAt(o: Over, u: number, g0: number, g1: number): { x: number; z: number; y: number; face: number } {
+  if (o.kind === 'wall') return wallAt(o, u * o.dur);
   const { along } = phases(o, u);
   const len = Math.hypot(o.x1 - o.x0, o.z1 - o.z0);
   const s = along * len;
@@ -175,7 +257,7 @@ export function overAt(o: Over, u: number, g0: number, g1: number) {
   const over = THREE.MathUtils.smoothstep(s, lo, Math.max(lo + 0.1, o.near - (o.kind === 'vault' ? 0.42 : 0.25))) * (1 - THREE.MathUtils.smoothstep(s, o.far + 0.05, Math.max(o.far + 0.15, len)));
   const clear = o.kind === 'vault' ? OVER.clear[0] : OVER.clear[1];
   const up = Math.max(0, o.top + clear - base) * over;
-  return { x: o.x0 + (o.x1 - o.x0) * along, z: o.z0 + (o.z1 - o.z0) * along, y: base + up };
+  return { x: o.x0 + (o.x1 - o.x0) * along, z: o.z0 + (o.z1 - o.z0) * along, y: base + up, face: o.dir };
 }
 
 const mRoot = new THREE.Matrix4();
@@ -189,8 +271,9 @@ const UP = new THREE.Vector3(0, 1, 0);
  * top either side of the way (the arm IK, from where his figure stands: `x`,
  * `y`, `z`, facing `face` at `scale`), then the arms out for the landing
  */
-export function overPose(p: Pose, o: Over, u: number, a: number, x: number, y: number, z: number, face: number, scale: number) {
+export function overPose(p: Pose, o: Over, u: number, a: number, x: number, y: number, z: number, face: number, scale: number): WallHold | null | void {
   if (a <= 0) return;
+  if (o.kind === 'wall') return wallPose(p, o, u * o.dur, a, x, y, z, face, scale);
   const { tuck, hands } = phases(o, u);
   const k = tuck * a;
   const climb = o.kind === 'climb';

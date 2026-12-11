@@ -122,6 +122,46 @@ are the plan's own defaults. **Any of them is the owner's to change.**
   foot doesn't slide, the path has no jump; the landing); frames in the lab
   and at the compound's wall; the smoke.
 
+**Built (2026-12-11).** As planned, with these differences and details:
+
+- **The registry is `climbable.ts`** (`tagClimb()`, `climbKind()`): the
+  city's own walls are marked as vault.ts loads (`HIGH_WALLS`, from
+  `COMPOUND_WALLS`, `POLICE_YARD_WALLS`, `ARMOURY_WALLS`, `MANSION_WALLS`,
+  `SUN_WALLS`, each exported by the data that lays it out); Sunridge's
+  yards mark theirs as their chunk joins its solids (`YARD_WALL_SOLIDS`).
+- **The climb is its own file, `wallclimb.ts`**, which vault.ts hands a
+  `wall` to: ten stages (run, jump, catch, pull, mount, shift, dismount,
+  lower, drop, land), about 3.6 seconds for a wall over his head and 4.3
+  for one twice his height. His hands are on fixed spots on the top by the
+  arm reach, his feet step up and down the faces by the leg reach, and he
+  goes over astride it, turning along it, then on round to face it from
+  the far side (the rig's hips don't pitch, so he sits it like a saddle
+  rather than lying over it). He turns once round on the way, so
+  `overAt()` now gives the way he faces and walk.ts follows it.
+- **Square on.** However he runs at a wall, he turns square to it by the
+  take-off and goes straight through it (a vault or a low climb still goes
+  the way he's running).
+- **`OVER.wall` is 2.0**, not 1.9: the compound's wall is 1.8 over its
+  yard and 1.95 over the road outside.
+- **Only walls along x or z, for now.** A slanted run's solids are boxes
+  fatter than the wall drawn in them (he can't reach its face, and his
+  hands would be on air), so they aren't marked: most of Sunridge's back
+  yard walls are slanted and wait for Phase 2, which needs the same thing
+  for fences (a run known by its line, not its boxes). So "a chain of small
+  boxes reads as one wall" moves to Phase 2 too. A wall carried on by
+  another marked box as high does count as one top (`OVER.wallWide`).
+- **The landing** may be up to `OVER.wallDrop` (0.45) lower than where he
+  set off, and the wall must still be a wall from that side
+  (`OVER.wallFar`); where something stands against the far face (the
+  Armoury's store and trucks, the compound's garage) he doesn't climb.
+- **The gun** is put away as he starts and drawn again as he lands; not
+  with a crate in his arms.
+- **The lab:** its walls floor has the two walls to climb after the low
+  ones (1.15 and 1.8), and shows him facing the wall's way.
+- **Left for Phase 5, seen in the frames:** once he's down the far side
+  the wall is between him and the camera till you turn it.
+- Tests: `tests/wallclimb.test.ts` (6).
+
 ## Phase 2: the fence climb
 
 - The kind `fence` (to `OVER.fence`, 2.7): its path (up the mesh, over the

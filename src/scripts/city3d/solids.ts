@@ -91,6 +91,17 @@ export type Box = [number, number, number, number, number];
 /** Training dummies: Degen walks round them */
 export const DUMMY_SOLIDS = DUMMIES.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, 1.3]);
 
+/** The Armoury compound's blast walls (the design grid's numbers; open at the checkpoint) */
+const BLAST_WALLS: Box[] = [
+  [22.55, 22.475, 30.45, 22.975, 1.6],
+  [22.475, 22.55, 22.975, 30.45, 1.6],
+  [30.025, 22.55, 30.525, 30.45, 1.6],
+  [22.55, 30.025, 24.9, 30.525, 1.6],
+  [28.3, 30.025, 30.45, 30.525, 1.6],
+];
+/** ...where they stand: climbed over (docs/climb-plan.md Phase 1, vault.ts) */
+export const ARMOURY_WALLS: Box[] = BLAST_WALLS.map(designBox);
+
 /** Everything you can't walk through, matching landmarks.ts (on its drawing grid). Height is for the camera. */
 // (the Vault, Drop 001, the Workshop and the post office moved into the complex's side podiums, docs/emporium-plan.md
 // Phase 2: their solids are complex.ts `podiumSolids()`; the Emporium's, its centre, Phase 3: `centreSolids()`)
@@ -100,11 +111,7 @@ const DRAWN: Box[] = [
   [16.0, 2.2, 18.4, 4.6, 13.5], // signal tower
   // The Armoury compound: blast walls (open at the checkpoint), watchtowers, the checkpoint,
   // the gun store and its counter, vehicles, supplies
-  [22.55, 22.475, 30.45, 22.975, 1.6],
-  [22.475, 22.55, 22.975, 30.45, 1.6],
-  [30.025, 22.55, 30.525, 30.45, 1.6],
-  [22.55, 30.025, 24.9, 30.525, 1.6],
-  [28.3, 30.025, 30.45, 30.525, 1.6],
+  ...BLAST_WALLS,
   [22.5, 22.5, 23.4, 23.4, 2.6], // watchtowers
   [29.6, 22.5, 30.5, 23.4, 2.6],
   [22.5, 29.6, 23.4, 30.5, 2.6],

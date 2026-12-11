@@ -750,6 +750,8 @@ export const YARD_SOLIDS: Box[] = (() => {
   }
   return out;
 })();
+/** The block walls along x or z: climbed over (docs/climb-plan.md Phase 1; marked as the chunk joins them, sunyards3d.ts) */
+export const YARD_WALL_SOLIDS: Box[] = YARD_SOLIDS.filter((b) => Math.abs(b[4] - (0.15 + BLOCK.h)) < 1e-6 && Math.min(b[2] - b[0], b[3] - b[1]) <= BLOCK.t + 1e-6);
 
 /* ---------- The lawns' sprinklers (docs/suburb-plan.md Phase 7) ---------- */
 

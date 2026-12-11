@@ -453,6 +453,8 @@ export function createWalk(d: WalkDeps) {
   let slideAmt = 0;
   /** Going over something low (Jump at it, vault.ts): how far into it, the ground at the start and the landing, how fast he came at it; how much of its pose shows, and the last one (to blend out of) */
   let over: { o: Over; t: number; g0: number; g1: number; v: number } | null = null;
+  /** The gun was put away for a wall's climb (drawn again as he lands) */
+  let overDrew = false;
   let overAmt = 0;
   let overLast: Over | null = null;
   /** Seconds the procedural landing (a crouch or a roll) still has, before the motion capture takes him back */
@@ -2313,19 +2315,22 @@ export function createWalk(d: WalkDeps) {
   /**
    * Jump at something low straight ahead (going `dir`): over it, if it's a
    * low thing (vault.ts), the landing's clear and near his own ground, and
-   * nothing but low things under the arc stands in the way over
+   * nothing but low things under the arc stands in the way over. A wall
+   * marked to climb (docs/climb-plan.md Phase 1) the same, its landing
+   * lower by more; not with a crate in his arms.
    */
   function tryOver(dir: number) {
     const g0 = groundAt(pos.x, pos.z, pos.y + 0.3);
     const ahead = SOLID_GRID.near(pos.x + Math.sin(dir) * 1.1, pos.z + Math.cos(dir) * 1.1, 1.5, []);
     if (!onFoot) return null;
     const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS) ?? overCx(dir, g0);
-    if (!o) return null;
+    if (!o || (o.kind === 'wall' && carrying)) return null;
     const g1 = groundAt(o.x1, o.z1, g0 + 0.3);
-    if (Math.abs(g1 - g0) > onFoot.OVER.drop || blocked(o.x1, o.z1, g1)) return null;
-    for (let k = 1; k < 10; k++) {
-      const at = onFoot.overAt(o, k / 10, g0, g1);
-      if (blocked(at.x, at.z, at.y, (b) => onFoot!.isLow(b) && b[4] <= o.top + 0.02)) return null;
+    if (!onFoot.overLand(o, g1) || blocked(o.x1, o.z1, g1)) return null;
+    const n = o.kind === 'wall' ? 24 : 10;
+    for (let k = 1; k < n; k++) {
+      const at = onFoot.overAt(o, k / n, g0, g1);
+      if (blocked(at.x, at.z, at.y, (b) => (onFoot!.isLow(b) || onFoot!.isWall(b)) && b[4] <= o.top + 0.02)) return null;
     }
     return { o, t: 0, g0, g1, v: speedNow };
   }
@@ -2873,8 +2878,12 @@ export function createWalk(d: WalkDeps) {
       ms.vx = vel.x;
       ms.vz = vel.y;
       ms.ax = ms.az = ms.w = 0;
-      ms.face = over.o.dir;
+      ms.face = at.face;
       if (u >= 1) {
+        ms.face = over.o.dir;
+        // (the gun put away for a wall is back in his hands)
+        if (overDrew) combat.toggleHolster();
+        overDrew = false;
         // (down: on at a run with the stick pushed, at most as fast as he came at it; else stopping)
         const v = Math.hypot(gx, gz) > 0.01 ? Math.min(over.v, RUN) : 0.4;
         ms.vx = Math.sin(over.o.dir) * v;
@@ -2983,6 +2992,9 @@ export function createWalk(d: WalkDeps) {
       const o = tryOver(Math.atan2(dirX, dirZ));
       if (o) {
         over = o;
+        // (a wall takes both hands: the gun's put away for it, and drawn again on the far side)
+        overDrew = o.o.kind === 'wall' && combat.armed;
+        if (overDrew) combat.toggleHolster();
         jumpBuffer = 0;
         crouched = false;
         slide = null;
@@ -3239,8 +3251,10 @@ export function createWalk(d: WalkDeps) {
         const trail = headFollow.update(dt, drawFace + anim.chestYaw(hero.rig));
         if (!firstPerson) anim.addLook(hero.rig, trail, 0, w * (1 - u));
       }
-      root0.roll = loco.root.roll * (1 - mocapW);
-      root0.pitch = loco.root.pitch * (1 - mocapW);
+      // (upright on a wall: his hands and feet are put on it from where his figure stands)
+      const upright = (over?.o ?? overLast)?.kind === 'wall' ? 1 - overAmt : 1;
+      root0.roll = loco.root.roll * (1 - mocapW) * upright;
+      root0.pitch = loco.root.pitch * (1 - mocapW) * upright;
       root0.pivot = loco.root.pivot;
     }
     // The peek: the upper body out over the hips towards where you look, the head kept level (less so with his cheek on a stock)
