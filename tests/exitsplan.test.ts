@@ -19,8 +19,8 @@ test("it's the city's plan (Phase 7a2): the plan the city is built from", () => 
   assert.deepStrictEqual(PLAN, NEW);
 });
 
-test('nothing of the city changes but the old ramps', () => {
-  assert.ok(OLD.size > 0);
+test('nothing of the city changes: the base plan lays no ramps (the old ones retired, docs/exits-plan.md 7a2b), and every street and crossing of it is in the new plan as it was', () => {
+  assert.equal(OLD.size, 0);
   const kept = BASE.streets.filter((s) => !OLD.has(s.id));
   assert.deepEqual(NEW.streets.slice(0, kept.length), kept);
   assert.equal(NEW.blocks, BASE.blocks);
