@@ -29,7 +29,9 @@ keep it up to date when what it describes changes.
   `line()` for the Workshop and factories), the ledger (`book()`, called by
   every rule that moves Dorras) and loans (`borrow()`, `repay()`, a share
   of takings in `advance()`).
-  `cleanSave()` cleans anything loaded and upgrades older saves (now v15:
+  `cleanSave()` cleans anything loaded and upgrades older saves (now v16:
+  the kart park's move to Riverside Raceway, its records, boards, trophies and series cleared once and the old
+  circuit's records kept aside, docs/kart-harbour-plan.md Phase 7; v15
   golf at Knob Hill, `golf` { round (a round on the go, `SavedRound`, `cleanRound()`), holes (each hole's best),
   front, back, full }, `cleanGolf()`, `emptyGolf()`, its counters `golfHoles`, `birdies`, `eagles`, `aces`,
   `golfRounds`, `underPar`, the ledger's `golf` and the prize cap's `rounds`, docs/golf-game-plan.md Phase 3; v14

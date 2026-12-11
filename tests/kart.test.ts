@@ -293,7 +293,7 @@ test('a single race pays like a cup\'s race and leaves a series on the go alone'
   assert.deepEqual(seriesNext(s), CUPS.rookie.races[1]);
 });
 
-test('the save is v9: the old tracks\' records are kept aside, their boards and series put away; karts, trophies and Dorras stay', () => {
+test('the save\'s kart migrations: the old tracks\' records are kept aside, their boards and series put away; karts and Dorras stay (v16 clears the trophies and the challenge too)', () => {
   const old = newSave(0) as unknown as Record<string, unknown>;
   old.v = 7;
   old.dorras = 4321;
@@ -312,18 +312,18 @@ test('the save is v9: the old tracks\' records are kept aside, their boards and 
   };
   old.counters = { ...newSave(0).counters, kartHits: 40, kartWins: 3 };
   const s = cleanSave(old, 1000);
-  assert.equal(s.v, 15);
+  assert.equal(s.v, 16);
   assert.deepEqual([s.dorras, s.xp], [4321, 999]);
   assert.deepEqual(s.karts.owned, ['zip']);
   assert.equal(s.karts.model, 'zip');
   assert.equal(kartMods(s, 'zip').motor, 2);
-  assert.deepEqual(s.karts.trophies, { rookie: 1 });
+  assert.deepEqual(s.karts.trophies, {}, 'the move to the raceway clears the trophies (v16)');
   assert.deepEqual(s.karts.records, {}, 'nothing carried onto the new track');
   assert.deepEqual(Object.keys(s.karts.old), ['neon-loop:sport'], 'the old record kept aside');
   assert.deepEqual(s.karts.boards, {});
   assert.equal(s.karts.series, null);
   assert.deepEqual(s.karts.parBeaten, []);
-  assert.deepEqual(s.karts.challenge, { day: '2026-10-20', lap: 30 });
+  assert.equal(s.karts.challenge, null);
   assert.equal(s.counters.kartWins, 3);
   assert.ok(!('kartHits' in s.counters));
   // A v8 save raced the circuit at full size: its records go aside as the full-size circuit's, its boards and par ghosts
@@ -343,14 +343,14 @@ test('the save is v9: the old tracks\' records are kept aside, their boards and 
     },
     1000
   );
-  assert.equal(full.v, 15);
+  assert.equal(full.v, 16);
   assert.deepEqual(full.karts.records, {});
   assert.deepEqual(full.karts.boards, {});
   assert.deepEqual(full.karts.parBeaten, []);
   assert.deepEqual(Object.keys(full.karts.old).sort(), ['full-circuit-reverse:neon', 'full-circuit:sport', 'grand:neon']);
   assert.equal(full.karts.old['full-circuit:sport'].lap, 38.2);
-  assert.deepEqual(full.karts.series, { cup: 'rookie', race: 1, points: [1, 2, 3, 4, 5, 6, 7, 8] });
-  // A v9 save keeps its records, its old ones and its series; junk is cleaned
+  assert.equal(full.karts.series, null, 'a series on the go ends with the move (v16)');
+  // A save of today's version keeps its records, its old ones and its series; junk is cleaned
   const v8 = cleanSave(
     {
       ...newSave(0),
@@ -557,4 +557,42 @@ test('rain takes grip away everywhere; a heavy kart ramming a light one spins it
   b.progress = p.progress + 60;
   sim.step(1 / 60, NO_INPUT);
   assert.ok(a.tune.top > b.tune.top);
+});
+
+test('save v16, the move to Riverside Raceway: records, boards, splits, par ghosts, trophies, the challenge and a series cleared once; the old circuit\'s records kept aside', () => {
+  const karts = {
+    ...newSave(0).karts,
+    model: 'zip',
+    paint: 'red',
+    owned: ['zip'],
+    mods: { zip: { motor: 2 } },
+    records: { 'circuit:sport': { lap: 22.5, run: 70, kart: 'zip', at: 5 }, 'circuit-reverse:neon': { lap: 21, run: 0, kart: 'zip', at: 6 }, 'riverside:sport': { lap: 50, run: 160, kart: 'zip', at: 7 } },
+    boards: { 'circuit:sport': [{ run: 70, lap: 22.5 }], 'riverside:sport': [{ run: 160, lap: 50 }] },
+    old: { 'grand:neon': { lap: 50, run: 0, kart: 'tank', at: 1 }, 'full-circuit:sport': { lap: 38, run: 0, kart: 'zip', at: 2 } },
+    series: { cup: 'rookie', race: 1, points: [1, 2, 3, 4, 5, 6, 7, 8] },
+    trophies: { rookie: 1, pro: 3 },
+    challenge: { day: '2026-12-01', lap: 22 },
+    parBeaten: ['circuit:sport'],
+    splits: { 'circuit:sport': [7, 15, 22.5] },
+  };
+  const s = cleanSave({ ...newSave(0), v: 15, dorras: 777, karts }, 1000);
+  assert.equal(s.v, 16);
+  assert.equal(s.dorras, 777);
+  assert.deepEqual([s.karts.owned, s.karts.model, s.karts.mods.zip?.motor], [['zip'], 'zip', 2], 'the karts and their mods stay');
+  assert.deepEqual(s.karts.records, {});
+  assert.deepEqual(s.karts.boards, {});
+  assert.deepEqual(s.karts.splits, {});
+  assert.deepEqual(s.karts.parBeaten, []);
+  assert.deepEqual(s.karts.trophies, {});
+  assert.equal(s.karts.series, null);
+  assert.equal(s.karts.challenge, null);
+  assert.deepEqual(Object.keys(s.karts.old).sort(), ['full-circuit:sport', 'grand:neon', 'park-circuit-reverse:neon', 'park-circuit:sport']);
+  assert.equal(s.karts.old['park-circuit:sport'].lap, 22.5);
+  // Once only: the cleared save, raced on the raceway and loaded again, keeps what it has
+  s.karts.records['riverside:sport'] = { lap: 49, run: 150, kart: 'zip', at: 9 };
+  s.karts.trophies.rookie = 2;
+  const again = cleanSave(JSON.parse(JSON.stringify(s)), 2000);
+  assert.equal(again.karts.records['riverside:sport'].lap, 49);
+  assert.deepEqual(again.karts.trophies, { rookie: 2 });
+  assert.deepEqual(Object.keys(again.karts.old).sort(), Object.keys(s.karts.old).sort());
 });

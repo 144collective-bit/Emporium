@@ -27,7 +27,7 @@ export const BACKUP_KEYS = [
   'degen-city-look-v1',
   'degen-city-combat-v1',
   'degen-city-walk-v1',
-  'degen-city-ghosts-v2',
+  'degen-city-ghosts-v3',
   // (the settings, docs/settings-plan.md: the owner's pick, in the backup)
   'degen-city-settings-v1',
 ] as const;

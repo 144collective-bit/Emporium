@@ -92,7 +92,7 @@ test('a round finished: Dorras by the holes against par under the daily cap, its
 
 test('the save: v15 carries golf; an older save starts with none; a round on the go is kept and cleaned', () => {
   const old = cleanSave({ v: 14, dorras: 500 }, NOW);
-  assert.equal(old.v, 15);
+  assert.equal(old.v, 16);
   assert.equal(old.golf.round, null);
   assert.equal(old.golf.holes.length, 18);
   assert.ok(old.golf.holes.every((h) => h === 0));

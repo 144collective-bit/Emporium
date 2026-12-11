@@ -92,6 +92,8 @@ const OLD_NAMES: Record<string, string> = {
   'grand-reverse': 'Grand Circuit, reverse',
   'full-circuit': 'Sector 7 Circuit, full size',
   'full-circuit-reverse': 'Sector 7 Circuit, full size, reverse',
+  'park-circuit': 'Sector 7 Circuit, the old kart park',
+  'park-circuit-reverse': 'Sector 7 Circuit, the old kart park, reverse',
 };
 /** How long a pop stays (ms) and how many at once */
 const POP_MS = 1400;
