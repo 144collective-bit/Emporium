@@ -1,5 +1,5 @@
 /*
- * Riverside Raceway's venue drawn (docs/kart-harbour-plan.md, Phase 4), behind `?karts=new`: registered with the
+ * Riverside Raceway's venue drawn (docs/kart-harbour-plan.md, Phase 4): registered with the
  * track's district (kartgrounds2-3d.ts `register()`), as sites. The numbers are kartvenue2.ts.
  *
  * 4a, the workshops and the tyre store: the concrete apron; the tuning shed (clad walls, a roof over its open front,

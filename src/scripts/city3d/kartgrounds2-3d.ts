@@ -1,6 +1,6 @@
 /*
- * Riverside Raceway's grounds and track drawn (docs/kart-harbour-plan.md, Phase 3), behind `?karts=new`: a district
- * loaded as you approach (districts.ts `LAZY_DISTRICTS` id `karts2`, only with the switch on; the site worker loads it
+ * Riverside Raceway's grounds and track drawn (docs/kart-harbour-plan.md, Phase 3): a district
+ * loaded as you approach (districts.ts `LAZY_DISTRICTS` id `karts2`; the site worker loads it
  * too). The numbers are kartcircuit2.ts (the circuit, the pit lane), kartpark2.ts (the site's ground: the hill, the
  * cuttings, the west bank) and kartcourse2.ts (the courses as raced, the tunnel's and cuttings' walls).
  *

@@ -180,8 +180,8 @@ const EXIT_DATA: [string, string, Pt, string, 1 | -1, Form, Form][] = [
   ['highway-ns3-1', 'ns3', [64.5, 320], 'Southfield · General Aviation', -1, 'full', 'slip'],
   ['highway-ns0-0', 'ns0s', [-4.5, 320], 'Endswood · The Trenches', 1, 'slip', 'slip'],
   // (outside, the Docks' ring road and everything east of it stand where a loop would go: a slip, the owner's open land only)
-  ['highway-ew4-1', 'ew4', [-215, 137], 'Southbank Docks', -1, 'slip', 'slip'],
-  ['highway-ew0-1', 'ew0', [-215, -4.5], 'Uptown · Kart Park', 1, 'full', 'full'],
+  ['highway-ew4-1', 'ew4', [-215, 137], 'Southbank Docks · Riverside Raceway', -1, 'slip', 'slip'],
+  ['highway-ew0-1', 'ew0', [-215, -4.5], 'Uptown', 1, 'full', 'full'],
 ];
 /**
  * Exit 6A (docs/south-plan.md Phase 5, the owner's calls, 2026-11-19): one exit at the ring's south-west corner, where

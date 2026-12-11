@@ -1,7 +1,7 @@
 /*
  * Riverside Raceway's circuit as data (docs/kart-harbour-plan.md, Phase 1): the kart park's new home on the south bank
- * west of the Docks, its new longer lap. DOM-free, tested in tests/kartcircuit2.test.ts. Nothing in the city reads it
- * until the new park is built behind `?karts=new` (Phase 3) and switched on (Phase 8).
+ * west of the Docks, its new longer lap. DOM-free, tested in tests/kartcircuit2.test.ts. The city's kart
+ * park since the switch (Phase 8).
  *
  * The owner's picks (2026-11-23): winding roads, a tunnel, a longer, more complex lap, the track a little wider than
  * today's (5.2, not 4.4). Raced forward it runs:

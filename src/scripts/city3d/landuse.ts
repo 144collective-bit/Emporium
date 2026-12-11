@@ -26,7 +26,7 @@ import { HIGHWAY_HALF, fromHighway } from './highway';
 import { MALL_AREA } from './mall';
 import { BED, CREST_RECT, FOOTHILL_Z, nearHillRoad } from './crestmont';
 import { naturalAt } from './terrain';
-import { KART_RECTS, STATION_WALK } from './kartfacility';
+import { KART2_KEEP } from './kartswitch';
 import { DOCKS_RECT, inDocks } from './docks';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
@@ -158,12 +158,11 @@ export const KEEPS: Keep[] = [
   land('crest-flats', [CREST_RECT[0], FOOTHILL_Z - LANE - 2, CREST_RECT[2], CREST_RECT[3]], 0),
   shaped('crest-roads', CREST_RECT, BED.shoulder + 1.5, (x, z, m) => nearHillRoad(x, z, m)),
   { id: 'hills', box: TERRAIN_RECT, hit: (x, z) => naturalAt(x, z) > 0.4 },
-  // The kart park, Kart Road and the car park (kartfacility.ts), west of exit 8 since docs/kart-west-plan.md Phase 1;
-  // its land north of the highway in the north-east as it was, for measuring only (open land again)
-  ...KART_RECTS.map((r, i) => land(`karts-${i}`, r, 3, true)),
+  // Riverside Raceway on the south bank west of the Docks (kartswitch.ts `KART2_KEEP`, docs/kart-harbour-plan.md
+  // Phase 8); the kart park's land west of exit 8 is open again, and its land north of the highway in the north-east
+  // as it was, for measuring only (open land again too)
+  ...KART2_KEEP.map((r, i) => land(`karts-${i}`, r, 3, true)),
   ...KARTS_GONE.map((r, i): Keep => ({ ...land(`karts-gone-${i}`, r, 3), gone: true })),
-  // ...and the walk from the metro's Kart Park station to its gate (kartfacility.ts, the polish plan's Phase 7)
-  ...line('kart-walk', STATION_WALK.pts, STATION_WALK.half + 0.8, false, true),
   // The Docks (their own quays and yards, the basin), Sunridge (its own planting), The Trenches and its waterfront
   shaped('docks', DOCKS_RECT, 3, (x, z, m) => inDocks(x, z, m)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),

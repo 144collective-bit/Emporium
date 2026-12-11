@@ -1,4 +1,8 @@
 /*
+ * Since the move to Riverside Raceway (docs/kart-harbour-plan.md Phase 8) the park this file sites is gone from the
+ * city (its land open again, Kart Road out of the street plan): what's still read is the line maths (`sampleLine()`,
+ * `frame()`, `locate()`, `along()`, `F`), the karts' size, and the frame the Sim Rigs' old circuit is written in.
+ *
  * The kart park's site and the track-line maths, free of the DOM and of
  * scene code. The circuit itself (its centre line, kerbs, run-off, pits and
  * buildings) is kartcircuit.ts; kart-sim.ts races on it, kartpark3d.ts draws

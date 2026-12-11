@@ -100,20 +100,22 @@ test('frame, at and locate agree; locate keeps to its layer at the flyover; bank
   assert.ok(at(c, bankAt, 2.5).y > at(c, bankAt, -2.5).y + 0.5);
 });
 
-test('the park\'s footprints: the fence with a gap at the gate, the hut, the garages, the stand; the hut door free to stand at', () => {
-  assert.ok(SOLIDS.some((b) => CIRCUIT_SOLIDS.includes(b)), 'in the city\'s solids');
-  const blocked = (x: number, z: number) => SOLIDS.some((b) => x > b[0] - 0.22 && x < b[2] + 0.22 && z > b[1] - 0.22 && z < b[3] + 0.22);
-  assert.ok(!blocked(HUT_DOOR.x, HUT_DOOR.z), 'room at the hut door');
-  assert.ok(!blocked(KART_SPAWN.x, KART_SPAWN.z), 'room at the gate');
-  assert.ok(!blocked((GATE.x0 + GATE.x1) / 2, GATE.z), 'the gate is open');
-  assert.ok(blocked(GATE.x0 - 3, GATE.z) && blocked(GATE.x1 + 3, GATE.z), 'the fence either side');
-  // Driving your own kart off a race: on the run-off it's on the grass bank, off it nothing
-  const c = RACES.circuit;
-  const bankAt = [...c.flags].findIndex((v) => v & F.bank) * c.step + 4;
-  const p = at(c, bankAt, 2.8 + KERB + 1);
-  const g = circuitSurfaceAt(p.x, p.z, 1);
-  assert.ok(g && g.y > 0.1, 'the bank under the high side');
-  assert.equal(circuitSurfaceAt(HUT_DOOR.x, HUT_DOOR.z, 0), null);
+test("the raceway's place: room to stand at the clubhouse's door, the gate's way in and beside the show kart; the old park out of the city's solids", async () => {
+  const { KART2_PLACE } = await import('../src/scripts/city3d/kartswitch');
+  const { VENUE2_SOLIDS } = await import('../src/scripts/city3d/kartvenue2');
+  const { SIDE2_SOLIDS } = await import('../src/scripts/city3d/kartside2');
+  assert.ok(!SOLIDS.some((b) => CIRCUIT_SOLIDS.includes(b)), "the old park's fence and hut are gone");
+  const all = [...SOLIDS, ...VENUE2_SOLIDS, ...SIDE2_SOLIDS];
+  const blocked = (x: number, z: number) => all.some((b) => x > b[0] - 0.22 && x < b[2] + 0.22 && z > b[1] - 0.22 && z < b[3] + 0.22);
+  assert.ok(!blocked(KART2_PLACE.door.x, KART2_PLACE.door.z), 'room at the clubhouse door');
+  assert.ok(!blocked(KART2_PLACE.door.x, KART2_PLACE.door.z - 0.6), 'room where you step out after a race');
+  assert.ok(!blocked(KART2_PLACE.spawn.x, KART2_PLACE.spawn.z), 'room inside the gate');
+  assert.ok(blocked(KART2_PLACE.door.x, KART2_PLACE.door.z + 3), 'the clubhouse behind its door');
+  // (the show kart on the plaza, clear of everything, a step from the door)
+  assert.ok(!blocked(KART2_PLACE.show.x, KART2_PLACE.show.z));
+  assert.ok(Math.hypot(KART2_PLACE.show.x - KART2_PLACE.door.x, KART2_PLACE.show.z - KART2_PLACE.door.z) > 2.5);
+  // (nothing at the old park's hut door now)
+  assert.ok(!blocked(HUT_DOOR.x, HUT_DOOR.z) && !blocked(HUT_DOOR.x, HUT_DOOR.z - 3));
 });
 
 test('four karts, three classes, the Pocket Rocket free; mods and classes raise the numbers', () => {
@@ -139,14 +141,14 @@ test('four karts, three classes, the Pocket Rocket free; mods and classes raise 
   }
 });
 
-test('each cup is four races of the circuit both ways round, with laps and conditions; between them, night and rain', () => {
+test('each cup is four races of Riverside Raceway both ways round, with laps and conditions; between them, night and rain', () => {
   const conds = new Set<string>();
   for (const c of CUP_IDS) {
     const races = CUPS[c].races;
     assert.equal(races.length, 4, `${c}: four races`);
     assert.ok(KART_CLASSES[CUPS[c].cls]);
-    assert.ok(races.every((r) => RACE_IDS.includes(r.course) && r.laps >= 2 && r.laps <= 4));
-    assert.ok(races.some((r) => !RACES[r.course].reverse) && races.some((r) => RACES[r.course].reverse), `${c}: forward and reverse`);
+    assert.ok(races.every((r) => ['riverside', 'riverside-reverse'].includes(r.course) && r.laps >= 1 && r.laps <= 3));
+    assert.ok(races.some((r) => r.course === 'riverside') && races.some((r) => r.course === 'riverside-reverse'), `${c}: forward and reverse`);
     for (const r of races) conds.add(r.cond);
   }
   assert.deepEqual([...conds].sort(), ['day', 'night', 'rain']);
@@ -208,7 +210,7 @@ test('the daily challenge: the same course and class for everyone that day, paid
   const d1 = dailyChallenge('2026-10-21');
   const d2 = dailyChallenge('2026-10-21');
   assert.deepEqual(d1, d2);
-  assert.ok(RACE_IDS.includes(d1.course as RaceId) && CLASS_IDS.includes(d1.cls) && d1.target > parLap(d1.course, d1.cls));
+  assert.ok(['riverside', 'riverside-reverse'].includes(d1.course) && CLASS_IDS.includes(d1.cls) && d1.target > parLap(d1.course, d1.cls));
   const week = new Set(Array.from({ length: 7 }, (_, i) => JSON.stringify(dailyChallenge(`2026-10-${20 + i}`))));
   assert.ok(week.size > 1, 'it changes');
   assert.equal(dayKey(new Date(2026, 9, 21, 15).getTime()), '2026-10-21');

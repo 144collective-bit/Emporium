@@ -12,10 +12,8 @@
  *   karts stand on the podium's steps facing the plaza, a trophy comes up over the winner, confetti flies from the
  *   backdrop (`confettiAt()`), and the camera moves from the plaza in to the winner and up and out; then the results.
  */
-import { CIRCUIT, type Course } from './kartcircuit';
-import { MARSHALS } from './kartside';
-import { PODIUM, PODIUM_RECT } from './kartfacility';
-import { along, frame, locate, toWorld } from './kartpark';
+import type { Course } from './kartcircuit';
+import { along } from './kartpark';
 
 /** How near a kart has to come for a fan to cheer, and how long the wave after you overtake lasts and how far it reaches */
 export const FAN_REACH = 10;
@@ -46,20 +44,18 @@ export const GREEN_SECONDS = 4;
 export const YELLOW = { seconds: 4, ahead: 40, behind: 4 };
 /** Blue when a kart a lap down has a faster one this close behind it */
 export const BLUE_GAP = 6;
-/** Each marshal post's place round the circuit (s on the forward circuit) */
-export const MARSHAL_S: number[] = MARSHALS.map((m) => locate(CIRCUIT, m.x, m.z, null).s);
 
 /**
  * The flag each marshal post shows: `since` the race's seconds since the start (negative before), the spins and
  * put-backs with when they were (s on the course raced, the race's seconds), the karts, the laps, the course
  * (for which way round "up the track" is)
  */
-export function marshalFlags(c: Course, since: number, karts: readonly Seen[], spins: readonly { s: number; at: number }[], laps: number, leaderLap: number, postsS?: readonly number[]): Flag[] {
+export function marshalFlags(c: Course, since: number, karts: readonly Seen[], spins: readonly { s: number; at: number }[], laps: number, leaderLap: number, postsS: readonly number[]): Flag[] {
   const L = c.L;
   // Up the track from a point: how far along the course raced (its own s runs the way it's raced)
   const ahead = (from: number, to: number) => ((to - from) % L + L) % L;
-  // Each post's s on the course raced (`postsS`: another venue's posts, already on it: kartside2.ts `marshalS2()`)
-  const posts = postsS ?? MARSHAL_S.map((s) => (c.reverse ? locate(c, frame(CIRCUIT, s).x, frame(CIRCUIT, s).z, null).s : s));
+  // Each post's s on the course raced (`postsS`: kartside2.ts `marshalS2()`)
+  const posts = postsS;
   const lineS = c.start;
   let nearLine = 0;
   for (let i = 1; i < posts.length; i++) if (Math.min(ahead(posts[i], lineS), ahead(lineS, posts[i])) < Math.min(ahead(posts[nearLine], lineS), ahead(lineS, posts[nearLine]))) nearLine = i;
@@ -88,13 +84,8 @@ export interface Stage {
   steps: readonly { place: number; x: number; z: number; h: number }[];
   back: { x0: number; x1: number; z: number; h: number };
 }
-/** Today's park's podium (kartfacility.ts) */
-export const TODAY_STAGE: Stage = {
-  steps: PODIUM.steps.map((st) => ({ place: st.place, x: toWorld([(st.u0 + st.u1) / 2, 0])[0], z: toWorld([0, (PODIUM.v0 + PODIUM.v1) / 2])[1], h: st.h })),
-  back: { x0: toWorld([PODIUM_RECT.u0, 0])[0], x1: toWorld([PODIUM_RECT.u1, 0])[0], z: toWorld([0, PODIUM.back.v1])[1], h: PODIUM.back.h },
-};
 /** Where a place's kart stands on the podium (world, its top's height) facing the plaza (yaw: kart.ts's, +x forward) */
-export function podiumSpot(place: 1 | 2 | 3, stage: Stage = TODAY_STAGE) {
+export function podiumSpot(place: 1 | 2 | 3, stage: Stage) {
   const st = stage.steps.find((s) => s.place === place)!;
   // (facing +z, south over the plaza: kart.ts's yaw with +x forward and z = -sin yaw)
   return { x: st.x, z: st.z, y: st.h, yaw: -Math.PI / 2 };
@@ -108,7 +99,7 @@ export function ceremonyAt(t: number) {
  * The ceremony's camera at t seconds: from the plaza in front, in on the winner, then up and back over the podium
  * (eye and target, world); still at its first frame under reduced motion
  */
-export function ceremonyCam(t: number, reduced: boolean, stage: Stage = TODAY_STAGE): { eye: [number, number, number]; at: [number, number, number] } {
+export function ceremonyCam(t: number, reduced: boolean, stage: Stage): { eye: [number, number, number]; at: [number, number, number] } {
   const w = podiumSpot(1, stage);
   const keys: [number, [number, number, number], [number, number, number]][] = [
     [0, [w.x - 1.2, 2.4, w.z + 9.5], [w.x, 1.4, w.z]],
@@ -133,7 +124,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 /** A piece of confetti `t` seconds after it was fired (world): up and out from a cannon, then fluttering down; null once it's down */
-export function confettiAt(i: number, t: number, stage: Stage = TODAY_STAGE): [number, number, number] | null {
+export function confettiAt(i: number, t: number, stage: Stage): [number, number, number] | null {
   if (t < 0) return null;
   const { x0: cx0, x1: cx1, z: cz } = stage.back;
   const side = i % 2 ? 1 : -1;

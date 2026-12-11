@@ -1,5 +1,5 @@
 /*
- * Riverside Raceway's venue (docs/kart-harbour-plan.md, Phase 4), behind `?karts=new`: the buildings and what stands
+ * Riverside Raceway's venue (docs/kart-harbour-plan.md, Phase 4): the buildings and what stands
  * round the circuit, in the site's frame (u east, v south from its north-west corner, kartcircuit2.ts `SITE2`).
  * DOM-free, tested in tests/kartvenue2.test.ts; drawn by kartvenue2-3d.ts (with the track's district, `karts2`).
  *

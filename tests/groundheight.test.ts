@@ -14,8 +14,6 @@ import { DECK_Y, MARKET_DECK, onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
 import { DEPARTURES, departuresY } from '../src/scripts/city3d/airfield';
 import { circuitSurfaceAt as trackSurfaceAt, CIRCUIT, FLY_H } from '../src/scripts/city3d/kartcircuit';
-import { BANKS_AREA, bankY } from '../src/scripts/city3d/kartfacility';
-import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { KARTS2 } from '../src/scripts/city3d/kartswitch';
 import { riversideSurfaceAt } from '../src/scripts/city3d/kartcourse2';
 import { CIRCUIT2 } from '../src/scripts/city3d/kartcircuit2';
@@ -114,12 +112,8 @@ function reference(leavesOpen: () => boolean) {
     if (gr !== null) return SLAB + gr;
     // (and the park's bridges' decks and the Lakehouse Café's deck over the water, Phases 3a and 6)
     const base = Math.max(slab, onJetty(x, z) ? SLAB + JETTY.y : 0, onCafeDeck(x, z) ? SLAB + LAKEHOUSE.deckY : 0, SLAB + (bridgeY(x, z) ?? -SLAB), SLAB + (skyDeckY(x, z, yNow - SLAB) ?? -SLAB), civicY(x, z) ?? 0);
-    if (x < KART_PARK.x0 || x > KART_PARK.x1 || z < KART_PARK.z0 || z > KART_PARK.z1) {
-      const [bx0, bz0, bx1, bz1] = BANKS_AREA;
-      return x > bx0 && x < bx1 && z > bz0 && z < bz1 ? Math.max(base, bankY(x, z) + 0.035) : base;
-    }
-    const t = trackSurfaceAt(x, z, yNow);
-    return Math.max(base, t ? t.y + 0.035 : 0, bankY(x, z) + 0.035);
+    // (the kart park's circuit and banks were here until it moved to Riverside Raceway, docs/kart-harbour-plan.md Phase 8)
+    return base;
   };
 }
 
@@ -266,7 +260,7 @@ test('every layer answers alone where it stands, and nowhere on the open street 
   assert.equal(baseAt(30, 43).base, SLAB);
 });
 
-test('the order resolves the overlaps: a deck over the water, the tunnel under the highway, the mall and Liberty by height, the flyover over the track', () => {
+test('the order resolves the overlaps: a deck over the water, the tunnel under the highway, the mall and Liberty by height, the hill over the raceway tunnel', () => {
   const ground = createGroundHeight({ leavesOpen: () => true });
   // The Night Market's deck stands over the river: the deck, not the river's bank
   const [mx, mz] = mid(MARKET_DECK);
@@ -292,14 +286,13 @@ test('the order resolves the overlaps: a deck over the water, the tunnel under t
   // The raised highway: its deck for a car up there, the street under it for a walker
   const r = ring(0.3);
   assert.ok(ground(r[0], r[1], VIADUCT_Y) > VIADUCT_Y - 1 && ground(r[0], r[1], 0) < 2);
-  // The kart park's flyover: the deck for a kart up there, the track below for one down there
-  let crossing: [number, number] | null = null;
-  for (let i = 0; i < CIRCUIT.x.length; i++) {
-    const p = sample(i);
-    const hi = trackSurfaceAt(p[0], p[1], FLY_H);
-    const lo = trackSurfaceAt(p[0], p[1], 0);
-    if (hi && lo && hi.y > lo.y + FLY_H * 0.6) crossing = p;
+  // Riverside Raceway's tunnel: the road's floor for someone in it, the hill over it for someone up there
+  KARTS2.surfaceAt = riversideSurfaceAt;
+  let under: [number, number] | null = null;
+  for (let i = 0; i < CIRCUIT2.x.length && !under; i += 3) {
+    const [x, z] = [CIRCUIT2.x[i], CIRCUIT2.z[i]];
+    if (ground(x, z, 20) > ground(x, z, 0) + 2) under = [x, z];
   }
-  assert.ok(crossing, 'the flyover crosses the track');
-  assert.ok(ground(crossing![0], crossing![1], FLY_H) > ground(crossing![0], crossing![1], 0) + FLY_H * 0.6);
+  KARTS2.surfaceAt = null;
+  assert.ok(under, 'the hill stands over the tunnel');
 });

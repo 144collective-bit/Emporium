@@ -89,7 +89,7 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // across the whole city about 75 s)
       // (and Lot 9 since it moved south of Endswood Estate, docs/estate-plan.md Phase 1: from Crestmont's civic hall
       // about 78 s)
-      const docks = (id: string) => id === 'metro-docks' || id === 'harbourmaster' || id === 'karts' || id === 'metro-kart';
+      const docks = (id: string) => id === 'metro-docks' || id === 'harbourmaster' || id === 'metro-kart';
       // (and Endswood Estate's places south of the highway's south-west bend, docs/estate-plan.md Phase 8: from
       // Crestmont's grand hotel about 66 s)
       // (and the High Road's places, docs/south-plan.md Phase 3c: as far out as the rest of the south)
@@ -109,7 +109,9 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // Phase 1: from the airport's metro station, the world's far south edge, about 79 s)
       // (and the river bus's Riverside Raceway stop on the riverside road out west past the Docks,
       // docs/kart-harbour-plan.md Phase 6: from Crestmont's grand hotel about 80 s)
-      const raceway = (id: string) => id === 'riverbus-raceway';
+      // (and Riverside Raceway itself since the kart park moved there, Phase 8: its clubhouse door is inside the gate
+      // off the riverside road, from Crestmont's grand hotel about 82 s)
+      const raceway = (id: string) => id === 'riverbus-raceway' || id === 'karts';
       const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
       // (from the docks out west to Crestmont's hills in the far north-east, right across the world: about 90 s)
       // (until the raised highway's exits come in, docs/highway-plan.md Phase 3, the far corners are the long way

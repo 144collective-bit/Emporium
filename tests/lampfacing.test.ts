@@ -29,7 +29,7 @@ import { NORTH_LAMPS } from '../src/scripts/city3d/uptownnorth';
 import { EDGE_LAMPS as PARK_EDGE } from '../src/scripts/city3d/parkedge';
 import { STADIUM_LAMPS } from '../src/scripts/city3d/stadiumroad';
 import { AIRPORT_LAMPS, DECK_LAMPS as AIR_DECK } from '../src/scripts/city3d/airfield';
-import { KART_LAMPS } from '../src/scripts/city3d/kartfacility';
+import { LAMPS2 as KART_LAMPS } from '../src/scripts/city3d/kartside2';
 import { RING_LAMPS, PARK_SIDE_LAMPS, MALL_SIDE_LAMPS } from '../src/scripts/city3d/ringstreet';
 import { UPTOWN_LAMPS } from '../src/scripts/city3d/uptown';
 import { DIAGONALS, DIAGONAL_LAMPS } from '../src/scripts/city3d/downtown';

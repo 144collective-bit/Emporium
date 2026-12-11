@@ -2053,7 +2053,7 @@ export const parLap = (course: string, cls: ClassId) => PAR_LAPS[course]?.[cls] 
 export function dailyChallenge(day: string) {
   let h = 2166136261;
   for (let i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619) >>> 0;
-  const course = COURSE_IDS[h % COURSE_IDS.length];
+  const course = RIVER_COURSE_IDS[h % RIVER_COURSE_IDS.length];
   const cls = CLASS_IDS[(h >>> 8) % CLASS_IDS.length];
   return { day, course, cls, target: Math.round(parLap(course, cls) * 1.06 * 100) / 100 };
 }
@@ -2337,7 +2337,7 @@ function cleanGame(s: TycoonSave, o: Record<string, unknown>, now: number) {
   const rebuilt = typeof o.v === 'number' && o.v >= 8;
   const scaled = typeof o.v === 'number' && o.v >= 9;
   const keyIn = (ids: readonly string[]) => (k: string) => /^[a-z0-9-]{1,32}:[a-z]{1,16}$/.test(k) && ids.includes(k.split(':')[0]) && CLASS_IDS.includes(k.split(':')[1] as ClassId);
-  // (Riverside Raceway's records and boards kept from the first race on it, behind `?karts=new`: docs/kart-harbour-plan.md)
+  // (Riverside Raceway's records and boards kept from the first race on it: docs/kart-harbour-plan.md)
   // Save v16 moved the kart park to Riverside Raceway (the owner's reset, docs/kart-harbour-plan.md Phase 7): an older
   // save's records on the kart park's circuit go aside as `park-circuit` / `park-circuit-reverse`, and its boards,
   // splits, par ghosts beaten, trophies, daily challenge and a series on the go are cleared once (so are the times set

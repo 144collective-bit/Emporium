@@ -3,7 +3,7 @@
 // with it on, the tunnel's and cuttings' walls on foot, the outskirts' trees off its land, its courses' names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KARTS2, KART2_LAND, kartsNewAsked } from '../src/scripts/city3d/kartswitch';
+import { KARTS2, KART2_KEEP, KART2_LAND, KART2_PLACE } from '../src/scripts/city3d/kartswitch';
 import { KART2_AREA, KART2_RECTS, TUNNEL2 } from '../src/scripts/city3d/kartpark2';
 import { CIRCUIT2, COURSES2, KERB2, SITE2, TRACK2_HALF, TUNNEL_CLEAR } from '../src/scripts/city3d/kartcircuit2';
 import { RIVER_COURSES, WALL2_T, riversideSurfaceAt, riversideWall } from '../src/scripts/city3d/kartcourse2';
@@ -15,17 +15,34 @@ import { F, frame } from '../src/scripts/city3d/kartpark';
 import { F_CUT } from '../src/scripts/city3d/kartcourse2';
 import { flattenRolls, rollsAt } from '../src/scripts/city3d/rolls';
 
-test('the switch: on only for ?karts=new', () => {
-  assert.ok(kartsNewAsked('?karts=new'));
-  assert.ok(kartsNewAsked('?fps&karts=new&spawn=1,2'));
-  assert.ok(!kartsNewAsked(''));
-  assert.ok(!kartsNewAsked('?karts=old'));
-  assert.ok(!kartsNewAsked('?karts'));
-  assert.equal(KARTS2.on, false, 'off unless the page asks');
-});
-
 test("the boot's copy of the park's land is the park's", () => {
   assert.deepEqual(KART2_LAND, KART2_AREA);
+  assert.equal(KART2_KEEP.length, KART2_RECTS.length);
+  KART2_KEEP.forEach((r, i) => r.forEach((v, k) => assert.ok(Math.abs(v - KART2_RECTS[i][k]) < 1e-9, `piece ${i}`)));
+  assert.equal(KARTS2.on, true, 'on for everyone since the switch');
+});
+
+test("the boot's copy of the place's numbers: the clubhouse, its door, its cabinet, the show kart, the way in", async () => {
+  const { CLUB2, CLUB_DOOR2, SHOW_KART2 } = await import('../src/scripts/city3d/kartvenue2');
+  const { GATE2 } = await import('../src/scripts/city3d/kartpark2');
+  const P = KART2_PLACE;
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  [SITE2.x0, SITE2.z0, SITE2.x1, SITE2.z1].forEach((v, k) => near(P.site[k], v));
+  [SITE2.x0 + CLUB2.u0, SITE2.z0 + CLUB2.v0, SITE2.x0 + CLUB2.u1, SITE2.z0 + CLUB2.v1].forEach((v, k) => near(P.club[k], v));
+  near(P.clubH, CLUB2.h);
+  near(P.door.x, CLUB_DOOR2.x);
+  near(P.door.z, CLUB_DOOR2.z);
+  near(P.cabinet.x0, SITE2.x0 + CLUB2.cabinet[0]);
+  near(P.cabinet.x1, SITE2.x0 + CLUB2.cabinet[1]);
+  // (the cups stand in the case built out from the north front, on its plinth)
+  assert.ok(P.cabinet.z < SITE2.z0 + CLUB2.v0 && P.cabinet.z > SITE2.z0 + CLUB2.v0 - 0.75);
+  near(P.show.x, SHOW_KART2.x);
+  near(P.show.z, SHOW_KART2.z);
+  near(P.show.yaw, SHOW_KART2.yaw);
+  // (you walk in just inside the gate, on its line, facing south into the plaza)
+  near(P.spawn.x, GATE2.x);
+  assert.ok(P.spawn.z > SITE2.z0 + 1 && P.spawn.z < SITE2.z0 + 8);
+  near(P.spawn.yaw, Math.PI);
 });
 
 test("the park's land's rolls levelled (behind the switch, at the boot), the land well away untouched", () => {
@@ -74,12 +91,12 @@ test("the tunnel's and cuttings' walls on foot: against them from the road, noth
   assert.ok(!riversideWall(SITE2.x0 - 10, SITE2.z0 + 10, 0, r), 'off the site');
 });
 
-test("the outskirts' trees keep off the park's land when it's given them", () => {
+test("the outskirts' trees keep off the park's land (landuse.ts keeps it since the switch)", () => {
   const inPark = (x: number, z: number) => KART2_RECTS.some((q) => x > q[0] - 2 && x < q[2] + 2 && z > q[1] - 2 && z < q[3] + 2);
-  const before = outskirtsTrees(1200, 0.6).filter((t) => inPark(t.x, t.z)).length;
-  const after = outskirtsTrees(1200, 0.6, KART2_RECTS).filter((t) => inPark(t.x, t.z)).length;
-  assert.ok(before > 0, 'trees stand there now');
-  assert.equal(after, 0);
+  assert.equal(outskirtsTrees(1200, 0.6).filter((t) => inPark(t.x, t.z)).length, 0);
+  assert.equal(outskirtsTrees(1200, 0.6, KART2_RECTS).filter((t) => inPark(t.x, t.z)).length, 0);
+  // (and the old park's land west of exit 8 is open again: trees stand there)
+  assert.ok(outskirtsTrees(1200, 0.6).some((t) => t.x > -374 && t.x < -262 && t.z > -146 && t.z < -26), 'trees on the old site');
 });
 
 test("its courses' names, as the boot labels them without loading the circuit", () => {

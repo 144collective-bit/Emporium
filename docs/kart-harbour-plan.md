@@ -194,18 +194,27 @@ Each phase merges on its own and leaves the city working; the new park is behind
    (`KART_VIEW.course2`); and the light show before a night race (`lightShow()`: over the countdown the masts come on
    one after another round the lap from the line, then flash together as the lights go out; simply on under
    `prefers-reduced-motion`). Only the lamps' small panels, the kerbs' thin edges and the gantry's lines glow.
-6. **The river bus stop**: the route extended past the Docks, the Kart Park landing at the gate, its timetable, the
-   map and pins (live: the stop can open before the switch, saying "coming soon" at the gate until Phase 8).
+6. **The river bus stop** (done, 2026-12-11): the route extended west past the Docks to a fifth stop, Riverside
+   Raceway (`riverbus.ts` `raceway`, `RACEWAY_X`, `RACEWAY_PAD`, `RACEWAY_PATH`): a paved pad on the bank's top in
+   line with the gate, a jetty out over the slope to the pontoon, a path back to the riverside road opposite the
+   gate's own; its timetable, the map and pins with the other stops'. Open before the switch (the gate itself opens
+   in Phase 8).
 7. **The records reset** (the owner's call; done, 2026-12-11): save v16. `cleanSave()` clears an older save's kart
    records, boards, splits, par ghosts beaten, trophies, daily challenge and a series on the go, once (the times set
    on the raceway behind its switch too); the old circuit's records are kept aside as `park-circuit` /
    `park-circuit-reverse` (`karts.old`, shown with the other old tracks'); the karts you own, their mods and look
    stay. The ghosts move to `degen-city-ghosts-v3` (in `BACKUP_KEYS`; the v1 and v2 ghosts are removed). The save
    keeps its key and its backup. Tested (tests/kart.test.ts).
-8. **The switch**: the new park on for everyone; the old site removed (open land, Kart Road gone, exit 8's sign and the
-   metro station's name changed, the new exit's sign added); places, map, pins, waypoints, taxis, spawn and fast
-   travel moved; `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed); `npm run
-   smoke` and every check.
+8. **The switch** (done, 2026-12-11): the raceway on for everyone, no `?karts=new` (`kartswitch.ts`: `KARTS2.on`,
+   `KART2_KEEP`, `KART2_PLACE`); the old site removed (open land again; Kart Road, its loop and car park, the fence,
+   the facility and the old circuit's drawing gone: `kartfacility.ts`, `kartside.ts`, `kartpark-draw.ts`,
+   `kartgrounds3d.ts` and their tests deleted, the districts `karts` and `kartpark` with them; exit 8 signed
+   "Uptown", the metro's station there named Exit 8, the ew4 exit signed "Southbank Docks · Riverside Raceway");
+   the place, the map, the Map tab (under The Docks), the pin, the walk-in spawn, the guide's step, the taxi and the
+   daily challenge moved; the cups race the raceway both ways; the country fence opened at the gate;
+   `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed). The old circuit's data
+   stays for the Emporium's Sim Rigs only. Not built: the design's car park (visitors come by river bus, taxi or
+   on foot); it can be a later ask.
 9. **Polish and performance**: a `?bench` view of the park (day and night), the phone tier's draws at or under today's
    park's, review shots at the five widths for its menus, the guide brought up to date.
 

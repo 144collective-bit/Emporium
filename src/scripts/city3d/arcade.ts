@@ -121,7 +121,7 @@ export const RUN_GAMES: GameCard[] = [
 ];
 /** The east tower's racing simulators (Phase 13: a rig to sit in, the kart park's circuits on the kart's physics) */
 export const SIM_GAMES: GameCard[] = [
-  { id: 'sim', name: 'Sim Rig', line: "Race the kart park's circuits against the clock", colours: ['#ff3ea5', '#00eaff'], mark: 6500, controls: 'Up: gas · Down: brake · Left and right: steer · Hold the button: drift' },
+  { id: 'sim', name: 'Sim Rig', line: 'Race the karting circuits against the clock', colours: ['#ff3ea5', '#00eaff'], mark: 6500, controls: 'Up: gas · Down: brake · Left and right: steer · Hold the button: drift' },
 ];
 /** The east tower's rhythm hall (Phase 13: two new rhythm games on the dance floor's song) */
 export const RHYTHM_GAMES: GameCard[] = [

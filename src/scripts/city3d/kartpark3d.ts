@@ -1,69 +1,38 @@
 /*
- * The kart park in 3D, the place (west of the ring highway since
- * docs/kart-west-plan.md, off Kart Road). What's built at the boot is the
- * spot (its group, what City view lifts on hover, its ring and pin), the
- * LED screens' one live picture (the race's order, `board()`), the trophy
- * cabinet's cups (`trophies()`), the fans' bob, and its people
- * (kartfacility.ts `KART_PEOPLE`: the banks, the stand, the terrace, the
- * café, the plaza, the paddock; half on phones), trees, lamps and the car
- * park's cars.
- *
- * The buildings and the stands (the team garages, the clubhouse, the
- * timing tower, the two grandstands, the screens' frames, the podium, the
- * flags, the arch, the kiosk and the signs) are kartpark-draw.ts, a district
- * of its own since the boot's slimming (2026-11-27), drawn into the spot's
- * group as you approach, `KART_PARK_LIVE` what they share. Everything else
- * round the circuit (the circuit itself, trackside, the paddock, the road
- * and the car park) is kartgrounds3d.ts, loaded as you approach too;
- * `KART_VIEW` is how the race's `setCourse()` and `racing()` reach it,
- * whenever it comes.
+ * Riverside Raceway's place at the boot (docs/kart-harbour-plan.md Phase 8; it was the kart park's until the move): the
+ * `karts` spot (its pin over the clubhouse, its ring at the clubhouse's door, the camera's focus the site), the LED
+ * screens' one live picture (the race's order, or the raceway's name), the trophy cabinet's cups painted from the save,
+ * and where the picked kart stands on show. Light: its numbers are kartswitch.ts's `KART2_PLACE`; everything drawn
+ * is the district's (kartgrounds2-3d.ts, kartvenue2-3d.ts), loaded as you approach. `KART_VIEW` is how the race
+ * reaches the grounds (the way round, the marshals' flags, the light show).
  */
 import * as THREE from 'three';
 import type { SpotId } from '../../lib/city';
-import { FONT_DISPLAY, FONT_MONO, PAL, fx, glowMat, lit, liveTex, rng, toon } from './kit';
-import { KART_PARK, toWorld } from './kartpark';
-import { nearGate } from './nearby';
-import { BAYS, CIRCUIT, HUT_DOOR, SITE, type CourseId } from './kartcircuit';
+import { FONT_DISPLAY, FONT_MONO, PAL, fx, glowMat, lit, liveTex, toon } from './kit';
 import { CUP_IDS, type CupId } from './kart-cups';
 import type { Flag } from './kartcrowd';
-import { CLUBHOUSE, COACHES, KART_LAMPS, KART_PEOPLE, KART_TREES, PARKED, TRANSPORTERS, standSeats } from './kartfacility';
 import { chequerBands, glowText, spacing } from './kartsigns';
-import { parkedCars, type CarId } from './cars';
+import { KART2_PLACE } from './kartswitch';
 import type { KartBoard, KartPark } from './kart-types';
-import type { Idle, Spot } from './landmarks';
-import { addLamp, addTree, type Tick } from './world';
+import type { Spot } from './landmarks';
 
 /** The place's id (city.ts adds it to SpotId) */
 const ID = 'karts' as unknown as SpotId;
 
 /**
- * Which way round the guidance points, whether a race has the pits closed and the flag at each marshal post
- * (kartcrowd.ts `marshalFlags()`, null between races): the race sets it
- * (`setCourse()`, `racing()`), the grounds (kartgrounds3d.ts) show it once they've loaded (`apply`)
+ * What the race tells the grounds (kartgrounds2-3d.ts): the flag at each marshal post (kartcrowd.ts `marshalFlags()`,
+ * null between races), the way round being raced (its boards), and a night race's light show (0 to 1 over the
+ * countdown, null otherwise: kartside2.ts `lightShow()`)
  */
-export const KART_VIEW: { course: CourseId; racing: boolean; apply: (() => void) | null; flags: Flag[] | null; /** Riverside Raceway's posts' flags (kartside2.ts `MARSHALS2`), waved by kartgrounds2-3d.ts */ flags2: Flag[] | null; /** Riverside Raceway's way round being raced (its boards: kartgrounds2-3d.ts), and a night race's light show (0 to 1 over the countdown, null otherwise: kartside2.ts `lightShow()`) */ course2: 'riverside' | 'riverside-reverse'; show2: number | null } = { course: 'circuit', racing: false, apply: null, flags: null, flags2: null, course2: 'riverside', show2: null };
+export const KART_VIEW: { flags2: Flag[] | null; course2: 'riverside' | 'riverside-reverse'; show2: number | null } = { flags2: null, course2: 'riverside', show2: null };
 
-/**
- * What the boot shares with the buildings' drawing (kartpark-draw.ts): the spot's group it draws into, the screens'
- * live material, whether motion's reduced, and the fans' bob it hands back once the stand's drawn
- */
-export const KART_PARK_LIVE: { places: THREE.Group | null; screenMat: THREE.Material | null; reduced: boolean; fans: ((t: number) => void) | null } = {
-  places: null,
-  screenMat: null,
-  reduced: false,
-  fans: null,
-};
-/** The kart park's generator's seed (the stand's seats and fans, then which trees a phone keeps) */
-export const KART_SEED = 4747;
+/** What the boot shares with the venue's drawing: the screens' live material */
+export const KART_PARK_LIVE: { screenMat: THREE.Material | null } = { screenMat: null };
 
-export const PAVING = 0.025;
-const PIT_Y = 0.04;
-
-const SCREEN_TITLE = 'KART PARK';
-const SCREEN_SUB = 'SECTOR 7 CIRCUIT';
+const SCREEN_TITLE = 'RIVERSIDE';
+const SCREEN_SUB = 'RACEWAY · SECTOR 7';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const W = (u: number, v: number) => toWorld([u, v]);
 
 /** The LED screens between races: the park's name over the circuit's */
 function idleScreen(c: CanvasRenderingContext2D, w: number, h: number) {
@@ -118,20 +87,17 @@ function raceScreen(c: CanvasRenderingContext2D, w: number, h: number, b: KartBo
   });
 }
 
-export function buildKartPark(scene: THREE.Scene, crowd: Idle[], opts: { tick: (f: Tick) => void; reduced: boolean; low: boolean }): KartPark {
-  const { low, reduced } = opts;
-  const r = rng(KART_SEED);
+export function buildKartPark(scene: THREE.Scene): KartPark {
+  const P = KART2_PLACE;
   const group = new THREE.Group();
   group.name = 'kartpark';
   scene.add(group);
-  /** The buildings and the stands: the spot's group, lifted on hover (drawn into by kartpark-draw.ts) */
+  /** The spot's own group (the cabinet's cups) */
   const places = new THREE.Group();
   places.name = ID;
   group.add(places);
-  const c = CIRCUIT;
-  const n = c.x.length;
 
-  /* ----- The LED screens' face: one live picture for all three (the race's order, or the park's name) ----- */
+  /* ----- The LED screens' face: one live picture for them all (the race's order, or the raceway's name) ----- */
 
   const SCREEN_W = 512;
   const SCREEN_H = 256;
@@ -145,26 +111,7 @@ export function buildKartPark(scene: THREE.Scene, crowd: Idle[], opts: { tick: (
     draw(ctx, SCREEN_W, SCREEN_H);
     screenTexture.needsUpdate = true;
   };
-  Object.assign(KART_PARK_LIVE, { places, screenMat, reduced });
-
-  // The clubhouse's footprint and its trophy cabinet's run (the pin over its roof, the cups along the case)
-  const [hx0, hz0] = W(SITE.hut.u0, SITE.hut.v0);
-  const [hx1, hz1] = W(SITE.hut.u1, SITE.hut.v1);
-  const HUT_H = SITE.hut.h;
-  const [cab0] = W(CLUBHOUSE.cabinet.u0, 0);
-  const [cab1] = W(CLUBHOUSE.cabinet.u1, 0);
-
-  /* ----- Its people, trees, lamps and the car park's cars ----- */
-
-  for (const p of KART_PEOPLE) if (!(low && p.trim)) crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act });
-  // (the generator stepped past the stand's seats and fans, their colours and their bobs' phases, as kartpark-draw.ts
-  // runs it, so a phone keeps the same trees)
-  const seats = standSeats(low, r);
-  for (let i = 0; i < seats.fans.length * 2; i++) r();
-  for (const [x, z, s, pine] of KART_TREES) if (!low || r() < 0.6) addTree(x, z, s, pine, 0);
-  for (const [x, z, ry, y] of KART_LAMPS) addLamp(x, z, ry, y);
-  parkedCars(scene, 0.04, PARKED as [CarId, number, number, number, string][]);
-  parkedCars(scene, 0.05, [...COACHES, ...TRANSPORTERS] as [CarId, number, number, number, string][]);
+  KART_PARK_LIVE.screenMat = screenMat;
 
   /* ----- The trophy cabinet's trophies: the cups you've won, painted from the save (trophies()) ----- */
 
@@ -188,13 +135,12 @@ export function buildKartPark(scene: THREE.Scene, crowd: Idle[], opts: { tick: (
   const metals = [toon(PAL.gold), toon('#c9cbd8'), toon('#cd7f32')];
   const showTrophies = (won: Partial<Record<CupId, number>>) => {
     cabinet.clear();
-    const [, cz] = W(0, SITE.hut.v1);
     CUP_IDS.forEach((id, k) => {
       const place = won[id];
       if (!place || place > 3) return;
-      const x = cab0 + ((cab1 - cab0) * (k + 0.5)) / CUP_IDS.length;
+      const x = P.cabinet.x0 + ((P.cabinet.x1 - P.cabinet.x0) * (k + 0.5)) / CUP_IDS.length;
       const m = new THREE.Mesh(trophyGeo, metals[place - 1]);
-      m.position.set(x, 1.65 + 0.05, cz - 0.72);
+      m.position.set(x, P.cabinet.y + 0.02, P.cabinet.z);
       m.scale.setScalar(1.6);
       cabinet.add(m);
     });
@@ -202,45 +148,21 @@ export function buildKartPark(scene: THREE.Scene, crowd: Idle[], opts: { tick: (
 
   /* ----- The spot ----- */
 
-  let bx0 = Infinity;
-  let bx1 = -Infinity;
-  let bz0 = Infinity;
-  let bz1 = -Infinity;
-  for (let i = 0; i < n; i++) {
-    bx0 = Math.min(bx0, c.x[i]);
-    bx1 = Math.max(bx1, c.x[i]);
-    bz0 = Math.min(bz0, c.z[i]);
-    bz1 = Math.max(bz1, c.z[i]);
-  }
-  const focus = V((bx0 + bx1) / 2, 0, (bz0 + bz1) / 2);
-  const pin = V((hx0 + hx1) / 2, HUT_H + 2.6, (hz0 + hz1) / 2);
+  const focus = V((P.site[0] + P.site[2]) / 2, 0, (P.site[1] + P.site[3]) / 2);
+  const pin = V((P.club[0] + P.club[2]) / 2, P.clubH + 2.6, (P.club[1] + P.club[3]) / 2);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 48), glowMat(PAL.cyan, 0, null));
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(HUT_DOOR.x, PAVING + 0.014, HUT_DOOR.z);
+  ring.position.set(P.door.x, 0.045, P.door.z);
   group.add(fx(ring));
-  const spot: Spot = { id: ID, group: places, focus, size: 110, pin, ring };
-  // The show kart waits in the middle bay, nose to the pit lane (kart.ts: yaw π/2 faces -z)
-  const [bayX, bayZ] = BAYS[3];
-  const showSpot = { x: bayX, y: PAVING + PIT_Y, z: bayZ + 0.45, yaw: Math.PI / 2 };
-
-  // (the fans' bob, once the stand's drawn: kartpark-draw.ts; only while the eye is near the park, as the polish plan's
-  // landmarks: every fan's matrix was rewritten and sent each frame wherever you stood, the speed card's find)
-  const nearPark = nearGate();
-  opts.tick(({ t }) => {
-    if (reduced || !nearPark(KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1)) return;
-    KART_PARK_LIVE.fans?.(t);
-  });
+  const spot: Spot = { id: ID, group: places, focus, size: 170, pin, ring };
+  // The show kart waits on the plaza beside the clubhouse's door
+  const showSpot = { x: P.show.x, y: 0.035, z: P.show.z, yaw: P.show.yaw };
 
   return {
     group,
     spot,
     setCourse(id) {
-      KART_VIEW.course = id;
-      KART_VIEW.apply?.();
-    },
-    racing(on) {
-      KART_VIEW.racing = on;
-      KART_VIEW.apply?.();
+      KART_VIEW.course2 = id;
     },
     showSpot,
     board(b) {

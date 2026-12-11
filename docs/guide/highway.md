@@ -55,7 +55,7 @@ keep it up to date when what it describes changes.
   in the median barrier (viapiers.ts `DECK_LAMPS`, at the boot), the piers
   solid (`PIER_SOLIDS`), the deck the walk camera's (`DECK_CAMERA`, in
   `CAMERA_GRID` only, with a bottom); the metro rises over it and its ramps
-  (metro.ts `trackY()`, `PLATEAUS`, `HIGH_Y` 7.4 over `RISE`; Starlight Mall (Kart Park's until the park moved west), the new Kart Park station,
+  (metro.ts `trackY()`, `PLATEAUS`, `HIGH_Y` 7.4 over `RISE`; Starlight Mall (Kart Park's until the park moved west), the station at exit 8 (Kart Park's until the park moved to Riverside Raceway),
   Southbank Docks and the Airport raised with it, its pillars clear of the
   ramps; metro-draw.ts draws every piece at its height, the train pitched on
   the climbs); the stadium's footbridge retired (above). Phase 3 (the

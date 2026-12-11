@@ -10,13 +10,13 @@
 import { CITY_EXT } from './layout';
 import { WALL_CORNERS, WALL_INNER } from './wall';
 import { SITE } from './airfield';
-import { KART_PARK } from './kartpark';
+import { KART2_LAND } from './kartswitch';
 import type { Rect } from './downtown';
 
 const union = (rs: Rect[]): Rect => [Math.min(...rs.map((r) => r[0])), Math.min(...rs.map((r) => r[1])), Math.max(...rs.map((r) => r[2])), Math.max(...rs.map((r) => r[3]))];
 
-/** The built-up area: the town with its traffic loops, the airport and the kart park (x0, z0, x1, z1) */
-export const BUILT_UP: Rect = union([[CITY_EXT[0], CITY_EXT[0], CITY_EXT[1], CITY_EXT[1]], SITE, [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1]]);
+/** The built-up area: the town with its traffic loops, the airport and Riverside Raceway (x0, z0, x1, z1) */
+export const BUILT_UP: Rect = union([[CITY_EXT[0], CITY_EXT[0], CITY_EXT[1], CITY_EXT[1]], SITE, KART2_LAND]);
 
 /** How far in from the wall's inner face City view's camera and its target stay (freecam.ts) */
 export const PAN_PAD = 1.5;

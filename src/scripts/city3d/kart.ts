@@ -38,14 +38,13 @@ import type { Sfx } from './combat';
 import type { ClassId } from './catalog';
 import { COUNTDOWN, CUPS, NO_INPUT, T, TICK, createKartSim, tune, type CupId, type KartEvent, type KartInput, type KartSim, type Racer } from './kart-sim';
 import type { KartHud, KartRace, KartRaceDeps, KartResultView, KartStanding } from './kart-types';
-import { CAM_GAP, HUT_DOOR, camRoom, type Course, type RaceCourseId, type Cond } from './kartcircuit';
+import type { Course, RaceCourseId, Cond } from './kartcircuit';
 import { courseOf, isRiverside, trackOf } from './kart-track';
 import { camRoom2 } from './kartcourse2';
-import { KART_AREA, bankY } from './kartfacility';
 import { ITEM, ITEM_NAMES } from './kartitems';
-import { CEREMONY, CONFETTI, TODAY_STAGE, ceremonyAt, ceremonyCam, confettiAt, confettiColour, excited, marshalFlags, podiumSpot, type Seen } from './kartcrowd';
+import { CEREMONY, CONFETTI, ceremonyAt, ceremonyCam, confettiAt, confettiColour, excited, marshalFlags, podiumSpot, type Seen } from './kartcrowd';
 import { STAGE2 } from './kartvenue2';
-import { KART2_LAND } from './kartswitch';
+import { KART2_LAND, KART2_PLACE } from './kartswitch';
 import { CHEER } from './life';
 import { KART_VIEW } from './kartpark3d';
 import { marshalS2 } from './kartside2';
@@ -367,15 +366,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       camPos.copy(side).lerp(goal, u);
     } else if (!camReady) camPos.copy(goal);
     else camPos.lerp(goal, damp(10, dt));
-    // (never through the tunnel's wall, up into the flyover's deck or under the ground and the banks: kartcircuit.ts)
-    if (!seat) {
-      // (on Riverside Raceway: its tunnel's walls and roof, its hill: kartcourse2.ts)
-      if (isRiverside(course)) camPos.set(...camRoom2(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z));
-      else {
-        const [rx, ry, rz] = camRoom(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z);
-        camPos.set(rx, Math.max(ry, bankY(rx, rz) + CAM_GAP), rz);
-      }
-    }
+    // (never through the tunnel's walls and roof or under its hill: kartcourse2.ts)
+    if (!seat) camPos.set(...camRoom2(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z));
     camReady = true;
     camera.position.copy(camPos);
     // (Settings > Camera > Camera shake off: none)
@@ -847,7 +839,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       group.add(o);
       return o;
     };
-    const boxes = mk(new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshToonMaterial({ color: '#ffd23f', emissive: '#ff8a2a', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }), Math.max(trackOf('circuit').boxes.length, trackOf('riverside').boxes.length)));
+    const boxes = mk(new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshToonMaterial({ color: '#ffd23f', emissive: '#ff8a2a', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }), trackOf('riverside').boxes.length));
     boxes.frustumCulled = false;
     boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const slicks = mk(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.02, 18), new THREE.MeshToonMaterial({ color: '#1a1424' }), ITEM.most));
@@ -905,9 +897,9 @@ export function createKartRace(d: KartRaceDeps): KartRace {
   /** Seconds since you finished, waiting for the top three (-1: not finished); the ceremony's clock (-1: not on) */
   let podiumWait = -1;
   let ceremonyT = -1;
-  /** The park raced at: its land (the crowd that cheers) and its podium (today's, or Riverside Raceway's: kartvenue2.ts) */
-  const parkArea = () => (isRiverside(course) ? KART2_LAND : KART_AREA);
-  const stage = () => (isRiverside(course) ? STAGE2 : TODAY_STAGE);
+  /** The raceway's land (the crowd that cheers) and its podium (kartvenue2.ts) */
+  const parkArea = () => KART2_LAND;
+  const stage = () => STAGE2;
   const inPark = (x: number, z: number) => {
     const a = parkArea();
     return x > a[0] && x < a[2] && z > a[1] && z < a[3];
@@ -1163,10 +1155,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       view = START_VIEW;
       fov0 = camera.fov;
       fov = camera.fov;
-      // (today's park's guidance for the way round, or Riverside Raceway's own boards: kartgrounds2-3d.ts)
-      if (isRiverside(course)) KART_VIEW.course2 = course as 'riverside' | 'riverside-reverse';
-      else d.park.setCourse(course);
-      d.park.racing(true);
+      // (the boards for the way round: kartgrounds2-3d.ts)
+      d.park.setCourse(isRiverside(course) ? course : 'riverside');
       d.conditions(cond);
       d.ui.setMap(course);
       d.ui.showHud(true);
@@ -1228,12 +1218,11 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       if ((flagT -= dt) <= 0) {
         flagT = 0.25;
         const lead = s.standings()[0];
-        // (today's park's marshals, or Riverside Raceway's own posts: kartside2.ts)
-        if (isRiverside(course)) KART_VIEW.flags2 = marshalFlags(s.course, s.started ? s.time : -1, seen, spins, s.laps, s.racers[lead].lap, riverPosts(s.course));
-        else KART_VIEW.flags = marshalFlags(s.course, s.started ? s.time : -1, seen, spins, s.laps, s.racers[lead].lap);
+        // (the marshal posts' flags: kartside2.ts)
+        KART_VIEW.flags2 = marshalFlags(s.course, s.started ? s.time : -1, seen, spins, s.laps, s.racers[lead].lap, riverPosts(s.course));
       }
       // (a night race at Riverside Raceway: the floodlights' show over the countdown, kartside2.ts `lightShow()`)
-      KART_VIEW.show2 = isRiverside(course) && cond === 'night' && s.countdown > 0 ? 1 - s.countdown / COUNTDOWN : null;
+      KART_VIEW.show2 = cond === 'night' && s.countdown > 0 ? 1 - s.countdown / COUNTDOWN : null;
       if (levelAt >= 0 && (levelAt -= dt) < 0) d.sfx('levelup');
       // The engine, the camera, the HUD
       d.engine(0.15 + Math.min(1, Math.abs(p.speed) / p.tune.top) * 0.7 + (p.boostT > 0 ? 0.15 : 0), 'kart');
@@ -1325,12 +1314,10 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       root.classList.remove('is-karting', 'has-items');
       itemsView.show(false);
       delete root.dataset.kart;
-      d.park.racing(false);
-      d.park.setCourse('circuit');
+      d.park.setCourse('riverside');
       d.park.board(null);
       d.conditions(null);
       CHEER.fn = null;
-      KART_VIEW.flags = null;
       KART_VIEW.flags2 = null;
       KART_VIEW.course2 = 'riverside';
       KART_VIEW.show2 = null;
@@ -1338,8 +1325,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       podiumWait = -1;
       trophy.visible = false;
       confetti.visible = false;
-      // Out of the hut's door onto the gate path, facing along it to the gate (walk.ts looks along -z at yaw 0, -x at π/2)
-      return { x: HUT_DOOR.x, z: HUT_DOOR.z + 1, yaw: Math.PI / 2 };
+      // Out of the clubhouse's door onto the plaza, facing across it to the gate (walk.ts looks along -z at yaw 0)
+      return { x: KART2_PLACE.door.x, z: KART2_PLACE.door.z - 0.6, yaw: 0 };
     },
     preview(k) {
       picked = k;

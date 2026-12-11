@@ -17,7 +17,7 @@
  */
 import { DOORS, GARAGE_SITE, RACK, STALL_SPOT } from './solids';
 import { design } from './layout';
-import { HUT_DOOR } from './kartcircuit';
+import { KART2_PLACE } from './kartswitch';
 import { HOME_SPAWN, HOME_WAKE } from './home';
 import { GUIDE_STEPS, addXp, book, count, type TycoonSave } from './tycoon';
 
@@ -112,10 +112,10 @@ export const GUIDE: GuideStep[] = [
   },
   {
     id: 'race',
-    name: 'Race at the kart park',
+    name: 'Race at Riverside Raceway',
     hint: 'Finish a race from the clubhouse',
-    at: HUT_DOOR,
-    go: { walk: facing({ x: HUT_DOOR.x, z: HUT_DOOR.z + 1.5 }, HUT_DOOR) },
+    at: KART2_PLACE.door,
+    go: { walk: facing({ x: KART2_PLACE.door.x, z: KART2_PLACE.door.z - 1.5 }, KART2_PLACE.door) },
     met: (s) => s.counters.kartRaces >= 1,
     reward: 400,
     xp: 80,

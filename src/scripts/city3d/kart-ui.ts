@@ -49,7 +49,6 @@ import { CUPS, CUP_IDS, type CupId } from './kart-sim';
 import { ITEM_NAMES } from './kartitems';
 import { CIRCUIT, CONDS, COURSE_IDS, RIVER_COURSE_IDS, type Cond, type Course, type RaceCourseId } from './kartcircuit';
 import { courseOf } from './kart-track';
-import { KARTS2 } from './kartswitch';
 import { F } from './kartpark';
 import { DECAL_NAMES, KART_DECALS, KART_SPECS, LOOK_COLOURS, PLAYER_KARTS, type KartId, type KartLook } from './mykart';
 import { CHALLENGE_PRIZE, CLASS_IDS, KART_CATALOG, KART_CLASSES, KART_MODS, KART_MOD_IDS, MOD_LEVELS, PRIZE_CAP, SERIES_PRIZES, type ClassId, type KartModId } from './catalog';
@@ -129,8 +128,8 @@ const kartName = (id: KartId) => KART_SPECS[id]?.name ?? '';
 /* ---------- The minimap: the circuit drawn once from its samples, in world numbers (x east, z south: north up) ---------- */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** The courses the menu offers: today's circuit's, or Riverside Raceway's behind `?karts=new` (kartswitch.ts) */
-const courseIds = (): RaceCourseId[] => (KARTS2.on ? RIVER_COURSE_IDS : COURSE_IDS);
+/** The courses the menu offers: today's circuit's, or Riverside Raceway's (kartswitch.ts) */
+const courseIds = (): RaceCourseId[] => RIVER_COURSE_IDS;
 const mapOf = (c: Course) => {
   const n = c.x.length;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
