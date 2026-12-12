@@ -17,7 +17,12 @@ import { CAR_PAINTS, PLAYER_BIKES, readSaved, type BikeId, type PaintId, type Vo
 export { PLAYER_BIKES, type BikeId };
 
 /** Each bike's engine voice (sound.ts `engine()`): the scooter a two-stroke's buzz, the Alley Cat and the Neon Blade a fuller four-stroke */
-export const BIKE_VOICE: Record<BikeId, Voice> = { scooter: 'twostroke', streetbike: 'bike', sportbike: 'bike' };
+export const BIKE_VOICE: Record<BikeId, Voice> = { scooter: 'twostroke', streetbike: 'bike', sportbike: 'bike', atv: 'bike' };
+/** The four-wheeled one (the ATV, docs/airbase-aircraft-plan.md Phase 6): its wheels this far either side of the middle;
+ * it sits level (no lean, no foot down) */
+export const QUAD: Partial<Record<BikeId, number>> = { atv: 0.245 };
+/** Where a bike's wheels sit across it: one in the middle, or the ATV's pair */
+export const wheelZs = (id: BikeId) => (QUAD[id] ? [-QUAD[id]!, QUAD[id]!] : [0]);
 
 export interface BikeSpec {
   id: BikeId;
@@ -49,6 +54,9 @@ export const BIKES: Record<BikeId, BikeSpec> = {
   // A naked street bike: a round lamp, a tank, a flat bench, pegs under the rider
   streetbike: { id: 'streetbike', name: 'Alley Cat', L: 1.24, W: 0.5, r: 0.185, tw: 0.1, axles: [-0.44, 0.4], seat: [-0.18, 0.46], bars: [0.08, 0.6, 0.18], pegs: [-0.1, 0.2, 0.12], tuck: 0.22 },
   // A sport bike: a full fairing, a screen, clip-ons low, rear-set pegs, a tail hump
+  // An ATV (the air base's, docs/airbase-aircraft-plan.md): four fat tyres, a seat over its middle, racks fore and aft,
+  // wide bars, the rider's feet on its footwells
+  atv: { id: 'atv', name: 'Dune Mule', L: 1.28, W: 0.66, r: 0.15, tw: 0.14, axles: [-0.42, 0.42], seat: [-0.16, 0.48], bars: [0.1, 0.6, 0.19], pegs: [-0.08, 0.22, 0.16], tuck: 0.14 },
   sportbike: { id: 'sportbike', name: 'Neon Blade', L: 1.27, W: 0.44, r: 0.185, tw: 0.12, axles: [-0.45, 0.39], seat: [-0.22, 0.48], bars: [0.06, 0.56, 0.16], pegs: [-0.22, 0.24, 0.12], tuck: 0.55 },
 };
 
@@ -63,10 +71,11 @@ export const BIKE_DRIVE: Record<BikeId, { kind: string; blurb: string; speed: nu
   scooter: { kind: 'Scooter', blurb: 'Nippy, easy, parks anywhere', speed: 0.42, accel: 0.62, grip: 0.62 },
   streetbike: { kind: 'Street bike', blurb: 'Light, punchy, upright', speed: 0.72, accel: 0.85, grip: 0.75 },
   sportbike: { kind: 'Sport bike', blurb: 'Flat out, corners hard', speed: 0.97, accel: 1, grip: 0.9 },
+  atv: { kind: 'ATV', blurb: 'Four fat tyres, sure-footed', speed: 0.55, accel: 0.7, grip: 0.95 },
 };
 
 /** How many goods each carries (a top box adds more: the garage's fourth mod) */
-export const BIKE_CARGO: Record<BikeId, number> = { scooter: 5, streetbike: 4, sportbike: 2 };
+export const BIKE_CARGO: Record<BikeId, number> = { scooter: 5, streetbike: 4, sportbike: 2, atv: 3 };
 
 export interface MyBike {
   model: BikeId;

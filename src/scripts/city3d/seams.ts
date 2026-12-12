@@ -23,7 +23,7 @@ import { AREA_IDS, areaOfBlock } from './areas';
 export { AREAS, AREA_IDS, areaOfBlock, type Area, type Character } from './areas';
 import { PLAN, slabOf, inPoly, type Pt, type StreetKind } from './streetplan';
 import { HIGHWAY_HALF, fromHighway, insideHighway } from './highway';
-import { rampLand } from './viaduct';
+import { rampLand } from './exitland';
 import { inWater } from './river';
 import { inBasin, DOCKS_RECT } from './docks';
 import { inLake } from './westlake';
@@ -55,7 +55,8 @@ const LAND: [string, (x: number, z: number) => boolean][] = [
   ['mall', inR(MALL_AREA)],
   ['uptown-north', inR(NORTH_RECT)],
   ['uptown', inR(UPTOWN_RECT)],
-  ['trenches', (x, z) => inTrenches(x, z)],
+  // (but the interchanges' ramps along its edge, exitland.ts: docs/exits-plan.md Phase 7a2b)
+  ['trenches', (x, z) => inTrenches(x, z) && !rampLand(x, z)],
   ['sunridge', (x, z) => inSunridge(x, z)],
   ['crestmont', inR(CREST_RECT)],
   ['airport', anyR(AIRPORT_AREAS)],

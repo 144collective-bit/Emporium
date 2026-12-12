@@ -39,7 +39,9 @@ keep it up to date when what it describes changes.
     the projects; C: the strip along the highway; W: the strip between
     West Street and the highway) join the street plan
     (`cityPlan()`), so traffic, taxis, walking (the slabs), the world map
-    and the sound read them; `TRENCH_RECT` / `inTrenches()`.
+    and the sound read them; `TRENCH_RECT` / `inTrenches()` (plain geometry:
+    the seams keep its ground off the interchanges' ramps' land, exitland.ts
+    `rampLand()`).
   - `trenches3d.ts` draws its streets as sites (asphalt, Trench Avenue's
     median, lane lines, zebras on every arm, lamps along both sides); its
     blocks' slabs and lawns are the street plan's (`world.ts`), and the

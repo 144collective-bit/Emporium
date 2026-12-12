@@ -20,14 +20,15 @@ import * as THREE from 'three';
 import { bare, Batch, FONT_DISPLAY, canvasTex, fx, lit, moving, neon, siteMat, toon } from './kit';
 import { nearGate } from './nearby';
 import { addPeople } from './life';
-import { BASE_IDLE, BASE_MOVERS, BASE_VEHICLES, vehicleAt } from './airbaselife';
+import { BASE_IDLE, BASE_MOVERS, BASE_TANKS, BASE_VEHICLES, loopPoint, vehicleAt } from './airbaselife';
+import { atv, tank, tankGroup } from './airbasevehicles3d';
 import { carGeometry, carMaterials, parkedCars, type CarId } from './cars';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS, PARKED_ATVS, PARKED_TANKS } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, VISITOR_CAR_SOLIDS, VISITOR_FORECOURT, VISITOR_ISLANDS, searchRest, visitorCars } from './airbasedress';
 import { addSolids } from './solids';
 import type { Pt } from './streetplan';
@@ -468,6 +469,7 @@ const HQ_WALL = toon('#b8b2c9');
 const BLOCK_WALL = toon('#a59fb8');
 const TRIM = toon('#6b6884');
 const OLIVE = toon('#5d6b52');
+const SAND = toon('#a8956a');
 const YELLOW = toon(ROAD.yellow);
 const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
@@ -899,9 +901,22 @@ function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
     scene.add(bare(moving(g)));
     return { v, g };
   });
+  // (the tank on its laps of the motor pool: docs/airbase-aircraft-plan.md Phase 4)
+  const tanks = BASE_TANKS.map((v) => {
+    const g = tankGroup();
+    for (const c of g.children) c.matrixAutoUpdate = true;
+    g.name = v.id;
+    scene.add(bare(moving(g)));
+    return { v, g };
+  });
   const place = (t: number) => {
     for (const { v, g } of cars) {
       const p = vehicleAt(v, t);
+      g.position.set(p.x, 0, p.z);
+      g.rotation.y = p.yaw;
+    }
+    for (const { v, g } of tanks) {
+      const p = loopPoint(v.loop, t * v.pace);
       g.position.set(p.x, 0, p.z);
       g.rotation.y = p.yaw;
     }
@@ -996,6 +1011,17 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
   one('airbase hq', [HQ[0], AVENUE[0][1] + AVENUE_HALF, HQ[2], HQ[3] + 3], (b) => hq(b, low));
   one('airbase services', [Math.min(...SERVICES.map((q) => q.rect[0])), Math.min(...SERVICES.map((q) => q.rect[1])), Math.max(...SERVICES.map((q) => q.rect[2])), Math.max(...SERVICES.map((q) => q.rect[3])) + 6.2], (b) => services(b, low));
   one('airbase motor pool', rectOf([[MOTOR_POOL[0], MOTOR_POOL[1]], [MOTOR_POOL[2], MOTOR_POOL[3]], ...SERVICE_ROAD], 2), (b) => motorPool(b, low));
+  // The tanks and the ATVs on the yard south of the trucks, noses south (docs/airbase-aircraft-plan.md Phase 4): no
+  // ink outlines, as every vehicle (kit.ts `bare`)
+  site('airbase motor pool armour', [PARKED_TANKS[0][0] - 4, PARKED_TANKS[0][1] - 5, PARKED_ATVS[PARKED_ATVS.length - 1][0] + 2, PARKED_TANKS[0][1] + 5], (into) => {
+    const b = new Batch();
+    for (const [x, z] of PARKED_TANKS) tank(b, x, z, -Math.PI / 2, !low);
+    PARKED_ATVS.forEach(([x, z], i) => atv(b, x, z, -Math.PI / 2, i === 1 ? SAND : OLIVE, !low));
+    // (straight into the site's own group: only its own meshes are merged, sitework.ts; unlinked, as every vehicle)
+    const before = into.children.length;
+    b.build(into, { cast: true, receive: true });
+    for (const m of into.children.slice(before)) bare(m);
+  });
   for (let i = 0; i < BARRACKS.length; i += 4) {
     const row = BARRACKS.slice(i, i + 4);
     one(`airbase barracks ${i / 4}`, [row[0][0], row[0][1], row[row.length - 1][2], row[0][3] + PATH_OUT], (b) => {

@@ -10,7 +10,7 @@ import { BRIDGES, BROOK, BROOK_HALF, brookDist, BULB, CHURCHYARD, CIRCUS, COMPOU
 import { area, cross, distTo, inside, insideRow, nearLine, rowCrossings, selfCrossings } from '../src/scripts/city3d/streetfaces';
 import { HEAD, PLOT } from '../src/scripts/city3d/endsfar';
 import { HIGHWAY_HALF, fromHighway } from '../src/scripts/city3d/highway';
-import { rampLand } from '../src/scripts/city3d/viaduct';
+import { rampLand } from '../src/scripts/city3d/exitland';
 import { DOCKS_RECT } from '../src/scripts/city3d/docks';
 import { WALK_W } from '../src/scripts/city3d/layout';
 

@@ -20,12 +20,21 @@
  */
 import * as THREE from 'three';
 
-export type FrameKind = 'jet' | 'freighter' | 'prop' | 'heli' | 'bizjet';
+export type FrameKind = 'jet' | 'freighter' | 'prop' | 'heli' | 'bizjet' | 'transport' | 'trainer' | 'utility' | 'fighter';
 type V2 = [number, number];
 type V3 = [number, number, number];
 
 /** A fuselage as stations: x, radius, centre height, height scale */
 export type Station = [number, number, number, number?];
+
+/** The air base's aircraft's grey (the owner's call: all grey): a colour as light as it was, in the base's cool grey */
+export const BASE_GREY = [0.62, 0.66, 0.7] as const;
+export function baseGrey(r: number, g: number, b: number): [number, number, number] {
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // (the lights' and the glass's darks stay dark; the body's white comes down to the grey)
+  const v = 0.12 + l * 0.88;
+  return [v * BASE_GREY[0], v * BASE_GREY[1], v * BASE_GREY[2]];
+}
 
 /* ---------- The bodies the gear folds into ---------- */
 
@@ -62,6 +71,48 @@ export const BIZ_BODY: Station[] = [
 /** The prop plane's centre height */
 export const PROP_H = 1.15;
 
+/** The air base's own (milcraft.ts, docs/airbase-aircraft-plan.md): the transport's, the trainer's and the fighter's
+ * centre heights and bodies (the transport's gear is fixed, in its sponsons; the utility helicopter stands on wheels) */
+export const TRANSPORT_H = 2.1;
+export const TRANSPORT_BODY: Station[] = [
+  [8.5, 0.05, TRANSPORT_H - 0.32],
+  [8.3, 0.62, TRANSPORT_H - 0.26, 1.05],
+  [7.8, 1.05, TRANSPORT_H - 0.12, 1.05],
+  [7.0, 1.36, TRANSPORT_H - 0.03, 1.05],
+  [6.0, 1.45, TRANSPORT_H, 1.05],
+  [-3.5, 1.45, TRANSPORT_H, 1.05],
+  [-4.8, 1.3, TRANSPORT_H + 0.3],
+  [-6.3, 0.95, TRANSPORT_H + 0.85],
+  [-7.6, 0.55, TRANSPORT_H + 1.35],
+  [-8.4, 0.2, TRANSPORT_H + 1.6],
+  [-8.5, 0.05, TRANSPORT_H + 1.65],
+];
+export const TRAINER_H = 1.15;
+export const TRAINER_BODY: Station[] = [
+  [3.05, 0.05, TRAINER_H - 0.04],
+  [2.95, 0.3, TRAINER_H - 0.02],
+  [2.6, 0.42, TRAINER_H],
+  [1.6, 0.48, TRAINER_H + 0.02, 1.15],
+  [0.2, 0.5, TRAINER_H + 0.05, 1.2],
+  [-1.0, 0.42, TRAINER_H + 0.08, 1.1],
+  [-2.2, 0.25, TRAINER_H + 0.15],
+  [-2.9, 0.1, TRAINER_H + 0.2],
+  [-3.0, 0.03, TRAINER_H + 0.21],
+];
+export const FIGHTER_H = 1.4;
+export const FIGHTER_BODY: Station[] = [
+  [4.75, 0.03, FIGHTER_H + 0.05],
+  [4.4, 0.2, FIGHTER_H + 0.05],
+  [3.6, 0.4, FIGHTER_H + 0.07],
+  [2.6, 0.55, FIGHTER_H + 0.1, 1.1],
+  [1.4, 0.68, FIGHTER_H + 0.05, 1.0],
+  [0, 0.78, FIGHTER_H, 0.85],
+  [-2.5, 0.78, FIGHTER_H, 0.8],
+  [-3.9, 0.6, FIGHTER_H + 0.02, 0.85],
+  [-4.5, 0.48, FIGHTER_H + 0.02],
+  [-4.65, 0.46, FIGHTER_H + 0.02],
+];
+
 /** The belly fairing under the wing's root (an ellipsoid: centre and half sizes), where the mains fold */
 export interface Fairing {
   at: V3;
@@ -72,6 +123,9 @@ export const FAIRINGS: Partial<Record<FrameKind, Fairing>> = {
   bizjet: { at: [-0.6, 1.0, 0], half: [1.7, 0.42, 0.78] },
 };
 FAIRINGS.freighter = FAIRINGS.jet;
+// (the trainer's mains fold into its wing roots, the fighter's into its belly)
+FAIRINGS.trainer = { at: [0.1, 0.82, 0], half: [0.9, 0.3, 1.15] };
+FAIRINGS.fighter = { at: [-1.2, 1.0, 0], half: [1.1, 0.34, 1.12] };
 
 /** Whether a point is inside a station body (its round sections, eased between) */
 export function inBody(st: Station[], x: number, y: number, z: number, give = 0) {
@@ -120,6 +174,23 @@ export const PANELS: Partial<Record<FrameKind, Record<PanelId, Panel>>> = {
     tail: { outline: [[-3.95, 0.05], [-4.6, 0.05], [-4.95, 1.75], [-4.55, 1.75]], thick: 0.1, y: BIZ_H + 0.3 + BIZ_FIN, v0: 0, dih: 0 },
     fin: { outline: [[-2.85, 0], [-4.15, 0], [-4.75, BIZ_FIN], [-4.1, BIZ_FIN]], thick: 0.14, y: BIZ_H + 0.3, v0: 0, dih: 0, fin: true },
   },
+  transport: {
+    // (a high wing on the body's top, a T-tail: the tailplane on the fin's top)
+    wing: { outline: [[2.6, 1.0], [-0.9, 1.0], [-0.4, 11], [1.3, 11]], thick: 0.34, y: TRANSPORT_H + 1.45, v0: 1.0, dih: 0 },
+    tail: { outline: [[-7.5, 0], [-8.85, 0], [-9.2, 4.1], [-8.4, 4.1]], thick: 0.2, y: TRANSPORT_H + 1.5 + 3.4, v0: 0, dih: 0 },
+    fin: { outline: [[-5.4, 0], [-8.25, 0], [-8.95, 3.4], [-7.7, 3.4]], thick: 0.26, y: TRANSPORT_H + 1.5, v0: 0, dih: 0, fin: true },
+  },
+  trainer: {
+    wing: { outline: [[0.85, 0.45], [-0.55, 0.45], [-0.3, 3.2], [0.45, 3.2]], thick: 0.12, y: TRAINER_H - 0.32, v0: 0.45, dih: 0.1 },
+    tail: { outline: [[-2.25, 0], [-2.8, 0], [-2.95, 1.15], [-2.6, 1.15]], thick: 0.07, y: TRAINER_H + 0.12, v0: 0, dih: 0 },
+    fin: { outline: [[-1.9, 0], [-2.85, 0], [-3.05, 1.1], [-2.6, 1.1]], thick: 0.08, y: TRAINER_H + 0.15, v0: 0, dih: 0, fin: true },
+  },
+  fighter: {
+    // (a swept, cropped wing set low on the body; all-moving tailplanes; one tall fin)
+    wing: { outline: [[1.3, 0.7], [-3.0, 0.7], [-3.4, 3.3], [-2.3, 3.3]], thick: 0.12, y: FIGHTER_H - 0.18, v0: 0.7, dih: -0.02 },
+    tail: { outline: [[-3.7, 0.55], [-4.85, 0.55], [-5.3, 2.15], [-4.8, 2.15]], thick: 0.08, y: FIGHTER_H - 0.1, v0: 0.55, dih: 0 },
+    fin: { outline: [[-2.4, 0], [-4.3, 0], [-4.85, 1.75], [-4.15, 1.75]], thick: 0.1, y: FIGHTER_H + 0.5, v0: 0, dih: 0, fin: true },
+  },
   prop: {
     // (a high wing on struts, rounded off at the tips by their caps)
     wing: { outline: [[0.88, 0], [-0.38, 0], [-0.38, 3.6], [0.88, 3.6]], thick: 0.14, y: PROP_H + 0.68, v0: 0, dih: 0 },
@@ -165,6 +236,24 @@ export const SURFACES: Partial<Record<FrameKind, Surface[]>> = {
     { panel: 'wing', channel: 'aileron', from: 0.6, to: 0.93, chord: 0.32, max: 0.38, paint: 'grey' },
     { panel: 'tail', channel: 'elevator', from: 0.08, to: 0.96, chord: 0.2, max: 0.42, paint: 'white' },
     { panel: 'fin', channel: 'rudder', from: 0.05, to: 0.82, chord: 0.3, max: 0.42, paint: 'accent' },
+  ],
+  transport: [
+    { panel: 'wing', channel: 'flap', from: 0.02, to: 0.6, chord: 0.55, max: 0.6, slide: 0.3, paint: 'grey' },
+    { panel: 'wing', channel: 'aileron', from: 0.64, to: 0.94, chord: 0.45, max: 0.38, paint: 'grey' },
+    { panel: 'tail', channel: 'elevator', from: 0.06, to: 0.96, chord: 0.4, max: 0.42, paint: 'grey' },
+    { panel: 'fin', channel: 'rudder', from: 0.06, to: 0.92, chord: 0.5, max: 0.42, paint: 'accent' },
+  ],
+  trainer: [
+    { panel: 'wing', channel: 'flap', from: 0.1, to: 0.5, chord: 0.3, max: 0.55, slide: 0.2, paint: 'white' },
+    { panel: 'wing', channel: 'aileron', from: 0.54, to: 0.92, chord: 0.26, max: 0.4, paint: 'white' },
+    { panel: 'tail', channel: 'elevator', from: 0.08, to: 0.96, chord: 0.18, max: 0.45, paint: 'white' },
+    { panel: 'fin', channel: 'rudder', from: 0.1, to: 0.94, chord: 0.24, max: 0.45, paint: 'accent' },
+  ],
+  fighter: [
+    { panel: 'wing', channel: 'flap', from: 0.04, to: 0.5, chord: 0.45, max: 0.5, slide: 0.15, paint: 'white' },
+    { panel: 'wing', channel: 'aileron', from: 0.54, to: 0.94, chord: 0.38, max: 0.4, paint: 'white' },
+    { panel: 'tail', channel: 'elevator', from: 0.04, to: 0.88, chord: 0.24, max: 0.45, paint: 'white' },
+    { panel: 'fin', channel: 'rudder', from: 0.08, to: 0.84, chord: 0.36, max: 0.42, paint: 'accent' },
   ],
   prop: [
     { panel: 'wing', channel: 'flap', from: 0.18, to: 0.5, chord: 0.34, max: 0.55, slide: 0.2, paint: 'white' },
@@ -299,6 +388,8 @@ const JET_LEGS: Leg[] = [
 export const LEGS: Partial<Record<FrameKind, Leg[]>> = {
   jet: JET_LEGS,
   freighter: JET_LEGS,
+  trainer: [{ pivot: [2.2, TRAINER_H - 0.35, 0], r: 0.13, w: 0.1, twin: 0, axis: [0, 0, 1], fold: -1.75, strut: 0.04 }, ...mains(0.1, TRAINER_H - 0.35, 1.05, 0.19, 0.12, 0, 1.7, 0.05)],
+  fighter: [{ pivot: [3.2, FIGHTER_H - 0.35, 0], r: 0.15, w: 0.11, twin: 0, axis: [0, 0, 1], fold: -1.75, strut: 0.05 }, ...mains(-1.2, FIGHTER_H - 0.45, 1.0, 0.2, 0.14, 0, 1.65, 0.06)],
   bizjet: [{ pivot: [3.05, BIZ_H - 0.45, 0], r: 0.17, w: 0.16, twin: 0, axis: [0, 0, 1], fold: -1.75, strut: 0.06 }, ...mains(-0.6, BIZ_H - 0.38, 1.05, 0.24, 0.16, 0, 1.75, 0.07)],
 };
 /** How long the gear takes to come up or go down (seconds) */

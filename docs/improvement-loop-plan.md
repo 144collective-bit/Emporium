@@ -367,11 +367,11 @@ sets the order (rule 2).
       ground, a site board with no words. One job with J10.
 - [x] **J17 (R1, small): the elevated railway's underside in The Trenches** (2026-12-11, night 19 passes 4 to 5: the el's spans given stringers, cross-beam ribs and bearings; the view's pale slabs were Trench Avenue station's platform, given a fascia beam, ribs and a conduit; its canopy's underside left for R1's sweep) (`t-high` [-101,5,181] to [-70,1,170]):
       the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
-- [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
+- [x] **J18 (R1): the air base's apron and its buildings** (2026-12-11, night 20 pass 2: the apron already had its joints and stands from H7 and the polish, but thin; the buildings' windows were near-only: the tower base's and fire station's windows all round and their roofs dressed at every distance, the stands' lines wider) (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
       hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
       plant and trim (`docs/military-plan.md`'s look).
-- [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
+- [x] **J19 (R1/R3): the mall's car park** (done 2026-12-12, night 20: pass 4 the islands planted from the air; pass 5 the slab south of the multi-storey made its forecourt) (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
 - [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
@@ -1277,3 +1277,32 @@ session.)
   `crossingLinks()` every street: 20 crossings back at the west and south interchanges, over the arterial only,
   never under a ramp or over a frontage road (tests/exits6b.test.ts, with the walked height). 7a3 done. Typecheck,
   lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot, walk, exits-west, exits-south, car) pass.
+- 2026-12-11, night 20 pass 1 (22:10): Exits 7a2b3, the city plan no longer lays the old ramps (#456). `cityPlan()`
+  laid them only for `exitsPlan()` to take out again; `PLAN` is the same byte for byte (hashed before and after).
+  tests/exitsplan.test.ts now holds the base plan to no ramps at all. Found on the way: the old ramps' land still
+  shapes The Trenches' land, the seams (`rampLand()`) and Westlake's outline by exit 8 (`quadrantEdge()`), so
+  `RAMPS` stays until those move to the interchanges' land (a slice of its own, with shots). Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget pass. Nothing drawn or walked changed.
+- 2026-12-11, night 20 pass 2 (23:10): J18 (R1), the air base's apron and buildings (#458). The apron already had its
+  joints, taxi lane and stands (H7, the polish), and the tower and fire station their windows, but near-only or thin,
+  so from the hunt's camera (`e-airbase`) bare boxes on a plain slab. Now at every distance: the tower base's window
+  bands all round and plant on its roof; the fire station's window band round its sides and back, its roof a
+  membrane with a rooflight strip and two plant units; the stands' lead-ins and stop bars wider (still faint from
+  that high). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
+- 2026-12-12, night 20 pass 4 (02:10; the 01:10 pass missed, the session's worker restarted): J19 part 1 (R1/R3), the
+  mall car park's islands (#459). They were dressed (H4, the polish) but their hedges and shrubs near only, so from
+  the hunt's camera (`e-mall`) bare brown soil. Now the beds are a low ground cover, mulch left in a ring round each
+  tree, and the hedges along the bays drawn at every distance. Part 2, the empty slab south of the multi-storey,
+  still to do. Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-12, night 20 pass 5 (03:10): J19 part 2 (R1/R3), the slab south of the multi-storey. It lay bare between
+  the multi-storey's south face and the loop. Now it's the multi-storey's forecourt (mall.ts `MSCP_YARD`): asphalt, a
+  way in and a way out from the loop with a kerbed island between them (a pay booth, the barriers and ticket posts), a
+  cycle shelter and motorbike bays west of the lanes, and a kerbed verge along the loop, planted, with four trees
+  (`MALL_TREES`). Drawing only, no new solids. The surfaces, verge, island and shelter at every distance; the paint,
+  arrows, barriers and stands near only. J19 done. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget, smoke (foot).
+- 2026-12-12, by day (the owner's "A" to "move those land shapes next?"): exits 7a2b4, the exits' land the
+  interchanges' (exitland.ts `rampLand()`). The seams keep The Trenches' ground off it (`inTrenches()` itself plain
+  geometry: reading the street plan from trenches.ts made a cycle that hung the bake). Westlake's south-west corner
+  square again, the old exit 8's quadrant the park's; its gate kept where it stood; the snapshot moved for Westlake's
+  block alone (the owner's call). `quadrantEdge()` and the old land removed; the old `RAMPS` data next.

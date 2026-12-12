@@ -38,15 +38,18 @@ export type PaintId = (typeof CAR_PAINTS)[number]['id'];
 export type Voice = 'car' | 'small' | 'race' | 'v8' | 'twostroke' | 'bike' | 'kart' | 'boat' | 'whine';
 export const VOICES = ['car', 'small', 'race', 'v8', 'twostroke', 'bike', 'kart', 'boat', 'whine'] as const satisfies readonly Voice[];
 
-export const PLAYER_BIKES = ['scooter', 'streetbike', 'sportbike'] as const;
+export const PLAYER_BIKES = ['scooter', 'streetbike', 'sportbike', 'atv'] as const;
 export type BikeId = (typeof PLAYER_BIKES)[number];
 
 export const PLAYER_KARTS = ['rocket', 'bigwheel', 'zip', 'tank'] as const;
 export type KartId = (typeof PLAYER_KARTS)[number];
 
 /** The aircraft a player can fly: a high-wing prop plane, a small jet and a helicopter */
-export const PLAYER_AIRCRAFT = ['prop', 'bizjet', 'heli'] as const;
+export const PLAYER_AIRCRAFT = ['prop', 'bizjet', 'heli', 'fighter', 'chopper'] as const;
 export type PlaneId = (typeof PLAYER_AIRCRAFT)[number];
+/** Which hangar each is picked at and lives in: the airport's three, Northgate Air Base's two (docs/airbase-aircraft-plan.md) */
+export type HangarId = 'airport' | 'base';
+export const HANGAR_OF: Record<PlaneId, HangarId> = { prop: 'airport', bizjet: 'airport', heli: 'airport', fighter: 'base', chopper: 'base' };
 
 /** A vehicle's save in the browser, parsed (null if there's none); the game server never calls it */
 export const readSaved = (key: string): unknown =>

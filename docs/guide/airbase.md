@@ -105,7 +105,9 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
   lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
-  tower, the fire station, the fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  tower (its base's window bands all round and plant on its roof at every distance: the loop's J18), the fire station
+  (a window band round its sides and back, its roof a membrane with a rooflight strip and two plant units, J18), the
+  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
   near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).
@@ -232,3 +234,24 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   day; a real browser's clock never does, but the clamp is free.
 - Tested in airbase.test.ts (the hose tower and pump house, the cars in their bays clear of everything, the pools
   pinned to what they light) and by airbase3d.test.ts's site bounds and heights.
+
+## The aircraft upgraded (docs/airbase-aircraft-plan.md, 2026-12-11)
+
+- **The base's own models** (`milcraft.ts`, built with `aircraftkit.ts`, the kit `aircraft.ts` shares): the
+  `transport`, `trainer`, `utility` (helicopter) and `fighter`, made-up and unarmed, in the base's greys (`baseGrey()`,
+  airframe.ts); `aircraftModel()` builds them on first use. Their wings, tails and gear are airframe.ts's tables
+  (`PANELS`, `SURFACES`, `FAIRINGS`, `LEGS`). `PARKED` (airbasedress.ts) stands them: the transports on the apron, the
+  trainers and helicopters in rows, a fighter in the open hangar, three on the shelters' stubs. One fleet a kind
+  (airbasefield3d.ts), the base's flights flying as more instances (`FLIES_AS`).
+- **Lit at night**: every light carries its own `lit` attribute (aircraftkit.ts `Parts.add()`), the cockpits' glass
+  `COCKPIT_LIT` (dark by day, glowing at night).
+- **The ground kit**: `groundKit()` in airbasefield3d.ts, the `airbase ground kit` site (not on phones): chocks
+  (`MAINS`), steps, intake covers, power carts.
+- **Tanks and ATVs**: `TANK`, `ATV`, `PARKED_TANKS`, `PARKED_ATVS` (airbase.ts, their boxes in `BASE_SOLIDS`) by the
+  motor pool, drawn by airbasevehicles3d.ts (`tank()`, `atv()`) in the `airbase motor pool armour` site; one tank
+  drives the motor pool's loop (`BASE_TANKS`, airbaselife.ts). The tanks' barrels are the owner's exception to the
+  military plan's rules: never firing, never aimed.
+- **The base's hangar flown from**: the open hangar is walked into (`BASE_HANGAR_SHELL` its solids, the doors a gap;
+  `BASE_HANGAR_ROOF` a ceiling for flying); its door `BASE_HANGAR_DOOR` opens the hangar menu with the base's two
+  (`AIRCRAFT_AT('northgate')`: the Arcwing and the Rotorhound), standing at `BASE_HANGAR_SPOT`. The Northgate panel's
+  **Hangar** button walks you in at `BASE_HANGAR_SPAWN`. The detail of flying is `airport.md`.

@@ -3,7 +3,7 @@
 // car park in its loop off Kart Road, and the park reached by road and by the metro.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rampLand } from '../src/scripts/city3d/viaduct';
+import { rampLand } from '../src/scripts/city3d/exitland';
 import {
   ARCH,
   BANKS,

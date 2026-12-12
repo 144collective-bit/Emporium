@@ -24,7 +24,8 @@ import { MARK, G, TOP, box, cyl, light, mark } from './airportkit';
 import { AIRFIELD_RECT as FIELD, APPROACH, APRON, BUND_H, CONNECTORS, APRON_MASTS, MAST_H, FIRE_H, FIRE_STATION, FUEL_FARM, FUEL_TANKS, HANGARS, HANGAR_H, NORTH_LINKS, NORTH_TAXI, OPEN_HANGAR, RUNWAY, SHELTER, SHELTERS, TAXIWAY, TOWER, TOWER_BASE, TOWER_SHAFT, TOWER_TOP } from './airbase';
 import { FIELD_SOLIDS, FIRE_TOWER, FIRE_TOWER_H, PUMP_HOUSE, PUMP_H } from './airbasedress';
 import { addSolids } from './solids';
-import { APRON_VEHICLES, baseGrey, PARKED, WINDSOCK } from './airbasedress';
+import { FIGHTER_H, TRAINER_H } from './airframe';
+import { APRON_VEHICLES, PARKED, WINDSOCK, type ParkedKind } from './airbasedress';
 import type { Rect } from './tiles';
 
 /** This module's address, for the site worker (districts.ts) */
@@ -215,12 +216,15 @@ function apron(b: Batch, sx0: number, sx1: number) {
   // helicopters' a yellow ring; and the yellow hatched box kept clear before the fire station's doors
   for (const { kind, at: [x, z] } of PARKED) {
     if (z > zEnd || !inS(x, sx0, sx1)) continue;
-    if (kind === 'heli') {
-      b.add(new THREE.RingGeometry(4.4, 4.7, 32).rotateX(-Math.PI / 2).translate(x, paint, z), YELLOW);
+    // (the fighters on the shelters' stubs have none: their stub is their stand)
+    if (kind === 'fighter') continue;
+    if (kind === 'utility') {
+      b.add(new THREE.RingGeometry(4.9, 5.2, 32).rotateX(-Math.PI / 2).translate(x, paint, z), YELLOW);
       continue;
     }
-    mark(b, x - 0.1, lane + 0.1, x + 0.1, z + 2, YELLOW, paint);
-    mark(b, x - 1.5, z + 2, x + 1.5, z + 2.35, WHITE, paint);
+    // (J18: wide enough to read from the air)
+    mark(b, x - 0.15, lane + 0.1, x + 0.15, z + 2, YELLOW, paint);
+    mark(b, x - 1.8, z + 2, x + 1.8, z + 2.45, WHITE, paint);
   }
   const [fx0, fz0, fx1] = FIRE_STATION;
   const kz = fz0 - 7;
@@ -249,6 +253,8 @@ const SHELTER_DOOR = toon('#5c5f57');
 const GLASS = toon('#2f4a6e');
 const FIRE_RED = toon('#c2352e');
 const TANK = toon('#d9d6e4');
+/** A flat roof's membrane, a shade lighter than the walls' trim (J18) */
+const ROOF_SKIN = toon('#6b7088');
 /** (the loop's polish) Glass lit from inside at night: the tower's cab warm, the rest a dimmer warm */
 /** The lit glass's colour, a warm white: by day scaled near to black (dark glass), at night to a warm glow (one colour a vertex) */
 const GLASS_LIT = '#ffe2b0';
@@ -334,6 +340,15 @@ function tower(b: Batch, low: boolean) {
   box(b, x - 2.9, 10.4, z - 2.9, x + 2.9, 10.75, z + 2.9, CLAD_DARK);
   cyl(b, 0.06, TOWER_TOP - 10.75 - 0.15, x + 1.6, 10.75, z + 1.6, CLAD_DARK, 6);
   box(b, x + 1.5, TOWER_TOP - 0.15, z + 1.5, x + 1.7, TOWER_TOP, z + 1.7, light('#ff2b2b'));
+  // (J18) The base building's window bands, front and back, and its sides', at every distance; plant on its roof
+  for (const [a, c] of [
+    [bx0 + 0.6, x - 1.4],
+    [x + 1.4, bx1 - 0.6],
+  ])
+    box(b, a, 1.6, bz0 - 0.05, c, 2.5, bz0, HALL_GLASS);
+  box(b, bx0 + 0.6, 1.6, bz1, bx1 - 0.6, 2.5, bz1 + 0.05, HALL_GLASS);
+  for (const xx of [bx0 - 0.05, bx1]) box(b, xx, 1.6, bz0 + 0.8, xx + 0.05, 2.5, bz1 - 0.8, HALL_GLASS);
+  box(b, bx1 - 3.2, 3.6, bz1 - 2.4, bx1 - 1.2, 4.5, bz1 - 0.9, CLAD_DARK);
   if (!low) b.detail(() => {
     // (the cab's mullions, a door to the apron)
     for (const k of [-1.25, 0, 1.25]) for (const s of [-1, 1]) {
@@ -352,12 +367,6 @@ function tower(b: Batch, low: boolean) {
         box(b, x + s * 3.15 - 0.03, 8.6, z + k - 0.03, x + s * 3.15 + 0.03, 9.5, z + k + 0.03, RAIL);
       }
     }
-    for (const [a, c] of [
-      [bx0 + 0.6, x - 1.4],
-      [x + 1.4, bx1 - 0.6],
-    ])
-      box(b, a, 1.6, bz0 - 0.05, c, 2.5, bz0, HALL_GLASS);
-    box(b, bx0 + 0.6, 1.6, bz1, bx1 - 0.6, 2.5, bz1 + 0.05, HALL_GLASS);
     box(b, x - 1.3, 2.55, bz0 - 1.1, x + 1.3, 2.7, bz0, CLAD_DARK);
     for (const dx of [-4, 4.3]) cyl(b, 0.04, 2.2, x + dx, 3.6, (bz0 + bz1) / 2, RAIL, 5);
   });
@@ -378,8 +387,14 @@ function fireStation(b: Batch, low: boolean) {
     const mx = x0 + 1 + k * (dw + 0.5) + dw / 2;
     box(b, mx - 0.35, 4.35, z0 - 0.3, mx + 0.35, 4.55, z0, light('#fff1d0'));
   }
+  // (the improvement loop's J18: from the air a bare box) A window band round its sides and back at every distance;
+  // its roof a membrane a shade lighter, a rooflight strip, two plant units
+  for (const x of [x0 - 0.05, x1]) box(b, x, 2.8, z0 + 2, x + 0.05, 3.7, z1 - 2, HALL_GLASS);
+  box(b, x0 + 1.5, 2.8, z1, x1 - 1.5, 3.7, z1 + 0.05, HALL_GLASS);
+  box(b, x0 + 0.1, FIRE_H + 0.25, z0 + 0.1, x1 - 0.1, FIRE_H + 0.27, z1 - 0.1, ROOF_SKIN);
+  box(b, x0 + 2, FIRE_H + 0.25, (z0 + z1) / 2 - 0.6, tx0 - 1.5, FIRE_H + 0.5, (z0 + z1) / 2 + 0.6, GLASS);
+  for (const dx of [3.5, 8]) box(b, x0 + dx, FIRE_H + 0.25, z1 - 4, x0 + dx + 1.8, FIRE_H + 1.25, z1 - 2.6, CLAD_DARK);
   if (!low) b.detail(() => {
-    for (const x of [x0 - 0.05, x1]) box(b, x, 2.8, z0 + 2, x + 0.05, 3.7, z1 - 6, HALL_GLASS);
     box(b, tx0 + 1.4, FIRE_H + 1.2, tz0 - 0.05, tx1 - 1.4, FIRE_TOWER_H - 1.2, tz0, DARK);
   });
 }
@@ -479,6 +494,73 @@ function vehicle(b: Batch, kind: 'tug' | 'bowser', x: number, z: number, yaw: nu
     b.add(geo, m.material as THREE.Material);
   });
 }
+/* ---------- The ground kit (docs/airbase-aircraft-plan.md Phase 3) ---------- */
+
+/** Where each parked model's main wheels stand (its own frame: x to the nose, z across) and their radius: the chocks go
+ * fore and aft of each (milcraft.ts `wheel()`, airframe.ts `LEGS`) */
+const MAINS: Record<ParkedKind, { at: [number, number][]; r: number }> = {
+  transport: { at: [-1.4, 0.6].flatMap((x) => [[x, 1.55], [x, -1.55]] as [number, number][]), r: 0.42 },
+  trainer: { at: [[0.1, 1.05], [0.1, -1.05]], r: 0.19 },
+  utility: { at: [[0.9, 1.38], [0.9, -1.38]], r: 0.3 },
+  fighter: { at: [[-1.2, 1.0], [-1.2, -1.0]], r: 0.2 },
+};
+const COVER = toon('#c2352e');
+/** A piece of the kit laid in a parked aircraft's frame, then turned and set where it stands */
+function placed(b: Batch, x: number, z: number, yaw: number, draw: (g: Batch) => void) {
+  const g = new Batch();
+  draw(g);
+  const grp = new THREE.Group();
+  g.build(grp);
+  grp.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) b.add(m.geometry.clone().rotateY(yaw).translate(x, 0, z), m.material as THREE.Material);
+  });
+}
+/** A wedge chock (yellow) across a wheel's tread, fore or aft of it */
+function chock(g: Batch, x: number, z: number, r: number, side: 1 | -1) {
+  const h = Math.min(0.2, r * 0.5);
+  const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(h * 1.4, 0), new THREE.Vector2(0, h)];
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15);
+  if (side < 0) geo.scale(-1, 1, 1);
+  // (just clear of the tyre where it meets the ground: a wedge's tip under its curve)
+  g.add(geo.translate(x + side * (r * 0.62 + 0.03), 0.003, z), YELLOW);
+}
+/** A ground power cart: a yellow box on four small wheels, its handle, the cable snaking off to the aircraft */
+function powerCart(g: Batch, x: number, z: number, toX: number, toZ: number) {
+  box(g, x - 0.55, 0.22, z - 0.35, x + 0.55, 0.92, z + 0.35, YELLOW);
+  box(g, x - 0.5, 0.92, z - 0.3, x + 0.5, 0.96, z + 0.3, DARK);
+  for (const [dx, dz] of [[-0.4, -0.36], [0.4, -0.36], [-0.4, 0.36], [0.4, 0.36]]) g.add(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 10).rotateX(Math.PI / 2).translate(x + dx, 0.14, z + dz), TYRE);
+  g.add(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 6).rotateZ(1.1).translate(x - 0.82, 0.52, z), DARK);
+  const a = new THREE.Vector3(x + 0.55, 0.4, z);
+  const c = new THREE.Vector3(toX, 0.05, toZ);
+  const mid = a.clone().lerp(c, 0.5).setY(0.03);
+  g.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, c), 10, 0.025, 5), DARK);
+}
+/** Boarding steps (yellow) up a cockpit's side: two rails, their treads */
+function steps(g: Batch, x: number, z: number, top: number) {
+  // (from the cockpit's sill at z out and down to the ground, a third of its height out)
+  const out = Math.sign(z) * top * 0.35;
+  const at = (y: number) => z + out * (1 - y / top);
+  for (const dx of [-0.22, 0.22]) g.add(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(x + dx, 0, at(0)), new THREE.Vector3(x + dx, top, at(top))), 1, 0.028, 5), YELLOW);
+  for (let y = 0.3; y < top - 0.1; y += 0.3) box(g, x - 0.22, y - 0.02, at(y) - 0.06, x + 0.22, y + 0.02, at(y) + 0.06, DARK);
+}
+/** Each parked aircraft's kit: chocks at its mains; by the trainers their steps, the fighters red covers on their
+ * intakes and a power cart each, the transports a power cart */
+function groundKit(b: Batch) {
+  for (const { kind, at: [x, z, yaw] } of PARKED) {
+    const m = MAINS[kind];
+    placed(b, x, z, yaw, (g) => {
+      for (const [wx, wz] of m.at) for (const side of [1, -1] as const) chock(g, wx, wz, m.r, side);
+      if (kind === 'trainer') steps(g, 1.6, -0.56, TRAINER_H + 0.35);
+      if (kind === 'fighter') {
+        for (const s of [1, -1]) box(g, 2.04, FIGHTER_H - 0.43, s * 0.78 - 0.19, 2.08, FIGHTER_H + 0.13, s * 0.78 + 0.19, COVER);
+        powerCart(g, 3.4, -2.2, 1.6, -0.6);
+      }
+      if (kind === 'transport') powerCart(g, 4.0, -3.6, 3.0, -1.2);
+    });
+  }
+}
+
 /** The windsock: a striped pole and its cone, blown out a little */
 function windsock(b: Batch) {
   const [x, z] = WINDSOCK;
@@ -540,6 +622,13 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     windsock(b);
     b.build(into, { cast: true, receive: true });
   });
+  // (near only: small things by the parked aircraft, not drawn on phones)
+  if (!low)
+    site('airbase ground kit', [Math.min(...PARKED.map((p) => p.at[0])) - 6, Math.min(...PARKED.map((p) => p.at[1])) - 6, Math.max(...PARKED.map((p) => p.at[0])) + 6, Math.max(...PARKED.map((p) => p.at[1])) + 6], (into) => {
+      const b = new Batch();
+      groundKit(b);
+      b.build(into, { cast: false, receive: false });
+    });
   for (let i = 0; i < SHELTERS.length; i += 3) {
     const three = SHELTERS.slice(i, i + 3);
     const xs = three.map((p) => p[0]);
@@ -549,29 +638,18 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
       b.build(into, { cast: true, receive: true });
     });
   }
-  // The parked aircraft, and the flying ones after them in the same fleets (Phase 4: no more draw calls): the airport's
-  // fleets of each kind, in the base's greys, their titles left off (main thread only). On phones only the trainer flies
+  // The parked aircraft, and the flying ones after them in the same fleets (Phase 4: no more draw calls): a fleet of
+  // each of the base's own models (main thread only). On phones only the trainer flies
   if (!scene) return;
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const moving: { fleet: ReturnType<typeof createFleet>; i: number; f: (typeof BASE_FLIGHTS)[number] }[] = [];
   const fleets: ReturnType<typeof createFleet>[] = [];
-  for (const kind of ['freighter', 'prop', 'heli'] as const) {
+  // (the base's own models, milcraft.ts: built in the base's grey, no titles; the trainer's circuits fly as a trainer)
+  const FLIES_AS: Record<string, ParkedKind> = { prop: 'trainer', heli: 'utility' };
+  for (const kind of ['transport', 'trainer', 'utility', 'fighter'] as const) {
     const mine = PARKED.filter((p) => p.kind === kind);
-    const flying = BASE_FLIGHTS.filter((f) => f.kind === kind && !(low && kind === 'heli'));
+    const flying = BASE_FLIGHTS.filter((f) => FLIES_AS[f.kind] === kind && !(low && f.kind === 'heli'));
     const f = createFleet(kind, [...mine.map((p) => p.livery), ...flying.map(() => '#7b8494')]);
-    f.group.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      if ((m.material as THREE.MeshToonMaterial).map && (m.material as THREE.Material).alphaTest > 0) m.visible = false;
-      // (the painted parts all grey, the owner's call: the base's own copy of each, the airport's left as they are)
-      const c = m.geometry.getAttribute('color');
-      if (!c) return;
-      const g = m.geometry.clone();
-      const col = g.getAttribute('color') as THREE.BufferAttribute;
-      for (let i = 0; i < col.count; i++) col.setXYZ(i, ...baseGrey(col.getX(i), col.getY(i), col.getZ(i)));
-      col.needsUpdate = true;
-      m.geometry = g;
-    });
     mine.forEach(({ at: [x, z, yaw] }, i) => f.set(i, { x, y: 0, z, yaw, pitch: 0, roll: 0, v: 0, ground: true, gear: true, power: 0 }));
     flying.forEach((fl, k) => {
       moving.push({ fleet: f, i: mine.length + k, f: fl });

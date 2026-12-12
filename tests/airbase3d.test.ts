@@ -126,8 +126,8 @@ test("the airfield's buildings (Phase 2): each on its own ground, standing on it
     assert.ok(box.min.x > s.rect[0] - 1 && box.max.x < s.rect[2] + 1 && box.min.z > s.rect[1] - 1 && box.max.z < s.rect[3] + 1, `${s.id} spills out`);
     // (what's drawn stands inside the solids round it, near enough: a solid for every building)
     const mid: [number, number] = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
-    // (but the apron's kit: its tug, its bowser and the windsock, small things in the open, as the airport's)
-    if (s.id !== 'airbase apron kit') assert.ok(AIRFIELD_SOLIDS.some((b) => mid[0] > b[0] - 30 && mid[0] < b[2] + 30 && mid[1] > b[1] - 30 && mid[1] < b[3] + 30), `${s.id} has no solid`);
+    // (but the apron's kit: its tug, its bowser and the windsock, and the ground kit by the aircraft: small things in the open, as the airport's)
+    if (s.id !== 'airbase apron kit' && s.id !== 'airbase ground kit') assert.ok(AIRFIELD_SOLIDS.some((b) => mid[0] > b[0] - 30 && mid[0] < b[2] + 30 && mid[1] > b[1] - 30 && mid[1] < b[3] + 30), `${s.id} has no solid`);
   }
 });
 
@@ -201,4 +201,19 @@ test("the base's lit glass shares its site's one neon draw with the lamps on pho
   // the rest 109 on a phone, 117 in the wide world, its wall road longer)
   const total = [...draws].filter(([id]) => !/^airbase wall \d/.test(id)).reduce((a, [, n]) => a + n, 0);
   assert.ok(total <= 120, `${total} draws over the base's sites on a phone`);
+});
+
+test("the base's sites draw only meshes of their own (a group inside a site is dropped when merged: sitework.ts)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const mods = [await import('../src/scripts/city3d/airbase3d'), await import('../src/scripts/city3d/airbasefield3d')] as unknown as { register: (o: { low: boolean }) => void }[];
+  for (const mod of mods) {
+    takeSites();
+    mod.register({ low: false });
+    for (const s of takeSites()) {
+      const g = new THREE.Group();
+      s.build(g);
+      for (const c of g.children) assert.ok((c as InstanceType<typeof THREE.Mesh>).isMesh, `${s.id}: a ${c.type} inside it`);
+    }
+  }
 });

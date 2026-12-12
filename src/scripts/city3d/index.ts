@@ -35,7 +35,7 @@ import { PUB_PLACES, pubPeople } from './pubroom';
 import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
-import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN } from './airbase';
+import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN, BASE_HANGAR_SPAWN } from './airbase';
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
@@ -1052,11 +1052,17 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         startWalking(LAKEHOUSE_SPAWN);
       });
     // Northgate Air Base's panel: Walk in in the visitors' car park, facing the centre (airbase.ts)
-    if (id === 'northgate')
+    // (and its Hangar: walk mode starts on the apron by the base's hangar, looking in: docs/airbase-aircraft-plan.md)
+    if (id === 'northgate') {
       panelBody.querySelector('[data-northgate-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(VISITOR_SPAWN);
       });
+      panelBody.querySelector('[data-northgate-hangar]')?.addEventListener('click', () => {
+        close();
+        startWalking(BASE_HANGAR_SPAWN);
+      });
+    }
     // Lot 9's panel: Walk in on the lane outside its gate, facing in
     if (id === 'lot9')
       panelBody.querySelector('[data-lot9-walkin]')?.addEventListener('click', () => {
