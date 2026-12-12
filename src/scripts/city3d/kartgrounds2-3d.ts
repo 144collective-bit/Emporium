@@ -32,7 +32,7 @@ import { FONT_DISPLAY, canvasTex, fx, lit, neonSign, occlude, plane } from './ki
 import { ARCH2, GATE_GAP2, GRAND2, KIOSK2, SCREENS2, W2, standFans2 } from './kartvenue2';
 import { nearGate } from './nearby';
 import type { Tick } from './world';
-import { COVER, ROAD as PAL_ROAD } from './palette';
+import { COVER, RACEWAY, ROAD as PAL_ROAD } from './palette';
 
 export const SELF = import.meta.url;
 
@@ -52,8 +52,15 @@ const EDGE = TRACK2_HALF + KERB2;
 const ROOF_SPAN = EDGE + 0.7;
 
 const ASPHALT = toon(PAL_ROAD.asphalt);
-const LAWN_C = toon(COVER.lawn);
-const GRASS = toon('#3a8a5b');
+// (no grass round the track, the owner's call, 2026-12-12: packed earth over the site, tarmac run-off beside the track)
+const EARTH = toon(COVER.bare);
+const EARTH_DARK = toon(COVER.dirt);
+const RUNOFF_C = toon(RACEWAY.runoff);
+const PATCH = toon(RACEWAY.patch);
+const RUBBER = toon(RACEWAY.rubber);
+const RUN_PAINT = toon(RACEWAY.paint);
+const RUN_PAINT_LIGHT = toon(RACEWAY.paintLight);
+const SEAM = toon(RACEWAY.seam);
 const HILL_C = toon('#357f55');
 const GRAVEL = toon('#c2a878');
 const CONCRETE = toon(COVER.concrete);
@@ -277,25 +284,100 @@ function hillPiece(b: Batch, u0: number, v0: number, n: number) {
   b.add(g, HILL_C);
 }
 
-/** The run-off: grass laid on the park's ground from the kerb's edge to CLEAR2, gravel on the outside of the flat bends */
+/** Where the gravel trap starts and ends past the kerb, and the painted run-off's width before it */
+const PAINT_W = 0.8;
+const GRAVEL_IN = EDGE + PAINT_W;
+const GRAVEL_OUT = CLEAR2 - 0.45;
+/** A bend, and which side its outside is on (0 on a straight) */
+const outsideOf = (i: number) => (Math.abs(C.k[i]) > 1 / 25 ? -Math.sign(C.k[i]) : 0);
+/**
+ * The run-off (no grass, the owner's call, 2026-12-12): tarmac laid on the park's ground from the kerb's edge to CLEAR2;
+ * through the bends a painted strip behind the kerbs (blocks of blue and white on the outside, plain blue on the
+ * inside) and past it, on the outside where the ground lies flat, a gravel trap
+ */
 function runoff(b: Batch, run: number[]) {
-  for (const s of [1, -1]) b.add(sweep(run, s > 0 ? laid(EDGE, CLEAR2, onLand(RUNOFF_Y)) : laid(-CLEAR2, -EDGE, onLand(RUNOFF_Y))), GRASS);
-  const outside = (i: number) => (Math.abs(C.k[i]) > 1 / 25 ? -Math.sign(C.k[i]) : 0);
-  const flat = (i: number) => Math.abs(kart2GroundAt(...side(i, outside(i) * (CLEAR2 - 0.8))) - C.y[i]) < 0.08;
+  for (const s of [1, -1]) b.add(sweep(run, s > 0 ? laid(EDGE, CLEAR2, onLand(RUNOFF_Y)) : laid(-CLEAR2, -EDGE, onLand(RUNOFF_Y))), RUNOFF_C);
+  const flat = (i: number) => Math.abs(kart2GroundAt(...side(i, outsideOf(i) * GRAVEL_OUT)) - C.y[i]) < 0.08;
   for (const sd of [1, -1]) {
     let part: number[] = [];
     const flush = () => {
-      if (part.length > 1) b.add(sweep(part, sd > 0 ? laid(EDGE + 0.5, CLEAR2 - 0.8, onLand(GRAVEL_Y)) : laid(-(CLEAR2 - 0.8), -(EDGE + 0.5), onLand(GRAVEL_Y))), GRAVEL);
+      if (part.length > 1) b.add(sweep(part, sd > 0 ? laid(GRAVEL_IN, GRAVEL_OUT, onLand(GRAVEL_Y)) : laid(-GRAVEL_OUT, -GRAVEL_IN, onLand(GRAVEL_Y))), GRAVEL);
       part = [];
     };
     for (const i of run) {
-      if (outside(i) === sd && !cut(i) && flat(i)) part.push(i);
+      if (outsideOf(i) === sd && !cut(i) && flat(i)) part.push(i);
       else {
         if (part.length) part.push(i);
         flush();
       }
     }
     flush();
+    // The painted run-off: on the outside in blocks two tiles long, on the inside one plain strip
+    for (const r of runsIn(run, (i) => outsideOf(((i % N) + N) % N) !== 0 && !cut(((i % N) + N) % N))) {
+      const out = outsideOf(((r[1] % N) + N) % N) === sd;
+      const w = out ? PAINT_W : 0.45;
+      const sec = sd > 0 ? laid(EDGE, EDGE + w, onLand(RUNOFF_Y + 0.006), 0.4) : laid(-(EDGE + w), -EDGE, onLand(RUNOFF_Y + 0.006), 0.4);
+      if (!out) b.add(sweep(r, sec), RUN_PAINT);
+      else for (let j = 0; j + 1 < r.length; j += 4) b.add(sweep(r.slice(j, j + 5), sec), Math.floor(r[j] / 4) % 2 ? RUN_PAINT_LIGHT : RUN_PAINT);
+    }
+  }
+}
+
+/** The curvature round a sample, smoothed over a few tiles each way */
+const smoothK = (i: number) => {
+  let k = 0;
+  for (let d = -10; d <= 10; d++) k += C.k[(((i + d) % N) + N) % N];
+  return k / 21;
+};
+/** Where the racing line runs across the road at a sample: towards the inside of a bend, the middle on a straight */
+const lineAt = (i: number) => Math.max(-1.25, Math.min(1.25, smoothK(i) * 16));
+/** A ribbon on the road through `run`, `half` wide each side of a lateral that changes along it */
+function ribbon(run: number[], lat: (i: number) => number, half: number, lift: number) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  run.forEach((r, k) => {
+    const i = ((r % N) + N) % N;
+    for (const sd of [-1, 1]) {
+      const [x, z] = side(i, lat(i) + sd * half);
+      pos.push(x, C.y[i] + lift, z);
+    }
+    if (k) idx.push(k * 2 - 2, k * 2, k * 2 - 1, k * 2 - 1, k * 2, k * 2 + 1);
+  });
+  // (wound to face up, whichever way the run goes)
+  if (idx.length) {
+    const [ax, az, bx, bz, cx, cz] = [pos[idx[0] * 3], pos[idx[0] * 3 + 2], pos[idx[1] * 3], pos[idx[1] * 3 + 2], pos[idx[2] * 3], pos[idx[2] * 3 + 2]];
+    if ((bz - az) * (cx - ax) - (bx - ax) * (cz - az) < 0) for (let t = 0; t < idx.length; t += 3) [idx[t + 1], idx[t + 2]] = [idx[t + 2], idx[t + 1]];
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+/**
+ * The road's wear (the owner's picks, 2026-12-12; fine detail, near only): rubber laid along the racing line, a pair of
+ * skid marks into each hard corner, patches of newer tarmac and a joint across the road now and then
+ */
+function wear(b: Batch, run: number[]) {
+  if (run.length < 2) return;
+  b.add(ribbon(run, lineAt, 0.75, RIBBON + 0.004), RUBBER);
+  for (let k = 1; k < run.length; k++) {
+    const i = ((run[k] % N) + N) % N;
+    const p = ((run[k - 1] % N) + N) % N;
+    // (a hard corner begins here: the marks run up to it on the side the karts brake on)
+    if (Math.abs(C.k[i]) > 0.07 && Math.abs(C.k[p]) <= 0.07) {
+      const from = Array.from({ length: 14 }, (_, j) => i - 16 + j);
+      const o = -Math.sign(C.k[i]) * 0.7;
+      for (const w of [-0.42, 0.42]) b.add(ribbon(from, () => o + w, 0.07, RIBBON + 0.006), PATCH);
+    }
+    // (a patch every so often, off the line; a joint between them)
+    if (i % 97 === 40 && k + 7 < run.length) b.add(ribbon(run.slice(k, k + 7), () => ((i >> 3) % 2 ? 1.25 : -1.2), 0.85, RIBBON + 0.002), PATCH);
+    if (i % 61 === 12) {
+      const [w, y] = [TRACK2_HALF - 0.25, C.y[i] + RIBBON + 0.003];
+      const [l, r] = [side(i, w), side(i, -w)];
+      const [dx, dz] = [C.tx[i] * 0.09, C.tz[i] * 0.09];
+      b.add(quad([V(l[0], y, l[1]), V(r[0], y, r[1]), V(r[0] + dx, y, r[1] + dz), V(l[0] + dx, y, l[1] + dz)], V(0, 1, 0)), SEAM);
+    }
   }
 }
 
@@ -314,6 +396,7 @@ function asphalt(b: Batch, run: number[]) {
   b.detail(() => {
     for (const r of runsIn(run, (i) => Math.abs(C.k[((i % N) + N) % N]) > 0.045))
       for (const [s, mat] of [[1, KERB_NEON_L], [-1, KERB_NEON_R]] as const) b.add(sweep(r, strip(s * (EDGE - 0.09), s * EDGE, onRoad(KERB_Y + 0.006))), mat);
+    wear(b, run);
   });
 }
 const KERB_NEON_L = neon(PAL.cyan, 0.35, 1.5);
@@ -856,13 +939,30 @@ function mainThread(scene: THREE.Scene, tick: ((f: Tick) => void) | null, low: b
   });
 }
 
+/** Worn patches on the earth: uneven blobs, the same every time (a fixed scatter over the site) */
+function earthPatches(b: Batch) {
+  let seed = 7411;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let n = 0; n < 70; n++) {
+    const [cx, cz, r] = [SITE2.x0 + 8 + rnd() * (SITE2.x1 - SITE2.x0 - 16), SITE2.z0 + 8 + rnd() * (SITE2.z1 - SITE2.z0 - 16), 2.5 + rnd() * 5];
+    const shape = new THREE.Shape();
+    for (let k = 0; k < 9; k++) {
+      const [a, q] = [(k / 9) * Math.PI * 2, r * (0.6 + rnd() * 0.5)];
+      if (k) shape.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.7);
+      else shape.moveTo(Math.cos(a) * q, Math.sin(a) * q * 0.7);
+    }
+    b.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).rotateY(rnd() * Math.PI).translate(cx, LAWN + 0.004, cz), EARTH_DARK);
+  }
+}
+
 export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   // The venue round it (Phase 4: kartvenue2-3d.ts)
   registerVenue({ low });
-  // The lawn over the site
+  // The ground over the site: packed earth, with darker worn patches (no lawn, the owner's call, 2026-12-12)
   site('riverside lawn', [SITE2.x0, SITE2.z0, SITE2.x1, SITE2.z1], (into) => {
     const b = new Batch();
-    flatRect(b, SITE2.x0 + 0.2, SITE2.z0 + 0.2, SITE2.x1 - 0.2, SITE2.z1 - 0.2, LAWN, LAWN_C, 25);
+    flatRect(b, SITE2.x0 + 0.2, SITE2.z0 + 0.2, SITE2.x1 - 0.2, SITE2.z1 - 0.2, LAWN, EARTH, 25);
+    earthPatches(b);
     b.build(into, { cast: false, receive: true });
   });
   // The hill and the west bank, in squares of the site

@@ -224,6 +224,12 @@ Each phase merges on its own and leaves the city working; the new park was behin
    the screen; a cup's one-lap race reads "1 lap". The guide rewritten for the raceway (`docs/guide/kart-park.md`).
    Not measured: the night bench and the desktop tier's (the day shots and night shots were looked at instead).
 
+## After the plan (2026-12-12)
+
+The owner's ask once it was built: no grass round the track, more realistic. Inside the fence the lawn became packed
+earth, the run-off tarmac with painted strips and gravel traps, and the road got rubber, skid marks, patches and
+joints (`docs/guide/kart-park.md`; `docs/kart-shots/no-grass.webp`). The hill over the tunnel stays green.
+
 ## Risks
 
 - **The bridge in the sim:** today's circuit is flat apart from its hill and jump; a crossover needs the sim, the

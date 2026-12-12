@@ -37,6 +37,13 @@ keep it up to date when what it describes changes.
   `RIVER_COURSES` / `RIVER_COURSE_IDS`, `riversideSurfaceAt()`, `riversideWall()` (the tunnel's walls), `camRoom2()`
   (the race camera's room: in the tunnel, under the hill, over the ground); `kart-track.ts` is the track's types
   the sim and the views share.
+- **No grass round the track** (the owner's call, 2026-12-12: "more realistic"; kartgrounds2-3d.ts, colours in
+  palette.ts `RACEWAY` and `COVER`): inside the fence the site is packed earth with darker worn patches
+  (`earthPatches()`), not lawn; the run-off is tarmac from the kerb to `CLEAR2`, with a painted strip behind the kerbs
+  through the bends (blue and white blocks on the outside, plain blue inside) and a gravel trap past it on the
+  outside where the ground lies flat; on the road, near only (`wear()`), rubber along the racing line (`lineAt()`),
+  skid marks into the hard corners, patches of newer tarmac and joints. The hill over the tunnel and the land outside
+  the fence stay green (the owner's pick). Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
 - **The venue** is `kartvenue2.ts` (DOM-free, `tests/kartvenue2.test.ts`), drawn by `kartvenue2-3d.ts`: the
   workshops, the tyre store and the hire-kart garage; the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`, `WASH2`,
   `SCRUT2`, `WEIGH2`); race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`); the visitors' side
