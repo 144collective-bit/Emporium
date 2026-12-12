@@ -9,12 +9,9 @@
  *   inside (traffic keeps right), the anticlockwise one to the outside.
  * - **The deck** (`DECK_Y`): its surface over the ground all the way round, deep enough under it (`GIRDER`) to leave
  *   every street passing under `CLEARANCE`, the parapets `PARAPET` over it.
- * - **The exits** (`EXITS`): eight, numbered clockwise from the north (where the stadium was), each at an arterial's junction today. The
- *   arterials cross the ring in clusters 18 to 26 apart along its sides, far too close for a ramp to climb between
- *   them, so every exit lays its four ramps on its corner side (`side`: the way along the ring with room): a
- *   partial cloverleaf (`RAMPS`). In each of the two quadrants there (inside and outside the ring) a loop (`loop`)
- *   nearest the junction and a straight ramp (`straight`) round the outside of it, each meeting the arterial at a
- *   terminal of its own (`TERMINAL`), so every direction can get off and on.
+ * - **The exits** (`EXITS`): the old numbering, clockwise from the north, each at an arterial's junction, kept for
+ *   their signs until docs/exits-plan.md Phase 7b1. Their ramps (a partial cloverleaf or slips at each) were removed in
+ *   Phase 7a2b: the four interchanges' ramps are exits2.ts's, in the street plan, their land exitland.ts's.
  * - **The piers** (`PIER_GAP`, `PIER`; placed by viapiers.ts, `PIERS`): under the median, clear of every street
  *   that passes under, the river's boat lanes (its spans' piers are the bridges' today), the metro and Lot 9's tunnel.
  */
@@ -202,134 +199,13 @@ export const exitS = (e: Exit) => ringS(e.at[0], e.at[1]).s;
 
 /** A ramp's half width (one lane and its kerbs) */
 export const RAMP_HALF = 1.3;
-/** The steepest a ramp climbs */
-export const RAMP_GRADE = 0.07;
 /** A ramp's lane alongside the deck before it joins (or after it leaves) the outer lane */
 export const BESIDE = DECK_HALF + RAMP_HALF;
-/**
- * A partial cloverleaf's quadrant (along `s` from the junction, `o` out from the centre line): the loop's radius, the
- * loop's turn (`c`, along `s`), where it joins the deck (`join`), its terminal's offset on the arterial (`loopAt`);
- * the straight ramp's terminal offset (`straightAt`), how far it runs out round the loop at that offset (`out`), where
- * it's alongside the deck (`beside`) and where it joins (`join2`); `flat` at grade by the terminal; `taper` to merge
- */
-export const QUAD = { r: 9, c: 38, join: 26, loopAt: BESIDE + 18, straightAt: BESIDE + 18 + 9.5, out: 50, beside: 74, join2: 80, flat: 5, taper: 12 };
 /** A slip ramp's terminal offset (just off the deck's edge) and where it's in alongside the deck */
 export const SLIP = { at: BESIDE + 2.5, in: 16 };
-/** How far along the ring from the junction a cloverleaf reaches */
-export const REACH = QUAD.join2 + QUAD.taper;
 
-export type RampKind = 'off' | 'on';
-export interface Ramp {
-  id: string;
-  /** Its exit's number */
-  exit: number;
-  kind: RampKind;
-  /** The loop by the junction, the straight ramp round it, or a slip ramp alongside the deck */
-  shape: Shape;
-  /** Inside (-1) or outside (+1) the ring */
-  q: 1 | -1;
-  /** Its centre line the way traffic drives it: an off-ramp from the deck to its terminal, an on-ramp the other way */
-  pts: Pt[];
-  /** The road's height at each point */
-  ys: number[];
-  /** Its terminal on the arterial (the end at grade) */
-  terminal: Pt;
-}
-
-/** A smooth step from 0 at a to 1 at b */
-const ease = (a: number, b: number, v: number) => {
-  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-export type Shape = 'loop' | 'straight' | 'slip';
-/** A path in (s, o) round the quadrant, from the terminal out to where it joins the deck, every tile or so */
-function quadPath(shape: Shape, q: 1 | -1): [number, number][] {
-  const Q = QUAD;
-  const out: [number, number][] = [];
-  if (shape === 'loop') {
-    // Out along the arterial's side at `loopAt`, round the turn towards the deck, and back alongside it to join
-    for (let u = 0; u < Q.c; u += 1) out.push([u, Q.loopAt]);
-    const mid = (Q.loopAt + BESIDE) / 2;
-    const rr = (Q.loopAt - BESIDE) / 2;
-    const n = Math.ceil((Math.PI * rr) / 1);
-    for (let k = 0; k <= n; k++) {
-      const a = (k / n) * Math.PI;
-      out.push([Q.c + Math.sin(a) * rr, mid + Math.cos(a) * rr]);
-    }
-    for (let u = Q.c - 1; u >= Q.join - Q.taper; u -= 1) out.push([u, u > Q.join ? BESIDE : BESIDE - (BESIDE - OUTER_LANE) * ease(Q.join, Q.join - Q.taper, u)]);
-  } else {
-    // Out at `straightAt` past the loop (a slip ramp: in from its terminal just off the deck), in to alongside the
-    // deck, and on to join
-    const [at, from, to] = shape === 'slip' ? [SLIP.at, QUAD.flat, SLIP.in] : [Q.straightAt, Q.out, Q.beside];
-    for (let u = 0; u <= Q.join2 + Q.taper; u += 1) {
-      const o = at - (at - BESIDE) * ease(from, to, u);
-      out.push([u, u <= Q.join2 ? o : BESIDE - (BESIDE - OUTER_LANE) * ease(Q.join2, Q.join2 + Q.taper, u)]);
-    }
-  }
-  return out.map(([u, o]) => [u, o * q] as [number, number]);
-}
-
-/** Eased into and out of the climb over this, each end (a vertical curve) */
-const EASE = 6;
-/**
- * Heights along a path from its terminal (0) up to the deck: flat by the terminal (`QUAD.flat`), then an even climb
- * eased in and out, at the deck's height from point `joinFrom` on (alongside the deck to join it)
- */
-function heights(pts: Pt[], joinFrom: number) {
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const L = cum[joinFrom] - QUAD.flat;
-  const E = Math.min(EASE, L / 3);
-  const g = DECK_Y / (L - E);
-  return cum.map((d) => {
-    const t = d - QUAD.flat;
-    if (t <= 0) return 0;
-    if (t >= L) return DECK_Y;
-    if (t < E) return (g * t * t) / (2 * E);
-    if (t > L - E) return DECK_Y - (g * (L - t) * (L - t)) / (2 * E);
-    return g * (t - E / 2);
-  });
-}
-
-/** The quadrants' ramps for an exit */
-function rampsOf(e: Exit): Ramp[] {
-  const s0 = exitS(e);
-  const out: Ramp[] = [];
-  for (const q of [-1, 1] as const) {
-    // The carriageway on this side heads clockwise inside, anticlockwise outside
-    const dir = q < 0 ? 1 : -1;
-    // Away from the junction towards the corner, traffic there leaves past the junction (the loop is its off-ramp)
-    // and joins from the straight ramp; coming in from the corner it leaves by the straight ramp and joins by the loop
-    const away = dir === e.side;
-    const form = q < 0 ? e.inner : e.outer;
-    const shapes: Shape[] = form === 'full' ? ['loop', 'straight'] : form === 'slip' ? ['slip'] : [];
-    for (const shape of shapes) {
-      const path = quadPath(shape, q);
-      const world = path.map(([u, o]) => ringPoint(s0 + e.side * u, o));
-      // Where it's alongside the deck and climbing no more: the loop from its turn back, the straight from `beside`
-      const joinIx = shape === 'loop' ? path.findIndex(([u], i) => i > 0 && path[i - 1][0] > u && u <= QUAD.c) : path.findIndex(([u]) => u >= QUAD.beside);
-      const ys = heights(world, joinIx);
-      const kind: RampKind = (shape === 'loop') === away ? 'off' : 'on';
-      // An off-ramp is driven from the deck down: the path reversed
-      const pts = kind === 'off' ? [...world].reverse() : world;
-      out.push({ id: `exit${e.n}-${q < 0 ? 'in' : 'out'}-${shape}`, exit: e.n, kind, shape, q, pts, ys: kind === 'off' ? [...ys].reverse() : ys, terminal: world[0] });
-    }
-  }
-  return out;
-}
-
-export const RAMPS: Ramp[] = EXITS.flatMap(rampsOf);
-
-/** The steepest stretch of a ramp */
-export function steepest(r: Ramp) {
-  let g = 0;
-  for (let i = 1; i < r.pts.length; i++) {
-    const d = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]);
-    if (d > 1e-6) g = Math.max(g, Math.abs(r.ys[i] - r.ys[i - 1]) / d);
-  }
-  return g;
-}
+/* (The old exits' ramps, a partial cloverleaf or slips at each, were removed in docs/exits-plan.md Phase 7a2b: the
+   interchanges' ramps are exits2.ts's, in the street plan. `EXITS` stays for their signs until Phase 7b1.) */
 
 /* ---------- The piers ---------- */
 
