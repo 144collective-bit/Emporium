@@ -40,8 +40,8 @@ import { gloveColour } from './wardrobe';
 import { FP_LEVEL, FP_SCALE, FP_SHIRT, FP_SKIN, FP_VARSITY, fpShade, upFront } from './viewmodel';
 import type { Skeleton } from './skeleton';
 import { UPPER_ARM } from './skeleton';
-import { IDLE, MOMENTS, chestPitch, neckStep, newNeck, type IdleOut, type MomentsOut } from './fpfeel';
-import { ARC, ARM, SWAY, SWING, aimPiece, armAhead, turnLean, arcBulge, blendArm, eyeSide, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints } from './fparm';
+import { IDLE, MOMENTS, airAim, airShare, chestPitch, neckStep, newNeck, type IdleOut, type MomentsOut } from './fpfeel';
+import { ARC, ARM, SWAY, SWING, aimPiece, armAhead, turnLean, arcBulge, blendArm, eyeSide, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints, type GuardShot } from './fparm';
 
 /** A kick: how far the hands drop and the view bobs (metres), and how long after the strike the bob settles */
 export const KICK = { drop: 0.08, bob: 0.045, settle: 0.35 };
@@ -57,6 +57,8 @@ const LAND_DIP = { kick: 0.9, spring: 140, damp: 15, most: 0.08 };
 const PUMP_IN = 3;
 /** How much less the hand left in the guard is drawn in towards the middle while the other is out punching */
 const PUNCH_ASIDE = 0.8;
+/** How far off the eye the arms are held on a narrow screen (metres at full push: the guard, a glance at his hands) */
+const HOLD_OFF = 0.17;
 
 export interface FistsState {
   /** How far the guard's up (0..1, walk mode's eased `guardAmt`): the first-person correction's share */
@@ -243,6 +245,8 @@ export function createFistsView(scene: THREE.Scene, low = false) {
   let dipVel = 0;
   /** The fists loose for the run */
   let loose = false;
+  /** The view the guard's fists stay in on a narrow screen (fparm.ts `GUARD_SHOT`) */
+  const shot: GuardShot = { wide: 1, back: 0, tight: 0 };
   /** Where a moment puts a fist (the right arm's: reachArm mirrors it) */
   const aim = [0, 0, 0];
   const mix = (a: readonly number[], b: readonly number[], t: number) => {
@@ -333,6 +337,14 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       // (narrow screens, a phone upright: the guard and the glance held further off, so the fists stay in shot and apart)
       const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
       const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
+      // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
+      // running and walking they hang as they would, in shot or not: the owner's call, 2026-12-07. In the air the
+      // fists' own places come in on a narrow screen, `MOMENTS.air.tight`: the owner's call, 2026-12-12)
+      const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
+      // (and there the guard's fists are kept inside the view's sides, fparm.ts GUARD_SHOT)
+      shot.wide = Math.tan(THREE.MathUtils.degToRad(((camera as THREE.PerspectiveCamera).fov || 72) / 2)) * aspect;
+      shot.back = HOLD_OFF * push;
+      shot.tight = tight;
       // (the fists loose for the run, tight again as the guard comes up: swapped either side of half way)
       loose = loose ? run > 0.3 && s.guard < 0.4 : run > 0.6 && s.guard < 0.2;
       for (const h of arms) {
@@ -340,7 +352,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         // left in the guard while the other is out punching drawn in less, so the punch has the middle)
         const other = arms[0] === h ? arms[1] : arms[0];
         const pull = 1 - PUNCH_ASIDE * THREE.MathUtils.smoothstep(other.out - h.out, 0.25, 0.5);
-        const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull);
+        const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull, shot);
         if (climb > 0 && s.squeeze !== undefined && s.squeeze < 1) {
           const k = 1 + (s.squeeze - 1) * climb;
           laid.shoulder.x *= k;
@@ -358,8 +370,9 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         const free = (1 - s.guard) * (1 - climb);
         if (m && free > 0) {
           if (m.air > 0.001) {
-            mix(MOMENTS.air.up, MOMENTS.air.fall, (1 - m.rise) / 2)[1] -= h.lead * 0.015;
-            blendArm(laid, reachArm(h.side, aim, 0.35, h.moment), m.air * free);
+            // (on a narrow screen the corners are off its sides: closer together, higher and further off, into shot)
+            airAim(m.rise, tight, aim)[1] -= h.lead * 0.015;
+            blendArm(laid, reachArm(h.side, aim, 0.35, h.moment), airShare(m.air, tight) * free);
           }
           const stop = m.stop * free * (1 - m.air);
           if (stop > 0.001) blendArm(laid, reachArm(h.side, mix(MOMENTS.stop.hang, MOMENTS.stop.ahead, (m.swing + 1) / 2), 0.4 * (m.swing + 1) / 2, h.moment), stop);
@@ -418,12 +431,9 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       const ddt = Math.min(dt, 0.05);
       dipVel += (-LAND_DIP.spring * dip - LAND_DIP.damp * dipVel) * ddt;
       dip = Math.max(-LAND_DIP.most, dip + dipVel * ddt);
-      // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
-      // running, walking, in the air they hang as they would, in shot or not: the owner's call, 2026-12-07)
-      const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
       // (climbing, none of the sway and none of the push: his hands are where the wall has them)
       const hang = 1 - climb;
-      holder.position.set(-swayX.x * 0.05 * hang, (-0.025 * push - swayY.x * 0.04) * hang + dip, -0.17 * push * hang);
+      holder.position.set(-swayX.x * 0.05 * hang, (-0.025 * push - swayY.x * 0.04) * hang + dip, -HOLD_OFF * push * hang);
       holder.rotation.set(-swayY.x * 0.3 * hang, swayX.x * 0.3 * hang, lean * hang, 'YXZ');
     },
   };
