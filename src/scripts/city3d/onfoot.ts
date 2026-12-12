@@ -12,4 +12,6 @@
 export * from './emotes';
 export * from './gaze';
 export * from './vault';
+export * from './climbview';
+export { climbCues, newCues, type ClimbCue, type CueState } from './wallclimb';
 export * from './momentposes';

@@ -289,3 +289,45 @@ at the hip, on aim, whatever he did.
   lift and pull-in, back on the sight aiming or shooting; smooth at 30, 60 and 144 frames a second), recorded
   frames on a desktop and a phone upright (standing, relaxed, jogging,
   sprinting, aiming and firing on the run, walking into a wall).
+
+## After the plan: the polish pass (2026-12-12)
+
+The owner's call (2026-12-11): after the climb plan, "run a full polish
+across all firstperson animations and look for bugs and bad build
+instances". Every first-person animation on foot was played frame by
+frame on a stepped clock (30 frames a second of the game's time, whatever
+the machine's speed) and read: standing and the glance, jogging,
+sprinting, pulling up, jumps, the crouch and slide, walking, the guard,
+punches, kicks and the dodge, the low vaults and the climbs, the gun
+(draw, the low ready, the sprint's carry, aim, fire, reload, jump, peek,
+holster, put away for a climb), on a desktop and a phone upright, and the
+car's and the bike's views.
+
+- **Found and fixed: the fists crossed over.** Coming up into the glance
+  at his hands, into a jump's arms and pulling up from a run, and going
+  down again, the two fists passed through each other in the middle of
+  the view. Each arm's reach was laid on the skeleton's side sign, which
+  from his eyes is the other way round (he faces his own +z: his +x arm
+  is on the eye's left), so each arm reached to the other's side and came
+  back. fparm.ts `eyeSide()` now gives the arm's side of the view, and
+  fistsview.ts lays the reaches, the arcs, the stumble's brace and the
+  guard's life on it. The arms stay on their own sides; the thumbs are
+  on the inside, as the guard's always were. The arcs' bulge and the
+  brace now go outward, as their notes say.
+- **Found and fixed: nothing of his arms over a low vault.** In first
+  person a low wall or kerb was only the camera gliding over. His body's
+  arms are drawn there now (the climb's way, `docs/climb-plan.md`), so
+  the hand he plants on the top shows; an arm is hidden once its hand is
+  under or behind him (fparm.ts `armAhead()`). The eye goes into his head
+  for the vault (climbview.ts `vaultEye()`): his body dives forward over
+  the thing, and at standing height the camera sat behind his own
+  shoulders, which showed as dark stubs at the bottom of the view.
+- **Read and left:** his body's own idle gesture (an arm lifted out, the
+  same from behind); the gun lit pale for the frame of a shot; the "Get
+  out" prompt over the dials in the driver's seat.
+- **Checked:** `tests/fparm.test.ts` (his arms on their own sides of the
+  eye through every reach, the old side crossing; a vaulting arm shown
+  only while its hand could be in the view), `tests/climbview.test.ts`
+  (the vault's eye: in, held over the top, out, never snapping), recorded
+  frames before and after. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
+

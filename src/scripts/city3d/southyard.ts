@@ -247,10 +247,12 @@ const fenceBoxes = ([a, c]: [Pt, Pt], h: number): Box[] => {
     return [Math.min(p[0], q[0]) - 0.06, Math.min(p[1], q[1]) - 0.06, Math.max(p[0], q[0]) + 0.06, Math.max(p[1], q[1]) + 0.06, h];
   });
 };
+/** The ball court's fence, run by run: climbed (docs/climb-plan.md Phase 2; marked by vault.ts) */
+export const COURT_FENCE_RUNS = courtFence().map((run) => ({ kind: 'fence' as const, a: run[0], b: run[1], t: 0.12, boxes: fenceBoxes(run, BALL_COURT.h) }));
 export const YARD_SOLIDS: Box[] = [
   ...YARD_CARS.map(([id, x, z, yaw]) => carBox(id, x, z, yaw)),
   ...[...BIN_STORES, ...BIKE_SHEDS, FRAME].map(boxOf),
-  ...courtFence().flatMap((run) => fenceBoxes(run, BALL_COURT.h)),
+  ...COURT_FENCE_RUNS.flatMap((r) => r.boxes),
   ...DECK_COLUMNS.map(([x, z]): Box => [x - COLUMN_R, z - COLUMN_R, x + COLUMN_R, z + COLUMN_R, DECKS[0].y]),
   // (the grass's shrubs and bollards, J3)
   ...SHRUBS.map(([x, z]): Box => [x - SHRUB.r * 0.8, z - SHRUB.r * 0.8, x + SHRUB.r * 0.8, z + SHRUB.r * 0.8, SHRUB.h]),

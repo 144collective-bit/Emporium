@@ -302,25 +302,25 @@ export const HUT_DOOR = (() => {
   const [x, z] = toWorld(SITE.hut.door);
   return { x, z };
 })();
+/** The park's fence, run by run (the gate open): each solid in a box wider than it is; climbed (docs/climb-plan.md Phase 2; marked by vault.ts) */
+export const KART_FENCE = (() => {
+  const K = KART_PARK;
+  const t = 0.25;
+  const run = (a: [number, number], b: [number, number], box: Box) => ({ kind: 'fence' as const, a, b, t: 0.1, boxes: [box] });
+  return [
+    run([K.x0, K.z0], [K.x1, K.z0], [K.x0 - t, K.z0 - t, K.x1 + t, K.z0 + t, 1.2]),
+    run([K.x0, K.z0], [K.x0, K.z1], [K.x0 - t, K.z0 - t, K.x0 + t, K.z1 + t, 1.2]),
+    run([K.x1, K.z0], [K.x1, K.z1], [K.x1 - t, K.z0 - t, K.x1 + t, K.z1 + t, 1.2]),
+    run([K.x0, K.z1], [GATE.x0, K.z1], [K.x0 - t, K.z1 - t, GATE.x0, K.z1 + t, 1.2]),
+    run([GATE.x1, K.z1], [K.x1, K.z1], [GATE.x1, K.z1 - t, K.x1 + t, K.z1 + t, 1.2]),
+  ];
+})();
 /**
  * What's solid at the park: only the fence (the gate open), the hut, the garages and the grandstand,
  * all well clear of the track and its run-off. The gantry's posts and the flyover's supports stand
  * outside the run-off and aren't solid (the owner's call: nothing to bump into).
  */
-export const CIRCUIT_SOLIDS: Box[] = (() => {
-  const K = KART_PARK;
-  const t = 0.25;
-  return [
-    [K.x0 - t, K.z0 - t, K.x1 + t, K.z0 + t, 1.2],
-    [K.x0 - t, K.z0 - t, K.x0 + t, K.z1 + t, 1.2],
-    [K.x1 - t, K.z0 - t, K.x1 + t, K.z1 + t, 1.2],
-    [K.x0 - t, K.z1 - t, GATE.x0, K.z1 + t, 1.2],
-    [GATE.x1, K.z1 - t, K.x1 + t, K.z1 + t, 1.2],
-    box(SITE.hut),
-    box(SITE.garages),
-    box(SITE.stand),
-  ];
-})();
+export const CIRCUIT_SOLIDS: Box[] = [...KART_FENCE.flatMap((r) => r.boxes), box(SITE.hut), box(SITE.garages), box(SITE.stand)];
 
 /** The start gantry: its posts just outside the run-off either side of the line */
 export const GANTRY = (() => {

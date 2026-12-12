@@ -416,6 +416,110 @@ keep it up to date when what it describes changes.
     (`blocked()`'s `skip`); the motion capture steps aside for it, and he
     runs on after with the stick pushed. The jump's press is counted down
     after it's looked at, so a slow frame can't lose it.
+  - **High walls (`docs/climb-plan.md` Phase 1)**: a wall marked to climb
+    (`climbable.ts`: `tagClimb()`, `climbKind()`; the city's own in
+    vault.ts `HIGH_WALLS`: Degen's compound, the police yard, the
+    Armoury's blast walls, the mansions' walls, Sunridge's perimeter; a
+    lazy district marks its own beside `addSolids()`, as sunyards3d.ts
+    does; only runs along x or z; never the city's wall, the air base's, a
+    building or a car) taller than a climb and up to `OVER.wall` (2.0) is
+    the kind `wall`: `overAhead()` turns him square to it (`wallAhead()`,
+    its top wide enough either side for his hands), `overLand()` checks the
+    far side (a wall from there too, not too far down) and sets its time.
+    The climb is `wallclimb.ts` (DOM-free, `tests/wallclimb.test.ts`):
+    `wallPlan()` (ten stages: run, jump, catch, pull, mount, shift,
+    dismount, lower, drop, land; `WALL` holds its numbers), `wallAt()`
+    (where he is and the way he faces: he turns once round going over) and
+    `wallPose()` (his hands on fixed spots on the top by `reachArm()`, his
+    feet stepping up and down the faces by `reachLeg()` (`wallStep()`), the
+    legs going over the top on a path, astride it keyed). `overAt()` and
+    `overPose()` hand a wall on to them; walk.ts follows `overAt()`'s
+    `face`, keeps the root upright for it, puts the gun away for it and
+    draws it again on landing, and won't start one carrying a crate. The
+    lab's walls floor has two to climb (1.15 and 1.8).
+  - **Fences, and runs (`docs/climb-plan.md` Phase 2)**: the kind `fence`
+    (marked `'fence'`, up to `OVER.fence`, 2.7; `Over.mesh`) is the same
+    climb with two more stages where the top is out of a jump's reach:
+    `scale` (up its face hand over hand, `rung()`: holds `FENCE.rung`
+    apart counted down from the top, his feet stepping in it) and
+    `descend` (down the far face to a short drop); a garden fence low
+    enough is caught by its top as a wall is. `staged(o)` says a way over
+    is either. **A run** (`climbable.ts` `tagRun()`, `tagSegs()`,
+    `climbRun()`) is the line a wall or fence stands on and its real
+    thickness, kept with its boxes: `overAhead()` goes over the line, not
+    the box, so slanted runs (pieces fatter than the fence), chains of
+    small boxes (the gardens') and a box wider than its fence (the kart
+    park's) all climb. Marked by vault.ts: `HIGH_FENCES` (the Commons'
+    cage and half-courts, The Block's court, the airport's) and
+    `FENCE_RUNS` (Lot 9's, Endswood's ball court's, the kart park's);
+    by their chunks: Sunridge Club's (`CLUB_FENCES`), the council
+    estate's (`plotRuns()`, its front walls as low `wall`s), the
+    terraces' (`YARD_RUNS`) and Sunridge's block walls, the slanted ones
+    too (`YARD_WALL_RUNS`). Never the handball wall, the substation's
+    palisade, the reservoir's fence or the air base's. The lab has a 1.4
+    and a 2.6 fence after its walls.
+  - **The low walls marked (`docs/climb-plan.md` Phase 3)**: walls the low
+    things' list misses are marked `'wall'` and gone over by their height
+    (a vault or the low climb up to `OVER.climb`, the staged climb over
+    it): the churchyard's (`YARD_WALL_RUNS`, churchyard.ts), the terraces'
+    front walls (`FRONT_RUNS`, terracedress.ts), the semis' front
+    boundaries (`FRONT_RUNS`, semidress.ts), the pub's yard walls
+    (`PUB_WALL_RUNS`), the High Road green's (`GREEN_WALL_RUNS`),
+    Crestmont's gateway wings (`WING_SOLIDS`) and the Docks' fuel bund
+    (`BUND_WALLS`, vault.ts `LOW_WALLS`). **A run's `rise`** is how much
+    higher the real top is than its solid boxes': the terraces' boxes
+    stand 0.17 over the sidewalk, their walls are drawn higher
+    (`FRONT_TOP`), and `overAhead()` goes by the real top. `chainSeg()`
+    makes a run of a chain of boxes. `isLow()` knows a low thing by its
+    plan's four numbers (its top is lifted on the south's ground).
+  - **The climb in first person (`docs/climb-plan.md` Phase 4)**:
+    `climbview.ts` (DOM-free, in the `onfoot` chunk,
+    `tests/climbview.test.ts`) and walk.ts. Through a staged climb the
+    camera is the eye in his head (`climbAmt()`: in over the run and the
+    jump, out over the landing), the view's heading takes his body's turn
+    (`climbTurn`, added to `yaw` at the end), and the look tips by the
+    stage or goes to his hands (`CLIMB_VIEW.tip` and `.hands`,
+    `climbLook()`, `aimTip()`, followed by `tipStep()`). The eye stands
+    back a little so both hands fit (`climbBack()`: less the further down
+    he looks, his shoulders never in shot), his arms are drawn nearer his
+    middle on a narrow screen (`climbSqueeze()`), and the camera is kept
+    clear of the wall (`clearOf()`). fistsview.ts with `climb` on draws
+    his body's arms where they are in the world (read from the camera,
+    turned to his body's facing), the fists' swing and sway scaled out.
+    With reduced motion the eye moves and the look is left alone. A new
+    stage needs its line in `CLIMB_VIEW.tip` and `.hands`.
+  - **The climb's camera and sounds (`docs/climb-plan.md` Phase 5)**: in
+    third person, from the dismount the camera eases round to the side
+    with room (`climbCamAz()`, `CLIMB_CAM`, `climbDown()` in climbview.ts;
+    walk.ts `climbCam`, `climbAz`, `camSwing`): only the camera, the
+    stick's forward is the way he was going. Run on and it goes back
+    behind him; stood still it stays, and the first move, aim or look
+    takes the view as it is (`yaw += camSwing`). The sounds are
+    wallclimb.ts `climbCues()` (a hand newly planted on the top or in the
+    mesh, a foot on a wall's face, the landing), played by walk.ts as
+    `climbGrab`, `climbMesh`, `climbScuff`, `climbLand` (sound.ts).
+  - **A low vault in first person** (the polish pass, 2026-12-12): over
+    anything low with his hands free (`fistsReady()`), fistsview.ts draws
+    his body's arms the same way (`climb` on, `vault` set), so the hand
+    he plants on the top is seen where it is. Each arm is drawn only
+    while its hand could be in the view (fparm.ts `armAhead()`,
+    `VAULT_ARM`: ahead of the eye, not far under the look): past the top
+    the hand is under and behind him, and only the upper arm would show.
+    The eye goes into his head for the vault too (climbview.ts
+    `vaultEye()`, `VAULT_VIEW`: in as he goes for the top, out as he
+    lands; kept clear of the thing by `clearOf()`): his body dives forward
+    over it, and left at standing height the camera was behind his own
+    shoulders. The look stays the player's (no tip). With a gun out the
+    gun stays up, no arms are added and the camera is as it was; nor
+    under reduced motion.
+  - **Each arm's side of the view** (fparm.ts `eyeSide()`): he faces his
+    own +z, so the skeleton's +x side (R) is on the eye's *left*.
+    Anything laid by side in the eye's frame (`reachArm()`, the arcs, the
+    brace, `guardLife()`) takes `eyeSide(S)` (fistsview.ts `side`), never
+    the skeleton's sign (`s`, which is for the bone's own axes: the back
+    of the hand, the thumb). Till 2026-12-12 the reaches took `s`: each
+    arm went up on the other's side, so the fists crossed over on the way
+    into a glance or a jump and back.
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

@@ -15,12 +15,14 @@ import { site } from './tilework';
 import { SLAB } from './world';
 import { parkedCars, type CarId } from './cars';
 import { addSolids } from './solids';
+import { tagClimb } from './climbable';
 import { ribbon } from './roads3d';
 import { GLASS, GLASS_LIT, ROOF_MATS, roofOf } from './sunhouses3d';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND } from './sunplaces';
 import { PARKWAY_LOOP, type Rect } from './sunridge';
 import {
   AMENITY_SOLIDS,
+  CLUB_FENCES,
   BAY,
   BUS_BAY,
   CANOPIES,
@@ -566,5 +568,6 @@ export function registerAmenities(low: boolean, scene: THREE.Scene | null) {
   if (scene) {
     parkedCars(scene, SLAB, [...CLUB_CARS, SCHOOL_BUS].map(([id, x, z, yaw, c]) => [id as CarId, x, z, yaw, c]));
     addSolids(AMENITY_SOLIDS);
+    tagClimb(CLUB_FENCES, 'fence');
   }
 }

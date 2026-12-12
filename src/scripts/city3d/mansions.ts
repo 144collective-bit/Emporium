@@ -447,6 +447,8 @@ export const MANSION_SOLIDS: Box[] = MANSIONS.flatMap((m): Box[] => {
     return [x - hx, z - hz, x + hx, z + hz, y + 1.2];
   })
 );
+/** The walled pads' walls: climbed over (docs/climb-plan.md Phase 1, vault.ts) */
+export const MANSION_WALLS: Box[] = MANSIONS.flatMap((m) => wallsOf(m).map(([u0, v0, u1, v1]): Box => [...rectToWorld(m, u0, v0, u1, v1), m.y + WALL.h]));
 /** On a pad's level ground only (its yard and its ease, padded `m`), not its drive (landscape.ts: the road's walls run up
  * to a drive's kerbs, J2 part 2) */
 export function onPad(x: number, z: number, m = 0) {

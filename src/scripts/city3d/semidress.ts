@@ -20,6 +20,7 @@ import { SEMI, SEMIS, type Semi } from './council';
 import { inLot, plots } from './villageplots';
 import { CURTAINS, rollsOf } from './terracedress';
 import type { Box } from './solids';
+import type { ClimbSeg } from './climbable';
 
 type Pt = [number, number];
 
@@ -136,21 +137,29 @@ const SOLID_STEP = 0.2;
 const SOLID_HALF = 0.07;
 /** The front boundaries solid (the owner's pick: solid, the gates open), a chain of small boxes along each run, on the
  * ground (lifted with it: solids.ts); joined on the main thread as the estate's chunk loads (council3d.ts) */
+/** ...and each run with its boxes, to go over (docs/climb-plan.md Phase 3; a hedge's three chains one run, as thick as it's drawn) */
+export const FRONT_RUNS: ClimbSeg[] = [];
 export const FRONT_SOLIDS: Box[] = (() => {
   const out: Box[] = [];
   for (const d of SEMI_DRESS) {
     const s = SEMIS.find((q) => q.id === d.semi)!;
     const top = GROUND + FRONT.height[d.boundary] + 0.04;
+    const runs = frontRuns(s, d.side).map(([a, b]): ClimbSeg => ({ kind: 'wall', a, b, t: Math.max(FRONT.thick[d.boundary], SOLID_HALF * 2), boxes: [] }));
     // (a hedge three chains across its width: never into its leaves, and its gate's gap as wide as the wall's)
     const offs = d.boundary === 'hedge' ? [-0.15, 0, 0.15] : [0];
     for (const o of offs)
-      for (const [a, c] of frontRunsX(d.side).map(([xa, xc]) => [at(s, xa, FRONT.line + o), at(s, xc, FRONT.line + o)])) {
-        const n = Math.max(1, Math.ceil(near(a, c) / SOLID_STEP));
-        for (let i = 0; i <= n; i++) {
-          const [x, z] = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n];
-          out.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
-        }
-      }
+      frontRunsX(d.side)
+        .map(([xa, xc]) => [at(s, xa, FRONT.line + o), at(s, xc, FRONT.line + o)])
+        .forEach(([a, c], r) => {
+          const n = Math.max(1, Math.ceil(near(a, c) / SOLID_STEP));
+          for (let i = 0; i <= n; i++) {
+            const [x, z] = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n];
+            const box: Box = [x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top];
+            out.push(box);
+            runs[r].boxes.push(box);
+          }
+        });
+    FRONT_RUNS.push(...runs);
   }
   return out;
 })();

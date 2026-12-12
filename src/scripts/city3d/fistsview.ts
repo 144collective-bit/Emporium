@@ -41,7 +41,7 @@ import { FP_LEVEL, FP_SCALE, FP_SHIRT, FP_SKIN, FP_VARSITY, fpShade, upFront } f
 import type { Skeleton } from './skeleton';
 import { UPPER_ARM } from './skeleton';
 import { IDLE, MOMENTS, chestPitch, neckStep, newNeck, type IdleOut, type MomentsOut } from './fpfeel';
-import { ARC, ARM, SWAY, SWING, aimPiece, turnLean, arcBulge, blendArm, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints } from './fparm';
+import { ARC, ARM, SWAY, SWING, aimPiece, armAhead, turnLean, arcBulge, blendArm, eyeSide, followStep, guardLife, newFollow, nudgeArm, springStep, bodyArm, cuffGeometry, eyeFrame, reachArm, swingArm, stretch, fistGeometry, merge, newLaidArm, paint, paintFist, sleeveGeometry, stripeGeometry, type BodyJoints } from './fparm';
 
 /** A kick: how far the hands drop and the view bobs (metres), and how long after the strike the bob settles */
 export const KICK = { drop: 0.08, bob: 0.045, settle: 0.35 };
@@ -76,6 +76,19 @@ export interface FistsState {
   land?: number;
   /** Reduced motion: no sway */
   still?: boolean;
+  /**
+   * Climbing a wall or a fence (0..1, climbview.ts, docs/climb-plan.md Phase 4): the arms are his body's where it
+   * holds them in the world (his hands on the top, in the mesh), seen from the camera whichever way it looks: no
+   * swing, no sway, no lag; `squeeze` (climbview.ts `climbSqueeze()`): on a narrow screen they're drawn that share
+   * of the way out from his middle, so both hands fit in the view
+   */
+  climb?: number;
+  squeeze?: number;
+  /**
+   * Over a low vault (walk.ts, with `climb`): each arm drawn only while its hand could be in the view (fparm.ts
+   * `armAhead()`): the hand he plants on the top, not the arm left under and behind him past it
+   */
+  vault?: boolean;
 }
 
 /** His body as the view reads it: the skeleton, posed for this frame, under the figure's root (placed and turned in the world) */
@@ -181,7 +194,10 @@ export function createFistsView(scene: THREE.Scene, low = false) {
   scaler.add(holder);
   const mat = flatPainted();
   // One arm a side of his skeleton (R its +x side, L its -x); the back of his hand is the bone's +x on the R side,
-  // -x on the L (the fingers curl to the palm on the inside, skeleton.ts), and the thumb follows (fparm.ts)
+  // -x on the L (the fingers curl to the palm on the inside, skeleton.ts), and the thumb follows (fparm.ts). He faces
+  // his own +z, so from his eyes his +x side is on the left: `side` is the arm's side of the view (fparm.ts
+  // `eyeSide()`), which the moments' reaches, the arcs and the brace are laid on. (They were on `s` till 2026-12-12:
+  // each arm reached to the other's side, so the fists crossed over on the way up into a glance or a jump and back.)
   const make = (S: 'L' | 'R') => {
     const s = (S === 'R' ? 1 : -1) as -1 | 1;
     const upper = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -192,7 +208,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
     holder.add(upper, fore, foreLoose);
     const j: BodyJoints = { shoulder: new THREE.Vector3(), elbow: new THREE.Vector3(), hand: new THREE.Vector3(), back: new THREE.Vector3() };
     // (`lead`: which of his arms swings forward as his left foot lands: his right, the other side of him from his left leg)
-    return { S, s, thumb: s, lead: (S === 'R' ? 0 : 1) as 0 | 1, upper, fore, foreLoose, j, laid: newLaidArm(), pump: newLaidArm(), moment: newLaidArm(), out: 0, follow: newFollow() };
+    return { S, s, side: eyeSide(S), thumb: s, lead: (S === 'R' ? 0 : 1) as 0 | 1, upper, fore, foreLoose, j, laid: newLaidArm(), pump: newLaidArm(), moment: newLaidArm(), out: 0, follow: newFollow() };
   };
   const arms = [make('L'), make('R')];
   upFront(root);
@@ -298,6 +314,12 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       fwd.set(0, 0, 1).applyQuaternion(body.root.getWorldQuaternion(q));
       const unit = rig.bones.armR.getWorldPosition(tmp).distanceTo(rig.bones.foreR.getWorldPosition(new THREE.Vector3())) / UPPER_ARM;
       eyeFrame(head, fwd, unit, eye);
+      // (climbing: the arms where they are in the world, from wherever the camera is, turned as his body is and not as the look)
+      const climb = THREE.MathUtils.clamp(s.climb ?? 0, 0, 1);
+      if (climb > 0) {
+        eye.setPosition(tmp.setFromMatrixPosition(eye).lerp(camera.position, climb));
+        root.quaternion.slerp(q.setFromRotationMatrix(eye), climb);
+      }
       // (each arm as his body has it first: how far out each is)
       for (const h of arms) {
         const b = rig.bones;
@@ -307,7 +329,7 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         h.j.back.set(h.s, 0, 0).applyQuaternion(b[`hand${h.S}`].getWorldQuaternion(q));
         h.out = stretch(bodyArm(h.j, eye, unit, h.laid));
       }
-      const run = s.run * (1 - s.guard);
+      const run = s.run * (1 - s.guard) * (1 - climb);
       // (narrow screens, a phone upright: the guard and the glance held further off, so the fists stay in shot and apart)
       const aspect = (camera as THREE.PerspectiveCamera).aspect || 1.6;
       const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
@@ -319,6 +341,12 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         const other = arms[0] === h ? arms[1] : arms[0];
         const pull = 1 - PUNCH_ASIDE * THREE.MathUtils.smoothstep(other.out - h.out, 0.25, 0.5);
         const laid = bodyArm(h.j, eye, unit, h.laid, s.guard, pull);
+        if (climb > 0 && s.squeeze !== undefined && s.squeeze < 1) {
+          const k = 1 + (s.squeeze - 1) * climb;
+          laid.shoulder.x *= k;
+          laid.elbow.x *= k;
+          laid.wrist.x *= k;
+        }
         // Running with his hands down, the swing: on his steps' clock, the designed loop (fparm.ts SWING), the elbow
         // bent all the way; eased in over the run's share (on a narrow screen in and up, clear of the touch controls)
         // (taken over quickly once he's jogging: half way to his hanging arm, a fist would sit below the shot)
@@ -327,14 +355,14 @@ export function createFistsView(scene: THREE.Scene, low = false) {
         if (run > 0) blendArm(laid, swingArm(laid.shoulder.x, s.feel?.phase ?? 0, h.lead, s.sprint, h.pump, s.walk, m?.boost, tight), runIn);
         // The moments, with the hands down (fpfeel.ts MOMENTS): up into the air (higher and wider falling, the late arm
         // a touch lower), and pulling up from a run, the arms swinging on forward into view and settling
-        const free = 1 - s.guard;
+        const free = (1 - s.guard) * (1 - climb);
         if (m && free > 0) {
           if (m.air > 0.001) {
             mix(MOMENTS.air.up, MOMENTS.air.fall, (1 - m.rise) / 2)[1] -= h.lead * 0.015;
-            blendArm(laid, reachArm(h.s, aim, 0.35, h.moment), m.air * free);
+            blendArm(laid, reachArm(h.side, aim, 0.35, h.moment), m.air * free);
           }
           const stop = m.stop * free * (1 - m.air);
-          if (stop > 0.001) blendArm(laid, reachArm(h.s, mix(MOMENTS.stop.hang, MOMENTS.stop.ahead, (m.swing + 1) / 2), 0.4 * (m.swing + 1) / 2, h.moment), stop);
+          if (stop > 0.001) blendArm(laid, reachArm(h.side, mix(MOMENTS.stop.hang, MOMENTS.stop.ahead, (m.swing + 1) / 2), 0.4 * (m.swing + 1) / 2, h.moment), stop);
         }
         // (standing a while, a glance at his hands: up into view, turned over to see the knuckles, and down)
         const idle = s.still ? null : s.feel?.idle;
@@ -344,36 +372,38 @@ export function createFistsView(scene: THREE.Scene, low = false) {
           aim[0] = G[0] * (1 - IDLE.glance.tight[0] * tight);
           aim[1] = G[1] + IDLE.glance.tight[1] * tight;
           aim[2] = G[2] - IDLE.glance.tight[2] * tight;
-          blendArm(laid, reachArm(h.s, aim, 0.3 + 0.7 * idle.turn, h.moment), idle.glance * free * (1 - runIn));
+          blendArm(laid, reachArm(h.side, aim, 0.3 + 0.7 * idle.turn, h.moment), idle.glance * free * (1 - runIn));
         }
         // Natural motion (the owner's call, 2026-11: "robotic", subtle): the hands' paths up into the guard and into
         // the run are arcs (fparm.ts ARC), and the guard held is alive (LIFE: a breath, each hand its own drift, a
         // slow weight shift), eased off while either hand is out punching and as the run takes over
         const g = arcBulge(s.guard);
         const r = arcBulge(runIn);
-        nudge.set(h.s * (ARC.guard[0] * g + ARC.run[0] * r), ARC.guard[1] * g + ARC.run[1] * r, -ARC.guard[2] * g - ARC.run[2] * r);
+        nudge.set(h.side * (ARC.guard[0] * g + ARC.run[0] * r), ARC.guard[1] * g + ARC.run[1] * r, -ARC.guard[2] * g - ARC.run[2] * r);
         // (a hard landing's stumble: the fists thrown out to brace, the side he lurches to the more)
         if (m?.stumble) {
           const B = MOMENTS.land.brace;
-          const k = m.stumble * free * (h.s === m.side ? 1 : 0.6);
-          nudge.x += h.s * B[0] * k;
+          const k = m.stumble * free * (h.side === m.side ? 1 : 0.6);
+          nudge.x += h.side * B[0] * k;
           nudge.y += B[1] * k;
           nudge.z += B[2] * k;
         }
         if (!s.still) {
           const alive = s.guard * (1 - runIn) * (1 - THREE.MathUtils.smoothstep(Math.max(h.out, other.out), 0.25, 0.5));
-          if (alive > 0) nudge.addScaledVector(guardLife(lifeT, h.s, lifeAt), alive);
+          if (alive > 0) nudge.addScaledVector(guardLife(lifeT, h.side, lifeAt), alive);
         }
         nudgeArm(laid, nudge);
         // Follow-through and overlap (fparm.ts FOLLOW): the fist follows its place through a quick spring, a little
         // late and a little past, and its turn lags the forearm's, so the wrist snaps over at the end
-        if (s.still) h.follow.fresh = true;
+        if (s.still || climb > 0.5) h.follow.fresh = true;
         else {
           nudgeArm(laid, followStep(h.follow, laid.wrist, laid.face, dt, nudge));
           laid.face.copy(h.follow.face);
         }
-        h.fore.visible = !loose;
-        h.foreLoose.visible = loose;
+        const shown = !(s.vault && climb > 0) || armAhead(laid, headPitch);
+        h.upper.visible = shown;
+        h.fore.visible = shown && !loose;
+        h.foreLoose.visible = shown && loose;
         // The upper arm (its +z out and up, where the track top's stripes are) and the forearm with its fist
         h.upper.position.copy(laid.shoulder);
         h.upper.quaternion.copy(aimPiece(laid.shoulder, laid.elbow, tmp.set(Math.sign(laid.shoulder.x) || 1, 0.7, 0.2), q));
@@ -391,8 +421,10 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       // (held further off on a narrow screen only where they must be in shot: the guard, the head's, and a glance at them;
       // running, walking, in the air they hang as they would, in shot or not: the owner's call, 2026-12-07)
       const push = tight * Math.max(headLock, s.still ? 0 : (s.feel?.idle?.glance ?? 0));
-      holder.position.set(-swayX.x * 0.05, -0.025 * push - swayY.x * 0.04 + dip, -0.17 * push);
-      holder.rotation.set(-swayY.x * 0.3, swayX.x * 0.3, lean, 'YXZ');
+      // (climbing, none of the sway and none of the push: his hands are where the wall has them)
+      const hang = 1 - climb;
+      holder.position.set(-swayX.x * 0.05 * hang, (-0.025 * push - swayY.x * 0.04) * hang + dip, -0.17 * push * hang);
+      holder.rotation.set(-swayY.x * 0.3 * hang, swayX.x * 0.3 * hang, lean * hang, 'YXZ');
     },
   };
 }

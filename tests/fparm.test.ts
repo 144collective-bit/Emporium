@@ -145,7 +145,7 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
-import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, blendArm, bodyArm, eyeFrame, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
+import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, VAULT_ARM, armAhead, blendArm, bodyArm, eyeFrame, eyeSide, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
 import { IDLE, MOMENTS } from '../src/scripts/city3d/fpfeel';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
@@ -573,6 +573,56 @@ test('Phase 3: the glance at his hands: both fists in the bottom of the view, ap
   // (turned over: the back of the fist up and towards the eye)
   const over = reachArm(1, IDLE.glance.at, 0.3 + 0.7 * IDLE.glance.turn, newLaidArm());
   assert.ok(over.face.y > r.face.y + 0.2 && over.face.z > r.face.z);
+});
+
+// Each arm keeps to its own side of the view (2026-12-12: the moments' reaches were laid on the skeleton's side, the
+// other way round from the eye's, so the fists crossed over on the way up into a glance or a jump and back down)
+test("his hands come up on their own sides: each of his arms its side of the eye, and the fists never cross on the way up", () => {
+  const unit = 0.66;
+  const b = body(unit);
+  const eye = eyeFrame(b.head, V(0, 0, 1), unit, new THREE.Matrix4());
+  for (const S of ['L', 'R'] as const) {
+    const hang = () => bodyArm(b[S], eye, unit, newLaidArm());
+    const side = eyeSide(S);
+    // (his arm hanging: on that side of the eye)
+    assert.ok(hang().shoulder.x * side > 0.05 && hang().wrist.x * side > 0, `${S} hangs on the eye's ${side > 0 ? 'right' : 'left'}`);
+    for (const [name, at, roll] of [
+      ['the glance', IDLE.glance.at, 0.3],
+      ['a jump', MOMENTS.air.up, 0.35],
+      ['a fall', MOMENTS.air.fall, 0.35],
+      ['pulling up', MOMENTS.stop.ahead, 0.4],
+    ] as const) {
+      let last: THREE.Vector3 | null = null;
+      for (let w = 0; w <= 1.0001; w += 0.05) {
+        const a = blendArm(hang(), reachArm(side, at, roll, newLaidArm()), w);
+        assert.ok(a.shoulder.x * side > 0.05 && a.wrist.x * side > 0.02, `${name}, ${S} at ${w.toFixed(2)}: on its own side (${a.wrist.x.toFixed(3)})`);
+        assert.ok(near(a.shoulder.distanceTo(a.elbow), ARM.upper, 1e-4) && a.elbow.distanceTo(a.wrist) < ARM.fore + 1e-4, 'the arm whole');
+        if (last) assert.ok(a.wrist.distanceTo(last) < 0.06, `${name}: no jump on the way`);
+        last = a.wrist.clone();
+      }
+      // (laid on the other side, as it was, the fist crosses the middle: this is what the check is for)
+      const wrong = [0.25, 0.5, 0.75].map((w) => blendArm(hang(), reachArm(-side, at, roll, newLaidArm()), w).wrist.x * side);
+      assert.ok(Math.min(...wrong) < 0.02, `${name}: the other side would cross`);
+    }
+  }
+});
+
+test('over a low vault: an arm shows while its hand could be in the view, not under or behind him', () => {
+  const a = newLaidArm();
+  const at = (x: number, y: number, z: number, pitch = 0) => armAhead((a.wrist.set(x, y, z), a), pitch);
+  assert.ok(at(0.2, -0.2, -0.3), 'reaching for the top');
+  assert.ok(at(0.2, -0.3, -0.3), 'on the top, at the bottom of the view');
+  assert.ok(!at(0.2, -0.5, -VAULT_ARM.ahead + 0.001), 'beside him');
+  assert.ok(!at(0.2, -0.5, 0.2), 'behind him');
+  // (under him: more than `under` below the way he looks; looking down brings it back, looking up takes it sooner)
+  assert.ok(!at(0.2, -0.5, -0.3), 'under him');
+  assert.ok(at(0.2, -0.5, -0.3, -0.5), 'looking down at it');
+  assert.ok(!at(0.2, -0.3, -0.3, 0.3), 'looking up, away from it');
+  assert.ok(VAULT_ARM.under > 0.61 && VAULT_ARM.under < 1.2, 'past the bottom of the view (half of 70 degrees), short of straight down');
+  // (his arms hanging by his sides: nothing of them shows as he lands)
+  const b = body(0.66);
+  const eye = eyeFrame(b.head, V(0, 0, 1), 0.66, new THREE.Matrix4());
+  for (const S of ['L', 'R'] as const) assert.ok(!armAhead(bodyArm(b[S], eye, 0.66, newLaidArm())));
 });
 
 // On a phone upright the running arms hang as on any screen (the owner's call, 2026-12-07: natural, not always in
