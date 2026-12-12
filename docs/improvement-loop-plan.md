@@ -1283,7 +1283,7 @@ session.)
   shapes The Trenches' land, the seams (`rampLand()`) and Westlake's outline by exit 8 (`quadrantEdge()`), so
   `RAMPS` stays until those move to the interchanges' land (a slice of its own, with shots). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget pass. Nothing drawn or walked changed.
-- 2026-12-11, night 20 pass 2 (23:10): J18 (R1), the air base's apron and buildings (#PR). The apron already had its
+- 2026-12-11, night 20 pass 2 (23:10): J18 (R1), the air base's apron and buildings (#458). The apron already had its
   joints, taxi lane and stands (H7, the polish), and the tower and fire station their windows, but near-only or thin,
   so from the hunt's camera (`e-airbase`) bare boxes on a plain slab. Now at every distance: the tower base's window
   bands all round and plant on its roof; the fire station's window band round its sides and back, its roof a
