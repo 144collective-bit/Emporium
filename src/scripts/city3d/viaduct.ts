@@ -58,6 +58,8 @@ const SEG_BOXES = SEGS.map((sg) => {
 const STARTS = SEGS.reduce<number[]>((a, s, i) => [...a, i ? a[i - 1] + SEGS[i - 1].len : 0], []);
 /** The ring's length */
 export const RING_LEN = STARTS.at(-1)! + SEGS.at(-1)!.len;
+/** The ring's four corners, each quarter circle's run along it (from, to) */
+export const RING_CORNERS: [number, number][] = SEGS.flatMap((sg, i): [number, number][] => (i % 2 === 1 ? [[STARTS[i], STARTS[i] + sg.len]] : []));
 
 /** `s` brought into 0..RING_LEN */
 export const wrapS = (s: number) => ((s % RING_LEN) + RING_LEN) % RING_LEN;
