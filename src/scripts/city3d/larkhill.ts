@@ -187,6 +187,8 @@ const SLAB_Y = 0.15;
 /** Between the lamps along a sidewalk, and how far each stands from a lane's mouth */
 const LAMP_GAP = 18;
 const MOUTH_CLEAR = 4;
+/** Where no lamp stands on a sidewalk: before the hospital's ambulance bays (larkgeneral.ts `EMERGENCY`) */
+const LAMP_CLEAR: { run: string; side: number; from: number; to: number }[] = [{ run: 'ew0-e', side: -1, from: 521, to: 534 }];
 /** Lamps: x, z, the way the arm reaches (over the street), the foot's height; lanterns (lampposts.ts) */
 export const LARK_LAMPS: [number, number, number, number][] = LARK_ROADS.flatMap(({ id, c }, k) => {
   const out: [number, number, number, number][] = [];
@@ -196,6 +198,7 @@ export const LARK_LAMPS: [number, number, number, number][] = LARK_ROADS.flatMap
     const side = (n + k) % 2 ? 1 : -1;
     if (!LARK_DRESS.some((d) => d.run === id && d.side === side && x > d.from + 2 && x < d.to - 2)) continue;
     if (LARK_LANES.some((l) => Math.abs(x - l.xs[k]) < MOUTH_CLEAR)) continue;
+    if (LAMP_CLEAR.some((c) => c.run === id && c.side === side && x > c.from && x < c.to)) continue;
     // (a lamp's arm reaches along cos ry, -sin ry: world.ts buildLamps())
     out.push([x, c + side * (LANE + 0.45), (side * Math.PI) / 2, SLAB_Y]);
   }

@@ -8,8 +8,9 @@ university").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/campus-map.png`, signed off by the owner the same day ("Map looks
-right"). Phase 1 (the land and the streets) is built, 2026-12-11, and waits
-for the owner's sign-off; Phase 2 (the hospital) is next.** Built a phase at a
+right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
+2026-12-12. Phase 2 (the hospital) is built, 2026-12-12, and waits for the
+owner's sign-off; Phase 3 (the university's quads) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -201,7 +202,7 @@ wasn't taken: the headless renderer ran too slow there.
 night's shots and the draw calls there (`SHOTS_BENCH=1`), taken the day the
 building starts.
 
-### Phase 1: the land and the streets (built 2026-12-11, to sign off)
+### Phase 1: the land and the streets (built 2026-12-11, signed off 2026-12-12)
 
 Built as `larkhill.ts` (DOM-free, `tests/larkhill.test.ts`) and
 `larkhill3d.ts` (its chunk, `LAZY_DISTRICTS` id `larkhill`); the detail is
@@ -234,10 +235,35 @@ Built as `larkhill.ts` (DOM-free, `tests/larkhill.test.ts`) and
   map's pins and the hub's Map tab (7), the phone tier's and night's
   shots.
 
-### Phase 2: the hospital
+### Phase 2: the hospital (built 2026-12-12, to sign off)
 
-- The ward block, the podium, the emergency canopy and bays, the helipad,
-  the car park, the garden. Solids and doors with it.
+Phase 1 was signed off by the owner on 2026-12-12 ("A": start Phase 2).
+Built as `larkgeneral.ts` (DOM-free, `tests/larkgeneral.test.ts`) and
+`larkgeneral3d.ts` (in Larkhill's chunk); the detail is
+`docs/guide/larkhill.md`.
+
+- **Larkhill General** on the north block: a two-storey podium with the
+  ward block on it (five floors of ribbon windows, white with a teal
+  line), its teal lift core the top at about 20 (the owner's answer 5),
+  the helipad and plant on the roof.
+- **The south front, along the road:** the emergency entrance under a
+  deep red-edged canopy with three painted bays at the west end, the main
+  entrance under its canopy in the middle with the name over it, the
+  pharmacy's front at the east end; a paved forecourt and a flower stall.
+- **The car park** at the east end: three open decks and a stair tower.
+  Solid all round: cars don't drive in and its inside isn't drawn.
+- **The patients' garden** at the west end: a clipped hedge with two
+  gaps, paths to a round bed, benches, five trees.
+- **Solids and doors** with it (`GENERAL_SOLIDS`, `GENERAL_DOORS`).
+- **Checked**: typecheck, lint, the tests (3,051 pass), the budgets (the
+  boot 758.4 of 775 KB gz, 1.0 up; the biggest lazy chunk unchanged). The
+  wide world's tests weren't run again: nothing here reads the edge. The
+  pictures are `docs/campus-shots/phase2-front.webp` and
+  `phase2-east.webp` (desktop, by day; the east one from before the last
+  touch-ups to the name board, the lobby's glass and a lamp).
+- **Left for later phases**: ambulances and parked cars, staff and
+  visitors (6); the pinned place that says "coming soon" (7); the night's
+  and the phone tier's pictures.
 
 ### Phase 3: the university's quads
 

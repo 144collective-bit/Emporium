@@ -129,5 +129,8 @@ keep it up to date when what it describes changes.
   clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/dashes.test.ts` a dash every gap however finely a line is stepped (roads3d.ts `dashes()`); `tests/baked.test.ts` the grown web
   against `LAID_STREETS`; `tests/council.test.ts` the allotments' track; `tests/southterraces.test.ts` the alleys
   off their blocks' pavements.
+- Larkhill: `tests/larkhill.test.ts` (the four roads still country roads, the ten blocks off every street, the
+  lanes, the dressing's fences, gates and lamps) and `tests/larkgeneral.test.ts` (the hospital on its block, the
+  ward block to about 20 and the rest under the old roof, the pieces apart, the doors clear, the garden's hedge).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

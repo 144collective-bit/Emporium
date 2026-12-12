@@ -44,6 +44,28 @@ when what it describes changes.
 - **Lamps** (`LARK_LAMPS`): lanterns as Crestmont's (`lampStyle()`), every
   18 along the sidewalks, a side in turn, clear of the lanes' mouths, their
   arms out over the road (`tests/lampfacing.test.ts`).
-- **Not built yet**: every building (Phases 2 to 4), the green and the
+- **Larkhill General** (Phase 2; `larkgeneral.ts`, DOM-free, tested in
+  `tests/larkgeneral.test.ts`; drawn by `larkgeneral3d.ts`, registered
+  from `larkhill3d.ts`, four sites): on the hospital's block. The podium
+  (`PODIUM`, two storeys, glass at the ground) with the ward block on it
+  (`WARD`, five floors of ribbon windows) and its teal lift core (`CORE`:
+  the top, `GENERAL_TOP`, about 20, **the owner's one exception in
+  Larkhill to the old roof's cap**; everything else here is under 12.5);
+  the helipad (`HELIPAD`) and plant on the roof; the main entrance under
+  its canopy in the middle of the south front (`ENTRANCE`), the emergency
+  entrance under a deep red-edged canopy with three painted bays at the
+  west end (`EMERGENCY`), the pharmacy's front at the east end
+  (`PHARMACY`); the paved forecourt (`FORECOURT`) and the flower stall
+  (`STALL`); the car park, three open decks and a stair tower, at the east
+  end (`CAR_PARK`, solid all round: its inside isn't drawn); the patients'
+  garden at the west end inside a clipped hedge with two gaps (`GARDEN`,
+  `HEDGES`: paths, a round bed, benches, five trees). What's solid is
+  `GENERAL_SOLIDS` (solids.ts); `GENERAL_DOORS` are where a visitor stands
+  at the two ways in, for Phase 7's place. One sign atlas of fixed made-up
+  copy (the name and EMERGENCY lit a little at night); the mark on the pad
+  and the signs are words and an H, never a red cross. Fins, frames,
+  columns, benches, flowers and the pad's lights are near only; phones
+  leave out the finest.
+- **Not built yet**: the university's buildings (Phases 3 and 4), the green and the
   river walk (5), the crowd's own style, night and sound (6), the places
   and the map's pins (7).

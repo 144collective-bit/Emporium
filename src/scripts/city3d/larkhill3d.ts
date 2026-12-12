@@ -2,13 +2,15 @@
  * Larkhill drawn (docs/campus-plan.md Phase 1; the data is larkhill.ts), a district loaded as you approach
  * (districts.ts `LAZY_DISTRICTS`), as sites (tilework.ts): the two lanes between the rows, paved kerb to kerb with a
  * darker edge each side, and near only the bollards across their mouths. The blocks and their sidewalks are the boot's
- * (world.ts), the lamps too (index.ts, `LARK_LAMPS`); the four roads are the country roads' (rural3d.ts).
+ * (world.ts), the lamps too (index.ts, `LARK_LAMPS`); the four roads are the country roads' (rural3d.ts). The
+ * hospital (Phase 2) is larkgeneral3d.ts's, registered here.
  */
 import * as THREE from 'three';
 import { Batch, toon } from './kit';
 import { site } from './tilework';
 import { STONE } from './palette';
 import { BOLLARDS, LANE_HALF, LANE_PIECES } from './larkhill';
+import { registerGeneral } from './larkgeneral3d';
 
 /** This module's address, for the site worker (districts.ts) */
 export const SELF = import.meta.url;
@@ -28,7 +30,9 @@ function strip(a: [number, number], b: [number, number], l: number, r: number, y
     .translate((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
 }
 
-export function register(_: { low: boolean; scene: THREE.Scene | null }) {
+export function register({ low }: { low: boolean; scene: THREE.Scene | null }) {
+  // Larkhill General on the north block (Phase 2, larkgeneral3d.ts)
+  registerGeneral(low);
   for (const { lane, row, pts } of LANE_PIECES) {
     const [a, b] = pts;
     const pad = LANE_HALF + 1;
