@@ -29,6 +29,16 @@ keep it up to date when what it describes changes.
   sign atlas (`viaduct-signs`), drawn by viaduct3d.ts. Tested in `tests/exitsigns.test.ts`. The old exits' numbers
   (`EXITS`, 1 to 8 and 6A) are no longer signed anywhere; `EXITS` stays only as the arterials' old junctions some
   older code is laid from.
+- **The high-tech kit** (docs/exits-plan.md Phase 7b2, `viakit.ts`, DOM-free, the highway drawing's chunk only;
+  tested in `tests/viakit.test.ts`): a smart gantry over each carriageway ahead of every exit's advance sign
+  (`SMART_GANTRIES`, `SMART`), a lane signal over each of its three lanes (`LANE_SIGNALS`, `Aspect`: a green arrow
+  down; the atlas also holds a red X and an amber diagonal arrow; never a number); LED road studs along the lane
+  lines and the deck's edges every `STUD.gap` (`STUD_LINES`, `studsAlong()`) and down every gore's edges
+  (`GORE_STUDS`), tiny and glowing at night, near only and not on phones; CCTV masts on the median at each
+  interchange and each corner (`CCTV_MASTS`, `MAST`); curve chevrons round the ring's four corners (`CHEVRONS`,
+  `CHEVRON`, viaduct.ts `RING_CORNERS`) on each carriageway's outside of the bend, facing its traffic, pointing into
+  the turn. All drawn inside the deck's own stretch sites by viaduct3d.ts (`smartGantry()`, `cctvMast()`,
+  `chevron()`; the atlas `viaduct-kit-glow` and `viaduct-kit-board`), so they add no sites.
 - **The exits were rebuilt** (the owner's ask, 2026-11-21, `docs/exits-plan.md`, signed off; Phase 1 done: the
   standard is `exitstd.ts`, DOM-free, `EXIT_STD`, `checkRamp()`, `checkInterchanges()`, tested in
   `tests/exitstd.test.ts`; Phase 2a done: the new interchanges are data in `exits2.ts`, DOM-free, `interchanges()`,

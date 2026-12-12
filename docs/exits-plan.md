@@ -393,7 +393,17 @@ lettered steps, each merged.
      advance one 95 ahead of its gore past its deceleration lane and one at the gore, a cantilever off the median
      where the parapet's open beside the ramp, both off the metro and the deck's lamps, the panel over the exit-only
      lane inside the parapet; a RING HIGHWAY sign by every on-ramp's foot. Tested in tests/exitsigns.test.ts.
-   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
+   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons. **Done (2026-12-12, the owner's
+     "then start 7b2, the kit"):** viakit.ts (DOM-free, the highway drawing's chunk; tests/viakit.test.ts):
+     `SMART_GANTRIES`, one over each carriageway ahead of every exit's advance sign (`SMART.ahead` 70, at least
+     `SMART.clear` 25 from any sign gantry), a lane signal over each of its three lanes (`LANE_SIGNALS`: a green arrow
+     down; the atlas has the red X and the amber diagonal too, never a number); `STUDS` along the line by the median,
+     between the lanes and by the edge every 6 on both carriageways (`studsAlong()`) and down each gore's edges
+     (`GORE_STUDS`), tiny, glowing at night, near only and not on phones; `CCTV_MASTS` on the median at each
+     interchange and each corner, off the lamps, every gantry and the metro; `CHEVRONS` round the ring's four corners
+     (viaduct.ts `RING_CORNERS`), each carriageway's on the bend's outside (the inner one's by the median, the outer
+     one's on the parapet), facing its traffic, pointing into the turn. Drawn in the deck's own stretch sites
+     (viaduct3d.ts), one small atlas (`viaduct-kit-glow`, `viaduct-kit-board`): no new sites.
 
    **7a1 done** (2026-12-06): the new interchanges are on for everyone. exitswitch.ts reads the page's address as the
    code loads (`?exits=old` the old ramps, kept to compare until 7a2; with no page, the tests and the bake, off), and
