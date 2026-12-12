@@ -367,7 +367,7 @@ sets the order (rule 2).
       ground, a site board with no words. One job with J10.
 - [x] **J17 (R1, small): the elevated railway's underside in The Trenches** (2026-12-11, night 19 passes 4 to 5: the el's spans given stringers, cross-beam ribs and bearings; the view's pale slabs were Trench Avenue station's platform, given a fascia beam, ribs and a conduit; its canopy's underside left for R1's sweep) (`t-high` [-101,5,181] to [-70,1,170]):
       the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
-- [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
+- [x] **J18 (R1): the air base's apron and its buildings** (2026-12-11, night 20 pass 2: the apron already had its joints and stands from H7 and the polish, but thin; the buildings' windows were near-only: the tower base's and fire station's windows all round and their roofs dressed at every distance, the stands' lines wider) (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
       hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
       plant and trim (`docs/military-plan.md`'s look).
@@ -1283,3 +1283,9 @@ session.)
   shapes The Trenches' land, the seams (`rampLand()`) and Westlake's outline by exit 8 (`quadrantEdge()`), so
   `RAMPS` stays until those move to the interchanges' land (a slice of its own, with shots). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget pass. Nothing drawn or walked changed.
+- 2026-12-11, night 20 pass 2 (23:10): J18 (R1), the air base's apron and buildings (#458). The apron already had its
+  joints, taxi lane and stands (H7, the polish), and the tower and fire station their windows, but near-only or thin,
+  so from the hunt's camera (`e-airbase`) bare boxes on a plain slab. Now at every distance: the tower base's window
+  bands all round and plant on its roof; the fire station's window band round its sides and back, its roof a
+  membrane with a rooflight strip and two plant units; the stands' lead-ins and stop bars wider (still faint from
+  that high). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.

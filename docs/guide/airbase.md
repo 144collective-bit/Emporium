@@ -105,7 +105,9 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
   lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
-  tower, the fire station, the fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  tower (its base's window bands all round and plant on its roof at every distance: the loop's J18), the fire station
+  (a window band round its sides and back, its roof a membrane with a rooflight strip and two plant units, J18), the
+  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
   near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).
