@@ -39,6 +39,11 @@ export const SELF = import.meta.url;
 /** Heights over their ground: the lawn, the hill's grid, the run-off, the gravel, the asphalt, its lines and kerbs, the pit lane, paint */
 const LAWN = 0.006;
 const HILL_LIFT = 0.004;
+/** How far the hill's grid is sunk under the run-off, and under the tunnel's roof */
+const HILL_SINK = 1.2;
+const ROOF_SINK = 0.14;
+/** The earth apron along the run-off's outer edge on the hill: how far out it reaches (past any sunk cell of the grid) */
+const APRON = 1.5;
 const ROOF_LIFT = 0.012;
 const RUNOFF_Y = 0.016;
 const GRAVEL_Y = 0.024;
@@ -310,7 +315,12 @@ function hillPiece(b: Batch, u0: number, v0: number, n: number, low: boolean) {
       const [u, v] = [u0 + i, v0 + j];
       const h = kart2Ground(u, v);
       H.push(h);
-      pos.push(SITE2.x0 + u, h + HILL_LIFT, SITE2.z0 + v);
+      // (a point under the run-off is sunk deep, one under the tunnel's roof a little: the hill's grid is a tile a cell,
+      // coarser than they are laid, and showed through them in a jagged edge. The cells that dip to a sunk point lie
+      // under the run-off or its earth apron, runoff(), so the edges seen are theirs)
+      const [x, z] = [SITE2.x0 + u, SITE2.z0 + v];
+      const sink = near(x, z, CLEAR2 - 0.25, (i) => !tunnel(i)).length ? HILL_SINK : near(x, z, ROOF_SPAN - 0.2, tunnel).length ? ROOF_SINK : 0;
+      pos.push(x, h + HILL_LIFT - sink, z);
     }
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
@@ -355,6 +365,17 @@ const outsideOf = (i: number) => (Math.abs(C.k[i]) > 1 / 25 ? -Math.sign(C.k[i])
 function runoff(b: Batch, run: number[]) {
   for (const s of [1, -1]) b.add(sweep(run, s > 0 ? laid(EDGE, CLEAR2, onLand(RUNOFF_Y)) : laid(-CLEAR2, -EDGE, onLand(RUNOFF_Y))), RUNOFF_C);
   const flat = (i: number) => Math.abs(kart2GroundAt(...side(i, outsideOf(i) * GRAVEL_OUT)) - C.y[i]) < 0.08;
+  // On the hill, an apron of earth past the run-off's edge, laid as finely as it is (the hill's own grid is sunk under
+  // the run-off and dips towards it: hillPiece()); not where another stretch of the lap runs close by
+  for (const sd of [1, -1]) {
+    const mid = sd * (CLEAR2 + APRON / 2);
+    const onHillside = (r: number) => {
+      const i = ((r % N) + N) % N;
+      const [x, z] = side(i, mid);
+      return kart2Ground(x - SITE2.x0, z - SITE2.z0) > 0.03 && !otherNear(x, z, CLEAR2 + APRON / 2 + 0.3, i);
+    };
+    for (const r of runsIn(run, onHillside)) b.add(sweep(r, sd > 0 ? laid(CLEAR2, CLEAR2 + APRON, onLand(RUNOFF_Y - 0.005), 0.5) : laid(-(CLEAR2 + APRON), -CLEAR2, onLand(RUNOFF_Y - 0.005), 0.5)), HILL_C);
+  }
   for (const sd of [1, -1]) {
     let part: number[] = [];
     const flush = () => {
@@ -473,6 +494,12 @@ function runsIn(run: number[], keep: (i: number) => boolean): number[][] {
   return out;
 }
 
+/** The tunnel's roof's top: on the hill, but sunk where the run-off of a stretch crossing over the tunnel covers it (both
+ * lie on the hill there, laid differently: they showed through each other in shards) */
+const onRoof = (i: number, lat: number) => {
+  const [x, z] = side(i, lat);
+  return hillAt(x - SITE2.x0, z - SITE2.z0) + ROOF_LIFT - (near(x, z, CLEAR2 - 0.1, (j) => !tunnel(j)).length ? 0.5 : 0);
+};
 /** The tunnel: its walls and ceiling (facing in), its roof's top in the hill, its portals and their frames, neon inside */
 function tunnelRun(b: Batch, run: number[], low: boolean) {
   const floor = onRoad(0);
@@ -484,7 +511,7 @@ function tunnelRun(b: Batch, run: number[], low: boolean) {
   const open = (i: number) => near(C.x[i], C.z[i], CLEAR2 - ROOF_SPAN, (j) => !tunnel(j)).length === 0;
   let part: number[] = [];
   const flush = () => {
-    if (part.length > 1) b.add(sweep(part, laid(-ROOF_SPAN, ROOF_SPAN, onHill(ROOF_LIFT))), HILL_C);
+    if (part.length > 1) b.add(sweep(part, laid(-ROOF_SPAN, ROOF_SPAN, onRoof)), HILL_C);
     part = [];
   };
   for (const i of run) {

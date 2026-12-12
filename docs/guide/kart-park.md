@@ -44,7 +44,11 @@ keep it up to date when what it describes changes.
   outside where the ground lies flat; on the road, near only (`wear()`), rubber along the racing line (`lineAt()`),
   skid marks into the hard corners, patches of newer tarmac and joints. The hill over the tunnel and the west bank are bare too (the owner's second ask, the same day): earth,
   darker on the steep faces, with boulders and, near only, pebbles and dry scrub (`hillRocks()`, seeded by the
-  square, clear of the run-off, nothing solid; fewer on phones). Only the land outside the fence stays green. Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
+  square, clear of the run-off, nothing solid; fewer on phones). Only the land outside the fence stays green.
+  Where the hill meets the run-off the join is the run-off's own (the owner's third ask): the hill's grid, a tile a
+  cell, is sunk under the run-off (`HILL_SINK`) and an earth apron laid as finely as the run-off covers the cells
+  that dip to it (`APRON`); the tunnel's roof strip is sunk where a stretch crossing over it lays its run-off
+  (`onRoof`). Anything new laid on the hill beside the track follows the same rule, or it shows through in shards. Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
 - **The venue** is `kartvenue2.ts` (DOM-free, `tests/kartvenue2.test.ts`), drawn by `kartvenue2-3d.ts`: the
   workshops, the tyre store and the hire-kart garage; the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`, `WASH2`,
   `SCRUT2`, `WEIGH2`); race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`); the visitors' side
