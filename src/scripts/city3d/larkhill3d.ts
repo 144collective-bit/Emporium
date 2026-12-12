@@ -14,6 +14,8 @@ import { registerGeneral } from './larkgeneral3d';
 import { registerQuads } from './larkquads3d';
 import { registerCampus } from './larkcampus3d';
 import { registerGreen } from './larkgreen3d';
+import { registerLife } from './larklife3d';
+import type { Tick } from './world';
 
 /** This module's address, for the site worker (districts.ts) */
 export const SELF = import.meta.url;
@@ -33,7 +35,7 @@ function strip(a: [number, number], b: [number, number], l: number, r: number, y
     .translate((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
 }
 
-export function register({ low }: { low: boolean; scene: THREE.Scene | null }) {
+export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   // Larkhill General on the north block (Phase 2, larkgeneral3d.ts)
   registerGeneral(low);
   // The university's old stone: the quads, the clock tower, the library, the great hall (Phase 3, larkquads3d.ts)
@@ -43,6 +45,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null }) {
   // The green and the river: the sports ground, the botanic garden, the river walk, the boathouse, the street trees
   // (Phase 5, larkgreen3d.ts)
   registerGreen(low);
+  // Its life: the people, the riders' bikes, the ambulances, the lanterns (Phase 6, larklife3d.ts)
+  registerLife(low, scene, tick);
   for (const { lane, row, pts } of LANE_PIECES) {
     const [a, b] = pts;
     const pad = LANE_HALF + 1;

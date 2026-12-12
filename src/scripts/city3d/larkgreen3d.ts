@@ -145,6 +145,13 @@ function barrel(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', m: 
   b.add(g.translate((x0 + x1) / 2, y, (z0 + z1) / 2), m);
 }
 
+/** A low lantern standing on y: an iron post, a lit head, a cap (the river walk's; the quads' and the garden's, larklife3d.ts) */
+export function lantern(b: Batch, x: number, y: number, z: number) {
+  cyl(b, 0.05, 1.05, x, y, z, IRON, 6, 0.07);
+  box(b, x - 0.1, y + 1.05, z - 0.1, x + 0.1, y + 1.27, z + 0.1, LANTERN);
+  box(b, x - 0.14, y + 1.27, z - 0.14, x + 0.14, y + 1.32, z + 0.14, IRON);
+}
+
 /* ---------- The sports ground ---------- */
 
 function drawSports(b: Batch, low: boolean) {
@@ -293,9 +300,7 @@ function drawWalk(b: Batch, from: number, to: number) {
     for (const [x, z] of WALK_BENCHES) if (inside(x)) bench(b, x, WALK_Y, z, 0);
     for (const [x, z] of WALK_LANTERNS) {
       if (!inside(x)) continue;
-      cyl(b, 0.05, 1.05, x, WALK_Y, z, IRON, 6, 0.07);
-      box(b, x - 0.1, WALK_Y + 1.05, z - 0.1, x + 0.1, WALK_Y + 1.27, z + 0.1, LANTERN);
-      box(b, x - 0.14, WALK_Y + 1.27, z - 0.14, x + 0.14, WALK_Y + 1.32, z + 0.14, IRON);
+      lantern(b, x, WALK_Y, z);
     }
   });
 }

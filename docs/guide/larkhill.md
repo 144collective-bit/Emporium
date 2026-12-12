@@ -136,5 +136,36 @@ when what it describes changes.
   in landuse.ts (the wood's trees keep off the garden, its paths and the
   boathouse) and a lawn influence in ground.ts; `GREEN_DOORS` for Phase
   7's places. All under the old roof (`GREEN_TOP`).
-- **Not built yet**: the crowd's own style, rowers, night and sound
-  (Phase 6), the places and the map's pins (7).
+- **Its life** (Phase 6; `larklife.ts`, DOM-free, tested in
+  `tests/larklife.test.ts`; `larklife3d.ts`, registered from
+  `larkhill3d.ts`, which now takes `scene` and `tick`). The people are the
+  city's crowd's (life.ts `addPeople()`: `LARK_IDLE` standing and sitting,
+  `LARK_MOVERS` on loops and beats: `QUAD_LOOPS`, `LANE_BEATS`,
+  `WALK_BEAT`, `GARDEN_BEAT`, `FORECOURT_BEAT`, `JOG_LOOP`; phones get one idle
+  in three and the untrimmed movers; the crowd's reserve went to 590, 300 on
+  phones, for them: `tests/spareslots.test.ts`). They dress by where they stand: crowdlook.ts `districtAt()`
+  gives `hospital` on the hospital's block and `campus` over the rest of
+  the quarter, the garden and the river walk (`STYLES.campus`,
+  `STYLES.hospital`). **The riders** (`LARK_RIDERS`, `riderAt()`,
+  `RIDE_LOOP`): two along the river walk, east down its middle and back
+  along its water side inside the lanterns; their ids hold `cyclist` so
+  they dress as riders; the bikes are one instanced mesh in the chunk,
+  moved on the tick while the camera's near. The river walk is narrow, so
+  its lines are fixed: benches at its back (z0 + 0.3), strollers at
+  z0 + 0.9, riders at z0 + 1.4 and z0 + 1.85, lanterns at z1 - 0.3; the
+  test holds them apart. **The rowers** are the river's: riverlife.ts
+  `LARK_CREW` (in `riverMovers()`, so riverlife.test.ts checks it against
+  the lanes, the banks and the tall ship), drawn by riverlife3d.ts with
+  the town's eight's shell in maroon and navy. **The ambulances**
+  (`AMBULANCES`, `AMBULANCE_SOLIDS`): two box vans from the city's parked
+  cars in the outer emergency bays, the middle bay clear for the doors; a
+  teal band and a steady light bar drawn on each; solid when the chunk
+  loads (`addSolids()`). None drives: the roads carry the city's traffic,
+  which a scripted vehicle can't see. **The lanterns** (`LANTERNS`): low
+  ones in the quads, the court, by the library's steps and in the garden,
+  drawn near only (larkgreen3d.ts `lantern()`), not street lamps. **The
+  sound**: ambience.ts `campus` (the quarter's share: `HUMS.campus`, the
+  park's birds at `CAMPUS_BIRDS`), the union's terrace in `cafe`, and
+  `clock` (the tower's chime on the hour: sound.ts tolls it at a higher
+  pitch and quicker than the two bells).
+- **Not built yet**: the places and the map's pins (Phase 7).

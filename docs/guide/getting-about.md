@@ -178,7 +178,9 @@ keep it up to date when what it describes changes.
     hall; sound.ts damps the outdoor layers by it), `home` (in Degen's
     house on foot, home.ts `inHouse()`: damped further, a faint hum), `karts` (the kart
     park: engines idling, a tannoy), `airbase` (Northgate Air Base: far engines across the field, all of it inside
-    its fence and fading over 80 past it, airbase.ts `inAirbase()` / `fromFence()`) (the stadium's match-night crowd
+    its fence and fading over 80 past it, airbase.ts `inAirbase()` / `fromFence()`), `campus` and `clock` (Larkhill: a quiet
+    hum, the park's birds, the union's terrace in `cafe`, the university's clock chiming the hour:
+    docs/guide/larkhill.md) (the stadium's match-night crowd
     went with it, 2026-11-22); `sound.update()` mixes its layers
     from it (and the el's rumble from `metro.rumbleAt()`), where you walk
     or where the City view looks, each new layer's graph made the first

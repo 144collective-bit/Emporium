@@ -125,7 +125,7 @@ export const RACKS: Pt[] = [
   [661.5, 74.2],
 ];
 /** Benches along the walk, facing the water */
-export const WALK_BENCHES: Pt[] = Array.from({ length: 9 }, (_, k): Pt => [WALK.x0 + 10 + k * 22, WALK.z0 + 0.45]).filter(([x]) => x < BOATHOUSE.rect[0] - 2 || x > BOATHOUSE.rect[2] + 2);
+export const WALK_BENCHES: Pt[] = Array.from({ length: 9 }, (_, k): Pt => [WALK.x0 + 10 + k * 22, WALK.z0 + 0.3]).filter(([x]) => x < BOATHOUSE.rect[0] - 2 || x > BOATHOUSE.rect[2] + 2);
 /** Low lanterns along the walk's water side, between the benches (drawn in the chunk, near only: not street lamps) */
 export const WALK_LANTERNS: Pt[] = Array.from({ length: 8 }, (_, k): Pt => [WALK.x0 + 21 + k * 22, WALK.z1 - 0.3]);
 /** Trees on the flat of the bank where it's wide (x, z, size) */

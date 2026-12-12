@@ -12,8 +12,9 @@ right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
 2026-12-12. Phase 2 (the hospital) was built and signed off 2026-12-12. Phase 3
 (the university's quads) was built and signed off the same day. Phase 4
 (the rest of the campus) was built and signed off the same day. Phase 5
-(the green and the river) is built, 2026-12-12, and waits for the owner's
-sign-off; Phase 6 (life, night and sound) is next.** Built a phase at a
+(the green and the river) was built and signed off the same day. Phase 6
+(life, night and sound) is built, 2026-12-12, and waits for the owner's
+sign-off; Phase 7 (places, the map and the review) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -333,7 +334,7 @@ Built as `larkcampus.ts` (DOM-free, `tests/larkcampus.test.ts`) and
   and the river walk (5), students and bikes (6), the union's pinned
   place (7).
 
-### Phase 5: the green and the river (built 2026-12-12, to sign off)
+### Phase 5: the green and the river (built and signed off 2026-12-12)
 
 Phase 4 was signed off by the owner on 2026-12-12 ("Start Phase 5").
 Built as `larkgreen.ts` (DOM-free, `tests/larkgreen.test.ts`) and
@@ -377,13 +378,56 @@ Built as `larkgreen.ts` (DOM-free, `tests/larkgreen.test.ts`) and
 - **Left for later phases**: rowers on the water, students, bikes, night
   and sound (6), the pinned places (7).
 
-### Phase 6: life, night and sound
+### Phase 6: life, night and sound (built 2026-12-12, to sign off)
 
-- The crowd's style in `STYLES` / `districtAt()` (students, scrubs), bikes,
-  an ambulance on a route to town and back with no siren under reduced
-  motion and none by default, rowers on a line of their own on the water.
-- Lit windows, the quads' lamps, the clock's chime; a `campus` layer in
-  `ambience.ts`.
+Phase 5 was signed off by the owner on 2026-12-12 ("Start Phase 6").
+Built as `larklife.ts` (DOM-free, `tests/larklife.test.ts`) and
+`larklife3d.ts` (in Larkhill's chunk), with the crowd's styles in
+`crowdlook.ts`, the rowers in `riverlife.ts` and the sound in
+`ambience.ts` and `sound.ts`; the detail is `docs/guide/larkhill.md`.
+
+- **The crowd's styles**: `campus` (students in hoodies, track tops and
+  puffers in maroon, navy and bottle green, a backpack on most, headphones
+  on many, a few tutors in tweedy suits) and `hospital` (scrubs in teal,
+  blue and green, white coats, nothing on their heads), by where a person
+  stands (`districtAt()`).
+- **People**: pairs talking in the quads and the court, readers on the
+  benches, window shoppers on Lark Row, a queue on the union's terrace,
+  people waiting at the hospital's doors; walkers round the quads' lawns,
+  along the lanes, the river walk, the garden's long walk and the
+  hospital's forecourt; joggers round the track. Half of them on phones.
+- **Bikes**: two riders along the river walk and back, on their bikes.
+- **Rowers**: the university's eight in maroon and navy, out and back off
+  the boathouse between the first two boats' lanes (the bank side of the
+  first lane is too narrow for a turn).
+- **Ambulances**: two parked in the outer emergency bays, white with a
+  teal band and a steady blue light bar; made up, no cross, no siren.
+- **Night**: the windows were already lit; low lanterns now stand at the
+  corners of the quads' lawns, down the court, by the library's steps and
+  in the botanic garden.
+- **Sound**: a quiet hum over the quarter, the park's birdsong by day and
+  its owl at night, the café's murmur on the union's terrace, and the
+  clock's chime on the hour from its tower (lighter and quicker than St
+  Aldwyn's and City Hall's bells).
+- **Where it differs from the plan, for the owner:** the plan had an
+  ambulance driving to town and back. The public roads carry the city's
+  own traffic, and a scripted vehicle can't see it (it would drive
+  through cars), so the ambulances are parked. One could drive if it were
+  made one of the traffic's own vehicles: a bigger job in `life.ts`, to be
+  asked for by name.
+- **Two things in the city's own crowd, changed with it** (`life.ts`,
+  `index.ts`): a spare slot filled by a chunk is now dressed in the kind
+  it was made as (an outfit of another kind left its trousers out, so
+  people from any chunk could stand with no legs at a distance: seen in
+  this phase's first pictures); and the crowd's spare slots went from 520
+  to 590 (phones 280 to 300), since every chunk's people at once had 516
+  of them before Larkhill's 66 (phones get 28 of them).
+  `tests/spareslots.test.ts` counts Larkhill's now.
+- **Checked**: typecheck, lint, the tests (3078 pass), the budgets
+  (the boot 762.0 of 775 KB gz; the biggest lazy chunk unchanged). The
+  pictures are `docs/campus-shots/phase6-*.webp` (desktop, day and
+  night).
+- **Left for Phase 7**: the pinned places, the map, the review.
 
 ### Phase 7: places, the map and the review
 
