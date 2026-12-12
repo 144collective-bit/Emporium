@@ -228,7 +228,9 @@ Each phase merges on its own and leaves the city working; the new park was behin
 
 The owner's ask once it was built: no grass round the track, more realistic. Inside the fence the lawn became packed
 earth, the run-off tarmac with painted strips and gravel traps, and the road got rubber, skid marks, patches and
-joints (`docs/guide/kart-park.md`; `docs/kart-shots/no-grass.webp`). The hill over the tunnel is bare earth too, with rocks and dry scrub.
+joints (`docs/guide/kart-park.md`; `docs/kart-shots/no-grass.webp`). The hill over the tunnel is bare earth too, with rocks and dry scrub. Checked by night and on
+the phone tier, day and night; headless on the phone tier by day the kart view draws 93 calls and 0.22M triangles
+after it (81 before, the old park's 135).
 
 ## Risks
 
