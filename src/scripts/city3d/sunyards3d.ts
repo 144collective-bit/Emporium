@@ -13,9 +13,10 @@ import { site } from './tilework';
 import { SLAB, type Tick } from './world';
 import { hip } from './roofs3d';
 import { addSolids } from './solids';
+import { tagSegs } from './climbable';
 import { TILE, tileOf } from './tiles';
 import { HOUSES, SCHEMES, type House } from './sunhouses';
-import { BED_W, BLOCK, DRESS_R, GROUNDS, SPRINKLERS, WALLS, YARDS, YARD_SOLIDS, islandOf, sprayAt, sprinklerOn, type Plant, type Yard } from './sunyards';
+import { BED_W, BLOCK, DRESS_R, GROUNDS, SPRINKLERS, WALLS, YARDS, YARD_SOLIDS, YARD_WALL_RUNS, islandOf, sprayAt, sprinklerOn, type Plant, type Yard } from './sunyards';
 import { SUNRIDGE_RECT } from './sunridge';
 import { CROWD_VIEW } from './character';
 import { GARDENS, LOTS } from './sunridgelots';
@@ -427,7 +428,11 @@ export function registerYards(low: boolean, scene: THREE.Scene | null) {
       b.build(into, { cast: true, receive: true });
     });
   }
-  if (scene) addSolids(YARD_SOLIDS);
+  if (scene) {
+    addSolids(YARD_SOLIDS);
+    // (its block walls are climbed over: docs/climb-plan.md Phase 1)
+    tagSegs(YARD_WALL_RUNS);
+  }
 }
 
 /**

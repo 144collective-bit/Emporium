@@ -320,16 +320,19 @@ export function frontWalls(h: House): [Pt, Pt][] {
 export const WALL_H = 0.32;
 /** The houses (their tops over their bases: not lifted again) and their front walls (on the ground: lifted, solids.ts) */
 export const TERRACE_SOLIDS: Box[] = HOUSES.flatMap((h) => cover(houseFoot(h), h.base + TERRACE.eaves + TERRACE.ridge, 0.6));
-export const TERRACE_GROUND_SOLIDS: Box[] = HOUSES.flatMap((h) =>
-  frontWalls(h).flatMap(([a, c]) => {
+/** Each front wall's run with its boxes (the walls are gone over: docs/climb-plan.md Phase 3, terracedress.ts) */
+export const FRONT_WALL_RUNS: { house: string; a: Pt; b: Pt; boxes: Box[] }[] = HOUSES.flatMap((h) =>
+  frontWalls(h).map(([a, c]) => {
     // (in short pieces, so a slanting wall's boxes don't fill the yard behind it)
     const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.5));
-    return Array.from({ length: n }, (_, i): Box => {
+    const boxes = Array.from({ length: n }, (_, i): Box => {
       const [p, q] = [i / n, (i + 1) / n].map((f): Pt => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]);
       return [Math.min(p[0], q[0]) - 0.07, Math.min(p[1], q[1]) - 0.07, Math.max(p[0], q[0]) + 0.07, Math.max(p[1], q[1]) + 0.07, WALL_H];
     });
+    return { house: h.id, a, b: c, boxes };
   })
 );
+export const TERRACE_GROUND_SOLIDS: Box[] = FRONT_WALL_RUNS.flatMap((r) => r.boxes);
 /** Where the terraces stand, all of them (districts.ts loads their drawing within reach of it) */
 export const TERRACES_RECT: [number, number, number, number] = (() => {
   const pts = HOUSES.flatMap((h) => plotOf(h));

@@ -14,6 +14,7 @@ import { ENDS_LAMPS } from './endswood';
 import { FOOTPATHS, SOUTH_CROSSINGS } from './south';
 import { ENDS_SPAWNS } from './endsplaces';
 import type { Box } from './solids';
+import { chainSeg, type ClimbSeg } from './climbable';
 
 type Pt = [number, number];
 
@@ -272,6 +273,13 @@ export const greenBack = (s: Shop): [Pt, Pt][] => {
 
 /** The solids: the things on the sidewalk (on the ground, lifted with it); the green's railings (its gate open),
  * benches, tree, planters, bin and back wall; joined on the main thread as the village's chunk loads (highroad3d.ts) */
+/** The green's railings and back wall as runs to go over (docs/climb-plan.md Phase 3; marked as the chunk joins them) */
+export const GREEN_WALL_RUNS: ClimbSeg[] = GAP
+  ? [
+      ...greenRails(GAP).map(([a, c]) => chainSeg('wall', chain(GAP!, a, c, GROUND + GREEN.railing), HALF * 2)),
+      ...greenBack(GAP).map(([a, c]) => chainSeg('wall', chain(GAP!, a, c, GROUND + GREEN.backWall), HALF * 2)),
+    ]
+  : [];
 export const STREET_SOLIDS: Box[] = [
   ...STREET.filter((t) => t.kind !== 'bikes').flatMap((t) => boxOf(SHOP_OF.get(t.shop)!, t.x, t.v, t.size[0], t.size[1], t.size[2])),
   // (a cycle stand's two hoops, not the gap between them)

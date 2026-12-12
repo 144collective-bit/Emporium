@@ -20,11 +20,12 @@ import { GARDEN, GARDENS } from './southgardens';
 import { boardFence, sideGate } from './gardenkit3d';
 import { drawAlley } from './alley3d';
 import { ALLEY_DRESS_OF, ALLEY_SOLIDS } from './alleydress';
-import { CURTAINS, DRESS_OF, YARD as YARD_DRESS, YARD_SOLIDS, backRuns } from './terracedress';
+import { CURTAINS, DRESS_OF, FRONT_RUNS, YARD as YARD_DRESS, YARD_RUNS, YARD_SOLIDS, backRuns } from './terracedress';
+import { tagSegs } from './climbable';
 import { addSolids } from './solids';
 import { ALLEYS, DOOR_U, GINNELS, HOUSES, TERRACE, WALL_H, frontWalls, houseFoot, plotOf, type House } from './southterraces';
 import { CHANCEL, CHURCH_BASE, CHURCH_LOW, CHURCH_PATH, HEIGHTS, LYCHGATE, NAVE, PATH_W, PORCH, PORCH_DOOR, SPIRE_TIP, TOWER } from './aldwyns';
-import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_PATH, YARD_PATH_W, YARD_WALL, YARD_WALL_H, YEWS } from './churchyard';
+import { BENCH_L, CHURCHYARD_SOLIDS, FLOWER_BED, GRAVE_DRESS, GRAVES, YARD_BENCH, YARD_EDGE, YARD_PATH, YARD_PATH_W, YARD_WALL, YARD_WALL_H, YARD_WALL_RUNS, YEWS } from './churchyard';
 import { PLANT } from './palette';
 import { registerHighRoad } from './highroad3d';
 import { pubPlaces } from './pubgames';
@@ -806,11 +807,13 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   if (!PUB_PLACES.length) PUB_PLACES.push(...pubPlaces());
   PUB_PLAY.spot = scene && ((g) => pubSpot(g, scene, low));
   // (on the main thread: the yards' walls and fences solid, their gates open: docs/townhouse-plan.md Phase 2)
-  if (scene) addSolids(YARD_SOLIDS);
+  if (scene) addSolids(YARD_SOLIDS), tagSegs(YARD_RUNS);
+  // (the houses' front walls are in the boot's solids, southterraces.ts: gone over, docs/climb-plan.md Phase 3)
+  if (scene) tagSegs(FRONT_RUNS);
   // (the alleys' bins out and their bollards: docs/backalleys-plan.md)
   if (scene) addSolids(ALLEY_SOLIDS);
   // (St Aldwyn's churchyard: its wall, lychgate posts and graves, on the ground and lifted with it)
-  if (scene) addSolids(CHURCHYARD_SOLIDS);
+  if (scene) addSolids(CHURCHYARD_SOLIDS), tagSegs(YARD_WALL_RUNS);
   for (let i = 0; i < HOUSES.length; i += CHUNK) {
     const list = HOUSES.slice(i, i + CHUNK);
     site(`village houses ${i}`, rectOf(list.flatMap((h) => plotOf(h)), 1.5), (into) => {
