@@ -9,8 +9,9 @@ university").
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/campus-map.png`, signed off by the owner the same day ("Map looks
 right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
-2026-12-12. Phase 2 (the hospital) is built, 2026-12-12, and waits for the
-owner's sign-off; Phase 3 (the university's quads) is next.** Built a phase at a
+2026-12-12. Phase 2 (the hospital) was built and signed off 2026-12-12. Phase 3
+(the university's quads) is built, 2026-12-12, and waits for the owner's
+sign-off; Phase 4 (the rest of the campus) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -235,7 +236,7 @@ Built as `larkhill.ts` (DOM-free, `tests/larkhill.test.ts`) and
   map's pins and the hub's Map tab (7), the phone tier's and night's
   shots.
 
-### Phase 2: the hospital (built 2026-12-12, to sign off)
+### Phase 2: the hospital (built and signed off 2026-12-12)
 
 Phase 1 was signed off by the owner on 2026-12-12 ("A": start Phase 2).
 Built as `larkgeneral.ts` (DOM-free, `tests/larkgeneral.test.ts`) and
@@ -265,9 +266,37 @@ Built as `larkgeneral.ts` (DOM-free, `tests/larkgeneral.test.ts`) and
   visitors (6); the pinned place that says "coming soon" (7); the night's
   and the phone tier's pictures.
 
-### Phase 3: the university's quads
+### Phase 3: the university's quads (built 2026-12-12, to sign off)
 
-- The quads from a kit, the clock tower, the library, the great hall.
+Phase 2 was signed off by the owner on 2026-12-12 ("Start Phase 3").
+Built as `larkquads.ts` (DOM-free, `tests/larkquads.test.ts`) and
+`larkquads3d.ts` (in Larkhill's chunk); the detail is
+`docs/guide/larkhill.md`.
+
+- **The quad kit:** a quad is data (its outside, its ranges' depth and
+  height, its sides, its gateways) and one drawing: honey stone ranges
+  under slate roofs, two rows of windows, chimneys, a passage at each
+  gateway with the range carrying on over it, paths across the lawn.
+- **The Old Quad** on the middle block: four ranges, a gateway on every
+  side. **The clock tower** over its north gateway onto the road, the
+  university's name carved over the arch, a clock on four faces: the
+  tallest thing here at about 11.8, under the old roof (answer 5).
+- **The library** east of it across a paved court: a portico of six
+  columns and a pediment on the road, a copper dome on a drum.
+- **The great hall** on the block east of Scholars' Lane: one tall slate
+  roof, buttresses with tall windows between, a porch on the lane, a slim
+  copper spire.
+- **The New Quad** on the south-east block: three ranges, open to the
+  river.
+- **Solids and doors** with it (`QUAD_SOLIDS`, `QUAD_DOORS`).
+- **Checked**: typecheck, lint, the tests (3,056 pass), the budgets (the
+  boot 759.4 of 775 KB gz, 1.0 up; the biggest lazy chunk unchanged). The
+  wide world's tests weren't run again: nothing here reads the edge. The
+  pictures are `docs/campus-shots/phase3-over.webp`, `phase3-hall.webp`
+  and `phase3-north.webp` (desktop, by day).
+- **Left for later phases**: the rest of the campus (4), the trees and
+  the river walk (5), students and porters (6), the library's pinned
+  place (7).
 
 ### Phase 4: the rest of the campus
 
