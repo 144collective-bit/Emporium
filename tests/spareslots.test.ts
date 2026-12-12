@@ -1,4 +1,4 @@
-// The crowd's spare slots (life.ts `addPeople()`, index.ts's `reserve`: 520, phones 280) taking every district chunk's
+// The crowd's spare slots (life.ts `addPeople()`, index.ts's `reserve`: 590, phones 300) taking every district chunk's
 // people at once: the shots and a long walk load every chunk, and the slots are never given back, so the last chunk in
 // (the village's: Aldwyn's Green Rec's people, docs/rec-plan.md, the allotments', docs/allotments-plan.md, and the
 // community centre's, docs/centre-plan.md, and the corner shops', docs/shops-plan.md, and the bungalows', docs/bungalows-plan.md) must still find room. Each list as its chunk trims it.
@@ -19,6 +19,7 @@ import { ALLOT_IDLE, ALLOT_MOVERS } from '../src/scripts/city3d/allotdress';
 import { CENTRE_IDLE, CENTRE_MOVERS } from '../src/scripts/city3d/centredress';
 import { SHOP_IDLE, SHOP_MOVERS } from '../src/scripts/city3d/shopdress';
 import { BUNG_IDLE, BUNG_MOVERS } from '../src/scripts/city3d/bungalowdress';
+import { LARK_IDLE, LARK_MOVERS } from '../src/scripts/city3d/larklife';
 
 type Trimmed = { trim?: boolean };
 const every = (low: boolean) => <T,>(l: readonly T[]) => (low ? l.filter((_, i) => i % 2 === 0).length : l.length);
@@ -41,11 +42,12 @@ function count(low: boolean) {
     centre: half(CENTRE_IDLE) + kept(CENTRE_MOVERS),
     shops: half(SHOP_IDLE) + kept(SHOP_MOVERS),
     bungalows: half(BUNG_IDLE) + kept(BUNG_MOVERS),
+    larkhill: (low ? LARK_IDLE.filter((_, i) => i % 3 === 0).length : LARK_IDLE.length) + kept(LARK_MOVERS),
   };
   return { by, all: Object.values(by).reduce((a, b) => a + b, 0) };
 }
 
-test("the crowd's spare slots take every chunk's people at once, the village's last in with them (520, phones 280)", () => {
+test("the crowd's spare slots take every chunk's people at once, the village's last in with them (590, phones 300)", () => {
   const tiers = readFileSync(new URL('../src/scripts/city3d/index.ts', import.meta.url), 'utf8');
   const reserve = (tier: string) => Number(new RegExp(`\\b${tier}: \\{[^}]*\\breserve: (\\d+)`).exec(tiers)![1]);
   for (const [low, slots] of [[false, reserve('high')], [false, reserve('medium')], [true, reserve('low')]] as const) {

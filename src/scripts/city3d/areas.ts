@@ -35,6 +35,7 @@ export const AREAS: Area[] = [
   { id: 'southyards', name: 'Southfield Yards', character: 'industry' },
   { id: 'airport', name: 'Sector 7 Airport', character: 'airport' },
   { id: 'karts', name: 'The kart park', character: 'sport' },
+  { id: 'larkhill', name: 'Larkhill', character: 'estates' },
 ];
 export const AREA_IDS = AREAS.map((a) => a.id);
 
@@ -46,7 +47,7 @@ export function areaOfBlock(b: Block): string | null {
   if (b.id === 'uptown-north') return 'uptown-north';
   if (b.id === 'palm-court') return 'palm-court';
   if (b.id === 'mall' || b.id === 'mall-park') return 'mall';
-  const byRef: Record<string, string> = { uptown: 'uptown', westlake: 'westlake', sunridge: 'sunridge', crestmont: 'crestmont', trenches: 'trenches', endswood: 'endswood', south: 'endswood', docks: 'docks', strip: 'strip', southfield: 'southfield', southyards: 'southyards' };
+  const byRef: Record<string, string> = { uptown: 'uptown', westlake: 'westlake', sunridge: 'sunridge', crestmont: 'crestmont', trenches: 'trenches', endswood: 'endswood', south: 'endswood', docks: 'docks', larkhill: 'larkhill', strip: 'strip', southfield: 'southfield', southyards: 'southyards' };
   return (b.ref && byRef[b.ref]) ?? null;
 }
 

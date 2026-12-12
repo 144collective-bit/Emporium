@@ -26,6 +26,7 @@ import { CREST_LAMPS } from './crestmont';
 import { SUN_LAMPS } from './sunridge';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, SUN_SPAWNS } from './sunplaces';
 import { DOCK_LAMPS } from './docks';
+import { LARK_LAMPS } from './larkhill';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
@@ -50,6 +51,7 @@ import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
@@ -181,9 +183,9 @@ setGroundLift(southLift, SOUTH_GROUND_RECT);
 type Tier = 'high' | 'medium' | 'low';
 
 const TIERS = {
-  high: { dpr: 2, shadows: 2048, msaa: 4, bloomScale: 0.5, cars: 38, buses: 3, trucks: 4, police: 3, bikes: 6, crest: 6, sun: 3, strip: 7, reserve: 520, walkers: 100, trees: 250, rain: 6000, clouds: 12, far: 120, nearBudget: 64 },
-  medium: { dpr: 1.5, shadows: 768, msaa: 0, bloomScale: 0.5, cars: 27, buses: 2, trucks: 3, police: 3, bikes: 6, crest: 5, sun: 2, strip: 6, reserve: 520, walkers: 62, trees: 150, rain: 3500, clouds: 9, far: 110, nearBudget: 48 },
-  low: { dpr: 1.25, shadows: 0, msaa: 0, bloomScale: 0.3, cars: 16, buses: 2, trucks: 2, police: 2, bikes: 3, crest: 3, sun: 1, strip: 4, reserve: 280, walkers: 15, trees: 90, rain: 1200, clouds: 4, far: 90, nearBudget: 32 },
+  high: { dpr: 2, shadows: 2048, msaa: 4, bloomScale: 0.5, cars: 38, buses: 3, trucks: 4, police: 3, bikes: 6, crest: 6, sun: 3, strip: 7, reserve: 590, walkers: 100, trees: 250, rain: 6000, clouds: 12, far: 120, nearBudget: 64 },
+  medium: { dpr: 1.5, shadows: 768, msaa: 0, bloomScale: 0.5, cars: 27, buses: 2, trucks: 3, police: 3, bikes: 6, crest: 5, sun: 2, strip: 6, reserve: 590, walkers: 62, trees: 150, rain: 3500, clouds: 9, far: 110, nearBudget: 48 },
+  low: { dpr: 1.25, shadows: 0, msaa: 0, bloomScale: 0.3, cars: 16, buses: 2, trucks: 2, police: 2, bikes: 3, crest: 3, sun: 1, strip: 4, reserve: 300, walkers: 15, trees: 90, rain: 1200, clouds: 4, far: 90, nearBudget: 32 },
 };
 
 /** The device as the tier's rules (gputier.ts) read it; `gpu`, the graphics' name, once there's a renderer */
@@ -446,6 +448,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const s = pickSpot(scene, e.id, ENDS_SLAB + southLift(e.pin[0], e.pin[1]), e.boxes, e.land, e.pinH, e.pin);
     spots.push(e.faces ? { ...s, faces: e.faces } : s);
   }
+  // ...and Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): the hospital, the university's Old Quad, the botanic
+  // garden's glasshouse and the boathouse (drawn in its chunk)
+  for (const e of LARK_SPOTS) {
+    const s = pickSpot(scene, e.id, SLAB, e.boxes, e.land, e.pinH, e.pin);
+    spots.push(e.faces ? { ...s, faces: e.faces } : s);
+  }
   // ...and Degen's home at the west end of the row by the Close (home.ts, docs/home-plan.md; drawn in Endswood
   // carried west's chunk): the pin over its roof, the fly-in from the north (its front faces the green)
   spots.push({ ...pickSpot(scene, 'home', HOME_SLAB, HOME_PICK, HOME_LAND, HOME_PIN_H, HOME_PIN), faces: 'n' });
@@ -495,6 +503,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const [x, z, ry, y] of SUN_PLACE_LAMPS) addLamp(x, z, ry, y);
   // The Docks' (docks.ts): sodium, along their sidewalks (world.ts)
   for (const [x, z, ry, y] of DOCK_LAMPS) addLamp(x, z, ry, y);
+  // Larkhill's lanterns along its sidewalks (larkhill.ts, docs/campus-plan.md Phase 1)
+  for (const [x, z, ry, y] of LARK_LAMPS) addLamp(x, z, ry, y);
   // The Neon Mile's (strip.ts): along its boulevard and east road
   for (const [x, z, ry, y] of STRIP_LAMPS) addLamp(x, z, ry, y);
   // Southfield's (southfield.ts, docs/blend-plan.md Phase 5a): sodium round the yards, white along the park's paths; the
@@ -1031,6 +1041,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       panelBody.querySelector('[data-ends-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(ENDS_SPAWNS[id as EndsPlaceId]);
+      });
+    // Larkhill's panels: Walk in by each one's door, facing it (larkplaces.ts)
+    if ((LARK_PLACE_IDS as string[]).includes(id))
+      panelBody.querySelector('[data-lark-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(LARK_SPAWNS[id as LarkPlaceId]);
       });
     // Home's panel: Walk in on the front path, facing the door
     if (id === 'home')

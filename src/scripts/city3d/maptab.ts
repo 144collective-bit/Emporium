@@ -5,7 +5,7 @@
  */
 import type { SpotId } from '../../lib/city';
 
-export type AreaId = 'downtown' | 'trenches' | 'westlake' | 'uptown' | 'crest' | 'docks' | 'strip' | 'sunridge' | 'ends' | 'lot9' | 'out';
+export type AreaId = 'downtown' | 'trenches' | 'westlake' | 'uptown' | 'crest' | 'docks' | 'strip' | 'sunridge' | 'ends' | 'lot9' | 'larkhill' | 'out';
 
 /** The districts, in the picker's order, and their places in the Map tab's order */
 export const AREAS: readonly { id: AreaId; label: string; places: readonly SpotId[] }[] = [
@@ -19,6 +19,7 @@ export const AREAS: readonly { id: AreaId; label: string; places: readonly SpotI
   { id: 'sunridge', label: 'Sunridge', places: ['sunclub', 'sunpark', 'sunschool'] },
   { id: 'ends', label: 'Endswood', places: ['home', 'endswood', 'aldwyns', 'bunker', 'brook', 'rosas', 'kestrel', 'busgarage', 'rec'] },
   { id: 'lot9', label: 'Lot 9', places: ['lot9'] },
+  { id: 'larkhill', label: 'Larkhill', places: ['larkgeneral', 'larkuni', 'larkbotanic', 'larkboat'] },
   { id: 'out', label: 'Out of town', places: ['airport', 'karts', 'northgate'] },
 ];
 

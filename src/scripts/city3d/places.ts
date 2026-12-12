@@ -36,6 +36,7 @@ import { RESORTS } from './resorts';
 import { SPHERE_SPAWN } from './stripmarks';
 import { MONO_STATIONS } from './monorail';
 import { VISITOR_SPAWN } from './airbase';
+import { LARK_PLACE_IDS, LARK_SPAWNS } from './larkplaces';
 import { CABLE_STATIONS } from './cablecar';
 
 export type PlaceKind = 'spot' | 'lot' | 'metro' | 'riverbus' | 'mono' | 'tube' | 'cable';
@@ -110,6 +111,9 @@ export const PLACES: Place[] = [
   { id: 'lakehouse', kind: 'spot', spot: 'lakehouse', at: LAKEHOUSE_SPAWN },
   // Endswood Estate's (endsplaces.ts): in front of the tenants' hall, St Aldwyn's west door and Bunker Sound's
   ...ENDS_PLACE_IDS.map((id): Place => ({ id, kind: 'spot', spot: id, at: ENDS_SPAWNS[id] })),
+  // Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): at the hospital's entrance, the clock tower's gateway, the
+  // glasshouse's door and the boathouse's apron
+  ...LARK_PLACE_IDS.map((id): Place => ({ id, kind: 'spot', spot: id, at: LARK_SPAWNS[id] })),
   // City Hall (civic.ts): on the civic square at its steps' foot, facing them
   { id: 'cityhall', kind: 'spot', spot: 'cityhall', at: CITYHALL_SPAWN },
   // ...and the police headquarters and the courthouse either side of the square, facing their doors
