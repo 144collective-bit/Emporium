@@ -39,7 +39,9 @@ keep it up to date when what it describes changes.
     block `mall-park`: `CAR_PARK`, `BAYS` in groups of four with planted
     `ISLANDS` between (a stone kerb, a paved walk down the middle,
     `ISLAND_WALK`, with light bollards, beds with hedges, flowering shrubs and
-    grasses, four trees each from `islandTrees()`, a lamp by the walk; EV
+    grasses, four trees each from `islandTrees()`, a lamp by the walk; the beds a
+    low ground cover with mulch only round the trees and the hedges drawn at every
+    distance, so they read planted from the air: the improvement loop's J19; EV
     chargers with their bays painted green on every other one, a trolley
     shelter on the rest), `PARKED`, the zebra to the porch `LOOP_ZEBRA`, the taxi rank
     `RANK_CABS`, the multi-storey `MSCP` and its cars `MSCP_CARS`);
