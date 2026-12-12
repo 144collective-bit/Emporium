@@ -55,7 +55,7 @@ export const LANE_SIGNALS = (g: SmartGantry): { o: number; aspect: Aspect }[] =>
 /* ---------- LED road studs ---------- */
 
 /** Between the studs along a line, their size, and the lines they run along (across the ring, each carriageway) */
-export const STUD = { gap: 6, gore: 2.5, w: 0.14, d: 0.1, h: 0.02 };
+export const STUD = { gap: 6, gore: 2.5, w: 0.2, d: 0.14, h: 0.025 };
 /** Where across the ring the studs run on each carriageway: by the median, between the lanes and by the edge */
 export const STUD_LINES: number[] = [0.12 + DECK3.laneMids[0] - (DECK3.laneMids[1] - DECK3.laneMids[0]) / 2, ...DECK3.laneMids.slice(0, -1).map((m, i) => (m + DECK3.laneMids[i + 1]) / 2), DECK3.laneMids.at(-1)! + (DECK3.laneMids[1] - DECK3.laneMids[0]) / 2];
 /** The studs along the ring between `s0` and `s1` (s, o) */

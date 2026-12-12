@@ -16,7 +16,7 @@
  * keeps under or over the deck (`DECK_CAMERA`).
  */
 import * as THREE from 'three';
-import { Batch, FONT_DISPLAY, canvasTex, lit, neon, siteMat, toon } from './kit';
+import { Batch, FONT_DISPLAY, canvasTex, fx, lit, neon, siteMat, toon } from './kit';
 import { parkedCars } from './cars';
 import { site } from './tilework';
 import { LANE, MEDIAN } from './layout';
@@ -504,7 +504,8 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   // The high-tech kit (docs/exits-plan.md Phase 7b2, viakit.ts), drawn in the deck's own stretches: the studs glow at
   // night (tiny, minimal bloom) and are near only and not on phones; the smart gantries, masts and chevrons at every
   // distance
-  const studMat = siteMat('viaduct-studs', lit(new THREE.MeshBasicMaterial({ color: '#d6e8ff', toneMapped: true }), 0.55, 1.6));
+  // (in the FX layer, so the ink pass doesn't outline them into dark specks)
+  const studMat = siteMat('viaduct-studs', lit(new THREE.MeshBasicMaterial({ color: '#d6e8ff', toneMapped: true }), 0.6, 2.2));
   const km = { steel: toon('#4a5563'), head: toon('#1b1d24'), dark: toon('#2a2c34'), white: toon('#e9e7ef') };
   const goreAt = GORE_STUDS.map(([x, z]) => ({ x, z, s: ringS(x, z).s }));
   const n = Math.ceil(RING_LEN / STRETCH);
@@ -536,11 +537,17 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       for (const g of SMART_GANTRIES) if (g.s >= s0 && g.s < s1) smartGantry(b, g, km);
       for (const m of CCTV_MASTS) if (m.s >= s0 && m.s < s1) cctvMast(b, m.s, km);
       for (const c of CHEVRONS) if (c.s >= s0 && c.s < s1) chevron(b, c, km);
-      if (!low)
-        b.detail(() => {
-          for (const [s, o] of studsAlong(s0, s1)) b.add(ringBox(s, o, DECK_Y + ROAD_UP, STUD.d, STUD.w, STUD.h), studMat);
-          for (const g of goreAt) if (g.s >= s0 && g.s < s1) b.box(g.x - STUD.w / 2, DECK_Y + ROAD_UP, g.z - STUD.w / 2, STUD.w, STUD.h, STUD.w, studMat);
+      if (!low) {
+        const sb = new Batch();
+        sb.detail(() => {
+          for (const [s, o] of studsAlong(s0, s1)) sb.add(ringBox(s, o, DECK_Y + ROAD_UP, STUD.d, STUD.w, STUD.h), studMat);
+          for (const g of goreAt) if (g.s >= s0 && g.s < s1) sb.box(g.x - STUD.w / 2, DECK_Y + ROAD_UP, g.z - STUD.w / 2, STUD.w, STUD.h, STUD.w, studMat);
         });
+        const sg = new THREE.Group();
+        sb.build(sg, { cast: false, receive: false });
+        fx(sg);
+        for (const c of [...sg.children]) into.add(c);
+      }
       b.detail(() => {
         for (const side of [1, -1])
           for (const at of DASHES_AT)
