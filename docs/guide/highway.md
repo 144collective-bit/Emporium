@@ -29,9 +29,11 @@ keep it up to date when what it describes changes.
   `ringPoint()` / `ringS()`; `DECK_Y`, `CLEARANCE`; `EXITS`; `RAMPS`, `QUAD`,
   `REACH`, each quadrant's `Form`: full, slip or none, the owner's call: open
   land only moves) and `viapiers.ts` (`PIERS`); Phase 1b (making room) is
-  built: the ramps' land is `rampLand()` (the outskirts' trees, the seam map
-  and `inTrenches()` keep off it; `quadrantEdge()` for a district's edge),
-  Westlake Park's south-west corner is cut back for exit 8 (`EXIT_NOTCH`),
+  built: the ramps' land is exitland.ts `rampLand()`, the new interchanges'
+  ramps since docs/exits-plan.md Phase 7a2b (the outskirts' trees keep off
+  the ramps, and the seam map keeps The Trenches' ground off their land);
+  Westlake Park's south-west corner, cut back for the old exit 8 until then,
+  is square again (`EXIT_NOTCH`),
   Stadium Road comes in further north for exit 1 (stadiumroad.ts `IN`,
   `ROAD_LINE`), and the test holds every ramp clear; the fit is
   `docs/highway-exits-fit.png`. Phase 2 (the viaduct drawn and the ring

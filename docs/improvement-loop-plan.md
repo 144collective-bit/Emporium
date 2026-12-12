@@ -1301,3 +1301,8 @@ session.)
   (`MALL_TREES`). Drawing only, no new solids. The surfaces, verge, island and shelter at every distance; the paint,
   arrows, barriers and stands near only. J19 done. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
   build, bake, budget, smoke (foot).
+- 2026-12-12, by day (the owner's "A" to "move those land shapes next?"): exits 7a2b4, the exits' land the
+  interchanges' (exitland.ts `rampLand()`). The seams keep The Trenches' ground off it (`inTrenches()` itself plain
+  geometry: reading the street plan from trenches.ts made a cycle that hung the bake). Westlake's south-west corner
+  square again, the old exit 8's quadrant the park's; its gate kept where it stood; the snapshot moved for Westlake's
+  block alone (the owner's call). `quadrantEdge()` and the old land removed; the old `RAMPS` data next.
