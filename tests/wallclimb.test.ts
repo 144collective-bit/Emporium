@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { FIGURE_SCALE, makeSkeleton, newPose, poseSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
 import { climbKind, climbRun, climbTags, tagClimb, tagRun, tagSegs } from '../src/scripts/city3d/climbable';
 import { FENCE_RUNS, HIGH_FENCES, HIGH_WALLS, LOW_THINGS, LOW_WALLS, OVER, isLow, isWall, overAhead, overAt, overLand, overPose, staged, type Over } from '../src/scripts/city3d/vault';
-import { FENCE, STAGES, WALL, stageAt, wallAt, wallPlan, wallPose, wallWorld, type WallWay } from '../src/scripts/city3d/wallclimb';
+import { FENCE, STAGES, WALL, climbCues, newCues, stageAt, wallAt, wallPlan, wallPose, wallWorld, type ClimbCue, type WallWay } from '../src/scripts/city3d/wallclimb';
 import { PROJECT_SOLIDS, THE_BLOCK } from '../src/scripts/city3d/projects';
 import { FRINGE_SOLIDS } from '../src/scripts/city3d/fringes';
 import { SITE_SOLIDS } from '../src/scripts/city3d/crestsites';
@@ -453,4 +453,51 @@ test('vault.ts hands a wall on: the same place, pose and facing through `overAt(
   // (a low thing's facing is its way, as ever)
   const low = overAhead(0, 1.3, 0.3, 0, [wall(0.5)], R, all)!;
   assert.equal(overAt(low, 0.5, 0, 0).face, 0.3);
+});
+
+test('the climb\'s sounds (Phase 5): each hand on the top, his feet on its face, the mesh up and down a fence, one landing', () => {
+  /** Every cue through a climb at 60 frames a second, with its time and stage */
+  const cuesOf = (o: WallWay) => {
+    const pl = wallPlan(o);
+    const st = newCues();
+    const out: ClimbCue[] = [];
+    const all: { t: number; stage: string; cue: ClimbCue }[] = [];
+    for (let t = 0; t <= pl.dur + 1e-9; t += 1 / 60) {
+      const at = wallAt(o, t);
+      const stage = STAGES[stageAt(pl, t).k];
+      const hold = wallPose(newPose(), o, t, 1, at.x, at.y, at.z, at.face, K);
+      for (const cue of climbCues(st, hold, stage, !!o.mesh, out)) all.push({ t, stage, cue });
+    }
+    return { pl, all };
+  };
+  for (const [h, d, mesh] of [[1.1, 0.2, false], [1.8, 0.3, false], [1.35, 0.1, true], [2.6, 0.08, true]] as const) {
+    const { pl, all } = cuesOf(way(h, d, 0, 1, 0, mesh));
+    const n = (c: ClimbCue) => all.filter((e) => e.cue === c).length;
+    const name = `${h} high${mesh ? ' (a fence)' : ''}`;
+    // (one landing, as he comes down, and nothing after it)
+    assert.equal(n('land'), 1, `${name}: ${n('land')} landings`);
+    const land = all.find((e) => e.cue === 'land')!;
+    assert.ok(Math.abs(land.t - pl.ends[STAGES.indexOf('drop')]) < 0.03, `${name}: the landing at ${land.t}`);
+    assert.equal(all[all.length - 1].cue, 'land');
+    // (nothing before his hands reach it)
+    assert.ok(all[0].t >= pl.ends[STAGES.indexOf('jump')] - 0.03, `${name}: a sound at ${all[0].t}, before the catch`);
+    if (mesh) {
+      // (a fence rattles and nothing else: both hands at the catch, then each reach up and down it)
+      assert.equal(n('grab') + n('scuff'), 0);
+      assert.ok(n('mesh') >= (h > 2 ? 10 : 3), `${name}: ${n('mesh')} rattles`);
+    } else {
+      // (a wall: both hands on the top going up and again getting off it, and his feet on its face)
+      assert.equal(n('mesh'), 0);
+      assert.ok(n('grab') >= 3 && n('grab') <= 8, `${name}: ${n('grab')} grabs`);
+      assert.ok(n('scuff') >= 2 && n('scuff') <= 16, `${name}: ${n('scuff')} scuffs`);
+    }
+    // (never a burst: at most two the same in a frame (both hands at once), and not many a second)
+    for (const e of all) assert.ok(all.filter((f) => f.t === e.t && f.cue === e.cue).length <= 2, `${name}: a burst at ${e.t}`);
+    assert.ok(all.length <= pl.dur * 5 + 4, `${name}: ${all.length} sounds in ${pl.dur.toFixed(1)} s`);
+  }
+  // (no pose, no sounds but the landing; the state starts with nothing planted)
+  const st = newCues();
+  assert.deepEqual(climbCues(st, null, 'pull', false, []), []);
+  assert.deepEqual(climbCues(st, null, 'land', false, []), ['land']);
+  assert.deepEqual(climbCues(st, null, 'land', false, []), []);
 });

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { FIGURE_SCALE, UPPER_ARM, makeSkeleton, newPose, poseSkeleton } from '../src/scripts/city3d/skeleton';
 import { OVER } from '../src/scripts/city3d/vault';
 import { AT, STAGES, wallAt, wallPlan, wallPose, wallWorld, type WallWay } from '../src/scripts/city3d/wallclimb';
-import { CLIMB_VIEW, aimTip, clearOf, climbAmt, climbBack, climbHands, climbLook, climbSqueeze, climbTip, climbView, tipStep } from '../src/scripts/city3d/climbview';
+import { CLIMB_CAM, CLIMB_VIEW, aimTip, clearOf, climbAmt, climbBack, climbCamAz, climbDown, climbHands, climbLook, climbSqueeze, climbTip, climbView, tipStep } from '../src/scripts/city3d/climbview';
 import { EYE } from '../src/scripts/city3d/fparm';
 import { LENS } from '../src/scripts/city3d/lens';
 
@@ -280,4 +280,38 @@ test('his hands in shot: both on the top as he catches it (an upright phone too)
       }
     }
   }
+});
+
+test('the third-person camera past the top (Phase 5): round to the side with room, the nearer one; left alone where it has room', () => {
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  // (a wall across the way `dir`, he lands `gap` past it: how far back a camera can sit along `az` before it meets the wall)
+  const roomBy = (dir: number, gap: number, want: number, blocked: (az: number) => boolean = () => false) => (az: number) => {
+    if (blocked(az)) return 0.4;
+    const back = -Math.cos(az - dir);
+    return back > 1e-6 ? Math.min(want, gap / back) : want;
+  };
+  for (const dir of [0, 1.1, -2.4, 3.1]) {
+    const want = 3;
+    const room = roomBy(dir, 0.32, want);
+    // (behind him, the wall in the way: round to a side, a little clear of the wall, with all its room)
+    for (const off of [0, 0.3, -0.5]) {
+      const yaw = dir + Math.PI + off;
+      const az = climbCamAz(yaw, dir, want, room)!;
+      assert.ok(az !== null, `${dir}, ${off}: stays in the wall`);
+      assert.ok(Math.abs(Math.abs(wrap(az - dir)) - CLIMB_CAM.side) < 1e-9);
+      assert.equal(room(az), want);
+      // (the side nearer where it was: looking from his left it goes left)
+      if (off) assert.equal(Math.sign(wrap(az - (dir + Math.PI))), Math.sign(off), `${dir}, ${off}: the further side`);
+      // (...unless that side's blocked and the other has clearly more room)
+      const other = climbCamAz(yaw, dir, want, roomBy(dir, 0.32, want, (a) => Math.abs(wrap(a - az)) < 0.2))!;
+      assert.ok(Math.abs(wrap(other - az)) > 2, `${dir}, ${off}: into the blocked side`);
+    }
+    // (already beside him or ahead of him, with room: left where it is)
+    for (const off of [Math.PI / 2, -Math.PI / 2, 0, 0.4]) assert.equal(climbCamAz(dir + off, dir, want, room), null, `${dir}, ${off}: moved`);
+    // (zoomed right in, the little room behind him is enough)
+    assert.equal(climbCamAz(dir + Math.PI, dir, 0.3, roomBy(dir, 0.32, 0.3)), null);
+  }
+  // (from getting off the top: never while he's still coming up it)
+  assert.deepEqual(STAGES.filter((s) => climbDown(s)), ['dismount', 'lower', 'descend', 'drop', 'land']);
+  assert.equal(climbDown(''), false);
 });

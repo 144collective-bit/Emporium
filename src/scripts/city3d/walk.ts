@@ -46,6 +46,7 @@ import type { Interest } from './gaze';
 import { GAITS, STAIRS, climbAhead, newMove, startSlide, stepMove, stepSlide, type Slide } from './movesim';
 import { slidePose } from './poses';
 import type { Over } from './vault';
+import type { ClimbCue, CueState, Stage } from './wallclimb';
 import { springVel } from './inertia';
 import type { MoData } from './mocap';
 import type { Sfx } from './combat';
@@ -249,6 +250,8 @@ const SCALE = FIGURE_SCALE;
 /** The camera's pitch flattened to under a low ceiling in the house (`flat`) */
 const FLAT_PITCH = 0.05;
 /** Stood still in the Emporium, a view with less room than this (it hides him) swings round, trying these turns nearest first */
+/** The climb's sounds (wallclimb.ts `climbCues()`): each cue's sound and how loud */
+const CLIMB_SFX = { grab: ['climbGrab', 0.9], mesh: ['climbMesh', 0.8], scuff: ['climbScuff', 0.7], land: ['climbLand', 1] } as const;
 const SEAT_SQUEEZE = 0.6;
 const SEAT_TURNS = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI];
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
@@ -462,11 +465,24 @@ export function createWalk(d: WalkDeps) {
    */
   let climbFace0 = 0;
   let climbTurn = 0;
-  let climbStage = '';
+  let climbStage: Stage | '' = '';
   let climbArms = 0;
   let climbTipNow = 0;
   /** ...and whether it's a fence he's on (his arms drawn nearer his middle on a narrow screen: climbview.ts) */
   let climbMesh = false;
+  /**
+   * ...and in third person (Phase 5): past the top the wall's between him and a camera behind him, so the camera
+   * comes round to the side with room (climbview.ts `climbCamAz()`): on from the dismount, where it's going (the way
+   * from him to it, null behind him as ever), how far round from `yaw` it is now, and whether he ran on at the landing
+   * (it goes back behind him; stood still it stays till he moves or looks, and is then where `yaw` is)
+   */
+  let climbCam: Over | null = null;
+  let climbAz: number | null = null;
+  /** ...and its sounds: which hands and feet were planted the frame before (wallclimb.ts `climbCues()`) */
+  let climbCue: CueState | null = null;
+  const climbCueOut: ClimbCue[] = [];
+  let camSwing = 0;
+  let climbRanOn = false;
   const climbEye = new THREE.Vector3();
   const climbFwd = new THREE.Vector3();
   const climbQ = new THREE.Quaternion();
@@ -2910,7 +2926,8 @@ export function createWalk(d: WalkDeps) {
         if (overDrew) combat.toggleHolster();
         overDrew = false;
         // (down: on at a run with the stick pushed, at most as fast as he came at it; else stopping)
-        const v = Math.hypot(gx, gz) > 0.01 ? Math.min(over.v, RUN) : 0.4;
+        climbRanOn = Math.hypot(gx, gz) > 0.01;
+        const v = climbRanOn ? Math.min(over.v, RUN) : 0.4;
         ms.vx = Math.sin(over.o.dir) * v;
         ms.vz = Math.cos(over.o.dir) * v;
         vel.set(ms.vx, ms.vz);
@@ -3020,6 +3037,7 @@ export function createWalk(d: WalkDeps) {
         climbFace0 = onFoot!.overAt(o.o, 0, o.g0, o.g1).face;
         climbTurn = climbTipNow = 0;
         climbStage = '';
+        climbCue = onFoot!.newCues();
         // (a wall takes both hands: the gun's put away for it, and drawn again on the far side)
         overDrew = !!onFoot?.staged(o.o) && combat.armed;
         if (overDrew) combat.toggleHolster();
@@ -3113,7 +3131,9 @@ export function createWalk(d: WalkDeps) {
     // ...and going over something low, its keyed pose with the hands planted on its top (blended out from its end)
     overAmt += ((over ? 1 : 0) - overAmt) * damp(over ? 30 : 8, dt);
     const ov = over?.o ?? overLast;
-    if (ov && onFoot && overAmt > 0.01) onFoot.overPose(P, ov, over ? Math.min(1, over.t / over.o.dur) : 1, overAmt, pos.x, pos.y, pos.z, face, SCALE);
+    const held = ov && onFoot && overAmt > 0.01 ? onFoot.overPose(P, ov, over ? Math.min(1, over.t / over.o.dur) : 1, overAmt, pos.x, pos.y, pos.z, face, SCALE) : null;
+    // (a wall's or a fence's sounds, docs/climb-plan.md Phase 5: a hand on the top or in the mesh, a foot on its face, the landing)
+    if (over && onFoot && climbCue && climbStage && onFoot.staged(over.o)) for (const cue of onFoot.climbCues(climbCue, held ?? null, climbStage, !!over.o.mesh, climbCueOut)) d.sfx(CLIMB_SFX[cue][0], CLIMB_SFX[cue][1]);
     // (down on a pool shot: his feet onto the spot and him round to the line as the aim turns, a shuffle)
     const cm = moments.mark;
     if (cm?.kind === 'cue' && (moments.phase === 'play' || moments.phase === 'hold')) {
@@ -3371,6 +3391,37 @@ export function createWalk(d: WalkDeps) {
       offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       room = cameraRoom(pivot, offset, want, 0.35, 0.5);
     }
+    // (over a wall or a fence, docs/climb-plan.md Phase 5: from getting off its top the wall's between him and a camera
+    // behind him, which squeezed into his head and snapped there. It comes round to the side with room instead and
+    // looks along the wall at him. Only the camera turns: the stick's forward is the way he was going. He runs on, it
+    // goes back behind him; stood still it stays, and is his from there as he moves, aims or looks)
+    if (firstPerson || d.reduced) climbCam = null;
+    else if (over && onFoot?.staged(over.o) && onFoot.climbDown(climbStage)) {
+      if (climbCam !== over.o) {
+        const o = (climbCam = over.o);
+        const eye = over.g1 + SCALE + 0.05;
+        climbAz = onFoot.climbCamAz(yaw, o.dir, want, (az) => {
+          headAt.set(o.x1, eye, o.z1);
+          sideDir.set(Math.sin(az) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(az) * Math.cos(camPitch));
+          return cameraRoom(headAt, sideDir, want, 0.35, 0.5);
+        });
+      }
+    } else if (climbCam) {
+      // (off again over something else, or run on: back behind him)
+      if (over || climbRanOn) climbAz = null;
+      else if (mag > 0.1 || aimNow || performance.now() - lookedAt < 120) {
+        yaw = wrap(yaw + camSwing);
+        camSwing = 0;
+        climbAz = null;
+      }
+      if (climbAz === null && Math.abs(camSwing) < 0.01) climbCam = null;
+    }
+    if (climbCam) {
+      const to = climbAz === null ? 0 : wrap(climbAz - yaw);
+      camSwing += wrap(to - camSwing) * damp(climbAz === null ? onFoot!.CLIMB_CAM.back : onFoot!.CLIMB_CAM.ease, dt);
+      offset.set(Math.sin(yaw + camSwing) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw + camSwing) * Math.cos(camPitch));
+      room = cameraRoom(pivot, offset, want, 0.35, 0.5);
+    } else camSwing = 0;
     camDist = room < camDist ? room : camDist + (room - camDist) * damp(4, dt);
     camera.position.copy(pivot).addScaledVector(offset, camDist);
     if (shakeT > 0) {
@@ -3406,7 +3457,7 @@ export function createWalk(d: WalkDeps) {
     // wall; the look turned with his body and tipped to his hands, over the top, down the far side; under reduced
     // motion only the eye)
     const cv = firstPerson && over && onFoot?.staged(over.o) ? onFoot.climbView(over.o, over.t) : null;
-    let viewYaw = yaw;
+    let viewYaw = yaw + camSwing;
     let viewPitch = pitch;
     if (cv && onFoot && over) {
       hero.g.updateMatrixWorld(true);
@@ -3719,7 +3770,8 @@ export function createWalk(d: WalkDeps) {
       vy = 0;
       grounded = true;
       over = slide = null;
-      climbTurn = 0;
+      climbTurn = camSwing = 0;
+      climbCam = null;
       moments.cancel();
       dropCrate();
       momentAmt = momentDy = 0;
@@ -3864,7 +3916,8 @@ export function createWalk(d: WalkDeps) {
       crouched = false;
       slide = null;
       over = null;
-      climbTurn = 0;
+      climbTurn = camSwing = 0;
+      climbCam = null;
       emote = null;
       moments.cancel();
       dropCrate();

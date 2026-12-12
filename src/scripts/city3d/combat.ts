@@ -60,6 +60,8 @@ export type Sfx =
   | 'kartBoost' | 'kartHit' | 'kartHitLanded' | 'kartShield' | 'kartItem' | 'kartUse' | 'kartDrift' | 'kartSpark' | 'kartJump' | 'kartLand' | 'kartShortcut' | 'kartGhost'
   /** The Fight Club: a swing's whoosh, a punch and a kick landing, a block, a parry, a knockdown's thud, the knock-out, the bell and the count */
   | 'whoosh' | 'punch' | 'kick' | 'fightBlock' | 'parry' | 'thud' | 'fightKo' | 'bell' | 'count'
+  /** Over a wall or a fence (docs/climb-plan.md Phase 5): a hand on the top, a hand or a foot in the mesh, a foot on the face, the landing */
+  | 'climbGrab' | 'climbMesh' | 'climbScuff' | 'climbLand'
   /** The golf game (docs/golf-game-plan.md Phase 4): a club's strike, a putt's tap, the ball landing, off a tree, into the water, into the cup */
   | 'golfHit' | 'golfPutt' | 'golfLand' | 'golfTree' | 'golfSplash' | 'golfCup'
   /** The golf game's pass 6: a full drive's crack, the gallery's applause by the green */

@@ -399,6 +399,39 @@ export interface WallHold {
   feet: [{ at: Spot; w: number; planted: boolean }, { at: Spot; w: number; planted: boolean }];
 }
 
+/**
+ * What a climb sounds like (docs/climb-plan.md Phase 5): a hand closing on the top (`grab`) or in a fence's mesh
+ * (`mesh`), a foot set on a wall's face (`scuff`), and the landing (`land`). `climbCues()` reads them
+ * off the pose's holds frame by frame: a hand or a foot newly planted, between leaving the ground and letting go.
+ */
+export type ClimbCue = 'grab' | 'mesh' | 'scuff' | 'land';
+export interface CueState {
+  hands: [boolean, boolean];
+  feet: [boolean, boolean];
+  stage: Stage | '';
+}
+export const newCues = (): CueState => ({ hands: [false, false], feet: [false, false], stage: '' });
+/** The stages his hands and feet are on the wall in */
+const ON_WALL: ReadonlySet<Stage> = new Set<Stage>(['catch', 'scale', 'pull', 'mount', 'shift', 'dismount', 'lower', 'descend']);
+/** The cues this frame makes (into `out`, emptied first), `s` carried from the frame before; `fence` for a mesh to rattle */
+export function climbCues(s: CueState, hold: WallHold | null, stage: Stage, fence: boolean, out: ClimbCue[]): ClimbCue[] {
+  out.length = 0;
+  const on = ON_WALL.has(stage);
+  for (const i of [0, 1] as const) {
+    const hand = !!hold && on && hold.hands[i].planted && hold.hands[i].w >= 1;
+    // (his feet stand on the ground to begin with and land on it: only on the wall's face do they sound)
+    // (nor in a fence's mesh: his hands rattle it enough)
+    const foot = !!hold && on && !fence && stage !== 'mount' && stage !== 'shift' && hold.feet[i].planted && hold.feet[i].w >= 1;
+    if (hand && !s.hands[i]) out.push(fence ? 'mesh' : 'grab');
+    if (foot && !s.feet[i]) out.push('scuff');
+    s.hands[i] = hand;
+    s.feet[i] = foot;
+  }
+  if (stage === 'land' && s.stage !== 'land') out.push('land');
+  s.stage = stage;
+  return out;
+}
+
 /** A spot in the wall's frame, in the world */
 export function wallWorld(o: WallWay, at: Spot, out: THREE.Vector3) {
   const dx = Math.sin(o.dir);

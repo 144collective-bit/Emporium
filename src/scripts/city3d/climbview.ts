@@ -31,6 +31,12 @@
  *   hand where the pose holds it on the top or in the mesh, seen from the
  *   eye, so first and third person agree.
  *
+ * In third person (Phase 5): once he's off the top the wall is between him
+ * and a camera behind him, which would squeeze into his head. `climbCamAz()`
+ * says where it goes instead: round to the side with room, looking along
+ * the wall at him (walk.ts eases it there from the dismount, and back
+ * behind him as he runs on; stood still it stays till he moves or looks).
+ *
  * No DOM and no scene: the tests pose a skeleton and look through this.
  */
 import { AT, STAGES, stageAt, wallPlan, type WallPlan, type WallWay } from './wallclimb';
@@ -76,6 +82,32 @@ export const CLIMB_VIEW = {
 
 const ease = (v: number) => v * v * (3 - 2 * v);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * The third-person camera past the top (docs/climb-plan.md Phase 5): how far round from the way over it sits
+ * (radians: to his side and a little clear of the wall), how much room behind him counts as enough to stay
+ * (tiles), how much more room the further side needs to be picked, and how quickly it goes round and comes back (a
+ * second)
+ */
+export const CLIMB_CAM = { side: 1.42, clear: 1.1, better: 0.3, ease: 3.5, back: 2.5 } as const;
+/** The stages with the wall between him and a camera that was behind him */
+const DOWN: ReadonlySet<string> = new Set<Stage>(['dismount', 'lower', 'descend', 'drop', 'land']);
+export const climbDown = (stage: string): boolean => DOWN.has(stage);
+
+/**
+ * Where the third-person camera goes for the far side of a wall: the way from him to it (radians, as walk.ts's
+ * `yaw`), or null to stay where it is. `yaw` where it is, `dir` the way over, `want` how far back it sits, and
+ * `room(az)` how far back it can sit that way from where he'll land. The side nearer where it is, unless the other
+ * has clearly more room.
+ */
+export function climbCamAz(yaw: number, dir: number, want: number, room: (az: number) => number): number | null {
+  if (room(yaw) >= Math.min(want, CLIMB_CAM.clear) - 0.05) return null;
+  const a = dir + CLIMB_CAM.side;
+  const b = dir - CLIMB_CAM.side;
+  const [near, far] = Math.abs(wrap(a - yaw)) <= Math.abs(wrap(b - yaw)) ? [a, b] : [b, a];
+  return room(far) > room(near) + CLIMB_CAM.better ? far : near;
+}
 
 /** A value keyed at each stage's end, at `t`: eased from the stage before's to this one's (a stage that takes no time is skipped; 0 before the first) */
 function keyed(pl: WallPlan, t: number, keys: Record<Stage, number>): number {

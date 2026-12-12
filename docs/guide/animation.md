@@ -488,6 +488,16 @@ keep it up to date when what it describes changes.
     turned to his body's facing), the fists' swing and sway scaled out.
     With reduced motion the eye moves and the look is left alone. A new
     stage needs its line in `CLIMB_VIEW.tip` and `.hands`.
+  - **The climb's camera and sounds (`docs/climb-plan.md` Phase 5)**: in
+    third person, from the dismount the camera eases round to the side
+    with room (`climbCamAz()`, `CLIMB_CAM`, `climbDown()` in climbview.ts;
+    walk.ts `climbCam`, `climbAz`, `camSwing`): only the camera, the
+    stick's forward is the way he was going. Run on and it goes back
+    behind him; stood still it stays, and the first move, aim or look
+    takes the view as it is (`yaw += camSwing`). The sounds are
+    wallclimb.ts `climbCues()` (a hand newly planted on the top or in the
+    mesh, a foot on a wall's face, the landing), played by walk.ts as
+    `climbGrab`, `climbMesh`, `climbScuff`, `climbLand` (sound.ts).
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

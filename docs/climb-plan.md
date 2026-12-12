@@ -303,6 +303,38 @@ fistsview.ts:
   smoke scene that climbs the compound's wall both ways.
 - The guides: `docs/guide/animation.md`, `walk-mode.md`, `tests.md`.
 
+**Built (2026-12-11).**
+
+- **The third-person camera comes round to the side.** Once he's off the
+  top the wall is between him and a camera behind him; it used to snap in
+  and squeeze into his head, where it stayed till he walked off. Now, from
+  the dismount, it eases round to the side with room and looks along the
+  wall at him (climbview.ts `climbCamAz()`, `CLIMB_CAM`: 1.42 radians
+  round from the way over, the side nearer where the camera was unless the
+  other has clearly more room; left alone where it already has room, or
+  zoomed right in). Only the camera turns: the stick's forward stays the
+  way he was going. He runs on at the landing, it goes back behind him;
+  stood still it stays beside him, and from there it's his: the first
+  move, aim or look takes the view as it is (`yaw` takes the turn). Not in
+  first person, not under reduced motion (the camera does as it did).
+- **Sounds** (off till the visitor turns sound on): a palm on the top
+  (`climbGrab`), the mesh's rattle under each hand (`climbMesh`), a sole
+  on the wall's face (`climbScuff`), both feet down (`climbLand`).
+  wallclimb.ts `climbCues()` reads them off the pose's holds: a hand or a
+  foot newly planted between the catch and letting go. A fence rattles
+  under his hands only (every foot too was nine a second).
+- **Touch and the gamepad**: nothing to add. Jump is one job (keymap.ts
+  `jump`: Space, the pad's A, the touch Jump button), and the climb starts
+  from it.
+- **The phone tier**: nothing new is drawn (his arms are the fists' own),
+  so nothing to trim; the first-person frames were checked on a phone
+  upright (Phase 4).
+- **The keys' card** already reads "Jump · climb".
+- **The smoke scene** `climb`: Jump running at the compound's wall takes
+  him in, back out, and in again in first person.
+- Tests: `tests/wallclimb.test.ts` (11: the sounds through a wall and a
+  fence), `tests/climbview.test.ts` (6: the camera's side).
+
 ## After the plan
 
 The owner's next call, queued: a full polish pass over every first-person
