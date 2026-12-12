@@ -9,7 +9,6 @@
  *   `skateParts()`: docs/estate-plan.md Phase 6), and lights under the deck wherever a street passes under it (`UNDER_LIGHTS`, their
  *   pools at the boot); `UNDER_SOLIDS`.
  * - `RAMP_LAMPS`: street lamps up each ramp on its outer side, at its height.
- * - `exitBadge()`: where the world map puts an exit's number.
  */
 import type { CarId } from './carspec';
 import { CAR_SCALE } from './carspec';
