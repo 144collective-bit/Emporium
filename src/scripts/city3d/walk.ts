@@ -108,6 +108,7 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
+import { LARK_PLACE_DOORS } from './larkplaces';
 import { PUB_CAMERA } from './highroad';
 import { PUB_MID, inPub, pubSeatNear } from './pubroom';
 import { DEN_CAM_TOP, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
@@ -154,7 +155,7 @@ type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | '
 /** The prompts the owner can close (live settings, live.ts) and the feature that closes each */
 const GATED: Partial<Record<Near, FeatureId>> = { gear: 'guns', garage: 'drive', hangar: 'fly', karts: 'karts', trainer: 'fight', boat: 'boat', golfclub: 'golf' };
 /** The landmarks' doors, Trench Avenue's, the Harbour Master's, Sunridge's, the resorts', the Sphere's and Crestmont's (their prompts open their panels) */
-const ALL_DOORS = [...DOORS, ...AVENUE_DOORS, { id: 'harbourmaster' as const, ...HARBOUR_MASTER.door }, ...SUN_DOORS, ...RESORTS.map((r) => ({ id: r.id, ...r.door })), { id: 'sphere' as const, ...SPHERE_DOOR }, ...ENDS_DOORS, ...SITE_DOORS, { id: 'golfclub' as const, ...GOLF_CLUBHOUSE.door }, ...CORAL_DOORS, { id: 'cityhall' as const, ...CITYHALL_DOOR }, { id: 'police' as const, ...POLICE_DOOR }, { id: 'courthouse' as const, ...COURT_DOOR }, { id: 'lakehouse' as const, ...LAKEHOUSE_DOOR }];
+const ALL_DOORS = [...DOORS, ...AVENUE_DOORS, { id: 'harbourmaster' as const, ...HARBOUR_MASTER.door }, ...SUN_DOORS, ...RESORTS.map((r) => ({ id: r.id, ...r.door })), { id: 'sphere' as const, ...SPHERE_DOOR }, ...ENDS_DOORS, ...SITE_DOORS, { id: 'golfclub' as const, ...GOLF_CLUBHOUSE.door }, ...CORAL_DOORS, { id: 'cityhall' as const, ...CITYHALL_DOOR }, { id: 'police' as const, ...POLICE_DOOR }, { id: 'courthouse' as const, ...COURT_DOOR }, { id: 'lakehouse' as const, ...LAKEHOUSE_DOOR }, ...LARK_PLACE_DOORS];
 /** Doors with a word of their own (the viewpoints: nothing to enter) */
 const DOOR_LABEL: Partial<Record<string, string>> = { overlook: 'Look out', reservoir: 'Look out', golfclub: 'Play golf' };
 /** Prompts that say their own label (the rest say "Enter ...") */

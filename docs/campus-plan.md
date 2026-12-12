@@ -13,8 +13,9 @@ right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
 (the university's quads) was built and signed off the same day. Phase 4
 (the rest of the campus) was built and signed off the same day. Phase 5
 (the green and the river) was built and signed off the same day. Phase 6
-(life, night and sound) is built, 2026-12-12, and waits for the owner's
-sign-off; Phase 7 (places, the map and the review) is next.** Built a phase at a
+(life, night and sound) was built and signed off the same day. Phase 7
+(places, the map and the review) is built, 2026-12-12, and waits for the
+owner's sign-off: the plan's last phase.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -378,7 +379,7 @@ Built as `larkgreen.ts` (DOM-free, `tests/larkgreen.test.ts`) and
 - **Left for later phases**: rowers on the water, students, bikes, night
   and sound (6), the pinned places (7).
 
-### Phase 6: life, night and sound (built 2026-12-12, to sign off)
+### Phase 6: life, night and sound (built 2026-12-12, signed off)
 
 Phase 5 was signed off by the owner on 2026-12-12 ("Start Phase 6").
 Built as `larklife.ts` (DOM-free, `tests/larklife.test.ts`) and
@@ -429,7 +430,38 @@ Built as `larklife.ts` (DOM-free, `tests/larklife.test.ts`) and
   night).
 - **Left for Phase 7**: the pinned places, the map, the review.
 
-### Phase 7: places, the map and the review
+### Phase 7: places, the map and the review (built 2026-12-12, to sign off)
+
+Phase 6 was signed off by the owner on 2026-12-12 ("Start Phase 7"); the
+owner chose four pins of the two, four or six offered.
+
+- **The four places** (`larkplaces.ts`, DOM-free, the boot's;
+  `tests/larkplaces.test.ts`): **Larkhill General** (`larkgeneral`, at the
+  main entrance), **Larkhill University** (`larkuni`, at the clock tower's
+  gateway), **The Botanic Garden** (`larkbotanic`, at the glasshouse's
+  door) and **The Boathouse** (`larkboat`, on its apron; you arrive on the
+  river walk). Each has a pin, a "coming soon" panel with Walk in, a
+  marquee line and a live line by the hour, a door's prompt on foot, a
+  line in `PLACES` and `LIVE_PLACES` (so the owner's live settings can shut
+  it), and fast travel and taxis to it.
+- **The Map tab** has a district of its own for them, **Larkhill**
+  (`maptab.ts` `AREAS`), before Out of town.
+- **The guide** is `docs/guide/larkhill.md`, in `CLAUDE.md`'s index since
+  Phase 1.
+
+- **Checked**: typecheck, lint, the tests (3082 pass) and the wide world's
+  (3082 pass), the budgets (the boot 762.6 of 775 KB gz), `npm run smoke`
+  (all 45 scenes, over two runs: the first was cut off by the session's
+  time limit). In a browser: walking up to each of the four doors gives
+  its prompt and its panel; the Map tab lists Larkhill's four at 375 wide
+  with no sideways scroll (`docs/campus-shots/phase7-*.webp`).
+- **Not checked**: the other widths (320, 768, 1024, 1440) and phones on
+  their side for the new panels (they're the same template as every
+  "coming soon" place), the phone tier's pictures of the quarter, and a
+  frame-rate measure on a real GPU (the headless renderer here draws a
+  frame or two a second, so `?fps` and `?bench` mean nothing in it).
+
+What was planned:
 
 - Its places in `PLACES` and `LIVE_PLACES` with their marquee and live
   lines, through `live.closed()`, in a district of their own in `maptab.ts`

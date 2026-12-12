@@ -139,6 +139,8 @@ keep it up to date when what it describes changes.
   the boathouse on the flat of the bank and its pontoon short of the boats' lanes, the river walk's dressing, the
   street trees clear of everything built) and `tests/larklife.test.ts` (its people clear of everything solid and
   off the streets, the movers on their lines, the riders clear of the strollers, benches and lanterns, the
-  ambulances in their bays, the lanterns, the campus and hospital styles, the eight between the lanes, the sound).
+  ambulances in their bays, the lanterns, the campus and hospital styles, the eight between the lanes, the sound)
+  and `tests/larkplaces.test.ts` (its four places on the map, in the live settings and the Map tab, a live line at
+  every hour, each arrival and door clear of everything solid and facing the door, each pin clear over its roof).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

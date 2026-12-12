@@ -51,6 +51,7 @@ import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
@@ -445,6 +446,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // and Bunker Sound (drawn in its chunk)
   for (const e of ENDS_SPOTS) {
     const s = pickSpot(scene, e.id, ENDS_SLAB + southLift(e.pin[0], e.pin[1]), e.boxes, e.land, e.pinH, e.pin);
+    spots.push(e.faces ? { ...s, faces: e.faces } : s);
+  }
+  // ...and Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): the hospital, the university's Old Quad, the botanic
+  // garden's glasshouse and the boathouse (drawn in its chunk)
+  for (const e of LARK_SPOTS) {
+    const s = pickSpot(scene, e.id, SLAB, e.boxes, e.land, e.pinH, e.pin);
     spots.push(e.faces ? { ...s, faces: e.faces } : s);
   }
   // ...and Degen's home at the west end of the row by the Close (home.ts, docs/home-plan.md; drawn in Endswood
@@ -1034,6 +1041,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       panelBody.querySelector('[data-ends-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(ENDS_SPAWNS[id as EndsPlaceId]);
+      });
+    // Larkhill's panels: Walk in by each one's door, facing it (larkplaces.ts)
+    if ((LARK_PLACE_IDS as string[]).includes(id))
+      panelBody.querySelector('[data-lark-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(LARK_SPAWNS[id as LarkPlaceId]);
       });
     // Home's panel: Walk in on the front path, facing the door
     if (id === 'home')

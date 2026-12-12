@@ -91,6 +91,10 @@ const spots: Record<SpotId, Spot> = {
   rec: { title: "Aldwyn's Green Rec", sub: 'Rec ground' },
   northgate: { title: 'Northgate Air Base', sub: "Visitors' centre" },
   lakehouse: { title: 'The Lakehouse Café', sub: 'Westlake Park' },
+  larkgeneral: { title: 'Larkhill General', sub: 'Hospital' },
+  larkuni: { title: 'Larkhill University', sub: 'The Old Quad' },
+  larkbotanic: { title: 'The Botanic Garden', sub: 'Larkhill' },
+  larkboat: { title: 'The Boathouse', sub: 'Larkhill' },
   cityhall: { title: 'City Hall', sub: 'Sector 7' },
   police: { title: 'Sector 7 Police', sub: 'Headquarters' },
   courthouse: { title: 'The Courthouse', sub: 'Sector 7' },
@@ -1418,6 +1422,34 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     <h2 id="city-panel-title" class="city-panel-title">Northgate Air Base</h2>
     <p class="city-panel-text">A base and airfield across the north, its gates shut. The visitors' centre: coming soon.</p>
     <button type="button" class="chip-link kart-walkin" data-northgate-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkgeneral" data-marquee="In good hands">
+    <p class="kicker"><span class="kicker-num">57</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">Larkhill General</h2>
+    <p class="city-panel-text">The quarter's hospital: a ward block over the forecourt, a helipad on its roof. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkuni" data-marquee="Under the clock">
+    <p class="kicker"><span class="kicker-num">58</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">Larkhill University</h2>
+    <p class="city-panel-text">Stone quads, a library and a great hall under the clock tower. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkbotanic" data-marquee="Under glass">
+    <p class="kicker"><span class="kicker-num">59</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">The Botanic Garden</h2>
+    <p class="city-panel-text">Beds, a pond and a glasshouse behind the hedge. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkboat" data-marquee="Easy all">
+    <p class="kicker"><span class="kicker-num">60</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">The Boathouse</h2>
+    <p class="city-panel-text">Racks of boats and a pontoon on the river walk. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
   </template>
 
   <template data-panel-tpl="lakehouse" data-marquee="Tea on the water">

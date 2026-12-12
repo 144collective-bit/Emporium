@@ -197,6 +197,7 @@ const DOM_FREE = [
   'src/scripts/city3d/larkcampus.ts',
   'src/scripts/city3d/larkgreen.ts',
   'src/scripts/city3d/larklife.ts',
+      'src/scripts/city3d/larkplaces.ts',
   'src/scripts/city3d/sunbell.ts',
   'src/scripts/city3d/endswest.ts',
   'src/scripts/city3d/endsterraces.ts',
