@@ -12,6 +12,7 @@ import { STONE } from './palette';
 import { BOLLARDS, LANE_HALF, LANE_PIECES } from './larkhill';
 import { registerGeneral } from './larkgeneral3d';
 import { registerQuads } from './larkquads3d';
+import { registerCampus } from './larkcampus3d';
 
 /** This module's address, for the site worker (districts.ts) */
 export const SELF = import.meta.url;
@@ -36,6 +37,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null }) {
   registerGeneral(low);
   // The university's old stone: the quads, the clock tower, the library, the great hall (Phase 3, larkquads3d.ts)
   registerQuads(low);
+  // The rest of the campus: Lark Row, the science block, the students' union, the halls (Phase 4, larkcampus3d.ts)
+  registerCampus(low);
   for (const { lane, row, pts } of LANE_PIECES) {
     const [a, b] = pts;
     const pad = LANE_HALF + 1;

@@ -86,6 +86,27 @@ when what it describes changes.
   on `lark-ce` (three ranges, open to the river). `QUAD_SOLIDS` in
   solids.ts; `QUAD_DOORS` for Phase 7's places. Its own small sign atlas
   (carved boards of made-up names, the clock's face).
-- **Not built yet**: the rest of the campus (Phase 4: the science block, the students' union, the halls, the shops), the green and the
-  river walk (5), the crowd's own style, night and sound (6), the places
-  and the map's pins (7).
+- **The rest of the campus** (Phase 4; `larkcampus.ts`, DOM-free, tested
+  in `tests/larkcampus.test.ts`; drawn by `larkcampus3d.ts`, registered
+  from `larkhill3d.ts`, eight sites; its helpers are `larkquads3d.ts`'s,
+  exported). **Lark Row** on `lark-aw` (`ROW`, `SHOPS`: ten painted
+  shopfronts facing south onto the second road, each its own colour, name
+  and height so the roof line steps; `kind` puts a café's tables or a
+  bookshop's box of books out front; the names are fixed and made up,
+  letters only). **The science block** on `lark-am` (`SCIENCE`: three
+  floors of glass in a white frame, the observatory dome on its roof,
+  `SCIENCE_TOP`), its glass link (`LINK`) and the round lecture theatre
+  (`THEATRE`, solid as a square a little inside its wall). **The students'
+  union** on `lark-ae` (`UNION`: brick and glass, its name lit) with its
+  café terrace on the south side (`TERRACE`, `TERRACE_WALLS`: a low wall
+  with a gap, tables under parasols). **The halls of residence** on
+  `lark-cw` and `lark-cm` (`HALLS`, `HALL_KIT`, `porchRect()`: five brick
+  houses of three storeys under slate roofs, named after birds, a porch
+  and a name on the south side, ways through between them).
+  `CAMPUS_SOLIDS` in solids.ts (the tables and chairs aren't solid);
+  `CAMPUS_DOORS` for Phase 7's places. All under the old roof
+  (`CAMPUS_TOP`).
+- **Not built yet**: the middle-west block (`lark-bw`: lawn for now; the
+  draft's staff houses aren't in the plan's phases), the green and the
+  river walk (Phase 5), the crowd's own style, night and sound (6), the
+  places and the map's pins (7).

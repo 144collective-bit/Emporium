@@ -133,6 +133,7 @@ keep it up to date when what it describes changes.
   lanes, the dressing's fences, gates and lamps) and `tests/larkgeneral.test.ts` (the hospital on its block, the
   ward block to about 20 and the rest under the old roof, the pieces apart, the doors clear, the garden's hedge)
   and `tests/larkquads.test.ts` (the quads, tower, library and hall on their blocks under the old roof, every
-  gateway walked through, the doors clear).
+  gateway walked through, the doors clear) and `tests/larkcampus.test.ts` (Lark Row's ten made-up shops, the
+  science block, the union's terrace, the five halls: on their blocks, under the old roof, the doors clear).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

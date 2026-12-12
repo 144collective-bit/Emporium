@@ -10,8 +10,9 @@ university").
 `docs/campus-map.png`, signed off by the owner the same day ("Map looks
 right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
 2026-12-12. Phase 2 (the hospital) was built and signed off 2026-12-12. Phase 3
-(the university's quads) is built, 2026-12-12, and waits for the owner's
-sign-off; Phase 4 (the rest of the campus) is next.** Built a phase at a
+(the university's quads) was built and signed off the same day. Phase 4
+(the rest of the campus) is built, 2026-12-12, and waits for the owner's
+sign-off; Phase 5 (the green and the river) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -266,7 +267,7 @@ Built as `larkgeneral.ts` (DOM-free, `tests/larkgeneral.test.ts`) and
   visitors (6); the pinned place that says "coming soon" (7); the night's
   and the phone tier's pictures.
 
-### Phase 3: the university's quads (built 2026-12-12, to sign off)
+### Phase 3: the university's quads (built and signed off 2026-12-12)
 
 Phase 2 was signed off by the owner on 2026-12-12 ("Start Phase 3").
 Built as `larkquads.ts` (DOM-free, `tests/larkquads.test.ts`) and
@@ -298,9 +299,38 @@ Built as `larkquads.ts` (DOM-free, `tests/larkquads.test.ts`) and
   the river walk (5), students and porters (6), the library's pinned
   place (7).
 
-### Phase 4: the rest of the campus
+### Phase 4: the rest of the campus (built 2026-12-12, to sign off)
 
-- The science block, the students' union, the halls, the row of shops.
+Phase 3 was signed off by the owner on 2026-12-12 ("Start Phase 4").
+Built as `larkcampus.ts` (DOM-free, `tests/larkcampus.test.ts`) and
+`larkcampus3d.ts` (in Larkhill's chunk); the detail is
+`docs/guide/larkhill.md`.
+
+- **Lark Row** on the north-west block: ten painted shopfronts facing
+  south onto the second road (bookshops, cafés with tables out, a
+  stationer's, an outfitter's, a cycle shop), each its own colour and
+  made-up name, the roof line stepping.
+- **The science block** on the north middle block: three floors of glass
+  in a white frame, an observatory dome on the roof, a glass link to the
+  round zinc lecture theatre.
+- **The students' union** on the north-east block: brick and glass, its
+  name lit, a café terrace under parasols on the south side.
+- **The halls of residence** on the two south blocks west of the New
+  Quad: five brick houses of three storeys under slate roofs (Wren, Finch,
+  Heron, Martin, Swift), a porch each, ways through between.
+- Everything under the old roof's cap (the science dome the tallest, about
+  11.8). Solids and doors with it (`CAMPUS_SOLIDS`, `CAMPUS_DOORS`).
+- **Checked**: typecheck, lint, the tests (3,063 pass), the budgets (the
+  boot 760.4 of 775 KB gz, 1.0 up; the biggest lazy chunk unchanged). The
+  wide world's tests weren't run again: nothing here reads the edge. The
+  pictures are `docs/campus-shots/phase4-row.webp`, `phase4-science.webp`
+  and `phase4-halls.webp` (desktop, by day).
+- **For the owner:** the middle-west block (`lark-bw`) is still lawn. The
+  first draft named it for staff houses, but no phase lists them: they
+  could go there, or the sports ground and its pavilion, in Phase 5.
+- **Left for later phases**: trees, the botanic garden, the sports ground
+  and the river walk (5), students and bikes (6), the union's pinned
+  place (7).
 
 ### Phase 5: the green and the river
 

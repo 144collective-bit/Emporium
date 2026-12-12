@@ -10,6 +10,7 @@ import { FENCES, GATES } from '../src/scripts/city3d/ruralfence';
 import { SOLIDS } from '../src/scripts/city3d/solids';
 import { GENERAL_BLOCK } from '../src/scripts/city3d/larkgeneral';
 import { QUAD_SOLIDS } from '../src/scripts/city3d/larkquads';
+import { CAMPUS_SOLIDS } from '../src/scripts/city3d/larkcampus';
 import { lampStyle } from '../src/scripts/city3d/lampposts';
 import { areaOfBlock } from '../src/scripts/city3d/areas';
 
@@ -61,7 +62,7 @@ test('ten blocks, each in the plan as Larkhill, clear of every street and of one
 test('nothing solid stood on the land but what Larkhill builds there (the hospital, larkgeneral.ts; the quads, larkquads.ts)', () => {
   for (const s of SOLIDS) {
     if (s[0] >= GENERAL_BLOCK[0] && s[2] <= GENERAL_BLOCK[2] && s[1] >= GENERAL_BLOCK[1] && s[3] <= GENERAL_BLOCK[3]) continue;
-    if (QUAD_SOLIDS.some((q) => q[0] === s[0] && q[1] === s[1] && q[2] === s[2] && q[3] === s[3])) continue;
+    if ([...QUAD_SOLIDS, ...CAMPUS_SOLIDS].some((q) => q[0] === s[0] && q[1] === s[1] && q[2] === s[2] && q[3] === s[3])) continue;
     const [x0, z0, x1, z1] = s;
     for (const b of LARK_BLOCKS) {
       const xs = b.poly.map((p) => p[0]);
