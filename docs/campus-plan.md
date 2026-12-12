@@ -11,8 +11,9 @@ university").
 right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
 2026-12-12. Phase 2 (the hospital) was built and signed off 2026-12-12. Phase 3
 (the university's quads) was built and signed off the same day. Phase 4
-(the rest of the campus) is built, 2026-12-12, and waits for the owner's
-sign-off; Phase 5 (the green and the river) is next.** Built a phase at a
+(the rest of the campus) was built and signed off the same day. Phase 5
+(the green and the river) is built, 2026-12-12, and waits for the owner's
+sign-off; Phase 6 (life, night and sound) is next.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -299,7 +300,7 @@ Built as `larkquads.ts` (DOM-free, `tests/larkquads.test.ts`) and
   the river walk (5), students and porters (6), the library's pinned
   place (7).
 
-### Phase 4: the rest of the campus (built 2026-12-12, to sign off)
+### Phase 4: the rest of the campus (built and signed off 2026-12-12)
 
 Phase 3 was signed off by the owner on 2026-12-12 ("Start Phase 4").
 Built as `larkcampus.ts` (DOM-free, `tests/larkcampus.test.ts`) and
@@ -332,10 +333,49 @@ Built as `larkcampus.ts` (DOM-free, `tests/larkcampus.test.ts`) and
   and the river walk (5), students and bikes (6), the union's pinned
   place (7).
 
-### Phase 5: the green and the river
+### Phase 5: the green and the river (built 2026-12-12, to sign off)
 
-- The sports ground and pavilion, the botanic garden and its glasshouse,
-  the boathouse and the river walk.
+Phase 4 was signed off by the owner on 2026-12-12 ("Start Phase 5").
+Built as `larkgreen.ts` (DOM-free, `tests/larkgreen.test.ts`) and
+`larkgreen3d.ts` (in Larkhill's chunk); the detail is
+`docs/guide/larkhill.md`.
+
+- **The sports ground** on the middle-west block (`lark-bw`, lawn until
+  now): a clay running track round a pitch mown in stripes, goals, and a
+  white timber pavilion under a green roof at the east end, its veranda
+  facing the pitch.
+- **The botanic garden** in a clearing of Larkhill Wood north of the top
+  road, east of the hospital: a clipped hedge round a lawn, the
+  glasshouse (glass walls and barrel roofs in a white frame, a taller bay
+  across the middle), a round pond with lily pads, planted beds, gravel
+  paths, benches. Two ways in: a gate on the top road (its fence opens
+  there) and a footpath through the wood to the hospital's block.
+- **The boathouse** on the bank below the New Quad, where the flat is
+  widest: blue boards under a red roof, three boat doors to the water, a
+  slipway down the bank, a pontoon short of the boats' lanes, racks of
+  rowing shells beside it.
+- **The river walk**: the promenade the bank already had, dressed along
+  the quarter with benches, low lanterns and trees on the flat of the
+  bank.
+- **Street trees** along the four roads, just inside the sidewalks, clear
+  of every wall, gateway, porch, forecourt and lane.
+- Everything under the old roof's cap (the glasshouse's bay the tallest,
+  about 5.8). Solids and doors with it (`GREEN_SOLIDS`, `GREEN_DOORS`);
+  the wood's trees keep off the garden and its paths (`GREEN_KEEPS`).
+- **Where it differs from the survey's draft, for the owner:** the draft
+  put the sports ground and the botanic garden east of the turning loops.
+  That strip's width changes with the world's size in the wide tests, so
+  both were built on fixed land inside the quarter instead: the sports
+  ground on the block that was still lawn, the garden in the wood by the
+  hospital. Say if either should move.
+- **Checked**: typecheck, lint, the tests (3,070 pass), the budgets
+  (the boot 762.1 of 775 KB gz, 1.7 up; the biggest lazy chunk
+  unchanged). The wide world's tests weren't run again: everything here
+  is on fixed numbers away from the edge. The pictures are
+  `docs/campus-shots/phase5-*.webp`
+  (desktop, by day).
+- **Left for later phases**: rowers on the water, students, bikes, night
+  and sound (6), the pinned places (7).
 
 ### Phase 6: life, night and sound
 

@@ -28,6 +28,7 @@ import { naturalAt } from './terrain';
 import { KART_RECTS, STATION_WALK } from './kartfacility';
 import { DOCKS_RECT, inDocks } from './docks';
 import { LARKHILL_RECT, inLarkhill } from './larkhill';
+import { GREEN_KEEPS } from './larkgreen';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
 import { SOUTHFIELD_RECT, YARDS_RECT } from './southfield';
@@ -168,6 +169,8 @@ export const KEEPS: Keep[] = [
   shaped('docks', DOCKS_RECT, 3, (x, z, m) => inDocks(x, z, m)),
   // Larkhill's built land east of Crestmont (larkhill.ts): the wood north of its top road keeps its pines
   shaped('larkhill', LARKHILL_RECT, 3, (x, z, m) => inLarkhill(x, z, m)),
+  // ...and the botanic garden's clearing in it, the paths to it, the boathouse on the bank (larkgreen.ts, Phase 5)
+  ...GREEN_KEEPS.map((k) => land(k.id, k.rect, k.m, true)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)
   land('strip', STRIP_RECT, 3, true),

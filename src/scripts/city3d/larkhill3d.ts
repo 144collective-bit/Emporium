@@ -13,6 +13,7 @@ import { BOLLARDS, LANE_HALF, LANE_PIECES } from './larkhill';
 import { registerGeneral } from './larkgeneral3d';
 import { registerQuads } from './larkquads3d';
 import { registerCampus } from './larkcampus3d';
+import { registerGreen } from './larkgreen3d';
 
 /** This module's address, for the site worker (districts.ts) */
 export const SELF = import.meta.url;
@@ -39,6 +40,9 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null }) {
   registerQuads(low);
   // The rest of the campus: Lark Row, the science block, the students' union, the halls (Phase 4, larkcampus3d.ts)
   registerCampus(low);
+  // The green and the river: the sports ground, the botanic garden, the river walk, the boathouse, the street trees
+  // (Phase 5, larkgreen3d.ts)
+  registerGreen(low);
   for (const { lane, row, pts } of LANE_PIECES) {
     const [a, b] = pts;
     const pad = LANE_HALF + 1;

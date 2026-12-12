@@ -152,7 +152,10 @@ export interface Dress {
   from: number;
   to: number;
 }
+/** The botanic garden's gate on the top road's north side (x from, to: larkgreen.ts): the fence opens there */
+export const BOTANIC_GATE: [number, number] = [630.5, 633.5];
 export const LARK_DRESS: Dress[] = [
+  { run: LARK_ROADS[0].id, side: -1, from: BOTANIC_GATE[0], to: BOTANIC_GATE[1] },
   // The top road: the hospital's block north of it (the wood keeps its fence), the first row south
   { run: LARK_ROADS[0].id, side: -1, from: HOSPITAL_LAND[0], to: HOSPITAL_LAND[2] },
   { run: LARK_ROADS[0].id, side: 1, from: X0, to: X1 },

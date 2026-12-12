@@ -11,6 +11,7 @@ import { SOLIDS } from '../src/scripts/city3d/solids';
 import { GENERAL_BLOCK } from '../src/scripts/city3d/larkgeneral';
 import { QUAD_SOLIDS } from '../src/scripts/city3d/larkquads';
 import { CAMPUS_SOLIDS } from '../src/scripts/city3d/larkcampus';
+import { GREEN_SOLIDS } from '../src/scripts/city3d/larkgreen';
 import { lampStyle } from '../src/scripts/city3d/lampposts';
 import { areaOfBlock } from '../src/scripts/city3d/areas';
 
@@ -62,7 +63,7 @@ test('ten blocks, each in the plan as Larkhill, clear of every street and of one
 test('nothing solid stood on the land but what Larkhill builds there (the hospital, larkgeneral.ts; the quads, larkquads.ts)', () => {
   for (const s of SOLIDS) {
     if (s[0] >= GENERAL_BLOCK[0] && s[2] <= GENERAL_BLOCK[2] && s[1] >= GENERAL_BLOCK[1] && s[3] <= GENERAL_BLOCK[3]) continue;
-    if ([...QUAD_SOLIDS, ...CAMPUS_SOLIDS].some((q) => q[0] === s[0] && q[1] === s[1] && q[2] === s[2] && q[3] === s[3])) continue;
+    if ([...QUAD_SOLIDS, ...CAMPUS_SOLIDS, ...GREEN_SOLIDS].some((q) => q[0] === s[0] && q[1] === s[1] && q[2] === s[2] && q[3] === s[3])) continue;
     const [x0, z0, x1, z1] = s;
     for (const b of LARK_BLOCKS) {
       const xs = b.poly.map((p) => p[0]);
@@ -98,7 +99,7 @@ test('the hospital stands north of the top road, off the golf club\'s drive', ()
 test('a dressed side has no verge, fence or gate; the rest keeps them', () => {
   assert.deepEqual(undressed('ew1e-e', 1, 470, 700), [[470, DRESSED[0]], [DRESSED[1], 700]]);
   assert.deepEqual(undressed('ew3-e', 1, 470, 700), [[470, 700]], "the bottom road's river side is as it was");
-  assert.deepEqual(undressed('ew0-e', -1, 470, 700).length, 2, "the top road's north side is open only by the hospital");
+  assert.deepEqual(undressed('ew0-e', -1, 470, 700).length, 3, "the top road's north side is open only by the hospital and at the botanic garden's gate");
   assert.deepEqual(undressed('ew4-e', 1, 470, 700), [[470, 700]]);
   assert.equal(LARK_GAPS.length, LARK_DRESS.length);
   // (no field gate, and no fence, in a sidewalk)

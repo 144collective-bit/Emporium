@@ -106,7 +106,35 @@ when what it describes changes.
   `CAMPUS_SOLIDS` in solids.ts (the tables and chairs aren't solid);
   `CAMPUS_DOORS` for Phase 7's places. All under the old roof
   (`CAMPUS_TOP`).
-- **Not built yet**: the middle-west block (`lark-bw`: lawn for now; the
-  draft's staff houses aren't in the plan's phases), the green and the
-  river walk (Phase 5), the crowd's own style, night and sound (6), the
-  places and the map's pins (7).
+- **The green and the river** (Phase 5; `larkgreen.ts`, DOM-free, tested
+  in `tests/larkgreen.test.ts`; drawn by `larkgreen3d.ts`, registered
+  from `larkhill3d.ts`; its helpers are `larkquads3d.ts`'s and
+  `larkgeneral3d.ts`'s `tree()`). **The sports ground** on `lark-bw`
+  (`TRACK`: two straights and two half circles, `onTrack()`; `PITCH`
+  inside it; `PAVILION` at the east end, its veranda and
+  `VERANDA_POSTS` to the west). **The botanic garden** north of the top
+  road in a clearing of Larkhill Wood (`BOTANIC`: inside a clipped hedge,
+  `BOTANIC_HEDGES`, a pond, beds, gravel `paths`, benches and trees;
+  `GLASSHOUSE` and its taller bay), on the open ground (y 0), not a slab.
+  Its south gate is `BOTANIC_GATE` in `larkhill.ts`, an entry of
+  `LARK_DRESS`, so the top road's verge, ditch and fence open there
+  (`GATE_PATH` from the kerb); its west gate leads to `WOOD_PATH`, a
+  footpath through the wood that enters the hospital's block through the
+  gap its verge hedge has at z -13.85 to -12.55 (`HEDGE_GAP`: if that
+  hedge's gaps ever move, the test fails and the path moves with them).
+  **The river walk** is the promenade the bank had (world.ts, z 68.2 to
+  70.75), dressed: `WALK_BENCHES` at its back, `WALK_LANTERNS` (low
+  lanterns drawn in the chunk, near only, not street lamps) at its front,
+  `WALK_TREES` on the flat of the bank. **The boathouse** (`BOATHOUSE`)
+  on the flat of the bank below the New Quad, its `SLIPWAY` down the bank,
+  its `PONTOON` on the water more than 4 short of the nearest boats' lane,
+  `RACKS` of shells east of it. **The street trees** (`STREET_TREES`):
+  every 11 along each block's edge by a road, 1.1 inside the sidewalk,
+  dropped wherever a wall, gateway, porch, forecourt, terrace, lane mouth
+  or the track is near. `GREEN_SOLIDS` in solids.ts (the buildings, the
+  hedge, the pond, the beds, the racks, every tree's trunk); `GREEN_KEEPS`
+  in landuse.ts (the wood's trees keep off the garden, its paths and the
+  boathouse) and a lawn influence in ground.ts; `GREEN_DOORS` for Phase
+  7's places. All under the old roof (`GREEN_TOP`).
+- **Not built yet**: the crowd's own style, rowers, night and sound
+  (Phase 6), the places and the map's pins (7).
