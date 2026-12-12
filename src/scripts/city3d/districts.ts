@@ -24,7 +24,6 @@ import type { Tick } from './world';
 import { WESTLAKE_RECT } from './westlake';
 import { MARKET_DECK } from './waterfront';
 import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
-import { KART_AREA } from './kartfacility';
 import { KARTS2, KART2_LAND } from './kartswitch';
 import { EXIT_LANDS } from './exitswitch';
 import { UPTOWN_RECT } from './uptown';
@@ -67,7 +66,7 @@ export interface LazyDistrict {
   /** Its land (x0, z0, x1, z1) */
   rect: Rect;
   load(): Promise<DistrictModule>;
-  /** Only while this says yes (a district behind a switch: Riverside Raceway's, `?karts=new`) */
+  /** Only while this says yes (a district behind a switch) */
   when?: () => boolean;
 }
 
@@ -75,9 +74,7 @@ const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], 
 export const LAZY_DISTRICTS: LazyDistrict[] = [
   // (with Stadium Road and the walk north of the highway beside it, stadiumgrounds3d.ts)
   { id: 'westlake', rect: union(WESTLAKE_RECT, STADIUM_ROAD_AREA), load: () => import('./westlake3d') },
-  // The kart park's grounds north of the highway: the circuit, trackside, the paddock, Kart Road and the car park (kartgrounds3d.ts)
-  { id: 'karts', rect: KART_AREA, load: () => import('./kartgrounds3d') },
-  // Riverside Raceway's grounds and track on the south bank west of the Docks, behind `?karts=new` (kartgrounds2-3d.ts,
+  // Riverside Raceway's grounds and track on the south bank west of the Docks, with its venue (kartgrounds2-3d.ts,
   // docs/kart-harbour-plan.md Phase 3)
   { id: 'karts2', rect: KART2_LAND, load: () => import('./kartgrounds2-3d'), when: () => KARTS2.on },
   // The motorway's new north interchange, behind `?exits=new` (exits3d.ts, docs/exits-plan.md Phase 4a)
@@ -158,9 +155,6 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // pools, people, pin and pick boxes are the boot's (index.ts). Loaded from a way out (`MARKET_REACH`): it's lit, and
   // seen from across the river
   { id: 'nightmarket', rect: [MARKET_DECK[0] - MARKET_REACH, MARKET_DECK[1] - MARKET_REACH, MARKET_DECK[2] + MARKET_REACH, MARKET_DECK[3] + MARKET_REACH], load: () => import('./nightmarket3d') },
-  // The kart park's buildings and stands (kartpark-draw.ts, the boot's slimming, 2026-11-27): the spot, its screens'
-  // picture, its cabinet, people, trees and lamps stay with the boot (kartpark3d.ts)
-  { id: 'kartpark', rect: KART_AREA, load: () => import('./kartpark-draw') },
   // The garage's building on the south bank (garage3d.ts, the boot's slimming, 2026-11-26): your car's and bike's
   // stands stay with the boot (garage.ts)
   { id: 'garage', rect: [GARAGE.ox - 4, GARAGE.oz - 4, GARAGE.ox + 13, GARAGE.oz + 13], load: () => import('./garage3d') },

@@ -4,7 +4,7 @@
  * race) both use them.
  */
 import { CUPS, CUP_IDS } from './kart-cups';
-import { COURSES, COURSE_IDS, RIVER_COURSE_NAME, type CourseId, type RaceCourseId } from './kartcircuit';
+import { COURSES, RIVER_COURSE_IDS, RIVER_COURSE_NAME, type RaceCourseId } from './kartcircuit';
 import { PLAYER_KARTS } from './mykart';
 import { ownsKart, recordKey, type TycoonSave } from './tycoon';
 import { clockOf, esc, fmt } from './ui';
@@ -42,13 +42,13 @@ export function countersHtml(s: TycoonSave) {
 /** A compact summary of your records at the park, for the City-view panel (index.ts): best lap per course at Sport, trophies, counters */
 export function kartRecordsHtml(s: TycoonSave) {
   const owned = PLAYER_KARTS.filter((id) => ownsKart(s, id)).length;
-  const best = (id: CourseId) => {
+  const best = (id: RaceCourseId) => {
     const t = s.karts.records[recordKey(id, 'sport')];
     return t === undefined ? NONE : clockOf(t.lap);
   };
   return `<p class="kart-records-head">Best laps · Sport class</p>
 <dl class="race-meta kart-records">
-${COURSE_IDS.map((id) => `  <div class="kart-record-time"><dt>${courseLabel(id)}</dt><dd>${best(id)}</dd></div>`).join('\n')}
+${RIVER_COURSE_IDS.map((id) => `  <div class="kart-record-time"><dt>${courseLabel(id)}</dt><dd>${best(id)}</dd></div>`).join('\n')}
   <div class="kart-record-wide"><dt>Trophies</dt><dd class="kart-trophies">${trophyLine(s)}</dd></div>
 ${countersHtml(s)}
   <div><dt>Karts</dt><dd>${owned} of ${PLAYER_KARTS.length}</dd></div>

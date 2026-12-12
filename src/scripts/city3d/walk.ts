@@ -68,13 +68,10 @@ import { lazyFront } from './lazyfront';
 import type { HangarUI } from './hangar-ui';
 import { HANGAR_OF, loadPlane, type HangarId } from './myplane';
 import { DECK_CAMERA, HANGAR_DOOR, HANGAR_SPOT, departuresWall, departuresY, type AircraftKind, type Pose } from './airfield';
-import { HUT_DOOR, circuitSurfaceAt as trackSurfaceAt } from './kartcircuit';
 import type { PadHost, PadState, pollPad as PollPad } from './walkpad';
 import { onKey as onKeyOf, type KeyHost } from './walkkeys';
 import { wireTouch, type TouchHost } from './walktouch';
-import { KART_PARK } from './kartpark';
-import { KARTS2 } from './kartswitch';
-import { bankY } from './kartfacility';
+import { KARTS2, KART2_LAND, KART2_PLACE } from './kartswitch';
 import type { RaceStart } from './kart-types';
 import type { Cond } from './kartcircuit';
 import { COUNTER, TRAINER } from './fightsite';
@@ -352,7 +349,7 @@ export interface WalkDeps {
   openPlace(id: string): void;
   /** The economy, for the shops in walk mode (buying, mods) */
   game: GameDeps;
-  /** The kart park in the north-east (its hut door opens the kart menu; races run on its track) */
+  /** Riverside Raceway (its clubhouse door opens the kart menu; races run on its track) */
   kartPark: KartPark;
   /** A kart race's conditions on the sky; null puts the visitor's own back */
   raceConditions(cond: Cond | null): void;
@@ -636,7 +633,7 @@ export function createWalk(d: WalkDeps) {
     if (n.id.startsWith('spar:')) return null;
     if (n.id === 'garage') return door(garageAt === 'workshop' ? HOME_WORKSHOP_DOOR : garageAt === 'home' ? HOME_GARAGE_DOOR : GARAGE_SITE.door);
     if (n.id === 'hangar') return door(hangarAt === 'base' ? BASE_HANGAR_DOOR : HANGAR_DOOR);
-    if (n.id === 'karts') return door(HUT_DOOR);
+    if (n.id === 'karts') return door(KART2_PLACE.door);
     // Getting in (step 2): the car's or the kart's side nearest him, the aircraft's door, the hire boat's ladder
     if (n.id === 'car') {
       const v = drive.doorOf(pos.x, pos.z);
@@ -859,7 +856,7 @@ export function createWalk(d: WalkDeps) {
     if (swingShut() && BARRIER_WALLS.some((b) => inBox(b, x, z, RADIUS))) return true;
     // ...and the Docks' basin at its quays' edge (docks.ts; the avenue crosses its mouth on a bridge)
     if (inBasin(x, z, -0.3)) return true;
-    // Riverside Raceway's tunnel and cuttings behind `?karts=new` (kartswitch.ts): their walls under their tops
+    // Riverside Raceway's tunnel and cuttings (kartswitch.ts): their walls under their tops
     if (KARTS2.wall?.(x, z, y, RADIUS)) return true;
     // Westlake Park's lake (westlake.ts): you stop on the lawn at its stone rim, but out along the jetty (its edges stop you)
     if (inLake(x, z, RADIUS + RIM.w + 0.1) && !onJetty(x, z, RADIUS) && !onTerrace(x, z, RADIUS) && !onParkBridge(x, z, RADIUS) && !onGrand(x, z, RADIUS) && !onCafeDeck(x, z, RADIUS)) return true;
@@ -1239,12 +1236,8 @@ export function createWalk(d: WalkDeps) {
       },
     },
     outfit: () => outfit,
-    // (the banks too: a kart can climb them)
-    track: (x, z, y) => {
-      const t = trackSurfaceAt(x, z, y);
-      const b = bankY(x, z);
-      return b > 0.01 && (!t || b > t.y) ? { y: b, roll: 0 } : t;
-    },
+    // (Riverside Raceway's road, hill and tunnel floor are the city's ground, groundheight.ts's `riverside` layer: no track of its own)
+    track: () => null,
     // The boxes within `reach` of where the car is (the collision grid's answer, then placed buildings)
     solids: (x, z, reach) => {
       const near = CAR_GRID.near(x, z, reach);
@@ -1386,7 +1379,7 @@ export function createWalk(d: WalkDeps) {
     'the boat'
   );
   /** Near enough the park to fetch them (its land and a margin) */
-  const nearKarts = (x: number, z: number) => x > KART_PARK.x0 - 80 && x < KART_PARK.x1 + 80 && z > KART_PARK.z0 - 80 && z < KART_PARK.z1 + 80;
+  const nearKarts = (x: number, z: number) => x > KART2_LAND[0] - 80 && x < KART2_LAND[2] + 80 && z > KART2_LAND[1] - 80 && z < KART2_LAND[3] + 80;
   const makeKartUI = (createKartUI: typeof import('./kart-ui').createKartUI) => createKartUI(root, {
     game: d.game,
     start: (setup) => startKart(setup),
@@ -3476,8 +3469,8 @@ export function createWalk(d: WalkDeps) {
       garageAt = 'workshop';
       garageTab = 'kit';
     }
-    // The kart hut's door, at the kart park
-    if (!drive.active && Math.hypot(HUT_DOOR.x - pos.x, HUT_DOOR.z - pos.z) < 1.4) {
+    // The clubhouse's door, at Riverside Raceway
+    if (!drive.active && Math.hypot(KART2_PLACE.door.x - pos.x, KART2_PLACE.door.z - pos.z) < 1.4) {
       best = { id: 'karts', label: 'Clubhouse' };
       bestD = 0;
     }

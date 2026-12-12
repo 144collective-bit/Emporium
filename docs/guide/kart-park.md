@@ -5,131 +5,77 @@ keep it up to date when what it describes changes.
 
 ## The kart park (3D walk mode)
 
-- **The next move** (the owner's ask, 2026-11-23, signed off: Riverside Raceway): to the south bank west of the Docks, on
-  a new winding circuit about 2.2 times today's with a tunnel under a hill (`kartcircuit2.ts`, its site and ground `kartpark2.ts`,
-  `npm run kart-fit`; Phases 0 to 3 done: drawn and raced behind `?karts=new`, `kartswitch.ts`, `kartcourse2.ts`,
-  `kart-track.ts`, `kartgrounds2-3d.ts`; `npm run smoke -- karts2`; its venue `kartvenue2.ts` / `kartvenue2-3d.ts`, Phases 4a
-  and 4b done: the workshops, the tyre store and the hire-kart garage), built up as a real kart venue with night racing, a
-  river bus stop at its gate, records and trophies reset: `docs/kart-harbour-plan.md`. Until its switch, what's below describes the
-  park as it stands.
-
-- **The move west and the upgrade** (the owner's call, 2026-11) are
-  planned in `docs/kart-west-plan.md` in eight phases: the move, nothing
-  clipping, the facility, the live crowd and the podium, driving, your
-  kart's look, the items mode, polish. All are built and merged to main
-  (the owner's go, 2026-11-05); keep it up to date.
-
-- **The place** (the owner's call): a Mario-Kart-style go-kart park on
-  the open land outside the ring highway's west side, north of ew0, west
-  of exit 8's ramps (`docs/kart-west-plan.md`, the owner's call: moved
-  there from north of the highway's north-east corner, where the north
-  side's stage 2, `docs/north-plan.md`, had put it, the same circuit to the
-  last sample, so lap records, ghosts and boards stay valid; both its old
-  lands are open again, kept clear for a district later, and Kart Road off
-  the east ring avenue went with it), fenced round its facility, its gate
-  on Kart Road, which comes up off ew0 (`DRIVE_X`) from exit 8 ("Uptown ·
-  Kart Park"), the metro's Kart Park station on the north bank avenue a
-  walk to the south;
-  one circuit raced both ways (the rebuild, `docs/kart-plan.md`), the
-  clubhouse (door prompt "Clubhouse"; the kart hut until the kart-west
-  plan's Phase 3: two storeys, the café and the trophy cabinet behind its
-  glass front, the lounge over the pits, the roof terrace), a grandstand
-  in the infield facing the start straight and a big covered one over the
-  hill and the jump, tall grass banks reaching the fence with berms
-  outside it, the pit lane with eight team garages, the timing tower, the
-  paddock with its tents and trucks, the plaza inside the gate with its
-  flags, the podium and the café, three LED screens showing the race,
-  armco, tyre walls, catch fencing, marshal posts and floodlights
-  (`kartfacility.ts`, below); its totem, signs and coach park on the
-  approach. It's a place like the landmarks (spot
-  `karts`, pin, directory entry, a City-view panel with your records and
-  **Walk in**, which starts walk mode at the gate, `KART_SPAWN`). Race karts
-  stay on the track, but your own kart can be taken out of the pits and
-  driven anywhere on the map (the owner's call: "Get in" at the show kart,
-  `drive.ts` drives it like the car, with Degen seated, on a feel of its
-  own (`KART_FEEL` in mykart.ts: light, a quick rack, rear-driven and a
-  little loose; the drive test holds it turning quicker than the saloon)
-  and with its rear light swapped for the brakes and reverse (`lights` on
-  the street kart only, karts.ts; the polish plan's Phase 6); it rides the
-  circuit's ground (the deck, the banking, the grass banks) through
-  `circuitSurfaceAt()`, and goes back to the pits when a race starts).
-  Walking follows the same ground inside the park, and up the banks
-  (`groundAt()` in `walk.ts`, `bankY()`; your kart climbs them too).
-- **The site** is `kartpark.ts` (DOM-free): `KART_PARK` (world x -374 to
-  -262, z -146 to -26, its fence: the frame's corner `X0`, `Z0`), local numbers via `toWorld()` /
-  `toLocal()` (u east, v south from the circuit frame's corner; the
-  circuit's frame is kartcircuit.ts's, the site reaches past it on every
-  side), Kart Road (`ROAD`: north off ew0 at `DRIVE_X`, then east along
-  the fence past the gate) and the car park's one-way loop (`LOOP`, west
-  of the fence), in the street plan as `KART_STREETS` / `KART_CROSSINGS`
-  (traffic drives them, off exit 8 and out along ew0), the fence's `GATE` and
-  `KART_SPAWN`, and the line maths every track part uses: `sampleLine()`
-  (centripetal Catmull-Rom through control points `CPt`, heights
-  cosine-eased from point to point, or through a `glide` point in one
-  long ease (a ramp round a bend), sampled every half tile), `Line`, `frame()`, `at()`,
-  `locate()` (keeps to the layer its hint is on), `along()`, `wrapS()`,
-  `heightAt()` (banking), flags `F` (deck, tunnel, bank). The site is flat
-  ground, not a slab, and the outskirts' trees keep off it, the road and
-  the car park (`KART_RECTS`, `treeSpot()` in `outskirts.ts`).
-- **The facility** (the north side's stage 2, the owner's picks: proper
-  trackside, spectator areas, a paddock and entrance, night lighting) is
-  `kartfacility.ts` (DOM-free, tested in `tests/kartfacility.test.ts`), in
-  the park's local numbers round the unchanged circuit: armco along the
-  run-off's edge wherever it's open and clear of the rest of the circuit
-  and the pits (`BARRIERS`, `ARMCO_OUT`), tyre walls round the outside of
-  the bends (`TYRE_WALLS`), catch fencing in front of the spectators
-  (`CATCH`), none of it solid (a kart that wide is put back); the covered
-  `GRANDSTAND` north of the hill and the jump (`tierAt()`), three grass
-  `BANKS` (`bankAt()`, `bankY()`: walkable; their berms past the fence,
-  `out`, `bankLand()`, `BANKS_AREA`), the clubhouse's roof `TERRACE` and
-  its stairs, `CLUBHOUSE` (its floor, the trophy cabinet), the café's
-  `CAFE` tables, the `PODIUM` (`PODIUM_RECT`); the `PLAZA` inside the gate
-  with the ticket `KIOSK`, the gate's `ARCH` and the path's `FLAGS`, the
-  `TOWER` (timing) at the pit lane's east end, the `PADDOCK` behind the
-  garages with its team `TENTS` and `TRANSPORTERS` (`TEAM_COLOURS`); the
-  LED `SCREENS` (`screenLegs()`; kartpark3d.ts paints one live picture on
-  them all, `KartPark.board()`, and the cabinet's trophies from the save,
-  `trophies()`); the approach's `TOTEM`, `APPROACH_SIGNS`, `COACH_LOT` and
-  `COACHES`; `FLOODLIGHTS`
-  (`FLOOD`, under the Emporium); the car park in the loop (`CAR_PARK`,
-  `BAY_COLS`, `BAYS`, `PARKED`), `KART_LAMPS`, `KART_TREES` and the
-  people (`KART_PEOPLE`: on the banks, sitting in the grandstand, on the
-  terrace, the plaza and in the paddock; `trim` ones left out on phones);
-  `FACILITY_SOLIDS` (in `SOLIDS`), `KART_RECTS` / `KART_AREA`.
-- **Nothing clips** (`docs/kart-west-plan.md` Phase 2, tested in
-  `tests/kartclip.test.ts`): the tunnel's tube (`TUBE_R`, `TUBE_IN` in
-  kartcircuit.ts) and the flyover's deck (`DECK_OUT`, `DECK_DEPTH`,
-  `RAIL_H`) are wide enough that a kart's side never reaches the tube's
-  wall or the railing, with headroom over the driver; the deck's columns
-  (`SUPPORTS`, `SUPPORT_OUT`) stand off every stretch below; a kart is put
-  back (`RESET_AT`, kartcircuit.ts) before its side reaches the tyre walls
-  (`TYRE_OUT`) or the armco (`ARMCO_OUT`), which keep that far from every
-  stretch; karts bump as two circles each (`KART_BODY` in kartpark.ts,
-  nose and tail); the race camera goes through `camRoom()` (inside the
-  tube with the kart in it, under the deck with the kart below it, over
-  the ground; kart.ts adds the banks). The trackside furniture is
-  `kartside.ts` (DOM-free): `MARSHALS` and each way round's `BOARDS`
-  (every turn's number, braking markers, chevrons, facing the track,
-  `cornersOf()`), each placed clear of the run-off, the barriers, the
-  catch fencing, the banks, everything built, the floodlights, the trees,
-  the columns and each other (`FIXED`); the two ways' boards are shown one
-  at a time, so they keep off their own way's only. Anything new
-  trackside goes through them and the test.
-- **The live crowd and the podium** (`docs/kart-west-plan.md` Phase 4)
-  are `kartcrowd.ts` (DOM-free, tested in `tests/kartcrowd.test.ts`): fans
+- **The kart park is Riverside Raceway** (the owner's ask, 2026-11-23, `docs/kart-harbour-plan.md`; switched on for
+  everyone in its Phase 8, 2026-12-11): on the south bank west of the Docks, inside the gate off the riverside road,
+  on a winding circuit about 2.2 times the old lap with a tunnel under a hill. It's a place like the landmarks (spot
+  `karts`, pin, directory entry under The Docks in the Map tab, a City-view panel with your records and **Walk in**,
+  which starts walk mode inside the gate, `KART2_PLACE.spawn`). The river bus stops at its gate
+  (`riverbus-raceway`, `getting-about.md`); the highway's ew4 exit is signed "Southbank Docks · Riverside Raceway".
+- **The old park is gone** (the same phase): its land west of exit 8 is open country again, kept clear for a district
+  later; Kart Road, its loop and car park, the fence, the facility and the old circuit's drawing are removed
+  (`kartfacility.ts`, `kartside.ts`, `kartpark-draw.ts`, `kartgrounds3d.ts` and their tests deleted; the districts
+  `karts` and `kartpark` with them). Exit 8 is signed "Uptown"; the metro's station there is named Exit 8 (its id
+  `kart` kept). `tests/snapshot.test.ts` was rewritten for the move on purpose. The old circuit's data
+  (`kartcircuit.ts`, and `kartpark.ts` for its line maths, types and kart sizes) is kept for the Emporium's Sim Rigs
+  (`simrig.ts` `SIM_COURSES`: both circuits, both ways) and nothing else in the city draws or races it. The earlier
+  plans (`docs/kart-plan.md`, `docs/kart-west-plan.md`) are history; what they built in the rules (classes, looks,
+  items, the crowd, driving) carries on at the raceway and is described below.
+- **The switch's own file** is `kartswitch.ts` (DOM-free, tested in `tests/kartswitch.test.ts`): `KART2_LAND` (the
+  whole of the raceway's land, its rolls flattened, `flattenRolls()`), `KART2_KEEP` (the rects land use, trees and
+  the country fence keep off: the site, the gate's path, the service road; the same as kartpark2.ts `KART2_RECTS`),
+  `KARTS2` (the surface and wall hooks the course's chunk fills in: `surfaceAt`, `wall`) and `KART2_PLACE` (the
+  place at the boot: the site, the clubhouse's box and height, its door, the trophy cabinet, the show kart's spot,
+  the walk-in spawn). There is no `?karts=new` any more.
+- **The circuit** is `kartcircuit2.ts` (DOM-free, `tests/kartcircuit2.test.ts`; fitted with `npm run kart-fit`): the
+  site `SITE2` (world x -585 to -410, z 145 to 300; local u east, v south from its corner), `CIRCUIT2` (the centre
+  line every half tile, heights, the tunnel and the hill, `HILL_TOP`, `TUNNEL_CLEAR`, `STACKED`), `TRACK2_W` 5.2,
+  `KERB2`, `RUNOFF2`, `CLEAR2`, `MIN_RADIUS2`, `MAX_SLOPE2`, `COURSES2` / `COURSE2_IDS` (`riverside`,
+  `riverside-reverse`), `gridSlots2()`, the pit lane (`PIT2_STRAIGHT`, `PIT2_LANE`), `nearestTrack2()`. Its ground
+  is `kartpark2.ts` (`tests/kartpark2.test.ts`): the hill and its cutting (`hillAt()`, `TUNNEL2`), the west bank,
+  `kart2Ground()` / `kart2GroundAt()`, the gate (`GATE2`, `GATE2_PATH`), the service road (`SERVICE2`),
+  `KART2_RECTS` / `KART2_AREA`. What the sim races is `kartcourse2.ts` (`tests/kartcourse2.test.ts`):
+  `RIVER_COURSES` / `RIVER_COURSE_IDS`, `riversideSurfaceAt()`, `riversideWall()` (the tunnel's walls), `camRoom2()`
+  (the race camera's room: in the tunnel, under the hill, over the ground); `kart-track.ts` is the track's types
+  the sim and the views share.
+- **No grass round the track** (the owner's call, 2026-12-12: "more realistic"; kartgrounds2-3d.ts, colours in
+  palette.ts `RACEWAY` and `COVER`): inside the fence the site is packed earth with darker worn patches
+  (`earthPatches()`), not lawn; the run-off is tarmac from the kerb to `CLEAR2`, with a painted strip behind the kerbs
+  through the bends (blue and white blocks on the outside, plain blue inside) and a gravel trap past it on the
+  outside where the ground lies flat; on the road, near only (`wear()`), rubber along the racing line (`lineAt()`),
+  skid marks into the hard corners, patches of newer tarmac and joints. The hill over the tunnel and the land outside
+  the fence stay green (the owner's pick). Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
+- **The venue** is `kartvenue2.ts` (DOM-free, `tests/kartvenue2.test.ts`), drawn by `kartvenue2-3d.ts`: the
+  workshops, the tyre store and the hire-kart garage; the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`, `WASH2`,
+  `SCRUT2`, `WEIGH2`); race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`); the visitors' side
+  (`FENCE_RUNS2`, the gate's `ARCH2`, `PLAZA2`, `KIOSK2`, `TOILETS2`, `CAFE_DECK2`, `PODIUM2` / `STAGE2`, the
+  clubhouse `CLUB2`, the grandstand `GRAND2` / `tierAt2()` / `standFans2()`, the `SCREENS2`, `KART2_PEOPLE`).
+  Everything built is in `FIXTURES2`, which the trackside furniture keeps off. The plan's car park was never built:
+  visitors come by the river bus, a taxi or on foot from the riverside road.
+- **Trackside and night racing** are `kartside2.ts` (DOM-free, `tests/kartside2.test.ts`): `MARSHALS2` (the posts,
+  `marshalS2`), `CATCH2` (catch fencing), `clear2()` (is a spot clear of the track, the fixtures and the rest);
+  `FLOODS2` / `FLOOD2` (the floodlight masts, under the Emporium's roof cap) and `SIDE2_SOLIDS`; `BOARDS2` /
+  `corners2()` (each way's chevron boards and 3-2-1 braking markers, shown one way at a time through
+  `KART_VIEW.course2`); `lightShow()` / `FLOOD_SHARE2` (the masts' show over a night race's countdown, set by
+  kart.ts in `KART_VIEW.show2`; still under reduced motion); `LAMPS2` (the venue's lamps, added in index.ts).
+  Nothing on or beside the track is solid but the tunnel's walls. Anything new trackside goes through `clear2()`
+  and the test.
+- **The live crowd and the podium** are `kartcrowd.ts` (DOM-free, tested in `tests/kartcrowd.test.ts`): fans
   cheer (crowdclips.ts `cheer` / `sitcheer`, acts.ts `cheerOver()`) while a
   kart goes by (`excited()`, `FAN_REACH`), when you overtake (`WAVE`) and
   through the ceremony, asked through life.ts's `CHEER.fn` (set by the race,
-  null otherwise); the marshals' flags (`marshalFlags()`: green after the
-  start, yellow up the track from a spin, blue for a kart being lapped, the
-  chequered at the line on the last lap; `KART_VIEW.flags`, waved by
-  kartgrounds3d.ts); and the ceremony after a race (`CEREMONY`,
+  null otherwise); the marshals' flags (`marshalFlags()`, given the posts' places along the lap, `postsS`: green
+  after the start, yellow up the track from a spin, blue for a kart being lapped, the
+  chequered at the line on the last lap; `KART_VIEW.flags2`, waved by
+  kartgrounds2-3d.ts); and the ceremony after a race on the plaza's stage (`CEREMONY`, given the `stage`, `STAGE2`:
   `podiumSpot()`, `ceremonyAt()`, `ceremonyCam()`, `confettiAt()`: the top
   three on the podium, the trophy, the confetti, the camera move, then the
   results; still under reduced motion).
+- **Your own kart** can be taken out and driven anywhere on the map (the owner's call: "Get in" at the show kart by
+  the clubhouse, `KART2_PLACE.show`; `drive.ts` drives it like the car, with Degen seated, on a feel of its own,
+  `KART_FEEL` in mykart.ts, its rear light swapped for the brakes and reverse); it rides the raceway's ground through
+  `KARTS2.surfaceAt`, and goes back when a race starts. Walking follows the same ground inside the site.
 - **The rules** are `kart-sim.ts` (DOM-free, seeded, a fixed 60 Hz tick,
-  tested), racing on the rebuild's circuit (`kartcircuit.ts`) since
-  Phase 2: `createKartSim(setup)` → `step(dt, input)` returning events.
+  tested), racing on a course it's handed (the raceway's, `kartcourse2.ts`; the Sim Rigs hand it the old circuit's too): `createKartSim(setup)` → `step(dt, input)` returning events.
   Arcade karts (`tune()` from the 0..1 stats, times the engine class's
   pace; `turnRate()`), a hop into a drift (`T.drift` stages,
   `T.driftBoost`), boost pads (`pads` on the course), bumps weighted by
@@ -162,7 +108,7 @@ keep it up to date when what it describes changes.
   line). Places by progress (`standings()`), the player's finish
   (`done`) and everyone's (`over`). New gameplay goes here first; looks
   and sounds in the view.
-- **The rebuild** (the owner's call, `docs/kart-plan.md`): one narrower
+- **The old circuit** (kept for the Sim Rigs only, above; the rebuild of `docs/kart-plan.md`): one narrower
   circuit (kerbs, grass and gravel run-off), raced both ways,
   with a pit lane and nothing solid near it, replaces the network in four
   phases. Phase 1 is built: the circuit as data in `kartcircuit.ts`
@@ -225,7 +171,7 @@ keep it up to date when what it describes changes.
   and bumping at that size, `KART_BODY`; mykart.ts `KART_SIZE` on the
   street). Only for the
   kart park: never real money, never tied to the store or the token.
-- **The save** (`tycoon.ts`, v13): `karts` { model, paint, owned, mods,
+- **The save** (`tycoon.ts`, v16): `karts` { model, paint, owned, mods,
   `records` (fastest lap and best run per course and class, `KartTime`),
   `boards` (the local leaderboards, `LEADERBOARD_SIZE` runs per key: your
   own runs for now, built so a server can hold everyone's later),
@@ -255,41 +201,16 @@ keep it up to date when what it describes changes.
   game server (keep the boards' shape server-ready).
 - **On screen:** `kart-types.ts` holds the interfaces the three parts agree
   on. `kartpark3d.ts` (`buildKartPark()`, at the boot) is the place: the
-  spot's group and its ring, the screens' one live picture (`board()`),
-  the trophy cabinet's cups, the fans' bob, its people, trees, lamps and
-  parked cars, and `KART_VIEW` (the way round and whether
-  the pits are closed, which `setCourse()` / `racing()` set and the
-  grounds apply when they've come). The buildings and stands drawn into
-  the spot's group (the garages with their numbers and the screens'
-  frames, the clubhouse and its terrace, the timing tower with its board,
-  both grandstands and the fans, the podium, the flags, the gate's arch
-  with SECTOR 7 KART PARK both ways, the kiosk, the totem and signs) are
-  `kartpark-draw.ts`, a district of its own since the boot's slimming
-  (2026-11-27, `LAZY_DISTRICTS` id `kartpark`), sharing `KART_PARK_LIVE`
-  with the boot; its far form is made once it's in (lod.ts `FAR_LATER`).
-  The stand's seats and fans are kartfacility.ts `standSeats()`, which the
-  boot runs too to step the park's generator (`KART_SEED`) past them, so a
-  phone keeps the same trees. `kartgrounds3d.ts` (a district loaded
-  as you approach, `LAZY_DISTRICTS` id `karts`; signs shared through
-  `kartsigns.ts`) draws the rest as sites: the lawn, the paving and the
-  banks; the circuit:
-  asphalt, edge lines and red-and-white kerbs swept along the centre
-  line, banked where it rolls; grass run-off with gravel on the outside
-  of the bends where it lies flat, easing down as grass banks where the
-  track is raised; the tunnel tube; the jump's striped lip; the flyover's
-  railed deck on columns just past its edges, open underneath, with
-  abutments at the ramps; the chequered line, both ways' grids and the
-  gantry; the pit lane, its bays and the cones that close it in a race
-  (`racing()`); the armco, tyre walls and catch fencing (its mesh in the
-  FX layer), marshal posts with their booths and flags, the floodlight
-  towers, the fence; the paddock's tents with karts on stands (real-size stand-ins on real stands, kartmock.ts: docs/vehicles-more-plan.md Phase 5); the plaza's
-  flags and benches; Kart Road, the loop and the car park with its bays,
-  arrows and P sign), and on the main thread the start line, the banner,
-  the cones and per course (`setCourse()`, the way round being raced) the
-  guidance: pad chevrons, chevron boards on the outside of the bends,
-  arrows painted before the turns, numbered corner boards and 3-2-1
-  braking markers before the hard corners (one sign atlas, `atlasTex()`).
-  The show kart waits in the middle bay (`showSpot`). A race's conditions
+  spot's group, its pin over the clubhouse and the ring at its door (`KART2_PLACE`), the screens' one live picture
+  (`board()`, `KART_PARK_LIVE.screenMat`, shared with the venue's chunk), the trophy cabinet's cups (`trophies()`),
+  the show kart's spot (`showSpot`) and `KART_VIEW` (`course2`, the way round being raced, set by `setCourse()`;
+  `flags2`, the marshals' flags; `show2`, the floodlights' show). `kartgrounds2-3d.ts` (a district loaded as you
+  approach, `LAZY_DISTRICTS` id `karts2`) draws the rest as sites: the lawn, the hill, the cutting and the tunnel;
+  the circuit's asphalt, edge lines and red-and-white kerbs with their neon edges at night; the run-off; the
+  chequered line, the grids and the gantry; the pit lane; the catch fencing, the marshal posts and the floodlight
+  masts; and through `kartvenue2-3d.ts` the venue's buildings, the paddock, the plaza, the grandstand and the
+  banners. On the main thread (`night()`): the masts' lamps as one instanced mesh, and each way's boards.
+  A race's conditions
   go on the sky through `conditions()` (night: night, rain: rain, day:
   day and dry), and the visitor's own time and weather come back after
   (`raceConditions` in `index.ts`). `kart.ts`
@@ -300,15 +221,17 @@ keep it up to date when what it describes changes.
   `sound.ts`), pays through `finishKartRace()` (and `seriesRace()` in a
   series) + `commit()` and shows the results. **Ghosts** in time trials:
   your best lap on the course and class is recorded as it's set and
-  replayed (`degen-city-ghosts-v2` in localStorage, per key; the v1
-  ghosts were the full-size circuit's and are cleared), and a par
+  replayed (`degen-city-ghosts-v3` in localStorage, per key; the v1 and v2
+  ghosts were the kart park's circuits' and are cleared: the records reset of
+  docs/kart-harbour-plan.md Phase 7, save v16, which also clears the records, boards, splits,
+  trophies, challenge and series once and keeps the old circuit's records aside as `park-circuit`), and a par
   ghost is driven by the sim's `auto` at the class's pace; `setGhosts()`
   shows or hides each, the HUD shows the gap. `kart-ui.ts`
   (`createKartUI()`, markup `data-karts`, `data-kart-hud`,
   `data-kart-count`, `data-kart-pops`, `data-kart-result`, the Drift
   touch button `data-kart-drift` in `CityMap.astro`, styles in
   `src/styles/karts.css`) is the clubhouse's menu (Race: the cups as series
-  (start, continue, drop); a single race (a cup's rivals at its class and
+  (start, continue, drop: four races each on `riverside` / `riverside-reverse`, kart-cups.ts); a single race (a cup's rivals at its class and
   level, forward or reverse, day, night or rain, three laps, paid like a
   cup's race, outside any series: `RaceStart.single`, kart.ts skips
   `startSeries()` / `seriesRace()`); time trials with their class and
@@ -317,9 +240,8 @@ keep it up to date when what it describes changes.
   counters and your laps from the old track (`karts.old`)), the HUD
   (place, lap, clock, last and best lap, the ghost gap, the surface and
   Night / Rain tags, drift meter, the series race, and the minimap
-  `data-kart-map`: the circuit's outline drawn once from `CIRCUIT`'s
-  samples in world numbers, the flyover's deck over the run below, the
-  start line, a dot per kart from `KartHud.dots` with yours lit and on
+  `data-kart-map`: the circuit's outline drawn once from the course's
+  samples in world numbers, the start line, a dot per kart from `KartHud.dots` with yours lit and on
   top), the countdown, pops and the results card (laps, par, the series
   table with Next race / Drop). `walk.ts` wires them: the clubhouse door's
   prompt opens the menu, a race hides Degen and feeds the kart

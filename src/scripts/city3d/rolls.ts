@@ -122,7 +122,7 @@ function lattice() {
   return heights;
 }
 /**
- * Land kept level besides what the bake kept (Riverside Raceway's behind `?karts=new`, kartswitch.ts): every lattice
+ * Land kept level besides what the bake kept (Riverside Raceway's, kartswitch.ts): every lattice
  * point within `ROLL.clear` of it made 0, rising back over `ROLL.ramp`, as the bake does round what it keeps. Asked
  * once at the boot (and in the site worker), before anything's built on the rolls.
  */

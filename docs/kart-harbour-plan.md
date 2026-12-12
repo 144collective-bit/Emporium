@@ -1,8 +1,8 @@
 # Kart park plan: moved to the south bank, a new longer circuit, a real kart venue
 
-**Signed off by the owner (2026-11-23).** Phase 0 (the drawing) next, for the owner's look before Phase 1. It's built a phase at a time (by a session or the
+**Signed off by the owner (2026-11-23). Done, 2026-12-11: every phase built, the raceway on for everyone.** It was built a phase at a time (by a session or the
 improvement loop, `docs/improvement-loop-plan.md`), each phase merged on its own with its tests, before-and-after
-shots and the guide (`docs/guide/kart-park.md`) kept up to date. The new park is built behind a switch (`?karts=new`,
+shots and the guide (`docs/guide/kart-park.md`) kept up to date. The new park was built behind a switch (`?karts=new`,
 read in one place) and turned on for everyone in Phase 8. Keep this plan up to date.
 
 ## What the owner asked (2026-11-23)
@@ -117,7 +117,7 @@ changed.
 
 ## Phases
 
-Each phase merges on its own and leaves the city working; the new park is behind `?karts=new` until Phase 8.
+Each phase merges on its own and leaves the city working; the new park was behind `?karts=new` until Phase 8.
 
 0. **The survey and the drawing** (done, 2026-11-23): the land measured, four concepts drawn to scale for the owner,
    the fourth approved (above); `npm run kart-fit` draws it from the circuit's data.
@@ -167,22 +167,68 @@ Each phase merges on its own and leaves the city working; the new park is behind
    along the pit lane; the corners' tyre walls in the club's colours, cyan, white and pink; solids for all of it); 4b the hire-kart garage (done, 2026-11-23: east of the tyre store, eight hire karts in
    the club's yellow under a canopy, the helmet rack, the sign-on cabin with its desk and the briefing benches facing a
    screen showing a circuit and flags, no words);
-   4c the paddock (transporters, awnings, vans, trailers, the kart wash, weighbridge, scrutineering); 4d race control
-   and safety (the tower, start gantry, marshal posts, tractor, medical cabin); 4e the visitors' side (grandstand,
-   banks, café deck, kiosk, gate, toilets, banners) and the clubhouse, podium, screens and crowd moved over.
-5. **Night racing, behind the switch**: floodlights, neon kerbs, the boards and gantry, the light show; checked at
-   night against the bloom rule, on phones.
-6. **The river bus stop**: the route extended past the Docks, the Kart Park landing at the gate, its timetable, the
-   map and pins (live: the stop can open before the switch, saying "coming soon" at the gate until Phase 8).
-7. **The records reset** (the owner's call): the kart save's records, ghosts, trophies and cups cleared once by its migration
-   (`kart-records.ts` loader, `cleanSave()`'s rules: the save keeps its key and its backup), the boards empty on the
-   new circuit. Tested.
-8. **The switch**: the new park on for everyone; the old site removed (open land, Kart Road gone, exit 8's sign and the
-   metro station's name changed, the new exit's sign added); places, map, pins, waypoints, taxis, spawn and fast
-   travel moved; `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed); `npm run
-   smoke` and every check.
-9. **Polish and performance**: a `?bench` view of the park (day and night), the phone tier's draws at or under today's
-   park's, review shots at the five widths for its menus, the guide brought up to date.
+   4c the paddock (done, 2026-12-11: on hardstanding east of the hire garage, the service road's end at its south edge;
+   three team transporters along the south, each with its awning out and two karts on stands, a tool chest and tyres
+   under it; three vans with their kart trailers; the kart wash in the north-west corner; the scrutineering bay and the
+   weighbridge by the pit entry; solids for all of it; `docs/kart-shots/phase-4c.webp`); 4d race control and safety
+   (done, 2026-12-11: on a yard east of the paddock, the timing tower by the line, three storeys with the glazed control
+   room and its walkway on top and a timing board of lit bars on its track side, no words or numbers; the medical cabin
+   and its car; the recovery tractor and its flatbed; a fire point; and the marshal posts round the lap, `kartside2.ts`
+   `MARSHALS2`, about every 45 tiles behind the barriers, on a pad built out of the hill where there's no level ground,
+   their flags live in a race through `marshalFlags()` and `KART_VIEW.flags2`; the catch fencing's runs moved there as
+   data, `CATCH2`); 4e the visitors' side (done, 2026-12-11: a fence round the site with the gate's arch on the
+   riverside road's side and the paddock's gap at the service road; the plaza inside the gate with the ticket kiosk,
+   the toilet block, the café-bar's deck along the river side with tables under umbrellas, the podium and the
+   clubhouse, two storeys with its door and trophy cabinet on the plaza; the covered grandstand behind the catch
+   fencing on the riverside straight with its bobbing fans; two LED screens showing the race; banners along the
+   fencing; flags; the people, `KART2_PEOPLE`; the podium ceremony runs there, `STAGE2`, kartcrowd.ts's `Stage`. The
+   café's deck stands inside the fence looking over the river rather than out over the water, which is the far side of
+   the riverside road; the west bank is the viewing bank. The clubhouse's menu, the show kart and the trophies move to
+   it at the switch, Phase 8).
+5. **Night racing, behind the switch** (done, 2026-12-11): floodlight masts round the whole lap (`kartside2.ts`
+   `FLOODS2`, about every 50 tiles on the outside past the marshal posts, every other on phones, their tops under the
+   old roof's cap; solids, `SIDE2_SOLIDS`), their lamps one instanced mesh on the main thread, dim by day and bright at
+   night; a thin neon edge along the kerbs' outsides through the bends (near only); neon lines along the start gantry;
+   the venue's lamps (`LAMPS2`, world.ts `addLamp()`); each way round's boards (`BOARDS2`: chevron boards on the
+   outside of the bends, 3-2-1 braking markers into the hard ones, no corner numbers), the raced way's shown
+   (`KART_VIEW.course2`); and the light show before a night race (`lightShow()`: over the countdown the masts come on
+   one after another round the lap from the line, then flash together as the lights go out; simply on under
+   `prefers-reduced-motion`). Only the lamps' small panels, the kerbs' thin edges and the gantry's lines glow.
+6. **The river bus stop** (done, 2026-12-11): the route extended west past the Docks to a fifth stop, Riverside
+   Raceway (`riverbus.ts` `raceway`, `RACEWAY_X`, `RACEWAY_PAD`, `RACEWAY_PATH`): a paved pad on the bank's top in
+   line with the gate, a jetty out over the slope to the pontoon, a path back to the riverside road opposite the
+   gate's own; its timetable, the map and pins with the other stops'. Open before the switch (the gate itself opens
+   in Phase 8).
+7. **The records reset** (the owner's call; done, 2026-12-11): save v16. `cleanSave()` clears an older save's kart
+   records, boards, splits, par ghosts beaten, trophies, daily challenge and a series on the go, once (the times set
+   on the raceway behind its switch too); the old circuit's records are kept aside as `park-circuit` /
+   `park-circuit-reverse` (`karts.old`, shown with the other old tracks'); the karts you own, their mods and look
+   stay. The ghosts move to `degen-city-ghosts-v3` (in `BACKUP_KEYS`; the v1 and v2 ghosts are removed). The save
+   keeps its key and its backup. Tested (tests/kart.test.ts).
+8. **The switch** (done, 2026-12-11): the raceway on for everyone, no `?karts=new` (`kartswitch.ts`: `KARTS2.on`,
+   `KART2_KEEP`, `KART2_PLACE`); the old site removed (open land again; Kart Road, its loop and car park, the fence,
+   the facility and the old circuit's drawing gone: `kartfacility.ts`, `kartside.ts`, `kartpark-draw.ts`,
+   `kartgrounds3d.ts` and their tests deleted, the districts `karts` and `kartpark` with them; exit 8 signed
+   "Uptown", the metro's station there named Exit 8, the ew4 exit signed "Southbank Docks · Riverside Raceway");
+   the place, the map, the Map tab (under The Docks), the pin, the walk-in spawn, the guide's step, the taxi and the
+   daily challenge moved; the cups race the raceway both ways; the country fence opened at the gate;
+   `tests/snapshot.test.ts` rewritten for the park on purpose (this plan, owner-signed). The old circuit's data
+   stays for the Emporium's Sim Rigs only. Not built: the design's car park (visitors come by river bus, taxi or
+   on foot); it can be a later ask.
+9. **Polish and performance** (done, 2026-12-11): `?bench`'s kart view looks over the raceway from the river (bench.ts
+   `karts`; `?bench=night` for night). Headless on the phone tier by day the view draws 81 calls and 0.20M triangles,
+   against the old park's 135 and 0.59M from the commit before the switch; the route through every view 227 against
+   229. Review shots of the gate, the clubhouse, the whole site, the pit straight, the river bus stop and the old
+   site by day and night (`docs/kart-shots/phase-8-day.webp`, `phase-8-night.webp`). The clubhouse's menu checked
+   at 320, 375, 768, 1024 and 1440 wide and a phone on its side, its three tabs: no sideways scroll, nothing past
+   the screen; a cup's one-lap race reads "1 lap". The guide rewritten for the raceway (`docs/guide/kart-park.md`).
+   Not measured: the night bench and the desktop tier's (the day shots and night shots were looked at instead).
+
+## After the plan (2026-12-12)
+
+The owner's ask once it was built: no grass round the track, more realistic. Inside the fence the lawn became packed
+earth, the run-off tarmac with painted strips and gravel traps, and the road got rubber, skid marks, patches and
+joints (`docs/guide/kart-park.md`; `docs/kart-shots/no-grass.webp`). The hill over the tunnel stays green.
 
 ## Risks
 

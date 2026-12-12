@@ -2,7 +2,7 @@
  * Riverside Raceway's site and its ground (docs/kart-harbour-plan.md, Phase 2): the land round the new circuit
  * (kartcircuit2.ts) on the south bank west of the Docks. DOM-free, tested in tests/kartpark2.test.ts. Nothing in the
  * city reads it yet: the ground, the trees' keep-off and the solids join the city's own (groundheight.ts, ground.ts,
- * landuse.ts, outskirts.ts) when the park is first drawn behind `?karts=new` (Phase 3), since those are built when
+ * landuse.ts, outskirts.ts) when the park is first drawn (Phase 3), since those are built when
  * they load and can't read the switch.
  *
  * The site's ground is held level (0 under all of it: its open land's rolls levelled, rolls.ts `flattenRolls()`), so

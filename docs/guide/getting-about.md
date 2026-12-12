@@ -15,7 +15,7 @@ keep it up to date when what it describes changes.
   - **The world map** is `worldmap.ts` (markup `[data-worldmap]` in
     `CityMap.astro`, styles `src/styles/worldmap.css`): a canvas drawn
     from the street plan (slabs, plazas, roads by width, the highway, the
-    river, the airport and runway, the kart park's circuit, Liberty
+    river, the airport and runway, Riverside Raceway's circuit, Liberty
     Bridge, the metro line; since the polish plan's Phase 7 every place's
     footprint in the same muted tone: the resorts, the
     Docks' sheds, warehouses and stacks, Crestmont's landmarks, Sunridge's
@@ -48,7 +48,7 @@ keep it up to date when what it describes changes.
     road goes" (the polish plan's Phase 6). Its bar is
     `[data-taxi]` (under the header while it comes, at the bottom while you
     ride). Free: no fare.
-  - **The river bus** (river plan step 4b) is `riverbus.ts` (DOM-free, the boot's: its stops, `STOPS`, each a landing off the quay with a gangway, `LANDING`, `GANGWAY`; `atGangway()`, which opens the railings and keeps the promenades' and decks' lamps, benches and trees out of the way) and `riverroute.ts` (DOM-free: two boats, `BUSES`, on one loop, `ROUTE`, between the banks and the outer lanes, crossing only at `CROSS`; the timetable `busAt()`; rides straight along the loop the shorter way, `ride()` / `rideAt()`, at most about `RIDE_MAX`; `offsetFor()` lays the boat you came on at your stop after; `BUS_VIEW` is what the drawing reads), both tested in `tests/riverbus.test.ts`. The landings (sites) and the boats are `riverlife3d.ts`; the card (`[data-riverbus]`) and the ride (`[data-riverbus-bar]`, Skip ride / Esc) are `riverbus-ui.ts`, loaded when a gangway's "River bus" prompt (walk `places` `riverbus:<id>`) first opens one; the stops are places (`riverbus-<id>`, kind `riverbus`) and the world map draws the loop; `riverbus` in `LIVE_FEATURES` closes it.
+  - **The river bus** (river plan step 4b) is `riverbus.ts` (DOM-free, the boot's: its stops, `STOPS`, each a landing off the quay with a gangway, `LANDING`, `GANGWAY`; `atGangway()`, which opens the railings and keeps the promenades' and decks' lamps, benches and trees out of the way) and `riverroute.ts` (DOM-free: two boats, `BUSES`, on one loop, `ROUTE`, between the banks and the outer lanes, crossing only at `CROSS`; the timetable `busAt()`; rides straight along the loop the shorter way, `ride()` / `rideAt()`, at most about `RIDE_MAX`; `offsetFor()` lays the boat you came on at your stop after; `BUS_VIEW` is what the drawing reads), both tested in `tests/riverbus.test.ts`. The landings (sites) and the boats are `riverlife3d.ts`; the card (`[data-riverbus]`) and the ride (`[data-riverbus-bar]`, Skip ride / Esc) are `riverbus-ui.ts`, loaded when a gangway's "River bus" prompt (walk `places` `riverbus:<id>`) first opens one; the stops are places (`riverbus-<id>`, kind `riverbus`) and the world map draws the loop; `riverbus` in `LIVE_FEATURES` closes it. **Five stops** since `docs/kart-harbour-plan.md` Phase 6: Uptown, Downtown, South Row, Pier 7 and **Riverside Raceway** (`raceway`: out west past the Docks, in line with the raceway's gate, `RACEWAY_X`, kartpark2.ts `GATE2.x` written out and tested equal; the bank's a grass slope there, so its quay line `RACEWAY_QUAY` is on the flat past the slope's top, its landing reaches out `RACEWAY_OUT` on a jetty to deep water, and it has a paved pad, `RACEWAY_PAD`, and a gravel path to the riverside road opposite the gate's own, `RACEWAY_PATH`, both kept clear of trees in landuse.ts `KEEPS` and drawn with its landing). The loop runs on west from Pier 7 under the swing bridge and the highway's bridge, past the Docks' quay and the basin's mouth, closer in to each bank past the dinghies' water (`DINGHY_REACH`, `DINGHY_LINES`), and turns back just west of the raceway's landing (`CROSS[1]`); it takes about twice as long as it did. Rides to or from the raceway go at the boat's quickest (`RIDE_V`) and take up to `RIDE_FAR`.
   - **Rides** (taxi, metro and river bus) go through `walk.setRide()` (`Ride` in
     `walk.ts`): the ride moves Degen (hidden) and its own camera, the keys
     wait, `.city.is-riding` hides the walk HUD; leaving walk mode ends it.
@@ -107,21 +107,17 @@ keep it up to date when what it describes changes.
     only on Harbour Bridge's median, where they're steel posts from its
     deck, river plan step 2);
     nine stations (`STATIONS`: Starlight Mall, Downtown, South Bank, The
-    Trenches, Southbank Docks, Kart Park (on the north bank avenue's median
-    west of the highway, `KART_STATION_X`, a walk up to the park's gate:
-    since the polish plan's Phase 7 a paved path, kartfacility.ts
-    `STATION_WALK`, from the station's door west past its tower and
-    north-west over the open land, straight over the two small streets and
-    ew0 on zebras, to Kart Road's sidewalk's east end; its land in
-    `KEEPS` (landuse.ts), so the trees and the rolls keep off it; drawn by
-    kartgrounds3d.ts in the karts' chunk, which reaches the station),
+    Trenches, Southbank Docks, Exit 8 (on the north bank avenue's median
+    west of the highway, `KART_STATION_X`; Kart Park's until the park moved to
+    Riverside Raceway, docs/kart-harbour-plan.md Phase 8: its id `kart` kept, the
+    paved walk up to the old park's gate gone with the park),
     Airport, Uptown, Crestmont; each a track and distance, a platform on the
     track's left (`PLATFORM_SIDE`; Uptown's on its right, `side`,
     `sideAt()`), a stair tower with its door at street level and the way
     out of it, `face`; Uptown's on the plaza's café terrace), `METRO_SOLIDS`
     (in `SOLIDS`: pillars, portal legs, towers), the train
     (`TRAIN`, two cars) on a timetable from the clock (`trainAt()`, `LEGS`:
-    from Crestmont to Starlight Mall, down to South Bank, out through The Trenches, the Docks and Kart Park to Uptown and
+    from Crestmont to Starlight Mall, down to South Bank, out through The Trenches, the Docks and Exit 8 to Uptown and
     back, out to the Airport and back, up again; `ROUND_TRIP`), runs as pieces of track (`runsBetween()`,
     `placeOn()`, `carAt()`: each car on the track where it is, round the
     bend), rides straight between stations (`rideAt()`, turning round at

@@ -80,7 +80,7 @@ it and has been retired completely. Build only on what's here.
 | The Armoury, Liberty, Kestrel and Harbour bridges | `docs/guide/landmarks.md` |
 | How traffic, people, buses and boats behave; dusk, wind, thunder | `docs/guide/city-life.md` |
 | The car models, the vehicle upgrade, the garage, driving, motorbikes, boating | `docs/guide/vehicles.md` |
-| The kart park, its circuit, races, karts and save | `docs/guide/kart-park.md` |
+| The kart park (Riverside Raceway), its circuit, venue, races, karts and save | `docs/guide/kart-park.md` |
 | Degen's body, skeleton, wardrobe, clothes, tailoring, the hats' remodel (`docs/hats-plan.md`), crowds, faces (`docs/faces-plan.md`), new characters (`docs/characters-plan.md`) | `docs/guide/character.md` |
 | Motion capture, the animator, contact, moments, emotes, the crowd's acts, the lab, first person's feel on foot (`docs/fp-arms-plan.md`) | `docs/guide/animation.md` |
 | Walk mode, collisions, the ground under a point, the split of `walk.ts` (`docs/walk-plan.md`) | `docs/guide/walk-mode.md` |

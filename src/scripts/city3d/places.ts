@@ -9,7 +9,7 @@ import { LAKEHOUSE_SPAWN } from './westlake';
  * `seen()` decides when you have).
  */
 import { DOORS, GARAGE_SITE, SOLIDS, STALL_SPOT, WALK_SPAWN } from './solids';
-import { KART_SPAWN } from './kartpark';
+import { KART2_PLACE } from './kartswitch';
 import { AIR_ARRIVE } from './airfield';
 import { FIGHT_SPAWN } from './fightsite';
 import { LIBERTY_SPAWN } from './liberty';
@@ -70,7 +70,7 @@ export const PLACES: Place[] = [
   // The Emporium: where walk mode starts
   { id: 'emporium', kind: 'spot', spot: 'emporium', at: { x: WALK_SPAWN.x + Math.sin(WALK_SPAWN.yaw) * WALK_SPAWN.back, z: WALK_SPAWN.z + Math.cos(WALK_SPAWN.yaw) * WALK_SPAWN.back, yaw: WALK_SPAWN.yaw } },
   ...['shop', 'workshop', 'vault', 'plan', 'signal', 'telegram', 'apartments'].map((id): Place => ({ id, kind: 'spot', spot: id, at: atDoor(id) })),
-  { id: 'karts', kind: 'spot', spot: 'karts', at: KART_SPAWN },
+  { id: 'karts', kind: 'spot', spot: 'karts', at: KART2_PLACE.spawn },
   // (on the GA car park's kerb by the fence's gate, the walk in to Hangar 1: the panel's Walk in starts at its door)
   { id: 'airport', kind: 'spot', spot: 'airport', at: AIR_ARRIVE },
   { id: 'fightclub', kind: 'spot', spot: 'fightclub', at: FIGHT_SPAWN },

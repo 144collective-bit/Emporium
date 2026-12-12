@@ -38,14 +38,20 @@ import type { Sfx } from './combat';
 import type { ClassId } from './catalog';
 import { COUNTDOWN, CUPS, NO_INPUT, T, TICK, createKartSim, tune, type CupId, type KartEvent, type KartInput, type KartSim, type Racer } from './kart-sim';
 import type { KartHud, KartRace, KartRaceDeps, KartResultView, KartStanding } from './kart-types';
-import { CAM_GAP, HUT_DOOR, camRoom, type Course, type RaceCourseId, type Cond } from './kartcircuit';
+import type { Course, RaceCourseId, Cond } from './kartcircuit';
 import { courseOf, isRiverside, trackOf } from './kart-track';
 import { camRoom2 } from './kartcourse2';
-import { KART_AREA, bankY } from './kartfacility';
 import { ITEM, ITEM_NAMES } from './kartitems';
 import { CEREMONY, CONFETTI, ceremonyAt, ceremonyCam, confettiAt, confettiColour, excited, marshalFlags, podiumSpot, type Seen } from './kartcrowd';
+import { STAGE2 } from './kartvenue2';
+import { KART2_LAND, KART2_PLACE } from './kartswitch';
 import { CHEER } from './life';
 import { KART_VIEW } from './kartpark3d';
+import { marshalS2 } from './kartside2';
+
+/** Riverside Raceway's marshal posts' places round a course as raced, worked out once each way */
+const RIVER_POSTS = new Map<string, number[]>();
+const riverPosts = (c: Course) => RIVER_POSTS.get(c.id) ?? (RIVER_POSTS.set(c.id, marshalS2(c)), RIVER_POSTS.get(c.id)!);
 import { F, along } from './kartpark';
 import { createKart, type Kart } from './karts';
 import { fx, glowMat, glowTex } from './kit';
@@ -99,9 +105,9 @@ const placeText = (p: number) => (p === 1 ? '1st!' : p === 2 ? '2nd' : p === 3 ?
 /* ---------- Ghosts (time trials) ---------- */
 
 /** Your best laps' ghosts, in the browser: `{ [recordKey(course, cls)]: Ghost }` */
-const GHOST_KEY = 'degen-city-ghosts-v2';
-/** The ghosts recorded on the full-size circuit (before it was scaled down): their paths don't fit the track now */
-const OLD_GHOST_KEY = 'degen-city-ghosts-v1';
+const GHOST_KEY = 'degen-city-ghosts-v3';
+/** The ghosts recorded on the kart park's circuits (full size, then scaled down) before the move to Riverside Raceway, cleared with the records (docs/kart-harbour-plan.md Phase 7) */
+const OLD_GHOST_KEYS = ['degen-city-ghosts-v1', 'degen-city-ghosts-v2'];
 /** Numbers per sample: x, y, z, yaw, roll (the banking), steer, s (along the main line) */
 const G_N = 7;
 /** Seconds between samples: every third sim tick */
@@ -133,7 +139,7 @@ function cleanGhost(v: unknown): Ghost | null {
 }
 function loadGhosts(): Record<string, unknown> {
   try {
-    if (localStorage.getItem(OLD_GHOST_KEY) !== null) localStorage.removeItem(OLD_GHOST_KEY);
+    for (const k of OLD_GHOST_KEYS) if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
     const raw = localStorage.getItem(GHOST_KEY);
     const o = raw ? JSON.parse(raw) : null;
     return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
@@ -360,15 +366,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       camPos.copy(side).lerp(goal, u);
     } else if (!camReady) camPos.copy(goal);
     else camPos.lerp(goal, damp(10, dt));
-    // (never through the tunnel's wall, up into the flyover's deck or under the ground and the banks: kartcircuit.ts)
-    if (!seat) {
-      // (on Riverside Raceway: its tunnel's walls and roof, its hill: kartcourse2.ts)
-      if (isRiverside(course)) camPos.set(...camRoom2(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z));
-      else {
-        const [rx, ry, rz] = camRoom(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z);
-        camPos.set(rx, Math.max(ry, bankY(rx, rz) + CAM_GAP), rz);
-      }
-    }
+    // (never through the tunnel's walls and roof or under its hill: kartcourse2.ts)
+    if (!seat) camPos.set(...camRoom2(camPos.x, camPos.y, camPos.z, p.x, p.y, p.z));
     camReady = true;
     camera.position.copy(camPos);
     // (Settings > Camera > Camera shake off: none)
@@ -439,8 +438,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
           lapDone(e.time);
           d.ui.pop(placeText(e.place), e.place <= 3 ? 'good' : 'plain');
           // A time trial's results after a breath; a race's after the podium (kartcrowd.ts), once the top three are home
-          // (Riverside Raceway's podium comes with its venue, Phase 4: its results after a breath meanwhile)
-          if (sim.timeTrial || isRiverside(course)) finishAt = 1.5;
+          if (sim.timeTrial) finishAt = 1.5;
           else podiumWait = 0;
         }
         break;
@@ -841,7 +839,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       group.add(o);
       return o;
     };
-    const boxes = mk(new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshToonMaterial({ color: '#ffd23f', emissive: '#ff8a2a', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }), Math.max(trackOf('circuit').boxes.length, trackOf('riverside').boxes.length)));
+    const boxes = mk(new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshToonMaterial({ color: '#ffd23f', emissive: '#ff8a2a', emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }), trackOf('riverside').boxes.length));
     boxes.frustumCulled = false;
     boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const slicks = mk(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.02, 18), new THREE.MeshToonMaterial({ color: '#1a1424' }), ITEM.most));
@@ -899,7 +897,13 @@ export function createKartRace(d: KartRaceDeps): KartRace {
   /** Seconds since you finished, waiting for the top three (-1: not finished); the ceremony's clock (-1: not on) */
   let podiumWait = -1;
   let ceremonyT = -1;
-  const inPark = (x: number, z: number) => x > KART_AREA[0] && x < KART_AREA[2] && z > KART_AREA[1] && z < KART_AREA[3];
+  /** The raceway's land (the crowd that cheers) and its podium (kartvenue2.ts) */
+  const parkArea = () => KART2_LAND;
+  const stage = () => STAGE2;
+  const inPark = (x: number, z: number) => {
+    const a = parkArea();
+    return x > a[0] && x < a[2] && z > a[1] && z < a[3];
+  };
   const cheerTest = (x: number, z: number) => inPark(x, z) && excited(x, z, seen, wave, ceremonyT >= 0);
   /** The winner's trophy, rising over their kart on the podium */
   const trophy = (() => {
@@ -950,23 +954,23 @@ export function createKartRace(d: KartRaceDeps): KartRace {
     const beat = ceremonyAt(ceremonyT);
     top3.forEach((i, k) => {
       const v = views[i];
-      const at = podiumSpot((k + 1) as 1 | 2 | 3);
+      const at = podiumSpot((k + 1) as 1 | 2 | 3, stage());
       v.holder.position.set(at.x, at.y, at.z);
       v.holder.rotation.set(0, at.yaw, 0);
     });
-    const w = podiumSpot(1);
+    const w = podiumSpot(1, stage());
     trophy.visible = beat.trophy > 0;
     trophy.position.set(w.x, w.y + 1.3 + beat.trophy * 0.5, w.z);
     trophy.rotation.y = d.reduced ? 0 : ceremonyT * 1.4;
     confetti.visible = beat.confetti && !d.reduced;
     if (confetti.visible) {
       for (let i = 0; i < CONFETTI; i++) {
-        const q = confettiAt(i, ceremonyT - CEREMONY.confetti - (i % 3) * 0.35);
+        const q = confettiAt(i, ceremonyT - CEREMONY.confetti - (i % 3) * 0.35, stage());
         confettiPos.set(q ?? [0, -999, 0], i * 3);
       }
       confettiGeo.attributes.position.needsUpdate = true;
     }
-    const cam = ceremonyCam(ceremonyT, d.reduced);
+    const cam = ceremonyCam(ceremonyT, d.reduced, stage());
     camera.position.set(...cam.eye);
     camera.lookAt(...cam.at);
     if (beat.done) {
@@ -1151,9 +1155,8 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       view = START_VIEW;
       fov0 = camera.fov;
       fov = camera.fov;
-      // (today's park's guidance for the way round; Riverside Raceway's boards come with its night racing, Phase 5)
-      if (!isRiverside(course)) d.park.setCourse(course);
-      d.park.racing(true);
+      // (the boards for the way round: kartgrounds2-3d.ts)
+      d.park.setCourse(isRiverside(course) ? course : 'riverside');
       d.conditions(cond);
       d.ui.setMap(course);
       d.ui.showHud(true);
@@ -1215,9 +1218,11 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       if ((flagT -= dt) <= 0) {
         flagT = 0.25;
         const lead = s.standings()[0];
-        // (today's park's marshals; Riverside Raceway's come with its race control, Phase 4)
-        if (!isRiverside(course)) KART_VIEW.flags = marshalFlags(s.course, s.started ? s.time : -1, seen, spins, s.laps, s.racers[lead].lap);
+        // (the marshal posts' flags: kartside2.ts)
+        KART_VIEW.flags2 = marshalFlags(s.course, s.started ? s.time : -1, seen, spins, s.laps, s.racers[lead].lap, riverPosts(s.course));
       }
+      // (a night race at Riverside Raceway: the floodlights' show over the countdown, kartside2.ts `lightShow()`)
+      KART_VIEW.show2 = cond === 'night' && s.countdown > 0 ? 1 - s.countdown / COUNTDOWN : null;
       if (levelAt >= 0 && (levelAt -= dt) < 0) d.sfx('levelup');
       // The engine, the camera, the HUD
       d.engine(0.15 + Math.min(1, Math.abs(p.speed) / p.tune.top) * 0.7 + (p.boostT > 0 ? 0.15 : 0), 'kart');
@@ -1309,18 +1314,19 @@ export function createKartRace(d: KartRaceDeps): KartRace {
       root.classList.remove('is-karting', 'has-items');
       itemsView.show(false);
       delete root.dataset.kart;
-      d.park.racing(false);
-      d.park.setCourse('circuit');
+      d.park.setCourse('riverside');
       d.park.board(null);
       d.conditions(null);
       CHEER.fn = null;
-      KART_VIEW.flags = null;
+      KART_VIEW.flags2 = null;
+      KART_VIEW.course2 = 'riverside';
+      KART_VIEW.show2 = null;
       ceremonyT = -1;
       podiumWait = -1;
       trophy.visible = false;
       confetti.visible = false;
-      // Out of the hut's door onto the gate path, facing along it to the gate (walk.ts looks along -z at yaw 0, -x at π/2)
-      return { x: HUT_DOOR.x, z: HUT_DOOR.z + 1, yaw: Math.PI / 2 };
+      // Out of the clubhouse's door onto the plaza, facing across it to the gate (walk.ts looks along -z at yaw 0)
+      return { x: KART2_PLACE.door.x, z: KART2_PLACE.door.z - 0.6, yaw: 0 };
     },
     preview(k) {
       picked = k;

@@ -22,7 +22,7 @@ import { SUN_BLOCKS } from '../src/scripts/city3d/sunridge';
 import { LOT9_RECT } from '../src/scripts/city3d/lot9';
 import { MALL_AREA } from '../src/scripts/city3d/mall';
 import { SITE } from '../src/scripts/city3d/airfield';
-import { KART_AREA } from '../src/scripts/city3d/kartfacility';
+import { KART2_LAND as KART_AREA } from '../src/scripts/city3d/kartswitch';
 import { SOUTH_ROW } from '../src/scripts/city3d/layout';
 
 const DISTRICTS = Object.keys(STYLES) as District[];

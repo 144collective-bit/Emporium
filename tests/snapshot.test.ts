@@ -17,8 +17,9 @@ import { PLAN } from '../src/scripts/city3d/streetplan';
 import { ALLEYS, DIAGONALS, INFILL, LANES, PARKS, PRACTICE, SQUARE, WATER_TOWER } from '../src/scripts/city3d/downtown';
 import { OUTER_PARKS, OUTER_SQUARES, PADS, PARKWAY, SOUTHSIDE } from '../src/scripts/city3d/outer';
 import * as AIR from '../src/scripts/city3d/airfield';
-import { GATE, KART_PARK, KART_SPAWN, LOOP as KART_LOOP, ROAD as KART_ROAD } from '../src/scripts/city3d/kartpark';
-import { BAYS, CIRCUIT, HUT_DOOR, SITE as KART_SITE } from '../src/scripts/city3d/kartcircuit';
+import { CIRCUIT2, PIT2_STRAIGHT, SITE2 } from '../src/scripts/city3d/kartcircuit2';
+import { GATE2, GATE2_PATH, SERVICE2 } from '../src/scripts/city3d/kartpark2';
+import { KART2_PLACE } from '../src/scripts/city3d/kartswitch';
 import { COUNTER, FIGHT_CLUB, FIGHT_SPAWN, OUT, RING, TRAINER } from '../src/scripts/city3d/fightsite';
 import { ABUTMENTS, LIBERTY_SPAWN, TOWERS, WALKWAY } from '../src/scripts/city3d/liberty';
 import { GATES, GARDEN_SITE, LAKE_C, WESTLAKE_BLOCKS } from '../src/scripts/city3d/westlake';
@@ -41,14 +42,16 @@ function plain(v: unknown, edge = false): unknown {
   return v;
 }
 
-/** Every 40th sample of the kart circuit's centre line (every 20 tiles), and its length */
-const circuit = { L: CIRCUIT.L, start: CIRCUIT.start, pts: Array.from({ length: Math.ceil(CIRCUIT.x.length / 40) }, (_, i) => [CIRCUIT.x[i * 40], CIRCUIT.z[i * 40]]) };
+/** Every 40th sample of Riverside Raceway's centre line (every 20 tiles), and its length
+ * (the kart park moved to the south bank west of the Docks, the owner's call: docs/kart-harbour-plan.md Phase 8, and
+ * this file rewritten for it on purpose: the old park's land, its road and its loop are open country again) */
+const circuit = { L: CIRCUIT2.L, pts: Array.from({ length: Math.ceil(CIRCUIT2.x.length / 40) }, (_, i) => [CIRCUIT2.x[i * 40], CIRCUIT2.z[i * 40]]) };
 
 const layout = () =>
   plain({
     landmarks: SEATS,
     doors: DOORS,
-    spawns: { walk: WALK_SPAWN, kart: KART_SPAWN, air: AIR.AIR_SPAWN, fight: FIGHT_SPAWN, liberty: LIBERTY_SPAWN },
+    spawns: { walk: WALK_SPAWN, kart: KART2_PLACE.spawn, air: AIR.AIR_SPAWN, fight: FIGHT_SPAWN, liberty: LIBERTY_SPAWN },
     rack: RACK,
     districts: DISTRICTS,
     pads: PADS,
@@ -96,7 +99,7 @@ const layout = () =>
       // (its cargo area, step 3: the shed and its office on the fence line, its stands, Cargo Road and the truck yard)
       cargo: { shed: AIR.CARGO_SHED, office: AIR.CARGO_OFFICE, stands: AIR.CARGO_STANDS, road: AIR.CARGO_ROAD, yard: AIR.YARD, fuel: AIR.FUEL_TANKS },
     },
-    karts: { park: KART_PARK, gate: GATE, road: KART_ROAD, loop: KART_LOOP, site: KART_SITE, bays: BAYS, hutDoor: HUT_DOOR, circuit },
+    karts: { site: SITE2, gate: GATE2, path: GATE2_PATH, service: SERVICE2, pit: PIT2_STRAIGHT, club: KART2_PLACE.club, door: KART2_PLACE.door, circuit },
     fightClub: { lot: FIGHT_CLUB, ring: RING, counter: COUNTER, trainer: TRAINER, out: OUT },
     liberty: { x: FOOTBRIDGE_X, towers: TOWERS, walkway: WALKWAY, abutments: ABUTMENTS },
     westlake: { blocks: WESTLAKE_BLOCKS, lake: LAKE_C, gates: GATES, garden: GARDEN_SITE },

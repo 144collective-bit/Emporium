@@ -30,18 +30,16 @@ export interface RaceStart {
   items?: boolean;
 }
 
-/* ---------- The site (kartpark3d.ts) ---------- */
+/* ---------- The place (kartpark3d.ts) ---------- */
 
 export interface KartPark {
   /** Everything static on the site */
   group: THREE.Group;
-  /** The place (`karts`): its pin floats over the hut, the camera flies to the track */
+  /** The place (`karts`): its pin floats over the clubhouse, the camera flies to the site */
   spot: Spot;
-  /** Show the guidance for the way round being raced (boost pad chevrons, chevron boards, arrows, numbered corners, braking markers); idle: forward */
-  setCourse(id: CourseId): void;
-  /** A race is on: cones close the pit lane's mouths */
-  racing(on: boolean): void;
-  /** Where the picked kart stands on show between races (its bay in front of the garages), and which way it faces */
+  /** Show the boards for the way round being raced (chevron boards, braking markers); idle: forward */
+  setCourse(id: 'riverside' | 'riverside-reverse'): void;
+  /** Where the picked kart stands on show between races (on the plaza beside the clubhouse's door), and which way it faces */
   showSpot: { x: number; y: number; z: number; yaw: number };
   /** The LED screens: the race's order (null between races: the park's name) */
   board(b: KartBoard | null): void;

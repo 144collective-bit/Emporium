@@ -28,7 +28,7 @@ import { inWater } from './river';
 import { inBasin, DOCKS_RECT } from './docks';
 import { inLake } from './westlake';
 import { AIRPORT_AREAS } from './airfield';
-import { KART_RECTS } from './kartfacility';
+import { KART2_KEEP } from './kartswitch';
 import { ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
 import { CREST_RECT } from './crestmont';
 import { inTrenches } from './trenches';
@@ -59,7 +59,7 @@ const LAND: [string, (x: number, z: number) => boolean][] = [
   ['sunridge', (x, z) => inSunridge(x, z)],
   ['crestmont', inR(CREST_RECT)],
   ['airport', anyR(AIRPORT_AREAS)],
-  ['karts', anyR(KART_RECTS)],
+  ['karts', anyR(KART2_KEEP)],
   ['stadium-road', anyR(STADIUM_ROAD_RECTS)],
   ['docks', inR(DOCKS_RECT)],
 ];

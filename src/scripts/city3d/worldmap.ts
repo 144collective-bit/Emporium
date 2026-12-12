@@ -23,8 +23,7 @@ import { LINE, LINE_COLOUR } from './southline';
 import { MONO } from './monorail';
 import { AIRPORT_AREAS, APRON, CARGO_APRON, CARGO_OFFICE, CARGO_SHED, CONCOURSES, CONNECTORS, DEPARTURES, GA_APRON, HALL, HOTEL, MSCP, RUNWAY, TAXILANE, TAXIWAY, YARD } from './airfield';
 import { ROUTE } from './riverroute';
-import { CIRCUIT } from './kartcircuit';
-import { KART_PARK } from './kartpark';
+import { CIRCUIT2, SITE2 } from './kartcircuit2';
 import { BX, WALKWAY } from './liberty';
 import { DECKS } from './waterfront';
 import { ESPLANADE_DECKS } from './boulevard';
@@ -223,7 +222,7 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     for (const f of [HALL, ...CONCOURSES, MSCP.rect, HOTEL.rect, CARGO_SHED, CARGO_OFFICE]) rect(f, C.tower);
     rect([DEPARTURES.x0, DEPARTURES.z0, DEPARTURES.x1, DEPARTURES.z1], C.slab);
     rect([RUNWAY.x0, RUNWAY.z - RUNWAY.half, RUNWAY.x1, RUNWAY.z + RUNWAY.half], C.runway);
-    rect([KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1], C.airport);
+    rect([SITE2.x0, SITE2.z0, SITE2.x1, SITE2.z1], C.airport);
     // The blocks (their slabs) and the squares and parks
     ctx.fillStyle = C.slab;
     for (const s of PLAN.slabs) {
@@ -329,7 +328,7 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       poly(s.pts);
       ctx.stroke();
     }
-    // Liberty Bridge, the kart park's circuit
+    // Liberty Bridge, Riverside Raceway's circuit
     ctx.strokeStyle = '#d6b88a';
     ctx.lineWidth = Math.max(1, 1.6 * view.s);
     poly([
@@ -339,7 +338,7 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
     ctx.stroke();
     ctx.strokeStyle = C.circuit;
     ctx.lineWidth = Math.max(1, 2 * view.s);
-    poly(Array.from({ length: Math.ceil(CIRCUIT.x.length / 4) }, (_, i): Pt => [CIRCUIT.x[i * 4], CIRCUIT.z[i * 4]]));
+    poly(Array.from({ length: Math.ceil(CIRCUIT2.x.length / 4) }, (_, i): Pt => [CIRCUIT2.x[i * 4], CIRCUIT2.z[i * 4]]));
     ctx.closePath();
     ctx.stroke();
     // The metro line and its stations

@@ -17,6 +17,7 @@
  *
  * The list is filed by tile (`TILE`) so a spot asks only what's near it.
  */
+import { RACEWAY_PAD, RACEWAY_PATH } from './riverbus';
 import { RURAL_KEEPS } from './ruraldress';
 import { RAMP_CLEAR } from './viaduct';
 import { EXT, LANE, RIVER } from './layout';
@@ -25,7 +26,7 @@ import { HIGHWAY_HALF, fromHighway } from './highway';
 import { MALL_AREA } from './mall';
 import { BED, CREST_RECT, FOOTHILL_Z, nearHillRoad } from './crestmont';
 import { naturalAt } from './terrain';
-import { KART_RECTS, STATION_WALK } from './kartfacility';
+import { KART2_KEEP } from './kartswitch';
 import { DOCKS_RECT, inDocks } from './docks';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
@@ -157,12 +158,11 @@ export const KEEPS: Keep[] = [
   land('crest-flats', [CREST_RECT[0], FOOTHILL_Z - LANE - 2, CREST_RECT[2], CREST_RECT[3]], 0),
   shaped('crest-roads', CREST_RECT, BED.shoulder + 1.5, (x, z, m) => nearHillRoad(x, z, m)),
   { id: 'hills', box: TERRAIN_RECT, hit: (x, z) => naturalAt(x, z) > 0.4 },
-  // The kart park, Kart Road and the car park (kartfacility.ts), west of exit 8 since docs/kart-west-plan.md Phase 1;
-  // its land north of the highway in the north-east as it was, for measuring only (open land again)
-  ...KART_RECTS.map((r, i) => land(`karts-${i}`, r, 3, true)),
+  // Riverside Raceway on the south bank west of the Docks (kartswitch.ts `KART2_KEEP`, docs/kart-harbour-plan.md
+  // Phase 8); the kart park's land west of exit 8 is open again, and its land north of the highway in the north-east
+  // as it was, for measuring only (open land again too)
+  ...KART2_KEEP.map((r, i) => land(`karts-${i}`, r, 3, true)),
   ...KARTS_GONE.map((r, i): Keep => ({ ...land(`karts-gone-${i}`, r, 3), gone: true })),
-  // ...and the walk from the metro's Kart Park station to its gate (kartfacility.ts, the polish plan's Phase 7)
-  ...line('kart-walk', STATION_WALK.pts, STATION_WALK.half + 0.8, false, true),
   // The Docks (their own quays and yards, the basin), Sunridge (its own planting), The Trenches and its waterfront
   shaped('docks', DOCKS_RECT, 3, (x, z, m) => inDocks(x, z, m)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
@@ -209,6 +209,10 @@ export const KEEPS: Keep[] = [
   { id: 'quay-north', box: [WORLD[0], RIVER[0] - 2.8 - WOBBLE, WORLD[2], RIVER[0] + 0.5 + WOBBLE], hit: (_x, z, w) => z > RIVER[0] - 2.8 - w && z < RIVER[0] + 0.5 },
   { id: 'quay-south', box: [WORLD[0], RIVER[1] - 0.5 - WOBBLE, WORLD[2], RIVER[1] + 2.6 + WOBBLE], hit: (_x, z, w) => z > RIVER[1] - 0.5 && z < RIVER[1] + 2.6 + w },
   shaped('river', [WORLD[0], RIVER[0] - 30, WORLD[2], RIVER[1] + 30], 0.8, (x, z, m) => inChannel(x, z, m)),
+  // The river bus's Riverside Raceway stop on the grass bank out west: its pad and its path to the riverside road
+  // (riverbus.ts, docs/kart-harbour-plan.md Phase 6)
+  land('raceway-pier', RACEWAY_PAD, 1, true),
+  land('raceway-path', RACEWAY_PATH, 1, true),
   // The blocks' banks onto open land and the hedges and walls along their feet (verges.ts): a tree stands past them
   ...VERGES.flatMap((v) => line(`verge:${v.block}`, [[v.a[0] + v.n[0] * RAMP * 0.6, v.a[1] + v.n[1] * RAMP * 0.6], [v.b[0] + v.n[0] * RAMP * 0.6, v.b[1] + v.n[1] * RAMP * 0.6]], RAMP, false, true)),
   // The metro's line: no tree under the el (metro.ts)
