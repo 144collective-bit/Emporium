@@ -369,7 +369,16 @@ lettered steps, each merged.
      found on the way: the old ramps' land shapes two live things, viaduct.ts `rampLand()` (where The Trenches' land
      may go, trenches.ts `inTrenches()`, and the map's seams, seams.ts) and `quadrantEdge()` (Westlake's outline by
      exit 8, westlake.ts). Taking them off the old ramps moves land and Westlake's blocks (the snapshot), so the
-     next slice swaps them for the interchanges' land with shots, and asks if anything would move; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     next slice swaps them for the interchanges' land with shots, and asks if anything would move. **7a2b4 done
+     (2026-12-12, the owner's "A"):** the exits' land is the interchanges' (exitland.ts `rampLand()`: the plan's ramp
+     streets, a kerb and `RAMP_CLEAR` out; tests/exitland.test.ts). The seams keep The Trenches' ground off it
+     (`inTrenches()` itself is plain geometry now: trenches.ts is part of the street plan, which the land is read
+     from); it barely moved there (1624 cells of it inside The Trenches against the old 1647: the west and south
+     ramps run where the old ones did). Westlake's south-west corner is square again (`EXIT_NOTCH` the one corner):
+     the old exit 8's cloverleaf took it, and the west interchange's ramp and frontage road run straight north
+     outside its west edge, so about 26 by 66 of land is the park's again; its south-west gate stays where it stood.
+     The snapshot moved for that alone (Westlake's block), the owner's call. `quadrantEdge()` and the old land
+     removed. Left of 7a2b: the old ramps' data itself (`RAMPS` and its tests); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,

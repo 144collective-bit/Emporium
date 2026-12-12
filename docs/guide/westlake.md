@@ -16,7 +16,10 @@ keep it up to date when what it describes changes.
   (boats, a boathouse, people, its sound; built). The three strips south
   of the ring avenue (and their courts) became Uptown (below).
   - `westlake.ts` (DOM-free, tested in `tests/westlake.test.ts`): the big
-    block (`BIG`: `X0` clear of the highway's slip lanes, `X1` its
+    block (`BIG`: `X0` clear of the west interchange's ramp and frontage road
+    (its south-west corner square since docs/exits-plan.md Phase 7a2b:
+    `EXIT_NOTCH` is that one corner; the south-west gate kept at `SW_GATE_X`
+    where it stood), `X1` its
     sidewalk alongside the Parkway's, `Z0` the highway's north side round
     its north-west bend, `ZS` the west ring avenue), `WESTLAKE_BLOCKS` in
     the street plan as a park, `WESTLAKE_RECT` (the outskirts' trees keep off it);
