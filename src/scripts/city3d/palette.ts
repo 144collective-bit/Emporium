@@ -94,6 +94,13 @@ export const RACEWAY = {
   paint: '#2f6fb5',
   paintLight: '#dcdae6',
   seam: '#4f4c66',
+  /** The hill over the tunnel and the west bank, bare (the owner's call, 2026-12-12): its earth, its steeper faces, its
+   * rocks and their shaded sides, its dry scrub */
+  hill: '#7d6753',
+  scree: '#5e4c40',
+  rock: '#8f8a9c',
+  rockDark: '#6a6578',
+  scrub: '#8c8450',
 } as const;
 
 /** Kerbs: the stone round every block in town, and the grey of The Trenches' and the Docks' */

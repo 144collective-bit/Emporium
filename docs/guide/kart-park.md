@@ -42,8 +42,9 @@ keep it up to date when what it describes changes.
   (`earthPatches()`), not lawn; the run-off is tarmac from the kerb to `CLEAR2`, with a painted strip behind the kerbs
   through the bends (blue and white blocks on the outside, plain blue inside) and a gravel trap past it on the
   outside where the ground lies flat; on the road, near only (`wear()`), rubber along the racing line (`lineAt()`),
-  skid marks into the hard corners, patches of newer tarmac and joints. The hill over the tunnel and the land outside
-  the fence stay green (the owner's pick). Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
+  skid marks into the hard corners, patches of newer tarmac and joints. The hill over the tunnel and the west bank are bare too (the owner's second ask, the same day): earth,
+  darker on the steep faces, with boulders and, near only, pebbles and dry scrub (`hillRocks()`, seeded by the
+  square, clear of the run-off, nothing solid; fewer on phones). Only the land outside the fence stays green. Drawing only: the sim's run-off is unchanged. Don't put the lawn back.
 - **The venue** is `kartvenue2.ts` (DOM-free, `tests/kartvenue2.test.ts`), drawn by `kartvenue2-3d.ts`: the
   workshops, the tyre store and the hire-kart garage; the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`, `WASH2`,
   `SCRUT2`, `WEIGH2`); race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`); the visitors' side

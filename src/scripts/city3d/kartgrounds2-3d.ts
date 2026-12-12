@@ -61,7 +61,12 @@ const RUBBER = toon(RACEWAY.rubber);
 const RUN_PAINT = toon(RACEWAY.paint);
 const RUN_PAINT_LIGHT = toon(RACEWAY.paintLight);
 const SEAM = toon(RACEWAY.seam);
-const HILL_C = toon('#357f55');
+// (the hill and the west bank bare too, the owner's call, 2026-12-12: earth, darker on the steep faces, rocks and scrub)
+const HILL_C = toon(RACEWAY.hill);
+const SCREE = toon(RACEWAY.scree);
+const ROCK = toon(RACEWAY.rock);
+const ROCK_DARK = toon(RACEWAY.rockDark);
+const SCRUB = toon(RACEWAY.scrub);
 const GRAVEL = toon('#c2a878');
 const CONCRETE = toon(COVER.concrete);
 const PIT_C = toon('#34314f');
@@ -254,10 +259,51 @@ function runRect(run: number[], m: number): [number, number, number, number] {
 function covered(x: number, z: number) {
   return near(x, z, CLEAR2 - 0.25, (i) => !tunnel(i)).length > 0 || near(x, z, ROOF_SPAN - 0.2, tunnel).length > 0;
 }
+/**
+ * The hill's rocks and scrub in a square of the site (the owner's ask, 2026-12-12; drawing only, nothing solid): a few
+ * boulders with smaller stones by them, and near only pebbles and tufts of dry scrub; each on the hill's slope, clear
+ * of the run-off and the tunnel's mouths, the same every time (seeded by the square)
+ */
+function hillRocks(b: Batch, u0: number, v0: number, n: number, low: boolean) {
+  let seed = (u0 * 7919 + v0 * 104729 + 13) >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const spot = (): [number, number, number] | null => {
+    const [u, v] = [u0 + rnd() * n, v0 + rnd() * n];
+    const h = kart2Ground(u, v);
+    const [x, z] = [SITE2.x0 + u, SITE2.z0 + v];
+    return h > 0.25 && !near(x, z, CLEAR2 + 0.5).length ? [x, h + HILL_LIFT, z] : null;
+  };
+  const stone = (x: number, y: number, z: number, r: number) => {
+    const g = new THREE.DodecahedronGeometry(r, 0).scale(1, 0.55 + rnd() * 0.3, 0.7 + rnd() * 0.5).rotateY(rnd() * Math.PI);
+    b.add(g.translate(x, y + r * 0.2, z), rnd() < 0.35 ? ROCK_DARK : ROCK);
+  };
+  // (most of the hill is under the track's run-off: tried until enough are placed, or the square has no room)
+  for (let k = 0, put = 0; k < 90 && put < (low ? 4 : 8); k++) {
+    const at = spot();
+    const r = 0.35 + rnd() * 0.55;
+    const by = [rnd() * 6.28, rnd() * 6.28];
+    if (!at) continue;
+    put++;
+    stone(at[0], at[1], at[2], r);
+    for (const a of by) if (rnd() < 0.7) stone(at[0] + Math.cos(a) * r * 1.5, at[1], at[2] + Math.sin(a) * r * 1.5, r * 0.45);
+  }
+  if (low) return;
+  b.detail(() => {
+    for (let k = 0, put = 0; k < 220 && put < 24; k++) {
+      const at = spot();
+      const pick = rnd();
+      if (!at) continue;
+      put++;
+      if (pick < 0.5) stone(at[0], at[1], at[2], 0.1 + rnd() * 0.12);
+      else for (let t = 0; t < 3; t++) b.add(new THREE.ConeGeometry(0.07, 0.3 + rnd() * 0.2, 4).rotateZ((rnd() - 0.5) * 0.7).translate(at[0] + (rnd() - 0.5) * 0.3, at[1] + 0.14, at[2] + (rnd() - 0.5) * 0.3), SCRUB);
+    }
+  });
+}
 /** The hill and the west bank in a square of the site (u0, v0 its corner, `n` tiles a side): a grid a tile a cell */
-function hillPiece(b: Batch, u0: number, v0: number, n: number) {
+function hillPiece(b: Batch, u0: number, v0: number, n: number, low: boolean) {
   const pos: number[] = [];
   const idx: number[] = [];
+  const steep: number[] = [];
   const H: number[] = [];
   for (let j = 0; j <= n; j++)
     for (let i = 0; i <= n; i++) {
@@ -274,8 +320,19 @@ function hillPiece(b: Batch, u0: number, v0: number, n: number) {
       // (left out only where all its corners are under the run-off or the tunnel's roof: under their edges it carries
       // on, a little lower, so no cut edge shows)
       if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([a, c]) => covered(SITE2.x0 + u0 + i + a, SITE2.z0 + v0 + j + c))) continue;
-      idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
+      // (a steep cell is the darker earth of a worn face)
+      const hs = q.map((k) => H[k]);
+      (Math.max(...hs) - Math.min(...hs) > 0.42 ? steep : idx).push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
     }
+  if (!idx.length && !steep.length) return;
+  hillRocks(b, u0, v0, n, low);
+  if (steep.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setIndex(steep);
+    g.computeVertexNormals();
+    b.add(g, SCREE);
+  }
   if (!idx.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -971,7 +1028,7 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
     for (let v0 = 0; v0 < SITE2.z1 - SITE2.z0; v0 += SQ) {
       site(`riverside hill ${u0} ${v0}`, [SITE2.x0 + u0, SITE2.z0 + v0, SITE2.x0 + u0 + SQ, SITE2.z0 + v0 + SQ], (into) => {
         const b = new Batch();
-        hillPiece(b, u0, v0, SQ);
+        hillPiece(b, u0, v0, SQ, low);
         b.build(into, { cast: false, receive: true });
       });
     }
