@@ -3,7 +3,7 @@
 // the pads, the squares and the parks, and the lawn trees kept off it all.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BENCH_OUT, PATH_W, dressing } from '../src/scripts/city3d/outerdress';
+import { BENCH_OUT, PATH_W, SITE_FENCE, dressing, plotGate } from '../src/scripts/city3d/outerdress';
 import { OUTER_BLOCKS, OUTER_PARKS, OUTER_SQUARES, PADS, SQUARE_LAYOUTS, inside, type Pt } from '../src/scripts/city3d/outer';
 import { SOLID_GRID } from '../src/scripts/city3d/solids';
 
@@ -76,5 +76,28 @@ test("the squares' troughs, café tables and string-light poles stand clear of t
       assert.ok(x > x0 && x < x1 && z > z0 && z < z1);
       assert.ok(!solidAt([x, z], 0.15), `${l.square.name}: a café table or pole in something solid`);
     }
+  }
+});
+
+test("every empty plot is a site waiting to build (the loop's J16): its gate where its walk leaves, its board on its block", () => {
+  const plots = PADS.filter((p) => p.kind === 'plot');
+  assert.ok(plots.length > 0);
+  for (const p of plots) {
+    const blk = OUTER_BLOCKS.find((b) => b.pads.includes(p.id))!;
+    assert.ok(blk, `${p.id}'s block`);
+    const g = plotGate(p.rect, D.paths.filter((q) => q.block === blk.id));
+    assert.ok(g, `${p.id} has a gate`);
+    // (on the pad's edge, facing out of it)
+    const [x0, z0, x1, z1] = p.rect;
+    const onEdge = Math.abs(g!.at[0] - x0) < 1e-6 || Math.abs(g!.at[0] - x1) < 1e-6 || Math.abs(g!.at[1] - z0) < 1e-6 || Math.abs(g!.at[1] - z1) < 1e-6;
+    assert.ok(onEdge, `${p.id}'s gate on its edge`);
+    const out: Pt = [g!.at[0] + g!.out[0] * 0.5, g!.at[1] + g!.out[1] * 0.5];
+    assert.ok(!(out[0] > x0 && out[0] < x1 && out[1] > z0 && out[1] < z1), `${p.id}'s gate faces out`);
+    // (the gate wide enough for the walk, the board beside it inside the pad)
+    assert.ok(SITE_FENCE.gate > PATH_W + 0.6);
+    const side: Pt = [-g!.out[1], g!.out[0]];
+    const board: Pt = [g!.at[0] - g!.out[0] * 0.5 + side[0] * (SITE_FENCE.gate / 2 + 0.9), g!.at[1] - g!.out[1] * 0.5 + side[1] * (SITE_FENCE.gate / 2 + 0.9)];
+    assert.ok(board[0] > x0 && board[0] < x1 && board[1] > z0 && board[1] < z1, `${p.id}'s board on its pad`);
+    assert.ok(inside(blk.poly, board), `${p.id}'s board on its block`);
   }
 });

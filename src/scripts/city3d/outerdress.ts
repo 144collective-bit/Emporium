@@ -190,6 +190,24 @@ function dressBlock(block: (typeof OUTER_BLOCKS)[number], i: number, solid: (p: 
 }
 
 /** Dress every block (SOLIDS passed in as a test of a point with a margin); computed once */
+/**
+ * The improvement loop's J16: an empty plot dressed as a site waiting to build (the plots are empty for good since
+ * Build mode retired). Its gate: the middle of the side its lawn's walk leaves from (`at`), and the way out (`out`);
+ * null if no walk leaves it.
+ */
+export function plotGate(r: Rect, paths: DressPath[]): { at: Pt; out: Pt } | null {
+  const [x0, z0, x1, z1] = r;
+  const sides: { at: Pt; out: Pt }[] = [
+    { at: [(x0 + x1) / 2, z0], out: [0, -1] },
+    { at: [x1, (z0 + z1) / 2], out: [1, 0] },
+    { at: [(x0 + x1) / 2, z1], out: [0, 1] },
+    { at: [x0, (z0 + z1) / 2], out: [-1, 0] },
+  ];
+  return sides.find((sd) => paths.some((p) => Math.hypot(p.a[0] - sd.at[0], p.a[1] - sd.at[1]) < 0.01)) ?? null;
+}
+/** A plot's site fence: its height, between its posts, in from the pad's edge, and its gate's width */
+export const SITE_FENCE = { h: 0.95, gap: 1.5, inset: 0.18, gate: 2.4 };
+
 export function dressing(solid: (p: Pt, m: number) => boolean) {
   const all = OUTER_BLOCKS.map((b, i) => dressBlock(b, i, solid));
   const paths = all.flatMap((d) => d.paths);
