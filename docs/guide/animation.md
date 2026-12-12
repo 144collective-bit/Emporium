@@ -520,6 +520,24 @@ keep it up to date when what it describes changes.
     of the hand, the thumb). Till 2026-12-12 the reaches took `s`: each
     arm went up on the other's side, so the fists crossed over on the way
     into a glance or a jump and back.
+  - **On a phone upright** (the owner's calls, 2026-12-12; `tight` in
+    fistsview.ts is how narrow the screen is, none from an aspect of 1.3
+    up, so a wide screen and a phone on its side are untouched):
+    - *The guard's fists stay inside the view's sides* (fparm.ts
+      `GUARD_SHOT`, `bodyArm()`'s `shot`): the clips' guard holds one fist
+      wider than the other, and it sat half off the screen's edge. Each
+      wrist is eased in to no more than `inShot` of the half-view's width
+      at its depth (the camera's own angle and aspect, and how far the
+      arms are held off the eye there, `HOLD_OFF`).
+    - *A jump's fists come up into shot* (fpfeel.ts `MOMENTS.air.tight`,
+      `airAim()`): the lower corners they rise to on a wide screen are
+      off an upright phone's sides. They're brought closer together and
+      further off (not closer alone: the forearms would lean in from
+      elbows still out wide, and the fists meet in the middle at eye
+      height), and the reach is taken sooner (`quick`, `airShare()`): a
+      standing jump is over in a third of a second, with the arms still
+      only part of the way from his sides. Running and walking the arms
+      still hang as they would, in shot or not (2026-12-07).
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the
