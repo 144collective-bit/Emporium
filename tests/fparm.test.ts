@@ -145,8 +145,8 @@ test('the sleeves and cuffs: their lengths, round both ends; painted pieces merg
 
 // His body's arms read from the eye (the owner's call, 2026-11: "use his real body's clips")
 import { makeSkeleton, newPose, poseSkeleton, UPPER_ARM } from '../src/scripts/city3d/skeleton';
-import { BODY_TO_ARM, EYE, FP_FIX, KNUCKLES, SWING, VAULT_ARM, armAhead, blendArm, bodyArm, eyeFrame, eyeSide, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
-import { IDLE, MOMENTS } from '../src/scripts/city3d/fpfeel';
+import { BODY_TO_ARM, EYE, FP_FIX, GUARD_SHOT, KNUCKLES, SWING, VAULT_ARM, armAhead, blendArm, bodyArm, eyeFrame, eyeSide, newLaidArm, reachArm, swingArm, swingCurve, type BodyJoints } from '../src/scripts/city3d/fparm';
+import { IDLE, MOMENTS, airAim, airShare } from '../src/scripts/city3d/fpfeel';
 
 /** His skeleton posed (arms by `arms`), scaled `unit` and facing +z: its head and each arm's joints in the world */
 function body(unit: number, arms?: (p: ReturnType<typeof newPose>) => void) {
@@ -667,5 +667,99 @@ test('on a phone upright, the running fists out of shot or peeking at the bottom
       if (!sprint) assert.ok(top > H && over === 0, `${W}x${H} walk ${walk}: out of shot (top ${top.toFixed(0)})`);
       else assert.ok(top < H && top > H * 0.8 && over < 80 * 0.25, `${W}x${H} sprint: peeking at the bottom (top ${top.toFixed(0)}, over a button ${over} of 80)`);
     }
+  }
+});
+
+// On a phone upright the guard's fists stay inside the view's sides (the owner's call, 2026-12-12: the clips' guard
+// holds one fist wider than the other, and it sat half off the screen's edge)
+test("on a phone upright the guard's fists stay inside the view's sides: one held wide is brought in, eased; a wide screen untouched", () => {
+  const unit = 0.66;
+  // (a guard with one fist held wide, as the clips have it)
+  const b = body(unit, (p) => {
+    p.arms[0].fwd = p.arms[1].fwd = 0.45;
+    p.arms[0].bend = p.arms[1].bend = 2.4;
+    p.arms[1].out = 0.9;
+  });
+  const eye = eyeFrame(b.head, V(0, 0, 1), unit, new THREE.Matrix4());
+  for (const [W, H] of [[375, 667], [320, 568], [390, 844]]) {
+    const shot = { wide: Math.tan((36 * Math.PI) / 180) * (W / H), back: 0.17, tight: 1 };
+    const most = (z: number) => shot.wide * GUARD_SHOT.inShot * (shot.back - z);
+    let over = 0;
+    for (const j of [b.L, b.R]) {
+      const plain = bodyArm(j, eye, unit, newLaidArm(), 1);
+      const kept = bodyArm(j, eye, unit, newLaidArm(), 1, 1, shot);
+      if (Math.abs(plain.wrist.x) > most(plain.wrist.z) + 0.01) over++;
+      assert.ok(Math.abs(kept.wrist.x) <= most(kept.wrist.z) + 1e-3, `${W}x${H}: in (${kept.wrist.x.toFixed(3)} of ${most(kept.wrist.z).toFixed(3)})`);
+      assert.ok(kept.wrist.x * plain.wrist.x > 0 && Math.abs(kept.wrist.x) <= Math.abs(plain.wrist.x) + 1e-9, 'its own side, never further out');
+      assert.ok(near(kept.shoulder.distanceTo(kept.elbow), ARM.upper, 1e-4) && near(kept.elbow.distanceTo(kept.wrist), ARM.fore, 1e-4), 'the arm whole');
+      // (the whole fist on the screen: its knuckles' place, and half the fist's width either side)
+      const k = kept.wrist.clone().addScaledVector(kept.wrist.clone().sub(kept.elbow).normalize(), KNUCKLES);
+      const x = Math.abs(k.x) + 0.045;
+      assert.ok(x / (shot.back - k.z) < shot.wide, `${W}x${H}: the fist in shot (${(x / (shot.back - k.z) / shot.wide).toFixed(2)} of the way out)`);
+      // (eased in as the guard comes up and as the screen narrows: no jump)
+      let last = bodyArm(j, eye, unit, newLaidArm(), 0, 1, shot).wrist.clone();
+      assert.ok(last.distanceTo(bodyArm(j, eye, unit, newLaidArm()).wrist) < 1e-9, 'none of it with the guard down');
+      for (let g = 0.05; g <= 1.0001; g += 0.05) {
+        const w = bodyArm(j, eye, unit, newLaidArm(), g, 1, shot).wrist;
+        assert.ok(w.distanceTo(last) < 0.04, `no jump at ${g.toFixed(2)}`);
+        last = w.clone();
+      }
+      last = plain.wrist.clone();
+      for (let t = 0; t <= 1.0001; t += 0.1) {
+        const w = bodyArm(j, eye, unit, newLaidArm(), 1, 1, { ...shot, tight: t }).wrist;
+        if (t === 0) assert.ok(w.distanceTo(plain.wrist) < 1e-9, 'a wide screen: untouched');
+        assert.ok(Math.abs(w.x) <= Math.abs(last.x) + 1e-9 && w.distanceTo(last) < 0.04, `the narrower the further in, no jump (${t.toFixed(1)})`);
+        last = w.clone();
+      }
+    }
+    assert.ok(over >= 1, `${W}x${H}: the wide fist was out before`);
+  }
+});
+
+// In the air on a phone upright the fists come up into shot (the owner's call, 2026-12-12: the lower corners they
+// rise to on a wide screen are off the sides of an upright phone)
+test("a jump on a phone upright: both fists up in shot, apart, on their own sides; a wide screen's as it was", () => {
+  const aim = [0, 0, 0];
+  for (const rise of [1, 0, -1]) {
+    airAim(rise, 0, aim);
+    const t = (1 - rise) / 2;
+    for (let i = 0; i < 3; i++) assert.ok(near(aim[i], MOMENTS.air.up[i] + (MOMENTS.air.fall[i] - MOMENTS.air.up[i]) * t), 'a wide screen: the corners');
+  }
+  // (the reach's share: as it is on a wide screen; on a phone all of it sooner, a standing hop being over in a third
+  // of a second; never a jump, never past all of it)
+  for (let a = 0; a <= 1.0001; a += 0.05) {
+    assert.ok(near(airShare(a, 0), a), 'a wide screen: as it was');
+    assert.ok(airShare(a, 1) >= a - 1e-9 && airShare(a, 1) <= 1 && airShare(a + 0.05, 1) - airShare(a, 1) < 0.05 * (1 + MOMENTS.air.quick) + 1e-9);
+  }
+  assert.ok(airShare(0, 1) === 0 && near(airShare(0.7, 1), 1), 'all of it by the time a hop is at its top');
+  for (const [W, H] of [[375, 667], [320, 568], [390, 844]]) {
+    const aspect = W / H;
+    const tight = THREE.MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
+    const tan = Math.tan((36 * Math.PI) / 180);
+    for (const rise of [1, 0, -1]) {
+      const at = airAim(rise, tight, aim);
+      const seen = [1, -1].map((side) => {
+        const a = reachArm(side, at, 0.35, newLaidArm());
+        assert.ok(near(a.shoulder.distanceTo(a.elbow), ARM.upper, 1e-4) && near(a.elbow.distanceTo(a.wrist), ARM.fore, 1e-4), 'the arm whole');
+        assert.ok(near(a.wrist.distanceTo(new THREE.Vector3(at[0] * side, at[1], at[2])), 0, 1e-3), 'reached');
+        const bend = (a.shoulder.clone().sub(a.elbow).angleTo(a.wrist.clone().sub(a.elbow)) * 180) / Math.PI;
+        assert.ok(bend > 55 && bend < 150 && a.elbow.x * side > 0 && a.wrist.x * side > 0.03, `elbow ${bend.toFixed(0)}`);
+        // (where the fist is on the screen, across and down, each a share of the way from the middle to the edge:
+        // its middle, about 0.1 along the forearm past the wrist, and its far end, about 0.2)
+        const on = (d: number) => {
+          const k = a.wrist.clone().addScaledVector(a.wrist.clone().sub(a.elbow).normalize(), d);
+          return { x: (k.x * side) / -k.z / (tan * aspect), y: -k.y / -k.z / tan };
+        };
+        return { mid: on(0.1), tip: on(0.2) };
+      });
+      for (const p of seen) {
+        assert.ok(p.mid.x > 0.3 && p.mid.x < 0.8 && p.mid.y > 0.3 && p.mid.y < 0.8, `${W}x${H} rise ${rise}: in shot, low (${p.mid.x.toFixed(2)} out, ${p.mid.y.toFixed(2)} down)`);
+        // (the forearms upright enough that the fists don't lean in to meet in the middle, or up to eye height)
+        assert.ok(p.tip.x > 0.15 && p.tip.y > 0.15, `${W}x${H} rise ${rise}: apart (the far end ${p.tip.x.toFixed(2)} out, ${p.tip.y.toFixed(2)} down)`);
+      }
+    }
+    // (on a wide screen's numbers they'd be off this one's sides: what the change is for)
+    const wide = reachArm(1, airAim(1, 0, aim), 0.35, newLaidArm()).wrist;
+    assert.ok(wide.x / -wide.z / (tan * aspect) > 1, `${W}x${H}: the corners are off its sides`);
   }
 });

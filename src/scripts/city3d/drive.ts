@@ -182,6 +182,8 @@ export function createDrive(d: DriveDeps) {
   const dir = new THREE.Vector3();
   const at = new THREE.Vector3();
   let camReady = false;
+  /** In your car's driver's seat (its view): the root's `in-seat`, where the dials are in shot (walk.css moves the Get out prompt off them) */
+  let seated = false;
 
   function tuneOf(v: Out): DriveTune {
     if (v.kind === 'car') {
@@ -491,7 +493,8 @@ export function createDrive(d: DriveDeps) {
       v.seat?.(null);
       place(v);
       hud.hidden = true;
-      root.classList.remove('is-driving', 'in-car', 'on-bike');
+      root.classList.remove('is-driving', 'in-car', 'on-bike', 'in-seat');
+      seated = false;
       delete root.dataset.car;
       d.engine(-1);
       d.tyres(0);
@@ -677,6 +680,7 @@ export function createDrive(d: DriveDeps) {
       }
       // The chase camera follows the way the car is going (in reverse it stays behind the nose)
       const first = view === 'first';
+      if (seated !== (first && !!v.car?.eye)) root.classList.toggle('in-seat', (seated = !seated));
       camYaw += wrap(s.yaw - camYaw) * damp(first ? 20 : 3.2, dt);
       const yaw = camYaw + lookYaw;
       const fx = Math.cos(yaw);

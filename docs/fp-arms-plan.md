@@ -323,11 +323,30 @@ car's and the bike's views.
   the thing, and at standing height the camera sat behind his own
   shoulders, which showed as dark stubs at the bottom of the view.
 - **Read and left:** his body's own idle gesture (an arm lifted out, the
-  same from behind); the gun lit pale for the frame of a shot; the "Get
-  out" prompt over the dials in the driver's seat.
+  same from behind); the gun lit pale for the frame of a shot.
+- **Read, then fixed on the owner's call (2026-12-12, after the pass
+  merged):** three things that were there before the pass.
+  - *On a phone upright the guard's right fist sat half off the screen's
+    edge.* The clips' guard holds one fist wider than the other. The
+    guard's fists are now kept inside the view's sides on a narrow screen
+    (fparm.ts `GUARD_SHOT`), both wholly in shot and apart.
+  - *On a phone upright a jump's hands came up off the screen's sides.*
+    They come up into shot now, apart and over the touch buttons' tops
+    (fpfeel.ts `MOMENTS.air.tight`, `airAim()`), and soon enough to show
+    in a standing jump, which is over in a third of a second
+    (`airShare()`). This changes the 2026-12-07 call for the air only:
+    running and walking the arms still hang as they would.
+  - *The "Get out" prompt sat over the dials in the car's driver's seat.*
+    With a mouse it goes to the bottom left there (drive.ts `.in-seat`,
+    walk.css).
 - **Checked:** `tests/fparm.test.ts` (his arms on their own sides of the
   eye through every reach, the old side crossing; a vaulting arm shown
   only while its hand could be in the view), `tests/climbview.test.ts`
   (the vault's eye: in, held over the top, out, never snapping), recorded
   frames before and after. Typecheck, lint, `npm test`, `npm run budget`, `npm run smoke`.
+  The three fixes after it: `tests/fparm.test.ts` (the guard's fists
+  inside a phone's view, eased, a wide screen untouched; a jump's fists
+  in shot, low, apart, the reach's share), frames on a phone upright
+  (the guard, a standing and a running jump) and on a desktop (the car's
+  four views).
 
