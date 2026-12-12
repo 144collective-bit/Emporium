@@ -138,6 +138,14 @@ export function climbView(o: WallWay, t: number): { amt: number; tip: number; ha
   return { amt: climbAmt(pl, t), tip: climbTip(pl, t), hands: climbHands(pl, t), stage: STAGES[stageAt(pl, t).k] };
 }
 
+/**
+ * Over a low vault in first person (the polish pass, 2026-12-12): the eye's share in his head at `u` (0..1 of the
+ * way through): in as he goes for the top (`in`), all of it over it, out again as he lands (`out`). His body dives
+ * forward over the thing: left at standing height the camera would be behind his own shoulders
+ */
+export const VAULT_VIEW = { in: 0.22, out: 0.7 } as const;
+export const vaultEye = (u: number): number => ease(clamp(u / VAULT_VIEW.in, 0, 1)) * (1 - ease(clamp((u - VAULT_VIEW.out) / (1 - VAULT_VIEW.out), 0, 1)));
+
 /** How far up from level the look is to see a point (his hands' middle) from the eye (radians, within `CLIMB_VIEW.aim`) */
 export function aimTip(eye: { x: number; y: number; z: number }, at: { x: number; y: number; z: number }): number {
   const [lo, hi, near] = CLIMB_VIEW.aim;

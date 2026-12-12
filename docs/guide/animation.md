@@ -498,6 +498,28 @@ keep it up to date when what it describes changes.
     wallclimb.ts `climbCues()` (a hand newly planted on the top or in the
     mesh, a foot on a wall's face, the landing), played by walk.ts as
     `climbGrab`, `climbMesh`, `climbScuff`, `climbLand` (sound.ts).
+  - **A low vault in first person** (the polish pass, 2026-12-12): over
+    anything low with his hands free (`fistsReady()`), fistsview.ts draws
+    his body's arms the same way (`climb` on, `vault` set), so the hand
+    he plants on the top is seen where it is. Each arm is drawn only
+    while its hand could be in the view (fparm.ts `armAhead()`,
+    `VAULT_ARM`: ahead of the eye, not far under the look): past the top
+    the hand is under and behind him, and only the upper arm would show.
+    The eye goes into his head for the vault too (climbview.ts
+    `vaultEye()`, `VAULT_VIEW`: in as he goes for the top, out as he
+    lands; kept clear of the thing by `clearOf()`): his body dives forward
+    over it, and left at standing height the camera was behind his own
+    shoulders. The look stays the player's (no tip). With a gun out the
+    gun stays up, no arms are added and the camera is as it was; nor
+    under reduced motion.
+  - **Each arm's side of the view** (fparm.ts `eyeSide()`): he faces his
+    own +z, so the skeleton's +x side (R) is on the eye's *left*.
+    Anything laid by side in the eye's frame (`reachArm()`, the arcs, the
+    brace, `guardLife()`) takes `eyeSide(S)` (fistsview.ts `side`), never
+    the skeleton's sign (`s`, which is for the bone's own axes: the back
+    of the hand, the thumb). Till 2026-12-12 the reaches took `s`: each
+    arm went up on the other's side, so the fists crossed over on the way
+    into a glance or a jump and back.
   - **The lab** is `?anim` (`anim-lab.ts`, styles `animlab.css`): the new
     animation beside the old on an open floor, scripted moves or W A S D,
     the Reel (every program in turn, `prog=reel`) and the Scorecard (the

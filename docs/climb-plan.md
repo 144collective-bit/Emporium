@@ -337,6 +337,11 @@ fistsview.ts:
 
 ## After the plan
 
-The owner's next call, queued: a full polish pass over every first-person
-animation (hands, guns, fists, the table games, the climb), looking for
-bugs and bad builds.
+The owner's next call: a full polish pass over every first-person
+animation, looking for bugs and bad builds. Done 2026-12-12
+(`docs/fp-arms-plan.md`, "the polish pass"). For the climb it added his
+arms over a **low vault** in first person: with his hands free, the hand
+he plants on the top is drawn where it is (walk.ts `overArms`,
+fistsview.ts `vault`), each arm only while its hand could be in the view
+(fparm.ts `armAhead()`), and the eye in his head as he goes over
+(climbview.ts `vaultEye()`). The staged climbs are as Phase 4 left them.

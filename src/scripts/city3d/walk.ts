@@ -3457,16 +3457,23 @@ export function createWalk(d: WalkDeps) {
     // wall; the look turned with his body and tipped to his hands, over the top, down the far side; under reduced
     // motion only the eye)
     const cv = firstPerson && over && onFoot?.staged(over.o) ? onFoot.climbView(over.o, over.t) : null;
+    // (over anything low with his hands free, his body's arms too, the hand he vaults on where it is on the top: the
+    // eye goes into his head for it as well, his body diving forward over the thing; not under reduced motion)
+    const overArms = !!cv || (firstPerson && !!over && !d.reduced && fistsReady());
     let viewYaw = yaw + camSwing;
     let viewPitch = pitch;
-    if (cv && onFoot && over) {
+    /** The eye in his head, where his body has it this frame (into `climbEye`), and the way he faces, level (`climbFwd`) */
+    const headEye = () => {
       hero.g.updateMatrixWorld(true);
       const b = hero.rig.bones;
       const unit = b.armR.getWorldPosition(climbEye).distanceTo(b.foreR.getWorldPosition(climbFwd)) / UPPER_ARM;
       climbFwd.set(0, 0, 1).applyQuaternion(hero.g.getWorldQuaternion(climbQ)).setY(0).normalize();
       b.head.getWorldPosition(climbEye);
-      climbEye.y += onFoot.CLIMB_VIEW.eye.up * unit;
-      climbEye.addScaledVector(climbFwd, onFoot.CLIMB_VIEW.eye.fwd * unit);
+      climbEye.y += onFoot!.CLIMB_VIEW.eye.up * unit;
+      climbEye.addScaledVector(climbFwd, onFoot!.CLIMB_VIEW.eye.fwd * unit);
+    };
+    if (cv && onFoot && over) {
+      headEye();
       // (back from his head a little, more on a narrow screen, so both hands fit in the view, less the further down he
       // looks: his shoulders stay under it; never nearer the wall than the lens can be)
       climbMesh = !!over.o.mesh;
@@ -3474,10 +3481,18 @@ export function createWalk(d: WalkDeps) {
       onFoot.clearOf(over.o, camera.position, camera.position);
       if (!d.reduced) {
         // (the look on his hands while they're what he's watching, else where the stage has it)
+        const b = hero.rig.bones;
         b.handL.getWorldPosition(climbEye).add(b.handR.getWorldPosition(climbFwd)).multiplyScalar(0.5);
         climbTipNow = onFoot.tipStep(climbTipNow, onFoot.climbLook(cv, onFoot.aimTip(camera.position, climbEye)), dt);
         viewYaw = yaw + climbTurn;
         viewPitch = THREE.MathUtils.clamp(pitch - climbTipNow, -1.35, 1.35);
+      }
+    } else if (overArms && onFoot && over) {
+      const amt = onFoot.vaultEye(over.t / over.o.dur);
+      if (amt > 0) {
+        headEye();
+        camera.position.lerp(climbEye, amt);
+        onFoot.clearOf(over.o, camera.position, camera.position);
       }
     }
     view.set(Math.sin(viewYaw) * Math.cos(viewPitch), Math.sin(viewPitch), Math.cos(viewYaw) * Math.cos(viewPitch));
@@ -3535,11 +3550,12 @@ export function createWalk(d: WalkDeps) {
       play.held.visible = !firstPerson;
       play.frame(dt);
     }
-    // (over a wall or a fence his arms are the climb's, whatever's in the hotbar: his hands on its top, in its mesh)
-    climbArms += ((cv ? 1 : 0) - climbArms) * damp(cv ? 14 : 8, dt);
+    // (over a wall or a fence his arms are the climb's, whatever's in the hotbar: his hands on its top, in its mesh;
+    // and over anything low with his hands free, his body's too: `overArms`, above)
+    climbArms += ((overArms ? 1 : 0) - climbArms) * damp(overArms ? 14 : 8, dt);
     // Empty hands in first person: his own arms, his body's (fistsview.ts): the skeleton as posed this frame (the
     // motion capture, and the fight's clips with the guard up) read from an eye in his head
-    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), feel: fpStep, land: landDip, still: d.reduced, climb: climbArms, squeeze: onFoot?.climbSqueeze(camera.aspect, climbMesh) }, firstPerson && (fistsOn || climbArms > 0.01), { rig: hero.rig, root: hero.g });
+    fistsView?.update(camera, dt, { guard: guardAmt, run: THREE.MathUtils.smoothstep(stride, FP_PUMP[0], FP_PUMP[1]), sprint: runAmt, walk: 1 - THREE.MathUtils.smoothstep(stride, FP_WALK[0], FP_WALK[1]), feel: fpStep, land: landDip, still: d.reduced, climb: climbArms, squeeze: cv ? onFoot?.climbSqueeze(camera.aspect, climbMesh) : undefined, vault: !cv }, firstPerson && (fistsOn || climbArms > 0.01), { rig: hero.rig, root: hero.g });
     landDip = 0;
 
     // Field of view widens with speed, narrows when aiming, and in first person a touch with the guard up (the

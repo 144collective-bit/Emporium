@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { FIGURE_SCALE, UPPER_ARM, makeSkeleton, newPose, poseSkeleton } from '../src/scripts/city3d/skeleton';
 import { OVER } from '../src/scripts/city3d/vault';
 import { AT, STAGES, wallAt, wallPlan, wallPose, wallWorld, type WallWay } from '../src/scripts/city3d/wallclimb';
-import { CLIMB_CAM, CLIMB_VIEW, aimTip, clearOf, climbAmt, climbBack, climbCamAz, climbDown, climbHands, climbLook, climbSqueeze, climbTip, climbView, tipStep } from '../src/scripts/city3d/climbview';
+import { CLIMB_CAM, CLIMB_VIEW, aimTip, clearOf, climbAmt, climbBack, climbCamAz, climbDown, climbHands, climbLook, climbSqueeze, climbTip, climbView, tipStep, VAULT_VIEW, vaultEye } from '../src/scripts/city3d/climbview';
 import { EYE } from '../src/scripts/city3d/fparm';
 import { LENS } from '../src/scripts/city3d/lens';
 
@@ -315,3 +315,26 @@ test('the third-person camera past the top (Phase 5): round to the side with roo
   assert.deepEqual(STAGES.filter((s) => climbDown(s)), ['dismount', 'lower', 'descend', 'drop', 'land']);
   assert.equal(climbDown(''), false);
 });
+
+test("a low vault's eye: in his head over the top, eased in from walk mode's and out again, never snapping", () => {
+  assert.equal(vaultEye(0), 0);
+  assert.equal(vaultEye(1), 0);
+  assert.equal(vaultEye(-1), 0);
+  assert.equal(vaultEye(2), 0);
+  for (let u = VAULT_VIEW.in; u <= VAULT_VIEW.out + 1e-9; u += 0.02) assert.equal(vaultEye(u), 1, `all of it over the top (${u.toFixed(2)})`);
+  let last = 0;
+  let most = 0;
+  for (let i = 0; i <= 200; i++) {
+    const v = vaultEye(i / 200);
+    assert.ok(v >= 0 && v <= 1);
+    // (up, held, down: never back the other way)
+    if (i / 200 < VAULT_VIEW.in) assert.ok(v >= last - 1e-9);
+    if (i / 200 > VAULT_VIEW.out) assert.ok(v <= last + 1e-9);
+    most = Math.max(most, Math.abs(v - last));
+    last = v;
+  }
+  // (a quick vault is about half a second: 200 steps of it are finer than a frame, and no step is a jump)
+  assert.ok(most < 0.05, `the biggest step ${most.toFixed(3)}`);
+  assert.ok(VAULT_VIEW.in > 0.1 && VAULT_VIEW.out < 0.9 && VAULT_VIEW.in < VAULT_VIEW.out);
+});
+

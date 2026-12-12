@@ -562,6 +562,21 @@ export function eyeFrame(head: THREE.Vector3, forward: THREE.Vector3, unit: numb
   return out.makeBasis(right, UP, f.clone().negate()).setPosition(at);
 }
 
+/**
+ * Which side of the eye his skeleton's arm `S` is on (1 the right, -1 the left, as `reachArm()` and `swingArm()` take
+ * it): he faces his own +z, so his +x side (the skeleton's R) is on the eye's left
+ */
+export const eyeSide = (S: 'L' | 'R'): 1 | -1 => (S === 'R' ? -1 : 1);
+
+/**
+ * Over a low vault an arm is drawn only while its hand could be in the view: out ahead of the eye (`ahead`, these
+ * metres) and no more than `under` (radians) below the way he's looking (`pitch`, up positive; the laid arm's frame is
+ * level). Once he's over the top the hand he planted is under him and then behind: from his eyes only the upper arm
+ * would show, a dark stub at the bottom of the view
+ */
+export const VAULT_ARM = { ahead: 0.05, under: 0.9 };
+export const armAhead = (l: LaidArm, pitch = 0): boolean => l.wrist.z < -VAULT_ARM.ahead && Math.atan2(l.wrist.y, -l.wrist.z) > pitch - VAULT_ARM.under;
+
 /** One of his arms as the skeleton has it, in the world: the shoulder, elbow and hand bones, and which way the back of the hand faces */
 export interface BodyJoints {
   shoulder: THREE.Vector3;
