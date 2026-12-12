@@ -86,6 +86,7 @@ import {
   MALL_NAME,
   MSCP,
   MSCP_CARS,
+  MSCP_YARD,
   PARKED,
   PAY_STATIONS,
   PLANTER,
@@ -716,6 +717,78 @@ function multiStorey(b: Batch) {
   });
 }
 
+/**
+ * The multi-storey's forecourt (the improvement loop's J19): asphalt, the way in and the way out to its south face with
+ * the kerbed island between them, its ticket posts and barriers; motorbike bays and a cycle shelter west of them; a
+ * planted verge along the loop. The surfaces, kerbs, verge, island and shelter at every distance (the hunt's aerial
+ * views saw the bare slab); the paint, arrows, posts and stands near only
+ */
+function mscpYard(b: Batch, low: boolean) {
+  const [x0, z0, x1, z1] = MSCP_YARD.rect;
+  const { lanes, gateZ, verge, bikes } = MSCP_YARD;
+  const [ax1, az1] = [x1 - verge, z1 - verge];
+  flat(b, x0, z0, ax1, az1, Y + 0.006, ASPHALT, 12);
+  // The lanes run on through the verge to the loop
+  flat(b, lanes[0][0], az1, lanes[1][1], z1, Y + 0.006, ASPHALT, 12);
+  // The verge along the loop's south and east legs: a kerb, the low cover, shrubs in a wandering line
+  const beds: Rect[] = [
+    [x0, az1, lanes[0][0] - 0.4, z1],
+    [lanes[1][1] + 0.4, az1, x1, z1],
+    [ax1, z0, x1, az1],
+  ];
+  for (const [bx0, bz0, bx1, bz1] of beds) {
+    box(b, bx0, Y, bz0, bx1, Y + 0.14, bz1, STONE);
+    b.add(new THREE.PlaneGeometry(bx1 - bx0 - 0.24, bz1 - bz0 - 0.24).rotateX(-Math.PI / 2).translate((bx0 + bx1) / 2, Y + 0.146, (bz0 + bz1) / 2), COVER_PLANT);
+    const along = bx1 - bx0 > bz1 - bz0;
+    const n = Math.floor((along ? bx1 - bx0 : bz1 - bz0) / 1.1);
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      const wob = (((k * 7) % 5) / 5 - 0.4) * 0.6;
+      const [sx, sz] = along ? [bx0 + t * (bx1 - bx0), (bz0 + bz1) / 2 + wob] : [(bx0 + bx1) / 2 + wob, bz0 + t * (bz1 - bz0)];
+      if (MSCP_YARD.trees.some(([tx, tz]) => Math.hypot(tx - sx, tz - sz) < 0.9)) continue;
+      const flower = k % 4 === 2;
+      b.add(new THREE.IcosahedronGeometry(flower ? 0.26 : 0.36, 0).scale(1, 0.7, 1).translate(sx, Y + 0.3, sz), flower ? FLOWERS[k % FLOWERS.length] : SHRUB);
+    }
+    for (const [tx, tz] of MSCP_YARD.trees) if (tx > bx0 && tx < bx1 && tz > bz0 && tz < bz1) b.add(new THREE.CircleGeometry(0.7, 12).rotateX(-Math.PI / 2).translate(tx, Y + 0.152, tz), SOIL);
+  }
+  // The island between the lanes: a kerb, paving, a ticket post and a barrier arm either side
+  const [ix0, ix1] = [lanes[0][1] + 0.05, lanes[1][0] - 0.05];
+  const [iz0, iz1] = [z0 + 0.6, gateZ + 3];
+  box(b, ix0, Y, iz0, ix1, Y + 0.15, iz1, STONE);
+  flat(b, ix0 + 0.1, iz0 + 0.1, ix1 - 0.1, iz1 - 0.1, Y + 0.156, PAVING);
+  box(b, (ix0 + ix1) / 2 - 0.35, Y + 0.15, gateZ - 0.6, (ix0 + ix1) / 2 + 0.35, Y + 2.3, gateZ + 0.6, CLAD_DARK);
+  box(b, (ix0 + ix1) / 2 - 0.45, Y + 2.3, gateZ - 0.75, (ix0 + ix1) / 2 + 0.45, Y + 2.4, gateZ + 0.75, STEEL);
+  // The cycle shelter: a mono-pitch steel canopy on posts, its back to the multi-storey's core
+  const [cx0, cx1] = bikes;
+  const [cz0, cz1] = [z0 + 0.8, z0 + 6.8];
+  for (const z of [cz0, cz1]) for (const x of [cx0 + 0.1, cx1 - 0.1]) box(b, x - 0.05, Y, z - 0.05, x + 0.05, Y + 2.2, z + 0.05, STEEL);
+  box(b, cx0, Y + 2.2, cz0 - 0.2, cx1, Y + 2.28, cz1 + 0.2, CLAD);
+  // The motorbike bays south of it: a pad in a lighter grey
+  flat(b, cx0, cz1 + 1, cx1, az1 - 0.6, Y + 0.01, CONCRETE);
+  b.detail(() => {
+    // The lanes' edge lines, an arrow down each, a stop line at the barriers
+    for (const [l0, l1] of lanes) for (const x of [l0 + 0.1, l1 - 0.1]) box(b, x - 0.05, Y + 0.008, z0 + 0.3, x + 0.05, Y + 0.012, z1, PAINT);
+    lanes.forEach(([l0, l1], k) => {
+      const xm = (l0 + l1) / 2;
+      const s = k === 0 ? -1 : 1;
+      const zm = gateZ + 7;
+      box(b, xm - 0.08, Y + 0.008, zm - 1.6, xm + 0.08, Y + 0.012, zm + 1.6, PAINT);
+      const head = new THREE.ConeGeometry(0.5, 1, 3).rotateX((s * Math.PI) / 2).scale(1, 0.01, 1);
+      b.add(head.translate(xm, Y + 0.01, zm + s * 2.1), PAINT);
+      box(b, l0 + 0.1, Y + 0.008, gateZ + s * 1.2 - 0.1, l1 - 0.1, Y + 0.012, gateZ + s * 1.2 + 0.1, PAINT);
+      // the barrier's arm across the lane, its post on the island
+      const ax = k === 0 ? ix0 : ix1;
+      box(b, ax - 0.12, Y + 0.15, gateZ + s * 0.9 - 0.12, ax + 0.12, Y + 1.1, gateZ + s * 0.9 + 0.12, WHITE);
+      box(b, Math.min(ax, k === 0 ? l0 + 0.2 : l1 - 0.2), Y + 0.95, gateZ + s * 0.9 - 0.04, Math.max(ax, k === 0 ? l0 + 0.2 : l1 - 0.2), Y + 1.03, gateZ + s * 0.9 + 0.04, WHITE);
+      // the ticket post at the driver's window
+      box(b, ax - 0.2, Y + 0.15, gateZ - s * 0.8 - 0.15, ax + 0.2, Y + 1.25, gateZ - s * 0.8 + 0.15, STEEL);
+    });
+    // The motorbike bays' lines, the cycle stands under the shelter
+    for (let z = cz1 + 1; z <= az1 - 0.6; z += 1.2) box(b, cx0, Y + 0.012, z - 0.04, cx1 - 1, Y + 0.016, z + 0.04, PAINT);
+    if (!low) for (let z = cz0 + 0.6; z < cz1 - 0.3; z += 0.9) box(b, cx0 + 0.5, Y, z - 0.03, cx0 + 1.4, Y + 0.8, z + 0.03, STEEL);
+  });
+}
+
 /* ---------- Registering ---------- */
 
 export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
@@ -751,6 +824,7 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
     site(`mall car park ${Math.round(x)}`, [x, LOOP.zN, x1, LOOP.zS], build((b) => carPark(b, x, x1, low), false));
   }
   site('mall multi-storey', MSCP.rect, build(multiStorey));
+  site('mall multi-storey yard', MSCP_YARD.rect, build((b) => mscpYard(b, low), false));
   // Inside the hall (step 2: near only)
   registerInside({ low, tick });
   // The Skywalk over the east ring avenue to Palm Court (malllink3d.ts)
