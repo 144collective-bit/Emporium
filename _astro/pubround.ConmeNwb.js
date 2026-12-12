@@ -1,0 +1,1 @@
+import{mn as e}from"./tycoon.BihyC7mD.js";var t={price:300,level:1},n=n=>e(n,t.price,t.level,`drinks`);export{n as orderRound};

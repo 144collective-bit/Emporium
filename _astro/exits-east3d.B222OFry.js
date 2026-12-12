@@ -1,0 +1,1 @@
+import{r as e}from"./exits3d.COUy3rhL.js";var t=import.meta.url;function n(t){e(`east`)}export{t as SELF,n as register};
