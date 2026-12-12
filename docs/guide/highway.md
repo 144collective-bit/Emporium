@@ -171,7 +171,8 @@ keep it up to date when what it describes changes.
   the lit junctions and give-way dashes into the rest; drawn by
   `streetwear3d.ts` (`LAZY_DISTRICTS` id `streetwear`). Phase 9 (polish and
   performance) is built and the plan is done: `?bench` views `hw-straight`,
-  `hw-exit`, `hw-river`, `swing` and `rural`; what only the drawing reads is
+  `hw-exit`, `hw-river`, `swing` and `rural`, and since docs/exits-plan.md Phase 8 one
+  over each interchange, `hw-x1` to `hw-x4` (north, east, south, west); what only the drawing reads is
   out of the boot (the gantries, ramp signs, sound walls and murals are
   `viasigns.ts`, the rural fences and gates `ruralfence.ts`, each its chunk's
   only); keep new drawing-only data in files of that kind.
