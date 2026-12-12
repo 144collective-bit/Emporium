@@ -1309,3 +1309,7 @@ session.)
 - 2026-12-12, by day (the owner's "Remove old RAMPS"): exits 7a2b5, the old ramps' data removed (viaduct.ts
   `RAMPS`, `QUAD`, `REACH`, `RAMP_GRADE`, `steepest()`, the cloverleaf's paths), the four tests of its shape with it,
   and the old fit script. The routes test's old-gap check keeps the place written down. 7a2b done; 7b1 next.
+- 2026-12-12, by day (the owner's "Keep both, finish the RAMPS PR, then 7b1"; the setup session had relayed
+  "signs first" to the same question, after the owner had answered it here): exits 7b1, the exits signed 1A to 4B
+  (exitsigns.ts; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; the world map's badges). The gantry's panel over the third lane
+  first overhung the parapet by 0.15 (the test caught it): pulled in.

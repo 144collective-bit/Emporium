@@ -387,7 +387,12 @@ lettered steps, each merged.
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
-     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
+     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten. **Done (2026-12-12, the owner's "signs first"
+     then "then 7b1"):** exitsigns.ts (the boot's, light: `EXIT_NAMES` as the table above, `EXIT_SIGNS`,
+     `exitBadge()`, the world map's green badges back); viasigns.ts places two gantries before every off-ramp, an
+     advance one 95 ahead of its gore past its deceleration lane and one at the gore, a cantilever off the median
+     where the parapet's open beside the ramp, both off the metro and the deck's lamps, the panel over the exit-only
+     lane inside the parapet; a RING HIGHWAY sign by every on-ramp's foot. Tested in tests/exitsigns.test.ts.
    - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
 
    **7a1 done** (2026-12-06): the new interchanges are on for everyone. exitswitch.ts reads the page's address as the
