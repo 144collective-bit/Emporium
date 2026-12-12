@@ -1017,9 +1017,10 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     const b = new Batch();
     for (const [x, z] of PARKED_TANKS) tank(b, x, z, -Math.PI / 2, !low);
     PARKED_ATVS.forEach(([x, z], i) => atv(b, x, z, -Math.PI / 2, i === 1 ? SAND : OLIVE, !low));
-    const g = new THREE.Group();
-    b.build(g, { cast: true, receive: true });
-    into.add(bare(g));
+    // (straight into the site's own group: only its own meshes are merged, sitework.ts; unlinked, as every vehicle)
+    const before = into.children.length;
+    b.build(into, { cast: true, receive: true });
+    for (const m of into.children.slice(before)) bare(m);
   });
   for (let i = 0; i < BARRACKS.length; i += 4) {
     const row = BARRACKS.slice(i, i + 4);
