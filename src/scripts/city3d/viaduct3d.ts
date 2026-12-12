@@ -29,6 +29,7 @@ import { BAY, LOCKUP, SOFFIT_Y, UNDER, UNDER_CARS, UNDER_LIGHTS, skateParts, typ
 import { buildFx, tag } from './grime';
 import { GANTRIES, GANTRY, MURALS, MURAL_ART, RAMP_SIGNS, SOUND_WALL, gantryPanel, soundWall, type Gantry } from './viasigns';
 import { EXIT_SIGNS } from './exitsigns';
+import { CCTV_MASTS, CHEVRON, CHEVRONS, GORE_STUDS, LANE_SIGNALS, MAST, SMART_GANTRIES, STUD, chevronAt, studsAlong, type Aspect, type SmartGantry } from './viakit';
 import { ROAD } from './palette';
 import { registerCorner } from './corner3d';
 
@@ -299,6 +300,105 @@ const MURAL_TEX = canvasTex(512, MURAL_ART.length * 64, (c) => {
 const MURAL_MAT = siteMat('viaduct-murals', lit(new THREE.MeshBasicMaterial({ map: MURAL_TEX, toneMapped: true }), 0.85, 0.7));
 
 
+
+/*
+ * The high-tech kit's atlas (docs/exits-plan.md Phase 7b2, viakit.ts): a lane signal's three aspects (a green arrow down,
+ * a red X, an amber diagonal arrow to move over: never a number), then a curve chevron pointing right and one left
+ */
+const KIT_ROWS = 5;
+const KIT_ROW: Record<Aspect | 'right' | 'left', number> = { arrow: 0, cross: 1, diagonal: 2, right: 3, left: 4 };
+const KIT_TEX = canvasTex(128, KIT_ROWS * 128, (c) => {
+  const cell = (i: number, bg: string, draw: (y: number) => void) => {
+    c.fillStyle = bg;
+    c.fillRect(0, i * 128, 128, 128);
+    draw(i * 128);
+  };
+  const lamp = (col: string, y: number, pts: [number, number][]) => {
+    c.strokeStyle = col;
+    c.lineWidth = 14;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    pts.forEach(([x, py], k) => (k ? c.lineTo(x, y + py) : c.moveTo(x, y + py)));
+    c.stroke();
+  };
+  cell(0, '#0b0c10', (y) => {
+    lamp('#3dff7a', y, [[64, 22], [64, 104]]);
+    lamp('#3dff7a', y, [[36, 76], [64, 104], [92, 76]]);
+  });
+  cell(1, '#0b0c10', (y) => {
+    lamp('#ff3b3b', y, [[30, 30], [98, 98]]);
+    lamp('#ff3b3b', y, [[98, 30], [30, 98]]);
+  });
+  cell(2, '#0b0c10', (y) => {
+    lamp('#ffd23f', y, [[34, 30], [94, 98]]);
+    lamp('#ffd23f', y, [[94, 62], [94, 98], [58, 98]]);
+  });
+  for (const [row, flip] of [
+    [3, 1],
+    [4, -1],
+  ] as const)
+    cell(row, '#f2c230', (y) => {
+      c.fillStyle = '#17161c';
+      for (const off of [-26, 14]) {
+        c.beginPath();
+        const x0 = 64 + flip * off;
+        c.moveTo(x0 - flip * 14, y + 18);
+        c.lineTo(x0 + flip * 22, y + 64);
+        c.lineTo(x0 - flip * 14, y + 110);
+        c.lineTo(x0 - flip * 30, y + 110);
+        c.lineTo(x0 + flip * 6, y + 64);
+        c.lineTo(x0 - flip * 30, y + 18);
+        c.closePath();
+        c.fill();
+      }
+    });
+});
+/** The lane signals' faces glow (small: minimal bloom); the chevrons are retroreflective, a little brighter at night */
+const KIT_GLOW = siteMat('viaduct-kit-glow', lit(new THREE.MeshBasicMaterial({ map: KIT_TEX, toneMapped: true }), 0.9, 1.7));
+const KIT_BOARD = siteMat('viaduct-kit-board', lit(new THREE.MeshBasicMaterial({ map: KIT_TEX, toneMapped: true }), 0.95, 1.15));
+/** A cell of the kit's atlas facing n (x, z), its middle at (x, y, z), w by h */
+function kitQuad(b: Batch, mat: THREE.Material, row: number, x: number, y: number, z: number, n: Pt, w: number, h: number) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const [v0, v1] = [1 - (row + 1) / KIT_ROWS + 0.004, 1 - row / KIT_ROWS - 0.004];
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, v1, 1, v1, 0, v0, 1, v0], 2));
+  b.add(g.rotateY(Math.atan2(n[0], n[1])).translate(x, y, z), mat);
+}
+/** A smart gantry: posts on the median and the parapet, a truss beam, a dark signal head over each lane facing its traffic */
+function smartGantry(b: Batch, g: SmartGantry, m: { steel: THREE.Material; head: THREE.Material }) {
+  const r = ringAt(g.s);
+  for (const [x, z] of [ringPoint(g.s, g.q * 0.15), ringPoint(g.s, g.q * (DECK_HALF - 0.15))]) b.box(x - 0.13, DECK_Y + 0.4, z - 0.13, 0.26, GANTRY.top - 0.4, 0.26, m.steel);
+  for (const dy of [GANTRY.under + 1.05, GANTRY.top - 0.15]) b.add(ringBox(g.s - g.dir * 0.2, g.q * (DECK_HALF / 2), DECK_Y + dy, 0.12, DECK_HALF - 0.1, 0.12), m.steel);
+  const face: Pt = [-r.tx * g.dir, -r.tz * g.dir];
+  const y = DECK_Y + GANTRY.under + 0.5;
+  for (const h of LANE_SIGNALS(g)) {
+    const [x, z] = ringPoint(g.s, h.o);
+    b.add(ringBox(g.s + g.dir * 0.12, h.o, y - 0.45, 0.24, 0.9, 0.9), m.head);
+    kitQuad(b, KIT_GLOW, KIT_ROW[h.aspect], x + face[0] * 0.01 - r.tx * g.dir * 0.0, y, z + face[1] * 0.01, face, 0.74, 0.74);
+  }
+}
+/** A CCTV mast on the median: a pole, an arm out over each carriageway's way, a camera and a dome, a box at its foot */
+function cctvMast(b: Batch, s: number, m: { steel: THREE.Material; dark: THREE.Material; white: THREE.Material }) {
+  const [x, z] = ringPoint(s, 0);
+  const top = DECK_Y + MAST.h;
+  b.box(x - 0.09, DECK_Y + 0.4, z - 0.09, 0.18, MAST.h - 0.4, 0.18, m.steel);
+  b.add(ringBox(s, 0, top - 0.2, 0.1, 1.6, 0.1), m.steel);
+  for (const side of [1, -1]) {
+    b.add(ringBox(s, side * 0.75, top - 0.55, 0.32, 0.28, 0.3), m.dark);
+    const [dx, dz] = ringPoint(s, side * 0.75);
+    b.add(new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(dx, top - 0.56, dz), m.white);
+  }
+  b.add(ringBox(s, 0, DECK_Y + 0.4, 0.3, 0.42, 0.7), m.dark);
+}
+/** A curve chevron: a board on a post at the bend's outside, facing its traffic, pointing into the turn */
+function chevron(b: Batch, c: (typeof CHEVRONS)[number], m: { steel: THREE.Material }) {
+  const [x, z] = chevronAt(c);
+  b.box(x - 0.04, DECK_Y + 0.4, z - 0.04, 0.08, CHEVRON.up - 0.4, 0.08, m.steel);
+  // (which way it points as its traffic sees it: their right is (face z, -face x))
+  const right = c.into[0] * c.face[1] - c.into[1] * c.face[0] > 0;
+  kitQuad(b, KIT_BOARD, KIT_ROW[right ? 'right' : 'left'], x + c.face[0] * 0.05, DECK_Y + CHEVRON.up, z + c.face[1] * 0.05, c.face, CHEVRON.w, CHEVRON.h);
+}
+
 /** A shape drawn in the ring's frame at s (its x along the ring from s, its y up), extruded `across` either side of o */
 function ringShape(s: number, o: number, y: number, shape: THREE.Shape, across: number) {
   const r = ringAt(s);
@@ -401,6 +501,12 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
   const wallPanel = toon('#a9a6b8');
   const wallCap = toon('#8c889e');
 
+  // The high-tech kit (docs/exits-plan.md Phase 7b2, viakit.ts), drawn in the deck's own stretches: the studs glow at
+  // night (tiny, minimal bloom) and are near only and not on phones; the smart gantries, masts and chevrons at every
+  // distance
+  const studMat = siteMat('viaduct-studs', lit(new THREE.MeshBasicMaterial({ color: '#d6e8ff', toneMapped: true }), 0.55, 1.6));
+  const km = { steel: toon('#4a5563'), head: toon('#1b1d24'), dark: toon('#2a2c34'), white: toon('#e9e7ef') };
+  const goreAt = GORE_STUDS.map(([x, z]) => ({ x, z, s: ringS(x, z).s }));
   const n = Math.ceil(RING_LEN / STRETCH);
   const len = RING_LEN / n;
   for (let k = 0; k < n; k++) {
@@ -427,6 +533,14 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
         b.add(band(side * (EDGE_AT - 0.06), side * (EDGE_AT + 0.06), s0, s1, DECK_Y + LINE_UP), white);
         b.add(band(side * (INNER_AT - 0.05), side * (INNER_AT + 0.05), s0, s1, DECK_Y + LINE_UP), yellow);
       }
+      for (const g of SMART_GANTRIES) if (g.s >= s0 && g.s < s1) smartGantry(b, g, km);
+      for (const m of CCTV_MASTS) if (m.s >= s0 && m.s < s1) cctvMast(b, m.s, km);
+      for (const c of CHEVRONS) if (c.s >= s0 && c.s < s1) chevron(b, c, km);
+      if (!low)
+        b.detail(() => {
+          for (const [s, o] of studsAlong(s0, s1)) b.add(ringBox(s, o, DECK_Y + ROAD_UP, STUD.d, STUD.w, STUD.h), studMat);
+          for (const g of goreAt) if (g.s >= s0 && g.s < s1) b.box(g.x - STUD.w / 2, DECK_Y + ROAD_UP, g.z - STUD.w / 2, STUD.w, STUD.h, STUD.w, studMat);
+        });
       b.detail(() => {
         for (const side of [1, -1])
           for (const at of DASHES_AT)

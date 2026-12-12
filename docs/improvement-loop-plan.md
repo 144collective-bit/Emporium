@@ -1313,3 +1313,6 @@ session.)
   "signs first" to the same question, after the owner had answered it here): exits 7b1, the exits signed 1A to 4B
   (exitsigns.ts; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; the world map's badges). The gantry's panel over the third lane
   first overhung the parapet by 0.15 (the test caught it): pulled in.
+- 2026-12-12, by day (the owner's "then start 7b2, the kit"): exits 7b2, the kit (viakit.ts): smart gantries with
+  lane signals, LED studs along the lane lines and gores, CCTV masts, curve chevrons round the ring's corners; drawn
+  in the deck's own stretch sites, so no new sites.
