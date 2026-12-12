@@ -44,7 +44,8 @@ keep it up to date when what it describes changes.
     distance, so they read planted from the air: the improvement loop's J19; EV
     chargers with their bays painted green on every other one, a trolley
     shelter on the rest), `PARKED`, the zebra to the porch `LOOP_ZEBRA`, the taxi rank
-    `RANK_CABS`, the multi-storey `MSCP` and its cars `MSCP_CARS`);
+    `RANK_CABS`, the multi-storey `MSCP` and its cars `MSCP_CARS`, its forecourt south of it `MSCP_YARD`: the way in and
+    out with their barriers, a cycle shelter and motorbike bays, a planted verge and its trees, drawing only, no solids);
     `MALL_SOLIDS` (in `SOLIDS`), `MALL_LAMPS`, `MALL_TREES` (placed at the
     boot with the town's, on the planters and islands), `MALL_PEOPLE`, `COURT_SPAWN`,
     `MALL_SPAWN`, `MALL_AREA` (Uptown North's block to Palm Court: the outskirts' trees keep off, `treeSpot()`).

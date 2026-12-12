@@ -371,7 +371,7 @@ sets the order (rule 2).
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
       hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
       plant and trim (`docs/military-plan.md`'s look).
-- [ ] **J19 (R1/R3): the mall's car park** (part 1 done 2026-12-12, night 20 pass 4: the islands planted from the air; part 2, the slab south of the multi-storey, still to do) (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
+- [x] **J19 (R1/R3): the mall's car park** (done 2026-12-12, night 20: pass 4 the islands planted from the air; pass 5 the slab south of the multi-storey made its forecourt) (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
 - [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
@@ -1294,3 +1294,10 @@ session.)
   the hunt's camera (`e-mall`) bare brown soil. Now the beds are a low ground cover, mulch left in a ring round each
   tree, and the hedges along the bays drawn at every distance. Part 2, the empty slab south of the multi-storey,
   still to do. Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-12, night 20 pass 5 (03:10): J19 part 2 (R1/R3), the slab south of the multi-storey. It lay bare between
+  the multi-storey's south face and the loop. Now it's the multi-storey's forecourt (mall.ts `MSCP_YARD`): asphalt, a
+  way in and a way out from the loop with a kerbed island between them (a pay booth, the barriers and ticket posts), a
+  cycle shelter and motorbike bays west of the lanes, and a kerbed verge along the loop, planted, with four trees
+  (`MALL_TREES`). Drawing only, no new solids. The surfaces, verge, island and shelter at every distance; the paint,
+  arrows, barriers and stands near only. J19 done. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget, smoke (foot).
