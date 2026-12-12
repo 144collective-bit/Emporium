@@ -76,6 +76,7 @@ import {
   FOUNTAIN,
   HALL,
   ISLANDS,
+  islandTrees,
   ISLAND_WALK,
   FIT,
   LOOP,
@@ -105,7 +106,7 @@ import { registerLink } from './malllink3d';
 import { registerCourt } from './courtinside3d';
 import { ANCHOR_PLANT, HALL_PLANT } from './mallroofs';
 import { registerRoofs } from './mallroofs3d';
-import { COVER, ROAD } from './palette';
+import { COVER, PLANT, ROAD } from './palette';
 
 export const SELF = import.meta.url;
 
@@ -215,6 +216,8 @@ const TOTEM = siteMat(
 /** The islands' grass, hedges, grasses, flowers, and the EV bays' paint */
 const LAWN = toon(COVER.island);
 const HEDGE = toon('#2f6430');
+/** The islands' beds: a low ground cover (J19) */
+const COVER_PLANT = toon(PLANT.shrubDark);
 const GRASS = toon(COVER.dry);
 const FLOWERS = [toon('#e58fb3'), toon('#f3f1ea'), toon('#9d7ad6'), toon('#f2c14e')];
 const EV_GREEN = toon('#3f8f5a');
@@ -573,7 +576,21 @@ function island(b: Batch, [ix0, iz0, ix1, iz1]: Rect, i: number, low: boolean) {
   const bedW = half - hw - 1.3;
   for (const s of [-1, 1]) {
     const bx = xm + s * (hw + 0.5 + bedW / 2);
-    b.add(new THREE.PlaneGeometry(bedW, iz1 - iz0 - 1.6).rotateX(-Math.PI / 2).translate(bx, top + 0.01, zm), SOIL);
+    // (the improvement loop's J19: from the air the beds read as bare brown soil) The bed a low ground cover, mulch
+    // left only in a ring round each tree
+    b.add(new THREE.PlaneGeometry(bedW, iz1 - iz0 - 1.6).rotateX(-Math.PI / 2).translate(bx, top + 0.01, zm), COVER_PLANT);
+    for (const [tx, tz] of islandTrees([ix0, iz0, ix1, iz1])) if (Math.sign(tx - xm) === s) b.add(new THREE.CircleGeometry(0.9, 12).rotateX(-Math.PI / 2).translate(tx, top + 0.016, tz), SOIL);
+  }
+  // (J19) The clipped hedge along the bays at each end, drawn at every distance: it frames the island from the air
+  for (const s of [-1, 1]) {
+    const edge = s === -1 ? ix0 : ix1;
+    const cuts = i % 2 === 0 ? [iz0 + 2, iz1 - 2] : [];
+    let z0h = iz0 + 0.5;
+    for (const c of [...cuts, iz1 - 0.5 + 0.45]) {
+      const z1h = c - 0.45;
+      if (z1h - z0h > 0.3) box(b, Math.min(edge - s * 0.75, edge - s * 0.3), top, z0h, Math.max(edge - s * 0.75, edge - s * 0.3), top + 0.6, z1h, HEDGE);
+      z0h = c + 0.45;
+    }
   }
   b.detail(() => {
     // Light bollards at the walk's ends (not on phones)
@@ -583,17 +600,7 @@ function island(b: Batch, [ix0, iz0, ix1, iz1]: Rect, i: number, low: boolean) {
         cyl(b, 0.095, 0.08, xm + s * (hw + 0.2), top + 0.6, z, LED, 8);
       }
     for (const s of [-1, 1]) {
-      const edge = s === -1 ? ix0 : ix1;
       const bx = xm + s * (hw + 0.5 + bedW / 2);
-      // a clipped hedge along the bays at the island's end, broken where a charger stands
-      const ev = i % 2 === 0;
-      const cuts = ev ? [iz0 + 2, iz1 - 2] : [];
-      let z0h = iz0 + 0.5;
-      for (const c of [...cuts, iz1 - 0.5 + 0.45]) {
-        const z1h = c - 0.45;
-        if (z1h - z0h > 0.3) box(b, Math.min(edge - s * 0.75, edge - s * 0.3), top, z0h, Math.max(edge - s * 0.75, edge - s * 0.3), top + 0.6, z1h, HEDGE);
-        z0h = c + 0.45;
-      }
       // flowering shrubs and grasses in drifts along the bed, a boulder
       let k = 0;
       for (let z = iz0 + 1.1; z < iz1 - 1; z += 0.62, k++) {
