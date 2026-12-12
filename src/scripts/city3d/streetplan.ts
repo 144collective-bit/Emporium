@@ -45,7 +45,7 @@ export type Pt = [number, number];
  * - street: one lane each way
  * - avenue: two lanes each way with a median
  * - highway: the ring highway (highway.ts), an avenue with a hard shoulder and no sidewalks
- * - ramp: a one-way exit ramp of the raised highway (viaduct.ts `RAMPS`), from its deck down to an arterial or up
+ * - ramp: a one-way exit ramp of the raised highway (exits2.ts, the interchanges'), from its deck down to an arterial or up
  *   from one, its heights in `ys` (docs/highway-plan.md Phase 3)
  * - alley: walk-only, no cars (cars never route along it)
  */

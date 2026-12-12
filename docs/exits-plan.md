@@ -378,7 +378,12 @@ lettered steps, each merged.
      the old exit 8's cloverleaf took it, and the west interchange's ramp and frontage road run straight north
      outside its west edge, so about 26 by 66 of land is the park's again; its south-west gate stays where it stood.
      The snapshot moved for that alone (Westlake's block), the owner's call. `quadrantEdge()` and the old land
-     removed. Left of 7a2b: the old ramps' data itself (`RAMPS` and its tests); with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     removed. **7a2b5 done (2026-12-12, the owner's "Remove old RAMPS"):** the old ramps' data itself
+     is gone (viaduct.ts `RAMPS`, `QUAD`, `REACH`, `RAMP_GRADE`, `steepest()` and the cloverleaf's paths; the four
+     tests of their shape in tests/viaduct.test.ts; scripts/exits-fit.mjs and `npm run exits-fit`). The routes
+     test's "an old gap closed" keeps the place written down (exit 1's inner slip, s 1718.32); the corner road's
+     lamps keep off every street in the plan, the new ramps with them. Kept: `EXITS` (their signs till 7b1),
+     `RAMP_HALF`, `BESIDE`, `SLIP` (cornerroad.ts). Nothing drawn or solid changes. **7a2b done.** Before that, with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,

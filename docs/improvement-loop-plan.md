@@ -1306,3 +1306,6 @@ session.)
   geometry: reading the street plan from trenches.ts made a cycle that hung the bake). Westlake's south-west corner
   square again, the old exit 8's quadrant the park's; its gate kept where it stood; the snapshot moved for Westlake's
   block alone (the owner's call). `quadrantEdge()` and the old land removed; the old `RAMPS` data next.
+- 2026-12-12, by day (the owner's "Remove old RAMPS"): exits 7a2b5, the old ramps' data removed (viaduct.ts
+  `RAMPS`, `QUAD`, `REACH`, `RAMP_GRADE`, `steepest()`, the cloverleaf's paths), the four tests of its shape with it,
+  and the old fit script. The routes test's old-gap check keeps the place written down. 7a2b done; 7b1 next.

@@ -14,8 +14,9 @@ keep it up to date when what it describes changes.
   drawn with dashes between all three (viaduct3d.ts `DASHES_AT`), the old ramps out with its edge; the districts laid
   round the ring keep the edges the two-lane ring gave them (`BUILT_HALF`); traffic keeps two lanes until 3c. Four
   interchanges, one a side, with two-lane slip ramps to one-way frontage roads, the deck widened to three lanes each
-  way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The fit is drawn by
-  `npm run exits-fit` (`docs/exits-shots/`).
+  way, exit 6A retired. Until its Phase 7 switch, what's below describes the city as it stands. The old fit's
+  pictures stay in `docs/exits-shots/` (their script went with the old ramps,
+  Phase 7a2b).
 
 - **The raised highway and the roads** (the owner's call): the ring highway
   rebuilt on a modern concrete box-girder viaduct all the way round, eight
@@ -26,8 +27,10 @@ keep it up to date when what it describes changes.
   `docs/highway-plan.md` in phases, each with the owner's sign-off; keep it
   up to date. Phase 1 (the shape as data) is built: `viaduct.ts` (DOM-free,
   tested in `tests/viaduct.test.ts`: the ring exactly, `ringAt()` /
-  `ringPoint()` / `ringS()`; `DECK_Y`, `CLEARANCE`; `EXITS`; `RAMPS`, `QUAD`,
-  `REACH`, each quadrant's `Form`: full, slip or none, the owner's call: open
+  `ringPoint()` / `ringS()`; `DECK_Y`, `CLEARANCE`; `EXITS` (kept for their
+  signs until docs/exits-plan.md Phase 7b1: the old exits' own ramps, `RAMPS`,
+  `QUAD`, `REACH`, were removed in Phase 7a2b; each quadrant's `Form` was full,
+  slip or none, the owner's call: open
   land only moves) and `viapiers.ts` (`PIERS`); Phase 1b (making room) is
   built: the ramps' land is exitland.ts `rampLand()`, the new interchanges'
   ramps since docs/exits-plan.md Phase 7a2b (the outskirts' trees keep off
