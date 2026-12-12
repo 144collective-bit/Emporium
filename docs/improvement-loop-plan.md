@@ -361,7 +361,7 @@ sets the order (rule 2).
 - [x] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (2026-12-10, night 19 pass 1: the slab was a commons skate spot whose coping and paint were near-only, now drawn at every distance with a kerb and scuffs; the "parks' inner lawns" are outer.ts `PADS`, the game's district plots and lots, which don't move: handed to J16, one look for every empty lot) (`t-air`): the two parks' inner lawns
       are flat raised squares with nothing on them, and the plaza east of the tower has a bare pale slab structure (a
       skate spot?). R3 for the lawns (paths, groups of trees, a mown edge); R1 for the slab (ramps, rails, coping).
-- [ ] **J16 (R3, check first): empty lots city-wide, with J10** (`d-air` [90,90,140] to [40,0,40]): downtown's empty
+- [x] **J16 (R3, check first): empty lots city-wide, with J10** (done 2026-12-12, night 21 pass 1: they're the districts' plots, outer.ts `PADS` of kind `plot`, empty for good since Build mode retired; each drawn as a site waiting to build, the lots with the game's buildings left as they are) (`d-air` [90,90,140] to [40,0,40]): downtown's empty
       lots read as plain green squares with a lighter inner square, as Crestmont's Flats' bare blocks do. If they're the
       game's lots for sale (they don't move or change price), one look for every empty lot: a low fence or hoarding, worn
       ground, a site board with no words. One job with J10.
@@ -1316,3 +1316,10 @@ session.)
 - 2026-12-12, by day (the owner's "then start 7b2, the kit"): exits 7b2, the kit (viakit.ts): smart gantries with
   lane signals, LED studs along the lane lines and gores, CCTV masts, curve chevrons round the ring's corners; drawn
   in the deck's own stretch sites, so no new sites.
+- 2026-12-12, night 21 pass 1 (22:10): J16 (R3), the empty lots city-wide. Checked first: the plain green squares
+  with a lighter inner square are the districts' plots (outer.ts `PADS` of kind `plot`), which Build mode's
+  retirement left empty for good; the lots (garage, market, units, big lots) carry the game's buildings and are left
+  alone. Each plot is now a site waiting to build (outerdress3d.ts `plotSite()`): worn gravel, bare patches, ruts in
+  from a gate where its walk leaves (outerdress.ts `plotGate()`), a low timber site fence, a site board with no words,
+  near only a spoil heap and weeds. Drawing only. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget.
