@@ -1290,7 +1290,7 @@ session.)
   membrane with a rooflight strip and two plant units; the stands' lead-ins and stop bars wider (still faint from
   that high). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
 - 2026-12-12, night 20 pass 4 (02:10; the 01:10 pass missed, the session's worker restarted): J19 part 1 (R1/R3), the
-  mall car park's islands (#PR). They were dressed (H4, the polish) but their hedges and shrubs near only, so from
+  mall car park's islands (#459). They were dressed (H4, the polish) but their hedges and shrubs near only, so from
   the hunt's camera (`e-mall`) bare brown soil. Now the beds are a low ground cover, mulch left in a ring round each
   tree, and the hedges along the bays drawn at every distance. Part 2, the empty slab south of the multi-storey,
   still to do. Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
