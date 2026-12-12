@@ -371,7 +371,7 @@ sets the order (rule 2).
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
       hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
       plant and trim (`docs/military-plan.md`'s look).
-- [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
+- [ ] **J19 (R1/R3): the mall's car park** (part 1 done 2026-12-12, night 20 pass 4: the islands planted from the air; part 2, the slab south of the multi-storey, still to do) (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
 - [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
@@ -1289,3 +1289,8 @@ session.)
   bands all round and plant on its roof; the fire station's window band round its sides and back, its roof a
   membrane with a rooflight strip and two plant units; the stands' lead-ins and stop bars wider (still faint from
   that high). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
+- 2026-12-12, night 20 pass 4 (02:10; the 01:10 pass missed, the session's worker restarted): J19 part 1 (R1/R3), the
+  mall car park's islands (#459). They were dressed (H4, the polish) but their hedges and shrubs near only, so from
+  the hunt's camera (`e-mall`) bare brown soil. Now the beds are a low ground cover, mulch left in a ring round each
+  tree, and the hedges along the bays drawn at every distance. Part 2, the empty slab south of the multi-storey,
+  still to do. Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
