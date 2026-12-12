@@ -22,12 +22,13 @@ import { site } from './tilework';
 import { LANE, MEDIAN } from './layout';
 import { HIGHWAY_HALF, HIGHWAY_LANES } from './highway';
 import { WATER_Y, inChannel, shoreY } from './river';
-import { DECK_HALF, DECK_Y, GIRDER, PARAPET, PIER, RING_LEN, ringAt, ringPoint, type Pt } from './viaduct';
+import { DECK_HALF, DECK_Y, GIRDER, PARAPET, PIER, RING_LEN, ringAt, ringPoint, ringS, type Pt } from './viaduct';
 import { BARRIER_TOP, JOINT_EVERY, PIERS } from './viapiers';
 import { deckOpen } from './viaground';
 import { BAY, LOCKUP, SOFFIT_Y, UNDER, UNDER_CARS, UNDER_LIGHTS, skateParts, type Under } from './viadress';
 import { buildFx, tag } from './grime';
-import { MURALS, MURAL_ART, SOUND_WALL, soundWall } from './viasigns';
+import { GANTRIES, GANTRY, MURALS, MURAL_ART, RAMP_SIGNS, SOUND_WALL, gantryPanel, soundWall, type Gantry } from './viasigns';
+import { EXIT_SIGNS } from './exitsigns';
 import { ROAD } from './palette';
 import { registerCorner } from './corner3d';
 
@@ -179,6 +180,98 @@ function splitBy(s0: number, s1: number, keep: (s: number) => boolean): [number,
 }
 
 /* ---------- Phase 4: the signs, under the deck ---------- */
+
+/**
+ * The exits' signs' atlas (docs/exits-plan.md Phase 7b1): for each of the eight exits an advance panel (its letters on
+ * a yellow tab, the districts it serves) and its gore's panel (EXIT and its letters, an arrow up and to the side), then
+ * the on-ramps' RING HIGHWAY. Made-up names only, no numbers but the exits' own.
+ */
+const SIGN_ROWS = EXIT_SIGNS.length * 2 + 1;
+const ROW_H = 96;
+const SIGN_TEX = canvasTex(1024, SIGN_ROWS * ROW_H, (c) => {
+  const green = '#1d6b40';
+  const row = (i: number, draw: (y: number) => void) => {
+    const y = i * ROW_H;
+    c.fillStyle = green;
+    c.fillRect(0, y, 1024, ROW_H);
+    c.strokeStyle = '#f2f0ea';
+    c.lineWidth = 5;
+    c.strokeRect(8, y + 8, 1008, ROW_H - 16);
+    draw(y);
+  };
+  const fit = (text: string, max: number, size: number) => {
+    c.font = `800 ${size}px ${FONT_DISPLAY}`;
+    const w = c.measureText(text).width;
+    if (w > max) c.font = `800 ${Math.floor((size * max) / w)}px ${FONT_DISPLAY}`;
+  };
+  EXIT_SIGNS.forEach((e, k) => {
+    row(k * 2, (y) => {
+      c.fillStyle = '#f2c230';
+      c.fillRect(24, y + 20, 150, ROW_H - 40);
+      c.fillStyle = '#17161c';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fit(`EXIT ${e.label}`, 130, 40);
+      c.fillText(`EXIT ${e.label}`, 99, y + ROW_H / 2 + 2);
+      c.fillStyle = '#f2f0ea';
+      c.textAlign = 'left';
+      fit(e.name.toUpperCase(), 800, 50);
+      c.fillText(e.name.toUpperCase(), 200, y + ROW_H / 2 + 3);
+    });
+    row(k * 2 + 1, (y) => {
+      c.fillStyle = '#f2f0ea';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      fit(`EXIT ${e.label}`, 600, 60);
+      c.fillText(`EXIT ${e.label}`, 420, y + ROW_H / 2 + 3);
+      c.lineWidth = 10;
+      c.strokeStyle = '#f2f0ea';
+      c.beginPath();
+      c.moveTo(800, y + 74);
+      c.lineTo(870, y + 22);
+      c.moveTo(830, y + 22);
+      c.lineTo(870, y + 22);
+      c.lineTo(870, y + 60);
+      c.stroke();
+    });
+  });
+  row(SIGN_ROWS - 1, (y) => {
+    c.fillStyle = '#f2f0ea';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    fit('RING HIGHWAY', 900, 58);
+    c.fillText('RING HIGHWAY', 512, y + ROW_H / 2 + 3);
+  });
+});
+const SIGN_MAT = siteMat('viaduct-signs', lit(new THREE.MeshBasicMaterial({ map: SIGN_TEX, toneMapped: true }), 0.95, 1.15));
+/** A sign facing n (x, z) from the atlas's row, its middle at (x, y, z), w by h */
+function sign(b: Batch, row: number, x: number, y: number, z: number, n: Pt, w: number, h: number) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const [v0, v1] = [1 - (row + 1) / SIGN_ROWS + 0.002, 1 - row / SIGN_ROWS - 0.002];
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, v1, 1, v1, 0, v0, 1, v0], 2));
+  b.add(g.rotateY(Math.atan2(n[0], n[1])).translate(x, y, z), SIGN_MAT);
+}
+/**
+ * A gantry over its carriageway: a post on the median barrier and one on the parapet (only the median's for a
+ * cantilever, where the parapet's open beside its ramp), a truss beam, the panel over the exit-only lane facing its
+ * traffic
+ */
+function gantry(b: Batch, g: Gantry, m: { steel: THREE.Material; back: THREE.Material }) {
+  const r = ringAt(g.s);
+  const posts = g.cantilever ? [ringPoint(g.s, g.q * 0.15)] : [ringPoint(g.s, g.q * 0.15), ringPoint(g.s, g.q * (DECK_HALF - 0.15))];
+  for (const [x, z] of posts) b.box(x - 0.13, DECK_Y + 0.4, z - 0.13, 0.26, GANTRY.top - 0.4, 0.26, m.steel);
+  // The beam: two chords and the ties between, across the carriageway (a cantilever's to the deck's edge all the same)
+  for (const dy of [GANTRY.under + GANTRY.panel.h + 0.05, GANTRY.top - 0.15]) b.add(ringBox(g.s - g.dir * 0.2, g.q * (DECK_HALF / 2), DECK_Y + dy, 0.12, DECK_HALF - 0.1, 0.12), m.steel);
+  if (g.cantilever) b.add(ringBox(g.s - g.dir * 0.2, g.q * 0.9, DECK_Y + GANTRY.under + GANTRY.panel.h, 0.1, 1.4, GANTRY.top - GANTRY.under - GANTRY.panel.h - 0.1), m.steel);
+  const pan = gantryPanel(g);
+  // (facing the traffic coming: against the way it runs)
+  const face: Pt = [-r.tx * g.dir, -r.tz * g.dir];
+  const row = EXIT_SIGNS.findIndex((e) => e.label === g.exit) * 2 + (g.kind === 'exit' ? 1 : 0);
+  const [fx, fz] = [pan.x + face[0] * 0.03, pan.z + face[1] * 0.03];
+  const [px, pz] = [pan.x - face[0] * 0.03, pan.z - face[1] * 0.03];
+  b.add(ringBox(g.s, ringS(px, pz).o, pan.y - GANTRY.panel.h / 2, 0.05, GANTRY.panel.w, GANTRY.panel.h), m.back);
+  sign(b, row, fx, pan.y, fz, face, GANTRY.panel.w, GANTRY.panel.h);
+}
 
 /** The murals' atlas: a row each of made-up words in spray colours on a pale ground */
 const MURAL_TEX = canvasTex(512, MURAL_ART.length * 64, (c) => {
@@ -411,9 +504,25 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       b.build(into, { cast: true, receive: true });
     });
   }
-  // Phase 4: under the deck (car parks, lock-ups, courts), the murals, the lights (the old ramps' gantries and signs
-  // retired with them, docs/exits-plan.md Phase 7a2: the new interchanges' are 7b1's)
+  // Phase 4: the gantries and the on-ramps' signs (the new interchanges', docs/exits-plan.md Phase 7b1), under the
+  // deck (car parks, lock-ups, courts), the murals, the lights
   const sm = { steel: toon('#4a5563'), back: toon('#3b4a52') };
+  for (const g of GANTRIES) {
+    const [x, z] = ringPoint(g.s, 0);
+    site(`viaduct gantry ${g.id}`, [x - DECK_HALF - 1, z - DECK_HALF - 1, x + DECK_HALF + 1, z + DECK_HALF + 1], (into) => {
+      const b = new Batch();
+      gantry(b, g, sm);
+      b.build(into, { cast: true, receive: true });
+    });
+  }
+  RAMP_SIGNS.forEach((rs) =>
+    site(`viaduct ramp sign ${rs.ramp}`, [rs.at[0] - 2, rs.at[1] - 2, rs.at[0] + 2, rs.at[1] + 2], (into) => {
+      const b = new Batch();
+      for (const k of [-1, 1]) b.box(rs.at[0] + rs.face[1] * k * 1.1 - 0.05, 0, rs.at[1] - rs.face[0] * k * 1.1 - 0.05, 0.1, 2.2, 0.1, sm.steel);
+      sign(b, SIGN_ROWS - 1, rs.at[0] + rs.face[0] * 0.07, 1.8, rs.at[1] + rs.face[1] * 0.07, rs.face, 2.4, 0.6);
+      b.build(into, { cast: true, receive: true });
+    })
+  );
   const SKATE_SMOOTH = toon('#9c99a6');
   const SKATE_CONCRETE = toon('#b2afba');
   const um = { asphalt, white, yellow, steel: sm.steel, lockup: toon('#8a7f6a'), door: toon('#c9c5b8'), court: toon('#3f6b56'), board: toon(ROAD.zebra) };

@@ -11,6 +11,7 @@
  * waypoint there. × or Esc closes it.
  */
 import { WORLD_BOUNDS } from './layout';
+import { EXIT_SIGNS, exitBadge } from './exitsigns';
 import { WALL_INNER, WALL_OUTER } from './wall';
 import { edgeSamples } from './river';
 import { BASIN, CHANNEL, DRY_DOCK } from './docks';
@@ -357,8 +358,24 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
       [MONO.x1, MONO.z],
     ]);
     ctx.stroke();
-    // (the raised highway's old exits' numbered badges retired with them, docs/exits-plan.md Phase 7a1: the new
-    // interchanges' letters are 7b1's)
+    // The raised highway's exits: a green badge with its letters beside each off-ramp (docs/exits-plan.md Phase 7b1)
+    ctx.font = '700 10px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const e of EXIT_SIGNS) {
+      const [x, y] = toScreen(...exitBadge(e));
+      if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+      ctx.fillStyle = C.exit;
+      ctx.strokeStyle = C.edge;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const bw = 10 + 6 * e.label.length;
+      ctx.roundRect(x - bw / 2, y - 7, bw, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(e.label, x, y + 0.5);
+    }
     ctx.textAlign = 'start';
     // The river bus's loop, dashed
     ctx.strokeStyle = C.riverbus;

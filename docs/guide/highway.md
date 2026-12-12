@@ -3,7 +3,33 @@
 Part of the project guide (`CLAUDE.md` is its index). Moved here word for word from `CLAUDE.md`;
 keep it up to date when what it describes changes.
 
-- **The exits are to be rebuilt** (the owner's ask, 2026-11-21, `docs/exits-plan.md`, signed off; Phase 1 done: the
+- **The exits as they're signed** (docs/exits-plan.md Phase 7b1): four interchanges, one a side, each with two exits
+  lettered by its number, its A off the clockwise (inside) carriageway and its B off the anticlockwise (outside) one,
+  each signed with the districts it serves (made-up names; no numbers on a sign but the exits' own):
+
+  | Exit | Signed | Leaves for |
+  | --- | --- | --- |
+  | 1A | Stadium · Westlake Park | ns0 |
+  | 1B | Starlight Mall · Sunridge | ns3 |
+  | 2A | Crestmont · Sunridge | ew0 |
+  | 2B | Airport · Harbour | ew4 |
+  | 3A | Southfield · General Aviation | ns3 |
+  | 3B | Endswood · The Trenches | ns0s |
+  | 4A | Southbank Docks · Aldwyn's Green | ew4 |
+  | 4B | Uptown · Kart Park | ew0 |
+
+  The data is `exitsigns.ts` (DOM-free and light, the boot's: `EXIT_NAMES`, `EXIT_SIGNS` with each exit's way, side,
+  off-ramp and gore, `EXIT_XS`, and `exitBadge()`, where the world map letters it in a green badge, worldmap.ts).
+  `viasigns.ts` (the highway drawing's chunk only) places two green gantries before every off-ramp (`GANTRIES`): an
+  advance one `GANTRY_BACK.advance` (95) ahead of its gore, before its deceleration lane, posts on the median and the
+  parapet, its panel the exit's letters on a yellow tab and its districts; and one at its gore (`GANTRY_BACK.exit`),
+  EXIT and its letters with an arrow, a cantilever off the median (`cantilever`) where the parapet's open beside the
+  ramp. Both are kept off the metro overhead (`METRO_S`) and the deck's lamps; their panels hang over the exit-only
+  lane, inside the parapet (`gantryPanel()`). A RING HIGHWAY sign stands by every on-ramp's foot (`RAMP_SIGNS`). One
+  sign atlas (`viaduct-signs`), drawn by viaduct3d.ts. Tested in `tests/exitsigns.test.ts`. The old exits' numbers
+  (`EXITS`, 1 to 8 and 6A) are no longer signed anywhere; `EXITS` stays only as the arterials' old junctions some
+  older code is laid from.
+- **The exits were rebuilt** (the owner's ask, 2026-11-21, `docs/exits-plan.md`, signed off; Phase 1 done: the
   standard is `exitstd.ts`, DOM-free, `EXIT_STD`, `checkRamp()`, `checkInterchanges()`, tested in
   `tests/exitstd.test.ts`; Phase 2a done: the new interchanges are data in `exits2.ts`, DOM-free, `interchanges()`,
   `layInterchange()` from where the streets cross the ring (`crossingS()`), each carriageway's third lane
@@ -82,11 +108,8 @@ keep it up to date when what it describes changes.
   river's walls under the deck; no getting out up there; exits3d.ts draws
   the ramps. Phase 4 (signs and the look) is built:
   `viadress.ts` and `viasigns.ts` (DOM-free; the signs' file the chunk's
-  only): the old ramps' green gantries and on-ramp signs retired with them
-  (7a1 hid them, 7a2b1 removed their data; the new interchanges' come with
-  7b1, which keeps the kit: `GANTRY`, `gantryPanel()`, kept off the metro
-  overhead, `METRO_S`; one sign atlas `viaduct-signs`, the exits' own made-up
-  names, `EXIT_SIGNS`), sound walls on the parapet past homes
+  only): the green gantries and on-ramp signs (the new interchanges' since
+  7b1: "The exits as they're signed" above), sound walls on the parapet past homes
   (`SOUND_WALLS`, `soundWall()`), under the deck between its piers
   (`UNDER`: car parks in town with their cars, `UNDER_CARS`; lock-ups by
   the yards and the Docks; half courts by The Trenches and Endswood, and
@@ -96,7 +119,7 @@ keep it up to date when what it describes changes.
   soffit's lights over every street under it (`UNDER_LIGHTS`, pools at the
   boot; the old ramps' lamps and the world map's exit badges retired in 7a2b1;
   the new ramps' lamps since 7a3's first slice, `RAMP_LAMPS` again, laid along
-  the plan's ramp streets; their badges 7b1's); drawn by viaduct3d.ts. Phase 5
+  the plan's ramp streets; the world map's badges 1A to 4B since 7b1); drawn by viaduct3d.ts. Phase 5
   (the swing bridge, Uptown to The Trenches) is built: see Kestrel Bridge
   below. Phase 6 (turn lanes and signals) is built: at the busiest avenue
   junctions (routes.ts `arrowsAt()`, `Junction.arrows`: lit four-way
@@ -142,7 +165,9 @@ keep it up to date when what it describes changes.
   out of the boot (the gantries, ramp signs, sound walls and murals are
   `viasigns.ts`, the rural fences and gates `ruralfence.ts`, each its chunk's
   only); keep new drawing-only data in files of that kind.
-- **Exit 6A** (docs/south-plan.md Phase 5, the owner's calls): a ninth exit at the ring's south-west corner, between 6
+- **Exit 6A, retired** (docs/exits-plan.md: it sat inside the west interchange's deceleration lane; its slips went
+  at the switch, Phase 7, and its letters are signed nowhere; Corner Road and Gate Hill stay, passing under the ring;
+  Aldwyn's Green is signed from 4A). As it was (docs/south-plan.md Phase 5, the owner's calls): a ninth exit at the ring's south-west corner, between 6
   and 7, where the plan's two (south side and west side) didn't fit. `EXITS`' ninth entry (`n` 9 in ids, `label` '6A'
   on signs: draw and show `label`, never `n`), slips inside and out lying round the curve towards the south side. Its
   road in is `cornerroad.ts`: Corner Road (`corner-road`) from The Trenches' south-west corner square on under the
