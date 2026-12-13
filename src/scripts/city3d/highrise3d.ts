@@ -710,10 +710,39 @@ function tower(b: Batch, t: Highrise, low: boolean) {
       b.add(new THREE.ConeGeometry(r * 0.75, 1.2, low ? 14 : SIDES, 1).translate(cx, R + 0.6 + 0.28, cz), STEEL);
     }
     if (t.design === 'twin' && t.bridge) {
-      // The skybridge: dark glass, a lit strip along its underside
+      // The skybridge: dark glass, a lit strip along its underside. (The improvement loop's H12: from across town it read as
+      // a plain dark box floating between the shafts; now a floor slab and a roof slab wider than the glass, a lip on the
+      // roof and steel collars where it meets each shaft at every distance, and its glazing's mullions and transom near)
       const { rect, y0, y1 } = t.bridge;
-      b.box(rect[0], SLAB + y0, rect[1], rect[2] - rect[0], y1 - y0, rect[3] - rect[1], DARK);
       const long = rect[2] - rect[0] > rect[3] - rect[1];
+      const [w, d] = [rect[2] - rect[0], rect[3] - rect[1]];
+      // (the glass set in a little between the slabs)
+      const inset = 0.08;
+      b.box(rect[0] + (long ? 0 : inset), SLAB + y0 + 0.2, rect[1] + (long ? inset : 0), w - (long ? 0 : 2 * inset), y1 - y0 - 0.38, d - (long ? 2 * inset : 0), DARK);
+      // The floor and roof slabs, a hand wider than the glass, and a lip round the roof
+      const [ox, oz] = long ? [0, 0.12] : [0.12, 0];
+      b.box(rect[0] - ox, SLAB + y0, rect[1] - oz, w + 2 * ox, 0.2, d + 2 * oz, PARAPET);
+      b.box(rect[0] - ox, SLAB + y1 - 0.18, rect[1] - oz, w + 2 * ox, 0.18, d + 2 * oz, PARAPET);
+      b.box(rect[0] - ox, SLAB + y1, rect[1] - oz, w + 2 * ox, 0.12, d + 2 * oz, STEEL);
+      // The collars where it meets each shaft: a steel frame a little proud of the bridge
+      for (const end of [0, 1]) {
+        if (long) b.box(end ? rect[2] - 0.22 : rect[0], SLAB + y0 - 0.08, rect[1] - 0.18, 0.22, y1 - y0 + 0.28, d + 0.36, STEEL);
+        else b.box(rect[0] - 0.18, SLAB + y0 - 0.08, end ? rect[3] - 0.22 : rect[1], w + 0.36, y1 - y0 + 0.28, 0.22, STEEL);
+      }
+      b.detail(() => {
+        // The glazing's mullions down both long faces and a transom along them
+        const len = long ? w : d;
+        const n = Math.max(2, Math.round(len / 0.9));
+        for (let k = 1; k < n; k++) {
+          const u = (len * k) / n;
+          for (const side of [0, 1])
+            if (long) b.box(rect[0] + u - 0.03, SLAB + y0 + 0.2, side ? rect[3] - inset - 0.02 : rect[1] + inset - 0.04, 0.06, y1 - y0 - 0.38, 0.06, STEEL);
+            else b.box(side ? rect[2] - inset - 0.02 : rect[0] + inset - 0.04, SLAB + y0 + 0.2, rect[1] + u - 0.03, 0.06, y1 - y0 - 0.38, 0.06, STEEL);
+        }
+        for (const side of [0, 1])
+          if (long) b.box(rect[0], SLAB + y0 + 0.95, side ? rect[3] - inset - 0.02 : rect[1] + inset - 0.04, w, 0.05, 0.06, STEEL);
+          else b.box(side ? rect[2] - inset - 0.02 : rect[0] + inset - 0.04, SLAB + y0 + 0.95, rect[1], 0.06, 0.05, d, STEEL);
+      });
       if (long) b.box(rect[0], SLAB + y0 - 0.06, (rect[1] + rect[3]) / 2 - 0.05, rect[2] - rect[0], 0.06, 0.1, trim);
       else b.box((rect[0] + rect[2]) / 2 - 0.05, SLAB + y0 - 0.06, rect[1], 0.1, 0.06, rect[3] - rect[1], trim);
       for (const s of shafts) rim(b, shrink(outline(s), -0.03), SLAB + s.y1 - 0.5, 0.08, 0.08, trim);

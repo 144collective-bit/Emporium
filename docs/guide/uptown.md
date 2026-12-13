@@ -102,7 +102,8 @@ keep it up to date when what it describes changes.
     from its light map; the podium's lobby), stacked so a band never wraps
     and in pieces no longer than `SPAN`; roofs and parapets on every tier;
     the crowns (a slab's lit band, the deco's gold edges and pyramid, the
-    drum's neon ring and cap, the twins' skybridge, the spire's lantern);
+    drum's neon ring and cap, the twins' skybridge (the improvement loop's H12: floor and roof slabs wider than its glass,
+    a lip on the roof and steel collars at the shafts at every distance, its mullions and transom near), the spire's lantern);
     a mast and a red warning light on every tip (the helipad's tower: red
     lights at its deck's corners instead). **The lobbies** (the
     owner's call: "more realistic ... not a plinth"; `Lobby`, `lobby` on

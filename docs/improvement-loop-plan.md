@@ -1339,3 +1339,7 @@ session.)
   the whole run nine minutes). Phone tier: `hw-exit` 232 draws (199 on 2026-11-21's main, benched the same way),
   the interchanges 231 to 265, so 8b's target isn't met; 8c takes the draws down. Typecheck, lint, `npm test`,
   `test:wide`, build, budget.
+- 2026-12-13, night 21 pass 6 (03:10): H12, the twin towers' skybridge in Uptown (the board's next Ready card): a plain
+  dark box that read as floating between the shafts (`uptown-town`). Now floor and roof slabs wider than its glass, a
+  lip on the roof and steel collars where it meets each shaft (every distance), mullions and a transom (near)
+  (highrise3d.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
