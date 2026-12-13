@@ -664,9 +664,63 @@ function pyramid(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, y1: number, band:
   }
 }
 
+/* ---------- The roofs' kit (the improvement loop's H11, R1 for roofs) ---------- */
+
+const COPING = toon('#a29eb2');
+const PLANT_BOX = toon('#6e6a7c');
+const PLANT_DARK = toon('#3d3a4a');
+/** A coping round a roof: a low rim along each edge, set in a little from it (the roofline's neon stays in front) */
+function coping(b: Batch, line: Pt[], y: number) {
+  const [cx, cz] = [line.reduce((t, p) => t + p[0], 0) / line.length, line.reduce((t, p) => t + p[1], 0) / line.length];
+  const inset = (p: Pt): Pt => {
+    const d = Math.hypot(cx - p[0], cz - p[1]) || 1;
+    return [p[0] + ((cx - p[0]) / d) * 0.12, p[1] + ((cz - p[1]) / d) * 0.12];
+  };
+  line.forEach((a0, i) => {
+    const [a, c] = [inset(a0), inset(line[(i + 1) % line.length])];
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (len < 0.05) return;
+    b.add(new THREE.BoxGeometry(len + 0.2, 0.32, 0.22).rotateY(-Math.atan2(c[1] - a[1], c[0] - a[0])).translate((a[0] + c[0]) / 2, y + 0.16, (a[1] + c[1]) / 2), COPING);
+  });
+}
+/**
+ * What stands on a tower's roof, never where a higher part covers it: on the resort's top roof a plant room, a row of
+ * air-conditioning units and vents; on a lower set-back (the gold tower's steps) a pair of vents
+ */
+function roofKit(b: Batch, r: Resort, p: Part, y: number, top: boolean, low: boolean) {
+  const [x0, z0, x1, z1] = p.rect;
+  const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const covered = (x: number, z: number, m: number) => r.parts.some((q) => q !== p && q.y1 > p.y1 && x > q.rect[0] - m && x < q.rect[2] + m && z > q.rect[1] - m && z < q.rect[3] + m);
+  const box = (x: number, z: number, w: number, h: number, d: number, m: THREE.Material) => {
+    if (!covered(x, z, Math.max(w, d) / 2 + 0.2)) b.add(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), m);
+  };
+  const [dx, dz] = [x1 - x0, z1 - z0];
+  const along = dx >= dz;
+  if (top) {
+    const s = Math.min(dx, dz);
+    box(cx, cz, s * 0.32, 2.1, s * 0.28, PLANT_BOX);
+    box(cx, cz, s * 0.34, 0.14, s * 0.3, PLANT_DARK);
+    if (!low)
+      for (const k of [-1, 1]) {
+        const off = (along ? dx : dz) * 0.3 * k;
+        const [ux, uz] = along ? [cx + off, cz] : [cx, cz + off];
+        box(ux, uz, 1.0, 0.75, 0.8, PLANT_BOX);
+        box(along ? ux : ux + 1.2, along ? uz + 1.2 : uz, 1.0, 0.75, 0.8, PLANT_BOX);
+      }
+  }
+  for (const k of [-1, 1]) {
+    const off = (along ? dz : dx) * 0.28 * k;
+    const [vx, vz] = along ? [cx + dx * 0.18, cz + off] : [cx + off, cz + dz * 0.18];
+    if (!covered(vx, vz, 0.6)) cyl(b, 0.22, 0.8, vx, y, vz, PLANT_DARK, 8);
+  }
+}
+
 /* ---------- The shell: every part ---------- */
 
 function shell(b: Batch, r: Resort, low: boolean) {
+  // (the roofs' kit, H11: the highest flat roof is the top one)
+  const flat = r.parts.filter((q) => q.shape !== 'pyramid' && q.shape !== 'cone' && q.shape !== 'dome' && q.shape !== 'saucer');
+  const topY = Math.max(...flat.map((q) => q.y1));
   for (const p of r.parts) {
     const [x0, z0, x1, z1] = p.rect;
     const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -706,6 +760,9 @@ function shell(b: Batch, r: Resort, low: boolean) {
     const line = outline(p);
     walls(b, bandOf(p), line, y0, y1);
     roof(b, line, y1, p.y1 > 15 ? ROOF : ROOF_LIGHT);
+    // (H11: every flat roof coped; a tower's roof given its kit, the top one the most)
+    coping(b, line, y1);
+    if (p.y1 > 15) roofKit(b, r, p, y1, p.y1 === topY, low);
   }
 }
 
