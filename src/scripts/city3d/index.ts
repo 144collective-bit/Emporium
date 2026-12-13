@@ -2431,6 +2431,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const viewSpot: [number, number] = [0, 0];
   /** When the city was last drawn behind the start menu */
   let coveredAt = -Infinity;
+  /** When the benchmark's wait last drew the city (it draws every `BENCH_WAIT_DRAW` seconds while it waits) */
+  let benchDrawnAt = 0;
+  const BENCH_WAIT_DRAW = 10;
   /**
    * What was built shows: under reduced motion the city is only drawn again when something changes, so new pieces
    * ask for a frame (at most once a second: building goes on between)
@@ -2579,6 +2582,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (round Degen while walking). The start menu covers the city completely: behind it the city is drawn only
     // once a second (its shaders made ready as it fills) and the frame's time goes on building instead
     const covered = startUp() || !!arcadeUI?.covers;
+    // (the benchmark waiting for every site to be built: the frame's time goes on building and the city is drawn only
+    // now and then, as behind the start menu; a slow device's or a software renderer's frames would otherwise starve
+    // the build for over an hour, docs/exits-plan.md Phase 8)
+    const benchWaits = !!bench && !bench.active && !bench.done && (works.stats().waiting > 0 || districts.pending());
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
@@ -2590,7 +2597,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
     const waiting = works.pending();
     part('between');
-    works.step(covered ? 24 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
+    works.step(covered ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
     part('works');
@@ -2699,8 +2706,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
     if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
-    if ((!reduced || dirty || flight) && (!covered || frames === 0 || t - coveredAt >= 1)) {
+    if ((!reduced || dirty || flight) && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
+      if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
         renderer.info.reset();
         post.shadowStat.calls = post.shadowStat.tris = 0;
