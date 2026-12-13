@@ -306,6 +306,37 @@ export const KERB_RUNS: boolean[][] = BENDS.map((b) =>
     return ![p, q].some((c) => [LANE, BEND_REACH].some((d) => onRoad([c[0] + o[0] * d, c[1] + o[1] * d])));
   })
 );
+/**
+ * Where a run's last segment would cross a road, the part of it clear of the road (the improvement loop's H14: a whole
+ * segment was left out, so the sidewalk stopped a segment short of the avenue it meets): per bend, per segment, the
+ * run it continues (`from`, 0 its start or 1 its end) and how far along the segment it reaches (`t`, from that end);
+ * null where there's nothing to add
+ */
+export const KERB_TRIMS: ({ from: 0 | 1; t: number } | null)[][] = BENDS.map((b, bi) =>
+  inward(b).map(({ p, q, n }, si) => {
+    if (KERB_RUNS[bi][si]) return null;
+    const o: Pt = [-n[0], -n[1]];
+    const clear = (c: Pt) => [LANE, BEND_REACH].every((d) => !onRoad([c[0] + o[0] * d, c[1] + o[1] * d]));
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const runs = KERB_RUNS[bi];
+    for (const from of [0, 1] as const) {
+      // (only off the end of a run, and from an end that's clear itself)
+      if (!(from === 0 ? si > 0 && runs[si - 1] : si < runs.length - 1 && runs[si + 1])) continue;
+      const [a, c] = from === 0 ? [p, q] : [q, p];
+      if (!clear(a)) continue;
+      let t = 0;
+      for (let k = 1; k <= Math.ceil(len / 0.1); k++) {
+        const f = Math.min(1, (k * 0.1) / len);
+        if (!clear([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f])) break;
+        t = f;
+      }
+      // (a little short of the road's sidewalk, nothing flush)
+      t = Math.max(0, t - 0.05 / len);
+      if (t * len > 0.5) return { from, t };
+    }
+    return null;
+  })
+);
 /** Which way is out of town from each bend (+1: to the right of its points' direction, as offsetLine counts it) */
 export const OUTSIDE: (1 | -1)[] = BENDS.map((b) => {
   const { p, q, n } = inward(b)[Math.floor(b.pts.length / 2)];
@@ -319,8 +350,12 @@ export const OUTSIDE: (1 | -1)[] = BENDS.map((b) => {
  * (world.ts draws them as one continuous kerb).
  */
 export const BEND_KERBS: Pt[][] = BENDS.flatMap((b, bi) =>
-  inward(b).flatMap(({ p, q, n }, si) => {
-    if (!KERB_RUNS[bi][si]) return [];
+  inward(b).flatMap(({ p: p0, q: q0, n }, si) => {
+    const trim = KERB_TRIMS[bi][si];
+    if (!KERB_RUNS[bi][si] && !trim) return [];
+    // (a trimmed segment's piece: from the run's end as far as it's clear of the road, H14)
+    const at = (f: number): Pt => [p0[0] + (q0[0] - p0[0]) * f, p0[1] + (q0[1] - p0[1]) * f];
+    const [p, q] = !trim ? [p0, q0] : trim.from === 0 ? [p0, at(trim.t)] : [at(1 - trim.t), q0];
     const o: Pt = [-n[0], -n[1]];
     const quad: Pt[] = [
       [p[0] + o[0] * LANE, p[1] + o[1] * LANE],

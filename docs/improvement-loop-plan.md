@@ -1356,3 +1356,9 @@ session.)
 - 2026-12-13, night 22 pass 1 (22:10): Track C, exits 8c. Stopped for the owner: tiles merge sites into one draw a
   material, so the 32 to 66 draws over the written 199 can't be found by merging; the target to hold the interchanges
   to is the owner's ("Waiting on the owner"). No code changed.
+- 2026-12-13, night 22 pass 2 (23:10): H14 (R2), part 1 of its three spots: the bends' outer sidewalks stopped a whole
+  segment short of the roads they meet (by The Trenches' riverside park, `trenches-row`); now that segment is trimmed
+  to the road's sidewalk (outer.ts `KERB_TRIMS`, 18 pieces city-wide, each a walkable block), drawn by world.ts. Of the
+  other two: Westlake's west verge no longer ends open since its corner was squared (#461); Lot 9's raised slabs by the
+  road west of Endswood's towers, still ending sliced, are left for part 2. Shot before and after. Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget, smoke (foot).
