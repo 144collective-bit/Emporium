@@ -456,7 +456,19 @@ lettered steps, each merged.
    ring as `hw-exit` was; tests/exitsbench.test.ts). Not measured yet: the headless bench (`SHOTS_BENCH=1`) built the
    city and then never reported in over an hour on the loop's machine, twice, so its phone-tier draws against
    `hw-exit` are 8b's, on a real phone (`?bench`) or once the headless run's stall is found. **8b**: that measure,
-   the review shots by day and at night per interchange, the smoke, and this plan closed.
+   the review shots by day and at night per interchange, the smoke, and this plan closed. **The stall found
+   (2026-12-13, the owner's "loop chases the stall"):** not a stall: `?bench` waits for every site in the city to
+   be built, and on a software renderer each frame drew for about 5 s and gave the build 12 ms, so the wait ran
+   past an hour. It now draws only every 10 s while it waits and gives each frame 40 ms of building (index.ts
+   `benchWaits`): every site built in 86 s, the whole headless run about nine minutes. **Measured, the phone tier
+   (headless: draws and triangles mean something, frame times don't):** `hw-exit` today 232 draws; the
+   interchanges `hw-x1` 265, `hw-x2` 240, `hw-x3` 231, `hw-x4` 252. "Today's `hw-exit`" when this plan was written
+   (main on 2026-11-21, built and benched the same way): **199**. So the target isn't met: the interchanges are 32
+   to 66 over it. The whole city has grown since (the median view +11.5 of 52 compared, the views along the highway
+   +22 to +33: `hw-river` +22, `hw-straight` +29, `hw-exit` +33), so the interchanges' own share is perhaps 10 to 35
+   draws a view. **8c (next):** bring the interchange views down to 199 or under on the phone tier (the frontage
+   roads', ramps' and kit's materials shared or merged, the studs and the kit's boards on the phone tier
+   reviewed), then 8b's shots and the plan closed.
 
 ## Risks
 

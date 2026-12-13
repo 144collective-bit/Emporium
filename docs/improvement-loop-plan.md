@@ -1333,3 +1333,9 @@ session.)
   each resort's top roof given a plant room, air-conditioning units and vents, each lower tower set-back (the gold
   tower's steps) a pair of vents (`roofKit()`), never under a higher part; podium roofs (pool decks) left as they are.
   Shot before and after (`east-strips`). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-13, night 21 pass 5 (02:10; started on the owner's "loop chases the stall" before the pass fired): Track C,
+  exits 8b's measure. The headless bench's "stall" was the wait for every site at about 5 s a frame and 12 ms of
+  building: index.ts `benchWaits` draws only every 10 s while it waits and gives each frame 40 ms (all built in 86 s,
+  the whole run nine minutes). Phone tier: `hw-exit` 232 draws (199 on 2026-11-21's main, benched the same way),
+  the interchanges 231 to 265, so 8b's target isn't met; 8c takes the draws down. Typecheck, lint, `npm test`,
+  `test:wide`, build, budget.
