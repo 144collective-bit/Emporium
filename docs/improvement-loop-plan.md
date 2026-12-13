@@ -497,6 +497,16 @@ Each later level does the same.
 (Questions the loop couldn't answer itself. The owner answers here, or in a
 session.)
 
+- **Exits 8c: which phone-tier draw target for the interchanges? (2026-12-13, night 22 pass 1.)** The exits plan
+  holds the interchange views to "today's `hw-exit`" on the phone tier. Measured (#469): `hw-exit` was 199 draws on
+  2026-11-21 and is 232 now; the interchanges are `hw-x1` 265, `hw-x2` 240, `hw-x3` 231, `hw-x4` 252. The whole city
+  has grown since (the median view +11.5, the highway's views away from any interchange +22, `hw-river`). Sites in a
+  tile share one batched draw per material, so merging sites won't find 32 to 66 draws. Which do you want?
+  (a) hold them to today's `hw-exit` (232): 8c trims `hw-x1` and `hw-x4` (shared materials, the sign atlas and kit
+  boards folded together), then the review shots and Phase 8 closed; (b) hold them to the 199 written in the plan:
+  phones lose some of the kit and signs at the interchanges (the gantries' panels, the chevrons, the smart gantries'
+  heads) until they fit; (c) accept the numbers as they are and close Phase 8 with the shots. Recommended: (a).
+
 - **Main's build is over the full-tier texture budget (2026-11-21, pass 2).** Brutalist plan
   Phase 2 (#238) added about 70 KB of textures (the bridges' painted block names and the gallery
   sides' wall row), putting `texFull` 23 KB over 4955 KB on GitHub. Which do you want?
@@ -1343,3 +1353,6 @@ session.)
   dark box that read as floating between the shafts (`uptown-town`). Now floor and roof slabs wider than its glass, a
   lip on the roof and steel collars where it meets each shaft (every distance), mullions and a transom (near)
   (highrise3d.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-13, night 22 pass 1 (22:10): Track C, exits 8c. Stopped for the owner: tiles merge sites into one draw a
+  material, so the 32 to 66 draws over the written 199 can't be found by merging; the target to hold the interchanges
+  to is the owner's ("Waiting on the owner"). No code changed.
