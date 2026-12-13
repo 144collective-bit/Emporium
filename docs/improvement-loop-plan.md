@@ -1327,3 +1327,9 @@ session.)
   (`hw-x1` to `hw-x4`). The headless bench (`SHOTS_BENCH=1`) built the city and then never reported, once in the full
   run (an hour's timeout) and once after; the phone tier's draws against `hw-exit` are left for 8b (a real phone's
   `?bench`, or once the stall is found). Typecheck, lint, `npm test`, `test:wide`, build, budget.
+- 2026-12-13, night 21 pass 3: not started (pass 2 ran on to 00:58).
+- 2026-12-13, night 21 pass 4 (01:10): H11 (R1 for roofs), the Neon Mile's bare resort roofs (the board's top Ready
+  card). Every flat roof coped (resorts3d.ts `coping()`, set in from the edge so the roofline neon stays in front);
+  each resort's top roof given a plant room, air-conditioning units and vents, each lower tower set-back (the gold
+  tower's steps) a pair of vents (`roofKit()`), never under a higher part; podium roofs (pool decks) left as they are.
+  Shot before and after (`east-strips`). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
