@@ -1323,3 +1323,7 @@ session.)
   from a gate where its walk leaves (outerdress.ts `plotGate()`), a low timber site fence, a site board with no words,
   near only a spoil heap and weeds. Drawing only. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
   build, bake, budget.
+- 2026-12-13, night 21 pass 2 (23:10, run on past the hour): Track C, exits 8a: a `?bench` view over each interchange
+  (`hw-x1` to `hw-x4`). The headless bench (`SHOTS_BENCH=1`) built the city and then never reported, once in the full
+  run (an hour's timeout) and once after; the phone tier's draws against `hw-exit` are left for 8b (a real phone's
+  `?bench`, or once the stall is found). Typecheck, lint, `npm test`, `test:wide`, build, budget.

@@ -451,7 +451,12 @@ lettered steps, each merged.
    and 6A's last, with streetplan.ts `cityPlan()` no longer laying the old ramps.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
-   `npm run smoke`; this plan closed with what it measured.
+   `npm run smoke`; this plan closed with what it measured. Taken in two (the loop, night 21): **8a done
+   (2026-12-13):** a `?bench` view over each interchange, `hw-x1` to `hw-x4` (bench.ts, framed from high outside the
+   ring as `hw-exit` was; tests/exitsbench.test.ts). Not measured yet: the headless bench (`SHOTS_BENCH=1`) built the
+   city and then never reported in over an hour on the loop's machine, twice, so its phone-tier draws against
+   `hw-exit` are 8b's, on a real phone (`?bench`) or once the headless run's stall is found. **8b**: that measure,
+   the review shots by day and at night per interchange, the smoke, and this plan closed.
 
 ## Risks
 
