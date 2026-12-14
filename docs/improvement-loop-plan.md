@@ -1388,3 +1388,10 @@ session.)
   test that keeps the plaza's middle clear to walk across stands (circus3d.ts `drawPlaza()`). Shot before and after
   (on foot by the Circus, and from above). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
   (foot).
+- 2026-12-14, night 23 pass 2 (23:10): H18 (R1), the Docks ships' bare decks. ORCA STAR at the berth (the basin's
+  only moored ship) had a deck that was just its hull's top and a bridge glazed only across its front. Now its deck
+  is plated red oxide inside a white rim, with seams across it and two mooring winches on the forecastle (near), rails
+  down both sides (near, full tier), a lip round the bridge at each deck, and the bridge and wheelhouse glazed round
+  their sides and back (docksport3d.ts `drawShip()`). No new material. H17 (the "stadium" roof ring) skipped for now:
+  the stadium was removed on 2026-11-22 and no view points at what the hunt saw, so its card asks for the spot first.
+  Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
