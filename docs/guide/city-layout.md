@@ -143,7 +143,9 @@ keep it up to date when what it describes changes.
     (`SOUTHSIDE`) does the same round the south row. Both meet their
     avenues square, cross the arterials at unlit crossings and keep a
     sidewalk on the outside (`BEND_KERBS` / `KERB_RUNS`, drawn as one
-    kerb). Keep them convex: the blocks are clipped by their segments.
+    kerb; a run's last segment where it meets a road trimmed to the road's
+    sidewalk rather than left out, `KERB_TRIMS`, the improvement loop's
+    H14). Keep them convex: the blocks are clipped by their segments.
   - Between the ring and the bends, the arterials cut the land into 16
     landscaped blocks (`OUTER_BLOCKS`). The districts (`DISTRICTS` in
     layout.ts, Build mode's plots until it was retired: open pads now) and
