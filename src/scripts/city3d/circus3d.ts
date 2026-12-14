@@ -356,6 +356,11 @@ function drawSubway(b: Batch, p: Passage, row: number, low: boolean) {
     const low = SLAB + 0.42;
     along(b, p, a1 - step, a1, side * h, side * (h + p.wall), FLOOR, low, CONC);
     along(b, p, a1 - step - 0.02, a1, side * (h - 0.04), side * (h + p.wall + 0.04), low, low + 0.05, COPING);
+    // (the improvement loop's H14, R2: the stepped wall no longer stops at a cut face by the street: it ends in a pier,
+    // a hand wider and taller than the wall, with its own coping)
+    // (its inner face kept inside the wall, so the handrail's last post stays clear of it)
+    along(b, p, a1 - 0.34, a1, side * (h + 0.01), side * (h + p.wall + 0.07), FLOOR, low + 0.16, CONC);
+    along(b, p, a1 - 0.37, a1 + 0.03, side * (h - 0.02), side * (h + p.wall + 0.1), low + 0.16, low + 0.22, COPING);
     // (the handrail: on short posts off the wall's inner face, 0.55 over the ramp's floor all the way up)
     const r = side * (h - 0.06);
     const ys = (s0: number) => floorOf(p, s0) + 0.55;
