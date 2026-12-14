@@ -495,6 +495,22 @@ function drawDryDock(b: Batch, low: boolean) {
   const { bridge } = COASTER;
   box(b, bridge.x0, COASTER.deck, z0 + 0.5, bridge.x1, bridge.top, z1 - 0.5, WHITE);
   pane(b, bridge.x0, bridge.top - 0.5, (z0 + z1) / 2, [-1, 0], z1 - z0 - 1.4, 0.5, GLASS);
+  // (the improvement loop's H13: from across the highway it read as a green block with a white cube on it) The
+  // bridge glazed all round under a dark roof with an overhang, a funnel aft of it, two hatch covers on the foredeck
+  const zm = (z0 + z1) / 2;
+  pane(b, bridge.x1, bridge.top - 0.5, zm, [1, 0], z1 - z0 - 1.6, 0.42, GLASS);
+  for (const n of [-1, 1] as const) pane(b, (bridge.x0 + bridge.x1) / 2, bridge.top - 0.5, n > 0 ? z1 - 0.5 : z0 + 0.5, [0, n], bridge.x1 - bridge.x0 - 0.5, 0.42, GLASS);
+  box(b, bridge.x0 - 0.2, bridge.top, z0 + 0.3, bridge.x1 + 0.2, bridge.top + 0.12, z1 - 0.3, BLACK);
+  box(b, bridge.x1 + 0.5, COASTER.deck, zm - 0.45, bridge.x1 + 1.3, bridge.top + 0.9, zm + 0.45, ORANGE);
+  box(b, bridge.x1 + 0.45, bridge.top + 0.9, zm - 0.5, bridge.x1 + 1.35, bridge.top + 1.15, zm + 0.5, BLACK);
+  for (const [hx0, hx1] of [
+    [x0 + 3.6, x0 + 5.6],
+    [x0 + 6.0, bridge.x0 - 0.8],
+  ])
+    if (hx1 - hx0 > 0.8) {
+      box(b, hx0, COASTER.deck, z0 + 1.0, hx1, COASTER.deck + 0.45, z1 - 1.0, STEEL);
+      for (let hx = hx0 + 0.5; hx < hx1 - 0.2; hx += 0.6) box(b, hx - 0.03, COASTER.deck + 0.45, z0 + 1.0, hx + 0.03, COASTER.deck + 0.5, z1 - 1.0, BLACK);
+    }
   box(b, bridge.x0 + 1.2, bridge.top, (z0 + z1) / 2 - 0.1, bridge.x0 + 1.4, bridge.top + 1.5, (z0 + z1) / 2 + 0.1, STEEL);
   for (const [z, n] of [
     [z1, 1],
