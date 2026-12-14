@@ -1362,3 +1362,10 @@ session.)
   other two: Westlake's west verge no longer ends open since its corner was squared (#461); Lot 9's raised slabs by the
   road west of Endswood's towers, still ending sliced, are left for part 2. Shot before and after. Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-14, night 22 pass 3: not started (pass 2 ran on to 01:04 after the layout test caught a trimmed sidewalk
+  reaching into a Strip block).
+- 2026-12-14, night 22 pass 4 (01:10): H14 part 2 (R2), done. The "slabs" by the road west of Endswood's towers are the
+  Circus's subway ramps' parapets: J4 (2026-11-27, the day before the hunt) stepped their street ends down, but each
+  still stopped at a cut face. Each now ends in a pier a hand wider and taller than the wall, with its own coping, its
+  inner face kept inside the wall clear of the handrail (circus3d.ts). Shot before and after (close, by the Circus).
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H14 done.
