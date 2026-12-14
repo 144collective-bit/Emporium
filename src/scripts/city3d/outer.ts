@@ -330,8 +330,9 @@ export const KERB_TRIMS: ({ from: 0 | 1; t: number } | null)[][] = BENDS.map((b,
         if (!clear([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f])) break;
         t = f;
       }
-      // (a little short of the road's sidewalk, nothing flush)
-      t = Math.max(0, t - 0.05 / len);
+      // (a unit short of the road's band: the land beside a road can reach a little past its sidewalk, as the Strip's
+      // blocks do along its boulevard)
+      t = Math.max(0, t - 1 / len);
       if (t * len > 0.5) return { from, t };
     }
     return null;
