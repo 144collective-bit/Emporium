@@ -1375,3 +1375,9 @@ session.)
   metro station's stair tower, dressed only on its door's face: now a lit window slot up each other face and floor
   bands round it, every station's (metro-draw.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
   build, bake, budget, smoke (foot).
+- 2026-12-14, night 22 pass 6 (03:10): H15 (R1), Endswood's slab roofs. The row of identical green boxes was the sky
+  gardens' planters, one every third point of the roof; they now run one or two lengths, with uneven gaps, heights and
+  planting. The bare flat roof gains its membrane's lapped seams across it, a lift motor room on the middle line (with
+  its door and vent), and vents and stacks at uneven spacing between the tanks and the dishes; near only, not on
+  phones, no new material (southblocks3d.ts `drawStep()`). Shot before and after (over Linnet, Marten and Wren Courts).
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).

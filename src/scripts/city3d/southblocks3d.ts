@@ -567,13 +567,65 @@ function drawStep(b: Batch, blk: Block, i: number, low: boolean) {
           dish(b, off, top + PARAPET, (q * 7 + j * 3) % 6);
         }
     });
-  // Sky gardens: planters along its roof, by the galleried side
+  // Sky gardens: planters along its roof, by the galleried side, each its own length, gap and height, planted with
+  // shrubs or a crown of greener stuff (H15: no row of copies at even spacing)
   if (!low)
     b.detail(() => {
       const row = shift(part, s * (blk.depth! / 2 - 0.7));
-      for (let q = 2; q < row.length - 2; q += 3) {
-        along(b, row[q - 1], row[q], 0.7, top, top + 0.35, CONC);
-        along(b, row[q - 1], row[q], 0.6, top + 0.35, top + 0.6, GREEN);
+      const h0 = hashOf(blk.id) + i * 13;
+      for (let q = 2, k = 0; q < row.length - 2; k++) {
+        const n = 1 + ((h0 + k * 5) % 2);
+        const end = Math.min(row.length - 2, q + n - 1);
+        const tall = 0.3 + ((h0 + k * 7) % 3) * 0.12;
+        along(b, row[q - 1], row[end], 0.7, top, top + tall, CONC);
+        along(b, row[q - 1], row[end], 0.6, top + tall, top + tall + 0.2 + ((h0 + k) % 2) * 0.15, (h0 + k * 3) % 3 ? GREEN : SQ_CROWN);
+        q = end + 2 + ((h0 + k * 11) % 3);
+      }
+    });
+  // The roof itself (H15, R1): the membrane laid in sheets, their lapped seams across it; a lift motor room on the
+  // middle line; vents and stacks at uneven spacing between the tanks and the dishes
+  if (!low)
+    b.detail(() => {
+      const len = runLength(part);
+      const h0 = hashOf(blk.id) + i * 17;
+      const w = blk.depth! - 1;
+      for (let d = 2 + (h0 % 3) * 0.5; d < len - 1; d += 3.1) {
+        const [p, t] = pointAlong(part, d);
+        const r: Pt = [-t[1], t[0]];
+        along(b, [p[0] - r[0] * (w / 2), p[1] - r[1] * (w / 2)], [p[0] + r[0] * (w / 2), p[1] + r[1] * (w / 2)], 0.08, top - 0.002, top + 0.006, CONC_DARK);
+      }
+      // (on the far half from the aerial, clear of the tanks)
+      const lift = len > 18 ? len * 0.75 : -9;
+      if (lift > 0) {
+        const [p, t] = pointAlong(part, lift);
+        const r: Pt = [-t[1], t[0]];
+        const c: Pt = [p[0] - r[0] * s * 0.4, p[1] - r[1] * s * 0.4];
+        const rot = -Math.atan2(t[1], t[0]);
+        b.add(plain(new THREE.BoxGeometry(2.6, 1.9, 2).rotateY(rot).translate(c[0], top + 0.95, c[1])), CONC);
+        b.add(plain(new THREE.BoxGeometry(2.8, 0.12, 2.2).rotateY(rot).translate(c[0], top + 1.96, c[1])), ROOF);
+        b.add(plain(new THREE.BoxGeometry(0.9, 1.5, 0.04).rotateY(rot).translate(c[0] + t[0] * 0.5 - r[0] * s * 1.02, top + 0.75, c[1] + t[1] * 0.5 - r[1] * s * 1.02)), DOOR);
+        b.add(plain(new THREE.BoxGeometry(0.6, 0.5, 0.6).rotateY(rot).translate(c[0] - t[0] * 0.7, top + 2.27, c[1] - t[1] * 0.7)), CONC_DARK);
+      }
+      for (let d = 3, k = 0; d < len - 2; k++) {
+        if (Math.abs(d - lift) < 2.4) {
+          d += 1.2;
+          continue;
+        }
+        const [p, t] = pointAlong(part, d);
+        const r: Pt = [-t[1], t[0]];
+        const off = -s * (1 + ((h0 + k * 3) % 3) * 0.45);
+        const c: Pt = [p[0] + r[0] * off, p[1] + r[1] * off];
+        if ((h0 + k) % 3 === 0) {
+          // a stack: a pipe with a cowl
+          rod(b, [c[0], top, c[1]], [c[0], top + 1.1, c[1]], 0.09, CONC_DARK, 6);
+          b.add(plain(new THREE.CylinderGeometry(0.16, 0.12, 0.14, 6).translate(c[0], top + 1.17, c[1])), RAIL);
+        } else {
+          // a vent box with its cap
+          const vw = 0.5 + ((h0 + k * 5) % 3) * 0.15;
+          b.add(plain(new THREE.BoxGeometry(vw, 0.45, vw).rotateY(-Math.atan2(t[1], t[0])).translate(c[0], top + 0.225, c[1])), CONC);
+          b.add(plain(new THREE.BoxGeometry(vw + 0.12, 0.06, vw + 0.12).rotateY(-Math.atan2(t[1], t[0])).translate(c[0], top + 0.48, c[1])), RAIL);
+        }
+        d += 2.2 + ((h0 + k * 7) % 4) * 1.3;
       }
     });
 }
