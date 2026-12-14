@@ -294,7 +294,7 @@ function drawPlaza(b: Batch, low: boolean) {
     b.add(new THREE.CircleGeometry(r - 0.08, low ? 12 : 20).rotateX(-Math.PI / 2).translate(x, FLOOR + PLANTER_H - 0.04, z), SOIL);
     b.add(new THREE.SphereGeometry(r - 0.14, low ? 8 : 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(x, FLOOR + PLANTER_H - 0.05, z), SHRUB);
   }
-  // The floor's middle made a place (H16): a stone star inlaid in the paving round a terracotta disc, a terracotta
+  // The floor's middle made a place (H16): a dark stone star inlaid in the paving round a terracotta disc, a terracotta
   // band round it inside the planters and another out by the lamps, uplights set in the floor between the star's
   // points (near only); all flat, so the middle stays clear to walk across
   const fy = FLOOR + 0.004;
@@ -303,7 +303,7 @@ function drawPlaza(b: Batch, low: boolean) {
     const a = (k / 8) * Math.PI * 2;
     // (a point: a long thin triangle out from the disc's edge)
     const [p, q, tip] = [at(a - 0.2, 0.6), at(a + 0.2, 0.6), at(a, k % 2 ? 1.25 : 1.6)];
-    upQuad(b, [[p[0], fy, p[1]], [tip[0], fy, tip[1]], [tip[0], fy, tip[1]], [q[0], fy, q[1]]], KERB);
+    upQuad(b, [[p[0], fy, p[1]], [tip[0], fy, tip[1]], [tip[0], fy, tip[1]], [q[0], fy, q[1]]], CONC_DARK);
   }
   b.add(new THREE.RingGeometry(1.72, 1.86, low ? 40 : 72, 1).rotateX(-Math.PI / 2).translate(PLAZA.x, fy, PLAZA.z), TERRACOTTA);
   b.add(new THREE.RingGeometry(3.58, 3.72, low ? 40 : 72, 1).rotateX(-Math.PI / 2).translate(PLAZA.x, fy, PLAZA.z), TERRACOTTA);
