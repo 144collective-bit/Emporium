@@ -86,7 +86,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   floors (a lighter strip between the parapets, a joint under each mullion pair) and the podium deck (`drawDeck()`:
   `DECK_FLOOR`, a jointed 1.2 grid near only, its balustrade's coping, a drip under its edge) the same; J1 part 3:
   a core's landing posts are southblocks.ts `landingPosts()`, none in its link's doorway (`inDoorway()`, tested)); balconies with concrete fronts on the slabs' other sides (floors `DECK_FLOOR`), Teasel's
-  boarded windows and hoarding, sky garden planters on the roofs (near only, not on phones); the towers' ledge rings, a
+  boarded windows and hoarding, sky garden planters on the roofs, each its own length, gap, height and planting, and the slabs' roofs finished (H15: the membrane's lapped seams across them, a lift motor room on the middle line, vents and stacks at uneven spacing; near only, not on phones, `drawStep()`); the towers' ledge rings, a
   concrete plant room box and beacon; The Perch round The Core's top two floors (`PERCH`, `TOP_FLOOR`, `drawPerch()`: a
   hexagonal drum, its glass band, its name, a glass lift inside; brutalist plan Phase 3) and the top floor's bridges to
   the twins through doorways in its glass; the cores' stair slots, each core a service tower standing off its block (its
