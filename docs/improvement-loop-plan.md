@@ -1369,3 +1369,9 @@ session.)
   still stopped at a cut face. Each now ends in a pier a hand wider and taller than the wall, with its own coping, its
   inner face kept inside the wall clear of the handrail (circus3d.ts). Shot before and after (close, by the Circus).
   Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H14 done.
+- 2026-12-14, night 22 pass 5 (02:10): H13, the Docks quay's shapes that didn't read (`docks-highway`). The green
+  block with a white cube was SEA MULE in the dry dock, its bridge glazed only on the far side: now glazed all round
+  under a dark roof, a funnel aft and two hatch covers forward (docksport3d.ts). The tall dark box was the Docks
+  metro station's stair tower, dressed only on its door's face: now a lit window slot up each other face and floor
+  bands round it, every station's (metro-draw.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget, smoke (foot).

@@ -474,6 +474,21 @@ export function drawMetro(into: THREE.Object3D, scene: THREE.Scene, tick: (f: Ti
       [tx0 - 0.16, tz1 + 0.12, tx1 - tx0 + 0.32, 0.04],
     ])
       b.box(x, top + 0.04, z, w2, 0.08, d2, trim);
+    // (the improvement loop's H13: seen from anywhere but its door's side the tower was a blank dark box) A lit window
+    // slot up the middle of every other face, floor bands round it every 2.6, at every distance
+    const [tcx, tcz] = [(tx0 + tx1) / 2, (tz0 + tz1) / 2];
+    for (const [nx, nz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      if (nx === s.face[0] && nz === s.face[1]) continue;
+      const [ox, oz] = [nx ? (nx > 0 ? tx1 : tx0) + nx * 0.006 : tcx, nz ? (nz > 0 ? tz1 : tz0) + nz * 0.006 : tcz];
+      const [h0, h1] = [SLAB + 2.6, top - 0.6];
+      if (h1 - h0 > 0.5) b.add(new THREE.PlaneGeometry(0.4, h1 - h0).rotateY(Math.atan2(nx, nz)).translate(ox, (h0 + h1) / 2, oz), strip);
+    }
+    for (let y = SLAB + 2.6; y < top - 0.4; y += 2.6) b.box(tx0 - 0.04, y, tz0 - 0.04, tx1 - tx0 + 0.08, 0.1, tz1 - tz0 + 0.08, roof);
     // The door's face: a frame on it, x along the face, z out of it
     const [fx, fz] = s.face;
     const fo: Pt = [s.door.x - fx * 0.4, s.door.z - fz * 0.4];

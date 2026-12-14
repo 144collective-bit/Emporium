@@ -42,7 +42,8 @@ keep it up to date when what it describes changes.
   docks on the east quay (SHED 3, `SHED`; the dry dock, docks.ts
   `DRY_DOCK` / `DOCK_FLOOR` / `CAISSON`, cut into the quay at the boot by
   world.ts and one of `HOLES` with the open water, so walking and driving
-  stop at it, SEA MULE on its blocks, `COASTER`; the tugs and the pilot
+  stop at it, SEA MULE on its blocks, `COASTER`, its bridge glazed all round under a dark roof, a funnel aft and
+  hatch covers on the foredeck since the improvement loop's H13; the tugs and the pilot
   boat, `TUGS`), the yards (warehouses 4 to 8, `WAREHOUSES`, their roofs
   with a stone coping, two rows of rooflights, vents and plant, the improvement
   loop's J20; the fuel farm,
