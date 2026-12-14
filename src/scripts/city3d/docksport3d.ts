@@ -380,9 +380,47 @@ function drawShip(b: Batch, low: boolean) {
   ] as const)
     sign(b, CELL_OF(SHIP.name), x, SHIP.deck - 0.95, z0 + SHIP.bow + 3, [n, 0], 4.4, 0.62);
   sign(b, CELL_OF(SHIP.name), (x0 + x1) / 2, SHIP.deck - 0.95, z1, [0, 1], 4.2, 0.6);
+  // The deck plated in red oxide inside a white rim (H18: the deck read as a deck, not the hull's top)
+  hull(b, [x0 + 0.25, z0 + 0.25, x1 - 0.25, z1 - 0.25], SHIP.bow - 0.25, SHIP.deck, SHIP.deck + 0.006, RUST);
+  // The bridge's decks told apart: a lip round it at each (H18)
+  for (let d = 1; d <= 4; d++) {
+    const y = SHIP.deck + 0.2 + d * 1.6;
+    box(b, x0 + 0.55, y - 0.07, bridge.z0 - 0.15, x1 - 0.55, y, bridge.z1 + 0.15, WHITE);
+  }
+  // The wheelhouse glazed round its sides and back as across its front
+  for (const [x, n] of [
+    [x1 - 0.7, 1],
+    [x0 + 0.7, -1],
+  ] as const)
+    pane(b, x, bridge.top - 0.6, (bridge.z0 + bridge.z1) / 2, [n, 0], bridge.z1 - bridge.z0 - 1, 0.7, GLASS);
+  pane(b, (x0 + x1) / 2, bridge.top - 0.6, bridge.z1, [0, 1], x1 - x0 - 3, 0.7, GLASS);
   b.detail(() => {
-    // Windows down the bridge's decks, its lines to the quay's bollards
-    for (let d = 0; d < 4; d++) for (let k = 0; k < 5; k++) pane(b, x0 + 1.6 + k * ((x1 - x0 - 3.2) / 4), SHIP.deck + 1.0 + d * 1.6, bridge.z0, [0, -1], 0.5, 0.45, GLASS);
+    // Windows down the bridge's decks (front, sides and back), its lines to the quay's bollards
+    for (let d = 0; d < 4; d++) {
+      const y = SHIP.deck + 1.0 + d * 1.6;
+      for (let k = 0; k < 5; k++) pane(b, x0 + 1.6 + k * ((x1 - x0 - 3.2) / 4), y, bridge.z0, [0, -1], 0.5, 0.45, GLASS);
+      for (let k = 0; k < 3; k++) {
+        const z = bridge.z0 + 1.2 + k * ((bridge.z1 - bridge.z0 - 2.4) / 2);
+        pane(b, x1 - 0.7, y, z, [1, 0], 0.5, 0.45, GLASS);
+        pane(b, x0 + 0.7, y, z, [-1, 0], 0.5, 0.45, GLASS);
+      }
+      for (let k = 0; k < 3; k++) pane(b, x0 + 2.6 + k * ((x1 - x0 - 5.2) / 2), y, bridge.z1, [0, 1], 0.5, 0.45, GLASS);
+    }
+    // The deck's plating seams across it, and two mooring winches on the forecastle
+    for (let z = z0 + SHIP.bow + 1; z < z1 - 0.6; z += 2.2) box(b, x0 + 0.3, SHIP.deck + 0.006, z, x1 - 0.3, SHIP.deck + 0.012, z + 0.04, STEEL);
+    for (const dx of [-1.2, 1.2]) {
+      const [wx, wz] = [(x0 + x1) / 2 + dx, z0 + 4.4];
+      box(b, wx - 0.45, SHIP.deck, wz - 0.3, wx + 0.45, SHIP.deck + 0.2, wz + 0.3, YELLOW);
+      b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10).rotateZ(Math.PI / 2).translate(wx, SHIP.deck + 0.48, wz), STEEL);
+    }
+    if (!low)
+      // Rails down both sides, the bow's taper to the stern: posts, a mid rail and a top rail
+      for (const x of [x0 + 0.12, x1 - 0.12]) {
+        const [za, zb] = [z0 + SHIP.bow, z1 - 0.15];
+        beam(b, [x, SHIP.deck + 0.9, za], [x, SHIP.deck + 0.9, zb], 0.04, RAIL);
+        beam(b, [x, SHIP.deck + 0.45, za], [x, SHIP.deck + 0.45, zb], 0.03, RAIL);
+        for (let z = za; z <= zb + 0.01; z += (zb - za) / Math.round((zb - za) / 1.8)) beam(b, [x, SHIP.deck, z], [x, SHIP.deck + 0.9, z], 0.04, RAIL);
+      }
     if (!low)
       // (to the quay's bollards, every 8 along it from 4 in: docks3d.ts)
       for (const [zs, zq] of [

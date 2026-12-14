@@ -36,7 +36,7 @@ keep it up to date when what it describes changes.
   `tests/docksport.test.ts`): the container terminal on the west quay
   (three ship-to-shore cranes on rails along the basin's west wall,
   `CRANES` / `CRANE`, one boom raised, `craneTop()`, `craneRect()`; ORCA
-  STAR at the berth, `SHIP`, `SHIP_STACKS`; the stacks, `STACKS`, 40-foot
+  STAR at the berth, `SHIP`, `SHIP_STACKS` (its deck plated red oxide inside a white rim, seams and two forecastle winches near, rails down both sides near on the full tier, its bridge's decks lipped and glazed round its sides and back: the improvement loop's H18, docksport3d.ts `drawShip()`); the stacks, `STACKS`, 40-foot
   boxes, `BOX`, in made-up lines, `LINES`; the gate off West Road, `GATE` (a dropped kerb in pale stone where the trucks cross the sidewalk, the loop's R2),
   `GATE_Z` in docks.ts; straddle carriers and a reach stacker), the old
   docks on the east quay (SHED 3, `SHED`; the dry dock, docks.ts
