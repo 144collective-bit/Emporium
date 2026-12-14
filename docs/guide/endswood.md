@@ -397,7 +397,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `circus3d.ts` (a site for the plaza, each subway and the paths, in the south's chunk; the mouths' paths one ribbon each,
   sampled every half metre and lifted onto the rolling ground, a kerb along each edge, the loop's J5; each ramp's walls stepped down
   over their last stretch where they meet the street and a steel handrail down each side, the loop's J4; each wall ending
-  there in a pier with its own coping, not a cut face, the loop's H14) and walked (groundheight.ts
+  there in a pier with its own coping, not a cut face, the loop's H14; the plaza's floor given a middle, the loop's H16: a stone star inlaid round a terracotta disc, terracotta bands inside the planters and out by the lamps, uplights in the floor between the star's points (near only), shrubs in the planters, all flat so the middle stays clear to walk across, `drawPlaza()`) and walked (groundheight.ts
   `UNDER`, the planters and lamps its `boxes`). Its holes are cut out of the blocks' slabs (world.ts `tiled()`,
   `holedPoly()`, holes.ts) and the junctions' asphalt round the Circus (south3d.ts); the grass goes from under it
   (`CIRCUS_HOLE`); the island is a planted ring round the plaza. Its trees and lamps at the boot (index.ts). The kit

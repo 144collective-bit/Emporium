@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { Batch, canvasTex, lit, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { SLAB } from './world';
-import { STONE } from './palette';
+import { PLANT, STONE } from './palette';
 import { CONCRETE } from './southblocks';
 import { CEIL, FLOOR, MOUTH_PATHS, SUBWAY, PATH_HALF, PLANTERS, PLANTER_H, PLAZA, SUBWAYS, SUBWAY_WAYS, type SubwayId } from './circus';
 import { floorOf, openOf, pointOf, type Passage, type Pt } from './underground';
@@ -30,6 +30,9 @@ const KERB = toon(STONE.cap);
 const FLOOR_MAT = toon('#7d776f');
 const CEIL_MAT = toon('#4a4650');
 const SOIL = toon('#4a3a2e');
+/** The planters' shrubs, and the floor's terracotta inlay (H16) */
+const SHRUB = toon(PLANT.shrub);
+const TERRACOTTA = toon('#a8603f');
 const RAIL = toon('#3b3846');
 const TUBE = neon('#eef4ff', 0.6, 1.3);
 const STRIP = neon('#38e6ff', 0.5, 1.6);
@@ -285,11 +288,33 @@ function drawPlaza(b: Batch, low: boolean) {
     const [x, z] = at((i / posts) * Math.PI * 2, rr);
     b.add(new THREE.CylinderGeometry(0.03, 0.03, PLAZA.rail, 5, 1, true).translate(x, cy + PLAZA.rail / 2, z), RAIL);
   }
-  // The planters (their trees at the boot)
+  // The planters (their trees at the boot), shrubs low round each tree's foot (H16)
   for (const { at: [x, z], r } of PLANTERS) {
     b.add(new THREE.CylinderGeometry(r, r, PLANTER_H, low ? 12 : 20).translate(x, FLOOR + PLANTER_H / 2, z), CONC);
     b.add(new THREE.CircleGeometry(r - 0.08, low ? 12 : 20).rotateX(-Math.PI / 2).translate(x, FLOOR + PLANTER_H - 0.04, z), SOIL);
+    b.add(new THREE.SphereGeometry(r - 0.14, low ? 8 : 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(x, FLOOR + PLANTER_H - 0.05, z), SHRUB);
   }
+  // The floor's middle made a place (H16): a stone star inlaid in the paving round a terracotta disc, a terracotta
+  // band round it inside the planters and another out by the lamps, uplights set in the floor between the star's
+  // points (near only); all flat, so the middle stays clear to walk across
+  const fy = FLOOR + 0.004;
+  b.add(new THREE.CircleGeometry(0.6, low ? 20 : 32).rotateX(-Math.PI / 2).translate(PLAZA.x, fy + 0.003, PLAZA.z), TERRACOTTA);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    // (a point: a long thin triangle out from the disc's edge)
+    const [p, q, tip] = [at(a - 0.2, 0.6), at(a + 0.2, 0.6), at(a, k % 2 ? 1.25 : 1.6)];
+    upQuad(b, [[p[0], fy, p[1]], [tip[0], fy, tip[1]], [tip[0], fy, tip[1]], [q[0], fy, q[1]]], KERB);
+  }
+  b.add(new THREE.RingGeometry(1.72, 1.86, low ? 40 : 72, 1).rotateX(-Math.PI / 2).translate(PLAZA.x, fy, PLAZA.z), TERRACOTTA);
+  b.add(new THREE.RingGeometry(3.58, 3.72, low ? 40 : 72, 1).rotateX(-Math.PI / 2).translate(PLAZA.x, fy, PLAZA.z), TERRACOTTA);
+  if (!low)
+    b.detail(() => {
+      for (let k = 0; k < 8; k++) {
+        const [x, z] = at(((k + 0.5) / 8) * Math.PI * 2, 1.35);
+        b.add(new THREE.CircleGeometry(0.09, 10).rotateX(-Math.PI / 2).translate(x, fy + 0.003, z), RAIL);
+        b.add(new THREE.CircleGeometry(0.06, 10).rotateX(-Math.PI / 2).translate(x, fy + 0.008, z), TUBE);
+      }
+    });
 }
 
 /* ---------- A subway ---------- */
