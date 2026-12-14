@@ -1381,3 +1381,10 @@ session.)
   its door and vent), and vents and stacks at uneven spacing between the tanks and the dishes; near only, not on
   phones, no new material (southblocks3d.ts `drawStep()`). Shot before and after (over Linnet, Marten and Wren Courts).
   Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-14, night 23 pass 1 (22:10): H16, the Circus's empty middle. The sunken plaza's floor was one plain paved
+  disc with three bare planters, so from the street it read as a grey ring behind railings. Its middle is now a place:
+  a stone star inlaid round a terracotta disc, a terracotta band inside the planters and another out by the lamps,
+  uplights in the floor between the star's points (near only), and shrubs round each planter's tree. All flat: the
+  test that keeps the plaza's middle clear to walk across stands (circus3d.ts `drawPlaza()`). Shot before and after
+  (on foot by the Circus, and from above). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
+  (foot).
