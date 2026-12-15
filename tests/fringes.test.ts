@@ -131,3 +131,30 @@ test("the boards' copy: fixed, made up, no prices or numbers", () => {
   // Each faces the highway (its face points at it)
   for (const b of BILLBOARDS) assert.ok(fromHighway(b.at[0] + b.face[0] * 2, b.at[1] + b.face[1] * 2) < fromHighway(b.at[0], b.at[1]), b.id);
 });
+
+test("The Trenches' lot (H10): its path on the lot, off every street and solid (the el's pillars among them), each end at a sidewalk", async () => {
+  const { LOT_PATH, LOT_PATH_W, INSIDE_KEEP } = await import('../src/scripts/city3d/fringes');
+  const { KEEPS } = await import('../src/scripts/city3d/landuse');
+  const r = REGIONS.trenches;
+  assert.equal(INSIDE_KEEP.trenches, 'trenches');
+  for (const p of LOT_PATH) assert.ok(p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3], `path point ${p} off the lot`);
+  // (along it every half metre: on the lot's open ground, none of the town's streets or solids on it; it may pass
+  // under the el, whose keep is for trees, but never through a pillar, a solid)
+  const pts: Pt[] = [];
+  for (let i = 1; i < LOT_PATH.length; i++) {
+    const [a, b] = [LOT_PATH[i - 1], LOT_PATH[i]];
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5);
+    for (let k = 0; k <= n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  for (const p of pts) {
+    for (const [x0, z0, x1, z1] of SOLIDS) assert.ok(!(p[0] > x0 - LOT_PATH_W / 2 && p[0] < x1 + LOT_PATH_W / 2 && p[1] > z0 - LOT_PATH_W / 2 && p[1] < z1 + LOT_PATH_W / 2), `path at ${p} through a solid`);
+    assert.ok(!slabs.some((sl) => inPoly(sl, p)), `path at ${p} on a block's slab`);
+    const ends = Math.min(...[LOT_PATH[0], LOT_PATH[LOT_PATH.length - 1]].map((e) => Math.hypot(p[0] - e[0], p[1] - e[1])));
+    if (ends > 1) for (const k of KEEPS) if (k.id.startsWith('street:')) assert.ok(!k.hit(p[0], p[1], 0), `path at ${p} on ${k.id}`);
+  }
+  // (each end within a step of a street's sidewalk: the path goes somewhere)
+  for (const e of [LOT_PATH[0], LOT_PATH[LOT_PATH.length - 1]]) {
+    const d = Math.min(...PLAN.streets.map((s) => distToStreet(s, e) - s.half));
+    assert.ok(d < 2.5, `the path's end ${e} goes nowhere (${d.toFixed(2)} from a carriageway)`);
+  }
+});

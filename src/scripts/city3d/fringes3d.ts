@@ -23,7 +23,7 @@ import { fromHighway, insideHighway } from './highway';
 import { keepsNear, noise } from './landuse';
 import { vergeY } from './verges';
 import {
-  BILLBOARDS, BOARD, BOARD_COPY, FRINGE_BENCHES, FRINGE_PATH, HEADWALL, HEADWALLS, OUTSIDE, REGIONS, SUBSTATION, WASH, WASH_W, legsOf, lineDist, onFringe, pathWidth,
+  BILLBOARDS, BOARD, BOARD_COPY, FRINGE_BENCHES, FRINGE_PATH, HEADWALL, HEADWALLS, INSIDE_KEEP, LOT_PATH, LOT_PATH_W, OUTSIDE, REGIONS, SUBSTATION, WASH, WASH_W, legsOf, lineDist, onFringe, pathWidth,
   type Billboard, type FringeId, type Pt, type Rect,
 } from './fringes';
 
@@ -451,7 +451,9 @@ function wild(x: number, z: number, id: FringeId) {
   const out = OUTSIDE[id];
   if (insideHighway(x, z) === !!out || fromHighway(x, z) < SCRUB_KEEP) return false;
   if (out?.some((r) => x > r[0] - 2 && x < r[2] + 2 && z > r[1] - 2 && z < r[3] + 2)) return false;
-  for (const k of keepsNear(x, z)) if (k.id !== 'highway' && k.id !== 'wash' && k.id !== 'fringe-path' && k.hit(x, z, -IN)) return false;
+  const own = INSIDE_KEEP[id];
+  for (const k of keepsNear(x, z)) if (k.id !== 'highway' && k.id !== 'wash' && k.id !== 'fringe-path' && k.id !== own && k.hit(x, z, -IN)) return false;
+  if (id === 'trenches' && lineDist(LOT_PATH, x, z) < LOT_PATH_W / 2 + 0.5) return false;
   return !onFringe(x, z, 0.45);
 }
 
@@ -574,6 +576,13 @@ export function registerFringes(ids: FringeId[], low: boolean) {
         drawBoard(b, P, bb, low);
         b.build(into);
       });
+  // The Trenches' lot's worn path (H10)
+  if (ids.includes('trenches'))
+    site('fringe lot path', boxAround(LOT_PATH, 2), (into) => {
+      const b = new Batch();
+      b.add(ribbon(densify(LOT_PATH, 0.4), () => LOT_PATH_W, (x, z) => vergeY(x, z) + 0.015), P.dirt);
+      b.build(into, { cast: false, receive: true });
+    });
   if (ids.includes('south'))
     site('fringe substation', [SUBSTATION.drive[0], SUBSTATION.rect[1], SUBSTATION.rect[2], SUBSTATION.rect[3]], (into) => {
       const b = new Batch();

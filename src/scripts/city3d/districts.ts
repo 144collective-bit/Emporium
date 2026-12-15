@@ -33,6 +33,7 @@ import { EXT, GARAGE, RIVER } from './layout';
 import { MALL_AREA } from './mall';
 import { CREST_RECT } from './crestmont';
 import { DOCKS_RECT } from './docks';
+import { REGIONS } from './fringes';
 import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
@@ -53,7 +54,7 @@ import { BARGE, BOARDWALK, CRANE } from './waterfront';
 /** The riverside's and the waterfront's sites' land (riversidesites3d.ts): its three landmarks, its service yards, the
  *  boardwalk and the old docks' crane and barge, all of them together, and a little round */
 const RIVERSIDE_LAND = ((): Rect => {
-  const rs: Rect[] = [WHARF.lot, REFINERY.lot, STORES.lot, ...YARDS.map((y) => y.rect), BOARDWALK, [CRANE.portal[0] - 1, BARGE[1], CRANE.portal[2] + 1, CRANE.portal[3]]];
+  const rs: Rect[] = [WHARF.lot, REFINERY.lot, STORES.lot, ...YARDS.map((y) => y.rect), BOARDWALK, [CRANE.portal[0] - 1, BARGE[1], CRANE.portal[2] + 1, CRANE.portal[3]], REGIONS.trenches];
   return [Math.min(...rs.map((r) => r[0])) - 4, Math.min(...rs.map((r) => r[1])) - 4, Math.max(...rs.map((r) => r[2])) + 4, Math.max(...rs.map((r) => r[3])) + 4];
 })();
 

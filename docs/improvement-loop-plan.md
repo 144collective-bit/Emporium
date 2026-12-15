@@ -1395,3 +1395,12 @@ session.)
   their sides and back (docksport3d.ts `drawShip()`). No new material. H17 (the "stadium" roof ring) skipped for now:
   the stadium was removed on 2026-11-22 and no view points at what the hunt saw, so its card asks for the spot first.
   Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 23 passes 3 and 4 (00:10, 01:10): H10's second half, done. Pass 3 found the olive "triangle": a
+  big flat vacant lot at street level in The Trenches' own land (`KEEPS` `trenches`, which is why the fringes'
+  scrub never showed), east of the riverside's last block, between Trench Avenue and Southside Loop's curve, under
+  the monorail. Pass 4 made it a fringe of its own (fringes.ts `REGIONS.trenches`, its scrub allowed inside that one
+  keep, `INSIDE_KEEP`; registered from the riverside's chunk, its land grown to take it, districts.ts): brambles,
+  gorse and grass in clumps, and a worn path from the corner of Trench Avenue and Trench Street 4 to the curve's
+  sidewalk through a gap in its verge hedge (`LOT_PATH`, tested: on the lot, off every street and solid, both ends at
+  a sidewalk). Shot before and after (`trenches-row`, and close). Typecheck, lint, `npm test`, `test:wide`, build,
+  bake, budget, smoke (foot). H10 done.

@@ -29,7 +29,7 @@ type Box = [number, number, number, number, number];
  * Which sliver: the south band and east of Kiln Lane, Sunridge's fringe, Westlake's west verge, the north verge; and
  * outside the ring, the strip between the Docks and the highway (the loop's hunt H10: a broad flat green)
  */
-export type FringeId = 'south' | 'sunridge' | 'west' | 'north' | 'docks';
+export type FringeId = 'south' | 'sunridge' | 'west' | 'north' | 'docks' | 'trenches';
 /** The land each one's scrub is scattered over (the clearing rule and the highway decide where, inside it) */
 export const REGIONS: Record<FringeId, Rect> = {
   south: [69, 141, 273, 318],
@@ -39,7 +39,24 @@ export const REGIONS: Record<FringeId, Rect> = {
   // (from the Docks' east edge to the highway, its quay's end to before the highway bends away: off the west
   // interchange's land, `OUTSIDE`)
   docks: [DOCKS_RECT[2], 133, -213, 270],
+  // The Trenches' vacant lot under the monorail, east of the riverside's last block, between Trench Avenue and
+  // Southside Loop's curve (the loop's hunt H10, its second half: a broad flat olive lot)
+  trenches: [-47.5, 150, -14, 170.4],
 };
+/** A sliver inside a district's own land: the keep its scrub may go inside (the rest keep it off as ever) */
+export const INSIDE_KEEP: Partial<Record<FringeId, string>> = { trenches: 'trenches' };
+/** The Trenches' lot's worn path, from the corner of Trench Avenue at Trench Street 4 across to Southside Loop's
+ * sidewalk opposite the park, through a gap in the verge's hedge along the curve (world.ts `buildVerges()`) and up
+ * its bank (`LOT_PATH_W` wide; the scrub keeps off it) */
+export const LOT_PATH: Pt[] = [
+  [-36, 170.3],
+  [-33.6, 169],
+  [-31.3, 168],
+  [-30.3, 166.6],
+  [-29.6, 165.3],
+  [-29.25, 164.5],
+];
+export const LOT_PATH_W = 1;
 /** The slivers outside the ring highway (the rest are inside it), and the land each keeps clear of besides */
 export const OUTSIDE: Partial<Record<FringeId, Rect[]>> = { docks: [DOCKS_RECT, EXIT_LANDS.west] };
 
