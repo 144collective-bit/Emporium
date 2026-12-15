@@ -1412,3 +1412,9 @@ session.)
   along Stadium Road: a vast flat green with a few lone trees (paths, planting in groups, a use). H17 ("the stadium's
   bare white roof ring") closed: the stadium was removed on 2026-11-22 and no roof ring stands anywhere now; its land
   is H21. Fixes nothing (the hunt's rule).
+- 2026-12-15, night 23 pass 6 (03:10): H20 (R1), Northgate Air Base from the air. Its blocks' roof units and the
+  parade ground's painted lines were all near only, so from the air the roofs were bare slabs and the square blank.
+  Now, on the full tier at every distance: each block's roof membrane (a paler field inside the darker cap at its edge) and its
+  two units, and the drill square's border and saluting lines, widened to read from above; the ranks' markers stay
+  near, phones as they were (airbase3d.ts `building()`, `parade()`; no new material). Shot before (the hunt's
+  `north-air`, #479) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).

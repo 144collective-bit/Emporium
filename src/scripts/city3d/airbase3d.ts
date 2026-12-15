@@ -501,17 +501,22 @@ function building(b: Batch, r: Rect, h: number, storeys: number, wall: THREE.Mat
   block(b, [r[0] - 0.15, r[1] - 0.15, r[2] + 0.15, r[3] + 0.15], h - 0.3, h, TRIM);
   bands(b, r, storeys, (h - 0.3) / storeys);
   block(b, [doorX - 0.9, r[3], doorX + 0.9, r[3] + 0.05], 0, 2.3, DOOR);
+  // Its roof read from the air (the loop's H20), at every distance on the full tier: the membrane a paler field
+  // inside the darker cap at its edge, and its two units on it
+  if (!low) {
+    block(b, [r[0] + 0.45, r[1] + 0.45, r[2] - 0.45, r[3] - 0.45], h, h + 0.012, CONCRETE_DARK);
+    for (const x of [r[0] + 4, r[2] - 6.2]) block(b, [x, (r[1] + r[3]) / 2 - 0.9, x + 2.2, (r[1] + r[3]) / 2 + 0.9], h, h + 0.7, STEEL);
+  }
   if (!low)
     b.detail(() => {
       block(b, [doorX - 1.6, r[3], doorX + 1.6, r[3] + 1.2], 2.5, 2.7, TRIM);
       // (the second polish: a darker course round its foot, a step at the door, a window band a storey on its two
-      // end walls, a drainpipe at each end of the front, and two units on the roof)
+      // end walls, a drainpipe at each end of the front; its roof units are drawn at every distance, above)
       block(b, [r[0] - 0.03, r[1] - 0.03, r[2] + 0.03, r[3] + 0.03], 0, 0.35, TRIM);
       block(b, [doorX - 1.3, r[3] + 0.06, doorX + 1.3, r[3] + 0.9], 0, 0.1, CONCRETE);
       const sh = (h - 0.3) / storeys;
       for (let k = 0; k < storeys; k++) for (const x of [r[0] - 0.03, r[2]]) block(b, [x, r[1] + 1.5, x + 0.03, r[3] - 1.5], k * sh + sh * 0.38, k * sh + sh * 0.78, WINDOWS);
       for (const x of [r[0] + 0.4, r[2] - 0.52]) block(b, [x, r[3] + 0.035, x + 0.12, r[3] + 0.15], 0.35, h - 0.3, TRIM);
-      for (const x of [r[0] + 4, r[2] - 6.2]) block(b, [x, (r[1] + r[3]) / 2 - 0.9, x + 2.2, (r[1] + r[3]) / 2 + 0.9], h, h + 0.7, STEEL);
     });
 }
 
@@ -528,14 +533,16 @@ function parade(b: Batch, low: boolean) {
     bar(b, a, c, 0.07, 0.2, KERB, 0.1);
   // (paved between the square and the HQ's portico, the monument standing on it)
   block(b, [MONUMENT[0] - 7, HQ[3] + 0.02, MONUMENT[0] + 7, r[1] - 0.1], 0.004, 0.02, PAVE);
+  // The drill square's painted lines: a border 3 in from the kerb and the saluting line before the flags at every
+  // distance on the full tier (the loop's H20: the square read from the air), the ranks' markers down the middle near
+  const y = 0.04;
+  const [x0, z0, x1, z1] = [r[0] + 3, r[1] + 3, r[2] - 3, r[3] - 3];
+  if (!low) {
+    for (const [a, c] of [[[x0, z0], [x1, z0]], [[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]] as [Pt, Pt][]) strip(b, a, c, 0.12, y, LINE);
+    strip(b, [x0 + 6, z0 + 5], [x1 - 6, z0 + 5], 0.16, y, YELLOW);
+  }
   if (!low)
     b.detail(() => {
-      // (the drill square's painted lines: a border 3 in from the kerb, the saluting line before the flags, and the
-      // ranks' markers down the middle)
-      const y = 0.04;
-      const [x0, z0, x1, z1] = [r[0] + 3, r[1] + 3, r[2] - 3, r[3] - 3];
-      for (const [a, c] of [[[x0, z0], [x1, z0]], [[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]], [[x1, z0], [x1, z1]]] as [Pt, Pt][]) strip(b, a, c, 0.06, y, LINE);
-      strip(b, [x0 + 6, z0 + 5], [x1 - 6, z0 + 5], 0.1, y, YELLOW);
       for (let z = z0 + 11; z < z1 - 4; z += 5) for (let x = x0 + 8; x <= x1 - 8; x += 5.5) strip(b, [x - 0.5, z], [x + 0.5, z], 0.05, y, LINE);
       // (two benches along its west side, between the trees, facing the square)
       for (const z of [r[1] + 12.5, r[3] - 12.5]) bench(b, r[0] - 1.4, z, false);
