@@ -129,5 +129,18 @@ keep it up to date when what it describes changes.
   clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/dashes.test.ts` a dash every gap however finely a line is stepped (roads3d.ts `dashes()`); `tests/baked.test.ts` the grown web
   against `LAID_STREETS`; `tests/council.test.ts` the allotments' track; `tests/southterraces.test.ts` the alleys
   off their blocks' pavements.
+- Larkhill: `tests/larkhill.test.ts` (the four roads still country roads, the ten blocks off every street, the
+  lanes, the dressing's fences, gates and lamps) and `tests/larkgeneral.test.ts` (the hospital on its block, the
+  ward block to about 20 and the rest under the old roof, the pieces apart, the doors clear, the garden's hedge)
+  and `tests/larkquads.test.ts` (the quads, tower, library and hall on their blocks under the old roof, every
+  gateway walked through, the doors clear) and `tests/larkcampus.test.ts` (Lark Row's ten made-up shops, the
+  science block, the union's terrace, the five halls: on their blocks, under the old roof, the doors clear) and
+  `tests/larkgreen.test.ts` (the sports ground on its block, the botanic garden's hedge, gates and clear paths,
+  the boathouse on the flat of the bank and its pontoon short of the boats' lanes, the river walk's dressing, the
+  street trees clear of everything built) and `tests/larklife.test.ts` (its people clear of everything solid and
+  off the streets, the movers on their lines, the riders clear of the strollers, benches and lanterns, the
+  ambulances in their bays, the lanterns, the campus and hospital styles, the eight between the lanes, the sound)
+  and `tests/larkplaces.test.ts` (its four places on the map, in the live settings and the Map tab, a live line at
+  every hour, each arrival and door clear of everything solid and facing the door, each pin clear over its roof).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

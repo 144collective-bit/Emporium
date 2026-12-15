@@ -5,6 +5,7 @@ import { SUN_BLOCKS, SUN_CROSSINGS } from '../src/scripts/city3d/sunridge';
 import { TRENCH_BLOCKS } from '../src/scripts/city3d/trenches';
 import { WESTLAKE_BLOCKS } from '../src/scripts/city3d/westlake';
 import { UPTOWN_BLOCKS } from '../src/scripts/city3d/uptown';
+import { LARK_BLOCKS } from '../src/scripts/city3d/larkhill';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLAN, blockAt, cityPlan, distToStreet, gridCrossings, gridStreets, inPoly, insetPoly, lanePaths, offsetLine, onSlab, outset, pointAt, polyArea, polyCentre, streetLength, tidyPoly, type Pt, type Street } from '../src/scripts/city3d/streetplan';
@@ -107,7 +108,7 @@ test('the city as built: the grid\'s roads, three diagonals from the ring\'s cor
 
 test('the city\'s blocks: downtown\'s outlines, every district and lot, off the asphalt, the landmarks on theirs', () => {
   const p = cityPlan();
-  assert.equal(p.blocks.length, BLOCKS_DT.length + OUTER_BLOCKS.length + BEND_KERBS.length + TRENCH_BLOCKS.length + WESTLAKE_BLOCKS.length + UPTOWN_BLOCKS.length + CREST_BLOCKS.length + DOCK_BLOCKS.length + SUN_BLOCKS.length + STRIP_BLOCKS.length + SF_BLOCKS.length + SOUTH_BLOCKS.length + 1 + 3);
+  assert.equal(p.blocks.length, BLOCKS_DT.length + OUTER_BLOCKS.length + BEND_KERBS.length + TRENCH_BLOCKS.length + WESTLAKE_BLOCKS.length + UPTOWN_BLOCKS.length + CREST_BLOCKS.length + DOCK_BLOCKS.length + SUN_BLOCKS.length + STRIP_BLOCKS.length + SF_BLOCKS.length + SOUTH_BLOCKS.length + LARK_BLOCKS.length + 1 + 3);
   // (Uptown North's block too, on Palm Court's old land)
   // (Uptown North's, and the mall's three: Palm Court, the mall, its car park; the stadium's went with it, 2026-11-22)
   // Every plot and every lot sits on an outer block

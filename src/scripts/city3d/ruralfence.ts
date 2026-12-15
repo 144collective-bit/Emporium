@@ -9,11 +9,12 @@
 import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
 import { GATE_DRIVE, VISITORS_DRIVE } from './airbase';
 import { CLUB_GAPS } from './golflift';
+import { LARK_GAPS } from './larkhill';
 import type { Rect } from './tiles';
 
 /** The drives that cross a country road's fence (the visitors' car park's and the main gate's at Northgate Air Base;
- * the golf course's drive and footpath, golflift.ts) */
-const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS];
+ * the golf course's drive and footpath, golflift.ts; and the sides Larkhill's sidewalks run along, larkhill.ts) */
+const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS, ...LARK_GAPS];
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import type { Pt } from './streetplan';
 
@@ -71,10 +72,11 @@ export const FENCES: Fence[] = RURAL_RUNS.flatMap((r) => {
     const gaps = [...cuts.map((g): [number, number] => [g - r.out * (GATE_W / 2), g + r.out * (GATE_W / 2)]), ...drivesAcross(r, side)].sort((p, q) => (p[0] - q[0]) * r.out);
     let a = lo;
     for (const [g0, g1] of gaps) {
-      out.push({ run: r.id, pts: [atRun(r, a, side * RURAL.fence), atRun(r, g0, side * RURAL.fence)] });
-      a = g1;
+      // (a gap that opens before the fence starts, or inside the last one, leaves no piece: Larkhill's sidewalks)
+      if ((g0 - a) * r.out > 0.5) out.push({ run: r.id, pts: [atRun(r, a, side * RURAL.fence), atRun(r, g0, side * RURAL.fence)] });
+      if ((g1 - a) * r.out > 0) a = g1;
     }
-    out.push({ run: r.id, pts: [atRun(r, a, side * RURAL.fence), atRun(r, hi, side * RURAL.fence)] });
+    if ((hi - a) * r.out > 0.5) out.push({ run: r.id, pts: [atRun(r, a, side * RURAL.fence), atRun(r, hi, side * RURAL.fence)] });
   }
   // Round the loop, from one side's fence to the other's the long way round (open to its road, or its stub)
   const [cx, cz] = loopCentre(r);

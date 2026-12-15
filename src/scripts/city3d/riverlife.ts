@@ -13,6 +13,8 @@
  *   passage (it crosses the middle lane at its turns).
  * - **The rowing eight** (`CREW`): out and back along a line west of the
  *   river bus's crossing, between the middle lane and the cruise's line.
+ * - **Larkhill's eight** (`LARK_CREW`): the university's, out and back off its boathouse in the east, between the
+ *   first two lanes.
  * - **The dinghies** (`DINGHIES`): sailing round in the wide reach out west,
  *   past the ring highway's bridge, between the lanes.
  *
@@ -96,6 +98,11 @@ const CRUISE_LOOP = loopOf(stadium(-84, 26, 87.7, 114.3));
 export const CRUISE = { loop: CRUISE_LOOP, hull: { len: 5.6, beam: 1.7, top: 1.65 } as Hull, v: CRUISE_LOOP.len / 180, offset: 0 };
 /** The rowing eight: out and back west of the river bus's crossing */
 export const CREW = { loop: loopOf(stadium(-184, -146, 106.8, 109.2)), hull: { len: 5.2, beam: 0.5, top: 0.75 } as Hull, v: 1.7, offset: 0 };
+/**
+ * Larkhill University's eight (docs/campus-plan.md Phase 6): out and back off its boathouse, between the first two
+ * boats' lanes, which keep their distance from it all along the reach; the same hull, a little slower
+ */
+export const LARK_CREW = { loop: loopOf(stadium(566, 672, 89.6, 92)), hull: CREW.hull, v: 1.5, offset: 40 };
 /** The dinghies: each round its own circle in the wide reach out west, its pace and way round, its sail's colour */
 export const DINGHIES: { c: Pt; r: number; v: number; way: 1 | -1; sail: string }[] = (
   [
@@ -118,6 +125,7 @@ export function onLoop(l: Loop, v: number, offset: number, t: number) {
 }
 export const cruiseAt = (t: number) => onLoop(CRUISE.loop, CRUISE.v, CRUISE.offset, t);
 export const crewAt = (t: number) => onLoop(CREW.loop, CREW.v, CREW.offset, t);
+export const larkCrewAt = (t: number) => onLoop(LARK_CREW.loop, LARK_CREW.v, LARK_CREW.offset, t);
 /** Dinghy i at time t: round its circle, heeling into it (`heel`, radians) */
 export function dinghyAt(i: number, t: number) {
   const d = DINGHIES[i];
@@ -134,6 +142,7 @@ export function riverMovers(t: number): { id: string; x: number; z: number; yaw:
   return [
     { id: 'cruise', ...cruiseAt(t), hull: CRUISE.hull },
     { id: 'crew', ...crewAt(t), hull: CREW.hull },
+    { id: 'lark-crew', ...larkCrewAt(t), hull: LARK_CREW.hull },
     ...DINGHIES.map((_, i) => ({ id: `dinghy${i}`, ...dinghyAt(i, t), hull: DINGHY })),
   ];
 }

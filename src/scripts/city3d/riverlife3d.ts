@@ -36,7 +36,7 @@ import { Batch, FONT_DISPLAY, bare, canvasTex, lit, moving, neon, paintMat, site
 import type { Tick } from './world';
 import { CROWD_VIEW } from './character';
 import { WATER_Y } from './river';
-import { CREW, CRUISE, DINGHIES, DINGHY, crewAt, cruiseAt, dinghyAt } from './riverlife';
+import { CREW, CRUISE, DINGHIES, DINGHY, crewAt, cruiseAt, dinghyAt, larkCrewAt } from './riverlife';
 import { BUS, GANGWAY, HIRE, LANDING, PONTOON_W, STOPS, type Stop } from './riverbus';
 import { BOAT, HIRE_VIEW } from './boat-sim';
 import { BUSES, BUS_VIEW, busAt } from './riverroute';
@@ -121,14 +121,19 @@ function cruiseBoat() {
 /* ---------- The rowing eight ---------- */
 
 const SEATS = 8;
-function crewBoat() {
+/** A crew's colours: the shell's stripe, its rowers' tops (odd and even seats), its cox's */
+type Colours = [string, string, string, string];
+const TOWN_CREW: Colours = ['#e2197a', '#7a4cff', '#2aabee', '#ffd23f'];
+/** Larkhill University's (docs/campus-plan.md Phase 6): maroon and navy */
+const LARK_COLOURS: Colours = ['#7a1f2e', '#7a1f2e', '#1d2550', '#d9cca8'];
+function crewBoat([stripe, even, odd, cox]: Colours = TOWN_CREW) {
   const b = new Batch();
   const { len, beam } = CREW.hull;
   solid(b, len, beam, 1, -0.08, 0.16, WHITE);
-  solid(b, len, beam, 1.02, 0.06, 0.1, toon('#e2197a'));
+  solid(b, len, beam, 1.02, 0.06, 0.1, toon(stripe));
   // Eight rowers facing the stern, the cox at the stern facing them
-  for (let i = 0; i < SEATS; i++) sitter(b, -len / 2 + 0.9 + i * 0.47, 0.12, 0, i % 2 ? '#2aabee' : '#7a4cff', 0.8);
-  sitter(b, -len / 2 + 0.35, 0.12, 0, '#ffd23f', 0.75);
+  for (let i = 0; i < SEATS; i++) sitter(b, -len / 2 + 0.9 + i * 0.47, 0.12, 0, i % 2 ? odd : even, 0.8);
+  sitter(b, -len / 2 + 0.35, 0.12, 0, cox, 0.75);
   return group(b);
 }
 
@@ -502,13 +507,21 @@ export function register({ scene, tick, low }: { low: boolean; scene: THREE.Scen
   root.add(cruise, crew, ...dinghies, ...buses, hire);
   // The eight's oars: one instanced mesh, each oar pivoting at its rigger, sweeping together
   const oarGeo = new THREE.BoxGeometry(1.4, 0.025, 0.04).translate(0.7, 0, 0);
-  const oars = new THREE.InstancedMesh(oarGeo, paintMat(), SEATS);
-  oars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < SEATS; i++) oars.setColorAt(i, new THREE.Color(i % 2 ? '#2aabee' : '#7a4cff'));
-  oars.frustumCulled = false;
-  moving(oars);
-  oars.userData.keep = true;
-  crew.add(oars);
+  const oarsFor = (boat: THREE.Object3D, [, even, odd]: Colours) => {
+    const oars = new THREE.InstancedMesh(oarGeo, paintMat(), SEATS);
+    oars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < SEATS; i++) oars.setColorAt(i, new THREE.Color(i % 2 ? odd : even));
+    oars.frustumCulled = false;
+    moving(oars);
+    oars.userData.keep = true;
+    boat.add(oars);
+    return oars;
+  };
+  const oars = oarsFor(crew, TOWN_CREW);
+  // Larkhill's eight off its boathouse (docs/campus-plan.md Phase 6): the same shell in the university's colours
+  const larkCrew = crewBoat(LARK_COLOURS);
+  root.add(larkCrew);
+  const larkOars = oarsFor(larkCrew, LARK_COLOURS);
   if (low) for (const d of dinghies.slice(2)) d.visible = false;
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -530,6 +543,7 @@ export function register({ scene, tick, low }: { low: boolean; scene: THREE.Scen
     if (!root.visible) return;
     place(cruise, cruiseAt(t), t);
     place(crew, crewAt(t), t);
+    place(larkCrew, larkCrewAt(t), t);
     buses.forEach((g, i) => place(g, i === 0 && BUS_VIEW.ride ? BUS_VIEW.ride : busAt(i, t + BUS_VIEW.offset), t));
     hire.visible = !HIRE_VIEW.out;
     if (hire.visible) place(hire, HIRE, t);
@@ -548,7 +562,9 @@ export function register({ scene, tick, low }: { low: boolean; scene: THREE.Scen
       Q.setFromEuler(E);
       P.set(-CREW.hull.len / 2 + 0.9 + i * 0.47, 0.22, side * 0.25);
       oars.setMatrixAt(i, M.compose(P, Q, S));
+      larkOars.setMatrixAt(i, M);
     }
     oars.instanceMatrix.needsUpdate = true;
+    larkOars.instanceMatrix.needsUpdate = true;
   });
 }

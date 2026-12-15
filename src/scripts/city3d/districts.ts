@@ -33,6 +33,7 @@ import { EXT, GARAGE, RIVER } from './layout';
 import { MALL_AREA } from './mall';
 import { CREST_RECT } from './crestmont';
 import { DOCKS_RECT } from './docks';
+import { LARKHILL_RECT } from './larkhill';
 import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
@@ -102,6 +103,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'crestmont', rect: CREST_RECT, load: () => import('./crestmont3d') },
   // The Docks, the port west of The Trenches past the highway (docks.ts, docs/docks-plan.md): its streets and quays (docks3d.ts)
   { id: 'docks', rect: DOCKS_RECT, load: () => import('./docks3d') },
+  // Larkhill, the hospital and university quarter east of Crestmont (larkhill.ts, docs/campus-plan.md): its lanes (larkhill3d.ts)
+  { id: 'larkhill', rect: LARKHILL_RECT, load: () => import('./larkhill3d') },
   // The Neon Mile, the Strip east of town (strip.ts, docs/strip-plan.md): its boulevard and east road (strip3d.ts)
   // (loaded from well out, `STRIP_REACH`: its towers and the Sphere are seen from across town)
   { id: 'strip', rect: [STRIP_RECT[0] - STRIP_REACH, STRIP_RECT[1] - STRIP_REACH, STRIP_RECT[2] + STRIP_REACH, STRIP_RECT[3] + STRIP_REACH], load: () => import('./strip3d') },

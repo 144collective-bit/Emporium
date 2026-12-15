@@ -51,6 +51,10 @@ export const LIVE_IDS = [
   'lot9',
   'northgate',
   'lakehouse',
+  'larkgeneral',
+  'larkuni',
+  'larkbotanic',
+  'larkboat',
   'pier',
   'nightmarket',
   'trenches',
@@ -228,6 +232,20 @@ export function liveLine(id: string, t = Date.now()): string | null {
       if (between(h, 11, 17)) return 'Tables over the water · Opening soon';
       if (between(h, 17, 21)) return 'Lanterns on the deck · Bandstand nearby';
       return 'Shutters down · The lake to itself';
+    case 'larkgeneral':
+      if (between(h, 8, 20)) return 'Front desk staffed · Opening soon';
+      return 'Night desk lit · Quiet on the wards';
+    case 'larkuni':
+      if (between(h, 8, 18)) return 'Term time · Lectures on';
+      if (between(h, 18, 23)) return 'Lanterns lit · Library open late';
+      return 'Gates open · The quad to itself';
+    case 'larkbotanic':
+      if (between(h, 8, 18)) return 'Gates open · Glasshouse opening soon';
+      return 'Gates open · Lanterns on the paths';
+    case 'larkboat':
+      if (between(h, 6, 10)) return 'Crews out early · Opening soon';
+      if (between(h, 10, 19)) return 'Boats on the racks · Opening soon';
+      return 'Doors shut · The river to itself';
     case 'northgate':
       if (between(h, 9, 17)) return "Gates shut · Visitors' centre opening soon";
       if (between(h, 17, 22)) return 'Fence lights on · Gates shut';

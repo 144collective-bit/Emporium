@@ -123,6 +123,7 @@ export function createSound(given?: AudioContext) {
   const BAND_BPM = 112;
   let civicFlags: GainNode | null = null;
   let hallBellGain: GainNode;
+  let clockGain: GainNode;
   /** Sunridge's school bell (sunbell.ts): the minute it last rang, so it rings once */
   let rung = -1;
   const BOOM_BPM = 88;
@@ -358,6 +359,9 @@ export function createSound(given?: AudioContext) {
     hallBellGain = ctx.createGain();
     hallBellGain.gain.value = 0;
     hallBellGain.connect(master);
+    clockGain = ctx.createGain();
+    clockGain.gain.value = 0;
+    clockGain.connect(master);
     nextPigeon = ctx.currentTime + 3 + Math.random() * 6;
     nextMoped = ctx.currentTime + 15 + Math.random() * 25;
     nextTwoTone = ctx.currentTime + 25 + Math.random() * 40;
@@ -1678,6 +1682,8 @@ export function createSound(given?: AudioContext) {
         if (a.bell > 0.05) toll(t, now.getHours() % 12 || 12);
         // (City Hall's from its tower, a fourth under St Aldwyn's, its strikes slower: a second after it)
         if (a.hallBell > 0.05) toll(t + 1, now.getHours() % 12 || 12, hallBellGain, 147, 3.2);
+        // (Larkhill University's clock: a lighter chime, quicker, half a second after)
+        if (a.clock > 0.05) toll(t + 0.5, now.getHours() % 12 || 12, clockGain, 294, 1.9);
       }
       // Sunridge's school bell on weekdays (sunbell.ts: school, break, lunch, home time), heard across the estate
       const minute = now.getHours() * 60 + now.getMinutes();
@@ -1686,6 +1692,7 @@ export function createSound(given?: AudioContext) {
         if (a.suburb > 0.05) schoolBell(t, a.suburb);
       }
       hallBellGain.gain.setTargetAtTime(a.hallBell, t, 0.5);
+      clockGain.gain.setTargetAtTime(a.clock * 0.6, t, 0.5);
       // The civic square: footsteps and a murmur by day (a crowd's voices, softer than the Strip's), the flags fluttering
       // in the wind (high, quick), more of it in the rain's gusts
       if (a.civic > 0.01 || civicMurmur) {

@@ -478,12 +478,16 @@ keep it up to date when what it describes changes.
     it, `CREST_EAST`), the Neon Mile's party colours, the
     cove, Sunridge, Lot 9, the mall, the airport, the kart park, Northgate Air Base's uniforms (olive,
     khaki and navy on the crowd's own kinds, inside its fence: `inAirbase()`),
+    Larkhill's students (`campus`: hoodies and backpacks in the college's colours) and its hospital's scrubs
+    and white coats (`hospital`, on the hospital's block: docs/guide/larkhill.md),
     the town everywhere else) with the role's rules first (`roleOf()`: joggers and
     cyclists in track, kids bright with the cap back, bouncers in black),
     seeded from each person's number (`seeded()`), so no two neighbours
     match; life.ts dresses everyone by where they'll be, and a spare slot
     filled later is dressed again through `Crowd.dress()` (colours and the
-    items its kind's meshes carry; the kind stays). A new district gets a
+    items its kind's meshes carry; the kind stays, so life.ts draws the new
+    outfit in the slot's own kind: one of another kind asks the meshes for
+    trousers they don't hold, and the legs go missing). A new district gets a
     style in `STYLES` and a line in `districtAt()`. Skinned on the GPU (`crowdskin.ts`: `injectCrowdSkin()` in every
     pass that draws them: their materials (`crowdVersion()`), their
     shadows (`crowdDepth()`) and the ink outlines' normal pass in

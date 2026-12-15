@@ -1300,7 +1300,7 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
   // kind more than they did, the owner's call: `CROWD_KINDS_LIGHT`)
   const kinds = opts.light ? CROWD_KINDS_LIGHT : CROWD_KINDS;
   const phoneOf = (p: Person) => (p.kind === 'idle' ? p.act === 'phone' : p.kind === 'walk' && onPhone(p.phase / 6));
-  const outfitFor = (p: Person): Outfit => {
+  const outfitFor = (p: Person, only?: Outfit['kind']): Outfit => {
     const r = seeded(p.seed);
     if (p.kind === 'ride') return cityOutfit(r, { district: 'town', role: 'walk', kinds: ['hoodie'] });
     // (the first spare slots, one of each kind, hold a golf club before a chunk fills them: so every kind's meshes
@@ -1320,14 +1320,16 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
       z = m.z;
       role = roleOf({ clip: m.clip, scale: p.park.scale, id: p.park.id });
     }
-    const o = cityOutfit(r, { district: districtAt(x, z), role, kinds });
+    const o = cityOutfit(r, { district: districtAt(x, z), role, kinds: only ? [only] : kinds });
     return phoneOf(p) ? { ...o, held: 'phone' } : shopper(p) ? { ...o, held: 'shopping' } : role === 'golfer' ? { ...o, held: 'club' } : o;
   };
-  const people3d = createCrowd(scene, people.map(outfitFor), { light: opts.light });
-  // (a spare slot filled later takes its district's look: `addPeople()`)
+  const born = people.map((p) => outfitFor(p));
+  const people3d = createCrowd(scene, born, { light: opts.light });
+  // (a spare slot filled later takes its district's look, `addPeople()`, in the kind it was made as: its meshes are
+  // that kind's, and an outfit of another kind would ask them for trousers they don't hold, leaving no legs)
   dresser = (p) => {
     const i = people.indexOf(p);
-    if (i >= 0) people3d.dress(i, outfitFor(p));
+    if (i >= 0) people3d.dress(i, outfitFor(p, born[i].kind));
   };
   /** Start a walker over a crossing: from where they stand to the other block's lane corner */
   const startCrossing = (p: Person, link: Link) => {
