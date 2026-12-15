@@ -115,7 +115,8 @@ export function register() {
     })
   );
   // The copses (H21's second step): the shrubs' bulk (bigger blobs round the middle) at every distance, smaller ones
-  // round the edge near only; two or three round trees in each, as the city's own (a trunk, a crown in its greens)
+  // round the edge near only; one to three round trees in each, the size of the city's own round trees nearby (a
+  // trunk, a crown in its greens)
   const trunk = toon(TREE.trunk);
   const crowns = TREE.crowns.map((c) => toon(c));
   const crown = new THREE.DodecahedronGeometry(1, 0);
@@ -127,16 +128,16 @@ export function register() {
         const a = (i / n) * Math.PI * 2 + k;
         const d = r * (0.25 + ((i * 7 + k) % 5) * 0.12);
         const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
-        const sc = 1.5 + ((i + k) % 3) * 0.45;
+        const sc = 0.95 + ((i + k) % 3) * 0.25;
         b.add(blob.clone().scale(sc, sc, sc).translate(x, rollsAt(x, z) + 0.28 * sc, z), shrubs[(i + k) % 3]);
       }
       for (let t = 0; t < trees; t++) {
         const a = (t / trees) * Math.PI * 2 + k * 0.7;
         const d = trees === 1 ? 0 : r * 0.38;
         const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
-        const [h, cr] = [2.4 + ((t + k) % 3) * 0.6, 1.3 + ((t + k) % 2) * 0.35];
+        const [h, cr] = [1.3 + ((t + k) % 3) * 0.3, 0.75 + ((t + k) % 2) * 0.18];
         const y = rollsAt(x, z);
-        b.add(new THREE.CylinderGeometry(0.13, 0.17, h, 6).translate(x, y + h / 2, z), trunk);
+        b.add(new THREE.CylinderGeometry(0.08, 0.11, h, 6).translate(x, y + h / 2, z), trunk);
         b.add(crown.clone().scale(cr, cr * 0.9, cr).translate(x, y + h + cr * 0.55, z), crowns[(t + k * 2) % crowns.length]);
       }
       b.detail(() => {
@@ -144,7 +145,7 @@ export function register() {
           const a = ((i + 0.5) / (n + 2)) * Math.PI * 2 - k;
           const d = r * (0.85 + (i % 3) * 0.1);
           const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
-          const sc = 0.7 + (i % 3) * 0.25;
+          const sc = 0.55 + (i % 3) * 0.18;
           b.add(blob.clone().scale(sc, sc, sc).translate(x, rollsAt(x, z) + 0.28 * sc, z), shrubs[(i + k + 1) % 3]);
         }
       });
