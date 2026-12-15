@@ -117,7 +117,7 @@ keep it up to date when what it describes changes.
     `FRINGE_KEEPS` (the trees keep off); drawn by `fringes3d.ts`
     (`registerFringes()` from southfield3d.ts, sunridge3d.ts and
     westlake3d.ts) with the scrub wherever a tree could stand and a little
-    closer to the highway (`REGIONS`; and since the loop's hunt H10 one outside the ring, the strip between the Docks and the highway, `docks`, registered by docks3d.ts, kept off the Docks' and the west interchange's land, `OUTSIDE`; Sunridge's desert plants, brambles,
+    closer to the highway (`REGIONS`; and since the loop's hunt H10 one outside the ring, the strip between the Docks and the highway, `docks`, registered by docks3d.ts, kept off the Docks' and the west interchange's land, `OUTSIDE`; and one inside a district's own land, The Trenches' vacant lot under the monorail east of the riverside's last block, `trenches`, registered by riversidesites3d.ts (the riverside's land grown to take it), its scrub allowed inside The Trenches' keep, `INSIDE_KEEP`, and a worn path across it from Trench Avenue to Southside Loop through a gap in the curve's verge hedge, `LOT_PATH`, H10's second half; Sunridge's desert plants, brambles,
     gorse and grass elsewhere). Nothing of theirs comes within
     `HIGHWAY_KEEP` (6) of the highway's centre line: its lamps stand at 4.7.
   - Phase 6a (lamps mixed at the edges) is built: `lampmix.ts` (DOM-free,
