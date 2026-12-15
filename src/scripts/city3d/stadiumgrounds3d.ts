@@ -2,15 +2,17 @@
  * Stadium Road and the walk north of the ring highway (the numbers are stadiumroad.ts; what was left when the stadium
  * was removed, 2026-11-22, the owner's call): the road, and the walk from Westlake Park's north gate under the raised
  * ring highway to a zebra over it (the footbridge was retired with the highway's rise, docs/highway-plan.md Phase 2),
- * all sites. Part of Westlake Park's chunk, loaded as you approach (`LAZY_DISTRICTS` in districts.ts); the site worker
+ * and the field path from the zebra across the stadium's old land to the air base's visitors with shrubs in groups along
+ * it (the loop's H21), all sites. Part of Westlake Park's chunk, loaded as you approach (`LAZY_DISTRICTS` in districts.ts); the site worker
  * loads it too.
  */
 import * as THREE from 'three';
 import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
-import { IN, ROAD, ROAD_LINE, WALK, ZEBRA } from './stadiumroad';
+import { FIELD_PATH, FIELD_PATH_W, IN, ROAD, ROAD_LINE, WALK, ZEBRA } from './stadiumroad';
+import { rollsAt } from './rolls';
 import { along, pieces as runs, ribbon } from './roads3d';
-import { ROAD as PAL_ROAD } from './palette';
+import { PLANT, ROAD as PAL_ROAD, STONE } from './palette';
 
 const ASPHALT = toon('#2c2a44');
 const PAINT = toon(PAL_ROAD.zebra);
@@ -82,4 +84,34 @@ export function register() {
     for (let z = ZEBRA.z0 + 0.16; z < ZEBRA.z1 - 0.1; z += 0.32) b.add(new THREE.PlaneGeometry(ZEBRA.half * 2, 0.17).rotateX(-Math.PI / 2).translate(ZEBRA.x, PAINT_Y, z), PAINT);
     b.build(into, { cast: false, receive: true });
   });
+  // The field path (H21): gravel on the rolling ground, in stretches; shrubs in groups of two or three along it, either
+  // side by turns at uneven spacing (near only)
+  const gravel = toon(STONE.path);
+  const shrubs = [toon(PLANT.shrub), toon(PLANT.shrubDark), toon(PLANT.box)];
+  const blob = new THREE.DodecahedronGeometry(0.5, 0).scale(1, 0.75, 1);
+  runs(FIELD_PATH, FIELD_PATH_W / 2 + 3.2).forEach((pc, k) =>
+    site(`stadium field path ${k}`, pc.rect, (into) => {
+      const b = new Batch();
+      b.add(ribbon(pc.pts, -FIELD_PATH_W / 2, FIELD_PATH_W / 2, (x, z) => rollsAt(x, z) + 0.02), gravel);
+      b.detail(() => {
+        for (let i = 1; i < pc.pts.length; i++) {
+          const [a, c] = [pc.pts[i - 1], pc.pts[i]];
+          const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          if (l < 1) continue;
+          const [tx, tz] = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+          for (let d = 3 + ((k * 7 + i * 3) % 4), g = 0; d < l - 2; d += 7 + ((k + i + g) % 3) * 2.5, g++) {
+            const side = (g + i + k) % 2 ? 1 : -1;
+            const off = side * (FIELD_PATH_W / 2 + 1.6 + (g % 3) * 0.4);
+            const [x, z] = [a[0] + tx * d - tz * off, a[1] + tz * d + tx * off];
+            for (let n = 0; n < 2 + (g % 2); n++) {
+              const [sx, sz] = [x + tx * (n - 0.8) * 0.8, z + tz * (n - 0.8) * 0.8 + side * (n % 2) * 0.35];
+              const sc = 0.9 + ((g + n) % 3) * 0.35;
+              b.add(blob.clone().scale(sc, sc, sc).translate(sx, rollsAt(sx, sz) + 0.3 * sc, sz), shrubs[(g + n + i) % 3]);
+            }
+          }
+        }
+      });
+      b.build(into, { cast: false, receive: true });
+    })
+  );
 }

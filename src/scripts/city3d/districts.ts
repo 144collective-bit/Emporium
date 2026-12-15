@@ -23,7 +23,7 @@ import type { Rect } from './tiles';
 import type { Tick } from './world';
 import { WESTLAKE_RECT } from './westlake';
 import { MARKET_DECK } from './waterfront';
-import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
+import { FIELD_AREA, ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { KART_AREA } from './kartfacility';
 import { KARTS2, KART2_LAND } from './kartswitch';
 import { EXIT_LANDS } from './exitswitch';
@@ -75,7 +75,7 @@ export interface LazyDistrict {
 const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 export const LAZY_DISTRICTS: LazyDistrict[] = [
   // (with Stadium Road and the walk north of the highway beside it, stadiumgrounds3d.ts)
-  { id: 'westlake', rect: union(WESTLAKE_RECT, STADIUM_ROAD_AREA), load: () => import('./westlake3d') },
+  { id: 'westlake', rect: union(union(WESTLAKE_RECT, STADIUM_ROAD_AREA), FIELD_AREA), load: () => import('./westlake3d') },
   // The kart park's grounds north of the highway: the circuit, trackside, the paddock, Kart Road and the car park (kartgrounds3d.ts)
   { id: 'karts', rect: KART_AREA, load: () => import('./kartgrounds3d') },
   // Riverside Raceway's grounds and track on the south bank west of the Docks, behind `?karts=new` (kartgrounds2-3d.ts,
