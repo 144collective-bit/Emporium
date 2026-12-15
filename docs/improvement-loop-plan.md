@@ -1418,3 +1418,11 @@ session.)
   two units, and the drill square's border and saluting lines, widened to read from above; the ranks' markers stay
   near, phones as they were (airbase3d.ts `building()`, `parade()`; no new material). Shot before (the hunt's
   `north-air`, #479) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 24 pass 1 (22:10): H21 (R3), the stadium's old land. It was a vast flat field with a few lone
+  trees, and the walk from Westlake Park's north gate crossed Stadium Road at its zebra only to set you down on it
+  going nowhere. Now the field path (stadiumroad.ts `FIELD_PATH`) carries on from the zebra in gravel on the rolling
+  ground, bending across the old land to the air base visitors' car park, with shrubs in groups of two or three along
+  it either side by turns (near), the outskirts' trees keeping off it (landuse.ts), drawn in the park's chunk
+  (stadiumgrounds3d.ts; the chunk's land grown to take it, districts.ts). Tested: from the zebra to the car park, off
+  every street and solid and outside the base's fence. Shot before (the hunt's `stadium-road`, #479) and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).

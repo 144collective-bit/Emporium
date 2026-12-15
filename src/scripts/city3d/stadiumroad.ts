@@ -50,6 +50,31 @@ export const STADIUM_LAMPS: [number, number, number, number][] = (() => {
  */
 export const WALK = { x: MALL.x, half: MALL.half, z0: PARK_EDGE, z1: ROAD.z + ROAD.half };
 export const ZEBRA = { x: MALL.x, half: 1.4, z0: ROAD.z - ROAD.half, z1: ROAD.z + ROAD.half };
+/**
+ * The field path (the loop's H21: the stadium's old land was a vast field with nothing on it, and the walk's zebra
+ * set you down on it going nowhere): gravel from the zebra's north end across the old land to the air base visitors'
+ * car park's west edge, bending with the land, `FIELD_PATH_W` wide; shrubs in groups along it (stadiumgrounds3d.ts),
+ * the outskirts' trees keeping off it (landuse.ts)
+ */
+export const FIELD_PATH: Pt[] = [
+  [MALL.x, ROAD.z - ROAD.half - 0.05],
+  [MALL.x, -196],
+  [-136.5, -204.5],
+  [-129, -215.5],
+  [-119, -227.5],
+  [-108.5, -239.5],
+  [-99.5, -251.5],
+  [-92, -262.5],
+];
+export const FIELD_PATH_W = 1.6;
+/** What it covers, a box a stretch (what loads with the park's chunk takes them in) */
+export const FIELD_RECTS: Rect[] = FIELD_PATH.slice(1).map((q, i): Rect => {
+  const p = FIELD_PATH[i];
+  const m = FIELD_PATH_W / 2 + 3.2;
+  return [Math.min(p[0], q[0]) - m, Math.min(p[1], q[1]) - m, Math.max(p[0], q[0]) + m, Math.max(p[1], q[1]) + m];
+});
+export const FIELD_AREA: Rect = [Math.min(...FIELD_RECTS.map((r) => r[0])), Math.min(...FIELD_RECTS.map((r) => r[1])), Math.max(...FIELD_RECTS.map((r) => r[2])), Math.max(...FIELD_RECTS.map((r) => r[3]))];
+
 /** What the walk covers (the outskirts' trees and the deck's piers keep off) */
 export const WALK_RECT: Rect = [WALK.x - WALK.half - 0.5, WALK.z1, WALK.x + WALK.half + 0.5, WALK.z0];
 

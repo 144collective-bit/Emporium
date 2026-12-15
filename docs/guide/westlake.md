@@ -131,7 +131,7 @@ keep it up to date when what it describes changes.
     `ROAD_AREA`) and **the walk** from the park's north gate
     (westlake.ts `gate-n`) under the raised highway's deck (`WALK`, the
     deck's piers and dressing keep off it) to a zebra over Stadium Road
-    (`ZEBRA`) onto the open land. Drawn by `stadiumgrounds3d.ts`, loaded as
+    (`ZEBRA`) onto the open land, and from there **the field path** (`FIELD_PATH`, the improvement loop's H21): gravel on the rolling ground across the stadium's old land to the air base visitors' car park's west edge, shrubs in groups along it (near), the outskirts' trees keeping off it (landuse.ts `stadium-field-path`), its stretches in the park's chunk (`FIELD_RECTS`, `FIELD_AREA`), tested in `tests/stadiumroad.test.ts`. Drawn by `stadiumgrounds3d.ts`, loaded as
     you approach with the park's chunk (`LAZY_DISTRICTS`: `westlake`, its
     rect the park's and `ROAD_AREA`). The visitor's clock the live lines
     read moved to `clock.ts`. Exit 1A's sign reads Westlake · Northgate.
