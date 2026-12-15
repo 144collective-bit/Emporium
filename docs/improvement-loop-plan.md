@@ -1404,3 +1404,11 @@ session.)
   sidewalk through a gap in its verge hedge (`LOT_PATH`, tested: on the lot, off every street and solid, both ends at
   a sidewalk). Shot before and after (`trenches-row`, and close). Typecheck, lint, `npm test`, `test:wide`, build,
   bake, budget, smoke (foot). H10 done.
+- 2026-12-15, night 23 pass 5 (02:10): the hunt (Ready empty but H17), the north side and Westlake, by day: Stadium
+  Road from over it and from high, Westlake's west verge, Uptown North, the civic square, the mall. Westlake's verge,
+  Uptown North, City Hall's square and the mall read finished. Two finds, logged as jobs on the board: **H20 (R1)**,
+  Northgate Air Base from the air: the barracks are plain grey boxes with bare flat roofs, and the parade ground a
+  big blank pale slab (roof kit and edges, the square's markings and kerb); **H21 (R3)**, the stadium's old land
+  along Stadium Road: a vast flat green with a few lone trees (paths, planting in groups, a use). H17 ("the stadium's
+  bare white roof ring") closed: the stadium was removed on 2026-11-22 and no roof ring stands anywhere now; its land
+  is H21. Fixes nothing (the hunt's rule).
