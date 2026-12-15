@@ -501,8 +501,8 @@ function building(b: Batch, r: Rect, h: number, storeys: number, wall: THREE.Mat
   block(b, [r[0] - 0.15, r[1] - 0.15, r[2] + 0.15, r[3] + 0.15], h - 0.3, h, TRIM);
   bands(b, r, storeys, (h - 0.3) / storeys);
   block(b, [doorX - 0.9, r[3], doorX + 0.9, r[3] + 0.05], 0, 2.3, DOOR);
-  // Its roof read from the air (the loop's H20), at every distance on the full tier: the membrane a darker field
-  // inside the edge's cap, and its two units on it
+  // Its roof read from the air (the loop's H20), at every distance on the full tier: the membrane a paler field
+  // inside the darker cap at its edge, and its two units on it
   if (!low) {
     block(b, [r[0] + 0.45, r[1] + 0.45, r[2] - 0.45, r[3] - 0.45], h, h + 0.012, CONCRETE_DARK);
     for (const x of [r[0] + 4, r[2] - 6.2]) block(b, [x, (r[1] + r[3]) / 2 - 0.9, x + 2.2, (r[1] + r[3]) / 2 + 0.9], h, h + 0.7, STEEL);

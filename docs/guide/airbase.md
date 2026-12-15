@@ -122,7 +122,7 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   index.ts) and `BASE_SOLIDS` (in `SOLIDS`). `airbaseKeep()` keeps trees off the water tower and the watchtowers too.
 - **Drawn** in `airbase3d.ts` (the camp chunk), a site each (the barracks a row a site): the parade ground's paving,
   kerb, flags (magenta and cyan, the city's) and monument; flat-roofed blocks (`building()`: walls, parapet, a window
-  band a storey, a door south, a canopy near only; on the full tier its roof's membrane, a darker field inside the cap, and its two units at every distance, so the roofs read from the air, the improvement loop's H20; the parade ground's border and saluting lines likewise, its ranks' markers near) for the HQ (its portico), the barracks, the mess hall and the
+  band a storey, a door south, a canopy near only; on the full tier its roof's membrane, a paler field inside the darker cap at its edge, and its two units at every distance, so the roofs read from the air, the improvement loop's H20; the parade ground's border and saluting lines likewise, its ranks' markers near) for the HQ (its portico), the barracks, the mess hall and the
   range house; the motor pool's yard, shed, trucks and service road; the water tower; the range's lanes and berm; the watchtowers (legs, cabin, roof,
   searchlight); the gatehouse with its blast doors and hazard band (near only).
 - **Its life, night and sound (Phase 4)**:
