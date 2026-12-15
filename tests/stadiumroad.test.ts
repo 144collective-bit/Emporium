@@ -68,3 +68,21 @@ test("the field path (H21): from the zebra across the old land to the air base's
   const d = LAZY_DISTRICTS.find((q) => q.id === 'westlake')!;
   for (const r of [...FIELD_RECTS, FIELD_AREA]) assert.ok(r[0] >= d.rect[0] && r[1] >= d.rect[1] && r[2] <= d.rect[2] && r[3] <= d.rect[3], `${r} off the park's chunk`);
 });
+
+test("the copses (H21): on the old land, clear of the field path, every street, every solid and the base", async () => {
+  const { COPSES, FIELD_PATH, FIELD_PATH_W } = await import('../src/scripts/city3d/stadiumroad');
+  const { inAirbase } = await import('../src/scripts/city3d/airbase');
+  const segDist = (p: [number, number], a: [number, number], b: [number, number]) => {
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t);
+  };
+  for (const { at, r } of COPSES) {
+    const reach = r + 1.2;
+    const toPath = Math.min(...FIELD_PATH.slice(1).map((q, i) => segDist(at, FIELD_PATH[i], q)));
+    assert.ok(toPath > reach + FIELD_PATH_W / 2 + 1, `the copse at ${at} on the path (${toPath.toFixed(1)})`);
+    for (const s of PLAN.streets) assert.ok(distToStreet(s, at) > s.half + reach + 2, `the copse at ${at} by ${s.id}`);
+    for (const [x0, z0, x1, z1] of SOLIDS) assert.ok(at[0] < x0 - reach || at[0] > x1 + reach || at[1] < z0 - reach || at[1] > z1 + reach, `the copse at ${at} on a solid`);
+    for (let a = 0; a < 8; a++) assert.ok(!inAirbase(at[0] + Math.cos(a) * reach, at[1] + Math.sin(a) * reach), `the copse at ${at} inside the base`);
+  }
+});

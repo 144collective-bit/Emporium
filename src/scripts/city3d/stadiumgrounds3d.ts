@@ -3,16 +3,16 @@
  * was removed, 2026-11-22, the owner's call): the road, and the walk from Westlake Park's north gate under the raised
  * ring highway to a zebra over it (the footbridge was retired with the highway's rise, docs/highway-plan.md Phase 2),
  * and the field path from the zebra across the stadium's old land to the air base's visitors with shrubs in groups along
- * it (the loop's H21), all sites. Part of Westlake Park's chunk, loaded as you approach (`LAZY_DISTRICTS` in districts.ts); the site worker
+ * it and copses on the old land (the loop's H21), all sites. Part of Westlake Park's chunk, loaded as you approach (`LAZY_DISTRICTS` in districts.ts); the site worker
  * loads it too.
  */
 import * as THREE from 'three';
 import { Batch, neon, toon } from './kit';
 import { site } from './tilework';
-import { FIELD_PATH, FIELD_PATH_W, IN, ROAD, ROAD_LINE, WALK, ZEBRA } from './stadiumroad';
+import { COPSES, FIELD_PATH, FIELD_PATH_W, IN, ROAD, ROAD_LINE, WALK, ZEBRA } from './stadiumroad';
 import { rollsAt } from './rolls';
 import { along, pieces as runs, ribbon } from './roads3d';
-import { PLANT, ROAD as PAL_ROAD, STONE } from './palette';
+import { PLANT, ROAD as PAL_ROAD, STONE, TREE } from './palette';
 
 const ASPHALT = toon('#2c2a44');
 const PAINT = toon(PAL_ROAD.zebra);
@@ -112,6 +112,44 @@ export function register() {
         }
       });
       b.build(into, { cast: false, receive: true });
+    })
+  );
+  // The copses (H21's second step): the shrubs' bulk (bigger blobs round the middle) at every distance, smaller ones
+  // round the edge near only; one to three round trees in each, the size of the city's own round trees nearby (a
+  // trunk, a crown in its greens)
+  const trunk = toon(TREE.trunk);
+  const crowns = TREE.crowns.map((c) => toon(c));
+  const crown = new THREE.DodecahedronGeometry(1, 0);
+  COPSES.forEach(({ at: [cx, cz], r, trees }, k) =>
+    site(`stadium copse ${k}`, [cx - r - 1.5, cz - r - 1.5, cx + r + 1.5, cz + r + 1.5], (into) => {
+      const b = new Batch();
+      const n = Math.round(r * 1.6);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + k;
+        const d = r * (0.25 + ((i * 7 + k) % 5) * 0.12);
+        const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
+        const sc = 0.95 + ((i + k) % 3) * 0.25;
+        b.add(blob.clone().scale(sc, sc, sc).translate(x, rollsAt(x, z) + 0.28 * sc, z), shrubs[(i + k) % 3]);
+      }
+      for (let t = 0; t < trees; t++) {
+        const a = (t / trees) * Math.PI * 2 + k * 0.7;
+        const d = trees === 1 ? 0 : r * 0.38;
+        const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
+        const [h, cr] = [1.3 + ((t + k) % 3) * 0.3, 0.75 + ((t + k) % 2) * 0.18];
+        const y = rollsAt(x, z);
+        b.add(new THREE.CylinderGeometry(0.08, 0.11, h, 6).translate(x, y + h / 2, z), trunk);
+        b.add(crown.clone().scale(cr, cr * 0.9, cr).translate(x, y + h + cr * 0.55, z), crowns[(t + k * 2) % crowns.length]);
+      }
+      b.detail(() => {
+        for (let i = 0; i < n + 2; i++) {
+          const a = ((i + 0.5) / (n + 2)) * Math.PI * 2 - k;
+          const d = r * (0.85 + (i % 3) * 0.1);
+          const [x, z] = [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
+          const sc = 0.55 + (i % 3) * 0.18;
+          b.add(blob.clone().scale(sc, sc, sc).translate(x, rollsAt(x, z) + 0.28 * sc, z), shrubs[(i + k + 1) % 3]);
+        }
+      });
+      b.build(into);
     })
   );
 }

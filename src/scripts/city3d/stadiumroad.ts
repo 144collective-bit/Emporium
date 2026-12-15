@@ -67,12 +67,27 @@ export const FIELD_PATH: Pt[] = [
   [-92, -262.5],
 ];
 export const FIELD_PATH_W = 1.6;
-/** What it covers, a box a stretch (what loads with the park's chunk takes them in) */
-export const FIELD_RECTS: Rect[] = FIELD_PATH.slice(1).map((q, i): Rect => {
-  const p = FIELD_PATH[i];
-  const m = FIELD_PATH_W / 2 + 3.2;
-  return [Math.min(p[0], q[0]) - m, Math.min(p[1], q[1]) - m, Math.max(p[0], q[0]) + m, Math.max(p[1], q[1]) + m];
-});
+/**
+ * Copses on the old land (H21's second step: the field given a shape): a few groups of shrubs with two or three trees
+ * in each, `r` across from their middle, set away from the path, the road and the base (stadiumgrounds3d.ts)
+ */
+export const COPSES: { at: Pt; r: number; trees: number }[] = [
+  { at: [-166, -206], r: 5.5, trees: 3 },
+  { at: [-174, -242], r: 4.5, trees: 2 },
+  { at: [-151, -252], r: 6, trees: 3 },
+  { at: [-121, -201], r: 4, trees: 2 },
+  { at: [-108, -218], r: 4.5, trees: 2 },
+  { at: [-146, -227], r: 3.5, trees: 1 },
+];
+/** What it covers, a box a stretch and a box a copse (what loads with the park's chunk takes them in) */
+export const FIELD_RECTS: Rect[] = [
+  ...FIELD_PATH.slice(1).map((q, i): Rect => {
+    const p = FIELD_PATH[i];
+    const m = FIELD_PATH_W / 2 + 3.2;
+    return [Math.min(p[0], q[0]) - m, Math.min(p[1], q[1]) - m, Math.max(p[0], q[0]) + m, Math.max(p[1], q[1]) + m];
+  }),
+  ...COPSES.map(({ at: [x, z], r }): Rect => [x - r - 1.5, z - r - 1.5, x + r + 1.5, z + r + 1.5]),
+];
 export const FIELD_AREA: Rect = [Math.min(...FIELD_RECTS.map((r) => r[0])), Math.min(...FIELD_RECTS.map((r) => r[1])), Math.max(...FIELD_RECTS.map((r) => r[2])), Math.max(...FIELD_RECTS.map((r) => r[3]))];
 
 /** What the walk covers (the outskirts' trees and the deck's piers keep off) */

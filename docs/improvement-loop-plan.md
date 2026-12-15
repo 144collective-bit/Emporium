@@ -1426,3 +1426,8 @@ session.)
   (stadiumgrounds3d.ts; the chunk's land grown to take it, districts.ts). Tested: from the zebra to the car park, off
   every street and solid and outside the base's fence. Shot before (the hunt's `stadium-road`, #479) and after.
   Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 24 pass 2 (23:10): H21 (R3) step 2, done. The field round the new path was still a flat green;
+  now six copses shape it (stadiumroad.ts `COPSES`: groups of shrubs, their bulk at every distance and smaller ones
+  round the edge near, with one to three round trees each in the city's own greens), set away from the path, the
+  road and the base (tested), drawn in the park's chunk (stadiumgrounds3d.ts). Shot before (step 1's) and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H21 done.
