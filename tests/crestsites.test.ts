@@ -144,3 +144,23 @@ test("THE ASTERLY (the premium upgrade's Phase 4): off the overlook's falling si
   assert.ok(A.h + A.roof + 1.3 < TALLEST, 'THE ASTERLY too tall');
   assert.ok(onSite((A.body[0] + A.body[2]) / 2, (A.body[1] + A.body[3]) / 2), 'the planting under THE ASTERLY');
 });
+
+test("the station garden (H22): on the station's block, its paths reaching its edges, its beds clear of the paths and the station", async () => {
+  const { STATION_GARDEN: G } = await import('../src/scripts/city3d/crestsites');
+  const { SOLIDS } = await import('../src/scripts/city3d/solids');
+  const [bx0, bz0, bx1, bz1] = G.block;
+  const inBlock = (r: number[]) => r[0] >= bx0 - 1e-6 && r[1] >= bz0 - 1e-6 && r[2] <= bx1 + 1e-6 && r[3] <= bz1 + 1e-6;
+  assert.ok(inBlock(G.apron), 'the apron off the block');
+  for (const p of G.paths) assert.ok(inBlock(p), `a path ${p} off the block`);
+  // (each path runs from the apron to an edge of the block)
+  assert.ok(G.paths.some((p) => p[0] === bx0) && G.paths.some((p) => p[1] === bz0) && G.paths.some((p) => p[3] === bz1), 'a path to the west, north and south edges');
+  // (the station's solids in the block: the paths and apron round them, never through but the tower itself)
+  const inside = SOLIDS.filter((s) => (s[0] + s[2]) / 2 > bx0 && (s[0] + s[2]) / 2 < bx1 && (s[1] + s[3]) / 2 > bz0 && (s[1] + s[3]) / 2 < bz1);
+  for (const p of G.paths)
+    for (const s of inside) assert.ok(p[2] <= s[0] || p[0] >= s[2] || p[3] <= s[1] || p[1] >= s[3], `a path ${p} through a solid ${s}`);
+  for (const { at, r } of G.beds) {
+    assert.ok(at[0] - r > bx0 + 0.5 && at[0] + r < bx1 - 0.5 && at[1] - r > bz0 + 0.5 && at[1] + r < bz1 - 0.5, `a bed at ${at} off the block`);
+    for (const p of [...G.paths, G.apron]) assert.ok(at[0] + r < p[0] - 0.4 || at[0] - r > p[2] + 0.4 || at[1] + r < p[1] - 0.4 || at[1] - r > p[3] + 0.4, `a bed at ${at} on a path`);
+    for (const s of inside) assert.ok(at[0] + r < s[0] - 0.4 || at[0] - r > s[2] + 0.4 || at[1] + r < s[1] - 0.4 || at[1] - r > s[3] + 0.4, `a bed at ${at} on the station`);
+  }
+});

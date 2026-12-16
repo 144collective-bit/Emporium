@@ -5,7 +5,8 @@
  * civic hall (white, a colonnade, the tower and its tiled dome, the park in front with its walk and fountains), the
  * overlook (paving, a stone balustrade where the
  * ground falls away, benches, coin viewers, lamps) and the reservoir (its dams, its fence, the valve tower; the water
- * on the main thread, the city's water shader).
+ * on the main thread, the city's water shader); and the station garden round Crestmont station's foot (paved paths
+ * from its stair tower to the sidewalks, planted beds in groups: the loop's H22).
  */
 import * as THREE from 'three';
 import { Batch, canvasTex, lit, neon, siteMat, toon } from './kit';
@@ -15,10 +16,10 @@ import { heightAt } from './terrain';
 import { drawnAt } from './drawn';
 import { OVERLOOK_PATH, lineMesh } from './crestdrape';
 import { meshGeometry } from './mansions3d';
-import { ASTERLY, ASTERLY_NAME, HIGHCREST_NAME, CIVIC, FENCE, HOTEL, HOTEL_NAME, OVERLOOK, RESERVOIR, SLAB_Y } from './crestsites';
+import { ASTERLY, ASTERLY_NAME, HIGHCREST_NAME, CIVIC, FENCE, HOTEL, HOTEL_NAME, OVERLOOK, RESERVOIR, SLAB_Y, STATION_GARDEN } from './crestsites';
 import { WINDOW, poolOf } from './estates3d';
 import { BULB, LED, PAVING, SPRAY, WATER, flat } from './mallkit';
-import { COVER } from './palette';
+import { COVER, PLANT } from './palette';
 import { UPLIGHT as UPLIGHT_AT, alongWall } from './crestnight';
 import { windowOf } from './estates3d';
 
@@ -491,5 +492,45 @@ export function registerSites(low: boolean, scene: THREE.Scene | null) {
     water.name = 'crestmont reservoir water';
     scene.add(water);
   }
+
+  /* ---------- The station garden (H22) ---------- */
+  const G = STATION_GARDEN;
+  const shrubs = [toon(PLANT.shrub), toon(PLANT.clipped), toon(PLANT.box)];
+  const blooms = [toon('#f2a7c8'), toon('#f6d36b'), toon('#ffffff')];
+  site('crestmont station garden', G.block, (into) => {
+    const b = new Batch();
+    const y = SLAB_Y;
+    // The apron round the tower's foot and the paths out of it, paved a hair over the lawn, a kerb along each path
+    for (const r of [G.apron, ...G.paths]) flat(b, r[0], r[1], r[2], r[3], y + 0.006, PAVING);
+    for (const [x0, z0, x1, z1] of G.paths) {
+      const along = x1 - x0 > z1 - z0;
+      for (const s of [0, 1])
+        if (along) box(b, x0, y, s ? z1 : z0 - 0.08, x1, y + 0.06, s ? z1 + 0.08 : z0, STONE_SHADE);
+        else box(b, s ? x1 : x0 - 0.08, y, z0, s ? x1 + 0.08 : x0, y + 0.06, z1, STONE_SHADE);
+    }
+    // The beds: a stone kerb round each, soil, shrubs heaped in the middle; near, flowers round their edges
+    const blob = new THREE.DodecahedronGeometry(0.5, 0).scale(1, 0.7, 1);
+    G.beds.forEach(({ at: [x, z], r }, k) => {
+      b.add(new THREE.CylinderGeometry(r, r, 0.2, low ? 12 : 20, 1, true).translate(x, y + 0.1, z), STONE);
+      b.add(new THREE.RingGeometry(r - 0.12, r + 0.02, low ? 12 : 20).rotateX(-Math.PI / 2).translate(x, y + 0.205, z), STONE_SHADE);
+      b.add(new THREE.CircleGeometry(r - 0.11, low ? 12 : 20).rotateX(-Math.PI / 2).translate(x, y + 0.17, z), WOOD);
+      const n = Math.max(2, Math.round(r * 2.2));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + k;
+        const d = i === 0 ? 0 : r * 0.45;
+        const sc = (0.75 + ((i + k) % 3) * 0.2) * Math.min(1.3, r);
+        b.add(blob.clone().scale(sc, sc, sc).translate(x + Math.cos(a) * d, y + 0.17 + 0.3 * sc, z + Math.sin(a) * d), shrubs[(i + k) % 3]);
+      }
+      if (!low)
+        b.detail(() => {
+          const m = Math.round(r * 7);
+          for (let i = 0; i < m; i++) {
+            const a = (i / m) * Math.PI * 2;
+            b.add(new THREE.SphereGeometry(0.07, 5, 4).translate(x + Math.cos(a) * (r - 0.3), y + 0.26, z + Math.sin(a) * (r - 0.3)), blooms[(i + k) % 3]);
+          }
+        });
+    });
+    b.build(into);
+  });
 }
 
