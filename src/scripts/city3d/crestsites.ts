@@ -354,3 +354,36 @@ export function onSite(x: number, z: number, m = 0) {
 }
 /** The most a site is cut into the hills or built up at its corners (the mansions' rule, the tests check) */
 export const SITE_CUT = CUT + 0.5;
+
+/**
+ * The station garden (the loop's H22): Crestmont station's block (crest-0-0, kept for it: estates.ts `KEPT`) was a
+ * broad bare lawn round the station's pillars and stair tower. A paved apron round the tower's foot, paths from it out
+ * to the block's west, north and south edges (the sidewalks), and planted beds in groups on the lawn either side,
+ * clear of the paths and the station's solids (drawn by crestsites3d.ts; tested in tests/crestsites.test.ts)
+ */
+export const STATION_GARDEN = (() => {
+  const block = CREST_BLOCKS.find((b) => b.id === 'crest-0-0')!.rect;
+  /** The stair tower's foot (metro.ts's Crestmont station) and the apron round it */
+  const tower: Rect = [310.8, -42.1, 313.3, -39.7];
+  const apron: Rect = [tower[0] - 1.4, tower[1] - 1.4, tower[2] + 1.4, tower[3] + 1.4];
+  const mid = (tower[0] + tower[2]) / 2;
+  const w = 1.6;
+  /** The paths (x0, z0, x1, z1): west to the sidewalk, north and south to the block's edges */
+  const paths: Rect[] = [
+    [block[0], (tower[1] + tower[3]) / 2 - w / 2, apron[0], (tower[1] + tower[3]) / 2 + w / 2],
+    [mid - w / 2, block[1], mid + w / 2, apron[1]],
+    [mid - w / 2, apron[3], mid + w / 2, block[3]],
+  ];
+  /** The beds: their middles and radii, in groups either side of the paths */
+  const beds: { at: [number, number]; r: number }[] = [
+    { at: [319.5, -52.5], r: 1.9 },
+    { at: [323.8, -48.4], r: 1.3 },
+    { at: [306.2, -53], r: 1.5 },
+    { at: [307.4, -49.3], r: 0.9 },
+    { at: [319.8, -19.5], r: 2.1 },
+    { at: [324.2, -14.2], r: 1.4 },
+    { at: [306.4, -21.8], r: 1.6 },
+    { at: [306.9, -13.4], r: 1.1 },
+  ];
+  return { block, tower, apron, paths, beds, w };
+})();

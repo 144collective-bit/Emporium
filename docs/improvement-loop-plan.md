@@ -1437,3 +1437,10 @@ session.)
   **H22 (R3)**, Crestmont's edge (`crestmont-edge`): a broad flat lawn between the monorail and the gated villas with
   only two palms and a lone tree on it (paths where people would walk, planting in groups, an edge where it meets the
   sidewalk). Fixes nothing (the hunt's rule).
+- 2026-12-16, night 24 pass 4 (01:10): H22 (R3), Crestmont's edge. The broad empty lawn by the monorail is Crestmont
+  station's own block (crest-0-0, kept for it), bare round the station's pillars and stair tower. Now a station garden
+  (crestsites.ts `STATION_GARDEN`): a paved apron round the tower's foot, kerbed paths from it to the block's west,
+  north and south edges (the sidewalks), and eight planted beds in groups either side (a stone kerb, soil, shrubs;
+  flowers near on the full tier), tested on the block and clear of the paths and the station (crestsites3d.ts).
+  Shot before (the hunt's `crestmont-edge`, #483) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget, smoke (foot).
