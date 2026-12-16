@@ -1457,3 +1457,10 @@ session.)
   thin strips like the front's, under the bloom (avenue3d.ts `drawClub()`; no new material). Shot before (the night
   hunt's `trenches-row`, #485) and after, at night. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
   smoke (foot).
+- 2026-12-16, night 25 pass 1 (22:10): the hunt (Ready empty), the outskirts by day: the countryside looking in, the
+  highway's north-east bend, the south band, the strips south of the south row, Sunridge's wall and the wall's corner.
+  The bend, Southfield's yards, the allotments, Sunridge and the wall read finished. One find, logged as a job on the
+  board: **H24 (R3)**, the open land outside the highway (`countryside`): a vast flat green with only clumps of trees,
+  no field pattern, so it reads as unfinished rather than as country (fields with hedgerows and gates, as the south's
+  countryside has, kept off the country roads and the trees; a bigger job than most, perhaps in steps by side). Fixes
+  nothing (the hunt's rule).
