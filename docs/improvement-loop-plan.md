@@ -1444,3 +1444,9 @@ session.)
   flowers near on the full tier), tested on the block and clear of the paths and the station (crestsites3d.ts).
   Shot before (the hunt's `crestmont-edge`, #483) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
   budget, smoke (foot).
+- 2026-12-16, night 24 pass 5 (02:10): the hunt (Ready empty), by night: The Trenches meeting the south row, Uptown
+  meeting the town, the Docks across the highway, the civic square, the mall and the east strips. City Hall, Uptown,
+  the Neon Mile, the mall and the Docks read well after dark, and nothing large passes the bloom. One find, logged as
+  a job on the board: **H23**, Club PULSE's riverside block (`trenches-row`, at night): a solid black mass, with no lit
+  windows, wall lamps or glow, beside the lit park and the lot (a club's night face: lit openings, wall washes or a
+  neon line along its roof edge, under the bloom). Fixes nothing (the hunt's rule).
