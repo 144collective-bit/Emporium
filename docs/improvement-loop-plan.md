@@ -1472,4 +1472,5 @@ session.)
   lighter tops near, a round tree in them now and then, two greens so a tile's draws stay few). Not solid, as the
   fringes' scrub isn't. Tested: outside the ring and its reach, inside the wall, off every street, solid and the air
   base. Shot before (the hunt's `countryside`) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
-  budget, smoke (foot). Next steps: the other sides of the ring.
+  budget (bootJs 759.2 of 775 KB, 0.6 more: the bundler shared part of the new rules file with the boot), smoke
+  (foot). Next steps: the other sides of the ring.
