@@ -1450,3 +1450,10 @@ session.)
   a job on the board: **H23**, Club PULSE's riverside block (`trenches-row`, at night): a solid black mass, with no lit
   windows, wall lamps or glow, beside the lit park and the lot (a club's night face: lit openings, wall washes or a
   neon line along its roof edge, under the bloom). Fixes nothing (the hunt's rule).
+- 2026-12-16, night 24 pass 6 (03:10): H23, Club PULSE's back by night. Its back and far side, the faces the riverside
+  park and the lot see, had only two small door lamps, so after dark the hall was a black mass beside the lit park.
+  Now the front's night dressing carries round: the magenta line along the parapet's back and far side, cyan under
+  the back's coping, violet light behind the louvred vents' slats and a warm lit pane in each fire-stair door, all
+  thin strips like the front's, under the bloom (avenue3d.ts `drawClub()`; no new material). Shot before (the night
+  hunt's `trenches-row`, #485) and after, at night. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
+  smoke (foot).
