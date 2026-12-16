@@ -3,12 +3,15 @@
  * loaded as you approach (districts.ts `LAZY_DISTRICTS` id `rural`), as sites a stretch of each road: the asphalt with
  * white edge lines and a dashed centre line, a grass verge and a ditch each side (not on a bank avenue's river side,
  * where the bank runs down to the water), the post-and-rail fences along the fields with their field gates and the
- * tracks over the verge to them, and each turning loop round its grass island.
+ * tracks over the verge to them, and each turning loop round its grass island; and the countryside's field hedges
+ * (countryhedges.ts, the loop's H24), a round tree standing in them now and then.
  */
 import * as THREE from 'three';
 import { Batch, toon } from './kit';
 import { site } from './tilework';
-import { COVER, ROAD } from './palette';
+import { COVER, PLANT, ROAD, TREE } from './palette';
+import { HEDGE, HEDGE_RUNS } from './countryhedges';
+import { rollsAt } from './rolls';
 import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import { FENCES, GATES, GATE_W } from './ruralfence';
@@ -103,7 +106,47 @@ function gate(b: Batch, r: RuralRun, v: number, side: number, m: Paint) {
   });
 }
 
+/** The countryside's field hedges (H24): each run in stretches a site, a box a step on the rolling ground, its lighter
+ * top near; a round tree standing in the hedge now and then */
+function registerHedges(low: boolean) {
+  const hedge = toon(PLANT.hedge);
+  const top = toon(PLANT.hedgeTop);
+  const trunk = toon(TREE.trunk);
+  // (two of the trees' greens only: each paint is a draw call a tile)
+  const crowns = [toon(TREE.crowns[0]), toon(TREE.crowns[2])];
+  const crown = new THREE.DodecahedronGeometry(1, 0);
+  HEDGE_RUNS.forEach((run, i) => {
+    for (let k = 0; k < run.length - 1; k += 6) {
+      const part = run.slice(k, Math.min(run.length, k + 7));
+      if (part.length < 2) continue;
+      const xs = part.map((p) => p[0]);
+      const zs = part.map((p) => p[1]);
+      site(`country hedge ${i} ${k}`, [Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2], (into) => {
+        const b = new Batch();
+        for (let j = 1; j < part.length; j++) {
+          const [a, c] = [part[j - 1], part[j]];
+          const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+          const y = rollsAt(mx, mz);
+          const yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]);
+          // (a little longer than its step, so the joins close where the line bends)
+          b.add(new THREE.BoxGeometry(l + 0.3, HEDGE.h, HEDGE.w).rotateY(yaw).translate(mx, y + HEDGE.h / 2 - 0.05, mz), hedge);
+          if (!low) b.detail(() => b.add(new THREE.BoxGeometry(l + 0.2, 0.06, HEDGE.w - 0.1).rotateY(yaw).translate(mx, y + HEDGE.h - 0.02, mz), top));
+          // (a tree in the hedge about every fifth step, picked by place)
+          if ((i * 7 + k + j * 3) % 5 === 0) {
+            const [h, r] = [1.5 + ((i + j) % 3) * 0.3, 0.8 + ((i + k + j) % 2) * 0.2];
+            b.add(new THREE.CylinderGeometry(0.08, 0.11, h, 6).translate(mx, y + h / 2, mz), trunk);
+            b.add(crown.clone().scale(r, r * 0.9, r).translate(mx, y + h + r * 0.55, mz), crowns[(i + j) % crowns.length]);
+          }
+        }
+        b.build(into);
+      });
+    }
+  });
+}
+
 export function register(_: { low: boolean }) {
+  registerHedges(_.low);
   for (const r of RURAL_RUNS) {
     const len = Math.abs(r.to - r.from);
     for (let d = 0; d < len - 1e-6; d += PIECE) {

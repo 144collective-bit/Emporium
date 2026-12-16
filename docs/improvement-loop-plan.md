@@ -1464,3 +1464,13 @@ session.)
   no field pattern, so it reads as unfinished rather than as country (fields with hedgerows and gates, as the south's
   countryside has, kept off the country roads and the trees; a bigger job than most, perhaps in steps by side). Fixes
   nothing (the hunt's rule).
+- 2026-12-16, night 25 pass 2 (23:10): H24 (R3) step 1, the countryside's north-west. The open land outside the ring
+  was a vast flat green; now field hedges lay a pattern over the north-west, from the wall's corner in to the highway
+  (countryhedges.ts `HEDGE_RUNS`: a loose grid of wandering lines, about 52 and 64 apart, cut wherever they'd meet a
+  road, a keep, the air base's ground or the highway's reach, short leftovers dropped, a field gate in each long run;
+  43 runs, about 3.7 km), drawn by the country roads' chunk (rural3d.ts: hedge boxes on the rolling ground, their
+  lighter tops near, a round tree in them now and then, two greens so a tile's draws stay few). Not solid, as the
+  fringes' scrub isn't. Tested: outside the ring and its reach, inside the wall, off every street, solid and the air
+  base. Shot before (the hunt's `countryside`) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget (bootJs 759.2 of 775 KB, 0.6 more: the bundler shared part of the new rules file with the boot), smoke
+  (foot). Next steps: the other sides of the ring.

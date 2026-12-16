@@ -159,7 +159,13 @@ keep it up to date when what it describes changes.
   `RURAL_RUNS`, `onRural()`), with verges, ditches, post-and-rail fences and
   field gates (`ruralfence.ts`: `FENCES`, `GATES`; `ruraldress.ts`: `riverSide()`;
   `RURAL_KEEPS` in landuse.ts), the odd lamp (`RURAL_LAMPS`, at the boot) and
-  a little traffic (routes.ts `RURAL_SPOTS`); drawn by `rural3d.ts`
+  a little traffic (routes.ts `RURAL_SPOTS`); and the countryside's field
+  hedges over the open land between them (`countryhedges.ts`, the
+  improvement loop's H24, laid side by side, the north-west first:
+  `HEDGE_SIDES`, `HEDGE_RUNS`, `hedgeOpen()`: wandering lines cut wherever
+  they'd meet a road, keep, the air base or the highway's reach, a field gate
+  in each long run, a tree in them now and then; tested in
+  `tests/countryhedges.test.ts`; not solid); drawn by `rural3d.ts`
   (`LAZY_DISTRICTS` id `rural`); the town pieces' asphalt, medians and lines
   stop at the join (world.ts `townRun()`). A grid road's id (`ew0`, `ns3`...)
   is its town piece now; a new thing out past where it ends is on its
