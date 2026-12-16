@@ -246,17 +246,26 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
     box(b, dx - 0.9, S + 2.5, rear, dx + 0.9, S + 2.6, out(0.7), CLUB_TRIM);
     box(b, dx - 0.08, S + 2.38, out(0.05), dx + 0.08, S + 2.46, out(0.12), glow('#ffcf8a'));
   }
-  // Louvred vents high up, clear of the doors and the stair
+  // Louvred vents high up, clear of the doors and the stair, violet light from the hall behind their slats
   const vents = [x0 + (x1 - x0) * 0.45, x0 + (x1 - x0) * 0.58, x0 + (x1 - x0) * 0.86];
-  for (const vx of vents) box(b, vx - 0.65, S + 5.6, rear, vx + 0.65, S + 6.5, out(0.08), INK);
+  for (const vx of vents) {
+    box(b, vx - 0.65, S + 5.6, rear, vx + 0.65, S + 6.5, out(0.08), INK);
+    box(b, vx - 0.56, S + 5.68, out(0.08), vx + 0.56, S + 6.42, out(0.09), soft('#7b2cff'));
+  }
+  // Its night face on the park's side (the loop's H23: after dark the back was a black mass): the front's magenta
+  // carried along the parapet's back and far side, cyan under the coping at the back, thin strips under the bloom
+  box(b, x0 - 0.02, top + 0.33, out(0.02), x1 + 0.08, top + 0.38, out(0.08), glow('#ff3bd4'));
+  box(b, x1 + 0.02, top + 0.33, Math.min(front, rear), x1 + 0.08, top + 0.38, Math.max(front, rear), glow('#ff3bd4'));
+  box(b, x0 + 0.1, top - 0.3, out(0.03), x1 - 0.1, top - 0.26, out(0.07), glow('#00eaff'));
   // The fire stair at the back's west end, between the corner and the fly tower: two landings, a flight between, a
   // ladder up to the roof, the lowest landing's drop ladder held up out of reach
   const [sx0, sx1] = [x0 + 0.3, CLUB.fly.rect[0] - 0.3];
   const landings = [S + 3.5, S + 6.3];
   for (const y of landings) {
     box(b, sx0, y - 0.08, rear, sx1, y, out(1.05), METAL);
-    // (a dark door onto each landing)
+    // (a dark door onto each landing, a warm lit pane in it)
     box(b, sx1 - 1.05, y, rear, sx1 - 0.2, y + 2, out(0.04), INK);
+    box(b, sx1 - 0.85, y + 1.15, out(0.04), sx1 - 0.4, y + 1.75, out(0.05), soft('#ffcf8a'));
   }
   {
     // The flight: up from the first landing's east end to the second's west end

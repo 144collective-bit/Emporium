@@ -235,7 +235,10 @@ keep it up to date when what it describes changes.
     riverside park (the loop's hunt, H3: the plinth, cladding and storey line
     carried round, panel joints, two service doors under canopies, louvred
     vents, a steel fire stair at the back's west end with its drop ladder
-    held up out of reach, nothing solid added), its roof dressed (the loop's J14:
+    held up out of reach, nothing solid added; and its night face there, the
+    loop's H23: the front's magenta along the back and far side's parapet, cyan
+    under the back's coping, violet light behind the vents' slats, a warm lit
+    pane in each fire-stair door, thin strips under the bloom), its roof dressed (the loop's J14:
     the fly tower's top a membrane with seams, rooflights and a hatch; plant
     beside it), the sky deck on the roof (`deck`: its boards and their joints,
     a tiled dance floor before the booth, lounge benches along its sides; its
