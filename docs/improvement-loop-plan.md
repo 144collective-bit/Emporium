@@ -1431,3 +1431,9 @@ session.)
   round the edge near, with one to three round trees each in the city's own greens), set away from the path, the
   road and the base (tested), drawn in the park's chunk (stadiumgrounds3d.ts). Shot before (step 1's) and after.
   Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H21 done.
+- 2026-12-16, night 24 pass 3 (00:10): the hunt (Ready empty), the south and east by day: the east strips, Crestmont's
+  edge, Sunridge from over its loop, Southfield, Lot 9 and Harbour Bridge. The Neon Mile's strips, Sunridge, Southfield's
+  park and yards, Lot 9's lawn by the towers and the bridge read finished. One find, logged as a job on the board:
+  **H22 (R3)**, Crestmont's edge (`crestmont-edge`): a broad flat lawn between the monorail and the gated villas with
+  only two palms and a lone tree on it (paths where people would walk, planting in groups, an edge where it meets the
+  sidewalk). Fixes nothing (the hunt's rule).
