@@ -374,6 +374,14 @@ keep it up to date when what it describes changes.
     a building is near only, and so are the alleys', lanes' and parks'
     dressing, benches, bollards, the promenade's posts and the lamps (their
     halos stay). New fine detail on a building goes in near only.
+  - Small signs, murals, posters and painted marks are near only wherever
+    they're added (`NEAR_ONLY` in `kit.ts`, by the material's site key:
+    `Batch.file()` files them at 'near' even in an 'all' batch; exits 8c),
+    so the infill's `sign-atlas` is no longer drawn at every distance. Kept
+    at every distance as landmarks: City Hall's frieze and banner, the
+    civic courts' and police's signs, the plaza's falls, ribbon and gold,
+    Uptown's ticker, screens, tower and wheel signs, the airport's signs and
+    glass, and the Docks' lit sign. A new small sign's key goes on the list.
   - Each place (every spot's group, the garage, the market) has a far form
     (`farForm()` in `lod.ts`): everything in it flattened into one mesh
     coloured per vertex with a glow per vertex for lit windows and neon

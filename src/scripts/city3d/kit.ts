@@ -944,6 +944,20 @@ function liftOnto(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return res;
 }
 
+/**
+ * Fine detail drawn near only wherever a site added it at every distance (docs/exits-plan.md 8c, the owner's call,
+ * 2026-12-17: from the motorway's interchanges about forty of these were drawn 150 to 400 away, a draw each). Shop and
+ * street signs, murals, posters, tags and painted marks: a site material's key (`siteMat()`) here is drawn only in the
+ * near pieces. A landmark's name and lettering stay at every distance (City Hall's frieze and banner, the plaza's
+ * falls, Uptown's ticker, screens, towers' and the wheel's signs, the airport's signs, the Docks' lit sign).
+ */
+export const NEAR_ONLY = new Set([
+  'river-bus-signs', 'uptown-cart-signs', 'rec-signs', 'ends-sign', 'station-mark', 'lot9-sign', 'lot9-camp-sign', 'line-mark',
+  'line-boards', 'corner-signs', 'centre-sign', 'highroad-signs', 'tags', 'posters', 'lowrise-signs', 'riverside-signs', 'plaza-signs',
+  'kerb-signs', 'kerb-paint', 'boulevard-names', 'lakehouse-sign', 'docks-paint', 'uptown-sites-signs', 'uptown-posters', 'uptown-blades',
+  'sign-atlas', 'murals', 'circus-murals', 'viaduct-murals', 'airport-road-signs', 'airport-paint', 'southfield-sign',
+]);
+
 export class Batch {
   private parts = new Map<string, { mat: THREE.Material; lod: Lod; geos: THREE.BufferGeometry[] }>();
   /** The level what's added now is drawn at (see `Lod`; `detail()` sets it for a while) */
@@ -962,9 +976,11 @@ export class Batch {
   }
 
   private file(mat: THREE.Material) {
-    const key = `${mat.uuid}|${this.lod}`;
+    // (small signs, murals, posters and painted marks are near only wherever they were added, exits 8c)
+    const lod: Lod = this.lod === 'all' && NEAR_ONLY.has(mat.userData.siteKey) ? 'near' : this.lod;
+    const key = `${mat.uuid}|${lod}`;
     let part = this.parts.get(key);
-    if (!part) this.parts.set(key, (part = { mat, lod: this.lod, geos: [] }));
+    if (!part) this.parts.set(key, (part = { mat, lod, geos: [] }));
     return part.geos;
   }
 

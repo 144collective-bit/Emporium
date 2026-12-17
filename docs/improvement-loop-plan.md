@@ -1515,3 +1515,9 @@ session.)
   imports or bindings in tests/groundheight, kart and kartvenue2), so the typecheck failed on `main` and no build went
   out. Removed them; nothing drawn or tested changes. Typecheck, lint, `npm test` (3069 pass), `test:wide`, build,
   bake, budget (bootJs 753.8 of 775 KB).
+- 2026-12-17 (outside loop hours, the owner's "Start now" and "Far signs near-only"): exits 8c step 1. Small signs,
+  murals, posters and painted marks are near only wherever they're added (kit.ts `NEAR_ONLY`, by site key; the
+  landmarks' signs kept at every distance). `?bench` on the phone tier (draws): `hw-x1` 265 unchanged and `hw-x4`
+  252 to 248, so neither at 232 yet; `lot9` -27, `uptown` -11, `hw-river` -12, `edge` -13, `docks` -5, the rest within
+  the run's noise. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.0 of 775 KB), smoke
+  (foot). Next: a breakdown of `hw-x1` from the full bench (the earlier one misread a batch's distance).
