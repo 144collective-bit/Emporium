@@ -1303,6 +1303,7 @@ export function createWalk(d: WalkDeps) {
         return driveDeps.myCar().model;
       },
       nearCar: () => Infinity,
+      nearLabel: () => 'Get in',
     },
     afterFirstFrame
   );
@@ -1339,6 +1340,7 @@ export function createWalk(d: WalkDeps) {
       away: false,
       canLeave: false,
       name: 'aircraft',
+      label: 'Fly the aircraft',
       near: () => Infinity,
     },
     afterFirstFrame
@@ -3655,7 +3657,7 @@ export function createWalk(d: WalkDeps) {
     const carD = garageUI.open ? Infinity : drive.nearCar(pos.x, pos.z);
     const planeD = hangarUI.open ? Infinity : fly.near(pos.x, pos.z);
     if (Math.min(carD, planeD) < 0.75) {
-      best = carD <= planeD ? { id: 'car', label: drive.nearKind(pos.x, pos.z) === 'bike' ? 'Get on' : 'Get in' } : { id: 'plane', label: `Fly the ${fly.name}` };
+      best = carD <= planeD ? { id: 'car', label: drive.nearLabel(pos.x, pos.z) } : { id: 'plane', label: fly.label };
       bestD = 0;
     }
     // (inside the Brook & Lantern its door's "Enter" isn't asked: he's in)

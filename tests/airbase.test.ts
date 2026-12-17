@@ -402,7 +402,8 @@ test('the base itself (Phase 3): inside the fence, clear of each other, the airf
   }
   for (const j of A.PARKED_JEEPS) {
     assert.ok(j[3] < A.HQ[1] - 1 && j[1] > A.AVENUE[0][1] + A.AVENUE_HALF + 0.3, 'a parked jeep on the avenue or in the HQ');
-    assert.ok(A.BASE_SOLIDS.some((b) => b[0] === j[0] && b[1] === j[1] && b[4] === A.JEEP_H));
+    // (soft since they can be taken for a joyride, docs/airbase-breakin-plan.md: no solid box where one stands)
+    assert.ok(!A.BASE_SOLIDS.some((b) => b[0] === j[0] && b[1] === j[1] && b[4] === A.JEEP_H));
   }
   // East of the east side: 0 at the wall, growing out, none inside or past its ends
   assert.equal(A.eastOfFence(A.eastFenceX(-500) + 12, -500), 12);
@@ -437,4 +438,91 @@ test('at night (Phase 4): the apron\'s masts and their pools, the searchlights t
       const p: Pt = [w[0] + Math.cos(a) * 15, w[1] - Math.sin(a) * 15];
       assert.ok(inAirbase(...p), `the searchlight at ${w} looks out at ${p}`);
     }
+});
+
+test("the crack in the fence (docs/airbase-breakin-plan.md): open through on foot and wide enough for a tank, the fence solid either side", async () => {
+  const { BREACH, FENCE_RUNS, inAirbase, southFenceZ, TANK } = await import('../src/scripts/city3d/airbase');
+  const { SOLIDS } = await import('../src/scripts/city3d/solids');
+  const { x, z, half } = BREACH;
+  assert.ok(Math.abs(z - southFenceZ(x)) < 1e-9, 'on the fence line');
+  assert.ok(half * 2 > TANK.W + 2, 'too narrow for a tank');
+  // Nothing solid in a lane through it, from the fields outside to the grass inside
+  const lane = (s: number) => [x - TANK.W / 2 - 0.3 + s, z - 12, x + TANK.W / 2 + 0.3 + s, z + 12];
+  const hit = SOLIDS.filter((b) => { const [x0, z0, x1, z1] = lane(0); return b[2] > x0 && b[0] < x1 && b[3] > z0 && b[1] < z1; });
+  assert.deepEqual(hit, [], 'something solid in the way');
+  assert.ok(inAirbase(x, z - 6) && !inAirbase(x, z + 6), 'in from outside');
+  // The fence stands either side of it: its runs stop at the gap's edges and the solids along it carry on beyond
+  const ends = FENCE_RUNS.flat().filter((p) => Math.abs(Math.hypot(p[0] - x, p[1] - z) - half) < 0.05);
+  assert.equal(ends.length, 2, 'the fence breaks either side of the crack');
+  for (const s of [-1, 1]) {
+    const px = x + s * (half + 4);
+    const pz = southFenceZ(px);
+    assert.ok(SOLIDS.some((b) => px > b[0] - 0.3 && px < b[2] + 0.3 && pz > b[1] - 0.3 && pz < b[3] + 0.3 && b[4] > 3), `no fence ${s < 0 ? 'west' : 'east'} of the crack`);
+  }
+});
+
+test("the vehicles you can take (docs/airbase-breakin-plan.md): inside the fence, clear of each other and of every solid, soft not solid", async () => {
+  const { LOANS, loanCircles, loanSize, nearestLoan, setTaken, taken } = await import('../src/scripts/city3d/airbaseloans');
+  const { SOLIDS } = await import('../src/scripts/city3d/solids');
+  const kinds = new Set(LOANS.map((l) => l.kind));
+  for (const k of ['tank', 'atv', 'jeep', 'truck'] as const) assert.ok(kinds.has(k), `no ${k} to take`);
+  assert.equal(new Set(LOANS.map((l) => l.id)).size, LOANS.length, 'two share an id');
+  for (const l of LOANS) {
+    assert.ok(inAirbase(l.x, l.z), `${l.id} outside the fence`);
+    const { L, W } = loanSize(l.kind);
+    // Its footprint clear of every solid (a taken one starts where it stands)
+    const [fx, fz] = [Math.cos(l.yaw), -Math.sin(l.yaw)];
+    for (const s of [-0.5, 0, 0.5]) for (const w of [-0.5, 0.5]) {
+      const [px, pz] = [l.x + fx * s * L - fz * w * W, l.z + fz * s * L + fx * w * W];
+      assert.ok(!SOLIDS.some((b) => px > b[0] && px < b[2] && pz > b[1] && pz < b[3]), `${l.id} stands in something solid`);
+    }
+    for (const o of LOANS) if (o !== l) for (const a of loanCircles(l)) for (const c of loanCircles(o)) assert.ok(Math.hypot(a.x - c.x, a.z - c.z) > a.r + c.r + 0.2, `${l.id} touches ${o.id}`);
+  }
+  // Taken, its spot is empty: the next nearest is offered
+  const first = LOANS[0];
+  assert.equal(nearestLoan(first.x, first.z)?.loan.id, first.id);
+  setTaken(first.id, true);
+  assert.notEqual(nearestLoan(first.x, first.z)?.loan.id, first.id);
+  setTaken(first.id, false);
+  assert.equal(taken.size, 0);
+});
+
+test("the joyrides drive as they should (docs/airbase-breakin-plan.md): the tank slowest, the jeep quickest; a tank and a truck out through the crack", async () => {
+  const { LOAN_DRIVE } = await import('../src/scripts/city3d/airbaseloans');
+  const { BREACH } = await import('../src/scripts/city3d/airbase');
+  const { newCar, stepCar, tune } = await import('../src/scripts/city3d/drive-sim');
+  const { SOLIDS } = await import('../src/scripts/city3d/solids');
+  const T = (k: keyof typeof LOAN_DRIVE) => tune(LOAN_DRIVE[k].stats, LOAN_DRIVE[k].size, LOAN_DRIVE[k].feel);
+  assert.ok(T('tank').top < T('truck').top && T('truck').top < T('jeep').top, 'the tank should be slowest, the jeep quickest');
+  const boxes = SOLIDS.filter((b) => Math.abs((b[0] + b[2]) / 2 - BREACH.x) < 30 && Math.abs((b[1] + b[3]) / 2 - BREACH.z) < 30);
+  for (const k of ['tank', 'truck'] as const) {
+    // From inside, nose south through the gap and out into the fields
+    const c = newCar(BREACH.x, BREACH.z - 9, -Math.PI / 2);
+    let hit = 0;
+    for (let i = 0; i < 6 * 60; i++) hit = Math.max(hit, stepCar(c, { throttle: 1, steer: 0, handbrake: false }, T(k), 1 / 60, { boxes, soft: [] }, [-2000, -2000, 2000, 2000, 99]));
+    assert.ok(c.z > BREACH.z + 4 && !inAirbase(c.x, c.z), `the ${k} didn't get out (${c.x.toFixed(1)}, ${c.z.toFixed(1)}, hit ${hit.toFixed(2)})`);
+    assert.ok(hit === 0, `the ${k} hit the fence (${hit.toFixed(2)})`);
+  }
+});
+
+test("the jets and the helicopters you can take (the break-in's Phase 3): the shelters' three and the apron's two, not the open hangar's", async () => {
+  const { AIR_LOANS, setTaken, taken } = await import('../src/scripts/city3d/airbaseloans');
+  const { PARKED } = await import('../src/scripts/city3d/airbasedress');
+  const { TUNES } = await import('../src/scripts/city3d/flight-sim');
+  assert.equal(AIR_LOANS.filter((a) => a.plane === 'fighter').length, 3);
+  assert.equal(AIR_LOANS.filter((a) => a.plane === 'chopper').length, 2);
+  assert.equal(new Set(AIR_LOANS.map((a) => a.id)).size, AIR_LOANS.length);
+  for (const a of AIR_LOANS) {
+    const p = PARKED[a.index];
+    assert.deepEqual(p.at, [a.x, a.z, a.yaw], `${a.id} isn't where its stand is`);
+    assert.equal(p.kind, a.plane === 'fighter' ? 'fighter' : 'utility');
+    assert.ok(inAirbase(a.x, a.z), `${a.id} is outside the fence`);
+    assert.ok(TUNES[a.plane], `${a.plane} has no handling`);
+  }
+  // (the open hangar's fighter stays: your own Arcwing shares that hangar)
+  assert.equal(PARKED.filter((p) => p.kind === 'fighter').length - 3, 1);
+  setTaken(AIR_LOANS[0].id, true);
+  assert.ok(taken.has(AIR_LOANS[0].id));
+  setTaken(AIR_LOANS[0].id, false);
+  assert.ok(!taken.has(AIR_LOANS[0].id));
 });

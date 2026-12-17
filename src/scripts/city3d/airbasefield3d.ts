@@ -26,6 +26,7 @@ import { FIELD_SOLIDS, FIRE_TOWER, FIRE_TOWER_H, PUMP_HOUSE, PUMP_H } from './ai
 import { addSolids } from './solids';
 import { FIGHTER_H, TRAINER_H } from './airframe';
 import { APRON_VEHICLES, PARKED, WINDSOCK, type ParkedKind } from './airbasedress';
+import { AIR_LOANS, onTaken, taken } from './airbaseloans';
 import type { Rect } from './tiles';
 
 /** This module's address, for the site worker (districts.ts) */
@@ -651,6 +652,17 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     const flying = BASE_FLIGHTS.filter((f) => FLIES_AS[f.kind] === kind && !(low && f.kind === 'heli'));
     const f = createFleet(kind, [...mine.map((p) => p.livery), ...flying.map(() => '#7b8494')]);
     mine.forEach(({ at: [x, z, yaw] }, i) => f.set(i, { x, y: 0, z, yaw, pitch: 0, roll: 0, v: 0, ground: true, gear: true, power: 0 }));
+    // (a fighter or a helicopter taken for a joyride leaves its stand empty till it's back: airbaseloans.ts)
+    const own = mine.map((p) => AIR_LOANS.find((a) => a.index === PARKED.indexOf(p)));
+    if (own.some(Boolean))
+      onTaken(() => {
+        own.forEach((a, i) => {
+          if (!a) return;
+          const [x, z, yaw] = PARKED[a.index].at;
+          f.set(i, { x, y: 0, z, yaw, pitch: 0, roll: 0, v: 0, ground: true, gear: true, power: 0, hidden: taken.has(a.id) });
+        });
+        f.update(Date.now() / 1000, 0);
+      });
     flying.forEach((fl, k) => {
       moving.push({ fleet: f, i: mine.length + k, f: fl });
       f.set(mine.length + k, fl.parked);

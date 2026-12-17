@@ -16,6 +16,9 @@
  *   the turns (the whole bike, you with it) and resting on your left foot as
  *   it stops. Its cameras (V): near, far and your helmet's.
  * - All three can be out at once; you're in one at a time.
+ * - A joyride (docs/airbase-breakin-plan.md Phase 2): one of the base's tanks, ATVs, jeeps or trucks taken where it
+ *   stands (airbaseloans.ts), driven with its own handling, and gone back to its spot as you get out: nothing saved.
+ *   Parked, they're soft round you as your own parked vehicles are.
  * - Cameras (V, the gamepad's right stick pressed, the touch View button;
  *   views.ts, docs/views-plan.md): near and far chase cameras that swing in
  *   behind (look around with the mouse, a drag or the right stick; they
@@ -39,7 +42,11 @@
 import * as THREE from 'three';
 import { createDegen, type Degen, type Outfit } from './character';
 import type { Sfx } from './combat';
-import { CARS, type Car } from './cars';
+import { CARS, createCar, type Car } from './cars';
+import { createBike } from './bikes';
+import { tankGroup } from './airbasevehicles3d';
+import { LOAN_DRIVE, LOAN_NAME, loanCircles, nearestLoan, parkedLoansNear, setTaken, type Loan } from './airbaseloans';
+import type { CarId } from './vehicleids';
 import { inWorld } from './carinside';
 import { bankRoll, carLights, circles, gearOf, motorOf, newCar, newSignal, reachOf, skidding, stepCar, tune, type CarState, type DriveInput, type DriveTune, type TurnSignal } from './drive-sim';
 import { EXITS_NEW } from './exitswitch';
@@ -50,7 +57,7 @@ import { BARRIER_WALLS, swingAt } from './swingbridge';
 import type { Garage } from './garage';
 import type { Kart } from './karts';
 import type { Bike } from './bikes';
-import { BIKES, BIKE_VOICE, type BikeId, type MyBike } from './mybike';
+import { BIKES, BIKE_DRIVE, BIKE_VOICE, type BikeId, type MyBike } from './mybike';
 import { footDown, restLean, stepLean, tuneBike } from './bike-sim';
 import { bodies, stoppers } from './life';
 import { DRIVE, FEEL, VOICE, type MyCar, type PlayerCar, type Voice } from './mycar';
@@ -123,7 +130,11 @@ export function createDrive(d: DriveDeps) {
   interface Out {
     kind: 'car' | 'kart' | 'bike';
     name: string;
-    model: PlayerCar | KartId | BikeId;
+    model: PlayerCar | KartId | BikeId | CarId | 'tank';
+    /** A joyride's: the base's vehicle it is (drive.ts takes it back as you get out), its handling and its engine */
+    loan?: Loan;
+    fixed?: DriveTune;
+    voice?: Voice;
     /** Your bike, for its rider's pose and the helmet's eye */
     bike?: Bike;
     /** How far over it leans (the bike's: positive to its right) */
@@ -153,6 +164,8 @@ export function createDrive(d: DriveDeps) {
   let car: Out | null = null;
   let kart: Out | null = null;
   let bike: Out | null = null;
+  /** A joyride (only ever while you're in it) */
+  let loan: Out | null = null;
   /** The one being driven */
   let out: Out | null = null;
   const active = () => !!out;
@@ -186,6 +199,7 @@ export function createDrive(d: DriveDeps) {
   let seated = false;
 
   function tuneOf(v: Out): DriveTune {
+    if (v.fixed) return v.fixed;
     if (v.kind === 'car') {
       const s = CARS[v.model as PlayerCar];
       return tune(d.stats(v.model as PlayerCar), { L: s.L, W: s.W, wheelbase: s.axles[1] - s.axles[0] }, FEEL[v.model as PlayerCar]);
@@ -214,6 +228,8 @@ export function createDrive(d: DriveDeps) {
   /** The parked vehicles' footprints as circles (for walking round them) */
   const parkedCircles = () => [car, kart, bike].flatMap((v) => (v && v !== out ? circles(v.state, v.tune) : []));
   const outs = () => [car, kart, bike].filter((v): v is Out => !!v);
+  /** The base's vehicles parked near a point, as circles (walked and driven round, as your own parked ones) */
+  const loanCirclesNear = (x: number, z: number, reach: number) => parkedLoansNear(x, z, reach).flatMap(loanCircles);
 
   function place(v: Out) {
     const s = v.state;
@@ -322,12 +338,51 @@ export function createDrive(d: DriveDeps) {
     };
     return take(v);
   }
+  /** One of the base's vehicles taken where it stands for a joyride: its body, its handling, no saving */
+  function takeLoan(l: Loan): Out {
+    const holder = new THREE.Group();
+    d.scene.add(holder);
+    const base = { name: l.kind === 'atv' ? BIKES.atv.name : LOAN_DRIVE[l.kind].name, loan: l, state: newCar(l.x, l.z, l.yaw), tune: {} as DriveTune, holder, y: d.groundAt(l.x, l.z), bank: 0, stop: newStop() };
+    let v: Out;
+    if (l.kind === 'atv') {
+      const b = createBike('atv', l.paint);
+      v = { ...base, kind: 'bike', model: 'atv', bike: b, lean: 0, group: b.group, drive: (dist, steer) => b.drive(dist, steer), dispose: () => b.dispose(), lights: (br, rv, tn) => b.lights(br, rv, tn), seat: (deg) => b.seat(deg), roof: b.eye.y, roofFwd: b.eye.x, fixed: tuneBike(BIKE_DRIVE.atv, 'atv') };
+    } else if (l.kind === 'tank') {
+      // (you're inside it, out of sight: the camera on its turret's hatch for the first person view)
+      const g = tankGroup();
+      const D = LOAN_DRIVE.tank;
+      v = { ...base, kind: 'car', model: 'tank', group: g, drive: () => {}, dispose: () => g.traverse((o) => void (o as THREE.Mesh).geometry?.dispose()), roof: 2.1, roofFwd: -0.3, fixed: tune(D.stats, D.size, D.feel), voice: 'v8' };
+    } else {
+      const id: CarId = l.kind === 'jeep' ? 'offroad' : 'truck';
+      const c = createCar(id, l.paint);
+      const spec = CARS[id];
+      const D = LOAN_DRIVE[l.kind];
+      v = { ...base, kind: 'car', model: id, group: c.group, drive: (dist, steer) => c.drive(dist, steer), dispose: () => c.dispose(), lights: (br, rv, tn) => c.lights(br, rv, tn), roof: spec.cabin[1][1] + 0.28, roofFwd: spec.cabin[2][0] * 0.6, fixed: tune(D.stats, D.size, D.feel) };
+    }
+    holder.add(v.group);
+    v.group.position.set(0, 0, 0);
+    setTaken(l.id, true);
+    return take(v);
+  }
+  /** A joyride over: it's gone back to its spot */
+  function giveBack(v: Out) {
+    unstop(v);
+    v.seat?.(null);
+    v.dispose();
+    v.holder.removeFromParent();
+    if (v.loan) setTaken(v.loan.id, false);
+    if (loan === v) loan = null;
+  }
+
   /** How far a point is from a vehicle you could get into: parked ones, the turntable's car, the pits' kart */
-  function nearest(x: number, z: number): { d: number; kind: 'car' | 'kart' | 'bike' } | null {
-    let best: { d: number; kind: 'car' | 'kart' | 'bike' } | null = null;
-    const offer = (dist: number, kind: 'car' | 'kart' | 'bike') => {
-      if (!best || dist < best.d) best = { d: dist, kind };
+  function nearest(x: number, z: number): { d: number; kind: 'car' | 'kart' | 'bike'; loan?: Loan } | null {
+    let best: { d: number; kind: 'car' | 'kart' | 'bike'; loan?: Loan } | null = null;
+    const offer = (dist: number, kind: 'car' | 'kart' | 'bike', l?: Loan) => {
+      if (!best || dist < best.d) best = { d: dist, kind, loan: l };
     };
+    // (the base's, for a joyride: as a bike or a car, whichever it rides as)
+    const nl = out ? null : nearestLoan(x, z);
+    if (nl) offer(nl.d, nl.loan.kind === 'atv' ? 'bike' : 'car', nl.loan);
     for (const v of outs()) if (v !== out) offer(Math.min(...circles(v.state, v.tune).map((c) => Math.hypot(c.x - x, c.z - z) - c.r)), v.kind);
     if (!car && d.garage.hasCar) offer(Math.hypot(d.garage.turntable.x - x, d.garage.turntable.z - z) - d.garage.turntable.r, 'car');
     const home = kart ? null : d.kart.home();
@@ -353,7 +408,61 @@ export function createDrive(d: DriveDeps) {
       if (y > 1 || Math.abs(p.x - s.x) > 5 || Math.abs(p.z - s.z) > 5) continue;
       soft.push({ x: p.x, z: p.z, r: 0.28 });
     }
+    // (the base's parked ones you could take: bumped softly, as the traffic)
+    if (y < 1) for (const c of loanCirclesNear(s.x, s.z, 8)) soft.push(c);
     return soft;
+  }
+
+  /** Out of what you're in: it stops where it is; returns where Degen steps out and which way he faces */
+  function stepOut(v: Out) {
+    out = null;
+    const s = v.state;
+    s.speed = s.vx = s.vz = 0;
+    s.steer = 0;
+    roll = pitch = 0;
+    v.seat?.(null);
+    place(v);
+    hud.hidden = true;
+    root.classList.remove('is-driving', 'in-car', 'on-bike', 'in-seat');
+    seated = false;
+    delete root.dataset.car;
+    d.engine(-1);
+    d.tyres(0);
+    v.lights?.(false, false, null);
+    camera.near = near0;
+    camera.updateProjectionMatrix();
+    if (v.kind === 'car') d.sfx('door');
+    // Out of the left door if there's room, else the right, the back or the front
+    const fx = Math.cos(s.yaw);
+    const fz = -Math.sin(s.yaw);
+    const rx = Math.sin(s.yaw);
+    const rz = Math.cos(s.yaw);
+    const side = v.tune.W / 2 + 0.45;
+    const end = v.tune.L / 2 + 0.45;
+    const spots: [number, number][] = [
+      [s.x - rx * side, s.z - rz * side],
+      [s.x + rx * side, s.z + rz * side],
+      [s.x - fx * end, s.z - fz * end],
+      [s.x + fx * end, s.z + fz * end],
+    ];
+    const i = Math.max(0, spots.findIndex(([px, pz]) => d.free(px, pz)));
+    const [x, z] = spots[i];
+    // Your car: out of a front door (it swings open and shut behind him) from that side's seat; `from` is where the
+    // step out starts (moments.ts), `seat` the hips' height there
+    const n = v.kind === 'car' && !v.loan ? inWorld(v.model as PlayerCar) : null;
+    if (n?.door && i < 2) {
+      v.car?.door?.(i, DOOR_HOLD);
+      const off = (i ? 1 : -1) * Math.abs(n.hip[2]);
+      return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x + fx * n.hip[0] + rx * off, z: s.z + fz * n.hip[0] + rz * off }, seat: n.hip[1] };
+    }
+    // Off the bike: from its seat, his hips at its height
+    if (v.kind === 'bike') {
+      const b = BIKES[v.model as BikeId];
+      v.lean = restLean(v.model as BikeId);
+      place(v);
+      return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x + fx * b.seat[0], z: s.z + fz * b.seat[0] }, seat: b.seat[1] };
+    }
+    return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x, z: s.z } };
   }
 
   return {
@@ -402,6 +511,12 @@ export function createDrive(d: DriveDeps) {
     nearKind(x: number, z: number) {
       return nearest(x, z)?.kind ?? null;
     },
+    /** What the prompt says at the nearest: get on a bike, get in a car, take one of the base's for a joyride */
+    nearLabel(x: number, z: number) {
+      const n = nearest(x, z);
+      if (n?.loan) return `Take the ${LOAN_NAME[n.loan.kind]}`;
+      return n?.kind === 'bike' ? 'Get on' : 'Get in';
+    },
     /**
      * The nearest vehicle you could get into (the turntable's car and the pits' kart count), for getting in
      * (moments.ts): its body's middle, heading and size
@@ -409,6 +524,12 @@ export function createDrive(d: DriveDeps) {
     doorOf(x: number, z: number): { kind: 'car' | 'kart' | 'bike'; x: number; z: number; yaw: number; W: number; L: number; model?: PlayerCar; bike?: BikeId } | null {
       const n = nearest(x, z);
       if (!n) return null;
+      // (one of the base's: its side, the ATV as a bike; a car's door the quick way, it's no car of yours)
+      if (n.loan) {
+        const l = n.loan;
+        const sz = l.kind === 'atv' ? BIKES.atv : LOAN_DRIVE[l.kind].size;
+        return { kind: n.kind, x: l.x, z: l.z, yaw: l.yaw, W: sz.W, L: sz.L, bike: l.kind === 'atv' ? 'atv' : undefined };
+      }
       if (n.kind === 'bike') {
         if (bike) return { kind: 'bike', x: bike.state.x, z: bike.state.z, yaw: bike.state.yaw, W: bike.tune.W, L: bike.tune.L, bike: bike.model as BikeId };
         const id = d.myBike().model;
@@ -433,6 +554,7 @@ export function createDrive(d: DriveDeps) {
     /** Does a parked vehicle block this spot (walking)? */
     blocks(x: number, z: number, pad: number) {
       if (parkedCircles().some((c) => Math.hypot(c.x - x, c.z - z) < c.r + pad)) return true;
+      if (loanCirclesNear(x, z, 6).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + pad)) return true;
       // (your car at home in Degen's garage, home.ts: its body, as long and wide as it is; on the showroom's turntable
       // the turntable's own box stops you)
       if (!car && d.garage.hasCar && d.garage.where === 'home') {
@@ -452,7 +574,8 @@ export function createDrive(d: DriveDeps) {
       const n = nearest(x, z);
       if (!n) return false;
       let v: Out | null;
-      if (n.kind === 'car') v = car ?? (car = takeCar());
+      if (n.loan) v = loan = takeLoan(n.loan);
+      else if (n.kind === 'car') v = car ?? (car = takeCar());
       else if (n.kind === 'bike') v = bike ?? (bike = takeBike());
       else v = kart ?? (kart = takeKart());
       if (!v) return false;
@@ -485,54 +608,10 @@ export function createDrive(d: DriveDeps) {
     exit() {
       if (!out) return null;
       const v = out;
-      out = null;
-      const s = v.state;
-      s.speed = s.vx = s.vz = 0;
-      s.steer = 0;
-      roll = pitch = 0;
-      v.seat?.(null);
-      place(v);
-      hud.hidden = true;
-      root.classList.remove('is-driving', 'in-car', 'on-bike', 'in-seat');
-      seated = false;
-      delete root.dataset.car;
-      d.engine(-1);
-      d.tyres(0);
-      v.lights?.(false, false, null);
-      camera.near = near0;
-      camera.updateProjectionMatrix();
-      if (v.kind === 'car') d.sfx('door');
-      // Out of the left door if there's room, else the right, the back or the front
-      const fx = Math.cos(s.yaw);
-      const fz = -Math.sin(s.yaw);
-      const rx = Math.sin(s.yaw);
-      const rz = Math.cos(s.yaw);
-      const side = v.tune.W / 2 + 0.45;
-      const end = v.tune.L / 2 + 0.45;
-      const spots: [number, number][] = [
-        [s.x - rx * side, s.z - rz * side],
-        [s.x + rx * side, s.z + rz * side],
-        [s.x - fx * end, s.z - fz * end],
-        [s.x + fx * end, s.z + fz * end],
-      ];
-      const i = Math.max(0, spots.findIndex(([px, pz]) => d.free(px, pz)));
-      const [x, z] = spots[i];
-      // Your car: out of a front door (it swings open and shut behind him) from that side's seat; `from` is where the
-      // step out starts (moments.ts), `seat` the hips' height there
-      const n = v.kind === 'car' ? inWorld(v.model as PlayerCar) : null;
-      if (n?.door && i < 2) {
-        v.car?.door?.(i, DOOR_HOLD);
-        const off = (i ? 1 : -1) * Math.abs(n.hip[2]);
-        return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x + fx * n.hip[0] + rx * off, z: s.z + fz * n.hip[0] + rz * off }, seat: n.hip[1] };
-      }
-      // Off the bike: from its seat, his hips at its height
-      if (v.kind === 'bike') {
-        const b = BIKES[v.model as BikeId];
-        v.lean = restLean(v.model as BikeId);
-        place(v);
-        return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x + fx * b.seat[0], z: s.z + fz * b.seat[0] }, seat: b.seat[1] };
-      }
-      return { x, z, yaw: s.yaw + Math.PI / 2, kind: v.kind, from: { x: s.x, z: s.z } };
+      const off = stepOut(v);
+      // (a joyride's over: it's gone back to its spot)
+      if (v.loan) giveBack(v);
+      return off;
     },
     /**
      * Bring the car to x, z facing yaw (the world map's Bring my car, growth plan Phase 8): off the turntable if
@@ -656,7 +735,7 @@ export function createDrive(d: DriveDeps) {
       const gear = String(box.gear);
       if (gearEl.textContent !== gear) gearEl.textContent = gear;
       // The engine's voice by what you're in (sound.ts; the polish pass, the owner's call)
-      const voice: Voice = v.kind === 'car' ? VOICE[v.model as PlayerCar] : v.kind === 'bike' ? BIKE_VOICE[v.model as BikeId] : 'kart';
+      const voice: Voice = v.voice ? v.voice : v.kind === 'car' ? VOICE[v.model as CarId] : v.kind === 'bike' ? BIKE_VOICE[v.model as BikeId] : 'kart';
       d.engine(0.12 + box.revs * 0.72 + Math.max(0, inp.throttle) * 0.13, voice);
       // Your bike leans into its turns, onto your left foot as it stops (bike-sim.ts), you with it;
       // your car fitted out rides its springs (and turns its wheel, its needles, lays its marks); else the body's drawn-on lean

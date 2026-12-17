@@ -247,11 +247,30 @@ Drawing only, in the sites that were there (but for `airbase camp paths`); nothi
   `COCKPIT_LIT` (dark by day, glowing at night).
 - **The ground kit**: `groundKit()` in airbasefield3d.ts, the `airbase ground kit` site (not on phones): chocks
   (`MAINS`), steps, intake covers, power carts.
-- **Tanks and ATVs**: `TANK`, `ATV`, `PARKED_TANKS`, `PARKED_ATVS` (airbase.ts, their boxes in `BASE_SOLIDS`) by the
-  motor pool, drawn by airbasevehicles3d.ts (`tank()`, `atv()`) in the `airbase motor pool armour` site; one tank
+- **Tanks and ATVs**: `TANK`, `ATV`, `PARKED_TANKS`, `PARKED_ATVS` (airbase.ts) by the motor pool, drawn since the
+  break-in (below) by airbase3d.ts `loans()`; one tank
   drives the motor pool's loop (`BASE_TANKS`, airbaselife.ts). The tanks' barrels are the owner's exception to the
   military plan's rules: never firing, never aimed.
 - **The base's hangar flown from**: the open hangar is walked into (`BASE_HANGAR_SHELL` its solids, the doors a gap;
   `BASE_HANGAR_ROOF` a ceiling for flying); its door `BASE_HANGAR_DOOR` opens the hangar menu with the base's two
   (`AIRCRAFT_AT('northgate')`: the Arcwing and the Rotorhound), standing at `BASE_HANGAR_SPOT`. The Northgate panel's
   **Hangar** button walks you in at `BASE_HANGAR_SPAWN`. The detail of flying is `airport.md`.
+
+## The break-in (docs/airbase-breakin-plan.md, 2026-12-17)
+
+- **The crack**: `BREACH` (airbase.ts) in the south fence at x -690, `half` 3.2 either side: `FENCE_RUNS` leaves the
+  gap, so the fence's solids stop either side and it's open on foot and wide enough for a tank. Drawn by airbase3d.ts
+  `breach()` in the `airbase breach` site: torn stubs (their rebar near only), a fallen panel outside, rubble, an
+  earth path through.
+- **Joyrides only**: nothing's saved. Take one, ride it anywhere; get out and it's back where it stood
+  (airbaseloans.ts `taken`, `setTaken()`, `onTaken()`), its spot empty meanwhile.
+- **Ground**: `LOANS` (airbaseloans.ts): the tanks and ATVs by the motor pool, the jeeps in the HQ's bays, six army
+  trucks in the motor pool's yard. Parked they're soft (`loanCircles()`), not solid. Drawn by airbase3d.ts `loans()`:
+  an instanced mesh a kind and material, a taken one at scale 0; the jeeps and trucks are traffic's `offroad` and
+  `truck` models. drive.ts takes one (`nearestLoan()`, `takeLoan()`, `giveBack()`), with `LOAN_DRIVE`'s handling (the
+  ATV the Dune Mule's); the prompt is `drive.nearLabel()` (Take the tank / ATV / jeep / truck).
+- **Air**: `AIR_LOANS` (airbaseloans.ts): the three fighters on the shelters' stubs and the two utility helicopters on
+  the apron (not the open hangar's fighter), flown as the Arcwing and the Rotorhound (fly.ts `takeOut()`,
+  `giveBack()`, the prompt `fly.label`: Take the jet / Take the helicopter). Your own aircraft stays where it stood.
+  The base's fleets hide a taken one (aircraft.ts `FleetPose.hidden`, airbasefield3d.ts), and its spheres drop out of
+  `PARKED_HULLS`.

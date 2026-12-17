@@ -452,7 +452,8 @@ export function poseMatrix(p: Pose, out = new THREE.Matrix4()) {
 }
 
 /** A pose for a fleet: your own aircraft also passes the stick, which moves its surfaces straight */
-export type FleetPose = Pose & { stick?: { turn: number; climb: number } };
+/** `hidden`: not drawn at all (a base aircraft taken for a joyride: its stand stands empty, airbaseloans.ts) */
+export type FleetPose = Pose & { stick?: { turn: number; climb: number }; hidden?: boolean };
 
 /**
  * Several aircraft of one kind, each part one instanced mesh: `set(i, pose)`
@@ -560,6 +561,11 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
         poseMatrix(p, M);
         // Hidden parts shrink to nothing where the aircraft is (not at the world's origin, which would stretch the bounds)
         HIDE.copy(M).scale(NONE);
+        if (p.hidden) {
+          far?.setMatrixAt(i, HIDE);
+          for (const [im, per] of nearParts) for (let j = 0; j < per; j++) im.setMatrixAt(i * per + j, HIDE);
+          continue;
+        }
         near[i] = !far || aircraftNear(p.x, p.y, p.z, reach, near[i]);
         far?.setMatrixAt(i, near[i] ? HIDE : M);
         if (!near[i]) {

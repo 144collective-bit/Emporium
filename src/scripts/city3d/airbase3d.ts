@@ -22,13 +22,14 @@ import { nearGate } from './nearby';
 import { addPeople } from './life';
 import { BASE_IDLE, BASE_MOVERS, BASE_TANKS, BASE_VEHICLES, loopPoint, vehicleAt } from './airbaselife';
 import { atv, tank, tankGroup } from './airbasevehicles3d';
+import { LOANS, onTaken, taken, type Loan, type LoanKind } from './airbaseloans';
 import { carGeometry, carMaterials, parkedCars, type CarId } from './cars';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS, PARKED_ATVS, PARKED_TANKS } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS, PARKED_ATVS, PARKED_TANKS, BREACH } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, VISITOR_CAR_SOLIDS, VISITOR_FORECOURT, VISITOR_ISLANDS, searchRest, visitorCars } from './airbasedress';
 import { addSolids } from './solids';
 import type { Pt } from './streetplan';
@@ -469,7 +470,8 @@ const HQ_WALL = toon('#b8b2c9');
 const BLOCK_WALL = toon('#a59fb8');
 const TRIM = toon('#6b6884');
 const OLIVE = toon('#5d6b52');
-const SAND = toon('#a8956a');
+/** The paint on the joyrides' own parts: white, tinted per vehicle by its instance's colour (`loans()`) */
+const LOAN_PAINT = toon('#ffffff');
 const YELLOW = toon(ROAD.yellow);
 const FLAG_M = toon('#e219e5');
 const FLAG_C = toon('#00c2ff');
@@ -576,12 +578,7 @@ function hq(b: Batch, low: boolean) {
   // the back path)
   const [j0, j1] = [PARKED_JEEPS[0], PARKED_JEEPS[PARKED_JEEPS.length - 1]];
   block(b, [j0[0] - 1, j0[1] - 0.4, j1[2] + 1, j0[3] + 0.4], 0.004, 0.018, CONCRETE_DARK);
-  for (const j of PARKED_JEEPS) {
-    block(b, [j[0], j[1], j[2], j[3]], 0.4, 1.05, OLIVE);
-    block(b, [j[0] + 1.3, j[1] + 0.05, j[2] - 0.1, j[3] - 0.05], 1.05, JEEP_H, OLIVE);
-    block(b, [j[0] + 1.27, j[1] + 0.15, j[0] + 1.3, j[3] - 0.15], 1.12, JEEP_H - 0.12, GLASS);
-    if (!low) for (const [wx, wz] of [[j[0] + 0.7, j[1]], [j[2] - 0.7, j[1]], [j[0] + 0.7, j[3] + 0.17], [j[2] - 0.7, j[3] + 0.17]] as Pt[]) b.add(new THREE.CylinderGeometry(0.4, 0.4, 0.17, 10).rotateX(Math.PI / 2).translate(wx, 0.4, wz - 0.085), DARK);
-  }
+  // (the jeeps on it are the joyrides' own, drawn by `loans()`: docs/airbase-breakin-plan.md)
   if (!low)
     b.detail(() => {
       block(b, [cx - 5, r[3] + 3, cx + 5, r[3] + 3.6], 0, 0.12, CONCRETE);
@@ -674,15 +671,7 @@ function motorPool(b: Batch, low: boolean) {
   for (const x of [s[0], s[2] - 0.4]) block(b, [x, s[1], x + 0.4, s[3]], 0, MOTOR_SHED_H, BLOCK_WALL);
   block(b, [s[0] - 0.3, s[1] - 0.3, s[2] + 0.3, s[3] + 0.6], MOTOR_SHED_H, MOTOR_SHED_H + 0.35, ROOF);
   block(b, [s[0] + 0.4, s[1] + 1, s[2] - 0.4, s[1] + 1.05], 0.03, MOTOR_SHED_H - 0.1, DARK);
-  // (the trucks: a cab and a covered back each, olive, nose south)
-  for (let k = 0; k < 6; k++) {
-    const x = r[0] + 10 + k * 11;
-    const z = r[1] + 30;
-    block(b, [x - 1.2, z - 3, x + 1.2, z + 1.2], 0.5, 2.9, OLIVE);
-    block(b, [x - 1.2, z + 1.3, x + 1.2, z + 3.2], 0.5, 2.3, OLIVE);
-    block(b, [x - 1.1, z + 2.2, x + 1.1, z + 3.22], 1.5, 2.1, GLASS);
-    if (!low) for (const [wx, wz] of [[x - 1.2, z - 2], [x + 1.2, z - 2], [x - 1.2, z + 2.3], [x + 1.2, z + 2.3]] as Pt[]) cyl(b, 0.5, 0.35, wx - 0.17, 0, wz, DARK, 10);
-  }
+  // (the trucks in their bays are the joyrides' own, drawn by `loans()`: docs/airbase-breakin-plan.md)
   if (!low)
     b.detail(() => {
       // (the trucks' bays painted on the yard, and a few drums by the shed's east end)
@@ -887,6 +876,71 @@ void main() {
   });
 }
 
+/**
+ * The base's vehicles you can take for a joyride (docs/airbase-breakin-plan.md Phase 2, airbaseloans.ts): one
+ * instanced mesh a kind and a material, on the main thread, near only; a taken one's instance shrunk to nothing so its
+ * spot stands empty till it's back. The tanks and the ATVs as the base's own (airbasevehicles3d.ts), the jeeps and the
+ * trucks the traffic's off-roader and truck in olive. No ink outlines, as every vehicle
+ */
+function loans(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined, low: boolean) {
+  const group = bare(new THREE.Group());
+  group.name = 'airbase-loans';
+  const parts: { im: THREE.InstancedMesh; mine: Loan[] }[] = [];
+  const white = new THREE.Color(1, 1, 1);
+  /** Each kind's parts at the origin facing +x, as meshes: their geometry, material, and whether they carry the paint */
+  const meshesOf = (kind: LoanKind): { geo: THREE.BufferGeometry; mat: THREE.Material; paint: boolean }[] => {
+    if (kind === 'jeep' || kind === 'truck') {
+      const g = carGeometry(kind === 'jeep' ? 'offroad' : 'truck');
+      return [
+        { geo: g.paint, mat: carMaterials().detail, paint: true },
+        { geo: g.detail, mat: carMaterials().detail, paint: false },
+      ];
+    }
+    const b = new Batch();
+    if (kind === 'tank') tank(b, 0, 0, 0, !low);
+    else atv(b, 0, 0, 0, LOAN_PAINT, !low);
+    const g = new THREE.Group();
+    b.build(g, { cast: true, receive: true });
+    const out: { geo: THREE.BufferGeometry; mat: THREE.Material; paint: boolean }[] = [];
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) out.push({ geo: m.geometry, mat: m.material as THREE.Material, paint: m.material === LOAN_PAINT });
+    });
+    return out;
+  };
+  for (const kind of ['tank', 'atv', 'jeep', 'truck'] as const) {
+    const mine = LOANS.filter((l) => l.kind === kind);
+    for (const { geo, mat, paint } of meshesOf(kind)) {
+      const im = new THREE.InstancedMesh(geo, mat, mine.length);
+      im.castShadow = im.receiveShadow = true;
+      mine.forEach((l, i) => im.setColorAt(i, paint ? new THREE.Color(l.paint) : white));
+      parts.push({ im, mine });
+      group.add(im);
+    }
+  }
+  bare(group);
+  const M = new THREE.Matrix4();
+  const Q = new THREE.Quaternion();
+  const UP = new THREE.Vector3(0, 1, 0);
+  const P = new THREE.Vector3();
+  const ONE = new THREE.Vector3(1, 1, 1);
+  const NONE = new THREE.Vector3(0, 0, 0);
+  const lay = () => {
+    for (const { im, mine } of parts) {
+      mine.forEach((l, i) => im.setMatrixAt(i, M.compose(P.set(l.x, 0, l.z), Q.setFromAxisAngle(UP, l.yaw), taken.has(l.id) ? NONE : ONE)));
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+    }
+  };
+  lay();
+  onTaken(lay);
+  scene.add(group);
+  const near = nearGate(260);
+  tick?.(() => {
+    group.visible = near(...AIRBASE_RECT);
+  });
+}
+
 /** The base's vehicles on their loops (airbaselife.ts), olive, as the Docks' truck: on the clock while the camera's
  * near, still under reduced motion */
 function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
@@ -937,6 +991,46 @@ function vehicles(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
   });
 }
 
+/**
+ * The crack in the fence (docs/airbase-breakin-plan.md): the torn ends either side of it, a broken panel leaning off
+ * each with its rebar sticking out, one panel fallen flat outside, rubble strewn through the gap (low: you drive over
+ * it), and a dirt path worn through it from the fields to the base
+ */
+function breach(b: Batch, low: boolean) {
+  const { x, z, half } = BREACH;
+  // (along the run and out of the base, south)
+  const [a, c] = FENCE_RUNS.find(([p, q]) => Math.abs(Math.hypot(q[0] - x, q[1] - z) - half) < 0.05 || Math.abs(Math.hypot(p[0] - x, p[1] - z) - half) < 0.05)!;
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const [ux, uz] = [(c[0] - a[0]) / len, (c[1] - a[1]) / len];
+  const [nx, nz] = [-uz, ux];
+  const at = (s: number, o: number): Pt => [x + ux * s + nx * o, z + uz * s + nz * o];
+  const at3 = (s: number, o: number, y: number): [number, number, number] => [x + ux * s + nx * o, y, z + uz * s + nz * o];
+  const ry = -Math.atan2(uz, ux);
+  // The path: worn through the gap, fading out into the grass either side
+  quad(b, [at(-1.3, -16), at(1.3, -16), at(1.6, 16), at(-1.6, 16)], 0.006, EARTH);
+  quad(b, [at(-half + 0.2, -2.5), at(half - 0.2, -2.5), at(half - 0.2, 2.5), at(-half + 0.2, 2.5)], 0.004, EARTH);
+  // Each torn end: a jagged stub of the panel standing off the run's end post, its rebar out of the break
+  for (const side of [-1, 1]) {
+    const s = side * (half + 0.45);
+    const [sx, sz] = at(s, 0);
+    b.add(new THREE.BoxGeometry(0.9, 2.6, FENCE_T).rotateZ(side * 0.12).rotateY(ry).translate(sx, 1.3, sz), PANEL);
+    b.add(new THREE.BoxGeometry(0.5, 1.1, FENCE_T).rotateZ(-side * 0.5).rotateY(ry).translate(...at3(side * (half - 0.05), 0, 0.55)), PANEL);
+    if (!low) for (let k = 0; k < 3; k++) b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).rotateZ(Math.PI / 2 - side * (0.3 + k * 0.2)).rotateY(ry).translate(...at3(side * (half - 0.25), (k - 1) * 0.08, 1.6 + k * 0.4)), STEEL_DARK);
+  }
+  // One panel fallen out onto the grass, flat but for its broken edge on a lump of rubble
+  const [fx, fz] = at(-0.6, 2.6);
+  b.add(new THREE.BoxGeometry(2.8, FENCE_T, 2.4).rotateX(0.07).rotateY(ry).translate(fx, 0.2, fz), PANEL);
+  // The rubble: low lumps of concrete through the gap and either side of it (seeded, the same for everyone)
+  let seed = 9;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < (low ? 8 : 22); k++) {
+    const [rx, rz] = at((rnd() * 2 - 1) * (half + 1), (rnd() * 2 - 1) * 2.2);
+    const w = 0.25 + rnd() * 0.45;
+    const h = 0.1 + rnd() * 0.22;
+    b.add(new THREE.BoxGeometry(w, h, w * (0.6 + rnd() * 0.6)).rotateY(rnd() * Math.PI).translate(rx, h / 2, rz), rnd() < 0.5 ? CONCRETE : CONCRETE_DARK);
+  }
+}
+
 export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Scene | null; tick?: (f: Tick) => void }) {
   // The wall, a stretch a site
   FENCE_RUNS.forEach(([a, c], i) => {
@@ -953,6 +1047,12 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
         b.build(into, { cast: true, receive: true });
       });
     }
+  });
+  // The crack (near only its rebar)
+  site('airbase breach', [BREACH.x - BREACH.half - 17, BREACH.z - 17, BREACH.x + BREACH.half + 17, BREACH.z + 17], (into) => {
+    const b = new Batch();
+    breach(b, low);
+    b.build(into, { cast: true, receive: true });
   });
   // The gates
   for (const g of GATES)
@@ -1018,17 +1118,6 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
   one('airbase hq', [HQ[0], AVENUE[0][1] + AVENUE_HALF, HQ[2], HQ[3] + 3], (b) => hq(b, low));
   one('airbase services', [Math.min(...SERVICES.map((q) => q.rect[0])), Math.min(...SERVICES.map((q) => q.rect[1])), Math.max(...SERVICES.map((q) => q.rect[2])), Math.max(...SERVICES.map((q) => q.rect[3])) + 6.2], (b) => services(b, low));
   one('airbase motor pool', rectOf([[MOTOR_POOL[0], MOTOR_POOL[1]], [MOTOR_POOL[2], MOTOR_POOL[3]], ...SERVICE_ROAD], 2), (b) => motorPool(b, low));
-  // The tanks and the ATVs on the yard south of the trucks, noses south (docs/airbase-aircraft-plan.md Phase 4): no
-  // ink outlines, as every vehicle (kit.ts `bare`)
-  site('airbase motor pool armour', [PARKED_TANKS[0][0] - 4, PARKED_TANKS[0][1] - 5, PARKED_ATVS[PARKED_ATVS.length - 1][0] + 2, PARKED_TANKS[0][1] + 5], (into) => {
-    const b = new Batch();
-    for (const [x, z] of PARKED_TANKS) tank(b, x, z, -Math.PI / 2, !low);
-    PARKED_ATVS.forEach(([x, z], i) => atv(b, x, z, -Math.PI / 2, i === 1 ? SAND : OLIVE, !low));
-    // (straight into the site's own group: only its own meshes are merged, sitework.ts; unlinked, as every vehicle)
-    const before = into.children.length;
-    b.build(into, { cast: true, receive: true });
-    for (const m of into.children.slice(before)) bare(m);
-  });
   for (let i = 0; i < BARRACKS.length; i += 4) {
     const row = BARRACKS.slice(i, i + 4);
     one(`airbase barracks ${i / 4}`, [row[0][0], row[0][1], row[row.length - 1][2], row[0][3] + PATH_OUT], (b) => {
@@ -1052,4 +1141,5 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     BASE_MOVERS.filter((p) => !(low && p.trim))
   );
   vehicles(scene, tick);
+  loans(scene, tick, low);
 }

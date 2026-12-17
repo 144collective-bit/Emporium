@@ -23,6 +23,7 @@ import { createFleet, type Fleet, type ModelKind } from './aircraft';
 import { HANGAR_ROOF, HANGAR_SPOT, type AircraftKind, type Pose } from './airfield';
 import { BASE_HANGAR_ROOF, BASE_HANGAR_SPOT } from './airbase';
 import { PARKED } from './airbasedress';
+import { AIR_LOANS, setTaken, taken, type AirLoan } from './airbaseloans';
 import type { Sfx } from './combat';
 import { CEILING, TUNES, canLeave, flyReach, hullAt, newFlight, type FlyInput, type FlyState, type FlyTune } from './flight-sim';
 import type { stepFly } from './flight-step';
@@ -71,8 +72,8 @@ const NOSE: Record<PlaneId, [number, number]> = { prop: [3.05, 1.2], bizjet: [4.
 const DOOR: Record<PlaneId, [number, number]> = { prop: [0.7, 1.15], bizjet: [2.65, 1.2], heli: [0.35, 1.45], fighter: [2.3, 1.35], chopper: [0.1, 1.55] };
 /** Where each one lives: the hangar it's picked at (the airport's, or Northgate Air Base's) */
 const homeOf = (id: PlaneId) => (HANGAR_OF[id] === 'base' ? BASE_HANGAR_SPOT : HANGAR_SPOT);
-/** The base's parked aircraft (they stand for good), as spheres: bumped off as the airport's are */
-const PARKED_HULLS = PARKED.flatMap((p) => hullAt({ x: p.at[0], y: 0, z: p.at[1], yaw: p.at[2] }, p.kind));
+/** The base's parked aircraft, as spheres (each stand's): bumped off as the airport's are, but for one taken */
+const PARKED_HULLS = PARKED.map((p, i) => ({ id: `air-${i}`, hull: hullAt({ x: p.at[0], y: 0, z: p.at[1], yaw: p.at[2] }, p.kind) }));
 
 /** One aircraft on screen: a fleet of one, its pose from the sim's state */
 interface Craft {
@@ -100,7 +101,7 @@ export function createFly(d: FlyDeps) {
 
   /** One fleet per model and slot (yours, and the hangar's showroom while yours is away), made when first needed */
   const fleets = new Map<string, Fleet>();
-  function fleetFor(slot: 'own' | 'show', id: PlaneId) {
+  function fleetFor(slot: 'own' | 'show' | 'loan', id: PlaneId) {
     const key = `${slot}:${id}`;
     let f = fleets.get(key);
     if (!f) {
@@ -131,8 +132,34 @@ export function createFly(d: FlyDeps) {
     c.fleet.update(t, dt);
   };
 
-  /** Yours: at home in the hangar, flying, or parked wherever you landed */
+  /** Yours: at home in the hangar, flying, or parked wherever you landed (or, on a joyride, the base's one you took) */
   let craft = dress('own', d.myPlane(), home(d.myPlane().model));
+  /** On a joyride (docs/airbase-breakin-plan.md): the base's aircraft you took, and yours, left where it stood */
+  let borrowed: AirLoan | null = null;
+  let own: Craft | null = null;
+  /** The base's aircraft nearest you on foot, when it's nearer than yours (for the prompt, the door and climbing in) */
+  let offer: AirLoan | null = null;
+  function takeOut(a: AirLoan) {
+    own = craft;
+    borrowed = a;
+    const fleet = fleetFor('loan', a.plane);
+    for (const [k, f] of fleets) if (k.startsWith('loan:')) f.group.visible = false;
+    fleet.group.visible = true;
+    fleet.paint(0, a.livery);
+    craft = { id: a.plane, fleet, state: newFlight(a.x, a.z, a.yaw) };
+    pose(craft, clock, 0);
+    setTaken(a.id, true);
+  }
+  /** Out of it: it's back on its stand, nothing kept, and yours is yours again */
+  function giveBack() {
+    if (!borrowed || !own) return;
+    craft.fleet.group.visible = false;
+    setTaken(borrowed.id, false);
+    craft = own;
+    own = null;
+    borrowed = null;
+    tune = TUNES[craft.id];
+  }
   /** The hangar menu's pick while yours is away */
   let show: Craft | null = null;
   let flying = false;
@@ -156,8 +183,9 @@ export function createFly(d: FlyDeps) {
   let camReady = false;
 
   const atHome = () => {
-    const s = craft.state;
-    const h = homeOf(craft.id);
+    const c = own ?? craft;
+    const s = c.state;
+    const h = homeOf(c.id);
     return Math.hypot(s.x - h.x, s.z - h.z) < 0.8 && Math.abs(wrap(s.yaw - h.yaw)) < 0.2 && s.y < 0.3;
   };
   /** The airport's aircraft nearby, as spheres */
@@ -168,7 +196,10 @@ export function createFly(d: FlyDeps) {
       if (Math.abs(p.x - s.x) > 30 || Math.abs(p.z - s.z) > 30 || Math.abs(p.y - s.y) > 20) continue;
       for (const c of hullAt(p, kind)) soft.push(c);
     }
-    for (const c of PARKED_HULLS) if (Math.abs(c.x - s.x) < 30 && Math.abs(c.z - s.z) < 30 && Math.abs(c.y - s.y) < 20) soft.push(c);
+    for (const { id, hull } of PARKED_HULLS) {
+      if (taken.has(id)) continue;
+      for (const c of hull) if (Math.abs(c.x - s.x) < 30 && Math.abs(c.z - s.z) < 30 && Math.abs(c.y - s.y) < 20) soft.push(c);
+    }
     return soft;
   }
   /** The pedals are the lever flying (walk.ts flyFrame): a plane's Faster and Slower, the helicopter's Up and Down */
@@ -205,12 +236,21 @@ export function createFly(d: FlyDeps) {
     get name() {
       return FLY[craft.id].name;
     },
+    /** The prompt on foot: your own (Fly the …) or the base's nearest (Take the jet, Take the helicopter) */
+    get label() {
+      if (!flying && offer) return offer.plane === 'fighter' ? 'Take the jet' : 'Take the helicopter';
+      return `Fly the ${FLY[craft.id].name}`;
+    },
     /** Can you climb out here (on the ground, stopped)? */
     get canLeave() {
       return canLeave(craft.state);
     },
     /** Your aircraft's door for getting in (moments.ts): where it stands, its heading, the door along it and the body's side there */
     doorOf() {
+      if (!flying && offer) {
+        const [u, side] = DOOR[offer.plane];
+        return { x: offer.x, z: offer.z, yaw: offer.yaw, u, side: side - 0.45 };
+      }
       const s = craft.state;
       const [u, side] = DOOR[craft.id];
       return { x: s.x, z: s.z, yaw: s.yaw, u, side: side - 0.45 };
@@ -219,9 +259,20 @@ export function createFly(d: FlyDeps) {
     near(x: number, z: number) {
       if (flying) return Infinity;
       const s = craft.state;
-      const reach = Math.min(...hullAt(s, tune.hull).map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
+      const mine = s.y > 1.5 ? Infinity : Math.min(...hullAt(s, tune.hull).map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
+      // (the base's fighters and helicopters on their stands, taken for a joyride: airbaseloans.ts)
+      offer = null;
+      let reach = mine;
+      for (const a of AIR_LOANS) {
+        if (taken.has(a.id) || Math.abs(a.x - x) > 14 || Math.abs(a.z - z) > 14) continue;
+        const r = Math.min(...hullAt({ x: a.x, y: 0, z: a.z, yaw: a.yaw }, TUNES[a.plane].hull).map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
+        if (r < reach) {
+          reach = r;
+          offer = a;
+        }
+      }
       if (!step && reach < FETCH_NEAR) void loadStep().catch(() => {});
-      return s.y > 1.5 ? Infinity : reach;
+      return reach;
     },
     /** Does your parked aircraft block this spot (walking)? Only its body, so you can walk under the wings */
     blocks(x: number, z: number, pad: number) {
@@ -261,6 +312,8 @@ export function createFly(d: FlyDeps) {
     enter() {
       if (flying) return false;
       if (!step) void loadStep().catch(() => {});
+      if (offer) takeOut(offer);
+      offer = null;
       flying = true;
       tune = TUNES[craft.id];
       const s = craft.state;
@@ -307,6 +360,8 @@ export function createFly(d: FlyDeps) {
         [s.x + fx * end, s.z + fz * end],
       ];
       const [x, z] = spots.find(([px, pz]) => d.free(px, pz)) ?? spots[0];
+      // (a joyride's over the moment you're out: it's back on its stand)
+      giveBack();
       // (`from`: the seat behind the door, for the step down, moments.ts)
       return { x, z, yaw: s.yaw + Math.PI / 2, from: { x: s.x + fx * u, z: s.z + fz * u } };
     },
@@ -319,6 +374,8 @@ export function createFly(d: FlyDeps) {
       delete root.dataset.plane;
       setPedals(false);
       d.aero(VOICE[craft.id], -1);
+      // (on a joyride it goes back to its stand, and yours stays where you left it)
+      if (borrowed) return giveBack();
       craft = dress('own', p, home(p.model));
       tune = TUNES[craft.id];
     },

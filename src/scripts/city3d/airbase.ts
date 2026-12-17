@@ -166,7 +166,14 @@ export const GATE_DRIVE: Rect = [MAIN_GATE.x + APRON_OUT, MAIN_GATE.z - 3.5, NS0
  * `ns3-n`, run to their own turning loops again) */
 export const GATE_ROAD_ENDS: Record<string, number> = {};
 
-/** The fence in straight runs (each edge of its line, but along the wall), broken at the gates */
+/**
+ * The crack in the fence (the owner's call, 2026-12-17, docs/airbase-breakin-plan.md): a stretch of its south side's
+ * west run fallen in, near the south-west corner, wide enough for a tank or a truck to drive out of; a dirt path in
+ * through it from the fields, round the firing range to the base. On the fence's line at x, its opening half `half`
+ */
+const BREACH_X = -690;
+export const BREACH = { x: BREACH_X, z: southFenceZ(BREACH_X), half: 3.2 };
+/** The fence in straight runs (each edge of its line, but along the wall), broken at the gates and the crack */
 export const FENCE_RUNS: [Pt, Pt][] = (() => {
   const out: [Pt, Pt][] = [];
   for (let i = 0; i < FENCE.length; i++) {
@@ -175,13 +182,19 @@ export const FENCE_RUNS: [Pt, Pt][] = (() => {
     // (a gate on this run: the run in two, either side of its opening)
     const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
     const len = Math.hypot(dx, dz);
-    const along = (q: Gate) => ((q.x - a[0]) * dx + (q.z - a[1]) * dz) / len;
-    const g = GATES.find((q) => along(q) > 0 && along(q) < len && Math.abs((q.x - a[0]) * dz - (q.z - a[1]) * dx) / len < 0.01);
+    const along = (q: { x: number; z: number }) => ((q.x - a[0]) * dx + (q.z - a[1]) * dz) / len;
+    const on = (q: { x: number; z: number }) => along(q) > 0 && along(q) < len && Math.abs((q.x - a[0]) * dz - (q.z - a[1]) * dx) / len < 0.01;
+    const g = GATES.find(on);
+    const at = (d: number): Pt => [a[0] + (dx * d) / len, a[1] + (dz * d) / len];
+    if (on(BREACH)) {
+      // (the crack: the run broken either side of it, no piers)
+      out.push([a, at(along(BREACH) - BREACH.half)], [at(along(BREACH) + BREACH.half), b]);
+      continue;
+    }
     if (!g) {
       out.push([a, b]);
       continue;
     }
-    const at = (d: number): Pt => [a[0] + (dx * d) / len, a[1] + (dz * d) / len];
     // (the wall meets each pier: the run stops at its outer face)
     out.push([a, at(along(g) - g.half - PIER)], [at(along(g) + g.half + PIER), b]);
   }
@@ -651,13 +664,10 @@ export const BASE_TREES: [number, number, number][] = [
 export const BASE_SOLIDS: Box[] = [
   ...APRON_MASTS.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, MAST_H]),
   [...HQ, HQ_H],
-  ...PARKED_JEEPS.map((r): Box => [...r, JEEP_H]),
   ...BARRACKS.map((r): Box => [...r, BARRACKS_H]),
   ...SERVICES.map(({ rect, h }): Box => [...rect, h]),
   [...MOTOR_SHED, MOTOR_SHED_H],
   // (nose south: their length along z)
-  ...PARKED_TANKS.map(([x, z]): Box => [x - TANK.W / 2, z - TANK.L / 2, x + TANK.W / 2, z + TANK.L / 2, TANK.H]),
-  ...PARKED_ATVS.map(([x, z]): Box => [x - ATV.W / 2, z - ATV.L / 2, x + ATV.W / 2, z + ATV.L / 2, ATV.H]),
   [WATER_TOWER.x - WATER_TOWER.r, WATER_TOWER.z - WATER_TOWER.r, WATER_TOWER.x + WATER_TOWER.r, WATER_TOWER.z + WATER_TOWER.r, WATER_TOWER.top],
   [...BERM, BERM_H],
   [...RANGE_HOUSE, 4],

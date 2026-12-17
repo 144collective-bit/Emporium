@@ -252,6 +252,9 @@ keep it up to date when what it describes changes.
   card, the list rows and tags) are shared by the kart and fight menus in
   `src/styles/cards.css`, still under their `.race-*` class names.
 
+- **Joyrides from Northgate Air Base**: the base's tanks, ATVs, jeeps and trucks, taken through the crack in its
+  fence and given back when you get out (`docs/guide/airbase.md`, "The break-in").
+
 ## Riding your motorbike (3D walk mode)
 
 - **The bikes' look** (`docs/bikes-plan.md`, the owner's call 2026-12-01: more realistic): real proportions in
