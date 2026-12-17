@@ -1477,6 +1477,8 @@ session.)
 - 2026-12-17, night 25 pass 3 (00:10): H24 (R3) step 2, the countryside's west. The hedges carry on from the
   north-west down the west side outside the highway to short of the river's banks (countryhedges.ts
   `HEDGE_SIDES.west`), the same rule and drawing; the golf course, which no keep holds, ruled out by name ahead of the
-  north-east. The test now checks every side laid has its hedges. Shot before and after (`west-air`). Typecheck, lint,
+  north-east: 29 more runs, about 2.7 km (5.9 km in all), from x -753 in to -249. The test now checks every side laid
+  has its hedges. Shot before and after (`west-air`, which turned out to look mostly at the kart park: the west's
+  hedges lie beyond it, counted rather than seen). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget, smoke (foot). Next: the north-east (round the golf course and
   Crestmont's hills) and the south (round its own field hedges, fieldhedges.ts), each with care.
