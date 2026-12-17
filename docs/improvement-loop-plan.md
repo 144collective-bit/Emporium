@@ -1499,3 +1499,11 @@ session.)
   was the run's loading, as thought). Shot after (`east-land`: a field pattern out to the wall). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its
   own field hedges (fieldhedges.ts, Endswood's land).
+- 2026-12-17, night 25 pass 6 (03:10): H24 (R3) step 5, the countryside's south, done. The hedges lie over the open
+  land from the river's south banks down to the wall, west of the east's (countryhedges.ts `HEDGE_SIDES.south`), kept
+  8 off the south's own field hedges (south.ts `HEDGES`, tested) as well as every keep: 119 more runs, about 17.5 km
+  (35 km in all, every side of the ring laid). `?bench` on the phone tier against step 4's (draws): the interchanges
+  `hw-x1` to `hw-x4` unchanged; `docks` +1, `drive` +2, `airbase-runway` +1, and `street` and `square` +7 each again
+  (the run's loading, as both earlier steps showed). Shot before and after (`south-west`: fields where the green was
+  bare; `south-band` unchanged). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775
+  KB), smoke (foot). H24 done.
