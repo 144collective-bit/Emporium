@@ -8,6 +8,8 @@ import { SOLIDS } from '../src/scripts/city3d/solids';
 import { fromHighway, insideHighway } from '../src/scripts/city3d/highway';
 import { inAirbase } from '../src/scripts/city3d/airbase';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
+import { COPSES, FIELD_PATH } from '../src/scripts/city3d/stadiumroad';
+import { GOLF_RECT } from '../src/scripts/city3d/golflift';
 
 test("the countryside's hedges: a field pattern over each side laid", () => {
   assert.ok(HEDGE_RUNS.length >= 8, `only ${HEDGE_RUNS.length} runs`);
@@ -31,6 +33,9 @@ test("the hedges: outside the ring and its reach, inside the wall, off every str
         assert.ok(!insideHighway(p[0], p[1]) && fromHighway(p[0], p[1]) > HEDGE.highway - 1, `${p} by the highway`);
         assert.ok(p[0] > wx0 && p[1] > wz0 && p[0] < wx1 && p[1] < wz1, `${p} past the wall`);
         assert.ok(!inAirbase(p[0], p[1]), `${p} in the air base`);
+        assert.ok(!COPSES.some(({ at, r: cr }) => Math.hypot(p[0] - at[0], p[1] - at[1]) < cr + 1), `${p} in a copse`);
+        assert.ok(!(p[0] > GOLF_RECT[0] && p[1] > GOLF_RECT[1] && p[0] < GOLF_RECT[2] && p[1] < GOLF_RECT[3]), `${p} on the golf course`);
+        assert.ok(FIELD_PATH.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.6), `${p} on the field path`);
         for (const s of PLAN.streets) assert.ok(distToStreet(s, p) > s.half + h, `${p} on ${s.id}`);
         for (const [sx0, sz0, sx1, sz1] of SOLIDS) assert.ok(!(p[0] > sx0 - h && p[0] < sx1 + h && p[1] > sz0 - h && p[1] < sz1 + h), `${p} through a solid`);
       }
