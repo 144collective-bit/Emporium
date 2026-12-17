@@ -6,7 +6,7 @@
  * - `HEDGE_RUNS`: hedgerows laid across the open land in a loose grid, the lines wandering (no ruler-straight edges),
  *   cut wherever they'd meet anything kept (a road, a verge, the air base, the golf course, a district, the highway's
  *   reach, the wall), the short leftovers dropped, a field gate (a gap) in each long run.
- * - `HEDGE_SIDES`: which parts of the ring's outside are laid so far (H24 in steps: the north-west, the west, the north).
+ * - `HEDGE_SIDES`: which parts of the ring's outside are laid so far (H24 in steps: the north-west, the west, the north, the east).
  */
 import { fromHighway, insideHighway } from './highway';
 import { keepsNear } from './landuse';
@@ -27,6 +27,8 @@ export const HEDGE_SIDES: Record<string, Rect> = {
   // (the north: over the highway's top from the north-west to Crestmont and the golf course, the air base's ground,
   // the stadium's old land's path and copses kept clear)
   north: [-150, WORLD_BOUNDS[1] + 6, 290, -176],
+  // (the east: beyond the airport, Crestmont and the golf course, from the golf course's south edge down to the wall)
+  east: [460, -24, WORLD_BOUNDS[2] - 6, WORLD_BOUNDS[3] - 6],
 };
 /** A hedge's width, height; the gap left for a field gate; nothing of a hedge nearer the highway's line than this */
 export const HEDGE = { w: 0.9, h: 1.25, gate: 3.6, highway: 22 };
