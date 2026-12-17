@@ -162,7 +162,8 @@ keep it up to date when what it describes changes.
     kart park's buildings and stands, their own district since 2026-11-27,
     `kartpark-draw.ts`, drawn into the spot's group, the spot, screens'
     picture, cabinet, people, trees and lamps left at the boot in
-    `kartpark3d.ts`: 4.7 KB, the boot from 772.5 to 767.8; and the
+    `kartpark3d.ts`: 4.7 KB, the boot from 772.5 to 767.8 (that district went with the old park, 2026-12-11:
+    Riverside Raceway's buildings are in its grounds' chunk, `karts2`, `kart-park.md`); and the
     aircraft's models, `aircraft.ts`, asked for by airport.ts on the first
     frame, the flights' poses still worked out from the boot: 8.4 KB, the
     boot from 767.8 to 759.4; and the metro's drawing, `metro-draw.ts`, the
@@ -439,7 +440,7 @@ keep it up to date when what it describes changes.
   (no ticks, crowds, solids or pools of light; those stay with the boot),
   the same every time it runs. Today they're each tile's trees and lamps
   (`world.ts`), the airport's grounds (`airportgrounds3d.ts`, loaded as you approach) and the
-  kart park's grounds and circuit (`kartgrounds3d.ts`); new districts and
+  kart park's grounds and circuit (`kartgrounds2-3d.ts`); new districts and
   building kits come as sites.
   - The boot builds only the sites in the home view's and the intro's
     tiles (`bootSites()` in `tileplan.ts`) and merges them with the rest

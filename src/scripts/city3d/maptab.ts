@@ -14,12 +14,12 @@ export const AREAS: readonly { id: AreaId; label: string; places: readonly SpotI
   { id: 'westlake', label: 'Westlake', places: ['cityhall', 'police', 'courthouse', 'lakehouse'] },
   { id: 'uptown', label: 'Uptown', places: ['tower', 'palmcourt', 'mall'] },
   { id: 'crest', label: 'Crestmont', places: ['hotel', 'civichall', 'golfclub', 'overlook', 'reservoir', 'asterly', 'belvedere', 'glasshouse', 'vellano', 'solenne'] },
-  { id: 'docks', label: 'The Docks', places: ['harbourmaster'] },
+  { id: 'docks', label: 'The Docks', places: ['harbourmaster', 'karts'] },
   { id: 'strip', label: 'Neon Mile', places: ['wildace', 'dragonspire', 'scarab', 'bigcity', 'gondolier', 'lagoon', 'orbit', 'sphere'] },
   { id: 'sunridge', label: 'Sunridge', places: ['sunclub', 'sunpark', 'sunschool'] },
   { id: 'ends', label: 'Endswood', places: ['home', 'endswood', 'aldwyns', 'bunker', 'brook', 'rosas', 'kestrel', 'busgarage', 'rec'] },
   { id: 'lot9', label: 'Lot 9', places: ['lot9'] },
-  { id: 'out', label: 'Out of town', places: ['airport', 'karts', 'northgate'] },
+  { id: 'out', label: 'Out of town', places: ['airport', 'northgate'] },
 ];
 
 /** Every place on the Map tab, in its order */

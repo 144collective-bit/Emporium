@@ -65,7 +65,7 @@ test('the walls marked to climb: real walls among the solids, thin enough to go 
   assert.ok(YARD_SOLIDS.some((b) => !isWall(b)), 'the sheds, trees and beds are not');
 });
 
-test('the fences marked to climb (Phase 2): the courts\' and cages\', Lot 9\'s, the kart park\'s, the airport\'s, the gardens\'; never the forbidden', () => {
+test('the fences marked to climb (Phase 2): the courts\' and cages\', Lot 9\'s, the airport\'s, the gardens\'; never the forbidden', () => {
   const keyOf = (b: readonly number[]) => b.slice(0, 4).map((n) => n.toFixed(3)).join(',');
   const solid = new Set(SOLIDS.map(keyOf));
   assert.ok(HIGH_FENCES.length >= 20 && FENCE_RUNS.length >= 20, `${HIGH_FENCES.length} boxes, ${FENCE_RUNS.length} runs`);

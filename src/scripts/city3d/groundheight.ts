@@ -25,9 +25,6 @@ import { homeFloorY } from './home';
 import { DECK_Y, onDeck } from './waterfront';
 import { onEsplanade } from './boulevard';
 import { departuresY } from './airfield';
-import { circuitSurfaceAt } from './kartcircuit';
-import { BANKS_AREA, bankY } from './kartfacility';
-import { KART_PARK } from './kartpark';
 import { KARTS2, KART2_LAND } from './kartswitch';
 import { footbridgeY } from './liberty';
 import { swingY } from './swingbridge';
@@ -84,8 +81,6 @@ const onSlab = (x: number, z: number) => SLABS.some((s) => x > s.box[0] && x < s
 /** The garage's turntable's disc: stood on while getting into your car at home, its top over the forecourt */
 const DISC = { ...GARAGE_SITE.turntable, top: 0.07 };
 const inLand = (x: number, z: number) => x >= KART2_LAND[0] && x <= KART2_LAND[2] && z >= KART2_LAND[1] && z <= KART2_LAND[3];
-const inPark = (x: number, z: number) => x >= KART_PARK.x0 && x <= KART_PARK.x1 && z >= KART_PARK.z0 && z <= KART_PARK.z1;
-const inBanks = (x: number, z: number) => x > BANKS_AREA[0] && x < BANKS_AREA[2] && z > BANKS_AREA[1] && z < BANKS_AREA[3];
 
 /**
  * The interchanges' frontage roads' sidewalks (docs/exits-plan.md 7a3; drawn by exits3d.ts on each road's side away from
@@ -218,11 +213,7 @@ export const GROUND_LAYERS: GroundLayer[] = [
   { id: 'skydeck', how: 'lift', at: (x, z, yNow) => lift(skyDeckY(x, z, yNow - SLAB), SLAB) },
   // City Hall's and the courthouse's steps and porticos' floors (civic.ts, docs/civic-plan.md): heights of their own
   { id: 'civic', how: 'lift', at: (x, z) => civicY(x, z) },
-  // The kart park's circuit: its own ground (the deck, the banking, the hill), when `yNow` is on it (kartcircuit.ts)
-  { id: 'circuit', how: 'lift', at: (x, z, yNow) => (inPark(x, z) ? lift(circuitSurfaceAt(x, z, yNow)?.y ?? null) : null) },
-  // Its spectators' grass banks, whose berms carry on outside the fence (kartfacility.ts)
-  { id: 'banks', how: 'lift', at: (x, z) => (inPark(x, z) || inBanks(x, z) ? bankY(x, z) + STREET : null) },
-  // Riverside Raceway's ground behind `?karts=new` (kartswitch.ts): the hill, the road over it, the tunnel's floor (kartcourse2.ts)
+  // Riverside Raceway's ground (kartswitch.ts): the hill, the road over it, the tunnel's floor (kartcourse2.ts)
   { id: 'riverside', how: 'lift', at: (x, z, yNow) => (KARTS2.surfaceAt && inLand(x, z) ? lift(KARTS2.surfaceAt(x, z, yNow)) : null) },
 ];
 

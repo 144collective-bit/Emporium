@@ -84,6 +84,25 @@ export const COVER = {
 } as const;
 export type Cover = keyof typeof COVER;
 
+/** Riverside Raceway's ground inside its fence (kartgrounds2-3d.ts; the owner's call, 2026-12-12: no grass round the
+ * track): the tarmac run-off beside the track, patched tarmac, the rubber laid on the racing line, the painted run-off
+ * behind the kerbs, a joint in the tarmac */
+export const RACEWAY = {
+  runoff: '#3d3a55',
+  patch: '#2a2740',
+  rubber: '#1f1c30',
+  paint: '#2f6fb5',
+  paintLight: '#dcdae6',
+  seam: '#4f4c66',
+  /** The hill over the tunnel and the west bank, bare (the owner's call, 2026-12-12): its earth, its steeper faces, its
+   * rocks and their shaded sides, its dry scrub */
+  hill: '#7d6753',
+  scree: '#5e4c40',
+  rock: '#8f8a9c',
+  rockDark: '#6a6578',
+  scrub: '#8c8450',
+} as const;
+
 /** Kerbs: the stone round every block in town, and the grey of The Trenches' and the Docks' */
 export const KERB = {
   town: '#5a5290',

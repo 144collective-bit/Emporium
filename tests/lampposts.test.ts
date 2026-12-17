@@ -19,7 +19,7 @@ import { AIRPORT_LAMPS } from '../src/scripts/city3d/airfield';
 import { DOCK_LAMPS } from '../src/scripts/city3d/docks';
 import { SF_LAMPS } from '../src/scripts/city3d/southfield';
 import { STADIUM_LAMPS } from '../src/scripts/city3d/stadiumroad';
-import { KART_LAMPS } from '../src/scripts/city3d/kartfacility';
+import { LAMPS2 as KART_LAMPS } from '../src/scripts/city3d/kartside2';
 import { DIAGONAL_LAMPS } from '../src/scripts/city3d/downtown';
 import { BLOCK_SPAWN } from '../src/scripts/city3d/projects';
 import { TRENCH_STREETS } from '../src/scripts/city3d/trenches';
@@ -72,7 +72,7 @@ test("the town's post everywhere else: downtown, the Docks and the yards (their 
   only(DOCK_LAMPS, 'town', 'the Docks');
   only(SF_LAMPS, 'town', 'Southfield Yards');
   only(STADIUM_LAMPS, 'town', 'Stadium Road');
-  only(KART_LAMPS, 'town', 'the kart park');
+  only(KART_LAMPS, 'town', 'Riverside Raceway');
   // Open land
   assert.equal(lampStyle(-500, -500), 'town');
 });

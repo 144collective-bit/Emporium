@@ -268,7 +268,7 @@ export const STATIONS: Station[] = [
   { id: 'docks', name: DOCKS_NAME, track: 'main', s: along('main', [EL_STATION, AVENUE_Z]), ...docksTower },
   // (on the north bank avenue's median west of the ring highway, a walk up to the kart park's gate: its platform north
   // of the track (running east), its tower north of that on the open land, the door facing the avenue)
-  { id: 'kart', name: 'Kart Park', track: 'main', s: along('main', [KART_STATION_X, NORTH_AVENUE_Z]), ...kartTower },
+  { id: 'kart', name: 'Exit 8', track: 'main', s: along('main', [KART_STATION_X, NORTH_AVENUE_Z]), ...kartTower },
   // (by Airport Drive just north of the terminal's forecourt: its platform north of the track (running east), its tower
   // north of that, the door facing the track and the forecourt; taxis stop for it on the drive)
   { id: 'airport', name: 'Airport', track: 'branch', s: along('branch', [AIRPORT_STATION_X, BRANCH.z]), tower: [AIRPORT_STATION_X - 1.25, BRANCH.z - 7.5, AIRPORT_STATION_X + 1.25, BRANCH.z - 5.1], door: { x: AIRPORT_STATION_X, z: BRANCH.z - 4.7 }, face: [0, 1] },

@@ -129,7 +129,7 @@ export const LIFT_TIMES = { warn: 6, raise: 12, lower: 12 };
 export const SHIP = { len: 7, beam: 1.8, mast: 7.2, z: ZC - 2 };
 /**
  * Where it anchors west and east of the bridge (x): west of the swing bridge since docs/highway-plan.md Phase 5
- * (swingbridge.ts swings it open for the ship) and east of the river bus's west crossing (riverroute.ts CROSS)
+ * (swingbridge.ts swings it open for the ship); the river bus passes it on its lines along the banks (riverroute.ts)
  */
 export const ANCHOR_X: [number, number] = [BX - 105.5, BX + 46];
 /** Its timetable: a whole round (west to east, then back), when it weighs anchor in each half, its speed and pick-up */

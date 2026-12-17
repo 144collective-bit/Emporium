@@ -26,7 +26,6 @@ import { UPTOWN_BLOCKS, UPTOWN_CROSSINGS, UPTOWN_LANES, UPTOWN_STREETS } from '.
 import { HALF as SWING_HALF, ROAD as SWING_ROAD, SWING_STREET, SX as SWING_X, swingPts } from './swingbridge';
 import { NORTH_BLOCK } from './uptownnorth';
 import { ROAD_RECTS as STADIUM_ROAD_RECTS, STADIUM_CROSSINGS, STADIUM_STREETS } from './stadiumroad';
-import { KART_CROSSINGS, KART_PARK, KART_STREETS } from './kartpark';
 import { COURT, MALL_BLOCK, MALL_CROSSINGS, MALL_STREETS, PARK_BLOCK } from './mall';
 import { CREST_BLOCKS, CREST_CROSSINGS, CREST_STREETS, crestPoly } from './crestmont';
 import { SUN_BLOCKS, SUN_CROSSINGS, SUN_STREETS } from './sunridge';
@@ -454,9 +453,6 @@ export function cityPlan(): StreetPlan {
   // Stadium Road off the north road past the highway (stadiumroad.ts: the stadium itself removed, 2026-11-22)
   for (const t of STADIUM_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1, ...(t.oneway ? { oneway: t.oneway } : {}) });
   for (const c of STADIUM_CROSSINGS) crossings.push({ id: c.id, at: c.at, streets: [...c.streets], lights: false });
-  // Kart Road off the east ring avenue past the highway, and the one-way loop round the kart park's car park (kartpark.ts)
-  for (const t of KART_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1, ...(t.oneway ? { oneway: t.oneway } : {}) });
-  for (const c of KART_CROSSINGS) crossings.push({ id: c.id, at: c.at, streets: [...c.streets], lights: false });
   // Crestmont (crestmont.ts, docs/crestmont-plan.md Phase 2): the Flats' streets across the east-west roads past the
   // highway, Foothill Road, and the hill roads up from it
   for (const t of CREST_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1, ...(t.median ? { median: t.median } : {}) });
@@ -606,7 +602,7 @@ export function cityPlan(): StreetPlan {
   // (Lot 9 by its park and its lane in: its camp, south of the park since docs/south-plan.md Phase 1b, stands back from the
   // avenue behind its strip, and the country road runs on past its fence as it did)
   // (the el down the Docks' line and over the river onto the north bank avenue's median counts too: docks.ts EL_X)
-  ruralSplit(streets, crossings, [...blocks.map((b) => box(b.poly)), ...AIRPORT_AREAS, [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1], [LOT9_RECT[0], LOT9_RECT[1], LOT9_RECT[2], LOT9_PARK[3] + 2], ...STADIUM_ROAD_RECTS, [EL_X - 12, RING_HI - 8, EL_X + 12, RIVER[1] + 8]]);
+  ruralSplit(streets, crossings, [...blocks.map((b) => box(b.poly)), ...AIRPORT_AREAS, [LOT9_RECT[0], LOT9_RECT[1], LOT9_RECT[2], LOT9_PARK[3] + 2], ...STADIUM_ROAD_RECTS, [EL_X - 12, RING_HI - 8, EL_X + 12, RIVER[1] + 8]]);
   // Clubhouse Drive off the country road east, up to Knob Hill Golf Club and round its car park (golflift.ts,
   // docs/golf-plan.md: the owner's call, 2026-11-22)
   const golf = golfStreets();

@@ -44,7 +44,7 @@ import { zoneAt } from './south';
 import { SOUTH_GROUND_RECT } from './southground';
 import { MALL_AREA } from './mall';
 import { SITE as AIRPORT_SITE } from './airfield';
-import { KART_AREA } from './kartfacility';
+import { KART2_LAND } from './kartswitch';
 import { RIVER, SOUTH_ROW } from './layout';
 
 export type District = 'town' | 'trenches' | 'ends' | 'uptown' | 'park' | 'docks' | 'yards' | 'crest' | 'strip' | 'beach' | 'suburb' | 'lot9' | 'mall' | 'airport' | 'karts' | 'airbase';
@@ -103,7 +103,7 @@ export function districtAt(x: number, z: number): District {
   // (Northgate Air Base: everyone inside its fence is its own, docs/military-plan.md Phase 4)
   if (inAirbase(x, z)) return 'airbase';
   if (inRect(AIRPORT_SITE, x, z)) return 'airport';
-  if (inRect(KART_AREA, x, z)) return 'karts';
+  if (inRect(KART2_LAND, x, z)) return 'karts';
   if (inRect(BEACH, x, z)) return 'beach';
   return 'town';
 }

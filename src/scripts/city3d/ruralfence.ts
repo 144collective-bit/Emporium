@@ -10,10 +10,11 @@ import { RURAL, RURAL_RUNS, type RuralRun } from './rural';
 import { GATE_DRIVE, VISITORS_DRIVE } from './airbase';
 import { CLUB_GAPS } from './golflift';
 import type { Rect } from './tiles';
+import { KART2_KEEP } from './kartswitch';
 
 /** The drives that cross a country road's fence (the visitors' car park's and the main gate's at Northgate Air Base;
- * the golf course's drive and footpath, golflift.ts) */
-const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS];
+ * the golf course's drive and footpath, golflift.ts; Riverside Raceway's gate path off the riverside road, kartswitch.ts) */
+const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS, KART2_KEEP[1]];
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import type { Pt } from './streetplan';
 

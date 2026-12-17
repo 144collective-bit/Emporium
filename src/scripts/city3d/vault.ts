@@ -50,7 +50,6 @@ import { FENCE_RUNS as LOT9_RUNS, FENCE_T as LOT9_T, fenceBoxes as lot9Boxes } f
 import { COURT_FENCE_RUNS } from './southyard';
 import { COMMONS_FENCES } from './commons';
 import { THE_BLOCK, blockFence } from './projects';
-import { KART_FENCE } from './kartcircuit';
 import { FENCE_SOLIDS as AIRPORT_FENCE } from './airfield';
 import { BUND_WALLS } from './docksport';
 import { wallAt, wallPlan, wallPose, type WallHold } from './wallclimb';
@@ -76,12 +75,12 @@ tagClimb(HIGH_WALLS, 'wall');
 export const LOW_WALLS: Box[] = [...BUND_WALLS];
 tagClimb(LOW_WALLS, 'wall');
 /**
- * ...and its fences (Phase 2): Lot 9's chain-link and Endswood's ball court's by their runs (they slant), the kart
- * park's (its solid's wider than it is), the Commons' cage and half-courts, The Block's court and the airport's
+ * ...and its fences (Phase 2): Lot 9's chain-link and Endswood's ball court's by their runs (they slant; the old kart
+ * park's went with the park, docs/kart-harbour-plan.md Phase 8, and Riverside Raceway's isn't marked), the Commons' cage and half-courts, The Block's court and the airport's
  */
 export const HIGH_FENCES: Box[] = [...COMMONS_FENCES.map((f) => f as Box), ...blockFence().map((f): Box => [...f, THE_BLOCK.fenceH]), ...AIRPORT_FENCE.map((f) => f as Box)];
 tagClimb(HIGH_FENCES, 'fence');
-export const FENCE_RUNS = [...LOT9_RUNS.map((r) => ({ kind: 'fence' as const, a: r[0], b: r[1], t: LOT9_T, boxes: lot9Boxes(r) })), ...COURT_FENCE_RUNS, ...KART_FENCE];
+export const FENCE_RUNS = [...LOT9_RUNS.map((r) => ({ kind: 'fence' as const, a: r[0], b: r[1], t: LOT9_T, boxes: lot9Boxes(r) })), ...COURT_FENCE_RUNS];
 tagSegs(FENCE_RUNS);
 /** Whether a solid's box is a wall or a fence marked to climb */
 export const isWall = (b: Box) => climbKind(b) !== null;

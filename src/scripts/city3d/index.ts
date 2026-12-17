@@ -126,8 +126,7 @@ import { PLACES } from './places';
 import { placeName } from './places';
 import { hubHooks } from './hubhooks';
 import { buildKartPark } from './kartpark3d';
-import { KART_SPAWN } from './kartpark';
-import { KARTS2, KART2_LAND, kartsNewAsked } from './kartswitch';
+import { KARTS2, KART2_LAND, KART2_PLACE } from './kartswitch';
 import { EXITS_NEW } from './exitswitch';
 import { flattenRolls } from './rolls';
 import { AIR_SPAWN } from './airfield';
@@ -212,12 +211,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const bar = loader.querySelector<HTMLElement>('[data-loader-bar]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progress = (k: number) => bar.style.setProperty('--p', String(k));
-  // Riverside Raceway behind ?karts=new until its switch (kartswitch.ts, docs/kart-harbour-plan.md)
-  KARTS2.on = kartsNewAsked(location.search);
   // (the raised highway's banking, its own chunk, there before anyone drives: banking.ts, docs/exits-plan.md 6c2)
   void import('./banking').then((b) => (EXITS_NEW.bank = b.useBanking()));
   // (its land's rolls levelled before anything's built on them: rolls.ts)
-  if (KARTS2.on) flattenRolls([KART2_LAND]);
+  // (Riverside Raceway's: kartswitch.ts, docs/kart-harbour-plan.md)
+  flattenRolls([KART2_LAND]);
   // ?anim: the animation lab on its own, over the page (no city behind it)
   if (new URLSearchParams(location.search).has('anim')) {
     await (await import('./anim-lab')).openLab(root, { reduced, low: ((root.dataset.tier as Tier) || pickTier(device()).tier) === 'low' });
@@ -338,8 +336,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const corners = buildCornerShops(scene, { low: tier === 'low' });
   // Beams of light over your contracts' drop-offs
   const beacons = buildBeacons(scene, tick, reduced);
-  // The kart park north of the ring highway in the north-east: a place like the landmarks (its pin and panel); its grounds load as you approach
-  const kartPark = buildKartPark(scene, crowd, { tick, reduced, low: tier === 'low' });
+  // Riverside Raceway on the south bank west of the Docks: a place like the landmarks (its pin and panel); its grounds load as you approach
+  const kartPark = buildKartPark(scene);
   spots.push(kartPark.spot, airport.spot);
   // The Fight Club on the south bank: a place too (its pin and panel; its drawing is its own chunk, fightclub.ts, a
   // district loaded as you come near, and `FIGHT_VIEW` its live switch till then). Its pick boxes (the shed and the
@@ -580,15 +578,21 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   progress(0.55);
   await waited(nextFrame());
   // (phones keep half of them: the trim)
-  // (Riverside Raceway's rules, ground and walls with the switch on, and its land kept clear of the trees)
-  const river = KARTS2.on ? await import('./kartcourse2') : null;
-  if (river) {
+  // (Riverside Raceway's rules, ground and walls, their own chunk)
+  const river = await import('./kartcourse2');
+  {
     KARTS2.surfaceAt = river.riversideSurfaceAt;
     KARTS2.wall = river.riversideWall;
-    // (its venue's sheds, racks, benches and stacks: kartvenue2.ts)
-    addSolids((await import('./kartvenue2')).VENUE2_SOLIDS);
+    // (its venue's sheds, racks, benches and stacks, and its people, half on phones: kartvenue2.ts)
+    const venue = await import('./kartvenue2');
+    addSolids(venue.VENUE2_SOLIDS);
+    for (const p of venue.KART2_PEOPLE) if (!(tier === 'low' && p.trim)) crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act });
+    // (its floodlight masts and the venue's lamps: kartside2.ts)
+    const side = await import('./kartside2');
+    addSolids(side.SIDE2_SOLIDS);
+    for (const [x, z, ry, y] of side.LAMPS2) addLamp(x, z, ry, y);
   }
-  scatterOutskirts(Q.trees, 0.6, tier === 'low' ? 0.5 : 1, river ? river.KART2_RECTS : []);
+  scatterOutskirts(Q.trees, 0.6, tier === 'low' ? 0.5 : 1, river.KART2_RECTS);
   buildTrees(tier === 'low');
   buildLamps(scene, tier === 'low', tick, reduced);
   buildBusStops(tier === 'low');
@@ -912,7 +916,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (rec && tycoon) rec.innerHTML = kartRecordsHtml(tycoon.save);
       panelBody.querySelector('[data-kart-walkin]')?.addEventListener('click', () => {
         close();
-        startWalking(KART_SPAWN);
+        startWalking(KART2_PLACE.spawn);
       });
     }
     // The airport's panel: Walk in starts walk mode by the hangar office's door

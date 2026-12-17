@@ -3,7 +3,7 @@
  * shape kart-sim.ts races (`Course`, kartcircuit.ts's), and the track's own numbers the sim reads (`Track`, kart-track.ts):
  * its width and kerbs, where a kart's put back, the grid, the ground across it (kartpark2.ts's hill and cuttings), the
  * tunnel's walls, the item boxes; and the race camera's room in the tunnel and over the hill. DOM-free, tested in
- * tests/kartcourse2.test.ts. Raced behind `?karts=new` until the switch (Phase 8).
+ * tests/kartcourse2.test.ts.
  */
 import type { Course } from './kartcircuit';
 import { COURSES2, CIRCUIT2, CLEAR2, GRID2, GRID2_LATERAL, KERB2, SITE2, TRACK2_HALF, TUNNEL_CLEAR, type Course2Id } from './kartcircuit2';

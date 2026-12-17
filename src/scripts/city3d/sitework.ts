@@ -35,7 +35,7 @@ import { buildOuterDress } from './outerdress3d';
 export interface SiteInit {
   low: boolean;
   placed: Placed;
-  /** Riverside Raceway's switch (`?karts=new`, kartswitch.ts): its land's rolls levelled as the main thread's are */
+  /** Riverside Raceway (kartswitch.ts): its land's rolls levelled as the main thread's are */
   karts2?: boolean;
 }
 

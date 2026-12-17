@@ -33,7 +33,7 @@ import { SOUTHFIELD_RECT, YARDS_RECT } from './southfield';
 import { CAMP_X1 as LOT9_CAMP_X1, FENCE as LOT9_FENCE_BOX, FIELD as LOT9_FIELD, PARK as LOT9_PARK, fromLot9Fence } from './lot9';
 import { BROOK, BROOK_HALF, ESTATE_LAND, VILLAGE_LAND } from './south';
 import { ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
-import { KART_RECTS } from './kartfacility';
+import { KART2_KEEP } from './kartswitch';
 import { TILE, tileKey, type Rect } from './tiles';
 import { inTrenches } from './trenches';
 import { inSunridge } from './sunridge';
@@ -145,7 +145,7 @@ export const INFLUENCES: Influence[] = [
   around('southfield', SOUTHFIELD_RECT, 'lawn', 8, 0.35),
   around('southyards', YARDS_RECT, 'dryGrass', 12, 0.45),
   ...STADIUM_ROAD_RECTS.map((r, i) => around(`stadium-${i}`, r, 'lawn', 12, 0.45)),
-  ...KART_RECTS.map((r, i) => around(`karts-${i}`, r, 'lawn', 14, 0.5)),
+  ...KART2_KEEP.map((r, i) => around(`karts-${i}`, r, 'lawn', 14, 0.5)),
   // Sunridge's desert yards and Crestmont's dry hills: dry grass round them
   around('sunridge', SUNRIDGE_RECT, 'dryGrass', 16, 0.55),
   around('crestmont', CREST_RECT, 'dryGrass', 22, 0.5),

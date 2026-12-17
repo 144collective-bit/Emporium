@@ -66,7 +66,7 @@ import { L1, LINK, ROOF as LINK_ROOF } from './malllink';
 import { COURT_TALLEST, EAST_X, NORTH, SOUTH, WEST_X } from './courtinside';
 import { DOCKS_RECT } from './docks';
 import { FLIGHTS, SITE, poseAt } from './airfield';
-import { KART_PARK } from './kartpark';
+import { KART2_PLACE } from './kartswitch';
 import { DECKS, MARKET_DECK } from './waterfront';
 import { PROMENADE } from './outer';
 import { YARDS_RECT, inYards } from './southfield';
@@ -232,7 +232,7 @@ const EMPORIUM = DOORS.find((d) => d.id === 'emporium')!;
 /** The waterfront's decks (The Trenches' boardwalk, Pier 7's neck and head, the market's deck) and the town's promenades along both banks */
 const WATERFRONT: Rect[] = [...DECKS, [PROMENADE.x[0], PROMENADE.north[0], PROMENADE.x[1], PROMENADE.north[1]], [PROMENADE.x[0], PROMENADE.south[0], PROMENADE.x[1], PROMENADE.south[1]]];
 const JETS = FLIGHTS.filter((f) => f.kind === 'jet');
-const KART_RECT: Rect = [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1];
+const KART_RECT: Rect = KART2_PLACE.site;
 
 /**
  * An airliner's roar at x, z at time `t` (seconds, the timetable's clock): the loudest of the jets rolling fast

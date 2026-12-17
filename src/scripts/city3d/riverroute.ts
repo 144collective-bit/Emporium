@@ -1,20 +1,27 @@
 /*
  * The river bus's loop, timetable and rides (river plan step 4b; its stops
  * are riverbus.ts), as data: DOM-free, tested in tests/riverbus.test.ts.
- * Two boats on one loop round the town's reach, calling at the four stops.
+ * Two boats on one loop round the town's reach and out west to Riverside
+ * Raceway, calling at the five stops.
  *
  * The loop runs east along the north bank (under Liberty Bridge's north
  * approach), crosses the river east of the cruise boat's turn (and the tall
  * ship's east anchorage), runs west along the south bank (under its south
- * approach) and crosses back north west of the tall ship's west anchorage,
- * so it never meets the tall ship or the cruise boat (riverlife.ts); its
- * lines along the banks keep between the bank and the outer lanes. A
+ * approach, the swing bridge and the ring highway's bridge, past the Docks'
+ * quay and the basin's mouth) to the raceway's landing, and crosses back
+ * north just west of it (docs/kart-harbour-plan.md Phase 6: it turned back
+ * west of the tall ship's west anchorage before), so it never meets the tall
+ * ship or the cruise boat (riverlife.ts); its lines along the banks keep
+ * between the bank and the outer lanes, outside the rowing eight's water and
+ * the dinghies'. A
  * function of the clock, the same for everyone: each boat runs from stop to
  * stop at `BUS.v`, easing in and out, and waits `BUS.dwell` at each.
  *
  * A ride (`rideAt()`) goes straight from one stop to another along the loop
  * the shorter way round (no stops between), quickly enough to take at most
- * about `RIDE_MAX` seconds; the river bus card shows how long each takes.
+ * about `RIDE_MAX` seconds round the town (`RIDE_FAR` out to the raceway and
+ * back: the boat's quickest pace is `RIDE_V`); the river bus card shows how
+ * long each takes.
  *
  * x east, z south; world tiles (1 = about 1.8 m).
  */
@@ -23,14 +30,27 @@ import { loopOf, pointAlong, yawOf, type Loop, type Pt } from './riverlife';
 
 /** Its lines along the banks (z): north, south */
 export const LINES: [number, number] = [84.6, 117.6];
-/** Where it crosses the river (x): east of the cruise boat's turn, west of the tall ship's west anchorage */
-export const CROSS: [number, number] = [47, -136];
+/**
+ * Where it crosses the river (x): east of the cruise boat's turn, and out west past Riverside Raceway's stop (since
+ * docs/kart-harbour-plan.md Phase 6: it was just west of the tall ship's west anchorage)
+ */
+export const CROSS: [number, number] = [47, -512];
+/**
+ * Past the dinghies' water (riverlife.ts `DINGHIES`, west of the highway's bridge) it keeps closer in to each bank:
+ * the reach (x) and its lines there (z)
+ */
+export const DINGHY_REACH: [number, number] = [-338, -244];
+export const DINGHY_LINES: [number, number] = [80.6, 122.4];
 const S = (id: StopId) => STOPS.find((s) => s.id === id)!;
 
 /** The loop's corners, in the order it runs (the stops lie on its straights: Uptown, Downtown, South Row, Pier 7) */
 export const WAYPOINTS: Pt[] = [
   [CROSS[1], LINES[1]],
   [CROSS[1], LINES[0]],
+  [DINGHY_REACH[0] - 10, LINES[0]],
+  [DINGHY_REACH[0], DINGHY_LINES[0]],
+  [DINGHY_REACH[1], DINGHY_LINES[0]],
+  [DINGHY_REACH[1] + 10, LINES[0]],
   [-108, LINES[0]],
   [-100, S('uptown').berth],
   [-82, S('uptown').berth],
@@ -45,6 +65,14 @@ export const WAYPOINTS: Pt[] = [
   [-31, S('pier7').berth],
   [-82, S('pier7').berth],
   [-90, LINES[1]],
+  // (on west under the highway's bridge, past the Docks' quay and the basin's mouth, to the raceway's landing)
+  [DINGHY_REACH[1] + 10, LINES[1]],
+  [DINGHY_REACH[1], DINGHY_LINES[1]],
+  [DINGHY_REACH[0], DINGHY_LINES[1]],
+  [DINGHY_REACH[0] - 10, LINES[1]],
+  [S('raceway').x + 12, LINES[1]],
+  [S('raceway').x + 6, S('raceway').berth],
+  [S('raceway').x - 6, S('raceway').berth],
 ];
 /** How tightly it rounds a corner */
 export const CORNER = 4;
@@ -155,8 +183,11 @@ export function busAt(i: number, t: number) {
   return { x: p.at[0], z: p.at[1], yaw: yawOf(p.dir), at };
 }
 
-/** A ride takes at most about this long (it goes quicker over a longer way) */
+/** A ride round the town takes at most about this long (it goes quicker over a longer way) */
 export const RIDE_MAX = 36;
+/** The quickest a ride goes, and so the longest one takes: out to Riverside Raceway or back, the long way's end */
+export const RIDE_V = 11.5;
+export const RIDE_FAR = 60;
 /**
  * A ride from one stop to another: straight there along the loop the shorter way round (backwards if that's
  * shorter: `way`), its pace set so it takes at most `RIDE_MAX`
@@ -166,7 +197,7 @@ export function ride(a: StopId, b: StopId) {
   const way: 1 | -1 = fwd <= ROUTE.len - fwd ? 1 : -1;
   const d = way > 0 ? fwd : ROUTE.len - fwd;
   // (twice the timetable's pace at least: nobody waits at the other stops)
-  const v = Math.min(12, Math.max(2 * BUS.v, d / (RIDE_MAX - 6)));
+  const v = Math.min(RIDE_V, Math.max(2 * BUS.v, d / (RIDE_MAX - 6)));
   return { way, d, ...run(d, v, Math.max(BUS.a, v / 6)) };
 }
 /** Where the boat on a ride from a to b is, s seconds in (its heading the way it's going) */

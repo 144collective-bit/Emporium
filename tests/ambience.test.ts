@@ -106,13 +106,13 @@ test("Sunridge: its quiet hum, its sprinklers and crickets (the suburb layer); n
 
 // The polish pass's sound phase (docs/polish-plan.md theme 3): no built-up part reads as open country, and the
 // places with a sound of their own have a layer
-test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, the airport and the kart park; open land is open", async () => {
+test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, the airport and Riverside Raceway; open land is open", async () => {
   const { HUMS, UPTOWN_HUSH } = await import('../src/scripts/city3d/ambience');
   const { TOWER_SPAWN } = await import('../src/scripts/city3d/skydeck');
   const { INSIDE_SPAWN } = await import('../src/scripts/city3d/mallinside');
   const { HM_SPAWN } = await import('../src/scripts/city3d/docksport');
   const { AIR_SPAWN } = await import('../src/scripts/city3d/airfield');
-  const { KART_SPAWN } = await import('../src/scripts/city3d/kartpark');
+  const KART_SPAWN = (await import('../src/scripts/city3d/kartswitch')).KART2_PLACE.spawn;
   const band = (name: string, x: number, z: number, lo: number, hi: number) => {
     const a = ambienceAt(x, z, 0, 0);
     assert.ok(a.city >= lo - 1e-9 && a.city <= hi + 1e-9, `${name}'s hum ${a.city} (${lo}-${hi})`);
@@ -124,7 +124,7 @@ test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, t
   band("the mall's hall", INSIDE_SPAWN.x, INSIDE_SPAWN.z, HUMS.mall.level - 0.05, 1);
   band('the Docks', HM_SPAWN.x, HM_SPAWN.z, HUMS.docks.level - 0.05, 1);
   band('the airport', AIR_SPAWN.x, AIR_SPAWN.z, HUMS.airport.level - 0.05, 1);
-  band("the kart park's gate", KART_SPAWN.x, KART_SPAWN.z, HUMS.karts.level - 0.05, 1);
+  band("the raceway's gate", KART_SPAWN.x, KART_SPAWN.z, HUMS.karts.level - 0.05, 1);
   const { STRIP_RECT } = await import('../src/scripts/city3d/strip');
   const { YARDS_RECT } = await import('../src/scripts/city3d/southfield');
   band('the Neon Mile', (STRIP_RECT[0] + STRIP_RECT[2]) / 2, (STRIP_RECT[1] + STRIP_RECT[3]) / 2, HUMS.strip.level - 0.05, 1);
@@ -194,10 +194,12 @@ test("Southfield Yards: its compressor on its land, none in the park beside it o
   assert.equal(ambienceAt(e.x, e.z + 2, 0, 0).yards, 0);
 });
 
-test("indoors in the mall's hall (not from over its roof); the kart park's idling engines on its land", async () => {
+test("indoors in the mall's hall (not from over its roof); the raceway's idling engines on its land", async () => {
   const { INSIDE_SPAWN } = await import('../src/scripts/city3d/mallinside');
   const { HALL } = await import('../src/scripts/city3d/mall');
-  const { KART_SPAWN, KART_PARK } = await import('../src/scripts/city3d/kartpark');
+  const { KART2_PLACE } = await import('../src/scripts/city3d/kartswitch');
+  const KART_SPAWN = KART2_PLACE.spawn;
+  const KART_PARK = { x0: KART2_PLACE.site[0], z0: KART2_PLACE.site[1] };
   const inside = ambienceAt(INSIDE_SPAWN.x, INSIDE_SPAWN.z, 0, 0);
   assert.equal(inside.indoor, 1);
   assert.equal(ambienceAt(INSIDE_SPAWN.x, INSIDE_SPAWN.z, HALL.h + 20, 0).indoor, 0, 'the City view over the roof');

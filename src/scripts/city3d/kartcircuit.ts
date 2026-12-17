@@ -1,4 +1,8 @@
 /*
+ * Since the move to Riverside Raceway (docs/kart-harbour-plan.md Phase 8) this circuit is no longer in the city: it's
+ * raced on the Emporium's Sim Rigs only (simrig.ts `SIM_COURSES`), and its types and names are still what the
+ * raceway's courses are written in. Its site, hut, solids and ground below are the retired park's, unread by the city.
+ *
  * The kart park's circuit as data (docs/kart-plan.md): one closed loop with
  * no junctions, raced forward and in reverse, 4.4 wide (four or five karts
  * abreast), with kerbs and grass-and-gravel run-off either side and nothing
@@ -182,7 +186,7 @@ export const START_U = 48;
 /* ---------- The two courses: the circuit forward and in reverse ---------- */
 
 export type CourseId = 'circuit' | 'circuit-reverse';
-/** Any course a race can run: today's circuit's or Riverside Raceway's (kartcircuit2.ts, behind `?karts=new`) */
+/** Any course a race can run: today's circuit's or Riverside Raceway's (kartcircuit2.ts) */
 export type RaceCourseId = CourseId | Course2Id;
 /** Riverside Raceway's two (kartcircuit2.ts's COURSE2_IDS, named here so the save needn't load the circuit to keep their records) */
 export const RIVER_COURSE_IDS: Course2Id[] = ['riverside', 'riverside-reverse'];
