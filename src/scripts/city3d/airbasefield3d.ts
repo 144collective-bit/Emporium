@@ -660,13 +660,17 @@ export function register({ low, scene, tick }: { low: boolean; scene?: THREE.Sce
     scene.add(f.group);
     fleets.push(f);
   }
-  // The flights on the clock (the same for everyone), while the camera's near; still at their stands under reduced motion
-  if (reduced || !moving.length) return;
+  // The flights on the clock (the same for everyone), while the camera's near; still at their stands under reduced motion.
+  // Every fleet updated every frame even so (where it stands, at a time held still): each aircraft's near-or-far switch
+  // follows the camera, or a fleet last updated near kept its near parts drawn from anywhere (exits 8c)
   const near = nearGate(500);
+  let t = 0;
   tick?.(({ dt }) => {
-    if (!near(...FIELD)) return;
-    const t = Date.now() / 1000;
-    for (const m of moving) m.fleet.set(m.i, poseAt(m.f, t));
-    for (const f of fleets) f.update(t, dt);
+    const flies = !reduced && moving.length > 0 && near(...FIELD);
+    if (flies) {
+      t = Date.now() / 1000;
+      for (const m of moving) m.fleet.set(m.i, poseAt(m.f, t));
+    }
+    for (const f of fleets) f.update(t, flies ? dt : 0);
   });
 }

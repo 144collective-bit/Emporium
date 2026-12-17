@@ -50,3 +50,30 @@ test('an aircraft is near within the tier\'s far of the camera, and stays near a
   // (before the first frame there's no far: everything near)
   assert.equal(aircraftNear(5000, 0, 0, 10, false, { x: 0, y: 0, z: 0, far: Infinity }), true);
 });
+
+test('a fleet updated again once its far piece has loaded draws a far-off aircraft in one piece, its near parts hidden', async () => {
+  const THREE = await import('three');
+  const { createFleet } = await import('../src/scripts/city3d/aircraft');
+  const { FAR_PHONE, LOD_EYE } = await import('../src/scripts/city3d/lod');
+  const was = { on: FAR_PHONE.on, eye: { ...LOD_EYE } };
+  FAR_PHONE.on = true;
+  Object.assign(LOD_EYE, { x: 0, y: 30, z: 0, far: 90 });
+  try {
+    const fleet = createFleet('jet', ['#ffffff']);
+    fleet.set(0, { x: 500, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, v: 0, ground: true, gear: true, power: 0 });
+    const meshes = () => fleet.group.children.filter((o): o is InstanceType<typeof THREE.InstancedMesh> => (o as InstanceType<typeof THREE.InstancedMesh>).isInstancedMesh);
+    // (the first update asks for the far piece: until it's here, every aircraft is near)
+    fleet.update(0, 0);
+    const nearOnes = meshes().filter((m) => m.visible).length;
+    assert.ok(nearOnes > 1);
+    for (let i = 0; i < 50 && meshes().length === nearOnes; i++) await new Promise((r) => setTimeout(r, 20));
+    // (the airport and the air base update their fleets every frame, under reduced motion too: exits 8c)
+    fleet.update(0, 0);
+    const shown = meshes().filter((m) => m.visible);
+    assert.equal(shown.length, 1, `${shown.length} meshes drawn for one far-off aircraft`);
+    fleet.dispose();
+  } finally {
+    FAR_PHONE.on = was.on;
+    Object.assign(LOD_EYE, was.eye);
+  }
+});

@@ -480,7 +480,8 @@ function flying(scene: THREE.Scene, tick: (f: Tick) => void, reduced: boolean) {
       fleet?.update(t, dt);
     }
   };
-  place(now(), 0);
+  const still = now();
+  place(still, 0);
   let asked = false;
   tick(({ dt }) => {
     if (!asked) {
@@ -491,11 +492,13 @@ function flying(scene: THREE.Scene, tick: (f: Tick) => void, reduced: boolean) {
             f.fleet = createFleet(f.k, LIVERY[f.k]);
             scene.add(f.fleet.group);
           }
-          place(now(), 0);
+          place(reduced ? still : now(), 0);
         })
         .catch(() => {});
     }
-    if (!reduced) place(now(), dt);
+    // (under reduced motion still placed every frame, at a time held still: each aircraft's near-or-far switch follows the
+    // camera, as the far piece loads after the first frame; otherwise every one kept its near parts at any distance)
+    place(reduced ? still : now(), reduced ? 0 : dt);
   });
   return () => current;
 }
