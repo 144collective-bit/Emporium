@@ -47,7 +47,7 @@
  */
 import { CUPS, CUP_IDS, type CupId } from './kart-sim';
 import { ITEM_NAMES } from './kartitems';
-import { CIRCUIT, CONDS, COURSE_IDS, RIVER_COURSE_IDS, type Cond, type Course, type RaceCourseId } from './kartcircuit';
+import { CIRCUIT, CONDS, RIVER_COURSE_IDS, type Cond, type Course, type RaceCourseId } from './kartcircuit';
 import { courseOf } from './kart-track';
 import { F } from './kartpark';
 import { DECAL_NAMES, KART_DECALS, KART_SPECS, LOOK_COLOURS, PLAYER_KARTS, type KartId, type KartLook } from './mykart';

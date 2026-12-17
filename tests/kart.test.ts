@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRIDGE_H, F, KART_PARK, KART_SPAWN, ROAD, GATE, along, at, frame, locate, wrapS } from '../src/scripts/city3d/kartpark';
 import { CUPS, CUP_IDS, NO_INPUT, RAIN_GRIP, RESET_AT, RESET_T, RUNOFF_CAP, createKartSim, flight, tune, type KartInput } from '../src/scripts/city3d/kart-sim';
-import { CIRCUIT_SOLIDS, COURSES as RACES, COURSE_IDS as RACE_IDS, HUT_DOOR, KERB, TRACK_HALF as RACE_HALF, circuitSurfaceAt, type CourseId as RaceId } from '../src/scripts/city3d/kartcircuit';
+import { CIRCUIT_SOLIDS, COURSES as RACES, COURSE_IDS as RACE_IDS, HUT_DOOR, KERB, TRACK_HALF as RACE_HALF, type CourseId as RaceId } from '../src/scripts/city3d/kartcircuit';
 import { DEFAULT_KART, KART_SPECS, PLAYER_KARTS, cleanKart } from '../src/scripts/city3d/mykart';
 import { CHALLENGE_PRIZE, CLASS_IDS, KART_CATALOG, KART_CLASSES, KART_MOD_IDS, MOD_LEVELS, PAR_LAPS, SERIES_POINTS, SERIES_PRIZES, STARTER_KARTS, XP, kartStats } from '../src/scripts/city3d/catalog';
 import {

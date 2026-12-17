@@ -13,7 +13,7 @@ import { HOME, ROOF_Y, homeFloorY } from '../src/scripts/city3d/home';
 import { DECK_Y, MARKET_DECK, onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
 import { DEPARTURES, departuresY } from '../src/scripts/city3d/airfield';
-import { circuitSurfaceAt as trackSurfaceAt, CIRCUIT, FLY_H } from '../src/scripts/city3d/kartcircuit';
+import { CIRCUIT } from '../src/scripts/city3d/kartcircuit';
 import { KARTS2 } from '../src/scripts/city3d/kartswitch';
 import { riversideSurfaceAt } from '../src/scripts/city3d/kartcourse2';
 import { CIRCUIT2 } from '../src/scripts/city3d/kartcircuit2';

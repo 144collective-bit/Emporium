@@ -6,7 +6,7 @@
  * kartpark.ts; neither depends on anything here.
  */
 import type * as THREE from 'three';
-import type { Cond, CourseId, RaceCourseId } from './kartcircuit';
+import type { Cond, RaceCourseId } from './kartcircuit';
 import type { ItemId } from './kartitems';
 import type { CupId, KartSim } from './kart-sim';
 import type { KartResult, SeriesResult } from './tycoon';
