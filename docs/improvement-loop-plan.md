@@ -1521,3 +1521,11 @@ session.)
   252 to 248, so neither at 232 yet; `lot9` -27, `uptown` -11, `hw-river` -12, `edge` -13, `docks` -5, the rest within
   the run's noise. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.0 of 775 KB), smoke
   (foot). Next: a breakdown of `hw-x1` from the full bench (the earlier one misread a batch's distance).
+- 2026-12-17, night 26 pass 1 (22:10): the hunt (Ready empty; exits 8c waiting on the owner), the Neon Mile and
+  Sunridge by day: the Mile from the air, its boulevard on foot, the resorts from behind, Sunridge from the air, its
+  Parkway on foot and the back yards against the mall. The boulevard, the monorail and the Parkway read finished.
+  Three finds, logged as jobs on the board: **H25 (R1)**, the round gold resort's podium roof (`strip-air`): a wide
+  bare grey slab between the tower and the monorail, no paving, planting or roof plant. **H26 (R2)**, the resorts'
+  backs (`strip-back`): the towers stand straight on the paving with no base, lobby or service door, so they read as
+  cut off. **H27 (R1)**, the strip between Sunridge's back walls and the mall (`sun-back`): bare purple ground with
+  tan patches, no path, verge or planting. Fixes nothing (the hunt's rule).
