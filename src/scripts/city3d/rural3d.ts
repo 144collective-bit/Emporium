@@ -112,8 +112,8 @@ function registerHedges(low: boolean) {
   const hedge = toon(PLANT.hedge);
   const top = toon(PLANT.hedgeTop);
   const trunk = toon(TREE.trunk);
-  // (two of the trees' greens only: each paint is a draw call a tile)
-  const crowns = [toon(TREE.crowns[0]), toon(TREE.crowns[2])];
+  // (one of the trees' greens only: each paint is a draw call a tile)
+  const crowns = [toon(TREE.crowns[0])];
   const crown = new THREE.DodecahedronGeometry(1, 0);
   HEDGE_RUNS.forEach((run, i) => {
     for (let k = 0; k < run.length - 1; k += 6) {
