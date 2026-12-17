@@ -1491,3 +1491,11 @@ session.)
   `airbase-runway` -1. Shot before and after (`north-land`). Typecheck, lint, `npm test`, `test:wide`, build, bake,
   budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its own field hedges (fieldhedges.ts), and
   Crestmont's and the airport's sides.
+- 2026-12-17, night 25 pass 5 (02:10): H24 (R3) step 4, the countryside's east. The hedges lie over the open land
+  beyond the airport, Crestmont and the golf course, from the golf course's south edge down to the wall
+  (countryhedges.ts `HEDGE_SIDES.east`): 58 more runs, about 8.1 km (19.7 km in all). `?bench` on the phone tier
+  against step 3's (draws): `hw-x2` 240, `hw-x3` 231, `hw-x4` 252, `airport` 222 and `golf` 201 all unchanged;
+  `overview` +8 (the hedges seen from high), `drive` -6, and `street` and `square` back down by 7 each (step 3's +7
+  was the run's loading, as thought). Shot after (`east-land`: a field pattern out to the wall). Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its
+  own field hedges (fieldhedges.ts, Endswood's land).
