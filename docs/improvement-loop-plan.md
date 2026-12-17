@@ -1510,3 +1510,8 @@ session.)
   (the run's loading, as both earlier steps showed). Shot before and after (`south-west`: fields where the green was
   bare; `south-band` unchanged). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775
   KB), smoke (foot). H24 done.
+- 2026-12-17 (outside loop hours, during exits 8c): "Build site" fix. The raceway's merge (#457) left seven names
+  declared and never read (kart-types.ts `CourseId`, kart-ui.ts `COURSE_IDS`, kartgrounds2-3d.ts `onHill`, and four
+  imports or bindings in tests/groundheight, kart and kartvenue2), so the typecheck failed on `main` and no build went
+  out. Removed them; nothing drawn or tested changes. Typecheck, lint, `npm test` (3069 pass), `test:wide`, build,
+  bake, budget (bootJs 753.8 of 775 KB).
