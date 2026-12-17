@@ -6,12 +6,13 @@
  * - `HEDGE_RUNS`: hedgerows laid across the open land in a loose grid, the lines wandering (no ruler-straight edges),
  *   cut wherever they'd meet anything kept (a road, a verge, the air base, the golf course, a district, the highway's
  *   reach, the wall), the short leftovers dropped, a field gate (a gap) in each long run.
- * - `HEDGE_SIDES`: which parts of the ring's outside are laid so far (H24 in steps: the north-west first).
+ * - `HEDGE_SIDES`: which parts of the ring's outside are laid so far (H24 in steps: the north-west, then the west).
  */
 import { fromHighway, insideHighway } from './highway';
 import { keepsNear } from './landuse';
-import { WORLD_BOUNDS } from './layout';
+import { RIVER, WORLD_BOUNDS } from './layout';
 import { inAirbase } from './airbase';
+import { GOLF_RECT } from './golflift';
 
 export type Pt = [number, number];
 type Rect = [number, number, number, number];
@@ -20,6 +21,8 @@ type Rect = [number, number, number, number];
 export const HEDGE_SIDES: Record<string, Rect> = {
   // (the north-west: from the wall's corner in to the highway, the `countryside` review shot's view)
   northwest: [WORLD_BOUNDS[0] + 6, WORLD_BOUNDS[1] + 6, -150, -150],
+  // (the west: on down from the north-west to short of the river's banks, the highway's outside)
+  west: [WORLD_BOUNDS[0] + 6, -150, -215, RIVER[0] - 34],
 };
 /** A hedge's width, height; the gap left for a field gate; nothing of a hedge nearer the highway's line than this */
 export const HEDGE = { w: 0.9, h: 1.25, gate: 3.6, highway: 22 };
@@ -35,6 +38,8 @@ export function hedgeOpen(x: number, z: number) {
   const [wx0, wz0, wx1, wz1] = WORLD_BOUNDS;
   if (x < wx0 + 4 || z < wz0 + 4 || x > wx1 - 4 || z > wz1 - 4) return false;
   if (insideHighway(x, z) || fromHighway(x, z) < HEDGE.highway) return false;
+  // (never on the golf course, which no keep holds: golflift.ts)
+  if (x > GOLF_RECT[0] - 4 && z > GOLF_RECT[1] - 4 && x < GOLF_RECT[2] + 4 && z < GOLF_RECT[3] + 4) return false;
   // (the air base's fenced ground too, a margin round it: its keep is only its fence's line and what's by it)
   for (const [dx, dz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) if (inAirbase(x + dx, z + dz)) return false;
   for (const k of keepsNear(x, z)) if (!k.gone && k.hit(x, z, HEDGE.w / 2 + 1)) return false;

@@ -9,13 +9,15 @@ import { fromHighway, insideHighway } from '../src/scripts/city3d/highway';
 import { inAirbase } from '../src/scripts/city3d/airbase';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 
-test("the countryside's hedges: a field pattern over the north-west's open land", () => {
+test("the countryside's hedges: a field pattern over each side laid", () => {
   assert.ok(HEDGE_RUNS.length >= 8, `only ${HEDGE_RUNS.length} runs`);
   const length = HEDGE_RUNS.reduce((n, r) => n + r.slice(1).reduce((m, q, i) => m + Math.hypot(q[0] - r[i][0], q[1] - r[i][1]), 0), 0);
   assert.ok(length > 600, `only ${length.toFixed(0)} of hedge`);
   for (const r of HEDGE_RUNS) assert.ok(r.length >= 2, 'a run of one point');
-  const [x0, z0, x1, z1] = HEDGE_SIDES.northwest;
-  for (const r of HEDGE_RUNS) for (const p of r) assert.ok(p[0] >= x0 - 4 && p[0] <= x1 + 4 && p[1] >= z0 - 4 && p[1] <= z1 + 4, `${p} off its side`);
+  const sides = Object.values(HEDGE_SIDES);
+  for (const r of HEDGE_RUNS) for (const p of r) assert.ok(sides.some(([x0, z0, x1, z1]) => p[0] >= x0 - 4 && p[0] <= x1 + 4 && p[1] >= z0 - 4 && p[1] <= z1 + 4), `${p} off every side laid`);
+  // (each side laid has hedges of its own)
+  for (const [id, [x0, z0, x1, z1]] of Object.entries(HEDGE_SIDES)) assert.ok(HEDGE_RUNS.some((r) => r.some((p) => p[0] >= x0 && p[0] <= x1 && p[1] >= z0 && p[1] <= z1)), `no hedges on the ${id}`);
 });
 
 test("the hedges: outside the ring and its reach, inside the wall, off every street, solid and the air base", () => {

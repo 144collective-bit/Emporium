@@ -161,7 +161,8 @@ keep it up to date when what it describes changes.
   `RURAL_KEEPS` in landuse.ts), the odd lamp (`RURAL_LAMPS`, at the boot) and
   a little traffic (routes.ts `RURAL_SPOTS`); and the countryside's field
   hedges over the open land between them (`countryhedges.ts`, the
-  improvement loop's H24, laid side by side, the north-west first:
+  improvement loop's H24, laid side by side: the north-west, then the
+  west down to short of the river; never on the golf course:
   `HEDGE_SIDES`, `HEDGE_RUNS`, `hedgeOpen()`: wandering lines cut wherever
   they'd meet a road, keep, the air base or the highway's reach, a field gate
   in each long run, a tree in them now and then; tested in
