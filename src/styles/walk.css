@@ -1524,6 +1524,16 @@
   color: #f1efe6;
   pointer-events: none;
 }
+/* In your car's driver's seat (drive.ts sets .in-seat) the dials sit bottom centre, where the Get out prompt is: with
+   a mouse it goes to the bottom left, level with the speed readout (on touch it's already under the header, below) */
+@media not (pointer: coarse) {
+  .city.is-driving.in-seat .walk-prompt {
+    left: 16px;
+    bottom: 16px;
+    transform: none;
+    animation: none;
+  }
+}
 /* (the readouts are the menus' arcade kit: pixel digits in the coin's yellow, docs/controls-plan.md Phase 2) */
 .drive-hud b {
   min-width: 2.2ch;

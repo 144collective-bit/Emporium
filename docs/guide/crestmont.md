@@ -54,7 +54,7 @@ keep it up to date when what it describes changes.
   `parkedCars()`). Phase 5 (the Flats' estates) is built: `estates.ts`
   (DOM-free, tested in `tests/estates.test.ts`): `ESTATES` on
   `ESTATE_BLOCKS` (the blocks the Drive leaves, but `KEPT`: the grand
-  hotel's crest-2-0 and the metro station's crest-0-0), back to back so
+  hotel's crest-2-0 and the metro station's crest-0-0; the station's block laid out as a garden round its foot since the improvement loop's H22, crestsites.ts `STATION_GARDEN`: a paved apron round the stair tower, paths from it to the block's west, north and south edges, planted beds in groups, tested in `tests/crestsites.test.ts`, drawn by crestsites3d.ts), back to back so
   each faces a north-south street; each in its own frame (`toWorld()`,
   `rectToWorld()`): hedges (`hedgesOf()`), a gate (`piersOf()`), the
   forecourt's fountain and car (`ESTATE_CARS`), the house (`House`, five

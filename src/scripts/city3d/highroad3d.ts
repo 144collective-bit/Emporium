@@ -15,9 +15,10 @@ import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
 import { fruitTree } from './gardenkit3d';
-import { FRONT as SF, GAP, GREEN, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
+import { tagSegs } from './climbable';
+import { FRONT as SF, GAP, GREEN, GREEN_WALL_RUNS, SHOP_DRESS, SHOP_DRESS_OF, STREET, STREET_SOLIDS, greenBack, greenRails, pathX, type ShopDress, type StreetThing } from './highroaddress';
 import { BACK_IN, HEIGHT, PUB_SHELL, SHOPS, STATION_DOOR, STATION_WALL, shopFoot, type Shop } from './highroad';
-import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, GATES, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_ROOM_SOLIDS, PUB_SOLIDS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RINGS, along, bulbs, pubAt, yardWalls } from './pubdress';
+import { BACK_DOOR, BACK_WINDOWS, BARREL, BARRELS, BIN, CHIMNEYS, FESTOONS, GATES, HATCH, PARASOL, PIERS, PLANTERS, POSTS, POST_H, PUB, PUB_FRONT, PUB_ROOM_SOLIDS, PUB_SOLIDS, PUB_WALL_RUNS, SIDE_DOOR, SIDE_WINDOWS, TABLE, TABLES, YARD, YARD_RINGS, along, bulbs, pubAt, yardWalls } from './pubdress';
 import { registerPubInside } from './pubinside3d';
 import { BUILDING_STAIRS as STATION_STAIRS, LINE_COLOUR, STAIR_RUN as STATION_STAIR_RUN } from './southline';
 
@@ -388,6 +389,8 @@ export function registerHighRoad(low: boolean, scene: THREE.Scene | null = null)
   if (scene) {
     addSolids(STREET_SOLIDS);
     addSolids(PUB_SOLIDS);
+    // (the green's railings and back wall, the pub's yard walls: gone over, docs/climb-plan.md Phase 3)
+    tagSegs([...GREEN_WALL_RUNS, ...PUB_WALL_RUNS]);
     addSolids(PUB_ROOM_SOLIDS);
     const m = shutters();
     if (m) scene.add(m);

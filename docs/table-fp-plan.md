@@ -140,7 +140,7 @@ each with the owner's sign-off. Keep this file and its row in
   swing back and the release at the foul line, the ball rolling on down the
   lane in view.
 
-**Built (2026-12-11, waiting on the owner's sign-off):**
+**Built (2026-12-11) and live:**
 
 - bowlstance.ts (DOM-free, `tests/bowlstance.test.ts`): `bowlStance()` his
   eye over his feet back on the approach (`BOWL_FP.start`), on the arrows,

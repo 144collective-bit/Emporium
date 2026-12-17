@@ -11,24 +11,17 @@ import { TRACKS } from '../src/scripts/city3d/metro';
 import { inWater } from '../src/scripts/city3d/river';
 import { BRIDGE_PIERS } from '../src/scripts/city3d/waterfront';
 import {
-  BESIDE,
   CLEARANCE,
   DECK_HALF,
   DECK_Y,
   EXITS,
-  OUTER_LANE,
   PIER_GAP,
-  RAMPS,
-  RAMP_GRADE,
-  RAMP_HALF,
-  REACH,
   RING_LEN,
   exitS,
   ringAt,
   ringPoint,
   ringS,
   sGap,
-  steepest,
 } from '../src/scripts/city3d/viaduct';
 import { PIERS, PIER_CLEAR } from '../src/scripts/city3d/viapiers';
 import { swingRoadY } from '../src/scripts/city3d/swingbridge';
@@ -72,73 +65,6 @@ test('nine exits: 1 to 8 numbered clockwise from the stadium and 6A between 6 an
     const s = (exitS(e) - start + RING_LEN) % RING_LEN;
     assert.ok(s > last, `exit ${e.n} after the one before`);
     last = s;
-  }
-});
-
-test("each exit's ramps keep to its corner side, clear of the next arterial along the ring", () => {
-  const meets = RING_MEETS;
-  for (const e of EXITS) {
-    const s0 = exitS(e);
-    for (const c of meets) {
-      if (c.id === e.crossing) continue;
-      const d = sGap(s0, ringS(c.at[0], c.at[1]).s) * e.side;
-      assert.ok(d < 0 || d > REACH + 4, `exit ${e.n}: ${c.id} is ${d.toFixed(1)} along its side`);
-    }
-    for (const r of RAMPS.filter((r) => r.exit === e.n))
-      for (const p of r.pts) assert.ok(sGap(s0, ringS(p[0], p[1]).s) * e.side > -0.5, `${r.id} strays to the other side`);
-  }
-});
-
-test("each quadrant's ramps by its form: a loop and a straight ramp round it, a slip ramp, or none; every exit gets off and on", () => {
-  for (const e of EXITS) {
-    const mine = RAMPS.filter((r) => r.exit === e.n);
-    for (const q of [-1, 1] as const) {
-      const side = mine.filter((r) => r.q === q);
-      const form = q < 0 ? e.inner : e.outer;
-      assert.deepEqual(side.map((r) => r.shape).sort(), form === 'full' ? ['loop', 'straight'] : form === 'slip' ? ['slip'] : [], `exit ${e.n} ${q}`);
-      if (form === 'full') assert.deepEqual(side.map((r) => r.kind).sort(), ['off', 'on']);
-    }
-    assert.ok(mine.some((r) => r.kind === 'off') && mine.some((r) => r.kind === 'on'), `exit ${e.n} gets off and on`);
-  }
-});
-
-test('every ramp meets the arterial at grade at its terminal, climbs no steeper than it may, and joins the outer lane at deck height', () => {
-  for (const r of RAMPS) {
-    const e = EXITS.find((x) => x.n === r.exit)!;
-    const art = PLAN.streets.find((s) => s.id === e.street)!;
-    assert.ok(distToStreet(art, r.terminal) < 0.5, `${r.id}: its terminal on ${e.street}`);
-    const atTerminal = r.kind === 'off' ? r.pts.length - 1 : 0;
-    const atDeck = r.kind === 'off' ? 0 : r.pts.length - 1;
-    assert.deepEqual(r.pts[atTerminal], r.terminal);
-    assert.equal(r.ys[atTerminal], 0);
-    assert.equal(r.ys[atDeck], DECK_Y);
-    const deck = ringS(r.pts[atDeck][0], r.pts[atDeck][1]);
-    assert.ok(Math.abs(Math.abs(deck.o) - OUTER_LANE) < 0.05, `${r.id} joins the outer lane`);
-    // The way it's driven there is the carriageway's own (clockwise inside, anticlockwise outside)
-    const next = r.pts[r.kind === 'off' ? 1 : r.pts.length - 2];
-    const along = sGap(ringS(next[0], next[1]).s, deck.s) * (r.kind === 'off' ? -1 : 1);
-    assert.ok(along * (r.q < 0 ? 1 : -1) > 0, `${r.id} runs the carriageway's way`);
-    assert.ok(steepest(r) <= RAMP_GRADE + 1e-6, `${r.id}: ${steepest(r).toFixed(3)}`);
-    // Off the deck everywhere but where it joins, and level with it there
-    for (let i = 0; i < r.pts.length; i++) {
-      const { o } = ringS(r.pts[i][0], r.pts[i][1]);
-      if (Math.abs(o) < BESIDE - 0.01) assert.equal(r.ys[i], DECK_Y, `${r.id} over the deck below its height at ${i}`);
-    }
-  }
-});
-
-test("an exit's ramps never run into each other", () => {
-  for (const e of EXITS) {
-    const mine = RAMPS.filter((r) => r.exit === e.n);
-    for (let a = 0; a < mine.length; a++)
-      for (let b = a + 1; b < mine.length; b++)
-        for (let i = 0; i < mine[a].pts.length; i++)
-          for (let j = 0; j < mine[b].pts.length; j++) {
-            const [p, q] = [mine[a].pts[i], mine[b].pts[j]];
-            // (both up on the deck where they join it is the deck itself)
-            if (mine[a].ys[i] === DECK_Y && mine[b].ys[j] === DECK_Y) continue;
-            assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 2 * RAMP_HALF + 0.3, `${mine[a].id} meets ${mine[b].id}`);
-          }
   }
 });
 

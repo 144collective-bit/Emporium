@@ -16,7 +16,10 @@ keep it up to date when what it describes changes.
   (boats, a boathouse, people, its sound; built). The three strips south
   of the ring avenue (and their courts) became Uptown (below).
   - `westlake.ts` (DOM-free, tested in `tests/westlake.test.ts`): the big
-    block (`BIG`: `X0` clear of the highway's slip lanes, `X1` its
+    block (`BIG`: `X0` clear of the west interchange's ramp and frontage road
+    (its south-west corner square since docs/exits-plan.md Phase 7a2b:
+    `EXIT_NOTCH` is that one corner; the south-west gate kept at `SW_GATE_X`
+    where it stood), `X1` its
     sidewalk alongside the Parkway's, `Z0` the highway's north side round
     its north-west bend, `ZS` the west ring avenue), `WESTLAKE_BLOCKS` in
     the street plan as a park, `WESTLAKE_RECT` (the outskirts' trees keep off it);
@@ -128,7 +131,7 @@ keep it up to date when what it describes changes.
     `ROAD_AREA`) and **the walk** from the park's north gate
     (westlake.ts `gate-n`) under the raised highway's deck (`WALK`, the
     deck's piers and dressing keep off it) to a zebra over Stadium Road
-    (`ZEBRA`) onto the open land. Drawn by `stadiumgrounds3d.ts`, loaded as
+    (`ZEBRA`) onto the open land, and from there **the field path** (`FIELD_PATH`, the improvement loop's H21): gravel on the rolling ground across the stadium's old land to the air base visitors' car park's west edge, shrubs in groups along it (near), the outskirts' trees keeping off it (landuse.ts `stadium-field-path`), and copses on the old land round it (`COPSES`: groups of shrubs with two or three round trees each, their bulk at every distance and the small shrubs near, clear of the path, the road and the base; H21's second step), all in the park's chunk (`FIELD_RECTS`, `FIELD_AREA`), tested in `tests/stadiumroad.test.ts`. Drawn by `stadiumgrounds3d.ts`, loaded as
     you approach with the park's chunk (`LAZY_DISTRICTS`: `westlake`, its
     rect the park's and `ROAD_AREA`). The visitor's clock the live lines
     read moved to `clock.ts`. Exit 1A's sign reads Westlake · Northgate.

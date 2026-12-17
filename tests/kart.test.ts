@@ -33,7 +33,7 @@ import { BADGES, MISSIONS } from '../src/scripts/city3d/missions';
 import { HIGHWAY_HALF, fromHighway, insideHighway } from '../src/scripts/city3d/highway';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { SOLIDS } from '../src/scripts/city3d/solids';
-import { rampLand } from '../src/scripts/city3d/viaduct';
+import { rampLand } from '../src/scripts/city3d/exitland';
 
 const inSite = (x: number, z: number, m = 0) => x >= KART_PARK.x0 + m && x <= KART_PARK.x1 - m && z >= KART_PARK.z0 + m && z <= KART_PARK.z1 - m;
 

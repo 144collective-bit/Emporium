@@ -369,12 +369,41 @@ lettered steps, each merged.
      found on the way: the old ramps' land shapes two live things, viaduct.ts `rampLand()` (where The Trenches' land
      may go, trenches.ts `inTrenches()`, and the map's seams, seams.ts) and `quadrantEdge()` (Westlake's outline by
      exit 8, westlake.ts). Taking them off the old ramps moves land and Westlake's blocks (the snapshot), so the
-     next slice swaps them for the interchanges' land with shots, and asks if anything would move; with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
+     next slice swaps them for the interchanges' land with shots, and asks if anything would move. **7a2b4 done
+     (2026-12-12, the owner's "A"):** the exits' land is the interchanges' (exitland.ts `rampLand()`: the plan's ramp
+     streets, a kerb and `RAMP_CLEAR` out; tests/exitland.test.ts). The seams keep The Trenches' ground off it
+     (`inTrenches()` itself is plain geometry now: trenches.ts is part of the street plan, which the land is read
+     from); it barely moved there (1624 cells of it inside The Trenches against the old 1647: the west and south
+     ramps run where the old ones did). Westlake's south-west corner is square again (`EXIT_NOTCH` the one corner):
+     the old exit 8's cloverleaf took it, and the west interchange's ramp and frontage road run straight north
+     outside its west edge, so about 26 by 66 of land is the park's again; its south-west gate stays where it stood.
+     The snapshot moved for that alone (Westlake's block), the owner's call. `quadrantEdge()` and the old land
+     removed. **7a2b5 done (2026-12-12, the owner's "Remove old RAMPS"):** the old ramps' data itself
+     is gone (viaduct.ts `RAMPS`, `QUAD`, `REACH`, `RAMP_GRADE`, `steepest()` and the cloverleaf's paths; the four
+     tests of their shape in tests/viaduct.test.ts; scripts/exits-fit.mjs and `npm run exits-fit`). The routes
+     test's "an old gap closed" keeps the place written down (exit 1's inner slip, s 1718.32); the corner road's
+     lamps keep off every street in the plan, the new ramps with them. Kept: `EXITS` (their signs till 7b1),
+     `RAMP_HALF`, `BESIDE`, `SLIP` (cornerroad.ts). Nothing drawn or solid changes. **7a2b done.** Before that, with them, the metro's pillars stood by the city's plan (metro.ts reads `PLAN_BEFORE_EXITS`
      until then, the owner's call (a), 2026-12-08), its three spans over the new interchanges brought within 18 (24 at
      the north interchange on ns3, 23 at exit 7, 23.3 on the west run at z 64.5 if stood by the new plan as it is).
    - **7b1, the signs.** The exits relettered 1A to 4B on the gantries, signs and the world map (`EXIT_SIGNS`,
-     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten.
-   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons.
+     `GANTRIES`, `exitBadge()`); `docs/guide/highway.md` rewritten. **Done (2026-12-12, the owner's "signs first"
+     then "then 7b1"):** exitsigns.ts (the boot's, light: `EXIT_NAMES` as the table above, `EXIT_SIGNS`,
+     `exitBadge()`, the world map's green badges back); viasigns.ts places two gantries before every off-ramp, an
+     advance one 95 ahead of its gore past its deceleration lane and one at the gore, a cantilever off the median
+     where the parapet's open beside the ramp, both off the metro and the deck's lamps, the panel over the exit-only
+     lane inside the parapet; a RING HIGHWAY sign by every on-ramp's foot. Tested in tests/exitsigns.test.ts.
+   - **7b2, the kit.** The smart gantries, LED studs, CCTV masts and curve chevrons. **Done (2026-12-12, the owner's
+     "then start 7b2, the kit"):** viakit.ts (DOM-free, the highway drawing's chunk; tests/viakit.test.ts):
+     `SMART_GANTRIES`, one over each carriageway ahead of every exit's advance sign (`SMART.ahead` 70, at least
+     `SMART.clear` 25 from any sign gantry), a lane signal over each of its three lanes (`LANE_SIGNALS`: a green arrow
+     down; the atlas has the red X and the amber diagonal too, never a number); `STUDS` along the line by the median,
+     between the lanes and by the edge every 6 on both carriageways (`studsAlong()`) and down each gore's edges
+     (`GORE_STUDS`), tiny, glowing at night, near only and not on phones; `CCTV_MASTS` on the median at each
+     interchange and each corner, off the lamps, every gantry and the metro; `CHEVRONS` round the ring's four corners
+     (viaduct.ts `RING_CORNERS`), each carriageway's on the bend's outside (the inner one's by the median, the outer
+     one's on the parapet), facing its traffic, pointing into the turn. Drawn in the deck's own stretch sites
+     (viaduct3d.ts), one small atlas (`viaduct-kit-glow`, `viaduct-kit-board`): no new sites.
 
    **7a1 done** (2026-12-06): the new interchanges are on for everyone. exitswitch.ts reads the page's address as the
    code loads (`?exits=old` the old ramps, kept to compare until 7a2; with no page, the tests and the bake, off), and
@@ -422,7 +451,25 @@ lettered steps, each merged.
    and 6A's last, with streetplan.ts `cityPlan()` no longer laying the old ramps.
 8. **Polish and performance.** `?bench` views for each interchange; the phone tier's draws the same as or lower than
    today's `hw-exit`; the review shots by day and at night; the widths and phones turned sideways for any card;
-   `npm run smoke`; this plan closed with what it measured.
+   `npm run smoke`; this plan closed with what it measured. Taken in two (the loop, night 21): **8a done
+   (2026-12-13):** a `?bench` view over each interchange, `hw-x1` to `hw-x4` (bench.ts, framed from high outside the
+   ring as `hw-exit` was; tests/exitsbench.test.ts). Not measured yet: the headless bench (`SHOTS_BENCH=1`) built the
+   city and then never reported in over an hour on the loop's machine, twice, so its phone-tier draws against
+   `hw-exit` are 8b's, on a real phone (`?bench`) or once the headless run's stall is found. **8b**: that measure,
+   the review shots by day and at night per interchange, the smoke, and this plan closed. **The stall found
+   (2026-12-13, the owner's "loop chases the stall"):** not a stall: `?bench` waits for every site in the city to
+   be built, and on a software renderer each frame drew for about 5 s and gave the build 12 ms, so the wait ran
+   past an hour. It now draws only every 10 s while it waits and gives each frame 40 ms of building (index.ts
+   `benchWaits`): every site built in 86 s, the whole headless run about nine minutes. **Measured, the phone tier
+   (headless: draws and triangles mean something, frame times don't):** `hw-exit` today 232 draws; the
+   interchanges `hw-x1` 265, `hw-x2` 240, `hw-x3` 231, `hw-x4` 252. "Today's `hw-exit`" when this plan was written
+   (main on 2026-11-21, built and benched the same way): **199**. So the target isn't met: the interchanges are 32
+   to 66 over it. The whole city has grown since (the median view +11.5 of 52 compared, the views along the highway
+   +22 to +33: `hw-river` +22, `hw-straight` +29, `hw-exit` +33), so the interchanges' own share is perhaps 10 to 35
+   draws a view. **8c (next; the owner's call, 2026-12-17: hold them to today's `hw-exit`, 232, not the written 199):**
+   bring the interchange views down to 232 or under on the phone tier, `hw-x1` (265) and `hw-x4` (252) the two over (the frontage
+   roads', ramps' and kit's materials shared or merged, the studs and the kit's boards on the phone tier
+   reviewed), then 8b's shots and the plan closed.
 
 ## Risks
 

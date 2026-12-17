@@ -562,6 +562,21 @@ export function eyeFrame(head: THREE.Vector3, forward: THREE.Vector3, unit: numb
   return out.makeBasis(right, UP, f.clone().negate()).setPosition(at);
 }
 
+/**
+ * Which side of the eye his skeleton's arm `S` is on (1 the right, -1 the left, as `reachArm()` and `swingArm()` take
+ * it): he faces his own +z, so his +x side (the skeleton's R) is on the eye's left
+ */
+export const eyeSide = (S: 'L' | 'R'): 1 | -1 => (S === 'R' ? -1 : 1);
+
+/**
+ * Over a low vault an arm is drawn only while its hand could be in the view: out ahead of the eye (`ahead`, these
+ * metres) and no more than `under` (radians) below the way he's looking (`pitch`, up positive; the laid arm's frame is
+ * level). Once he's over the top the hand he planted is under him and then behind: from his eyes only the upper arm
+ * would show, a dark stub at the bottom of the view
+ */
+export const VAULT_ARM = { ahead: 0.05, under: 0.9 };
+export const armAhead = (l: LaidArm, pitch = 0): boolean => l.wrist.z < -VAULT_ARM.ahead && Math.atan2(l.wrist.y, -l.wrist.z) > pitch - VAULT_ARM.under;
+
 /** One of his arms as the skeleton has it, in the world: the shoulder, elbow and hand bones, and which way the back of the hand faces */
 export interface BodyJoints {
   shoulder: THREE.Vector3;
@@ -594,6 +609,24 @@ const tB = new THREE.Vector3();
  * These metres, the eye's frame.
  */
 export const FP_FIX = { lift: 0.1, pull: 0.45, reach: 0.12, near: 0.3, top: -0.03, soft: 0.03 };
+/**
+ * On a narrow screen (a phone upright) the guard's fists stay in shot (the owner's call, 2026-12-12: the clips' guard
+ * holds one fist wider than the other, and from the eye on an upright phone it sat half off the screen's edge): each
+ * wrist no further from the middle than `inShot` of the half-view's width at its depth (the fist leans in from its
+ * wrist, so all of it is in shot and the two fists stay apart), eased under it over `soft` (metres: no edge to slide along). `bodyArm()` takes the view as a
+ * `GuardShot`.
+ */
+export const GUARD_SHOT = { inShot: 0.7, soft: 0.012 };
+/**
+ * The view the guard's fists must stay in: `wide` the half-view's width a metre off (the tangent of half its angle
+ * across), `back` how far the arms are held off the eye (metres: fistsview.ts' push on a narrow screen) and `tight`
+ * (0..1) how narrow the screen is (none on a wide one: nothing changes there)
+ */
+export interface GuardShot {
+  wide: number;
+  back: number;
+  tight: number;
+}
 /** `y` eased under `top` (a soft minimum over `soft`): the uppercut's fist peaks at the eye's height instead of leaving the top of the shot, with no edge to slide along */
 export const softTop = (y: number, top: number, soft: number) => -soft * Math.log(Math.exp(-y / soft) + Math.exp(-top / soft));
 /** The running swing's numbers (fpfeel.ts `SWING`: kept there, with no three.js, so the `?fp` panel loads light) */
@@ -610,9 +643,9 @@ export const stretch = (l: LaidArm) => THREE.MathUtils.clamp(l.wrist.distanceTo(
  * into `out` in these metres: the fist's wrist set back along his forearm so its knuckles are where his are. `fix`
  * (0..1: the guard's share) lays the first-person correction (`FP_FIX`) on it without moving his body. `pull` (0..1)
  * scales the draw in towards the middle (less for the hand left in the guard while the other is out punching: the
- * punch has the middle).
+ * punch has the middle). `shot` (a narrow screen's view, `GUARD_SHOT`) keeps the corrected fist in shot.
  */
-export function bodyArm(j: BodyJoints, eye: THREE.Matrix4, unit: number, out: LaidArm, fix = 0, pull = 1) {
+export function bodyArm(j: BodyJoints, eye: THREE.Matrix4, unit: number, out: LaidArm, fix = 0, pull = 1, shot?: GuardShot) {
   const k = BODY_TO_ARM / unit;
   toEye.copy(eye).invert();
   rotEye.setFromMatrix4(toEye);
@@ -629,6 +662,12 @@ export function bodyArm(j: BodyJoints, eye: THREE.Matrix4, unit: number, out: La
     const target = tA.set(-out.wrist.x * FP_FIX.pull * pull, FP_FIX.lift, -FP_FIX.reach * bent).multiplyScalar(fix).add(out.wrist);
     target.z = Math.min(target.z, THREE.MathUtils.lerp(target.z, -FP_FIX.near, fix));
     target.y = THREE.MathUtils.lerp(target.y, softTop(target.y, FP_FIX.top, FP_FIX.soft), fix);
+    // (a narrow screen: no further out than the view has room for, at the fist's depth)
+    if (shot && shot.tight > 0) {
+      const most = shot.wide * GUARD_SHOT.inShot * (shot.back - target.z);
+      const x = Math.abs(target.x);
+      target.x = Math.sign(target.x) * THREE.MathUtils.lerp(x, softTop(x, most, GUARD_SHOT.soft), fix * shot.tight);
+    }
     // (round towards his own elbow: its side of the line from the shoulder to the wrist)
     const pole = tB.copy(out.elbow).sub(out.shoulder).addScaledVector(out.wrist.clone().sub(out.shoulder), -0.5);
     solveArm(out.shoulder, target, pole, out.elbow, out.wrist);

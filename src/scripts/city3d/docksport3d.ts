@@ -380,9 +380,47 @@ function drawShip(b: Batch, low: boolean) {
   ] as const)
     sign(b, CELL_OF(SHIP.name), x, SHIP.deck - 0.95, z0 + SHIP.bow + 3, [n, 0], 4.4, 0.62);
   sign(b, CELL_OF(SHIP.name), (x0 + x1) / 2, SHIP.deck - 0.95, z1, [0, 1], 4.2, 0.6);
+  // The deck plated in red oxide inside a white rim (H18: the deck read as a deck, not the hull's top)
+  hull(b, [x0 + 0.25, z0 + 0.25, x1 - 0.25, z1 - 0.25], SHIP.bow - 0.25, SHIP.deck, SHIP.deck + 0.006, RUST);
+  // The bridge's decks told apart: a lip round it at each (H18)
+  for (let d = 1; d <= 4; d++) {
+    const y = SHIP.deck + 0.2 + d * 1.6;
+    box(b, x0 + 0.55, y - 0.07, bridge.z0 - 0.15, x1 - 0.55, y, bridge.z1 + 0.15, WHITE);
+  }
+  // The wheelhouse glazed round its sides and back as across its front
+  for (const [x, n] of [
+    [x1 - 0.7, 1],
+    [x0 + 0.7, -1],
+  ] as const)
+    pane(b, x, bridge.top - 0.6, (bridge.z0 + bridge.z1) / 2, [n, 0], bridge.z1 - bridge.z0 - 1, 0.7, GLASS);
+  pane(b, (x0 + x1) / 2, bridge.top - 0.6, bridge.z1, [0, 1], x1 - x0 - 3, 0.7, GLASS);
   b.detail(() => {
-    // Windows down the bridge's decks, its lines to the quay's bollards
-    for (let d = 0; d < 4; d++) for (let k = 0; k < 5; k++) pane(b, x0 + 1.6 + k * ((x1 - x0 - 3.2) / 4), SHIP.deck + 1.0 + d * 1.6, bridge.z0, [0, -1], 0.5, 0.45, GLASS);
+    // Windows down the bridge's decks (front, sides and back), its lines to the quay's bollards
+    for (let d = 0; d < 4; d++) {
+      const y = SHIP.deck + 1.0 + d * 1.6;
+      for (let k = 0; k < 5; k++) pane(b, x0 + 1.6 + k * ((x1 - x0 - 3.2) / 4), y, bridge.z0, [0, -1], 0.5, 0.45, GLASS);
+      for (let k = 0; k < 3; k++) {
+        const z = bridge.z0 + 1.2 + k * ((bridge.z1 - bridge.z0 - 2.4) / 2);
+        pane(b, x1 - 0.7, y, z, [1, 0], 0.5, 0.45, GLASS);
+        pane(b, x0 + 0.7, y, z, [-1, 0], 0.5, 0.45, GLASS);
+      }
+      for (let k = 0; k < 3; k++) pane(b, x0 + 2.6 + k * ((x1 - x0 - 5.2) / 2), y, bridge.z1, [0, 1], 0.5, 0.45, GLASS);
+    }
+    // The deck's plating seams across it, and two mooring winches on the forecastle
+    for (let z = z0 + SHIP.bow + 1; z < z1 - 0.6; z += 2.2) box(b, x0 + 0.3, SHIP.deck + 0.006, z, x1 - 0.3, SHIP.deck + 0.012, z + 0.04, STEEL);
+    for (const dx of [-1.2, 1.2]) {
+      const [wx, wz] = [(x0 + x1) / 2 + dx, z0 + 4.4];
+      box(b, wx - 0.45, SHIP.deck, wz - 0.3, wx + 0.45, SHIP.deck + 0.2, wz + 0.3, YELLOW);
+      b.add(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10).rotateZ(Math.PI / 2).translate(wx, SHIP.deck + 0.48, wz), STEEL);
+    }
+    if (!low)
+      // Rails down both sides, the bow's taper to the stern: posts, a mid rail and a top rail
+      for (const x of [x0 + 0.12, x1 - 0.12]) {
+        const [za, zb] = [z0 + SHIP.bow, z1 - 0.15];
+        beam(b, [x, SHIP.deck + 0.9, za], [x, SHIP.deck + 0.9, zb], 0.04, RAIL);
+        beam(b, [x, SHIP.deck + 0.45, za], [x, SHIP.deck + 0.45, zb], 0.03, RAIL);
+        for (let z = za; z <= zb + 0.01; z += (zb - za) / Math.round((zb - za) / 1.8)) beam(b, [x, SHIP.deck, z], [x, SHIP.deck + 0.9, z], 0.04, RAIL);
+      }
     if (!low)
       // (to the quay's bollards, every 8 along it from 4 in: docks3d.ts)
       for (const [zs, zq] of [
@@ -495,6 +533,22 @@ function drawDryDock(b: Batch, low: boolean) {
   const { bridge } = COASTER;
   box(b, bridge.x0, COASTER.deck, z0 + 0.5, bridge.x1, bridge.top, z1 - 0.5, WHITE);
   pane(b, bridge.x0, bridge.top - 0.5, (z0 + z1) / 2, [-1, 0], z1 - z0 - 1.4, 0.5, GLASS);
+  // (the improvement loop's H13: from across the highway it read as a green block with a white cube on it) The
+  // bridge glazed all round under a dark roof with an overhang, a funnel aft of it, two hatch covers on the foredeck
+  const zm = (z0 + z1) / 2;
+  pane(b, bridge.x1, bridge.top - 0.5, zm, [1, 0], z1 - z0 - 1.6, 0.42, GLASS);
+  for (const n of [-1, 1] as const) pane(b, (bridge.x0 + bridge.x1) / 2, bridge.top - 0.5, n > 0 ? z1 - 0.5 : z0 + 0.5, [0, n], bridge.x1 - bridge.x0 - 0.5, 0.42, GLASS);
+  box(b, bridge.x0 - 0.2, bridge.top, z0 + 0.3, bridge.x1 + 0.2, bridge.top + 0.12, z1 - 0.3, BLACK);
+  box(b, bridge.x1 + 0.5, COASTER.deck, zm - 0.45, bridge.x1 + 1.3, bridge.top + 0.9, zm + 0.45, ORANGE);
+  box(b, bridge.x1 + 0.45, bridge.top + 0.9, zm - 0.5, bridge.x1 + 1.35, bridge.top + 1.15, zm + 0.5, BLACK);
+  for (const [hx0, hx1] of [
+    [x0 + 3.6, x0 + 5.6],
+    [x0 + 6.0, bridge.x0 - 0.8],
+  ])
+    if (hx1 - hx0 > 0.8) {
+      box(b, hx0, COASTER.deck, z0 + 1.0, hx1, COASTER.deck + 0.45, z1 - 1.0, STEEL);
+      for (let hx = hx0 + 0.5; hx < hx1 - 0.2; hx += 0.6) box(b, hx - 0.03, COASTER.deck + 0.45, z0 + 1.0, hx + 0.03, COASTER.deck + 0.5, z1 - 1.0, BLACK);
+    }
   box(b, bridge.x0 + 1.2, bridge.top, (z0 + z1) / 2 - 0.1, bridge.x0 + 1.4, bridge.top + 1.5, (z0 + z1) / 2 + 0.1, STEEL);
   for (const [z, n] of [
     [z1, 1],

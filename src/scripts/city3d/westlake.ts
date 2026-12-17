@@ -26,7 +26,6 @@
 import { EW_ROADS, WALK_W } from './layout';
 import { BUILT, baked } from './baked';
 import { BUILT_HALF, HIGHWAY_BOX, HIGHWAY_R } from './highway';
-import { RAMP_CLEAR, quadrantEdge } from './viaduct';
 import { BEND_REACH, PARKWAY } from './outer';
 import { BEHIND_Z, EAST_WALK_FROM, HALL, WALK_HALF, WEST_WALK, WEST_WALK_X, inCivic, onLot } from './civic';
 
@@ -55,18 +54,11 @@ export const ZS = RING_AVE.c - RING_AVE.half - WALK_W;
 const arc = (a0: number, a1: number, n: number): Pt[] => Array.from({ length: n + 1 }, (_, k) => [BEND_C[0] + Math.cos(a0 + ((a1 - a0) * k) / n) * BEND_IN, BEND_C[1] + Math.sin(a0 + ((a1 - a0) * k) / n) * BEND_IN] as Pt);
 
 /**
- * The south-west corner the raised highway's exit 8 takes (docs/highway-plan.md Phase 1b, the owner's call: open
- * land moves): its inside quadrant's edge, a sidewalk and a little more further in (the seam map's cells are 2
- * across), from the west edge down to the block's south edge
+ * The south-west corner (docs/exits-plan.md Phase 7a2b): the block runs square to it again. The old exit 8's
+ * cloverleaf took a quadrant out of it (docs/highway-plan.md Phase 1b); the west interchange's ramp and frontage road
+ * run straight north outside the west edge instead, so that land is the park's again
  */
-export const EXIT_NOTCH: Pt[] = (() => {
-  const edge = quadrantEdge(8, -1, RAMP_CLEAR + 2.5 + WALK_W).filter((p) => p[0] > X0 + 2.5 && p[1] < ZS - 0.5);
-  // (from the west edge southwards: the edge comes from the arterial northwards, so it's turned round), its
-  // straight run down to the south edge in one piece
-  const pts = [...edge].reverse();
-  const bend = pts.filter((p, i) => i === 0 || Math.abs(p[0] - pts.at(-1)![0]) > 0.05);
-  return [[X0, pts[0][1] - 3], ...bend, [pts.at(-1)![0], ZS]];
-})();
+export const EXIT_NOTCH: Pt[] = [[X0, ZS]];
 
 /** Where the north interchange's off-ramp runs beside the block's north edge: stepped in `in` from there east (x), eased
  * back out over `ease` west of it (docs/exits-plan.md Phase 7a2) */
@@ -786,8 +778,8 @@ export interface Gate {
   out: Pt;
   half: number;
 }
-/** The south-west gate (east of the corner exit 8 takes) */
-const SW_GATE_X = EXIT_NOTCH.at(-1)![0] + 12;
+/** The south-west gate (where it stood east of the corner the old exit 8 took: it doesn't move) */
+const SW_GATE_X = -161.9;
 const southGate = (id: string, x: number, half = 1.3): Gate => ({ id, at: [x, ZS], out: [0, 1], half });
 const eastGate = (id: string, z: number, half = 1.3): Gate => ({ id, at: [X1, z], out: [1, 0], half });
 export const GATES: Gate[] = [

@@ -36,13 +36,14 @@ keep it up to date when what it describes changes.
   `tests/docksport.test.ts`): the container terminal on the west quay
   (three ship-to-shore cranes on rails along the basin's west wall,
   `CRANES` / `CRANE`, one boom raised, `craneTop()`, `craneRect()`; ORCA
-  STAR at the berth, `SHIP`, `SHIP_STACKS`; the stacks, `STACKS`, 40-foot
+  STAR at the berth, `SHIP`, `SHIP_STACKS` (its deck plated red oxide inside a white rim, seams and two forecastle winches near, rails down both sides near on the full tier, its bridge's decks lipped and glazed round its sides and back: the improvement loop's H18, docksport3d.ts `drawShip()`); the stacks, `STACKS`, 40-foot
   boxes, `BOX`, in made-up lines, `LINES`; the gate off West Road, `GATE` (a dropped kerb in pale stone where the trucks cross the sidewalk, the loop's R2),
   `GATE_Z` in docks.ts; straddle carriers and a reach stacker), the old
   docks on the east quay (SHED 3, `SHED`; the dry dock, docks.ts
   `DRY_DOCK` / `DOCK_FLOOR` / `CAISSON`, cut into the quay at the boot by
   world.ts and one of `HOLES` with the open water, so walking and driving
-  stop at it, SEA MULE on its blocks, `COASTER`; the tugs and the pilot
+  stop at it, SEA MULE on its blocks, `COASTER`, its bridge glazed all round under a dark roof, a funnel aft and
+  hatch covers on the foredeck since the improvement loop's H13; the tugs and the pilot
   boat, `TUGS`), the yards (warehouses 4 to 8, `WAREHOUSES`, their roofs
   with a stone coping, two rows of rooflights, vents and plant, the improvement
   loop's J20; the fuel farm,

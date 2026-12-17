@@ -143,7 +143,9 @@ keep it up to date when what it describes changes.
     (`SOUTHSIDE`) does the same round the south row. Both meet their
     avenues square, cross the arterials at unlit crossings and keep a
     sidewalk on the outside (`BEND_KERBS` / `KERB_RUNS`, drawn as one
-    kerb). Keep them convex: the blocks are clipped by their segments.
+    kerb; a run's last segment where it meets a road trimmed to the road's
+    sidewalk rather than left out, `KERB_TRIMS`, the improvement loop's
+    H14). Keep them convex: the blocks are clipped by their segments.
   - Between the ring and the bends, the arterials cut the land into 16
     landscaped blocks (`OUTER_BLOCKS`). The districts (`DISTRICTS` in
     layout.ts, Build mode's plots until it was retired: open pads now) and
@@ -173,7 +175,14 @@ keep it up to date when what it describes changes.
     by `outerdress3d.ts` (`buildOuterDress()`, a site a block, in the worker
     too; `DRESS`, worked out once with `SOLID_GRID`, also gives
     neighbourhoods.ts its lawn trees), shrubs at the feet of every third lawn
-    tree (every sixth on phones).
+    tree (every sixth on phones). The districts' empty plots (`PADS` of kind
+    `plot`: empty for good since Build mode retired) are drawn as sites
+    waiting to build (the improvement loop's J16, `plotSite()`): worn gravel
+    with bare patches and two ruts in from the gate, a low timber site fence
+    (`SITE_FENCE`; posts and the top rail at every distance) with its gate
+    where the plot's walk leaves (`plotGate()`), a site board with no words by
+    it, and near only a spoil heap and weeds along the fence. Not solid. The
+    lots (the garage, market, units and big lots) keep their own ground.
   - The waterfront promenade (`PROMENADE`) along both banks: railings at
     the water (open at the bridges), trees in planters and benches between
     the lamps, and viewing decks over the water (`JETTIES`); a pale stone

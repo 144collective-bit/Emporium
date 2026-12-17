@@ -2,7 +2,7 @@
 // city and plays through it a scene at a time, each from a fresh page at its own spot: waking in his chair in the
 // den (up its steps and out of the front door once the street is in), home (in through Degen's front
 // door, down the hall, out again), his garage's menu, the car (in at his garage, out through its door, a drive, out), on foot (walk, sprint,
-// jump, crouch, the hub open and closed), the gun store's counter, the metro (the station's card, a ride, skipped to
+// jump, crouch, the hub open and closed), over a high wall (the compound's: in, back out, and from his eyes), the gun store's counter, the metro (the station's card, a ride, skipped to
 // the end), a kart race (the clubhouse's menu, a single race, quit), flying (into your aircraft in the hangar,
 // rolling out) and the gamepad (a made-up pad: the stick, A, Start, B). It fails on any page error, any NaN geometry
 // in the console, or a step that didn't happen.
@@ -519,6 +519,38 @@ await scene('foot', '86,138.5', async (t) => {
   await t.until('the hub to close', () => !document.querySelector('.city.is-hub'), null, 60000);
   if (!(await t.page.evaluate(() => document.body.classList.contains('is-walking')))) throw new Error('walking ended when the hub closed');
   await t.step('the hub closed, still walking');
+});
+
+// Over a high wall (docs/climb-plan.md): Jump running at Degen's compound's wall climbs it (the staged climb,
+// wallclimb.ts) down into the compound, back out over it to the street, and over it once more from his eyes
+// (climbview.ts): the wall stands from z 368 to 368.3, he lands about half a tile past it
+const climbOver = async (t, key, what, past) => {
+  await t.page.keyboard.down(key);
+  try {
+    // (Jump as he runs at it: pressed again if a slow frame had him out of reach, or in the air from the last press)
+    for (let i = 0; i < 30; i++) {
+      await t.page.keyboard.press('Space');
+      if (await t.page.waitForFunction(past, null, { timeout: 4000, polling: 'raf' }).then(() => true, () => false)) break;
+    }
+  } finally {
+    await t.page.keyboard.up(key);
+  }
+  if (!(await t.page.evaluate(past))) throw new Error(`${what}: not over it (at ${(await t.page.evaluate(at))?.join(', ')})`);
+  await t.step(what);
+  // (the landing done and the camera settled before the next)
+  await t.page.waitForTimeout(4000);
+};
+// (run on a little past the landing: the camera's back behind him then, so S is back at the wall. Landed stood
+// still it stays beside him, and the stick goes by it)
+const inCompound = () => Number(document.querySelector('.city-stats')?.textContent.match(/at -?[\d.]+, (-?[\d.]+)/)?.[1]) > 369.4;
+const inStreet = () => Number(document.querySelector('.city-stats')?.textContent.match(/at -?[\d.]+, (-?[\d.]+)/)?.[1]) < 367.7;
+await scene('climb', '-240,367.5,3.14159', async (t) => {
+  await climbOver(t, 'w', 'climbed the compound wall, down inside it', inCompound);
+  await climbOver(t, 's', 'climbed back out to the street', inStreet);
+  await t.page.keyboard.press('v');
+  await t.page.waitForTimeout(2500);
+  await climbOver(t, 'w', 'climbed it from his eyes', inCompound);
+  if (!(await t.page.evaluate(() => document.body.classList.contains('is-walking')))) throw new Error('walking ended over the wall');
 });
 
 // Things worth carrying (docs/inventory-plan.md Phase 5): an energy drink bought at an Uptown coffee cart (inventory.ts

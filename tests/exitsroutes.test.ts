@@ -12,7 +12,7 @@ import { fromHighway, HIGHWAY_HALF } from '../src/scripts/city3d/highway';
 import { PLAN, cityPlan, distToStreet } from '../src/scripts/city3d/streetplan';
 import { EXIT_STD } from '../src/scripts/city3d/exitstd';
 import { BESIDE_O, DECK3, interchanges } from '../src/scripts/city3d/exits2';
-import { BESIDE, DECK_Y, RAMPS, RING_LEN, ringS } from '../src/scripts/city3d/viaduct';
+import { DECK_Y, RING_LEN, ringS } from '../src/scripts/city3d/viaduct';
 
 const NEW = PLAN;
 const junctionsBefore = JUNCTIONS;
@@ -141,9 +141,9 @@ test("the city's traffic is theirs: the routes, their junctions, the spots and t
 test('the new ramps are the ground up there: their road all the way down, walled where they are up, the deck open where they meet it', () => {
   const gr = V.groundRamps(NEW);
   assert.equal(gr.length, 16);
-  // (where the first old ramp met the deck: the middle of its stretch alongside it, as its parapet's gap was)
-  const ss = RAMPS[0].pts.filter((p) => fromHighway(p[0], p[1]) < BESIDE - 0.3).map((p) => ringS(p[0], p[1]).s);
-  const oldGap = { q: RAMPS[0].q, s: (Math.min(...ss) + Math.max(...ss)) / 2 };
+  // (where the first old ramp, exit 1's inner slip, met the deck: the middle of its stretch alongside it, as its
+  // parapet's gap was; its data's gone since docs/exits-plan.md Phase 7a2b, so the place is written down)
+  const oldGap = { q: -1 as const, s: 1718.32 };
   const oldS = oldGap.s;
   assert.ok(!V.deckOpen(oldGap.q, oldS) || gr.some((r) => r.q === oldGap.q && r.pts.some((p) => Math.abs(ringS(p[0], p[1]).s - oldS) < 1)), "an old ramp's gap closed unless a new one meets the deck there");
   for (const r of gr) {

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CORNER_LINK, CORNER_ROAD, DOCKS_CORNER, SOUTH_HUB } from '../src/scripts/city3d/cornerroad';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
-import { CORNER_FROM, EXITS, RAMPS, ringPoint, ringS } from '../src/scripts/city3d/viaduct';
+import { CORNER_FROM, EXITS, ringPoint, ringS } from '../src/scripts/city3d/viaduct';
 import { SOLIDS } from '../src/scripts/city3d/solids';
 
 const road = PLAN.streets.find((s) => s.id === 'corner-road')!;
@@ -24,11 +24,10 @@ test('the road in and the link: in the plan, joined at every end', () => {
   assert.ok(at(SOUTH_HUB, 'south-gate', 'south-field', 'corner-link'), "at the south's Gate Lane and Field Lane");
 });
 
-test("square on under the ring's curve, where exit 6A is, its ramps' feet on it", () => {
+test("square on under the ring's curve, where exit 6A is", () => {
   const e = EXITS.find((x) => x.label === '6A')!;
   const s0 = ringS(e.at[0], e.at[1]).s;
   for (const o of [-20, -8, 0, 8, 12]) assert.ok(distToStreet(road, ringPoint(s0, o)) < 0.05, `on it ${o} across the ring`);
-  for (const r of RAMPS.filter((r) => r.exit === e.n)) assert.ok(distToStreet(road, r.terminal) < 0.05, `${r.id}'s foot`);
 });
 
 test('gently bent, clear of everything solid and of the other streets between its ends', () => {
@@ -70,7 +69,6 @@ test('its lamps stand along it on the verge, clear of the junctions, the deck, t
     const d = Math.min(distToStreet(road, [x, z]), distToStreet(link, [x, z]));
     assert.ok(d > road.half + 0.5 && d < road.half + 2, `a lamp ${d.toFixed(1)} from the road`);
     assert.ok(fromHighway(x, z) > DECK_HALF + 2, 'off the deck');
-    for (const r of RAMPS) for (const p of r.pts) assert.ok(Math.hypot(p[0] - x, p[1] - z) > 2.5, `a lamp on ${r.id}`);
     for (const s of PLAN.streets) if (s.kind !== 'highway') assert.ok(distToStreet(s, [x, z]) > s.half + 0.4, `a lamp on ${s.id}`);
     for (const b of SOLIDS) assert.ok(!(x > b[0] - 0.3 && x < b[2] + 0.3 && z > b[1] - 0.3 && z < b[3] + 0.3), `a lamp in a solid at ${x.toFixed(1)}, ${z.toFixed(1)}`);
   }

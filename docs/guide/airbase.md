@@ -105,7 +105,9 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
   lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
-  tower, the fire station, the fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  tower (its base's window bands all round and plant on its roof at every distance: the loop's J18), the fire station
+  (a window band round its sides and back, its roof a membrane with a rooflight strip and two plant units, J18), the
+  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
   near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).
@@ -120,7 +122,7 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   index.ts) and `BASE_SOLIDS` (in `SOLIDS`). `airbaseKeep()` keeps trees off the water tower and the watchtowers too.
 - **Drawn** in `airbase3d.ts` (the camp chunk), a site each (the barracks a row a site): the parade ground's paving,
   kerb, flags (magenta and cyan, the city's) and monument; flat-roofed blocks (`building()`: walls, parapet, a window
-  band a storey, a door south, a canopy near only) for the HQ (its portico), the barracks, the mess hall and the
+  band a storey, a door south, a canopy near only; on the full tier its roof's membrane, a paler field inside the darker cap at its edge, and its two units at every distance, so the roofs read from the air, the improvement loop's H20; the parade ground's border and saluting lines likewise, its ranks' markers near) for the HQ (its portico), the barracks, the mess hall and the
   range house; the motor pool's yard, shed, trucks and service road; the water tower; the range's lanes and berm; the watchtowers (legs, cabin, roof,
   searchlight); the gatehouse with its blast doors and hazard band (near only).
 - **Its life, night and sound (Phase 4)**:

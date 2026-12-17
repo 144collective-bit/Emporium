@@ -240,6 +240,14 @@ export const PORT_TALLEST = Math.max(LIGHTHOUSE.top, MAST_H, HARBOUR_MASTER.mast
 
 const sq = (x: number, z: number, r: number, h: number): Box => [x - r, z - r, x + r, z + r, h];
 const boxOf = (r: Rect, h: number): Box => [r[0], r[1], r[2], r[3], h];
+/** The fuel farm's bund's walls, a gap in the north one for the way in: low enough to go over (docs/climb-plan.md Phase 3; marked by vault.ts) */
+export const BUND_WALLS: Box[] = [
+  [FUEL.bund[0], FUEL.bund[1], FUEL.bund[0] + 0.3, FUEL.bund[3], FUEL.wall],
+  [FUEL.bund[2] - 0.3, FUEL.bund[1], FUEL.bund[2], FUEL.bund[3], FUEL.wall],
+  [FUEL.bund[0], FUEL.bund[3] - 0.3, FUEL.bund[2], FUEL.bund[3], FUEL.wall],
+  [FUEL.bund[0], FUEL.bund[1], (FUEL.bund[0] + FUEL.bund[2]) / 2 - 1.5, FUEL.bund[1] + 0.3, FUEL.wall],
+  [(FUEL.bund[0] + FUEL.bund[2]) / 2 + 1.5, FUEL.bund[1], FUEL.bund[2], FUEL.bund[1] + 0.3, FUEL.wall],
+];
 export const PORT_SOLIDS: Box[] = [
   // The cranes' legs (with their bogies), each to the girder
   ...CRANES.flatMap((c) => [LAND_RAIL, SEA_RAIL].flatMap((x) => [-1, 1].map((s) => sq(x, c.z + s * CRANE.leg, 0.5, CRANE.girder)))),
@@ -252,12 +260,7 @@ export const PORT_SOLIDS: Box[] = [
   boxOf(SHED.rect, SHED.ridge),
   ...WAREHOUSES.map((w) => boxOf(w.rect, w.h)),
   ...FUEL.tanks.map((t) => sq(t.x, t.z, t.r * 0.92, t.h)),
-  // The bund's walls, a gap in the north one for the way in
-  [FUEL.bund[0], FUEL.bund[1], FUEL.bund[0] + 0.3, FUEL.bund[3], FUEL.wall],
-  [FUEL.bund[2] - 0.3, FUEL.bund[1], FUEL.bund[2], FUEL.bund[3], FUEL.wall],
-  [FUEL.bund[0], FUEL.bund[3] - 0.3, FUEL.bund[2], FUEL.bund[3], FUEL.wall],
-  [FUEL.bund[0], FUEL.bund[1], (FUEL.bund[0] + FUEL.bund[2]) / 2 - 1.5, FUEL.bund[1] + 0.3, FUEL.wall],
-  [(FUEL.bund[0] + FUEL.bund[2]) / 2 + 1.5, FUEL.bund[1], FUEL.bund[2], FUEL.bund[1] + 0.3, FUEL.wall],
+  ...BUND_WALLS,
   ...TRUCKS.map(({ x, z }): Box => [x - 0.66, z - TRUCK_BODY / 2, x + 0.66, z + TRUCK_BODY / 2, S + 2.9]),
   boxOf(HARBOUR_MASTER.rect, HARBOUR_MASTER.h),
   boxOf(HARBOUR_MASTER.tower, HARBOUR_MASTER.towerH),

@@ -52,10 +52,12 @@ export const BASIN = { x: GATE_X, z: CORNER_Z - 1.6, r: 1.0, rim: 0.42, bowl: 0.
 /** (the median's grass half width: the basin stands on it) */
 export const MEDIAN_GRASS = BOULEVARD_MEDIAN / 2 - 0.08;
 
+/** The wing walls' solids: gone over (docs/climb-plan.md Phase 3; marked as the chunk joins them, crestmont3d.ts) */
+export const WING_SOLIDS: Box[] = WINGS.map((w): Box => [w[0], w[1], w[2], w[3], SLAB_Y + WING.h]);
 /** Every solid box of the gateway (x0, z0, x1, z1, top) */
 export const GATEWAY_SOLIDS: Box[] = [
   ...PYLONS.map((p): Box => [p.x - PYLON.half, p.z - PYLON.half, p.x + PYLON.half, p.z + PYLON.half, SLAB_Y + PYLON.h]),
-  ...WINGS.map((w): Box => [w[0], w[1], w[2], w[3], SLAB_Y + WING.h]),
+  ...WING_SOLIDS,
   [BASIN.x - BASIN.r, BASIN.z - BASIN.r, BASIN.x + BASIN.r, BASIN.z + BASIN.r, SLAB_Y + BASIN.rim],
 ];
 

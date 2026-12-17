@@ -246,7 +246,13 @@ export function stepCamReset(c: StepCam) {
  *
  * - **In the air** (`air`): the arms rise into the jump, the fists up and out into the lower corners (`up`) as he
  *   goes up, a touch higher and wider as he falls (`fall`: the cartoon's flail), eased in at `in` and out at `out` a
- *   second. `vy` is his speed up (tiles a second) that counts as all the way up or down.
+ *   second. `vy` is his speed up (tiles a second) that counts as all the way up or down. On a narrow screen, a phone
+ *   upright, the corners are off the sides of the view: `tight` brings the fists that share closer together, metres
+ *   higher (a touch lower, as it is) and further off, so they come up into shot: apart, in the lower half of the
+ *   view, over the touch buttons' tops (the owner's call, 2026-12-12). Further off and not just closer together:
+ *   drawn in alone, the forearms lean in from elbows still out wide and the fists meet in the middle at eye height.
+ *   And there the reach is taken sooner (`quick`, `airShare()`): a standing hop is over in a third of a second, with
+ *   the fists still only part of the way from his sides, and part of the way is off an upright phone's.
  * - **The landing** (`land`): the view's dip on the footfall's spring (`dip`, tiles a second at full strength, with
  *   Settings > Camera shake) as the arms catch it (fistsview.ts, their own dip). Harder than `hard` (0..1, walk.ts'
  *   landing strength: about a fall from a ledge) he stumbles: for `time` seconds the fists thrown out and forward to
@@ -260,11 +266,31 @@ export function stepCamReset(c: StepCam) {
  *   touch (`back`) and settling. Its own threshold as the punch's (fpfeel.ts `stepCam()`).
  */
 export const MOMENTS = {
-  air: { up: [0.24, -0.24, -0.24], fall: [0.28, -0.19, -0.21], in: 9, out: 7, vy: 3 },
+  air: { up: [0.24, -0.24, -0.24], fall: [0.28, -0.19, -0.21], tight: [0.5, -0.02, 0.22], quick: 0.6, in: 9, out: 7, vy: 3 },
   land: { dip: 0.5, hard: 0.5, time: 0.6, brace: [0.06, 0.06, -0.08], pitch: 0.06, roll: 0.035 },
   stop: { from: 0.55, to: 0.12, within: 0.6, time: 1.1, swings: 2, reach: 1.2, ahead: [0.14, -0.38, -0.25], hang: [0.21, -0.48, -0.12] },
   sprint: { time: 0.45, lean: 0.03, back: 0.012 },
 };
+
+/**
+ * Where the right fist goes in the air (metres, the eye's frame; mirrored for the left): `rise` 1 going up .. -1
+ * falling, on a screen `tight` (0 a wide one .. 1 a phone upright) narrow, into `out`
+ */
+export function airAim(rise: number, tight: number, out: number[]) {
+  const { up, fall, tight: T } = MOMENTS.air;
+  const t = (1 - rise) / 2;
+  for (let i = 0; i < 3; i++) out[i] = up[i] + (fall[i] - up[i]) * t;
+  out[0] *= 1 - T[0] * tight;
+  out[1] += T[1] * tight;
+  out[2] -= T[2] * tight;
+  return out;
+}
+
+/**
+ * How much of the reach into the air the arms take (0..1) at the moment's share `air`, on a screen `tight` (0 a wide
+ * one .. 1 a phone upright) narrow: as it is on a wide one, all of it sooner the narrower (`MOMENTS.air.quick`)
+ */
+export const airShare = (air: number, tight: number) => Math.min(1, air * (1 + MOMENTS.air.quick * tight));
 
 /** The moments as they are */
 export interface Moments {

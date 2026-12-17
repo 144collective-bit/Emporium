@@ -394,6 +394,8 @@ export function pavilionPosts(): Pt[] {
   return out;
 }
 
+/** The soccer cage's and the half-courts' fences: climbed (docs/climb-plan.md Phase 2; marked by vault.ts) */
+export const COMMONS_FENCES: Footprint[] = AMENITIES.filter((a) => a.kind === 'soccer' || a.kind === 'halfcourt').flatMap(amenitySolids);
 export const COMMONS_SOLIDS: Footprint[] = [
   ...AMENITIES.flatMap(amenitySolids),
   [...REC.centre, REC.centreH + 0.3],

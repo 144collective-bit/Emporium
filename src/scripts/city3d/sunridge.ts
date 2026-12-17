@@ -632,6 +632,8 @@ export const SUN_SOLIDS: Box[] = (() => {
   for (const m of MONUMENTS) out.push([...m.rect, 0.15 + m.top]);
   return out;
 })();
+/** The perimeter wall's runs along x or z: climbed over (docs/climb-plan.md Phase 1, vault.ts); a slanted run's boxes are fatter than the wall and aren't */
+export const SUN_WALLS: Box[] = SUN_SOLIDS.slice(0, SUN_SOLIDS.length - MONUMENTS.length).filter((b) => Math.min(b[2] - b[0], b[3] - b[1]) <= WALL.thick + 1e-6);
 
 /* ---------- The traffic (Phase 5) ---------- */
 

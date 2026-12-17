@@ -39,7 +39,9 @@ keep it up to date when what it describes changes.
     the projects; C: the strip along the highway; W: the strip between
     West Street and the highway) join the street plan
     (`cityPlan()`), so traffic, taxis, walking (the slabs), the world map
-    and the sound read them; `TRENCH_RECT` / `inTrenches()`.
+    and the sound read them; `TRENCH_RECT` / `inTrenches()` (plain geometry:
+    the seams keep its ground off the interchanges' ramps' land, exitland.ts
+    `rampLand()`).
   - `trenches3d.ts` draws its streets as sites (asphalt, Trench Avenue's
     median, lane lines, zebras on every arm, lamps along both sides); its
     blocks' slabs and lawns are the street plan's (`world.ts`), and the
@@ -233,7 +235,10 @@ keep it up to date when what it describes changes.
     riverside park (the loop's hunt, H3: the plinth, cladding and storey line
     carried round, panel joints, two service doors under canopies, louvred
     vents, a steel fire stair at the back's west end with its drop ladder
-    held up out of reach, nothing solid added), its roof dressed (the loop's J14:
+    held up out of reach, nothing solid added; and its night face there, the
+    loop's H23: the front's magenta along the back and far side's parapet, cyan
+    under the back's coping, violet light behind the vents' slats, a warm lit
+    pane in each fire-stair door, thin strips under the bloom), its roof dressed (the loop's J14:
     the fly tower's top a membrane with seams, rooflights and a hatch; plant
     beside it), the sky deck on the roof (`deck`: its boards and their joints,
     a tiled dance floor before the booth, lounge benches along its sides; its

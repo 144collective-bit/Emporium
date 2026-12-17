@@ -28,7 +28,8 @@ import { LAND_SOLIDS } from './crestland';
 import { TERRACE_SOLIDS } from './crestbanks';
 import { GARDEN_SOLIDS } from './crestgardens';
 import { addSolids } from './solids';
-import { GATEWAY_SOLIDS } from './crestgate';
+import { GATEWAY_SOLIDS, WING_SOLIDS } from './crestgate';
+import { tagClimb } from './climbable';
 import { MANSION_PIERS } from './crestgrand';
 import { registerGate } from './crestgate3d';
 import { registerCable } from './cablecar3d';
@@ -72,6 +73,7 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   // Its residents at leisure and Ridge Road's cyclists (the premium upgrade's Phase 6: crestleisure3d.ts)
   registerLeisure(scene, tick, low);
   if (scene) addSolids([...GARDEN_SOLIDS, ...LAND_SOLIDS, ...TERRACE_SOLIDS, ...GATEWAY_SOLIDS, ...MANSION_PIERS, ...CABLE_SOLIDS]);
+  if (scene) tagClimb(WING_SOLIDS, 'wall');
   const asphalt = toon(ROAD.asphalt);
   const kerbTop = toon(KERB.town);
   const grass = toon(COVER.planted);

@@ -565,6 +565,7 @@ export const SHRUBS: Pt[] = [
 export const CARGO_TREES: Pt[] = [];
 for (let x = ROAD.x + 22; x < CARGO_ROAD.x1 - 8; x += 16) CARGO_TREES.push([x, CARGO_ROAD.z - CARGO_ROAD.half - 2.6]);
 
+const fenceSolid = ({ a, b }: { a: Pt; b: Pt }): Footprint => [Math.min(a[0], b[0]) - 0.1, Math.min(a[1], b[1]) - 0.1, Math.max(a[0], b[0]) + 0.1, Math.max(a[1], b[1]) + 0.1, FENCE_H];
 /** What's solid at the airport for walking and driving (the ground itself is open) */
 export const AIRPORT_SOLIDS: Footprint[] = [
   HALL,
@@ -610,8 +611,10 @@ export const AIRPORT_SOLIDS: Footprint[] = [
     return along ? [x - l, z - w, x + l, z + w, kind === 'loader' ? 2.6 : 1.6] : [x - w, z - l, x + w, z + l, kind === 'loader' ? 2.6 : 1.6];
   }),
   // The fence, a thin wall each run
-  ...FENCE.map(({ a, b }): Footprint => [Math.min(a[0], b[0]) - 0.1, Math.min(a[1], b[1]) - 0.1, Math.max(a[0], b[0]) + 0.1, Math.max(a[1], b[1]) + 0.1, FENCE_H]),
+  ...FENCE.map(fenceSolid),
 ];
+/** The fence's solids: climbed (docs/climb-plan.md Phase 2; marked by vault.ts) */
+export const FENCE_SOLIDS: Footprint[] = FENCE.map(fenceSolid);
 
 /** The Emporium, which the helicopter circles */
 const EMPORIUM: Pt = [SEATS['11,11'][0] + 4.5, SEATS['11,11'][1] + 4.5];

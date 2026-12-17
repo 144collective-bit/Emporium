@@ -410,6 +410,8 @@ export const HOME_SOLIDS: Box[] = (() => {
     ...CABANA_POSTS.map(([x, z]): Box => [x - 0.05, z - 0.05, x + 0.05, z + 0.05, SLAB_Y + CABANA_H]),
   ];
 })();
+/** The compound's wall (its six runs, not the gates' piers): climbed over (docs/climb-plan.md Phase 1, vault.ts) */
+export const COMPOUND_WALLS: Box[] = HOME_SOLIDS.slice(0, 6);
 
 /**
  * Where his vehicles live (garage.ts's home stands). A vehicle's yaw is its group's turn: its nose points along

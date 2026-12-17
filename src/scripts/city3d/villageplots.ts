@@ -645,17 +645,27 @@ const SOLID_HALF = 0.08;
 export function plotSolids(): Box[] {
   const P = plots();
   const out: Box[] = [];
-  const chain = (pts: Pt[], top: number) => {
+  PLOT_RUNS.length = 0;
+  const chain = (pts: Pt[], top: number, kind: 'wall' | 'fence') => {
     for (let i = 1; i < pts.length; i++) {
       const [a, c] = [pts[i - 1], pts[i]];
       const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / SOLID_STEP));
+      const boxes: Box[] = [];
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         const [x, z] = [a[0] + ((c[0] - a[0]) * k) / n, a[1] + ((c[1] - a[1]) * k) / n];
-        out.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
+        boxes.push([x - SOLID_HALF, z - SOLID_HALF, x + SOLID_HALF, z + SOLID_HALF, top]);
       }
+      out.push(...boxes);
+      PLOT_RUNS.push({ kind, a, b: c, t: SOLID_HALF, boxes });
     }
   };
-  for (const f of P.fences) chain(f.pts, GROUND + (f.kind === 'wall' ? PLOT.wallH + 0.05 : PLOT.fenceH + 0.03));
+  for (const f of P.fences) chain(f.pts, GROUND + (f.kind === 'wall' ? PLOT.wallH + 0.05 : PLOT.fenceH + 0.03), f.kind === 'wall' ? 'wall' : 'fence');
   for (const { at: [x, z] } of P.pillars) out.push([x - 0.15, z - 0.15, x + 0.15, z + 0.15, GROUND + PLOT.pillarH + 0.06]);
   return out;
+}
+const PLOT_RUNS: { kind: 'wall' | 'fence'; a: Pt; b: Pt; t: number; boxes: Box[] }[] = [];
+/** The fences and walls run by run, each with its solid boxes: gone over (docs/climb-plan.md Phase 2: a fence climbed, a front wall vaulted; marked as the estate's chunk joins them) */
+export function plotRuns() {
+  if (!PLOT_RUNS.length) plotSolids();
+  return PLOT_RUNS;
 }

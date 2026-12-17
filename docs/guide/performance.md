@@ -584,7 +584,10 @@ keep it up to date when what it describes changes.
   Southfield and Lot 9 (`BLEND_VIEWS` has the same six for the shots), and since the suburb plan's Phase 6 Sunridge's
   street, a cul-de-sac and the back yards' pools (`sun-street`, `sun-court`, `sun-pools`)) measured for a few
   seconds each, once every site is built (it builds faster while it
-  waits), then a 48 s camera route through them (all but the view from high over every district). Results (fps,
+  waits: since 2026-12-13 it draws the city only every `BENCH_WAIT_DRAW`
+  seconds then and gives each frame 40 ms of building, as the start menu's
+  cover does; on a software renderer the wait had run past an hour, and
+  now the whole headless run takes about nine minutes), then a 48 s camera route through them (all but the view from high over every district). Results (fps,
   average / 95th-percentile / slowest frame, CPU ms, the slowest frame's CPU
   and where it went (`worstCpu`, `worstParts`: index.ts's `part()` marks
   the sky, building, tiles, far forms, ticks and rendering; the stability

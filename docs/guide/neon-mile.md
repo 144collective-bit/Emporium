@@ -52,7 +52,12 @@ keep it up to date when what it describes changes.
   slides stepped on together by the tick); on the main thread the water,
   the cars, the cowboy's waving arm, the pyramid's beam at night, the
   coaster's train, Wild Ace's chasing bulbs (`strip-bulb-<n>`) and the
-  waterfalls. Phase 3 (the landmarks) is built:
+  waterfalls. The resorts' flat roofs (the improvement loop's H11, R1 for
+  roofs): every one coped (`coping()`, set in from the edge so the
+  roofline's neon stays in front); a tower's roof given its kit
+  (`roofKit()`, never where a higher part covers it): a plant room, air
+  conditioning units (not on phones) and vents on each resort's top roof,
+  a pair of vents on each lower set-back (the gold tower's steps). Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
   in the Gondolier's lake (`JETS`, `SHOW`: six movements every three

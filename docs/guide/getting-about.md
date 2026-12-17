@@ -114,7 +114,8 @@ keep it up to date when what it describes changes.
     Airport, Uptown, Crestmont; each a track and distance, a platform on the
     track's left (`PLATFORM_SIDE`; Uptown's on its right, `side`,
     `sideAt()`), a stair tower with its door at street level and the way
-    out of it, `face`; Uptown's on the plaza's café terrace), `METRO_SOLIDS`
+    out of it, `face` (a lit window slot up each of its other faces and
+    floor bands round it, the improvement loop's H13); Uptown's on the plaza's café terrace), `METRO_SOLIDS`
     (in `SOLIDS`: pillars, portal legs, towers), the train
     (`TRAIN`, two cars) on a timetable from the clock (`trainAt()`, `LEGS`:
     from Crestmont to Starlight Mall, down to South Bank, out through The Trenches, the Docks and Exit 8 to Uptown and

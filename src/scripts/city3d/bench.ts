@@ -20,6 +20,8 @@ import { mb, sceneMemory, type SceneMemory } from './perf';
 import { texSourceLine, texSourceWarns, type TexSources } from './texsource';
 import { CORE_ROADS, EXT, LANE, RING_HI, RIVER, WIDEN } from './layout';
 import { WALL_INNER } from './wall';
+import { ringPoint } from './viaduct';
+import { SIDE_MID } from './exits2';
 
 type V3 = [number, number, number];
 export interface BenchView {
@@ -93,6 +95,13 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'hw-river', name: 'The raised highway, a river span', pos: [-170, 10, 125], target: [-215, 2, 95] },
   { id: 'swing', name: 'Kestrel Bridge', pos: [-78, 9, 100], target: [-112, 1.5, 96] },
   { id: 'rural', name: 'A country road', pos: [72, 6, -380], target: [64.5, 0.5, -420] },
+  // The motorway's four interchanges (docs/exits-plan.md Phase 8): each from high outside the ring, framed as
+  // hw-exit was, looking down on the interchange's middle
+  ...(['north', 'east', 'south', 'west'] as const).map((side, k): BenchView => {
+    const [px, pz] = ringPoint(SIDE_MID[side] + 30, 45);
+    const [tx, tz] = ringPoint(SIDE_MID[side], 0);
+    return { id: `hw-x${k + 1}`, name: `The raised highway, interchange ${k + 1} (${side})`, pos: [px, 32, pz], target: [tx, 2, tz] };
+  }),
   // The wall round the city (docs/wall-plan.md Phase 6): its face from its foot, a culvert from the river's bank,
   // and its top and a corner from over the north-east
   { id: 'wall-foot', name: 'The wall, from its foot', pos: [WALL_INNER[0] + 34, 3, 30], target: [WALL_INNER[0], 16, 12] },

@@ -64,7 +64,7 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       look(),
       { job: 'sprint', label: 'Sprint', keys: ['Shift'], pad: ['L3'], touch: 'Sprint' },
       { job: 'walk', label: 'Walk (toggle)', keys: ['Caps Lock'], pad: [] },
-      { job: 'jump', label: 'Jump · vault', keys: ['Space'], pad: ['A'], touch: 'Jump' },
+      { job: 'jump', label: 'Jump · climb', keys: ['Space'], pad: ['A'], touch: 'Jump' },
       { job: 'crouch', label: 'Crouch · slide', keys: ['C'], pad: ['B'], touch: 'Crouch' },
       interact('Use'),
       camera('Camera'),

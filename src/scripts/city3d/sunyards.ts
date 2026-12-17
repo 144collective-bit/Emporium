@@ -720,18 +720,21 @@ export const WALLS: WallSeg[] = walls();
 
 type Box = [number, number, number, number, number];
 /** What of the yards is solid: the walls (cells a tile long along them), the sheds and the gardens' trunks, beds and fire pits; the lots' ground is world.ts SLAB, 0.15 */
-export const YARD_SOLIDS: Box[] = (() => {
-  const out: Box[] = [];
+/** The block walls, run by run, each with its solid boxes: climbed over (docs/climb-plan.md Phases 1 and 2; marked as the chunk joins them, sunyards3d.ts) */
+export const YARD_WALL_RUNS: { kind: 'wall'; a: Pt; b: Pt; t: number; boxes: Box[] }[] = WALLS.map((w) => {
+  const boxes: Box[] = [];
   const t = BLOCK.t / 2;
-  for (const w of WALLS) {
-    const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
-    const n = Math.max(1, Math.ceil(L));
-    const axis = Math.abs(w.b[0] - w.a[0]) < 1e-6 || Math.abs(w.b[1] - w.a[1]) < 1e-6;
-    for (let k = 0; k < (axis ? 1 : n); k++) {
-      const [p, q] = axis ? [w.a, w.b] : [lerp(w.a, w.b, k / n), lerp(w.a, w.b, (k + 1) / n)];
-      out.push([Math.min(p[0], q[0]) - t, Math.min(p[1], q[1]) - t, Math.max(p[0], q[0]) + t, Math.max(p[1], q[1]) + t, 0.15 + BLOCK.h]);
-    }
+  const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+  const n = Math.max(1, Math.ceil(L));
+  const axis = Math.abs(w.b[0] - w.a[0]) < 1e-6 || Math.abs(w.b[1] - w.a[1]) < 1e-6;
+  for (let k = 0; k < (axis ? 1 : n); k++) {
+    const [p, q] = axis ? [w.a, w.b] : [lerp(w.a, w.b, k / n), lerp(w.a, w.b, (k + 1) / n)];
+    boxes.push([Math.min(p[0], q[0]) - t, Math.min(p[1], q[1]) - t, Math.max(p[0], q[0]) + t, Math.max(p[1], q[1]) + t, 0.15 + BLOCK.h]);
   }
+  return { kind: 'wall', a: w.a, b: w.b, t: BLOCK.t, boxes };
+});
+export const YARD_SOLIDS: Box[] = (() => {
+  const out: Box[] = YARD_WALL_RUNS.flatMap((r) => r.boxes);
   for (const y of YARDS) {
     const h = HOUSES.find((q) => q.id === y.house)!;
     for (const e of y.extras)

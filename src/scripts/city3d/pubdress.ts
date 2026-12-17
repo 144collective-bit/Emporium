@@ -13,6 +13,7 @@
 import { PUB_DOORS, PUB_SHELL, SHOPS, type Shop } from './highroad';
 import { GROUND, at, boxOf, chain } from './highroaddress';
 import type { Box } from './solids';
+import { chainSeg } from './climbable';
 import { ARMCHAIR, ARMCHAIRS, BAR, BAR_STOOLS, BAR_STOOL_V, BOOTH, BOOTHS, FIRE, JUKEBOX, POOL, ROUND, ROUND_TABLES, SETTLE, SNUG, STOOL } from './pubfurniture';
 
 type Pt = [number, number];
@@ -212,8 +213,9 @@ export function bulbs(r: Run, step = 0.42): [number, number, number][] {
 
 /** The yard's solids: its walls (the gates open), piers, the hedge, tables, posts, barrels, planters, the bin (on the
  * ground, joined on the main thread as the village's chunk loads: highroad3d.ts) */
+export const PUB_WALL_RUNS = yardWalls().map(([a, c]) => chainSeg('wall', chain(PUB, a, c, GROUND + YARD.wall), 0.14));
 export const PUB_SOLIDS: Box[] = [
-  ...yardWalls().flatMap(([a, c]) => chain(PUB, a, c, GROUND + YARD.wall)),
+  ...PUB_WALL_RUNS.flatMap((r) => r.boxes),
   ...PIERS.flatMap(([x, v]) => boxOf(PUB, x, v, 0.14, 0.14, YARD.pier)),
   ...boxOf(PUB, YARD.side - 0.06 - YARD.hedgeDepth / 2, (YARD.hedge[0] + YARD.hedge[1]) / 2, YARD.hedgeDepth, YARD.hedge[0] - YARD.hedge[1], 0.6),
   ...TABLES.flatMap((t) => {

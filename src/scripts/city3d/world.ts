@@ -21,7 +21,7 @@ import { TOWER_ZEBRA, ZEBRA as COURT_ZEBRA } from './mall';
 import { BLOCKS, BRIDGED_NS, BS, CAR_FREE, CENTER_XZ, CORE_ROADS, carFree, DISTRICTS, DOWNTOWN, EW_ROADS, EXT, LANE, MEDIAN, NS_ROADS, RING_HI, RIVER, SEATS, SHORT_NS, SOUTH_ROAD, STRIP_GAP, WALK_W, type Road } from './layout';
 import { PLAN, insetPoly, offsetLine, riverBridges, type Pt } from './streetplan';
 import { CAR_DIAGONALS, DIAGONAL_LAMPS } from './downtown';
-import { BENDS, BEND_REACH, KERB_RUNS, OUTSIDE, PADS, PROMENADE, offBridges, offFootbridge } from './outer';
+import { BENDS, BEND_REACH, KERB_RUNS, KERB_TRIMS, OUTSIDE, PADS, PROMENADE, offBridges, offFootbridge } from './outer';
 import { TILE, tileKey, tileOf, tilesIn } from './tiles';
 import { outskirtsTrees, wallPines } from './outskirts';
 import { TERRAIN_RECT, heightAt, hillLines, onCrest, onHills, slopeAt } from './terrain';
@@ -1284,15 +1284,20 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
     };
     const runs = KERB_RUNS[bi];
     for (let i = 1; i < bend.pts.length; i++) {
-      if (!runs[i - 1]) continue;
-      const [n0, n1, f0, f1] = [near[i - 1], near[i], far[i - 1], far[i]];
+      // (a run's last segment trimmed to where it meets the road, H14: outer.ts KERB_TRIMS)
+      const trim = KERB_TRIMS[bi][i - 1];
+      if (!runs[i - 1] && !trim) continue;
+      const lerp = (a: Pt, c: Pt, f: number): Pt => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f];
+      let [n0, n1, f0, f1] = [near[i - 1], near[i], far[i - 1], far[i]];
+      if (trim && trim.from === 0) [n1, f1] = [lerp(n0, n1, trim.t), lerp(f0, f1, trim.t)];
+      if (trim && trim.from === 1) [n0, f0] = [lerp(n1, n0, trim.t), lerp(f1, f0, trim.t)];
       quad(top, [n0[0], SLAB, n0[1]], [n1[0], SLAB, n1[1]], [f1[0], SLAB, f1[1]], [f0[0], SLAB, f0[1]], [0, 1, 0]);
       const towards = (from: Pt, to: Pt): [number, number, number] => [to[0] - from[0], 0, to[1] - from[1]];
       quad(wall, [n0[0], 0, n0[1]], [n1[0], 0, n1[1]], [n1[0], SLAB, n1[1]], [n0[0], SLAB, n0[1]], towards(f0, n0));
       quad(wall, [f0[0], 0, f0[1]], [f1[0], 0, f1[1]], [f1[0], SLAB, f1[1]], [f0[0], SLAB, f0[1]], towards(n0, f0));
       // Ends of a run
-      if (i === 1 || !runs[i - 2]) quad(wall, [n0[0], 0, n0[1]], [f0[0], 0, f0[1]], [f0[0], SLAB, f0[1]], [n0[0], SLAB, n0[1]], towards(n1, n0));
-      if (i === bend.pts.length - 1 || !runs[i]) quad(wall, [n1[0], 0, n1[1]], [f1[0], 0, f1[1]], [f1[0], SLAB, f1[1]], [n1[0], SLAB, n1[1]], towards(n0, n1));
+      if (i === 1 || !runs[i - 2] || trim?.from === 1) quad(wall, [n0[0], 0, n0[1]], [f0[0], 0, f0[1]], [f0[0], SLAB, f0[1]], [n0[0], SLAB, n0[1]], towards(n1, n0));
+      if (i === bend.pts.length - 1 || !runs[i] || trim?.from === 0) quad(wall, [n1[0], 0, n1[1]], [f1[0], 0, f1[1]], [f1[0], SLAB, f1[1]], [n1[0], SLAB, n1[1]], towards(n0, n1));
     }
     for (const list of [top, wall]) {
       const g = new THREE.BufferGeometry();

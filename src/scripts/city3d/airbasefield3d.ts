@@ -222,8 +222,9 @@ function apron(b: Batch, sx0: number, sx1: number) {
       b.add(new THREE.RingGeometry(4.9, 5.2, 32).rotateX(-Math.PI / 2).translate(x, paint, z), YELLOW);
       continue;
     }
-    mark(b, x - 0.1, lane + 0.1, x + 0.1, z + 2, YELLOW, paint);
-    mark(b, x - 1.5, z + 2, x + 1.5, z + 2.35, WHITE, paint);
+    // (J18: wide enough to read from the air)
+    mark(b, x - 0.15, lane + 0.1, x + 0.15, z + 2, YELLOW, paint);
+    mark(b, x - 1.8, z + 2, x + 1.8, z + 2.45, WHITE, paint);
   }
   const [fx0, fz0, fx1] = FIRE_STATION;
   const kz = fz0 - 7;
@@ -252,6 +253,8 @@ const SHELTER_DOOR = toon('#5c5f57');
 const GLASS = toon('#2f4a6e');
 const FIRE_RED = toon('#c2352e');
 const TANK = toon('#d9d6e4');
+/** A flat roof's membrane, a shade lighter than the walls' trim (J18) */
+const ROOF_SKIN = toon('#6b7088');
 /** (the loop's polish) Glass lit from inside at night: the tower's cab warm, the rest a dimmer warm */
 /** The lit glass's colour, a warm white: by day scaled near to black (dark glass), at night to a warm glow (one colour a vertex) */
 const GLASS_LIT = '#ffe2b0';
@@ -337,6 +340,15 @@ function tower(b: Batch, low: boolean) {
   box(b, x - 2.9, 10.4, z - 2.9, x + 2.9, 10.75, z + 2.9, CLAD_DARK);
   cyl(b, 0.06, TOWER_TOP - 10.75 - 0.15, x + 1.6, 10.75, z + 1.6, CLAD_DARK, 6);
   box(b, x + 1.5, TOWER_TOP - 0.15, z + 1.5, x + 1.7, TOWER_TOP, z + 1.7, light('#ff2b2b'));
+  // (J18) The base building's window bands, front and back, and its sides', at every distance; plant on its roof
+  for (const [a, c] of [
+    [bx0 + 0.6, x - 1.4],
+    [x + 1.4, bx1 - 0.6],
+  ])
+    box(b, a, 1.6, bz0 - 0.05, c, 2.5, bz0, HALL_GLASS);
+  box(b, bx0 + 0.6, 1.6, bz1, bx1 - 0.6, 2.5, bz1 + 0.05, HALL_GLASS);
+  for (const xx of [bx0 - 0.05, bx1]) box(b, xx, 1.6, bz0 + 0.8, xx + 0.05, 2.5, bz1 - 0.8, HALL_GLASS);
+  box(b, bx1 - 3.2, 3.6, bz1 - 2.4, bx1 - 1.2, 4.5, bz1 - 0.9, CLAD_DARK);
   if (!low) b.detail(() => {
     // (the cab's mullions, a door to the apron)
     for (const k of [-1.25, 0, 1.25]) for (const s of [-1, 1]) {
@@ -355,12 +367,6 @@ function tower(b: Batch, low: boolean) {
         box(b, x + s * 3.15 - 0.03, 8.6, z + k - 0.03, x + s * 3.15 + 0.03, 9.5, z + k + 0.03, RAIL);
       }
     }
-    for (const [a, c] of [
-      [bx0 + 0.6, x - 1.4],
-      [x + 1.4, bx1 - 0.6],
-    ])
-      box(b, a, 1.6, bz0 - 0.05, c, 2.5, bz0, HALL_GLASS);
-    box(b, bx0 + 0.6, 1.6, bz1, bx1 - 0.6, 2.5, bz1 + 0.05, HALL_GLASS);
     box(b, x - 1.3, 2.55, bz0 - 1.1, x + 1.3, 2.7, bz0, CLAD_DARK);
     for (const dx of [-4, 4.3]) cyl(b, 0.04, 2.2, x + dx, 3.6, (bz0 + bz1) / 2, RAIL, 5);
   });
@@ -381,8 +387,14 @@ function fireStation(b: Batch, low: boolean) {
     const mx = x0 + 1 + k * (dw + 0.5) + dw / 2;
     box(b, mx - 0.35, 4.35, z0 - 0.3, mx + 0.35, 4.55, z0, light('#fff1d0'));
   }
+  // (the improvement loop's J18: from the air a bare box) A window band round its sides and back at every distance;
+  // its roof a membrane a shade lighter, a rooflight strip, two plant units
+  for (const x of [x0 - 0.05, x1]) box(b, x, 2.8, z0 + 2, x + 0.05, 3.7, z1 - 2, HALL_GLASS);
+  box(b, x0 + 1.5, 2.8, z1, x1 - 1.5, 3.7, z1 + 0.05, HALL_GLASS);
+  box(b, x0 + 0.1, FIRE_H + 0.25, z0 + 0.1, x1 - 0.1, FIRE_H + 0.27, z1 - 0.1, ROOF_SKIN);
+  box(b, x0 + 2, FIRE_H + 0.25, (z0 + z1) / 2 - 0.6, tx0 - 1.5, FIRE_H + 0.5, (z0 + z1) / 2 + 0.6, GLASS);
+  for (const dx of [3.5, 8]) box(b, x0 + dx, FIRE_H + 0.25, z1 - 4, x0 + dx + 1.8, FIRE_H + 1.25, z1 - 2.6, CLAD_DARK);
   if (!low) b.detail(() => {
-    for (const x of [x0 - 0.05, x1]) box(b, x, 2.8, z0 + 2, x + 0.05, 3.7, z1 - 6, HALL_GLASS);
     box(b, tx0 + 1.4, FIRE_H + 1.2, tz0 - 0.05, tx1 - 1.4, FIRE_TOWER_H - 1.2, tz0, DARK);
   });
 }

@@ -23,7 +23,7 @@ import type { Rect } from './tiles';
 import type { Tick } from './world';
 import { WESTLAKE_RECT } from './westlake';
 import { MARKET_DECK } from './waterfront';
-import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
+import { FIELD_AREA, ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { KARTS2, KART2_LAND } from './kartswitch';
 import { EXIT_LANDS } from './exitswitch';
 import { UPTOWN_RECT } from './uptown';
@@ -32,6 +32,7 @@ import { EXT, GARAGE, RIVER } from './layout';
 import { MALL_AREA } from './mall';
 import { CREST_RECT } from './crestmont';
 import { DOCKS_RECT } from './docks';
+import { REGIONS } from './fringes';
 import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
@@ -52,7 +53,7 @@ import { BARGE, BOARDWALK, CRANE } from './waterfront';
 /** The riverside's and the waterfront's sites' land (riversidesites3d.ts): its three landmarks, its service yards, the
  *  boardwalk and the old docks' crane and barge, all of them together, and a little round */
 const RIVERSIDE_LAND = ((): Rect => {
-  const rs: Rect[] = [WHARF.lot, REFINERY.lot, STORES.lot, ...YARDS.map((y) => y.rect), BOARDWALK, [CRANE.portal[0] - 1, BARGE[1], CRANE.portal[2] + 1, CRANE.portal[3]]];
+  const rs: Rect[] = [WHARF.lot, REFINERY.lot, STORES.lot, ...YARDS.map((y) => y.rect), BOARDWALK, [CRANE.portal[0] - 1, BARGE[1], CRANE.portal[2] + 1, CRANE.portal[3]], REGIONS.trenches];
   return [Math.min(...rs.map((r) => r[0])) - 4, Math.min(...rs.map((r) => r[1])) - 4, Math.max(...rs.map((r) => r[2])) + 4, Math.max(...rs.map((r) => r[3])) + 4];
 })();
 
@@ -73,7 +74,7 @@ export interface LazyDistrict {
 const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 export const LAZY_DISTRICTS: LazyDistrict[] = [
   // (with Stadium Road and the walk north of the highway beside it, stadiumgrounds3d.ts)
-  { id: 'westlake', rect: union(WESTLAKE_RECT, STADIUM_ROAD_AREA), load: () => import('./westlake3d') },
+  { id: 'westlake', rect: union(union(WESTLAKE_RECT, STADIUM_ROAD_AREA), FIELD_AREA), load: () => import('./westlake3d') },
   // Riverside Raceway's grounds and track on the south bank west of the Docks, with its venue (kartgrounds2-3d.ts,
   // docs/kart-harbour-plan.md Phase 3)
   { id: 'karts2', rect: KART2_LAND, load: () => import('./kartgrounds2-3d'), when: () => KARTS2.on },

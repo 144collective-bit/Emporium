@@ -86,7 +86,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   floors (a lighter strip between the parapets, a joint under each mullion pair) and the podium deck (`drawDeck()`:
   `DECK_FLOOR`, a jointed 1.2 grid near only, its balustrade's coping, a drip under its edge) the same; J1 part 3:
   a core's landing posts are southblocks.ts `landingPosts()`, none in its link's doorway (`inDoorway()`, tested)); balconies with concrete fronts on the slabs' other sides (floors `DECK_FLOOR`), Teasel's
-  boarded windows and hoarding, sky garden planters on the roofs (near only, not on phones); the towers' ledge rings, a
+  boarded windows and hoarding, sky garden planters on the roofs, each its own length, gap, height and planting, and the slabs' roofs finished (H15: the membrane's lapped seams across them, a lift motor room on the middle line, vents and stacks at uneven spacing; near only, not on phones, `drawStep()`); the towers' ledge rings, a
   concrete plant room box and beacon; The Perch round The Core's top two floors (`PERCH`, `TOP_FLOOR`, `drawPerch()`: a
   hexagonal drum, its glass band, its name, a glass lift inside; brutalist plan Phase 3) and the top floor's bridges to
   the twins through doorways in its glass; the cores' stair slots, each core a service tower standing off its block (its
@@ -396,7 +396,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   north-east, south-east and south, `MOUTH_PATHS`, `CIRCUS_HOLE`, `CIRCUS_CUTS`, `CIRCUS_SOLIDS`), drawn by
   `circus3d.ts` (a site for the plaza, each subway and the paths, in the south's chunk; the mouths' paths one ribbon each,
   sampled every half metre and lifted onto the rolling ground, a kerb along each edge, the loop's J5; each ramp's walls stepped down
-  over their last stretch where they meet the street and a steel handrail down each side, the loop's J4) and walked (groundheight.ts
+  over their last stretch where they meet the street and a steel handrail down each side, the loop's J4; each wall ending
+  there in a pier with its own coping, not a cut face, the loop's H14; the plaza's floor given a middle, the loop's H16: a stone star inlaid round a terracotta disc, terracotta bands inside the planters and out by the lamps, uplights in the floor between the star's points (near only), shrubs in the planters, all flat so the middle stays clear to walk across, `drawPlaza()`) and walked (groundheight.ts
   `UNDER`, the planters and lamps its `boxes`). Its holes are cut out of the blocks' slabs (world.ts `tiled()`,
   `holedPoly()`, holes.ts) and the junctions' asphalt round the Circus (south3d.ts); the grass goes from under it
   (`CIRCUS_HOLE`); the island is a planted ring round the plaza. Its trees and lamps at the boot (index.ts). The kit

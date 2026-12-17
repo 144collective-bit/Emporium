@@ -202,3 +202,18 @@ test("the base's lit glass shares its site's one neon draw with the lamps on pho
   const total = [...draws].filter(([id]) => !/^airbase wall \d/.test(id)).reduce((a, [, n]) => a + n, 0);
   assert.ok(total <= 120, `${total} draws over the base's sites on a phone`);
 });
+
+test("the base's sites draw only meshes of their own (a group inside a site is dropped when merged: sitework.ts)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const mods = [await import('../src/scripts/city3d/airbase3d'), await import('../src/scripts/city3d/airbasefield3d')] as unknown as { register: (o: { low: boolean }) => void }[];
+  for (const mod of mods) {
+    takeSites();
+    mod.register({ low: false });
+    for (const s of takeSites()) {
+      const g = new THREE.Group();
+      s.build(g);
+      for (const c of g.children) assert.ok((c as InstanceType<typeof THREE.Mesh>).isMesh, `${s.id}: a ${c.type} inside it`);
+    }
+  }
+});

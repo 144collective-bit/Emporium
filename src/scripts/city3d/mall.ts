@@ -222,6 +222,28 @@ export const PAY_STATIONS: Pt[] = [
 export const MSCP = { rect: [PARK_BLOCK[2] - 16, PARK_BLOCK[1] + 2, PARK_BLOCK[2] - 0.5, LOOP.zS - 22] as Rect, deck: 2.3, decks: 3 };
 /** The surface car park west of it */
 export const CAR_PARK: Rect = [PARK_BLOCK[0] + 0.6, PARK_BLOCK[1] + 0.6, MSCP.rect[0] - 2, PARK_BLOCK[3] - 0.6];
+/**
+ * The multi-storey's forecourt (the improvement loop's J19: the slab south of it lay empty): the block's corner between
+ * its south face and the loop (`rect`), a way in and a way out side by side from the loop's south leg to its face
+ * (`lanes`, x spans; the kerbed island between them with the ticket posts and barriers at `gateZ`), motorbike bays and a
+ * cycle shelter west of them (`bikes`), and a planted verge along the loop (`verge`: its depth) with a tree either side
+ * of the lanes and two down the east side (`trees`)
+ */
+export const MSCP_YARD = (() => {
+  const rect: Rect = [MSCP.rect[0], MSCP.rect[3], PARK_BLOCK[2], PARK_BLOCK[3]];
+  const lanes: [number, number][] = [
+    [rect[0] + 4.5, rect[0] + 7.7],
+    [rect[0] + 8.7, rect[0] + 11.9],
+  ];
+  const verge = 2.2;
+  const trees: Pt[] = [
+    [rect[0] + 2, rect[3] - verge / 2],
+    [lanes[1][1] + 2, rect[3] - verge / 2],
+    [rect[2] - verge / 2, rect[1] + 4],
+    [rect[2] - verge / 2, rect[1] + 11],
+  ];
+  return { rect, lanes, gateZ: rect[1] + 3, verge, bikes: [rect[0] + 0.4, rect[0] + 4] as [number, number], trees };
+})();
 export const BAY = { w: 2.5, d: 4.4 };
 /** Rows of bays across it, noses in, aisles between (z middles, facing) */
 export const BAY_ROWS: { z: number; yaw: number }[] = (() => {
@@ -323,6 +345,8 @@ export const MALL_LAMPS: [number, number, number, number][] = (() => {
 export const MALL_TREES: [number, number, number][] = [
   ...PLANTERS.map(([x, z]): [number, number, number] => [x, z, 0.5]),
   ...ISLANDS.flatMap((r) => islandTrees(r).map(([x, z]): [number, number, number] => [x, z, 0.25])),
+  // (J19) the multi-storey's forecourt's verge
+  ...MSCP_YARD.trees.map(([x, z]): [number, number, number] => [x, z, 0.15]),
 ];
 
 /* ---------- What's solid ---------- */

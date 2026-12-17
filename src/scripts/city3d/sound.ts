@@ -1336,6 +1336,22 @@ export function createSound(given?: AudioContext) {
           tone(t, 'sine', 70, 30, 0.8, 0.3);
           crack(t, 'lowpass', 300, 0.7, 0.5, 0.2);
           break;
+        // Over a wall or a fence: a palm slapped on the top, the mesh's rattle, a sole's scuff, both feet down
+        case 'climbGrab':
+          crack(t, 'lowpass', 700, 0.8, 0.26, 0.06);
+          tone(t, 'sine', 130, 70, 0.16, 0.08);
+          break;
+        case 'climbMesh':
+          crack(t, 'bandpass', 3400, 4, 0.16, 0.09);
+          crack(t + 0.035, 'bandpass', 5200, 5, 0.09, 0.12);
+          break;
+        case 'climbScuff':
+          crack(t, 'bandpass', 950, 0.8, 0.14, 0.07);
+          break;
+        case 'climbLand':
+          tone(t, 'sine', 95, 45, 0.4, 0.16);
+          crack(t, 'lowpass', 520, 0.8, 0.3, 0.1);
+          break;
         case 'fightKo':
           tone(t, 'sine', 80, 30, 0.9, 0.5, true);
           crack(t, 'lowpass', 400, 0.6, 0.6, 0.3, true);

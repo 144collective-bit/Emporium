@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import {
   BENDS,
   BEND_KERBS,
+  KERB_TRIMS,
+  KERB_RUNS,
   BEND_REACH,
   JETTIES,
   LAWN_TREES,
@@ -158,4 +160,17 @@ test('the promenade runs along both banks, its decks clear of the bridges', () =
     assert.ok(offBridges(j.x, 1.5), `deck at ${j.x} on a bridge`);
     assert.ok(j.x > PROMENADE.x[0] + 2 && j.x < PROMENADE.x[1] - 2);
   }
+});
+
+test("a bend's outer sidewalk runs on up to the road it meets, its last segment trimmed rather than left out (the loop's H14)", () => {
+  const trims = KERB_TRIMS.flatMap((b, bi) => b.map((t, si) => ({ t, bi, si })).filter((x) => x.t));
+  assert.ok(trims.length > 0);
+  for (const { t, bi, si } of trims) {
+    // (only where the segment itself was left out, off the end of a run)
+    assert.ok(!KERB_RUNS[bi][si], `bend ${bi} segment ${si}`);
+    assert.ok(t!.from === 0 ? KERB_RUNS[bi][si - 1] : KERB_RUNS[bi][si + 1], `bend ${bi} segment ${si} off a run`);
+    assert.ok(t!.t > 0 && t!.t < 1, `bend ${bi} segment ${si}: ${t!.t}`);
+  }
+  // (and each trimmed piece is a sidewalk block of its own)
+  assert.equal(BEND_KERBS.length, KERB_RUNS.flat().filter(Boolean).length + trims.length);
 });

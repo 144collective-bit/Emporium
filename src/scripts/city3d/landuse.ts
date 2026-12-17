@@ -39,7 +39,7 @@ import { TRENCH_RECT } from './trenches';
 import { WATERFRONT_RECT } from './waterfront';
 import { UPTOWN_RECT } from './uptown';
 import { WESTLAKE_RECT } from './westlake';
-import { ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
+import { FIELD_PATH, FIELD_PATH_W, ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
 import { TRACKS } from './metro';
 import { FRINGE_KEEPS } from './fringes';
 import { FOOTPATH as LOT9_PATH, LOT9_RECT, inLot9 } from './lot9';
@@ -202,6 +202,8 @@ export const KEEPS: Keep[] = [
   land('uptown', UPTOWN_RECT, 2, true),
   land('westlake', WESTLAKE_RECT, 2, true),
   ...STADIUM_ROAD_RECTS.map((r, i) => land(`stadium-${i}`, r, 2, true)),
+  // (the field path across the stadium's old land to the air base's visitors, the loop's H21)
+  ...line('stadium-field-path', FIELD_PATH, FIELD_PATH_W / 2 + 1.4, false, true),
   // The airport (airside, landside, the forecourt) and the low end of its approach, off the runway's west end
   ...AIRPORT_AREAS.map((r, i) => land(`airport-${i}`, r, 1)),
   land('approach', [RUNWAY.x0 - 200, RUNWAY.z - 14, RUNWAY.x0, RUNWAY.z + 14], 0),

@@ -361,17 +361,17 @@ sets the order (rule 2).
 - [x] **J15 (R1/R3): The Trenches' riverside parks and the plaza by the tower** (2026-12-10, night 19 pass 1: the slab was a commons skate spot whose coping and paint were near-only, now drawn at every distance with a kerb and scuffs; the "parks' inner lawns" are outer.ts `PADS`, the game's district plots and lots, which don't move: handed to J16, one look for every empty lot) (`t-air`): the two parks' inner lawns
       are flat raised squares with nothing on them, and the plaza east of the tower has a bare pale slab structure (a
       skate spot?). R3 for the lawns (paths, groups of trees, a mown edge); R1 for the slab (ramps, rails, coping).
-- [ ] **J16 (R3, check first): empty lots city-wide, with J10** (`d-air` [90,90,140] to [40,0,40]): downtown's empty
+- [x] **J16 (R3, check first): empty lots city-wide, with J10** (done 2026-12-12, night 21 pass 1: they're the districts' plots, outer.ts `PADS` of kind `plot`, empty for good since Build mode retired; each drawn as a site waiting to build, the lots with the game's buildings left as they are) (`d-air` [90,90,140] to [40,0,40]): downtown's empty
       lots read as plain green squares with a lighter inner square, as Crestmont's Flats' bare blocks do. If they're the
       game's lots for sale (they don't move or change price), one look for every empty lot: a low fence or hoarding, worn
       ground, a site board with no words. One job with J10.
 - [x] **J17 (R1, small): the elevated railway's underside in The Trenches** (2026-12-11, night 19 passes 4 to 5: the el's spans given stringers, cross-beam ribs and bearings; the view's pale slabs were Trench Avenue station's platform, given a fascia beam, ribs and a conduit; its canopy's underside left for R1's sweep) (`t-high` [-101,5,181] to [-70,1,170]):
       the deck's underside and beams are plain slabs seen from first-floor height; ribs or a bearing line under each pier.
-- [ ] **J18 (R1): the air base's apron and its buildings** (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
+- [x] **J18 (R1): the air base's apron and its buildings** (2026-12-11, night 20 pass 2: the apron already had its joints and stands from H7 and the polish, but thin; the buildings' windows were near-only: the tower base's and fire station's windows all round and their roofs dressed at every distance, the stands' lines wider) (the hunt, 2026-11-25, `e-airbase` [-200,140,-280] to
       [-230,0,-500]): the apron is one plain lilac slab, the buildings beside it bare boxes with flat roofs, the
       hangars beyond faded shapes. R1: the apron's joints, stand markings and tie-downs; the buildings' doors, roof
       plant and trim (`docs/military-plan.md`'s look).
-- [ ] **J19 (R1/R3): the mall's car park** (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
+- [x] **J19 (R1/R3): the mall's car park** (done 2026-12-12, night 20: pass 4 the islands planted from the air; pass 5 the slab south of the multi-storey made its forecourt) (`e-mall` [110,90,-20] to [30,0,-100]): the planting islands are bare
       brown soil, and a big empty dark slab lies south of the multi-storey. Planting in the islands (low shrubs, a tree
       each), the slab given its use or its edges.
 - [x] **J20 (R1, small): the Docks' warehouse roofs** (2026-12-11, night 19 pass 6: a stone coping, two rows of rooflights, vents, the plant at every distance) (`e-docks` [-250,95,320] to [-320,0,210]): five plain flat dark
@@ -496,6 +496,19 @@ Each later level does the same.
 
 (Questions the loop couldn't answer itself. The owner answers here, or in a
 session.)
+
+- **Exits 8c: which phone-tier draw target for the interchanges? (2026-12-13, night 22 pass 1.)** The exits plan
+  holds the interchange views to "today's `hw-exit`" on the phone tier. Measured (#469): `hw-exit` was 199 draws on
+  2026-11-21 and is 232 now; the interchanges are `hw-x1` 265, `hw-x2` 240, `hw-x3` 231, `hw-x4` 252. The whole city
+  has grown since (the median view +11.5, the highway's views away from any interchange +22, `hw-river`). Sites in a
+  tile share one batched draw per material, so merging sites won't find 32 to 66 draws. Which do you want?
+  (a) hold them to today's `hw-exit` (232): 8c trims `hw-x1` and `hw-x4` (shared materials, the sign atlas and kit
+  boards folded together), then the review shots and Phase 8 closed; (b) hold them to the 199 written in the plan:
+  phones lose some of the kit and signs at the interchanges (the gantries' panels, the chevrons, the smart gantries'
+  heads) until they fit; (c) accept the numbers as they are and close Phase 8 with the shots. Recommended: (a).
+  **Owner's answer (2026-12-17): (a), target 232.** 8c holds the interchange views to today's `hw-exit`, 232 draws
+  on the phone tier: trim `hw-x1` (265) and `hw-x4` (252) by sharing materials and folding the sign atlas and kit
+  boards together, then the review shots and Phase 8 closed. (`hw-x2` 240 and `hw-x3` 231 measured 2026-12-17.)
 
 - **Main's build is over the full-tier texture budget (2026-11-21, pass 2).** Brutalist plan
   Phase 2 (#238) added about 70 KB of textures (the bridges' painted block names and the gallery
@@ -1283,3 +1296,217 @@ session.)
   shapes The Trenches' land, the seams (`rampLand()`) and Westlake's outline by exit 8 (`quadrantEdge()`), so
   `RAMPS` stays until those move to the interchanges' land (a slice of its own, with shots). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget pass. Nothing drawn or walked changed.
+- 2026-12-11, night 20 pass 2 (23:10): J18 (R1), the air base's apron and buildings (#458). The apron already had its
+  joints, taxi lane and stands (H7, the polish), and the tower and fire station their windows, but near-only or thin,
+  so from the hunt's camera (`e-airbase`) bare boxes on a plain slab. Now at every distance: the tower base's window
+  bands all round and plant on its roof; the fire station's window band round its sides and back, its roof a
+  membrane with a rooflight strip and two plant units; the stands' lead-ins and stop bars wider (still faint from
+  that high). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot) pass.
+- 2026-12-12, night 20 pass 4 (02:10; the 01:10 pass missed, the session's worker restarted): J19 part 1 (R1/R3), the
+  mall car park's islands (#459). They were dressed (H4, the polish) but their hedges and shrubs near only, so from
+  the hunt's camera (`e-mall`) bare brown soil. Now the beds are a low ground cover, mulch left in a ring round each
+  tree, and the hedges along the bays drawn at every distance. Part 2, the empty slab south of the multi-storey,
+  still to do. Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-12, night 20 pass 5 (03:10): J19 part 2 (R1/R3), the slab south of the multi-storey. It lay bare between
+  the multi-storey's south face and the loop. Now it's the multi-storey's forecourt (mall.ts `MSCP_YARD`): asphalt, a
+  way in and a way out from the loop with a kerbed island between them (a pay booth, the barriers and ticket posts), a
+  cycle shelter and motorbike bays west of the lanes, and a kerbed verge along the loop, planted, with four trees
+  (`MALL_TREES`). Drawing only, no new solids. The surfaces, verge, island and shelter at every distance; the paint,
+  arrows, barriers and stands near only. J19 done. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget, smoke (foot).
+- 2026-12-12, by day (the owner's "A" to "move those land shapes next?"): exits 7a2b4, the exits' land the
+  interchanges' (exitland.ts `rampLand()`). The seams keep The Trenches' ground off it (`inTrenches()` itself plain
+  geometry: reading the street plan from trenches.ts made a cycle that hung the bake). Westlake's south-west corner
+  square again, the old exit 8's quadrant the park's; its gate kept where it stood; the snapshot moved for Westlake's
+  block alone (the owner's call). `quadrantEdge()` and the old land removed; the old `RAMPS` data next.
+- 2026-12-12, by day (the owner's "Remove old RAMPS"): exits 7a2b5, the old ramps' data removed (viaduct.ts
+  `RAMPS`, `QUAD`, `REACH`, `RAMP_GRADE`, `steepest()`, the cloverleaf's paths), the four tests of its shape with it,
+  and the old fit script. The routes test's old-gap check keeps the place written down. 7a2b done; 7b1 next.
+- 2026-12-12, by day (the owner's "Keep both, finish the RAMPS PR, then 7b1"; the setup session had relayed
+  "signs first" to the same question, after the owner had answered it here): exits 7b1, the exits signed 1A to 4B
+  (exitsigns.ts; viasigns.ts `GANTRIES`, `RAMP_SIGNS`; the world map's badges). The gantry's panel over the third lane
+  first overhung the parapet by 0.15 (the test caught it): pulled in.
+- 2026-12-12, by day (the owner's "then start 7b2, the kit"): exits 7b2, the kit (viakit.ts): smart gantries with
+  lane signals, LED studs along the lane lines and gores, CCTV masts, curve chevrons round the ring's corners; drawn
+  in the deck's own stretch sites, so no new sites.
+- 2026-12-12, night 21 pass 1 (22:10): J16 (R3), the empty lots city-wide. Checked first: the plain green squares
+  with a lighter inner square are the districts' plots (outer.ts `PADS` of kind `plot`), which Build mode's
+  retirement left empty for good; the lots (garage, market, units, big lots) carry the game's buildings and are left
+  alone. Each plot is now a site waiting to build (outerdress3d.ts `plotSite()`): worn gravel, bare patches, ruts in
+  from a gate where its walk leaves (outerdress.ts `plotGate()`), a low timber site fence, a site board with no words,
+  near only a spoil heap and weeds. Drawing only. Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget.
+- 2026-12-13, night 21 pass 2 (23:10, run on past the hour): Track C, exits 8a: a `?bench` view over each interchange
+  (`hw-x1` to `hw-x4`). The headless bench (`SHOTS_BENCH=1`) built the city and then never reported, once in the full
+  run (an hour's timeout) and once after; the phone tier's draws against `hw-exit` are left for 8b (a real phone's
+  `?bench`, or once the stall is found). Typecheck, lint, `npm test`, `test:wide`, build, budget.
+- 2026-12-13, night 21 pass 3: not started (pass 2 ran on to 00:58).
+- 2026-12-13, night 21 pass 4 (01:10): H11 (R1 for roofs), the Neon Mile's bare resort roofs (the board's top Ready
+  card). Every flat roof coped (resorts3d.ts `coping()`, set in from the edge so the roofline neon stays in front);
+  each resort's top roof given a plant room, air-conditioning units and vents, each lower tower set-back (the gold
+  tower's steps) a pair of vents (`roofKit()`), never under a higher part; podium roofs (pool decks) left as they are.
+  Shot before and after (`east-strips`). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-13, night 21 pass 5 (02:10; started on the owner's "loop chases the stall" before the pass fired): Track C,
+  exits 8b's measure. The headless bench's "stall" was the wait for every site at about 5 s a frame and 12 ms of
+  building: index.ts `benchWaits` draws only every 10 s while it waits and gives each frame 40 ms (all built in 86 s,
+  the whole run nine minutes). Phone tier: `hw-exit` 232 draws (199 on 2026-11-21's main, benched the same way),
+  the interchanges 231 to 265, so 8b's target isn't met; 8c takes the draws down. Typecheck, lint, `npm test`,
+  `test:wide`, build, budget.
+- 2026-12-13, night 21 pass 6 (03:10): H12, the twin towers' skybridge in Uptown (the board's next Ready card): a plain
+  dark box that read as floating between the shafts (`uptown-town`). Now floor and roof slabs wider than its glass, a
+  lip on the roof and steel collars where it meets each shaft (every distance), mullions and a transom (near)
+  (highrise3d.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-13, night 22 pass 1 (22:10): Track C, exits 8c. Stopped for the owner: tiles merge sites into one draw a
+  material, so the 32 to 66 draws over the written 199 can't be found by merging; the target to hold the interchanges
+  to is the owner's ("Waiting on the owner"). No code changed.
+- 2026-12-13, night 22 pass 2 (23:10): H14 (R2), part 1 of its three spots: the bends' outer sidewalks stopped a whole
+  segment short of the roads they meet (by The Trenches' riverside park, `trenches-row`); now that segment is trimmed
+  to the road's sidewalk (outer.ts `KERB_TRIMS`, 18 pieces city-wide, each a walkable block), drawn by world.ts. Of the
+  other two: Westlake's west verge no longer ends open since its corner was squared (#461); Lot 9's raised slabs by the
+  road west of Endswood's towers, still ending sliced, are left for part 2. Shot before and after. Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-14, night 22 pass 3: not started (pass 2 ran on to 01:04 after the layout test caught a trimmed sidewalk
+  reaching into a Strip block).
+- 2026-12-14, night 22 pass 4 (01:10): H14 part 2 (R2), done. The "slabs" by the road west of Endswood's towers are the
+  Circus's subway ramps' parapets: J4 (2026-11-27, the day before the hunt) stepped their street ends down, but each
+  still stopped at a cut face. Each now ends in a pier a hand wider and taller than the wall, with its own coping, its
+  inner face kept inside the wall clear of the handrail (circus3d.ts). Shot before and after (close, by the Circus).
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H14 done.
+- 2026-12-14, night 22 pass 5 (02:10): H13, the Docks quay's shapes that didn't read (`docks-highway`). The green
+  block with a white cube was SEA MULE in the dry dock, its bridge glazed only on the far side: now glazed all round
+  under a dark roof, a funnel aft and two hatch covers forward (docksport3d.ts). The tall dark box was the Docks
+  metro station's stair tower, dressed only on its door's face: now a lit window slot up each other face and floor
+  bands round it, every station's (metro-draw.ts). Shot before and after. Typecheck, lint, `npm test`, `test:wide`,
+  build, bake, budget, smoke (foot).
+- 2026-12-14, night 22 pass 6 (03:10): H15 (R1), Endswood's slab roofs. The row of identical green boxes was the sky
+  gardens' planters, one every third point of the roof; they now run one or two lengths, with uneven gaps, heights and
+  planting. The bare flat roof gains its membrane's lapped seams across it, a lift motor room on the middle line (with
+  its door and vent), and vents and stacks at uneven spacing between the tanks and the dishes; near only, not on
+  phones, no new material (southblocks3d.ts `drawStep()`). Shot before and after (over Linnet, Marten and Wren Courts).
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-14, night 23 pass 1 (22:10): H16, the Circus's empty middle. The sunken plaza's floor was one plain paved
+  disc with three bare planters, so from the street it read as a grey ring behind railings. Its middle is now a place:
+  a stone star inlaid round a terracotta disc, a terracotta band inside the planters and another out by the lamps,
+  uplights in the floor between the star's points (near only), and shrubs round each planter's tree. All flat: the
+  test that keeps the plaza's middle clear to walk across stands (circus3d.ts `drawPlaza()`). Shot before and after
+  (on foot by the Circus, and from above). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke
+  (foot).
+- 2026-12-14, night 23 pass 2 (23:10): H18 (R1), the Docks ships' bare decks. ORCA STAR at the berth (the basin's
+  only moored ship) had a deck that was just its hull's top and a bridge glazed only across its front. Now its deck
+  is plated red oxide inside a white rim, with seams across it and two mooring winches on the forecastle (near), rails
+  down both sides (near, full tier), a lip round the bridge at each deck, and the bridge and wheelhouse glazed round
+  their sides and back (docksport3d.ts `drawShip()`). No new material. H17 (the "stadium" roof ring) skipped for now:
+  the stadium was removed on 2026-11-22 and no view points at what the hunt saw, so its card asks for the spot first.
+  Shot before and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 23 passes 3 and 4 (00:10, 01:10): H10's second half, done. Pass 3 found the olive "triangle": a
+  big flat vacant lot at street level in The Trenches' own land (`KEEPS` `trenches`, which is why the fringes'
+  scrub never showed), east of the riverside's last block, between Trench Avenue and Southside Loop's curve, under
+  the monorail. Pass 4 made it a fringe of its own (fringes.ts `REGIONS.trenches`, its scrub allowed inside that one
+  keep, `INSIDE_KEEP`; registered from the riverside's chunk, its land grown to take it, districts.ts): brambles,
+  gorse and grass in clumps, and a worn path from the corner of Trench Avenue and Trench Street 4 to the curve's
+  sidewalk through a gap in its verge hedge (`LOT_PATH`, tested: on the lot, off every street and solid, both ends at
+  a sidewalk). Shot before and after (`trenches-row`, and close). Typecheck, lint, `npm test`, `test:wide`, build,
+  bake, budget, smoke (foot). H10 done.
+- 2026-12-15, night 23 pass 5 (02:10): the hunt (Ready empty but H17), the north side and Westlake, by day: Stadium
+  Road from over it and from high, Westlake's west verge, Uptown North, the civic square, the mall. Westlake's verge,
+  Uptown North, City Hall's square and the mall read finished. Two finds, logged as jobs on the board: **H20 (R1)**,
+  Northgate Air Base from the air: the barracks are plain grey boxes with bare flat roofs, and the parade ground a
+  big blank pale slab (roof kit and edges, the square's markings and kerb); **H21 (R3)**, the stadium's old land
+  along Stadium Road: a vast flat green with a few lone trees (paths, planting in groups, a use). H17 ("the stadium's
+  bare white roof ring") closed: the stadium was removed on 2026-11-22 and no roof ring stands anywhere now; its land
+  is H21. Fixes nothing (the hunt's rule).
+- 2026-12-15, night 23 pass 6 (03:10): H20 (R1), Northgate Air Base from the air. Its blocks' roof units and the
+  parade ground's painted lines were all near only, so from the air the roofs were bare slabs and the square blank.
+  Now, on the full tier at every distance: each block's roof membrane (a paler field inside the darker cap at its edge) and its
+  two units, and the drill square's border and saluting lines, widened to read from above; the ranks' markers stay
+  near, phones as they were (airbase3d.ts `building()`, `parade()`; no new material). Shot before (the hunt's
+  `north-air`, #479) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 24 pass 1 (22:10): H21 (R3), the stadium's old land. It was a vast flat field with a few lone
+  trees, and the walk from Westlake Park's north gate crossed Stadium Road at its zebra only to set you down on it
+  going nowhere. Now the field path (stadiumroad.ts `FIELD_PATH`) carries on from the zebra in gravel on the rolling
+  ground, bending across the old land to the air base visitors' car park, with shrubs in groups of two or three along
+  it either side by turns (near), the outskirts' trees keeping off it (landuse.ts), drawn in the park's chunk
+  (stadiumgrounds3d.ts; the chunk's land grown to take it, districts.ts). Tested: from the zebra to the car park, off
+  every street and solid and outside the base's fence. Shot before (the hunt's `stadium-road`, #479) and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot).
+- 2026-12-15, night 24 pass 2 (23:10): H21 (R3) step 2, done. The field round the new path was still a flat green;
+  now six copses shape it (stadiumroad.ts `COPSES`: groups of shrubs, their bulk at every distance and smaller ones
+  round the edge near, with one to three round trees each in the city's own greens), set away from the path, the
+  road and the base (tested), drawn in the park's chunk (stadiumgrounds3d.ts). Shot before (step 1's) and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget, smoke (foot). H21 done.
+- 2026-12-16, night 24 pass 3 (00:10): the hunt (Ready empty), the south and east by day: the east strips, Crestmont's
+  edge, Sunridge from over its loop, Southfield, Lot 9 and Harbour Bridge. The Neon Mile's strips, Sunridge, Southfield's
+  park and yards, Lot 9's lawn by the towers and the bridge read finished. One find, logged as a job on the board:
+  **H22 (R3)**, Crestmont's edge (`crestmont-edge`): a broad flat lawn between the monorail and the gated villas with
+  only two palms and a lone tree on it (paths where people would walk, planting in groups, an edge where it meets the
+  sidewalk). Fixes nothing (the hunt's rule).
+- 2026-12-16, night 24 pass 4 (01:10): H22 (R3), Crestmont's edge. The broad empty lawn by the monorail is Crestmont
+  station's own block (crest-0-0, kept for it), bare round the station's pillars and stair tower. Now a station garden
+  (crestsites.ts `STATION_GARDEN`): a paved apron round the tower's foot, kerbed paths from it to the block's west,
+  north and south edges (the sidewalks), and eight planted beds in groups either side (a stone kerb, soil, shrubs;
+  flowers near on the full tier), tested on the block and clear of the paths and the station (crestsites3d.ts).
+  Shot before (the hunt's `crestmont-edge`, #483) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget, smoke (foot).
+- 2026-12-16, night 24 pass 5 (02:10): the hunt (Ready empty), by night: The Trenches meeting the south row, Uptown
+  meeting the town, the Docks across the highway, the civic square, the mall and the east strips. City Hall, Uptown,
+  the Neon Mile, the mall and the Docks read well after dark, and nothing large passes the bloom. One find, logged as
+  a job on the board: **H23**, Club PULSE's riverside block (`trenches-row`, at night): a solid black mass, with no lit
+  windows, wall lamps or glow, beside the lit park and the lot (a club's night face: lit openings, wall washes or a
+  neon line along its roof edge, under the bloom). Fixes nothing (the hunt's rule).
+- 2026-12-16, night 24 pass 6 (03:10): H23, Club PULSE's back by night. Its back and far side, the faces the riverside
+  park and the lot see, had only two small door lamps, so after dark the hall was a black mass beside the lit park.
+  Now the front's night dressing carries round: the magenta line along the parapet's back and far side, cyan under
+  the back's coping, violet light behind the louvred vents' slats and a warm lit pane in each fire-stair door, all
+  thin strips like the front's, under the bloom (avenue3d.ts `drawClub()`; no new material). Shot before (the night
+  hunt's `trenches-row`, #485) and after, at night. Typecheck, lint, `npm test`, `test:wide`, build, bake, budget,
+  smoke (foot).
+- 2026-12-16, night 25 pass 1 (22:10): the hunt (Ready empty), the outskirts by day: the countryside looking in, the
+  highway's north-east bend, the south band, the strips south of the south row, Sunridge's wall and the wall's corner.
+  The bend, Southfield's yards, the allotments, Sunridge and the wall read finished. One find, logged as a job on the
+  board: **H24 (R3)**, the open land outside the highway (`countryside`): a vast flat green with only clumps of trees,
+  no field pattern, so it reads as unfinished rather than as country (fields with hedgerows and gates, as the south's
+  countryside has, kept off the country roads and the trees; a bigger job than most, perhaps in steps by side). Fixes
+  nothing (the hunt's rule).
+- 2026-12-16, night 25 pass 2 (23:10): H24 (R3) step 1, the countryside's north-west. The open land outside the ring
+  was a vast flat green; now field hedges lay a pattern over the north-west, from the wall's corner in to the highway
+  (countryhedges.ts `HEDGE_RUNS`: a loose grid of wandering lines, about 52 and 64 apart, cut wherever they'd meet a
+  road, a keep, the air base's ground or the highway's reach, short leftovers dropped, a field gate in each long run;
+  43 runs, about 3.7 km), drawn by the country roads' chunk (rural3d.ts: hedge boxes on the rolling ground, their
+  lighter tops near, a round tree in them now and then, two greens so a tile's draws stay few). Not solid, as the
+  fringes' scrub isn't. Tested: outside the ring and its reach, inside the wall, off every street, solid and the air
+  base. Shot before (the hunt's `countryside`) and after. Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget (bootJs 759.2 of 775 KB, 0.6 more: the bundler shared part of the new rules file with the boot), smoke
+  (foot). Next steps: the other sides of the ring.
+- 2026-12-17, night 25 pass 3 (00:10): H24 (R3) step 2, the countryside's west. The hedges carry on from the
+  north-west down the west side outside the highway to short of the river's banks (countryhedges.ts
+  `HEDGE_SIDES.west`), the same rule and drawing; the golf course, which no keep holds, ruled out by name ahead of the
+  north-east: 29 more runs, about 2.7 km (5.9 km in all), from x -753 in to -249. The test now checks every side laid
+  has its hedges. Shot before and after (`west-air`, which turned out to look mostly at the kart park: the west's
+  hedges lie beyond it, counted rather than seen). Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget, smoke (foot). Next: the north-east (round the golf course and
+  Crestmont's hills) and the south (round its own field hedges, fieldhedges.ts), each with care.
+- 2026-12-17, night 25 pass 4 (01:10): H24 (R3) step 3, the countryside's north. The hedges carry over the highway's
+  top from the north-west to Crestmont and the golf course (countryhedges.ts `HEDGE_SIDES.north`): 76 more runs, about
+  5.7 km (11.6 km in all), the air base's ground, the golf course and the stadium land's copses kept clear (tested).
+  One crown green now in the hedges' trees, not two. Measured on the phone tier, `?bench` before and after (draws):
+  `hw-x1` 265 and 265, `rural` 203 and 203, `north-road` 207 and 207, `outskirts` 397 and 397, `edge` 536 and 536;
+  only `street` and `square` moved (+7 each, downtown, nowhere near a hedge: the run's loading), `sunridge` +1,
+  `airbase-runway` -1. Shot before and after (`north-land`). Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its own field hedges (fieldhedges.ts), and
+  Crestmont's and the airport's sides.
+- 2026-12-17, night 25 pass 5 (02:10): H24 (R3) step 4, the countryside's east. The hedges lie over the open land
+  beyond the airport, Crestmont and the golf course, from the golf course's south edge down to the wall
+  (countryhedges.ts `HEDGE_SIDES.east`): 58 more runs, about 8.1 km (19.7 km in all). `?bench` on the phone tier
+  against step 3's (draws): `hw-x2` 240, `hw-x3` 231, `hw-x4` 252, `airport` 222 and `golf` 201 all unchanged;
+  `overview` +8 (the hedges seen from high), `drive` -6, and `street` and `square` back down by 7 each (step 3's +7
+  was the run's loading, as thought). Shot after (`east-land`: a field pattern out to the wall). Typecheck, lint,
+  `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its
+  own field hedges (fieldhedges.ts, Endswood's land).
+- 2026-12-17, night 25 pass 6 (03:10): H24 (R3) step 5, the countryside's south, done. The hedges lie over the open
+  land from the river's south banks down to the wall, west of the east's (countryhedges.ts `HEDGE_SIDES.south`), kept
+  8 off the south's own field hedges (south.ts `HEDGES`, tested) as well as every keep: 119 more runs, about 17.5 km
+  (35 km in all, every side of the ring laid). `?bench` on the phone tier against step 4's (draws): the interchanges
+  `hw-x1` to `hw-x4` unchanged; `docks` +1, `drive` +2, `airbase-runway` +1, and `street` and `square` +7 each again
+  (the run's loading, as both earlier steps showed). Shot before and after (`south-west`: fields where the green was
+  bare; `south-band` unchanged). Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 759.2 of 775
+  KB), smoke (foot). H24 done.

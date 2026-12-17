@@ -264,6 +264,8 @@ export const FLANK_SOLIDS: Box[] = (() => {
   ];
   return out;
 })();
+/** The police yard's walls: climbed over (docs/climb-plan.md Phase 1, vault.ts) */
+export const POLICE_YARD_WALLS: Box[] = FLANK_SOLIDS.slice(1, 5);
 
 /** Their pick boxes for the City view (over the ground) */
 export const POLICE_PICK: { rect: Rect; h: number }[] = [{ rect: POLICE_HQ, h: HQ.h + HQ.mast - HALL_GROUND }, { rect: POLICE_YARD, h: YARD_WALL.h }];
