@@ -506,6 +506,9 @@ session.)
   boards folded together), then the review shots and Phase 8 closed; (b) hold them to the 199 written in the plan:
   phones lose some of the kit and signs at the interchanges (the gantries' panels, the chevrons, the smart gantries'
   heads) until they fit; (c) accept the numbers as they are and close Phase 8 with the shots. Recommended: (a).
+  **Owner's answer (2026-12-17): (a), target 232.** 8c holds the interchange views to today's `hw-exit`, 232 draws
+  on the phone tier: trim `hw-x1` (265) and `hw-x4` (252) by sharing materials and folding the sign atlas and kit
+  boards together, then the review shots and Phase 8 closed. (`hw-x2` 240 and `hw-x3` 231 measured 2026-12-17.)
 
 - **Main's build is over the full-tier texture budget (2026-11-21, pass 2).** Brutalist plan
   Phase 2 (#238) added about 70 KB of textures (the bridges' painted block names and the gallery
