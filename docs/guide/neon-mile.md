@@ -57,7 +57,12 @@ keep it up to date when what it describes changes.
   roofline's neon stays in front); a tower's roof given its kit
   (`roofKit()`, never where a higher part covers it): a plant room, air
   conditioning units (not on phones) and vents on each resort's top roof,
-  a pair of vents on each lower set-back (the gold tower's steps). Phase 3 (the landmarks) is built:
+  a pair of vents on each lower set-back (the gold tower's steps). Lava
+  Lagoon's podium roof is a garden where no tower stands on it (the loop's
+  H25, R1; `podiumGarden()`): a paved deck in metre rows clear of the
+  crescent and the pool deck, raised planters of clipped hedging (the
+  verges' greens) along its back and palms in tubs between them, all in
+  the shared paint (tested in `tests/resorts.test.ts`). Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
   in the Gondolier's lake (`JETS`, `SHOW`: six movements every three

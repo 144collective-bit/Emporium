@@ -132,3 +132,55 @@ test("Big City's rollercoaster: round the cluster on its land, clear of its towe
   // (and under its own tall tower's spire)
   assert.ok(Math.max(...COASTER.map((p) => p[1])) < BIG_CITY.spire.y0);
 });
+
+test("Lava Lagoon's podium roof is a garden where no tower stands (the loop's H25): a paved deck, planters and palms", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { registerResorts } = await import('../src/scripts/city3d/resorts3d');
+  const { SLAB } = await import('../src/scripts/city3d/world');
+  takeSites();
+  registerResorts({ low: false, scene: null });
+  const sites = takeSites().filter((s) => s.id.startsWith('strip resort lagoon'));
+  const g = new THREE.Group();
+  for (const s of sites) s.build(g);
+  g.updateMatrixWorld(true);
+  const r = RESORTS.find((x) => x.id === 'lagoon')!;
+  const pod = r.parts[0];
+  const roofY = SLAB + pod.y1;
+  // What a ray straight down at a point meets first, just over the podium's roof (the deck's top is 1.5 cm up)
+  const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0, -1, 0);
+  const topAt = (x: number, z: number) => {
+    ray.set(new THREE.Vector3(x, roofY + 0.4, z), down);
+    ray.far = 0.6;
+    return ray.intersectObjects(meshes, false)[0]?.point.y ?? -Infinity;
+  };
+  let high = 0;
+  const v = new THREE.Vector3();
+  for (const o of meshes) {
+    const m = o as InstanceType<typeof THREE.Mesh>;
+    const pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      if (v.x > pod.rect[0] && v.x < pod.rect[2] && v.z > pod.rect[1] && v.z < pod.rect[3] && v.y > roofY + 0.8 && v.y < roofY + 1.1) high++;
+    }
+  }
+  // The podium's open cells: inside it (off its coping), not under a tower, not the pool deck
+  const pool = r.pool!.rect;
+  const under = (x: number, z: number) => r.parts.slice(1).some((q) => x > q.rect[0] - 0.5 && x < q.rect[2] + 0.5 && z > q.rect[1] - 0.5 && z < q.rect[3] + 0.5);
+  let open = 0;
+  let paved = 0;
+  for (let x = Math.ceil(pod.rect[0] + 1); x < pod.rect[2] - 1; x++)
+    for (let z = Math.ceil(pod.rect[1] + 1); z < pod.rect[3] - 1; z++) {
+      const [cx, cz] = [x + 0.5, z + 0.5];
+      if (under(cx, cz) || (cx > pool[0] - 1.5 && cx < pool[2] + 1.5 && cz > pool[1] - 1.5 && cz < pool[3] + 1.5)) continue;
+      open++;
+      if (Math.abs(topAt(cx, cz) - (roofY + 0.015)) < 0.004) paved++;
+    }
+  assert.ok(open > 20, `only ${open} open cells`);
+  assert.ok(paved / open > 0.8, `${paved} of ${open} open cells paved`);
+  // (the planters' hedging stands about 0.9 up along the back)
+  assert.ok(high > 20, 'no planters on the podium');
+});
