@@ -4,6 +4,7 @@
  * of day, weather and sound. Where it can't start, `bootCity()` returns null
  * and the page says the city needs 3D graphics.
  */
+import { tagClimb } from './climbable';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { BAKING_TEXTURES, PICK, bootTexturesPainted, builtTexturesDone, consolidate, glName, loadBuiltTextures, loadImage, loadTex, setGroundLift, texSources, updateLights, updateWind } from './kit';
@@ -586,6 +587,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (its venue's sheds, racks, benches and stacks, and its people, half on phones: kartvenue2.ts)
     const venue = await import('./kartvenue2');
     addSolids(venue.VENUE2_SOLIDS);
+    // (its fence is climbed: docs/climb-plan.md Phase 2)
+    tagClimb(venue.FENCE2_BOXES, 'fence');
     for (const p of venue.KART2_PEOPLE) if (!(tier === 'low' && p.trim)) crowd.push({ x: p.x, z: p.z, y: p.y, ry: p.ry, act: p.act });
     // (its floodlight masts and the venue's lamps: kartside2.ts)
     const side = await import('./kartside2');

@@ -2,7 +2,7 @@
 // city and plays through it a scene at a time, each from a fresh page at its own spot: waking in his chair in the
 // den (up its steps and out of the front door once the street is in), home (in through Degen's front
 // door, down the hall, out again), his garage's menu, the car (in at his garage, out through its door, a drive, out), on foot (walk, sprint,
-// jump, crouch, the hub open and closed), over a high wall (the compound's: in, back out, and from his eyes), the gun store's counter, the metro (the station's card, a ride, skipped to
+// jump, crouch, the hub open and closed), over a high wall (the compound's: in, back out, and from his eyes), over the raceway's fence, the gun store's counter, the metro (the station's card, a ride, skipped to
 // the end), a kart race (the clubhouse's menu, a single race, quit), flying (into your aircraft in the hangar,
 // rolling out) and the gamepad (a made-up pad: the stick, A, Start, B). It fails on any page error, any NaN geometry
 // in the console, or a step that didn't happen.
@@ -551,6 +551,16 @@ await scene('climb', '-240,367.5,3.14159', async (t) => {
   await t.page.waitForTimeout(2500);
   await climbOver(t, 'w', 'climbed it from his eyes', inCompound);
   if (!(await t.page.evaluate(() => document.body.classList.contains('is-walking')))) throw new Error('walking ended over the wall');
+});
+
+// Over Riverside Raceway's fence (kartvenue2.ts FENCE2_BOXES, marked a fence to climb as the venue's solids join): its
+// north run stands from z 145 to 145.12; in over it from the river's side, and back out
+const inRaceway = () => Number(document.querySelector('.city-stats')?.textContent.match(/at -?[\d.]+, (-?[\d.]+)/)?.[1]) > 146.2;
+const outOfRaceway = () => Number(document.querySelector('.city-stats')?.textContent.match(/at -?[\d.]+, (-?[\d.]+)/)?.[1]) < 144.7;
+await scene('kartfence', '-555,144.2,3.14159', async (t) => {
+  await climbOver(t, 'w', "climbed the raceway's fence, down inside it", inRaceway);
+  await climbOver(t, 's', 'climbed back out to the riverside', outOfRaceway);
+  if (!(await t.page.evaluate(() => document.body.classList.contains('is-walking')))) throw new Error('walking ended over the fence');
 });
 
 // Things worth carrying (docs/inventory-plan.md Phase 5): an energy drink bought at an Uptown coffee cart (inventory.ts

@@ -398,6 +398,9 @@ function shedWalls(s: { u0: number; v0: number; u1: number; v1: number; h: numbe
   return out;
 }
 
+/** The fence's solid boxes, one a run: climbed (docs/climb-plan.md Phase 2; marked as the venue's solids join the city's, index.ts) */
+export const FENCE2_BOXES: Box2[] = FENCE_RUNS2.map(([a, c, e, g]) => box({ u0: Math.min(a, e) - (a === e ? (a ? FENCE2.t : 0) : 0), v0: Math.min(c, g) - (c === g ? (c ? FENCE2.t : 0) : 0), u1: Math.max(a, e) + (a === e ? (a ? 0 : FENCE2.t) : 0), v1: Math.max(c, g) + (c === g ? (c ? 0 : FENCE2.t) : 0) }, FENCE2.h));
+
 /** What stops you on foot (walk.ts, through kartswitch.ts at the boot): the sheds' walls and posts, the benches, the racks, the counter, the machine, the stacks */
 export const VENUE2_SOLIDS: Box2[] = [
   ...shedWalls(WORKSHOP2, WORKSHOP2.bays),
@@ -449,7 +452,7 @@ export const VENUE2_SOLIDS: Box2[] = [
   box(FIRE2, 1.2),
   // 4e: the fence, the arch's posts, the kiosk, the toilets, the bar, the café's tables, the podium and its backdrop,
   // the clubhouse, the grandstand (one block: it's not climbed), the screens' legs, the flags' poles
-  ...FENCE_RUNS2.map(([a, c, e, g]) => box({ u0: Math.min(a, e) - (a === e ? (a ? FENCE2.t : 0) : 0), v0: Math.min(c, g) - (c === g ? (c ? FENCE2.t : 0) : 0), u1: Math.max(a, e) + (a === e ? (a ? 0 : FENCE2.t) : 0), v1: Math.max(c, g) + (c === g ? (c ? 0 : FENCE2.t) : 0) }, FENCE2.h)),
+  ...FENCE2_BOXES,
   ...GATE_GAP2.map((u, k) => box({ u0: k ? u : u - ARCH2.post, v0: 0, u1: k ? u + ARCH2.post : u, v1: ARCH2.post }, ARCH2.h)),
   box(KIOSK2, KIOSK2.h),
   box(TOILETS2, TOILETS2.h),

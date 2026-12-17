@@ -469,7 +469,12 @@ lettered steps, each merged.
    draws a view. **8c (next; the owner's call, 2026-12-17: hold them to today's `hw-exit`, 232, not the written 199):**
    bring the interchange views down to 232 or under on the phone tier, `hw-x1` (265) and `hw-x4` (252) the two over (the frontage
    roads', ramps' and kit's materials shared or merged, the studs and the kit's boards on the phone tier
-   reviewed), then 8b's shots and the plan closed.
+   reviewed), then 8b's shots and the plan closed. 8c's first step (the owner's call, 2026-12-17, "far signs near
+   only"): small signs, murals, posters and painted marks near only (`kit.ts` `NEAR_ONLY`). `?bench` on the phone
+   tier: `hw-x1` 265 unchanged, `hw-x4` 252 to 248; elsewhere `lot9` -27, `uptown` -11, `hw-river` -12, `edge` -13,
+   `karts` -32 (with the raceway's merge). The draw breakdown that pointed at distant signs was read wrong (a tile
+   batch's distance is its whole bounds', not its nearest piece's), so next is a breakdown of `hw-x1` from the full
+   bench, then the materials it shows shared or merged.
 
 ## Risks
 
