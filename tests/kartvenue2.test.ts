@@ -283,7 +283,7 @@ test("4e, the visitors' side: the plaza, its buildings, the podium, the clubhous
   }
   assert.ok(V.SCREENS2[0].face === 'n' && V.SCREENS2[0].u > G.u0 && V.SCREENS2[0].u < G.u1);
   // The flags: on the gate's path outside and along the plaza's front, none in the gap
-  for (const [u, v] of V.FLAGS2) assert.ok(u < V.GATE_GAP2[0] || u > V.GATE_GAP2[1], 'a flag in the gateway');
+  for (const [u] of V.FLAGS2) assert.ok(u < V.GATE_GAP2[0] || u > V.GATE_GAP2[1], 'a flag in the gateway');
   // The people: on the venue's land, on the ground they stand on, half kept on phones, none on the track or in a building
   const people = V.KART2_PEOPLE;
   assert.ok(people.length >= 40 && people.filter((p) => !p.trim).length >= people.length / 2 - 1);
