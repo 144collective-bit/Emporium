@@ -1482,3 +1482,12 @@ session.)
   hedges lie beyond it, counted rather than seen). Typecheck, lint,
   `npm test`, `test:wide`, build, bake, budget, smoke (foot). Next: the north-east (round the golf course and
   Crestmont's hills) and the south (round its own field hedges, fieldhedges.ts), each with care.
+- 2026-12-17, night 25 pass 4 (01:10): H24 (R3) step 3, the countryside's north. The hedges carry over the highway's
+  top from the north-west to Crestmont and the golf course (countryhedges.ts `HEDGE_SIDES.north`): 76 more runs, about
+  5.7 km (11.6 km in all), the air base's ground, the golf course and the stadium land's copses kept clear (tested).
+  One crown green now in the hedges' trees, not two. Measured on the phone tier, `?bench` before and after (draws):
+  `hw-x1` 265 and 265, `rural` 203 and 203, `north-road` 207 and 207, `outskirts` 397 and 397, `edge` 536 and 536;
+  only `street` and `square` moved (+7 each, downtown, nowhere near a hedge: the run's loading), `sunridge` +1,
+  `airbase-runway` -1. Shot before and after (`north-land`). Typecheck, lint, `npm test`, `test:wide`, build, bake,
+  budget (bootJs 759.2 of 775 KB), smoke (foot). Left: the south, round its own field hedges (fieldhedges.ts), and
+  Crestmont's and the airport's sides.
