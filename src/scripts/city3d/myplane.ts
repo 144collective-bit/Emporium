@@ -17,7 +17,7 @@ export const FLY: Record<PlaneId, { name: string; kind: string; blurb: string }>
   heli: { name: 'Whirlybird', kind: 'Helicopter', blurb: 'Hovers, lands on any flat roof' },
   // (the base's two, picked at its hangar: unarmed, the base's grey under your paint)
   fighter: { name: 'Arcwing', kind: 'Fast jet', blurb: 'Quickest in the sky, turns hard' },
-  chopper: { name: 'Rotorhound', kind: 'Big helicopter', blurb: 'Steady, roomy, lands on flat ground' },
+  chopper: { name: 'Rotorhound', kind: 'Big helicopter', blurb: 'Quick, punchy, lands on flat ground' },
 };
 /** The aircraft picked at a hangar */
 export const AIRCRAFT_AT = (h: HangarId) => PLAYER_AIRCRAFT.filter((id) => HANGAR_OF[id] === h);

@@ -79,3 +79,10 @@ the owner's review. As built:
   `shapeQuad()`; it stands level (no lean into a turn, no foot down:
   bike-sim.ts `restLean()`, `footDown()`), its front wheels steer on their
   own knuckles. It doesn't join the traffic's bikes (`BIKE_MIX`).
+- Tuned 2026-12-17 (the owner's picks: the Arcwing "faster + sharper", the
+  Rotorhound "quicker, punchier"): the jet top 52 (was 42), quicker to
+  speed up, turning 1.3, answering the stick 1.7 times as quickly; the
+  helicopter top 24 (was 17), climbing 9, turning 1.5, answering 1.5 times
+  as quickly. flight.test.ts holds the order (the jet fastest of all, the
+  big helicopter quicker than the small one) and the jet's lift-off within
+  the first half of the base's runway.

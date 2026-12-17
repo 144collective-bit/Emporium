@@ -23,7 +23,7 @@ import {
 import { stepFly } from '../src/scripts/city3d/flight-step';
 import { AIRPORT_SOLIDS, HANGAR, HANGAR_DOOR, HANGAR_ROOF, HANGAR_SPOT, PROP_STAND, RUNWAY, STANDS, TERMINAL } from '../src/scripts/city3d/airfield';
 import { AIRCRAFT_AT, DEFAULT_PLANE, HANGAR_OF, PLAYER_AIRCRAFT, cleanPlane, type PlaneId } from '../src/scripts/city3d/myplane';
-import { BASE_HANGAR_DOOR, BASE_HANGAR_ROOF, BASE_HANGAR_SPAWN, BASE_HANGAR_SPOT, HANGARS, HANGAR_DOOR_W, OPEN_HANGAR } from '../src/scripts/city3d/airbase';
+import { BASE_HANGAR_DOOR, BASE_HANGAR_ROOF, BASE_HANGAR_SPAWN, BASE_HANGAR_SPOT, HANGARS, RUNWAY as BASE_RUNWAY, HANGAR_DOOR_W, OPEN_HANGAR } from '../src/scripts/city3d/airbase';
 import { PARKED } from '../src/scripts/city3d/airbasedress';
 import { WORLD_BOUNDS } from '../src/scripts/city3d/layout';
 import { PLAN, onSlab } from '../src/scripts/city3d/streetplan';
@@ -418,4 +418,38 @@ test('getting out: only on the ground and stopped; the saved aircraft is cleaned
   assert.deepEqual(cleanPlane({ model: 'heli', paint: 'cyan' }), { model: 'heli', paint: 'cyan' });
   assert.deepEqual(cleanPlane({ model: 'airliner', paint: 'chrome' }), DEFAULT_PLANE);
   assert.deepEqual(cleanPlane({ model: 'fighter', paint: 'cyan' }), { model: 'fighter', paint: 'cyan' });
+});
+
+test("the base's two tuned up (the owner's call, 2026-12-17): the jet the fastest and sharpest, the big helicopter quicker than the small one", () => {
+  const F = TUNES.fighter;
+  for (const id of PLAYER_AIRCRAFT) if (id !== 'fighter') assert.ok(F.top > TUNES[id].top, `${id} as fast as the jet`);
+  assert.ok(F.turn > TUNES.prop.turn && F.turn > TUNES.bizjet.turn);
+  // Full stick for a moment: the jet's bank comes on quicker than the planes' (its snap), its nose up quicker too
+  const after = (id: PlaneId, inp: FlyInput, read: (s: FlyState) => number) => {
+    const s = aloft(id, 0, 0, 40, 0, 0.7);
+    fly(s, id, inp, 0.3);
+    return read(s);
+  };
+  for (const id of ['prop', 'bizjet'] as const) {
+    assert.ok(after('fighter', { throttle: 0, turn: 1, climb: 0 }, (s) => s.roll / F.bank) > after(id, { throttle: 0, turn: 1, climb: 0 }, (s) => s.roll / TUNES[id].bank) + 0.1, `the jet banks no quicker than the ${id}`);
+    assert.ok(after('fighter', { throttle: 0, turn: 0, climb: 1 }, (s) => s.pitch / F.pitch) > after(id, { throttle: 0, turn: 0, climb: 1 }, (s) => s.pitch / TUNES[id].pitch), `the jet's nose no quicker than the ${id}'s`);
+  }
+  // It still lifts off well inside the base's runway, from its threshold, and climbs away
+  const s = newFlight(BASE_RUNWAY.x0 + 6, BASE_RUNWAY.z, 0);
+  let liftX = NaN;
+  fly(s, 'fighter', (st) => ({ throttle: 1, turn: 0, climb: st.speed > F.rotate * 0.9 ? 0.6 : 0 }), 20, OPEN, (st) => {
+    if (Number.isNaN(liftX) && !st.ground) liftX = st.x;
+  });
+  assert.ok(liftX < BASE_RUNWAY.x0 + (BASE_RUNWAY.x1 - BASE_RUNWAY.x0) / 2, `the jet needs ${(liftX - BASE_RUNWAY.x0).toFixed(0)} tiles of the base's runway`);
+  assert.ok(s.y > 20);
+  // The big helicopter: faster, climbing and turning quicker than the small one, and answering the stick sooner
+  const C = TUNES.chopper;
+  const H = TUNES.heli;
+  assert.ok(C.top > H.top && C.climb > H.climb && C.turn > H.turn && C.accel > H.accel);
+  const up = (id: PlaneId) => {
+    const h = aloft(id, 0, 0, 20, 0, 1);
+    fly(h, id, { throttle: 0, turn: 0, climb: 1 }, 0.3);
+    return h.vy;
+  };
+  assert.ok(up('chopper') > up('heli'), 'the big helicopter climbs away no quicker');
 });

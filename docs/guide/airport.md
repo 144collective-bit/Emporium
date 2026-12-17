@@ -190,8 +190,10 @@ keep it up to date when what it describes changes.
 
 - `PLAYER_AIRCRAFT` adds `fighter` (the *Arcwing*) and `chopper` (the *Rotorhound*); `HANGAR_OF` (vehicleids.ts) says
   which hangar each lives in (`HangarId`: `airport` or `northgate`) and `AIRCRAFT_AT(h)` (myplane.ts) lists a hangar's.
-  They fly on the base's models (`TUNES` in flight-sim.ts: the fighter fastest and hardest-turning, the chopper a
-  steady helicopter; `HULLS` their hulls).
+  They fly on the base's models (`TUNES` in flight-sim.ts; `HULLS` their hulls). Tuned up on the owner's word
+  (2026-12-17): the Arcwing the fastest thing in the sky (top 52) and the sharpest, the Rotorhound quicker and
+  punchier than the small helicopter (top 24, climb 9). `snap` (FlyTune, 1 when left out) scales how quickly the bank,
+  the nose, the climb and a helicopter's drift follow the stick (flight-step.ts): 1.7 on the jet, 1.5 on the chopper.
 - fly.ts `home(id)` stands each at its own hangar (`BASE_HANGAR_SPOT` for the base's), the ceilings `HANGAR_ROOF` and
   `BASE_HANGAR_ROOF`; hangar-ui.ts `show(where)` shows only that hangar's cards. walk.ts's `hangarAt` is the hangar
   whose door you're at (`BASE_HANGAR_VIEW` its camera).

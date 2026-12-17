@@ -124,15 +124,19 @@ export interface FlyTune {
   /** Nose to tail and wingtip to wingtip (or across the rotor) */
   L: number;
   span: number;
+  /** How quickly the bank, the nose and the drift follow the stick, against the rest's (1 when left out): the base's
+   * two are sharper (the owner's call, 2026-12-17) */
+  snap?: number;
 }
 
 /** How each one flies (the hangar's stat bars read these too; the helicopter's climb 5 to 7 with the ceiling raised, 2026-11-29) */
 export const TUNES: Record<PlaneId, FlyTune> = {
   prop: { kind: 'plane', hull: 'prop', top: 22, accel: 5, rotate: 9, minAir: 7.5, turn: 0.95, pitch: 0.4, climb: 0, bank: 0.6, tall: 2.6, L: 5.4, span: 7.2 },
   bizjet: { kind: 'plane', hull: 'bizjet', top: 34, accel: 6.5, rotate: 13, minAir: 11, turn: 0.72, pitch: 0.34, climb: 0, bank: 0.62, tall: 3.8, L: 9.4, span: 8.4 },
-  // (the base's: the jet quickest and sharpest, needing the longest run; the big helicopter steadier than the small one)
-  fighter: { kind: 'plane', hull: 'fighter', top: 42, accel: 9, rotate: 14, minAir: 12, turn: 1.0, pitch: 0.46, climb: 0, bank: 0.7, tall: 3.7, L: 10.3, span: 6.8 },
-  chopper: { kind: 'heli', hull: 'utility', top: 17, accel: 5, rotate: 0, minAir: 0, turn: 1.15, pitch: 0, climb: 6.5, bank: 0.28, tall: 3.5, L: 10.9, span: 8.4 },
+  // (the base's, tuned up on the owner's word, 2026-12-17: the jet faster and sharper than anything, quick to answer the
+  // stick; the big helicopter quicker and punchier than the small one, its climb and turns snappier)
+  fighter: { kind: 'plane', hull: 'fighter', top: 52, accel: 13, rotate: 14, minAir: 12, turn: 1.3, pitch: 0.49, climb: 0, bank: 0.7, tall: 3.7, L: 10.3, span: 6.8, snap: 1.7 },
+  chopper: { kind: 'heli', hull: 'utility', top: 24, accel: 8.5, rotate: 0, minAir: 0, turn: 1.5, pitch: 0, climb: 9, bank: 0.34, tall: 3.5, L: 10.9, span: 8.4, snap: 1.5 },
   heli: { kind: 'heli', hull: 'heli', top: 14, accel: 5.5, rotate: 0, minAir: 0, turn: 1.35, pitch: 0, climb: 7, bank: 0.3, tall: 2.95, L: 6.2, span: 6.2 },
 };
 

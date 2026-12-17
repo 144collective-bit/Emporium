@@ -76,7 +76,8 @@ function plane(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWor
   // Climbing costs speed, diving adds it
   s.speed = clamp(s.speed - Math.sin(s.pitch) * 5 * dt, t.minAir, t.top * 1.15);
   // The bank follows the stick and levels itself; the turn follows the bank
-  s.roll += (inp.turn * t.bank - s.roll) * damp(2.6, dt);
+  const snap = t.snap ?? 1;
+  s.roll += (inp.turn * t.bank - s.roll) * damp(2.6 * snap, dt);
   s.yawRate = -(s.roll / t.bank) * t.turn;
   s.yaw = wrap(s.yaw + s.yawRate * dt);
   // The nose follows the stick (only gently up while slow) and levels itself
@@ -89,7 +90,7 @@ function plane(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWor
   if (s.climbOut && inp.climb >= 0 && s.speed > t.rotate) pitchWant = Math.max(pitchWant, t.pitch * 0.45);
   // The nose comes down near the ceiling
   if (s.y > CEILING - 8) pitchWant = Math.min(pitchWant, t.pitch * clamp((CEILING - s.y) / 8, 0, 1));
-  s.pitch += (pitchWant - s.pitch) * damp(2.2, dt);
+  s.pitch += (pitchWant - s.pitch) * damp(2.2 * snap, dt);
   // Slow, it sinks: a gentle glide, never a stall
   const sink = Math.max(0, 1 - s.speed / t.rotate) * 7;
   s.vy = s.speed * Math.sin(s.pitch) - sink;
@@ -139,7 +140,8 @@ function heli(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWorl
     return;
   }
   // Up and down on the stick, holding its height when you let go
-  s.vy += (inp.climb * t.climb - s.vy) * damp(4.5, dt);
+  const snap = t.snap ?? 1;
+  s.vy += (inp.climb * t.climb - s.vy) * damp(4.5 * snap, dt);
   // Forward on Faster, back (slowly) on Slower, easing to a hover
   const fwd = inp.throttle >= 0 ? inp.throttle * t.top : inp.throttle * t.top * 0.4;
   const before = s.speed;
@@ -147,13 +149,13 @@ function heli(s: FlyState, inp: FlyInput, t: FlyTune, dt: number, world: FlyWorl
   s.yawRate = -inp.turn * t.turn;
   s.yaw = wrap(s.yaw + s.yawRate * dt);
   // A little drift: the way it moves catches up with the nose
-  const k = damp(2.6, dt);
+  const k = damp(2.6 * snap, dt);
   s.vx += (Math.cos(s.yaw) * s.speed - s.vx) * k;
   s.vz += (-Math.sin(s.yaw) * s.speed - s.vz) * k;
   // It dips its nose to go forward (more while speeding up) and leans into turns
   const accel = (s.speed - before) / dt;
   s.pitch += (-(s.speed / t.top) * 0.18 - accel * 0.03 - s.pitch) * damp(4, dt);
-  s.roll += (inp.turn * t.bank * Math.min(1, 0.35 + Math.abs(s.speed) / 6) - s.roll) * damp(4, dt);
+  s.roll += (inp.turn * t.bank * Math.min(1, 0.35 + Math.abs(s.speed) / 6) - s.roll) * damp(4 * snap, dt);
   s.x += s.vx * dt;
   s.z += s.vz * dt;
   s.y += s.vy * dt;
