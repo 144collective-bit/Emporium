@@ -65,7 +65,7 @@ keep it up to date when what it describes changes.
   (`exits-north`, `-east`, `-south`, `-west`, docs/exits-plan.md 6c3: your car brought to each drive's start by
   walk.ts's `drive`, the headless checks' hook; up an on-ramp from its frontage road, its lane held, then down an
   off-ramp from beside the deck to the ground; at the north, round the ring's banked corner, leaning with it), on foot (walk,
-  sprint, jump, crouch, the hub), over a high wall (`climb`: Jump running at Degen's compound's wall, in, back out, and in again in first person), the gun store's counter, the metro (the
+  sprint, jump, crouch, the hub), over a high wall (`climb`: Jump running at Degen's compound's wall, in, back out, and in again in first person), over Riverside Raceway's fence (`kartfence`: in from the riverside and back out), the gun store's counter, the metro (the
   card, a ride, skipped), the south's underground (the Circus, an underpass,
   down each station's stairs, the High Road's to its platform (lined up
   with its escalator in the ticket hall first: the hall is wider, and at

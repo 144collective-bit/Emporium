@@ -52,7 +52,7 @@ keep it up to date when what it describes changes.
 - **The venue** is `kartvenue2.ts` (DOM-free, `tests/kartvenue2.test.ts`), drawn by `kartvenue2-3d.ts`: the
   workshops, the tyre store and the hire-kart garage; the paddock (`PADDOCK2`, `TRANSPORTERS2`, `VANS2`, `WASH2`,
   `SCRUT2`, `WEIGH2`); race control (`RC_YARD2`, `TOWER2`, `MEDICAL2`, `TRACTOR2`); the visitors' side
-  (`FENCE_RUNS2`, the gate's `ARCH2`, `PLAZA2`, `KIOSK2`, `TOILETS2`, `CAFE_DECK2`, `PODIUM2` / `STAGE2`, the
+  (`FENCE_RUNS2`, solid as `FENCE2_BOXES` and climbed: marked a fence in index.ts as the venue's solids join, docs/climb-plan.md; the gate's `ARCH2`, `PLAZA2`, `KIOSK2`, `TOILETS2`, `CAFE_DECK2`, `PODIUM2` / `STAGE2`, the
   clubhouse `CLUB2`, the grandstand `GRAND2` / `tierAt2()` / `standFans2()`, the `SCREENS2`, `KART2_PEOPLE`).
   Everything built is in `FIXTURES2`, which the trackside furniture keeps off. The plan's car park was never built:
   visitors come by the river bus, a taxi or on foot from the riverside road.

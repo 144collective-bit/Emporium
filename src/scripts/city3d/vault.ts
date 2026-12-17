@@ -76,7 +76,7 @@ export const LOW_WALLS: Box[] = [...BUND_WALLS];
 tagClimb(LOW_WALLS, 'wall');
 /**
  * ...and its fences (Phase 2): Lot 9's chain-link and Endswood's ball court's by their runs (they slant; the old kart
- * park's went with the park, docs/kart-harbour-plan.md Phase 8, and Riverside Raceway's isn't marked), the Commons' cage and half-courts, The Block's court and the airport's
+ * park's went with the park, docs/kart-harbour-plan.md Phase 8, and Riverside Raceway's is marked as its venue's solids join the city's, index.ts), the Commons' cage and half-courts, The Block's court and the airport's
  */
 export const HIGH_FENCES: Box[] = [...COMMONS_FENCES.map((f) => f as Box), ...blockFence().map((f): Box => [...f, THE_BLOCK.fenceH]), ...AIRPORT_FENCE.map((f) => f as Box)];
 tagClimb(HIGH_FENCES, 'fence');
