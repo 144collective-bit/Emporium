@@ -29,7 +29,7 @@ import type { Tick } from './world';
 import { site } from './tilework';
 import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
-import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, JEEP_H, PARKED_JEEPS, PARKED_ATVS, PARKED_TANKS, BREACH } from './airbase';
+import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, PARKED_JEEPS, BREACH } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, VISITOR_CAR_SOLIDS, VISITOR_FORECOURT, VISITOR_ISLANDS, searchRest, visitorCars } from './airbasedress';
 import { addSolids } from './solids';
 import type { Pt } from './streetplan';
@@ -65,7 +65,6 @@ const KERB = toon(STONE.kerb);
 const CONCRETE = toon('#c3bfd2');
 const CONCRETE_DARK = toon('#9e99b2');
 const ROOF = toon('#4a4b5e');
-const GLASS = toon('#33405e');
 /** The lit glass's colour, a warm white: by day scaled near to black (dark glass), at night to a warm glow (one colour a vertex) */
 const GLASS_LIT = '#ffe2b0';
 /** (the loop's polish) The buildings' windows, lit warm inside at night: the camp's, the guardhouse's, the watchtowers'
