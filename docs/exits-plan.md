@@ -466,7 +466,8 @@ lettered steps, each merged.
    (main on 2026-11-21, built and benched the same way): **199**. So the target isn't met: the interchanges are 32
    to 66 over it. The whole city has grown since (the median view +11.5 of 52 compared, the views along the highway
    +22 to +33: `hw-river` +22, `hw-straight` +29, `hw-exit` +33), so the interchanges' own share is perhaps 10 to 35
-   draws a view. **8c (next):** bring the interchange views down to 199 or under on the phone tier (the frontage
+   draws a view. **8c (next; the owner's call, 2026-12-17: hold them to today's `hw-exit`, 232, not the written 199):**
+   bring the interchange views down to 232 or under on the phone tier, `hw-x1` (265) and `hw-x4` (252) the two over (the frontage
    roads', ramps' and kit's materials shared or merged, the studs and the kit's boards on the phone tier
    reviewed), then 8b's shots and the plan closed.
 
