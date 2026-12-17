@@ -2,6 +2,7 @@
 // are marked to climb (and that nothing forbidden is), when Jump at one climbs it, and the climb itself: where he
 // is stage by stage, his hands held on the top and his feet on its faces where they're planted, nothing of him
 // inside it, from where he set off to the far side facing the way he was going.
+import { FENCE2_BOXES, VENUE2_SOLIDS } from '../src/scripts/city3d/kartvenue2';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -99,6 +100,10 @@ test('the fences marked to climb (Phase 2): the courts\' and cages\', Lot 9\'s, 
   tagSegs(plotRuns());
   assert.ok(plotRuns().length > 100 && plotRuns().every((r) => r.boxes.every((b) => plots.includes(b))));
   assert.ok(plots.some((b) => climbKind(b) === 'fence') && plots.some((b) => climbKind(b) === 'wall') && plots.some((b) => climbKind(b) === null), 'fences, front walls; not the pillars');
+  // (Riverside Raceway's fence, marked as its venue's solids join the city's: one box a run, as thin as the fence, in reach)
+  tagClimb(FENCE2_BOXES, 'fence');
+  assert.ok(FENCE2_BOXES.length === 6 && FENCE2_BOXES.every((b) => VENUE2_SOLIDS.includes(b) && climbKind(b) === 'fence' && Math.min(b[2] - b[0], b[3] - b[1]) <= 0.15 && b[4] <= OVER.fence));
+  assert.ok(VENUE2_SOLIDS.filter((b) => climbKind(b) !== null).length === 6, 'only the fence: not the sheds, the stand or the arch');
   tagSegs(TERRACE_RUNS);
   assert.ok(TERRACE_RUNS.length > 50 && TERRACE_SOLIDS.every((b) => climbKind(b) === 'fence'));
 });

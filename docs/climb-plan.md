@@ -43,7 +43,7 @@ Heights in tiles over the ground; ×H is against his height.
 | Sunridge's perimeter wall | sunridge.ts `SUN_SOLIDS` | 1.05 | the fringe |
 | The council estate's timber fences | villageplots.ts `plotSolids()` | 1.03 | back gardens |
 | The terraces' yard fences and back walls | terracedress.ts `YARD_SOLIDS` | 1.0 | yards, alleys |
-| The kart park's fence | kartcircuit.ts `CIRCUIT_SOLIDS` | 1.2 | the park (open); gone with the old park (docs/kart-harbour-plan.md Phase 8), Riverside Raceway's fence not marked |
+| The kart park's fence | kartcircuit.ts `CIRCUIT_SOLIDS` | 1.2 | the park (open); gone with the old park (docs/kart-harbour-plan.md Phase 8), Riverside Raceway's fence (kartvenue2.ts `FENCE2_BOXES`, 1.2) marked in its place, 2026-12-17 |
 | Lot 9's chain-link | lot9.ts `FENCE_SOLIDS` | 1.35 | the trailer park |
 | Endswood's ball court | southyard.ts `YARD_SOLIDS` | 1.4 | the court |
 | Crestmont's mansion walls | mansions.ts `wallsOf()` | 1.5 | private grounds |
@@ -192,7 +192,8 @@ are the plan's own defaults. **Any of them is the owner's to change.**
   the chain stops, at a gate or an end, there's no hold), and the kart
   park's fence, solid in a box wider than it is.
 - **Marked:** Lot 9's chain-link, Endswood's ball court, the Commons'
-  soccer cages and half-courts, The Block's court, the kart park's fence (until the old park went, docs/kart-harbour-plan.md Phase 8),
+  soccer cages and half-courts, The Block's court, the kart park's fence (until the old park went, docs/kart-harbour-plan.md Phase 8;
+  Riverside Raceway's in its place since 2026-12-17, the owner's ask),
   the airport's perimeter, Sunridge Club's pool yard and courts, the
   council estate's timber fences, the terraces' yard fences and back
   walls. The estate's front walls are marked as low walls with them (a
