@@ -146,11 +146,6 @@ const side = (i: number, lat: number): Pt => [C.x[i] + C.tz[i] * lat, C.z[i] - C
 const onRoad = (lift: number) => (i: number) => C.y[i] + lift;
 /** On the park's ground at the point, lifted */
 const onLand = (lift: number) => (i: number, lat: number) => kart2GroundAt(...side(i, lat)) + lift;
-/** On the hill alone (no cutting), lifted: the tunnel's roof's top */
-const onHill = (lift: number) => (i: number, lat: number) => {
-  const [x, z] = side(i, lat);
-  return hillAt(x - SITE2.x0, z - SITE2.z0) + lift;
-};
 
 /**
  * Quads swept along the course through the consecutive samples `run`, one strip per edge of the cross-section `poly`.
