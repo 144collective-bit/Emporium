@@ -38,6 +38,7 @@ import {
   type Skin,
 } from './resorts';
 import { STRIP_RECT, type Rect } from './strip';
+import { VERGE } from './palette';
 
 type Pt = [number, number];
 type V3 = [number, number, number];
@@ -669,6 +670,9 @@ function pyramid(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, y1: number, band:
 const COPING = toon('#a29eb2');
 const PLANT_BOX = toon('#6e6a7c');
 const PLANT_DARK = toon('#3d3a4a');
+/** The podium garden's clipped hedging (H25), the verges' greens */
+const PLANTER_HEDGE = toon(VERGE.hedge);
+const PLANTER_HEDGE_TOP = toon(VERGE.hedgeTop);
 /** A coping round a roof: a low rim along each edge, set in a little from it (the roofline's neon stays in front) */
 function coping(b: Batch, line: Pt[], y: number) {
   const [cx, cz] = [line.reduce((t, p) => t + p[0], 0) / line.length, line.reduce((t, p) => t + p[1], 0) / line.length];
@@ -866,6 +870,73 @@ function front(b: Batch, r: Resort, low: boolean) {
   // (the door's spot is a little in front of the wall: the doorway on the wall itself)
   pane(b, dx, SLAB + 1.1, dz - n[1] * 0.35, n, 1.6, 2.2, DARK, 0.02);
   beam(b, [dx - 0.85, SLAB + 2.25, dz - n[1] * 0.3], [dx + 0.85, SLAB + 2.25, dz - n[1] * 0.3], 0.08, GOLD);
+}
+
+/** Whether (x, z) is inside the polygon `poly` */
+function inside(poly: Pt[], x: number, z: number) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/**
+ * The podium's roof made a garden where no tower stands on it (the improvement loop's H25, R1: it was a bare grey slab
+ * from the air): a paved deck in rows of metre cells clear of the towers and the pool deck, raised planters of clipped
+ * hedging along its back, and palms in tubs on the deck. All the shared paint: no draws of its own
+ */
+function podiumGarden(b: Batch, r: Resort, low: boolean) {
+  const pod = r.parts[0];
+  if (pod.shape !== 'box') return;
+  const [x0, z0, x1, z1] = pod.rect;
+  const y = SLAB + pod.y1;
+  const M = 0.45;
+  const under = (x: number, z: number, m: number) =>
+    r.parts.some((q) => q !== pod && q.y1 > pod.y1 && (q.shape === 'poly' && q.poly ? [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => inside(q.poly!, x + dx, z + dz)) : x > q.rect[0] - m && x < q.rect[2] + m && z > q.rect[1] - m && z < q.rect[3] + m));
+  const pool = r.pool?.rect;
+  const atPool = (x: number, z: number) => !!pool && x > pool[0] - 0.9 && x < pool[2] + 0.9 && z > pool[1] - 0.9 && z < pool[3] + 0.9;
+  const open = (x: number, z: number) => !under(x, z, 0.3) && !atPool(x, z);
+  // The deck: each row's runs of open cells, one slab a run (1.5 cm proud of the roof), a joint between rows
+  const C = 1;
+  for (let z = z0 + M; z + C <= z1 - M + 1e-6; z += C) {
+    let run = -1;
+    for (let x = x0 + M; x <= x1 - M + 1e-6; x += C) {
+      const ok = x + C <= x1 - M + 1e-6 && open(x + C / 2, z + C / 2);
+      if (ok && run < 0) run = x;
+      if ((!ok || x + C > x1 - M - 1e-6) && run >= 0) {
+        const end = ok ? x + C : x;
+        if (end - run > 0.5) b.add(new THREE.BoxGeometry(end - run, 0.015, C - 0.04).translate((run + end) / 2, y + 0.0075, z + C / 2), PAVING);
+        run = -1;
+      }
+    }
+  }
+  // Raised planters of clipped hedging along the back edge, a gap between each
+  const back = r.face > 0 ? z0 + M + 0.35 : z1 - M - 0.35;
+  const tubs: Pt[] = [];
+  for (let x = x0 + M + 1.4; x + 1.4 < x1 - M; x += 3.4) {
+    if (!open(x, back) || !open(x - 1.2, back) || !open(x + 1.2, back)) continue;
+    b.add(new THREE.BoxGeometry(2.6, 0.5, 0.6).translate(x, y + 0.25, back), STONE);
+    b.add(new THREE.BoxGeometry(2.44, 0.42, 0.46).translate(x, y + 0.5 + 0.21, back), PLANTER_HEDGE);
+    b.add(new THREE.BoxGeometry(2.46, 0.06, 0.48).translate(x, y + 0.92 + 0.03, back), PLANTER_HEDGE_TOP);
+    tubs.push([x + 1.7, back - (r.face > 0 ? -1 : 1) * 0.9]);
+  }
+  // Palms in tubs between the planters, standing a little out on the deck
+  const ps: THREE.Matrix4[] = [];
+  const cs: THREE.Matrix4[] = [];
+  tubs.forEach(([x, z], k) => {
+    if (!open(x, z) || k % 2) return;
+    b.add(new THREE.CylinderGeometry(0.42, 0.34, 0.55, low ? 8 : 12).translate(x, y + 0.275, z), STONE);
+    const h = 3.4 + (k % 3) * 0.3;
+    ps.push(mat4(x, y + 0.5, z, k, 0.8, h, 0.8));
+    cs.push(mat4(x + Math.cos(k) * 0.24, y + 0.5 + h, z - Math.sin(k) * 0.24, k, 0.8));
+  });
+  if (ps.length) {
+    b.instances(trunk(0.19, 0.13, 0.35, low ? 5 : 7), toon('#8f7458'), ps);
+    b.instances(crown(low ? 9 : 14, 1.05, 0.34, 0.45, 0.85, 0.05), toon('#3d9a4c'), cs, low ? 0 : SWAY);
+  }
 }
 
 /* ---------- Each resort's own ---------- */
@@ -1272,6 +1343,7 @@ function lagoon(b: Batch, r: Resort, low: boolean) {
   });
   b.instances(trunk(0.19, 0.13, 0.35, low ? 5 : 7), toon('#8f7458'), ps);
   b.instances(crown(low ? 9 : 14, 1.05, 0.34, 0.45, 0.85, 0.05), toon('#3d9a4c'), cs, low ? 0 : SWAY);
+  podiumGarden(b, r, low);
   sign(b, 'LAVA LAGOON', (r.parts[0].rect[0] + r.parts[0].rect[2]) / 2, SLAB + 4.2, (r.face > 0 ? r.parts[0].rect[3] : r.parts[0].rect[1]) + n[1] * 0.02, n, 7, 0.9);
 }
 

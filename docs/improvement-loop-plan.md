@@ -1529,3 +1529,9 @@ session.)
   backs (`strip-back`): the towers stand straight on the paving with no base, lobby or service door, so they read as
   cut off. **H27 (R1)**, the strip between Sunridge's back walls and the mall (`sun-back`): bare purple ground with
   tan patches, no path, verge or planting. Fixes nothing (the hunt's rule).
+- 2026-12-17, night 26 pass 2 (23:10): H25 (R1), Lava Lagoon's podium roof. The bare grey slab between the crescent
+  and the monorail is a roof garden (resorts3d.ts `podiumGarden()`): a paved deck in metre rows clear of the tower and
+  the pool deck, five raised planters of clipped hedging (the verges' greens) along its back and palms in tubs between
+  them, all in the shared paint, so no new draws. Tested (tests/resorts.test.ts: over four fifths of the open roof
+  paved, the planters there). Shot before (the hunt's `strip-air`) and after (`strip-air`, `strip-podium`). Typecheck,
+  lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
