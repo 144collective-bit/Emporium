@@ -681,8 +681,24 @@ function drawWarehouse(b: Batch, w: (typeof WAREHOUSES)[number], low: boolean) {
   // The loading dock behind: a platform the trucks back up to, roll-up doors over it
   box(b, x0 + 1, S, z1, x1 - 1, S + 0.95, z1 + 1.6, CONCRETE);
   for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) pane(b, u + 1.4, S + 0.95 + 1.5, z1, [0, 1], 2.8, 3.0, DOOR);
+  // (the improvement loop's H29, R2: each door was a flat dark panel) A steel frame round each door, a leveller plate
+  // let into the platform's edge before it, a yellow safety edge along the platform and a canopy over the run; near,
+  // the shutter's slats
+  const dy = S + 0.95;
+  box(b, x0 + 1, dy - 0.06, z1 + 1.6, x1 - 1, dy, z1 + 1.615, YELLOW);
+  box(b, x0 + 1.2, dy + 3.55, z1, x1 - 1.2, dy + 3.7, z1 + 1.9, GREY);
+  for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) {
+    const cx = u + 1.4;
+    box(b, cx - 1.52, dy, z1, cx - 1.4, dy + 3.12, z1 + 0.08, STEEL);
+    box(b, cx + 1.4, dy, z1, cx + 1.52, dy + 3.12, z1 + 0.08, STEEL);
+    box(b, cx - 1.52, dy + 3.0, z1, cx + 1.52, dy + 3.14, z1 + 0.08, STEEL);
+    box(b, cx - 1.1, dy, z1 + 1.15, cx + 1.1, dy + 0.012, z1 + 1.6, STEEL);
+  }
   b.detail(() => {
-    for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) box(b, u + 0.3, S + 0.2, z1 + 1.6, u + 0.6, S + 0.85, z1 + 1.75, TYRE);
+    for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) {
+      box(b, u + 0.3, S + 0.2, z1 + 1.6, u + 0.6, S + 0.85, z1 + 1.75, TYRE);
+      for (let y = dy + 0.2; y < dy + 2.95; y += 0.24) box(b, u + 0.02, y, z1, u + 2.78, y + 0.035, z1 + 0.022, GREY);
+    }
   });
 }
 function drawFuel(b: Batch, low: boolean) {

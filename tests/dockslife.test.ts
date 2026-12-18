@@ -205,3 +205,37 @@ test("the ship's hull sides are dressed (the loop's H28): plating seams proud of
     assert.ok(marks >= 4, `no draft marks on the ${n > 0 ? 'east' : 'west'} side`);
   }
 });
+
+test("each warehouse's loading doors are framed in steel, a leveller before each (the loop's H29)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { register } = await import('../src/scripts/city3d/docksport3d');
+  const { WAREHOUSES } = await import('../src/scripts/city3d/docksport');
+  takeSites();
+  register({ low: false, scene: null });
+  const sites = takeSites();
+  WAREHOUSES.forEach((w, i) => {
+    const g = new THREE.Group();
+    for (const s of sites.filter((x) => x.id === `docks warehouse ${i}`)) s.build(g);
+    g.updateMatrixWorld(true);
+    const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+    g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+    const [x0, , x1, z1] = w.rect;
+    const ray = new THREE.Raycaster();
+    let doors = 0;
+    for (let u = x0 + 2.5; u < x1 - 2; u += 4.2) {
+      // (the frame's jamb, from a little off the wall: met before the wall)
+      ray.set(new THREE.Vector3(u - 0.06, S + 0.95 + 1.5, z1 + 1), new THREE.Vector3(0, 0, -1));
+      ray.far = 1.2;
+      const hit = ray.intersectObjects(meshes, false)[0];
+      assert.ok(hit && hit.distance < 0.95, `warehouse ${w.n}: a door with no frame`);
+      // (the leveller plate in the platform's edge, from above)
+      ray.set(new THREE.Vector3(u + 1.4, S + 2, z1 + 1.4), new THREE.Vector3(0, -1, 0));
+      ray.far = 1.2;
+      const top = ray.intersectObjects(meshes, false)[0];
+      assert.ok(top && Math.abs(top.point.y - (S + 0.95 + 0.012)) < 0.004, `warehouse ${w.n}: no leveller`);
+      doors++;
+    }
+    assert.ok(doors >= 2);
+  });
+});
