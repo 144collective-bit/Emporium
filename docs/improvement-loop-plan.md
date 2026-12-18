@@ -1569,3 +1569,14 @@ session.)
   (tests/dockslife.test.ts: seams proud of both sides, draft marks by the stern). Shot before (the hunt's
   `docks-quay`) and after (`docks-quay`, `docks-hull`). Typecheck, lint, `npm test` (3078 pass), `test:wide`, build,
   bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-18, night 27 pass 1 (22:10): exits 8c step 2 (the owner's call, "probe the airliners"). A temporary bench
+  log (never pushed) showed every fleet (the airport's four, the air base's four, your own aircraft) had run its
+  update once, before its far piece came, and never again: their owners' ticks stop under reduced motion (as the
+  bench runs) and the air base's past 500 m, so every aircraft kept all its near parts drawn from anywhere, 7 to 11
+  draws a fleet. The switch now follows the camera: each fleet is on `EYE_WATCHERS` (lod.ts), asked by `updateLods()`
+  every frame, and updates itself again where it stands when an aircraft should swap or its far piece has come.
+  Tested (tests/aircraftfar.test.ts: a fleet updated once swaps to its far piece, and back, with the camera alone).
+  `?bench` on the phone tier: 242 fewer draws over the 60 views; `hw-x4` 248 to 240, `hw-exit` 232 to 226, `hw-x2`
+  -7, `hw-x1` 265 unchanged; `edge` -51, `airbase-runway` -36, `airbase-gate` -32, `home` -25, `outskirts` -24.
+  Typecheck, lint, `npm test` (3079 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+  The earlier attempt (branch `fleet-far-switch`, in the ticks) is superseded.

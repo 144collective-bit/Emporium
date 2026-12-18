@@ -419,6 +419,13 @@ keep it up to date when what it describes changes.
     distance from the camera (`aircraftNear()`, by `LOD_EYE`, which
     `updateLods()` keeps), and a fleet's near parts drawn only while one's
     near (`docs/phone-far-plan.md` Phase 2). Desktops draw them as before.
+    The switch follows the camera, not the fleet's owner: each fleet is on
+    `EYE_WATCHERS` (`lod.ts`), which `updateLods()` asks every frame, and it
+    updates itself again where it stands when an aircraft should swap or
+    its far piece has come. Until exits 8c a fleet updated only on its
+    owner's tick, which reduced motion stops and a far-off air base gates,
+    so every fleet kept all its near parts drawn from anywhere: 7 to 11
+    draws a fleet, nine fleets (tested in `tests/aircraftfar.test.ts`).
   - Phones' far city (`FAR_PHONE` in `lod.ts`, set in `index.ts` on the low
     tier; `docs/phone-far-plan.md`): the aircraft above; each place's far
     form in one piece, its facades flattened to their texture's average
