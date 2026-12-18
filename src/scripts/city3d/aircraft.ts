@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bare, FONT_DISPLAY, canvasTex, fx, glowTex, neon, paintMat, sharedFor, toon } from './kit';
 import { lazy } from './lazy';
-import { FAR_PHONE, LOD_EYE } from './lod';
+import { EYE_WATCHERS, FAR_PHONE, LOD_EYE } from './lod';
 import { isNear } from './tiles';
 import type { Pose } from './airfield';
 import { BIZ_BODY, BIZ_H, JET_BODY, JET_H, PANELS, PROP_H, deflection, legMatrix, newAirframe, place, stepAirframe, surfaceMatrix, type Airframe, type Frame, type FrameKind } from './airframe';
@@ -514,7 +514,10 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
     [shadow, 1],
   ];
 
-  return {
+  /** The last update's time, and whether it ran with the far piece (exits 8c: the switch below re-runs it) */
+  let lastT = 0;
+  let ranWithFar = false;
+  const fleet = {
     group,
     model,
     set(i: number, p: FleetPose) {
@@ -522,6 +525,8 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
     },
     /** Take it out of the scene and let its instance buffers go (the models' geometry is shared and stays) */
     dispose() {
+      const k = EYE_WATCHERS.indexOf(watch);
+      if (k >= 0) EYE_WATCHERS.splice(k, 1);
       group.removeFromParent();
       group.traverse((o) => o instanceof THREE.InstancedMesh && o.dispose());
       surf?.geometry.dispose();
@@ -543,6 +548,8 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
       accent.instanceColor!.needsUpdate = true;
     },
     update(t: number, dt: number) {
+      lastT = t;
+      ranWithFar = !!far;
       // (phones: each aircraft past the tier's `far` in one piece, a fleet's far ones one draw: lod.ts `FAR_PHONE`;
       // its piece loaded the first time, every one drawn near till then)
       if (FAR_PHONE.on && !far && !farLoading) {
@@ -615,5 +622,22 @@ export function createFleet(kind: ModelKind, liveries: string[]) {
       }
     },
   };
+  /**
+   * Each aircraft's near-or-far switch follows the camera (`updateLods()` calls this every frame, whatever the motion
+   * setting): when one should swap, or the far piece has come since the last update, the fleet is updated again where
+   * it stands. A fleet's own update runs on its owner's tick, which reduced motion stops and a far-off air base gates,
+   * so it once kept every near part drawn from anywhere (the improvement loop's exits 8c: 9 fleets, a draw a part)
+   */
+  function watch() {
+    if (!FAR_PHONE.on || !poses.some(Boolean)) return;
+    if (far && !ranWithFar) return fleet.update(lastT, 0);
+    if (!far) return;
+    for (let i = 0; i < n; i++) {
+      const p = poses[i];
+      if (p && aircraftNear(p.x, p.y, p.z, reach, near[i]) !== near[i]) return fleet.update(lastT, 0);
+    }
+  }
+  EYE_WATCHERS.push(watch);
+  return fleet;
 }
 export type Fleet = ReturnType<typeof createFleet>;

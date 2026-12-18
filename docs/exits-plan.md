@@ -474,7 +474,12 @@ lettered steps, each merged.
    tier: `hw-x1` 265 unchanged, `hw-x4` 252 to 248; elsewhere `lot9` -27, `uptown` -11, `hw-river` -12, `edge` -13,
    `karts` -32 (with the raceway's merge). The draw breakdown that pointed at distant signs was read wrong (a tile
    batch's distance is its whole bounds', not its nearest piece's), so next is a breakdown of `hw-x1` from the full
-   bench, then the materials it shows shared or merged.
+   bench, then the materials it shows shared or merged. Step 2 (the owner's call, 2026-12-18: "probe the airliners"):
+   the fleets updated only on their owners' ticks, which reduced motion stops and a far-off air base gates, so each
+   ran once, before its far piece came, and kept every near part drawn from anywhere. Their switch now follows the
+   camera (`lod.ts` `EYE_WATCHERS`). `?bench` on the phone tier: `hw-x4` 248 to 240, `hw-x2` -7, `hw-exit` -6, `hw-x1`
+   265 unchanged; elsewhere `edge` -51, `airbase-runway` -36, `airbase-gate` -32, `home` -25, `outskirts` -24 (242
+   fewer across the 60 views). Left: `hw-x1` 33 over and `hw-x4` 8 over 232.
 
 ## Risks
 

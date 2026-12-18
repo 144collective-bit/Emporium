@@ -57,6 +57,8 @@ export const LOD_EYE = { x: 0, y: 0, z: 0, far: Infinity };
  * drawn past `far`, and the places' kept glows not drawn while they're dark
  */
 export const FAR_PHONE = { on: false };
+/** What swaps by its own distance from the camera, asked each frame by `updateLods()` (the aircraft's fleets: exits 8c) */
+export const EYE_WATCHERS: (() => void)[] = [];
 /** A place drawn after the boot (a district loaded as you approach: garage3d.ts) asks for its far form here; index.ts
  * takes over `add` once its queue of far forms is made, and takes what was waiting */
 export const FAR_LATER = {
@@ -147,6 +149,7 @@ export function updateLods(x: number, y: number, z: number, far: number, now = p
   LOD_EYE.z = z;
   LOD_EYE.far = far;
   if (FAR_PHONE.on) updatePhoneFar(x, y, z, far);
+  for (const w of EYE_WATCHERS) w();
   for (const s of SWITCHES) {
     const { min, max } = s.box;
     const near = isNear(boxDistance(x, y, z, min.x, min.y, min.z, max.x, max.y, max.z), far, s.isNear);
