@@ -1552,3 +1552,13 @@ session.)
   come out denser than meant, as a planted row (the bulges' clump rule fires too), left as is. Shot before (the hunt's
   `sun-back`) and after. Typecheck, lint, `npm test` (3077 pass), `test:wide`, build, bake, budget (bootJs 754.4 of
   775 KB), smoke (foot).
+- 2026-12-18, night 26 pass 5 (02:10): the hunt (Ready empty; exits 8c waiting on the owner), Southbank Docks and
+  Westlake Park by day: the port from the air, the quay, the warehouses from inland, the park over the lake and the
+  grand terrace. The cranes, the stacks, the ship's decks and the park's planting read finished. Finds, logged as jobs
+  on the board: **H28 (R1)**, the container ship's hull side (`docks-quay`): one flat navy face, no plating, draft
+  marks or hawse. **H29 (R2)**, the Docks warehouses' loading doors (`docks-back`): flat black rectangles with no
+  frame, shutter lines or dock leveller. **H30 (R1)**, Westlake's grand terrace floor (`park-terrace2`): a large plain
+  tan face, no paving pattern. And the night's leftovers as their own jobs: **H26b**, the Neon Mile's stepped dark
+  tower's lowest tier and the pyramid's foot (H26 took towers over 15 high only); **H27b**, the planted row in the gap
+  by Palm Court thinned to clumps at no even spacing (the bulges' rule fires on the filled gravel's edge). Fixes
+  nothing (the hunt's rule).
