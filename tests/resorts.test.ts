@@ -184,3 +184,37 @@ test("Lava Lagoon's podium roof is a garden where no tower stands (the loop's H2
   // (the planters' hedging stands about 0.9 up along the back)
   assert.ok(high > 20, 'no planters on the podium');
 });
+
+test("every tower standing on the ground meets it on a base course round its sides and back (the loop's H26)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { registerResorts } = await import('../src/scripts/city3d/resorts3d');
+  const { SLAB } = await import('../src/scripts/city3d/world');
+  takeSites();
+  registerResorts({ low: false, scene: null });
+  const sites = takeSites();
+  let checked = 0;
+  for (const r of RESORTS) {
+    const g = new THREE.Group();
+    for (const s of sites.filter((x) => x.id === `strip resort ${r.id}`)) s.build(g);
+    g.updateMatrixWorld(true);
+    const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+    g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+    const ray = new THREE.Raycaster();
+    for (const p of r.parts) {
+      if (p.y0 !== 0 || p.y1 <= 15 || !p.windows || p.shape !== 'box') continue;
+      const [x0, z0, x1, z1] = p.rect;
+      const back = r.face > 0 ? z0 : z1;
+      const out = -r.face;
+      const x = (x0 + x1) / 2 + (x1 - x0) * 0.1;
+      // (a back another part stands against is no foot to see)
+      if (r.parts.some((q) => q !== p && q.y0 < 3.2 && x > q.rect[0] && x < q.rect[2] && back + out * 0.5 > q.rect[1] && back + out * 0.5 < q.rect[3])) continue;
+      ray.set(new THREE.Vector3(x, SLAB + 1.5, back + out * 3), new THREE.Vector3(0, 0, -out));
+      ray.far = 3.2;
+      const hit = ray.intersectObjects(meshes, false)[0];
+      assert.ok(hit && hit.distance < 2.95, `${r.id}: the back of a tower meets the ground with no base course (${hit?.distance})`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 4, `only ${checked} towers checked`);
+});

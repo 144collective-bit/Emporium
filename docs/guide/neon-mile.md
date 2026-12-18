@@ -62,7 +62,12 @@ keep it up to date when what it describes changes.
   H25, R1; `podiumGarden()`): a paved deck in metre rows clear of the
   crescent and the pool deck, raised planters of clipped hedging (the
   verges' greens) along its back and palms in tubs between them, all in
-  the shared paint (tested in `tests/resorts.test.ts`). Phase 3 (the landmarks) is built:
+  the shared paint (tested in `tests/resorts.test.ts`). Every tower
+  standing on the ground meets it on a base course (the loop's H26, R2;
+  `baseCourse()`): granite, 3.2 high and proud of the wall, capped in
+  stone, round its sides and back (not its front, where the doorway is),
+  and on a box tower's back two service doors under canopies where
+  nothing of the resort stands against it (tested). Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
   in the Gondolier's lake (`JETS`, `SHOW`: six movements every three
