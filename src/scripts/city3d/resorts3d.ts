@@ -670,6 +670,8 @@ function pyramid(b: Batch, [x0, z0, x1, z1]: Rect, y0: number, y1: number, band:
 const COPING = toon('#a29eb2');
 const PLANT_BOX = toon('#6e6a7c');
 const PLANT_DARK = toon('#3d3a4a');
+/** A tower's base course (H26): granite, darker than its walls */
+const BASE = toon('#5a5568');
 /** The podium garden's clipped hedging (H25), the verges' greens */
 const PLANTER_HEDGE = toon(VERGE.hedge);
 const PLANTER_HEDGE_TOP = toon(VERGE.hedgeTop);
@@ -767,6 +769,51 @@ function shell(b: Batch, r: Resort, low: boolean) {
     // (H11: every flat roof coped; a tower's roof given its kit, the top one the most)
     coping(b, line, y1);
     if (p.y1 > 15) roofKit(b, r, p, y1, p.y1 === topY, low);
+    // (H26: a tower standing on the ground meets it on a base course, its back with service doors)
+    if (p.y0 === 0 && p.y1 > 15 && p.windows) baseCourse(b, r, p, line, low);
+  }
+}
+
+/**
+ * A tower's foot (the improvement loop's H26, R2: from behind the towers stood straight on the paving, cut off): a
+ * granite base course round its sides and back (the front has its doorway), 3.2 high and proud of the wall, capped in stone; on its back (away from the boulevard),
+ * where nothing else of the resort stands against it, two service doors under a canopy each. All in the shared paint
+ */
+function baseCourse(b: Batch, r: Resort, p: Part, line: Pt[], low: boolean) {
+  const H = 3.2;
+  const y0 = SLAB + p.y0;
+  const [cx, cz] = [line.reduce((t, q) => t + q[0], 0) / line.length, line.reduce((t, q) => t + q[1], 0) / line.length];
+  line.forEach((a, i) => {
+    const c = line[(i + 1) % line.length];
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (len < 0.05) return;
+    const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+    // (out from the middle of the tower, square to the wall)
+    let [nx, nz] = [-(c[1] - a[1]) / len, (c[0] - a[0]) / len];
+    if (nx * (mx - cx) + nz * (mz - cz) < 0) [nx, nz] = [-nx, -nz];
+    // (not on the front, towards the boulevard: its doorway and the podium's there)
+    if (nz * r.face > 0.7) return;
+    const yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]);
+    b.add(new THREE.BoxGeometry(len + 0.24, H, 0.24).rotateY(yaw).translate(mx + nx * 0.1, y0 + H / 2, mz + nz * 0.1), BASE);
+    b.add(new THREE.BoxGeometry(len + 0.36, 0.14, 0.36).rotateY(yaw).translate(mx + nx * 0.12, y0 + H + 0.07, mz + nz * 0.12), STONE);
+  });
+  if (p.shape !== 'box') return;
+  // The service doors: on the back wall, where it stands clear (another part, the water or the drive would block them)
+  const [x0, z0, x1, z1] = p.rect;
+  const backZ = r.face > 0 ? z0 : z1;
+  const nb: Pt = [0, -r.face];
+  const step = backZ + nb[1] * 0.9;
+  const clear = (x: number) =>
+    !r.parts.some((q) => q !== p && q.y0 < H && x > q.rect[0] - 1 && x < q.rect[2] + 1 && step > q.rect[1] && step < q.rect[3]) &&
+    !r.water.some((w) => x > w[0] - 1 && x < w[2] + 1 && step > w[1] - 0.5 && step < w[3] + 0.5);
+  const zf = backZ + nb[1] * 0.22;
+  for (const k of [1 / 3, 2 / 3]) {
+    const x = x0 + (x1 - x0) * k;
+    if (x1 - x0 < 6 || !clear(x)) continue;
+    pane(b, x, y0 + 1.2, zf, nb, 1.6, 2.4, DARK, 0.005);
+    if (!low) beam(b, [x - 0.85, y0 + 2.5, zf + nb[1] * 0.02], [x + 0.85, y0 + 2.5, zf + nb[1] * 0.02], 0.06, STONE);
+    // (a canopy over it on two thin brackets)
+    b.add(new THREE.BoxGeometry(2.2, 0.1, 1.0).translate(x, y0 + 2.75, zf + nb[1] * 0.5), WHITE);
   }
 }
 

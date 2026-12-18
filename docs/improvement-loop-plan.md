@@ -1535,3 +1535,11 @@ session.)
   them, all in the shared paint, so no new draws. Tested (tests/resorts.test.ts: over four fifths of the open roof
   paved, the planters there). Shot before (the hunt's `strip-air`) and after (`strip-air`, `strip-podium`). Typecheck,
   lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-18, night 26 pass 3 (00:10): H26 (R2), the Neon Mile resorts' backs. Every tower standing on the ground over
+  15 high meets it on a base course (resorts3d.ts `baseCourse()`): granite, 3.2 high and proud of the wall, capped in
+  stone, round its sides and back (not the front, where the doorway is), and on a box tower's back two service doors
+  under canopies where nothing of the resort stands against it; all in the shared paint, no new draws. Tested
+  (tests/resorts.test.ts: from behind, a ray at waist height meets the base course before the wall). Shot before (the
+  hunt's `strip-back`) and after (`strip-back`, `strip-back-close`). Left for a follow-up: the stepped dark tower's
+  lowest tier (under 15 high, so not taken) and the pyramid's foot. Typecheck, lint, `npm test` (3076 pass),
+  `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
