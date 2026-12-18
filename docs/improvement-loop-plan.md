@@ -1543,3 +1543,12 @@ session.)
   hunt's `strip-back`) and after (`strip-back`, `strip-back-close`). Left for a follow-up: the stepped dark tower's
   lowest tier (under 15 high, so not taken) and the pyramid's foot. Typecheck, lint, `npm test` (3076 pass),
   `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-18, night 26 pass 4 (01:10): H27 (R1), the strip between Sunridge's back wall and Palm Court. The gap of
+  open land there (about 2.75 wide, x 102.75 to 105.5) had only the verge's wandering gravel spill, so it read as
+  bare ground with tan patches. Where the open land outside the wall closes within 4 with a slab beyond, the verge's
+  gravel now fills it from edge to edge (sunridge3d.ts `GAP`), with boulders and low shrubs along it. Tested
+  (tests/sunverge.test.ts: over nine tenths of the open ground by Palm Court gravelled; fails without the change).
+  The purple the hunt took for bare ground is mostly the fringe's footpath along the gap, which stays. The shrubs
+  come out denser than meant, as a planted row (the bulges' clump rule fires too), left as is. Shot before (the hunt's
+  `sun-back`) and after. Typecheck, lint, `npm test` (3077 pass), `test:wide`, build, bake, budget (bootJs 754.4 of
+  775 KB), smoke (foot).
