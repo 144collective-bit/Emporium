@@ -1580,3 +1580,10 @@ session.)
   -7, `hw-x1` 265 unchanged; `edge` -51, `airbase-runway` -36, `airbase-gate` -32, `home` -25, `outskirts` -24.
   Typecheck, lint, `npm test` (3079 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
   The earlier attempt (branch `fleet-far-switch`, in the ticks) is superseded.
+- 2026-12-18, night 27 pass 2 (23:10): H29 (R2), the Docks warehouses' loading doors. Each was a flat dark panel;
+  now (docksport3d.ts `drawWarehouse()`) a steel frame round each door, the roll-up shutter's slats near, a leveller
+  plate let into the platform's edge before it, a yellow safety edge along the platform and a canopy over the run;
+  the shared paint, no new draws. Tested (tests/dockslife.test.ts: a framed jamb and a leveller at every door of every
+  warehouse). Shot before (the hunt's `docks-back`) and after (`docks-back`, `docks-doors`). Typecheck, lint, `npm
+  test` (3080 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot). The container
+  restarted mid-checks; the shots, tests and smoke were run again after it.
