@@ -51,6 +51,9 @@ const KERB_W = 0.14;
 const GRAVEL = toon(GROUNDS[0]);
 const SHRUB = toon(PLANT_C.shrub);
 
+/** How narrow a gap of open land outside the wall, a slab beyond it, the verge's gravel fills from edge to edge (H27) */
+const GAP = 4;
+
 /** A line in steps no longer than `step` */
 function dense(pts: Pt[], step: number): Pt[] {
   const out: Pt[] = [pts[0]];
@@ -276,10 +279,20 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
         if (i) cum += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]);
         const n = outN(i);
         const want = Math.max(0, 0.55 * Math.sin(cum / 3.3 + ri * 1.7 + bi) + 0.3 * Math.sin(cum / 1.4 + bi * 0.9) + 0.05);
+        const at = (d: number): Pt => [p[0] + n[0] * (WALK_W + d + 0.1), p[1] + n[1] * (WALK_W + d + 0.1)];
+        // (H27: where the open land outside closes within GAP, a slab beyond, the gravel fills it to that edge: no bare
+        // ground left in a narrow gap between the wall and a neighbour's slab, as there was against Palm Court)
+        let reach = 0;
+        while (reach < GAP && open(at(reach + 0.25))) reach += 0.25;
+        if (reach < GAP && reach > 0) {
+          let w = reach;
+          while (open(at(w + 0.05))) w += 0.05;
+          return { p, n, w: w + 0.05, cum, fill: true };
+        }
         // (no further than the land outside stays open)
         let w = 0;
-        while (w < want && open([p[0] + n[0] * (WALK_W + w + 0.1), p[1] + n[1] * (WALK_W + w + 0.1)])) w += 0.05;
-        return { p, n, w, cum };
+        while (w < want && open(at(w))) w += 0.05;
+        return { p, n, w, cum, fill: false };
       });
       pieces(line, 1.5).forEach((pc, k) =>
         site(`sunridge verge ${bi} ${ri} ${k}`, pc.rect, (into) => {
@@ -310,7 +323,9 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
           b.detail(() => {
             for (let i = 1; i < idx.length - 1; i++) {
               const q = idx[i];
-              if (q.w < 0.35 || idx[i - 1].w > q.w || idx[i + 1].w > q.w) continue;
+              // (a filled gap: a clump every few metres along it, at no even spacing)
+              const filled = q.fill && q.w > 0.6 && Math.floor((q.cum + bi * 1.3) / 3.7) !== Math.floor((idx[i - 1].cum + bi * 1.3) / 3.7);
+              if (!filled && (q.w < 0.35 || idx[i - 1].w > q.w || idx[i + 1].w > q.w)) continue;
               const at = (d: number, side: number): Pt => [q.p[0] + q.n[0] * d - q.n[1] * side, q.p[1] + q.n[1] * d + q.n[0] * side];
               const [bx, bz] = at(WALK_W + q.w * 0.5, 0.15);
               b.add(new THREE.IcosahedronGeometry(0.22, 0).scale(1.2, 0.7, 1).translate(bx, 0.1, bz), STONE);
