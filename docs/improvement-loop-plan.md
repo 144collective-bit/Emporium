@@ -1562,3 +1562,10 @@ session.)
   tower's lowest tier and the pyramid's foot (H26 took towers over 15 high only); **H27b**, the planted row in the gap
   by Palm Court thinned to clumps at no even spacing (the bulges' rule fires on the filled gravel's edge). Fixes
   nothing (the hunt's rule).
+- 2026-12-18, night 26 pass 6 (03:10): H28 (R1), ORCA STAR's hull sides. Each was one flat navy face; now
+  (docksport3d.ts `drawShip()`) plating seams every 3 m and a sheer strake a shade lighter (`PLATE`), white draft marks
+  by the bow and the stern, and at the bow the hawse pipe with its anchor stowed (the anchor not drawn on the phone
+  tier), all a hair proud of the side and clear of the name's panel; the shared paint, no new draws. Tested
+  (tests/dockslife.test.ts: seams proud of both sides, draft marks by the stern). Shot before (the hunt's
+  `docks-quay`) and after (`docks-quay`, `docks-hull`). Typecheck, lint, `npm test` (3078 pass), `test:wide`, build,
+  bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
