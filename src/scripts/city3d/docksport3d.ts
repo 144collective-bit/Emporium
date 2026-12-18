@@ -82,6 +82,8 @@ const GREY = toon('#6b6878');
 const RAIL = toon('#55525e');
 const YELLOW = toon('#e8b422');
 const NAVY = toon('#1b2a4a');
+/** The hull's plating seams and strake (H28), a shade lighter than its navy */
+const PLATE = toon('#2a3c63');
 const BOOT = toon('#a5302b');
 const DECK = toon('#5d6a5a');
 const RUST = toon('#8a4a32');
@@ -359,6 +361,31 @@ function drawShip(b: Batch, low: boolean) {
   hull(b, [x0 + 0.004, z0 + 0.004, x1 - 0.004, z1 - 0.004], SHIP.bow, SHIP.deck - 0.3, SHIP.deck, WHITE);
   // The boot top just over the water, a hair proud of the hull's sides
   box(b, x0 - 0.01, WATER_Y - 0.1, z0 + SHIP.bow, x1 + 0.01, WATER_Y + 0.22, z1 + 0.01, BOOT);
+  // The hull's sides dressed (the improvement loop's H28, R1: each was one flat navy face): plating seams every 3 m and
+  // a strake along its length a shade lighter, white draft marks fore and aft, and at the bow the hawse pipe with its
+  // anchor stowed; all a hair proud of the side, the name's panel left clear. All the shared paint
+  const [lo, hi] = [WATER_Y + 0.22, SHIP.deck - 0.3];
+  const fore = z0 + SHIP.bow;
+  const nameAt: [number, number] = [fore + 0.6, fore + 5.4];
+  for (const [x, n] of [
+    [x1, 1],
+    [x0, -1],
+  ] as const) {
+    const side = (za: number, zb: number, ya: number, yb: number, d: number, m: THREE.Material) => box(b, n > 0 ? x : x - d, ya, za, n > 0 ? x + d : x, yb, zb, m);
+    side(fore + 0.7, nameAt[0], hi - 0.62, hi - 0.56, 0.012, PLATE);
+    side(nameAt[1], z1 - 0.2, hi - 0.62, hi - 0.56, 0.012, PLATE);
+    for (let z = fore + 3; z < z1 - 1; z += 3) if (z < nameAt[0] || z > nameAt[1]) side(z - 0.02, z + 0.02, lo + 0.05, hi - 0.05, 0.01, PLATE);
+    // (draft marks: a ladder of white bars by the bow and by the stern)
+    for (const z of [fore + 0.5, z1 - 0.6])
+      for (let k = 0; k < 4; k++) side(z - 0.12, z + 0.12, lo + 0.18 + k * 0.32, lo + 0.24 + k * 0.32, 0.014, WHITE);
+    // (the hawse pipe, the anchor's shank and crown drawn up into it)
+    const hz = fore + 0.25;
+    side(hz - 0.28, hz + 0.28, hi - 0.5, hi - 0.16, 0.016, BLACK);
+    if (!low) {
+      side(hz - 0.05, hz + 0.05, hi - 1.1, hi - 0.45, 0.03, STEEL);
+      side(hz - 0.26, hz + 0.26, hi - 1.18, hi - 1.06, 0.03, STEEL);
+    }
+  }
   // Hatch coamings under the boxes, the boxes on deck
   for (let bay = 0; bay < 4; bay++) box(b, x0 + 0.4, SHIP.deck, 157.2 + bay * (BOX.L + 0.2), x1 - 0.4, SHIP.deck + 0.28, 157.2 + bay * (BOX.L + 0.2) + BOX.L + 0.4, DECK);
   SHIP_STACKS.forEach((k, i) => stack(b, k, SHIP.deck + 0.3, low, i));

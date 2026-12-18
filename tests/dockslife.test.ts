@@ -173,3 +173,35 @@ test('the dock workers stand out of everything solid and everyone moving', () =>
     }
   }
 });
+
+test("the ship's hull sides are dressed (the loop's H28): plating seams proud of the navy, draft marks fore and aft", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { register } = await import('../src/scripts/city3d/docksport3d');
+  const { WATER_Y } = await import('../src/scripts/city3d/river');
+  takeSites();
+  register({ low: false, scene: null });
+  const g = new THREE.Group();
+  for (const s of takeSites().filter((x) => x.id.startsWith('docks ship'))) s.build(g);
+  g.updateMatrixWorld(true);
+  const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+  const [x0, z0, x1, z1] = SHIP.rect;
+  const ray = new THREE.Raycaster();
+  // From a metre off each side, square to it: a seam meets the ray before the hull's face (proud of it)
+  const firstAt = (x: number, n: number, y: number, z: number) => {
+    ray.set(new THREE.Vector3(x + n, y, z), new THREE.Vector3(-n, 0, 0));
+    ray.far = 1.2;
+    return ray.intersectObjects(meshes, false)[0]?.distance ?? Infinity;
+  };
+  const y = (WATER_Y + 0.22 + SHIP.deck - 0.3) / 2;
+  for (const [x, n] of [[x1, 1], [x0, -1]] as const) {
+    let seams = 0;
+    for (let z = z0 + SHIP.bow + 6; z < z1 - 2; z += 0.01) if (firstAt(x, n, y, z) < 0.995) seams++;
+    assert.ok(seams > 20, `the ${n > 0 ? 'east' : 'west'} side has no plating seams (${seams})`);
+    // (the draft marks by the stern: white bars proud of the side)
+    let marks = 0;
+    for (let yy = WATER_Y + 0.2; yy < WATER_Y + 1.5; yy += 0.02) if (firstAt(x, n, yy, z1 - 0.6) < 0.99) marks++;
+    assert.ok(marks >= 4, `no draft marks on the ${n > 0 ? 'east' : 'west'} side`);
+  }
+});
