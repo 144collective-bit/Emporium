@@ -237,3 +237,13 @@ keep it up to date when what it describes changes.
   - **The world map** draws the mall as one: the hall, anchors, cinema,
     multi-storey, Palm Court's whole block, the pavilion and the Skywalk.
 
+- **Starlight Mall's far form** (the improvement loop's exits 8c; `mall3d.ts`
+  `register()`'s `build(draw, cast, far)`): past the tier's far its buildings
+  are massing in the shared paint, the anchors in their walls' colours with a
+  roof cap (Bright & Co.'s glass front, Maxwell's glazed ground floor a
+  band), the hall, the porch's canopy, the totem and the forecourt's paving
+  (`farAnchor()`, `farHall()`, `farPorch()`, `farForecourt()`); their own
+  drawing, the roofs' dressing (all three roof sites) and their lit trims
+  near only. From the north interchange it had drawn its fifteen or so
+  materials and their outlines from 235 to 300 off. Tested in
+  `tests/mall.test.ts`.

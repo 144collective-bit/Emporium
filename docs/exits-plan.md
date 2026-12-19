@@ -485,6 +485,11 @@ lettered steps, each merged.
    which has no shadows, the tile batches split a material in two by whether its pieces cast. They no longer do when
    the tier has no shadows (tilebatch.ts `TILE_SHADOWS`): 335 fewer draws over the 60 views, every one down; `hw-x1`
    265 to 252, `hw-x4` 240 to 236, `hw-exit` 222. Left: `hw-x1` 20 over and `hw-x4` 4 over 232 (the mall from afar).
+   Step 4 (the owner's call, 2026-12-19: "build a mall far form"): Starlight Mall's buildings draw their detail near
+   only and a far form in the shared paint past the tier's far (`mall3d.ts`). 51 fewer draws over the 60 views
+   (`uptown-north` -14), but `hw-x1` only 252 to 248 and `hw-x4` 236 unchanged: from the north interchange the mall's
+   back is about 60 off, inside the far line (the 235 to 300 read earlier was the draw capture's whole-batch distance).
+   Left: `hw-x1` 16 over and `hw-x4` 4 over 232.
 
 ## Risks
 
