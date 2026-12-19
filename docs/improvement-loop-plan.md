@@ -419,7 +419,7 @@ the hunt carry on between exit phases (alternate passes).
 - [ ] Phase 6: traffic, taxis, walking, driving (6a, 6b, 6c)
 - [ ] Phase 7: the switch (signs, high-tech kit, snapshot, old ramps and 6A
       retired)
-- [ ] Phase 8: polish and phones
+- [x] Phase 8: polish and phones (closed 2026-12-19, the owner's call: `hw-x1` 248 and `hw-x4` 236 accepted)
 
 ## Level 1: the safety net (bugs and tests)
 
@@ -1630,3 +1630,8 @@ session.)
   inside the far line (its back about 60 off). Shots after: the mall near and from the interchange, phone set by day
   and night and the full set by day (the full set's night shots stalled and were stopped). Typecheck, lint, `npm
   test` (3084 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-19 (outside loop hours, the owner's "accept and close 8c"): the exits plan closed. 8c accepted at what it
+  measured (the phone tier: `hw-exit` 222, `hw-x1` 248, `hw-x2` 229, `hw-x3` 227, `hw-x4` 236; about 960 fewer draws
+  over the bench's 60 views across 8c's four steps); 8b's review shots of each interchange by day and at night (the
+  phone set) and the full smoke (327 steps, every scene passed, the station's escalator too, in about two and a half hours).
+  Phase 8 ticked, the plan's row in docs/plans.md closed.
