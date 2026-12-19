@@ -1643,3 +1643,9 @@ session.)
   (tests/airfield.test.ts: a rooflight on each crest, ribs standing over the barrel). Shot before (the hunt's
   `airport-air`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake, budget (bootJs 754.7 of
   775 KB), smoke (foot).
+- 2026-12-19 (by day on the owner's "continue the loop"): H32 (R1), the Golden Scarab's plinth (H26b's base course
+  round the pyramid's foot read as a long plain dark wall close to). Its run is broken by stone pilasters every 3 or
+  so and a gold band between them at its top (resorts3d.ts `baseCourse()`, the pyramid's alone); the shared paint, no
+  new draws. Tested (tests/resorts.test.ts: from behind, some rays meet a pilaster well proud of the plinth). Shot
+  before (H26b's `strip-back-close`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake,
+  budget (bootJs 754.7 of 775 KB), smoke (foot).

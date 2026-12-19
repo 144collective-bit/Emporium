@@ -799,6 +799,16 @@ function baseCourse(b: Batch, r: Resort, p: Part, line: Pt[], low: boolean) {
     const yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]);
     b.add(new THREE.BoxGeometry(len + 0.24, H, 0.24).rotateY(yaw).translate(mx + nx * 0.1, y0 + H / 2, mz + nz * 0.1), BASE);
     b.add(new THREE.BoxGeometry(len + 0.36, 0.14, 0.36).rotateY(yaw).translate(mx + nx * 0.12, y0 + H + 0.07, mz + nz * 0.12), STONE);
+    // (H32: the pyramid's plinth a long plain wall close to: stone pilasters every 3 or so and a gold band between them)
+    if (p.shape === 'pyramid') {
+      const [ux, uz] = [(c[0] - a[0]) / len, (c[1] - a[1]) / len];
+      const n = Math.max(2, Math.round(len / 3));
+      for (let k = 0; k <= n; k++) {
+        const t = -len / 2 + (len * k) / n;
+        b.add(new THREE.BoxGeometry(0.42, H, 0.1).rotateY(yaw).translate(mx + ux * t + nx * 0.26, y0 + H / 2, mz + uz * t + nz * 0.26), STONE);
+      }
+      b.add(new THREE.BoxGeometry(len, 0.16, 0.06).rotateY(yaw).translate(mx + nx * 0.25, y0 + H - 0.7, mz + nz * 0.25), GOLD);
+    }
   });
   if (p.shape !== 'box') return;
   // The service doors: on the back wall, where it stands clear (another part, the water or the drive would block them)

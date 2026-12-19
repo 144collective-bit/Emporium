@@ -229,4 +229,14 @@ test("every tower standing on the ground over 10 high meets it on a base course 
   const ray = new THREE.Raycaster(new THREE.Vector3((py.rect[0] + py.rect[2]) / 2, SLAB + 1.5, back - sc.face * 3), new THREE.Vector3(0, 0, sc.face), 0, 3.2);
   const hit = ray.intersectObjects(ms, false)[0];
   assert.ok(hit && hit.distance < 2.95, `the pyramid's back meets the ground with no base course (${hit?.distance})`);
+  // (H32: its plinth broken by pilasters: along the back, at waist height, some rays meet one well proud of the rest)
+  const ds: number[] = [];
+  for (let x = py.rect[0] + 1; x < py.rect[2] - 1; x += 0.2) {
+    const r = new THREE.Raycaster(new THREE.Vector3(x, SLAB + 1.5, back - sc.face * 3), new THREE.Vector3(0, 0, sc.face), 0, 3.2);
+    const h = r.intersectObjects(ms, false)[0];
+    if (h) ds.push(h.distance);
+  }
+  const near = Math.min(...ds);
+  const proud = ds.filter((d) => d < near + 0.03).length;
+  assert.ok(Math.max(...ds) - near > 0.06 && proud >= 3 && proud < ds.length / 2, `the pyramid's plinth has no pilasters (${proud} of ${ds.length})`);
 });
