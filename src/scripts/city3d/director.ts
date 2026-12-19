@@ -27,7 +27,8 @@
  * browser too (filmedit.ts), by their ids.
  */
 import * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import type { Actor } from './actor';
 import { createCar } from './cars';
 import { CARS, CAR_SCALE } from './carspec';
 import { bare, moving } from './kit';
@@ -69,6 +70,9 @@ const DRONE_SIZE = 1.4;
 /** How far a drone tips into its moves, and banks into a turn (radians at most) */
 const DRONE_TIP = 0.4;
 const DRONE_BANK = 0.6;
+
+/** How far short of Degen the traffic stops (on foot, riding; the boat's on the water) */
+const ACTOR_R: Partial<Record<PropKind, number>> = { degen: 0.45, bike: 0.8, kart: 0.8 };
 
 /** How long (ms) a recording's frame after a cut waits for what its view asked to be built before it's drawn regardless */
 const SETTLE_MS = 3000;
@@ -255,6 +259,86 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   let droneModel: ((s?: number) => { g: THREE.Group; rotors: THREE.Mesh[] }) | null = null;
   let droneAsked = false;
   const propKey = (p: Prop) => `${p.kind}/${p.model ?? ''}/${p.paint ?? ''}`;
+
+  // Degen (Phase 4, actor.ts: its own chunk, fetched when a film has him), made as each comes in
+  interface Cast {
+    key: string;
+    actor: Actor | null;
+    stop?: (typeof stoppers)[number];
+  }
+  const cast = new Map<string, Cast>();
+  let actorMod: typeof import('./actor') | null = null;
+  let actorAsked = false;
+  /** Actors still being made (the film isn't ready to play until they're in) */
+  let making = 0;
+  function dropActor(id: string) {
+    const c = cast.get(id);
+    if (!c) return;
+    cast.delete(id);
+    c.actor?.dispose();
+    const k = c.stop ? stoppers.indexOf(c.stop) : -1;
+    if (k >= 0) stoppers.splice(k, 1);
+  }
+  function syncActors() {
+    const want = new Map((active ? (film.props ?? []) : []).filter(isActor).map((p) => [p.id, p]));
+    if (want.size && !actorMod) {
+      if (!actorAsked) {
+        actorAsked = true;
+        making++;
+        void import('./actor').then(
+          (m) => {
+            making--;
+            actorMod = m;
+            syncActors();
+          },
+          () => making--,
+        );
+      }
+      return;
+    }
+    const m = actorMod;
+    for (const [id, c] of cast) {
+      const p = want.get(id);
+      if (!p || !m || m.actorKey(p, film.look) !== c.key) dropActor(id);
+    }
+    if (!m) return;
+    for (const p of want.values()) {
+      if (cast.has(p.id)) continue;
+      const r = ACTOR_R[p.kind];
+      const stop = r ? { x: 0, z: 0, y: 0, r, on: false } : undefined;
+      if (stop) stoppers.push(stop);
+      const c: Cast = { key: m.actorKey(p, film.look), actor: null, stop };
+      cast.set(p.id, c);
+      making++;
+      void m.makeActor(d.scene, film, p).then(
+        (a) => {
+          making--;
+          // (taken away or changed while it was made)
+          if (cast.get(p.id) !== c) return a.dispose();
+          c.actor = a;
+        },
+        (err) => {
+          making--;
+          console.warn('[film] Degen could not be made', err);
+        },
+      );
+    }
+  }
+  function poseActors(t: number) {
+    for (const p of film.props ?? []) {
+      const c = cast.get(p.id);
+      if (!c) continue;
+      c.actor?.pose(film, p, t);
+      if (c.stop) {
+        const q = propAt(film, p, t);
+        c.stop.x = q.x;
+        c.stop.z = q.z;
+        c.stop.y = q.y;
+        c.stop.on = onScreen(film, p, t);
+      }
+    }
+  }
+
   function dropProp(id: string) {
     const s = shown.get(id);
     if (!s) return;
@@ -272,17 +356,19 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   }
   /** The props' models made, changed or taken away as the film has them */
   function syncProps() {
-    const want = new Map((active ? (film.props ?? []) : []).map((p) => [p.id, p]));
+    syncActors();
+    const want = new Map((active ? (film.props ?? []) : []).filter((p) => !isActor(p)).map((p) => [p.id, p]));
     for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!) !== s.key) dropProp(id);
     for (const p of want.values()) {
       if (shown.has(p.id)) continue;
       if (p.kind === 'car') {
         const hex = CAR_PAINTS.find((c) => c.id === p.paint)?.hex ?? CAR_PAINTS[0].hex;
-        const car = createCar(p.model ?? 'muscle', hex);
+        const model = (p.model ?? 'muscle') as PropCar;
+        const car = createCar(model, hex);
         car.group.rotation.order = 'YZX';
         d.scene.add(car.group);
         // (the traffic stops short of it, as it does behind your car: life.ts)
-        const stop = { x: 0, z: 0, y: 0, r: Math.min(1.2, CARS[p.model ?? 'muscle'].L / 2), on: true };
+        const stop = { x: 0, z: 0, y: 0, r: Math.min(1.2, CARS[model].L / 2), on: true };
         stoppers.push(stop);
         shown.set(p.id, { key: propKey(p), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, dist: -1 });
       } else if (droneModel) {
@@ -305,6 +391,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   }
   /** The props where the film has them at `t` */
   function poseProps(t: number) {
+    poseActors(t);
     for (const p of film.props ?? []) {
       const s = shown.get(p.id);
       if (!s) continue;
@@ -508,7 +595,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         cam = camera;
         ownFov = camera.fov;
       }
-      if (!ready && d.built()) {
+      if (!ready && d.built() && !making) {
         ready = api.ready = true;
         note.hidden = true;
       }

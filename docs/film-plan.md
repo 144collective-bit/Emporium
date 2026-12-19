@@ -198,6 +198,50 @@ fast down the highway and the exits, his motorbike, his jet over the
 skyline. Driven by a script in place of the keys (the same walk mode, the
 same physics), so it looks as the game plays.
 
+The owner's picks (2026-12-19): on foot and riding first (4a), then the
+car's moments and his jet (4b); **the look picked per film**.
+
+#### Phase 4a: on foot and riding (built 2026-12-19)
+
+- **Degen is a prop of his own kinds** (film.ts `ACTOR_KINDS`): `degen` on
+  foot, `bike` (his bike, any of the garage's models and paints), `kart`
+  (his kart) and `boat` (the hire boat, at its wheel). He gets every prop's
+  tools (Lay route, Retime, Hold, Key at click, Face my way, Follow it, the
+  warnings) and sets off from rest and comes to rest at the ends of his path.
+- **On screen through the shots his keys are in** (`actorSpan()`: from the
+  start of the shot his first key is in to the end of the shot his last is
+  in), so he's on his mark as a shot opens, and a film cuts from Degen
+  walking to Degen riding with no two of him: two at once are caught
+  (`actorsTwice()`, the Film tab's warnings). Added, he stands on his mark
+  through the shot the playhead's in.
+- **On foot on the motion capture** (actor.ts, its own chunk): his own
+  animator on walk mode's clips, as other players move (remote.ts), fed
+  from his path's speed and heading on the city's clock (slow motion slows
+  his legs too); a route laid at his own paces (walk, run, sprint: walk
+  mode's `GAITS`). Stepped a frame at a time as a recording seeks, and on a
+  jump (a scrub, a cut) started afresh and played through the second
+  before, so he's in his stride wherever the film's put.
+- **Acts** on a key (`PropKey.act`, on foot only): a wave, a cheer, a
+  salute over his walk, a dance taking all of him (walk mode's emotes),
+  from the key's moment; he stops there for it (Hold to give a dance its
+  time).
+- **Riding:** his bike leant into its bends with his foot down as it
+  stops, his kart tipped into them, the boat's bow up with speed and the
+  wheel turned, each with its wheels rolled by the ground covered; the boat
+  on the water (warned on land), Degen on foot or riding warned into the
+  river. The traffic stops short of him.
+- **His look, per film** (`Film.look`, the Props tab's "Degen wears"): as
+  he is in the art, the look kept in this browser (My look), SlimeWhale or
+  Smilex; kept in the film (and its file), so a recording dresses him the
+  same on any machine.
+
+#### Phase 4b: the car's moments and his jet (proposed)
+
+Degen at the wheel of his car, seen through the glass; getting in and out
+(the moments' `boardMark()` / `alightMark()` played on a key); a door; his
+jet over the skyline (the player's aircraft along a flown path, pitched and
+banked).
+
 ### Phase 5: the Fight Club bout
 
 Degen and a sparring partner in the ring (the Fight Club's own moves and
@@ -229,13 +273,13 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 to 3c)
+## Checked (Phases 1 to 4a)
 
-`tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
+`tests/filmactor.test.ts` (Phase 4a: on screen through the shots his keys are in and never twice at once, off from rest and to rest, on his mark through the shot when added, riding with his model and paint, an act on foot only stopping there and slowed with slow motion, every act an emote, a route at his paces, the boat on the water and warned on land, him into the river warned, the look kept and made safe), `tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
 at a cut and only going forward, the frame's time running on, the
 monorail, an aircraft and a capsule followed from the clock, riding and
 aiming, a car standing in at its spot until found; Phase 1: the path through its keys and smooth through them,
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways.

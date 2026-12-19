@@ -10,8 +10,10 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { filmLength, filmProblems, fromFrame, propAt, PROP_CARS, shotAt, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropCar, type PropKey, type PropKind, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, shotAt, type Act, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
+import { GAITS } from './movesim';
+import { cleanLook, type Look } from '../net/profile-data';
 import { groundUnder } from './freecam';
 import { WALL_INNER } from './wall';
 import { inWater, WATER_Y } from './river';
@@ -337,6 +339,17 @@ export const PROP_SPEEDS: readonly [string, number][] = [
   ['Flat out', 14],
 ];
 
+/** Degen's own paces on foot (walk mode's gaits): a route laid at one of these */
+export const ACTOR_SPEEDS: readonly [string, number][] = [
+  ['Walk', GAITS.walk],
+  ['Run', GAITS.run],
+  ['Sprint', GAITS.sprint],
+];
+/** What each kind is called, and what a new one is (its model and paint) */
+export const KIND_NAMES: Record<PropKind, string> = { car: 'Car', drone: 'Drone', degen: 'Degen', bike: 'Degen on bike', kart: 'Degen in kart', boat: 'Degen at the helm' };
+const NEW_MODEL: Partial<Record<PropKind, PropModel>> = { car: 'muscle', bike: 'streetbike', kart: 'rocket' };
+const NEW_PAINT: PaintId = 'red';
+
 const propIx = (f: Film, id: string) => f.props?.findIndex((p) => p.id === id) ?? -1;
 /** A prop changed (by its id) */
 function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
@@ -348,25 +361,34 @@ function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
   props[i] = next;
   return { ...f, props };
 }
-const keyOf = (at: number, pt: { x: number; z: number; lift?: number }, stop?: boolean): PropKey => {
+const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act }, stop?: boolean): PropKey => {
   const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
   const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
   if (lift >= 0.05) k.lift = lift;
   if (stop) k.stop = true;
+  if (pt.act) k.act = pt.act;
   return k;
 };
 
-/** A car or a drone of the film's own, standing at a point from `t` seconds in (a car a hot red, the drone over it) */
+/**
+ * A thing of the film's own standing at a point from `t` seconds in: a car (a hot red), a drone (over it), or Degen on
+ * foot or riding (Phase 4: on his mark through the shot the playhead's in, a second key at its end)
+ */
 export function addProp(f: Film, kind: PropKind, pt: { x: number; z: number; lift?: number }, t: number, face = 0): Film {
   if ((f.props?.length ?? 0) >= MAX_PROPS) return f;
   const taken = (f.props ?? []).map((p) => p.id);
   const id = freeId(kind, taken);
   const n = (f.props ?? []).filter((p) => p.kind === kind).length + 1;
-  const p: Prop = { id, name: `${kind === 'car' ? 'Car' : 'Drone'} ${n}`, kind, keys: [keyOf(clamp(t, 0, filmLength(f)), pt)] };
-  if (kind === 'car') {
-    p.model = 'muscle';
-    p.paint = 'red';
+  const at = clamp(t, 0, filmLength(f));
+  const keys = [keyOf(at, pt)];
+  if (isActor({ kind })) {
+    const { start, shot } = shotAt(f, at);
+    const end = start + shot.dur;
+    if (end - at >= SAME_KEY) keys.push(keyOf(end, pt));
   }
+  const p: Prop = { id, name: `${KIND_NAMES[kind]} ${n}`, kind, keys };
+  if (NEW_MODEL[kind]) p.model = NEW_MODEL[kind];
+  if (PAINTED.includes(kind)) p.paint = NEW_PAINT;
   if (Math.abs(face) > 1e-3) p.face = r2(face);
   return { ...f, props: [...(f.props ?? []), p] };
 }
@@ -376,10 +398,12 @@ export function setProp(f: Film, id: string, patch: Partial<Pick<Prop, 'name' | 
   return putProp(f, id, (p) => {
     const q: Prop = { ...p, ...patch };
     if (q.name !== undefined) q.name = cleanText(q.name) || p.name;
-    if (q.kind !== 'car') {
-      delete q.model;
-      delete q.paint;
+    if (!PROP_MODELS[q.kind].includes(q.model as PropModel)) {
+      if (PROP_MODELS[q.kind].length) q.model = p.model;
+      else delete q.model;
     }
+    if (!PAINTED.includes(q.kind)) delete q.paint;
+    else if (!CAR_PAINTS.some((c) => c.id === q.paint)) q.paint = p.paint;
     if (q.face !== undefined) q.face = r2(q.face);
     if (!q.face) delete q.face;
     return q;
@@ -421,6 +445,9 @@ export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKe
     const hi = k < p.keys.length - 1 ? p.keys[k + 1].at - SAME_KEY : filmLength(f);
     if (!(hi >= lo)) return null;
     const m = { ...old, ...patch };
+    // (an act only on foot, and he stops for it)
+    if (p.kind !== 'degen' || !m.act || !ACTS.includes(m.act)) delete m.act;
+    else if (patch.act) m.stop = true;
     const keys = [...p.keys];
     keys[k] = keyOf(clamp(m.at, lo, hi), m, m.stop);
     return { ...p, keys };
@@ -503,7 +530,8 @@ export interface PropWarning {
   prop: string;
   from: number;
   to: number;
-  why: 'solid' | 'water' | 'wall';
+  /** (a building's box, the river for what can't swim, past the wall, the boat on land, Degen on screen twice) */
+  why: 'solid' | 'water' | 'wall' | 'land' | 'twice';
 }
 export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[] {
   const len = filmLength(f);
@@ -515,12 +543,14 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
     for (let t = a; t <= b + 1e-9; t += WARN_STEP) {
       const tt = Math.min(t, len);
       const q = propAt(f, p, tt);
-      const bad: Record<PropWarning['why'], boolean> = {
-        solid: !!solid?.([q.x, q.y + (p.kind === 'car' ? 0.6 : 0.1), q.z]),
-        water: p.kind === 'car' && inWater(q.x, q.z) && q.y < 1,
+      const wet = inWater(q.x, q.z);
+      const bad: Record<Exclude<PropWarning['why'], 'twice'>, boolean> = {
+        solid: !!solid?.([q.x, q.y + (p.kind === 'drone' ? 0.1 : 0.6), q.z]),
+        water: p.kind !== 'drone' && p.kind !== 'boat' && wet && q.y < 1,
         wall: q.x < WALL_INNER[0] || q.x > WALL_INNER[2] || q.z < WALL_INNER[1] || q.z > WALL_INNER[3],
+        land: p.kind === 'boat' && !wet,
       };
-      for (const why of Object.keys(bad) as PropWarning['why'][]) {
+      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice'>[]) {
         const w = open.get(why);
         if (bad[why] && w) w.to = tt;
         else if (bad[why]) {
@@ -531,7 +561,17 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
       }
     }
   }
+  for (const [, b, from, to] of actorsTwice(f)) out.push({ prop: b, from, to, why: 'twice' });
   return out;
+}
+
+/** The look Degen wears in the film (null: as he is in the art) */
+export function setLook(f: Film, look: Look | null): Film {
+  if (!look) {
+    const { look: _, ...rest } = f;
+    return rest;
+  }
+  return { ...f, look: cleanLook(look) };
 }
 
 // ----- Camera moves (Phase 3c) -----
@@ -690,7 +730,7 @@ function cleanSubject(v: unknown): Subject | undefined {
 function cleanProp(v: unknown, len: number): Prop | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  const kind: PropKind = o.kind === 'drone' ? 'drone' : 'car';
+  const kind: PropKind = PROP_KINDS.includes(o.kind as PropKind) ? (o.kind as PropKind) : 'car';
   if (!Array.isArray(o.keys)) return null;
   const keys: PropKey[] = [];
   for (const k of o.keys.slice(0, MAX_PROP_KEYS)) {
@@ -705,14 +745,14 @@ function cleanProp(v: unknown, len: number): Prop | null {
     const lift = num(kk.lift, 0, MAX_LIFT);
     if (lift) key.lift = lift;
     if (kk.stop === true) key.stop = true;
+    if (kind === 'degen' && ACTS.includes(kk.act as Act)) key.act = kk.act as Act;
     keys.push(key);
   }
   if (!keys.length) return null;
-  const p: Prop = { id: str(o.id, 40) || kind, name: str(o.name, 40) || (kind === 'car' ? 'Car' : 'Drone'), kind, keys };
-  if (kind === 'car') {
-    p.model = (PROP_CARS as readonly string[]).includes(o.model as string) ? (o.model as PropCar) : 'muscle';
-    p.paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : 'red';
-  }
+  const p: Prop = { id: str(o.id, 40) || kind, name: str(o.name, 40) || KIND_NAMES[kind], kind, keys };
+  const models = PROP_MODELS[kind];
+  if (models.length) p.model = models.includes(o.model as PropModel) ? (o.model as PropModel) : (NEW_MODEL[kind] ?? models[0]);
+  if (PAINTED.includes(kind)) p.paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : NEW_PAINT;
   const face = num(o.face, -10, 10);
   if (face) p.face = face;
   return p;
@@ -805,6 +845,7 @@ export function cleanFilm(v: unknown): Film | null {
   const f: Film = { id, name: str(o.name, 40) || 'Film', night: o.night !== false, bars: o.bars !== false, fov: num(o.fov, 15, 90) ?? 42, shots };
   if (o.rain === true) f.rain = true;
   if (props.length) f.props = props;
+  if (o.look && typeof o.look === 'object') f.look = cleanLook(o.look);
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)

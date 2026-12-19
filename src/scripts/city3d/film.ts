@@ -22,10 +22,20 @@
  * A film has things of its own too (Phase 3c, `Film.props`): a car or a drone
  * driven or flown along a path of keys in the film's time, so a chase is the
  * same every take; a shot can follow one as it follows anything else.
+ *
+ * And Degen, its actor (Phase 4): a prop of his own kind, walked, run or
+ * sprinted along his path (the motion capture's, drawn by actor.ts) with an
+ * act on a key (a wave, a cheer, a salute, a dance), or riding his bike, his
+ * kart or the hire boat along it. He's on screen through the shots his keys
+ * are in (`actorSpan()`), so a film cuts from him on foot to him riding
+ * without two of him; dressed in the film's own look (`Film.look`).
  */
 import { FLIGHTS, poseAt } from './airfield';
 import { groundUnder } from './freecam';
-import { CAR_PAINTS, type CarId, type PaintId } from './vehicleids';
+import { CAR_PAINTS, PLAYER_BIKES, PLAYER_KARTS, type BikeId, type CarId, type KartId, type PaintId } from './vehicleids';
+import { inWater, WATER_Y } from './river';
+import { EMOTES } from '../net/chat';
+import type { Look } from '../net/profile-data';
 import { FLOOR as MONO_FLOOR, MONO, monoAt } from './monorail';
 import { WHEEL, capsuleAt } from './wheel';
 
@@ -122,11 +132,22 @@ export interface Shot {
   rain?: boolean;
 }
 
-/** The film's own things (Phase 3c): a car of a model and paint, or a drone */
-export type PropKind = 'car' | 'drone';
+/** The film's own things (Phase 3c): a car of a model and paint, or a drone; Degen (Phase 4) on foot, on his bike, in his kart or at the hire boat's wheel */
+export type PropKind = 'car' | 'drone' | 'degen' | 'bike' | 'kart' | 'boat';
+export const PROP_KINDS: readonly PropKind[] = ['car', 'drone', 'degen', 'bike', 'kart', 'boat'];
+/** The kinds that are Degen (one of him on screen at a time) */
+export const ACTOR_KINDS: readonly PropKind[] = ['degen', 'bike', 'kart', 'boat'];
+export const isActor = (p: { kind: PropKind }) => ACTOR_KINDS.includes(p.kind);
 /** The cars a film can have (the traffic's and yours; never the patrol car: nothing in the city chases anyone) */
 export const PROP_CARS = ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec', 'limo', 'truck'] as const satisfies readonly CarId[];
 export type PropCar = (typeof PROP_CARS)[number];
+export type PropModel = PropCar | BikeId | KartId;
+/** The models each kind comes in (none: it has one), and the kinds a paint is picked for */
+export const PROP_MODELS: Record<PropKind, readonly PropModel[]> = { car: PROP_CARS, drone: [], degen: [], bike: PLAYER_BIKES, kart: PLAYER_KARTS, boat: [] };
+export const PAINTED: readonly PropKind[] = ['car', 'bike', 'kart'];
+/** What Degen does on a key, on foot (the emotes: a wave, a cheer and a salute over his walk, a dance standing) */
+export type Act = (typeof EMOTES)[number]['id'];
+export const ACTS: readonly Act[] = EMOTES.map((e) => e.id);
 
 /** Where a prop is at a moment of the film */
 export interface PropKey {
@@ -138,14 +159,16 @@ export interface PropKey {
   lift?: number;
   /** It comes to rest on it and sets off again from rest */
   stop?: boolean;
+  /** Degen on foot: what he does from this key's moment (Phase 4) */
+  act?: Act;
 }
 
 export interface Prop {
   id: string;
   name: string;
   kind: PropKind;
-  /** A car's model and paint */
-  model?: PropCar;
+  /** A car's, a bike's or a kart's model, and its paint */
+  model?: PropModel;
   paint?: PaintId;
   /** Which way it faces where its path doesn't move it (three's: facing +x at 0) */
   face?: number;
@@ -182,8 +205,10 @@ export interface Film {
    */
   clock?: number;
   shots: Shot[];
-  /** Its own things, driven or flown along their paths (Phase 3c) */
+  /** Its own things, driven or flown along their paths (Phase 3c), and Degen (Phase 4) */
   props?: Prop[];
+  /** What Degen wears in it (else as he is in the art) */
+  look?: Look;
 }
 
 /** How long cards take to fade in and out */
@@ -431,17 +456,19 @@ export function filmProblems(f: Film): string[] {
     const at = `${f.id}/${pr.id}`;
     if (pids.has(pr.id)) p.push(`${at}: the id twice`);
     pids.add(pr.id);
-    if (pr.kind !== 'car' && pr.kind !== 'drone') p.push(`${at}: not a car or a drone`);
-    if (pr.kind === 'car' && !(PROP_CARS as readonly string[]).includes(pr.model ?? '')) p.push(`${at}: no such car`);
-    if (pr.kind === 'car' && !CAR_PAINTS.some((c) => c.id === pr.paint)) p.push(`${at}: no such paint`);
+    if (!PROP_KINDS.includes(pr.kind)) p.push(`${at}: no such kind of thing`);
+    else if (PROP_MODELS[pr.kind].length && !PROP_MODELS[pr.kind].includes(pr.model as PropModel)) p.push(`${at}: no such ${pr.kind === 'car' ? 'car' : 'model'}`);
+    if (PAINTED.includes(pr.kind) && !CAR_PAINTS.some((c) => c.id === pr.paint)) p.push(`${at}: no such paint`);
     if (!pr.keys.length) p.push(`${at}: no keys`);
     for (let i = 0; i < pr.keys.length; i++) {
       const k = pr.keys[i];
       if (![k.at, k.x, k.z, k.lift ?? 0].every(Number.isFinite)) p.push(`${at}: a key not a number`);
       if (k.at < 0 || k.at > len + 1e-6) p.push(`${at}: a key outside the film`);
       if (i && !(k.at > pr.keys[i - 1].at)) p.push(`${at}: keys out of order at ${i}`);
+      if (k.act !== undefined && (pr.kind !== 'degen' || !ACTS.includes(k.act))) p.push(`${at}: an act it can't do`);
     }
   }
+  for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: Degen twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   return p;
 }
 
@@ -461,7 +488,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function track(f: Film, p: Prop) {
   const ks = p.keys;
   const times = ks.map((k) => cityPace(f, k.at));
-  const stops = ks.some((k) => k.stop) ? ks.map((k) => k.stop) : undefined;
+  // (Degen sets off from rest and comes to rest at the end of his path, as a walker does)
+  const actor = isActor(p);
+  const stops = actor || ks.some((k) => k.stop) ? ks.map((k, i) => k.stop || (actor && (i === 0 || i === ks.length - 1))) : undefined;
   const xs = ks.map((k) => k.x);
   const zs = ks.map((k) => k.z);
   const ls = ks.map((k) => k.lift ?? 0);
@@ -496,7 +525,8 @@ export function propAt(f: Film, p: Prop, t: number): PropPose {
   const tr = track(f, p);
   const u = cityPace(f, t);
   const [x, z] = tr.at(u);
-  const y = groundUnder(x, z) + tr.lift(u);
+  // (the boat on the water; anything else on the ground, or as high over it as its keys say)
+  const y = p.kind === 'boat' && inWater(x, z) ? WATER_Y : groundUnder(x, z) + tr.lift(u);
   const yaw = tr.heading(u);
   const speed = tr.speed(u);
   const turn = speed > STILL ? wrap(tr.heading(u + PH) - tr.heading(u - PH)) / (2 * PH) / speed : 0;
@@ -504,7 +534,7 @@ export function propAt(f: Film, p: Prop, t: number): PropPose {
   // (its pitch over the ground: the ground a metre ahead against a metre behind; a drone's flight level)
   const fx = Math.cos(yaw);
   const fz = -Math.sin(yaw);
-  const pitch = p.kind === 'car' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
+  const pitch = p.kind === 'car' || p.kind === 'bike' || p.kind === 'kart' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
   return { x, y, z, yaw, pitch, speed, turn, accel };
 }
 
@@ -523,4 +553,61 @@ export function propDistance(f: Film, p: Prop, t: number) {
     prev = q;
   }
   return d;
+}
+
+// ----- Degen on screen (Phase 4) -----
+
+/**
+ * When Degen (a prop of an actor's kind) is on screen: from the start of the shot his first key is in to the end of
+ * the shot his last key is in (a key on a cut is the later shot's first moment, or the earlier's last), so he's on his
+ * mark as a shot opens and stays to its end. Anything else is there all through.
+ */
+export function actorSpan(f: Film, p: Prop): [number, number] {
+  const len = filmLength(f);
+  if (!isActor(p) || !p.keys.length) return [0, len];
+  const a = shotAt(f, p.keys[0].at);
+  const last = p.keys[p.keys.length - 1].at;
+  const b = shotAt(f, Math.max(0, last - 1e-4));
+  return [a.start, Math.max(b.start + b.shot.dur, a.start)];
+}
+
+/** Whether a prop is on screen `t` seconds into the film (the film's very end counts as its last shot's) */
+export function onScreen(f: Film, p: Prop, t: number) {
+  const [a, b] = actorSpan(f, p);
+  return t >= a - 1e-9 && (t < b - 1e-9 || (t >= b - 1e-9 && b >= filmLength(f) - 1e-9 && t <= b + 1e-9));
+}
+
+/** Two of Degen on screen at once: which two, from when to when */
+export function actorsTwice(f: Film): [string, string, number, number][] {
+  const out: [string, string, number, number][] = [];
+  const as = (f.props ?? []).filter(isActor);
+  for (let i = 0; i < as.length; i++)
+    for (let j = i + 1; j < as.length; j++) {
+      const [a0, a1] = actorSpan(f, as[i]);
+      const [b0, b1] = actorSpan(f, as[j]);
+      const from = Math.max(a0, b0);
+      const to = Math.min(a1, b1);
+      if (to - from > 1e-6) out.push([as[i].id, as[j].id, from, to]);
+    }
+  return out;
+}
+
+/** The act Degen is doing at `t` (the last key with one at or before it), and for how long of the city's time since its key */
+export function actAt(f: Film, p: Prop, t: number): { act: Act; since: number } | null {
+  if (p.kind !== 'degen') return null;
+  for (let i = p.keys.length - 1; i >= 0; i--) {
+    const k = p.keys[i];
+    if (k.at > t + 1e-9) continue;
+    if (k.act) return { act: k.act, since: cityPace(f, t) - cityPace(f, k.at) };
+  }
+  return null;
+}
+
+/** A prop's pose on the city's own clock (`cityPace()`), for what steps along with it (the actor's motion capture) */
+export function propPace(f: Film, p: Prop) {
+  const tr = track(f, p);
+  return (u: number) => {
+    const [x, z] = tr.at(u);
+    return { x, y: groundUnder(x, z) + tr.lift(u), z, yaw: tr.heading(u), speed: tr.speed(u) };
+  };
 }
