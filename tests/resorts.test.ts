@@ -185,7 +185,7 @@ test("Lava Lagoon's podium roof is a garden where no tower stands (the loop's H2
   assert.ok(high > 20, 'no planters on the podium');
 });
 
-test("every tower standing on the ground meets it on a base course round its sides and back (the loop's H26)", async () => {
+test("every tower standing on the ground over 10 high meets it on a base course round its sides and back (the loop's H26, H26b)", async () => {
   const THREE = await import('three');
   const { takeSites } = await import('../src/scripts/city3d/tilework');
   const { registerResorts } = await import('../src/scripts/city3d/resorts3d');
@@ -202,7 +202,7 @@ test("every tower standing on the ground meets it on a base course round its sid
     g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
     const ray = new THREE.Raycaster();
     for (const p of r.parts) {
-      if (p.y0 !== 0 || p.y1 <= 15 || !p.windows || p.shape !== 'box') continue;
+      if (p.y0 !== 0 || p.y1 <= 10 || !p.windows || p.shape !== 'box') continue;
       const [x0, z0, x1, z1] = p.rect;
       const back = r.face > 0 ? z0 : z1;
       const out = -r.face;
@@ -217,4 +217,16 @@ test("every tower standing on the ground meets it on a base course round its sid
     }
   }
   assert.ok(checked >= 4, `only ${checked} towers checked`);
+  // (the Golden Scarab's pyramid on one too: from behind, at waist height, met before its sloping face would be)
+  const sc = RESORTS.find((x) => x.id === 'scarab')!;
+  const py = sc.parts.find((p) => p.shape === 'pyramid')!;
+  const g = new THREE.Group();
+  for (const s of sites.filter((x) => x.id === 'strip resort scarab')) s.build(g);
+  g.updateMatrixWorld(true);
+  const ms: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && ms.push(o));
+  const back = sc.face > 0 ? py.rect[1] : py.rect[3];
+  const ray = new THREE.Raycaster(new THREE.Vector3((py.rect[0] + py.rect[2]) / 2, SLAB + 1.5, back - sc.face * 3), new THREE.Vector3(0, 0, sc.face), 0, 3.2);
+  const hit = ray.intersectObjects(ms, false)[0];
+  assert.ok(hit && hit.distance < 2.95, `the pyramid's back meets the ground with no base course (${hit?.distance})`);
 });
