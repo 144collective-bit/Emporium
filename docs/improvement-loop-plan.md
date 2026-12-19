@@ -1635,3 +1635,11 @@ session.)
   over the bench's 60 views across 8c's four steps); 8b's review shots of each interchange by day and at night (the
   phone set) and the full smoke (327 steps, every scene passed, the station's escalator too, in about two and a half hours).
   Phase 8 ticked, the plan's row in docs/plans.md closed.
+- 2026-12-19 (by day on the owner's "continue the loop"): H31 (R1), the airport terminal's roofs. The departures
+  hall's wave roof was one plain white sweep and the concourses' barrel roofs plain too; now the wave roof has
+  standing seams every 3 over its arch, a band of rooflights along its crest and a trim along its eaves (airport.ts
+  `hall()`), and each barrel roof ribs every 3 and a rooflight strip along its crest (airportgrounds3d.ts
+  `concourses()`), all in the shared paint (airportkit.ts `ROOF_SEAM`, `ROOF_LIGHT`), no new draws. Tested
+  (tests/airfield.test.ts: a rooflight on each crest, ribs standing over the barrel). Shot before (the hunt's
+  `airport-air`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake, budget (bootJs 754.7 of
+  775 KB), smoke (foot).
