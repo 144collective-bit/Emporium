@@ -1601,3 +1601,9 @@ session.)
   from behind). Shot after (`strip-back`, `strip-back-close`). Close to, the pyramid's plinth reads as a long plain
   dark wall: a candidate for a later dressing. Typecheck, lint, `npm test` (3081 pass), `test:wide`, build, bake,
   budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-19, night 27 pass 5 (02:10): H27b (R1), H27's leftover. The gravelled gap by Palm Court grew a dense row
+  of shrubs, as the bulges' clump rule fired at every ripple of the filled gravel's edge; a filled stretch now takes
+  its own rule alone, a clump every 3 to 5 metres at no even spacing (sunridge3d.ts). Tested (tests/sunverge.test.ts:
+  between 4 and one per 2.5 metres of clumps along the gap; fails on the old row, which read as one long clump).
+  Shot before (H27's after) and after (`sun-back`). Typecheck, lint, `npm test` (3082 pass), `test:wide`, build,
+  bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
