@@ -791,11 +791,49 @@ function mscpYard(b: Batch, low: boolean) {
 
 /* ---------- Registering ---------- */
 
+/*
+ * Starlight Mall's far form (the improvement loop's exits 8c: from the interchanges, 235 to 300 off, the mall drew each
+ * of its fifteen or so materials and their outlines): past the tier's far its buildings are massing in the shared
+ * paint, the anchors in their walls' colours with a roof cap (Bright & Co.'s glass front a band), the hall, the porch's
+ * canopy, the totem and the forecourt's paving; their detail near only. Nothing of their own to draw far off
+ */
+const FAR_ROOF = toon('#a9adb4');
+const FAR_GLASS = toon('#4b6475');
+const FAR_PAVING = toon('#c9c4bb');
+const FAR_STEEL = toon('#2b2d33');
+function farAnchor(b: Batch, k: number) {
+  const a = ANCHORS[k];
+  const [x0, z0, x1, z1] = a.rect;
+  box(b, x0, Y, z0, x1, Y + a.h, z1, a.wall === 'dark' ? CHARCOAL : LIGHT);
+  box(b, x0 + 0.2, Y + a.h + 0.01, z0 + 0.2, x1 - 0.2, Y + a.h + 0.06, z1 - 0.2, FAR_ROOF);
+  const xm = (x0 + x1) / 2;
+  if (a.wall === 'dark') box(b, xm - 4.5, Y, z1, xm + 4.5, Y + a.h - 1.4, z1 + 0.03, FAR_GLASS);
+  else box(b, x0 + 0.5, Y + 0.15, z1, x1 - 0.5, Y + 3.5, z1 + 0.03, FAR_GLASS);
+}
+function farHall(b: Batch) {
+  const [x0, z0, x1, z1] = HALL.rect;
+  box(b, x0, Y, z0, x1, Y + HALL.h, z1, LIGHT);
+  box(b, x0 + 0.2, Y + HALL.h + 0.01, z0 + 0.2, x1 - 0.2, Y + HALL.h + 0.06, z1 - 0.2, FAR_ROOF);
+}
+function farPorch(b: Batch) {
+  const [x0, z0, x1, z1] = PORCH.rect;
+  box(b, x0, Y + PORCH.h - 0.4, z0, x1, Y + PORCH.h, z1, LIGHT);
+  box(b, PYLON.x - PYLON.w / 2, Y, PYLON.z - PYLON.d / 2, PYLON.x + PYLON.w / 2, Y + PYLON.h, PYLON.z + PYLON.d / 2, FAR_STEEL);
+}
+function farForecourt(b: Batch) {
+  box(b, MALL_BLOCK[0], Y, HALL.rect[3], MALL_BLOCK[2], Y + 0.004, MALL_BLOCK[3], FAR_PAVING);
+}
+
 export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
-  const build = (draw: (b: Batch, f: Batch) => void, cast = true) => (into: THREE.Object3D) => {
+  const build = (draw: (b: Batch, f: Batch) => void, cast = true, far?: (b: Batch) => void) => (into: THREE.Object3D) => {
     const b = new Batch();
     const f = new Batch();
-    draw(b, f);
+    // (with a far form: everything drawn near only, the far form in its place past the tier's far)
+    if (far) {
+      f.lod = 'near';
+      b.detail(() => draw(b, f), 'near');
+      b.detail(() => far(b), 'far');
+    } else draw(b, f);
     b.build(into, { cast, receive: true });
     // (what the ink pass mustn't outline, in the FX layer)
     const g = new THREE.Group();
@@ -808,15 +846,16 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
   site('mall fountain', [FOUNTAIN.x - 4, FOUNTAIN.z - 5, FOUNTAIN.x + 4, FOUNTAIN.z + 5], build(centre));
   registerCourt({ build, signs: sign });
   // The roofs dressed: membranes, solar arrays, rooflights, plant (mallroofs3d.ts)
-  registerRoofs(build);
+  // (their dressing near only: far off the buildings' far forms carry a roof cap)
+  registerRoofs((draw, cast) => build(draw, cast, () => {}));
   // (the zebra over the east ring avenue from its west row's passage to the mall's forecourt)
   site('mall court zebra', [NS3.c - NS3.half, ZEBRA.z - ZEBRA.half, NS3.c + NS3.half, ZEBRA.z + ZEBRA.half], build((b) => b.detail(() => zebraOver(b, NS3, ZEBRA)), false));
   // Starlight Mall: each anchor, the hall, the porch, the forecourt, the totem and the shelter
-  ANCHORS.forEach((a, k) => site(`mall anchor ${k}`, [a.rect[0] - 0.5, a.rect[1] - 2, a.rect[2] + 0.5, a.rect[3] + 2], build((b) => anchor(b, k))));
+  ANCHORS.forEach((a, k) => site(`mall anchor ${k}`, [a.rect[0] - 0.5, a.rect[1] - 2, a.rect[2] + 0.5, a.rect[3] + 2], build((b) => anchor(b, k), true, (b) => farAnchor(b, k))));
   // (its shell casts no shadow: inside, the day comes in as through the skylight)
-  site('mall hall', [HALL.rect[0], HALL.rect[1], HALL.rect[2], HALL.rect[3] + 0.5], build(hall, false));
-  site('mall porch', [PORCH.rect[0], PORCH.rect[1], PORCH.rect[2], PORCH.rect[3]], build((b) => (porch(b), pylon(b), shelter(b))));
-  site('mall forecourt', [MALL_BLOCK[0], HALL.rect[3], MALL_BLOCK[2], MALL_BLOCK[3]], build(forecourt, false));
+  site('mall hall', [HALL.rect[0], HALL.rect[1], HALL.rect[2], HALL.rect[3] + 0.5], build(hall, false, farHall));
+  site('mall porch', [PORCH.rect[0], PORCH.rect[1], PORCH.rect[2], PORCH.rect[3]], build((b) => (porch(b), pylon(b), shelter(b)), true, farPorch));
+  site('mall forecourt', [MALL_BLOCK[0], HALL.rect[3], MALL_BLOCK[2], MALL_BLOCK[3]], build(forecourt, false, farForecourt));
   // The loop, the car parks (in pieces), the multi-storey
   site('mall loop', [NS0.c, LOOP.zN - LOOP.half, LOOP.xE + LOOP.half, LOOP.zS + LOOP.half], build(loopRoad, false));
   for (let x = MALL_BLOCK[0]; x < MSCP.rect[0]; x += 18) {

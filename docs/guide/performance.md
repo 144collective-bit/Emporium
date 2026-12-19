@@ -371,6 +371,11 @@ keep it up to date when what it describes changes.
     set from the tier in `index.ts`): they did, drawing many materials twice,
     335 draws over the bench's views (exits 8c, tested in
     `tests/tilebatch.test.ts`).
+  - A site can draw a far form of its own in the shared paint, its detail
+    near only (`b.detail(draw, 'near')`, then `b.detail(far, 'far')`): the
+    tile batch shows one or the other by tile. Starlight Mall's buildings do
+    (`mall3d.ts`, exits 8c; `docs/guide/mall.md`), as the golf course's and
+    the world's grass do.
   - A Batch's details are near only (`Batch.lod`, `Batch.detail()`; Lod
     'all' / 'near' / 'far'): `tileBatch()` keeps each tile's near and far
     pieces apart and swaps them together (`tiled.update()`). The infill's

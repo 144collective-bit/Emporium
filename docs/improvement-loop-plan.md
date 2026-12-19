@@ -1622,3 +1622,11 @@ session.)
   236, `hw-exit` 226 to 222, `drive` -22, `mall` -17, `square` -15, `edge` -12. Typecheck, lint, `npm test` (3083
   pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot). Left: `hw-x1` 20 and `hw-x4` 4 over
   232, mostly the mall from afar (a far form for its sites would take it).
+- 2026-12-19 (outside loop hours, the owner's "build a mall far form"): exits 8c step 4. Starlight Mall's buildings
+  (the anchors, the hall, the porch and totem, the forecourt, the roofs' dressing) draw their detail near only and a
+  far form in the shared paint past the tier's far (mall3d.ts `farAnchor()`, `farHall()`, `farPorch()`,
+  `farForecourt()`). Tested (tests/mall.test.ts). `?bench` on the phone tier: 51 fewer draws over the 60 views;
+  `uptown-north` -14, `hw-x1` 252 to 248, `hw-x4` 236 unchanged: from the north interchange most of the mall is
+  inside the far line (its back about 60 off). Shots after: the mall near and from the interchange, phone set by day
+  and night and the full set by day (the full set's night shots stalled and were stopped). Typecheck, lint, `npm
+  test` (3084 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).

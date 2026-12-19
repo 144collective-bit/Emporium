@@ -149,3 +149,25 @@ test('on foot from Palm Court\'s arch, up the promenade, over the zebra to the m
   assert.ok(seen[iz(MALL_SPAWN.z) * nx + ix(MALL_SPAWN.x)], "the mall's porch can't be reached");
   assert.ok(seen[iz(CINEMA.rect[3] + 1) * nx + ix((PROM[0] + PROM[1]) / 2)], "the cinema's doors can't be reached");
 });
+
+test("Starlight Mall's buildings draw their detail near only, a far form of their own in the shared paint (exits 8c)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { register } = await import('../src/scripts/city3d/mall3d');
+  takeSites();
+  register({ low: false, scene: null });
+  const sites = takeSites();
+  for (const id of ['mall anchor 0', 'mall anchor 1', 'mall hall', 'mall porch', 'mall forecourt', 'mall roofs mall']) {
+    const g = new THREE.Group();
+    for (const s of sites.filter((x) => x.id === id)) s.build(g);
+    const meshes: InstanceType<typeof THREE.Mesh>[] = [];
+    g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o as InstanceType<typeof THREE.Mesh>));
+    assert.ok(meshes.length, `${id} drew nothing`);
+    // (nothing drawn at every distance: near, or the far form)
+    for (const m of meshes) assert.ok(m.userData.lod === 'near' || m.userData.lod === 'far', `${id}: something drawn at every distance (${(m.material as InstanceType<typeof THREE.Material>).userData.siteKey ?? 'paint'})`);
+    const far = meshes.filter((m) => m.userData.lod === 'far');
+    // (the far form in the shared materials alone: no draws of its own)
+    for (const m of far) assert.ok((m.material as InstanceType<typeof THREE.Material>).userData.shared, `${id}: a far piece in a material of its own`);
+    if (id !== 'mall roofs mall') assert.ok(far.length, `${id} has no far form`);
+  }
+});
