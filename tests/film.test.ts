@@ -4,7 +4,7 @@
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, scheduledPose, shotAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, scheduledPose, shotAt, skyAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
 import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
 import { MONO, monoAt } from '../src/scripts/city3d/monorail';
 import { FILMS, filmById } from '../src/scripts/city3d/films';
@@ -200,4 +200,36 @@ test("every film's clock only goes forward", () => {
       last = c;
     }
   }
+});
+
+test('a key that stops is passed at rest; two the same that stop hold the camera still between them; no jolts', () => {
+  const mk = (stop: boolean, same = false): Film => ({
+    ...TEST,
+    shots: [{ id: 'a', name: 'A', dur: 4, keys: [{ at: 0, pos: [0, 10, 0], target: [10, 0, 0] }, { at: 2, pos: [20, 10, 0], target: [30, 0, 0], stop }, { at: 3, pos: [same ? 20 : 30, 10, 0], target: [same ? 30 : 40, 0, 0], stop: same }, { at: 4, pos: [60, 10, 0], target: [70, 0, 0] }] }],
+  });
+  const x = (f: Film, t: number) => cameraAt(f, t).pos[0];
+  const speed = (f: Film, t: number) => Math.abs(x(f, t + 1e-4) - x(f, t - 1e-4)) / 2e-4;
+  assert.ok(speed(mk(true), 2) < 0.05);
+  assert.ok(speed(mk(false), 2) > 5);
+  const held = mk(true, true);
+  for (const t of [2, 2.3, 2.7, 3]) assert.ok(Math.abs(x(held, t) - 20) < 1e-9);
+  for (const t of [2, 3]) assert.ok(speed(held, t) < 0.05);
+  assert.deepEqual(filmProblems(held), []);
+});
+
+test('a tilt runs through its keys; the sky is the shot’s own, else the film’s', () => {
+  const f: Film = {
+    ...TEST,
+    rain: true,
+    shots: [
+      { id: 'a', name: 'A', dur: 2, time: 'sunset', rain: false, keys: [{ at: 0, pos: [0, 10, 0], target: [10, 0, 0], roll: -10 }, { at: 2, pos: [5, 10, 0], target: [15, 0, 0], roll: 10 }] },
+      { id: 'b', name: 'B', dur: 2, keys: [{ at: 0, pos: [0, 10, 0], target: [10, 0, 0] }] },
+    ],
+  };
+  assert.equal(cameraAt(f, 0).roll, -10);
+  assert.ok(Math.abs(cameraAt(f, 1).roll) < 1e-9);
+  assert.equal(cameraAt(f, 3).roll, 0);
+  assert.deepEqual(skyAt(f, 1), { time: 'sunset', rain: false });
+  assert.deepEqual(skyAt(f, 3), { time: 'day', rain: true });
+  assert.ok(filmProblems({ ...f, shots: [{ ...f.shots[0], keys: [{ ...f.shots[0].keys[0], roll: 120 }] }] }).length > 0);
 });

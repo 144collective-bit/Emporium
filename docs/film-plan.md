@@ -115,6 +115,40 @@ own chunk (`directorui.ts`, its rules DOM-free in `filmedit.ts`):
   (`npm run film -- <file>.json`); `?film=<id>` plays a kept one in that
   browser.
 
+### Phase 3b: framing and editing (built 2026-12-19)
+
+The owner's call (2026-12-19): get the tools working well before making cut
+scenes, framing and editing first (frame guides, no picture-in-picture: it
+would draw the city twice). Later groups, to come with the owner's go:
+**3c, repeatable action** (the film's own car, bike or boat driven along a
+drawn path, the same every take, the path tool Degen on screen then uses;
+move presets: orbit, crane, dolly, fly-over, pass-by) and **3d, getting
+films out** (a still, MP4 from the browser, 9:16 and 1:1, a music track's
+beat grid if the owner supplies one).
+
+- **The camera's tab:** the lens (slider, `-` `=`, Alt and the wheel), a
+  tilt (a dutch angle, `CamKey.roll`), flying at ¼, ½, 1 or 2 times (keys 1
+  to 4), the aim locked on what it looks at (L) or on a point picked on the
+  picture (along its ray to the ground or a building's box), a jump to any
+  place (behind where you'd arrive, looking at it), frame guides (thirds,
+  16:9, 9:16, 1:1, inside the film's bars; G cycles them).
+- **The path in the city:** the camera's whole route drawn as lines (the
+  shot the playhead's in lit), a dot for each key, the selected key's view as
+  a little frustum. On the FX layer (no ink outlines), over everything, only
+  while the free camera frames (never in Shot cam, playing or a recording).
+- **The timeline:** keys drag to retime them (between their neighbours; the
+  first and last stay put), a shot's end drags its length (keys and cards
+  stretched), a click on a key goes to it. Where the path goes under the
+  ground, past the wall or inside a building's box is marked red, the shot
+  too, and listed on the Film tab with a Go to each.
+- **Keys:** each one's numbers to type (its time, where it stands and aims,
+  the lens, the tilt), **Stops here** (the camera comes to rest on it and
+  sets off from rest: `CamKey.stop`), **Hold** (a copy a while later, both
+  stopping: the camera rests there). Undo and redo (Ctrl+Z, Ctrl+Shift+Z).
+- **The sky per shot:** day, sunset or night and rain or dry, else the
+  film's (its night and its rain), cut to at the shot's start (the sky's
+  `snap()`, no glide).
+
 ### Phase 4: Degen on screen (the actor)
 
 Degen as an actor: put on a mark, walked, run, turned and acted (the motion
@@ -155,9 +189,9 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 to 3)
+## Checked (Phases 1 to 3b)
 
-`tests/filmedit.test.ts` (Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 2: a followed thing's frame, the wall clock set
+`tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
 at a cut and only going forward, the frame's time running on, the
 monorail, an aircraft and a capsule followed from the clock, riding and
 aiming, a car standing in at its spot until found; Phase 1: the path through its keys and smooth through them,

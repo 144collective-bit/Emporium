@@ -2000,7 +2000,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     camera.getWorldDirection(flyLook);
     // (Settings > Camera > Fly speed scales it)
     const [wx, wy, wz] = wish(flyKeys, [flyLook.x, flyLook.y, flyLook.z], camera.position.y);
-    const k = flyScale(settings());
+    // (and director's mode's own speed: director.ts)
+    const k = flyScale(settings()) * (film?.flySpeed ?? 1);
     flyVel = easeVel(flyVel, [wx * k, wy * k, wz * k], dt, reduced);
     if (!flyVel.some((v) => v)) return false;
     const p = camera.position;
@@ -2343,6 +2344,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     root,
     host,
     conditions: benchSky,
+    sky: (time, rain) => {
+      sky.setTime(time);
+      sky.setWeather(rain ? 'rain' : 'clear');
+      sky.snap();
+    },
     built: () => !works.stats().waiting && !districts.pending(),
     want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
     near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
@@ -2352,7 +2358,17 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   if (query.has('film')) void import('./director').then(({ createDirector }) => (film = createDirector(filmDeps(), query.get('film') ?? '', { rec: query.has('rec') })));
   // ?director: director's mode, films made in the city with the free camera (directorui.ts), its own chunk
   else if (query.has('director'))
-    void import('./directorui').then(({ createDirectorUI }) => createDirectorUI({ ...filmDeps(), camera, target: controls.target, use: (d) => (film = d) }));
+    void import('./directorui').then(({ createDirectorUI }) => createDirectorUI({
+        ...filmDeps(),
+        camera,
+        target: controls.target,
+        scene,
+        canvas,
+        ground: groundUnder,
+        solid: (p) => !!camSolids && camSolids.gap(p, 0.01) === 0,
+        use: (d) => (film = d),
+      })
+    );
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
   let perf: typeof import('./perf') | null = null;
@@ -2574,6 +2590,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Keep the view inside the wall (bounds.ts: up to its inner face, the free camera's reach)
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, PAN_BOUNDS[0], PAN_BOUNDS[2]);
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, PAN_BOUNDS[1], PAN_BOUNDS[3]);
+    // (director's mode's free camera kept on its aim and tilted: director.ts)
+    film?.after(camera, controls.target);
 
     // Shadows only while walking or driving, never in the City view or up in an aircraft (shadows.ts, the owner's call),
     // their box ahead of where the camera looks

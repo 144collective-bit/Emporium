@@ -6,7 +6,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   rules. `Film` (its shots, the night or the day, letterbox `bars`, the
   lens), `Shot` (`dur`, `keys` of `CamKey` (`at`, `pos`, `target`, `fov`),
   `ease`, `shake`, `speed` for the city's clock, `cards`, `fadeIn`,
-  `fadeOut`), `Card` (`logo`, `title` or `line`, `from` / `to` in the shot,
+  `fadeOut`; Phase 3b: its own sky, `time` (`SkyTime`: day, sunset,
+  night) and `rain`, else the film's `night` and `rain`: `skyAt()`), `CamKey`'s
+  `roll` (a tilt, degrees) and `stop` (at rest on it: the spline's slope 0
+  there), `Card` (`logo`, `title` or `line`, `from` / `to` in the shot,
   `centre` or `low`). `cameraAt()` (the path: a Hermite spline with
   Catmull-Rom slopes, smooth through every key), `cityClock()`,
   `cardsAt()`, `blackAt()`, `shotAt()`, `frameCount()`, `filmProblems()`.
@@ -44,7 +47,11 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `play(t)` from it and held again at the end (`onEnd`), `free` (the free
   camera has the view: `place()` only paints the overlay, no black), and
   `camAt(t)` / `poseAt(t)` (the film's camera, and where a following shot's
-  thing is, at a moment). `?film=` also finds the owner's films kept in
+  thing is, at a moment); the free camera's `roll`, `aim` and `flySpeed`, put
+  on it by `after()` (index.ts calls it after the City view's own camera)
+  and the fly (`flyStep()`). Every frame it cuts the sky to the shot's
+  (`skyAt()`, through `deps.sky()`: the sky's `setTime()`, `setWeather()` and
+  `snap()`, sky.ts), and turns the camera by a key's tilt. `?film=` also finds the owner's films kept in
   that browser (`keptFilms()`).
 - `filmedit.ts` (DOM-free, on `DOM_FREE`, `tests/filmedit.test.ts`):
   director's mode's edits, each a new film: `newFilm()`, `addShot()`,
@@ -54,22 +61,33 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   into a followed thing's frame), `refollow()` (a new thing followed, the
   keys kept where they were at a moment), `addCard()` / `setCard()` /
   `removeCard()` (`cleanText()`: one short line), `subjectFor()` /
-  `subjectName()`. Kept: `FILMS_KEY` (`degen-city-films-v1`, in
+  `subjectName()`; Phase 3b: `moveKey()` (the timeline's drag), `setKey()`
+  (its numbers), `holdKey()` (`HOLD`), `pathWarnings()` (under the ground by
+  `groundUnder()`, or the river's `WATER_Y` over `inWater()`, past `WALL_INNER`, inside a building by the caller's
+  `solid`; every `WARN_STEP`). Kept: `FILMS_KEY` (`degen-city-films-v1`, in
   `BACKUP_KEYS`), `cleanFilm()` / `cleanFilms()`, `packFilms()`,
   `keepFilm()`. Out: `filmSource()` (code for `films.ts`, its problems as
   comments over it).
 - `directorui.ts` (its own chunk, loaded only for `?director`): the editor
   panel (the arcade kit, `.mk.dir`: beside the picture on a wide screen, a
   bottom sheet below 900px, folded to start with on a phone), the
-  transport, the timeline (`.dir-tl`), the Shot, Keys, Cards and Film tabs.
-  Its keys are caught first (K, P, F, `,` `.` `[` `]`, Esc, Ctrl+Z) and the
+  transport, the timeline (`.dir-tl`: `.dir-key` handles, `.dir-edge`,
+  `.dir-warn`), the Camera, Shot, Keys, Cards and Film tabs; the path in the
+  city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum` on the FX
+  layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
+  the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught
+  first (K, P, F, L, G, 1-4, `-` `=`, `,` `.` `[` `]`, Esc, Ctrl+Z, Ctrl+Shift+Z
+  or Ctrl+Y) and the
   city's other letter keys held back (its menus would open hidden behind
   the editor); flying's keys go through. ✕ closes it back to the city.
+- `sky.ts`: `snap()` (straight to the set time and weather, no glide).
 - `index.ts`: `?film=<id>` loads it; the frame's `t` comes from
   `film.clock()` while it's active; the camera is the film's before the
   review shots' and the benchmark's; every district is loaded while it
   plays. `?director` loads `directorui.ts` (`filmDeps()` shared with
-  `?film`; `use()` hands the frame its director). `CityMap.astro` goes
+  `?film`, with the sky's cut; `use()` hands the frame its director; the
+  scene, the canvas, `groundUnder` and `camSolids.gap()` for its path, its
+  warnings and its picking). `CityMap.astro` goes
   straight into the City view for both, as for `?shots` and `?bench`.
 - Watching one live: `/?film=trailer` (✕ or Esc stops it).
 - Making one: `/?director` (the last film worked on, else a copy of the

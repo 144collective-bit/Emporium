@@ -445,6 +445,11 @@ export function createSky(scene: THREE.Scene, opts: { shadows: number; shadowRad
       weatherMode = m;
       if (m === 'auto') nextFlip = 60 + rand() * 60;
     },
+    /** Straight to the set time and weather, without the glide (a film's cut: director.ts) */
+    snap() {
+      if (timeMode !== 'live') hourSmooth = PRESET[timeMode];
+      if (weatherMode !== 'auto') rainAmt = rainTarget = weatherMode === 'rain' ? 1 : 0;
+    },
     get time() {
       return timeMode;
     },

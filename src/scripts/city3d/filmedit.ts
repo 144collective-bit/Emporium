@@ -10,7 +10,10 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { filmProblems, fromFrame, type CamKey, type Card, type Ease, type Film, type Follow, type Shot, type Subject, type SubjectPose, type V3 } from './film';
+import { filmLength, filmProblems, fromFrame, shotAt, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { groundUnder } from './freecam';
+import { WALL_INNER } from './wall';
+import { inWater, WATER_Y } from './river';
 
 /** Where the owner's films are kept in this browser (in the save's backup: backup.ts) */
 export const FILMS_KEY = 'degen-city-films-v1';
@@ -33,6 +36,8 @@ export interface CamNow {
   pos: V3;
   target: V3;
   fov: number;
+  /** Tilt (degrees) */
+  roll?: number;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -76,6 +81,8 @@ export function keyFrom(f: Film, shot: Shot, at: number, cam: CamNow, pose: Subj
   const k: CamKey = { at: r2(at), pos: r3(pos), target: r3(target) };
   const fov = r2(clamp(cam.fov, 15, 90));
   if (Math.abs(fov - f.fov) > 0.05) k.fov = fov;
+  const roll = r2(clamp(cam.roll ?? 0, -90, 90));
+  if (Math.abs(roll) >= 0.05) k.roll = roll;
   return k;
 }
 
@@ -175,6 +182,62 @@ export function putKey(f: Film, i: number, key: CamKey): Film {
   return setShot(f, i, { keys });
 }
 
+/**
+ * A key moved in time (the timeline's drag): kept between its neighbours, a frame or so clear of them; the first
+ * stays at 0 and the last at the end
+ */
+export function moveKey(f: Film, i: number, k: number, at: number): Film {
+  const s = f.shots[i];
+  if (!s?.keys[k] || k === 0 || k === s.keys.length - 1) return f;
+  const lo = s.keys[k - 1].at + SAME_KEY;
+  const hi = s.keys[k + 1].at - SAME_KEY;
+  if (!(hi > lo)) return f;
+  const keys = [...s.keys];
+  keys[k] = { ...keys[k], at: r2(clamp(at, lo, hi)) };
+  return setShot(f, i, { keys });
+}
+
+/** How long a held key holds, unless there's less room before the next */
+export const HOLD = 1;
+/**
+ * The camera held still on a key: a copy of it put down a while later (`HOLD`, or half the way to the next key), and
+ * both stopping, so it rests between them and sets off again from rest
+ */
+export function holdKey(f: Film, i: number, k: number): Film {
+  const s = f.shots[i];
+  const key = s?.keys[k];
+  if (!s || !key || s.keys.length >= MAX_KEYS) return f;
+  const keys = [...s.keys];
+  // (at the shot's end with no key after: the copy is the new last key, the old moved back to make room)
+  if (k === s.keys.length - 1) {
+    if (s.keys.length === 1) return setShot(f, i, { keys: [{ ...key, stop: true }, { ...key, at: s.dur, stop: true }] });
+    const back = r2(key.at - Math.min(HOLD, (key.at - s.keys[k - 1].at) / 2));
+    if (back - s.keys[k - 1].at < SAME_KEY) return f;
+    keys[k] = { ...key, at: back, stop: true };
+    keys.push({ ...key, stop: true });
+    return setShot(f, i, { keys });
+  }
+  const next = s.keys[k + 1].at;
+  const at = r2(Math.min(key.at + HOLD, key.at + (next - key.at) / 2));
+  if (at - key.at < SAME_KEY * 2) return f;
+  keys[k] = { ...key, stop: true };
+  keys.splice(k + 1, 0, { ...key, at, stop: true });
+  return setShot(f, i, { keys });
+}
+
+/** A key's numbers changed (not its time: `moveKey()`): a lens or tilt of `undefined` goes back to none */
+export function setKey(f: Film, i: number, k: number, patch: Partial<Omit<CamKey, 'at'>>): Film {
+  const s = f.shots[i];
+  if (!s?.keys[k]) return f;
+  const keys = [...s.keys];
+  const key: CamKey = { ...keys[k], ...patch };
+  if (key.fov !== undefined) key.fov = r2(clamp(key.fov, 15, 90));
+  if (key.roll !== undefined) key.roll = r2(clamp(key.roll, -90, 90));
+  for (const x of Object.keys(key) as (keyof CamKey)[]) if (key[x] === undefined) delete key[x];
+  keys[k] = key;
+  return setShot(f, i, { keys });
+}
+
 /** A key taken out (the first and last stay where they are in time: the next one in takes the place) */
 export function removeKey(f: Film, i: number, k: number): Film {
   const s = f.shots[i];
@@ -233,6 +296,51 @@ export function subjectName(s: Subject | undefined) {
   return s.kind;
 }
 
+// ----- What's wrong along the path -----
+
+/** Where the camera's path is somewhere it shouldn't be: a stretch of the film (seconds) and why */
+export interface PathWarning {
+  from: number;
+  to: number;
+  shot: number;
+  why: 'ground' | 'wall' | 'solid';
+}
+/** How often the path is looked at (seconds) */
+export const WARN_STEP = 1 / 15;
+/** How far over the ground the camera keeps (a lens's near plane, about) */
+const OVER_GROUND = 0.25;
+
+/**
+ * Where the camera goes under the ground, past the wall, or inside a building's box (`solid`, where the city knows
+ * them), all the way through the film (`camAt`: the director's camera, followed things found as it finds them)
+ */
+export function pathWarnings(f: Film, camAt: (t: number) => Cam, solid?: (p: V3) => boolean): PathWarning[] {
+  const len = filmLength(f);
+  const out: PathWarning[] = [];
+  const open = new Map<PathWarning['why'], PathWarning>();
+  for (let t = 0; t <= len + 1e-9; t += WARN_STEP) {
+    const tt = Math.min(t, len);
+    const shot = shotAt(f, tt).index;
+    const p = camAt(tt).pos;
+    const bad: Record<PathWarning['why'], boolean> = {
+      // (over the river: its water, well under the streets, is the ground)
+      ground: p[1] < (inWater(p[0], p[2]) ? WATER_Y : groundUnder(p[0], p[2])) + OVER_GROUND,
+      wall: p[0] < WALL_INNER[0] || p[0] > WALL_INNER[2] || p[2] < WALL_INNER[1] || p[2] > WALL_INNER[3],
+      solid: !!solid?.(p),
+    };
+    for (const why of Object.keys(bad) as PathWarning['why'][]) {
+      const w = open.get(why);
+      if (bad[why] && w && w.shot === shot) w.to = tt;
+      else if (bad[why]) {
+        const nw = { from: tt, to: tt, shot, why };
+        out.push(nw);
+        open.set(why, nw);
+      } else open.delete(why);
+    }
+  }
+  return out;
+}
+
 // ----- Kept in the browser -----
 
 const num = (v: unknown, a: number, b: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : undefined);
@@ -268,6 +376,9 @@ function cleanShot(v: unknown, n: number): Shot | null {
     const key: CamKey = { at, pos, target };
     const fov = num(kk.fov, 15, 90);
     if (fov !== undefined) key.fov = fov;
+    const roll = num(kk.roll, -90, 90);
+    if (roll) key.roll = roll;
+    if (kk.stop === true) key.stop = true;
     keys.push(key);
   }
   if (!keys.length) return null;
@@ -283,6 +394,8 @@ function cleanShot(v: unknown, n: number): Shot | null {
   if (fadeOut) shot.fadeOut = fadeOut;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) shot.clock = clock;
+  if (o.time === 'day' || o.time === 'sunset' || o.time === 'night') shot.time = o.time satisfies SkyTime;
+  if (typeof o.rain === 'boolean') shot.rain = o.rain;
   if (o.follow && typeof o.follow === 'object') {
     const fo = o.follow as Record<string, unknown>;
     const subject = cleanSubject(fo.subject);
@@ -323,6 +436,7 @@ export function cleanFilm(v: unknown): Film | null {
   if (!shots.length) return null;
   const id = freeId(str(o.id, 40) || 'film', []);
   const f: Film = { id, name: str(o.name, 40) || 'Film', night: o.night !== false, bars: o.bars !== false, fov: num(o.fov, 15, 90) ?? 42, shots };
+  if (o.rain === true) f.rain = true;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)

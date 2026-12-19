@@ -25,6 +25,8 @@ import { WHEEL, capsuleAt } from './wheel';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
+/** The sky for a shot: the city's own presets (sky.ts) */
+export type SkyTime = 'day' | 'sunset' | 'night';
 
 /** Where the camera is at a moment in its shot */
 export interface CamKey {
@@ -34,6 +36,13 @@ export interface CamKey {
   target: V3;
   /** The lens (vertical degrees); the shot's, else the film's */
   fov?: number;
+  /** A tilt (degrees, a dutch angle): turned clockwise round the look */
+  roll?: number;
+  /**
+   * The camera comes to rest on it and sets off again from rest (else it carries its speed on through). Two keys the
+   * same that both stop: it holds still between them
+   */
+  stop?: boolean;
 }
 
 /** Something that moves, for a shot to follow */
@@ -100,6 +109,9 @@ export interface Shot {
   follow?: Follow;
   /** The wall clock (seconds) at its cut, so what runs on it is where the shot wants it (the film's clock needed) */
   clock?: number;
+  /** Its own sky (else the film's night or day), and rain (else the film's), cut to at its start */
+  time?: SkyTime;
+  rain?: boolean;
 }
 
 export interface Film {
@@ -110,6 +122,8 @@ export interface Film {
   bars: boolean;
   /** The lens when a key gives none */
   fov: number;
+  /** Rain all through (a shot can say otherwise) */
+  rain?: boolean;
   /**
    * The wall clock (seconds, as `Date.now() / 1000`) when it starts. What runs on the wall clock so it's the same for
    * everyone (the aircraft, the monorail, the Sky Wheel, the swing bridge...) is then the same every time: the
@@ -159,13 +173,15 @@ export function easeK(e: Ease | undefined, k: number) {
  * A smooth path through values at times (a cubic Hermite with Catmull-Rom's slopes, for keys unevenly spaced in time):
  * it passes through every key, and its speed carries on through each one with no jolt
  */
-function spline(times: number[], vals: number[], t: number) {
+function spline(times: number[], vals: number[], t: number, stops?: readonly (boolean | undefined)[]) {
   const n = times.length;
   if (n === 1 || t <= times[0]) return vals[0];
   if (t >= times[n - 1]) return vals[n - 1];
   let i = 0;
   while (i < n - 2 && t > times[i + 1]) i++;
   const slope = (j: number) => {
+    // (at rest on a key that stops)
+    if (stops?.[j]) return 0;
     const a = Math.max(0, j - 1);
     const b = Math.min(n - 1, j + 1);
     return (vals[b] - vals[a]) / (times[b] - times[a]);
@@ -186,6 +202,8 @@ export interface Cam {
   pos: V3;
   target: V3;
   fov: number;
+  /** Tilt (degrees) */
+  roll: number;
   index: number;
 }
 
@@ -235,10 +253,12 @@ export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
   const { index, shot, local } = shotAt(f, t);
   const u = shot.dur > 0 ? easeK(shot.ease, local / shot.dur) * shot.dur : 0;
   const times = shot.keys.map((k) => k.at);
-  const along = (pick: (k: CamKey) => number) => spline(times, shot.keys.map(pick), u);
+  const stops = shot.keys.some((k) => k.stop) ? shot.keys.map((k) => k.stop) : undefined;
+  const along = (pick: (k: CamKey) => number) => spline(times, shot.keys.map(pick), u, stops);
   let pos: V3 = [along((k) => k.pos[0]), along((k) => k.pos[1]), along((k) => k.pos[2])];
   let target: V3 = [along((k) => k.target[0]), along((k) => k.target[1]), along((k) => k.target[2])];
   const fov = along((k) => k.fov ?? f.fov);
+  const roll = along((k) => k.roll ?? 0);
   if (shot.follow) {
     const s = shot.follow.subject;
     const p = scheduledPose(s, cityClock(f, t)) ?? live?.(s, index) ?? standIn(s);
@@ -254,7 +274,13 @@ export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
       target[a] += w * 0.6;
     }
   }
-  return { pos, target, fov, index };
+  return { pos, target, fov, roll, index };
+}
+
+/** The sky `t` seconds into the film: the shot's own, else the film's */
+export function skyAt(f: Film, t: number): { time: SkyTime; rain: boolean } {
+  const { shot } = shotAt(f, t);
+  return { time: shot.time ?? (f.night ? 'night' : 'day'), rain: shot.rain ?? f.rain ?? false };
 }
 
 /** The frame's time (seconds) `t` seconds into the film, from 0: each shot's time at its own speed, added up */
@@ -323,6 +349,7 @@ export function filmProblems(f: Film): string[] {
       for (const k of s.keys) {
         if ([...k.pos, ...k.target].some((v) => !Number.isFinite(v))) p.push(`${at}: a key not a number`);
         if (k.fov !== undefined && (k.fov < 15 || k.fov > 90)) p.push(`${at}: a lens of ${k.fov}`);
+        if (k.roll !== undefined && !(Math.abs(k.roll) <= 90)) p.push(`${at}: a tilt of ${k.roll}`);
         if (Math.hypot(k.pos[0] - k.target[0], k.pos[1] - k.target[1], k.pos[2] - k.target[2]) < 0.5) p.push(`${at}: looking at itself`);
       }
     }

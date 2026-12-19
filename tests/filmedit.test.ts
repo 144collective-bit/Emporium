@@ -6,9 +6,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cameraAt, filmProblems, fromFrame, type Film, type SubjectPose } from '../src/scripts/city3d/film';
 import { FILMS } from '../src/scripts/city3d/films';
-import { addCard, addShot, cleanFilm, cleanFilms, copyFilm, dupShot, filmSource, freeId, keepFilm, keyFrom, moveShot, newFilm, packFilms, putKey, removeCard, removeKey, refollow, removeShot, setCard, setDur, setShot, subjectFor, subjectName, toFrame, MAX_TEXT, type CamNow } from '../src/scripts/city3d/filmedit';
+import { holdKey, moveKey, pathWarnings, setKey, addCard, addShot, cleanFilm, cleanFilms, copyFilm, dupShot, filmSource, freeId, keepFilm, keyFrom, moveShot, newFilm, packFilms, putKey, removeCard, removeKey, refollow, removeShot, setCard, setDur, setShot, subjectFor, subjectName, toFrame, MAX_TEXT, type CamNow } from '../src/scripts/city3d/filmedit';
 import { BACKUP_KEYS } from '../src/scripts/city3d/backup';
 import { FILMS_KEY } from '../src/scripts/city3d/filmedit';
+import { inWater, WATER_Y } from '../src/scripts/city3d/river';
 
 const CAM: CamNow = { pos: [10, 20, 30], target: [40, 5, 30], fov: 42 };
 const near = (a: number[], b: number[], e = 0.011) => a.every((v, i) => Math.abs(v - b[i]) < e);
@@ -181,4 +182,75 @@ test('a shot given something else to follow keeps its camera where it was at tha
     assert.ok(near(c.pos, CAM.pos) && near(c.target, CAM.target), JSON.stringify(follow));
   }
   assert.equal(f.shots[0].follow, undefined);
+});
+
+test('a key dragged in time stays between its neighbours; the first and last stay put', () => {
+  let f = newFilm('f', CAM);
+  f = putKey(f, 0, keyFrom(f, f.shots[0], 2, { ...CAM, pos: [15, 20, 30] }, null));
+  assert.equal(moveKey(f, 0, 1, 3).shots[0].keys[1].at, 3);
+  assert.ok(moveKey(f, 0, 1, 99).shots[0].keys[1].at < 4);
+  assert.ok(moveKey(f, 0, 1, -5).shots[0].keys[1].at > 0);
+  assert.equal(moveKey(f, 0, 0, 1), f);
+  assert.equal(moveKey(f, 0, 2, 1), f);
+  assert.deepEqual(filmProblems(moveKey(f, 0, 1, 99)), []);
+});
+
+test("a key's numbers changed: lens and tilt kept in range, taken off when unset; the tilt from the camera", () => {
+  const f = newFilm('f', CAM);
+  const g = setKey(f, 0, 0, { fov: 200, roll: -300, stop: true });
+  assert.deepEqual([g.shots[0].keys[0].fov, g.shots[0].keys[0].roll, g.shots[0].keys[0].stop], [90, -90, true]);
+  const h = setKey(g, 0, 0, { fov: undefined, roll: undefined, stop: undefined });
+  assert.deepEqual(Object.keys(h.shots[0].keys[0]).sort(), ['at', 'pos', 'target']);
+  assert.equal(keyFrom(f, f.shots[0], 0, { ...CAM, roll: 12.345 }, null).roll, 12.35);
+  assert.equal(keyFrom(f, f.shots[0], 0, { ...CAM, roll: 0.01 }, null).roll, undefined);
+});
+
+test('the path’s warnings: under the ground, past the wall, inside a building, each a stretch in its shot', () => {
+  const f = newFilm('f', CAM);
+  const at = (pos: [number, number, number]) => () => ({ pos, target: [0, 0, 0] as [number, number, number], fov: 40, roll: 0, index: 0 });
+  assert.deepEqual(pathWarnings(f, at([10, 30, 30])), []);
+  const under = pathWarnings(f, at([10, -5, 30]));
+  assert.equal(under.length, 1);
+  assert.equal(under[0].why, 'ground');
+  assert.equal(under[0].from, 0);
+  assert.ok(under[0].to > 3.9);
+  assert.equal(pathWarnings(f, at([1e5, 30, 30]))[0].why, 'wall');
+  // (a building only where the city says, and only for the stretch it's in)
+  const inside = pathWarnings(f, (t) => at([10, 30, 30])(), (p) => p[1] > 0);
+  assert.equal(inside[0].why, 'solid');
+  const part = pathWarnings(f, (t) => at([t < 2 ? 10 : 1e5, 30, 30])());
+  assert.ok(part[0].from >= 1.9 && part[0].from <= 2.1);
+});
+
+test('what a key and a shot hold now reads back: tilt, stopping, the sky and rain', () => {
+  const f = cleanFilm({ rain: true, shots: [{ dur: 2, time: 'sunset', rain: false, keys: [{ at: 0, pos: [0, 5, 0], target: [9, 5, 0], roll: 15, stop: true }, { at: 2, pos: [1, 5, 0], target: [9, 5, 0], stop: 'yes' }] }] })!;
+  assert.equal(f.rain, true);
+  assert.deepEqual([f.shots[0].time, f.shots[0].rain], ['sunset', false]);
+  assert.deepEqual([f.shots[0].keys[0].roll, f.shots[0].keys[0].stop, f.shots[0].keys[1].stop], [15, true, undefined]);
+});
+
+test('a key held: a copy a while later, both stopping, the camera still between them; at the end too', () => {
+  let f = newFilm('f', CAM);
+  f = putKey(f, 0, keyFrom(f, f.shots[0], 2, { ...CAM, pos: [15, 20, 30] }, null));
+  const g = holdKey(f, 0, 1);
+  assert.deepEqual(g.shots[0].keys.map((k) => [k.at, !!k.stop]), [[0, false], [2, true], [3, true], [4, false]]);
+  assert.ok(near(cameraAt(g, 2.5).pos, [15, 20, 30], 1e-9));
+  assert.deepEqual(filmProblems(g), []);
+  // (on the last key: room made before it; on a still shot's only key: a copy at its end)
+  const end = holdKey(f, 0, 2);
+  assert.deepEqual(filmProblems(end), []);
+  assert.ok(near(cameraAt(end, 3.5).pos, cameraAt(end, 3.999).pos, 1e-9));
+  const one = holdKey(newFilm('g', CAM), 0, 0);
+  assert.deepEqual(one.shots[0].keys.map((k) => k.at), [0, 4]);
+  assert.deepEqual(filmProblems(one), []);
+});
+
+test("low over the river is over its water, not under the ground; under the water is", () => {
+  const f = newFilm('f', CAM);
+  const at = (pos: [number, number, number]) => () => ({ pos, target: [0, 0, 0] as [number, number, number], fov: 40, roll: 0, index: 0 });
+  // (the trailer's boat shot: down the river at its middle, a metre over the water)
+  const [x, z] = [-60, 100];
+  assert.ok(inWater(x, z));
+  assert.deepEqual(pathWarnings(f, at([x, WATER_Y + 0.8, z])), []);
+  assert.equal(pathWarnings(f, at([x, WATER_Y - 0.5, z]))[0]?.why, 'ground');
 });

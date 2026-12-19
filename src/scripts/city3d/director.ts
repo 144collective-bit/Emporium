@@ -27,7 +27,7 @@
  * browser too (filmedit.ts), by their ids.
  */
 import type * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, scheduledPose, shotAt, standIn, WIDE, type Card, type Film, type Subject, type SubjectPose } from './film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, scheduledPose, shotAt, skyAt, standIn, WIDE, type Card, type Film, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { cleanFilms, FILMS_KEY } from './filmedit';
 import { filmById, FILMS } from './films';
 import { WATER_Y } from './river';
@@ -39,6 +39,8 @@ export interface DirectorDeps {
   host: HTMLElement;
   /** Clear day (or night) for the film; gives back the visitor's own */
   conditions(night: boolean): () => void;
+  /** The sky cut to (no glide): a shot's own, at its start */
+  sky(time: SkyTime, rain: boolean): void;
   /** Whether every site and district is built */
   built(): boolean;
   /** Build what's waiting in the camera's view first (works.wantView) */
@@ -52,6 +54,8 @@ export interface DirectorDeps {
 
 /** A followed car or boat further than this from where it was a frame ago was put back elsewhere (the traffic's pool) */
 const JUMPED = 25;
+
+const DEG = Math.PI / 180;
 
 /** How long (ms) a recording's frame after a cut waits for what its view asked to be built before it's drawn regardless */
 const SETTLE_MS = 3000;
@@ -102,7 +106,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.append(style);
-  let restore = d.conditions(film.night);
+  const restore = d.conditions(film.night);
 
   // The overlay: the bars, the cards, the black, and (played, not recorded) a close button
   const el = document.createElement('div');
@@ -179,6 +183,12 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   let from = 0;
   /** Letting go of the camera (director's mode: the free camera frames a shot) */
   let free = false;
+  /** Director's mode's free camera: its tilt (degrees), a point it's kept aimed at, and how fast it flies */
+  let freeRoll = 0;
+  let aim: V3 | null = null;
+  let flySpeed = 1;
+  /** The sky last cut to */
+  let skyKey = '';
   /** When the recording last sought a moment */
   let soughtAt = -Infinity;
   /** Whether that moment waits for its view to be built (a cut or a jump) */
@@ -306,17 +316,42 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     },
     /** The film edited (director's mode): played from where it was */
     setFilm(f: Film) {
-      if (f.night !== film.night) {
-        restore();
-        restore = d.conditions(f.night);
-      }
       film = f;
+      skyKey = '';
       length = filmLength(f);
       ft = Math.min(ft, length);
       locked.clear();
       for (const e of made.values()) e.remove();
       made.clear();
       barPx = -1;
+    },
+    /** Director's mode's free camera: its tilt (degrees), the point it's kept aimed at (null: none), its flying speed */
+    get roll() {
+      return freeRoll;
+    },
+    set roll(v: number) {
+      freeRoll = v;
+    },
+    get aim() {
+      return aim;
+    },
+    set aim(v: V3 | null) {
+      aim = v;
+    },
+    get flySpeed() {
+      return active && free ? flySpeed : 1;
+    },
+    set flySpeed(v: number) {
+      flySpeed = v;
+    },
+    /** After the city's own camera (director's mode, the free camera): kept on its aim, and tilted */
+    after(camera: THREE.PerspectiveCamera, target: THREE.Vector3) {
+      if (!active || !free || !seeking) return;
+      if (aim) target.set(...aim);
+      if (!aim && !freeRoll) return;
+      camera.lookAt(target);
+      if (freeRoll) camera.rotateZ(-freeRoll * DEG);
+      camera.updateMatrixWorld();
     },
     /** Held at `t` (director's mode's playhead) */
     seek: (t: number) => api.seek(t),
@@ -374,6 +409,13 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         seeking = true;
         edit.onEnd();
       }
+      // (the shot's sky, cut to as it starts)
+      const sk = skyAt(film, ready ? ft : 0);
+      const key = `${sk.time}/${sk.rain}`;
+      if (key !== skyKey) {
+        skyKey = key;
+        d.sky(sk.time, sk.rain);
+      }
       if (free) {
         paint();
         return false;
@@ -388,6 +430,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         camera.updateProjectionMatrix();
       }
       camera.lookAt(target);
+      if (c.roll) camera.rotateZ(-c.roll * DEG);
       camera.updateMatrixWorld();
       if (fresh || !rec) d.want(camera);
       fresh = false;
