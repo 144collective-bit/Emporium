@@ -102,7 +102,10 @@ keep it up to date when what it describes changes.
   tests passing.
 - **Drawn by** `airport.ts` at the boot (the hall, the place's spot: glass
   front, wave roof and kerb canopy, the SECTOR 7 AIRPORT sign, doors on both
-  levels; the taxi rank, the bus and the multi-storey's cars; Hangar 1
+  levels; the wave roof's standing seams every 3, a rooflight band on its
+  crest and its eaves trimmed, and the concourses' barrel roofs ribbed every 3
+  with a rooflight strip on the crest, the improvement loop's H31, in the
+  shared paint (`ROOF_SEAM`, `ROOF_LIGHT`; tested in tests/airfield.test.ts); the taxi rank, the bus and the multi-storey's cars; Hangar 1
   and the tower in the `airport` group, the windsock, the roadside's
   parked cars, lamps and trees, the aircraft; shared paint and glazing in
   `airportkit.ts`) and as a district loaded as you approach
