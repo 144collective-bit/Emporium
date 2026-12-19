@@ -1649,3 +1649,11 @@ session.)
   new draws. Tested (tests/resorts.test.ts: from behind, some rays meet a pilaster well proud of the plinth). Shot
   before (H26b's `strip-back-close`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake,
   budget (bootJs 754.7 of 775 KB), smoke (foot).
+- 2026-12-19 (by day, the owner's "hunt now"): the hunt (Ready empty), Uptown North and Lot 9 with the Field by day,
+  on the phone set (the desktop set took over twenty minutes a view on the software renderer and was stopped after
+  one): Uptown North from the park and on foot, Lot 9 from the south avenue, and the terraces seen from the Field.
+  The towers, the cafés, Lot 9's tower and lawns and the terraces read finished. Finds, logged as jobs on the board:
+  **H33 (R1)**, the beam over Uptown North's street (`north-street`, about -30, -60 looking north): a plain tan box,
+  no joints, soffit or light. **H34 (R1)**, the long two-tone building beyond the terraces from the Field
+  (`lot9-field`, from -150, 470 looking north-west): red and yellow walls with no windows or doors. Fixes nothing (the
+  hunt's rule).
