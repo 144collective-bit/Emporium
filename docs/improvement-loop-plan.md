@@ -1607,3 +1607,10 @@ session.)
   between 4 and one per 2.5 metres of clumps along the gap; fails on the old row, which read as one long clump).
   Shot before (H27's after) and after (`sun-back`). Typecheck, lint, `npm test` (3082 pass), `test:wide`, build,
   bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-19, night 27 pass 6 (03:10): the hunt (Ready empty; exits 8c waiting on the owner), the airport and the
+  golf course by day: the terminal from the air, the apron on foot, the course from over the clubhouse and the
+  Knob's green. The apron, the jets, the course's greens, bunkers and paths read finished. Finds, logged as jobs on
+  the board: **H31 (R1)**, the terminal's two great roofs (`airport-air`): plain white slabs with almost nothing on
+  them (no plant, rooflights, seams or edge trim). **H32 (R1)**, the Golden Scarab's plinth (H26b's after,
+  `strip-back-close`): close to, a long plain dark wall; a band, pilasters or a lit sign would break it. Fixes
+  nothing (the hunt's rule).
