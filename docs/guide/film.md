@@ -20,7 +20,15 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   director finds one), `fromFrame()` ([ahead, up, right] into the world).
   Two clocks: `cityPace()` (the frame's time, from 0 at the film's pace)
   and `cityClock()` (the wall clock: `Film.clock`, set again at a shot's
-  `clock`, only ever forward).
+  `clock`, only ever forward). Phase 3c, the film's own things:
+  `Film.props` (`Prop`: `kind` car or drone, a car's `model` from
+  `PROP_CARS`, never the patrol car, and `paint` from `CAR_PAINTS`, `face`
+  for one that stands, `keys` of `PropKey`: `at` in the film's seconds, not
+  a shot's, `x`, `z`, `lift` over `groundUnder()`, `stop`); `propAt()` (a
+  `PropPose`: where it is, its heading along its way, its pitch over the
+  ground, `speed`, `turn`, `accel`, its keys' times on `cityPace()` so slow
+  motion slows it), `propDistance()` (for its wheels), `subjectPose()` (a
+  prop's or `scheduledPose()`); a shot follows one as `{ kind: 'prop', id }`.
 - `films.ts` (DOM-free): `FILMS`, `filmById()`. The trailer (`trailer`),
   built a part a phase; its keys are world numbers, as the review views'
   are. A new film or shot must pass the tests: inside the wall and over the
@@ -32,7 +40,12 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   camera, its near plane, the overlay), `drawn()`. It stands in for
   `Date.now()` while a film with a clock plays (the aircraft, the monorail,
   the Sky Wheel, the swing bridge and the rest run on it, the same for
-  everyone) and gives it back on `stop()`. It finds the car or boat a
+  everyone) and gives it back on `stop()`. It draws the film's props
+  (`syncProps()`, `poseProps()`: a car by `createCar()`, its wheels rolled
+  by `propDistance()`, steered by its `turn`, its brake lights as it slows or
+  stands, a stopper in life.ts `stoppers` so the traffic stops short of it; a
+  drone by drone3d.ts `droneModel()` at `DRONE_SIZE`, tipped and banked, its
+  rotors spun; on `deps.scene`), taken away on `stop()`. It finds the car or boat a
   following shot wants as the shot starts (the nearest to its spot; on the
   deck by `ringS()`), locked to the shot (`locked`), picked again only if
   the traffic puts it back elsewhere (`JUMPED`). `window.__film`: `ready`,
@@ -67,14 +80,27 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `solid`; every `WARN_STEP`). Kept: `FILMS_KEY` (`degen-city-films-v1`, in
   `BACKUP_KEYS`), `cleanFilm()` / `cleanFilms()`, `packFilms()`,
   `keepFilm()`. Out: `filmSource()` (code for `films.ts`, its problems as
-  comments over it).
+  comments over it). Phase 3c: `addProp()`, `setProp()`, `removeProp()` (a
+  shot that rode with it `refollow()`ed to nothing at its start),
+  `putPropKey()`, `setPropKey()`, `removePropKey()`, `routeTo()` (a route
+  laid a click at a time at one of `PROP_SPEEDS`), `retimeProp()`,
+  `holdPropKey()`, `propWarnings()` (into a building, a car into the river,
+  past the wall); the props' keys kept in step as shots change length or are
+  put in or taken out (`retimeProps()`); `MAX_PROPS`, `MAX_PROP_KEYS`,
+  `MAX_LIFT`; camera moves: `MOVES`, `MOVE_NAMES`, `moveKeys()` (orbit,
+  crane, push in, pull out, fly over, pass), `applyMove()` (a shot's keys
+  made one from the camera, in a followed thing's frame).
 - `directorui.ts` (its own chunk, loaded only for `?director`): the editor
   panel (the arcade kit, `.mk.dir`: beside the picture on a wide screen, a
   bottom sheet below 900px, folded to start with on a phone), the
   transport, the timeline (`.dir-tl`: `.dir-key` handles, `.dir-edge`,
-  `.dir-warn`), the Camera, Shot, Keys, Cards and Film tabs; the path in the
-  city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum` on the FX
-  layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
+  `.dir-warn`, the chosen prop's keys `.dir-pkey`), the Camera, Shot, Keys
+  (with its Move), Props, Cards and Film tabs (the Props tab: Add car or
+  drone at the picture's middle, Lay route, `picking` `'route'`, Key at
+  click, `'put'`, a drone's Key at camera, Face my way, Follow it: a ride
+  from a chase framing, Retime, Hold, the keys' numbers, its warnings); the
+  path in the city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum`,
+  the props' routes `propCur`, `propRest`, `propDots`, on the FX layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
   the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught
   first (K, P, F, L, G, 1-4, `-` `=`, `,` `.` `[` `]`, Esc, Ctrl+Z, Ctrl+Shift+Z
   or Ctrl+Y) and the

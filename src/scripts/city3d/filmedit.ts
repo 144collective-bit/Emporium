@@ -10,7 +10,8 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { filmLength, filmProblems, fromFrame, shotAt, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { filmLength, filmProblems, fromFrame, propAt, PROP_CARS, shotAt, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropCar, type PropKey, type PropKind, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { CAR_PAINTS, type PaintId } from './vehicleids';
 import { groundUnder } from './freecam';
 import { WALL_INNER } from './wall';
 import { inWater, WATER_Y } from './river';
@@ -30,6 +31,9 @@ export const NEW_DUR = 4;
 export const SAME_KEY = 0.05;
 /** Words on a card at most */
 export const MAX_TEXT = 40;
+/** The most things a film has of its own, and keys on one's path */
+export const MAX_PROPS = 8;
+export const MAX_PROP_KEYS = 60;
 
 /** Where the camera stands: what the editor reads from the free camera */
 export interface CamNow {
@@ -113,8 +117,31 @@ export function addShot(f: Film, after: number, cam: CamNow): Film {
   const shot: Shot = { id, name: `Shot ${f.shots.length + 1}`, dur: NEW_DUR, keys: [] };
   shot.keys = [keyFrom(f, shot, 0, cam, null)];
   const shots = [...f.shots];
-  shots.splice(clamp(after + 1, 0, shots.length), 0, shot);
-  return { ...f, shots };
+  const at = clamp(after + 1, 0, shots.length);
+  shots.splice(at, 0, shot);
+  return retimeProps({ ...f, shots }, startOf(f, at), 0, NEW_DUR);
+}
+
+/** Where shot `i` starts in the film (seconds) */
+const startOf = (f: Film, i: number) => f.shots.slice(0, i).reduce((t, s) => t + s.dur, 0);
+
+/**
+ * The film's things kept in step with a change of its shots: the stretch `old` seconds long from `at` is now `now`
+ * long (a shot made longer or shorter, put in or taken out), so their keys in it stretch with it and those after it
+ * move on or back (keys run together where a shot was taken out: the first of them stays)
+ */
+function retimeProps(f: Film, at: number, old: number, now: number): Film {
+  if (!f.props?.length || old === now) return f;
+  const map = (t: number) => (t <= at + 1e-9 ? t : t < at + old ? at + ((t - at) * now) / old : t + now - old);
+  const props = f.props.map((p) => {
+    const keys: PropKey[] = [];
+    for (const k of p.keys) {
+      const t = r2(map(k.at));
+      if (!keys.length || t - keys[keys.length - 1].at >= SAME_KEY) keys.push({ ...k, at: t });
+    }
+    return { ...p, keys };
+  });
+  return { ...f, props };
 }
 
 /** The same shot again, after it */
@@ -123,13 +150,13 @@ export function dupShot(f: Film, i: number): Film {
   if (!s || f.shots.length >= MAX_SHOTS) return f;
   const shots = [...f.shots];
   shots.splice(i + 1, 0, { ...copy(s), id: freeId(s.id, f.shots.map((x) => x.id)), name: `${s.name} again` });
-  return { ...f, shots };
+  return retimeProps({ ...f, shots }, startOf(f, i + 1), 0, s.dur);
 }
 
 /** A shot taken out (the last one stays: a film has one at least) */
 export function removeShot(f: Film, i: number): Film {
   if (f.shots.length <= 1 || !f.shots[i]) return f;
-  return { ...f, shots: f.shots.filter((_, j) => j !== i) };
+  return retimeProps({ ...f, shots: f.shots.filter((_, j) => j !== i) }, startOf(f, i), f.shots[i].dur, 0);
 }
 
 /** A shot moved earlier (-1) or later (+1) */
@@ -161,7 +188,7 @@ export function setDur(f: Film, i: number, dur: number): Film {
   const keys = s.keys.map((x, j) => ({ ...x, at: j === s.keys.length - 1 && s.keys.length > 1 ? d : r2(x.at * k) }));
   const cards = s.cards?.map((c) => ({ ...c, from: r2(c.from * k), to: Math.min(d, r2(c.to * k)) }));
   const fades = (v: number | undefined) => (v === undefined ? undefined : Math.min(r2(v * k), d / 2));
-  return setShot(f, i, { dur: d, keys, cards, fadeIn: fades(s.fadeIn), fadeOut: fades(s.fadeOut) });
+  return retimeProps(setShot(f, i, { dur: d, keys, cards, fadeIn: fades(s.fadeIn), fadeOut: fades(s.fadeOut) }), startOf(f, i), s.dur, d);
 }
 
 /**
@@ -285,6 +312,7 @@ export function subjectFor(kind: string, near: [number, number]): Subject | unde
   if (kind === 'mono') return { kind: 'mono' };
   if (kind.startsWith('wheel')) return { kind: 'wheel', capsule: Number(kind.slice(5)) || 0 };
   if (kind.startsWith('flight:')) return { kind: 'flight', id: kind.slice(7) };
+  if (kind.startsWith('prop:')) return { kind: 'prop', id: kind.slice(5) };
   return undefined;
 }
 /** The editor's name for what a shot follows */
@@ -293,7 +321,305 @@ export function subjectName(s: Subject | undefined) {
   if (s.kind === 'car') return s.deck ? 'deck' : 'car';
   if (s.kind === 'flight') return `flight:${s.id}`;
   if (s.kind === 'wheel') return `wheel${s.capsule}`;
+  if (s.kind === 'prop') return `prop:${s.id}`;
   return s.kind;
+}
+
+// ----- The film's own things (Phase 3c) -----
+
+/** The highest a prop's key goes over the ground (a drone's flight) */
+export const MAX_LIFT = 200;
+/** How fast a route is laid (metres a second), by name */
+export const PROP_SPEEDS: readonly [string, number][] = [
+  ['Walking pace', 1.5],
+  ['Town', 5],
+  ['Fast', 9],
+  ['Flat out', 14],
+];
+
+const propIx = (f: Film, id: string) => f.props?.findIndex((p) => p.id === id) ?? -1;
+/** A prop changed (by its id) */
+function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
+  const i = propIx(f, id);
+  if (i < 0) return f;
+  const next = fn(f.props![i]);
+  if (!next) return f;
+  const props = [...f.props!];
+  props[i] = next;
+  return { ...f, props };
+}
+const keyOf = (at: number, pt: { x: number; z: number; lift?: number }, stop?: boolean): PropKey => {
+  const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
+  const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
+  if (lift >= 0.05) k.lift = lift;
+  if (stop) k.stop = true;
+  return k;
+};
+
+/** A car or a drone of the film's own, standing at a point from `t` seconds in (a car a hot red, the drone over it) */
+export function addProp(f: Film, kind: PropKind, pt: { x: number; z: number; lift?: number }, t: number, face = 0): Film {
+  if ((f.props?.length ?? 0) >= MAX_PROPS) return f;
+  const taken = (f.props ?? []).map((p) => p.id);
+  const id = freeId(kind, taken);
+  const n = (f.props ?? []).filter((p) => p.kind === kind).length + 1;
+  const p: Prop = { id, name: `${kind === 'car' ? 'Car' : 'Drone'} ${n}`, kind, keys: [keyOf(clamp(t, 0, filmLength(f)), pt)] };
+  if (kind === 'car') {
+    p.model = 'muscle';
+    p.paint = 'red';
+  }
+  if (Math.abs(face) > 1e-3) p.face = r2(face);
+  return { ...f, props: [...(f.props ?? []), p] };
+}
+
+/** A prop's name, model, paint or facing changed */
+export function setProp(f: Film, id: string, patch: Partial<Pick<Prop, 'name' | 'model' | 'paint' | 'face'>>): Film {
+  return putProp(f, id, (p) => {
+    const q: Prop = { ...p, ...patch };
+    if (q.name !== undefined) q.name = cleanText(q.name) || p.name;
+    if (q.kind !== 'car') {
+      delete q.model;
+      delete q.paint;
+    }
+    if (q.face !== undefined) q.face = r2(q.face);
+    if (!q.face) delete q.face;
+    return q;
+  });
+}
+
+/** A prop taken out; a shot that followed it follows nothing, its camera kept where it was at the shot's start */
+export function removeProp(f: Film, id: string): Film {
+  const p = f.props?.find((x) => x.id === id);
+  if (!p) return f;
+  let g = f;
+  f.shots.forEach((s, i) => {
+    if (s.follow?.subject.kind === 'prop' && s.follow.subject.id === id) g = refollow(g, i, undefined, propAt(f, p, startOf(f, i)), null);
+  });
+  const props = g.props!.filter((x) => x.id !== id);
+  if (props.length) return { ...g, props };
+  const { props: _, ...rest } = g;
+  return rest;
+}
+
+/** A key put on a prop's path (`at` in the film; one there already is replaced) */
+export function putPropKey(f: Film, id: string, key: PropKey): Film {
+  const at = clamp(key.at, 0, filmLength(f));
+  return putProp(f, id, (p) => {
+    const keys = p.keys.filter((k) => Math.abs(k.at - at) >= SAME_KEY);
+    if (keys.length >= MAX_PROP_KEYS) return null;
+    keys.push(keyOf(at, key, key.stop));
+    keys.sort((a, b) => a.at - b.at);
+    return { ...p, keys };
+  });
+}
+
+/** A key of a prop's path changed: its time kept between its neighbours, its height over the ground in range */
+export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKey>): Film {
+  return putProp(f, id, (p) => {
+    const old = p.keys[k];
+    if (!old) return null;
+    const lo = k > 0 ? p.keys[k - 1].at + SAME_KEY : 0;
+    const hi = k < p.keys.length - 1 ? p.keys[k + 1].at - SAME_KEY : filmLength(f);
+    if (!(hi >= lo)) return null;
+    const m = { ...old, ...patch };
+    const keys = [...p.keys];
+    keys[k] = keyOf(clamp(m.at, lo, hi), m, m.stop);
+    return { ...p, keys };
+  });
+}
+
+/** A key taken off a prop's path (one stays) */
+export function removePropKey(f: Film, id: string, k: number): Film {
+  return putProp(f, id, (p) => (p.keys.length <= 1 || !p.keys[k] ? null : { ...p, keys: p.keys.filter((_, j) => j !== k) }));
+}
+
+/**
+ * A route laid a point at a time (the editor's clicks): the first point (`from`: the playhead) puts a key there and
+ * takes off the path any keys after it; each point after goes on from the last key at `speed` metres a second (up to
+ * the film's end)
+ */
+export function routeTo(f: Film, id: string, pt: { x: number; z: number; lift?: number }, speed: number, from?: number): Film {
+  const len = filmLength(f);
+  return putProp(f, id, (p) => {
+    if (from !== undefined) {
+      const t = clamp(from, 0, len);
+      const keys = p.keys.filter((k) => k.at < t - SAME_KEY);
+      return { ...p, keys: [...keys, keyOf(t, pt)] };
+    }
+    const last = p.keys[p.keys.length - 1];
+    if (p.keys.length >= MAX_PROP_KEYS) return null;
+    const d = Math.hypot(pt.x - last.x, pt.z - last.z, (pt.lift ?? 0) - (last.lift ?? 0));
+    const at = Math.min(len, last.at + d / Math.max(0.1, speed));
+    if (at - last.at < SAME_KEY || d < 0.05) return null;
+    return { ...p, keys: [...p.keys, keyOf(at, pt)] };
+  });
+}
+
+/**
+ * A prop's path run at one speed (metres a second) from its first key: each stretch takes its length over the speed,
+ * a stretch that doesn't move (a hold) the time it had; squeezed to fit if it would run past the film's end
+ */
+export function retimeProp(f: Film, id: string, speed: number): Film {
+  const len = filmLength(f);
+  return putProp(f, id, (p) => {
+    if (p.keys.length < 2) return null;
+    const gaps = p.keys.slice(1).map((k, j) => {
+      const a = p.keys[j];
+      const d = Math.hypot(k.x - a.x, k.z - a.z, (k.lift ?? 0) - (a.lift ?? 0));
+      return d < 0.05 ? k.at - a.at : Math.max(SAME_KEY, d / Math.max(0.1, speed));
+    });
+    const room = len - p.keys[0].at;
+    const total = gaps.reduce((t, g) => t + g, 0);
+    const k = total > room ? room / total : 1;
+    let t = p.keys[0].at;
+    const keys = p.keys.map((x, j) => {
+      if (j) t += gaps[j - 1] * k;
+      return { ...x, at: r2(Math.min(len, t)) };
+    });
+    for (let j = 1; j < keys.length; j++) if (keys[j].at - keys[j - 1].at < SAME_KEY * 0.5) return null;
+    return { ...p, keys };
+  });
+}
+
+/**
+ * A prop held still on a key a while (`HOLD`: waiting at a junction): a copy of it a while later, both stopping, the
+ * rest of its path put back by as long (as far as the film's end lets it)
+ */
+export function holdPropKey(f: Film, id: string, k: number): Film {
+  const len = filmLength(f);
+  return putProp(f, id, (p) => {
+    const key = p.keys[k];
+    if (!key || p.keys.length >= MAX_PROP_KEYS) return null;
+    const room = len - p.keys[p.keys.length - 1].at;
+    const by = r2(Math.min(HOLD, room));
+    if (by < SAME_KEY * 2) return null;
+    const keys = p.keys.map((x, j) => (j < k ? x : j === k ? { ...x, stop: true } : { ...x, at: r2(x.at + by) }));
+    keys.splice(k + 1, 0, { ...key, at: r2(key.at + by), stop: true });
+    return { ...p, keys };
+  });
+}
+
+/** Where a prop's path goes somewhere it can't: into a building's box, into the river (a car), past the wall */
+export interface PropWarning {
+  prop: string;
+  from: number;
+  to: number;
+  why: 'solid' | 'water' | 'wall';
+}
+export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[] {
+  const len = filmLength(f);
+  const out: PropWarning[] = [];
+  for (const p of f.props ?? []) {
+    const open = new Map<PropWarning['why'], PropWarning>();
+    const a = p.keys[0].at;
+    const b = p.keys[p.keys.length - 1].at;
+    for (let t = a; t <= b + 1e-9; t += WARN_STEP) {
+      const tt = Math.min(t, len);
+      const q = propAt(f, p, tt);
+      const bad: Record<PropWarning['why'], boolean> = {
+        solid: !!solid?.([q.x, q.y + (p.kind === 'car' ? 0.6 : 0.1), q.z]),
+        water: p.kind === 'car' && inWater(q.x, q.z) && q.y < 1,
+        wall: q.x < WALL_INNER[0] || q.x > WALL_INNER[2] || q.z < WALL_INNER[1] || q.z > WALL_INNER[3],
+      };
+      for (const why of Object.keys(bad) as PropWarning['why'][]) {
+        const w = open.get(why);
+        if (bad[why] && w) w.to = tt;
+        else if (bad[why]) {
+          const nw = { prop: p.id, from: tt, to: tt, why };
+          out.push(nw);
+          open.set(why, nw);
+        } else open.delete(why);
+      }
+    }
+  }
+  return out;
+}
+
+// ----- Camera moves (Phase 3c) -----
+
+/** The moves a shot's keys can be made as, from where the camera stands */
+export const MOVES = ['orbitL', 'orbitR', 'craneUp', 'craneDown', 'pushIn', 'pullOut', 'flyOver', 'passL', 'passR'] as const;
+export type Move = (typeof MOVES)[number];
+export const MOVE_NAMES: Record<Move, string> = {
+  orbitL: 'Orbit left',
+  orbitR: 'Orbit right',
+  craneUp: 'Crane up',
+  craneDown: 'Crane down',
+  pushIn: 'Push in',
+  pullOut: 'Pull out',
+  flyOver: 'Fly over',
+  passL: 'Pass left',
+  passR: 'Pass right',
+};
+
+/**
+ * A move's keys over `dur` seconds from a camera at `pos` looking at `target` (`size`: half, as is, half as much
+ * again). It starts on the framing (an orbit, a crane up, a push in, a pull out, a fly-over), ends on it (a crane
+ * down), or passes through it half-way (a pass)
+ */
+export function moveKeys(move: Move, pos: V3, target: V3, dur: number, size = 1): CamKey[] {
+  const dx = pos[0] - target[0];
+  const dy = pos[1] - target[1];
+  const dz = pos[2] - target[2];
+  const r = Math.max(1, Math.hypot(dx, dz));
+  const dist = Math.hypot(dx, dy, dz);
+  const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const key = (u: number, p: V3, t: V3, stop?: boolean): CamKey => {
+    const k: CamKey = { at: r2(u * dur), pos: r3(p), target: r3(t) };
+    if (stop) k.stop = true;
+    return k;
+  };
+  // (its left, level: the way an orbit or a pass to the left goes)
+  const left: V3 = [-dz / r, 0, dx / r];
+  const ahead: V3 = [-dx / r, 0, -dz / r];
+  switch (move) {
+    case 'orbitL':
+    case 'orbitR': {
+      const turn = (move === 'orbitL' ? 1 : -1) * (Math.PI / 2) * size;
+      // (a key every eleven degrees or so: the smooth path through them stays on the circle)
+      const n = Math.max(2, Math.ceil(Math.abs(turn) / (Math.PI / 16)));
+      const a0 = Math.atan2(dz, dx);
+      return Array.from({ length: n + 1 }, (_, j) => {
+        const a = a0 + (turn * j) / n;
+        return key(j / n, [target[0] + r * Math.cos(a), pos[1], target[2] + r * Math.sin(a)], target);
+      });
+    }
+    case 'craneUp':
+    case 'craneDown': {
+      const rise = Math.max(3, dist * 0.5) * size;
+      const hi = key(0, add(pos, [0, rise, 0]), add(target, [0, rise * 0.25, 0]), true);
+      const lo = key(0, pos, target, true);
+      return move === 'craneUp' ? [lo, { ...hi, at: r2(dur) }] : [hi, { ...lo, at: r2(dur) }];
+    }
+    case 'pushIn':
+    case 'pullOut': {
+      const toward: V3 = [-dx, -dy, -dz];
+      const end = move === 'pushIn' ? add(pos, toward, Math.min(0.75, 0.5 * size)) : add(add(pos, toward, -0.6 * size), [0, dist * 0.15 * size, 0]);
+      return [key(0, pos, target, true), key(1, end, target, true)];
+    }
+    case 'flyOver': {
+      const lift: V3 = [0, Math.max(0, target[1] + 6 - pos[1]), 0];
+      const go: V3 = [ahead[0] * 2 * r * size, 0, ahead[2] * 2 * r * size];
+      const p0 = add(pos, lift);
+      return [key(0, p0, target), key(0.5, add(p0, go, 0.5), add(target, go, 0.5)), key(1, add(p0, go), add(target, go))];
+    }
+    case 'passL':
+    case 'passR': {
+      const w = r * 0.8 * size * (move === 'passL' ? 1 : -1);
+      return [key(0, add(pos, left, -w), target), key(0.5, pos, target), key(1, add(pos, left, w), target)];
+    }
+  }
+}
+
+/**
+ * Shot `i`'s keys made a move from where the camera stands (`pose`: where the thing it follows is at the playhead, so
+ * a ride circles the thing itself in its own frame), keeping the lens and the tilt
+ */
+export function applyMove(f: Film, i: number, move: Move, cam: CamNow, pose: SubjectPose | null, size = 1): Film {
+  const s = f.shots[i];
+  if (!s) return f;
+  const keys = moveKeys(move, cam.pos, cam.target, s.dur, size).map((k) => ({ ...keyFrom(f, s, k.at, { ...cam, pos: k.pos, target: k.target }, pose), ...(k.stop ? { stop: true } : {}) }));
+  keys[keys.length - 1].at = s.dur;
+  return setShot(f, i, { keys });
 }
 
 // ----- What's wrong along the path -----
@@ -357,7 +683,39 @@ function cleanSubject(v: unknown): Subject | undefined {
   if (o.kind === 'wheel') return { kind: 'wheel', capsule: Math.round(num(o.capsule, 0, 99) ?? 0) };
   if (o.kind === 'car' && near) return o.deck ? { kind: 'car', near, deck: true } : { kind: 'car', near };
   if (o.kind === 'boat' && near) return { kind: 'boat', near };
+  if (o.kind === 'prop' && typeof o.id === 'string') return { kind: 'prop', id: o.id.slice(0, 40) };
   return undefined;
+}
+
+function cleanProp(v: unknown, len: number): Prop | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const kind: PropKind = o.kind === 'drone' ? 'drone' : 'car';
+  if (!Array.isArray(o.keys)) return null;
+  const keys: PropKey[] = [];
+  for (const k of o.keys.slice(0, MAX_PROP_KEYS)) {
+    if (!k || typeof k !== 'object') continue;
+    const kk = k as Record<string, unknown>;
+    const at = num(kk.at, 0, len);
+    const x = num(kk.x, -1e4, 1e4);
+    const z = num(kk.z, -1e4, 1e4);
+    if (at === undefined || x === undefined || z === undefined) continue;
+    if (keys.length && at - keys[keys.length - 1].at < SAME_KEY) continue;
+    const key: PropKey = { at, x, z };
+    const lift = num(kk.lift, 0, MAX_LIFT);
+    if (lift) key.lift = lift;
+    if (kk.stop === true) key.stop = true;
+    keys.push(key);
+  }
+  if (!keys.length) return null;
+  const p: Prop = { id: str(o.id, 40) || kind, name: str(o.name, 40) || (kind === 'car' ? 'Car' : 'Drone'), kind, keys };
+  if (kind === 'car') {
+    p.model = (PROP_CARS as readonly string[]).includes(o.model as string) ? (o.model as PropCar) : 'muscle';
+    p.paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : 'red';
+  }
+  const face = num(o.face, -10, 10);
+  if (face) p.face = face;
+  return p;
 }
 
 function cleanShot(v: unknown, n: number): Shot | null {
@@ -434,9 +792,19 @@ export function cleanFilm(v: unknown): Film | null {
     if (shot) shots.push({ ...shot, id: freeId(shot.id, shots.map((x) => x.id)) });
   }
   if (!shots.length) return null;
+  const len = shots.reduce((t, x) => t + x.dur, 0);
+  const props: Prop[] = [];
+  if (Array.isArray(o.props))
+    for (const v of o.props.slice(0, MAX_PROPS)) {
+      const p = cleanProp(v, len);
+      if (p) props.push({ ...p, id: freeId(p.id, props.map((x) => x.id)) });
+    }
+  // (a shot following a thing the film hasn't: it follows nothing)
+  for (const sh of shots) if (sh.follow?.subject.kind === 'prop' && !props.some((p) => sh.follow?.subject.kind === 'prop' && p.id === sh.follow.subject.id)) delete sh.follow;
   const id = freeId(str(o.id, 40) || 'film', []);
   const f: Film = { id, name: str(o.name, 40) || 'Film', night: o.night !== false, bars: o.bars !== false, fov: num(o.fov, 15, 90) ?? 42, shots };
   if (o.rain === true) f.rain = true;
+  if (props.length) f.props = props;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)

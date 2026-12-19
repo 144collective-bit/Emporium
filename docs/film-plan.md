@@ -149,6 +149,46 @@ beat grid if the owner supplies one).
   film's (its night and its rain), cut to at the shot's start (the sky's
   `snap()`, no glide).
 
+### Phase 3c: repeatable action (built 2026-12-19)
+
+The owner's pick (2026-12-19) of the next tools: the action the same every
+take. Cars and drones now; a bike, a kart or a boat needs someone at the
+controls, so they come with Phase 4.
+
+- **Props, the film's own things** (`Film.props`, film.ts): a car (any of
+  the traffic's or your models but the patrol car, in any of the garage's
+  paints) or a drone (the drone race's model), each on a path of keys in the
+  film's own time (not a shot's: a chase runs on through the cuts), each key
+  where it is and how high over the ground (the highway's deck, a bridge; a
+  drone's flight), and whether it stops there. Between them it runs the
+  smooth path through them, on the city's clock, so a slow-motion shot slows
+  it with the traffic and it's still on every key at its moment; it faces
+  its way, a car pitched to the ground under it, steering into its bends,
+  its wheels turning with the ground it covers and its brake lights on as it
+  slows and stands; a drone tipped into its moves, banked into a turn, its
+  rotors spinning. The traffic stops short of a car as it does behind yours.
+- **Following one:** a shot rides with a prop or aims at it as it follows
+  anything else; **Follow it** starts the shot behind and over it (a chase),
+  to key from or make a move from.
+- **The Props tab:** Add car or drone where the picture's middle is; its
+  name, model and paint; **Lay route** (the first click on the picture where
+  it is at the playhead, the keys after it taken off; each click after on
+  from the last at the speed picked: walking pace, town, fast, flat out),
+  **Retime** (the whole route at that speed, its holds kept), **Hold** on a
+  key (it waits there a while, the rest of its route put back), Key at click,
+  a drone's Key at camera (fly the camera where it goes), a standing car's
+  Face my way, each key's numbers. Its route drawn in the city (cyan), its
+  keys along the timeline's top, and where it runs into a building, the river
+  or past the wall listed with a Go to each.
+- **Keeping step:** a shot made longer or shorter stretches the props' keys in
+  it and moves those after it; a shot put in or taken out moves them on or
+  back. A prop taken out: the shots that rode with it keep their camera where
+  it was at their start.
+- **Camera moves** (the Keys tab's Move): orbit left or right, crane up or
+  down, push in, pull out, fly over, pass left or right, small, as is or big,
+  made as the shot's keys from where the camera stands (the shot's whole
+  length; in a shot that rides with something, round the thing itself).
+
 ### Phase 4: Degen on screen (the actor)
 
 Degen as an actor: put on a mark, walked, run, turned and acted (the motion
@@ -189,13 +229,13 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 to 3b)
+## Checked (Phases 1 to 3c)
 
-`tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
+`tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
 at a cut and only going forward, the frame's time running on, the
 monorail, an aircraft and a capsule followed from the clock, riding and
 aiming, a car standing in at its spot until found; Phase 1: the path through its keys and smooth through them,
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side.

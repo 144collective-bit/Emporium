@@ -26,8 +26,13 @@
  * where the shot has them). `?film=` plays the owner's films kept in this
  * browser too (filmedit.ts), by their ids.
  */
-import type * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, scheduledPose, shotAt, skyAt, standIn, WIDE, type Card, type Film, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import * as THREE from 'three';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { createCar } from './cars';
+import { CARS, CAR_SCALE } from './carspec';
+import { bare, moving } from './kit';
+import { stoppers } from './life';
+import { CAR_PAINTS } from './vehicleids';
 import { cleanFilms, FILMS_KEY } from './filmedit';
 import { filmById, FILMS } from './films';
 import { WATER_Y } from './river';
@@ -37,6 +42,8 @@ import { heightAt as groundAt } from './terrain';
 export interface DirectorDeps {
   root: HTMLElement;
   host: HTMLElement;
+  /** Where the film's own things are put */
+  scene: THREE.Scene;
   /** Clear day (or night) for the film; gives back the visitor's own */
   conditions(night: boolean): () => void;
   /** The sky cut to (no glide): a shot's own, at its start */
@@ -56,6 +63,12 @@ export interface DirectorDeps {
 const JUMPED = 25;
 
 const DEG = Math.PI / 180;
+
+/** A film's drone, drawn at the drone race's size (drone3d.ts) */
+const DRONE_SIZE = 1.4;
+/** How far a drone tips into its moves, and banks into a turn (radians at most) */
+const DRONE_TIP = 0.4;
+const DRONE_BANK = 0.6;
 
 /** How long (ms) a recording's frame after a cut waits for what its view asked to be built before it's drawn regardless */
 const SETTLE_MS = 3000;
@@ -228,6 +241,99 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     return { x: l.o.x, y: s.kind === 'car' ? (l.o.y ?? 0) : WATER_Y, z: l.o.z, yaw: l.o.yaw };
   };
 
+  // ----- The film's own things (Phase 3c): a car or a drone each, on its path at the film's moment -----
+  interface Shown {
+    key: string;
+    obj: THREE.Object3D;
+    car?: ReturnType<typeof createCar>;
+    wheelbase: number;
+    rotors?: THREE.Mesh[];
+    stop?: (typeof stoppers)[number];
+    dist: number;
+  }
+  const shown = new Map<string, Shown>();
+  let droneModel: ((s?: number) => { g: THREE.Group; rotors: THREE.Mesh[] }) | null = null;
+  let droneAsked = false;
+  const propKey = (p: Prop) => `${p.kind}/${p.model ?? ''}/${p.paint ?? ''}`;
+  function dropProp(id: string) {
+    const s = shown.get(id);
+    if (!s) return;
+    shown.delete(id);
+    if (s.car) s.car.dispose();
+    else {
+      s.obj.removeFromParent();
+      s.obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) m.geometry.dispose();
+      });
+    }
+    const k = s.stop ? stoppers.indexOf(s.stop) : -1;
+    if (k >= 0) stoppers.splice(k, 1);
+  }
+  /** The props' models made, changed or taken away as the film has them */
+  function syncProps() {
+    const want = new Map((active ? (film.props ?? []) : []).map((p) => [p.id, p]));
+    for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!) !== s.key) dropProp(id);
+    for (const p of want.values()) {
+      if (shown.has(p.id)) continue;
+      if (p.kind === 'car') {
+        const hex = CAR_PAINTS.find((c) => c.id === p.paint)?.hex ?? CAR_PAINTS[0].hex;
+        const car = createCar(p.model ?? 'muscle', hex);
+        car.group.rotation.order = 'YZX';
+        d.scene.add(car.group);
+        // (the traffic stops short of it, as it does behind your car: life.ts)
+        const stop = { x: 0, z: 0, y: 0, r: Math.min(1.2, CARS[p.model ?? 'muscle'].L / 2), on: true };
+        stoppers.push(stop);
+        shown.set(p.id, { key: propKey(p), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, dist: -1 });
+      } else if (droneModel) {
+        const { g, rotors } = droneModel(DRONE_SIZE);
+        // (its nose is +z; a prop faces +x at no heading)
+        g.rotation.y = Math.PI / 2;
+        const holder = moving(new THREE.Group());
+        holder.rotation.order = 'YZX';
+        holder.add(bare(g));
+        d.scene.add(holder);
+        shown.set(p.id, { key: propKey(p), obj: holder, rotors, wheelbase: 0, dist: 0 });
+      } else if (!droneAsked) {
+        droneAsked = true;
+        void import('./drone3d').then((m) => {
+          droneModel = m.droneModel;
+          syncProps();
+        });
+      }
+    }
+  }
+  /** The props where the film has them at `t` */
+  function poseProps(t: number) {
+    for (const p of film.props ?? []) {
+      const s = shown.get(p.id);
+      if (!s) continue;
+      const q = propAt(film, p, t);
+      s.obj.position.set(q.x, q.y, q.z);
+      if (s.car) {
+        s.obj.rotation.set(0, q.yaw, q.pitch);
+        const dist = propDistance(film, p, t);
+        s.car.drive(s.dist < 0 ? 0 : dist - s.dist, Math.max(-0.55, Math.min(0.55, Math.atan(s.wheelbase * q.turn))));
+        s.dist = dist;
+        const going = t > p.keys[0].at && t < p.keys[p.keys.length - 1].at;
+        s.car.lights((q.accel < -1.2 && q.speed > 0.3) || (going && q.speed < 0.1), false, null);
+        if (s.stop) {
+          s.stop.x = q.x;
+          s.stop.z = q.z;
+          s.stop.y = q.y;
+        }
+      } else {
+        // (a drone tips forward as it goes and speeds up, back as it slows, and banks into a turn)
+        const tip = Math.max(-DRONE_TIP, Math.min(DRONE_TIP, q.speed * 0.025 + q.accel * 0.04));
+        const bank = Math.max(-DRONE_BANK, Math.min(DRONE_BANK, Math.atan((q.speed * q.speed * q.turn) / 9.8)));
+        s.obj.rotation.set(-bank, q.yaw, -tip);
+        const spin = cityPace(film, t) * 60;
+        for (const r of s.rotors ?? []) r.rotation.y = spin;
+      }
+    }
+  }
+  syncProps();
+
   const api = {
     id: film.id,
     name: film.name,
@@ -276,6 +382,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   function stop() {
     if (!active) return;
     active = false;
+    syncProps();
     Date.now = realNow;
     removeEventListener('keydown', onKey, true);
     el.remove();
@@ -321,6 +428,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       length = filmLength(f);
       ft = Math.min(ft, length);
       locked.clear();
+      syncProps();
       for (const e of made.values()) e.remove();
       made.clear();
       barPx = -1;
@@ -370,7 +478,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       const { index, shot } = shotAt(film, t);
       const s = shot.follow?.subject;
       if (!s) return null;
-      return scheduledPose(s, cityClock(film, t)) ?? live(s, index) ?? standIn(s);
+      return subjectPose(film, s, t) ?? live(s, index) ?? standIn(s);
     },
     /** Recording, and this moment drawn: nothing more is drawn until the next (so the capture isn't kept waiting) */
     get held() {
@@ -416,6 +524,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         skyKey = key;
         d.sky(sk.time, sk.rain);
       }
+      poseProps(ready ? ft : 0);
       if (free) {
         paint();
         return false;

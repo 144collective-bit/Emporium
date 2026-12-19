@@ -18,8 +18,14 @@
  * found here from the clock, so it's the same every time; a car of the
  * traffic or a boat is found by the director as the shot starts (the one
  * nearest a spot) and followed from there.
+ *
+ * A film has things of its own too (Phase 3c, `Film.props`): a car or a drone
+ * driven or flown along a path of keys in the film's time, so a chase is the
+ * same every take; a shot can follow one as it follows anything else.
  */
 import { FLIGHTS, poseAt } from './airfield';
+import { groundUnder } from './freecam';
+import { CAR_PAINTS, type CarId, type PaintId } from './vehicleids';
 import { FLOOR as MONO_FLOOR, MONO, monoAt } from './monorail';
 import { WHEEL, capsuleAt } from './wheel';
 
@@ -56,7 +62,9 @@ export type Subject =
   /** A car of the traffic: the one nearest the spot when the shot starts (up on the raised highway's deck, or down) */
   | { kind: 'car'; near: [number, number]; deck?: boolean }
   /** A boat of the river's traffic, the one nearest the spot when the shot starts */
-  | { kind: 'boat'; near: [number, number] };
+  | { kind: 'boat'; near: [number, number] }
+  /** One of the film's own things (`Film.props`, by id) */
+  | { kind: 'prop'; id: string };
 
 /** Where a followed thing is: its middle at its floor, and its heading (three's: facing +x at 0, as the cars' yaw) */
 export interface SubjectPose {
@@ -114,6 +122,48 @@ export interface Shot {
   rain?: boolean;
 }
 
+/** The film's own things (Phase 3c): a car of a model and paint, or a drone */
+export type PropKind = 'car' | 'drone';
+/** The cars a film can have (the traffic's and yours; never the patrol car: nothing in the city chases anyone) */
+export const PROP_CARS = ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec', 'limo', 'truck'] as const satisfies readonly CarId[];
+export type PropCar = (typeof PROP_CARS)[number];
+
+/** Where a prop is at a moment of the film */
+export interface PropKey {
+  /** Seconds into the film (not the shot: a chase runs on through the cuts) */
+  at: number;
+  x: number;
+  z: number;
+  /** How high over the ground under it (the highway's deck, a bridge; a drone's flight), else on it */
+  lift?: number;
+  /** It comes to rest on it and sets off again from rest */
+  stop?: boolean;
+}
+
+export interface Prop {
+  id: string;
+  name: string;
+  kind: PropKind;
+  /** A car's model and paint */
+  model?: PropCar;
+  paint?: PaintId;
+  /** Which way it faces where its path doesn't move it (three's: facing +x at 0) */
+  face?: number;
+  /** At least one, in order of time; between them it runs the smooth path through them (one: it stands there) */
+  keys: PropKey[];
+}
+
+/** A prop at a moment: where it is, its pitch over the ground, its speed, how sharply it turns, its rate of speeding up */
+export interface PropPose extends SubjectPose {
+  pitch: number;
+  /** Metres a second (of the film's city: slow motion slows it) */
+  speed: number;
+  /** Turning: how much its heading changes a metre (1/radius; left positive) */
+  turn: number;
+  /** Speeding up (metres a second a second; slowing down negative) */
+  accel: number;
+}
+
 export interface Film {
   id: string;
   name: string;
@@ -132,6 +182,8 @@ export interface Film {
    */
   clock?: number;
   shots: Shot[];
+  /** Its own things, driven or flown along their paths (Phase 3c) */
+  props?: Prop[];
 }
 
 /** How long cards take to fade in and out */
@@ -229,6 +281,15 @@ export function scheduledPose(s: Subject, clock: number): SubjectPose | null {
   }
 }
 
+/** Where something followed is `t` seconds into the film, if the film itself knows (null: a car or a boat of the traffic) */
+export function subjectPose(f: Film, s: Subject, t: number): SubjectPose | null {
+  if (s.kind === 'prop') {
+    const p = f.props?.find((x) => x.id === s.id);
+    return p ? propAt(f, p, t) : null;
+  }
+  return scheduledPose(s, cityClock(f, t));
+}
+
 /** Where a car or a boat stands in for itself when the director hasn't one (and in the tests): its spot, facing east */
 export function standIn(s: Subject): SubjectPose | null {
   if (s.kind === 'car') return { x: s.near[0], y: s.deck ? DECK_STAND_IN : 0, z: s.near[1], yaw: 0 };
@@ -261,7 +322,7 @@ export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
   const roll = along((k) => k.roll ?? 0);
   if (shot.follow) {
     const s = shot.follow.subject;
-    const p = scheduledPose(s, cityClock(f, t)) ?? live?.(s, index) ?? standIn(s);
+    const p = subjectPose(f, s, t) ?? live?.(s, index) ?? standIn(s);
     if (p) {
       if (shot.follow.how === 'ride') pos = fromFrame(p, pos);
       target = fromFrame(p, target);
@@ -357,11 +418,109 @@ export function filmProblems(f: Film): string[] {
     if (s.clock !== undefined && f.clock === undefined) p.push(`${at}: sets the clock in a film without one`);
     if (s.follow?.subject.kind === 'flight' && !FLIGHTS.some((x) => s.follow?.subject.kind === 'flight' && x.id === s.follow.subject.id)) p.push(`${at}: no such flight`);
     if (s.follow?.subject.kind === 'wheel' && !(s.follow.subject.capsule >= 0 && s.follow.subject.capsule < WHEEL.capsules)) p.push(`${at}: no such capsule`);
+    if (s.follow?.subject.kind === 'prop' && !f.props?.some((x) => s.follow?.subject.kind === 'prop' && x.id === s.follow.subject.id)) p.push(`${at}: no such prop`);
     if ((s.fadeIn ?? 0) + (s.fadeOut ?? 0) > s.dur) p.push(`${at}: fades longer than it`);
     for (const c of s.cards ?? []) {
       if (!(c.from >= 0 && c.to <= s.dur && c.to > c.from)) p.push(`${at}: a card outside it`);
       if (c.kind !== 'logo' && !c.text) p.push(`${at}: a card with no words`);
     }
   }
+  const len = filmLength(f);
+  const pids = new Set<string>();
+  for (const pr of f.props ?? []) {
+    const at = `${f.id}/${pr.id}`;
+    if (pids.has(pr.id)) p.push(`${at}: the id twice`);
+    pids.add(pr.id);
+    if (pr.kind !== 'car' && pr.kind !== 'drone') p.push(`${at}: not a car or a drone`);
+    if (pr.kind === 'car' && !(PROP_CARS as readonly string[]).includes(pr.model ?? '')) p.push(`${at}: no such car`);
+    if (pr.kind === 'car' && !CAR_PAINTS.some((c) => c.id === pr.paint)) p.push(`${at}: no such paint`);
+    if (!pr.keys.length) p.push(`${at}: no keys`);
+    for (let i = 0; i < pr.keys.length; i++) {
+      const k = pr.keys[i];
+      if (![k.at, k.x, k.z, k.lift ?? 0].every(Number.isFinite)) p.push(`${at}: a key not a number`);
+      if (k.at < 0 || k.at > len + 1e-6) p.push(`${at}: a key outside the film`);
+      if (i && !(k.at > pr.keys[i - 1].at)) p.push(`${at}: keys out of order at ${i}`);
+    }
+  }
   return p;
+}
+
+// ----- The film's own things (Phase 3c) -----
+
+/** A small step of the city's time (seconds), for a prop's speed and heading */
+const PH = 0.02;
+/** Slower than this (metres a second) it's standing: it keeps the heading it had */
+const STILL = 0.05;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * A prop's path in the city's time (`cityPace()`: slow motion slows it, as it slows the traffic): its keys' times put
+ * on that clock, so it's at each key at the key's moment of the film and between them runs the smooth path through
+ * them, at rest on a key that stops
+ */
+function track(f: Film, p: Prop) {
+  const ks = p.keys;
+  const times = ks.map((k) => cityPace(f, k.at));
+  const stops = ks.some((k) => k.stop) ? ks.map((k) => k.stop) : undefined;
+  const xs = ks.map((k) => k.x);
+  const zs = ks.map((k) => k.z);
+  const ls = ks.map((k) => k.lift ?? 0);
+  const at = (u: number): [number, number] => [spline(times, xs, u, stops), spline(times, zs, u, stops)];
+  const lift = (u: number) => spline(times, ls, u, stops);
+  /** Its heading at `u`: along its way, else the way it went last (or goes next), else the way it faces */
+  const heading = (u: number) => {
+    for (const span of [PH, 0.25, 1, 3]) {
+      const a = at(u - span);
+      const b = at(u + span);
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > STILL * 2 * span) return Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    }
+    // (standing before its path starts or after it ends: the way its first or last stretch goes)
+    const j = u <= times[0] ? 1 : ks.length - 1;
+    if (ks.length > 1) {
+      const a = ks[j - 1];
+      const b = ks[j];
+      if (Math.hypot(b.x - a.x, b.z - a.z) > 0.01) return Math.atan2(-(b.z - a.z), b.x - a.x);
+    }
+    return p.face ?? 0;
+  };
+  const speed = (u: number) => {
+    const a = at(u - PH);
+    const b = at(u + PH);
+    return Math.hypot(b[0] - a[0], b[1] - a[1]) / (2 * PH);
+  };
+  return { times, at, lift, heading, speed };
+}
+
+/** Where a prop is `t` seconds into the film */
+export function propAt(f: Film, p: Prop, t: number): PropPose {
+  const tr = track(f, p);
+  const u = cityPace(f, t);
+  const [x, z] = tr.at(u);
+  const y = groundUnder(x, z) + tr.lift(u);
+  const yaw = tr.heading(u);
+  const speed = tr.speed(u);
+  const turn = speed > STILL ? wrap(tr.heading(u + PH) - tr.heading(u - PH)) / (2 * PH) / speed : 0;
+  const accel = (tr.speed(u + PH) - tr.speed(u - PH)) / (2 * PH);
+  // (its pitch over the ground: the ground a metre ahead against a metre behind; a drone's flight level)
+  const fx = Math.cos(yaw);
+  const fz = -Math.sin(yaw);
+  const pitch = p.kind === 'car' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
+  return { x, y, z, yaw, pitch, speed, turn, accel };
+}
+
+/** How far (metres) a prop has gone along its path `t` seconds into the film (for its wheels' turning) */
+export function propDistance(f: Film, p: Prop, t: number) {
+  const tr = track(f, p);
+  const u = cityPace(f, t);
+  const u0 = tr.times[0];
+  if (u <= u0) return 0;
+  const n = Math.min(4000, Math.ceil((u - u0) / 0.05));
+  let d = 0;
+  let prev = tr.at(u0);
+  for (let i = 1; i <= n; i++) {
+    const q = tr.at(u0 + ((u - u0) * i) / n);
+    d += Math.hypot(q[0] - prev[0], q[1] - prev[1]);
+    prev = q;
+  }
+  return d;
 }

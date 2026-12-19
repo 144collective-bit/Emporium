@@ -29,11 +29,29 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { filmLength, filmProblems, FILM_FPS, shotAt, WIDE, type Card, type Ease, type Film, type Follow, type Shot, type SkyTime, type V3 } from './film';
+import { filmLength, filmProblems, FILM_FPS, propAt, PROP_CARS, shotAt, WIDE, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropCar, type Shot, type SkyTime, type V3 } from './film';
+import { CARS } from './carspec';
+import { CAR_PAINTS, type PaintId } from './vehicleids';
 import { FILMS } from './films';
 import {
   addCard,
+  addProp,
   addShot,
+  applyMove,
+  holdPropKey,
+  MOVES,
+  MOVE_NAMES,
+  PROP_SPEEDS,
+  propWarnings,
+  putPropKey,
+  removeProp,
+  removePropKey,
+  retimeProp,
+  routeTo,
+  setProp,
+  setPropKey,
+  type Move,
+  type PropWarning,
   cleanText,
   copyFilm,
   dupShot,
@@ -69,7 +87,6 @@ export interface DirectorUIDeps extends DirectorDeps {
   camera: THREE.PerspectiveCamera;
   /** The City view's orbit target (what the camera looks at) */
   target: THREE.Vector3;
-  scene: THREE.Scene;
   canvas: HTMLCanvasElement;
   /** The ground's height under a point (freecam.ts), and whether a point is inside a building's box (freecollide.ts) */
   ground(x: number, z: number): number;
@@ -92,6 +109,15 @@ type Guide = (typeof GUIDES)[number];
 /** How far a picked aim looks along the picture's ray (metres) */
 const PICK_FAR = 900;
 const WHY: Record<PathWarning['why'], string> = { ground: 'under the ground', wall: 'past the wall', solid: 'inside a building' };
+const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall' };
+/** A drone laid on a route flies this far over what's clicked (metres) */
+const DRONE_OVER = 3;
+/** The sizes a move comes in */
+const SIZES: [number, string][] = [
+  [0.5, 'Small'],
+  [1, 'As is'],
+  [1.6, 'Big'],
+];
 const SKIES: [string, string][] = [
   ['', "The film's"],
   ['day', 'Day'],
@@ -162,6 +188,7 @@ const CSS = `
 .dir-guides i { position: absolute; border: 1px solid #ffffff66; box-shadow: 0 0 0 1px #0006; }
 .dir-guides b { position: absolute; background: #ffffff44; }
 .dir-picking canvas { cursor: crosshair !important; }
+.dir-pkey { position: absolute; top: 0; width: 2px; height: 5px; margin-left: -1px; background: #3ee6ff; pointer-events: none; }
 .dir-pick-note { position: absolute; left: 50%; top: 14px; z-index: 41; margin: 0; transform: translateX(-50%); padding: 6px 10px; background: #000c; color: #ffc531; font: 700 12px/1 var(--font-mono, monospace); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none; }
 @media (max-width: 899px) {
   .mk.dir { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 56%; }
@@ -177,7 +204,9 @@ const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const fmt = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const X = '<svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>';
 
-type Tab = 'camera' | 'shot' | 'keys' | 'cards' | 'film';
+type Tab = 'camera' | 'shot' | 'keys' | 'props' | 'cards' | 'film';
+/** What a press on the picture does: aims the camera, lays a prop's route, or puts its key at the playhead there */
+type Pick = 'aim' | 'route' | 'put';
 
 export function createDirectorUI(d: DirectorUIDeps) {
   let kept = keptFilms();
@@ -194,7 +223,15 @@ export function createDirectorUI(d: DirectorUIDeps) {
   let codeShown = false;
   let guide: Guide = 'thirds';
   let showPath = true;
-  let picking = false;
+  let picking: Pick | null = null;
+  /** Laying a route: whether the next point is its first (at the playhead) */
+  let routeFirst = true;
+  /** The prop chosen on the Props tab, the speed a route is laid at, and a move's kind and size */
+  let propSel: string | null = film.props?.[0]?.id ?? null;
+  let routeSpeed = 1;
+  let moveKind: Move = 'orbitL';
+  let moveSize = 1;
+  let propWarns: PropWarning[] = [];
   /** The key chosen (on the timeline, Go, its numbers): the path draws its view */
   let sel: { shot: number; k: number } | null = null;
   /** The keys whose numbers are open in the Keys tab (shot:key) */
@@ -241,6 +278,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <button type="button" role="tab" data-tab="camera">Camera</button>
       <button type="button" role="tab" data-tab="shot">Shot</button>
       <button type="button" role="tab" data-tab="keys">Keys</button>
+      <button type="button" role="tab" data-tab="props">Props</button>
       <button type="button" role="tab" data-tab="cards">Cards</button>
       <button type="button" role="tab" data-tab="film">Film</button>
     </div>
@@ -276,9 +314,13 @@ export function createDirectorUI(d: DirectorUIDeps) {
   const pathRest = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat('#9a9ca4', 0.55));
   const keyDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, vertexColors: true, transparent: true, depthTest: false, depthWrite: false }));
   const frustum = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat('#ff5a36', 1));
+  // (the props' paths: the chosen one bright, the rest dim)
+  const propCur = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat('#3ee6ff', 0.95));
+  const propRest = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat('#3a8fa0', 0.6));
+  const propDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, vertexColors: true, transparent: true, depthTest: false, depthWrite: false }));
   const overlay = new THREE.Group();
   overlay.name = 'director-path';
-  for (const o of [pathRest, pathCur, keyDots, frustum]) {
+  for (const o of [pathRest, pathCur, keyDots, frustum, propRest, propCur, propDots]) {
     o.layers.set(FX);
     o.frustumCulled = false;
     o.renderOrder = 9999;
@@ -322,6 +364,36 @@ export function createDirectorUI(d: DirectorUIDeps) {
     setPts(pathRest, b);
     setPts(keyDots, dots, cols);
     drawFrustum();
+    drawProps();
+  }
+  /** The props' paths, a little over the ground they run on, a dot at each key */
+  function drawProps() {
+    const a: number[] = [];
+    const b: number[] = [];
+    const dots: number[] = [];
+    const cols: number[] = [];
+    const len = filmLength(film);
+    for (const p of film.props ?? []) {
+      const out = p.id === propSel ? a : b;
+      const t0 = p.keys[0].at;
+      const t1 = p.keys[p.keys.length - 1].at;
+      const steps = Math.max(1, Math.ceil((t1 - t0) / (WARN_STEP * 2)));
+      let prev: number[] | null = null;
+      for (let j = 0; j <= steps && t1 > t0; j++) {
+        const q = propAt(film, p, Math.min(len, t0 + ((t1 - t0) * j) / steps));
+        const pt = [q.x, q.y + 0.3, q.z];
+        if (prev) out.push(...prev, ...pt);
+        prev = pt;
+      }
+      for (const k of p.keys) {
+        const q = propAt(film, p, k.at);
+        dots.push(q.x, q.y + 0.3, q.z);
+        cols.push(...(p.id === propSel ? [0.24, 0.9, 1] : [0.23, 0.56, 0.63]));
+      }
+    }
+    setPts(propCur, a);
+    setPts(propRest, b);
+    setPts(propDots, dots, cols);
   }
   /** The selected key's view: a little pyramid from where it stands to its picture */
   function drawFrustum() {
@@ -391,6 +463,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     film = f;
     dir.setFilm(f);
     if (sel && !f.shots[sel.shot]?.keys[sel.k]) sel = null;
+    if (!f.props?.some((p) => p.id === propSel)) propSel = f.props?.[0]?.id ?? null;
     render();
   }
   function open(f: Film) {
@@ -513,17 +586,22 @@ export function createDirectorUI(d: DirectorUIDeps) {
     dir.aim = on ? [d.target.x, d.target.y, d.target.z] : null;
     syncCamTools();
   }
-  function startPick() {
+  function startPick(mode: Pick = 'aim') {
     if (playing) return;
     if (!dir.free) toggleCam();
-    picking = true;
+    picking = mode;
+    routeFirst = true;
     d.root.classList.add('dir-picking');
+    pickNote.textContent = mode === 'aim' ? 'Click to aim · Esc' : mode === 'route' ? 'Click the route, point by point · Esc ends' : 'Click where it is now · Esc';
     pickNote.hidden = false;
+    if (tab === 'props') renderBody();
   }
   function endPick() {
-    picking = false;
+    const was = picking;
+    picking = null;
     d.root.classList.remove('dir-picking');
     pickNote.hidden = true;
+    if (was === 'route' && tab === 'props') renderBody();
   }
   /** What the picture shows under a point on it: along its ray to the ground or a building (none within reach: null) */
   function pickAt(cx: number, cy: number): V3 | null {
@@ -538,6 +616,28 @@ export function createDirectorUI(d: DirectorUIDeps) {
     }
     return null;
   }
+  /** The prop chosen on the Props tab */
+  const curProp = (): Prop | undefined => film.props?.find((p) => p.id === propSel) ?? film.props?.[0];
+  /** A picked point as a prop's: its height over the ground (the highway's deck, a bridge), a drone over it */
+  const propPt = (p: V3, kind: Prop['kind']) => {
+    const over = p[1] - d.ground(p[0], p[2]);
+    return { x: p[0], z: p[2], lift: kind === 'drone' ? Math.max(0, over) + DRONE_OVER : over > 0.3 ? over : 0 };
+  };
+  /** What the picture's middle shows (the free camera's aim, else along its ray) */
+  const middle = (): V3 | null => {
+    const r = d.canvas.getBoundingClientRect();
+    return pickAt(r.left + r.width / 2, r.top + r.height / 2);
+  };
+  /** The camera's heading, for a prop that stands facing the way it looks */
+  const camYaw = () => Math.atan2(-(d.target.z - d.camera.position.z), d.target.x - d.camera.position.x);
+  function newProp(kind: Prop['kind']) {
+    const p = middle() ?? [d.target.x, d.ground(d.target.x, d.target.z), d.target.z];
+    const f = addProp(film, kind, propPt(p, kind), now(), camYaw());
+    if (f === film) return;
+    propSel = f.props![f.props!.length - 1].id;
+    commit(f);
+  }
+
   /** The free camera off to a place: behind where you'd arrive, looking at it */
   function goPlace(id: string) {
     const p = PLACES.find((x) => x.id === id);
@@ -627,6 +727,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
       start += s.dur;
     });
     for (const w of warnings) html += `<s class="dir-warn" style="left:${(w.from / len) * 100}%;width:${((w.to - w.from + WARN_STEP) / len) * 100}%"></s>`;
+    // (the chosen prop's keys along the top, on the Props tab)
+    if (tab === 'props') for (const k of curProp()?.keys ?? []) html += `<i class="dir-pkey" style="left:${(k.at / len) * 100}%"></i>`;
     tl.innerHTML = html;
     tl.append(head);
     tl.setAttribute('aria-valuemax', String(len));
@@ -659,11 +761,13 @@ export function createDirectorUI(d: DirectorUIDeps) {
       return renderBody();
     }
     for (const li of body.querySelectorAll<HTMLElement>('[data-at]')) li.classList.toggle('is-here', Math.abs(Number(li.dataset.at) - cur().local) < 0.03);
+    for (const li of body.querySelectorAll<HTMLElement>('[data-pat]')) li.classList.toggle('is-here', Math.abs(Number(li.dataset.pat) - t) < 0.03);
   }
 
   function render() {
     titleEl.textContent = film.name;
     warnings = dir.ready ? pathWarnings(film, dir.camAt, d.solid) : [];
+    propWarns = dir.ready ? propWarnings(film, d.solid) : [];
     drawTimeline();
     drawPath();
     drawGuides();
@@ -683,6 +787,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     if (tab === 'camera') html = cameraTab();
     else if (tab === 'shot') html = shotTab(shot, index);
     else if (tab === 'keys') html = keysTab(shot, index);
+    else if (tab === 'props') html = propsTab();
     else if (tab === 'cards') html = cardsTab(shot);
     else html = filmTab();
     body.innerHTML = html;
@@ -722,7 +827,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   function shotTab(s: Shot, i: number) {
     const fol = subjectName(s.follow?.subject);
-    const follows: [string, string][] = [['', 'Nothing'], ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
+    const follows: [string, string][] = [['', 'Nothing'], ...(film.props ?? []).map((p): [string, string] => [`prop:${p.id}`, `Prop: ${p.name}`]), ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
     const eases: [Ease, string][] = [['linear', 'Steady'], ['in', 'Speed up'], ['out', 'Slow down'], ['inOut', 'Both']];
     const spot = s.follow && (s.follow.subject.kind === 'car' || s.follow.subject.kind === 'boat');
     return `
@@ -769,8 +874,53 @@ export function createDirectorUI(d: DirectorUIDeps) {
       .join('');
     return `
       <div class="dir-row is-tight">${btn('key', 'Key here', '', 'is-main')}${btn('start', 'Start')}${btn('end', 'End')}</div>
+      <h3 class="dir-h">Move</h3>
+      <div class="dir-grid">
+        <label>Kind<select data-a="movekind">${MOVES.map((m) => `<option value="${m}"${m === moveKind ? ' selected' : ''}>${MOVE_NAMES[m]}</option>`).join('')}</select></label>
+        <label>Size<select data-a="movesize">${SIZES.map(([v, t]) => `<option value="${v}"${v === moveSize ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      </div>
+      <div class="dir-row">${btn('move', 'Make move', 'title="The shot\'s keys made this move from where the camera is now"')}</div>
+      <h3 class="dir-h">Keys</h3>
       <ol class="dir-list">${keys}</ol>
-      <p class="mk-hint">Fly the free cam, then Key here. Drag a key on the timeline to retime it. Stops here: the camera comes to rest on it. Hold: it rests there a while.</p>`;
+      <p class="mk-hint">Fly the free cam, then Key here, or Make move from where it stands. Drag a key on the timeline to retime it. Stops here: the camera comes to rest on it. Hold: it rests there a while.</p>`;
+  }
+
+  function propsTab() {
+    const p = curProp();
+    const add = `<div class="dir-row is-tight">${btn('padd', 'Add car', 'data-kind="car" title="A car where the picture\'s middle is"', 'is-main')}${btn('padd', 'Add drone', 'data-kind="drone" title="A drone over where the picture\'s middle is"')}</div>`;
+    if (!p) return `${add}<p class="mk-hint">The film's own cars and drones, driven along a route you lay, the same every take. Point the camera where one goes, then Add.</p>`;
+    const routing = picking === 'route';
+    const models: [string, string][] = PROP_CARS.map((m) => [m, CARS[m].name]);
+    const paints: [string, string][] = CAR_PAINTS.map((c) => [c.id, c.name]);
+    const keys = p.keys
+      .map((k, j) => {
+        const bits = [`${n2(k.at)} s`, k.lift ? `up ${n2(k.lift)}` : '', k.stop ? 'stops' : ''].filter(Boolean).join(' · ');
+        const kn = (f: string, v: number | undefined, label: string, step = 0.1) => `<label>${label}<input type="number" inputmode="decimal" step="${step}" data-pk="${f}" data-k="${j}" value="${v ?? ''}"></label>`;
+        return `<li data-pat="${k.at}">
+          <div class="dir-krow"><span>${bits}</span>${btn('pgo', 'Go', `data-k="${j}"`)}${btn('phold', 'Hold', `data-k="${j}" title="It waits here a while"`)}${btn('punkey', '✕', `data-k="${j}" aria-label="Delete key"${p.keys.length <= 1 ? ' disabled' : ''}`)}</div>
+          <details data-nums="p:${esc(p.id)}:${j}"${openNums.has(`p:${p.id}:${j}`) ? ' open' : ''}><summary>Numbers</summary>
+            <div class="dir-grid is-3">
+              ${kn('at', k.at, 'At (s)', 0.05)}${kn('lift', k.lift, 'Up (m)')}<span></span>
+              ${kn('x', k.x, 'x')}${kn('z', k.z, 'z')}<span></span>
+              <label class="is-check is-wide"><input type="checkbox" data-pk="stop" data-k="${j}"${k.stop ? ' checked' : ''}>Stops here</label>
+            </div>
+          </details></li>`;
+      })
+      .join('');
+    const warns = propWarns.filter((w) => w.prop === p.id).map((w) => `<li>${n2(w.from)}–${n2(w.to)} s: ${PWHY[w.why]}<button type="button" data-a="pwarn" data-t="${w.from}">Go</button></li>`);
+    return `${add}
+      <div class="dir-grid" style="margin-top:10px">
+        <label class="is-wide">Prop<select data-a="psel">${(film.props ?? []).map((x) => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label class="is-wide">Name<input data-pf="name" maxlength="40" value="${esc(p.name)}"></label>
+        ${p.kind === 'car' ? pick('pmodel', p.model ?? 'muscle', models, 'Model') + pick('ppaint', p.paint ?? 'red', paints, 'Paint') : ''}
+      </div>
+      <h3 class="dir-h">Route</h3>
+      <div class="dir-seg-btns">${PROP_SPEEDS.map(([t], i) => btn('pspeed', t, `data-i="${i}"`, i === routeSpeed ? 'is-on' : '')).join('')}</div>
+      <div class="dir-row">${btn('route', routing ? 'Done' : 'Lay route', 'title="From the playhead: click the picture point by point, at the speed above"', routing ? 'is-on' : 'is-main')}${btn('retime', 'Retime', 'title="The whole route at the speed above"')}</div>
+      <div class="dir-row">${btn('pput', 'Key at click', 'title="Where it is at the playhead: click the picture"')}${p.kind === 'drone' ? btn('pcam', 'Key at camera', 'title="Where it is at the playhead: where the camera is"') : btn('pface', 'Face my way', 'title="Standing, it faces the way the camera looks"')}${btn('pfollow', 'Follow it', 'title="The shot rides with it, behind it (its keys start again)"')}${btn('pdrop', 'Delete')}</div>
+      <ol class="dir-list">${keys}</ol>
+      ${warns.length ? `<ul class="dir-bad">${warns.join('')}</ul>` : ''}
+      <p class="mk-hint">Lay route: the first click is where it is at the playhead, each after it further on at the speed. Hold: it waits there. The traffic stops behind a car.</p>`;
   }
 
   function cardsTab(s: Shot) {
@@ -793,7 +943,10 @@ export function createDirectorUI(d: DirectorUIDeps) {
   function filmTab() {
     const opts = [`<optgroup label="Mine">${kept.map((f) => `<option value="k:${esc(f.id)}"${f.id === film.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}${kept.some((f) => f.id === film.id) ? '' : `<option value="" selected>${esc(film.name)} (not kept yet)</option>`}</optgroup>`, `<optgroup label="Copy of">${FILMS.map((f) => `<option value="f:${esc(f.id)}">${esc(f.name)}</option>`).join('')}</optgroup>`].join('');
     const problems = filmProblems(film);
-    const warns = warnings.map((w, j) => `<li>${esc(film.shots[w.shot]?.name ?? '')}, ${n2(w.from)}–${n2(w.to)} s: ${WHY[w.why]}<button type="button" data-a="warn" data-w="${j}">Go</button></li>`);
+    const warns = [
+      ...warnings.map((w, j) => `<li>${esc(film.shots[w.shot]?.name ?? '')}, ${n2(w.from)}–${n2(w.to)} s: ${WHY[w.why]}<button type="button" data-a="warn" data-w="${j}">Go</button></li>`),
+      ...propWarns.map((w) => `<li>${esc(film.props?.find((p) => p.id === w.prop)?.name ?? '')}, ${n2(w.from)}–${n2(w.to)} s: ${PWHY[w.why]}<button type="button" data-a="pwarn" data-t="${w.from}">Go</button></li>`),
+    ];
     return `
       <div class="dir-grid">
         <label class="is-wide">Film<select data-a="open">${opts}</select></label>
@@ -825,6 +978,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     if (!b || (b as HTMLButtonElement).disabled) return;
     if (b.dataset.tab) {
       tab = b.dataset.tab as Tab;
+      drawTimeline();
       renderBody();
       return;
     }
@@ -896,7 +1050,61 @@ export function createDirectorUI(d: DirectorUIDeps) {
       case 'lock':
         return lockAim(!dir.aim);
       case 'pick':
-        return startPick();
+        return startPick('aim');
+      case 'move':
+        return commit(applyMove(film, index, moveKind, cam(), dir.poseAt(now()), moveSize));
+      case 'padd':
+        return newProp(b.dataset.kind === 'drone' ? 'drone' : 'car');
+      case 'pspeed':
+        routeSpeed = Number(b.dataset.i);
+        return renderBody();
+      case 'route':
+        return picking === 'route' ? endPick() : startPick('route');
+      case 'retime': {
+        const p = curProp();
+        return p && commit(retimeProp(film, p.id, PROP_SPEEDS[routeSpeed][1]));
+      }
+      case 'pput':
+        return startPick('put');
+      case 'pcam': {
+        const p = curProp();
+        if (!p) return;
+        const c = d.camera.position;
+        return commit(putPropKey(film, p.id, { at: now(), x: c.x, z: c.z, lift: Math.max(0, c.y - d.ground(c.x, c.z)) }));
+      }
+      case 'pface': {
+        const p = curProp();
+        return p && commit(setProp(film, p.id, { face: camYaw() }));
+      }
+      case 'pfollow': {
+        // (riding with it from a chase framing, behind it and over it, to key or make a move from)
+        const p = curProp();
+        if (!p) return;
+        const chase: CamKey = p.kind === 'car' ? { at: 0, pos: [-7, 2.6, 0], target: [4, 0.9, 0] } : { at: 0, pos: [-4, 1.2, 0], target: [3, -0.2, 0] };
+        return commit(setShot(film, index, { follow: { subject: { kind: 'prop', id: p.id }, how: 'ride' }, keys: [chase] }));
+      }
+      case 'pdrop': {
+        const p = curProp();
+        if (!p) return;
+        const f = removeProp(film, p.id);
+        propSel = f.props?.[0]?.id ?? null;
+        return commit(f);
+      }
+      case 'pgo': {
+        const p = curProp();
+        return p?.keys[k] && seek(p.keys[k].at);
+      }
+      case 'phold': {
+        const p = curProp();
+        return p && commit(holdPropKey(film, p.id, k));
+      }
+      case 'punkey': {
+        const p = curProp();
+        return p && commit(removePropKey(film, p.id, k));
+      }
+      case 'pwarn':
+        seek(Number(b.dataset.t));
+        return;
       case 'guide':
         guide = b.dataset.g as Guide;
         drawGuides();
@@ -991,6 +1199,32 @@ export function createDirectorUI(d: DirectorUIDeps) {
     if (t.dataset.a === 'path') {
       showPath = t.checked;
       return tick();
+    }
+    if (t.dataset.a === 'movekind') {
+      moveKind = v as Move;
+      return;
+    }
+    if (t.dataset.a === 'movesize') {
+      moveSize = n || 1;
+      return;
+    }
+    if (t.dataset.a === 'psel') {
+      propSel = v;
+      drawTimeline();
+      drawProps();
+      return renderBody();
+    }
+    const prop = curProp();
+    if (prop && t.dataset.pf === 'name') return commit(setProp(film, prop.id, { name: v }));
+    if (prop && t.dataset.f === 'pmodel') return commit(setProp(film, prop.id, { model: v as PropCar }));
+    if (prop && t.dataset.f === 'ppaint') return commit(setProp(film, prop.id, { paint: v as PaintId }));
+    if (prop && t.dataset.pk) {
+      const k = Number(t.dataset.k);
+      const f = t.dataset.pk;
+      if (f === 'stop') return commit(setPropKey(film, prop.id, k, { stop: t.checked || undefined }));
+      if (f === 'lift') return commit(setPropKey(film, prop.id, k, { lift: has ? n : 0 }));
+      if (!has) return;
+      return commit(setPropKey(film, prop.id, k, { [f]: n }));
     }
     if (t.dataset.kf) {
       const k = Number(t.dataset.k);
@@ -1131,11 +1365,17 @@ export function createDirectorUI(d: DirectorUIDeps) {
     e.preventDefault();
     e.stopImmediatePropagation();
     const p = pickAt(e.clientX, e.clientY);
-    endPick();
-    if (p) {
+    const mode = picking;
+    const prop = curProp();
+    if (mode !== 'route') endPick();
+    if (mode === 'aim' && p) {
       dir.aim = p;
       d.target.set(...p);
-    }
+    } else if (mode === 'route' && p && prop) {
+      // (the first point at the playhead; then each on from the last at the route's speed)
+      commit(routeTo(film, prop.id, propPt(p, prop.kind), PROP_SPEEDS[routeSpeed][1], routeFirst ? now() : undefined));
+      routeFirst = false;
+    } else if (mode === 'put' && p && prop) commit(putPropKey(film, prop.id, { at: now(), ...propPt(p, prop.kind) }));
     syncCamTools();
   };
   d.canvas.addEventListener('pointerdown', onPick, true);
@@ -1222,7 +1462,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     d.host.removeEventListener('wheel', onWheel, { capture: true });
     endPick();
     d.scene.remove(overlay);
-    for (const o of [pathCur, pathRest, keyDots, frustum]) {
+    for (const o of [pathCur, pathRest, keyDots, frustum, propCur, propRest, propDots]) {
       o.geometry.dispose();
       (o.material as THREE.Material).dispose();
     }

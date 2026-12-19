@@ -2343,6 +2343,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const filmDeps = (): DirectorDeps => ({
     root,
     host,
+    scene,
     conditions: benchSky,
     sky: (time, rain) => {
       sky.setTime(time);
@@ -2362,7 +2363,6 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         ...filmDeps(),
         camera,
         target: controls.target,
-        scene,
         canvas,
         ground: groundUnder,
         solid: (p) => !!camSolids && camSolids.gap(p, 0.01) === 0,
