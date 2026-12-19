@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { nearGate } from './nearby';
 import { Batch, canvasTex, FONT_DISPLAY, fx, glowMat, lit, moving, neon, PAL, plane, rng, toon } from './kit';
-import { INK, PALE, ROOF, STEEL, TOP, YELLOW, box, cyl, glazing, soft } from './airportkit';
+import { INK, PALE, ROOF, ROOF_LIGHT, ROOF_SEAM, STEEL, TOP, YELLOW, box, cyl, glazing, soft } from './airportkit';
 import {
   AIRPORT_LAMPS,
   BUS_BAY,
@@ -137,6 +137,24 @@ function hall(b: Batch, group: THREE.Group, crowd: Idle[], low: boolean) {
   const rg = new THREE.ExtrudeGeometry(roof, { depth: x1 - x0 + 2, bevelEnabled: false });
   rg.rotateY(-Math.PI / 2).translate(x1 + 1, 0, 0);
   b.add(rg, ROOF);
+  // (the improvement loop's H31, R1: from the air one plain white sweep) Standing seams over it every 3, a band of
+  // rooflights along its crest and a darker trim along its eaves; all in the shared paint
+  const band = (lift: number, th: number, z0b: number, z1b: number) => {
+    const sh = new THREE.Shape();
+    const pts = profile.filter(([zz]) => zz >= z0b - 1e-6 && zz <= z1b + 1e-6);
+    pts.forEach(([zz, y], i) => sh[i ? 'lineTo' : 'moveTo'](zz, y + 0.36 + lift));
+    for (const [zz, y] of [...pts].reverse()) sh.lineTo(zz, y + 0.36 + lift + th);
+    return sh;
+  };
+  const seam = band(0.004, 0.05, -Infinity, Infinity);
+  for (let x = x0 + 1.5; x < x1; x += 3) {
+    const g = new THREE.ExtrudeGeometry(seam, { depth: 0.1, bevelEnabled: false });
+    b.add(g.rotateY(-Math.PI / 2).translate(x + 0.05, 0, 0), ROOF_SEAM);
+  }
+  const [c0, c1] = [profile[11][0], profile[17][0]];
+  const glass = new THREE.ExtrudeGeometry(band(0.01, 0.04, c0, c1), { depth: x1 - x0 - 4, bevelEnabled: false });
+  b.add(glass.rotateY(-Math.PI / 2).translate(x1 - 2, 0, 0), ROOF_LIGHT);
+  for (const [zz, y] of [profile[0], profile[profile.length - 1]]) box(b, x0 - 1, y + 0.3, zz - 0.06, x1 + 1, y + 0.44, zz + 0.06, ROOF_SEAM);
   // A neon trim under the canopy's edge, and its columns
   box(b, x0 - 1, H - 0.18, z0 - 4.25, x1 + 1, H - 0.12, z0 - 4.15, soft(PAL.cyan));
   for (let x = x0 + 4; x < x1; x += 10) cyl(b, 0.16, H - 0.1, x, 0, z0 - 3.6, PALE, 10);

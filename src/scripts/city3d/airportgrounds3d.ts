@@ -91,7 +91,7 @@ import {
   type Pt,
   type Rect,
 } from './airfield';
-import { G, INK, MARK, PALE, ROOF, STEEL, TOP, WHITE, YELLOW, box, cyl, glazing, light, mark, soft } from './airportkit';
+import { G, INK, MARK, PALE, ROOF, ROOF_LIGHT, ROOF_SEAM, STEEL, TOP, WHITE, YELLOW, box, cyl, glazing, light, mark, soft } from './airportkit';
 import { buildFx, chainMesh } from './grime';
 import type { Tick } from './world';
 
@@ -479,7 +479,7 @@ function fence(b: Batch, fxb: Batch, sx0: number, sx1: number) {
  * A shallow barrel roof: an arc `rise` high over a span `W`, running `len` along x or z from its middle, its
  * springing line at `y`, and the ends closed with the arc's segment
  */
-function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number, W: number, rise: number, y: number, mat: THREE.Material) {
+function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number, W: number, rise: number, y: number, mat: THREE.Material, ends = true) {
   const R = (W * W) / (8 * rise) + rise / 2;
   const half = Math.asin(W / 2 / R);
   // Around y, centred on +x (the arc's top after the turn), then laid along x or z
@@ -492,7 +492,7 @@ function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number,
   }
   // (the segment in x, y: turned to face along x it spans z)
   const end = (sx: number) => new THREE.ShapeGeometry(seg).rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).translate((sx * len) / 2, 0, 0);
-  for (const g of [arc, end(1), end(-1)]) {
+  for (const g of ends ? [arc, end(1), end(-1)] : [arc]) {
     if (along === 'z') g.rotateY(Math.PI / 2);
     b.add(g.translate(cx, 0, cz), mat);
   }
@@ -511,6 +511,9 @@ function concourses(b: Batch, low: boolean) {
     for (const x of [x0, x1 - 0.6]) box(b, x, 0, z0, x + 0.6, H - 0.3, z1, PALE);
     // A shallow barrel roof with a lit edge on the airside
     barrel(b, (x0 + x1) / 2, (z0 + z1) / 2, 'x', x1 - x0 + 0.6, z1 - z0, 1.7, H - 0.4, ROOF);
+    // (H31: the barrel's ribs every 3 and a rooflight strip along its crest, so it reads as a roof from the air)
+    for (let x = x0 + 1.5; x < x1; x += 3) barrel(b, x, (z0 + z1) / 2, 'x', 0.1, z1 - z0 - 0.1, 1.7, H - 0.4 + 0.03, ROOF_SEAM, false);
+    box(b, x0 + 2, H - 0.4 + 1.7 + 0.005, (z0 + z1) / 2 - 0.7, x1 - 2, H - 0.4 + 1.7 + 0.045, (z0 + z1) / 2 + 0.7, ROOF_LIGHT);
     box(b, x0 - 0.2, H - 0.42, z1 + 0.05, x1 + 0.2, H - 0.34, z1 + 0.12, soft('#00eaff'));
     if (!low) for (let x = x0 + 6; x < x1 - 4; x += 16) box(b, x, H + 0.6, (z0 + z1) / 2 - 1, x + 2.4, H + 1.2, (z0 + z1) / 2 + 1, STEEL);
   }
