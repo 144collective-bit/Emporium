@@ -1,5 +1,6 @@
 // Records a film (director.ts, films.ts; docs/film-plan.md) to an MP4 for posting. Run after `npm run build`:
 //   npm run film -- trailer           → film/trailer.mp4 (not kept in git)
+//   npm run film -- my-cut.json       a film made in director's mode (`?director`, its Save file), by its own id
 // It serves the built site and opens it in a headless Chromium with ?film=<id>&rec, waits for every district and site
 // to be built, then puts the film at each frame's moment in turn (window.__film.seek), waits for it to be drawn and
 // shoots it, piping the frames to ffmpeg (H.264, yuv420p, faststart: what X and Telegram take). The renderer's speed
@@ -15,7 +16,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const id = (process.argv[2] ?? 'trailer').replace(/[^\w-]/g, '');
+const arg = process.argv[2] ?? 'trailer';
+// (a film from director's mode: put in the headless browser's own store, where ?film= finds the owner's films: director.ts)
+const fromFile = arg.endsWith('.json') ? JSON.parse(readFileSync(resolve(arg), 'utf8')) : null;
+const id = String(fromFile?.id ?? arg).replace(/[^\w-]/g, '');
 const DIST = resolve(process.env.DIST ?? 'dist');
 if (!existsSync(join(DIST, 'index.html'))) {
   console.error('[film] no built site: run `npm run build` first');
@@ -53,11 +57,12 @@ try {
   const page = await ctx.newPage();
   // (the same night every time: what runs on the wall clock, the swing bridge and the tall ship, stands the same)
   await page.clock.setFixedTime(new Date('2026-06-01T23:30:00Z'));
-  await page.addInitScript(() => {
+  await page.addInitScript((kept) => {
     try {
       localStorage.setItem('city-card', 'hidden');
+      if (kept) localStorage.setItem('degen-city-films-v1', kept);
     } catch {}
-  });
+  }, fromFile ? JSON.stringify({ v: 1, films: [fromFile] }) : null);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const t0 = Date.now();

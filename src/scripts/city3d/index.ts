@@ -156,7 +156,7 @@ import type { Outfit } from './wardrobe';
 import type { GameDeps } from './ui';
 import type { Bench } from './bench';
 import type { Shots } from './shots';
-import type { Director } from './director';
+import type { Director, DirectorDeps } from './director';
 import { antialias } from './targets';
 import { PACKED, TILE_SHADOWS, UV, tileBatch } from './tilebatch';
 import { hazeHorizon } from './tileplan';
@@ -2339,23 +2339,20 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     });
   // ?film=<id>: the director plays a film over the city (director.ts, docs/film-plan.md), a chunk of its own too
   let film: Director | null = null;
-  if (query.has('film'))
-    void import('./director').then(({ createDirector }) => {
-      film = createDirector(
-        {
-          root,
-          host,
-          conditions: benchSky,
-          built: () => !works.stats().waiting && !districts.pending(),
-          want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
-          near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
-          cars: () => bodies.cars,
-          boats: () => bodies.boats,
-        },
-        query.get('film') ?? '',
-        query.has('rec')
-      );
-    });
+  const filmDeps = (): DirectorDeps => ({
+    root,
+    host,
+    conditions: benchSky,
+    built: () => !works.stats().waiting && !districts.pending(),
+    want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
+    near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
+    cars: () => bodies.cars,
+    boats: () => bodies.boats,
+  });
+  if (query.has('film')) void import('./director').then(({ createDirector }) => (film = createDirector(filmDeps(), query.get('film') ?? '', { rec: query.has('rec') })));
+  // ?director: director's mode, films made in the city with the free camera (directorui.ts), its own chunk
+  else if (query.has('director'))
+    void import('./directorui').then(({ createDirectorUI }) => createDirectorUI({ ...filmDeps(), camera, target: controls.target, use: (d) => (film = d) }));
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
   let perf: typeof import('./perf') | null = null;

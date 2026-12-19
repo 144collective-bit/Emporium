@@ -83,7 +83,39 @@ camera in the world and turns it to the thing.
   low on the water behind a boat under the bridges. The Sky Wheel can be
   followed (`wheel`) but isn't in this cut (a turn takes six minutes).
 
-### Phase 3: Degen on screen (the actor)
+### Phase 3: director's mode (built 2026-12-19)
+
+The owner's ask: tools to make the scenes, not numbers written by hand. A
+hidden editor in the city itself, `?director` (no button leads there), its
+own chunk (`directorui.ts`, its rules DOM-free in `filmedit.ts`):
+
+- **Framing:** the free camera (drag, WASD, the lens slider) frames a shot
+  with the city held at the playhead's moment: the traffic still, the
+  aircraft and the monorail where the film has them (the director in its
+  edit mode, `?film`'s own engine). **Key here** (K) puts down where the
+  camera stands at the playhead, in what the shot follows' own frame where
+  it follows something; each key can be gone to, set again or taken out.
+- **The timeline:** the shots end to end with their keys and cards on it; a
+  press or a drag scrubs, the arrows and `,` `.` step a frame, `[` `]` go
+  cut to cut. **Play** (P) plays from the playhead; **Shot cam** (F) shows
+  the film's own camera there.
+- **Shots:** new (a still camera where it stands), copied, moved, deleted;
+  its length (keys and cards stretched to fit), pace, fades, shake, speed
+  (slow motion), what it follows (a car, a car on the highway, a boat, the
+  monorail, an aircraft, a Sky Wheel capsule; ridden with or aimed at, the
+  keys kept where they were), its clock at the cut.
+- **Cards:** the logo, a title or a line, their words, where and when. The
+  words typed show only in that browser until copied into `films.ts`, and
+  are draft until the owner says (the rule that visitors can't type text
+  that shows holds: no visitor ever sees them).
+- **Kept:** every edit at once in the browser (`degen-city-films-v1`, in the
+  save's backup, read back by `cleanFilms()`), and Undo (Ctrl+Z). A made
+  film can be opened as a copy to cut. **Copy code** gives it as code for
+  `films.ts`; **Save file** as a file the recorder takes
+  (`npm run film -- <file>.json`); `?film=<id>` plays a kept one in that
+  browser.
+
+### Phase 4: Degen on screen (the actor)
 
 Degen as an actor: put on a mark, walked, run, turned and acted (the motion
 capture, the emotes, the moments: a door, getting in and out of the car)
@@ -92,23 +124,23 @@ fast down the highway and the exits, his motorbike, his jet over the
 skyline. Driven by a script in place of the keys (the same walk mode, the
 same physics), so it looks as the game plays.
 
-### Phase 4: the Fight Club bout
+### Phase 5: the Fight Club bout
 
 Degen and a sparring partner in the ring (the Fight Club's own moves and
 records), the crowd round it; slow motion on the big punches (the shot's
 `speed`), close cameras round the ropes. The only fighting there is.
 
-### Phase 5: the range and the drones
+### Phase 6: the range and the drones
 
 Target practice at the range: the dummies, the drones taken out of the sky,
 the shells, the muzzle's flash, slow motion. Never at anyone.
 
-### Phase 6: the kart race and the stunts
+### Phase 7: the kart race and the stunts
 
 Riverside Raceway: a race of karts, the camera low at the bends, on the
 kerb, chasing; the jumps; the free-run and the climb over a wall.
 
-### Phase 7: the cut
+### Phase 8: the cut
 
 The whole trailer put together (about 60 to 90 s): the order, the pace,
 the cards' words with the owner. A sound track only if the owner supplies
@@ -116,20 +148,20 @@ one (put on with ffmpeg; the city's own sound stays off until a visitor
 turns it on). A 9:16 cut for phones (its own framing, no bars) and
 1080p.
 
-### Phase 8: cut scenes in the game
+### Phase 9: cut scenes in the game
 
 The same director playing short scenes in play (waking at home the first
 time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 and 2)
+## Checked (Phases 1 to 3)
 
-`tests/film.test.ts` (Phase 2: a followed thing's frame, the wall clock set
+`tests/filmedit.test.ts` (Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 2: a followed thing's frame, the wall clock set
 at a cut and only going forward, the frame's time running on, the
 monorail, an aircraft and a capsule followed from the clock, riding and
 aiming, a car standing in at its spot until found; Phase 1: the path through its keys and smooth through them,
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways.

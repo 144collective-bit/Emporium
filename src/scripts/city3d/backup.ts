@@ -30,6 +30,8 @@ export const BACKUP_KEYS = [
   'degen-city-ghosts-v3',
   // (the settings, docs/settings-plan.md: the owner's pick, in the backup)
   'degen-city-settings-v1',
+  // (the owner's films from director's mode, docs/film-plan.md Phase 3: filmedit.ts FILMS_KEY, read back by cleanFilms())
+  'degen-city-films-v1',
 ] as const;
 export type BackupKey = (typeof BACKUP_KEYS)[number];
 export const BACKUP_KIND = 'sector7-save';

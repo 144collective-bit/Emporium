@@ -93,7 +93,7 @@ it and has been retired completely. Build only on what's here.
 | Phones, start-up, lazy chunks, baked data, textures, draw calls, shadows, near and far, sites, building kits, lazy districts, `?fps`, `?bench`, the snapshot | `docs/guide/performance.md` |
 | The owner's live settings (places and features switched from outside) | `docs/guide/live-settings.md` |
 | Wallet log-in, multiplayer, the game server | `docs/guide/multiplayer.md` |
-| Films: the director, the trailer, recording it to an MP4 (`docs/film-plan.md`) | `docs/guide/film.md` |
+| Films: the director, the trailer, director's mode (`?director`), recording it to an MP4 (`docs/film-plan.md`) | `docs/guide/film.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |
 | Build mode and the grand station (both retired) | `docs/guide/retired.md` |
 | The nightly improvement loop (its standing sign-off, rules, levels and log) | `docs/improvement-loop-plan.md` |

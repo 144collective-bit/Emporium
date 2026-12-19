@@ -17,9 +17,18 @@
  * to be told the moment: `window.__film.seek(t)` puts the film there, and
  * `frames` counts the frames drawn since, so a slow headless renderer
  * records it a frame at a time.
+ *
+ * Director's mode (`?director`, directorui.ts) runs it to edit a film: given
+ * the film itself (`setFilm()` with each edit), held at the playhead
+ * (`seek()`), played from there (`play()`) and back to the playhead at its
+ * end, and let go of the camera (`free`) for the free camera to frame a shot
+ * with the city held at the playhead's moment (its traffic, its aircraft
+ * where the shot has them). `?film=` plays the owner's films kept in this
+ * browser too (filmedit.ts), by their ids.
  */
 import type * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, shotAt, WIDE, type Card, type Subject, type SubjectPose } from './film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, scheduledPose, shotAt, standIn, WIDE, type Card, type Film, type Subject, type SubjectPose } from './film';
+import { cleanFilms, FILMS_KEY } from './filmedit';
 import { filmById, FILMS } from './films';
 import { WATER_Y } from './river';
 import { DECK_HALF, DECK_Y, ringS } from './viaduct';
@@ -48,7 +57,7 @@ const JUMPED = 25;
 const SETTLE_MS = 3000;
 
 const CSS = `
-.city.is-film > :not([data-city3d]), .city.is-film .city-pins, .city.is-film .city-stats { opacity: 0 !important; pointer-events: none !important; }
+.city.is-film > :not([data-city3d]), .city.is-film .city-pins, .city.is-film .city-stats, .city.is-film .city-hud { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
 .film { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; color: #fff; }
 .film-bar { position: absolute; left: 0; right: 0; height: 0; background: #000; }
 .film-bar.is-top { top: 0; }
@@ -65,17 +74,35 @@ const CSS = `
 .film .mk-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); pointer-events: auto; }
 `;
 
-export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
-  const film = filmById(id) ?? FILMS[0];
+export interface DirectorOpts {
+  /** Recording (scripts/film.mjs): told the moment, each drawn once */
+  rec?: boolean;
+  /** Director's mode's: held at the playhead, played from it, and at the end this (it stays) */
+  edit?: { onEnd(): void };
+}
+
+/** The owner's films kept in this browser (director's mode) */
+export function keptFilms(): Film[] {
+  try {
+    return cleanFilms(JSON.parse(localStorage.getItem(FILMS_KEY) ?? 'null'));
+  } catch {
+    return [];
+  }
+}
+
+export function createDirector(d: DirectorDeps, which: Film | string, opts: DirectorOpts = {}) {
+  const rec = !!opts.rec;
+  const edit = opts.edit;
+  let film = typeof which === 'string' ? (filmById(which) ?? keptFilms().find((f) => f.id === which) ?? FILMS[0]) : which;
   const problems = filmProblems(film);
-  if (problems.length) console.warn('[film]', problems.join('; '));
-  const length = filmLength(film);
+  if (problems.length && !edit) console.warn('[film]', problems.join('; '));
+  let length = filmLength(film);
 
   d.root.classList.add('is-film');
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.append(style);
-  const restore = d.conditions(film.night);
+  let restore = d.conditions(film.night);
 
   // The overlay: the bars, the cards, the black, and (played, not recorded) a close button
   const el = document.createElement('div');
@@ -86,7 +113,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
   const bars = [...el.querySelectorAll<HTMLElement>('[data-film-bar]')];
   const note = el.querySelector<HTMLElement>('[data-film-note]')!;
   if (rec) note.hidden = true;
-  else {
+  else if (!edit) {
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'mk-x';
@@ -103,7 +130,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
     e.stopImmediatePropagation();
     stop();
   };
-  if (!rec) addEventListener('keydown', onKey, true);
+  if (!rec && !edit) addEventListener('keydown', onKey, true);
 
   // The title screen's own logo (the owner's art), for the logo cards
   const logoImg = d.root.querySelector<HTMLImageElement>('.city-start-brand img, img.city-start-brand');
@@ -148,6 +175,10 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
   let fresh = true;
   let barPx = -1;
   let ending = false;
+  /** Where it played from (director's mode) */
+  let from = 0;
+  /** Letting go of the camera (director's mode: the free camera frames a shot) */
+  let free = false;
   /** When the recording last sought a moment */
   let soughtAt = -Infinity;
   /** Whether that moment waits for its view to be built (a cut or a jump) */
@@ -197,8 +228,9 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
     /** The film at `t` seconds (recording) */
     seek(t: number) {
       const to = Math.max(0, Math.min(length, t));
-      // (only a cut or a jump waits for its view to be built: the next frame of a shot is a step from the last)
-      settle = !seeking || Math.abs(to - ft) > 0.25 || shotAt(film, to).index !== shotAt(film, ft).index;
+      // (only a cut or a jump waits for its view to be built: the next frame of a shot is a step from the last; never
+      // in director's mode, which moves about at a touch)
+      settle = !edit && (!seeking || Math.abs(to - ft) > 0.25 || shotAt(film, to).index !== shotAt(film, ft).index);
       seeking = true;
       soughtAt = performance.now();
       ft = to;
@@ -217,7 +249,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
       barPx = bar;
       for (const b of bars) b.style.height = `${bar}px`;
     }
-    black.style.opacity = String(ready ? blackAt(film, ft) : 1);
+    black.style.opacity = String(ready ? (free ? 0 : blackAt(film, ft)) : 1);
     const showing = new Set<Card>();
     if (ready)
       for (const { card, alpha } of cardsAt(film, ft)) {
@@ -229,7 +261,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
 
   // The wall clock the film's while it plays (Date.now(): what runs on it for everyone), the real one before and after
   const realNow = Date.now;
-  if (film.clock !== undefined) Date.now = () => (active && ready ? Math.round(cityClock(film, ft) * 1000) : realNow.call(Date));
+  Date.now = () => (active && ready && film.clock !== undefined ? Math.round(cityClock(film, ft) * 1000) : realNow.call(Date));
 
   function stop() {
     if (!active) return;
@@ -251,6 +283,60 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
     get active() {
       return active;
     },
+    stop,
+    /** The film's time (seconds) and length */
+    get time() {
+      return ft;
+    },
+    get length() {
+      return length;
+    },
+    get ready() {
+      return ready;
+    },
+    get playing() {
+      return active && ready && !seeking;
+    },
+    /** Letting go of the camera, for the free camera (director's mode) */
+    get free() {
+      return free;
+    },
+    set free(v: boolean) {
+      free = v;
+    },
+    /** The film edited (director's mode): played from where it was */
+    setFilm(f: Film) {
+      if (f.night !== film.night) {
+        restore();
+        restore = d.conditions(f.night);
+      }
+      film = f;
+      length = filmLength(f);
+      ft = Math.min(ft, length);
+      locked.clear();
+      for (const e of made.values()) e.remove();
+      made.clear();
+      barPx = -1;
+    },
+    /** Held at `t` (director's mode's playhead) */
+    seek: (t: number) => api.seek(t),
+    /** Played in real time from `t` (director's mode), held again at its end */
+    play(t: number) {
+      from = Math.max(0, Math.min(length, t));
+      ft = from;
+      seeking = false;
+      startReal = -1;
+      ending = false;
+    },
+    /** Where the film's camera is at `t` (director's mode: the free camera put there) */
+    camAt: (t: number) => cameraAt(film, t, live),
+    /** Where the thing the shot at `t` follows is (null: it follows nothing), for a key put down there */
+    poseAt(t: number): SubjectPose | null {
+      const { index, shot } = shotAt(film, t);
+      const s = shot.follow?.subject;
+      if (!s) return null;
+      return scheduledPose(s, cityClock(film, t)) ?? live(s, index) ?? standIn(s);
+    },
     /** Recording, and this moment drawn: nothing more is drawn until the next (so the capture isn't kept waiting) */
     get held() {
       return active && rec && seeking && api.frames >= 1;
@@ -268,7 +354,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
       if (base < 0) base = real;
       if (!seeking) {
         if (startReal < 0) startReal = real;
-        ft = Math.min(length, real - startReal);
+        ft = Math.min(length, from + real - startReal);
       }
       return base + cityPace(film, ft);
     },
@@ -282,6 +368,15 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
       if (!ready && d.built()) {
         ready = api.ready = true;
         note.hidden = true;
+      }
+      // (director's mode, played to the end: held there)
+      if (edit && ready && !seeking && ft >= length) {
+        seeking = true;
+        edit.onEnd();
+      }
+      if (free) {
+        paint();
+        return false;
       }
       const c = cameraAt(film, ready ? ft : 0, live);
       camera.position.set(...c.pos);
@@ -298,7 +393,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
       fresh = false;
       paint();
       // (played to its end: the last frame held a moment, then the city's own again)
-      if (ready && !seeking && !rec && ft >= length && !ending) {
+      if (ready && !seeking && !rec && !edit && ft >= length && !ending) {
         ending = true;
         setTimeout(stop, 600);
       }

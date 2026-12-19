@@ -39,14 +39,45 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `held` (recording, the moment drawn once): nothing more is drawn until the
   next seek, so the capture isn't kept waiting behind a frame of the same
   moment (index.ts skips the draw).
+  Its edit mode (`opts.edit`, director's mode): given the film itself and
+  `setFilm()` with each edit, held at the playhead (`seek()`, no settling),
+  `play(t)` from it and held again at the end (`onEnd`), `free` (the free
+  camera has the view: `place()` only paints the overlay, no black), and
+  `camAt(t)` / `poseAt(t)` (the film's camera, and where a following shot's
+  thing is, at a moment). `?film=` also finds the owner's films kept in
+  that browser (`keptFilms()`).
+- `filmedit.ts` (DOM-free, on `DOM_FREE`, `tests/filmedit.test.ts`):
+  director's mode's edits, each a new film: `newFilm()`, `addShot()`,
+  `dupShot()`, `moveShot()`, `removeShot()`, `setShot()`, `setDur()` (keys
+  and cards stretched), `putKey()` / `removeKey()` (the first key at 0, the
+  last at the end), `keyFrom()` (a key from the camera, through `toFrame()`
+  into a followed thing's frame), `refollow()` (a new thing followed, the
+  keys kept where they were at a moment), `addCard()` / `setCard()` /
+  `removeCard()` (`cleanText()`: one short line), `subjectFor()` /
+  `subjectName()`. Kept: `FILMS_KEY` (`degen-city-films-v1`, in
+  `BACKUP_KEYS`), `cleanFilm()` / `cleanFilms()`, `packFilms()`,
+  `keepFilm()`. Out: `filmSource()` (code for `films.ts`, its problems as
+  comments over it).
+- `directorui.ts` (its own chunk, loaded only for `?director`): the editor
+  panel (the arcade kit, `.mk.dir`: beside the picture on a wide screen, a
+  bottom sheet below 900px, folded to start with on a phone), the
+  transport, the timeline (`.dir-tl`), the Shot, Keys, Cards and Film tabs.
+  Its keys are caught first (K, P, F, `,` `.` `[` `]`, Esc, Ctrl+Z) and the
+  city's other letter keys held back (its menus would open hidden behind
+  the editor); flying's keys go through. ✕ closes it back to the city.
 - `index.ts`: `?film=<id>` loads it; the frame's `t` comes from
   `film.clock()` while it's active; the camera is the film's before the
   review shots' and the benchmark's; every district is loaded while it
-  plays. `CityMap.astro` goes straight into the City view for it, as for
-  `?shots` and `?bench`.
+  plays. `?director` loads `directorui.ts` (`filmDeps()` shared with
+  `?film`; `use()` hands the frame its director). `CityMap.astro` goes
+  straight into the City view for both, as for `?shots` and `?bench`.
 - Watching one live: `/?film=trailer` (✕ or Esc stops it).
+- Making one: `/?director` (the last film worked on, else a copy of the
+  trailer; Copy code to put it in `films.ts`, Save file to record it).
 - Recording one: `npm run build`, then `npm run film -- trailer` →
-  `film/trailer.mp4` (git-ignored). `FILM_SIZE=1920x1080`, `FILM_FPS=24`,
+  `film/trailer.mp4` (git-ignored); a film saved from director's mode:
+  `npm run film -- my-cut.json` (put in the headless browser's store, by
+  its own id). `FILM_SIZE=1920x1080`, `FILM_FPS=24`,
   `FILM_FROM=6 FILM_TO=10.5` (a stretch), `FILM_STILLS=2,7.5,13` (stills
   in `film/trailer-stills/`, to check the framing quickly). Headless and on
   the CPU (the software renderer), the city builds in about a minute and a
