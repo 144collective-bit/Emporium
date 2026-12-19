@@ -232,6 +232,9 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts` (the petrol station's, car wash's and bus garage's forecourts a dropped kerb over
   their frontage, laid in pieces each at the kerb found there, the loop's R2)
   (`registerHighRoad()`, from village3d.ts): every kind in a building's own frame, the signs one atlas (`siteMat`).
+  The rows', parade's and the boarded Duke's backs (the loop's H34: from the Field they read as long blank walls):
+  `backOf()`, a back door and a kitchen window at the ground and two sashes a storey over (the parade's a long band,
+  the Duke's boarded), at every distance in the front's own glass, paint and stone (no new draws); their sills near.
   **At street level** (`docs/highroad-plan.md`, the owner's ask, 2026-12-04; `highroaddress.ts`, DOM-free, tested in
   `tests/highroaddress.test.ts`): each parade and row shop's trade from its sign (`TRADE_OF`), its door and a row's
   flat's door (`SHOP_DRESS`: Rosa's door in its middle), the late ones (`LATE`: the takeaways, the chippy, the corner
