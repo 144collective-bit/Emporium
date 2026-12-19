@@ -1657,3 +1657,7 @@ session.)
   no joints, soffit or light. **H34 (R1)**, the long two-tone building beyond the terraces from the Field
   (`lot9-field`, from -150, 470 looking north-west): red and yellow walls with no windows or doors. Fixes nothing (the
   hunt's rule).
+- 2026-12-19, night 29 pass 1 (22:10): H33 withdrawn, no repair. A probe of the scene at `north-street` (from -30, 2.2,
+  -60) showed the hunt's camera stood inside tower `un-d1`'s base (highrise.ts: x -41.4 to -28.1, z -73.5 to -50), so
+  the "beam" was that tower seen from inside its own walls, not anything a visitor meets (walk mode keeps them out of
+  it). Plan edit only, no code changed. Next: H34. Main green (Build site for #515 passed).
