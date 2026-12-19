@@ -324,8 +324,12 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
             for (let i = 1; i < idx.length - 1; i++) {
               const q = idx[i];
               // (a filled gap: a clump every few metres along it, at no even spacing)
-              const filled = q.fill && q.w > 0.6 && Math.floor((q.cum + bi * 1.3) / 3.7) !== Math.floor((idx[i - 1].cum + bi * 1.3) / 3.7);
-              if (!filled && (q.w < 0.35 || idx[i - 1].w > q.w || idx[i + 1].w > q.w)) continue;
+              // (H27b: a filled gap takes this rule alone, a clump every 3 to 5 metres; the bulges' rule fired at every
+              // ripple of the filled gravel's edge and made a row)
+              const beat = (c: number) => Math.floor((c + bi * 1.3 + 1.2 * Math.sin(c * 0.37 + bi)) / 3.9);
+              if (q.fill) {
+                if (q.w <= 0.6 || beat(q.cum) === beat(idx[i - 1].cum)) continue;
+              } else if (q.w < 0.35 || idx[i - 1].w > q.w || idx[i + 1].w > q.w) continue;
               const at = (d: number, side: number): Pt => [q.p[0] + q.n[0] * d - q.n[1] * side, q.p[1] + q.n[1] * d + q.n[0] * side];
               const [bx, bz] = at(WALK_W + q.w * 0.5, 0.15);
               b.add(new THREE.IcosahedronGeometry(0.22, 0).scale(1.2, 0.7, 1).translate(bx, 0.1, bz), STONE);
