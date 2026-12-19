@@ -1594,3 +1594,10 @@ session.)
   frame's mirroring), so it was tightened before merging. Tested (tests/westlake.test.ts: the field alternates
   between flags and plain stone). Shot before (the hunt's `park-terrace2`) and after. Typecheck, lint, `npm test`
   (3081 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-19, night 27 pass 4 (01:10): H26b (R2), H26's leftover. The base course (resorts3d.ts `baseCourse()`) now
+  takes every resort tower standing on the ground over 10 high, not 15: the Golden Scarab's flanking pair (12) and Big
+  City's brick tower (14.6), with service doors on their backs; and the pyramid's foot, round its sides and back. The
+  shared paint, no new draws. Tested (tests/resorts.test.ts: the lower towers and the pyramid met before their walls
+  from behind). Shot after (`strip-back`, `strip-back-close`). Close to, the pyramid's plinth reads as a long plain
+  dark wall: a candidate for a later dressing. Typecheck, lint, `npm test` (3081 pass), `test:wide`, build, bake,
+  budget (bootJs 754.4 of 775 KB), smoke (foot).
