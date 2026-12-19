@@ -1,0 +1,43 @@
+# Films: the director, the trailer, recording
+
+The plan, its phases and where they stand: `docs/film-plan.md`.
+
+- `film.ts` (DOM-free, on `DOM_FREE`, tested in `tests/film.test.ts`): the
+  rules. `Film` (its shots, the night or the day, letterbox `bars`, the
+  lens), `Shot` (`dur`, `keys` of `CamKey` (`at`, `pos`, `target`, `fov`),
+  `ease`, `shake`, `speed` for the city's clock, `cards`, `fadeIn`,
+  `fadeOut`), `Card` (`logo`, `title` or `line`, `from` / `to` in the shot,
+  `centre` or `low`). `cameraAt()` (the path: a Hermite spline with
+  Catmull-Rom slopes, smooth through every key), `cityClock()`,
+  `cardsAt()`, `blackAt()`, `shotAt()`, `frameCount()`, `filmProblems()`.
+  Everything is worked out from the film's time, never the wall clock.
+- `films.ts` (DOM-free): `FILMS`, `filmById()`. The trailer (`trailer`),
+  built a part a phase; its keys are world numbers, as the review views'
+  are. A new film or shot must pass the tests: inside the wall and over the
+  ground all the way, cards short.
+- `director.ts` (its own chunk, loaded only for `?film`): `createDirector()`.
+  Hides the city's own buttons, cards and pins (`.is-film`), clear night or
+  day (`benchSky`), the overlay inside `[data-city3d]` (the bars, the cards,
+  the black, ✕), `clock()` (the frame's time while it plays), `place()` (the
+  camera, its near plane, the overlay), `drawn()`. `window.__film`: `ready`,
+  `length`, `seek(t)`, `frames`; `waiting` (before it plays, and a recording's
+  frame for up to `SETTLE_MS` after a cut or a jump) gives the frame's time to building,
+  as the benchmark's wait does, rather than drawing the same picture again.
+  `held` (recording, the moment drawn once): nothing more is drawn until the
+  next seek, so the capture isn't kept waiting behind a frame of the same
+  moment (index.ts skips the draw).
+- `index.ts`: `?film=<id>` loads it; the frame's `t` comes from
+  `film.clock()` while it's active; the camera is the film's before the
+  review shots' and the benchmark's; every district is loaded while it
+  plays. `CityMap.astro` goes straight into the City view for it, as for
+  `?shots` and `?bench`.
+- Watching one live: `/?film=trailer` (✕ or Esc stops it).
+- Recording one: `npm run build`, then `npm run film -- trailer` →
+  `film/trailer.mp4` (git-ignored). `FILM_SIZE=1920x1080`, `FILM_FPS=24`,
+  `FILM_FROM=6 FILM_TO=10.5` (a stretch), `FILM_STILLS=2,7.5,13` (stills
+  in `film/trailer-stills/`, to check the framing quickly). Headless and on
+  the CPU (the software renderer), the city builds in about a minute and a
+  frame takes under a second at 1280x720 (the 25 s opening records in about
+  ten minutes): the city runs on the film's clock, so slow is never wrong.
+  Frames go through Chrome's own capture (`Page.captureScreenshot`, made
+  for speed), not `page.screenshot()`, which is three times slower here.

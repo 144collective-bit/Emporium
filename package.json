@@ -18,6 +18,7 @@
     "golfmap": "node scripts/golfmap.mjs",
     "airbasemap": "node scripts/airbasemap.mjs",
     "shots": "node scripts/shots.mjs",
+    "film": "node scripts/film.mjs",
     "smoke": "node scripts/walk-smoke.mjs",
     "memcheck": "node scripts/memcheck.mjs",
     "kart-fit": "node scripts/kart-fit.mjs"

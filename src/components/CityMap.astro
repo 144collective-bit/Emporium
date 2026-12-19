@@ -1809,8 +1809,10 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     live.onChange(paintLive);
     // (a notice's from and until come round on their own)
     setInterval(() => paintBanner(live.now), 60_000);
-    // ?bench (the benchmark, bench.ts) and ?shots (the review shots, shots.ts): straight into the 3D city's City view, no
-    // menu and no waking at home (on foot the haze holds the far sites back, and neither starts while he walks)
-    if ((new URLSearchParams(location.search).has('bench') || new URLSearchParams(location.search).has('shots')) && gl) enter(false, true);
+    // ?bench (the benchmark, bench.ts), ?shots (the review shots, shots.ts) and ?film (a film, director.ts): straight into
+    // the 3D city's City view, no menu and no waking at home (on foot the haze holds the far sites back, and none of them
+    // starts while he walks)
+    const straightIn = new URLSearchParams(location.search);
+    if ((straightIn.has('bench') || straightIn.has('shots') || straightIn.has('film')) && gl) enter(false, true);
   }
 </script>

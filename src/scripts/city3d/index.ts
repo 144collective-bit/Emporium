@@ -156,6 +156,7 @@ import type { Outfit } from './wardrobe';
 import type { GameDeps } from './ui';
 import type { Bench } from './bench';
 import type { Shots } from './shots';
+import type { Director } from './director';
 import { antialias } from './targets';
 import { PACKED, TILE_SHADOWS, UV, tileBatch } from './tilebatch';
 import { hazeHorizon } from './tileplan';
@@ -2336,6 +2337,23 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         query.get('shots') === 'night'
       );
     });
+  // ?film=<id>: the director plays a film over the city (director.ts, docs/film-plan.md), a chunk of its own too
+  let film: Director | null = null;
+  if (query.has('film'))
+    void import('./director').then(({ createDirector }) => {
+      film = createDirector(
+        {
+          root,
+          host,
+          conditions: benchSky,
+          built: () => !works.stats().waiting && !districts.pending(),
+          want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
+          near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
+        },
+        query.get('film') ?? '',
+        query.has('rec')
+      );
+    });
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
   let perf: typeof import('./perf') | null = null;
@@ -2476,10 +2494,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     partAt = cpuStart;
     for (const k in parts) parts[k as keyof typeof parts] = 0;
     timer.update();
-    const t = timer.getElapsed();
+    // (a film playing runs the city on its own clock: director.ts)
+    const t = film?.active ? film.clock(timer.getElapsed()) : timer.getElapsed();
     // The benchmark starts once the start menu has gone, the city is showing and every site is built (growth plan Phase 3)
     if (bench && !bench.active && !bench.done && !walking && !startUp() && !works.stats().waiting && !districts.pending()) bench.begin(t);
-    const busy = !!flight || walking || t - lastInput < 1 || !!bench?.active;
+    const busy = !!flight || walking || t - lastInput < 1 || !!bench?.active || !!film?.active;
     // (a phone resting at 30fps: the frames in between draw nothing, so they build what's waiting)
     // (and Settings > Graphics > Frame rate: 60 or 30 caps every frame)
     const cap = fpsCap(settings());
@@ -2491,7 +2510,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     lastT = t;
 
     // The benchmark has the camera while it runs (and the review shots while they hold a view)
-    if (shots?.place(camera, controls.target) && !walking) dirty = true;
+    if (film?.place(camera, controls.target) && !walking) dirty = true;
+    else if (shots?.place(camera, controls.target) && !walking) dirty = true;
     else if (bench?.active && !walking) {
       if (flight) {
         flight = null;
@@ -2593,11 +2613,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (the benchmark waiting for every site to be built: the frame's time goes on building and the city is drawn only
     // now and then, as behind the start menu; a slow device's or a software renderer's frames would otherwise starve
     // the build for over an hour, docs/exits-plan.md Phase 8)
-    const benchWaits = !!bench && !bench.active && !bench.done && (works.stats().waiting > 0 || districts.pending());
+    // (a film waiting for the same before it plays: director.ts)
+    const benchWaits = ((!!bench && !bench.active && !bench.done) || !!film?.waiting) && (works.stats().waiting > 0 || districts.pending());
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
-    if (bench || shots) districts.all();
+    if (bench || shots || film?.active) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
     if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
@@ -2714,7 +2735,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
     if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
-    if ((!reduced || dirty || flight) && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
+    // (a film being recorded draws each moment once: director.ts `held`)
+    if ((!reduced || dirty || flight) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
       if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
@@ -2735,6 +2757,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       part('render');
       shots?.drawn();
+      film?.drawn();
       dirty = false;
       if (!bootAt.first) {
         bootAt.first = performance.now();
