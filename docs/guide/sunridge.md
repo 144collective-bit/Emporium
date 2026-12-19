@@ -125,9 +125,10 @@ keep it up to date when what it describes changes.
   the yards' build down to about 0.6 s.
   Where the open land outside the wall is a gap narrower than `GAP` (4)
   with a slab beyond it, as against Palm Court's back, the verge's gravel
-  fills it from edge to edge, a clump of boulders and shrubs every few
-  metres along it (the loop's H27, R1: it was bare ground with tan patches;
-  tested in `tests/sunverge.test.ts`).
+  fills it from edge to edge, a clump of boulders and shrubs every 3 to 5
+  metres along it at no even spacing (the loop's H27 and H27b, R1: it was
+  bare ground with tan patches, then a dense row; tested in
+  `tests/sunverge.test.ts`).
   The gravel spilling off the verge outside the wall (sunridge3d.ts) steps out
   5 cm at a time while the land stays open; each street's and the fringe
   path's box (`streetBox`, `pathBox`, padded past how near counts) is tried
