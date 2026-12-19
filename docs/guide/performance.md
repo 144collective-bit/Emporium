@@ -366,6 +366,11 @@ keep it up to date when what it describes changes.
   2026-11-21; `__draws()` and `?made` under ?fps, drawrows.ts) brought down
   and what's left (mostly landmarks' kept parts and things hidden behind
   the nearest buildings).
+  - On a tier with no shadows (the phones'), the tile batches don't split a
+    material by whether its pieces cast (`TILE_SHADOWS` in `tilebatch.ts`,
+    set from the tier in `index.ts`): they did, drawing many materials twice,
+    335 draws over the bench's views (exits 8c, tested in
+    `tests/tilebatch.test.ts`).
   - A Batch's details are near only (`Batch.lod`, `Batch.detail()`; Lod
     'all' / 'near' / 'far'): `tileBatch()` keeps each tile's near and far
     pieces apart and swaps them together (`tiled.update()`). The infill's

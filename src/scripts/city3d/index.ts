@@ -157,7 +157,7 @@ import type { GameDeps } from './ui';
 import type { Bench } from './bench';
 import type { Shots } from './shots';
 import { antialias } from './targets';
-import { PACKED, UV, tileBatch } from './tilebatch';
+import { PACKED, TILE_SHADOWS, UV, tileBatch } from './tilebatch';
 import { hazeHorizon } from './tileplan';
 import { createTileWork } from './tilework';
 // (the site worker imports this module, the city's chunk, and starts with sitework.ts's `serveSites()`)
@@ -730,6 +730,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Districts loaded as you approach (performance phase 4, item 10): their drawing a chunk of its own each
   const districts = createDistricts({ scene, low: tier === 'low', worker: siteWorker, adopt: () => works.adopt(), tick });
   const atBoot = works.boot([...new Set([...viewTiles(h0.pos, h0.target), ...viewTiles(introFrom(h0), h0.target)].map((t) => t.join()))].map((k) => k.split(',').map(Number) as [number, number]));
+  TILE_SHADOWS.on = Q.shadows > 0;
   const tiled = tileBatch(scene, [scene, ...['airport', 'kartpark'].flatMap((n) => scene.getObjectByName(n) ?? []), ...atBoot]);
   for (const g of atBoot) g.removeFromParent();
   works.attach(tiled);

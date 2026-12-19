@@ -1614,3 +1614,11 @@ session.)
   them (no plant, rooflights, seams or edge trim). **H32 (R1)**, the Golden Scarab's plinth (H26b's after,
   `strip-back-close`): close to, a long plain dark wall; a band, pilasters or a lit sign would break it. Fixes
   nothing (the hunt's rule).
+- 2026-12-19 (outside loop hours, the owner's "probe hw-x1"): exits 8c step 3. A bench run naming every tile batch
+  (never pushed) showed `hw-x1`'s extra draws are Starlight Mall's materials 235 to 300 off, about 15 each with its
+  outline, and that the phone tier, which draws no shadows, had its tile batches split materials in two by casting.
+  They no longer split when the tier has no shadows (tilebatch.ts `TILE_SHADOWS`). Tested (tests/tilebatch.test.ts).
+  `?bench` on the phone tier: 335 fewer draws over the 60 views, every one down; `hw-x1` 265 to 252, `hw-x4` 240 to
+  236, `hw-exit` 226 to 222, `drive` -22, `mall` -17, `square` -15, `edge` -12. Typecheck, lint, `npm test` (3083
+  pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot). Left: `hw-x1` 20 and `hw-x4` 4 over
+  232, mostly the mall from afar (a far form for its sites would take it).

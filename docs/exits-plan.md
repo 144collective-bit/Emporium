@@ -480,6 +480,11 @@ lettered steps, each merged.
    camera (`lod.ts` `EYE_WATCHERS`). `?bench` on the phone tier: `hw-x4` 248 to 240, `hw-x2` -7, `hw-exit` -6, `hw-x1`
    265 unchanged; elsewhere `edge` -51, `airbase-runway` -36, `airbase-gate` -32, `home` -25, `outskirts` -24 (242
    fewer across the 60 views). Left: `hw-x1` 33 over and `hw-x4` 8 over 232.
+   Step 3 (the owner's call, 2026-12-19: "probe hw-x1"): a bench run naming every tile batch showed `hw-x1`'s extra
+   draws are Starlight Mall's materials 235 to 300 off (about 15, each with its outline) and that on the phone tier,
+   which has no shadows, the tile batches split a material in two by whether its pieces cast. They no longer do when
+   the tier has no shadows (tilebatch.ts `TILE_SHADOWS`): 335 fewer draws over the 60 views, every one down; `hw-x1`
+   265 to 252, `hw-x4` 240 to 236, `hw-exit` 222. Left: `hw-x1` 20 over and `hw-x4` 4 over 232 (the mall from afar).
 
 ## Risks
 

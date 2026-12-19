@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PACKED, UV, compact, dropsUv, splitByTile, tileBatch, ROOM_MAX, roomFor } from '../src/scripts/city3d/tilebatch';
+import { PACKED, TILE_SHADOWS, UV, compact, dropsUv, splitByTile, tileBatch, ROOM_MAX, roomFor } from '../src/scripts/city3d/tilebatch';
 import { tileKey, tileOf } from '../src/scripts/city3d/tiles';
 
 // A plain colour and a neon, as the Batches' shared materials (kit.ts marks them `shared`)
@@ -360,4 +360,23 @@ test("a mesh's room past what it holds: a quarter over, at most ROOM_MAX (a big 
   assert.ok((roomFor(n, 16) - n) * 16 <= ROOM_MAX + 16);
   // (never less than it holds)
   for (const [k, b] of [[0, 4], [1, 4], [5e6, 2], [12345, 40]]) assert.ok(roomFor(k, b) >= k);
+});
+
+test('without shadows a material is one mesh, its casting pieces and the rest together (exits 8c); with them, two', () => {
+  const was = TILE_SHADOWS.on;
+  try {
+    for (const on of [false, true]) {
+      TILE_SHADOWS.on = on;
+      const scene = new THREE.Scene();
+      piece(scene, 5, 5, undefined, own).castShadow = true;
+      piece(scene, 8, 5, undefined, own).castShadow = false;
+      const tiled = tileBatch(scene, [scene]);
+      assert.equal(tiled.meshes.length, on ? 2 : 1, `shadows ${on ? 'on' : 'off'}`);
+      // (both in one tile: with shadows off they're one piece as well)
+      assert.equal(tiled.pieces(), on ? 2 : 1);
+      if (!on) assert.equal(tiled.meshes[0].castShadow, false);
+    }
+  } finally {
+    TILE_SHADOWS.on = was;
+  }
 });
