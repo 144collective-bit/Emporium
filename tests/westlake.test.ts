@@ -358,3 +358,34 @@ test('the bandstand and the Lakehouse Café (docs/westlake-plan.md Phase 6): on 
   assert.ok(PLACES.some((p) => p.id === 'lakehouse'), 'not in the places');
   assert.ok(LIVE_PLACES.some((p) => p.id === 'lakehouse'), 'not in the live places');
 });
+
+test("the grand terrace's plaza is laid in a chequer of dressed flags, clear of the fountain's ring (the loop's H30)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { registerGrandTerrace } = await import('../src/scripts/city3d/grandterrace3d');
+  const { GRAND, grandAt } = await import('../src/scripts/city3d/westlake');
+  const { SLAB } = await import('../src/scripts/city3d/world');
+  takeSites();
+  registerGrandTerrace(false);
+  const g = new THREE.Group();
+  for (const s of takeSites().filter((x) => x.id === 'westlake grand terrace')) s.build(g);
+  g.updateMatrixWorld(true);
+  const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+  const ray = new THREE.Raycaster();
+  const floor = SLAB + GRAND.plaza;
+  // Down the field in steps: the top met alternates between a flag (4 mm up) and the stone
+  let flags = 0;
+  let stone = 0;
+  for (let d = GRAND.front + 0.9; d < GRAND.back - GRAND.flight - 0.6; d += 0.6)
+    for (const s of [-GRAND.half + 1.1, GRAND.half - 1.1]) {
+      const [x, z] = grandAt(d, s);
+      ray.set(new THREE.Vector3(x, floor + 0.5, z), new THREE.Vector3(0, -1, 0));
+      ray.far = 0.6;
+      const y = ray.intersectObjects(meshes, false)[0]?.point.y;
+      if (y === undefined) continue;
+      if (Math.abs(y - (floor + 0.004)) < 0.0015) flags++;
+      else if (Math.abs(y - floor) < 0.0015) stone++;
+    }
+  assert.ok(flags >= 4 && stone >= 4, `the plaza's field: ${flags} on flags, ${stone} on plain stone`);
+});

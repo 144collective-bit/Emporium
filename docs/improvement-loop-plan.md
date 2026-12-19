@@ -1587,3 +1587,10 @@ session.)
   warehouse). Shot before (the hunt's `docks-back`) and after (`docks-back`, `docks-doors`). Typecheck, lint, `npm
   test` (3080 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot). The container
   restarted mid-checks; the shots, tests and smoke were run again after it.
+- 2026-12-19, night 27 pass 3 (00:10): H30 (R1), Westlake's grand terrace floor. The plaza was one plain tan face;
+  its field is now laid in a chequer of dressed flags 0.9 a side on the stone, clear of the border and the fountain's
+  inlaid ring (grandterrace3d.ts `terrace()`); the shared paint, no new draws. A first try at 1.2 flags with a wide
+  clearance and a radial course round the ring left only five flags showing (and the course faced away after the
+  frame's mirroring), so it was tightened before merging. Tested (tests/westlake.test.ts: the field alternates
+  between flags and plain stone). Shot before (the hunt's `park-terrace2`) and after. Typecheck, lint, `npm test`
+  (3081 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).

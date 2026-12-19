@@ -145,6 +145,16 @@ function terrace(b: Batch, low: boolean) {
   b.add(placed(new THREE.RingGeometry(GRAND.fountain.r + 0.5, GRAND.fountain.r + 0.9, 32).rotateX(-Math.PI / 2), GRAND.fountain.d, 0, P + 0.006), DRESSED);
   for (const sg of [-1, 1]) b.add(piece(f + 0.2, bk - flight - 0.2, sg * (h - 0.45), sg * (h - 0.15), P, P + 0.006), DRESSED);
   b.add(piece(f + 0.15, f + 0.45, -h + 0.15, h - 0.15, P, P + 0.006), DRESSED);
+  // (the improvement loop's H30, R1: the plaza read as one plain tan face) Its field laid in a chequer of dressed
+  // flags on the stone, 0.9 a side, clear of the border and of the fountain's inlaid ring
+  const C = 0.9;
+  const [fd, fr] = [GRAND.fountain.d, GRAND.fountain.r];
+  for (let i = 0, d = f + 0.6; d + C <= bk - flight - 0.3; i++, d += C)
+    for (let j = 0, sv = -h + 0.6; sv + C <= h - 0.6 + 1e-6; j++, sv += C) {
+      if ((i + j) % 2) continue;
+      if (Math.hypot(d + C / 2 - fd, sv + C / 2) < fr + 1.0 + C * 0.71) continue;
+      b.add(piece(d + 0.025, d + C - 0.025, sv + 0.025, sv + C - 0.025, P, P + 0.004), DRESSED);
+    }
   // Its front over the water: a balustrade along it, a lantern at each corner
   balustrade(b, low, [f + 0.1, -h + 0.25, P], [f + 0.1, h - 0.25, P]);
   for (const sg of [-1, 1]) lantern(b, f + 0.35, sg * (h - 0.35), P);
