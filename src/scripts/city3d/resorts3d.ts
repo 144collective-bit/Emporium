@@ -734,6 +734,8 @@ function shell(b: Batch, r: Resort, low: boolean) {
     const y1 = SLAB + p.y1;
     if (p.shape === 'pyramid') {
       pyramid(b, p.rect, y0, y1, p.skin === 'dark' ? ATLAS.bands.dark : null, CONE[p.skin] ?? GOLD);
+      // (H26b: the pyramid's foot on a base course too, round its sides and back)
+      if (p.y0 === 0) baseCourse(b, r, p, outline(p), low);
       continue;
     }
     if (p.shape === 'cone') {
@@ -770,7 +772,8 @@ function shell(b: Batch, r: Resort, low: boolean) {
     coping(b, line, y1);
     if (p.y1 > 15) roofKit(b, r, p, y1, p.y1 === topY, low);
     // (H26: a tower standing on the ground meets it on a base course, its back with service doors)
-    if (p.y0 === 0 && p.y1 > 15 && p.windows) baseCourse(b, r, p, line, low);
+    // (H26b: the lower towers over 10 high too, the Golden Scarab's flanking pair and Big City's brick one)
+    if (p.y0 === 0 && p.y1 > 10 && p.windows) baseCourse(b, r, p, line, low);
   }
 }
 
