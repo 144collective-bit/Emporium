@@ -23,6 +23,17 @@
  *
  * Dressed in the film's own look (film.ts `Film.look`, else as he is in the
  * art), the same on any machine that records it.
+ *
+ * With a car (Phase 4b): getting in, he plays walk mode's moment on the
+ * film's time (moments.ts `carMark()`, momentposes.ts: his hand to the
+ * handle, the door swinging open, the step in and down onto the seat), then
+ * sits at the wheel of the film's car, fitted out as your own is (carcabin.ts:
+ * seen through its glass, his hands on the wheel turning with its steering,
+ * carride.ts `ride()`); its door shut behind him on the film's time
+ * (`doorAt()`); getting out is the same backwards. Flying, he's in one of the
+ * five aircraft (aircraft.ts `createFleet()`): pitched into its climbs,
+ * banked into its turns, its gear down near the ground, its props or rotors
+ * turning.
  */
 import * as THREE from 'three';
 import { FIGURE_SCALE } from './skeleton';
@@ -31,8 +42,15 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, cityPace, onScreen, propAt, propDistance, propPace, type Film, type Prop } from './film';
-import { CAR_PAINTS, type BikeId, type KartId } from './vehicleids';
+import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, onScreen, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
+import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
+import { HIP_HEIGHT } from './skeleton';
+import { alightMark, smooth as easeM, type Mark, type Moment } from './moments';
+import { groundUnder } from './freecam';
+import type { Car } from './cars';
+import { CAR_SCALE } from './carspec';
+import { INTERIORS } from './carinside';
+import type { CarState } from './drive-sim';
 import { DEFAULT_LOOK, type Look } from '../net/profile-data';
 import type { Motion } from './remote';
 
@@ -57,12 +75,40 @@ export function loadMotion(): Promise<Motion> {
   return motionAsk;
 }
 
+/** The film's cars, by their prop's id (the director's), for getting him into one */
+export type CarsOf = (id: string) => Car | null;
+
 export interface Actor {
   /** What it was made as (a different look, kind, model or paint makes it again) */
   readonly key: string;
-  /** Where the film has him at `t` (hidden when he's not on screen) */
-  pose(film: Film, p: Prop, t: number): void;
+  /** Where the film has him at `t` (hidden when he's not on screen); `cars` the film's cars, for him getting into one */
+  pose(film: Film, p: Prop, t: number, cars?: CarsOf): void;
   dispose(): void;
+}
+
+/** The aircraft's models (remoteveh.ts's), off the ground above this (tiles) it flies, below this its gear is down */
+const PLANE_MODEL: Record<PlaneId, 'prop' | 'bizjet' | 'heli' | 'fighter' | 'utility'> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
+const PLANE_AIR = 0.3;
+const PLANE_GEAR = 10;
+
+/** A car's top speed for its rev counter's sweep (tiles a second), and how long getting in or out takes him to turn */
+const TOP = 30;
+const TURN_IN = 0.2;
+/** Sliding over from the passenger's seat to the wheel (carride.ts `SLIDE`) */
+const SLIDE = 0.5;
+/** Where he leaves the car's door getting out: away from it, turned this much to its front */
+const OUT_TURN = 0.45;
+
+/** Walk mode's moment at `u` of its way (moments.ts `createMoment()`), as momentposes.ts reads it: the film's own time, no state */
+function momentAt(mark: Mark, u: number): Moment {
+  const amount = () => (mark.kind === 'board' ? easeM((u / (mark.fireAt ?? 1) - 0.45) / 0.55) : 1 - easeM(u));
+  return { mark, u, amount, lifted: () => 0 } as unknown as Moment;
+}
+/** Where his root is getting in or out (moments.ts `root()`): from his mark down onto the seat, or back */
+function rootAt(mark: Mark, k: number) {
+  const s = mark.seat!;
+  const seatY = s.y - (HIP_HEIGHT - 0.03) * SCALE;
+  return { x: mark.x + (s.x - mark.x) * k, y: mark.y + (seatY - mark.y) * k, z: mark.z + (s.z - mark.z) * k };
 }
 
 /** What an actor is made as */
@@ -106,9 +152,60 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
     anim.update({ dt, x: q.x, y: q.y, z: q.z, move, gx: vx, gz: vz, scale: SCALE, ground, sprint, grounded: true, vy: 0, faceGoal: face });
   }
 
+  /** The car he's sat in (its `seat()` has him), and the door of one he last swung */
+  let seatedIn: Car | null = null;
+  let swung: { car: Car; side: number } | null = null;
+  let rodeAt: number | null = null;
+  const unseat = () => {
+    if (!seatedIn) return;
+    seatedIn.seat?.(null);
+    seatedIn = null;
+    scene.add(fig.g);
+    fig.g.scale.setScalar(SCALE);
+  };
+  const rideCar = { x: 0, z: 0, yaw: 0, speed: 0, vx: 0, vz: 0, steer: 0, yawRate: 0, drift: 0 } as CarState;
+
   return {
     key,
-    pose(film, p, t) {
+    pose(film, p, t, cars) {
+      // The door of his car on the film's time, shut again on any he's done with
+      const dr = doorAt(film, p, t);
+      const dc = dr ? (cars?.(dr.car.id) ?? null) : null;
+      if (swung && (swung.car !== dc || swung.side !== dr?.side)) swung.car.doorAt?.(swung.side, 0);
+      swung = dc?.doorAt && dr ? (dc.doorAt(dr.side, dr.k), { car: dc, side: dr.side }) : null;
+
+      const r = rideAt(film, p, t);
+      const car = r ? (cars?.(r.car.id) ?? null) : null;
+      const u = cityPace(film, t);
+      // At the wheel: sat in the car (it carries him), his hands on its wheel as it steers, the body on its springs
+      if (r?.phase === 'seated') {
+        last = null;
+        if (!car?.seat) {
+          unseat();
+          fig.g.visible = false;
+          return;
+        }
+        if (seatedIn !== car) {
+          unseat();
+          car.seat(fig);
+          seatedIn = car;
+        }
+        fig.g.visible = true;
+        // (in by the passenger's door, across to the wheel as walk mode slides him: carride.ts, on the film's time)
+        const hip = INTERIORS[car.spec.id].hip[2];
+        const slide = r.side && p.keys[r.key].ride === 'in' ? smooth(clamp((r.since - BOARD_IN) / SLIDE, 0, 1)) : 1;
+        fig.g.position.z = -hip + 2 * hip * slide;
+        const q = propAt(film, r.car, t);
+        const dt = rodeAt === null ? 0 : clamp(u - rodeAt, 0, 0.1);
+        rodeAt = u;
+        const wheelbase = car.spec.L * 0.6 * CAR_SCALE;
+        // (the cars' steering: right positive, drive-sim.ts; the film's turn is left positive)
+        Object.assign(rideCar, { x: q.x, z: q.z, yaw: q.yaw, speed: q.speed, vx: q.speed * Math.cos(q.yaw), vz: -q.speed * Math.sin(q.yaw), steer: -clamp(Math.atan(wheelbase * q.turn), -0.55, 0.55), yawRate: q.turn * q.speed });
+        car.ride?.(rideCar, dt, 0, q.accel, clamp(q.speed / TOP, 0.08, 1), TOP, q.y, (x, z) => groundUnder(x, z));
+        return;
+      }
+      rodeAt = null;
+      unseat();
       const shown = onScreen(film, p, t);
       fig.g.visible = shown;
       if (!shown) {
@@ -116,14 +213,14 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
         return;
       }
       const at = propPace(film, p);
-      const u = cityPace(film, t);
-      // (a jump: afresh, played through the second before so he's in his stride)
+      // (a jump: afresh, played through the second before so he's in his stride; getting out, from his key)
       if (last === null || u < last - 1e-6 || u - last > JUMP) {
         const q = at(u);
         anim?.reset();
         move = newMove(q.yaw + Math.PI / 2);
         loco = createLocomotion();
-        const begin = cityPace(film, actorSpan(film, p)[0]);
+        let begin = cityPace(film, actorSpan(film, p)[0]);
+        if (r?.phase === 'out') begin = Math.max(begin, u - r.since);
         last = Math.max(begin, u - PREROLL);
         step(at, last, 0);
       }
@@ -150,7 +247,39 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
           else dance = k;
         }
       }
-      const w = anim && motion ? smooth(1 - dance) : 0;
+      // Getting into or out of a car: walk mode's moment on the film's time, the capture stepping aside
+      let w = anim && motion ? smooth(1 - dance) : 0;
+      let rx = q.x;
+      let ry = q.y;
+      let rz = q.z;
+      let rf = face;
+      const k = r ? p.keys[r.key] : null;
+      const mark = r && k && car ? doorSpot(film, r.car, k.at, k.x, k.z) : null;
+      if (r && k && mark?.seat && of) {
+        let m: Mark = mark;
+        let mu: number;
+        if (r.phase === 'in') {
+          mu = r.since / (mark.t ?? 1);
+          rf = face + wrap(mark.face - face) * smooth(clamp(r.since / TURN_IN, 0, 1));
+          w *= 1 - smooth(clamp(r.since / TURN_IN, 0, 1));
+        } else {
+          // (out of the door he went in by, away from it and a little to its front; the capture back as he's clear)
+          const cq = propAt(film, r.car, k.at);
+          const sg = r.side ? 1 : -1;
+          const out = Math.atan2(sg * Math.sin(cq.yaw) + OUT_TURN * Math.cos(cq.yaw), sg * Math.cos(cq.yaw) - OUT_TURN * Math.sin(cq.yaw));
+          m = alightMark('car', mark.seat, { x: k.x, z: k.z }, mark.y, out);
+          mu = r.since / BOARD_OUT;
+          const back = smooth(clamp((mu - 0.75) / 0.25, 0, 1));
+          rf = out + wrap(face - out) * back;
+          w *= back;
+        }
+        const mm = momentAt(m, clamp(mu, 0, 1));
+        const rt = rootAt(m, mm.amount());
+        rx = rt.x;
+        ry = rt.y;
+        rz = rt.z;
+        of.momentPose(P, mm, 1, rx, ry, rz, rf, SCALE, u);
+      }
       // (his hands as the playing take closes them)
       if (anim && w > 0 && !P.grip) {
         const g = RELAXED + (anim.grip - RELAXED) * w;
@@ -158,14 +287,16 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
       }
       fig.update();
       if (anim && motion && w > 0) {
-        motion.anim.applyTo(fig.rig, anim.rot, anim.hips, w, upper, face - anim.face);
+        motion.anim.applyTo(fig.rig, anim.rot, anim.hips, w, upper, rf - anim.face);
         root0.roll = loco.root.roll * (1 - w);
         root0.pitch = loco.root.pitch * (1 - w);
         root0.pivot = loco.root.pivot;
-        placeRoot(fig.g, q.x, q.y, q.z, face + wrap(anim.face - face) * w, SCALE, root0);
-      } else placeRoot(fig.g, q.x, q.y, q.z, face, SCALE, loco.root);
+        placeRoot(fig.g, rx, ry, rz, rf + wrap(anim.face - rf) * w, SCALE, root0);
+      } else placeRoot(fig.g, rx, ry, rz, rf, SCALE, loco.root);
     },
     dispose() {
+      if (swung) swung.car.doorAt?.(swung.side, 0);
+      unseat();
       scene.remove(fig.g);
       fig.dispose();
     },
@@ -176,7 +307,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
 async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Promise<Actor> {
   const hex = CAR_PAINTS.find((c) => c.id === p.paint)?.hex ?? CAR_PAINTS[0].hex;
   let group: THREE.Object3D;
-  let place: (q: ReturnType<typeof propAt>, steer: number, lean: number, dist: number, brake: boolean) => void;
+  let place: (q: ReturnType<typeof propAt>, steer: number, lean: number, dist: number, brake: boolean, u?: number, over?: number) => void;
   let drop: () => void;
   if (p.kind === 'bike') {
     const { createBike } = await import('./bikes');
@@ -204,6 +335,36 @@ async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Pro
       kart.lean(clamp(lean * 2, -1, 1));
     };
     drop = () => kart.dispose();
+  } else if (p.kind === 'plane') {
+    // (he's inside, out of sight: walk mode hides him in an aircraft's cockpit too)
+    const { createFleet } = await import('./aircraft');
+    const fleet = createFleet(PLANE_MODEL[(p.model ?? 'prop') as PlaneId], [hex]);
+    group = fleet.group;
+    fig.g.visible = false;
+    let lastU: number | null = null;
+    place = (q, _steer, _lean, _dist, _brake, u = 0, over = 0) => {
+      const air = over > PLANE_AIR;
+      // (into its turn's bank: as a bike leans, more; its rate of turn from the path)
+      const rate = q.turn * q.speed;
+      const roll = air ? clamp(-Math.atan((q.speed * rate) / G), -0.7, 0.7) : 0;
+      fleet.set(0, {
+        x: q.x,
+        y: q.y,
+        z: q.z,
+        yaw: q.yaw,
+        pitch: air ? q.pitch : 0,
+        roll,
+        v: q.speed,
+        ground: !air,
+        gear: over < PLANE_GEAR,
+        power: air || q.speed > 0.3 ? 1 : 0.35,
+        stick: { turn: clamp(-roll, -1, 1), climb: clamp(q.pitch * 2, -1, 1) },
+      });
+      const dt = lastU === null ? 0 : clamp(u - lastU, 0, 0.1);
+      lastU = u;
+      fleet.update(u, dt);
+    };
+    drop = () => fleet.dispose();
   } else {
     const [{ hireBoat }, { seatAtHelm, helmPose }] = await Promise.all([import('./riverlife3d'), import('./boat')]);
     const model = hireBoat();
@@ -234,14 +395,15 @@ async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Pro
         return;
       }
       const q = propAt(film, pr, t);
-      group.position.set(q.x, q.y, q.z);
+      // (an aircraft is placed by its fleet)
+      if (pr.kind !== 'plane') group.position.set(q.x, q.y, q.z);
       // (its turn rate's lean, as a bike's into a right turn: positive; its steer, left positive as the cars')
       const rate = q.turn * q.speed;
       const lean = clamp(-Math.atan((q.speed * rate) / G), -0.6, 0.6);
       const steer = clamp(rate * 0.35, -0.5, 0.5);
       const dist = propDistance(film, pr, t);
       const going = t > pr.keys[0].at && t < pr.keys[pr.keys.length - 1].at;
-      place(q, steer, lean, lastDist < 0 ? 0 : dist - lastDist, (q.accel < -1.2 && q.speed > 0.3) || (going && q.speed < 0.1));
+      place(q, steer, lean, lastDist < 0 ? 0 : dist - lastDist, (q.accel < -1.2 && q.speed > 0.3) || (going && q.speed < 0.1), cityPace(film, t), q.y - groundUnder(q.x, q.z));
       lastDist = dist;
     },
     dispose() {

@@ -15,6 +15,7 @@
  * - `eye()` for the driver's-seat camera: his eyes, turned as you look
  *   round, and no rain falling inside the cabin while you sit in it (the
  *   rain's shader is given a hole round it, `hole`).
+ * - `doorAt()`: a door put part open on a film's own time (film.ts).
  * - `door()` (Phase 3): a front door swung open as the hand lands on its
  *   handle getting in (walk.ts) or as you get out (drive.ts), and shut after;
  *   `seat()`, wrapped: the door you came in by shuts after you, from the
@@ -236,6 +237,17 @@ export function rideOn(car: Car, m: Moving) {
     st.goal = 1;
     st.shutAt = now() + hold;
     st.last = now();
+  };
+  // A film's door (film.ts `doorAt()`, docs/film-plan.md Phase 4b): put this far open (0 shut, 1 open) on the film's
+  // own time, held there till it's set again (a recording seeks frame by frame: the same picture every time)
+  car.doorAt = (i, k) => {
+    const st = states[i];
+    const door = m.doors[i];
+    if (!st || !door || !n.door) return;
+    st.k = st.goal = Math.max(0, Math.min(1, k));
+    st.shutAt = Infinity;
+    st.last = now();
+    door.rotation.y = (i ? 1 : -1) * n.door.open * ease(st.k);
   };
   // In the seat's view his head is folded away (the camera's inside it)
   const head = (on: boolean) => m.driver()?.rig.bones.head.scale.setScalar(on ? 1 : 1e-3);

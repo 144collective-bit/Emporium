@@ -29,10 +29,21 @@
  * kart or the hire boat along it. He's on screen through the shots his keys
  * are in (`actorSpan()`), so a film cuts from him on foot to him riding
  * without two of him; dressed in the film's own look (`Film.look`).
+ *
+ * And Degen with a car (Phase 4b): a key of his that gets him into one of the
+ * film's cars by its door (`ride: 'in'`, walk mode's getting-in moment), has
+ * him at its wheel from that moment (`'wheel'`), or gets him out (`'out'`);
+ * seated, he's where the car is (`rideAt()`, `propAt()`), its door swung open
+ * and shut on the film's time (`doorAt()`). Or flying one of the aircraft
+ * (`'plane'`), pitched into its climbs and banked into its turns.
  */
 import { FLIGHTS, poseAt } from './airfield';
 import { groundUnder } from './freecam';
-import { CAR_PAINTS, PLAYER_BIKES, PLAYER_KARTS, type BikeId, type CarId, type KartId, type PaintId } from './vehicleids';
+import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, type BikeId, type CarId, type KartId, type PaintId, type PlaneId, type PlayerCar } from './vehicleids';
+import { MOMENT, carMark, type Mark } from './moments';
+import { CARS } from './carspec';
+import { inWorld } from './carinside';
+import { FIGURE_SCALE } from './skeleton';
 import { inWater, WATER_Y } from './river';
 import { EMOTES } from '../net/chat';
 import type { Look } from '../net/profile-data';
@@ -133,21 +144,29 @@ export interface Shot {
 }
 
 /** The film's own things (Phase 3c): a car of a model and paint, or a drone; Degen (Phase 4) on foot, on his bike, in his kart or at the hire boat's wheel */
-export type PropKind = 'car' | 'drone' | 'degen' | 'bike' | 'kart' | 'boat';
-export const PROP_KINDS: readonly PropKind[] = ['car', 'drone', 'degen', 'bike', 'kart', 'boat'];
-/** The kinds that are Degen (one of him on screen at a time) */
-export const ACTOR_KINDS: readonly PropKind[] = ['degen', 'bike', 'kart', 'boat'];
+export type PropKind = 'car' | 'drone' | 'degen' | 'bike' | 'kart' | 'boat' | 'plane';
+export const PROP_KINDS: readonly PropKind[] = ['car', 'drone', 'degen', 'bike', 'kart', 'boat', 'plane'];
+/** The kinds that are Degen (one of him on screen at a time; flying, Phase 4b, he's in the aircraft) */
+export const ACTOR_KINDS: readonly PropKind[] = ['degen', 'bike', 'kart', 'boat', 'plane'];
 export const isActor = (p: { kind: PropKind }) => ACTOR_KINDS.includes(p.kind);
 /** The cars a film can have (the traffic's and yours; never the patrol car: nothing in the city chases anyone) */
 export const PROP_CARS = ['hatch', 'sedan', 'coupe', 'pickup', 'van', 'muscle', 'suv', 'super', 'classic', 'offroad', 'ev', 'exec', 'limo', 'truck'] as const satisfies readonly CarId[];
 export type PropCar = (typeof PROP_CARS)[number];
-export type PropModel = PropCar | BikeId | KartId;
-/** The models each kind comes in (none: it has one), and the kinds a paint is picked for */
-export const PROP_MODELS: Record<PropKind, readonly PropModel[]> = { car: PROP_CARS, drone: [], degen: [], bike: PLAYER_BIKES, kart: PLAYER_KARTS, boat: [] };
-export const PAINTED: readonly PropKind[] = ['car', 'bike', 'kart'];
+export type PropModel = PropCar | BikeId | KartId | PlaneId;
+/** The models each kind comes in (none: it has one), and the kinds a paint is picked for (an aircraft's: its livery) */
+export const PROP_MODELS: Record<PropKind, readonly PropModel[]> = { car: PROP_CARS, drone: [], degen: [], bike: PLAYER_BIKES, kart: PLAYER_KARTS, boat: [], plane: PLAYER_AIRCRAFT };
+export const PAINTED: readonly PropKind[] = ['car', 'bike', 'kart', 'plane'];
 /** What Degen does on a key, on foot (the emotes: a wave, a cheer and a salute over his walk, a dance standing) */
 export type Act = (typeof EMOTES)[number]['id'];
 export const ACTS: readonly Act[] = EMOTES.map((e) => e.id);
+/** Degen and a car on a key (Phase 4b): in by its door, at its wheel from then, or out of it */
+export type Ride = 'in' | 'wheel' | 'out';
+export const RIDES: readonly Ride[] = ['in', 'wheel', 'out'];
+/** The cars he can get into: yours (fitted out, see-through glass: carcabin.ts), never the traffic's */
+export const RIDE_CARS: readonly PropCar[] = PLAYER_CARS;
+/** Getting in, from the key till the car has him (the city's seconds: walk mode's clip to its `fireAt`), and getting out */
+export const BOARD_IN = MOMENT.board.t.car * MOMENT.board.fireAt.car;
+export const BOARD_OUT = MOMENT.board.out;
 
 /** Where a prop is at a moment of the film */
 export interface PropKey {
@@ -161,6 +180,10 @@ export interface PropKey {
   stop?: boolean;
   /** Degen on foot: what he does from this key's moment (Phase 4) */
   act?: Act;
+  /** Degen and a car (Phase 4b): in by its door here, at its wheel from here, or out of the one he's in */
+  ride?: Ride;
+  /** The car (a prop's id) he gets into or is at the wheel of */
+  car?: string;
 }
 
 export interface Prop {
@@ -466,6 +489,17 @@ export function filmProblems(f: Film): string[] {
       if (k.at < 0 || k.at > len + 1e-6) p.push(`${at}: a key outside the film`);
       if (i && !(k.at > pr.keys[i - 1].at)) p.push(`${at}: keys out of order at ${i}`);
       if (k.act !== undefined && (pr.kind !== 'degen' || !ACTS.includes(k.act))) p.push(`${at}: an act it can't do`);
+      if (k.ride !== undefined) {
+        if (pr.kind !== 'degen' || !RIDES.includes(k.ride)) p.push(`${at}: a ride it can't take`);
+        else if (k.ride === 'out') {
+          if (!rideCar(f, pr, i)) p.push(`${at}: out of no car`);
+        } else {
+          const c = f.props?.find((x) => x.id === k.car);
+          if (!c || c.kind !== 'car') p.push(`${at}: no such car to get in`);
+          else if (!canRide(c)) p.push(`${at}: a car he can't get in`);
+        }
+        if (k.act) p.push(`${at}: an act and a ride at once`);
+      }
     }
   }
   for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: Degen twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
@@ -490,12 +524,22 @@ function track(f: Film, p: Prop) {
   const times = ks.map((k) => cityPace(f, k.at));
   // (Degen sets off from rest and comes to rest at the end of his path, as a walker does)
   const actor = isActor(p);
-  const stops = actor || ks.some((k) => k.stop) ? ks.map((k, i) => k.stop || (actor && (i === 0 || i === ks.length - 1))) : undefined;
-  const xs = ks.map((k) => k.x);
-  const zs = ks.map((k) => k.z);
-  const ls = ks.map((k) => k.lift ?? 0);
-  const at = (u: number): [number, number] => [spline(times, xs, u, stops), spline(times, zs, u, stops)];
-  const lift = (u: number) => spline(times, ls, u, stops);
+  // (getting in or out he's still on his key; out, he stands there till he's out)
+  const pts: { u: number; x: number; z: number; l: number; stop: boolean }[] = [];
+  ks.forEach((k, i) => {
+    const u = times[i];
+    const stop = !!k.stop || !!k.ride || (actor && (i === 0 || i === ks.length - 1));
+    pts.push({ u, x: k.x, z: k.z, l: k.lift ?? 0, stop });
+    const next = i + 1 < ks.length ? times[i + 1] : Infinity;
+    if (k.ride === 'out' && next > u + BOARD_OUT + 1e-3) pts.push({ u: u + BOARD_OUT, x: k.x, z: k.z, l: k.lift ?? 0, stop: true });
+  });
+  const us = pts.map((q) => q.u);
+  const stops = pts.some((q) => q.stop) ? pts.map((q) => q.stop) : undefined;
+  const xs = pts.map((q) => q.x);
+  const zs = pts.map((q) => q.z);
+  const ls = pts.map((q) => q.l);
+  const at = (u: number): [number, number] => [spline(us, xs, u, stops), spline(us, zs, u, stops)];
+  const lift = (u: number) => spline(us, ls, u, stops);
   /** Its heading at `u`: along its way, else the way it went last (or goes next), else the way it faces */
   const heading = (u: number) => {
     for (const span of [PH, 0.25, 1, 3]) {
@@ -522,6 +566,9 @@ function track(f: Film, p: Prop) {
 
 /** Where a prop is `t` seconds into the film */
 export function propAt(f: Film, p: Prop, t: number): PropPose {
+  // (at the wheel he's where his car is)
+  const r = rideAt(f, p, t);
+  if (r?.phase === 'seated') return propAt(f, r.car, t);
   const tr = track(f, p);
   const u = cityPace(f, t);
   const [x, z] = tr.at(u);
@@ -534,7 +581,14 @@ export function propAt(f: Film, p: Prop, t: number): PropPose {
   // (its pitch over the ground: the ground a metre ahead against a metre behind; a drone's flight level)
   const fx = Math.cos(yaw);
   const fz = -Math.sin(yaw);
-  const pitch = p.kind === 'car' || p.kind === 'bike' || p.kind === 'kart' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
+  let pitch = p.kind === 'car' || p.kind === 'bike' || p.kind === 'kart' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
+  // (an aircraft's nose up into its climb, down into its dive; a helicopter going straight up hardly tips)
+  if (p.kind === 'plane') {
+    const ya = tr.at(u - PH);
+    const yb = tr.at(u + PH);
+    const climb = (groundUnder(yb[0], yb[1]) + tr.lift(u + PH) - groundUnder(ya[0], ya[1]) - tr.lift(u - PH)) / (2 * PH);
+    pitch = Math.max(-0.4, Math.min(0.4, Math.atan2(climb, Math.max(speed, 4))));
+  }
   return { x, y, z, yaw, pitch, speed, turn, accel };
 }
 
@@ -566,8 +620,10 @@ export function actorSpan(f: Film, p: Prop): [number, number] {
   const len = filmLength(f);
   if (!isActor(p) || !p.keys.length) return [0, len];
   const a = shotAt(f, p.keys[0].at);
-  const last = p.keys[p.keys.length - 1].at;
-  const b = shotAt(f, Math.max(0, last - 1e-4));
+  const lk = p.keys[p.keys.length - 1];
+  // (at a car's wheel at the end of his path, he's in it to the end of the film)
+  if (p.kind === 'degen' && (lk.ride === 'in' || lk.ride === 'wheel')) return [a.start, len];
+  const b = shotAt(f, Math.max(0, lk.at - 1e-4));
   return [a.start, Math.max(b.start + b.shot.dur, a.start)];
 }
 
@@ -610,4 +666,96 @@ export function propPace(f: Film, p: Prop) {
     const [x, z] = tr.at(u);
     return { x, y: groundUnder(x, z) + tr.lift(u), z, yaw: tr.heading(u), speed: tr.speed(u) };
   };
+}
+
+// ----- Degen and a car, Degen flying (Phase 4b) -----
+
+/** Whether he can get into a car of the film's: one of yours, with a door to get in by */
+export const canRide = (c: Prop) => c.kind === 'car' && RIDE_CARS.includes(c.model as PropCar) && !!inWorld(c.model as PlayerCar).door;
+
+/** The car his `i`th key gets him out of (the one he got into or was at the wheel of last), else null */
+function rideCar(f: Film, p: Prop, i: number): Prop | null {
+  for (let j = i - 1; j >= 0; j--) {
+    const k = p.keys[j];
+    if (k.ride === 'out') return null;
+    if (k.ride === 'in' || k.ride === 'wheel') {
+      const c = f.props?.find((x) => x.id === k.car);
+      return c && canRide(c) ? c : null;
+    }
+  }
+  return null;
+}
+
+/** Degen with a car at a moment: getting in, at its wheel, or getting out; the city's seconds since that key; which door (0 the driver's, 1 the passenger's) */
+export interface RideNow {
+  car: Prop;
+  phase: 'in' | 'seated' | 'out';
+  since: number;
+  side: 0 | 1;
+  /** The key it's from */
+  key: number;
+}
+
+/** Degen with a car `t` seconds into the film (his last key with a ride at or before it), else null: he's on foot */
+export function rideAt(f: Film, p: Prop, t: number): RideNow | null {
+  if (p.kind !== 'degen') return null;
+  for (let i = p.keys.length - 1; i >= 0; i--) {
+    const k = p.keys[i];
+    if (k.at > t + 1e-9 || !k.ride) continue;
+    const since = cityPace(f, t) - cityPace(f, k.at);
+    if (k.ride === 'out') {
+      const car = rideCar(f, p, i);
+      if (!car || since >= BOARD_OUT) return null;
+      return { car, phase: 'out', since, side: sideOf(f, car, k), key: i };
+    }
+    const car = f.props?.find((x) => x.id === k.car);
+    if (!car || !canRide(car)) return null;
+    if (k.ride === 'wheel') return { car, phase: 'seated', since, side: 0, key: i };
+    return { car, phase: since < BOARD_IN ? 'in' : 'seated', since, side: sideOf(f, car, k), key: i };
+  }
+  return null;
+}
+
+/** The car's way in at `t` from a point (`fx`, `fz`): by the door on that side (moments.ts `carMark()`: where he stands, facing, his hand to the handle, the seat) */
+export function doorSpot(f: Film, car: Prop, t: number, fx: number, fz: number): Mark | null {
+  if (!canRide(car)) return null;
+  const q = propAt(f, car, t);
+  const model = car.model as PlayerCar;
+  const n = inWorld(model);
+  if (!n.door) return null;
+  return carMark({ x: q.x, z: q.z, yaw: q.yaw, W: CARS[model].W }, { hip: n.hip, door: n.door }, fx, fz, q.y, FIGURE_SCALE);
+}
+
+/** Which side of the car a key of his is (0 its left, the driver's door) */
+function sideOf(f: Film, car: Prop, k: PropKey): 0 | 1 {
+  const q = propAt(f, car, k.at);
+  return (k.x - q.x) * Math.sin(q.yaw) + (k.z - q.z) * Math.cos(q.yaw) >= 0 ? 1 : 0;
+}
+
+/** A door opening or shutting (the city's seconds, carride.ts `DOOR_T`); how long after he's in it shuts; open getting out */
+export const DOOR_T = 0.35;
+const DOOR_SHUT = 0.3;
+const DOOR_OUT = 0.9;
+/** Getting in, the door swings as his hand comes to its handle (walk.ts `HAND_ON` of the way to the seat) */
+const DOOR_HAND = 0.35 * BOARD_IN;
+
+/** How far open (0 shut, 1 open: before its easing) the door he uses is `t` seconds into the film, else null (none of his) */
+export function doorAt(f: Film, p: Prop, t: number): { car: Prop; side: 0 | 1; k: number } | null {
+  if (p.kind !== 'degen') return null;
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+  for (let i = p.keys.length - 1; i >= 0; i--) {
+    const k = p.keys[i];
+    if (k.at > t + 1e-9 || !k.ride) continue;
+    if (k.ride === 'wheel') return null;
+    const car = k.ride === 'out' ? rideCar(f, p, i) : f.props?.find((x) => x.id === k.car);
+    if (!car || !canRide(car)) return null;
+    const since = cityPace(f, t) - cityPace(f, k.at);
+    const side = sideOf(f, car, k);
+    // (in: open as the hand lands, shut a beat after he's sat; out: open at once, shut once he's clear)
+    const open = k.ride === 'in' ? clamp01((since - DOOR_HAND) / DOOR_T) : clamp01(since / DOOR_T);
+    const shutFrom = k.ride === 'in' ? Math.max(BOARD_IN, DOOR_HAND + DOOR_T) + DOOR_SHUT : DOOR_OUT;
+    const shut = clamp01((since - shutFrom) / DOOR_T);
+    return { car, side, k: Math.min(open, 1 - shut) };
+  }
+  return null;
 }

@@ -27,9 +27,9 @@
  * browser too (filmedit.ts), by their ids.
  */
 import * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { blackAt, cameraAt, canRide, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import type { Actor } from './actor';
-import { createCar } from './cars';
+import { createCar, type Car } from './cars';
 import { CARS, CAR_SCALE } from './carspec';
 import { bare, moving } from './kit';
 import { stoppers } from './life';
@@ -73,6 +73,8 @@ const DRONE_BANK = 0.6;
 
 /** How far short of Degen the traffic stops (on foot, riding; the boat's on the water) */
 const ACTOR_R: Partial<Record<PropKind, number>> = { degen: 0.45, bike: 0.8, kart: 0.8 };
+/** How long a car Degen gets into waits for its fitting out (seconds) before the film plays without him in it */
+const FIT_WAIT = 10;
 
 /** How long (ms) a recording's frame after a cut waits for what its view asked to be built before it's drawn regardless */
 const SETTLE_MS = 3000;
@@ -258,7 +260,12 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   const shown = new Map<string, Shown>();
   let droneModel: ((s?: number) => { g: THREE.Group; rotors: THREE.Mesh[] }) | null = null;
   let droneAsked = false;
-  const propKey = (p: Prop) => `${p.kind}/${p.model ?? ''}/${p.paint ?? ''}`;
+  /** The cars Degen gets into or drives (Phase 4b): made as your own is, to be fitted out (see-through glass, a seat for him) */
+  const ridden = () => new Set((film.props ?? []).flatMap((p) => (p.kind === 'degen' ? p.keys.filter((k) => k.ride && k.ride !== 'out' && k.car).map((k) => k.car!) : [])));
+  const propKey = (p: Prop, rides = ridden()) => `${p.kind}/${p.model ?? ''}/${p.paint ?? ''}${rides.has(p.id) && p.kind === 'car' && canRide(p) ? '/fitted' : ''}`;
+  const carOf = (id: string) => shown.get(id)?.car ?? null;
+  /** Fitted cars still waiting on the cars' fine-detail chunk (carfine.ts, fetched as the city idles): not ready till they're fitted */
+  let fitting = 0;
 
   // Degen (Phase 4, actor.ts: its own chunk, fetched when a film has him), made as each comes in
   interface Cast {
@@ -328,7 +335,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     for (const p of film.props ?? []) {
       const c = cast.get(p.id);
       if (!c) continue;
-      c.actor?.pose(film, p, t);
+      c.actor?.pose(film, p, t, carOf);
       if (c.stop) {
         const q = propAt(film, p, t);
         c.stop.x = q.x;
@@ -358,19 +365,22 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   function syncProps() {
     syncActors();
     const want = new Map((active ? (film.props ?? []) : []).filter((p) => !isActor(p)).map((p) => [p.id, p]));
-    for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!) !== s.key) dropProp(id);
+    const rides = ridden();
+    for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!, rides) !== s.key) dropProp(id);
     for (const p of want.values()) {
       if (shown.has(p.id)) continue;
       if (p.kind === 'car') {
         const hex = CAR_PAINTS.find((c) => c.id === p.paint)?.hex ?? CAR_PAINTS[0].hex;
         const model = (p.model ?? 'muscle') as PropCar;
-        const car = createCar(model, hex);
+        const fitted = rides.has(p.id) && canRide(p);
+        const car: Car = createCar(model, hex, fitted);
+        if (fitted && !car.seat) waitFit(car);
         car.group.rotation.order = 'YZX';
         d.scene.add(car.group);
         // (the traffic stops short of it, as it does behind your car: life.ts)
         const stop = { x: 0, z: 0, y: 0, r: Math.min(1.2, CARS[model].L / 2), on: true };
         stoppers.push(stop);
-        shown.set(p.id, { key: propKey(p), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, dist: -1 });
+        shown.set(p.id, { key: propKey(p, rides), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, dist: -1 });
       } else if (droneModel) {
         const { g, rotors } = droneModel(DRONE_SIZE);
         // (its nose is +z; a prop faces +x at no heading)
@@ -379,7 +389,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         holder.rotation.order = 'YZX';
         holder.add(bare(g));
         d.scene.add(holder);
-        shown.set(p.id, { key: propKey(p), obj: holder, rotors, wheelbase: 0, dist: 0 });
+        shown.set(p.id, { key: propKey(p, rides), obj: holder, rotors, wheelbase: 0, dist: 0 });
       } else if (!droneAsked) {
         droneAsked = true;
         void import('./drone3d').then((m) => {
@@ -388,6 +398,16 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         });
       }
     }
+  }
+  /** A fitted car waited for: fitted as the cars' detail comes in (carfine.ts fits your cars in the scene), else given up after `FIT_WAIT` */
+  function waitFit(car: Car) {
+    fitting++;
+    const t0 = performance.now();
+    const check = () => {
+      if (car.seat || performance.now() - t0 > FIT_WAIT * 1000 || !car.group.parent) fitting--;
+      else setTimeout(check, 100);
+    };
+    setTimeout(check, 0);
   }
   /** The props where the film has them at `t` */
   function poseProps(t: number) {
@@ -595,7 +615,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         cam = camera;
         ownFov = camera.fov;
       }
-      if (!ready && d.built() && !making) {
+      if (!ready && d.built() && !making && !fitting) {
         ready = api.ready = true;
         note.hidden = true;
       }

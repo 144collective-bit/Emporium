@@ -10,7 +10,7 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, shotAt, type Act, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, BOARD_IN, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type Look } from '../net/profile-data';
@@ -339,6 +339,14 @@ export const PROP_SPEEDS: readonly [string, number][] = [
   ['Flat out', 14],
 ];
 
+/** An aircraft's (Phase 4b): taxiing, a helicopter's slow pass, cruising, a jet flat out */
+export const PLANE_SPEEDS: readonly [string, number][] = [
+  ['Taxi', 4],
+  ['Slow', 16],
+  ['Cruise', 30],
+  ['Fast', 50],
+];
+
 /** Degen's own paces on foot (walk mode's gaits): a route laid at one of these */
 export const ACTOR_SPEEDS: readonly [string, number][] = [
   ['Walk', GAITS.walk],
@@ -346,8 +354,8 @@ export const ACTOR_SPEEDS: readonly [string, number][] = [
   ['Sprint', GAITS.sprint],
 ];
 /** What each kind is called, and what a new one is (its model and paint) */
-export const KIND_NAMES: Record<PropKind, string> = { car: 'Car', drone: 'Drone', degen: 'Degen', bike: 'Degen on bike', kart: 'Degen in kart', boat: 'Degen at the helm' };
-const NEW_MODEL: Partial<Record<PropKind, PropModel>> = { car: 'muscle', bike: 'streetbike', kart: 'rocket' };
+export const KIND_NAMES: Record<PropKind, string> = { car: 'Car', drone: 'Drone', degen: 'Degen', bike: 'Degen on bike', kart: 'Degen in kart', boat: 'Degen at the helm', plane: 'Degen flying' };
+const NEW_MODEL: Partial<Record<PropKind, PropModel>> = { car: 'muscle', bike: 'streetbike', kart: 'rocket', plane: 'prop' };
 const NEW_PAINT: PaintId = 'red';
 
 const propIx = (f: Film, id: string) => f.props?.findIndex((p) => p.id === id) ?? -1;
@@ -361,12 +369,14 @@ function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
   props[i] = next;
   return { ...f, props };
 }
-const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act }, stop?: boolean): PropKey => {
+const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string }, stop?: boolean): PropKey => {
   const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
   const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
   if (lift >= 0.05) k.lift = lift;
-  if (stop) k.stop = true;
-  if (pt.act) k.act = pt.act;
+  if (stop || pt.ride) k.stop = true;
+  if (pt.ride) k.ride = pt.ride;
+  else if (pt.act) k.act = pt.act;
+  if (pt.ride && pt.ride !== 'out' && pt.car) k.car = pt.car;
   return k;
 };
 
@@ -445,9 +455,10 @@ export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKe
     const hi = k < p.keys.length - 1 ? p.keys[k + 1].at - SAME_KEY : filmLength(f);
     if (!(hi >= lo)) return null;
     const m = { ...old, ...patch };
-    // (an act only on foot, and he stops for it)
+    // (an act only on foot, and he stops for it; a ride, Phase 4b, is set with `rideKey()`, and a new act takes its place)
     if (p.kind !== 'degen' || !m.act || !ACTS.includes(m.act)) delete m.act;
-    else if (patch.act) m.stop = true;
+    else if (patch.act) (m.stop = true), delete m.ride, delete m.car;
+    if (p.kind !== 'degen' || !m.ride || !RIDES.includes(m.ride)) delete m.ride, delete m.car;
     const keys = [...p.keys];
     keys[k] = keyOf(clamp(m.at, lo, hi), m, m.stop);
     return { ...p, keys };
@@ -530,8 +541,8 @@ export interface PropWarning {
   prop: string;
   from: number;
   to: number;
-  /** (a building's box, the river for what can't swim, past the wall, the boat on land, Degen on screen twice) */
-  why: 'solid' | 'water' | 'wall' | 'land' | 'twice';
+  /** (a building's box, the river for what can't swim, past the wall, the boat on land, Degen on screen twice, a car moving off or him off its door as he gets in or out) */
+  why: 'solid' | 'water' | 'wall' | 'land' | 'twice' | 'ride';
 }
 export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[] {
   const len = filmLength(f);
@@ -544,13 +555,19 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
       const tt = Math.min(t, len);
       const q = propAt(f, p, tt);
       const wet = inWater(q.x, q.z);
-      const bad: Record<Exclude<PropWarning['why'], 'twice'>, boolean> = {
+      // (seated in a car he's the car: its own warnings say where it goes)
+      if (rideAt(f, p, tt)?.phase === 'seated') {
+        open.clear();
+        continue;
+      }
+      const low = p.kind !== 'plane' || q.y - groundUnder(q.x, q.z) < 0.5;
+      const bad: Record<Exclude<PropWarning['why'], 'twice' | 'ride'>, boolean> = {
         solid: !!solid?.([q.x, q.y + (p.kind === 'drone' ? 0.1 : 0.6), q.z]),
-        water: p.kind !== 'drone' && p.kind !== 'boat' && wet && q.y < 1,
+        water: p.kind !== 'drone' && p.kind !== 'boat' && low && wet && q.y < 1,
         wall: q.x < WALL_INNER[0] || q.x > WALL_INNER[2] || q.z < WALL_INNER[1] || q.z > WALL_INNER[3],
         land: p.kind === 'boat' && !wet,
       };
-      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice'>[]) {
+      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice' | 'ride'>[]) {
         const w = open.get(why);
         if (bad[why] && w) w.to = tt;
         else if (bad[why]) {
@@ -562,7 +579,107 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
     }
   }
   for (const [, b, from, to] of actorsTwice(f)) out.push({ prop: b, from, to, why: 'twice' });
+  out.push(...rideWarnings(f));
   return out;
+}
+
+// ----- Degen and a car (Phase 4b) -----
+
+/** How long a car is held still for him (the city's seconds): getting in till he's sat, getting out till its door's shut */
+const HOLD_IN = BOARD_IN + 0.2;
+const HOLD_OUT = 0.9 + DOOR_T;
+/** Further than this from the car's door (metres), he isn't at it */
+const OFF_DOOR = 0.5;
+
+/** The film's moment (seconds) the city's clock is `by` seconds on from `t` (slow motion stretches it), up to the film's end */
+function paceOn(f: Film, t: number, by: number) {
+  const len = filmLength(f);
+  const goal = cityPace(f, t) + by;
+  let lo = t;
+  let hi = len;
+  if (cityPace(f, hi) <= goal) return hi;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (cityPace(f, mid) < goal) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/** Degen's getting in and out where the car moves off as he does, or he isn't at its door */
+function rideWarnings(f: Film): PropWarning[] {
+  const out: PropWarning[] = [];
+  for (const p of f.props ?? []) {
+    if (p.kind !== 'degen') continue;
+    for (const k of p.keys) {
+      if (k.ride !== 'in' && k.ride !== 'out') continue;
+      const r = rideAt(f, p, k.at);
+      if (!r) continue;
+      const end = paceOn(f, k.at, k.ride === 'in' ? HOLD_IN : HOLD_OUT);
+      const a = propAt(f, r.car, k.at);
+      const b = propAt(f, r.car, end);
+      const spot = doorSpot(f, r.car, k.at, k.x, k.z);
+      const moved = Math.hypot(b.x - a.x, b.z - a.z) > 0.1;
+      const off = !spot || Math.hypot(spot.x - k.x, spot.z - k.z) > OFF_DOOR;
+      if (moved || off) out.push({ prop: p.id, from: k.at, to: end, why: 'ride' });
+    }
+  }
+  return out;
+}
+
+/**
+ * Degen and a car at `t` (Phase 4b): `in` puts him by the door on the side of it he's nearer (a key there that stops),
+ * `wheel` has him at its wheel from then, `out` gets him out of the car he's in by its driver's door. The car is held
+ * still while he gets in or out (two keys that stop), and the keys of his he'd never walk (sat in it till he gets out)
+ * are taken off. Unchanged if the car can't be got into, or (out) he's in none.
+ */
+export function rideKey(f: Film, id: string, ride: Ride, t: number, carId?: string): Film {
+  const p = f.props?.find((x) => x.id === id);
+  if (!p || p.kind !== 'degen') return f;
+  const at = clamp(t, 0, filmLength(f));
+  let car: Prop | undefined;
+  if (ride === 'out') {
+    const r = rideAt(f, p, at);
+    if (r?.phase !== 'seated') return f;
+    car = r.car;
+  } else car = f.props?.find((x) => x.id === carId);
+  if (!car || !canRide(car)) return f;
+  const cq = propAt(f, car, at);
+  let pt = { x: cq.x, z: cq.z };
+  if (ride !== 'wheel') {
+    // (in: the side he's on; out: the driver's, its left)
+    const me = propAt(f, p, at);
+    const from = ride === 'in' ? me : { x: cq.x - Math.sin(cq.yaw) * 5, z: cq.z - Math.cos(cq.yaw) * 5 };
+    const spot = doorSpot(f, car, at, from.x, from.z);
+    if (!spot) return f;
+    pt = { x: spot.x, z: spot.z };
+  }
+  // His keys: this one in, any at its moment out, and (getting in) those after it till he next gets out or in
+  let keys = p.keys.filter((k) => Math.abs(k.at - at) >= SAME_KEY);
+  if (ride !== 'out') {
+    const next = keys.find((k) => k.at > at && k.ride);
+    keys = keys.filter((k) => k.at < at || (next && k.at >= next.at));
+  }
+  if (keys.length >= MAX_PROP_KEYS) return f;
+  keys.push(keyOf(at, { ...pt, ride, car: car.id }, true));
+  keys.sort((a, b) => a.at - b.at);
+  let g = putProp(f, id, (x) => ({ ...x, keys }));
+  // The car held still while he gets in or out, if it'd be moving
+  if (ride !== 'wheel') {
+    const end = paceOn(g, at, ride === 'in' ? HOLD_IN : HOLD_OUT);
+    const b = propAt(g, car, end);
+    if (Math.hypot(b.x - cq.x, b.z - cq.z) > 0.05 && end - at >= SAME_KEY) {
+      const hold = { x: cq.x, z: cq.z, lift: cq.y - groundUnder(cq.x, cq.z) };
+      g = putProp(g, car.id, (c) => {
+        const ks = c.keys.filter((k) => k.at < at - SAME_KEY || k.at > end + SAME_KEY);
+        if (ks.length + 2 > MAX_PROP_KEYS) return null;
+        ks.push(keyOf(at, hold, true), keyOf(end, hold, true));
+        ks.sort((a, b) => a.at - b.at);
+        return { ...c, keys: ks };
+      });
+    }
+  }
+  return g;
 }
 
 /** The look Degen wears in the film (null: as he is in the art) */
@@ -745,7 +862,11 @@ function cleanProp(v: unknown, len: number): Prop | null {
     const lift = num(kk.lift, 0, MAX_LIFT);
     if (lift) key.lift = lift;
     if (kk.stop === true) key.stop = true;
-    if (kind === 'degen' && ACTS.includes(kk.act as Act)) key.act = kk.act as Act;
+    if (kind === 'degen' && RIDES.includes(kk.ride as Ride)) {
+      key.ride = kk.ride as Ride;
+      const car = str(kk.car, 40);
+      if (key.ride !== 'out' && car) key.car = car;
+    } else if (kind === 'degen' && ACTS.includes(kk.act as Act)) key.act = kk.act as Act;
     keys.push(key);
   }
   if (!keys.length) return null;

@@ -29,10 +29,11 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, propAt, PROP_MODELS, shotAt, WIDE, type Act, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, canRide, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
+import { FLY } from './myplane';
 import { CHARACTER_LOOKS, cleanLook, DEFAULT_LOOK, type CharacterId, type Look } from '../net/profile-data';
 import { EMOTES } from '../net/chat';
 import { CAR_PAINTS, type PaintId } from './vehicleids';
@@ -40,6 +41,8 @@ import { FILMS } from './films';
 import {
   addCard,
   ACTOR_SPEEDS,
+  PLANE_SPEEDS,
+  rideKey,
   addProp,
   setLook,
   addShot,
@@ -115,9 +118,19 @@ type Guide = (typeof GUIDES)[number];
 /** How far a picked aim looks along the picture's ray (metres) */
 const PICK_FAR = 900;
 const WHY: Record<PathWarning['why'], string> = { ground: 'under the ground', wall: 'past the wall', solid: 'inside a building' };
-const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'Degen twice at once' };
+const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'Degen twice at once', ride: 'the car moves or he\'s off its door' };
 /** Each model's name, by kind */
-const MODEL_NAME = (kind: PropKind, m: string) => (kind === 'car' ? CARS[m as keyof typeof CARS]?.name : kind === 'bike' ? BIKES[m as keyof typeof BIKES]?.name : KART_SPECS[m as keyof typeof KART_SPECS]?.name) ?? m;
+const MODEL_NAME = (kind: PropKind, m: string) =>
+  (kind === 'car' ? CARS[m as keyof typeof CARS]?.name : kind === 'bike' ? BIKES[m as keyof typeof BIKES]?.name : kind === 'plane' ? FLY[m as keyof typeof FLY]?.name : KART_SPECS[m as keyof typeof KART_SPECS]?.name) ?? m;
+/** Getting into a car and out (Phase 4b): what each key says, and its button */
+const RIDE_NAME: Record<Ride, string> = { in: 'gets in', wheel: 'at the wheel', out: 'gets out' };
+/** How high over the ground an aircraft's route is laid where it's clicked (metres) */
+const FLY_AT: [number, string][] = [
+  [0, 'On the ground'],
+  [15, 'Low'],
+  [40, 'Up'],
+  [90, 'High'],
+];
 /** Where the player's own look is kept (profile-ui.ts) */
 const LOOK_KEY = 'degen-city-look-v1';
 /** The looks Degen can wear in a film: as in the art, the player's own, a character's */
@@ -147,6 +160,7 @@ const CHASE: Record<PropKind, { pos: V3; target: V3 }> = {
   bike: { pos: [-4, 1.5, 0], target: [3, 0.6, 0] },
   kart: { pos: [-4, 1.4, 0], target: [3, 0.4, 0] },
   boat: { pos: [-6.5, 2.4, 0], target: [4, 0.6, 0] },
+  plane: { pos: [-15, 4.5, 0], target: [9, 1, 0] },
 };
 /** A drone laid on a route flies this far over what's clicked (metres) */
 const DRONE_OVER = 3;
@@ -269,6 +283,9 @@ export function createDirectorUI(d: DirectorUIDeps) {
   /** The prop chosen on the Props tab, the speed a route is laid at, and a move's kind and size */
   let propSel: string | null = film.props?.[0]?.id ?? null;
   let routeSpeed = 1;
+  /** An aircraft's route laid this high, and the car Degen gets into */
+  let flyAt = 40;
+  let rideSel: string | null = null;
   let moveKind: Move = 'orbitL';
   let moveSize = 1;
   let propWarns: PropWarning[] = [];
@@ -658,7 +675,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
   }
   /** The speed a route is laid at for a prop (Degen's own paces on foot) */
   const speedOf = (p: Prop) => {
-    const list = p.kind === 'degen' ? ACTOR_SPEEDS : PROP_SPEEDS;
+    const list = p.kind === 'degen' ? ACTOR_SPEEDS : p.kind === 'plane' ? PLANE_SPEEDS : PROP_SPEEDS;
     return list[Math.min(routeSpeed, list.length - 1)][1];
   };
   /** The prop chosen on the Props tab */
@@ -666,7 +683,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
   /** A picked point as a prop's: its height over the ground (the highway's deck, a bridge), a drone over it */
   const propPt = (p: V3, kind: Prop['kind']) => {
     const over = p[1] - d.ground(p[0], p[2]);
-    return { x: p[0], z: p[2], lift: kind === 'drone' ? Math.max(0, over) + DRONE_OVER : over > 0.3 ? over : 0 };
+    return { x: p[0], z: p[2], lift: kind === 'drone' ? Math.max(0, over) + DRONE_OVER : kind === 'plane' ? Math.max(flyAt, over > 0.3 ? over : 0) : over > 0.3 ? over : 0 };
   };
   /** What the picture's middle shows (the free camera's aim, else along its ray) */
   const middle = (): V3 | null => {
@@ -933,24 +950,28 @@ export function createDirectorUI(d: DirectorUIDeps) {
   function propsTab() {
     const p = curProp();
     const add = `<div class="dir-row is-tight">${btn('padd', 'Add car', 'data-kind="car" title="A car where the picture\'s middle is"', 'is-main')}${btn('padd', 'Add drone', 'data-kind="drone" title="A drone over where the picture\'s middle is"')}</div>
-      <div class="dir-row">${btn('padd', 'Add Degen', 'data-kind="degen" title="Degen on foot, on his mark through this shot"', 'is-main')}${btn('padd', 'On bike', 'data-kind="bike" title="Degen on his bike"')}${btn('padd', 'In kart', 'data-kind="kart" title="Degen in his kart"')}${btn('padd', 'At helm', 'data-kind="boat" title="Degen at the hire boat\'s wheel (on the water)"')}</div>`;
+      <div class="dir-row">${btn('padd', 'Add Degen', 'data-kind="degen" title="Degen on foot, on his mark through this shot"', 'is-main')}${btn('padd', 'On bike', 'data-kind="bike" title="Degen on his bike"')}${btn('padd', 'In kart', 'data-kind="kart" title="Degen in his kart"')}${btn('padd', 'At helm', 'data-kind="boat" title="Degen at the hire boat\'s wheel (on the water)"')}${btn('padd', 'Flying', 'data-kind="plane" title="Degen flying one of the aircraft"')}</div>`;
     if (!p) return `${add}<p class="mk-hint">The film's own cars and drones, and Degen on foot or riding, along a route you lay, the same every take. Point the camera where one goes, then Add.</p>`;
     const routing = picking === 'route';
     const actor = isActor(p);
     const models: [string, string][] = PROP_MODELS[p.kind].map((m) => [m, MODEL_NAME(p.kind, m)]);
     const paints: [string, string][] = CAR_PAINTS.map((c) => [c.id, c.name]);
-    const speeds = p.kind === 'degen' ? ACTOR_SPEEDS : PROP_SPEEDS;
+    const speeds = p.kind === 'degen' ? ACTOR_SPEEDS : p.kind === 'plane' ? PLANE_SPEEDS : PROP_SPEEDS;
+    // (the cars of the film's he can get into: yours; the one picked, else the first)
+    const rideCars = (film.props ?? []).filter(canRide);
+    const rc = rideCars.find((c) => c.id === rideSel) ?? rideCars[0];
+    const carName = (id: string | undefined) => esc(film.props?.find((c) => c.id === id)?.name ?? '');
     const sp = Math.min(routeSpeed, speeds.length - 1);
     const acts: [string, string][] = [['', 'No act'], ...EMOTES.map((e): [string, string] => [e.id, e.label])];
     const looks: [string, string][] = lookName(film) === 'kept' ? [...LOOKS, ['kept', 'Kept look']] : LOOKS;
     const keys = p.keys
       .map((k, j) => {
-        const actName = k.act ? EMOTES.find((e) => e.id === k.act)?.label : '';
+        const actName = k.ride ? `${RIDE_NAME[k.ride]}${k.car ? ` ${carName(k.car)}` : ''}` : k.act ? EMOTES.find((e) => e.id === k.act)?.label : '';
         const bits = [`${n2(k.at)} s`, k.lift ? `up ${n2(k.lift)}` : '', k.stop ? 'stops' : '', actName ?? ''].filter(Boolean).join(' · ');
         const kn = (f: string, v: number | undefined, label: string, step = 0.1) => `<label>${label}<input type="number" inputmode="decimal" step="${step}" data-pk="${f}" data-k="${j}" value="${v ?? ''}"></label>`;
         return `<li data-pat="${k.at}">
           <div class="dir-krow"><span>${bits}</span>${btn('pgo', 'Go', `data-k="${j}"`)}${btn('phold', 'Hold', `data-k="${j}" title="It waits here a while"`)}${btn('punkey', '✕', `data-k="${j}" aria-label="Delete key"${p.keys.length <= 1 ? ' disabled' : ''}`)}</div>
-          ${p.kind === 'degen' ? `<label class="dir-act">Act<select data-pk="act" data-k="${j}">${acts.map(([v, t]) => `<option value="${v}"${(k.act ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+          ${p.kind === 'degen' && !k.ride ? `<label class="dir-act">Act<select data-pk="act" data-k="${j}">${acts.map(([v, t]) => `<option value="${v}"${(k.act ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           <details data-nums="p:${esc(p.id)}:${j}"${openNums.has(`p:${p.id}:${j}`) ? ' open' : ''}><summary>Numbers</summary>
             <div class="dir-grid is-3">
               ${kn('at', k.at, 'At (s)', 0.05)}${kn('lift', k.lift, 'Up (m)')}<span></span>
@@ -966,15 +987,26 @@ export function createDirectorUI(d: DirectorUIDeps) {
         <label class="is-wide">Prop<select data-a="psel">${(film.props ?? []).map((x) => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
         <label class="is-wide">Name<input data-pf="name" maxlength="40" value="${esc(p.name)}"></label>
         ${models.length ? pick('pmodel', p.model ?? models[0][0], models, 'Model') : ''}${PAINTED.includes(p.kind) ? pick('ppaint', p.paint ?? 'red', paints, 'Paint') : ''}
+        ${p.kind === 'plane' ? pick('flyat', String(flyAt), FLY_AT.map(([v, t]): [string, string] => [String(v), t]), 'Route at') : ''}
         ${actor ? `<label class="is-wide">Degen wears<select data-a="look">${looks.map(([v, t]) => `<option value="${v}"${lookName(film) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
       </div>
       <h3 class="dir-h">Route</h3>
       <div class="dir-seg-btns">${speeds.map(([t], i) => btn('pspeed', t, `data-i="${i}"`, i === sp ? 'is-on' : '')).join('')}</div>
       <div class="dir-row">${btn('route', routing ? 'Done' : 'Lay route', 'title="From the playhead: click the picture point by point, at the speed above"', routing ? 'is-on' : 'is-main')}${btn('retime', 'Retime', 'title="The whole route at the speed above"')}</div>
       <div class="dir-row">${btn('pput', 'Key at click', 'title="Where it is at the playhead: click the picture"')}${p.kind === 'drone' ? btn('pcam', 'Key at camera', 'title="Where it is at the playhead: where the camera is"') : btn('pface', 'Face my way', 'title="Standing, it faces the way the camera looks"')}${btn('pfollow', 'Follow it', 'title="The shot rides with it, behind it (its keys start again)"')}${btn('pdrop', 'Delete')}</div>
+      ${
+        p.kind === 'degen'
+          ? `<h3 class="dir-h">Car</h3>${
+              rideCars.length
+                ? `<div class="dir-grid"><label class="is-wide">Car<select data-a="rcar">${rideCars.map((c) => `<option value="${esc(c.id)}"${c.id === rc?.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>
+                  <div class="dir-row">${btn('ride', 'Get in', 'data-ride="in" title="Here at the playhead he gets in by its nearer door (it waits for him)"', 'is-main')}${btn('ride', 'At wheel', 'data-ride="wheel" title="At its wheel from the playhead"')}${btn('ride', 'Get out', 'data-ride="out" title="Here at the playhead he gets out by the driver\'s door (if he\'s in it)"')}</div>`
+                : '<p class="mk-hint">Add a car (one of the garage\'s) to get him into it.</p>'
+            }`
+          : ''
+      }
       <ol class="dir-list">${keys}</ol>
       ${warns.length ? `<ul class="dir-bad">${warns.join('')}</ul>` : ''}
-      <p class="mk-hint">${actor ? 'Degen is on screen through the shots his keys are in. ' : ''}Lay route: the first click is where it is at the playhead, each after it further on at the speed. Hold: it waits there.${p.kind === 'degen' ? ' An act plays from its key.' : ' The traffic stops short of it.'}</p>`;
+      <p class="mk-hint">${actor ? 'Degen is on screen through the shots his keys are in. ' : ''}Lay route: the first click is where it is at the playhead, each after it further on at the speed. Hold: it waits there.${p.kind === 'degen' ? ' An act plays from its key; in a car he goes where it goes.' : p.kind === 'plane' ? ' Up on a key is its height: it climbs and banks on its own.' : ' The traffic stops short of it.'}</p>`;
   }
 
   function cardsTab(s: Shot) {
@@ -1108,7 +1140,14 @@ export function createDirectorUI(d: DirectorUIDeps) {
       case 'move':
         return commit(applyMove(film, index, moveKind, cam(), dir.poseAt(now()), moveSize));
       case 'padd':
-        return newProp((['car', 'drone', 'degen', 'bike', 'kart', 'boat'] as const).find((k) => k === b.dataset.kind) ?? 'car');
+        return newProp((['car', 'drone', 'degen', 'bike', 'kart', 'boat', 'plane'] as const).find((k) => k === b.dataset.kind) ?? 'car');
+      case 'ride': {
+        const p = curProp();
+        const cars = (film.props ?? []).filter(canRide);
+        const car = cars.find((c) => c.id === rideSel) ?? cars[0];
+        const how = (['in', 'wheel', 'out'] as const).find((r) => r === b.dataset.ride);
+        return p && how && commit(rideKey(film, p.id, how, now(), car?.id));
+      }
       case 'pspeed':
         routeSpeed = Number(b.dataset.i);
         return renderBody();
@@ -1270,6 +1309,14 @@ export function createDirectorUI(d: DirectorUIDeps) {
     }
     const prop = curProp();
     if (prop && t.dataset.pf === 'name') return commit(setProp(film, prop.id, { name: v }));
+    if (t.dataset.a === 'rcar') {
+      rideSel = v;
+      return;
+    }
+    if (t.dataset.f === 'flyat') {
+      flyAt = n;
+      return;
+    }
     if (t.dataset.a === 'look') return commit(setLook(film, v === 'kept' ? (film.look ?? null) : lookFor(v)));
     if (prop && t.dataset.f === 'pmodel') return commit(setProp(film, prop.id, { model: v as PropModel }));
     if (prop && t.dataset.f === 'ppaint') return commit(setProp(film, prop.id, { paint: v as PaintId }));

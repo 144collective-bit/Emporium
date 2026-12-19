@@ -37,7 +37,16 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   (the spline's slope 0 there); `PropKey.act` (`ACTS`, walk mode's emotes,
   on foot only) and `actAt()` (the act playing and how long since its key,
   on `cityPace()`); `propPace()` (his pose on the city's clock, for the
-  animator's steps); `Film.look` (a `Look`, profile-data.ts).
+  animator's steps); `Film.look` (a `Look`, profile-data.ts). Phase 4b:
+  `PropKey.ride` (`RIDES`: `in`, `wheel`, `out`) and `PropKey.car`;
+  `RIDE_CARS`, `canRide()` (your own cars with a door); `BOARD_IN`,
+  `BOARD_OUT` (walk mode's moment's lengths); `rideAt()` (getting in,
+  seated, getting out: seated `propAt()` is the car's, and at a car's wheel
+  at the end of his path `actorSpan()` runs to the film's end); a ride key
+  stops, and out he stands on it `BOARD_OUT` (`track()`); `doorSpot()`
+  (moments.ts `carMark()` on the car's pose); `doorAt()` (how far open his
+  door is: `DOOR_T`); the kind `plane` (`PLAYER_AIRCRAFT`, painted, pitched
+  into its climb in `propAt()`).
 - `films.ts` (DOM-free): `FILMS`, `filmById()`. The trailer (`trailer`),
   built a part a phase; its keys are world numbers, as the review views'
   are. A new film or shot must pass the tests: inside the wall and over the
@@ -58,7 +67,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   4a) through actor.ts, fetched the first time a film has him (`cast`,
   `syncActors()`, `poseActors()`; `making` holds `ready` back until each is
   made, so a recording never starts without him), a stopper for each
-  (`ACTOR_R`) on while he's on screen. It finds the car or boat a
+  (`ACTOR_R`) on while he's on screen; Phase 4b: a car Degen gets into
+  (`ridden()`) made as your own (`createCar(…, mine)`, fitted out by the
+  cars' detail chunk; `fitting` holds `ready` back up to `FIT_WAIT`),
+  handed to his actor (`carOf()`). It finds the car or boat a
   following shot wants as the shot starts (the nearest to its spot; on the
   deck by `ringS()`), locked to the shot (`locked`), picked again only if
   the traffic puts it back elsewhere (`JUMPED`). `window.__film`: `ready`,
@@ -105,7 +117,11 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   made one from the camera, in a followed thing's frame). Phase 4a:
   `ACTOR_SPEEDS` (walk mode's `GAITS`), `KIND_NAMES`, `setLook()`; `addProp()`
   puts Degen on his mark through the shot the playhead's in (a second key
-  at its end); an act set on a key stops him there.
+  at its end); an act set on a key stops him there. Phase 4b: `rideKey()`
+  (Get in, At wheel, Get out at the playhead: his key by the door, the car
+  held still for him, his keys he'd never walk taken off), the `ride`
+  warning (the car moves off as he gets in or out, or he's off its door),
+  `PLANE_SPEEDS`.
 - `actor.ts` (its own chunk, loaded by the director only for a film with
   Degen): `makeActor()` (the film's look, `lookOutfit()`, its head's chunk
   first if it's a character's), `actorKey()` (made again when the look,
@@ -119,7 +135,16 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   eased in and out over `ACT_EASE`. Riding: bikes.ts `createBike()`,
   karts.ts `createKart()` or the hire boat (`hireBoat()`, `seatAtHelm()`,
   `helmPose()`), seated as remoteveh.ts seats other players, leant and
-  steered from `PropPose.turn`, the wheels by `propDistance()`.
+  steered from `PropPose.turn`, the wheels by `propDistance()`. Phase 4b:
+  with a car (`rideAt()`, `doorAt()`), getting in and out is walk mode's
+  moment on the film's time (`momentAt()`, `rootAt()`: momentposes.ts
+  `momentPose()` over a mark from `doorSpot()`, `alightMark()` out), the
+  capture eased out and back (`TURN_IN`); seated, `car.seat()` and
+  `car.ride()` each frame from the car's path (his hands on the wheel with
+  its steering, the springs, `TOP` for the needles); the door through
+  carride.ts `doorAt()`. Flying: aircraft.ts `createFleet()` (`PLANE_MODEL`,
+  remoteveh.ts's), `fleet.set()` from the path (its pitch, a bank from the
+  turn, the gear down under `PLANE_GEAR`, flying above `PLANE_AIR`).
 - `directorui.ts` (its own chunk, loaded only for `?director`): the editor
   panel (the arcade kit, `.mk.dir`: beside the picture on a wide screen, a
   bottom sheet below 900px, folded to start with on a phone), the
@@ -131,7 +156,9 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   from a chase framing, `CHASE` by kind, Retime, Hold, the keys' numbers, its warnings; Phase 4a:
   Add Degen, On bike, In kart, At helm, a Degen's route at `ACTOR_SPEEDS`,
   each key's Act, "Degen wears", `LOOKS`: as in the art, My look from
-  `degen-city-look-v1`, SlimeWhale, Smilex, through `setLook()`); the
+  `degen-city-look-v1`, SlimeWhale, Smilex, through `setLook()`; Phase 4b:
+  Flying, a plane's "Route at" (`FLY_AT`, `flyAt`), Degen's Car row: the
+  car, `rideSel`, Get in, At wheel, Get out, `RIDE_NAME` on his keys); the
   path in the city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum`,
   the props' routes `propCur`, `propRest`, `propDots`, on the FX layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
   the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught
