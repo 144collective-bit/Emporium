@@ -270,6 +270,13 @@ const TRIM = 0.8;
  * one BatchedMesh per material, layer and shadow setting, in tile pieces,
  * culled per piece. The meshes it takes are removed and freed.
  */
+/**
+ * Whether the tier draws shadows (index.ts sets it from the tier before the first batch; the quality setting takes a
+ * reload). Without them a piece's casting is never used, so the tile batches don't split a material by it: the phone
+ * tier drew many materials twice, once casting and once not (the improvement loop's exits 8c)
+ */
+export const TILE_SHADOWS = { on: true };
+
 export function tileBatch(scene: THREE.Scene, parents: THREE.Object3D[]): TileBatches {
   const sets = new Map<string, MatSet>();
   const tiles = new Map<string, Tile>();
@@ -315,10 +322,11 @@ export function tileBatch(scene: THREE.Scene, parents: THREE.Object3D[]): TileBa
         // Building near pieces again: only the shared materials' (the only ones let go)
         if (opts.keep && !m.material.userData.shared) continue;
         const g = compact(m.geometry.clone().applyMatrix4(m.matrixWorld), !!m.material.userData.paint, dropsUv(m.material));
-        const key = `${m.material.uuid}|${m.layers.mask}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}|${shapeOf(g)}`;
+        const cast = TILE_SHADOWS.on && m.castShadow;
+        const key = `${m.material.uuid}|${m.layers.mask}|${cast}|${m.receiveShadow}|${m.renderOrder}|${shapeOf(g)}`;
         const k2 = `${key}|${site}`;
         let inc = incoming.get(k2);
-        if (!inc) incoming.set(k2, (inc = { key, site, mat: m.material, layers: m.layers.mask, cast: m.castShadow, receive: m.receiveShadow, order: m.renderOrder, pieces: new Map() }));
+        if (!inc) incoming.set(k2, (inc = { key, site, mat: m.material, layers: m.layers.mask, cast, receive: m.receiveShadow, order: m.renderOrder, pieces: new Map() }));
         for (const [t, part] of splitByTile(g)) {
           if (opts.keep && !opts.keep(t, lod)) {
             part.dispose();
