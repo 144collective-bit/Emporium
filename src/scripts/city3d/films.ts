@@ -7,10 +7,32 @@
  * along z 71-131 with Harbour Bridge across it at x 69; the Neon Mile's
  * strip along z 31 from x 130 to 245.
  *
+ * Phase 2, the tracking shots, follow what moves (film.ts `Follow`): their
+ * keys are in the followed thing's frame ([ahead, up, to its right]). The
+ * film keeps a wall clock of its own (`clock`) so what runs on the wall clock
+ * is where each shot wants it: jet A starts its take-off roll at 0 of every
+ * 240 s (airfield.ts, east down the runway along z 442, off the ground at
+ * about 23), and the monorail leaves Downtown Link at 12 of every
+ * MONO_PERIOD, reaching Neon Mile West by 29 (monorail.ts). The clock only
+ * goes forward through the film (`onBeat()` finds each shot's moment after
+ * the one before).
+ *
  * All copy is draft until the owner says otherwise: made-up names only,
  * never the token, a price or a number on a card.
  */
 import type { Film } from './film';
+import { MONO_PERIOD } from './monorail';
+
+/** The airport's timetable's period (airfield.ts PERIOD: every flight's cycle) */
+const AIR = 240;
+/** The trailer's day on the wall clock (seconds, as Date.now() / 1000): a night in 2026 */
+const DAY = 1_790_000_000;
+/** The first moment on the wall clock from `from` on that's `phase` seconds into a timetable's `period` */
+const onBeat = (from: number, period: number, phase: number) => Math.ceil((from - phase) / period) * period + phase;
+/** Jet A's take-off roll, 20 s in (its roll from 12, past x 180 at 20, off the ground about 23) */
+const TAKEOFF = onBeat(DAY + 40, AIR, 20);
+/** The monorail just out of Downtown Link (it leaves at 12) */
+const MONO_OUT = onBeat(TAKEOFF + 20, MONO_PERIOD, 18);
 
 const TRAILER: Film = {
   id: 'trailer',
@@ -18,6 +40,7 @@ const TRAILER: Film = {
   night: true,
   bars: true,
   fov: 42,
+  clock: DAY,
   shots: [
     // Out of the dark, high over the river, drifting in on downtown and the Emporium: the title
     {
@@ -68,6 +91,71 @@ const TRAILER: Film = {
         { at: 4.5, pos: [236, 8, 31], target: [280, 6, 31] },
       ],
       cards: [{ kind: 'line', text: 'Play it all', from: 1.0, to: 4.2, place: 'low' }],
+    },
+    // On the move (Phase 2): low behind a car of the traffic on the raised highway's south side, the skyline to the north
+    {
+      id: 'highway',
+      name: 'Down the raised highway',
+      dur: 5,
+      shake: 0.05,
+      follow: { subject: { kind: 'car', near: [60, 320], deck: true }, how: 'ride' },
+      keys: [
+        { at: 0, pos: [-10, 3.4, 0.6], target: [18, 0.6, 0] },
+        { at: 5, pos: [-5.5, 1.3, 1.4], target: [14, 1.0, 0], fov: 50 },
+      ],
+      cards: [{ kind: 'line', text: 'Hit the road', from: 1.4, to: 4.6, place: 'low' }],
+    },
+    // Jet A's take-off roll from beside the runway, panning with it as it goes past and lifts
+    {
+      id: 'takeoff',
+      name: 'Jet A takes off',
+      dur: 4.5,
+      clock: TAKEOFF,
+      shake: 0.04,
+      follow: { subject: { kind: 'flight', id: 'jet-a' }, how: 'aim' },
+      keys: [
+        { at: 0, pos: [236, 2.8, 466], target: [4, 2, 0], fov: 44 },
+        { at: 4.5, pos: [258, 3.4, 463], target: [8, 3, 0], fov: 52 },
+      ],
+      cards: [{ kind: 'line', text: 'Take off', from: 1.6, to: 4.3, place: 'low' }],
+    },
+    // Riding with it as it climbs away from the airport
+    {
+      id: 'climb',
+      name: 'With jet A, climbing',
+      dur: 4,
+      clock: TAKEOFF + 6,
+      shake: 0.06,
+      follow: { subject: { kind: 'flight', id: 'jet-a' }, how: 'ride' },
+      keys: [
+        { at: 0, pos: [-34, 7, 20], target: [16, 1, 0] },
+        { at: 4, pos: [-20, 3, 14], target: [14, 1, 0] },
+      ],
+    },
+    // Alongside the monorail out of Downtown Link towards the Neon Mile, on its river side
+    {
+      id: 'mono',
+      name: 'The monorail',
+      dur: 4.5,
+      clock: MONO_OUT,
+      shake: 0.03,
+      follow: { subject: { kind: 'mono' }, how: 'ride' },
+      keys: [
+        { at: 0, pos: [-7, 1.6, 7.5], target: [2, 1, 0] },
+        { at: 4.5, pos: [3, 1.2, 6.5], target: [3, 1, 0] },
+      ],
+    },
+    // Low on the water behind a boat of the river's traffic
+    {
+      id: 'boat',
+      name: 'Down the river',
+      dur: 4,
+      shake: 0.05,
+      follow: { subject: { kind: 'boat', near: [-60, 100] }, how: 'ride' },
+      keys: [
+        { at: 0, pos: [-10, 2.6, 1.8], target: [12, 0.6, 0] },
+        { at: 4, pos: [-6, 1.2, 2.6], target: [10, 0.8, 0] },
+      ],
     },
     // Pulled back and up from the hologram over the lit city, the title again, to black
     {

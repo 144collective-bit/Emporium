@@ -11,6 +11,13 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   Catmull-Rom slopes, smooth through every key), `cityClock()`,
   `cardsAt()`, `blackAt()`, `shotAt()`, `frameCount()`, `filmProblems()`.
   Everything is worked out from the film's time, never the wall clock.
+  Following (Phase 2): `Shot.follow` (`Subject`: `flight`, `mono`, `wheel`,
+  `car`, `boat`; `how`: `ride` or `aim`), `scheduledPose()` (what runs on
+  the wall clock, from it), `standIn()` (a car or boat's spot until the
+  director finds one), `fromFrame()` ([ahead, up, right] into the world).
+  Two clocks: `cityPace()` (the frame's time, from 0 at the film's pace)
+  and `cityClock()` (the wall clock: `Film.clock`, set again at a shot's
+  `clock`, only ever forward).
 - `films.ts` (DOM-free): `FILMS`, `filmById()`. The trailer (`trailer`),
   built a part a phase; its keys are world numbers, as the review views'
   are. A new film or shot must pass the tests: inside the wall and over the
@@ -19,7 +26,13 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   Hides the city's own buttons, cards and pins (`.is-film`), clear night or
   day (`benchSky`), the overlay inside `[data-city3d]` (the bars, the cards,
   the black, ✕), `clock()` (the frame's time while it plays), `place()` (the
-  camera, its near plane, the overlay), `drawn()`. `window.__film`: `ready`,
+  camera, its near plane, the overlay), `drawn()`. It stands in for
+  `Date.now()` while a film with a clock plays (the aircraft, the monorail,
+  the Sky Wheel, the swing bridge and the rest run on it, the same for
+  everyone) and gives it back on `stop()`. It finds the car or boat a
+  following shot wants as the shot starts (the nearest to its spot; on the
+  deck by `ringS()`), locked to the shot (`locked`), picked again only if
+  the traffic puts it back elsewhere (`JUMPED`). `window.__film`: `ready`,
   `length`, `seek(t)`, `frames`; `waiting` (before it plays, and a recording's
   frame for up to `SETTLE_MS` after a cut or a jump) gives the frame's time to building,
   as the benchmark's wait does, rather than drawing the same picture again.

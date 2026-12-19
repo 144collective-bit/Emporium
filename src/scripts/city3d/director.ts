@@ -8,15 +8,22 @@
  *
  * While it plays the city runs on the film's clock (index.ts asks `clock()`
  * for the frame's time), so traffic, water and the crowd move at the film's
- * pace (slow motion too) whatever the frame rate. Played in a browser it runs
+ * pace (slow motion too) whatever the frame rate. A film with a clock of its
+ * own (film.ts `Film.clock`) also stands in for the wall clock, `Date.now()`,
+ * while it plays (and gives it back after), so what runs on the wall clock to
+ * be the same for everyone (the aircraft, the monorail, the Sky Wheel, the
+ * swing bridge) is where its shots want it. Played in a browser it runs
  * in real time, and ✕ or Esc stops it. With `&rec` (scripts/film.mjs) it waits
  * to be told the moment: `window.__film.seek(t)` puts the film there, and
  * `frames` counts the frames drawn since, so a slow headless renderer
  * records it a frame at a time.
  */
 import type * as THREE from 'three';
-import { blackAt, cameraAt, cardsAt, cityClock, filmLength, filmProblems, FILM_FPS, shotAt, WIDE, type Card } from './film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, shotAt, WIDE, type Card, type Subject, type SubjectPose } from './film';
 import { filmById, FILMS } from './films';
+import { WATER_Y } from './river';
+import { DECK_HALF, DECK_Y, ringS } from './viaduct';
+import { heightAt as groundAt } from './terrain';
 
 export interface DirectorDeps {
   root: HTMLElement;
@@ -29,7 +36,13 @@ export interface DirectorDeps {
   want(camera: THREE.PerspectiveCamera): void;
   /** The near plane for a camera standing here (low among the street's things, it comes in) */
   near(x: number, y: number, z: number): number;
+  /** The traffic's cars and the river's boats as they are this frame (life.ts `bodies`: the same objects frame to frame) */
+  cars(): readonly { x: number; y: number; z: number; yaw: number }[];
+  boats(): readonly { x: number; z: number; yaw: number }[];
 }
+
+/** A followed car or boat further than this from where it was a frame ago was put back elsewhere (the traffic's pool) */
+const JUMPED = 25;
 
 /** How long (ms) a recording's frame after a cut waits for what its view asked to be built before it's drawn regardless */
 const SETTLE_MS = 3000;
@@ -142,6 +155,38 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
   let cam: THREE.PerspectiveCamera | null = null;
   let ownFov = 0;
 
+  /**
+   * The car or boat each following shot has (by the shot's index): picked as the shot starts, the nearest to its spot
+   * (a car on the deck or off it, as it asks), kept to the end of the shot unless the traffic puts it back elsewhere
+   */
+  const locked = new Map<number, { o: { x: number; z: number; yaw: number; y?: number }; x: number; z: number }>();
+  const live = (s: Subject, shot: number): SubjectPose | null => {
+    if (s.kind !== 'car' && s.kind !== 'boat') return null;
+    let l = locked.get(shot);
+    if (l && Math.hypot(l.o.x - l.x, l.o.z - l.z) > JUMPED) l = undefined;
+    if (!l) {
+      // (the nearest to its spot, wherever it is: just after a cut the traffic may not have come round the spot yet)
+      // (on the deck: up on the ring highway's line, not just high, which a car in the hills is too)
+      const onDeck = (c: { x: number; y: number; z: number }) => c.y > DECK_Y - 1 && Math.abs(ringS(c.x, c.z).o) < DECK_HALF + 0.5 && Math.abs(c.y - DECK_Y - groundAt(c.x, c.z)) < 1.5;
+      const list: readonly { x: number; z: number; yaw: number; y?: number }[] = s.kind === 'car' ? d.cars().filter((c) => (s.deck ? onDeck(c) : !onDeck(c))) : d.boats();
+      let best: (typeof list)[number] | null = null;
+      let bd = Infinity;
+      for (const o of list) {
+        const dd = Math.hypot(o.x - s.near[0], o.z - s.near[1]);
+        if (dd < bd) {
+          bd = dd;
+          best = o;
+        }
+      }
+      if (!best) return null;
+      l = { o: best, x: best.x, z: best.z };
+      locked.set(shot, l);
+    }
+    l.x = l.o.x;
+    l.z = l.o.z;
+    return { x: l.o.x, y: s.kind === 'car' ? (l.o.y ?? 0) : WATER_Y, z: l.o.z, yaw: l.o.yaw };
+  };
+
   const api = {
     id: film.id,
     name: film.name,
@@ -182,9 +227,14 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
     for (const [c, e] of made) if (!showing.has(c)) e.style.opacity = '0';
   }
 
+  // The wall clock the film's while it plays (Date.now(): what runs on it for everyone), the real one before and after
+  const realNow = Date.now;
+  if (film.clock !== undefined) Date.now = () => (active && ready ? Math.round(cityClock(film, ft) * 1000) : realNow.call(Date));
+
   function stop() {
     if (!active) return;
     active = false;
+    Date.now = realNow;
     removeEventListener('keydown', onKey, true);
     el.remove();
     style.remove();
@@ -220,7 +270,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
         if (startReal < 0) startReal = real;
         ft = Math.min(length, real - startReal);
       }
-      return base + cityClock(film, ft);
+      return base + cityPace(film, ft);
     },
     /** The camera on the film's path (true: it wants drawing) */
     place(camera: THREE.PerspectiveCamera, target: THREE.Vector3) {
@@ -233,7 +283,7 @@ export function createDirector(d: DirectorDeps, id: string, rec: boolean) {
         ready = api.ready = true;
         note.hidden = true;
       }
-      const c = cameraAt(film, ready ? ft : 0);
+      const c = cameraAt(film, ready ? ft : 0, live);
       camera.position.set(...c.pos);
       target.set(...c.target);
       const near = d.near(...c.pos);

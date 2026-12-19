@@ -2349,6 +2349,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           built: () => !works.stats().waiting && !districts.pending(),
           want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
           near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
+          cars: () => bodies.cars,
+          boats: () => bodies.boats,
         },
         query.get('film') ?? '',
         query.has('rec')

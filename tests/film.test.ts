@@ -1,9 +1,12 @@
 // The films (film.ts, films.ts; docs/film-plan.md): a camera path passes through its keys and carries its speed through
-// them; the city's clock runs at each shot's speed; cards and fades come and go inside their shots; and every film is
+// them; the city's clock runs at each shot's speed, set at a cut where a shot says and never back; a followed thing's
+// frame, what runs on the clock followed from it, riding and aiming; cards and fades come and go inside their shots; and every film is
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blackAt, cameraAt, cardsAt, cityClock, easeK, filmLength, filmProblems, frameCount, shotAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, scheduledPose, shotAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
+import { MONO, monoAt } from '../src/scripts/city3d/monorail';
 import { FILMS, filmById } from '../src/scripts/city3d/films';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
 import { heightAt } from '../src/scripts/city3d/terrain';
@@ -125,6 +128,76 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
       const { pos } = cameraAt(f, t);
       assert.ok(pos[0] > WALL_INNER[0] && pos[0] < WALL_INNER[2] && pos[2] > WALL_INNER[1] && pos[2] < WALL_INNER[3], `${f.id} at ${t.toFixed(2)} s: outside the wall`);
       assert.ok(pos[1] > heightAt(pos[0], pos[2]) + 1, `${f.id} at ${t.toFixed(2)} s: in the ground`);
+    }
+  }
+});
+
+test("a followed thing's frame: ahead, up and to its right, whichever way it faces", () => {
+  const east = { x: 10, y: 2, z: 5, yaw: 0 };
+  assert.deepEqual(fromFrame(east, [3, 1, 0]), [13, 3, 5]);
+  // (facing east, its right is south: +z)
+  assert.deepEqual(fromFrame(east, [0, 0, 2]), [10, 2, 7]);
+  const north = { x: 0, y: 0, z: 0, yaw: Math.PI / 2 };
+  const ahead = fromFrame(north, [4, 0, 0]);
+  close(ahead[0], 0);
+  close(ahead[2], -4);
+  const right = fromFrame(north, [0, 0, 1]);
+  close(right[0], 1);
+  close(right[2], 0);
+});
+
+test("a shot's clock sets the wall clock at its cut, and a film's clock is where it starts", () => {
+  const f: Film = { ...TEST, clock: 100, shots: [TEST.shots[0], { ...TEST.shots[1], clock: 500 }] };
+  close(cityClock(f, 0), 100);
+  close(cityClock(f, 3), 103);
+  close(cityClock(f, 4), 500);
+  close(cityClock(f, 6), 500.5);
+  // (the frame's own time runs on from 0 at the film's pace, through the cuts)
+  close(cityPace(f, 0), 0);
+  close(cityPace(f, 6), 4.5);
+  assert.ok(filmProblems({ ...TEST, shots: [{ ...TEST.shots[0], clock: 5 }] }).join().includes('without one'));
+});
+
+test('what runs on the clock is followed from the clock: the monorail, an aircraft, a capsule', () => {
+  for (const c of [0, 17, 40.5, 99]) {
+    const m = scheduledPose({ kind: 'mono' }, c)!;
+    close(m.x, monoAt(c).x);
+    close(m.z, MONO.z);
+    const jet = scheduledPose({ kind: 'flight', id: 'jet-a' }, c)!;
+    const p = poseAt(FLIGHTS.find((x) => x.id === 'jet-a')!, c);
+    close(jet.x, p.x);
+    close(jet.y, p.y);
+    assert.ok(scheduledPose({ kind: 'wheel', capsule: 3 }, c));
+  }
+  assert.equal(scheduledPose({ kind: 'car', near: [0, 0] }, 0), null);
+  assert.ok(filmProblems({ ...TEST, shots: [{ ...TEST.shots[0], follow: { subject: { kind: 'flight', id: 'nope' }, how: 'aim' } }] }).join().includes('no such flight'));
+});
+
+test('a riding shot moves with what it follows; an aiming one stands still and turns to it', () => {
+  const ride: Film = { ...TEST, clock: 0, shots: [{ id: 'r', name: 'R', dur: 4, follow: { subject: { kind: 'mono' }, how: 'ride' }, keys: [{ at: 0, pos: [-5, 1, 6], target: [3, 1, 0] }] }] };
+  const aim: Film = { ...ride, shots: [{ ...ride.shots[0], follow: { subject: { kind: 'mono' }, how: 'aim' }, keys: [{ at: 0, pos: [120, 9, 75], target: [0, 1, 0] }] }] };
+  // (the train under way between 12 and 29: monorail.ts)
+  const [a, b] = [cameraAt({ ...ride, clock: 16 }, 0), cameraAt({ ...ride, clock: 16 }, 3)];
+  close(b.pos[0] - a.pos[0], monoAt(19).x - monoAt(16).x, 1e-6);
+  const [c, d] = [cameraAt({ ...aim, clock: 16 }, 0), cameraAt({ ...aim, clock: 16 }, 3)];
+  assert.deepEqual(c.pos, d.pos);
+  close(d.target[0] - c.target[0], monoAt(19).x - monoAt(16).x, 1e-6);
+  // A car the director hasn't found stands in at its spot
+  const car: Film = { ...TEST, shots: [{ id: 'c', name: 'C', dur: 2, follow: { subject: { kind: 'car', near: [50, 320], deck: true }, how: 'ride' }, keys: [{ at: 0, pos: [-6, 2, 0], target: [10, 1, 0] }] }] };
+  const s = cameraAt(car, 1);
+  close(s.pos[0], 44);
+  close(s.pos[2], 320);
+  const found = cameraAt(car, 1, () => ({ x: 0, y: 0, z: 0, yaw: 0 }));
+  close(found.pos[0], -6);
+});
+
+test("every film's clock only goes forward", () => {
+  for (const f of FILMS) {
+    let last = -Infinity;
+    for (let t = 0; t <= filmLength(f); t += 0.05) {
+      const c = cityClock(f, t);
+      assert.ok(c >= last - 1e-9, `${f.id} at ${t.toFixed(2)} s: the clock went back`);
+      last = c;
     }
   }
 });

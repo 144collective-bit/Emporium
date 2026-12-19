@@ -10,7 +10,18 @@
  * Everything here is worked out from the film's own time, never the clock on
  * the wall, so the same second of a film is the same picture every time
  * (the recording seeks frame by frame however slow the renderer is).
+ *
+ * A shot can follow something that moves (Phase 2, the tracking shots): its
+ * keys are then in that thing's own frame (ahead, up, to its right), riding
+ * with it, or the camera stands in the world and only aims at it. What runs
+ * on the city's clock (an aircraft, the monorail, a Sky Wheel capsule) is
+ * found here from the clock, so it's the same every time; a car of the
+ * traffic or a boat is found by the director as the shot starts (the one
+ * nearest a spot) and followed from there.
  */
+import { FLIGHTS, poseAt } from './airfield';
+import { FLOOR as MONO_FLOOR, MONO, monoAt } from './monorail';
+import { WHEEL, capsuleAt } from './wheel';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
@@ -23,6 +34,36 @@ export interface CamKey {
   target: V3;
   /** The lens (vertical degrees); the shot's, else the film's */
   fov?: number;
+}
+
+/** Something that moves, for a shot to follow */
+export type Subject =
+  /** An aircraft of the airport's timetable (airfield.ts `FLIGHTS`, by id) */
+  | { kind: 'flight'; id: string }
+  /** The Neon Mile's monorail train (monorail.ts) */
+  | { kind: 'mono' }
+  /** A capsule of the Sky Wheel (wheel.ts, 0 to its count less one) */
+  | { kind: 'wheel'; capsule: number }
+  /** A car of the traffic: the one nearest the spot when the shot starts (up on the raised highway's deck, or down) */
+  | { kind: 'car'; near: [number, number]; deck?: boolean }
+  /** A boat of the river's traffic, the one nearest the spot when the shot starts */
+  | { kind: 'boat'; near: [number, number] };
+
+/** Where a followed thing is: its middle at its floor, and its heading (three's: facing +x at 0, as the cars' yaw) */
+export interface SubjectPose {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
+export interface Follow {
+  subject: Subject;
+  /**
+   * 'ride': the keys' places and targets are in the thing's frame ([ahead, up, to its right]); 'aim': the camera's
+   * places are in the world, its targets in the thing's frame
+   */
+  how: 'ride' | 'aim';
 }
 
 /** Words or the logo over the picture, for a while in a shot */
@@ -55,6 +96,10 @@ export interface Shot {
   /** Seconds up from black at its start, and down to black at its end */
   fadeIn?: number;
   fadeOut?: number;
+  /** Something that moves, followed */
+  follow?: Follow;
+  /** The wall clock (seconds) at its cut, so what runs on it is where the shot wants it (the film's clock needed) */
+  clock?: number;
 }
 
 export interface Film {
@@ -65,6 +110,13 @@ export interface Film {
   bars: boolean;
   /** The lens when a key gives none */
   fov: number;
+  /**
+   * The wall clock (seconds, as `Date.now() / 1000`) when it starts. What runs on the wall clock so it's the same for
+   * everyone (the aircraft, the monorail, the Sky Wheel, the swing bridge...) is then the same every time: the
+   * director stands in for `Date.now()` while it plays. Without it the film takes the clock as it finds it (and no
+   * shot may set one)
+   */
+  clock?: number;
   shots: Shot[];
 }
 
@@ -137,15 +189,64 @@ export interface Cam {
   index: number;
 }
 
-/** Where the camera is and what it looks at, `t` seconds into the film */
-export function cameraAt(f: Film, t: number): Cam {
+/** What runs on the city's clock, where it is at `clock` (null: a car or a boat, which only the director can find) */
+export function scheduledPose(s: Subject, clock: number): SubjectPose | null {
+  switch (s.kind) {
+    case 'flight': {
+      const flight = FLIGHTS.find((x) => x.id === s.id);
+      if (!flight) return null;
+      const p = poseAt(flight, clock);
+      return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+    }
+    case 'mono': {
+      const m = monoAt(clock);
+      return { x: m.x, y: MONO_FLOOR, z: MONO.z, yaw: m.dir > 0 ? 0 : Math.PI };
+    }
+    case 'wheel': {
+      const [x, y] = capsuleAt(s.capsule, clock);
+      return { x, y, z: WHEEL.z, yaw: 0 };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Where a car or a boat stands in for itself when the director hasn't one (and in the tests): its spot, facing east */
+export function standIn(s: Subject): SubjectPose | null {
+  if (s.kind === 'car') return { x: s.near[0], y: s.deck ? DECK_STAND_IN : 0, z: s.near[1], yaw: 0 };
+  if (s.kind === 'boat') return { x: s.near[0], y: 0, z: s.near[1], yaw: 0 };
+  return null;
+}
+/** The raised highway's deck (viaduct.ts DECK_Y), for a car's stand-in */
+const DECK_STAND_IN = 3.8;
+
+/** A point in a followed thing's frame ([ahead, up, to its right]) in the world */
+export function fromFrame(p: SubjectPose, o: V3): V3 {
+  const fx = Math.cos(p.yaw);
+  const fz = -Math.sin(p.yaw);
+  return [p.x + fx * o[0] - fz * o[2], p.y + o[1], p.z + fz * o[0] + fx * o[2]];
+}
+
+/** Finds a car or a boat (the director's: the traffic's), for a shot by its index */
+export type LivePose = (s: Subject, shot: number) => SubjectPose | null;
+
+/** Where the camera is and what it looks at, `t` seconds into the film (`live`: where a followed car or boat is) */
+export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
   const { index, shot, local } = shotAt(f, t);
   const u = shot.dur > 0 ? easeK(shot.ease, local / shot.dur) * shot.dur : 0;
   const times = shot.keys.map((k) => k.at);
   const along = (pick: (k: CamKey) => number) => spline(times, shot.keys.map(pick), u);
-  const pos: V3 = [along((k) => k.pos[0]), along((k) => k.pos[1]), along((k) => k.pos[2])];
-  const target: V3 = [along((k) => k.target[0]), along((k) => k.target[1]), along((k) => k.target[2])];
+  let pos: V3 = [along((k) => k.pos[0]), along((k) => k.pos[1]), along((k) => k.pos[2])];
+  let target: V3 = [along((k) => k.target[0]), along((k) => k.target[1]), along((k) => k.target[2])];
   const fov = along((k) => k.fov ?? f.fov);
+  if (shot.follow) {
+    const s = shot.follow.subject;
+    const p = scheduledPose(s, cityClock(f, t)) ?? live?.(s, index) ?? standIn(s);
+    if (p) {
+      if (shot.follow.how === 'ride') pos = fromFrame(p, pos);
+      target = fromFrame(p, target);
+    }
+  }
   if (shot.shake) {
     for (let a = 0; a < 3; a++) {
       const w = shot.shake * wobble(index * 3 + a, local);
@@ -156,12 +257,27 @@ export function cameraAt(f: Film, t: number): Cam {
   return { pos, target, fov, index };
 }
 
-/** The city's clock (seconds) `t` seconds into the film: each shot's time at its own speed, added up */
-export function cityClock(f: Film, t: number) {
+/** The frame's time (seconds) `t` seconds into the film, from 0: each shot's time at its own speed, added up */
+export function cityPace(f: Film, t: number) {
   const { index, local } = shotAt(f, t);
   let c = 0;
   for (let i = 0; i < index; i++) c += f.shots[i].dur * (f.shots[i].speed ?? 1);
   return c + local * (f.shots[index].speed ?? 1);
+}
+
+/**
+ * The wall clock (seconds) `t` seconds into the film: the film's clock to start with (else 0), each shot's time at its
+ * own speed added on, and set again at a shot's cut where it says
+ */
+export function cityClock(f: Film, t: number) {
+  const { index, local } = shotAt(f, t);
+  let c = f.clock ?? 0;
+  for (let i = 0; i <= index; i++) {
+    const s = f.shots[i];
+    if (s.clock !== undefined) c = s.clock;
+    c += (i < index ? s.dur : local) * (s.speed ?? 1);
+  }
+  return c;
 }
 
 /** The cards showing `t` seconds into the film, each with how far it has faded in (0-1) */
@@ -211,6 +327,9 @@ export function filmProblems(f: Film): string[] {
       }
     }
     if (s.speed !== undefined && !(s.speed > 0 && s.speed <= 2)) p.push(`${at}: a speed of ${s.speed}`);
+    if (s.clock !== undefined && f.clock === undefined) p.push(`${at}: sets the clock in a film without one`);
+    if (s.follow?.subject.kind === 'flight' && !FLIGHTS.some((x) => s.follow?.subject.kind === 'flight' && x.id === s.follow.subject.id)) p.push(`${at}: no such flight`);
+    if (s.follow?.subject.kind === 'wheel' && !(s.follow.subject.capsule >= 0 && s.follow.subject.capsule < WHEEL.capsules)) p.push(`${at}: no such capsule`);
     if ((s.fadeIn ?? 0) + (s.fadeOut ?? 0) > s.dur) p.push(`${at}: fades longer than it`);
     for (const c of s.cards ?? []) {
       if (!(c.from >= 0 && c.to <= s.dur && c.to > c.from)) p.push(`${at}: a card outside it`);

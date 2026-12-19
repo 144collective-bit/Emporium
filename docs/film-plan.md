@@ -58,14 +58,30 @@ names only, never the token, a price or a real brand.
   shot's view is built before it's drawn; about ten minutes for the
   opening.
 
-### Phase 2: tracking shots (driving and flying, the city's own)
+### Phase 2: tracking shots (built 2026-12-19)
 
-The camera follows what already moves: a car of the traffic down the raised
-highway (beside it, low, then up and over), a river bus under the bridges,
-an aircraft taking off at Sector 7 Airport, the monorail along the Neon
-Mile, the Sky Wheel turning. A key can be put relative to a thing that
-moves (`follow`: a car, a boat, an aircraft, by a seeded pick so it's the
-same one every time), read-only from the systems that move them.
+The camera follows what already moves, read-only from the systems that move
+them (`Shot.follow`, film.ts): `ride` puts its keys in the followed thing's
+frame ([ahead, up, to its right]) and moves with it; `aim` stands the
+camera in the world and turns it to the thing.
+
+- **What runs on the wall clock** (an aircraft of the timetable, the
+  monorail, a Sky Wheel capsule) is found from the clock (`scheduledPose()`),
+  the same every time. Those systems run on `Date.now()` so they're the same
+  for everyone, so a film with a clock of its own (`Film.clock`, a shot's
+  `clock` at its cut) **stands in for `Date.now()` while it plays** and gives
+  it back after (director.ts); the frame's own time (`cityPace()`) runs on
+  small and smooth through the cuts.
+- **A car of the traffic or a boat** is picked by the director as its shot
+  starts, the nearest to the shot's spot (a car on the raised highway's deck
+  by the ring's line, not only its height), and kept to the end of the
+  shot unless the traffic puts it back elsewhere.
+- **The trailer's tracking run** (between the Neon Mile and the finale, the
+  trailer now 47.5 s): low behind a car down the raised highway's south
+  side, "Hit the road"; jet A's take-off roll past the fence, "Take off";
+  riding with it as it climbs; alongside the monorail out of Downtown Link;
+  low on the water behind a boat under the bridges. The Sky Wheel can be
+  followed (`wheel`) but isn't in this cut (a turn takes six minutes).
 
 ### Phase 3: Degen on screen (the actor)
 
@@ -107,9 +123,12 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phase 1)
+## Checked (Phases 1 and 2)
 
-`tests/film.test.ts` (the path through its keys and smooth through them,
+`tests/film.test.ts` (Phase 2: a followed thing's frame, the wall clock set
+at a cut and only going forward, the frame's time running on, the
+monorail, an aircraft and a capsule followed from the clock, riding and
+aiming, a car standing in at its spot until found; Phase 1: the path through its keys and smooth through them,
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
