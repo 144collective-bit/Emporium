@@ -46,7 +46,10 @@ keep it up to date when what it describes changes.
     the lake lowered into its embankment and the grand terrace
     (`docs/westlake-plan.md` Phase 3b: `WATER_Y`, `BED_Y`, `LAKE_PARTS`,
     `LAKE_HOLE`; `GRAND`, `grandY()`, `onGrand()`, `GRAND_CUT`,
-    `GRAND_SOLIDS`; ground layer `grand`; drawn by `grandterrace3d.ts`);
+    `GRAND_SOLIDS`; ground layer `grand`; drawn by `grandterrace3d.ts`, its
+    plaza laid in a chequer of dressed flags 0.9 a side, clear of the
+    border and the fountain's inlaid ring, the improvement loop's H30,
+    tested in `tests/westlake.test.ts`);
     the bandstand and The Lakehouse Café, a place `lakehouse` (Phase 6:
     westlake.ts `BANDSTAND`, `LAKEHOUSE`, `onCafeDeck()`, `nearStands()`;
     parkstands.ts its benches and tables; drawn by parkstands3d.ts);
