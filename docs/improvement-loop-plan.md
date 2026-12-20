@@ -1691,3 +1691,11 @@ session.)
   night: the Flats' lamps and lit windows, the resorts' towers, the bridge's lamps and the river's light, Sunridge's
   pool and windows. The south strips' plots are dark beds and sheds with lamps only at their far road, as plots are at
   night: no job. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-20, night 29 pass 6 (03:10): the hunt (Ready empty), the far south-west by day on the phone set, from the
+  bench's own views (bench.ts `karts`, `south-circus`, `village-church`, `ends-home`, `south-village`): Riverside
+  Raceway, the Ends' Circus, Degen's compound and the village round St Aldwyn's hill read finished. One find, logged as
+  a job on the board: **H37 (tools)**, the bench's `village-church` view (from -196, 6, 440 on Church Road) now looks
+  straight into the terraces' roofs close by (a yellow roof and dark slates fill the frame), so it no longer shows St
+  Aldwyn's; re-aim it (bench views feed `?bench`'s numbers, so keep its draw count noted before and after). Fixes
+  nothing (the hunt's rule). The night's merges: #516 (H33 withdrawn), #517 (H34), #518 (hunt), #519 (H36, H35
+  withdrawn), #520 (hunt), and this.
