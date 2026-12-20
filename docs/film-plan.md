@@ -399,11 +399,56 @@ of a car already is (4b).
   a thing, the reason under Warnings; "Nothing low ahead to vault" said on
   the picture when there isn't.
 
-#### Phase 4e: co-stars (proposed)
+#### Phase 4e: co-stars (built 2026-12-20)
 
-SlimeWhale and Smilex on screen beside Degen at once, each an actor of its
-own with its own path, acts and look, caught only where one of them is on
-screen twice.
+The owner's picks (2026-12-20): SlimeWhale and Smilex (the plan's two),
+doing all Degen does, and reacting to each other: a look at a co-star and
+a walk with one.
+
+- **Who** (film.ts `Prop.who`, `CO_STARS`, `WHO_NAMES`, `whoOf()`): any
+  actor (on foot, on a bike, in a kart, at the helm, flying, in a car) is
+  Degen or a co-star. A co-star wears their own look (`lookOf()`:
+  profile-data.ts `CHARACTER_LOOKS`), Degen the film's ("Degen wears");
+  everything Degen does (routes, acts, rides, moments) a co-star does.
+- **On screen twice** (`actorsTwice()`): caught only for the same one
+  twice, by name ("Smilex twice at once"); Degen and both co-stars at once
+  are fine.
+- **A look at a co-star** (`PropKey.lookAt`, `lookTarget()`): a Look key
+  at another actor in place of a thing, his eyes on theirs (`EYE_UP`, a
+  rider's lower) wherever they go while he looks, held as a look at a thing
+  is.
+- **A walk with** (`PropKey.with`: an actor and a side, `WITH_SIDES`:
+  Left, Right, a step Behind; `withSpot()`, `WITH_GAP`, `WITH_LAG`): from
+  the key to the walker's next key of their own (else the leader's end),
+  kept at the leader's side or where the leader was a moment before. Laid
+  as keys of its own (`PropKey.along`) along the leader's path,
+  filmedit.ts `relayWith()`, again on every change in the editor and as a
+  film is read, so it follows the leader wherever the leader's moved; a
+  walker walking with one who walks with another after them; never in a
+  ring (`withRing()`), never with an act, a ride or a moment on its key.
+- **The editor** (the Props tab): Who on an actor (a name the editor gave
+  follows, numbered after the others: "Degen 2" to "Smilex 1"); on a Look
+  key, At (a thing, or one of the film's actors); on a key on foot, Walk
+  with (no one, or an actor) and its side. The keys a walk with lays are
+  hidden from the list and the timeline: its key reads "with Degen 1".
+- **Checked:** the rules (`tests/filmcostars.test.ts`), a co-star walking
+  at Degen's side and another watching him go in a headless browser, the
+  editor at the widths.
+
+**As built (2026-12-20):**
+
+- film.ts: `Prop.who`, `lookOf()` (a co-star's look made once), the
+  problems (no such co-star, a look at no co-star or with no look, a walk
+  with no co-star, with one walking with it, or with an act, a ride or a
+  moment); `lookTarget()`, `withSpot()`, `withRing()`.
+- filmedit.ts: `setWho()`, `lookAtKey()` (through `momentKey()`'s hold),
+  `walkWith()`, `relayWith()` (the leader's own keys, its gaps halved past
+  `WITH_SPLIT` while there's room under `MAX_PROP_KEYS`, at rest where the
+  leader is); `cleanFilm()` reads them back and lays the walks.
+- actor.ts dresses each actor in `lookOf()` and looks at `lookTarget()`;
+  director.ts makes each in their own look.
+- directorui.ts: Who, At, Walk with and its side; every change and drag goes
+  through `relayWith()`; "on screen twice" under Warnings.
 
 ### Phase 5: the Fight Club bout
 
@@ -436,7 +481,7 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 to 4c)
+## Checked (Phases 1 to 4e)
 
 `tests/filmpolish.test.ts` (Phase 4c: nobody left inside a spot kept clear, bent round it straight out from its middle, smoothly, more the nearer, in order and not at all past its soft edge, nobody moved with it off or with none, a walker turned away coming up to it and back after; a key at the same spot as the next waited on with no walking past, facing the way it came in while it stands, the way it goes next if it's never moved; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, High, Pass and Rear for each, Pass from ahead to as far behind looking at it, one by name or the chase; each aircraft's Cockpit over its canopy behind its nose, looking a little down and leaning with it; a frame leaning with a pose there and back the same, a bank lifting the right wing; an aircraft banking into its turn in the air, a helicopter less, nothing on the ground or that isn't one; a leaning ride's camera rolled by the bank, level without it, a key put down there in its leaning frame, the lean kept read back and dropped for an aim), 
 `tests/filmride.test.ts` (Phase 4b: in by the door on his side and seated once the clip's through, where the car goes and in it to the film's end, the car held still for him and one moving off or him off its door warned, out by the driver's door standing on his key till he's out then walking on, the door's swing in and out and slowed with slow motion, at the wheel from a key, only your own cars and only Degen on foot, a ride never an act too, an aircraft pitched into its climb on a route at an aircraft's speeds, read back sound), `tests/filmactor.test.ts` (Phase 4a: on screen through the shots his keys are in and never twice at once, off from rest and to rest, on his mark through the shot when added, riding with his model and paint, an act on foot only stopping there and slowed with slow motion, every act an emote, a route at his paces, the boat on the water and warned on land, him into the river warned, the look kept and made safe), `tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
@@ -446,4 +491,4 @@ aiming, a car standing in at its spot until found; Phase 1: the path through its
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4d's the same (Degen pushing a door, down to a crate and up with it, carrying it, setting it down, turning and sitting on a bench, a jump running on, a look up at a thing and into the lens, a vault over a jersey barrier; a moment picked on a key from the editor) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4d's the same (Degen pushing a door, down to a crate and up with it, carrying it, setting it down, turning and sitting on a bench, a jump running on, a look up at a thing and into the lens, a vault over a jersey barrier; a moment picked on a key from the editor) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors. Phase 4e's the same (Smilex walking at Degen's left all the way, SlimeWhale's eyes following him as he goes; Who, At and Walk with in the editor, a walk switched to another leader and side and laid again, a second Smilex warned) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors.

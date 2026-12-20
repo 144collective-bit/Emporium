@@ -28,7 +28,7 @@
  */
 import * as THREE from 'three';
 import { clearings, type Clearing } from './makeway';
-import { blackAt, cameraAt, canRide, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, rideAt, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { blackAt, cameraAt, canRide, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, lookOf, onScreen, propAt, propDistance, rideAt, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import type { Actor } from './actor';
 import { createCar, type Car } from './cars';
 import { CARS, CAR_SCALE } from './carspec';
@@ -328,7 +328,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     const m = actorMod;
     for (const [id, c] of cast) {
       const p = want.get(id);
-      if (!p || !m || m.actorKey(p, film.look) !== c.key) dropActor(id);
+      if (!p || !m || m.actorKey(p, lookOf(film, p)) !== c.key) dropActor(id);
     }
     if (!m) return;
     for (const p of want.values()) {
@@ -336,7 +336,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       const r = ACTOR_R[p.kind];
       const stop = r ? { x: 0, z: 0, y: 0, r, on: false } : undefined;
       if (stop) stoppers.push(stop);
-      const c: Cast = { key: m.actorKey(p, film.look), actor: null, stop, clear: keepClear(CLEAR_R[p.kind]) };
+      const c: Cast = { key: m.actorKey(p, lookOf(film, p)), actor: null, stop, clear: keepClear(CLEAR_R[p.kind]) };
       cast.set(p.id, c);
       making++;
       void m.makeActor(d.scene, film, p).then(

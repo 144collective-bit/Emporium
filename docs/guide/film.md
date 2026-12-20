@@ -144,9 +144,16 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `momentProblems()`; filmedit.ts `momentKey()` (where he stands for it, the
   hold, a vault's landing from vault.ts `overAhead()`), `MOMENT_NAMES`;
   actor.ts plays them (`markOf()`, momentposes.ts, the jumps, vault.ts
-  `overAt()`/`overPose()`, the crates).
+  `overAt()`/`overPose()`, the crates). Phase 4e, co-stars: `Prop.who`
+  (`CO_STARS`, `WHO`, `WHO_NAMES`, `whoOf()`), `lookOf()` (a co-star's
+  own look, Degen the film's), `actorsTwice()` only for the same one,
+  `PropKey.lookAt` and `lookTarget()` (`EYE_UP`), `PropKey.with` and
+  `.along` (`WITH_SIDES`, `WITH_GAP`, `WITH_LAG`, `withSpot()`,
+  `withRing()`); filmedit.ts `setWho()`, `lookAtKey()`, `walkWith()`,
+  `relayWith()` (every walk with laid again along its leader: the editor's
+  every change, and `cleanFilm()`).
 - `actor.ts` (its own chunk, loaded by the director only for a film with
-  Degen): `makeActor()` (the film's look, `lookOutfit()`, its head's chunk
+  Degen or a co-star): `makeActor()` (the actor's look, `lookOf()`, `lookOutfit()`, its head's chunk
   first if it's a character's), `actorKey()` (made again when the look,
   kind, model or paint changes), `loadMotion()` (the animator, the core
   clips and onfoot.ts, once). On foot: his own animator fed from
@@ -186,7 +193,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   each key's Act, "Degen wears", `LOOKS`: as in the art, My look from
   `degen-city-look-v1`, SlimeWhale, Smilex, through `setLook()`; Phase 4b:
   Flying, a plane's "Route at" (`FLY_AT`, `flyAt`), Degen's Car row: the
-  car, `rideSel`, Get in, At wheel, Get out, `RIDE_NAME` on his keys); the
+  car, `rideSel`, Get in, At wheel, Get out, `RIDE_NAME` on his keys;
+  Phase 4e: an actor's Who, a Look key's At (a thing or an actor), a key
+  on foot's Walk with and its side, the keys a walk lays hidden from the
+  list and the timeline, every change through `relayWith()`); the
   path in the city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum`,
   the props' routes `propCur`, `propRest`, `propDots`, on the FX layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
   the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught

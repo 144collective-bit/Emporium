@@ -42,7 +42,7 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, cityPace, crates, doorAt, doorSpot, FILM_JUMP, HOVERS, jumpsOf, MOMENT_IN, MOMENT_TURN, momentAt, momentSpan, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type MomentNow, type Prop } from './film';
+import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, cityPace, crates, doorAt, doorSpot, FILM_JUMP, HOVERS, jumpsOf, lookOf, lookTarget, MOMENT_IN, MOMENT_TURN, momentAt, momentSpan, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type MomentNow, type Prop } from './film';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
 import { MOMENT, alightMark, benchMark, counterMark, crateMark, doorMark, smooth as easeM, type Mark, type Moment } from './moments';
@@ -145,9 +145,10 @@ export const actorKey = (p: Prop, look: Look | undefined) => `${p.kind}/${p.mode
 
 /** Degen made for a film: the look's head first if it's a character's, the vehicle's chunk if he rides, the capture if he walks */
 export async function makeActor(scene: THREE.Scene, film: Film, p: Prop): Promise<Actor> {
-  const outfit = lookOutfit(film.look ?? DEFAULT_LOOK);
+  const look = lookOf(film, p);
+  const outfit = lookOutfit(look ?? DEFAULT_LOOK);
   if (!headsReady(outfit)) await loadHeads();
-  const key = actorKey(p, film.look);
+  const key = actorKey(p, look);
   if (p.kind === 'degen') {
     // (the planted-feet walk stands in if the capture doesn't come)
     await loadMotion().catch(() => null);
@@ -348,7 +349,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
         const k = mo.key;
         if (mo.moment === 'look' || mo.moment === 'camera') {
           // His head to it, his body turning the rest of the way
-          const tg = mo.moment === 'camera' ? (cam ?? null) : k.on ? { x: k.on[0], y: k.on[1], z: k.on[2] } : null;
+          const tg = mo.moment === 'camera' ? (cam ?? null) : lookTarget(film, k, t);
           if (tg) {
             const dx = tg.x - rx;
             const dz = tg.z - rz;

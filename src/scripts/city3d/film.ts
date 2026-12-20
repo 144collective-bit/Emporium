@@ -47,7 +47,7 @@ import { inWorld } from './carinside';
 import { FIGURE_SCALE } from './skeleton';
 import { inWater, WATER_Y } from './river';
 import { EMOTES } from '../net/chat';
-import type { Look } from '../net/profile-data';
+import { CHARACTER_LOOKS, cleanLook, DEFAULT_LOOK, type CharacterId, type Look } from '../net/profile-data';
 import { FLOOR as MONO_FLOOR, MONO, monoAt } from './monorail';
 import { WHEEL, capsuleAt } from './wheel';
 
@@ -251,7 +251,29 @@ export interface PropKey {
   on?: V3;
   /** A vault's: what he goes over on his way to the next key (vault.ts `Over`: a vault or a climb, how far along the way its near and far faces are, its top) */
   over?: FilmOver;
+  /** A look's (Phase 4e): the co-star (an actor's id) he follows with his eyes, in place of a thing */
+  lookAt?: string;
+  /** On foot (Phase 4e): from here to his next key of his own he walks with another actor, beside them or a step behind */
+  with?: { id: string; side: WithSide };
+  /** A key laid by a walk with (`relayWith()`), laid again whenever the one he walks with moves */
+  along?: true;
 }
+
+/** The actors who can be in a film besides Degen (Phase 4e), and everyone's names */
+export const CO_STARS: readonly CharacterId[] = ['slimewhale', 'smilex'];
+export type Who = 'degen' | CharacterId;
+export const WHO: readonly Who[] = ['degen', ...CO_STARS];
+export const WHO_NAMES: Record<Who, string> = { degen: 'Degen', slimewhale: 'SlimeWhale', smilex: 'Smilex' };
+export const whoOf = (p: Prop): Who => (p.who && CO_STARS.includes(p.who) ? p.who : 'degen');
+/** Walking with someone: at their left, at their right, a step behind */
+export type WithSide = 'left' | 'right' | 'behind';
+export const WITH_SIDES: readonly WithSide[] = ['left', 'right', 'behind'];
+/** How far to their side (tiles) and how far behind them (the film's seconds) */
+export const WITH_GAP = 0.5;
+export const WITH_LAG = 0.6;
+/** How high a co-star's eyes are over their feet, and a rider's (tiles), for a look at them */
+export const EYE_UP = 0.92;
+const RIDER_UP = 0.6;
 
 export interface Prop {
   id: string;
@@ -264,6 +286,8 @@ export interface Prop {
   face?: number;
   /** At least one, in order of time; between them it runs the smooth path through them (one: it stands there) */
   keys: PropKey[];
+  /** An actor's (Phase 4e): a co-star in their own look, else Degen in the film's */
+  who?: CharacterId;
 }
 
 /** A prop at a moment: where it is, its pitch over the ground, its speed, how sharply it turns, its rate of speeding up */
@@ -301,6 +325,16 @@ export interface Film {
   props?: Prop[];
   /** What Degen wears in it (else as he is in the art) */
   look?: Look;
+}
+
+const CO_LOOKS = new Map<CharacterId, Look>();
+/** What an actor wears (Phase 4e): a co-star their own look, Degen the film's (else as he is in the art) */
+export function lookOf(f: Film, p: Prop): Look | undefined {
+  const w = whoOf(p);
+  if (w === 'degen') return f.look;
+  let l = CO_LOOKS.get(w);
+  if (!l) CO_LOOKS.set(w, (l = cleanLook({ ...DEFAULT_LOOK, ...CHARACTER_LOOKS[w] })));
+  return l;
 }
 
 /** How long cards take to fade in and out */
@@ -586,10 +620,23 @@ export function filmProblems(f: Film): string[] {
         if (pr.kind !== 'degen' || !FILM_MOMENTS.includes(k.moment)) p.push(`${at}: a moment it can't do`);
         if (k.act || k.ride) p.push(`${at}: a moment and ${k.act ? 'an act' : 'a ride'} at once`);
       }
+      if (k.lookAt !== undefined) {
+        const o = f.props?.find((x) => x.id === k.lookAt);
+        if (k.moment !== 'look') p.push(`${at}: a co-star looked at with no look`);
+        else if (!o || o === pr || !isActor(o)) p.push(`${at}: a look at no co-star`);
+      }
+      if (k.with) {
+        const o = f.props?.find((x) => x.id === k.with?.id);
+        if (pr.kind !== 'degen' || !WITH_SIDES.includes(k.with.side)) p.push(`${at}: a walk with it can't take`);
+        else if (!o || o === pr || !isActor(o)) p.push(`${at}: a walk with no co-star`);
+        else if (withRing(f, pr.id, o.id)) p.push(`${at}: a walk with one walking with it`);
+        if (k.act || k.ride || k.moment) p.push(`${at}: a walk with and ${k.act ? 'an act' : k.ride ? 'a ride' : 'a moment'} at once`);
+      }
     }
+    if (pr.who !== undefined && (!isActor(pr) || !CO_STARS.includes(pr.who))) p.push(`${at}: no such co-star`);
     for (const w of momentProblems(f, pr)) p.push(`${at}: ${w.why} (${w.at})`);
   }
-  for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: Degen twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
+  for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: ${WHO_NAMES[whoOf(f.props!.find((x) => x.id === a)!)]} twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   return p;
 }
 
@@ -756,12 +803,13 @@ export function onScreen(f: Film, p: Prop, t: number) {
   return t >= a - 1e-9 && (t < b - 1e-9 || (t >= b - 1e-9 && b >= filmLength(f) - 1e-9 && t <= b + 1e-9));
 }
 
-/** Two of Degen on screen at once: which two, from when to when */
+/** Two of Degen (or of a co-star: Phase 4e) on screen at once: which two, from when to when */
 export function actorsTwice(f: Film): [string, string, number, number][] {
   const out: [string, string, number, number][] = [];
   const as = (f.props ?? []).filter(isActor);
   for (let i = 0; i < as.length; i++)
     for (let j = i + 1; j < as.length; j++) {
+      if (whoOf(as[i]) !== whoOf(as[j])) continue;
       const [a0, a1] = actorSpan(f, as[i]);
       const [b0, b1] = actorSpan(f, as[j]);
       const from = Math.max(a0, b0);
@@ -970,7 +1018,7 @@ export function momentProblems(f: Film, p: Prop): { at: number; why: string }[] 
   p.keys.forEach((k, i) => {
     const m = k.moment;
     if (!m) return;
-    if (AT_THINGS.includes(m) && !k.on) out.push({ at: k.at, why: 'a moment at nothing' });
+    if (AT_THINGS.includes(m) && !k.on && !(m === 'look' && k.lookAt)) out.push({ at: k.at, why: 'a moment at nothing' });
     if (m === 'pick' && k.on) {
       if (held) out.push({ at: k.at, why: 'a crate picked up with one in his hands' });
       held = true;
@@ -999,4 +1047,42 @@ export function airAt(jumps: number[], u: number) {
     if (j) return j;
   }
   return null;
+}
+
+/** What a look on key `k` is at `t` (Phase 4e: a co-star where they are then, at their eyes; else the thing clicked) */
+export function lookTarget(f: Film, k: PropKey, t: number): { x: number; y: number; z: number } | null {
+  if (k.lookAt) {
+    const o = f.props?.find((x) => x.id === k.lookAt);
+    if (o && isActor(o)) {
+      const q = propAt(f, o, t);
+      return { x: q.x, y: q.y + (o.kind === 'degen' && rideAt(f, o, t)?.phase !== 'seated' ? EYE_UP : RIDER_UP), z: q.z };
+    }
+  }
+  return k.on ? { x: k.on[0], y: k.on[1], z: k.on[2] } : null;
+}
+
+/** Where someone walking with `lead` (Phase 4e) is `t` seconds into the film: at its side (its left: three's -z facing +x), or where it was a moment before */
+export function withSpot(f: Film, lead: Prop, side: WithSide, t: number): { x: number; z: number; still: boolean } {
+  if (side === 'behind') {
+    const t0 = lead.keys[0]?.at ?? 0;
+    const q = propAt(f, lead, Math.max(t0, t - WITH_LAG));
+    return { x: q.x, z: q.z, still: propAt(f, lead, t).speed < STILL };
+  }
+  const q = propAt(f, lead, t);
+  const s = side === 'left' ? WITH_GAP : -WITH_GAP;
+  return { x: q.x - Math.sin(q.yaw) * s, z: q.z - Math.cos(q.yaw) * s, still: q.speed < STILL };
+}
+
+/** Whether `lead`, or whoever they walk with, and whoever that one walks with..., walks with `id` (a ring of walks with) */
+export function withRing(f: Film, id: string, lead: string): boolean {
+  const seen = new Set<string>();
+  const todo = [lead];
+  while (todo.length) {
+    const x = todo.pop()!;
+    if (x === id) return true;
+    if (seen.has(x)) continue;
+    seen.add(x);
+    for (const k of f.props?.find((q) => q.id === x)?.keys ?? []) if (k.with) todo.push(k.with.id);
+  }
+  return false;
 }

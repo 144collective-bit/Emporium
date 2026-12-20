@@ -10,10 +10,10 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, AT_THINGS, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { CAR_PAINTS, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
-import { cleanLook, type Look } from '../net/profile-data';
+import { cleanLook, type CharacterId, type Look } from '../net/profile-data';
 import { groundUnder } from './freecam';
 import { WALL_INNER } from './wall';
 import { inWater, WATER_Y } from './river';
@@ -497,7 +497,7 @@ function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
   props[i] = next;
   return { ...f, props };
 }
-const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string; moment?: FilmMoment; on?: V3; over?: FilmOver }, stop?: boolean): PropKey => {
+const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string; moment?: FilmMoment; on?: V3; over?: FilmOver; lookAt?: string; with?: PropKey['with']; along?: true }, stop?: boolean): PropKey => {
   const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
   const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
   if (lift >= 0.05) k.lift = lift;
@@ -509,7 +509,9 @@ const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act;
     k.moment = pt.moment;
     if (pt.on && AT_THINGS.includes(pt.moment)) k.on = r3(pt.on);
     if (pt.over && pt.moment === 'vault') k.over = { kind: pt.over.kind, near: r2(pt.over.near), far: r2(pt.over.far), top: r2(pt.over.top) };
-  }
+    if (pt.lookAt && pt.moment === 'look') k.lookAt = pt.lookAt;
+  } else if (pt.with) k.with = { id: pt.with.id, side: pt.with.side };
+  else if (pt.along) k.along = true;
   if (pt.ride && pt.ride !== 'out' && pt.car) k.car = pt.car;
   return k;
 };
@@ -591,8 +593,10 @@ export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKe
     const m = { ...old, ...patch };
     // (an act only on foot, and he stops for it; a ride, Phase 4b, is set with `rideKey()`, and a new act takes its place)
     if (p.kind !== 'degen' || !m.act || !ACTS.includes(m.act)) delete m.act;
-    else if (patch.act) (m.stop = true), delete m.ride, delete m.car, delete m.moment, delete m.on, delete m.over;
-    if (p.kind !== 'degen' || !m.moment || !FILM_MOMENTS.includes(m.moment)) delete m.moment, delete m.on, delete m.over;
+    else if (patch.act) (m.stop = true), delete m.ride, delete m.car, delete m.moment, delete m.on, delete m.over, delete m.lookAt, delete m.with, delete m.along;
+    if (p.kind !== 'degen' || !m.moment || !FILM_MOMENTS.includes(m.moment)) delete m.moment, delete m.on, delete m.over, delete m.lookAt;
+    // (a key moved by hand is his own again)
+    if (patch.x !== undefined || patch.z !== undefined) delete m.along;
     if (p.kind !== 'degen' || !m.ride || !RIDES.includes(m.ride)) delete m.ride, delete m.car;
     const keys = [...p.keys];
     keys[k] = keyOf(clamp(m.at, lo, hi), m, m.stop);
@@ -1016,7 +1020,13 @@ function cleanProp(v: unknown, len: number): Prop | null {
         const top = num(ov.top, -50, 400);
         if (near !== undefined && far !== undefined && top !== undefined && far >= near) key.over = { kind: ov.kind, near, far, top };
       }
-    }
+      const la = str(kk.lookAt, 40);
+      if (key.moment === 'look' && la) key.lookAt = la;
+    } else if (kind === 'degen' && kk.with && typeof kk.with === 'object') {
+      const w = kk.with as Record<string, unknown>;
+      const id = str(w.id, 40);
+      if (id && WITH_SIDES.includes(w.side as WithSide)) key.with = { id, side: w.side as WithSide };
+    } else if (kind === 'degen' && kk.along === true) key.along = true;
     keys.push(key);
   }
   if (!keys.length) return null;
@@ -1026,6 +1036,7 @@ function cleanProp(v: unknown, len: number): Prop | null {
   if (PAINTED.includes(kind)) p.paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : NEW_PAINT;
   const face = num(o.face, -10, 10);
   if (face) p.face = face;
+  if (isActor(p) && CO_STARS.includes(o.who as CharacterId)) p.who = o.who as CharacterId;
   return p;
 }
 
@@ -1121,7 +1132,8 @@ export function cleanFilm(v: unknown): Film | null {
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)
   else if (shots.some((s) => s.clock !== undefined)) f.clock = shots.find((s) => s.clock !== undefined)!.clock;
-  return f;
+  // (its walks with laid along their leaders: Phase 4e)
+  return relayWith(f);
 }
 
 /** The films kept in the browser, from what was stored (anything broken left out, each id once) */
@@ -1193,7 +1205,7 @@ export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | n
   if (!moment) {
     return putProp(f, id, (x) => {
       const keys = [...x.keys];
-      const { moment: _m, on: _o, over: _v, ...rest } = keys[k];
+      const { moment: _m, on: _o, over: _v, lookAt: _l, ...rest } = keys[k];
       keys[k] = rest;
       return { ...x, keys };
     });
@@ -1231,7 +1243,7 @@ export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | n
   }
   return putProp(f, id, (x) => {
     let keys = [...x.keys];
-    const { act: _a, ...rest } = keys[k];
+    const { act: _a, lookAt: _l, with: _w, along: _g, ...rest } = keys[k];
     keys[k] = keyOf(rest.at, { ...rest, ...at, moment, on, over }, STOPPING.includes(moment) || rest.stop);
     if (land) {
       // (the landing: a key of its own, as long on as the vault takes; any of his in between taken off)
@@ -1255,3 +1267,120 @@ export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | n
 
 /** The moments' names in the editor */
 export const MOMENT_NAMES: Record<FilmMoment, string> = { door: 'Door', look: 'Look', camera: 'To camera', sit: 'Sit', lean: 'Lean', pick: 'Pick up', put: 'Put down', jump: 'Jump', vault: 'Vault' };
+
+// ----- Co-stars (Phase 4e) -----
+
+/** Who an actor is: Degen, or a co-star in their own look (a name as the editor gave it follows: "Degen 2" to "Smilex 1") */
+export function setWho(f: Film, id: string, who: Who): Film {
+  return putProp(f, id, (p) => {
+    if (!isActor(p) || whoOf(p) === who) return null;
+    const q: Prop = { ...p };
+    if (who === 'degen') delete q.who;
+    else if (CO_STARS.includes(who)) q.who = who;
+    else return null;
+    // (a name as the editor gave it, "Degen on bike 2", follows, numbered after the film's others of them)
+    const was = WHO_NAMES[whoOf(p)];
+    const m = /^(.*) \d+$/.exec(p.name);
+    if (m && m[1].startsWith(was)) {
+      const n = (f.props ?? []).filter((x) => x !== p && x.kind === p.kind && whoOf(x) === who).length + 1;
+      q.name = `${WHO_NAMES[who]}${m[1].slice(was.length)} ${n}`;
+    }
+    return q;
+  });
+}
+
+/** A walk with's gaps longer than this (the film's seconds) are split in halves while there's room */
+const WITH_SPLIT = 1.5;
+
+/** A walk with laid along its leader's path, from its key to the walker's next key of his own (else the leader's last) */
+function relayOne(f: Film, p: Prop): Prop {
+  const own = p.keys.filter((k) => !k.along);
+  const out: PropKey[] = [];
+  const len = filmLength(f);
+  own.forEach((k, i) => {
+    const lead = k.with ? f.props?.find((x) => x.id === k.with!.id) : undefined;
+    if (!k.with || !lead || lead === p || !isActor(lead) || !lead.keys.length) return void out.push(k);
+    const side = k.with.side;
+    const next = own[i + 1];
+    const t0 = k.at;
+    const lag = side === 'behind' ? WITH_LAG : 0;
+    const t1 = next ? next.at : Math.min(len, lead.keys[lead.keys.length - 1].at + lag);
+    const s0 = withSpot(f, lead, side, t0);
+    out.push(keyOf(t0, { ...k, x: s0.x, z: s0.z }, k.stop));
+    // (the leader's own keys between, and the end if he has no key of his own after, the gaps halved while long and
+    // there's room for them)
+    const budget = () => MAX_PROP_KEYS - own.length - out.filter((q) => q.along).length;
+    const tidy = (xs: number[]) => [...new Set(xs.map(r2))].sort((x, y) => x - y).filter((t, j, all) => t > t0 + SAME_KEY && t < t1 - SAME_KEY && (!j || t - all[j - 1] >= SAME_KEY));
+    let ts = tidy(lead.keys.map((q) => q.at + lag));
+    const end = !next && t1 - t0 >= SAME_KEY ? [r2(t1)] : [];
+    for (let pass = 0; pass < 3; pass++) {
+      const all = [t0, ...ts, t1];
+      const add: number[] = [];
+      for (let j = 1; j < all.length; j++) if (all[j] - all[j - 1] > WITH_SPLIT) add.push((all[j] + all[j - 1]) / 2);
+      if (!add.length || ts.length + add.length + end.length > budget()) break;
+      ts = tidy([...ts, ...add]);
+    }
+    ts = [...ts.slice(0, Math.max(0, budget() - end.length)), ...end];
+    for (const t of ts) {
+      const s = withSpot(f, lead, side, t);
+      out.push(keyOf(t, { x: s.x, z: s.z, along: true }, s.still));
+    }
+  });
+  return { ...p, keys: out };
+}
+
+/**
+ * Every walk with laid again along its leader's path as it is now (Phase 4e: the editor's every change goes through it),
+ * a walker walking with one who walks with another after them. The same film when nothing moves.
+ */
+export function relayWith(f: Film): Film {
+  if (!f.props?.some((p) => p.keys.some((k) => k.with || k.along))) return f;
+  let g = f;
+  for (let pass = 0; pass < (f.props?.length ?? 0); pass++) {
+    let moved = false;
+    for (const p of g.props ?? []) {
+      if (!p.keys.some((k) => k.with || k.along)) continue;
+      const q = relayOne(g, p);
+      if (JSON.stringify(q.keys) === JSON.stringify(p.keys)) continue;
+      g = putProp(g, p.id, () => q);
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return g;
+}
+
+/** On foot, from key `k`, walking with the actor `lead` (at its `side`), or with no one (`null`), and laid at once */
+export function walkWith(f: Film, id: string, k: number, lead: string | null, side: WithSide = 'left'): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const key = p?.keys[k];
+  if (!p || !key || p.kind !== 'degen' || key.ride || key.along) return f;
+  const { act: _a, moment: _m, on: _o, over: _v, lookAt: _l, with: _w, ...rest } = key;
+  if (lead !== null) {
+    const o = f.props?.find((x) => x.id === lead);
+    if (!o || o === p || !isActor(o) || !WITH_SIDES.includes(side) || withRing(f, id, lead)) return f;
+  }
+  const g = putProp(f, id, (x) => {
+    const keys = [...x.keys];
+    keys[k] = lead === null ? rest : { ...rest, with: { id: lead, side } };
+    return { ...x, keys };
+  });
+  return relayWith(g);
+}
+
+/** A look on key `k` at the co-star `target` (Phase 4e), held as a look at a thing is, his eyes on them as they go */
+export function lookAtKey(f: Film, id: string, k: number, target: string): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const o = f.props?.find((x) => x.id === target);
+  const key = p?.keys[k];
+  if (!p || !key || !o || o === p || !isActor(o)) return f;
+  const q = propAt(f, o, key.at);
+  const g = momentKey(f, id, k, 'look', [q.x, q.y + EYE_UP, q.z]);
+  if (g === f) return f;
+  return putProp(g, id, (x) => {
+    const keys = [...x.keys];
+    const { on: _o, ...rest } = keys[k];
+    keys[k] = { ...rest, lookAt: target };
+    return { ...x, keys };
+  });
+}
