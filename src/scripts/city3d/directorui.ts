@@ -29,7 +29,7 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, canRide, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, AT_THINGS, canRide, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
@@ -43,6 +43,8 @@ import {
   ACTOR_SPEEDS,
   PLANE_SPEEDS,
   rideKey,
+  momentKey,
+  MOMENT_NAMES,
   addProp,
   setLook,
   addShot,
@@ -92,6 +94,7 @@ import {
   FRAMES,
   framing,
 } from './filmedit';
+import { SOLID_GRID } from './solids';
 import { createDirector, keptFilms, type Director, type DirectorDeps } from './director';
 
 export interface DirectorUIDeps extends DirectorDeps {
@@ -120,7 +123,7 @@ type Guide = (typeof GUIDES)[number];
 /** How far a picked aim looks along the picture's ray (metres) */
 const PICK_FAR = 900;
 const WHY: Record<PathWarning['why'], string> = { ground: 'under the ground', wall: 'past the wall', solid: 'inside a building' };
-const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'Degen twice at once', ride: 'the car moves or he\'s off its door' };
+const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'Degen twice at once', ride: 'the car moves or he\'s off its door', moment: 'a moment' };
 /** Each model's name, by kind */
 const MODEL_NAME = (kind: PropKind, m: string) =>
   (kind === 'car' ? CARS[m as keyof typeof CARS]?.name : kind === 'bike' ? BIKES[m as keyof typeof BIKES]?.name : kind === 'plane' ? FLY[m as keyof typeof FLY]?.name : KART_SPECS[m as keyof typeof KART_SPECS]?.name) ?? m;
@@ -252,7 +255,7 @@ const X = '<svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 type Tab = 'camera' | 'shot' | 'keys' | 'props' | 'cards' | 'film';
 /** What a press on the picture does: aims the camera, lays a prop's route, or puts its key at the playhead there */
-type Pick = 'aim' | 'route' | 'put';
+type Pick = 'aim' | 'route' | 'put' | 'on';
 
 export function createDirectorUI(d: DirectorUIDeps) {
   let kept = keptFilms();
@@ -270,6 +273,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
   let guide: Guide = 'thirds';
   let showPath = true;
   let picking: Pick | null = null;
+  /** The key of Degen's whose moment's thing is being clicked (Phase 4d) */
+  let momentK = -1;
   /** Laying a route: whether the next point is its first (at the playhead) */
   let routeFirst = true;
   /** The prop chosen on the Props tab, the speed a route is laid at, and a move's kind and size */
@@ -643,9 +648,20 @@ export function createDirectorUI(d: DirectorUIDeps) {
     picking = mode;
     routeFirst = true;
     d.root.classList.add('dir-picking');
-    pickNote.textContent = mode === 'aim' ? 'Click to aim · Esc' : mode === 'route' ? 'Click the route, point by point · Esc ends' : 'Click where it is now · Esc';
+    pickNote.textContent = mode === 'aim' ? 'Click to aim · Esc' : mode === 'route' ? 'Click the route, point by point · Esc ends' : mode === 'on' ? 'Click what it\'s at · Esc' : 'Click where it is now · Esc';
     pickNote.hidden = false;
     if (tab === 'props') renderBody();
+  }
+  /** A word on the picture a moment (a moment that couldn't be put there) */
+  let flashT = 0;
+  function toast(text: string) {
+    if (picking) return;
+    pickNote.textContent = text;
+    pickNote.hidden = false;
+    clearTimeout(flashT);
+    flashT = window.setTimeout(() => {
+      if (!picking) pickNote.hidden = true;
+    }, 2200);
   }
   function endPick() {
     const was = picking;
@@ -959,15 +975,17 @@ export function createDirectorUI(d: DirectorUIDeps) {
     const carName = (id: string | undefined) => esc(film.props?.find((c) => c.id === id)?.name ?? '');
     const sp = Math.min(routeSpeed, speeds.length - 1);
     const acts: [string, string][] = [['', 'No act'], ...EMOTES.map((e): [string, string] => [e.id, e.label])];
+    const moments: [string, string][] = [['', 'No moment'], ...FILM_MOMENTS.map((m): [string, string] => [m, MOMENT_NAMES[m]])];
     const looks: [string, string][] = lookName(film) === 'kept' ? [...LOOKS, ['kept', 'Kept look']] : LOOKS;
     const keys = p.keys
       .map((k, j) => {
-        const actName = k.ride ? `${RIDE_NAME[k.ride]}${k.car ? ` ${carName(k.car)}` : ''}` : k.act ? EMOTES.find((e) => e.id === k.act)?.label : '';
+        const actName = k.ride ? `${RIDE_NAME[k.ride]}${k.car ? ` ${carName(k.car)}` : ''}` : k.act ? EMOTES.find((e) => e.id === k.act)?.label : k.moment ? MOMENT_NAMES[k.moment] : '';
         const bits = [`${n2(k.at)} s`, k.lift ? `up ${n2(k.lift)}` : '', k.stop ? 'stops' : '', actName ?? ''].filter(Boolean).join(' · ');
         const kn = (f: string, v: number | undefined, label: string, step = 0.1) => `<label>${label}<input type="number" inputmode="decimal" step="${step}" data-pk="${f}" data-k="${j}" value="${v ?? ''}"></label>`;
         return `<li data-pat="${k.at}">
           <div class="dir-krow"><span>${bits}</span>${btn('pgo', 'Go', `data-k="${j}"`)}${btn('phold', 'Hold', `data-k="${j}" title="It waits here a while"`)}${btn('punkey', '✕', `data-k="${j}" aria-label="Delete key"${p.keys.length <= 1 ? ' disabled' : ''}`)}</div>
           ${p.kind === 'degen' && !k.ride ? `<label class="dir-act">Act<select data-pk="act" data-k="${j}">${acts.map(([v, t]) => `<option value="${v}"${(k.act ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+          ${p.kind === 'degen' && !k.ride ? `<label class="dir-act">Moment<select data-pk="moment" data-k="${j}">${moments.map(([v, t]) => `<option value="${v}"${(k.moment ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>${k.moment && AT_THINGS.includes(k.moment) ? btn('mon', 'At click', `data-k="${j}" title="What it's at: click the picture"`) : ''}</label>` : ''}
           <details data-nums="p:${esc(p.id)}:${j}"${openNums.has(`p:${p.id}:${j}`) ? ' open' : ''}><summary>Numbers</summary>
             <div class="dir-grid is-3">
               ${kn('at', k.at, 'At (s)', 0.05)}${kn('lift', k.lift, 'Up (m)')}<span></span>
@@ -977,7 +995,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
           </details></li>`;
       })
       .join('');
-    const warns = propWarns.filter((w) => w.prop === p.id).map((w) => `<li>${n2(w.from)}–${n2(w.to)} s: ${PWHY[w.why]}<button type="button" data-a="pwarn" data-t="${w.from}">Go</button></li>`);
+    const warns = propWarns.filter((w) => w.prop === p.id).map((w) => `<li>${n2(w.from)}–${n2(w.to)} s: ${esc(w.what ?? PWHY[w.why])}<button type="button" data-a="pwarn" data-t="${w.from}">Go</button></li>`);
     return `${add}
       <div class="dir-grid" style="margin-top:10px">
         <label class="is-wide">Prop<select data-a="psel">${(film.props ?? []).map((x) => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -1156,6 +1174,9 @@ export function createDirectorUI(d: DirectorUIDeps) {
       }
       case 'pput':
         return startPick('put');
+      case 'mon':
+        momentK = Number(b.dataset.k);
+        return startPick('on');
       case 'pcam': {
         const p = curProp();
         if (!p) return;
@@ -1330,6 +1351,16 @@ export function createDirectorUI(d: DirectorUIDeps) {
       const f = t.dataset.pk;
       if (f === 'stop') return commit(setPropKey(film, prop.id, k, { stop: t.checked || undefined }));
       if (f === 'act') return commit(setPropKey(film, prop.id, k, { act: ACTS.includes(v as Act) ? (v as Act) : undefined }));
+      if (f === 'moment') {
+        const m = FILM_MOMENTS.includes(v as FilmMoment) ? (v as FilmMoment) : null;
+        const key = prop.keys[k];
+        // (one at a thing: the thing it was at, else the picture's middle; a vault: the solids round him)
+        const on = m && AT_THINGS.includes(m) ? (key?.on ?? middle() ?? undefined) : undefined;
+        const near = key ? SOLID_GRID.near(key.x, key.z, 2, []) : [];
+        const g = momentKey(film, prop.id, k, m, on, near);
+        if (g === film) toast(m === 'vault' ? 'Nothing low ahead to vault' : 'No moment there');
+        return commit(g);
+      }
       if (f === 'lift') return commit(setPropKey(film, prop.id, k, { lift: has ? n : 0 }));
       if (!has) return;
       return commit(setPropKey(film, prop.id, k, { [f]: n }));
@@ -1485,6 +1516,10 @@ export function createDirectorUI(d: DirectorUIDeps) {
       commit(routeTo(film, prop.id, propPt(p, prop.kind), speedOf(prop), routeFirst ? now() : undefined));
       routeFirst = false;
     } else if (mode === 'put' && p && prop) commit(putPropKey(film, prop.id, { at: now(), ...propPt(p, prop.kind) }));
+    else if (mode === 'on' && p && prop) {
+      const m = prop.keys[momentK]?.moment;
+      if (m) commit(momentKey(film, prop.id, momentK, m, p));
+    }
     syncCamTools();
   };
   d.canvas.addEventListener('pointerdown', onPick, true);

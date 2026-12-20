@@ -10,13 +10,16 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, BOARD_IN, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, AT_THINGS, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { CAR_PAINTS, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type Look } from '../net/profile-data';
 import { groundUnder } from './freecam';
 import { WALL_INNER } from './wall';
 import { inWater, WATER_Y } from './river';
+import { benchMark, counterMark, crateMark, doorMark } from './moments';
+import { overAhead, overLand, staged } from './vault';
+import type { Box } from './solids';
 
 /** A framing to ride with a thing from (Follow it): where the camera is and what it looks at, in the thing's own frame
  * (forward, up, right) */
@@ -494,13 +497,19 @@ function putProp(f: Film, id: string, fn: (p: Prop) => Prop | null): Film {
   props[i] = next;
   return { ...f, props };
 }
-const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string }, stop?: boolean): PropKey => {
+const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act; ride?: Ride; car?: string; moment?: FilmMoment; on?: V3; over?: FilmOver }, stop?: boolean): PropKey => {
   const k: PropKey = { at: r2(at), x: r2(pt.x), z: r2(pt.z) };
   const lift = r2(clamp(pt.lift ?? 0, 0, MAX_LIFT));
   if (lift >= 0.05) k.lift = lift;
   if (stop || pt.ride) k.stop = true;
+  // (one of a ride, an act or a moment)
   if (pt.ride) k.ride = pt.ride;
   else if (pt.act) k.act = pt.act;
+  else if (pt.moment) {
+    k.moment = pt.moment;
+    if (pt.on && AT_THINGS.includes(pt.moment)) k.on = r3(pt.on);
+    if (pt.over && pt.moment === 'vault') k.over = { kind: pt.over.kind, near: r2(pt.over.near), far: r2(pt.over.far), top: r2(pt.over.top) };
+  }
   if (pt.ride && pt.ride !== 'out' && pt.car) k.car = pt.car;
   return k;
 };
@@ -582,7 +591,8 @@ export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKe
     const m = { ...old, ...patch };
     // (an act only on foot, and he stops for it; a ride, Phase 4b, is set with `rideKey()`, and a new act takes its place)
     if (p.kind !== 'degen' || !m.act || !ACTS.includes(m.act)) delete m.act;
-    else if (patch.act) (m.stop = true), delete m.ride, delete m.car;
+    else if (patch.act) (m.stop = true), delete m.ride, delete m.car, delete m.moment, delete m.on, delete m.over;
+    if (p.kind !== 'degen' || !m.moment || !FILM_MOMENTS.includes(m.moment)) delete m.moment, delete m.on, delete m.over;
     if (p.kind !== 'degen' || !m.ride || !RIDES.includes(m.ride)) delete m.ride, delete m.car;
     const keys = [...p.keys];
     keys[k] = keyOf(clamp(m.at, lo, hi), m, m.stop);
@@ -667,7 +677,9 @@ export interface PropWarning {
   from: number;
   to: number;
   /** (a building's box, the river for what can't swim, past the wall, the boat on land, Degen on screen twice, a car moving off or him off its door as he gets in or out) */
-  why: 'solid' | 'water' | 'wall' | 'land' | 'twice' | 'ride';
+  why: 'solid' | 'water' | 'wall' | 'land' | 'twice' | 'ride' | 'moment';
+  /** A moment's (Phase 4d): what's wrong with it */
+  what?: string;
 }
 export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[] {
   const len = filmLength(f);
@@ -686,13 +698,13 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
         continue;
       }
       const low = p.kind !== 'plane' || q.y - groundUnder(q.x, q.z) < 0.5;
-      const bad: Record<Exclude<PropWarning['why'], 'twice' | 'ride'>, boolean> = {
+      const bad: Record<Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment'>, boolean> = {
         solid: !!solid?.([q.x, q.y + (p.kind === 'drone' ? 0.1 : 0.6), q.z]),
         water: p.kind !== 'drone' && p.kind !== 'boat' && low && wet && q.y < 1,
         wall: q.x < WALL_INNER[0] || q.x > WALL_INNER[2] || q.z < WALL_INNER[1] || q.z > WALL_INNER[3],
         land: p.kind === 'boat' && !wet,
       };
-      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice' | 'ride'>[]) {
+      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment'>[]) {
         const w = open.get(why);
         if (bad[why] && w) w.to = tt;
         else if (bad[why]) {
@@ -705,6 +717,7 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
   }
   for (const [, b, from, to] of actorsTwice(f)) out.push({ prop: b, from, to, why: 'twice' });
   out.push(...rideWarnings(f));
+  for (const p of f.props ?? []) for (const w of momentProblems(f, p)) out.push({ prop: p.id, from: w.at, to: w.at, why: 'moment', what: w.why });
   return out;
 }
 
@@ -992,6 +1005,18 @@ function cleanProp(v: unknown, len: number): Prop | null {
       const car = str(kk.car, 40);
       if (key.ride !== 'out' && car) key.car = car;
     } else if (kind === 'degen' && ACTS.includes(kk.act as Act)) key.act = kk.act as Act;
+    else if (kind === 'degen' && FILM_MOMENTS.includes(kk.moment as FilmMoment)) {
+      key.moment = kk.moment as FilmMoment;
+      const on = Array.isArray(kk.on) && kk.on.length === 3 ? kk.on.map((v) => num(v, -1e4, 1e4)) : [];
+      if (AT_THINGS.includes(key.moment) && on.every((v) => v !== undefined) && on.length === 3) key.on = on as V3;
+      const ov = kk.over && typeof kk.over === 'object' ? (kk.over as Record<string, unknown>) : null;
+      if (key.moment === 'vault' && ov && (ov.kind === 'vault' || ov.kind === 'climb')) {
+        const near = num(ov.near, 0, 5);
+        const far = num(ov.far, 0, 6);
+        const top = num(ov.top, -50, 400);
+        if (near !== undefined && far !== undefined && top !== undefined && far >= near) key.over = { kind: ov.kind, near, far, top };
+      }
+    }
     keys.push(key);
   }
   if (!keys.length) return null;
@@ -1145,3 +1170,88 @@ export function filmSource(f: Film): string {
   const problems = filmProblems(f).map((p) => `// (to fix) ${p}\n`).join('');
   return `${problems}// (made in director's mode: the words on its cards are draft until the owner says)\nexport const ${name}: Film = ${code(f, '')};\n`;
 }
+
+// ----- Moments on foot (Phase 4d) -----
+
+/** How long the editor holds him for a moment that lasts while he stands there (a look, a sit, a lean: the film's seconds, past its way in and out) */
+export const MOMENT_HOLD = 1.5;
+/** walk.ts's radius for him (what a vault needs clear either side) */
+const RADIUS = 0.17;
+
+/**
+ * A moment on Degen's key `k` (Phase 4d), at the thing `on` (a point in the city, clicked): his key moved to where he
+ * stands for it (short of the door, the counter or the crate facing it, in front of the bench with his back to it, on
+ * the point facing back the way he came for a seat that isn't a bench), and, for a look, a sit or a lean, a hold there
+ * after it, the rest of his path put back by as long (as far as the film's end lets it). A vault goes over the low
+ * thing straight ahead of him (`boxes`: the solids round him), its landing a key of its own. `null` takes it off.
+ * Unchanged where it can't be (not on foot, at nothing, nothing low ahead).
+ */
+export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | null, on?: V3, boxes: Box[] = []): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const key = p?.keys[k];
+  if (!p || !key || p.kind !== 'degen' || key.ride) return f;
+  if (!moment) {
+    return putProp(f, id, (x) => {
+      const keys = [...x.keys];
+      const { moment: _m, on: _o, over: _v, ...rest } = keys[k];
+      keys[k] = rest;
+      return { ...x, keys };
+    });
+  }
+  if (!FILM_MOMENTS.includes(moment)) return f;
+  if (AT_THINGS.includes(moment) && !on) return f;
+  const len = filmLength(f);
+  // (the way he comes at it: from his key before this one, else where he stands)
+  const prev = p.keys[k - 1];
+  const pose = propAt(f, p, key.at);
+  const fx = prev && Math.hypot(prev.x - key.x, prev.z - key.z) > 0.05 ? prev.x : key.x - Math.cos(pose.yaw);
+  const fz = prev && Math.hypot(prev.x - key.x, prev.z - key.z) > 0.05 ? prev.z : key.z + Math.sin(pose.yaw);
+  const y = groundUnder(key.x, key.z);
+  let at: { x: number; z: number } = { x: key.x, z: key.z };
+  let over: FilmOver | undefined;
+  let land: { x: number; z: number; dur: number } | null = null;
+  if (on) {
+    const o = { x: on[0], z: on[2] };
+    if (moment === 'door') at = doorMark(o, fx, fz, y);
+    else if (moment === 'lean') at = counterMark(o, on[1], y, fx, fz);
+    else if (moment === 'pick' || moment === 'put') at = crateMark(moment, o, fx, fz, y);
+    else if (moment === 'sit') {
+      // (the bench by the point, else the point itself, his back to it facing the way he came from)
+      const b = benchNear(o.x, o.z);
+      at = benchMark(b ?? { x: o.x, z: o.z, ry: Math.atan2(fx - o.x, fz - o.z) }, y);
+    }
+  }
+  if (moment === 'vault') {
+    // (straight ahead of him the way he's going: his heading at the key, the vault's way as walk mode's yaw)
+    const dir = pose.yaw + Math.PI / 2;
+    const ov = overAhead(key.x, key.z, dir, y, boxes, RADIUS);
+    if (!ov || staged(ov) || !overLand(ov, groundUnder(ov.x1, ov.z1))) return f;
+    over = { kind: ov.kind as FilmOver['kind'], near: ov.near, far: ov.far, top: ov.top };
+    land = { x: ov.x1, z: ov.z1, dur: ov.dur };
+  }
+  return putProp(f, id, (x) => {
+    let keys = [...x.keys];
+    const { act: _a, ...rest } = keys[k];
+    keys[k] = keyOf(rest.at, { ...rest, ...at, moment, on, over }, STOPPING.includes(moment) || rest.stop);
+    if (land) {
+      // (the landing: a key of its own, as long on as the vault takes; any of his in between taken off)
+      const end = r2(paceOn(f, key.at, land.dur));
+      if (end - key.at < SAME_KEY) return null;
+      keys = keys.filter((q, j) => j <= k || q.at > end + SAME_KEY);
+      keys.splice(k + 1, 0, keyOf(end, { x: land.x, z: land.z }));
+    } else if (LASTING.includes(moment) && !(k + 1 < keys.length && Math.hypot(keys[k + 1].x - keys[k].x, keys[k + 1].z - keys[k].z) < 0.05)) {
+      // (a look, a sit or a lean held: a copy of the key a while on, the rest of his path put back by as long)
+      const room = len - keys[keys.length - 1].at;
+      const by = r2(Math.min(MOMENT_IN[moment] + MOMENT_OUT[moment] + MOMENT_HOLD, k === keys.length - 1 ? len - key.at : room));
+      if (by >= SAME_KEY * 2 && keys.length < MAX_PROP_KEYS) {
+        keys = keys.map((q, j) => (j <= k ? q : { ...q, at: r2(q.at + by) }));
+        const { moment: _m, on: _o, over: _v, ...plain } = keys[k];
+        keys.splice(k + 1, 0, { ...plain, at: r2(key.at + by), stop: true });
+      }
+    }
+    return { ...x, keys };
+  });
+}
+
+/** The moments' names in the editor */
+export const MOMENT_NAMES: Record<FilmMoment, string> = { door: 'Door', look: 'Look', camera: 'To camera', sit: 'Sit', lean: 'Lean', pick: 'Pick up', put: 'Put down', jump: 'Jump', vault: 'Vault' };

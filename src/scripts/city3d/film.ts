@@ -41,6 +41,7 @@ import { FLIGHTS, poseAt } from './airfield';
 import { groundUnder } from './freecam';
 import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, type BikeId, type CarId, type KartId, type PaintId, type PlaneId, type PlayerCar } from './vehicleids';
 import { MOMENT, carMark, type Mark } from './moments';
+import { BENCHES } from './pedestrians';
 import { CARS } from './carspec';
 import { inWorld } from './carinside';
 import { FIGURE_SCALE } from './skeleton';
@@ -166,6 +167,47 @@ export type Act = (typeof EMOTES)[number]['id'];
 export const ACTS: readonly Act[] = EMOTES.map((e) => e.id);
 /** Degen and a car on a key (Phase 4b): in by its door, at its wheel from then, or out of it */
 export type Ride = 'in' | 'wheel' | 'out';
+
+/**
+ * Moments on foot (Phase 4d): walk mode's own (moments.ts, momentposes.ts, the capture's jumps, vault.ts) played on the
+ * film's time. A door pushed, a look at a thing or into the lens, a sit on a bench, a lean on a counter, a crate
+ * picked up or put down, a jump, a vault over something low.
+ */
+export type FilmMoment = 'door' | 'look' | 'camera' | 'sit' | 'lean' | 'pick' | 'put' | 'jump' | 'vault';
+export const FILM_MOMENTS: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put', 'jump', 'vault'];
+/** Those at a thing (`PropKey.on`) */
+export const AT_THINGS: readonly FilmMoment[] = ['door', 'look', 'sit', 'lean', 'pick', 'put'];
+/** Those he stands on his key for (a jump and a vault carry him on), and of them those lasting while he stands there */
+export const STOPPING: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put'];
+export const LASTING: readonly FilmMoment[] = ['look', 'camera', 'sit', 'lean'];
+/** How long he takes to turn to the thing (and back as he goes: the city's seconds) */
+export const MOMENT_TURN = 0.25;
+/** Into it and out of it (the city's seconds): he stands on its key at least the two (moments.ts's clips) */
+export const MOMENT_IN: Record<FilmMoment, number> = {
+  door: MOMENT.door.t,
+  look: 0.4,
+  camera: 0.4,
+  sit: MOMENT_TURN + MOMENT.bench.down,
+  lean: MOMENT_TURN + MOMENT.counter.in,
+  pick: MOMENT_TURN + MOMENT.crate.t,
+  put: MOMENT_TURN + MOMENT.crate.t,
+  jump: 0,
+  vault: 0,
+};
+export const MOMENT_OUT: Record<FilmMoment, number> = { door: 0.3, look: 0.4, camera: 0.4, sit: MOMENT.bench.up, lean: MOMENT.counter.out, pick: 0, put: 0, jump: 0, vault: 0 };
+/** walk.ts's take-off speed and gravity (tiles a second, a second squared), and so a jump's time in the air */
+export const FILM_JUMP = { v: 3.03, g: 8.92 };
+export const JUMP_T = (2 * FILM_JUMP.v) / FILM_JUMP.g;
+/** A sit: on a bench this near the point (tiles), else on the point itself if it's this near the ground */
+export const BENCH_NEAR = 1.2;
+export const SIT_OFF = 0.3;
+/** A vault (vault.ts `Over`'s numbers, along the way from its key to the next) */
+export interface FilmOver {
+  kind: 'vault' | 'climb';
+  near: number;
+  far: number;
+  top: number;
+}
 export const RIDES: readonly Ride[] = ['in', 'wheel', 'out'];
 /** The cars he can get into: yours (fitted out, see-through glass: carcabin.ts), never the traffic's */
 export const RIDE_CARS: readonly PropCar[] = PLAYER_CARS;
@@ -203,6 +245,12 @@ export interface PropKey {
   ride?: Ride;
   /** The car (a prop's id) he gets into or is at the wheel of */
   car?: string;
+  /** Degen on foot (Phase 4d): a moment of walk mode's from this key's moment (`FILM_MOMENTS`) */
+  moment?: FilmMoment;
+  /** What it's at (world x, y, z, clicked in the picture): the door, what he looks at, the bench or the seat, the counter's top, the crate */
+  on?: V3;
+  /** A vault's: what he goes over on his way to the next key (vault.ts `Over`: a vault or a climb, how far along the way its near and far faces are, its top) */
+  over?: FilmOver;
 }
 
 export interface Prop {
@@ -534,7 +582,12 @@ export function filmProblems(f: Film): string[] {
         }
         if (k.act) p.push(`${at}: an act and a ride at once`);
       }
+      if (k.moment !== undefined) {
+        if (pr.kind !== 'degen' || !FILM_MOMENTS.includes(k.moment)) p.push(`${at}: a moment it can't do`);
+        if (k.act || k.ride) p.push(`${at}: a moment and ${k.act ? 'an act' : 'a ride'} at once`);
+      }
     }
+    for (const w of momentProblems(f, pr)) p.push(`${at}: ${w.why} (${w.at})`);
   }
   for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: Degen twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   return p;
@@ -568,10 +621,15 @@ function track(f: Film, p: Prop) {
   ks.forEach((k, i) => {
     const u = times[i];
     // (and on a key at the same spot as the one before or after it, it waits there: no walking past and back)
-    const stop = !!k.stop || !!k.ride || (actor && (i === 0 || i === ks.length - 1)) || samePlace(ks[i - 1], k) || samePlace(k, ks[i + 1]);
+    // (and on a moment's that stops him: Phase 4d, a door, a look, a sit, a lean, a crate)
+    const stopping = !!k.moment && STOPPING.includes(k.moment);
+    const stop = !!k.stop || !!k.ride || stopping || (actor && (i === 0 || i === ks.length - 1)) || samePlace(ks[i - 1], k) || samePlace(k, ks[i + 1]);
     pts.push({ u, x: k.x, z: k.z, l: k.lift ?? 0, stop });
     const next = i + 1 < ks.length ? times[i + 1] : Infinity;
     if (k.ride === 'out' && next > u + BOARD_OUT + 1e-3) pts.push({ u: u + BOARD_OUT, x: k.x, z: k.z, l: k.lift ?? 0, stop: true });
+    // (stood there at least as long as the moment takes)
+    const least = stopping ? MOMENT_IN[k.moment!] + MOMENT_OUT[k.moment!] : 0;
+    if (least && next > u + least + 1e-3 && !samePlace(k, ks[i + 1])) pts.push({ u: u + least, x: k.x, z: k.z, l: k.lift ?? 0, stop: true });
   });
   const us = pts.map((q) => q.u);
   const stops = pts.some((q) => q.stop) ? pts.map((q) => q.stop) : undefined;
@@ -821,6 +879,124 @@ export function doorAt(f: Film, p: Prop, t: number): { car: Prop; side: 0 | 1; k
     const shutFrom = k.ride === 'in' ? Math.max(BOARD_IN, DOOR_HAND + DOOR_T) + DOOR_SHUT : DOOR_OUT;
     const shut = clamp01((since - shutFrom) / DOOR_T);
     return { car, side, k: Math.min(open, 1 - shut) };
+  }
+  return null;
+}
+
+// ----- Moments on foot (Phase 4d) -----
+
+/**
+ * How long of the city's time (from, to) Degen's moment on key `i` lasts: a door, a pick and a put as long as they
+ * take; a look, a sit and a lean as long as he stands there (to the end if he never moves on); a jump its time in the
+ * air; a vault till his next key (its landing)
+ */
+export function momentSpan(f: Film, p: Prop, i: number): [number, number] {
+  const ks = p.keys;
+  const k = ks[i];
+  const m = k.moment!;
+  const u0 = cityPace(f, k.at);
+  if (m === 'jump') return [u0, u0 + JUMP_T];
+  if (m === 'vault') return [u0, i + 1 < ks.length ? cityPace(f, ks[i + 1].at) : u0];
+  let j = i;
+  while (j + 1 < ks.length && samePlace(ks[j], ks[j + 1])) j++;
+  const next = j + 1 < ks.length ? cityPace(f, ks[j + 1].at) : Infinity;
+  const least = u0 + MOMENT_IN[m] + MOMENT_OUT[m];
+  if (!LASTING.includes(m)) return [u0, Math.min(least, next)];
+  if (next === Infinity) return [u0, Infinity];
+  return [u0, Math.max(cityPace(f, ks[j].at), Math.min(least, next))];
+}
+
+/** Degen's moment at `t`: on which key, how far into it and how long it lasts (the city's seconds), else null */
+export interface MomentNow {
+  i: number;
+  moment: FilmMoment;
+  key: PropKey;
+  since: number;
+  len: number;
+}
+export function momentAt(f: Film, p: Prop, t: number): MomentNow | null {
+  if (p.kind !== 'degen') return null;
+  const u = cityPace(f, t);
+  for (let i = p.keys.length - 1; i >= 0; i--) {
+    const k = p.keys[i];
+    if (k.at > t + 1e-9 || !k.moment) continue;
+    const [a, b] = momentSpan(f, p, i);
+    return u <= b + 1e-9 ? { i, moment: k.moment, key: k, since: u - a, len: b - a } : null;
+  }
+  return null;
+}
+
+/** His crates (Phase 4d): each picked up on one key and put down on another (null: he keeps it), in order */
+export function crates(p: Prop): [number, number | null][] {
+  const out: [number, number | null][] = [];
+  let held: number | null = null;
+  p.keys.forEach((k, i) => {
+    if (k.moment === 'pick' && held === null && k.on) held = i;
+    else if (k.moment === 'put' && held !== null && k.on) {
+      out.push([held, i]);
+      held = null;
+    }
+  });
+  if (held !== null) out.push([held, null]);
+  return out;
+}
+
+/** Whether he has a crate in his hands at `t`, walking with it (between a pick's clip and the next put's) */
+export function carryingAt(f: Film, p: Prop, t: number): boolean {
+  const u = cityPace(f, t);
+  for (const [a, b] of crates(p)) {
+    if (u < momentSpan(f, p, a)[1] - 1e-9) continue;
+    if (b === null || u < cityPace(f, p.keys[b].at)) return true;
+  }
+  return false;
+}
+
+/** The bench a sit at (x, z) is on: the nearest within `BENCH_NEAR`, else none */
+export function benchNear(x: number, z: number): { x: number; z: number; ry: number } | null {
+  let best: { x: number; z: number; ry: number } | null = null;
+  let bd = BENCH_NEAR;
+  for (const b of BENCHES) {
+    const d = Math.hypot(b.x - x, b.z - z);
+    if (d < bd) (bd = d), (best = b);
+  }
+  return best;
+}
+
+/** What's wrong with his moments: at nothing, a crate put with none in his hands or picked with one, a sit with no bench off the ground, a vault over nothing */
+export function momentProblems(f: Film, p: Prop): { at: number; why: string }[] {
+  if (p.kind !== 'degen') return [];
+  const out: { at: number; why: string }[] = [];
+  let held = false;
+  p.keys.forEach((k, i) => {
+    const m = k.moment;
+    if (!m) return;
+    if (AT_THINGS.includes(m) && !k.on) out.push({ at: k.at, why: 'a moment at nothing' });
+    if (m === 'pick' && k.on) {
+      if (held) out.push({ at: k.at, why: 'a crate picked up with one in his hands' });
+      held = true;
+    }
+    if (m === 'put' && k.on) {
+      if (!held) out.push({ at: k.at, why: 'a crate put down with none in his hands' });
+      held = false;
+    }
+    if (m === 'sit' && k.on && !benchNear(k.on[0], k.on[2]) && k.on[1] - groundUnder(k.on[0], k.on[2]) > SIT_OFF) out.push({ at: k.at, why: 'no bench to sit on' });
+    if (m === 'vault' && (!k.over || i + 1 >= p.keys.length)) out.push({ at: k.at, why: 'nothing low ahead to vault' });
+  });
+  return out;
+}
+
+/** His jumps' take-offs (the city's time) */
+export const jumpsOf = (f: Film, p: Prop) => (p.kind !== 'degen' ? [] : p.keys.filter((k) => k.moment === 'jump').map((k) => cityPace(f, k.at)));
+/** How high off his path he is `a` of the city's seconds after a take-off, and his speed up (null: on the ground) */
+export function jumpArc(a: number): { y: number; vy: number } | null {
+  if (!(a >= 0 && a < JUMP_T)) return null;
+  return { y: FILM_JUMP.v * a - (FILM_JUMP.g * a * a) / 2, vy: FILM_JUMP.v - FILM_JUMP.g * a };
+}
+/** Off the ground at `u` (the city's time), from any of `jumps` */
+export function airAt(jumps: number[], u: number) {
+  for (const s of jumps) {
+    const j = jumpArc(u - s);
+    if (j) return j;
   }
   return null;
 }

@@ -138,7 +138,13 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   on the camera), `leanBy()` and `fromFrame(p, o, lean)` in film.ts,
   `toFrame(p, w, lean)` back; an aircraft's bank is `PropPose.roll` from
   `propAt()` (`PLANE_AIR`, `PLANE_BANK`, `HOVER_BANK`), read by the actor
-  and the camera alike.
+  and the camera alike. Phase 4d, moments on foot: `PropKey.moment`, `.on`,
+  `.over`, `FILM_MOMENTS`, `momentSpan()`, `momentAt()`, `crates()`,
+  `carryingAt()`, `jumpArc()`, `airAt()`, `benchNear()`,
+  `momentProblems()`; filmedit.ts `momentKey()` (where he stands for it, the
+  hold, a vault's landing from vault.ts `overAhead()`), `MOMENT_NAMES`;
+  actor.ts plays them (`markOf()`, momentposes.ts, the jumps, vault.ts
+  `overAt()`/`overPose()`, the crates).
 - `actor.ts` (its own chunk, loaded by the director only for a film with
   Degen): `makeActor()` (the film's look, `lookOutfit()`, its head's chunk
   first if it's a character's), `actorKey()` (made again when the look,

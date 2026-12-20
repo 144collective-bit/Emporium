@@ -42,10 +42,12 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, HOVERS, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
+import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, cityPace, crates, doorAt, doorSpot, FILM_JUMP, HOVERS, jumpsOf, MOMENT_IN, MOMENT_TURN, momentAt, momentSpan, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type MomentNow, type Prop } from './film';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
-import { alightMark, smooth as easeM, type Mark, type Moment } from './moments';
+import { MOMENT, alightMark, benchMark, counterMark, crateMark, doorMark, smooth as easeM, type Mark, type Moment } from './moments';
+import type { Over } from './vault';
+import { toon } from './kit';
 import { groundUnder } from './freecam';
 import type { Car } from './cars';
 import { CAR_SCALE } from './carspec';
@@ -81,8 +83,8 @@ export type CarsOf = (id: string) => Car | null;
 export interface Actor {
   /** What it was made as (a different look, kind, model or paint makes it again) */
   readonly key: string;
-  /** Where the film has him at `t` (hidden when he's not on screen); `cars` the film's cars, for him getting into one */
-  pose(film: Film, p: Prop, t: number, cars?: CarsOf): void;
+  /** Where the film has him at `t` (hidden when he's not on screen); `cars` the film's cars, for him getting into one; `cam` where the camera is (a look into the lens) */
+  pose(film: Film, p: Prop, t: number, cars?: CarsOf, cam?: { x: number; y: number; z: number }): void;
   dispose(): void;
 }
 
@@ -99,9 +101,37 @@ const SLIDE = 0.5;
 const OUT_TURN = 0.45;
 
 /** Walk mode's moment at `u` of its way (moments.ts `createMoment()`), as momentposes.ts reads it: the film's own time, no state */
-function momentAt(mark: Mark, u: number): Moment {
+function clipAt(mark: Mark, u: number): Moment {
   const amount = () => (mark.kind === 'board' ? easeM((u / (mark.fireAt ?? 1) - 0.45) / 0.55) : 1 - easeM(u));
   return { mark, u, amount, lifted: () => 0 } as unknown as Moment;
+}
+/** ...and any of the others (Phase 4d) with its amount and (a crate) how far it's lifted, worked out by the film */
+const fakeMoment = (mark: Mark, u: number, amount: number, lifted = 0) => ({ mark, u, amount: () => amount, lifted: () => lifted }) as unknown as Moment;
+/** His eye over his feet (tiles), how far his head turns to a look before his body turns the rest, and up or down */
+const EYE = 0.92;
+const HEAD_MOST = 0.9;
+const PITCH_MOST = 0.45;
+
+/**
+ * The mark of his moment (Phase 4d) on its key, as walk mode makes it (moments.ts): where he stands is his key's place
+ * (the editor put it there), facing the thing; a sit on the bench by the point, else on the point facing his key
+ */
+function markOf(mo: MomentNow, y: number): Mark | null {
+  const k = mo.key;
+  if (!k.on) return null;
+  const on = { x: k.on[0], z: k.on[2] };
+  let m: Mark;
+  if (mo.moment === 'door') m = doorMark(on, k.x, k.z, y);
+  else if (mo.moment === 'lean') m = counterMark(on, k.on[1], y, k.x, k.z);
+  else if (mo.moment === 'pick' || mo.moment === 'put') {
+    m = crateMark(mo.moment, on, k.x, k.z, y);
+    if (m.seat) m.seat.y = groundUnder(on.x, on.z) + MOMENT.crate.h / 2;
+  } else if (mo.moment === 'sit') m = benchMark(benchNear(on.x, on.z) ?? { x: on.x, z: on.z, ry: Math.atan2(k.x - on.x, k.z - on.z) }, y);
+  else return null;
+  m.x = k.x;
+  m.z = k.z;
+  m.y = y;
+  return m;
 }
 /** Where his root is getting in or out (moments.ts `root()`): from his mark down onto the seat, or back */
 function rootAt(mark: Mark, k: number) {
@@ -131,6 +161,24 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
   if (fig.held) fig.held.visible = true;
   scene.add(fig.g);
   const anim = motion?.anim.createAnimator(motion.data) ?? null;
+  // (the packs it reaches for now and then, as walk mode's: a standing jump's take-off)
+  if (anim) anim.need = (pack) => void loadMocap(pack).then((more) => anim.extend(more), () => {});
+  /** His jumps' take-offs on the city's time (Phase 4d), for the steps */
+  let jumps: number[] = [];
+  /** The film's crates (Phase 4d: walk mode's), one for each he picks up */
+  const crateMat = toon('#b9874a');
+  const crateGeo = new THREE.BoxGeometry(MOMENT.crate.w, MOMENT.crate.h, MOMENT.crate.d);
+  const crateMeshes: THREE.Mesh[] = [];
+  const crateMesh = (i: number) => {
+    while (crateMeshes.length <= i) {
+      const m = new THREE.Mesh(crateGeo, crateMat);
+      m.scale.setScalar(SCALE / FIGURE_SCALE);
+      scene.add(m);
+      crateMeshes.push(m);
+    }
+    return crateMeshes[i];
+  };
+  const hideCrates = () => crateMeshes.forEach((m) => (m.visible = false));
   let move: MoveState = newMove(0);
   let loco: Locomotion = createLocomotion();
   const root0: Root = { roll: 0, pitch: 0, pivot: 0 };
@@ -144,11 +192,14 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
     const vx = q.speed * Math.cos(q.yaw);
     const vz = -q.speed * Math.sin(q.yaw);
     const ground = () => q.y;
-    loco.update({ dt, t: u, x: q.x, y: q.y, z: q.z, vx, vz, face, grounded: true, vy: 0, scale: SCALE, ground, armed: false });
+    // (off the ground in a jump: Phase 4d, on the game's take-off and gravity)
+    const air = airAt(jumps, u);
+    const y = q.y + (air?.y ?? 0);
+    loco.update({ dt, t: u, x: q.x, y, z: q.z, vx, vz, face, grounded: !air, vy: air?.vy ?? 0, scale: SCALE, ground, armed: false });
     if (!anim || dt <= 0) return;
-    stepMove(move, vx, vz, true, dt, face);
+    stepMove(move, vx, vz, !air, dt, face);
     const sprint = clamp((q.speed - GAITS.run) / (GAITS.sprint - GAITS.run), 0, 1);
-    anim.update({ dt, x: q.x, y: q.y, z: q.z, move, gx: vx, gz: vz, scale: SCALE, ground, sprint, grounded: true, vy: 0, faceGoal: face });
+    anim.update({ dt, x: q.x, y, z: q.z, move, gx: vx, gz: vz, scale: SCALE, ground, sprint, grounded: !air, vy: air?.vy ?? 0, jump: FILM_JUMP.v, gravity: FILM_JUMP.g, faceGoal: face });
   }
 
   /** The car he's sat in (its `seat()` has him), and the door of one he last swung */
@@ -166,7 +217,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
 
   return {
     key,
-    pose(film, p, t, cars) {
+    pose(film, p, t, cars, cam) {
       // The door of his car on the film's time, shut again on any he's done with
       const dr = doorAt(film, p, t);
       const dc = dr ? (cars?.(dr.car.id) ?? null) : null;
@@ -179,6 +230,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
       // At the wheel: sat in the car (it carries him), his hands on its wheel as it steers, the body on its springs
       if (r?.phase === 'seated') {
         last = null;
+        hideCrates();
         if (!car?.seat) {
           unseat();
           fig.g.visible = false;
@@ -209,9 +261,11 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
       fig.g.visible = shown;
       if (!shown) {
         last = null;
+        hideCrates();
         return;
       }
       const at = propPace(film, p);
+      jumps = jumpsOf(film, p);
       // (a jump: afresh, played through the second before so he's in his stride; getting out, from his key)
       if (last === null || u < last - 1e-6 || u - last > JUMP) {
         const q = at(u);
@@ -229,6 +283,8 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
         step(at, last, dt);
       }
       const q = at(u);
+      // (off the ground in a jump)
+      q.y += airAt(jumps, u)?.y ?? 0;
       const face = q.yaw + Math.PI / 2;
       const P = fig.pose;
       copyPose(loco.pose, P);
@@ -272,13 +328,118 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
           rf = out + wrap(face - out) * back;
           w *= back;
         }
-        const mm = momentAt(m, clamp(mu, 0, 1));
+        const mm = clipAt(m, clamp(mu, 0, 1));
         const rt = rootAt(m, mm.amount());
         rx = rt.x;
         ry = rt.y;
         rz = rt.z;
         of.momentPose(P, mm, 1, rx, ry, rz, rf, SCALE, u);
       }
+      // A moment on foot (Phase 4d): walk mode's keyed pose on the film's time, the capture stepping aside for it
+      const mo = r ? null : momentAt(film, p, t);
+      let look: { yaw: number; pitch: number; w: number } | null = null;
+      let crateNow: { x: number; y: number; z: number; face: number } | null = null;
+      if (mo && of) {
+        const s = mo.since;
+        const len = mo.len;
+        const ease = (a: number) => smooth(clamp(a, 0, 1));
+        // (in and out of it over `span`; one lasting to the end of his path never comes out)
+        const inOut = (span: number) => ease(s / span) * (Number.isFinite(len) ? 1 - ease((s - (len - span)) / span) : 1);
+        const k = mo.key;
+        if (mo.moment === 'look' || mo.moment === 'camera') {
+          // His head to it, his body turning the rest of the way
+          const tg = mo.moment === 'camera' ? (cam ?? null) : k.on ? { x: k.on[0], y: k.on[1], z: k.on[2] } : null;
+          if (tg) {
+            const dx = tg.x - rx;
+            const dz = tg.z - rz;
+            const rel = wrap(Math.atan2(dx, dz) - rf);
+            const lw = inOut(MOMENT_IN.look);
+            const head = clamp(rel, -HEAD_MOST, HEAD_MOST);
+            rf += (rel - head) * lw;
+            look = { yaw: head, pitch: clamp(Math.atan2(tg.y - (ry + EYE), Math.hypot(dx, dz)), -PITCH_MOST, PITCH_MOST), w: lw };
+          }
+        } else if (mo.moment === 'vault') {
+          // Over it to his next key (vault.ts, as walk mode goes over), its time the keys'
+          const nk = p.keys[mo.i + 1];
+          if (k.over && nk && len > 1e-3) {
+            const g0 = groundUnder(k.x, k.z);
+            const g1 = groundUnder(nk.x, nk.z);
+            const o = { kind: k.over.kind, box: [0, 0, 0, 0, k.over.top], dir: Math.atan2(nk.x - k.x, nk.z - k.z), x0: k.x, z0: k.z, x1: nk.x, z1: nk.z, near: k.over.near, far: k.over.far, top: k.over.top, h: k.over.top - g0, dur: len, g0, g1, len: Math.hypot(nk.x - k.x, nk.z - k.z) } as Over;
+            const v = clamp(s / len, 0, 1);
+            const o2 = of.overAt(o, v, g0, g1);
+            rx = o2.x;
+            ry = o2.y;
+            rz = o2.z;
+            rf = o2.face;
+            const aside = ease(v / 0.1) * (1 - ease((v - 0.9) / 0.1));
+            w *= 1 - aside;
+            of.overPose(P, o, v, aside, rx, ry, rz, rf, SCALE);
+          }
+        } else if (mo.moment !== 'jump') {
+          const mark = markOf(mo, q.y);
+          if (mark) {
+            // Turned to it, then its clip: a door's push, down onto the seat, onto the counter, down to the crate
+            rf += wrap(mark.face - rf) * inOut(MOMENT_TURN);
+            w *= 1 - inOut(0.15);
+            const after = Math.max(0, s - MOMENT_TURN);
+            let mu = 0;
+            let amount = 0;
+            let lifted = 0;
+            if (mo.moment === 'door') {
+              mu = clamp(s / MOMENT.door.t, 0, 1);
+              amount = s < MOMENT.door.t ? easeM(mu / 0.5) * (1 - easeM((mu - 0.7) / 0.3)) : 0;
+            } else if (mo.moment === 'pick' || mo.moment === 'put') {
+              mu = clamp(after / MOMENT.crate.t, 0, 1);
+              amount = s > MOMENT_TURN ? Math.sin(Math.PI * mu) : 0;
+              const fa = MOMENT.crate.fireAt;
+              const up = easeM((mu - fa) / (1 - fa));
+              lifted = mo.moment === 'pick' ? up : 1 - up;
+            } else {
+              const [down, upT] = mo.moment === 'sit' ? [MOMENT.bench.down, MOMENT.bench.up] : [MOMENT.counter.in, MOMENT.counter.out];
+              mu = clamp(after / down, 0, 1);
+              amount = easeM(mu) * (Number.isFinite(len) ? 1 - easeM((s - (len - upT)) / upT) : 1);
+            }
+            const mm = fakeMoment(mark, mu, amount, lifted);
+            if (mo.moment === 'sit') {
+              const rt = rootAt(mark, amount);
+              rx = rt.x;
+              ry = rt.y;
+              rz = rt.z;
+            }
+            of.momentPose(P, mm, 1, rx, ry, rz, rf, SCALE, u);
+            if (mo.moment === 'pick' || mo.moment === 'put') {
+              const c = of.crateAt(mm, rx, ry, rz, rf, SCALE);
+              if (c) crateNow = { ...c, face: mark.face };
+            }
+          }
+        }
+      }
+      // A crate in both hands on the walk between a pick and a put (the capture's legs under it)
+      const carrying = !r && !crateNow && carryingAt(film, p, t) && !!of;
+      if (carrying && of) {
+        of.carryPose(P, 1, rx, ry, rz, rf, SCALE);
+        upper = Math.max(upper, 1);
+        const c = of.carriedAt(rx, ry, rz, rf, SCALE);
+        crateNow = { ...c, face: rf };
+      }
+      // The crates: where each stands, or the one he has
+      hideCrates();
+      crates(p).forEach(([a, b], ci) => {
+        const m = crateMesh(ci);
+        const [a0, a1] = momentSpan(film, p, a);
+        const mine = mo && (mo.i === a || mo.i === b);
+        if (mine || (u >= a1 - 1e-9 && (b === null || u < cityPace(film, p.keys[b].at)))) {
+          if (!crateNow) return;
+          m.position.set(crateNow.x, crateNow.y, crateNow.z);
+          m.rotation.y = crateNow.face;
+        } else {
+          const at = u < a0 ? p.keys[a].on : b !== null && u >= momentSpan(film, p, b)[1] - 1e-9 ? p.keys[b].on : null;
+          if (!at) return;
+          m.position.set(at[0], groundUnder(at[0], at[2]) + (MOMENT.crate.h / 2) * (SCALE / FIGURE_SCALE), at[2]);
+          m.rotation.y = 0;
+        }
+        m.visible = true;
+      });
       // (his hands as the playing take closes them)
       if (anim && w > 0 && !P.grip) {
         const g = RELAXED + (anim.grip - RELAXED) * w;
@@ -287,6 +448,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
       fig.update();
       if (anim && motion && w > 0) {
         motion.anim.applyTo(fig.rig, anim.rot, anim.hips, w, upper, rf - anim.face);
+        if (look) motion.anim.addLook(fig.rig, look.yaw, look.pitch, look.w);
         root0.roll = loco.root.roll * (1 - w);
         root0.pitch = loco.root.pitch * (1 - w);
         root0.pivot = loco.root.pivot;
@@ -295,6 +457,9 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
     },
     dispose() {
       if (swung) swung.car.doorAt?.(swung.side, 0);
+      for (const m of crateMeshes) scene.remove(m);
+      crateGeo.dispose();
+      crateMat.dispose();
       unseat();
       scene.remove(fig.g);
       fig.dispose();

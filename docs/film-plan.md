@@ -325,7 +325,7 @@ The owner's picks (2026-12-20): polish what's there, then moments on foot
   and Pass (from ahead of it to behind it over the shot: a framing's `to`,
   put as a second key at the shot's end).
 
-#### Phase 4d: moments on foot (planned 2026-12-20)
+#### Phase 4d: moments on foot (built 2026-12-20)
 
 The owner's picks (2026-12-20): the moments on foot, all of them, straight
 after 4c's tweaks. Walk mode's own moments (moments.ts, momentposes.ts, the
@@ -362,6 +362,42 @@ of a car already is (4b).
   sit with no bench and the point off the ground.
 - **Checked:** the rules (`tests/filmmoments.test.ts`), each moment in a
   headless browser at the widths.
+
+**As built (2026-12-20):**
+
+- film.ts: `PropKey.moment`, `.on` (the thing, world x, y, z) and `.over` (a
+  vault's `FilmOver`: vault or climb, its near and far faces along the way,
+  its top); `FILM_MOMENTS`, `AT_THINGS`, `STOPPING`, `LASTING`; `MOMENT_IN`
+  and `MOMENT_OUT` (into it and out, a sit, a lean and a crate with a turn
+  to the thing first, `MOMENT_TURN`); the path stops on a stopping moment's
+  key and holds him at least its in and out; `momentSpan()` and
+  `momentAt()` (a door, a pick and a put as long as they take; a look, a
+  sit and a lean while he stands there, to the end if he never moves on; a
+  jump its time in the air, `JUMP_T` on walk.ts's take-off and gravity,
+  `FILM_JUMP`, `jumpArc()`, `airAt()`; a vault to its landing key);
+  `crates()` and `carryingAt()`; `benchNear()` (`BENCH_NEAR`) and
+  `SIT_OFF`; `momentProblems()` (at nothing, a crate put with none or picked
+  with one, no bench to sit on, nothing low ahead to vault), in
+  `filmProblems()` too.
+- filmedit.ts: `momentKey()` (the key moved where walk mode's mark stands
+  him, from the key before it; a look, a sit or a lean given a hold,
+  `MOMENT_HOLD`, his path after it put back; a vault from vault.ts
+  `overAhead()` over the solids round him, a vault or a climb, never a
+  staged wall, its landing a key of its own, as long on as the vault
+  takes; `null` takes it off); one of an act, a ride or a moment on a key;
+  read back cleaned; the `moment` warning with its words (`what`).
+- actor.ts: the marks made on the film's time (`markOf()`: doorMark,
+  counterMark, crateMark, benchMark), the keyed poses (momentposes.ts) with
+  the capture stepping aside, a sit's root onto the seat; a look's head
+  and the rest of the turn in his body, into the lens from where the camera
+  is (director.ts passes it); a jump on the animator's own take-off and
+  landing (its standing-jumps pack fetched as walk mode fetches it); a
+  vault on vault.ts `overAt()` and `overPose()`; the crates drawn (walk
+  mode's), on the ground, in his hands (`carryPose()`, the capture's legs
+  under it) or on their way.
+- directorui.ts: Moment on each of Degen's keys on foot, At click for one at
+  a thing, the reason under Warnings; "Nothing low ahead to vault" said on
+  the picture when there isn't.
 
 #### Phase 4e: co-stars (proposed)
 
@@ -410,4 +446,4 @@ aiming, a car standing in at its spot until found; Phase 1: the path through its
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4d's the same (Degen pushing a door, down to a crate and up with it, carrying it, setting it down, turning and sitting on a bench, a jump running on, a look up at a thing and into the lens, a vault over a jersey barrier; a moment picked on a key from the editor) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors.

@@ -354,10 +354,18 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     }
   }
   function poseActors(t: number) {
+    // (where the camera is, for a look into the lens: the free camera's own in director's mode, else the film's)
+    let eye: { x: number; y: number; z: number } | undefined;
+    const eyeAt = () => {
+      if (eye) return eye;
+      if (free && cam) return (eye = { x: cam.position.x, y: cam.position.y, z: cam.position.z });
+      const c = cameraAt(film, t, live).pos;
+      return (eye = { x: c[0], y: c[1], z: c[2] });
+    };
     for (const p of film.props ?? []) {
       const c = cast.get(p.id);
       if (!c) continue;
-      c.actor?.pose(film, p, t, carOf);
+      c.actor?.pose(film, p, t, carOf, p.keys.some((k) => k.moment === 'camera') ? eyeAt() : undefined);
       if (c.stop || c.clear) {
         const q = propAt(film, p, t);
         const on = onScreen(film, p, t);
