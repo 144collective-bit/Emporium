@@ -1699,3 +1699,6 @@ session.)
   Aldwyn's; re-aim it (bench views feed `?bench`'s numbers, so keep its draw count noted before and after). Fixes
   nothing (the hunt's rule). The night's merges: #516 (H33 withdrawn), #517 (H34), #518 (hunt), #519 (H36, H35
   withdrawn), #520 (hunt), and this.
+- 2026-12-20 (by day, the owner's "hunt instead"): the next pass (night 30's first, 22:10) hunts before taking H37,
+  the owner's call over the plan's order (jobs first); H37 stays on Ready and is taken once that hunt's done, behind
+  any R1 job the hunt logs. Main green (Build site for #521 passed). Plan edit only.
