@@ -1677,3 +1677,11 @@ session.)
   check first)**, the air base's main gate from the road (`airbase-gate`): behind the barrier a dark blank wall fills
   the view under a plain grey beam; find what it is (the gate's leaf, the gatehouse or the perimeter wall) before any
   repair. Fixes nothing (the hunt's rule).
+- 2026-12-20, night 29 pass 4 (01:10): H35 withdrawn and H36 (R1). H35: the `wall-foot` view's flat grey is the wall's
+  own city face filling the phones' upright frame from 34 m, as drawn: on phones its panels' joints are left off (H2's
+  call), so nothing to re-aim. H36: the air base's main gate (`airbase-gate`): the dark blank wall behind the barrier
+  was the gate's shut steel leaf, its ribs near only, so plain on phones. airbase3d.ts `gate()`: the ribs on both faces
+  at every distance (every 1.2 on phones, 0.6 elsewhere) and a rail across the leaf's middle, in the gate's own steel
+  (no new draws). Tested (tests/airbase3d.test.ts: along the leaf from outside, some rays meet a rib proud of it, both
+  tiers; fails without the fix). Shot before and after. Typecheck, lint, `npm test` (3087 pass), `test:wide`, build,
+  bake, budget (bootJs 754.7 of 775 KB), smoke (foot). Main green (Build site for #518 passed).
