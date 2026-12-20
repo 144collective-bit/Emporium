@@ -1685,3 +1685,9 @@ session.)
   (no new draws). Tested (tests/airbase3d.test.ts: along the leaf from outside, some rays meet a rib proud of it, both
   tiers; fails without the fix). Shot before and after. Typecheck, lint, `npm test` (3087 pass), `test:wide`, build,
   bake, budget (bootJs 754.7 of 775 KB), smoke (foot). Main green (Build site for #518 passed).
+- 2026-12-20, night 29 pass 5 (02:10): the hunt (Ready empty), by night on the phone set: Crestmont's Flats meeting
+  the open land, the strips south of the south row, the east strips, Harbour Bridge from the south bank and Sunridge
+  over the loop (`crestmont-edge`, `south-strips`, `east-strips`, `harbour`, `sunridge-loop`). All read finished at
+  night: the Flats' lamps and lit windows, the resorts' towers, the bridge's lamps and the river's light, Sunridge's
+  pool and windows. The south strips' plots are dark beds and sheds with lamps only at their far road, as plots are at
+  night: no job. No jobs logged; fixes nothing (the hunt's rule).
