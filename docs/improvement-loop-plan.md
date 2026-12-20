@@ -1702,3 +1702,7 @@ session.)
 - 2026-12-20 (by day, the owner's "hunt instead"): the next pass (night 30's first, 22:10) hunts before taking H37,
   the owner's call over the plan's order (jobs first); H37 stays on Ready and is taken once that hunt's done, behind
   any R1 job the hunt logs. Main green (Build site for #521 passed). Plan edit only.
+- 2026-12-20 (by day, the owner's "Trenches and downtown"): the 22:10 pass's hunt is The Trenches and downtown at
+  street level by day (not hunted on foot since #274, 2026-11-25). Each camera checked first to stand in an open street
+  or square, outside every building and solid (H33's and H35's lesson), and finds read against what the phone tier
+  leaves off on purpose. Plan edit only.
