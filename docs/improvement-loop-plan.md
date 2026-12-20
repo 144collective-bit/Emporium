@@ -1661,3 +1661,10 @@ session.)
   -60) showed the hunt's camera stood inside tower `un-d1`'s base (highrise.ts: x -41.4 to -28.1, z -73.5 to -50), so
   the "beam" was that tower seen from inside its own walls, not anything a visitor meets (walk mode keeps them out of
   it). Plan edit only, no code changed. Next: H34. Main green (Build site for #515 passed).
+- 2026-12-19/20, night 29 pass 2 (23:10, merged 00:08): H34 (R1), the long blank building beyond the terraces from the
+  Field: close-up shots showed it was the High Road's Victorian rows seen from behind (Aldwyn's Green, by Sparkle Hand
+  Wash), their backs plain brick. highroad3d.ts `backOf()`: each row's back a door and a kitchen window at the ground,
+  two sashes a storey over, the parade's a long band, the boarded Duke's boarded; at every distance in the fronts' own
+  glass, paint and stone (no new draws), their sills near only. Tested (tests/highroad.test.ts: from behind, at a sash's
+  height, a ray meets glass proud of each row's back on both tiers; fails without the fix). Shot before and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB), smoke (foot).
