@@ -660,16 +660,20 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   let startCovers = root.classList.contains('has-start');
   new MutationObserver(() => (startCovers = root.classList.contains('has-start'))).observe(root, { attributes: true, attributeFilter: ['class'] });
   const startUp = () => startCovers;
+  /** The picture drawn at a size of its own (director's mode exporting a film: Phase 3d), whatever the page's */
+  let fixedSize: { w: number; h: number } | null = null;
   function resize() {
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h) return;
     hostW = w;
     hostH = h;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const rw = fixedSize?.w ?? w;
+    const rh = fixedSize?.h ?? h;
+    renderer.setSize(rw, rh, false);
+    camera.aspect = rw / rh;
     camera.updateProjectionMatrix();
-    post.setSize(w, h, renderer.getPixelRatio());
+    post.setSize(rw, rh, renderer.getPixelRatio());
     dirty = true;
   }
   let dirty = true;
@@ -2366,6 +2370,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         canvas,
         ground: groundUnder,
         solid: (p) => !!camSolids && camSolids.gap(p, 0.01) === 0,
+        // (an export's: its own size at one pixel a pixel, at full quality, held there; null: the page's again)
+        frameSize: (size) => {
+          fixedSize = size;
+          renderer.setPixelRatio(size ? 1 : pixelRatio(devicePixelRatio, Q.dpr, settings(), lowered.pixels));
+          post.bloom.enabled = settings().bloom && (!!size || !lowered.bloom);
+          resize();
+        },
         use: (d) => (film = d),
       })
     );
@@ -2753,7 +2764,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
     // (a film being recorded draws each moment once: director.ts `held`)
-    if ((!reduced || dirty || flight) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
+    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
       if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
@@ -2805,7 +2816,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
 
     frames++;
     // Quality is held where it is while the benchmark runs
-    if (t > 4 && !bench?.active) {
+    if (t > 4 && !bench?.active && !fixedSize) {
       windowFrames++;
       // "Slow" is relative to the rate we're aiming for (30fps on phones when idle, or the cap)
       const budget = 1 / Math.min(60, rate);

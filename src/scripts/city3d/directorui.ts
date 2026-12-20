@@ -98,6 +98,7 @@ import {
   FRAMES,
   framing,
 } from './filmedit';
+import { EXPORT_SIZES, exportName, type ExportSize } from './filmframe';
 import { SOLID_GRID } from './solids';
 import { createDirector, keptFilms, type Director, type DirectorDeps } from './director';
 
@@ -111,6 +112,8 @@ export interface DirectorUIDeps extends DirectorDeps {
   solid(p: V3): boolean;
   /** The director the frame asks for the camera and the clock (null: none) */
   use(d: Director | null): void;
+  /** The picture drawn at its own size (an export: Phase 3d), or the page's again (null) */
+  frameSize(size: { w: number; h: number } | null): void;
 }
 
 /** A frame (seconds) */
@@ -178,6 +181,12 @@ const SKIES: [string, string][] = [
 
 const CSS = `
 .mk.dir { top: 12px; left: 12px; right: auto; bottom: 12px; z-index: 40; width: min(410px, calc(100% - 24px)); font-size: 13px; }
+.dir-x-back { position: absolute; inset: 0; z-index: 44; background: #07080b; }
+.mk.dir.dir-x { top: 50%; left: 50%; bottom: auto; z-index: 45; width: min(460px, calc(100% - 24px)); max-height: calc(100% - 24px); transform: translate(-50%, -50%); }
+.dir-x-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.dir-x-meter { height: 8px; margin-top: 10px; background: #000; }
+.dir-x-meter i { display: block; width: 0; height: 100%; background: var(--m-coin); }
+.dir-x-n { margin: 8px 0 0; font: 700 12px/1.3 var(--font-mono); color: var(--m-text); }
 .dir .mk-bar { padding: 12px 12px 6px 16px; gap: 6px; }
 .dir .mk-title { font-size: 21px; }
 .dir .mk-btn { min-height: 34px; padding: 7px 10px 10px; font-size: 12px; }
@@ -552,6 +561,101 @@ export function createDirectorUI(d: DirectorUIDeps) {
     undo.push(film);
     show(f);
     save();
+  }
+
+  // ----- Export (Phase 3d) -----
+  let xsize: ExportSize = '1080p';
+  let exporting: AbortController | null = null;
+  /** The panel over everything while it's made: the frame just made, how far, Cancel (✕ and Esc too) */
+  function exportPanel(ac: AbortController) {
+    const back = document.createElement('div');
+    back.className = 'dir-x-back';
+    const p = document.createElement('section');
+    p.className = 'mk dir dir-x';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', 'Exporting the film');
+    p.innerHTML = `
+      <header class="mk-bar">
+        <div class="mk-heading"><p class="mk-kind">Export</p><h2 class="mk-title">${esc(film.name)}</h2></div>
+        <button type="button" class="mk-x" data-x="cancel" aria-label="Cancel the export">${X}</button>
+      </header>
+      <div class="mk-body">
+        <canvas class="dir-x-pic" width="432" height="243"></canvas>
+        <div class="dir-x-meter"><i></i></div>
+        <p class="dir-x-n" aria-live="polite">Building the city</p>
+        <p class="mk-hint">Keep this tab open and in front. Every frame is drawn in full, so it's slower than the film plays.</p>
+        <div class="dir-row">${btn('', 'Cancel', 'data-x="cancel"')}</div>
+      </div>`;
+    d.host.append(back, p);
+    const pic = p.querySelector<HTMLCanvasElement>('canvas')!.getContext('2d')!;
+    const bar = p.querySelector<HTMLElement>('.dir-x-meter i')!;
+    const n = p.querySelector<HTMLElement>('.dir-x-n')!;
+    for (const b of p.querySelectorAll('[data-x="cancel"]')) b.addEventListener('click', () => ac.abort());
+    const esc_ = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ac.abort();
+    };
+    addEventListener('keydown', esc_, true);
+    const started = performance.now();
+    return {
+      progress(done: number, all: number, frame: HTMLCanvasElement) {
+        bar.style.width = `${(done / all) * 100}%`;
+        const left = ((performance.now() - started) / done) * (all - done);
+        n.textContent = `Frame ${done} of ${all} · ${left > 90e3 ? `${Math.round(left / 60e3)} min` : `${Math.max(1, Math.round(left / 1e3))} s`} left`;
+        if (done % 3 === 1 || done === all) pic.drawImage(frame, 0, 0, pic.canvas.width, pic.canvas.height);
+      },
+      remove() {
+        removeEventListener('keydown', esc_, true);
+        back.remove();
+        p.remove();
+      },
+    };
+  }
+  /** The film made into an MP4 here (filmexport.ts, its own chunk) and saved */
+  async function exportMp4() {
+    if (exporting) return;
+    if (picking) endPick();
+    if (playing) pause();
+    const at = now();
+    const wasF = dir.free;
+    dir.free = false;
+    const ac = (exporting = new AbortController());
+    const panel = exportPanel(ac);
+    const size = xsize;
+    try {
+      const m = await import('./filmexport');
+      try {
+        const look = dir.look();
+        const blob = await m.exportFilm({ dir, film, size, canvas: d.canvas, frameSize: d.frameSize, styleFrom: look.el, logo: look.logo, progress: panel.progress, signal: ac.signal });
+        const name = exportName(film.name, size);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        panel.remove();
+        toast(`Saved ${name}`);
+      } catch (e) {
+        panel.remove();
+        if ((e as DOMException)?.name === 'AbortError') toast('Export cancelled');
+        else if (e instanceof m.ExportUnsupported) toast("This browser can't make MP4s: try Chrome, Edge or Safari");
+        else {
+          console.error('[film] export', e);
+          toast('Export failed');
+        }
+      }
+    } catch {
+      panel.remove();
+      toast('Export failed to load');
+    } finally {
+      exporting = null;
+      dir.free = wasF;
+      dir.seek(at);
+      tick();
+      syncCamTools();
+    }
   }
 
   // ----- The playhead -----
@@ -1076,10 +1180,12 @@ export function createDirectorUI(d: DirectorUIDeps) {
         <label class="is-check"><input type="checkbox" data-ff="clock"${film.clock !== undefined ? ' checked' : ''}>Fixed clock</label>
       </div>
       <div class="dir-row">${btn('new', 'New film')}${btn('drop', 'Delete', kept.some((f) => f.id === film.id) ? '' : 'disabled')}</div>
-      <div class="dir-row">${btn('code', 'Copy code', '', 'is-main')}${btn('file', 'Save file')}</div>
+      <h3 class="dir-h">Export</h3>
+      <div class="dir-row"><label>Size<select data-a="xsize">${(Object.keys(EXPORT_SIZES) as ExportSize[]).map((k) => `<option value="${k}"${k === xsize ? ' selected' : ''}>${k}</option>`).join('')}</select></label>${btn('export', 'Export MP4', 'title="The film made into a video file here, frame by frame (16:9, 30 a second)"', 'is-main')}</div>
+      <div class="dir-row">${btn('code', 'Copy code')}${btn('file', 'Save file')}</div>
       <textarea class="dir-code" data-d="code" readonly hidden aria-label="The film as code"></textarea>
       ${problems.length || warns.length ? `<ul class="dir-bad">${problems.map((p) => `<li>${esc(p)}</li>`).join('')}${warns.join('')}</ul>` : '<p class="mk-hint">No problems: the path stays over the ground, inside the wall and out of the buildings.</p>'}
-      <p class="mk-hint">Kept in this browser as you go. Fixed clock: aircraft and monorail the same every take. Record: npm run film -- ${esc(film.id)}.json</p>`;
+      <p class="mk-hint">Kept in this browser as you go. Fixed clock: aircraft and monorail the same every take. Export MP4: made here, the timing exact however long it takes. Save file: for the recorder (npm run film -- ${esc(film.id)}.json).</p>`;
   }
 
   // ----- Input -----
@@ -1277,6 +1383,9 @@ export function createDirectorUI(d: DirectorUIDeps) {
         );
         return;
       }
+      case 'export':
+        void exportMp4();
+        return;
       case 'file': {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(film, null, 2)], { type: 'application/json' }));
@@ -1353,6 +1462,10 @@ export function createDirectorUI(d: DirectorUIDeps) {
     }
     if (t.dataset.a === 'rcar') {
       rideSel = v;
+      return;
+    }
+    if (t.dataset.a === 'xsize') {
+      if (v in EXPORT_SIZES) xsize = v as ExportSize;
       return;
     }
     if (t.dataset.f === 'flyat') {
@@ -1556,6 +1669,11 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   // The keys (first: the city's own would open its menus, hidden behind the editor)
   const onKey = (e: KeyboardEvent) => {
+    // (nothing while a film's being exported but its Cancel: Esc)
+    if (exporting) {
+      if (e.key !== 'Escape') e.stopImmediatePropagation(), e.preventDefault();
+      return;
+    }
     if (typing(e.target)) return;
     if (e.ctrlKey || e.metaKey) {
       if (e.code === 'KeyZ' || e.code === 'KeyY') {

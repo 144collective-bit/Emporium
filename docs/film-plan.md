@@ -189,6 +189,60 @@ controls, so they come with Phase 4.
   made as the shot's keys from where the camera stands (the shot's whole
   length; in a shot that rides with something, round the thing itself).
 
+### Phase 3d: getting films out (built 2026-12-20)
+
+The owner's picks (2026-12-20): made in the browser, from director's mode,
+no command line; 16:9; 720p and 1080p. (Stills, 9:16, 1:1, a stretch and
+a beat grid not now.)
+
+- **Export MP4** (the Film tab, with its Size: 720p or 1080p): the film
+  drawn a frame at a time at the export's own size on the film's clock (30
+  a second), whatever the page's size, so a slow machine makes the same
+  film, only slower; encoded to H.264 by the browser (WebCodecs'
+  `VideoEncoder`: High, else Main, else Baseline, level 4) and saved as an
+  MP4 with its index first (as X and Telegram want), named after the film
+  (`sector-7-by-night-1080p.mp4`). No sound (the city's stays off).
+- **What's over the picture** (the bars, the fade to black, the cards: the
+  page's overlay, not the canvas) drawn onto each frame as the page lays
+  them out, at a 1280-wide picture's sizes scaled, so 720p and 1080p frame
+  alike and match the recorder's.
+- **While it's made**: a panel over the city (its frame just made, how far,
+  the time left; Cancel, ✕ or Esc), the editor's keys held, the picture
+  drawn at the full quality the visitor's settings allow (no stepping down
+  for speed). Where the browser can't encode H.264 it says so ("try Chrome,
+  Edge or Safari").
+- The recorder (`npm run film`) stays for the sharpest, longest cuts.
+- **Checked:** the MP4's boxes and the overlay's layout
+  (`tests/filmexport.test.ts`); a film exported in a headless browser and
+  read by ffprobe (H.264 High, 1280x720, 30 a second, every frame, its
+  length to the frame), its frames taken out and looked at (the bars, the
+  fade, a title card, Degen and a co-star walking); cancelled part way,
+  the page's picture back; the panel at 375 wide.
+
+**As built (2026-12-20):**
+
+- filmframe.ts (DOM-free): `EXPORT_SIZES`, `frameOverlay()` (the bars, the
+  black, each card's middle, width, gap, logo and words at their sizes),
+  `wrapLines()`, `EXPORT_FPS`, `exportFrames()`, `frameTime()`,
+  `KEY_EVERY` (a key frame every 2 s), `exportBitrate()` (6 and 12 Mbit/s),
+  `EXPORT_CODECS`, `exportName()`.
+- mp4mux.ts (DOM-free): `mp4()` (ftyp, moov, mdat: one avc1 track with the
+  encoder's avcC, stts, stss, stsc, stsz, stco; ctts and an edit only for
+  an encoder that reorders), `boxesIn()`.
+- filmexport.ts (its own chunk): `exportFilm()` (the codec picked, the
+  fonts and logo in, each frame put with the director recording, taken
+  from the canvas straight after it's drawn, the overlay drawn over, encoded
+  with its time, the encoder kept a few frames behind at most),
+  `ExportUnsupported`, `canExport()`.
+- director.ts: `recording` (director's mode recording: a cut waits for its
+  view, each moment drawn once), `frameDrawn()`, `look()` (the overlay's
+  element and the logo, for the cards). index.ts: `frameSize()` (the
+  picture at its own size, one pixel a pixel, bloom as the settings have
+  it, quality held, drawn under reduced motion too).
+- directorui.ts: the Film tab's Export (Size, Export MP4), the panel
+  (`.dir-x`), Esc to cancel. The browser's encoder marks its colour full
+  range (yuvj420p): every site and phone plays it as it should.
+
 ### Phase 4: Degen on screen (the actor)
 
 Degen as an actor: put on a mark, walked, run, turned and acted (the motion
@@ -481,7 +535,7 @@ time, the Emporium's doors, what Lot 9 is hiding when its story comes):
 skippable with ✕, Esc or a tap, through `live.closed()`, never under
 reduced motion (a still card in its place), its chunk loaded when wanted.
 
-## Checked (Phases 1 to 4e)
+## Checked (Phases 1 to 4e, and 3d)
 
 `tests/filmpolish.test.ts` (Phase 4c: nobody left inside a spot kept clear, bent round it straight out from its middle, smoothly, more the nearer, in order and not at all past its soft edge, nobody moved with it off or with none, a walker turned away coming up to it and back after; a key at the same spot as the next waited on with no walking past, facing the way it came in while it stands, the way it goes next if it's never moved; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, High, Pass and Rear for each, Pass from ahead to as far behind looking at it, one by name or the chase; each aircraft's Cockpit over its canopy behind its nose, looking a little down and leaning with it; a frame leaning with a pose there and back the same, a bank lifting the right wing; an aircraft banking into its turn in the air, a helicopter less, nothing on the ground or that isn't one; a leaning ride's camera rolled by the bank, level without it, a key put down there in its leaning frame, the lean kept read back and dropped for an aim), 
 `tests/filmride.test.ts` (Phase 4b: in by the door on his side and seated once the clip's through, where the car goes and in it to the film's end, the car held still for him and one moving off or him off its door warned, out by the driver's door standing on his key till he's out then walking on, the door's swing in and out and slowed with slow motion, at the wheel from a key, only your own cars and only Degen on foot, a ride never an act too, an aircraft pitched into its climb on a route at an aircraft's speeds, read back sound), `tests/filmactor.test.ts` (Phase 4a: on screen through the shots his keys are in and never twice at once, off from rest and to rest, on his mark through the shot when added, riding with his model and paint, an act on foot only stopping there and slowed with slow motion, every act an emote, a route at his paces, the boat on the water and warned on land, him into the river warned, the look kept and made safe), `tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set

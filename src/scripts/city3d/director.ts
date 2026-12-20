@@ -122,7 +122,10 @@ export function keptFilms(): Film[] {
 }
 
 export function createDirector(d: DirectorDeps, which: Film | string, opts: DirectorOpts = {}) {
-  const rec = !!opts.rec;
+  /** Recording: each moment drawn once when it's put (`&rec`, or director's mode exporting: Phase 3d) */
+  let rec = !!opts.rec;
+  /** Told once the moment just put is drawn (an export's: the picture's still there to take) */
+  let onFrame: (() => void) | null = null;
   const edit = opts.edit;
   let film = typeof which === 'string' ? (filmById(which) ?? keptFilms().find((f) => f.id === which) ?? FILMS[0]) : which;
   const problems = filmProblems(film);
@@ -500,7 +503,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       const to = Math.max(0, Math.min(length, t));
       // (only a cut or a jump waits for its view to be built: the next frame of a shot is a step from the last; never
       // in director's mode, which moves about at a touch)
-      settle = !edit && (!seeking || Math.abs(to - ft) > 0.25 || shotAt(film, to).index !== shotAt(film, ft).index);
+      settle = (!edit || rec) && (!seeking || Math.abs(to - ft) > 0.25 || shotAt(film, to).index !== shotAt(film, ft).index);
       seeking = true;
       soughtAt = performance.now();
       ft = to;
@@ -708,7 +711,28 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     /** A frame drawn */
     drawn() {
       api.frames++;
+      if (rec && seeking && onFrame) {
+        const f = onFrame;
+        onFrame = null;
+        f();
+      }
     },
+    /**
+     * Recording from director's mode (Phase 3d's export): each moment put drawn once, a cut waiting a while for its view;
+     * `frameDrawn()` tells when the moment's drawn (straight after the drawing, the picture still in the canvas)
+     */
+    get recording() {
+      return rec;
+    },
+    set recording(v: boolean) {
+      rec = v;
+      if (!v) onFrame = null;
+    },
+    frameDrawn(f: (() => void) | null) {
+      onFrame = f;
+    },
+    /** The overlay's element (its fonts and colour) and the logo's picture, for an export's cards */
+    look: () => ({ el, logo: logoSrc() }),
   };
 }
 export type Director = ReturnType<typeof createDirector>;

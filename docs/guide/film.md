@@ -216,6 +216,12 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
 - Watching one live: `/?film=trailer` (✕ or Esc stops it).
 - Making one: `/?director` (the last film worked on, else a copy of the
   trailer; Copy code to put it in `films.ts`, Save file to record it).
+- Exporting one in the browser (Phase 3d): director's mode, the Film tab,
+  Size (720p or 1080p), Export MP4 → `<film-name>-1080p.mp4` downloaded
+  (filmexport.ts, its own chunk: the director `recording` and
+  `frameDrawn()`, index.ts `frameSize()`, the overlay from filmframe.ts
+  `frameOverlay()`, WebCodecs' H.264, mp4mux.ts `mp4()`). Chrome, Edge and
+  Safari; a 25 s film is 750 frames.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by
