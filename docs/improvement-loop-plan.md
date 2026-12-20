@@ -1706,3 +1706,9 @@ session.)
   street level by day (not hunted on foot since #274, 2026-11-25). Each camera checked first to stand in an open street
   or square, outside every building and solid (H33's and H35's lesson), and finds read against what the phone tier
   leaves off on purpose. Plan edit only.
+- 2026-12-20, night 30 pass 1 (22:10's, run at 23:12: its notice reached the session an hour late): the hunt, The
+  Trenches and downtown at street level by day on the phone set (the owner's call), each camera in a street's middle
+  from the street plan: up `trench-ns2`, along `trench-ew0`, down `trench-ns4`, Trench Avenue from just over its
+  sidewalk, and the bench's `street` and `square`. The Trenches' streets (the shops' blade signs, awnings, stoops, the
+  el and its pillars, the self-storage at `trench-ew0`'s end with its ribbed cladding and roller door), downtown's
+  crossing and the Emporium's face read finished. No jobs logged; fixes nothing (the hunt's rule). Next: H37.
