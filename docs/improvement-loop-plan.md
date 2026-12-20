@@ -1668,3 +1668,12 @@ session.)
   glass, paint and stone (no new draws), their sills near only. Tested (tests/highroad.test.ts: from behind, at a sash's
   height, a ray meets glass proud of each row's back on both tiers; fails without the fix). Shot before and after.
   Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB), smoke (foot).
+- 2026-12-20, night 29 pass 3 (00:10): the hunt (Ready empty), places not looked at for a while, by day on the phone
+  set: the civic square and City Hall, Harbour Bridge from the south bank, Southfield's yards and park, the wall from
+  its foot and the air base's main gate (the review views `civic`, `harbour`, `southfield`, `wall-foot`,
+  `airbase-gate`). City Hall, the bridge and Southfield read finished. Finds, logged as jobs on the board (each checked
+  first, after H33: a view can stand inside something): **H35 (tools)**, the `wall-foot` view shows nothing but flat
+  grey, so its camera now stands inside or against something; re-aim it so the review shots see the wall. **H36 (R1, to
+  check first)**, the air base's main gate from the road (`airbase-gate`): behind the barrier a dark blank wall fills
+  the view under a plain grey beam; find what it is (the gate's leaf, the gatehouse or the perimeter wall) before any
+  repair. Fixes nothing (the hunt's rule).
