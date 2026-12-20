@@ -10,6 +10,7 @@ const DOM_FREE = [
   'src/scripts/city3d/film.ts',
   'src/scripts/city3d/films.ts',
   'src/scripts/city3d/filmedit.ts',
+  'src/scripts/city3d/makeway.ts',
   'src/scripts/city3d/countryhedges.ts',
   'src/scripts/city3d/churchyard.ts',
   'src/scripts/city3d/exitsplan.ts',

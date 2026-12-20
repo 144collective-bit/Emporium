@@ -89,6 +89,8 @@ import {
   WARN_STEP,
   type CamNow,
   type PathWarning,
+  FRAMES,
+  framing,
 } from './filmedit';
 import { createDirector, keptFilms, type Director, type DirectorDeps } from './director';
 
@@ -152,16 +154,6 @@ function lookName(f: Film) {
   const j = JSON.stringify(f.look);
   return LOOKS.find(([v]) => v !== 'art' && JSON.stringify(lookFor(v)) === j)?.[0] ?? 'kept';
 }
-/** How the camera starts riding with each kind (Follow it): behind and over it */
-const CHASE: Record<PropKind, { pos: V3; target: V3 }> = {
-  car: { pos: [-7, 2.6, 0], target: [4, 0.9, 0] },
-  drone: { pos: [-4, 1.2, 0], target: [3, -0.2, 0] },
-  degen: { pos: [-2.4, 1.2, 0.7], target: [1.6, 0.65, 0] },
-  bike: { pos: [-4, 1.5, 0], target: [3, 0.6, 0] },
-  kart: { pos: [-4, 1.4, 0], target: [3, 0.4, 0] },
-  boat: { pos: [-6.5, 2.4, 0], target: [4, 0.6, 0] },
-  plane: { pos: [-15, 4.5, 0], target: [9, 1, 0] },
-};
 /** A drone laid on a route flies this far over what's clicked (metres) */
 const DRONE_OVER = 3;
 /** The sizes a move comes in */
@@ -286,6 +278,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
   /** An aircraft's route laid this high, and the car Degen gets into */
   let flyAt = 40;
   let rideSel: string | null = null;
+  /** The framing Follow it rides from, by name (Phase 4c: Chase when the kind has none by that name) */
+  let frameSel = 'Chase';
   let moveKind: Move = 'orbitL';
   let moveSize = 1;
   let propWarns: PropWarning[] = [];
@@ -838,6 +832,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
   }
 
   const num = (f: string, v: number | undefined, step: number, min: number, max: number, label: string, ph = '') => `<label>${label}<input type="number" inputmode="decimal" data-f="${f}" step="${step}" min="${min}" max="${max}" value="${v ?? ''}" placeholder="${ph}"></label>`;
+  /** The framing Follow it would use for a kind: the one picked, or its chase */
+  const frameName = (kind: PropKind) => (FRAMES[kind].some(([n]) => n === frameSel) ? frameSel : FRAMES[kind][0][0]);
   const pick = (f: string, v: string, opts: [string, string][], label: string, cls = '') => `<label class="${cls}">${label}<select data-f="${f}">${opts.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const btn = (a: string, t: string, extra = '', cls = '') => `<button type="button" class="mk-btn${cls ? ` ${cls}` : ''}" data-a="${a}" ${extra}>${t}</button>`;
 
@@ -993,7 +989,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <h3 class="dir-h">Route</h3>
       <div class="dir-seg-btns">${speeds.map(([t], i) => btn('pspeed', t, `data-i="${i}"`, i === sp ? 'is-on' : '')).join('')}</div>
       <div class="dir-row">${btn('route', routing ? 'Done' : 'Lay route', 'title="From the playhead: click the picture point by point, at the speed above"', routing ? 'is-on' : 'is-main')}${btn('retime', 'Retime', 'title="The whole route at the speed above"')}</div>
-      <div class="dir-row">${btn('pput', 'Key at click', 'title="Where it is at the playhead: click the picture"')}${p.kind === 'drone' ? btn('pcam', 'Key at camera', 'title="Where it is at the playhead: where the camera is"') : btn('pface', 'Face my way', 'title="Standing, it faces the way the camera looks"')}${btn('pfollow', 'Follow it', 'title="The shot rides with it, behind it (its keys start again)"')}${btn('pdrop', 'Delete')}</div>
+      <div class="dir-row">${btn('pput', 'Key at click', 'title="Where it is at the playhead: click the picture"')}${p.kind === 'drone' ? btn('pcam', 'Key at camera', 'title="Where it is at the playhead: where the camera is"') : btn('pface', 'Face my way', 'title="Standing, it faces the way the camera looks"')}${btn('pdrop', 'Delete')}</div>
+      <div class="dir-row"><label>From<select data-a="frame">${FRAMES[p.kind].map(([n]) => `<option value="${esc(n)}"${n === frameName(p.kind) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${btn('pfollow', 'Follow it', 'title="The shot rides with it, from the framing beside (its keys start again)"')}</div>
       ${
         p.kind === 'degen'
           ? `<h3 class="dir-h">Car</h3>${
@@ -1173,7 +1170,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
         // (riding with it from a chase framing, behind it and over it, to key or make a move from)
         const p = curProp();
         if (!p) return;
-        const chase: CamKey = { at: 0, ...CHASE[p.kind] };
+        const fr = framing(p.kind, frameSel);
+        const chase: CamKey = { at: 0, pos: [...fr.pos], target: [...fr.target] };
         return commit(setShot(film, index, { follow: { subject: { kind: 'prop', id: p.id }, how: 'ride' }, keys: [chase] }));
       }
       case 'pdrop': {
@@ -1309,6 +1307,10 @@ export function createDirectorUI(d: DirectorUIDeps) {
     }
     const prop = curProp();
     if (prop && t.dataset.pf === 'name') return commit(setProp(film, prop.id, { name: v }));
+    if (t.dataset.a === 'frame') {
+      frameSel = v;
+      return;
+    }
     if (t.dataset.a === 'rcar') {
       rideSel = v;
       return;

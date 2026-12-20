@@ -28,6 +28,7 @@ import { riderRoot } from './acts';
 import { BAYS, BAY_DWELL, BIKE_MIX, BIKE_PAINTS, PIN_TO_MIDDLE, RIG_LEN, barLit, rigAlong, trafficLean } from './fleet';
 import { isNear, tileKey, tileOf } from './tiles';
 import { hideFar } from './lod';
+import { clearings, makeWay } from './makeway';
 import type { Idle } from './landmarks';
 import { TRENCH_WALKS } from './projects';
 import { SOUTH_BUS_PAINT, SOUTH_WALKS } from './southpeople';
@@ -1154,6 +1155,8 @@ export function addPeople(idle: readonly Idle[], movers: readonly ParkPerson[]) 
 const clipOf = (act: IdleAct, idle: CrowdClip): CrowdClip => (act === 'queue' ? idle : act);
 /** The bump: within `r` (plus the walker's reach) of you going by, they step `out` aside and back over `t` seconds */
 const BUMP = { r: 0.42, out: 0.14, t: 0.45 };
+/** Where someone stands making way for a film (makeway.ts) */
+const wayOut = { x: 0, z: 0 };
 
 /** Sidewalk lanes round the outside of a block: two each way, each at its own distance from the lot and its own pace */
 const WALK_LANES: { inset: number; dir: 1 | -1; speed: number }[] = [
@@ -1471,8 +1474,14 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
         p.z = here ? p.home.z : -1e5;
       }
       const bk = p.bump ? BUMP.out * Math.sin(Math.PI * (1 - p.bump.t / BUMP.t)) : 0;
-      const bx = p.x + (p.bump?.x ?? 0) * bk;
-      const bz = p.z + (p.bump?.z ?? 0) * bk;
+      let bx = p.x + (p.bump?.x ?? 0) * bk;
+      let bz = p.z + (p.bump?.z ?? 0) * bk;
+      // (a film's spots kept clear, makeway.ts: they stand off at the edge; a bench's sitter stays sat)
+      if (clearings.length && !(p.act && seated(clipOf(p.act, 'idle')))) {
+        makeWay(bx, bz, wayOut);
+        bx = wayOut.x;
+        bz = wayOut.z;
+      }
       if (p.kind === 'park') {
         const m = p.m!;
         const c = m.clip;

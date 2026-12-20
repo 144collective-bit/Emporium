@@ -18,6 +18,66 @@ import { groundUnder } from './freecam';
 import { WALL_INNER } from './wall';
 import { inWater, WATER_Y } from './river';
 
+/** A framing to ride with a thing from (Follow it): where the camera is and what it looks at, in the thing's own frame
+ * (forward, up, right) */
+export interface Framing {
+  pos: V3;
+  target: V3;
+}
+/**
+ * The framings each kind can be followed from (Phase 4c), Chase first: behind and over it, as Follow it always did; the
+ * rest beside it, ahead of it looking back, low, through a window, or from above
+ */
+export const FRAMES: Record<PropKind, readonly [string, Framing][]> = {
+  car: [
+    ['Chase', { pos: [-7, 2.6, 0], target: [4, 0.9, 0] }],
+    ['Side', { pos: [0, 1, 4.5], target: [0, 0.6, 0] }],
+    ['Front', { pos: [6, 1.2, 0.8], target: [0, 0.6, 0] }],
+    ['Low', { pos: [1.2, 0.25, 1.6], target: [4, 0.3, 0] }],
+    ['Window', { pos: [0.5, 0.9, -2.2], target: [0.1, 0.7, 0] }],
+    ['Over', { pos: [-3, 9, 0], target: [2, 0, 0] }],
+  ],
+  drone: [
+    ['Chase', { pos: [-4, 1.2, 0], target: [3, -0.2, 0] }],
+    ['Side', { pos: [0, 0.6, 3.5], target: [0, 0, 0] }],
+    ['Front', { pos: [4, 0.5, 0.5], target: [0, 0, 0] }],
+  ],
+  degen: [
+    ['Chase', { pos: [-2.4, 1.2, 0.7], target: [1.6, 0.65, 0] }],
+    ['Close', { pos: [1.2, 0.8, 0.3], target: [0, 0.74, 0] }],
+    ['Side', { pos: [0.3, 0.7, 2.4], target: [0.3, 0.55, 0] }],
+    ['Front', { pos: [3, 0.9, 0], target: [0, 0.6, 0] }],
+    ['Low', { pos: [1.8, 0.15, 0.9], target: [0, 0.6, 0] }],
+  ],
+  bike: [
+    ['Chase', { pos: [-4, 1.5, 0], target: [3, 0.6, 0] }],
+    ['Side', { pos: [0, 0.8, 3], target: [0, 0.6, 0] }],
+    ['Front', { pos: [4, 1, 0.5], target: [0, 0.7, 0] }],
+    ['Low', { pos: [1, 0.2, 1.2], target: [4, 0.4, 0] }],
+  ],
+  kart: [
+    ['Chase', { pos: [-4, 1.4, 0], target: [3, 0.4, 0] }],
+    ['Side', { pos: [0, 0.6, 3], target: [0, 0.4, 0] }],
+    ['Front', { pos: [4, 0.8, 0.5], target: [0, 0.4, 0] }],
+    ['Low', { pos: [1, 0.15, 1], target: [4, 0.25, 0] }],
+  ],
+  boat: [
+    ['Chase', { pos: [-6.5, 2.4, 0], target: [4, 0.6, 0] }],
+    ['Side', { pos: [0, 1.2, 6], target: [0, 0.6, 0] }],
+    ['Front', { pos: [7, 1.5, 1], target: [0, 0.8, 0] }],
+    ['Over', { pos: [-3, 10, 0], target: [2, 0, 0] }],
+  ],
+  plane: [
+    ['Chase', { pos: [-15, 4.5, 0], target: [9, 1, 0] }],
+    ['Side', { pos: [0, 1.5, 14], target: [0, 0, 0] }],
+    ['Front', { pos: [18, 2, 3], target: [0, 0, 0] }],
+    ['Cockpit', { pos: [1.5, 1.3, 0], target: [20, 0.5, 0] }],
+    ['Over', { pos: [-6, 12, 0], target: [6, 0, 0] }],
+  ],
+};
+/** The framing called `name` for a kind, or its chase when there's none by that name */
+export const framing = (kind: PropKind, name?: string): Framing => (FRAMES[kind].find(([n]) => n === name) ?? FRAMES[kind][0])[1];
+
 /** Where the owner's films are kept in this browser (in the save's backup: backup.ts) */
 export const FILMS_KEY = 'degen-city-films-v1';
 /** The most films kept, and shots, keys and cards in one */

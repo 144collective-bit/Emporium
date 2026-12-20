@@ -27,7 +27,8 @@
  * browser too (filmedit.ts), by their ids.
  */
 import * as THREE from 'three';
-import { blackAt, cameraAt, canRide, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { clearings, type Clearing } from './makeway';
+import { blackAt, cameraAt, canRide, cardsAt, cityClock, cityPace, filmLength, filmProblems, FILM_FPS, isActor, onScreen, propAt, propDistance, rideAt, shotAt, skyAt, standIn, subjectPose, WIDE, type Card, type Film, type Prop, type PropCar, type PropKind, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import type { Actor } from './actor';
 import { createCar, type Car } from './cars';
 import { CARS, CAR_SCALE } from './carspec';
@@ -73,6 +74,13 @@ const DRONE_BANK = 0.6;
 
 /** How far short of Degen the traffic stops (on foot, riding; the boat's on the water) */
 const ACTOR_R: Partial<Record<PropKind, number>> = { degen: 0.45, bike: 0.8, kart: 0.8 };
+/**
+ * How far the crowd stands off Degen (on foot, riding: makeway.ts); off a stopped car of the film's, past its ends
+ * and sides (Phase 4c), and how slow a car is stopped
+ */
+const CLEAR_R: Partial<Record<PropKind, number>> = { degen: 1, bike: 1.4, kart: 1.4 };
+const CAR_CLEAR = 0.7;
+const CLEAR_STILL = 0.5;
 /** How long a car Degen gets into waits for its fitting out (seconds) before the film plays without him in it */
 const FIT_WAIT = 10;
 
@@ -255,6 +263,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     wheelbase: number;
     rotors?: THREE.Mesh[];
     stop?: (typeof stoppers)[number];
+    clear?: Clearing;
     dist: number;
   }
   const shown = new Map<string, Shown>();
@@ -272,7 +281,19 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     key: string;
     actor: Actor | null;
     stop?: (typeof stoppers)[number];
+    clear?: Clearing;
   }
+  /** A spot the crowd keeps clear (makeway.ts), and one taken away */
+  const keepClear = (r: number | undefined) => {
+    if (!r) return undefined;
+    const c: Clearing = { x: 0, z: 0, r, on: false };
+    clearings.push(c);
+    return c;
+  };
+  const unclear = (c: Clearing | undefined) => {
+    const k = c ? clearings.indexOf(c) : -1;
+    if (k >= 0) clearings.splice(k, 1);
+  };
   const cast = new Map<string, Cast>();
   let actorMod: typeof import('./actor') | null = null;
   let actorAsked = false;
@@ -283,6 +304,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     if (!c) return;
     cast.delete(id);
     c.actor?.dispose();
+    unclear(c.clear);
     const k = c.stop ? stoppers.indexOf(c.stop) : -1;
     if (k >= 0) stoppers.splice(k, 1);
   }
@@ -314,7 +336,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       const r = ACTOR_R[p.kind];
       const stop = r ? { x: 0, z: 0, y: 0, r, on: false } : undefined;
       if (stop) stoppers.push(stop);
-      const c: Cast = { key: m.actorKey(p, film.look), actor: null, stop };
+      const c: Cast = { key: m.actorKey(p, film.look), actor: null, stop, clear: keepClear(CLEAR_R[p.kind]) };
       cast.set(p.id, c);
       making++;
       void m.makeActor(d.scene, film, p).then(
@@ -336,12 +358,21 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       const c = cast.get(p.id);
       if (!c) continue;
       c.actor?.pose(film, p, t, carOf);
-      if (c.stop) {
+      if (c.stop || c.clear) {
         const q = propAt(film, p, t);
-        c.stop.x = q.x;
-        c.stop.z = q.z;
-        c.stop.y = q.y;
-        c.stop.on = onScreen(film, p, t);
+        const on = onScreen(film, p, t);
+        if (c.stop) {
+          c.stop.x = q.x;
+          c.stop.z = q.z;
+          c.stop.y = q.y;
+          c.stop.on = on;
+        }
+        // (the crowd makes way for him on foot or riding; sat in a car, the car's spot does)
+        if (c.clear) {
+          c.clear.x = q.x;
+          c.clear.z = q.z;
+          c.clear.on = on && rideAt(film, p, t)?.phase !== 'seated';
+        }
       }
     }
   }
@@ -350,6 +381,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     const s = shown.get(id);
     if (!s) return;
     shown.delete(id);
+    unclear(s.clear);
     if (s.car) s.car.dispose();
     else {
       s.obj.removeFromParent();
@@ -380,7 +412,9 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
         // (the traffic stops short of it, as it does behind your car: life.ts)
         const stop = { x: 0, z: 0, y: 0, r: Math.min(1.2, CARS[model].L / 2), on: true };
         stoppers.push(stop);
-        shown.set(p.id, { key: propKey(p, rides), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, dist: -1 });
+        // (and the crowd stands off it while it's stopped: nobody in its doorway or in front of it at the kerb)
+        const clear = keepClear(Math.max(CARS[model].L, CARS[model].W) / 2 + CAR_CLEAR);
+        shown.set(p.id, { key: propKey(p, rides), obj: car.group, car, wheelbase: car.spec.L * 0.6 * CAR_SCALE, stop, clear, dist: -1 });
       } else if (droneModel) {
         const { g, rotors } = droneModel(DRONE_SIZE);
         // (its nose is +z; a prop faces +x at no heading)
@@ -428,6 +462,11 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
           s.stop.x = q.x;
           s.stop.z = q.z;
           s.stop.y = q.y;
+        }
+        if (s.clear) {
+          s.clear.x = q.x;
+          s.clear.z = q.z;
+          s.clear.on = q.speed < CLEAR_STILL;
         }
       } else {
         // (a drone tips forward as it goes and speeds up, back as it slows, and banks into a turn)

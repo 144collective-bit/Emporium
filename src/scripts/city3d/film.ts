@@ -164,6 +164,13 @@ export type Ride = 'in' | 'wheel' | 'out';
 export const RIDES: readonly Ride[] = ['in', 'wheel', 'out'];
 /** The cars he can get into: yours (fitted out, see-through glass: carcabin.ts), never the traffic's */
 export const RIDE_CARS: readonly PropCar[] = PLAYER_CARS;
+/** The aircraft that hover (Phase 4c): pitched by their speed, not their climb, and banked less into a turn */
+export const HOVERS: readonly PlaneId[] = ['heli', 'chopper'];
+/** A helicopter's nose down for its speed (radians a tile a second) and its speeding up, the most down and up */
+const HOVER_PITCH = 0.006;
+const HOVER_PUSH = 0.03;
+const HOVER_TIP = 0.25;
+const HOVER_FLARE = 0.15;
 /** Getting in, from the key till the car has him (the city's seconds: walk mode's clip to its `fireAt`), and getting out */
 export const BOARD_IN = MOMENT.board.t.car * MOMENT.board.fireAt.car;
 export const BOARD_OUT = MOMENT.board.out;
@@ -582,8 +589,10 @@ export function propAt(f: Film, p: Prop, t: number): PropPose {
   const fx = Math.cos(yaw);
   const fz = -Math.sin(yaw);
   let pitch = p.kind === 'car' || p.kind === 'bike' || p.kind === 'kart' ? Math.atan2(groundUnder(x + fx, z + fz) - groundUnder(x - fx, z - fz), 2) : 0;
-  // (an aircraft's nose up into its climb, down into its dive; a helicopter going straight up hardly tips)
-  if (p.kind === 'plane') {
+  // (an aircraft's nose up into its climb, down into its dive; a helicopter's down as it goes and speeds up, up as
+  // it slows, Phase 4c, whatever it climbs)
+  if (p.kind === 'plane' && HOVERS.includes(p.model as PlaneId)) pitch = Math.max(-HOVER_TIP, Math.min(HOVER_FLARE, -(speed * HOVER_PITCH + accel * HOVER_PUSH)));
+  else if (p.kind === 'plane') {
     const ya = tr.at(u - PH);
     const yb = tr.at(u + PH);
     const climb = (groundUnder(yb[0], yb[1]) + tr.lift(u + PH) - groundUnder(ya[0], ya[1]) - tr.lift(u - PH)) / (2 * PH);

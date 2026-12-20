@@ -42,7 +42,7 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, onScreen, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
+import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, HOVERS, onScreen, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
 import { alightMark, smooth as easeM, type Mark, type Moment } from './moments';
@@ -90,6 +90,7 @@ export interface Actor {
 const PLANE_MODEL: Record<PlaneId, 'prop' | 'bizjet' | 'heli' | 'fighter' | 'utility'> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
 const PLANE_AIR = 0.3;
 const PLANE_GEAR = 10;
+const HOVER_BANK = 0.35;
 
 /** A car's top speed for its rev counter's sweep (tiles a second), and how long getting in or out takes him to turn */
 const TOP = 30;
@@ -339,6 +340,7 @@ async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Pro
     // (he's inside, out of sight: walk mode hides him in an aircraft's cockpit too)
     const { createFleet } = await import('./aircraft');
     const fleet = createFleet(PLANE_MODEL[(p.model ?? 'prop') as PlaneId], [hex]);
+    const hover = HOVERS.includes((p.model ?? 'prop') as PlaneId);
     group = fleet.group;
     fig.g.visible = false;
     let lastU: number | null = null;
@@ -346,13 +348,15 @@ async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Pro
       const air = over > PLANE_AIR;
       // (into its turn's bank: as a bike leans, more; its rate of turn from the path)
       const rate = q.turn * q.speed;
-      const roll = air ? clamp(-Math.atan((q.speed * rate) / G), -0.7, 0.7) : 0;
+      // (a helicopter banks half as far, and no more than `HOVER_BANK`: Phase 4c)
+      const most = hover ? HOVER_BANK : 0.7;
+      const roll = air ? clamp(-Math.atan((q.speed * rate) / G) * (hover ? 0.5 : 1), -most, most) : 0;
       fleet.set(0, {
         x: q.x,
         y: q.y,
         z: q.z,
         yaw: q.yaw,
-        pitch: air ? q.pitch : 0,
+        pitch: air || hover ? q.pitch : 0,
         roll,
         v: q.speed,
         ground: !air,
