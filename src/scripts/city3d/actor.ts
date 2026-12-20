@@ -42,7 +42,7 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, HOVERS, onScreen, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
+import { actAt, actorSpan, BOARD_IN, BOARD_OUT, cityPace, doorAt, doorSpot, HOVERS, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type Prop } from './film';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
 import { alightMark, smooth as easeM, type Mark, type Moment } from './moments';
@@ -88,9 +88,7 @@ export interface Actor {
 
 /** The aircraft's models (remoteveh.ts's), off the ground above this (tiles) it flies, below this its gear is down */
 const PLANE_MODEL: Record<PlaneId, 'prop' | 'bizjet' | 'heli' | 'fighter' | 'utility'> = { prop: 'prop', bizjet: 'bizjet', heli: 'heli', fighter: 'fighter', chopper: 'utility' };
-const PLANE_AIR = 0.3;
 const PLANE_GEAR = 10;
-const HOVER_BANK = 0.35;
 
 /** A car's top speed for its rev counter's sweep (tiles a second), and how long getting in or out takes him to turn */
 const TOP = 30;
@@ -346,11 +344,8 @@ async function riding(scene: THREE.Scene, fig: Degen, p: Prop, key: string): Pro
     let lastU: number | null = null;
     place = (q, _steer, _lean, _dist, _brake, u = 0, over = 0) => {
       const air = over > PLANE_AIR;
-      // (into its turn's bank: as a bike leans, more; its rate of turn from the path)
-      const rate = q.turn * q.speed;
-      // (a helicopter banks half as far, and no more than `HOVER_BANK`: Phase 4c)
-      const most = hover ? HOVER_BANK : 0.7;
-      const roll = air ? clamp(-Math.atan((q.speed * rate) / G) * (hover ? 0.5 : 1), -most, most) : 0;
+      // (into its turn's bank: film.ts `propAt()`, the same the Cockpit leans with)
+      const roll = q.roll;
       fleet.set(0, {
         x: q.x,
         y: q.y,

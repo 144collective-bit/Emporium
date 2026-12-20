@@ -900,7 +900,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         ${pick('time', s.time ?? '', SKIES, 'Sky')}
         ${pick('rain', s.rain === undefined ? '' : s.rain ? 'rain' : 'dry', [['', "The film's"], ['dry', 'Dry'], ['rain', 'Rain']], 'Rain')}
         ${pick('follow', fol, follows, 'Follow', 'is-wide')}
-        ${s.follow ? pick('how', s.follow.how, [['ride', 'Ride with it'], ['aim', 'Aim at it']], 'Camera') : ''}
+        ${s.follow ? pick('how', s.follow.how === 'ride' && s.follow.lean ? 'lean' : s.follow.how, [['ride', 'Ride with it'], ['lean', 'Ride, leaning'], ['aim', 'Aim at it']], 'Camera') : ''}
         ${film.clock !== undefined || s.clock !== undefined ? num('clock', s.clock, 1, 0, 1e11, 'Clock at cut', 'runs on') : ''}
       </div>
       ${spot ? `<div class="dir-row">${btn('spot', 'Spot here')}</div><p class="mk-hint">Follows the one nearest where the camera looks.</p>` : ''}
@@ -1170,9 +1170,12 @@ export function createDirectorUI(d: DirectorUIDeps) {
         // (riding with it from a chase framing, behind it and over it, to key or make a move from)
         const p = curProp();
         if (!p) return;
-        const fr = framing(p.kind, frameSel);
-        const chase: CamKey = { at: 0, pos: [...fr.pos], target: [...fr.target] };
-        return commit(setShot(film, index, { follow: { subject: { kind: 'prop', id: p.id }, how: 'ride' }, keys: [chase] }));
+        const fr = framing(p.kind, frameName(p.kind), p.model);
+        const keys: CamKey[] = [{ at: 0, pos: [...fr.pos], target: [...fr.target] }];
+        // (a pass-by: its second key at the shot's end)
+        if (fr.to) keys.push({ at: shot.dur, pos: [...fr.to.pos], target: [...fr.to.target] });
+        // (an aircraft's Cockpit leans with it)
+        return commit(setShot(film, index, { follow: { subject: { kind: 'prop', id: p.id }, how: 'ride', ...(fr.lean ? { lean: true } : {}) }, keys }));
       }
       case 'pdrop': {
         const p = curProp();
@@ -1393,7 +1396,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
         return follow(index, subject ? { subject, how: shot.follow?.how ?? 'ride' } : undefined);
       }
       case 'how':
-        return shot.follow && follow(index, { ...shot.follow, how: v === 'aim' ? 'aim' : 'ride' });
+        // (leaning: riding with its pitch and bank too, an aircraft's cockpit)
+        return shot.follow && follow(index, { subject: shot.follow.subject, how: v === 'aim' ? 'aim' : 'ride', ...(v === 'lean' ? { lean: true } : {}) });
       case 'ckind':
         return commit(setCard(film, index, c, { kind: v as Card['kind'] }));
       case 'cplace':

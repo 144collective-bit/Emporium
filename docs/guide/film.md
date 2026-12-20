@@ -27,7 +27,9 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   a shot's, `x`, `z`, `lift` over `groundUnder()`, `stop`); `propAt()` (a
   `PropPose`: where it is, its heading along its way, its pitch over the
   ground, `speed`, `turn`, `accel`, its keys' times on `cityPace()` so slow
-  motion slows it), `propDistance()` (for its wheels), `subjectPose()` (a
+  motion slows it; a key at the same spot as its neighbour, within
+  `SAME_SPOT`, a stop of itself; stopped, it faces the way it came in,
+  looking back only), `propDistance()` (for its wheels), `subjectPose()` (a
   prop's or `scheduledPose()`); a shot follows one as `{ kind: 'prop', id }`. Phase 4a, Degen: a
   prop of `ACTOR_KINDS` (`degen` on foot, `bike` and `kart` with a model
   from `PROP_MODELS` and a paint, `PAINTED`; `boat`, the hire boat, on
@@ -73,7 +75,9 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   handed to his actor (`carOf()`). Phase 4c: the crowd makes way
   (makeway.ts `clearings`, a `Clearing` per actor, `CLEAR_R`, on while
   he's on screen and not seated, and per car, `CAR_CLEAR` round it, on
-  while it stands, under `CLEAR_STILL`; `keepClear()`, `unclear()`, taken
+  while it stands, under `CLEAR_STILL`; each with a soft edge out to
+  makeway.ts `SOFT` times it, people bent round and walkers turned with
+  the curve, `wayFace()`; `keepClear()`, `unclear()`, taken
   out with the prop). It finds the car or boat a
   following shot wants as the shot starts (the nearest to its spot; on the
   deck by `ringS()`), locked to the shot (`locked`), picked again only if
@@ -126,7 +130,15 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   held still for him, his keys he'd never walk taken off), the `ride`
   warning (the car moves off as he gets in or out, or he's off its door),
   `PLANE_SPEEDS`. Phase 4c: `FRAMES` (Chase, Side, Front, Close, Low,
-  Window, Cockpit, Over by kind, in the thing's own frame), `framing()`.
+  Window, Cockpit, Over, High, Rear and Pass by kind, in the thing's own
+  frame; `Framing.to` for one that moves), `framing()`, `cockpitFraming()`
+  (`COCKPITS` by model: the eye over the canopy behind the nose and how far
+  it looks down, over `COCKPIT_LOOK`; `lean: true`). Leaning:
+  `Follow.lean` (a ride that pitches and banks with its subject, its roll
+  on the camera), `leanBy()` and `fromFrame(p, o, lean)` in film.ts,
+  `toFrame(p, w, lean)` back; an aircraft's bank is `PropPose.roll` from
+  `propAt()` (`PLANE_AIR`, `PLANE_BANK`, `HOVER_BANK`), read by the actor
+  and the camera alike.
 - `actor.ts` (its own chunk, loaded by the director only for a film with
   Degen): `makeActor()` (the film's look, `lookOutfit()`, its head's chunk
   first if it's a character's), `actorKey()` (made again when the look,
@@ -162,7 +174,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   drone at the picture's middle, Lay route, `picking` `'route'`, Key at
   click, `'put'`, a drone's Key at camera, Face my way, Follow it: a ride
   from the framing picked in "From" beside it, `frameSel`, filmedit.ts
-  `FRAMES` by kind, Chase first, `framing()` (Phase 4c), Retime, Hold, the keys' numbers, its warnings; Phase 4a:
+  `FRAMES` by kind, Chase first, `framing()` (Phase 4c; a Pass's `to` put
+  as a second key at the shot's end; an aircraft's Cockpit by its model), Retime, Hold, the keys' numbers, its warnings; Phase 4a:
   Add Degen, On bike, In kart, At helm, a Degen's route at `ACTOR_SPEEDS`,
   each key's Act, "Degen wears", `LOOKS`: as in the art, My look from
   `degen-city-look-v1`, SlimeWhale, Smilex, through `setLook()`; Phase 4b:

@@ -2,8 +2,8 @@
  * The crowd making way for a film (docs/film-plan.md Phase 4c; DOM-free,
  * tested in tests/filmpolish.test.ts): the spots a film keeps clear (Degen
  * where he stands or walks, the film's cars), each on while it's on screen.
- * The people on the sidewalks (life.ts) stand off at a spot's edge rather
- * than walk through it, so nobody crosses in front of him or stands in the
+ * The people on the sidewalks (life.ts) bend round a spot, turning with the
+ * curve, rather than walk through it, so nobody crosses in front of him or stands in the
  * car's door. Empty outside a film: nothing changes in the city.
  */
 
@@ -17,9 +17,14 @@ export interface Clearing {
 
 export const clearings: Clearing[] = [];
 
+/** How far out a spot's soft edge reaches, in its radius: from there in, people bend round it (Phase 4c's tweak) */
+export const SOFT = 2;
+
 /**
- * Where someone at (x, z) stands: as they are, or, inside a spot that's kept clear, at its edge straight out from its
- * middle (from its middle itself: off to +x). Written into `out`.
+ * Where someone at (x, z) stands: as they are, or, near a spot that's kept clear, bent round it: pushed straight out
+ * from its middle by an amount that grows smoothly from nothing at its soft edge (`SOFT` times its radius) to its
+ * radius at its middle, so someone walking past curves round it and is never inside it (from its middle itself: off
+ * to +x). Written into `out`.
  */
 export function makeWay(x: number, z: number, out: { x: number; z: number }, spots: readonly Clearing[] = clearings) {
   out.x = x;
@@ -29,13 +34,33 @@ export function makeWay(x: number, z: number, out: { x: number; z: number }, spo
     const dx = out.x - c.x;
     const dz = out.z - c.z;
     const d = Math.hypot(dx, dz);
-    if (d >= c.r) continue;
+    const R = c.r * SOFT;
+    if (d >= R) continue;
     if (d < 1e-6) {
       out.x = c.x + c.r;
       continue;
     }
-    out.x = c.x + (dx / d) * c.r;
-    out.z = c.z + (dz / d) * c.r;
+    // (d + r(1 - d/R)²: r at the middle, d with no kink at R, and only ever out, with R at twice r)
+    const k = 1 - d / R;
+    const to = d + c.r * k * k;
+    out.x = c.x + (dx / d) * to;
+    out.z = c.z + (dz / d) * to;
   }
   return out;
+}
+
+const A = { x: 0, z: 0 };
+const B = { x: 0, z: 0 };
+/** How far ahead a walker's way is looked along to turn them with the curve (tiles) */
+const AHEAD = 0.25;
+
+/**
+ * The way someone walking at (x, z), facing `face` (three's: forward is (sin, cos)), faces as they bend round a spot:
+ * along the curve their way takes, or `face` where nothing bends it
+ */
+export function wayFace(x: number, z: number, face: number, spots: readonly Clearing[] = clearings) {
+  makeWay(x, z, A, spots);
+  makeWay(x + Math.sin(face) * AHEAD, z + Math.cos(face) * AHEAD, B, spots);
+  if (A.x === x && A.z === z && B.x === x + Math.sin(face) * AHEAD && B.z === z + Math.cos(face) * AHEAD) return face;
+  return Math.atan2(B.x - A.x, B.z - A.z);
 }

@@ -78,8 +78,8 @@ const ACTOR_R: Partial<Record<PropKind, number>> = { degen: 0.45, bike: 0.8, kar
  * How far the crowd stands off Degen (on foot, riding: makeway.ts); off a stopped car of the film's, past its ends
  * and sides (Phase 4c), and how slow a car is stopped
  */
-const CLEAR_R: Partial<Record<PropKind, number>> = { degen: 1, bike: 1.4, kart: 1.4 };
-const CAR_CLEAR = 0.7;
+const CLEAR_R: Partial<Record<PropKind, number>> = { degen: 1.3, bike: 1.7, kart: 1.7 };
+const CAR_CLEAR = 0.9;
 const CLEAR_STILL = 0.5;
 /** How long a car Degen gets into waits for its fitting out (seconds) before the film plays without him in it */
 const FIT_WAIT = 10;

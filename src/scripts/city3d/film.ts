@@ -93,6 +93,9 @@ export interface SubjectPose {
   y: number;
   z: number;
   yaw: number;
+  /** Its nose up (radians) and its bank (an aircraft's: the right wing up, negative), for a camera that leans with it */
+  pitch?: number;
+  roll?: number;
 }
 
 export interface Follow {
@@ -102,6 +105,8 @@ export interface Follow {
    * places are in the world, its targets in the thing's frame
    */
   how: 'ride' | 'aim';
+  /** Riding, leaning with it too: its pitch and bank turn the keys' places and the camera with it (an aircraft's Cockpit) */
+  lean?: boolean;
 }
 
 /** Words or the logo over the picture, for a while in a shot */
@@ -164,6 +169,13 @@ export type Ride = 'in' | 'wheel' | 'out';
 export const RIDES: readonly Ride[] = ['in', 'wheel', 'out'];
 /** The cars he can get into: yours (fitted out, see-through glass: carcabin.ts), never the traffic's */
 export const RIDE_CARS: readonly PropCar[] = PLAYER_CARS;
+/** An aircraft this high over the ground (tiles) is flying: banked, its gear up a little higher */
+export const PLANE_AIR = 0.3;
+/** The most an aircraft banks, and a helicopter (radians) */
+const PLANE_BANK = 0.7;
+const HOVER_BANK = 0.35;
+/** Gravity in tiles a second a second (a tile is 1.8 m) */
+const G_TILES = 9.8 / 1.8;
 /** The aircraft that hover (Phase 4c): pitched by their speed, not their climb, and banked less into a turn */
 export const HOVERS: readonly PlaneId[] = ['heli', 'chopper'];
 /** A helicopter's nose down for its speed (radians a tile a second) and its speeding up, the most down and up */
@@ -209,6 +221,8 @@ export interface Prop {
 /** A prop at a moment: where it is, its pitch over the ground, its speed, how sharply it turns, its rate of speeding up */
 export interface PropPose extends SubjectPose {
   pitch: number;
+  /** Its bank into a turn (an aircraft in the air's; 0 for the rest) */
+  roll: number;
   /** Metres a second (of the film's city: slow motion slows it) */
   speed: number;
   /** Turning: how much its heading changes a metre (1/radius; left positive) */
@@ -354,8 +368,18 @@ export function standIn(s: Subject): SubjectPose | null {
 /** The raised highway's deck (viaduct.ts DECK_Y), for a car's stand-in */
 const DECK_STAND_IN = 3.8;
 
-/** A point in a followed thing's frame ([ahead, up, to its right]) in the world */
-export function fromFrame(p: SubjectPose, o: V3): V3 {
+/** An offset in a thing's frame turned by its bank, then its pitch (aircraft.ts's order: `poseMatrix()`, 'YZX') */
+export function leanBy(p: SubjectPose, o: V3): V3 {
+  const r = p.roll ?? 0;
+  const q = p.pitch ?? 0;
+  const y1 = o[1] * Math.cos(r) - o[2] * Math.sin(r);
+  const z1 = o[1] * Math.sin(r) + o[2] * Math.cos(r);
+  return [o[0] * Math.cos(q) - y1 * Math.sin(q), o[0] * Math.sin(q) + y1 * Math.cos(q), z1];
+}
+
+/** A point in a followed thing's frame ([ahead, up, to its right]) in the world (`lean`: turned by its pitch and bank too) */
+export function fromFrame(p: SubjectPose, o: V3, lean = false): V3 {
+  if (lean) o = leanBy(p, o);
   const fx = Math.cos(p.yaw);
   const fz = -Math.sin(p.yaw);
   return [p.x + fx * o[0] - fz * o[2], p.y + o[1], p.z + fz * o[0] + fx * o[2]];
@@ -374,13 +398,16 @@ export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
   let pos: V3 = [along((k) => k.pos[0]), along((k) => k.pos[1]), along((k) => k.pos[2])];
   let target: V3 = [along((k) => k.target[0]), along((k) => k.target[1]), along((k) => k.target[2])];
   const fov = along((k) => k.fov ?? f.fov);
-  const roll = along((k) => k.roll ?? 0);
+  let roll = along((k) => k.roll ?? 0);
   if (shot.follow) {
     const s = shot.follow.subject;
     const p = subjectPose(f, s, t) ?? live?.(s, index) ?? standIn(s);
     if (p) {
-      if (shot.follow.how === 'ride') pos = fromFrame(p, pos);
-      target = fromFrame(p, target);
+      // (leaning with it: its pitch and bank turn the camera's place, its aim and its tilt, as a cockpit's view)
+      const lean = shot.follow.how === 'ride' && !!shot.follow.lean;
+      if (shot.follow.how === 'ride') pos = fromFrame(p, pos, lean);
+      target = fromFrame(p, target, lean);
+      if (lean) roll += ((p.roll ?? 0) * 180) / Math.PI;
     }
   }
   if (shot.shake) {
@@ -526,6 +553,11 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  * on that clock, so it's at each key at the key's moment of the film and between them runs the smooth path through
  * them, at rest on a key that stops
  */
+/** Two keys this close (tiles, and in height) are at the same spot: one waits on them (Phase 4c) */
+export const SAME_SPOT = 0.05;
+const samePlace = (a: PropKey | undefined, b: PropKey | undefined) =>
+  !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < SAME_SPOT && Math.abs((a.lift ?? 0) - (b.lift ?? 0)) < SAME_SPOT;
+
 function track(f: Film, p: Prop) {
   const ks = p.keys;
   const times = ks.map((k) => cityPace(f, k.at));
@@ -535,7 +567,8 @@ function track(f: Film, p: Prop) {
   const pts: { u: number; x: number; z: number; l: number; stop: boolean }[] = [];
   ks.forEach((k, i) => {
     const u = times[i];
-    const stop = !!k.stop || !!k.ride || (actor && (i === 0 || i === ks.length - 1));
+    // (and on a key at the same spot as the one before or after it, it waits there: no walking past and back)
+    const stop = !!k.stop || !!k.ride || (actor && (i === 0 || i === ks.length - 1)) || samePlace(ks[i - 1], k) || samePlace(k, ks[i + 1]);
     pts.push({ u, x: k.x, z: k.z, l: k.lift ?? 0, stop });
     const next = i + 1 < ks.length ? times[i + 1] : Infinity;
     if (k.ride === 'out' && next > u + BOARD_OUT + 1e-3) pts.push({ u: u + BOARD_OUT, x: k.x, z: k.z, l: k.lift ?? 0, stop: true });
@@ -549,17 +582,32 @@ function track(f: Film, p: Prop) {
   const lift = (u: number) => spline(us, ls, u, stops);
   /** Its heading at `u`: along its way, else the way it went last (or goes next), else the way it faces */
   const heading = (u: number) => {
-    for (const span of [PH, 0.25, 1, 3]) {
+    for (const span of [PH, 0.25]) {
       const a = at(u - span);
       const b = at(u + span);
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) > STILL * 2 * span) return Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
     }
-    // (standing before its path starts or after it ends: the way its first or last stretch goes)
-    const j = u <= times[0] ? 1 : ks.length - 1;
-    if (ks.length > 1) {
+    // (stopped: the way it came, looking back only, so it turns as it sets off again and not seconds before)
+    for (const span of [1, 3]) {
+      const a = at(u - span);
+      const b = at(u);
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > STILL * span) return Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    }
+    // (standing a while: the way its last stretch before here went, else the way its next goes, else the way it faces)
+    let i = 0;
+    while (i + 1 < ks.length && times[i + 1] <= u) i++;
+    const dirOf = (j: number) => {
       const a = ks[j - 1];
       const b = ks[j];
-      if (Math.hypot(b.x - a.x, b.z - a.z) > 0.01) return Math.atan2(-(b.z - a.z), b.x - a.x);
+      return Math.hypot(b.x - a.x, b.z - a.z) > 0.01 ? Math.atan2(-(b.z - a.z), b.x - a.x) : null;
+    };
+    for (let j = i; j >= 1; j--) {
+      const d = dirOf(j);
+      if (d !== null) return d;
+    }
+    for (let j = i + 1; j < ks.length; j++) {
+      const d = dirOf(j);
+      if (d !== null) return d;
     }
     return p.face ?? 0;
   };
@@ -598,7 +646,15 @@ export function propAt(f: Film, p: Prop, t: number): PropPose {
     const climb = (groundUnder(yb[0], yb[1]) + tr.lift(u + PH) - groundUnder(ya[0], ya[1]) - tr.lift(u - PH)) / (2 * PH);
     pitch = Math.max(-0.4, Math.min(0.4, Math.atan2(climb, Math.max(speed, 4))));
   }
-  return { x, y, z, yaw, pitch, speed, turn, accel };
+  // (an aircraft in the air banks into its turns, as a bike leans; a helicopter half as far, and no more than
+  // `HOVER_BANK`: Phase 4c)
+  let roll = 0;
+  if (p.kind === 'plane' && tr.lift(u) > PLANE_AIR) {
+    const hover = HOVERS.includes(p.model as PlaneId);
+    const most = hover ? HOVER_BANK : PLANE_BANK;
+    roll = Math.max(-most, Math.min(most, -Math.atan((speed * speed * turn) / G_TILES) * (hover ? 0.5 : 1)));
+  }
+  return { x, y, z, yaw, pitch, roll, speed, turn, accel };
 }
 
 /** How far (metres) a prop has gone along its path `t` seconds into the film (for its wheels' turning) */

@@ -11,7 +11,7 @@
  * (`filmSource()`), where the trailer is.
  */
 import { ACTS, actorsTwice, BOARD_IN, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
-import { CAR_PAINTS, type PaintId } from './vehicleids';
+import { CAR_PAINTS, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type Look } from '../net/profile-data';
 import { groundUnder } from './freecam';
@@ -23,10 +23,21 @@ import { inWater, WATER_Y } from './river';
 export interface Framing {
   pos: V3;
   target: V3;
+  /** Where it ends at the shot's end, for a framing that moves (Pass: from ahead of it to behind it as it goes by) */
+  to?: { pos: V3; target: V3 };
+  /** Leaning with it, its pitch and bank (an aircraft's Cockpit: film.ts `Follow.lean`) */
+  lean?: boolean;
 }
+/** A pass-by: from `ahead` in front of it to as far behind, `side` off to its right, `up` high, looking at `at` */
+const pass = (ahead: number, up: number, side: number, at: number): Framing => ({
+  pos: [ahead, up, side],
+  target: [0, at, 0],
+  to: { pos: [-ahead, up, side], target: [0, at, 0] },
+});
 /**
  * The framings each kind can be followed from (Phase 4c), Chase first: behind and over it, as Follow it always did; the
- * rest beside it, ahead of it looking back, low, through a window, or from above
+ * rest beside it, ahead of it looking back, low, through a window, from above, high and wide, low behind it, or a
+ * pass-by (from ahead of it to behind it over the shot)
  */
 export const FRAMES: Record<PropKind, readonly [string, Framing][]> = {
   car: [
@@ -36,11 +47,17 @@ export const FRAMES: Record<PropKind, readonly [string, Framing][]> = {
     ['Low', { pos: [1.2, 0.25, 1.6], target: [4, 0.3, 0] }],
     ['Window', { pos: [0.5, 0.9, -2.2], target: [0.1, 0.7, 0] }],
     ['Over', { pos: [-3, 9, 0], target: [2, 0, 0] }],
+    ['High', { pos: [-14, 12, 6], target: [3, 0, 0] }],
+    ['Pass', pass(10, 0.8, 2.6, 0.6)],
+    ['Rear', { pos: [-3.5, 0.3, 0.8], target: [2, 0.5, 0] }],
   ],
   drone: [
     ['Chase', { pos: [-4, 1.2, 0], target: [3, -0.2, 0] }],
     ['Side', { pos: [0, 0.6, 3.5], target: [0, 0, 0] }],
     ['Front', { pos: [4, 0.5, 0.5], target: [0, 0, 0] }],
+    ['High', { pos: [-8, 8, 4], target: [2, 0, 0] }],
+    ['Pass', pass(6, 0.3, 2, 0)],
+    ['Rear', { pos: [-3, 0.2, 0.6], target: [2, 0, 0] }],
   ],
   degen: [
     ['Chase', { pos: [-2.4, 1.2, 0.7], target: [1.6, 0.65, 0] }],
@@ -48,24 +65,36 @@ export const FRAMES: Record<PropKind, readonly [string, Framing][]> = {
     ['Side', { pos: [0.3, 0.7, 2.4], target: [0.3, 0.55, 0] }],
     ['Front', { pos: [3, 0.9, 0], target: [0, 0.6, 0] }],
     ['Low', { pos: [1.8, 0.15, 0.9], target: [0, 0.6, 0] }],
+    ['High', { pos: [-6, 6, 3], target: [1, 0.4, 0] }],
+    ['Pass', pass(3, 0.7, 1.6, 0.6)],
+    ['Rear', { pos: [-1.6, 0.2, 0.5], target: [1, 0.7, 0] }],
   ],
   bike: [
     ['Chase', { pos: [-4, 1.5, 0], target: [3, 0.6, 0] }],
     ['Side', { pos: [0, 0.8, 3], target: [0, 0.6, 0] }],
     ['Front', { pos: [4, 1, 0.5], target: [0, 0.7, 0] }],
     ['Low', { pos: [1, 0.2, 1.2], target: [4, 0.4, 0] }],
+    ['High', { pos: [-9, 8, 4], target: [2, 0.4, 0] }],
+    ['Pass', pass(6, 0.7, 2, 0.6)],
+    ['Rear', { pos: [-2.5, 0.25, 0.6], target: [2, 0.6, 0] }],
   ],
   kart: [
     ['Chase', { pos: [-4, 1.4, 0], target: [3, 0.4, 0] }],
     ['Side', { pos: [0, 0.6, 3], target: [0, 0.4, 0] }],
     ['Front', { pos: [4, 0.8, 0.5], target: [0, 0.4, 0] }],
     ['Low', { pos: [1, 0.15, 1], target: [4, 0.25, 0] }],
+    ['High', { pos: [-9, 7, 4], target: [2, 0.3, 0] }],
+    ['Pass', pass(5, 0.5, 1.8, 0.4)],
+    ['Rear', { pos: [-2.2, 0.18, 0.5], target: [2, 0.35, 0] }],
   ],
   boat: [
     ['Chase', { pos: [-6.5, 2.4, 0], target: [4, 0.6, 0] }],
     ['Side', { pos: [0, 1.2, 6], target: [0, 0.6, 0] }],
     ['Front', { pos: [7, 1.5, 1], target: [0, 0.8, 0] }],
     ['Over', { pos: [-3, 10, 0], target: [2, 0, 0] }],
+    ['High', { pos: [-14, 12, 6], target: [3, 0, 0] }],
+    ['Pass', pass(9, 1.1, 3.5, 0.6)],
+    ['Rear', { pos: [-4, 0.5, 1], target: [3, 0.6, 0] }],
   ],
   plane: [
     ['Chase', { pos: [-15, 4.5, 0], target: [9, 1, 0] }],
@@ -73,10 +102,36 @@ export const FRAMES: Record<PropKind, readonly [string, Framing][]> = {
     ['Front', { pos: [18, 2, 3], target: [0, 0, 0] }],
     ['Cockpit', { pos: [1.5, 1.3, 0], target: [20, 0.5, 0] }],
     ['Over', { pos: [-6, 12, 0], target: [6, 0, 0] }],
+    ['High', { pos: [-30, 25, 12], target: [6, 0, 0] }],
+    ['Pass', pass(25, 1, 9, 0)],
+    ['Rear', { pos: [-12, 0.3, 2], target: [6, 1, 0] }],
   ],
 };
-/** The framing called `name` for a kind, or its chase when there's none by that name */
-export const framing = (kind: PropKind, name?: string): Framing => (FRAMES[kind].find(([n]) => n === name) ?? FRAMES[kind][0])[1];
+/**
+ * Each aircraft's Cockpit (Phase 4c): the eye just over its canopy's roof, behind its nose (forward and up from its
+ * middle and its feet, tiles: measured off aircraft.ts's models), and how far it looks down (radians), so the nose and
+ * the canopy's front are along the bottom of the picture
+ */
+export const COCKPITS: Readonly<Record<PlaneId, readonly [number, number, number]>> = {
+  prop: [0.4, 2.15, 0.17],
+  bizjet: [2.5, 2.25, 0.17],
+  heli: [0.5, 2.4, 0.3],
+  fighter: [2.4, 2.45, 0.17],
+  chopper: [1.7, 2.85, 0.3],
+};
+/** How far ahead the Cockpit looks (tiles) */
+const COCKPIT_LOOK = 12;
+/** An aircraft's Cockpit framing, by model */
+export function cockpitFraming(model: PlaneId): Framing {
+  const [x, y, down] = COCKPITS[model];
+  return { pos: [x, y, 0], target: [x + COCKPIT_LOOK, r2(y - COCKPIT_LOOK * Math.tan(down)), 0], lean: true };
+}
+/** The framing called `name` for a kind (and model: an aircraft's Cockpit is its own), or its chase when there's none by
+ * that name */
+export function framing(kind: PropKind, name?: string, model?: PropModel): Framing {
+  if (kind === 'plane' && name === 'Cockpit') return cockpitFraming((model ?? 'prop') as PlaneId);
+  return (FRAMES[kind].find(([n]) => n === name) ?? FRAMES[kind][0])[1];
+}
 
 /** Where the owner's films are kept in this browser (in the save's backup: backup.ts) */
 export const FILMS_KEY = 'degen-city-films-v1';
@@ -111,12 +166,19 @@ const r3 = (v: V3): V3 => [r2(v[0]), r2(v[1]), r2(v[2])];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** A point in the world in a followed thing's frame ([ahead, up, to its right]): the other way from film.ts `fromFrame()` */
-export function toFrame(p: SubjectPose, w: V3): V3 {
+export function toFrame(p: SubjectPose, w: V3, lean = false): V3 {
   const fx = Math.cos(p.yaw);
   const fz = -Math.sin(p.yaw);
   const dx = w[0] - p.x;
   const dz = w[2] - p.z;
-  return [fx * dx + fz * dz, w[1] - p.y, -fz * dx + fx * dz];
+  const o: V3 = [fx * dx + fz * dz, w[1] - p.y, -fz * dx + fx * dz];
+  if (!lean) return o;
+  // (its pitch undone, then its bank: film.ts `leanBy()` backwards)
+  const q = p.pitch ?? 0;
+  const r = p.roll ?? 0;
+  const x = o[0] * Math.cos(q) + o[1] * Math.sin(q);
+  const y1 = -o[0] * Math.sin(q) + o[1] * Math.cos(q);
+  return [x, y1 * Math.cos(r) + o[2] * Math.sin(r), -y1 * Math.sin(r) + o[2] * Math.cos(r)];
 }
 
 /**
@@ -129,9 +191,11 @@ export function refollow(f: Film, i: number, follow: Follow | undefined, was: Su
   if (!s) return f;
   const old = s.follow;
   const keys = s.keys.map((k) => {
-    const wp = old?.how === 'ride' && was ? fromFrame(was, k.pos) : k.pos;
-    const wt = old && was ? fromFrame(was, k.target) : k.target;
-    return { ...k, pos: r3(follow?.how === 'ride' && now ? toFrame(now, wp) : wp), target: r3(follow && now ? toFrame(now, wt) : wt) };
+    const was2 = !!old?.lean && old.how === 'ride';
+    const now2 = !!follow?.lean && follow.how === 'ride';
+    const wp = old?.how === 'ride' && was ? fromFrame(was, k.pos, was2) : k.pos;
+    const wt = old && was ? fromFrame(was, k.target, was2) : k.target;
+    return { ...k, pos: r3(follow?.how === 'ride' && now ? toFrame(now, wp, now2) : wp), target: r3(follow && now ? toFrame(now, wt, now2) : wt) };
   });
   return setShot(f, i, { follow, keys });
 }
@@ -141,8 +205,9 @@ export function keyFrom(f: Film, shot: Shot, at: number, cam: CamNow, pose: Subj
   let pos = cam.pos;
   let target = cam.target;
   if (shot.follow && pose) {
-    if (shot.follow.how === 'ride') pos = toFrame(pose, pos);
-    target = toFrame(pose, target);
+    const lean = shot.follow.how === 'ride' && !!shot.follow.lean;
+    if (shot.follow.how === 'ride') pos = toFrame(pose, pos, lean);
+    target = toFrame(pose, target, lean);
   }
   const k: CamKey = { at: r2(at), pos: r3(pos), target: r3(target) };
   const fov = r2(clamp(cam.fov, 15, 90));
@@ -978,7 +1043,7 @@ function cleanShot(v: unknown, n: number): Shot | null {
   if (o.follow && typeof o.follow === 'object') {
     const fo = o.follow as Record<string, unknown>;
     const subject = cleanSubject(fo.subject);
-    if (subject) shot.follow = { subject, how: fo.how === 'aim' ? 'aim' : 'ride' } satisfies Follow;
+    if (subject) shot.follow = { subject, how: fo.how === 'aim' ? 'aim' : 'ride', ...(fo.lean === true && fo.how !== 'aim' ? { lean: true } : {}) } satisfies Follow;
   }
   if (Array.isArray(o.cards)) {
     const cards: Card[] = [];

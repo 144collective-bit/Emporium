@@ -300,13 +300,68 @@ The owner's picks (2026-12-20): polish what's there, then moments on foot
   camera's place and aim in the thing's own frame, to key or make a move
   from.
 
-#### Phase 4d: moments on foot (proposed)
+**Tweaked on the owner's picks (2026-12-20):**
 
-The things he does where he stands, on a key as the acts are, played on the
-film's time from walk mode's moments and the motion capture: he pushes open
-a door, sits on a bench, leans on a counter, picks up a crate, looks at
-something or at the camera, jumps or vaults. The editor puts each where the
-thing is (a bench's seat, a counter's edge), as Get in puts him by the door.
+- **No walking past and back:** a key at the same spot as the one before or
+  after it (`SAME_SPOT`) is a stop of itself, so Degen, a car or anything
+  keyed twice at one spot waits there without Hold, facing the way it came
+  in (a heading looks back only once it's stopped, so it turns as it sets
+  off again, not seconds before).
+- **The Cockpit shows the nose:** each aircraft's own (filmedit.ts
+  `COCKPITS`, `cockpitFraming()`), the eye just over its canopy's roof behind
+  its nose, measured off its model, looking a little down so the nose and
+  the canopy's front are along the bottom of the picture. It leans with
+  the aircraft (`Follow.lean`, film.ts `leanBy()`: the camera pitches and
+  banks with it, its roll put on the camera), so a turn tilts the horizon
+  and not the nose out of the picture; any ride follow can lean (the Shot
+  tab's Camera: "Ride, leaning"). An aircraft's bank is now worked out in
+  `propAt()` (`PropPose.roll`), the actor and the camera reading the one
+  number.
+- **A wider berth, walked round:** the spots are wider (Degen `CLEAR_R` 1.3,
+  on his bike or kart 1.7, a car's `CAR_CLEAR` 0.9) with a soft edge out to
+  twice that (makeway.ts `SOFT`): people are bent round smoothly, more the
+  nearer they'd come, and a walker turns with the curve (`wayFace()`).
+- **More framings, every kind:** High (high and wide), Rear (low behind it)
+  and Pass (from ahead of it to behind it over the shot: a framing's `to`,
+  put as a second key at the shot's end).
+
+#### Phase 4d: moments on foot (planned 2026-12-20)
+
+The owner's picks (2026-12-20): the moments on foot, all of them, straight
+after 4c's tweaks. Walk mode's own moments (moments.ts, momentposes.ts, the
+capture's jumps, vault.ts) played on the film's time, as getting in and out
+of a car already is (4b).
+
+- **A moment on Degen's key** (film.ts `PropKey.moment`, `FILM_MOMENTS`), and
+  the thing it's at (`PropKey.on`, a point in the city: clicked in the
+  picture). One of an act, a ride or a moment per key.
+  - **Door:** he pushes the door at the point, stood short of it facing it
+    (walk mode's push, `doorMark()`), and stands a beat.
+  - **Look:** he turns his head and shoulders to the point (or **To camera:**
+    into the lens wherever it is), held while he stands there.
+  - **Sit:** on the bench nearest the point (pedestrians.ts `BENCHES`), or
+    on the point itself at a bench's height facing back the way he came;
+    down, sat while he stands there, up before he walks on.
+  - **Lean:** on a counter, its top the height clicked (`counterMark()`): in,
+    held, out.
+  - **Pick up / Put down:** a crate (the film draws it: walk mode's) at the
+    point, carried in both hands from a pick to the next put, left where
+    it's put (`crateMark()`, `carryPose()`).
+  - **Jump:** off the ground where he is, standing or running on (the
+    capture's jumps, on the game's take-off and gravity).
+  - **Vault:** over the low thing straight ahead of him (vault.ts
+    `overAhead()` over the city's low things), landing on the far side.
+- **His time there** (`momentAt()`): a door push, a pick and a put stop him
+  on his key for their length; a sit, a lean and a look last as long as he
+  stands there (the editor gives each a hold to start with); a jump and a
+  vault don't stop him (a vault's landing a key of its own).
+- **The editor** (the Props tab, a Degen key): Moment (none, Door, Look,
+  To camera, Sit, Lean, Pick up, Put down, Jump, Vault) and At click (the
+  thing, clicked in the picture). Warned where there's nothing low ahead to
+  vault, a put with no crate in his hands or a pick with one already, or a
+  sit with no bench and the point off the ground.
+- **Checked:** the rules (`tests/filmmoments.test.ts`), each moment in a
+  headless browser at the widths.
 
 #### Phase 4e: co-stars (proposed)
 
@@ -347,7 +402,7 @@ reduced motion (a still card in its place), its chunk loaded when wanted.
 
 ## Checked (Phases 1 to 4c)
 
-`tests/filmpolish.test.ts` (Phase 4c: someone inside a spot kept clear standing off at its edge straight out from its middle, nobody moved outside one, with it off or with none; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, one by name or the chase), 
+`tests/filmpolish.test.ts` (Phase 4c: nobody left inside a spot kept clear, bent round it straight out from its middle, smoothly, more the nearer, in order and not at all past its soft edge, nobody moved with it off or with none, a walker turned away coming up to it and back after; a key at the same spot as the next waited on with no walking past, facing the way it came in while it stands, the way it goes next if it's never moved; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, High, Pass and Rear for each, Pass from ahead to as far behind looking at it, one by name or the chase; each aircraft's Cockpit over its canopy behind its nose, looking a little down and leaning with it; a frame leaning with a pose there and back the same, a bank lifting the right wing; an aircraft banking into its turn in the air, a helicopter less, nothing on the ground or that isn't one; a leaning ride's camera rolled by the bank, level without it, a key put down there in its leaning frame, the lean kept read back and dropped for an aim), 
 `tests/filmride.test.ts` (Phase 4b: in by the door on his side and seated once the clip's through, where the car goes and in it to the film's end, the car held still for him and one moving off or him off its door warned, out by the driver's door standing on his key till he's out then walking on, the door's swing in and out and slowed with slow motion, at the wheel from a key, only your own cars and only Degen on foot, a ride never an act too, an aircraft pitched into its climb on a route at an aircraft's speeds, read back sound), `tests/filmactor.test.ts` (Phase 4a: on screen through the shots his keys are in and never twice at once, off from rest and to rest, on his mark through the shot when added, riding with his model and paint, an act on foot only stopping there and slowed with slow motion, every act an emote, a route at his paces, the boat on the water and warned on land, him into the river warned, the look kept and made safe), `tests/filmprops.test.ts` (Phase 3c: a prop on each key at its moment and on its way between, facing its way and turning left where it bends left, at rest on a key that stops, slowed by slow motion and still on its keys, how far it's gone, a shot riding with it, what a bad one has caught; props added, keyed and taken out, a route laid at a speed up to the film's end, retimed with its holds kept, a hold putting the rest back, its keys stretched and moved with the shots, taken out with the camera kept, read back sound and as code; a car's route into the river or a building found, a drone's over the river not; each move the move it says, an orbit round a ridden car the same distance from it all the way), `tests/filmedit.test.ts` (Phase 3b: a key dragged between its neighbours, its numbers kept in range, the tilt from the camera, a held key resting still and at the shot's end too, the path's warnings each a stretch in its shot, what's new read back sound; Phase 3: a key from the camera puts the camera back there, riding and aiming, and through a change of what's followed; shots added, copied, moved, taken out; a length changed with its keys and cards stretched; keys put down and taken out leaving the shot sound; what's kept read back sound whatever was stored; a film copied out as code reading back the same; the key in the backup), `tests/film.test.ts` (Phase 3b: a stopping key passed at rest and two the same holding still with no jolt, a tilt through its keys, the sky the shot's or the film's; Phase 2: a followed thing's frame, the wall clock set
 at a cut and only going forward, the frame's time running on, the
 monorail, an aircraft and a capsule followed from the clock, riding and

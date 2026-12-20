@@ -28,7 +28,7 @@ import { riderRoot } from './acts';
 import { BAYS, BAY_DWELL, BIKE_MIX, BIKE_PAINTS, PIN_TO_MIDDLE, RIG_LEN, barLit, rigAlong, trafficLean } from './fleet';
 import { isNear, tileKey, tileOf } from './tiles';
 import { hideFar } from './lod';
-import { clearings, makeWay } from './makeway';
+import { clearings, makeWay, wayFace } from './makeway';
 import type { Idle } from './landmarks';
 import { TRENCH_WALKS } from './projects';
 import { SOUTH_BUS_PAINT, SOUTH_WALKS } from './southpeople';
@@ -1476,8 +1476,11 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
       const bk = p.bump ? BUMP.out * Math.sin(Math.PI * (1 - p.bump.t / BUMP.t)) : 0;
       let bx = p.x + (p.bump?.x ?? 0) * bk;
       let bz = p.z + (p.bump?.z ?? 0) * bk;
-      // (a film's spots kept clear, makeway.ts: they stand off at the edge; a bench's sitter stays sat)
+      // (a film's spots kept clear, makeway.ts: they bend round them, a walker turned with the curve; a bench's
+      // sitter stays sat)
+      let face = p.face;
       if (clearings.length && !(p.act && seated(clipOf(p.act, 'idle')))) {
+        if (p.kind === 'walk' && !standing) face = wayFace(bx, bz, p.face);
         makeWay(bx, bz, wayOut);
         bx = wayOut.x;
         bz = wayOut.z;
@@ -1493,14 +1496,14 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
       } else if (p.kind === 'walk' && standing) {
         // Stopped: watching you go by, or at a kerb (the `wait` row from the moment they stopped: a look both ways)
         const c: CrowdClip = looking ? idleClip : p.wait ? (phone ? 'phone' : 'wait') : 'look';
-        people3d.set(i, bx, y, bz, p.face, PERSON_SCALE, c, c === 'wait' ? (t - p.wait!.since) / secondsOf('wait') : playAt(c));
+        people3d.set(i, bx, y, bz, face, PERSON_SCALE, c, c === 'wait' ? (t - p.wait!.since) / secondsOf('wait') : playAt(c));
       }
-      else if (p.kind === 'walk') people3d.set(i, bx, y, bz, p.face, PERSON_SCALE, walkClip, p.walked / (strideOf(walkClip) * PERSON_SCALE) + seed);
+      else if (p.kind === 'walk') people3d.set(i, bx, y, bz, face, PERSON_SCALE, walkClip, p.walked / (strideOf(walkClip) * PERSON_SCALE) + seed);
       else {
         let clip = clipOf(p.act ?? 'look', idleClip);
         // (cheering, while something asks for it: the kart park's fans as the karts go by, kart.ts)
         if (CHEER.fn && (p.act === 'look' || p.act === 'chat' || p.act === 'sit' || !p.act) && CHEER.fn(p.x, p.z)) clip = seated(clip) ? 'sitcheer' : 'cheer';
-        people3d.set(i, bx, y, bz, p.face, p.scale ?? PERSON_SCALE, clip, playAt(clip));
+        people3d.set(i, bx, y, bz, face, p.scale ?? PERSON_SCALE, clip, playAt(clip));
       }
     });
     people3d.commit();
