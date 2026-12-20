@@ -217,3 +217,33 @@ test("the base's sites draw only meshes of their own (a group inside a site is d
     }
   }
 });
+
+// (the improvement loop's H36: on phones the main gate's shut leaf read from the road as a dark blank wall) Its ribs on
+// both tiers: along the leaf from outside, low down, some rays meet a rib a little proud of the rest
+test("the main gate's leaf has its ribs on phones too", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { MAIN_GATE, gatePt } = await import('../src/scripts/city3d/airbase');
+  const mod = await import('../src/scripts/city3d/airbase3d');
+  for (const low of [false, true]) {
+    takeSites();
+    mod.register({ low });
+    const g = new THREE.Group();
+    takeSites()
+      .find((s) => s.id === 'airbase gate main')!
+      .build(g);
+    g.updateMatrixWorld(true);
+    const ds: number[] = [];
+    for (let a = -MAIN_GATE.half + 0.3; a < MAIN_GATE.half - 0.3; a += 0.05) {
+      const [x0, z0] = gatePt(MAIN_GATE, a, 0.8);
+      const [x1, z1] = gatePt(MAIN_GATE, a, -0.8);
+      const dir = new THREE.Vector3(x1 - x0, 0, z1 - z0).normalize();
+      const h = new THREE.Raycaster(new THREE.Vector3(x0, 0.6, z0), dir, 0, 1.6).intersectObject(g, true)[0];
+      if (h) ds.push(h.distance);
+    }
+    assert.ok(ds.length > 100, `the leaf not met (${ds.length})`);
+    const near = Math.min(...ds);
+    const ribs = ds.filter((d) => d < near + 0.01).length;
+    assert.ok(Math.max(...ds) - near > 0.02 && ribs >= 5 && ribs < ds.length / 2, `the leaf has no ribs (${low ? 'phone' : 'desktop'}: ${ribs} of ${ds.length})`);
+  }
+});

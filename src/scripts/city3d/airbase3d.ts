@@ -231,7 +231,7 @@ function gate(into: Batch, g: Gate, low: boolean) {
     block(b, [x - PIER / 2, -PIER / 2, x + PIER / 2, PIER / 2], 0, PIER_H - 0.18, PANEL);
     block(b, [x - PIER / 2 - 0.08, -PIER / 2 - 0.08, x + PIER / 2 + 0.08, PIER / 2 + 0.08], PIER_H - 0.18, PIER_H, CONCRETE_DARK);
   }
-  // Its steel sliding gate, shut: a solid leaf on its track, a rail along its top (near only its ribs, both faces)
+  // Its steel sliding gate, shut: a solid leaf on its track, a rail along its top, its ribs on both faces
   const LEAF = FENCE_H - 0.35;
   bar(b, w, e, 0.03, 0.22, STEEL_DARK, 0.06);
   bar(b, w, e, 0.08 + LEAF / 2, 0.12, STEEL_DARK, LEAF);
@@ -243,9 +243,15 @@ function gate(into: Batch, g: Gate, low: boolean) {
         b.add(new THREE.BoxGeometry(0.34, 0.14, 0.2).translate(x, LIGHT_Y, PIER / 2 + 0.1), STEEL_DARK);
         b.add(new THREE.BoxGeometry(0.28, 0.02, 0.14).translate(x, LIGHT_Y - 0.08, PIER / 2 + 0.1), WALL_LAMP);
       }
-      const n = Math.round((2 * h) / 0.6);
-      for (let k = 1; k < n; k++) b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(-h + (2 * h * k) / n, 0.18 + (LEAF - 0.2) / 2, 0), STEEL);
     });
+  // (the improvement loop's H36: on phones the leaf, ribs near only, read from the road as a dark blank wall filling the
+  // way in) Its ribs on both faces at every distance, every 1.2 on phones, and a rail across its middle; the gate's own
+  // steel, no new draws
+  {
+    const n = Math.round((2 * h) / (low ? 1.2 : 0.6));
+    for (let k = 1; k < n; k++) b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(-h + (2 * h * k) / n, 0.18 + (LEAF - 0.2) / 2, 0), STEEL);
+    b.add(new THREE.BoxGeometry(2 * h - 0.1, 0.1, 0.2).translate(0, 0.08 + LEAF / 2, 0), STEEL);
+  }
   // The barrier, down: its post past one end of the opening, the arm across in red and white
   const [p, q]: [Pt, Pt] = [
     [-h - 0.6, 1.2],
