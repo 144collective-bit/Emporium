@@ -1749,3 +1749,11 @@ session.)
   (Starlight Mall and Palm Court, outside and in) and Lot 9's tunnel, each camera checked first to stand in the open
   (H33's and H35's lesson) and finds read against what the phone tier leaves off on purpose; finds go straight to
   Ready, and the night runs in full after it (the owner's standing calls of 2026-12-20). Plan edit only.
+- 2026-12-21, night 31 pass 1 (22:10): the hunt (the owner's call), the mall and Lot 9 by day on the phone set: the
+  mall and Palm Court from over them (bench `mall`), the mall's hall inside at eye height down its length (from
+  mall.ts `HALL`), Palm Court from the avenue, Lot 9 from the south avenue (bench `lot9`) and its tunnel (from lot9.ts
+  `TUNNEL`). The mall's decks, glass and solar roofs, the hall (its escalators, the food court's sign and the units'
+  fascias) and Lot 9's tower and lawns read finished. Two shots weren't fair tests, so nothing logged from them: the
+  Palm Court camera (62, 6, -60) stood against something's roof edge close by, and the tunnel's (-0.3 high) came out
+  above ground at its mouth (the tunnel's heights are off its own floor, not the world's); a later hunt can place them
+  from the walk's own ground. No jobs logged; fixes nothing (the hunt's rule).
