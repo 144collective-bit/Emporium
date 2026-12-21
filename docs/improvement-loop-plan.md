@@ -1723,3 +1723,9 @@ session.)
   Mile from over the boulevard (`strip`) and on it (`strip-street`). The cranes and their lights, the stacks, the
   water, the resorts' lit windows and crowns, the monorail's lit beam, the palms and the searchlights read finished at
   night. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-21, night 30 pass 4 (01:10): the hunt (Ready empty; the owner's "run the full night"), by day on the phone
+  set from the bench's own views: Westlake Park over the lake (`park`) and its grand terrace (`park-terrace`), the golf
+  course from over the clubhouse (`golf`) and at the Knob's green (`golf-green`), and Sunridge Parkway at street level
+  (`sun-street`). The park's gardens, balustrades, fountain, boats and jetty, the course's greens, bunkers, paths and
+  flags, and the Parkway's houses read finished; the grey band over the Knob's green is the wall's face far off in the
+  haze (plain on phones by H2's call). No jobs logged; fixes nothing (the hunt's rule). H37 live (#526's build passed).
