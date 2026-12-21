@@ -1729,3 +1729,11 @@ session.)
   (`sun-street`). The park's gardens, balustrades, fountain, boats and jetty, the course's greens, bunkers, paths and
   flags, and the Parkway's houses read finished; the grey band over the Knob's green is the wall's face far off in the
   haze (plain on phones by H2's call). No jobs logged; fixes nothing (the hunt's rule). H37 live (#526's build passed).
+- 2026-12-21, night 30 pass 5 (02:10): the hunt (Ready empty; the owner's "run the full night"), by night on the phone
+  set from the bench's own views: the airport (`airport`), Crestmont's Coral Drive (`crest-drive`) and hills
+  (`crest-hills`), and the air base's runway (`airbase-runway`). The terminal's lit band, the Drive's lamps and shop
+  fronts, and the hills' lit houses read finished. One find, logged as a job on the board: **H38 (R1)**, the air base's
+  runway by night from its bench view: it reads unlit, one light in view. airbasefield3d.ts draws its edge lights as
+  boxes 0.2 a side every 60 on phones (30 elsewhere), too small to show past a few tens of metres; give the far runway
+  a visible line of lights on phones (bigger lit points far off, or the approach's poles) at no new draws, keeping
+  them under the bloom's threshold (visual-rules.md). Fixes nothing (the hunt's rule).
