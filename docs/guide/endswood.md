@@ -225,7 +225,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   the shortest way clear of every grave, the church and the yews, then written out (re-find it if a grave or yew moves).
   The bed was thinned to seven clumps in two staggered rows (the owner's call, 2026-12-06). Tested in
   `tests/aldwyns.test.ts`.
-  Bench view `village-church`.
+  Bench view `village-church` (re-aimed by the loop's H37, 2026-12-20: from 14 over Church Road, -176, 438, as the
+  roadside terraces now hide the church from the old 6).
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
   `SHOP_SOLIDS`, `HIGHROAD_RECT` (the village's chunk covers it); laid before the terraces (southterraces.ts keeps out of

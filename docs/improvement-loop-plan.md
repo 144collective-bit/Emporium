@@ -1712,3 +1712,9 @@ session.)
   sidewalk, and the bench's `street` and `square`. The Trenches' streets (the shops' blade signs, awnings, stoops, the
   el and its pillars, the self-storage at `trench-ew0`'s end with its ribbed cladding and roller door), downtown's
   crossing and the Emporium's face read finished. No jobs logged; fixes nothing (the hunt's rule). Next: H37.
+- 2026-12-20/21, night 30 pass 2 (23:10's, merged 00:02): H37 (tools), the bench's `village-church` view: from 6 over
+  Church Road (-196, 440) the roadside terraces' roofs filled its frame. Re-aimed (bench.ts) to 14 over the road
+  further east (-176, 438), looking at -206, 5, 462: St Aldwyn's side, its windows, the churchyard's graves and path and
+  the tower now fill it (shot on the phone set). Its `?bench` draws aren't comparable across the move (a new
+  viewpoint), so no before and after; nothing drawn changed (no smoke). Typecheck, lint, `npm test` (3087 pass),
+  `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB). Ready empty again.
