@@ -404,9 +404,54 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     const k = s.stop ? stoppers.indexOf(s.stop) : -1;
     if (k >= 0) stoppers.splice(k, 1);
   }
+  // The fight (Phase 5, filmring.ts: its own chunk, fetched when a film has one), made again for a new opponent or look
+  let ringMod: typeof import('./filmring') | null = null;
+  let ringAsked = false;
+  let ring: { key: string; ring: import('./filmring').Ring | null } | null = null;
+  function syncRing() {
+    const want = active && film.fight ? film : null;
+    if (want && !ringMod) {
+      if (!ringAsked) {
+        ringAsked = true;
+        making++;
+        void import('./filmring').then(
+          (m) => {
+            making--;
+            ringMod = m;
+            syncRing();
+          },
+          () => making--,
+        );
+      }
+      return;
+    }
+    const key = want && ringMod ? ringMod.ringKey(want) : '';
+    if (ring && ring.key !== key) {
+      ring.ring?.dispose();
+      ring = null;
+    }
+    if (!want || !ringMod || ring) return;
+    const r: { key: string; ring: import('./filmring').Ring | null } = { key, ring: null };
+    ring = r;
+    making++;
+    void ringMod.makeRing(d.scene, want).then(
+      (x) => {
+        making--;
+        // (taken away or changed while it was made)
+        if (ring !== r) return x.dispose();
+        r.ring = x;
+      },
+      (err) => {
+        making--;
+        console.warn('[film] the fight could not be made', err);
+      },
+    );
+  }
+
   /** The props' models made, changed or taken away as the film has them */
   function syncProps() {
     syncActors();
+    syncRing();
     const want = new Map((active ? (film.props ?? []) : []).filter((p) => !isActor(p)).map((p) => [p.id, p]));
     const rides = ridden();
     for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!, rides) !== s.key) dropProp(id);
@@ -457,6 +502,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   /** The props where the film has them at `t` */
   function poseProps(t: number) {
     poseActors(t);
+    ring?.ring?.pose(film, t);
     for (const p of film.props ?? []) {
       const s = shown.get(p.id);
       if (!s) continue;

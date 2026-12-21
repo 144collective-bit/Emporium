@@ -36,6 +36,9 @@ import type { Animator } from './animator';
 import { newMove, stepMove, type MoveState } from './movesim';
 import type { Motion } from './remote';
 
+/** What drawing a fighter reads of its state (a film's fight keeps only this of each tick: filmfight.ts `Snap`) */
+export type FighterLook = Pick<Fighter, 'x' | 'z' | 'yaw' | 'down' | 'downTotal' | 'getup' | 'stun' | 'hurt' | 'hurtFrame' | 'hurtBy' | 'move' | 'frame' | 'blocking' | 'blockFrames' | 'moving'>;
+
 /** Figures stand at the walker's scale */
 /** The fighters' size: everyone's (figure.ts; the fight's lengths came down with it) */
 export const FIGHTER_SCALE = FIGURE_SCALE;
@@ -99,6 +102,23 @@ export function createFighterFigure(parent: THREE.Object3D, outfit: Outfit, low:
     move: newMove(0),
   };
 }
+/**
+ * The figure's own easing let go of (a film's fight sought to another moment: filmring.ts), so what it draws next is
+ * worked out afresh: no crossfade, the feet put down where it stands, the walk and its springs at rest
+ */
+export function resetFigure(fg: FighterFigure) {
+  fg.clip = null;
+  fg.mirror = false;
+  fg.fade = 0;
+  fg.loco = createLocomotion();
+  fg.walk = 0;
+  fg.last = null;
+  fg.jolt = -1;
+  fg.feet = createFootwork();
+  fg.plant = [1, 1];
+  fg.anim?.reset();
+  fg.move = newMove(0);
+}
 export function disposeFigure(fg: FighterFigure) {
   fg.degen.g.removeFromParent();
   fg.degen.dispose();
@@ -141,7 +161,7 @@ const copyLimb = (to: Limb, from: Limb) => {
  * for a blow from the right (`armR`, `legR`): `mirror` plays them for one
  * from the left.
  */
-export function pickClip(f: Fighter, fg: FighterFigure, ticks: number): { id: ClipId; frame: number; mirror?: boolean } {
+export function pickClip(f: FighterLook, fg: FighterFigure, ticks: number): { id: ClipId; frame: number; mirror?: boolean } {
   if (fg.manual) return fg.manual;
   if (f.down > 0) {
     const since = f.downTotal - f.down;
@@ -166,7 +186,7 @@ export function blocked(fg: FighterFigure) {
 }
 
 /** Pose and place the figure from the fighter's state; `dt` 0 holds the frame */
-export function drawFighter(fg: FighterFigure, f: Fighter, dt: number, ticks: number, overrideClip?: { id: ClipId; frame: number; mirror?: boolean }) {
+export function drawFighter(fg: FighterFigure, f: FighterLook, dt: number, ticks: number, overrideClip?: { id: ClipId; frame: number; mirror?: boolean }) {
   if (fg.jolt >= 0) fg.jolt = fg.jolt + dt * 60 >= CLIPS.blockHit.frames || !f.blocking ? -1 : fg.jolt + dt * 60;
   const { id, frame, mirror } = overrideClip ?? pickClip(f, fg, ticks);
   if (fg.manual) {

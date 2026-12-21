@@ -504,11 +504,76 @@ a walk with one.
 - directorui.ts: Who, At, Walk with and its side; every change and drag goes
   through `relayWith()`; "on screen twice" under Warnings.
 
-### Phase 5: the Fight Club bout
+### Phase 5: the Fight Club bout (built 2026-12-20)
 
 Degen and a sparring partner in the ring (the Fight Club's own moves and
 records), the crowd round it; slow motion on the big punches (the shot's
 `speed`), close cameras round the ropes. The only fighting there is.
+
+The owner's picks (2026-12-20): a seeded bout (both corners on the Fight
+Club's own bots, the same fight every take, Reroll for another), the gym's
+three as the opponent (Rookie Ray, Knuckles, The Mayor), slow motion by
+itself on the big hits, ring cameras, a crowd at ringside. (Choreographed
+moves, co-stars in the ring and the hit sparks not now.)
+
+- **The bout** (the Fight tab in director's mode: Add fight): Degen and his
+  opponent in their corners from the playhead, the bell two seconds on,
+  then one round by the Fight Club's rules (fight-sim.ts, unchanged) with
+  both on its bots, over at a knock-out (most go 10 to 20 seconds) or on
+  the clock. Its seed makes it: the same seed, the same fight, scrubbed,
+  cut or exported. **Reroll** takes the next seed; **Degen wins** the next
+  one he wins (a new fight starts on one). Degen fights as a Brawler,
+  Kickboxer or Street fighter; the opponent in the crew's look, as at the
+  gym; Degen in the film's look. The tab lists the bout's bell,
+  knockdowns, knock-out and winner at their film times, each with Go, and
+  marks them on the timeline.
+- **Slow motion by itself** round each big hit, knockdown and the
+  knock-out (a third, a quarter, a fifth of real time, eased in and out),
+  the whole city slowed with it (the film's clock: the traffic, the crowd,
+  the film's own props); a knock-out adds a few seconds to the film. Off
+  with Slow motion unticked. A shot's own speed still works on top.
+- **Ring cameras** (Use for shot): Shoulder (over Degen's shoulder at the
+  opponent), Reverse (over his), Close (Degen's face), Ropes (low between
+  the ropes, both in profile), Wide, Above, Dolly (round the ring over the
+  shot) and Corner (high in the shed's corner, aimed at them). They ride
+  with a fighter or the point between them, smoothed over 0.6 s so the
+  fighters' twitches don't shake it, and kept under the shed's roof and
+  inside its closed east and south walls. A shot's Follow list has the
+  fight too (Degen, the opponent, both).
+- **The crowd** (Crowd ticked): people round the ropes under the shed and
+  sat on the bleachers, watching, on their feet for the bell, the big hits
+  and the knockdowns, and for good once it's won.
+- Nobody's in the ring before the shot the fight starts in; from there to
+  the film's end Degen's in it, so a Degen prop on screen then is caught
+  ("he's in the ring then"); a co-star can be anywhere.
+- **Checked:** `tests/filmfight.test.ts`; in a headless browser, the fight
+  from every ring camera through the bell, the exchanges and the
+  knock-out, the crowd at ringside, the ring's lights up.
+
+**As built (2026-12-20):**
+
+- filmfight.ts (DOM-free): `FilmFight` (`foe`, `seed`, `at`, `style`,
+  `slow`, `crowd`), `fightRun()` (the bout from its seed, both corners'
+  state at every tick as `Snap`, the events by tick, kept a handful a
+  seed), `DEGEN_FIGHTS` (Degen's bot), `slowZones()`, `SLOW`, `rateAt()`,
+  `fightSeconds()` and `filmSeconds()` (the slow motion's table, both
+  ways), `stateAt()` (a fighter between ticks: place, facing and the
+  frames of what it's doing carried on), `fightPose()`, `RING_FRAMES`,
+  `UNDER_SHED` and `underShed()`, `RINGSIDE` and `fanCheers()`,
+  `fightMoments()`, `nextSeed()`.
+- film.ts: `Film.fight`; `basePace()` (the old pace) and `cityPace()`
+  slowed through the fight's table, `cityClock()` with it, `paceAt()`,
+  `fightTime()`, `fightAtFilm()`, `fightSpan()`, `fightClash()`;
+  `Subject` `{ kind: 'fight', who }`; `filmProblems()` for the fight.
+- filmedit.ts: `addFight()`, `setFight()`, `reseedFight()`, `dropFight()`,
+  `ringShot()`; the fight cleaned as it's read; `PropWarning` `ring`.
+- filmring.ts (its own chunk): `makeRing()` (the two fighters, fight-figure.ts's,
+  stepped on a tick at a time from the last frame, run on afresh from
+  shortly before a moment sought; the block's jolt; the ringside crowd, an
+  instanced crowd of its own made once; the ring's lights; the city's crowd
+  kept off the ring), `ringKey()`. fight-figure.ts: `FighterLook`,
+  `resetFigure()`. director.ts: `syncRing()`.
+- directorui.ts: the Fight tab.
 
 ### Phase 6: the range and the drones
 
@@ -545,4 +610,4 @@ aiming, a car standing in at its spot until found; Phase 1: the path through its
 the clock at each shot's speed, the cards and the black, a bad film
 caught, every film's camera inside the wall and over the ground all the
 way), typecheck, lint, every suite, the budgets; stills of every shot and
-the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4d's the same (Degen pushing a door, down to a crate and up with it, carrying it, setting it down, turning and sitting on a bench, a jump running on, a look up at a thing and into the lens, a vault over a jersey barrier; a moment picked on a key from the editor) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors. Phase 4e's the same (Smilex walking at Degen's left all the way, SlimeWhale's eyes following him as he goes; Who, At and Walk with in the editor, a walk switched to another leader and side and laid again, a second Smilex warned) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors.
+the MP4 recorded from the built site; Phase 3 played through in a headless browser (a key, a follow, the code, Shot cam, playing, closing back to the city and the real clock) at 320, 375, 768, 1024 and 1440 wide and a phone on its side, nothing sideways; Phase 3c's the same (a car added, a route laid by three clicks, a hold, a drone keyed at the camera, Follow it's chase, an orbit made round it, played) at 375, 1024, 1440 and a phone on its side. Phase 4a's the same (Degen walking a frame at a time and waving, on his sport bike ridden with, dancing; the look changed to Smilex in the editor and him made again; an act set, Degen, a kart and the boat added from the buttons, two of him at once warned) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4b's the same (Get in and Get out from the editor's buttons, his keys by the doors and no warnings; him walking to the coupe, its passenger door swinging open as he steps in, sat at the wheel seen through its glass from the driving shot, out by the driver's door; all five aircraft flown and switched in the editor, banked into the route's turn and level after it) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4c's the same (Degen walking a sidewalk with nobody crossing in front of him; a helicopter's nose down as it sped up and banked gently into the route's turn; Follow it from Close, Front and Low on Degen, and from Cockpit in the helicopter, the camera riding with it along its route; the framings' list by kind, Chase for a kind without the one picked) at 320, 375, 1024, 1440 and a phone on its side, nothing sideways. Phase 4d's the same (Degen pushing a door, down to a crate and up with it, carrying it, setting it down, turning and sitting on a bench, a jump running on, a look up at a thing and into the lens, a vault over a jersey barrier; a moment picked on a key from the editor) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors. Phase 4e's the same (Smilex walking at Degen's left all the way, SlimeWhale's eyes following him as he goes; Who, At and Walk with in the editor, a walk switched to another leader and side and laid again, a second Smilex warned) at 320, 375, 844, 1024 and 1440 wide, nothing sideways, no errors. Phase 5's the same (a fight added, Rookie Ray knocked out by Degen from seed 7919 with the crowd on; every ring camera shot through the bell, the exchanges, the knock-out and after, none of them dark or through a wall; the Fight tab at 320, 375, 768, 1024, 1440 wide and a phone on its side, its seven tabs whole, nothing sideways), no errors.

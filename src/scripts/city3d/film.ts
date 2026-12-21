@@ -36,6 +36,12 @@
  * seated, he's where the car is (`rideAt()`, `propAt()`), its door swung open
  * and shut on the film's time (`doorAt()`). Or flying one of the aircraft
  * (`'plane'`), pitched into its climbs and banked into its turns.
+ *
+ * And a fight (Phase 5, `Film.fight`, filmfight.ts): Degen and one of the gym's
+ * three in the Fight Club's ring, a bout fought by the Fight Club's own rules
+ * from a seed, so it's the same fight every time; the film's time slows by
+ * itself round the big hits (`cityPace()`: the city slows with it), and a shot
+ * can follow a fighter or both (`Subject` `fight`).
  */
 import { FLIGHTS, poseAt } from './airfield';
 import { groundUnder } from './freecam';
@@ -50,6 +56,9 @@ import { EMOTES } from '../net/chat';
 import { CHARACTER_LOOKS, cleanLook, DEFAULT_LOOK, type CharacterId, type Look } from '../net/profile-data';
 import { FLOOR as MONO_FLOOR, MONO, monoAt } from './monorail';
 import { WHEEL, capsuleAt } from './wheel';
+import { BOT_LEVELS } from './catalog';
+import { FIGHT_STYLES, filmSeconds, underShed, fightPose, fightRun, fightSeconds, RING_WHO, type FilmFight, type RingWho } from './filmfight';
+export type { FilmFight } from './filmfight';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
@@ -86,7 +95,9 @@ export type Subject =
   /** A boat of the river's traffic, the one nearest the spot when the shot starts */
   | { kind: 'boat'; near: [number, number] }
   /** One of the film's own things (`Film.props`, by id) */
-  | { kind: 'prop'; id: string };
+  | { kind: 'prop'; id: string }
+  /** The fight's (Phase 5): Degen, his opponent, or the point between them */
+  | { kind: 'fight'; who: RingWho };
 
 /** Where a followed thing is: its middle at its floor, and its heading (three's: facing +x at 0, as the cars' yaw) */
 export interface SubjectPose {
@@ -325,6 +336,8 @@ export interface Film {
   props?: Prop[];
   /** What Degen wears in it (else as he is in the art) */
   look?: Look;
+  /** A bout in the Fight Club's ring (Phase 5) */
+  fight?: FilmFight;
 }
 
 const CO_LOOKS = new Map<CharacterId, Look>();
@@ -438,6 +451,7 @@ export function subjectPose(f: Film, s: Subject, t: number): SubjectPose | null 
     const p = f.props?.find((x) => x.id === s.id);
     return p ? propAt(f, p, t) : null;
   }
+  if (s.kind === 'fight') return f.fight ? fightPose(fightRun(f.fight), s.who, fightTime(f, t)) : null;
   return scheduledPose(s, cityClock(f, t));
 }
 
@@ -488,6 +502,8 @@ export function cameraAt(f: Film, t: number, live?: LivePose): Cam {
       // (leaning with it: its pitch and bank turn the camera's place, its aim and its tilt, as a cockpit's view)
       const lean = shot.follow.how === 'ride' && !!shot.follow.lean;
       if (shot.follow.how === 'ride') pos = fromFrame(p, pos, lean);
+      // (riding with the fight: kept under the Fight Club's roof and inside its walls)
+      if (shot.follow.how === 'ride' && s.kind === 'fight') pos = underShed(pos);
       target = fromFrame(p, target, lean);
       if (lean) roll += ((p.roll ?? 0) * 180) / Math.PI;
     }
@@ -508,12 +524,64 @@ export function skyAt(f: Film, t: number): { time: SkyTime; rain: boolean } {
   return { time: shot.time ?? (f.night ? 'night' : 'day'), rain: shot.rain ?? f.rain ?? false };
 }
 
-/** The frame's time (seconds) `t` seconds into the film, from 0: each shot's time at its own speed, added up */
-export function cityPace(f: Film, t: number) {
+/** The frame's time (seconds) `t` seconds into the film, from 0, before a fight's slow motion: each shot's time at its own speed, added up */
+export function basePace(f: Film, t: number) {
   const { index, local } = shotAt(f, t);
   let c = 0;
   for (let i = 0; i < index; i++) c += f.shots[i].dur * (f.shots[i].speed ?? 1);
   return c + local * (f.shots[index].speed ?? 1);
+}
+/**
+ * The frame's time (seconds) `t` seconds into the film, from 0: each shot's time at its own speed, added up, and slowed
+ * round a fight's big hits (Phase 5: filmfight.ts `fightSeconds()`), so everything slows with it
+ */
+export function cityPace(f: Film, t: number) {
+  const b = basePace(f, t);
+  const g = f.fight;
+  if (!g || g.slow === false) return b;
+  const b0 = basePace(f, g.at);
+  return b <= b0 ? b : b0 + fightSeconds(g, b - b0);
+}
+/** The fight's own seconds (the sim's, from the bout's start: the bell `BELL` later) `t` seconds into the film (negative before) */
+export function fightTime(f: Film, t: number) {
+  return f.fight ? cityPace(f, t) - basePace(f, f.fight.at) : 0;
+}
+/** The film's time (seconds) its unslowed pace (`basePace()`) reaches `b` at */
+export function paceAt(f: Film, b: number) {
+  let t = 0;
+  let c = 0;
+  for (const s of f.shots) {
+    const sp = s.speed ?? 1;
+    if (b <= c + s.dur * sp) return t + (b - c) / sp;
+    c += s.dur * sp;
+    t += s.dur;
+  }
+  return t;
+}
+/** When in the film (seconds) the fight's own clock reads `s` (the sim's seconds from the bout's start), at most its end */
+export function fightAtFilm(f: Film, s: number) {
+  const g = f.fight;
+  if (!g) return 0;
+  return Math.min(filmLength(f), paceAt(f, basePace(f, g.at) + filmSeconds(g, s)));
+}
+/** When the fight's on screen: from the start of the shot it starts in to the film's end (null: no fight) */
+export function fightSpan(f: Film): [number, number] | null {
+  if (!f.fight) return null;
+  return [shotAt(f, f.fight.at).start, filmLength(f)];
+}
+/** Degen's actors on screen while he's in the ring: which, from when to when */
+export function fightClash(f: Film): [string, number, number][] {
+  const span = fightSpan(f);
+  if (!span) return [];
+  const out: [string, number, number][] = [];
+  for (const p of (f.props ?? []).filter(isActor)) {
+    if (whoOf(p) !== 'degen') continue;
+    const [a, b] = actorSpan(f, p);
+    const from = Math.max(a, span[0]);
+    const to = Math.min(b, span[1]);
+    if (to - from > 1e-6) out.push([p.id, from, to]);
+  }
+  return out;
 }
 
 /**
@@ -528,7 +596,8 @@ export function cityClock(f: Film, t: number) {
     if (s.clock !== undefined) c = s.clock;
     c += (i < index ? s.dur : local) * (s.speed ?? 1);
   }
-  return c;
+  // (and slowed with the fight's slow motion)
+  return c - (basePace(f, t) - cityPace(f, t));
 }
 
 /** The cards showing `t` seconds into the film, each with how far it has faded in (0-1) */
@@ -583,6 +652,7 @@ export function filmProblems(f: Film): string[] {
     if (s.follow?.subject.kind === 'flight' && !FLIGHTS.some((x) => s.follow?.subject.kind === 'flight' && x.id === s.follow.subject.id)) p.push(`${at}: no such flight`);
     if (s.follow?.subject.kind === 'wheel' && !(s.follow.subject.capsule >= 0 && s.follow.subject.capsule < WHEEL.capsules)) p.push(`${at}: no such capsule`);
     if (s.follow?.subject.kind === 'prop' && !f.props?.some((x) => s.follow?.subject.kind === 'prop' && x.id === s.follow.subject.id)) p.push(`${at}: no such prop`);
+    if (s.follow?.subject.kind === 'fight' && (!f.fight || !RING_WHO.includes(s.follow.subject.who))) p.push(`${at}: no such fighter`);
     if ((s.fadeIn ?? 0) + (s.fadeOut ?? 0) > s.dur) p.push(`${at}: fades longer than it`);
     for (const c of s.cards ?? []) {
       if (!(c.from >= 0 && c.to <= s.dur && c.to > c.from)) p.push(`${at}: a card outside it`);
@@ -635,6 +705,14 @@ export function filmProblems(f: Film): string[] {
     }
     if (pr.who !== undefined && (!isActor(pr) || !CO_STARS.includes(pr.who))) p.push(`${at}: no such co-star`);
     for (const w of momentProblems(f, pr)) p.push(`${at}: ${w.why} (${w.at})`);
+  }
+  if (f.fight) {
+    const g = f.fight;
+    if (!BOT_LEVELS.includes(g.foe)) p.push(`${f.id}: the fight's no such opponent`);
+    if (!(Number.isInteger(g.seed) && g.seed >= 0)) p.push(`${f.id}: the fight's seed ${g.seed}`);
+    if (!(g.at >= 0 && g.at < len)) p.push(`${f.id}: the fight outside the film`);
+    if (g.style !== undefined && !FIGHT_STYLES.includes(g.style)) p.push(`${f.id}: the fight's no such style`);
+    for (const [id, from, to] of fightClash(f)) p.push(`${f.id}: Degen in the ring and out of it at once (${id}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   }
   for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: ${WHO_NAMES[whoOf(f.props!.find((x) => x.id === a)!)]} twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   return p;

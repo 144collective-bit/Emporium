@@ -222,6 +222,14 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `frameDrawn()`, index.ts `frameSize()`, the overlay from filmframe.ts
   `frameOverlay()`, WebCodecs' H.264, mp4mux.ts `mp4()`). Chrome, Edge and
   Safari; a 25 s film is 750 frames.
+- A fight (Phase 5): director's mode, the Fight tab, Add fight → Degen
+  and one of the gym's three in the Fight Club's ring from the playhead
+  (`Film.fight`, filmfight.ts: the bout from its seed by fight-sim.ts with
+  both corners on its bots, the slow motion, the ring cameras, the crowd;
+  filmring.ts, its own chunk, draws it with fight-figure.ts). Reroll for
+  another fight, Degen wins for one he wins; Use for shot puts the shot on
+  a ring camera. The film's time slows by itself round the big hits
+  (`cityPace()` through `fightSeconds()`), the whole city with it.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by

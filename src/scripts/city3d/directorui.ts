@@ -29,7 +29,7 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, AT_THINGS, canRide, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
@@ -97,7 +97,15 @@ import {
   type PathWarning,
   FRAMES,
   framing,
+  addFight,
+  dropFight,
+  reseedFight,
+  ringShot,
+  setFight,
 } from './filmedit';
+import { FIGHT_STYLES, fightMoments, fightRun, foeName, FOES, RING_FRAMES, STYLE_NAMES } from './filmfight';
+import type { BotLevel } from './catalog';
+import type { StyleId } from './fight-moves';
 import { EXPORT_SIZES, exportName, type ExportSize } from './filmframe';
 import { SOLID_GRID } from './solids';
 import { createDirector, keptFilms, type Director, type DirectorDeps } from './director';
@@ -130,7 +138,7 @@ type Guide = (typeof GUIDES)[number];
 /** How far a picked aim looks along the picture's ray (metres) */
 const PICK_FAR = 900;
 const WHY: Record<PathWarning['why'], string> = { ground: 'under the ground', wall: 'past the wall', solid: 'inside a building' };
-const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'on screen twice', ride: 'the car moves or he\'s off its door', moment: 'a moment' };
+const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'on screen twice', ride: 'the car moves or he\'s off its door', moment: 'a moment', ring: 'he\'s in the ring then' };
 /** Each model's name, by kind */
 const MODEL_NAME = (kind: PropKind, m: string) =>
   (kind === 'car' ? CARS[m as keyof typeof CARS]?.name : kind === 'bike' ? BIKES[m as keyof typeof BIKES]?.name : kind === 'plane' ? FLY[m as keyof typeof FLY]?.name : KART_SPECS[m as keyof typeof KART_SPECS]?.name) ?? m;
@@ -210,6 +218,7 @@ const CSS = `
 .dir-tabs { display: flex; gap: 4px; padding: 0 12px 0 16px; }
 .dir-tabs button { flex: 1; min-width: 0; min-height: 30px; padding: 0 2px; border: 0; background: var(--m-bezel); color: var(--m-dim); font: 700 10.5px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; clip-path: var(--notch-2); }
 .dir-tabs button[aria-selected="true"] { background: var(--m-edge); color: var(--m-text); }
+@media (max-width: 359px) { .dir-tabs { gap: 3px; padding: 0 8px 0 12px; } .dir-tabs button { letter-spacing: 0; font-size: 10px; } }
 .dir .mk-body { padding: 10px 12px 12px 16px; }
 .dir.is-folded .mk-body, .dir.is-folded .dir-tabs { display: none; }
 .dir-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
@@ -266,7 +275,7 @@ const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
 const fmt = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const X = '<svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>';
 
-type Tab = 'camera' | 'shot' | 'keys' | 'props' | 'cards' | 'film';
+type Tab = 'camera' | 'shot' | 'keys' | 'props' | 'fight' | 'cards' | 'film';
 /** What a press on the picture does: aims the camera, lays a prop's route, or puts its key at the playhead there */
 type Pick = 'aim' | 'route' | 'put' | 'on';
 
@@ -348,6 +357,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <button type="button" role="tab" data-tab="shot">Shot</button>
       <button type="button" role="tab" data-tab="keys">Keys</button>
       <button type="button" role="tab" data-tab="props">Props</button>
+      <button type="button" role="tab" data-tab="fight">Fight</button>
       <button type="button" role="tab" data-tab="cards">Cards</button>
       <button type="button" role="tab" data-tab="film">Film</button>
     </div>
@@ -912,6 +922,11 @@ export function createDirectorUI(d: DirectorUIDeps) {
     for (const w of warnings) html += `<s class="dir-warn" style="left:${(w.from / len) * 100}%;width:${((w.to - w.from + WARN_STEP) / len) * 100}%"></s>`;
     // (the chosen prop's keys along the top, on the Props tab)
     if (tab === 'props') for (const k of curProp()?.keys ?? []) if (!k.along) html += `<i class="dir-pkey" style="left:${(k.at / len) * 100}%"></i>`;
+    // (the fight's bell, knockdowns and end along the top, on the Fight tab)
+    if (tab === 'fight' && film.fight) {
+      html += `<i class="dir-pkey" style="left:${(film.fight.at / len) * 100}%"></i>`;
+      for (const m of fightMoments(fightRun(film.fight), film.fight.foe)) html += `<i class="dir-pkey" style="left:${(fightAtFilm(film, m.at) / len) * 100}%"></i>`;
+    }
     tl.innerHTML = html;
     tl.append(head);
     tl.setAttribute('aria-valuemax', String(len));
@@ -973,6 +988,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     else if (tab === 'shot') html = shotTab(shot, index);
     else if (tab === 'keys') html = keysTab(shot, index);
     else if (tab === 'props') html = propsTab();
+    else if (tab === 'fight') html = fightTab();
     else if (tab === 'cards') html = cardsTab(shot);
     else html = filmTab();
     body.innerHTML = html;
@@ -1012,7 +1028,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   function shotTab(s: Shot, i: number) {
     const fol = subjectName(s.follow?.subject);
-    const follows: [string, string][] = [['', 'Nothing'], ...(film.props ?? []).map((p): [string, string] => [`prop:${p.id}`, `Prop: ${p.name}`]), ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
+    const fights: [string, string][] = film.fight ? [['fight:degen', 'Fight: Degen'], ['fight:foe', `Fight: ${foeName(film.fight.foe)}`], ['fight:both', 'Fight: both']] : [];
+    const follows: [string, string][] = [['', 'Nothing'], ...(film.props ?? []).map((p): [string, string] => [`prop:${p.id}`, `Prop: ${p.name}`]), ...fights, ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
     const eases: [Ease, string][] = [['linear', 'Steady'], ['in', 'Speed up'], ['out', 'Slow down'], ['inOut', 'Both']];
     const spot = s.follow && (s.follow.subject.kind === 'car' || s.follow.subject.kind === 'boat');
     return `
@@ -1142,6 +1159,36 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <ol class="dir-list">${keys}</ol>
       ${warns.length ? `<ul class="dir-bad">${warns.join('')}</ul>` : ''}
       <p class="mk-hint">${actor ? 'Degen is on screen through the shots his keys are in. ' : ''}Lay route: the first click is where it is at the playhead, each after it further on at the speed. Hold: it waits there.${p.kind === 'degen' ? ' An act plays from its key; in a car he goes where it goes.' : p.kind === 'plane' ? ' Up on a key is its height: it climbs and banks on its own.' : ' The traffic stops short of it.'}</p>`;
+  }
+
+  /** The ring camera Use it puts the shot on */
+  let ringSel = RING_FRAMES[0][0];
+  function fightTab() {
+    const g = film.fight;
+    if (!g)
+      return `<div class="dir-row">${btn('fadd', 'Add fight', 'title="Degen and one of the gym\'s three in the Fight Club\'s ring, in their corners from the playhead"', 'is-main')}</div>
+        <p class="mk-hint">A bout by the Fight Club's own rules, from a seed: the same fight every take. They're in their corners from the playhead, the bell two seconds on; the film slows by itself on the big hits.</p>`;
+    const moments = fightMoments(fightRun(g), g.foe)
+      .map((m) => {
+        const at = fightAtFilm(film, m.at);
+        return `<li>${n2(at)} s: ${esc(m.what)}<button type="button" data-a="fgo" data-t="${at}">Go</button></li>`;
+      })
+      .join('');
+    return `
+      <div class="dir-grid">
+        ${pick('ffoe', g.foe, FOES.map((b): [string, string] => [b, foeName(b)]), 'Opponent')}
+        ${pick('fstyle', g.style ?? 'brawler', FIGHT_STYLES.map((x): [string, string] => [x, STYLE_NAMES[x]]), 'Degen fights')}
+        ${num('fat', g.at, 0.1, 0, filmLength(film), 'In ring at (s)')}
+        <label>Seed<input value="${g.seed}" readonly></label>
+        <label class="is-check"><input type="checkbox" data-fg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
+        <label class="is-check"><input type="checkbox" data-fg="crowd"${g.crowd ? ' checked' : ''}>Crowd</label>
+      </div>
+      <div class="dir-row">${btn('fhere', 'At playhead', 'title="In their corners from the playhead"')}${btn('freroll', 'Reroll', 'title="Another fight: the next seed"', 'is-main')}${btn('fwin', 'Degen wins', 'title="The next fight Degen wins"')}${btn('fdrop', 'Delete')}</div>
+      <h3 class="dir-h">Ring cameras</h3>
+      <div class="dir-row"><label>Camera<select data-a="ringcam">${RING_FRAMES.map(([n]) => `<option value="${esc(n)}"${n === ringSel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${btn('fcam', 'Use for shot', 'title="This shot follows the fight from that camera (its keys start again)"', 'is-main')}</div>
+      <h3 class="dir-h">The bout</h3>
+      <ol class="dir-list">${moments}</ol>
+      <p class="mk-hint">Reroll till you like it: the same seed is the same fight every take. Shoulder and Reverse ride with a fighter; Ropes, Wide, Above and Dolly with both, kept under the shed; Corner from high in its corner.</p>`;
   }
 
   function cardsTab(s: Shot) {
@@ -1309,6 +1356,20 @@ export function createDirectorUI(d: DirectorUIDeps) {
         const p = curProp();
         return p && commit(setProp(film, p.id, { face: camYaw() }));
       }
+      case 'fadd':
+        return commit(addFight(film, now()));
+      case 'fhere':
+        return commit(setFight(film, { at: now() }));
+      case 'freroll':
+        return commit(reseedFight(film, false));
+      case 'fwin':
+        return commit(reseedFight(film, true));
+      case 'fdrop':
+        return commit(dropFight(film));
+      case 'fcam':
+        return commit(ringShot(film, index, ringSel));
+      case 'fgo':
+        return seek(Number(b.dataset.t));
       case 'pfollow': {
         // (riding with it from a chase framing, behind it and over it, to key or make a move from)
         const p = curProp();
@@ -1464,6 +1525,15 @@ export function createDirectorUI(d: DirectorUIDeps) {
       rideSel = v;
       return;
     }
+    if (t.dataset.a === 'ringcam') {
+      ringSel = v;
+      return;
+    }
+    if (t.dataset.f === 'ffoe') return commit(setFight(film, { foe: v as BotLevel }));
+    if (t.dataset.f === 'fstyle') return commit(setFight(film, { style: v as StyleId }));
+    if (t.dataset.f === 'fat') return has && commit(setFight(film, { at: n }));
+    if (t.dataset.fg === 'slow') return commit(setFight(film, { slow: t.checked }));
+    if (t.dataset.fg === 'crowd') return commit(setFight(film, { crowd: t.checked }));
     if (t.dataset.a === 'xsize') {
       if (v in EXPORT_SIZES) xsize = v as ExportSize;
       return;
