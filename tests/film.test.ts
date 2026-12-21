@@ -127,7 +127,9 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
     for (let t = 0; t <= filmLength(f); t += 0.05) {
       const { pos } = cameraAt(f, t);
       assert.ok(pos[0] > WALL_INNER[0] && pos[0] < WALL_INNER[2] && pos[2] > WALL_INNER[1] && pos[2] < WALL_INNER[3], `${f.id} at ${t.toFixed(2)} s: outside the wall`);
-      assert.ok(pos[1] > heightAt(pos[0], pos[2]) + 1, `${f.id} at ${t.toFixed(2)} s: in the ground`);
+      // (a ring camera, Phase 5, can go low: Ropes is a hand over the yard's slab, under the shed's roof)
+      const low = shotAt(f, t).shot.follow?.subject.kind === 'fight' ? 0.25 : 1;
+      assert.ok(pos[1] > heightAt(pos[0], pos[2]) + low, `${f.id} at ${t.toFixed(2)} s: in the ground`);
     }
   }
 });

@@ -18,7 +18,7 @@ import { FIGURE_SCALE } from './figure';
 import { createFighterFigure, disposeFigure, drawFighter, resetFigure, blocked, type FighterFigure } from './fight-figure';
 import { T } from './fight-sim';
 import { fightSpan, fightTime, type Film } from './film';
-import { DEGEN, FOE, fanCheers, fightRun, RINGSIDE, stateAt, type FightRun } from './filmfight';
+import { CANVAS, DEGEN, FOE, fanCheers, fightRun, RINGSIDE, stateAt, type FightRun } from './filmfight';
 import { FIGHT_VIEW, RING, RING_HALF } from './fightsite';
 import { clearings, type Clearing } from './makeway';
 import { loadMotion } from './actor';
@@ -74,6 +74,8 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
     [DEGEN]: createFighterFigure(group, look, false, 0, () => motion),
     [FOE]: createFighterFigure(group, foeLook, false, 41, () => motion),
   };
+  // (on the canvas, as the Fight Club's own fights stand them: on the yard's level a fighter down was under it)
+  figs[DEGEN].y = figs[FOE].y = CANVAS;
   const crowd = fansIn(scene);
   const clear: Clearing = { x: RING.x, z: RING.z, r: BERTH, on: false };
   clearings.push(clear);

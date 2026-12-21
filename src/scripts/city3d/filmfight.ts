@@ -17,11 +17,13 @@
 import { createFightSim, T, type FightEvent, type Fighter } from './fight-sim';
 import type { StyleId } from './fight-moves';
 import { BOT_LEVELS, FIGHT_BOTS, type BotLevel } from './catalog';
-import { BLEACHERS, CORNERS, RING, RING_HALF, SHED } from './fightsite';
+import { BLEACHERS, CORNERS, RING, RING_H, RING_HALF, SHED } from './fightsite';
 import type { V3 } from './film';
 
 /** The yard's slab (world.ts `SLAB`, as fightclub.ts builds on it) */
 const YARD_SLAB = 0.15;
+/** The ring's canvas: what the fighters stand on (fightclub.ts builds the ring `RING_H` up on the slab; fight.ts stands them on it) */
+export const CANVAS = YARD_SLAB + RING_H;
 
 /** A film's fight */
 export interface FilmFight {
@@ -236,7 +238,7 @@ export const CAM_SMOOTH = 0.3;
 
 /**
  * Where a fighter (or the point between them) is `s` sim seconds into the bout, as a followed thing's pose (film.ts
- * `SubjectPose`: three's heading, facing +x at 0), smoothed; `y` the ring's canvas as the fight draws it (0)
+ * `SubjectPose`: three's heading, facing +x at 0), smoothed; `y` the ring's canvas (`CANVAS`), so the ring's cameras are up from what they stand on
  */
 export function fightPose(run: FightRun, who: RingWho, s: number, smoothed = CAM_SMOOTH) {
   let x = 0;
@@ -273,7 +275,7 @@ export function fightPose(run: FightRun, who: RingWho, s: number, smoothed = CAM
   }
   const k = steps * 2 + 1;
   // (three's heading: forward is (cos yaw, -sin yaw))
-  return { x: x / k, y: 0, z: z / k, yaw: Math.atan2(-sn, c) };
+  return { x: x / k, y: CANVAS, z: z / k, yaw: Math.atan2(-sn, c) };
 }
 
 /** A ring camera: on whom, riding with them or aimed from a place in the world, where it is and what it looks at

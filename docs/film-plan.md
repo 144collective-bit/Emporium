@@ -575,6 +575,34 @@ moves, co-stars in the ring and the hit sparks not now.)
   `resetFigure()`. director.ts: `syncRing()`.
 - directorui.ts: the Fight tab.
 
+**The fight in the trailer (2026-12-21).** The owner's picks: the demo
+fight cut into the trailer itself (not a film of its own), Degen beating
+The Mayor, about 30 s, recorded to an MP4 here. Built:
+
+- After the boat and before the finale (the trailer now 75 s): outside
+  the Fight Club from the street, in under its sign to the lit ring
+  ("Step in the ring"), the bell on Wide, then the bout cut between the
+  ring cameras: Reverse (the Mayor lands first and staggers Degen),
+  Shoulder (the Mayor parries him twice), Close (Degen hits back), Wide
+  (the Mayor down in slow motion), Above (on the canvas, Degen waiting),
+  Dolly (up again, they go again), Shoulder (the knock-out in slow
+  motion), Close (Degen's face) and Corner (the Mayor on the canvas, the
+  crowd on its feet). Degen fights as a Kickboxer, seed 640534, the crowd
+  on; 27.5 s from the street to the finale.
+- Found doing it: the film stood the fighters on the yard's level, the
+  ring's canvas 0.27 above it, so a fighter down was under the canvas (on
+  their feet only their soles were); they stand on it now (`CANVAS`), as the
+  Fight Club's own fights stand them, and the ring cameras are measured
+  from it.
+- films.ts: `FIGHT_AT`, `ring()` (a shot on a ring camera from
+  `RING_FRAMES`); no shot after the fight sets the clock (its slow motion
+  lags it). filmfight.ts: `CANVAS`, `fightPose()`'s `y`. The trailer's
+  camera test lets a ring camera go to 0.25 m over the ground (Ropes).
+- **Checked:** `tests/filmfight.test.ts` (the trailer's fight: Degen wins,
+  the bell, the knockdown and the knock-out each in its shot, nothing after
+  it on the clock, about half a minute); stills through it, then the whole
+  trailer recorded to an MP4 (`npm run film -- trailer`).
+
 ### Phase 6: the range and the drones
 
 Target practice at the range: the dummies, the drones taken out of the sky,

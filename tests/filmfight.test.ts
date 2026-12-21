@@ -4,11 +4,12 @@
 // cameras on a fighter or both; caught where Degen would be in the ring and out of it at once; and it reads back sound.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basePace, cameraAt, cityClock, cityPace, fightAtFilm, fightClash, fightSpan, fightTime, filmProblems, paceAt, subjectPose, type Film, type PropKey } from '../src/scripts/city3d/film';
+import { basePace, cameraAt, shotAt, cityClock, cityPace, fightAtFilm, fightClash, fightSpan, fightTime, filmProblems, paceAt, subjectPose, type Film, type PropKey } from '../src/scripts/city3d/film';
 import { addFight, cleanFilm, dropFight, newFilm, propWarnings, reseedFight, ringShot, setDur, setFight, subjectFor, subjectName, type CamNow } from '../src/scripts/city3d/filmedit';
-import { BELL, CAM_SMOOTH, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, type FilmFight } from '../src/scripts/city3d/filmfight';
+import { BELL, CAM_SMOOTH, CANVAS, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, type FilmFight } from '../src/scripts/city3d/filmfight';
 import { T } from '../src/scripts/city3d/fight-sim';
-import { BLEACHERS, RING, RING_HALF, SHED } from '../src/scripts/city3d/fightsite';
+import { filmById } from '../src/scripts/city3d/films';
+import { BLEACHERS, RING, RING_H, RING_HALF, SHED } from '../src/scripts/city3d/fightsite';
 
 const CAM: CamNow = { pos: [10, 20, 30], target: [40, 5, 30], fov: 42 };
 const near = (a: number, b: number, e = 1e-6) => Math.abs(a - b) < e;
@@ -127,6 +128,8 @@ test('the ring\'s cameras: on a fighter or both, smoothed, and a shot put on one
   const b = stateAt(r.foe, s / T.tick);
   const raw = fightPose(r, 'both', s, 0);
   assert.ok(near(raw.x, (a.x + b.x) / 2) && near(raw.z, (a.z + b.z) / 2));
+  // (up on the ring's canvas, where the fighters stand: the yard's slab and the ring on it)
+  assert.ok(near(raw.y, 0.15 + RING_H, 1e-9) && CANVAS === raw.y);
   // (facing from Degen to him: three's heading, forward (cos, -sin))
   const d = Math.hypot(b.x - a.x, b.z - a.z);
   assert.ok(near(Math.cos(raw.yaw), (b.x - a.x) / d, 1e-9) && near(-Math.sin(raw.yaw), (b.z - a.z) / d, 1e-9));
@@ -213,4 +216,29 @@ test('a fight reads back sound: kept as it was, anything broken left out', () =>
   assert.equal(late.fight?.at, 19.95);
   assert.equal(late.fight?.style, undefined);
   assert.deepEqual(filmProblems(late), []);
+});
+
+test("the trailer's fight: Degen beats the Mayor, each moment in its shot, and no shot after it sets the clock", () => {
+  const f = filmById('trailer')!;
+  assert.ok(f.fight && f.fight.foe === 'hard');
+  const run = fightRun(f.fight);
+  assert.equal(run.winner, DEGEN);
+  const at = (what: string) => {
+    const m = fightMoments(run, f.fight!.foe).find((x) => x.what.startsWith(what));
+    assert.ok(m, what);
+    return shotAt(f, fightAtFilm(f, m.at)).shot.id;
+  };
+  assert.equal(at('Bell'), 'bell');
+  assert.equal(at('Knockdown'), 'down');
+  assert.equal(at('K.O.'), 'ko');
+  // (it's over a good while before the finale: the crowd up, the card)
+  const ko = fightMoments(run, f.fight.foe).find((x) => x.what.startsWith('K.O.'))!;
+  const win = f.shots.findIndex((s) => s.id === 'won');
+  assert.ok(fightAtFilm(f, ko.at) < f.shots.slice(0, win).reduce((a, s) => a + s.dur, 0));
+  // (its slow motion lags the clock from the fight on: a shot after it that set the clock would land off its beat)
+  const first = shotAt(f, f.fight.at).index;
+  for (const s of f.shots.slice(first)) assert.equal(s.clock, undefined, s.id);
+  // (about half a minute, from its first shot to the finale)
+  const len = f.shots.slice(first, f.shots.length - 1).reduce((a, s) => a + s.dur, 0);
+  assert.ok(len > 24 && len < 32, `${len}`);
 });

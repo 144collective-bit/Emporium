@@ -17,10 +17,13 @@
  * goes forward through the film (`onBeat()` finds each shot's moment after
  * the one before).
  *
+ * Phase 5's fight is cut in before the finale (its slow motion slows the clock with it, so no shot after it sets one).
+ *
  * All copy is draft until the owner says otherwise: made-up names only,
  * never the token, a price or a number on a card.
  */
-import type { Film } from './film';
+import type { CamKey, Film, Shot } from './film';
+import { ringFraming } from './filmfight';
 import { MONO_PERIOD } from './monorail';
 
 /** The airport's timetable's period (airfield.ts PERIOD: every flight's cycle) */
@@ -34,6 +37,22 @@ const TAKEOFF = onBeat(DAY + 40, AIR, 20);
 /** The monorail just out of Downtown Link (it leaves at 12) */
 const MONO_OUT = onBeat(TAKEOFF + 20, MONO_PERIOD, 18);
 
+/**
+ * The fight (Phase 5's demo, the owner's picks of 2026-12-21: in the trailer, Degen beating The Mayor, about 30 s): his
+ * corner from 44 s into the trailer, the bell two seconds on. Kickboxer seed 640534 (filmfight.ts `fightRun()`): the
+ * Mayor staggers him early and parries him twice; he comes back, staggers him and puts him down, the Mayor gets up and
+ * Degen finishes it. In the trailer's seconds (with the slow motion): the bell at 46, Degen staggered 47.7, parried
+ * 50.7 and 51.5, the Mayor staggered 53.0 and down 54.6, up 59.1, the K.O. 62.2.
+ */
+const FIGHT_AT = 44;
+/** A shot on one of the ring's cameras (filmfight.ts `RING_FRAMES`), with its move over the shot */
+function ring(id: string, name: string, cam: string, dur: number, more: Partial<Shot> = {}): Shot {
+  const fr = ringFraming(cam);
+  const keys: CamKey[] = [{ at: 0, pos: [...fr.pos], target: [...fr.target] }];
+  if (fr.to) keys.push({ at: dur, pos: [...fr.to.pos], target: [...fr.to.target] });
+  return { id, name, dur, follow: { subject: { kind: 'fight', who: fr.who }, how: fr.how }, keys, ...more };
+}
+
 const TRAILER: Film = {
   id: 'trailer',
   name: 'The Trenches: the trailer',
@@ -41,6 +60,7 @@ const TRAILER: Film = {
   bars: true,
   fov: 42,
   clock: DAY,
+  fight: { foe: 'hard', seed: 640534, at: FIGHT_AT, style: 'kickboxer', crowd: true },
   shots: [
     // Out of the dark, high over the river, drifting in on downtown and the Emporium: the title
     {
@@ -157,6 +177,39 @@ const TRAILER: Film = {
         { at: 4, pos: [-6, 1.2, 2.6], target: [10, 0.8, 0] },
       ],
     },
+    // The fight (Phase 5): outside the Fight Club on the south bank, in from the street under its sign to the lit ring
+    {
+      id: 'club',
+      name: 'The Fight Club',
+      dur: 3.8,
+      ease: 'out',
+      shake: 0.03,
+      keys: [
+        { at: 0, pos: [99.5, 3.4, 133.5], target: [102, 1.3, 149.3] },
+        { at: 3.8, pos: [101.2, 1.8, 140.2], target: [102, 1.1, 149.3], fov: 46 },
+      ],
+      cards: [{ kind: 'line', text: 'Step in the ring', from: 0.6, to: 3.5, place: 'low' }],
+    },
+    // The bell, the two of them and the crowd round the ropes
+    ring('bell', 'The bell', 'Wide', 1.5),
+    // Over the Mayor's shoulder: he lands first and staggers Degen
+    ring('first', 'The Mayor lands first', 'Reverse', 2.3, { shake: 0.02 }),
+    // Over Degen's shoulder, the Mayor parrying him twice
+    ring('parried', 'Parried', 'Shoulder', 2.6, { shake: 0.02 }),
+    // Degen's face as he lands one back
+    ring('back', 'Degen hits back', 'Close', 1.7),
+    // Back and up over the ring, the Mayor going down in slow motion
+    ring('down', 'The Mayor down', 'Wide', 2.7),
+    // From above, the Mayor on the canvas and Degen waiting
+    ring('waits', 'Degen waits', 'Above', 2.4),
+    // Round the ring as the Mayor gets up and they go again
+    ring('again', 'Up again', 'Dolly', 2.6),
+    // Over Degen's shoulder, the knock-out in slow motion
+    ring('ko', 'The knock-out', 'Shoulder', 2.6, { shake: 0.02 }),
+    // Degen's face, it won
+    ring('won', 'Degen stands', 'Close', 1.6),
+    // From high in the shed's corner, the Mayor on the canvas and the crowd on its feet
+    ring('win', 'Degen wins', 'Corner', 3.7),
     // Pulled back and up from the hologram over the lit city, the title again, to black
     {
       id: 'finale',

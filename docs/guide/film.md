@@ -51,7 +51,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   into its climb in `propAt()`).
 - `films.ts` (DOM-free): `FILMS`, `filmById()`. The trailer (`trailer`),
   built a part a phase; its keys are world numbers, as the review views'
-  are. A new film or shot must pass the tests: inside the wall and over the
+  are, but for its fight's (Phase 5, the owner's pick of 2026-12-21:
+  Degen beating The Mayor before the finale, `FIGHT_AT`), whose shots are
+  on the ring cameras through `ring()`. No shot after the fight may set
+  the clock (its slow motion lags it). A new film or shot must pass the tests: inside the wall and over the
   ground all the way, cards short.
 - `director.ts` (its own chunk, loaded only for `?film`): `createDirector()`.
   Hides the city's own buttons, cards and pins (`.is-film`), clear night or
@@ -229,7 +232,9 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   filmring.ts, its own chunk, draws it with fight-figure.ts). Reroll for
   another fight, Degen wins for one he wins; Use for shot puts the shot on
   a ring camera. The film's time slows by itself round the big hits
-  (`cityPace()` through `fightSeconds()`), the whole city with it.
+  (`cityPace()` through `fightSeconds()`), the whole city with it. The
+  fighters stand on the ring's canvas (filmfight.ts `CANVAS`, the slab and
+  `RING_H` up), and the ring cameras are measured from it.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by
