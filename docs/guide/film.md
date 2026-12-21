@@ -235,6 +235,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   (`cityPace()` through `fightSeconds()`), the whole city with it. The
   fighters stand on the ring's canvas (filmfight.ts `CANVAS`, the slab and
   `RING_H` up), and the ring cameras are measured from it.
+  Hit effects (films only): the Fight Club's sparks, starburst, white flash
+  and stars round a downed head, from the bout's clock (`sparksAt()`,
+  `flashing()`, `downStars()` in filmfight.ts, drawn by filmring.ts);
+  `FilmFight.fx` `false` turns them off (the Fight tab's Hit effects).
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by

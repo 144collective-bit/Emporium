@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basePace, cameraAt, shotAt, cityClock, cityPace, fightAtFilm, fightClash, fightSpan, fightTime, filmProblems, paceAt, subjectPose, type Film, type PropKey } from '../src/scripts/city3d/film';
 import { addFight, cleanFilm, dropFight, newFilm, propWarnings, reseedFight, ringShot, setDur, setFight, subjectFor, subjectName, type CamNow } from '../src/scripts/city3d/filmedit';
-import { BELL, CAM_SMOOTH, CANVAS, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, type FilmFight } from '../src/scripts/city3d/filmfight';
+import { BELL, CAM_SMOOTH, CANVAS, downStars, flashing, HIT_FX, sparksAt, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, type FilmFight } from '../src/scripts/city3d/filmfight';
 import { T } from '../src/scripts/city3d/fight-sim';
 import { filmById } from '../src/scripts/city3d/films';
 import { BLEACHERS, RING, RING_H, RING_HALF, SHED } from '../src/scripts/city3d/fightsite';
@@ -203,7 +203,7 @@ test('what happens, for the editor: the bell, the knockdowns, the end; a reroll 
 });
 
 test('a fight reads back sound: kept as it was, anything broken left out', () => {
-  const f = ringShot({ ...film(20), fight: { foe: 'hard', seed: 77, at: 1.5, style: 'street', slow: false, crowd: true } }, 0, 'Corner');
+  const f = ringShot({ ...film(20), fight: { foe: 'hard', seed: 77, at: 1.5, style: 'street', slow: false, crowd: true, fx: false } }, 0, 'Corner');
   const back = cleanFilm(JSON.parse(JSON.stringify(f)))!;
   assert.deepEqual(back.fight, f.fight);
   assert.deepEqual(back.shots[0].follow, f.shots[0].follow);
@@ -241,4 +241,47 @@ test("the trailer's fight: Degen beats the Mayor, each moment in its shot, and n
   // (about half a minute, from its first shot to the finale)
   const len = f.shots.slice(first, f.shots.length - 1).reduce((a, s) => a + s.dur, 0);
   assert.ok(len > 24 && len < 32, `${len}`);
+});
+
+test('the hit effects: sparks and a starburst where each blow lands, the one hit flashing, stars round a head that is down', () => {
+  const run = fightRun({ foe: 'hard', seed: 640534, style: 'kickboxer' });
+  const hits = run.events.filter(({ e }) => e.kind === 'hit');
+  const blocks = run.events.filter(({ e }) => e.kind === 'block');
+  assert.ok(hits.length && blocks.length);
+  for (const { tick, e } of [...hits, ...blocks]) {
+    if (e.kind !== 'hit' && e.kind !== 'block') continue;
+    const at = tick * T.tick;
+    // (just as it lands: both, at the point of contact up on the canvas, young, the guard's cyan and a hit's yellow)
+    const now = sparksAt(run, at + 0.01).filter((k) => near(k.x, e.x, 1e-9) && near(k.z, e.z, 1e-9));
+    assert.deepEqual(now.map((k) => k.what).sort(), ['burst', 'star']);
+    for (const k of now) {
+      assert.ok(near(k.y, CANVAS + e.y, 1e-9) && k.age > 0 && k.age < 0.1);
+      assert.equal(k.kind, e.kind === 'block' ? 'block' : e.heavy ? 'heavy' : 'hit');
+    }
+    // (grown and faded, and gone once their life's through; the same every time it's asked)
+    const later = sparksAt(run, at + HIT_FX.star.life * 0.9).filter((k) => k.what === 'star' && near(k.x, e.x, 1e-9) && near(k.z, e.z, 1e-9));
+    if (later.length && !(e.kind === 'hit' && e.heavy)) assert.ok(later[0].size > now.find((k) => k.what === 'star')!.size);
+    assert.ok(sparksAt(run, at + 0.6).every((k) => !(near(k.x, e.x, 1e-9) && near(k.z, e.z, 1e-9) && near(k.spin, (tick * 2.39996) % Math.PI, 1e-9))));
+    assert.deepEqual(sparksAt(run, at + 0.05), sparksAt(run, at + 0.05));
+    // (the one hit flashes for a moment, not the one who threw it)
+    if (e.kind === 'hit') {
+      assert.ok(flashing(run, at + 0.01).has(e.target));
+      assert.ok(!flashing(run, at + 0.2).has(e.target) || hits.some((h) => h.e.kind === 'hit' && h.e.target === e.target && Math.abs(h.tick * T.tick - at - 0.2) < HIT_FX.flash));
+    }
+  }
+  // (before the bell, nothing; switched off, nothing)
+  assert.equal(sparksAt(run, -1).length, 0);
+  const t0 = hits[0].tick * T.tick + 0.01;
+  assert.equal(sparksAt(run, t0, { fx: false }).length, 0);
+  assert.equal(flashing(run, t0, { fx: false }).size, 0);
+  // Stars circle the head of a fighter down, behind the feet, and only while down
+  const down = run.events.find(({ e }) => e.kind === 'knockdown')!;
+  const u = down.tick + 30;
+  const f = stateAt(run.foe, u);
+  assert.ok(f.down > 0);
+  const st = downStars(f, u * T.tick);
+  assert.equal(st.length, 5);
+  for (const p of st) assert.ok(p[1] > CANVAS && Math.hypot(p[0] - f.x, p[2] - f.z) < 1.2);
+  assert.equal(downStars(stateAt(run.foe, 0), 0).length, 0);
+  assert.equal(downStars(f, u * T.tick, { fx: false }).length, 0);
 });

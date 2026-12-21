@@ -8,6 +8,11 @@
  * frames before: played on, each frame steps them on from the last (a tick at a time, the block's jolt where the bout
  * has one); sought anywhere else (a scrub, a cut, the film played back from the start), they're let go of and run on
  * from a moment shortly before (`WARM`), so the same moment draws the same however it was come to.
+ *
+ * The hit effects (films only, the owner's pick of 2026-12-21) are the Fight Club's own look (fight.ts): a glowing
+ * burst of sparks and the cartoon starburst where a blow lands (cyan on a guard), the one hit flashing white, stars
+ * round a head that's down. Worked out afresh each frame from the bout's clock (filmfight.ts `sparksAt()`,
+ * `flashing()`, `downStars()`), so slow motion draws them out and a scrub or an export shows them the same.
  */
 import * as THREE from 'three';
 import { createCrowd, HIP_HEIGHT, loadHeads, lookOutfit, type Crowd } from './character';
@@ -17,8 +22,9 @@ import { secondsOf, type CrowdClip } from './crowdclips';
 import { FIGURE_SCALE } from './figure';
 import { createFighterFigure, disposeFigure, drawFighter, resetFigure, blocked, type FighterFigure } from './fight-figure';
 import { T } from './fight-sim';
-import { fightSpan, fightTime, type Film } from './film';
-import { CANVAS, DEGEN, FOE, fanCheers, fightRun, RINGSIDE, stateAt, type FightRun } from './filmfight';
+import { cameraAt, fightSpan, fightTime, type Film } from './film';
+import { CANVAS, DEGEN, FOE, HIT_FX, downStars, fanCheers, fightRun, flashing, RINGSIDE, sparksAt, stateAt, type FightRun, type Spark } from './filmfight';
+import { canvasTex, fx, glowTex } from './kit';
 import { FIGHT_VIEW, RING, RING_HALF } from './fightsite';
 import { clearings, type Clearing } from './makeway';
 import { loadMotion } from './actor';
@@ -52,6 +58,33 @@ const showFans = (c: Crowd, on: boolean) => {
   for (const m of c.meshes) m.visible = on;
 };
 
+/** A starburst of radiating lines: the cartoon impact at the point of contact (fight.ts's, drawn the same) */
+const impactTex = canvasTex(128, 128, (g) => {
+  g.translate(64, 64);
+  g.strokeStyle = '#fff';
+  g.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + (i % 2 ? 0.12 : 0);
+    const len = i % 3 === 0 ? 58 : i % 2 ? 40 : 48;
+    g.lineWidth = i % 3 === 0 ? 5 : 3.5;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+    g.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+    g.stroke();
+  }
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(0, 0, 9, 0, Math.PI * 2);
+  g.fill();
+});
+/** Each effect's colour, as fight.ts has them */
+const FX_COLOUR: Record<Spark['what'], Record<Spark['kind'], string>> = {
+  burst: { hit: '#ffe44d', heavy: '#ffe44d', block: '#00eaff' },
+  star: { hit: '#fff2a8', heavy: '#ffe44d', block: '#8ff6ff' },
+};
+/** At most this many sparks and starbursts at once (a chain's three blows' both) */
+const FX_POOL = 8;
+
 export interface Ring {
   /** The fight at `t` seconds into the film */
   pose(film: Film, t: number): void;
@@ -76,6 +109,76 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
   };
   // (on the canvas, as the Fight Club's own fights stand them: on the yard's level a fighter down was under it)
   figs[DEGEN].y = figs[FOE].y = CANVAS;
+  // The hit effects: a pool of sprites for the sparks and starbursts, five stars for each fighter, the white flash
+  const sprite = (map: THREE.Texture, additive: boolean) => {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    m.visible = false;
+    group.add(fx(m));
+    return m;
+  };
+  const glows = Array.from({ length: FX_POOL }, () => sprite(glowTex, true));
+  const bursts = Array.from({ length: FX_POOL }, () => sprite(impactTex, false));
+  const stars = Object.fromEntries(
+    ([DEGEN, FOE] as const).map((id) => [
+      id,
+      Array.from({ length: 5 }, () => {
+        const m = sprite(glowTex, true);
+        (m.material as THREE.SpriteMaterial).color.set('#fff3a0');
+        m.scale.setScalar(0.16);
+        return m;
+      }),
+    ]),
+  ) as Record<typeof DEGEN | typeof FOE, THREE.Sprite[]>;
+  const flashMat = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false });
+  /** A flashing figure's own materials, put back when it stops */
+  const saved = new Map<FighterFigure, { m: THREE.Mesh; mat: THREE.Material | THREE.Material[] }[]>();
+  const setFlash = (fg: FighterFigure, on: boolean) => {
+    if (on === saved.has(fg)) return;
+    if (on) {
+      const keep: { m: THREE.Mesh; mat: THREE.Material | THREE.Material[] }[] = [];
+      fg.degen.g.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        keep.push({ m, mat: m.material });
+        m.material = flashMat;
+      });
+      saved.set(fg, keep);
+    } else {
+      for (const { m, mat } of saved.get(fg)!) m.material = mat;
+      saved.delete(fg);
+    }
+  };
+  const drawFx = (r: FightRun, f: Film, t: number, s: number, u: number) => {
+    const g = f.fight!;
+    const [cx, cy, cz] = cameraAt(f, t).pos;
+    const sparks = sparksAt(r, s, g).filter((k) => Math.hypot(k.x - cx, k.y - cy, k.z - cz) > HIT_FX.near);
+    const glow = sparks.filter((k) => k.what === 'burst').slice(-FX_POOL);
+    const star = sparks.filter((k) => k.what === 'star').slice(-FX_POOL);
+    const put = (pool: THREE.Sprite[], list: Spark[], fade: (age: number) => number) =>
+      pool.forEach((m, i) => {
+        const k = list[i];
+        m.visible = !!k;
+        if (!k) return;
+        const mat = m.material as THREE.SpriteMaterial;
+        m.position.set(k.x, k.y, k.z);
+        m.scale.setScalar(k.size);
+        mat.color.set(FX_COLOUR[k.what][k.kind]);
+        mat.opacity = fade(k.age);
+        mat.rotation = k.spin;
+      });
+    put(glows, glow, (a) => 1 - a);
+    put(bursts, star, (a) => 1 - a * a);
+    const lit = flashing(r, s, g);
+    for (const id of [DEGEN, FOE] as const) {
+      setFlash(figs[id], lit.has(id));
+      const at = downStars(stateAt(id === DEGEN ? r.degen : r.foe, u), s, g);
+      stars[id].forEach((m, i) => {
+        m.visible = !!at[i];
+        if (at[i]) m.position.set(...at[i]);
+      });
+    }
+  };
+
   const crowd = fansIn(scene);
   const clear: Clearing = { x: RING.x, z: RING.z, r: BERTH, on: false };
   clearings.push(clear);
@@ -128,6 +231,7 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
         if (Number.isInteger(next)) for (const id of blocks.get(next) ?? []) blocked(figs[id as typeof DEGEN | typeof FOE]);
         last = next;
       }
+      drawFx(r, f, t, s, u);
       if (f.fight.crowd) {
         const k = Math.max(0, s);
         RINGSIDE.forEach((fan, i) => {
@@ -145,7 +249,12 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
       showFans(crowd, false);
       const k = clearings.indexOf(clear);
       if (k >= 0) clearings.splice(k, 1);
-      for (const fg of Object.values(figs)) disposeFigure(fg);
+      for (const fg of Object.values(figs)) {
+        setFlash(fg, false);
+        disposeFigure(fg);
+      }
+      for (const m of [...glows, ...bursts, ...stars[DEGEN], ...stars[FOE]]) (m.material as THREE.Material).dispose();
+      flashMat.dispose();
       group.removeFromParent();
     },
   };

@@ -14,7 +14,8 @@
  * - **The ring's cameras** (`RING_FRAMES`, `fightPose()`): framings on a fighter or on both, smoothed so the
  *   fighters' twitches don't shake the picture.
  */
-import { createFightSim, T, type FightEvent, type Fighter } from './fight-sim';
+import { createFightSim, forward, T, type FightEvent, type Fighter } from './fight-sim';
+import { SIZE_K } from './figure';
 import type { StyleId } from './fight-moves';
 import { BOT_LEVELS, FIGHT_BOTS, type BotLevel } from './catalog';
 import { BLEACHERS, CORNERS, RING, RING_H, RING_HALF, SHED } from './fightsite';
@@ -39,6 +40,8 @@ export interface FilmFight {
   slow?: false;
   /** People round the ring and on the bleachers */
   crowd?: true;
+  /** No hit effects (the sparks, the starburst, the flash and the stars: on unless this says) */
+  fx?: false;
 }
 
 export const FIGHT_STYLES: readonly StyleId[] = ['brawler', 'kickboxer', 'street'];
@@ -385,6 +388,79 @@ export function fanCheers(run: FightRun, i: number, s: number): boolean {
 /* ---------- What happens, for the editor ---------- */
 
 /** The bout's moments (sim seconds): the bell, the knockdowns (who went down), the knock-out, the end and who won */
+/* ---------- The hit effects (films only, the owner's pick of 2026-12-21: the Fight Club's own look) ---------- */
+
+/**
+ * How long each lasts (sim seconds, so slow motion draws them out) and how big it grows, as fight.ts draws them: a
+ * glowing burst of sparks and the cartoon starburst at the point of contact, yellow for a hit (bigger for a heavy one),
+ * cyan on a guard; the one hit flashing white for a moment (a tick, where the game holds it two frames)
+ */
+export const HIT_FX = {
+  burst: { life: 1 / 3.4, heavyLife: 1 / 2.6, size: 0.3, grow: 0.55, heavySize: 0.5, heavyGrow: 0.9 },
+  star: { life: 1 / 4.5, heavyLife: 1 / 3.2, size: 0.4, grow: 0.7, heavySize: 0.55, heavyGrow: 1.1 },
+  /** (a tick: slowed, it's still only a few frames) */
+  flash: 1 / 60,
+  /** Nearer the camera than this (m), a spark's hidden: a blow by the lens would fill the frame */
+  near: 0.9,
+};
+/** A spark burst or starburst on screen: where, how far through its life (0-1), its size, its kind and its turn */
+export interface Spark {
+  x: number;
+  y: number;
+  z: number;
+  /** 0 when it lands, 1 when it's gone */
+  age: number;
+  size: number;
+  /** The burst's glow or the starburst's lines */
+  what: 'burst' | 'star';
+  kind: 'hit' | 'heavy' | 'block';
+  /** The starburst's turn (radians; worked out from the tick, the same every take) */
+  spin: number;
+}
+
+/** The sparks and starbursts showing `s` sim seconds into the bout (none with `fx` off), the newest last */
+export function sparksAt(run: FightRun, s: number, g?: Pick<FilmFight, 'fx'>): Spark[] {
+  const out: Spark[] = [];
+  if (g?.fx === false || s < 0) return out;
+  const most = Math.max(HIT_FX.burst.life, HIT_FX.burst.heavyLife, HIT_FX.star.life, HIT_FX.star.heavyLife);
+  for (const { tick, e } of run.events) {
+    const at = tick * T.tick;
+    if (at > s) break;
+    if (s - at > most || (e.kind !== 'hit' && e.kind !== 'block')) continue;
+    const kind = e.kind === 'block' ? 'block' : e.heavy ? 'heavy' : 'hit';
+    const big = kind === 'heavy';
+    for (const what of ['burst', 'star'] as const) {
+      const k = HIT_FX[what];
+      const age = (s - at) / (big ? k.heavyLife : k.life);
+      if (age >= 1) continue;
+      out.push({ x: e.x, y: CANVAS + e.y, z: e.z, age, size: (big ? k.heavySize : k.size) + age * (big ? k.heavyGrow : k.grow), what, kind, spin: (tick * 2.39996) % Math.PI });
+    }
+  }
+  return out;
+}
+/** Who's flashing white `s` sim seconds into the bout: the one hit, for a moment (none with `fx` off) */
+export function flashing(run: FightRun, s: number, g?: Pick<FilmFight, 'fx'>): Set<string> {
+  const out = new Set<string>();
+  if (g?.fx === false || s < 0) return out;
+  for (const { tick, e } of run.events) {
+    const at = tick * T.tick;
+    if (at > s) break;
+    if (e.kind === 'hit' && s - at < HIT_FX.flash) out.add(e.target);
+  }
+  return out;
+}
+/** The stars circling a fighter's head while they're down (fight.ts `placeStars()`: the head lies behind the feet) */
+export function downStars(f: Pick<Fighter, 'x' | 'z' | 'yaw' | 'down'>, s: number, g?: Pick<FilmFight, 'fx'>, n = 5): V3[] {
+  if (g?.fx === false || f.down <= 0) return [];
+  const [fx, fz] = forward(f.yaw);
+  const hx = f.x - fx * 0.85 * SIZE_K;
+  const hz = f.z - fz * 0.85 * SIZE_K;
+  return Array.from({ length: n }, (_, i) => {
+    const a = s * 3 + (i / n) * Math.PI * 2;
+    return [hx + Math.cos(a) * 0.3 * SIZE_K, CANVAS + (0.42 + Math.sin(a * 2) * 0.05) * SIZE_K, hz + Math.sin(a) * 0.3 * SIZE_K] as V3;
+  });
+}
+
 export function fightMoments(run: FightRun, foe: BotLevel): { at: number; what: string }[] {
   const out: { at: number; what: string }[] = [];
   const name = (id: string) => (id === DEGEN ? 'Degen' : foeName(foe));

@@ -1182,6 +1182,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         <label>Seed<input value="${g.seed}" readonly></label>
         <label class="is-check"><input type="checkbox" data-fg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
         <label class="is-check"><input type="checkbox" data-fg="crowd"${g.crowd ? ' checked' : ''}>Crowd</label>
+        <label class="is-check"><input type="checkbox" data-fg="fx"${g.fx === false ? '' : ' checked'}>Hit effects</label>
       </div>
       <div class="dir-row">${btn('fhere', 'At playhead', 'title="In their corners from the playhead"')}${btn('freroll', 'Reroll', 'title="Another fight: the next seed"', 'is-main')}${btn('fwin', 'Degen wins', 'title="The next fight Degen wins"')}${btn('fdrop', 'Delete')}</div>
       <h3 class="dir-h">Ring cameras</h3>
@@ -1534,6 +1535,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     if (t.dataset.f === 'fat') return has && commit(setFight(film, { at: n }));
     if (t.dataset.fg === 'slow') return commit(setFight(film, { slow: t.checked }));
     if (t.dataset.fg === 'crowd') return commit(setFight(film, { crowd: t.checked }));
+    if (t.dataset.fg === 'fx') return commit(setFight(film, { fx: t.checked }));
     if (t.dataset.a === 'xsize') {
       if (v in EXPORT_SIZES) xsize = v as ExportSize;
       return;

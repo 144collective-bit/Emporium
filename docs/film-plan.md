@@ -603,6 +603,22 @@ The Mayor, about 30 s, recorded to an MP4 here. Built:
   it on the clock, about half a minute); stills through it, then the whole
   trailer recorded to an MP4 (`npm run film -- trailer`).
 
+**Hit effects (2026-12-21).** The owner's pick: in films only (the Fight
+Club's own bouts stay as they are). The Fight Club's own look (fight.ts),
+worked out from the bout's clock rather than played on, so slow motion
+draws them out and a scrub or an export shows the same: a glowing burst of
+sparks and the cartoon starburst where each blow lands (yellow, bigger for
+a heavy one; cyan on a guard), the one hit flashing white for a tick,
+stars circling a head that's down. Hidden within 0.9 m of the lens (a
+blow by the Close camera filled the frame). Hit effects on the Fight tab
+(on unless unticked).
+
+- filmfight.ts: `HIT_FX`, `Spark`, `sparksAt()`, `flashing()`,
+  `downStars()`; `FilmFight.fx` (`false`: none). filmring.ts: the sprites
+  (`impactTex`, the kit's `glowTex`), the flash's materials swapped and put
+  back. filmedit.ts: `setFight({ fx })`, kept as it's read.
+- **Checked:** `tests/filmfight.test.ts`; stills of the trailer's hits.
+
 ### Phase 6: the range and the drones
 
 Target practice at the range: the dummies, the drones taken out of the sky,

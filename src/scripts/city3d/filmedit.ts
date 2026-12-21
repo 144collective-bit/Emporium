@@ -1005,6 +1005,7 @@ function cleanFight(v: unknown, len: number): FilmFight | undefined {
   if (FIGHT_STYLES.includes(o.style as StyleId) && o.style !== 'brawler') g.style = o.style as StyleId;
   if (o.slow === false) g.slow = false;
   if (o.crowd === true) g.crowd = true;
+  if (o.fx === false) g.fx = false;
   return g;
 }
 
@@ -1420,7 +1421,7 @@ export function addFight(f: Film, at: number): Film {
   return { ...f, fight: { ...g, seed: nextSeed(g, true) } };
 }
 /** The fight changed (its opponent, seed, start, style, slow motion, crowd) */
-export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: number; style?: StyleId; slow?: boolean; crowd?: boolean }): Film {
+export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: number; style?: StyleId; slow?: boolean; crowd?: boolean; fx?: boolean }): Film {
   if (!f.fight) return f;
   const g: FilmFight = { ...f.fight };
   if (patch.foe && BOT_LEVELS.includes(patch.foe)) g.foe = patch.foe;
@@ -1434,6 +1435,8 @@ export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: n
   else if (patch.slow === true) delete g.slow;
   if (patch.crowd === true) g.crowd = true;
   else if (patch.crowd === false) delete g.crowd;
+  if (patch.fx === false) g.fx = false;
+  else if (patch.fx === true) delete g.fx;
   return { ...f, fight: g };
 }
 /** Another fight from the same corner: the next seed (one Degen wins, if asked) */
