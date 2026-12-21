@@ -89,11 +89,15 @@ function runway(b: Batch, sx0: number, sx1: number, low: boolean) {
     }
   }
   // Edge lights: white along it, green at the threshold, red at the end (each end both, for each way it's flown)
-  const gap = low ? 60 : 30;
+  // (the improvement loop's H38: on phones, 0.2 a side every 60, they were under a pixel from the runway's own view and
+  // it read unlit by night) Every 30 on both tiers; on phones each a fitting 0.45 a side, so the line shows far off;
+  // the same lit material (no new draws), a point's worth of it, under the bloom's threshold but for its core
+  const gap = 30;
+  const r = low ? 0.225 : 0.1;
   for (let x = x0; x <= x1 + 1e-6; x += gap) {
     if (!inS(x, sx0, sx1)) continue;
     const c = x === x0 || x === x1 ? '#3dff7a' : '#fff6e0';
-    for (const s of [-1, 1]) box(b, x - 0.1, 0.18, z + s * (half + 0.8) - 0.1, x + 0.1, 0.3, z + s * (half + 0.8) + 0.1, light(c));
+    for (const s of [-1, 1]) box(b, x - r, 0.18, z + s * (half + 0.8) - r, x + r, low ? 0.4 : 0.3, z + s * (half + 0.8) + r, light(c));
   }
   for (const end of [x0, x1])
     if (inS(end, sx0, sx1)) for (let k = -half + 0.6; k <= half - 0.5; k += 1.6) box(b, end - 0.1, 0.12, z + k - 0.1, end + 0.1, 0.22, z + k + 0.1, light('#ff2b2b'));
