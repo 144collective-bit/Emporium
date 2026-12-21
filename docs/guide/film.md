@@ -54,8 +54,16 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   are, but for its fight's (Phase 5, the owner's pick of 2026-12-21:
   Degen beating The Mayor before the finale, `FIGHT_AT`), whose shots are
   on the ring cameras through `ring()`. No shot after the fight may set
-  the clock (its slow motion lags it). A new film or shot must pass the tests: inside the wall and over the
-  ground all the way, cards short.
+  the clock (its slow motion lags it). Phase 8's cut (2026-12-21, about
+  85 s): the city's shots trimmed (the boat left out), the range
+  (`range()`, `RANGE_SHOTS` on the range's cameras), the race (`race()`,
+  `RACE_SHOTS`, each putting the race on to its beat at its cut:
+  `RACE_BEATS`, held to `raceRun()` by the tests), the fight, the finale.
+  `trailer-phone` is the same film for phones (9:16, no bars, every lens
+  opened up by `PHONE_OPEN`): record it with `FILM_SIZE=1080x1920`. A new
+  film or shot must pass the tests: inside the wall and over the ground
+  all the way (a range camera over the street, a race camera over the
+  track), cards short.
 - `director.ts` (its own chunk, loaded only for `?film`): `createDirector()`.
   Hides the city's own buttons, cards and pins (`.is-film`), clear night or
   day (`benchSky`), the overlay inside `[data-city3d]` (the bars, the cards,

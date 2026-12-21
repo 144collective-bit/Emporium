@@ -736,13 +736,34 @@ told. The free-run and the climb over a wall are left for later.
   The director fetches it when a film has a race (`syncRace()`).
 - **Checked:** `tests/filmrace.test.ts`; stills of every camera.
 
-### Phase 8: the cut
+### Phase 8: the cut (built 2026-12-21)
 
-The whole trailer put together (about 60 to 90 s): the order, the pace,
-the cards' words with the owner. A sound track only if the owner supplies
-one (put on with ffmpeg; the city's own sound stays off until a visitor
-turns it on). A 9:16 cut for phones (its own framing, no bars) and
-1080p.
+The owner's pick (2026-12-21): **about 90 s, 16:9 and 9:16**. A sound
+track only if the owner supplies one (put on with ffmpeg; the city's own
+sound stays off until a visitor turns it on). The cards' words are drafts
+for the owner to change.
+
+- **The order (films.ts, about 85 s).** The city by night (30.8 s: each of
+  its shots trimmed, the boat left out): over the river with the title,
+  under Harbour Bridge, up the Emporium, the Neon Mile, the raised
+  highway, jet A's take-off and climb, the monorail. The range (8.6 s,
+  "Clear the skies"): Degen on a street of shops south-west of the
+  Emporium with the rifle, three drones down in slow motion (Low front,
+  Drone, Side, Low back; Under showed only sky and Shoulder the back of
+  his head, so they're left out). The race (12.8 s, "Own the track"): the
+  grid and the GO on his face, through the field, into the lead side by
+  side, over the crest in slow motion by his front wheel, the flag on
+  his face. The
+  fight as Phase 5 cut it (27.5 s), the finale (5.5 s).
+- **The phone cut (`trailer-phone`).** The same shots, no bars, every
+  lens opened up (`PHONE_OPEN`: the tall picture's height through the
+  wide one's, so its width is the wide picture's middle) so what's
+  framed stays framed; recorded at 1080x1920.
+- **A scene's slow motion stops when it's off screen** (Phase 7's change):
+  the range's later takedowns never slow the race.
+- **Checked:** `tests/film.test.ts` (the length, the scenes in order, the
+  takedowns on screen, each race beat in its shot, the phone cut); stills
+  of both; both recorded at 1080p.
 
 ### Phase 9: cut scenes in the game
 

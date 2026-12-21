@@ -4,10 +4,13 @@
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, scheduledPose, shotAt, skyAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { actionAtFilm, actionSpan, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, raceAtFilm, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { groundUnder } from '../src/scripts/city3d/freecam';
+import { RANGE_OVER, rangeMoments, rangeRun } from '../src/scripts/city3d/filmrange';
+import { raceRun } from '../src/scripts/city3d/filmrace';
 import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
 import { MONO, monoAt } from '../src/scripts/city3d/monorail';
-import { FILMS, filmById } from '../src/scripts/city3d/films';
+import { FILMS, filmById, PHONE_OPEN, RACE_BEATS } from '../src/scripts/city3d/films';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
 import { heightAt } from '../src/scripts/city3d/terrain';
 
@@ -127,9 +130,12 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
     for (let t = 0; t <= filmLength(f); t += 0.05) {
       const { pos } = cameraAt(f, t);
       assert.ok(pos[0] > WALL_INNER[0] && pos[0] < WALL_INNER[2] && pos[2] > WALL_INNER[1] && pos[2] < WALL_INNER[3], `${f.id} at ${t.toFixed(2)} s: outside the wall`);
-      // (a ring camera, Phase 5, can go low: Ropes is a hand over the yard's slab, under the shed's roof)
-      const low = shotAt(f, t).shot.follow?.subject.kind === 'fight' ? 0.25 : 1;
-      assert.ok(pos[1] > heightAt(pos[0], pos[2]) + low, `${f.id} at ${t.toFixed(2)} s: in the ground`);
+      // (a ring camera, Phase 5, can go low: Ropes is a hand over the yard's slab, under the shed's roof; the range's and
+      // the race's ride at Degen's size, kept over the street, and over the track under the kart)
+      const sub = shotAt(f, t).shot.follow?.subject;
+      if (sub?.kind === 'range') assert.ok(pos[1] >= groundUnder(pos[0], pos[2]) + RANGE_OVER - 1e-6, `${f.id} at ${t.toFixed(2)} s: in the street`);
+      else if (sub?.kind === 'race') assert.ok(pos[1] > subjectPose(f, sub, t)!.y + 0.15, `${f.id} at ${t.toFixed(2)} s: in the track`);
+      else assert.ok(pos[1] > heightAt(pos[0], pos[2]) + (sub?.kind === 'fight' ? 0.25 : 1), `${f.id} at ${t.toFixed(2)} s: in the ground`);
     }
   }
 });
@@ -234,4 +240,41 @@ test('a tilt runs through its keys; the sky is the shotâ€™s own, else the filmâ€
   assert.deepEqual(skyAt(f, 1), { time: 'sunset', rain: false });
   assert.deepEqual(skyAt(f, 3), { time: 'day', rain: true });
   assert.ok(filmProblems({ ...f, shots: [{ ...f.shots[0], keys: [{ ...f.shots[0].keys[0], roll: 120 }] }] }).length > 0);
+});
+
+test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the finale, and its phone cut", () => {
+  const f = filmById('trailer')!;
+  const len = filmLength(f);
+  assert.ok(len > 80 && len < 95, `${len} s`);
+  // (the scenes one after another, none on screen at once, in that order)
+  const range = actionSpan(f, 'range')!;
+  const race = actionSpan(f, 'race')!;
+  const fight = actionSpan(f, 'fight')!;
+  assert.ok(range[0] > 25 && range[1] <= race[0] + 1e-9 && race[1] <= fight[0] + 1e-9 && fight[1] < len);
+  // (the range's takedowns on screen: at least three)
+  const downs = rangeMoments(rangeRun(f.range!)).filter((m) => m.what !== 'On his mark').map((m) => actionAtFilm(f, 'range', m.at));
+  assert.ok(downs.filter((t) => t > range[0] && t < range[1]).length >= 3, `takedowns at ${downs.map((t) => t.toFixed(1))}`);
+  // (the race's beats are the race's, each in the shot that shows it)
+  const run = raceRun(f.race!);
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  assert.ok(near(RACE_BEATS.go, run.go) && near(RACE_BEATS.first, run.passes[0].at) && near(RACE_BEATS.lead, run.passes[run.passes.length - 1].at));
+  assert.ok(near(RACE_BEATS.crest, run.crest) && near(RACE_BEATS.flag, run.finish));
+  assert.equal(run.place[Math.round(run.finish * 60)], 1, 'he wins it');
+  for (const [beat, shot] of [
+    ['go', 'grid'],
+    ['first', 'passes'],
+    ['lead', 'lead'],
+    ['crest', 'crest'],
+    ['flag', 'flag'],
+  ] as const) {
+    const t = raceAtFilm(f, RACE_BEATS[beat]);
+    assert.ok(t !== null && shotAt(f, t).shot.id === shot, `${beat} in its shot (${t})`);
+  }
+  // (the phone cut: the same shots, no bars, its lenses opened up and still a lens)
+  const p = filmById('trailer-phone')!;
+  assert.equal(p.bars, false);
+  assert.equal(p.shots.length, f.shots.length);
+  assert.ok(near(filmLength(p), len));
+  assert.ok(near(Math.tan((p.fov * Math.PI) / 360), Math.tan((f.fov * Math.PI) / 360) * PHONE_OPEN) || Math.abs(Math.tan((p.fov * Math.PI) / 360) / Math.tan((f.fov * Math.PI) / 360) - PHONE_OPEN) < 0.01);
+  for (const s of p.shots) for (const k of s.keys) if (k.fov !== undefined) assert.ok(k.fov > 42 && k.fov <= 90);
 });
