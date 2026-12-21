@@ -1718,3 +1718,8 @@ session.)
   the tower now fill it (shot on the phone set). Its `?bench` draws aren't comparable across the move (a new
   viewpoint), so no before and after; nothing drawn changed (no smoke). Typecheck, lint, `npm test` (3087 pass),
   `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB). Ready empty again.
+- 2026-12-21, night 30 pass 3 (00:10): the hunt (Ready empty), the Neon Mile and Southbank Docks by night on the phone
+  set: the port from over it (bench `docks`), the Docks across the highway from The Trenches (`docks-highway`), the
+  Mile from over the boulevard (`strip`) and on it (`strip-street`). The cranes and their lights, the stacks, the
+  water, the resorts' lit windows and crowns, the monorail's lit beam, the palms and the searchlights read finished at
+  night. No jobs logged; fixes nothing (the hunt's rule).
