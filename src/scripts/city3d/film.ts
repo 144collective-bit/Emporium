@@ -61,6 +61,8 @@ import { FIGHT_STYLES, filmSeconds, underShed, fightPose, fightRun, fightSeconds
 import { RANGE_GUNS, RANGE_OVER, RANGE_WHO, rangeFilmSeconds, rangePose, rangeRun, rangeSeconds, type FilmRange, type RangeWho } from './filmrange';
 export type { FilmFight } from './filmfight';
 export type { FilmRange } from './filmrange';
+import { RACE_COURSES, RACE_MOST, RACE_WHO, raceRun, racePose, raceSeconds, raceUnslowed, type FilmRace, type RaceWho } from './filmrace';
+export type { FilmRace } from './filmrace';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
@@ -101,7 +103,9 @@ export type Subject =
   /** The fight's (Phase 5): Degen, his opponent, or the point between them */
   | { kind: 'fight'; who: RingWho }
   /** The range's (Phase 6): Degen, the drone he's after, or the point between them */
-  | { kind: 'range'; who: RangeWho };
+  | { kind: 'range'; who: RangeWho }
+  /** The race's (Phase 7): Degen's kart, the one he's racing, or the point between them */
+  | { kind: 'race'; who: RaceWho };
 
 /** Where a followed thing is: its middle at its floor, and its heading (three's: facing +x at 0, as the cars' yaw) */
 export interface SubjectPose {
@@ -159,6 +163,8 @@ export interface Shot {
   follow?: Follow;
   /** The wall clock (seconds) at its cut, so what runs on it is where the shot wants it (the film's clock needed) */
   clock?: number;
+  /** The race's clock (its seconds from the grid) at its cut, so a film can cut from the start to a pass to the flag */
+  race?: number;
   /** Its own sky (else the film's night or day), and rain (else the film's), cut to at its start */
   time?: SkyTime;
   rain?: boolean;
@@ -344,6 +350,8 @@ export interface Film {
   fight?: FilmFight;
   /** Degen taking the patrol drones out of the sky (Phase 6) */
   range?: FilmRange;
+  /** A race at Riverside Raceway, Degen in it (Phase 7) */
+  race?: FilmRace;
 }
 
 const CO_LOOKS = new Map<CharacterId, Look>();
@@ -459,6 +467,7 @@ export function subjectPose(f: Film, s: Subject, t: number): SubjectPose | null 
   }
   if (s.kind === 'fight') return f.fight ? fightPose(fightRun(f.fight), s.who, fightTime(f, t)) : null;
   if (s.kind === 'range') return f.range ? rangePose(rangeRun(f.range), f.range, s.who, actionTime(f, 'range', t)) : null;
+  if (s.kind === 'race') return f.race ? racePose(raceRun(f.race), s.who, raceClock(f, t)) : null;
   return scheduledPose(s, cityClock(f, t));
 }
 
@@ -540,11 +549,11 @@ export function basePace(f: Film, t: number) {
   for (let i = 0; i < index; i++) c += f.shots[i].dur * (f.shots[i].speed ?? 1);
   return c + local * (f.shots[index].speed ?? 1);
 }
-/** The film's action scenes, each with a clock of its own (Phase 5 on): the fight, the range */
-export type ActionKind = 'fight' | 'range';
-export const ACTION_KINDS: readonly ActionKind[] = ['fight', 'range'];
+/** The film's action scenes, each with a clock of its own (Phase 5 on): the fight, the range, the race */
+export type ActionKind = 'fight' | 'range' | 'race';
+export const ACTION_KINDS: readonly ActionKind[] = ['fight', 'range', 'race'];
 /** What each is, for a warning */
-export const ACTION_NAMES: Record<ActionKind, string> = { fight: 'the fight', range: 'the range' };
+export const ACTION_NAMES: Record<ActionKind, string> = { fight: 'the fight', range: 'the range', race: 'the race' };
 interface Action {
   kind: ActionKind;
   at: number;
@@ -559,17 +568,109 @@ function actions(f: Film): Action[] {
   if (g) out.push({ kind: 'fight', at: g.at, seconds: (b) => fightSeconds(g, b), film: (x) => filmSeconds(g, x) });
   const r = f.range;
   if (r) out.push({ kind: 'range', at: r.at, seconds: (b) => rangeSeconds(r, b), film: (x) => rangeFilmSeconds(r, x) });
+  const g3 = f.race;
+  if (g3) {
+    // (the race's clock goes on where a shot puts it: its slow motion slows the city, its jumps don't move it)
+    const segs = () => raceSegs(f, out, out.findIndex((a) => a.kind === 'race'));
+    out.push({
+      kind: 'race',
+      at: g3.at,
+      seconds: (b) => {
+        let acc = 0;
+        for (const g of segs()) {
+          if (b <= g.b0) break;
+          acc += raceSeconds(g3, g.un + Math.min(b, g.b1) - g.b0) - g.r;
+        }
+        return acc;
+      },
+      film: (x) => {
+        let acc = 0;
+        for (const g of segs()) {
+          const all = raceSeconds(g3, g.un + g.b1 - g.b0) - g.r;
+          if (x <= acc + all || g.b1 === Infinity) return g.b0 + raceUnslowed(g3, g.r + (x - acc)) - g.un;
+          acc += all;
+        }
+        return x;
+      },
+    });
+  }
   return out.sort((a, b) => a.at - b.at);
 }
-/** The film's pace at `t` with the first `n` scenes' slow motion in (each slows the pace from its own start on) */
+/** The race's stretches: from each cut that sets its clock (its unslowed pace from the race's start, `b0` to `b1`), the
+ * clock there (`r`) and its unslowed seconds (`un`) */
+function raceSegs(f: Film, list: readonly Action[], i: number) {
+  const g = f.race!;
+  const p0 = paceWith(f, list, i, g.at);
+  const out: { b0: number; b1: number; r: number; un: number }[] = [{ b0: 0, b1: Infinity, r: 0, un: 0 }];
+  let t = 0;
+  for (const s of f.shots) {
+    if (s.race !== undefined && t >= g.at - 1e-9) {
+      const b0 = Math.max(0, paceWith(f, list, i, t) - p0);
+      const r = Math.max(0, s.race);
+      const last = out[out.length - 1];
+      if (b0 <= last.b0 + 1e-9) out[out.length - 1] = { b0: last.b0, b1: Infinity, r, un: raceUnslowed(g, r) };
+      else {
+        last.b1 = b0;
+        out.push({ b0, b1: Infinity, r, un: raceUnslowed(g, r) });
+      }
+    }
+    t += s.dur;
+  }
+  return out;
+}
+/** The race's clock (its seconds from the grid, the countdown first) `t` seconds into the film: on from where the last
+ * cut put it (negative before the race; 0 with none) */
+export function raceClock(f: Film, t: number) {
+  const g3 = f.race;
+  if (!g3) return 0;
+  const list = actions(f);
+  const i = list.findIndex((a) => a.kind === 'race');
+  const b = paceWith(f, list, i, t) - paceWith(f, list, i, g3.at);
+  if (b < 0) return b;
+  const segs = raceSegs(f, list, i);
+  const g = segs.findLast((x) => b >= x.b0) ?? segs[0];
+  return raceSeconds(g3, g.un + b - g.b0);
+}
+/** When in the film (seconds) the race's clock first reads `s` (null: the film never shows it) */
+export function raceAtFilm(f: Film, s: number): number | null {
+  const g3 = f.race;
+  if (!g3) return null;
+  const list = actions(f);
+  const i = list.findIndex((a) => a.kind === 'race');
+  let acc = 0;
+  for (const g of raceSegs(f, list, i)) {
+    const end = g.b1 === Infinity ? Infinity : raceSeconds(g3, g.un + g.b1 - g.b0);
+    if (s >= g.r && s <= end) {
+      const at = actionAtFilm(f, 'race', acc + s - g.r);
+      return at < filmLength(f) ? at : null;
+    }
+    acc += end - g.r;
+  }
+  return null;
+}
+/** The film's pace at `t` with the first `n` scenes' slow motion in (each slows the pace from its own start on, until
+ * it's off screen: a scene's slow motion after its last shot doesn't slow the next scene's) */
 function paceWith(f: Film, list: readonly Action[], n: number, t: number): number {
   let p = basePace(f, t);
   for (let i = 0; i < n; i++) {
     const a = list[i];
     const p0 = paceWith(f, list, i, a.at);
-    if (p > p0) p = p0 + a.seconds(p - p0);
+    if (p <= p0) continue;
+    const e = offAt(f, list, i) - p0;
+    p = p0 + (p - p0 <= e ? a.seconds(p - p0) : a.seconds(e) + (p - p0 - e));
   }
   return p;
+}
+/** The pace (the earlier scenes' slow motion in, not its own) where scene `i` goes off screen */
+function offAt(f: Film, list: readonly Action[], i: number) {
+  const span = actionSpan(f, list[i].kind);
+  return paceWith(f, list, i, span ? span[1] : filmLength(f));
+}
+/** Scene `i`'s own unslowed seconds from its start for `s` of its own: off screen, as the film's */
+function backFrom(f: Film, list: readonly Action[], i: number, p0: number, s: number) {
+  const e = offAt(f, list, i) - p0;
+  const se = list[i].seconds(e);
+  return s <= se ? list[i].film(s) : e + (s - se);
 }
 /**
  * The frame's time (seconds) `t` seconds into the film, from 0: each shot's time at its own speed, added up, and slowed
@@ -610,10 +711,11 @@ export function actionAtFilm(f: Film, kind: ActionKind, s: number) {
   const i = list.findIndex((a) => a.kind === kind);
   if (i < 0) return 0;
   // (back through its slow motion, then each earlier scene's)
-  let v = paceWith(f, list, i, list[i].at) + list[i].film(s);
+  const pi = paceWith(f, list, i, list[i].at);
+  let v = pi + backFrom(f, list, i, pi, s);
   for (let j = i - 1; j >= 0; j--) {
     const p0 = paceWith(f, list, j, list[j].at);
-    if (v > p0) v = p0 + list[j].film(v - p0);
+    if (v > p0) v = p0 + backFrom(f, list, j, p0, v - p0);
   }
   return Math.min(filmLength(f), paceAt(f, v));
 }
@@ -626,7 +728,7 @@ export function fightAtFilm(f: Film, s: number) {
  * that follows it (at least the shot it starts in); null: none
  */
 export function actionSpan(f: Film, kind: ActionKind): [number, number] | null {
-  const at = kind === 'fight' ? f.fight?.at : f.range?.at;
+  const at = kind === 'fight' ? f.fight?.at : kind === 'range' ? f.range?.at : f.race?.at;
   if (at === undefined) return null;
   const { index, start } = shotAt(f, at);
   let t = 0;
@@ -739,6 +841,8 @@ export function filmProblems(f: Film): string[] {
     if (s.follow?.subject.kind === 'prop' && !f.props?.some((x) => s.follow?.subject.kind === 'prop' && x.id === s.follow.subject.id)) p.push(`${at}: no such prop`);
     if (s.follow?.subject.kind === 'fight' && (!f.fight || !RING_WHO.includes(s.follow.subject.who))) p.push(`${at}: no such fighter`);
     if (s.follow?.subject.kind === 'range' && (!f.range || !RANGE_WHO.includes(s.follow.subject.who))) p.push(`${at}: no such one at the range`);
+    if (s.follow?.subject.kind === 'race' && (!f.race || !RACE_WHO.includes(s.follow.subject.who))) p.push(`${at}: no such one in the race`);
+    if (s.race !== undefined && (!f.race || !(s.race >= 0 && s.race <= RACE_MOST))) p.push(`${at}: puts on a race there isn't`);
     if ((s.fadeIn ?? 0) + (s.fadeOut ?? 0) > s.dur) p.push(`${at}: fades longer than it`);
     for (const c of s.cards ?? []) {
       if (!(c.from >= 0 && c.to <= s.dur && c.to > c.from)) p.push(`${at}: a card outside it`);
@@ -806,12 +910,25 @@ export function filmProblems(f: Film): string[] {
     if (!(Number.isInteger(g.seed) && g.seed >= 0)) p.push(`${f.id}: the range's seed ${g.seed}`);
     if (!(g.at >= 0 && g.at < len)) p.push(`${f.id}: the range outside the film`);
     if (!(Number.isFinite(g.x) && Number.isFinite(g.z) && Number.isFinite(g.clock))) p.push(`${f.id}: the range's mark`);
-    for (const c of actionClash(f)) {
-      if (c.kind !== 'range' && !ACTION_KINDS.includes(c.id as ActionKind)) continue;
-      const what = ACTION_KINDS.includes(c.id as ActionKind) ? `${ACTION_NAMES[c.id as ActionKind]} and ${ACTION_NAMES[c.kind]}` : c.id;
-      p.push(`${f.id}: Degen at the range and elsewhere at once (${what}, ${c.from.toFixed(1)} to ${c.to.toFixed(1)})`);
-    }
+    for (const c of actionClash(f))
+      if (c.kind === 'range' && !ACTION_KINDS.includes(c.id as ActionKind))
+        p.push(`${f.id}: Degen at the range and elsewhere at once (${c.id}, ${c.from.toFixed(1)} to ${c.to.toFixed(1)})`);
   }
+  if (f.race) {
+    const g = f.race;
+    if (!RACE_COURSES.includes(g.course)) p.push(`${f.id}: the race's no such course`);
+    if (!PLAYER_KARTS.includes(g.kart)) p.push(`${f.id}: the race's no such kart`);
+    if (!CAR_PAINTS.some((c) => c.id === g.paint)) p.push(`${f.id}: the race's no such paint`);
+    if (!(Number.isInteger(g.seed) && g.seed >= 0)) p.push(`${f.id}: the race's seed ${g.seed}`);
+    if (!(g.at >= 0 && g.at < len)) p.push(`${f.id}: the race outside the film`);
+    for (const c of actionClash(f))
+      if (c.kind === 'race' && !ACTION_KINDS.includes(c.id as ActionKind))
+        p.push(`${f.id}: Degen in the race and elsewhere at once (${c.id}, ${c.from.toFixed(1)} to ${c.to.toFixed(1)})`);
+  }
+  // (two scenes on screen at once: Degen can't be in both)
+  for (const c of actionClash(f))
+    if (ACTION_KINDS.includes(c.id as ActionKind))
+      p.push(`${f.id}: Degen in ${ACTION_NAMES[c.id as ActionKind]} and ${ACTION_NAMES[c.kind]} at once (${c.from.toFixed(1)} to ${c.to.toFixed(1)})`);
   for (const [a, b, from, to] of actorsTwice(f)) p.push(`${f.id}: ${WHO_NAMES[whoOf(f.props!.find((x) => x.id === a)!)]} twice at once (${a} and ${b}, ${from.toFixed(1)} to ${to.toFixed(1)})`);
   return p;
 }

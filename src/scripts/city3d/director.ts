@@ -492,11 +492,56 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     );
   }
 
+  // The race (Phase 7, filmrace3d.ts: its own chunk, fetched when a film has one), made again for a new kart or look
+  let raceMod: typeof import('./filmrace3d') | null = null;
+  let raceAsked = false;
+  let race: { key: string; scene: import('./filmrace3d').RaceScene | null } | null = null;
+  function syncRace() {
+    const want = active && film.race ? film : null;
+    if (want && !raceMod) {
+      if (!raceAsked) {
+        raceAsked = true;
+        making++;
+        void import('./filmrace3d').then(
+          (m) => {
+            making--;
+            raceMod = m;
+            syncRace();
+          },
+          () => making--,
+        );
+      }
+      return;
+    }
+    const key = want && raceMod ? raceMod.raceKey(want) : '';
+    if (race && race.key !== key) {
+      race.scene?.dispose();
+      race = null;
+    }
+    if (!want || !raceMod || race) return;
+    const r: { key: string; scene: import('./filmrace3d').RaceScene | null } = { key, scene: null };
+    race = r;
+    making++;
+    void raceMod.makeRace(d.scene, want).then(
+      (x) => {
+        making--;
+        // (taken away or changed while it was made)
+        if (race !== r) return x.dispose();
+        r.scene = x;
+      },
+      (err) => {
+        making--;
+        console.warn('[film] the race could not be made', err);
+      },
+    );
+  }
+
   /** The props' models made, changed or taken away as the film has them */
   function syncProps() {
     syncActors();
     syncRing();
     syncRange();
+    syncRace();
     const want = new Map((active ? (film.props ?? []) : []).filter((p) => !isActor(p)).map((p) => [p.id, p]));
     const rides = ridden();
     for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!, rides) !== s.key) dropProp(id);
@@ -549,6 +594,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     poseActors(t);
     ring?.ring?.pose(film, t);
     range?.scene?.pose(film, t);
+    race?.scene?.pose(film, t);
     for (const p of film.props ?? []) {
       const s = shown.get(p.id);
       if (!s) continue;

@@ -11,7 +11,7 @@
  * (`filmSource()`), where the trailer is.
  */
 import { ACTS, actorsTwice, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
-import { CAR_PAINTS, type PaintId, type PlaneId } from './vehicleids';
+import { CAR_PAINTS, PLAYER_KARTS, type KartId, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type CharacterId, type Look } from '../net/profile-data';
 import { groundUnder } from './freecam';
@@ -25,6 +25,8 @@ import { FIGHT_STYLES, nextSeed, RING_WHO, ringFraming, SEEDS, type FilmFight, t
 import type { StyleId } from './fight-moves';
 import { RANGE_GUNS, RANGE_MARK, RANGE_WHO, rangeFraming, type FilmRange, type RangeWho } from './filmrange';
 import type { WeaponId } from './combat-sim';
+import { RACE_COURSES, RACE_MOST, RACE_WHO, raceFraming, raceRun, trackside, type FilmRace, type RaceWho } from './filmrace';
+import type { Course2Id } from './kartcircuit2';
 
 /** A framing to ride with a thing from (Follow it): where the camera is and what it looks at, in the thing's own frame
  * (forward, up, right) */
@@ -450,6 +452,7 @@ export function subjectFor(kind: string, near: [number, number]): Subject | unde
   if (kind.startsWith('prop:')) return { kind: 'prop', id: kind.slice(5) };
   if (kind.startsWith('fight:') && RING_WHO.includes(kind.slice(6) as RingWho)) return { kind: 'fight', who: kind.slice(6) as RingWho };
   if (kind.startsWith('range:') && RANGE_WHO.includes(kind.slice(6) as RangeWho)) return { kind: 'range', who: kind.slice(6) as RangeWho };
+  if (kind.startsWith('race:') && RACE_WHO.includes(kind.slice(5) as RaceWho)) return { kind: 'race', who: kind.slice(5) as RaceWho };
   return undefined;
 }
 /** The editor's name for what a shot follows */
@@ -461,6 +464,7 @@ export function subjectName(s: Subject | undefined) {
   if (s.kind === 'prop') return `prop:${s.id}`;
   if (s.kind === 'fight') return `fight:${s.who}`;
   if (s.kind === 'range') return `range:${s.who}`;
+  if (s.kind === 'race') return `race:${s.who}`;
   return s.kind;
 }
 
@@ -1001,7 +1005,24 @@ function cleanSubject(v: unknown): Subject | undefined {
   if (o.kind === 'prop' && typeof o.id === 'string') return { kind: 'prop', id: o.id.slice(0, 40) };
   if (o.kind === 'fight' && RING_WHO.includes(o.who as RingWho)) return { kind: 'fight', who: o.who as RingWho };
   if (o.kind === 'range' && RANGE_WHO.includes(o.who as RangeWho)) return { kind: 'range', who: o.who as RangeWho };
+  if (o.kind === 'race' && RACE_WHO.includes(o.who as RaceWho)) return { kind: 'race', who: o.who as RaceWho };
   return undefined;
+}
+
+/** A film's race as stored (Phase 7): a way round, a kart of the garage's in a paint of its, a whole seed, in the
+ * film; anything wrong, none */
+function cleanRace(v: unknown, len: number): FilmRace | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  if (!RACE_COURSES.includes(o.course as Course2Id)) return undefined;
+  const seed = num(o.seed, 0, SEEDS - 1);
+  const at = num(o.at, 0, Math.max(0, len - 0.05));
+  if (seed === undefined || at === undefined) return undefined;
+  const kart = PLAYER_KARTS.includes(o.kart as KartId) ? (o.kart as KartId) : 'rocket';
+  const paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : RACE_PAINT;
+  const g: FilmRace = { at: r2(at), course: o.course as Course2Id, kart, paint, seed: Math.round(seed) };
+  if (o.slow === false) g.slow = false;
+  return g;
 }
 
 /** A film's range scene as stored (Phase 6): a gun of the Armoury's, a mark in the world, a whole seed, in the film;
@@ -1126,6 +1147,8 @@ function cleanShot(v: unknown, n: number): Shot | null {
   if (fadeOut) shot.fadeOut = fadeOut;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) shot.clock = clock;
+  const race = num(o.race, 0, RACE_MOST);
+  if (race !== undefined) shot.race = r2(race);
   if (o.time === 'day' || o.time === 'sunset' || o.time === 'night') shot.time = o.time satisfies SkyTime;
   if (typeof o.rain === 'boolean') shot.rain = o.rain;
   if (o.follow && typeof o.follow === 'object') {
@@ -1180,6 +1203,12 @@ export function cleanFilm(v: unknown): Film | null {
   if (!fight) for (const sh of shots) if (sh.follow?.subject.kind === 'fight') delete sh.follow;
   const range = cleanRange(o.range, len);
   if (!range) for (const sh of shots) if (sh.follow?.subject.kind === 'range') delete sh.follow;
+  const race = cleanRace(o.race, len);
+  if (!race)
+    for (const sh of shots) {
+      if (sh.follow?.subject.kind === 'race') delete sh.follow;
+      delete sh.race;
+    }
   const id = freeId(str(o.id, 40) || 'film', []);
   const f: Film = { id, name: str(o.name, 40) || 'Film', night: o.night !== false, bars: o.bars !== false, fov: num(o.fov, 15, 90) ?? 42, shots };
   if (o.rain === true) f.rain = true;
@@ -1187,6 +1216,7 @@ export function cleanFilm(v: unknown): Film | null {
   if (o.look && typeof o.look === 'object') f.look = cleanLook(o.look);
   if (fight) f.fight = fight;
   if (range) f.range = range;
+  if (race) f.race = race;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)
@@ -1534,3 +1564,63 @@ export function rangeShot(f: Film, i: number, name: string): Film {
   if (fr.to) keys.push({ at: s.dur, pos: [...fr.to.pos], target: [...fr.to.target] });
   return setShot(f, i, { follow: { subject: { kind: 'range', who: fr.who }, how: fr.how }, keys });
 }
+
+// ----- A race (Phase 7) -----
+
+/** The paint a race starts in */
+export const RACE_PAINT: PaintId = 'red';
+/** A race put in at `at` (film seconds): Riverside Raceway, the Rocket, the first seed */
+export function addRace(f: Film, at: number): Film {
+  const len = filmLength(f);
+  return { ...f, race: { at: r2(clamp(at, 0, Math.max(0, len - 0.05))), course: 'riverside', kart: 'rocket', paint: RACE_PAINT, seed: 1 } };
+}
+/** The race changed (its start, way round, kart, paint, seed, slow motion) */
+export function setRace(f: Film, patch: { at?: number; course?: Course2Id; kart?: KartId; paint?: PaintId; seed?: number; slow?: boolean }): Film {
+  if (!f.race) return f;
+  const g: FilmRace = { ...f.race };
+  if (patch.at !== undefined && Number.isFinite(patch.at)) g.at = r2(clamp(patch.at, 0, Math.max(0, filmLength(f) - 0.05)));
+  if (patch.course && RACE_COURSES.includes(patch.course)) g.course = patch.course;
+  if (patch.kart && PLAYER_KARTS.includes(patch.kart)) g.kart = patch.kart;
+  if (patch.paint && CAR_PAINTS.some((c) => c.id === patch.paint)) g.paint = patch.paint;
+  if (patch.seed !== undefined && Number.isFinite(patch.seed)) g.seed = Math.round(clamp(patch.seed, 0, SEEDS - 1));
+  if (patch.slow === false) g.slow = false;
+  else if (patch.slow === true) delete g.slow;
+  return { ...f, race: g };
+}
+/** The race taken out: the shots on it following nothing, none putting it on */
+export function dropRace(f: Film): Film {
+  if (!f.race) return f;
+  const out: Film = {
+    ...f,
+    shots: f.shots.map((s) => {
+      const n: Shot = { ...s };
+      if (n.follow?.subject.kind === 'race') delete n.follow;
+      delete n.race;
+      return n;
+    }),
+  };
+  delete out.race;
+  return out;
+}
+/** Shot `i` putting the race on to `s` of its seconds at its cut (undefined: running on) */
+export function raceAt(f: Film, i: number, s: number | undefined): Film {
+  const sh = f.shots[i];
+  if (!f.race || !sh) return f;
+  const n: Shot = { ...sh };
+  if (s === undefined || !Number.isFinite(s)) delete n.race;
+  else n.race = r2(clamp(s, 0, RACE_MOST));
+  return { ...f, shots: f.shots.map((x, j) => (j === i ? n : x)) };
+}
+/** Shot `i` on one of the race's cameras (filmrace.ts `RACE_FRAMES`): following it, its keys started again; Trackside
+ * stands beside the next bend Degen comes to after the shot's cut */
+export function raceShot(f: Film, i: number, name: string, clockAtCut: number): Film {
+  const s = f.shots[i];
+  if (!f.race || !s) return f;
+  const fr = raceFraming(name);
+  const pos: V3 = fr.how === 'aim' ? trackside(f.race, Math.max(0, clockAtCut)) : [...fr.pos];
+  const keys: CamKey[] = [{ at: 0, pos, target: [...fr.target] }];
+  if (fr.to) keys.push({ at: s.dur, pos: [...fr.to.pos], target: [...fr.to.target] });
+  return setShot(f, i, { follow: { subject: { kind: 'race', who: fr.who }, how: fr.how }, keys });
+}
+/** Is the race worked out yet (for the editor's moments) */
+export const raceOf = (f: Film) => (f.race ? raceRun(f.race) : null);

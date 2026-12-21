@@ -29,14 +29,14 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, actionAtFilm, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, actionAtFilm, raceAtFilm, raceClock, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
 import { FLY } from './myplane';
 import { CHARACTER_LOOKS, cleanLook, DEFAULT_LOOK, type CharacterId, type Look } from '../net/profile-data';
 import { EMOTES } from '../net/chat';
-import { CAR_PAINTS, type PaintId } from './vehicleids';
+import { CAR_PAINTS, PLAYER_KARTS, type KartId, type PaintId } from './vehicleids';
 import { FILMS } from './films';
 import {
   addCard,
@@ -106,11 +106,18 @@ import {
   dropRange,
   rangeShot,
   setRange,
+  addRace,
+  dropRace,
+  raceAt,
+  raceShot,
+  setRace,
 } from './filmedit';
+import type { Course2Id } from './kartcircuit2';
 import { FIGHT_STYLES, fightMoments, fightRun, foeName, FOES, RING_FRAMES, STYLE_NAMES } from './filmfight';
 import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
 import { RANGE_FRAMES, RANGE_GUNS, rangeMoments, rangeRun } from './filmrange';
+import { RACE_COURSES, RACE_FRAMES, raceMoments, raceRun } from './filmrace';
 import { WEAPONS, type WeaponId } from './combat-sim';
 import { EXPORT_SIZES, exportName, type ExportSize } from './filmframe';
 import { SOLID_GRID } from './solids';
@@ -934,6 +941,11 @@ export function createDirectorUI(d: DirectorUIDeps) {
       for (const m of fightMoments(fightRun(film.fight), film.fight.foe)) html += `<i class="dir-pkey" style="left:${(fightAtFilm(film, m.at) / len) * 100}%"></i>`;
     }
     if (tab === 'fight' && film.range) for (const m of rangeMoments(rangeRun(film.range))) html += `<i class="dir-pkey" style="left:${(actionAtFilm(film, 'range', m.at) / len) * 100}%"></i>`;
+    if (tab === 'fight' && film.race)
+      for (const m of raceMoments(raceRun(film.race))) {
+        const at = raceAtFilm(film, m.at);
+        if (at !== null) html += `<i class="dir-pkey" style="left:${(at / len) * 100}%"></i>`;
+      }
     tl.innerHTML = html;
     tl.append(head);
     tl.setAttribute('aria-valuemax', String(len));
@@ -1038,6 +1050,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     const fights: [string, string][] = [
       ...(film.fight ? [['fight:degen', 'Fight: Degen'], ['fight:foe', `Fight: ${foeName(film.fight.foe)}`], ['fight:both', 'Fight: both']] as [string, string][] : []),
       ...(film.range ? [['range:degen', 'Range: Degen'], ['range:drone', 'Range: the drone'], ['range:both', 'Range: both']] as [string, string][] : []),
+      ...(film.race ? [['race:degen', 'Race: Degen'], ['race:rival', 'Race: his rival'], ['race:both', 'Race: both']] as [string, string][] : []),
     ];
     const follows: [string, string][] = [['', 'Nothing'], ...(film.props ?? []).map((p): [string, string] => [`prop:${p.id}`, `Prop: ${p.name}`]), ...fights, ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
     const eases: [Ease, string][] = [['linear', 'Steady'], ['in', 'Speed up'], ['out', 'Slow down'], ['inOut', 'Both']];
@@ -1175,9 +1188,46 @@ export function createDirectorUI(d: DirectorUIDeps) {
   let ringSel = RING_FRAMES[0][0];
   /** The range camera Use it puts the shot on */
   let rangeSel = RANGE_FRAMES[0][0];
-  /** The Action tab: the fight, then the range (Phase 6) */
+  /** The race camera Use it puts the shot on */
+  let raceSel = RACE_FRAMES[0][0];
+  /** The Action tab: the fight, the range (Phase 6), the race (Phase 7) */
   function actionTab() {
-    return `<h3 class="dir-h">The fight</h3>${fightTab()}<h3 class="dir-h">The range</h3>${rangeTab()}`;
+    return `<h3 class="dir-h">The fight</h3>${fightTab()}<h3 class="dir-h">The range</h3>${rangeTab()}<h3 class="dir-h">The race</h3>${raceTab()}`;
+  }
+  /** Where shot `i` starts in the film (seconds) */
+  const shotStart = (i: number) => film.shots.slice(0, i).reduce((t, x) => t + x.dur, 0);
+  function raceTab() {
+    const g = film.race;
+    if (!g)
+      return `<div class="dir-row">${btn('kadd', 'Add race', 'title="Degen and seven of the regulars on the grid at Riverside Raceway, from the playhead"', 'is-main')}</div>
+        <p class="mk-hint">A lap of Riverside Raceway by the karts' own rules, from a seed: the same race every take. On the grid from the playhead; a shot can put the race on to a moment at its cut. The film slows by itself over the crest and at the flag.</p>`;
+    const sh = film.shots[cur().index];
+    const moments = raceMoments(raceRun(g))
+      .map((m) => {
+        const at = raceAtFilm(film, m.at);
+        const go = at === null ? '' : `<button type="button" class="mk-btn" data-a="fgo" data-t="${at}">Go</button>`;
+        return `<li class="dir-krow"><span>${n2(m.at)} s: ${esc(m.what)}</span>${go}<button type="button" class="mk-btn" data-a="kput" data-t="${m.at}" title="This shot puts the race on to a second before it">Cut to</button></li>`;
+      })
+      .join('');
+    const karts: [string, string][] = PLAYER_KARTS.map((k) => [k, KART_SPECS[k].name]);
+    const paints: [string, string][] = CAR_PAINTS.map((c) => [c.id, c.name]);
+    const ways: [string, string][] = RACE_COURSES.map((c) => [c, c === 'riverside' ? 'Riverside' : 'Reverse']);
+    return `
+      <div class="dir-grid">
+        ${pick('kcourse', g.course, ways, 'Way round')}
+        ${pick('kkart', g.kart, karts, 'Kart')}
+        ${pick('kpaint', g.paint, paints, 'Paint')}
+        ${num('kat', g.at, 0.1, 0, filmLength(film), 'On grid at (s)')}
+        <label>Seed<input value="${g.seed}" readonly></label>
+        <label class="is-check"><input type="checkbox" data-kg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
+        ${num('kcut', sh?.race, 0.1, 0, 110, 'Race at cut (s)')}
+      </div>
+      <div class="dir-row">${btn('khere', 'At playhead', 'title="On the grid from the playhead"')}${btn('kreroll', 'Reroll', 'title="Another race: the next seed"', 'is-main')}${btn('kcutoff', 'Runs on', 'title="This shot doesn\'t put the race on: it runs on from the last"')}${btn('kdrop', 'Delete')}</div>
+      <h3 class="dir-h">Race cameras</h3>
+      <div class="dir-row"><label>Camera<select data-a="racecam">${RACE_FRAMES.map(([n]) => `<option value="${esc(n)}"${n === raceSel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${btn('kcam', 'Use for shot', 'title="This shot follows the race from that camera (its keys start again)"', 'is-main')}</div>
+      <h3 class="dir-h">The race</h3>
+      <ol class="dir-list">${moments}</ol>
+      <p class="mk-hint">Times are the race's own. Cut to puts this shot on to a moment. Chase, Low chase, Front, Wheel and Above ride with Degen; Rival with the one he's racing; Side by side with both; Trackside stands at the next bend.</p>`;
   }
   function rangeTab() {
     const g = film.range;
@@ -1187,7 +1237,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     const moments = rangeMoments(rangeRun(g))
       .map((m) => {
         const at = actionAtFilm(film, 'range', m.at);
-        return `<li>${n2(at)} s: ${esc(m.what)}<button type="button" data-a="fgo" data-t="${at}">Go</button></li>`;
+        return `<li class="dir-krow"><span>${n2(at)} s: ${esc(m.what)}</span><button type="button" class="mk-btn" data-a="fgo" data-t="${at}">Go</button></li>`;
       })
       .join('');
     const guns: [string, string][] = RANGE_GUNS.map((w) => [w, WEAPONS[w].name]);
@@ -1215,7 +1265,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     const moments = fightMoments(fightRun(g), g.foe)
       .map((m) => {
         const at = fightAtFilm(film, m.at);
-        return `<li>${n2(at)} s: ${esc(m.what)}<button type="button" data-a="fgo" data-t="${at}">Go</button></li>`;
+        return `<li class="dir-krow"><span>${n2(at)} s: ${esc(m.what)}</span><button type="button" class="mk-btn" data-a="fgo" data-t="${at}">Go</button></li>`;
       })
       .join('');
     return `
@@ -1429,6 +1479,20 @@ export function createDirectorUI(d: DirectorUIDeps) {
         return commit(dropRange(film));
       case 'rcam':
         return commit(rangeShot(film, index, rangeSel));
+      case 'kadd':
+        return commit(addRace(film, now()));
+      case 'khere':
+        return commit(setRace(film, { at: now() }));
+      case 'kreroll':
+        return film.race && commit(setRace(film, { seed: film.race.seed + 1 }));
+      case 'kdrop':
+        return commit(dropRace(film));
+      case 'kcutoff':
+        return commit(raceAt(film, index, undefined));
+      case 'kput':
+        return commit(raceAt(film, index, Math.max(0, Number(b.dataset.t) - 1)));
+      case 'kcam':
+        return commit(raceShot(film, index, raceSel, raceClock(film, shotStart(index) + 0.01)));
       case 'pfollow': {
         // (riding with it from a chase framing, behind it and over it, to key or make a move from)
         const p = curProp();
@@ -1592,6 +1656,16 @@ export function createDirectorUI(d: DirectorUIDeps) {
       rangeSel = v;
       return;
     }
+    if (t.dataset.a === 'racecam') {
+      raceSel = v;
+      return;
+    }
+    if (t.dataset.f === 'kcourse') return commit(setRace(film, { course: v as Course2Id }));
+    if (t.dataset.f === 'kkart') return commit(setRace(film, { kart: v as KartId }));
+    if (t.dataset.f === 'kpaint') return commit(setRace(film, { paint: v as PaintId }));
+    if (t.dataset.f === 'kat') return has && commit(setRace(film, { at: n }));
+    if (t.dataset.f === 'kcut') return commit(raceAt(film, index, v.trim() === '' ? undefined : n));
+    if (t.dataset.kg === 'slow') return commit(setRace(film, { slow: t.checked }));
     if (t.dataset.f === 'rgun') return commit(setRange(film, { gun: v as WeaponId }));
     if (t.dataset.f === 'rat') return has && commit(setRange(film, { at: n }));
     if (t.dataset.f === 'rclock') return has && commit(setRange(film, { clock: n }));

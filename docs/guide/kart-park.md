@@ -165,6 +165,9 @@ keep it up to date when what it describes changes.
   `item`, `useItem`, `blocked`); drawn by kart.ts (boxes, slicks, shield
   bubbles), the HUD's slot (`data-kart-slot`), used with E, X or the touch
   Item button (`data-kart-item`, slot `b2`, `.has-items`).
+- **The grid's regulars** (`LINEUP`: their made-up names, karts, paints
+  and what they wear) are in `kartlineup.ts` (DOM-free), so the race view
+  (kart.ts `lineup()`) and a film's race (filmrace.ts) both read them.
 - **The karts** are `mykart.ts` (`PLAYER_KARTS`, `KART_SPECS`: Pocket
   Rocket, Big Wheel, Zip, Tank Kart; `cleanKart()`), priced in `catalog.ts`
   (`KART_CATALOG`, the Rocket free; `KART_MODS`: motor, soft tyres, nitro

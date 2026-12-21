@@ -682,10 +682,59 @@ are the only targets.
   marks (the first framings were at a 1.6 m man's size, not Degen's 0.86:
   rescaled).
 
-### Phase 7: the kart race and the stunts
+### Phase 7: the kart race (built 2026-12-21)
 
-Riverside Raceway: a race of karts, the camera low at the bends, on the
-kerb, chasing; the jumps; the free-run and the climb over a wall.
+The owner's pick (2026-12-21): **a race with the jump**. Riverside Raceway
+has no jump (kartcourse2.ts's `toCourse()` sets `jump: -1`) and nothing
+that exists moves, so the big slow-motion moment is **the crest over the
+tunnel's hill** instead (its highest point, `crestOf()`): the owner was
+told. The free-run and the climb over a wall are left for later.
+
+- **The rules (filmrace.ts, DOM-free, on `DOM_FREE`).** `FilmRace` {at,
+  course, kart, paint, seed, slow?}: Riverside either way round, Degen's
+  kart and paint. `raceRun()` plays one lap by the karts' own sim
+  (kart-sim.ts `createKartSim()`, the rookie cup, the sport class, Degen
+  on the back of the grid driven by its own brain, `auto`), seeded, so
+  every take is the same; seven of the grid's regulars (`raceRivals()`,
+  kartlineup.ts's `LINEUP`, moved out of kart.ts so the film's race reads
+  them without the race view). Every kart kept tick by tick (x, y with the
+  hop, z, heading with a spin, steer, speed, drift, banking, boost) until
+  four seconds after his flag; the kart he's racing (the nearest along the
+  track, kept while it stays close); his moments (`raceMoments()`: the
+  grid, the GO, each place he gains, over the crest, the flag). It slows
+  over the crest and at the flag (`SLOW_RACE`). `kartAt()`, `racePose()`
+  (Degen, his rival, or the point between), `trackside()` (low on the
+  outside of the next bend he comes to).
+- **Cutting about the lap (film.ts).** A lap takes over a minute, so a
+  shot can put the race on to a moment at its cut (`Shot.race`, the
+  race's seconds, as `Shot.clock` sets the wall clock): the start, a pass,
+  the crest and the flag in a few seconds of film. Its slow motion slows
+  the city as the fight's and the range's do, but a cut putting it on
+  never moves the city (`raceSegs()`; `raceClock()`, `raceAtFilm()`: null
+  for a moment the film skips). `race` is the third of `ACTION_KINDS`;
+  `Subject` `{kind: 'race', who}`; two scenes at once are a problem
+  whichever two. A scene's slow motion now stops once it's off screen
+  (after the last shot following it), so a takedown or a crest the film
+  has cut away from never slows the next scene (`paceWith()`).
+- **The cameras (`RACE_FRAMES`).** Chase, Low chase, Front (on his face),
+  Wheel (low by the front wheel, looking back at him), Above, Side by side (both), Rival (in front
+  of the one he's racing, looking back) and Trackside (standing at the
+  next bend, aimed at him).
+- **The editor.** The Action tab's third section: Add race, Way round,
+  Kart, Paint, On grid at, Reroll, Slow motion, Race at cut (this shot's
+  `race`), Runs on, Delete; Race cameras and Use for shot; the race's
+  moments, each a Go when the film shows it and a Cut to (this shot puts
+  the race on to a second before it). filmedit.ts: `addRace()`,
+  `setRace()`, `dropRace()`, `raceAt()`, `raceShot()`, cleaned as it's
+  read (`cleanRace()`).
+- **The drawing (filmrace3d.ts, its own chunk).** The eight karts by
+  karts.ts with their drivers (Degen in the stock helmet and race suit
+  over the film's look), placed from the race's clock each frame, the
+  wheels turning, the drivers leaning and looking into the bends, the
+  roll into a drift and the pitch under the throttle worked out from the
+  ticks round the frame (a scrub or a jump the same), the boost's flames.
+  The director fetches it when a film has a race (`syncRace()`).
+- **Checked:** `tests/filmrace.test.ts`; stills of every camera.
 
 ### Phase 8: the cut
 

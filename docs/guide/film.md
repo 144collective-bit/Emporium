@@ -251,6 +251,17 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   shared in filmslow.ts). A scene's on screen from the shot it starts in
   to the last shot following it. Degen is 0.86 tall (figure.ts): a range
   camera's numbers are at his size.
+- A race (Phase 7): the Action tab's third section, Add race → Degen
+  and seven of the grid's regulars on the grid at Riverside Raceway from
+  the playhead (`Film.race`, filmrace.ts: the karts' own sim from a seed,
+  one lap, the regulars from kartlineup.ts; filmrace3d.ts, its own chunk,
+  draws the karts). A shot can put the race on to a moment at its cut
+  (`Shot.race`; Race at cut, Cut to by each moment), so a film cuts from
+  the start to a pass to the flag; the city isn't moved by the cut, only
+  slowed with the race over the crest and at the flag (film.ts
+  `raceClock()`, `raceAtFilm()`). The raceway has no jump: the crest over
+  the tunnel's hill is its slow-motion moment. Any scene's slow motion stops once
+  it's off screen (after the last shot following it).
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by
