@@ -619,10 +619,68 @@ blow by the Close camera filled the frame). Hit effects on the Fight tab
   back. filmedit.ts: `setFight({ fx })`, kept as it's read.
 - **Checked:** `tests/filmfight.test.ts`; stills of the trailer's hits.
 
-### Phase 6: the range and the drones
+### Phase 6: the range and the drones (built 2026-12-21)
 
-Target practice at the range: the dummies, the drones taken out of the sky,
-the shells, the muzzle's flash, slow motion. Never at anyone.
+The owner's pick (2026-12-21): **drones only**. Degen on a mark in the
+street with a gun from the Armoury, taking target practice's patrol drones
+out of the sky: the muzzle's flash, the tracers, the brass, the sparks
+where the rounds land, a drone falling in smoke and bursting where it
+comes down, the film slowing as each falls. Never at anyone: the drones
+are the only targets.
+
+- **The rules (filmrange.ts, DOM-free, on `DOM_FREE`).** `FilmRange`
+  {at, x, z, gun, clock, seed, slow?, fx?}: his mark, the gun, the drones'
+  patrol clock when he starts (where they are), a seed. `rangeRun()` plays
+  it by target practice's own sim (combat-sim.ts `createSim()`: the gun's
+  rate, spread, magazine and reload, the drones' loops, health,
+  takedowns), seeded, so every take is the same, `RANGE_MOST` (16) seconds
+  of it kept tick by tick. His hands are a bot's (`HANDS`): the nearest
+  drone in reach (at most 24 m: further it's a speck), one he'd turn far
+  for counting as further; he turns onto it, comes up on the sight, fires
+  when he's on it (a semi-auto once a pull) and watches each fall for a
+  moment before the next. His eye at `EYE` (0.78: figure.ts's size, about
+  0.86 tall). `degenAt()`, `droneAt()` (a drone down falls from where it
+  was hit, spinning, and lies where it lands), `recentShots()`,
+  `recoilAt()`, `hitSparks()`, `rangeMoments()` (on his mark, each
+  takedown).
+- **Slow motion, shared (filmslow.ts, DOM-free).** The fight's eased slow
+  zones and their table (`rateAt()`, `slowTable()`, `simSeconds()`,
+  `unslowed()`) moved out of filmfight.ts for both. The range slows round
+  each takedown (`SLOW_DOWN`: 0.1 s before to 0.7 after, at 0.3).
+- **The film's action scenes (film.ts).** A film can have a fight and a
+  range scene (`ACTION_KINDS`): each slows the pace from its own start on,
+  the later through the earlier (`cityPace()`), each with its own clock
+  (`actionTime()`, `actionAtFilm()`; `fightTime()` and `fightAtFilm()` its
+  wrappers). A scene is on screen from the shot it starts in to the last
+  shot following it (`actionSpan()`; the fight's ran to the film's end
+  before). `actionClash()`: Degen at a scene and somewhere else at once,
+  or two scenes at once, a problem and a warning (`PropWarning` `scene`).
+  `Subject` `{kind: 'range', who}`: Degen, the drone he's after (or the
+  last), or the point between them; a range camera riding is kept
+  `RANGE_OVER` over the ground (a fallen drone's too).
+- **The cameras (`RANGE_FRAMES`).** Shoulder, Low front, Side, Low back
+  and Wide (back and up, him low in the frame and the drones over him) on
+  Degen; Drone (behind it, looking down at him) and Under (from the street
+  up at it) on the drone. Cameras far off him ran into the buildings round
+  his mark, so none goes more than a few metres off.
+- **The editor.** The Fight tab is now Action: the fight, then the range.
+  Add range (the rifle, on the mark by the Emporium's block: `RANGE_MARK`,
+  at the playhead), the gun, On mark at, Drones at (the patrol clock),
+  Mark here (where the picture's middle is), Reroll, Slow motion, Gun
+  effects, Delete; Range cameras and Use for shot; the takedowns, each a
+  Go and a mark on the timeline. filmedit.ts: `addRange()`, `setRange()`,
+  `dropRange()`, `rangeShot()`, cleaned as it's read (`cleanRange()`).
+- **The drawing (filmrange3d.ts, its own chunk).** Degen by locomotion.ts
+  and stance.ts with the gun in his hands, as another player's figure
+  (remote.ts), his springs run on afresh from a moment before after a
+  seek (as the fight's); the drones as target practice draws them; the
+  effects worked out each frame from the scene's clock (a scrub or an
+  export the same); the crowd and the traffic kept off his mark while he's
+  on screen. The director fetches it when a film has a range scene
+  (`syncRange()`).
+- **Checked:** `tests/filmrange.test.ts`; stills of every camera at two
+  marks (the first framings were at a 1.6 m man's size, not Degen's 0.86:
+  rescaled).
 
 ### Phase 7: the kart race and the stunts
 

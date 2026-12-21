@@ -448,10 +448,55 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     );
   }
 
+  // The range scene (Phase 6, filmrange3d.ts: its own chunk, fetched when a film has one), made again for a new gun or look
+  let rangeMod: typeof import('./filmrange3d') | null = null;
+  let rangeAsked = false;
+  let range: { key: string; scene: import('./filmrange3d').RangeScene | null } | null = null;
+  function syncRange() {
+    const want = active && film.range ? film : null;
+    if (want && !rangeMod) {
+      if (!rangeAsked) {
+        rangeAsked = true;
+        making++;
+        void import('./filmrange3d').then(
+          (m) => {
+            making--;
+            rangeMod = m;
+            syncRange();
+          },
+          () => making--,
+        );
+      }
+      return;
+    }
+    const key = want && rangeMod ? rangeMod.rangeKey(want) : '';
+    if (range && range.key !== key) {
+      range.scene?.dispose();
+      range = null;
+    }
+    if (!want || !rangeMod || range) return;
+    const r: { key: string; scene: import('./filmrange3d').RangeScene | null } = { key, scene: null };
+    range = r;
+    making++;
+    void rangeMod.makeRange(d.scene, want).then(
+      (x) => {
+        making--;
+        // (taken away or changed while it was made)
+        if (range !== r) return x.dispose();
+        r.scene = x;
+      },
+      (err) => {
+        making--;
+        console.warn('[film] the range could not be made', err);
+      },
+    );
+  }
+
   /** The props' models made, changed or taken away as the film has them */
   function syncProps() {
     syncActors();
     syncRing();
+    syncRange();
     const want = new Map((active ? (film.props ?? []) : []).filter((p) => !isActor(p)).map((p) => [p.id, p]));
     const rides = ridden();
     for (const [id, s] of shown) if (want.get(id) === undefined || propKey(want.get(id)!, rides) !== s.key) dropProp(id);
@@ -503,6 +548,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   function poseProps(t: number) {
     poseActors(t);
     ring?.ring?.pose(film, t);
+    range?.scene?.pose(film, t);
     for (const p of film.props ?? []) {
       const s = shown.get(p.id);
       if (!s) continue;

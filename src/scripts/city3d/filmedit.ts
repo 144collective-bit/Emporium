@@ -10,7 +10,7 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { CAR_PAINTS, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type CharacterId, type Look } from '../net/profile-data';
@@ -23,6 +23,8 @@ import type { Box } from './solids';
 import { BOT_LEVELS, type BotLevel } from './catalog';
 import { FIGHT_STYLES, nextSeed, RING_WHO, ringFraming, SEEDS, type FilmFight, type RingWho } from './filmfight';
 import type { StyleId } from './fight-moves';
+import { RANGE_GUNS, RANGE_MARK, RANGE_WHO, rangeFraming, type FilmRange, type RangeWho } from './filmrange';
+import type { WeaponId } from './combat-sim';
 
 /** A framing to ride with a thing from (Follow it): where the camera is and what it looks at, in the thing's own frame
  * (forward, up, right) */
@@ -447,6 +449,7 @@ export function subjectFor(kind: string, near: [number, number]): Subject | unde
   if (kind.startsWith('flight:')) return { kind: 'flight', id: kind.slice(7) };
   if (kind.startsWith('prop:')) return { kind: 'prop', id: kind.slice(5) };
   if (kind.startsWith('fight:') && RING_WHO.includes(kind.slice(6) as RingWho)) return { kind: 'fight', who: kind.slice(6) as RingWho };
+  if (kind.startsWith('range:') && RANGE_WHO.includes(kind.slice(6) as RangeWho)) return { kind: 'range', who: kind.slice(6) as RangeWho };
   return undefined;
 }
 /** The editor's name for what a shot follows */
@@ -457,6 +460,7 @@ export function subjectName(s: Subject | undefined) {
   if (s.kind === 'wheel') return `wheel${s.capsule}`;
   if (s.kind === 'prop') return `prop:${s.id}`;
   if (s.kind === 'fight') return `fight:${s.who}`;
+  if (s.kind === 'range') return `range:${s.who}`;
   return s.kind;
 }
 
@@ -686,7 +690,7 @@ export interface PropWarning {
   from: number;
   to: number;
   /** (a building's box, the river for what can't swim, past the wall, the boat on land, Degen on screen twice, a car moving off or him off its door as he gets in or out) */
-  why: 'solid' | 'water' | 'wall' | 'land' | 'twice' | 'ride' | 'moment' | 'ring';
+  why: 'solid' | 'water' | 'wall' | 'land' | 'twice' | 'ride' | 'moment' | 'ring' | 'scene';
   /** A moment's (Phase 4d): what's wrong with it */
   what?: string;
 }
@@ -707,13 +711,13 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
         continue;
       }
       const low = p.kind !== 'plane' || q.y - groundUnder(q.x, q.z) < 0.5;
-      const bad: Record<Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment' | 'ring'>, boolean> = {
+      const bad: Record<Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment' | 'ring' | 'scene'>, boolean> = {
         solid: !!solid?.([q.x, q.y + (p.kind === 'drone' ? 0.1 : 0.6), q.z]),
         water: p.kind !== 'drone' && p.kind !== 'boat' && low && wet && q.y < 1,
         wall: q.x < WALL_INNER[0] || q.x > WALL_INNER[2] || q.z < WALL_INNER[1] || q.z > WALL_INNER[3],
         land: p.kind === 'boat' && !wet,
       };
-      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment' | 'ring'>[]) {
+      for (const why of Object.keys(bad) as Exclude<PropWarning['why'], 'twice' | 'ride' | 'moment' | 'ring' | 'scene'>[]) {
         const w = open.get(why);
         if (bad[why] && w) w.to = tt;
         else if (bad[why]) {
@@ -726,6 +730,12 @@ export function propWarnings(f: Film, solid?: (p: V3) => boolean): PropWarning[]
   }
   for (const [, b, from, to] of actorsTwice(f)) out.push({ prop: b, from, to, why: 'twice' });
   for (const [id, from, to] of fightClash(f)) out.push({ prop: id, from, to, why: 'ring' });
+  // (Degen at the range and in another of the film's scenes at once: Phase 6)
+  for (const c of actionClash(f)) {
+    if (c.kind === 'fight' && !ACTION_KINDS.includes(c.id as ActionKind)) continue;
+    const scene = ACTION_KINDS.includes(c.id as ActionKind);
+    out.push({ prop: c.id, from: c.from, to: c.to, why: 'scene', what: scene ? `${ACTION_NAMES[c.id as ActionKind]} and ${ACTION_NAMES[c.kind]} at once` : `in ${ACTION_NAMES[c.kind]} at once` });
+  }
   out.push(...rideWarnings(f));
   for (const p of f.props ?? []) for (const w of momentProblems(f, p)) out.push({ prop: p.id, from: w.at, to: w.at, why: 'moment', what: w.why });
   return out;
@@ -990,7 +1000,26 @@ function cleanSubject(v: unknown): Subject | undefined {
   if (o.kind === 'boat' && near) return { kind: 'boat', near };
   if (o.kind === 'prop' && typeof o.id === 'string') return { kind: 'prop', id: o.id.slice(0, 40) };
   if (o.kind === 'fight' && RING_WHO.includes(o.who as RingWho)) return { kind: 'fight', who: o.who as RingWho };
+  if (o.kind === 'range' && RANGE_WHO.includes(o.who as RangeWho)) return { kind: 'range', who: o.who as RangeWho };
   return undefined;
+}
+
+/** A film's range scene as stored (Phase 6): a gun of the Armoury's, a mark in the world, a whole seed, in the film;
+ * anything wrong, none */
+function cleanRange(v: unknown, len: number): FilmRange | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  if (!RANGE_GUNS.includes(o.gun as WeaponId)) return undefined;
+  const seed = num(o.seed, 0, SEEDS - 1);
+  const at = num(o.at, 0, Math.max(0, len - 0.05));
+  const x = num(o.x, -1e4, 1e4);
+  const z = num(o.z, -1e4, 1e4);
+  const clock = num(o.clock, 0, 1e6);
+  if (seed === undefined || at === undefined || x === undefined || z === undefined || clock === undefined) return undefined;
+  const g: FilmRange = { at: r2(at), x: r2(x), z: r2(z), gun: o.gun as WeaponId, clock: r2(clock), seed: Math.round(seed) };
+  if (o.slow === false) g.slow = false;
+  if (o.fx === false) g.fx = false;
+  return g;
 }
 
 /** A film's fight as stored (Phase 5): the gym's opponent, a whole seed, in the film; anything wrong, no fight */
@@ -1149,12 +1178,15 @@ export function cleanFilm(v: unknown): Film | null {
   const fight = cleanFight(o.fight, len);
   // (a shot on a fight the film hasn't: it follows nothing)
   if (!fight) for (const sh of shots) if (sh.follow?.subject.kind === 'fight') delete sh.follow;
+  const range = cleanRange(o.range, len);
+  if (!range) for (const sh of shots) if (sh.follow?.subject.kind === 'range') delete sh.follow;
   const id = freeId(str(o.id, 40) || 'film', []);
   const f: Film = { id, name: str(o.name, 40) || 'Film', night: o.night !== false, bars: o.bars !== false, fov: num(o.fov, 15, 90) ?? 42, shots };
   if (o.rain === true) f.rain = true;
   if (props.length) f.props = props;
   if (o.look && typeof o.look === 'object') f.look = cleanLook(o.look);
   if (fight) f.fight = fight;
+  if (range) f.range = range;
   const clock = num(o.clock, 0, 1e11);
   if (clock !== undefined) f.clock = clock;
   // (a shot setting the clock in a film without one: the film is given one)
@@ -1459,4 +1491,46 @@ export function ringShot(f: Film, i: number, name: string): Film {
   const keys: CamKey[] = [{ at: 0, pos: [...fr.pos], target: [...fr.target] }];
   if (fr.to) keys.push({ at: s.dur, pos: [...fr.to.pos], target: [...fr.to.target] });
   return setShot(f, i, { follow: { subject: { kind: 'fight', who: fr.who }, how: fr.how }, keys });
+}
+
+// ----- A range scene (Phase 6) -----
+
+/** A range scene put in at `at` (film seconds): the rifle, on the mark by the Emporium's block */
+export function addRange(f: Film, at: number): Film {
+  const len = filmLength(f);
+  return { ...f, range: { at: r2(clamp(at, 0, Math.max(0, len - 0.05))), ...RANGE_MARK, gun: 'rifle', clock: 0, seed: 1 } };
+}
+/** The range scene changed (its start, mark, gun, the drones' clock, seed, slow motion, effects) */
+export function setRange(f: Film, patch: { at?: number; x?: number; z?: number; gun?: WeaponId; clock?: number; seed?: number; slow?: boolean; fx?: boolean }): Film {
+  if (!f.range) return f;
+  const g: FilmRange = { ...f.range };
+  const fin = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
+  if (fin(patch.at)) g.at = r2(clamp(patch.at, 0, Math.max(0, filmLength(f) - 0.05)));
+  if (fin(patch.x)) g.x = r2(clamp(patch.x, -1e4, 1e4));
+  if (fin(patch.z)) g.z = r2(clamp(patch.z, -1e4, 1e4));
+  if (patch.gun && RANGE_GUNS.includes(patch.gun)) g.gun = patch.gun;
+  if (fin(patch.clock)) g.clock = r2(clamp(patch.clock, 0, 1e6));
+  if (fin(patch.seed)) g.seed = Math.round(clamp(patch.seed, 0, SEEDS - 1));
+  if (patch.slow === false) g.slow = false;
+  else if (patch.slow === true) delete g.slow;
+  if (patch.fx === false) g.fx = false;
+  else if (patch.fx === true) delete g.fx;
+  return { ...f, range: g };
+}
+/** The range scene taken out, and the shots on it following nothing */
+export function dropRange(f: Film): Film {
+  if (!f.range) return f;
+  const out: Film = { ...f, shots: f.shots.map((s) => (s.follow?.subject.kind === 'range' ? { ...s, follow: undefined } : s)) };
+  delete out.range;
+  for (const s of out.shots) if (!s.follow) delete s.follow;
+  return out;
+}
+/** Shot `i` on one of the range's cameras (filmrange.ts `RANGE_FRAMES`): following it, its keys started again */
+export function rangeShot(f: Film, i: number, name: string): Film {
+  const s = f.shots[i];
+  if (!f.range || !s) return f;
+  const fr = rangeFraming(name);
+  const keys: CamKey[] = [{ at: 0, pos: [...fr.pos], target: [...fr.target] }];
+  if (fr.to) keys.push({ at: s.dur, pos: [...fr.to.pos], target: [...fr.to.target] });
+  return setShot(f, i, { follow: { subject: { kind: 'range', who: fr.who }, how: fr.how }, keys });
 }

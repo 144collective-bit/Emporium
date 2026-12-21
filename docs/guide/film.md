@@ -239,6 +239,18 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   and stars round a downed head, from the bout's clock (`sparksAt()`,
   `flashing()`, `downStars()` in filmfight.ts, drawn by filmring.ts);
   `FilmFight.fx` `false` turns them off (the Fight tab's Hit effects).
+- A range scene (Phase 6): the Action tab (the Fight tab was renamed),
+  Add range → Degen on a mark from the playhead taking the patrol drones
+  down (`Film.range`, filmrange.ts: target practice's sim from a seed,
+  his hands a bot's; filmrange3d.ts, its own chunk, draws him, the
+  drones, the flash, tracers, brass, sparks, smoke and bursts). Mark here
+  puts his mark where the picture's middle is; Drones at moves the
+  patrols on. It slows round each takedown; with a fight too, each slows
+  the pace from its own start (film.ts `cityPace()`, `actionTime()`,
+  `actionAtFilm()`, `actionSpan()`, `actionClash()`; the slow-motion maths
+  shared in filmslow.ts). A scene's on screen from the shot it starts in
+  to the last shot following it. Degen is 0.86 tall (figure.ts): a range
+  camera's numbers are at his size.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by

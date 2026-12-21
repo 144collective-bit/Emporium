@@ -29,7 +29,7 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, actionAtFilm, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
@@ -102,10 +102,16 @@ import {
   reseedFight,
   ringShot,
   setFight,
+  addRange,
+  dropRange,
+  rangeShot,
+  setRange,
 } from './filmedit';
 import { FIGHT_STYLES, fightMoments, fightRun, foeName, FOES, RING_FRAMES, STYLE_NAMES } from './filmfight';
 import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
+import { RANGE_FRAMES, RANGE_GUNS, rangeMoments, rangeRun } from './filmrange';
+import { WEAPONS, type WeaponId } from './combat-sim';
 import { EXPORT_SIZES, exportName, type ExportSize } from './filmframe';
 import { SOLID_GRID } from './solids';
 import { createDirector, keptFilms, type Director, type DirectorDeps } from './director';
@@ -138,7 +144,7 @@ type Guide = (typeof GUIDES)[number];
 /** How far a picked aim looks along the picture's ray (metres) */
 const PICK_FAR = 900;
 const WHY: Record<PathWarning['why'], string> = { ground: 'under the ground', wall: 'past the wall', solid: 'inside a building' };
-const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'on screen twice', ride: 'the car moves or he\'s off its door', moment: 'a moment', ring: 'he\'s in the ring then' };
+const PWHY: Record<PropWarning['why'], string> = { solid: 'into a building', water: 'into the river', wall: 'past the wall', land: 'on land', twice: 'on screen twice', ride: 'the car moves or he\'s off its door', moment: 'a moment', ring: 'he\'s in the ring then', scene: 'two scenes at once' };
 /** Each model's name, by kind */
 const MODEL_NAME = (kind: PropKind, m: string) =>
   (kind === 'car' ? CARS[m as keyof typeof CARS]?.name : kind === 'bike' ? BIKES[m as keyof typeof BIKES]?.name : kind === 'plane' ? FLY[m as keyof typeof FLY]?.name : KART_SPECS[m as keyof typeof KART_SPECS]?.name) ?? m;
@@ -357,7 +363,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <button type="button" role="tab" data-tab="shot">Shot</button>
       <button type="button" role="tab" data-tab="keys">Keys</button>
       <button type="button" role="tab" data-tab="props">Props</button>
-      <button type="button" role="tab" data-tab="fight">Fight</button>
+      <button type="button" role="tab" data-tab="fight">Action</button>
       <button type="button" role="tab" data-tab="cards">Cards</button>
       <button type="button" role="tab" data-tab="film">Film</button>
     </div>
@@ -927,6 +933,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       html += `<i class="dir-pkey" style="left:${(film.fight.at / len) * 100}%"></i>`;
       for (const m of fightMoments(fightRun(film.fight), film.fight.foe)) html += `<i class="dir-pkey" style="left:${(fightAtFilm(film, m.at) / len) * 100}%"></i>`;
     }
+    if (tab === 'fight' && film.range) for (const m of rangeMoments(rangeRun(film.range))) html += `<i class="dir-pkey" style="left:${(actionAtFilm(film, 'range', m.at) / len) * 100}%"></i>`;
     tl.innerHTML = html;
     tl.append(head);
     tl.setAttribute('aria-valuemax', String(len));
@@ -988,7 +995,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
     else if (tab === 'shot') html = shotTab(shot, index);
     else if (tab === 'keys') html = keysTab(shot, index);
     else if (tab === 'props') html = propsTab();
-    else if (tab === 'fight') html = fightTab();
+    else if (tab === 'fight') html = actionTab();
     else if (tab === 'cards') html = cardsTab(shot);
     else html = filmTab();
     body.innerHTML = html;
@@ -1028,7 +1035,10 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   function shotTab(s: Shot, i: number) {
     const fol = subjectName(s.follow?.subject);
-    const fights: [string, string][] = film.fight ? [['fight:degen', 'Fight: Degen'], ['fight:foe', `Fight: ${foeName(film.fight.foe)}`], ['fight:both', 'Fight: both']] : [];
+    const fights: [string, string][] = [
+      ...(film.fight ? [['fight:degen', 'Fight: Degen'], ['fight:foe', `Fight: ${foeName(film.fight.foe)}`], ['fight:both', 'Fight: both']] as [string, string][] : []),
+      ...(film.range ? [['range:degen', 'Range: Degen'], ['range:drone', 'Range: the drone'], ['range:both', 'Range: both']] as [string, string][] : []),
+    ];
     const follows: [string, string][] = [['', 'Nothing'], ...(film.props ?? []).map((p): [string, string] => [`prop:${p.id}`, `Prop: ${p.name}`]), ...fights, ['car', 'A car'], ['deck', 'A car on the highway'], ['boat', 'A boat'], ['mono', 'The monorail'], ...FLIGHTS.map((f): [string, string] => [`flight:${f.id}`, `Aircraft ${f.id}`]), ...Array.from({ length: WHEEL.capsules }, (_, c): [string, string] => [`wheel${c}`, `Wheel capsule ${c + 1}`])];
     const eases: [Ease, string][] = [['linear', 'Steady'], ['in', 'Speed up'], ['out', 'Slow down'], ['inOut', 'Both']];
     const spot = s.follow && (s.follow.subject.kind === 'car' || s.follow.subject.kind === 'boat');
@@ -1163,6 +1173,40 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   /** The ring camera Use it puts the shot on */
   let ringSel = RING_FRAMES[0][0];
+  /** The range camera Use it puts the shot on */
+  let rangeSel = RANGE_FRAMES[0][0];
+  /** The Action tab: the fight, then the range (Phase 6) */
+  function actionTab() {
+    return `<h3 class="dir-h">The fight</h3>${fightTab()}<h3 class="dir-h">The range</h3>${rangeTab()}`;
+  }
+  function rangeTab() {
+    const g = film.range;
+    if (!g)
+      return `<div class="dir-row">${btn('radd', 'Add range', 'title="Degen on a mark by the Emporium\'s block, taking the patrol drones down, from the playhead"', 'is-main')}</div>
+        <p class="mk-hint">Target practice's own rules, from a seed: the same shots every take. Degen on his mark from the playhead, taking the patrol drones down; the film slows by itself as each falls.</p>`;
+    const moments = rangeMoments(rangeRun(g))
+      .map((m) => {
+        const at = actionAtFilm(film, 'range', m.at);
+        return `<li>${n2(at)} s: ${esc(m.what)}<button type="button" data-a="fgo" data-t="${at}">Go</button></li>`;
+      })
+      .join('');
+    const guns: [string, string][] = RANGE_GUNS.map((w) => [w, WEAPONS[w].name]);
+    return `
+      <div class="dir-grid">
+        ${pick('rgun', g.gun, guns, 'Gun')}
+        ${num('rat', g.at, 0.1, 0, filmLength(film), 'On mark at (s)')}
+        ${num('rclock', g.clock, 1, 0, 1e6, 'Drones at (s)')}
+        <label>Seed<input value="${g.seed}" readonly></label>
+        <label class="is-check"><input type="checkbox" data-rg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
+        <label class="is-check"><input type="checkbox" data-rg="fx"${g.fx === false ? '' : ' checked'}>Gun effects</label>
+      </div>
+      <div class="dir-row">${btn('rhere', 'At playhead', 'title="On his mark from the playhead"')}${btn('rmark', 'Mark here', 'title="His mark where the picture\'s middle is"')}${btn('rreroll', 'Reroll', 'title="Other shots: the next seed"', 'is-main')}${btn('rdrop', 'Delete')}</div>
+      <h3 class="dir-h">Range cameras</h3>
+      <div class="dir-row"><label>Camera<select data-a="rangecam">${RANGE_FRAMES.map(([n]) => `<option value="${esc(n)}"${n === rangeSel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${btn('rcam', 'Use for shot', 'title="This shot follows the range from that camera (its keys start again)"', 'is-main')}</div>
+      <h3 class="dir-h">The takedowns</h3>
+      <ol class="dir-list">${moments}</ol>
+      <p class="mk-hint">Drones at moves the patrols on: where they are when he starts. Shoulder, Low front and Side ride with Degen; Drone and Under with the drone he's after; Wide with both.</p>`;
+  }
   function fightTab() {
     const g = film.fight;
     if (!g)
@@ -1371,6 +1415,20 @@ export function createDirectorUI(d: DirectorUIDeps) {
         return commit(ringShot(film, index, ringSel));
       case 'fgo':
         return seek(Number(b.dataset.t));
+      case 'radd':
+        return commit(addRange(film, now()));
+      case 'rhere':
+        return commit(setRange(film, { at: now() }));
+      case 'rmark': {
+        const p = middle();
+        return p && commit(setRange(film, { x: p[0], z: p[2] }));
+      }
+      case 'rreroll':
+        return film.range && commit(setRange(film, { seed: film.range.seed + 1 }));
+      case 'rdrop':
+        return commit(dropRange(film));
+      case 'rcam':
+        return commit(rangeShot(film, index, rangeSel));
       case 'pfollow': {
         // (riding with it from a chase framing, behind it and over it, to key or make a move from)
         const p = curProp();
@@ -1530,6 +1588,15 @@ export function createDirectorUI(d: DirectorUIDeps) {
       ringSel = v;
       return;
     }
+    if (t.dataset.a === 'rangecam') {
+      rangeSel = v;
+      return;
+    }
+    if (t.dataset.f === 'rgun') return commit(setRange(film, { gun: v as WeaponId }));
+    if (t.dataset.f === 'rat') return has && commit(setRange(film, { at: n }));
+    if (t.dataset.f === 'rclock') return has && commit(setRange(film, { clock: n }));
+    if (t.dataset.rg === 'slow') return commit(setRange(film, { slow: t.checked }));
+    if (t.dataset.rg === 'fx') return commit(setRange(film, { fx: t.checked }));
     if (t.dataset.f === 'ffoe') return commit(setFight(film, { foe: v as BotLevel }));
     if (t.dataset.f === 'fstyle') return commit(setFight(film, { style: v as StyleId }));
     if (t.dataset.f === 'fat') return has && commit(setFight(film, { at: n }));

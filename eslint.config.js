@@ -12,6 +12,8 @@ const DOM_FREE = [
   'src/scripts/city3d/filmedit.ts',
   'src/scripts/city3d/filmframe.ts',
   'src/scripts/city3d/filmfight.ts',
+  'src/scripts/city3d/filmslow.ts',
+  'src/scripts/city3d/filmrange.ts',
   'src/scripts/city3d/mp4mux.ts',
   'src/scripts/city3d/makeway.ts',
   'src/scripts/city3d/countryhedges.ts',

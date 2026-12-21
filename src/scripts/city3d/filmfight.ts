@@ -20,6 +20,7 @@ import type { StyleId } from './fight-moves';
 import { BOT_LEVELS, FIGHT_BOTS, type BotLevel } from './catalog';
 import { BLEACHERS, CORNERS, RING, RING_H, RING_HALF, SHED } from './fightsite';
 import type { V3 } from './film';
+import { EASE, simSeconds, slowTable, unslowed, type Zone } from './filmslow';
 
 /** The yard's slab (world.ts `SLAB`, as fightclub.ts builds on it) */
 const YARD_SLAB = 0.15;
@@ -67,19 +68,15 @@ export const SEEDS = 1_000_000;
 export type Snap = Pick<Fighter, 'x' | 'z' | 'yaw' | 'down' | 'downTotal' | 'getup' | 'stun' | 'hurt' | 'hurtFrame' | 'hurtBy' | 'move' | 'frame' | 'blocking' | 'blockFrames' | 'moving' | 'ko' | 'health'>;
 const snap = (f: Fighter): Snap => ({ x: f.x, z: f.z, yaw: f.yaw, down: f.down, downTotal: f.downTotal, getup: f.getup, stun: f.stun, hurt: f.hurt, hurtFrame: f.hurtFrame, hurtBy: f.hurtBy, move: f.move, frame: f.frame, blocking: f.blocking, blockFrames: f.blockFrames, moving: f.moving, ko: f.ko, health: f.health });
 
-/** A slowed stretch (sim seconds): the moment, how far before it and after it the slow holds, how slow (a share of real time) */
-export interface Zone {
-  at: number;
-  before: number;
-  after: number;
-  rate: number;
-}
+export type { Zone } from './filmslow';
+export { rateAt } from './filmslow';
+
 /** How slow, and for how long either side, by what happened; the ease in and out (seconds) */
 export const SLOW = {
   heavy: { before: 0.08, after: 0.28, rate: 0.35 },
   down: { before: 0.1, after: 0.55, rate: 0.28 },
   ko: { before: 0.12, after: 0.9, rate: 0.2 },
-  ease: 0.15,
+  ease: EASE,
 };
 
 export interface FightRun {
@@ -97,8 +94,6 @@ export interface FightRun {
   /** The film's time (unslowed seconds) at each `TABLE` step of the sim's: the slow motion worked out once */
   table: Float32Array;
 }
-/** The slow motion's table: steps a sim second */
-const TABLE = 120;
 
 const runs = new Map<string, FightRun>();
 const runKey = (g: Pick<FilmFight, 'foe' | 'seed' | 'style'>) => `${g.foe}/${g.seed}/${g.style ?? 'brawler'}`;
@@ -150,52 +145,13 @@ export function slowZones(events: readonly { tick: number; e: FightEvent }[]): Z
   return out;
 }
 
-const smooth = (x: number) => x * x * (3 - 2 * x);
-/** How fast the sim runs against the film at sim second `s` (1: real time), eased in and out of each slowed stretch */
-export function rateAt(zones: readonly Zone[], s: number): number {
-  let r = 1;
-  for (const z of zones) {
-    const a = z.at - z.before;
-    const b = z.at + z.after;
-    if (s <= a - SLOW.ease || s >= b + SLOW.ease) continue;
-    const k = s < a ? smooth((s - (a - SLOW.ease)) / SLOW.ease) : s > b ? smooth((b + SLOW.ease - s) / SLOW.ease) : 1;
-    r = Math.min(r, 1 + (z.rate - 1) * k);
-  }
-  return r;
-}
-
-/** The film's (unslowed) seconds to each step of the sim's */
-function slowTable(zones: readonly Zone[], span: number): Float32Array {
-  const n = Math.ceil(span * TABLE) + 1;
-  const t = new Float32Array(n + 1);
-  for (let i = 0; i < n; i++) t[i + 1] = t[i] + 1 / TABLE / rateAt(zones, (i + 0.5) / TABLE);
-  return t;
-}
-
 /** The sim's seconds since the bout began, for `b` of the film's unslowed seconds since it began (slowed: the table's) */
 export function fightSeconds(g: FilmFight, b: number): number {
-  if (b <= 0 || g.slow === false) return b;
-  const t = fightRun(g).table;
-  const n = t.length - 1;
-  if (b >= t[n]) return n / TABLE + (b - t[n]);
-  let lo = 0;
-  let hi = n;
-  while (hi - lo > 1) {
-    const m = (lo + hi) >> 1;
-    if (t[m] <= b) lo = m;
-    else hi = m;
-  }
-  return (lo + (b - t[lo]) / (t[hi] - t[lo])) / TABLE;
+  return b <= 0 || g.slow === false ? b : simSeconds(fightRun(g).table, b);
 }
 /** The other way: the film's unslowed seconds since the bout began for `s` of the sim's */
 export function filmSeconds(g: FilmFight, s: number): number {
-  if (s <= 0 || g.slow === false) return s;
-  const t = fightRun(g).table;
-  const n = t.length - 1;
-  const u = s * TABLE;
-  if (u >= n) return t[n] + (s - n / TABLE);
-  const i = Math.floor(u);
-  return t[i] + (t[i + 1] - t[i]) * (u - i);
+  return s <= 0 || g.slow === false ? s : unslowed(fightRun(g).table, s);
 }
 
 /* ---------- A fighter's state between ticks ---------- */
