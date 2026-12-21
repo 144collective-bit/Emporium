@@ -1737,3 +1737,11 @@ session.)
   boxes 0.2 a side every 60 on phones (30 elsewhere), too small to show past a few tens of metres; give the far runway
   a visible line of lights on phones (bigger lit points far off, or the approach's poles) at no new draws, keeping
   them under the bloom's threshold (visual-rules.md). Fixes nothing (the hunt's rule).
+- 2026-12-21, night 30 pass 6 (03:10, merged 04:30): H38 (R1), the air base's runway by night on phones (bench
+  `airbase-runway`): it read unlit, its edge lights 0.2 a side every 60, under a pixel from the view. airbasefield3d.ts
+  `runway()`: on phones each 0.45 a side (taller, 0.4), still every 60; 30 and 0.2 elsewhere as before. A first try
+  at every 30 on phones put a light, so a draw, in the strips between and took the base's phone draws in the wide world
+  to 126 (the cap 120, airbase3d.test.ts): kept at 60, the cap untouched, no new draws. Tested (airbase3d.test.ts: rays
+  from above meet each edge light on both tiers; fails without the fix). Shot before and after: a line of lights down
+  the runway. Typecheck, lint, `npm test` and `test:wide` (3088 pass each), build, bake, budget (bootJs 754.7 of 775
+  KB), smoke (foot). The night's merges: #524 (hunt), #525 (H37), #526, #527 and #528 (hunts; H38 logged), and this.

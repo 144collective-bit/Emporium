@@ -247,3 +247,30 @@ test("the main gate's leaf has its ribs on phones too", async () => {
     assert.ok(Math.max(...ds) - near > 0.02 && ribs >= 5 && ribs < ds.length / 2, `the leaf has no ribs (${low ? 'phone' : 'desktop'}: ${ribs} of ${ds.length})`);
   }
 });
+
+// (the improvement loop's H38: by night from its bench view the runway read unlit on phones, its edge lights 0.2 a side
+// every 60) A light every 30 along each edge (60 on phones: the base's phone draws are capped); on phones each wide
+// enough to show far off
+test("the runway's edge lights: every 30 (60 on phones), big enough on phones to show from afar", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { RUNWAY } = await import('../src/scripts/city3d/airbase');
+  const mod = await import('../src/scripts/city3d/airbasefield3d');
+  for (const low of [false, true]) {
+    takeSites();
+    mod.register({ low });
+    const g = new THREE.Group();
+    for (const s of takeSites().filter((q) => q.id.startsWith('airbase field '))) s.build(g);
+    g.updateMatrixWorld(true);
+    const off = low ? 0.18 : 0.05;
+    let met = 0;
+    let n = 0;
+    for (let x = RUNWAY.x0 + 60; x < RUNWAY.x1 - 60; x += low ? 60 : 30) {
+      n++;
+      const z = RUNWAY.z + RUNWAY.half + 0.8;
+      const h = new THREE.Raycaster(new THREE.Vector3(x + off, 5, z + off), new THREE.Vector3(0, -1, 0), 0, 6).intersectObject(g, true)[0];
+      if (h && h.point.y > 0.25) met++;
+    }
+    assert.ok(n > 5 && met === n, `${low ? 'phones' : 'desktop'}: ${met} of ${n} edge lights met`);
+  }
+});

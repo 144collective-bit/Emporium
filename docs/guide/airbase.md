@@ -101,7 +101,8 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   new avenue reaches the apron's east side itself). Tested in `tests/airbase.test.ts`.
 - **The airfield drawn, `airbasefield3d.ts`** (its chunk `airbase-field`; tested in `tests/airbase3d.test.ts`): strips
   30 across (`airbase field <x>`): the runway (shoulders, edge lines, dashes, threshold and touchdown bars: no numbers;
-  edge lights white, the ends' green and red, `light()`), the approach lights, the taxiways (yellow centre lines, blue
+  edge lights white, the ends' green and red, `light()`, 0.45 a side on phones (still every 60 there, 30 elsewhere) so the line shows
+  from afar by night: the loop's H38), the approach lights, the taxiways (yellow centre lines, blue
   edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
   lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
