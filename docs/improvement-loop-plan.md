@@ -1745,3 +1745,7 @@ session.)
   from above meet each edge light on both tiers; fails without the fix). Shot before and after: a line of lights down
   the runway. Typecheck, lint, `npm test` and `test:wide` (3088 pass each), build, bake, budget (bootJs 754.7 of 775
   KB), smoke (foot). The night's merges: #524 (hunt), #525 (H37), #526, #527 and #528 (hunts; H38 logged), and this.
+- 2026-12-21 (by day, the owner's "A"): night 31's first pass (22:10) hunts the places looked at longest ago, the mall
+  (Starlight Mall and Palm Court, outside and in) and Lot 9's tunnel, each camera checked first to stand in the open
+  (H33's and H35's lesson) and finds read against what the phone tier leaves off on purpose; finds go straight to
+  Ready, and the night runs in full after it (the owner's standing calls of 2026-12-20). Plan edit only.
