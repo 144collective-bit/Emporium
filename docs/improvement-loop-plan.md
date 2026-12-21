@@ -1757,3 +1757,9 @@ session.)
   Palm Court camera (62, 6, -60) stood against something's roof edge close by, and the tunnel's (-0.3 high) came out
   above ground at its mouth (the tunnel's heights are off its own floor, not the world's); a later hunt can place them
   from the walk's own ground. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-21, night 31 pass 2 (23:10): the hunt's retakes. The tunnel's shot of the pass before was a fair test after
+  all, read again: inside, its ceiling and floor framing the far mouth onto the field (short and plain, as a passage
+  under a road is): no job. Palm Court again, from over the east ring avenue at 14 (60, -50): its solar roof, roof
+  plant, skylights and the arched glass gallery over its shopfronts read finished. From its sidewalk at eye height
+  (68.6, -75) the camera stood against its own wall (its front stands at the sidewalk's edge): not a test. No jobs
+  logged; fixes nothing (the hunt's rule).
