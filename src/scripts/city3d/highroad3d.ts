@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, OCC, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { SLAB } from './groundheight';
+import { southLift } from './southground';
 import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
@@ -208,11 +210,41 @@ const DROPPED_KERB = toon(STONE_PAL.cap);
 /** How far out from a shop's front line, at u along it, the sidewalk's kerb is: where the block's slab ends (R2) */
 function kerbOut(s: Shop, u: number): number {
   const [nx, nz] = s.face;
-  for (let t = 0.2; t < 4; t += 0.02) {
-    const p: [number, number] = [s.at[0] + nz * u + nx * t, s.at[1] - nx * u + nz * t];
-    if (!onSlab(PLAN, p)) return t;
+  const on = (t: number) => onSlab(PLAN, [s.at[0] + nz * u + nx * t, s.at[1] - nx * u + nz * t]);
+  for (let t = 0.2; t < 4; t += 0.05) {
+    if (on(t)) continue;
+    // (then to the millimetre, so the kerb's line runs smooth)
+    let [a, b] = [t - 0.05, t];
+    while (b - a > 0.001) on((a + b) / 2) ? (a = (a + b) / 2) : (b = (a + b) / 2);
+    return b;
   }
   return 99;
+}
+/** The kerb along a forecourt's frontage, in the frame ([along it, out to the kerb, the sidewalk's height there]), a run
+ * each stretch it's found on. (The shop stands on the highest ground under it, so on a slope the sidewalk is below it) */
+export function kerbRuns(s: Shop): [number, number, number][][] {
+  const [nx, nz] = s.face;
+  const half = s.w / 2 - 0.6;
+  const n = Math.max(2, Math.ceil((half * 2) / 0.25));
+  const runs: [number, number, number][][] = [[]];
+  for (let i = 0; i <= n; i++) {
+    const u = -half + (half * 2 * i) / n;
+    const kk = kerbOut(s, u);
+    const run = runs[runs.length - 1];
+    if (kk > 3 || (run.length && Math.abs(run[run.length - 1][1] - kk) > 0.3)) runs.push([]);
+    if (kk <= 3) runs[runs.length - 1].push([u, kk, SLAB + southLift(s.at[0] + nz * u + nx * kk, s.at[1] - nx * u + nz * kk) - s.base]);
+  }
+  return runs.filter((r) => r.length > 1);
+}
+/** A strip of quads between pairs of points (one side, the other, and on), facing up or out */
+function strip(p: number[][]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3));
+  const index: number[] = [];
+  for (let i = 0; i + 3 < p.length; i += 2) index.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 function drawShop(b: Batch, s: Shop, low: boolean) {
   const k = kit(b, s);
@@ -221,14 +253,11 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
   // wash's and the bus garage's forecourts, a dropped kerb in pale stone over the frontage, its face dressed, the
   // sidewalk unbroken, as the Docks gate's)
   if (s.kind === 'petrol' || s.kind === 'carwash' || s.kind === 'garage') {
-    // (in pieces about a metre long, each at the kerb found at its middle, so it follows a kerb that isn't square)
-    const n = Math.max(1, Math.round((s.w - 1.2) / 1.0));
-    for (let i = 0; i < n; i++) {
-      const [u0, u1] = [-w + 0.6 + ((s.w - 1.2) * i) / n, -w + 0.6 + ((s.w - 1.2) * (i + 1)) / n];
-      const kk = kerbOut(s, (u0 + u1) / 2);
-      if (kk > 3) continue;
-      k.box(u0, u1, 0, 0.006, kk - 0.17, kk - 0.005, DROPPED_KERB);
-      k.box(u0, u1, -0.13, 0.004, kk + 0.005, kk + 0.012, DROPPED_KERB);
+    // (one strip along the kerb as it runs, found every quarter of a metre: square pieces stepped like a saw where the
+    // road bends, the loop's H40; broken where another street comes in)
+    for (const run of kerbRuns(s)) {
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.006, kk - 0.17], [u, y + 0.006, kk - 0.005]])), DROPPED_KERB);
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.004, kk + 0.012], [u, y - 0.13, kk + 0.012]])), DROPPED_KERB);
     }
   }
   const plinth = s.base - s.low + 0.12;

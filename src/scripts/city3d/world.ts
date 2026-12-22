@@ -13,6 +13,7 @@
  * both banks a lamp-lit promenade.
  */
 import * as THREE from 'three';
+import { WALK_RING } from './groundheight';
 import { WALL, WALL_LAND, WALL_OUTER } from './wall';
 /** How far past the wall's outer face the river runs on, into the murk (docs/wall-plan.md Phase 5) */
 const RIVER_PAST = 30;
@@ -1193,7 +1194,7 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
       if (!blk.walk) for (const g of top) b.add(g, trenchKerb);
       else {
         for (const g of tiled(slab, SLAB, YARD_REPEAT)) b.add(g, LOTS.yard);
-        b.add(ring(slab, blk.walk + 0.4, SLAB + 0.004), trenchKerb);
+        b.add(ring(slab, blk.walk + 0.4, WALK_RING), trenchKerb);
       }
       return;
     }
@@ -1225,7 +1226,7 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
       const [walls, ...top] = tiledSlab(slab, SLAB);
       slabKerb(slab, walls, kerb);
       for (const g of top) b.add(g, LOTS[kind]);
-      slabKerb(slab, ring(slab, blk.walk + 0.4, SLAB + 0.004), kerb);
+      slabKerb(slab, ring(slab, blk.walk + 0.4, WALK_RING), kerb);
     } else {
       slabKerb(slab, slabPoly(slab, SLAB), kerb);
       // (A bend's outer sidewalk is all sidewalk: no lot)

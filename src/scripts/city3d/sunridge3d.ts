@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import type { Tick } from './world';
+import { ON_WALK } from './groundheight';
 import { SLAB } from './world';
 import { Batch, canvasTex, lit, neon, siteMat, toon } from './kit';
 import { site } from './tilework';
@@ -80,7 +81,7 @@ function kerbAlong(b: Batch, line: Pt[], off: number) {
   const mid = off + Math.sign(off) * (KERB_W / 2);
   let run: Pt[] = [];
   const flush = () => {
-    if (run.length > 1) b.add(ribbon(run, Math.min(off, off + Math.sign(off) * KERB_W), Math.max(off, off + Math.sign(off) * KERB_W), () => SLAB + 0.005), KERB_STONE);
+    if (run.length > 1) b.add(ribbon(run, Math.min(off, off + Math.sign(off) * KERB_W), Math.max(off, off + Math.sign(off) * KERB_W), () => ON_WALK), KERB_STONE);
     run = [];
   };
   pts.forEach((p, i) => {
@@ -201,7 +202,7 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
       const shape = new THREE.Shape(all.map(([x, z]) => new THREE.Vector2(x, -z)));
       b.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, Y + 0.001, 0), ASPHALT);
       const mid: Pt[] = Array.from({ length: N + 1 }, (_, s) => [k.c[0] + Math.cos(k.a0 + ((k.a1 - k.a0) * s) / N) * (k.r - KERB_W / 2), k.c[1] + Math.sin(k.a0 + ((k.a1 - k.a0) * s) / N) * (k.r - KERB_W / 2)]);
-      b.add(ribbon(mid, -KERB_W / 2, KERB_W / 2, () => SLAB + 0.005), KERB_STONE);
+      b.add(ribbon(mid, -KERB_W / 2, KERB_W / 2, () => ON_WALK), KERB_STONE);
       b.build(into, { cast: false, receive: true });
     });
   });
@@ -311,8 +312,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
           for (let i = 1; i < idx.length; i++) {
             const [A, B] = [idx[i - 1], idx[i]];
             const out = (q: typeof A, d: number): Pt => [q.p[0] + q.n[0] * d, q.p[1] + q.n[1] * d];
-            tri(out(A, 0), out(B, 0), out(B, WALK_W - 0.02), SLAB + 0.004, GRAVEL);
-            tri(out(A, 0), out(B, WALK_W - 0.02), out(A, WALK_W - 0.02), SLAB + 0.004, GRAVEL);
+            tri(out(A, 0), out(B, 0), out(B, WALK_W - 0.02), ON_WALK, GRAVEL);
+            tri(out(A, 0), out(B, WALK_W - 0.02), out(A, WALK_W - 0.02), ON_WALK, GRAVEL);
             // ...and spilling off it onto the ground where it bulges
             if (A.w > 0.04 || B.w > 0.04) {
               tri(out(A, WALK_W), out(B, WALK_W), out(B, WALK_W + B.w), 0.022, GRAVEL);
@@ -418,7 +419,8 @@ export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scen
     site('sunridge path', [palm - 1, z0 - 1, x1 + 1, z1 + 1], (into) => {
       const b = new Batch();
       b.box(palm, 0, z0, WEST_EDGE - WALK_W - palm, 0.012, z1 - z0, PAVING);
-      b.box(x0, SLAB, z0, x1 - x0, 0.006, z1 - z0, PAVING);
+      // (over the verge's gravel and the sidewalk's kerb stones, ON_WALK)
+      b.box(x0, SLAB, z0, x1 - x0, ON_WALK - SLAB + 0.005, z1 - z0, PAVING);
       b.build(into, { cast: false, receive: true });
     });
   }

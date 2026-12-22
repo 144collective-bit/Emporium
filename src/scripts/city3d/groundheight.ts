@@ -57,6 +57,10 @@ import { visitorsFloorAt } from './airbase';
 
 /** A block's slab's height (world.ts's `SLAB`), and the street's: a hair over the asphalt */
 export const SLAB = 0.15;
+/** The sidewalk's ring on a big block's slab (world.ts): laid on the lot, so anything flat on that sidewalk goes on this,
+ * `ON_WALK` over it, never on the slab (the same plane as the ring, the two flicker: the loop's H39) */
+export const WALK_RING = SLAB + 0.004;
+export const ON_WALK = WALK_RING + 0.005;
 export const STREET = 0.035;
 
 /** What's known when a layer is asked: the base under the point so far, and what it is */
