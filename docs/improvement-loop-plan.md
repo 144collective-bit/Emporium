@@ -1774,3 +1774,8 @@ session.)
   windows and floodlit courts, the blocks' galleries and lit flats, the tower's arcade screen and lit glass, and the
   court's houses, lamps and pool read finished at night. No jobs logged; fixes nothing (the hunt's rule). Five hunts
   in a row now clean.
+- 2026-12-22, night 31 pass 5 (02:10): the hunt (Ready empty; the owner's standing "run the full night"), the outskirts
+  by day on the phone set from the review views (`south-band`, `westlake-verge`, `highway-ne`, `countryside`,
+  `wall-corner`). The south band's yards and vans, the highway's verges, bends, signs and barriers, the open land's
+  hedges and trees looking in at the skyline, and the wall's corner (plain on phones by H2's call) read finished. No
+  jobs logged; fixes nothing (the hunt's rule). Six hunts in a row now clean.
