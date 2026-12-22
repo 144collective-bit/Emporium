@@ -50,7 +50,9 @@ keep it up to date when what it describes changes.
   and the coaster's, the Strip's own curtain-wall atlas (`strip-glass`),
   one sign atlas (`strip-signs`) and the LED faces (`strip-led`, made-up
   slides stepped on together by the tick); on the main thread the water,
-  the cars, the cowboy's waving arm, the pyramid's beam at night, the
+  the cars, the cowboy's waving arm, the pyramid's beam at night (`beamGeometry()`:
+  three shells one inside another, each fading up to nothing, and no fog on
+  it, so its sides and top are soft: the loop's H43), the
   coaster's train, Wild Ace's chasing bulbs (`strip-bulb-<n>`) and the
   waterfalls. The resorts' flat roofs (the improvement loop's H11, R1 for
   roofs): every one coped (`coping()`, set in from the edge so the
