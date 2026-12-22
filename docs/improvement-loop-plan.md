@@ -1803,3 +1803,8 @@ session.)
   standing 15 cm off its sidewalk like a low wall (drawn at the shop's height, on a slope), so each is laid at the
   sidewalk's own height. Tests for all three. Ran: every check, shots by day (`b-sunpools`, `b-high`, `sunridge-wall`),
   smoke (foot).
+- 2026-12-22, by day, the hunt's last two: H41 (R1) and H42 (R1). The golf clubhouse's front has windows either side of
+  its door under the porch, in line with the storey over (`clubWindows()`); the thin black slits seen under the porch
+  from far off are its cornice's ink line, not a fault. The Docks' truck park's trailers stand on axles hung from two
+  rails (`trailerGear()`). Tests for both. Ran: every check, shots by day (the clubhouse and the trailers, near and
+  from the street), smoke (foot).

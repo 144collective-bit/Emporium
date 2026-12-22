@@ -331,6 +331,21 @@ test('Knob Hill Golf Club (Phase 4): the clubhouse on its grounds, under the Emp
   assert.ok(/^[A-Z ]+$/.test(CLUB_NAME) && !/\d/.test(CLUB_NAME), 'a made-up name, no number');
 });
 
+// (the improvement loop's H41: the front under the porch was a blank wall 16 m long but for its door)
+test("the clubhouse's front: windows along the whole of it, under the porch too, none in the door", async () => {
+  const { GOLF_CLUBHOUSE: C } = await import('../src/scripts/city3d/golflift');
+  const { clubWindows, CLUB_DOOR } = await import('../src/scripts/city3d/golf3d');
+  for (const floor of [0, 1] as const) {
+    const open = [...clubWindows('front', floor), ...(floor ? [] : [CLUB_DOOR as [number, number]])].sort((a, b) => a[0] - b[0]);
+    let x = C.house[0];
+    for (const [a, z] of open) {
+      assert.ok(a > x && a - x < 2.8, `floor ${floor}: ${(a - x).toFixed(1)} m of wall before ${a.toFixed(1)}`);
+      x = z;
+    }
+    assert.ok(C.house[2] - x < 3.5);
+  }
+});
+
 function nearestOnRect(h: (typeof HOLES)[number], r: readonly number[]) {
   let m = Infinity;
   for (let x = r[0]; x <= r[2]; x += 1) for (let z = r[1]; z <= r[3]; z += 1) m = Math.min(m, nearestTo(h, x, z));
