@@ -55,6 +55,8 @@ mkdirSync(out, { recursive: true });
 try {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
+  // (a busy machine, another film recording beside this one, can keep the page from answering for a while)
+  page.setDefaultTimeout(600000);
   // (the same night every time: what runs on the wall clock, the swing bridge and the tall ship, stands the same)
   await page.clock.setFixedTime(new Date('2026-06-01T23:30:00Z'));
   await page.addInitScript((kept) => {
