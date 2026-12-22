@@ -31,6 +31,7 @@ import { ringFraming } from './filmfight';
 import { rangeFraming } from './filmrange';
 import { raceFraming } from './filmrace';
 import { MONO_PERIOD } from './monorail';
+import { layCrew } from './filmcrew';
 
 /** The airport's timetable's period (airfield.ts PERIOD: every flight's cycle) */
 const AIR = 240;
@@ -102,16 +103,17 @@ function ring(id: string, name: string, cam: string, dur: number, more: Partial<
   return { id, name, dur, follow: { subject: { kind: 'fight', who: fr.who }, how: fr.how }, keys, ...more };
 }
 
-const TRAILER: Film = {
+/** SlimeWhale and Smilex in all three (Phase 4f): behind him at the range, at the wheel in the race, at ringside */
+const TRAILER: Film = layCrew({
   id: 'trailer',
   name: 'The Trenches: the trailer',
   night: true,
   bars: true,
   fov: 42,
   clock: DAY,
-  fight: { foe: 'hard', seed: 640534, at: FIGHT_AT, style: 'kickboxer', crowd: true },
-  range: { at: RANGE_AT, x: 12, z: 40.5, gun: 'rifle', clock: 92, seed: 1 },
-  race: { ...RACE },
+  fight: { foe: 'hard', seed: 640534, at: FIGHT_AT, style: 'kickboxer', crowd: true, costars: true },
+  range: { at: RANGE_AT, x: 12, z: 40.5, gun: 'rifle', clock: 92, seed: 1, costars: true },
+  race: { ...RACE, costars: true },
   shots: [
     // Out of the dark, high over the river, drifting in on downtown and the Emporium: the title
     {
@@ -249,10 +251,20 @@ const TRAILER: Film = {
     ring('again', 'Up again', 'Dolly', 2.6),
     // Over Degen's shoulder, the knock-out in slow motion
     ring('ko', 'The knock-out', 'Shoulder', 2.6, { shake: 0.02 }),
+    // His corner: Smilex and SlimeWhale dancing at ringside, the ring beside them (Phase 4f)
+    {
+      id: 'corner',
+      name: 'His corner',
+      dur: 1.6,
+      keys: [
+        { at: 0, pos: [101.35, 0.88, 152.9], target: [99.5, 0.74, 153.4], fov: 40 },
+        { at: 1.6, pos: [101.2, 0.88, 152.92], target: [99.5, 0.74, 153.4], fov: 40 },
+      ],
+    },
     // Degen's face, it won
     ring('won', 'Degen stands', 'Close', 1.6),
     // From high in the shed's corner, the Mayor on the canvas and the crowd on its feet
-    ring('win', 'Degen wins', 'Corner', 3.7),
+    ring('win', 'Degen wins', 'Corner', 2.1),
     // Pulled back and up from the hologram over the lit city, the title again, to black
     {
       id: 'finale',
@@ -267,7 +279,7 @@ const TRAILER: Film = {
       cards: [{ kind: 'logo', text: 'The Trenches', sub: 'degenemporium.com', from: 1.0, to: 5.0 }],
     },
   ],
-};
+});
 
 /** How much wider a lens is on the phone cut: the tall picture's height through the wide one's (about 42° up and down
  * to about 69°, so its width is about the wide picture's middle three-fifths) */

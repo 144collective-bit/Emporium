@@ -11,15 +11,15 @@
 import * as THREE from 'three';
 import { createDegen, loadHeads, lookOutfit, type Degen, type Outfit } from './character';
 import { createKart, type Kart } from './karts';
-import { actionSpan, raceClock, type Film } from './film';
-import { kartAt, paintOf, raceRivals, raceRun, type RaceRun } from './filmrace';
+import { actionSpan, CO_STARS, raceClock, type Film } from './film';
+import { kartAt, paintOf, raceCrew, raceRivals, raceRun, type RaceRun } from './filmrace';
 import { TICK } from './kart-sim';
 import { DEFAULT_LOOK as KART_LOOK } from './mykart';
 import { fx, glowMat } from './kit';
-import { DEFAULT_LOOK } from '../net/profile-data';
+import { CHARACTER_LOOKS, DEFAULT_LOOK } from '../net/profile-data';
 
 /** What the race's drawing is made from: its karts, paint and what Degen wears (a new one, new karts) */
-export const raceKey = (f: Film) => (f.race ? `${f.race.course}/${f.race.kart}/${f.race.paint}/${f.race.seed}/${JSON.stringify(f.look ?? null)}` : '');
+export const raceKey = (f: Film) => (f.race ? `${f.race.course}/${f.race.kart}/${f.race.paint}/${f.race.seed}/${f.race.costars ? 'co' : ''}/${JSON.stringify(f.look ?? null)}` : '');
 
 export interface RaceScene {
   /** The race at `t` seconds into the film */
@@ -27,10 +27,11 @@ export interface RaceScene {
   dispose(): void;
 }
 
-/** Degen as a driver (kart.ts's own): the stock helmet and race suit over his look, nothing under the helmet */
-function driverOutfit(o: Outfit): Outfit {
+/** Degen as a driver (kart.ts's own): the stock helmet and race suit over his look, nothing under the helmet (a
+ * co-star's suit in their own top's colour, their own head bare: a character wears no helmet) */
+function driverOutfit(o: Outfit, suit = KART_LOOK.suit): Outfit {
   const k = KART_LOOK;
-  return { ...o, kind: 'track', top: k.suit, bottoms: 'trackpants', bottom: k.suit, helmet: k.helmet, cap: undefined, beanie: undefined, bucket: undefined, hood: false, headphones: undefined, backpack: undefined, crossbody: undefined, board: undefined, duffel: undefined };
+  return { ...o, kind: 'track', top: suit, bottoms: 'trackpants', bottom: suit, helmet: k.helmet, cap: undefined, beanie: undefined, bucket: undefined, hood: false, headphones: undefined, backpack: undefined, crossbody: undefined, board: undefined, duffel: undefined };
 }
 
 /** How far either side (seconds) a kart's roll and pitch are taken from, so a drift's flick eases in */
@@ -48,7 +49,9 @@ export async function makeRace(scene: THREE.Scene, film: Film): Promise<RaceScen
   const g0 = film.race!;
   const run: RaceRun = raceRun(g0);
   const look = lookOutfit(film.look ?? DEFAULT_LOOK);
-  if (look.character) await loadHeads().catch(() => null);
+  // (the co-stars at the wheel of the two he races most: Phase 4f)
+  const crew: number[] = g0.costars ? raceCrew(run) : [];
+  if (look.character || crew.length) await loadHeads().catch(() => null);
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -69,7 +72,9 @@ export async function makeRace(scene: THREE.Scene, film: Film): Promise<RaceScen
       kart.dress(KART_LOOK);
       kart.glow(film.night);
     }
-    const degen = createDegen(me ? driverOutfit(look) : r.outfit, me ? 2 : 1);
+    const co = crew.indexOf(i);
+    const coLook = co >= 0 ? { ...DEFAULT_LOOK, ...CHARACTER_LOOKS[CO_STARS[co]] } : null;
+    const degen = createDegen(me ? driverOutfit(look) : coLook ? driverOutfit(lookOutfit(coLook), coLook.top) : r.outfit, me || coLook ? 2 : 1);
     kart.seat(degen);
     const flames = kart.exhausts.map(([x, y, z]) => {
       const f = fx(new THREE.Mesh(flameGeo, me ? trailMat : flameMat));

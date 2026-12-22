@@ -33,6 +33,8 @@ export interface FilmRace {
   seed: number;
   /** No slow motion over the crest and at the flag */
   slow?: false;
+  /** SlimeWhale and Smilex at the wheel of the two karts he races most (`raceCrew()`: Phase 4f) */
+  costars?: true;
 }
 
 export const RACE_COURSES: readonly Course2Id[] = ['riverside', 'riverside-reverse'];
@@ -205,6 +207,14 @@ export function rivalOf(run: RaceRun, u: number) {
   const n = Math.min(run.ticks - 1, Math.max(0, Math.floor(u)));
   for (let i = n; i >= 0; i--) if (run.rival[i] >= 0) return run.rival[i];
   return run.me;
+}
+
+/** The two karts Degen races most (the most ticks as the one he's racing), SlimeWhale's first: the co-stars drive them (Phase 4f) */
+export function raceCrew(run: RaceRun): [number, number] {
+  const n = new Array<number>(run.karts).fill(0);
+  for (let i = 0; i < Math.min(run.ticks, run.rival.length); i++) if (run.rival[i] >= 0 && run.rival[i] !== run.me) n[run.rival[i]]++;
+  const order = [...n.keys()].filter((i) => i !== run.me).sort((a, b) => n[b] - n[a] || a - b);
+  return [order[0], order[1]];
 }
 
 /** Where Degen's kart, the one he's racing or the point between is `s` race seconds in, as a followed thing's pose

@@ -43,6 +43,8 @@ export interface FilmFight {
   crowd?: true;
   /** No hit effects (the sparks, the starburst, the flash and the stars: on unless this says) */
   fx?: false;
+  /** SlimeWhale and Smilex at ringside by Degen's corner, cheering him on (Phase 4f: filmcrew.ts) */
+  costars?: true;
 }
 
 export const FIGHT_STYLES: readonly StyleId[] = ['brawler', 'kickboxer', 'street'];
@@ -339,6 +341,31 @@ export function fanCheers(run: FightRun, i: number, s: number): boolean {
     if (e.kind === 'hit' && since < CHEER.hit && hash(i, tick) < CHEER.hitShare) return true;
   }
   return false;
+}
+
+/* ---------- Degen's corner (Phase 4f) ---------- */
+
+/** Where SlimeWhale and Smilex stand at ringside: side by side along the ropes from the post at Degen's corner (one
+ * each side of the post, it stood between them in every picture) */
+export const RINGSIDE_CREW: readonly { x: number; z: number }[] = [
+  { x: RING.x - 2.95, z: RING.z + RING_HALF + 0.65 },
+  { x: RING.x - 2.05, z: RING.z + RING_HALF + 0.65 },
+];
+/** What they watch: the ring's middle */
+export const RING_MIDDLE = { x: RING.x, z: RING.z };
+/** The ringside crowd keeps this far (m) from where a co-star stands */
+export const CREW_ROOM = 0.7;
+/** When Degen's corner goes up (sim seconds): a cheer at every hit he lands and at the foe going down (filmcrew.ts spaces
+ * them out), a dance when he's won */
+export function fightCheers(run: FightRun): { s: number; act: 'cheer' | 'dance' }[] {
+  const out: { s: number; act: 'cheer' | 'dance' }[] = [];
+  for (const { tick, e } of run.events) {
+    const s = tick * T.tick;
+    if (e.kind === 'hit' && e.who === DEGEN) out.push({ s, act: 'cheer' });
+    else if (e.kind === 'knockdown' && e.who === FOE) out.push({ s, act: 'cheer' });
+  }
+  if (run.winner === DEGEN && run.over >= 0) out.push({ s: run.over * T.tick, act: 'dance' });
+  return out;
 }
 
 /* ---------- What happens, for the editor ---------- */

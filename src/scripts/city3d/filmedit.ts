@@ -10,7 +10,8 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, CREW_SCENES, type CrewScene, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { layCrew } from './filmcrew';
 import { CAR_PAINTS, PLAYER_KARTS, type KartId, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
 import { cleanLook, type CharacterId, type Look } from '../net/profile-data';
@@ -534,7 +535,8 @@ const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act;
  * foot or riding (Phase 4: on his mark through the shot the playhead's in, a second key at its end)
  */
 export function addProp(f: Film, kind: PropKind, pt: { x: number; z: number; lift?: number }, t: number, face = 0): Film {
-  if ((f.props?.length ?? 0) >= MAX_PROPS) return f;
+  // (the scenes' co-stars don't count: Phase 4f)
+  if ((f.props ?? []).filter((p) => !p.crew).length >= MAX_PROPS) return f;
   const taken = (f.props ?? []).map((p) => p.id);
   const id = freeId(kind, taken);
   const n = (f.props ?? []).filter((p) => p.kind === kind).length + 1;
@@ -1022,6 +1024,7 @@ function cleanRace(v: unknown, len: number): FilmRace | undefined {
   const paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : RACE_PAINT;
   const g: FilmRace = { at: r2(at), course: o.course as Course2Id, kart, paint, seed: Math.round(seed) };
   if (o.slow === false) g.slow = false;
+  if (o.costars === true) g.costars = true;
   return g;
 }
 
@@ -1040,6 +1043,7 @@ function cleanRange(v: unknown, len: number): FilmRange | undefined {
   const g: FilmRange = { at: r2(at), x: r2(x), z: r2(z), gun: o.gun as WeaponId, clock: r2(clock), seed: Math.round(seed) };
   if (o.slow === false) g.slow = false;
   if (o.fx === false) g.fx = false;
+  if (o.costars === true) g.costars = true;
   return g;
 }
 
@@ -1056,6 +1060,7 @@ function cleanFight(v: unknown, len: number): FilmFight | undefined {
   if (o.slow === false) g.slow = false;
   if (o.crowd === true) g.crowd = true;
   if (o.fx === false) g.fx = false;
+  if (o.costars === true) g.costars = true;
   return g;
 }
 
@@ -1110,6 +1115,8 @@ function cleanProp(v: unknown, len: number): Prop | null {
   const face = num(o.face, -10, 10);
   if (face) p.face = face;
   if (isActor(p) && CO_STARS.includes(o.who as CharacterId)) p.who = o.who as CharacterId;
+  // (a scene's co-star: laid again from the scene as the film's read, `layCrew()`)
+  if (p.who && kind === 'degen' && CREW_SCENES.includes(o.crew as CrewScene)) p.crew = o.crew as CrewScene;
   return p;
 }
 
@@ -1192,9 +1199,9 @@ export function cleanFilm(v: unknown): Film | null {
   const len = shots.reduce((t, x) => t + x.dur, 0);
   const props: Prop[] = [];
   if (Array.isArray(o.props))
-    for (const v of o.props.slice(0, MAX_PROPS)) {
+    for (const v of o.props.slice(0, MAX_PROPS + CREW_SCENES.length * CO_STARS.length)) {
       const p = cleanProp(v, len);
-      if (p) props.push({ ...p, id: freeId(p.id, props.map((x) => x.id)) });
+      if (p && (p.crew || props.filter((x) => !x.crew).length < MAX_PROPS)) props.push({ ...p, id: freeId(p.id, props.map((x) => x.id)) });
     }
   // (a shot following a thing the film hasn't: it follows nothing)
   for (const sh of shots) if (sh.follow?.subject.kind === 'prop' && !props.some((p) => sh.follow?.subject.kind === 'prop' && p.id === sh.follow.subject.id)) delete sh.follow;
@@ -1422,7 +1429,14 @@ function relayOne(f: Film, p: Prop): Prop {
  * Every walk with laid again along its leader's path as it is now (Phase 4e: the editor's every change goes through it),
  * a walker walking with one who walks with another after them. The same film when nothing moves.
  */
-export function relayWith(f: Film): Film {
+export function relayWith(f0: Film): Film {
+  // (the scenes' co-stars laid first: Phase 4f; a shot following one who's gone keeps its camera, following nothing)
+  const laid = layCrew(f0);
+  let f = laid;
+  if (laid !== f0) {
+    const gone = (f0.props ?? []).filter((p) => p.crew && !laid.props?.some((q) => q.id === p.id));
+    if (gone.length) f = layCrew(gone.reduce((g, p) => removeProp(g, p.id), f0));
+  }
   if (!f.props?.some((p) => p.keys.some((k) => k.with || k.along))) return f;
   let g = f;
   for (let pass = 0; pass < (f.props?.length ?? 0); pass++) {
@@ -1483,7 +1497,7 @@ export function addFight(f: Film, at: number): Film {
   return { ...f, fight: { ...g, seed: nextSeed(g, true) } };
 }
 /** The fight changed (its opponent, seed, start, style, slow motion, crowd) */
-export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: number; style?: StyleId; slow?: boolean; crowd?: boolean; fx?: boolean }): Film {
+export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: number; style?: StyleId; slow?: boolean; crowd?: boolean; fx?: boolean; costars?: boolean }): Film {
   if (!f.fight) return f;
   const g: FilmFight = { ...f.fight };
   if (patch.foe && BOT_LEVELS.includes(patch.foe)) g.foe = patch.foe;
@@ -1499,6 +1513,8 @@ export function setFight(f: Film, patch: { foe?: BotLevel; seed?: number; at?: n
   else if (patch.crowd === false) delete g.crowd;
   if (patch.fx === false) g.fx = false;
   else if (patch.fx === true) delete g.fx;
+  if (patch.costars === true) g.costars = true;
+  else if (patch.costars === false) delete g.costars;
   return { ...f, fight: g };
 }
 /** Another fight from the same corner: the next seed (one Degen wins, if asked) */
@@ -1531,7 +1547,7 @@ export function addRange(f: Film, at: number): Film {
   return { ...f, range: { at: r2(clamp(at, 0, Math.max(0, len - 0.05))), ...RANGE_MARK, gun: 'rifle', clock: 0, seed: 1 } };
 }
 /** The range scene changed (its start, mark, gun, the drones' clock, seed, slow motion, effects) */
-export function setRange(f: Film, patch: { at?: number; x?: number; z?: number; gun?: WeaponId; clock?: number; seed?: number; slow?: boolean; fx?: boolean }): Film {
+export function setRange(f: Film, patch: { at?: number; x?: number; z?: number; gun?: WeaponId; clock?: number; seed?: number; slow?: boolean; fx?: boolean; costars?: boolean }): Film {
   if (!f.range) return f;
   const g: FilmRange = { ...f.range };
   const fin = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
@@ -1545,6 +1561,8 @@ export function setRange(f: Film, patch: { at?: number; x?: number; z?: number; 
   else if (patch.slow === true) delete g.slow;
   if (patch.fx === false) g.fx = false;
   else if (patch.fx === true) delete g.fx;
+  if (patch.costars === true) g.costars = true;
+  else if (patch.costars === false) delete g.costars;
   return { ...f, range: g };
 }
 /** The range scene taken out, and the shots on it following nothing */
@@ -1575,7 +1593,7 @@ export function addRace(f: Film, at: number): Film {
   return { ...f, race: { at: r2(clamp(at, 0, Math.max(0, len - 0.05))), course: 'riverside', kart: 'rocket', paint: RACE_PAINT, seed: 1 } };
 }
 /** The race changed (its start, way round, kart, paint, seed, slow motion) */
-export function setRace(f: Film, patch: { at?: number; course?: Course2Id; kart?: KartId; paint?: PaintId; seed?: number; slow?: boolean }): Film {
+export function setRace(f: Film, patch: { at?: number; course?: Course2Id; kart?: KartId; paint?: PaintId; seed?: number; slow?: boolean; costars?: boolean }): Film {
   if (!f.race) return f;
   const g: FilmRace = { ...f.race };
   if (patch.at !== undefined && Number.isFinite(patch.at)) g.at = r2(clamp(patch.at, 0, Math.max(0, filmLength(f) - 0.05)));
@@ -1585,6 +1603,8 @@ export function setRace(f: Film, patch: { at?: number; course?: Course2Id; kart?
   if (patch.seed !== undefined && Number.isFinite(patch.seed)) g.seed = Math.round(clamp(patch.seed, 0, SEEDS - 1));
   if (patch.slow === false) g.slow = false;
   else if (patch.slow === true) delete g.slow;
+  if (patch.costars === true) g.costars = true;
+  else if (patch.costars === false) delete g.costars;
   return { ...f, race: g };
 }
 /** The race taken out: the shots on it following nothing, none putting it on */

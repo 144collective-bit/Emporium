@@ -23,7 +23,7 @@ import { FIGURE_SCALE } from './figure';
 import { createFighterFigure, disposeFigure, drawFighter, resetFigure, blocked, type FighterFigure } from './fight-figure';
 import { T } from './fight-sim';
 import { cameraAt, fightSpan, fightTime, type Film } from './film';
-import { CANVAS, DEGEN, FOE, HIT_FX, downStars, fanCheers, fightRun, flashing, RINGSIDE, sparksAt, stateAt, type FightRun, type Spark } from './filmfight';
+import { CANVAS, CREW_ROOM, DEGEN, FOE, HIT_FX, downStars, fanCheers, fightRun, flashing, RINGSIDE, sparksAt, stateAt, type FightRun, type Spark } from './filmfight';
 import { canvasTex, fx, glowTex } from './kit';
 import { FIGHT_VIEW, RING, RING_HALF } from './fightsite';
 import { clearings, type Clearing } from './makeway';
@@ -234,7 +234,13 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
       drawFx(r, f, t, s, u);
       if (f.fight.crowd) {
         const k = Math.max(0, s);
+        // (room made for the co-stars at ringside: Phase 4f; those in their way stood out of sight under the yard)
+        const crew = (f.props ?? []).filter((p) => p.crew === 'fight' && p.keys.length).map((p) => p.keys[0]);
         RINGSIDE.forEach((fan, i) => {
+          if (crew.some((c) => Math.hypot(c.x - fan.x, c.z - fan.z) < CREW_ROOM)) {
+            crowd.set(i, fan.x, fan.y - 50, fan.z, fan.yaw, FIGURE_SCALE, 'look', 0);
+            return;
+          }
           const cheer = fanCheers(r, i, s);
           const clip: CrowdClip = fan.seated ? (cheer ? 'sitcheer' : 'sit') : cheer ? 'cheer' : 'look';
           const len = secondsOf(clip);

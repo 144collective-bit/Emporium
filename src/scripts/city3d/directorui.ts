@@ -1115,6 +1115,14 @@ export function createDirectorUI(d: DirectorUIDeps) {
     const add = `<div class="dir-row is-tight">${btn('padd', 'Add car', 'data-kind="car" title="A car where the picture\'s middle is"', 'is-main')}${btn('padd', 'Add drone', 'data-kind="drone" title="A drone over where the picture\'s middle is"')}</div>
       <div class="dir-row">${btn('padd', 'Add Degen', 'data-kind="degen" title="Degen on foot, on his mark through this shot"', 'is-main')}${btn('padd', 'On bike', 'data-kind="bike" title="Degen on his bike"')}${btn('padd', 'In kart', 'data-kind="kart" title="Degen in his kart"')}${btn('padd', 'At helm', 'data-kind="boat" title="Degen at the hire boat\'s wheel (on the water)"')}${btn('padd', 'Flying', 'data-kind="plane" title="Degen flying one of the aircraft"')}</div>`;
     if (!p) return `${add}<p class="mk-hint">The film's own cars and drones, and Degen on foot or riding, along a route you lay, the same every take. Point the camera where one goes, then Add.</p>`;
+    // (a scene's co-star: laid by the scene, so only followed from here: Phase 4f)
+    if (p.crew)
+      return `${add}
+      <div class="dir-grid" style="margin-top:10px">
+        <label class="is-wide">Prop<select data-a="psel">${(film.props ?? []).map((x) => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      </div>
+      <div class="dir-row"><label>From<select data-a="frame">${FRAMES[p.kind].map(([n]) => `<option value="${esc(n)}"${n === frameName(p.kind) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${btn('pfollow', 'Follow it', 'title="The shot rides with it, from the framing beside (its keys start again)"')}</div>
+      <p class="mk-hint">Laid by ${p.crew === 'fight' ? 'the fight' : 'the range'}: they stand by and cheer at its moments. Turn Co-stars off in the Action tab to take them out.</p>`;
     const routing = picking === 'route';
     const actor = isActor(p);
     const models: [string, string][] = PROP_MODELS[p.kind].map((m) => [m, MODEL_NAME(p.kind, m)]);
@@ -1220,6 +1228,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         ${num('kat', g.at, 0.1, 0, filmLength(film), 'On grid at (s)')}
         <label>Seed<input value="${g.seed}" readonly></label>
         <label class="is-check"><input type="checkbox" data-kg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
+        <label class="is-check" title="SlimeWhale and Smilex drive the two karts he races most"><input type="checkbox" data-kg="costars"${g.costars ? ' checked' : ''}>Co-stars</label>
         ${num('kcut', sh?.race, 0.1, 0, 110, 'Race at cut (s)')}
       </div>
       <div class="dir-row">${btn('khere', 'At playhead', 'title="On the grid from the playhead"')}${btn('kreroll', 'Reroll', 'title="Another race: the next seed"', 'is-main')}${btn('kcutoff', 'Runs on', 'title="This shot doesn\'t put the race on: it runs on from the last"')}${btn('kdrop', 'Delete')}</div>
@@ -1249,6 +1258,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         <label>Seed<input value="${g.seed}" readonly></label>
         <label class="is-check"><input type="checkbox" data-rg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
         <label class="is-check"><input type="checkbox" data-rg="fx"${g.fx === false ? '' : ' checked'}>Gun effects</label>
+        <label class="is-check" title="SlimeWhale and Smilex behind him, cheering each drone down"><input type="checkbox" data-rg="costars"${g.costars ? ' checked' : ''}>Co-stars</label>
       </div>
       <div class="dir-row">${btn('rhere', 'At playhead', 'title="On his mark from the playhead"')}${btn('rmark', 'Mark here', 'title="His mark where the picture\'s middle is"')}${btn('rreroll', 'Reroll', 'title="Other shots: the next seed"', 'is-main')}${btn('rdrop', 'Delete')}</div>
       <h3 class="dir-h">Range cameras</h3>
@@ -1277,6 +1287,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         <label class="is-check"><input type="checkbox" data-fg="slow"${g.slow === false ? '' : ' checked'}>Slow motion</label>
         <label class="is-check"><input type="checkbox" data-fg="crowd"${g.crowd ? ' checked' : ''}>Crowd</label>
         <label class="is-check"><input type="checkbox" data-fg="fx"${g.fx === false ? '' : ' checked'}>Hit effects</label>
+        <label class="is-check" title="SlimeWhale and Smilex at ringside by his corner, cheering him on"><input type="checkbox" data-fg="costars"${g.costars ? ' checked' : ''}>Co-stars</label>
       </div>
       <div class="dir-row">${btn('fhere', 'At playhead', 'title="In their corners from the playhead"')}${btn('freroll', 'Reroll', 'title="Another fight: the next seed"', 'is-main')}${btn('fwin', 'Degen wins', 'title="The next fight Degen wins"')}${btn('fdrop', 'Delete')}</div>
       <h3 class="dir-h">Ring cameras</h3>
@@ -1666,17 +1677,20 @@ export function createDirectorUI(d: DirectorUIDeps) {
     if (t.dataset.f === 'kat') return has && commit(setRace(film, { at: n }));
     if (t.dataset.f === 'kcut') return commit(raceAt(film, index, v.trim() === '' ? undefined : n));
     if (t.dataset.kg === 'slow') return commit(setRace(film, { slow: t.checked }));
+    if (t.dataset.kg === 'costars') return commit(setRace(film, { costars: t.checked }));
     if (t.dataset.f === 'rgun') return commit(setRange(film, { gun: v as WeaponId }));
     if (t.dataset.f === 'rat') return has && commit(setRange(film, { at: n }));
     if (t.dataset.f === 'rclock') return has && commit(setRange(film, { clock: n }));
     if (t.dataset.rg === 'slow') return commit(setRange(film, { slow: t.checked }));
     if (t.dataset.rg === 'fx') return commit(setRange(film, { fx: t.checked }));
+    if (t.dataset.rg === 'costars') return commit(setRange(film, { costars: t.checked }));
     if (t.dataset.f === 'ffoe') return commit(setFight(film, { foe: v as BotLevel }));
     if (t.dataset.f === 'fstyle') return commit(setFight(film, { style: v as StyleId }));
     if (t.dataset.f === 'fat') return has && commit(setFight(film, { at: n }));
     if (t.dataset.fg === 'slow') return commit(setFight(film, { slow: t.checked }));
     if (t.dataset.fg === 'crowd') return commit(setFight(film, { crowd: t.checked }));
     if (t.dataset.fg === 'fx') return commit(setFight(film, { fx: t.checked }));
+    if (t.dataset.fg === 'costars') return commit(setFight(film, { costars: t.checked }));
     if (t.dataset.a === 'xsize') {
       if (v in EXPORT_SIZES) xsize = v as ExportSize;
       return;

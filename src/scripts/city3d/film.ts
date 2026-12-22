@@ -309,7 +309,12 @@ export interface Prop {
   keys: PropKey[];
   /** An actor's (Phase 4e): a co-star in their own look, else Degen in the film's */
   who?: CharacterId;
+  /** A co-star laid by a scene's Co-stars (Phase 4f, filmcrew.ts `layCrew()`): at ringside or at the range, laid again with it */
+  crew?: CrewScene;
 }
+/** The scenes whose co-stars stand by on foot (the race's drive: filmrace.ts `raceCrew()`) */
+export type CrewScene = 'fight' | 'range';
+export const CREW_SCENES: readonly CrewScene[] = ['fight', 'range'];
 
 /** A prop at a moment: where it is, its pitch over the ground, its speed, how sharply it turns, its rate of speeding up */
 export interface PropPose extends SubjectPose {
@@ -924,6 +929,14 @@ export function filmProblems(f: Film): string[] {
     for (const c of actionClash(f))
       if (c.kind === 'race' && !ACTION_KINDS.includes(c.id as ActionKind))
         p.push(`${f.id}: Degen in the race and elsewhere at once (${c.id}, ${c.from.toFixed(1)} to ${c.to.toFixed(1)})`);
+    // (the co-stars at the wheel: Phase 4f)
+    const span = actionSpan(f, 'race');
+    if (g.costars && span)
+      for (const q of (f.props ?? []).filter(isActor)) {
+        if (whoOf(q) === 'degen') continue;
+        const [c, d] = actorSpan(f, q);
+        if (Math.min(span[1], d) - Math.max(span[0], c) > 1e-6) p.push(`${f.id}: ${WHO_NAMES[whoOf(q)]} in the race and elsewhere at once (${q.id})`);
+      }
   }
   // (two scenes on screen at once: Degen can't be in both)
   for (const c of actionClash(f))

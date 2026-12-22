@@ -453,7 +453,7 @@ of a car already is (4b).
   a thing, the reason under Warnings; "Nothing low ahead to vault" said on
   the picture when there isn't.
 
-#### Phase 4e: co-stars (built 2026-12-20)
+#### Phase 4e: co-stars (built 2026-12-20; into the action: Phase 4f, after Phase 8)
 
 The owner's picks (2026-12-20): SlimeWhale and Smilex (the plan's two),
 doing all Degen does, and reacting to each other: a look at a co-star and
@@ -764,6 +764,36 @@ for the owner to change.
 - **Checked:** `tests/film.test.ts` (the length, the scenes in order, the
   takedowns on screen, each race beat in its shot, the phone cut); stills
   of both; both recorded at 1080p.
+
+### Phase 4f: the co-stars in the action (built 2026-12-22)
+
+The owner's pick (2026-12-22, following 4e): **into the action**.
+SlimeWhale and Smilex in the race, at the fight and at the range.
+
+- **A Co-stars switch on each scene** (`costars` on `FilmFight`,
+  `FilmRange`, `FilmRace`; the Action tab), off unless put on.
+- **The race:** they drive the two karts Degen races most (`raceCrew()`:
+  the most ticks as the one he's racing), so they're in the Rival and
+  Side by side cameras. Their race suits are their own tops' colour,
+  their heads bare (a character wears no helmet). The race itself is the
+  same: only who's drawn at the wheel. One of them elsewhere in the film
+  at once is caught.
+- **The fight:** side by side at ringside by Degen's corner
+  (`RINGSIDE_CREW`), the crowd's few in their way left out. They cheer
+  when he lands one or the other goes down, and dance when he's won.
+- **The range:** a step and a half behind his mark, one either side
+  (`rangeCrew()`), cheering each drone down.
+- **Laid from the scene (filmcrew.ts `layCrew()`)**: at the fight and the
+  range they're the film's own actors (`Prop.crew`), laid again on every
+  change and as a film is read, so they go where the scene goes and out
+  with it; cheers at least `CREW_GAP` apart, Smilex `CREW_LAG` after
+  SlimeWhale. In the Props tab they can be followed, not moved.
+- **The trailer:** all three on, and a shot of their own ("His corner",
+  1.6 s, the two dancing as he wins, from the closing wide shot's time:
+  the length is the same).
+- **Checked:** `tests/filmcrew.test.ts`; stills of all three scenes; the
+  switches and the Props tab in a headless browser at 320, 375, 768,
+  1024 and 1440 wide and a phone on its side.
 
 ### Phase 9: cut scenes in the game
 

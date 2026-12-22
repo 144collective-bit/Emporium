@@ -163,6 +163,16 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `withRing()`); filmedit.ts `setWho()`, `lookAtKey()`, `walkWith()`,
   `relayWith()` (every walk with laid again along its leader: the editor's
   every change, and `cleanFilm()`).
+- `filmcrew.ts` (DOM-free, Phase 4f): a scene's co-stars. `costars` on a
+  fight or a range puts SlimeWhale and Smilex there as two of the film's
+  own actors (`Prop.crew`): `crewPlan()` (their spots, what they face, their
+  cheers: filmfight.ts `RINGSIDE_CREW`, `fightCheers()`; filmrange.ts
+  `rangeCrew()`, `rangeCheers()`), `layCrew()` (laid again from the scene:
+  first thing in `relayWith()`, so with every change and as a film is read;
+  films.ts calls it for the trailer). Never move or edit a `crew` prop:
+  change the scene's rules. filmring.ts leaves out the crowd within
+  `CREW_ROOM` of them. In a race they drive: filmrace.ts `raceCrew()`, drawn
+  by filmrace3d.ts, no props.
 - `actor.ts` (its own chunk, loaded by the director only for a film with
   Degen or a co-star): `makeActor()` (the actor's look, `lookOf()`, `lookOutfit()`, its head's chunk
   first if it's a character's), `actorKey()` (made again when the look,

@@ -2,6 +2,7 @@
 // them; the city's clock runs at each shot's speed, set at a cut where a shot says and never back; a followed thing's
 // frame, what runs on the clock followed from it, riding and aiming; cards and fades come and go inside their shots; and every film is
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
+import { UNDER_SHED } from '../src/scripts/city3d/filmfight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actionAtFilm, actionSpan, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, raceAtFilm, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
@@ -135,7 +136,11 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
       const sub = shotAt(f, t).shot.follow?.subject;
       if (sub?.kind === 'range') assert.ok(pos[1] >= groundUnder(pos[0], pos[2]) + RANGE_OVER - 1e-6, `${f.id} at ${t.toFixed(2)} s: in the street`);
       else if (sub?.kind === 'race') assert.ok(pos[1] > subjectPose(f, sub, t)!.y + 0.15, `${f.id} at ${t.toFixed(2)} s: in the track`);
-      else assert.ok(pos[1] > heightAt(pos[0], pos[2]) + (sub?.kind === 'fight' ? 0.25 : 1), `${f.id} at ${t.toFixed(2)} s: in the ground`);
+      else {
+        // (a camera of its own in the shed, at ringside: as low as a ring camera, Phase 4f)
+        const shed = pos[0] > UNDER_SHED.x0 && pos[0] < UNDER_SHED.x1 && pos[2] > UNDER_SHED.z0 && pos[2] < UNDER_SHED.z1 && pos[1] < UNDER_SHED.y;
+        assert.ok(pos[1] > heightAt(pos[0], pos[2]) + (sub?.kind === 'fight' || shed ? 0.25 : 1), `${f.id} at ${t.toFixed(2)} s: in the ground`);
+      }
     }
   }
 });

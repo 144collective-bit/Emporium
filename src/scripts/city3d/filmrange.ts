@@ -10,7 +10,7 @@
  * round each takedown (filmslow.ts), the whole city with it, as the fight's does.
  */
 import * as THREE from 'three';
-import { createSim, DRONES, dronePose, TICK, WEAPONS, WEAPON_IDS, type WeaponId } from './combat-sim';
+import { createSim, DRONES, TICK, WEAPONS, WEAPON_IDS, type WeaponId } from './combat-sim';
 import { groundUnder } from './freecam';
 import { simSeconds, slowTable, unslowed, type Zone } from './filmslow';
 import type { V3 } from './film';
@@ -32,6 +32,8 @@ export interface FilmRange {
   slow?: false;
   /** No muzzle flash, tracers, shells or sparks */
   fx?: false;
+  /** SlimeWhale and Smilex a few steps behind him, cheering each drone down (Phase 4f: filmcrew.ts) */
+  costars?: true;
 }
 
 /** The guns a range scene can have: all the Armoury's */
@@ -348,6 +350,20 @@ export const RANGE_FRAMES: readonly [string, RangeFraming][] = [
 /** The least a range camera rides over the ground (metres) */
 export const RANGE_OVER = 0.15;
 export const rangeFraming = (name: string) => (RANGE_FRAMES.find(([n]) => n === name) ?? RANGE_FRAMES[0])[1];
+
+/** Where the co-stars stand (Phase 4f): behind his mark as he starts, one either side, and what they watch (down his
+ * first line of fire); combat-sim's heading, its forward (sin, cos) */
+export const RANGE_CREW = { back: 1.5, side: 0.8, ahead: 4 };
+export function rangeCrew(run: RangeRun, g: Pick<FilmRange, 'x' | 'z'>): { spots: { x: number; z: number }[]; look: { x: number; z: number } } {
+  const yaw = run.degen[0].yaw;
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const C = RANGE_CREW;
+  const at = (side: number) => ({ x: g.x - fx * C.back + fz * side, z: g.z - fz * C.back - fx * side });
+  return { spots: [at(-C.side), at(C.side)], look: { x: g.x + fx * C.ahead, z: g.z + fz * C.ahead } };
+}
+/** When they cheer (sim seconds): each drone down */
+export const rangeCheers = (run: RangeRun) => run.downs.map((d) => ({ s: d.tick * TICK, act: 'cheer' as const }));
 
 /** What happens, for the editor: each takedown */
 export function rangeMoments(run: RangeRun): { at: number; what: string }[] {
