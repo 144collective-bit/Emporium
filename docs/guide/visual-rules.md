@@ -43,6 +43,8 @@ keep it up to date when what it describes changes.
   its walls, hidden by the parapet). Faces pointing into a building, or
   down under something resting on the ground, don't matter (nobody sees
   them).
+  On a big block's sidewalk (world.ts lays it as a ring over the lot,
+  groundheight.ts `WALK_RING`) flat things go at `ON_WALK`, never on `SLAB`.
 - Floating cut-out signs (FX layer with a transparent texture, like the roof
   logo) need `occlude()` from `kit.ts`, or the ink outlines of whatever is
   behind them get drawn across them.

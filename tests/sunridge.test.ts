@@ -137,3 +137,33 @@ test('the kerb returns: every street corner and every stem into its turning circ
     }
   }
 });
+
+// (the improvement loop's H39: the gravel outside the wall lay in the very plane of the sidewalk's ring, so the two
+// tore through each other) Every flat piece of the verge over the slab stands clear of the ring's plane
+test("The verge's gravel outside Sunridge's wall is clear of the sidewalk's plane", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { register } = await import('../src/scripts/city3d/sunridge3d');
+  const { SLAB, WALK_RING } = await import('../src/scripts/city3d/groundheight');
+  for (const low of [false, true]) {
+    takeSites();
+    register({ low, scene: null });
+    const verges = takeSites().filter((s) => s.id.startsWith('sunridge verge'));
+    assert.ok(verges.length > 20, `only ${verges.length} pieces of verge`);
+    let seen = 0;
+    for (const st of verges) {
+      const g = new THREE.Group();
+      st.build(g);
+      g.traverse((o) => {
+        const p = (o as InstanceType<typeof THREE.Mesh>).geometry?.getAttribute('position');
+        for (let i = 0; p && i + 2 < p.count; i += 3) {
+          const y = p.getY(i);
+          if (p.getY(i + 1) !== y || p.getY(i + 2) !== y || y < SLAB || y > SLAB + 0.03) continue;
+          seen++;
+          assert.ok(y - WALK_RING > 0.0045, `${st.id}: ${((y - WALK_RING) * 1000).toFixed(1)} mm over the sidewalk`);
+        }
+      });
+    }
+    assert.ok(seen > 100, `only ${seen} pieces of gravel measured`);
+  }
+});

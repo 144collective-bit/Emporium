@@ -111,3 +111,17 @@ test("The High Road rows' backs have windows", async () => {
     }
   }
 });
+
+// (the improvement loop's H40: laid as square pieces, the forecourts' dropped kerbs stepped like a saw where the road
+// bends) Each forecourt's dropped kerb is found along its frontage and never steps from one point to the next
+test("The High Road forecourts' dropped kerbs follow the kerb without a step", async () => {
+  const { kerbRuns } = await import('../src/scripts/city3d/highroad3d');
+  const yards = SHOPS.filter((s) => s.kind === 'petrol' || s.kind === 'carwash' || s.kind === 'garage');
+  assert.ok(yards.length >= 3);
+  for (const s of yards) {
+    const runs = kerbRuns(s);
+    assert.ok(runs.length, `${s.name}: no dropped kerb`);
+    for (const run of runs)
+      for (let i = 1; i < run.length; i++) assert.ok(Math.abs(run[i][1] - run[i - 1][1]) < 0.2, `${s.name}: the kerb steps ${(run[i][1] - run[i - 1][1]).toFixed(2)} at ${run[i][0].toFixed(1)}`);
+  }
+});

@@ -95,7 +95,8 @@ keep it up to date when what it describes changes.
 - **The gardens and the land behind** (docs/suburb-plan.md Phase 8): the
   blocks' street corners rounded (sunridge.ts `roundCorners()`,
   `KERB_RETURNS`, drawn by sunridge3d.ts with the asphalt filled in and the
-  kerb round); the gravel verge outside the perimeter wall (sunridge3d.ts);
+  kerb round); the gravel verge outside the perimeter wall (sunridge3d.ts; at
+  groundheight.ts `ON_WALK`, clear of the sidewalk's ring, `WALK_RING`: the loop's H39);
   each block's land divided among its lots into gardens (sunridgelots.ts
   `divide()`, `GARDENS`, baked `sun-gardens`: outlines; the yards and walls
   read them through sunyards.ts `gardenFrame()`, `acrossG()`, `depthG()`,
