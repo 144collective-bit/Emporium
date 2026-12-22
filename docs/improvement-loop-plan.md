@@ -1779,3 +1779,9 @@ session.)
   `wall-corner`). The south band's yards and vans, the highway's verges, bends, signs and barriers, the open land's
   hedges and trees looking in at the skyline, and the wall's corner (plain on phones by H2's call) read finished. No
   jobs logged; fixes nothing (the hunt's rule). Six hunts in a row now clean.
+- 2026-12-22, night 31 pass 6 (03:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set: Southfield (`southfield`), Lot 9 (`lot9`), the wall's culvert (`wall-culvert`), the air base from high
+  (`airbase-overview`) and Riverside Raceway (`karts`). The yards' lit units and the park's lamps, Lot 9's lit tower,
+  the culvert's grille over the river, the base's apron, aircraft and searchlights, and the raceway's lit kerbs and
+  signs read finished at night. No jobs logged; fixes nothing (the hunt's rule). The night's merges: #531 and #532
+  (the mall and Lot 9, retakes), #533, #534, #535 and this: seven hunts in a row clean, Ready empty.
