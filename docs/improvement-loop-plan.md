@@ -1763,3 +1763,8 @@ session.)
   plant, skylights and the arched glass gallery over its shopfronts read finished. From its sidewalk at eye height
   (68.6, -75) the camera stood against its own wall (its front stands at the sidewalk's edge): not a test. No jobs
   logged; fixes nothing (the hunt's rule).
+- 2026-12-22, night 31 pass 3 (00:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set from the bench's own views: the civic square and City Hall (`civic`, `civic-high`), Uptown's towers
+  from the river (`uptown`), Uptown North from the park (`uptown-north`) and the north from over Stadium Road
+  (`north-road`). City Hall's lit colonnade, star and crown, the towers' lit windows and crowns, the cafés' lamps and
+  the north's lit block read finished at night. No jobs logged; fixes nothing (the hunt's rule).
