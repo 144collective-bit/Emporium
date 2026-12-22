@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, OCC, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { SLAB } from './groundheight';
+import { southLift } from './southground';
 import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
@@ -218,17 +220,19 @@ function kerbOut(s: Shop, u: number): number {
   }
   return 99;
 }
-/** The kerb along a forecourt's frontage, in the frame ([along it, out to the kerb]), a run each stretch it's found on */
-export function kerbRuns(s: Shop): [number, number][][] {
+/** The kerb along a forecourt's frontage, in the frame ([along it, out to the kerb, the sidewalk's height there]), a run
+ * each stretch it's found on. (The shop stands on the highest ground under it, so on a slope the sidewalk is below it) */
+export function kerbRuns(s: Shop): [number, number, number][][] {
+  const [nx, nz] = s.face;
   const half = s.w / 2 - 0.6;
   const n = Math.max(2, Math.ceil((half * 2) / 0.25));
-  const runs: [number, number][][] = [[]];
+  const runs: [number, number, number][][] = [[]];
   for (let i = 0; i <= n; i++) {
     const u = -half + (half * 2 * i) / n;
     const kk = kerbOut(s, u);
     const run = runs[runs.length - 1];
     if (kk > 3 || (run.length && Math.abs(run[run.length - 1][1] - kk) > 0.3)) runs.push([]);
-    if (kk <= 3) runs[runs.length - 1].push([u, kk]);
+    if (kk <= 3) runs[runs.length - 1].push([u, kk, SLAB + southLift(s.at[0] + nz * u + nx * kk, s.at[1] - nx * u + nz * kk) - s.base]);
   }
   return runs.filter((r) => r.length > 1);
 }
@@ -252,8 +256,8 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
     // (one strip along the kerb as it runs, found every quarter of a metre: square pieces stepped like a saw where the
     // road bends, the loop's H40; broken where another street comes in)
     for (const run of kerbRuns(s)) {
-      k.put(strip(run.flatMap(([u, kk]) => [[u, 0.006, kk - 0.17], [u, 0.006, kk - 0.005]])), DROPPED_KERB);
-      k.put(strip(run.flatMap(([u, kk]) => [[u, 0.004, kk + 0.012], [u, -0.13, kk + 0.012]])), DROPPED_KERB);
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.006, kk - 0.17], [u, y + 0.006, kk - 0.005]])), DROPPED_KERB);
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.004, kk + 0.012], [u, y - 0.13, kk + 0.012]])), DROPPED_KERB);
     }
   }
   const plinth = s.base - s.low + 0.12;

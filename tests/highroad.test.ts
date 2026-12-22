@@ -8,6 +8,8 @@ import { HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { HIGH_ROAD, SOUTH_BLOCKS, type Pt } from '../src/scripts/city3d/south';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { distTo, inside } from '../src/scripts/city3d/streetfaces';
+import { southLift } from '../src/scripts/city3d/southground';
+import { SLAB } from '../src/scripts/city3d/groundheight';
 
 const STREETS = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp');
 const offStreet = (p: Pt) => Math.min(...STREETS.map((s) => distToStreet(s, p) - s.half - 0.8));
@@ -123,5 +125,13 @@ test("The High Road forecourts' dropped kerbs follow the kerb without a step", a
     assert.ok(runs.length, `${s.name}: no dropped kerb`);
     for (const run of runs)
       for (let i = 1; i < run.length; i++) assert.ok(Math.abs(run[i][1] - run[i - 1][1]) < 0.2, `${s.name}: the kerb steps ${(run[i][1] - run[i - 1][1]).toFixed(2)} at ${run[i][0].toFixed(1)}`);
+    // (at the sidewalk's height, not the shop's: on the slope at Kestrel Fuel it stood 15 cm up, like a low wall)
+    const [nx, nz] = s.face;
+    for (const [u, k, y] of runs.flat()) {
+      const at = SLAB + southLift(s.at[0] + nz * u + nx * k, s.at[1] - nx * u + nz * k);
+      assert.ok(Math.abs(s.base + y - at) < 0.001, `${s.name}: the dropped kerb is ${(s.base + y - at).toFixed(3)} off the sidewalk`);
+    }
   }
+  const kestrel = kerbRuns(yards.find((s) => s.id === 'kestrel')!).flat();
+  assert.ok(Math.max(...kestrel.map(([, , y]) => y)) < -0.1, 'Kestrel Fuel stands above its sidewalk');
 });

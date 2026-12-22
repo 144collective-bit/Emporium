@@ -1796,3 +1796,10 @@ session.)
   door; **H42 (R1)**, the Docks' truck park's trailers: the wheels stand clear under the chassis, joined to nothing. Not
   a fault: the grey column that seems to hang by the Rampart's bridge is the block's rubbish chute, which ends at its bin
   hatch on purpose. Fixes nothing (the hunt's rule).
+- 2026-12-22, by day (the owner's go), after the hunt: H39 (R1) and H40 (R2). Sunridge's boundary verge flickered because
+  its gravel lay in exactly the same plane as the sidewalk's ring: both heights are named now (`WALK_RING`, `ON_WALK` in
+  `groundheight.ts`), and the gravel, kerb stones and footpath's paving sit clear of it. The High Road's three forecourts'
+  dropped kerbs are one strip each along the kerb as it runs, not a row of squares; the close look found Kestrel Fuel's
+  standing 15 cm off its sidewalk like a low wall (drawn at the shop's height, on a slope), so each is laid at the
+  sidewalk's own height. Tests for all three. Ran: every check, shots by day (`b-sunpools`, `b-high`, `sunridge-wall`),
+  smoke (foot).
