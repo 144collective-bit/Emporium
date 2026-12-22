@@ -1785,3 +1785,14 @@ session.)
   the culvert's grille over the river, the base's apron, aircraft and searchlights, and the raceway's lit kerbs and
   signs read finished at night. No jobs logged; fixes nothing (the hunt's rule). The night's merges: #531 and #532
   (the mall and Lot 9, retakes), #533, #534, #535 and this: seven hunts in a row clean, Ready empty.
+- 2026-12-22 (by day, the owner's "a start now"): the hunt, each district's corners not yet shot this month, by day on
+  the phone set: 14 bench and review views not used since the hunts began again (the High Road at street level, the
+  Rampart, Kestrel Bridge, the highway's deck, Sunridge's yards, Degen's rooms and others) and 13 street-level spots
+  looking at the backs and edges of places, each checked clear of the city's solids first. The seven clean hunts before
+  it mostly reused views framed to look good; these didn't, and found four, logged as jobs on the board: **H39 (R1)**,
+  the gravel outside Sunridge's wall by the mall (`b-sunpools`) breaks up into ragged purple and sand patches: two
+  faces fighting; **H40 (R2)**, the High Road's dropped kerbs (`b-high`) are square pieces laid along a curved kerb, so
+  their edges step like a saw; **H41 (R1)**, the golf clubhouse's front is a blank wall under its porch, but for its one
+  door; **H42 (R1)**, the Docks' truck park's trailers: the wheels stand clear under the chassis, joined to nothing. Not
+  a fault: the grey column that seems to hang by the Rampart's bridge is the block's rubbish chute, which ends at its bin
+  hatch on purpose. Fixes nothing (the hunt's rule).
