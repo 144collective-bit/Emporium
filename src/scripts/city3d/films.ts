@@ -58,10 +58,13 @@ const RANGE_SHOTS: [string, string, string, number][] = [
   ['clear', 'Clear skies', 'Low back', 1.6],
 ];
 const RANGE_LEN = RANGE_SHOTS.reduce((t, x) => t + x[3], 0);
+/** The sky over the range, the race and ringside (the owner's pick of 2026-12-22: by night they were too dark to read;
+ * the city's shots and the lit ring stay by night) */
+const ACTION_SKY = 'sunset' as const;
 /** A shot on one of the range's cameras */
 function range(id: string, name: string, cam: string, dur: number, more: Partial<Shot> = {}): Shot {
   const fr = rangeFraming(cam);
-  return { id, name, dur, follow: { subject: { kind: 'range', who: fr.who }, how: fr.how }, keys: [{ at: 0, pos: [...fr.pos], target: [...fr.target] }], ...more };
+  return { id, name, dur, time: ACTION_SKY, follow: { subject: { kind: 'range', who: fr.who }, how: fr.how }, keys: [{ at: 0, pos: [...fr.pos], target: [...fr.target] }], ...more };
 }
 /**
  * The race (Phase 7): Riverside Raceway the usual way round in the Pocket Rocket, seed 1 (Degen from the back of the
@@ -84,7 +87,7 @@ const RACE_LEN = RACE_SHOTS.reduce((t, x) => t + x[3], 0);
 /** A shot on one of the race's cameras, putting the race on to `clock` of its seconds at its cut */
 function race(id: string, name: string, cam: string, dur: number, clock: number, more: Partial<Shot> = {}): Shot {
   const fr = raceFraming(cam);
-  return { id, name, dur, race: Math.round(clock * 100) / 100, follow: { subject: { kind: 'race', who: fr.who }, how: fr.how }, keys: [{ at: 0, pos: [...fr.pos], target: [...fr.target] }], ...more };
+  return { id, name, dur, time: ACTION_SKY, race: Math.round(clock * 100) / 100, follow: { subject: { kind: 'race', who: fr.who }, how: fr.how }, keys: [{ at: 0, pos: [...fr.pos], target: [...fr.target] }], ...more };
 }
 
 /**
@@ -256,6 +259,7 @@ const TRAILER: Film = layCrew({
       id: 'corner',
       name: 'His corner',
       dur: 1.6,
+      time: ACTION_SKY,
       keys: [
         { at: 0, pos: [101.35, 0.88, 152.9], target: [99.5, 0.74, 153.4], fov: 40 },
         { at: 1.6, pos: [101.2, 0.88, 152.92], target: [99.5, 0.74, 153.4], fov: 40 },

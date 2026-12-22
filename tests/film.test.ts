@@ -275,6 +275,13 @@ test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, th
     const t = raceAtFilm(f, RACE_BEATS[beat]);
     assert.ok(t !== null && shotAt(f, t).shot.id === shot, `${beat} in its shot (${t})`);
   }
+  // (the range, the race and ringside at sunset, the city and the ring by night, on both cuts)
+  for (const g of [f, filmById('trailer-phone')!])
+    for (const s of g.shots) {
+      const k = s.follow?.subject.kind;
+      const t = g.shots.slice(0, g.shots.indexOf(s)).reduce((a, x) => a + x.dur, 0) + 0.01;
+      assert.equal(skyAt(g, t).time, k === 'range' || k === 'race' || s.id === 'corner' ? 'sunset' : 'night', `${g.id}/${s.id}`);
+    }
   // (the phone cut: the same shots, no bars, its lenses opened up and still a lens)
   const p = filmById('trailer-phone')!;
   assert.equal(p.bars, false);

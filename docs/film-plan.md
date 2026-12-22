@@ -755,6 +755,12 @@ for the owner to change.
   side, over the crest in slow motion by his front wheel, the flag on
   his face. The
   fight as Phase 5 cut it (27.5 s), the finale (5.5 s).
+- **The light (the owner's pick, 2026-12-22).** The range, the race and
+  the co-stars' shot at ringside are at sunset (`ACTION_SKY`, each shot's
+  own `time`): by night the faces and the karts were too dark to read. The
+  city's shots, the ring and the finale stay by night: the owner saw the
+  whole fight at sunset, only ringside, and all of it by night side by
+  side, and chose only ringside, the light jumping for that one shot.
 - **The phone cut (`trailer-phone`).** The same shots, no bars, every
   lens opened up (`PHONE_OPEN`: the tall picture's height through the
   wide one's, so its width is the wide picture's middle) so what's

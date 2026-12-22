@@ -59,6 +59,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   (`range()`, `RANGE_SHOTS` on the range's cameras), the race (`race()`,
   `RACE_SHOTS`, each putting the race on to its beat at its cut:
   `RACE_BEATS`, held to `raceRun()` by the tests), the fight, the finale.
+  The range, the race and ringside (`corner`) are at sunset
+  (`ACTION_SKY`), the rest by night (the owner's call, 2026-12-22).
   `trailer-phone` is the same film for phones (9:16, no bars, every lens
   opened up by `PHONE_OPEN`): record it with `FILM_SIZE=1080x1920`. A new
   film or shot must pass the tests: inside the wall and over the ground
