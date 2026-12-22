@@ -50,7 +50,8 @@ keep it up to date when what it describes changes.
   slats near, a leveller plate before each, a yellow safety edge along the
   platform and a canopy over the run, the loop's H29, tested in
   tests/dockslife.test.ts; the fuel farm,
-  `FUEL`; the truck park, `TRUCKS`, the rigs through `parkedCars()`), the
+  `FUEL`; the truck park, `TRUCKS`, the rigs through `parkedCars()`,
+  the trailers' wheels on axles and rails, `trailerGear()`, the loop's H42), the
   lighthouse (`LIGHTHOUSE`), floodlight masts (`MASTS`, their sodium pools
   at the boot) and the **Harbour Master**'s office (`HARBOUR_MASTER`, a
   place: spot `harbourmaster` at the boot through crestspots.ts's `spot()`,

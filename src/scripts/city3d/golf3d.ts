@@ -741,6 +741,21 @@ const box = (b: Batch, x0: number, y0: number, z0: number, x1: number, y1: numbe
 /** A flat rect laid over the grounds */
 const flatRect = (b: Batch, r: Rect, y: number, m: THREE.Material) => b.add(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]).rotateX(-Math.PI / 2).translate((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2), m);
 
+/** The clubhouse's windows along its front and back (where each begins, along x), a storey over the other; the door in
+ * the porch and the terrace's glass doors, along x */
+const WINDOW_W = 1.2;
+export const CLUB_DOOR = [(GOLF_CLUBHOUSE.porch[0] + GOLF_CLUBHOUSE.porch[2]) / 2 - 1.2, (GOLF_CLUBHOUSE.porch[0] + GOLF_CLUBHOUSE.porch[2]) / 2 + 1.2];
+const TERRACE_GLASS = [GOLF_CLUBHOUSE.house[0] + 4, GOLF_CLUBHOUSE.house[2] - 4];
+export function clubWindows(side: 'front' | 'back', floor: 0 | 1): [number, number][] {
+  const out: [number, number][] = [];
+  const [d0, d1] = side === 'front' ? CLUB_DOOR : TERRACE_GLASS;
+  for (let x = GOLF_CLUBHOUSE.house[0] + 2; x < GOLF_CLUBHOUSE.house[2] - 1; x += 2.6)
+    // (the ground floor's doors in place of a window: only there, the wall under the porch glazed like the rest, the
+    // improvement loop's H41)
+    if (floor || x + WINDOW_W < d0 - 0.15 || x > d1 + 0.15) out.push([x, x + WINDOW_W]);
+  return out;
+}
+
 /** The clubhouse and what stands round it on the grounds, into a Batch (a site's) */
 export function drawClubhouse(b: Batch, low: boolean) {
   const C = GOLF_CLUBHOUSE;
@@ -770,20 +785,16 @@ export function drawClubhouse(b: Batch, low: boolean) {
   box(b, hx0, y0, hz0, hx1, top, hz1, wall);
   box(b, hx0 - 0.08, y0 + ground - 0.12, hz0 - 0.08, hx1 + 0.08, y0 + ground + 0.08, hz1 + 0.08, trim);
   box(b, hx0 - 0.1, top - 0.18, hz0 - 0.1, hx1 + 0.1, top, hz1 + 0.1, trim);
-  for (const [ya, hgt] of [[y0 + 0.9, 1.5], [y0 + ground + 0.6, 1.3]] as [number, number][]) {
-    for (let x = hx0 + 2; x < hx1 - 1; x += 2.6) {
-      // (the front's ground floor is the porch's: its doors there)
-      if (ya < y0 + ground && x > C.porch[0] && x < C.porch[2]) continue;
-      box(b, x, ya, hz1, x + 1.2, ya + hgt, hz1 + 0.05, glass);
-      box(b, x, ya, hz0 - 0.05, x + 1.2, ya + hgt, hz0, glass);
-    }
+  for (const [ya, hgt, floor] of [[y0 + 0.9, 1.5, 0], [y0 + ground + 0.6, 1.3, 1]] as [number, number, 0 | 1][]) {
+    for (const [x, xb] of clubWindows('front', floor)) box(b, x, ya, hz1, xb, ya + hgt, hz1 + 0.05, glass);
+    for (const [x, xb] of clubWindows('back', floor)) box(b, x, ya, hz0 - 0.05, xb, ya + hgt, hz0, glass);
     for (let z = hz0 + 2; z < hz1 - 1; z += 2.6) {
       box(b, hx0 - 0.05, ya, z, hx0, ya + hgt, z + 1.2, glass);
       box(b, hx1, ya, z, hx1 + 0.05, ya + hgt, z + 1.2, glass);
     }
   }
   // (the terrace's glass doors along the back, onto the course)
-  box(b, hx0 + 4, y0 + 0.05, hz0 - 0.05, hx1 - 4, y0 + 2.4, hz0, glass);
+  box(b, TERRACE_GLASS[0], y0 + 0.05, hz0 - 0.05, TERRACE_GLASS[1], y0 + 2.4, hz0, glass);
   const [r, soffit] = hip(hx0, hz1, hx1, hz0, top, C.roof, 0.5);
   b.add(r, roof);
   b.add(soffit, trim);
@@ -794,7 +805,7 @@ export function drawClubhouse(b: Batch, low: boolean) {
     b.add(new THREE.CylinderGeometry(0.2, 0.24, ground, 10).translate(x, y0 + ground / 2, pz1 - 0.25), trim);
   }
   box(b, px0 - 0.3, y0 + ground, pz0, px1 + 0.3, y0 + ground + 0.35, pz1 + 0.2, trim);
-  box(b, (px0 + px1) / 2 - 1.2, y0 + 0.05, hz1, (px0 + px1) / 2 + 1.2, y0 + 2.5, hz1 + 0.06, glass);
+  box(b, CLUB_DOOR[0], y0 + 0.05, hz1, CLUB_DOOR[1], y0 + 2.5, hz1 + 0.06, glass);
   b.add(new THREE.PlaneGeometry(NAME_W, NAME_H).translate((px0 + px1) / 2, y0 + ground + 0.35 + NAME_H / 2 + 0.05, pz1 + 0.22), nameMat());
   // The terrace: a rail along its edge; tables under umbrellas (near only)
   const [tx0, tz0, tx1] = C.terrace;

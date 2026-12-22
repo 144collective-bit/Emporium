@@ -175,3 +175,21 @@ test('the Harbour Master\'s office is a place: you arrive on the sidewalk facing
   assert.ok((fx * dx + fz * dz) / Math.hypot(dx, dz) > 0.95);
   assert.ok(HARBOUR_MASTER.door.z < HARBOUR_MASTER.rect[1] && HARBOUR_MASTER.rect[1] - HARBOUR_MASTER.door.z < 0.6, 'the door on its north face');
 });
+
+// (the improvement loop's H42: the trailers' wheels stood clear under the chassis, joined to nothing)
+test("the truck park's trailers: each wheel on an axle, each axle under a rail, each rail up to the chassis", async () => {
+  const { TRAILER, trailerGear } = await import('../src/scripts/city3d/docksport3d');
+  const { chassis, wheel } = TRAILER;
+  const gear = trailerGear(0, 0);
+  const touch = (a: number[], b: number[]) => [0, 1, 2].every((i) => a[i] < b[i + 3] && a[i + 3] > b[i]);
+  const rails = gear.filter((g) => g[4] > chassis[0] && g[4] < chassis[1]);
+  assert.equal(rails.length, 2);
+  for (const d of wheel.back)
+    for (const s of [-1, 1]) {
+      const hub = [s * wheel.out - wheel.w / 2, wheel.r - 0.05, -d - 0.05, s * wheel.out + wheel.w / 2, wheel.r + 0.05, -d + 0.05];
+      const axle = gear.find((g) => !rails.includes(g) && touch(g, hub));
+      assert.ok(axle, `the wheel ${s}, ${d} on no axle`);
+      assert.ok(rails.every((r) => touch(r, axle)), 'its axle under both rails');
+      assert.ok(axle[1] > 0.1, 'clear of the ground');
+    }
+});
