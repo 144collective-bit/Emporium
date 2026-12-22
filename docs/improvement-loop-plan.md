@@ -1768,3 +1768,9 @@ session.)
   from the river (`uptown`), Uptown North from the park (`uptown-north`) and the north from over Stadium Road
   (`north-road`). City Hall's lit colonnade, star and crown, the towers' lit windows and crowns, the cafés' lamps and
   the north's lit block read finished at night. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-22, night 31 pass 4 (01:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set: The Trenches round The Block (from over it), the Ends' blocks over the Circus (bench `south-blocks`),
+  the Emporium complex from over the square, and Sunridge's Palo Verde Court (bench `sun-court`). The Block's lit
+  windows and floodlit courts, the blocks' galleries and lit flats, the tower's arcade screen and lit glass, and the
+  court's houses, lamps and pool read finished at night. No jobs logged; fixes nothing (the hunt's rule). Five hunts
+  in a row now clean.
