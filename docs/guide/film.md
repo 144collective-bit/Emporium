@@ -61,6 +61,11 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `RACE_BEATS`, held to `raceRun()` by the tests), the fight, the finale.
   The range, the race and ringside (`corner`) are at sunset
   (`ACTION_SKY`), the rest by night (the owner's call, 2026-12-22).
+  **Every shot cuts straight into the movement** (the owner's rule,
+  2026-12-22; a test holds it): never open on anyone waiting to begin, so
+  start a scene a moment into itself, cut as a move starts, and move the
+  camera where the action rests. The phone cut's own camera for taking
+  the lead is `PHONE_LEAD`.
   `trailer-phone` is the same film for phones (9:16, no bars, every lens
   opened up by `PHONE_OPEN`): record it with `FILM_SIZE=1080x1920`. A new
   film or shot must pass the tests: inside the wall and over the ground
@@ -110,7 +115,7 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   on it by `after()` (index.ts calls it after the City view's own camera)
   and the fly (`flyStep()`). Every frame it cuts the sky to the shot's
   (`skyAt()`, through `deps.sky()`: the sky's `setTime()`, `setWeather()` and
-  `snap()`, sky.ts), and turns the camera by a key's tilt. `?film=` also finds the owner's films kept in
+  `snap()`, sky.ts, and the lamps on at once, `snapLamps()`), and turns the camera by a key's tilt. `?film=` also finds the owner's films kept in
   that browser (`keptFilms()`).
 - `filmedit.ts` (DOM-free, on `DOM_FREE`, `tests/filmedit.test.ts`):
   director's mode's edits, each a new film: `newFilm()`, `addShot()`,

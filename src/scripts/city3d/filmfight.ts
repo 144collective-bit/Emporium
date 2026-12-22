@@ -77,7 +77,8 @@ export { rateAt } from './filmslow';
 export const SLOW = {
   heavy: { before: 0.08, after: 0.28, rate: 0.35 },
   down: { before: 0.1, after: 0.55, rate: 0.28 },
-  ko: { before: 0.12, after: 0.9, rate: 0.2 },
+  // (the hit and the fall, no longer: what's after it, the winner's arms going up and his corner's dance, isn't slowed)
+  ko: { before: 0.12, after: 0.38, rate: 0.2 },
   ease: EASE,
 };
 
@@ -96,6 +97,9 @@ export interface FightRun {
   /** The film's time (unslowed seconds) at each `TABLE` step of the sim's: the slow motion worked out once */
   table: Float32Array;
 }
+
+/** Knocked out, he stays down (the game's own bout has him up again for the next: a film's last shot is of the winner) */
+const stays = (was: Snap, now: Snap): Snap => (was.ko && was.down > 0 && now.down < was.down && now.down <= 1 ? { ...was, down: 1, downTotal: was.downTotal + (was.down > 1 ? 2 - was.down : 1) } : now);
 
 const runs = new Map<string, FightRun>();
 const runKey = (g: Pick<FilmFight, 'foe' | 'seed' | 'style'>) => `${g.foe}/${g.seed}/${g.style ?? 'brawler'}`;
@@ -124,8 +128,9 @@ export function fightRun(g: Pick<FilmFight, 'foe' | 'seed' | 'style'>): FightRun
   const most = Math.round(MOST / T.tick);
   while (degen.length < most && (over < 0 || degen.length - 1 < over + AFTER / T.tick)) {
     for (const e of sim.step(T.tick)) events.push({ tick: sim.ticks, e });
-    degen.push(snap(a));
-    foe.push(snap(b));
+    const [was, wasFoe] = [degen[degen.length - 1], foe[foe.length - 1]];
+    degen.push(stays(was, snap(a)));
+    foe.push(stays(wasFoe, snap(b)));
     if (over < 0 && sim.over) over = sim.ticks;
   }
   const winner = (sim.winner === DEGEN || sim.winner === FOE ? sim.winner : null) as Corner | null;
@@ -366,6 +371,19 @@ export function fightCheers(run: FightRun): { s: number; act: 'cheer' | 'dance' 
   }
   if (run.winner === DEGEN && run.over >= 0) out.push({ s: run.over * T.tick, act: 'dance' });
   return out;
+}
+
+/** How long after the knock-out the winner's kick is through and his arms go up (sim seconds) */
+export const VICTORY_AFTER = 0.4;
+/** The frame of the victory clip (fight-anim.ts) the winner's on `s` sim seconds in, or -1: his arms go up, then stay
+ * up, bouncing, back and forth over the clip's middle (its ends bring them down to the guard) */
+export function victoryFrame(run: FightRun, s: number): number {
+  if (run.over < 0 || !run.winner) return -1;
+  const k = (s - run.over * T.tick - VICTORY_AFTER) * 60;
+  if (k < 0) return -1;
+  if (k < 16) return k;
+  const b = (k - 16) % 80;
+  return 16 + (b < 40 ? b : 80 - b);
 }
 
 /* ---------- What happens, for the editor ---------- */

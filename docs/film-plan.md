@@ -751,7 +751,7 @@ for the owner to change.
   Emporium with the rifle, three drones down in slow motion (Low front,
   Drone, Side, Low back; Under showed only sky and Shoulder the back of
   his head, so they're left out). The race (12.8 s, "Own the track"): the
-  grid and the GO on his face, through the field, into the lead side by
+  grid and the GO on his face (left out since: below), through the field, into the lead side by
   side, over the crest in slow motion by his front wheel, the flag on
   his face. The
   fight as Phase 5 cut it (27.5 s), the finale (5.5 s).
@@ -761,6 +761,22 @@ for the owner to change.
   city's shots, the ring and the finale stay by night: the owner saw the
   whole fight at sunset, only ringside, and all of it by night side by
   side, and chose only ringside, the light jumping for that one shot.
+- **Straight into the movement (the owner's rule, 2026-12-22).** No shot
+  opens on anyone waiting to begin (`tests/film.test.ts` holds every cut
+  to it, on both cuts). The scenes start a moment into themselves: the
+  range as the gun comes up, the race already away (the grid and the GO
+  left out: "Through the field", then "The pack behind him"), the ring
+  just after the bell. Each cut lands as a move starts, and where the
+  action rests the camera moves. With it:
+  - the knock-out's slow motion is over once he's down (`SLOW.ko`), the
+    winner's arms go up (`victoryFrame()`) and the one knocked out stays
+    down;
+  - a cut from sunset to night has the lamps on at once (`snapLamps()`),
+    not coming on one by one as at dusk;
+  - the range's side camera is a step ahead and in (SlimeWhale stood
+    against the lens);
+  - the phone cut has its own camera for taking the lead (`PHONE_LEAD`),
+    ahead of Degen looking back as SlimeWhale and Smilex drop past him.
 - **The phone cut (`trailer-phone`).** The same shots, no bars, every
   lens opened up (`PHONE_OPEN`: the tall picture's height through the
   wide one's, so its width is the wide picture's middle) so what's

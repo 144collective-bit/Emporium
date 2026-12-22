@@ -20,7 +20,7 @@ import { buildOuterDress } from './outerdress3d';
 import type { LifeSfx } from './life';
 import { createPost } from './post';
 import { buildWall } from './wall3d';
-import { CENTER, SLAB, addLamp, addPool, addTree, buildGround, buildLamps, buildTrees, placed as everyPlaced, puddleMat, scatterOutskirts, waterMat, type Env, type Tick } from './world';
+import { CENTER, SLAB, addLamp, addPool, addTree, buildGround, buildLamps, buildTrees, placed as everyPlaced, puddleMat, scatterOutskirts, waterMat, type Env, type Tick, snapLamps } from './world';
 import { LAKEHOUSE, LAKEHOUSE_SPAWN, PARK_LAMPS } from './westlake';
 import { CITYHALL_LAND, CITYHALL_PICK, CITYHALL_SPAWN, CITYHALL_TIP, COURT as COURT_LOT, COURT_PICK, COURTHOUSE_SPAWN, POLICE as POLICE_LOT, POLICE_PICK, POLICE_SPAWN, SQUARE_LAMPS, SQUARE_TREES, TOWER_C as CITYHALL_TOWER, CIVIC_IDLE, FLOOD_POOLS, civicDay, flagCeremony } from './civic';
 import { CREST_LAMPS } from './crestmont';
@@ -2353,6 +2353,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       sky.setTime(time);
       sky.setWeather(rain ? 'rain' : 'clear');
       sky.snap();
+      snapLamps();
     },
     built: () => !works.stats().waiting && !districts.pending(),
     want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),

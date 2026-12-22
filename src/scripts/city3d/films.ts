@@ -23,10 +23,14 @@
  * left out), then the range (Phase 6), the race (Phase 7) and the fight, the finale. `PHONE` is the same film for
  * phones: upright, no bars, each lens opened up so what the wide picture frames stays in the tall one.
  *
+ * Every shot cuts straight into the movement (the owner's rule of 2026-12-22): nobody's on screen waiting to begin. The
+ * scenes start a moment into themselves, a cut lands as a move starts, and where the action rests the camera moves
+ * (`tests/film.test.ts` holds each cut to it).
+ *
  * All copy is draft until the owner says otherwise: made-up names only,
  * never the token, a price or a number on a card.
  */
-import type { CamKey, Film, Shot } from './film';
+import type { CamKey, Film, Shot, V3 } from './film';
 import { ringFraming } from './filmfight';
 import { rangeFraming } from './filmrange';
 import { raceFraming } from './filmrace';
@@ -48,16 +52,25 @@ const MONO_OUT = onBeat(TAKEOFF + 20, MONO_PERIOD, 18);
 const CITY = 30.8;
 /**
  * The range (Phase 6): Degen with the rifle on a street of shops south-west of the Emporium, the patrols 92 s into
- * their loops, seed 1: drones down about 0.6, 1.7 and 3.6 s into his own clock, each in slow motion (Under and Shoulder left out: sky, and the back of his head)
+ * their loops, seed 1: drones down about 0.6, 1.7 and 3.6 s into his own clock, each in slow motion (Under and Shoulder left out: sky, and the back of his head).
+ * It starts just before its first shot, so the cut's into the gun already coming up; the drone's shot as he fires on it
  */
-const RANGE_AT = CITY;
+const RANGE_AT = Math.round((CITY - 0.15) * 100) / 100;
 const RANGE_SHOTS: [string, string, string, number][] = [
-  ['range', 'The first one falls', 'Low front', 2.4],
-  ['drone', 'The next in his sights', 'Drone', 1.8],
+  ['range', 'The first one falls', 'Low front', 3.2],
+  ['drone', 'The next in his sights', 'Drone', 0.85],
   ['side', 'The third', 'Side', 2.8],
   ['clear', 'Clear skies', 'Low back', 1.6],
 ];
 const RANGE_LEN = RANGE_SHOTS.reduce((t, x) => t + x[3], 0);
+/** Its Side camera a step ahead and in (SlimeWhale stands where the usual one goes), coming round to his front as he
+ * watches it fall */
+const SIDE: CamKey[] = [
+  { at: 0, pos: [0.85, 0.6, 1.35], target: [0.32, 0.64, 0] },
+  { at: 2.8, pos: [1.5, 0.5, 0.95], target: [0.2, 0.66, 0] },
+];
+/** Where the range's last shot ends (film seconds) */
+const RANGE_END = Math.round((CITY + RANGE_LEN) * 100) / 100;
 /** The sky over the range, the race and ringside (the owner's pick of 2026-12-22: by night they were too dark to read;
  * the city's shots and the lit ring stay by night) */
 const ACTION_SKY = 'sunset' as const;
@@ -69,16 +82,17 @@ function range(id: string, name: string, cam: string, dur: number, more: Partial
 /**
  * The race (Phase 7): Riverside Raceway the usual way round in the Pocket Rocket, seed 1 (Degen from the back of the
  * grid through five places in the first two seconds, into the lead about 20 s in, over the crest at 29, the flag at
- * 72.5): the start, the first passes, taking the lead, the crest in slow motion, the flag
+ * 72.5): the first passes, already away off the grid; clear of them, the pack behind him; taking the lead, the crest
+ * in slow motion, the flag. Never the grid: he'd be sat waiting for the lights
  */
-const RACE = { at: RANGE_AT + RANGE_LEN, course: 'riverside', kart: 'rocket', paint: 'red', seed: 1 } as const;
+const RACE = { at: RANGE_END, course: 'riverside', kart: 'rocket', paint: 'red', seed: 1 } as const;
 /** Its moments (filmrace.ts `raceRun()`, held by tests/film.test.ts): the GO, his first pass, into the lead, the crest,
  * the flag (race seconds) */
 export const RACE_BEATS = { go: 3.02, first: 5.0, lead: 20.55, crest: 29.08, flag: 72.45 };
 /** Where each shot puts the race on to at its cut (its seconds), and its camera */
 const RACE_SHOTS: [string, string, string, number, number][] = [
-  ['grid', 'The grid', 'Front', 2.6, RACE_BEATS.go - 1.6],
-  ['passes', 'Through the field', 'Low chase', 2.0, RACE_BEATS.first - 0.4],
+  ['passes', 'Through the field', 'Low chase', 2.4, RACE_BEATS.first - 1.1],
+  ['pack', 'The pack behind him', 'Front', 2.2, RACE_BEATS.first + 2.4],
   ['lead', 'Into the lead', 'Side by side', 2.4, RACE_BEATS.lead - 1.0],
   ['crest', 'Over the crest', 'Wheel', 2.8, RACE_BEATS.crest - 0.9],
   ['flag', 'The flag', 'Front', 3.0, RACE_BEATS.flag - 1.2],
@@ -92,12 +106,17 @@ function race(id: string, name: string, cam: string, dur: number, clock: number,
 
 /**
  * The fight (Phase 5's demo, the owner's picks of 2026-12-21: in the trailer, Degen beating The Mayor, about 30 s): his
- * corner from 44 s into the trailer, the bell two seconds on. Kickboxer seed 640534 (filmfight.ts `fightRun()`): the
+ * corner as the shot outside the club runs, the bell just before the cut to the ring (they're already coming at each
+ * other), each cut after it as a move starts. Kickboxer seed 640534 (filmfight.ts `fightRun()`): the
  * Mayor staggers him early and parries him twice; he comes back, staggers him and puts him down, the Mayor gets up and
- * Degen finishes it. In the trailer's seconds (with the slow motion): the bell at 46, Degen staggered 47.7, parried
- * 50.7 and 51.5, the Mayor staggered 53.0 and down 54.6, up 59.1, the K.O. 62.2.
+ * Degen finishes it, arms up.
  */
-const FIGHT_AT = Math.round((RACE.at + RACE_LEN + 2) * 100) / 100;
+const FIGHT_AT = Math.round((RACE.at + RACE_LEN + 1.6) * 100) / 100;
+/** A ring camera's keys moving from its framing to another place over `dur`: for where the two of them are still */
+function drift(cam: string, dur: number, to: V3, target?: V3): Partial<Shot> {
+  const fr = ringFraming(cam);
+  return { keys: [{ at: 0, pos: [...fr.pos], target: [...fr.target] }, { at: dur, pos: to, target: target ?? [...fr.target] }] };
+}
 /** A shot on one of the ring's cameras (filmfight.ts `RING_FRAMES`), with its move over the shot */
 function ring(id: string, name: string, cam: string, dur: number, more: Partial<Shot> = {}): Shot {
   const fr = ringFraming(cam);
@@ -147,7 +166,6 @@ const TRAILER: Film = layCrew({
       id: 'tower',
       name: 'Up the Emporium',
       dur: 4.2,
-      ease: 'inOut',
       shake: 0.03,
       keys: [
         { at: 0, pos: [40, 2.6, 66], target: [30, 26, 30], fov: 50 },
@@ -186,7 +204,7 @@ const TRAILER: Film = layCrew({
       id: 'takeoff',
       name: 'Jet A takes off',
       dur: 4,
-      clock: TAKEOFF,
+      clock: TAKEOFF + 0.8,
       shake: 0.04,
       follow: { subject: { kind: 'flight', id: 'jet-a' }, how: 'aim' },
       keys: [
@@ -222,9 +240,9 @@ const TRAILER: Film = layCrew({
       ],
     },
     // The range (Phase 6): Degen on his mark, taking the patrol drones down
-    ...RANGE_SHOTS.map(([id, name, cam, dur], i) => range(id, name, cam, dur, i === 0 ? { cards: [{ kind: 'line', text: 'Clear the skies', from: 0.2, to: 2.0, place: 'low' }] } : i === 2 ? { shake: 0.02 } : {})),
+    ...RANGE_SHOTS.map(([id, name, cam, dur], i) => range(id, name, cam, dur, i === 0 ? { cards: [{ kind: 'line', text: 'Clear the skies', from: 0.2, to: 2.0, place: 'low' }] } : i === 2 ? { shake: 0.02, keys: SIDE } : {})),
     // The race (Phase 7): from the back of the grid to the flag
-    ...RACE_SHOTS.map(([id, name, cam, dur, clock], i) => race(id, name, cam, dur, clock, i === 0 ? { cards: [{ kind: 'line', text: 'Own the track', from: 0.3, to: 2.4, place: 'low' }] } : { shake: 0.02 })),
+    ...RACE_SHOTS.map(([id, name, cam, dur, clock], i) => race(id, name, cam, dur, clock, i === 0 ? { cards: [{ kind: 'line', text: 'Own the track', from: 0.2, to: 2.3, place: 'low' }] } : { shake: 0.02 })),
     // The fight (Phase 5): outside the Fight Club on the south bank, in from the street under its sign to the lit ring
     {
       id: 'club',
@@ -238,22 +256,22 @@ const TRAILER: Film = layCrew({
       ],
       cards: [{ kind: 'line', text: 'Step in the ring', from: 0.6, to: 3.5, place: 'low' }],
     },
-    // The bell, the two of them and the crowd round the ropes
-    ring('bell', 'The bell', 'Wide', 1.5),
+    // Out of their corners, the bell just gone, the crowd round the ropes
+    ring('bell', 'Out of their corners', 'Wide', 1.1),
     // Over the Mayor's shoulder: he lands first and staggers Degen
     ring('first', 'The Mayor lands first', 'Reverse', 2.3, { shake: 0.02 }),
     // Over Degen's shoulder, the Mayor parrying him twice
     ring('parried', 'Parried', 'Shoulder', 2.6, { shake: 0.02 }),
     // Degen's face as he lands one back
-    ring('back', 'Degen hits back', 'Close', 1.7),
+    ring('back', 'Degen hits back', 'Close', 1.85),
     // Back and up over the ring, the Mayor going down in slow motion
-    ring('down', 'The Mayor down', 'Wide', 2.7),
-    // From above, the Mayor on the canvas and Degen waiting
-    ring('waits', 'Degen waits', 'Above', 2.4),
+    ring('down', 'The Mayor down', 'Wide', 2.25, drift('Wide', 2.25, [0.9, 2.1, 3.3])),
+    // From above, coming down on the Mayor on the canvas and Degen round him
+    ring('waits', 'The Mayor on the canvas', 'Above', 2.65, drift('Above', 2.65, [0.1, 2.75, 0.5])),
     // Round the ring as the Mayor gets up and they go again
-    ring('again', 'Up again', 'Dolly', 2.6),
+    ring('again', 'Up again', 'Dolly', 2.85, { keys: [{ at: 0, pos: [-2.1, 1.6, 1.9], target: [0, 0.75, 0] }, { at: 2.85, pos: [2.3, 1.3, 2.1], target: [0, 0.85, 0] }] }),
     // Over Degen's shoulder, the knock-out in slow motion
-    ring('ko', 'The knock-out', 'Shoulder', 2.6, { shake: 0.02 }),
+    ring('ko', 'The knock-out', 'Shoulder', 2.3, { shake: 0.02, ...drift('Shoulder', 2.3, [-1.15, 1.05, 0.75]) }),
     // His corner: Smilex and SlimeWhale dancing at ringside, the ring beside them (Phase 4f)
     {
       id: 'corner',
@@ -261,14 +279,14 @@ const TRAILER: Film = layCrew({
       dur: 1.6,
       time: ACTION_SKY,
       keys: [
-        { at: 0, pos: [101.35, 0.88, 152.9], target: [99.5, 0.74, 153.4], fov: 40 },
-        { at: 1.6, pos: [101.2, 0.88, 152.92], target: [99.5, 0.74, 153.4], fov: 40 },
+        { at: 0, pos: [101.7, 0.95, 152.86], target: [99.5, 0.74, 153.4], fov: 40 },
+        { at: 1.6, pos: [100.95, 0.84, 152.94], target: [99.5, 0.74, 153.4], fov: 40 },
       ],
     },
-    // Degen's face, it won
-    ring('won', 'Degen stands', 'Close', 1.6),
+    // Degen, it won: arms up, the camera round him
+    ring('won', 'Degen, arms up', 'Close', 1.8, { keys: [{ at: 0, pos: [1.25, 0.85, 0.85], target: [0, 0.98, 0] }, { at: 1.8, pos: [1.55, 0.65, -0.25], target: [0, 0.98, 0] }] }),
     // From high in the shed's corner, the Mayor on the canvas and the crowd on its feet
-    ring('win', 'Degen wins', 'Corner', 2.1),
+    ring('win', 'Degen wins', 'Corner', 2.1, drift('Corner', 2.1, [99.3, 2.3, 146.7])),
     // Pulled back and up from the hologram over the lit city, the title again, to black
     {
       id: 'finale',
@@ -289,6 +307,15 @@ const TRAILER: Film = layCrew({
  * to about 69°, so its width is about the wide picture's middle three-fifths) */
 export const PHONE_OPEN = 1.8;
 const opened = (fov: number) => Math.round(((2 * Math.atan(Math.tan((fov * Math.PI) / 360) * PHONE_OPEN) * 180) / Math.PI) * 10) / 10;
+/** Taking the lead on the phone cut (the owner's ask of 2026-12-22): the side-on camera lost all three out of the tall
+ * picture's sides, so it's ahead of Degen looking back, SlimeWhale and Smilex dropping back past him */
+const PHONE_LEAD = race('lead', 'Into the lead', 'Front', 2.4, RACE_BEATS.lead - 0.8, {
+  shake: 0.02,
+  keys: [
+    { at: 0, pos: [3.4, 0.8, -1.0], target: [-0.6, 0.45, 0.6], fov: 52 },
+    { at: 2.4, pos: [2.4, 0.6, -0.5], target: [-1.6, 0.45, 0.35], fov: 52 },
+  ],
+});
 /** The trailer for phones (9:16, the owner's pick of 2026-12-21): the same shots, no bars, every lens opened up */
 function phoneCut(f: Film): Film {
   return {
@@ -297,7 +324,7 @@ function phoneCut(f: Film): Film {
     name: `${f.name} (phones)`,
     bars: false,
     fov: opened(f.fov),
-    shots: f.shots.map((s) => ({ ...s, keys: s.keys.map((k) => (k.fov === undefined ? { ...k } : { ...k, fov: opened(k.fov) })) })),
+    shots: f.shots.map((s) => (s.id === PHONE_LEAD.id ? PHONE_LEAD : { ...s, keys: s.keys.map((k) => (k.fov === undefined ? { ...k } : { ...k, fov: opened(k.fov) })) })),
   };
 }
 const PHONE = phoneCut(TRAILER);

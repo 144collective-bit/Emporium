@@ -2,16 +2,17 @@
 // them; the city's clock runs at each shot's speed, set at a cut where a shot says and never back; a followed thing's
 // frame, what runs on the clock followed from it, riding and aiming; cards and fades come and go inside their shots; and every film is
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
-import { UNDER_SHED } from '../src/scripts/city3d/filmfight';
+import { fightRun, stateAt, UNDER_SHED } from '../src/scripts/city3d/filmfight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionAtFilm, actionSpan, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, raceAtFilm, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { actionAtFilm, actionSpan, actionTime, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, fightTime, raceAtFilm, raceClock, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
 import { groundUnder } from '../src/scripts/city3d/freecam';
-import { RANGE_OVER, rangeMoments, rangeRun } from '../src/scripts/city3d/filmrange';
-import { raceRun } from '../src/scripts/city3d/filmrace';
+import { degenAt, RANGE_OVER, rangeMoments, rangeRun } from '../src/scripts/city3d/filmrange';
+import { kartAt, raceRun } from '../src/scripts/city3d/filmrace';
 import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
 import { MONO, monoAt } from '../src/scripts/city3d/monorail';
 import { FILMS, filmById, PHONE_OPEN, RACE_BEATS } from '../src/scripts/city3d/films';
+import { lampGlow, newLamp } from '../src/scripts/city3d/dusk';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
 import { heightAt } from '../src/scripts/city3d/terrain';
 
@@ -247,6 +248,60 @@ test('a tilt runs through its keys; the sky is the shotâ€™s own, else the filmâ€
   assert.ok(filmProblems({ ...f, shots: [{ ...f.shots[0], keys: [{ ...f.shots[0].keys[0], roll: 120 }] }] }).length > 0);
 });
 
+test("the trailer cuts straight into the movement: nothing on screen waits to begin (the owner's rule), on both cuts", () => {
+  for (const id of ['trailer', 'trailer-phone']) {
+    const f = filmById(id)!;
+    const race = raceRun(f.race!);
+    const range = rangeRun(f.range!);
+    const fight = fightRun(f.fight!);
+    const shots = range.shots.map((s) => actionAtFilm(f, 'range', s.tick / 60));
+    const swings = fight.events.filter(({ e }) => e.kind === 'swing').map(({ tick }) => actionAtFilm(f, 'fight', tick / 60));
+    let at = 0;
+    for (const s of f.shots) {
+      const t = at + 0.02;
+      const what = `${id}/${s.id}`;
+      const sub = s.follow?.subject;
+      // (how fast the camera's own move is as the shot begins, whatever it follows: metres a second)
+      const own = { ...f, shots: [{ ...s, follow: undefined, shake: 0 }] };
+      const [a, b] = [cameraAt(own, 0.02), cameraAt(own, 0.12)];
+      const cam = Math.hypot(...a.pos.map((x, i) => b.pos[i] - x)) / 0.1;
+      const speed = () => {
+        const [p, q] = [subjectPose(f, sub!, t)!, subjectPose(f, sub!, t + 0.1)!];
+        return Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) / 0.1;
+      };
+      if (sub?.kind === 'race') assert.ok(kartAt(race, race.me, raceClock(f, t) * 60).speed > 7, `${what}: the kart's barely moving`);
+      else if (sub?.kind === 'flight') assert.ok(speed() > 20, `${what}: the jet at ${speed()}`);
+      else if (sub?.kind === 'mono') assert.ok(speed() > 5, `${what}: the monorail at ${speed()}`);
+      else if (sub?.kind === 'range') {
+        // (firing within half a second of the cut, or his gun swinging onto the next)
+        const turn = (u: number) => degenAt(range, u * 60);
+        const [g, h] = [t, t + 0.1].map((x) => turn(actionTime(f, 'range', x)));
+        const swing = Math.abs(Math.atan2(Math.sin(h.yaw - g.yaw), Math.cos(h.yaw - g.yaw))) + Math.abs(h.pitch - g.pitch);
+        const hitJust = shots.some((x) => x > at - 0.1 && x < at + 0.5);
+        assert.ok(hitJust || swing > 0.05, `${what}: he's waiting`);
+      } else if (sub?.kind === 'fight') {
+        // (a blow being thrown, or thrown within a third of a second, or the camera moving where they rest)
+        const st = [stateAt(fight.degen, fightTime(f, t) * 60), stateAt(fight.foe, fightTime(f, t) * 60)];
+        const busy = st.some((x) => x.move || x.moving > 0.05) || swings.some((x) => x >= at && x < at + 0.33);
+        assert.ok(busy || cam > 0.15, `${what}: nobody's moving`);
+      } else if (sub?.kind !== 'car') assert.ok(cam > (s.id === 'corner' ? 0.3 : 3), `${what}: the camera at ${cam}`);
+      at += s.dur;
+    }
+  }
+});
+
+test("a film's cut to night has the lamps on at once and settled: none strikes a frame later", () => {
+  for (const seed of [0.1, 0.5, 0.93])
+    for (const t of [0.2, 0.9, 12]) {
+      const l = newLamp();
+      assert.equal(lampGlow(l, 1, seed, t, false), 1);
+      for (let k = 1; k < 90; k++) assert.equal(lampGlow(l, 1, seed, t + k / 30), 1, `${seed} at ${t}, frame ${k}`);
+      // (off by day, and struck again at the next dusk)
+      assert.equal(lampGlow(l, 0, seed, t + 4), 0);
+      assert.ok(lampGlow(l, 1, seed, t + 4.03) < 1);
+    }
+});
+
 test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the finale, and its phone cut", () => {
   const f = filmById('trailer')!;
   const len = filmLength(f);
@@ -265,8 +320,9 @@ test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, th
   assert.ok(near(RACE_BEATS.go, run.go) && near(RACE_BEATS.first, run.passes[0].at) && near(RACE_BEATS.lead, run.passes[run.passes.length - 1].at));
   assert.ok(near(RACE_BEATS.crest, run.crest) && near(RACE_BEATS.flag, run.finish));
   assert.equal(run.place[Math.round(run.finish * 60)], 1, 'he wins it');
+  // (never the grid: he'd be sat waiting for the lights)
+  assert.equal(raceAtFilm(f, RACE_BEATS.go), null);
   for (const [beat, shot] of [
-    ['go', 'grid'],
     ['first', 'passes'],
     ['lead', 'lead'],
     ['crest', 'crest'],

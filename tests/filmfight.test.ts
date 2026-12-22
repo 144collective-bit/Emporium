@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basePace, cameraAt, shotAt, cityClock, cityPace, fightAtFilm, fightClash, fightSpan, fightTime, filmProblems, paceAt, subjectPose, type Film, type PropKey } from '../src/scripts/city3d/film';
 import { addFight, cleanFilm, dropFight, newFilm, propWarnings, reseedFight, ringShot, setDur, setFight, subjectFor, subjectName, type CamNow } from '../src/scripts/city3d/filmedit';
-import { BELL, CAM_SMOOTH, CANVAS, downStars, flashing, HIT_FX, sparksAt, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, type FilmFight } from '../src/scripts/city3d/filmfight';
+import { BELL, CAM_SMOOTH, CANVAS, downStars, flashing, HIT_FX, sparksAt, DEGEN, FOE, fanCheers, fightMoments, fightPose, fightRun, fightSeconds, filmSeconds, rateAt, RING_FRAMES, RINGSIDE, SLOW, stateAt, UNDER_SHED, VICTORY_AFTER, victoryFrame, type FilmFight } from '../src/scripts/city3d/filmfight';
 import { T } from '../src/scripts/city3d/fight-sim';
 import { filmById } from '../src/scripts/city3d/films';
 import { BLEACHERS, RING, RING_H, RING_HALF, SHED } from '../src/scripts/city3d/fightsite';
@@ -228,7 +228,14 @@ test("the trailer's fight: Degen beats the Mayor, each moment in its shot, and n
     assert.ok(m, what);
     return shotAt(f, fightAtFilm(f, m.at)).shot.id;
   };
-  assert.equal(at('Bell'), 'bell');
+  // (the bell just before the cut to the ring: they're already out of their corners)
+  const bell = fightAtFilm(f, fightMoments(run, f.fight.foe).find((x) => x.what === 'Bell')!.at);
+  const cut = f.shots.slice(0, f.shots.findIndex((s) => s.id === 'bell')).reduce((a, s) => a + s.dur, 0);
+  assert.ok(bell < cut && cut - bell < 0.5, `the bell at ${bell}, the cut at ${cut}`);
+  // (the winner's arms up by the shot on him, moving, and at full speed)
+  const won = f.shots.slice(0, f.shots.findIndex((s) => s.id === 'won')).reduce((a, s) => a + s.dur, 0);
+  assert.ok(victoryFrame(run, fightTime(f, won)) > 0);
+  assert.ok(Math.abs(fightTime(f, won + 0.5) - fightTime(f, won) - 0.5) < 1e-3, 'not slowed');
   assert.equal(at('Knockdown'), 'down');
   assert.equal(at('K.O.'), 'ko');
   // (it's over a good while before the finale: the crowd up, the card)
@@ -241,6 +248,36 @@ test("the trailer's fight: Degen beats the Mayor, each moment in its shot, and n
   // (about half a minute, from its first shot to the finale)
   const len = f.shots.slice(first, f.shots.length - 1).reduce((a, s) => a + s.dur, 0);
   assert.ok(len > 24 && len < 32, `${len}`);
+});
+
+test('the one knocked out stays down to the end, lying as he fell', () => {
+  const run = fightRun({ foe: 'hard', seed: 640534, style: 'kickboxer' });
+  const out = run.foe.slice(run.over);
+  let since = -1;
+  for (const s of out) {
+    assert.ok(s.ko && s.down > 0 && s.getup === 0);
+    const now = s.downTotal - s.down;
+    if (since >= 0) assert.ok(Math.abs(now - since - 1) < 1e-6, 'on through the fall and lying there, without a jump');
+    since = now;
+  }
+  const [a, b] = [out[out.length - 1], out[Math.min(out.length - 1, 120)]];
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.01);
+});
+
+test("the winner's arms go up after the knock-out and stay up; nobody's in a draw or before it", () => {
+  const run = fightRun({ foe: 'hard', seed: 640534, style: 'kickboxer' });
+  const over = run.over * T.tick;
+  assert.equal(victoryFrame(run, over), -1);
+  assert.equal(victoryFrame(run, over + VICTORY_AFTER - 0.01), -1);
+  let last = 0;
+  for (let k = 0; k < 6; k += 1 / 60) {
+    const fr = victoryFrame(run, over + VICTORY_AFTER + k + 1e-6);
+    assert.ok(fr >= 0 && fr <= 56 && Math.abs(fr - last) < 1.1, `${fr} after ${last}`);
+    if (k > 0.3) assert.ok(fr >= 16, 'back down');
+    last = fr;
+  }
+  assert.equal(victoryFrame({ ...run, winner: null }, over + 3), -1);
+  assert.equal(victoryFrame({ ...run, over: -1 }, over + 3), -1);
 });
 
 test('the hit effects: sparks and a starburst where each blow lands, the one hit flashing, stars round a head that is down', () => {

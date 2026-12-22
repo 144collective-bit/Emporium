@@ -23,7 +23,7 @@ import { FIGURE_SCALE } from './figure';
 import { createFighterFigure, disposeFigure, drawFighter, resetFigure, blocked, type FighterFigure } from './fight-figure';
 import { T } from './fight-sim';
 import { cameraAt, fightSpan, fightTime, type Film } from './film';
-import { CANVAS, CREW_ROOM, DEGEN, FOE, HIT_FX, downStars, fanCheers, fightRun, flashing, RINGSIDE, sparksAt, stateAt, type FightRun, type Spark } from './filmfight';
+import { CANVAS, CREW_ROOM, DEGEN, FOE, HIT_FX, downStars, fanCheers, fightRun, flashing, RINGSIDE, sparksAt, stateAt, victoryFrame, type FightRun, type Spark } from './filmfight';
 import { canvasTex, fx, glowTex } from './kit';
 import { FIGHT_VIEW, RING, RING_HALF } from './fightsite';
 import { clearings, type Clearing } from './makeway';
@@ -190,7 +190,10 @@ export async function makeRing(scene: THREE.Scene, film: Film): Promise<Ring> {
   let blocks = new Map<number, string[]>();
 
   const step = (to: number, dt: number) => {
-    for (const id of [DEGEN, FOE] as const) drawFighter(figs[id], stateAt(id === DEGEN ? run!.degen : run!.foe, to), dt, PRE + to);
+    // (the winner's arms up once it's over)
+    const won = victoryFrame(run!, to * T.tick);
+    for (const id of [DEGEN, FOE] as const)
+      drawFighter(figs[id], stateAt(id === DEGEN ? run!.degen : run!.foe, to), dt, PRE + to, won >= 0 && run!.winner === id ? { id: 'victory', frame: won } : undefined);
   };
   const setLive = (on: boolean) => {
     if (on === live) return;
