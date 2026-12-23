@@ -1830,3 +1830,11 @@ session.)
   (`clubName()`), so the storey over it shows every window; the Sphere's pavilion's glass stands in frames
   (`pavilionPosts()`, a rail at its foot and one at the doors' height). Tests for both. Ran: every check, shots by day and
   night (the clubhouse's front, the pavilion from its side and its corner), smoke (foot).
+- 2026-12-23, the night's last pass, the hunt inside places: 32 views at eye height on the phone set, by day. Starlight Mall
+  and Palm Court (their galleries, food courts, entrances), the Brook & Lantern, the Emporium's grand hall, mezzanine and
+  18 of its towers' floors. The malls and the pub read finished. Two finds: **H48 (R1)**, the Emporium's tower floors and
+  their ceilings are each one plain sheet of colour (towers.ts `drawTower()`: the tint and the `ceiling` plane), as is the
+  grand hall's floor, where docs/emporium-plan.md's finished halls asked for a polished floor and ceiling lights: joints
+  and light panels in the inside's batch (near only, clear of the stairs' and shafts' openings); **H49 (R1)**, the pub's
+  side and back windows lose their glazing bars on phones (pubinside3d.ts `winIn()`), leaving a blank pale pane. Not
+  judged: Starlight Mall's shop fronts close to (the camera stood too near the glass). Fixes nothing (the hunt's rule).
