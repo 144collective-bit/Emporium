@@ -187,6 +187,27 @@ function volcano(b: Batch, low: boolean) {
 
 /* ---------- The Sphere: its plinth, pavilion and plaza ---------- */
 
+/** The pavilion's frames */
+const FRAME = toon('#4a4d5e');
+/** The posts between its panes (x0, z0, x1, z1), round its glass, none across the doors */
+export function pavilionPosts(): [number, number, number, number][] {
+  const [x0, z0, x1, z1] = [SPHERE.pavilion[0] + 0.1, SPHERE.pavilion[1] + 0.1, SPHERE.pavilion[2] - 0.1, SPHERE.pavilion[3] - 0.1];
+  const out: [number, number, number, number][] = [];
+  const W = 0.05;
+  const P = 0.05;
+  const run = (a: number, c: number, put: (at: number) => void) => {
+    const n = Math.max(1, Math.round((c - a) / 1.1));
+    for (let k = 0; k <= n; k++) put(a + ((c - a) * k) / n);
+  };
+  for (const z of [z0, z1])
+    run(x0, x1, (x) => {
+      if (z === z0 && Math.abs(x - SPHERE_DOOR.x) < 1.1) return;
+      out.push([x - W, z - P, x + W, z + P]);
+    });
+  for (const x of [x0, x1]) run(z0, z1, (z) => z > z0 && z < z1 && out.push([x - P, z - W, x + P, z + W]));
+  return out;
+}
+
 function spherePlaza(b: Batch, low: boolean) {
   const S = SPHERE;
   const [x, z] = S.at;
@@ -208,6 +229,10 @@ function spherePlaza(b: Batch, low: boolean) {
   const [px0, pz0, px1, pz1] = S.pavilion;
   const ph = S.pavilionH;
   box(b, px0 + 0.1, SLAB, pz0 + 0.1, px1 - 0.1, SLAB + ph - 0.25, pz1 - 0.1, GLASS);
+  // (its glass in frames, a hair proud: posts, a rail at the foot and one at the doors' height; one blank box, glowing
+  // at night, before: the loop's hunt, H47)
+  for (const [x0, z0, x1, z1] of pavilionPosts()) box(b, x0, SLAB, z0, x1, SLAB + ph - 0.25, z1, FRAME);
+  for (const [ya, yb] of [[0, 0.14], [2.34, 2.42]]) box(b, px0 + 0.06, SLAB + ya, pz0 + 0.06, px1 - 0.06, SLAB + yb, pz1 - 0.06, FRAME);
   box(b, px0 - 0.4, SLAB + ph - 0.25, pz0 - 0.6, px1 + 0.4, SLAB + ph, pz1 + 0.2, toon('#f1f0f6'));
   beam(b, [px0 - 0.42, SLAB + ph - 0.12, pz0 - 0.62], [px1 + 0.42, SLAB + ph - 0.12, pz0 - 0.62], 0.06, neonOf('#a15bff'));
   sign(b, 'THE SPHERE', x, SLAB + ph + 0.5, pz0 - 0.2, [0, -1], 5, 0.62);

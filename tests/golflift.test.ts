@@ -346,6 +346,16 @@ test("the clubhouse's front: windows along the whole of it, under the porch too,
   }
 });
 
+// (the loop's H45: a bare sheet stood up on the porch's roof before, across the storey over's windows)
+test("the club's name hangs on the porch's beam, under the storey over's windows and over the door", async () => {
+  const { GOLF_CLUBHOUSE: C } = await import('../src/scripts/city3d/golflift');
+  const { clubName } = await import('../src/scripts/city3d/golf3d');
+  const n = clubName(0);
+  assert.ok(n.y1 < C.storey.ground + 0.6, 'clear of the windows over it');
+  assert.ok(n.y0 > 2.2, `headroom under it (${n.y0.toFixed(2)})`);
+  assert.ok(n.x0 > C.porch[0] && n.x1 < C.porch[2], "within the porch's width");
+});
+
 function nearestOnRect(h: (typeof HOLES)[number], r: readonly number[]) {
   let m = Infinity;
   for (let x = r[0]; x <= r[2]; x += 1) for (let z = r[1]; z <= r[3]; z += 1) m = Math.min(m, nearestTo(h, x, z));

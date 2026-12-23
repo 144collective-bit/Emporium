@@ -136,3 +136,16 @@ test('the searchlights on roofs and the plaza, the solids in SOLIDS, all of it u
       }
     }
 });
+
+// (the loop's H47: its glass was one blank box, glowing at night)
+test("the Sphere's pavilion: posts between its panes on every side, none across its doors", async () => {
+  const { pavilionPosts } = await import('../src/scripts/city3d/stripmarks3d');
+  const [x0, z0, x1, z1] = SPHERE.pavilion;
+  const posts = pavilionPosts().map((r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]);
+  const widest = (on: number[], a: number, b: number) => [a, ...on.sort((p, q) => p - q), b].slice(1).reduce((m, v, i, l) => Math.max(m, v - (i ? l[i - 1] : a)), 0);
+  const back = posts.filter(([, z]) => z > z1 - 0.2).map(([x]) => x);
+  const front = posts.filter(([, z]) => z < z0 + 0.2).map(([x]) => x);
+  assert.ok(widest(back, x0, x1) < 1.4 && front.length >= 4);
+  assert.ok(front.every((x) => Math.abs(x - SPHERE_DOOR.x) >= 1.1), 'the doors clear');
+  for (const w of [x0, x1]) assert.ok(posts.some(([x, z]) => Math.abs(x - w) < 0.2 && z > z0 + 0.5 && z < z1 - 0.5), 'its ends too');
+});

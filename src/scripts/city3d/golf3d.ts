@@ -711,6 +711,16 @@ export function liliesOf(l: Lake): { x: number; z: number; r: number; turn: numb
 /** The name over the porch: gold capitals on the club's green, a fine gold rule round it */
 const NAME_W = 12;
 const NAME_H = 1.1;
+/**
+ * Where the name hangs: a board on the porch's beam, its top just over the porch's roof, so the storey over it keeps
+ * its windows clear (a bare sheet stood up in front of them before: the loop's hunt, H45)
+ */
+export function clubName(y0: number) {
+  const { porch, storey } = GOLF_CLUBHOUSE;
+  const x = (porch[0] + porch[2]) / 2;
+  const top = y0 + storey.ground + 0.5;
+  return { x0: x - NAME_W / 2, x1: x + NAME_W / 2, y0: top - NAME_H, y1: top };
+}
 let NAME_MAT: THREE.Material | null = null;
 function nameMat() {
   NAME_MAT ??= siteMat(
@@ -806,7 +816,9 @@ export function drawClubhouse(b: Batch, low: boolean) {
   }
   box(b, px0 - 0.3, y0 + ground, pz0, px1 + 0.3, y0 + ground + 0.35, pz1 + 0.2, trim);
   box(b, CLUB_DOOR[0], y0 + 0.05, hz1, CLUB_DOOR[1], y0 + 2.5, hz1 + 0.06, glass);
-  b.add(new THREE.PlaneGeometry(NAME_W, NAME_H).translate((px0 + px1) / 2, y0 + ground + 0.35 + NAME_H / 2 + 0.05, pz1 + 0.22), nameMat());
+  const n = clubName(y0);
+  box(b, n.x0 - 0.06, n.y0 - 0.06, pz1 + 0.2, n.x1 + 0.06, n.y1 + 0.06, pz1 + 0.3, timber);
+  b.add(new THREE.PlaneGeometry(NAME_W, NAME_H).translate((n.x0 + n.x1) / 2, (n.y0 + n.y1) / 2, pz1 + 0.31), nameMat());
   // The terrace: a rail along its edge; tables under umbrellas (near only)
   const [tx0, tz0, tx1] = C.terrace;
   box(b, tx0, y0 + 0.95, tz0, tx1, y0 + 1.02, tz0 + 0.06, trim);
