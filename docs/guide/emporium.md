@@ -99,6 +99,10 @@ squeezed so tight it hides him while he stands still eases round to the side wit
 `SEAT_TURNS`): by a seat or a lift, at a game, on a flight. A lift's prompt shows only stood on its floor
 (`LIFT_LEVEL`), never halfway up a tower's flight going past its doors.
 
+The floors' tiles and the ceilings' joints and light panels are cxfinish.ts (the loop's H48): two small repeating
+textures (`floorTiles()`, `ceilingPanels()`) over each floor's own sheets in towers.ts, laid in its turned frame
+(`tileUv()`), so the stairs' openings cut them and they cost no draw; the grand hall and its rings take the tiles too.
+
 The sky bridges (complex.ts `BRIDGES`) are walked as `over` shapes from tower middle to tower middle, but drawn only
 between the towers' faces (towers.ts): `bridgeSpan()` gives each walkway's edges and where a line along it leaves one
 tower's turned plate and meets the other's (a corner turned far can fall in a walkway's width, on T16: the glass of

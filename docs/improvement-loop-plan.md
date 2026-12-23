@@ -1838,3 +1838,10 @@ session.)
   and light panels in the inside's batch (near only, clear of the stairs' and shafts' openings); **H49 (R1)**, the pub's
   side and back windows lose their glazing bars on phones (pubinside3d.ts `winIn()`), leaving a blank pale pane. Not
   judged: Starlight Mall's shop fronts close to (the camera stood too near the glass). Fixes nothing (the hunt's rule).
+- 2026-12-23 (night 33), H48 (R1) and H49 (R1), the inside hunt's two. Every floor of the Emporium's towers is tiled and
+  its ceiling has joints and light panels, and the grand hall and its rings take the tiles: two repeating textures over
+  the sheets that were there (cxfinish.ts), laid in each floor's turned frame, so the stairs' openings cut them and there's
+  no geometry or draw added. The pub's side and back windows keep their glazing bars on phones. Tests for both. Ran: every
+  check, shots by day and night (the hall, five tower floors, the pub, the front from the plaza), smoke (foot). The look
+  from the plaza found one more, there before this: **H50 (R1)**, a dark strip hangs in front of the Emporium's logo over
+  its front, across the O (not in the art): find what it is and clear it.

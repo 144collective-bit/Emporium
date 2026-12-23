@@ -225,8 +225,7 @@ function drawRoom(b: Batch, low: boolean) {
   // (the side and back windows from in, a little behind the wall's face, with a sill and glazing bars)
   const winIn = (x: number, z: number, turn: number, along: 'x' | 'v') => {
     sheet(0.7, 0.6, 0, turn, x, 0.7, z, WINDOW_IN);
-    // (its glazing bars)
-    if (low) return;
+    // (its glazing bars, on phones too: a blank pale pane without them, the loop's H49)
     for (const d of [-0.12, 0.12]) {
       if (along === 'x') cube(x + d - 0.006, x + d + 0.006, 0.4, 1.0, z, z + 0.012, C.panel);
       else cube(x - 0.012, x, 0.4, 1.0, z + d - 0.006, z + d + 0.006, C.panel);
