@@ -1007,6 +1007,35 @@ function cutout(b: Batch, pts: Pt[], x: number, y: number, z: number, n: Pt, m: 
   const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
   b.add(g.rotateY(Math.atan2(n[0], n[1])).translate(x, y, z), m);
 }
+/** The pyramid's beam: how high it goes, its radius at the tip and at its top, and its shells (each a share of the radius) */
+export const RAY = { h: 90, r0: 0.25, r1: 1.4, shells: [1, 0.72, 0.44], steps: 6 } as const;
+
+/**
+ * The pyramid's beam, its foot at the origin: shells one inside another, so its light thins out towards its sides, each
+ * fading to nothing up its height (vertex alpha). One plain tube before: flat, with hard edges (the loop's hunt, H43)
+ */
+export function beamGeometry(): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  for (const k of RAY.shells) {
+    const g = new THREE.CylinderGeometry(RAY.r1 * k, RAY.r0 * k, RAY.h, 16, RAY.steps, true).translate(0, RAY.h / 2, 0);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    const at = pos.length / 3;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      col.push(1, 1, 1, Math.max(0, 1 - p.getY(i) / RAY.h) ** 1.6 / RAY.shells.length);
+    }
+    for (const i of g.index!.array) idx.push(at + i);
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  out.setIndex(idx);
+  return out;
+}
+
 /** A star of `k` points, radius r, its inner r * f */
 const starPts = (k: number, r: number, f = 0.45): Pt[] => Array.from({ length: k * 2 }, (_, i) => {
   const a = (i / (k * 2)) * Math.PI * 2 + Math.PI / 2;
@@ -1508,9 +1537,10 @@ export function registerResorts({ low, scene, tick }: { low: boolean; scene: THR
   arm.userData.keep = true;
   scene.add(moving(arm));
 
-  // The pyramid's beam: a soft column of light from its tip into the sky at night
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff4cf', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
-  const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 1.4, 90, 16, 1, true).translate(0, 45, 0), beamMat);
+  // The pyramid's beam: a soft column of light from its tip into the sky at night (no fog on it: added light would add
+  // the haze's own colour too, and show the whole column's shape against the sky)
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff4cf', vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true, fog: false });
+  const ray = new THREE.Mesh(beamGeometry(), beamMat);
   ray.position.set(SCARAB.apex[0], SCARAB.apex[2], SCARAB.apex[1]);
   ray.userData.keep = true;
   ray.visible = false;
