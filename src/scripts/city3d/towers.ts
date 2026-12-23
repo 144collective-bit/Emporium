@@ -17,6 +17,7 @@ import { SLAB as S, addLamp } from './world';
 import type { Idle, LandmarkCtx, Spot } from './landmarks';
 import { V, sign, signMat, spot, unitBox } from './landmark-kit';
 import { SHOWS, WALL_W, drawWall, holoMaterial } from './emporium';
+import { CEILING_STEP, FLOOR_STEP, ceilingPanels, floorTiles, tileUv } from './cxfinish';
 import { band, complexGlass, galleryEnd, outline, offset, plate, strip } from './podiums';
 import { CX_FLIGHTS, CX_GLASS, CX_VOIDS, holeCorners, holed, podY, toLocal, toWorld } from './complexplan';
 import {
@@ -87,7 +88,7 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
   const slabEdge = toon('#e4ebf4');
   const fin = toon('#2a2f40');
   const plinth = toon('#1f2230');
-  const floorIn = toon('#7d8aa6');
+  const floorIn = toon('#8b98b5', { map: floorTiles() });
   const roofTop = toon('#2a2d3c');
   const holoCyan = neon(PAL.cyan, 0.9, 1.2);
   const holoMagenta = neon(PAL.magenta, 0.9, 1.2);
@@ -125,7 +126,7 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
   const inner = offset(face, MAIN_PODIUM, r, -0.08);
   for (let k = 0; k < PODIUM.floors; k++) {
     const y = plinthTop + k * PODIUM.floor;
-    if (k === 0) b.add(plate(inner, y + 0.012), floorIn);
+    if (k === 0) b.add(tileUv(plate(inner, y + 0.012), FLOOR_STEP), floorIn);
     else {
       // (the upper floors a ring round the hall, open over its middle under the dome)
       const ringPts = offset(face, MAIN_PODIUM, r, -0.08);
@@ -134,8 +135,7 @@ export function complexCentre(scene: THREE.Scene, ctx: LandmarkCtx, crowd: Idle[
       shape.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
       for (const f of CX_FLIGHTS) if (f.upper === (k === 1 ? 'main:p2' : 'main:p3') && holed(f)) shape.holes.push(new THREE.Path(holeCorners(f).map(([x, z]) => new THREE.Vector2(x, -z))));
       const ring = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
-      ring.deleteAttribute('uv');
-      b.add(ring.translate(0, y + 0.012, 0), floorIn);
+      b.add(tileUv(ring, FLOOR_STEP).translate(0, y + 0.012, 0), floorIn);
     }
   }
   // The grand front: wide steps along the plaza, a long glass canopy edged in light, the doors, the Emporium's sign
@@ -277,8 +277,8 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
   const slab = toon('#e4ebf4');
   const column = toon('#2a2f40');
   const core = toon('#3a3f58');
-  const ceiling = lit(new THREE.MeshBasicMaterial({ color: '#c9d4ff' }), 0.75, 1.0);
-  const tints = new Map(zones.map(([, , c]) => [c, lit(new THREE.MeshBasicMaterial({ color: c }), 0.9, 1.25)]));
+  const ceiling = lit(new THREE.MeshBasicMaterial({ color: '#dfe6ff', map: ceilingPanels() }), 0.75, 1.0);
+  const tints = new Map(zones.map(([, , c]) => [c, lit(new THREE.MeshBasicMaterial({ color: c, map: floorTiles() }), 1, 1.35)]));
   const H = t.half;
   const loc = (th: number, lx: number, lz: number): [number, number] => [t.cx + lx * Math.cos(th) + lz * Math.sin(th), t.cz - lx * Math.sin(th) + lz * Math.cos(th)];
   const boxIn = (th: number, lx: number, y: number, lz: number, w: number, h: number, d: number, mat: THREE.Material, ry = 0) => {
@@ -311,14 +311,14 @@ function drawTower(b: Batch, glassB: Batch, t: Tower, zones: [number, number, st
     const holes = openings(i, th);
     if (!holes.length) {
       boxIn(th, 0, y, 0, H * 2 + 0.12, 0.1, H * 2 + 0.12, slab);
-      b.add(new THREE.PlaneGeometry(H * 2 - 0.1, H * 2 - 0.1).rotateX(-Math.PI / 2).rotateY(th).translate(fx0, y + 0.104, fz0), tint);
+      b.add(tileUv(new THREE.PlaneGeometry(H * 2 - 0.1, H * 2 - 0.1).rotateX(-Math.PI / 2), FLOOR_STEP).rotateY(th).translate(fx0, y + 0.104, fz0), tint);
     } else {
       b.add(new THREE.ExtrudeGeometry(square(H + 0.06, holes, true), { depth: 0.1, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(th).translate(fx0, y, fz0), slab);
-      b.add(new THREE.ShapeGeometry(square(H - 0.05, holes, true)).rotateX(-Math.PI / 2).rotateY(th).translate(fx0, y + 0.104, fz0), tint);
+      b.add(tileUv(new THREE.ShapeGeometry(square(H - 0.05, holes, true)).rotateX(-Math.PI / 2), FLOOR_STEP).rotateY(th).translate(fx0, y + 0.104, fz0), tint);
     }
     const above = i + 1 < N ? openings(i + 1, th) : [];
-    if (!above.length) b.add(new THREE.PlaneGeometry(H * 2 - 0.4, H * 2 - 0.4).rotateX(Math.PI / 2).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
-    else b.add(new THREE.ShapeGeometry(square(H - 0.2, above, false)).rotateX(Math.PI / 2).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
+    if (!above.length) b.add(tileUv(new THREE.PlaneGeometry(H * 2 - 0.4, H * 2 - 0.4).rotateX(Math.PI / 2), CEILING_STEP).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
+    else b.add(tileUv(new THREE.ShapeGeometry(square(H - 0.2, above, false)).rotateX(Math.PI / 2), CEILING_STEP).rotateY(th).translate(fx0, y + FH - 0.006, fz0), ceiling);
     b.add(new THREE.CylinderGeometry(H * 0.24, H * 0.24, FH - 0.1, low ? 8 : 14).translate(fx0, y + 0.1 + (FH - 0.1) / 2, fz0), core);
     // (a corner's column, but where a sky bridge's walkway comes in over it: a plate turned far puts it in the door)
     for (const [ccx, ccz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
