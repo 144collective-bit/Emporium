@@ -2,12 +2,12 @@
 // them; the city's clock runs at each shot's speed, set at a cut where a shot says and never back; a followed thing's
 // frame, what runs on the clock followed from it, riding and aiming; cards and fades come and go inside their shots; and every film is
 // sound: its shots in order, its cards short, and its camera inside the wall and over the ground all the way through.
-import { fightRun, stateAt, UNDER_SHED } from '../src/scripts/city3d/filmfight';
+import { CANVAS, fightRun, stateAt, UNDER_SHED } from '../src/scripts/city3d/filmfight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actionAtFilm, actionSpan, actionTime, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, fightTime, raceAtFilm, raceClock, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
 import { groundUnder } from '../src/scripts/city3d/freecam';
-import { degenAt, RANGE_OVER, rangeMoments, rangeRun } from '../src/scripts/city3d/filmrange';
+import { degenAt, droneAt, RANGE_OVER, rangeMoments, rangeRun, watchedDrone } from '../src/scripts/city3d/filmrange';
 import { kartAt, raceRun } from '../src/scripts/city3d/filmrace';
 import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
 import { MONO, monoAt } from '../src/scripts/city3d/monorail';
@@ -300,6 +300,50 @@ test("a film's cut to night has the lamps on at once and settled: none strikes a
       assert.equal(lampGlow(l, 0, seed, t + 4), 0);
       assert.ok(lampGlow(l, 1, seed, t + 4.03) < 1);
     }
+});
+
+test('the phone cut keeps what each of its own cameras is on inside the tall picture, all through the shot', () => {
+  const f = filmById('trailer-phone')!;
+  const range = rangeRun(f.range!);
+  const fight = fightRun(f.fight!);
+  const race = raceRun(f.race!);
+  // (how far across and up the picture a point is: 1 its edge)
+  const seen = (t: number, p: [number, number, number]) => {
+    const c = cameraAt(f, t);
+    const unit = (v: number[]) => v.map((x) => x / Math.hypot(...v));
+    const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const fw = unit(c.target.map((x, i) => x - c.pos[i]));
+    const right = unit(cross(fw, [0, 1, 0]));
+    const up = cross(right, fw);
+    const v = p.map((x, i) => x - c.pos[i]);
+    const h = Math.tan((c.fov * Math.PI) / 360) * dot(v, fw);
+    return [Math.abs(dot(v, right)) / (h * (9 / 16)), Math.abs(dot(v, up)) / h, dot(v, fw)];
+  };
+  const at = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((a, s) => a + s.dur, 0);
+  const check = (id: string, points: (t: number) => [number, number, number][]) => {
+    const dur = f.shots.find((s) => s.id === id)!.dur;
+    for (let k = 0.02; k < dur - 0.02; k += 0.1)
+      for (const p of points(at(id) + k)) {
+        const [x, y, z] = seen(at(id) + k, p);
+        assert.ok(z > 0 && x < 0.95 && y < 0.95, `${id} at ${k.toFixed(1)}: ${x.toFixed(2)} across, ${y.toFixed(2)} up`);
+      }
+  };
+  check('drone', (t) => {
+    const u = actionTime(f, 'range', t) * 60;
+    const d = droneAt(range, watchedDrone(range, u), u);
+    return [[d.x, d.y, d.z]];
+  });
+  check('waits', (t) =>
+    [fight.degen, fight.foe].map((s) => {
+      const p = stateAt(s, fightTime(f, t) * 60);
+      return [p.x, CANVAS + 0.3, p.z];
+    }),
+  );
+  check('lead', (t) => {
+    const p = kartAt(race, race.me, raceClock(f, t) * 60);
+    return [[p.x, p.y + 0.4, p.z]];
+  });
 });
 
 test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the finale, and its phone cut", () => {

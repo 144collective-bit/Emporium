@@ -776,7 +776,9 @@ for the owner to change.
   - the range's side camera is a step ahead and in (SlimeWhale stood
     against the lens);
   - the phone cut has its own camera for taking the lead (`PHONE_LEAD`),
-    ahead of Degen looking back as SlimeWhale and Smilex drop past him.
+    ahead of Degen looking back as SlimeWhale and Smilex drop past him,
+    and (2026-12-23) for the drone and the shot from above the ring
+    (`PHONE_KEYS`), which the tall picture cropped.
 - **The phone cut (`trailer-phone`).** The same shots, no bars, every
   lens opened up (`PHONE_OPEN`: the tall picture's height through the
   wide one's, so its width is the wide picture's middle) so what's

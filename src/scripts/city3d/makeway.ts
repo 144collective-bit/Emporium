@@ -17,6 +17,23 @@ export interface Clearing {
 
 export const clearings: Clearing[] = [];
 
+/** The city's own patrol drones (combat.ts, whenever target practice's chunk is in), away while a film's range scene is
+ * on (filmrange3d.ts): it flies its own on the same loops, and one of the city's would hang in front of the camera */
+export const patrol = {
+  away: false,
+  /** Told when that changes, and at once */
+  onAway: null as ((away: boolean) => void) | null,
+};
+export function setPatrolAway(away: boolean) {
+  if (patrol.away === away) return;
+  patrol.away = away;
+  patrol.onAway?.(away);
+}
+export function onPatrolAway(f: (away: boolean) => void) {
+  patrol.onAway = f;
+  f(patrol.away);
+}
+
 /** How far out a spot's soft edge reaches, in its radius: from there in, people bend round it (Phase 4c's tweak) */
 export const SOFT = 2;
 

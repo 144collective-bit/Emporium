@@ -316,6 +316,26 @@ const PHONE_LEAD = race('lead', 'Into the lead', 'Front', 2.4, RACE_BEATS.lead -
     { at: 2.4, pos: [2.4, 0.6, -0.5], target: [-1.6, 0.45, 0.35], fov: 52 },
   ],
 });
+/** The phone cut's own cameras (their lenses as they are, not opened up), where the wide picture's lost what it's on
+ * out of the tall one (the owner's asks of 2026-12-22 and 23) */
+const PHONE_KEYS: Record<string, CamKey[]> = {
+  // (the drone whole against the sky from under its nose, coming in on it as it's hit)
+  drone: [
+    { at: 0, pos: [2.7, -1.3, 1.1], target: [0, 0.05, 0], fov: 46 },
+    { at: 0.85, pos: [1.9, -0.9, 0.6], target: [0, 0.05, 0], fov: 46 },
+  ],
+  // (from above, from behind Degen: the two of them one over the other, coming down)
+  waits: [
+    { at: 0, pos: [-0.6, 2.9, 0], target: [0.35, 0, 0] },
+    { at: 2.65, pos: [-1.0, 2.2, 0.25], target: [0.35, 0, 0] },
+  ],
+};
+/** A shot as the phone cut has it */
+function phoneShot(s: Shot): Shot {
+  if (s.id === PHONE_LEAD.id) return PHONE_LEAD;
+  if (PHONE_KEYS[s.id]) return { ...s, keys: PHONE_KEYS[s.id] };
+  return { ...s, keys: s.keys.map((k) => (k.fov === undefined ? { ...k } : { ...k, fov: opened(k.fov) })) };
+}
 /** The trailer for phones (9:16, the owner's pick of 2026-12-21): the same shots, no bars, every lens opened up */
 function phoneCut(f: Film): Film {
   return {
@@ -324,7 +344,7 @@ function phoneCut(f: Film): Film {
     name: `${f.name} (phones)`,
     bars: false,
     fov: opened(f.fov),
-    shots: f.shots.map((s) => (s.id === PHONE_LEAD.id ? PHONE_LEAD : { ...s, keys: s.keys.map((k) => (k.fov === undefined ? { ...k } : { ...k, fov: opened(k.fov) })) })),
+    shots: f.shots.map(phoneShot),
   };
 }
 const PHONE = phoneCut(TRAILER);

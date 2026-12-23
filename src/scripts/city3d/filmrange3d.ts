@@ -22,7 +22,7 @@ import { actionSpan, actionTime, cameraAt, type Film } from './film';
 import { degenAt, droneAt, EYE, hitSparks, rangeRun, recentShots, recoilAt, RANGE_FX, type FilmRange, type RangeRun } from './filmrange';
 import { fx, glowTex, mergeMeshes, neon, PAL, toon } from './kit';
 import { FIGURE_SCALE } from './figure';
-import { clearings, type Clearing } from './makeway';
+import { clearings, setPatrolAway, type Clearing } from './makeway';
 import { stoppers } from './life';
 import { DEFAULT_LOOK } from '../net/profile-data';
 
@@ -293,6 +293,7 @@ export async function makeRange(scene: THREE.Scene, film: Film): Promise<RangeSc
       const on = !!span && !!g && t >= span[0] - 1e-9 && t <= span[1] + 1e-9;
       group.visible = on;
       clear.on = stop.on = on;
+      setPatrolAway(on);
       if (!on || !g) {
         last = null;
         return;
@@ -335,6 +336,7 @@ export async function makeRange(scene: THREE.Scene, film: Film): Promise<RangeSc
       } else drawFx(r, f, g, t, s, u);
     },
     dispose() {
+      setPatrolAway(false);
       for (const [list, x] of [
         [clearings, clear],
         [stoppers, stop],

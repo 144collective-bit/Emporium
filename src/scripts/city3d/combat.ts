@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { FONT_DISPLAY, fx, glowTex, liveTex, mergeMeshes, moving, neon, PAL, sidesBox, toon } from './kit';
 import { type Tick } from './world';
 import { hideFar } from './lod';
+import { onPatrolAway } from './makeway';
 import { DRONES, DUMMIES, SWAP_TIME, WEAPONS, WEAPON_IDS, createSim, dronePose, weaponUnlocked, type SimEvent, type TargetKind, type WeaponId } from './combat-sim';
 import type { ClientMsg, MeRow, NetEvent } from '../net/protocol';
 import { MOVES, type MoveId } from './fight-moves';
@@ -450,6 +451,10 @@ export function createCombat(d: CombatDeps) {
   const droneDisc = new THREE.CircleGeometry(0.17, 16).rotateX(-Math.PI / 2);
   // Spinning rotors read as blurred discs, all four one see-through mesh
   const blur = new THREE.MeshBasicMaterial({ color: '#14121f', transparent: true, opacity: 0.5, depthWrite: false });
+  // (all in one group: away while a film's range scene flies its own)
+  const drones = moving(new THREE.Group());
+  scene.add(drones);
+  onPatrolAway((away) => (drones.visible = !away));
   for (let i = 0; i < DRONES.length; i++) {
     const g = moving(new THREE.Group());
     // The body, pod, arms and rotor hubs are one mesh
@@ -479,7 +484,7 @@ export function createCombat(d: CombatDeps) {
     g.name = 'range-drone';
     hideFar(g);
     const { bar, fill } = healthBar();
-    scene.add(g, bar);
+    drones.add(g, bar);
     looks.push({ g, bar, fill, barShow: 0, flash: 0, light, fall: null });
   }
 

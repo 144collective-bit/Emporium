@@ -64,8 +64,9 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   **Every shot cuts straight into the movement** (the owner's rule,
   2026-12-22; a test holds it): never open on anyone waiting to begin, so
   start a scene a moment into itself, cut as a move starts, and move the
-  camera where the action rests. The phone cut's own camera for taking
-  the lead is `PHONE_LEAD`.
+  camera where the action rests. The phone cut's own cameras are
+  `PHONE_LEAD` (taking the lead) and `PHONE_KEYS` (the drone, the ring
+  from above): a shot the tall picture crops gets one there.
   `trailer-phone` is the same film for phones (9:16, no bars, every lens
   opened up by `PHONE_OPEN`): record it with `FILM_SIZE=1080x1920`. A new
   film or shot must pass the tests: inside the wall and over the ground
@@ -170,6 +171,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `withRing()`); filmedit.ts `setWho()`, `lookAtKey()`, `walkWith()`,
   `relayWith()` (every walk with laid again along its leader: the editor's
   every change, and `cleanFilm()`).
+- The city's own patrol drones (combat.ts, in once target practice's chunk
+  is) are away while a range scene is on (makeway.ts `setPatrolAway()`,
+  from filmrange3d.ts): the scene flies its own on the same loops, and one
+  of the city's hung in front of the camera.
 - `filmcrew.ts` (DOM-free, Phase 4f): a scene's co-stars. `costars` on a
   fight or a range puts SlimeWhale and Smilex there as two of the film's
   own actors (`Prop.crew`): `crewPlan()` (their spots, what they face, their

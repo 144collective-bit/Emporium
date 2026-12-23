@@ -4,7 +4,7 @@
 // from, Chase first, none of them looking at itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWay, SOFT, wayFace, type Clearing } from '../src/scripts/city3d/makeway';
+import { makeWay, onPatrolAway, setPatrolAway, SOFT, wayFace, type Clearing } from '../src/scripts/city3d/makeway';
 import { cameraAt, fromFrame, HOVERS, leanBy, PROP_KINDS, propAt, SAME_SPOT, type Film, type Prop, type SubjectPose } from '../src/scripts/city3d/film';
 import { cleanFilm, cockpitFraming, COCKPITS, FRAMES, framing, keyFrom, newFilm, setDur, toFrame } from '../src/scripts/city3d/filmedit';
 import { PLAYER_AIRCRAFT } from '../src/scripts/city3d/vehicleids';
@@ -239,4 +239,14 @@ test('a Cockpit leans with its aircraft: the camera banks with it in the turn, a
   // (kept read back; dropped where it aims)
   assert.equal(cleanFilm(f)?.shots[0].follow?.lean, true);
   assert.equal(cleanFilm({ ...f, shots: [{ ...f.shots[0], follow: { subject: { kind: 'prop', id: 'p' }, how: 'aim', lean: true } }] })?.shots[0].follow?.lean, undefined);
+});
+
+test("the city's own patrol drones are away while a film's range scene is on, whenever they're made", () => {
+  const seen: boolean[] = [];
+  // (made while it's on: away at once)
+  setPatrolAway(true);
+  onPatrolAway((away) => seen.push(away));
+  setPatrolAway(true);
+  setPatrolAway(false);
+  assert.deepEqual(seen, [true, false]);
 });
