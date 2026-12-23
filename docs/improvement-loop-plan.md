@@ -1826,3 +1826,7 @@ session.)
   beam was also upside down (2.8 across at the pyramid's tip, narrowing into the sky), which is why it filled the edge of
   `sunridge-wall`; it starts narrow at the tip now, just out of that view. Tests for both. Ran: every check, shots by night
   (Foothill Road, the Sphere's plaza, Club PULSE, a watchtower), smoke (foot).
+- 2026-12-23, H45 (R1) and H47 (R1), the night hunt's last two. The golf club's name is a board on its porch's beam
+  (`clubName()`), so the storey over it shows every window; the Sphere's pavilion's glass stands in frames
+  (`pavilionPosts()`, a rail at its foot and one at the doors' height). Tests for both. Ran: every check, shots by day and
+  night (the clubhouse's front, the pavilion from its side and its corner), smoke (foot).

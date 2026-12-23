@@ -80,7 +80,8 @@ keep it up to date when what it describes changes.
   in the Gondolier's lake (`JETS`, `SHOW`: six movements every three
   minutes, `showAt()`, `jetHeights()`), the volcano on Lava Lagoon's islet
   (`VOLCANO`, `ERUPT`, `eruptionAt()`, `volcanoRumble()`: sound.ts's
-  `quake`), the Sphere (`SPHERE`, a place: spot `sphere`, `SPHERE_DOOR`,
+  `quake`), the Sphere (its pavilion's glass in frames, stripmarks3d.ts
+  `pavilionPosts()`: the loop's H47; `SPHERE`, a place: spot `sphere`, `SPHERE_DOOR`,
   `SPHERE_SPAWN`) and the `SEARCHLIGHTS`; `MARK_SOLIDS` (in `SOLIDS`); each
   show a function of the clock, a still frame under reduced motion
   (`SHOW_STILL`, `ERUPT_STILL`). Drawn by `stripmarks3d.ts`
