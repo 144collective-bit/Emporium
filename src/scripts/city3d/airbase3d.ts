@@ -31,6 +31,7 @@ import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
 import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, PARKED_JEEPS, BREACH } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, VISITOR_CAR_SOLIDS, VISITOR_FORECOURT, VISITOR_ISLANDS, searchRest, visitorCars } from './airbasedress';
+import { softBeam } from './softbeam';
 import { addSolids } from './solids';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
@@ -778,11 +779,7 @@ function gatehouse(b: Batch, low: boolean) {
  */
 function searchlights(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const g = new THREE.CylinderGeometry(2.4, 0.2, BEAM_L, 14, 1, true).translate(0, BEAM_L / 2, 0);
-  const pos = g.attributes.position as THREE.BufferAttribute;
-  const col = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) col.set([1, 1, 1, Math.max(0, 1 - pos.getY(i) / BEAM_L) ** 1.4], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const g = softBeam({ h: BEAM_L, r0: 0.2, r1: 2.4, fade: 1.4, sides: 12 });
   const mat = new THREE.MeshBasicMaterial({ color: '#fff4dc', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const beams = new THREE.InstancedMesh(g, mat, WATCHTOWERS.length);
   beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
