@@ -13,6 +13,7 @@ import { nearGate } from './nearby';
 import { Batch, FONT_DISPLAY, canvasTex, fx, glowTex, lit, moving, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { SLAB, type Tick } from './world';
+import { softBeam } from './softbeam';
 import { BULB, BULBS, beam, box, bulbs, cutout, cyl, mat4, neonOf, sign, starPts } from './resorts3d';
 import {
   DRUM,
@@ -486,11 +487,7 @@ export function registerMarks({ low, scene, tick }: { low: boolean; scene: THREE
 
   /* --- The searchlights' beams: one instanced cone, sweeping, at night --- */
   const L = 40;
-  const g = new THREE.CylinderGeometry(2.1, 0.22, L, 16, 1, true).translate(0, L / 2, 0);
-  const pos = g.attributes.position as THREE.BufferAttribute;
-  const col = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) col.set([1, 1, 1, Math.max(0, 1 - pos.getY(i) / L) ** 1.6], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const g = softBeam({ h: L, r0: 0.22, r1: 2.1, sides: 12 });
   const beamMat = new THREE.MeshBasicMaterial({ color: '#dff0ff', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const beams = new THREE.InstancedMesh(g, beamMat, SEARCHLIGHTS.length);
   beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -505,7 +502,8 @@ export function registerMarks({ low, scene, tick }: { low: boolean; scene: THREE
     SEARCHLIGHTS.forEach(([x, y, z], i) => {
       const a = (reduced ? 0 : t * 0.3) + i * 1.9;
       E.set(Math.sin(a * 0.8) * 0.35, 0, Math.sin(a) * 0.45);
-      M.compose(V.set(x, SLAB + y + DRUM.h + 0.3, z), Q.setFromEuler(E), S.set(1, 1, 1));
+      // (from a little under the lens, so its foot never lifts off it as it leans)
+      M.compose(V.set(x, SLAB + y + 0.25 + DRUM.h - 0.12, z), Q.setFromEuler(E), S.set(1, 1, 1));
       beams.setMatrixAt(i, M);
     });
     beams.instanceMatrix.needsUpdate = true;

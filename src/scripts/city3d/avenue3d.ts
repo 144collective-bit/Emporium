@@ -33,6 +33,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, FONT_DISPLAY, PAL, canvasTex, fx, glowMat, lit, toon } from './kit';
 import { ATLAS, INK, METAL, WOOD, cornice, dress, frameOf, glow, kit, roof, shell, soft, type Frame } from './infill';
 import { SLAB as S, addPool, type Tick } from './world';
+import { softBeam } from './softbeam';
 import { FLOOR, SHOP_H, type Infill, type Pt } from './downtown';
 import { ARMS, BAR, CLUB, type AvenuePlace } from './avenue';
 import type { Idle, Spot } from './landmarks';
@@ -583,12 +584,7 @@ function drawClub(b: Batch, parts: Map<THREE.Material, THREE.BufferGeometry[]>, 
 /** The searchlights' beams: long soft cones from the drums, sweeping the sky at night (their own material; still under reduced motion) */
 function beams(group: THREE.Group, tick: (f: Tick) => void, reduced: boolean) {
   const L = 34;
-  const g = new THREE.CylinderGeometry(1.9, 0.18, L, 16, 1, true).translate(0, L / 2, 0);
-  // Fading out towards the tip: vertex alpha
-  const pos = g.attributes.position as THREE.BufferAttribute;
-  const col = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) col.set([1, 1, 1, Math.max(0, 1 - pos.getY(i) / L) ** 1.6], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const g = softBeam({ h: L, r0: 0.18, r1: 1.9, sides: 12 });
   const mat = new THREE.MeshBasicMaterial({ color: '#cfe9ff', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const top = S + CLUB.h + 0.85;
   const lights = CLUB.searchlights.map(([x, z], i) => {

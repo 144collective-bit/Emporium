@@ -98,6 +98,17 @@ function hillsIn(key: string, low: boolean) {
   return { oaks: t?.oaks ?? [], scrub: (t?.scrub ?? []).filter((p) => !low || !(p as Plant & { every: number }).every) };
 }
 
+/** The uplit palms' light by height, a row a step from the foot up (RGBA): one even glow to the tip before (the loop's hunt, H44) */
+export const UPLIGHT_ROWS = 16;
+export function uplightRamp(): Uint8Array<ArrayBuffer> {
+  const a = new Uint8Array(UPLIGHT_ROWS * 4);
+  for (let i = 0; i < UPLIGHT_ROWS; i++) {
+    const v = Math.round(255 * (0.06 + 0.94 * (1 - i / (UPLIGHT_ROWS - 1)) ** 1.5));
+    a.set([v, v, v, 255], i * 4);
+  }
+  return a;
+}
+
 export function registerLandscape(low: boolean) {
   const fanTrunks = BENDS.map((l) => trunk(0.19, 0.13, l, low ? 5 : 7));
   const dateTrunk = trunk(0.42, 0.33, 0, low ? 6 : 8);
@@ -111,12 +122,17 @@ export function registerLandscape(low: boolean) {
   const block = new THREE.BoxGeometry(1, 1, 1);
   const fixture = new THREE.CylinderGeometry(0.09, 0.11, 0.05, 8).translate(0, 0.025, 0);
 
+  // (the uplit palms' light up the trunk: whole at the foot, by the fixture, falling away to almost none at the top)
+  const ramp = new THREE.DataTexture(uplightRamp(), 1, UPLIGHT_ROWS, THREE.RGBAFormat);
+  ramp.magFilter = ramp.minFilter = THREE.LinearFilter;
+  ramp.needsUpdate = true;
+
   const paint = {
     fanTrunk: toon('#8f7458'),
     dateTrunk: toon('#7a5c3c'),
     // (the Flats' palms uplit at night, Phase 8: the trunks washed warm from a fixture at their feet; under the bloom)
-    fanLit: siteMat('crest-palm-fan', lit(toon('#8f7458', { emissive: '#ffc88a' }), 0, 0.42)),
-    dateLit: siteMat('crest-palm-date', lit(toon('#7a5c3c', { emissive: '#ffc88a' }), 0, 0.38)),
+    fanLit: siteMat('crest-palm-fan', lit(toon('#8f7458', { emissive: '#ffc88a', emissiveMap: ramp }), 0, 0.42)),
+    dateLit: siteMat('crest-palm-date', lit(toon('#7a5c3c', { emissive: '#ffc88a', emissiveMap: ramp }), 0, 0.38)),
     fixture: neon('#ffd9a0', 0.5, 1.3),
     skirt: toon('#a3845a'),
     frond: [toon('#3d9a4c'), toon('#4aa95a')],

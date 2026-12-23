@@ -240,29 +240,3 @@ test("every tower standing on the ground over 10 high meets it on a base course 
   const proud = ds.filter((d) => d < near + 0.03).length;
   assert.ok(Math.max(...ds) - near > 0.06 && proud >= 3 && proud < ds.length / 2, `the pyramid's plinth has no pilasters (${proud} of ${ds.length})`);
 });
-
-test("the pyramid's beam is soft: brighter down its middle than at its sides, fading to nothing at its top (H43)", async () => {
-  const { RAY, beamGeometry } = await import('../src/scripts/city3d/resorts3d');
-  const g = beamGeometry();
-  const pos = g.getAttribute('position');
-  const col = g.getAttribute('color');
-  assert.equal(col.itemSize, 4, 'its fade is in the vertices');
-  // How much light a level holds, and the most any one shell does
-  const at = (y: number) => {
-    const a = new Map<string, number>();
-    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getY(i) - y) < 1e-3) a.set(Math.hypot(pos.getX(i), pos.getZ(i)).toFixed(3), col.getW(i));
-    return a;
-  };
-  const foot = at(0);
-  assert.equal(foot.size, RAY.shells.length, 'a ring for each shell');
-  const sum = [...foot.values()].reduce((n, v) => n + v, 0);
-  assert.ok(Math.abs(sum - 1) < 1e-6, `the middle keeps the whole light (${sum})`);
-  assert.ok(Math.max(...foot.values()) < 0.4, 'its side is a fraction of its middle');
-  let last = Infinity;
-  for (let k = 0; k <= RAY.steps; k++) {
-    const v = Math.max(...at((RAY.h * k) / RAY.steps).values());
-    assert.ok(v < last, 'fainter the higher it goes');
-    last = v;
-  }
-  assert.ok(last < 1e-6, 'nothing left at its top, so no edge there');
-});

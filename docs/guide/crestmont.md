@@ -101,7 +101,8 @@ keep it up to date when what it describes changes.
   the Drive's blocks in the town's walks with shopping bags (the crowd's
   `held: 'shopping'`), the traffic's own cars and tour bus (`CREST_MIX`,
   `TOUR_PAINT`, life.ts `opts.crest`: put back on its streets, never spent
-  round the camera); the Flats' palms uplit and the pools glowing at night
+  round the camera); the Flats' palms uplit (from the foot, falling away up
+  the trunk: landscape3d.ts `uplightRamp()`, the loop's H44) and the pools glowing at night
   (`POOL` in estates3d.ts); its sound (ambience.ts `crest`, `CREST_HUM`:
   sprinklers by day, crickets at night, birds and the owl as the park's);
   drawn by `crestlife3d.ts` (the dogs' shape is `dogs3d.ts`, the park's
