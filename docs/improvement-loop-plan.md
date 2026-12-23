@@ -1819,3 +1819,10 @@ session.)
 - 2026-12-23, H43 (R1): the pyramid's beam is three shells one inside another (`beamGeometry()`), so it thins out towards
   its sides, each fading to nothing up its height, with no fog on it (added light added the haze's own colour). A test
   for it. Ran: every check, shots by night (from the boulevard and over the strip), smoke (foot).
+- 2026-12-23, H44 (R1) and H46 (R1). The Flats' palms' uplight is a ramp up the trunk (`uplightRamp()`, an emissive map on
+  the lit trunks): whole at the foot, next to none under the crown. Every beam of light in the city is one shape now,
+  softbeam.ts `softBeam()` (H43's shells): the pyramid's, the Strip's searchlights, Club PULSE's and the air base's
+  watchtowers'; the Strip's start a little under their lenses, so they never lift off them. A correction to H43: the old
+  beam was also upside down (2.8 across at the pyramid's tip, narrowing into the sky), which is why it filled the edge of
+  `sunridge-wall`; it starts narrow at the tip now, just out of that view. Tests for both. Ran: every check, shots by night
+  (Foothill Road, the Sphere's plaza, Club PULSE, a watchtower), smoke (foot).
