@@ -1808,3 +1808,14 @@ session.)
   from far off are its cornice's ink line, not a fault. The Docks' truck park's trailers stand on axles hung from two
   rails (`trailerGear()`). Tests for both. Ran: every check, shots by day (the clubhouse and the trailers, near and
   from the street), smoke (foot).
+- 2026-12-22 (night 32), the hunt by night: the day hunt's 27 corners after dark on the phone set, with the golf
+  clubhouse's front and the Docks' trailers. Five finds, all by night: **H43 (R1)**, the Golden Scarab's beam (`sunridge-wall`)
+  is one flat, hard-edged tube, though its own note says soft; **H44 (R1)**, the Flats' uplit palms are lit evenly to
+  their tips, though the light is at their feet, and show lit through above their skirts; **H45 (R1)**, the golf club's
+  name is a bare sheet stood up in front of the storey over's windows; **H46 (R1)**, the searchlights' beams have hard
+  sides, the Strip's lifting off their lenses as they lean; **H47 (R1)**, the Sphere's glass pavilion has no frames,
+  so it's one blank glowing box. Not faults: the pale glows along the horizon (the wall's floodlights). For the next
+  hunt: the Strip's moving parts come in after the city, so a view shot first can miss them; put its views last.
+- 2026-12-23, H43 (R1): the pyramid's beam is three shells one inside another (`beamGeometry()`), so it thins out towards
+  its sides, each fading to nothing up its height, with no fog on it (added light added the haze's own colour). A test
+  for it. Ran: every check, shots by night (from the boulevard and over the strip), smoke (foot).
