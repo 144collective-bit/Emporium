@@ -1873,3 +1873,7 @@ session.)
 - 2026-12-24, H55 (R1) and H56 (R1). The hotel's lobby is glazed on all four sides, on a pale plinth, with posts, a rail and
   a service door at the back (no draw added: the glass and paint it had). The depot's cladding has its joints on both ends
   too, and on phones, half as many, in its own draw. Tests for both. Ran: every check, shots by day, smoke (foot).
+- 2026-12-24, H57 (R1) and H58 (R1), the hunt's last two. The visitors' centre's back and east end have a base course, the
+  cast panels' joints, upper windows, a service door under a lamp and downpipes, all in the paint and glass the site had
+  (no draw added). H58's building is the boathouse: its windows have frames, bars and sills. Tests for both. Ran: every
+  check, shots by day, smoke (foot).
