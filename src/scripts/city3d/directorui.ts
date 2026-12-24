@@ -50,6 +50,7 @@ import {
   pairKey,
   pairShot,
   pairWith,
+  seenIn,
   relayWith,
   setWho,
   walkWith,
@@ -998,6 +999,13 @@ export function createDirectorUI(d: DirectorUIDeps) {
 
   const num = (f: string, v: number | undefined, step: number, min: number, max: number, label: string, ph = '') => `<label>${label}<input type="number" inputmode="decimal" data-f="${f}" step="${step}" min="${min}" max="${max}" value="${v ?? ''}" placeholder="${ph}"></label>`;
   /** The framing Follow it would use for a kind: the one picked, or its chase */
+  /** The shots an actor's only seen in, as the select has it: this one, this and the next, others (`set`), or his keys' */
+  const seenHow = (p: Prop) => {
+    if (!p.only) return '';
+    const { index } = shotAt(film, now());
+    const same = (n: number) => p.only!.length === n + 1 && p.only!.every((x, j) => film.shots[index + j]?.id === x);
+    return same(0) ? '0' : same(1) ? '1' : 'set';
+  };
   const frameName = (kind: PropKind) => (FRAMES[kind].some(([n]) => n === frameSel) ? frameSel : FRAMES[kind][0][0]);
   const pick = (f: string, v: string, opts: [string, string][], label: string, cls = '') => `<label class="${cls}">${label}<select data-f="${f}">${opts.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const btn = (a: string, t: string, extra = '', cls = '') => `<button type="button" class="mk-btn${cls ? ` ${cls}` : ''}" data-a="${a}" ${extra}>${t}</button>`;
@@ -1175,6 +1183,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         ${models.length ? pick('pmodel', p.model ?? models[0][0], models, 'Model') : ''}${PAINTED.includes(p.kind) ? pick('ppaint', p.paint ?? 'red', paints, 'Paint') : ''}
         ${p.kind === 'plane' ? pick('flyat', String(flyAt), FLY_AT.map(([v, t]): [string, string] => [String(v), t]), 'Route at') : ''}
         ${actor ? pick('who', whoOf(p), WHO.map((w): [string, string] => [w, WHO_NAMES[w]]), 'Who') : ''}
+        ${actor ? pick('seen', seenHow(p), [['', 'Where his keys are'], ['0', 'This shot only'], ['1', 'This and next'], ...(seenHow(p) === 'set' ? [['set', 'Other shots'] as [string, string]] : [])], 'On screen') : ''}
         ${actor && whoOf(p) === 'degen' ? `<label class="is-wide">Degen wears<select data-a="look">${looks.map(([v, t]) => `<option value="${v}"${lookName(film) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
       </div>
       <h3 class="dir-h">Route</h3>
@@ -1721,6 +1730,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       return;
     }
     if (t.dataset.a === 'look') return commit(setLook(film, v === 'kept' ? (film.look ?? null) : lookFor(v)));
+    if (prop && t.dataset.f === 'seen') return v !== 'set' && commit(seenIn(film, prop.id, v === '' ? null : index, Number(v) || 0));
     if (prop && t.dataset.f === 'who') return commit(setWho(film, prop.id, (WHO.includes(v as Who) ? v : 'degen') as Who));
     if (prop && t.dataset.f === 'pmodel') return commit(setProp(film, prop.id, { model: v as PropModel }));
     if (prop && t.dataset.f === 'ppaint') return commit(setProp(film, prop.id, { paint: v as PaintId }));

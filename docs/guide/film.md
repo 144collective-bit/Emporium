@@ -59,6 +59,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   (`range()`, `RANGE_SHOTS` on the range's cameras), the race (`race()`,
   `RACE_SHOTS`, each putting the race on to its beat at its cut:
   `RACE_BEATS`, held to `raceRun()` by the tests), the fight, the finale.
+  Before the finale (Phase 4g, the owner's picks of 2026-12-24; the film
+  about 91 s with them) `five`, `bump` and `line`: `mates()` lays the six
+  actors' keys from those shots' start times and `withMates()` puts them in,
+  their partners' keys and the walks through `relayWith()`.
   The range, the race and ringside (`corner`) are at sunset
   (`ACTION_SKY`), the rest by night (the owner's call, 2026-12-22).
   **Every shot cuts straight into the movement** (the owner's rule,
@@ -66,7 +70,7 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   start a scene a moment into itself, cut as a move starts, and move the
   camera where the action rests. The phone cut's own cameras are
   `PHONE_LEAD` (taking the lead) and `PHONE_KEYS` (the drone, the ring
-  from above): a shot the tall picture crops gets one there.
+  from above, the high five, the fist bump): a shot the tall picture crops gets one there.
   `trailer-phone` is the same film for phones (9:16, no bars, every lens
   opened up by `PHONE_OPEN`): record it with `FILM_SIZE=1080x1920`. A new
   film or shot must pass the tests: inside the wall and over the ground
@@ -183,6 +187,13 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   turns him to the other and steps the capture aside. `stepsBehind()` and
   `outOfStep()`: one walking beside another off their footfall, not in
   lockstep.
+- `Prop.only` (Phase 4g): an actor on screen in these shots only (their
+  ids, a run of them), whatever his keys say: `actorSpan()` is those shots,
+  `onScreen()` cuts with the camera to the frame, and actor.ts starts his
+  walk from his first key before the cut, so he's in his stride at it.
+  filmedit.ts `seenIn()` sets it, `seenSound()` drops shots that are gone
+  (`removeShot()`, `cleanFilm()`), `lineUp()` gives the leader's to the
+  others.
 - The city's own patrol drones (combat.ts, in once target practice's chunk
   is) are away while a range scene is on (makeway.ts `setPatrolAway()`,
   from filmrange3d.ts): the scene flies its own on the same loops, and one
@@ -242,7 +253,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   Phase 4e: an actor's Who, a Look key's At (a thing or an actor), a key
   on foot's Walk with and its side, the keys a walk lays hidden from the
   list and the timeline, every change through `relayWith()`; Phase 4g: With
-  and Frame it on a fist bump's or a high five's key, Walk in line); the
+  and Frame it on a fist bump's or a high five's key, Walk in line, an
+  actor's On screen, `Prop.only`); the
   path in the city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum`,
   the props' routes `propCur`, `propRest`, `propDots`, on the FX layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
   the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught

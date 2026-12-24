@@ -754,7 +754,9 @@ for the owner to change.
   grid and the GO on his face (left out since: below), through the field, into the lead side by
   side, over the crest in slow motion by his front wheel, the flag on
   his face. The
-  fight as Phase 5 cut it (27.5 s), the finale (5.5 s).
+  fight as Phase 5 cut it (27.5 s), the finale (5.5 s). Since 2026-12-24
+  the three together come before the finale (6.3 s, Phase 4g below), so
+  the film's about 91 s.
 - **The light (the owner's pick, 2026-12-22).** The range, the race and
   the co-stars' shot at ringside are at sunset (`ACTION_SKY`, each shot's
   own `time`): by night the faces and the karts were too dark to read. The
@@ -822,8 +824,8 @@ SlimeWhale and Smilex in the race, at the fight and at the range.
 ### Phase 4g: moments together (built 2026-12-24)
 
 The owner's picks (2026-12-24): a **fist bump**, a **high five** and the
-three **walking in a line**, as **director's tools only** (the trailer
-stays as it is).
+three **walking in a line**, first as director's tools only, then (their
+next call, the same day) **in the trailer too**: below.
 
 - **Fist bump and High five** are in a key's Moment list. The nearest
   actor on foot is brought to him for it, `PAIR_GAP` off on the side
@@ -845,6 +847,18 @@ stays as it is).
   second off them (late at the left, early at the right), eased in and out
   with the walk so their feet don't slide.
 - **Warned:** no one there to do it with, or one of them off too soon.
+- **On screen** (an actor on foot): Where his keys are, This shot only, or
+  This and next. In chosen shots only, his path runs on before the cut in
+  and after the cut out, so he's in his stride as the shot opens and still
+  going as it ends.
+- **In the trailer** (the owner's picks, 2026-12-24: before the final
+  logo, the high five then the fist bump, at sunset): outside the Fight
+  Club after the win, the river and downtown behind them, Degen's high
+  five with SlimeWhale (1.6 s) and his fist bump with Smilex (1.5 s); then
+  the three walking at the camera across the Emporium's square, its sign
+  behind them (3.2 s), stopping short of the square's glass drum (from
+  inside it the whole picture washes out pale blue). The phone cut has its
+  own cameras on the first two.
 - **Checked:** `tests/filmpair.test.ts` (the hands measured on the
   skeleton); stills and a clip of all three from the built site; the
   buttons used in a headless browser at 320, 375, 768, 1024 and 1440 wide

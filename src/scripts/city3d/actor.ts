@@ -280,7 +280,8 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
         anim?.reset();
         move = newMove(q.yaw + Math.PI / 2);
         loco = createLocomotion();
-        let begin = cityPace(film, actorSpan(film, p)[0]);
+        // (from his path's start if that's before he's seen: already in his stride at the cut)
+        let begin = cityPace(film, Math.min(p.keys[0].at, actorSpan(film, p)[0]));
         if (r?.phase === 'out') begin = Math.max(begin, u - r.since);
         last = Math.max(begin, u - PREROLL);
         step(at, last, 0);

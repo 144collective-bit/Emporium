@@ -245,8 +245,8 @@ test("the trailer's fight: Degen beats the Mayor, each moment in its shot, and n
   // (its slow motion lags the clock from the fight on: a shot after it that set the clock would land off its beat)
   const first = shotAt(f, f.fight.at).index;
   for (const s of f.shots.slice(first)) assert.equal(s.clock, undefined, s.id);
-  // (about half a minute, from its first shot to the finale)
-  const len = f.shots.slice(first, f.shots.length - 1).reduce((a, s) => a + s.dur, 0);
+  // (about half a minute, from its first shot to its last)
+  const len = f.shots.slice(first, f.shots.findIndex((s) => s.id === 'win') + 1).reduce((a, s) => a + s.dur, 0);
   assert.ok(len > 24 && len < 32, `${len}`);
 });
 

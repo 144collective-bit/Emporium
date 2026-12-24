@@ -322,6 +322,11 @@ export interface Prop {
   who?: CharacterId;
   /** A co-star laid by a scene's Co-stars (Phase 4f, filmcrew.ts `layCrew()`): at ringside or at the range, laid again with it */
   crew?: CrewScene;
+  /**
+   * An actor seen in these shots only (their ids, one after another), whatever shots his keys are in: his path starts
+   * before the cut and runs on after it, so the shot opens and ends on him already moving
+   */
+  only?: string[];
 }
 /** The scenes whose co-stars stand by on foot (the race's drive: filmrace.ts `raceCrew()`) */
 export type CrewScene = 'fight' | 'range';
@@ -910,6 +915,7 @@ export function filmProblems(f: Film): string[] {
         if (k.act || k.ride || k.moment) p.push(`${at}: a walk with and ${k.act ? 'an act' : k.ride ? 'a ride' : 'a moment'} at once`);
       }
     }
+    if (pr.only && (!isActor(pr) || !pr.only.length || pr.only.some((x) => !f.shots.some((q) => q.id === x)))) p.push(`${at}: seen only in no such shot`);
     if (pr.who !== undefined && (!isActor(pr) || !CO_STARS.includes(pr.who))) p.push(`${at}: no such co-star`);
     for (const w of momentProblems(f, pr)) p.push(`${at}: ${w.why} (${w.at})`);
   }
@@ -1102,11 +1108,25 @@ export function propDistance(f: Film, p: Prop, t: number) {
 /**
  * When Degen (a prop of an actor's kind) is on screen: from the start of the shot his first key is in to the end of
  * the shot his last key is in (a key on a cut is the later shot's first moment, or the earlier's last), so he's on his
- * mark as a shot opens and stays to its end. Anything else is there all through.
+ * mark as a shot opens and stays to its end. Seen in some shots only (`Prop.only`), in those and no others, his path
+ * running on before and after them. Anything else is there all through.
  */
 export function actorSpan(f: Film, p: Prop): [number, number] {
   const len = filmLength(f);
   if (!isActor(p) || !p.keys.length) return [0, len];
+  if (p.only) {
+    let from = -1;
+    let to = 0;
+    let t = 0;
+    for (const s of f.shots) {
+      if (p.only.includes(s.id)) {
+        if (from < 0) from = t;
+        to = t + s.dur;
+      } else if (from >= 0) break;
+      t += s.dur;
+    }
+    if (from >= 0) return [from, to];
+  }
   const a = shotAt(f, p.keys[0].at);
   const lk = p.keys[p.keys.length - 1];
   // (at a car's wheel at the end of his path, he's in it to the end of the film)
@@ -1118,6 +1138,8 @@ export function actorSpan(f: Film, p: Prop): [number, number] {
 /** Whether a prop is on screen `t` seconds into the film (the film's very end counts as its last shot's) */
 export function onScreen(f: Film, p: Prop, t: number) {
   const [a, b] = actorSpan(f, p);
+  // (cut in and out with the camera, to the frame: the shot on screen says)
+  if (isActor(p) && p.only && t > a - 1e-6 && t < b + 1e-6) return p.only.includes(shotAt(f, t).shot.id);
   return t >= a - 1e-9 && (t < b - 1e-9 || (t >= b - 1e-9 && b >= filmLength(f) - 1e-9 && t <= b + 1e-9));
 }
 

@@ -294,7 +294,7 @@ export function dupShot(f: Film, i: number): Film {
 /** A shot taken out (the last one stays: a film has one at least) */
 export function removeShot(f: Film, i: number): Film {
   if (f.shots.length <= 1 || !f.shots[i]) return f;
-  return retimeProps({ ...f, shots: f.shots.filter((_, j) => j !== i) }, startOf(f, i), f.shots[i].dur, 0);
+  return seenSound(retimeProps({ ...f, shots: f.shots.filter((_, j) => j !== i) }, startOf(f, i), f.shots[i].dur, 0));
 }
 
 /** A shot moved earlier (-1) or later (+1) */
@@ -570,6 +570,27 @@ export function setProp(f: Film, id: string, patch: Partial<Pick<Prop, 'name' | 
     if (!q.face) delete q.face;
     return q;
   });
+}
+
+/** An actor seen only in the shot at `i` and the `more` after it (null: through the shots his keys are in) */
+export function seenIn(f: Film, id: string, i: number | null, more = 0): Film {
+  return putProp(f, id, (p) => {
+    if (!isActor(p)) return null;
+    const { only: _, ...q } = p;
+    const only = i === null ? [] : f.shots.slice(i, i + 1 + more).map((s) => s.id);
+    return only.length ? { ...q, only } : q;
+  });
+}
+/** The props with the shots they're only seen in kept to ones there are (a shot taken out: seen as his keys have him) */
+function seenSound(f: Film): Film {
+  if (!f.props?.some((p) => p.only && !p.only.every((x) => f.shots.some((s) => s.id === x)))) return f;
+  const props = f.props.map((p) => {
+    if (!p.only) return p;
+    const { only, ...q } = p;
+    const left = only.filter((x) => f.shots.some((s) => s.id === x));
+    return left.length ? { ...q, only: left } : q;
+  });
+  return { ...f, props };
 }
 
 /** A prop taken out; a shot that followed it follows nothing, its camera kept where it was at the shot's start */
@@ -1118,6 +1139,10 @@ function cleanProp(v: unknown, len: number): Prop | null {
   if (PAINTED.includes(kind)) p.paint = CAR_PAINTS.some((c) => c.id === o.paint) ? (o.paint as PaintId) : NEW_PAINT;
   const face = num(o.face, -10, 10);
   if (face) p.face = face;
+  if (isActor(p) && Array.isArray(o.only)) {
+    const only = o.only.slice(0, MAX_SHOTS).map((x) => str(x, 40)).filter((x): x is string => !!x);
+    if (only.length) p.only = only;
+  }
   if (isActor(p) && CO_STARS.includes(o.who as CharacterId)) p.who = o.who as CharacterId;
   // (a scene's co-star: laid again from the scene as the film's read, `layCrew()`)
   if (p.who && kind === 'degen' && CREW_SCENES.includes(o.crew as CrewScene)) p.crew = o.crew as CrewScene;
@@ -1233,7 +1258,7 @@ export function cleanFilm(v: unknown): Film | null {
   // (a shot setting the clock in a film without one: the film is given one)
   else if (shots.some((s) => s.clock !== undefined)) f.clock = shots.find((s) => s.clock !== undefined)!.clock;
   // (its walks with laid along their leaders: Phase 4e)
-  return relayWith(f);
+  return relayWith(seenSound(f));
 }
 
 /** The films kept in the browser, from what was stored (anything broken left out, each id once) */
@@ -1610,6 +1635,8 @@ export function lineUp(f: Film, id: string, k: number): Film {
       if (g.props!.length === had) return f;
       o = g.props![had];
       g = setWho(g, o.id, who);
+      // (seen when he is)
+      if (p.only) g = putProp(g, o.id, (x) => ({ ...x, only: [...p.only!] }));
     }
     const oid = o.id;
     g = putProp(g, oid, (x) => ({ ...x, keys: [...x.keys.filter((q) => q.at < key.at - SAME_KEY), keyOf(key.at, withSpot(g, p, side, key.at))] }));

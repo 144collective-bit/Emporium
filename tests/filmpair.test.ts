@@ -5,8 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { filmProblems, MOMENT_IN, MOMENT_OUT, momentAt, momentProblems, PAIR_GAP, PAIR_HIT, PAIRED, propAt, whoOf, WITH_GAP, type Film, type Prop, type PropKey } from '../src/scripts/city3d/film';
-import { cleanFilm, lineUp, momentKey, newFilm, pairKey, pairShot, pairWith, propWarnings, relayWith, removeProp, setDur, setPropKey, walkWith, type CamNow } from '../src/scripts/city3d/filmedit';
+import { actorSpan, filmProblems, MOMENT_IN, MOMENT_OUT, momentAt, momentProblems, onScreen, PAIR_GAP, PAIR_HIT, PAIRED, propAt, whoOf, WITH_GAP, type Film, type Prop, type PropKey } from '../src/scripts/city3d/film';
+import { addShot, cleanFilm, lineUp, momentKey, newFilm, pairKey, pairShot, pairWith, propWarnings, relayWith, removeProp, removeShot, seenIn, setDur, setPropKey, walkWith, type CamNow } from '../src/scripts/city3d/filmedit';
 import { meetAt, outOfStep, pairAmount, pairPose, SHORT, stepsBehind } from '../src/scripts/city3d/filmpair';
 import { FIGURE_SCALE, makeSkeleton, newPose, poseSkeleton } from '../src/scripts/city3d/skeleton';
 
@@ -222,4 +222,26 @@ test('it all reads back as it was, laid again if written bare', () => {
   assert.deepEqual(back.props, f.props);
   const bare = JSON.parse(JSON.stringify({ ...f, props: f.props!.map((p) => ({ ...p, keys: p.keys.filter((k) => !k.along) })) }));
   assert.deepEqual(cleanFilm(bare)!.props, f.props);
+});
+
+test('seen in a shot only: his path runs on either side of the cut, so he is moving as it opens and as it ends', () => {
+  let f: Film = addShot(film([], 4), 0, CAM);
+  f = { ...addShot(f, 1, CAM), props: [actor('d', [{ at: 0, x: 0, z: 0 }, { at: 9, x: 9, z: 0 }])] };
+  const [a, b, c] = f.shots;
+  const g = seenIn(f, 'd', 1);
+  const d = get(g, 'd');
+  assert.deepEqual(d.only, [b.id]);
+  assert.deepEqual(actorSpan(g, d), [a.dur, a.dur + b.dur]);
+  assert.ok(!onScreen(g, d, a.dur - 0.01) && onScreen(g, d, a.dur) && !onScreen(g, d, a.dur + b.dur));
+  assert.deepEqual(actorSpan(seenIn(f, 'd', 1, 1), get(seenIn(f, 'd', 1, 1), 'd')), [a.dur, a.dur + b.dur + c.dur]);
+  assert.deepEqual(filmProblems(g), []);
+  assert.deepEqual(cleanFilm(JSON.parse(JSON.stringify(g)))!.props, g.props);
+  // (off again; its shot taken out: seen as his keys have him; one of no shot dropped as it's read, and caught)
+  assert.equal(get(seenIn(g, 'd', null), 'd').only, undefined);
+  assert.equal(get(removeShot(g, 1), 'd').only, undefined);
+  const bad = { ...g, props: [{ ...d, only: ['nowhere'] }] };
+  assert.ok(filmProblems(bad).some((p) => p.includes('seen only in no such shot')));
+  assert.equal(cleanFilm(JSON.parse(JSON.stringify(bad)))!.props![0].only, undefined);
+  // (the two put in beside him are seen when he is)
+  assert.ok(lineUp(g, 'd', 0).props!.every((p) => p.only?.[0] === b.id));
 });

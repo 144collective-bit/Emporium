@@ -5,12 +5,13 @@
 import { CANVAS, fightRun, stateAt, UNDER_SHED } from '../src/scripts/city3d/filmfight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actionAtFilm, actionSpan, actionTime, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, fightTime, raceAtFilm, raceClock, scheduledPose, shotAt, skyAt, subjectPose, CARD_FADE, type Film } from '../src/scripts/city3d/film';
+import { actionAtFilm, actionSpan, actionTime, blackAt, cameraAt, cardsAt, cityClock, cityPace, easeK, filmLength, filmProblems, frameCount, fromFrame, fightTime, raceAtFilm, raceClock, scheduledPose, shotAt, skyAt, subjectPose, onScreen, PAIR_HIT, pairOf, propAt, CARD_FADE, type Film } from '../src/scripts/city3d/film';
 import { groundUnder } from '../src/scripts/city3d/freecam';
 import { degenAt, droneAt, RANGE_OVER, rangeMoments, rangeRun, watchedDrone } from '../src/scripts/city3d/filmrange';
 import { kartAt, raceRun } from '../src/scripts/city3d/filmrace';
 import { FLIGHTS, poseAt } from '../src/scripts/city3d/airfield';
 import { MONO, monoAt } from '../src/scripts/city3d/monorail';
+import { relayWith } from '../src/scripts/city3d/filmedit';
 import { FILMS, filmById, PHONE_OPEN, RACE_BEATS } from '../src/scripts/city3d/films';
 import { lampGlow, newLamp } from '../src/scripts/city3d/dusk';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
@@ -140,7 +141,9 @@ test('every film is sound: its shots, short cards, inside the wall and over the 
       else {
         // (a camera of its own in the shed, at ringside: as low as a ring camera, Phase 4f)
         const shed = pos[0] > UNDER_SHED.x0 && pos[0] < UNDER_SHED.x1 && pos[2] > UNDER_SHED.z0 && pos[2] < UNDER_SHED.z1 && pos[1] < UNDER_SHED.y;
-        assert.ok(pos[1] > heightAt(pos[0], pos[2]) + (sub?.kind === 'fight' || shed ? 0.25 : 1), `${f.id} at ${t.toFixed(2)} s: in the ground`);
+        // (nor one a few steps from someone on foot: at their height, Phase 4g)
+        const close = (f.props ?? []).some((p) => p.kind === 'degen' && onScreen(f, p, t) && Math.hypot(propAt(f, p, t).x - pos[0], propAt(f, p, t).z - pos[2]) < 3);
+        assert.ok(pos[1] > heightAt(pos[0], pos[2]) + (sub?.kind === 'fight' || shed || close ? 0.25 : 1), `${f.id} at ${t.toFixed(2)} s: in the ground`);
       }
     }
   }
@@ -284,6 +287,9 @@ test("the trailer cuts straight into the movement: nothing on screen waits to be
         const st = [stateAt(fight.degen, fightTime(f, t) * 60), stateAt(fight.foe, fightTime(f, t) * 60)];
         const busy = st.some((x) => x.move || x.moving > 0.05) || swings.some((x) => x >= at && x < at + 0.33);
         assert.ok(busy || cam > 0.15, `${what}: nobody's moving`);
+      } else if (['five', 'bump', 'line'].includes(s.id)) {
+        // (someone walking in, or all of them walking: Phase 4g)
+        assert.ok(f.props!.some((p) => onScreen(f, p, t) && propAt(f, p, t).speed > 0.3), `${what}: they're standing there`);
       } else if (sub?.kind !== 'car') assert.ok(cam > (s.id === 'corner' ? 0.3 : 3), `${what}: the camera at ${cam}`);
       at += s.dur;
     }
@@ -346,7 +352,7 @@ test('the phone cut keeps what each of its own cameras is on inside the tall pic
   });
 });
 
-test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the finale, and its phone cut", () => {
+test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, the fight, the three of them after it, the finale, and its phone cut", () => {
   const f = filmById('trailer')!;
   const len = filmLength(f);
   assert.ok(len > 80 && len < 95, `${len} s`);
@@ -355,6 +361,19 @@ test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, th
   const race = actionSpan(f, 'race')!;
   const fight = actionSpan(f, 'fight')!;
   assert.ok(range[0] > 25 && range[1] <= race[0] + 1e-9 && race[1] <= fight[0] + 1e-9 && fight[1] < len);
+  // (the three of them after it: Phase 4g; each shot opening and ending on them already moving, their hands met in it)
+  assert.deepEqual(f.shots.slice(-5).map((s) => s.id), ['win', 'five', 'bump', 'line', 'finale']);
+  const cut = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
+  const who = (id: string) => f.props!.find((p) => p.id === id)!;
+  for (const [id, m] of [['five', 'five'], ['bump', 'bump']] as const) {
+    const k = who('mates').keys.find((q) => q.moment === m)!;
+    const hit = k.at + PAIR_HIT[m];
+    assert.ok(pairOf(f, who('mates'), k) && hit > cut(id) + 0.3 && hit < cut(id) + 1.35, `${id} in its shot`);
+  }
+  assert.ok(propAt(f, who('mates'), cut('five') + 0.01).speed > 0.3 && propAt(f, who('mates-sw'), cut('five') + 0.01).speed > 0.3 && propAt(f, who('mates-sm'), cut('bump') + 0.01).speed > 0.2);
+  for (const t of [cut('line') + 0.01, cut('line') + 1.6, cut('finale') - 0.01]) for (const id of ['line', 'line-sw', 'line-sm']) assert.ok(onScreen(f, who(id), t) && propAt(f, who(id), t).speed > 0.7, `${id} at ${t}`);
+  assert.ok(!onScreen(f, who('mates'), cut('five') - 0.01) && !onScreen(f, who('line'), cut('finale') + 0.01));
+  assert.equal(relayWith(f), f);
   // (the range's takedowns on screen: at least three)
   const downs = rangeMoments(rangeRun(f.range!)).filter((m) => m.what !== 'On his mark').map((m) => actionAtFilm(f, 'range', m.at));
   assert.ok(downs.filter((t) => t > range[0] && t < range[1]).length >= 3, `takedowns at ${downs.map((t) => t.toFixed(1))}`);
@@ -380,7 +399,7 @@ test("the trailer's cut (Phase 8): about 90 s, the city, the range, the race, th
     for (const s of g.shots) {
       const k = s.follow?.subject.kind;
       const t = g.shots.slice(0, g.shots.indexOf(s)).reduce((a, x) => a + x.dur, 0) + 0.01;
-      assert.equal(skyAt(g, t).time, k === 'range' || k === 'race' || s.id === 'corner' ? 'sunset' : 'night', `${g.id}/${s.id}`);
+      assert.equal(skyAt(g, t).time, k === 'range' || k === 'race' || ['corner', 'five', 'bump', 'line'].includes(s.id) ? 'sunset' : 'night', `${g.id}/${s.id}`);
     }
   // (the phone cut: the same shots, no bars, its lenses opened up and still a lens)
   const p = filmById('trailer-phone')!;

@@ -27,15 +27,18 @@
  * scenes start a moment into themselves, a cut lands as a move starts, and where the action rests the camera moves
  * (`tests/film.test.ts` holds each cut to it).
  *
+ * Phase 4g (the owner's picks of 2026-12-24): before the finale the three together at sunset, a high five and a fist
+ * bump outside the Fight Club, then walking in a line from the Emporium (`mates()`); about 91 s with them.
+ *
  * All copy is draft until the owner says otherwise: made-up names only,
  * never the token, a price or a number on a card.
  */
-import type { CamKey, Film, Shot, V3 } from './film';
+import type { CamKey, Film, Prop, Shot, V3 } from './film';
 import { ringFraming } from './filmfight';
 import { rangeFraming } from './filmrange';
 import { raceFraming } from './filmrace';
 import { MONO_PERIOD } from './monorail';
-import { layCrew } from './filmcrew';
+import { relayWith } from './filmedit';
 
 /** The airport's timetable's period (airfield.ts PERIOD: every flight's cycle) */
 const AIR = 240;
@@ -125,8 +128,61 @@ function ring(id: string, name: string, cam: string, dur: number, more: Partial<
   return { id, name, dur, follow: { subject: { kind: 'fight', who: fr.who }, how: fr.how }, keys, ...more };
 }
 
+/** Where they meet, on the pavement before the Fight Club (its shed behind the camera, the river and downtown behind them) */
+const MATES_Z = 141.7;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+/**
+ * Out front of the Fight Club, Degen's high five with SlimeWhale then round to Smilex for a fist bump, one take over two
+ * shots; then, before the last of the city, the three abreast away from the Emporium. Their paths start before the cut
+ * and run on past it (`only`), so each shot opens on them already moving; where the other one stands and the two walking
+ * beside him are laid by `relayWith()` (the owner's picks of 2026-12-24: Phase 4g)
+ */
+const mates = (five: number, line: number): Prop[] => [
+  {
+    id: 'mates',
+    name: 'Degen',
+    kind: 'degen',
+    only: ['five', 'bump'],
+    keys: [
+      { at: r2(five - 1.2), x: 100.6, z: MATES_Z },
+      { at: r2(five + 0.25), x: 101.5, z: MATES_Z, moment: 'five', lookAt: 'mates-sw', stop: true },
+      { at: r2(five + 2), x: 101.5, z: MATES_Z, moment: 'bump', lookAt: 'mates-sm', stop: true },
+      { at: r2(five + 3.9), x: 101.5, z: MATES_Z },
+    ],
+  },
+  { id: 'mates-sw', name: 'SlimeWhale', kind: 'degen', who: 'slimewhale', only: ['five', 'bump'], keys: [{ at: r2(five - 1.2), x: 102.8, z: MATES_Z }] },
+  {
+    id: 'mates-sm',
+    name: 'Smilex',
+    kind: 'degen',
+    who: 'smilex',
+    only: ['five', 'bump'],
+    keys: [
+      { at: r2(five - 0.8), x: 99.1, z: MATES_Z + 0.2 },
+    ],
+  },
+  {
+    id: 'line',
+    name: 'Degen in line',
+    kind: 'degen',
+    only: ['line'],
+    keys: [
+      { at: r2(line - 1.2), x: 30, z: 47.6 },
+      { at: r2(line + 5.5), x: 30, z: 53.6 },
+    ],
+  },
+  { id: 'line-sw', name: 'SlimeWhale in line', kind: 'degen', who: 'slimewhale', only: ['line'], keys: [{ at: r2(line - 1.2), x: 30.5, z: 47.6, with: { id: 'line', side: 'left' } }] },
+  { id: 'line-sm', name: 'Smilex in line', kind: 'degen', who: 'smilex', only: ['line'], keys: [{ at: r2(line - 1.2), x: 29.5, z: 47.6, with: { id: 'line', side: 'right' } }] },
+];
+
+/** A film with them in, at its shots of them */
+function withMates(f: Film): Film {
+  const at = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
+  return relayWith({ ...f, props: mates(at('five'), at('line')) });
+}
+
 /** SlimeWhale and Smilex in all three (Phase 4f): behind him at the range, at the wheel in the race, at ringside */
-const TRAILER: Film = layCrew({
+const TRAILER: Film = withMates({
   id: 'trailer',
   name: 'The Trenches: the trailer',
   night: true,
@@ -287,6 +343,40 @@ const TRAILER: Film = layCrew({
     ring('won', 'Degen, arms up', 'Close', 1.8, { keys: [{ at: 0, pos: [1.25, 0.85, 0.85], target: [0, 0.98, 0] }, { at: 1.8, pos: [1.55, 0.65, -0.25], target: [0, 0.98, 0] }] }),
     // From high in the shed's corner, the Mayor on the canvas and the crowd on its feet
     ring('win', 'Degen wins', 'Corner', 2.1, drift('Corner', 2.1, [99.3, 2.3, 146.7])),
+    // Out front of the club, the river and downtown behind them: a high five with SlimeWhale, round to a fist bump with
+    // Smilex (Phase 4g), then the three of them walking in a line from the Emporium's doors
+    {
+      id: 'five',
+      name: 'High five',
+      dur: 1.6,
+      time: ACTION_SKY,
+      keys: [
+        { at: 0, pos: [102.15, 0.62, 143.5], target: [101.7, 0.68, MATES_Z] },
+        { at: 1.6, pos: [101.95, 0.58, 143.15], target: [101.71, 0.7, MATES_Z] },
+      ],
+    },
+    {
+      id: 'bump',
+      name: 'Fist bump',
+      dur: 1.5,
+      time: ACTION_SKY,
+      keys: [
+        { at: 0, pos: [101.75, 0.64, 143.35], target: [101.25, 0.66, MATES_Z] },
+        { at: 1.5, pos: [101.55, 0.6, 143.0], target: [101.3, 0.64, MATES_Z] },
+      ],
+    },
+    {
+      id: 'line',
+      name: 'The three of them',
+      dur: 3.2,
+      time: ACTION_SKY,
+      follow: { subject: { kind: 'prop', id: 'line' }, how: 'ride' },
+      keys: [
+        { at: 0, pos: [1.9, 0.32, 0.45], target: [0, 0.62, 0] },
+        // (short of the square's glass drum)
+        { at: 3.2, pos: [2.3, 0.42, -0.1], target: [0, 0.68, 0] },
+      ],
+    },
     // Pulled back and up from the hologram over the lit city, the title again, to black
     {
       id: 'finale',
@@ -325,6 +415,15 @@ const PHONE_KEYS: Record<string, CamKey[]> = {
     { at: 0.85, pos: [1.9, -0.9, 0.6], target: [0, 0.05, 0], fov: 46 },
   ],
   // (from above, from behind Degen: the two of them one over the other, coming down)
+  // (the two of them filling it, hands and faces)
+  five: [
+    { at: 0, pos: [102.0, 0.6, 143.05], target: [101.7, 0.66, MATES_Z], fov: 56 },
+    { at: 1.6, pos: [101.85, 0.56, 142.85], target: [101.71, 0.68, MATES_Z], fov: 56 },
+  ],
+  bump: [
+    { at: 0, pos: [101.6, 0.62, 143.1], target: [101.26, 0.64, MATES_Z], fov: 56 },
+    { at: 1.5, pos: [101.45, 0.58, 142.9], target: [101.32, 0.63, MATES_Z], fov: 56 },
+  ],
   waits: [
     { at: 0, pos: [-0.6, 2.9, 0], target: [0.35, 0, 0] },
     { at: 2.65, pos: [-1.0, 2.2, 0.25], target: [0.35, 0, 0] },
