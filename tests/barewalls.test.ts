@@ -1,7 +1,8 @@
 // Walls that stood bare on phones, dressed (the loop's hunt): the air base's aircraft shelters keep their ribs and have
 // a vent and a way out in their back walls (airbasefield3d.ts, H53); the builder's merchant's store in Southfield Yards
 // has its cladding's joints and, onto its own yard, a shutter, a door and a window (southfield3d.ts, H54); the Runway
-// Hotel's lobby is glazed on every side (airportgrounds3d.ts, H55); the bus depot's back and ends are jointed (H56).
+// Hotel's lobby is glazed on every side (airportgrounds3d.ts, H55); the bus depot's back and ends are jointed (H56);
+// the air base's visitors' centre's back is finished (airbase3d.ts, H57), the boathouse's windows framed (H58).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -77,4 +78,25 @@ test("the bus depot on phones: joints down its back and both ends", async () => 
     const end = line(1600, (k) => hit([x - dir * 2, y, z0 + 0.6 + k * (z1 - z0 - 1)], [dir, 0, 0]));
     assert.ok(proud(end, 0.01) >= 5, `only ${proud(end, 0.01)} along an end`);
   }
+});
+
+test("the visitors' centre on phones: joints, windows and a service door on its back, joints on its east end", async () => {
+  const { VISITOR_CENTRE: r } = await import('../src/scripts/city3d/airbase');
+  const hit = await phone(await import('../src/scripts/city3d/airbase3d'), /visitor|centre/);
+  const line = (n: number, at: (k: number) => number) => Array.from({ length: n }, (_, i) => at((i + 0.5) / n));
+  const back = (y: number) => line(2400, (k) => hit([r[0] + 1 + k * (r[2] - r[0] - 2), y, r[1] - 1], [0, 0, 1]));
+  assert.ok(proud(back(2.8), 0.01) >= 7, `only ${proud(back(2.8), 0.01)} joints along its back`);
+  assert.ok(back(4.2).filter((d) => d < 0.97).length > 300, 'no windows on the upper floor');
+  assert.ok(hit([(r[0] + r[2]) / 2, 1, r[1] - 1], [0, 0, 1]) < 0.92, 'no service door');
+  assert.ok(proud(line(900, (k) => hit([r[2] + 1, 2.8, r[1] + 0.5 + k * (r[3] - r[1] - 1)], [-1, 0, 0])), 0.01) >= 2, 'a bare east end');
+});
+
+test("the boathouse's end windows are framed, with a bar down and one across", async () => {
+  const { BOATHOUSE } = await import('../src/scripts/city3d/westlake');
+  const { registerParkSites } = await import('../src/scripts/city3d/parklife3d');
+  const hit = await phone({ register: registerParkSites }, /^westlake boathouse$/);
+  const [x0, z0, , z1] = BOATHOUSE.rect;
+  const at = (dz: number, y: number) => hit([x0 - 1, SLAB + y, (z0 + z1) / 2 + dz], [1, 0, 0]);
+  const pane = at(0.2, 1.4);
+  for (const [dz, y, what] of [[0, 1.4, 'bar down'], [0.2, 1.62, 'bar across'], [0.43, 1.4, 'frame'], [0.2, 1.17, 'sill']] as [number, number, string][]) assert.ok(pane - at(dz, y) > 0.01, `no ${what}`);
 });

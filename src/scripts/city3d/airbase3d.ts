@@ -382,6 +382,21 @@ function centre(b: Batch, low: boolean) {
   block(b, [cx - 2.6, r[3] + 0.02, cx + 2.6, r[3] + 2.4], 2.95, 3.12, CONCRETE_DARK);
   for (const s of [-1, 1]) block(b, [cx + s * 2.4 - 0.08, r[3] + 2.15, cx + s * 2.4 + 0.08, r[3] + 2.31], 0.045, 2.95, STEEL);
   block(b, [cx - 0.3, r[3] + 1.0, cx + 0.3, r[3] + 1.3], 2.88, 2.95, light('#fff1d0'));
+  // Its back, to the base, and its east end (the loop's H57: bare but for the roof's rail): a darker base course, the
+  // cast panels' joints, a band of windows on the upper floor, a service door under a lamp, downpipes at the corners.
+  // All in the paint and the glass it has, so no draw of its own
+  block(b, [r[0], r[1] - 0.05, r[2], r[1]], 0, 0.5, CONCRETE_DARK);
+  block(b, [r[2], r[1], r[2] + 0.05, r[3]], 0, 0.5, CONCRETE_DARK);
+  block(b, [r[0], r[1] - 0.03, r[2], r[1]], 3.05, 3.2, CONCRETE_DARK);
+  block(b, [r[2], r[1], r[2] + 0.03, r[3]], 3.05, 3.2, CONCRETE_DARK);
+  for (let x = r[0] + 3; x < r[2] - 1; x += 3) if (Math.abs(x - cx) > 0.9) block(b, [x - 0.03, r[1] - 0.02, x + 0.03, r[1]], 0.5, H - 0.4, CONCRETE_DARK);
+  for (let z = r[1] + 3; z < r[3] - 1; z += 3) block(b, [r[2], z - 0.03, r[2] + 0.02, z + 0.03], 0.5, H - 0.4, CONCRETE_DARK);
+  for (let x = r[0] + 3; x < r[2] - 4; x += 6) block(b, [x + 0.5, r[1] - 0.04, x + 2.5, r[1]], 3.7, H - 1.2, CENTRE_GLASS);
+  block(b, [r[2], r[1] + 3.5, r[2] + 0.04, r[1] + 5.5], 3.7, H - 1.2, CENTRE_GLASS);
+  block(b, [cx - 0.75, r[1] - 0.08, cx + 0.75, r[1]], 0, 2.35, STEEL);
+  block(b, [cx - 0.6, r[1] - 0.11, cx + 0.6, r[1]], 0.02, 2.2, DOOR);
+  block(b, [cx - 0.2, r[1] - 0.25, cx + 0.2, r[1]], 2.5, 2.62, light('#fff1d0'));
+  for (const x of [r[0] + 0.4, r[2] - 0.4]) block(b, [x - 0.06, r[1] - 0.12, x + 0.06, r[1]], 0, H - 0.4, STEEL_DARK);
   // ...and near only, the forecourt's benches and bins either side, the bollards along its kerb; up on the terrace, the
   // viewing binoculars along its north rail, looking over the wall at the base, and two benches facing them
   const F = VISITOR_FORECOURT;
