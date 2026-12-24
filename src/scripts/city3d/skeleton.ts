@@ -87,10 +87,11 @@ export interface Limb {
   footYaw?: number;
   footRoll?: number;
 }
-/** A wrist: `roll` turns the hand about the forearm's length (positive brings the thumb inward on a forward arm, so the palm faces down), `bend` tips it forward at the wrist (negative back) */
+/** A wrist: `roll` turns the hand about the forearm's length (positive brings the thumb inward on a forward arm, so the palm faces down), `bend` tips it forward at the wrist (negative back), `flex` folds it about the thumb's way (a palm bent back on the forearm: a high five) */
 export interface Wrist {
   roll: number;
   bend: number;
+  flex?: number;
 }
 export interface Pose {
   bob: number;
@@ -307,7 +308,7 @@ export function poseSkeleton(sk: Skeleton, p: Pose, grip: [number, number] = [0.
     b[`arm${S}`].quaternion.copy(qc.invert()).multiply(qa);
     b[`fore${S}`].rotation.set(-a.bend, 0, 0);
     const w = a.wrist;
-    b[`hand${S}`].rotation.set(w ? -w.bend : 0, w ? w.roll : 0, 0, 'YXZ');
+    b[`hand${S}`].rotation.set(w ? -w.bend : 0, w ? w.roll : 0, w?.flex ?? 0, 'YXZ');
     // Fingers curl towards the palm (the -x side of the right hand, +x of the left)
     const g = THREE.MathUtils.clamp(grip[i], 0, 1);
     b[`idx1${S}`].rotation.set(0, 0, -s * (0.1 + 1.45 * g));

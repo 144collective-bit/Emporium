@@ -192,14 +192,23 @@ export type Ride = 'in' | 'wheel' | 'out';
 /**
  * Moments on foot (Phase 4d): walk mode's own (moments.ts, momentposes.ts, the capture's jumps, vault.ts) played on the
  * film's time. A door pushed, a look at a thing or into the lens, a sit on a bench, a lean on a counter, a crate
- * picked up or put down, a jump, a vault over something low.
+ * picked up or put down, a jump, a vault over something low. Two of them together (Phase 4g, filmpair.ts): a fist bump,
+ * a high five.
  */
-export type FilmMoment = 'door' | 'look' | 'camera' | 'sit' | 'lean' | 'pick' | 'put' | 'jump' | 'vault';
-export const FILM_MOMENTS: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put', 'jump', 'vault'];
+export type FilmMoment = 'door' | 'look' | 'camera' | 'sit' | 'lean' | 'pick' | 'put' | 'jump' | 'vault' | 'bump' | 'five';
+export const FILM_MOMENTS: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put', 'jump', 'vault', 'bump', 'five'];
+/** Those two do together (`PropKey.lookAt`: who with; the other's own key is laid by filmedit.ts `layPairs()`) */
+export type PairMoment = 'bump' | 'five';
+export const PAIRED: readonly PairMoment[] = ['bump', 'five'];
+export const isPaired = (m: FilmMoment | undefined): m is PairMoment => m === 'bump' || m === 'five';
+/** How far apart they stand for it (tiles): his arm's a third of one, and their hands meet in the middle */
+export const PAIR_GAP: Record<PairMoment, number> = { bump: 0.48, five: 0.42 };
+/** When their hands meet, from its key (the city's seconds) */
+export const PAIR_HIT: Record<PairMoment, number> = { bump: 0.72, five: 0.7 };
 /** Those at a thing (`PropKey.on`) */
 export const AT_THINGS: readonly FilmMoment[] = ['door', 'look', 'sit', 'lean', 'pick', 'put'];
 /** Those he stands on his key for (a jump and a vault carry him on), and of them those lasting while he stands there */
-export const STOPPING: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put'];
+export const STOPPING: readonly FilmMoment[] = ['door', 'look', 'camera', 'sit', 'lean', 'pick', 'put', 'bump', 'five'];
 export const LASTING: readonly FilmMoment[] = ['look', 'camera', 'sit', 'lean'];
 /** How long he takes to turn to the thing (and back as he goes: the city's seconds) */
 export const MOMENT_TURN = 0.25;
@@ -214,8 +223,10 @@ export const MOMENT_IN: Record<FilmMoment, number> = {
   put: MOMENT_TURN + MOMENT.crate.t,
   jump: 0,
   vault: 0,
+  bump: 1.4,
+  five: 1.4,
 };
-export const MOMENT_OUT: Record<FilmMoment, number> = { door: 0.3, look: 0.4, camera: 0.4, sit: MOMENT.bench.up, lean: MOMENT.counter.out, pick: 0, put: 0, jump: 0, vault: 0 };
+export const MOMENT_OUT: Record<FilmMoment, number> = { door: 0.3, look: 0.4, camera: 0.4, sit: MOMENT.bench.up, lean: MOMENT.counter.out, pick: 0, put: 0, jump: 0, vault: 0, bump: 0.3, five: 0.3 };
 /** walk.ts's take-off speed and gravity (tiles a second, a second squared), and so a jump's time in the air */
 export const FILM_JUMP = { v: 3.03, g: 8.92 };
 export const JUMP_T = (2 * FILM_JUMP.v) / FILM_JUMP.g;
@@ -272,11 +283,11 @@ export interface PropKey {
   on?: V3;
   /** A vault's: what he goes over on his way to the next key (vault.ts `Over`: a vault or a climb, how far along the way its near and far faces are, its top) */
   over?: FilmOver;
-  /** A look's (Phase 4e): the co-star (an actor's id) he follows with his eyes, in place of a thing */
+  /** A look's (Phase 4e): the co-star (an actor's id) he follows with his eyes, in place of a thing; a fist bump's or a high five's (Phase 4g): who with */
   lookAt?: string;
   /** On foot (Phase 4e): from here to his next key of his own he walks with another actor, beside them or a step behind */
   with?: { id: string; side: WithSide };
-  /** A key laid by a walk with (`relayWith()`), laid again whenever the one he walks with moves */
+  /** A key laid by a walk with, or for the other one of a fist bump or a high five (`relayWith()`), laid again whenever the one he's with moves */
   along?: true;
 }
 
@@ -887,7 +898,8 @@ export function filmProblems(f: Film): string[] {
       }
       if (k.lookAt !== undefined) {
         const o = f.props?.find((x) => x.id === k.lookAt);
-        if (k.moment !== 'look') p.push(`${at}: a co-star looked at with no look`);
+        if (k.moment !== 'look' && !isPaired(k.moment)) p.push(`${at}: a co-star looked at with no look`);
+        else if (isPaired(k.moment)) void 0; // (who with: `momentProblems()`)
         else if (!o || o === pr || !isActor(o)) p.push(`${at}: a look at no co-star`);
       }
       if (k.with) {
@@ -1316,6 +1328,19 @@ export function benchNear(x: number, z: number): { x: number; z: number; ry: num
   return best;
 }
 
+/**
+ * Who a fist bump or a high five (Phase 4g) on key `k` is with, if they're there for it: the other actor on foot, a key
+ * of theirs the same moment on, doing it back, `PAIR_GAP` off (null: no one)
+ */
+export function pairOf(f: Film, p: Prop, k: PropKey): Prop | null {
+  const m = k.moment;
+  if (!isPaired(m)) return null;
+  const o = f.props?.find((x) => x.id === k.lookAt);
+  if (!o || o === p || o.kind !== 'degen') return null;
+  const b = o.keys.find((q) => Math.abs(q.at - k.at) < 0.02 && q.moment === m && q.lookAt === p.id);
+  return b && Math.abs(Math.hypot(b.x - k.x, b.z - k.z) - PAIR_GAP[m]) < 0.04 ? o : null;
+}
+
 /** What's wrong with his moments: at nothing, a crate put with none in his hands or picked with one, a sit with no bench off the ground, a vault over nothing */
 export function momentProblems(f: Film, p: Prop): { at: number; why: string }[] {
   if (p.kind !== 'degen') return [];
@@ -1325,6 +1350,14 @@ export function momentProblems(f: Film, p: Prop): { at: number; why: string }[] 
     const m = k.moment;
     if (!m) return;
     if (AT_THINGS.includes(m) && !k.on && !(m === 'look' && k.lookAt)) out.push({ at: k.at, why: 'a moment at nothing' });
+    // (the other's laid key is the first one's to answer for)
+    if (isPaired(m) && !k.along) {
+      const o = pairOf(f, p, k);
+      const done = cityPace(f, k.at) + MOMENT_IN[m];
+      const leaves = (q: Prop) => q.keys.some((x, j) => x.at > k.at + 0.02 && cityPace(f, x.at) < done && !samePlace(x, q.keys[j - 1]));
+      if (!o) out.push({ at: k.at, why: m === 'bump' ? 'no one there to fist bump' : 'no one there to high five' });
+      else if (leaves(p) || leaves(o)) out.push({ at: k.at, why: 'one of them walks off too soon' });
+    }
     if (m === 'pick' && k.on) {
       if (held) out.push({ at: k.at, why: 'a crate picked up with one in his hands' });
       held = true;

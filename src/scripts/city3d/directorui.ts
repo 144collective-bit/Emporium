@@ -29,7 +29,7 @@ import { WHEEL } from './wheel';
 import { FX } from './kit';
 import { keyDir } from './freecam';
 import { PLACES, placeName } from './places';
-import { ACTS, actionAtFilm, raceAtFilm, raceClock, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
+import { ACTS, isPaired, actionAtFilm, raceAtFilm, raceClock, AT_THINGS, canRide, fightAtFilm, FILM_MOMENTS, type FilmMoment, type PairMoment, filmLength, filmProblems, FILM_FPS, isActor, PAINTED, WHO, WHO_NAMES, WITH_SIDES, whoOf, type Who, type WithSide, propAt, PROP_MODELS, shotAt, WIDE, type Act, type Ride, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKind, type PropModel, type Shot, type SkyTime, type V3 } from './film';
 import { CARS } from './carspec';
 import { BIKES } from './mybike';
 import { KART_SPECS } from './mykart';
@@ -46,6 +46,10 @@ import {
   momentKey,
   MOMENT_NAMES,
   lookAtKey,
+  lineUp,
+  pairKey,
+  pairShot,
+  pairWith,
   relayWith,
   setWho,
   walkWith,
@@ -1144,7 +1148,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       .map((k, j) => {
         // (the keys a walk with lays are its own: shown as the one that starts it)
         if (k.along) return '';
-        const actName = k.ride ? `${RIDE_NAME[k.ride]}${k.car ? ` ${carName(k.car)}` : ''}` : k.act ? EMOTES.find((e) => e.id === k.act)?.label : k.moment ? `${MOMENT_NAMES[k.moment]}${k.lookAt ? ` at ${carName(k.lookAt)}` : ''}` : k.with ? `with ${carName(k.with.id)}` : '';
+        const actName = k.ride ? `${RIDE_NAME[k.ride]}${k.car ? ` ${carName(k.car)}` : ''}` : k.act ? EMOTES.find((e) => e.id === k.act)?.label : k.moment ? `${MOMENT_NAMES[k.moment]}${k.lookAt ? ` ${isPaired(k.moment) ? 'with' : 'at'} ${carName(k.lookAt)}` : ''}` : k.with ? `with ${carName(k.with.id)}` : '';
         const bits = [`${n2(k.at)} s`, k.lift ? `up ${n2(k.lift)}` : '', k.stop ? 'stops' : '', actName ?? ''].filter(Boolean).join(' · ');
         const kn = (f: string, v: number | undefined, label: string, step = 0.1) => `<label>${label}<input type="number" inputmode="decimal" step="${step}" data-pk="${f}" data-k="${j}" value="${v ?? ''}"></label>`;
         return `<li data-pat="${k.at}">
@@ -1152,6 +1156,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
           ${p.kind === 'degen' && !k.ride ? `<label class="dir-act">Act<select data-pk="act" data-k="${j}">${acts.map(([v, t]) => `<option value="${v}"${(k.act ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           ${p.kind === 'degen' && !k.ride ? `<label class="dir-act">Moment<select data-pk="moment" data-k="${j}">${moments.map(([v, t]) => `<option value="${v}"${(k.moment ?? '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>${k.moment && AT_THINGS.includes(k.moment) ? btn('mon', 'At click', `data-k="${j}" title="What it's at: click the picture"`) : ''}</label>` : ''}
           ${p.kind === 'degen' && k.moment === 'look' && others.length ? `<label class="dir-act">At<select data-pk="lookat" data-k="${j}">${opts(k.lookAt, 'A thing')}</select></label>` : ''}
+          ${p.kind === 'degen' && isPaired(k.moment) ? `<label class="dir-act">With<select data-pk="pair" data-k="${j}">${pairWith(film, p.id, k.at).map((x) => `<option value="${esc(x.id)}"${k.lookAt === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${btn('ptwo', 'Frame it', `data-k="${j}" title="This shot's camera across from the two of them, from the side it's on now"`)}</label>` : ''}
           ${p.kind === 'degen' && !k.ride && !k.act && !k.moment && others.length ? `<label class="dir-act">Walk with<select data-pk="with" data-k="${j}">${opts(k.with?.id, 'No one')}</select>${k.with ? `<select data-pk="side" data-k="${j}" aria-label="Where">${sides.map(([v, t]) => `<option value="${v}"${k.with?.side === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}</label>` : ''}
           <details data-nums="p:${esc(p.id)}:${j}"${openNums.has(`p:${p.id}:${j}`) ? ' open' : ''}><summary>Numbers</summary>
             <div class="dir-grid is-3">
@@ -1187,6 +1192,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
             }`
           : ''
       }
+      ${p.kind === 'degen' ? `<div class="dir-row">${btn('pline', 'Walk in line', 'title="From the playhead the other two walk beside them, one at each side"')}</div>` : ''}
       <ol class="dir-list">${keys}</ol>
       ${warns.length ? `<ul class="dir-bad">${warns.join('')}</ul>` : ''}
       <p class="mk-hint">${actor ? 'Degen is on screen through the shots his keys are in. ' : ''}Lay route: the first click is where it is at the playhead, each after it further on at the speed. Hold: it waits there.${p.kind === 'degen' ? ' An act plays from its key; in a car he goes where it goes.' : p.kind === 'plane' ? ' Up on a key is its height: it climbs and banks on its own.' : ' The traffic stops short of it.'}</p>`;
@@ -1437,6 +1443,21 @@ export function createDirectorUI(d: DirectorUIDeps) {
         const car = cars.find((c) => c.id === rideSel) ?? cars[0];
         const how = (['in', 'wheel', 'out'] as const).find((r) => r === b.dataset.ride);
         return p && how && commit(rideKey(film, p.id, how, now(), car?.id));
+      }
+      case 'pline': {
+        // (from his key at the playhead, one put there if there's none)
+        const p = curProp();
+        if (!p) return;
+        const at = (g: Film) => g.props!.find((x) => x.id === p.id)!.keys.findIndex((q) => !q.along && Math.abs(q.at - now()) < 0.06);
+        const w = propAt(film, p, now());
+        const g = at(film) >= 0 ? film : putPropKey(film, p.id, { at: now(), x: w.x, z: w.z });
+        const out = at(g) >= 0 ? lineUp(g, p.id, at(g)) : g;
+        if (out === g) toast('No room for a line here');
+        return out !== g && commit(out);
+      }
+      case 'ptwo': {
+        const p = curProp();
+        return p && commit(pairShot(film, p.id, Number(b.dataset.k), cam()));
       }
       case 'pspeed':
         routeSpeed = Number(b.dataset.i);
@@ -1711,6 +1732,12 @@ export function createDirectorUI(d: DirectorUIDeps) {
       if (f === 'moment') {
         const m = FILM_MOMENTS.includes(v as FilmMoment) ? (v as FilmMoment) : null;
         const key = prop.keys[k];
+        // (two together: with whoever's nearest, to change after)
+        if (isPaired(m ?? undefined)) {
+          const g = pairKey(film, prop.id, k, m as PairMoment);
+          if (g === film) toast('Add someone on foot first');
+          return commit(g);
+        }
         // (one at a thing: the thing it was at, else the picture's middle; a vault: the solids round him)
         const on = m && AT_THINGS.includes(m) ? (key?.on ?? middle() ?? undefined) : undefined;
         const near = key ? SOLID_GRID.near(key.x, key.z, 2, []) : [];
@@ -1719,6 +1746,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
         return commit(g);
       }
       if (f === 'lookat') return commit(v ? lookAtKey(film, prop.id, k, v) : momentKey(film, prop.id, k, 'look', middle() ?? undefined));
+      if (f === 'pair' && isPaired(prop.keys[k]?.moment)) return commit(pairKey(film, prop.id, k, prop.keys[k].moment as PairMoment, v));
       if (f === 'with') return commit(walkWith(film, prop.id, k, v || null, prop.keys[k]?.with?.side ?? 'left'));
       if (f === 'side' && prop.keys[k]?.with) return commit(walkWith(film, prop.id, k, prop.keys[k].with!.id, (WITH_SIDES.includes(v as WithSide) ? v : 'left') as WithSide));
       if (f === 'lift') return commit(setPropKey(film, prop.id, k, { lift: has ? n : 0 }));

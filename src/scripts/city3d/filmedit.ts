@@ -10,7 +10,7 @@
  * read back through `cleanFilms()`, and copied out as code for films.ts
  * (`filmSource()`), where the trailer is.
  */
-import { ACTS, actorsTwice, CREW_SCENES, type CrewScene, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
+import { ACTS, actorsTwice, isPaired, PAIR_GAP, pairOf, type PairMoment, WHO, CREW_SCENES, type CrewScene, AT_THINGS, CO_STARS, WHO_NAMES, EYE_UP, WITH_LAG, WITH_SIDES, whoOf, withRing, withSpot, type Who, type WithSide, benchNear, BOARD_IN, FILM_MOMENTS, LASTING, MOMENT_IN, MOMENT_OUT, momentProblems, STOPPING, type FilmMoment, type FilmOver, canRide, cityPace, actionClash, ACTION_KINDS, ACTION_NAMES, type ActionKind, DOOR_T, doorSpot, filmLength, filmProblems, fightClash, fromFrame, isActor, PAINTED, propAt, PROP_KINDS, PROP_MODELS, rideAt, RIDES, shotAt, type Act, type Ride, type Cam, type CamKey, type Card, type Ease, type Film, type Follow, type Prop, type PropKey, type PropKind, type PropModel, type Shot, type SkyTime, type Subject, type SubjectPose, type V3 } from './film';
 import { layCrew } from './filmcrew';
 import { CAR_PAINTS, PLAYER_KARTS, type KartId, type PaintId, type PlaneId } from './vehicleids';
 import { GAITS } from './movesim';
@@ -523,7 +523,8 @@ const keyOf = (at: number, pt: { x: number; z: number; lift?: number; act?: Act;
     k.moment = pt.moment;
     if (pt.on && AT_THINGS.includes(pt.moment)) k.on = r3(pt.on);
     if (pt.over && pt.moment === 'vault') k.over = { kind: pt.over.kind, near: r2(pt.over.near), far: r2(pt.over.far), top: r2(pt.over.top) };
-    if (pt.lookAt && pt.moment === 'look') k.lookAt = pt.lookAt;
+    if (pt.lookAt && (pt.moment === 'look' || isPaired(pt.moment))) k.lookAt = pt.lookAt;
+    if (pt.along && isPaired(pt.moment)) k.along = true;
   } else if (pt.with) k.with = { id: pt.with.id, side: pt.with.side };
   else if (pt.along) k.along = true;
   if (pt.ride && pt.ride !== 'out' && pt.car) k.car = pt.car;
@@ -605,6 +606,8 @@ export function setPropKey(f: Film, id: string, k: number, patch: Partial<PropKe
     const lo = k > 0 ? p.keys[k - 1].at + SAME_KEY : 0;
     const hi = k < p.keys.length - 1 ? p.keys[k + 1].at - SAME_KEY : filmLength(f);
     if (!(hi >= lo)) return null;
+    // (the other one's place in a fist bump or a high five is the first one's to move: Phase 4g)
+    if (old.along && isPaired(old.moment)) return null;
     const m = { ...old, ...patch };
     // (an act only on foot, and he stops for it; a ride, Phase 4b, is set with `rideKey()`, and a new act takes its place)
     if (p.kind !== 'degen' || !m.act || !ACTS.includes(m.act)) delete m.act;
@@ -1099,7 +1102,8 @@ function cleanProp(v: unknown, len: number): Prop | null {
         if (near !== undefined && far !== undefined && top !== undefined && far >= near) key.over = { kind: ov.kind, near, far, top };
       }
       const la = str(kk.lookAt, 40);
-      if (key.moment === 'look' && la) key.lookAt = la;
+      if ((key.moment === 'look' || isPaired(key.moment)) && la) key.lookAt = la;
+      if (isPaired(key.moment) && kk.along === true) key.along = true;
     } else if (kind === 'degen' && kk.with && typeof kk.with === 'object') {
       const w = kk.with as Record<string, unknown>;
       const id = str(w.id, 40);
@@ -1308,6 +1312,8 @@ export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | n
   }
   if (!FILM_MOMENTS.includes(moment)) return f;
   if (AT_THINGS.includes(moment) && !on) return f;
+  // (with someone: `pairKey()`)
+  if (isPaired(moment)) return f;
   const len = filmLength(f);
   // (the way he comes at it: from his key before this one, else where he stands)
   const prev = p.keys[k - 1];
@@ -1362,7 +1368,7 @@ export function momentKey(f: Film, id: string, k: number, moment: FilmMoment | n
 }
 
 /** The moments' names in the editor */
-export const MOMENT_NAMES: Record<FilmMoment, string> = { door: 'Door', look: 'Look', camera: 'To camera', sit: 'Sit', lean: 'Lean', pick: 'Pick up', put: 'Put down', jump: 'Jump', vault: 'Vault' };
+export const MOMENT_NAMES: Record<FilmMoment, string> = { door: 'Door', look: 'Look', camera: 'To camera', sit: 'Sit', lean: 'Lean', pick: 'Pick up', put: 'Put down', jump: 'Jump', vault: 'Vault', bump: 'Fist bump', five: 'High five' };
 
 // ----- Co-stars (Phase 4e) -----
 
@@ -1407,7 +1413,9 @@ function relayOne(f: Film, p: Prop): Prop {
     // there's room for them)
     const budget = () => MAX_PROP_KEYS - own.length - out.filter((q) => q.along).length;
     const tidy = (xs: number[]) => [...new Set(xs.map(r2))].sort((x, y) => x - y).filter((t, j, all) => t > t0 + SAME_KEY && t < t1 - SAME_KEY && (!j || t - all[j - 1] >= SAME_KEY));
-    let ts = tidy(lead.keys.map((q) => q.at + lag));
+    // (and where the leader sets off again from a moment that stops them)
+    const off = lead.keys.filter((q) => q.moment && STOPPING.includes(q.moment)).map((q) => paceOn(f, q.at, MOMENT_IN[q.moment!] + MOMENT_OUT[q.moment!]));
+    let ts = tidy([...lead.keys.map((q) => q.at), ...off].map((t) => t + lag));
     const end = !next && t1 - t0 >= SAME_KEY ? [r2(t1)] : [];
     for (let pass = 0; pass < 3; pass++) {
       const all = [t0, ...ts, t1];
@@ -1437,7 +1445,13 @@ export function relayWith(f0: Film): Film {
     const gone = (f0.props ?? []).filter((p) => p.crew && !laid.props?.some((q) => q.id === p.id));
     if (gone.length) f = layCrew(gone.reduce((g, p) => removeProp(g, p.id), f0));
   }
-  if (!f.props?.some((p) => p.keys.some((k) => k.with || k.along))) return f;
+  if (!f.props?.some((p) => p.keys.some((k) => k.with || k.along || isPaired(k.moment)))) return f;
+  const g = layPairs(relayWalks(unlayPairs(f)));
+  return JSON.stringify(g.props) === JSON.stringify(f.props) ? f : g;
+}
+
+/** The walks with alone */
+function relayWalks(f: Film): Film {
   let g = f;
   for (let pass = 0; pass < (f.props?.length ?? 0); pass++) {
     let moved = false;
@@ -1451,6 +1465,157 @@ export function relayWith(f0: Film): Film {
     if (!moved) break;
   }
   return g;
+}
+
+// ----- Two together (Phase 4g) -----
+
+const pairLaid = (k: PropKey) => !!k.along && isPaired(k.moment);
+/** The other one's keys for the film's fist bumps and high fives taken off again (their only key stays, a plain one of their own) */
+function unlayPairs(f: Film): Film {
+  if (!f.props?.some((p) => p.keys.some(pairLaid))) return f;
+  const props = f.props.map((p) => {
+    if (!p.keys.some(pairLaid)) return p;
+    const keys = p.keys.filter((k) => !pairLaid(k));
+    if (keys.some((k) => !k.along)) return { ...p, keys };
+    const k = p.keys.find(pairLaid)!;
+    return { ...p, keys: [keyOf(k.at, { x: k.x, z: k.z }, true)] };
+  });
+  return { ...f, props };
+}
+/** How long after it one who walks with someone takes to fall in beside them again (seconds) */
+const FALL_IN = 0.5;
+/** How long the two stand there for it (the film's seconds, from `at`) */
+const pairEnd = (f: Film, m: PairMoment, at: number) => paceOn(f, at, MOMENT_IN[m] + MOMENT_OUT[m]);
+
+/**
+ * The other one's key for every fist bump and high five, in the film's order: at its moment, `PAIR_GAP` from the first
+ * on the side they'd be on then, doing it back. Not laid over a key of their own that does something else (the film's
+ * problems say no one's there).
+ */
+function layPairs(f: Film): Film {
+  const all = (f.props ?? []).flatMap((p) => (p.kind === 'degen' && !p.crew ? p.keys.filter((k) => !k.along && isPaired(k.moment)).map((k) => ({ id: p.id, k })) : []));
+  let g = f;
+  for (const { id, k } of all.sort((a, b) => a.k.at - b.k.at)) {
+    const m = k.moment as PairMoment;
+    const o = g.props?.find((x) => x.id === k.lookAt);
+    if (!o || o.id === id || o.kind !== 'degen' || o.crew) continue;
+    const mine = o.keys.find((q) => !q.along && Math.abs(q.at - k.at) < SAME_KEY);
+    if (mine && (mine.act || mine.moment || mine.ride || mine.with)) continue;
+    const q = propAt(g, o, k.at);
+    let dx = q.x - k.x;
+    let dz = q.z - k.z;
+    const d = Math.hypot(dx, dz);
+    // (on the same spot: at the first one's left)
+    if (d < 0.05) {
+      const yaw = propAt(g, g.props!.find((x) => x.id === id)!, k.at).yaw;
+      (dx = -Math.sin(yaw)), (dz = -Math.cos(yaw));
+    } else (dx /= d), (dz /= d);
+    // (there already, to the centimetre: left where they are, so laying it again never moves them)
+    const spot = Math.abs(d - PAIR_GAP[m]) < 0.011 ? { x: q.x, z: q.z } : { x: k.x + dx * PAIR_GAP[m], z: k.z + dz * PAIR_GAP[m] };
+    const end = pairEnd(g, m, k.at);
+    g = putProp(g, o.id, (x) => {
+      const keys = x.keys.filter((y) => Math.abs(y.at - k.at) >= SAME_KEY && !(y.along && y.at > k.at && y.at < end + SAME_KEY));
+      if (keys.length >= MAX_PROP_KEYS) return null;
+      keys.push(keyOf(k.at, { ...spot, moment: m, lookAt: id, along: true }, true));
+      return { ...x, keys: keys.sort((a, b) => a.at - b.at) };
+    });
+  }
+  return g;
+}
+
+/** The actors on foot he could do it with, the nearest at `at` first */
+export function pairWith(f: Film, id: string, at: number): Prop[] {
+  const p = f.props?.find((x) => x.id === id);
+  if (!p) return [];
+  const a = propAt(f, p, at);
+  const far = (o: Prop) => {
+    const b = propAt(f, o, at);
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  };
+  return (f.props ?? []).filter((o) => o !== p && o.kind === 'degen' && !o.crew && rideAt(f, o, at)?.phase !== 'seated').sort((x, y) => far(x) - far(y));
+}
+
+/**
+ * A fist bump or a high five on key `k`, with the actor `other` (else whoever's nearest): they come to him for it and
+ * go on after as they were (what they'd have done meanwhile taken off, a walk with taken up again after). Unchanged
+ * where there's no one.
+ */
+export function pairKey(f: Film, id: string, k: number, moment: PairMoment, other?: string): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const key = p?.keys[k];
+  if (!p || !key || p.kind !== 'degen' || p.crew || key.ride || key.along) return f;
+  const could = pairWith(f, id, key.at);
+  const o = other === undefined ? could[0] : could.find((x) => x.id === other);
+  if (!o) return f;
+  const { act: _a, moment: _m, on: _o, over: _v, lookAt: _l, with: _w, ...rest } = key;
+  let g = putProp(unlayPairs(f), id, (x) => ({ ...x, keys: x.keys.map((q) => (Math.abs(q.at - key.at) < 1e-9 ? { ...rest, moment, lookAt: o.id, stop: true } : q)) }));
+  const end = r2(pairEnd(g, moment, key.at));
+  const again = r2(end + FALL_IN);
+  g = putProp(g, o.id, (x) => {
+    const busy = (q: PropKey) => !q.along && q.at > key.at - SAME_KEY && q.at < end;
+    if (!x.keys.some(busy)) return null;
+    const walk = x.keys.find((q) => busy(q) && q.with);
+    const keys = x.keys.filter((q) => !busy(q));
+    // (walking with someone from about then: from after it instead)
+    if (walk && again <= filmLength(g) && !keys.some((q) => q.at > end && q.at < again + SAME_KEY)) keys.push({ ...walk, at: again });
+    if (!keys.some((q) => !q.along)) keys.push(keyOf(key.at, propAt(g, x, key.at), true));
+    return { ...x, keys: keys.sort((a, b) => a.at - b.at) };
+  });
+  return relayWith(g);
+}
+
+/** The camera on a fist bump or a high five: across from the two of them on the side it's on now, a slow push in through the shot */
+export function pairShot(f: Film, id: string, k: number, cam: CamNow): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const key = p?.keys[k];
+  const o = p && key && pairOf(f, p, key);
+  if (!p || !key || !o) return f;
+  const { index, shot } = shotAt(f, key.at);
+  const b = propAt(f, o, key.at);
+  const y = groundUnder(key.x, key.z);
+  const mx = (key.x + b.x) / 2;
+  const mz = (key.z + b.z) / 2;
+  let nx = -(b.z - key.z);
+  let nz = b.x - key.x;
+  const n = Math.hypot(nx, nz) || 1;
+  const side = (cam.pos[0] - mx) * nx + (cam.pos[2] - mz) * nz < 0 ? -1 : 1;
+  (nx = (nx / n) * side), (nz = (nz / n) * side);
+  const at = (d: number, up: number): V3 => r3([mx + nx * d, y + up, mz + nz * d]);
+  const target: V3 = r3([mx, y + 0.62, mz]);
+  const keys: CamKey[] = [
+    { at: 0, pos: at(1.75, 0.72), target },
+    { at: shot.dur, pos: at(1.35, 0.66), target },
+  ];
+  return setShot(f, index, { follow: undefined, keys });
+}
+
+/**
+ * Walking in a line (Phase 4g): from key `k` the film's other two (Degen and the co-stars: `WHO`) at his left and his
+ * right, abreast to the end of his path; one on foot in the film already joins him from there, one who isn't is put in
+ */
+export function lineUp(f: Film, id: string, k: number): Film {
+  const p = f.props?.find((x) => x.id === id);
+  const key = p?.keys[k];
+  if (!p || !key || p.kind !== 'degen' || p.crew || key.ride || key.along) return f;
+  let g = f;
+  const others = WHO.filter((w) => w !== whoOf(p));
+  for (const [i, who] of others.entries()) {
+    const side: WithSide = i === 0 ? 'left' : 'right';
+    let o = g.props!.find((x) => x.id !== id && x.kind === 'degen' && !x.crew && whoOf(x) === who);
+    if (o && withRing(g, o.id, id)) return f;
+    if (!o) {
+      const s = withSpot(g, g.props!.find((x) => x.id === id)!, side, key.at);
+      const had = g.props!.length;
+      g = addProp(g, 'degen', s, key.at);
+      if (g.props!.length === had) return f;
+      o = g.props![had];
+      g = setWho(g, o.id, who);
+    }
+    const oid = o.id;
+    g = putProp(g, oid, (x) => ({ ...x, keys: [...x.keys.filter((q) => q.at < key.at - SAME_KEY), keyOf(key.at, withSpot(g, p, side, key.at))] }));
+    g = walkWith(g, oid, g.props!.find((x) => x.id === oid)!.keys.length - 1, id, side);
+  }
+  return relayWith(g);
 }
 
 /** On foot, from key `k`, walking with the actor `lead` (at its `side`), or with no one (`null`), and laid at once */

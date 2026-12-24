@@ -171,6 +171,18 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `withRing()`); filmedit.ts `setWho()`, `lookAtKey()`, `walkWith()`,
   `relayWith()` (every walk with laid again along its leader: the editor's
   every change, and `cleanFilm()`).
+- `filmpair.ts` (DOM-free, Phase 4g): two together. `PAIRED` moments
+  (`'bump'`, `'five'`; film.ts `PAIR_GAP`, `PAIR_HIT`, `pairOf()`) are on one
+  actor's key, `lookAt` the other's id; the other's own key is laid
+  (`along`, `lookAt` back) by filmedit.ts `layPairs()` in `relayWith()`,
+  after the walks with (which it takes the laid keys off first, so laying
+  twice changes nothing). `pairKey()`, `pairWith()` (who could, nearest
+  first), `pairShot()` (Frame it), `lineUp()` (Walk in line). `pairPose()`
+  lays each one's part from the same moment and point (`meetAt()`), his hand
+  along `WAYS`, the arm by `reachArm()`, the wrist by `aimHand()`; actor.ts
+  turns him to the other and steps the capture aside. `stepsBehind()` and
+  `outOfStep()`: one walking beside another off their footfall, not in
+  lockstep.
 - The city's own patrol drones (combat.ts, in once target practice's chunk
   is) are away while a range scene is on (makeway.ts `setPatrolAway()`,
   from filmrange3d.ts): the scene flies its own on the same loops, and one
@@ -229,7 +241,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   car, `rideSel`, Get in, At wheel, Get out, `RIDE_NAME` on his keys;
   Phase 4e: an actor's Who, a Look key's At (a thing or an actor), a key
   on foot's Walk with and its side, the keys a walk lays hidden from the
-  list and the timeline, every change through `relayWith()`); the
+  list and the timeline, every change through `relayWith()`; Phase 4g: With
+  and Frame it on a fist bump's or a high five's key, Walk in line); the
   path in the city (`overlay`: `pathCur`, `pathRest`, `keyDots`, `frustum`,
   the props' routes `propCur`, `propRest`, `propDots`, on the FX layer), the frame guides (`.dir-guides`), picking an aim (`pickAt()`: along
   the picture's ray to `deps.ground` or `deps.solid`). Its keys are caught

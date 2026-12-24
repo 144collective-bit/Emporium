@@ -34,6 +34,9 @@
  * five aircraft (aircraft.ts `createFleet()`): pitched into its climbs,
  * banked into its turns, its gear down near the ground, its props or rotors
  * turning.
+ *
+ * Two together (Phase 4g): a fist bump and a high five (filmpair.ts), each
+ * turned to the other, their right hands meeting between them.
  */
 import * as THREE from 'three';
 import { FIGURE_SCALE } from './skeleton';
@@ -42,7 +45,8 @@ import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } fro
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { loadMocap } from './mocap-load';
-import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, cityPace, crates, doorAt, doorSpot, FILM_JUMP, HOVERS, jumpsOf, lookOf, lookTarget, MOMENT_IN, MOMENT_TURN, momentAt, momentSpan, onScreen, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type MomentNow, type Prop } from './film';
+import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, cityPace, crates, doorAt, doorSpot, FILM_JUMP, HOVERS, isPaired, jumpsOf, lookOf, lookTarget, MOMENT_IN, MOMENT_TURN, momentAt, momentSpan, onScreen, pairOf, PLANE_AIR, propAt, propDistance, propPace, rideAt, type Film, type MomentNow, type Prop } from './film';
+import { meetAt, outOfStep, pairPose, stepsBehind } from './filmpair';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
 import { MOMENT, alightMark, benchMark, counterMark, crateMark, doorMark, smooth as easeM, type Mark, type Moment } from './moments';
@@ -166,6 +170,8 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
   if (anim) anim.need = (pack) => void loadMocap(pack).then((more) => anim.extend(more), () => {});
   /** His jumps' take-offs on the city's time (Phase 4d), for the steps */
   let jumps: number[] = [];
+  /** How far his steps fall behind the one he walks beside (Phase 4g), so they're not in lockstep */
+  let behind = 0;
   /** The film's crates (Phase 4d: walk mode's), one for each he picks up */
   const crateMat = toon('#b9874a');
   const crateGeo = new THREE.BoxGeometry(MOMENT.crate.w, MOMENT.crate.h, MOMENT.crate.d);
@@ -188,7 +194,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
 
   /** One step of his animator and his planted-feet walk to `u` on the city's clock */
   function step(at: ReturnType<typeof propPace>, u: number, dt: number) {
-    const q = at(u);
+    const q = at(u - outOfStep(at, u, behind));
     const face = q.yaw + Math.PI / 2;
     const vx = q.speed * Math.cos(q.yaw);
     const vz = -q.speed * Math.sin(q.yaw);
@@ -267,6 +273,7 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
       }
       const at = propPace(film, p);
       jumps = jumpsOf(film, p);
+      behind = jumps.length ? 0 : stepsBehind(film, p);
       // (a jump: afresh, played through the second before so he's in his stride; getting out, from his key)
       if (last === null || u < last - 1e-6 || u - last > JUMP) {
         const q = at(u);
@@ -375,6 +382,16 @@ function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
             const aside = ease(v / 0.1) * (1 - ease((v - 0.9) / 0.1));
             w *= 1 - aside;
             of.overPose(P, o, v, aside, rx, ry, rz, rf, SCALE);
+          }
+        } else if (isPaired(mo.moment)) {
+          // A fist bump or a high five (Phase 4g): turned to them, his right hand to theirs between the two
+          const o = pairOf(film, p, k);
+          if (o) {
+            const b = propAt(film, o, k.at);
+            rf += wrap(Math.atan2(b.x - rx, b.z - rz) - rf) * inOut(MOMENT_TURN);
+            // (on his own feet for it: the capture's sway would take his hand off theirs)
+            w *= 1 - inOut(0.3);
+            pairPose(P, mo.moment, s, rx, ry, rz, rf, SCALE, meetAt(mo.moment, { x: k.x, y: groundUnder(k.x, k.z), z: k.z }, b));
           }
         } else if (mo.moment !== 'jump') {
           const mark = markOf(mo, q.y);

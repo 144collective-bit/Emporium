@@ -819,6 +819,37 @@ SlimeWhale and Smilex in the race, at the fight and at the range.
   switches and the Props tab in a headless browser at 320, 375, 768,
   1024 and 1440 wide and a phone on its side.
 
+### Phase 4g: moments together (built 2026-12-24)
+
+The owner's picks (2026-12-24): a **fist bump**, a **high five** and the
+three **walking in a line**, as **director's tools only** (the trailer
+stays as it is).
+
+- **Fist bump and High five** are in a key's Moment list. The nearest
+  actor on foot is brought to him for it, `PAIR_GAP` off on the side
+  they're on; **With** picks someone else. Set on one of the two only: the
+  other's key is laid by the editor (hidden from their list) and laid
+  again whenever the first one's is moved. Both stand there till it's
+  done, then go on as they were; one walking with him falls in again.
+- **Their hands really meet** (`filmpair.ts`): both reach by the arm's own
+  bones for one point halfway between them, whatever the ground and
+  whichever way they stand. Fists come level, knuckle to knuckle at the
+  chest; palms go up, flat together by the head. Nothing touches on the
+  way up or down.
+- **Frame it** puts the shot's camera across from the two, on the side
+  it's on, closing in slowly.
+- **Walk in line** (one button on an actor on foot): from the playhead
+  Degen, SlimeWhale and Smilex walk abreast; whoever isn't in the film yet
+  is put in, whoever is falls in.
+- **Not in lockstep:** one walking beside another steps about a sixth of a
+  second off them (late at the left, early at the right), eased in and out
+  with the walk so their feet don't slide.
+- **Warned:** no one there to do it with, or one of them off too soon.
+- **Checked:** `tests/filmpair.test.ts` (the hands measured on the
+  skeleton); stills and a clip of all three from the built site; the
+  buttons used in a headless browser at 320, 375, 768, 1024 and 1440 wide
+  and a phone on its side, nothing sideways, no errors.
+
 ### Phase 9: cut scenes in the game
 
 The same director playing short scenes in play (waking at home the first
