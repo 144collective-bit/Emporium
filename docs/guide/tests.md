@@ -128,6 +128,9 @@ keep it up to date when what it describes changes.
   beds on the estate's paving, off the pavements and the buildings, trees in them, benches facing them, solids
   clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/dashes.test.ts` a dash every gap however finely a line is stepped (roads3d.ts `dashes()`); `tests/baked.test.ts` the grown web
   against `LAID_STREETS`; `tests/council.test.ts` the allotments' track; `tests/southterraces.test.ts` the alleys
-  off their blocks' pavements.
+  off their blocks' pavements; `tests/industry.test.ts` Ironside Works' data (`industry.ts`): its land inside the wall,
+  off the raceway and on open ground, its road off the riverside road clear of the turning loop, the ring closed, a
+  footpath on from every lane's end, the blocks a sidewalk off every street and never over one another, the lamps
+  on the sidewalks with their arms over the street.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

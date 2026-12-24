@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open: the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 under way, step 1a of 1a to 1d merged 2026-12-24): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -219,6 +219,33 @@ so they're measured against the city as it stands then.
 - Its chunk in `LAZY_DISTRICTS`, its builders in `serveSites()`; only what
   the boot must know at the boot.
 - The snapshot extended with the new streets; nothing that exists moves.
+
+**The join, settled (2026-12-24):** Ironside Road meets `ew4-w` at a junction
+of its own at x -636, east of the turning loop, which stays where it is (the
+second choice above). The loop the draft left from stands at x -654 only at
+today's size of world; in the wide test the road runs on to x -914 and the
+loop is there, so a street joined to it would exist at one size only. The
+road runs round the loop's east side to the ring's north-east corner.
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **1a. The data** (2026-12-24): `industry.ts`, DOM-free, with
+  `tests/industry.test.ts`. The land (`IRON_EDGE`, `inIronside()`), Ironside
+  Road, its ring and three lanes (Tank Lane, Breakers Lane, Depot Lane), five
+  crossings, five blocks (the ring's inside, north, west, south, east), five
+  footpaths (one on from every lane's end) and the lamps. Nothing in the city
+  reads it yet.
+- [ ] **1b. In the street plan:** the streets, crossings and blocks pushed in
+  `cityPlan()` after the country roads are split (as Larkhill's are on its
+  branch, so `ew4-w` and its dressing stay as they are but for a gap at the
+  junction); the traffic's routes; the snapshot extended with the new
+  streets and blocks.
+- [ ] **1c. The land:** `KEEPS`, `INFLUENCES`, the seams' `LAND`,
+  `BY_CHARACTER`, the woods kept off, `lampStyle()` and `SODIUM_AREAS`, the
+  lamps at the boot, the district's name where the map and the crowd read it.
+- [ ] **1d. The chunk:** `LAZY_DISTRICTS` and `serveSites()`, the footpaths
+  and kerbs drawn; the phone tier's "before" and "after" (`SHOTS_BENCH=1`)
+  and the review shots by day and night.
 
 ### Phase 2: the power station
 
