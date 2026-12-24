@@ -1845,3 +1845,17 @@ session.)
   check, shots by day and night (the hall, five tower floors, the pub, the front from the plaza), smoke (foot). The look
   from the plaza found one more, there before this: **H50 (R1)**, a dark strip hangs in front of the Emporium's logo over
   its front, across the O (not in the art): find what it is and clear it.
+- 2026-12-24 (night 33), the hunt by day on corners picked by the city's own data: 26 spots at eye height in thirteen
+  districts, 5 to 10 off a building's side or back, off the streets and clear of the solids. **H50 withdrawn**: the strip
+  before the Emporium's logo is one of the city's drones round the plaza (life.ts `buildDrones()`), stood still before the
+  camera because the shots are taken under reduced motion. Four finds: **H51 (R1)**, the Rec pavilion's panes sit 15 cm
+  over their frames; **H52 (R1)**, the golf clubhouse's windows and doors are bare panes, no joinery; **H53 (R1)**, the air
+  base's hangars' side walls are bare, one flat band over another; **H54 (R1)**, a big shed by Southfield Yards' east side
+  (seen from 231, 160) has a wall with nothing on it. Not faults: a black view in the air base's visitors' car park (the
+  camera stood in a parked car, whose solids come in with the base's chunk). For the next hunt: stand 10 to 18 off, not 5
+  to 10; most of these filled the frame with wall.
+- 2026-12-24, H51 (R1) and H52 (R1). recdress3d.ts `onWall()` added the ground's height its callers had already added: it
+  takes plain heights now, so the pavilion's panes, its hatch's glow and its board sit in their frames (the skate park's
+  sprayed shapes add it themselves). The clubhouse's windows have frames, a bar down and one across and a sill, its front
+  door two leaves and a fanlight, the terrace doors their leaves (near only). Tests for both. Ran: every check, shots by
+  day (the pavilion, the clubhouse's front and back), smoke (foot).
