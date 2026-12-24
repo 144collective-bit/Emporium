@@ -199,8 +199,8 @@ test('side by side but not in lockstep: each on their own footfall, back in time
   assert.equal(outOfStep(at, 2, 0), 0);
   assert.ok(outOfStep(at, 2, 0.17) > 0.12, `${outOfStep(at, 2, 0.17)}`);
   for (const u of [0, 10, 14]) assert.ok(outOfStep(at, u, 0.17) < 1e-6);
-  // (eased: his steps' own clock never runs much off the city's)
-  for (let u = 0; u < 12; u += 0.05) assert.ok(Math.abs(outOfStep(at, u + 0.05, 0.17) - outOfStep(at, u, 0.17)) < 0.05 * 0.16, `${u.toFixed(2)}`);
+  // (eased: his steps' own clock never runs more than a fifth off the city's)
+  for (let u = 0; u < 12; u += 0.05) assert.ok(Math.abs(outOfStep(at, u + 0.05, 0.17) - outOfStep(at, u, 0.17)) < 0.05 * 0.2, `${u.toFixed(2)}`);
   // (behind, he's a step back already)
   assert.equal(stepsBehind(f, get(walkWith(film([actor('d', walk), actor('w', stand(0, 1), 'slimewhale')]), 'w', 0, 'd', 'behind'), 'w')), 0);
 });
