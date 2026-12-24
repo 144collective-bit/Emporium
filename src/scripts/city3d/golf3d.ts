@@ -803,6 +803,39 @@ export function drawClubhouse(b: Batch, low: boolean) {
       box(b, hx1, ya, z, hx1 + 0.05, ya + hgt, z + 1.2, glass);
     }
   }
+  // The windows' joinery, near only (each was one bare pane: the loop's hunt, H52): a frame round it, a bar down its
+  // middle and one across, a sill; the front door's two leaves and its fanlight; the terrace doors' leaves
+  b.detail(() => {
+    const F = 0.05;
+    // (a bar of a frame on a wall: along it u0..u1, y0..y1, proud of its glass)
+    const bar = (w: 'x' | 'z', at: number, out: 1 | -1, u0: number, u1: number, ya: number, yb: number, d = 0.08) =>
+      w === 'x' ? box(b, u0, ya, out > 0 ? at : at - d, u1, yb, out > 0 ? at + d : at, trim) : box(b, out > 0 ? at : at - d, ya, u0, out > 0 ? at + d : at, yb, u1, trim);
+    const light = (w: 'x' | 'z', at: number, out: 1 | -1, u0: number, u1: number, ya: number, yb: number) => {
+      const m = (u0 + u1) / 2;
+      for (const u of [u0, u1]) bar(w, at, out, u - F, u + F, ya, yb);
+      bar(w, at, out, u0 - F, u1 + F, yb - 0.02, yb + 0.06);
+      bar(w, at, out, m - 0.025, m + 0.025, ya, yb - 0.02);
+      bar(w, at, out, u0 + F, u1 - F, ya + (yb - ya) * 0.62, ya + (yb - ya) * 0.62 + 0.05, 0.07);
+      bar(w, at, out, u0 - 0.1, u1 + 0.1, ya - 0.08, ya, 0.14);
+    };
+    for (const [ya, hgt, floor] of [[y0 + 0.9, 1.5, 0], [y0 + ground + 0.6, 1.3, 1]] as [number, number, 0 | 1][]) {
+      for (const [x, xb] of clubWindows('front', floor)) light('x', hz1, 1, x, xb, ya, ya + hgt);
+      for (const [x, xb] of clubWindows('back', floor)) light('x', hz0, -1, x, xb, ya, ya + hgt);
+      for (let z = hz0 + 2; z < hz1 - 1; z += 2.6) {
+        light('z', hx0, -1, z, z + 1.2, ya, ya + hgt);
+        light('z', hx1, 1, z, z + 1.2, ya, ya + hgt);
+      }
+    }
+    // (the doors: leaves `n`, their frame, a rail across each at the handles' height)
+    const doors = (at: number, out: 1 | -1, u0: number, u1: number, yb: number, n: number, head: number) => {
+      for (let k = 0; k <= n; k++) bar('x', at, out, u0 + ((u1 - u0) * k) / n - F, u0 + ((u1 - u0) * k) / n + F, y0 + 0.05, yb, 0.1);
+      bar('x', at, out, u0 - F, u1 + F, yb - 0.03, yb + 0.06, 0.1);
+      bar('x', at, out, u0, u1, head, head + 0.07, 0.09);
+      bar('x', at, out, u0, u1, y0 + 0.05, y0 + 0.3, 0.09);
+    };
+    doors(hz1, 1, CLUB_DOOR[0], CLUB_DOOR[1], y0 + 2.5, 2, y0 + 2.05);
+    doors(hz0, -1, TERRACE_GLASS[0], TERRACE_GLASS[1], y0 + 2.4, Math.round((TERRACE_GLASS[1] - TERRACE_GLASS[0]) / 1.4), y0 + 1.95);
+  });
   // (the terrace's glass doors along the back, onto the course)
   box(b, TERRACE_GLASS[0], y0 + 0.05, hz0 - 0.05, TERRACE_GLASS[1], y0 + 2.4, hz0, glass);
   const [r, soffit] = hip(hx0, hz1, hx1, hz0, top, C.roof, 0.5);

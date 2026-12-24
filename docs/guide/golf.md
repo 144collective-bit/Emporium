@@ -113,7 +113,8 @@ the owner's answers and every phase, is `docs/golf-plan.md`; its design maps are
 - **Knob Hill Golf Club** (Phase 4): golflift.ts `GOLF_CLUBHOUSE` (the grounds, house, storeys, roof, porch, terrace,
   car park, cart shed, putting green, nets, `spawn`, `door`), `CLUB_NAME`, `clubLevel()`, `GOLF_CLUBHOUSE_H`,
   `golfSolids()` (in solids.ts `SOLIDS`, tops over the grounds' level); drawn by golf3d.ts `drawClubhouse()` (its
-  windows `clubWindows()`, under the porch too since the loop's H41, the door `CLUB_DOOR`; its name
+  windows `clubWindows()`, under the porch too since the loop's H41, their joinery near only
+  since H52, the door `CLUB_DOOR`; its name
   on a board on the porch's beam, `clubName()`, `nameMat()`, `golf-name`; the nets `golf-net`), the putting green in the turf. The place `golfclub`: crestspots.ts
   (its spot), places.ts, index.ts (`data-golf-walkin`), walk.ts (its door), live.ts, CityMap.astro (its panel),
   worldmap.ts. Crestmont Hills Club, the old six holes on the hills, is retired (the owner's call, 2026-11-21).

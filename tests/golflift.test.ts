@@ -356,6 +356,34 @@ test("the club's name hangs on the porch's beam, under the storey over's windows
   assert.ok(n.x0 > C.porch[0] && n.x1 < C.porch[2], "within the porch's width");
 });
 
+// (the loop's H52: each was one bare pane, the front door a blank one twice as wide)
+test("the clubhouse's windows and doors have their joinery: a bar down each window's middle, the door in two leaves", async () => {
+  const THREE = await import('three');
+  const { Batch } = await import('../src/scripts/city3d/kit');
+  const { GOLF_CLUBHOUSE: C, clubLevel } = await import('../src/scripts/city3d/golflift');
+  const { CLUB_DOOR, clubWindows, drawClubhouse } = await import('../src/scripts/city3d/golf3d');
+  const b = new Batch();
+  drawClubhouse(b, true);
+  const g = new THREE.Group();
+  b.build(g, { cast: false, receive: false, lift: false });
+  g.updateMatrixWorld(true);
+  const ms: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && ms.push(o));
+  const off = (x: number, y: number, back: boolean) => {
+    const z = back ? C.house[1] : C.house[3];
+    const d = back ? -1 : 1;
+    const hit = new THREE.Raycaster(new THREE.Vector3(x, clubLevel() + y, z + d * 0.2), new THREE.Vector3(0, 0, -d), 0, 0.3).intersectObjects(ms, false)[0];
+    return 0.2 - (hit?.distance ?? 1);
+  };
+  for (const [side, back] of [['front', false], ['back', true]] as const)
+    for (const floor of [0, 1] as const)
+      for (const [x, xb] of clubWindows(side, floor)) {
+        const y = floor ? C.storey.ground + 1 : 1.3;
+        assert.ok(off((x + xb) / 2, y, back) > off(x + 0.3, y, back) + 0.02, `${side} ${floor}: no bar in the window at ${x.toFixed(1)}`);
+      }
+  assert.ok(off((CLUB_DOOR[0] + CLUB_DOOR[1]) / 2, 1.2, false) > off(CLUB_DOOR[0] + 0.5, 1.2, false) + 0.02, 'the front door in two');
+});
+
 function nearestOnRect(h: (typeof HOLES)[number], r: readonly number[]) {
   let m = Infinity;
   for (let x = r[0]; x <= r[2]; x += 1) for (let z = r[1]; z <= r[3]; z += 1) m = Math.min(m, nearestTo(h, x, z));
