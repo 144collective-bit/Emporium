@@ -17,6 +17,7 @@ import { LOT9_LAMPS } from '../src/scripts/city3d/lot9';
 import { ENDS_LAMPS } from '../src/scripts/city3d/endswood';
 import { AIRPORT_LAMPS } from '../src/scripts/city3d/airfield';
 import { DOCK_LAMPS } from '../src/scripts/city3d/docks';
+import { IRON_LAMPS } from '../src/scripts/city3d/industry';
 import { SF_LAMPS } from '../src/scripts/city3d/southfield';
 import { STADIUM_LAMPS } from '../src/scripts/city3d/stadiumroad';
 import { LAMPS2 as KART_LAMPS } from '../src/scripts/city3d/kartside2';
@@ -58,6 +59,7 @@ test('each district gets its own post', () => {
   only(STRIP_LAMPS, 'strip', 'the Neon Mile');
   only(LOT9_LAMPS, 'cobra', 'Lot 9');
   only(ENDS_LAMPS, 'cobra', 'Endswood Estate');
+  only(IRON_LAMPS, 'cobra', 'Ironside Works');
   only(AIRPORT_LAMPS, 'airport', 'the airport');
   // The Trenches' lamps stand along its streets (streets3d.ts places them): a point on each street is its own
   for (const s of TRENCH_STREETS) {

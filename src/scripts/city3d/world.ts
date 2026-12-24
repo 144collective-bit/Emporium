@@ -1187,8 +1187,9 @@ export function buildGround(scene: THREE.Scene, lots: Record<string, LotKind>, l
       return;
     }
     // (the Docks' as The Trenches': grey sidewalks, worn concrete, in pieces a tile each round the basin; their strips
-    // along the basin's south quay and over its mouth all sidewalk; Endswood's the same, docs/estate-plan.md)
-    if (blk.ref === 'docks' || blk.ref === 'southyards' || blk.ref === 'endswood') {
+    // along the basin's south quay and over its mouth all sidewalk; Endswood's the same, docs/estate-plan.md; and Ironside
+    // Works', docs/industry-plan.md)
+    if (blk.ref === 'docks' || blk.ref === 'southyards' || blk.ref === 'endswood' || blk.ref === 'ironside') {
       const [walls, ...top] = tiledSlab(slab, SLAB);
       b.add(walls, trenchKerb);
       if (!blk.walk) for (const g of top) b.add(g, trenchKerb);

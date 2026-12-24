@@ -7,8 +7,9 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
 
 - **Ironside Works** (the owner's name; the owner's call: the industrial quarter in the west, on the south bank past
   Riverside Raceway, between the riverside road and the wall; made up; worn and smoky, sodium-lit; no trains; the
-  power station's chimneys to about 25, everything else under the old roof's cap). **Being built: Phase 1, step 1a
-  only.** Today it is data alone: nothing is drawn, and nothing else in the city reads it.
+  power station's chimneys to about 25, everything else under the old roof's cap). **Being built: Phase 1, steps 1a
+  and 1b.** Today it is its streets, sidewalks, worn concrete yards and lamps, with the traffic round its ring: nothing
+  stands on it yet, and its footpaths aren't drawn (step 1c).
 - **Its data is `industry.ts`** (DOM-free, `tests/industry.test.ts`), in fixed world numbers, today's (as the Docks':
   no `SOUTH_SHIFT` or `WIDEN` to add; nothing in it reads the edge, so it's the same at both sizes of world):
   - **The land:** `IRON_EDGE`, a wandering outline (x about -750 to -594, z 143 to 344), a street's width off the
@@ -16,7 +17,7 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   - **The streets** (`IRON_STREETS`, one lane each way): **Ironside Road** (`iron-road`) leaves the riverside road
     (`ew4-w`) at a junction of its own (`JUNCTION`, x -636) and runs round the east of that road's turning loop to
     its ring (`iron-ring`, a closed loop round the power station's land, bending round the knoll); three lanes off
-    the ring's corners into the yards (`IRON_LANES`: Tank Lane `iron-works`, Breakers Lane `iron-scrap`, Depot Lane
+    the ring into the yards (`IRON_LANES`: Tank Lane `iron-works`, Breakers Lane `iron-scrap`, Depot Lane
     `iron-depot`). `IRON_CROSSINGS` (five, no lights). The turning loop and its stub keep their own ground
     (`LOOP_CLEAR`): the loop is there only at today's size of world, which is why the road doesn't leave from it.
   - **The blocks** (`IRON_BLOCKS`, outlines inside their sidewalks, turned as the street plan's): `iron-core` (the
@@ -28,5 +29,17 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
     cottages: nowhere a dead end on foot.
   - **The lamps** (`IRON_LAMPS`: x, z, the arm's way, the foot's height): along Ironside Road's sidewalks, a side in
     turn, clear of the crossings and the paths' mouths; sodium once `lampStyle()` knows the quarter (step 1c).
-- **Still to come in Phase 1** (the plan's steps): 1b the streets, crossings and blocks in the street plan and the
-  snapshot; 1c the land (`KEEPS`, `INFLUENCES`, the seams, `BY_CHARACTER`, the woods, the lamps); 1d its lazy chunk.
+- **In the city** (step 1b): `cityPlan()` pushes its streets, crossings and blocks (ref `ironside`) after the country
+  roads are split, as it does the golf club's drive, so the riverside road stays one country road; `ruralfence.ts`
+  opens that road's fence at the junction (`IRON_GAP`). The traffic's routes (routes.ts) take the road, the ring and
+  the lanes by themselves. Its area is `ironside` in `areas.ts` (an `industry`, as the Docks: no hedge or wall along
+  its yards' edges, a gravel bank); world.ts draws its slabs as the Docks' (grey kerbs, worn concrete yards). Its land
+  is in `KEEPS` (landuse.ts: the outskirts' trees keep off it; the pines between it and the raceway stay as its
+  belt), its ground in `INFLUENCES` (ground.ts: worn round it, gravel at its edge, by `ironDist()`), its lamps placed
+  at the boot (index.ts), sodium (`SODIUM_AREAS`, lampmix.ts) cobra heads (`lampStyle()`). The bench has two views of
+  it (`ironside`, `ironside-road`).
+- **Past the old edge:** more than half of it stands west of x -680 (`EXT`), on the strip out to the wall: the
+  owner's call and signed-off map. `tests/wall.test.ts` and `tests/layout.test.ts` take it as an exception by name;
+  everything else still stands inside the old edge. The seam map (`landMap()`) stops at x -680.
+- **Still to come in Phase 1** (the plan's steps): 1c its lazy chunk (the footpaths and their bollards, the lanes'
+  ends, the junction's dressing).

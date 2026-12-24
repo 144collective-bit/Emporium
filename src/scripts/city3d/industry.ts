@@ -77,6 +77,9 @@ export function inIronside(x: number, z: number, m = 0): boolean {
   return inside(IRON_EDGE, p) ? m >= 0 || d > -m : d < m;
 }
 
+/** How far x, z is outside the quarter's land (0 on it): the ground's worn round it (ground.ts) */
+export const ironDist = (x: number, z: number) => (inside(IRON_EDGE, [x, z]) ? 0 : distTo(IRON_EDGE, [x, z], true));
+
 /**
  * The riverside road's turning loop and its stub (rural.ts: there at today's size of world, where the road ends at
  * x -654.3): its middle and how far round it the quarter's blocks keep off, so the loop, its verge and its fence stay
@@ -89,15 +92,18 @@ export const LOOP_CLEAR = { at: [-654.3, 155] as Pt, r: 12.5, stub: [-654.3, 137
 /** The riverside road's line (`ew4-w`, z) and where Ironside Road leaves it: east of the loop, clear of its kerb */
 export const RIVER_ROAD_Z = 137;
 export const JUNCTION: Pt = [-636, RIVER_ROAD_Z];
+/** Where Ironside Road crosses the riverside road's fence, its verge and its ditch (x0, z0, x1, z1: ruralfence.ts leaves a gap) */
+export const IRON_GAP: Rect = [JUNCTION[0] - HALF - W - 1.2, RIVER_ROAD_Z + HALF, JUNCTION[0] + HALF + W + 1.2, RIVER_ROAD_Z + 8];
 
 /** The ring, from where Ironside Road meets it (its north-east corner): down its east side round the knoll, west along
  * the south, up the west and back along the north by the tanks. Closed: its last point is its first */
 const RING: Pt[] = [
   [-652, 180], [-651, 204], [-658, 224], [-660, 250], [-655, 276], [-652, 298], [-656, 310], [-676, 314],
-  [-694, 310], [-703, 300], [-706, 268], [-702, 236], [-707, 206], [-703, 188], [-692, 180], [-672, 177],
+  [-694, 310], [-703, 300], [-706, 268], [-702, 236], [-707, 206], [-703, 188], [-692, 180], [-684, 178.8], [-672, 177],
 ];
-/** Where each lane leaves the ring (the ring's corner) */
-const AT = { works: 14, scrap: 10, depot: 7 } as const;
+/** Where each lane leaves the ring (a point of its line: Tank Lane's on a straight, so the traffic turning there has
+ * no bend to round as well) */
+const AT = { works: 15, scrap: 10, depot: 7 } as const;
 
 export interface IronStreet {
   id: string;
@@ -110,7 +116,7 @@ export const IRON_STREETS: IronStreet[] = [
   // (round the loop's east side and down to the ring)
   { id: 'iron-road', name: 'Ironside Road', pts: [JUNCTION, [-637, 151], [-641, 164], [-647, 173], RING[0]], half: HALF },
   { id: 'iron-ring', name: 'Ironside Road', pts: [...RING, RING[0]], half: HALF, loop: true },
-  { id: 'iron-works', name: 'Tank Lane', pts: [RING[AT.works], [-700, 168]], half: HALF },
+  { id: 'iron-works', name: 'Tank Lane', pts: [RING[AT.works], [-690, 166.5]], half: HALF },
   { id: 'iron-scrap', name: 'Breakers Lane', pts: [RING[AT.scrap], [-722, 270]], half: HALF },
   { id: 'iron-depot', name: 'Depot Lane', pts: [RING[AT.depot], [-674, 330]], half: HALF },
 ];
@@ -197,7 +203,7 @@ const ROAD_EAST = offsetLine(street('iron-road').pts, -IN);
 const ROAD_WEST = offsetLine(street('iron-road').pts, IN);
 /** An outline turned to run counter-clockwise from above (west side going south first) */
 const ccw = (poly: Pt[]): Pt[] => (poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) > 0 ? [...poly].reverse() : poly);
-const [works, scrap, depot] = IRON_LANES.map((l) => cut(l, 3));
+const [works, scrap, depot] = IRON_LANES.map((l) => cut(l, 3.6));
 export const IRON_BLOCKS: IronBlock[] = (
   [
     // Inside the ring
@@ -205,7 +211,7 @@ export const IRON_BLOCKS: IronBlock[] = (
     // North, west of the riverside road's loop: along the edge, round Tank Lane, along the ring's north side to
     // Ironside Road (where its east side and the ring's meet: worked out, as the east block's corner is), and back
     // under the loop's clearing
-    ['iron-north', 'The water works', [[-745, 149], [-746, 173], [-711, 174.6], [-703.9, 185.2], works[3], works[2], works[1], works[0], RING_OUT[15], [-653.2, 177.3], ROAD_WEST[3], [-660, 170.5], [-669.5, 171], [-670.5, 160], [-668.5, 147.5], [-690, 148.5], [-720, 146.5]]],
+    ['iron-north', 'The water works', [[-745, 149], [-746, 173], [-711, 174.6], [-703.9, 185.2], RING_OUT[14], works[3], works[2], works[1], works[0], RING_OUT[16], [-653.2, 177.3], ROAD_WEST[3], [-660, 170.5], [-669.5, 171], [-670.5, 160], [-668.5, 147.5], [-690, 148.5], [-720, 146.5]]],
     // West, along the wall's side: from under the water works down to the tip, round Breakers Lane
     ['iron-west', 'The cannery, the sawmill and the scrapyard', [[-746, 177.5], [-743, 240], [-746, 300], [-712, 302], RING_OUT[9], scrap[3], scrap[2], scrap[1], scrap[0], RING_OUT[11], RING_OUT[12], RING_OUT[13], [-712, 177]]],
     // South: the tip in its west corner, along under the ring to the cottages, round Depot Lane

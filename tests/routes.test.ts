@@ -18,6 +18,7 @@ import { CARGO_ROAD, GA_ROAD, LOOP as AIR_LOOP, ROAD as AIR_ROAD } from '../src/
 import { CREST_RECT } from '../src/scripts/city3d/crestmont';
 import { inDocks } from '../src/scripts/city3d/docks';
 
+import { IRON_STREETS, distTo } from '../src/scripts/city3d/industry';
 const roads = PLAN.streets.filter((s) => s.lanes > 0);
 /** Every point of a route, about every half tile (worked out once a route and step: several tests walk them all) */
 const POINTS = new Map<string, { at: Pt; dir: Pt }[]>();
@@ -59,6 +60,8 @@ const stadiumWay = (q: Pt) =>
 const crestWay = (q: Pt) => q[0] > HIGHWAY_BOX[2] && q[0] < CREST_RECT[2] && q[1] > CREST_RECT[1] && q[1] < CREST_RECT[3];
 /** The Docks' streets west of the highway (docks.ts): the south bank avenue out to them, their ring and Quay Road */
 const docksWay = (q: Pt) => q[0] < HIGHWAY_BOX[0] && inDocks(q[0], q[1], 30);
+// (Ironside Works' road, ring and lanes, off the riverside road west: industry.ts)
+const ironWay = (q: Pt) => IRON_STREETS.some((s) => distTo(s.pts, q) < s.half);
 /** Lot 9's lane and loops south of the highway, and the south avenue down to them (lot9.ts) */
 const lot9Way = (q: Pt) => inLot9(q[0], q[1], 6) || (Math.abs(q[0] - NS_ROADS[0].c) < NS_ROADS[0].half + 6 && q[1] > HIGHWAY_BOX[3] && q[1] < LOT9_STREETS[0].pts[0][1] + 6);
 /** Endswood's streets south of the highway (endswood.ts, docs/estate-plan.md Phase 2): Endswood Road, the Circus and the avenues down to them */
@@ -99,7 +102,7 @@ function alongPts(pts: Pt[], p: Pt) {
   return at;
 }
 
-test("every route stays on the asphalt, a car's width in from the kerb, off every slab, and inside the highway (or on Stadium Road, the kart park's, the airport's, Crestmont's, the Docks', Lot 9's and Endswood's streets, exit 6A's road in, or the country roads)", () => {
+test("every route stays on the asphalt, a car's width in from the kerb, off every slab, and inside the highway (or on Stadium Road, the kart park's, the airport's, Crestmont's, the Docks', Ironside Works', Lot 9's and Endswood's streets, exit 6A's road in, or the country roads)", () => {
   // (the country roads past the highway, their joins and turning loops: rural.ts, docs/highway-plan.md Phase 7)
   // (and the grid roads' town pieces out to them, past the last junction: the arterials, `ns` / `ew`)
   const ruralWay = (q: [number, number]) => PLAN.streets.some((s) => (s.kind === 'rural' || /^(ns|ew)\d+[es]?$/.test(s.id)) && distToStreet(s, q) < s.half + 4);
@@ -110,7 +113,7 @@ test("every route stays on the asphalt, a car's width in from the kerb, off ever
         `route ${i} leaves the road at ${q.map((v) => v.toFixed(1))}`
       );
       assert.ok(!onSlab(PLAN, q), `route ${i} drives over a sidewalk at ${q.map((v) => v.toFixed(1))}`);
-      assert.ok(insideHighway(q[0], q[1]) || fromHighway(q[0], q[1]) < HIGHWAY_HALF || stadiumWay(q) || airportWay(q) || crestWay(q) || docksWay(q) || lot9Way(q) || endsWay(q) || cornerWay(q) || exitWay(q) || ruralWay(q), `route ${i} goes out past the highway at ${q.map((v) => v.toFixed(1))}`);
+      assert.ok(insideHighway(q[0], q[1]) || fromHighway(q[0], q[1]) < HIGHWAY_HALF || stadiumWay(q) || airportWay(q) || crestWay(q) || docksWay(q) || ironWay(q) || lot9Way(q) || endsWay(q) || cornerWay(q) || exitWay(q) || ruralWay(q), `route ${i} goes out past the highway at ${q.map((v) => v.toFixed(1))}`);
     }
 });
 

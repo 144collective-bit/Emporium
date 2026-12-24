@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 under way, step 1a of 1a to 1d merged 2026-12-24): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 under way: steps 1a and 1b of three merged 2026-12-24): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -235,17 +235,28 @@ road runs round the loop's east side to the ring's north-east corner.
   crossings, five blocks (the ring's inside, north, west, south, east), five
   footpaths (one on from every lane's end) and the lamps. Nothing in the city
   reads it yet.
-- [ ] **1b. In the street plan:** the streets, crossings and blocks pushed in
-  `cityPlan()` after the country roads are split (as Larkhill's are on its
-  branch, so `ew4-w` and its dressing stay as they are but for a gap at the
-  junction); the traffic's routes; the snapshot extended with the new
-  streets and blocks.
-- [ ] **1c. The land:** `KEEPS`, `INFLUENCES`, the seams' `LAND`,
-  `BY_CHARACTER`, the woods kept off, `lampStyle()` and `SODIUM_AREAS`, the
-  lamps at the boot, the district's name where the map and the crowd read it.
-- [ ] **1d. The chunk:** `LAZY_DISTRICTS` and `serveSites()`, the footpaths
-  and kerbs drawn; the phone tier's "before" and "after" (`SHOTS_BENCH=1`)
-  and the review shots by day and night.
+- [x] **1b. In the city** (2026-12-24; 1b and 1c as first split, taken
+  together, because blocks in the street plan with no district behind them
+  are drawn as the town's, hedges and all): the streets, crossings and
+  blocks pushed in `cityPlan()` after the country roads are split (as the
+  golf club's drive is, so `ew4-w` stays one country road; its fence opens
+  at the junction, `IRON_GAP`); the traffic's routes take the road, the
+  ring and the lanes by themselves; the snapshot extended with the new
+  streets. Its area (`ironside`, an industry as the Docks are: no hedge
+  along its yards), its slabs worn concrete as the Docks', its land in
+  `KEEPS` (the pines between it and the raceway stay as its belt), its
+  ground in `INFLUENCES` (worn, gravel at its edge), its lamps at the boot,
+  sodium cobra heads (`lampStyle()`, `SODIUM_AREAS`). Tank Lane moved off
+  the ring's bend onto its north straight, so the traffic turning there
+  keeps to its lane. Two tests written against the old edge take the
+  quarter as the owner's exception, as they do the Docks and Crestmont
+  (`tests/wall.test.ts`: everything else still stands inside the old edge,
+  Ironside inside the wall and clear of its foot; `tests/layout.test.ts`:
+  the open land round what's built).
+- [ ] **1c. The chunk:** `LAZY_DISTRICTS` and `serveSites()`: the footpaths
+  and their bollards, the lanes' ends, the junction's dressing; the
+  district's name where the map and the crowd read it; the review shots
+  again and the phone tier's numbers after.
 
 ### Phase 2: the power station
 

@@ -122,7 +122,7 @@ keep it up to date when what it describes changes.
     `HIGHWAY_KEEP` (6) of the highway's centre line: its lamps stand at 4.7.
   - Phase 6a (lamps mixed at the edges) is built: `lampmix.ts` (DOM-free,
     tested in `tests/lampmix.test.ts`): `SODIUM_AREAS` (The Trenches, the
-    waterfront, the Docks, Southfield Yards), `sodiumDepth()`,
+    waterfront, the Docks, Ironside Works, Southfield Yards), `sodiumDepth()`,
     `sodiumShare()` (0 to 1 across `MIX`, 18, either side of their edge) and
     `lampTone()` (each lamp seeded from where it stands; The Trenches' dead
     and flickering ones its own), read by `buildLamps()` in world.ts. A new

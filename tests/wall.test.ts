@@ -21,6 +21,7 @@ import { SITE } from '../src/scripts/city3d/airfield';
 import { KART_PARK } from '../src/scripts/city3d/kartpark';
 import { CAMERA_FAR, SKY_RADIUS } from '../src/scripts/city3d/bounds';
 
+import { IRON_BLOCKS, IRON_STREETS } from '../src/scripts/city3d/industry';
 test('it is 200 ft of concrete: far over the Emporium, under the spire and what flies', () => {
   assert.ok(Math.abs(WALL_H * 1.8 - 60.96) < 1e-9, '200 ft at 1.8 m a tile');
   assert.equal(WALL.h, WALL_H);
@@ -64,8 +65,13 @@ test('it is solid all round: the four sides meet at the corners, nothing overlap
 test('everything that exists stands inside it, well clear: nothing moves for it', () => {
   // Every street, block and slab, the airport and the kart park
   const clear = (x: number, z: number, what: string) => assert.ok(fromWall(x, z) >= WALL.out, `${what} at ${x}, ${z} is ${fromWall(x, z)} from the wall`);
-  for (const s of PLAN.streets) for (const [x, z] of s.pts) clear(x, z, s.id);
-  for (const b of PLAN.blocks) for (const [x, z] of b.poly) clear(x, z, b.id);
+  // (Ironside Works, built since on the strip between the old edge and the west wall, the owner's call and signed-off
+  // map: inside the wall and clear of its foot and floodlights, industry.ts, tests/industry.test.ts)
+  const iron = (id: string) => IRON_STREETS.some((s) => s.id === id) || IRON_BLOCKS.some((b) => b.id === id);
+  const inside = (x: number, z: number, what: string) => assert.ok(fromWall(x, z) >= 12, `${what} at ${x}, ${z} is ${fromWall(x, z)} from the wall`);
+  for (const s of PLAN.streets) for (const [x, z] of s.pts) (iron(s.id) ? inside : clear)(x, z, s.id);
+  for (const b of PLAN.blocks) for (const [x, z] of b.poly) (iron(b.id) ? inside : clear)(x, z, b.id);
+  assert.equal(PLAN.streets.filter((s) => iron(s.id)).length + PLAN.blocks.filter((b) => iron(b.id)).length, IRON_STREETS.length + IRON_BLOCKS.length);
   for (const r of [SITE, [KART_PARK.x0, KART_PARK.z0, KART_PARK.x1, KART_PARK.z1]]) {
     clear(r[0], r[1], 'a site');
     clear(r[2], r[3], 'a site');
