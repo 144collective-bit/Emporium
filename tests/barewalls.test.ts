@@ -100,3 +100,14 @@ test("the boathouse's end windows are framed, with a bar down and one across", a
   const pane = at(0.2, 1.4);
   for (const [dz, y, what] of [[0, 1.4, 'bar down'], [0.2, 1.62, 'bar across'], [0.43, 1.4, 'frame'], [0.2, 1.17, 'sill']] as [number, number, string][]) assert.ok(pane - at(dz, y) > 0.01, `no ${what}`);
 });
+
+// (the loop's H59: a slit of sky between the back wall's top and the roof)
+test("the boathouse's long walls reach its roof: nothing seen through under the eaves", async () => {
+  const { BOATHOUSE } = await import('../src/scripts/city3d/westlake');
+  const { registerParkSites, eavesGap } = await import('../src/scripts/city3d/parklife3d');
+  const hit = await phone({ register: registerParkSites }, /^westlake boathouse$/);
+  const [x0, z0, x1] = BOATHOUSE.rect;
+  assert.ok(eavesGap() > 0.02, 'no gap to close');
+  for (let x = x0 + 0.5; x < x1 - 0.4; x += 0.5)
+    for (const f of [0.2, 0.5, 0.8]) assert.ok(hit([x, SLAB + BOATHOUSE.h + eavesGap() * f, z0 - 0.3], [0, 0, 1]) < 0.4, `sky under the eaves at ${x.toFixed(1)}`);
+});

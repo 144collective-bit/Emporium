@@ -89,7 +89,11 @@ source of truth.
 
 ## Status
 
-RUNNING
+PAUSED
+
+Closed by the owner, 2026-12-24 ("Stop this current setup"): the scheduled task is switched off, and a different loop
+takes over (building new things from the signed-off plans, one long run a night). Kept as the record. Its jobs are all
+done; the Works Board keeps the cards.
 
 ## Track A: the pro standard (model repairs)
 
@@ -1879,3 +1883,7 @@ session.)
   check, shots by day, smoke (foot).
   Seen on the way: **H59 (R1)**, a thin slit of sky shows between the boathouse's back wall's top and its roof
   (parklife3d.ts `boathouse()`: the roof has risen past the wall's top by the time it crosses it).
+- 2026-12-24, by day, the loop's last: H59 (R1). The boathouse's long walls are carried up to the roof's underside
+  (`eavesGap()`), so no sky shows under the eaves. A test. Ran: every check, a shot by day, smoke (foot). **The loop is
+  closed** (Status, above): nights 1 to 33, H1 to H59.
+

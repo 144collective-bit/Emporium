@@ -78,6 +78,12 @@ function boathouseSign() {
   return siteMat('westlake-boathouse-sign', lit(new THREE.MeshBasicMaterial({ map: tex, toneMapped: true }), 0.95, 1.15));
 }
 
+/** How far the boathouse's roof has risen over its long walls' tops where it crosses their outer faces (its eaves 0.35 out, 0.05 under the tops) */
+export function eavesGap() {
+  const [, z0, , z1] = BOATHOUSE.rect;
+  const o = 0.35;
+  return ((BOATHOUSE.ridge - BOATHOUSE.h + 0.05) * o) / ((z1 - z0) / 2 + o) - 0.05;
+}
 function boathouse(b: Batch, sign: THREE.Material) {
   const [x0, z0, x1, z1] = BOATHOUSE.rect;
   const y0 = SLAB;
@@ -100,6 +106,11 @@ function boathouse(b: Batch, sign: THREE.Material) {
   // The roof, red, overhanging; gables cream; a green fascia and trims at the corners
   const o = 0.35;
   b.add(roof(x0 - o, z0 - o, x1 + o, z1 + o, y1 - 0.05, yr), ROOF);
+  // (the long walls carried up to the roof's underside: it has risen `eavesGap()` over their tops by the time it
+  // crosses them, a slit of sky under the eaves: the loop's H59)
+  const up = eavesGap() - 0.01;
+  b.box(x0, y1 - 0.01, z0, x1 - x0, up, t, CREAM);
+  b.box(x0, y1 - 0.01, z1 - t, x1 - x0, up, t, CREAM);
   b.add(gable(x0, z0, z1, y1 - 0.004, yr - 0.25, -1), CREAM);
   b.add(gable(x1, z0, z1, y1 - 0.004, yr - 0.25, 1), CREAM);
   b.box(x0 - 0.06, y0, z1 - 0.06, 0.12, y1 - y0, 0.12, TRIM);
