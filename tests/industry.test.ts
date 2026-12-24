@@ -6,7 +6,7 @@
 // on the sidewalks, arms over the street.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, IRON_BLOCKS, IRON_CROSSINGS, IRON_EDGE, IRON_LAMPS, IRON_LANES, IRON_PATHS, IRON_STREETS, IRONSIDE_NAME, IRONSIDE_RECT, IRON_GAP, JUNCTION, ironDist, LOOP_CLEAR, PATH_W, RIVER_ROAD_Z, distTo, inIronside, inside, offsetLine, toStreet, type Pt } from '../src/scripts/city3d/industry';
+import { BOLLARD, HALF, IRON_BLOCKS, IRON_BOLLARDS, IRON_SOLIDS, IRON_CROSSINGS, IRON_EDGE, IRON_LAMPS, IRON_LANES, IRON_PATHS, IRON_STREETS, IRONSIDE_NAME, IRONSIDE_RECT, IRON_GAP, JUNCTION, ironDist, LOOP_CLEAR, PATH_W, RIVER_ROAD_Z, distTo, inIronside, inside, offsetLine, toStreet, type Pt } from '../src/scripts/city3d/industry';
 import { PLAN } from '../src/scripts/city3d/streetplan';
 import { SITE2 } from '../src/scripts/city3d/kartcircuit2';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
@@ -55,7 +55,8 @@ test('the land: inside the wall, south of the river, a street off the raceway, w
   // (open ground today: no block's slab, no solid)
   for (const [i, b] of PLAN.blocks.entries()) if (b.ref !== 'ironside') for (const p of PLAN.slabs[i]) assert.ok(!inIronside(p[0], p[1], 1), `${b.id} on Ironside's land at ${p}`);
   const [x0, z0, x1, z1] = IRONSIDE_RECT;
-  for (const s of SOLIDS) assert.ok(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
+  // (nothing solid on it but its own bollards: below)
+  for (const s of SOLIDS) assert.ok(s[4] <= BOLLARD.h || s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
 });
 
 test('the streets: off the riverside road at a junction of its own, clear of its loop; the ring closed; lanes off its corners; crossings on both streets', () => {
@@ -169,7 +170,15 @@ test('in the city: an industrial area, its trees kept off, the ground worn round
   for (const b of PLAN.blocks.filter((k) => k.ref === 'ironside')) assert.equal(areaOfBlock(b), 'ironside');
   // (no hedge or low wall along its yards' edges: the Docks' kind of edge, verges.ts)
   const [x0, z0, x1, z1] = IRONSIDE_RECT;
-  for (const s of SOLIDS) assert.ok(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || !inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2), `a solid on Ironside's land: ${s}`);
+  // (the only things solid on it its footpaths' bollards: a pair at each street end of a path, on the sidewalk)
+  const mine = SOLIDS.filter((s) => !(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1) && inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
+  assert.equal(mine.length, IRON_BOLLARDS.length);
+  assert.equal(IRON_SOLIDS.length, IRON_BOLLARDS.length);
+  assert.ok(IRON_BOLLARDS.length >= 12 && IRON_BOLLARDS.length % 2 === 0);
+  for (const p of IRON_BOLLARDS) {
+    assert.ok(toStreet(p) > HALF + 0.25 && toStreet(p) < IN + 1, `a bollard ${toStreet(p).toFixed(2)} from its street at ${p}`);
+    assert.ok(IRON_PATHS.some((f) => Math.abs(distTo(f.pts, p) - (PATH_W / 2 + 0.22)) < 0.05), `a bollard off its path at ${p}`);
+  }
   assert.ok(keptOff(-680, 250) !== null && keptOff(-720, 200) !== null, 'trees on the works');
   assert.equal(ironDist(-680, 250), 0);
   assert.ok(Math.abs(ironDist(-590, 250) - distTo(IRON_EDGE, [-590, 250], true)) < 1e-9 && ironDist(-590, 250) > 5);

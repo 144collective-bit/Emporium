@@ -14,6 +14,7 @@
  * Once built, it's held like the rest of the city: its tiles' near pieces go
  * when far away and the near forms held pass the budget (tilework.ts).
  */
+import { IRONSIDE_RECT } from './industry';
 import { GOLF_RECT } from './golflift';
 import { SWING_RECT } from './swingbridge';
 import type * as THREE from 'three';
@@ -100,6 +101,9 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'crestmont', rect: CREST_RECT, load: () => import('./crestmont3d') },
   // The Docks, the port west of The Trenches past the highway (docks.ts, docs/docks-plan.md): its streets and quays (docks3d.ts)
   { id: 'docks', rect: DOCKS_RECT, load: () => import('./docks3d') },
+  // Ironside Works, the industrial quarter west of the raceway (industry.ts, docs/industry-plan.md): its streets and
+  // footpaths (industry3d.ts)
+  { id: 'ironside', rect: IRONSIDE_RECT, load: () => import('./industry3d') },
   // The Neon Mile, the Strip east of town (strip.ts, docs/strip-plan.md): its boulevard and east road (strip3d.ts)
   // (loaded from well out, `STRIP_REACH`: its towers and the Sphere are seen from across town)
   { id: 'strip', rect: [STRIP_RECT[0] - STRIP_REACH, STRIP_RECT[1] - STRIP_REACH, STRIP_RECT[2] + STRIP_REACH, STRIP_RECT[3] + STRIP_REACH], load: () => import('./strip3d') },

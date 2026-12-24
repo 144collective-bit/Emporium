@@ -90,7 +90,9 @@ Nothing.
   plan, 1c the land, 1d the chunk). The join settled: a junction of its own on `ew4-w` at x -636, because the turning
   loop is at x -654 only at today's size of world (at x -914 in the wide test). 1a merged: `industry.ts` and its
   tests, nothing in the city reading it yet.
-- 2026-12-24, the same run: 1b merged, with 1c's land folded into it (blocks in the street plan with no district
-  behind them were drawn as the town's, with a hedge round every yard): the streets, crossings and blocks in the
-  street plan, the traffic on them, the area, the ground, the trees kept off, the lamps. Phase 1 is three steps now;
-  1c (the chunk: the footpaths) is next.
+- 2026-12-24, the same run: 1b merged, with the rest of Phase 1 in it (blocks in the street plan with no district
+  behind them were drawn as the town's, a hedge round every yard, and a district's streets have no asphalt till its
+  own chunk draws them, so the pieces couldn't go live one at a time): the streets, crossings and blocks in the street
+  plan, the traffic on them, the ring's bends eased, the area, the ground, the trees kept off, the lamps, and the
+  chunk (asphalt, centre line, footpaths, bollards). Ironside Works' Phase 1 is done; Phase 2 (the power station) is
+  next.
