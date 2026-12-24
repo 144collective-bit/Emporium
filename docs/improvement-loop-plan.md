@@ -1865,3 +1865,11 @@ session.)
   H54's shed is the builder's merchant's store, missed by H6: it takes `dress()` (southfield3d.ts), and its back a roller
   shutter, a staff door and a window; the yards' sheds keep their joints on phones, half as many, in their own draws.
   Tests for both (`tests/barewalls.test.ts`). Ran: every check, shots by day, smoke (foot).
+- 2026-12-24 (night 33), the hunt by day again, 24 spots picked the same way but 11 to 19 off: whole buildings in the frame,
+  the better distance. Four finds, all backs and sides: **H55 (R1)**, the Runway Hotel's ground floor is a solid black band
+  but on its front; **H56 (R1)**, the bus depot's back is blank on phones, its ends everywhere; **H57 (R1)**, the back of
+  the air base's visitors' centre has nothing on it but the roof's handrail; **H58 (R1)**, the small building in Westlake
+  Park at -96, -82 has one bare black window in its west gable.
+- 2026-12-24, H55 (R1) and H56 (R1). The hotel's lobby is glazed on all four sides, on a pale plinth, with posts, a rail and
+  a service door at the back (no draw added: the glass and paint it had). The depot's cladding has its joints on both ends
+  too, and on phones, half as many, in its own draw. Tests for both. Ran: every check, shots by day, smoke (foot).

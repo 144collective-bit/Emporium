@@ -313,10 +313,14 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       wallPlane(1, 2.1, x, S + 1.05, z1 + 0.03, 0, doorDark);
       b.box(x - 0.8, S + 2.35, z1, 1.6, 0.1, 0.8, steel);
     }
-    if (!low)
-      b.detail(() => {
-        for (let x = x0 + 1.5; x < x1 - 0.5; x += 1.5) wallPlane(0.05, h - 1.1, x, S + 0.9 + (h - 1.1) / 2, z1 + 0.014, 0, steel);
-      });
+    // (the cladding's joints: its ends too, and on phones, half as many: blank without them, the loop's H56)
+    near(b, () => {
+      const step = low ? 3 : 1.5;
+      const y = S + 0.9 + (h - 1.1) / 2;
+      for (let x = x0 + step; x < x1 - 0.5; x += step) wallPlane(0.05, h - 1.1, x, y, z1 + 0.014, 0, steel);
+      for (const [x, ry] of [[x0 - 0.014, -Math.PI / 2], [x1 + 0.014, Math.PI / 2]] as [number, number][])
+        for (let z = z0 + step; z < z1 - 0.5; z += step) wallPlane(0.05, h - 1.1, x, y, z, ry, steel);
+    });
     b.detail(() => {
       // Inside the bays: painted bay lines on the floor, a pit's edge, lights hanging
       for (let k = 1; k < 4; k++) b.box(x0 + (k * (x1 - x0)) / 4 - 0.06, S + 0.004, z0 + 1, 0.12, 0.004, z1 - z0 - 2, white);
