@@ -44,9 +44,10 @@ export function outOfStep(at: (u: number) => { x: number; z: number }, u: number
   const q = at(u);
   const far = (v: number) => {
     const o = at(v);
-    return smooth(Math.hypot(o.x - q.x, o.z - q.z) / 0.7);
+    // (over a good long stretch: any quicker, and his steps hurry into a run as he sets off)
+    return smooth(Math.hypot(o.x - q.x, o.z - q.z) / 1.6);
   };
-  return lag * far(u - 1) * far(u + 1);
+  return lag * far(u - 2) * far(u + 2);
 }
 
 /** A stop on his hand's way: when (seconds from the key), and where: ahead of him, up, to his right (tiles), or the point they meet at, `back` from it */
