@@ -1877,3 +1877,5 @@ session.)
   cast panels' joints, upper windows, a service door under a lamp and downpipes, all in the paint and glass the site had
   (no draw added). H58's building is the boathouse: its windows have frames, bars and sills. Tests for both. Ran: every
   check, shots by day, smoke (foot).
+  Seen on the way: **H59 (R1)**, a thin slit of sky shows between the boathouse's back wall's top and its roof
+  (parklife3d.ts `boathouse()`: the roof has risen past the wall's top by the time it crosses it).
