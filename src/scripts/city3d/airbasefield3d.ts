@@ -460,8 +460,9 @@ function shelter(b: Batch, x: number, z: number, low: boolean) {
   b.add(rim(0.9, 0.18).translate(x, 0, z - 0.45), SHELTER_DOOR);
   // (the loop's polish) A lamp over the doors, at the rim's crown, lighting the stub at night
   box(b, x - 0.35, h - 0.2, z + 0.02, x + 0.35, h + 0.02, z + 0.3, light('#fff1d0'));
-  // (on phones too: a bare vault without them, the loop's H53)
-  b.detail(() => {
+  // (on phones too: a bare vault without them, the loop's H53; there at every distance, in the shelters' own draw)
+  const near = low ? (draw: () => void) => draw() : (draw: () => void) => b.detail(draw);
+  near(() => {
     for (const k of [-1, 1]) box(b, x + k * w * 0.02 - 0.06, 0, z - 0.03, x + k * w * 0.02 + 0.06, h * 0.92, z + 0.02, SHELTER_SKIN);
     // Its arch's ribs: the joints between its cast sections, every few metres down its length
     for (let t = 4; t < d - 1; t += 4) b.add(rim(0.2, 0.08).translate(x, 0, z - t), SHELTER_DOOR);

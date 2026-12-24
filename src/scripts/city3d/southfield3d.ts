@@ -244,10 +244,12 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     const [x0, z0, x1, z1] = s.rect;
     return s.face === 'n' ? [x0, z0 - d, x1, z0] : s.face === 's' ? [x0, z1, x1, z1 + d] : s.face === 'w' ? [x0 - d, z0, x0, z1] : [x1, z0, x1 + d, z1];
   };
+  /** Near only, but on phones: there with the rest, so it costs no draw of its own */
+  const near = (b: Batch, draw: () => void) => (low ? draw() : b.detail(draw));
   /**
    * The faces a plain block turns to the yard but its door (the hunt's H6): a darker plinth at the foot, a gutter along
-   * the back with downpipes, and near, the cladding's joints (on phones too, half as many: a bare wall without them, the
-   * loop's H54) and, but on phones, the roof sheets' ribs
+   * the back with downpipes, and near, the cladding's joints (on phones too, half as many and at every distance, in
+   * the shed's own draw: a bare wall without them, the loop's H54) and, but on phones, the roof sheets' ribs
    */
   function dress(b: Batch, s: Shed, joints = true) {
     const faces = [BACK[s.face], ...SIDES[s.face]].map((face) => ({ ...s, face }));
@@ -259,7 +261,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       const [x, z] = onFace(back, u, 0.07);
       b.box(x - 0.05, S, z - 0.05, 0.1, s.h - 0.1, 0.1, steel);
     }
-    b.detail(() => {
+    near(b, () => {
       const step = low ? 2.4 : 1.2;
       if (joints)
         for (const f of faces)
@@ -351,7 +353,7 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     panel(b, back, 12, 1, 0, 2.1, doorDark, 0.03);
     panel(b, back, 14.4, 2.6, 1.1, 1.1, steel, 0.024);
     panel(b, back, 14.5, 2.4, 1.2, 0.9, glass, 0.03);
-    b.detail(() => {
+    near(b, () => {
       for (let y = 0.3; y < 2.5; y += 0.3) panel(b, back, 5, 3.2, y, 0.04, steel, 0.036);
       panel(b, back, 15.67, 0.06, 1.2, 0.9, steel, 0.036);
     });
