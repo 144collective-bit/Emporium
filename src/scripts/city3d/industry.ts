@@ -209,9 +209,9 @@ export const IRON_BLOCKS: IronBlock[] = (
     // Inside the ring
     ['iron-core', 'The power station', RING_IN],
     // North, west of the riverside road's loop: along the edge, round Tank Lane, along the ring's north side to
-    // Ironside Road (where its east side and the ring's meet: worked out, as the east block's corner is), and back
+    // Ironside Road (the corner where their kerbs meet cut off blunt, so its sidewalk stays off the asphalt), and back
     // under the loop's clearing
-    ['iron-north', 'The water works', [[-745, 149], [-746, 173], [-711, 174.6], [-703.9, 185.2], RING_OUT[14], works[3], works[2], works[1], works[0], RING_OUT[16], [-653.2, 177.3], ROAD_WEST[3], [-660, 170.5], [-669.5, 171], [-670.5, 160], [-668.5, 147.5], [-690, 148.5], [-720, 146.5]]],
+    ['iron-north', 'The water works', [[-745, 149], [-746, 173], [-711, 174.6], [-703.9, 185.2], RING_OUT[14], works[3], works[2], works[1], works[0], RING_OUT[16], [-654.4, 177.05], [-652.5, 176.3], ROAD_WEST[3], [-660, 170.5], [-669.5, 171], [-670.5, 160], [-668.5, 147.5], [-690, 148.5], [-720, 146.5]]],
     // West, along the wall's side: from under the water works down to the tip, round Breakers Lane
     ['iron-west', 'The cannery, the sawmill and the scrapyard', [[-746, 177.5], [-743, 240], [-746, 300], [-712, 302], RING_OUT[9], scrap[3], scrap[2], scrap[1], scrap[0], RING_OUT[11], RING_OUT[12], RING_OUT[13], [-712, 177]]],
     // South: the tip in its west corner, along under the ring to the cottages, round Depot Lane

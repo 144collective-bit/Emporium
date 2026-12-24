@@ -128,7 +128,7 @@ test('the blocks: five, on the land, a sidewalk off every street, off the loop, 
     for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (i || j < n - 1) assert.ok(!crosses(b.poly[i], b.poly[(i + 1) % n], b.poly[j], b.poly[(j + 1) % n]), `${b.id} crosses itself at ${b.poly[i]}`);
     for (const p of along(b.poly)) {
       // (its slab, a sidewalk out from this, stops at the kerb)
-      assert.ok(toStreet(p) > IN - 0.06, `${b.id} within ${toStreet(p).toFixed(2)} of a street at ${p}`);
+      assert.ok(toStreet(p) > IN - 1e-6, `${b.id} within ${toStreet(p).toFixed(2)} of a street at ${p}`);
       assert.ok(inIronside(p[0], p[1], -WALK_W), `${b.id} off the land at ${p}`);
       assert.ok(Math.hypot(p[0] - LOOP_CLEAR.at[0], p[1] - LOOP_CLEAR.at[1]) > LOOP_CLEAR.r + WALK_W, `${b.id} on the loop at ${p}`);
       assert.ok(Math.abs(p[0] - LOOP_CLEAR.stub[0]) > 4.5 + WALK_W || p[1] > LOOP_CLEAR.at[1], `${b.id} on the loop's stub at ${p}`);
