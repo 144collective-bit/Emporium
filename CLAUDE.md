@@ -95,7 +95,7 @@ it and has been retired completely. Build only on what's here.
 | Wallet log-in, multiplayer, the game server | `docs/guide/multiplayer.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |
 | Build mode and the grand station (both retired) | `docs/guide/retired.md` |
-| The nightly improvement loop (its standing sign-off, rules, levels and log) | `docs/improvement-loop-plan.md` |
+| The nightly build loop (its standing sign-off, rules, the plan in hand and log); the improvement loop before it, closed 2026-12-24 | `docs/build-loop-plan.md`, `docs/improvement-loop-plan.md` |
 
 ## Rules that hold everywhere
 
