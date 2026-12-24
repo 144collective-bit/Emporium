@@ -17,6 +17,15 @@ RUNNING
 1. **Ironside Works**, the industrial quarter in the west: `docs/industry-plan.md` (the owner's pick, 2026-12-24; its
    map signed off 2026-12-11). Phases 1 to 7, in order. Phase 8 (Dorras) is the owner's call and is not built without it.
 
+2. **Larkhill**, the hospital and university quarter in the east (the owner's pick, 2026-12-24: "Land Larkhill after
+   Ironside Works"). It's planned and built, Phases 0 to 7, on the branch `claude/laughing-dijkstra-v7i808` (pull
+   request #454), never merged, about a hundred commits behind `main` and in conflict with it. Landing it is not a
+   merge of that branch: its plan (`docs/campus-plan.md`, its map signed off 2026-12-11) comes to `main` first, then
+   each phase is brought over in order as its own step, onto `main` as it stands then, through every check, the shots
+   and the phone bench as any other step. Its first step re-runs its survey (`npm run campusmap`) against the city of
+   that day: if the land is no longer clear, or something that exists would have to move, that's a stop-and-ask.
+   #454 is closed, with a note, once its last phase is on `main`.
+
 When a plan's last phase is merged, the run that finished it stops and asks the owner which plan is next, under
 **Waiting on the owner**. It never picks the next plan itself.
 
@@ -69,14 +78,11 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-- **Larkhill** (found 2026-12-24): the hospital and university quarter in the east was planned and built, Phases 0 to
-  7, on 2026-12-11 and 12 on the branch `claude/laughing-dijkstra-v7i808` (pull request #454, with the industry plan's
-  first four commits under it). It was never merged, and is now about a hundred commits behind `main` and in conflict
-  with it. The loop has not touched it. The owner's call: (a) the loop brings it up to date and lands it after
-  Ironside Works, phase by phase through the checks; (b) before Ironside Works; (c) leave it.
+Nothing.
 
 ## The log
 
 - 2026-12-24: the loop set up. The industry plan's first four commits brought to `main` from #454's branch (the plan,
   the owner's answers, Phase 0's survey and signed-off map, `npm run industrymap`); the survey run again against
   today's city: the land is still clear (no solids, no blocks; only `ew4-w`, its stub and its loop).
+- 2026-12-24: the owner's call on Larkhill: landed after Ironside Works (The plan in hand, 2).
