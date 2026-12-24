@@ -843,6 +843,19 @@ function hotel(b: Batch) {
   glazing(b, x0 + 0.02, z0 + 0.5, x0 + 0.02, z1 - 0.5, 0.05, lobby - 0.1, -1);
   const mz = (z0 + z1) / 2;
   box(b, x0 - 0.1, 0, mz - 1.3, x0 + 0.04, 1.9, mz + 1.3, soft('#ffd36b'));
+  // (its glass on round the other three sides, on a pale plinth, with posts and a rail: the dark core showed there as a
+  // solid black band, the loop's H55; a service door at the back)
+  glazing(b, x1 - 0.02, z0 + 1, x1 - 0.02, z1 - 1, 0.25, lobby - 0.3, 1);
+  glazing(b, x0 + 1, z0 + 0.02, x1 - 1, z0 + 0.02, 0.25, lobby - 0.3, 1);
+  glazing(b, x0 + 1, z1 - 0.02, x1 - 1, z1 - 0.02, 0.25, lobby - 0.3, -1);
+  for (const z of [z0, z1 - 0.3]) box(b, x0 + 1, 0, z, x1 - 1, 0.25, z + 0.3, PALE);
+  box(b, x1 - 0.3, 0, z0 + 1, x1, 0.25, z1 - 1, PALE);
+  for (let x = x0 + 4; x < x1 - 2; x += 3) for (const z of [z0 - 0.03, z1 - 0.05]) box(b, x - 0.05, 0.25, z, x + 0.05, lobby, z + 0.08, STEEL);
+  for (let z = z0 + 4; z < z1 - 2; z += 3) if (Math.abs(z - mz) > 1.6) box(b, x1 - 0.05, 0.25, z - 0.05, x1 + 0.03, lobby, z + 0.05, STEEL);
+  for (const z of [z0 - 0.02, z1 - 0.04]) box(b, x0 + 1, 1.42, z, x1 - 1, 1.48, z + 0.06, STEEL);
+  box(b, x1 - 0.04, 1.42, z0 + 1, x1 + 0.02, 1.48, z1 - 1, STEEL);
+  box(b, x1 - 0.1, 0, mz - 1, x1 + 0.05, 1.95, mz + 1, STEEL);
+  box(b, x1, 0.04, mz - 0.85, x1 + 0.07, 1.8, mz + 0.85, INK);
   // The rooms: two floors to each band of glass (the texture's two rows), stone bands between, pale ends
   const bands = Math.ceil((top - lobby) / 1.9);
   for (let k = 0; k < bands; k++) {

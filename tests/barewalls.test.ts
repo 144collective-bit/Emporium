@@ -1,6 +1,7 @@
 // Walls that stood bare on phones, dressed (the loop's hunt): the air base's aircraft shelters keep their ribs and have
 // a vent and a way out in their back walls (airbasefield3d.ts, H53); the builder's merchant's store in Southfield Yards
-// has its cladding's joints and, onto its own yard, a shutter, a door and a window (southfield3d.ts, H54).
+// has its cladding's joints and, onto its own yard, a shutter, a door and a window (southfield3d.ts, H54); the Runway
+// Hotel's lobby is glazed on every side (airportgrounds3d.ts, H55); the bus depot's back and ends are jointed (H56).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -50,4 +51,30 @@ test("the merchant's store on phones: joints down its back and sides, a shutter,
     assert.ok(proud(side, 0.01) >= 2, 'a bare end wall');
   }
   for (const [u, y, what] of [[6.5, 1.45, 'shutter'], [12.5, 1, 'door'], [15, 1.6, 'window']] as [number, number, string][]) assert.ok(2 - back(u, y) > 0.025, `no ${what}`);
+});
+
+test("the Runway Hotel's lobby on phones: glass or its frames out at its face on every side, a door at the back", async () => {
+  const { HOTEL } = await import('../src/scripts/city3d/airfield');
+  const hit = await phone(await import('../src/scripts/city3d/airportgrounds3d'), /^airport hotel$/);
+  const [x0, z0, x1, z1] = HOTEL.rect;
+  for (let k = 0.08; k < 0.93; k += 0.03) {
+    const [x, z] = [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k];
+    for (const [d, side] of [[hit([x, 1, z0 - 2], [0, 0, 1]), 'north'], [hit([x, 1, z1 + 2], [0, 0, -1]), 'south'], [hit([x1 + 2, 1, z], [-1, 0, 0]), 'back']] as [number, string][])
+      assert.ok(d < 2.1, `the ${side} side's dark core shows at ${k.toFixed(2)} (${(d - 2).toFixed(2)} in)`);
+  }
+  assert.ok(hit([x1 + 2, 1, (z0 + z1) / 2], [-1, 0, 0]) < 1.95, 'no service door');
+});
+
+test("the bus depot on phones: joints down its back and both ends", async () => {
+  const { DEPOT_SHED } = await import('../src/scripts/city3d/southfield');
+  const hit = await phone(await import('../src/scripts/city3d/southfield3d'), /^southfield depot$/);
+  const [x0, z0, x1, z1] = DEPOT_SHED.rect;
+  const y = SLAB + 2.8;
+  const line = (n: number, at: (k: number) => number) => Array.from({ length: n }, (_, i) => at((i + 0.5) / n));
+  const back = line(2400, (k) => hit([x0 + 0.6 + k * (x1 - x0 - 1.2), y, z1 + 2], [0, 0, -1]));
+  assert.ok(proud(back, 0.01) >= 10, `only ${proud(back, 0.01)} along its back`);
+  for (const [x, dir] of [[x0, 1], [x1, -1]] as const) {
+    const end = line(1600, (k) => hit([x - dir * 2, y, z0 + 0.6 + k * (z1 - z0 - 1)], [dir, 0, 0]));
+    assert.ok(proud(end, 0.01) >= 5, `only ${proud(end, 0.01)} along an end`);
+  }
 });
