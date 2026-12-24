@@ -1,0 +1,256 @@
+/*
+ * Ironside Works (the owner's name; docs/industry-plan.md; the owner's call: the industrial quarter in the west, on the
+ * south bank past Riverside Raceway, between the riverside road and the wall). Phase 1: the land and the streets.
+ * DOM-free, tested in tests/industry.test.ts. Step 1a is this file alone: nothing in the city reads it yet (the street
+ * plan, the land, the lamps and the drawing take it up in the steps after).
+ *
+ * - **The land** (`IRON_EDGE`): the draft map's wandering outline (docs/industry-map.png, signed off 2026-12-11), a
+ *   street's width off the raceway's west side and clear of the wall's floodlights. `inIronside()`.
+ * - **The streets** (`IRON_STREETS`): Ironside Road in from the riverside road (`ew4-w`) at a junction of its own
+ *   (`JUNCTION`: the plan's second choice, taken because the road's turning loop, which the draft left from, stands
+ *   here only at today's size of world; in the wide test the road runs on past), down to its ring (`iron-ring`), a
+ *   wandering loop round the power station's land, bending round the knoll on its east; and three short lanes off the
+ *   ring into the yards (the water works' drive, the scrapyard's gate, the depot's). One lane each way.
+ * - **The blocks** (`IRON_BLOCKS`): the land the streets leave, a sidewalk round each: the ring's inside (the power
+ *   station), the north (the water works), the west (the cannery, the sawmill, the scrapyard), the south (the tip, the
+ *   depot, the cottages) and the east (the foundry, the knoll, the cement works). The lanes run into their blocks,
+ *   which are cut round them. The riverside road's loop and its stub keep their own ground (`LOOP_CLEAR`).
+ * - **The footpaths** (`IRON_PATHS`): through the back of every yard and on from each lane's end, so nothing is a
+ *   dead end on foot. For walking and bikes.
+ * - **Lamps** (`IRON_LAMPS`): sodium, along the sidewalks.
+ *
+ * Fixed world numbers, today's (south of the river after both widenings: no `SOUTH_SHIFT` / `WIDEN` to add). West of
+ * the old edge (x -680) it stands on the strip out to the wall, which is there at every size of world; nothing here
+ * reads the edge. Names are made up.
+ */
+import { LANE, WALK_W } from './layout';
+
+export type Pt = [number, number];
+export type Rect = [number, number, number, number];
+
+/** The district's name (the owner's): its signs and its places */
+export const IRONSIDE_NAME = 'Ironside Works';
+
+/** Its streets: one lane each way */
+export const HALF = LANE;
+const W = WALK_W;
+/** A street's middle to the far side of its sidewalk */
+const IN = HALF + W;
+
+/* ---------- The land ---------- */
+
+/** The quarter's edge, wandering (the draft's): a street's width off the raceway, clear of the wall's floodlights */
+export const IRON_EDGE: Pt[] = [
+  [-748, 146], [-720, 143], [-690, 145], [-668, 143], [-640, 144], [-612, 162], [-598, 166],
+  [-596, 200], [-599, 236], [-595, 268], [-598, 300], [-594, 326], [-600, 340],
+  [-640, 343], [-690, 339], [-722, 344], [-746, 338], [-749, 290], [-745, 240], [-750, 190],
+];
+export const IRONSIDE_RECT: Rect = [Math.min(...IRON_EDGE.map((p) => p[0])), Math.min(...IRON_EDGE.map((p) => p[1])), Math.max(...IRON_EDGE.map((p) => p[0])), Math.max(...IRON_EDGE.map((p) => p[1]))];
+
+/** How far p is from a line (closed: its last point joined to its first) */
+export function distTo(line: Pt[], p: Pt, closed = false): number {
+  let best = Infinity;
+  const n = line.length;
+  for (let i = closed ? 0 : 1; i < n; i++) {
+    const [a, b] = [line[(i + n - 1) % n], line[i]];
+    const [vx, vz] = [b[0] - a[0], b[1] - a[1]];
+    const l2 = vx * vx + vz * vz;
+    const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2)) : 0;
+    best = Math.min(best, Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vz * t));
+  }
+  return best;
+}
+/** Is p inside a closed outline */
+export function inside(poly: Pt[], p: Pt): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i], poly[j]];
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) hit = !hit;
+  }
+  return hit;
+}
+/** Is x, z on the quarter's land (`m` round it, or in from its edge if negative) */
+export function inIronside(x: number, z: number, m = 0): boolean {
+  if (x < IRONSIDE_RECT[0] - m || x > IRONSIDE_RECT[2] + m || z < IRONSIDE_RECT[1] - m || z > IRONSIDE_RECT[3] + m) return false;
+  const p: Pt = [x, z];
+  const d = distTo(IRON_EDGE, p, true);
+  return inside(IRON_EDGE, p) ? m >= 0 || d > -m : d < m;
+}
+
+/**
+ * The riverside road's turning loop and its stub (rural.ts: there at today's size of world, where the road ends at
+ * x -654.3): its middle and how far round it the quarter's blocks keep off, so the loop, its verge and its fence stay
+ * as they are
+ */
+export const LOOP_CLEAR = { at: [-654.3, 155] as Pt, r: 12.5, stub: [-654.3, 137] as Pt };
+
+/* ---------- The streets ---------- */
+
+/** The riverside road's line (`ew4-w`, z) and where Ironside Road leaves it: east of the loop, clear of its kerb */
+export const RIVER_ROAD_Z = 137;
+export const JUNCTION: Pt = [-636, RIVER_ROAD_Z];
+
+/** The ring, from where Ironside Road meets it (its north-east corner): down its east side round the knoll, west along
+ * the south, up the west and back along the north by the tanks. Closed: its last point is its first */
+const RING: Pt[] = [
+  [-652, 180], [-651, 204], [-658, 224], [-660, 250], [-655, 276], [-652, 298], [-656, 310], [-676, 314],
+  [-694, 310], [-703, 300], [-706, 268], [-702, 236], [-707, 206], [-703, 188], [-692, 180], [-672, 177],
+];
+/** Where each lane leaves the ring (the ring's corner) */
+const AT = { works: 14, scrap: 10, depot: 7 } as const;
+
+export interface IronStreet {
+  id: string;
+  name: string;
+  pts: Pt[];
+  half: number;
+  loop?: boolean;
+}
+export const IRON_STREETS: IronStreet[] = [
+  // (round the loop's east side and down to the ring)
+  { id: 'iron-road', name: 'Ironside Road', pts: [JUNCTION, [-637, 151], [-641, 164], [-647, 173], RING[0]], half: HALF },
+  { id: 'iron-ring', name: 'Ironside Road', pts: [...RING, RING[0]], half: HALF, loop: true },
+  { id: 'iron-works', name: 'Tank Lane', pts: [RING[AT.works], [-700, 168]], half: HALF },
+  { id: 'iron-scrap', name: 'Breakers Lane', pts: [RING[AT.scrap], [-722, 270]], half: HALF },
+  { id: 'iron-depot', name: 'Depot Lane', pts: [RING[AT.depot], [-674, 330]], half: HALF },
+];
+const street = (id: string) => IRON_STREETS.find((s) => s.id === id)!;
+/** The lanes: each ends in its yard (its last point), a footpath on from there */
+export const IRON_LANES = ['iron-works', 'iron-scrap', 'iron-depot'].map(street);
+
+export interface IronCrossing {
+  id: string;
+  at: Pt;
+  streets: string[];
+  lights: boolean;
+}
+export const IRON_CROSSINGS: IronCrossing[] = [
+  { id: 'iron-ew4', at: JUNCTION, streets: ['ew4-w', 'iron-road'], lights: false },
+  { id: 'iron-road-ring', at: RING[0], streets: ['iron-road', 'iron-ring'], lights: false },
+  ...IRON_LANES.map((l): IronCrossing => ({ id: `${l.id}-ring`, at: l.pts[0], streets: [l.id, 'iron-ring'], lights: false })),
+];
+/** How near p is to any of the quarter's streets' middles */
+export const toStreet = (p: Pt) => Math.min(...IRON_STREETS.map((s) => distTo(s.pts, p)));
+
+/* ---------- The footpaths ---------- */
+
+/** A footpath's width (walked and cycled: bollards where one meets a street) */
+export const PATH_W = 1.4;
+export const IRON_PATHS: { id: string; pts: Pt[] }[] = [
+  // Round the knoll's back from the ring's east side to the cottages
+  { id: 'knoll', pts: [RING[1], [-632, 214], [-616, 238], [-606, 262], [-603, 300], [-612, 322]] },
+  // From the ring's south-east corner through the cottages to meet it
+  { id: 'cottages', pts: [RING[6], [-640, 318], [-624, 322], [-612, 322]] },
+  // On from Breakers Lane's end up the wall's side to Tank Lane's end
+  { id: 'wallside', pts: [street('iron-scrap').pts[1], [-738, 262], [-742, 226], [-736, 196], [-724, 176], street('iron-works').pts[1]] },
+  // On from Depot Lane's end west behind the tip
+  { id: 'tip', pts: [street('iron-depot').pts[1], [-700, 334], [-730, 332]] },
+  // From the ring's south-west out to the tip
+  { id: 'mound', pts: [RING[8], [-712, 322], [-730, 332]] },
+];
+
+/* ---------- The blocks ---------- */
+
+/** A line moved `d` to its right as it runs (mitred at its corners; closed: a loop's) */
+export function offsetLine(pts: Pt[], d: number, closed = false): Pt[] {
+  const n = pts.length;
+  const dir = (i: number): Pt => {
+    const [a, b] = [pts[(i + n) % n], pts[(i + 1) % n]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  };
+  return pts.map((p, i): Pt => {
+    const before = closed || i > 0 ? dir(i - 1) : dir(i);
+    const after = closed || i < n - 1 ? dir(i) : dir(i - 1);
+    // (to the right of a line running along u, seen from above with z to the south: -uz, ux)
+    const [nx, nz] = [-(before[1] + after[1]), before[0] + after[0]];
+    const l = Math.hypot(nx, nz) || 1;
+    // (the mitre: further out at a corner, so each side stays `d` off its own run; capped at a sharp one)
+    const k = Math.min(2, 1 / Math.max(0.2, (nx / l) * -before[1] + (nz / l) * before[0]));
+    return [p[0] + (nx / l) * d * k, p[1] + (nz / l) * d * k];
+  });
+}
+/** The ground a lane takes out of its block: up one side from the ring, round its end and back down the other */
+function cut(l: IronStreet, from: number): Pt[] {
+  const [a, b] = l.pts;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uz] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const at = (t: number, side: number): Pt => [a[0] + ux * t - uz * side * IN, a[1] + uz * t + ux * side * IN];
+  // (its right side out, across its end a sidewalk past it, its left side back)
+  return [at(from, 1), at(len + IN, 1), at(len + IN, -1), at(from, -1)];
+}
+
+export interface IronBlock {
+  id: string;
+  /** What stands on it in the phases after (the draft's) */
+  name: string;
+  /** Its outline inside its sidewalk, counter-clockwise from above as streetplan.ts's (west side going south first) */
+  poly: Pt[];
+  walk: number;
+}
+/** The ring's two kerbs' far sides: inside it and outside (the ring runs clockwise from above: its right is inside) */
+const RING_IN = offsetLine(RING, IN, true);
+const RING_OUT = offsetLine(RING, -IN, true);
+/** Ironside Road's east side, from clear of the riverside road down to the ring */
+const ROAD_EAST = offsetLine(street('iron-road').pts, -IN);
+/** And its west side: the strip between it, the ring and the loop's clearing is the north block's */
+const ROAD_WEST = offsetLine(street('iron-road').pts, IN);
+/** An outline turned to run counter-clockwise from above (west side going south first) */
+const ccw = (poly: Pt[]): Pt[] => (poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) > 0 ? [...poly].reverse() : poly);
+const [works, scrap, depot] = IRON_LANES.map((l) => cut(l, 3));
+export const IRON_BLOCKS: IronBlock[] = (
+  [
+    // Inside the ring
+    ['iron-core', 'The power station', RING_IN],
+    // North, west of the riverside road's loop: along the edge, round Tank Lane, along the ring's north side to
+    // Ironside Road (where its east side and the ring's meet: worked out, as the east block's corner is), and back
+    // under the loop's clearing
+    ['iron-north', 'The water works', [[-745, 149], [-746, 173], [-711, 174.6], [-703.9, 185.2], works[3], works[2], works[1], works[0], RING_OUT[15], [-653.2, 177.3], ROAD_WEST[3], [-660, 170.5], [-669.5, 171], [-670.5, 160], [-668.5, 147.5], [-690, 148.5], [-720, 146.5]]],
+    // West, along the wall's side: from under the water works down to the tip, round Breakers Lane
+    ['iron-west', 'The cannery, the sawmill and the scrapyard', [[-746, 177.5], [-743, 240], [-746, 300], [-712, 302], RING_OUT[9], scrap[3], scrap[2], scrap[1], scrap[0], RING_OUT[11], RING_OUT[12], RING_OUT[13], [-712, 177]]],
+    // South: the tip in its west corner, along under the ring to the cottages, round Depot Lane
+    ['iron-south', 'The tip, the depot and the cottages', [[-746, 306], [-745, 336], [-722, 340.5], [-690, 336], [-640, 340], [-602, 337], [-598, 325], [-600, 301.2], [-649.5, 300.5], RING_OUT[6], depot[3], depot[2], depot[1], depot[0], RING_OUT[8], [-702.9, 303.9], [-712, 304.8]]],
+    // East, towards the raceway: down Ironside Road's and the ring's east side, back up inside the edge
+    ['iron-east', 'The foundry, the knoll and the cement works', [ROAD_EAST[2], ROAD_EAST[3], [-649.4, 180.8], RING_OUT[1], RING_OUT[2], RING_OUT[3], RING_OUT[4], RING_OUT[5], [-600, 299], [-597, 268], [-601, 236], [-598, 200], [-600, 168.5], [-612, 164.5]]],
+  ] as [string, string, Pt[]][]
+).map(([id, name, poly]) => ({ id, name, poly: ccw(poly), walk: W }));
+
+/* ---------- Lamps ---------- */
+
+/** The sidewalks' top (world.ts SLAB) */
+const SLAB_Y = 0.15;
+const LAMP_GAP = 18;
+/** Lamps: x, z, the way the arm reaches (over the street), the foot's height; sodium (lampposts.ts) */
+export const IRON_LAMPS: [number, number, number, number][] = (() => {
+  const out: [number, number, number, number][] = [];
+  const mouths = [...IRON_CROSSINGS.map((c) => c.at), ...IRON_PATHS.flatMap((p) => [p.pts[0], p.pts[p.pts.length - 1]])];
+  const off = HALF + 0.45;
+  let n = 0;
+  for (const s of [street('iron-road'), street('iron-ring')]) {
+    let next = LAMP_GAP / 2;
+    let run = 0;
+    for (let i = 1; i < s.pts.length; i++) {
+      const [a, b] = [s.pts[i - 1], s.pts[i]];
+      const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const [ux, uz] = [(b[0] - a[0]) / seg, (b[1] - a[1]) / seg];
+      for (; next < run + seg; next += LAMP_GAP) {
+        const d = next - run;
+        // (each side in turn, on the sidewalk just in from the kerb; the other side where the first has no sidewalk, is
+        // at a crossing or a path's mouth, or is pinched by a bend)
+        for (const side of n % 2 ? [1, -1] : [-1, 1]) {
+          const p: Pt = [a[0] + ux * d - uz * side * off, a[1] + uz * d + ux * side * off];
+          // (a lamp's arm reaches along cos ry, -sin ry: world.ts buildLamps(); back over the street)
+          const arm: Pt = [uz * side, -ux * side];
+          if (toStreet(p) < off - 0.01 || toStreet([p[0] + arm[0] * 0.4, p[1] + arm[1] * 0.4]) > off - 0.35) continue;
+          if (mouths.some((m) => Math.hypot(m[0] - p[0], m[1] - p[1]) < 4)) continue;
+          if (!IRON_BLOCKS.some((k) => !inside(k.poly, p) && distTo(k.poly, p, true) < W - 0.2)) continue;
+          out.push([+p[0].toFixed(3), +p[1].toFixed(3), Math.atan2(-arm[1], arm[0]), SLAB_Y]);
+          n++;
+          break;
+        }
+      }
+      run += seg;
+    }
+  }
+  return out;
+})();

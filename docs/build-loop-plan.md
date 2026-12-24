@@ -86,3 +86,7 @@ Nothing.
   the owner's answers, Phase 0's survey and signed-off map, `npm run industrymap`); the survey run again against
   today's city: the land is still clear (no solids, no blocks; only `ew4-w`, its stub and its loop).
 - 2026-12-24: the owner's call on Larkhill: landed after Ironside Works (The plan in hand, 2).
+- 2026-12-24, the first run: Ironside Works' Phase 1 split into four steps in its plan (1a the data, 1b the street
+  plan, 1c the land, 1d the chunk). The join settled: a junction of its own on `ew4-w` at x -636, because the turning
+  loop is at x -654 only at today's size of world (at x -914 in the wide test). 1a merged: `industry.ts` and its
+  tests, nothing in the city reading it yet.
