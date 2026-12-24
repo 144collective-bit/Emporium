@@ -64,7 +64,8 @@ unticked then (needing work, or not tried yet).
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
 | [inventory-plan](inventory-plan.md) | 1–3 and 5 built; 4 waits on multiplayer; 6–7 proposed |
 | [buildout-plan](buildout-plan.md) | Not started: Phase 0's questions are for the owner |
-| [industry-plan](industry-plan.md) | Written 2026-12-11 on the owner's pick (the industrial quarter first, the west's works beyond Riverside Raceway): the owner's answers in (Ironside Works, no trains, chimneys to about 25, scenery first, Riverside Raceway finished first); Phase 0 (the survey and the drawing) done 2026-12-11: `docs/industry-map.png` (`npm run industrymap`), the land clear, 156 by 201, the map signed off the same day; Phase 1 on waits for the raceway |
+| [industry-plan](industry-plan.md) | Ironside Works, the industrial quarter in the west. Phase 0 (the survey and the map) signed off 2026-12-11; Phases 1 to 7 open and the build loop's plan in hand (2026-12-24) |
+| [build-loop-plan](build-loop-plan.md) | Running nightly from 2026-12-24 (one long run at 22:07 GMT): builds the plan in hand step by step and merges on green, on the owner's standing sign-off |
 | [blend-plan](blend-plan.md) | Phases 0–4 built; 5–10 not marked (later plans did much of it) |
 | [faces-plan](faces-plan.md) | 1–3 done; 4 (faces that move) optional, not started |
 | [crestmont-plan](crestmont-plan.md) | Phases 1–9 and 11 built; 10 (an estate of your own) optional |

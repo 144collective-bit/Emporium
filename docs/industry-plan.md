@@ -8,8 +8,9 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Phase 1 on waits for Riverside Raceway (the owner's answer 7).** Built a phase at a
-time, each with the owner's sign-off. Keep this plan and its row in
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open: the build loop's plan in hand
+(`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
+time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
 
 ## What the owner asked
