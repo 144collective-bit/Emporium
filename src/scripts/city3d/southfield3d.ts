@@ -244,9 +244,12 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     const [x0, z0, x1, z1] = s.rect;
     return s.face === 'n' ? [x0, z0 - d, x1, z0] : s.face === 's' ? [x0, z1, x1, z1 + d] : s.face === 'w' ? [x0 - d, z0, x0, z1] : [x1, z0, x1 + d, z1];
   };
+  /** Near only, but on phones: there with the rest, so it costs no draw of its own */
+  const near = (b: Batch, draw: () => void) => (low ? draw() : b.detail(draw));
   /**
    * The faces a plain block turns to the yard but its door (the hunt's H6): a darker plinth at the foot, a gutter along
-   * the back with downpipes, and near, the cladding's joints and the roof sheets' ribs
+   * the back with downpipes, and near, the cladding's joints (on phones too, half as many and at every distance, in
+   * the shed's own draw: a bare wall without them, the loop's H54) and, but on phones, the roof sheets' ribs
    */
   function dress(b: Batch, s: Shed, joints = true) {
     const faces = [BACK[s.face], ...SIDES[s.face]].map((face) => ({ ...s, face }));
@@ -258,11 +261,12 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
       const [x, z] = onFace(back, u, 0.07);
       b.box(x - 0.05, S, z - 0.05, 0.1, s.h - 0.1, 0.1, steel);
     }
-    if (low) return;
-    b.detail(() => {
+    near(b, () => {
+      const step = low ? 2.4 : 1.2;
       if (joints)
         for (const f of faces)
-          for (let u = 1.2; u < faceLen(f) - 0.3; u += 1.2) panel(b, f, u - 0.025, 0.05, 0.35, s.h - 0.35, steel, 0.014);
+          for (let u = step; u < faceLen(f) - 0.3; u += step) panel(b, f, u - 0.025, 0.05, 0.35, s.h - 0.35, steel, 0.014);
+      if (low) return;
       const [x0, z0, x1, z1] = s.rect;
       const ns = s.face === 'n' || s.face === 's';
       for (let t = 0.5; t < (ns ? x1 - x0 : z1 - z0) - 0.2; t += 0.5)
@@ -340,6 +344,19 @@ export function register({ low, scene }: { low: boolean; scene: THREE.Scene | nu
     panel(b, MERCHANT, 1, L - 6, 0.3, 1.6, glass);
     panel(b, MERCHANT, L - 4.2, 3, 0, 2.4, doorDark);
     panel(b, MERCHANT, 1, L - 2, MERCHANT.h - 0.95, 0.8, toon('#e0702a'));
+    // (its other walls dressed as the yards' sheds are, its back onto its own yard with a roller shutter, a staff door
+    // and a window: the loop's H54)
+    dress(b, MERCHANT);
+    const back: Shed = { ...MERCHANT, face: BACK[MERCHANT.face] };
+    panel(b, back, 4.9, 3.4, 0, 2.7, steel, 0.024);
+    panel(b, back, 5, 3.2, 0, 2.6, roofGrey, 0.03);
+    panel(b, back, 12, 1, 0, 2.1, doorDark, 0.03);
+    panel(b, back, 14.4, 2.6, 1.1, 1.1, steel, 0.024);
+    panel(b, back, 14.5, 2.4, 1.2, 0.9, glass, 0.03);
+    near(b, () => {
+      for (let y = 0.3; y < 2.5; y += 0.3) panel(b, back, 5, 3.2, y, 0.04, steel, 0.036);
+      panel(b, back, 15.67, 0.06, 1.2, 0.9, steel, 0.036);
+    });
     sign(b, 1, (MERCHANT.rect[0] + MERCHANT.rect[2]) / 2, S + MERCHANT.h - 0.55, MERCHANT.rect[1] - 0.02, [0, -1], 11, 0.62);
     b.build(into, { cast: true, receive: true });
   });

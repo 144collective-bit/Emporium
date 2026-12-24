@@ -1859,3 +1859,9 @@ session.)
   sprayed shapes add it themselves). The clubhouse's windows have frames, a bar down and one across and a sill, its front
   door two leaves and a fanlight, the terrace doors their leaves (near only). Tests for both. Ran: every check, shots by
   day (the pavilion, the clubhouse's front and back), smoke (foot).
+- 2026-12-24, H53 (R1) and H54 (R1), both bare on phones. H53's walls are the aircraft shelters', not the hangars': their
+  ribs were left out there. They're on phones too now, in the shelters' own draw (near only would cost a draw a site: the
+  base's phone draws stand at 110, 118 in the wide world, of 120), and each back wall has an exhaust louvre and a way out.
+  H54's shed is the builder's merchant's store, missed by H6: it takes `dress()` (southfield3d.ts), and its back a roller
+  shutter, a staff door and a window; the yards' sheds keep their joints on phones, half as many, in their own draws.
+  Tests for both (`tests/barewalls.test.ts`). Ran: every check, shots by day, smoke (foot).

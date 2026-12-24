@@ -108,7 +108,8 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
   tower (its base's window bands all round and plant on its roof at every distance: the loop's J18), the fire station
   (a window band round its sides and back, its roof a membrane with a rooflight strip and two plant units, J18), the
-  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch; near,
+  on phones too since the loop's H53, its ribs, and an exhaust louvre and a way out in its back wall;
   near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).
