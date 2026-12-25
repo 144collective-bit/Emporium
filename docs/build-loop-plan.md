@@ -101,3 +101,5 @@ Nothing.
 - 2026-12-25, carried on at the owner's word ("Continue"): 2b merged, the turbine hall, the boiler house, the two
   chimneys and their flues drawn and solid, the chunk loaded from further out for the far view. 2c (the fuel yard,
   the conveyor, the switchyard and the pylons) is next.
+- 2026-12-25, the same run: 2c merged, the fuel yard, the conveyor, the switchyard and the pylons with their wires.
+  Ironside Works' Phase 2 (the power station) is done; Phase 3 (the water works) is next.

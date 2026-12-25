@@ -28,6 +28,7 @@ import { BED, CREST_RECT, FOOTHILL_Z, nearHillRoad } from './crestmont';
 import { naturalAt } from './terrain';
 import { KART2_KEEP } from './kartswitch';
 import { IRONSIDE_RECT, inIronside } from './industry';
+import { PYLON_KEEPS } from './ironpower';
 import { DOCKS_RECT, inDocks } from './docks';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
@@ -169,6 +170,9 @@ export const KEEPS: Keep[] = [
   // Ironside Works west of the raceway (industry.ts, docs/industry-plan.md Phase 1): its yards and streets; the pines
   // between it and the raceway stay as its belt
   shaped('ironside', IRONSIDE_RECT, 1, (x, z, m) => inIronside(x, z, m)),
+  // ...and its power station's pylons, east across the open land south of the raceway (ironpower.ts)
+  // (the land's last faint rolls there, a few centimetres, go level under them, as under everything that stands)
+  ...PYLON_KEEPS.map((r, i) => land(`pylon-${i}`, r, 1, true)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)
   land('strip', STRIP_RECT, 3, true),

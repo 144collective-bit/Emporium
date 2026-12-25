@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 under way: 2a, its data, and 2b, the hall and the chimneys drawn, done 2026-12-25): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -275,7 +275,7 @@ road runs round the loop's east side to the ring's north-east corner.
     round every block and street (rolls.ts), so the rise the road bends
     round is level ground till Phase 4 builds it as a mound, with the tip's.
 
-### Phase 2: the power station
+### Phase 2: the power station (done, 2026-12-25)
 
 - The turbine hall, the chimneys or towers, the yard and conveyor, the
   switchyard, the pylons east along the road. Solids and doors with it.
@@ -304,9 +304,15 @@ road runs round the loop's east side to the ring's north-east corner.
   The chunk loads from further out (`IRON_REACH`, 160), so the chimneys
   are there from the raceway and across the river. No name on it yet: the
   plan gives none for a sign.
-- [ ] **2c. The yards and the wires drawn:** the fuel yard, its heaps and the
-  conveyor, the switchyard, the pylons and their wires; their solids; the
-  land under the pylons kept clear of trees.
+- [x] **2c. The yards and the wires drawn** (2026-12-25): the fuel yard (a
+  low wall, a coal-dark floor, three heaps, the conveyor climbing on its
+  legs between the chimneys to the boiler house's roof), the switchyard
+  (gravel, a fence with a gate, three transformers, two gantries and the
+  wires between), and the seven pylons with three wires sagging from one
+  to the next, east across the open land south of the raceway to its
+  service road. Their solids are the city's (`YARD_SOLIDS`); the land under
+  each pylon past the quarter is kept clear (`PYLON_KEEPS`: no tree, level
+  ground); the chunk loads round the pylons' line too. **Phase 2 is done.**
 
 ### Phase 3: the water works
 

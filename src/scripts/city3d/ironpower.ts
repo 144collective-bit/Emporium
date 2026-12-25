@@ -1,8 +1,8 @@
 /*
  * Ironside Works' power station (docs/industry-plan.md Phase 2; the quarter's land and streets are industry.ts), on the
  * land inside the ring (`iron-core`): the quarter's landmark, seen from the river and the raceway's grandstand.
- * DOM-free, tested in tests/ironpower.test.ts. The hall, the boiler house, the chimneys and the flues are drawn
- * (ironpower3d.ts, step 2b) and solid (`HALL_SOLIDS`); the yards and the pylons come with step 2c.
+ * DOM-free, tested in tests/ironpower.test.ts. All of it is drawn (ironpower3d.ts) and
+ * solid (`HALL_SOLIDS`, `YARD_SOLIDS`: solids.ts).
  *
  * - **The turbine hall** (`HALL`): a long shed along the ring's north side, its ridge east to west, a lower annexe
  *   along its south wall (the boiler house, `BOILERS`).
@@ -138,13 +138,23 @@ export const CONVEYOR_LEGS: Pt[] = CONVEYOR.legs.map((k): Pt => [CONVEYOR.from[0
 /** What's solid of the hall's side (the city's since step 2b, solids.ts): the hall and the boiler house, the chimneys'
  * plinths, the flues' legs */
 export const HALL_SOLIDS: PowerBox[] = [[...HALL.rect, HALL.ridge], [...BOILERS.rect, BOILERS.h], ...CHIMNEYS.map((c) => sq(c, CHIMNEY.plinth, CHIMNEY.top)), ...FLUE_LEGS.map((p) => sq(p, 0.16, FLUE.y))];
-/** ...and of the yards' (joined with their drawing, step 2c): the fuel yard's wall and its heaps (their middles), the
+/** The fuel yard's wall and the switchyard's fence, piece by piece (their gaps left out) */
+export const FUEL_WALL: PowerBox[] = round(FUEL_YARD.rect, 0.3, FUEL_YARD.wall, FUEL_YARD.gate, [CONVEYOR.from[0] - 1.6, CONVEYOR.from[0] + 1.6]);
+export const SWITCH_FENCE: PowerBox[] = round(SWITCHYARD.rect, 0.12, SWITCHYARD.fence, SWITCHYARD.gate);
+/** The wires: three a span, from arm to arm (and the middle one from the top), sagging this much at a span's middle */
+export const WIRE = { sag: 1.3, y: [PYLON.h - 1.2, PYLON.h - 3.4] as [number, number] };
+/** The land each pylon keeps clear (landuse.ts `KEEPS`: no tree or hedge under it, and the open land level round it,
+ * as under everything that stands; it was within a few centimetres of level there already) */
+export const PYLON_KEEPS: Rect[] = PYLONS.map(([x, z]): Rect => [x - PYLON.foot - 1, z - PYLON.foot - 1, x + PYLON.foot + 1, z + PYLON.foot + 1]);
+/** The land the quarter's chunk is loaded round: the quarter and the pylons' line east of it (districts.ts) */
+export const POWER_REACH_X = Math.max(...PYLONS.map((p) => p[0]));
+/** ...and of the yards' (the city's since step 2c): the fuel yard's wall and its heaps (their middles), the
  * conveyor's legs, the switchyard's fence, its transformers and its gantries' legs, the pylons' feet */
 export const YARD_SOLIDS: PowerBox[] = [
-  ...round(FUEL_YARD.rect, 0.3, FUEL_YARD.wall, FUEL_YARD.gate, [CONVEYOR.from[0] - 1.6, CONVEYOR.from[0] + 1.6]),
+  ...FUEL_WALL,
   ...HEAPS.map(([x, z, rx, rz, h]): PowerBox => [x - rx * 0.6, z - rz * 0.6, x + rx * 0.6, z + rz * 0.6, h]),
   ...CONVEYOR_LEGS.map((p) => sq(p, 0.3, CONVEYOR.y1)),
-  ...round(SWITCHYARD.rect, 0.12, SWITCHYARD.fence, SWITCHYARD.gate),
+  ...SWITCH_FENCE,
   ...TRANSFORMERS.map(([x, z]): PowerBox => [x - TRANSFORMER.w / 2 - TRANSFORMER.fins, z - TRANSFORMER.d / 2, x + TRANSFORMER.w / 2 + TRANSFORMER.fins, z + TRANSFORMER.d / 2, TRANSFORMER.top]),
   ...GANTRIES.flatMap((g) => [sq([g.x0, g.z], GANTRY.leg, GANTRY.h), sq([g.x1, g.z], GANTRY.leg, GANTRY.h)]),
   ...PYLONS.map((p) => sq(p, PYLON.foot, PYLON.h)),
