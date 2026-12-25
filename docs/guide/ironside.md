@@ -53,7 +53,12 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   ring's inside (`iron-core`): `HALL` and `BOILERS` (the turbine hall and the boiler house against its south wall),
   `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`),
   `FUEL_YARD`, `HEAPS` and `CONVEYOR`, `SWITCHYARD` with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the
-  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid. **Not drawn yet,
-  and its solids aren't the city's yet** (steps 2b and 2c).
+  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid: `HALL_SOLIDS` (the hall, the
+  boiler house, the chimneys' plinths, the flues' legs) are the city's; `YARD_SOLIDS` join with their drawing (2c).
+  **Drawn by `ironpower3d.ts`** (`registerPower()`, called from industry3d.ts): a site each for the hall, the boiler
+  house and each chimney with its flue. Brick from the wall atlas, windows lit at night (`ironside-glass`), a small
+  red lamp at each chimney's top; bars, ribs, rungs and pipes near only. The chunk loads from 160 out
+  (`IRON_REACH`, districts.ts), so the chimneys stand from the raceway and across the river. **The fuel yard, the
+  conveyor, the switchyard and the pylons aren't drawn yet** (step 2c). No sign names it: the plan gives no copy.
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
