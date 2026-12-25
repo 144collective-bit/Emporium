@@ -32,7 +32,7 @@ const TYRE = toon('#1e1d22');
 const YELLOW = toon('#e8b422');
 const RUST = toon('#8a4a32');
 /** The glow behind the foundry's doors: dim by day, a furnace's orange at night (small: two doorways) */
-const FORGE = siteMat('ironside-forge', lit(toon('#3a1c12', { emissive: '#ff8a2a' }), 0.25, 0.9));
+const FORGE = siteMat('ironside-forge', lit(toon('#3a1c12', { emissive: '#ff8a2a' }), 0.1, 0.9));
 
 /* ---------- The sign atlas: the five works' names, a cell each of 512 x 64 ---------- */
 
