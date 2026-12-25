@@ -864,7 +864,7 @@ next call, the same day) **in the trailer too**: below.
   buttons used in a headless browser at 320, 375, 768, 1024 and 1440 wide
   and a phone on its side, nothing sideways, no errors.
 
-### Phase 9: cut scenes in the game (built 2026-12-25, the owner's clips to approve)
+### Phase 9: cut scenes in the game (built and approved by the owner 2026-12-25)
 
 The same director playing short scenes in play. The owner's picks
 (2026-12-24): three scenes, each once and then to watch again from
