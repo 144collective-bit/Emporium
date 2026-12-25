@@ -34,6 +34,7 @@ import { ENDS_SOLIDS } from '../src/scripts/city3d/endswood';
 import { ALLOTMENT_SOLIDS } from '../src/scripts/city3d/council';
 import { REC_SOLIDS } from '../src/scripts/city3d/rec';
 import { PYLONS } from '../src/scripts/city3d/ironpower';
+import { HEADWALL } from '../src/scripts/city3d/ironwater';
 /** A box in a list by its footprint (the boxes on the south's rolling ground are lifted copies: solids.ts `onGround()`) */
 const onFoot = (list: readonly (readonly number[])[], b: readonly number[]) => list.some((q) => q[0] === b[0] && q[1] === b[1] && q[2] === b[2] && q[3] === b[3]);
 
@@ -45,8 +46,10 @@ test('every solid box stands on a block, district or the garage lot (the kart pa
   const laybyCar = (b: (typeof SOLIDS)[number]) => KERBSIDE_SOLIDS.indexOf(b) >= 0 && KERBSIDE_SOLIDS.indexOf(b) < LAYBY_CARS.length;
   const bayCar = (b: (typeof SOLIDS)[number]) => CORAL_SOLIDS.indexOf(b) >= CORAL_SOLIDS.length - CORAL_CARS.length;
   // (and Ironside Works' pylons past the quarter, on the open land south of the raceway: ironpower.test.ts)
+  // (and its water works' headwall on the river's bank: ironwater.test.ts)
+  const headwall = (b: readonly number[]) => [0, 1, 2, 3].every((k) => b[k] === HEADWALL.rect[k]);
   const pylon = (b: readonly number[]) => PYLONS.some(([x, z]) => Math.abs((b[0] + b[2]) / 2 - x) < 1e-9 && Math.abs((b[1] + b[3]) / 2 - z) < 1e-9);
-  for (const b of [...SOLIDS, ...CAMERA_ONLY]) if (!pylon(b) && !AIRPORT_SOLIDS.includes(b) && !LIBERTY_SOLIDS.includes(b) && !HARBOUR_SOLIDS.includes(b) && !METRO_SOLIDS.includes(b) && !MONO_PILLAR_SOLIDS.includes(b) && !WATERFRONT_SOLIDS.includes(b) && !NIGHT_MARKET_SOLIDS.includes(b) && !WHEEL_SOLIDS.includes(b) && !laybyCar(b) && !bayCar(b) && !MANSION_SOLIDS.includes(b) && !WELCOME_SOLIDS.includes(b) && !VERGE_SOLIDS.includes(b) && !FRINGE_SOLIDS.includes(b) && !LOT9_SOLIDS.includes(b) && !onFoot(ENDS_SOLIDS, b) && !onFoot(ALLOTMENT_SOLIDS, b) && !onFoot(REC_SOLIDS, b) && !PIER_SOLIDS.includes(b) && !UNDER_SOLIDS.includes(b) && !SWING_SOLIDS.includes(b) && !WALL_SOLIDS.includes(b) && !FLOOD_SOLIDS.includes(b) && !AIRBASE_SOLIDS.includes(b) && !AIRFIELD_SOLIDS.includes(b) && !BASE_SOLIDS.includes(b) && !onFoot(golfSolids(), b) && !(SITE_SOLIDS.includes(b) && !(b[0] >= HOTEL.block[0] && b[2] <= HOTEL.block[2] && b[1] >= HOTEL.block[1] && b[3] <= HOTEL.block[3]))) assert.ok(onSlab(b), `box ${b.join(', ')} is off the slabs`);
+  for (const b of [...SOLIDS, ...CAMERA_ONLY]) if (!pylon(b) && !headwall(b) && !AIRPORT_SOLIDS.includes(b) && !LIBERTY_SOLIDS.includes(b) && !HARBOUR_SOLIDS.includes(b) && !METRO_SOLIDS.includes(b) && !MONO_PILLAR_SOLIDS.includes(b) && !WATERFRONT_SOLIDS.includes(b) && !NIGHT_MARKET_SOLIDS.includes(b) && !WHEEL_SOLIDS.includes(b) && !laybyCar(b) && !bayCar(b) && !MANSION_SOLIDS.includes(b) && !WELCOME_SOLIDS.includes(b) && !VERGE_SOLIDS.includes(b) && !FRINGE_SOLIDS.includes(b) && !LOT9_SOLIDS.includes(b) && !onFoot(ENDS_SOLIDS, b) && !onFoot(ALLOTMENT_SOLIDS, b) && !onFoot(REC_SOLIDS, b) && !PIER_SOLIDS.includes(b) && !UNDER_SOLIDS.includes(b) && !SWING_SOLIDS.includes(b) && !WALL_SOLIDS.includes(b) && !FLOOD_SOLIDS.includes(b) && !AIRBASE_SOLIDS.includes(b) && !AIRFIELD_SOLIDS.includes(b) && !BASE_SOLIDS.includes(b) && !onFoot(golfSolids(), b) && !(SITE_SOLIDS.includes(b) && !(b[0] >= HOTEL.block[0] && b[2] <= HOTEL.block[2] && b[1] >= HOTEL.block[1] && b[3] <= HOTEL.block[3]))) assert.ok(onSlab(b), `box ${b.join(', ')} is off the slabs`);
 });
 
 test('no solid box sits on a road (but the metro\'s pillars in an avenue\'s median, metro.test.ts)', () => {

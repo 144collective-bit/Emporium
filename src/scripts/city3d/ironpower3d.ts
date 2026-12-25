@@ -45,7 +45,7 @@ const SHAFT = toon('#7a4436');
 const BAND = toon('#5e3329');
 const LIP = toon('#2a2428');
 const DUCT = toon('#77747f');
-const GLASS = siteMat('ironside-glass', lit(toon('#2b3a52', { emissive: '#ffcf8a' }), 0, 0.55));
+export const GLASS = siteMat('ironside-glass', lit(toon('#2b3a52', { emissive: '#ffcf8a' }), 0, 0.55));
 const WARN = neon('#ff2d3a', 0.8, 2.4);
 
 const box = (b: Batch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: THREE.Material) => b.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), m);

@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, under way: 3a, its data, done 2026-12-25): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -314,7 +314,7 @@ road runs round the loop's east side to the ring's north-east corner.
   each pylon past the quarter is kept clear (`PYLON_KEEPS`: no tree, level
   ground); the chunk loads round the pylons' line too. **Phase 2 is done.**
 
-### Phase 3: the water works
+### Phase 3: the water works (done, 2026-12-25)
 
 - The tanks, the pump house, the intake; the bank's stretch there made a
   low wall (`BANKS`), the rest left wandering.
@@ -333,10 +333,18 @@ road runs round the loop's east side to the ring's north-east corner.
   clear of the road's line, which it follows in the wide world. The pump
   house and the intake stand east of the draft's, by the lane's end, the
   tanks where the draft has them.
-- [ ] **3b. Drawn:** the tanks (their walls, water and bridges), the pump
-  house, the chamber and the headwall, in the quarter's chunk; their solids
-  the city's; the bank's stretch a wall in `BANKS` (the river's edge moves
-  there, by this plan) with the river's tests and the world's map following.
+- [x] **3b. Drawn** (2026-12-25): `ironwater3d.ts`, registered from the
+  quarter's chunk. The three tanks (a low wall round still water, a column,
+  a walkway out to it with yellow rails, the scraper's arm), the pump house
+  (brick, a pitched roof, tall windows lit at night, a door to Tank Lane,
+  the intake's pipe into its valve chamber) and the headwall on the bank
+  (its screen to the water, a rail, a handwheel). Their solids are the
+  city's (`WATER_SOLIDS`). **The river's south bank is a wall for 22 at the
+  headwall** (`BANK_WALL` in river.ts `BANKS`: the one stretch out of town
+  split in two round it, the same wander either side, easing down to the
+  wall over 22 each way): the water's edge moves there, by this plan, and
+  nowhere else. The tanks' arms stand still: turning them is Phase 6's.
+  **Phase 3 is done.**
 
 ### Phase 4: the factories and the depot
 

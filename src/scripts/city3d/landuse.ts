@@ -29,6 +29,7 @@ import { naturalAt } from './terrain';
 import { KART2_KEEP } from './kartswitch';
 import { IRONSIDE_RECT, inIronside } from './industry';
 import { PYLON_KEEPS } from './ironpower';
+import { HEADWALL_KEEP } from './ironwater';
 import { DOCKS_RECT, inDocks } from './docks';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
@@ -173,6 +174,8 @@ export const KEEPS: Keep[] = [
   // ...and its power station's pylons, east across the open land south of the raceway (ironpower.ts)
   // (the land's last faint rolls there, a few centimetres, go level under them, as under everything that stands)
   ...PYLON_KEEPS.map((r, i) => land(`pylon-${i}`, r, 1, true)),
+  // ...and its water works' intake's headwall on the river's bank (ironwater.ts)
+  land('iron-headwall', HEADWALL_KEEP, 1, true),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)
   land('strip', STRIP_RECT, 3, true),

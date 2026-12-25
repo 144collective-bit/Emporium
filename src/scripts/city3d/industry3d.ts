@@ -13,6 +13,7 @@ import { SLAB } from './world';
 import type { Tick } from './world';
 import { ROAD, STONE } from './palette';
 import { registerPower } from './ironpower3d';
+import { registerWater } from './ironwater3d';
 import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
 
 export const SELF = import.meta.url;
@@ -65,6 +66,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
 
   // The power station inside the ring (ironpower3d.ts, Phase 2)
   registerPower(low);
+  // The water works at Tank Lane's end (ironwater3d.ts, Phase 3)
+  registerWater(low);
 
   /* ---------- The streets ---------- */
   const street = (s: IronStreet) => {
