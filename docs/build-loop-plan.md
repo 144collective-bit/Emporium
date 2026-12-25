@@ -113,3 +113,6 @@ Nothing.
   their boards) is next.
 - 2026-12-25, the same run: 4b merged, the five works drawn from one kit with their boards, and solid. 4c (the knoll
   as a mound) is next.
+- 2026-12-25, the same run: 4c merged, the knoll built as a mound of its own on the east block (the land's rolls stay
+  flat under blocks), walked on through a new `knoll` ground layer. Phase 4 done. Phase 5 (the scrapyard and the tip)
+  is next.

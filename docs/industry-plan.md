@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, under way: 4a, its data, and 4b, drawn, done 2026-12-25; 4c, the knoll, next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -273,7 +273,8 @@ road runs round the loop's east side to the ring's north-east corner.
     loop, and far (from over the raceway).
   - **The knoll is flat for now:** the land's gentle rolls go flat under and
     round every block and street (rolls.ts), so the rise the road bends
-    round is level ground till Phase 4 builds it as a mound, with the tip's.
+    round is level ground till Phase 4 builds it as a mound (step 4c,
+    done).
 
 ### Phase 2: the power station (done, 2026-12-25)
 
@@ -346,7 +347,7 @@ road runs round the loop's east side to the ring's north-east corner.
   nowhere else. The tanks' arms stand still: turning them is Phase 6's.
   **Phase 3 is done.**
 
-### Phase 4: the factories and the depot
+### Phase 4: the factories and the depot (done, 2026-12-25)
 
 - The works from a kit (`recipes.ts`), each with its own sign in fixed
   made-up copy, one sign atlas; the truck depot, the weighbridge, the gate.
@@ -378,9 +379,16 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   tanks, the planks on their bearers, the weighbridge's plate, the hut and
   four trailers. Their solids are the city's (`WORKS_SOLIDS`; the
   weighbridge is driven over).
-- [ ] **4c. The knoll:** the rise the ring bends round, built as a mound
-  (owed since Phase 1), with whatever the ground under a point needs for
-  it to be walked on.
+- [x] **4c. The knoll** (2026-12-25): the rise the ring bends round, built
+  as a mound (owed since Phase 1). `ironknoll.ts` (DOM-free,
+  `tests/ironknoll.test.ts`): a low dome on the east block's slab between
+  the ring and the footpath round its back, about 2.5 m at its top, its
+  edge wandering, level where it meets the yard and gentle all over. The
+  land's own rolls stay flat there (rolls.ts: under every block), so it is
+  a mound of its own: drawn from the quarter's chunk (grass on its crown,
+  worn grass down its sides, bare earth at its foot; scrub and a few
+  stones, near only) and walked and driven over through a `knoll` layer in
+  `groundheight.ts`. Nothing solid on it. The tip's mound is Phase 5's.
 
 ### Phase 5: the scrapyard and the tip
 

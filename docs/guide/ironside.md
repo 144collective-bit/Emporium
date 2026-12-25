@@ -75,7 +75,7 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   **Drawn by `ironwater3d.ts`** (`registerWater()`, called from industry3d.ts): a site each tank, one for the pump
   house with its pipe and chamber, one for the headwall (on the ground, not a slab). It shares the power station's
   lit glass (`GLASS`, ironpower3d.ts). The scrapers' arms stand still (their turning is Phase 6's).
-- **The factories and the depot** (Phase 4: built; the knoll's mound, step 4c, to come): its data is `ironworks.ts` (DOM-free,
+- **The factories and the depot** (Phase 4: built): its data is `ironworks.ts` (DOM-free,
   `tests/ironworks.test.ts`): `WORKS`, five works (`foundry`, `cement`, `cannery`, `sawmill`, `depot`), each its name
   (the owner's pick, 2026-12-25: IRONSIDE FOUNDRY, GREYSTONE CEMENT, SILVERFIN CANNERY, LARCH & LOWE TIMBER, IRONSIDE
   HAULAGE), its block, its paint, its sheds (`Shed`: a rect, eaves and top, a roof `saw` / `gable` / `flat`, its doors'
@@ -86,5 +86,12 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   sign atlas (`ironside-signs`, a cell a works, in `WORKS`' order); then each works' own things. The foundry's doors
   stand ajar on a glow (`ironside-forge`: dim by day, a furnace's orange at night). It shares the power station's lit
   glass. A new works is a new entry in `WORKS` (and a cell in the atlas follows by itself, to eight).
-- **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
-  the rise the ring bends round is level till Phase 4 builds it as a mound.
+- **The knoll** (Phase 4c: `ironknoll.ts`, DOM-free, `tests/ironknoll.test.ts`): the rise the ring bends round on its
+  east side, between the foundry and the cement works. The open land's rolls go flat under and round every block and
+  street (rolls.ts), so it's a mound of its own on the east block's slab: `KNOLL` (its middle, radii, height and the
+  `lobes` its edge wanders by), `knollY(x, z)` its height over the slab (0 off it; `knollD()` how far out, `domeY()`
+  the dome, `knollPoint()` a point by bearing and share, `KNOLL_RECT` its land), `KNOLL_SCRUB` and `KNOLL_STONES`
+  (drawn only). **Walked on** through groundheight.ts's `knoll` layer (takes, on a slab). **Drawn by industry3d.ts**
+  (`knoll()`, one site): three bands of skin (grass, worn grass, bare earth) a hair over the slab with a lip down
+  into it, scrub and stones near only. Nothing solid stands on it; move or reshape it in `KNOLL` and the test says
+  what it comes too near.
