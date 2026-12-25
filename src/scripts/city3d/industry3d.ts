@@ -60,7 +60,7 @@ function strip(L: Pt[], R: Pt[], i0: number, i1: number, y: number) {
 }
 
 /** The knoll's skin (ironknoll.ts) in four tones, a geometry each: worn grass in the sun, the side in shade, dry grass
- * in patches on the crown and bare earth at its foot. A face's tone is its place on the mound: the crown's edge
+ * in one patch on the crown and bare earth at its foot. A face's tone is its place on the mound: the crown's edge
  * wanders, the shade is its north-east side, the earth shows in patches round the foot, so it reads as a rise, never
  * as rings. `lift` over the slab */
 function knollSkin(rings: number, seg: number, lift: number) {
@@ -75,7 +75,7 @@ function knollSkin(rings: number, seg: number, lift: number) {
       const [a, f] = [((i + 0.5) / seg) * Math.PI * 2, (r + 0.5) / rings];
       const patch = Math.sin(i * 12.9898 + r * 78.233) * 43758.5453;
       const h = patch - Math.floor(patch);
-      const tone = r === rings - 1 && h < 0.62 ? 'bare' : f < 0.4 + 0.12 * Math.sin(3 * a + 1) ? (h > 0.6 ? 'dry' : 'lit') : Math.cos(a + 0.9) > 0.15 + 0.3 * (h - 0.5) ? 'shade' : 'lit';
+      const tone = r === rings - 1 && h < 0.62 ? 'bare' : f < 0.4 + 0.12 * Math.sin(3 * a + 1) ? (r > 0 && Math.cos(a - 2.4) > 0.45 ? 'dry' : 'lit') : Math.cos(a + 0.9) > 0.15 + 0.3 * (h - 0.5) ? 'shade' : 'lit';
       // (facing up: going round by the bearing turns x towards z)
       const [p, q, t, u] = [at(r, i), at(r, i + 1), at(r + 1, i), at(r + 1, i + 1)];
       pos[tone].push(...p, ...q, ...t, ...q, ...u, ...t);

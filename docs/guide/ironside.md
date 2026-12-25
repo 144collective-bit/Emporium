@@ -92,6 +92,6 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   `lobes` its edge wanders by), `knollY(x, z)` its height over the slab (0 off it; `knollD()` how far out, `domeY()`
   the dome, `knollPoint()` a point by bearing and share, `KNOLL_RECT` its land), `KNOLL_SCRUB` and `KNOLL_STONES`
   (drawn only). **Walked on** through groundheight.ts's `knoll` layer (takes, on a slab). **Drawn by industry3d.ts**
-  (`knoll()`, one site): its skin in four tones by where a face is on the mound (`knollSkin()`: worn grass in the sun, the shaded side, dry patches on the crown, bare earth in patches at its foot) a hair over the slab with a lip down
+  (`knoll()`, one site): its skin in four tones by where a face is on the mound (`knollSkin()`: worn grass in the sun, the shaded side, a dry patch on the crown, bare earth in patches at its foot) a hair over the slab with a lip down
   to it, scrub and stones near only. Nothing solid stands on it; move or reshape it in `KNOLL` and the test says
   what it comes too near.
