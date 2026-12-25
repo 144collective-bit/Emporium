@@ -98,3 +98,6 @@ Nothing.
   next.
 - 2026-12-25, the same run: Phase 2 (the power station) split into three steps in the plan; 2a merged, its data
   (`ironpower.ts`) and tests, nothing in the city reading it yet. 2b (the hall and the chimneys drawn) is next.
+- 2026-12-25, carried on at the owner's word ("Continue"): 2b merged, the turbine hall, the boiler house, the two
+  chimneys and their flues drawn and solid, the chunk loaded from further out for the far view. 2c (the fuel yard,
+  the conveyor, the switchyard and the pylons) is next.

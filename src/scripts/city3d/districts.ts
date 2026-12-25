@@ -62,6 +62,7 @@ const RIVERSIDE_LAND = ((): Rect => {
 const UPTOWN_REACH = 240;
 const STRIP_REACH = 160;
 const MARKET_REACH = 80;
+const IRON_REACH = 160;
 
 export interface LazyDistrict {
   id: string;
@@ -103,7 +104,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'docks', rect: DOCKS_RECT, load: () => import('./docks3d') },
   // Ironside Works, the industrial quarter west of the raceway (industry.ts, docs/industry-plan.md): its streets and
   // footpaths (industry3d.ts)
-  { id: 'ironside', rect: IRONSIDE_RECT, load: () => import('./industry3d') },
+  // (loaded from a way out, `IRON_REACH`: its chimneys are seen from the raceway and across the river)
+  { id: 'ironside', rect: [IRONSIDE_RECT[0] - IRON_REACH, IRONSIDE_RECT[1] - IRON_REACH, IRONSIDE_RECT[2] + IRON_REACH, IRONSIDE_RECT[3] + IRON_REACH], load: () => import('./industry3d') },
   // The Neon Mile, the Strip east of town (strip.ts, docs/strip-plan.md): its boulevard and east road (strip3d.ts)
   // (loaded from well out, `STRIP_REACH`: its towers and the Sphere are seen from across town)
   { id: 'strip', rect: [STRIP_RECT[0] - STRIP_REACH, STRIP_RECT[1] - STRIP_REACH, STRIP_RECT[2] + STRIP_REACH, STRIP_RECT[3] + STRIP_REACH], load: () => import('./strip3d') },

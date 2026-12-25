@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 under way: 2a, its data, done 2026-12-25): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 under way: 2a, its data, and 2b, the hall and the chimneys drawn, done 2026-12-25): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -294,10 +294,16 @@ road runs round the loop's east side to the ring's north-east corner.
   listed (`POWER_SOLIDS`) but not yet the city's. Nothing reads it yet.
   The draft's places are kept but for the switchyard, a little smaller, to
   stand back from the ring's eased south-west bend.
-- [ ] **2b. The hall and the chimneys drawn:** the turbine hall, the boiler
-  house, the chimneys and their flues, in the quarter's chunk; their solids
-  the city's; the far view (the chimneys from the raceway and the river);
-  the phone tier's numbers after.
+- [x] **2b. The hall and the chimneys drawn** (2026-12-25):
+  `ironpower3d.ts`, registered from the quarter's chunk. The turbine hall
+  (dark brick, a stone plinth and cornice, piers between tall windows lit
+  at night, a pitched roof with a glazed monitor along its ridge, a steel
+  door in its east gable), the boiler house against it, the two chimneys
+  (a brick plinth, a tapering banded shaft, a small red lamp at the top)
+  and a flue to each on a leg. Their solids are the city's (`HALL_SOLIDS`).
+  The chunk loads from further out (`IRON_REACH`, 160), so the chimneys
+  are there from the raceway and across the river. No name on it yet: the
+  plan gives none for a sign.
 - [ ] **2c. The yards and the wires drawn:** the fuel yard, its heaps and the
   conveyor, the switchyard, the pylons and their wires; their solids; the
   land under the pylons kept clear of trees.
