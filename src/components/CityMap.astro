@@ -1678,7 +1678,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
 
     // Boot the 3D city straight away, behind the start menu
     /** Resolves once the first boot has settled (the 3D city is up, or the page says it can't be) */
-    const booted: Promise<unknown> = go3d();
+    // (?editor: the video editor over the page, no city behind it; shut on the public site as ?director is)
+    const editing = new URLSearchParams(location.search).has('editor') && directorOpen(location.hostname);
+    const booted: Promise<unknown> = editing ? import('../scripts/editor/ui').then((m) => m.createEditor(root)) : go3d();
 
     /* ---------- The start menu ---------- */
     const start = root.querySelector<HTMLElement>('[data-start]')!;

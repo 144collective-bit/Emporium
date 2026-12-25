@@ -65,8 +65,10 @@ export default defineConfig({
             output: {
               chunkFileNames: (chunk) => {
                 const ids = chunk.moduleIds.filter((id) => !id.startsWith('\0'));
-                const wallet = ids.length > 0 && ids.every((id) => id.includes('/node_modules/') && !/\/node_modules\/(three|astro|@astrojs|vite)\//.test(id));
-                return `_astro/${wallet ? 'wallet-' : ''}${chunk.name.replace(/[^\w.\-/]/g, '_')}.[hash].js`;
+                // (the video editor's media library, docs/editor-plan.md: `media-*`, on a budget of its own too)
+                const media = ids.length > 0 && ids.every((id) => /\/node_modules\/(mediabunny|@mediabunny)\//.test(id));
+                const wallet = !media && ids.length > 0 && ids.every((id) => id.includes('/node_modules/') && !/\/node_modules\/(three|astro|@astrojs|vite)\//.test(id));
+                return `_astro/${media ? 'media-' : wallet ? 'wallet-' : ''}${chunk.name.replace(/[^\w.\-/]/g, '_')}.[hash].js`;
               },
             },
           },

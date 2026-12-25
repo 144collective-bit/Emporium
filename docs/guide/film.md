@@ -274,10 +274,14 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
 - Watching one live: `/?film=trailer` (✕ or Esc stops it).
 - **Shut on the public site** (the owner's call, 2026-12-25): on
   degenemporium.com `?director` is the game as ever (`directorOpen()` in
-  directorgate.ts, asked by index.ts and CityMap.astro). It opens on a pull
+  directorgate.ts, asked by index.ts and CityMap.astro; the video editor's
+  `?editor` too). It opens on a pull
   request's preview and a local build. `?film=trailer` still plays anywhere.
 - Making one: `/?director` (the last film worked on, else a copy of the
   trailer; Copy code to put it in `films.ts`, Save file to record it).
+- **Send to editor** (the Film tab, beside Export MP4): the same export put in
+  the video editor's files (`docs/guide/editor.md`, store.ts `sendFilm()`)
+  instead of saved; Open editor opens it in a tab of its own.
 - Exporting one in the browser (Phase 3d): director's mode, the Film tab,
   Size (720p or 1080p), Export MP4 → `<film-name>-1080p.mp4` downloaded
   (filmexport.ts, its own chunk: the director `recording` and

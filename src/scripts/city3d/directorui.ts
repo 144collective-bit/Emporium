@@ -642,8 +642,8 @@ export function createDirectorUI(d: DirectorUIDeps) {
       },
     };
   }
-  /** The film made into an MP4 here (filmexport.ts, its own chunk) and saved */
-  async function exportMp4() {
+  /** The film made into an MP4 here (filmexport.ts, its own chunk) and saved, or sent to the video editor (`?editor`, docs/editor-plan.md) */
+  async function exportMp4(send = false) {
     if (exporting) return;
     if (picking) endPick();
     if (playing) pause();
@@ -659,13 +659,17 @@ export function createDirectorUI(d: DirectorUIDeps) {
         const look = dir.look();
         const blob = await m.exportFilm({ dir, film, size, canvas: d.canvas, frameSize: d.frameSize, styleFrom: look.el, logo: look.logo, progress: panel.progress, signal: ac.signal });
         const name = exportName(film.name, size);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        // (the editor's own store: where it can't be kept there, it's saved as a file)
+        const sent = send && (await import('../editor/store').then((s) => s.sendFilm(name, blob)).then(() => true, () => false));
+        if (!sent) {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        }
         panel.remove();
-        toast(`Saved ${name}`);
+        toast(sent ? 'Sent: press Open editor' : `Saved ${name}`);
       } catch (e) {
         panel.remove();
         if ((e as DOMException)?.name === 'AbortError') toast('Export cancelled');
@@ -1351,6 +1355,7 @@ export function createDirectorUI(d: DirectorUIDeps) {
       <div class="dir-row">${btn('new', 'New film')}${btn('drop', 'Delete', kept.some((f) => f.id === film.id) ? '' : 'disabled')}</div>
       <h3 class="dir-h">Export</h3>
       <div class="dir-row"><label>Size<select data-a="xsize">${(Object.keys(EXPORT_SIZES) as ExportSize[]).map((k) => `<option value="${k}"${k === xsize ? ' selected' : ''}>${k}</option>`).join('')}</select></label>${btn('export', 'Export MP4', 'title="The film made into a video file here, frame by frame (16:9, 30 a second)"', 'is-main')}</div>
+      <div class="dir-row">${btn('send', 'Send to editor', 'title="The film made into a video and put in the video editor\'s files"')}<a class="mk-btn" href="?editor" target="_blank" rel="noopener">Open editor</a></div>
       <div class="dir-row">${btn('code', 'Copy code')}${btn('file', 'Save file')}</div>
       <textarea class="dir-code" data-d="code" readonly hidden aria-label="The film as code"></textarea>
       ${problems.length || warns.length ? `<ul class="dir-bad">${problems.map((p) => `<li>${esc(p)}</li>`).join('')}${warns.join('')}</ul>` : '<p class="mk-hint">No problems: the path stays over the ground, inside the wall and out of the buildings.</p>'}
@@ -1609,6 +1614,9 @@ export function createDirectorUI(d: DirectorUIDeps) {
         );
         return;
       }
+      case 'send':
+        void exportMp4(true);
+        break;
       case 'export':
         void exportMp4();
         return;
