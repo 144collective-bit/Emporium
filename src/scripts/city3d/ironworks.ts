@@ -1,8 +1,7 @@
 /*
  * Ironside Works' factories and its depot (docs/industry-plan.md Phase 4; the quarter's land and streets are
  * industry.ts): five works, each a few sheds from one kit with its own look and its name on a board. DOM-free, tested
- * in tests/ironworks.test.ts. Step 4a is this file alone: nothing in the city reads it yet (the drawing, the signs and
- * the solids come with step 4b).
+ * in tests/ironworks.test.ts. Drawn by ironworks3d.ts, and solid (`WORKS_SOLIDS`: solids.ts).
  *
  * - **Ironside Foundry** (east, by the ring's north-east corner): a saw-tooth casting shed, a flat-roofed annexe, a
  *   short stack, wide doors to the ring with a glow behind them.
@@ -139,7 +138,7 @@ export const TRAILERS: WorksBox[] = [0, 1, 2, 3].map((k): WorksBox => [-699.5 + 
 export const WORKS_TALLEST = Math.max(STACK.top, SILO.h + SILO.cone, GALLERY.y + GALLERY.h, ...WORKS.flatMap((w) => w.sheds.map((s) => s.top)));
 
 const sq = ([x, z]: Pt, r: number, h: number): WorksBox => [x - r, z - r, x + r, z + r, h];
-/** What's solid (joined to the city's solids with the drawing, step 4b): every shed (the sawmill's too: its machines
+/** What's solid (the city's: solids.ts): every shed (the sawmill's too: its machines
  * fill it), the stack, the silos, the tanks, the planks, the hut and the trailers. The weighbridge is driven over */
 export const WORKS_SOLIDS: WorksBox[] = [
   ...WORKS.flatMap((w) => w.sheds.map((s): WorksBox => [...s.rect, s.top])),

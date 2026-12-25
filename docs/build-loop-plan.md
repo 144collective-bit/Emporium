@@ -111,3 +111,5 @@ Nothing.
 - 2026-12-25, carried on at the owner's word: the owner picked the five works' names for Phase 4 ("My set") and said
   to start. Phase 4 split into three steps; 4a merged, the works' data (`ironworks.ts`) and tests. 4b (drawn, with
   their boards) is next.
+- 2026-12-25, the same run: 4b merged, the five works drawn from one kit with their boards, and solid. 4c (the knoll
+  as a mound) is next.

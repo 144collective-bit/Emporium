@@ -1,5 +1,4 @@
-// Ironside Works' factories and depot (ironworks.ts; docs/industry-plan.md Phase 4, step 4a: the data alone, nothing
-// in the city reading it yet): five works with the owner's made-up names, each on its block and back from its
+// Ironside Works' factories and depot (ironworks.ts; docs/industry-plan.md Phase 4; drawn and solid since step 4b): five works with the owner's made-up names, each on its block and back from its
 // sidewalks, off every street, lane and footpath of the quarter, apart from one another and from what's built
 // already; everything under the old roof's cap; each board on a wall long enough for it, facing a street.
 import { test } from 'node:test';
@@ -8,10 +7,15 @@ import { CAN_TANK, CAN_TANKS, CAP, GALLERY, HUT, SILO, SILOS, STACK, TIMBER, TRA
 import { HALF, IRON_BLOCKS, IRON_LANES, IRON_PATHS, PATH_W, distTo, inside, toStreet, type Pt, type Rect } from '../src/scripts/city3d/industry';
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { WALK_W } from '../src/scripts/city3d/layout';
-import { SOLIDS } from '../src/scripts/city3d/solids';
+import { SOLIDS as ALL_SOLIDS } from '../src/scripts/city3d/solids';
+import { rollsAt } from '../src/scripts/city3d/rolls';
 import { FLIGHTS, PERIOD, REACH, poseAt } from '../src/scripts/city3d/airfield';
 import { BASE_FLIGHTS } from '../src/scripts/city3d/airbaseflights';
 
+/** Is a solid one of these (by its footprint) */
+const among = (list: readonly (readonly number[])[], s: readonly number[]) => list.some((b) => [0, 1, 2, 3].every((k) => Math.abs(b[k] - s[k]) < 1e-9));
+/** The city's solids but the works' own */
+const SOLIDS = ALL_SOLIDS.filter((s) => !among(WORKS_SOLIDS, s));
 const corners = (r: readonly number[]): Pt[] => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
 const apart = (a: readonly number[], b: readonly number[], m = 0) => a[2] + m <= b[0] || b[2] + m <= a[0] || a[3] + m <= b[1] || b[3] + m <= a[1];
 /** How near a rect comes to a line */
@@ -56,6 +60,11 @@ test('everything on its block, back from the sidewalks, off the streets, lanes a
     for (const s of SOLIDS) assert.ok(apart(b, s), `${b} on a solid: ${s}`);
   }
   for (const [i, a] of WORKS_SOLIDS.entries()) for (const b of WORKS_SOLIDS.slice(i + 1)) assert.ok(apart(a, b), `${a} on ${b}`);
+  // (all of it the city's, the land level under each)
+  for (const b of WORKS_SOLIDS) {
+    assert.ok(among(ALL_SOLIDS, b), `${b} isn't solid in the city`);
+    assert.equal(rollsAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), 0);
+  }
   assert.ok(WORKS_TALLEST < EMPORIUM_ROOF - 0.5, `${WORKS_TALLEST}`);
   // (nothing here is tall, but the stack and the silos are checked under every flight all the same)
   for (let t = 0; t < PERIOD; t += 0.5)
