@@ -75,5 +75,12 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   **Drawn by `ironwater3d.ts`** (`registerWater()`, called from industry3d.ts): a site each tank, one for the pump
   house with its pipe and chamber, one for the headwall (on the ground, not a slab). It shares the power station's
   lit glass (`GLASS`, ironpower3d.ts). The scrapers' arms stand still (their turning is Phase 6's).
+- **The factories and the depot** (Phase 4, under way): its data is `ironworks.ts` (DOM-free,
+  `tests/ironworks.test.ts`): `WORKS`, five works (`foundry`, `cement`, `cannery`, `sawmill`, `depot`), each its name
+  (the owner's pick, 2026-12-25: IRONSIDE FOUNDRY, GREYSTONE CEMENT, SILVERFIN CANNERY, LARCH & LOWE TIMBER, IRONSIDE
+  HAULAGE), its block, its paint, its sheds (`Shed`: a rect, eaves and top, a roof `saw` / `gable` / `flat`, its doors'
+  side, an open side) and its board's place; and each one's own: `STACK`, `SILOS` and `GALLERY`, `CAN_TANKS`,
+  `TIMBER`, `WEIGHBRIDGE`, `HUT`, `TRAILERS`. `WORKS_SOLIDS` lists what's solid. **Not drawn yet, and its solids
+  aren't the city's** (step 4b).
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
