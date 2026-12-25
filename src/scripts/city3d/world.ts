@@ -86,6 +86,12 @@ export function addPool(x: number, z: number, size: number, y = SLAB, sodium = f
   pools.push({ x, z, y, size, sodium });
 }
 
+/** The next frame sets every lamp as its sky has it, none trickling on: the first, and a film's cut from day to night */
+let lampSnap = true;
+export const snapLamps = () => {
+  lampSnap = true;
+};
+
 /** Every tree, lamp and pool placed (the site worker takes the main thread's: sitework.ts) */
 export interface Placed {
   trees: typeof trees;
@@ -1668,13 +1674,13 @@ export function buildLamps(scene: THREE.Scene, low = false, tick?: (f: Tick) => 
   }
   if (!switching.length || !tick) return;
   const c = new THREE.Color();
-  // The first frame sets every lamp as it stands (no trickle: a visit that starts at night finds them on)
-  let first = true;
+  // The first frame sets every lamp as it stands (no trickle: a visit that starts at night finds them on), and a
+  // film's cut to another sky (`snapLamps()`)
   tick(({ night, t }) => {
     for (const s of switching) {
       let changed = false;
       for (let i = 0; i < s.lamps.length; i++) {
-        const g = lampGlow(s.lamps[i], night, s.seeds[i], t, !first);
+        const g = lampGlow(s.lamps[i], night, s.seeds[i], t, !lampSnap);
         if (g === s.glow[i]) continue;
         s.glow[i] = g;
         changed = true;
@@ -1685,6 +1691,6 @@ export function buildLamps(scene: THREE.Scene, low = false, tick?: (f: Tick) => 
       if (s.halo) s.halo.needsUpdate = true;
       if (s.pool) s.pool.instanceColor!.needsUpdate = true;
     }
-    first = false;
+    lampSnap = false;
   });
 }

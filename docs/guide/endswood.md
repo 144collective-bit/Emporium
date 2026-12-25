@@ -427,7 +427,7 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   `PLOT` and `GATES` (all that file is now), its gates on Gate Lane at `HEAD`; the wall and gates, the double garage
   (`CAR_HOME`, `BIKE_HOME`, `HOME_GARAGE_DOOR`), the workshop (`docs/workshop-plan.md`: 9.2 by 4.8, walked into through its roller door; `WORKSHOP_BAY` the lift your car comes to while its menu is open, `WORKSHOP_BIKE`, `WORKSHOP_THINGS` its fittings, `HOME_WORKSHOP_DOOR` the prompt at its console inside, `WORKSHOP_VIEWS` the menu's camera by part), the house with its room
   (`ROOM`, `FURNITURE`, `HOME_PORTALS`, `HOME_USES`: the wardrobe and the stash; `DEN_SEAT`, his chair at the den's
-  trading desk, where every visit starts sat (the owner's call, 2026-11-30), up out of it onto `DEN_WAKE` when you
+  trading desk, where every visit starts sat (the owner's call, 2026-11-30), the first visit's after the waking scene (`docs/guide/film.md`), up out of it onto `DEN_WAKE` when you
   first move (`DEN_CHAIR_RECT`, moments.ts `chairMark()`); `HOME_WAKE` and `SOFA_SEAT`, the room's spot by the sofa
   where he woke before (Getting started's walk there still lands there), `HOME_WAITS`, the ways out that wait while the street loads, and
   the room's curtains, `ROOM_WINDOWS`, `CURTAIN`, `curtainPanels()`, drawn by home3d.ts `addCurtains()`, following

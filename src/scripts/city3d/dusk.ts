@@ -32,7 +32,8 @@ export const FLICKER_ON = 0.9;
 export interface Lamp {
   on: number;
 }
-export const newLamp = (): Lamp => ({ on: -1 });
+const OFF = -1;
+export const newLamp = (): Lamp => ({ on: OFF });
 
 const frac = (x: number) => x - Math.floor(x);
 
@@ -53,11 +54,15 @@ export function flickerOn(s: number, seed: number) {
 export function lampGlow(l: Lamp, night: number, seed: number, t: number, trickle = true): number {
   const moment = SWITCH_FROM + seed * (SWITCH_TO - SWITCH_FROM);
   if (night < moment) {
-    l.on = -1;
+    l.on = OFF;
     return 0;
   }
-  if (!trickle) return 1;
-  if (l.on < 0) l.on = t + frac(seed * 7.13) * TRICKLE;
+  if (!trickle) {
+    // (settled: it doesn't strike on the next frame either)
+    if (l.on === OFF) l.on = t - FLICKER_ON;
+    return 1;
+  }
+  if (l.on === OFF) l.on = t + frac(seed * 7.13) * TRICKLE;
   return flickerOn(t - l.on, seed);
 }
 

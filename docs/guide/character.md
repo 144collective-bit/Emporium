@@ -196,7 +196,7 @@ keep it up to date when what it describes changes.
 - Every character is one shared Degen body (`src/scripts/city3d/character.ts`),
   sculpted after the brand art at human proportions (about 1.3 tall at
   scale 1, six and a half heads, hips `HIP_HEIGHT` 0.62), with knees,
-  elbows, wrists (`Limb.wrist` { roll, bend }, zero by default so nothing
+  elbows, wrists (`Limb.wrist` { roll, bend, flex }, zero by default so nothing
   moves unless a pose asks; fighting turns the fist) and hand sockets. It's
   drawn at one size for everyone (**`FIGURE_SCALE` 0.66** in figure.ts,
   re-exported by skeleton.ts, DOM-free so the game server reads it too; the

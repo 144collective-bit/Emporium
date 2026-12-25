@@ -61,7 +61,10 @@ keep it up to date when what it describes changes.
   seated state); life.ts's people tick walks them (a walker on a crossing
   or waiting at a kerb, `Person.cross` / `wait`, joins the other block's
   lane at the corner it arrives at; stops and faces you within reach;
-  sitters go in past 0.6 of rain). Nothing new is drawn. Phase 4 (buses,
+  sitters go in past 0.6 of rain; and, while a film plays, bent round
+  any spot it keeps clear, smoothly from its soft edge, walkers turned with
+  the curve, makeway.ts `makeWay()` and `wayFace()` over `clearings` in
+  `place()`: the film plan's Phase 4c). Nothing new is drawn. Phase 4 (buses,
   boats and the weather's small reactions) is built: `transit.ts`
   (DOM-free, tested in `tests/transit.test.ts`: `BUS_STOPS` from the
   street plan, along every avenue in town each way (and a few round

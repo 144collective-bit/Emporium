@@ -1299,6 +1299,11 @@
 .set-foot .mk-confirm {
   flex: 1 1 100%;
 }
+.set-play {
+  min-width: 7.5em;
+  flex: none;
+}
+.set-play[aria-disabled="true"],
 .set-foot .mk-btn[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;

@@ -6,6 +6,7 @@
  * `actions` are the rows that aren't kept (Sound and the walk's first person): the city fills them in once it's up,
  * and says when they change (`acted()`) so the tab can repaint.
  */
+import type { SceneId } from './scenes';
 import { cleanSettings, LABELS_KEY, SETTINGS_KEY, WALK_KEY, type Settings } from './settings';
 
 type Listener = (s: Readonly<Settings>, keys: readonly (keyof Settings)[]) => void;
@@ -62,6 +63,13 @@ export function onSettings(fn: Listener) {
   return () => void subs.delete(fn);
 }
 
+/** The cut scenes (cutscenes.ts, docs/film-plan.md Phase 9): the ones seen can be watched again, from the city */
+export interface ScenesAction {
+  seen(id: SceneId): boolean;
+  /** Whether one can play now (not behind the title) */
+  ready(): boolean;
+  play(id: SceneId): void;
+}
 export interface Action {
   on(): boolean;
   set(on: boolean): void | Promise<unknown>;
@@ -70,7 +78,7 @@ export interface Action {
  * The rows that act on the city now, filled in by the city (none before it's up); `soundWanted`, Sound turned on
  * before there was a sound to turn on (the city turns it on when it makes it)
  */
-export const actions: { sound?: Action; fp?: Action; soundWanted?: boolean } = {};
+export const actions: { sound?: Action; fp?: Action; soundWanted?: boolean; scenes?: ScenesAction } = {};
 /** What the city was built with (Quality takes a reload: the tab offers one while the setting differs) */
 export const boot: { quality?: Settings['quality'] } = {};
 /** An action's state changed (the tab repaints) */

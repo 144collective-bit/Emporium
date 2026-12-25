@@ -25,33 +25,45 @@ export function buildBeacons(scene: THREE.Scene, tick: (f: Tick) => void, reduce
     g.add(column, core, ring);
     g.visible = false;
     scene.add(fx(g));
-    return { g, column, ring };
+    return { g, column, ring, on: false };
   };
   const beams = Array.from({ length: MAX }, () => beam(PAL.warm));
   const step = beam(PAL.cyan);
   const way = beam(PAL.magenta);
+  /** Out of the picture while a film or a cut scene has it (director.ts) */
+  let veiled = false;
+  const show = (b: ReturnType<typeof beam>, on: boolean) => {
+    b.on = on;
+    b.g.visible = on && !veiled;
+  };
   tick((env) => {
     if (reduced) return;
     const k = 1 + Math.sin(env.t * 3) * 0.08;
     for (const b of [...beams, step, way]) if (b.g.visible) b.ring.scale.setScalar(k);
   });
   return {
+    /** A film has the picture: no beams in it (and back after it) */
+    veil(on: boolean) {
+      if (on === veiled) return;
+      veiled = on;
+      for (const b of [...beams, step, way]) show(b, b.on);
+    },
     /** Light the drop-offs (up to three) */
     show(at: { x: number; z: number }[]) {
       beams.forEach((b, i) => {
         const p = at[i];
-        b.g.visible = !!p;
+        show(b, !!p);
         if (p) b.g.position.set(p.x, 0, p.z);
       });
     },
     /** Light Getting started's step (null: none) */
     guide(at: { x: number; z: number } | null) {
-      step.g.visible = !!at;
+      show(step, !!at);
       if (at) step.g.position.set(at.x, 0, at.z);
     },
     /** Light the world map's waypoint (null: none) */
     waypoint(at: { x: number; z: number } | null) {
-      way.g.visible = !!at;
+      show(way, !!at);
       if (at) way.g.position.set(at.x, 0, at.z);
     },
   };

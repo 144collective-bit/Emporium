@@ -271,6 +271,10 @@ export function createFistsView(scene: THREE.Scene, low = false) {
       }
       upFront(root);
     },
+    /** Out of the picture (a cut scene's: walk.ts `stage()`), till the next frame's update */
+    hide() {
+      root.visible = false;
+    },
     /** Each frame, after the camera has moved and his figure has taken this frame's pose; `on`: in first person with the fists his */
     update(camera: THREE.Camera, dt: number, s: FistsState, on: boolean, body: FistsBody | null) {
       root.visible = on && !!body;
