@@ -14,6 +14,7 @@
  * Once built, it's held like the rest of the city: its tiles' near pieces go
  * when far away and the near forms held pass the budget (tilework.ts).
  */
+import { POWER_REACH_X } from './ironpower';
 import { IRONSIDE_RECT } from './industry';
 import { GOLF_RECT } from './golflift';
 import { SWING_RECT } from './swingbridge';
@@ -105,7 +106,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // Ironside Works, the industrial quarter west of the raceway (industry.ts, docs/industry-plan.md): its streets and
   // footpaths (industry3d.ts)
   // (loaded from a way out, `IRON_REACH`: its chimneys are seen from the raceway and across the river)
-  { id: 'ironside', rect: [IRONSIDE_RECT[0] - IRON_REACH, IRONSIDE_RECT[1] - IRON_REACH, IRONSIDE_RECT[2] + IRON_REACH, IRONSIDE_RECT[3] + IRON_REACH], load: () => import('./industry3d') },
+  // (and round its pylons' line east of it, south of the raceway: ironpower.ts)
+  { id: 'ironside', rect: [IRONSIDE_RECT[0] - IRON_REACH, IRONSIDE_RECT[1] - IRON_REACH, Math.max(IRONSIDE_RECT[2], POWER_REACH_X) + IRON_REACH, IRONSIDE_RECT[3] + IRON_REACH], load: () => import('./industry3d') },
   // The Neon Mile, the Strip east of town (strip.ts, docs/strip-plan.md): its boulevard and east road (strip3d.ts)
   // (loaded from well out, `STRIP_REACH`: its towers and the Sphere are seen from across town)
   { id: 'strip', rect: [STRIP_RECT[0] - STRIP_REACH, STRIP_RECT[1] - STRIP_REACH, STRIP_RECT[2] + STRIP_REACH, STRIP_RECT[3] + STRIP_REACH], load: () => import('./strip3d') },

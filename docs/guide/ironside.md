@@ -49,16 +49,20 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   end to its kerb, a turning head), a worn yellow centre line down the road and round the ring (none at the junctions,
   none on the lanes), the footpaths over the yards, the bollards (near only). Each street's two edges are worked out
   along its whole line, so its bends are mitred from end to end.
-- **The power station** (Phase 2, under way): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
+- **The power station** (Phase 2, built): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
   ring's inside (`iron-core`): `HALL` and `BOILERS` (the turbine hall and the boiler house against its south wall),
-  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`),
-  `FUEL_YARD`, `HEAPS` and `CONVEYOR`, `SWITCHYARD` with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the
-  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid: `HALL_SOLIDS` (the hall, the
-  boiler house, the chimneys' plinths, the flues' legs) are the city's; `YARD_SOLIDS` join with their drawing (2c).
-  **Drawn by `ironpower3d.ts`** (`registerPower()`, called from industry3d.ts): a site each for the hall, the boiler
-  house and each chimney with its flue. Brick from the wall atlas, windows lit at night (`ironside-glass`), a small
-  red lamp at each chimney's top; bars, ribs, rungs and pipes near only. The chunk loads from 160 out
-  (`IRON_REACH`, districts.ts), so the chimneys stand from the raceway and across the river. **The fuel yard, the
-  conveyor, the switchyard and the pylons aren't drawn yet** (step 2c). No sign names it: the plan gives no copy.
+  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`,
+  `FLUE_LEGS`), `FUEL_YARD` (its wall `FUEL_WALL`), `HEAPS` and `CONVEYOR`, `SWITCHYARD` (its fence `SWITCH_FENCE`)
+  with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the switchyard and east across the open land south of
+  the raceway to its service road; `WIRE`, three wires a span). All of it is solid (`HALL_SOLIDS`, `YARD_SOLIDS`,
+  together `POWER_SOLIDS`, in `SOLIDS`). The land under each pylon is in `KEEPS` (`PYLON_KEEPS`: no tree, and the
+  open land's rolls level round it).
+  **Drawn by `ironpower3d.ts`** (`registerPower()`, called from industry3d.ts), a site each for the hall, the boiler
+  house, each chimney with its flue, the fuel yard with the conveyor, the switchyard, each pylon, and each half span of
+  wires. Plain brick (the wall atlas's bricks come with a tenement's windows), windows lit at night
+  (`ironside-glass`), a small red lamp at each chimney's top; bars, ribs, rungs, pipes, the fence's mesh and the
+  pylons' lattice near only, phones leaving out the finest. A pylon past the yards stands on the ground, not the slab
+  (`footY()`). The chunk loads from 160 out of the quarter and of the pylons' line (`IRON_REACH`, `POWER_REACH_X`,
+  districts.ts), so the chimneys stand from the raceway and across the river. No sign names it: the plan gives no copy.
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
