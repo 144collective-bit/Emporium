@@ -24,11 +24,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
 import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
-import { lit, liveTex, moving, neon, toon } from './kit';
+import { canvasTex, lit, liveTex, moving, neon, toon } from './kit';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
 import { makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
-import { BLACK, COLOR_KEYS, HEAD_SCALE, PLAYER, SKIN, items as wardrobe, shapeHead, paintMerge, restSkin, shadeRGB, useHeads, type ColorKey, type Detail, type Item, type LogoOf, type Mat, type Outfit, type Piece } from './wardrobe';
+import { BLACK, COLOR_KEYS, MASK, PLAYER, headStretch, SKIN, items as wardrobe, shapeHead, paintMerge, restSkin, shadeRGB, useHeads, type ColorKey, type Detail, type Item, type LogoOf, type Mat, type Outfit, type Piece } from './wardrobe';
 import { onLens } from './lens';
 import { lazy } from './lazy';
 import { headModel } from './body';
@@ -61,7 +61,7 @@ const outfitColor = (o: Outfit, k: ColorKey): string =>
   k === 'head'
     ? o.face
       ? (o.skin ?? SKIN)
-      : BLACK
+      : MASK
     : k === 'skin'
       ? (o.skin ?? SKIN)
       : ((o[k] as string | undefined) ??
@@ -296,6 +296,42 @@ function textures() {
   });
   return texCache as Required<typeof texCache>;
 }
+/**
+ * The shades' lenses as the art has them (docs/likeness-plan.md Phase 1): smoked dark across the top, clearing to
+ * the lens's own colour at the bottom, two streaks of glare slanting across. Grey, multiplied into the lens's colour;
+ * its bottom left corner is plain white, where a lens with no uv of its own reads it (the goggles: as they were).
+ */
+let lensTex: THREE.Texture | null = null;
+const lensMap = () =>
+  (lensTex ??= canvasTex(64, 64, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1c1a18');
+    g.addColorStop(0.3, '#3a3a36');
+    g.addColorStop(0.62, '#a8a8a8');
+    g.addColorStop(0.86, '#ffffff');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    // The glare: two bands leaning as the art's, fading out towards the bottom
+    const fade = c.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, 'rgba(255,255,255,0.42)');
+    fade.addColorStop(0.6, 'rgba(255,255,255,0.3)');
+    fade.addColorStop(0.9, 'rgba(255,255,255,0)');
+    c.fillStyle = fade;
+    for (const [x, bw] of [
+      [0.16, 0.13],
+      [0.4, 0.09],
+    ]) {
+      c.beginPath();
+      c.moveTo(x * w, 0);
+      c.lineTo((x + bw) * w, 0);
+      c.lineTo((x + bw + 0.3) * w, h);
+      c.lineTo((x + 0.3) * w, h);
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, h - 2, w, 2);
+  }));
 /** The material for a piece: plain pieces are coloured per vertex (and per instance in a crowd) */
 function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'lens') {
@@ -304,6 +340,9 @@ function material(m: Mat | undefined, o?: Outfit): THREE.Material {
       new THREE.MeshToonMaterial({
         color: c.clone().multiplyScalar(0.42),
         emissive: c,
+        // (smoked at the top, as the art's: both what the light shows and the glow)
+        map: lensMap(),
+        emissiveMap: lensMap(),
       }),
       0.12,
       0.7
@@ -375,8 +414,8 @@ function skinPiece(p: Piece, rest: THREE.Matrix4, color: THREE.Color) {
   return g;
 }
 
-/** An outfit's head stretch (docs/faces-plan.md Phase 3): unmasked only, the balaclava keeps the art's head */
-const stretchOf = (o: Outfit) => HEAD_SCALE[(o.face && o.headShape) || 'standard'];
+/** An outfit's head stretch (wardrobe.ts `headStretch()`: its shape, docs/faces-plan.md Phase 3, at Degen's size, docs/likeness-plan.md) */
+const stretchOf = headStretch;
 /** A skinned piece at rest stretched with the head (wardrobe.ts `shapeHead()`), about the head bone's point */
 function stretchHead(g: THREE.BufferGeometry, s: readonly [number, number, number], pivot: THREE.Vector3) {
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -473,7 +512,7 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
       const key = mat ?? '';
       if (!skinned.has(key)) skinned.set(key, { mat, list: [] });
       const g = skinPiece(p, sk.j[p.joint].matrixWorld, color);
-      if (stretch !== HEAD_SCALE.standard) stretchHead(g, stretch, pivot);
+      if (stretch.some((v) => v !== 1)) stretchHead(g, stretch, pivot);
       if (p.logo) p.geo.dispose();
       // (the print is laid out on the cloth where it is at rest, so it moves with it)
       if (mat === 'pattern') {

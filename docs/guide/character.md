@@ -151,6 +151,22 @@ keep it up to date when what it describes changes.
     the shades' arms inside it and the lenses clear of it, the chain out of
     its cloth, at every level; `tests/clothing.test.ts` holds it out of the
     hoodie through every pose.
+- **Degen as his art** (the owner's call, 2026-12-25) is planned in
+  `docs/likeness-plan.md`: Degen re-sculpted in code to match the owner's
+  art, a phase at a time. Phase 1 is built (waiting on the owner): the
+  head drawn bigger (`HEAD_SIZE` 1.2 in wardrobe.ts, through
+  `headStretch()`: a head shape's stretch at Degen's size, single figures
+  and the crowd alike; a character's own head keeps its size), fuller
+  through the jaw with a stronger nose (`HEAD_ROWS`, `features()` in
+  body.ts), the balaclava in the art's charcoal (`MASK`: the `head` colour
+  masked; `BLACK` stays the ink's), the eye opening wide and arched over
+  the nose (`eyeHole()`), the classic shades the art's pair (`wayfarer()`,
+  a heavier frame: `brow`, `bridge`) and the lenses smoked at the top with
+  two streaks of glare (`lensMap()` in character.ts, a baked picture on
+  the lens material read through each lens's own uv, `lensUv()`; a lens
+  with no uv, the goggles', reads its plain corner). Anything new on the
+  head is written in the head's own numbers, as before: the stretch
+  carries it out.
 - **New characters** (the owner's call, 2026-11-21) are planned in
   `docs/characters-plan.md`: Degen's body with a head of its own sculpted
   after the owner's art, worn as a ready-made look in the fitting room

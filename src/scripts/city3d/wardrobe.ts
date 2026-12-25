@@ -33,6 +33,21 @@ export const HEAD_SCALE: Record<HeadShape, [x: number, y: number, z: number]> = 
   big: [1.1, 1.1, 1.1],
 };
 /**
+ * How much bigger Degen's head is drawn than it's modelled (docs/likeness-plan.md Phase 1, the owner's call: between
+ * a real head's size and the art's): the same stretch about the head bone as a head shape's, on top of it, hats, hair,
+ * shades and all. A character's own head (heads.ts) keeps the size it was sculpted at.
+ */
+export const HEAD_SIZE = 1.2;
+/** An outfit's whole head stretch: its shape's (unmasked only: the balaclava keeps the art's head) at Degen's size */
+const stretches = new Map<string, [number, number, number]>();
+export function headStretch(o: Pick<Outfit, 'face' | 'headShape' | 'character'>): readonly [number, number, number] {
+  const shape = (o.face && o.headShape) || 'standard';
+  if (o.character) return HEAD_SCALE[shape];
+  let s = stretches.get(shape);
+  if (!s) stretches.set(shape, (s = HEAD_SCALE[shape].map((v) => v * HEAD_SIZE) as [number, number, number]));
+  return s;
+}
+/**
  * A point at rest (the rig's space) stretched with the head: `w` its weight on the head bone, `pivot` the head
  * bone's own point at rest. The crowd's shader does the same (crowdskin.ts); a figure's mesh has it done once.
  */
@@ -827,8 +842,13 @@ export interface Item {
 
 /** The art's skin tone: the hands and the eye opening when an outfit doesn't say (docs/faces-plan.md) */
 export const SKIN = '#e8c39e';
-/** The balaclava's black, and the ink of the face */
+/** The ink of the face, and black things */
 export const BLACK = '#16141f';
+/**
+ * The balaclava: the art's charcoal as it comes out on screen (the city's picture deepens dark colours a good deal: this
+ * draws at about #282828), light enough that the shading shows the head's shape (docs/likeness-plan.md Phase 1)
+ */
+export const MASK = '#454449';
 const WHITE = '#f3f2f7';
 /** The cream of a patch a mark is printed on */
 const PATCH = '#dedce8';
@@ -1314,8 +1334,25 @@ export function items(q: Detail, hero = false): Item[] {
   const ears = [-1, 1].map((s) => new THREE.SphereGeometry(0.022, R(10), R(8)).scale(0.45, 1, 0.75).translate(s * (hero ? 0.081 : 0.086), EAR_Y, hero ? -0.004 : 0.004));
   // The skinned head: the balaclava bunched round the neck under the jaw, and the knit edge round the eye opening
   const neckFold = new THREE.TorusGeometry(0.048, 0.0055, 5, R(20)).rotateX(Math.PI / 2).scale(1, 1, 1.05).translate(0, -0.002, -0.008);
+  /**
+   * The eye opening as the art cuts it (docs/likeness-plan.md Phase 1): wide, temple to temple, up to the brow, its
+   * lower edge under the lenses and arching up over the bridge of the nose (`grow` a little bigger: the knit rim)
+   */
+  const eyeHole = (grow: number, pts: number) => {
+    const s = new THREE.Shape();
+    roundRect(0.156 + grow, 0.068 + grow, 4.2, pts, 0, EYE_Y + 0.006)
+      .getPoints()
+      .forEach((v, k) => {
+        // (the mask over the nose: the lower edge lifted at the middle)
+        const y = v.y < EYE_Y ? v.y + 0.017 * Math.exp(-((v.x / 0.02) ** 2)) : v.y;
+        if (k === 0) s.moveTo(v.x, y);
+        else s.lineTo(v.x, y);
+      });
+    s.closePath();
+    return s;
+  };
   const eyeRim = (() => {
-    const pts = roundRect(0.158, 0.066, 5, R(32), 0, EYE_Y + 0.003)
+    const pts = eyeHole(0.008, R(40))
       .getPoints()
       .map((v) => new THREE.Vector3(v.x, v.y, face(v.x, v.y) + 0.0015));
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), R(64), 0.0042, 4, true);
@@ -1327,7 +1364,7 @@ export function items(q: Detail, hero = false): Item[] {
       .scale(1, 1, 1.06)
       .translate(0, y, -0.006)
   );
-  const eyesSkin = onBody(roundRect(0.15, 0.058, 5, R(28), 0, EYE_Y + 0.003), 0.004, face, 0.0005);
+  const eyesSkin = onBody(eyeHole(0, R(36)), 0.004, face, 0.0005);
   /*
    * Shades (docs/wardrobe-plan.md Phase 4): real proportions, in five styles (`EYES`). Each is its lens's outline,
    * a thin rim round it (`outset()`), the lens set into the rim a little behind its front and both curved round the
@@ -1364,6 +1401,22 @@ export function items(q: Detail, hero = false): Item[] {
       } else y *= 0.82;
       return new THREE.Vector2(x, y - 0.002);
     });
+  /**
+   * The classic's lens, the art's (docs/likeness-plan.md Phase 1): flat across the top and squared at its upper
+   * corners, the outer one a touch higher, rounding in underneath to a narrower bowl
+   */
+  const wayfarer = (n: number) =>
+    Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2;
+      const c = Math.cos(a);
+      const si = Math.sin(a);
+      // (squarer above the middle than below it)
+      const e = 2 / (si > 0 ? 5 : 2.5);
+      const y = Math.sign(si) * Math.abs(si) ** e * 0.021;
+      const x = Math.sign(c) * Math.abs(c) ** e * 0.0335 * (1 - 0.2 * Math.max(0, -y / 0.021));
+      // (set a little low on the eye, its top under a bucket hat's brim)
+      return new THREE.Vector2(x, y - 0.002 + 0.0015 * (x / 0.0335) * Math.max(0, y / 0.021));
+    });
   const EYE_STYLES: EyeStyle[] = ['classic', 'aviator', 'round', 'slim', 'wrap'];
   /** Points round a lens: enough for a smooth outline at the size it's seen */
   const LENS_PTS = q === 3 ? 24 : 18;
@@ -1372,8 +1425,11 @@ export function items(q: Detail, hero = false): Item[] {
    * each lens's middle is, how far each side turns round the face (toe), how much the lens curves (bend), whether
    * the bridge is doubled
    */
-  const EYES: Record<EyeStyle, { lens: () => THREE.Vector2[]; rim: number; cx: number; toe: number; bend: number; double?: boolean }> = {
-    classic: { lens: () => roundRect(0.066, 0.036, 4, LENS_PTS, 0.16).getPoints(), rim: 0.0032, cx: 0.043, toe: 0.24, bend: 1.2 },
+  // (the classic is the art's pair, docs/likeness-plan.md Phase 1: tall lenses, flat across the top and rounding in
+  // to a narrower bottom, in a heavy black frame thicker across the brow (`brow`), a solid bridge (`bridge`, its
+  // radius))
+  const EYES: Record<EyeStyle, { lens: () => THREE.Vector2[]; rim: number; cx: number; toe: number; bend: number; double?: boolean; brow?: number; bridge?: number }> = {
+    classic: { lens: () => wayfarer(LENS_PTS + 4), rim: 0.0038, cx: 0.0445, toe: 0.24, bend: 1.2, brow: 0.0016, bridge: 0.0032 },
     aviator: { lens: () => teardrop(LENS_PTS + 4), rim: 0.0016, cx: 0.042, toe: 0.2, bend: 1.4, double: true },
     round: { lens: () => roundRect(0.05, 0.05, 2, LENS_PTS + 4).getPoints(), rim: 0.0022, cx: 0.036, toe: 0.12, bend: 0.8 },
     slim: { lens: () => roundRect(0.07, 0.025, 6, LENS_PTS, 0.05).getPoints(), rim: 0.0024, cx: 0.044, toe: 0.24, bend: 1.2 },
@@ -1386,7 +1442,23 @@ export function items(q: Detail, hero = false): Item[] {
   const shadesFront = (style: EyeStyle) => {
     const e = EYES[style];
     const lens = e.lens().map((v) => new THREE.Vector2(v.x, v.y));
-    const rimPts = outset(lens, e.rim);
+    const lensTop = Math.max(...lens.map((v) => v.y));
+    // (a heavier bar across the brow: the rim's top half carried up, most at the top)
+    const rimPts = outset(lens, e.rim).map((v) => (e.brow && v.y > 0 ? new THREE.Vector2(v.x, v.y + e.brow * Math.min(1, v.y / lensTop) ** 0.5) : v));
+    /** A lens's uv from its own outline (0,0 its bottom left as worn), for the lenses' shading (character.ts `lensMap()`) */
+    const lensUv = (g: THREE.BufferGeometry) => {
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      const P = g.attributes.position as THREE.BufferAttribute;
+      const uv = new Float32Array(P.count * 2);
+      for (let i = 0; i < P.count; i++) {
+        // (kept off the picture's edges, so the mipmaps don't bring the far side in)
+        uv[i * 2] = 0.04 + (0.92 * (P.getX(i) - min.x)) / (max.x - min.x);
+        uv[i * 2 + 1] = 0.04 + (0.92 * (P.getY(i) - min.y)) / (max.y - min.y);
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      return g;
+    };
     const mirror = (pts: THREE.Vector2[]) => pts.map((v) => new THREE.Vector2(-v.x, v.y)).reverse();
     /** Curved round the eye, turned round the face and put on side s */
     const place = (g: THREE.BufferGeometry, s: number, dz: number) => {
@@ -1403,7 +1475,7 @@ export function items(q: Detail, hero = false): Item[] {
       rim.holes.push(new THREE.Path([...ccw(inner)].reverse()));
       return {
         frame: place(new THREE.ExtrudeGeometry(rim, { depth: FRAME_D, curveSegments: 4, ...BEVEL }), s, 0),
-        lens: place(new THREE.ExtrudeGeometry(new THREE.Shape(ccw(inner)), { depth: 0.0024, bevelEnabled: false, curveSegments: 4 }), s, FRAME_D * 0.35),
+        lens: place(lensUv(new THREE.ExtrudeGeometry(new THREE.Shape(ccw(inner)), { depth: 0.0024, bevelEnabled: false, curveSegments: 4 })), s, FRAME_D * 0.35),
       };
     };
     const sides = [-1, 1].map(side);
@@ -1414,10 +1486,10 @@ export function items(q: Detail, hero = false): Item[] {
     const near = (pts: THREE.Vector2[], y: number, pick: (a: number, b: number) => boolean) =>
       pts.filter((v) => Math.abs(v.y - y) < 0.006).reduce((m, v) => (pick(v.x, m) ? v.x : m), pick(1, 0) ? -9 : 9);
     const outerX = near(rimPts, HINGE_DY, (a, b) => a > b);
-    const top = Math.max(...lens.map((v) => v.y));
+    const top = lensTop;
     const innerX = near(rimPts, top * 0.5, (a, b) => a < b);
     const hinge = (s: number) => at(s, outerX, HINGE_DY, FRAME_D / 2 + 0.004);
-    const tubeR = q === 3 ? 0.0022 : 0.0026;
+    const tubeR = e.bridge ?? (q === 3 ? 0.0022 : 0.0026);
     const bridgeAt = (y: number, lift: number) => {
       const l = at(-1, innerX, y, FRAME_D / 2 + 0.004);
       const r = at(1, innerX, y, FRAME_D / 2 + 0.004);
@@ -1766,6 +1838,8 @@ export function items(q: Detail, hero = false): Item[] {
     const m = moulded(EYE_Y + 0.003, 0.078, h, 3.2, 0.12, ski ? 0.016 : 0.013, ski ? 0.006 : 0.004, fr, q === 3 ? 5 : 4, q === 3 ? 36 : 26);
     const frame = tube(m.edge, fr, q === 3 ? 48 : 32, q === 3 ? 6 : 4);
     const band = headStrap(EYE_Y + 0.003, EYE_Y + 0.02, 0.012, 0.1, ski ? 0.0045 : 0.0032);
+    // (no uv of its own: the lenses' picture's plain corner, character.ts `lensMap()`)
+    if (m.shell.attributes.uv) m.shell.deleteAttribute('uv');
     return { lens: m.shell, frame: [frame, band] };
   };
   const safety = goggles(false);

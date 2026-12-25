@@ -202,7 +202,8 @@ test('the head after the brand art: a tall oval, flat-fronted, with a nose ridge
   assert.ok(HEAD_TOP - chin > width * 1.2, 'a tall oval');
   assert.ok(bb.max.z - bb.min.z > width);
   const hw = (y: number) => HEAD_ROWS.find((r) => r[0] >= y)![1];
-  assert.ok(hw(0.045) < hw(0.16) * 0.8, 'the jaw tapers');
+  // (a fuller jaw than it was, as the art's: docs/likeness-plan.md Phase 1)
+  assert.ok(hw(0.045) < hw(0.16) * 0.9 && hw(0.01) < hw(0.16) * 0.7, 'the jaw tapers');
   // The nose stands out of the face, the chin juts, the eyes sit back under the brow
   assert.ok(headFront(0, 0.08) > headFront(0.03, 0.08) + 0.012, 'nose ridge');
   assert.ok(headFront(0, 0.03) > headFront(0, 0.0) + 0.02, 'chin over the neck');

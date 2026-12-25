@@ -1,0 +1,101 @@
+# The likeness plan: Degen as his art
+
+The owner's call (2026-12-25), with the art of Degen (the red ASCEND cap,
+the balaclava, green shades on a gold chain, a charcoal suit, a white
+shirt, a patterned green tie): "How can we get a much better character
+model. I want degen to look almost identical to his image."
+
+This is the plan and its phases. Build one phase at a time with the
+owner's sign-off; keep this file and its row in `docs/plans.md` up to
+date. It follows `docs/character-plan.md` (the body), `docs/clothing-plan.md`
+and `docs/tailoring-plan.md` (the suit), `docs/hats-plan.md` (the cap) and
+`docs/wardrobe-plan.md` (the shades), which stay the record of how each
+was built.
+
+## The owner's answers
+
+- **How:** re-sculpted in code, on the body, skeleton, wardrobe and
+  animations he has. (An AI-made model was the owner's first pick; the
+  owner then chose this instead. No outside model, no new files to load.)
+- **The head's size:** in between. Clearly bigger than it was (a real
+  head's size on a real body), not as big as the art's.
+- **Left out, as before:** the mark on the balaclava's brow (the diamond
+  is off every hat, `docs/hats-plan.md`; no mark goes on the head either)
+  and the gummy bag (retired; his hands hold only weapons).
+- The art itself is reference only and stays out of the repo's pages.
+
+## What was different (measured against the art, 2026-12-25)
+
+| | The art | The game before |
+|---|---|---|
+| Head against the shoulders | about half their width | about a third |
+| Balaclava | charcoal, shaded, the nose and jaw showing | drawn almost pure black: no shape showed |
+| Eye opening | wide, to the temples and the brow, arching up over the nose | a low band |
+| Shades | tall lenses, flat-topped, in a heavy black frame; smoked at the top, green at the bottom, two streaks of glare | low lenses in a thin frame, one flat glowing green |
+| Cap | bigger, the brim long and wide, the word's box large | smaller on the head |
+| Chain | thin, from the hinges down to the collar and round the neck | thick, in a loop down the chest |
+| Suit | charcoal, wide lapels | drawn almost pure black |
+| Shirt and tie | a wide white collar; the tie dark with a green lattice | a plain green tie |
+
+## Phase 1: the head, the balaclava and the shades (built, 2026-12-25; waiting on the owner)
+
+- **The head's size:** `HEAD_SIZE` 1.2 in `wardrobe.ts`, the same stretch
+  about the head bone as a head shape's (`shapeHead()`, by each vertex's
+  weight on the head bone), on top of it: `headStretch(o)` is an outfit's
+  whole stretch, what a single figure's mesh is given once
+  (`stretchHead()` in character.ts) and the crowd's shader reads from its
+  wardrobe row. So hats, hair, shades, face gear, the hood and helmets all
+  grow with the head, and everything written in the head's own numbers
+  (the hats seated on it, the shades' arms along it) is as it was. Every
+  figure with Degen's head has it, the crowd too (one body for everyone);
+  a character's own head (`heads.ts`: SlimeWhale, Smilex) keeps the size
+  it was sculpted and signed off at.
+- **The head's shape** (`HEAD_ROWS` in `body.ts`): fuller through the jaw
+  and the cheeks; a stronger nose under the knit (`features()`). The neck
+  tube's rows are as they were (every collar is fitted to them).
+- **The balaclava's colour:** `MASK` in `wardrobe.ts`, the `head` colour
+  masked (it was `BLACK`, which stays the ink's and the folds'). The
+  city's picture deepens dark colours a good deal: `MASK` is the colour
+  that draws at about the art's charcoal (#282828), light enough that the
+  shading shows the head's shape.
+- **The eye opening** (`eyeHole()` in `wardrobe.ts`, the skin and the knit
+  rim both): wider and taller, to the temples and the brow, its lower edge
+  under the lenses and arching up over the bridge of the nose.
+- **The shades** (the `classic` style, the one Degen and the crowd wear):
+  the art's pair. `wayfarer()` is its lens (flat across the top, squared
+  at the upper corners, the outer a touch higher, rounding in underneath),
+  in a heavier frame thicker across the brow (`brow`) with a solid bridge
+  (`bridge`). The other four styles are as they were.
+- **The lenses** (`lensMap()` in character.ts, a small baked picture on the
+  lens material, both what the light shows and the glow): smoked dark
+  across the top, clearing to the lens's own colour at the bottom, two
+  streaks of glare slanting across. Each lens carries its own uv
+  (`lensUv()`); the goggles' lens has none and reads the picture's plain
+  corner, so it draws as before. No new draw call, one 64 px texture.
+- **Tests:** `tests/faces.test.ts` (the head's size: Degen's and the
+  crowd's 1.2, on top of a shape's; a character's head its own size),
+  `tests/accessories.test.ts` (the classic's lenses carry a uv inside the
+  picture; the goggles' none).
+
+## Phase 2: the cap and the chain (not started)
+
+- The cap as the art wears it: its size on the bigger head, the brim
+  longer and wider, the word's box larger on the front panel.
+- The chain thin, from each hinge down the side of the face to the collar
+  and round the back of the neck, not looped down the chest.
+
+## Phase 3: the suit, the shirt and the tie (not started)
+
+- The suit's charcoal (the default look's colour, as it draws on screen),
+  wider lapels.
+- The shirt's collar wider and whiter (under the bloom's threshold).
+- The tie's pattern: a green lattice on dark green, as an all-over print.
+
+## Phase 4: everywhere he's drawn (not started)
+
+- Phones (detail 2) and the crowd's levels checked against the desktop's;
+  the fitting room, the character screen, the hologram and the statue;
+  `?fps` and `?bench` before and after.
+- The old picture of Degen on the site (`src/assets/degen.png`) carries a
+  real brand's name on the cap: to be replaced with the owner's ASCEND art
+  (the made-up names rule).

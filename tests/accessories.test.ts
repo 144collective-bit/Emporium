@@ -316,7 +316,28 @@ for (const q of [3, 2, 1] as Detail[])
       const L = shades.pieces[1].geo;
       L.computeBoundingBox();
       assert.ok(L.boundingBox!.max.z > 0.1, 'the lenses are in front of the eyes');
+      // (each lens its own uv, inside the lenses' picture: smoked at the top, docs/likeness-plan.md Phase 1)
+      const uv = L.attributes.uv;
+      assert.ok(uv, 'the lenses carry a uv');
+      let lo = 1;
+      let hi = 0;
+      for (let i = 0; i < uv.count; i++) {
+        for (const t of [uv.getX(i), uv.getY(i)]) assert.ok(t > 0.02 && t < 0.98, `${eyewear}: a lens's uv at ${t}`);
+        lo = Math.min(lo, uv.getY(i));
+        hi = Math.max(hi, uv.getY(i));
+      }
+      assert.ok(lo < 0.06 && hi > 0.94, 'bottom to top of the picture');
     });
+
+// (the goggles' lens has no uv of its own: it reads the picture's plain corner, and draws as it did)
+test("accessories: the goggles' lenses carry no uv", () => {
+  for (const q of [3, 2] as Detail[])
+    for (const faceGear of FACE_IDS) {
+      const o: Outfit = { ...PLAYER, faceGear };
+      for (const it of items(q, true).filter((i) => i.id === `face-${faceGear}` && i.when(o)))
+        for (const p of it.pieces.filter((p) => p.mat === 'lens')) assert.ok(!p.geo.attributes.uv, faceGear);
+    }
+});
 
 /*
  * Face gear (docs/wardrobe-plan.md Phase 4): on the face it's worn on, under every hat, clear of the hood's cloth, and
