@@ -49,5 +49,11 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   end to its kerb, a turning head), a worn yellow centre line down the road and round the ring (none at the junctions,
   none on the lanes), the footpaths over the yards, the bollards (near only). Each street's two edges are worked out
   along its whole line, so its bends are mitred from end to end.
+- **The power station** (Phase 2, under way): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
+  ring's inside (`iron-core`): `HALL` and `BOILERS` (the turbine hall and the boiler house against its south wall),
+  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`),
+  `FUEL_YARD`, `HEAPS` and `CONVEYOR`, `SWITCHYARD` with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the
+  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid. **Not drawn yet,
+  and its solids aren't the city's yet** (steps 2b and 2c).
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
