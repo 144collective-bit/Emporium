@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, under way: 3a, its data, done 2026-12-25): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -318,6 +318,25 @@ road runs round the loop's east side to the ring's north-east corner.
 
 - The tanks, the pump house, the intake; the bank's stretch there made a
   low wall (`BANKS`), the rest left wandering.
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **3a. The data** (2026-12-25): `ironwater.ts`, DOM-free, with
+  `tests/ironwater.test.ts`. On the north block, at Tank Lane's end: three
+  round settling tanks in a row west of the lane, the brick pump house east
+  of it, the intake's line from the pump house to a headwall on the river's
+  bank with a valve chamber by the pump house, and the stretch of bank to
+  be made a wall (22 long, round the headwall). Nothing reads it yet.
+  **Found:** at today's size of world the riverside road ends at its
+  turning loop east of the intake (the draft drew the intake under the
+  road); the pipe is buried either way, and the headwall and chamber stand
+  clear of the road's line, which it follows in the wide world. The pump
+  house and the intake stand east of the draft's, by the lane's end, the
+  tanks where the draft has them.
+- [ ] **3b. Drawn:** the tanks (their walls, water and bridges), the pump
+  house, the chamber and the headwall, in the quarter's chunk; their solids
+  the city's; the bank's stretch a wall in `BANKS` (the river's edge moves
+  there, by this plan) with the river's tests and the world's map following.
 
 ### Phase 4: the factories and the depot
 
