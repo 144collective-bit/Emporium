@@ -65,7 +65,7 @@ const outfitColor = (o: Outfit, k: ColorKey): string =>
     : k === 'skin'
       ? (o.skin ?? SKIN)
       : ((o[k] as string | undefined) ??
-        (k === 'lens' ? '#22d07a' : k === 'ink' ? '#16c7b5' : k === 'shirt' ? '#cfcedb' : k === 'frame' ? '#0d0c14' : k === 'gear' ? '#2b2a33' : k === 'hair' ? BLACK : '#ff00ff'));
+        (k === 'lens' ? '#22d07a' : k === 'ink' ? '#16c7b5' : k === 'shirt' ? '#e4e3ea' : k === 'frame' ? '#0d0c14' : k === 'gear' ? '#2b2a33' : k === 'hair' ? BLACK : '#ff00ff'));
 
 /* ---------- The wardrobe, with the soldiers' rifle (guns.ts draws it, so it's added here) ---------- */
 
@@ -129,6 +129,7 @@ let neonMat: THREE.MeshBasicMaterial | null = null;
 let plainMat: THREE.Material | null = null;
 let doubleMat: THREE.Material | null = null;
 let logoMat: THREE.Material | null = null;
+let tieMat: THREE.Material | null = null;
 let atlas: THREE.Texture | null = null;
 /**
  * The marks (marks.ts) in one atlas, white on clear, their dark parts and
@@ -332,6 +333,39 @@ const lensMap = () =>
     c.fillStyle = '#ffffff';
     c.fillRect(0, h - 2, w, 2);
   }));
+/**
+ * A tie's weave, as the art's (docs/likeness-plan.md Phase 3): a slanting lattice in the tie's colour on a ground of
+ * the same much darker, each band passing over one and under the next. One repeat, multiplied into the tie's colour.
+ */
+let tieTex: THREE.Texture | null = null;
+const tieMap = () => {
+  if (tieTex) return tieTex;
+  tieTex = canvasTex(64, 64, (c, w) => {
+    const GROUND = '#4c4c4c';
+    c.fillStyle = GROUND;
+    c.fillRect(0, 0, w, w);
+    const h = w / 2;
+    // (a band through a crossing, from halfway to the last to halfway to the next; the one on top edged with the ground)
+    const band = (x: number, y: number, s: number, wide: number, tone: string) => {
+      c.strokeStyle = tone;
+      c.lineWidth = wide;
+      c.beginPath();
+      c.moveTo(x - h / 2 - 1, y - s * (h / 2 + 1));
+      c.lineTo(x + h / 2 + 1, y + s * (h / 2 + 1));
+      c.stroke();
+    };
+    for (let i = -1; i <= 3; i++)
+      for (let j = -1; j <= 3; j++) {
+        if ((i + j) % 2) continue;
+        const over = i % 2 ? 1 : -1;
+        band(i * h, j * h, -over, w * 0.13, '#ffffff');
+        band(i * h, j * h, over, w * 0.27, GROUND);
+        band(i * h, j * h, over, w * 0.13, '#ffffff');
+      }
+  });
+  tieTex.wrapS = tieTex.wrapT = THREE.RepeatWrapping;
+  return tieTex;
+};
 /** The material for a piece: plain pieces are coloured per vertex (and per instance in a crowd) */
 function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'lens') {
@@ -351,6 +385,7 @@ function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'patch') return new THREE.MeshToonMaterial({ map: textures().patch });
   // Every mark from one atlas, in the outfit's ink (per vertex); its cut-out edge from the alpha
   if (m === 'logo') return (logoMat ??= new THREE.MeshToonMaterial({ map: logoAtlas(), vertexColors: true, alphaTest: 0.5 }));
+  if (m === 'tie') return (tieMat ??= new THREE.MeshToonMaterial({ map: tieMap(), vertexColors: true }));
   if (m === 'double')
     return (doubleMat ??= toon('#ffffff', {
       side: THREE.DoubleSide,

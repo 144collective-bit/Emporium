@@ -167,9 +167,14 @@ keep it up to date when what it describes changes.
   two streaks of glare (`lensMap()` in character.ts, a baked picture on
   the lens material read through each lens's own uv, `lensUv()`; a lens
   with no uv, the goggles', reads its plain corner). Phase 2 is built
-  (waiting on the owner): the snapback's crown taller (`TOP`), its brim
+  (signed off 2026-12-25): the snapback's crown taller (`TOP`), its brim
   longer and wider, the word's box larger on the front panel, and the
-  chain thin (`CHAIN_R`), round the neck as above. Anything new on the
+  chain thin (`CHAIN_R`), round the neck as above. Phase 3 is built
+  (waiting on the owner): the suit in charcoal with wider lapels, a whiter
+  shirt with a wide collar (its edges a laid line of ink, `collarInk`),
+  and a tie woven in a lattice of its own colour on single figures
+  (`tied()`, the `tie` material, `tieMap()`; the crowd's is plain).
+  Anything new on the
   head is written in the head's own numbers, as before: the stretch
   carries it out.
 - **New characters** (the owner's call, 2026-11-21) are planned in

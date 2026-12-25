@@ -91,7 +91,7 @@ unticked then (needing work, or not tried yet).
 | [buildings-plan](buildings-plan.md) | Phases 1–4 signed off: the plan complete |
 | [character-plan](character-plan.md) | Phases 1–5 built |
 | [characters-plan](characters-plan.md) | Phases 1–3 signed off |
-| [likeness-plan](likeness-plan.md) | Phase 1 (the head, the balaclava, the shades) done 2026-12-25 (signed off); 2 (the cap, the chain) built 2026-12-25, waiting on the owner; 3 (the suit, shirt and tie) and 4 (everywhere he's drawn) not started |
+| [likeness-plan](likeness-plan.md) | Phase 1 (the head, the balaclava, the shades) done 2026-12-25 (signed off); 2 (the cap, the chain) done 2026-12-25 (signed off); 3 (the suit, shirt and tie) built 2026-12-25, waiting on the owner; 4 (everywhere he's drawn) not started |
 | [city-plan](city-plan.md) | Phases 1–4 built |
 | [civic-plan](civic-plan.md) | Phases 1–5 built; the plan done |
 | [clothing-plan](clothing-plan.md) | Built |

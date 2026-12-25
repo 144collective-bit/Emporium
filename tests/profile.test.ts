@@ -114,6 +114,15 @@ test('every palette colour is a lower-case six-digit hex', () => {
   for (const [name, list] of Object.entries(PALETTE)) for (const c of list) assert.match(c, /^#[0-9a-f]{6}$/, `${name}: ${c}`);
 });
 
+test("Degen's own suit saved before the likeness plan's Phase 3 comes back in the new charcoal; any other suit as it was", () => {
+  const old = { ...DEFAULT_LOOK, top: '#16141f', bottom: '#16141f', tie: '#1f9d55', shirt: '#cfcedb', hat: 'beanie' };
+  const l = cleanLook(old);
+  assert.deepEqual([l.top, l.bottom, l.tie, l.shirt, l.hat], [DEFAULT_LOOK.top, DEFAULT_LOOK.bottom, DEFAULT_LOOK.tie, DEFAULT_LOOK.shirt, 'beanie']);
+  // (changed in any of them, or a black suit picked since: theirs)
+  for (const own of [{ tie: '#d8312f' }, { bottom: '#4a4a5a' }, { kind: 'blazer' }, { shirt: DEFAULT_LOOK.shirt }]) assert.equal(cleanLook({ ...old, ...own }).top, '#16141f');
+  assert.ok(PALETTE.top.includes('#16141f') && !PALETTE.shirt.includes('#cfcedb'));
+});
+
 test('the separates: any top, bottoms and shoes together; a look from before them wears what its top came with (the wardrobe plan, Phase 2)', () => {
   assert.deepEqual(BOTTOMS, ['trousers', 'joggers', 'trackpants', 'cargo', 'shorts', 'denim', 'work', 'chinos']);
   assert.deepEqual(SHOE_STYLES, ['dress', 'sneaker', 'hightop', 'runner', 'slide', 'boot', 'loafer', 'derby']);
@@ -121,7 +130,7 @@ test('the separates: any top, bottoms and shoes together; a look from before the
   // Degen as in the art: the suit, its trousers, dress shoes and a white shirt
   assert.equal(DEFAULT_LOOK.bottoms, 'trousers');
   assert.equal(DEFAULT_LOOK.shoeStyle, 'dress');
-  assert.equal(DEFAULT_LOOK.shirt, '#cfcedb');
+  assert.equal(DEFAULT_LOOK.shirt, '#e4e3ea');
   // Every pairing is kept as it is
   for (const kind of KINDS)
     for (const bottoms of BOTTOMS)

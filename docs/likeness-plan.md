@@ -89,7 +89,7 @@ was built.
   `tests/accessories.test.ts` (the classic's lenses carry a uv inside the
   picture; the goggles' none).
 
-## Phase 2: the cap and the chain (built, 2026-12-25; waiting on the owner)
+## Phase 2: the cap and the chain (done, 2026-12-25; signed off)
 
 - **The cap** (the snapback single figures wear, `snapback()` in
   wardrobe.ts): its crown taller (`TOP`, 0.046 to 0.062 over the head), the
@@ -105,12 +105,24 @@ was built.
   top wears the same one (still an item per top, `chain-<kind>`). With the
   hood up it's the hood's own chain as before, as thin.
 
-## Phase 3: the suit, the shirt and the tie (not started)
+## Phase 3: the suit, the shirt and the tie (built, 2026-12-25; waiting on the owner)
 
-- The suit's charcoal (the default look's colour, as it draws on screen),
-  wider lapels.
-- The shirt's collar wider and whiter (under the bloom's threshold).
-- The tie's pattern: a green lattice on dark green, as an all-over print.
+- **The suit** in the art's charcoal, the balaclava's `#454449` (the
+  default look and `PLAYER`), so its folds, lapels and seams show. The
+  near-black stays a swatch beside it. A look saved in Degen's old suit,
+  untouched (`OLD_SUIT` in `profile-data.ts`), comes back in the new one;
+  any other suit is left as it was.
+- **The lapels** wider (`lapelPts`), the breast pocket and its square moved
+  out past them. The blazer shares them.
+- **The shirt** whiter (`#e4e3ea`, still under the palette's white), its
+  collar wide with long spread points (`collarPts`), the points' edges
+  drawn as a solid ink line on single figures (`collarInk`: the picture's
+  own ink broke into dashes there).
+- **The tie** woven in a slanting lattice in its own colour on a much
+  darker ground (`tied()` in wardrobe.ts, the `tie` material and
+  `tieMap()` in character.ts), whatever colour is picked, on every top
+  with a tie; single figures only, the crowd's plain. One more draw call
+  for a figure wearing a tie.
 
 ## Phase 4: everywhere he's drawn (not started)
 

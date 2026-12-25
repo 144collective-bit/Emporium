@@ -152,8 +152,9 @@ export interface Outfit {
 /** Degen as he is in the art. */
 export const PLAYER: Outfit = {
   kind: 'suit',
-  top: '#16141f',
-  bottom: '#16141f',
+  // (the art's charcoal, as the balaclava's: docs/likeness-plan.md Phase 3)
+  top: '#454449',
+  bottom: '#454449',
   shoes: '#1b1830',
   tie: '#1f9d55',
   cap: '#d8312f',
@@ -354,6 +355,21 @@ const dense = (p: [number, number][], step: number) =>
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x, y1 - y) / step));
     return Array.from({ length: n }, (_, k): [number, number] => [x + ((x1 - x) * k) / n, y + ((y1 - y) * k) / n]);
   });
+/** A line's outline: the path widened `w` either side, its corners mitred */
+function strokeOf(path: [number, number][], w: number): [number, number][] {
+  const side = (s: number) =>
+    path.map(([x, y], i): [number, number] => {
+      const n = (a: [number, number], b: [number, number]) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+      };
+      const n0 = n(path[Math.max(0, i - 1)], path[Math.max(1, i)]);
+      const n1 = n(path[Math.min(path.length - 2, i)], path[Math.min(path.length - 1, i + 1)]);
+      const k = (s * w) / Math.max(0.35, 1 + n0[0] * n1[0] + n0[1] * n1[1]);
+      return [x + (n0[0] + n1[0]) * k, y + (n0[1] + n1[1]) * k];
+    });
+  return [...side(1), ...side(-1).reverse()];
+}
 /** A flat shape (x, y) with a little thickness, lying on a surface `lift` above it */
 function onBody(pts: [number, number][] | THREE.Shape, depth: number, surf: (x: number, y: number) => number, lift: number, side = 1) {
   // (crisp: its outline split as finely as the bend splits its face, so the top and the sides share every point
@@ -793,9 +809,10 @@ export const COLOR_KEYS: ColorKey[] = ['top', 'bottom', 'shoes', 'tie', 'shirt',
  * the raised hood (both sides drawn), neon (a crowd phone's screen: unlit,
  * coloured per vertex, brighter at night through `neon()`), and on single figures the
  * merch: marks printed from the logo atlas (`logo`, in the outfit's ink)
- * and the top's all-over print (`pattern`, chosen in createDegen)
+ * and the top's all-over print (`pattern`, chosen in createDegen); a tie's
+ * woven lattice (`tie`, single figures: `tied()`)
  */
-export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern';
+export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern' | 'tie';
 /**
  * Which mark a logo piece prints: the top's, the hat's, the sneakers', or the varsity's badge (the top's chest mark, or
  * the diamond); on the snapback's front, its word in a box (`word`: no hat's mark picked) or the box alone (`box`:
@@ -853,7 +870,7 @@ const WHITE = '#f3f2f7';
 /** The cream of a patch a mark is printed on */
 const PATCH = '#dedce8';
 /** Shirts a shade under white, so the key light doesn't bloom them */
-const SHIRT = '#cfcedb';
+const SHIRT = '#e4e3ea';
 const GOLD = '#e2b04a';
 
 const itemsCache: Partial<Record<string, Item[]>> = {};
@@ -970,10 +987,10 @@ function tailoring(JK: Sec[], SN: number, front: Surf, lapelPts: [number, number
   // The breast pocket's welt, on a slant over the pocket square's foot (the square stands in it)
   const welt = onBody(
     [
-      [0.079, 0.261],
-      [0.123, 0.266],
-      [0.123, 0.278],
-      [0.079, 0.273],
+      [0.093, 0.261],
+      [0.137, 0.266],
+      [0.137, 0.278],
+      [0.093, 0.273],
     ],
     0.004,
     front,
@@ -2894,13 +2911,14 @@ export function items(q: Detail, hero = false): Item[] {
   const JK = q === 3 ? curve(JACKET, 0.02) : JACKET;
   const suitFront = surface(JK, SN);
   const lapelPts: [number, number][] = [
-    [-0.062, 0.41],
+    // (wide, as the art's: docs/likeness-plan.md Phase 3)
+    [-0.066, 0.41],
     [-0.002, 0.198],
     [-0.012, 0.168],
-    [-0.088, 0.25],
-    [-0.106, 0.318],
-    [-0.128, 0.326],
-    [-0.12, 0.372],
+    [-0.1, 0.256],
+    [-0.12, 0.314],
+    [-0.14, 0.324],
+    [-0.126, 0.37],
   ];
   const jacket = cutaway(loft(hips(JK), R(22), SN), -0.085, 0.03);
   crisp = true;
@@ -2920,9 +2938,9 @@ export function items(q: Detail, hero = false): Item[] {
   );
   const shirtFront = onBody(
     [
-      [-0.064, 0.412],
+      [-0.068, 0.412],
       [0, 0.19],
-      [0.064, 0.412],
+      [0.068, 0.412],
     ],
     0.004,
     suitFront,
@@ -2930,19 +2948,27 @@ export function items(q: Detail, hero = false): Item[] {
   );
   const collarBand = new THREE.CylinderGeometry(0.056, 0.06, 0.034, R(16), 1, true).translate(0, 0.414, -0.004);
   const collarPts: [number, number][] = [
-    [-0.054, 0.428],
-    [-0.01, 0.396],
-    [-0.046, 0.382],
+    // (wide, its points long and spread: the art's, docs/likeness-plan.md Phase 3)
+    [-0.06, 0.428],
+    [-0.009, 0.399],
+    [-0.036, 0.346],
+    [-0.064, 0.378],
   ];
   // (under the lapels where they meet, so its points never come through them)
-  const collars = [onBody(collarPts, 0.004, suitFront, 0.002), onBody(mirror(collarPts), 0.004, suitFront, 0.002)];
+  const collars = [onBody(collarPts, 0.006, suitFront, 0.0025), onBody(mirror(collarPts), 0.006, suitFront, 0.0025)];
+  // (single figures: the collar's free edges drawn in ink, a line laid along them: a collar's too thin on the shirt for
+  // the picture's own ink to hold a whole line there, and it came out as dashes)
+  const COLLAR_LINE = 0.0011;
+  const collarEdge = strokeOf(collarPts.slice(1), COLLAR_LINE);
+  const collarInk = q >= 2 ? one([onBody(collarEdge, 0.0008, suitFront, 0.0084), onBody(mirror(collarEdge), 0.0008, suitFront, 0.0084)]) : null;
   const pocketSquare = onBody(
     [
-      [0.084, 0.272],
-      [0.118, 0.272],
-      [0.108, 0.292],
-      [0.096, 0.284],
-      [0.09, 0.294],
+      // (out past the wide lapel, with its pocket)
+      [0.098, 0.272],
+      [0.132, 0.272],
+      [0.122, 0.292],
+      [0.11, 0.284],
+      [0.104, 0.294],
     ],
     0.004,
     suitFront,
@@ -2969,6 +2995,23 @@ export function items(q: Detail, hero = false): Item[] {
     suitFront,
     0.008
   );
+  /**
+   * A tie as single figures wear it: woven in a lattice, as the art's (docs/likeness-plan.md Phase 3), the print laid
+   * flat across it (`TIE_TILE` a repeat); the crowd's plain
+   */
+  const TIE_TILE = 0.019;
+  const tied = (list: THREE.BufferGeometry[]): Piece => {
+    const g = one(list);
+    if (q < 2) return P('torso', g, 'tie');
+    const at = g.attributes.position;
+    const uv = new Float32Array(at.count * 2);
+    for (let i = 0; i < at.count; i++) {
+      uv[i * 2] = at.getX(i) / TIE_TILE;
+      uv[i * 2 + 1] = at.getY(i) / TIE_TILE;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return P('torso', g, 'tie', { mat: 'tie' });
+  };
   // The suit's tailoring (docs/tailoring-plan.md Phase 3): single figures on the desktop only, the phones' and
   // the crowds' suit as it was
   const tailor = q === 3 ? tailoring(JK, SN, suitFront, lapelPts, tieKnot) : null;
@@ -5409,6 +5452,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', jacket, 'top', TOP),
         P('torso', one([...lapels, ...flaps, ...(tailor ? [tailor.collar] : [])]), 'top', { shade: 1.45 }),
         P('torso', one([shirtFront, tailor?.stand ?? collarBand, ...collars]), 'shirt'),
+        ...(collarInk ? [P('torso', collarInk, BLACK)] : []),
         P('torso', pocketSquare, SHIRT),
         ...(tailor && sleeveBtns
           ? [
@@ -5421,7 +5465,7 @@ export function items(q: Detail, hero = false): Item[] {
               ...both('fore', sleeveBtns, HORN),
             ]
           : [P('torso', button, BLACK, { detail: true })]),
-        P('torso', one([tailor?.knot ?? tieKnot, tieBlade]), 'tie'),
+        tied([tailor?.knot ?? tieKnot, tieBlade]),
         ...both('arm', suitUpper, 'top'),
         ...both('fore', suitFore, 'top'),
         ...both('fore', shirtCuff, 'shirt', { detail: true }),
@@ -5457,8 +5501,9 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', one([...peakLapels, ...flaps, ...(tailor ? [tailor.collar] : [])]), 'top', { shade: 1.45 }),
         P('torso', dbEdge, 'top', { shade: 0.7, detail: true }),
         P('torso', one([dbShirt, tailor?.stand ?? collarBand, ...collars]), 'shirt'),
+        ...(collarInk ? [P('torso', collarInk, BLACK)] : []),
         P('torso', pocketSquare, SHIRT),
-        P('torso', one(dbTie), 'tie'),
+        tied(dbTie),
         P('torso', one(dbButtons), HORN),
         ...both('arm', suitUpper, 'top'),
         ...both('fore', suitFore, 'top'),
@@ -5473,7 +5518,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', waistcoat, 'top', TOP),
         P('torso', one(wkWelts), 'top', { shade: 0.8, detail: true }),
         P('torso', one([wkShirt, shirtBand, ...wkCollar]), 'shirt'),
-        P('torso', one(wkTie), 'tie'),
+        tied(wkTie),
         P('torso', one(wkButtons), HORN, { detail: true }),
         ...both('arm', suitUpper, 'shirt'),
         ...both('fore', suitFore, 'shirt'),
@@ -5487,7 +5532,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', overcoat, 'top', TOP),
         P('torso', one([...ocLapels, ribBand(0.396, 0.452, 0.075, 0.068, -0.004, R(18)).band, ...ocFlaps]), 'top', { shade: 1.3 }),
         P('torso', one([ocShirt, ...collars]), 'shirt'),
-        P('torso', one(ocTie), 'tie'),
+        tied(ocTie),
         P('torso', one(ocButtons), BLACK, { detail: true }),
         ...both('arm', ocUpper, 'top'),
         ...both('fore', ocFore, 'top'),
