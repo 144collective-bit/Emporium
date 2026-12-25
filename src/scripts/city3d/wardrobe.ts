@@ -1339,23 +1339,30 @@ export function items(q: Detail, hero = false): Item[] {
    * lower edge under the lenses and arching up over the bridge of the nose (`grow` a little bigger: the knit rim)
    */
   const eyeHole = (grow: number, pts: number) => {
+    // (its points evenly spaced round it: the outline's own crowd into its corners and leave the long lower edge
+    // to a few, and the arch over the nose came out as teeth)
+    const raw = roundRect(0.156 + grow, 0.068 + grow, 4.2, 240, 0, EYE_Y + 0.006).getPoints();
+    const run = [0];
+    for (let k = 1; k <= raw.length; k++) run.push(run[k - 1] + raw[k % raw.length].distanceTo(raw[k - 1]));
     const s = new THREE.Shape();
-    roundRect(0.156 + grow, 0.068 + grow, 4.2, pts, 0, EYE_Y + 0.006)
-      .getPoints()
-      .forEach((v, k) => {
-        // (the mask over the nose: the lower edge lifted at the middle)
-        const y = v.y < EYE_Y ? v.y + 0.017 * Math.exp(-((v.x / 0.02) ** 2)) : v.y;
-        if (k === 0) s.moveTo(v.x, y);
-        else s.lineTo(v.x, y);
-      });
+    let j = 0;
+    for (let k = 0; k < pts; k++) {
+      const d = (k / pts) * run[raw.length];
+      while (run[j + 1] < d) j++;
+      const v = raw[j].clone().lerp(raw[(j + 1) % raw.length], (d - run[j]) / (run[j + 1] - run[j] || 1));
+      // (the mask over the nose: the lower edge lifted in one smooth arch across the bridge)
+      const y = v.y < EYE_Y ? v.y + 0.015 * Math.exp(-((v.x / 0.026) ** 2)) : v.y;
+      if (k === 0) s.moveTo(v.x, y);
+      else s.lineTo(v.x, y);
+    }
     s.closePath();
     return s;
   };
   const eyeRim = (() => {
-    const pts = eyeHole(0.008, R(40))
+    const pts = eyeHole(0.008, q === 3 ? R(72) : q === 2 ? 48 : R(40))
       .getPoints()
       .map((v) => new THREE.Vector3(v.x, v.y, face(v.x, v.y) + 0.0015));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), R(64), 0.0042, 4, true);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), q === 3 ? R(120) : q === 2 ? 72 : R(64), 0.0042, q === 3 ? 6 : 4, true);
   })();
   // The balaclava bunches where it meets the collar
   const folds = [0.014, 0.034].map((y, k) =>
@@ -1364,7 +1371,8 @@ export function items(q: Detail, hero = false): Item[] {
       .scale(1, 1, 1.06)
       .translate(0, y, -0.006)
   );
-  const eyesSkin = onBody(eyeHole(0, R(36)), 0.004, face, 0.0005);
+  // (the crowd's with the points it had)
+  const eyesSkin = onBody(eyeHole(0, q === 3 ? R(72) : q === 2 ? 44 : R(28)), 0.004, face, 0.0005);
   /*
    * Shades (docs/wardrobe-plan.md Phase 4): real proportions, in five styles (`EYES`). Each is its lens's outline,
    * a thin rim round it (`outset()`), the lens set into the rim a little behind its front and both curved round the

@@ -60,7 +60,13 @@ was built.
   shading shows the head's shape.
 - **The eye opening** (`eyeHole()` in `wardrobe.ts`, the skin and the knit
   rim both): wider and taller, to the temples and the brow, its lower edge
-  under the lenses and arching up over the bridge of the nose.
+  under the lenses and arching up over the bridge of the nose. Its points
+  are evenly spaced round it (the owner, 2026-12-25: "Improve the lines on
+  his nose or remove them. Let's make it as clean as possible": the
+  outline's own points crowded into its corners and left the arch to a
+  few, which drew it as teeth), so the edge over the nose is one smooth
+  curve; finer on the desktop, held to the phone figure's and the crowd's
+  budgets (`tests/wardrobe.test.ts`, `tests/crowdlook.test.ts`).
 - **The shades** (the `classic` style, the one Degen and the crowd wear):
   the art's pair. `wayfarer()` is its lens (flat across the top, squared
   at the upper corners, the outer a touch higher, rounding in underneath),
