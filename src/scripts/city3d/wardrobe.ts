@@ -1372,7 +1372,25 @@ export function items(q: Detail, hero = false): Item[] {
       .translate(0, y, -0.006)
   );
   // (the crowd's with the points it had)
-  const eyesSkin = onBody(eyeHole(0, q === 3 ? R(72) : q === 2 ? 44 : R(28)), 0.004, face, 0.0005);
+  const eyesSkin = (() => {
+    // (single figures: held a little further off the mask, which curves fast at the temples the opening reaches now,
+    // and came through the skin between its points there)
+    const g = onBody(eyeHole(0, q === 3 ? R(72) : q === 2 ? 44 : R(28)), hero && q >= 2 ? 0.002 : 0.004, face, hero && q >= 2 ? 0.0036 : 0.0005);
+    if (!hero || q < 2) return g;
+    // (shaded nearly flat, as the art's skin is: all of it facing forward, turned only a little round the head, so
+    // the light's edge doesn't fall across it. By the brow and the sockets under it, that edge was a ragged patch on
+    // the forehead. docs/likeness-plan.md Phase 1)
+    const { hw } = headRow(EYE_Y);
+    const P = g.attributes.position as THREE.BufferAttribute;
+    const N = g.attributes.normal as THREE.BufferAttribute;
+    const n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      const u = Math.max(-0.98, Math.min(0.98, P.getX(i) / hw));
+      n.set(0.3 * u, 0.12, 1).normalize();
+      N.setXYZ(i, n.x, n.y, n.z);
+    }
+    return g;
+  })();
   /*
    * Shades (docs/wardrobe-plan.md Phase 4): real proportions, in five styles (`EYES`). Each is its lens's outline,
    * a thin rim round it (`outset()`), the lens set into the rim a little behind its front and both curved round the

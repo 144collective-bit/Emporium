@@ -67,6 +67,12 @@ was built.
   few, which drew it as teeth), so the edge over the nose is one smooth
   curve; finer on the desktop, held to the phone figure's and the crowd's
   budgets (`tests/wardrobe.test.ts`, `tests/crowdlook.test.ts`).
+- **The skin in the opening, flat** (the owner's pick, 2026-12-25: the
+  forehead cleaned too): on single figures the skin's normals all face
+  forward, turned only a little round the head, so the light's edge never
+  falls across it (by the brow and the sockets it was a ragged darker
+  patch on the forehead); and it's held a little further off the mask,
+  which came through it at the temples.
 - **The shades** (the `classic` style, the one Degen and the crowd wear):
   the art's pair. `wayfarer()` is its lens (flat across the top, squared
   at the upper corners, the outer a touch higher, rounding in underneath),
