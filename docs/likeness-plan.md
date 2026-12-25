@@ -37,7 +37,7 @@ was built.
 | Suit | charcoal, wide lapels | drawn almost pure black |
 | Shirt and tie | a wide white collar; the tie dark with a green lattice | a plain green tie |
 
-## Phase 1: the head, the balaclava and the shades (built, 2026-12-25; waiting on the owner)
+## Phase 1: the head, the balaclava and the shades (done, 2026-12-25; signed off)
 
 - **The head's size:** `HEAD_SIZE` 1.2 in `wardrobe.ts`, the same stretch
   about the head bone as a head shape's (`shapeHead()`, by each vertex's
@@ -89,12 +89,21 @@ was built.
   `tests/accessories.test.ts` (the classic's lenses carry a uv inside the
   picture; the goggles' none).
 
-## Phase 2: the cap and the chain (not started)
+## Phase 2: the cap and the chain (built, 2026-12-25; waiting on the owner)
 
-- The cap as the art wears it: its size on the bigger head, the brim
-  longer and wider, the word's box larger on the front panel.
-- The chain thin, from each hinge down the side of the face to the collar
-  and round the back of the neck, not looped down the chest.
+- **The cap** (the snapback single figures wear, `snapback()` in
+  wardrobe.ts): its crown taller (`TOP`, 0.046 to 0.062 over the head), the
+  brim longer (`BRIM_L` 0.094 to 0.108) and wider, the word's box larger on
+  the front panel (0.084 by 0.0265 to 0.104 by 0.0328, a little higher),
+  the hat's mark in it larger with it. The fitted cap and the cap worn
+  back to front take the taller crown; the fitted one keeps its own brim
+  and box. The crowd's lighter cap is as it was.
+- **The chain** (`chainNeck`): thin (`CHAIN_R`, 0.0035 to 0.0022), hung
+  from each arm just behind its hinge, down the side of the face clear of
+  the jaw to the side of the neck and round the back of it above the
+  collar; no longer looped down the chest, so it lies on no top and every
+  top wears the same one (still an item per top, `chain-<kind>`). With the
+  hood up it's the hood's own chain as before, as thin.
 
 ## Phase 3: the suit, the shirt and the tie (not started)
 

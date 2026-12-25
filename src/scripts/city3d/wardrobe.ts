@@ -2131,7 +2131,8 @@ export function items(q: Detail, hero = false): Item[] {
   const snapback = (flip: boolean, fit = false) => {
     // (`fit`: the fitted cap, docs/hats-plan.md Phase 3: the same crown closed all round, no strap, a flat brim)
     const S = fit ? { y0: 0.171, tilt: 0.011, pitch: 0.05 } : flip ? { y0: 0.166, tilt: 0.008, pitch: -0.2 } : { y0: 0.172, tilt: 0.014, pitch: 0.1 };
-    const TOP = HEAD_HI + 0.046;
+    // (a tall crown, as the art's: docs/likeness-plan.md Phase 2)
+    const TOP = HEAD_HI + 0.062;
     const GAP = 0.0045;
     const turn = flip ? Math.PI : 0;
     // (round the cap: 0 its right side, PI/2 its front; `turn` to the head's own angle)
@@ -2288,7 +2289,7 @@ export function items(q: Detail, hero = false): Item[] {
 
     // The brim: from the front of the band, bent across its width (its sides lower), its edge rolled
     const BRIM_A = 1.2;
-    const BRIM_L = fit ? 0.1 : 0.094;
+    const BRIM_L = fit ? 0.1 : 0.108;
     const BRIM_T = fit ? 0.006 : 0.007;
     const BRIM_BEND = fit ? 0.004 : 0.032;
     const NU = q === 3 ? 28 : 14;
@@ -2296,7 +2297,7 @@ export function items(q: Detail, hero = false): Item[] {
     const ends = crownPt(Math.PI / 2 - BRIM_A, 0);
     const mid = crownPt(Math.PI / 2, 0);
     const f = flip ? -1 : 1;
-    const Wo = Math.abs(ends[0]) + (fit ? 0.008 : 0.003);
+    const Wo = Math.abs(ends[0]) + (fit ? 0.008 : 0.009);
     const D = Math.abs(mid[2] - ends[2]) + BRIM_L;
     const brimAt = (u: number, v: number, under: boolean): [number, number, number] => {
       const ac = Math.PI / 2 - u * BRIM_A;
@@ -2372,7 +2373,7 @@ export function items(q: Detail, hero = false): Item[] {
       g.computeVertexNormals();
       return g;
     };
-    const BOX_Y = bandY(Math.PI / 2) + 0.047;
+    const BOX_Y = bandY(Math.PI / 2) + (fit ? 0.047 : 0.052);
     return {
       crown: [crown, sheet(false), edge, button],
       under: sheet(true),
@@ -2380,8 +2381,8 @@ export function items(q: Detail, hero = false): Item[] {
       eyelets,
       strap,
       studs,
-      box: boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4),
-      mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0205, 0.0205, BOX_Y, 0.0022, 2),
+      box: fit ? boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4) : boxAt(0.104, 0.0328, BOX_Y, 0.0014, q === 3 ? 10 : 5),
+      mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0254, 0.0254, BOX_Y, 0.0022, 2),
     };
   };
   const snap = q >= 2 ? { cap: snapback(false), back: snapback(true), fitted: snapback(false, true) } : null;
@@ -4608,22 +4609,24 @@ export function items(q: Detail, hero = false): Item[] {
   const pufferForeSeams = one(seamsAt(FORE_S, -0.19, 0.0, 0.055, 1.35, R(14), 2));
 
 
-  // The gold chain from the shades' arms, down past the jaw and over the collar onto the chest, lying on the top
-  // he wears (`front`: its front, in the torso's numbers), clear of the tie, zip or snaps down its middle and of
-  // whatever else is laid on it (`over`: the suit's lapels and collar stand 0.012 proud)
-  const chainOn = (front: (x: number, y: number) => number, over = 0) => {
-    const lift = (x: number) => Math.max(over + 0.004, 0.006 + 0.01 * Math.max(0, 1 - Math.abs(x) / 0.035));
-    const on = (x: number, y: number): [number, number, number] => [x, y - HEAD_Y, front(x, y) + lift(x)];
-    const side = (s: number): [number, number, number][] => [
-      armHook(s),
-      [s * 0.1, 0.06, 0.035],
-      [s * 0.085, -0.01, 0.03],
-      on(s * 0.072, 0.405),
-      on(s * 0.055, 0.375),
-      on(s * 0.03, 0.35),
-    ];
-    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], 0.0035, R(40), q === 3 ? 6 : 4);
-  };
+  // The gold chain on the shades, as the art's (docs/likeness-plan.md Phase 2): thin, hung from each arm just behind
+  // its hinge, down the side of the face clear of the jaw to the side of the neck, and round the back of the neck
+  // above the collar. It lies on no top, so every top wears the same one.
+  const CHAIN_R = 0.0022;
+  const chainNeck = (() => {
+    const side = (s: number): [number, number, number][] => {
+      const [hx, hy, hz] = ARMS[s < 0 ? 0 : 1][1];
+      return [
+        [hx + s * 0.002, hy - 0.003, hz],
+        [hx + s * 0.006, hy - 0.05, hz - 0.004],
+        [s * 0.089, 0.02, 0.05],
+        [s * 0.08, -0.03, 0.032],
+        [s * 0.07, -0.056, 0.006],
+        [s * 0.058, -0.062, -0.04],
+      ];
+    };
+    return tube([...side(-1), [0, -0.064, -0.073], ...side(1).reverse()], CHAIN_R, R(44), q === 3 ? 6 : 4);
+  })();
   /**
    * The chain with the hood up (docs/wardrobe-plan.md Phase 3): from each arm by the ear forward inside the hood along
    * the cheek, out through its opening by the jaw, down in front of the neck and over the hood's V at the throat onto
@@ -4646,34 +4649,10 @@ export function items(q: Detail, hero = false): Item[] {
       on(s * 0.035, 0.362),
       on(s * 0.03, 0.35),
     ];
-    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], 0.0035, R(48), q === 3 ? 6 : 4);
+    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], CHAIN_R, R(48), q === 3 ? 6 : 4);
   })();
-  const collarFront = surface(PUFFER_COLLAR, 2.2);
-  const CHAINS: [OutfitKind, THREE.BufferGeometry][] = [
-    ['suit', chainOn(suitFront, 0.012)],
-    ['hoodie', chainOn(hoodieFront)],
-    ['track', chainOn(trackFront)],
-    ['varsity', chainOn(varsityFront)],
-    ['bomber', chainOn(bomberFront, 0.003)],
-    ['coach', chainOn(coachFront, 0.006)],
-    ['tee', chainOn(hoodieFront)],
-    ['shell', chainOn(shellUp, 0.006)],
-    ['trucker', chainOn(truckerFront, 0.007)],
-    ['hivis', chainOn(hoodieFront, 0.004)],
-    ['hivisjacket', chainOn(hjFront, 0.004)],
-    ['chore', chainOn(choreFront, 0.007)],
-    ['coveralls', chainOn(cvFront, 0.007)],
-    // (over the open collar where it lies on the lapels)
-    ['blazer', chainOn(suitFront, 0.018)],
-    ['shirt', chainOn(shirtFront2, 0.004)],
-    ['double', chainOn(suitFront, 0.016)],
-    ['waistcoat', chainOn(wkFront, 0.012)],
-    ['overcoat', chainOn(ocFront, 0.016)],
-    // (over the puffer's high collar where it stands)
-    ['puffer', chainOn((x, y) => Math.max(pufferFront(x, y), y >= 0.395 ? collarFront(x, y) : 0))],
-  ];
-  // (the vest's body is the puffer's: the same chain)
-  CHAINS.push(['vest', CHAINS.find(([k]) => k === 'puffer')![1]]);
+  const CHAIN_KINDS: OutfitKind[] = ['suit', 'hoodie', 'track', 'varsity', 'bomber', 'coach', 'tee', 'shell', 'trucker', 'hivis', 'hivisjacket', 'chore', 'coveralls', 'blazer', 'shirt', 'double', 'waistcoat', 'overcoat', 'puffer', 'vest'];
+  const CHAINS = CHAIN_KINDS.map((k): [OutfitKind, THREE.BufferGeometry] => [k, chainNeck]);
 
   /* ----- What's worn over a top (docs/clothing-plan.md Phase 5): each on that top's own outline ----- */
   // Per top: its sections and roundness (its collar's too), how far its laid-on pieces stand on the front, and

@@ -407,3 +407,20 @@ for (const q of [3, 2] as Detail[])
           assert.ok(near > 0.002, `the respirator comes within ${(near * 1000).toFixed(1)} thousandths of the ${eyewear} shades`);
         }
     });
+
+/*
+ * The shades' chain as the art's (docs/likeness-plan.md Phase 2): thin, from the arms down the side of the face and
+ * round the back of the neck, never down the chest; out of the head all the way; one chain whatever the top.
+ */
+for (const q of [3, 2] as Detail[])
+  test(`accessories: the chain hangs from the shades round the back of the neck, clear of the head (detail ${q})`, () => {
+    const all = items(q, true);
+    const worn = (kind: Outfit['kind']) => all.find((i) => i.id.startsWith('chain-') && i.when({ ...PLAYER, kind, chain: true }))!;
+    const P = worn('suit').pieces[0].geo.attributes.position;
+    const box = new THREE.Box3().setFromBufferAttribute(P as THREE.BufferAttribute);
+    assert.ok(box.min.y > -0.08, `not down the chest: its lowest point at ${box.min.y.toFixed(3)}`);
+    assert.ok(box.min.z < -0.04, `round the back of the neck: back to ${box.min.z.toFixed(3)}`);
+    assert.ok(box.max.y > 0.1, 'up to the shades');
+    for (let i = 0; i < P.count; i++) assert.ok(!inHead(P.getX(i), P.getY(i), P.getZ(i)), `a point at ${P.getX(i).toFixed(3)},${P.getY(i).toFixed(3)},${P.getZ(i).toFixed(3)} is in the head`);
+    for (const kind of ['tee', 'puffer', 'hoodie'] as const) assert.equal(worn(kind).pieces[0].geo, worn('suit').pieces[0].geo, `${kind}: the same chain`);
+  });

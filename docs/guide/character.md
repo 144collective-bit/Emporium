@@ -45,8 +45,10 @@ keep it up to date when what it describes changes.
     on the far crowd) so their faces bend with the field.
   - Laid-on details (`onBody()`) shade smooth; the track stripes are flat
     tape on the cloth (`stripe()`); the puffer's baffles are rounded
-    pillows (`quilt()`); the shades' chain lies on each top's collar and
-    chest (`chainOn()`, an item per top, `chain-<kind>`).
+    pillows (`quilt()`); the shades' chain hangs from the arms
+    behind the hinges, down the side of the face and round the back of
+    the neck (`chainNeck`, one chain for every top, still an item per top,
+    `chain-<kind>`; the hood's own, `chain-hood`, lies on the hoodie).
   - The clipping tests (with `tests/dress.ts`: dressed and posed on the
     CPU as the GPU skins him) hold every outfit's trousers inside its top
     and the top outside them, within 2 mm, through keyed poses, the
@@ -153,7 +155,7 @@ keep it up to date when what it describes changes.
     hoodie through every pose.
 - **Degen as his art** (the owner's call, 2026-12-25) is planned in
   `docs/likeness-plan.md`: Degen re-sculpted in code to match the owner's
-  art, a phase at a time. Phase 1 is built (waiting on the owner): the
+  art, a phase at a time. Phase 1 is built (signed off 2026-12-25): the
   head drawn bigger (`HEAD_SIZE` 1.2 in wardrobe.ts, through
   `headStretch()`: a head shape's stretch at Degen's size, single figures
   and the crowd alike; a character's own head keeps its size), fuller
@@ -164,7 +166,10 @@ keep it up to date when what it describes changes.
   a heavier frame: `brow`, `bridge`) and the lenses smoked at the top with
   two streaks of glare (`lensMap()` in character.ts, a baked picture on
   the lens material read through each lens's own uv, `lensUv()`; a lens
-  with no uv, the goggles', reads its plain corner). Anything new on the
+  with no uv, the goggles', reads its plain corner). Phase 2 is built
+  (waiting on the owner): the snapback's crown taller (`TOP`), its brim
+  longer and wider, the word's box larger on the front panel, and the
+  chain thin (`CHAIN_R`), round the neck as above. Anything new on the
   head is written in the head's own numbers, as before: the stretch
   carries it out.
 - **New characters** (the owner's call, 2026-11-21) are planned in
