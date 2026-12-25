@@ -171,6 +171,7 @@ export const KEEPS: Keep[] = [
   // between it and the raceway stay as its belt
   shaped('ironside', IRONSIDE_RECT, 1, (x, z, m) => inIronside(x, z, m)),
   // ...and its power station's pylons, east across the open land south of the raceway (ironpower.ts)
+  // (the land's last faint rolls there, a few centimetres, go level under them, as under everything that stands)
   ...PYLON_KEEPS.map((r, i) => land(`pylon-${i}`, r, 1, true)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)

@@ -333,7 +333,7 @@ function drawPylon(b: Batch, i: number, low: boolean) {
   const w = 0.32;
   const top = S + P.h;
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-    box(b, x + sx * f - 0.22, S, z + sz * f - 0.22, x + sx * f + 0.22, S + 0.3, z + sz * f + 0.22, STONE);
+    box(b, x + sx * f - 0.22, S - 0.1, z + sz * f - 0.22, x + sx * f + 0.22, S + 0.3, z + sz * f + 0.22, STONE);
     beam(b, [x + sx * f, S + 0.3, z + sz * f], [x + sx * w, waist, z + sz * w], 0.14, GREY);
     beam(b, [x + sx * w, waist, z + sz * w], [x + sx * 0.12, top, z + sz * 0.12], 0.11, GREY);
   }

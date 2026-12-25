@@ -48,12 +48,22 @@ test("the boot's copy of the place's numbers: the clubhouse, its door, its cabin
 test("the park's land's rolls levelled (behind the switch, at the boot), the land well away untouched", () => {
   const inLand: [number, number][] = [];
   for (let x = KART2_LAND[0]; x <= KART2_LAND[2]; x += 3) for (let z = KART2_LAND[1]; z <= KART2_LAND[3]; z += 3) inLand.push([x, z]);
-  const far: [number, number] = [KART2_LAND[0] - 120, KART2_LAND[1] + 80];
+  // (the park's own land lies level, or within a few centimetres of it, since its neighbours were built: Ironside Works
+  // west of it and its pylons along its south side. The levelling is shown on a patch of open land that does roll,
+  // found well away, and another further off left as it was)
+  const rolling: [number, number][] = [];
+  for (let x = -660; x <= 700 && rolling.length < 2; x += 15)
+    for (let z = -660; z <= 700 && rolling.length < 2; z += 15) if (Math.abs(rollsAt(x, z)) > 0.3 && rolling.every((p) => Math.hypot(p[0] - x, p[1] - z) > 150)) rolling.push([x, z]);
+  assert.equal(rolling.length, 2, 'no rolling land found');
+  const [probe, far] = rolling;
+  const patch: [number, number, number, number] = [probe[0] - 12, probe[1] - 12, probe[0] + 12, probe[1] + 12];
   const farBefore = rollsAt(...far);
-  assert.ok(inLand.some(([x, z]) => rollsAt(x, z) !== 0), 'the land rolls now');
-  flattenRolls([KART2_LAND]);
+  assert.ok(Math.abs(rollsAt(...probe)) > 0.3, 'the patch rolls now');
+  flattenRolls([KART2_LAND, patch]);
   assert.ok(inLand.every(([x, z]) => rollsAt(x, z) === 0), 'level');
+  assert.equal(rollsAt(...probe), 0);
   assert.equal(rollsAt(...far), farBefore);
+  assert.notEqual(farBefore, 0);
 });
 
 test("the city's ground: the park's only with the switch on (the road over the hill, the tunnel's floor under it)", () => {

@@ -55,7 +55,7 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   `FLUE_LEGS`), `FUEL_YARD` (its wall `FUEL_WALL`), `HEAPS` and `CONVEYOR`, `SWITCHYARD` (its fence `SWITCH_FENCE`)
   with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the switchyard and east across the open land south of
   the raceway to its service road; `WIRE`, three wires a span). All of it is solid (`HALL_SOLIDS`, `YARD_SOLIDS`,
-  together `POWER_SOLIDS`, in `SOLIDS`). The land under each pylon is in `KEEPS` (`PYLON_KEEPS`: no tree, and the
+  together `POWER_SOLIDS`, in `SOLIDS`). The land under each pylon is in `KEEPS` (`PYLON_KEEPS`: no tree or hedge, and the
   open land's rolls level round it).
   **Drawn by `ironpower3d.ts`** (`registerPower()`, called from industry3d.ts), a site each for the hall, the boiler
   house, each chimney with its flue, the fuel yard with the conveyor, the switchyard, each pylon, and each half span of

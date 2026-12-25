@@ -143,7 +143,8 @@ export const FUEL_WALL: PowerBox[] = round(FUEL_YARD.rect, 0.3, FUEL_YARD.wall, 
 export const SWITCH_FENCE: PowerBox[] = round(SWITCHYARD.rect, 0.12, SWITCHYARD.fence, SWITCHYARD.gate);
 /** The wires: three a span, from arm to arm (and the middle one from the top), sagging this much at a span's middle */
 export const WIRE = { sag: 1.3, y: [PYLON.h - 1.2, PYLON.h - 3.4] as [number, number] };
-/** The land each pylon past the quarter keeps clear (landuse.ts `KEEPS`: no tree under it, the ground level round it) */
+/** The land each pylon keeps clear (landuse.ts `KEEPS`: no tree or hedge under it, and the open land level round it,
+ * as under everything that stands; it was within a few centimetres of level there already) */
 export const PYLON_KEEPS: Rect[] = PYLONS.map(([x, z]): Rect => [x - PYLON.foot - 1, z - PYLON.foot - 1, x + PYLON.foot + 1, z + PYLON.foot + 1]);
 /** The land the quarter's chunk is loaded round: the quarter and the pylons' line east of it (districts.ts) */
 export const POWER_REACH_X = Math.max(...PYLONS.map((p) => p[0]));

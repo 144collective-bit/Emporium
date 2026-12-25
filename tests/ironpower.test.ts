@@ -14,6 +14,7 @@ import { FLIGHTS, PERIOD, REACH, poseAt } from '../src/scripts/city3d/airfield';
 import { BASE_FLIGHTS } from '../src/scripts/city3d/airbaseflights';
 import { WALK_W } from '../src/scripts/city3d/layout';
 import { keptOff } from '../src/scripts/city3d/landuse';
+import { rollsAt } from '../src/scripts/city3d/rolls';
 
 /** Is a solid one of these (by its footprint) */
 const among = (list: readonly (readonly number[])[], s: readonly number[]) => list.some((b) => [0, 1, 2, 3].every((k) => Math.abs(b[k] - s[k]) < 1e-9));
@@ -127,6 +128,8 @@ test('the wires and the land under the pylons: clear of the gantries and the rin
   assert.ok(WIRE.y[1] - WIRE.sag > 5.5 && WIRE.y[0] > WIRE.y[1] + 1.5 && WIRE.y[0] < PYLON.h);
   assert.ok(WIRE.y[1] > GANTRY.h - 1, 'the wires climb from the gantries to the first pylon');
   assert.equal(PYLON_KEEPS.length, PYLONS.length);
+  // (and the land level under each, as under everything that stands)
+  for (const [x, z] of PYLONS) assert.equal(rollsAt(x, z), 0, `the land rolls under the pylon at ${x}, ${z}`);
   for (const [i, [x, z]] of PYLONS.entries()) {
     assert.ok(keptOff(x, z) !== null, `a tree could stand under pylon ${i}`);
     for (const dx of [-PYLON.foot, PYLON.foot]) for (const dz of [-PYLON.foot, PYLON.foot]) assert.ok(keptOff(x + dx, z + dz) !== null, `a tree at pylon ${i}'s foot`);
