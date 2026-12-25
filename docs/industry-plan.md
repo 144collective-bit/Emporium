@@ -262,6 +262,15 @@ road runs round the loop's east side to the ring's north-east corner.
     (`tests/wall.test.ts`: everything else still stands inside the old edge,
     Ironside inside the wall and clear of its foot; `tests/layout.test.ts`:
     the open land round what's built).
+  - **The phone tier, before and after** (the bench's two new views,
+    `ironside` and `ironside-road`, on the phone set with every district
+    loaded, read from the city's own `?fps` counter): 178 draws before, 185
+    after, at each; triangles the same to two places. The full `?bench`
+    couldn't finish where the loop runs (a software renderer: it timed out
+    twice at its hour), so its table is still owed from a machine with a
+    GPU. Review shots by day and night on the phone set: the junction, over
+    the ring, street level, the south side, Breakers Lane, from the turning
+    loop, and far (from over the raceway).
   - **The knoll is flat for now:** the land's gentle rolls go flat under and
     round every block and street (rolls.ts), so the rise the road bends
     round is level ground till Phase 4 builds it as a mound, with the tip's.
