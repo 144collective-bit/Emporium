@@ -25,6 +25,10 @@
  * with the city held at the playhead's moment (its traffic, its aircraft
  * where the shot has them). `?film=` plays the owner's films kept in this
  * browser too (filmedit.ts), by their ids.
+ *
+ * A cut scene in play (Phase 9, cutscenes.ts) is one of its films too (`DirectorOpts.scene`): the game's picture goes
+ * down to it, it waits for no more of the city than its own spots, any tap, Esc or a gamepad's A skips it, the game
+ * hears nothing meanwhile, and it hands back to the game's own camera; one that isn't in in time is left out.
  */
 import * as THREE from 'three';
 import { clearings, type Clearing } from './makeway';
@@ -102,6 +106,9 @@ const CSS = `
 .film-card.is-line b { font-size: clamp(1.5rem, 4.6vw, 3.4rem); }
 .film-card span { font: 700 clamp(0.8rem, 1.9vw, 1.35rem)/1.2 var(--font-pixel, monospace); letter-spacing: 0.18em; text-transform: uppercase; color: var(--p-cyan, #00e5ff); text-shadow: 0 0 0.6em rgb(0 0 0 / 0.9); }
 .film-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 0.9rem/1.3 var(--font-pixel, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--p-cyan, #00e5ff); }
+.film.is-scene { pointer-events: auto; cursor: pointer; touch-action: none; }
+.film-skip { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: rgb(0 0 0 / 0.55); color: #fff; font: 700 0.8rem/1 var(--font-pixel, monospace); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.film-skip svg { width: 16px; height: 16px; }
 .film .mk-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); pointer-events: auto; }
 `;
 
@@ -110,7 +117,33 @@ export interface DirectorOpts {
   rec?: boolean;
   /** Director's mode's: held at the playhead, played from it, and at the end this (it stays) */
   edit?: { onEnd(): void };
+  /** A cut scene in play (Phase 9, cutscenes.ts): over the game, skipped at a touch, and handed back at its end */
+  scene?: SceneMode;
 }
+/** How a cut scene plays (scenes.ts, scenefilms.ts) */
+export interface SceneMode {
+  /** Over: `played` false if it never came in (it's left out), else played or skipped */
+  onEnd(played: boolean): void;
+  /** It's in, and playing from now */
+  onStart?(): void;
+  /** How long it's waited for (ms) before it's left out */
+  readyIn: number;
+  /** Straight to black (the title's still over the city): else the game's picture fades down first */
+  cold?: boolean;
+  /** The last seconds of it go over to where the game's camera was as it started (no fade between the two) */
+  handOver?: number;
+  /** Under reduced motion: held still at this moment (film seconds), for this long (seconds) */
+  still?: { at: number; secs: number };
+}
+/** The fades between the game and a scene (ms): down into it (and out of one skipped), up out of it */
+const DOWN = 200;
+const UP = 380;
+/** A tap this soon after it came up (ms) isn't a skip: it's the one that led into it */
+const SKIP_AFTER = 350;
+/** Waited for this long (ms), it says it's loading */
+const NOTE_AFTER = 1200;
+/** What the game would hear (its keys, clicks and looks), kept from it while a scene plays */
+const HEARD = ['keydown', 'pointerdown', 'mousedown', 'click', 'contextmenu', 'pointermove', 'mousemove', 'touchstart', 'touchmove', 'wheel', 'dblclick'] as const;
 
 /** The owner's films kept in this browser (director's mode) */
 export function keptFilms(): Film[] {
@@ -127,6 +160,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   /** Told once the moment just put is drawn (an export's: the picture's still there to take) */
   let onFrame: (() => void) | null = null;
   const edit = opts.edit;
+  const scene = opts.scene;
   let film = typeof which === 'string' ? (filmById(which) ?? keptFilms().find((f) => f.id === which) ?? FILMS[0]) : which;
   const problems = filmProblems(film);
   if (problems.length && !edit) console.warn('[film]', problems.join('; '));
@@ -146,8 +180,37 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   const cardsEl = el.querySelector<HTMLElement>('[data-film-cards]')!;
   const bars = [...el.querySelectorAll<HTMLElement>('[data-film-bar]')];
   const note = el.querySelector<HTMLElement>('[data-film-note]')!;
-  if (rec) note.hidden = true;
-  else if (!edit) {
+  /** A scene's: when it was asked for, when it's skipped (its fade down under way), and whether the picture's gone down to it */
+  const askedAt = performance.now();
+  let skipAt = 0;
+  const down = () => !scene || !!scene.cold || performance.now() - askedAt >= DOWN;
+  const skip = () => {
+    // (the tap that led into it isn't a skip)
+    if (!skipAt && down() && performance.now() - askedAt > SKIP_AFTER && (!ready || playedMs() > SKIP_AFTER)) skipAt = performance.now();
+  };
+  const onHeard = (e: Event) => {
+    e.stopImmediatePropagation();
+    if (e.type === 'keydown') {
+      const k = e as KeyboardEvent;
+      if (k.key === 'Tab' || k.ctrlKey || k.metaKey || k.altKey) return;
+      e.preventDefault();
+      if (!k.repeat && (k.key === 'Escape' || k.key === 'Enter' || k.key === ' ')) skip();
+    } else if (e.type === 'pointerdown' || e.type === 'click') skip();
+  };
+  // (Esc lets go of a captured mouse before the key's heard: that's a skip too)
+  const onLock = () => !document.pointerLockElement && skip();
+  if (rec || scene) note.hidden = true;
+  if (scene) {
+    note.textContent = 'Loading';
+    el.classList.add('is-scene');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'film-skip';
+    b.innerHTML = 'Skip <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>';
+    el.append(b);
+    for (const h of HEARD) addEventListener(h, onHeard, true);
+    document.addEventListener('pointerlockchange', onLock);
+  } else if (!rec && !edit) {
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'mk-x';
@@ -164,7 +227,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     e.stopImmediatePropagation();
     stop();
   };
-  if (!rec && !edit) addEventListener('keydown', onKey, true);
+  if (!rec && !edit && !scene) addEventListener('keydown', onKey, true);
 
   // The title screen's own logo (the owner's art), for the logo cards
   const logoImg = d.root.querySelector<HTMLImageElement>('.city-start-brand img, img.city-start-brand');
@@ -225,6 +288,11 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
   let settle = false;
   let cam: THREE.PerspectiveCamera | null = null;
   let ownFov = 0;
+  /** Where the game's camera was as a scene started: where it's handed back to */
+  const own = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), aim: new THREE.Vector3(), near: 0 };
+  let aimed: THREE.Vector3 | null = null;
+  const playedMs = () => (startReal < 0 ? 0 : (lastReal - startReal) * 1000);
+  let lastReal = 0;
 
   /**
    * The car or boat each following shot has (by the shot's index): picked as the shot starts, the nearest to its spot
@@ -660,7 +728,12 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       barPx = bar;
       for (const b of bars) b.style.height = `${bar}px`;
     }
-    black.style.opacity = String(ready ? (free ? 0 : blackAt(film, ft)) : 1);
+    let dark = ready ? (free ? 0 : blackAt(film, ft)) : 1;
+    // (a scene: down to it from the game's picture, and down out of one skipped)
+    if (scene && !down()) dark = (performance.now() - askedAt) / DOWN;
+    if (skipAt) dark = Math.max(dark, (performance.now() - skipAt) / DOWN);
+    if (scene?.still && ready) dark = 0;
+    black.style.opacity = String(Math.min(1, dark));
     const showing = new Set<Card>();
     if (ready)
       for (const { card, alpha } of cardsAt(film, ft)) {
@@ -680,15 +753,48 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     syncProps();
     Date.now = realNow;
     removeEventListener('keydown', onKey, true);
-    el.remove();
-    style.remove();
+    for (const h of HEARD) removeEventListener(h, onHeard, true);
+    document.removeEventListener('pointerlockchange', onLock);
+    // (a scene's black fades up off the game; one that went over to the game's camera has none)
+    if (scene && !(scene.handOver && !scene.still && !skipAt && ready)) {
+      black.style.opacity = '1';
+      cardsEl.remove();
+      for (const b of bars) b.remove();
+      el.querySelector('.film-skip')?.remove();
+      el.classList.remove('is-scene');
+      black.style.transition = `opacity ${UP}ms`;
+      requestAnimationFrame(() => requestAnimationFrame(() => (black.style.opacity = '0')));
+      setTimeout(() => {
+        el.remove();
+        style.remove();
+      }, UP + 60);
+    } else {
+      el.remove();
+      style.remove();
+    }
     d.root.classList.remove('is-film');
     restore();
     // (the city's own lens back)
     if (cam && ownFov) {
+      // (a scene's: where it was too, for the City view, which stands where it's left)
+      if (scene) {
+        cam.position.copy(own.pos);
+        cam.quaternion.copy(own.quat);
+        aimed?.copy(own.aim);
+        cam.updateMatrixWorld();
+      }
       cam.fov = ownFov;
+      if (own.near) cam.near = own.near;
       cam.updateProjectionMatrix();
     }
+    scene?.onEnd(ready);
+  }
+  /** A scene's gamepad: A, B or Start skips it (pressed since it came up) */
+  let padWas = true;
+  function padSkip() {
+    const on = [...(navigator.getGamepads?.() ?? [])].some((g) => g && [0, 1, 9].some((i) => g.buttons[i]?.pressed));
+    if (on && !padWas) skip();
+    padWas = on;
   }
 
   return {
@@ -696,6 +802,10 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       return active;
     },
     stop,
+    /** A cut scene in play has the camera and the keys (Phase 9) */
+    get scene() {
+      return active && !!scene;
+    },
     /** The film's time (seconds) and length */
     get time() {
       return ft;
@@ -784,7 +894,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
      * while at most: the frame's time goes on building, as the benchmark's, rather than drawing the same frame again
      */
     get waiting() {
-      return active && (!ready || (seeking && settle && performance.now() - soughtAt < SETTLE_MS));
+      return active && !scene && (!ready || (seeking && settle && performance.now() - soughtAt < SETTLE_MS));
     },
     /** The frame's time for the city: the film's clock while it plays, else the timer's own */
     clock(real: number) {
@@ -792,20 +902,43 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       if (base < 0) base = real;
       if (!seeking) {
         if (startReal < 0) startReal = real;
-        ft = Math.min(length, from + real - startReal);
+        lastReal = real;
+        ft = scene?.still ? scene.still.at : Math.min(length, from + real - startReal);
       }
       return base + cityPace(film, ft);
     },
     /** The camera on the film's path (true: it wants drawing) */
     place(camera: THREE.PerspectiveCamera, target: THREE.Vector3) {
       if (!active) return false;
+      if (scene) {
+        padSkip();
+        // (a while coming in: it says so)
+        if (!ready && note.hidden && !scene.cold && performance.now() - askedAt > NOTE_AFTER) note.hidden = false;
+        // (the game's picture going down to it: its camera still)
+        if (!down()) {
+          paint();
+          return false;
+        }
+        // (never holds you up: not in by then, it's left out)
+        const over = ready && (scene.still ? playedMs() >= scene.still.secs * 1000 : ft >= length);
+        if (over || (skipAt && performance.now() - skipAt >= DOWN) || (!ready && performance.now() - askedAt > scene.readyIn)) {
+          stop();
+          return false;
+        }
+      }
       if (!cam) {
         cam = camera;
         ownFov = camera.fov;
+        own.pos.copy(camera.position);
+        own.quat.copy(camera.quaternion);
+        own.near = camera.near;
+        aimed = target;
+        own.aim.copy(target);
       }
       if (!ready && d.built() && !making && !fitting) {
         ready = api.ready = true;
         note.hidden = true;
+        scene?.onStart?.();
       }
       // (director's mode, played to the end: held there)
       if (edit && ready && !seeking && ft >= length) {
@@ -835,12 +968,22 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       }
       camera.lookAt(target);
       if (c.roll) camera.rotateZ(-c.roll * DEG);
+      // (its last moments over to the game's own camera)
+      const k = scene?.handOver && !scene.still && ready ? (ft - (length - scene.handOver)) / scene.handOver : 0;
+      if (k > 0) {
+        const e = k * k * (3 - 2 * k);
+        camera.position.lerp(own.pos, e);
+        camera.quaternion.slerp(own.quat, e);
+        camera.fov += (ownFov - camera.fov) * e;
+        camera.near = Math.min(camera.near, own.near);
+        camera.updateProjectionMatrix();
+      }
       camera.updateMatrixWorld();
-      if (fresh || !rec) d.want(camera);
+      if (!scene && (fresh || !rec)) d.want(camera);
       fresh = false;
       paint();
       // (played to its end: the last frame held a moment, then the city's own again)
-      if (ready && !seeking && !rec && !edit && ft >= length && !ending) {
+      if (ready && !seeking && !rec && !edit && !scene && ft >= length && !ending) {
         ending = true;
         setTimeout(stop, 600);
       }

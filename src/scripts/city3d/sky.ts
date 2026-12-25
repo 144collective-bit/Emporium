@@ -14,10 +14,11 @@ import { hazeThin as thinFor, nightHazeMix } from './skyhaze';
 // The near-only shadows' fade and the moving map, in every lit material (shadows.ts): before anything compiles
 patchShadowChunks(THREE.ShaderChunk as unknown as Record<string, string>);
 
-export type TimeMode = 'live' | 'day' | 'sunset' | 'night';
+/** (`dawn`: a film's only, its sun up in the east; not one of the Settings' times) */
+export type TimeMode = 'live' | 'dawn' | 'day' | 'sunset' | 'night';
 export type WeatherMode = 'auto' | 'clear' | 'rain';
 
-const PRESET: Record<Exclude<TimeMode, 'live'>, number> = { day: 13, sunset: 17.6, night: 23 };
+const PRESET: Record<Exclude<TimeMode, 'live'>, number> = { dawn: 6.5, day: 13, sunset: 17.6, night: 23 };
 
 const C = (h: string) => new THREE.Color(h);
 const NIGHT = { top: C('#05050a'), hor: C('#2a0f4d') };

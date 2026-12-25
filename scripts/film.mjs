@@ -1,5 +1,6 @@
 // Records a film (director.ts, films.ts; docs/film-plan.md) to an MP4 for posting. Run after `npm run build`:
 //   npm run film -- trailer           → film/trailer.mp4 (not kept in git)
+//   npm run film -- scene-home        one of the cut scenes (scenefilms.ts: scene-home, scene-emporium, scene-fight)
 //   npm run film -- my-cut.json       a film made in director's mode (`?director`, its Save file), by its own id
 // It serves the built site and opens it in a headless Chromium with ?film=<id>&rec, waits for every district and site
 // to be built, then puts the film at each frame's moment in turn (window.__film.seek), waits for it to be drawn and
@@ -68,7 +69,8 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const t0 = Date.now();
-  await page.goto(`${origin}/?film=${id}&rec`);
+  // (a cut scene's film, `scene-<id>`, for a phone held upright: scenefilms.ts)
+  await page.goto(`${origin}/?film=${id}&rec${height > width ? '&tall' : ''}`);
   await page.waitForFunction(() => globalThis.__film?.ready, null, { timeout: 1800000, polling: 1000 });
   const film = await page.evaluate(() => ({ id: globalThis.__film.id, name: globalThis.__film.name, length: globalThis.__film.length }));
   log(`${film.name}: ${film.length.toFixed(1)} s; the city built in ${Math.round((Date.now() - t0) / 1000)} s`);

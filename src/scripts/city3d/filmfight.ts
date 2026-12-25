@@ -35,6 +35,8 @@ export interface FilmFight {
   seed: number;
   /** When they're in their corners (film seconds): the bell goes `BELL` seconds later; nobody's in the ring before */
   at: number;
+  /** On screen in their corners, guards up, from this moment on, ahead of the shot `at` is in (a cut scene's: scenefilms.ts) */
+  from?: number;
   /** Degen's style (fight-moves.ts `STYLES`), the Brawler's if not said */
   style?: StyleId;
   /** No slow motion on the big hits (it slows by itself unless this says) */

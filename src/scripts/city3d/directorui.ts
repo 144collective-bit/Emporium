@@ -200,6 +200,7 @@ const SIZES: [number, string][] = [
 ];
 const SKIES: [string, string][] = [
   ['', "The film's"],
+  ['dawn', 'Dawn'],
   ['day', 'Day'],
   ['sunset', 'Sunset'],
   ['night', 'Night'],

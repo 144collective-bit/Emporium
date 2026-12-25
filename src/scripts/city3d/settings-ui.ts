@@ -17,6 +17,7 @@ import { bindPicker, paintChoice } from './pickerkit';
 import { actions, boot, onActed, onSettings, setSettings, settings } from './settings-store';
 import { changed, label, patchFor, resetPatch, row as rowOf, share, stepValue, tabChanged, TABS, valueAt, valueOf, type Row, type TabId, type Value } from './settings-rows';
 import type { HoldInput } from './comfort';
+import type { SceneId } from './scenes';
 
 export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
   const box = hub.querySelector<HTMLElement>('[data-settings]')!;
@@ -138,10 +139,25 @@ export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
     box.querySelector<HTMLElement>('[data-pick="quality"] [data-pick-val]')?.focus({ preventScroll: true });
   });
 
+  /* ---------- The cut scenes (cutscenes.ts): each to watch again once it's been seen ---------- */
+  const plays = [...box.querySelectorAll<HTMLButtonElement>('[data-scene]')];
+  for (const b of plays)
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') !== 'true') actions.scenes?.play(b.dataset.scene as SceneId);
+    });
+  function paintScenes() {
+    for (const b of plays) {
+      const seen = !!actions.scenes?.seen(b.dataset.scene as SceneId);
+      b.textContent = seen ? 'Play' : 'Not seen';
+      b.setAttribute('aria-disabled', String(!seen || !actions.scenes?.ready()));
+    }
+  }
+
   /* ---------- Painting ---------- */
   function paint() {
     const s = settings();
     const inp = input();
+    paintScenes();
     for (const p of pickers) {
       const id = p.dataset.pick!;
       const r = rowFor(id);

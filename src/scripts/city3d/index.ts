@@ -171,6 +171,8 @@ import { tilesInView, type Plane } from './tiles';
 import { FAR_LATER, FAR_PHONE, farForm, freedNear, primeAverages, updateLods } from './lod';
 import { live } from './live-client';
 import { closedLine } from './live';
+import { createCutscenes } from './cutscenes';
+import { SCENES } from './scenes';
 import { createQuality, type QualityStep } from './quality';
 import { flyScale, fpsCap, masterGain, pixelRatio } from './settings';
 import { actions, acted, boot, onSettings, settings } from './settings-store';
@@ -1713,6 +1715,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     airTraffic: airport.traffic,
     aero: (kind, revs) => sound.aero(kind, revs),
     fightClub,
+    // The first bout's scene (docs/film-plan.md Phase 9)
+    cutScene: (foe) => (cuts.due('fight') ? cuts.play('fight', { foe, style: game.save().fight.style }) : null),
     // The world map at the wheel (the gamepad's View; travel is made below, before anything can ask)
     worldMap: () => travel.toggle(),
     skipRide: () => void (taxis?.skip() || metroUI?.skip() || tubeUI?.skip() || riverBusUI?.skip() || monoUI?.skip()),
@@ -2364,7 +2368,65 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     cars: () => bodies.cars,
     boats: () => bodies.boats,
   });
-  if (query.has('film')) void import('./director').then(({ createDirector }) => (film = createDirector(filmDeps(), query.get('film') ?? '', { rec: query.has('rec') })));
+  const builtAt = (s: { x: number; z: number; r: number }) => !dueDistricts(LAZY_DISTRICTS, districts.loaded(), [s.x, s.z], s.r).length && !works.waitingNear(s.x, s.z, s.r);
+  /* ---------- The cut scenes in play (docs/film-plan.md Phase 9: cutscenes.ts, scenes.ts) ---------- */
+  const SCENELESS = ['film', 'director', 'bench', 'shots', 'spawn'].some((q) => query.has(q)) && !query.has('scenes');
+  const cuts = createCutscenes({
+    reduced,
+    tall: () => host.clientHeight > host.clientWidth * 1.1,
+    off: () => SCENELESS || !!live.closed('scenes') || !!onlineSwitch?.on,
+    look: () => profileUI.look,
+    want: (s) => {
+      for (const id of dueDistricts(LAZY_DISTRICTS, districts.loaded(), [s.x, s.z], s.r)) void districts.load(id);
+      works.want(s.x, s.z, s.r);
+    },
+    built: (s) => builtAt(s),
+    deps: (spots) => {
+      // (your own sky, but where a scene has the dawn; back at once after it, under the black)
+      let own: { time: TimeMode; weather: WeatherMode } | null = null;
+      const back = () => {
+        if (!own) return;
+        sky.setTime(own.time);
+        sky.setWeather(own.weather);
+        sky.snap();
+        snapLamps();
+      };
+      return {
+        ...filmDeps(),
+        conditions: () => back,
+        sky: (time) => {
+          if (time !== 'dawn') return;
+          own ??= { time: sky.time, weather: sky.weather };
+          sky.setTime('dawn');
+          sky.setWeather('clear');
+          sky.snap();
+          snapLamps();
+        },
+        built: () => spots.every(builtAt),
+      };
+    },
+    use: (d) => (film = d),
+    stage: (on) => walking && walk.onFoot && walk.stage(on),
+    changed: acted,
+  });
+  actions.scenes = {
+    seen: cuts.seen,
+    ready: () => !startUp() && root.dataset.view === '3d',
+    play: (id) => {
+      const shut = live.closed('scenes');
+      if (shut) return game.toast(shut, 3500);
+      if (onlineSwitch?.on) return game.toast('Offline only', 2500);
+      if (walking && !walk.onFoot) return game.toast('On foot only', 2500);
+      if (cuts.busy) return;
+      close();
+      hub?.close();
+      void cuts.play(id, { replay: true }).then((ok) => ok || game.toast('Scene stuck · try again', 3000));
+    },
+  };
+  // (?film=scene-<id>: one of the cut scenes, as a film, to record; `&tall` as a phone upright has it)
+  const cutId = SCENES.find((s) => `scene-${s.id}` === query.get('film'))?.id;
+  if (query.has('film'))
+    void Promise.all([import('./director'), cutId ? import('./scenefilms') : null]).then(([{ createDirector }, m]) => (film = createDirector(filmDeps(), m && cutId ? m.sceneFilm(cutId, { look: profileUI.look, tall: query.has('tall') }) : (query.get('film') ?? ''), { rec: query.has('rec') })));
   // ?director: director's mode, films made in the city with the free camera (directorui.ts), its own chunk
   else if (query.has('director'))
     void import('./directorui').then(({ createDirectorUI }) => createDirectorUI({
@@ -2485,6 +2547,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const look = new THREE.Vector3();
   /** Where the City view looks on the ground (the sites there are built first) */
   const viewSpot: [number, number] = [0, 0];
+  /** When a cut scene's held still was last drawn (reduced motion) */
+  let stillAt = -1;
   /** When the city was last drawn behind the start menu */
   let coveredAt = -Infinity;
   /** When the benchmark's wait last drew the city (it draws every `BENCH_WAIT_DRAW` seconds while it waits) */
@@ -2539,8 +2603,17 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const dt = Math.max(0, Math.min(t - lastT, 0.1));
     lastT = t;
 
+    beacons.veil(!!film?.active);
     // The benchmark has the camera while it runs (and the review shots while they hold a view)
-    if (film?.place(camera, controls.target) && !walking) dirty = true;
+    const filmed = film?.place(camera, controls.target);
+    if (film?.scene) {
+      // (a cut scene, coming in or going out too: the walk stands still under it, cutscenes.ts; under reduced motion a
+      // held still, drawn twice a second for what's still coming in round it)
+      if (!reduced || t - stillAt >= 0.5) {
+        stillAt = t;
+        dirty = true;
+      }
+    } else if (filmed && !walking) dirty = true;
     else if (shots?.place(camera, controls.target) && !walking) dirty = true;
     else if (bench?.active && !walking) {
       if (flight) {
@@ -2565,6 +2638,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
+      cuts.step(walk.position.x, walk.position.z, walk.onFoot);
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
       walker.x = walk.position.x;
@@ -2614,13 +2688,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
     sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
     // (in Degen's house, home.ts: no rain indoors)
-    sky.setIndoors(walking && inHouse(walk.position.x, walk.position.z, walk.position.y));
+    sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
     if (wokeAt && !street.ready) streetUp();
     part('before');
     // (up in your aircraft the haze thins by how high the camera is over the ground under it, as the City view's does
     // pulled back, so the city stays in view up at the ceiling; the orbit's target is left wherever it was then)
-    const s = sky.update(reduced ? 0 : t, dt, walking && walk.flying ? walk.position : controls.target, camera.position, look, walking && !walk.flying);
+    const s = sky.update(reduced ? 0 : t, dt, walking && walk.flying ? walk.position : controls.target, camera.position, look, walking && !walk.flying && !film?.scene);
     part('sky');
     env.t = reduced ? 0 : t;
     env.dt = reduced ? 0 : dt;
@@ -2650,7 +2724,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
-    if (bench || shots || film?.active) districts.all();
+    if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
     if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
@@ -2658,7 +2732,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
     const waiting = works.pending();
     part('between');
-    works.step(covered ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
+    // (a cut scene waited for, the screen down: the frame's time goes on building too)
+    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
     part('works');
@@ -2953,6 +3028,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // Sat in his chair at the den's desk as the room appears, the screens before him; up out of it when you first
       // move (the owner's call, 2026-11-30: home.ts `DEN_SEAT`; under reduced motion he's standing by it already)
       startWalking(at, inside && !reduced ? { ...DEN_SEAT, stand: DEN_WAKE } : undefined);
+      // (the first time, the scene of him waking up, made ready behind the menu: scenes.ts)
+      if (inside && cuts.due('home')) await new Promise<void>((r) => void cuts.play('home', { waking: true, started: r }).then(() => r()));
       return true;
     },
     /** The fly-in again, from far out to the home view (the start menu closing: the first one ran behind it) */

@@ -317,6 +317,32 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   `raceClock()`, `raceAtFilm()`). The raceway has no jump: the crest over
   the tunnel's hill is its slow-motion moment. Any scene's slow motion stops once
   it's off screen (after the last shot following it).
+- **The cut scenes in play** (Phase 9): `scenes.ts` (DOM-free, in the boot:
+  the three scenes' ids and names, what's been seen read back clean, going
+  in at the Emporium's front doors), `scenefilms.ts` (DOM-free, lazy: each
+  scene's `Film`, made for your look, the screen's shape, the opponent;
+  what's round it that must be built first, `SCENE_SPOTS`; the still for
+  reduced motion) and `cutscenes.ts` (the glue in the boot: `due()`,
+  `play()`, `step()`; seen ones in `degen-city-scenes-v1`, in the backup).
+  - The director plays one through `DirectorOpts.scene`: the game's picture
+    fades down, the scene comes up once its spots and actors are in
+    (`readyIn` at most, else it's left out: `onEnd(false)`), the game hears
+    nothing while it's on (`HEARD`), and it goes back to the game's camera
+    under the black, or by gliding to it (`handOver`, waking up).
+  - Film actors play Degen, never the walker: walk.ts `stage(on)` lets go
+    of everything held and hides him and his hands. `walk.update()` doesn't
+    run during a scene, so he's where he was after it.
+  - Started by index.ts `wake()` (behind the title, which lifts over the
+    scene), `cuts.step()` after the walk's frame, and walk.ts
+    `startFight()` through `WalkDeps.cutScene`.
+  - The beacons (the guide's beam, the waypoint) are out of any film's or
+    scene's picture: beacons.ts `veil()`.
+  - Checking one: `npm run film -- scene-home` (`scene-emporium`,
+    `scene-fight`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
+    has no scenes unless `&scenes` is there too.
+  - A new scene: its id and name in `SCENES`, its film and spots in
+    `scenefilms.ts`, what starts it, and its test. Every shot is moving from
+    its first frame, and none is much over 8 s.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by

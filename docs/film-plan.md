@@ -864,12 +864,38 @@ next call, the same day) **in the trailer too**: below.
   buttons used in a headless browser at 320, 375, 768, 1024 and 1440 wide
   and a phone on its side, nothing sideways, no errors.
 
-### Phase 9: cut scenes in the game
+### Phase 9: cut scenes in the game (built 2026-12-25, the owner's clips to approve)
 
-The same director playing short scenes in play (waking at home the first
-time, the Emporium's doors, what Lot 9 is hiding when its story comes):
-skippable with ✕, Esc or a tap, through `live.closed()`, never under
-reduced motion (a still card in its place), its chunk loaded when wanted.
+The same director playing short scenes in play. The owner's picks
+(2026-12-24): three scenes, each once and then to watch again from
+Settings, SlimeWhale and Smilex met at the Emporium. What Lot 9 is hiding
+waits for its story.
+
+- **Waking up** (about 8 s, the first time you wake in Degen's den): the
+  city at dawn past the Emporium's towers, his house from the yard, then
+  him at his desk, the camera coming round to where the game's own is, so
+  you take over with no cut. Your own sky comes back after it. If his
+  house's outside isn't in within a few seconds the scene goes without it.
+- **The Emporium** (about 6.5 s, the first time you walk in at its front
+  doors): up the main tower to the hologram, a fist bump with SlimeWhale at
+  the doors with Smilex beside him, the three of them up the steps and in.
+  (Dressed as one of the two, the other's there alone.)
+- **First bout** (about 5 s, the first bout in the ring, not a spar): down
+  from the ring's lights to the two of you, your opponent and their name,
+  Degen squaring up; then the bell, the fight having loaded behind it.
+- **It never gets in the way:** Skip ✕, a tap, Esc, Enter, Space or the
+  pad's A, B or Start; you end where you stood; one that can't come in
+  within five seconds is left out for that visit and tried again on the
+  next. None online, none while a film, the bench or the review shots run,
+  and the owner can switch them all off (`feature.scenes`).
+- **Under reduced motion** each is one held still with its card, about 3 s.
+- **Settings > Game > Scenes** plays the ones you've seen again (Not seen
+  till then), on foot or from the city's view.
+- **Checked:** `tests/scenes.test.ts`; the smoke test's `wakescene`
+  and `cutscenes`; played in a headless browser wide and on a phone upright
+  (the hand-over to the game's camera exact, a skip, the doors, a bout, a
+  replay on foot and from the City view, reduced motion), the Settings rows at 320, 375, 768, 1024 and
+  1440 wide and a phone on its side.
 
 ## Checked (Phases 1 to 4e, and 3d)
 

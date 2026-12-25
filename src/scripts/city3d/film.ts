@@ -67,7 +67,7 @@ export type { FilmRace } from './filmrace';
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
 /** The sky for a shot: the city's own presets (sky.ts) */
-export type SkyTime = 'day' | 'sunset' | 'night';
+export type SkyTime = 'dawn' | 'day' | 'sunset' | 'night';
 
 /** Where the camera is at a moment in its shot */
 export interface CamKey {
@@ -281,6 +281,8 @@ export interface PropKey {
   moment?: FilmMoment;
   /** What it's at (world x, y, z, clicked in the picture): the door, what he looks at, the bench or the seat, the counter's top, the crate */
   on?: V3;
+  /** A sit's on a chair, not a bench (a cut scene's, scenefilms.ts: at his desk at home): facing `ry`, his hips `h` over the floor, stood up on the key's place */
+  chair?: { ry: number; h: number };
   /** A vault's: what he goes over on his way to the next key (vault.ts `Over`: a vault or a climb, how far along the way its near and far faces are, its top) */
   over?: FilmOver;
   /** A look's (Phase 4e): the co-star (an actor's id) he follows with his eyes, in place of a thing; a fist bump's or a high five's (Phase 4g): who with */
@@ -758,7 +760,9 @@ export function actionSpan(f: Film, kind: ActionKind): [number, number] | null {
     t += s.dur;
     if (i === index || (i > index && s.follow?.subject.kind === kind)) end = t;
   });
-  return [start, end];
+  // (in the ring from earlier, before the bell: a cut scene's, `FilmFight.from`)
+  const from = kind === 'fight' ? f.fight?.from : undefined;
+  return [from === undefined ? start : Math.min(start, from), end];
 }
 /** When the fight's on screen: from the start of the shot it starts in to the end of the last shot on it (null: no fight) */
 export function fightSpan(f: Film): [number, number] | null {

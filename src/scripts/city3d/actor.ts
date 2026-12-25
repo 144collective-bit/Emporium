@@ -49,7 +49,7 @@ import { actAt, actorSpan, airAt, benchNear, BOARD_IN, BOARD_OUT, carryingAt, ci
 import { meetAt, outOfStep, pairPose, stepsBehind } from './filmpair';
 import { CAR_PAINTS, type BikeId, type KartId, type PlaneId } from './vehicleids';
 import { HIP_HEIGHT } from './skeleton';
-import { MOMENT, alightMark, benchMark, counterMark, crateMark, doorMark, smooth as easeM, type Mark, type Moment } from './moments';
+import { MOMENT, alightMark, benchMark, chairMark, counterMark, crateMark, doorMark, smooth as easeM, type Mark, type Moment } from './moments';
 import type { Over } from './vault';
 import { toon } from './kit';
 import { groundUnder } from './freecam';
@@ -80,6 +80,9 @@ export function loadMotion(): Promise<Motion> {
   motionAsk ??= Promise.all([import('./animator'), loadMocap(), import('./onfoot')]).then(([anim, data, onFoot]) => (motion = { anim, data, onFoot }));
   return motionAsk;
 }
+
+/** What actors are made of fetched ahead (a cut scene's coming up: cutscenes.ts) */
+export const warmActors = () => void Promise.all([loadMotion(), loadHeads()]).catch(() => {});
 
 /** The film's cars, by their prop's id (the director's), for getting him into one */
 export type CarsOf = (id: string) => Car | null;
@@ -130,7 +133,8 @@ function markOf(mo: MomentNow, y: number): Mark | null {
   else if (mo.moment === 'pick' || mo.moment === 'put') {
     m = crateMark(mo.moment, on, k.x, k.z, y);
     if (m.seat) m.seat.y = groundUnder(on.x, on.z) + MOMENT.crate.h / 2;
-  } else if (mo.moment === 'sit') m = benchMark(benchNear(on.x, on.z) ?? { x: on.x, z: on.z, ry: Math.atan2(k.x - on.x, k.z - on.z) }, y);
+  } else if (mo.moment === 'sit' && k.chair) m = chairMark({ ...on, ...k.chair }, k, y);
+  else if (mo.moment === 'sit') m = benchMark(benchNear(on.x, on.z) ?? { x: on.x, z: on.z, ry: Math.atan2(k.x - on.x, k.z - on.z) }, y);
   else return null;
   m.x = k.x;
   m.z = k.z;
