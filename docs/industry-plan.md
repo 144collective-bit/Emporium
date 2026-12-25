@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, under way: 4a, its data, done 2026-12-25): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, under way: 4a, its data, and 4b, drawn, done 2026-12-25; 4c, the knoll, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -368,10 +368,16 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   the cannery and the sawmill stand east of the footpath along the wall,
   and the cement works west of the knoll's path, both laid in Phase 1; the
   depot's garage is east of Depot Lane's end and its trailers west.
-- [ ] **4b. Drawn:** the sheds, their roofs, doors and boards (one sign
-  atlas), the stack, the silos and gallery, the tanks, the planks, the
-  weighbridge, the hut and the trailers, in the quarter's chunk; their
-  solids the city's.
+- [x] **4b. Drawn** (2026-12-25): `ironworks3d.ts`, registered from the
+  quarter's chunk, a site a works. One kit (`shed()`: walls in the works'
+  colour, a plinth and eaves band in its trim, a saw-tooth, pitched or flat
+  roof, big doors, a strip of high windows, an open front on posts) and
+  `board()`, the works' name from one sign atlas (five cells). Then each
+  one's own: the foundry's stack and the glow behind its doors at night, the
+  silos on their legs with the gallery over to the mill, the cannery's
+  tanks, the planks on their bearers, the weighbridge's plate, the hut and
+  four trailers. Their solids are the city's (`WORKS_SOLIDS`; the
+  weighbridge is driven over).
 - [ ] **4c. The knoll:** the rise the ring bends round, built as a mound
   (owed since Phase 1), with whatever the ground under a point needs for
   it to be walked on.
