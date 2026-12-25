@@ -64,7 +64,7 @@ unticked then (needing work, or not tried yet).
 | [fight-plan](fight-plan.md) | Phases 1–3 built; 4 (online) waits on multiplayer |
 | [inventory-plan](inventory-plan.md) | 1–3 and 5 built; 4 waits on multiplayer; 6–7 proposed |
 | [buildout-plan](buildout-plan.md) | Not started: Phase 0's questions are for the owner |
-| [industry-plan](industry-plan.md) | Ironside Works, the industrial quarter in the west. Phase 0 (the survey and the map) signed off 2026-12-11; the build loop's plan in hand (2026-12-24). Phase 1 (the land and the streets: its road, ring and lanes, sidewalks, worn yards, footpaths, sodium lamps, traffic) done 2026-12-24; Phase 2 (the power station) next, Phases 2 to 7 open |
+| [industry-plan](industry-plan.md) | Ironside Works, the industrial quarter in the west. Phase 0 (the survey and the map) signed off 2026-12-11; the build loop's plan in hand (2026-12-24). Phase 1 (the land and the streets: its road, ring and lanes, sidewalks, worn yards, footpaths, sodium lamps, traffic) done 2026-12-24; Phase 2 (the power station) under way: 2a (its data, `ironpower.ts`) done 2026-12-25, 2b (the hall and the chimneys drawn) next; Phases 3 to 7 open |
 | campus-plan (on #454's branch, not yet on `main`) | Larkhill, the hospital and university quarter in the east: Phases 0 to 7 built on the branch 2026-12-11 and 12, never merged; the build loop lands it after Ironside Works (the owner's call, 2026-12-24) |
 | [build-loop-plan](build-loop-plan.md) | Running nightly from 2026-12-24 (one long run at 22:07 GMT): builds the plan in hand step by step and merges on green, on the owner's standing sign-off |
 | [blend-plan](blend-plan.md) | Phases 0–4 built; 5–10 not marked (later plans did much of it) |

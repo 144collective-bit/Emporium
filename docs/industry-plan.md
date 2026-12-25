@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 under way: 2a, its data, done 2026-12-25): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -280,6 +280,27 @@ road runs round the loop's east side to the ring's north-east corner.
 - The turbine hall, the chimneys or towers, the yard and conveyor, the
   switchyard, the pylons east along the road. Solids and doors with it.
 - Its height checked against every flight path (the test, as the cranes').
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **2a. The data** (2026-12-25): `ironpower.ts`, DOM-free, with
+  `tests/ironpower.test.ts`. On the land inside the ring: the turbine hall
+  along its north side with the boiler house against its south wall, the
+  two chimneys (to 25, the only things over the old cap; checked under
+  every flight, the town's and the air base's) with a flue to each, the
+  fuel yard and its heaps, the conveyor up between the chimneys, the
+  switchyard (its fence, transformers and gantries) and seven pylons out
+  of it, east across the open land south of the raceway. What's solid is
+  listed (`POWER_SOLIDS`) but not yet the city's. Nothing reads it yet.
+  The draft's places are kept but for the switchyard, a little smaller, to
+  stand back from the ring's eased south-west bend.
+- [ ] **2b. The hall and the chimneys drawn:** the turbine hall, the boiler
+  house, the chimneys and their flues, in the quarter's chunk; their solids
+  the city's; the far view (the chimneys from the raceway and the river);
+  the phone tier's numbers after.
+- [ ] **2c. The yards and the wires drawn:** the fuel yard, its heaps and the
+  conveyor, the switchyard, the pylons and their wires; their solids; the
+  land under the pylons kept clear of trees.
 
 ### Phase 3: the water works
 

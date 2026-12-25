@@ -96,3 +96,5 @@ Nothing.
   plan, the traffic on them, the ring's bends eased, the area, the ground, the trees kept off, the lamps, and the
   chunk (asphalt, centre line, footpaths, bollards). Ironside Works' Phase 1 is done; Phase 2 (the power station) is
   next.
+- 2026-12-25, the same run: Phase 2 (the power station) split into three steps in the plan; 2a merged, its data
+  (`ironpower.ts`) and tests, nothing in the city reading it yet. 2b (the hall and the chimneys drawn) is next.
