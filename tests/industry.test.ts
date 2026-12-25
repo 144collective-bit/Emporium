@@ -1,17 +1,23 @@
-// Ironside Works, the industrial quarter (industry.ts; docs/industry-plan.md Phase 1, step 1a: the data alone, nothing
-// in the city reading it yet): its land inside the wall and a street's width off the raceway, on open ground (no block,
+// Ironside Works, the industrial quarter (industry.ts; docs/industry-plan.md Phase 1; in the street plan since step
+// 1b): its land inside the wall and a street's width off the raceway, on open ground (no other block,
 // no solid); its road off the riverside road at a junction of its own, clear of that road's turning loop; its ring
 // closed, its lanes off the ring's corners, every crossing on both its streets; its blocks never on a street, never
 // over one another, on the land, turned the way the street plan's are; a footpath on from every lane's end; its lamps
 // on the sidewalks, arms over the street.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HALF, IRON_BLOCKS, IRON_CROSSINGS, IRON_EDGE, IRON_LAMPS, IRON_LANES, IRON_PATHS, IRON_STREETS, IRONSIDE_NAME, IRONSIDE_RECT, JUNCTION, LOOP_CLEAR, PATH_W, RIVER_ROAD_Z, distTo, inIronside, inside, offsetLine, toStreet, type Pt } from '../src/scripts/city3d/industry';
+import { BOLLARD, HALF, IRON_BLOCKS, IRON_BOLLARDS, IRON_SOLIDS, IRON_CROSSINGS, IRON_EDGE, IRON_LAMPS, IRON_LANES, IRON_PATHS, IRON_STREETS, IRONSIDE_NAME, IRONSIDE_RECT, IRON_GAP, JUNCTION, ironDist, LOOP_CLEAR, PATH_W, RIVER_ROAD_Z, distTo, inIronside, inside, offsetLine, toStreet, type Pt } from '../src/scripts/city3d/industry';
 import { PLAN } from '../src/scripts/city3d/streetplan';
 import { SITE2 } from '../src/scripts/city3d/kartcircuit2';
 import { WALL_INNER } from '../src/scripts/city3d/wall';
 import { EXT, RIVER, WALK_W } from '../src/scripts/city3d/layout';
 import { SOLIDS } from '../src/scripts/city3d/solids';
+import { AREAS, areaOfBlock } from '../src/scripts/city3d/areas';
+import { keptOff } from '../src/scripts/city3d/landuse';
+import { INFLUENCES } from '../src/scripts/city3d/ground';
+import { lampStyle } from '../src/scripts/city3d/lampposts';
+import { sodiumDepth } from '../src/scripts/city3d/lampmix';
+import { RURAL_LAMPS } from '../src/scripts/city3d/ruraldress';
 
 const IN = HALF + WALK_W;
 const area = (poly: Pt[]) => poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) / 2;
@@ -47,9 +53,10 @@ test('the land: inside the wall, south of the river, a street off the raceway, w
   assert.ok(Math.abs(area(IRON_EDGE)) > 25000, 'the quarter smaller than its draft');
   assert.ok(inIronside(-680, 250) && !inIronside(-560, 250) && !inIronside(-680, 120) && inIronside(-595, 250, 4) && !inIronside(-600, 250, -4));
   // (open ground today: no block's slab, no solid)
-  for (const [i, b] of PLAN.blocks.entries()) for (const p of PLAN.slabs[i]) assert.ok(!inIronside(p[0], p[1], 1), `${b.id} on Ironside's land at ${p}`);
+  for (const [i, b] of PLAN.blocks.entries()) if (b.ref !== 'ironside') for (const p of PLAN.slabs[i]) assert.ok(!inIronside(p[0], p[1], 1), `${b.id} on Ironside's land at ${p}`);
   const [x0, z0, x1, z1] = IRONSIDE_RECT;
-  for (const s of SOLIDS) assert.ok(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
+  // (nothing solid on it but its own bollards: below)
+  for (const s of SOLIDS) assert.ok(s[4] <= BOLLARD.h || s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
 });
 
 test('the streets: off the riverside road at a junction of its own, clear of its loop; the ring closed; lanes off its corners; crossings on both streets', () => {
@@ -92,6 +99,13 @@ test('the streets: off the riverside road at a junction of its own, clear of its
     assert.ok(IRON_PATHS.some((p) => [p.pts[0], p.pts[p.pts.length - 1]].some((q) => q[0] === l.pts[1][0] && q[1] === l.pts[1][1])), `${l.id} is a dead end on foot`);
   }
   assert.equal(IRON_CROSSINGS.length, 5);
+  // (in the street plan, laid after the country roads are split: the riverside road is still one country road)
+  for (const s of IRON_STREETS) assert.deepEqual(PLAN.streets.find((t) => t.id === s.id)?.pts, s.pts, `${s.id} isn't in the plan`);
+  for (const c of IRON_CROSSINGS) assert.ok(PLAN.crossings.some((d) => d.id === c.id), `${c.id} isn't in the plan`);
+  for (const b of IRON_BLOCKS) assert.equal(PLAN.blocks.find((d) => d.id === b.id)?.ref, 'ironside', `${b.id} isn't in the plan`);
+  assert.equal(ew.kind, 'rural');
+  // (the riverside road's fence opens for the road, and no lamp or gate of its stands in the mouth)
+  assert.ok(IRON_GAP[0] < JUNCTION[0] - IN && IRON_GAP[2] > JUNCTION[0] + IN && IRON_GAP[1] < RIVER_ROAD_Z + 4.5 && IRON_GAP[3] > RIVER_ROAD_Z + 4.5);
   for (const c of IRON_CROSSINGS) {
     assert.equal(c.streets.length, 2);
     for (const id of c.streets) {
@@ -115,17 +129,19 @@ test('the blocks: five, on the land, a sidewalk off every street, off the loop, 
     for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (i || j < n - 1) assert.ok(!crosses(b.poly[i], b.poly[(i + 1) % n], b.poly[j], b.poly[(j + 1) % n]), `${b.id} crosses itself at ${b.poly[i]}`);
     for (const p of along(b.poly)) {
       // (its slab, a sidewalk out from this, stops at the kerb)
-      assert.ok(toStreet(p) > IN - 0.06, `${b.id} within ${toStreet(p).toFixed(2)} of a street at ${p}`);
+      assert.ok(toStreet(p) > IN - 1e-6, `${b.id} within ${toStreet(p).toFixed(2)} of a street at ${p}`);
       assert.ok(inIronside(p[0], p[1], -WALK_W), `${b.id} off the land at ${p}`);
       assert.ok(Math.hypot(p[0] - LOOP_CLEAR.at[0], p[1] - LOOP_CLEAR.at[1]) > LOOP_CLEAR.r + WALK_W, `${b.id} on the loop at ${p}`);
       assert.ok(Math.abs(p[0] - LOOP_CLEAR.stub[0]) > 4.5 + WALK_W || p[1] > LOOP_CLEAR.at[1], `${b.id} on the loop's stub at ${p}`);
       for (const o of IRON_BLOCKS) if (o !== b) assert.ok(!inside(o.poly, p) && distTo(o.poly, p, true) > 2 * WALK_W, `${b.id} on ${o.id} at ${p}`);
     }
   }
-  // (every street has a block's sidewalk along both its sides, but Ironside Road's west, where the loop is)
+  // (every street has a block's sidewalk along both its sides, but Ironside Road's west, where the loop is, and the
+  // mouths of the lanes)
+  const mouth = (p: Pt) => IRON_CROSSINGS.some((c) => Math.hypot(c.at[0] - p[0], c.at[1] - p[1]) < IN + 3.6);
   for (const s of IRON_STREETS.slice(1)) {
     const [l, r] = [offsetLine(s.pts, -IN - 0.5), offsetLine(s.pts, IN + 0.5)];
-    for (const side of [l, r]) for (const p of along(side, false, 3).slice(3, -3)) assert.ok(toStreet(p) < IN + 0.4 || IRON_BLOCKS.some((b) => inside(b.poly, p) || distTo(b.poly, p, true) < WALK_W + 0.2), `no sidewalk beside ${s.id} at ${p}`);
+    for (const side of [l, r]) for (const p of along(side, false, 3).slice(3, -3)) assert.ok(toStreet(p) < IN + 0.4 || mouth(p) || IRON_BLOCKS.some((b) => inside(b.poly, p) || distTo(b.poly, p, true) < WALK_W + 0.2), `no sidewalk beside ${s.id} at ${p}`);
   }
   // (a line moved to its right as it runs: north of one running west, z to the south)
   assert.deepEqual(offsetLine([[0, 0], [-10, 0]], 2), [[0, -2], [-10, -2]]);
@@ -147,4 +163,33 @@ test('the footpaths: on the land, each end on a street, a path or a lane\'s end;
     assert.ok(toStreet([x + Math.cos(ry) * 0.4, z - Math.sin(ry) * 0.4]) < d - 0.3, `a lamp faces off its street at ${x}, ${z}`);
     for (const [j, o] of IRON_LAMPS.entries()) if (j > i) assert.ok(Math.hypot(o[0] - x, o[1] - z) > 8, `two lamps together at ${x}, ${z}`);
   }
+});
+
+test('in the city: an industrial area, its trees kept off, the ground worn round it, its lamps sodium cobra heads', () => {
+  assert.equal(AREAS.find((a) => a.id === 'ironside')?.character, 'industry');
+  for (const b of PLAN.blocks.filter((k) => k.ref === 'ironside')) assert.equal(areaOfBlock(b), 'ironside');
+  // (no hedge or low wall along its yards' edges: the Docks' kind of edge, verges.ts)
+  const [x0, z0, x1, z1] = IRONSIDE_RECT;
+  // (the only things solid on it its footpaths' bollards: a pair at each street end of a path, on the sidewalk)
+  const mine = SOLIDS.filter((s) => !(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1) && inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
+  assert.equal(mine.length, IRON_BOLLARDS.length);
+  assert.equal(IRON_SOLIDS.length, IRON_BOLLARDS.length);
+  assert.ok(IRON_BOLLARDS.length >= 12 && IRON_BOLLARDS.length % 2 === 0);
+  for (const p of IRON_BOLLARDS) {
+    assert.ok(toStreet(p) > HALF + 0.25 && toStreet(p) < IN + 1, `a bollard ${toStreet(p).toFixed(2)} from its street at ${p}`);
+    assert.ok(IRON_PATHS.some((f) => Math.abs(distTo(f.pts, p) - (PATH_W / 2 + 0.22)) < 0.05), `a bollard off its path at ${p}`);
+  }
+  assert.ok(keptOff(-680, 250) !== null && keptOff(-720, 200) !== null, 'trees on the works');
+  assert.equal(ironDist(-680, 250), 0);
+  assert.ok(Math.abs(ironDist(-590, 250) - distTo(IRON_EDGE, [-590, 250], true)) < 1e-9 && ironDist(-590, 250) > 5);
+  for (const id of ['ironside', 'ironside-yard']) {
+    const f = INFLUENCES.find((k) => k.id === id)!;
+    assert.ok(f && f.dist(-700, 200) === 0 && f.box[0] < x0 && f.box[3] > z1);
+  }
+  for (const [x, z] of IRON_LAMPS) {
+    assert.equal(lampStyle(x, z), 'cobra');
+    assert.ok(sodiumDepth(x, z) > 0, `a white lamp on the works at ${x}, ${z}`);
+  }
+  // (the riverside road's own lamps stay the town's)
+  for (const [x, z] of RURAL_LAMPS) assert.equal(lampStyle(x, z), 'town');
 });

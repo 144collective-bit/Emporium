@@ -11,10 +11,12 @@ import { GATE_DRIVE, VISITORS_DRIVE } from './airbase';
 import { CLUB_GAPS } from './golflift';
 import type { Rect } from './tiles';
 import { KART2_KEEP } from './kartswitch';
+import { IRON_GAP } from './industry';
 
 /** The drives that cross a country road's fence (the visitors' car park's and the main gate's at Northgate Air Base;
- * the golf course's drive and footpath, golflift.ts; Riverside Raceway's gate path off the riverside road, kartswitch.ts) */
-const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS, KART2_KEEP[1]];
+ * the golf course's drive and footpath, golflift.ts; Riverside Raceway's gate path off the riverside road, kartswitch.ts;
+ * Ironside Road's junction on the same road, industry.ts) */
+const DRIVES: Rect[] = [VISITORS_DRIVE, GATE_DRIVE, ...CLUB_GAPS, KART2_KEEP[1], IRON_GAP];
 import { atRun, loopCentre, riverSide } from './ruraldress';
 import type { Pt } from './streetplan';
 

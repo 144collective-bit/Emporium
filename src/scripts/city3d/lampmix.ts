@@ -13,6 +13,7 @@
  */
 import { RING_W, TRENCH_RECT, inTrenches, lampKind } from './trenches';
 import { inDocks } from './docks';
+import { inIronside } from './industry';
 import { inYards } from './southfield';
 import { WATERFRONT_RECT } from './waterfront';
 import { inLot9, inLot9Lamps } from './lot9';
@@ -26,6 +27,7 @@ const inRect = (r: readonly number[], x: number, z: number, m: number) => x > r[
 export const SODIUM_AREAS: ((x: number, z: number, m: number) => boolean)[] = [
   inTrenches,
   inDocks,
+  inIronside,
   inYards,
   (x, z, m) => inRect(WATERFRONT_RECT, x, z, m),
   inLot9,

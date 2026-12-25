@@ -36,6 +36,7 @@ import { LOT9_CROSSINGS, LOT9_RECT, LOT9_STREETS, PARK as LOT9_PARK } from './lo
 import { NS_BENDS, SOUTH_BLOCKS, SOUTH_CROSSINGS, SOUTH_STREETS, type Zone } from './south';
 import { ruralSplit } from './rural';
 import { golfStreets } from './golflift';
+import { IRON_BLOCKS, IRON_CROSSINGS, IRON_STREETS } from './industry';
 import { exitsPlan } from './exitsplan';
 
 export type Pt = [number, number];
@@ -608,6 +609,11 @@ export function cityPlan(): StreetPlan {
   const golf = golfStreets();
   streets.push(...golf.streets);
   crossings.push(...golf.crossings);
+  // Ironside Works' road off the riverside road west, its ring, lanes and blocks (industry.ts, docs/industry-plan.md
+  // Phase 1): laid after the split, so the country road stays as it was, with a junction on it east of its loop
+  for (const t of IRON_STREETS) streets.push({ id: t.id, kind: 'street', pts: t.pts, half: t.half, lanes: 1, ...(t.loop ? { loop: true } : {}) });
+  crossings.push(...IRON_CROSSINGS);
+  blocks.push(...IRON_BLOCKS.map((b): Block => ({ id: b.id, poly: b.poly, use: 'plain', ref: 'ironside', walk: b.walk })));
   return withSlabs({ streets, crossings, blocks, plazas });
 }
 

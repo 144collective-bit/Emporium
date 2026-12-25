@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 under way, step 1a of 1a to 1d merged 2026-12-24): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -209,7 +209,7 @@ above). Bare grass, the loop, the two patches of pines and the wall behind,
 the draw calls there (`SHOTS_BENCH=1`), taken the day the building starts,
 so they're measured against the city as it stands then.
 
-### Phase 1: the land and the streets
+### Phase 1: the land and the streets (done, 2026-12-24)
 
 - A DOM-free `industry.ts` with tests: the quarter's rect, the works road
   and its lanes in the street plan, the blocks, the sidewalks, the lamps
@@ -235,17 +235,45 @@ road runs round the loop's east side to the ring's north-east corner.
   crossings, five blocks (the ring's inside, north, west, south, east), five
   footpaths (one on from every lane's end) and the lamps. Nothing in the city
   reads it yet.
-- [ ] **1b. In the street plan:** the streets, crossings and blocks pushed in
-  `cityPlan()` after the country roads are split (as Larkhill's are on its
-  branch, so `ew4-w` and its dressing stay as they are but for a gap at the
-  junction); the traffic's routes; the snapshot extended with the new
-  streets and blocks.
-- [ ] **1c. The land:** `KEEPS`, `INFLUENCES`, the seams' `LAND`,
-  `BY_CHARACTER`, the woods kept off, `lampStyle()` and `SODIUM_AREAS`, the
-  lamps at the boot, the district's name where the map and the crowd read it.
-- [ ] **1d. The chunk:** `LAZY_DISTRICTS` and `serveSites()`, the footpaths
-  and kerbs drawn; the phone tier's "before" and "after" (`SHOTS_BENCH=1`)
-  and the review shots by day and night.
+- [x] **1b. In the city** (2026-12-24; everything after the data, taken
+  together: blocks in the street plan with no district behind them are
+  drawn as the town's, hedges and all, and a district's streets have no
+  asphalt till its own chunk draws them, so neither could go live alone).
+  - **The street plan:** the streets, crossings and blocks pushed in
+    `cityPlan()` after the country roads are split (as the golf club's drive
+    is, so `ew4-w` stays one country road; its fence opens at the junction,
+    `IRON_GAP`); the traffic's routes take the road, the ring and the lanes
+    by themselves; the snapshot extended with the new streets.
+  - **The ring's bends eased** (`rounded()`): each corner of the draft's ring
+    a short curve, but where Ironside Road and the lanes meet it. Tank Lane
+    moved off a bend onto the ring's north straight, so the traffic turning
+    there keeps to its lane. The blocks' sidewalks just touch where two meet
+    on the ring's outside (`seam()`).
+  - **The land:** its area (`ironside`, an industry as the Docks are: no
+    hedge along its yards), its slabs worn concrete as the Docks', its land
+    in `KEEPS` (the pines between it and the raceway stay as its belt), its
+    ground in `INFLUENCES` (worn, gravel at its edge), its lamps at the boot,
+    sodium cobra heads (`lampStyle()`, `SODIUM_AREAS`).
+  - **The chunk** (`industry3d.ts`, in `LAZY_DISTRICTS`): the asphalt, a worn
+    centre line, a turning head at each lane's end, the footpaths over the
+    yards and a pair of bollards where each leaves a street (solid).
+  - **Two tests written against the old edge** take the quarter as the
+    owner's exception, as they do the Docks and Crestmont
+    (`tests/wall.test.ts`: everything else still stands inside the old edge,
+    Ironside inside the wall and clear of its foot; `tests/layout.test.ts`:
+    the open land round what's built).
+  - **The phone tier, before and after** (the bench's two new views,
+    `ironside` and `ironside-road`, on the phone set with every district
+    loaded, read from the city's own `?fps` counter): 178 draws before, 185
+    after, at each; triangles the same to two places. The full `?bench`
+    couldn't finish where the loop runs (a software renderer: it timed out
+    twice at its hour), so its table is still owed from a machine with a
+    GPU. Review shots by day and night on the phone set: the junction, over
+    the ring, street level, the south side, Breakers Lane, from the turning
+    loop, and far (from over the raceway).
+  - **The knoll is flat for now:** the land's gentle rolls go flat under and
+    round every block and street (rolls.ts), so the rise the road bends
+    round is level ground till Phase 4 builds it as a mound, with the tip's.
 
 ### Phase 2: the power station
 

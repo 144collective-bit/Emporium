@@ -1,0 +1,139 @@
+/*
+ * Ironside Works drawn (docs/industry-plan.md Phase 1; the data is industry.ts), a district loaded as you approach
+ * (districts.ts `LAZY_DISTRICTS`), as sites (tilework.ts): the streets' asphalt (Ironside Road from the riverside
+ * road's edge, its ring, the lanes with a turning head at each one's end), a worn yellow centre line down the road and
+ * round the ring, and the footpaths over the yards with their bollards (near only). Worn, like the Docks. The blocks'
+ * slabs are the boot's (world.ts), the lamps too (index.ts, `IRON_LAMPS`).
+ */
+import * as THREE from 'three';
+import { Batch, toon } from './kit';
+import { site } from './tilework';
+import { dashes, unit } from './roads3d';
+import { SLAB } from './world';
+import type { Tick } from './world';
+import { ROAD, STONE } from './palette';
+import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
+
+export const SELF = import.meta.url;
+
+/** The streets' asphalt, level with the city's other district streets; the ring's a hair over the streets that meet it */
+const Y = 0.031;
+const RING_Y = 0.034;
+const LINE_Y = 0.041;
+/** A footpath's top: on the yards' slabs */
+const PATH_Y = SLAB + 0.012;
+/** Pieces of road no longer than about this (a site each: nothing much longer than a tile) */
+const PIECE = 24;
+/** A long side's faces no longer than this */
+const STEP = 8;
+/** The riverside road's half width (rural.ts `RURAL.half`): Ironside Road's asphalt starts at its edge */
+const RIVER_ROAD_HALF = 1.7;
+
+const rectOf = (pts: Pt[], pad: number): Rect => [Math.min(...pts.map((p) => p[0])) - pad, Math.min(...pts.map((p) => p[1])) - pad, Math.max(...pts.map((p) => p[0])) + pad, Math.max(...pts.map((p) => p[1])) + pad];
+
+/** Flat faces between two lines' matching points from i0 to i1 (round again past the end if closed), facing up */
+function strip(L: Pt[], R: Pt[], i0: number, i1: number, y: number) {
+  const pos: number[] = [];
+  const tri = (p: Pt, q: Pt, t: Pt) => {
+    const up = (q[1] - p[1]) * (t[0] - p[0]) - (q[0] - p[0]) * (t[1] - p[1]) > 0;
+    for (const w of up ? [p, q, t] : [p, t, q]) pos.push(w[0], y, w[1]);
+  };
+  const n = L.length;
+  for (let i = i0; i < i1; i++) {
+    const [a, b, c, d] = [L[i % n], R[i % n], L[(i + 1) % n], R[(i + 1) % n]];
+    const steps = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / STEP));
+    const mix = (p: Pt, q: Pt, k: number): Pt => [p[0] + ((q[0] - p[0]) * k) / steps, p[1] + ((q[1] - p[1]) * k) / steps];
+    for (let k = 0; k < steps; k++) {
+      tri(mix(a, c, k), mix(b, d, k), mix(b, d, k + 1));
+      tri(mix(a, c, k), mix(b, d, k + 1), mix(a, c, k + 1));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+export function register({ low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+  const asphalt = toon(ROAD.asphalt);
+  const yellow = toon(ROAD.yellow);
+  const cinder = toon(STONE.edge);
+  const post = toon(STONE.kerb);
+  const mouths = IRON_CROSSINGS.map((c) => c.at);
+  const atMouth = (x: number, z: number) => mouths.some((m) => Math.hypot(m[0] - x, m[1] - z) < HALF + 3.2);
+
+  /* ---------- The streets ---------- */
+  const street = (s: IronStreet) => {
+    const closed = !!s.loop;
+    const lane = IRON_LANES.includes(s);
+    let line = closed ? s.pts.slice(0, -1) : s.pts.slice();
+    // (Ironside Road from the riverside road's edge: that road's own asphalt is the junction; a lane on past its end
+    // to its kerb, a turning head)
+    if (s.id === 'iron-road') line[0] = [line[0][0] + ((line[1][0] - line[0][0]) * (RIVER_ROAD_HALF - 0.15)) / Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]), line[0][1] + ((line[1][1] - line[0][1]) * (RIVER_ROAD_HALF - 0.15)) / Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1])];
+    if (lane) {
+      const [a, e] = line;
+      const l = Math.hypot(e[0] - a[0], e[1] - a[1]);
+      line = [a, [e[0] + ((e[0] - a[0]) * HALF) / l, e[1] + ((e[1] - a[1]) * HALF) / l]];
+    }
+    const [L, R] = [offsetLine(line, -s.half, closed), offsetLine(line, s.half, closed)];
+    const n = line.length;
+    const segs = closed ? n : n - 1;
+    const y = closed ? RING_Y : Y;
+    for (let from = 0; from < segs; ) {
+      let to = from;
+      for (let len = 0; to < segs && len < PIECE; to++) len += Math.hypot(line[(to + 1) % n][0] - line[to][0], line[(to + 1) % n][1] - line[to][1]);
+      const [i0, i1] = [from, to];
+      const run: Pt[] = [];
+      for (let i = i0; i <= i1; i++) run.push(line[i % n]);
+      site(`ironside street ${s.id} ${i0}`, rectOf(run, s.half + 0.6), (into) => {
+        const b = new Batch();
+        b.add(strip(L, R, i0, i1, y), asphalt);
+        // A worn centre line down the road and round the ring: dashes, far apart, none at the junctions
+        if (!lane) {
+          const ds: THREE.Matrix4[] = [];
+          dashes(ds, run, 0, 3.2, 1.2, 0.09, () => LINE_Y, atMouth);
+          b.instances(unit, yellow, ds);
+        }
+        b.build(into, { cast: false, receive: true });
+      });
+      from = to;
+    }
+  };
+  for (const s of IRON_STREETS) street(s);
+
+  /* ---------- The footpaths and their bollards ---------- */
+  for (const f of IRON_PATHS) {
+    // (from the kerb, or the lane's turning head, where it leaves a street)
+    const pts = f.pts.slice();
+    const trim = (i: number, j: number) => {
+      const l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+      pts[i] = [pts[i][0] + ((pts[j][0] - pts[i][0]) * (HALF + 0.02)) / l, pts[i][1] + ((pts[j][1] - pts[i][1]) * (HALF + 0.02)) / l];
+    };
+    if (mouths.concat(IRON_STREETS.flatMap((s) => s.pts)).some((m) => Math.hypot(m[0] - pts[0][0], m[1] - pts[0][1]) < 1e-6)) trim(0, 1);
+    const e = pts.length - 1;
+    if (IRON_STREETS.flatMap((s) => s.pts).some((m) => Math.hypot(m[0] - pts[e][0], m[1] - pts[e][1]) < 1e-6)) trim(e, e - 1);
+    const [L, R] = [offsetLine(pts, -PATH_W / 2), offsetLine(pts, PATH_W / 2)];
+    for (let i = 0; i < pts.length - 1; i++)
+      site(`ironside path ${f.id} ${i}`, rectOf([pts[i], pts[i + 1]], PATH_W), (into) => {
+        const b = new Batch();
+        b.add(strip(L, R, i, i + 1, PATH_Y), cinder);
+        b.build(into, { cast: false, receive: true });
+      });
+  }
+  const pole = new THREE.CylinderGeometry(BOLLARD.r, BOLLARD.r, BOLLARD.h, low ? 6 : 10);
+  for (let i = 0; i < IRON_BOLLARDS.length; i += 2) {
+    const pair = IRON_BOLLARDS.slice(i, i + 2);
+    site(`ironside bollards ${i}`, rectOf(pair, 1), (into) => {
+      const b = new Batch();
+      // (near only: a post a few hands high is lost at a distance)
+      b.detail(() =>
+        b.instances(
+          pole,
+          post,
+          pair.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, SLAB + BOLLARD.h / 2, z))
+        )
+      );
+      b.build(into, { cast: true, receive: true });
+    });
+  }
+}

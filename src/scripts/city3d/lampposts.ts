@@ -16,6 +16,7 @@
  * - `strip`: a double-arm post with a head each side and a neon line down the pole (the Neon Mile).
  * - `airport`: a tall grey mast with a wide head (the airport's roads).
  */
+import { inIronside } from './industry';
 import { inTrenches } from './trenches';
 import { PATH_RECT, inLot9Lamps } from './lot9';
 import { inEndswood } from './endswood';
@@ -67,8 +68,9 @@ const inRect = (r: readonly number[], x: number, z: number, m = 0) => x > r[0] -
 
 /** Which post a lamp at x, z is: the district it stands in picks it, the town's everywhere else */
 export function lampStyle(x: number, z: number): LampKind {
-  // (Lot 9's reach up the tunnel's footpath, and Endswood Estate with the common down to Lot 9: sodium estates, lampmix.ts)
-  if (inTrenches(x, z) || inLot9Lamps(x, z) || inRect(PATH_RECT, x, z, 2) || inEndswood(x, z)) return 'cobra';
+  // (Lot 9's reach up the tunnel's footpath, and Endswood Estate with the common down to Lot 9: sodium estates, lampmix.ts;
+  // and Ironside Works' road, industry.ts)
+  if (inTrenches(x, z) || inLot9Lamps(x, z) || inRect(PATH_RECT, x, z, 2) || inEndswood(x, z) || inIronside(x, z, 2)) return 'cobra';
   if (inUptown(x, z) || inRect(NORTH_RECT, x, z) || inRect(MALL_AREA, x, z)) return 'uptown';
   // (Crestmont's lamps along its east road stand a hair past its rect)
   if (inRect(CREST_RECT, x, z, 1)) return 'lantern';
