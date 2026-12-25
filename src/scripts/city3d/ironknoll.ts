@@ -18,8 +18,8 @@ export const KNOLL = {
   /** Its radii east-west and north-south before its edge wanders */
   rx: 12.5,
   rz: 16.5,
-  /** Its top over the slab (tiles: about 2.5 m) */
-  h: 1.35,
+  /** Its top over the slab (tiles: about 4 m) */
+  h: 2.1,
   /** How its edge wanders round it: waves a turn, their size and where they start */
   lobes: [
     [2, 0.09, 1.0],

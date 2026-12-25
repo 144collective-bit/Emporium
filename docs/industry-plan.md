@@ -382,7 +382,7 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
 - [x] **4c. The knoll** (2026-12-25): the rise the ring bends round, built
   as a mound (owed since Phase 1). `ironknoll.ts` (DOM-free,
   `tests/ironknoll.test.ts`): a low dome on the east block's slab between
-  the ring and the footpath round its back, about 2.5 m at its top, its
+  the ring and the footpath round its back, about 4 m at its top, its
   edge wandering, level where it meets the yard and gentle all over. The
   land's own rolls stay flat there (rolls.ts: under every block), so it is
   a mound of its own: drawn from the quarter's chunk (grass on its crown,

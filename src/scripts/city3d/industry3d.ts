@@ -59,48 +59,55 @@ function strip(L: Pt[], R: Pt[], i0: number, i1: number, y: number) {
   return g;
 }
 
-/** The knoll's skin from `f0` to `f1` of the way out (ironknoll.ts), `rings` bands of `seg` faces round, `lift` over the slab */
-function knollBand(f0: number, f1: number, rings: number, seg: number, lift: number) {
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let r = 0; r <= rings; r++) {
-    const f = f0 + ((f1 - f0) * r) / rings;
-    for (let i = 0; i <= seg; i++) {
-      const [x, z] = knollPoint((i / seg) * Math.PI * 2, f);
-      pos.push(x, SLAB + lift + domeY(f), z);
-    }
-  }
-  const row = seg + 1;
+/** The knoll's skin (ironknoll.ts) in four tones, a geometry each: worn grass in the sun, the side in shade, dry grass
+ * in patches on the crown and bare earth at its foot. A face's tone is its place on the mound: the crown's edge
+ * wanders, the shade is its north-east side, the earth shows in patches round the foot, so it reads as a rise, never
+ * as rings. `lift` over the slab */
+function knollSkin(rings: number, seg: number, lift: number) {
+  const pos: Record<'dry' | 'lit' | 'shade' | 'bare', number[]> = { dry: [], lit: [], shade: [], bare: [] };
+  const at = (r: number, i: number): [number, number, number] => {
+    const f = r / rings;
+    const [x, z] = knollPoint((i / seg) * Math.PI * 2, f);
+    return [x, SLAB + lift + domeY(f), z];
+  };
   for (let r = 0; r < rings; r++)
     for (let i = 0; i < seg; i++) {
-      const [a, b, c, d] = [r * row + i, r * row + i + 1, (r + 1) * row + i, (r + 1) * row + i + 1];
+      const [a, f] = [((i + 0.5) / seg) * Math.PI * 2, (r + 0.5) / rings];
+      const patch = Math.sin(i * 12.9898 + r * 78.233) * 43758.5453;
+      const h = patch - Math.floor(patch);
+      const tone = r === rings - 1 && h < 0.62 ? 'bare' : f < 0.4 + 0.12 * Math.sin(3 * a + 1) ? (h > 0.6 ? 'dry' : 'lit') : Math.cos(a + 0.9) > 0.15 + 0.3 * (h - 0.5) ? 'shade' : 'lit';
       // (facing up: going round by the bearing turns x towards z)
-      idx.push(a, b, c, b, d, c);
+      const [p, q, t, u] = [at(r, i), at(r, i + 1), at(r + 1, i), at(r + 1, i + 1)];
+      pos[tone].push(...p, ...q, ...t, ...q, ...u, ...t);
     }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  const geo = (v: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { dry: geo(pos.dry), lit: geo(pos.lit), shade: geo(pos.shade), bare: geo(pos.bare) };
 }
-/** The knoll: grass on its crown, worn grass and weeds down its sides, bare earth where it meets the yard */
+/** The knoll: grass on its crown, worn grass and weeds down its sides, bare earth showing where it meets the yard */
 function knoll(low: boolean) {
-  const [grass, worn, bare] = [toon(COVER.dryGrass), toon(COVER.worn), toon(COVER.bare)];
-  const [shrub, dark, stone, top] = [toon(PLANT.shrub), toon(PLANT.shrubDark), toon(OUTCROP.face), toon(OUTCROP.top)];
+  const [dry, lit, shade, bare] = [toon(COVER.dryGrass), toon(COVER.worn), toon(COVER.meadow), toon(COVER.bare)];
+  const [shrub, dark, stone, top] = [toon(PLANT.shrubDark), toon(PLANT.hedge), toon(OUTCROP.face), toon(OUTCROP.top)];
   /** Its skin stands this far over the slab all the way out (nothing flush), a lip down to the slab at its edge */
   const LIFT = 0.03;
   site('ironside knoll', KNOLL_RECT, (into) => {
     const b = new Batch();
-    const seg = low ? 18 : 32;
-    b.add(knollBand(0, 0.5, low ? 2 : 4, seg, LIFT), grass);
-    b.add(knollBand(0.5, 0.86, low ? 2 : 3, seg, LIFT), worn);
-    b.add(knollBand(0.86, 1, 1, seg, LIFT), bare);
-    // (the lip: from its edge down into the slab)
+    const seg = low ? 24 : 32;
+    const skin = knollSkin(low ? 5 : 8, seg, LIFT);
+    b.add(skin.dry, dry);
+    b.add(skin.lit, lit);
+    b.add(skin.shade, shade);
+    b.add(skin.bare, bare);
+    // (the lip: from its edge down to the slab)
     const lip: number[] = [];
     const li: number[] = [];
     for (let i = 0; i <= seg; i++) {
       const [x, z] = knollPoint((i / seg) * Math.PI * 2, 1);
-      lip.push(x, SLAB + LIFT, z, x, SLAB - 0.05, z);
+      lip.push(x, SLAB + LIFT, z, x, SLAB + 0.002, z);
       if (i < seg) li.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1);
     }
     const g = new THREE.BufferGeometry();
@@ -109,12 +116,14 @@ function knoll(low: boolean) {
     g.computeVertexNormals();
     b.add(g, bare);
     b.detail(() => {
-      // Scrub in low clumps and stones showing through, sat into the slope
+      // Scrub in low clumps (a few blobs each) and stones showing through, sat into the slope
       KNOLL_SCRUB.forEach(([a, f, size], i) => {
         const [x, z] = knollPoint(a, f);
         const y = SLAB + LIFT + domeY(f);
-        b.add(new THREE.IcosahedronGeometry(size, 0).scale(1, 0.62, 0.9).rotateY(a * 3).translate(x, y + size * 0.36, z), i % 3 === 0 ? dark : shrub);
-        if (!low) b.add(new THREE.IcosahedronGeometry(size * 0.6, 0).scale(1, 0.7, 1).rotateY(a).translate(x + size * 0.7, y + size * 0.2, z + size * 0.35), dark);
+        const blob = (dx: number, dz: number, s: number, m: THREE.Material) => b.add(new THREE.DodecahedronGeometry(s, 0).scale(1.15, 0.6, 1).rotateY(a * 3 + dx).translate(x + dx, y + s * 0.3, z + dz), m);
+        blob(0, 0, size, i % 3 === 0 ? dark : shrub);
+        blob(size * 0.8, size * 0.3, size * 0.62, shrub);
+        if (!low) blob(-size * 0.5, size * 0.7, size * 0.5, dark);
       });
       for (const [a, f, size] of KNOLL_STONES) {
         const [x, z] = knollPoint(a, f);

@@ -37,7 +37,7 @@ test('the knoll stands on the east block, back from the ring, the footpath and e
 
 test('a low dome with a wandering edge: level at its top and its edge, gentle all over', () => {
   assert.equal(knollY(KNOLL.x, KNOLL.z), KNOLL.h);
-  assert.ok(KNOLL.h > 1 && KNOLL.h < 2);
+  assert.ok(KNOLL.h > 1.5 && KNOLL.h < 2.6);
   // (its edge wanders: no ruler's oval)
   const rs = Array.from({ length: 64 }, (_, i) => reach((i / 64) * Math.PI * 2));
   assert.ok(Math.max(...rs) - Math.min(...rs) > 0.2 && Math.min(...rs) > 0.75);
@@ -53,7 +53,7 @@ test('a low dome with a wandering edge: level at its top and its edge, gentle al
       steepest = Math.max(steepest, (yp - yq) / Math.hypot(q[0] - p[0], q[1] - p[1]));
     }
   }
-  assert.ok(steepest > 0.08 && steepest < 0.3, `its steepest is ${steepest.toFixed(2)}`);
+  assert.ok(steepest > 0.15 && steepest < 0.4, `its steepest is ${steepest.toFixed(2)}`);
   assert.equal(domeY(1), 0);
   assert.equal(domeY(1.4), 0);
 });
