@@ -34,6 +34,7 @@ import { CAMP_X1 as LOT9_CAMP_X1, FENCE as LOT9_FENCE_BOX, FIELD as LOT9_FIELD, 
 import { BROOK, BROOK_HALF, ESTATE_LAND, VILLAGE_LAND } from './south';
 import { ROAD_RECTS as STADIUM_ROAD_RECTS } from './stadiumroad';
 import { KART2_KEEP } from './kartswitch';
+import { IRONSIDE_RECT, ironDist } from './industry';
 import { TILE, tileKey, type Rect } from './tiles';
 import { inTrenches } from './trenches';
 import { inSunridge } from './sunridge';
@@ -153,6 +154,9 @@ export const INFLUENCES: Influence[] = [
   ...AIRPORT_AREAS.map((r, i) => around(`airport-${i}`, r, 'dryGrass', 30, 0.55)),
   around('docks', DOCKS_RECT, 'dryGrass', 28, 0.45),
   around('docks-yard', DOCKS_RECT, 'gravel', 9, 0.6),
+  // Ironside Works (industry.ts, docs/industry-plan.md Phase 1): worn ground round it, cinders and gravel at its edge
+  { id: 'ironside', cover: 'worn', reach: 24, strength: 0.5, box: [IRONSIDE_RECT[0] - 24, IRONSIDE_RECT[1] - 24, IRONSIDE_RECT[2] + 24, IRONSIDE_RECT[3] + 24], dist: ironDist },
+  { id: 'ironside-yard', cover: 'gravel', reach: 9, strength: 0.6, box: [IRONSIDE_RECT[0] - 9, IRONSIDE_RECT[1] - 9, IRONSIDE_RECT[2] + 9, IRONSIDE_RECT[3] + 9], dist: ironDist },
   // The Trenches: worn grass, bare dirt at its edge
   around('trenches', TRENCH_RECT, 'worn', 20, 0.5),
   around('trenches-edge', TRENCH_RECT, 'bare', 6, 0.4),

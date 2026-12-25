@@ -19,6 +19,7 @@ import { BLVD_WEST, STRIP_BLOCKS, STRIP_CROSSINGS } from '../src/scripts/city3d/
 import { SF_BLOCKS, SF_CROSSINGS } from '../src/scripts/city3d/southfield';
 import { SOUTH_BLOCKS } from '../src/scripts/city3d/south';
 
+import { IRON_BLOCKS } from '../src/scripts/city3d/industry';
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
 /** The arterials and where they meet (the grid the city is built on) */
 const gridPlan = () => ({ streets: gridStreets(), crossings: gridCrossings() });
@@ -107,7 +108,7 @@ test('the city as built: the grid\'s roads, three diagonals from the ring\'s cor
 
 test('the city\'s blocks: downtown\'s outlines, every district and lot, off the asphalt, the landmarks on theirs', () => {
   const p = cityPlan();
-  assert.equal(p.blocks.length, BLOCKS_DT.length + OUTER_BLOCKS.length + BEND_KERBS.length + TRENCH_BLOCKS.length + WESTLAKE_BLOCKS.length + UPTOWN_BLOCKS.length + CREST_BLOCKS.length + DOCK_BLOCKS.length + SUN_BLOCKS.length + STRIP_BLOCKS.length + SF_BLOCKS.length + SOUTH_BLOCKS.length + 1 + 3);
+  assert.equal(p.blocks.length, BLOCKS_DT.length + OUTER_BLOCKS.length + BEND_KERBS.length + TRENCH_BLOCKS.length + WESTLAKE_BLOCKS.length + UPTOWN_BLOCKS.length + CREST_BLOCKS.length + DOCK_BLOCKS.length + SUN_BLOCKS.length + STRIP_BLOCKS.length + SF_BLOCKS.length + SOUTH_BLOCKS.length + IRON_BLOCKS.length + 1 + 3);
   // (Uptown North's block too, on Palm Court's old land)
   // (Uptown North's, and the mall's three: Palm Court, the mall, its car park; the stadium's went with it, 2026-11-22)
   // Every plot and every lot sits on an outer block

@@ -430,3 +430,30 @@ test("the aircraft's models out of the boot: the airport asks for them on the fi
   assert.ok(src.includes("import('./aircraft')"), 'the lazy import');
   assert.ok(/fleet\?\.set\(/.test(src) && /current\.push\(/.test(src), 'the traffic kept whether the models are in or not');
 });
+
+test("the concourses' barrel roofs are ribbed every 3 with a rooflight strip along the crest (the loop's H31)", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { register } = await import('../src/scripts/city3d/airportgrounds3d');
+  const { CONCOURSES } = await import('../src/scripts/city3d/airfield');
+  takeSites();
+  register({ low: false, scene: null });
+  const g = new THREE.Group();
+  for (const s of takeSites().filter((x) => x.id === 'airport concourses')) s.build(g);
+  g.updateMatrixWorld(true);
+  const meshes: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && meshes.push(o));
+  const ray = new THREE.Raycaster();
+  const topAt = (x: number, z: number) => {
+    ray.set(new THREE.Vector3(x, 30, z), new THREE.Vector3(0, -1, 0));
+    return ray.intersectObjects(meshes, false)[0]?.point.y ?? -Infinity;
+  };
+  for (const [x0, z0, x1, z1, H] of CONCOURSES) {
+    const cz = (z0 + z1) / 2;
+    // (the rooflight on the crest)
+    assert.ok(topAt((x0 + x1) / 2, cz) > H - 0.4 + 1.7 + 0.03, 'no rooflight along the crest');
+    // (a rib stands over the barrel, between ribs the barrel itself)
+    const off = cz + (z1 - z0) / 4;
+    assert.ok(topAt(x0 + 1.5, off) - topAt(x0 + 3, off) > 0.015, 'no rib over the barrel');
+  }
+});

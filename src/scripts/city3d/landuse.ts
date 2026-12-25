@@ -27,6 +27,7 @@ import { MALL_AREA } from './mall';
 import { BED, CREST_RECT, FOOTHILL_Z, nearHillRoad } from './crestmont';
 import { naturalAt } from './terrain';
 import { KART2_KEEP } from './kartswitch';
+import { IRONSIDE_RECT, inIronside } from './industry';
 import { DOCKS_RECT, inDocks } from './docks';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
@@ -165,6 +166,9 @@ export const KEEPS: Keep[] = [
   ...KARTS_GONE.map((r, i): Keep => ({ ...land(`karts-gone-${i}`, r, 3), gone: true })),
   // The Docks (their own quays and yards, the basin), Sunridge (its own planting), The Trenches and its waterfront
   shaped('docks', DOCKS_RECT, 3, (x, z, m) => inDocks(x, z, m)),
+  // Ironside Works west of the raceway (industry.ts, docs/industry-plan.md Phase 1): its yards and streets; the pines
+  // between it and the raceway stay as its belt
+  shaped('ironside', IRONSIDE_RECT, 1, (x, z, m) => inIronside(x, z, m)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)
   land('strip', STRIP_RECT, 3, true),

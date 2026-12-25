@@ -225,13 +225,17 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   the shortest way clear of every grave, the church and the yews, then written out (re-find it if a grave or yew moves).
   The bed was thinned to seven clumps in two staggered rows (the owner's call, 2026-12-06). Tested in
   `tests/aldwyns.test.ts`.
-  Bench view `village-church`.
+  Bench view `village-church` (re-aimed by the loop's H37, 2026-12-20: from 14 over Church Road, -176, 438, as the
+  roadside terraces now hide the church from the old 6).
 - **The High Road's places** (`highroad.ts`, DOM-free, tested in `tests/highroad.test.ts`, 3c): `SHOPS` (each its
   kind, name, front `at`, `face`, `w`, `d`, storeys, colour, base), `KINDS`, `HEIGHT`, `shopFoot()`, `topOf()`, `doorOf()`,
   `SHOP_SOLIDS`, `HIGHROAD_RECT` (the village's chunk covers it); laid before the terraces (southterraces.ts keeps out of
   them). The big four (`brook`, `rosas`, `kestrel`, `busgarage`) are places in endsplaces.ts. Drawn by `highroad3d.ts` (the petrol station's, car wash's and bus garage's forecourts a dropped kerb over
-  their frontage, laid in pieces each at the kerb found there, the loop's R2)
+  their frontage, one strip along the kerb as found there and at the sidewalk's own height, `kerbRuns()`, the loop's R2 and H40)
   (`registerHighRoad()`, from village3d.ts): every kind in a building's own frame, the signs one atlas (`siteMat`).
+  The rows', parade's and the boarded Duke's backs (the loop's H34: from the Field they read as long blank walls):
+  `backOf()`, a back door and a kitchen window at the ground and two sashes a storey over (the parade's a long band,
+  the Duke's boarded), at every distance in the front's own glass, paint and stone (no new draws); their sills near.
   **At street level** (`docs/highroad-plan.md`, the owner's ask, 2026-12-04; `highroaddress.ts`, DOM-free, tested in
   `tests/highroaddress.test.ts`): each parade and row shop's trade from its sign (`TRADE_OF`), its door and a row's
   flat's door (`SHOP_DRESS`: Rosa's door in its middle), the late ones (`LATE`: the takeaways, the chippy, the corner

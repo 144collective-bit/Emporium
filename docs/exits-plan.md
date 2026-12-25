@@ -1,6 +1,6 @@
 # Exits plan: the motorway's interchanges, realistic and roomy
 
-**Signed off by the owner (2026-11-21).** Phase 0, the survey, is done: this file and its drawings (`docs/exits-shots/`,
+**Signed off by the owner (2026-11-21). Closed (2026-12-19): every phase done.** Phase 0, the survey, is done: this file and its drawings (`docs/exits-shots/`,
 redrawn by `npm run exits-fit`). The improvement loop builds it a phase a night, after Track A's open jobs
 (`docs/improvement-loop-plan.md`), each phase small enough to merge on its own, or split into sub-steps when it isn't.
 Keep this plan up to date.
@@ -485,6 +485,17 @@ lettered steps, each merged.
    which has no shadows, the tile batches split a material in two by whether its pieces cast. They no longer do when
    the tier has no shadows (tilebatch.ts `TILE_SHADOWS`): 335 fewer draws over the 60 views, every one down; `hw-x1`
    265 to 252, `hw-x4` 240 to 236, `hw-exit` 222. Left: `hw-x1` 20 over and `hw-x4` 4 over 232 (the mall from afar).
+   Step 4 (the owner's call, 2026-12-19: "build a mall far form"): Starlight Mall's buildings draw their detail near
+   only and a far form in the shared paint past the tier's far (`mall3d.ts`). 51 fewer draws over the 60 views
+   (`uptown-north` -14), but `hw-x1` only 252 to 248 and `hw-x4` 236 unchanged: from the north interchange the mall's
+   back is about 60 off, inside the far line (the 235 to 300 read earlier was the draw capture's whole-batch distance).
+   Left: `hw-x1` 16 over and `hw-x4` 4 over 232.
+   **8c closed (the owner's call, 2026-12-19: "accept and close 8c")** at what it measured, the phone tier (draws):
+   `hw-exit` 222, `hw-x1` 248, `hw-x2` 229, `hw-x3` 227, `hw-x4` 236; `hw-x1` and `hw-x4` accepted over 232, the
+   mall in reach of the north interchange the most of `hw-x1`'s rest. Over the four steps the bench's 60 views drew
+   about 960 fewer. **8b done (2026-12-19):** the review shots of each interchange by day and at night (`x1` to `x4`,
+   the phone set: the desktop set on the software renderer took ten minutes a view and was left at `x1`), and the
+   full smoke (every scene, the four exits' drives included, passed: about two and a half hours on the loop's machine). **Phase 8 done; this plan is closed.**
 
 ## Risks
 

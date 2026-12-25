@@ -66,6 +66,10 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'crest-hills', name: 'Crestmont, the hills', pos: [420, 34, -50], target: [400, 16, -240] },
   // Southbank Docks' port (docs/docks-plan.md Phase 3): over the basin at the cranes, the ship and the stacks
   { id: 'docks', name: 'Southbank Docks, the port', pos: [-290, 26, 215], target: [-345, 6, 170] },
+  // Ironside Works (docs/industry-plan.md Phase 1): over the ring from its north-east corner, and down the ring's east
+  // side at street level
+  { id: 'ironside', name: 'Ironside Works, over the ring', pos: [-630, 30, 170], target: [-690, 0, 250] },
+  { id: 'ironside-road', name: 'Ironside Road, street level', pos: [-651.6, 2.2, 190], target: [-659, 1.6, 245] },
   // The Neon Mile (docs/strip-plan.md Phase 6): over the boulevard from the west, and down it at street level
   { id: 'strip', name: 'The Neon Mile, over the boulevard', pos: [150, 30, 95], target: [200, 5, 30] },
   { id: 'strip-street', name: 'The Neon Mile, the boulevard', pos: [140, 2.2, 33.5], target: [190, 4, 30] },
@@ -75,7 +79,7 @@ export const BENCH_VIEWS: BenchView[] = [
   { id: 'south-high', name: 'The High Road, from the Circus', pos: [-102, 2.2, 413.4], target: [-150, 1.5, 395] },
   { id: 'south-blocks', name: "The Ends' blocks, the towers over the Circus", pos: [-104, 14, 432], target: [-50, 8, 372] },
   { id: 'south-rampart', name: 'The Rampart, along the ring road', pos: [-150, 9, 372], target: [-60, 6, 345] },
-  { id: 'village-church', name: "St Aldwyn's on its hill, from Church Road", pos: [-196, 6, 440], target: [-208, 6, 462] },
+  { id: 'village-church', name: "St Aldwyn's on its hill, from Church Road", pos: [-176, 14, 438], target: [-206, 5, 462] },
   { id: 'village-terraces', name: "Aldwyn's Green's terraces, along Bell Street", pos: [-142, 5, 404], target: [-160, 2, 420] },
   { id: 'south-village', name: "The village, round St Aldwyn's hill", pos: [-168, 26, 506], target: [-205, 0, 462] },
   // Degen's compound (docs/ends-far-west-plan.md Phase 2): from the High Road's end, through the gates to the garage

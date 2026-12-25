@@ -103,3 +103,33 @@ test('its people: on the rec, standing clear or sitting on a seat; the runners r
   // (phones: half)
   assert.ok(REC_MOVERS.filter((p) => p.trim).length >= 2);
 });
+
+// (the loop's H51: every pane, the hatch's glow and the board sat 15 cm over their frames)
+test("the pavilion's panes fill their frames, the hatch's glow and the board theirs", async () => {
+  const THREE = await import('three');
+  const { Batch } = await import('../src/scripts/city3d/kit');
+  const { drawRecDress } = await import('../src/scripts/city3d/recdress3d');
+  const { BOARD, PAV_WINDOWS } = await import('../src/scripts/city3d/recdress');
+  const b = new Batch();
+  drawRecDress(b, true);
+  const g = new THREE.Group();
+  b.build(g, { cast: false, receive: false, lift: false });
+  g.updateMatrixWorld(true);
+  const ms: InstanceType<typeof THREE.Object3D>[] = [];
+  g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && ms.push(o));
+  const OUT = { w: [-1, 0], n: [0, -1], e: [1, 0], s: [0, 1] } as const;
+  /** What's met first looking straight at a wall at (its along, y): how far off the brick it stands (null: nothing there) */
+  const met = (face: keyof typeof OUT, u: number, y: number) => {
+    const [nx, nz] = OUT[face];
+    const x = face === 'w' ? PAVILION[0] : face === 'e' ? PAVILION[2] : u;
+    const z = face === 'n' ? PAVILION[1] : face === 's' ? PAVILION[3] : u;
+    const hit = new THREE.Raycaster(new THREE.Vector3(x + nx * 0.3, G + y, z + nz * 0.3), new THREE.Vector3(-nx, 0, -nz), 0, 0.32).intersectObjects(ms, false)[0];
+    return hit ? 0.3 - hit.distance : null;
+  };
+  const filled = (face: keyof typeof OUT, u: number, y0: number, y1: number, what: string) => {
+    for (const y of [y0 + 0.03, (y0 + y1) / 2, y1 - 0.03]) assert.ok((met(face, u, y) ?? 0) > 0.005, `${what}: bare brick at ${y.toFixed(2)}`);
+    assert.equal(met(face, u, y1 + 0.09), null, `${what}: glass over its frame`);
+  };
+  for (const w of PAV_WINDOWS) if (w.face !== 'w') filled(w.face, w.u, w.y0, w.y1, `the ${w.face} window at ${w.u}`);
+  filled('s', BOARD.x, BOARD.y0, BOARD.y1, 'the board');
+});

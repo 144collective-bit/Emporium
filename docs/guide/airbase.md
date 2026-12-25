@@ -74,7 +74,7 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
     city's wall's floodlights' way), the gates' piers' lamps' (`PIER_LIGHTS`) in it too;
   - the gate (`gate()` draws it in its own frame, its opening along x and out +z, through a batch that turns each
     piece into place by the gate's `ry`): its piers (near only a lamp on each facing out), its shut steel sliding gate
-    on its track (near only its ribs), the barrier in red and white, the guardhouse (a band of windows, a door, its
+    on its track (its ribs on both faces at every distance, every 1.2 on phones, and a rail across its middle: the loop's H36), the barrier in red and white, the guardhouse (a band of windows, a door, its
     roof), the apron out to `APRON_OUT` and on in; its drive to the road a site of its own (`airbase gate drive`);
   - the avenue's and the wall road's asphalt, their edges lined, 40 a site (`airbase avenue <n>`, `airbase wall road
     <n>`; each run at its own height, a few millimetres off the next, its ends mitred at the bends, `roadPiece()`,
@@ -101,13 +101,15 @@ map `docs/airbase-shrink-map.png`, redrawn by `npm run airbasemap`).
   new avenue reaches the apron's east side itself). Tested in `tests/airbase.test.ts`.
 - **The airfield drawn, `airbasefield3d.ts`** (its chunk `airbase-field`; tested in `tests/airbase3d.test.ts`): strips
   30 across (`airbase field <x>`): the runway (shoulders, edge lines, dashes, threshold and touchdown bars: no numbers;
-  edge lights white, the ends' green and red, `light()`), the approach lights, the taxiways (yellow centre lines, blue
+  edge lights white, the ends' green and red, `light()`, 0.45 a side on phones (still every 60 there, 30 elsewhere) so the line shows
+  from afar by night: the loop's H38), the approach lights, the taxiways (yellow centre lines, blue
   edge lights near only), the apron (concrete, joints; its markings since H7: a yellow taxi lane along it, a yellow
   lead-in to each hangar's doors and a white stop bar short of them) and its road, in the airport's colours and kit (`airportkit.ts`).
   A site each for the hangars (a shut one a block; the open one a shell, dark inside, the doors stacked at its ends), the
   tower (its base's window bands all round and plant on its roof at every distance: the loop's J18), the fire station
   (a window band round its sides and back, its roof a membrane with a rooflight strip and two plant units, J18), the
-  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch;
+  fuel farm, the shelters in their threes (a flattened half-cylinder, doors south, a dark concrete rim round the doors' arch; near,
+  on phones too since the loop's H53, its ribs, and an exhaust louvre and a way out in its back wall;
   near, the ribs between its cast sections every 4 down its length: H7) and the
   apron's kit (the tug, the bowser, the windsock). On the main thread only (`register()` with a scene), the parked
   aircraft: `createFleet()` per kind (aircraft.ts), the titles' meshes hidden, set once (parked, nothing turns).

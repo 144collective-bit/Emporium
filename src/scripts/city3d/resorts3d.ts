@@ -18,6 +18,7 @@ import { site } from './tilework';
 import { SLAB, waterMat, type Tick } from './world';
 import { parkedCars } from './cars';
 import { crown, trunk } from './palms3d';
+import { softBeam } from './softbeam';
 import { SWAY } from './dusk';
 import {
   BIG_CITY,
@@ -799,6 +800,16 @@ function baseCourse(b: Batch, r: Resort, p: Part, line: Pt[], low: boolean) {
     const yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]);
     b.add(new THREE.BoxGeometry(len + 0.24, H, 0.24).rotateY(yaw).translate(mx + nx * 0.1, y0 + H / 2, mz + nz * 0.1), BASE);
     b.add(new THREE.BoxGeometry(len + 0.36, 0.14, 0.36).rotateY(yaw).translate(mx + nx * 0.12, y0 + H + 0.07, mz + nz * 0.12), STONE);
+    // (H32: the pyramid's plinth a long plain wall close to: stone pilasters every 3 or so and a gold band between them)
+    if (p.shape === 'pyramid') {
+      const [ux, uz] = [(c[0] - a[0]) / len, (c[1] - a[1]) / len];
+      const n = Math.max(2, Math.round(len / 3));
+      for (let k = 0; k <= n; k++) {
+        const t = -len / 2 + (len * k) / n;
+        b.add(new THREE.BoxGeometry(0.42, H, 0.1).rotateY(yaw).translate(mx + ux * t + nx * 0.26, y0 + H / 2, mz + uz * t + nz * 0.26), STONE);
+      }
+      b.add(new THREE.BoxGeometry(len, 0.16, 0.06).rotateY(yaw).translate(mx + nx * 0.25, y0 + H - 0.7, mz + nz * 0.25), GOLD);
+    }
   });
   if (p.shape !== 'box') return;
   // The service doors: on the back wall, where it stands clear (another part, the water or the drive would block them)
@@ -1498,9 +1509,10 @@ export function registerResorts({ low, scene, tick }: { low: boolean; scene: THR
   arm.userData.keep = true;
   scene.add(moving(arm));
 
-  // The pyramid's beam: a soft column of light from its tip into the sky at night
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff4cf', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
-  const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 1.4, 90, 16, 1, true).translate(0, 45, 0), beamMat);
+  // The pyramid's beam: a soft column of light from its tip into the sky at night (no fog on it: added light would add
+  // the haze's own colour too, and show the whole column's shape against the sky)
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff4cf', vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true, fog: false });
+  const ray = new THREE.Mesh(softBeam({ h: 90, r0: 0.25, r1: 1.4 }), beamMat);
   ray.position.set(SCARAB.apex[0], SCARAB.apex[2], SCARAB.apex[1]);
   ray.userData.keep = true;
   ray.visible = false;

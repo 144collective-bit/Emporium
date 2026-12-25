@@ -50,7 +50,10 @@ keep it up to date when what it describes changes.
   and the coaster's, the Strip's own curtain-wall atlas (`strip-glass`),
   one sign atlas (`strip-signs`) and the LED faces (`strip-led`, made-up
   slides stepped on together by the tick); on the main thread the water,
-  the cars, the cowboy's waving arm, the pyramid's beam at night, the
+  the cars, the cowboy's waving arm, the pyramid's beam at night (softbeam.ts
+  `softBeam()`, every beam of light in the city's: three shells one inside
+  another, each fading to nothing along it, and no fog on it, so its sides
+  and end are soft: the loop's H43 and H46), the
   coaster's train, Wild Ace's chasing bulbs (`strip-bulb-<n>`) and the
   waterfalls. The resorts' flat roofs (the improvement loop's H11, R1 for
   roofs): every one coped (`coping()`, set in from the edge so the
@@ -69,13 +72,16 @@ keep it up to date when what it describes changes.
   and on a box tower's back two service doors under canopies where
   nothing of the resort stands against it (tested). Since H26b it takes
   every tower over 10 high (the Golden Scarab's flanking pair, Big City's
-  brick one) and the pyramid's foot as well. Phase 3 (the landmarks) is built:
+  brick one) and the pyramid's foot as well, its plinth broken by stone
+  pilasters every 3 or so with a gold band between them (H32, tested).
+  Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
   in the Gondolier's lake (`JETS`, `SHOW`: six movements every three
   minutes, `showAt()`, `jetHeights()`), the volcano on Lava Lagoon's islet
   (`VOLCANO`, `ERUPT`, `eruptionAt()`, `volcanoRumble()`: sound.ts's
-  `quake`), the Sphere (`SPHERE`, a place: spot `sphere`, `SPHERE_DOOR`,
+  `quake`), the Sphere (its pavilion's glass in frames, stripmarks3d.ts
+  `pavilionPosts()`: the loop's H47; `SPHERE`, a place: spot `sphere`, `SPHERE_DOOR`,
   `SPHERE_SPAWN`) and the `SEARCHLIGHTS`; `MARK_SOLIDS` (in `SOLIDS`); each
   show a function of the clock, a still frame under reduced motion
   (`SHOW_STILL`, `ERUPT_STILL`). Drawn by `stripmarks3d.ts`

@@ -89,7 +89,11 @@ source of truth.
 
 ## Status
 
-RUNNING
+PAUSED
+
+Closed by the owner, 2026-12-24 ("Stop this current setup"): the scheduled task is switched off, and a different loop
+takes over (building new things from the signed-off plans, one long run a night). Kept as the record. Its jobs are all
+done; the Works Board keeps the cards.
 
 ## Track A: the pro standard (model repairs)
 
@@ -419,7 +423,7 @@ the hunt carry on between exit phases (alternate passes).
 - [ ] Phase 6: traffic, taxis, walking, driving (6a, 6b, 6c)
 - [ ] Phase 7: the switch (signs, high-tech kit, snapshot, old ramps and 6A
       retired)
-- [ ] Phase 8: polish and phones
+- [x] Phase 8: polish and phones (closed 2026-12-19, the owner's call: `hw-x1` 248 and `hw-x4` 236 accepted)
 
 ## Level 1: the safety net (bugs and tests)
 
@@ -1622,3 +1626,264 @@ session.)
   236, `hw-exit` 226 to 222, `drive` -22, `mall` -17, `square` -15, `edge` -12. Typecheck, lint, `npm test` (3083
   pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot). Left: `hw-x1` 20 and `hw-x4` 4 over
   232, mostly the mall from afar (a far form for its sites would take it).
+- 2026-12-19 (outside loop hours, the owner's "build a mall far form"): exits 8c step 4. Starlight Mall's buildings
+  (the anchors, the hall, the porch and totem, the forecourt, the roofs' dressing) draw their detail near only and a
+  far form in the shared paint past the tier's far (mall3d.ts `farAnchor()`, `farHall()`, `farPorch()`,
+  `farForecourt()`). Tested (tests/mall.test.ts). `?bench` on the phone tier: 51 fewer draws over the 60 views;
+  `uptown-north` -14, `hw-x1` 252 to 248, `hw-x4` 236 unchanged: from the north interchange most of the mall is
+  inside the far line (its back about 60 off). Shots after: the mall near and from the interchange, phone set by day
+  and night and the full set by day (the full set's night shots stalled and were stopped). Typecheck, lint, `npm
+  test` (3084 pass), `test:wide`, build, bake, budget (bootJs 754.4 of 775 KB), smoke (foot).
+- 2026-12-19 (outside loop hours, the owner's "accept and close 8c"): the exits plan closed. 8c accepted at what it
+  measured (the phone tier: `hw-exit` 222, `hw-x1` 248, `hw-x2` 229, `hw-x3` 227, `hw-x4` 236; about 960 fewer draws
+  over the bench's 60 views across 8c's four steps); 8b's review shots of each interchange by day and at night (the
+  phone set) and the full smoke (327 steps, every scene passed, the station's escalator too, in about two and a half hours).
+  Phase 8 ticked, the plan's row in docs/plans.md closed.
+- 2026-12-19 (by day on the owner's "continue the loop"): H31 (R1), the airport terminal's roofs. The departures
+  hall's wave roof was one plain white sweep and the concourses' barrel roofs plain too; now the wave roof has
+  standing seams every 3 over its arch, a band of rooflights along its crest and a trim along its eaves (airport.ts
+  `hall()`), and each barrel roof ribs every 3 and a rooflight strip along its crest (airportgrounds3d.ts
+  `concourses()`), all in the shared paint (airportkit.ts `ROOF_SEAM`, `ROOF_LIGHT`), no new draws. Tested
+  (tests/airfield.test.ts: a rooflight on each crest, ribs standing over the barrel). Shot before (the hunt's
+  `airport-air`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake, budget (bootJs 754.7 of
+  775 KB), smoke (foot).
+- 2026-12-19 (by day on the owner's "continue the loop"): H32 (R1), the Golden Scarab's plinth (H26b's base course
+  round the pyramid's foot read as a long plain dark wall close to). Its run is broken by stone pilasters every 3 or
+  so and a gold band between them at its top (resorts3d.ts `baseCourse()`, the pyramid's alone); the shared paint, no
+  new draws. Tested (tests/resorts.test.ts: from behind, some rays meet a pilaster well proud of the plinth). Shot
+  before (H26b's `strip-back-close`) and after. Typecheck, lint, `npm test` (3085 pass), `test:wide`, build, bake,
+  budget (bootJs 754.7 of 775 KB), smoke (foot).
+- 2026-12-19 (by day, the owner's "hunt now"): the hunt (Ready empty), Uptown North and Lot 9 with the Field by day,
+  on the phone set (the desktop set took over twenty minutes a view on the software renderer and was stopped after
+  one): Uptown North from the park and on foot, Lot 9 from the south avenue, and the terraces seen from the Field.
+  The towers, the cafés, Lot 9's tower and lawns and the terraces read finished. Finds, logged as jobs on the board:
+  **H33 (R1)**, the beam over Uptown North's street (`north-street`, about -30, -60 looking north): a plain tan box,
+  no joints, soffit or light. **H34 (R1)**, the long two-tone building beyond the terraces from the Field
+  (`lot9-field`, from -150, 470 looking north-west): red and yellow walls with no windows or doors. Fixes nothing (the
+  hunt's rule).
+- 2026-12-19, night 29 pass 1 (22:10): H33 withdrawn, no repair. A probe of the scene at `north-street` (from -30, 2.2,
+  -60) showed the hunt's camera stood inside tower `un-d1`'s base (highrise.ts: x -41.4 to -28.1, z -73.5 to -50), so
+  the "beam" was that tower seen from inside its own walls, not anything a visitor meets (walk mode keeps them out of
+  it). Plan edit only, no code changed. Next: H34. Main green (Build site for #515 passed).
+- 2026-12-19/20, night 29 pass 2 (23:10, merged 00:08): H34 (R1), the long blank building beyond the terraces from the
+  Field: close-up shots showed it was the High Road's Victorian rows seen from behind (Aldwyn's Green, by Sparkle Hand
+  Wash), their backs plain brick. highroad3d.ts `backOf()`: each row's back a door and a kitchen window at the ground,
+  two sashes a storey over, the parade's a long band, the boarded Duke's boarded; at every distance in the fronts' own
+  glass, paint and stone (no new draws), their sills near only. Tested (tests/highroad.test.ts: from behind, at a sash's
+  height, a ray meets glass proud of each row's back on both tiers; fails without the fix). Shot before and after.
+  Typecheck, lint, `npm test`, `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB), smoke (foot).
+- 2026-12-20, night 29 pass 3 (00:10): the hunt (Ready empty), places not looked at for a while, by day on the phone
+  set: the civic square and City Hall, Harbour Bridge from the south bank, Southfield's yards and park, the wall from
+  its foot and the air base's main gate (the review views `civic`, `harbour`, `southfield`, `wall-foot`,
+  `airbase-gate`). City Hall, the bridge and Southfield read finished. Finds, logged as jobs on the board (each checked
+  first, after H33: a view can stand inside something): **H35 (tools)**, the `wall-foot` view shows nothing but flat
+  grey, so its camera now stands inside or against something; re-aim it so the review shots see the wall. **H36 (R1, to
+  check first)**, the air base's main gate from the road (`airbase-gate`): behind the barrier a dark blank wall fills
+  the view under a plain grey beam; find what it is (the gate's leaf, the gatehouse or the perimeter wall) before any
+  repair. Fixes nothing (the hunt's rule).
+- 2026-12-20, night 29 pass 4 (01:10): H35 withdrawn and H36 (R1). H35: the `wall-foot` view's flat grey is the wall's
+  own city face filling the phones' upright frame from 34 m, as drawn: on phones its panels' joints are left off (H2's
+  call), so nothing to re-aim. H36: the air base's main gate (`airbase-gate`): the dark blank wall behind the barrier
+  was the gate's shut steel leaf, its ribs near only, so plain on phones. airbase3d.ts `gate()`: the ribs on both faces
+  at every distance (every 1.2 on phones, 0.6 elsewhere) and a rail across the leaf's middle, in the gate's own steel
+  (no new draws). Tested (tests/airbase3d.test.ts: along the leaf from outside, some rays meet a rib proud of it, both
+  tiers; fails without the fix). Shot before and after. Typecheck, lint, `npm test` (3087 pass), `test:wide`, build,
+  bake, budget (bootJs 754.7 of 775 KB), smoke (foot). Main green (Build site for #518 passed).
+- 2026-12-20, night 29 pass 5 (02:10): the hunt (Ready empty), by night on the phone set: Crestmont's Flats meeting
+  the open land, the strips south of the south row, the east strips, Harbour Bridge from the south bank and Sunridge
+  over the loop (`crestmont-edge`, `south-strips`, `east-strips`, `harbour`, `sunridge-loop`). All read finished at
+  night: the Flats' lamps and lit windows, the resorts' towers, the bridge's lamps and the river's light, Sunridge's
+  pool and windows. The south strips' plots are dark beds and sheds with lamps only at their far road, as plots are at
+  night: no job. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-20, night 29 pass 6 (03:10): the hunt (Ready empty), the far south-west by day on the phone set, from the
+  bench's own views (bench.ts `karts`, `south-circus`, `village-church`, `ends-home`, `south-village`): Riverside
+  Raceway, the Ends' Circus, Degen's compound and the village round St Aldwyn's hill read finished. One find, logged as
+  a job on the board: **H37 (tools)**, the bench's `village-church` view (from -196, 6, 440 on Church Road) now looks
+  straight into the terraces' roofs close by (a yellow roof and dark slates fill the frame), so it no longer shows St
+  Aldwyn's; re-aim it (bench views feed `?bench`'s numbers, so keep its draw count noted before and after). Fixes
+  nothing (the hunt's rule). The night's merges: #516 (H33 withdrawn), #517 (H34), #518 (hunt), #519 (H36, H35
+  withdrawn), #520 (hunt), and this.
+- 2026-12-20 (by day, the owner's "hunt instead"): the next pass (night 30's first, 22:10) hunts before taking H37,
+  the owner's call over the plan's order (jobs first); H37 stays on Ready and is taken once that hunt's done, behind
+  any R1 job the hunt logs. Main green (Build site for #521 passed). Plan edit only.
+- 2026-12-20 (by day, the owner's "Trenches and downtown"): the 22:10 pass's hunt is The Trenches and downtown at
+  street level by day (not hunted on foot since #274, 2026-11-25). Each camera checked first to stand in an open street
+  or square, outside every building and solid (H33's and H35's lesson), and finds read against what the phone tier
+  leaves off on purpose. Plan edit only.
+- 2026-12-20, night 30 pass 1 (22:10's, run at 23:12: its notice reached the session an hour late): the hunt, The
+  Trenches and downtown at street level by day on the phone set (the owner's call), each camera in a street's middle
+  from the street plan: up `trench-ns2`, along `trench-ew0`, down `trench-ns4`, Trench Avenue from just over its
+  sidewalk, and the bench's `street` and `square`. The Trenches' streets (the shops' blade signs, awnings, stoops, the
+  el and its pillars, the self-storage at `trench-ew0`'s end with its ribbed cladding and roller door), downtown's
+  crossing and the Emporium's face read finished. No jobs logged; fixes nothing (the hunt's rule). Next: H37.
+- 2026-12-20/21, night 30 pass 2 (23:10's, merged 00:02): H37 (tools), the bench's `village-church` view: from 6 over
+  Church Road (-196, 440) the roadside terraces' roofs filled its frame. Re-aimed (bench.ts) to 14 over the road
+  further east (-176, 438), looking at -206, 5, 462: St Aldwyn's side, its windows, the churchyard's graves and path and
+  the tower now fill it (shot on the phone set). Its `?bench` draws aren't comparable across the move (a new
+  viewpoint), so no before and after; nothing drawn changed (no smoke). Typecheck, lint, `npm test` (3087 pass),
+  `test:wide`, build, bake, budget (bootJs 754.7 of 775 KB). Ready empty again.
+- 2026-12-21, night 30 pass 3 (00:10): the hunt (Ready empty), the Neon Mile and Southbank Docks by night on the phone
+  set: the port from over it (bench `docks`), the Docks across the highway from The Trenches (`docks-highway`), the
+  Mile from over the boulevard (`strip`) and on it (`strip-street`). The cranes and their lights, the stacks, the
+  water, the resorts' lit windows and crowns, the monorail's lit beam, the palms and the searchlights read finished at
+  night. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-21, night 30 pass 4 (01:10): the hunt (Ready empty; the owner's "run the full night"), by day on the phone
+  set from the bench's own views: Westlake Park over the lake (`park`) and its grand terrace (`park-terrace`), the golf
+  course from over the clubhouse (`golf`) and at the Knob's green (`golf-green`), and Sunridge Parkway at street level
+  (`sun-street`). The park's gardens, balustrades, fountain, boats and jetty, the course's greens, bunkers, paths and
+  flags, and the Parkway's houses read finished; the grey band over the Knob's green is the wall's face far off in the
+  haze (plain on phones by H2's call). No jobs logged; fixes nothing (the hunt's rule). H37 live (#526's build passed).
+- 2026-12-21, night 30 pass 5 (02:10): the hunt (Ready empty; the owner's "run the full night"), by night on the phone
+  set from the bench's own views: the airport (`airport`), Crestmont's Coral Drive (`crest-drive`) and hills
+  (`crest-hills`), and the air base's runway (`airbase-runway`). The terminal's lit band, the Drive's lamps and shop
+  fronts, and the hills' lit houses read finished. One find, logged as a job on the board: **H38 (R1)**, the air base's
+  runway by night from its bench view: it reads unlit, one light in view. airbasefield3d.ts draws its edge lights as
+  boxes 0.2 a side every 60 on phones (30 elsewhere), too small to show past a few tens of metres; give the far runway
+  a visible line of lights on phones (bigger lit points far off, or the approach's poles) at no new draws, keeping
+  them under the bloom's threshold (visual-rules.md). Fixes nothing (the hunt's rule).
+- 2026-12-21, night 30 pass 6 (03:10, merged 04:30): H38 (R1), the air base's runway by night on phones (bench
+  `airbase-runway`): it read unlit, its edge lights 0.2 a side every 60, under a pixel from the view. airbasefield3d.ts
+  `runway()`: on phones each 0.45 a side (taller, 0.4), still every 60; 30 and 0.2 elsewhere as before. A first try
+  at every 30 on phones put a light, so a draw, in the strips between and took the base's phone draws in the wide world
+  to 126 (the cap 120, airbase3d.test.ts): kept at 60, the cap untouched, no new draws. Tested (airbase3d.test.ts: rays
+  from above meet each edge light on both tiers; fails without the fix). Shot before and after: a line of lights down
+  the runway. Typecheck, lint, `npm test` and `test:wide` (3088 pass each), build, bake, budget (bootJs 754.7 of 775
+  KB), smoke (foot). The night's merges: #524 (hunt), #525 (H37), #526, #527 and #528 (hunts; H38 logged), and this.
+- 2026-12-21 (by day, the owner's "A"): night 31's first pass (22:10) hunts the places looked at longest ago, the mall
+  (Starlight Mall and Palm Court, outside and in) and Lot 9's tunnel, each camera checked first to stand in the open
+  (H33's and H35's lesson) and finds read against what the phone tier leaves off on purpose; finds go straight to
+  Ready, and the night runs in full after it (the owner's standing calls of 2026-12-20). Plan edit only.
+- 2026-12-21, night 31 pass 1 (22:10): the hunt (the owner's call), the mall and Lot 9 by day on the phone set: the
+  mall and Palm Court from over them (bench `mall`), the mall's hall inside at eye height down its length (from
+  mall.ts `HALL`), Palm Court from the avenue, Lot 9 from the south avenue (bench `lot9`) and its tunnel (from lot9.ts
+  `TUNNEL`). The mall's decks, glass and solar roofs, the hall (its escalators, the food court's sign and the units'
+  fascias) and Lot 9's tower and lawns read finished. Two shots weren't fair tests, so nothing logged from them: the
+  Palm Court camera (62, 6, -60) stood against something's roof edge close by, and the tunnel's (-0.3 high) came out
+  above ground at its mouth (the tunnel's heights are off its own floor, not the world's); a later hunt can place them
+  from the walk's own ground. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-21, night 31 pass 2 (23:10): the hunt's retakes. The tunnel's shot of the pass before was a fair test after
+  all, read again: inside, its ceiling and floor framing the far mouth onto the field (short and plain, as a passage
+  under a road is): no job. Palm Court again, from over the east ring avenue at 14 (60, -50): its solar roof, roof
+  plant, skylights and the arched glass gallery over its shopfronts read finished. From its sidewalk at eye height
+  (68.6, -75) the camera stood against its own wall (its front stands at the sidewalk's edge): not a test. No jobs
+  logged; fixes nothing (the hunt's rule).
+- 2026-12-22, night 31 pass 3 (00:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set from the bench's own views: the civic square and City Hall (`civic`, `civic-high`), Uptown's towers
+  from the river (`uptown`), Uptown North from the park (`uptown-north`) and the north from over Stadium Road
+  (`north-road`). City Hall's lit colonnade, star and crown, the towers' lit windows and crowns, the cafés' lamps and
+  the north's lit block read finished at night. No jobs logged; fixes nothing (the hunt's rule).
+- 2026-12-22, night 31 pass 4 (01:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set: The Trenches round The Block (from over it), the Ends' blocks over the Circus (bench `south-blocks`),
+  the Emporium complex from over the square, and Sunridge's Palo Verde Court (bench `sun-court`). The Block's lit
+  windows and floodlit courts, the blocks' galleries and lit flats, the tower's arcade screen and lit glass, and the
+  court's houses, lamps and pool read finished at night. No jobs logged; fixes nothing (the hunt's rule). Five hunts
+  in a row now clean.
+- 2026-12-22, night 31 pass 5 (02:10): the hunt (Ready empty; the owner's standing "run the full night"), the outskirts
+  by day on the phone set from the review views (`south-band`, `westlake-verge`, `highway-ne`, `countryside`,
+  `wall-corner`). The south band's yards and vans, the highway's verges, bends, signs and barriers, the open land's
+  hedges and trees looking in at the skyline, and the wall's corner (plain on phones by H2's call) read finished. No
+  jobs logged; fixes nothing (the hunt's rule). Six hunts in a row now clean.
+- 2026-12-22, night 31 pass 6 (03:10): the hunt (Ready empty; the owner's standing "run the full night"), by night on
+  the phone set: Southfield (`southfield`), Lot 9 (`lot9`), the wall's culvert (`wall-culvert`), the air base from high
+  (`airbase-overview`) and Riverside Raceway (`karts`). The yards' lit units and the park's lamps, Lot 9's lit tower,
+  the culvert's grille over the river, the base's apron, aircraft and searchlights, and the raceway's lit kerbs and
+  signs read finished at night. No jobs logged; fixes nothing (the hunt's rule). The night's merges: #531 and #532
+  (the mall and Lot 9, retakes), #533, #534, #535 and this: seven hunts in a row clean, Ready empty.
+- 2026-12-22 (by day, the owner's "a start now"): the hunt, each district's corners not yet shot this month, by day on
+  the phone set: 14 bench and review views not used since the hunts began again (the High Road at street level, the
+  Rampart, Kestrel Bridge, the highway's deck, Sunridge's yards, Degen's rooms and others) and 13 street-level spots
+  looking at the backs and edges of places, each checked clear of the city's solids first. The seven clean hunts before
+  it mostly reused views framed to look good; these didn't, and found four, logged as jobs on the board: **H39 (R1)**,
+  the gravel outside Sunridge's wall by the mall (`b-sunpools`) breaks up into ragged purple and sand patches: two
+  faces fighting; **H40 (R2)**, the High Road's dropped kerbs (`b-high`) are square pieces laid along a curved kerb, so
+  their edges step like a saw; **H41 (R1)**, the golf clubhouse's front is a blank wall under its porch, but for its one
+  door; **H42 (R1)**, the Docks' truck park's trailers: the wheels stand clear under the chassis, joined to nothing. Not
+  a fault: the grey column that seems to hang by the Rampart's bridge is the block's rubbish chute, which ends at its bin
+  hatch on purpose. Fixes nothing (the hunt's rule).
+- 2026-12-22, by day (the owner's go), after the hunt: H39 (R1) and H40 (R2). Sunridge's boundary verge flickered because
+  its gravel lay in exactly the same plane as the sidewalk's ring: both heights are named now (`WALK_RING`, `ON_WALK` in
+  `groundheight.ts`), and the gravel, kerb stones and footpath's paving sit clear of it. The High Road's three forecourts'
+  dropped kerbs are one strip each along the kerb as it runs, not a row of squares; the close look found Kestrel Fuel's
+  standing 15 cm off its sidewalk like a low wall (drawn at the shop's height, on a slope), so each is laid at the
+  sidewalk's own height. Tests for all three. Ran: every check, shots by day (`b-sunpools`, `b-high`, `sunridge-wall`),
+  smoke (foot).
+- 2026-12-22, by day, the hunt's last two: H41 (R1) and H42 (R1). The golf clubhouse's front has windows either side of
+  its door under the porch, in line with the storey over (`clubWindows()`); the thin black slits seen under the porch
+  from far off are its cornice's ink line, not a fault. The Docks' truck park's trailers stand on axles hung from two
+  rails (`trailerGear()`). Tests for both. Ran: every check, shots by day (the clubhouse and the trailers, near and
+  from the street), smoke (foot).
+- 2026-12-22 (night 32), the hunt by night: the day hunt's 27 corners after dark on the phone set, with the golf
+  clubhouse's front and the Docks' trailers. Five finds, all by night: **H43 (R1)**, the Golden Scarab's beam (`sunridge-wall`)
+  is one flat, hard-edged tube, though its own note says soft; **H44 (R1)**, the Flats' uplit palms are lit evenly to
+  their tips, though the light is at their feet, and show lit through above their skirts; **H45 (R1)**, the golf club's
+  name is a bare sheet stood up in front of the storey over's windows; **H46 (R1)**, the searchlights' beams have hard
+  sides, the Strip's lifting off their lenses as they lean; **H47 (R1)**, the Sphere's glass pavilion has no frames,
+  so it's one blank glowing box. Not faults: the pale glows along the horizon (the wall's floodlights). For the next
+  hunt: the Strip's moving parts come in after the city, so a view shot first can miss them; put its views last.
+- 2026-12-23, H43 (R1): the pyramid's beam is three shells one inside another (`beamGeometry()`), so it thins out towards
+  its sides, each fading to nothing up its height, with no fog on it (added light added the haze's own colour). A test
+  for it. Ran: every check, shots by night (from the boulevard and over the strip), smoke (foot).
+- 2026-12-23, H44 (R1) and H46 (R1). The Flats' palms' uplight is a ramp up the trunk (`uplightRamp()`, an emissive map on
+  the lit trunks): whole at the foot, next to none under the crown. Every beam of light in the city is one shape now,
+  softbeam.ts `softBeam()` (H43's shells): the pyramid's, the Strip's searchlights, Club PULSE's and the air base's
+  watchtowers'; the Strip's start a little under their lenses, so they never lift off them. A correction to H43: the old
+  beam was also upside down (2.8 across at the pyramid's tip, narrowing into the sky), which is why it filled the edge of
+  `sunridge-wall`; it starts narrow at the tip now, just out of that view. Tests for both. Ran: every check, shots by night
+  (Foothill Road, the Sphere's plaza, Club PULSE, a watchtower), smoke (foot).
+- 2026-12-23, H45 (R1) and H47 (R1), the night hunt's last two. The golf club's name is a board on its porch's beam
+  (`clubName()`), so the storey over it shows every window; the Sphere's pavilion's glass stands in frames
+  (`pavilionPosts()`, a rail at its foot and one at the doors' height). Tests for both. Ran: every check, shots by day and
+  night (the clubhouse's front, the pavilion from its side and its corner), smoke (foot).
+- 2026-12-23, the night's last pass, the hunt inside places: 32 views at eye height on the phone set, by day. Starlight Mall
+  and Palm Court (their galleries, food courts, entrances), the Brook & Lantern, the Emporium's grand hall, mezzanine and
+  18 of its towers' floors. The malls and the pub read finished. Two finds: **H48 (R1)**, the Emporium's tower floors and
+  their ceilings are each one plain sheet of colour (towers.ts `drawTower()`: the tint and the `ceiling` plane), as is the
+  grand hall's floor, where docs/emporium-plan.md's finished halls asked for a polished floor and ceiling lights: joints
+  and light panels in the inside's batch (near only, clear of the stairs' and shafts' openings); **H49 (R1)**, the pub's
+  side and back windows lose their glazing bars on phones (pubinside3d.ts `winIn()`), leaving a blank pale pane. Not
+  judged: Starlight Mall's shop fronts close to (the camera stood too near the glass). Fixes nothing (the hunt's rule).
+- 2026-12-23 (night 33), H48 (R1) and H49 (R1), the inside hunt's two. Every floor of the Emporium's towers is tiled and
+  its ceiling has joints and light panels, and the grand hall and its rings take the tiles: two repeating textures over
+  the sheets that were there (cxfinish.ts), laid in each floor's turned frame, so the stairs' openings cut them and there's
+  no geometry or draw added. The pub's side and back windows keep their glazing bars on phones. Tests for both. Ran: every
+  check, shots by day and night (the hall, five tower floors, the pub, the front from the plaza), smoke (foot). The look
+  from the plaza found one more, there before this: **H50 (R1)**, a dark strip hangs in front of the Emporium's logo over
+  its front, across the O (not in the art): find what it is and clear it.
+- 2026-12-24 (night 33), the hunt by day on corners picked by the city's own data: 26 spots at eye height in thirteen
+  districts, 5 to 10 off a building's side or back, off the streets and clear of the solids. **H50 withdrawn**: the strip
+  before the Emporium's logo is one of the city's drones round the plaza (life.ts `buildDrones()`), stood still before the
+  camera because the shots are taken under reduced motion. Four finds: **H51 (R1)**, the Rec pavilion's panes sit 15 cm
+  over their frames; **H52 (R1)**, the golf clubhouse's windows and doors are bare panes, no joinery; **H53 (R1)**, the air
+  base's hangars' side walls are bare, one flat band over another; **H54 (R1)**, a big shed by Southfield Yards' east side
+  (seen from 231, 160) has a wall with nothing on it. Not faults: a black view in the air base's visitors' car park (the
+  camera stood in a parked car, whose solids come in with the base's chunk). For the next hunt: stand 10 to 18 off, not 5
+  to 10; most of these filled the frame with wall.
+- 2026-12-24, H51 (R1) and H52 (R1). recdress3d.ts `onWall()` added the ground's height its callers had already added: it
+  takes plain heights now, so the pavilion's panes, its hatch's glow and its board sit in their frames (the skate park's
+  sprayed shapes add it themselves). The clubhouse's windows have frames, a bar down and one across and a sill, its front
+  door two leaves and a fanlight, the terrace doors their leaves (near only). Tests for both. Ran: every check, shots by
+  day (the pavilion, the clubhouse's front and back), smoke (foot).
+- 2026-12-24, H53 (R1) and H54 (R1), both bare on phones. H53's walls are the aircraft shelters', not the hangars': their
+  ribs were left out there. They're on phones too now, in the shelters' own draw (near only would cost a draw a site: the
+  base's phone draws stand at 110, 118 in the wide world, of 120), and each back wall has an exhaust louvre and a way out.
+  H54's shed is the builder's merchant's store, missed by H6: it takes `dress()` (southfield3d.ts), and its back a roller
+  shutter, a staff door and a window; the yards' sheds keep their joints on phones, half as many, in their own draws.
+  Tests for both (`tests/barewalls.test.ts`). Ran: every check, shots by day, smoke (foot).
+- 2026-12-24 (night 33), the hunt by day again, 24 spots picked the same way but 11 to 19 off: whole buildings in the frame,
+  the better distance. Four finds, all backs and sides: **H55 (R1)**, the Runway Hotel's ground floor is a solid black band
+  but on its front; **H56 (R1)**, the bus depot's back is blank on phones, its ends everywhere; **H57 (R1)**, the back of
+  the air base's visitors' centre has nothing on it but the roof's handrail; **H58 (R1)**, the small building in Westlake
+  Park at -96, -82 has one bare black window in its west gable.
+- 2026-12-24, H55 (R1) and H56 (R1). The hotel's lobby is glazed on all four sides, on a pale plinth, with posts, a rail and
+  a service door at the back (no draw added: the glass and paint it had). The depot's cladding has its joints on both ends
+  too, and on phones, half as many, in its own draw. Tests for both. Ran: every check, shots by day, smoke (foot).
+- 2026-12-24, H57 (R1) and H58 (R1), the hunt's last two. The visitors' centre's back and east end have a base course, the
+  cast panels' joints, upper windows, a service door under a lamp and downpipes, all in the paint and glass the site had
+  (no draw added). H58's building is the boathouse: its windows have frames, bars and sills. Tests for both. Ran: every
+  check, shots by day, smoke (foot).
+  Seen on the way: **H59 (R1)**, a thin slit of sky shows between the boathouse's back wall's top and its roof
+  (parklife3d.ts `boathouse()`: the roof has risen past the wall's top by the time it crosses it).
+- 2026-12-24, by day, the loop's last: H59 (R1). The boathouse's long walls are carried up to the roof's underside
+  (`eavesGap()`), so no sky shows under the eaves. A test. Ran: every check, a shot by day, smoke (foot). **The loop is
+  closed** (Status, above): nights 1 to 33, H1 to H59.
+

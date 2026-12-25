@@ -78,6 +78,12 @@ function boathouseSign() {
   return siteMat('westlake-boathouse-sign', lit(new THREE.MeshBasicMaterial({ map: tex, toneMapped: true }), 0.95, 1.15));
 }
 
+/** How far the boathouse's roof has risen over its long walls' tops where it crosses their outer faces (its eaves 0.35 out, 0.05 under the tops) */
+export function eavesGap() {
+  const [, z0, , z1] = BOATHOUSE.rect;
+  const o = 0.35;
+  return ((BOATHOUSE.ridge - BOATHOUSE.h + 0.05) * o) / ((z1 - z0) / 2 + o) - 0.05;
+}
 function boathouse(b: Batch, sign: THREE.Material) {
   const [x0, z0, x1, z1] = BOATHOUSE.rect;
   const y0 = SLAB;
@@ -100,6 +106,11 @@ function boathouse(b: Batch, sign: THREE.Material) {
   // The roof, red, overhanging; gables cream; a green fascia and trims at the corners
   const o = 0.35;
   b.add(roof(x0 - o, z0 - o, x1 + o, z1 + o, y1 - 0.05, yr), ROOF);
+  // (the long walls carried up to the roof's underside: it has risen `eavesGap()` over their tops by the time it
+  // crosses them, a slit of sky under the eaves: the loop's H59)
+  const up = eavesGap() - 0.01;
+  b.box(x0, y1 - 0.01, z0, x1 - x0, up, t, CREAM);
+  b.box(x0, y1 - 0.01, z1 - t, x1 - x0, up, t, CREAM);
   b.add(gable(x0, z0, z1, y1 - 0.004, yr - 0.25, -1), CREAM);
   b.add(gable(x1, z0, z1, y1 - 0.004, yr - 0.25, 1), CREAM);
   b.box(x0 - 0.06, y0, z1 - 0.06, 0.12, y1 - y0, 0.12, TRIM);
@@ -126,6 +137,17 @@ function boathouse(b: Batch, sign: THREE.Material) {
     // Windows in the back and the ends, dark glass
     for (const x of [x0 + 1.2, x1 - 1.2]) b.box(x - 0.45, y0 + 1.2, z0 - 0.03, 0.9, 0.8, 0.04, DARK);
     for (const xx of [x0, x1]) b.box(xx - 0.03, y0 + 1.2, (z0 + z1) / 2 - 0.4, 0.06, 0.8, 0.8, DARK);
+    // (each in a green frame with a bar down and one across, and a sill: bare black squares before, the loop's H58)
+    for (const x of [x0 + 1.2, x1 - 1.2]) {
+      for (const d of [-0.48, 0, 0.48]) b.box(x + d - (d ? 0.04 : 0.02), y0 + 1.16, z0 - 0.05, d ? 0.08 : 0.04, 0.88, 0.05, TRIM);
+      for (const [y, h] of [[1.14, 0.08], [1.6, 0.04], [1.98, 0.08]]) b.box(x - 0.52, y0 + y, z0 - (y < 1.2 ? 0.1 : 0.05), 1.04, h, y < 1.2 ? 0.1 : 0.05, TRIM);
+    }
+    for (const [xx, out] of [[x0, -1], [x1, 1]]) {
+      const zc = (z0 + z1) / 2;
+      const at = (dz: number, w: number, y: number, h: number, d: number) => b.box(out < 0 ? xx - d : xx, y0 + y, zc + dz - w / 2, d, h, w, TRIM);
+      for (const d of [-0.43, 0, 0.43]) at(d, d ? 0.08 : 0.04, 1.16, 0.88, 0.05);
+      for (const [y, h] of [[1.14, 0.08], [1.6, 0.04], [1.98, 0.08]]) at(0, 0.94, y, h, y < 1.2 ? 0.1 : 0.05);
+    }
     // A pair of oars and a life ring on the front wall
     b.box(x0 + 0.5, y0 + 0.3, z1 + 0.01, 0.06, 1.7, 0.04, PLANK);
     b.box(x0 + 0.68, y0 + 0.3, z1 + 0.01, 0.06, 1.7, 0.04, PLANK);

@@ -8,6 +8,8 @@ import { HOUSES, houseFoot, plotOf } from '../src/scripts/city3d/southterraces';
 import { HIGH_ROAD, SOUTH_BLOCKS, type Pt } from '../src/scripts/city3d/south';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';
 import { distTo, inside } from '../src/scripts/city3d/streetfaces';
+import { southLift } from '../src/scripts/city3d/southground';
+import { SLAB } from '../src/scripts/city3d/groundheight';
 
 const STREETS = PLAN.streets.filter((s) => s.kind !== 'highway' && s.kind !== 'ramp');
 const offStreet = (p: Pt) => Math.min(...STREETS.map((s) => distToStreet(s, p) - s.half - 0.8));
@@ -79,4 +81,57 @@ test("the underground station's building: walls round it with its door open at i
   const top = pointOf(hr.way, hr.way.a0 + 0.2);
   const back = (x: number, z: number) => -((x - st.at[0]) * st.face[0] + (z - st.at[1]) * st.face[1]);
   assert.ok(back(...top) > STATION_WALL && back(...top) < st.d - STATION_WALL, "the stairs' top inside");
+});
+
+// (the improvement loop's H34: from the Field the rows' backs read as long blank walls) From behind, at a sash's height
+// over the shop, a ray meets a window's glass a little proud of each row's back wall, on both tiers
+test("The High Road rows' backs have windows", async () => {
+  const THREE = await import('three');
+  const { takeSites } = await import('../src/scripts/city3d/tilework');
+  const { registerHighRoad } = await import('../src/scripts/city3d/highroad3d');
+  const { HEIGHT } = await import('../src/scripts/city3d/highroad');
+  for (const low of [false, true]) {
+    takeSites();
+    registerHighRoad(low, null);
+    const sites = takeSites();
+    const rows = SHOPS.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'row' && s.storeys >= 2);
+    assert.ok(rows.length >= 6, `only ${rows.length} rows`);
+    for (const [s, i] of rows) {
+      const g = new THREE.Group();
+      for (const st of sites.filter((x) => x.id === `village high road ${Math.floor(i / 5) * 5}`)) st.build(g);
+      g.updateMatrixWorld(true);
+      const ms: InstanceType<typeof THREE.Object3D>[] = [];
+      g.traverse((o) => (o as InstanceType<typeof THREE.Mesh>).isMesh && ms.push(o));
+      const [nx, nz] = s.face;
+      const y = s.base + HEIGHT.shop + 0.55;
+      for (const x of [-s.w / 2 + 1.1, s.w / 2 - 1.1]) {
+        const Z = -s.d - 3;
+        const o = new THREE.Vector3(s.at[0] + nz * x + nx * Z, y, s.at[1] - nx * x + nz * Z);
+        const hit = new THREE.Raycaster(o, new THREE.Vector3(nx, 0, nz), 0, 3.5).intersectObjects(ms, false)[0];
+        assert.ok(hit && hit.distance < 2.995 && hit.distance > 2.9, `${s.name}'s back (${low ? 'phones' : 'desktop'}) is blank at ${x.toFixed(1)}: ${hit?.distance}`);
+      }
+    }
+  }
+});
+
+// (the improvement loop's H40: laid as square pieces, the forecourts' dropped kerbs stepped like a saw where the road
+// bends) Each forecourt's dropped kerb is found along its frontage and never steps from one point to the next
+test("The High Road forecourts' dropped kerbs follow the kerb without a step", async () => {
+  const { kerbRuns } = await import('../src/scripts/city3d/highroad3d');
+  const yards = SHOPS.filter((s) => s.kind === 'petrol' || s.kind === 'carwash' || s.kind === 'garage');
+  assert.ok(yards.length >= 3);
+  for (const s of yards) {
+    const runs = kerbRuns(s);
+    assert.ok(runs.length, `${s.name}: no dropped kerb`);
+    for (const run of runs)
+      for (let i = 1; i < run.length; i++) assert.ok(Math.abs(run[i][1] - run[i - 1][1]) < 0.2, `${s.name}: the kerb steps ${(run[i][1] - run[i - 1][1]).toFixed(2)} at ${run[i][0].toFixed(1)}`);
+    // (at the sidewalk's height, not the shop's: on the slope at Kestrel Fuel it stood 15 cm up, like a low wall)
+    const [nx, nz] = s.face;
+    for (const [u, k, y] of runs.flat()) {
+      const at = SLAB + southLift(s.at[0] + nz * u + nx * k, s.at[1] - nx * u + nz * k);
+      assert.ok(Math.abs(s.base + y - at) < 0.001, `${s.name}: the dropped kerb is ${(s.base + y - at).toFixed(3)} off the sidewalk`);
+    }
+  }
+  const kestrel = kerbRuns(yards.find((s) => s.id === 'kestrel')!).flat();
+  assert.ok(Math.max(...kestrel.map(([, , y]) => y)) < -0.1, 'Kestrel Fuel stands above its sidewalk');
 });

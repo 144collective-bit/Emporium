@@ -91,7 +91,7 @@ import {
   type Pt,
   type Rect,
 } from './airfield';
-import { G, INK, MARK, PALE, ROOF, STEEL, TOP, WHITE, YELLOW, box, cyl, glazing, light, mark, soft } from './airportkit';
+import { G, INK, MARK, PALE, ROOF, ROOF_LIGHT, ROOF_SEAM, STEEL, TOP, WHITE, YELLOW, box, cyl, glazing, light, mark, soft } from './airportkit';
 import { buildFx, chainMesh } from './grime';
 import type { Tick } from './world';
 
@@ -479,7 +479,7 @@ function fence(b: Batch, fxb: Batch, sx0: number, sx1: number) {
  * A shallow barrel roof: an arc `rise` high over a span `W`, running `len` along x or z from its middle, its
  * springing line at `y`, and the ends closed with the arc's segment
  */
-function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number, W: number, rise: number, y: number, mat: THREE.Material) {
+function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number, W: number, rise: number, y: number, mat: THREE.Material, ends = true) {
   const R = (W * W) / (8 * rise) + rise / 2;
   const half = Math.asin(W / 2 / R);
   // Around y, centred on +x (the arc's top after the turn), then laid along x or z
@@ -492,7 +492,7 @@ function barrel(b: Batch, cx: number, cz: number, along: 'x' | 'z', len: number,
   }
   // (the segment in x, y: turned to face along x it spans z)
   const end = (sx: number) => new THREE.ShapeGeometry(seg).rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2).translate((sx * len) / 2, 0, 0);
-  for (const g of [arc, end(1), end(-1)]) {
+  for (const g of ends ? [arc, end(1), end(-1)] : [arc]) {
     if (along === 'z') g.rotateY(Math.PI / 2);
     b.add(g.translate(cx, 0, cz), mat);
   }
@@ -511,6 +511,9 @@ function concourses(b: Batch, low: boolean) {
     for (const x of [x0, x1 - 0.6]) box(b, x, 0, z0, x + 0.6, H - 0.3, z1, PALE);
     // A shallow barrel roof with a lit edge on the airside
     barrel(b, (x0 + x1) / 2, (z0 + z1) / 2, 'x', x1 - x0 + 0.6, z1 - z0, 1.7, H - 0.4, ROOF);
+    // (H31: the barrel's ribs every 3 and a rooflight strip along its crest, so it reads as a roof from the air)
+    for (let x = x0 + 1.5; x < x1; x += 3) barrel(b, x, (z0 + z1) / 2, 'x', 0.1, z1 - z0 - 0.1, 1.7, H - 0.4 + 0.03, ROOF_SEAM, false);
+    box(b, x0 + 2, H - 0.4 + 1.7 + 0.005, (z0 + z1) / 2 - 0.7, x1 - 2, H - 0.4 + 1.7 + 0.045, (z0 + z1) / 2 + 0.7, ROOF_LIGHT);
     box(b, x0 - 0.2, H - 0.42, z1 + 0.05, x1 + 0.2, H - 0.34, z1 + 0.12, soft('#00eaff'));
     if (!low) for (let x = x0 + 6; x < x1 - 4; x += 16) box(b, x, H + 0.6, (z0 + z1) / 2 - 1, x + 2.4, H + 1.2, (z0 + z1) / 2 + 1, STEEL);
   }
@@ -840,6 +843,19 @@ function hotel(b: Batch) {
   glazing(b, x0 + 0.02, z0 + 0.5, x0 + 0.02, z1 - 0.5, 0.05, lobby - 0.1, -1);
   const mz = (z0 + z1) / 2;
   box(b, x0 - 0.1, 0, mz - 1.3, x0 + 0.04, 1.9, mz + 1.3, soft('#ffd36b'));
+  // (its glass on round the other three sides, on a pale plinth, with posts and a rail: the dark core showed there as a
+  // solid black band, the loop's H55; a service door at the back)
+  glazing(b, x1 - 0.02, z0 + 1, x1 - 0.02, z1 - 1, 0.25, lobby - 0.3, 1);
+  glazing(b, x0 + 1, z0 + 0.02, x1 - 1, z0 + 0.02, 0.25, lobby - 0.3, 1);
+  glazing(b, x0 + 1, z1 - 0.02, x1 - 1, z1 - 0.02, 0.25, lobby - 0.3, -1);
+  for (const z of [z0, z1 - 0.3]) box(b, x0 + 1, 0, z, x1 - 1, 0.25, z + 0.3, PALE);
+  box(b, x1 - 0.3, 0, z0 + 1, x1, 0.25, z1 - 1, PALE);
+  for (let x = x0 + 4; x < x1 - 2; x += 3) for (const z of [z0 - 0.03, z1 - 0.05]) box(b, x - 0.05, 0.25, z, x + 0.05, lobby, z + 0.08, STEEL);
+  for (let z = z0 + 4; z < z1 - 2; z += 3) if (Math.abs(z - mz) > 1.6) box(b, x1 - 0.05, 0.25, z - 0.05, x1 + 0.03, lobby, z + 0.05, STEEL);
+  for (const z of [z0 - 0.02, z1 - 0.04]) box(b, x0 + 1, 1.42, z, x1 - 1, 1.48, z + 0.06, STEEL);
+  box(b, x1 - 0.04, 1.42, z0 + 1, x1 + 0.02, 1.48, z1 - 1, STEEL);
+  box(b, x1 - 0.1, 0, mz - 1, x1 + 0.05, 1.95, mz + 1, STEEL);
+  box(b, x1, 0.04, mz - 0.85, x1 + 0.07, 1.8, mz + 0.85, INK);
   // The rooms: two floors to each band of glass (the texture's two rows), stone bands between, pale ends
   const bands = Math.ceil((top - lobby) / 1.9);
   for (let k = 0; k < bands; k++) {

@@ -1,0 +1,59 @@
+# Ironside Works
+
+Part of the project guide (`CLAUDE.md` is its index); keep it up to date when what it describes changes. The plan,
+with the owner's answers, the survey, the signed-off map (`docs/industry-map.png`, redrawn by `npm run industrymap`)
+and every phase and step, is `docs/industry-plan.md`. It is being built by the nightly build loop
+(`docs/build-loop-plan.md`).
+
+- **Ironside Works** (the owner's name; the owner's call: the industrial quarter in the west, on the south bank past
+  Riverside Raceway, between the riverside road and the wall; made up; worn and smoky, sodium-lit; no trains; the
+  power station's chimneys to about 25, everything else under the old roof's cap). **Phase 1 built (the land and the
+  streets); Phase 2 on to come.** Today it is its streets, sidewalks, worn concrete yards, footpaths and lamps, with
+  the traffic round its ring: nothing stands on it yet.
+- **Its data is `industry.ts`** (DOM-free, `tests/industry.test.ts`), in fixed world numbers, today's (as the Docks':
+  no `SOUTH_SHIFT` or `WIDEN` to add; nothing in it reads the edge, so it's the same at both sizes of world):
+  - **The land:** `IRON_EDGE`, a wandering outline (x about -750 to -594, z 143 to 344), a street's width off the
+    raceway and clear of the wall; `IRONSIDE_RECT`; `inIronside(x, z, m)`.
+  - **The streets** (`IRON_STREETS`, one lane each way): **Ironside Road** (`iron-road`) leaves the riverside road
+    (`ew4-w`) at a junction of its own (`JUNCTION`, x -636) and runs round the east of that road's turning loop to
+    its ring (`iron-ring`, a closed loop round the power station's land, its corners eased by `rounded()`
+    but where a street meets it); three lanes off
+    the ring into the yards (`IRON_LANES`: Tank Lane `iron-works`, Breakers Lane `iron-scrap`, Depot Lane
+    `iron-depot`). `IRON_CROSSINGS` (five, no lights). The turning loop and its stub keep their own ground
+    (`LOOP_CLEAR`): the loop is there only at today's size of world, which is why the road doesn't leave from it.
+  - **The blocks** (`IRON_BLOCKS`, outlines inside their sidewalks, turned as the street plan's): `iron-core` (the
+    ring's inside: the power station), `iron-north` (the water works), `iron-west` (the cannery, the sawmill, the
+    scrapyard), `iron-south` (the tip, the depot, the cottages), `iron-east` (the foundry, the knoll, the cement
+    works). The lanes run into their blocks, which are cut round them. Their outlines come from the streets' own
+    lines (`offsetLine()`), so a street that moves takes its kerbs with it; where two meet on the ring's outside their
+    sidewalks just touch (`seam()`).
+  - **The footpaths** (`IRON_PATHS`, `PATH_W`): one on from every lane's end, and round the back of the knoll and the
+    cottages: nowhere a dead end on foot. `IRON_BOLLARDS`: a pair where each leaves a street or a lane's end, on the
+    sidewalk, solid (`IRON_SOLIDS`, in `SOLIDS`).
+  - **The lamps** (`IRON_LAMPS`: x, z, the arm's way, the foot's height): along Ironside Road's sidewalks, a side in
+    turn, clear of the crossings and the paths' mouths; sodium once `lampStyle()` knows the quarter (step 1c).
+- **In the city** (step 1b): `cityPlan()` pushes its streets, crossings and blocks (ref `ironside`) after the country
+  roads are split, as it does the golf club's drive, so the riverside road stays one country road; `ruralfence.ts`
+  opens that road's fence at the junction (`IRON_GAP`). The traffic's routes (routes.ts) take the road, the ring and
+  the lanes by themselves. Its area is `ironside` in `areas.ts` (an `industry`, as the Docks: no hedge or wall along
+  its yards' edges, a gravel bank); world.ts draws its slabs as the Docks' (grey kerbs, worn concrete yards). Its land
+  is in `KEEPS` (landuse.ts: the outskirts' trees keep off it; the pines between it and the raceway stay as its
+  belt), its ground in `INFLUENCES` (ground.ts: worn round it, gravel at its edge, by `ironDist()`), its lamps placed
+  at the boot (index.ts), sodium (`SODIUM_AREAS`, lampmix.ts) cobra heads (`lampStyle()`). The bench has two views of
+  it (`ironside`, `ironside-road`).
+- **Past the old edge:** more than half of it stands west of x -680 (`EXT`), on the strip out to the wall: the
+  owner's call and signed-off map. `tests/wall.test.ts` and `tests/layout.test.ts` take it as an exception by name;
+  everything else still stands inside the old edge. The seam map (`landMap()`) stops at x -680.
+- **Drawn by `industry3d.ts`**, its own chunk (`LAZY_DISTRICTS`, loaded as you approach), as sites: the asphalt
+  (Ironside Road from the riverside road's edge; the ring a hair over the streets that meet it; each lane on past its
+  end to its kerb, a turning head), a worn yellow centre line down the road and round the ring (none at the junctions,
+  none on the lanes), the footpaths over the yards, the bollards (near only). Each street's two edges are worked out
+  along its whole line, so its bends are mitred from end to end.
+- **The power station** (Phase 2, under way): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
+  ring's inside (`iron-core`): `HALL` and `BOILERS` (the turbine hall and the boiler house against its south wall),
+  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`),
+  `FUEL_YARD`, `HEAPS` and `CONVEYOR`, `SWITCHYARD` with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the
+  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid. **Not drawn yet,
+  and its solids aren't the city's yet** (steps 2b and 2c).
+- **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
+  the rise the ring bends round is level till Phase 4 builds it as a mound.

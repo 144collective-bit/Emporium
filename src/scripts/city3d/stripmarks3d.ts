@@ -13,6 +13,7 @@ import { nearGate } from './nearby';
 import { Batch, FONT_DISPLAY, canvasTex, fx, glowTex, lit, moving, siteMat, toon } from './kit';
 import { site } from './tilework';
 import { SLAB, type Tick } from './world';
+import { softBeam } from './softbeam';
 import { BULB, BULBS, beam, box, bulbs, cutout, cyl, mat4, neonOf, sign, starPts } from './resorts3d';
 import {
   DRUM,
@@ -186,6 +187,27 @@ function volcano(b: Batch, low: boolean) {
 
 /* ---------- The Sphere: its plinth, pavilion and plaza ---------- */
 
+/** The pavilion's frames */
+const FRAME = toon('#4a4d5e');
+/** The posts between its panes (x0, z0, x1, z1), round its glass, none across the doors */
+export function pavilionPosts(): [number, number, number, number][] {
+  const [x0, z0, x1, z1] = [SPHERE.pavilion[0] + 0.1, SPHERE.pavilion[1] + 0.1, SPHERE.pavilion[2] - 0.1, SPHERE.pavilion[3] - 0.1];
+  const out: [number, number, number, number][] = [];
+  const W = 0.05;
+  const P = 0.05;
+  const run = (a: number, c: number, put: (at: number) => void) => {
+    const n = Math.max(1, Math.round((c - a) / 1.1));
+    for (let k = 0; k <= n; k++) put(a + ((c - a) * k) / n);
+  };
+  for (const z of [z0, z1])
+    run(x0, x1, (x) => {
+      if (z === z0 && Math.abs(x - SPHERE_DOOR.x) < 1.1) return;
+      out.push([x - W, z - P, x + W, z + P]);
+    });
+  for (const x of [x0, x1]) run(z0, z1, (z) => z > z0 && z < z1 && out.push([x - P, z - W, x + P, z + W]));
+  return out;
+}
+
 function spherePlaza(b: Batch, low: boolean) {
   const S = SPHERE;
   const [x, z] = S.at;
@@ -207,6 +229,10 @@ function spherePlaza(b: Batch, low: boolean) {
   const [px0, pz0, px1, pz1] = S.pavilion;
   const ph = S.pavilionH;
   box(b, px0 + 0.1, SLAB, pz0 + 0.1, px1 - 0.1, SLAB + ph - 0.25, pz1 - 0.1, GLASS);
+  // (its glass in frames, a hair proud: posts, a rail at the foot and one at the doors' height; one blank box, glowing
+  // at night, before: the loop's hunt, H47)
+  for (const [x0, z0, x1, z1] of pavilionPosts()) box(b, x0, SLAB, z0, x1, SLAB + ph - 0.25, z1, FRAME);
+  for (const [ya, yb] of [[0, 0.14], [2.34, 2.42]]) box(b, px0 + 0.06, SLAB + ya, pz0 + 0.06, px1 - 0.06, SLAB + yb, pz1 - 0.06, FRAME);
   box(b, px0 - 0.4, SLAB + ph - 0.25, pz0 - 0.6, px1 + 0.4, SLAB + ph, pz1 + 0.2, toon('#f1f0f6'));
   beam(b, [px0 - 0.42, SLAB + ph - 0.12, pz0 - 0.62], [px1 + 0.42, SLAB + ph - 0.12, pz0 - 0.62], 0.06, neonOf('#a15bff'));
   sign(b, 'THE SPHERE', x, SLAB + ph + 0.5, pz0 - 0.2, [0, -1], 5, 0.62);
@@ -486,11 +512,7 @@ export function registerMarks({ low, scene, tick }: { low: boolean; scene: THREE
 
   /* --- The searchlights' beams: one instanced cone, sweeping, at night --- */
   const L = 40;
-  const g = new THREE.CylinderGeometry(2.1, 0.22, L, 16, 1, true).translate(0, L / 2, 0);
-  const pos = g.attributes.position as THREE.BufferAttribute;
-  const col = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) col.set([1, 1, 1, Math.max(0, 1 - pos.getY(i) / L) ** 1.6], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const g = softBeam({ h: L, r0: 0.22, r1: 2.1, sides: 12 });
   const beamMat = new THREE.MeshBasicMaterial({ color: '#dff0ff', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const beams = new THREE.InstancedMesh(g, beamMat, SEARCHLIGHTS.length);
   beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -505,7 +527,8 @@ export function registerMarks({ low, scene, tick }: { low: boolean; scene: THREE
     SEARCHLIGHTS.forEach(([x, y, z], i) => {
       const a = (reduced ? 0 : t * 0.3) + i * 1.9;
       E.set(Math.sin(a * 0.8) * 0.35, 0, Math.sin(a) * 0.45);
-      M.compose(V.set(x, SLAB + y + DRUM.h + 0.3, z), Q.setFromEuler(E), S.set(1, 1, 1));
+      // (from a little under the lens, so its foot never lifts off it as it leans)
+      M.compose(V.set(x, SLAB + y + 0.25 + DRUM.h - 0.12, z), Q.setFromEuler(E), S.set(1, 1, 1));
       beams.setMatrixAt(i, M);
     });
     beams.instanceMatrix.needsUpdate = true;

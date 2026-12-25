@@ -65,6 +65,7 @@ it and has been retired completely. Build only on what's here.
 | Crestmont and its hills | `docs/guide/crestmont.md` |
 | The golf course in the north-east corner (its layout, ground, holes, lakes, what's underfoot, its life; its plan `docs/golf-plan.md`, its game's `docs/golf-game-plan.md`) | `docs/guide/golf.md` |
 | Southbank Docks | `docs/guide/docks.md` |
+| Ironside Works (the industrial quarter in the west, being built: its land, streets, blocks and lamps; its plan `docs/industry-plan.md`) | `docs/guide/ironside.md` |
 | The Neon Mile, its resorts, shows and monorail | `docs/guide/neon-mile.md` |
 | Sunridge | `docs/guide/sunridge.md` |
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |
@@ -96,7 +97,7 @@ it and has been retired completely. Build only on what's here.
 | Films: the director, the trailer, director's mode (`?director`), recording it to an MP4 (`docs/film-plan.md`) | `docs/guide/film.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |
 | Build mode and the grand station (both retired) | `docs/guide/retired.md` |
-| The nightly improvement loop (its standing sign-off, rules, levels and log) | `docs/improvement-loop-plan.md` |
+| The nightly build loop (its standing sign-off, rules, the plan in hand and log); the improvement loop before it, closed 2026-12-24 | `docs/build-loop-plan.md`, `docs/improvement-loop-plan.md` |
 
 ## Rules that hold everywhere
 

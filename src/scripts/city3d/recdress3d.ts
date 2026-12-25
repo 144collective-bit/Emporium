@@ -71,14 +71,16 @@ function flat(b: Batch, ring: Pt[], y: number, m: THREE.Material) {
   g.deleteAttribute('uv');
   b.add(g, m);
 }
-/** A flat outline on a wall, facing out: its points (u along the wall from `a` the way `t` runs, v up) out `off` along
+/** A flat outline on a wall, facing out: its points (u along the wall from `a` the way `t` runs, v its
+ * height as a box's is, the ground's `G` in it: added here too before, so every pane sat 15 cm over its frame, the
+ * loop's hunt, H51) out `off` along
  * `n` (a shape faces +z in its own frame, so where t, up and n are left-handed it's laid along -t at -u: the same place) */
 function onWall(b: Batch, a: Pt, t: Pt, n: Pt, off: number, ring: Pt[], m: THREE.Material) {
   const right = -t[1] * n[0] + t[0] * n[1] > 0;
   const k = right ? 1 : -1;
   const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([u, v]) => new THREE.Vector2(k * u, v))));
   const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(k * t[0], 0, k * t[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], 0, n[1]));
-  M.setPosition(a[0] + n[0] * off, G, a[1] + n[1] * off);
+  M.setPosition(a[0] + n[0] * off, 0, a[1] + n[1] * off);
   g.applyMatrix4(M);
   g.deleteAttribute('uv');
   b.add(g, m);
@@ -207,14 +209,16 @@ function drawSkate(b: Batch) {
   b.add(new THREE.CylinderGeometry(BIN_R, BIN_R * 0.9, 0.6, 10).translate(BIN[0], G + 0.3, BIN[1]), BIN_GREEN);
   // The sprayed shapes and the wheels' scuffs, near only
   b.detail(() => {
+    // (their heights are up the panel: over the ground here)
+    const up = (ring: Pt[]) => ring.map(([u, v]): Pt => [u, v + G]);
     for (const s of SPRAYS) {
       const p = PANELS.find((q) => q.id === s.panel)!;
       const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       const t: Pt = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L];
       // (the shape's ring; a ring's hole a second, darker shape over it)
       const out = sprayOutline(s);
-      onWall(b, p.a, t, p.n, 0.008, out, SPRAY[s.colour]);
-      if (s.kind === 'ring') onWall(b, p.a, t, p.n, 0.014, out.map(([u, v]) => [s.u + (u - s.u) * 0.55, s.v + (v - s.v) * 0.55] as Pt), CONC);
+      onWall(b, p.a, t, p.n, 0.008, up(out), SPRAY[s.colour]);
+      if (s.kind === 'ring') onWall(b, p.a, t, p.n, 0.014, up(out.map(([u, v]) => [s.u + (u - s.u) * 0.55, s.v + (v - s.v) * 0.55] as Pt)), CONC);
     }
     for (const { at, len, turn } of SCUFFS) {
       const [c, sn] = [Math.cos(turn), Math.sin(turn)];

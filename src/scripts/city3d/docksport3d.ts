@@ -725,12 +725,25 @@ function drawFuel(b: Batch, low: boolean) {
     });
   }
 }
+/** A trailer's running gear, its middle at x, its back at c1: the wheels ([out from the middle, z]), and what joins them to
+ * the chassis (the improvement loop's H42: they stood clear under it), two axles hung under two rails
+ * ([x0, y0, z0, x1, y1, z1] over the slab) */
+export const TRAILER = { chassis: [0.75, 1.0], wheel: { r: 0.3, w: 0.22, out: 0.5, back: [1.1, 0.5] } };
+export function trailerGear(x: number, c1: number): [number, number, number, number, number, number][] {
+  const { chassis, wheel } = TRAILER;
+  return [
+    ...[-1, 1].map((s): [number, number, number, number, number, number] => [x + s * 0.3 - 0.06, 0.46, c1 - 1.35, x + s * 0.3 + 0.06, chassis[0] + 0.01, c1 - 0.25]),
+    ...wheel.back.map((d): [number, number, number, number, number, number] => [x - wheel.out + 0.05, 0.22, c1 - d - 0.08, x + wheel.out - 0.05, 0.47, c1 - d + 0.08]),
+  ];
+}
 function drawTrucks(b: Batch, low: boolean) {
+  const { chassis, wheel } = TRAILER;
   for (const { x, z, line } of TRUCKS) {
-    // The trailer's chassis (its front over the rig's fifth wheel), its wheels, a box on it
+    // The trailer's chassis (its front over the rig's fifth wheel), its wheels on their axles, a box on it
     const [c0, c1] = [z - TRUCK_BODY / 2 + 1.4, z + TRUCK_BODY / 2];
-    box(b, x - 0.55, S + 0.75, c0, x + 0.55, S + 1.0, c1, STEEL);
-    for (const dz of [c1 - 1.1, c1 - 0.5]) for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.22, low ? 6 : 10).rotateZ(Math.PI / 2).translate(x + s * 0.5, S + 0.3, dz), TYRE);
+    box(b, x - 0.55, S + chassis[0], c0, x + 0.55, S + chassis[1], c1, STEEL);
+    for (const [xa, ya, za, xb, yb, zb] of trailerGear(x, c1)) box(b, xa, S + ya, za, xb, S + yb, zb, STEEL);
+    for (const d of wheel.back) for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(wheel.r, wheel.r, wheel.w, low ? 6 : 10).rotateZ(Math.PI / 2).translate(x + s * wheel.out, S + wheel.r, c1 - d), TYRE);
     container(b, [x - BOX.W / 2, c1 - BOX.L, x + BOX.W / 2, c1], S + 1.0, line, low, line % 2 === 0);
   }
 }

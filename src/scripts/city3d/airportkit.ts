@@ -23,6 +23,9 @@ export const PALE = toon('#c9c4e6');
 export const WHITE = toon('#e6e3f2');
 export const YELLOW = toon('#ffd23f');
 export const ROOF = toon('#e9e6f5');
+/** The roofs' standing seams and ribs, a shade under the roof, and their rooflights' glass (the loop's H31) */
+export const ROOF_SEAM = toon('#c6c2dc');
+export const ROOF_LIGHT = toon('#8fb0cf');
 /** Runway and taxiway lights: tiny, dim by day, glowing at night (only bulbs this small may bloom) */
 export const light = (c: string) => neon(c, 0.25, 2.4);
 /** Bigger lit panels glow softer */

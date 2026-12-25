@@ -31,6 +31,7 @@ import { COVER, PLANT, ROAD, STONE } from './palette';
 import { cyl, light, soft } from './airportkit';
 import { AVENUE, AVENUE_HALF, BARRIER_Y, FENCE_H, FENCE_RUNS, FENCE_T, PIER, PIER_H, WALL_CAP, WALL_PANEL, gatePt, GATES, GUARDHOUSE_H, APRON_OUT, GATE_DRIVE, ROAD_HALF, WALL_ROAD, MAIN_GATE, SIGN_WALL, SIGN_WALL_H, VISITORS, VISITORS_DRIVE, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_LANDING, VISITOR_STAIR, stairY, type Gate, BARRACKS, BARRACKS_H, BERM, BERM_H, FLAGPOLES, FLAG_H, GATEHOUSE_H, HQ, HQ_H, MONUMENT, MOTOR_POOL, MOTOR_SHED, MOTOR_SHED_H, PARADE, RANGE, RANGE_HOUSE, SERVICES, SERVICE_ROAD, WALL_GATE, WATCHTOWERS, WATCHTOWER_H, WATER_TOWER, AIRBASE_RECT, inAirbase, CANOPY, PARKED_JEEPS, BREACH } from './airbase';
 import { RANGE_LANES, BEAM_L, SWEEP, PIER_LIGHTS, WALL_LIGHTS, VISITOR_CAR_SOLIDS, VISITOR_FORECOURT, VISITOR_ISLANDS, searchRest, visitorCars } from './airbasedress';
+import { softBeam } from './softbeam';
 import { addSolids } from './solids';
 import type { Pt } from './streetplan';
 import type { Rect } from './tiles';
@@ -231,7 +232,7 @@ function gate(into: Batch, g: Gate, low: boolean) {
     block(b, [x - PIER / 2, -PIER / 2, x + PIER / 2, PIER / 2], 0, PIER_H - 0.18, PANEL);
     block(b, [x - PIER / 2 - 0.08, -PIER / 2 - 0.08, x + PIER / 2 + 0.08, PIER / 2 + 0.08], PIER_H - 0.18, PIER_H, CONCRETE_DARK);
   }
-  // Its steel sliding gate, shut: a solid leaf on its track, a rail along its top (near only its ribs, both faces)
+  // Its steel sliding gate, shut: a solid leaf on its track, a rail along its top, its ribs on both faces
   const LEAF = FENCE_H - 0.35;
   bar(b, w, e, 0.03, 0.22, STEEL_DARK, 0.06);
   bar(b, w, e, 0.08 + LEAF / 2, 0.12, STEEL_DARK, LEAF);
@@ -243,9 +244,15 @@ function gate(into: Batch, g: Gate, low: boolean) {
         b.add(new THREE.BoxGeometry(0.34, 0.14, 0.2).translate(x, LIGHT_Y, PIER / 2 + 0.1), STEEL_DARK);
         b.add(new THREE.BoxGeometry(0.28, 0.02, 0.14).translate(x, LIGHT_Y - 0.08, PIER / 2 + 0.1), WALL_LAMP);
       }
-      const n = Math.round((2 * h) / 0.6);
-      for (let k = 1; k < n; k++) b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(-h + (2 * h * k) / n, 0.18 + (LEAF - 0.2) / 2, 0), STEEL);
     });
+  // (the improvement loop's H36: on phones the leaf, ribs near only, read from the road as a dark blank wall filling the
+  // way in) Its ribs on both faces at every distance, every 1.2 on phones, and a rail across its middle; the gate's own
+  // steel, no new draws
+  {
+    const n = Math.round((2 * h) / (low ? 1.2 : 0.6));
+    for (let k = 1; k < n; k++) b.add(new THREE.BoxGeometry(0.08, LEAF - 0.2, 0.18).translate(-h + (2 * h * k) / n, 0.18 + (LEAF - 0.2) / 2, 0), STEEL);
+    b.add(new THREE.BoxGeometry(2 * h - 0.1, 0.1, 0.2).translate(0, 0.08 + LEAF / 2, 0), STEEL);
+  }
   // The barrier, down: its post past one end of the opening, the arm across in red and white
   const [p, q]: [Pt, Pt] = [
     [-h - 0.6, 1.2],
@@ -375,6 +382,21 @@ function centre(b: Batch, low: boolean) {
   block(b, [cx - 2.6, r[3] + 0.02, cx + 2.6, r[3] + 2.4], 2.95, 3.12, CONCRETE_DARK);
   for (const s of [-1, 1]) block(b, [cx + s * 2.4 - 0.08, r[3] + 2.15, cx + s * 2.4 + 0.08, r[3] + 2.31], 0.045, 2.95, STEEL);
   block(b, [cx - 0.3, r[3] + 1.0, cx + 0.3, r[3] + 1.3], 2.88, 2.95, light('#fff1d0'));
+  // Its back, to the base, and its east end (the loop's H57: bare but for the roof's rail): a darker base course, the
+  // cast panels' joints, a band of windows on the upper floor, a service door under a lamp, downpipes at the corners.
+  // All in the paint and the glass it has, so no draw of its own
+  block(b, [r[0], r[1] - 0.05, r[2], r[1]], 0, 0.5, CONCRETE_DARK);
+  block(b, [r[2], r[1], r[2] + 0.05, r[3]], 0, 0.5, CONCRETE_DARK);
+  block(b, [r[0], r[1] - 0.03, r[2], r[1]], 3.05, 3.2, CONCRETE_DARK);
+  block(b, [r[2], r[1], r[2] + 0.03, r[3]], 3.05, 3.2, CONCRETE_DARK);
+  for (let x = r[0] + 3; x < r[2] - 1; x += 3) if (Math.abs(x - cx) > 0.9) block(b, [x - 0.03, r[1] - 0.02, x + 0.03, r[1]], 0.5, H - 0.4, CONCRETE_DARK);
+  for (let z = r[1] + 3; z < r[3] - 1; z += 3) block(b, [r[2], z - 0.03, r[2] + 0.02, z + 0.03], 0.5, H - 0.4, CONCRETE_DARK);
+  for (let x = r[0] + 3; x < r[2] - 4; x += 6) block(b, [x + 0.5, r[1] - 0.04, x + 2.5, r[1]], 3.7, H - 1.2, CENTRE_GLASS);
+  block(b, [r[2], r[1] + 3.5, r[2] + 0.04, r[1] + 5.5], 3.7, H - 1.2, CENTRE_GLASS);
+  block(b, [cx - 0.75, r[1] - 0.08, cx + 0.75, r[1]], 0, 2.35, STEEL);
+  block(b, [cx - 0.6, r[1] - 0.11, cx + 0.6, r[1]], 0.02, 2.2, DOOR);
+  block(b, [cx - 0.2, r[1] - 0.25, cx + 0.2, r[1]], 2.5, 2.62, light('#fff1d0'));
+  for (const x of [r[0] + 0.4, r[2] - 0.4]) block(b, [x - 0.06, r[1] - 0.12, x + 0.06, r[1]], 0, H - 0.4, STEEL_DARK);
   // ...and near only, the forecourt's benches and bins either side, the bollards along its kerb; up on the terrace, the
   // viewing binoculars along its north rail, looking over the wall at the base, and two benches facing them
   const F = VISITOR_FORECOURT;
@@ -772,11 +794,7 @@ function gatehouse(b: Batch, low: boolean) {
  */
 function searchlights(scene: THREE.Scene, tick: ((f: Tick) => void) | undefined) {
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const g = new THREE.CylinderGeometry(2.4, 0.2, BEAM_L, 14, 1, true).translate(0, BEAM_L / 2, 0);
-  const pos = g.attributes.position as THREE.BufferAttribute;
-  const col = new Float32Array(pos.count * 4);
-  for (let i = 0; i < pos.count; i++) col.set([1, 1, 1, Math.max(0, 1 - pos.getY(i) / BEAM_L) ** 1.4], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const g = softBeam({ h: BEAM_L, r0: 0.2, r1: 2.4, fade: 1.4, sides: 12 });
   const mat = new THREE.MeshBasicMaterial({ color: '#fff4dc', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const beams = new THREE.InstancedMesh(g, mat, WATCHTOWERS.length);
   beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

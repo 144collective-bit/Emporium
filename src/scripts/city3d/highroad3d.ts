@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, OCC, PAL, canvasTex, fx, lit, neon, nightU, roundRect, siteMat, toon } from './kit';
 import { site } from './tilework';
+import { SLAB } from './groundheight';
+import { southLift } from './southground';
 import { PLAN, onSlab } from './streetplan';
 import { COVER, PLANT, SOIL, STONE as STONE_PAL } from './palette';
 import { addSolids } from './solids';
@@ -123,6 +125,9 @@ function kit(b: Batch, s: Shop) {
     put(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), m);
   /** A panel on the front (z out), x0..x1, y0..y1 */
   const pane = (x0: number, x1: number, y0: number, y1: number, z: number, m: THREE.Material) => put(new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, z), m);
+  /** A panel on the back (facing -z), x0..x1, y0..y1 */
+  const backPane = (x0: number, x1: number, y0: number, y1: number, z: number, m: THREE.Material) =>
+    put(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateY(Math.PI).translate((x0 + x1) / 2, (y0 + y1) / 2, z), m);
   /** Its sign, x0..x1 at y (the atlas's row for its name) */
   const sign = (x0: number, x1: number, y: number, h: number, z: number) => {
     const row = NAMED.indexOf(s);
@@ -167,7 +172,34 @@ function kit(b: Batch, s: Shop) {
     g.computeVertexNormals();
     put(g, roof);
   };
-  return { box, pane, sign, gable, put };
+  return { box, pane, backPane, sign, gable, put };
+}
+
+/** A row's, parade's or the boarded pub's back (H34): what's at the ground and the windows over, in the frame's -z face */
+function backOf(b: Batch, k: Kit, s: Shop, low: boolean, floor: number, top: number) {
+  if (s.kind !== 'row' && s.kind !== 'parade' && s.kind !== 'boarded') return;
+  const w = s.w / 2;
+  const z = -s.d - 0.012;
+  const boarded = s.kind === 'boarded';
+  const glassOf = (n: number) => (boarded ? PLY : pick(s, n + 40) < 0.5 ? GLASS_LIT : GLASS_DARK);
+  // (the back door towards one end, the kitchen window towards the other)
+  const door = pick(s, 31) < 0.5 ? -1 : 1;
+  k.backPane(door * (w - 0.9) - 0.32, door * (w - 0.9) + 0.32, 0, Math.min(1.0, floor - 0.15), z, boarded ? PLY : DARK);
+  k.backPane(-door * (w - 1.0) - 0.35, -door * (w - 1.0) + 0.35, 0.45, Math.min(1.05, floor - 0.2), z, glassOf(0));
+  const wins: [number, number][] = s.kind === 'parade' ? [[0, s.w - 0.8]] : [[-w + 1.1, 0.7], [w - 1.1, 0.7]];
+  const rows: [number, number][] = [];
+  for (let f = 1; f < s.storeys; f++) {
+    const y0 = floor + (f - 1) * HEIGHT.storey + 0.25;
+    const y1 = y0 + (s.kind === 'parade' ? 0.5 : 0.6);
+    if (y1 > top - 0.05) continue;
+    rows.push([y0, y1]);
+    wins.forEach(([x, ww], i) => k.backPane(x - ww / 2, x + ww / 2, y0, y1, z, glassOf(f * 5 + i)));
+  }
+  if (low) return;
+  b.detail(() => {
+    for (const [y0] of rows) for (const [x, ww] of wins) k.box(x - ww / 2 - 0.05, x + ww / 2 + 0.05, y0 - 0.06, y0, -s.d - 0.08, -s.d, STONE);
+    k.box(door * (w - 0.9) - 0.38, door * (w - 0.9) + 0.38, Math.min(1.0, floor - 0.15), Math.min(1.0, floor - 0.15) + 0.06, -s.d - 0.06, -s.d, STONE);
+  });
 }
 
 /** A sash window's glass on the front, lit or dark by a seeded pick */
@@ -178,11 +210,41 @@ const DROPPED_KERB = toon(STONE_PAL.cap);
 /** How far out from a shop's front line, at u along it, the sidewalk's kerb is: where the block's slab ends (R2) */
 function kerbOut(s: Shop, u: number): number {
   const [nx, nz] = s.face;
-  for (let t = 0.2; t < 4; t += 0.02) {
-    const p: [number, number] = [s.at[0] + nz * u + nx * t, s.at[1] - nx * u + nz * t];
-    if (!onSlab(PLAN, p)) return t;
+  const on = (t: number) => onSlab(PLAN, [s.at[0] + nz * u + nx * t, s.at[1] - nx * u + nz * t]);
+  for (let t = 0.2; t < 4; t += 0.05) {
+    if (on(t)) continue;
+    // (then to the millimetre, so the kerb's line runs smooth)
+    let [a, b] = [t - 0.05, t];
+    while (b - a > 0.001) on((a + b) / 2) ? (a = (a + b) / 2) : (b = (a + b) / 2);
+    return b;
   }
   return 99;
+}
+/** The kerb along a forecourt's frontage, in the frame ([along it, out to the kerb, the sidewalk's height there]), a run
+ * each stretch it's found on. (The shop stands on the highest ground under it, so on a slope the sidewalk is below it) */
+export function kerbRuns(s: Shop): [number, number, number][][] {
+  const [nx, nz] = s.face;
+  const half = s.w / 2 - 0.6;
+  const n = Math.max(2, Math.ceil((half * 2) / 0.25));
+  const runs: [number, number, number][][] = [[]];
+  for (let i = 0; i <= n; i++) {
+    const u = -half + (half * 2 * i) / n;
+    const kk = kerbOut(s, u);
+    const run = runs[runs.length - 1];
+    if (kk > 3 || (run.length && Math.abs(run[run.length - 1][1] - kk) > 0.3)) runs.push([]);
+    if (kk <= 3) runs[runs.length - 1].push([u, kk, SLAB + southLift(s.at[0] + nz * u + nx * kk, s.at[1] - nx * u + nz * kk) - s.base]);
+  }
+  return runs.filter((r) => r.length > 1);
+}
+/** A strip of quads between pairs of points (one side, the other, and on), facing up or out */
+function strip(p: number[][]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3));
+  const index: number[] = [];
+  for (let i = 0; i + 3 < p.length; i += 2) index.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 function drawShop(b: Batch, s: Shop, low: boolean) {
   const k = kit(b, s);
@@ -191,14 +253,11 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
   // wash's and the bus garage's forecourts, a dropped kerb in pale stone over the frontage, its face dressed, the
   // sidewalk unbroken, as the Docks gate's)
   if (s.kind === 'petrol' || s.kind === 'carwash' || s.kind === 'garage') {
-    // (in pieces about a metre long, each at the kerb found at its middle, so it follows a kerb that isn't square)
-    const n = Math.max(1, Math.round((s.w - 1.2) / 1.0));
-    for (let i = 0; i < n; i++) {
-      const [u0, u1] = [-w + 0.6 + ((s.w - 1.2) * i) / n, -w + 0.6 + ((s.w - 1.2) * (i + 1)) / n];
-      const kk = kerbOut(s, (u0 + u1) / 2);
-      if (kk > 3) continue;
-      k.box(u0, u1, 0, 0.006, kk - 0.17, kk - 0.005, DROPPED_KERB);
-      k.box(u0, u1, -0.13, 0.004, kk + 0.005, kk + 0.012, DROPPED_KERB);
+    // (one strip along the kerb as it runs, found every quarter of a metre: square pieces stepped like a saw where the
+    // road bends, the loop's H40; broken where another street comes in)
+    for (const run of kerbRuns(s)) {
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.006, kk - 0.17], [u, y + 0.006, kk - 0.005]])), DROPPED_KERB);
+      k.put(strip(run.flatMap(([u, kk, y]) => [[u, y + 0.004, kk + 0.012], [u, y - 0.13, kk + 0.012]])), DROPPED_KERB);
     }
   }
   const plinth = s.base - s.low + 0.12;
@@ -261,6 +320,10 @@ function drawShop(b: Batch, s: Shop, low: boolean) {
           if (parade) upstairs(b, k, low, [[0, s.w - 0.6]], y0, y0 + 0.55, 0.7);
           else if (s.kind !== 'boarded') upstairs(b, k, low, (pub ? [-w + 1.5, -w + 4, w - 4, w - 1.5] : [-w + 1.1, w - 1.1]).map((x) => [x, 0.7]), y0, y0 + 0.62, 0);
         }
+        // The back (the improvement loop's H34: from the Field the rows' backs read as long blank walls): a back door and
+        // a kitchen window at the ground, two sashes a storey over (a parade's a long band), boarded on the Duke; the same
+        // glass, paint and stone as the front, so no new draws; their sills near only
+        backOf(b, k, s, low, floor, top);
         if (s.kind === 'row') roofline(b, k, s, low, brick, top);
         if (s.kind === 'pub') pubSign(b, k, s, low);
         if (pub) k.gable(-w, w, -s.d - 0.2, 0.2, top, 2.2, false, SLATE, s.kind === 'boarded' ? DARK : brick);
