@@ -108,3 +108,6 @@ Nothing.
 - 2026-12-25, the same run: 3b merged, the tanks, the pump house and the intake's headwall drawn and solid, 22 of the
   river's south bank a wall at the headwall. Ironside Works' Phase 3 (the water works) is done; Phase 4 (the
   factories and the depot) is next.
+- 2026-12-25, carried on at the owner's word: the owner picked the five works' names for Phase 4 ("My set") and said
+  to start. Phase 4 split into three steps; 4a merged, the works' data (`ironworks.ts`) and tests. 4b (drawn, with
+  their boards) is next.
