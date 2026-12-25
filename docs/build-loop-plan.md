@@ -103,3 +103,5 @@ Nothing.
   the conveyor, the switchyard and the pylons) is next.
 - 2026-12-25, the same run: 2c merged, the fuel yard, the conveyor, the switchyard and the pylons with their wires.
   Ironside Works' Phase 2 (the power station) is done; Phase 3 (the water works) is next.
+- 2026-12-25, carried on at the owner's word ("Go"): Phase 3 (the water works) split into two steps; 3a merged, its
+  data (`ironwater.ts`) and tests. 3b (drawn, with the bank's stretch made a wall) is next.

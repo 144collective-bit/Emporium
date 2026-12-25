@@ -64,5 +64,11 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   pylons' lattice near only, phones leaving out the finest. A pylon past the yards stands on the ground, not the slab
   (`footY()`). The chunk loads from 160 out of the quarter and of the pylons' line (`IRON_REACH`, `POWER_REACH_X`,
   districts.ts), so the chimneys stand from the raceway and across the river. No sign names it: the plan gives no copy.
+- **The water works** (Phase 3, under way): its data is `ironwater.ts` (DOM-free, `tests/ironwater.test.ts`), on the
+  north block at Tank Lane's end: `TANKS` (three round settling tanks, `TANK`), `PUMP_HOUSE`, the `INTAKE`'s line to
+  a `HEADWALL` on the river's bank with a valve `CHAMBER`, and `BANK_WALL` (the stretch of the south bank to be made a
+  wall). `WATER_SOLIDS` lists what's solid. **Not drawn yet, its solids aren't the city's, and the bank is as it was**
+  (step 3b). At today's size of world the riverside road ends at its loop east of the intake; in the wide one it runs
+  over the buried pipe.
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
