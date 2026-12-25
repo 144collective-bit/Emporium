@@ -11,7 +11,8 @@
  * bridge) and pulls back from it on the stretches in `BANKS`: a sandy cove
  * on the south bank below the south row, grass banks east of the town's
  * promenades, and past the ring highway it wanders freely, each bank on its
- * own (but the Docks' frontage, a straight quay: docks.ts `DOCKS_QUAY`).
+ * own (but the Docks' frontage, a straight quay: docks.ts `DOCKS_QUAY`; and a
+ * short wall at Ironside Works' intake: ironwater.ts `BANK_WALL`).
  * It never reaches past the band. Since step 2 the water lies
  * `WATER_Y` below the streets: quay walls drop to it, and the banks it pulls
  * back from slope down to it (`topsAt()`, `shoreY()`). Everything that reads
@@ -21,6 +22,7 @@
  */
 import { EXT, RIVER, RIVER_W } from './layout';
 import { DOCKS_QUAY } from './docks';
+import { BANK_WALL } from './ironwater';
 
 export type Bank = 'north' | 'south';
 
@@ -59,7 +61,10 @@ export const BANKS: Stretch[] = [
   // Past the highway, out of town both ways: wandering freely (but along the Docks' frontage west of the highway, a
   // straight quay: docks.ts)
   { bank: 'north', x0: EXT[0] - PAST, x1: HW_WEST - HW_CLEAR, ease: 22, min: 1, max: 9, phase: 1.7 },
-  { bank: 'south', x0: EXT[0] - PAST, x1: DOCKS_QUAY[0], ease: 22, min: 1, max: 9, phase: 5.2 },
+  // (...and at Ironside Works' intake, a short wall for its headwall: ironwater.ts `BANK_WALL`, docs/industry-plan.md
+  // Phase 3. The same wander either side of it, easing down to the wall)
+  { bank: 'south', x0: EXT[0] - PAST, x1: BANK_WALL[0], ease: 22, min: 1, max: 9, phase: 5.2 },
+  { bank: 'south', x0: BANK_WALL[1], x1: DOCKS_QUAY[0], ease: 22, min: 1, max: 9, phase: 5.2 },
   { bank: 'north', x0: HW_EAST + HW_CLEAR, x1: EXT[1] + PAST, ease: 22, min: 1, max: 9, phase: 3.4 },
   { bank: 'south', x0: HW_EAST + HW_CLEAR, x1: EXT[1] + PAST, ease: 22, min: 1, max: 9, phase: 0.2 },
 ];

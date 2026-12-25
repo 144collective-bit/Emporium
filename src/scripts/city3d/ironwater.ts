@@ -1,8 +1,8 @@
 /*
  * Ironside Works' water works (docs/industry-plan.md Phase 3; the quarter's land and streets are industry.ts), on the
  * quarter's north block (`iron-north`), between the riverside road and the ring, at the end of Tank Lane. DOM-free,
- * tested in tests/ironwater.test.ts. Step 3a is this file alone: nothing in the city reads it yet (the drawing, the
- * solids and the bank's wall come with step 3b).
+ * tested in tests/ironwater.test.ts. Drawn by ironwater3d.ts, solid (`WATER_SOLIDS`: solids.ts), and the
+ * bank's stretch a wall (river.ts).
  *
  * - **The settling tanks** (`TANKS`): three round open tanks in a row west of Tank Lane, a low wall round each, a
  *   bridge across to its middle (`TANK`).
@@ -12,7 +12,7 @@
  *   ends at its turning loop east of the pipe at today's size of world, and runs on over it in the wide one: the
  *   headwall and the chamber stand clear of its line either way.
  * - **The bank's wall** (`BANK_WALL`): the stretch of the river's south bank the headwall stands on, where the water
- *   keeps to its quay line between stone walls (river.ts `BANKS`, with step 3b); the rest wanders as it does.
+ *   keeps to its quay line against a stone wall (river.ts `BANKS`); the rest wanders as it does.
  *
  * Fixed world numbers, today's, as industry.ts's. Nothing here is named on a sign yet.
  */
@@ -42,7 +42,7 @@ export const INTAKE = { x: -679, from: PUMP_HOUSE.rect[1], to: QUAY_Z + 0.4, w: 
 /** The valve chamber on it by the pump house: a low concrete box, a hatch on top */
 export const CHAMBER = { rect: [INTAKE.x - 1.2, 148.4, INTAKE.x + 1.2, 150.2] as Rect, h: 0.7 };
 /** The headwall on the bank: a concrete block at the quay line, the screen in its river face, a rail round its top */
-export const HEADWALL = { rect: [INTAKE.x - 3, QUAY_Z + 0.1, INTAKE.x + 3, QUAY_Z + 2.4] as Rect, h: 0.9, rail: 1.0 };
+export const HEADWALL = { rect: [INTAKE.x - 3, QUAY_Z + 0.1, INTAKE.x + 3, QUAY_Z + 2.2] as Rect, h: 0.9, rail: 1.0 };
 /** The stretch of the south bank made a wall: x0 to x1 (the water at its quay line there; easing back to the wandering
  * bank either side, river.ts) */
 export const BANK_WALL: [number, number] = [-690, -668];
@@ -50,7 +50,10 @@ export const BANK_WALL: [number, number] = [-690, -668];
 /** The tallest thing here */
 export const WATER_TALLEST = Math.max(PUMP_HOUSE.ridge, TANK.rail, HEADWALL.h + HEADWALL.rail);
 
-/** What's solid (joined to the city's solids with the drawing, step 3b): the tanks (a box round each: a ring would
+/** The land the headwall keeps clear on the bank (landuse.ts `KEEPS`: no tree by it) */
+export const HEADWALL_KEEP: Rect = [HEADWALL.rect[0] - 1.5, HEADWALL.rect[1], HEADWALL.rect[2] + 1.5, HEADWALL.rect[3] + 1];
+
+/** What's solid (the city's: solids.ts): the tanks (a box round each: a ring would
  * leave its water to walk on), the pump house, the valve chamber and the headwall */
 export const WATER_SOLIDS: WaterBox[] = [
   ...TANKS.map(([x, z]): WaterBox => [x - TANK.r, z - TANK.r, x + TANK.r, z + TANK.r, TANK.wall]),
