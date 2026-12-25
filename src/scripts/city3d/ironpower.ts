@@ -17,7 +17,7 @@
  *
  * Fixed world numbers, today's, as industry.ts's. Nothing here is named on a sign yet.
  */
-import type { Pt, Rect } from "./industry";
+import type { Pt, Rect } from './industry';
 
 /** A solid: x0, z0, x1, z1 and its height (solids.ts `Box`) */
 export type PowerBox = [number, number, number, number, number];
@@ -55,9 +55,7 @@ export const FLUES: [Pt, Pt][] = CHIMNEYS.map(([x, z]): [Pt, Pt] => [
 ]);
 
 /** The leg under each flue, midway */
-export const FLUE_LEGS: Pt[] = FLUES.map(
-  ([a, b]): Pt => [a[0], (a[1] + b[1]) / 2],
-);
+export const FLUE_LEGS: Pt[] = FLUES.map(([a, b]): Pt => [a[0], (a[1] + b[1]) / 2]);
 
 /** The fuel yard: a low wall round it, a gap in its north side for the conveyor and one in its east for the trucks */
 export const FUEL_YARD = {
@@ -118,32 +116,12 @@ export const PYLONS: Pt[] = [
 ];
 
 /** The tallest thing here but the chimneys */
-export const POWER_TALLEST = Math.max(
-  HALL.ridge,
-  BOILERS.h,
-  CONVEYOR.y1 + CONVEYOR.h,
-  GANTRY.h + GANTRY.beam,
-  PYLON.h,
-  TRANSFORMER.top,
-  FLUE.y + FLUE.h,
-);
+export const POWER_TALLEST = Math.max(HALL.ridge, BOILERS.h, CONVEYOR.y1 + CONVEYOR.h, GANTRY.h + GANTRY.beam, PYLON.h, TRANSFORMER.top, FLUE.y + FLUE.h);
 
-const sq = ([x, z]: Pt, r: number, h: number): PowerBox => [
-  x - r,
-  z - r,
-  x + r,
-  z + r,
-  h,
-];
+const sq = ([x, z]: Pt, r: number, h: number): PowerBox => [x - r, z - r, x + r, z + r, h];
 /** A wall's or a fence's boxes round a rect, `t` thick, with a gap in its east side from z g0 to g1 (and, for the
  * yard, one in its north side for the conveyor) */
-function round(
-  r: Rect,
-  t: number,
-  h: number,
-  gate: [number, number],
-  north?: [number, number],
-): PowerBox[] {
+function round(r: Rect, t: number, h: number, gate: [number, number], north?: [number, number]): PowerBox[] {
   const [x0, z0, x1, z1] = r;
   const out: PowerBox[] = [
     [x0, z1 - t, x1, z1, h],
@@ -151,57 +129,24 @@ function round(
     [x1 - t, z0 + t, x1, gate[0], h],
     [x1 - t, gate[1], x1, z1 - t, h],
   ];
-  if (north)
-    out.push([x0, z0, north[0], z0 + t, h], [north[1], z0, x1, z0 + t, h]);
+  if (north) out.push([x0, z0, north[0], z0 + t, h], [north[1], z0, x1, z0 + t, h]);
   else out.push([x0, z0, x1, z0 + t, h]);
   return out;
 }
 /** The conveyor's legs' feet */
-export const CONVEYOR_LEGS: Pt[] = CONVEYOR.legs.map(
-  (k): Pt => [
-    CONVEYOR.from[0] + (CONVEYOR.to[0] - CONVEYOR.from[0]) * k,
-    CONVEYOR.from[1] + (CONVEYOR.to[1] - CONVEYOR.from[1]) * k,
-  ],
-);
+export const CONVEYOR_LEGS: Pt[] = CONVEYOR.legs.map((k): Pt => [CONVEYOR.from[0] + (CONVEYOR.to[0] - CONVEYOR.from[0]) * k, CONVEYOR.from[1] + (CONVEYOR.to[1] - CONVEYOR.from[1]) * k]);
 /** What's solid of the hall's side (the city's since step 2b, solids.ts): the hall and the boiler house, the chimneys'
  * plinths, the flues' legs */
-export const HALL_SOLIDS: PowerBox[] = [
-  [...HALL.rect, HALL.ridge],
-  [...BOILERS.rect, BOILERS.h],
-  ...CHIMNEYS.map((c) => sq(c, CHIMNEY.plinth, CHIMNEY.top)),
-  ...FLUE_LEGS.map((p) => sq(p, 0.16, FLUE.y)),
-];
+export const HALL_SOLIDS: PowerBox[] = [[...HALL.rect, HALL.ridge], [...BOILERS.rect, BOILERS.h], ...CHIMNEYS.map((c) => sq(c, CHIMNEY.plinth, CHIMNEY.top)), ...FLUE_LEGS.map((p) => sq(p, 0.16, FLUE.y))];
 /** ...and of the yards' (joined with their drawing, step 2c): the fuel yard's wall and its heaps (their middles), the
  * conveyor's legs, the switchyard's fence, its transformers and its gantries' legs, the pylons' feet */
 export const YARD_SOLIDS: PowerBox[] = [
-  ...round(FUEL_YARD.rect, 0.3, FUEL_YARD.wall, FUEL_YARD.gate, [
-    CONVEYOR.from[0] - 1.6,
-    CONVEYOR.from[0] + 1.6,
-  ]),
-  ...HEAPS.map(
-    ([x, z, rx, rz, h]): PowerBox => [
-      x - rx * 0.6,
-      z - rz * 0.6,
-      x + rx * 0.6,
-      z + rz * 0.6,
-      h,
-    ],
-  ),
+  ...round(FUEL_YARD.rect, 0.3, FUEL_YARD.wall, FUEL_YARD.gate, [CONVEYOR.from[0] - 1.6, CONVEYOR.from[0] + 1.6]),
+  ...HEAPS.map(([x, z, rx, rz, h]): PowerBox => [x - rx * 0.6, z - rz * 0.6, x + rx * 0.6, z + rz * 0.6, h]),
   ...CONVEYOR_LEGS.map((p) => sq(p, 0.3, CONVEYOR.y1)),
   ...round(SWITCHYARD.rect, 0.12, SWITCHYARD.fence, SWITCHYARD.gate),
-  ...TRANSFORMERS.map(
-    ([x, z]): PowerBox => [
-      x - TRANSFORMER.w / 2 - TRANSFORMER.fins,
-      z - TRANSFORMER.d / 2,
-      x + TRANSFORMER.w / 2 + TRANSFORMER.fins,
-      z + TRANSFORMER.d / 2,
-      TRANSFORMER.top,
-    ],
-  ),
-  ...GANTRIES.flatMap((g) => [
-    sq([g.x0, g.z], GANTRY.leg, GANTRY.h),
-    sq([g.x1, g.z], GANTRY.leg, GANTRY.h),
-  ]),
+  ...TRANSFORMERS.map(([x, z]): PowerBox => [x - TRANSFORMER.w / 2 - TRANSFORMER.fins, z - TRANSFORMER.d / 2, x + TRANSFORMER.w / 2 + TRANSFORMER.fins, z + TRANSFORMER.d / 2, TRANSFORMER.top]),
+  ...GANTRIES.flatMap((g) => [sq([g.x0, g.z], GANTRY.leg, GANTRY.h), sq([g.x1, g.z], GANTRY.leg, GANTRY.h)]),
   ...PYLONS.map((p) => sq(p, PYLON.foot, PYLON.h)),
 ];
 /** Everything solid here */
