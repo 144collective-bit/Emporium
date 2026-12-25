@@ -389,6 +389,11 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   worn grass down its sides, bare earth at its foot; scrub and a few
   stones, near only) and walked and driven over through a `knoll` layer in
   `groundheight.ts`. Nothing solid on it. The tip's mound is Phase 5's.
+- **Phone numbers after Phase 4** (the low tier, the quarter loaded, from
+  the city's own `?fps` counter as in Phase 1): 187 draws over the ring and
+  191 at street level on Ironside Road with the works drawn (step 4b),
+  against 185 after Phase 1. The full `?bench` table is still owed from a
+  machine with a GPU.
 
 ### Phase 5: the scrapyard and the tip
 
