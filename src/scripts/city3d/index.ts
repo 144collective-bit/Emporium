@@ -172,6 +172,7 @@ import { FAR_LATER, FAR_PHONE, farForm, freedNear, primeAverages, updateLods } f
 import { live } from './live-client';
 import { closedLine } from './live';
 import { createCutscenes } from './cutscenes';
+import { directorOpen } from './directorgate';
 import { SCENES } from './scenes';
 import { createQuality, type QualityStep } from './quality';
 import { flyScale, fpsCap, masterGain, pixelRatio } from './settings';
@@ -2329,6 +2330,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (frames a second, the slowest frame, draw calls and triangles per frame, the
   // shadow map's share, memory, how long the boot took). ?bench runs the benchmark (bench.ts)
   const query = new URLSearchParams(location.search);
+  // (director's mode is shut on the public site, directorgate.ts: the game as ever)
+  if (query.has('director') && !directorOpen(location.hostname)) query.delete('director');
   // (the benchmark is a chunk of its own, loaded only when asked for; it starts once every site is built)
   let bench: Bench | null = null;
   if (query.has('bench'))

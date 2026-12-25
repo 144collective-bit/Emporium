@@ -864,6 +864,10 @@ next call, the same day) **in the trailer too**: below.
   buttons used in a headless browser at 320, 375, 768, 1024 and 1440 wide
   and a phone on its side, nothing sideways, no errors.
 
+**Shut on the public site** (the owner's call, 2026-12-25): director's mode
+opens on previews and local builds, not on degenemporium.com
+(`directorgate.ts`).
+
 ### Phase 9: cut scenes in the game (built and approved by the owner 2026-12-25)
 
 The same director playing short scenes in play. The owner's picks

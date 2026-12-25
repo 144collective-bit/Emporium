@@ -1514,6 +1514,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
 </section>
 
 <script>
+  import { directorOpen } from '../scripts/city3d/directorgate';
   import { live } from '../scripts/city3d/live-client';
   import { bannersAt, type Live } from '../scripts/city3d/live';
 
@@ -1826,6 +1827,6 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     // the 3D city's City view, no menu and no waking at home (on foot the haze holds the far sites back, and none of them
     // starts while he walks)
     const straightIn = new URLSearchParams(location.search);
-    if ((straightIn.has('bench') || straightIn.has('shots') || straightIn.has('film') || straightIn.has('director')) && gl) enter(false, true);
+    if ((straightIn.has('bench') || straightIn.has('shots') || straightIn.has('film') || (straightIn.has('director') && directorOpen(location.hostname))) && gl) enter(false, true);
   }
 </script>
