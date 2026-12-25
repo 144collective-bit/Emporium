@@ -98,14 +98,14 @@ was built.
   the hat's mark in it larger with it. The fitted cap and the cap worn
   back to front take the taller crown; the fitted one keeps its own brim
   and box. The crowd's lighter cap is as it was.
-- **The chain** (`chainNeck`): thin (`CHAIN_R`, 0.0035 to 0.0022), hung
+- **The chain** (`chainNeck`): thin (`CHAIN_R`, 0.0035 to 0.0024), hung
   from each arm just behind its hinge, down the side of the face clear of
   the jaw to the side of the neck and round the back of it above the
   collar; no longer looped down the chest, so it lies on no top and every
   top wears the same one (still an item per top, `chain-<kind>`). With the
   hood up it's the hood's own chain as before, as thin.
 
-## Phase 3: the suit, the shirt and the tie (built, 2026-12-25; waiting on the owner)
+## Phase 3: the suit, the shirt and the tie (done, 2026-12-25; signed off)
 
 - **The suit** in the art's charcoal, the balaclava's `#454449` (the
   default look and `PLAYER`), so its folds, lapels and seams show. The
@@ -124,11 +124,25 @@ was built.
   with a tie; single figures only, the crowd's plain. One more draw call
   for a figure wearing a tie.
 
-## Phase 4: everywhere he's drawn (not started)
+## Phase 4: everywhere he's drawn (built, 2026-12-25; waiting on the owner)
 
-- Phones (detail 2) and the crowd's levels checked against the desktop's;
-  the fitting room, the character screen, the hologram and the statue;
-  `?fps` and `?bench` before and after.
-- The old picture of Degen on the site (`src/assets/degen.png`) carries a
-  real brand's name on the cap: to be replaced with the owner's ASCEND art
-  (the made-up names rule).
+- **The chain** never inked (the `bare` material, kit.ts `BARE`, as the
+  cars): from walking distance the ink's lines either side of it met and
+  it came out black, not gold. Single figures only.
+- **The stage** (`stage.ts`: the fitting room's preview and the character
+  screen): the whiter shirt glowed under its studio light, so the bloom's
+  threshold there is over any white cloth, with the podium's ring set over
+  that; and the camera looks from a little above him, so the cap's word
+  shows over the longer brim. Checked in studio, day and night light, all
+  of him and close, on a desktop and a phone.
+- **The picture of Degen** (`src/assets/degen.png`, on the comic page and
+  in the city, and the share card `public/og-default.jpg`) had a real
+  brand's name on the cap (the made-up names rule): the owner's ASCEND
+  label laid in its place, in the source (`brand/degen-source.webp`), then
+  re-cut and the card re-rendered. Nothing else in the picture changed.
+- **What it costs**, against the build before Phase 1: a figure in the suit
+  is 5 draw calls (3 before: the tie's weave and the chain are their own),
+  38,188 triangles on the desktop (35,984) and 15,388 on phones (14,936);
+  the crowd's are 8,484 near (8,364) and 3,196 far (3,140). Walking by the
+  river, `?fps` read 570 draws and 1.97M triangles (563 and 1.96M). `?bench`
+  wasn't run: its views are the city's, none of which changed.

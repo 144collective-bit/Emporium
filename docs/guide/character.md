@@ -170,10 +170,13 @@ keep it up to date when what it describes changes.
   (signed off 2026-12-25): the snapback's crown taller (`TOP`), its brim
   longer and wider, the word's box larger on the front panel, and the
   chain thin (`CHAIN_R`), round the neck as above. Phase 3 is built
-  (waiting on the owner): the suit in charcoal with wider lapels, a whiter
+  (signed off 2026-12-25): the suit in charcoal with wider lapels, a whiter
   shirt with a wide collar (its edges a laid line of ink, `collarInk`),
   and a tie woven in a lattice of its own colour on single figures
   (`tied()`, the `tie` material, `tieMap()`; the crowd's is plain).
+  Phase 4 is built (waiting on the owner): the chain is never inked on
+  single figures (the `bare` material, kit.ts `BARE`), and the stage's
+  bloom and camera are set for the white shirt and the long brim.
   Anything new on the
   head is written in the head's own numbers, as before: the stretch
   carries it out.

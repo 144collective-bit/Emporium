@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
 import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
-import { canvasTex, lit, liveTex, moving, neon, toon } from './kit';
+import { BARE, canvasTex, lit, liveTex, moving, neon, toon } from './kit';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
 import { makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
@@ -505,7 +505,7 @@ function atlasUV(geo: THREE.BufferGeometry, id: MarkId) {
 
 /**
  * One figure: the skinned body (skeleton.ts) with everything it wears as
- * one mesh coloured per vertex, plus one each for the lenses, the cap
+ * one mesh coloured per vertex, plus one each for the lenses, a tie, the shades' chain, the cap
  * patch and the raised hood (both sides drawn), so a figure is about four
  * draw calls whatever he wears. Things in the hand (a rifle, a crowd
  * shopper's bag or phone) ride the hand bone unbent.
@@ -563,6 +563,8 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
     for (const g of b.list) g.dispose();
     const mesh = new THREE.SkinnedMesh(geo, b.mat === 'pattern' ? patternMaterial(print!) : material(b.mat, o));
     mesh.castShadow = true;
+    // (never inked: the shades' chain)
+    if (b.mat === 'bare') mesh.layers.set(BARE);
     // Its bounds move with the bones: never culled (a figure is small)
     mesh.frustumCulled = false;
     sk.root.add(mesh);

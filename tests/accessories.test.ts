@@ -416,6 +416,8 @@ for (const q of [3, 2] as Detail[])
   test(`accessories: the chain hangs from the shades round the back of the neck, clear of the head (detail ${q})`, () => {
     const all = items(q, true);
     const worn = (kind: Outfit['kind']) => all.find((i) => i.id.startsWith('chain-') && i.when({ ...PLAYER, kind, chain: true }))!;
+    // (no ink round it: a few steps off, the lines either side met and the gold came out black)
+    assert.equal(worn('suit').pieces[0].mat, 'bare');
     const P = worn('suit').pieces[0].geo.attributes.position;
     const box = new THREE.Box3().setFromBufferAttribute(P as THREE.BufferAttribute);
     assert.ok(box.min.y > -0.08, `not down the chest: its lowest point at ${box.min.y.toFixed(3)}`);

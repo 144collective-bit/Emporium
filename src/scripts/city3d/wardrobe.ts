@@ -810,9 +810,10 @@ export const COLOR_KEYS: ColorKey[] = ['top', 'bottom', 'shoes', 'tie', 'shirt',
  * coloured per vertex, brighter at night through `neon()`), and on single figures the
  * merch: marks printed from the logo atlas (`logo`, in the outfit's ink)
  * and the top's all-over print (`pattern`, chosen in createDegen); a tie's
- * woven lattice (`tie`, single figures: `tied()`)
+ * woven lattice (`tie`, single figures: `tied()`); and what's never inked
+ * (`bare`, kit.ts `BARE`): the shades' chain, too thin for a line either side
  */
-export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern' | 'tie';
+export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern' | 'tie' | 'bare';
 /**
  * Which mark a logo piece prints: the top's, the hat's, the sneakers', or the varsity's badge (the top's chest mark, or
  * the diamond); on the snapback's front, its word in a box (`word`: no hat's mark picked) or the box alone (`box`:
@@ -4655,7 +4656,9 @@ export function items(q: Detail, hero = false): Item[] {
   // The gold chain on the shades, as the art's (docs/likeness-plan.md Phase 2): thin, hung from each arm just behind
   // its hinge, down the side of the face clear of the jaw to the side of the neck, and round the back of the neck
   // above the collar. It lies on no top, so every top wears the same one.
-  const CHAIN_R = 0.0022;
+  const CHAIN_R = 0.0024;
+  // (single figures' with no ink round it: a few steps off, the lines either side met and the gold came out black)
+  const BARE_CHAIN: Partial<Piece> = q >= 2 ? { detail: true, mat: 'bare' } : { detail: true };
   const chainNeck = (() => {
     const side = (s: number): [number, number, number][] => {
       const [hx, hy, hz] = ARMS[s < 0 ? 0 : 1][1];
@@ -5358,12 +5361,12 @@ export function items(q: Detail, hero = false): Item[] {
     ...CHAINS.map(([kind, geo]): Item => ({
       id: `chain-${kind}`,
       when: (o) => !!o.chain && !!eyesOf(o) && o.kind === kind && !(hoodie(o) && o.hood),
-      pieces: [P('head', geo, GOLD, { detail: true })],
+      pieces: [P('head', geo, GOLD, BARE_CHAIN)],
     })),
     {
       id: 'chain-hood',
       when: (o) => !!o.chain && !!eyesOf(o) && hoodie(o) && !!o.hood,
-      pieces: [P('head', chainHood, GOLD, { detail: true })],
+      pieces: [P('head', chainHood, GOLD, BARE_CHAIN)],
     },
     {
       id: 'cap',
