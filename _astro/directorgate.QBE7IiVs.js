@@ -1,0 +1,1 @@
+function e(e){let t=e.toLowerCase().replace(/\.$/,``);return t!==`degenemporium.com`&&!t.endsWith(`.degenemporium.com`)}export{e as t};

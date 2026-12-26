@@ -1,0 +1,1 @@
+import"./kartframe.DgKJ23Yy.js";import{t as e}from"./karts.Cx5OOe-S.js";export{e as createKart};
