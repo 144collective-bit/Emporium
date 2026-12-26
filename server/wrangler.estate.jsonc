@@ -13,7 +13,8 @@
     "directory": "../dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/play", "/health", "/auth/*"]
+    // (wrangler.jsonc's, and the homes' doors, which only this Worker answers)
+    "run_worker_first": ["/play", "/health", "/auth/*", "/deeds/*"]
   },
   "build": {
     // wrangler.jsonc's, but for the address: the site it serves talks to this Worker alone
@@ -33,7 +34,10 @@
     // Pages allowed to connect: its own, and a local preview. Never degenemporium.com
     "ALLOWED_ORIGINS": "https://emporium-estate.144collective.workers.dev,http://localhost:4321",
     // The network wallets log in on: PulseChain Testnet v4 (where the NFTs are is a setting of its own, Phase 3)
-    "AUTH_CHAIN_ID": "943"
+    "AUTH_CHAIN_ID": "943",
+    // Phase 2: who holds a home is made up here, no blockchain and no wallet. The door opens for a page opened with
+    // ?deeds=tester and is locked to everyone else
+    "DEEDS_PRETEND": "bungalow-14=tester"
   },
   "observability": { "enabled": true }
 }

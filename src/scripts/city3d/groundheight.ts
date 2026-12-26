@@ -22,6 +22,7 @@
  * gives `groundAt(x, z, yNow)`; `yNow` is how high Degen (or his vehicle) is now, for the layers with two levels.
  */
 import { homeFloorY } from './home';
+import { sealedFloor } from './sealed';
 import { DECK_Y, onDeck } from './waterfront';
 import { onEsplanade } from './boulevard';
 import { departuresY } from './airfield';
@@ -132,6 +133,8 @@ export function baseAt(x: number, z: number): { base: number; open: boolean; sla
 export const UNDER = underworld([LOT9_PASSAGE, ...SUBWAYS, ...UNDERPASSES, ...BUILT_PASSAGES], [PLAZA], CIRCUS_SOLIDS);
 
 export const GROUND_LAYERS: GroundLayer[] = [
+  // A deed's home's floor, under the ground, when `yNow` is in it (sealed.ts, docs/deeds-plan.md Phase 2)
+  { id: 'sealed', how: 'take', at: (x, z, yNow) => sealedFloor(x, z, yNow) },
   // Degen's house's upper floors, when `yNow` is on one (home.ts: the upstairs, the roof terrace; the room under them)
   { id: 'home', how: 'take', at: (x, z, yNow) => homeFloorY(x, z, yNow) },
   // Below ground (underground.ts): Lot 9's tunnel under the highway and the Circus's subways and plaza, their ramps,

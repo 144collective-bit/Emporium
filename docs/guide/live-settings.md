@@ -16,7 +16,8 @@ keep it up to date when what it describes changes.
     fight, guns (the gun stores' counters), prizes (the kart races',
     series' and bouts' Dorras: closed, they run and pay 0, the XP as
     before), taxi, metro, travel, scenes (the cut scenes, `docs/film-plan.md`
-    Phase 9)) are what can be switched; the command
+    Phase 9), and on the deeds experiment's branch deeds ("Homes": going in;
+    the way out always works)) are what can be switched; the command
     center reads these lists from here, so a new place or feature is added
     once, here.
   - `live-client.ts` fetches it: once at the boot (the 3D city's boot waits

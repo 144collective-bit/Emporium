@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phase 1 is built; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phases 1 and 2 are built, and the Worker can't be deployed until it starts faster (the log's last entry); no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -196,8 +196,19 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
   nothing in the game or the server loads yet. `tests/deedhomes.test.ts` works every home out again from the city
   (`deedhomesfrom.ts`) and fails if one has moved, changed size or been renumbered; `npm run deedhomes` adds new houses
   and never changes one already listed. *Done when: the tests pass and the owner has read the list.*
-- [ ] **Phase 2: one home, no blockchain.** One bungalow with a door that locks and an inside to walk. Who owns it is
-  made up, on the server. *Done when: it feels good on a phone, and the speed targets are met.*
+- [ ] **Phase 2: one home, no blockchain** (built 2026-12-26, for the owner to try on a phone). One bungalow with a door
+  that locks and an inside to walk. Who owns it is made up, on the server. *Done when: it feels good on a phone, and the
+  speed targets are met.*
+  - **The home** is Bungalow 1, Gate Lane (`bungalow-14`), up the road from Degen's gate. `F` at its door asks the
+    server `GET /deeds/door?home=…&as=…` and gets one word: `yours`, `held` or `free` (`net/door.ts` the words,
+    `net/deeds.ts` the server's rule). No answer, or one it can't read, and the door stays shut. The way out asks nothing.
+  - **Who holds it is made up**: `DEEDS_PRETEND` in `wrangler.estate.jsonc` says `bungalow-14=tester`, and `?deeds=tester`
+    in the page's address says that's you. Anyone can type that: it's a stand-in, not a lock. Phase 3 replaces both.
+  - **The inside** is one layout for every bungalow (`deedroom.ts`, drawn by `deedroom3d.ts`): a lounge, a kitchen, a
+    bedroom and a bathroom, set under the ground beneath the house and reached by the fade (`sealed.ts`,
+    `deeddoors.ts`, `deed-ui.ts`). People inside and people in the street don't see each other, nor their name tags.
+  - **Measured** in a headless browser: 135 to 164 draws a frame inside on desktop (Degen's rooms: 289 to 378), 123 to
+    155 on a phone (his: 190 to 248).
 - [ ] **Phase 3: asking the blockchain.** The server reads one real test NFT. Tried with the right wallet, the wrong
   wallet, no wallet, after a transfer, and with the blockchain unreachable. *Done when: all five do the right thing.*
 - [ ] **Phase 4: the deeds desk.** Paste, preview, confirm, the log, the backup file. The owner's wallet only.
@@ -235,3 +246,13 @@ its holder; visitors by invitation.
   runs (November) failed on the server's type check, which passes now.
 - 2026-12-26: the owner's "Not yet" to the first deploy, and yes to Phase 1. Built: 416 homes on 38 streets (this plan
   had said 382: Crestmont's 34 estate houses were missed). Nothing in the game changes.
+- 2026-12-26: the owner's "Start Phase 2". Built and tried here against the Worker run locally, not deployed. Found on
+  the way:
+  - **The game server didn't start at all**, this one or `emporium`: the golf course's ground was missing from it since
+    the course was built. Fixed on this branch (`server/src/index.ts` loads `golfbake.ts` first).
+  - **It still can't be deployed: it takes too long to start.** Cloudflare refuses a Worker that needs more than 1 second
+    to start. This one took about 13 seconds of processor time here, or 2.5 with the site's baked data handed to it:
+    it works out every solid in the city as it loads. That has to be done when it's built instead, before the first
+    deploy. Not started: the owner's call.
+  - On an upright phone, picking Multiplayer in the start menu took a visitor who was online offline (`online.ts`: the
+    hidden switch flipped). Fixed on this branch; `main` has it too.

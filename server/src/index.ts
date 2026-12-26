@@ -7,10 +7,16 @@
  *   Room, which runs the game and talks to each player's Profile.
  *
  * - /auth (HTTP, JSON): logging in with a wallet and its basic profile, see accounts.ts.
+ * - GET /deeds/door (JSON): the deeds experiment (docs/deeds-plan.md): does a home's front door open for whoever asks?
+ *   Only on a Worker with `DEEDS_PRETEND` set (wrangler.estate.jsonc); nothing on any other.
  * - Everything else: the website itself (static files built into ../dist).
  *
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
+// (first: the city's ground, which the rooms' solids stand on, is worked out as they load, and the golf course's part of
+// it only by this. Without it the Worker stops as it starts: "golf-ground: golfbake.ts works it out; load it first")
+import '../../src/scripts/city3d/golfbake';
+import { doorAnswer } from '../../src/scripts/net/deeds';
 import { Accounts } from './accounts';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
@@ -28,6 +34,8 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** The network wallets log in on: 943 (PulseChain Testnet v4) or 369 (PulseChain) */
   AUTH_CHAIN_ID?: string;
+  /** Who holds which home, made up (`home=name`, comma between), until Phase 3 asks the blockchain */
+  DEEDS_PRETEND?: string;
 }
 
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
@@ -65,6 +73,16 @@ export default {
       for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
       out.headers.set('Cache-Control', 'no-store');
       return out;
+    }
+    if (url.pathname === '/deeds/door' && env.DEEDS_PRETEND !== undefined) {
+      // Read only, and nothing in it but the door's one word: never who holds the home
+      const origin = req.headers.get('Origin');
+      if (origin && !allowed(origin, env)) return new Response('Forbidden', { status: 403 });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}) };
+      const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+      if (req.method !== 'GET') return say({ error: 'Read only' }, 405);
+      const answer = doorAnswer(url.searchParams.get('home'), url.searchParams.get('as'), env.DEEDS_PRETEND);
+      return answer ? say(answer) : say({ error: 'No such home' }, 404);
     }
     return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Sector 7 game server', { status: 404 });
   },

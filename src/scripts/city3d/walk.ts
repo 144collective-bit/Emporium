@@ -108,6 +108,7 @@ import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
 import { PUB_CAMERA } from './highroad';
 import { PUB_MID, inPub, pubSeatNear } from './pubroom';
+import { inSealed, sealedCamera, sealedSeats, sealedWall, type SealedSeat } from './sealed';
 import { DEN_CAM_TOP, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DOWN as UNDER_DOWN } from './underground';
@@ -755,12 +756,14 @@ export function createWalk(d: WalkDeps) {
    * where he'd stand up onto: in front of it, or beside a desk's chair
    */
   const nearestHomeSeat = () => {
-    if (!inHouse(pos.x, pos.z, pos.y)) return null;
+    // (or in a deed's home, sealed.ts)
+    const sealed = inSealed(pos.x, pos.z, pos.y);
+    if (!sealed && !inHouse(pos.x, pos.z, pos.y)) return null;
     const lv = homeLevel(pos.y);
-    let best: ReturnType<typeof homeSeats>[number] | null = null;
+    let best: (SealedSeat & { stand?: { x: number; z: number } }) | null = null;
     let bd = 0.8;
-    for (const s of homeSeats()) {
-      if (s.level !== lv) continue;
+    for (const s of (sealed ? sealedSeats() : homeSeats()) as readonly (SealedSeat & { level?: string; stand?: { x: number; z: number } })[]) {
+      if (!sealed && s.level !== lv) continue;
       const at = s.stand ?? { x: s.x + Math.sin(s.ry) * MOMENT.stand.bench, z: s.z + Math.cos(s.ry) * MOMENT.stand.bench };
       const dd = Math.hypot(at.x - pos.x, at.z - pos.z);
       if (dd < bd) {
@@ -854,6 +857,8 @@ export function createWalk(d: WalkDeps) {
     // Inside Degen's house (home.ts, docs/home-plan.md Phase 3): only the room's walls, what stands in it and the
     // stair's rails stop you (docs/house-plan.md Phase 2: the stair walked)
     if (inHouse(x, z, y)) return homeWall(x, z, RADIUS, y);
+    // In a deed's home (sealed.ts, docs/deeds-plan.md Phase 2), under the ground: only its own walls and furniture
+    if (inSealed(x, z, y)) return sealedWall(x, z, RADIUS);
     // ...and up on his roof terrace (docs/ends-far-west-plan.md Phase 3) only its rail, the hatch's kerb (open by
     // the roof's steps' head: docs/house-plan.md Phase 3) and what stands on it
     if (onRoof(x, z, y)) return roofWall(x, z, RADIUS);
@@ -909,10 +914,11 @@ export function createWalk(d: WalkDeps) {
   function cameraRoom(from: THREE.Vector3, dir: THREE.Vector3, want: number, min = 0.35, skipUnder = 0.5) {
     let t = want;
     // (down below ground, underground.ts: the walls, floor and roof of Lot 9's tunnel, the Circus's subways and its plaza)
-    const under = from.y < 0.6 && UNDER.inZone(from.x, from.z);
+    const sealed = inSealed(pos.x, pos.z, pos.y);
+    const under = !sealed && from.y < 0.6 && UNDER.inZone(from.x, from.z);
     if (under) t = UNDER.room(from.x, from.y, from.z, dir.x, dir.y, dir.z, t);
     // (in the house: its floors are under the street's in the basement and on the den's steps)
-    const indoors = inHouse(pos.x, pos.z, pos.y);
+    const indoors = sealed || inHouse(pos.x, pos.z, pos.y);
     // Ground (and kerb) below
     if (dir.y < 0 && !under) {
       const g = groundAt(from.x, from.z, from.y);
@@ -936,7 +942,7 @@ export function createWalk(d: WalkDeps) {
     // under the slab, and skipped the camera looked through them)
     // (and up a tower of the Emporium complex, the glass and the ceiling of the floor you're on: complexinside.ts)
     const cxBoxes = cxCameraAt(pos.x, pos.z, pos.y);
-    const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y)) as number[][];
+    const house = (sealed ? sealedCamera() : cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y)) as number[][];
     for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...(Math.hypot(pos.x - PUB_MID[0], pos.z - PUB_MID[1]) < 16 ? PUB_CAMERA : []), ...house] as number[][]) {
       if (b[4] < skipUnder && !house.includes(b)) continue;
       const lo = [b[0] - 0.18, b[5] ?? 0, b[1] - 0.18];
@@ -3341,7 +3347,7 @@ export function createWalk(d: WalkDeps) {
     // its steps) squashed the camera into him or sank it among the bottles: where straight behind him has clearly more
     // room it eases in behind him, and back out as the room opens; the flat pitch the same: below)
     let centreWant = 0;
-    if (shoulder > 0.01 && !combat.armed && inHouse(pos.x, pos.z, pos.y)) {
+    if (shoulder > 0.01 && !combat.armed && (inHouse(pos.x, pos.z, pos.y) || inSealed(pos.x, pos.z, pos.y))) {
       const p = Math.max(pitch, -0.12);
       offset.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
       headAt.set(pos.x + Math.cos(yaw) * shoulder, eyeY, pos.z - Math.sin(yaw) * shoulder);
@@ -3379,7 +3385,7 @@ export function createWalk(d: WalkDeps) {
     // that, under the ceiling, and back up as the room opens)
     let flatWant = 0;
     // (and in the Brook & Lantern, its ceiling as low: pubroom.ts)
-    if (!firstPerson && camPitch > FLAT_PITCH && (inHouse(pos.x, pos.z, pos.y) || inPub(pos.x, pos.z))) {
+    if (!firstPerson && camPitch > FLAT_PITCH && (inHouse(pos.x, pos.z, pos.y) || inPub(pos.x, pos.z) || inSealed(pos.x, pos.z, pos.y))) {
       offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       const high = cameraRoom(pivot, offset, zoom, 0.35, 0.5);
       offset.set(Math.sin(yaw) * Math.cos(FLAT_PITCH), Math.sin(FLAT_PITCH), Math.cos(yaw) * Math.cos(FLAT_PITCH));
@@ -3689,7 +3695,7 @@ export function createWalk(d: WalkDeps) {
     else if (!drive.active) {
       // (a seat in his house wins over the house's own prompts when it's the nearer: the office's chair by its desk)
       const hs = nearestHomeSeat();
-      if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
+      if (hs && (!best || ((best.id.startsWith('place:home:') || best.id.startsWith('place:deed:')) && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
       else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench) || (inThePub && pubSeatNear(pos.x, pos.z)))) best = { id: 'bench', label: 'Sit' };
     }
     // Carrying a crate: set it down (where it's going, or anywhere)

@@ -79,7 +79,9 @@ export function createOnlineSwitch(root: HTMLElement) {
     b.addEventListener('click', () => {
       const want = b.dataset.onlineSet === 'on';
       // The narrowest phones show only the current side: tapping it flips
-      const alone = btns.every((o) => o === b || !o.getClientRects().length);
+      // (and only that side: with the whole switch put away, on an upright phone, the start menu's Multiplayer presses On
+      // here, and flipping it took a visitor who was online offline)
+      const alone = !!b.getClientRects().length && btns.every((o) => o === b || !o.getClientRects().length);
       set(want === on && alone ? !on : want);
     });
   el.hidden = false;

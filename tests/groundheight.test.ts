@@ -10,6 +10,9 @@ import { BRIDGE as REC_BRIDGE, recBridgeY } from '../src/scripts/city3d/rec';
 import assert from 'node:assert/strict';
 import { FRONT_WALK_Y, GROUND_LAYERS, SLAB, STREET, UNDER, baseAt, createGroundHeight, onFrontWalk } from '../src/scripts/city3d/groundheight';
 import { HOME, ROOF_Y, homeFloorY } from '../src/scripts/city3d/home';
+import { DEED_DOORS } from '../src/scripts/city3d/deeddoors';
+import { ROOM, roomAt } from '../src/scripts/city3d/deedroom';
+import { setSealed } from '../src/scripts/city3d/sealed';
 import { DECK_Y, MARKET_DECK, onDeck } from '../src/scripts/city3d/waterfront';
 import { onEsplanade } from '../src/scripts/city3d/boulevard';
 import { DEPARTURES, departuresY } from '../src/scripts/city3d/airfield';
@@ -239,7 +242,12 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     visitors: [(VISITOR_TERRACE[0] + VISITOR_TERRACE[2]) / 2, (VISITOR_TERRACE[1] + VISITOR_TERRACE[3]) / 2, VISITOR_CENTRE_H],
     // (Ironside Works' knoll: its top)
     knoll: [KNOLL.x, KNOLL.z, 0],
+    // (a deed's home, under its house: there only once its door has opened, sealed.ts)
+    sealed: [DEED_DOORS[0].mid[0], DEED_DOORS[0].mid[1], ROOM.floor],
   };
+  const sealed = GROUND_LAYERS.find((l) => l.id === 'sealed')!;
+  assert.equal(sealed.at(where.sealed[0], where.sealed[1], where.sealed[2], g(where.sealed[0], where.sealed[1])), null, 'sealed: nothing until a door opens');
+  setSealed(roomAt(DEED_DOORS[0].mid));
   const river = GROUND_LAYERS.find((l) => l.id === 'riverside')!;
   assert.equal(river.at(where.riverside[0], where.riverside[1], where.riverside[2], g(where.riverside[0], where.riverside[1])), null, 'riverside: nothing with the switch off');
   KARTS2.surfaceAt = riversideSurfaceAt;
@@ -255,6 +263,7 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     assert.equal(L.at(30, 16.5, 0, g(30, 16.5)), null, `${L.id} answers on the street`);
   }
   KARTS2.surfaceAt = null;
+  setSealed(null);
   // A verge: somewhere along the first one's line
   const vg = GROUND_LAYERS.find((l) => l.id === 'verge')!;
   let found = false;

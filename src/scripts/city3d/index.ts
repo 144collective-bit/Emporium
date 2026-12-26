@@ -115,6 +115,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
+import type { Deeds } from './deed-ui';
 import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { FlatUI } from './flat-ui';
@@ -1131,11 +1132,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // Without one (the live site, multiplayer paused) none of the net code is loaded or even bundled:
   // the flag is fixed at build time, so these imports fall out of the production bundle
   const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-  const net = server ? await Promise.all([import('./multiplayer'), import('./online')]) : null;
+  const net = server ? await Promise.all([import('./multiplayer'), import('./online'), import('./deed-ui')]) : null;
   const onlineSwitch = net ? net[1].createOnlineSwitch(root) : null;
   // Logging in with a wallet (account.ts): the player's online profile
   const account = wallet?.account ?? null;
   const canvas = renderer.domElement;
+
+  // The homes a deed opens (deed-ui.ts, docs/deeds-plan.md: this branch's experiment only), made once walk mode exists
+  let deeds: Deeds | null = null;
 
   /* ---------- Walk mode ---------- */
   // The metro's station card and rides (made once walk mode exists; its doors are walk mode's prompts)
@@ -1546,7 +1550,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...(deeds?.prompts() ?? []), ...complexPlaces(), ...PUB_PLACES],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1572,6 +1576,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id === 'home:stairs') return tycoon?.toast('Nearly ready · the street is loading', 2500);
       // (each floor's light switch by the stairs, docs/den-plan.md Phase 4: its prompt says which way it goes next)
       if (id === 'home:lights') return void toggleHomeLights(walk.position.y);
+      if (deeds?.use(id)) return;
       if (id.startsWith('home:')) {
         const p = HOME_PORTALS.find((q) => q.id === id);
         if (!p) return;
@@ -1853,6 +1858,19 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           account: account!,
         })
       : null;
+  if (server && onlineSwitch && net)
+    deeds = net[2].createDeeds({
+      server,
+      scene,
+      camera,
+      online: () => onlineSwitch.on,
+      shut: () => live.closed('deeds'),
+      toast: (text, ms) => game.toast(text, ms),
+      denied: () => sound.sfx('denied'),
+      go: (to, arrived) => rideTo(to, null, '', arrived),
+      at: () => walk.position,
+      still: (from) => walking && walk.onFoot && stayedPut(from, walk.position),
+    });
   const accountUI = wallet && onlineSwitch ? wallet.ui : null;
   if (wallet && onlineSwitch && account)
     Object.assign(wallet.hooks, {
@@ -2691,7 +2709,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
     sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
     // (in Degen's house, home.ts: no rain indoors)
-    sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
+    // (nor in a deed's home, whose room is drawn, and the camera kept to it, only while he's in it: deed-ui.ts)
+    const inDeed = !!deeds?.frame(walking && !film?.scene);
+    sky.setIndoors(inDeed || (walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y)));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
     if (wokeAt && !street.ready) streetUp();
     part('before');

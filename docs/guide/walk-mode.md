@@ -97,7 +97,9 @@ keep it up to date when what it describes changes.
   network, `sky`, takes: southsky.ts, with `skyWall()` its railings; and the
   air base's visitors' centre's stair and terrace, `visitors`, takes:
   airbase.ts, with `visitorsWall()` their rails; and Ironside Works' knoll,
-  `knoll`, takes on its slab: ironknoll.ts); the order
+  `knoll`, takes on its slab: ironknoll.ts; and first of all, on the deeds
+  experiment's branch, the inside of a home, `sealed`, takes: sealed.ts,
+  with `sealedWall()` its walls and `sealedCamera()` its camera's); the order
   resolves the overlaps (the tunnel first, the decks before the river's
   banks, the mall by `yNow`, the kart park's flyover last). The test holds
   the old `groundAt()` word for word against it at over 20,000 points and

@@ -1,0 +1,122 @@
+/*
+ * A deed's front door (docs/deeds-plan.md Phase 2; this branch's experiment only): asks the game server whether it opens
+ * for you, says so when it doesn't, and fades you in when it does. Only a build with a game server has it (index.ts).
+ *
+ * The browser never decides who a home belongs to: with no answer, or one it can't read, the door stays shut. The way
+ * out never asks anything.
+ */
+import * as THREE from 'three';
+import { pretendName, readAnswer, type DoorState } from '../net/door';
+import { deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
+import { ROOM, roomAt } from './deedroom';
+import { lazy } from './lazy';
+import { inSealed, setSealed } from './sealed';
+
+type Spot = { x: number; y: number; z: number };
+export interface DeedDeps {
+  /** The game server's address (`PUBLIC_GAME_SERVER`) */
+  server: string;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  /** Online (the header's switch)? Offline, nothing asks the server */
+  online(): boolean;
+  /** Why homes are shut for now (live settings), or null */
+  shut(): string | null;
+  toast(text: string, ms?: number): void;
+  denied(): void;
+  /** The fade to a spot */
+  go(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
+  /** Where he is, and whether he's still where he asked (walking, and not gone off) */
+  at(): Spot;
+  still(from: Spot): boolean;
+}
+
+/** How long a door waits for an answer */
+const WAIT = 6000;
+/** How far the camera sees in the room: past its far corner, so the city over it isn't drawn */
+const FAR = 9;
+const SAYS: Record<Exclude<DoorState, 'yours'>, string> = { held: 'Locked · this home is somebody else’s', free: 'Locked · nobody holds this home yet' };
+
+export function createDeeds(d: DeedDeps) {
+  const base = d.server.replace(/\/$/, '').replace(/^ws/, 'http');
+  // (who's asking: made up until Phase 3, `?deeds=name`)
+  const who = pretendName(new URLSearchParams(location.search).get('deeds'));
+  let asking = false;
+  let far: number | null = null;
+  let drawn: THREE.Group | null = null;
+  const loadRoom = lazy(
+    () =>
+      import('./deedroom3d').then(({ createDeedRoom }) => {
+        d.scene.add((drawn = createDeedRoom()));
+        return drawn;
+      }),
+    'the home'
+  );
+
+  async function ask(home: string): Promise<DoorState | null> {
+    try {
+      const q = new URLSearchParams({ home, ...(who ? { as: who } : {}) });
+      const res = await fetch(`${base}/deeds/door?${q}`, { signal: AbortSignal.timeout(WAIT) });
+      return res.ok ? readAnswer(await res.json(), home) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function knock(door: DeedDoor) {
+    const shut = d.shut();
+    if (shut) return d.toast(shut, 3500);
+    if (!d.online()) return d.toast('Go online to use this door', 3500);
+    if (asking) return;
+    asking = true;
+    const from = { ...d.at() };
+    try {
+      const state = await ask(door.home);
+      if (!d.still(from)) return;
+      if (state !== 'yours') {
+        d.denied();
+        return d.toast(state ? SAYS[state] : "Can't check this door right now · try again", 3500);
+      }
+      const room = await loadRoom().catch(() => null);
+      if (!room || !d.still(from)) return;
+      room.position.set(door.mid[0], ROOM.floor, door.mid[1]);
+      setSealed(roomAt(door.mid));
+      d.go(goingIn(door), 'Your home');
+    } finally {
+      asking = false;
+    }
+  }
+
+  return {
+    prompts: () => {
+      const p = d.at();
+      return deedPrompts(p.x, p.z, p.y);
+    },
+    /** A prompt used: true when it was one of these */
+    use(id: string) {
+      const door = deedDoor(id);
+      if (!door) return false;
+      if (id.startsWith(IN)) void knock(door);
+      else d.go(goingOut(door), door.street);
+      return true;
+    },
+    /** Each frame: the room drawn, and the camera kept to it, only while he's in it. Whether he is */
+    frame(walking: boolean) {
+      const p = d.at();
+      const inside = walking && !!drawn && inSealed(p.x, p.z, p.y);
+      if (drawn) drawn.visible = inside;
+      if (inside !== (far !== null)) {
+        if (inside) {
+          far = d.camera.far;
+          d.camera.far = FAR;
+        } else {
+          d.camera.far = far!;
+          far = null;
+        }
+        d.camera.updateProjectionMatrix();
+      }
+      return inside;
+    },
+  };
+}
+export type Deeds = ReturnType<typeof createDeeds>;

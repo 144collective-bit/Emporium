@@ -28,7 +28,10 @@ test("the experiment's Worker is its own: another name, another address, its own
 });
 
 test("the rest is the other Worker's: the code, free play, the site's files, the bindings, the build but for the address", () => {
-  for (const k of ['main', 'compatibility_date', 'define', 'assets', 'durable_objects']) assert.deepEqual(estate[k], live[k], k);
+  for (const k of ['main', 'compatibility_date', 'define', 'durable_objects']) assert.deepEqual(estate[k], live[k], k);
+  // (the site's files served the same, but for the homes' doors, which only this Worker answers: Phase 2)
+  assert.deepEqual(estate.assets, { ...live.assets, run_worker_first: [...live.assets.run_worker_first, '/deeds/*'] });
+  assert.equal(live.vars.DEEDS_PRETEND, undefined, 'no homes on the other Worker');
   assert.equal(estate.build.command, live.build.command.replaceAll(LIVE_HOST, HOST));
 });
 
