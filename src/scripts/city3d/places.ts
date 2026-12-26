@@ -27,6 +27,7 @@ import { SITE_SPAWNS } from './crestsites';
 import { GOLF_CLUBHOUSE } from './golflift';
 import { CORAL_SPAWNS } from './coral';
 import { HM_SPAWN } from './docksport';
+import { IRON_SPAWN } from './ironpower';
 import { SUN_SPAWNS } from './sunplaces';
 import { LOT9_SPAWN } from './lot9';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS } from './endsplaces';
@@ -96,6 +97,8 @@ export const PLACES: Place[] = [
   ...(['vellano', 'solenne'] as const).map((id): Place => ({ id, kind: 'spot', spot: id, at: CORAL_SPAWNS[id] })),
   // Southbank Docks' Harbour Master (docksport.ts): on the sidewalk, facing its door
   { id: 'harbourmaster', kind: 'spot', spot: 'harbourmaster', at: HM_SPAWN },
+  // Ironside Works (ironpower.ts, docs/industry-plan.md Phase 7): on the power station's yard, facing the turbine hall's door
+  { id: 'ironside', kind: 'spot', spot: 'ironside', at: IRON_SPAWN },
   // Sunridge's club, park and school (sunplaces.ts): on the loop's sidewalk in front of each, facing it
   ...(['sunclub', 'sunpark', 'sunschool'] as const).map((id): Place => ({ id, kind: 'spot', spot: id, at: SUN_SPAWNS[id] })),
   // The Neon Mile's resorts (resorts.ts): on the lot in front of each door

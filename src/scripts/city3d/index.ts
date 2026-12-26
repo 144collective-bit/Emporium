@@ -28,6 +28,7 @@ import { SUN_LAMPS } from './sunridge';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, SUN_SPAWNS } from './sunplaces';
 import { DOCK_LAMPS } from './docks';
 import { IRON_LAMPS } from './industry';
+import { BOILERS, CHIMNEY, CHIMNEYS, HALL, HALL_DOOR, IRON_SPAWN } from './ironpower';
 import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlife';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
@@ -425,6 +426,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (it faces the river: the fly-in comes from the north, the port behind it)
     spots.push({ ...pickSpot(scene, 'harbourmaster', SLAB, [{ rect: H.rect, h: H.h }, { rect: H.tower, h: H.towerH }], H.rect, H.mast + 1.2, [tx, tz]), faces: 'n' });
   }
+  // ...and Ironside Works (docs/industry-plan.md Phase 7): its spot on the power station (drawn in the quarter's chunk),
+  // the hall, the boiler house and the chimneys to click, the pin over the hall's ridge
+  spots.push(pickSpot(scene, 'ironside', SLAB, [{ rect: HALL.rect, h: HALL.ridge }, { rect: BOILERS.rect, h: BOILERS.h }, ...CHIMNEYS.map(([x, z]) => ({ rect: [x - CHIMNEY.plinth, z - CHIMNEY.plinth, x + CHIMNEY.plinth, z + CHIMNEY.plinth] as [number, number, number, number], h: CHIMNEY.top }))], HALL.rect, HALL.ridge + 1.6, [(HALL.rect[0] + HALL.rect[2]) / 2, HALL_DOOR.z]));
   // ...and the Neon Mile's resorts (docs/strip-plan.md Phase 2): their spots (drawn in the Strip's chunk); the pin over
   // each one's highest part, the south row's fly-in from the north (they face the boulevard)
   for (const r of RESORTS) {
@@ -1048,6 +1052,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       panelBody.querySelector('[data-docks-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(HM_SPAWN);
+      });
+    // Ironside Works' panel: Walk in on the power station's yard, facing the turbine hall's door (ironpower.ts)
+    if (id === 'ironside')
+      panelBody.querySelector('[data-iron-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(IRON_SPAWN);
       });
     // The south's panels (the estate, St Aldwyn's, Bunker Sound, the High Road's four): Walk in in front of each door
     if ((ENDS_PLACE_IDS as string[]).includes(id))

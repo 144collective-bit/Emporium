@@ -38,6 +38,7 @@ export const LIVE_IDS = [
   'orbit',
   'sphere',
   'harbourmaster',
+  'ironside',
   'hotel',
   'civichall',
   'golfclub',
@@ -165,6 +166,9 @@ export function liveLine(id: string, t = Date.now()): string | null {
       const hw = highWater(s);
       return hw.wait < 1800 ? `ORCA STAR alongside · High water now` : `ORCA STAR alongside · High water at ${hw.at}`;
     }
+    // (the owner's pick, 2026-12-26: the chimneys smoke day and night, ironlife.ts)
+    case 'ironside':
+      return "Smoke's up";
     case 'hotel':
       if (between(h, 6, 11)) return 'Breakfast on the terrace till eleven';
       if (between(h, 11, 15)) return 'Check-in from three · Pool open';
