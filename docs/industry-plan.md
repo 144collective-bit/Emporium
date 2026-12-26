@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, under way: 6a, its data, done 2026-12-26): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -434,6 +434,24 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
 - Steam and smoke from the clock (a still frame under reduced motion), the
   foundry's glow kept small for the bloom, floodlit yards at night.
 - An `industry` layer in `ambience.ts`: a hum, a far clank, a shift whistle.
+
+**Built in steps** (the build loop's; each its own pull request; the owner's
+word to go through the phase, 2026-12-26):
+
+- [x] **6a. The data** (2026-12-26): `ironlife.ts`, DOM-free, with
+  `tests/ironlife.test.ts`. Everything that moves as a function of the clock:
+  puffs of smoke and steam, the scrapyard's crane carrying one shell there
+  and back, the water works' scrapers, two forklifts (round the timber yard
+  and round the cement works' silos: the depot has no room between its
+  trailers), gulls over the tip, eight workers and four works' shifts that
+  change over every four minutes, and the yards' floodlight masts. Nothing
+  reads it yet.
+- [ ] **6b. Drawn:** all of that in the quarter's chunk, still under reduced
+  motion; the masts solid, their pools of light at the boot; the workers in
+  hi-vis in the crowd's spare slots.
+- [ ] **6c. The trucks:** a route of their own from the depot to the Docks'
+  gate and back (`routes.ts`).
+- [ ] **6d. The sound:** the `industry` layer.
 
 ### Phase 7: places, the map and the review
 

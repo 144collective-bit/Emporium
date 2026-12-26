@@ -93,6 +93,11 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   industry3d.ts), two sites: the fence, its scrub and the stacks; the crane, the baler and the heaps. `TIP` the tip's mound on the south block (`TIP_MOUND`, by ironknoll.ts's `mound()`),
   `TIP_GULLS` and `TIP_BITS` on it; drawn by industry3d.ts (`tip()`, with the knoll's `moundSkin()` and `moundLip()`)
   and walked over through groundheight.ts's `tip` layer. No name and no sign: the plan gives none. The test walks from the gate to each gap.
+- **Its life** (Phase 6, being built: the data only so far): `ironlife.ts` (DOM-free, `tests/ironlife.test.ts`), all from
+  the clock, `STILL` the moment shown under reduced motion. `SMOKES` / `puffAt()`; the scrapyard crane's `grabAt()`
+  (`CRANE_CYCLE`; one shell goes round, its ends `ENDS`); `scraperAt()`; `FORKLIFTS` / `forkliftAt()`; `gullAt()`;
+  `WORKERS` standing and `SHIFTS` / `shiftAt()` / `SHIFT_PEOPLE` walking in and out every `SHIFT_EVERY`; `FLOODS` the
+  masts (`FLOOD_SOLIDS`). The test keeps every one of them off what's solid, the streets and the footpaths.
 - **The knoll** (Phase 4c: `ironknoll.ts`, DOM-free, `tests/ironknoll.test.ts`): the rise the ring bends round on its
   east side, between the foundry and the cement works. The open land's rolls go flat under and round every block and
   street (rolls.ts), so it's a mound of its own on the east block's slab: `KNOLL` (its middle, radii, height and the
