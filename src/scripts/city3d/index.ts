@@ -2410,6 +2410,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     },
     use: (d) => (film = d),
     sound,
+    setSound: async (on) => {
+      await actions.sound?.set(on);
+    },
     stage: (on) => walking && walk.onFoot && walk.stage(on),
     changed: acted,
   });

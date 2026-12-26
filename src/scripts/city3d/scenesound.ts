@@ -49,8 +49,12 @@ export function sceneSound(id: SceneId, film: Film, still: number, sound: Pick<R
     start(t: number) {
       from = t;
       join();
-      timers = s.cues.map((c) => window.setTimeout(() => sound.sfx(c.sfx, c.gain), t + c.at * 1000 - performance.now()));
+      // (turned on part way through: only what's still to come)
+      const at = (performance.now() - t) / 1000;
+      timers = s.cues.filter((c) => c.at > at).map((c) => window.setTimeout(() => sound.sfx(c.sfx, c.gain), (c.at - at) * 1000));
     },
+    /** The sound turned on again: joined, if it was off as the track came in (one that's in plays on unheard, in step) */
+    again: join,
     /** It's over: the last chord left to ring out over the game, or, skipped before it, the music faded away */
     end() {
       over = true;

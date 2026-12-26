@@ -826,7 +826,19 @@ await scene(
     const from = await t.where();
     await t.step(`the scene at the doors, from ${from.join(', ')}`);
     await t.until('it to come in, or be left out', () => !document.querySelector('.film') || !!window.__film?.ready, null, 90000);
-    await t.page.waitForTimeout(1500);
+    // (its Sound button: on at a press, off at M, and neither skips it. Left out if the scene was)
+    if (await t.page.evaluate(film)) {
+      const lit = (v) => t.until(`the Sound button ${v ? 'on' : 'off'}`, (v) => !document.querySelector('.film.is-scene') || document.querySelector('[data-film-sound]')?.getAttribute('aria-pressed') === v, String(v), 30000);
+      await t.page.evaluate(() => document.querySelector('[data-film-sound]').click());
+      await lit(true);
+      await t.page.waitForTimeout(300);
+      if (!(await t.page.evaluate(film))) throw new Error('the Sound button skipped the scene');
+      await t.step('its Sound button turned the sound on, the scene still going');
+      await t.page.keyboard.press('m');
+      await lit(false);
+      await t.step('and M turned it off');
+    }
+    await t.page.waitForTimeout(500);
     await t.page.keyboard.press('Escape');
     await t.until('it skipped', () => !document.querySelector('.film'));
     const to = await t.where();

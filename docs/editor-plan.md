@@ -91,8 +91,9 @@ owner's picks:
   Each is laid so a bar lands on the scene's main cut and its last chord on
   the scene's end, ringing on into the game; a skipped one fades away.
 - **Only where the visitor has turned the sound on**, at their volume.
-  Sound is never kept from visit to visit, so waking up is heard only by
-  someone who turns it on in the title's Settings first.
+  Sound is never kept from visit to visit, so each scene has its own Sound
+  button beside Skip (M on a keyboard; the owner's call, 2026-12-26): nothing
+  plays till it's pressed, and it never skips the scene.
 - **The city under it:** its own sounds drop, and follow the scene's camera
   shot by shot. The fist bump is heard as it lands.
 

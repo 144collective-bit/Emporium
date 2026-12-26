@@ -351,6 +351,11 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     should be if it's late; faded when skipped, else left to ring out).
     `sound.music()` plays it and drops the city's own sounds under it; the
     ambience follows the scene's camera (index.ts).
+  - The Sound button beside Skip (`[data-film-sound]`, director.ts; M too,
+    since walking the mouse is the game's): the city's own sound switch,
+    kept in step with Settings (`actions.sound`). The track's made from the
+    press and joins where the picture's got to; the last of quick presses
+    counts; it never skips the scene.
   - The beacons (the guide's beam, the waypoint) are out of any film's or
     scene's picture: beacons.ts `veil()`.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
