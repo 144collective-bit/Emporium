@@ -849,6 +849,15 @@ export const SOUTH_BUS_WAY: Pt[] = [
   [-82, 407],
   [-216, 420],
 ];
+/**
+ * Ironside Works' trucks' route (docs/industry-plan.md Phase 6c): from the ring by the depot's lane out along the
+ * riverside road to the Docks' West Road, past its gate, and back; laid out as the south's bus's is, and the last but
+ * it of `ROUTES` (`IRON_TRUCK_ROUTE`).
+ */
+export const IRON_TRUCK_WAY: Pt[] = [
+  [-665, 312],
+  [-396, 160],
+];
 export let ROUTES: Route[] = baked('routes', BUILT ? undefined : allRoutes, packRoutes, unpackRoutes);
 function allRoutes(): Route[] {
   const r = rng(7007);
@@ -909,6 +918,9 @@ function allRoutes(): Route[] {
     routes.push(loopOf(legsOf(cycle, r)));
   }
   // And the south's bus route last, a loop of its own (docs/south-plan.md Phase 6c): the routes before it as they were
+  // (Ironside Works' trucks' just before it: docs/industry-plan.md Phase 6c)
+  const trucks = busLoop(IRON_TRUCK_WAY);
+  if (trucks) routes.push(trucks);
   const bus = busLoop(SOUTH_BUS_WAY);
   if (bus) routes.push(bus);
   // (to the millimetre: the baked copy in the page is a third the size, and still exactly what's worked out here)
@@ -920,28 +932,31 @@ function allRoutes(): Route[] {
 }
 
 
+/** A loop by each stop in turn and back to the first, each on to the next the shortest way: null if there's none */
 function busLoop(stops: Pt[]): Pt[] | null {
-  // (each stop's stretch, the way it can be driven: east first, the way a car leaves the garage)
-  const states = stops.map((q): State | null => {
+  // (each stop's stretch, the ways it can be driven: east first, the way a car leaves the garage)
+  const ways = stops.map((q): State[] => {
     const pr = project(q);
-    for (const d of [1, -1] as const) {
-      const st: State = { w: pr.w, i: d === 1 ? pr.i : stepFrom(pr.w, pr.i, 1), d };
-      if (st.i >= 0 && next(st) !== null) return st;
-    }
-    return null;
+    return ([1, -1] as const).map((d): State => ({ w: pr.w, i: d === 1 ? pr.i : stepFrom(pr.w, pr.i, 1), d })).filter((st) => st.i >= 0 && next(st) !== null);
   });
-  if (states.some((st) => !st)) return null;
-  const cycle: { from: State; turn: Turn }[] = [];
-  for (let k = 0; k < states.length; k++) {
-    const [a, b] = [states[k]!, states[(k + 1) % states.length]!];
-    const back = wayBack(a.w, next(a)!, a.d, b);
-    if (!back) return null;
-    cycle.push({ from: a, turn: back.turn }, ...back.moves);
+  // (the first choice of ways that can be driven all the way round: Ironside Works' ring is only come onto one way)
+  let picks: State[][] = [[]];
+  for (const w of ways) picks = picks.flatMap((p) => w.map((st) => [...p, st]));
+  for (const states of picks) {
+    const cycle: { from: State; turn: Turn }[] = [];
+    const whole = states.every((a, k) => {
+      const back = wayBack(a.w, next(a)!, a.d, states[(k + 1) % states.length]);
+      if (back) cycle.push({ from: a, turn: back.turn }, ...back.moves);
+      return back !== null;
+    });
+    if (whole) return loopOf(legsOf(cycle, rng(8008)));
   }
-  return loopOf(legsOf(cycle, rng(8008)));
+  return null;
 }
 /** The south's bus route's place in `ROUTES` (the last), or -1 if it couldn't be laid */
 export let SOUTH_BUS_ROUTE = ROUTES.length - 1;
+/** Ironside Works' trucks' route's place in `ROUTES` (the last but the bus's) */
+export let IRON_TRUCK_ROUTE = ROUTES.length - 2;
 
 /**
  * Spots along the routes, every few tiles: where a car can be put on the
@@ -976,6 +991,7 @@ export function useTraffic(plan: StreetPlan, packed: PackedRoute[]) {
   useNet(netOf(plan, THIRD));
   ROUTES = unpackRoutes(packed);
   SOUTH_BUS_ROUTE = ROUTES.length - 1;
+  IRON_TRUCK_ROUTE = ROUTES.length - 2;
   SPOTS = spotsOf(ROUTES);
 }
 
@@ -1008,12 +1024,12 @@ function project(p: Pt) {
   return { w: best.w, along: best.along, i, dist: best.d };
 }
 /** The next station along a way from station i going d (round a loop), or -1 past an end */
-const stepFrom = (w: number, i: number, d: 1 | -1) => {
+function stepFrom(w: number, i: number, d: 1 | -1) {
   const way = WAYS[w];
   const n = i + d;
   if (way.s.loop) return (n + way.stations.length) % way.stations.length;
   return n < 0 || n >= way.stations.length ? -1 : n;
-};
+}
 /** What a tile along a way costs a drive: the raised highway and its ramps are quicker (no lights, a higher speed) */
 export const HIGHWAY_PACE = 0.55;
 const paceOf = (w: number) => (raised(WAYS[w].s) ? HIGHWAY_PACE : 1);

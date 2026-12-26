@@ -20,7 +20,7 @@ import { departuresRoadY, departuresSlope } from './airfield';
 import { heightAt, onHills, riseAlong } from './terrain';
 import { WATER_Y } from './river';
 import { DECK_Y as BOARDWALK_Y, STROLL, boatZ } from './waterfront';
-import { JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
+import { IRON_TRUCK_ROUTE, JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
 import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
 import { BIKES, type BikeId } from './mybike';
 import { DRIVER_SCALE } from './carinside';
@@ -32,6 +32,7 @@ import { clearings, gaze, makeWay, quiet, wayFace } from './makeway';
 import type { Idle } from './landmarks';
 import { TRENCH_WALKS } from './projects';
 import { SOUTH_BUS_PAINT, SOUTH_WALKS } from './southpeople';
+import { worksOf } from './ironworks';
 import { SLAB_Y as ENDS_SLAB } from './endswood';
 import { southLift } from './southground';
 import { UPTOWN_PEOPLE, UPTOWN_WALKS } from './uptownlife';
@@ -225,15 +226,20 @@ const crestHome = () => homeOf(CREST_RECT, TOUR_PAINT, CREST_MIX);
 const sunHome = () => homeOf(SUNRIDGE_RECT, SCHOOL_BUS_PAINT, SUN_MIX);
 /** The Neon Mile's (strip.ts, docs/strip-plan.md Phase 5): its party bus, limos, taxis, supercars and town cars */
 const stripHome = () => homeOf(STRIP_RECT, '', STRIP_MIX, STRIP_LEAD, STRIP_PAINTS);
-/** The south's bus (docs/south-plan.md Phase 6c): on its own route round the High Road, the Circus and the village
- * (routes.ts `SOUTH_BUS_ROUTE`), put back only on it, in Aldwyn's Green's green */
-const southHome = (): Home | null => {
-  const spots = SPOTS.filter((s) => s.r === SOUTH_BUS_ROUTE);
-  if (SOUTH_BUS_ROUTE < 0 || !spots.length) return null;
+/** A home that's one route all its own: put back only on it */
+const routeHome = (route: number, rest: Pick<Home, 'bus' | 'lead' | 'paints'>): Home | null => {
+  const spots = SPOTS.filter((s) => s.r === route);
+  if (route < 0 || !spots.length) return null;
   const xs = spots.map((s) => s.x);
   const zs = spots.map((s) => s.z);
-  return { rect: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], spots, bus: SOUTH_BUS_PAINT, mix: [], lead: 'bus', paints: {} };
+  return { rect: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], spots, mix: [], ...rest };
 };
+/** The south's bus (docs/south-plan.md Phase 6c): on its own route round the High Road, the Circus and the village
+ * (routes.ts `SOUTH_BUS_ROUTE`), in Aldwyn's Green's green */
+const southHome = () => routeHome(SOUTH_BUS_ROUTE, { bus: SOUTH_BUS_PAINT, lead: 'bus', paints: {} });
+/** Ironside Haulage's truck (docs/industry-plan.md Phase 6c): between the depot and the Docks' gate (routes.ts
+ * `IRON_TRUCK_ROUTE`), in the garage's red */
+const ironHome = () => routeHome(IRON_TRUCK_ROUTE, { bus: '', lead: 'truck', paints: { truck: worksOf('depot').paint.wall } });
 /** The traffic's mix of cars, repeated (buses come first, as many as the quality tier allows, then the trucks and the patrol cars) */
 const MIX: CarId[] = ['hatch', 'sedan', 'van', 'hatch', 'pickup', 'sedan', 'coupe', 'hatch', 'sedan', 'van', 'pickup', 'exec'];
 /** The delivery trucks, in turn */
@@ -428,12 +434,13 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   // The districts' own (docs/crestmont-plan.md Phase 8: Crestmont's tour bus and its coupes, town cars and supercars;
   // docs/suburb-plan.md Phase 5: Sunridge's school bus and its family cars), on the routes that keep mostly to their streets
   let extra = 0;
-  const south = southHome();
+  const [south, iron] = [southHome(), ironHome()];
   for (const [home, n] of [
     [crestHome(), nCrest],
     [sunHome(), nSun],
     [stripHome(), nStrip],
     ...(south ? ([[south, 1]] as const) : []),
+    ...(iron ? ([[iron, 1]] as const) : []),
   ] as const)
     for (let k = 0; k < n && home.spots.length; k++) {
       const v = newVehicle(total + extra++, k === 0 ? home.lead : home.mix[(k - 1) % home.mix.length], false, home.spots[Math.floor((((k * 7919) % 1000) / 1000) * home.spots.length)]);
