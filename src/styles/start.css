@@ -307,6 +307,36 @@
   transform-origin: left;
   transition: transform 0.4s var(--m-ease);
 }
+/* Multiplayer's loading screen (joinscreen.ts): the menu away, the line and the bar bigger; the city's loading fills the
+   bar's first third (--p), the game server the rest (--j) */
+.city-start.is-joining .city-start-main {
+  display: none;
+}
+.city-start.is-joining .city-start-status {
+  margin-top: 2px;
+  font: 700 15px/1.3 var(--font-pixel);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--m-text);
+}
+.city-start.is-joining .city-start-bar {
+  height: 16px;
+}
+.city-start.is-joining .city-start-bar span {
+  transform: scaleX(calc(var(--p) * 0.3 + var(--j, 0) * 0.7));
+}
+.city-start-join {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.city-start-join .mk-btn {
+  flex: 1;
+  min-height: 44px;
+}
+.city-start-join [hidden] {
+  display: none;
+}
 /* The owner's test phase (free play, freeplay.ts): one line over the draft note */
 .city-start-free {
   margin: 14px 0 0;

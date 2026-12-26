@@ -3020,8 +3020,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      * whole when it lifts; the rest of the city loads behind the walls while the ways out wait (spawn.ts). False
      * when walking can't start (the owner has closed it for now): the menu does the fly-in instead
      */
+    /** Multiplayer's loading screen, over the title screen: false if the visitor goes back to it */
+    join: (start: HTMLElement) => mp?.join(start) ?? Promise.resolve(false),
     async wake() {
-      if (root.dataset.mode !== 'explore' || live.closed('walk')) return false;
+      if (root.dataset.mode !== 'explore' || live.closed('walk')) {
+        // (joined from the title screen, and not walking after all)
+        mp?.walkChanged(false);
+        return false;
+      }
       const there = new URLSearchParams(location.search).has('spawn');
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)

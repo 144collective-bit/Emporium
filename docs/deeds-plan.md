@@ -256,3 +256,7 @@ its holder; visitors by invitation.
     deploy. Not started: the owner's call.
   - On an upright phone, picking Multiplayer in the start menu took a visitor who was online offline (`online.ts`: the
     hidden switch flipped). Fixed on this branch; `main` has it too.
+- 2026-12-26: the owner's "Add a loading screen as the server starts with a loading bar". Built: picking Multiplayer turns
+  the title screen into a loading screen until the server has him in a city (`docs/guide/menus.md`, "The start menu").
+  It doesn't change the 1-second start limit above: Cloudflare checks that when the Worker is deployed, before any
+  visitor could see a loading screen.

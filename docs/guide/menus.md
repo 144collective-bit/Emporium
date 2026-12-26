@@ -43,7 +43,15 @@ keep it up to date when what it describes changes.
   walking, the fly-in runs again instead, `city.intro()`); every visit opens at Day and Clear (the owner's call: Live
   and Auto, or any other time or weather, are the visitor's to pick, for
   that visit only); Multiplayer says "Coming soon" without `PUBLIC_GAME_SERVER`
-  and flips the Online switch on and enters with one; Settings opens the
+  and, with one, turns the title screen into its **loading screen** (the
+  owner's call, 2026-12-26: `.is-joining`, start.css; `joinscreen.ts`, in
+  multiplayer's chunk): the menu away, a bigger line and bar, the city's
+  loading the bar's first third and the game server the rest ("Starting the
+  server…", "Finding a city…"), Back or Esc to the menu, Try again when it
+  couldn't get in. He's in a city, and the Online switch on, before he
+  wakes; what it says and the bar are `net/joining.ts` (DOM-free, tested in
+  `tests/joining.test.ts`): it creeps within a step, never past a step the
+  server hasn't reached, and gives up after a minute. Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
   root carries `has-start` until a choice is made; the loader and the
   welcome tip wait behind it.

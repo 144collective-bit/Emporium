@@ -16,6 +16,7 @@
  * Only built when the site has a server address (PUBLIC_GAME_SERVER).
  */
 import * as THREE from 'three';
+import { joinScreen } from './joinscreen';
 import { createNetClient, type NetState } from '../net/client';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
@@ -282,6 +283,13 @@ export function createMultiplayer(d: MultiplayerDeps) {
     /** The other players (for the headless checks: `?fps` puts the city on the page) */
     get remotes() {
       return remotes;
+    },
+    /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
+     * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
+    async join(start: HTMLElement) {
+      const joined = await joinScreen(start, d.url, net, connect);
+      if (joined) d.setSwitch(true);
+      return joined;
     },
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {

@@ -241,6 +241,7 @@ const DOM_FREE = [
   'src/scripts/net/protocol.ts',
   'src/scripts/net/chat.ts',
   'src/scripts/net/door.ts',
+  'src/scripts/net/joining.ts',
   'src/scripts/net/deeds.ts',
 ];
 
