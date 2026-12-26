@@ -116,3 +116,8 @@ Nothing.
 - 2026-12-25, the same run: 4c merged, the knoll built as a mound of its own on the east block (the land's rolls stay
   flat under blocks), walked on through a new `knoll` ground layer. Phase 4 done. Phase 5 (the scrapyard and the tip)
   is next.
+- 2026-12-26: Phase 5 split into three steps; 5a merged, the scrapyard's and the tip's data (`ironscrap.ts`) and
+  tests. The loop's own `bake:textures` check had been skipping where it runs (no browser found, exit 0): it's given
+  the browser now and a skip counts as a failure. The Build site Action's was real throughout. 5b (the scrapyard
+  drawn) is next.
+- 2026-12-26, the same run: 5b merged, the scrapyard drawn and solid. 5c (the tip) is next.
