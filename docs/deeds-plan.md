@@ -1,0 +1,221 @@
+# The deeds' plan: homes opened by an NFT (experiment)
+
+> **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
+> Written 2026-12-26. **Nothing is built.** No phase starts without the owner's sign-off.
+>
+> Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
+> was called "the estate plan" in chat; the name was taken.
+
+## The idea in four lines
+
+1. The owner launches NFTs on an outside platform.
+2. The owner links each NFT to one home in Sector 7, slowly, by pasting two values.
+3. A player logs in with their wallet. That only proves the address is theirs: no transaction, no gas.
+4. The game server asks the blockchain who holds the home's NFT. If it's that wallet, the door opens.
+
+The city never sells, mints, moves or prices an NFT, and never asks a wallet to approve a payment.
+
+## Words used here
+
+| Word | What it means |
+|---|---|
+| **Home** | A house in the city, with an ID that never changes (`bungalow-3`) |
+| **Deed** | The link between one home and one NFT |
+| **Collection** | The NFTs' contract on the blockchain: one address for the whole set |
+| **Token ID** | Which NFT in the collection: a number |
+| **RPC** | A public address for asking the blockchain questions. Free, no key |
+| **Worker** | The game server at Cloudflare (workers.dev) |
+
+## What the owner has said
+
+- It uses the workers.dev server only. degenemporium.com isn't touched (2026-11-21).
+- The wallet is read-only. The NFTs launch on a platform service and are tied to buildings slowly (2026-11-21).
+- It's risky, so go slowly and explain (2026-11-21).
+- There may be no platform API key, so links are pasted by hand (2026-11-21).
+- Write the plan, no code (2026-12-25).
+
+Everything else below is a proposal until the owner says yes to it (**Questions for the owner**).
+
+## What's already there (read from the code, 2026-12-26)
+
+- **Wallet log-in works on the server** (`server/src/accounts.ts`): the wallet signs a one-time message, the server
+  works out the address from the signature and gives a 30-day session. The deeds need nothing more from the wallet.
+- **A home you can own already exists:** Degen's flat in Kite Point, bought with Dorras (`tycoon.ts` `buyFlat()`,
+  `flat-ui.ts`). Its rooms can only be walked once it's his (`southsky.ts` `setFlatOpen()`). A deed's door can work the
+  same way.
+- **Front doors that fade to the inside** exist at Degen's house (`home.ts` `HOME_PORTALS`).
+- **An estate agent** exists in the Vault, for Dorras (`tycoon-ui.ts` `estateRows()`).
+- **The game server and Cloudflare are paused**, by the owner's call. The server's login is set to PulseChain Testnet v4
+  (943).
+- **Plot sales for PLS were built once and retired** with Build mode (`docs/guide/retired.md`). This plan brings none of
+  it back: no payment ever goes through the city.
+
+**Homes in the city's data today**, not counting Degen's own house and flat. None of these has an inside:
+
+| Homes | How many | File |
+|---|---|---|
+| Endswood's bungalows | 16 | `council.ts` `BUNGALOWS` |
+| Endswood's council semis | 12 (6 pairs) | `council.ts` `SEMIS` |
+| Aldwyn's Green's terraces | 232 | `southterraces.ts` `HOUSES` |
+| Sunridge's houses | 110 | `sunhouses.ts` `HOUSES` |
+| Crestmont's mansions | 12 | `mansions.ts` `MANSIONS` |
+| **Total** | **382** | |
+
+## How it works
+
+```
+Browser                       The experiment's Worker                 The blockchain
+-------                       -----------------------                 --------------
+log in with wallet   ------>  proves the address (as today)
+at a home's door     ------>  is there a deed for this home?
+                              who holds its NFT?             ------>  reads the holder (free, no key)
+door opens, or "Locked" <---  yes or no                      <------  an address
+```
+
+- **The blockchain is the record of who owns what.** The server never stores an owner as fact, only the last answer and
+  when it was asked.
+- **Checked by deed, not by player.** One answer a deed is kept for five minutes and shared by everyone, so a busy city
+  asks no more questions than a quiet one.
+- **After a sale**, the new holder gets in and the old one stops within about five minutes.
+- **If the blockchain can't be reached**, the last good answer stands for an hour. After that the door says it can't
+  check right now. It never opens on a guess.
+
+### What the server's check can and can't do
+
+The city runs in the player's own browser, and its files are public. Someone who edits their own copy can walk through
+any door **on their own screen**. No website game can prevent that. What the server can guarantee:
+
+- it never says a home is yours unless your wallet holds its NFT;
+- it refuses to place anyone else inside, so **other players never see a cheat in your home**;
+- anything saved for a home (its look, later) can be changed only by its holder.
+
+So the deed's promise is "the city knows this home is yours", never "nobody can ever see inside it".
+
+## Linking an NFT to a home
+
+A page on the experiment's Worker for the owner's wallet alone (the **deeds desk**). For each home:
+
+1. Pick the home.
+2. Paste the **contract address** and the **token ID** from the NFT's page on the platform.
+3. The server checks that the NFT exists, that it's from the agreed collection, and that neither it nor the home is
+   linked already. It shows the NFT's name, picture and present holder.
+4. Confirm. The deed is saved, with the date, in a log that's only ever added to.
+
+**Never paste a holder's address:** it changes when the NFT is sold, and the server reads it.
+
+**A deed is fixed once anyone but the owner's wallet has held its NFT.** Until then it can be corrected, and the log
+keeps both versions.
+
+Order matters: **mint to the owner's own wallet, link, test the door, and only then put it up for sale.** A buyer should
+never hold an NFT that opens nothing.
+
+## Where the data lives
+
+**Proposed: the Worker's own storage** (a new Durable Object, `Deeds`). It holds the deeds, the log and the last
+answers. It is set apart from the live site and needs no new account or key.
+
+| Option | For | Against |
+|---|---|---|
+| **The Worker's storage** (proposed) | Already used for profiles and logins; nothing new to secure | No ready-made dashboard: the deeds desk is it |
+| A new Supabase project | A dashboard and easy backups | A secret key to guard; the free plan may not fit a third active project |
+| The "Degen Emporium" Supabase project | Already there | **No:** the live site reads its settings from it |
+
+The list of deeds is backed up as a file the owner can download from the desk. No secret goes in the repo, the browser
+or chat.
+
+## Questions for the platform, before launching anything
+
+These decide whether the plan works at all.
+
+1. **Which blockchain are the NFTs on?** The server can read any one with a public RPC, but it has to be told which.
+2. **Is each NFT one of a kind (ERC-721), or can there be copies (ERC-1155)?** One of a kind is simplest. If it's 1155,
+   each must be limited to one copy, or two people could own the same home.
+3. **Is the collection the owner's own contract, or one shared with other sellers?** The owner's own is much safer.
+4. **Are NFTs minted at launch, or only when bought?** Until it's minted there's nothing to link.
+5. **When one is listed for sale, does it stay in the seller's wallet?** Some platforms hold it until it sells, and the
+   seller would be locked out of the home meanwhile.
+6. **Who can mint more, change the picture and name, or freeze the collection?**
+7. **Is there a test network?** If not, one cheap NFT kept in the owner's wallet does for testing.
+
+## The risks, in order
+
+| Risk | What we do |
+|---|---|
+| Selling something that isn't finished | Nothing goes on sale until Phase 6's review. Until then the NFTs stay in the owner's wallet |
+| Real money meets the law (consumer, tax, financial promotion) | The owner takes proper advice before any sale. This plan isn't legal advice |
+| It reads as an investment | No value, yield, returns or resale talk, in the game or on the platform |
+| A promise the game can't keep | The NFT's description says only what exists: this home, in this experimental city. It says what happens if the experiment ends |
+| A home moves or is renumbered | The list of homes is frozen with each one's place, held by a test. Homes with a deed never move |
+| The nightly build loop changes a home | `main` is brought in at the start of each session, and that test runs then |
+| A wrong paste | The preview, the duplicate check, and the correction window above |
+| The owner's wallet is stolen | The desk uses a wallet kept for this alone, holding nothing else. Fixed deeds can't be changed even by it |
+| Players' privacy | Only you see your own address. Others see "Owned", never whose wallet |
+| The token | The collection is not the token, and nothing here names or hints at it (CLAUDE.md, Content guardrails) |
+
+## The rules this branch changes
+
+`main`'s rules stay exactly as they are. On this branch only, once the owner signs off Phase 0:
+
+| Rule in CLAUDE.md | Here |
+|---|---|
+| Nothing in the city costs real money | Still true inside the city. An NFT bought elsewhere may open a home |
+| Dorras never have a real-money value | **Kept.** Dorras never buy, price or discount an NFT |
+| Only link to confirmed destinations | **Kept.** No link to the platform until the owner confirms it by name |
+| No multiplayer or wallet on degenemporium.com | **Kept** |
+| Cloudflare is paused | The experiment's own Worker only, deployed by hand. Automatic deploys stay off |
+
+## Keeping it fast
+
+The ownership check costs no frames: it happens on the server, never in the render loop. The insides are where speed
+could be lost.
+
+- **One layout a house type, not one a house.** A single inside, drawn only for the home you're in and loaded the first
+  time you go in (`lazy()`).
+- **What to beat:** Degen's own rooms, measured by `docs/house-detail-plan.md`, draw 289 to 378 calls a frame on desktop
+  and 190 to 248 on a phone. A deed's home draws no more than his.
+- **Clicking a home** uses the houses' own outlines, worked out only when you click. The houses are merged into big
+  shapes for speed, so they can't be clicked directly.
+- **One marker, on the home you've picked.** No sign over every owned house.
+- **The budgets don't go up** (`scripts/budget.mjs`): any lazy piece at most 60 KB, the wallet's 120 KB, the boot
+  775 KB. `?fps` and `?bench` before and after each drawn phase, on the phone tier too.
+
+## The phases
+
+Each one stops for the owner's sign-off. The riskiest unknowns come first and the most work comes last.
+
+- [ ] **Phase 0: the ground rules.** The owner's answers below. This branch's note in CLAUDE.md. A second server config
+  (`server/wrangler.estate.jsonc`) for a Worker called `emporium-estate`, with storage, address and allowed pages of its
+  own. The existing `emporium` Worker's config isn't touched. *Done when: the city opens at the new address, with
+  nothing new in it.*
+- [ ] **Phase 1: the list of homes.** A rules file with no drawing in it: each home's ID, street, kind, place and front
+  door. Tests that no ID repeats and none has moved. *Done when: the tests pass and the owner has read the list.*
+- [ ] **Phase 2: one home, no blockchain.** One bungalow with a door that locks and an inside to walk. Who owns it is
+  made up, on the server. *Done when: it feels good on a phone, and the speed targets are met.*
+- [ ] **Phase 3: asking the blockchain.** The server reads one real test NFT. Tried with the right wallet, the wrong
+  wallet, no wallet, after a transfer, and with the blockchain unreachable. *Done when: all five do the right thing.*
+- [ ] **Phase 4: the deeds desk.** Paste, preview, confirm, the log, the backup file. The owner's wallet only.
+  *Done when: the owner has linked three NFTs without help.*
+- [ ] **Phase 5: finding a home.** Click a house to see its street and whether it's owned. The list of homes at the
+  estate agent. Other players kept out of your home on the server's say. *Done when: two players in one city see the
+  same thing.*
+- [ ] **Phase 6: the review.** Security, speed, the wording, and the owner's advice from a professional. Then the
+  owner's decision: go on, change it, or stop. **Nothing is sold before this.**
+
+Later, if it goes on: more bungalows, then semis and terraces, Sunridge, Crestmont's mansions; a home's look chosen by
+its holder; visitors by invitation.
+
+## Questions for the owner
+
+| | Question | Proposed |
+|---|---|---|
+| 1 | Where are the deeds kept? | The Worker's own storage |
+| 2 | Which homes first? | Endswood's 16 bungalows: finished, near Degen's house, and few enough to do well |
+| 3 | What does the NFT do? | Opens a home nobody else can use. The Dorras flat and shops stay as they are |
+| 4 | Can a deed be changed after a sale? | Never |
+| 5 | Who can link? | The owner's wallet only, one kept just for this |
+| 6 | May the experiment's own Worker be deployed by hand, while the rest of Cloudflare stays paused? | Yes |
+| 7 | Which platform? | Not chosen: ask it the seven questions above first |
+
+## Log
+
+- 2026-12-26: the plan written, from the talk of 2026-11-21 and 2026-12-25 and a read of the code. Nothing built.
