@@ -57,7 +57,12 @@ keep it up to date when what it describes changes.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
 - Shared code the server bundles must stay free of DOM and scene code:
-  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.
+  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. On the deeds
+  experiment's branch the server doesn't load `solids.ts` or any of the
+  city's ground: it reads them ready made (`net/walls.ts` `openWalls()`,
+  packed by `city3d/wallsfrom.ts` when it's built, `npm run server:walls`),
+  as working them out took it 13 seconds to start and Cloudflare allows
+  one. What a shot meets is `shotray.ts`, run by both.
   The server's type check (`npm run check --prefix server`, in the "Deploy
   game server" Action) follows type-only imports too: a rules file names a
   type from a drawing file's neighbour, never the drawing file (a crowd's

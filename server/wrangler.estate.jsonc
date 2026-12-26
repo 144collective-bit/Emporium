@@ -17,8 +17,9 @@
     "run_worker_first": ["/play", "/health", "/auth/*", "/deeds/*"]
   },
   "build": {
-    // wrangler.jsonc's, but for the address: the site it serves talks to this Worker alone
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
+    // wrangler.jsonc's, but for the address (the site it serves talks to this Worker alone), and the city's walls worked
+    // out for the server (walls.txt), so it starts within the second Cloudflare allows
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && npm run server:walls"
   },
   "durable_objects": {
     "bindings": [

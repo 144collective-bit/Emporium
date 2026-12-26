@@ -22,6 +22,7 @@ import { TERRAIN_RECT } from './hills';
 import { SOUTH_GROUND_RECT } from './southground';
 import { golfLand } from './golflift';
 import { BUILT, baked } from './baked';
+import { swellsAlong } from './shotray';
 
 export const ROLL = {
   /** The lattice: its points this far apart (a tile of 30 is two cells either way) */
@@ -185,17 +186,7 @@ export const rollSlope = (x: number, z: number) => Math.hypot(...rollGrad(x, z))
  * swell is marched, in steps of about `step` tiles.
  */
 export function rollsAlong(from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, t: number, pad = 0.3, step = 0.8) {
-  if (Math.min(from.y, from.y + dir.y * t) > ROLL.up + pad) return t;
-  const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
-  const steps = Math.min(400, Math.max(2, Math.ceil((t * len) / step)));
-  let prev = 0;
-  for (let k = 0; k <= steps; k++) {
-    const s = (t * k) / steps;
-    const y = from.y + dir.y * s;
-    if (y < ROLL.up + pad && y < rollsAt(from.x + dir.x * s, from.z + dir.z * s) + pad) return k === 0 ? s : prev;
-    prev = s;
-  }
-  return t;
+  return swellsAlong(rollsAt, ROLL.up, from, dir, t, pad, step);
 }
 
 /** The shares as the page carries them (tests/baked.test.ts) */

@@ -19,6 +19,7 @@
     "airbasemap": "node scripts/airbasemap.mjs",
     "industrymap": "node scripts/industrymap.mjs",
     "deedhomes": "node scripts/deedhomes.mjs",
+    "server:walls": "node scripts/serverwalls.mjs",
     "shots": "node scripts/shots.mjs",
     "film": "node scripts/film.mjs",
     "smoke": "node scripts/walk-smoke.mjs",

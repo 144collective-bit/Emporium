@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phases 1 and 2 are built, and the Worker can't be deployed until it starts faster (the log's last entry); no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phases 1 and 2 are built, for the owner to try once it's deployed; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -260,3 +260,9 @@ its holder; visitors by invitation.
   the title screen into a loading screen until the server has him in a city (`docs/guide/menus.md`, "The start menu").
   It doesn't change the 1-second start limit above: Cloudflare checks that when the Worker is deployed, before any
   visitor could see a loading screen.
+- 2026-12-26: the owner's "Fix server start". The city's walls and its ground's heights are worked out when the server is
+  built (`npm run server:walls`, into `server/walls.txt`, not kept in git) and only read by the server, when its first
+  room opens (`net/walls.ts`). Its start went from about 13,000 ms of processor time here to 26 (Cloudflare's limit is
+  1,000; `wrangler check startup` agrees, 28 ms). The city and the server run the same rules for what a shot meets
+  (`shotray.ts`), and `tests/serverwalls.test.ts` holds their answers together and the city's code out of the server.
+  `wrangler.jsonc` wasn't given the step, so `emporium` can't be built from this branch: only `emporium-estate` can.

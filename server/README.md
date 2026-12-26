@@ -79,7 +79,11 @@ its own. On this branch the "Deploy game server" Action deploys that one and not
 server** → *Run workflow* → pick this branch. By hand: `npx wrangler deploy --config wrangler.estate.jsonc`. Always
 name the config: a plain `npx wrangler deploy` (or `npm run deploy`) is `emporium`.
 
-**Not deployable yet**: it takes over Cloudflare's 1 second to start (the plan's log, 2026-12-26).
+**Its start is kept short** (Cloudflare refuses a Worker that needs over a second): the city's walls and ground are worked
+out by its build (`npm run server:walls` at the repo root writes `walls.txt` here, not kept in git) and opened by the
+first room. Never import the city's own `solids.ts` or `terrain.ts` here (`tests/serverwalls.test.ts` checks). Without
+`walls.txt` nothing bundles: run `npm run server:walls` first when working without the config's `build` step. `emporium`'s
+config has no such step, so that Worker can't be built from this branch.
 
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
 `DEEDS_PRETEND` is set (made-up holders, `bungalow-14=tester`), so `emporium` never has it.

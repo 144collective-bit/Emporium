@@ -9,7 +9,9 @@
  * the game server), driving and flying use it; the city grows without the
  * checks getting slower.
  */
-import type { Box } from './solids';
+
+/** A solid box: x0, z0, x1, z1 and its top (solids.ts; one with a bottom carries it sixth) */
+export type Box = [number, number, number, number, number];
 
 /** How big a cell is, in tiles: a few cars long, so most checks touch one to four cells */
 export const CELL = 8;

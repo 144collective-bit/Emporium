@@ -13,9 +13,6 @@
  *
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
-// (first: the city's ground, which the rooms' solids stand on, is worked out as they load, and the golf course's part of
-// it only by this. Without it the Worker stops as it starts: "golf-ground: golfbake.ts works it out; load it first")
-import '../../src/scripts/city3d/golfbake';
 import { doorAnswer } from '../../src/scripts/net/deeds';
 import { Accounts } from './accounts';
 import { Lobby } from './lobby';

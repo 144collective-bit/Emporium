@@ -20,7 +20,8 @@ import { LIBERTY_SOLIDS } from './liberty';
 import { HARBOUR_SOLIDS } from './harbour';
 import { BAGS, BLEACHERS, COUNTER, LOCKERS, POSTS, POST_R, SHED, SIGN } from './fightsite';
 import type { LotKind, UnitKind } from './tycoon';
-import { BoxGrid } from './boxgrid';
+import { BoxGrid, type Box } from './boxgrid';
+import { boxesAlong } from './shotray';
 import { METRO_SOLIDS } from './metro';
 import { DECK_CAMERA, PIER_SOLIDS } from './viapiers';
 import { UNDER_SOLIDS } from './viadress';
@@ -88,7 +89,7 @@ import { VERGE_SOLIDS } from './verges';
 import { FLOOD_SOLIDS, WALL_SOLIDS } from './wall';
 
 /** x0, z0, x1, z1, height */
-export type Box = [number, number, number, number, number];
+export type { Box } from './boxgrid';
 
 /** Training dummies: Degen walks round them */
 export const DUMMY_SOLIDS = DUMMIES.map(([x, z]): Box => [x - 0.3, z - 0.3, x + 0.3, z + 0.3, 1.3]);
@@ -362,7 +363,7 @@ export const DOORS: { id: SpotId; x: number; z: number }[] = (
 export const WALK_SPAWN = { x: EMPORIUM_DOOR.x, z: EMPORIUM_DOOR.z + 1.6, yaw: 0, back: 2.6 };
 
 /** Things to do with E besides doors: the gun store counter in the Armoury (stand in front of it to gear up) */
-export const RACK = (([x, z]) => ({ x, z }))(design(24.7, 27.95));
+export { RACK } from './layout';
 /** Only the camera bumps into these (tall parts above a walkable footprint) */
 // (the old Emporium's glass tower was the one: the complex's towers are solid from the ground, `centreSolids()`)
 export const CAMERA_ONLY: Box[] = [];
@@ -376,6 +377,8 @@ export const SOLID_GRID = new BoxGrid(SOLIDS);
 export const CAMERA_GRID = new BoxGrid([...SOLIDS, ...CAMERA_ONLY, ...(DECK_CAMERA as Box[])]);
 /** What bullets stop on */
 const SHOT_GRID = new BoxGrid([...SHOT_SOLIDS, ...CAMERA_ONLY, ...SHOT_COVER]);
+/** Everything bullets stop on (the game server's walls are packed from it: wallsfrom.ts) */
+export const SHOT_BOXES = (): readonly Box[] => SHOT_GRID.boxes;
 /** Every grid that holds the solids (walk.ts adds the car's, which leaves out the turntable) */
 export const SOLID_GRIDS: BoxGrid[] = [SOLID_GRID, CAMERA_GRID, SHOT_GRID];
 
@@ -404,32 +407,6 @@ export function rayBoxes(from: { x: number; y: number; z: number }, dir: { x: nu
   t = hillsAlong(from, dir, t, 0, 0.5);
   // (and the rolls outside the town, rolls.ts)
   t = rollsAlong(from, dir, t, 0.1, 0.5);
-  const o = [from.x, from.y, from.z];
-  const v = [dir.x, dir.y, dir.z];
   // Only the boxes under the ray's path can stop it
-  for (const list of [SHOT_GRID.alongRay(from, dir, t), extra]) {
-    for (const b of list) {
-      if (b[4] < 0.3) continue;
-      // (a box with a bottom, its sixth number: cover up off the ground, the galleries' fronts)
-      const lo = [b[0], (b as number[])[5] ?? 0, b[1]];
-      const hi = [b[2], b[4], b[3]];
-      let t0 = 0;
-      let t1 = t;
-      let hit = true;
-      for (let k = 0; k < 3 && hit; k++) {
-        if (Math.abs(v[k]) < 1e-6) {
-          if (o[k] < lo[k] || o[k] > hi[k]) hit = false;
-          continue;
-        }
-        let a = (lo[k] - o[k]) / v[k];
-        let c = (hi[k] - o[k]) / v[k];
-        if (a > c) [a, c] = [c, a];
-        t0 = Math.max(t0, a);
-        t1 = Math.min(t1, c);
-        if (t0 > t1) hit = false;
-      }
-      if (hit && t0 > 0.6) t = Math.min(t, t0);
-    }
-  }
-  return t;
+  return boxesAlong(extra, from, dir, boxesAlong(SHOT_GRID.alongRay(from, dir, t), from, dir, t));
 }

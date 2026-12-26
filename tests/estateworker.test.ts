@@ -32,7 +32,8 @@ test("the rest is the other Worker's: the code, free play, the site's files, the
   // (the site's files served the same, but for the homes' doors, which only this Worker answers: Phase 2)
   assert.deepEqual(estate.assets, { ...live.assets, run_worker_first: [...live.assets.run_worker_first, '/deeds/*'] });
   assert.equal(live.vars.DEEDS_PRETEND, undefined, 'no homes on the other Worker');
-  assert.equal(estate.build.command, live.build.command.replaceAll(LIVE_HOST, HOST));
+  // (and the city's walls worked out for the server, so it starts in time: net/walls.ts)
+  assert.equal(estate.build.command, `${live.build.command.replaceAll(LIVE_HOST, HOST)} && npm run server:walls`);
 });
 
 test('its storage: a class made for every binding, and never the retired plot sales', () => {

@@ -18,7 +18,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as THREE from 'three';
 import { POINTS, WEAPON_IDS, createSim, weaponUnlocked, type SimEvent, type WeaponId } from '../../src/scripts/city3d/combat-sim';
-import { RACK, rayBoxes } from '../../src/scripts/city3d/solids';
+import { RACK } from '../../src/scripts/city3d/layout';
+import { openWalls } from '../../src/scripts/net/walls';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
@@ -50,9 +51,13 @@ import {
   type TargetRow,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
+import WALLS from '../walls.txt';
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
+
+/** What shots meet: opened by the first room here, not as the server starts (Cloudflare allows that one second) */
+let walls: ReturnType<typeof openWalls> | null = null;
 
 const LOOP_HZ = 30;
 /** Silent this long: left out of snapshots, and free to reappear anywhere */
@@ -110,7 +115,7 @@ const triple = (v: unknown): v is [number, number, number] => Array.isArray(v) &
 export class Room extends DurableObject<Env> {
   private name = 'City 1';
   private players = new Map<number, Player>();
-  private sim = createSim({ ground: GROUND, rayWorld: (from, dir, max) => rayBoxes(from, dir, max) });
+  private sim = createSim({ ground: GROUND, rayWorld: (walls ??= openWalls(WALLS)) });
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;

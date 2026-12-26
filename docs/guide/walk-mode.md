@@ -108,7 +108,7 @@ keep it up to date when what it describes changes.
 - Checks go through the collision grid (`boxgrid.ts`, `BoxGrid`: boxes in
   cells of `CELL`, a query gives every box touching an area in the list's
   order): `SOLID_GRID` for walking, `CAMERA_GRID` for the walk camera,
-  bullets through `rayBoxes()` (the server too), and driving and flying
+  bullets through `rayBoxes()` (its rules in `shotray.ts`, the server's too), and driving and flying
   ask for the boxes within `reachOf()` / `flyReach()` of the vehicle
   (`solids(x, z, reach)`). `tests/boxgrid.test.ts` holds them to exactly
   the answers of checking every box; keep new checks going through it.

@@ -9,6 +9,9 @@ dist/
 # Dev scratch
 scratch/
 
+# The game server's walls, worked out by its build (npm run server:walls)
+server/walls.txt
+
 # Cloudflare dev state
 .wrangler/
 
