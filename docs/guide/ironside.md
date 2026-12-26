@@ -101,6 +101,9 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   machines one instanced mesh of boxes (`machines()`: a part is a list of boxes and a matrix placed each frame; a new
   machine is a new part, no new draw), the smoke another; the masts are sites. The crowd's style there is `works`
   (crowdlook.ts: everyone standing about is at work, in hi-vis). The test keeps every one of them off what's solid, the streets and the footpaths.
+- **The haulage truck** (Phase 6c): routes.ts `IRON_TRUCK_WAY` (its two stops: clear of a junction, or the way there is
+  a dead end) and `IRON_TRUCK_ROUTE`, always the last but the south's bus's; life.ts `ironHome()` gives it one truck in
+  the depot's red (`tests/irontrucks.test.ts`).
 - **The knoll** (Phase 4c: `ironknoll.ts`, DOM-free, `tests/ironknoll.test.ts`): the rise the ring bends round on its
   east side, between the foundry and the cement works. The open land's rolls go flat under and round every block and
   street (rolls.ts), so it's a mound of its own on the east block's slab: `KNOLL` (its middle, radii, height and the
