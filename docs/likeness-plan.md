@@ -14,6 +14,9 @@ was built.
 
 ## The owner's answers
 
+(2026-12-26: the owner has since chosen a Meshy model after all, a base
+body with the clothes made after: `docs/model-plan.md`.)
+
 - **How:** re-sculpted in code, on the body, skeleton, wardrobe and
   animations he has. (An AI-made model was the owner's first pick; the
   owner then chose this instead. No outside model, no new files to load.)
