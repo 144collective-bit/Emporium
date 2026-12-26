@@ -1,6 +1,8 @@
 # Lot 9's story: the way down
 
-**For the owner to read. Nothing here is built.** The owner's picks
+**Phase 1 is built (2026-12-26), waiting on the owner to try it; Phases 2
+and 3 aren't.** The owner's go was for the plan's own recommendations:
+Tallow Row, a "Noticed" list, the arch left a mystery. The owner's picks
 (2026-12-26): the light in the boarded-up caravan is **a way down**, to a
 forgotten part of the city; it's told through **clues to find**, not
 missions; **a Lot 9 local** decides whether to let you in; the plan comes
@@ -118,9 +120,19 @@ One phase at a time, each on a preview, each with the owner's sign-off.
 
 | Phase | What | You could try |
 |---|---|---|
-| 1 | Wick by the fire and the six clues, the card, the save | Finding all six |
+| 1 (built) | Wick by the fire and the six clues, the card, the save | Finding all six |
 | 2 | The caravan opening, its scene, the stairs down, Tallow Row to walk | Going down and back |
 | 3 | The last lamp, the last scene, the Row's people, its music, the badge | The whole story |
+
+As built, Phase 1 (`docs/guide/lot9.md`):
+
+- Each clue pays 50 Dorras and 20 XP the first time.
+- **Noticed** is a list at the foot of the menu's Missions tab, there only
+  once there's something on it, and it never says how many are left.
+- Till the way down is built, Wick's line for all six is a holding one,
+  "So you've seen it all. Not tonight, though. Soon.", so nobody is sent to
+  a door that won't open. Phase 2 sets `WAY_DOWN` in `lot9story.ts` and her
+  own line (above) comes in.
 
 For whoever builds it:
 
@@ -145,9 +157,9 @@ For whoever builds it:
   nothing threatening, nothing about any real thing or anything still to be
   announced.
 
-## For the owner to decide
+## What the owner decided
 
-The recommended pick is first in each.
+The recommended pick, first in each, 2026-12-26.
 
 1. **The street's name:** Tallow Row / Lantern Row / another.
 2. **Remembering the clues:** a small page in the menu, "Noticed", with only

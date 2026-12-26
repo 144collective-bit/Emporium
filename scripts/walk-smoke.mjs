@@ -874,6 +874,44 @@ await scene(
   undefined,
   '&scenes'
 );
+// Lot 9's story, Phase 1 (docs/lot9-story-plan.md): Wick by the fire, a clue looked at (its card, its pay, kept), shut with
+// F and by walking off, Wick saying more for it, and what's noticed listed in the hub's Missions tab
+await scene('lot9story', '-71.1,511.7,0', async (t) => {
+  const card = () => document.querySelector('[data-story]:not([hidden])')?.textContent ?? '';
+  const shut = () => !document.querySelector('[data-story]:not([hidden])');
+  const put = (x, z, yaw) => t.page.evaluate(([x, z, yaw]) => globalThis.__city.walk.enter({ x, z, yaw }), [x, z, yaw]);
+  await t.prompt('Talk');
+  await t.until("Wick's first line", () => /Fire's free/.test(document.querySelector('[data-story]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step(`Wick: ${(await t.page.evaluate(card)).replace(/\s+/g, ' ').trim()}`);
+  await t.prompt('Close');
+  await t.until('her card shut with F', shut, null, 30000);
+  for (const [id, label, x, z, says] of [
+    ['prints', 'Look', -42.9, 534.6, 'Nobody went in'],
+    ['cable', 'Look', -56.0, 531.0, 'goes down'],
+    ['sign', 'Look', -121.0, 522.6, 'no such street'],
+    ['photo', 'Look', -24.7, 508.8, 'no sky'],
+    ['dog', 'Look', -42.9, 539.0, 'listening'],
+    ['radio', 'Listen', -69.6, 512.2, 'station'],
+  ]) {
+    await put(x, z, 0);
+    await t.prompt(label);
+    await t.until(`${id}'s card`, (w) => (document.querySelector('[data-story]:not([hidden])')?.textContent ?? '').includes(w), says, 30000);
+    if (!/\+20 XP/.test(await t.page.evaluate(card))) throw new Error(`${id}: no pay on the first look`);
+    if (!(await t.page.evaluate((id) => JSON.parse(localStorage.getItem('degen-city-story-v1')).found.includes(id), id))) throw new Error(`${id} not kept`);
+    await t.step(`${id} noticed`);
+  }
+  // (the last one's card goes as he's somewhere else)
+  await put(-71.1, 511.7, 0);
+  await t.prompt('Talk');
+  await t.until('Wick saying more', () => /seen it all/.test(document.querySelector('[data-story]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('Wick knows');
+  await t.page.keyboard.press('Escape');
+  await t.until('shut with Esc', shut, null, 30000);
+  await t.click('[data-hub-open]');
+  await t.click('[data-hub] [data-tab="missions"]');
+  await t.until('six noticed in the hub', () => document.querySelectorAll('[data-noticed]:not([hidden]) li').length === 6, null, 30000);
+  await t.step('listed in Missions');
+});
 await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.prompt('Pulse Breaker');
   await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);

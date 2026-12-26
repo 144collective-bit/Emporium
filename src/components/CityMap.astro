@@ -409,6 +409,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       <div class="mk-page hub-page" data-page="missions" role="tabpanel" aria-label="Missions" hidden>
         {/* Level, XP and badges (missions-ui.ts); the mission board is at the Signal tower: its button flies there as the Map tab's rows do */}
         <div class="walk-badges" data-badges></div>
+        <div class="walk-badges" data-noticed hidden></div>
         <button type="button" class="mk-btn is-main hub-wide hub-3d" data-dir-spot="signal">Mission board</button>
         <p class="hub-text">Earn XP by playing</p>
       </div>
