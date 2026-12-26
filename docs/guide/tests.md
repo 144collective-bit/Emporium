@@ -128,7 +128,7 @@ keep it up to date when what it describes changes.
   beds on the estate's paving, off the pavements and the buildings, trees in them, benches facing them, solids
   clear); `tests/south.test.ts` the closes kept by name and the ones gone, and where a lined road's centre line breaks; `tests/dashes.test.ts` a dash every gap however finely a line is stepped (roads3d.ts `dashes()`); `tests/baked.test.ts` the grown web
   against `LAID_STREETS`; `tests/council.test.ts` the allotments' track; `tests/southterraces.test.ts` the alleys
-  off their blocks' pavements; `tests/ironworks.test.ts` its factories and depot (`ironworks.ts`): the five works' names, each on its block and off
+  off their blocks' pavements; `tests/ironknoll.test.ts` its knoll (`ironknoll.ts`): on the east block, off every street, path, lamp and solid, a gentle dome level at its top and edge, walked on through the ground's `knoll` layer; `tests/ironworks.test.ts` its factories and depot (`ironworks.ts`): the five works' names, each on its block and off
   every street, lane and footpath, under the old cap, solid in the city, its board on a wall facing a street; `tests/ironwater.test.ts`
   its water works (`ironwater.ts`): the tanks and the pump house on the north block, off
   Tank Lane and the footpath, the intake's headwall between the riverside road's line and the water, everything solid

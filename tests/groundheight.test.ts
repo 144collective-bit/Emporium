@@ -42,6 +42,7 @@ import { vergeY } from '../src/scripts/city3d/verges';
 import { GARAGE_SITE } from '../src/scripts/city3d/solids';
 import { PLAN, inPoly, type Pt } from '../src/scripts/city3d/streetplan';
 import { VISITOR_CENTRE_H, VISITOR_TERRACE } from '../src/scripts/city3d/airbase';
+import { KNOLL, knollY } from '../src/scripts/city3d/ironknoll';
 
 /* ---------- The old groundAt(), word for word (walk.ts before the split) ---------- */
 type Box = [number, number, number, number, number];
@@ -80,6 +81,8 @@ function reference(leavesOpen: () => boolean) {
       const r = rollsAt(x, z);
       if (r !== 0) return r + 0.035;
     }
+    // (Ironside Works' knoll, ironknoll.ts: new since the old groundAt(), so the reference takes it as the layers do)
+    if (slab === SLAB && knollY(x, z) > 0) return SLAB + knollY(x, z);
     const hb = harbourY(x, z);
     if (hb !== null) return Math.max(slab, hb + 0.035);
     const sw = swingY(x, z);
@@ -234,6 +237,8 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     riverside: [CIRCUIT2.x[CIRCUIT2.y.indexOf(Math.max(...CIRCUIT2.y))], CIRCUIT2.z[CIRCUIT2.y.indexOf(Math.max(...CIRCUIT2.y))], 3.5],
     // (the air base's visitors' centre: up on its roof's terrace)
     visitors: [(VISITOR_TERRACE[0] + VISITOR_TERRACE[2]) / 2, (VISITOR_TERRACE[1] + VISITOR_TERRACE[3]) / 2, VISITOR_CENTRE_H],
+    // (Ironside Works' knoll: its top)
+    knoll: [KNOLL.x, KNOLL.z, 0],
   };
   const river = GROUND_LAYERS.find((l) => l.id === 'riverside')!;
   assert.equal(river.at(where.riverside[0], where.riverside[1], where.riverside[2], g(where.riverside[0], where.riverside[1])), null, 'riverside: nothing with the switch off');

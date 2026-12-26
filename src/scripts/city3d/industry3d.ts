@@ -3,7 +3,8 @@
  * (districts.ts `LAZY_DISTRICTS`), as sites (tilework.ts): the streets' asphalt (Ironside Road from the riverside
  * road's edge, its ring, the lanes with a turning head at each one's end), a worn yellow centre line down the road and
  * round the ring, and the footpaths over the yards with their bollards (near only). Worn, like the Docks. The blocks'
- * slabs are the boot's (world.ts), the lamps too (index.ts, `IRON_LAMPS`).
+ * slabs are the boot's (world.ts), the lamps too (index.ts, `IRON_LAMPS`). And the knoll (ironknoll.ts, Phase 4c): a
+ * rough grass mound on the east block's slab, bare earth at its foot, scrub and a few stones on it (near only).
  */
 import * as THREE from 'three';
 import { Batch, toon } from './kit';
@@ -11,10 +12,11 @@ import { site } from './tilework';
 import { dashes, unit } from './roads3d';
 import { SLAB } from './world';
 import type { Tick } from './world';
-import { ROAD, STONE } from './palette';
+import { COVER, OUTCROP, PLANT, ROAD, STONE } from './palette';
 import { registerPower } from './ironpower3d';
 import { registerWater } from './ironwater3d';
 import { registerWorks } from './ironworks3d';
+import { KNOLL_RECT, KNOLL_SCRUB, KNOLL_STONES, domeY, knollPoint } from './ironknoll';
 import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
 
 export const SELF = import.meta.url;
@@ -57,6 +59,83 @@ function strip(L: Pt[], R: Pt[], i0: number, i1: number, y: number) {
   return g;
 }
 
+/** The knoll's skin (ironknoll.ts) in four tones, a geometry each: worn grass in the sun, the side in shade, dry grass
+ * in one patch on the crown and bare earth at its foot. A face's tone is its place on the mound: the crown's edge
+ * wanders, the shade is its north-east side, the earth shows in patches round the foot, so it reads as a rise, never
+ * as rings. `lift` over the slab */
+function knollSkin(rings: number, seg: number, lift: number) {
+  const pos: Record<'dry' | 'lit' | 'shade' | 'bare', number[]> = { dry: [], lit: [], shade: [], bare: [] };
+  const at = (r: number, i: number): [number, number, number] => {
+    const f = r / rings;
+    const [x, z] = knollPoint((i / seg) * Math.PI * 2, f);
+    return [x, SLAB + lift + domeY(f), z];
+  };
+  for (let r = 0; r < rings; r++)
+    for (let i = 0; i < seg; i++) {
+      const [a, f] = [((i + 0.5) / seg) * Math.PI * 2, (r + 0.5) / rings];
+      const patch = Math.sin(i * 12.9898 + r * 78.233) * 43758.5453;
+      const h = patch - Math.floor(patch);
+      const tone = r === rings - 1 && h < 0.62 ? 'bare' : f < 0.4 + 0.12 * Math.sin(3 * a + 1) ? (r > 0 && Math.cos(a - 2.4) > 0.45 ? 'dry' : 'lit') : Math.cos(a + 0.9) > 0.15 + 0.3 * (h - 0.5) ? 'shade' : 'lit';
+      // (facing up: going round by the bearing turns x towards z)
+      const [p, q, t, u] = [at(r, i), at(r, i + 1), at(r + 1, i), at(r + 1, i + 1)];
+      pos[tone].push(...p, ...q, ...t, ...q, ...u, ...t);
+    }
+  const geo = (v: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  return { dry: geo(pos.dry), lit: geo(pos.lit), shade: geo(pos.shade), bare: geo(pos.bare) };
+}
+/** The knoll: grass on its crown, worn grass and weeds down its sides, bare earth showing where it meets the yard */
+function knoll(low: boolean) {
+  const [dry, lit, shade, bare] = [toon(COVER.dryGrass), toon(COVER.worn), toon(COVER.meadow), toon(COVER.bare)];
+  const [shrub, dark, stone, top] = [toon(PLANT.shrubDark), toon(PLANT.hedge), toon(OUTCROP.face), toon(OUTCROP.top)];
+  /** Its skin stands this far over the slab all the way out (nothing flush), a lip down to the slab at its edge */
+  const LIFT = 0.03;
+  site('ironside knoll', KNOLL_RECT, (into) => {
+    const b = new Batch();
+    const seg = low ? 24 : 32;
+    const skin = knollSkin(low ? 5 : 8, seg, LIFT);
+    b.add(skin.dry, dry);
+    b.add(skin.lit, lit);
+    b.add(skin.shade, shade);
+    b.add(skin.bare, bare);
+    // (the lip: from its edge down to the slab)
+    const lip: number[] = [];
+    const li: number[] = [];
+    for (let i = 0; i <= seg; i++) {
+      const [x, z] = knollPoint((i / seg) * Math.PI * 2, 1);
+      lip.push(x, SLAB + LIFT, z, x, SLAB + 0.002, z);
+      if (i < seg) li.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(lip, 3));
+    g.setIndex(li);
+    g.computeVertexNormals();
+    b.add(g, bare);
+    b.detail(() => {
+      // Scrub in low clumps (a few blobs each) and stones showing through, sat into the slope
+      KNOLL_SCRUB.forEach(([a, f, size], i) => {
+        const [x, z] = knollPoint(a, f);
+        const y = SLAB + LIFT + domeY(f);
+        const blob = (dx: number, dz: number, s: number, m: THREE.Material) => b.add(new THREE.DodecahedronGeometry(s, 0).scale(1.15, 0.6, 1).rotateY(a * 3 + dx).translate(x + dx, y + s * 0.3, z + dz), m);
+        blob(0, 0, size, i % 3 === 0 ? dark : shrub);
+        blob(size * 0.8, size * 0.3, size * 0.62, shrub);
+        if (!low) blob(-size * 0.5, size * 0.7, size * 0.5, dark);
+      });
+      for (const [a, f, size] of KNOLL_STONES) {
+        const [x, z] = knollPoint(a, f);
+        const y = SLAB + LIFT + domeY(f);
+        b.add(new THREE.DodecahedronGeometry(size, 0).scale(1.3, 0.6, 1).rotateY(a * 2).translate(x, y + size * 0.12, z), stone);
+        if (!low) b.add(new THREE.DodecahedronGeometry(size * 0.55, 0).scale(1.2, 0.5, 1).rotateY(a).translate(x + size * 0.2, y + size * 0.42, z), top);
+      }
+    });
+    b.build(into, { cast: false, receive: true });
+  });
+}
+
 export function register({ low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   const asphalt = toon(ROAD.asphalt);
   const yellow = toon(ROAD.yellow);
@@ -71,6 +150,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
   registerWater(low);
   // The factories and the depot (ironworks3d.ts, Phase 4)
   registerWorks(low);
+  // The knoll the ring bends round (ironknoll.ts, Phase 4c)
+  knoll(low);
 
   /* ---------- The streets ---------- */
   const street = (s: IronStreet) => {
