@@ -729,3 +729,26 @@ function clothed(r: () => number, where: Where): Outfit {
   extras();
   return out;
 }
+
+/* ---------- Dressed late ---------- */
+
+/** What someone's put in when what they'd wear isn't to be had: the nearest first */
+const LEGS_TO_HAND: NonNullable<Outfit['bottoms']>[] = ['cargo', 'joggers', 'denim', 'chinos', 'trousers', 'shorts'];
+const FEET_TO_HAND: NonNullable<Outfit['shoeStyle']>[] = ['boot', 'sneaker', 'runner', 'hightop', 'derby', 'loafer', 'dress', 'slide'];
+/**
+ * An outfit for someone dressed after the crowd was made (life.ts `addPeople()`): the crowd's meshes carry only what
+ * somebody wore at the start, so trousers or shoes nobody had on would leave them without legs or feet. `can` says
+ * whether an outfit's legs (or feet) can be drawn; what can't is swapped for the first of its kind that can.
+ */
+export function coverUp(o: Outfit, can: (part: 'legs' | 'feet', o: Outfit) => boolean): Outfit {
+  let out = o;
+  if (!can('legs', out)) {
+    const b = LEGS_TO_HAND.find((bottoms) => can('legs', { ...out, bottoms }));
+    if (b) out = { ...out, bottoms: b };
+  }
+  if (!can('feet', out)) {
+    const f = FEET_TO_HAND.find((shoeStyle) => can('feet', { ...out, shoeStyle }));
+    if (f) out = { ...out, shoeStyle: f };
+  }
+  return out;
+}
