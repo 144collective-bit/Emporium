@@ -12,7 +12,7 @@ import { drawnAt } from '../src/scripts/city3d/drawn';
 
 const BANKS = banks();
 const DRIVE_LIGHTS = driveLights();
-import { onSite } from '../src/scripts/city3d/crestsites';
+import { onSite } from '../src/scripts/city3d/crestbeds';
 
 const toDrive = (m: (typeof MANSIONS)[number], x: number, z: number) => {
   const [a, b] = m.drive;

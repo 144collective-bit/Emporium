@@ -89,7 +89,7 @@ when what it describes changes.
 - **The rest of the campus** (Phase 4; `larkcampus.ts`, DOM-free, tested
   in `tests/larkcampus.test.ts`; drawn by `larkcampus3d.ts`, registered
   from `larkhill3d.ts`, eight sites; its helpers are `larkquads3d.ts`'s,
-  exported). **Lark Row** on `lark-aw` (`ROW`, `SHOPS`: ten painted
+  exported). **Lark Row** on `lark-aw` (`ROW`; larkrow.ts `SHOPS`: ten painted
   shopfronts facing south onto the second road, each its own colour, name
   and height so the roof line steps; `kind` puts a café's tables or a
   bookshop's box of books out front; the names are fixed and made up,

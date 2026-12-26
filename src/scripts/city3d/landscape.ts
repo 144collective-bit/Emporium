@@ -24,7 +24,7 @@ import { rng } from './recipes';
 import { onDrive } from './coral';
 import { ESTATES, gardenPalmsOf, inGateway, toWorld } from './estates';
 import { nearestDrive, onMansion, onPad } from './mansions';
-import { HOTEL_PALMS, inHotelDrive, onSite } from './crestsites';
+import { HOTEL_PALMS, inHotelDrive, onSite } from './crestbeds';
 import { underSpur } from './metro';
 import { DRIVE_PIERS, onLand } from './crestland';
 import { onWalk } from './crestwalk';

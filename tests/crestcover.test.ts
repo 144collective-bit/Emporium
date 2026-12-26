@@ -7,7 +7,7 @@ import { BOLLARDS, GARDEN_PATHS, cover, GARDEN_PATH, GATES, PATH_BOLLARDS, PATH_
 import { BED, nearHillRoad } from '../src/scripts/city3d/crestmont';
 import { heightAt } from '../src/scripts/city3d/terrain';
 import { MANSIONS, PAD_EASE, onMansion, toWorld } from '../src/scripts/city3d/mansions';
-import { onSite } from '../src/scripts/city3d/crestsites';
+import { onSite } from '../src/scripts/city3d/crestbeds';
 import { onLand } from '../src/scripts/city3d/crestland';
 
 test('the drifts and outcrops: on the open slopes, off everything there and the footpaths', () => {

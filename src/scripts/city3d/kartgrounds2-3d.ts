@@ -26,7 +26,7 @@ import { buildFx, chainMesh } from './grime';
 import { CLUB } from './kartvenue2';
 import { registerVenue } from './kartvenue2-3d';
 import { BARRIER2_OUT, BOARDS2, BOOTH2, CATCH2, CATCH_BANNERS2, FLOOD2, FLOODS2, FLOOD_SHARE2, MARSHALS2, lightShow } from './kartside2';
-import { CELL_CHEVRON, atlasTex, cellMarker, quad as signQuad } from './kartsigns';
+import { CELL_CHEVRON, atlasTex, cellMarker, quad as signQuad } from './kartatlas';
 import { KART_PARK_LIVE, KART_VIEW } from './kartpark3d';
 import { FONT_DISPLAY, canvasTex, fx, lit, neonSign, occlude, plane } from './kit';
 import { ARCH2, GATE_GAP2, GRAND2, KIOSK2, SCREENS2, W2, standFans2 } from './kartvenue2';
