@@ -204,7 +204,7 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
     `net/deeds.ts` the server's rule). No answer, or one it can't read, and the door stays shut. The way out asks nothing.
   - **Who holds it is made up**: `DEEDS_PRETEND` in `wrangler.estate.jsonc` says `bungalow-14=tester`, and `?deeds=tester`
     in the page's address says that's you. Anyone can type that: it's a stand-in, not a lock. Phase 3 replaces both.
-  - **The inside** is one layout for every bungalow (`deedroom.ts`, drawn by `deedroom3d.ts`): a lounge, a kitchen, a
+  - **The inside** is one layout for every bungalow, in four colour schemes (`deedroom.ts`, `deedlooks.ts`, drawn by `deedroom3d.ts`): a lounge, a kitchen, a
     bedroom and a bathroom, set under the ground beneath the house and reached by the fade (`sealed.ts`,
     `deeddoors.ts`, `deed-ui.ts`). People inside and people in the street don't see each other, nor their name tags.
   - **Measured** in a headless browser: 135 to 164 draws a frame inside on desktop (Degen's rooms: 289 to 378), 123 to
@@ -271,4 +271,8 @@ its holder; visitors by invitation.
   moment after you last looked by hand, and never while he walks); its seats pick a view from beside or in front of him
   when the wall's close behind (`walk.ts` `ROOM_SQUEEZE`, `pickBenchYaw()`); and the inside doorways are taller, as their
   tops filled the view (`deedroom.ts` `OPENING_H`). He comes in looking across the
-  lounge. How the rooms look waits for the owner's choice.
+  lounge.
+- 2026-12-26: the owner's "Four colour schemes". One room and one set of furniture, painted four ways: harbour (the first
+  home's, as built), orchard, sunset, midnight (`deedlooks.ts`: walls, floors, sofa, rug, curtains, kitchen, bed, door).
+  Four bungalows each, no two alike within 28 tiles; `lookOf()` says which, and a home's never changes once it's sold.
+  Going into a home of another scheme paints the room again, at no more draw calls. Only `bungalow-14`'s door opens yet.

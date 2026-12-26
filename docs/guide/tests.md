@@ -150,6 +150,7 @@ keep it up to date when what it describes changes.
   the server hasn't reached, what it says, and its code kept out of the page's.
 - `tests/deedroom.test.ts` (the same branch): the server's answer at a home's door, the inside's layout (every room
   reached, the seats, the way out), the room found by where he is, those inside and those in the street kept apart, and
-  the page never loading the server's rule or its list of homes.
+  the page never loading the server's rule or its list of homes; the four colour schemes, four bungalows each and none
+  like a neighbour.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

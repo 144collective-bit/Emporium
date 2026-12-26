@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { deedHome } from '../src/scripts/city3d/deedhomes';
+import { DEED_HOMES, deedHome } from '../src/scripts/city3d/deedhomes';
+import { LOOKS, lookOf, type DeedLook } from '../src/scripts/city3d/deedlooks';
 import { DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, OUT, OUTSIDE, homeInside } from '../src/scripts/city3d/deeddoors';
 import { DOOR, OPENING_H, OPENINGS, ROOM, roomAt, SEATS, SPLIT_X, THINGS } from '../src/scripts/city3d/deedroom';
 import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
@@ -65,6 +66,28 @@ test('outside: the prompt and where he comes out stand clear on the path, facing
 
 const things = THINGS.filter((t) => !t.y0);
 const stops = (x: number, z: number) => x - R < -ROOM.x || x + R > ROOM.x || z - R < -ROOM.z || z + R > ROOM.z || things.some(({ rect: f }) => x + R > f[0] && x - R < f[2] && z + R > f[1] && z - R < f[3]);
+
+test('four colour schemes, four bungalows each, and none like a neighbour', () => {
+  const homes = DEED_HOMES.filter((h) => h.id.startsWith('bungalow-'));
+  assert.equal(homes.length, 16);
+  for (const id of Object.keys(LOOKS)) assert.equal(homes.filter((h) => lookOf(h.id) === id).length, 4, id);
+  assert.equal(lookOf('bungalow-14'), 'harbour', 'the first home keeps the colours it was built in');
+  for (const a of homes)
+    for (const b of homes) if (a !== b && lookOf(a.id) === lookOf(b.id)) assert.ok(Math.hypot(a.door[0] - b.door[0], a.door[1] - b.door[1]) > 20, `${a.id} and ${b.id}`);
+});
+
+test('every scheme can be told from the others, and its furniture from its walls and floors', () => {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+  const all = Object.values(LOOKS) as DeedLook[];
+  for (const l of all) {
+    for (const c of Object.values(l).flat()) assert.match(c, /^#[0-9a-f]{6}$/);
+    for (const [a, b] of [[l.sofa, l.wall], [l.sofa, l.boards[0]], [l.feature, l.wall], [l.units, l.wall], [l.bed, l.carpet], [l.door, l.wall], [l.curtains[0], l.wall], [l.curtains[1], l.wall], [l.cushions[0], l.sofa], [l.cushions[1], l.sofa]]) assert.ok(apart(a, b) > 45, `${a} on ${b}`);
+    // (no brighter than the first home's walls: nothing washes out)
+    assert.ok(Math.max(...rgb(l.wall)) <= 0xf0);
+  }
+  for (const a of all) for (const b of all) if (a !== b) assert.ok(apart(a.sofa, b.sofa) > 45 && apart(a.feature, b.feature) > 45);
+});
 
 test("the inside doorways are over the walk camera's height, so none fills the top of the view", () => {
   // (level behind him the camera's about 1.24 over the floor: walk.ts)
@@ -130,7 +153,7 @@ test('people in a home and people in the street are kept apart, whether or not a
 
 test("the page never loads the server's rule or its list of homes, and only a build with a game server has the doors", () => {
   const read = (f: string) => readFileSync(`src/scripts/city3d/${f}`, 'utf8');
-  for (const f of ['deed-ui.ts', 'deeddoors.ts', 'deedroom.ts', 'deedroom3d.ts', 'sealed.ts', 'index.ts']) assert.ok(!/net\/deeds'|deedhomes/.test(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')), f);
+  for (const f of ['deed-ui.ts', 'deeddoors.ts', 'deedroom.ts', 'deedlooks.ts', 'deedroom3d.ts', 'sealed.ts', 'index.ts']) assert.ok(!/net\/deeds'|deedhomes/.test(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')), f);
   assert.match(read('index.ts'), /const net = server \? await Promise\.all\(\[[^\]]*import\('\.\/deed-ui'\)\]\) : null;/);
   // (nothing here may ask a wallet for anything)
   assert.ok(!/eth_|wallet|sendTransaction/i.test(read('deed-ui.ts').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')));

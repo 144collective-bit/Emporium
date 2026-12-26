@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { pretendName, readAnswer, type DoorState } from '../net/door';
 import { deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
+import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
 import { lazy } from './lazy';
 import { inSealed, setSealed } from './sealed';
@@ -44,14 +45,16 @@ export function createDeeds(d: DeedDeps) {
   let asking = false;
   let far: number | null = null;
   let drawn: THREE.Group | null = null;
-  const loadRoom = lazy(
-    () =>
-      import('./deedroom3d').then(({ createDeedRoom }) => {
-        d.scene.add((drawn = createDeedRoom()));
-        return drawn;
-      }),
-    'the home'
-  );
+  let room: ReturnType<typeof import('./deedroom3d').createDeedRoom> | null = null;
+  const loadRoom = lazy(() => import('./deedroom3d'), 'the home');
+  /** The room, in the colours of the home he's going into */
+  async function roomFor(home: string) {
+    const { createDeedRoom } = await loadRoom();
+    const look = lookOf(home);
+    if (room) room.wear(look);
+    else d.scene.add((drawn = (room = createDeedRoom(look)).g));
+    return room.g;
+  }
 
   async function ask(home: string): Promise<DoorState | null> {
     try {
@@ -77,9 +80,9 @@ export function createDeeds(d: DeedDeps) {
         d.denied();
         return d.toast(state ? SAYS[state] : "Can't check this door right now · try again", 3500);
       }
-      const room = await loadRoom().catch(() => null);
-      if (!room || !d.still(from)) return;
-      room.position.set(door.mid[0], ROOM.floor, door.mid[1]);
+      const g = await roomFor(door.home).catch(() => null);
+      if (!g || !d.still(from)) return;
+      g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
       setSealed(roomAt(door.mid));
       d.go(goingIn(door), 'Your home');
     } finally {

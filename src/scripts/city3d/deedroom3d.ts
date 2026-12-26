@@ -2,7 +2,8 @@
  * The inside of a deed's bungalow, drawn (docs/deeds-plan.md Phase 2; laid out by deedroom.ts, loaded with the first door
  * that opens). Everything solid is one mesh, painted on its corners in the house's flat shades (as Degen's rooms: unlit,
  * a top, a side and an end each in its shade); the windows' daylight, the lamps and their pools are one more each: four
- * draw calls. The black outlines are the city's own (post.ts).
+ * draw calls. The black outlines are the city's own (post.ts). Its colours are the home's (deedlooks.ts): one room, painted
+ * again when he goes into a home of another scheme.
  *
  * The camera sees no further than the room while he's in it (index.ts), so the city over it isn't drawn.
  */
@@ -10,17 +11,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fx, glowMat, lit } from './kit';
 import { DOOR, OPENINGS, ROOM, SPLIT_X, THINGS, type ThingKind } from './deedroom';
+import { LOOKS, type DeedLook, type LookId } from './deedlooks';
 import type { SealedRect } from './sealed';
 
 const [TOP, SIDE_Z, SIDE_X, UNDER] = [1, 0.88, 0.78, 0.6];
+/** What every home has the same */
 const C = {
-  wall: '#e9dcc4', feature: '#31548a', tile: '#cfe3e4', skirting: '#f6efe0', ceiling: '#f4ecdc',
-  boards: '#b07b4c', boards2: '#a47044', lino: '#d8d3c6', lino2: '#8fa3a8', bathFloor: '#7f9aa1', carpet: '#7d6a94',
-  ink: '#23222a', wood: '#8a5a34', cream: '#f3e8d2', teal: '#1f8f8c', tealDark: '#176e6c', pink: '#e0508f', gold: '#e2ad3b', white: '#f4f3ee', steel: '#a9b3bb', green: '#3f8f4e', pot: '#c06a43', red: '#c9483f', sky: '#bfe6ff',
+  skirting: '#f6efe0', ceiling: '#f4ecdc', ink: '#23222a', cream: '#f3e8d2', gold: '#e2ad3b', pink: '#e0508f', blue: '#31548a', teal: '#1f8f8c',
+  white: '#f4f3ee', steel: '#a9b3bb', green: '#3f8f4e', pot: '#c06a43', red: '#c9483f', sky: '#bfe6ff',
 };
 type Box6 = readonly [number, number, number, number, number, number];
 
-export function createDeedRoom() {
+/** Its four meshes' shapes, painted in a home's colours: everything solid, the day's windows, the lamps, their pools */
+function shapes(L: DeedLook) {
   const parts: THREE.BufferGeometry[] = [];
   const day: THREE.BufferGeometry[] = [];
   const lamps: THREE.BufferGeometry[] = [];
@@ -47,66 +50,66 @@ export function createDeedRoom() {
   const T = 0.1;
 
   /* The shell: thin boxes round it, their insides facing in */
-  box([-X, -0.05, 0.7, sx0, 0, Z], C.bathFloor);
-  box([-X, -0.05, -Z, sx0, 0, 0.7], C.carpet);
+  box([-X, -0.05, 0.7, sx0, 0, Z], L.bathFloor);
+  box([-X, -0.05, -Z, sx0, 0, 0.7], L.carpet);
   const kitchenZ = 1.62;
-  for (let i = 0, x = sx0; x < X - 1e-6; i++, x += 0.22) box([x, -0.05, -Z, Math.min(X, x + 0.22), 0, kitchenZ], i % 2 ? C.boards : C.boards2);
-  for (let i = 0, x = sx0; x < X - 1e-6; i++, x += 0.44) for (let j = 0, z = kitchenZ; z < Z - 1e-6; j++, z += 0.44) box([x, -0.05, z, Math.min(X, x + 0.44), 0, Math.min(Z, z + 0.44)], (i + j) % 2 ? C.lino : C.lino2);
+  for (let i = 0, x = sx0; x < X - 1e-6; i++, x += 0.22) box([x, -0.05, -Z, Math.min(X, x + 0.22), 0, kitchenZ], L.boards[1 - (i % 2)]);
+  for (let i = 0, x = sx0; x < X - 1e-6; i++, x += 0.44) for (let j = 0, z = kitchenZ; z < Z - 1e-6; j++, z += 0.44) box([x, -0.05, z, Math.min(X, x + 0.44), 0, Math.min(Z, z + 0.44)], L.lino[1 - ((i + j) % 2)]);
   box([-X - T, H, -Z - T, X + T, H + T, Z + T], C.ceiling, parts, 0.92);
-  box([X, 0, -Z - T, X + T, H, Z + T], C.wall);
-  box([-X - T, 0, -Z - T, -X, H, 0.65], C.wall);
-  box([-X - T, 0, 0.65, -X, H, Z + T], C.tile);
-  box([-X, 0, -Z - T, X, H, -Z], C.wall);
-  box([-X, 0, Z, sx0, H, Z + T], C.tile);
-  box([sx0, 0, Z, X, H, Z + T], C.wall);
+  box([X, 0, -Z - T, X + T, H, Z + T], L.wall);
+  box([-X - T, 0, -Z - T, -X, H, 0.65], L.wall);
+  box([-X - T, 0, 0.65, -X, H, Z + T], L.tile);
+  box([-X, 0, -Z - T, X, H, -Z], L.wall);
+  box([-X, 0, Z, sx0, H, Z + T], L.tile);
+  box([sx0, 0, Z, X, H, Z + T], L.wall);
 
   /* What stands in it: a drawing for every kind, `p` its rectangle, `h` its height */
   const draw: Record<ThingKind, (p: SealedRect, h: number, y0: number) => void> = {
     wall: ([x0, z0, x1, z1], h) => {
-      box([x0, 0, z0, x1, h, z1], C.wall);
-      if (x1 - x0 > 0.5) return box([x0, 0, z1, x1, h, z1 + 0.006], C.tile);
+      box([x0, 0, z0, x1, h, z1], L.wall);
+      if (x1 - x0 > 0.5) return box([x0, 0, z1, x1, h, z1 + 0.006], L.tile);
       // (the lounge's side of the partition, a colour of its own; the bathroom's side tiled)
-      box([x1, 0, z0, x1 + 0.006, h, z1], z0 < 0 ? C.feature : C.wall);
-      if (z0 > 0.7) box([x0 - 0.006, 0, z0, x0, h, z1], C.tile);
+      box([x1, 0, z0, x1 + 0.006, h, z1], z0 < 0 ? L.feature : L.wall);
+      if (z0 > 0.7) box([x0 - 0.006, 0, z0, x0, h, z1], L.tile);
     },
     lintel: ([x0, z0, x1, z1], h, y0) => {
-      box([x0, y0, z0, x1, h, z1], C.wall);
+      box([x0, y0, z0, x1, h, z1], L.wall);
       for (const z of [z0, z1]) box([x0 - 0.02, 0, z - 0.03, x1 + 0.02, y0, z + 0.03], C.skirting);
       box([x0 - 0.02, y0 - 0.03, z0 - 0.03, x1 + 0.02, y0 + 0.03, z1 + 0.03], C.skirting);
     },
     sofa: ([x0, z0, x1, z1], h) => {
-      box([x0 + 0.03, 0.04, z0 + 0.03, x1, 0.16, z1 - 0.03], C.tealDark);
+      box([x0 + 0.03, 0.04, z0 + 0.03, x1, 0.16, z1 - 0.03], L.sofaDark);
       const m = (z0 + z1) / 2;
-      for (const [a, b] of [[z0 + 0.13, m - 0.01], [m + 0.01, z1 - 0.13]]) box([x0, 0.16, a, x1 - 0.13, 0.24, b], C.teal);
-      box([x1 - 0.14, 0.12, z0 + 0.1, x1, h, z1 - 0.1], C.teal);
-      for (const [a, b] of [[z0, z0 + 0.12], [z1 - 0.12, z1]]) box([x0 + 0.02, 0.04, a, x1, 0.34, b], C.teal);
-      box([x1 - 0.24, 0.24, z0 + 0.16, x1 - 0.13, 0.42, z0 + 0.4], C.pink);
-      box([x1 - 0.24, 0.24, z1 - 0.4, x1 - 0.13, 0.42, z1 - 0.16], C.gold);
+      for (const [a, b] of [[z0 + 0.13, m - 0.01], [m + 0.01, z1 - 0.13]]) box([x0, 0.16, a, x1 - 0.13, 0.24, b], L.sofa);
+      box([x1 - 0.14, 0.12, z0 + 0.1, x1, h, z1 - 0.1], L.sofa);
+      for (const [a, b] of [[z0, z0 + 0.12], [z1 - 0.12, z1]]) box([x0 + 0.02, 0.04, a, x1, 0.34, b], L.sofa);
+      box([x1 - 0.24, 0.24, z0 + 0.16, x1 - 0.13, 0.42, z0 + 0.4], L.cushions[0]);
+      box([x1 - 0.24, 0.24, z1 - 0.4, x1 - 0.13, 0.42, z1 - 0.16], L.cushions[1]);
     },
     table: ([x0, z0, x1, z1], h) => {
       // (its rug first)
       box([x0 - 0.45, 0, z0 - 0.35, x1 + 0.35, 0.012, z1 + 0.35], C.cream);
-      box([x0 - 0.38, 0.012, z0 - 0.28, x1 + 0.28, 0.018, z1 + 0.28], C.pink);
+      box([x0 - 0.38, 0.012, z0 - 0.28, x1 + 0.28, 0.018, z1 + 0.28], L.rug);
       box([x0 - 0.3, 0.018, z0 - 0.2, x1 + 0.2, 0.024, z1 + 0.2], C.cream);
-      box([x0, h - 0.03, z0, x1, h, z1], C.wood);
+      box([x0, h - 0.03, z0, x1, h, z1], L.wood);
       for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0 + 0.03, z1 - 0.03]) box([x - 0.015, 0.024, z - 0.015, x + 0.015, h - 0.03, z + 0.015], C.ink);
-      box([x0 + 0.08, h, z0 + 0.12, x0 + 0.22, h + 0.02, z0 + 0.32], C.feature);
+      box([x0 + 0.08, h, z0 + 0.12, x0 + 0.22, h + 0.02, z0 + 0.32], C.blue);
       tube(x1 - 0.1, h, z1 - 0.14, 0.03, 0.035, 0.07, C.white);
     },
     tv: ([x0, z0, x1, z1], h) => {
-      box([x0, 0.03, z0, x1, h, z1], C.wood);
+      box([x0, 0.03, z0, x1, h, z1], L.wood);
       box([x1, 0.06, z0 + 0.04, x1 + 0.006, h - 0.03, (z0 + z1) / 2 - 0.01], C.cream);
       box([x1, 0.06, (z0 + z1) / 2 + 0.01, x1 + 0.006, h - 0.03, z1 - 0.04], C.cream);
       box([x0 + 0.04, 0.42, z0 + 0.08, x0 + 0.08, 0.92, z1 - 0.08], C.ink);
       box([x0 + 0.08, 0.45, z0 + 0.11, x0 + 0.084, 0.89, z1 - 0.11], '#2c4260');
     },
     shelf: ([x0, z0, x1, z1], h) => {
-      box([x0, 0, z0, x1, h, z0 + 0.03], C.wood);
-      for (const x of [x0, x1 - 0.03]) box([x, 0, z0, x + 0.03, h, z1], C.wood);
-      const spines = [C.red, C.cream, C.feature, C.gold, C.green, C.pink, C.teal];
+      box([x0, 0, z0, x1, h, z0 + 0.03], L.wood);
+      for (const x of [x0, x1 - 0.03]) box([x, 0, z0, x + 0.03, h, z1], L.wood);
+      const spines = [C.red, C.cream, C.blue, C.gold, C.green, C.pink, C.teal];
       for (let i = 0; i < 5; i++) {
         const y = (i * (h - 0.03)) / 4;
-        box([x0, y, z0, x1, y + 0.03, z1], C.wood);
+        box([x0, y, z0, x1, y + 0.03, z1], L.wood);
         if (i === 4) continue;
         for (let k = 0, x = x0 + 0.05; x < x1 - 0.1; k++) {
           const w = 0.035 + ((k * 7 + i * 5) % 4) * 0.012;
@@ -131,12 +134,12 @@ export function createDeedRoom() {
       tube(x, h - 0.2, z, 0.12, 0.08, 0.2, '#ffd9a0', lamps, 1);
     },
     counter: ([x0, z0, x1, z1], h) => {
-      box([x0, 0.05, z0 + 0.04, x1, h - 0.04, z1], C.feature);
+      box([x0, 0.05, z0 + 0.04, x1, h - 0.04, z1], L.units);
       box([x0, 0, z0 + 0.08, x1, 0.05, z1], C.ink);
       box([x0, h - 0.04, z0, x1 + 0.02, h, z1], C.cream);
       for (let i = 0; i < 4; i++) {
         const [a, b] = [x0 + ((x1 - x0) * i) / 4 + 0.015, x0 + ((x1 - x0) * (i + 1)) / 4 - 0.015];
-        box([a, 0.08, z0 + 0.034, b, h - 0.07, z0 + 0.04], '#3b63a0');
+        box([a, 0.08, z0 + 0.034, b, h - 0.07, z0 + 0.04], L.unitDoors);
         box([a + 0.12, h - 0.12, z0 + 0.022, b - 0.12, h - 0.1, z0 + 0.034], C.steel);
       }
       // The sink and its tap, the hob, a kettle; tiles behind and two cupboards over
@@ -147,9 +150,9 @@ export function createDeedRoom() {
       box([x0 + 0.85, h, z0 + 0.06, x0 + 1.25, h + 0.01, z1 - 0.06], C.ink);
       for (const [a, c] of [[0.95, 0.14], [1.15, 0.14], [0.95, 0.27], [1.15, 0.27]]) tube(x0 + a, h + 0.01, z0 + c, 0.055, 0.055, 0.004, '#4a4a55');
       tube(x1 - 0.2, h, z1 - 0.16, 0.06, 0.045, 0.12, C.red);
-      box([x0, h, z1 - 0.008, x1, 0.95, z1], C.tile);
-      box([x0, 0.95, z1 - 0.2, x0 + 0.15, 1.35, z1], '#3b63a0');
-      box([x0 + 0.75, 0.95, z1 - 0.2, x1, 1.35, z1], '#3b63a0');
+      box([x0, h, z1 - 0.008, x1, 0.95, z1], L.tile);
+      box([x0, 0.95, z1 - 0.2, x0 + 0.15, 1.35, z1], L.unitDoors);
+      box([x0 + 0.75, 0.95, z1 - 0.2, x1, 1.35, z1], L.unitDoors);
       box([(x0 + 0.75 + x1) / 2 - 0.004, 0.97, z1 - 0.206, (x0 + 0.75 + x1) / 2 + 0.004, 1.33, z1 - 0.2], C.ink);
     },
     fridge: ([x0, z0, x1, z1], h) => {
@@ -160,22 +163,22 @@ export function createDeedRoom() {
       box([x0 + 0.18, 0.72, z0 + 0.024, x0 + 0.23, 0.77, z0 + 0.03], C.gold);
     },
     bed: ([x0, z0, x1, z1], h) => {
-      box([x0, 0, z0, x0 + 0.05, 0.62, z1], C.wood);
-      box([x0 + 0.05, 0.05, z0 + 0.02, x1, 0.16, z1 - 0.02], C.wood);
+      box([x0, 0, z0, x0 + 0.05, 0.62, z1], L.wood);
+      box([x0 + 0.05, 0.05, z0 + 0.02, x1, 0.16, z1 - 0.02], L.wood);
       box([x0 + 0.05, 0.16, z0, x1 - 0.02, h - 0.03, z1], C.white);
-      box([x0 + 0.5, 0.14, z0 - 0.01, x1, h, z1 + 0.01], C.feature);
-      box([x0 + 0.44, h - 0.02, z0 - 0.01, x0 + 0.56, h + 0.006, z1 + 0.01], C.gold);
+      box([x0 + 0.5, 0.14, z0 - 0.01, x1, h, z1 + 0.01], L.bed);
+      box([x0 + 0.44, h - 0.02, z0 - 0.01, x0 + 0.56, h + 0.006, z1 + 0.01], L.bedFold);
       for (const [a, b] of [[z0 + 0.08, (z0 + z1) / 2 - 0.04], [(z0 + z1) / 2 + 0.04, z1 - 0.08]]) box([x0 + 0.08, h - 0.03, a, x0 + 0.34, h + 0.05, b], C.white);
     },
     bedside: ([x0, z0, x1, z1], h) => {
-      box([x0, 0, z0, x1, h, z1], C.wood);
+      box([x0, 0, z0, x1, h, z1], L.wood);
       box([x1, h * 0.4, z0 + 0.03, x1 + 0.006, h * 0.85, z1 - 0.03], C.cream);
       const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
       tube(x, h, z, 0.03, 0.03, 0.08, C.ink);
       tube(x, h + 0.08, z, 0.075, 0.05, 0.1, '#ffd9a0', lamps, 1);
     },
     wardrobe: ([x0, z0, x1, z1], h) => {
-      box([x0, 0, z0, x1, h, z1], C.wood);
+      box([x0, 0, z0, x1, h, z1], L.wood);
       const m = (x0 + x1) / 2;
       for (const [a, b, k] of [[x0 + 0.03, m - 0.01, m - 0.05], [m + 0.01, x1 - 0.03, m + 0.03]]) {
         box([a, 0.05, z0 - 0.012, b, h - 0.04, z0], C.cream);
@@ -187,7 +190,7 @@ export function createDeedRoom() {
       box([x0 + 0.06, h, z0 + 0.06, x1 - 0.06, h + 0.004, z1 - 0.06], C.sky);
       box([x0 + 0.02, h, z1 - 0.32, x0 + 0.05, h + 0.12, z1 - 0.2], C.steel);
       // The curtain drawn back at its foot
-      box([x1 - 0.2, 0.1, z0 - 0.02, x1, 1.3, z0], C.pink);
+      box([x1 - 0.2, 0.1, z0 - 0.02, x1, 1.3, z0], L.curtains[2]);
       box([x0, 1.3, z0 - 0.02, x1, 1.32, z0], C.steel);
     },
     toilet: ([x0, z0, x1, z1], h) => {
@@ -215,11 +218,11 @@ export function createDeedRoom() {
   /* The front door from inside: its frame, the door, its handle, the light over it; a mat; a row of coat hooks */
   const [d0, d1] = [DOOR.z - DOOR.half, DOOR.z + DOOR.half];
   box([X - 0.03, 0, d0 - 0.05, X, DOOR.h + 0.05, d1 + 0.05], C.skirting);
-  box([X - 0.045, 0.01, d0, X - 0.03, DOOR.h, d1], C.pink);
-  for (const [a, b] of [[0.1, 0.5], [0.6, 0.85]]) box([X - 0.052, a, d0 + 0.1, X - 0.045, b, d1 - 0.1], '#c43f7b');
+  box([X - 0.045, 0.01, d0, X - 0.03, DOOR.h, d1], L.door);
+  for (const [a, b] of [[0.1, 0.5], [0.6, 0.85]]) box([X - 0.052, a, d0 + 0.1, X - 0.045, b, d1 - 0.1], L.doorPanels);
   box([X - 0.07, 0.56, d0 + 0.05, X - 0.045, 0.6, d0 + 0.09], C.gold);
   box([X - 0.5, 0, d0, X - 0.12, 0.014, d1], C.ink);
-  box([X - 0.02, 0.98, 1.72, X, 1.03, 2.3], C.wood);
+  box([X - 0.02, 0.98, 1.72, X, 1.03, 2.3], L.wood);
   for (const z of [1.8, 1.97, 2.14]) box([X - 0.05, 0.97, z, X - 0.02, 0.99, z + 0.02], C.ink);
   box([X - 0.09, 0.55, 1.93, X - 0.03, 0.97, 2.06], C.gold);
 
@@ -238,8 +241,8 @@ export function createDeedRoom() {
     on(a0 - 0.2, a1 + 0.2, y1 + 0.07, y1 + 0.09, 0.03, 0.05, C.ink);
     for (const [p, q] of [[a0 - 0.17, a0 + 0.05], [a1 - 0.05, a1 + 0.17]]) for (let i = 0; i < 4; i++) on(p + ((q - p) * i) / 4, p + ((q - p) * (i + 1)) / 4, y0 - 0.12, y1 + 0.07, 0.03, i % 2 ? 0.07 : 0.05, curtain);
   };
-  pane(X, 'z', -1, -1.9, -0.6, 0.62, 1.24, C.gold);
-  pane(-X, 'z', 1, -2.2, -1.5, 0.78, 1.26, C.pink);
+  pane(X, 'z', -1, -1.9, -0.6, 0.62, 1.24, L.curtains[0]);
+  pane(-X, 'z', 1, -2.2, -1.5, 0.78, 1.26, L.curtains[1]);
   pane(-X, 'z', 1, 1.35, 1.75, 0.85, 1.25, null);
   pane(Z, 'x', -1, 0.4, 0.8, 0.98, 1.3, null);
 
@@ -265,16 +268,38 @@ export function createDeedRoom() {
     pool(x, z, r, 0.03);
   }
 
+  return [parts, day, lamps, pools].map((list) => {
+    const merged = mergeGeometries(list)!;
+    for (const one of list) one.dispose();
+    return merged;
+  });
+}
+
+export function createDeedRoom(look: LookId) {
   const g = new THREE.Group();
   g.name = 'deed room';
   const solid = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), 0.95, 0.7);
   const glow = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), 0.85, 0.16);
   const bulbs = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), 0.95, 1.05);
+  let painted = look;
+  const [parts, day, lamps, pools] = shapes(LOOKS[look]);
   // (the day's windows and the lamps told apart: one goes dark at night, the other doesn't)
-  g.add(new THREE.Mesh(mergeGeometries(parts)!, solid), new THREE.Mesh(mergeGeometries(day)!, glow), new THREE.Mesh(mergeGeometries(lamps)!, bulbs), fx(new THREE.Mesh(mergeGeometries(pools)!, glowMat('#ffcf8a', 0.16))));
+  const meshes = [new THREE.Mesh(parts, solid), new THREE.Mesh(day, glow), new THREE.Mesh(lamps, bulbs), fx(new THREE.Mesh(pools, glowMat('#ffcf8a', 0.16)))];
+  g.add(...meshes);
   g.position.y = ROOM.floor;
   g.visible = false;
   // (it moves only when he goes into another home; nothing under the ground throws a shadow)
   g.traverse((o) => (o.castShadow = o.receiveShadow = false));
-  return g;
+  return {
+    g,
+    /** Painted for another home: the same meshes and materials, the old shapes let go of */
+    wear(next: LookId) {
+      if (next === painted) return;
+      painted = next;
+      shapes(LOOKS[next]).forEach((geo, i) => {
+        meshes[i].geometry.dispose();
+        meshes[i].geometry = geo;
+      });
+    },
+  };
 }
