@@ -124,7 +124,7 @@ was built.
   with a tie; single figures only, the crowd's plain. One more draw call
   for a figure wearing a tie.
 
-## Phase 4: everywhere he's drawn (built, 2026-12-25; waiting on the owner)
+## Phase 4: everywhere he's drawn (done, 2026-12-26; signed off)
 
 - **The chain** never inked (the `bare` material, kit.ts `BARE`, as the
   cars): from walking distance the ink's lines either side of it met and

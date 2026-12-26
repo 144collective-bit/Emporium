@@ -174,7 +174,7 @@ keep it up to date when what it describes changes.
   shirt with a wide collar (its edges a laid line of ink, `collarInk`),
   and a tie woven in a lattice of its own colour on single figures
   (`tied()`, the `tie` material, `tieMap()`; the crowd's is plain).
-  Phase 4 is built (waiting on the owner): the chain is never inked on
+  Phase 4 is built (signed off 2026-12-26): the chain is never inked on
   single figures (the `bare` material, kit.ts `BARE`), and the stage's
   bloom and camera are set for the white shirt and the long brim.
   Anything new on the
