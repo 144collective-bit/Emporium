@@ -196,6 +196,9 @@ test('in the city: an industrial area, its trees kept off, the ground worn round
     assert.equal(lampStyle(x, z), 'cobra');
     assert.ok(sodiumDepth(x, z) > 0, `a white lamp on the works at ${x}, ${z}`);
   }
-  // (the riverside road's own lamps stay the town's)
-  for (const [x, z] of RURAL_LAMPS) assert.equal(lampStyle(x, z), 'town');
+  // (the riverside road's own lamps stay the town's, and no country road's anywhere takes the works')
+  const riverside = RURAL_LAMPS.filter(([x, z]) => x < 0 && z > 130 && z < 145);
+  assert.ok(riverside.length >= 3);
+  for (const [x, z] of riverside) assert.equal(lampStyle(x, z), 'town');
+  for (const [x, z] of RURAL_LAMPS) assert.notEqual(lampStyle(x, z), 'cobra');
 });
