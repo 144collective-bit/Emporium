@@ -51,7 +51,12 @@ ticked here. #454 is closed, with a note, once the last is in.
   built. The start-up code 773.2 of 775 KB gz (1.1 up). Phone draws 195 over
   the campus and 195 at street level. Pictures by day and by night on the
   phone set.
-- [ ] **5. The green and the river** (Phase 5).
+- [x] **5. The green and the river** (2026-12-26; Phase 5 below), as it was
+  built. It would have taken the start-up code to 774.9 of 775 KB gz, so five
+  pieces of data only later chunks read were moved out of it first (2.3 KB:
+  `docs/guide/performance.md`): 772.6 with both. Phone draws 195 over the
+  campus and 195 at street level. Pictures by day
+  and by night on the phone set.
 - [ ] **6. Life, night and sound** (Phase 6).
 - [ ] **7. Places, the map and the review** (Phase 7: the one phase the owner
   hadn't signed off on the branch).

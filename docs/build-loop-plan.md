@@ -148,3 +148,6 @@ Nothing.
   draws 189 over the campus, 186 at street level. Its Phase 4 (the rest of the campus) is next.
 - 2026-12-26, the same run: Larkhill's Phase 4 landed, Lark Row, the science block, the students' union and the halls;
   phone draws 195 over the campus and at street level. Its Phase 5 (the green and the river) is next.
+- 2026-12-26, the night's run: Larkhill's Phase 5 landed, the sports ground, the botanic garden, the boathouse, the river
+  walk and the street trees, with 2.3 KB of drawing-only data moved out of the start-up code; phone draws 195 over the campus and at street level. Its
+  Phase 6 (life, night and sound) is next.
