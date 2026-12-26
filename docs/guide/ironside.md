@@ -101,6 +101,8 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   machines one instanced mesh of boxes (`machines()`: a part is a list of boxes and a matrix placed each frame; a new
   machine is a new part, no new draw), the smoke another; the masts are sites. The crowd's style there is `works`
   (crowdlook.ts: everyone standing about is at work, in hi-vis). The test keeps every one of them off what's solid, the streets and the footpaths.
+- **Its sound** (Phase 6d): ambience.ts's `industry` (`WORKS_SOUND` how far it carries, `HUMS.works` the town's hum there)
+  and sound.ts's hum, `clank()` and `shiftWhistle()`, the whistle on ironlife.ts's `SHIFT_EVERY`.
 - **The haulage truck** (Phase 6c): routes.ts `IRON_TRUCK_WAY` (its two stops: clear of a junction, or the way there is
   a dead end) and `IRON_TRUCK_ROUTE`, always the last but the south's bus's; life.ts `ironHome()` gives it one truck in
   the depot's red (`tests/irontrucks.test.ts`).

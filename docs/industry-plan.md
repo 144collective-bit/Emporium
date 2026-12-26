@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, under way: 6a, its data, 6b, drawn, and 6c, the truck, done 2026-12-26): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -426,7 +426,7 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   Ironside Road, against 189 and 193 after Phase 4. The full `?bench` table
   is still owed from a machine with a GPU.
 
-### Phase 6: life, night and sound
+### Phase 6: life, night and sound (done, 2026-12-26)
 
 - Workers in hi-vis (the crowd's style in `STYLES` / `districtAt()`), a shift
   change at the gates, trucks on a route to the Docks' gate and back
@@ -464,7 +464,11 @@ word to go through the phase, 2026-12-26):
   own (it queues, gives way and stops as the rest do) and put back only on
   its route (life.ts `ironHome()`). Every other route is as it was. One
   truck, not several: each is one more car for a phone to run.
-- [ ] **6d. The sound:** the `industry` layer.
+- [x] **6d. The sound** (2026-12-26): the `industry` layer in `ambience.ts`
+  (full on the quarter's land, gone 60 past it; the town's hum lower there,
+  `HUMS.works`), played by `sound.ts`: the power station's low hum, a clank
+  far off now and then, and a whistle as the shifts change (`SHIFT_EVERY`).
+  Off, as all sound is, till the visitor turns it on.
 
 ### Phase 7: places, the map and the review
 
