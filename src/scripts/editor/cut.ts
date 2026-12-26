@@ -60,6 +60,8 @@ export interface Media {
   h: number;
   /** Has it sound (a video may have none)? */
   sound: boolean;
+  /** The city's own music only: how long its beat is (s), known from how it's written, so never listened for */
+  beat?: number;
 }
 export interface Channel {
   id: string;
@@ -142,6 +144,8 @@ export const clipOf = (cut: Cut, id: string) => cut.clips.find((c) => c.id === i
 export const clipsOn = (cut: Cut, ch: string) => cut.clips.filter((c) => c.ch === ch).sort(byAt);
 /** How long the cut is (frames) */
 export const lengthOf = (cut: Cut) => cut.clips.reduce((n, c) => Math.max(n, end(c)), 0);
+/** Where its pictures and titles end (frames): how long music for it has to be */
+export const picturesEnd = (cut: Cut) => cut.clips.reduce((n, c) => (channelOf(cut, c.ch)?.kind === 'video' ? Math.max(n, end(c)) : n), 0);
 /** Where a file can go: sound (and a video's sound on its own) on a sound channel, pictures on a video one */
 export const fits = (m: Media, kind: Kind) => (kind === 'video' ? m.kind !== 'audio' : m.kind !== 'image' && m.sound);
 /** Where a clip can go */
@@ -203,6 +207,18 @@ export function addClip(cut: Cut, media: string, at: number, ch?: string): { cut
   const id = freeId('c', cut.clips);
   const next = { ...cut, clips: put(cut.clips, { id, ch: on.id, media, at: start, from: 0, len, vol: 1, mute: false, fit: 'whole', fadeIn: 0, fadeOut: 0, join: null, title: null, look: null, beats: false }) };
   return lengthOf(next) > MAX_LEN ? none : { cut: next, id };
+}
+
+/** One of the city's own tracks put under it from the start, its beats marked: on the first sound channel that's clear there, else one of its own, else after what's there */
+export function addMusic(cut: Cut, media: string): { cut: Cut; id: string } {
+  const len = mediaOf(cut, media)?.len ?? 0;
+  const clear = (c: Cut) => c.channels.find((ch) => ch.kind === 'audio' && !c.clips.some((x) => x.ch === ch.id && x.at < len));
+  let next = cut;
+  if (!clear(next)) next = addChannel(cut, 'audio');
+  const on = clear(next) ?? next.channels.find((ch) => ch.kind === 'audio')!;
+  const row = clipsOn(next, on.id);
+  const r = addClip(next, media, clear(next) || !row.length ? 0 : end(row[row.length - 1]), on.id);
+  return r.id ? { cut: setClip(r.cut, r.id, { beats: true }), id: r.id } : { cut, id: '' };
 }
 
 /** A title put in at a frame: on the front channel that's clear there, else one of its own in front */
@@ -387,6 +403,11 @@ export function snap(cut: Cut, at: number, near: number, o: { not?: string; len?
   return Math.max(0, best);
 }
 
+/** One of our own tracks' beats (s into it); null: a file's, that have to be listened for */
+export const beatsIn = (m: Media | undefined): number[] | null => {
+  const { beat, len } = m ?? {};
+  return beat && len ? Array.from({ length: Math.ceil(len / FPS / beat - 1e-6) }, (_, i) => i * beat) : null;
+};
 /** Where the marked music's beats fall on the timeline (frames). `of`: a file's own beats (s) */
 export const beatsOn = (cut: Cut, of: (media: string) => readonly number[]): number[] =>
   cut.clips.flatMap((c) => (c.beats && !channelOf(cut, c.ch)?.mute ? of(c.media).map((s) => c.at - c.from + Math.round(s * FPS)).filter((f) => f >= c.at && f < end(c)) : []));
@@ -532,7 +553,7 @@ export function cleanCut(raw: unknown): Cut | null {
       if (!m || !id(m.id) || !['video', 'image', 'audio'].includes(m.kind)) return [];
       const len = whole(m.len, 0, 1e8, 0);
       if (m.kind !== 'image' && len < 1) return [];
-      return [{ id: m.id, name: String(m.name ?? '').slice(0, 200) || 'File', kind: m.kind, len, w: whole(m.w, 0, 1e5, 0), h: whole(m.h, 0, 1e5, 0), sound: m.kind !== 'image' && m.sound === true }];
+      return [{ id: m.id, name: String(m.name ?? '').slice(0, 200) || 'File', kind: m.kind, len, w: whole(m.w, 0, 1e5, 0), h: whole(m.h, 0, 1e5, 0), sound: m.kind !== 'image' && m.sound === true, ...(m.kind === 'audio' && typeof m.beat === 'number' && m.beat >= 0.2 && m.beat <= 2 ? { beat: m.beat } : {}) }];
     }),
   );
   const seen = once(r.channels.flatMap((c): Channel[] => (c && id(c.id) && (c.kind === 'video' || c.kind === 'audio') ? [{ id: c.id, kind: c.kind, vol: vol(c.vol), mute: c.mute === true, hide: c.hide === true, duck: c.duck === true }] : [])));

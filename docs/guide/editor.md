@@ -61,6 +61,27 @@ owner's picks and its phases, is `docs/editor-plan.md`.
   cut as it was picked up (`drag.was`), so what it pushed comes back. The
   panel isn't painted while it's pressed (`pressing`), so a click lands.
 
+## The music (`src/scripts/music/`)
+
+Apart from the editor, as the game's cut scenes are to play it too.
+
+- `synth.ts` (DOM-free): plays a list of notes. The sounds are `PATCHES`
+  (waves through a low pass), `STRUCK` (keys, bells) and `DRUMS`; then the
+  dip under each kick, the echo, the room, the lift that keeps it clear on
+  a small speaker (`LIFT`), one loudness for every track (`LOUD`, about -15
+  LUFS) and rounded peaks (`PEAK`). `play()` is a generator, so the page
+  can breathe; `wavOf()` makes the file.
+- `tracks.ts` (DOM-free): `TRACKS`, each its tempo, scale, chords and
+  `bar()`, the notes of a bar at how full it is (`shapeOf()`: 1 the way in
+  and the lull, 2 going, 3 all of it). `scoreOf()` writes one out at a
+  length and lands its last chord with 2 seconds or so to ring. A new one
+  is a line in `TRACKS`: the tests hold it to its scale and its bars.
+- `make.ts`: one made a little at a time; a second or two for half a minute.
+- In the editor: the Music tab in `ui.ts` (`made()`, `hear()`, `addTune()`),
+  `addMusic()` in `cut.ts`, and `Media.beat`, how long its beat is, which
+  `beatsIn()` marks from instead of `findBeats()`. A track added is a WAV
+  among the files like any other, so it's kept in a project.
+
 ## The library
 
 mediabunny and `@mediabunny/aac-encoder` (MPL-2.0, pinned) are chunks named

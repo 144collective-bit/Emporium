@@ -95,7 +95,7 @@ it and has been retired completely. Build only on what's here.
 | The owner's live settings (places and features switched from outside) | `docs/guide/live-settings.md` |
 | Wallet log-in, multiplayer, the game server | `docs/guide/multiplayer.md` |
 | Films: the director, the trailer, director's mode (`?director`), recording it to an MP4, the cut scenes in play (`docs/film-plan.md`) | `docs/guide/film.md` |
-| The video editor (`?editor`): channels, clips, music, exporting an MP4 with sound, project files (its plan `docs/editor-plan.md`) | `docs/guide/editor.md` |
+| The video editor (`?editor`): channels, clips, the city's original music (`src/scripts/music/`), exporting an MP4 with sound, project files (its plan `docs/editor-plan.md`) | `docs/guide/editor.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |
 | Build mode and the grand station (both retired) | `docs/guide/retired.md` |
 | The nightly build loop (its standing sign-off, rules, the plan in hand and log); the improvement loop before it, closed 2026-12-24 | `docs/build-loop-plan.md`, `docs/improvement-loop-plan.md` |

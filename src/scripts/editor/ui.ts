@@ -3,7 +3,7 @@
  * them. In the arcade kit. The rules are cut.ts's; each change is a new cut (`commit`), kept in the browser as you go.
  * Its own chunk, loaded with nothing of the city.
  */
-import { addChannel, addClip, addMedia, addTitle, beatsOn, before, channelName, channelOf, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, edgeFrom, end, FADE_MAX, fits, FPS, JOIN, joinAll, joinAs, joinedTo, joinOf, JOINS, lengthOf, lookAll, MAX_CHANNELS, mediaOf, moveClip, nameOf, newCut, removeClip, setChannel, setClip, SHAPES, SIZES, sizeOf, snap, splitClip, splitSound, trimClip, type Clip, type Cut, type JoinKind, type Shape, type Size } from './cut';
+import { addChannel, addClip, addMedia, addMusic, addTitle, beatsIn, beatsOn, before, channelName, channelOf, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, edgeFrom, end, FADE_MAX, fits, FPS, JOIN, joinAll, joinAs, joinedTo, joinOf, JOINS, lengthOf, lookAll, MAX_CHANNELS, mediaOf, moveClip, nameOf, newCut, picturesEnd, removeClip, setChannel, setClip, SHAPES, SIZES, sizeOf, snap, splitClip, splitSound, trimClip, type Clip, type Cut, type JoinKind, type Shape, type Size } from './cut';
 import { cleanLook, LOOK_KEYS, lookOf, LOOKS, NO_LOOK, presetOf, PRESETS, type LookKey, type Preset } from './effects';
 import { canFx } from './fx';
 import { CantOpen, openFile, readFaces, type Opened } from './media';
@@ -11,6 +11,7 @@ import { PEAKS } from './mix';
 import { createPlayer } from './player';
 import { TITLE_COLOURS, TITLE_LOOKS, TITLE_PLACES, TITLE_SIZE, type Title, type TitleColour } from './title';
 import { fileName, openProject, packProject, PROJECT_EXT } from './project';
+import { SECS, TRACKS, trackOf } from '../music/tracks';
 import { filmsSent, filmTaken, keepCut, keepFile, keptCut, keptFile, onlyFiles } from './store';
 
 const UNDO = 100;
@@ -85,8 +86,10 @@ const CSS = `
 .ved-files canvas { width: 64px; height: 40px; background: #000; }
 .ved-files li[data-drag] { cursor: grab; }
 .ved-files p { margin: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.ved-files small { display: block; margin-top: 3px; color: var(--m-dim); font: 700 10.5px/1 var(--font-mono); }
+.ved-files small { display: block; margin-top: 3px; color: var(--m-dim); font: 700 10.5px/1.3 var(--font-mono); }
 .ved .ved-files .mk-btn { min-height: 34px; padding: 5px 9px 8px; }
+.ved .ved-tunes li { grid-template-columns: 42px minmax(0, 1fr) auto; }
+.ved .ved-tunes [data-a='hear'] { display: grid; place-items: center; }
 .ved-files .mk-x { width: 34px; height: 34px; }
 .ved-h { margin: 16px 0 7px; color: var(--m-coin); font: 700 11px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
 .ved-h:first-child { margin-top: 0; }
@@ -147,6 +150,9 @@ const CSS = `
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const X = '<svg class="mk-xi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>';
+/** Hear one of our tracks, and stop it */
+const PLAY_I = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg>';
+const STOP_I = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 4h16v16H4z" /></svg>';
 const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">${d}</svg>`;
 const EYE = icon('<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><path d="M12 10v4"/>');
 const EYE_OFF = icon('<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0zM4 4l16 16"/>');
@@ -156,7 +162,7 @@ const btn = (a: string, label: string, more = '', cls = '') => `<button type="bu
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && ((t instanceof HTMLInputElement && t.type !== 'range') || t.tagName === 'TEXTAREA');
 const secs = (f: number) => (f / FPS).toFixed(2);
 
-type Tab = 'files' | 'edit' | 'setup';
+type Tab = 'files' | 'music' | 'edit' | 'setup';
 type Sel = { clip: string } | { ch: string } | null;
 
 export async function createEditor(page: HTMLElement) {
@@ -176,7 +182,7 @@ export async function createEditor(page: HTMLElement) {
     </header>
     <div class="ved-main">
       <div class="ved-side">
-        <div class="mk-tabs" role="tablist">${(['files', 'edit', 'setup'] as const).map((t) => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
+        <div class="mk-tabs" role="tablist">${(['files', 'music', 'edit', 'setup'] as const).map((t) => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
         <div class="mk-body" data-d="side" role="tabpanel"></div>
       </div>
       <div class="ved-view">
@@ -346,7 +352,7 @@ export async function createEditor(page: HTMLElement) {
       for (const s of beats) g.fillRect(Math.round((s * FPS - c.from) * k), 0, Math.max(1, Math.min(2, k)), H);
     }
   }
-  const beatsOf = (id: string): readonly number[] => opened.get(id)?.beats ?? [];
+  const beatsOf = (id: string): readonly number[] => beatsIn(mediaOf(cut, id)) ?? opened.get(id)?.beats ?? [];
   function paintFilm(c: Clip, o: Opened, shape: number, g: CanvasRenderingContext2D, k: number) {
     const { canvas } = g;
     const kind = channelOf(cut, c.ch)?.kind;
@@ -498,6 +504,18 @@ export async function createEditor(page: HTMLElement) {
           }
         }
       }
+    } else if (tab === 'music') {
+      const cutLong = picturesEnd(cut);
+      const long = musicSecs();
+      side.innerHTML = `
+        <h2 class="ved-h">Length</h2><div class="ved-r">${([0, 15, 30, 60] as const).map((n) => btn('mlen', n ? `${n}s` : 'Video', `data-v="${n}" aria-pressed="${tuneLen === n}"`, tuneLen === n ? 'is-on' : '')).join('')}</div>
+        <p class="mk-hint">${tuneLen ? '' : cutLong ? `As long as your video: ${clock(Math.round(long * FPS))}. ` : 'No video yet, so 0:30. '}Each one starts, builds and ends in the time it has.</p>
+        <ul class="ved-files ved-tunes">${TRACKS.map((t) => {
+          const busy = tuneWork?.id === t.id;
+          const on = tunePlaying === t.id;
+          return `<li data-tune="${t.id}">${btn('hear', on ? STOP_I : PLAY_I, `data-t="${t.id}" aria-pressed="${on}" aria-label="${on ? 'Stop' : 'Hear'} ${t.name}"`, on ? 'is-on' : '')}<p>${t.name}<small>${busy ? `Making it ${tuneWork!.k}%` : t.mood}</small></p>${btn('madd', 'Add', `data-t="${t.id}" aria-label="Add ${t.name} to the timeline"`)}</li>`;
+        }).join('')}</ul>
+        <p class="mk-hint">The city's own music, made on this device. It goes under your video from the start, with its beats marked to cut on.</p>`;
     } else if (tab === 'edit') {
       const c = theClip();
       const ch = sel && 'ch' in sel ? channelOf(cut, sel.ch) : undefined;
@@ -552,7 +570,91 @@ export async function createEditor(page: HTMLElement) {
       if (tab === 'files') paintSide();
     }, signal).catch(() => undefined);
   }
-  async function bring(name: string, blob: Blob): Promise<boolean> {
+  function playIt() {
+    quiet();
+    if (player.playing) player.pause();
+    else player.play();
+  }
+  /** One of our own tracks: how long (s; 0: as long as the video), the one being made, the one being heard, and the last few made */
+  let tuneLen: 0 | 15 | 30 | 60 = 0;
+  let tuneWork: { id: string; k: number; ac: AbortController } | null = null;
+  let tunePlaying = '';
+  const tune = new Audio();
+  const tunes = new Map<string, { blob: Blob; beat: number }>();
+  const musicSecs = () => tuneLen || Math.min(SECS.max, Math.max(SECS.min, picturesEnd(cut) / FPS || 30));
+  const repaintMusic = () => tab === 'music' && paintSide();
+  /** Both let go: what's being made and what's heard */
+  function hush() {
+    tuneWork?.ac.abort();
+    tuneWork = null;
+    quiet();
+  }
+  function quiet() {
+    if (!tunePlaying) return;
+    tunePlaying = '';
+    tune.pause();
+    URL.revokeObjectURL(tune.src);
+    tune.removeAttribute('src');
+    repaintMusic();
+  }
+  tune.addEventListener('ended', quiet);
+  async function made(id: string) {
+    hush();
+    const secs = musicSecs();
+    const key = `${id} ${secs}`;
+    const was = tunes.get(key);
+    if (was) return was;
+    const work = (tuneWork = { id, k: 0, ac: new AbortController() });
+    repaintMusic();
+    const { makeTrack } = await import('../music/make');
+    const r = await makeTrack(id, secs, work.ac.signal, (k) => {
+      work.k = Math.round(k * 100);
+      const small = side.querySelector(`[data-tune="${id}"] small`);
+      if (small && tuneWork === work) small.textContent = `Making it ${work.k}%`;
+    });
+    if (!r || tuneWork !== work) return null;
+    tuneWork = null;
+    // (the last three kept, so hearing one and then adding it makes it once)
+    if (tunes.size > 2) tunes.delete(tunes.keys().next().value!);
+    tunes.set(key, r);
+    return r;
+  }
+  async function hear(id: string) {
+    if (tunePlaying === id) return quiet();
+    player.pause();
+    const r = await made(id);
+    if (!r || tab !== 'music') return;
+    tune.src = URL.createObjectURL(r.blob);
+    tunePlaying = id;
+    repaintMusic();
+    // (a browser that won't start it so long after the press: the next press does, it's made by then)
+    await tune.play().catch(() => {
+      if (tunePlaying !== id) return;
+      quiet();
+      say('Ready: press it again to hear it');
+    });
+  }
+  async function addTune(id: string) {
+    const { signal } = life;
+    const r = await made(id);
+    repaintMusic();
+    if (!r || signal.aborted) return;
+    const name = `${trackOf(id)!.name}.wav`;
+    const m = await bring(name, r.blob, r.beat);
+    if (!m) return;
+    const first = !cut.clips.length;
+    const on = addMusic(cut, m);
+    if (!on.id) return say('No more room: ten minutes at most');
+    commit(on.cut);
+    if (first) fitAll();
+    // (picked, but the tracks stay up: another may be wanted)
+    sel = { clip: on.id };
+    paintTime();
+    paintBar();
+    seeIt(clipOf(cut, on.id)!);
+    say(`${trackOf(id)!.name} is on ${channelName(cut, clipOf(cut, on.id)!.ch)}`);
+  }
+  async function bring(name: string, blob: Blob, beat = 0): Promise<string> {
     loading++;
     paintBar();
     if (tab === 'files') paintSide();
@@ -561,16 +663,16 @@ export async function createEditor(page: HTMLElement) {
       const o = await openFile(blob, name);
       if (signal.aborted) {
         o.close();
-        return false;
+        return '';
       }
-      const r = addMedia(cut, { ...o.info, name }, `m${nextId}`);
+      const r = addMedia(cut, { ...o.info, name, ...(beat ? { beat } : {}) }, `m${nextId}`);
       hold(r.id, o, blob);
       commit(r.cut);
       await keepFile(r.id, blob).catch(lost);
-      return true;
+      return r.id;
     } catch (e) {
       say(e instanceof CantOpen ? e.message : `${name}: this file can't be read`, 6000);
-      return false;
+      return '';
     } finally {
       loading--;
       paintBar();
@@ -586,6 +688,7 @@ export async function createEditor(page: HTMLElement) {
   }
   /** Everything let go: another project's coming in */
   function clear(next: Cut) {
+    hush();
     player.pause();
     life.abort();
     life = new AbortController();
@@ -651,6 +754,7 @@ export async function createEditor(page: HTMLElement) {
   async function exportIt() {
     if (exporting || !cut.clips.length) return;
     if (loading) return say('Still opening files');
+    quiet();
     player.pause();
     const ac = (exporting = new AbortController());
     const back = document.createElement('div');
@@ -753,7 +857,7 @@ export async function createEditor(page: HTMLElement) {
       case 'export': return void exportIt();
       case 'leave': return void (location.href = location.pathname);
       case 'pick': return $('pick').click();
-      case 'play': return player.playing ? player.pause() : player.play();
+      case 'play': return playIt();
       case 'prev': return player.seek(edgeFrom(cut, f, -1));
       case 'next': return player.seek(edgeFrom(cut, f, 1));
       case 'in': return setZoom(zoom * ZOOM.step);
@@ -765,6 +869,12 @@ export async function createEditor(page: HTMLElement) {
         return b.setAttribute('aria-pressed', String(snapping));
       case 'addv': return commit(addChannel(cut, 'video'));
       case 'adda': return commit(addChannel(cut, 'audio'));
+      case 'mlen':
+        hush();
+        tuneLen = Number(b.dataset.v) as typeof tuneLen;
+        return paintSide();
+      case 'hear': return void hear(b.dataset.t!);
+      case 'madd': return void addTune(b.dataset.t!);
       case 'put': {
         const m = mediaOf(cut, b.dataset.m!);
         if (!m) return;
@@ -812,7 +922,7 @@ export async function createEditor(page: HTMLElement) {
         return say(`${c.look ? 'On' : 'Off'} every clip on ${channelName(cut, c.ch)}`);
       case 'beats': {
         if (!c) return;
-        const found = opened.get(c.media)?.beats;
+        const found = beatsIn(mediaOf(cut, c.media)) ?? opened.get(c.media)?.beats;
         if (!c.beats && !found) return say('Still listening to it: try again in a moment');
         if (!c.beats && !found!.length) return say('No steady beat found in this one');
         return commit(setClip(cut, c.id, { beats: !c.beats }));
@@ -876,6 +986,7 @@ export async function createEditor(page: HTMLElement) {
     if (!b || back(b)) return;
     if (b.dataset.a) act(b.dataset.a, b);
     else if (b.dataset.tab) {
+      quiet();
       tab = b.dataset.tab as Tab;
       paintSide();
     } else if (b.dataset.ch) select({ ch: b.dataset.ch });
@@ -1113,7 +1224,7 @@ export async function createEditor(page: HTMLElement) {
         f();
       };
       if (clip && (k === 'enter' || k === ' ')) go(() => select({ clip: clip.dataset.clip! }));
-      else if (k === ' ' && !onButton) go(() => (player.playing ? player.pause() : player.play()));
+      else if (k === ' ' && !onButton) go(playIt);
       else if (mod && k === 'z') go(() => (e.shiftKey ? step(redo, undo) : step(undo, redo)));
       else if (mod && k === 'y') go(() => step(redo, undo));
       else if (mod && k === 'd') go(() => act('copy', el));

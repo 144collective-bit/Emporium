@@ -71,10 +71,18 @@ owner's picks:
   channels; one too soon after another is a straight cut, and says so. A
   glitch's strips change six times a second at most.
 
-### Phase 4: original music
+### Phase 4: original music (built 2026-12-26, waiting on the owner)
 
-Short tracks made in code, in the city's style: picked in the editor, and
-played by the cut scenes in the game.
+- **Six tracks** written for the city, each worked out in code on the
+  device (no recordings, nobody else's music): Night Drive, First Bell,
+  Slow Morning, Neon Rise, Full Throttle and Sector 7.
+- **Any length**, 6 seconds to 3 minutes: as long as the video by default,
+  or 15, 30 or 60 seconds. Each has a way in, a build and an ending of its
+  own at that length, its tempo bent a little (7% at most) to land it.
+- **The Music tab:** hear one, add one. It goes under the video from the
+  start on a clear sound channel, its beats already marked (known from the
+  notes, not listened for).
+- The game's cut scenes play them in Phase 5.
 
 ### Phase 5: the cut scenes' sound
 

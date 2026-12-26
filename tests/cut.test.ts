@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanLook, LOOK_KEYS, lookOf, moveIn, presetOf, PRESETS, shakeAt, washIn, type Preset } from '../src/scripts/editor/effects';
-import { beatsOn, joinAs, JOINS, lookAll, type JoinKind } from '../src/scripts/editor/cut';
-import { addChannel, addClip, addMedia, addTitle, channelName, cleanCut, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, DUCK, edgeFrom, end, FPS, framed, JOIN, joinAll, joinOf, lengthOf, MAX_CHANNELS, MAX_LEN, moveClip, nameOf, newCut, picturesAt, removeClip, setChannel, setClip, sizeOf, snap, soundsIn, spanOf, splitClip, splitSound, STILL, TITLE_LEN, trimClip, type Cut } from '../src/scripts/editor/cut';
+import { addMusic, beatsIn, beatsOn, joinAs, JOINS, lookAll, picturesEnd, type JoinKind } from '../src/scripts/editor/cut';
+import { addChannel, addClip, addMedia, addTitle, channelName, cleanCut, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, DUCK, edgeFrom, end, FPS, framed, JOIN, joinAll, joinOf, lengthOf, MAX_CHANNELS, MAX_LEN, mediaOf, moveClip, nameOf, newCut, picturesAt, removeClip, setChannel, setClip, sizeOf, snap, soundsIn, spanOf, splitClip, splitSound, STILL, TITLE_LEN, trimClip, type Cut } from '../src/scripts/editor/cut';
 import { addPeaks, levelsFrom, limit, limitCurve, PEAKS, pieceOf, SHAPE_IN } from '../src/scripts/editor/mix';
 import { cleanTitle, layTitle, newTitle } from '../src/scripts/editor/title';
 import { fileName, openProject, packProject } from '../src/scripts/editor/project';
@@ -490,4 +490,32 @@ test('beats marked where the music is, and snapped to', () => {
   assert.deepEqual(beatsOn(cut, of), [130, 145, 160]);
   assert.equal(snap(cut, 147, 5, { also: beatsOn(cut, of) }), 145);
   assert.deepEqual(beatsOn(setChannel(cut, 'a1', { mute: true }), of), []);
+});
+
+test('our own music goes under it from the start, beats marked: the first clear sound channel, else one of its own, else after the rest', () => {
+  let cut = addClip(kit(), 'm1', 0).cut;
+  assert.equal(picturesEnd(cut), 300);
+  const m = addMedia(cut, { name: 'Night Drive.wav', kind: 'audio', len: 300, w: 0, h: 0, sound: true, beat: 0.5 });
+  let r = addMusic(m.cut, m.id);
+  const first = clipOf(r.cut, r.id)!;
+  assert.deepEqual([first.ch, first.at, first.len, first.beats], ['a1', 0, 300, true]);
+  assert.equal(picturesEnd(r.cut), 300, "sound doesn't count");
+  // its beats come from how it's written: twenty in ten seconds
+  assert.deepEqual(beatsIn(mediaOf(r.cut, m.id))!.slice(0, 3), [0, 0.5, 1]);
+  assert.equal(beatsIn(mediaOf(r.cut, m.id))!.length, 20);
+  assert.equal(beatsIn(mediaOf(r.cut, 'm2')), null, "a file's are listened for");
+  // more of them: a channel each, and then after what's there
+  const on: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    r = addMusic(r.cut, m.id);
+    on.push(clipOf(r.cut, r.id)!.ch);
+  }
+  cut = r.cut;
+  assert.equal(on[0], 'a2');
+  assert.equal(cut.channels.filter((c) => c.kind === 'audio').length, MAX_CHANNELS);
+  assert.ok(clipsOn(cut, 'a1').length > 1);
+  assert.equal(clipsOn(cut, 'a1')[1].at, 300);
+  // kept in a project; a beat that can't be isn't
+  assert.equal(mediaOf(cleanCut(JSON.parse(JSON.stringify(cut)))!, m.id)!.beat, 0.5);
+  for (const beat of [0, -1, 99, 'x', null]) assert.equal(mediaOf(cleanCut({ ...cut, media: cut.media.map((x) => ({ ...x, beat })) })!, m.id)!.beat, undefined);
 });
