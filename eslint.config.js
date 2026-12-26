@@ -231,6 +231,7 @@ const DOM_FREE = [
   'src/scripts/city3d/ironworks.ts',
   'src/scripts/city3d/ironknoll.ts',
   'src/scripts/city3d/ironscrap.ts',
+  'src/scripts/city3d/ironlife.ts',
   'src/scripts/city3d/sunbell.ts',
   'src/scripts/city3d/endswest.ts',
   'src/scripts/city3d/endsterraces.ts',
