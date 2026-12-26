@@ -125,3 +125,5 @@ Nothing.
   ring, 193 at street level. Phase 6 (life, night and sound) is next.
 - 2026-12-26, carried on at the owner's word ("Keep going through Phase 6, merge on green"): Phase 6 split into four
   steps; 6a merged, its data (`ironlife.ts`) and tests. 6b (drawn) is next.
+- 2026-12-26, the same run: 6b merged, the quarter's life drawn in two draws; phone draws 193 over the ring, about
+  197 at street level. 6c (the trucks) is next.

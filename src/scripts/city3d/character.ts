@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
 import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
 import { BARE, canvasTex, lit, liveTex, moving, neon, toon } from './kit';
+import { coverUp } from './crowdlook';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
 import { makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
@@ -647,6 +648,9 @@ export const CROWD_VIEW = {
   /** The camera's near plane (anyone it would cut open isn't drawn: lens.ts `onLens()`) */
   near: 0.5,
 };
+/** The wardrobe's items that are someone's legs, and their feet (wardrobe.ts `items()`) */
+const LEG_ITEMS = new Set(['trousers', 'joggers', 'cargoPants', 'shorts', 'denim', 'chinos', 'workPants']);
+const FOOT_ITEMS = new Set(['dressShoes', 'sneakers', 'hightops', 'runners', 'loafers', 'derbies', 'workBoots', 'slides']);
 /** People nearer the camera than this get the crowd's detail, the rest the far one (and past `CROWD_FAR` nobody is drawn) */
 const CROWD_NEAR = 12;
 const CROWD_NEAR_LIGHT = 8;
@@ -882,7 +886,10 @@ export function createCrowd(parent: THREE.Object3D, outfits: Outfit[], opts: { l
     },
     dress(i, o) {
       const kind = outfits[i].kind;
-      const fitted: Outfit = { ...o, kind };
+      // (never without legs or feet: what the meshes can't draw swapped for what they can, crowdlook.ts `coverUp()`)
+      const fitted = coverUp({ ...o, kind }, (part, q) =>
+        ([1, 0] as Detail[]).every((l) => items(l, true).every((it) => !(part === 'legs' ? LEG_ITEMS : FOOT_ITEMS).has(it.id) || !it.when(q) || canWear(i, kind, l, it)))
+      );
       outfits[i] = fitted;
       setWardrobeRow(rowOf + i, rowFor(fitted, (q, it) => canWear(i, kind, q, it)));
     },

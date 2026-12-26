@@ -6,7 +6,8 @@
 // held to the vertex work they had, about.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CROWD_KINDS, CROWD_KINDS_LIGHT, HI_VIS, STYLES, cityOutfit, districtAt, roleOf, seeded, type District, type Role } from '../src/scripts/city3d/crowdlook';
+import { readFileSync } from 'node:fs';
+import { CROWD_KINDS, CROWD_KINDS_LIGHT, HI_VIS, STYLES, cityOutfit, coverUp, districtAt, roleOf, seeded, type District, type Role } from '../src/scripts/city3d/crowdlook';
 import { bottomsOf, items, shoesOf, type Detail, type Outfit, type OutfitKind } from '../src/scripts/city3d/wardrobe';
 import { ENDSWOOD_RECT, inEndswood } from '../src/scripts/city3d/endswood';
 import { inTrenches } from '../src/scripts/city3d/trenches';
@@ -122,7 +123,10 @@ test("the roles' rules: joggers and cyclists in track, kids bright with the cap 
     assert.ok(share(d, (o) => !!o.capBack, 'kid') > 0.15, `${d}'s kids with the cap back`);
     assert.equal(share(d, (o) => o.kind === 'suit' && o.top === '#16141f' && !o.cap && o.lens === '#2b2b36', 'guard'), 1, `${d}'s bouncers in black`);
   }
-  for (const d of ['docks', 'yards'] as District[]) assert.equal(share(d, (o) => HI_VIS.includes(o.top), 'worker'), 1, `${d}'s workers in hi-vis`);
+  for (const d of ['docks', 'yards', 'works'] as District[]) assert.equal(share(d, (o) => HI_VIS.includes(o.top), 'worker'), 1, `${d}'s workers in hi-vis`);
+  // (Ironside Works: everyone standing about its yards is at work)
+  assert.equal(share('works', (o) => HI_VIS.includes(o.top), 'idle'), 1);
+  assert.equal(districtAt(-690, 250), 'works');
   assert.equal(share('town', (o) => HI_VIS.includes(o.top), 'worker'), 0, "the town's workers plain");
   // Phones carry no track: a jogger falls back to a hoodie, never a suit
   for (let i = 0; i < 20; i++) assert.equal(cityOutfit(seeded(i / 20), { role: 'jog', kinds: ['suit', 'hoodie'] }).kind, 'hoodie');
@@ -225,5 +229,27 @@ test("the crowd's meshes hold about the vertex work they had: the far crowd's wi
   for (const [name, kinds, q, light, max] of limits) {
     const v = cost(kinds, q, light);
     assert.ok(v <= max, `${name}: ${v} vertices over the kinds' meshes (at most ${max})`);
+  }
+});
+
+test('someone dressed late is never left without legs or feet: what the crowd carries, never nothing', () => {
+  const o: Outfit = { ...cityOutfit(seeded(0.3), { district: 'works', role: 'idle' }), bottoms: 'work', shoeStyle: 'boot' };
+  const has = (legs: string[], feet: string[]) => (part: 'legs' | 'feet', q: Outfit) => (part === 'legs' ? legs.includes(q.bottoms!) : feet.includes(q.shoeStyle!));
+  // Everything to hand: as they were
+  assert.equal(coverUp(o, has(['work', 'joggers'], ['boot'])), o);
+  // No work trousers in the crowd: the nearest thing that is, the rest of them as it was
+  const swapped = coverUp(o, has(['joggers', 'cargo'], ['sneaker']));
+  assert.deepEqual(swapped, { ...o, bottoms: 'cargo', shoeStyle: 'sneaker' });
+  // Every kind of legs and feet can be fallen back on, whichever one the crowd has
+  for (const b of ['cargo', 'joggers', 'denim', 'chinos', 'trousers', 'shorts']) assert.equal(coverUp(o, has([b], ['boot'])).bottoms, b);
+  for (const f of ['sneaker', 'runner', 'hightop', 'derby', 'loafer', 'dress', 'slide']) assert.equal(coverUp(o, has(['work'], [f])).shoeStyle, f);
+});
+
+test("the crowd's legs and feet by name (character.ts) are the wardrobe's own items", () => {
+  const src = readFileSync('src/scripts/city3d/character.ts', 'utf8');
+  for (const set of ['LEG_ITEMS', 'FOOT_ITEMS']) {
+    const ids = [...src.match(new RegExp(`${set} = new Set\\(\\[(.*?)\\]`))![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    assert.ok(ids.length >= 7);
+    for (const id of ids) assert.ok(items(1, true).some((it) => it.id === id), `${id} isn't in the wardrobe`);
   }
 });
