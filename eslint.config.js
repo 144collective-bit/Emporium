@@ -7,6 +7,8 @@ import tseslint from 'typescript-eslint';
 
 /** The DOM-free rules files: no `document`, `window` or `localStorage` in them (a test or the server would fail to load; three.js's maths is fine in Node) */
 const DOM_FREE = [
+  'src/scripts/city3d/deedhomes.ts',
+  'src/scripts/city3d/deedhomesfrom.ts',
   'src/scripts/city3d/film.ts',
   'src/scripts/city3d/films.ts',
   'src/scripts/city3d/filmedit.ts',

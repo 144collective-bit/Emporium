@@ -142,5 +142,7 @@ keep it up to date when what it describes changes.
   on the sidewalks with their arms over the street.
 - `tests/estateworker.test.ts` (the deeds experiment's branch only, docs/deeds-plan.md): its Worker's config apart from
   `emporium` in name, address and storage, the rest in step with it, and the deploy Action by hand, that Worker only.
+- `tests/deedhomes.test.ts` (the same branch): the city held to the deeds' list of homes (`src/data/deed-homes.json`),
+  every ID and name once, every front door on its house and behind its own gate.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

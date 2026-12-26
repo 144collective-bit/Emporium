@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phase 0 is built and not yet deployed; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phase 1 is built; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -57,8 +57,12 @@ The city never sells, mints, moves or prices an NFT, and never asks a wallet to 
 | Endswood's council semis | 12 (6 pairs) | `council.ts` `SEMIS` |
 | Aldwyn's Green's terraces | 232 | `southterraces.ts` `HOUSES` |
 | Sunridge's houses | 110 | `sunhouses.ts` `HOUSES` |
-| Crestmont's mansions | 12 | `mansions.ts` `MANSIONS` |
-| **Total** | **382** | |
+| Crestmont's mansions, on the hills | 12 | `mansions.ts` `MANSIONS` |
+| Crestmont's estate houses, on the Flats | 34 | `estates.ts` `ESTATES` |
+| **Total** | **416** | |
+
+(The first count, 382, missed the estate houses.) Left out: Endswood's blocks of flats and Lot 9's 58 trailers.
+Every one is listed by street in [deeds-homes](deeds-homes.md).
 
 ## How it works
 
@@ -187,8 +191,11 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
   own. The existing `emporium` Worker's config isn't touched, and this branch's deploy Action can only reach the new
   one (`tests/estateworker.test.ts`). *Done when: the city opens at the new address, with
   nothing new in it.*
-- [ ] **Phase 1: the list of homes.** A rules file with no drawing in it: each home's ID, street, kind, place and front
-  door. Tests that no ID repeats and none has moved. *Done when: the tests pass and the owner has read the list.*
+- [ ] **Phase 1: the list of homes** (built 2026-12-26, for the owner to read: [deeds-homes](deeds-homes.md)). Each home's
+  ID, street, kind, place and front door, frozen in `src/data/deed-homes.json` and read through `deedhomes.ts`, which
+  nothing in the game or the server loads yet. `tests/deedhomes.test.ts` works every home out again from the city
+  (`deedhomesfrom.ts`) and fails if one has moved, changed size or been renumbered; `npm run deedhomes` adds new houses
+  and never changes one already listed. *Done when: the tests pass and the owner has read the list.*
 - [ ] **Phase 2: one home, no blockchain.** One bungalow with a door that locks and an inside to walk. Who owns it is
   made up, on the server. *Done when: it feels good on a phone, and the speed targets are met.*
 - [ ] **Phase 3: asking the blockchain.** The server reads one real test NFT. Tried with the right wallet, the wrong
@@ -226,3 +233,5 @@ its holder; visitors by invitation.
   `emporium` on every push, this branch's too, and fails each time. It should be disconnected in the dashboard, as
   `server/README.md` says, before this branch goes further. The deploy Action's Cloudflare keys are in place; its last
   runs (November) failed on the server's type check, which passes now.
+- 2026-12-26: the owner's "Not yet" to the first deploy, and yes to Phase 1. Built: 416 homes on 38 streets (this plan
+  had said 382: Crestmont's 34 estate houses were missed). Nothing in the game changes.
