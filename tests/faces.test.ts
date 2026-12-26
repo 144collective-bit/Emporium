@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { HAIR_CUTS, HEAD_SCALE, items, lookOutfit, PLAYER, shapeHead, type Detail, type Outfit } from '../src/scripts/city3d/wardrobe';
+import { HAIR_CUTS, HEAD_SCALE, HEAD_SIZE, headStretch, items, lookOutfit, PLAYER, shapeHead, type Detail, type Outfit } from '../src/scripts/city3d/wardrobe';
 import { CUT_IDS, DEFAULT_LOOK, PALETTE, SHAPE_IDS, cleanLook, type Look } from '../src/scripts/net/profile-data';
 import { headFront, headGeometry, headRow, inHead, HEAD_TOP } from '../src/scripts/city3d/body';
 import { HAIR_COLORS, HAIR_DYES, MASKED_SHARE, SKIN_TONES, cityOutfit, seeded } from '../src/scripts/city3d/crowdlook';
@@ -205,6 +205,21 @@ test('faces: the head shapes stretch about the head bone by the weight on it, wi
   assert.equal(lookOutfit({ ...face, shape: 'standard' }).headShape, undefined);
   for (const v of SHAPE_IDS) assert.equal(cleanLook({ ...face, shape: v }).shape, v);
   assert.equal(cleanLook({ ...face, shape: 'cube' }).shape, 'standard');
+});
+
+// (docs/likeness-plan.md Phase 1)
+test("faces: Degen's head is drawn bigger than it's modelled, a shape's stretch on top; a character's head keeps its size", () => {
+  assert.ok(HEAD_SIZE > 1.1 && HEAD_SIZE < 1.3, `between a real head's size and the art's: ${HEAD_SIZE}`);
+  // (the balaclava: the art's head at Degen's size, whatever shape is saved under it)
+  assert.deepEqual(headStretch(PLAYER), [HEAD_SIZE, HEAD_SIZE, HEAD_SIZE]);
+  assert.deepEqual(headStretch({ headShape: 'long' }), [HEAD_SIZE, HEAD_SIZE, HEAD_SIZE]);
+  for (const id of SHAPE_IDS) {
+    const s = headStretch({ face: true, headShape: id });
+    HEAD_SCALE[id].forEach((v, k) => assert.ok(Math.abs(s[k] - v * HEAD_SIZE) < 1e-12, id));
+    // (one array a shape: a figure's pieces and the crowd's rows are all given the same)
+    assert.equal(headStretch({ face: true, headShape: id }), s);
+    assert.deepEqual(headStretch({ face: true, headShape: id, character: 'slimewhale' }), HEAD_SCALE[id], `${id}: a character's head`);
+  }
 });
 
 test("faces: the crowd wears every cut and shape, seeded", () => {

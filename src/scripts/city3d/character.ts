@@ -24,11 +24,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MARK_IDS, type MarkId, type PatternId } from '../net/profile-data';
 import { ATLAS_COLS, ATLAS_ROWS, BOX_ROW, CAP_WORD, MARK_ART, WORD_ROW } from './marks';
-import { lit, liveTex, moving, neon, toon } from './kit';
+import { BARE, canvasTex, lit, liveTex, moving, neon, toon } from './kit';
 import { crowdFrame, type CrowdClip } from './crowdclips';
 import { SHAPE_TEXEL, WARDROBE_W, addWardrobe, crowdDepth, crowdTexture, crowdVersion, setCrowdHead, setWardrobeRow } from './crowdskin';
 import { makeSkeleton, newPose, poseSkeleton, BONE_INDEX, type BoneName, type Joint, type Pose, type Skeleton } from './skeleton';
-import { BLACK, COLOR_KEYS, HEAD_SCALE, PLAYER, SKIN, items as wardrobe, shapeHead, paintMerge, restSkin, shadeRGB, useHeads, type ColorKey, type Detail, type Item, type LogoOf, type Mat, type Outfit, type Piece } from './wardrobe';
+import { BLACK, COLOR_KEYS, MASK, PLAYER, headStretch, SKIN, items as wardrobe, shapeHead, paintMerge, restSkin, shadeRGB, useHeads, type ColorKey, type Detail, type Item, type LogoOf, type Mat, type Outfit, type Piece } from './wardrobe';
 import { onLens } from './lens';
 import { lazy } from './lazy';
 import { headModel } from './body';
@@ -61,11 +61,11 @@ const outfitColor = (o: Outfit, k: ColorKey): string =>
   k === 'head'
     ? o.face
       ? (o.skin ?? SKIN)
-      : BLACK
+      : MASK
     : k === 'skin'
       ? (o.skin ?? SKIN)
       : ((o[k] as string | undefined) ??
-        (k === 'lens' ? '#22d07a' : k === 'ink' ? '#16c7b5' : k === 'shirt' ? '#cfcedb' : k === 'frame' ? '#0d0c14' : k === 'gear' ? '#2b2a33' : k === 'hair' ? BLACK : '#ff00ff'));
+        (k === 'lens' ? '#22d07a' : k === 'ink' ? '#16c7b5' : k === 'shirt' ? '#e4e3ea' : k === 'frame' ? '#0d0c14' : k === 'gear' ? '#2b2a33' : k === 'hair' ? BLACK : '#ff00ff'));
 
 /* ---------- The wardrobe, with the soldiers' rifle (guns.ts draws it, so it's added here) ---------- */
 
@@ -129,6 +129,7 @@ let neonMat: THREE.MeshBasicMaterial | null = null;
 let plainMat: THREE.Material | null = null;
 let doubleMat: THREE.Material | null = null;
 let logoMat: THREE.Material | null = null;
+let tieMat: THREE.Material | null = null;
 let atlas: THREE.Texture | null = null;
 /**
  * The marks (marks.ts) in one atlas, white on clear, their dark parts and
@@ -296,6 +297,75 @@ function textures() {
   });
   return texCache as Required<typeof texCache>;
 }
+/**
+ * The shades' lenses as the art has them (docs/likeness-plan.md Phase 1): smoked dark across the top, clearing to
+ * the lens's own colour at the bottom, two streaks of glare slanting across. Grey, multiplied into the lens's colour;
+ * its bottom left corner is plain white, where a lens with no uv of its own reads it (the goggles: as they were).
+ */
+let lensTex: THREE.Texture | null = null;
+const lensMap = () =>
+  (lensTex ??= canvasTex(64, 64, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1c1a18');
+    g.addColorStop(0.3, '#3a3a36');
+    g.addColorStop(0.62, '#a8a8a8');
+    g.addColorStop(0.86, '#ffffff');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    // The glare: two bands leaning as the art's, fading out towards the bottom
+    const fade = c.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, 'rgba(255,255,255,0.42)');
+    fade.addColorStop(0.6, 'rgba(255,255,255,0.3)');
+    fade.addColorStop(0.9, 'rgba(255,255,255,0)');
+    c.fillStyle = fade;
+    for (const [x, bw] of [
+      [0.16, 0.13],
+      [0.4, 0.09],
+    ]) {
+      c.beginPath();
+      c.moveTo(x * w, 0);
+      c.lineTo((x + bw) * w, 0);
+      c.lineTo((x + bw + 0.3) * w, h);
+      c.lineTo((x + 0.3) * w, h);
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, h - 2, w, 2);
+  }));
+/**
+ * A tie's weave, as the art's (docs/likeness-plan.md Phase 3): a slanting lattice in the tie's colour on a ground of
+ * the same much darker, each band passing over one and under the next. One repeat, multiplied into the tie's colour.
+ */
+let tieTex: THREE.Texture | null = null;
+const tieMap = () => {
+  if (tieTex) return tieTex;
+  tieTex = canvasTex(64, 64, (c, w) => {
+    const GROUND = '#4c4c4c';
+    c.fillStyle = GROUND;
+    c.fillRect(0, 0, w, w);
+    const h = w / 2;
+    // (a band through a crossing, from halfway to the last to halfway to the next; the one on top edged with the ground)
+    const band = (x: number, y: number, s: number, wide: number, tone: string) => {
+      c.strokeStyle = tone;
+      c.lineWidth = wide;
+      c.beginPath();
+      c.moveTo(x - h / 2 - 1, y - s * (h / 2 + 1));
+      c.lineTo(x + h / 2 + 1, y + s * (h / 2 + 1));
+      c.stroke();
+    };
+    for (let i = -1; i <= 3; i++)
+      for (let j = -1; j <= 3; j++) {
+        if ((i + j) % 2) continue;
+        const over = i % 2 ? 1 : -1;
+        band(i * h, j * h, -over, w * 0.13, '#ffffff');
+        band(i * h, j * h, over, w * 0.27, GROUND);
+        band(i * h, j * h, over, w * 0.13, '#ffffff');
+      }
+  });
+  tieTex.wrapS = tieTex.wrapT = THREE.RepeatWrapping;
+  return tieTex;
+};
 /** The material for a piece: plain pieces are coloured per vertex (and per instance in a crowd) */
 function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'lens') {
@@ -304,6 +374,9 @@ function material(m: Mat | undefined, o?: Outfit): THREE.Material {
       new THREE.MeshToonMaterial({
         color: c.clone().multiplyScalar(0.42),
         emissive: c,
+        // (smoked at the top, as the art's: both what the light shows and the glow)
+        map: lensMap(),
+        emissiveMap: lensMap(),
       }),
       0.12,
       0.7
@@ -312,6 +385,7 @@ function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'patch') return new THREE.MeshToonMaterial({ map: textures().patch });
   // Every mark from one atlas, in the outfit's ink (per vertex); its cut-out edge from the alpha
   if (m === 'logo') return (logoMat ??= new THREE.MeshToonMaterial({ map: logoAtlas(), vertexColors: true, alphaTest: 0.5 }));
+  if (m === 'tie') return (tieMat ??= new THREE.MeshToonMaterial({ map: tieMap(), vertexColors: true }));
   if (m === 'double')
     return (doubleMat ??= toon('#ffffff', {
       side: THREE.DoubleSide,
@@ -375,8 +449,8 @@ function skinPiece(p: Piece, rest: THREE.Matrix4, color: THREE.Color) {
   return g;
 }
 
-/** An outfit's head stretch (docs/faces-plan.md Phase 3): unmasked only, the balaclava keeps the art's head */
-const stretchOf = (o: Outfit) => HEAD_SCALE[(o.face && o.headShape) || 'standard'];
+/** An outfit's head stretch (wardrobe.ts `headStretch()`: its shape, docs/faces-plan.md Phase 3, at Degen's size, docs/likeness-plan.md) */
+const stretchOf = headStretch;
 /** A skinned piece at rest stretched with the head (wardrobe.ts `shapeHead()`), about the head bone's point */
 function stretchHead(g: THREE.BufferGeometry, s: readonly [number, number, number], pivot: THREE.Vector3) {
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -431,7 +505,7 @@ function atlasUV(geo: THREE.BufferGeometry, id: MarkId) {
 
 /**
  * One figure: the skinned body (skeleton.ts) with everything it wears as
- * one mesh coloured per vertex, plus one each for the lenses, the cap
+ * one mesh coloured per vertex, plus one each for the lenses, a tie, the shades' chain, the cap
  * patch and the raised hood (both sides drawn), so a figure is about four
  * draw calls whatever he wears. Things in the hand (a rifle, a crowd
  * shopper's bag or phone) ride the hand bone unbent.
@@ -473,7 +547,7 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
       const key = mat ?? '';
       if (!skinned.has(key)) skinned.set(key, { mat, list: [] });
       const g = skinPiece(p, sk.j[p.joint].matrixWorld, color);
-      if (stretch !== HEAD_SCALE.standard) stretchHead(g, stretch, pivot);
+      if (stretch.some((v) => v !== 1)) stretchHead(g, stretch, pivot);
       if (p.logo) p.geo.dispose();
       // (the print is laid out on the cloth where it is at rest, so it moves with it)
       if (mat === 'pattern') {
@@ -489,6 +563,8 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
     for (const g of b.list) g.dispose();
     const mesh = new THREE.SkinnedMesh(geo, b.mat === 'pattern' ? patternMaterial(print!) : material(b.mat, o));
     mesh.castShadow = true;
+    // (never inked: the shades' chain)
+    if (b.mat === 'bare') mesh.layers.set(BARE);
     // Its bounds move with the bones: never culled (a figure is small)
     mesh.frustumCulled = false;
     sk.root.add(mesh);

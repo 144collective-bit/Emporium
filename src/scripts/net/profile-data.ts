@@ -278,11 +278,11 @@ export interface Look {
 
 export const PALETTE = {
   // (the last two the work wear's hi-vis yellow and orange, docs/wardrobe-plan.md Phase 6)
-  top: ['#16141f', '#2a2350', '#1d2550', '#3b2a6a', '#e219e5', '#00a8d8', '#f3f2f7', '#ff6a3d', '#1f9d6a', '#8f3dff', '#4a4a5a', '#d8312f', '#d4ec3a', '#ff8a1e'],
-  bottom: ['#16141f', '#2a2350', '#1d2550', '#4a4a5a', '#f3f2f7', '#3a2418'],
+  top: ['#454449', '#16141f', '#2a2350', '#1d2550', '#3b2a6a', '#e219e5', '#00a8d8', '#f3f2f7', '#ff6a3d', '#1f9d6a', '#8f3dff', '#4a4a5a', '#d8312f', '#d4ec3a', '#ff8a1e'],
+  bottom: ['#454449', '#16141f', '#2a2350', '#1d2550', '#4a4a5a', '#f3f2f7', '#3a2418'],
   cap: ['#d8312f', '#16141f', '#f3f2f7', '#00a8d8', '#e219e5', '#1f9d6a', '#ffd23f', '#a0652f', '#3a2418', '#ff8a1e'],
   tie: ['#1f9d55', '#e219e5', '#00b8d8', '#d8312f', '#c99a4a', '#16141f'],
-  shirt: ['#cfcedb', '#16141f', '#9fb4d8', '#e4dcc4', '#d8a0b8', '#4a4a5a'],
+  shirt: ['#e4e3ea', '#16141f', '#9fb4d8', '#e4dcc4', '#d8a0b8', '#4a4a5a'],
   extra: ['#14121f', '#f3f2f7', '#ff6ad5', '#00b8d8', '#d8312f', '#1f9d6a', '#8f3dff'],
   shoes: ['#1b1830', '#f3f2f7', '#d8312f', '#00a8d8', '#e219e5', '#ffd23f', '#1f9d6a'],
   lens: ['#22d07a', '#ff3dbb', '#00d8ff', '#ffc23a', '#9b5cff', '#ff4a3a'],
@@ -320,11 +320,12 @@ export function safeColour(v: unknown): string | null {
 /** Degen as he is in the art */
 export const DEFAULT_LOOK: Look = {
   kind: 'suit',
-  top: '#16141f',
+  // (the suit the art's charcoal and its shirt white, docs/likeness-plan.md Phase 3; `OLD_SUIT` below)
+  top: '#454449',
   bottoms: 'trousers',
-  bottom: '#16141f',
+  bottom: '#454449',
   tie: '#1f9d55',
-  shirt: '#cfcedb',
+  shirt: '#e4e3ea',
   shoeStyle: 'dress',
   shoes: '#1b1830',
   hat: 'cap',
@@ -356,6 +357,9 @@ export const DEFAULT_LOOK: Look = {
   character: null,
 };
 
+/** Degen's own suit before the likeness plan's Phase 3: a look saved in it, untouched, wears the new one */
+const OLD_SUIT = { kind: 'suit', top: '#16141f', bottom: '#16141f', tie: '#1f9d55', shirt: '#cfcedb' } as const;
+
 /** The hats retired with the costume pieces (docs/wardrobe-plan.md Phase 1): a look saved in one is bare-headed */
 const RETIRED_HATS = ['crown', 'cowboy', 'tophat', 'halo'];
 
@@ -374,6 +378,8 @@ export function cleanLook(raw: unknown): Look {
     o.bag = typeof o.backpack === 'string' ? 'backpack' : 'crossbody';
     o.bagColor = o.backpack ?? o.crossbody;
   }
+  // (the old shirt's white is no longer a swatch, so a black suit picked since stays black)
+  if (Object.entries(OLD_SUIT).every(([k, v]) => o[k] === v)) Object.assign(o, { top: DEFAULT_LOOK.top, bottom: DEFAULT_LOOK.bottom, shirt: DEFAULT_LOOK.shirt });
   const kind = from(o.kind, KINDS, DEFAULT_LOOK.kind);
   return {
     kind,

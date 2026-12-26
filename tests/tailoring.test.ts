@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { HORN, items, PLAYER, type Detail } from '../src/scripts/city3d/wardrobe';
+import { BLACK, HORN, items, PLAYER, type Detail } from '../src/scripts/city3d/wardrobe';
 
 const suit = (q: Detail) => items(q, true).find((i) => i.id === 'suit' && i.when(PLAYER))!;
 const box = (g: THREE.BufferGeometry) => (g.computeBoundingBox(), g.boundingBox!);
@@ -12,8 +12,11 @@ test('tailoring: the desktop suit has it, the phones and the crowds keep theirs'
   assert.ok(suit(3).pieces.some((p) => p.color === HORN), 'the desktop suit has its horn buttons');
   for (const q of [2, 1, 0] as Detail[]) {
     assert.ok(!suit(q).pieces.some((p) => p.color === HORN), `no tailoring at detail ${q}`);
-    assert.equal(suit(q).pieces.length, suit(2).pieces.length);
+    // (the phones' figure has one piece the crowds' haven't: its collar's inked edge, docs/likeness-plan.md Phase 3)
+    assert.equal(suit(q).pieces.length, suit(1).pieces.length + (q === 2 ? 1 : 0));
   }
+  const inked = (q: Detail) => suit(q).pieces.filter((p) => p.color === BLACK && !p.detail).length;
+  assert.deepEqual([3, 2, 1, 0].map((q) => inked(q as Detail)), [1, 1, 0, 0], "the collar's edge inked on single figures only");
 });
 
 test('tailoring: two buttons down the front, four on the back of each cuff', () => {

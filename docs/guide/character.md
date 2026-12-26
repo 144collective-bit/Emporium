@@ -45,8 +45,10 @@ keep it up to date when what it describes changes.
     on the far crowd) so their faces bend with the field.
   - Laid-on details (`onBody()`) shade smooth; the track stripes are flat
     tape on the cloth (`stripe()`); the puffer's baffles are rounded
-    pillows (`quilt()`); the shades' chain lies on each top's collar and
-    chest (`chainOn()`, an item per top, `chain-<kind>`).
+    pillows (`quilt()`); the shades' chain hangs from the arms
+    behind the hinges, down the side of the face and round the back of
+    the neck (`chainNeck`, one chain for every top, still an item per top,
+    `chain-<kind>`; the hood's own, `chain-hood`, lies on the hoodie).
   - The clipping tests (with `tests/dress.ts`: dressed and posed on the
     CPU as the GPU skins him) hold every outfit's trousers inside its top
     and the top outside them, within 2 mm, through keyed poses, the
@@ -151,6 +153,33 @@ keep it up to date when what it describes changes.
     the shades' arms inside it and the lenses clear of it, the chain out of
     its cloth, at every level; `tests/clothing.test.ts` holds it out of the
     hoodie through every pose.
+- **Degen as his art** (the owner's call, 2026-12-25) is planned in
+  `docs/likeness-plan.md`: Degen re-sculpted in code to match the owner's
+  art, a phase at a time. Phase 1 is built (signed off 2026-12-25): the
+  head drawn bigger (`HEAD_SIZE` 1.2 in wardrobe.ts, through
+  `headStretch()`: a head shape's stretch at Degen's size, single figures
+  and the crowd alike; a character's own head keeps its size), fuller
+  through the jaw with a stronger nose (`HEAD_ROWS`, `features()` in
+  body.ts), the balaclava in the art's charcoal (`MASK`: the `head` colour
+  masked; `BLACK` stays the ink's), the eye opening wide and arched over
+  the nose (`eyeHole()`), the classic shades the art's pair (`wayfarer()`,
+  a heavier frame: `brow`, `bridge`) and the lenses smoked at the top with
+  two streaks of glare (`lensMap()` in character.ts, a baked picture on
+  the lens material read through each lens's own uv, `lensUv()`; a lens
+  with no uv, the goggles', reads its plain corner). Phase 2 is built
+  (signed off 2026-12-25): the snapback's crown taller (`TOP`), its brim
+  longer and wider, the word's box larger on the front panel, and the
+  chain thin (`CHAIN_R`), round the neck as above. Phase 3 is built
+  (signed off 2026-12-25): the suit in charcoal with wider lapels, a whiter
+  shirt with a wide collar (its edges a laid line of ink, `collarInk`),
+  and a tie woven in a lattice of its own colour on single figures
+  (`tied()`, the `tie` material, `tieMap()`; the crowd's is plain).
+  Phase 4 is built (signed off 2026-12-26): the chain is never inked on
+  single figures (the `bare` material, kit.ts `BARE`), and the stage's
+  bloom and camera are set for the white shirt and the long brim.
+  Anything new on the
+  head is written in the head's own numbers, as before: the stretch
+  carries it out.
 - **New characters** (the owner's call, 2026-11-21) are planned in
   `docs/characters-plan.md`: Degen's body with a head of its own sculpted
   after the owner's art, worn as a ready-made look in the fitting room

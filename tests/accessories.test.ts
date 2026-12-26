@@ -316,7 +316,28 @@ for (const q of [3, 2, 1] as Detail[])
       const L = shades.pieces[1].geo;
       L.computeBoundingBox();
       assert.ok(L.boundingBox!.max.z > 0.1, 'the lenses are in front of the eyes');
+      // (each lens its own uv, inside the lenses' picture: smoked at the top, docs/likeness-plan.md Phase 1)
+      const uv = L.attributes.uv;
+      assert.ok(uv, 'the lenses carry a uv');
+      let lo = 1;
+      let hi = 0;
+      for (let i = 0; i < uv.count; i++) {
+        for (const t of [uv.getX(i), uv.getY(i)]) assert.ok(t > 0.02 && t < 0.98, `${eyewear}: a lens's uv at ${t}`);
+        lo = Math.min(lo, uv.getY(i));
+        hi = Math.max(hi, uv.getY(i));
+      }
+      assert.ok(lo < 0.06 && hi > 0.94, 'bottom to top of the picture');
     });
+
+// (the goggles' lens has no uv of its own: it reads the picture's plain corner, and draws as it did)
+test("accessories: the goggles' lenses carry no uv", () => {
+  for (const q of [3, 2] as Detail[])
+    for (const faceGear of FACE_IDS) {
+      const o: Outfit = { ...PLAYER, faceGear };
+      for (const it of items(q, true).filter((i) => i.id === `face-${faceGear}` && i.when(o)))
+        for (const p of it.pieces.filter((p) => p.mat === 'lens')) assert.ok(!p.geo.attributes.uv, faceGear);
+    }
+});
 
 /*
  * Face gear (docs/wardrobe-plan.md Phase 4): on the face it's worn on, under every hat, clear of the hood's cloth, and
@@ -386,3 +407,22 @@ for (const q of [3, 2] as Detail[])
           assert.ok(near > 0.002, `the respirator comes within ${(near * 1000).toFixed(1)} thousandths of the ${eyewear} shades`);
         }
     });
+
+/*
+ * The shades' chain as the art's (docs/likeness-plan.md Phase 2): thin, from the arms down the side of the face and
+ * round the back of the neck, never down the chest; out of the head all the way; one chain whatever the top.
+ */
+for (const q of [3, 2] as Detail[])
+  test(`accessories: the chain hangs from the shades round the back of the neck, clear of the head (detail ${q})`, () => {
+    const all = items(q, true);
+    const worn = (kind: Outfit['kind']) => all.find((i) => i.id.startsWith('chain-') && i.when({ ...PLAYER, kind, chain: true }))!;
+    // (no ink round it: a few steps off, the lines either side met and the gold came out black)
+    assert.equal(worn('suit').pieces[0].mat, 'bare');
+    const P = worn('suit').pieces[0].geo.attributes.position;
+    const box = new THREE.Box3().setFromBufferAttribute(P as THREE.BufferAttribute);
+    assert.ok(box.min.y > -0.08, `not down the chest: its lowest point at ${box.min.y.toFixed(3)}`);
+    assert.ok(box.min.z < -0.04, `round the back of the neck: back to ${box.min.z.toFixed(3)}`);
+    assert.ok(box.max.y > 0.1, 'up to the shades');
+    for (let i = 0; i < P.count; i++) assert.ok(!inHead(P.getX(i), P.getY(i), P.getZ(i)), `a point at ${P.getX(i).toFixed(3)},${P.getY(i).toFixed(3)},${P.getZ(i).toFixed(3)} is in the head`);
+    for (const kind of ['tee', 'puffer', 'hoodie'] as const) assert.equal(worn(kind).pieces[0].geo, worn('suit').pieces[0].geo, `${kind}: the same chain`);
+  });

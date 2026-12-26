@@ -33,12 +33,13 @@ export const HEAD_ROWS: Row[] = [
   [-0.045, 0.047, 0.048, 0.049, -0.009, 2],
   [-0.008, 0.046, 0.05, 0.048, -0.008, 2],
   // Under the chin, the chin and the jaw
-  [0.01, 0.05, 0.066, 0.052, -0.006, 2.2],
-  [0.026, 0.058, 0.082, 0.06, -0.004, 2.4],
-  [0.045, 0.067, 0.09, 0.07, -0.002, 2.6],
+  // (fuller through the jaw and cheeks, as the art's: docs/likeness-plan.md Phase 1)
+  [0.01, 0.057, 0.069, 0.052, -0.006, 2.3],
+  [0.026, 0.068, 0.085, 0.06, -0.004, 2.5],
+  [0.045, 0.075, 0.092, 0.07, -0.002, 2.6],
   // Cheeks, the eyes, the brow
-  [0.07, 0.074, 0.095, 0.08, 0, 2.7],
-  [0.1, 0.079, 0.097, 0.088, 0, 2.6],
+  [0.07, 0.078, 0.096, 0.08, 0, 2.7],
+  [0.1, 0.081, 0.097, 0.088, 0, 2.6],
   [0.13, 0.083, 0.096, 0.094, -0.001, 2.5],
   [0.16, 0.086, 0.093, 0.097, -0.003, 2.4],
   // The crown, flattening under the cap
@@ -55,7 +56,7 @@ const bell = (x: number, at: number, w: number) => Math.exp(-(((x - at) / w) ** 
 /** The face's features, pushed out (or in) from the plain oval at (x, y): nose, cheekbones, brow over the eye sockets, chin, the line of the mouth */
 function features(x: number, y: number) {
   const ax = Math.abs(x);
-  const nose = 0.016 * step(0.046, 0.074, y) * (1 - 0.78 * step(0.074, 0.128, y)) * step(0.152, 0.126, y) * bell(x, 0, 0.016);
+  const nose = 0.018 * step(0.046, 0.074, y) * (1 - 0.8 * step(0.074, 0.128, y)) * step(0.152, 0.126, y) * bell(x, 0, 0.016);
   const cheeks = 0.005 * bell(ax, 0.052, 0.018) * bell(y, 0.095, 0.02);
   const brow = 0.008 * bell(y, 0.163, 0.012) * step(0.078, 0.04, ax);
   const sockets = -0.004 * bell(y, 0.128, 0.016) * bell(ax, 0.042, 0.02);

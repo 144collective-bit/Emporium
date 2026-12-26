@@ -33,6 +33,21 @@ export const HEAD_SCALE: Record<HeadShape, [x: number, y: number, z: number]> = 
   big: [1.1, 1.1, 1.1],
 };
 /**
+ * How much bigger Degen's head is drawn than it's modelled (docs/likeness-plan.md Phase 1, the owner's call: between
+ * a real head's size and the art's): the same stretch about the head bone as a head shape's, on top of it, hats, hair,
+ * shades and all. A character's own head (heads.ts) keeps the size it was sculpted at.
+ */
+export const HEAD_SIZE = 1.2;
+/** An outfit's whole head stretch: its shape's (unmasked only: the balaclava keeps the art's head) at Degen's size */
+const stretches = new Map<string, [number, number, number]>();
+export function headStretch(o: Pick<Outfit, 'face' | 'headShape' | 'character'>): readonly [number, number, number] {
+  const shape = (o.face && o.headShape) || 'standard';
+  if (o.character) return HEAD_SCALE[shape];
+  let s = stretches.get(shape);
+  if (!s) stretches.set(shape, (s = HEAD_SCALE[shape].map((v) => v * HEAD_SIZE) as [number, number, number]));
+  return s;
+}
+/**
  * A point at rest (the rig's space) stretched with the head: `w` its weight on the head bone, `pivot` the head
  * bone's own point at rest. The crowd's shader does the same (crowdskin.ts); a figure's mesh has it done once.
  */
@@ -137,8 +152,9 @@ export interface Outfit {
 /** Degen as he is in the art. */
 export const PLAYER: Outfit = {
   kind: 'suit',
-  top: '#16141f',
-  bottom: '#16141f',
+  // (the art's charcoal, as the balaclava's: docs/likeness-plan.md Phase 3)
+  top: '#454449',
+  bottom: '#454449',
   shoes: '#1b1830',
   tie: '#1f9d55',
   cap: '#d8312f',
@@ -339,6 +355,21 @@ const dense = (p: [number, number][], step: number) =>
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x, y1 - y) / step));
     return Array.from({ length: n }, (_, k): [number, number] => [x + ((x1 - x) * k) / n, y + ((y1 - y) * k) / n]);
   });
+/** A line's outline: the path widened `w` either side, its corners mitred */
+function strokeOf(path: [number, number][], w: number): [number, number][] {
+  const side = (s: number) =>
+    path.map(([x, y], i): [number, number] => {
+      const n = (a: [number, number], b: [number, number]) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+      };
+      const n0 = n(path[Math.max(0, i - 1)], path[Math.max(1, i)]);
+      const n1 = n(path[Math.min(path.length - 2, i)], path[Math.min(path.length - 1, i + 1)]);
+      const k = (s * w) / Math.max(0.35, 1 + n0[0] * n1[0] + n0[1] * n1[1]);
+      return [x + (n0[0] + n1[0]) * k, y + (n0[1] + n1[1]) * k];
+    });
+  return [...side(1), ...side(-1).reverse()];
+}
 /** A flat shape (x, y) with a little thickness, lying on a surface `lift` above it */
 function onBody(pts: [number, number][] | THREE.Shape, depth: number, surf: (x: number, y: number) => number, lift: number, side = 1) {
   // (crisp: its outline split as finely as the bend splits its face, so the top and the sides share every point
@@ -778,9 +809,11 @@ export const COLOR_KEYS: ColorKey[] = ['top', 'bottom', 'shoes', 'tie', 'shirt',
  * the raised hood (both sides drawn), neon (a crowd phone's screen: unlit,
  * coloured per vertex, brighter at night through `neon()`), and on single figures the
  * merch: marks printed from the logo atlas (`logo`, in the outfit's ink)
- * and the top's all-over print (`pattern`, chosen in createDegen)
+ * and the top's all-over print (`pattern`, chosen in createDegen); a tie's
+ * woven lattice (`tie`, single figures: `tied()`); and what's never inked
+ * (`bare`, kit.ts `BARE`): the shades' chain, too thin for a line either side
  */
-export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern';
+export type Mat = 'lens' | 'patch' | 'double' | 'neon' | 'logo' | 'pattern' | 'tie' | 'bare';
 /**
  * Which mark a logo piece prints: the top's, the hat's, the sneakers', or the varsity's badge (the top's chest mark, or
  * the diamond); on the snapback's front, its word in a box (`word`: no hat's mark picked) or the box alone (`box`:
@@ -827,13 +860,18 @@ export interface Item {
 
 /** The art's skin tone: the hands and the eye opening when an outfit doesn't say (docs/faces-plan.md) */
 export const SKIN = '#e8c39e';
-/** The balaclava's black, and the ink of the face */
+/** The ink of the face, and black things */
 export const BLACK = '#16141f';
+/**
+ * The balaclava: the art's charcoal as it comes out on screen (the city's picture deepens dark colours a good deal: this
+ * draws at about #282828), light enough that the shading shows the head's shape (docs/likeness-plan.md Phase 1)
+ */
+export const MASK = '#454449';
 const WHITE = '#f3f2f7';
 /** The cream of a patch a mark is printed on */
 const PATCH = '#dedce8';
 /** Shirts a shade under white, so the key light doesn't bloom them */
-const SHIRT = '#cfcedb';
+const SHIRT = '#e4e3ea';
 const GOLD = '#e2b04a';
 
 const itemsCache: Partial<Record<string, Item[]>> = {};
@@ -950,10 +988,10 @@ function tailoring(JK: Sec[], SN: number, front: Surf, lapelPts: [number, number
   // The breast pocket's welt, on a slant over the pocket square's foot (the square stands in it)
   const welt = onBody(
     [
-      [0.079, 0.261],
-      [0.123, 0.266],
-      [0.123, 0.278],
-      [0.079, 0.273],
+      [0.093, 0.261],
+      [0.137, 0.266],
+      [0.137, 0.278],
+      [0.093, 0.273],
     ],
     0.004,
     front,
@@ -1314,11 +1352,35 @@ export function items(q: Detail, hero = false): Item[] {
   const ears = [-1, 1].map((s) => new THREE.SphereGeometry(0.022, R(10), R(8)).scale(0.45, 1, 0.75).translate(s * (hero ? 0.081 : 0.086), EAR_Y, hero ? -0.004 : 0.004));
   // The skinned head: the balaclava bunched round the neck under the jaw, and the knit edge round the eye opening
   const neckFold = new THREE.TorusGeometry(0.048, 0.0055, 5, R(20)).rotateX(Math.PI / 2).scale(1, 1, 1.05).translate(0, -0.002, -0.008);
+  /**
+   * The eye opening as the art cuts it (docs/likeness-plan.md Phase 1): wide, temple to temple, up to the brow, its
+   * lower edge under the lenses and arching up over the bridge of the nose (`grow` a little bigger: the knit rim)
+   */
+  const eyeHole = (grow: number, pts: number) => {
+    // (its points evenly spaced round it: the outline's own crowd into its corners and leave the long lower edge
+    // to a few, and the arch over the nose came out as teeth)
+    const raw = roundRect(0.156 + grow, 0.068 + grow, 4.2, 240, 0, EYE_Y + 0.006).getPoints();
+    const run = [0];
+    for (let k = 1; k <= raw.length; k++) run.push(run[k - 1] + raw[k % raw.length].distanceTo(raw[k - 1]));
+    const s = new THREE.Shape();
+    let j = 0;
+    for (let k = 0; k < pts; k++) {
+      const d = (k / pts) * run[raw.length];
+      while (run[j + 1] < d) j++;
+      const v = raw[j].clone().lerp(raw[(j + 1) % raw.length], (d - run[j]) / (run[j + 1] - run[j] || 1));
+      // (the mask over the nose: the lower edge lifted in one smooth arch across the bridge)
+      const y = v.y < EYE_Y ? v.y + 0.015 * Math.exp(-((v.x / 0.026) ** 2)) : v.y;
+      if (k === 0) s.moveTo(v.x, y);
+      else s.lineTo(v.x, y);
+    }
+    s.closePath();
+    return s;
+  };
   const eyeRim = (() => {
-    const pts = roundRect(0.158, 0.066, 5, R(32), 0, EYE_Y + 0.003)
+    const pts = eyeHole(0.008, q === 3 ? R(72) : q === 2 ? 48 : R(40))
       .getPoints()
       .map((v) => new THREE.Vector3(v.x, v.y, face(v.x, v.y) + 0.0015));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), R(64), 0.0042, 4, true);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), q === 3 ? R(120) : q === 2 ? 72 : R(64), 0.0042, q === 3 ? 6 : 4, true);
   })();
   // The balaclava bunches where it meets the collar
   const folds = [0.014, 0.034].map((y, k) =>
@@ -1327,7 +1389,26 @@ export function items(q: Detail, hero = false): Item[] {
       .scale(1, 1, 1.06)
       .translate(0, y, -0.006)
   );
-  const eyesSkin = onBody(roundRect(0.15, 0.058, 5, R(28), 0, EYE_Y + 0.003), 0.004, face, 0.0005);
+  // (the crowd's with the points it had)
+  const eyesSkin = (() => {
+    // (single figures: held a little further off the mask, which curves fast at the temples the opening reaches now,
+    // and came through the skin between its points there)
+    const g = onBody(eyeHole(0, q === 3 ? R(72) : q === 2 ? 44 : R(28)), hero && q >= 2 ? 0.002 : 0.004, face, hero && q >= 2 ? 0.0036 : 0.0005);
+    if (!hero || q < 2) return g;
+    // (shaded nearly flat, as the art's skin is: all of it facing forward, turned only a little round the head, so
+    // the light's edge doesn't fall across it. By the brow and the sockets under it, that edge was a ragged patch on
+    // the forehead. docs/likeness-plan.md Phase 1)
+    const { hw } = headRow(EYE_Y);
+    const P = g.attributes.position as THREE.BufferAttribute;
+    const N = g.attributes.normal as THREE.BufferAttribute;
+    const n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      const u = Math.max(-0.98, Math.min(0.98, P.getX(i) / hw));
+      n.set(0.3 * u, 0.12, 1).normalize();
+      N.setXYZ(i, n.x, n.y, n.z);
+    }
+    return g;
+  })();
   /*
    * Shades (docs/wardrobe-plan.md Phase 4): real proportions, in five styles (`EYES`). Each is its lens's outline,
    * a thin rim round it (`outset()`), the lens set into the rim a little behind its front and both curved round the
@@ -1364,6 +1445,22 @@ export function items(q: Detail, hero = false): Item[] {
       } else y *= 0.82;
       return new THREE.Vector2(x, y - 0.002);
     });
+  /**
+   * The classic's lens, the art's (docs/likeness-plan.md Phase 1): flat across the top and squared at its upper
+   * corners, the outer one a touch higher, rounding in underneath to a narrower bowl
+   */
+  const wayfarer = (n: number) =>
+    Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2;
+      const c = Math.cos(a);
+      const si = Math.sin(a);
+      // (squarer above the middle than below it)
+      const e = 2 / (si > 0 ? 5 : 2.5);
+      const y = Math.sign(si) * Math.abs(si) ** e * 0.021;
+      const x = Math.sign(c) * Math.abs(c) ** e * 0.0335 * (1 - 0.2 * Math.max(0, -y / 0.021));
+      // (set a little low on the eye, its top under a bucket hat's brim)
+      return new THREE.Vector2(x, y - 0.002 + 0.0015 * (x / 0.0335) * Math.max(0, y / 0.021));
+    });
   const EYE_STYLES: EyeStyle[] = ['classic', 'aviator', 'round', 'slim', 'wrap'];
   /** Points round a lens: enough for a smooth outline at the size it's seen */
   const LENS_PTS = q === 3 ? 24 : 18;
@@ -1372,8 +1469,11 @@ export function items(q: Detail, hero = false): Item[] {
    * each lens's middle is, how far each side turns round the face (toe), how much the lens curves (bend), whether
    * the bridge is doubled
    */
-  const EYES: Record<EyeStyle, { lens: () => THREE.Vector2[]; rim: number; cx: number; toe: number; bend: number; double?: boolean }> = {
-    classic: { lens: () => roundRect(0.066, 0.036, 4, LENS_PTS, 0.16).getPoints(), rim: 0.0032, cx: 0.043, toe: 0.24, bend: 1.2 },
+  // (the classic is the art's pair, docs/likeness-plan.md Phase 1: tall lenses, flat across the top and rounding in
+  // to a narrower bottom, in a heavy black frame thicker across the brow (`brow`), a solid bridge (`bridge`, its
+  // radius))
+  const EYES: Record<EyeStyle, { lens: () => THREE.Vector2[]; rim: number; cx: number; toe: number; bend: number; double?: boolean; brow?: number; bridge?: number }> = {
+    classic: { lens: () => wayfarer(LENS_PTS + 4), rim: 0.0038, cx: 0.0445, toe: 0.24, bend: 1.2, brow: 0.0016, bridge: 0.0032 },
     aviator: { lens: () => teardrop(LENS_PTS + 4), rim: 0.0016, cx: 0.042, toe: 0.2, bend: 1.4, double: true },
     round: { lens: () => roundRect(0.05, 0.05, 2, LENS_PTS + 4).getPoints(), rim: 0.0022, cx: 0.036, toe: 0.12, bend: 0.8 },
     slim: { lens: () => roundRect(0.07, 0.025, 6, LENS_PTS, 0.05).getPoints(), rim: 0.0024, cx: 0.044, toe: 0.24, bend: 1.2 },
@@ -1386,7 +1486,23 @@ export function items(q: Detail, hero = false): Item[] {
   const shadesFront = (style: EyeStyle) => {
     const e = EYES[style];
     const lens = e.lens().map((v) => new THREE.Vector2(v.x, v.y));
-    const rimPts = outset(lens, e.rim);
+    const lensTop = Math.max(...lens.map((v) => v.y));
+    // (a heavier bar across the brow: the rim's top half carried up, most at the top)
+    const rimPts = outset(lens, e.rim).map((v) => (e.brow && v.y > 0 ? new THREE.Vector2(v.x, v.y + e.brow * Math.min(1, v.y / lensTop) ** 0.5) : v));
+    /** A lens's uv from its own outline (0,0 its bottom left as worn), for the lenses' shading (character.ts `lensMap()`) */
+    const lensUv = (g: THREE.BufferGeometry) => {
+      g.computeBoundingBox();
+      const { min, max } = g.boundingBox!;
+      const P = g.attributes.position as THREE.BufferAttribute;
+      const uv = new Float32Array(P.count * 2);
+      for (let i = 0; i < P.count; i++) {
+        // (kept off the picture's edges, so the mipmaps don't bring the far side in)
+        uv[i * 2] = 0.04 + (0.92 * (P.getX(i) - min.x)) / (max.x - min.x);
+        uv[i * 2 + 1] = 0.04 + (0.92 * (P.getY(i) - min.y)) / (max.y - min.y);
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      return g;
+    };
     const mirror = (pts: THREE.Vector2[]) => pts.map((v) => new THREE.Vector2(-v.x, v.y)).reverse();
     /** Curved round the eye, turned round the face and put on side s */
     const place = (g: THREE.BufferGeometry, s: number, dz: number) => {
@@ -1403,7 +1519,7 @@ export function items(q: Detail, hero = false): Item[] {
       rim.holes.push(new THREE.Path([...ccw(inner)].reverse()));
       return {
         frame: place(new THREE.ExtrudeGeometry(rim, { depth: FRAME_D, curveSegments: 4, ...BEVEL }), s, 0),
-        lens: place(new THREE.ExtrudeGeometry(new THREE.Shape(ccw(inner)), { depth: 0.0024, bevelEnabled: false, curveSegments: 4 }), s, FRAME_D * 0.35),
+        lens: place(lensUv(new THREE.ExtrudeGeometry(new THREE.Shape(ccw(inner)), { depth: 0.0024, bevelEnabled: false, curveSegments: 4 })), s, FRAME_D * 0.35),
       };
     };
     const sides = [-1, 1].map(side);
@@ -1414,10 +1530,10 @@ export function items(q: Detail, hero = false): Item[] {
     const near = (pts: THREE.Vector2[], y: number, pick: (a: number, b: number) => boolean) =>
       pts.filter((v) => Math.abs(v.y - y) < 0.006).reduce((m, v) => (pick(v.x, m) ? v.x : m), pick(1, 0) ? -9 : 9);
     const outerX = near(rimPts, HINGE_DY, (a, b) => a > b);
-    const top = Math.max(...lens.map((v) => v.y));
+    const top = lensTop;
     const innerX = near(rimPts, top * 0.5, (a, b) => a < b);
     const hinge = (s: number) => at(s, outerX, HINGE_DY, FRAME_D / 2 + 0.004);
-    const tubeR = q === 3 ? 0.0022 : 0.0026;
+    const tubeR = e.bridge ?? (q === 3 ? 0.0022 : 0.0026);
     const bridgeAt = (y: number, lift: number) => {
       const l = at(-1, innerX, y, FRAME_D / 2 + 0.004);
       const r = at(1, innerX, y, FRAME_D / 2 + 0.004);
@@ -1766,6 +1882,8 @@ export function items(q: Detail, hero = false): Item[] {
     const m = moulded(EYE_Y + 0.003, 0.078, h, 3.2, 0.12, ski ? 0.016 : 0.013, ski ? 0.006 : 0.004, fr, q === 3 ? 5 : 4, q === 3 ? 36 : 26);
     const frame = tube(m.edge, fr, q === 3 ? 48 : 32, q === 3 ? 6 : 4);
     const band = headStrap(EYE_Y + 0.003, EYE_Y + 0.02, 0.012, 0.1, ski ? 0.0045 : 0.0032);
+    // (no uv of its own: the lenses' picture's plain corner, character.ts `lensMap()`)
+    if (m.shell.attributes.uv) m.shell.deleteAttribute('uv');
     return { lens: m.shell, frame: [frame, band] };
   };
   const safety = goggles(false);
@@ -2031,7 +2149,8 @@ export function items(q: Detail, hero = false): Item[] {
   const snapback = (flip: boolean, fit = false) => {
     // (`fit`: the fitted cap, docs/hats-plan.md Phase 3: the same crown closed all round, no strap, a flat brim)
     const S = fit ? { y0: 0.171, tilt: 0.011, pitch: 0.05 } : flip ? { y0: 0.166, tilt: 0.008, pitch: -0.2 } : { y0: 0.172, tilt: 0.014, pitch: 0.1 };
-    const TOP = HEAD_HI + 0.046;
+    // (a tall crown, as the art's: docs/likeness-plan.md Phase 2)
+    const TOP = HEAD_HI + 0.062;
     const GAP = 0.0045;
     const turn = flip ? Math.PI : 0;
     // (round the cap: 0 its right side, PI/2 its front; `turn` to the head's own angle)
@@ -2188,7 +2307,7 @@ export function items(q: Detail, hero = false): Item[] {
 
     // The brim: from the front of the band, bent across its width (its sides lower), its edge rolled
     const BRIM_A = 1.2;
-    const BRIM_L = fit ? 0.1 : 0.094;
+    const BRIM_L = fit ? 0.1 : 0.108;
     const BRIM_T = fit ? 0.006 : 0.007;
     const BRIM_BEND = fit ? 0.004 : 0.032;
     const NU = q === 3 ? 28 : 14;
@@ -2196,7 +2315,7 @@ export function items(q: Detail, hero = false): Item[] {
     const ends = crownPt(Math.PI / 2 - BRIM_A, 0);
     const mid = crownPt(Math.PI / 2, 0);
     const f = flip ? -1 : 1;
-    const Wo = Math.abs(ends[0]) + (fit ? 0.008 : 0.003);
+    const Wo = Math.abs(ends[0]) + (fit ? 0.008 : 0.009);
     const D = Math.abs(mid[2] - ends[2]) + BRIM_L;
     const brimAt = (u: number, v: number, under: boolean): [number, number, number] => {
       const ac = Math.PI / 2 - u * BRIM_A;
@@ -2272,7 +2391,7 @@ export function items(q: Detail, hero = false): Item[] {
       g.computeVertexNormals();
       return g;
     };
-    const BOX_Y = bandY(Math.PI / 2) + 0.047;
+    const BOX_Y = bandY(Math.PI / 2) + (fit ? 0.047 : 0.052);
     return {
       crown: [crown, sheet(false), edge, button],
       under: sheet(true),
@@ -2280,8 +2399,8 @@ export function items(q: Detail, hero = false): Item[] {
       eyelets,
       strap,
       studs,
-      box: boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4),
-      mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0205, 0.0205, BOX_Y, 0.0022, 2),
+      box: fit ? boxAt(0.084, 0.0265, BOX_Y, 0.0014, q === 3 ? 8 : 4) : boxAt(0.104, 0.0328, BOX_Y, 0.0014, q === 3 ? 10 : 5),
+      mark: fit ? boxAt(0.042, 0.042, BOX_Y + 0.003, 0.0022, 4) : boxAt(0.0254, 0.0254, BOX_Y, 0.0022, 2),
     };
   };
   const snap = q >= 2 ? { cap: snapback(false), back: snapback(true), fitted: snapback(false, true) } : null;
@@ -2793,13 +2912,14 @@ export function items(q: Detail, hero = false): Item[] {
   const JK = q === 3 ? curve(JACKET, 0.02) : JACKET;
   const suitFront = surface(JK, SN);
   const lapelPts: [number, number][] = [
-    [-0.062, 0.41],
+    // (wide, as the art's: docs/likeness-plan.md Phase 3)
+    [-0.066, 0.41],
     [-0.002, 0.198],
     [-0.012, 0.168],
-    [-0.088, 0.25],
-    [-0.106, 0.318],
-    [-0.128, 0.326],
-    [-0.12, 0.372],
+    [-0.1, 0.256],
+    [-0.12, 0.314],
+    [-0.14, 0.324],
+    [-0.126, 0.37],
   ];
   const jacket = cutaway(loft(hips(JK), R(22), SN), -0.085, 0.03);
   crisp = true;
@@ -2819,9 +2939,9 @@ export function items(q: Detail, hero = false): Item[] {
   );
   const shirtFront = onBody(
     [
-      [-0.064, 0.412],
+      [-0.068, 0.412],
       [0, 0.19],
-      [0.064, 0.412],
+      [0.068, 0.412],
     ],
     0.004,
     suitFront,
@@ -2829,19 +2949,27 @@ export function items(q: Detail, hero = false): Item[] {
   );
   const collarBand = new THREE.CylinderGeometry(0.056, 0.06, 0.034, R(16), 1, true).translate(0, 0.414, -0.004);
   const collarPts: [number, number][] = [
-    [-0.054, 0.428],
-    [-0.01, 0.396],
-    [-0.046, 0.382],
+    // (wide, its points long and spread: the art's, docs/likeness-plan.md Phase 3)
+    [-0.06, 0.428],
+    [-0.009, 0.399],
+    [-0.036, 0.346],
+    [-0.064, 0.378],
   ];
   // (under the lapels where they meet, so its points never come through them)
-  const collars = [onBody(collarPts, 0.004, suitFront, 0.002), onBody(mirror(collarPts), 0.004, suitFront, 0.002)];
+  const collars = [onBody(collarPts, 0.006, suitFront, 0.0025), onBody(mirror(collarPts), 0.006, suitFront, 0.0025)];
+  // (single figures: the collar's free edges drawn in ink, a line laid along them: a collar's too thin on the shirt for
+  // the picture's own ink to hold a whole line there, and it came out as dashes)
+  const COLLAR_LINE = 0.0011;
+  const collarEdge = strokeOf(collarPts.slice(1), COLLAR_LINE);
+  const collarInk = q >= 2 ? one([onBody(collarEdge, 0.0008, suitFront, 0.0084), onBody(mirror(collarEdge), 0.0008, suitFront, 0.0084)]) : null;
   const pocketSquare = onBody(
     [
-      [0.084, 0.272],
-      [0.118, 0.272],
-      [0.108, 0.292],
-      [0.096, 0.284],
-      [0.09, 0.294],
+      // (out past the wide lapel, with its pocket)
+      [0.098, 0.272],
+      [0.132, 0.272],
+      [0.122, 0.292],
+      [0.11, 0.284],
+      [0.104, 0.294],
     ],
     0.004,
     suitFront,
@@ -2868,6 +2996,23 @@ export function items(q: Detail, hero = false): Item[] {
     suitFront,
     0.008
   );
+  /**
+   * A tie as single figures wear it: woven in a lattice, as the art's (docs/likeness-plan.md Phase 3), the print laid
+   * flat across it (`TIE_TILE` a repeat); the crowd's plain
+   */
+  const TIE_TILE = 0.019;
+  const tied = (list: THREE.BufferGeometry[]): Piece => {
+    const g = one(list);
+    if (q < 2) return P('torso', g, 'tie');
+    const at = g.attributes.position;
+    const uv = new Float32Array(at.count * 2);
+    for (let i = 0; i < at.count; i++) {
+      uv[i * 2] = at.getX(i) / TIE_TILE;
+      uv[i * 2 + 1] = at.getY(i) / TIE_TILE;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return P('torso', g, 'tie', { mat: 'tie' });
+  };
   // The suit's tailoring (docs/tailoring-plan.md Phase 3): single figures on the desktop only, the phones' and
   // the crowds' suit as it was
   const tailor = q === 3 ? tailoring(JK, SN, suitFront, lapelPts, tieKnot) : null;
@@ -4508,22 +4653,26 @@ export function items(q: Detail, hero = false): Item[] {
   const pufferForeSeams = one(seamsAt(FORE_S, -0.19, 0.0, 0.055, 1.35, R(14), 2));
 
 
-  // The gold chain from the shades' arms, down past the jaw and over the collar onto the chest, lying on the top
-  // he wears (`front`: its front, in the torso's numbers), clear of the tie, zip or snaps down its middle and of
-  // whatever else is laid on it (`over`: the suit's lapels and collar stand 0.012 proud)
-  const chainOn = (front: (x: number, y: number) => number, over = 0) => {
-    const lift = (x: number) => Math.max(over + 0.004, 0.006 + 0.01 * Math.max(0, 1 - Math.abs(x) / 0.035));
-    const on = (x: number, y: number): [number, number, number] => [x, y - HEAD_Y, front(x, y) + lift(x)];
-    const side = (s: number): [number, number, number][] => [
-      armHook(s),
-      [s * 0.1, 0.06, 0.035],
-      [s * 0.085, -0.01, 0.03],
-      on(s * 0.072, 0.405),
-      on(s * 0.055, 0.375),
-      on(s * 0.03, 0.35),
-    ];
-    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], 0.0035, R(40), q === 3 ? 6 : 4);
-  };
+  // The gold chain on the shades, as the art's (docs/likeness-plan.md Phase 2): thin, hung from each arm just behind
+  // its hinge, down the side of the face clear of the jaw to the side of the neck, and round the back of the neck
+  // above the collar. It lies on no top, so every top wears the same one.
+  const CHAIN_R = 0.0024;
+  // (single figures' with no ink round it: a few steps off, the lines either side met and the gold came out black)
+  const BARE_CHAIN: Partial<Piece> = q >= 2 ? { detail: true, mat: 'bare' } : { detail: true };
+  const chainNeck = (() => {
+    const side = (s: number): [number, number, number][] => {
+      const [hx, hy, hz] = ARMS[s < 0 ? 0 : 1][1];
+      return [
+        [hx + s * 0.002, hy - 0.003, hz],
+        [hx + s * 0.006, hy - 0.05, hz - 0.004],
+        [s * 0.089, 0.02, 0.05],
+        [s * 0.08, -0.03, 0.032],
+        [s * 0.07, -0.056, 0.006],
+        [s * 0.058, -0.062, -0.04],
+      ];
+    };
+    return tube([...side(-1), [0, -0.064, -0.073], ...side(1).reverse()], CHAIN_R, R(44), q === 3 ? 6 : 4);
+  })();
   /**
    * The chain with the hood up (docs/wardrobe-plan.md Phase 3): from each arm by the ear forward inside the hood along
    * the cheek, out through its opening by the jaw, down in front of the neck and over the hood's V at the throat onto
@@ -4546,34 +4695,10 @@ export function items(q: Detail, hero = false): Item[] {
       on(s * 0.035, 0.362),
       on(s * 0.03, 0.35),
     ];
-    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], 0.0035, R(48), q === 3 ? 6 : 4);
+    return tube([...side(-1), on(0, 0.34), ...side(1).reverse()], CHAIN_R, R(48), q === 3 ? 6 : 4);
   })();
-  const collarFront = surface(PUFFER_COLLAR, 2.2);
-  const CHAINS: [OutfitKind, THREE.BufferGeometry][] = [
-    ['suit', chainOn(suitFront, 0.012)],
-    ['hoodie', chainOn(hoodieFront)],
-    ['track', chainOn(trackFront)],
-    ['varsity', chainOn(varsityFront)],
-    ['bomber', chainOn(bomberFront, 0.003)],
-    ['coach', chainOn(coachFront, 0.006)],
-    ['tee', chainOn(hoodieFront)],
-    ['shell', chainOn(shellUp, 0.006)],
-    ['trucker', chainOn(truckerFront, 0.007)],
-    ['hivis', chainOn(hoodieFront, 0.004)],
-    ['hivisjacket', chainOn(hjFront, 0.004)],
-    ['chore', chainOn(choreFront, 0.007)],
-    ['coveralls', chainOn(cvFront, 0.007)],
-    // (over the open collar where it lies on the lapels)
-    ['blazer', chainOn(suitFront, 0.018)],
-    ['shirt', chainOn(shirtFront2, 0.004)],
-    ['double', chainOn(suitFront, 0.016)],
-    ['waistcoat', chainOn(wkFront, 0.012)],
-    ['overcoat', chainOn(ocFront, 0.016)],
-    // (over the puffer's high collar where it stands)
-    ['puffer', chainOn((x, y) => Math.max(pufferFront(x, y), y >= 0.395 ? collarFront(x, y) : 0))],
-  ];
-  // (the vest's body is the puffer's: the same chain)
-  CHAINS.push(['vest', CHAINS.find(([k]) => k === 'puffer')![1]]);
+  const CHAIN_KINDS: OutfitKind[] = ['suit', 'hoodie', 'track', 'varsity', 'bomber', 'coach', 'tee', 'shell', 'trucker', 'hivis', 'hivisjacket', 'chore', 'coveralls', 'blazer', 'shirt', 'double', 'waistcoat', 'overcoat', 'puffer', 'vest'];
+  const CHAINS = CHAIN_KINDS.map((k): [OutfitKind, THREE.BufferGeometry] => [k, chainNeck]);
 
   /* ----- What's worn over a top (docs/clothing-plan.md Phase 5): each on that top's own outline ----- */
   // Per top: its sections and roundness (its collar's too), how far its laid-on pieces stand on the front, and
@@ -5236,12 +5361,12 @@ export function items(q: Detail, hero = false): Item[] {
     ...CHAINS.map(([kind, geo]): Item => ({
       id: `chain-${kind}`,
       when: (o) => !!o.chain && !!eyesOf(o) && o.kind === kind && !(hoodie(o) && o.hood),
-      pieces: [P('head', geo, GOLD, { detail: true })],
+      pieces: [P('head', geo, GOLD, BARE_CHAIN)],
     })),
     {
       id: 'chain-hood',
       when: (o) => !!o.chain && !!eyesOf(o) && hoodie(o) && !!o.hood,
-      pieces: [P('head', chainHood, GOLD, { detail: true })],
+      pieces: [P('head', chainHood, GOLD, BARE_CHAIN)],
     },
     {
       id: 'cap',
@@ -5330,6 +5455,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', jacket, 'top', TOP),
         P('torso', one([...lapels, ...flaps, ...(tailor ? [tailor.collar] : [])]), 'top', { shade: 1.45 }),
         P('torso', one([shirtFront, tailor?.stand ?? collarBand, ...collars]), 'shirt'),
+        ...(collarInk ? [P('torso', collarInk, BLACK)] : []),
         P('torso', pocketSquare, SHIRT),
         ...(tailor && sleeveBtns
           ? [
@@ -5342,7 +5468,7 @@ export function items(q: Detail, hero = false): Item[] {
               ...both('fore', sleeveBtns, HORN),
             ]
           : [P('torso', button, BLACK, { detail: true })]),
-        P('torso', one([tailor?.knot ?? tieKnot, tieBlade]), 'tie'),
+        tied([tailor?.knot ?? tieKnot, tieBlade]),
         ...both('arm', suitUpper, 'top'),
         ...both('fore', suitFore, 'top'),
         ...both('fore', shirtCuff, 'shirt', { detail: true }),
@@ -5378,8 +5504,9 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', one([...peakLapels, ...flaps, ...(tailor ? [tailor.collar] : [])]), 'top', { shade: 1.45 }),
         P('torso', dbEdge, 'top', { shade: 0.7, detail: true }),
         P('torso', one([dbShirt, tailor?.stand ?? collarBand, ...collars]), 'shirt'),
+        ...(collarInk ? [P('torso', collarInk, BLACK)] : []),
         P('torso', pocketSquare, SHIRT),
-        P('torso', one(dbTie), 'tie'),
+        tied(dbTie),
         P('torso', one(dbButtons), HORN),
         ...both('arm', suitUpper, 'top'),
         ...both('fore', suitFore, 'top'),
@@ -5394,7 +5521,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', waistcoat, 'top', TOP),
         P('torso', one(wkWelts), 'top', { shade: 0.8, detail: true }),
         P('torso', one([wkShirt, shirtBand, ...wkCollar]), 'shirt'),
-        P('torso', one(wkTie), 'tie'),
+        tied(wkTie),
         P('torso', one(wkButtons), HORN, { detail: true }),
         ...both('arm', suitUpper, 'shirt'),
         ...both('fore', suitFore, 'shirt'),
@@ -5408,7 +5535,7 @@ export function items(q: Detail, hero = false): Item[] {
         P('torso', overcoat, 'top', TOP),
         P('torso', one([...ocLapels, ribBand(0.396, 0.452, 0.075, 0.068, -0.004, R(18)).band, ...ocFlaps]), 'top', { shade: 1.3 }),
         P('torso', one([ocShirt, ...collars]), 'shirt'),
-        P('torso', one(ocTie), 'tie'),
+        tied(ocTie),
         P('torso', one(ocButtons), BLACK, { detail: true }),
         ...both('arm', ocUpper, 'top'),
         ...both('fore', ocFore, 'top'),

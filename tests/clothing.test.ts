@@ -2,7 +2,7 @@
 // hoodie and the headphones on each top's collar, through the poses the game plays. CLOTHING_REPORT=1 prints the worst of each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAYER } from '../src/scripts/city3d/wardrobe';
+import { items, PLAYER, type Detail } from '../src/scripts/city3d/wardrobe';
 import { BOTTOMS, SHOE_STYLES } from '../src/scripts/net/profile-data';
 import { distance, dress, inside, posed, shells } from './dress';
 import { each, OUTFITS, report, TOL } from './clothing';
@@ -99,3 +99,16 @@ for (const q of [2, 3] as const)
       assert.ok(worst <= 0.001, `${o.kind}: the headphones are ${(worst * 1000).toFixed(1)} thousandths into it`);
     }
   });
+
+test("the likeness plan's Phase 3: a tie woven in its lattice on single figures (its print laid out on it), plain in the crowd", () => {
+  for (const kind of ['suit', 'double', 'waistcoat', 'overcoat'] as const)
+    for (const q of [3, 2, 1, 0] as Detail[]) {
+      const ties = items(q, true).filter((i) => i.when({ ...PLAYER, kind })).flatMap((i) => i.pieces).filter((p) => p.color === 'tie' && !p.shade);
+      assert.equal(ties.length, 1, `${kind}, detail ${q}: one tie`);
+      assert.equal(ties[0].mat, q >= 2 ? 'tie' : undefined, `${kind}, detail ${q}`);
+      if (q < 2) continue;
+      const uv = ties[0].geo.attributes.uv;
+      const v = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+      assert.ok(Math.max(...v) - Math.min(...v) > 5, `${kind}, detail ${q}: the print repeats down it`);
+    }
+});

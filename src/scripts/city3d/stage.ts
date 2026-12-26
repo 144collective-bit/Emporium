@@ -80,7 +80,7 @@ export function createStage(d: { reduced: boolean; low: boolean }, opts: { zoom?
   const podium = new THREE.Group();
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 40), toon('#2e2752'));
   drum.position.y = -0.07;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.016, 8, 64), lit(new THREE.MeshBasicMaterial({ color: '#00eaff', toneMapped: true }), 1.6, 1.6));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.016, 8, 64), lit(new THREE.MeshBasicMaterial({ color: '#00eaff', toneMapped: true }), 2.7, 2.7));
   ring.rotation.x = Math.PI / 2;
   ring.position.y = -0.005;
   podium.add(drum, ring);
@@ -149,8 +149,9 @@ export function createStage(d: { reduced: boolean; low: boolean }, opts: { zoom?
   }
 
   // All of him (as the fitting room always shows him), or close on his face
-  const FULL = { y: 1.05, z: 3.6, at: 0.66 };
-  const FACE = { y: 1.2, z: 1.15, at: 1.1 };
+  // (from a little above him, so the word on his cap shows over its brim: docs/likeness-plan.md Phase 4)
+  const FULL = { y: 1.75, z: 3.5, at: 0.66 };
+  const FACE = { y: 1.5, z: 1.2, at: 1.12 };
   let narrow = false;
   function aim() {
     const k = zoom * zoom * (3 - 2 * zoom);
@@ -318,8 +319,9 @@ export function createStage(d: { reduced: boolean; low: boolean }, opts: { zoom?
         renderer.toneMapping = THREE.NeutralToneMapping;
         post = createPost(renderer, scene, camera, { msaa: d.low ? 0 : 4, bloomScale: 0.5, smaa: d.low });
         // Only the podium's neon ring glows; white clothes stay clothes
-        post.bloom.strength = 0.4;
-        post.bloom.threshold = 0.97;
+        // (the ring is set well over the brightest white cloth under these lights, and the threshold between them)
+        post.bloom.strength = 0.25;
+        post.bloom.threshold = 1.65;
         post.ink.uniforms.fadeNear.value = 40;
         // (made again after a release: the backdrop with it)
         light(lightId);
