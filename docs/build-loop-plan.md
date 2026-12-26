@@ -144,3 +144,5 @@ Nothing.
   182 at street level (182 and 180 before it). Its Phase 2 (the hospital) is next.
 - 2026-12-26, the same run: Larkhill's Phase 2 landed, the hospital; phone draws 185 over the campus, 182 at street
   level. Its Phase 3 (the university's quads) is next.
+- 2026-12-26, the same run: Larkhill's Phase 3 landed, the university's quads, clock tower, library and great hall; phone
+  draws 189 over the campus, 186 at street level. Its Phase 4 (the rest of the campus) is next.

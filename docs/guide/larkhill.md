@@ -66,6 +66,26 @@ when what it describes changes.
   and the signs are words and an H, never a red cross. Fins, frames,
   columns, benches, flowers and the pad's lights are near only; phones
   leave out the finest.
-- **Not built yet**: the university's buildings (Phases 3 and 4), the green and the
+- **The university's old stone** (Phase 3; `larkquads.ts`, DOM-free,
+  tested in `tests/larkquads.test.ts`; drawn by `larkquads3d.ts`,
+  registered from `larkhill3d.ts`, four sites). **A quad is a kit**:
+  a `Quad` in `QUADS` (its outside, a range's depth, eaves and roof's
+  rise, the sides it has, its gateways) gives its ranges (`ranges()`), the
+  walls either side of each gateway (`pieces()`: what's solid) and its
+  lawn (`lawn()`); `drawQuad()` draws any of them (honey stone, slate
+  roofs, two rows of windows, chimneys, paths to each gateway). A gateway
+  is a passage at the ground (`PASSAGE` high) with the range carrying on
+  over it: every quad is walked through, never a dead end. The Old Quad
+  (block `lark-bm`, four ranges, a gateway on every side) with the clock
+  tower over its north gateway (`TOWER`: the tallest, `QUADS_TOP`, under
+  the old roof's cap as everything here is) and a sundial on its lawn;
+  the library east of it across a paved court (`LIBRARY`, `COURT`: a
+  portico of six columns on the north front, `COLUMNS`, a copper dome on
+  a drum); the great hall on `lark-be` (`HALL`: one tall roof, buttresses,
+  a porch on its west end onto Scholars' Lane, a slim spire); the New Quad
+  on `lark-ce` (three ranges, open to the river). `QUAD_SOLIDS` in
+  solids.ts; `QUAD_DOORS` for Phase 7's places. Its own small sign atlas
+  (carved boards of made-up names, the clock's face).
+- **Not built yet**: the rest of the campus (Phase 4: the science block, the students' union, the halls, the shops), the green and the
   river walk (5), the crowd's own style, night and sound (6), the places
   and the map's pins (7).
