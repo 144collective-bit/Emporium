@@ -57,7 +57,14 @@ ticked here. #454 is closed, with a note, once the last is in.
   `docs/guide/performance.md`): 772.6 with both. Phone draws 195 over the
   campus and 195 at street level. Pictures by day
   and by night on the phone set.
-- [ ] **6. Life, night and sound** (Phase 6).
+- [x] **6. Life, night and sound** (2026-12-26; Phase 6 below), as it was
+  built, but for two things: `main` already dresses a late arrival so that
+  nobody lacks legs (crowdlook.ts `coverUp()`), so the branch's own way of it
+  in `life.ts` was left out; and the hospital's visitors wear joggers, not
+  track pants, which had put the desktop crowd's meshes over their limit. The
+  start-up code 772.5 of 775 KB gz. The crowd's spare slots 520 to 590 (phones
+  280 to 300), as signed off. Phone draws 199 over the campus and 203 at
+  street level. Pictures by day and by night on the phone set.
 - [ ] **7. Places, the map and the review** (Phase 7: the one phase the owner
   hadn't signed off on the branch).
 

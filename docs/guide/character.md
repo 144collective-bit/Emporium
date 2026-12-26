@@ -514,9 +514,9 @@ keep it up to date when what it describes changes.
     seeded from each person's number (`seeded()`), so no two neighbours
     match; life.ts dresses everyone by where they'll be, and a spare slot
     filled later is dressed again through `Crowd.dress()` (colours and the
-    items its kind's meshes carry; the kind stays, so life.ts draws the new
-    outfit in the slot's own kind: one of another kind asks the meshes for
-    trousers they don't hold, and the legs go missing). A new district gets a
+    items its kind's meshes carry; the kind stays, and trousers or
+    shoes the meshes don't hold are swapped for some they do, crowdlook.ts
+    `coverUp()`, so nobody's legs go missing). A new district gets a
     style in `STYLES` and a line in `districtAt()`. Skinned on the GPU (`crowdskin.ts`: `injectCrowdSkin()` in every
     pass that draws them: their materials (`crowdVersion()`), their
     shadows (`crowdDepth()`) and the ink outlines' normal pass in
