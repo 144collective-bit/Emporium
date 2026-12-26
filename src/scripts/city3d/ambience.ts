@@ -65,6 +65,7 @@ import { HALL, MALL_AREA, PAVILION } from './mall';
 import { L1, LINK, ROOF as LINK_ROOF } from './malllink';
 import { COURT_TALLEST, EAST_X, NORTH, SOUTH, WEST_X } from './courtinside';
 import { DOCKS_RECT } from './docks';
+import { IRONSIDE_RECT, ironDist } from './industry';
 import { FLIGHTS, SITE, poseAt } from './airfield';
 import { KART2_PLACE } from './kartswitch';
 import { DECKS, MARKET_DECK } from './waterfront';
@@ -126,6 +127,8 @@ export interface Ambience {
   home: number;
   /** Southfield Yards: a compressor running, a reversing beep now and then, 0-1 */
   yards: number;
+  /** Ironside Works (docs/industry-plan.md Phase 6d): a low hum, a far clank, the shift's whistle (sound.ts), 0-1 */
+  industry: number;
   /** The kart park: engines idling, a tannoy's murmur, 0-1 */
   karts: number;
   /** Northgate Air Base (docs/military-plan.md Phase 4): far engines across the field, 0-1 (all of it inside its fence,
@@ -167,7 +170,7 @@ const SHOW_LAKE = resortOf('gondolier')!.water[0];
  * How much of the town's hum each built-up part has on its land (the town's own is 1 inside `CITY_EXT`), and how
  * far past its edge it fades out: The Trenches (its own `hood` layer over it), Uptown and Uptown North hushed
  * (`UPTOWN_HUSH`), the mall's car parks and forecourt, the Neon Mile (its crowd's `strip` over it), the Docks'
- * yards, the airport's landside, the kart park and Southfield Yards
+ * yards, the airport's landside, the kart park, Southfield Yards and Ironside Works
  */
 export const HUMS = {
   trenches: { level: 0.8, fade: 40 },
@@ -178,7 +181,10 @@ export const HUMS = {
   airport: { level: 0.45, fade: 50 },
   karts: { level: 0.4, fade: 40 },
   yards: { level: 0.5, fade: 40 },
+  works: { level: 0.45, fade: 40 },
 } as const;
+/** How far past Ironside Works' land its sound carries */
+export const WORKS_SOUND = 60;
 /** The south (docs/south-plan.md Phase 6e): Bunker Sound's garage door, St Aldwyn's tower, the High Road's shop fronts */
 const STUDIO_DOOR = ENDS_DOORS.find((d) => d.id === 'bunker')!;
 const BELL_AT: [number, number] = [(ALDWYNS_TOWER[0] + ALDWYNS_TOWER[2]) / 2, (ALDWYNS_TOWER[1] + ALDWYNS_TOWER[3]) / 2];
@@ -325,6 +331,9 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
   const show = 1 - smooth(4, 55, past(SHOW_LAKE, x, z) + lift * 0.4);
   // Southfield Yards: on its land, fading out over 30 past it
   const yards = 1 - smooth(0, 30, inYards(x, z) ? 0 : past(YARDS_RECT, x, z));
+  // Ironside Works: on its land, fading past it (asked only near it: its edge is a long line)
+  const fromWorks = past(IRONSIDE_RECT, x, z) > WORKS_SOUND ? Infinity : ironDist(x, z);
+  const industry = 1 - smooth(0, WORKS_SOUND, fromWorks);
   // The hum is the loudest of every built-up part's: the town's (hushed in Uptown and Sunridge, which it reaches),
   // Crestmont's and Sunridge's own, The Trenches', Uptown's and Uptown North's hushed, the mall's, the Neon Mile's,
   // the Docks', the airport's, the kart park's and Southfield Yards'
@@ -340,7 +349,8 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     H.docks.level * near(DOCKS_RECT, x, z, 0, H.docks.fade),
     H.airport.level * near(SITE, x, z, 0, H.airport.fade),
     H.karts.level * near(KART_RECT, x, z, 0, H.karts.fade),
-    H.yards.level * (inYards(x, z) ? 1 : near(YARDS_RECT, x, z, 0, H.yards.fade))
+    H.yards.level * (inYards(x, z) ? 1 : near(YARDS_RECT, x, z, 0, H.yards.fade)),
+    H.works.level * (1 - smooth(0, H.works.fade, fromWorks))
   );
   // The waterfront's decks and the promenades (the gulls, the foghorn), the market's deck after dusk
   let waterfront = 0;
@@ -404,6 +414,7 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     indoor: Math.max(indoor, below * 0.85),
     home,
     yards: yards * k,
+    industry: industry * k,
     karts: karts * k,
     airbase: airbase * k,
     ends: ends * k,
