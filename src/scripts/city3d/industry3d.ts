@@ -17,7 +17,8 @@ import { registerPower } from './ironpower3d';
 import { registerWater } from './ironwater3d';
 import { registerWorks } from './ironworks3d';
 import { registerScrap } from './ironscrap3d';
-import { KNOLL_RECT, KNOLL_SCRUB, KNOLL_STONES, domeY, knollPoint } from './ironknoll';
+import { KNOLL_MOUND, KNOLL_RECT, KNOLL_SCRUB, KNOLL_STONES, domeY, knollPoint, type Mound } from './ironknoll';
+import { TIP_BITS, TIP_GULLS, TIP_MOUND } from './ironscrap';
 import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
 
 export const SELF = import.meta.url;
@@ -60,16 +61,16 @@ function strip(L: Pt[], R: Pt[], i0: number, i1: number, y: number) {
   return g;
 }
 
-/** The knoll's skin (ironknoll.ts) in four tones, a geometry each: worn grass in the sun, the side in shade, dry grass
+/** A mound's skin (the knoll's, the tip's: ironknoll.ts `mound()`) in four tones, a geometry each: worn grass in the sun, the side in shade, dry grass
  * in one patch on the crown and bare earth at its foot. A face's tone is its place on the mound: the crown's edge
  * wanders, the shade is its north-east side, the earth shows in patches round the foot, so it reads as a rise, never
  * as rings. `lift` over the slab */
-function knollSkin(rings: number, seg: number, lift: number) {
+function moundSkin(m: Mound, rings: number, seg: number, lift: number) {
   const pos: Record<'dry' | 'lit' | 'shade' | 'bare', number[]> = { dry: [], lit: [], shade: [], bare: [] };
   const at = (r: number, i: number): [number, number, number] => {
     const f = r / rings;
-    const [x, z] = knollPoint((i / seg) * Math.PI * 2, f);
-    return [x, SLAB + lift + domeY(f), z];
+    const [x, z] = m.point((i / seg) * Math.PI * 2, f);
+    return [x, SLAB + lift + m.dome(f), z];
   };
   for (let r = 0; r < rings; r++)
     for (let i = 0; i < seg; i++) {
@@ -89,6 +90,21 @@ function knollSkin(rings: number, seg: number, lift: number) {
   };
   return { dry: geo(pos.dry), lit: geo(pos.lit), shade: geo(pos.shade), bare: geo(pos.bare) };
 }
+/** A mound's lip: from its skin's edge down to the slab */
+function moundLip(m: Mound, seg: number, lift: number) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const [x, z] = m.point((i / seg) * Math.PI * 2, 1);
+    pos.push(x, SLAB + lift, z, x, SLAB + 0.002, z);
+    if (i < seg) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 /** The knoll: grass on its crown, worn grass and weeds down its sides, bare earth showing where it meets the yard */
 function knoll(low: boolean) {
   const [dry, lit, shade, bare] = [toon(COVER.dryGrass), toon(COVER.worn), toon(COVER.meadow), toon(COVER.bare)];
@@ -98,24 +114,12 @@ function knoll(low: boolean) {
   site('ironside knoll', KNOLL_RECT, (into) => {
     const b = new Batch();
     const seg = low ? 24 : 32;
-    const skin = knollSkin(low ? 5 : 8, seg, LIFT);
+    const skin = moundSkin(KNOLL_MOUND, low ? 5 : 8, seg, LIFT);
     b.add(skin.dry, dry);
     b.add(skin.lit, lit);
     b.add(skin.shade, shade);
     b.add(skin.bare, bare);
-    // (the lip: from its edge down to the slab)
-    const lip: number[] = [];
-    const li: number[] = [];
-    for (let i = 0; i <= seg; i++) {
-      const [x, z] = knollPoint((i / seg) * Math.PI * 2, 1);
-      lip.push(x, SLAB + LIFT, z, x, SLAB + 0.002, z);
-      if (i < seg) li.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 2, i * 2 + 3, i * 2 + 1);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(lip, 3));
-    g.setIndex(li);
-    g.computeVertexNormals();
-    b.add(g, bare);
+    b.add(moundLip(KNOLL_MOUND, seg, LIFT), bare);
     b.detail(() => {
       // Scrub in low clumps (a few blobs each) and stones showing through, sat into the slope
       KNOLL_SCRUB.forEach(([a, f, size], i) => {
@@ -131,6 +135,47 @@ function knoll(low: boolean) {
         const y = SLAB + LIFT + domeY(f);
         b.add(new THREE.DodecahedronGeometry(size, 0).scale(1.3, 0.6, 1).rotateY(a * 2).translate(x, y + size * 0.12, z), stone);
         if (!low) b.add(new THREE.DodecahedronGeometry(size * 0.55, 0).scale(1.2, 0.5, 1).rotateY(a).translate(x + size * 0.2, y + size * 0.42, z), top);
+      }
+    });
+    b.build(into, { cast: false, receive: true });
+  });
+}
+
+/** The tip (ironscrap.ts, Phase 5c): turned earth and dust over a low mound, weeds taking its shaded side, rubbish showing
+ * through and gulls stood about on it (near only; they fly in Phase 6) */
+function tip(low: boolean) {
+  const [earth, dust, weeds, clods] = [toon(COVER.bare), toon(COVER.gravel), toon(COVER.dryGrass), toon(COVER.dirt)];
+  const [tyre, drum, rim, panel, feather, grey, bill] = ['#1e1d22', '#3f6f6a', '#8a4a32', '#7f8791', '#f1eee2', '#9c98a6', '#e8b422'].map((c) => toon(c));
+  const LIFT = 0.03;
+  site('ironside tip', TIP_MOUND.rect, (into) => {
+    const b = new Batch();
+    const seg = low ? 22 : 30;
+    const skin = moundSkin(TIP_MOUND, low ? 5 : 8, seg, LIFT);
+    b.add(skin.dry, dust);
+    b.add(skin.lit, earth);
+    b.add(skin.shade, weeds);
+    b.add(skin.bare, clods);
+    b.add(moundLip(TIP_MOUND, seg, LIFT), clods);
+    b.detail(() => {
+      for (const [a, f, what] of TIP_BITS) {
+        const [x, z] = TIP_MOUND.point(a, f);
+        const y = SLAB + LIFT + TIP_MOUND.dome(f);
+        const put = (g: THREE.BufferGeometry, m: THREE.Material) => b.add(g.rotateY(a * 3).translate(x, y, z), m);
+        if (what === 'tyre') put(new THREE.TorusGeometry(0.2, 0.075, low ? 4 : 6, low ? 7 : 10).rotateX(1.2).translate(0, 0.07, 0), tyre);
+        else if (what === 'drum') {
+          put(new THREE.CylinderGeometry(0.18, 0.18, 0.52, low ? 7 : 10).rotateZ(1.25).translate(0, 0.12, 0), drum);
+          if (!low) put(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 10).rotateZ(1.25).translate(0, 0.12, 0), rim);
+        } else put(new THREE.BoxGeometry(0.9, 0.04, 0.55).rotateZ(0.32).translate(0, 0.1, 0), panel);
+      }
+      for (const [a, f, turn] of TIP_GULLS) {
+        const [x, z] = TIP_MOUND.point(a, f);
+        const y = SLAB + LIFT + TIP_MOUND.dome(f);
+        const put = (g: THREE.BufferGeometry, m: THREE.Material) => b.add(g.rotateY(turn).translate(x, y, z), m);
+        put(new THREE.IcosahedronGeometry(0.1, 0).scale(1.5, 0.85, 0.8).translate(0, 0.16, 0), feather);
+        put(new THREE.IcosahedronGeometry(0.055, 0).translate(0.13, 0.25, 0), feather);
+        put(new THREE.BoxGeometry(0.2, 0.05, 0.17).rotateZ(0.12).translate(-0.05, 0.21, 0), grey);
+        put(new THREE.BoxGeometry(0.06, 0.02, 0.025).translate(0.2, 0.245, 0), bill);
+        if (!low) for (const s of [-0.03, 0.03]) put(new THREE.BoxGeometry(0.014, 0.1, 0.014).translate(0.01, 0.05, s), bill);
       }
     });
     b.build(into, { cast: false, receive: true });
@@ -155,6 +200,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
   registerScrap(low);
   // The knoll the ring bends round (ironknoll.ts, Phase 4c)
   knoll(low);
+  // The tip's mound in the south-west corner (ironscrap.ts, Phase 5c)
+  tip(low);
 
   /* ---------- The streets ---------- */
   const street = (s: IronStreet) => {
