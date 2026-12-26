@@ -39,11 +39,23 @@ owner's picks:
 - **Kept:** in the browser as you go, and as one project file with its media
   in it.
 
-### Phase 2: titles, clean cuts and fades
+### Phase 2: titles, clean cuts and fades (built 2026-12-26, waiting on the owner)
 
-Titles in the game's lettering on a video channel. Between two clips: a
-crossfade, a dip to black or white. Music faded in and out, and dropped
-under other sound.
+- **Titles:** a clip like any other on a video channel, put in front of
+  what's there. Words and a small line; four looks (the trailer's cards,
+  the menus' pixels, plain, the game's logo), five of the game's colours,
+  three places, a size. Kept inside the frame in every shape.
+- **Fades:** any clip in from nothing and out to it, its sound too.
+- **Joins:** between two clips that touch, a crossfade or a dip to black or
+  white, one at a time or on a whole channel. A join moves nothing: a
+  crossfade uses what the files have beyond the cut, or holds the last
+  frame. Two dips closer than a third of a second are cut straight, so
+  there are never more than three flashes in a second.
+- **Music under other sound:** a channel set to drop goes to a quarter while
+  any other's heard, and comes back after.
+- Fixed from Phase 1: "New" cleared the project without asking twice in the
+  editor's first seconds; a button pressed straight from a box being typed
+  in did nothing.
 
 ### Phase 3: action, colour and glitch
 

@@ -5,7 +5,11 @@
  *
  * - **Channels** are in the order they're listed: the video channels first, the top one in front, then sound's.
  * - **Clips never overlap** on a channel: one dropped on another pushes the rest along (`put`), only as far as needed.
+ * - **Joins** (Phase 2): a crossfade or a dip sits across the cut between two clips that touch, half of it each side,
+ *   and moves nothing: the clips run on into each other's frames where their files have more, else hold their last.
  */
+import { cleanTitle, newTitle, type Title } from './title';
+
 export const FPS = 30;
 /** The longest a cut can be (frames): ten minutes */
 export const MAX_LEN = 10 * 60 * FPS;
@@ -14,6 +18,16 @@ export const MAX_CHANNELS = 6;
 export const MAX_CLIPS = 400;
 /** How long a picture is when it's put in */
 export const STILL = 4 * FPS;
+/** How long a title is when it's put in, and its fades */
+export const TITLE_LEN = 3 * FPS;
+const TITLE_FADE = 10;
+/** The longest a fade or a join is, a join's shortest (no flash is quicker), and how long one is to begin with */
+export const FADE_MAX = 5 * FPS;
+export const JOIN = { min: 8, max: 3 * FPS, first: 20 } as const;
+/** The nearest two dips can be (frames): no more than three flashes in a second */
+export const DIP_GAP = FPS / 3;
+/** Music that drops under other sound: to what level, how long going down and coming back, and the gap it stays down over */
+export const DUCK = { to: 0.25, ramp: 12, gap: FPS } as const;
 /** The loudest a clip or a channel goes (1: as it was made) */
 export const MAX_VOL = 2;
 
@@ -22,6 +36,8 @@ export type Shape = keyof typeof SHAPES;
 export type Kind = 'video' | 'audio';
 export type MediaKind = 'video' | 'image' | 'audio';
 export type Fit = 'whole' | 'fill';
+export const JOINS = { cross: 'Crossfade', black: 'Dip to black', white: 'Dip to white' } as const;
+export type JoinKind = keyof typeof JOINS;
 
 /** A file put in: what it is and how long (frames; a picture has none) */
 export interface Media {
@@ -41,10 +57,13 @@ export interface Channel {
   /** Its sound off; its picture hidden */
   mute: boolean;
   hide: boolean;
+  /** It drops under any other channel's sound */
+  duck: boolean;
 }
 export interface Clip {
   id: string;
   ch: string;
+  /** Its file ('' for a title) */
   media: string;
   /** Where it starts on the timeline, where in its file, and how long (frames) */
   at: number;
@@ -54,6 +73,12 @@ export interface Clip {
   /** Its own sound off (a video's, once it's split off) */
   mute: boolean;
   fit: Fit;
+  /** Faded in at its start and out at its end (frames): its picture over what's behind, its sound from nothing */
+  fadeIn: number;
+  fadeOut: number;
+  /** How it meets the clip right before it (nothing, when none touches it) */
+  join: { kind: JoinKind; len: number } | null;
+  title: Title | null;
 }
 export interface Cut {
   v: 1;
@@ -77,7 +102,7 @@ function freeId(prefix: string, used: readonly { id: string }[]): string {
   return prefix + n;
 }
 
-export const newChannel = (id: string, kind: Kind): Channel => ({ id, kind, vol: 1, mute: false, hide: false });
+export const newChannel = (id: string, kind: Kind): Channel => ({ id, kind, vol: 1, mute: false, hide: false, duck: false });
 /** A new cut: two video channels and two of sound */
 export const newCut = (name = 'My cut'): Cut => ({
   v: 1,
@@ -90,6 +115,13 @@ export const newCut = (name = 'My cut'): Cut => ({
 
 export const mediaOf = (cut: Cut, id: string) => cut.media.find((m) => m.id === id);
 export const channelOf = (cut: Cut, id: string) => cut.channels.find((c) => c.id === id);
+/** How many frames there are to a clip's file (a picture or a title has no end) */
+const framesIn = (cut: Cut, c: Clip) => {
+  const m = mediaOf(cut, c.media);
+  return c.title || m?.kind === 'image' ? Infinity : (m?.len ?? 0);
+};
+/** What a clip's called */
+export const nameOf = (cut: Cut, c: Clip) => (c.title ? c.title.text.trim().split('\n')[0] || (c.title.look === 'logo' ? 'Logo' : 'Title') : (mediaOf(cut, c.media)?.name ?? ''));
 export const clipOf = (cut: Cut, id: string) => cut.clips.find((c) => c.id === id);
 /** A channel's clips, in order */
 export const clipsOn = (cut: Cut, ch: string) => cut.clips.filter((c) => c.ch === ch).sort(byAt);
@@ -97,6 +129,11 @@ export const clipsOn = (cut: Cut, ch: string) => cut.clips.filter((c) => c.ch ==
 export const lengthOf = (cut: Cut) => cut.clips.reduce((n, c) => Math.max(n, end(c)), 0);
 /** Where a file can go: sound (and a video's sound on its own) on a sound channel, pictures on a video one */
 export const fits = (m: Media, kind: Kind) => (kind === 'video' ? m.kind !== 'audio' : m.kind !== 'image' && m.sound);
+/** Where a clip can go */
+const goes = (cut: Cut, c: Clip, kind: Kind) => {
+  const m = mediaOf(cut, c.media);
+  return c.title ? kind === 'video' : !!m && fits(m, kind);
+};
 /** A channel's name on the screen: V1 the back one, A1 the first of sound's */
 export function channelName(cut: Cut, id: string): string {
   const ch = channelOf(cut, id);
@@ -149,35 +186,53 @@ export function addClip(cut: Cut, media: string, at: number, ch?: string): { cut
   const len = Math.min(m.kind === 'image' ? STILL : m.len, MAX_LEN - start);
   if (len < 1) return none;
   const id = freeId('c', cut.clips);
-  const next = { ...cut, clips: put(cut.clips, { id, ch: on.id, media, at: start, from: 0, len, vol: 1, mute: false, fit: 'whole' }) };
+  const next = { ...cut, clips: put(cut.clips, { id, ch: on.id, media, at: start, from: 0, len, vol: 1, mute: false, fit: 'whole', fadeIn: 0, fadeOut: 0, join: null, title: null }) };
   return lengthOf(next) > MAX_LEN ? none : { cut: next, id };
+}
+
+/** A title put in at a frame: on the front channel that's clear there, else one of its own in front */
+export function addTitle(cut: Cut, at: number, title: Title = newTitle()): { cut: Cut; id: string } {
+  const start = clamp(Math.round(at), 0, MAX_LEN - TITLE_LEN);
+  if (cut.clips.length >= MAX_CLIPS) return { cut, id: '' };
+  const clear = (ch: Channel) => ch.kind === 'video' && !cut.clips.some((c) => c.ch === ch.id && c.at < start + TITLE_LEN && end(c) > start);
+  // (in front of every picture there: a clear channel behind one would hide it)
+  const front = cut.channels.findIndex((ch) => ch.kind === 'video' && !clear(ch));
+  let on = cut.channels.filter((ch, i) => clear(ch) && (front < 0 || i < front)).pop();
+  let next = cut;
+  if (!on) {
+    next = addChannel(cut, 'video');
+    on = next === cut ? cut.channels[0] : next.channels[0];
+  }
+  const id = freeId('c', cut.clips);
+  const clip: Clip = { id, ch: on.id, media: '', at: start, from: 0, len: TITLE_LEN, vol: 1, mute: true, fit: 'whole', fadeIn: TITLE_FADE, fadeOut: TITLE_FADE, join: null, title };
+  next = { ...next, clips: put(next.clips, clip) };
+  return lengthOf(next) > MAX_LEN ? { cut, id: '' } : { cut: next, id };
 }
 
 /** A clip moved to `at`, on `ch` where it can go there */
 export function moveClip(cut: Cut, id: string, at: number, ch?: string): Cut {
   const c = clipOf(cut, id);
-  const m = c && mediaOf(cut, c.media);
-  if (!c || !m) return cut;
+  if (!c) return cut;
   const to = ch ? channelOf(cut, ch) : undefined;
-  const on = to && fits(m, to.kind) ? to.id : c.ch;
+  const on = to && goes(cut, c, to.kind) ? to.id : c.ch;
   return within(cut, { ...cut, clips: put(cut.clips, { ...c, ch: on, at: Math.max(0, Math.round(at)) }) });
 }
 
 /** A clip's start or end taken to a frame: never past its file's own ends, its neighbours, or under a frame long */
 export function trimClip(cut: Cut, id: string, side: 'start' | 'end', to: number): Cut {
   const c = clipOf(cut, id);
-  const m = c && mediaOf(cut, c.media);
-  if (!c || !m) return cut;
+  if (!c) return cut;
   const row = clipsOn(cut, c.ch);
   const i = row.findIndex((o) => o.id === id);
-  const still = m.kind === 'image';
+  const frames = framesIn(cut, c);
+  const still = frames === Infinity;
   let next: Clip;
   if (side === 'start') {
     const lo = Math.max(i > 0 ? end(row[i - 1]) : 0, still ? 0 : c.at - c.from);
     const at = clamp(Math.round(to), lo, end(c) - 1);
     next = { ...c, at, from: still ? 0 : c.from + (at - c.at), len: end(c) - at };
   } else {
-    const hi = Math.min(row[i + 1]?.at ?? MAX_LEN, still ? MAX_LEN : c.at + m.len - c.from);
+    const hi = Math.min(row[i + 1]?.at ?? MAX_LEN, still ? MAX_LEN : c.at + frames - c.from);
     next = { ...c, len: clamp(Math.round(to), c.at + 1, hi) - c.at };
   }
   return { ...cut, clips: cut.clips.map((o) => (o.id === id ? next : o)) };
@@ -188,9 +243,9 @@ export function splitClip(cut: Cut, id: string, at: number): { cut: Cut; id: str
   const c = clipOf(cut, id);
   const f = Math.round(at);
   if (!c || f <= c.at || f >= end(c) || cut.clips.length >= MAX_CLIPS) return { cut, id: '' };
-  const still = mediaOf(cut, c.media)?.kind === 'image';
-  const two: Clip = { ...c, id: freeId('c', cut.clips), at: f, from: still ? 0 : c.from + (f - c.at), len: end(c) - f };
-  return { cut: { ...cut, clips: [...cut.clips.map((o) => (o.id === id ? { ...o, len: f - c.at } : o)), two] }, id: two.id };
+  const still = framesIn(cut, c) === Infinity;
+  const two: Clip = { ...c, id: freeId('c', cut.clips), at: f, from: still ? 0 : c.from + (f - c.at), len: end(c) - f, fadeIn: 0, join: null };
+  return { cut: { ...cut, clips: [...cut.clips.map((o) => (o.id === id ? { ...o, len: f - c.at, fadeOut: 0 } : o)), two] }, id: two.id };
 }
 
 /** A clip taken out; `close`: the ones after it on its channel come back by its length */
@@ -204,7 +259,7 @@ export function removeClip(cut: Cut, id: string, close = false): Cut {
 export function copyClip(cut: Cut, id: string): { cut: Cut; id: string } {
   const c = clipOf(cut, id);
   if (!c || cut.clips.length >= MAX_CLIPS) return { cut, id: '' };
-  const two = { ...c, id: freeId('c', cut.clips), at: end(c) };
+  const two = { ...c, id: freeId('c', cut.clips), at: end(c), join: null };
   const next = { ...cut, clips: put(cut.clips, two) };
   return lengthOf(next) > MAX_LEN ? { cut, id: '' } : { cut: next, id: two.id };
 }
@@ -220,10 +275,46 @@ export function closeGaps(cut: Cut, ch: string): Cut {
   return { ...cut, clips: cut.clips.map((c) => (to.has(c.id) ? { ...c, at: to.get(c.id)! } : c)) };
 }
 
-export const setClip = (cut: Cut, id: string, p: Partial<Pick<Clip, 'vol' | 'mute' | 'fit'>>): Cut => ({
+export const setClip = (cut: Cut, id: string, p: Partial<Pick<Clip, 'vol' | 'mute' | 'fit' | 'fadeIn' | 'fadeOut' | 'join' | 'title'>>): Cut => ({
   ...cut,
-  clips: cut.clips.map((c) => (c.id === id ? { ...c, ...p, vol: clamp(p.vol ?? c.vol, 0, MAX_VOL) } : c)),
+  clips: cut.clips.map((c) => (c.id === id ? tidy({ ...c, ...p }) : c)),
 });
+/** A clip's levels, fades and join within what they can be */
+const tidy = (c: Clip): Clip => ({
+  ...c,
+  vol: clamp(c.vol, 0, MAX_VOL),
+  fadeIn: clamp(Math.round(c.fadeIn), 0, FADE_MAX),
+  fadeOut: clamp(Math.round(c.fadeOut), 0, FADE_MAX),
+  join: c.join && { kind: c.join.kind, len: clamp(Math.round(c.join.len), JOIN.min, JOIN.max) },
+});
+/** Every pair of clips that touch on a channel joined the same way (null: cut straight) */
+export function joinAll(cut: Cut, ch: string, kind: JoinKind | null): Cut {
+  const row = clipsOn(cut, ch);
+  const met = new Set(row.filter((c, i) => i > 0 && end(row[i - 1]) === c.at).map((c) => c.id));
+  return { ...cut, clips: cut.clips.map((c) => (met.has(c.id) ? { ...c, join: kind && { kind, len: c.join?.len ?? JOIN.first } } : c)) };
+}
+/** The clip right before one, touching it */
+export const before = (cut: Cut, c: Clip) => cut.clips.find((o) => o.ch === c.ch && end(o) === c.at);
+/** A clip's join as it plays (null: none, or nothing touches it): half its length, never past the middle of either clip, so two joins never meet. A dip too soon after another is a straight cut */
+export function joinOf(cut: Cut, c: Clip): { kind: JoinKind; half: number; prev: Clip } | null {
+  const prev = c.join && before(cut, c);
+  if (!c.join || !prev) return null;
+  if (c.join.kind !== 'cross' && prev.join && prev.join.kind !== 'cross' && prev.len < DIP_GAP) return null;
+  const half = Math.min(Math.round(c.join.len / 2), Math.floor(prev.len / 2), Math.floor(c.len / 2));
+  return half > 0 ? { kind: c.join.kind, half, prev } : null;
+}
+/** The clip right after one and touching it, when it's joined to it */
+export function joinedTo(cut: Cut, c: Clip) {
+  const next = cut.clips.find((o) => o.join && o.ch === c.ch && o.at === end(c));
+  const j = next && joinOf(cut, next);
+  return next && j ? { next, ...j } : null;
+}
+/** The frames a clip's on for, its crossfades' too */
+export function spanOf(cut: Cut, c: Clip): [number, number] {
+  const a = joinOf(cut, c);
+  const b = joinedTo(cut, c);
+  return [c.at - (a?.kind === 'cross' ? a.half : 0), end(c) + (b?.kind === 'cross' ? b.half : 0)];
+}
 
 /** A video's sound taken off onto a sound channel under it (one clear there, else a new one), its own turned off (`id`: the sound's clip) */
 export function splitSound(cut: Cut, id: string): { cut: Cut; id: string } {
@@ -239,7 +330,7 @@ export function splitSound(cut: Cut, id: string): { cut: Cut; id: string } {
     if (next === cut) return none;
     on = next.channels[next.channels.length - 1];
   }
-  const two: Clip = { ...c, id: freeId('c', cut.clips), ch: on.id, fit: 'whole' };
+  const two: Clip = { ...c, id: freeId('c', cut.clips), ch: on.id, fit: 'whole', join: null };
   return { cut: { ...next, clips: [...next.clips.map((o) => (o.id === id ? { ...o, mute: true } : o)), two] }, id: two.id };
 }
 
@@ -255,7 +346,7 @@ export function dropChannel(cut: Cut, id: string): Cut {
   if (!ch || cut.channels.filter((c) => c.kind === ch.kind).length < 2) return cut;
   return { ...cut, channels: cut.channels.filter((c) => c.id !== id), clips: cut.clips.filter((c) => c.ch !== id) };
 }
-export const setChannel = (cut: Cut, id: string, p: Partial<Pick<Channel, 'vol' | 'mute' | 'hide'>>): Cut => ({
+export const setChannel = (cut: Cut, id: string, p: Partial<Pick<Channel, 'vol' | 'mute' | 'hide' | 'duck'>>): Cut => ({
   ...cut,
   channels: cut.channels.map((c) => (c.id === id ? { ...c, ...p, vol: clamp(p.vol ?? c.vol, 0, MAX_VOL) } : c)),
 });
@@ -282,26 +373,101 @@ export function edgeFrom(cut: Cut, at: number, dir: 1 | -1): number {
   return marks.length ? (dir > 0 ? Math.min(...marks) : Math.max(...marks)) : at;
 }
 
-/** What's on the screen at a frame, back to front, and the frame of its file */
-export function picturesAt(cut: Cut, f: number): { clip: Clip; frame: number }[] {
-  const out: { clip: Clip; frame: number }[] = [];
+/** A channel's picture at a frame: its clip (two, across a crossfade), the frame of each one's file and how much of each; then a dip's colour over it all */
+export interface Layer {
+  parts: { clip: Clip; frame: number; k: number }[];
+  wash: { white: boolean; k: number } | null;
+}
+/** The frame of its file a clip's at, held at the file's ends */
+export const frameOf = (cut: Cut, c: Clip, f: number) => clamp(c.from + (f - c.at), 0, Math.max(0, Math.min(MAX_LEN, framesIn(cut, c) - 1)));
+/** What's on the screen at a frame, back to front */
+export function picturesAt(cut: Cut, f: number): Layer[] {
+  const out: Layer[] = [];
+  const part = (clip: Clip, k: number) => ({ clip, frame: frameOf(cut, clip, f), k });
   for (let i = cut.channels.length - 1; i >= 0; i--) {
     const ch = cut.channels[i];
     if (ch.kind !== 'video' || ch.hide) continue;
-    const clip = cut.clips.find((c) => c.ch === ch.id && f >= c.at && f < end(c));
-    if (clip) out.push({ clip, frame: clip.from + (f - clip.at) });
+    const c = cut.clips.find((o) => o.ch === ch.id && f >= o.at && f < end(o));
+    if (!c) continue;
+    const a = joinOf(cut, c);
+    const b = joinedTo(cut, c);
+    const into = a && f < c.at + a.half ? { ...a, next: c } : b && f >= b.next.at - b.half ? b : null;
+    if (into) {
+      // (0 at its first frame's start, 1 at its last one's end)
+      const p = (f + 0.5 - (into.next.at - into.half)) / (into.half * 2);
+      if (into.kind === 'cross') out.push({ parts: [part(into.prev, 1 - p), part(into.next, p)], wash: null });
+      else out.push({ parts: [part(p < 0.5 ? into.prev : into.next, 1)], wash: { white: into.kind === 'white', k: 1 - Math.abs(p - 0.5) * 2 } });
+      continue;
+    }
+    // (a fade at an end that's joined is the join's instead)
+    const up = a || !c.fadeIn ? 1 : (f + 0.5 - c.at) / c.fadeIn;
+    const down = b || !c.fadeOut ? 1 : (end(c) - f - 0.5) / c.fadeOut;
+    out.push({ parts: [part(c, clamp(Math.min(up, down), 0, 1))], wash: null });
   }
   return out;
 }
 
+/** A clip that's heard (run on into its crossfades, as far as its file goes), how loud, and its level as it goes: points on the timeline, straight between them */
+export interface Heard {
+  clip: Clip;
+  gain: number;
+  points: [frame: number, level: number][];
+}
+const heard = new WeakMap<Cut, Heard[]>();
 /** Every clip that's heard, and how loud (its own by its channel's) */
-export function soundsIn(cut: Cut): { clip: Clip; gain: number }[] {
-  return cut.clips.flatMap((clip) => {
+export function soundsIn(cut: Cut): Heard[] {
+  const was = heard.get(cut);
+  if (was) return was;
+  const on = cut.clips.flatMap((clip) => {
     const ch = channelOf(cut, clip.ch);
-    const m = mediaOf(cut, clip.media);
-    const gain = !ch || ch.mute || clip.mute || !m?.sound ? 0 : clip.vol * ch.vol;
-    return gain > 0 ? [{ clip, gain }] : [];
+    const gain = !ch || ch.mute || clip.mute || !mediaOf(cut, clip.media)?.sound ? 0 : clip.vol * ch.vol;
+    return ch && gain > 0 ? [{ clip, gain, duck: ch.duck }] : [];
   });
+  // (when anything's heard that music drops under, near enough together one stretch)
+  const busy: [number, number][] = [];
+  for (const s of on.filter((o) => !o.duck).sort((a, b) => a.clip.at - b.clip.at)) {
+    const last = busy[busy.length - 1];
+    if (last && s.clip.at - last[1] <= DUCK.gap) last[1] = Math.max(last[1], end(s.clip));
+    else busy.push([s.clip.at, end(s.clip)]);
+  }
+  const out = on.map(({ clip: c, gain, duck }): Heard => {
+    const a = joinOf(cut, c);
+    const b = joinedTo(cut, c);
+    const early = a?.kind === 'cross' ? Math.min(a.half, c.from) : 0;
+    const late = b?.kind === 'cross' ? clamp(framesIn(cut, c) - c.from - c.len, 0, b.half) : 0;
+    /** Where the level changes, and what each change does to it */
+    const ramps: { from: number; to: number; at: (f: number) => number }[] = [];
+    const ramp = (from: number, to: number, shape: (p: number) => number) => to > from && ramps.push({ from, to, at: (f) => shape(clamp((f - from) / (to - from), 0, 1)) });
+    // (a crossfade's two are as loud together as either alone)
+    const rise = (p: number) => Math.sin((p * Math.PI) / 2);
+    const fall = (p: number) => Math.cos((p * Math.PI) / 2);
+    if (a) ramp(a.kind === 'cross' ? c.at - a.half : c.at, c.at + a.half, a.kind === 'cross' ? rise : (p) => p);
+    else ramp(c.at, c.at + c.fadeIn, (p) => p);
+    if (b) ramp(end(c) - b.half, end(c) + (b.kind === 'cross' ? b.half : 0), b.kind === 'cross' ? fall : (p) => 1 - p);
+    else ramp(end(c) - c.fadeOut, end(c), (p) => 1 - p);
+    const from = c.at - early;
+    const to = end(c) + late;
+    const under = duck ? busy.filter(([x, y]) => x - DUCK.ramp < to && y + DUCK.ramp > from) : [];
+    const level = (f: number) => {
+      let d = 1;
+      for (const [x, y] of under) d = Math.min(d, 1 - (1 - DUCK.to) * clamp(Math.min(f - (x - DUCK.ramp), y + DUCK.ramp - f) / DUCK.ramp, 0, 1));
+      return ramps.reduce((v, r) => v * r.at(f), d);
+    };
+    const at = new Set([from, to]);
+    const mark = (x: number, y: number) => {
+      for (let f = x; f < y; f += 2) at.add(f);
+      at.add(y);
+    };
+    for (const r of ramps) mark(r.from, r.to);
+    for (const [x, y] of under) {
+      mark(x - DUCK.ramp, x);
+      mark(y, y + DUCK.ramp);
+    }
+    const points = [...at].filter((f) => f >= from && f <= to).sort((x, y) => x - y).map((f): [number, number] => [f, Math.max(0, level(f))]);
+    return { clip: early || late ? { ...c, at: from, from: c.from - early, len: to - from } : c, gain, points };
+  });
+  heard.set(cut, out);
+  return out;
 }
 
 /** Where a picture goes in a frame: whole inside it, or filling it (what's over the edges cut off) */
@@ -338,20 +504,23 @@ export function cleanCut(raw: unknown): Cut | null {
       return [{ id: m.id, name: String(m.name ?? '').slice(0, 200) || 'File', kind: m.kind, len, w: whole(m.w, 0, 1e5, 0), h: whole(m.h, 0, 1e5, 0), sound: m.kind !== 'image' && m.sound === true }];
     }),
   );
-  const seen = once(r.channels.flatMap((c): Channel[] => (c && id(c.id) && (c.kind === 'video' || c.kind === 'audio') ? [{ id: c.id, kind: c.kind, vol: vol(c.vol), mute: c.mute === true, hide: c.hide === true }] : [])));
+  const seen = once(r.channels.flatMap((c): Channel[] => (c && id(c.id) && (c.kind === 'video' || c.kind === 'audio') ? [{ id: c.id, kind: c.kind, vol: vol(c.vol), mute: c.mute === true, hide: c.hide === true, duck: c.duck === true }] : [])));
   const of = (k: Kind) => {
     const l = seen.filter((c) => c.kind === k).slice(0, MAX_CHANNELS);
     return l.length ? l : [newChannel(freeId(k === 'video' ? 'v' : 'a', seen), k)];
   };
   const cut: Cut = { v: 1, name: String(r.name ?? '').slice(0, 80).trim() || 'My cut', shape: r.shape && r.shape in SHAPES ? r.shape : '16:9', media, channels: [...of('video'), ...of('audio')], clips: [] };
   for (const c of once(r.clips.filter((x) => x && id(x.id))).slice(0, MAX_CLIPS)) {
+    const title = c.media === '' ? cleanTitle(c.title) : null;
     const m = mediaOf(cut, c.media);
     const ch = channelOf(cut, c.ch);
-    if (!m || !ch || !fits(m, ch.kind)) continue;
-    const from = m.kind === 'image' ? 0 : whole(c.from, 0, m.len - 1, 0);
+    if (!ch || !(title ? ch.kind === 'video' : m && fits(m, ch.kind))) continue;
+    const frames = !m || m.kind === 'image' ? Infinity : m.len;
+    const from = frames === Infinity ? 0 : whole(c.from, 0, frames - 1, 0);
     const at = whole(c.at, 0, MAX_LEN - 1, 0);
-    const len = whole(c.len, 1, Math.min(MAX_LEN - at, m.kind === 'image' ? MAX_LEN : m.len - from), 1);
-    const next = { ...cut, clips: put(cut.clips, { id: c.id, ch: ch.id, media: m.id, at, from, len, vol: vol(c.vol), mute: c.mute === true, fit: c.fit === 'fill' ? 'fill' : 'whole' }) };
+    const len = whole(c.len, 1, Math.min(MAX_LEN - at, frames - from), 1);
+    const join = c.join && Object.hasOwn(JOINS, c.join.kind) ? { kind: c.join.kind, len: whole(c.join.len, JOIN.min, JOIN.max, JOIN.first) } : null;
+    const next = { ...cut, clips: put(cut.clips, { id: c.id, ch: ch.id, media: m?.id ?? '', at, from, len, vol: vol(c.vol), mute: c.mute === true, fit: c.fit === 'fill' ? 'fill' : 'whole', fadeIn: whole(c.fadeIn, 0, FADE_MAX, 0), fadeOut: whole(c.fadeOut, 0, FADE_MAX, 0), join, title }) };
     if (lengthOf(next) <= MAX_LEN) cut.clips = next.clips;
   }
   return cut;

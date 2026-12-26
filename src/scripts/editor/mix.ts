@@ -20,6 +20,15 @@ export function pieceOf(c: Clip, ts: number, dur: number, start = 0): Piece | nu
   return hi - lo > 1e-6 ? { when: at + (lo - from), offset: lo - ts, dur: hi - lo } : null;
 }
 
+/** A level's points from a moment on (s, from there): where it is then, and each change after */
+export function levelsFrom(points: readonly (readonly [number, number])[], start: number): { at: number; level: number }[] {
+  const f = start * FPS;
+  const i = points.findIndex((p) => p[0] > f);
+  if (i <= 0) return points.length ? (i ? [{ at: 0, level: points[points.length - 1][1] }] : points.map(([x, level]) => ({ at: (x - f) / FPS, level }))) : [];
+  const [a, b] = [points[i - 1], points[i]];
+  return [{ at: 0, level: a[1] + ((b[1] - a[1]) * (f - a[0])) / (b[0] - a[0]) }, ...points.slice(i).map(([x, level]) => ({ at: (x - f) / FPS, level }))];
+}
+
 /** How loud the shaper takes in (as a multiple of full), and where it starts to bend */
 export const SHAPE_IN = 8;
 const KNEE = 0.9;

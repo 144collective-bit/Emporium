@@ -4,8 +4,9 @@
  * its own reader, a few frames and a second or so of sound ahead.
  */
 import type { WrappedAudioBuffer, WrappedCanvas } from 'mediabunny';
-import { end, FPS, lengthOf, picturesAt, soundsIn, type Clip, type Cut } from './cut';
-import { drawFrame, output, playPiece } from './draw';
+import { FPS, frameOf, lengthOf, picturesAt, soundsIn, spanOf, type Clip, type Cut, type Heard } from './cut';
+import { drawFrame, output, playLevel, playPiece, type Drawn } from './draw';
+import { lettersIn, titlePic } from './letters';
 import { framesOf, soundOf, timeOf, type Opened, type Pic } from './media';
 import { pieceOf } from './mix';
 
@@ -54,15 +55,20 @@ class Reel {
 /** A clip's sound, laid on the context's clock a little ahead */
 class Feed {
   readonly gain: GainNode;
+  /** Its fades and joins, and the drop under other sound: apart from its volume, which can change as it plays */
+  private env: GainNode;
+  private clip: Clip;
   private it: AsyncGenerator<WrappedAudioBuffer, void, unknown>;
   private next: Promise<IteratorResult<WrappedAudioBuffer, void>>;
   private nodes = new Set<AudioBufferSourceNode>();
   private closed = false;
   readonly ready: Promise<unknown>;
-  constructor(private ctx: AudioContext, to: AudioNode, o: Opened, private clip: Clip, private start: number, level: number) {
+  constructor(private ctx: AudioContext, to: AudioNode, o: Opened, private heard: Heard, private start: number) {
+    const clip = (this.clip = heard.clip);
     this.gain = ctx.createGain();
-    this.gain.gain.value = level;
-    this.gain.connect(to);
+    this.gain.gain.value = heard.gain;
+    this.env = ctx.createGain();
+    this.env.connect(this.gain).connect(to);
     const from = clip.from / FPS + Math.max(0, start - clip.at / FPS);
     this.it = soundOf(o).buffers(from, (clip.from + clip.len) / FPS);
     this.next = this.it.next();
@@ -70,6 +76,7 @@ class Feed {
   }
   /** `t0`: the context's time the play began at */
   async run(t0: number) {
+    playLevel(this.env.gain, this.heard.points, this.start, t0);
     try {
       while (!this.closed) {
         const r = await this.next;
@@ -78,7 +85,7 @@ class Feed {
         const p = pieceOf(this.clip, r.value.timestamp, r.value.duration, this.start);
         if (!p) continue;
         const at = t0 + p.when - this.start;
-        const n = playPiece(this.ctx, this.gain, r.value.buffer, p, at);
+        const n = playPiece(this.ctx, this.env, r.value.buffer, p, at);
         if (n) {
           this.nodes.add(n);
           n.onended = () => this.nodes.delete(n);
@@ -93,6 +100,7 @@ class Feed {
     this.closed = true;
     void this.next.catch(() => undefined).then(() => this.it.return());
     for (const n of this.nodes) n.stop();
+    this.env.disconnect();
     this.gain.disconnect();
   }
 }
@@ -101,6 +109,8 @@ export interface PlayerOpts {
   canvas: HTMLCanvasElement;
   cut(): Cut;
   opened(media: string): Opened | undefined;
+  /** The game's title logo, for a title that's it */
+  logo: string;
   /** The playhead's moved (whole frames), or playing began or stopped */
   moved(frame: number, playing: boolean): void;
 }
@@ -122,7 +132,15 @@ export function createPlayer(o: PlayerOpts) {
   const stills = new Map<Opened, ReturnType<typeof framesOf>>();
   const last = new Map<string, { frame: number; media: string; pic: Pic }>();
 
-  const layer = (clip: Clip, pic: Pic | null | undefined) => (pic ? [{ pic, fit: clip.fit }] : []);
+  /** What's on at a frame, each clip's picture got by `get` (one that isn't in yet is left out) */
+  const drawnAt = (f: number, get: (clip: Clip, frame: number) => Pic | null | undefined): Drawn[] =>
+    picturesAt(o.cut(), f).map(({ parts, wash }) => ({
+      wash,
+      parts: parts.flatMap(({ clip, frame, k }) => {
+        const pic = clip.title ? titlePic(clip.title, o.canvas.width, o.canvas.height) : get(clip, frame);
+        return pic ? [{ pic, fit: clip.fit, k }] : [];
+      }),
+    }));
 
   // ----- A still -----
   let drawing = false;
@@ -137,26 +155,16 @@ export function createPlayer(o: PlayerOpts) {
     do {
       again = false;
       const f = frame;
-      const layers = [];
-      for (const p of picturesAt(o.cut(), f)) {
+      for (const p of picturesAt(o.cut(), f).flatMap((l) => l.parts)) {
         const src = o.opened(p.clip.media);
-        if (!src) continue;
-        if (src.image) {
-          layers.push(...layer(p.clip, src.image));
-          continue;
-        }
         const was = last.get(p.clip.id);
-        if (was?.frame === p.frame && was.media === p.clip.media) {
-          layers.push(...layer(p.clip, was.pic));
-          continue;
-        }
+        if (!src || src.image || (was?.frame === p.frame && was.media === p.clip.media)) continue;
         let sink = stills.get(src);
         if (!sink) stills.set(src, (sink = framesOf(src)));
         const c = await sink.getCanvas(timeOf(src, p.frame)).catch(() => null);
         if (c) last.set(p.clip.id, { frame: p.frame, media: p.clip.media, pic: c.canvas });
-        layers.push(...layer(p.clip, c?.canvas ?? was?.pic));
       }
-      if (!playing) drawFrame(g, layers);
+      if (!playing) drawFrame(g, drawnAt(f, (c) => o.opened(c.media)?.image ?? last.get(c.id)?.pic));
     } while (again && !playing);
     drawing = false;
   }
@@ -172,26 +180,29 @@ export function createPlayer(o: PlayerOpts) {
   function ready(sec: number) {
     const cut = o.cut();
     const waits: Promise<unknown>[] = [];
-    const near = (c: Clip) => c.at / FPS < sec + READY && end(c) / FPS > sec;
+    const near = ([from, to]: readonly [number, number]) => from / FPS < sec + READY && to / FPS > sec;
     for (const c of cut.clips) {
       const ch = cut.channels.find((x) => x.id === c.ch);
       const src = o.opened(c.media);
-      if (ch?.kind !== 'video' || ch.hide || !src?.video || !near(c) || reels.has(c.id)) continue;
-      const r = new Reel(src, c.from + Math.max(0, sec * FPS - c.at));
+      if (ch?.kind !== 'video' || ch.hide || !src?.video || reels.has(c.id)) continue;
+      const span = spanOf(cut, c);
+      if (!near(span)) continue;
+      const r = new Reel(src, frameOf(cut, c, Math.max(span[0], sec * FPS)));
       reels.set(c.id, r);
       waits.push(r.ready);
     }
-    for (const { clip, gain } of soundsIn(cut)) {
+    for (const heard of soundsIn(cut)) {
+      const { clip } = heard;
       const src = o.opened(clip.media);
-      if (!src?.audio || !near(clip) || feeds.has(clip.id)) continue;
-      const f = new Feed(ctx!, out!, src, clip, from, gain);
+      if (!src?.audio || !near([clip.at, clip.at + clip.len]) || feeds.has(clip.id)) continue;
+      const f = new Feed(ctx!, out!, src, heard, from);
       feeds.set(clip.id, f);
       waits.push(f.ready);
       if (t0) void f.run(t0);
     }
     for (const [id, r] of reels) {
       const c = cut.clips.find((x) => x.id === id);
-      if (c && end(c) / FPS > sec) continue;
+      if (c && spanOf(cut, c)[1] / FPS > sec) continue;
       r.close();
       reels.delete(id);
     }
@@ -229,9 +240,9 @@ export function createPlayer(o: PlayerOpts) {
       ready(sec);
       drawFrame(
         g,
-        picturesAt(cut, f).flatMap((p) => {
-          const src = o.opened(p.clip.media);
-          return src ? layer(p.clip, src.image ?? reels.get(p.clip.id)?.at(timeOf(src, p.frame))) : [];
+        drawnAt(f, (c, at) => {
+          const src = o.opened(c.media);
+          return src && (src.image ?? reels.get(c.id)?.at(timeOf(src, at)));
         }),
       );
       if (f !== frame) {
@@ -261,8 +272,10 @@ export function createPlayer(o: PlayerOpts) {
   }
 
   /** What matters to what's being read: the clips' places, and which are seen and heard */
-  const key = (cut: Cut) => JSON.stringify([cut.clips.map((c) => [c.id, c.ch, c.media, c.at, c.from, c.len]), cut.channels.map((c) => [c.id, c.hide]), soundsIn(cut).map((s) => s.clip.id)]);
+  const key = (cut: Cut) => JSON.stringify([cut.clips.map((c) => [c.id, c.ch, c.media, c.at, c.from, c.len, ...spanOf(cut, c)]), cut.channels.map((c) => [c.id, c.hide]), soundsIn(cut).map((s) => [s.clip.id, s.points])]);
   let keyed = '';
+  /** A title's letters fetched, and it's drawn again in them */
+  const letters = (cut: Cut) => void lettersIn(cut.clips.flatMap((c) => c.title ?? []), o.logo).then((fresh) => void (fresh && still()));
   return {
     get frame() {
       return frame;
@@ -276,6 +289,7 @@ export function createPlayer(o: PlayerOpts) {
     /** The cut's changed: a level as it plays, anything else read again from where it is */
     changed() {
       const cut = o.cut();
+      letters(cut);
       const k = key(cut);
       const same = k === keyed;
       keyed = k;

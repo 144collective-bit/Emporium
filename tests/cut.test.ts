@@ -1,8 +1,9 @@
 // The video editor's rules (docs/editor-plan.md): the cut, the sound, the project file
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addChannel, addClip, addMedia, channelName, cleanCut, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, edgeFrom, end, FPS, framed, lengthOf, MAX_CHANNELS, MAX_LEN, moveClip, newCut, picturesAt, removeClip, setChannel, setClip, sizeOf, snap, soundsIn, splitClip, splitSound, STILL, trimClip, type Cut } from '../src/scripts/editor/cut';
-import { addPeaks, limit, limitCurve, PEAKS, pieceOf, SHAPE_IN } from '../src/scripts/editor/mix';
+import { addChannel, addClip, addMedia, addTitle, channelName, cleanCut, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, DUCK, edgeFrom, end, FPS, framed, JOIN, joinAll, joinOf, lengthOf, MAX_CHANNELS, MAX_LEN, moveClip, nameOf, newCut, picturesAt, removeClip, setChannel, setClip, sizeOf, snap, soundsIn, spanOf, splitClip, splitSound, STILL, TITLE_LEN, trimClip, type Cut } from '../src/scripts/editor/cut';
+import { addPeaks, levelsFrom, limit, limitCurve, PEAKS, pieceOf, SHAPE_IN } from '../src/scripts/editor/mix';
+import { cleanTitle, layTitle, newTitle } from '../src/scripts/editor/title';
 import { fileName, openProject, packProject } from '../src/scripts/editor/project';
 
 /** A cut with a 10 s video (with sound), a 100 s song, a picture and a silent 5 s video: m1 to m4 */
@@ -18,6 +19,8 @@ function kit(): Cut {
   return cut;
 }
 const spans = (cut: Cut, ch: string) => clipsOn(cut, ch).map((c) => [c.id, c.at, end(c)]);
+/** The frame of its file that's shown, back channel first */
+const shown = (cut: Cut, f: number) => picturesAt(cut, f)[0].parts[0].frame;
 const apart = (cut: Cut) => {
   for (const ch of cut.channels) clipsOn(cut, ch.id).reduce((e, c) => (assert.ok(c.at >= e, `${c.id} overlaps on ${ch.id}`), end(c)), 0);
 };
@@ -77,7 +80,7 @@ test('trimming keeps the picture where it was, and stops at the file, the neighb
   ({ cut } = addClip(cut, 'm1', 100));
   const t = trimClip(cut, 'c1', 'start', 160);
   assert.deepEqual([clipOf(t, 'c1')!.at, clipOf(t, 'c1')!.from, clipOf(t, 'c1')!.len], [160, 60, 240]);
-  assert.equal(picturesAt(t, 200)[0].frame, picturesAt(cut, 200)[0].frame);
+  assert.equal(shown(t, 200), shown(cut, 200));
   assert.equal(clipOf(trimClip(t, 'c1', 'start', 0), 'c1')!.at, 100, "no further than the file's start");
   assert.equal(clipOf(trimClip(cut, 'c1', 'end', 9999), 'c1')!.len, 300);
   assert.equal(clipOf(trimClip(cut, 'c1', 'end', 0), 'c1')!.len, 1);
@@ -93,7 +96,7 @@ test('split, copied, removed, gaps closed', () => {
   const s = splitClip(cut, 'c1', 130);
   assert.equal(s.id, 'c2');
   assert.deepEqual(s.cut.clips.map((c) => [c.at, c.from, c.len]), [[30, 0, 100], [130, 100, 200]]);
-  for (const f of [30, 129, 130, 329]) assert.equal(picturesAt(s.cut, f)[0].frame, picturesAt(cut, f)[0].frame, 'the same picture throughout');
+  for (const f of [30, 129, 130, 329]) assert.equal(shown(s.cut, f), shown(cut, f), 'the same picture throughout');
   for (const f of [30, 330, 0]) assert.equal(splitClip(cut, 'c1', f).id, '', 'nothing to split at its ends');
   assert.deepEqual(spans(removeClip(s.cut, 'c1'), 'v1'), [['c2', 130, 330]]);
   assert.deepEqual(spans(removeClip(s.cut, 'c1', true), 'v1'), [['c2', 30, 230]]);
@@ -121,8 +124,8 @@ test('channels: in front, muted, hidden, added and taken out', () => {
   let cut = kit();
   ({ cut } = addClip(cut, 'm1', 0, 'v1'));
   ({ cut } = addClip(cut, 'm3', 0, 'v2'));
-  assert.deepEqual(picturesAt(cut, 10).map((p) => p.clip.ch), ['v1', 'v2'], 'back to front');
-  assert.deepEqual(picturesAt(setChannel(cut, 'v2', { hide: true }), 10).map((p) => p.clip.ch), ['v1']);
+  assert.deepEqual(picturesAt(cut, 10).map((p) => p.parts[0].clip.ch), ['v1', 'v2'], 'back to front');
+  assert.deepEqual(picturesAt(setChannel(cut, 'v2', { hide: true }), 10).map((p) => p.parts[0].clip.ch), ['v1']);
   assert.equal(soundsIn(setChannel(cut, 'v1', { mute: true })).length, 0);
   assert.equal(soundsIn(setChannel(cut, 'v1', { vol: 9 }))[0].gain, 2, 'no louder than it goes');
   for (let i = 0; i < 9; i++) cut = addChannel(cut, 'video');
@@ -175,7 +178,7 @@ test('read back: what is sound in it kept, the rest left out', () => {
     clips: [{ id: 'c1', ch: 'v1', media: 'm1', at: -5, from: 200, len: 9999, vol: -3 }, { id: 'c2', ch: 'v1', media: 'm1', at: 50, from: 0, len: 10 }, { id: 'c3', ch: 'zz', media: 'm1' }, null],
   })!;
   assert.deepEqual([odd.shape, odd.media.length, odd.channels.map((c) => c.kind)], ['16:9', 1, ['video', 'audio']]);
-  assert.deepEqual(clipOf(odd, 'c1'), { id: 'c1', ch: 'v1', media: 'm1', at: 0, from: 200, len: 100, vol: 0, mute: false, fit: 'whole' });
+  assert.deepEqual(clipOf(odd, 'c1'), { id: 'c1', ch: 'v1', media: 'm1', at: 0, from: 200, len: 100, vol: 0, mute: false, fit: 'whole', fadeIn: 0, fadeOut: 0, join: null, title: null });
   apart(odd);
   assert.equal(odd.clips.length, 2);
 });
@@ -233,4 +236,171 @@ test('a project file opens as it was saved, media and all; anything else is refu
   for (const bad of [new Blob([]), new Blob(['hello there, not one']), b.slice(0, 30), b.slice(0, b.size - 1), new Blob(['S7CUT001', Uint8Array.of(255, 255, 255, 255), '{}'])]) assert.equal(await openProject(bad), null);
   assert.equal(fileName('  My "Big" Cut! ', '.mp4'), 'my-big-cut.mp4');
   assert.equal(fileName('***', '.mp4'), 'my-cut.mp4');
+});
+
+/** Two clips that touch: the video's first 5 s, then the silent one's middle 3 s */
+function pair(kind: 'cross' | 'black' | 'white' | null, len = 20): Cut {
+  let cut = trimClip(addClip(kit(), 'm1', 0).cut, 'c1', 'end', 150);
+  cut = addClip(cut, 'm1', 150).cut;
+  cut = trimClip(trimClip(cut, 'c2', 'start', 180), 'c2', 'end', 270);
+  cut = moveClip(cut, 'c2', 150);
+  return setClip(cut, 'c2', { join: kind && { kind, len } });
+}
+const near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
+
+test('a fade: from nothing to all of it, and back', () => {
+  const cut = setClip(addClip(kit(), 'm1', 30).cut, 'c1', { fadeIn: 10, fadeOut: 20 });
+  const k = (f: number) => picturesAt(cut, f)[0].parts[0].k;
+  near(k(30), 0.05);
+  near(k(39), 0.95);
+  assert.equal(k(40), 1);
+  assert.equal(k(309), 1);
+  near(k(329), 0.025);
+  const [s] = soundsIn(cut);
+  assert.deepEqual([s.points[0], s.points[s.points.length - 1]], [[30, 0], [330, 0]]);
+  near(s.points.find((p) => p[0] === 36)![1], 0.6);
+  // (longer than the clip has room for: it only never gets all the way)
+  const short = setClip(trimClip(cut, 'c1', 'end', 40), 'c1', { fadeIn: 10, fadeOut: 10 });
+  assert.ok(Math.max(...soundsIn(short)[0].points.map((p) => p[1])) < 0.6);
+  assert.equal(clipOf(setClip(cut, 'c1', { fadeIn: 1e9, fadeOut: -4 }), 'c1')!.fadeOut, 0);
+  // split: the start's fade stays with the start, the end's with the end
+  const two = splitClip(cut, 'c1', 100);
+  assert.deepEqual(two.cut.clips.map((c) => [c.fadeIn, c.fadeOut]), [[10, 0], [0, 20]]);
+});
+
+test('a crossfade: both clips on across the cut, running on into their files, nothing moved', () => {
+  const cut = pair('cross');
+  assert.equal(lengthOf(cut), lengthOf(pair(null)));
+  assert.deepEqual(spanOf(cut, clipOf(cut, 'c1')!), [0, 160]);
+  assert.deepEqual(spanOf(cut, clipOf(cut, 'c2')!), [140, 240]);
+  assert.equal(picturesAt(cut, 139)[0].parts.length, 1);
+  let last = 0;
+  for (let f = 140; f < 160; f++) {
+    const [l] = picturesAt(cut, f);
+    assert.deepEqual(l.parts.map((p) => p.clip.id), ['c1', 'c2']);
+    near(l.parts[0].k + l.parts[1].k, 1);
+    assert.ok(l.parts[1].k > last);
+    last = l.parts[1].k;
+    assert.deepEqual(l.parts.map((p) => p.frame), [f, 30 + f - 150], 'each at its own frame');
+  }
+  assert.deepEqual(picturesAt(cut, 160)[0].parts.map((p) => [p.clip.id, p.k]), [['c2', 1]]);
+  // the sound runs on with it, as loud together as either alone
+  const [a, b] = soundsIn(cut);
+  assert.deepEqual([a.clip.at, a.clip.len, b.clip.at, b.clip.from, b.clip.len], [0, 160, 140, 20, 100]);
+  for (const f of [144, 150, 156]) near(a.points.find((p) => p[0] === f)![1] ** 2 + b.points.find((p) => p[0] === f)![1] ** 2, 1);
+  // a file with no more to give holds its last frame, and is heard only as far as it goes
+  let end_ = addClip(addClip(kit(), 'm1', 0).cut, 'm1', 300).cut;
+  end_ = setClip(end_, 'c2', { join: { kind: 'cross', len: 20 } });
+  assert.deepEqual(picturesAt(end_, 305)[0].parts.map((p) => p.frame), [299, 5]);
+  assert.deepEqual(picturesAt(end_, 295)[0].parts.map((p) => p.frame), [295, 0]);
+  assert.deepEqual(soundsIn(end_).map((s) => [s.clip.at, s.clip.from, s.clip.len]), [[0, 0, 300], [300, 0, 300]]);
+});
+
+test('a dip: down to the colour at the cut, and up out of it', () => {
+  const cut = pair('white');
+  const at = (f: number) => picturesAt(cut, f)[0];
+  near(at(140).wash!.k, 0.05);
+  near(at(149).wash!.k, 0.95);
+  assert.deepEqual([at(149).parts[0].clip.id, at(150).parts[0].clip.id, at(150).wash!.white], ['c1', 'c2', true]);
+  assert.equal(at(160).wash, null);
+  const [a, b] = soundsIn(cut);
+  assert.deepEqual([a.points[a.points.length - 1], b.points[0]], [[150, 0], [150, 0]]);
+  assert.equal(picturesAt(pair('black'), 150)[0].wash!.white, false);
+});
+
+test('a join only where two clips touch, never past either one\'s middle', () => {
+  const cut = pair('cross', 60);
+  assert.equal(joinOf(moveClip(cut, 'c2', 200), clipOf(moveClip(cut, 'c2', 200), 'c2')!), null, 'a gap: cut straight');
+  assert.equal(joinOf(cut, clipOf(cut, 'c2')!)!.half, 30);
+  const tiny = trimClip(cut, 'c2', 'end', 162);
+  assert.equal(joinOf(tiny, clipOf(tiny, 'c2')!)!.half, 6);
+  assert.equal(clipOf(setClip(cut, 'c2', { join: { kind: 'white', len: 1 } }), 'c2')!.join!.len, JOIN.min, 'no quicker flash');
+  const all = joinAll(copyClip(pair(null), 'c2').cut, 'v1', 'black');
+  assert.deepEqual(clipsOn(all, 'v1').map((c) => c.join?.kind ?? null), [null, 'black', 'black']);
+  assert.ok(clipsOn(joinAll(all, 'v1', null), 'v1').every((c) => !c.join));
+  // dips on every cut of a fast run: never more than three flashes in a second
+  let fast = kit();
+  for (let i = 0; i < 40; i++) {
+    const at = lengthOf(fast);
+    const r = addClip(fast, 'm1', at, 'v1');
+    fast = trimClip(r.cut, r.id, 'end', at + 4 + (i % 4) * 3);
+  }
+  fast = joinAll(fast, 'v1', 'white');
+  const peaks = clipsOn(fast, 'v1').filter((c) => joinOf(fast, c)).map((c) => c.at);
+  assert.ok(peaks.length > 5);
+  peaks.forEach((p, i) => assert.ok(i < 3 || p - peaks[i - 3] >= FPS, 'four flashes in a second'));
+  // (a fade at a joined end is left to the join)
+  const both = setClip(setClip(cut, 'c1', { fadeOut: 90 }), 'c2', { fadeIn: 90 });
+  assert.equal(picturesAt(both, 100)[0].parts[0].k, 1);
+});
+
+test('music drops under other sound, and comes back', () => {
+  let cut = addClip(kit(), 'm2', 0).cut;
+  cut = trimClip(cut, 'c1', 'end', 900);
+  cut = trimClip(addClip(cut, 'm1', 300).cut, 'c2', 'end', 400);
+  cut = trimClip(addClip(cut, 'm1', 420).cut, 'c3', 'end', 500);
+  const level = (c: Cut, f: number) => {
+    const p = levelsFrom(soundsIn(c).find((s) => s.clip.id === 'c1')!.points, f / FPS);
+    return p[0].level;
+  };
+  assert.equal(level(cut, 350), 1, 'only when asked');
+  cut = setChannel(cut, 'a1', { duck: true });
+  assert.equal(level(cut, 200), 1);
+  near(level(cut, 300), DUCK.to);
+  near(level(cut, 410), DUCK.to, 1e-6);
+  near(level(cut, 294), (1 + DUCK.to) / 2);
+  assert.equal(level(cut, 600), 1);
+  assert.equal(level(setChannel(cut, 'v1', { mute: true }), 350), 1, 'nothing heard: nothing to drop under');
+  assert.ok(soundsIn(cut).filter((s) => s.clip.id !== 'c1').every((s) => s.points.every((p) => p[1] === 1)));
+  assert.equal(soundsIn(cut), soundsIn(cut), 'worked out once');
+});
+
+test('levels picked up part way', () => {
+  const p = [[0, 0], [30, 1], [90, 1], [120, 0]] as const;
+  assert.deepEqual(levelsFrom(p, 0), [{ at: 0, level: 0 }, { at: 1, level: 1 }, { at: 3, level: 1 }, { at: 4, level: 0 }]);
+  assert.deepEqual(levelsFrom(p, 0.5), [{ at: 0, level: 0.5 }, { at: 0.5, level: 1 }, { at: 2.5, level: 1 }, { at: 3.5, level: 0 }]);
+  assert.deepEqual(levelsFrom(p, 9), [{ at: 0, level: 0 }]);
+  assert.deepEqual(levelsFrom([[30, 1], [60, 0]], 0.5), [{ at: 0.5, level: 1 }, { at: 1.5, level: 0 }]);
+});
+
+test('a title: in front of what is there, moved and trimmed like a clip, kept off sound', () => {
+  const base = addClip(kit(), 'm1', 0).cut;
+  const a = addTitle(base, 60);
+  assert.deepEqual([clipOf(a.cut, a.id)!.ch, clipOf(a.cut, a.id)!.at, clipOf(a.cut, a.id)!.len], ['v2', 60, TITLE_LEN]);
+  assert.equal(nameOf(a.cut, clipOf(a.cut, a.id)!), 'Your title');
+  // V2 busy there: a channel of its own in front
+  const b = addTitle(addClip(base, 'm3', 0, 'v2').cut, 60);
+  assert.equal(b.cut.channels.length, 5);
+  assert.equal(clipOf(b.cut, b.id)!.ch, b.cut.channels[0].id);
+  assert.deepEqual(picturesAt(b.cut, 100).map((l) => l.parts[0].clip.id), ['c1', 'c2', 'c3']);
+  // nothing there: on the back channel
+  assert.equal(clipOf(addTitle(kit(), 0).cut, 'c1')!.ch, 'v1');
+  assert.equal(clipOf(moveClip(a.cut, a.id, 0, 'a1'), a.id)!.ch, 'v2');
+  assert.equal(clipOf(trimClip(a.cut, a.id, 'end', 5000), a.id)!.len, 4940);
+  assert.equal(soundsIn(a.cut).length, 1);
+  assert.deepEqual(cleanCut(JSON.parse(JSON.stringify(a.cut)))!.clips.find((c) => c.id === a.id), clipOf(a.cut, a.id));
+  assert.equal(dropMedia(a.cut, 'm1').clips.length, 1);
+  assert.deepEqual(cleanTitle({ text: 5, look: 'constructor', size: 99, colour: '#fff' }), { ...newTitle(), text: '', size: 2 });
+  assert.equal(cleanTitle(null), null);
+});
+
+test("a title's words stay in the frame, in every shape", () => {
+  const measure = (s: string, _f: string, px: number, sp: number) => s.length * (px * 0.5 + sp);
+  for (const [w, h] of [[1280, 720], [720, 1280], [1080, 1080]])
+    for (const look of ['film', 'arcade', 'plain', 'logo'] as const)
+      for (const place of ['top', 'middle', 'low'] as const)
+        for (const text of ['Go', 'The city that never closes its books', 'Supercalifragilisticexpialidociously long', 'Two\nlines'])
+          for (const size of [0.5, 1, 2]) {
+            const l = layTitle({ ...newTitle(), text, sub: 'Coming soon to Sector 7', look, place, size }, w, h, 2.4, measure);
+            assert.equal(!!l.logo, look === 'logo');
+            let top = l.logo ? l.logo.y + l.logo.h : -1;
+            if (l.logo) assert.ok(l.logo.y >= 0 && l.logo.w <= w);
+            for (const line of l.lines) {
+              assert.ok(measure(line.text, '', line.px, line.spacing) <= w * 0.9, `${line.text} too wide`);
+              assert.ok(line.y > top && line.y > 0 && line.y < h, `${text} ${look} ${place} ${size} off the frame`);
+              top = line.y;
+            }
+          }
+  const same = (w: number, h: number) => layTitle(newTitle(), w, h, 2, measure).lines[0].px / Math.min(w, h);
+  near(same(1280, 720), same(1920, 1080));
 });

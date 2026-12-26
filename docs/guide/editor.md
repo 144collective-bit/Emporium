@@ -20,8 +20,17 @@ owner's picks and its phases, is `docs/editor-plan.md`.
   ones. `picturesAt()` and `soundsIn()` are what's seen and heard.
   `cleanCut()` reads one back. At most 10 minutes, 6 channels of a kind, 400
   clips.
+  A title is a clip with no file (`Clip.title`, `media: ''`). `joinOf()` is
+  a clip's join to the one before as it plays (null when they don't touch,
+  or for a dip within `DIP_GAP` of another: the flash rule), `spanOf()` the
+  frames it's on for with its crossfades, `soundsIn()` each sound's level as
+  points: fades, joins and the drop under other sound in one line.
+- `title.ts` (DOM-free): what a title says, its looks, and where its words go
+  in a frame of any size (`layTitle()`).
+- `letters.ts`: a title drawn as a see-through picture the size of the frame,
+  kept until it changes; the fonts and the logo fetched first (`lettersIn()`).
 - `mix.ts` (DOM-free): which part of a decoded piece is heard and when
-  (`pieceOf()`), the limiter's curve, the waveform's peaks.
+  (`pieceOf()`), a level picked up part way (`levelsFrom()`), the limiter's curve, the waveform's peaks.
 - `project.ts` (DOM-free): a project as one `.s7cut` file, its media in it.
 - `media.ts`: a file opened (mediabunny on WebCodecs): its frames and sound
   by time, its thumbnails and peaks. A file this browser can't play says why
@@ -36,7 +45,8 @@ owner's picks and its phases, is `docs/editor-plan.md`.
   director's mode's "Send to editor" puts films in. No part of the game's
   save or its backup. Files no clip or list needs go when the editor opens.
 - `ui.ts`: the screen, its CSS and its input. A drag always works from the
-  cut as it was picked up (`drag.was`), so what it pushed comes back.
+  cut as it was picked up (`drag.was`), so what it pushed comes back. The
+  panel isn't painted while it's pressed (`pressing`), so a click lands.
 
 ## The library
 

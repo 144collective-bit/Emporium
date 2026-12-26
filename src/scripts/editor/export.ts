@@ -4,8 +4,9 @@
  * makes the same film. Its own chunk; the AAC encoder another, fetched only where the browser has none.
  */
 import { AudioBufferSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output, type WrappedCanvas } from 'mediabunny';
-import { FPS, lengthOf, picturesAt, sizeOf, soundsIn, type Cut, type Size } from './cut';
-import { drawFrame, output, playPiece } from './draw';
+import { FPS, frameOf, lengthOf, picturesAt, sizeOf, soundsIn, spanOf, type Clip, type Cut, type Size } from './cut';
+import { drawFrame, output, playLevel, playPiece, type Drawn } from './draw';
+import { lettersIn, titlePic } from './letters';
 import { framesOf, soundOf, timeOf, type Opened, type Pic } from './media';
 import { pieceOf } from './mix';
 
@@ -22,6 +23,8 @@ export interface ExportOpts {
   cut: Cut;
   opened(media: string): Opened | undefined;
   size: Size;
+  /** The game's title logo, for a title that's it */
+  logo: string;
   progress(done: number, all: number, frame: HTMLCanvasElement): void;
   signal: AbortSignal;
 }
@@ -32,14 +35,16 @@ async function mix(o: ExportOpts, frames: number): Promise<AudioBuffer | null> {
   if (!heard.length) return null;
   const ctx = new OfflineAudioContext(2, Math.ceil((frames / FPS) * RATE), RATE);
   const out = output(ctx);
-  for (const { clip, gain } of heard) {
+  for (const { clip, gain, points } of heard) {
     const g = ctx.createGain();
     g.gain.value = gain;
-    g.connect(out);
+    const env = ctx.createGain();
+    playLevel(env.gain, points, 0, 0);
+    env.connect(g).connect(out);
     for await (const b of soundOf(o.opened(clip.media)!).buffers(clip.from / FPS, (clip.from + clip.len) / FPS)) {
       if (o.signal.aborted) throw aborted();
       const p = pieceOf(clip, b.timestamp, b.duration);
-      if (p) playPiece(ctx, g, b.buffer, p, p.when);
+      if (p) playPiece(ctx, env, b.buffer, p, p.when);
     }
   }
   return ctx.startRendering();
@@ -56,6 +61,7 @@ export async function exportCut(o: ExportOpts): Promise<Blob> {
   if (sound && !(await canEncodeAudio(AAC.codec, { numberOfChannels: 2, sampleRate: RATE, bitrate: AAC.bitrate }))) (await import('@mediabunny/aac-encoder')).registerAacEncoder();
   if (signal.aborted) throw aborted();
 
+  await lettersIn(cut.clips.flatMap((c) => c.title ?? []), o.logo);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -68,30 +74,37 @@ export async function exportCut(o: ExportOpts): Promise<Blob> {
   if (sounds) out.addAudioTrack(sounds);
   /** Each clip's frames, in order, and the last it gave (a file with a gap holds its picture) */
   const readers = new Map<string, { it: AsyncGenerator<WrappedCanvas | null, void, unknown>; pic: Pic | null }>();
+  const picOf = async (clip: Clip): Promise<Pic | null> => {
+    if (clip.title) return titlePic(clip.title, w, h);
+    const src = o.opened(clip.media);
+    if (!src) return null;
+    if (src.image) return src.image;
+    let r = readers.get(clip.id);
+    if (!r) {
+      const [from, to] = spanOf(cut, clip);
+      const at = Array.from({ length: to - from }, (_, i) => timeOf(src, frameOf(cut, clip, from + i)));
+      readers.set(clip.id, (r = { it: framesOf(src).canvasesAtTimestamps(at), pic: null }));
+    }
+    const c = await r.it.next();
+    if (!c.done && c.value) r.pic = c.value.canvas;
+    return r.pic;
+  };
   try {
     await out.start();
     for (let f = 0; f < frames; f++) {
       if (signal.aborted) throw aborted();
-      const layers = [];
+      const layers: Drawn[] = [];
       const on = picturesAt(cut, f);
-      for (const { clip } of on) {
-        const src = o.opened(clip.media);
-        if (!src) continue;
-        if (src.image) {
-          layers.push({ pic: src.image as Pic, fit: clip.fit });
-          continue;
+      for (const l of on) {
+        const parts: Drawn['parts'] = [];
+        for (const { clip, k } of l.parts) {
+          const pic = await picOf(clip);
+          if (pic) parts.push({ pic, fit: clip.fit, k });
         }
-        let r = readers.get(clip.id);
-        if (!r) {
-          const at = Array.from({ length: clip.len }, (_, i) => timeOf(src, clip.from + i));
-          readers.set(clip.id, (r = { it: framesOf(src).canvasesAtTimestamps(at), pic: null }));
-        }
-        const c = await r.it.next();
-        if (!c.done && c.value) r.pic = c.value.canvas;
-        if (r.pic) layers.push({ pic: r.pic, fit: clip.fit });
+        layers.push({ parts, wash: l.wash });
       }
       for (const [id, r] of readers)
-        if (!on.some((p) => p.clip.id === id)) {
+        if (!on.some((l) => l.parts.some((p) => p.clip.id === id))) {
           readers.delete(id);
           void r.it.return();
         }

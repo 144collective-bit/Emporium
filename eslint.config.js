@@ -11,6 +11,7 @@ const DOM_FREE = [
   'src/scripts/editor/cut.ts',
   'src/scripts/editor/mix.ts',
   'src/scripts/editor/project.ts',
+  'src/scripts/editor/title.ts',
   'src/scripts/city3d/films.ts',
   'src/scripts/city3d/filmedit.ts',
   'src/scripts/city3d/filmframe.ts',
