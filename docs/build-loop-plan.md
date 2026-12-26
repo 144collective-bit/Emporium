@@ -127,3 +127,5 @@ Nothing.
   steps; 6a merged, its data (`ironlife.ts`) and tests. 6b (drawn) is next.
 - 2026-12-26, the same run: 6b merged, the quarter's life drawn in two draws; phone draws 193 over the ring, about
   197 at street level. 6c (the trucks) is next.
+- 2026-12-26, the same run: 6c merged, the haulage truck on a route of its own; the other 168 routes as they were.
+  6d (the sound) is next.
