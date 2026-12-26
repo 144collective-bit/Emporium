@@ -8,8 +8,8 @@
  *   touch out of line; their dark windows, bumpers and hubs near only.
  * - **The crane**: a turntable on a concrete footing, a cab, a boom in two lengths with its ram, the grab hung from its
  *   tip. It stands still (its swing is Phase 6's).
- * - **The baler**: a press in a frame, a hopper over one end, its bales by it; **the tyre heaps**: low piles, loose tyres
- *   on them near only.
+ * - **The baler**: a press in a frame, a hopper over one end, its bales by it; **the tyre heaps**: tyres lying in tiers
+ *   near, a dark core from afar.
  */
 import * as THREE from 'three';
 import { Batch, toon } from './kit';
@@ -32,7 +32,7 @@ const RUST_DARK = toon('#64372a');
 const GLASS_DARK = toon('#20242e');
 const TYRE = toon('#1e1d22');
 const TYRE_LIT = toon('#34323b');
-const DIRT = toon(COVER.bare);
+const DIRT = toon(COVER.gravel);
 /** The fence's tin: three weathered tones */
 const TIN = ['#7f8791', '#6c747f', '#8a6a55'].map((c) => toon(c));
 /** The shells' faded paint */
@@ -179,19 +179,42 @@ function drawBaler(b: Batch, low: boolean) {
   });
 }
 
+/** A tyre heap: tyres lying in tiers, each tier in from the one under it, over a dark core (all that's seen from afar) */
 function drawTyres(b: Batch, low: boolean) {
+  const tyre = new THREE.TorusGeometry(0.21, 0.09, low ? 4 : 6, low ? 7 : 10).rotateX(Math.PI / 2);
   TYRE_HEAPS.forEach(([x, z, r, h], n) => {
-    b.add(new THREE.SphereGeometry(1, low ? 7 : 10, low ? 3 : 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h * 0.88, r).translate(x, S, z), TYRE);
-    b.detail(() => {
-      const count = low ? 7 : 16;
+    b.add(new THREE.ConeGeometry(r * 0.86, h * 0.92, low ? 7 : 10).translate(x, S + h * 0.46, z), TYRE);
+    const tiers = Math.round(h / 0.22);
+    const at: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
+    for (let k = 0; k < tiers; k++) {
+      const ring = (r - 0.28) * (1 - k / tiers);
+      const count = Math.max(1, Math.floor((Math.PI * 2 * ring) / (low ? 0.62 : 0.5)));
       for (let i = 0; i < count; i++) {
-        const a = i * 2.4 + n;
-        const f = Math.sqrt((i + 0.5) / count) * 0.92;
-        const y = S + h * 0.88 * Math.sqrt(1 - f * f);
-        b.add(new THREE.TorusGeometry(0.2, 0.075, low ? 4 : 5, low ? 7 : 9).rotateX(Math.PI / 2 - 0.5 * f).rotateY(-a + Math.PI / 2).translate(x + Math.cos(a) * r * f, y + 0.03, z + Math.sin(a) * r * f), i % 3 ? TYRE_LIT : TYRE);
+        const a = ((i + hash01(i, k, n) * 0.35) / count) * Math.PI * 2 + k * 0.7;
+        const [u, v] = [hash01(k, i, 3 + n) - 0.5, hash01(i, k, 8 + n) - 0.5];
+        // (lying out down the heap's side a little, no two quite level)
+        const turn = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(a) * 0.3 + u * 0.3, 0, -Math.cos(a) * 0.3 + v * 0.3));
+        at[hash01(i, n, k) < 0.4 ? 1 : 0].push(turn.setPosition(x + Math.cos(a) * ring, S + 0.1 + k * 0.22, z + Math.sin(a) * ring));
       }
+    }
+    b.detail(() => {
+      b.instances(tyre, TYRE, at[0]);
+      b.instances(tyre, TYRE_LIT, at[1]);
     });
   });
+}
+
+/** Trodden ground where the machines work: a patch whose edge wanders */
+function drawGround(b: Batch, low: boolean) {
+  const seg = low ? 16 : 26;
+  const g = new THREE.CircleGeometry(1, seg).rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  for (let i = 1; i < pos.count; i++) {
+    const a = Math.atan2(pos.getZ(i), pos.getX(i));
+    const k = 1 + 0.16 * Math.sin(2 * a + 0.8) + 0.12 * Math.sin(3 * a + 2) + 0.07 * Math.sin(5 * a);
+    pos.setXYZ(i, Math.cos(a) * k * 7, 0, Math.sin(a) * k * 3.6);
+  }
+  b.add(g.translate(CRANE.at[0] + 4.5, S + 0.012, CRANE.at[1] - 2), DIRT);
 }
 
 export function registerScrap(low: boolean) {
@@ -208,8 +231,7 @@ export function registerScrap(low: boolean) {
     drawCrane(b, low);
     drawBaler(b, low);
     drawTyres(b, low);
-    // Trodden dirt and oil where the machines work
-    b.add(new THREE.CircleGeometry(4.6, low ? 10 : 18).rotateX(-Math.PI / 2).scale(1.35, 1, 0.75).translate(CRANE.at[0] + 5, S + 0.012, CRANE.at[1] - 1.5), DIRT);
+    drawGround(b, low);
     b.build(into, { cast: true, receive: true });
   });
 }
