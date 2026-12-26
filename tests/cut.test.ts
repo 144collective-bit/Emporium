@@ -1,6 +1,8 @@
 // The video editor's rules (docs/editor-plan.md): the cut, the sound, the project file
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { cleanLook, LOOK_KEYS, lookOf, moveIn, presetOf, PRESETS, shakeAt, washIn, type Preset } from '../src/scripts/editor/effects';
+import { beatsOn, joinAs, JOINS, lookAll, type JoinKind } from '../src/scripts/editor/cut';
 import { addChannel, addClip, addMedia, addTitle, channelName, cleanCut, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, DUCK, edgeFrom, end, FPS, framed, JOIN, joinAll, joinOf, lengthOf, MAX_CHANNELS, MAX_LEN, moveClip, nameOf, newCut, picturesAt, removeClip, setChannel, setClip, sizeOf, snap, soundsIn, spanOf, splitClip, splitSound, STILL, TITLE_LEN, trimClip, type Cut } from '../src/scripts/editor/cut';
 import { addPeaks, levelsFrom, limit, limitCurve, PEAKS, pieceOf, SHAPE_IN } from '../src/scripts/editor/mix';
 import { cleanTitle, layTitle, newTitle } from '../src/scripts/editor/title';
@@ -178,7 +180,7 @@ test('read back: what is sound in it kept, the rest left out', () => {
     clips: [{ id: 'c1', ch: 'v1', media: 'm1', at: -5, from: 200, len: 9999, vol: -3 }, { id: 'c2', ch: 'v1', media: 'm1', at: 50, from: 0, len: 10 }, { id: 'c3', ch: 'zz', media: 'm1' }, null],
   })!;
   assert.deepEqual([odd.shape, odd.media.length, odd.channels.map((c) => c.kind)], ['16:9', 1, ['video', 'audio']]);
-  assert.deepEqual(clipOf(odd, 'c1'), { id: 'c1', ch: 'v1', media: 'm1', at: 0, from: 200, len: 100, vol: 0, mute: false, fit: 'whole', fadeIn: 0, fadeOut: 0, join: null, title: null });
+  assert.deepEqual(clipOf(odd, 'c1'), { id: 'c1', ch: 'v1', media: 'm1', at: 0, from: 200, len: 100, vol: 0, mute: false, fit: 'whole', fadeIn: 0, fadeOut: 0, join: null, title: null, look: null, beats: false });
   apart(odd);
   assert.equal(odd.clips.length, 2);
 });
@@ -239,7 +241,7 @@ test('a project file opens as it was saved, media and all; anything else is refu
 });
 
 /** Two clips that touch: the video's first 5 s, then the silent one's middle 3 s */
-function pair(kind: 'cross' | 'black' | 'white' | null, len = 20): Cut {
+function pair(kind: JoinKind | null, len = 20): Cut {
   let cut = trimClip(addClip(kit(), 'm1', 0).cut, 'c1', 'end', 150);
   cut = addClip(cut, 'm1', 150).cut;
   cut = trimClip(trimClip(cut, 'c2', 'start', 180), 'c2', 'end', 270);
@@ -368,6 +370,7 @@ test('a title: in front of what is there, moved and trimmed like a clip, kept of
   const a = addTitle(base, 60);
   assert.deepEqual([clipOf(a.cut, a.id)!.ch, clipOf(a.cut, a.id)!.at, clipOf(a.cut, a.id)!.len], ['v2', 60, TITLE_LEN]);
   assert.equal(nameOf(a.cut, clipOf(a.cut, a.id)!), 'Your title');
+  assert.equal(nameOf(a.cut, { ...clipOf(a.cut, a.id)!, title: { ...newTitle(), look: 'logo' } }), 'Logo');
   // V2 busy there: a channel of its own in front
   const b = addTitle(addClip(base, 'm3', 0, 'v2').cut, 60);
   assert.equal(b.cut.channels.length, 5);
@@ -403,4 +406,88 @@ test("a title's words stay in the frame, in every shape", () => {
           }
   const same = (w: number, h: number) => layTitle(newTitle(), w, h, 2, measure).lines[0].px / Math.min(w, h);
   near(same(1280, 720), same(1920, 1080));
+});
+
+test('action joins: both pictures on through a slide and a whip, side by side with no gap; cut in the middle of the rest', () => {
+  for (const kind of ['slide', 'whip'] as const) {
+    const cut = pair(kind);
+    assert.deepEqual(spanOf(cut, clipOf(cut, 'c1')!), [0, 160]);
+    let was = 0;
+    for (let f = 140; f < 160; f++) {
+      const [l] = picturesAt(cut, f);
+      const [a, b] = l.parts.map((p) => p.move!);
+      assert.deepEqual(l.parts.map((p) => [p.clip.id, p.k]), [['c1', 1], ['c2', 1]]);
+      near(b.x - a.x, 1);
+      assert.equal(a.blur, b.blur);
+      assert.ok(a.x <= was && a.x > -1 && a.blur < 0.5, 'always the same way');
+      was = a.x;
+    }
+    // (as loud together as either alone, as a crossfade)
+    const [a, b] = soundsIn(cut);
+    near(a.points.find((p) => p[0] === 150)![1] ** 2 + b.points.find((p) => p[0] === 150)![1] ** 2, 1);
+  }
+  for (const kind of ['zoom', 'flash', 'glitch'] as const) {
+    const cut = pair(kind);
+    assert.deepEqual(spanOf(cut, clipOf(cut, 'c1')!), [0, 150]);
+    assert.deepEqual([149, 150].map((f) => picturesAt(cut, f)[0].parts.map((p) => p.clip.id)), [['c1'], ['c2']]);
+    assert.ok(soundsIn(cut).every((s) => s.points.every((p) => p[1] === 1)), 'its sound cut straight');
+  }
+  // each starts and ends as the clips are without it, near enough not to jump
+  for (const kind of Object.keys(JOINS)) {
+    const [a, b] = [moveIn(kind, false, 0.02, 20), moveIn(kind, true, 0.98, 20)];
+    for (const m of [a, b]) if (m) assert.ok(Math.abs(m.x) < 0.01 && Math.abs(m.scale - 1) < 0.01 && m.blur < 0.02 && m.zoom < 0.01 && m.glitch < 0.05, kind);
+    for (const p of [0.001, 0.999]) assert.ok((washIn(kind, p)?.k ?? 0) < 0.01);
+  }
+  assert.ok(washIn('flash', 0.5)!.k < 1);
+  // another kind: as long as that one begins, unless its length was set by hand
+  const c = clipOf(pair('cross', JOINS.cross.first), 'c2')!;
+  assert.equal(joinAs(c, 'flash')!.len, JOINS.flash.first);
+  assert.equal(joinAs({ ...c, join: { kind: 'cross', len: 45 } }, 'whip')!.len, 45);
+  assert.equal(joinAs(c, null), null);
+});
+
+test('never more than three flashes in a second, whatever is between them and on whichever channel', () => {
+  let cut = newCut();
+  const m = addMedia(cut, { name: 'v', kind: 'video', len: 900, w: 16, h: 9, sound: false });
+  cut = m.cut;
+  const kinds: JoinKind[] = ['flash', 'zoom', 'white', 'cross', 'flash', 'black', 'glitch'];
+  for (const [ch, from] of [['v1', 0], ['v2', 3]] as const)
+    for (let i = 0, at = from; i < 60; i++) {
+      const len = 3 + ((i * 7) % 9);
+      const r = addClip(cut, m.id, at, ch);
+      cut = setClip(trimClip(r.cut, r.id, 'end', at + len), r.id, { join: { kind: kinds[i % 7], len: 8 } });
+      at += len;
+    }
+  const at = [...new Set(cut.clips.filter((c) => c.join && JOINS[c.join.kind].flash && joinOf(cut, c)).map((c) => c.at))].sort((a, b) => a - b);
+  assert.ok(at.length > 8, `${at.length} kept`);
+  at.forEach((f, i) => assert.ok(i < 3 || f - at[i - 3] >= FPS, `four by ${f}`));
+});
+
+test('looks: within their ranges, the ready-made ones known again, on a whole channel at once', () => {
+  assert.equal(cleanLook({}), null);
+  assert.equal(cleanLook({ glow: 0, shake: Number.NaN }), null);
+  assert.deepEqual(LOOK_KEYS.map((k) => cleanLook(Object.fromEntries(LOOK_KEYS.map((x) => [x, -9])))![k]), [-1, -1, -1, 0, 0, 0, 0, 0, 0, 0]);
+  for (const p of Object.keys(PRESETS) as Preset[]) assert.equal(presetOf(lookOf(p)), p);
+  assert.equal(presetOf(cleanLook({ glow: 0.33 })), '');
+  const cut = lookAll(pair('whip'), 'v1', lookOf('neon'));
+  assert.ok(cut.clips.every((c) => presetOf(c.look) === 'neon'));
+  assert.deepEqual(cleanCut(JSON.parse(JSON.stringify(cut)))!.clips, cut.clips);
+  assert.equal(presetOf(clipOf(splitClip(cut, 'c1', 60).cut, 'c1')!.look), 'neon');
+  assert.equal(cleanCut({ ...cut, clips: [{ ...cut.clips[0], look: { glow: 'x' }, join: { kind: 'toString', len: 9 } }] })!.clips[0].look, null);
+  // a shake never lets an edge in
+  for (let f = 0; f < 400; f++) {
+    const s = shakeAt(f, 1);
+    assert.ok(Math.max(Math.abs(s.x), Math.abs(s.y)) + Math.abs(s.turn) <= (s.scale - 1) / 2 + 1e-9, `frame ${f}`);
+  }
+});
+
+test('beats marked where the music is, and snapped to', () => {
+  let cut = addClip(kit(), 'm2', 100).cut;
+  cut = trimClip(cut, 'c1', 'start', 130);
+  const of = (m: string) => (m === 'm2' ? [0.5, 1, 1.5, 2, 9999] : []);
+  assert.deepEqual(beatsOn(cut, of), [], 'only when asked');
+  cut = setClip(cut, 'c1', { beats: true });
+  assert.deepEqual(beatsOn(cut, of), [130, 145, 160]);
+  assert.equal(snap(cut, 147, 5, { also: beatsOn(cut, of) }), 145);
+  assert.deepEqual(beatsOn(setChannel(cut, 'a1', { mute: true }), of), []);
 });

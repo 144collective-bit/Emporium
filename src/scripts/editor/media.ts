@@ -5,6 +5,7 @@
  */
 import { ADTS, AudioBufferSink, BlobSource, CanvasSink, FLAC, Input, MATROSKA, MP3, MP4, OGG, QTFF, WAVE, WEBM, type InputAudioTrack, type InputVideoTrack } from 'mediabunny';
 import { FPS, type Media } from './cut';
+import { addHits, findBeats, newHits } from './beats';
 import { addPeaks, PEAKS } from './mix';
 
 export type Pic = HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
@@ -18,6 +19,8 @@ export interface Opened {
   /** Small pictures along it (a picture has one), and its sound's peaks (`PEAKS` a second), as they come in */
   thumbs: { at: number; pic: Pic }[];
   peaks: Uint8Array | null;
+  /** Its beats (s into it), once it's all been read (empty: it has none that's steady) */
+  beats: number[] | null;
   close(): void;
 }
 /** Why a file can't be used, to be read */
@@ -33,7 +36,7 @@ export async function openFile(blob: Blob, name: string): Promise<Opened> {
   if (blob.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(name)) {
     const image = await createImageBitmap(blob).catch(() => null);
     if (!image) throw new CantOpen(`${name}: this picture can't be read`);
-    return { info: { kind: 'image', len: 0, w: image.width, h: image.height, sound: false }, first: 0, video: null, audio: null, image, thumbs: [{ at: 0, pic: image }], peaks: null, close: () => image.close() };
+    return { info: { kind: 'image', len: 0, w: image.width, h: image.height, sound: false }, first: 0, video: null, audio: null, image, thumbs: [{ at: 0, pic: image }], peaks: null, beats: null, close: () => image.close() };
   }
   const input = new Input({ source: new BlobSource(blob), formats: [MP4, QTFF, WEBM, MATROSKA, MP3, WAVE, OGG, FLAC, ADTS] });
   try {
@@ -54,7 +57,7 @@ export async function openFile(blob: Blob, name: string): Promise<Opened> {
       audio,
       image: null,
       thumbs: [],
-      peaks: null,
+      peaks: null, beats: null,
       close: () => input.dispose(),
     };
     return o;
@@ -91,16 +94,19 @@ export async function readFaces(o: Opened, grew: () => void, signal: AbortSignal
   }
   if (o.audio) {
     const peaks = new Uint8Array(Math.ceil((o.info.len / FPS) * PEAKS));
+    const hits = newHits(o.info.len / FPS);
     let told = performance.now();
     for await (const b of soundOf(o).buffers()) {
       if (signal.aborted) return;
       addPeaks(peaks, b.buffer.getChannelData(0), b.buffer.sampleRate, b.timestamp);
+      addHits(hits, b.buffer.getChannelData(0), b.buffer.sampleRate, b.timestamp);
       o.peaks = peaks;
       if (performance.now() - told > 400) {
         told = performance.now();
         grew();
       }
     }
+    o.beats = findBeats(hits);
     grew();
   }
 }

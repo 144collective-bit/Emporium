@@ -97,9 +97,9 @@ export async function exportCut(o: ExportOpts): Promise<Blob> {
       const on = picturesAt(cut, f);
       for (const l of on) {
         const parts: Drawn['parts'] = [];
-        for (const { clip, k } of l.parts) {
+        for (const { clip, k, move } of l.parts) {
           const pic = await picOf(clip);
-          if (pic) parts.push({ pic, fit: clip.fit, k });
+          if (pic) parts.push({ pic, fit: clip.fit, k, move, look: clip.look });
         }
         layers.push({ parts, wash: l.wash });
       }
@@ -108,7 +108,7 @@ export async function exportCut(o: ExportOpts): Promise<Blob> {
           readers.delete(id);
           void r.it.return();
         }
-      drawFrame(g, layers);
+      drawFrame(g, layers, f);
       await pictures.add(f / FPS, 1 / FPS);
       // (the sound put in beside its pictures, a second at a time)
       if (sound && sounds && f % FPS === 0) {

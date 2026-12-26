@@ -57,12 +57,19 @@ owner's picks:
   editor's first seconds; a button pressed straight from a box being typed
   in did nothing.
 
-### Phase 3: action, colour and glitch
+### Phase 3: action, colour and glitch (built 2026-12-26, waiting on the owner)
 
-Whip pan, zoom punch, slide and flash between clips; brightness, contrast,
-sunset tint, black and white, vignette and grain on a clip; glow, colour
-split, scan lines and shake. Marks on the music's beat that clips snap to.
-Flashes are held to a safe rate.
+- **Action joins:** slide, whip pan, zoom punch, flash and glitch beside
+  Phase 2's, on one cut or a whole channel.
+- **Effects** on any clip or title: five ready-made (punchy, sunset, black
+  and white, neon, glitch), then ten sliders to fine tune (brightness,
+  contrast, colour, sunset, vignette, grain, glow, colour split, scan lines,
+  shake), and one button to put them on the whole channel.
+- **Beats:** "Mark the beats" on music finds its beat and marks it; clips
+  and the playhead snap to the marks. Music with no steady beat says so.
+- **Flashes** (dips too) are held to three in a second across all the
+  channels; one too soon after another is a straight cut, and says so. A
+  glitch's strips change six times a second at most.
 
 ### Phase 4: original music
 

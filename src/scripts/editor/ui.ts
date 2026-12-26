@@ -3,7 +3,9 @@
  * them. In the arcade kit. The rules are cut.ts's; each change is a new cut (`commit`), kept in the browser as you go.
  * Its own chunk, loaded with nothing of the city.
  */
-import { addChannel, addClip, addMedia, addTitle, before, channelName, channelOf, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, edgeFrom, end, FADE_MAX, fits, FPS, JOIN, joinAll, joinedTo, joinOf, JOINS, lengthOf, MAX_CHANNELS, mediaOf, moveClip, nameOf, newCut, removeClip, setChannel, setClip, SHAPES, SIZES, sizeOf, snap, splitClip, splitSound, trimClip, type Clip, type Cut, type JoinKind, type Shape, type Size } from './cut';
+import { addChannel, addClip, addMedia, addTitle, beatsOn, before, channelName, channelOf, clipOf, clipsOn, clock, closeGaps, copyClip, dropChannel, dropMedia, edgeFrom, end, FADE_MAX, fits, FPS, JOIN, joinAll, joinAs, joinedTo, joinOf, JOINS, lengthOf, lookAll, MAX_CHANNELS, mediaOf, moveClip, nameOf, newCut, removeClip, setChannel, setClip, SHAPES, SIZES, sizeOf, snap, splitClip, splitSound, trimClip, type Clip, type Cut, type JoinKind, type Shape, type Size } from './cut';
+import { cleanLook, LOOK_KEYS, lookOf, LOOKS, NO_LOOK, presetOf, PRESETS, type LookKey, type Preset } from './effects';
+import { canFx } from './fx';
 import { CantOpen, openFile, readFaces, type Opened } from './media';
 import { PEAKS } from './mix';
 import { createPlayer } from './player';
@@ -94,6 +96,8 @@ const CSS = `
 .ved-side label { display: grid; gap: 5px; min-width: 0; color: var(--m-dim); font: 700 10.5px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
 .ved-side input:not([type="range"]), .ved-side textarea { width: 100%; min-width: 0; min-height: 38px; padding: 6px 8px; border: 2px solid var(--m-edge); border-radius: 0; background: #000; color: var(--m-text); font: 14px/1.2 var(--font-mono); letter-spacing: 0; text-transform: none; }
 .ved-side :disabled { opacity: 0.45; }
+.ved-fine { margin-top: 10px; }
+.ved-fine summary { min-height: 32px; padding: 9px 0; color: var(--m-dim); font: 700 11px/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
 .ved-side textarea { display: block; min-height: 58px; resize: vertical; }
 .ved-side label + label, .ved-side .ved-r + label, .ved-side label + .ved-r { margin-top: 10px; }
 .ved-r > label + label { margin-top: 0; }
@@ -330,12 +334,19 @@ export async function createEditor(page: HTMLElement) {
       g.lineTo(from, H);
       g.fill();
     };
-    const JOIN_INK: Record<JoinKind, string> = { cross: '#00e5ffb0', black: '#000d', white: '#fffd' };
+    const JOIN_INK: Record<JoinKind, string> = { cross: '#00e5ffb0', black: '#000d', white: '#fffd', slide: '#ffc531b0', whip: '#ffc531b0', zoom: '#ff5a36b0', flash: '#fffd', glitch: '#ff4fd8b0' };
     if (a) slope(0, a.half * k, JOIN_INK[a.kind]);
     else if (c.fadeIn) slope(0, c.fadeIn * k, '#000a');
     if (b) slope(canvas.width, canvas.width - b.half * k, JOIN_INK[b.kind]);
     else if (c.fadeOut) slope(canvas.width, canvas.width - c.fadeOut * k, '#000a');
+    // (its beats, while they're far enough apart to see)
+    const beats = c.beats ? beatsOf(c.media) : [];
+    if (beats.length > 1 && (beats[1] - beats[0]) * FPS * k > 3) {
+      g.fillStyle = '#ffc531';
+      for (const s of beats) g.fillRect(Math.round((s * FPS - c.from) * k), 0, Math.max(1, Math.min(2, k)), H);
+    }
   }
+  const beatsOf = (id: string): readonly number[] => opened.get(id)?.beats ?? [];
   function paintFilm(c: Clip, o: Opened, shape: number, g: CanvasRenderingContext2D, k: number) {
     const { canvas } = g;
     const kind = channelOf(cut, c.ch)?.kind;
@@ -413,7 +424,7 @@ export async function createEditor(page: HTMLElement) {
       f.el.classList.toggle('is-lost', !c.title && !opened.has(c.media) && !loading);
       f.el.setAttribute('aria-pressed', String(chosen));
       f.el.setAttribute('aria-label', `${name}, ${channelName(cut, c.ch)}, ${clock(c.at)} to ${clock(end(c))}`);
-      const k = JSON.stringify([c.media, c.from, c.len, c.mute, c.vol, Math.round(w), row.dataset.kind, grown.get(c.media) ?? 0, name, c.fadeIn, c.fadeOut, joinOf(cut, c), joinedTo(cut, c)?.half]);
+      const k = JSON.stringify([c.media, c.from, c.len, c.mute, c.vol, Math.round(w), row.dataset.kind, grown.get(c.media) ?? 0, name, c.fadeIn, c.fadeOut, [joinOf(cut, c), joinedTo(cut, c)].map((j) => j && [j.kind, j.half]), c.beats && beatsOf(c.media).length]);
       if (k === f.key) continue;
       f.key = k;
       f.el.querySelector('span')!.textContent = name;
@@ -430,7 +441,17 @@ export async function createEditor(page: HTMLElement) {
   const vol = (a: string, v: number) => `<label><span>Volume <span data-d="volN">${Math.round(v * 100)}%</span></span><input type="range" min="0" max="200" step="5" value="${Math.round(v * 100)}" data-f="${a}" aria-label="Volume"></label>`;
   const pick = <K extends string>(a: string, of: Record<K, string>, on: K | '') => `<div class="ved-r">${(Object.keys(of) as K[]).map((k) => btn(a, of[k], `data-v="${k}" aria-pressed="${on === k}"`, on === k ? 'is-on' : '')).join('')}</div>`;
   const num = (f: string, label: string, frames: number, max: number, min = 0, off = false) => `<label>${label} (s)<input type="number" inputmode="decimal" min="${min}" max="${secs(max)}" step="0.1" value="${secs(frames)}" data-f="${f}"${off ? ' disabled' : ''}></label>`;
-  const JOIN_NAMES: Record<JoinKind | 'none', string> = { none: 'None', ...JOINS };
+  const JOIN_NAMES: Record<JoinKind | 'none', string> = { none: 'None', ...(Object.fromEntries(Object.entries(JOINS).map(([k, j]) => [k, j.name])) as Record<JoinKind, string>) };
+  const PRESET_NAMES = Object.fromEntries(Object.entries(PRESETS).map(([k, p]) => [k, p.name])) as Record<Preset, string>;
+  /** The look's own sliders, left open or shut */
+  let fine = false;
+  const lookPanel = (c: Clip) => `
+          <h2 class="ved-h">Effects</h2>${pick('preset', PRESET_NAMES, presetOf(c.look))}
+          <details class="ved-fine"${fine ? ' open' : ''}><summary>Fine tune</summary>${LOOK_KEYS.map((k) => {
+            const v = Math.round((c.look ?? NO_LOOK)[k] * 100);
+            return `<label><span>${LOOKS[k].name} <span data-n="${k}">${v}</span></span><input type="range" min="${LOOKS[k].both ? -100 : 0}" max="100" step="1" value="${v}" data-look="${k}" aria-label="${LOOKS[k].name}"></label>`;
+          }).join('')}</details>
+          <div class="ved-r" style="margin-top:10px">${btn('lookall', 'Use on whole channel')}</div>`;
   const titlePanel = (t: Title) => `
           <h2 class="ved-h">Title</h2>
           <label>Words<textarea rows="2" maxlength="120" data-f="text"${t.look === 'logo' ? ' disabled' : ''}>${esc(t.text)}</textarea></label>
@@ -492,7 +513,9 @@ export async function createEditor(page: HTMLElement) {
           <h2 class="ved-h">Fades</h2><div class="ved-r">${num('fadeIn', 'In', c.fadeIn, FADE_MAX, 0, !!joinOf(cut, c))}${num('fadeOut', 'Out', c.fadeOut, FADE_MAX, 0, !!joinedTo(cut, c))}</div>
           <h2 class="ved-h">Join to the clip before</h2>${touching ? `${pick('join', JOIN_NAMES, c.join?.kind ?? 'none')}${c.join ? `<div class="ved-r" style="margin-top:10px">${num('joinLen', 'Join length', c.join.len, JOIN.max, 0.27)}</div>` : ''}` : '<p class="mk-hint">Drag it up against another clip to join them.</p>'}
           ${onVideo && !c.title ? `<h2 class="ved-h">Picture</h2><div class="ved-r">${btn('whole', 'Whole', `aria-pressed="${c.fit === 'whole'}"`, c.fit === 'whole' ? 'is-on' : '')}${btn('fill', 'Fill frame', `aria-pressed="${c.fit === 'fill'}"`, c.fit === 'fill' ? 'is-on' : '')}</div>` : ''}
-          ${m?.sound ? `<h2 class="ved-h">Sound</h2>${vol('vol', c.vol)}<div class="ved-r" style="margin-top:8px">${btn('mute', c.mute ? 'Sound off' : 'Sound on', `aria-pressed="${!c.mute}"`, c.mute ? '' : 'is-on')}${onVideo && !c.mute ? btn('off', 'Split sound off') : ''}</div>` : ''}`;
+          ${onVideo ? lookPanel(c) : ''}
+          ${m?.sound ? `<h2 class="ved-h">Sound</h2>${vol('vol', c.vol)}<div class="ved-r" style="margin-top:8px">${btn('mute', c.mute ? 'Sound off' : 'Sound on', `aria-pressed="${!c.mute}"`, c.mute ? '' : 'is-on')}${onVideo && !c.mute ? btn('off', 'Split sound off') : ''}</div>
+          <h2 class="ved-h">Beats</h2><div class="ved-r">${btn('beats', c.beats ? 'Beats marked' : 'Mark the beats', `aria-pressed="${c.beats}"`, c.beats ? 'is-on' : '')}</div>${c.beats ? '<p class="mk-hint">With Snap on, clips and the playhead stick to them.</p>' : ''}` : ''}`;
       } else if (ch) {
         const last = cut.channels.filter((x) => x.kind === ch.kind).length < 2;
         const row = clipsOn(cut, ch.id);
@@ -771,7 +794,28 @@ export async function createEditor(page: HTMLElement) {
       case 'place': return setTitle({ place: b.dataset.v as Title['place'] });
       case 'join': {
         const kind = kindOf(b.dataset.v);
-        return c && commit(setClip(cut, c.id, { join: kind && { kind, len: c.join?.len ?? JOIN.first } }));
+        if (!c) return;
+        commit(setClip(cut, c.id, { join: joinAs(c, kind) }));
+        if (kind && !joinOf(cut, clipOf(cut, c.id)!)) say('Too soon after another flash: a straight cut here');
+        return;
+      }
+      case 'preset': {
+        if (!c) return;
+        const look = lookOf(b.dataset.v as Preset);
+        if (look && !canFx()) return say("This browser can't draw effects");
+        commit(setClip(cut, c.id, { look }));
+        return seeIt(c);
+      }
+      case 'lookall':
+        if (!c) return;
+        commit(lookAll(cut, c.ch, c.look));
+        return say(`${c.look ? 'On' : 'Off'} every clip on ${channelName(cut, c.ch)}`);
+      case 'beats': {
+        if (!c) return;
+        const found = opened.get(c.media)?.beats;
+        if (!c.beats && !found) return say('Still listening to it: try again in a moment');
+        if (!c.beats && !found!.length) return say('No steady beat found in this one');
+        return commit(setClip(cut, c.id, { beats: !c.beats }));
       }
       case 'joins': return ch && commit(joinAll(cut, ch.id, kindOf(b.dataset.v)));
       case 'duck': return ch && commit(setChannel(cut, ch.id, { duck: !ch.duck }));
@@ -857,12 +901,27 @@ export async function createEditor(page: HTMLElement) {
     if (i.dataset.f === 'text' || i.dataset.f === 'sub') return setTitle({ [i.dataset.f]: i.value }, i.dataset.f, false);
     if (i.type !== 'range') return;
     const v = Number(i.value) / 100;
+    const part = i.dataset.look as LookKey | undefined;
+    if (part) {
+      const c = theClip();
+      if (!c) return;
+      side.querySelector(`[data-n="${part}"]`)!.textContent = i.value;
+      quietly(setClip(cut, c.id, { look: cleanLook({ ...(c.look ?? NO_LOOK), [part]: v }) }), part);
+      // (which of the ready-made ones it is now, if any)
+      const is = presetOf(clipOf(cut, c.id)!.look);
+      for (const b of side.querySelectorAll<HTMLElement>('[data-a="preset"]')) {
+        b.classList.toggle('is-on', b.dataset.v === is);
+        b.setAttribute('aria-pressed', String(b.dataset.v === is));
+      }
+      return seeIt(c);
+    }
     const n = side.querySelector('[data-d="volN"]');
     if (n) n.textContent = `${i.value}%`;
     if (i.dataset.f === 'size') return setTitle({ size: v }, 'size', false);
     const next = i.dataset.f === 'vol' && sel && 'clip' in sel ? setClip(cut, sel.clip, { vol: v }) : sel && 'ch' in sel ? setChannel(cut, sel.ch, { vol: v }) : cut;
     quietly(next, 'vol');
   });
+  side.addEventListener('toggle', (e) => (fine = (e.target as HTMLDetailsElement).open), true);
   side.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     const c = theClip();
@@ -887,7 +946,7 @@ export async function createEditor(page: HTMLElement) {
     for (const o of rows.children) o.classList.toggle('is-over', o === r);
   };
   function snapped(at: number, o: { not?: string; len?: number } = {}): number {
-    const s = snapping ? snap(cut, at, F_(NEAR), { ...o, also: [player.frame] }) : Math.max(0, Math.round(at));
+    const s = snapping ? snap(cut, at, F_(NEAR), { ...o, also: [player.frame, ...beatsOn(cut, beatsOf)] }) : Math.max(0, Math.round(at));
     const on = snapping && Math.abs(s - at) > 0 && s !== Math.round(at);
     snapEl.hidden = !on;
     if (on) snapEl.style.left = `${head() + X_(s)}px`;

@@ -22,11 +22,24 @@ owner's picks and its phases, is `docs/editor-plan.md`.
   clips.
   A title is a clip with no file (`Clip.title`, `media: ''`). `joinOf()` is
   a clip's join to the one before as it plays (null when they don't touch,
-  or for a dip within `DIP_GAP` of another: the flash rule), `spanOf()` the
+  or for a flash or dip within `DIP_GAP` of another: the flash rule), `spanOf()` the
   frames it's on for with its crossfades, `soundsIn()` each sound's level as
   points: fades, joins and the drop under other sound in one line.
+  `JOINS` is each join's name, first length, whether both clips are on right
+  through it (`both`) and whether it flashes: a new one goes there, in
+  `moveIn()` or `washIn()`, and in ui.ts's `JOIN_INK`.
 - `title.ts` (DOM-free): what a title says, its looks, and where its words go
   in a frame of any size (`layTitle()`).
+- `effects.ts` (DOM-free): the effects as numbers: a clip's `Look` (its ten
+  parts, `PRESETS`), how a picture moves through an action join (`moveIn()`),
+  a flash's light (`washIn()`), a shake. All worked from the frame's number,
+  never the clock or chance.
+- `fx.ts`: those numbers drawn: one WebGL shader over a clip's picture laid
+  out in the frame. A clip with no look and no action join never goes near
+  it. With no WebGL, looks are left off and joins only slide and scale.
+- `beats.ts` (DOM-free): the beat in a piece: how hard it hits (`Hits`, as
+  it's decoded, with the peaks), its tempo, the run of beats (`findBeats()`).
+  Not kept in the cut: only that a clip's are marked (`Clip.beats`).
 - `letters.ts`: a title drawn as a see-through picture the size of the frame,
   kept until it changes; the fonts and the logo fetched first (`lettersIn()`).
 - `mix.ts` (DOM-free): which part of a decoded piece is heard and when

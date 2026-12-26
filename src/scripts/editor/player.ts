@@ -136,9 +136,9 @@ export function createPlayer(o: PlayerOpts) {
   const drawnAt = (f: number, get: (clip: Clip, frame: number) => Pic | null | undefined): Drawn[] =>
     picturesAt(o.cut(), f).map(({ parts, wash }) => ({
       wash,
-      parts: parts.flatMap(({ clip, frame, k }) => {
+      parts: parts.flatMap(({ clip, frame, k, move }) => {
         const pic = clip.title ? titlePic(clip.title, o.canvas.width, o.canvas.height) : get(clip, frame);
-        return pic ? [{ pic, fit: clip.fit, k }] : [];
+        return pic ? [{ pic, fit: clip.fit, k, move, look: clip.look }] : [];
       }),
     }));
 
@@ -164,7 +164,7 @@ export function createPlayer(o: PlayerOpts) {
         const c = await sink.getCanvas(timeOf(src, p.frame)).catch(() => null);
         if (c) last.set(p.clip.id, { frame: p.frame, media: p.clip.media, pic: c.canvas });
       }
-      if (!playing) drawFrame(g, drawnAt(f, (c) => o.opened(c.media)?.image ?? last.get(c.id)?.pic));
+      if (!playing) drawFrame(g, drawnAt(f, (c) => o.opened(c.media)?.image ?? last.get(c.id)?.pic), f);
     } while (again && !playing);
     drawing = false;
   }
@@ -244,6 +244,7 @@ export function createPlayer(o: PlayerOpts) {
           const src = o.opened(c.media);
           return src && (src.image ?? reels.get(c.id)?.at(timeOf(src, at)));
         }),
+        f,
       );
       if (f !== frame) {
         frame = f;
