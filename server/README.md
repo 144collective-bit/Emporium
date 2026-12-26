@@ -72,6 +72,13 @@ so only one system deploys).
 After that, every push to `main` that touches the server redeploys it
 automatically.
 
+## The deeds experiment's Worker (this branch only)
+
+`wrangler.estate.jsonc` is a second Worker, **emporium-estate** (`docs/deeds-plan.md`), with an address and storage of
+its own. On this branch the "Deploy game server" Action deploys that one and nothing else: *Actions* → **Deploy game
+server** → *Run workflow* → pick this branch. By hand: `npx wrangler deploy --config wrangler.estate.jsonc`. Always
+name the config: a plain `npx wrangler deploy` (or `npm run deploy`) is `emporium`.
+
 ## Cost
 
 Durable Objects with SQLite storage are available on Cloudflare's free

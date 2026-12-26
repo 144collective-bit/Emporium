@@ -1,5 +1,22 @@
 # Working on this repo
 
+## This branch is an experiment: never merge it into `main`
+
+- **The deeds experiment** (`docs/deeds-plan.md`, the owner's call, 2026-12-26):
+  homes in the city opened by an NFT held in the player's wallet. It lives on
+  this branch and its own Worker only. Never merge it, or copy from it, into
+  `main`, and never let it reach degenemporium.com.
+- **Its Worker is `emporium-estate`** (`server/wrangler.estate.jsonc`), deployed
+  by hand only. Never run a plain `wrangler deploy` here: that's the other
+  Worker, `emporium`, which stays paused with the rest of Cloudflare.
+- **What it may do that `main` may not:** an NFT bought elsewhere may open a
+  home. The city itself never sells, mints, prices or moves one, and never asks
+  a wallet for a transaction.
+- **What doesn't change:** Dorras never buy, price or discount an NFT; no value,
+  yield or resale talk; no link to a platform the owner hasn't confirmed; the
+  token stays confidential.
+- Bring `main` in at the start of each session. Everything below is `main`'s.
+
 This is **the** Degen Emporium site. An older multi-page site existed before
 it and has been retired completely. Build only on what's here.
 

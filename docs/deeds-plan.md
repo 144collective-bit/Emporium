@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Nothing is built.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phase 0 is built and not yet deployed; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -33,8 +33,7 @@ The city never sells, mints, moves or prices an NFT, and never asks a wallet to 
 - It's risky, so go slowly and explain (2026-11-21).
 - There may be no platform API key, so links are pasted by hand (2026-11-21).
 - Write the plan, no code (2026-12-25).
-
-Everything else below is a proposal until the owner says yes to it (**Questions for the owner**).
+- All seven proposed answers accepted (2026-12-26: **The owner's answers**, below).
 
 ## What's already there (read from the code, 2026-12-26)
 
@@ -111,12 +110,12 @@ never hold an NFT that opens nothing.
 
 ## Where the data lives
 
-**Proposed: the Worker's own storage** (a new Durable Object, `Deeds`). It holds the deeds, the log and the last
+**The Worker's own storage** (the owner's pick; a new Durable Object, `Deeds`). It holds the deeds, the log and the last
 answers. It is set apart from the live site and needs no new account or key.
 
 | Option | For | Against |
 |---|---|---|
-| **The Worker's storage** (proposed) | Already used for profiles and logins; nothing new to secure | No ready-made dashboard: the deeds desk is it |
+| **The Worker's storage** (picked) | Already used for profiles and logins; nothing new to secure | No ready-made dashboard: the deeds desk is it |
 | A new Supabase project | A dashboard and easy backups | A secret key to guard; the free plan may not fit a third active project |
 | The "Degen Emporium" Supabase project | Already there | **No:** the live site reads its settings from it |
 
@@ -154,7 +153,7 @@ These decide whether the plan works at all.
 
 ## The rules this branch changes
 
-`main`'s rules stay exactly as they are. On this branch only, once the owner signs off Phase 0:
+`main`'s rules stay exactly as they are. On this branch only (its note at the top of CLAUDE.md):
 
 | Rule in CLAUDE.md | Here |
 |---|---|
@@ -183,9 +182,10 @@ could be lost.
 
 Each one stops for the owner's sign-off. The riskiest unknowns come first and the most work comes last.
 
-- [ ] **Phase 0: the ground rules.** The owner's answers below. This branch's note in CLAUDE.md. A second server config
+- [ ] **Phase 0: the ground rules** (built 2026-12-26, to be deployed). The owner's answers below. This branch's note in CLAUDE.md. A second server config
   (`server/wrangler.estate.jsonc`) for a Worker called `emporium-estate`, with storage, address and allowed pages of its
-  own. The existing `emporium` Worker's config isn't touched. *Done when: the city opens at the new address, with
+  own. The existing `emporium` Worker's config isn't touched, and this branch's deploy Action can only reach the new
+  one (`tests/estateworker.test.ts`). *Done when: the city opens at the new address, with
   nothing new in it.*
 - [ ] **Phase 1: the list of homes.** A rules file with no drawing in it: each home's ID, street, kind, place and front
   door. Tests that no ID repeats and none has moved. *Done when: the tests pass and the owner has read the list.*
@@ -204,9 +204,9 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
 Later, if it goes on: more bungalows, then semis and terraces, Sunridge, Crestmont's mansions; a home's look chosen by
 its holder; visitors by invitation.
 
-## Questions for the owner
+## The owner's answers (2026-12-26: "Accept all seven")
 
-| | Question | Proposed |
+| | Question | Answer |
 |---|---|---|
 | 1 | Where are the deeds kept? | The Worker's own storage |
 | 2 | Which homes first? | Endswood's 16 bungalows: finished, near Degen's house, and few enough to do well |
@@ -219,3 +219,10 @@ its holder; visitors by invitation.
 ## Log
 
 - 2026-12-26: the plan written, from the talk of 2026-11-21 and 2026-12-25 and a read of the code. Nothing built.
+- 2026-12-26: the owner accepted all seven proposed answers. Phase 0 built: the branch's note in CLAUDE.md, the new
+  Worker's config, and this branch's deploy Action pointed at it alone (as it stood, run from here it would have
+  replaced the `emporium` Worker). Not deployed: that needs the owner's word.
+- 2026-12-26, found on the way: Cloudflare's Workers Builds is still connected to the repository. It tries to build
+  `emporium` on every push, this branch's too, and fails each time. It should be disconnected in the dashboard, as
+  `server/README.md` says, before this branch goes further. The deploy Action's Cloudflare keys are in place; its last
+  runs (November) failed on the server's type check, which passes now.

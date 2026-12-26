@@ -140,5 +140,7 @@ keep it up to date when what it describes changes.
   off the raceway and on open ground, its road off the riverside road clear of the turning loop, the ring closed, a
   footpath on from every lane's end, the blocks a sidewalk off every street and never over one another, the lamps
   on the sidewalks with their arms over the street.
+- `tests/estateworker.test.ts` (the deeds experiment's branch only, docs/deeds-plan.md): its Worker's config apart from
+  `emporium` in name, address and storage, the rest in step with it, and the deploy Action by hand, that Worker only.
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.

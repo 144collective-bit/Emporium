@@ -1,0 +1,39 @@
+// The deeds experiment's own Worker (docs/deeds-plan.md Phase 0): homes opened by an NFT, read only.
+// A Worker apart from `emporium` (wrangler.jsonc, which this doesn't touch): its own address, and so its own storage
+// (players, log-ins, and later the deeds). Deployed by hand only, from the experiment's branch, never from main:
+//   npx wrangler deploy --config wrangler.estate.jsonc
+// What isn't its own (the code's date, free play, the site's files, the build's steps, the bindings) is held in step
+// with wrangler.jsonc by tests/estateworker.test.ts.
+{
+  "name": "emporium-estate",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "define": { "__FREE_PLAY__": "true" },
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/play", "/health", "/auth/*"]
+  },
+  "build": {
+    // wrangler.jsonc's, but for the address: the site it serves talks to this Worker alone
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-estate.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "PROFILES", "class_name": "Profile" },
+      { "name": "ACCOUNTS", "class_name": "Accounts" }
+    ]
+  },
+  // A new Worker, so its storage starts at once with today's four (never the retired plot sales' `Land`)
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room", "Profile", "Accounts"] }],
+  "vars": {
+    // Pages allowed to connect: its own, and a local preview. Never degenemporium.com
+    "ALLOWED_ORIGINS": "https://emporium-estate.144collective.workers.dev,http://localhost:4321",
+    // The network wallets log in on: PulseChain Testnet v4 (where the NFTs are is a setting of its own, Phase 3)
+    "AUTH_CHAIN_ID": "943"
+  },
+  "observability": { "enabled": true }
+}
