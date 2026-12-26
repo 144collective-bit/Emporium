@@ -254,6 +254,8 @@ const FLAT_PITCH = 0.05;
 /** The climb's sounds (wallclimb.ts `climbCues()`): each cue's sound and how loud */
 const CLIMB_SFX = { grab: ['climbGrab', 0.9], mesh: ['climbMesh', 0.8], scuff: ['climbScuff', 0.7], land: ['climbLand', 1] } as const;
 const SEAT_SQUEEZE = 0.6;
+/** The same in a deed's bungalow (sealed.ts), whose rooms are smaller: sooner, and all the way round to where there's room */
+const ROOM_SQUEEZE = 0.85;
 const SEAT_TURNS = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI];
 /** Getting into your car: how far through the reach to the handle the door starts to open (of the clip up to the car taking him) */
 const HAND_ON = 0.35;
@@ -647,17 +649,22 @@ export function createWalk(d: WalkDeps) {
   let wakeLeft = 0;
   /** When the view was last turned by hand (`look()`): the swing off a squeezed seat leaves it alone a moment after */
   let lookedAt = 0;
+  /** Where the camera's coming round to in a bungalow's tight corner (null: it isn't) */
+  let roomYaw: number | null = null;
+  /** The view as that turn last left it: put anywhere else since (a door's fade, fast travel), the turn's off */
+  let roomLeft = 0;
   const benchEye = new THREE.Vector3();
   const benchDir = new THREE.Vector3();
   function pickBenchYaw(mk: { face: number; y: number; seat?: { x: number; z: number } }) {
     if (!mk.seat) return;
     let best = -1;
-    for (const side of [1, -1]) {
+    // (in a deed's bungalow, a wall close behind its seats: round to beside or in front of him where that has clearly more)
+    for (const side of inSealed(pos.x, pos.z, pos.y) ? [1, -1, 1.6, -1.6, 2.4, -2.4] : [1, -1]) {
       const y = mk.face + Math.PI + side;
       benchEye.set(mk.seat.x, mk.y + 0.7, mk.seat.z);
       benchDir.set(Math.sin(y) * Math.cos(0.35), Math.sin(0.35), Math.cos(y) * Math.cos(0.35));
       const room = cameraRoom(benchEye, benchDir, zoom, 0.35, 0.9);
-      if (room > best) (best = room), (benchYaw = y);
+      if (room > best + (Math.abs(side) > 1 ? 0.2 : 0)) (best = room), (benchYaw = y);
     }
   }
   /** What a prompt is a moment at: its mark, null to open at once, or 'quick' for the swap with a fade (your car's side blocked) */
@@ -3401,16 +3408,23 @@ export function createWalk(d: WalkDeps) {
     // lounge's armchair facing out with the glass just behind its sitting spot, by a lift's doors with the shaft behind
     // him, at a game with its machine or the glass behind him, on a flight under the floor above: it eases round to the
     // side with room, unless turned by hand a moment ago)
-    if (!firstPerson && room < SEAT_SQUEEZE && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800 && inComplex(pos.x, pos.z)) {
-      let to = yaw;
+    // (a deed's bungalow the same: there it goes on to where it was going, not only till he just shows, which left it at
+    // the back of his head)
+    const still = !firstPerson && !moments.active && speed < 0.3 && performance.now() - lookedAt > 800;
+    const sealed = still && inSealed(pos.x, pos.z, pos.y);
+    if (!sealed || yaw !== roomLeft || (roomYaw !== null && Math.abs(wrap(roomYaw - yaw)) < 0.03)) roomYaw = null;
+    if (still && (roomYaw !== null || (sealed ? room < Math.min(ROOM_SQUEEZE, want - 0.05) : room < SEAT_SQUEEZE && inComplex(pos.x, pos.z)))) {
+      let to = roomYaw ?? yaw;
       let most = room;
-      for (const turn of SEAT_TURNS) {
+      for (const turn of roomYaw === null ? SEAT_TURNS : []) {
         offset.set(Math.sin(yaw + turn) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw + turn) * Math.cos(camPitch));
         const r = cameraRoom(pivot, offset, want, 0.35, 0.5);
         if (r > most + 0.2) (most = r), (to = yaw + turn);
         if (r >= want - 0.05) break;
       }
+      if (sealed && to !== yaw) roomYaw = to;
       yaw += wrap(to - yaw) * damp(3, dt);
+      roomLeft = yaw;
       offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
       room = cameraRoom(pivot, offset, want, 0.35, 0.5);
     }

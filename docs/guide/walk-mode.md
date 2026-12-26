@@ -42,6 +42,8 @@ keep it up to date when what it describes changes.
   view so close it hides him (`SEAT_SQUEEZE`, 0.6: a lounge armchair faces out with the glass a fifth of a tile behind
   its sitting spot), the view eases round to the side with room (`SEAT_TURNS`, nearest first); a turn by hand
   (`look()`: the mouse, a drag, the pad's right stick) leaves it alone for 0.8 s (`lookedAt`).
+  On the deeds experiment's branch a bungalow's rooms do it too, sooner (`ROOM_SQUEEZE`, 0.85) and all the way round to
+  where the room is (`roomYaw`; a jump or a look by hand ends it), and its seats' view may be beside or in front of him.
 - **Past the top of a wall or a fence** (`docs/climb-plan.md` Phase 5, climbview.ts `climbCamAz()`): from the
   dismount of a staged climb the wall is between him and a camera behind him, so the camera eases round to the side
   with room (`camSwing`, added to the camera's and the view's heading only: the stick's forward stays `yaw`). He runs

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { deedHome } from '../src/scripts/city3d/deedhomes';
 import { DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, OUT, OUTSIDE, homeInside } from '../src/scripts/city3d/deeddoors';
-import { DOOR, OPENINGS, ROOM, roomAt, SEATS, SPLIT_X, THINGS } from '../src/scripts/city3d/deedroom';
+import { DOOR, OPENING_H, OPENINGS, ROOM, roomAt, SEATS, SPLIT_X, THINGS } from '../src/scripts/city3d/deedroom';
 import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
 import { BUNGALOWS } from '../src/scripts/city3d/council';
 import { at as onBungalow, SPOT } from '../src/scripts/city3d/bungalowdress';
@@ -65,6 +65,11 @@ test('outside: the prompt and where he comes out stand clear on the path, facing
 
 const things = THINGS.filter((t) => !t.y0);
 const stops = (x: number, z: number) => x - R < -ROOM.x || x + R > ROOM.x || z - R < -ROOM.z || z + R > ROOM.z || things.some(({ rect: f }) => x + R > f[0] && x - R < f[2] && z + R > f[1] && z - R < f[3]);
+
+test("the inside doorways are over the walk camera's height, so none fills the top of the view", () => {
+  // (level behind him the camera's about 1.24 over the floor: walk.ts)
+  assert.ok(OPENING_H >= 1.3 && OPENING_H < ROOM.ceil);
+});
 
 test('inside: every room is reached on foot from the door, and he can stand up from every seat', () => {
   const STEP = 0.05;

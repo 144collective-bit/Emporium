@@ -266,3 +266,9 @@ its holder; visitors by invitation.
   1,000; `wrangler check startup` agrees, 28 ms). The city and the server run the same rules for what a shot meets
   (`shotray.ts`), and `tests/serverwalls.test.ts` holds their answers together and the city's code out of the server.
   `wrangler.jsonc` wasn't given the step, so `emporium` can't be built from this branch: only `emporium-estate` can.
+- 2026-12-26: the owner's "Improve the bungalow", the camera first. In its tight corners he vanished or his head filled
+  the view. Now, stood still there, the camera comes round to the side with room (as in the Emporium's tight spots; a
+  moment after you last looked by hand, and never while he walks); its seats pick a view from beside or in front of him
+  when the wall's close behind (`walk.ts` `ROOM_SQUEEZE`, `pickBenchYaw()`); and the inside doorways are taller, as their
+  tops filled the view (`deedroom.ts` `OPENING_H`). He comes in looking across the
+  lounge. How the rooms look waits for the owner's choice.

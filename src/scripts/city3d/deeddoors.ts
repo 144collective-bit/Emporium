@@ -26,8 +26,8 @@ const outBy = (d: DeedDoor, by: number) => ({ x: d.door[0] + d.out[0] * by, z: d
 /** Walking's yaw for looking along a direction (0 north, PI south, PI / 2 west) */
 const yawOf = (x: number, z: number) => Math.atan2(-x, -z);
 
-/** Where the fade puts him: just inside, looking in; back out on the path, looking at the street */
-export const goingIn = (d: DeedDoor) => ({ x: d.mid[0] + ROOM.x - DOOR.stand, z: d.mid[1] + DOOR.z, y: ROOM.floor - SLAB, yaw: yawOf(-1, 0) });
+/** Where the fade puts him: just inside, looking across the lounge (which gives the camera room behind him too); back out on the path, looking at the street */
+export const goingIn = (d: DeedDoor) => ({ x: d.mid[0] + ROOM.x - DOOR.stand, z: d.mid[1] + DOOR.z, y: ROOM.floor - SLAB, yaw: yawOf(-0.6, -0.8) });
 export const goingOut = (d: DeedDoor) => ({ ...outBy(d, OUTSIDE.stand), y: 0, yaw: yawOf(d.out[0], d.out[1]) });
 
 export const IN = 'deed:in:';

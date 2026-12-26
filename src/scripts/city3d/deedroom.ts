@@ -11,8 +11,8 @@ import type { SealedRect, SealedRoom, SealedSeat } from './sealed';
 export const ROOM = { x: 2.35, z: 2.5, ceil: 1.5, floor: -2.45 } as const;
 /** The front door's middle along the front wall, its half width and height; how far in the prompt and the fade stand */
 export const DOOR = { z: 1.19, half: 0.33, h: 1.2, prompt: 0.35, stand: 1 } as const;
-/** The openings' height, under their lintels */
-export const OPENING_H = 1.2;
+/** The openings' height, under their lintels (over the camera's own: lower, a lintel filled the top of the view) */
+export const OPENING_H = 1.36;
 export const SPLIT_X: readonly [number, number] = [-0.4, -0.3];
 /** The openings in the partition behind the front room: the bedroom's, the bathroom's (z from, to) */
 export const OPENINGS: readonly [number, number][] = [
