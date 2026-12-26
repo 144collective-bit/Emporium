@@ -1,6 +1,7 @@
 /*
  * The cut scenes in play (docs/film-plan.md Phase 9, the owner's picks of 2026-12-24): Degen waking up at home as the
- * city's first entered, the Emporium the first time he walks in at its front doors, the ring before his first bout.
+ * city's first entered, the Emporium the first time he walks in at its front doors, the ring before his first bout,
+ * Lot 9 the first time he walks in at its gate (the owner's picks of 2026-12-26).
  * Each plays by itself once; after that it's in Settings (Game, Scenes) to watch again. DOM-free, tested in
  * tests/scenes.test.ts. The scenes' films are scenefilms.ts, what plays them cutscenes.ts (on director.ts).
  *
@@ -9,13 +10,15 @@
  * - **Never in the way**: one that isn't ready in `READY_IN` is left out for now and the game goes on.
  */
 import { CX_DOORWAYS, doorwayRect, EMPORIUM_DOOR } from './complex';
+import { GATE } from './lot9';
 
-export type SceneId = 'home' | 'emporium' | 'fight';
+export type SceneId = 'home' | 'emporium' | 'fight' | 'lot9';
 /** The scenes, in the order you meet them, as Settings lists them */
 export const SCENES: readonly { id: SceneId; name: string }[] = [
   { id: 'home', name: 'Waking up' },
   { id: 'emporium', name: 'The Emporium' },
   { id: 'fight', name: 'First bout' },
+  { id: 'lot9', name: 'Lot 9' },
 ];
 export const isScene = (v: unknown): v is SceneId => SCENES.some((s) => s.id === v);
 
@@ -42,3 +45,10 @@ export function throughDoors(from: { x: number; z: number }, to: { x: number; z:
     return from.z > face && to.z <= face && from.z - to.z < 2 && to.x > x0 - 0.05 && to.x < x1 + 0.05;
   });
 }
+
+/** The same for Lot 9's gate on the avenue */
+export const GATE_NEAR = 30;
+export const nearGate = (x: number, z: number) => Math.hypot(x - GATE.x, z - GATE.z) < GATE_NEAR;
+/** In at Lot 9's gate this step, from the avenue */
+export const throughGate = (from: { x: number; z: number }, to: { x: number; z: number }) =>
+  from.x > GATE.x && to.x <= GATE.x && from.x - to.x < 2 && Math.abs(to.z - GATE.z) < GATE.half;

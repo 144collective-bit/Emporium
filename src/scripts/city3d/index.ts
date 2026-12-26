@@ -2388,7 +2388,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     },
     built: (s) => builtAt(s),
     deps: (spots) => {
-      // (your own sky, but where a scene has the dawn; back at once after it, under the black)
+      // (your own sky, but where a scene has the dawn or the dusk; back at once after it, under the black)
       let own: { time: TimeMode; weather: WeatherMode } | null = null;
       const back = () => {
         if (!own) return;
@@ -2401,9 +2401,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         ...filmDeps(),
         conditions: () => back,
         sky: (time) => {
-          if (time !== 'dawn') return;
+          if (time !== 'dawn' && time !== 'dusk') return;
           own ??= { time: sky.time, weather: sky.weather };
-          sky.setTime('dawn');
+          sky.setTime(time);
           sky.setWeather('clear');
           sky.snap();
           snapLamps();

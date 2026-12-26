@@ -8,6 +8,9 @@
  * - **emporium**: up the main tower to the hologram; Degen at the doors, a fist bump with SlimeWhale, Smilex beside
  *   them; in through the doors, where you are.
  * - **fight**: the lights over the ring, the opponent you picked, then Degen, guard up; the bell's the game's own.
+ * - **lot9**: in at the gate at dusk; a kid on a BMX out across his way; the fire's people turning to watch him by; every
+ *   light out at once; and one coming on in a boarded-up caravan nobody lives in (lot9stage.ts). What it is waits for its
+ *   story.
  *
  * As the trailer's, every shot cuts straight into movement. A tall picture (a phone upright) has its lenses opened up
  * (`opened()`) and its own cameras where the wide one's lose what they're on. All copy is draft: made-up names only.
@@ -16,6 +19,7 @@ import { WHO_NAMES, type CamKey, type Film, type Prop, type PropKey, type Shot, 
 import { BELL, foeName, ringFraming } from './filmfight';
 import { relayWith } from './filmedit';
 import { CORNERS, RING } from './fightsite';
+import { FIRE, GATE, ROAD_Z } from './lot9';
 import { DEN_SEAT, DEN_WAKE } from './home';
 import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
@@ -251,12 +255,132 @@ const fightFilm = (o: SceneOpts): Film => {
   };
 };
 
+/* ---------- Lot 9, the first time in at its gate ---------- */
+
+const GATE_T = 2.1;
+const KID_T = 1.8;
+const FIRE_T = 1.8;
+const OUT_T = 2;
+const LIT_T = 2.5;
+/** When each shot starts */
+const KID_AT = GATE_T;
+const FIRE_AT = KID_AT + KID_T;
+const OUT_AT = FIRE_AT + FIRE_T;
+const LIT_AT = OUT_AT + OUT_T;
+/** How fast he walks (tiles a second: walk mode's walk; any quicker and he breaks into a jog, movesim.ts `GAITS`) */
+const STROLL = 0.6;
+/** Him walking west up the lane, at `x` as the shot cuts in at `t0`, already walking and still walking `dur` later */
+const upTheLane = (t0: number, x: number, dur: number, z = ROAD_Z): PropKey[] => {
+  const from = Math.min(t0, 0.8);
+  const at = (t: number) => ({ at: Math.round((t0 + t) * 100) / 100, x: x - t * STROLL, z });
+  return [at(-from), at(dur + 0.5)];
+};
+/** The lights go this long into their shot; he pulls up a moment after */
+const DARK_IN = 0.75;
+const STOPS = -75.6;
+const lot9Film = (o: SceneOpts): Film => ({
+  id: 'scene-lot9',
+  name: 'Lot 9',
+  night: false,
+  bars: false,
+  fov: FOV,
+  shots: [
+    // From inside, him coming in under the board
+    {
+      id: 'gate',
+      name: 'In at the gate',
+      dur: GATE_T,
+      fadeIn: 0.25,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [GATE.x - 5.2, 0.5, ROAD_Z + 0.9], target: [GATE.x, 1.2, ROAD_Z - 0.1] },
+        { at: GATE_T, pos: [GATE.x - 6.2, 0.5, ROAD_Z + 0.8], target: [GATE.x, 1.25, ROAD_Z - 0.1] },
+      ],
+      cards: [{ kind: 'title', text: 'Lot 9', sub: 'Keeps its secrets', from: 0.35, to: GATE_T - 0.05, place: 'low' }],
+    },
+    // Over his shoulder, a kid on a bike out of the north lane and off up the road ahead of him
+    {
+      id: 'kid',
+      name: 'A kid cuts across',
+      dur: KID_T,
+      time: 'dusk',
+      // (upright, closer behind him, so he's in it too)
+      keys: o.tall
+        ? [
+            { at: 0, pos: [-25, 0.95, ROAD_Z - 0.55], target: [-31.5, 0.6, ROAD_Z - 0.2] },
+            { at: KID_T, pos: [-26, 0.9, ROAD_Z - 0.5], target: [-32.5, 0.6, ROAD_Z - 0.1] },
+          ]
+        : [
+            { at: 0, pos: [-26.1, 0.9, ROAD_Z - 0.9], target: [-31.5, 0.6, ROAD_Z - 0.5] },
+            { at: KID_T, pos: [-27.2, 0.85, ROAD_Z - 0.8], target: [-33, 0.6, ROAD_Z - 0.4] },
+          ],
+    },
+    // Across the lane to the fire, him going by in front
+    {
+      id: 'fire',
+      name: 'They watch him by',
+      dur: FIRE_T,
+      time: 'dusk',
+      // (upright, on him first, then round to them as he comes up)
+      keys: o.tall
+        ? [
+            { at: 0, pos: [FIRE.x - 3.5, 0.85, ROAD_Z - 1.6], target: [FIRE.x + 1.2, 0.72, ROAD_Z + 3.6] },
+            { at: FIRE_T, pos: [FIRE.x - 3.7, 0.85, ROAD_Z - 1.4], target: [FIRE.x - 0.1, 0.75, ROAD_Z + 4.8] },
+          ]
+        : [
+            { at: 0, pos: [FIRE.x - 3.5, 0.85, ROAD_Z - 1.6], target: [FIRE.x + 1.2, 0.72, ROAD_Z + 5.4], fov: FOV * 0.9 },
+            { at: FIRE_T, pos: [FIRE.x - 3.7, 0.85, ROAD_Z - 1.4], target: [FIRE.x + 0.1, 0.75, FIRE.z], fov: FOV * 0.7 },
+          ],
+    },
+    // Him coming on, the string lights over the fire and the windows behind him; then only the fire
+    {
+      id: 'out',
+      name: 'The lights go',
+      dur: OUT_T,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [-78.9, 0.75, ROAD_Z - 1.2], target: [-72, 1.05, ROAD_Z + 2.8] },
+        { at: OUT_T, pos: [-78.5, 0.75, ROAD_Z - 1.1], target: [-72, 1.05, ROAD_Z + 2.7] },
+      ],
+    },
+    // The far lane: the condemned caravan, dark, and then not
+    {
+      id: 'lit',
+      name: 'One comes on',
+      dur: LIT_T,
+      fadeOut: 0.3,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [-40.6, 0.95, 532.6], target: [-45.3, 0.85, 537.1] },
+        { at: LIT_T, pos: [-41.7, 0.9, 533.9], target: [-45.3, 0.85, 537.2] },
+      ],
+    },
+  ],
+  props: [
+    { id: 'in', name: 'Degen at the gate', kind: 'degen', only: ['gate'], keys: upTheLane(0, GATE.x - 0.5, GATE_T) },
+    { id: 'lane', name: 'Degen on the lane', kind: 'degen', only: ['kid'], keys: upTheLane(KID_AT, -27.8, KID_T) },
+    { id: 'by', name: 'Degen going by', kind: 'degen', only: ['fire'], keys: upTheLane(FIRE_AT, FIRE.x - 0.7, FIRE_T, ROAD_Z + 0.6) },
+    {
+      id: 'stops',
+      name: 'Degen in the dark',
+      kind: 'degen',
+      only: ['out'],
+      keys: [
+        { at: OUT_AT - 0.8, x: STOPS + (DARK_IN + 1.25) * STROLL, z: ROAD_Z },
+        { at: OUT_AT + DARK_IN + 0.45, x: STOPS, z: ROAD_Z, stop: true },
+        { at: OUT_AT + OUT_T + 0.5, x: STOPS, z: ROAD_Z },
+      ],
+    },
+  ],
+  lot9: { kid: KID_AT + 0.45, out: OUT_AT + DARK_IN, lit: LIT_AT + 0.45, watch: { prop: 'by', from: FIRE_AT + 0.15, to: OUT_AT } },
+});
+
 /** A tall picture's: every lens opened up */
 const tallCut = (f: Film): Film => ({ ...f, fov: opened(f.fov), shots: f.shots.map((s) => ({ ...s, keys: s.keys.map((k) => (k.fov === undefined ? k : { ...k, fov: opened(k.fov) })) })) });
 
 /** A scene's film, for who's playing and on what */
 export function sceneFilm(id: SceneId, o: SceneOpts = {}): Film {
-  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : fightFilm(o);
+  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : id === 'lot9' ? lot9Film(o) : fightFilm(o);
   const g = o.tall ? tallCut(f) : f;
   return o.look ? { ...g, look: o.look } : g;
 }
@@ -266,6 +390,11 @@ export const SCENE_SPOTS: Record<SceneId, readonly Spot[]> = {
   home: [{ x: DEN_SEAT.x, z: DEN_SEAT.z, r: 20 }],
   emporium: [{ x: 30, z: 36, r: 24 }],
   fight: [{ x: CORNERS[0].x, z: CORNERS[0].z, r: 16 }],
+  lot9: [
+    { x: GATE.x - 9, z: ROAD_Z, r: 16 },
+    { x: FIRE.x - 6, z: ROAD_Z, r: 20 },
+    { x: -45, z: 535, r: 9 },
+  ],
 };
 export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 
@@ -276,5 +405,5 @@ export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 export const STILL_SECS = 3;
 export function stillAt(id: SceneId, f: Film): number {
   const start = (shot: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === shot)).reduce((t, s) => t + s.dur, 0);
-  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : start('foe') + 0.8;
+  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : id === 'lot9' ? start('gate') + 1.2 : start('foe') + 0.8;
 }

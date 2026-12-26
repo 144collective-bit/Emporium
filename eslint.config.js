@@ -29,6 +29,7 @@ const DOM_FREE = [
   'src/scripts/city3d/directorgate.ts',
   'src/scripts/city3d/scenefilms.ts',
   'src/scripts/city3d/scenescore.ts',
+  'src/scripts/city3d/lot9stage.ts',
   'src/scripts/city3d/kartlineup.ts',
   'src/scripts/city3d/mp4mux.ts',
   'src/scripts/city3d/makeway.ts',

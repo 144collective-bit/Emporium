@@ -342,7 +342,13 @@ export function unlit(mat: THREE.Material) {
   if (i >= 0) lits.splice(i, 1);
 }
 
-export function updateLights(night: number, t: number) {
+/**
+ * The city's lights' power: 1, but as a cut scene has them go out (lot9stage.ts): at 0 they're as they are by day;
+ * `fill`: more of the sky's own light (sky.ts), as a film crew's would be, so a face reads at dusk
+ */
+export const power = { k: 1, fill: 0 };
+export function updateLights(by: number, t: number) {
+  const night = by * power.k;
   nightU.value = night;
   for (const l of lits) {
     let v = l.day + (l.night - l.day) * night;

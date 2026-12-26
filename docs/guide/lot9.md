@@ -141,6 +141,10 @@ keep it up to date when what it describes changes.
     6, dressed as its subway), one sign atlas of fixed made-up copy (`LOT9_SIGNS`);
     on the main thread the parked cars, the kids' BMXs, the dogs (loose
     after the kids, chained in their runs) and the fire's glow.
+  - **Its cut scene** the first time in at the gate (`docs/film-plan.md` Phase
+    10; `film.md`): the fire's people, a kid, every light out, then one in the
+    condemned caravan on lot `lot9-5-9` (`DARK_LOT`, lot9stage.ts). That
+    caravan stays boarded and empty: tests/scenes.test.ts holds it.
   - A place: spot `lot9` (pin over the fire pit, directory entry, panel
     `data-panel-tpl="lot9"` with Walk in, `data-lot9-walkin`, marquee "Lot 9
     keeps its secrets"), `PLACES` and `LIVE_PLACES` entries.
