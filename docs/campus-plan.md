@@ -47,7 +47,10 @@ ticked here. #454 is closed, with a note, once the last is in.
   built. The start-up code 772.1 of 775 KB gz (1.0 up). Phone draws 189 over
   the campus and 186 at street level. Pictures by day and by night on the
   phone set.
-- [ ] **4. The rest of the campus** (Phase 4).
+- [x] **4. The rest of the campus** (2026-12-26; Phase 4 below), as it was
+  built. The start-up code 773.2 of 775 KB gz (1.1 up). Phone draws 195 over
+  the campus and 195 at street level. Pictures by day and by night on the
+  phone set.
 - [ ] **5. The green and the river** (Phase 5).
 - [ ] **6. Life, night and sound** (Phase 6).
 - [ ] **7. Places, the map and the review** (Phase 7: the one phase the owner
