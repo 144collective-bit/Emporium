@@ -6,7 +6,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BENCHES, GLASS_PATH, LOOKOUTS, STEPS, WALK, WALK_LAMPS, WALK_LINE, WALK_POINTS, onSteps, onWalk, stepAt, STEP } from '../src/scripts/city3d/crestwalk';
-import { BELVEDERE, EASE, FENCE, GLASSHOUSE, OVERLOOK, RESERVOIR, SITE_DOORS, SITE_SOLIDS, SITE_SPAWNS, onSite } from '../src/scripts/city3d/crestsites';
+import { BELVEDERE, EASE, FENCE, GLASSHOUSE, OVERLOOK, RESERVOIR, SITE_DOORS, SITE_SOLIDS, SITE_SPAWNS } from '../src/scripts/city3d/crestsites';
+import { onSite } from '../src/scripts/city3d/crestbeds';
 import { CABLE_STATIONS } from '../src/scripts/city3d/cablecar';
 import { CABLE_SOLIDS } from '../src/scripts/city3d/cableline';
 import { MANSIONS } from '../src/scripts/city3d/mansions';

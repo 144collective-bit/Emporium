@@ -77,7 +77,7 @@ keep it up to date when what it describes changes.
   Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
-  in the Gondolier's lake (`JETS`, `SHOW`: six movements every three
+  in the Gondolier's lake (stripjets.ts `JETS`, `SHOW`: six movements every three
   minutes, `showAt()`, `jetHeights()`), the volcano on Lava Lagoon's islet
   (`VOLCANO`, `ERUPT`, `eruptionAt()`, `volcanoRumble()`: sound.ts's
   `quake`), the Sphere (its pavilion's glass in frames, stripmarks3d.ts

@@ -14,7 +14,8 @@ import { site } from './tilework';
 import { STONE as PAVE } from './palette';
 import type { Rect } from './larkhill';
 import { box, cyl, flat, gable, pane, pitched, windows } from './larkquads3d';
-import { HALLS, HALL_KIT, LINK, ROW, S, SCIENCE, SCIENCE_H, SHOPS, TERRACE, TERRACE_WALLS, THEATRE, UNION, porchRect, shopRect, type Hall } from './larkcampus';
+import { HALLS, HALL_KIT, LINK, ROW, S, SCIENCE, SCIENCE_H, TERRACE, TERRACE_WALLS, THEATRE, UNION, porchRect, type Hall } from './larkcampus';
+import { SHOPS, shopRect } from './larkrow';
 
 type Pt = [number, number];
 

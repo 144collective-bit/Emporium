@@ -27,7 +27,7 @@
 import type { Face, Footprint, Pt, Rect } from './downtown';
 import { AMENITIES, BAYS, REC, amenityWay, doorWay, overlaps, towerRects } from './commons';
 import { built } from './streetwall';
-import { THE_BLOCK, TOWERS, isCorner, rows, type Tower } from './projects';
+import { THE_BLOCK, TOWERS, isCorner, type Tower } from './projects';
 import { RECIPES, rng } from './recipes';
 import { TRENCH_BLOCKS, inTrenches } from './trenches';
 import { PILLARS, PILLAR_HALF } from './metro';
@@ -37,7 +37,7 @@ const bounds = (poly: Pt[]): Rect => [Math.min(...poly.map((p) => p[0])), Math.m
 const grow = ([x0, z0, x1, z1]: Rect, m: number): Rect => [x0 - m, z0 - m, x1 + m, z1 + m];
 const within = (r: Rect, b: Rect, m: number) => r[0] >= b[0] + m && r[1] >= b[1] + m && r[2] <= b[2] - m && r[3] <= b[3] - m;
 /** A number from 0 to 1 from a few others (the same every time) */
-const hash = (...v: number[]) => {
+export const hash = (...v: number[]) => {
   const h = Math.sin(v.reduce((a, x, i) => a + x * [12.9898, 78.233, 37.719, 4.581][i % 4], 0)) * 43758.5453;
   return h - Math.floor(h);
 };
@@ -262,41 +262,6 @@ export const DUMPSTERS: Dumpster[] = (() => {
       out.push({ tower: t.id, rect, n });
       break;
     }
-  }
-  return out;
-})();
-
-/** A pile of trash bags: its middle, how many, how far it spreads */
-export interface Trash {
-  x: number;
-  z: number;
-  n: number;
-  r: number;
-}
-export const TRASH: Trash[] = (() => {
-  const out: Trash[] = [];
-  // Beside each dumpster, at its end
-  for (const d of DUMPSTERS) {
-    const [x0, z0, x1, z1] = d.rect;
-    const along: Pt = d.n[0] ? [0, 1] : [1, 0];
-    const half = DUMPSTER.l / 2 + 0.45;
-    const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    out.push({ x: cx + along[0] * half, z: cz + along[1] * half, n: 4 + Math.floor(hash(cx, cz) * 3), r: 0.4 });
-  }
-  // A little way into some of the rows' alleys, against a wall
-  const laid = rows();
-  for (const a of laid.alleys) {
-    const [x0, z0, x1, z1] = a.box;
-    if (hash(x0, z0) < 0.35) continue;
-    const alongX = x1 - x0 > z1 - z0;
-    const [bx, bz] = [a.bollards.reduce((s, p) => s + p[0], 0) / a.bollards.length, a.bollards.reduce((s, p) => s + p[1], 0) / a.bollards.length];
-    const w = alongX ? z1 - z0 : x1 - x0;
-    if (w < 1) continue;
-    // From the end with the bollards (the street), 1.6 in
-    const fromLow = alongX ? Math.abs(bx - x0) < Math.abs(bx - x1) : Math.abs(bz - z0) < Math.abs(bz - z1);
-    const a0 = alongX ? (fromLow ? x0 + 1.6 : x1 - 1.6) : fromLow ? z0 + 1.6 : z1 - 1.6;
-    const side = (alongX ? z0 : x0) + 0.32;
-    out.push(alongX ? { x: a0, z: side, n: 3, r: 0.28 } : { x: side, z: a0, n: 3, r: 0.28 });
   }
   return out;
 })();

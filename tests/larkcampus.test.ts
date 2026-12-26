@@ -3,7 +3,8 @@
 // and lane, under the old roof's cap, apart from one another with ways through, the doors clear, the names made up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMPUS_DOORS, CAMPUS_SOLIDS, CAMPUS_TOP, HALLS, HALL_KIT, LINK, ROW, S, SCIENCE, SCIENCE_TOP, SHOPS, TERRACE, TERRACE_WALLS, THEATRE, UNION, porchRect, shopRect } from '../src/scripts/city3d/larkcampus';
+import { CAMPUS_DOORS, CAMPUS_SOLIDS, HALLS, HALL_KIT, LINK, ROW, S, SCIENCE, SCIENCE_TOP, TERRACE, TERRACE_WALLS, THEATRE, UNION, porchRect } from '../src/scripts/city3d/larkcampus';
+import { CAMPUS_TOP, SHOPS, shopRect } from '../src/scripts/city3d/larkrow';
 import { LANE_HALF, LANE_PIECES, LARK_BLOCKS, LARK_LAMPS, inLarkhill } from '../src/scripts/city3d/larkhill';
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { PLAN, distToStreet, inPoly } from '../src/scripts/city3d/streetplan';

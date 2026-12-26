@@ -140,7 +140,7 @@ function parapet(b: Batch, r: Rect, y: number, h: number, m: THREE.Material, t =
   box(b, x1 - t, y, z0 + t, x1, y + h, z1 - t, m);
 }
 /** A small round tree: a trunk and three clumps */
-function tree(b: Batch, x: number, z: number, y: number, s: number, k: number) {
+export function tree(b: Batch, x: number, z: number, y: number, s: number, k: number) {
   cyl(b, 0.07 * s, 1.5 * s, x, y, z, TRUNK, 6, 0.1 * s);
   for (const [dx, dy, dz, r, m] of [
     [0, 1.95, 0, 0.8, 0],

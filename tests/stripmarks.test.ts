@@ -5,29 +5,8 @@
 // searchlights on roofs; all of it under every flight.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  ERUPT,
-  ERUPT_STILL,
-  JETS,
-  JET_MAX,
-  MARK_SOLIDS,
-  MARKS_TALLEST,
-  SEARCHLIGHTS,
-  SHOW,
-  SHOW_STILL,
-  SPHERE,
-  SPHERE_DOOR,
-  SPHERE_SPAWN,
-  SPHERE_TOP,
-  VOLCANO,
-  WELCOME,
-  WELCOME_SOLIDS,
-  WELCOME_TOP,
-  eruptionAt,
-  jetHeights,
-  showAt,
-  volcanoRumble,
-} from '../src/scripts/city3d/stripmarks';
+import { ERUPT, ERUPT_STILL, MARK_SOLIDS, MARKS_TALLEST, SEARCHLIGHTS, SHOW, SPHERE, SPHERE_DOOR, SPHERE_SPAWN, SPHERE_TOP, VOLCANO, WELCOME, WELCOME_SOLIDS, WELCOME_TOP, eruptionAt, showAt, volcanoRumble } from '../src/scripts/city3d/stripmarks';
+import { JETS, JET_MAX, SHOW_STILL, jetHeights } from '../src/scripts/city3d/stripjets';
 import { RESORTS, SPHERE_LOT, resortOf } from '../src/scripts/city3d/resorts';
 import { BLVD_WEST } from '../src/scripts/city3d/strip';
 import { STRIP_BLVD, STRIP_EAST_X } from '../src/scripts/city3d/layout';
