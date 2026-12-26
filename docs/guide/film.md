@@ -326,8 +326,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   the tunnel's hill is its slow-motion moment. Any scene's slow motion stops once
   it's off screen (after the last shot following it).
 - **The cut scenes in play** (Phase 9): `scenes.ts` (DOM-free, in the boot:
-  the three scenes' ids and names, what's been seen read back clean, going
-  in at the Emporium's front doors), `scenefilms.ts` (DOM-free, lazy: each
+  the scenes' ids and names, what's been seen read back clean, going in at
+  the Emporium's front doors and at Lot 9's gate), `scenefilms.ts` (DOM-free, lazy: each
   scene's `Film`, made for your look, the screen's shape, the opponent;
   what's round it that must be built first, `SCENE_SPOTS`; the still for
   reduced motion) and `cutscenes.ts` (the glue in the boot: `due()`,
@@ -358,8 +358,18 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     counts; it never skips the scene.
   - The beacons (the guide's beam, the waypoint) are out of any film's or
     scene's picture: beacons.ts `veil()`.
+  - Lot 9's (Phase 10): `Film.lot9`, its doings by the film's clock in
+    `lot9stage.ts` (DOM-free: `powerAt()`, `litAt()`, `kidAhead()`), done by
+    `lot9stage3d.ts` (lazy, from the director's `syncLot9()`), all put back
+    by its `dispose()`: the city's lights through `power.k` (kit.ts
+    `updateLights()`) with more of the sky's light through `power.fill`
+    (sky.ts), the kids' loop moved on (`RIDE.ahead`, lot9.ts), the fire's
+    people turned to him (`gaze`) and the lanes' traffic not drawn
+    (`quiet`, both makeway.ts, read by life.ts), the light behind the
+    condemned caravan's boards. Any of these four is there for another
+    scene. He walks at `GAITS.walk`: quicker and he breaks into a jog.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
-    `scene-fight`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
+    `scene-fight`, `scene-lot9`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
     has no scenes unless `&scenes` is there too.
   - A new scene: its id and name in `SCENES`, its film and spots in
     `scenefilms.ts`, its track in `SCENE_TRACKS`, what starts it, and its

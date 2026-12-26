@@ -28,7 +28,7 @@ import { riderRoot } from './acts';
 import { BAYS, BAY_DWELL, BIKE_MIX, BIKE_PAINTS, PIN_TO_MIDDLE, RIG_LEN, barLit, rigAlong, trafficLean } from './fleet';
 import { isNear, tileKey, tileOf } from './tiles';
 import { hideFar } from './lod';
-import { clearings, makeWay, wayFace } from './makeway';
+import { clearings, gaze, makeWay, quiet, wayFace } from './makeway';
 import type { Idle } from './landmarks';
 import { TRENCH_WALKS } from './projects';
 import { SOUTH_BUS_PAINT, SOUTH_WALKS } from './southpeople';
@@ -958,20 +958,23 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
         tr.matrix.makeRotationFromQuaternion(q).setPosition(tr.x, ROAD_Y + th, tr.z);
       }
       v.near = !CROWD_VIEW.on || isNear(Math.hypot(v.x - CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, v.z - CROWD_VIEW.eye.z), farDist, v.near);
+      // (nor anything on a street a cut scene keeps empty: makeway.ts)
+      const off = !!quiet.rect && inRect(quiet.rect, v.x, v.z, 0);
       // (a bike far off isn't drawn at all: it has no far form, it's a speck)
       if (v.far >= 0) {
-        farCars.show(v.far, !v.near);
+        farCars.show(v.far, !v.near && !off);
         if (!v.near) farCars.place(v.far, M);
       }
       if (tr) {
-        farCars.show(tr.far, !v.near);
+        farCars.show(tr.far, !v.near && !off);
         if (!v.near) farCars.place(tr.far, tr.matrix);
       }
       const key = fleetKey(v);
       const f = fleets.get(key)!;
       const tf = tr ? fleets.get('trailer')! : null;
       let drawn = false;
-      if (v.near && !CROWD_VIEW.on) {
+      if (off) drawn = false;
+      else if (v.near && !CROWD_VIEW.on) {
         f.front.push(v);
         tf?.front.push(v);
         drawn = true;
@@ -1014,12 +1017,12 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       const tg = tr ? trailerGeometry() : null;
       const back = tr ? tr.matrix : M;
       for (let k = 0; k < 2; k++) {
-        lamp(head, hi++, M, bg ? (k ? null : bg.head) : g!.head[k]);
-        lamp(tail, ti++, back, bg ? (k ? null : bg.tail) : (tg ?? g!).tail[k], v.brake ? TAIL_BRAKE : TAIL_DIM);
+        lamp(head, hi++, M, off ? null : bg ? (k ? null : bg.head) : g!.head[k]);
+        lamp(tail, ti++, back, off ? null : bg ? (k ? null : bg.tail) : (tg ?? g!).tail[k], v.brake ? TAIL_BRAKE : TAIL_DIM);
       }
       // The indicators: the turning side's two lenses (right is +z, the car's left -z) while the flash is on; both
       // sides (the hazards) on a truck standing at its bay
-      const on = (v.turn || v.hazard) && blinkOn(t, v.seed);
+      const on = !off && (v.turn || v.hazard) && blinkOn(t, v.seed);
       for (let k = 0; k < 4; k++) {
         const side = k % 2 === 0 ? 'R' : 'L';
         if (on && !bg && (v.hazard || side === v.turn)) lamp(tail, ti, k < 2 ? M : back, k < 2 ? g!.turn[k] : (tg ? tg.turn[k - 2] : g!.turn[k]), AMBER, LENS);
@@ -1028,14 +1031,14 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       }
       // A patrol car's light bar, now and then (fleet.ts)
       if (v.bar >= 0) {
-        const lit = barLit(t, v.seed);
+        const lit = off ? 0 : barLit(t, v.seed);
         for (const k of [0, 1] as const) {
           const i = nVeh * PER_CAR + v.bar * 2 + k;
           if (lit === k + 1) lamp(tail, i, M, [BAR.x * CAR_SCALE, BAR.y * CAR_SCALE, (k ? 1 : -1) * BAR.z * BAR_LEAN * CAR_SCALE], BAR_COL[k], BAR_SCALE);
           else tail.setMatrixAt(i, NONE);
         }
       }
-      beamPos.set([v.x + v.fx * (v.len / 2 + 1.4), 0.06, v.z + v.fz * (v.len / 2 + 1.4)], idx * 3);
+      beamPos.set([v.x + v.fx * (v.len / 2 + 1.4), off ? -50 : 0.06, v.z + v.fz * (v.len / 2 + 1.4)], idx * 3);
     });
     for (const f of fleets.values()) {
       let k = 0;
@@ -1464,8 +1467,11 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
       const playAt = (c: CrowdClip) => t / secondsOf(c) + seed;
       // Turn corners over a few frames instead of snapping
       if (Number.isNaN(p.face)) p.face = p.ry;
-      const turn = Math.atan2(Math.sin(p.ry - p.face), Math.cos(p.ry - p.face));
-      p.face += turn * Math.min(1, dt * 9);
+      // (a film's to watch, makeway.ts `gaze`: whoever's stood by turns to it, no quicker than they would)
+      const drawn = gaze.on && p.kind === 'idle' && !(p.act && seated(clipOf(p.act, 'idle'))) && Math.hypot(p.x - gaze.cx, p.z - gaze.cz) < gaze.r;
+      const ry = drawn ? Math.atan2(gaze.x - p.x, gaze.z - p.z) : p.ry;
+      const turn = Math.atan2(Math.sin(ry - p.face), Math.cos(ry - p.face));
+      p.face += turn * Math.min(1, dt * (drawn ? 3.5 : 9));
       const y = p.lift ? ENDS_SLAB + southLift(p.x, p.z) : p.act && seated(clipOf(p.act, 'idle')) ? (p.y ?? SLAB) - SEAT_DROP : (p.y ?? SLAB);
       // (an idle only sometimes there, the civic square's people by day: out of the world the rest of the time)
       if (p.when && p.home) {

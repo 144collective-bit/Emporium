@@ -11,17 +11,20 @@ import { LIVE_FEATURES } from '../src/scripts/city3d/live';
 import { MAIN_PODIUM } from '../src/scripts/city3d/complex';
 import { BELL } from '../src/scripts/city3d/filmfight';
 import { HOUSE_SPOT, SCENE_SPOTS, sceneFilm, STILL_SECS, stillAt } from '../src/scripts/city3d/scenefilms';
-import { cleanSeen, isScene, nearDoors, READY_IN, SCENES, SCENES_KEY, throughDoors, type SceneId } from '../src/scripts/city3d/scenes';
+import { cleanSeen, isScene, nearDoors, nearGate, READY_IN, SCENES, SCENES_KEY, throughDoors, throughGate, type SceneId } from '../src/scripts/city3d/scenes';
 import { sceneScore } from '../src/scripts/city3d/scenescore';
 import { scoreOf, trackOf } from '../src/scripts/music/tracks';
+import { GATE, LOT9_SPAWN, RIDE, RIDER, rideSpot } from '../src/scripts/city3d/lot9';
+import { LOTS } from '../src/scripts/city3d/lot9homes';
+import { DARK_LOT, kidAhead, litAt, powerAt } from '../src/scripts/city3d/lot9stage';
 import { cleanLook, DEFAULT_LOOK } from '../src/scripts/net/profile-data';
 
 const IDS = SCENES.map((s) => s.id);
-const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6] };
+const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6], lot9: [8, 11] };
 const start = (f: Film, id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
 
-test('the scenes: the three the owner picked, kept in the backup, switched from outside', () => {
-  assert.deepEqual(IDS, ['home', 'emporium', 'fight']);
+test('the scenes the owner picked, kept in the backup, switched from outside', () => {
+  assert.deepEqual(IDS, ['home', 'emporium', 'fight', 'lot9']);
   assert.ok((BACKUP_KEYS as readonly string[]).includes(SCENES_KEY));
   assert.ok(LIVE_FEATURES.some((f) => f.id === 'scenes'));
   assert.ok(isScene('home') && !isScene('race') && !isScene(3));
@@ -48,6 +51,55 @@ test("in at the Emporium's front doors: from outside to inside through a doorway
   assert.ok(nearDoors(EMPORIUM_DOOR.x, EMPORIUM_DOOR.z + 10) && !nearDoors(-230, 380));
 });
 
+test("in at Lot 9's gate: from the avenue, on foot, no other way", () => {
+  assert.ok(throughGate({ x: GATE.x + 0.1, z: GATE.z }, { x: GATE.x - 0.05, z: GATE.z + 1 }));
+  assert.ok(!throughGate({ x: GATE.x - 0.1, z: GATE.z }, { x: GATE.x + 0.05, z: GATE.z }), 'going out');
+  assert.ok(!throughGate({ x: GATE.x + 0.1, z: GATE.z + 9 }, { x: GATE.x - 0.05, z: GATE.z + 9 }), 'the fence beside it');
+  assert.ok(!throughGate({ x: 30, z: GATE.z }, { x: -60, z: GATE.z }), 'put there, not walked');
+  assert.ok(!throughGate({ x: NaN, z: NaN }, { x: GATE.x - 0.05, z: GATE.z }));
+  assert.ok(nearGate(LOT9_SPAWN.x, LOT9_SPAWN.z) && !nearGate(EMPORIUM_DOOR.x, EMPORIUM_DOOR.z));
+});
+
+test('Lot 9: a kid out ahead of him, every light out at once, then one where nobody lives', () => {
+  for (const tall of [false, true]) {
+    const f = sceneFilm('lot9', { tall });
+    const s = f.lot9!;
+    assert.ok(f.shots.every((x) => x.time === 'dusk'));
+    // (each thing in its own shot, time to see it before and after)
+    const within = (id: string, t: number) => t > start(f, id) + 0.35 && t < start(f, id) + f.shots.find((x) => x.id === id)!.dur - 0.7;
+    assert.ok(within('kid', s.kid) && within('out', s.out) && within('lit', s.lit));
+    assert.equal(powerAt(s, 0), 1);
+    assert.equal(powerAt(s, s.out - 0.05), 1);
+    for (let t = s.out + 0.07; t < filmLength(f); t += 0.1) assert.equal(powerAt(s, t), 0, 'and stays out');
+    // (no more than three flashes in any second)
+    for (const v of [(t: number) => powerAt(s, t), (t: number) => litAt(s, t).window, (t: number) => litAt(s, t).door]) {
+      let flips = 0;
+      let dir = 0;
+      for (let t = s.out - 1; t < filmLength(f); t += 1 / 60) {
+        const d = Math.sign(Math.round((v(t) - v(t - 1 / 60)) * 1e6));
+        if (d && dir && d !== dir) flips++;
+        dir = d || dir;
+      }
+      assert.ok(flips <= 6, `${flips}`);
+    }
+    assert.deepEqual(litAt(s, s.lit - 0.01), { window: 0, door: 0 });
+    assert.ok(litAt(s, filmLength(f)).window > 0.99 && litAt(s, filmLength(f)).door > 0.99);
+    // Whatever the city's clock says, a kid is at the corner as he should be, and never in Degen's way
+    for (const now of [0, 77.7, 5000]) {
+      for (let dt = -0.6; dt < 1.4; dt += 0.1) {
+        const k = rideSpot(kidAhead(now + dt, dt) + RIDER.pace * (now + dt));
+        const him = propAt(f, f.props!.find((p) => p.id === 'lane')!, s.kid + dt);
+        assert.ok(Math.hypot(k.x - him.x, k.z - him.z) > 1.2, `${k.x},${k.z} by him`);
+        if (Math.abs(dt) < 0.01) assert.ok(k.x < him.x && Math.abs(k.z - him.z) < 2.4, 'out in front of him');
+      }
+    }
+  }
+  // The caravan: condemned, boarded up, nobody in; its own light at the end
+  const h = LOTS.find((l) => l.id === DARK_LOT)!.home!;
+  assert.ok(h.kind === 'caravan' && h.cond === 'condemned' && h.boarded && !h.bulb && !h.tv && !h.sitter);
+  assert.equal(RIDE.ahead, 0);
+});
+
 test('each film is sound, short, and up from black into the game (wide and upright)', () => {
   for (const id of IDS)
     for (const tall of [false, true]) {
@@ -69,13 +121,13 @@ test('each film is sound, short, and up from black into the game (wide and uprig
     }
   // (waking goes over to the game's camera; the others go down to black)
   assert.equal(blackAt(sceneFilm('home'), filmLength(sceneFilm('home'))), 0);
-  for (const id of ['emporium', 'fight'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
+  for (const id of ['emporium', 'fight', 'lot9'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
 });
 
-test('the copy: made-up names, no numbers or prices but the city’s own name', () => {
+test('the copy: made-up names, no numbers or prices but the city’s own name and Lot 9’s', () => {
   for (const id of IDS)
     for (const s of sceneFilm(id).shots)
-      for (const c of s.cards ?? []) for (const w of [c.text, c.sub]) if (w && w !== 'Sector 7') assert.ok(/^[A-Z][A-Za-z ]+$/.test(w), w);
+      for (const c of s.cards ?? []) for (const w of [c.text, c.sub]) if (w && w !== 'Sector 7' && w !== 'Lot 9') assert.ok(/^[A-Z][A-Za-z ]+$/.test(w), w);
 });
 
 test('waking up: he’s sat at his desk from the cut, on the den’s floor, the camera indoors with him', () => {
@@ -160,7 +212,7 @@ test('each waits for no more than what is round it', () => {
 });
 
 test('each heard: a bar on its telling cut, the last chord as it ends, the fists meeting as they do', () => {
-  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen' };
+  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen', lot9: 'lit' };
   for (const id of IDS)
     for (const o of [{}, { house: false }, { tall: true }]) {
       const f = sceneFilm(id, o);

@@ -13,7 +13,7 @@ import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
 import type { Look } from '../net/profile-data';
 import { lazy } from './lazy';
-import { cleanSeen, nearDoors, READY_IN, SCENES_KEY, throughDoors, type SceneId } from './scenes';
+import { cleanSeen, nearDoors, nearGate, READY_IN, SCENES_KEY, throughDoors, throughGate, type SceneId } from './scenes';
 import type { Spot } from './scenefilms';
 import type { createSound } from './soundlazy';
 
@@ -170,11 +170,14 @@ export function createCutscenes(d: CutscenesDeps) {
     due,
     warm,
     play,
-    /** Each frame on foot: in at the Emporium's front doors for the first time, its scene */
+    /** Each frame on foot: in at the Emporium's front doors, or Lot 9's gate, for the first time, its scene */
     step(x: number, z: number, onFoot: boolean) {
       if (onFoot && due('emporium') && nearDoors(x, z)) {
         warm();
         if (throughDoors(was, { x, z })) void play('emporium');
+      } else if (onFoot && nearGate(x, z) && due('lot9')) {
+        warm();
+        if (throughGate(was, { x, z })) void play('lot9');
       }
       was.x = onFoot ? x : NaN;
       was.z = z;

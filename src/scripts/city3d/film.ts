@@ -63,11 +63,12 @@ export type { FilmFight } from './filmfight';
 export type { FilmRange } from './filmrange';
 import { RACE_COURSES, RACE_MOST, RACE_WHO, raceRun, racePose, raceSeconds, raceUnslowed, type FilmRace, type RaceWho } from './filmrace';
 export type { FilmRace } from './filmrace';
+import type { Lot9Stage } from './lot9stage';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
 /** The sky for a shot: the city's own presets (sky.ts) */
-export type SkyTime = 'dawn' | 'day' | 'sunset' | 'night';
+export type SkyTime = 'dawn' | 'day' | 'sunset' | 'dusk' | 'night';
 
 /** Where the camera is at a moment in its shot */
 export interface CamKey {
@@ -375,6 +376,8 @@ export interface Film {
   range?: FilmRange;
   /** A race at Riverside Raceway, Degen in it (Phase 7) */
   race?: FilmRace;
+  /** Lot 9's own doings (its cut scene's: lot9stage.ts) */
+  lot9?: Lot9Stage;
 }
 
 const CO_LOOKS = new Map<CharacterId, Look>();

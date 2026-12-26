@@ -1,6 +1,6 @@
 // Records a film (director.ts, films.ts; docs/film-plan.md) to an MP4 for posting. Run after `npm run build`:
 //   npm run film -- trailer           → film/trailer.mp4 (not kept in git)
-//   npm run film -- scene-home        one of the cut scenes (scenefilms.ts: scene-home, scene-emporium, scene-fight)
+//   npm run film -- scene-home        one of the cut scenes (scenefilms.ts: scene-home, scene-emporium, scene-fight, scene-lot9)
 //   npm run film -- my-cut.json       a film made in director's mode (`?director`, its Save file), by its own id
 // It serves the built site and opens it in a headless Chromium with ?film=<id>&rec, waits for every district and site
 // to be built, then puts the film at each frame's moment in turn (window.__film.seek), waits for it to be drawn and

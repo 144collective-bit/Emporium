@@ -203,6 +203,7 @@ const SKIES: [string, string][] = [
   ['dawn', 'Dawn'],
   ['day', 'Day'],
   ['sunset', 'Sunset'],
+  ['dusk', 'Dusk'],
   ['night', 'Night'],
 ];
 

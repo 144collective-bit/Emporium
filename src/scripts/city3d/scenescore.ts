@@ -14,6 +14,7 @@ export const SCENE_TRACKS: Record<SceneId, { track: string; on: string; without?
   home: { track: 'dawn', on: 'desk' },
   emporium: { track: 'rise', on: 'bump' },
   fight: { track: 'bell', on: 'degen', without: 'ring' },
+  lot9: { track: 'night', on: 'lit' },
 };
 /** The most it's held back to land there (bars); past that it starts part way in */
 const LATE = 0.1;
@@ -42,5 +43,7 @@ export function sceneScore(id: SceneId, f: Film, still = 0): SceneScore {
     for (const p of f.props ?? [])
       for (const k of p.keys)
         if (isPaired(k.moment) && !p.who && onScreen(f, p, k.at + PAIR_HIT[k.moment])) cues.push({ at: k.at + PAIR_HIT[k.moment], sfx: 'climbGrab', gain: 0.8 });
+  // (Lot 9's power going: a clunk down the lane)
+  if (!still && f.lot9) cues.push({ at: f.lot9.out, sfx: 'gear', gain: 0.9 });
   return { track, without, secs: end + RING, skip: before * bar - mark, end, cues };
 }

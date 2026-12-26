@@ -852,6 +852,28 @@ await scene(
   undefined,
   '&scenes'
 );
+// Lot 9's (the owner's pick of 2026-12-26): in at its gate off the avenue, its scene all the way through, left standing where he was
+await scene(
+  'lot9scene',
+  '-19.4,507,1.571',
+  async (t) => {
+    const film = () => !!document.querySelector('.film.is-scene');
+    await t.page.keyboard.down('w');
+    await t.until("Lot 9's scene at its gate", film, null, 90000).finally(() => t.page.keyboard.up('w'));
+    const from = await t.where();
+    await t.step(`the scene at the gate, from ${from.join(', ')}`);
+    await t.until('it over, back in the game', () => !document.querySelector('.film'), null, 120000);
+    const to = await t.where();
+    if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.6) throw new Error(`moved by the scene, to ${to.join(', ')}`);
+    if (!(await t.page.evaluate(() => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('lot9')))) throw new Error('the scene not marked seen');
+    await t.step('played through, back where he was, marked seen');
+    await t.go('w', 0.8, 'walking on up the lane');
+    if (await t.page.evaluate(film)) throw new Error('the scene came again');
+  },
+  SLOW,
+  undefined,
+  '&scenes'
+);
 await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.prompt('Pulse Breaker');
   await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);

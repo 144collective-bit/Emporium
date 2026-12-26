@@ -4,7 +4,7 @@
  * Every visit opens at midday in clear weather; Live follows the visitor's clock, Auto brings rain now and then.
  */
 import * as THREE from 'three';
-import { FX, canvasTex, fx, isMoving, rand } from './kit';
+import { FX, canvasTex, fx, isMoving, rand, power } from './kit';
 import { CENTER } from './world';
 import { SKY_RADIUS } from './bounds';
 import { newStorm, stormStep } from './dusk';
@@ -14,16 +14,18 @@ import { hazeThin as thinFor, nightHazeMix } from './skyhaze';
 // The near-only shadows' fade and the moving map, in every lit material (shadows.ts): before anything compiles
 patchShadowChunks(THREE.ShaderChunk as unknown as Record<string, string>);
 
-/** (`dawn`: a film's only, its sun up in the east; not one of the Settings' times) */
-export type TimeMode = 'live' | 'dawn' | 'day' | 'sunset' | 'night';
+/** (`dawn` and `dusk`: a film's only, the sun up in the east; just down, the lamps on; not among the Settings' times) */
+export type TimeMode = 'live' | 'dawn' | 'day' | 'sunset' | 'dusk' | 'night';
 export type WeatherMode = 'auto' | 'clear' | 'rain';
 
-const PRESET: Record<Exclude<TimeMode, 'live'>, number> = { dawn: 6.5, day: 13, sunset: 17.6, night: 23 };
+const PRESET: Record<Exclude<TimeMode, 'live'>, number> = { dawn: 6.5, day: 13, sunset: 17.6, dusk: 18.28, night: 23 };
 
 const C = (h: string) => new THREE.Color(h);
 const NIGHT = { top: C('#05050a'), hor: C('#2a0f4d') };
 const DAY = { top: C('#3d8bff'), hor: C('#c4e4ff') };
 const DUSK = { top: C('#2b1055'), hor: C('#ff6a5a') };
+/** A cut scene's own light (kit.ts `power.fill`): the last of the sun's */
+const FILL = C('#ffc79a');
 /** What the sky brightens towards in a flash of lightning (city life plan, Phase 4): pale, never white */
 const FLASH = C('#b9b0e8');
 /**
@@ -323,9 +325,13 @@ export function createSky(scene: THREE.Scene, opts: { shadows: number; shadowRad
     // Moonlight is a touch stronger than the glow needs, so buildings keep their shape at night
     // By day the sun does more of the work than the sky light: clearer shadows, more contrast
     sun.intensity = night > 0.5 ? 0.72 : (0.6 + day * 2.5) * (1 - rainAmt * 0.45);
-    hemi.intensity = 0.5 + day * 0.32 + st.flash * 0.9;
+    hemi.intensity = 0.5 + day * 0.32 + st.flash * 0.9 + power.fill;
     hemi.color.copy(C('#5a4a9a').lerp(C('#bcd4ff'), day));
     hemi.groundColor.copy(C('#1a1236').lerp(C('#3a5a3a'), day));
+    if (power.fill) {
+      hemi.color.lerp(FILL, 0.75);
+      hemi.groundColor.lerp(FILL, 0.3);
+    }
     starMat.opacity = night * (1 - rainAmt);
 
     // Weather

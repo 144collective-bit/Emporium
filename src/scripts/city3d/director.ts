@@ -647,8 +647,31 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     );
   }
 
+  // Lot 9's doings (its cut scene's, lot9stage3d.ts: its own chunk, fetched when a film has them)
+  let lot9: import('./lot9stage3d').Lot9Scene | null = null;
+  let lot9Asked = false;
+  function syncLot9() {
+    if (!active || !film.lot9) {
+      lot9?.dispose();
+      lot9 = null;
+      return;
+    }
+    if (lot9 || lot9Asked) return;
+    lot9Asked = true;
+    making++;
+    void import('./lot9stage3d').then(
+      (m) => {
+        making--;
+        lot9Asked = false;
+        if (active && film.lot9) lot9 = m.makeLot9(d.scene, film);
+      },
+      () => making--,
+    );
+  }
+
   /** The props' models made, changed or taken away as the film has them */
   function syncProps() {
+    syncLot9();
     syncActors();
     syncRing();
     syncRange();
@@ -706,6 +729,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     ring?.ring?.pose(film, t);
     range?.scene?.pose(film, t);
     race?.scene?.pose(film, t);
+    lot9?.pose(t, ready ? Math.max(0, base) + cityPace(film, t) : 0);
     for (const p of film.props ?? []) {
       const s = shown.get(p.id);
       if (!s) continue;
