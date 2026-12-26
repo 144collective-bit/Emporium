@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, under way: 7a, its place on the map, done 2026-12-26): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, done 2026-12-26 in two steps; Phase 8, Dorras, is the owner's call): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -470,7 +470,7 @@ word to go through the phase, 2026-12-26):
   far off now and then, and a whistle as the shifts change (`SHIFT_EVERY`).
   Off, as all sound is, till the visitor turns it on.
 
-### Phase 7: places, the map and the review
+### Phase 7: places, the map and the review (done, 2026-12-26)
 
 - Its places in `PLACES` and `LIVE_PLACES` with their marquee and live
   lines, through `live.closed()`, in a district of their own in `maptab.ts`
@@ -494,8 +494,16 @@ Coming soon.", its line "Smoke's up".
   `HALL_DOOR` in `ironpower.ts`), and the door opens the panel on foot. The
   world map draws the quarter's buildings. No river bus stop: its route ends
   at the raceway and doesn't pass the quarter.
-- [ ] **7b. The review:** the whole quarter looked over by day and by night,
-  at the widths, on the phone tier; what it finds put right.
+- [x] **7b. The review** (2026-12-26): the quarter shot by day and by night on
+  the phone set from six sides (the road in, the hall's door, the east, the
+  west, the depot and the tip, across the river); the panel and the Map tab
+  opened in a browser at 320, 375, 768, 1024 and 1440 wide and a phone on
+  its side. Nothing of the quarter's needed changing. One thing found
+  outside it and put right: on phones the hub's "PulseChain native" text ran
+  over the X link. **Phone numbers, the whole quarter in** (the low tier, the
+  city's own `?fps` counter): 194 draws over the ring and 198 at street level
+  on Ironside Road; over the ring it was 178 before Phase 1. The full
+  `?bench` table is still owed from a machine with a GPU.
 
 ### Phase 8 (the owner's call): Dorras
 

@@ -15,7 +15,8 @@ RUNNING
 ## The plan in hand
 
 1. **Ironside Works**, the industrial quarter in the west: `docs/industry-plan.md` (the owner's pick, 2026-12-24; its
-   map signed off 2026-12-11). Phases 1 to 7, in order. Phase 8 (Dorras) is the owner's call and is not built without it.
+   map signed off 2026-12-11). Phases 1 to 7 **done 2026-12-26**. Phase 8 (Dorras) is the owner's call and is not built
+   without it.
 
 2. **Larkhill**, the hospital and university quarter in the east (the owner's pick, 2026-12-24: "Land Larkhill after
    Ironside Works"). It's planned and built, Phases 0 to 7, on the branch `claude/laughing-dijkstra-v7i808` (pull
@@ -133,3 +134,6 @@ Nothing.
   is next.
 - 2026-12-26, carried on at the owner's word ("Start Phase 7 when 6d merges"): the owner picked one place, at the
   power station, and its copy; Phase 7 split into two steps; 7a merged, the place. 7b (the review) is next.
+- 2026-12-26, the same run: 7b merged, the review. **Ironside Works is done but for Phase 8 (Dorras), the owner's
+  call.** Phone draws with all of it in: 194 over the ring (178 before Phase 1), 198 at street level. Larkhill, the
+  second plan in hand, is next.
