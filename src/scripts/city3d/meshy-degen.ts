@@ -6,19 +6,22 @@
  * `Degen` (character.ts), so whatever poses the code figure poses him.
  *
  * The lab only so far (`?anim&model=meshy`), bare (Phase 1) or dressed in
- * the wardrobe (Phase 3). His look is the city's flat
+ * the wardrobe (Phase 3), the curved cap his own, cut from the owner's
+ * model (Phase 4: `src/assets/models/degen-clothes.glb`, `loadClothes()`). His look is the city's flat
  * toon shading on his own colour texture; the ink outline is the city's
  * post pass, as for every figure. The normal map only on the desktop.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import modelUrl from '../../assets/models/degen-base.glb?url';
+import clothesUrl from '../../assets/models/degen-clothes.glb?url';
 import { moving, toon } from './kit';
 import { lazy } from './lazy';
 import { coveredBy, fitHead, retarget, uncovered, type MeshyBone } from './meshy-rig';
 import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, type BoneName } from './skeleton';
-import { RELAXED, createDegen, type Degen, type Detail, type Outfit } from './character';
+import { RELAXED, capColor, createDegen, hatPrint, type Degen, type Detail, type Outfit } from './character';
 
 interface Source {
   geo: THREE.BufferGeometry;
@@ -30,11 +33,96 @@ interface Source {
   /** His head's crown (its points above the head bone, mostly on it) and the head bone's height, at rest */
   crown: THREE.Box3;
   pivotY: number;
+  /** His own clothes, cut from the owner's model (docs/model-plan.md Phase 4) */
+  clothes: Clothes;
+}
+
+interface Clothes {
+  /** The cap, and the box on its front with the word in it, both where they sit on his head at rest */
+  cap: THREE.BufferGeometry;
+  word: THREE.BufferGeometry;
+  /** What the outfit's colour is drawn through: red its shade (the seams near black), green the word's white */
+  map: THREE.Texture;
+}
+
+/** A garment's geometry out of the clothes file, at rest in the game's own space, all of it on one bone */
+function onBone(o: THREE.Mesh, bone: number) {
+  const src = o.geometry;
+  const g = new THREE.BufferGeometry();
+  g.setIndex(src.index);
+  // (meshopt packs positions into small whole numbers, the node's matrix the way back)
+  for (const k of ['position', 'normal', 'uv'] as const) {
+    const a = src.attributes[k] as THREE.BufferAttribute;
+    const out = new THREE.Float32BufferAttribute(new Float32Array(a.count * a.itemSize), a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out.setComponent(i, c, a.getComponent(i, c));
+    g.setAttribute(k, out);
+  }
+  g.applyMatrix4(o.matrixWorld);
+  const n = g.attributes.position.count;
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4).map((_, i) => (i % 4 ? 0 : bone)), 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+  return g;
+}
+
+async function loadClothes(): Promise<Clothes> {
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(clothesUrl);
+  gltf.scene.updateMatrixWorld(true);
+  const part = (name: string) => {
+    const o = gltf.scene.getObjectByName(name) as THREE.Mesh | undefined;
+    if (!o?.isMesh) throw new Error(`no ${name} in the clothes`);
+    return o;
+  };
+  const cap = part('cap');
+  const map = (cap.material as THREE.MeshStandardMaterial).map!;
+  // (numbers, not a picture: read as they are)
+  map.colorSpace = THREE.NoColorSpace;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+  return { cap: onBone(cap, BONE_INDEX.head), word: onBone(part('cap-word'), BONE_INDEX.head), map };
+}
+
+/** The cloth of his own clothes: any colour, their seams and (`word`) the cap's word from the map */
+function cloth(color: string, map: THREE.Texture, word: boolean) {
+  const m = toon(color, { map });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `vec4 cut = texture2D(map, vMapUv);
+  diffuseColor.rgb = mix(diffuseColor.rgb * cut.r * cut.r, vec3(0.9), ${word ? 'cut.g' : '0.0'});`,
+    );
+  };
+  m.customProgramCacheKey = () => `meshy-cloth-${word}`;
+  return m;
+}
+
+/** The square a picked mark is printed on: laid on the word's box (a mark is printed in place of the word; its picture has clear edges, so the square's a little taller than the box) */
+function markSquare(word: THREE.BufferGeometry) {
+  word.computeBoundingBox();
+  const b = word.boundingBox!;
+  const s = (b.max.y - b.min.y) * 1.15;
+  const at = b.getCenter(new THREE.Vector3());
+  const p = word.attributes.position;
+  const nrm = word.attributes.normal;
+  // The box's point nearest its middle: where it is and the way it faces
+  let best = 0;
+  let d = Infinity;
+  for (let i = 0; i < p.count; i++) {
+    const e = Math.hypot(p.getX(i) - at.x, p.getY(i) - at.y) - p.getZ(i) * 0.01;
+    if (e < d) [d, best] = [e, i];
+  }
+  const g = new THREE.PlaneGeometry(s, s);
+  const n = new THREE.Vector3().fromBufferAttribute(nrm, best);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n));
+  g.translate(at.x + n.x * 0.003, at.y, p.getZ(best) + n.z * 0.003);
+  const c = g.attributes.position.count;
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(c * 4).map((_, i) => (i % 4 ? 0 : BONE_INDEX.head)), 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(c * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+  return g;
 }
 
 /** The model, loaded and retargeted once (every figure made from it shares its geometry and textures) */
 export const loadMeshyDegen = lazy(async (): Promise<Source> => {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl);
+  const [gltf, clothes] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl), loadClothes()]);
   gltf.scene.updateMatrixWorld(true);
   let sm: THREE.SkinnedMesh | null = null;
   gltf.scene.traverse((o) => {
@@ -96,7 +184,7 @@ export const loadMeshyDegen = lazy(async (): Promise<Source> => {
     if (headW[i] > 0.5 && at.y > rest.head.y + 0.03) crown.expandByPoint(at);
   }
   const m = mesh.material as THREE.MeshStandardMaterial;
-  return { geo, map: m.map, normalMap: m.normalMap, headW, handW, crown, pivotY: rest.head.y };
+  return { geo, map: m.map, normalMap: m.normalMap, headW, handW, crown, pivotY: rest.head.y, clothes };
 }, 'Degen');
 
 /** The wardrobe's own body, left off him: the code head, its face and hair, the hands */
@@ -112,8 +200,8 @@ const own = (id: string) => OWN.has(id) || /^(hair|character|gloves)-/.test(id);
  */
 export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: Outfit | null; detail?: Detail } = {}): Degen {
   const mat = toon('#ffffff', { map: src.map, ...(opts.light || !src.normalMap ? {} : { normalMap: src.normalMap }) });
-  const bodyMesh = (geo: THREE.BufferGeometry, root: THREE.Object3D, skeleton: THREE.Skeleton) => {
-    const mesh = new THREE.SkinnedMesh(geo, mat);
+  const bodyMesh = (geo: THREE.BufferGeometry, root: THREE.Object3D, skeleton: THREE.Skeleton, m: THREE.Material = mat) => {
+    const mesh = new THREE.SkinnedMesh(geo, m);
     mesh.castShadow = true;
     // Its bounds move with the bones: never culled (a figure is small)
     mesh.frustumCulled = false;
@@ -122,8 +210,12 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
   };
   if (opts.outfit) {
     const head = BONE_INDEX.head;
+    const outfit = opts.outfit;
+    let capped = false;
+    let capMat: THREE.Material | null = null;
     const fig = createDegen({ ...opts.outfit, fists: false }, opts.detail ?? 3, {
-      skip: own,
+      // (the curved cap is his own, below; worn back to front it's still the wardrobe's)
+      skip: (id) => own(id) || (id === 'cap' && (capped = true)),
       warp(g, crown) {
         const p = g.attributes.position as THREE.BufferAttribute;
         const idx = g.attributes.skinIndex as THREE.BufferAttribute;
@@ -148,12 +240,22 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         for (const [k, a] of Object.entries(src.geo.attributes)) geo.setAttribute(k, a);
         geo.setIndex(uncovered(src.geo.index!.array, flags));
         bodyMesh(geo, root, skeleton);
+        if (!capped) return;
+        const { cap, word, map } = src.clothes;
+        const square = markSquare(word);
+        const print = hatPrint(square, outfit);
+        square.dispose();
+        // (with a mark picked, the box is empty with the mark in it; else the word)
+        capMat = cloth(capColor(outfit), map, !print);
+        bodyMesh(mergeGeometries([cap, word])!, root, skeleton, capMat);
+        if (print) bodyMesh(print.geo, root, skeleton, print.mat);
       },
     });
     const dispose = fig.dispose;
     fig.dispose = () => {
       dispose();
       mat.dispose();
+      capMat?.dispose();
     };
     return fig;
   }

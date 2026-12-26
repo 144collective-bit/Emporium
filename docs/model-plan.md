@@ -97,8 +97,9 @@ All in the owner's Meshy account (API), 49 credits:
   the lenses, the chain or the marks) laid into a 1 cm grid at rest; a
   body vertex is under them with cloth within `COVER_OUT` (5 cm) outside
   it or `COVER_IN` (7 cm) inside it (where his body comes through), never
-  his head or hands; a triangle goes once two of its corners do. Nothing of
-  him comes through the suit standing, running, aiming or crouching.
+  his head or hands; a triangle goes once two of its corners do. (Seen closer in
+  Phase 4: a scrap of his body shows at the left shoulder, and the collars
+  stand off his thinner neck. Both go with the new suit.)
 - In the lab, `?anim&model=meshy` dresses him in the outfit (`outfit=`,
   `wear=` as for the code figure); `bare=1` takes his clothes off.
 - **Tests:** the cover (cloth just outside, coming through, too far, to
@@ -108,7 +109,48 @@ All in the owner's Meshy account (API), 49 credits:
   fit); bare forearms (the tee) are the code skin tone, his hands Meshy's
   paler one; his hands still don't close (no finger bones).
 
-## Phase 2: the player in the city (to do, next)
+## Phase 4: the clothes remade from the owner's model (the cap built 2026-12-26, for the owner's OK)
+
+The owner (2026-12-26): "polish and remake his clothes. The hat doesn't
+look the same as the drawing. Pull in the shapes of his clothes from the
+mesh model and integrate it in fully." The owner's answers:
+
+- **Cut from the owner's own model** (the uploaded Meshy mesh, 461k
+  triangles, clothes and body one skin), not made again; the arm bent
+  round the bag takes its sleeve from the other one, mirrored.
+- **Recolourable:** the model's shapes and lines, any colour, starting in
+  the drawing's.
+- **The clothes first, then the city** (Phase 2 after this).
+- **The cap first, then stop** for the owner's OK before the rest.
+
+**The cap** (`src/assets/models/degen-clothes.glb`, 108 KB, meshes `cap`
+and `cap-word`):
+
+- **Cut out** by its colour in the model's texture (one piece, one clean
+  edge), the edge smoothed, brought down from 37k to about 6,400 triangles
+  with its lip, the rim turned in to his head so no gap shows from below.
+- **Seated** on his head: turned back 0.39 rad (the model looks to one
+  side), 0.69 of the model's size, level, its rim about 3 mm off his head
+  all round.
+- **Any colour:** one map, not a picture. Its red is the cloth's shade
+  (the model's seams, worked out on the surface, near black), its green
+  the word's white; `cloth()` in meshy-degen.ts draws an outfit's colour
+  through it. One draw call.
+- **The word** as the drawing has it: big white letters taken from the
+  drawing itself, filling a box with a thin dark outline (the code cap's
+  box is outlined in white). The model's own lettering, a misspelt real
+  brand, is taken off the map and covered; never bring it back.
+- **A merch mark** picked for the hat is printed in the empty box in the
+  word's place (`hatPrint()` in character.ts).
+- The cap worn back to front and the fitted cap are still the wardrobe's;
+  the code figure and the crowd keep theirs.
+- **Tests:** the cap's place on his head, the word's on its front, the
+  file's size and triangles (`tests/meshy-rig.test.ts`).
+
+**Next, on the owner's OK:** the shades and chain, the jacket, the shirt
+and tie, the trousers and the shoes, the same way.
+
+## Phase 2: the player in the city (to do, after Phase 4)
 
 - Degen on foot, at the wheel, on the bikes, in the kart and boats is the
   model in his outfit; other players, the crowd and the Fight Club's

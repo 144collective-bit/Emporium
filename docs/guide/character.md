@@ -27,7 +27,10 @@ keep it up to date when what it describes changes.
   Phase 3 dresses him in the wardrobe: `createDegen(o, q, fit)` with a
   `Fit` leaves the code body's own items off, fits the head's pieces to
   his head (`fitHead()`) and puts his body under the clothes with what
-  they cover hidden (`coveredBy()`, `uncovered()`).
+  they cover hidden (`coveredBy()`, `uncovered()`). Phase 4 remakes his
+  clothes from the owner's model (`src/assets/models/degen-clothes.glb`):
+  so far the curved cap, in any colour through one map (`cloth()`: red the
+  shade, green the word).
 - **The clothes** (the owner's call: higher quality, no clipping) are
   planned in `docs/clothing-plan.md`: layers that move together (an outer
   garment weighted as what's under it, a gap held), the trousers as one

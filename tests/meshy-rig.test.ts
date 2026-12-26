@@ -194,3 +194,29 @@ test('the hats are fitted from the code head to his: the crown filled, the middl
   const half = fitHead([0.1, 1.3, 0.12], 0.5, pivot, from, to);
   assert.ok(near(half, [0.11, 1.275, 0.105]));
 });
+
+// Phase 4: his own clothes, cut from the owner's model
+
+test('the cap cut from his model: level on his head, round it without a gap, the word on its front, light enough for the game', async () => {
+  const file = readFileSync('src/assets/models/degen-clothes.glb');
+  assert.ok(file.length < 200_000, `${file.length} bytes`);
+  await MeshoptDecoder.ready;
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
+  gltf.scene.updateMatrixWorld(true);
+  const box = (name: string) => {
+    const o = gltf.scene.getObjectByName(name) as THREE.Mesh;
+    assert.ok(o?.isMesh, name);
+    return { b: new THREE.Box3().setFromObject(o, true), tris: o.geometry.index!.count / 3 };
+  };
+  const cap = box('cap');
+  const word = box('cap-word');
+  assert.ok(cap.tris + word.tris < 8000, `${cap.tris + word.tris} triangles`);
+  // On his crown (his head's from 1.07 to 1.32, 9 cm either side of the middle), the brim out in front
+  assert.ok(cap.b.min.y > 1.23 && cap.b.min.y < 1.27, `the rim at ${cap.b.min.y}`);
+  assert.ok(cap.b.max.y > 1.35 && cap.b.max.y < 1.4, `the top at ${cap.b.max.y}`);
+  assert.ok(Math.abs(cap.b.min.x + cap.b.max.x) < 0.015, 'in the middle');
+  assert.ok(cap.b.max.z > 0.17 && cap.b.min.z < -0.1, 'the brim in front, the back closed');
+  // The word's box on the front panel, over the brim
+  assert.ok(word.b.min.y > 1.29 && word.b.max.y < 1.345 && word.b.min.z > 0.06, 'the word on the front');
+  assert.ok(Math.abs(word.b.min.x + word.b.max.x) < 0.015, 'the word in the middle');
+});

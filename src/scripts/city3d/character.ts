@@ -486,6 +486,21 @@ function printed(p: Piece, o: Outfit) {
   const id = markFor(p.logo!, o);
   return id ? atlasUV(p.geo, id) : null;
 }
+/**
+ * The hat's picked mark on a square of the caller's own (uv 0 to 1): its print and the ink it's drawn in, or null with no
+ * mark picked (the Meshy figure's cap, meshy-degen.ts, whose front carries the word itself)
+ */
+export function hatPrint(square: THREE.BufferGeometry, o: Outfit): { geo: THREE.BufferGeometry; mat: THREE.Material } | null {
+  const id = markFor('hat', o);
+  if (!id) return null;
+  const geo = atlasUV(square, id);
+  const c = new THREE.Color(outfitColor(o, 'ink'));
+  const n = geo.attributes.position.count;
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).map((_, i) => c.toArray()[i % 3]), 3));
+  return { geo, mat: material('logo', o) };
+}
+/** The colour an outfit's cap is in */
+export const capColor = (o: Outfit) => outfitColor(o, 'cap');
 /** A copy of a strip with its uv pointed at one of the atlas's full-width rows */
 function stripUV(geo: THREE.BufferGeometry, row: number) {
   const g = geo.clone();
