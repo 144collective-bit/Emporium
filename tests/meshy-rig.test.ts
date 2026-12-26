@@ -199,7 +199,7 @@ test('the hats are fitted from the code head to his: the crown filled, the middl
 
 test('the cap cut from his model: level on his head, round it without a gap, the word on its front, light enough for the game', async () => {
   const file = readFileSync('src/assets/models/degen-clothes.glb');
-  assert.ok(file.length < 200_000, `${file.length} bytes`);
+  assert.ok(file.length < 560_000, `${file.length} bytes`);
   await MeshoptDecoder.ready;
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
   gltf.scene.updateMatrixWorld(true);
@@ -219,4 +219,42 @@ test('the cap cut from his model: level on his head, round it without a gap, the
   // The word's box on the front panel, over the brim
   assert.ok(word.b.min.y > 1.29 && word.b.max.y < 1.345 && word.b.min.z > 0.06, 'the word on the front');
   assert.ok(Math.abs(word.b.min.x + word.b.max.x) < 0.015, 'the word in the middle');
+});
+
+test('the suit cut from his model: on the game\'s own bones, whole down the middle, its skirt never on the arms', async () => {
+  const file = readFileSync('src/assets/models/degen-clothes.glb');
+  await MeshoptDecoder.ready;
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
+  gltf.scene.updateMatrixWorld(true);
+  const points = (name: string) => {
+    const o = gltf.scene.getObjectByName(name) as THREE.Mesh;
+    assert.ok(o?.isMesh, name);
+    const p = o.geometry.attributes.position;
+    const arm = o.geometry.attributes.uv1;
+    const at = Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    return { at, arm: at.map((_, i) => (arm ? arm.getX(i) : 0)), box: new THREE.Box3().setFromPoints(at), tris: o.geometry.index!.count / 3 };
+  };
+  const all = ['suit', 'cuff', 'buttons', 'trousers', 'shoes', 'gaiter', 'shades', 'lenses', 'chain'].map((n) => [n, points(n)] as const);
+  const of = Object.fromEntries(all);
+  const tris = all.reduce((a, [, v]) => a + v.tris, 0);
+  assert.ok(tris < 32_000, `${tris} triangles`);
+  // Each the same on both sides (but the tie's weave, which is only drawn)
+  for (const [n, v] of all) assert.ok(Math.abs(v.box.min.x + v.box.max.x) < 0.004, `${n} in the middle: ${v.box.min.x} ${v.box.max.x}`);
+  // The soles on the ground, the hems over the shoes, the trousers up inside the jacket, its collar at his neck
+  assert.ok(Math.abs(of.shoes.box.min.y) < 0.004, `the soles at ${of.shoes.box.min.y}`);
+  assert.ok(of.trousers.box.min.y < of.shoes.box.max.y - 0.02, 'the hem over the shoe');
+  assert.ok(of.trousers.box.max.y > of.suit.box.min.y + 0.1, 'the waist inside the jacket');
+  assert.ok(of.gaiter.box.min.y < of.suit.box.max.y - 0.03, 'the gaiter down in the collar');
+  // The sleeve is the arm's, from under the armpit down; the body and its pocket flaps none of it
+  let sleeve = 0;
+  let body = 0;
+  of.suit.at.forEach((v, i) => {
+    const a = of.suit.arm[i];
+    if (v.y < 0.83 && Math.abs(v.x) < 0.105) assert.ok(a < 0.01, `the body at ${v.toArray()} is ${a} arm`);
+    if (v.y < 0.83) assert.ok(a < 0.01 || a > 0.99, `neither sleeve nor body at ${v.toArray()}: ${a}`);
+    if (a > 0.99) sleeve++;
+    if (a < 0.01) body++;
+  });
+  assert.ok(sleeve > 1000 && body > 3000, `${sleeve} on the sleeves, ${body} on the body`);
+  assert.ok(of.cuff.arm.every((a) => a > 0.99), 'the cuffs with the sleeves');
 });

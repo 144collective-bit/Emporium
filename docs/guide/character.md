@@ -29,8 +29,13 @@ keep it up to date when what it describes changes.
   his head (`fitHead()`) and puts his body under the clothes with what
   they cover hidden (`coveredBy()`, `uncovered()`). Phase 4 remakes his
   clothes from the owner's model (`src/assets/models/degen-clothes.glb`):
-  so far the curved cap, in any colour through one map (`cloth()`: red the
-  shade, green the word).
+  the curved cap in any colour through one map (`cloth()`: red the shade,
+  green the word); the suit with its cuffs, buttons, trousers and dress
+  shoes, the balaclava's folded neck (the gaiter), the classic shades and
+  their chain (`suiting()`: red the shade, green the shirt, blue the tie,
+  each part's colour on its points). Each is worn in place of the
+  wardrobe's by its item's id (the `Fit`'s `skip`); what isn't his own yet
+  is still the wardrobe's.
 - **The clothes** (the owner's call: higher quality, no clipping) are
   planned in `docs/clothing-plan.md`: layers that move together (an outer
   garment weighted as what's under it, a gap held), the trousers as one

@@ -6,8 +6,9 @@
  * `Degen` (character.ts), so whatever poses the code figure poses him.
  *
  * The lab only so far (`?anim&model=meshy`), bare (Phase 1) or dressed in
- * the wardrobe (Phase 3), the curved cap his own, cut from the owner's
- * model (Phase 4: `src/assets/models/degen-clothes.glb`, `loadClothes()`). His look is the city's flat
+ * the wardrobe (Phase 3), his own clothes cut from the owner's model
+ * (Phase 4: `src/assets/models/degen-clothes.glb`, `loadClothes()`): the
+ * curved cap, and the suit with its trousers and shoes. His look is the city's flat
  * toon shading on his own colour texture; the ink outline is the city's
  * post pass, as for every figure. The normal map only on the desktop.
  */
@@ -17,11 +18,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import modelUrl from '../../assets/models/degen-base.glb?url';
 import clothesUrl from '../../assets/models/degen-clothes.glb?url';
-import { moving, toon } from './kit';
+import { BARE, moving, toon } from './kit';
 import { lazy } from './lazy';
 import { coveredBy, fitHead, retarget, uncovered, type MeshyBone } from './meshy-rig';
-import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, type BoneName } from './skeleton';
-import { RELAXED, capColor, createDegen, hatPrint, type Degen, type Detail, type Outfit } from './character';
+import { GOLD } from './wardrobe';
+import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
+import { RELAXED, createDegen, hatPrint, material, outfitColor, type Degen, type Detail, type Outfit } from './character';
 
 interface Source {
   geo: THREE.BufferGeometry;
@@ -43,10 +45,39 @@ interface Clothes {
   word: THREE.BufferGeometry;
   /** What the outfit's colour is drawn through: red its shade (the seams near black), green the word's white */
   map: THREE.Texture;
+  /** The suit in its parts, the trousers and the shoes, on the game's bones; one map between them */
+  suit: THREE.BufferGeometry;
+  cuff: THREE.BufferGeometry;
+  buttons: THREE.BufferGeometry;
+  trousers: THREE.BufferGeometry;
+  shoes: THREE.BufferGeometry;
+  /** The balaclava's neck, folded down inside the suit's collar */
+  gaiter: THREE.BufferGeometry;
+  /** The shades, their lenses (each lens's own picture across it) and their chain */
+  shades: THREE.BufferGeometry;
+  lenses: THREE.BufferGeometry;
+  chain: THREE.BufferGeometry;
+  /** Red the shade (seams and folds near black), green where it's shirt, blue where it's tie */
+  suitMap: THREE.Texture;
 }
 
-/** A garment's geometry out of the clothes file, at rest in the game's own space, all of it on one bone */
-function onBone(o: THREE.Mesh, bone: number) {
+/** A point's weights on the bones: (x, y, z) at rest, `arm` how far it's sleeve rather than body */
+type Weigh = (x: number, y: number, z: number, arm: number) => Influence;
+/** The jacket, one piece from the hem to the cuffs: the trunk's weights handed over to the arm's across the shoulder */
+const jacket: Weigh = (x, y, z, arm) => {
+  const side = x < 0 ? 'armL' : 'armR';
+  if (arm <= 0) return weigh('torso', x, y, z);
+  if (arm >= 1) return weigh(side, x, y, z);
+  const w = new Map<BoneName, number>();
+  for (const [b, k] of weigh('torso', x, y, z)) w.set(b, (w.get(b) ?? 0) + k * (1 - arm));
+  for (const [b, k] of weigh(side, x, y, z)) w.set(b, (w.get(b) ?? 0) + k * arm);
+  const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sum = top.reduce((a, [, k]) => a + k, 0);
+  return top.map(([b, k]): [BoneName, number] => [b, k / sum]);
+};
+
+/** A garment's geometry out of the clothes file, at rest in the game's own space, on the bones `on` says (the sleeve's share is in its second uv) */
+function onBones(o: THREE.Mesh, on: Weigh) {
   const src = o.geometry;
   const g = new THREE.BufferGeometry();
   g.setIndex(src.index);
@@ -58,9 +89,17 @@ function onBone(o: THREE.Mesh, bone: number) {
     g.setAttribute(k, out);
   }
   g.applyMatrix4(o.matrixWorld);
-  const n = g.attributes.position.count;
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4).map((_, i) => (i % 4 ? 0 : bone)), 4));
-  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+  const p = g.attributes.position;
+  const arm = src.attributes.uv1;
+  const idx = new Uint16Array(p.count * 4);
+  const wt = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++)
+    on(p.getX(i), p.getY(i), p.getZ(i), arm ? arm.getX(i) : 0).forEach(([b, k], j) => {
+      idx[i * 4 + j] = BONE_INDEX[b];
+      wt[i * 4 + j] = k;
+    });
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
   return g;
 }
 
@@ -72,13 +111,33 @@ async function loadClothes(): Promise<Clothes> {
     if (!o?.isMesh) throw new Error(`no ${name} in the clothes`);
     return o;
   };
-  const cap = part('cap');
-  const map = (cap.material as THREE.MeshStandardMaterial).map!;
   // (numbers, not a picture: read as they are)
-  map.colorSpace = THREE.NoColorSpace;
-  map.anisotropy = 8;
-  map.needsUpdate = true;
-  return { cap: onBone(cap, BONE_INDEX.head), word: onBone(part('cap-word'), BONE_INDEX.head), map };
+  const mapOf = (o: THREE.Mesh) => {
+    const map = (o.material as THREE.MeshStandardMaterial).map!;
+    map.colorSpace = THREE.NoColorSpace;
+    map.anisotropy = 8;
+    map.needsUpdate = true;
+    return map;
+  };
+  const cap = part('cap');
+  const suit = part('suit');
+  const head: Weigh = () => [['head', 1]];
+  return {
+    cap: onBones(cap, head),
+    word: onBones(part('cap-word'), head),
+    map: mapOf(cap),
+    suit: onBones(suit, jacket),
+    cuff: onBones(part('cuff'), jacket),
+    buttons: onBones(part('buttons'), jacket),
+    trousers: onBones(part('trousers'), (x, y, z) => weigh('pelvis', x, y, z)),
+    shoes: onBones(part('shoes'), (x, y, z) => weigh('shoe', x, y, z)),
+    // (from the trunk's weights at the collar over to the head's)
+    gaiter: onBones(part('gaiter'), (x, y, z) => weigh('hood', x, y, z)),
+    shades: onBones(part('shades'), head),
+    lenses: onBones(part('lenses'), head),
+    chain: onBones(part('chain'), (x, y, z) => weigh('hood', x, y, z)),
+    suitMap: mapOf(suit),
+  };
 }
 
 /** The cloth of his own clothes: any colour, their seams and (`word`) the cap's word from the map */
@@ -94,6 +153,47 @@ function cloth(color: string, map: THREE.Texture, word: boolean) {
   m.customProgramCacheKey = () => `meshy-cloth-${word}`;
   return m;
 }
+
+/** The suit's cloth: each part's colour on its points, the shirt and the tie where the map says, so it's all one draw */
+function suiting(map: THREE.Texture, shirt: string, tie: string) {
+  // (both sides: a jacket's skirt shows its inside as he moves)
+  const m = toon('#ffffff', { map, vertexColors: true, side: THREE.DoubleSide });
+  const uShirt = { value: new THREE.Color(shirt) };
+  const uTie = { value: new THREE.Color(tie) };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uShirt = uShirt;
+    sh.uniforms.uTie = uTie;
+    sh.fragmentShader = `uniform vec3 uShirt;\nuniform vec3 uTie;\n${sh.fragmentShader}`
+      .replace('#include <map_fragment>', '')
+      .replace(
+        '#include <color_fragment>',
+        `vec4 cut = texture2D(map, vMapUv);
+  diffuseColor.rgb *= mix(mix(vColor.rgb, uShirt, cut.g), uTie, cut.b) * cut.r * cut.r;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'meshy-suit';
+  return m;
+}
+
+/** A shared garment with its colour on every point (its other attributes shared) */
+function tinted(src: THREE.BufferGeometry, color: string) {
+  const g = new THREE.BufferGeometry();
+  g.setIndex(src.index);
+  for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, a);
+  const c = new THREE.Color(color);
+  const n = src.attributes.position.count;
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(out, i * 3);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3));
+  return g;
+}
+/** The suit's buttons: horn */
+const HORN = '#3d302a';
+/** The balaclava, as his texture has it */
+const BALACLAVA = '#1b1b1f';
+/** How high the suit hides his body (to his jaw, the gaiter below it), and how high the shoes do */
+const IN_SUIT = 1.062;
+const IN_SHOES = 0.075;
 
 /** The square a picked mark is printed on: laid on the word's box (a mark is printed in place of the word; its picture has clear edges, so the square's a little taller than the box) */
 function markSquare(word: THREE.BufferGeometry) {
@@ -207,15 +307,32 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
     mesh.frustumCulled = false;
     root.add(mesh);
     mesh.bind(skeleton, new THREE.Matrix4());
+    return mesh;
   };
   if (opts.outfit) {
     const head = BONE_INDEX.head;
     const outfit = opts.outfit;
     let capped = false;
+    let suited = false;
+    let trousered = false;
+    let shaded = false;
+    let chained = false;
+    let shod = false;
     let capMat: THREE.Material | null = null;
+    let suitMat: THREE.Material | null = null;
+    let lensMat: THREE.Material | null = null;
     const fig = createDegen({ ...opts.outfit, fists: false }, opts.detail ?? 3, {
-      // (the curved cap is his own, below; worn back to front it's still the wardrobe's)
-      skip: (id) => own(id) || (id === 'cap' && (capped = true)),
+      // His own in place of the wardrobe's: the curved cap (back to front it's still the wardrobe's), the suit (but for a
+      // printed one) with its trousers, the dress shoes, and the classic shades with their chain. Asked only of what's
+      // worn, the suit before the trousers and the shades before the chain.
+      skip: (id) =>
+        own(id) ||
+        (id === 'cap' && (capped = true)) ||
+        (id === 'suit' && (!outfit.pattern || outfit.pattern === 'plain') && (suited = true)) ||
+        (id === 'trousers' && suited && (trousered = true)) ||
+        (id === 'dressShoes' && (shod = true)) ||
+        (id === 'shades-classic' && (shaded = true)) ||
+        (shaded && id.startsWith('chain-') && (chained = true)),
       warp(g, crown) {
         const p = g.attributes.position as THREE.BufferAttribute;
         const idx = g.attributes.skinIndex as THREE.BufferAttribute;
@@ -229,6 +346,17 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         }
       },
       body(root, skeleton, cover) {
+        const { clothes } = src;
+        const worn: THREE.BufferGeometry[] = [];
+        if (suited) {
+          const col = (k: 'top' | 'bottom' | 'shirt') => outfitColor(outfit, k);
+          worn.push(tinted(clothes.suit, col('top')), tinted(clothes.cuff, col('shirt')), tinted(clothes.buttons, HORN), tinted(clothes.gaiter, BALACLAVA));
+          if (trousered) worn.push(tinted(clothes.trousers, col('bottom')));
+        }
+        if (shod) worn.push(tinted(clothes.shoes, outfitColor(outfit, 'shoes')));
+        cover = [...cover, ...worn];
+        if (shaded) worn.push(tinted(clothes.shades, outfitColor(outfit, 'frame')));
+        const pos = src.geo.attributes.position;
         const flags = coveredBy(
           src.geo.attributes.position.array,
           src.geo.attributes.normal.array,
@@ -236,17 +364,34 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
           // (never his head or hands: the collar and the cuffs are close by)
           (i) => src.headW[i] > 0.5 || src.handW[i] > 0.3,
         );
+        // (his own clothes stand off him: all of him inside them goes, not only what's close under the cloth)
+        for (let i = 0; i < flags.length; i++) {
+          const y = pos.getY(i);
+          // (up to his jaw: under it his neck, his shoulders to either side of it)
+          const neck = y < IN_SUIT || (y < IN_SUIT + 0.016 && (Math.abs(pos.getX(i)) > 0.07 || pos.getZ(i) < 0.03));
+          if ((suited && neck && y > IN_SHOES && src.handW[i] < 0.1) || (shod && y < IN_SHOES)) flags[i] = 1;
+        }
         const geo = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(src.geo.attributes)) geo.setAttribute(k, a);
         geo.setIndex(uncovered(src.geo.index!.array, flags));
         bodyMesh(geo, root, skeleton);
+        if (worn.length) {
+          suitMat = suiting(clothes.suitMap, outfitColor(outfit, 'shirt'), outfitColor(outfit, 'tie'));
+          bodyMesh(mergeGeometries(worn)!, root, skeleton, suitMat);
+        }
+        if (shaded) {
+          lensMat = material('lens', outfit);
+          bodyMesh(clothes.lenses, root, skeleton, lensMat);
+        }
+        // (never inked: it's finer than the line)
+        if (chained) bodyMesh(clothes.chain, root, skeleton, toon(GOLD)).layers.set(BARE);
         if (!capped) return;
-        const { cap, word, map } = src.clothes;
+        const { cap, word, map } = clothes;
         const square = markSquare(word);
         const print = hatPrint(square, outfit);
         square.dispose();
         // (with a mark picked, the box is empty with the mark in it; else the word)
-        capMat = cloth(capColor(outfit), map, !print);
+        capMat = cloth(outfitColor(outfit, 'cap'), map, !print);
         bodyMesh(mergeGeometries([cap, word])!, root, skeleton, capMat);
         if (print) bodyMesh(print.geo, root, skeleton, print.mat);
       },
@@ -256,6 +401,8 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
       dispose();
       mat.dispose();
       capMat?.dispose();
+      suitMat?.dispose();
+      lensMat?.dispose();
     };
     return fig;
   }

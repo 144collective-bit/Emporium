@@ -58,7 +58,7 @@ const rgb = { r: 0, g: 0, b: 0 };
  * An outfit's colour for a key (the lenses green as in the art, the shirt white and the frames black, when an outfit
  * doesn't say); the head is the balaclava's black, or the skin unmasked (docs/faces-plan.md)
  */
-const outfitColor = (o: Outfit, k: ColorKey): string =>
+export const outfitColor = (o: Outfit, k: ColorKey): string =>
   k === 'head'
     ? o.face
       ? (o.skin ?? SKIN)
@@ -368,7 +368,7 @@ const tieMap = () => {
   return tieTex;
 };
 /** The material for a piece: plain pieces are coloured per vertex (and per instance in a crowd) */
-function material(m: Mat | undefined, o?: Outfit): THREE.Material {
+export function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'lens') {
     const c = new THREE.Color(o?.lens ?? '#22d07a');
     return lit(
@@ -499,8 +499,6 @@ export function hatPrint(square: THREE.BufferGeometry, o: Outfit): { geo: THREE.
   geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).map((_, i) => c.toArray()[i % 3]), 3));
   return { geo, mat: material('logo', o) };
 }
-/** The colour an outfit's cap is in */
-export const capColor = (o: Outfit) => outfitColor(o, 'cap');
 /** A copy of a strip with its uv pointed at one of the atlas's full-width rows */
 function stripUV(geo: THREE.BufferGeometry, row: number) {
   const g = geo.clone();

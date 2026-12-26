@@ -109,7 +109,7 @@ All in the owner's Meshy account (API), 49 credits:
   fit); bare forearms (the tee) are the code skin tone, his hands Meshy's
   paler one; his hands still don't close (no finger bones).
 
-## Phase 4: the clothes remade from the owner's model (the cap built 2026-12-26, for the owner's OK)
+## Phase 4: the clothes remade from the owner's model (built 2026-12-26, for the owner's OK)
 
 The owner (2026-12-26): "polish and remake his clothes. The hat doesn't
 look the same as the drawing. Pull in the shapes of his clothes from the
@@ -147,8 +147,46 @@ and `cap-word`):
 - **Tests:** the cap's place on his head, the word's on its front, the
   file's size and triangles (`tests/meshy-rig.test.ts`).
 
-**Next, on the owner's OK:** the shades and chain, the jacket, the shirt
-and tie, the trousers and the shoes, the same way.
+The owner OK'd the cap (2026-12-26): "Cap is good, do the rest", all in
+one go.
+
+**The rest of the outfit** (the same file, about 500 KB with the cap;
+built 2026-12-26, for the owner's OK). Meshes `suit`, `cuff`, `buttons`,
+`trousers`, `shoes`, `gaiter`, `shades`, `lenses`, `chain`, about 29,000
+triangles:
+
+- **Cut out** where one garment ends and the next begins. The model's
+  clean half (the arm without the bag) is turned to face front and
+  mirrored, so both sides are the same; what the bag hid of the front is
+  filled in from the cloth round it, the lapel and the V drawn on.
+- **Onto the game's bones:** the model's pose is taken out (its lean, its
+  toes turned out), each part laid along the game's own joints. At runtime
+  each point takes the wardrobe's own weights (`weigh()`); the second uv
+  says how far a point is sleeve rather than body, so the skirt and the
+  pocket flaps never ride with an arm (`jacket()` in meshy-degen.ts).
+- **The drawing's ink lines** (the sleeves' seams, the lapels, the collar,
+  the flaps, the trousers' stripe, the shoes' welts) are found where the
+  model's surface folds and drawn dark in the map.
+- **Any colour:** one map (red the shade, green the shirt, blue the tie),
+  each part's colour on its points: `suiting()`, one draw call for the
+  suit, trousers, shoes, gaiter and the shades' frame together.
+- **The tie** has the drawing's weave, dark in the tie's own colour.
+- **The gaiter:** the balaclava's neck, folded, down inside the collar.
+  It closes the gap at his collar, the balaclava's ragged edge and the
+  scrap of body at the shoulder (Phase 3's faults).
+- **The shades:** built to the outline and the curve measured off the
+  model, the arms along his head; **the chain** from the hinge down his
+  cheek and into the collar, as drawn.
+- **When they're worn:** the suit and its trousers for the wardrobe's suit
+  (a printed suit is still the wardrobe's), the shoes for dress shoes, the
+  shades for the classic style and its chain. The rest of the wardrobe is
+  as in Phase 3.
+- **Never brought over:** the model's brand lettering, the brow mark, the
+  gummy bag.
+- **Checked in the lab** (`docs/characters-shots/meshy-suit.png`): standing, running, crouching, with the rifle,
+  recoloured, and in the hoodie.
+- **Tests:** the parts' places, both sides the same, the weights of the
+  sleeves and the skirt, the triangles.
 
 ## Phase 2: the player in the city (to do, after Phase 4)
 
