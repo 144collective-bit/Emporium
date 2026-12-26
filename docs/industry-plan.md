@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, under way: 5a, its data, done 2026-12-26): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, under way: 5a, its data, and 5b, the yard drawn, done 2026-12-26): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -409,9 +409,13 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   tyre heaps. The tip's mound in the south block's west corner, between the
   footpaths, with gulls and rubbish on it; the knoll's shape is a shared
   `mound()` now (`ironknoll.ts`). No name and no sign. Nothing reads it yet.
-- [ ] **5b. The scrapyard drawn:** the fence, the scrub in its gaps, the
-  stacks (instanced), the crane, the baler, the heaps, in the quarter's
-  chunk; its solids the city's.
+- [x] **5b. The scrapyard drawn** (2026-12-26): `ironscrap3d.ts`, registered
+  from the quarter's chunk, two sites: the patched tin fence with scrub in
+  its gaps and the stacks along it (each shell a faded colour of its own, a
+  touch out of line), and the crane with its grab, the baler and its bales,
+  the tyre heaps in tiers over trodden ground. All plain paint. Its solids
+  are the city's (`SCRAP_SOLIDS`). It stands still, and it's dark at night:
+  the crane's swing and the floodlights are Phase 6's.
 - [ ] **5c. The tip drawn:** its mound, gulls and rubbish, walked over
   through a ground layer as the knoll is.
 

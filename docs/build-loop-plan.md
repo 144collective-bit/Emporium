@@ -120,3 +120,4 @@ Nothing.
   tests. The loop's own `bake:textures` check had been skipping where it runs (no browser found, exit 0): it's given
   the browser now and a skip counts as a failure. The Build site Action's was real throughout. 5b (the scrapyard
   drawn) is next.
+- 2026-12-26, the same run: 5b merged, the scrapyard drawn and solid. 5c (the tip) is next.
