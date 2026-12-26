@@ -199,10 +199,10 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
 - [ ] **Phase 2: one home, no blockchain** (built 2026-12-26, for the owner to try on a phone). One bungalow with a door
   that locks and an inside to walk. Who owns it is made up, on the server. *Done when: it feels good on a phone, and the
   speed targets are met.*
-  - **The home** is Bungalow 1, Gate Lane (`bungalow-14`), up the road from Degen's gate. `F` at its door asks the
-    server `GET /deeds/door?home=…&as=…` and gets one word: `yours`, `held` or `free` (`net/door.ts` the words,
+  - **The homes**: Bungalow 1, Gate Lane (`bungalow-14`), up the road from Degen's gate, first; all sixteen bungalows
+    since (the owner's call, the log's last entry). `F` at a door asks the server `GET /deeds/door?home=…&as=…` and gets one word: `yours`, `held` or `free` (`net/door.ts` the words,
     `net/deeds.ts` the server's rule). No answer, or one it can't read, and the door stays shut. The way out asks nothing.
-  - **Who holds it is made up**: `DEEDS_PRETEND` in `wrangler.estate.jsonc` says `bungalow-14=tester`, and `?deeds=tester`
+  - **Who holds it is made up**: `DEEDS_PRETEND` in `wrangler.estate.jsonc` says `bungalow-14=tester` (and so on), and `?deeds=tester`
     in the page's address says that's you. Anyone can type that: it's a stand-in, not a lock. Phase 3 replaces both.
   - **The inside** is one layout for every bungalow, in four colour schemes (`deedroom.ts`, `deedlooks.ts`, drawn by `deedroom3d.ts`): a lounge, a kitchen, a
     bedroom and a bathroom, set under the ground beneath the house and reached by the fade (`sealed.ts`,
@@ -275,4 +275,8 @@ its holder; visitors by invitation.
 - 2026-12-26: the owner's "Four colour schemes". One room and one set of furniture, painted four ways: harbour (the first
   home's, as built), orchard, sunset, midnight (`deedlooks.ts`: walls, floors, sofa, rug, curtains, kitchen, bed, door).
   Four bungalows each, no two alike within 28 tiles; `lookOf()` says which, and a home's never changes once it's sold.
-  Going into a home of another scheme paints the room again, at no more draw calls. Only `bungalow-14`'s door opens yet.
+  Going into a home of another scheme paints the room again, at no more draw calls.
+- 2026-12-26: the owner's "A" to making the other fifteen bungalows' doors work. All sixteen are in `DEED_DOORS`, each with
+  its room under its own house, clear of the others. On the experiment's Worker the made-up `tester` holds fourteen;
+  `bungalow-10` (Field Lane) is a made-up neighbour's and `bungalow-12` (Poppy Gardens) nobody's, so both locked answers
+  can be tried. Still nothing real: no wallet, no NFT.

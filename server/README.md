@@ -86,7 +86,7 @@ first room. Never import the city's own `solids.ts` or `terrain.ts` here (`tests
 config has no such step, so that Worker can't be built from this branch.
 
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
-`DEEDS_PRETEND` is set (made-up holders, `bungalow-14=tester`), so `emporium` never has it.
+`DEEDS_PRETEND` is set (made-up holders, `bungalow-14=tester` and so on), so `emporium` never has it.
 
 ## Cost
 

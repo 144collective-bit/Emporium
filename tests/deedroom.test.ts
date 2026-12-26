@@ -19,21 +19,24 @@ import { doorAnswer, pretendHolders } from '../src/scripts/net/deeds';
 import { pretendName, readAnswer } from '../src/scripts/net/door';
 
 const R = 0.17; // walk.ts RADIUS
-const D = DEED_DOORS[0];
+const D = DEED_DOORS.find((d) => d.home === 'bungalow-14')!;
+// What the Worker's setting leaves shut to `tester`, so each answer can be tried
+const [HELD, FREE] = ['bungalow-10', 'bungalow-12'];
 const estate = readFileSync('server/wrangler.estate.jsonc', 'utf8');
 const SETTING = /"DEEDS_PRETEND": "([^"]*)"/.exec(estate)![1];
 
 test('the door opens for its holder alone', () => {
   assert.deepEqual(doorAnswer(D.home, 'tester', SETTING), { home: D.home, state: 'yours' });
   for (const who of [null, undefined, '', 'someone', 'Tester', 'tester ', 'tester=', 7, ['tester'], {}]) assert.equal(doorAnswer(D.home, who, SETTING)!.state, 'held', String(who));
-  assert.equal(doorAnswer('bungalow-0', 'tester', SETTING)!.state, 'free');
+  for (const d of DEED_DOORS) assert.equal(doorAnswer(d.home, 'tester', SETTING)!.state, d.home === HELD ? 'held' : d.home === FREE ? 'free' : 'yours', d.home);
   for (const home of ['', 'bungalow-999', '__proto__', null, 3]) assert.equal(doorAnswer(home, 'tester', SETTING), null);
 });
 
 test("nobody holds a home by a broken setting, and nobody's name is ever an empty one", () => {
   for (const bad of ['', '=', 'bungalow-14', 'bungalow-14=', 'bungalow-999=tester', 'bungalow-14=tester=x', 'bungalow-14=0xabc']) assert.equal(pretendHolders(bad).size, 0, bad);
   for (const who of [null, '', undefined]) assert.equal(doorAnswer(D.home, who, 'bungalow-14=')!.state, 'free');
-  assert.deepEqual([...pretendHolders(SETTING).keys()], DEED_DOORS.map((d) => d.home), 'the homes held are the ones with a door');
+  const held = [...pretendHolders(SETTING).keys(), FREE];
+  assert.deepEqual(held.sort(), DEED_DOORS.map((d) => d.home).sort(), 'the homes held are ones with a door');
   assert.equal(pretendName('<script>'), null);
 });
 
@@ -43,25 +46,38 @@ test('the page opens only on a clear yes for this home', () => {
   for (const v of [null, undefined, 'yours', true, [], {}, { state: 'yours' }, { home: 'bungalow-1', state: 'yours' }, { home: D.home, state: 'open' }, { home: D.home, state: true }]) assert.equal(readAnswer(v, D.home), null);
 });
 
-test('the door is the one in the list of homes, and the room stands under its house', () => {
+test('every bungalow has its door, once', () => {
+  assert.deepEqual(DEED_DOORS.map((d) => d.home).sort(), DEED_HOMES.filter((h) => h.kind === 'bungalow').map((h) => h.id).sort());
+});
+
+test('each door is the one in the list of homes, and its room stands under its house, clear of every other', () => {
   for (const d of DEED_DOORS) {
     const h = deedHome(d.home)!;
     assert.deepEqual([[...d.door], [...d.out], d.street], [h.door, h.out, h.street]);
     const b = BUNGALOWS.find((q) => q.id === d.home)!;
     const [a, c] = [onBungalow(b, SPOT.house[0], 0), onBungalow(b, SPOT.house[1], -5)];
     assert.ok(Math.hypot((a[0] + c[0]) / 2 - d.mid[0], (a[1] + c[1]) / 2 - d.mid[1]) < 0.02, 'its middle is the house, not the garage');
-    // The inside door is where the outside one is (this house stands square enough to the map)
-    assert.ok(Math.abs(d.mid[1] + DOOR.z - d.door[1]) < 0.05 && Math.abs(d.mid[0] + ROOM.x - d.door[0]) < 0.25);
+    // (0.6: what a room's edge is given on each side, `inSealed()` and `homeInside()`, and a tile and a half of earth between)
+    for (const o of DEED_DOORS) if (o !== d) assert.ok(Math.abs(o.mid[0] - d.mid[0]) > ROOM.x * 2 + 2.1 || Math.abs(o.mid[1] - d.mid[1]) > ROOM.z * 2 + 2.1, `${d.home} and ${o.home}`);
   }
+  // (the first one's inside door is where the outside one is: its house stands square to the map, as the room does)
+  assert.ok(Math.abs(D.mid[1] + DOOR.z - D.door[1]) < 0.05 && Math.abs(D.mid[0] + ROOM.x - D.door[0]) < 0.25);
 });
 
-test('outside: the prompt and where he comes out stand clear on the path, facing the street', () => {
-  for (const by of [OUTSIDE.prompt, OUTSIDE.stand]) {
-    const [x, z] = [D.door[0] + D.out[0] * by, D.door[1] + D.out[1] * by];
-    assert.equal(SOLIDS.find((b) => x + R > b[0] && x - R < b[2] && z + R > b[1] && z - R < b[3]), undefined);
+test('outside every home: the prompt and where he comes out stand clear on the path, on the ground, facing the street', () => {
+  const ground = createGroundHeight({ leavesOpen: () => true });
+  for (const d of DEED_DOORS) {
+    for (const by of [OUTSIDE.prompt, OUTSIDE.stand]) {
+      const [x, z] = [d.door[0] + d.out[0] * by, d.door[1] + d.out[1] * by];
+      assert.equal(SOLIDS.find((b) => x + R > b[0] && x - R < b[2] && z + R > b[1] && z - R < b[3]), undefined, `${d.home} at ${by}`);
+      // (nobody's prompt but its own)
+      assert.deepEqual(deedPrompts(x, z, SLAB).filter((p) => Math.hypot(p.x - x, p.z - z) < 3).map((p) => p.id), [IN + d.home]);
+    }
+    const o = goingOut(d);
+    assert.ok(-Math.sin(o.yaw) * d.out[0] - Math.cos(o.yaw) * d.out[1] > 0.99);
+    // (walk.ts `placeAt()`: some of these stand on ground well over the street's)
+    assert.equal(ground(o.x, o.z, SLAB + o.y), ground(o.x, o.z, 5), `${d.home}: out on the ground, not under it`);
   }
-  const o = goingOut(D);
-  assert.ok(-Math.sin(o.yaw) * D.out[0] - Math.cos(o.yaw) * D.out[1] > 0.99);
 });
 
 const things = THINGS.filter((t) => !t.y0);
@@ -134,11 +150,27 @@ test('the room is found by where he is, under the ground, and is nothing to anyb
     assert.ok(sealedCamera().length > 5);
     // The prompt: its way out inside, the front door outside
     assert.deepEqual(deedPrompts(spot.x, spot.z, ROOM.floor).map((p) => p.id), [OUT + D.home]);
-    assert.deepEqual(deedPrompts(...D.door, SLAB).map((p) => p.id), [IN + D.home]);
+    assert.equal(deedPrompts(...D.door, SLAB).length, DEED_DOORS.length);
     assert.equal(deedDoor(OUT + D.home), D);
     assert.equal(deedDoor('home:in'), undefined);
   } finally {
     setSealed(null);
+  }
+});
+
+test('every home: in at its own door, out by it and no other', () => {
+  const ground = createGroundHeight({ leavesOpen: () => true });
+  for (const d of DEED_DOORS) {
+    const spot = goingIn(d);
+    setSealed(roomAt(d.mid));
+    try {
+      assert.equal(ground(spot.x, spot.z, SLAB + spot.y), ROOM.floor, d.home);
+      assert.equal(homeInside(spot.x, spot.z, ROOM.floor), d.home);
+      assert.deepEqual(deedPrompts(spot.x, spot.z, ROOM.floor).map((p) => p.id), [OUT + d.home]);
+      assert.equal(deedDoor(OUT + d.home), d);
+    } finally {
+      setSealed(null);
+    }
   }
 });
 

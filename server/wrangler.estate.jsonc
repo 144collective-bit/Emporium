@@ -37,8 +37,9 @@
     // The network wallets log in on: PulseChain Testnet v4 (where the NFTs are is a setting of its own, Phase 3)
     "AUTH_CHAIN_ID": "943",
     // Phase 2: who holds a home is made up here, no blockchain and no wallet. The door opens for a page opened with
-    // ?deeds=tester and is locked to everyone else
-    "DEEDS_PRETEND": "bungalow-14=tester"
+    // ?deeds=tester and is locked to everyone else. So that every answer can be tried: bungalow-10 is somebody else's,
+    // bungalow-12 nobody's
+    "DEEDS_PRETEND": "bungalow-0=tester,bungalow-1=tester,bungalow-2=tester,bungalow-3=tester,bungalow-4=tester,bungalow-5=tester,bungalow-6=tester,bungalow-7=tester,bungalow-8=tester,bungalow-9=tester,bungalow-11=tester,bungalow-13=tester,bungalow-14=tester,bungalow-15=tester,bungalow-10=neighbour"
   },
   "observability": { "enabled": true }
 }
