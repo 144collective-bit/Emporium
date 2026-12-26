@@ -16,7 +16,7 @@ import { Batch, toon } from './kit';
 import { site } from './tilework';
 import { SLAB } from './world';
 import { COVER, PLANT } from './palette';
-import { BALE, BALER, BALES, CRANE, FENCE, FENCES, GAPS, SHELL, STACKS, TYRE_HEAPS, YARD } from './ironscrap';
+import { BALE, BALER, BALES, CRANE, FENCES, GAPS, SHELL, STACKS, TYRE_HEAPS, YARD } from './ironscrap';
 import { GLASS } from './ironpower3d';
 import type { Rect } from './industry';
 
