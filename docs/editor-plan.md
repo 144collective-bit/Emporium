@@ -19,7 +19,7 @@ owner's picks:
 
 ## Phases
 
-### Phase 1: channels, music, trimming, an MP4 with sound (built, waiting on the owner)
+### Phase 1: channels, music, trimming, an MP4 with sound (built, merged on the owner's word 2026-12-26)
 
 - **Channels:** video channels (the top one in front) and sound channels, up
   to six of each: hide or mute one, its volume, add and remove.
@@ -39,7 +39,7 @@ owner's picks:
 - **Kept:** in the browser as you go, and as one project file with its media
   in it.
 
-### Phase 2: titles, clean cuts and fades (built 2026-12-26, waiting on the owner)
+### Phase 2: titles, clean cuts and fades (built 2026-12-26, merged on the owner's word 2026-12-26)
 
 - **Titles:** a clip like any other on a video channel, put in front of
   what's there. Words and a small line; four looks (the trailer's cards,
@@ -57,7 +57,7 @@ owner's picks:
   editor's first seconds; a button pressed straight from a box being typed
   in did nothing.
 
-### Phase 3: action, colour and glitch (built 2026-12-26, waiting on the owner)
+### Phase 3: action, colour and glitch (built 2026-12-26, merged on the owner's word 2026-12-26)
 
 - **Action joins:** slide, whip pan, zoom punch, flash and glitch beside
   Phase 2's, on one cut or a whole channel.
@@ -71,7 +71,7 @@ owner's picks:
   channels; one too soon after another is a straight cut, and says so. A
   glitch's strips change six times a second at most.
 
-### Phase 4: original music (built 2026-12-26, waiting on the owner)
+### Phase 4: original music (built 2026-12-26, merged on the owner's word 2026-12-26)
 
 - **Six tracks** written for the city, each worked out in code on the
   device (no recordings, nobody else's music): Night Drive, First Bell,
@@ -84,7 +84,7 @@ owner's picks:
   notes, not listened for).
 - The game's cut scenes play them in Phase 5.
 
-### Phase 5: the cut scenes' sound (built 2026-12-26, waiting on the owner)
+### Phase 5: the cut scenes' sound (built 2026-12-26, merged on the owner's word 2026-12-26)
 
 - **Music:** Slow Morning as he wakes, Neon Rise at the Emporium, First Bell
   before the first bout (its own bell left out: the bout rings the game's).
