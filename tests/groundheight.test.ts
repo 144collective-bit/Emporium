@@ -43,6 +43,7 @@ import { GARAGE_SITE } from '../src/scripts/city3d/solids';
 import { PLAN, inPoly, type Pt } from '../src/scripts/city3d/streetplan';
 import { VISITOR_CENTRE_H, VISITOR_TERRACE } from '../src/scripts/city3d/airbase';
 import { KNOLL, knollY } from '../src/scripts/city3d/ironknoll';
+import { TIP, TIP_MOUND } from '../src/scripts/city3d/ironscrap';
 
 /* ---------- The old groundAt(), word for word (walk.ts before the split) ---------- */
 type Box = [number, number, number, number, number];
@@ -83,6 +84,8 @@ function reference(leavesOpen: () => boolean) {
     }
     // (Ironside Works' knoll, ironknoll.ts: new since the old groundAt(), so the reference takes it as the layers do)
     if (slab === SLAB && knollY(x, z) > 0) return SLAB + knollY(x, z);
+    // (and its tip's mound, ironscrap.ts)
+    if (slab === SLAB && TIP_MOUND.y(x, z) > 0) return SLAB + TIP_MOUND.y(x, z);
     const hb = harbourY(x, z);
     if (hb !== null) return Math.max(slab, hb + 0.035);
     const sw = swingY(x, z);
@@ -239,6 +242,8 @@ test('every layer answers alone where it stands, and nowhere on the open street 
     visitors: [(VISITOR_TERRACE[0] + VISITOR_TERRACE[2]) / 2, (VISITOR_TERRACE[1] + VISITOR_TERRACE[3]) / 2, VISITOR_CENTRE_H],
     // (Ironside Works' knoll: its top)
     knoll: [KNOLL.x, KNOLL.z, 0],
+    // (and the tip's)
+    tip: [TIP.x, TIP.z, 0],
   };
   const river = GROUND_LAYERS.find((l) => l.id === 'riverside')!;
   assert.equal(river.at(where.riverside[0], where.riverside[1], where.riverside[2], g(where.riverside[0], where.riverside[1])), null, 'riverside: nothing with the switch off');
