@@ -129,3 +129,5 @@ Nothing.
   197 at street level. 6c (the trucks) is next.
 - 2026-12-26, the same run: 6c merged, the haulage truck on a route of its own; the other 168 routes as they were.
   6d (the sound) is next.
+- 2026-12-26, the same run: 6d merged, the quarter's sound. Phase 6 done. Phase 7 (places, the map and the review)
+  is next.
