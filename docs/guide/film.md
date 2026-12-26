@@ -343,13 +343,22 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   - Started by index.ts `wake()` (behind the title, which lifts over the
     scene), `cuts.step()` after the walk's frame, and walk.ts
     `startFight()` through `WalkDeps.cutScene`.
+  - Heard, only with the sound on (`docs/editor-plan.md` Phase 5):
+    `scenescore.ts` (DOM-free: `SCENE_TRACKS`, which of the city's tracks
+    and the shot a bar lands on; `sceneScore()`, its length, where in it to
+    start, the sounds of what's seen) and `scenesound.ts` (lazy: the track
+    made in `music/worker.ts`, off the page's thread, joining where it
+    should be if it's late; faded when skipped, else left to ring out).
+    `sound.music()` plays it and drops the city's own sounds under it; the
+    ambience follows the scene's camera (index.ts).
   - The beacons (the guide's beam, the waypoint) are out of any film's or
     scene's picture: beacons.ts `veil()`.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
     `scene-fight`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
     has no scenes unless `&scenes` is there too.
   - A new scene: its id and name in `SCENES`, its film and spots in
-    `scenefilms.ts`, what starts it, and its test. Every shot is moving from
+    `scenefilms.ts`, its track in `SCENE_TRACKS`, what starts it, and its
+    test. Every shot is moving from
     its first frame, and none is much over 8 s.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:

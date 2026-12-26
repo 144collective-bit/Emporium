@@ -12,6 +12,8 @@ import { MAIN_PODIUM } from '../src/scripts/city3d/complex';
 import { BELL } from '../src/scripts/city3d/filmfight';
 import { HOUSE_SPOT, SCENE_SPOTS, sceneFilm, STILL_SECS, stillAt } from '../src/scripts/city3d/scenefilms';
 import { cleanSeen, isScene, nearDoors, READY_IN, SCENES, SCENES_KEY, throughDoors, type SceneId } from '../src/scripts/city3d/scenes';
+import { sceneScore } from '../src/scripts/city3d/scenescore';
+import { scoreOf, trackOf } from '../src/scripts/music/tracks';
 import { cleanLook, DEFAULT_LOOK } from '../src/scripts/net/profile-data';
 
 const IDS = SCENES.map((s) => s.id);
@@ -155,4 +157,30 @@ test('under reduced motion, a still: a telling moment, lit, held a few seconds',
 
 test('each waits for no more than what is round it', () => {
   for (const id of IDS) for (const s of SCENE_SPOTS[id]) assert.ok(s.r <= 24, id);
+});
+
+test('each heard: a bar on its telling cut, the last chord as it ends, the fists meeting as they do', () => {
+  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen' };
+  for (const id of IDS)
+    for (const o of [{}, { house: false }, { tall: true }]) {
+      const f = sceneFilm(id, o);
+      const s = sceneScore(id, f);
+      const t = trackOf(s.track)!;
+      const score = scoreOf(t, s.secs);
+      const bar = 240 / t.bpm;
+      assert.ok(Math.abs(score.end - s.end) < 1e-6 && Math.abs(score.beat * 4 - bar) < 1e-6, `${id}: played at its own tempo`);
+      const cut = (start(f, on[id]) + s.skip) / bar;
+      assert.ok(Math.abs(cut - Math.round(cut)) < 1e-6, `${id}: a bar on the cut`);
+      assert.ok(s.skip > -0.4 && s.skip < bar, `${id}: heard from the start`);
+      const chord = s.end - s.skip;
+      assert.ok(Math.abs(chord - filmLength(f)) < bar / 2 + 0.01, `${id}: its last chord at ${chord} of ${filmLength(f)}`);
+      const still = sceneScore(id, f, STILL_SECS);
+      assert.ok(still.skip === 0 && still.end < 5 && !still.cues.length);
+    }
+  const f = sceneFilm('emporium');
+  const [bump, ...more] = sceneScore('emporium', f).cues;
+  assert.equal(more.length, 0);
+  assert.ok(bump.at > start(f, 'bump') + 0.3 && bump.at < start(f, 'in'), 'seen as it lands');
+  // (the bell's the game's own, as the bout starts)
+  assert.equal(sceneScore('fight', sceneFilm('fight')).without, 'ring');
 });

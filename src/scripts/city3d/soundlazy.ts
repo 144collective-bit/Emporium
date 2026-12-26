@@ -39,6 +39,7 @@ export function createSound() {
     engine: (revs: number, voice?: Voice) => real?.engine(revs, voice),
     tyres: (level: number) => real?.tyres(level),
     aero: (kind: 'prop' | 'jet' | 'heli', revs: number) => real?.aero(kind, revs),
+    music: (p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number) => real?.music(p, skip, rise) ?? null,
     update: (rain: number, night: number, a: Ambience, rumble?: number, quake?: number) => real?.update(rain, night, a, rumble, quake),
     suspend: () => real?.suspend(),
     resume: () => real?.resume(),

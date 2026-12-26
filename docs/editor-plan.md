@@ -84,10 +84,17 @@ owner's picks:
   notes, not listened for).
 - The game's cut scenes play them in Phase 5.
 
-### Phase 5: the cut scenes' sound
+### Phase 5: the cut scenes' sound (built 2026-12-26, waiting on the owner)
 
-Music and sound on the three scenes, only where the visitor has turned sound
-on, so nothing plays that they didn't ask for.
+- **Music:** Slow Morning as he wakes, Neon Rise at the Emporium, First Bell
+  before the first bout (its own bell left out: the bout rings the game's).
+  Each is laid so a bar lands on the scene's main cut and its last chord on
+  the scene's end, ringing on into the game; a skipped one fades away.
+- **Only where the visitor has turned the sound on**, at their volume.
+  Sound is never kept from visit to visit, so waking up is heard only by
+  someone who turns it on in the title's Settings first.
+- **The city under it:** its own sounds drop, and follow the scene's camera
+  shot by shot. The fist bump is heard as it lands.
 
 ## How it's made
 

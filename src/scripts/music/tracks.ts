@@ -10,7 +10,7 @@ const BAR = 16;
 /** The shortest and longest one's made (s) */
 export const SECS = { min: 6, max: 180 };
 /** How long the last chord rings, and how far a tempo's bent to make it fit */
-const RING = 2.2;
+export const RING = 2.2;
 const BEND = 0.07;
 
 /** How full it is: 1 on the way in and in a lull, 2 as it gets going, 3 all of it */

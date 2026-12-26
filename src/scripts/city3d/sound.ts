@@ -25,9 +25,15 @@ import type { Sfx } from './combat';
 import type { Ambience } from './ambience';
 import type { Voice } from './vehicleids';
 
+/** How loud a scene's music is, and how far the city's own sounds drop under it */
+const MUSIC = 0.9;
+const UNDER = 0.35;
+
 /** `given`: the context made in the visitor's tap (soundlazy.ts: this module loads after it, and iOS starts audio only in the tap) */
 export function createSound(given?: AudioContext) {
   let ctx: AudioContext | null = null;
+  /** The volume, and all the city's own sounds into it (they drop under a scene's music) */
+  let out: GainNode;
   let master: GainNode;
   /** Two seconds of white noise, made once and reused by every short sound */
   let white: AudioBuffer;
@@ -227,9 +233,11 @@ export function createSound(given?: AudioContext) {
 
   function init() {
     ctx = given ?? new AudioContext();
+    out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(ctx.destination);
     master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
+    master.connect(out);
 
     white = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const w = white.getChannelData(0);
@@ -924,7 +932,7 @@ export function createSound(given?: AudioContext) {
     /** Settings > Sound > Volume: the master level while it's on (settings.ts `masterGain()`) */
     setVolume(v: number) {
       level = v;
-      if (on && ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
+      if (on && ctx) out.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
     },
     async toggle() {
       if (!ctx) init();
@@ -939,10 +947,10 @@ export function createSound(given?: AudioContext) {
         nextClub = ctx!.currentTime + 0.1;
         nextStudio = ctx!.currentTime + 0.1;
         timer = window.setInterval(schedule, 50);
-        master.gain.setTargetAtTime(level, ctx!.currentTime, 0.4);
+        out.gain.setTargetAtTime(level, ctx!.currentTime, 0.4);
       } else {
         window.clearInterval(timer);
-        master.gain.setTargetAtTime(0, ctx!.currentTime, 0.15);
+        out.gain.setTargetAtTime(0, ctx!.currentTime, 0.15);
       }
       return on;
     },
@@ -1877,6 +1885,44 @@ export function createSound(given?: AudioContext) {
           nextBeep = t + 30 + Math.random() * 50;
         }
       }
+    },
+    /**
+     * A tune over the city (a cut scene's: scenesound.ts), its own sounds dropped under it. `skip`: where in it to
+     * start (below 0: that long from now); `rise`: how long it takes to come up (s). Null with the sound off
+     */
+    music(p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number) {
+      if (!ctx || !on) return null;
+      const buf = ctx.createBuffer(2, p.l.length, p.rate);
+      buf.getChannelData(0).set(p.l);
+      buf.getChannelData(1).set(p.r);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      const t = ctx.currentTime;
+      const from = t + Math.max(0, -skip);
+      g.gain.setValueAtTime(0.0001, from);
+      g.gain.linearRampToValueAtTime(MUSIC, from + rise);
+      src.connect(g).connect(out);
+      src.start(from, Math.max(0, skip));
+      const under = (k: number, over: number) => master.gain.setTargetAtTime(k, ctx!.currentTime, over);
+      under(UNDER, 0.15);
+      src.onended = () => {
+        g.disconnect();
+        under(1, 0.3);
+      };
+      const c = ctx;
+      return {
+        /** Where in it it's got to (s) */
+        at: () => c.currentTime - t + skip,
+        /** The city back up, and it left to ring out */
+        ring: () => under(1, 0.5),
+        stop(fade: number) {
+          under(1, fade);
+          g.gain.cancelScheduledValues(c.currentTime);
+          g.gain.setTargetAtTime(0, c.currentTime, fade / 4);
+          src.stop(c.currentTime + fade * 1.5);
+        },
+      };
     },
     suspend() {
       if (ctx && on) ctx.suspend();

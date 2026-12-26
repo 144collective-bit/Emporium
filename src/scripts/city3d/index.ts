@@ -2409,6 +2409,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       };
     },
     use: (d) => (film = d),
+    sound,
     stage: (on) => walking && walk.onFoot && walk.stage(on),
     changed: acted,
   });
@@ -2834,9 +2835,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ambT -= dt;
     if (ambT <= 0 && ambienceAt) {
       ambT = 0.25;
-      amb = walking ? ambienceAt(walk.position.x, walk.position.z, 0, undefined, walk.position.y) : ambienceAt(controls.target.x, controls.target.z, camera.position.distanceTo(controls.target));
+      // (in a cut scene, where its camera is: each shot sounds of what it's over)
+      const at = film?.scene ? camera.position : walking ? walk.position : null;
+      amb = at ? ambienceAt(at.x, at.z, 0, undefined, at.y) : ambienceAt(controls.target.x, controls.target.z, camera.position.distanceTo(controls.target));
       // (up on his roof terrace he's out of doors: home.ts)
-      if (walking && amb.home && !inHouse(walk.position.x, walk.position.z, walk.position.y)) amb = { ...amb, home: 0 };
+      if (at && amb.home && !inHouse(at.x, at.z, at.y)) amb = { ...amb, home: 0 };
     }
     // (the el rumbles where the train is: walking, by Degen; in the City view, where it looks, softened by height)
     const ear = walking ? walk.position : controls.target;
