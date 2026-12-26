@@ -54,6 +54,7 @@ import { PLAN, inPoly, type Pt } from './streetplan';
 import { interchanges } from './exits2';
 import { fromHighway } from './highway';
 import { visitorsFloorAt } from './airbase';
+import { knollY } from './ironknoll';
 
 /** A block's slab's height (world.ts's `SLAB`), and the street's: a hair over the asphalt */
 export const SLAB = 0.15;
@@ -178,6 +179,16 @@ export const GROUND_LAYERS: GroundLayer[] = [
       if (!g.open) return null;
       const r = rollsAt(x, z);
       return r !== 0 ? r + STREET : null;
+    },
+  },
+  // Ironside Works' knoll (ironknoll.ts, docs/industry-plan.md Phase 4c): a mound on its block's slab
+  {
+    id: 'knoll',
+    how: 'take',
+    at: (x, z, _y, g) => {
+      if (!g.slab) return null;
+      const k = knollY(x, z);
+      return k > 0 ? SLAB + k : null;
     },
   },
   // Harbour Bridge's deck, humped over the river (harbour.ts)

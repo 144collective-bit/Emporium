@@ -220,6 +220,7 @@ const DOM_FREE = [
   'src/scripts/city3d/ironpower.ts',
   'src/scripts/city3d/ironwater.ts',
   'src/scripts/city3d/ironworks.ts',
+  'src/scripts/city3d/ironknoll.ts',
   'src/scripts/city3d/sunbell.ts',
   'src/scripts/city3d/endswest.ts',
   'src/scripts/city3d/endsterraces.ts',
