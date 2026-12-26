@@ -136,7 +136,7 @@ test("the hum reaches every built-up part: Uptown hushed, the mall, the Docks, t
   ]) {
     const far = ambienceAt(x, z, 0, 0);
     assert.ok(far.city < 0.02 && far.open > 0.98, `open land at ${x}, ${z}: ${far.city} ${far.open}`);
-    for (const k of ['waterfront', 'market', 'docks', 'jets', 'indoor', 'yards', 'karts'] as const) assert.equal(far[k], 0, `${k} at ${x}, ${z}`);
+    for (const k of ['waterfront', 'market', 'docks', 'jets', 'indoor', 'yards', 'karts', 'industry'] as const) assert.equal(far[k], 0, `${k} at ${x}, ${z}`);
   }
 });
 
@@ -280,4 +280,25 @@ test("indoors on the Skywalk's floors (not on the street under it) and along Pal
   const cz = (NORTH + SOUTH) / 2;
   assert.equal(ambienceAt(cx, cz, 0, 0).indoor, 1, 'in Palm Court');
   assert.equal(ambienceAt(cx, cz, COURT_TALLEST + 20, 0).indoor, 0, 'the City view over its roof');
+});
+
+test("Ironside Works' sound: full on its yards, gone past its reach, the town's hum low there", async () => {
+  const { HUMS, WORKS_SOUND } = await import('../src/scripts/city3d/ambience');
+  const { inIronside, ironDist } = await import('../src/scripts/city3d/industry');
+  for (const [x, z] of [[-690, 250], [-720, 290], [-630, 240]]) {
+    assert.ok(inIronside(x, z));
+    const a = ambienceAt(x, z, 0, 0);
+    assert.equal(a.industry, 1);
+    assert.ok(a.city >= HUMS.works.level - 1e-9);
+  }
+  // (it fades walking out east over the raceway, never rising again, and is gone past its reach)
+  let last = 1;
+  for (let x = -596; x < -500; x += 2) {
+    const v = ambienceAt(x, 250, 0, 0).industry;
+    assert.ok(v <= last + 1e-9, `louder again at ${x}`);
+    if (ironDist(x, 250) >= WORKS_SOUND) assert.equal(v, 0);
+    last = v;
+  }
+  assert.equal(last, 0);
+  assert.equal(ambienceAt(0, 0, 0, 0).industry, 0);
 });

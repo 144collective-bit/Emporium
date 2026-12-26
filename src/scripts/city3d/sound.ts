@@ -18,6 +18,7 @@
  * Nothing plays until the visitor turns it on.
  */
 
+import { SHIFT_EVERY } from './ironlife';
 import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';
@@ -104,6 +105,11 @@ export function createSound(given?: AudioContext) {
   let wallHum: GainNode | null = null;
   let compressor: GainNode | null = null;
   let nextBeep = 0;
+  /** Ironside Works (docs/industry-plan.md Phase 6d): the power station's hum, a clank far off, the shift's whistle */
+  let worksGain: GainNode | null = null;
+  let worksHum: GainNode | null = null;
+  let nextClank = 0;
+  let lastShift = -1;
   /** Endswood (docs/estate-plan.md Phase 7): the estate's own (pigeons, mopeds, the two-tone siren far off, the
    * ice-cream van), Bunker Sound's beat out of its garage door, St Aldwyn's bell on the hour */
   let endsGain: GainNode;
@@ -639,6 +645,54 @@ export function createSound(given?: AudioContext) {
     }
   }
   /** A ship's horn in the basin: two blasts, a brassy saw pair a tone apart through a band, shorter and higher than the foghorn */
+  /** A clank far off: iron on iron, two short rings a little out of tune through a band, no two at one pitch */
+  function clank(t: number) {
+    const bp = ctx!.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 900;
+    bp.Q.value = 0.8;
+    bp.connect(worksGain!);
+    const f0 = 380 + Math.random() * 160;
+    for (const [d, v] of [
+      [0, 0.03],
+      [0.16 + Math.random() * 0.1, 0.018],
+    ])
+      for (const k of [1, 2.76, 5.4]) {
+        const o = ctx!.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f0 * k;
+        const g = ctx!.createGain();
+        g.gain.setValueAtTime(0.0001, t + d);
+        g.gain.exponentialRampToValueAtTime(v / k, t + d + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9 / Math.sqrt(k));
+        o.connect(g).connect(bp);
+        o.start(t + d);
+        o.stop(t + d + 1);
+      }
+  }
+  /** The shift's whistle: two reeds of steam rising to their note, held, and falling away */
+  function shiftWhistle(t: number) {
+    const lp = ctx!.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1500;
+    const g = ctx!.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.03, t + 0.35);
+    g.gain.setValueAtTime(0.03, t + 1.9);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
+    lp.connect(g).connect(worksGain!);
+    for (const f of [466, 587]) {
+      const o = ctx!.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f * 0.86, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.4);
+      o.frequency.setValueAtTime(f, t + 1.9);
+      o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 2.7);
+      o.connect(lp);
+      o.start(t);
+      o.stop(t + 2.75);
+    }
+  }
   function shipHorn(t: number) {
     for (const [d, len] of [
       [0, 1.1],
@@ -1884,6 +1938,26 @@ export function createSound(given?: AudioContext) {
           reverseBeep(t);
           nextBeep = t + 30 + Math.random() * 50;
         }
+      }
+      // Ironside Works: the power station's low hum, a clank somewhere now and then, and the whistle as the shifts change (ironlife.ts)
+      if (a.industry > 0.02 || worksGain) {
+        if (!worksGain) {
+          worksGain = ctx.createGain();
+          worksGain.gain.value = 0;
+          worksGain.connect(master);
+          worksHum = layer('lowpass', 95, 2, 0.2, 0.05, true);
+          nextClank = t + 4 + Math.random() * 8;
+        }
+        worksGain.gain.setTargetAtTime(a.industry, t, 1);
+        worksHum!.gain.setTargetAtTime(a.industry * 0.13, t, 2);
+        if (a.industry > 0.15 && t > nextClank) {
+          clank(t);
+          nextClank = t + 7 + Math.random() * 16;
+        }
+        // (on the change itself only: come upon part way through a shift, it waits for the next)
+        const shift = Math.floor(Date.now() / 1000 / SHIFT_EVERY);
+        if (lastShift >= 0 && shift !== lastShift && a.industry > 0.05) shiftWhistle(t);
+        lastShift = shift;
       }
     },
     /**
