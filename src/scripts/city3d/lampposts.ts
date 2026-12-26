@@ -17,6 +17,7 @@
  * - `airport`: a tall grey mast with a wide head (the airport's roads).
  */
 import { inIronside } from './industry';
+import { inLarkhill } from './larkhill';
 import { inTrenches } from './trenches';
 import { PATH_RECT, inLot9Lamps } from './lot9';
 import { inEndswood } from './endswood';
@@ -73,7 +74,7 @@ export function lampStyle(x: number, z: number): LampKind {
   if (inTrenches(x, z) || inLot9Lamps(x, z) || inRect(PATH_RECT, x, z, 2) || inEndswood(x, z) || inIronside(x, z, 2)) return 'cobra';
   if (inUptown(x, z) || inRect(NORTH_RECT, x, z) || inRect(MALL_AREA, x, z)) return 'uptown';
   // (Crestmont's lamps along its east road stand a hair past its rect)
-  if (inRect(CREST_RECT, x, z, 1)) return 'lantern';
+  if (inRect(CREST_RECT, x, z, 1) || inLarkhill(x, z, 1)) return 'lantern';
   if (inSunridge(x, z)) return 'suburb';
   if (inRect(WESTLAKE_RECT, x, z)) return 'park';
   if (inStrip(x, z)) return 'strip';
