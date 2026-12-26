@@ -39,7 +39,10 @@ ticked here. #454 is closed, with a note, once the last is in.
   (1.5 up). **Phone numbers** (the low tier, the city's own `?fps` counter):
   before it, 182 draws over the campus and 180 at street level on the second
   road; with it, 182 and 182.
-- [ ] **2. The hospital** (Phase 2).
+- [x] **2. The hospital** (2026-12-26; Phase 2 below), as it was built. The
+  start-up code 771.1 of 775 KB gz (1.0 up). Phone draws 185 over the campus
+  and 182 at street level. Pictures by day and by night on the phone set,
+  which the branch had left for later.
 - [ ] **3. The university's quads** (Phase 3).
 - [ ] **4. The rest of the campus** (Phase 4).
 - [ ] **5. The green and the river** (Phase 5).

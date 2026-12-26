@@ -140,5 +140,8 @@ keep it up to date when what it describes changes.
   off the raceway and on open ground, its road off the riverside road clear of the turning loop, the ring closed, a
   footpath on from every lane's end, the blocks a sidewalk off every street and never over one another, the lamps
   on the sidewalks with their arms over the street.
+- Larkhill: `tests/larkhill.test.ts` (the four roads still country roads, the ten blocks off every street, the
+  lanes, the dressing's fences, gates and lamps) and `tests/larkgeneral.test.ts` (the hospital on its block, the
+  ward block to about 20 and the rest under the old roof, the pieces apart, the doors clear, the garden's hedge).
 - Browser checks (the widths above, walk and drive flows) are still done by
   hand with Playwright against `npm run preview`.
