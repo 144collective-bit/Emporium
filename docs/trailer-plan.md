@@ -118,5 +118,5 @@ stands since Endswood's Phase 1 moved it south.
 
 ## Later (not built)
 
-- The storyline: what Lot 9 is hiding.
+- The storyline: what Lot 9 is hiding (planned in `docs/lot9-story-plan.md`).
 - Inside the office and the laundry.

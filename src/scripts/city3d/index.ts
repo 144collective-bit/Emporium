@@ -39,7 +39,7 @@ import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
 import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN, BASE_HANGAR_SPAWN } from './airbase';
-import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
+import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, inLot9, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
 import { LAMPS as PLAZA_LAMPS, PLAZA_PEOPLE, TERRACE_LAMPS, TERRACE_TREES, TREES as PLAZA_TREES } from './plaza';
@@ -118,6 +118,7 @@ import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
 import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
+import type { Lot9Story } from './lot9story3d';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
 import { YARD_TREES } from './southyard';
@@ -1500,6 +1501,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     }
     return street.ready;
   }
+  /** Lot 9's story (docs/lot9-story-plan.md), fetched as you walk in there */
+  let story: Lot9Story | null = null;
+  let storyAsked = false;
   let lifting = false;
   /** Up or down in Sector 7 Tower's lift */
   const ride = (up: boolean) => rideTo(up ? LIFT.up : LIFT.down, 'tower', 'Sector 7 Tower', up ? 'Sector 7 Tower · Sky deck' : 'Sector 7 Tower · Lobby');
@@ -1549,7 +1553,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1562,6 +1566,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         walk.releaseMouse();
         return tycoon?.openCard();
       }
+      // (Lot 9's clues, and Wick by its fire: lot9story3d.ts)
+      if (id.startsWith('story:')) return story?.look(id.slice(6));
       // (Degen's flat's door, Kite Point: its card, to buy it or choose where he wakes)
       if (id === 'flat:door')
         return void loadFlat()
@@ -1958,7 +1964,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (travel.key(e, walking ? !active && (walk.onFoot || walk.atWheel) && !shown : true)) return;
     if (walking) {
       if (e.key === 'Escape') {
-        if (stashUI?.close() || flatUI?.close() || walk.closeCard() || taxis?.skip() || metroUI?.skip() || metroUI?.close() || tubeUI?.skip() || tubeUI?.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || cableUI?.skip() || cableUI?.close() || skyLiftUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
+        if (story?.close() || stashUI?.close() || flatUI?.close() || walk.closeCard() || taxis?.skip() || metroUI?.skip() || metroUI?.close() || tubeUI?.skip() || tubeUI?.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || cableUI?.skip() || cableUI?.close() || skyLiftUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
         // (nothing else open: the hub, the pause screen; its "Back to City view" leaves walk mode)
         active ? close() : hub ? hub.show() : stopWalking();
       }
@@ -2649,6 +2655,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
       cuts.step(walk.position.x, walk.position.z, walk.onFoot);
+      if (story) story.step(walk.position.x, walk.position.z, walk.onFoot, dt);
+      else if (!storyAsked && inLot9(walk.position.x, walk.position.z, 12)) {
+        storyAsked = true;
+        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story') })), () => {});
+      }
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
       walker.x = walk.position.x;

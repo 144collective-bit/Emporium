@@ -34,6 +34,8 @@ export const BACKUP_KEYS = [
   'degen-city-films-v1',
   // (the cut scenes seen, docs/film-plan.md Phase 9: scenes.ts SCENES_KEY, read back by cleanSeen())
   'degen-city-scenes-v1',
+  // (what you've noticed in Lot 9, docs/lot9-story-plan.md: lot9story.ts STORY_KEY, read back by cleanStory())
+  'degen-city-story-v1',
 ] as const;
 export type BackupKey = (typeof BACKUP_KEYS)[number];
 export const BACKUP_KIND = 'sector7-save';
