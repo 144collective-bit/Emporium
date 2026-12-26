@@ -122,7 +122,10 @@ test("the roles' rules: joggers and cyclists in track, kids bright with the cap 
     assert.ok(share(d, (o) => !!o.capBack, 'kid') > 0.15, `${d}'s kids with the cap back`);
     assert.equal(share(d, (o) => o.kind === 'suit' && o.top === '#16141f' && !o.cap && o.lens === '#2b2b36', 'guard'), 1, `${d}'s bouncers in black`);
   }
-  for (const d of ['docks', 'yards'] as District[]) assert.equal(share(d, (o) => HI_VIS.includes(o.top), 'worker'), 1, `${d}'s workers in hi-vis`);
+  for (const d of ['docks', 'yards', 'works'] as District[]) assert.equal(share(d, (o) => HI_VIS.includes(o.top), 'worker'), 1, `${d}'s workers in hi-vis`);
+  // (Ironside Works: everyone standing about its yards is at work)
+  assert.equal(share('works', (o) => HI_VIS.includes(o.top), 'idle'), 1);
+  assert.equal(districtAt(-690, 250), 'works');
   assert.equal(share('town', (o) => HI_VIS.includes(o.top), 'worker'), 0, "the town's workers plain");
   // Phones carry no track: a jogger falls back to a hoodie, never a suit
   for (let i = 0; i < 20; i++) assert.equal(cityOutfit(seeded(i / 20), { role: 'jog', kinds: ['suit', 'hoodie'] }).kind, 'hoodie');

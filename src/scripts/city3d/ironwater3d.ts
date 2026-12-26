@@ -3,7 +3,7 @@
  * (industry3d.ts `register()`), as sites, a piece each:
  *
  * - the three settling tanks: a low concrete wall round still water, a column at the middle, a walkway out to it from
- *   the rim with its rails, and the scraper's arm across the water; the launder's lip and the rails' posts near only;
+ *   the rim with its rails; the launder's lip and the rails' posts near only;
  * - the pump house: brick, a stone plinth and cornice, a pitched roof along it with a vent, tall windows (lit at
  *   night), a door facing Tank Lane, and the intake's pipe out of its north wall into the valve chamber;
  * - the headwall on the river's bank: a concrete block at the quay line, its screen facing the water, a rail round its
@@ -46,7 +46,7 @@ function beam(b: Batch, p: V3, q: V3, th: number, m: THREE.Material) {
   b.add(g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), m);
 }
 
-/** A settling tank (its bridge out to the east, the scraper's arm at an angle of its own) */
+/** A settling tank (its bridge out to the east; the scraper's arm turns over it: ironlife3d.ts) */
 function drawTank(b: Batch, i: number, low: boolean) {
   const [x, z] = TANKS[i];
   const { r, wall, t, water, bridge, rail } = TANK;
@@ -66,17 +66,11 @@ function drawTank(b: Batch, i: number, low: boolean) {
   const deck = S + wall + 0.12;
   box(b, x, deck - 0.12, z - bridge / 2, x + r + 0.3, deck, z + bridge / 2, GREY);
   for (const n of [-1, 1]) box(b, x + 0.4, S + rail - 0.06, z + (n * bridge) / 2 - 0.03, x + r + 0.3, S + rail, z + (n * bridge) / 2 + 0.03, YELLOW);
-  // The scraper's arm: a truss across the water from the middle to the far rim, at its own angle
-  const a = 2.2 + i * 1.9;
-  const [ex, ez] = [x + Math.cos(a) * (r - t - 0.2), z + Math.sin(a) * (r - t - 0.2)];
-  beam(b, [x, S + wall + 0.3, z], [ex, S + wall + 0.2, ez], 0.16, STEEL);
-  beam(b, [x, S + water + 0.12, z], [ex, S + water + 0.12, ez], 0.1, STEEL);
   b.detail(() => {
-    // The rails' posts and knee rail, the arm's hangers, the launder's lip inside the wall, a stair at the bridge's foot
+    // The rails' posts and knee rail, the launder's lip inside the wall, a stair at the bridge's foot
     for (let u = 0.4; u <= r + 0.3; u += 1.5)
       for (const n of [-1, 1]) box(b, x + u - 0.03, deck, z + (n * bridge) / 2 - 0.03, x + u + 0.03, S + rail, z + (n * bridge) / 2 + 0.03, YELLOW);
     if (!low) for (const n of [-1, 1]) box(b, x + 0.4, S + (wall + rail) / 2 + 0.1, z + (n * bridge) / 2 - 0.02, x + r + 0.3, S + (wall + rail) / 2 + 0.14, z + (n * bridge) / 2 + 0.02, YELLOW);
-    for (const k of [0.3, 0.6, 0.9]) beam(b, [x + (ex - x) * k, S + wall + 0.25, z + (ez - z) * k], [x + (ex - x) * k, S + water + 0.12, z + (ez - z) * k], 0.06, STEEL);
     b.add(new THREE.RingGeometry(r - t - 0.3, r - t, seg, 1).rotateX(-Math.PI / 2).translate(x, S + water + 0.1, z), CONCRETE_DARK);
     for (let k = 0; k < 4; k++) box(b, x + r + 0.3 + k * 0.3, S, z - bridge / 2, x + r + 0.6 + k * 0.3, deck - (k + 1) * ((deck - S) / 4) + 0.001, z + bridge / 2, GREY);
   });
