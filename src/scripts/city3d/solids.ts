@@ -62,7 +62,7 @@ import { HALL_SOLIDS, YARD_SOLIDS as POWER_YARD_SOLIDS } from './ironpower';
 import { WATER_SOLIDS } from './ironwater';
 import { WORKS_SOLIDS as IRON_WORKS_SOLIDS } from './ironworks';
 import { SCRAP_SOLIDS } from './ironscrap';
-import { FLOOD_SOLIDS as IRON_FLOOD_SOLIDS } from './ironlife';
+import { FLOOD_SOLIDS as IRON_FLOOD_SOLIDS } from './ironlamps';
 import { BLOCK_SOLIDS as SOUTH_BLOCK_SOLIDS } from './southblocks';
 import { SKY_COVER } from './southsky';
 import { YARD_SOLIDS as ENDS_YARD_SOLIDS } from './southyard';

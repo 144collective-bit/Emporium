@@ -23,7 +23,7 @@ import { POWER_SOLIDS } from '../src/scripts/city3d/ironpower';
 import { WATER_SOLIDS } from '../src/scripts/city3d/ironwater';
 import { WORKS_SOLIDS } from '../src/scripts/city3d/ironworks';
 import { SCRAP_SOLIDS } from '../src/scripts/city3d/ironscrap';
-import { FLOOD_SOLIDS } from '../src/scripts/city3d/ironlife';
+import { FLOOD_SOLIDS } from '../src/scripts/city3d/ironlamps';
 const IN = HALF + WALK_W;
 const area = (poly: Pt[]) => poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) / 2;
 /** Points along an outline, about a metre apart */

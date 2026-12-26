@@ -29,7 +29,7 @@ import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, 
 import { DOCK_LAMPS } from './docks';
 import { IRON_LAMPS } from './industry';
 import { BOILERS, CHIMNEY, CHIMNEYS, HALL, HALL_DOOR, IRON_SPAWN } from './ironpower';
-import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlife';
+import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlamps';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
