@@ -16,6 +16,7 @@ import { COVER, OUTCROP, PLANT, ROAD, STONE } from './palette';
 import { registerPower } from './ironpower3d';
 import { registerWater } from './ironwater3d';
 import { registerWorks } from './ironworks3d';
+import { registerScrap } from './ironscrap3d';
 import { KNOLL_RECT, KNOLL_SCRUB, KNOLL_STONES, domeY, knollPoint } from './ironknoll';
 import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
 
@@ -150,6 +151,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
   registerWater(low);
   // The factories and the depot (ironworks3d.ts, Phase 4)
   registerWorks(low);
+  // The scrapyard (ironscrap3d.ts, Phase 5)
+  registerScrap(low);
   // The knoll the ring bends round (ironknoll.ts, Phase 4c)
   knoll(low);
 

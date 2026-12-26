@@ -68,6 +68,8 @@ test('everything in the yard is inside its fence, apart, under the cap and clear
     assert.ok(s[0] > YARD[0] + FENCE.t && s[1] > YARD[1] + FENCE.t && s[2] < YARD[2] - FENCE.t && s[3] < YARD[3] - FENCE.t, `${s} through the fence`);
     for (let j = 0; j < i; j++) assert.ok(apart(s, things[j], 0.05), `${s} on ${things[j]}`);
   });
+  // (solid in the city, every one)
+  assert.equal(ALL_SOLIDS.length - SOLIDS.length, SCRAP_SOLIDS.length);
   for (const s of SCRAP_SOLIDS) for (const o of SOLIDS) assert.ok(apart(s, o), `${s} on ${o}`);
   // The tyre heaps' whole spread too, clear of the rest
   for (const [x, z, r] of TYRE_HEAPS) for (const s of things) if (!(x > s[0] && x < s[2] && z > s[1] && z < s[3])) assert.ok(apart([x - r, z - r, x + r, z + r], s), 'a heap spread over something');
