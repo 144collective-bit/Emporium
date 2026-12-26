@@ -28,34 +28,50 @@ export const KNOLL = {
   ],
 } as const;
 
-/** How far the knoll's edge reaches along a bearing (radians, in its own squashed circle), as a share of its radii */
-export function reach(a: number) {
-  let r = 1;
-  for (const [n, amp, ph] of KNOLL.lobes) r += amp * Math.sin(n * a + ph);
-  return r;
+/** A mound's shape: its middle, its radii before its edge wanders, its height, its edge's waves (`KNOLL`'s fields) */
+export interface MoundSpec {
+  readonly x: number;
+  readonly z: number;
+  readonly rx: number;
+  readonly rz: number;
+  readonly h: number;
+  readonly lobes: readonly (readonly [number, number, number])[];
 }
-/** The most its edge reaches */
-const MOST = 1 + KNOLL.lobes.reduce((s, l) => s + l[1], 0);
-
-/** A point of the knoll: `f` of the way from its middle (0) to its edge (1) along bearing `a` */
-export function knollPoint(a: number, f: number): [number, number] {
-  const r = reach(a) * f;
-  return [KNOLL.x + Math.cos(a) * KNOLL.rx * r, KNOLL.z + Math.sin(a) * KNOLL.rz * r];
+/** A mound worked out from its shape: the knoll here, the tip's (ironscrap.ts) */
+export function mound(m: MoundSpec) {
+  /** How far its edge reaches along a bearing (radians, in its own squashed circle), as a share of its radii */
+  const reach = (a: number) => {
+    let r = 1;
+    for (const [n, amp, ph] of m.lobes) r += amp * Math.sin(n * a + ph);
+    return r;
+  };
+  /** A point of it: `f` of the way from its middle (0) to its edge (1) along bearing `a` */
+  const point = (a: number, f: number): [number, number] => {
+    const r = reach(a) * f;
+    return [m.x + Math.cos(a) * m.rx * r, m.z + Math.sin(a) * m.rz * r];
+  };
+  /** How far a point is from its middle: 0 there, 1 on its edge, more outside */
+  const dist = (x: number, z: number) => {
+    const [dx, dz] = [(x - m.x) / m.rx, (z - m.z) / m.rz];
+    const d = Math.hypot(dx, dz);
+    return d === 0 ? 0 : d / reach(Math.atan2(dz, dx));
+  };
+  /** Its height at `d` (`dist()`): a dome, level at its top and where it meets the ground */
+  const dome = (d: number) => (d >= 1 ? 0 : m.h * (1 - d * d) ** 2);
+  const most = 1 + m.lobes.reduce((s, l) => s + l[1], 0);
+  return {
+    reach,
+    point,
+    dist,
+    dome,
+    /** Its height over the slab at a point: 0 off it */
+    y: (x: number, z: number) => dome(dist(x, z)),
+    /** The land it covers at its widest */
+    rect: [m.x - m.rx * most, m.z - m.rz * most, m.x + m.rx * most, m.z + m.rz * most] as Rect,
+  };
 }
-
-/** How far a point is from the knoll's middle: 0 there, 1 on its edge, more outside */
-export function knollD(x: number, z: number) {
-  const [dx, dz] = [(x - KNOLL.x) / KNOLL.rx, (z - KNOLL.z) / KNOLL.rz];
-  const d = Math.hypot(dx, dz);
-  return d === 0 ? 0 : d / reach(Math.atan2(dz, dx));
-}
-/** The knoll's height at `d` (`knollD()`): a dome, level at its top and where it meets the ground */
-export const domeY = (d: number) => (d >= 1 ? 0 : KNOLL.h * (1 - d * d) ** 2);
-/** The knoll's height over the slab at a point: 0 off it */
-export const knollY = (x: number, z: number) => domeY(knollD(x, z));
-
-/** The land the knoll covers at its widest */
-export const KNOLL_RECT: Rect = [KNOLL.x - KNOLL.rx * MOST, KNOLL.z - KNOLL.rz * MOST, KNOLL.x + KNOLL.rx * MOST, KNOLL.z + KNOLL.rz * MOST];
+/** The knoll's own: see `mound()` */
+export const { reach, point: knollPoint, dist: knollD, dome: domeY, y: knollY, rect: KNOLL_RECT } = mound(KNOLL);
 
 /** Scrub on the knoll: its bearing, how far out (0 to 1), its size */
 export const KNOLL_SCRUB: [number, number, number][] = [
