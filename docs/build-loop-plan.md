@@ -140,3 +140,5 @@ Nothing.
 - 2026-12-26, carried on at the owner's word: Larkhill begun. Its plan and its survey brought to `main`; the survey run
   again on the day's city: the land still clear, the map identical to the one signed off. Ironside Works' moving parts
   taken out of the start-up code (770.7 to 768.6 of 775 KB gz) to make room for it. Larkhill's Phase 1 is next.
+- 2026-12-26, the same run: Larkhill's Phase 1 landed, the land and the streets; phone draws 182 over the campus and
+  182 at street level (182 and 180 before it). Its Phase 2 (the hospital) is next.

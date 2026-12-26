@@ -33,7 +33,12 @@ ticked here. #454 is closed, with a note, once the last is in.
   of it on the golf course, flat, the same streets, the lowest flight at
   44.7; the map redrawn is identical to the one signed off. Nothing has to
   move.
-- [ ] **1. The land and the streets** (Phase 1 below).
+- [x] **1. The land and the streets** (2026-12-26; Phase 1 below), as it was
+  built, set beside what `main` has gained since (Ironside Works' and the
+  raceway's lines in the same lists). The start-up code 770.1 of 775 KB gz
+  (1.5 up). **Phone numbers** (the low tier, the city's own `?fps` counter):
+  before it, 182 draws over the campus and 180 at street level on the second
+  road; with it, 182 and 182.
 - [ ] **2. The hospital** (Phase 2).
 - [ ] **3. The university's quads** (Phase 3).
 - [ ] **4. The rest of the campus** (Phase 4).
