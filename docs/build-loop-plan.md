@@ -137,3 +137,6 @@ Nothing.
 - 2026-12-26, the same run: 7b merged, the review. **Ironside Works is done but for Phase 8 (Dorras), the owner's
   call.** Phone draws with all of it in: 194 over the ring (178 before Phase 1), 198 at street level. Larkhill, the
   second plan in hand, is next.
+- 2026-12-26, carried on at the owner's word: Larkhill begun. Its plan and its survey brought to `main`; the survey run
+  again on the day's city: the land still clear, the map identical to the one signed off. Ironside Works' moving parts
+  taken out of the start-up code (770.7 to 768.6 of 775 KB gz) to make room for it. Larkhill's Phase 1 is next.

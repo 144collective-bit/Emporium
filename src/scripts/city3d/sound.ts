@@ -18,7 +18,7 @@
  * Nothing plays until the visitor turns it on.
  */
 
-import { SHIFT_EVERY } from './ironlife';
+import { SHIFT_EVERY } from './ironlamps';
 import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';

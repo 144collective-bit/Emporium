@@ -96,7 +96,8 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
 - **Its life** (Phase 6): `ironlife.ts` (DOM-free, `tests/ironlife.test.ts`), all from
   the clock, `STILL` the moment shown under reduced motion. `SMOKES` / `puffAt()`; the scrapyard crane's `grabAt()`
   (`CRANE_CYCLE`; one shell goes round, its ends `ENDS`); `scraperAt()`; `FORKLIFTS` / `forkliftAt()`; `gullAt()`;
-  `WORKERS` standing and `SHIFTS` / `shiftAt()` / `SHIFT_PEOPLE` walking in and out every `SHIFT_EVERY`; `FLOODS` the
+  `WORKERS` standing and `SHIFTS` / `shiftAt()` / `SHIFT_PEOPLE` walking in and out every `SHIFT_EVERY`. In
+  `ironlamps.ts`, the few numbers the boot needs (never import ironlife.ts from the boot: it's the chunk's): `FLOODS` the
   masts (`FLOOD_SOLIDS`, in `SOLIDS`; their pools index.ts's). **Drawn by `ironlife3d.ts`** (`registerLife()`): all the
   machines one instanced mesh of boxes (`machines()`: a part is a list of boxes and a matrix placed each frame; a new
   machine is a new part, no new draw), the smoke another; the masts are sites. The crowd's style there is `works`

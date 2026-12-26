@@ -3,7 +3,8 @@
 // and the shifts keep to open ground; the smoke rises and thins; the masts stand clear.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CRANE_CYCLE, ENDS, FLOOD, FLOODS, FLOOD_SOLIDS, FORKLIFT, FORKLIFTS, GRAB_DOWN, GRAB_UP, GULLS, SCRAPERS, SCRAPER_SECS, SHIFTS, SHIFT_EVERY, SHIFT_PACE, SHIFT_PEOPLE, SMOKES, STILL, WORKERS, forkliftAt, fromCrane, grabAt, gullAt, lapSecs, puffAt, scraperAt } from '../src/scripts/city3d/ironlife';
+import { FLOOD, FLOODS, FLOOD_SOLIDS, SHIFT_EVERY } from '../src/scripts/city3d/ironlamps';
+import { CRANE_CYCLE, ENDS, FORKLIFT, FORKLIFTS, GRAB_DOWN, GRAB_UP, GULLS, SCRAPERS, SCRAPER_SECS, SHIFTS, SHIFT_PACE, SHIFT_PEOPLE, SMOKES, STILL, WORKERS, forkliftAt, fromCrane, grabAt, gullAt, lapSecs, puffAt, scraperAt } from '../src/scripts/city3d/ironlife';
 import { CRANE, CRANE_TOP, SHELL, TIP } from '../src/scripts/city3d/ironscrap';
 import { HALF, IRON_BLOCKS, IRON_LAMPS, IRON_PATHS, PATH_W, distTo, inside, toStreet, type Pt } from '../src/scripts/city3d/industry';
 import { TANKS } from '../src/scripts/city3d/ironwater';
