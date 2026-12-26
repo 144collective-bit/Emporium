@@ -170,13 +170,21 @@ triangles:
 - **Any colour:** one map (red the shade, green the shirt, blue the tie),
   each part's colour on its points: `suiting()`, one draw call for the
   suit, trousers, shoes, gaiter and the shades' frame together.
-- **The tie** has the drawing's weave, dark in the tie's own colour.
+- **The tie** has the drawing's broken diagonal maze, on a dark shade of
+  the tie's own colour.
 - **The gaiter:** the balaclava's neck, folded, down inside the collar.
   It closes the gap at his collar, the balaclava's ragged edge and the
   scrap of body at the shoulder (Phase 3's faults).
 - **The shades:** built to the outline and the curve measured off the
   model, the arms along his head; **the chain** from the hinge down his
   cheek and into the collar, as drawn.
+- **Polished** (the owner's picks, 2026-12-26: the tie and shades, the
+  neck and collar, the suit's fit and shoulders; the colours left as they
+  are): the tie's maze and the lenses' brown-black smoke with two pale
+  streaks (`lens()`) after the drawing; the shirt collar's points inked,
+  the lapel's edge and the back of the collar cleaned; the gaiter fuller,
+  its folds darker (the second uv's other half is a point's shade); the
+  sleeve handed over to the arm across the whole shoulder, so it slopes.
 - **When they're worn:** the suit and its trousers for the wardrobe's suit
   (a printed suit is still the wardrobe's), the shoes for dress shoes, the
   shades for the classic style and its chain. The rest of the wardrobe is

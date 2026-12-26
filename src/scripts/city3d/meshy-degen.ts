@@ -18,12 +18,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import modelUrl from '../../assets/models/degen-base.glb?url';
 import clothesUrl from '../../assets/models/degen-clothes.glb?url';
-import { BARE, moving, toon } from './kit';
+import { BARE, lit, moving, toon, unlit } from './kit';
 import { lazy } from './lazy';
 import { coveredBy, fitHead, retarget, uncovered, type MeshyBone } from './meshy-rig';
 import { GOLD } from './wardrobe';
 import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
-import { RELAXED, createDegen, hatPrint, material, outfitColor, type Degen, type Detail, type Outfit } from './character';
+import { RELAXED, createDegen, hatPrint, outfitColor, type Degen, type Detail, type Outfit } from './character';
 
 interface Source {
   geo: THREE.BufferGeometry;
@@ -91,6 +91,8 @@ function onBones(o: THREE.Mesh, on: Weigh) {
   g.applyMatrix4(o.matrixWorld);
   const p = g.attributes.position;
   const arm = src.attributes.uv1;
+  // (the second uv's other half: how light the point is, the gaiter's folds)
+  if (arm) g.userData.shade = Float32Array.from({ length: p.count }, (_, i) => arm.getY(i));
   const idx = new Uint16Array(p.count * 4);
   const wt = new Float32Array(p.count * 4);
   for (let i = 0; i < p.count; i++)
@@ -175,7 +177,30 @@ function suiting(map: THREE.Texture, shirt: string, tie: string) {
   return m;
 }
 
-/** A shared garment with its colour on every point (its other attributes shared) */
+/**
+ * His lenses as the drawing has them: brown-black smoke across the top clearing to the lens's own colour, two pale
+ * streaks slanting down. Worked out from each lens's own uv (the map's only there for the uv); glowing as the
+ * wardrobe's do, more at night.
+ */
+function lens(color: string, map: THREE.Texture) {
+  const m = lit(toon(color, { map, emissive: new THREE.Color(color) }), 0.12, 0.7);
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `float clear = smoothstep(0.85, 0.12, vMapUv.y);
+  float slant = vMapUv.x + 0.42 * vMapUv.y;
+  float streak = max(smoothstep(0.0, 0.02, 0.085 - abs(slant - 0.56)), smoothstep(0.0, 0.02, 0.05 - abs(slant - 0.82)));
+  diffuseColor.rgb = mix(vec3(0.035, 0.018, 0.016), diffuseColor.rgb * 0.75, clear);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62), streak * mix(0.16, 0.4, vMapUv.y));`,
+      )
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= clear * clear;');
+  };
+  m.customProgramCacheKey = () => 'meshy-lens';
+  return m;
+}
+
+/** A shared garment with its colour on every point, darker where its own shade says (its other attributes shared) */
 function tinted(src: THREE.BufferGeometry, color: string) {
   const g = new THREE.BufferGeometry();
   g.setIndex(src.index);
@@ -183,14 +208,20 @@ function tinted(src: THREE.BufferGeometry, color: string) {
   const c = new THREE.Color(color);
   const n = src.attributes.position.count;
   const out = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(out, i * 3);
+  const shade = src.userData.shade as Float32Array | undefined;
+  for (let i = 0; i < n; i++) {
+    const k = shade ? shade[i] : 1;
+    out[i * 3] = c.r * k;
+    out[i * 3 + 1] = c.g * k;
+    out[i * 3 + 2] = c.b * k;
+  }
   g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3));
   return g;
 }
 /** The suit's buttons: horn */
 const HORN = '#3d302a';
-/** The balaclava, as his texture has it */
-const BALACLAVA = '#1b1b1f';
+/** The balaclava's neck: a shade up from the rest of it, so its folds show */
+const BALACLAVA = '#2b2b30';
 /** How high the suit hides his body (to his jaw, the gaiter below it), and how high the shoes do */
 const IN_SUIT = 1.062;
 const IN_SHOES = 0.075;
@@ -380,7 +411,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
           bodyMesh(mergeGeometries(worn)!, root, skeleton, suitMat);
         }
         if (shaded) {
-          lensMat = material('lens', outfit);
+          lensMat = lens(outfitColor(outfit, 'lens'), clothes.suitMap);
           bodyMesh(clothes.lenses, root, skeleton, lensMat);
         }
         // (never inked: it's finer than the line)
@@ -402,7 +433,10 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
       mat.dispose();
       capMat?.dispose();
       suitMat?.dispose();
-      lensMat?.dispose();
+      if (lensMat) {
+        unlit(lensMat);
+        lensMat.dispose();
+      }
     };
     return fig;
   }

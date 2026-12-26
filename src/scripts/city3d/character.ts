@@ -368,7 +368,7 @@ const tieMap = () => {
   return tieTex;
 };
 /** The material for a piece: plain pieces are coloured per vertex (and per instance in a crowd) */
-export function material(m: Mat | undefined, o?: Outfit): THREE.Material {
+function material(m: Mat | undefined, o?: Outfit): THREE.Material {
   if (m === 'lens') {
     const c = new THREE.Color(o?.lens ?? '#22d07a');
     return lit(
