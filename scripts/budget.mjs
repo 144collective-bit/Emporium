@@ -81,6 +81,12 @@ const BUDGETS = {
    * (the owner's call, 2026-11): @walletconnect's core alone is 112 KB, which had held the Worker's build at lazyJs
    */
   walletJs: 120,
+  /**
+   * Any one piece of the video editor's media library (`media-*`, named apart in astro.config.mjs): loaded only by
+   * `?editor`, which is shut on the public site, so no visitor to the game downloads it. Its own budget, on purpose
+   * (docs/editor-plan.md, 2026-12-25): the AAC encoder, for browsers that have none, is about 290 KB
+   */
+  mediaJs: 320,
   /** All the CSS */
   css: 60,
   /**
@@ -142,10 +148,12 @@ for (const n of page) boot.delete(n);
 const later = files.filter((f) => f.endsWith('.js') && !boot.has(f) && !page.has(f));
 /** The wallet's pieces (astro.config.mjs names them `wallet-*`), held to their own budget; the rest are lazyJs's */
 const wallet = later.filter((f) => f.startsWith('wallet-'));
-const lazy = later.filter((f) => !f.startsWith('wallet-'));
+const media = later.filter((f) => f.startsWith('media-'));
+const lazy = later.filter((f) => !f.startsWith('wallet-') && !f.startsWith('media-'));
 const biggest = (names) => names.map((f) => [f, gz(join(astro, f))]).sort((a, b) => b[1] - a[1])[0] ?? ['-', 0];
 const biggestLazy = biggest(lazy);
 const biggestWallet = biggest(wallet);
+const biggestMedia = biggest(media);
 const css = files.filter((f) => f.endsWith('.css'));
 /** On CI the texture sets must be there (scripts/bake-textures.mjs ran): a row goes red without them */
 let missingTex = false;
@@ -158,6 +166,7 @@ const rows = [
   ['bootJs', sum(boot), [...boot].join(' ')],
   ['lazyJs', biggestLazy[1], `${biggestLazy[0]} (the biggest of ${lazy.length})`],
   ['walletJs', biggestWallet[1], wallet.length ? `${biggestWallet[0]} (the biggest of ${wallet.length})` : '(none: no game server in this build)'],
+  ['mediaJs', biggestMedia[1], `${biggestMedia[0]} (the biggest of ${media.length})`],
   ['css', sum(css), `${css.length} files`],
   ['baked', bakedFile ? gz(join(astro, bakedFile)) : 0, bakedFile ?? '(none: the city would work its data out itself)'],
 ];

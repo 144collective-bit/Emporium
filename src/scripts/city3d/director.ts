@@ -107,8 +107,14 @@ const CSS = `
 .film-card span { font: 700 clamp(0.8rem, 1.9vw, 1.35rem)/1.2 var(--font-pixel, monospace); letter-spacing: 0.18em; text-transform: uppercase; color: var(--p-cyan, #00e5ff); text-shadow: 0 0 0.6em rgb(0 0 0 / 0.9); }
 .film-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 0.9rem/1.3 var(--font-pixel, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--p-cyan, #00e5ff); }
 .film.is-scene { pointer-events: auto; cursor: pointer; touch-action: none; }
-.film-skip { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: rgb(0 0 0 / 0.55); color: #fff; font: 700 0.8rem/1 var(--font-pixel, monospace); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.film-btns { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.film-skip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: rgb(0 0 0 / 0.55); color: #fff; font: 700 0.8rem/1 var(--font-pixel, monospace); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
 .film-skip svg { width: 16px; height: 16px; }
+.film-skip kbd { display: none; padding: 3px 5px; background: rgb(255 255 255 / 0.18); font: inherit; letter-spacing: 0; }
+.film-skip:focus-visible { outline: 2px solid var(--p-cyan, #00e5ff); outline-offset: 2px; }
+.film-skip .is-on, .film-skip[aria-pressed='true'] .is-off { display: none; }
+.film-skip[aria-pressed='true'] .is-on { display: inline; }
+@media (hover: hover) and (pointer: fine) { .film-skip kbd { display: block; } }
 .film .mk-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); pointer-events: auto; }
 `;
 
@@ -134,6 +140,8 @@ export interface SceneMode {
   handOver?: number;
   /** Under reduced motion: held still at this moment (film seconds), for this long (seconds) */
   still?: { at: number; secs: number };
+  /** The city's sound, turned on and off from the scene (in the tap itself: a phone starts sound only there) */
+  sound: { on(): boolean; set(on: boolean): Promise<void> };
 }
 /** The fades between the game and a scene (ms): down into it (and out of one skipped), up out of it */
 const DOWN = 200;
@@ -188,13 +196,39 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     // (the tap that led into it isn't a skip)
     if (!skipAt && down() && performance.now() - askedAt > SKIP_AFTER && (!ready || playedMs() > SKIP_AFTER)) skipAt = performance.now();
   };
+  /** The Sound button: shown as it'll be at once; pressed again while that's under way (the synth's a fetch the first time), the last press is what it comes to */
+  let soundBtn: HTMLButtonElement | null = null;
+  let want: boolean | null = null;
+  const paintSound = (on: boolean) => soundBtn?.setAttribute('aria-pressed', String(on));
+  const turnSound = async () => {
+    if (!scene) return;
+    const under = want !== null;
+    want = !(want ?? scene.sound.on());
+    paintSound(want);
+    if (under) return;
+    try {
+      // (the first of it in the press itself: a phone starts sound only there)
+      while (scene.sound.on() !== want) await scene.sound.set(want);
+    } catch {
+      /* it couldn't be: shown as it is */
+    }
+    want = null;
+    paintSound(scene.sound.on());
+  };
   const onHeard = (e: Event) => {
     e.stopImmediatePropagation();
+    // (its own press, and never a skip)
+    const onSound = !!soundBtn && e.target instanceof Node && soundBtn.contains(e.target);
     if (e.type === 'keydown') {
       const k = e as KeyboardEvent;
       if (k.key === 'Tab' || k.ctrlKey || k.metaKey || k.altKey) return;
       e.preventDefault();
-      if (!k.repeat && (k.key === 'Escape' || k.key === 'Enter' || k.key === ' ')) skip();
+      if (k.repeat) return;
+      // (M too: walking, the mouse is the game's and there's no pointer to press it with)
+      if (k.code === 'KeyM' || (onSound && (k.key === 'Enter' || k.key === ' '))) void turnSound();
+      else if (k.key === 'Escape' || k.key === 'Enter' || k.key === ' ') skip();
+    } else if (onSound) {
+      if (e.type === 'click') void turnSound();
     } else if (e.type === 'pointerdown' || e.type === 'click') skip();
   };
   // (Esc lets go of a captured mouse before the key's heard: that's a skip too)
@@ -207,7 +241,16 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
     b.type = 'button';
     b.className = 'film-skip';
     b.innerHTML = 'Skip <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><use href="#mk-x" /></svg>';
-    el.append(b);
+    soundBtn = document.createElement('button');
+    soundBtn.type = 'button';
+    soundBtn.className = 'film-skip';
+    soundBtn.dataset.filmSound = '';
+    soundBtn.innerHTML = 'Sound <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" /><path class="is-on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /><path class="is-off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" /></svg><kbd aria-hidden="true">M</kbd>';
+    paintSound(scene.sound.on());
+    const btns = document.createElement('div');
+    btns.className = 'film-btns';
+    btns.append(soundBtn, b);
+    el.append(btns);
     for (const h of HEARD) addEventListener(h, onHeard, true);
     document.addEventListener('pointerlockchange', onLock);
   } else if (!rec && !edit) {
@@ -760,7 +803,7 @@ export function createDirector(d: DirectorDeps, which: Film | string, opts: Dire
       black.style.opacity = '1';
       cardsEl.remove();
       for (const b of bars) b.remove();
-      el.querySelector('.film-skip')?.remove();
+      el.querySelector('.film-btns')?.remove();
       el.classList.remove('is-scene');
       black.style.transition = `opacity ${UP}ms`;
       requestAnimationFrame(() => requestAnimationFrame(() => (black.style.opacity = '0')));

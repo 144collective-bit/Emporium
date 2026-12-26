@@ -15,6 +15,7 @@ import type { Look } from '../net/profile-data';
 import { lazy } from './lazy';
 import { cleanSeen, nearDoors, READY_IN, SCENES_KEY, throughDoors, type SceneId } from './scenes';
 import type { Spot } from './scenefilms';
+import type { createSound } from './soundlazy';
 
 export interface CutscenesDeps {
   reduced: boolean;
@@ -33,6 +34,10 @@ export interface CutscenesDeps {
   use(d: Director): void;
   /** Degen out of the picture, the walk still (and back) */
   stage(on: boolean): void;
+  /** The city's sound: a scene's heard only while it's on (scenesound.ts) */
+  sound: ReturnType<typeof createSound>;
+  /** Turned on or off (its Settings row kept right) */
+  setSound(on: boolean): Promise<void>;
   /** The list of those seen changed (Settings) */
   changed(): void;
 }
@@ -98,15 +103,38 @@ export function createCutscenes(d: CutscenesDeps) {
         for (const t0 = performance.now(); !(house = d.built(m.HOUSE_SPOT)) && performance.now() - t0 < HOUSE_IN; ) await new Promise((r) => setTimeout(r, 100));
       }
       const film = m.sceneFilm(id, { look: d.look(), tall: d.tall(), foe: o.foe, style: o.style, house });
+      let from = 0;
+      let over = false;
+      let heard: Promise<Pick<ReturnType<typeof import('./scenesound').sceneSound>, 'start' | 'again' | 'end'> | null> | null = null;
+      // (made if the sound's on as it comes in, or from the press of its own button, while the sound itself is coming)
+      const make = () => {
+        if (heard || over) return;
+        heard = import('./scenesound').then((s) => s.sceneSound(id, film, d.reduced ? m.STILL_SECS : 0, d.sound), () => null);
+        if (from) void heard.then((h) => h?.start(from));
+      };
+      if (d.sound.on) make();
+      const turn = async (on: boolean) => {
+        const turned = d.setSound(on);
+        if (on) make();
+        await turned;
+        void heard?.then((h) => h?.again());
+      };
       return await new Promise<boolean>((done) => {
         const dir = m.createDirector(d.deps(spots), film, {
           scene: {
             readyIn: wait,
-            onStart: o.started,
+            onStart() {
+              from = performance.now();
+              void heard?.then((h) => h?.start(from));
+              o.started?.();
+            },
             cold: o.waking,
             handOver: o.waking ? HAND_OVER : undefined,
             still: d.reduced ? { at: m.stillAt(id, film), secs: m.STILL_SECS } : undefined,
+            sound: { on: () => d.sound.on, set: turn },
             onEnd(played) {
+              over = true;
+              void heard?.then((h) => h?.end());
               d.stage(false);
               if (played) mark(id);
               done(played);

@@ -1,4 +1,4 @@
-// Director's mode is shut on the public site and open everywhere else (directorgate.ts; docs/film-plan.md)
+// Director's mode and the video editor are shut on the public site and open everywhere else (directorgate.ts; docs/film-plan.md, docs/editor-plan.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,4 +21,10 @@ test('both ways in ask first: the page, and the city (before anything else there
     const first = readFileSync(f, 'utf8').split('\n').find((l) => /has\('director'\)/.test(l));
     assert.ok(first?.includes('directorOpen(location.hostname)'), f);
   }
+});
+
+test('the video editor asks too', () => {
+  const line = readFileSync('src/components/CityMap.astro', 'utf8').split('\n').filter((l) => /has\('editor'\)/.test(l));
+  assert.equal(line.length, 1);
+  assert.ok(line[0].includes('directorOpen(location.hostname)'));
 });
