@@ -1,22 +1,32 @@
-// Ironside Works' power station (ironpower.ts; docs/industry-plan.md Phase 2, step 2a: the data alone, nothing in the
-// city reading it yet): everything on the land inside the ring, back from its sidewalk, nothing over anything else;
+// Ironside Works' power station (ironpower.ts; docs/industry-plan.md Phase 2; drawn and solid): everything on the land inside the ring, back from its sidewalk, nothing over anything else;
 // the chimneys the only things over the old roof's cap, about 25, well under every flight; a way in to the fuel yard
 // and the switchyard; the conveyor from the yard up between the chimneys to the boiler house; the pylons from the
 // switchyard out across open land, off every street, sidewalk and the raceway.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOILERS, CAP, CHIMNEY, CHIMNEYS, CONVEYOR, CONVEYOR_LEGS, FLUE, FLUES, FUEL_YARD, GANTRIES, GANTRY, HALL, HEAPS, POWER_SOLIDS, POWER_TALLEST, PYLON, PYLONS, SWITCHYARD, TRANSFORMER, TRANSFORMERS, type PowerBox } from '../src/scripts/city3d/ironpower';
+import { BOILERS, CAP, CHIMNEY, CHIMNEYS, CONVEYOR, CONVEYOR_LEGS, FLUE, FLUES, FLUE_LEGS, FUEL_YARD, GANTRIES, GANTRY, HALL, HALL_SOLIDS, FUEL_WALL, SWITCH_FENCE, WIRE, PYLON_KEEPS, HEAPS, POWER_SOLIDS, YARD_SOLIDS, POWER_TALLEST, PYLON, PYLONS, SWITCHYARD, TRANSFORMER, TRANSFORMERS, type PowerBox } from '../src/scripts/city3d/ironpower';
 import { IRON_BLOCKS, IRON_PATHS, PATH_W, distTo, inIronside, inside, toStreet, type Pt, type Rect } from '../src/scripts/city3d/industry';
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { PLAN, onSlab } from '../src/scripts/city3d/streetplan';
 import { KART2_KEEP } from '../src/scripts/city3d/kartswitch';
-import { SOLIDS } from '../src/scripts/city3d/solids';
+import { SOLIDS as ALL_SOLIDS } from '../src/scripts/city3d/solids';
 import { FLIGHTS, PERIOD, REACH, poseAt } from '../src/scripts/city3d/airfield';
 import { BASE_FLIGHTS } from '../src/scripts/city3d/airbaseflights';
 import { WALK_W } from '../src/scripts/city3d/layout';
+import { keptOff } from '../src/scripts/city3d/landuse';
+import { rollsAt } from '../src/scripts/city3d/rolls';
 
+/** Is a solid one of these (by its footprint) */
+const among = (list: readonly (readonly number[])[], s: readonly number[]) => list.some((b) => [0, 1, 2, 3].every((k) => Math.abs(b[k] - s[k]) < 1e-9));
+/** The city's solids but the power station's own */
+const SOLIDS = ALL_SOLIDS.filter((s) => !among(POWER_SOLIDS, s));
 const core = IRON_BLOCKS.find((b) => b.id === 'iron-core')!;
-const corners = (r: readonly number[]): Pt[] => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+const corners = (r: readonly number[]): Pt[] => [
+  [r[0], r[1]],
+  [r[2], r[1]],
+  [r[2], r[3]],
+  [r[0], r[3]],
+];
 /** On the ring's inside, `m` back from its sidewalk */
 const onCore = (p: Pt, m: number) => inside(core.poly, p) && distTo(core.poly, p, true) >= m;
 const apart = (a: readonly number[], b: readonly number[], m = 0) => a[2] + m <= b[0] || b[2] + m <= a[0] || a[3] + m <= b[1] || b[3] + m <= a[1];
@@ -78,6 +88,12 @@ test('the works: a flue to each chimney, the conveyor up from the yard between t
   const [sx0, sz0, sx1, sz1] = SWITCHYARD.rect;
   for (const [x, z] of TRANSFORMERS) assert.ok(x - TRANSFORMER.w > sx0 && x + TRANSFORMER.w < sx1 && z - TRANSFORMER.d > sz0 && z + TRANSFORMER.d < sz1);
   for (const g of GANTRIES) assert.ok(g.x0 > sx0 + 1 && g.x1 < sx1 - 1 && g.z > sz0 + 1 && g.z < sz1 - 1 && GANTRY.h > TRANSFORMER.top + 2);
+  // All of it is the city's (the hall's side since step 2b, the yards' since 2c)
+  for (const b of [...HALL_SOLIDS, ...YARD_SOLIDS]) assert.ok(among(ALL_SOLIDS, b), `${b} isn't solid in the city`);
+  // (the wall's and the fence's pieces are what's solid of them)
+  for (const b of [...FUEL_WALL, ...SWITCH_FENCE]) assert.ok(among(YARD_SOLIDS, b));
+  assert.equal(HALL_SOLIDS.length + YARD_SOLIDS.length, POWER_SOLIDS.length);
+  for (const [i, p] of FLUE_LEGS.entries()) assert.ok(p[1] > BOILERS.rect[3] + 1 && p[1] < CHIMNEYS[i][1] - CHIMNEY.plinth - 0.3 && Math.abs(p[0] - CHIMNEYS[i][0]) < 1e-9, `a flue's leg at ${p}`);
   // No two solids over one another
   for (const [i, a] of POWER_SOLIDS.entries()) for (const b of POWER_SOLIDS.slice(i + 1)) assert.ok(apart(a, b) || (a[0] === HALL.rect[0] && b[0] === BOILERS.rect[0]), `${a} on ${b}`);
 });
@@ -98,7 +114,24 @@ test('the pylons: from the switchyard out, a span apart, off every street, sidew
     for (const r of KART2_KEEP) assert.ok(p[0] < r[0] - 3 || p[0] > r[2] + 3 || p[1] < r[1] - 3 || p[1] > r[3] + 3, `a pylon on the raceway at ${p}`);
     for (const s of SOLIDS) assert.ok(apart([p[0] - PYLON.foot, p[1] - PYLON.foot, p[0] + PYLON.foot, p[1] + PYLON.foot], s), `a pylon on a solid at ${p}`);
     // (on a yard of the quarter's, well in from its edge, or on open land past it: never on another district's block)
-    if (inIronside(p[0], p[1])) assert.ok(IRON_BLOCKS.some((b) => inside(b.poly, p) && distTo(b.poly, p, true) > PYLON.foot + 0.5), `a pylon on a kerb at ${p}`);
+    if (inIronside(p[0], p[1]))
+      assert.ok(
+        IRON_BLOCKS.some((b) => inside(b.poly, p) && distTo(b.poly, p, true) > PYLON.foot + 0.5),
+        `a pylon on a kerb at ${p}`,
+      );
     else assert.ok(!onSlab(PLAN, p), `a pylon on a block at ${p}`);
+  }
+});
+
+test('the wires and the land under the pylons: clear of the gantries and the ring, no tree under a pylon', () => {
+  // (the lowest a wire hangs, at a span's middle, well over a truck on the ring and a walker's head)
+  assert.ok(WIRE.y[1] - WIRE.sag > 5.5 && WIRE.y[0] > WIRE.y[1] + 1.5 && WIRE.y[0] < PYLON.h);
+  assert.ok(WIRE.y[1] > GANTRY.h - 1, 'the wires climb from the gantries to the first pylon');
+  assert.equal(PYLON_KEEPS.length, PYLONS.length);
+  // (and the land level under each, as under everything that stands)
+  for (const [x, z] of PYLONS) assert.equal(rollsAt(x, z), 0, `the land rolls under the pylon at ${x}, ${z}`);
+  for (const [i, [x, z]] of PYLONS.entries()) {
+    assert.ok(keptOff(x, z) !== null, `a tree could stand under pylon ${i}`);
+    for (const dx of [-PYLON.foot, PYLON.foot]) for (const dz of [-PYLON.foot, PYLON.foot]) assert.ok(keptOff(x + dx, z + dz) !== null, `a tree at pylon ${i}'s foot`);
   }
 });

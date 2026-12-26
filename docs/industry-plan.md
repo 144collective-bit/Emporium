@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2 under way: 2a, its data, done 2026-12-25): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, under way: 4a, its data, and 4b, drawn, done 2026-12-25; 4c, the knoll, next): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -275,7 +275,7 @@ road runs round the loop's east side to the ring's north-east corner.
     round every block and street (rolls.ts), so the rise the road bends
     round is level ground till Phase 4 builds it as a mound, with the tip's.
 
-### Phase 2: the power station
+### Phase 2: the power station (done, 2026-12-25)
 
 - The turbine hall, the chimneys or towers, the yard and conveyor, the
   switchyard, the pylons east along the road. Solids and doors with it.
@@ -294,23 +294,93 @@ road runs round the loop's east side to the ring's north-east corner.
   listed (`POWER_SOLIDS`) but not yet the city's. Nothing reads it yet.
   The draft's places are kept but for the switchyard, a little smaller, to
   stand back from the ring's eased south-west bend.
-- [ ] **2b. The hall and the chimneys drawn:** the turbine hall, the boiler
-  house, the chimneys and their flues, in the quarter's chunk; their solids
-  the city's; the far view (the chimneys from the raceway and the river);
-  the phone tier's numbers after.
-- [ ] **2c. The yards and the wires drawn:** the fuel yard, its heaps and the
-  conveyor, the switchyard, the pylons and their wires; their solids; the
-  land under the pylons kept clear of trees.
+- [x] **2b. The hall and the chimneys drawn** (2026-12-25):
+  `ironpower3d.ts`, registered from the quarter's chunk. The turbine hall
+  (dark brick, a stone plinth and cornice, piers between tall windows lit
+  at night, a pitched roof with a glazed monitor along its ridge, a steel
+  door in its east gable), the boiler house against it, the two chimneys
+  (a brick plinth, a tapering banded shaft, a small red lamp at the top)
+  and a flue to each on a leg. Their solids are the city's (`HALL_SOLIDS`).
+  The chunk loads from further out (`IRON_REACH`, 160), so the chimneys
+  are there from the raceway and across the river. No name on it yet: the
+  plan gives none for a sign.
+- [x] **2c. The yards and the wires drawn** (2026-12-25): the fuel yard (a
+  low wall, a coal-dark floor, three heaps, the conveyor climbing on its
+  legs between the chimneys to the boiler house's roof), the switchyard
+  (gravel, a fence with a gate, three transformers, two gantries and the
+  wires between), and the seven pylons with three wires sagging from one
+  to the next, east across the open land south of the raceway to its
+  service road. Their solids are the city's (`YARD_SOLIDS`); the land under
+  each pylon past the quarter is kept clear (`PYLON_KEEPS`: no tree, level
+  ground); the chunk loads round the pylons' line too. **Phase 2 is done.**
 
-### Phase 3: the water works
+### Phase 3: the water works (done, 2026-12-25)
 
 - The tanks, the pump house, the intake; the bank's stretch there made a
   low wall (`BANKS`), the rest left wandering.
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **3a. The data** (2026-12-25): `ironwater.ts`, DOM-free, with
+  `tests/ironwater.test.ts`. On the north block, at Tank Lane's end: three
+  round settling tanks in a row west of the lane, the brick pump house east
+  of it, the intake's line from the pump house to a headwall on the river's
+  bank with a valve chamber by the pump house, and the stretch of bank to
+  be made a wall (22 long, round the headwall). Nothing reads it yet.
+  **Found:** at today's size of world the riverside road ends at its
+  turning loop east of the intake (the draft drew the intake under the
+  road); the pipe is buried either way, and the headwall and chamber stand
+  clear of the road's line, which it follows in the wide world. The pump
+  house and the intake stand east of the draft's, by the lane's end, the
+  tanks where the draft has them.
+- [x] **3b. Drawn** (2026-12-25): `ironwater3d.ts`, registered from the
+  quarter's chunk. The three tanks (a low wall round still water, a column,
+  a walkway out to it with yellow rails, the scraper's arm), the pump house
+  (brick, a pitched roof, tall windows lit at night, a door to Tank Lane,
+  the intake's pipe into its valve chamber) and the headwall on the bank
+  (its screen to the water, a rail, a handwheel). Their solids are the
+  city's (`WATER_SOLIDS`). **The river's south bank is a wall for 22 at the
+  headwall** (`BANK_WALL` in river.ts `BANKS`: the one stretch out of town
+  split in two round it, the same wander either side, easing down to the
+  wall over 22 each way): the water's edge moves there, by this plan, and
+  nowhere else. The tanks' arms stand still: turning them is Phase 6's.
+  **Phase 3 is done.**
 
 ### Phase 4: the factories and the depot
 
 - The works from a kit (`recipes.ts`), each with its own sign in fixed
   made-up copy, one sign atlas; the truck depot, the weighbridge, the gate.
+
+**The names** (the owner's pick, 2026-12-25, "My set"): Ironside Foundry,
+Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **4a. The data** (2026-12-25): `ironworks.ts`, DOM-free, with
+  `tests/ironworks.test.ts`. Five works as data from one kit of the
+  quarter's own (a shed is a box with a saw-tooth, pitched or flat roof, a
+  wall colour, a door side; `recipes.ts`'s factory is one small lot, near
+  only, too small for these): the foundry (a saw-tooth casting shed, an
+  annexe, a stack), the cement works (a mill, three silos, a gallery), the
+  cannery (a shed, two tanks), the sawmill (an open-fronted shed, a yard of
+  planks), the depot (a garage, a weighbridge, a hut, four trailers); each
+  with its board's place. Nothing reads it yet. **Moved off the draft:**
+  the cannery and the sawmill stand east of the footpath along the wall,
+  and the cement works west of the knoll's path, both laid in Phase 1; the
+  depot's garage is east of Depot Lane's end and its trailers west.
+- [x] **4b. Drawn** (2026-12-25): `ironworks3d.ts`, registered from the
+  quarter's chunk, a site a works. One kit (`shed()`: walls in the works'
+  colour, a plinth and eaves band in its trim, a saw-tooth, pitched or flat
+  roof, big doors, a strip of high windows, an open front on posts) and
+  `board()`, the works' name from one sign atlas (five cells). Then each
+  one's own: the foundry's stack and the glow behind its doors at night, the
+  silos on their legs with the gallery over to the mill, the cannery's
+  tanks, the planks on their bearers, the weighbridge's plate, the hut and
+  four trailers. Their solids are the city's (`WORKS_SOLIDS`; the
+  weighbridge is driven over).
+- [ ] **4c. The knoll:** the rise the ring bends round, built as a mound
+  (owed since Phase 1), with whatever the ground under a point needs for
+  it to be walked on.
 
 ### Phase 5: the scrapyard and the tip
 

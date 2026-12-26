@@ -27,9 +27,9 @@ interface Built {
 }
 let built: Built | null = null;
 
-/** A drone's model (a quad: body, arms, four rotors), `s` its scale; its rotors back for spinning */
+/** A drone's model (a quad: body, arms, four rotors), `s` its scale; its rotors back for spinning (a film's drones too: director.ts) */
 let blades: THREE.Material | null = null;
-function droneModel(s = 1): { g: THREE.Group; rotors: THREE.Mesh[] } {
+export function droneModel(s = 1): { g: THREE.Group; rotors: THREE.Mesh[] } {
   const g = new THREE.Group();
   const body = toon('#1b1f2e');
   const trim = toon(PAL.magenta);

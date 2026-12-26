@@ -49,11 +49,42 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   end to its kerb, a turning head), a worn yellow centre line down the road and round the ring (none at the junctions,
   none on the lanes), the footpaths over the yards, the bollards (near only). Each street's two edges are worked out
   along its whole line, so its bends are mitred from end to end.
-- **The power station** (Phase 2, under way): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
+- **The power station** (Phase 2, built): its data is `ironpower.ts` (DOM-free, `tests/ironpower.test.ts`), on the
   ring's inside (`iron-core`): `HALL` and `BOILERS` (the turbine hall and the boiler house against its south wall),
-  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`),
-  `FUEL_YARD`, `HEAPS` and `CONVEYOR`, `SWITCHYARD` with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the
-  switchyard and east across the open land south of the raceway). `POWER_SOLIDS` lists what's solid. **Not drawn yet,
-  and its solids aren't the city's yet** (steps 2b and 2c).
+  `CHIMNEYS` (two, to 25: the only things in the quarter over the old cap, the owner's call; `CHIMNEY`, `FLUES`,
+  `FLUE_LEGS`), `FUEL_YARD` (its wall `FUEL_WALL`), `HEAPS` and `CONVEYOR`, `SWITCHYARD` (its fence `SWITCH_FENCE`)
+  with its `TRANSFORMERS` and `GANTRIES`, and `PYLONS` (out of the switchyard and east across the open land south of
+  the raceway to its service road; `WIRE`, three wires a span). All of it is solid (`HALL_SOLIDS`, `YARD_SOLIDS`,
+  together `POWER_SOLIDS`, in `SOLIDS`). The land under each pylon is in `KEEPS` (`PYLON_KEEPS`: no tree or hedge, and the
+  open land's rolls level round it).
+  **Drawn by `ironpower3d.ts`** (`registerPower()`, called from industry3d.ts), a site each for the hall, the boiler
+  house, each chimney with its flue, the fuel yard with the conveyor, the switchyard, each pylon, and each half span of
+  wires. Plain brick (the wall atlas's bricks come with a tenement's windows), windows lit at night
+  (`ironside-glass`), a small red lamp at each chimney's top; bars, ribs, rungs, pipes, the fence's mesh and the
+  pylons' lattice near only, phones leaving out the finest. A pylon past the yards stands on the ground, not the slab
+  (`footY()`). The chunk loads from 160 out of the quarter and of the pylons' line (`IRON_REACH`, `POWER_REACH_X`,
+  districts.ts), so the chimneys stand from the raceway and across the river. No sign names it: the plan gives no copy.
+- **The water works** (Phase 3, built): its data is `ironwater.ts` (DOM-free, `tests/ironwater.test.ts`), on the
+  north block at Tank Lane's end: `TANKS` (three round settling tanks, `TANK`), `PUMP_HOUSE`, the `INTAKE`'s line to
+  a `HEADWALL` on the river's bank with a valve `CHAMBER` by the pump house, and `BANK_WALL`. All solid
+  (`WATER_SOLIDS`, in `SOLIDS`: a box round each tank, so its water isn't walked on); the headwall's land in `KEEPS`
+  (`HEADWALL_KEEP`). **The river's south bank is a wall along `BANK_WALL`** (22 long, at the headwall): river.ts
+  `BANKS` has the south bank's stretch out of town in two pieces either side of it, on one phase, so the bank wanders
+  as it did but for easing down to the wall there. At today's size of world the riverside road ends at its loop east
+  of the intake; in the wide one it runs over the buried pipe, the headwall and the chamber clear of its line.
+  **Drawn by `ironwater3d.ts`** (`registerWater()`, called from industry3d.ts): a site each tank, one for the pump
+  house with its pipe and chamber, one for the headwall (on the ground, not a slab). It shares the power station's
+  lit glass (`GLASS`, ironpower3d.ts). The scrapers' arms stand still (their turning is Phase 6's).
+- **The factories and the depot** (Phase 4: built; the knoll's mound, step 4c, to come): its data is `ironworks.ts` (DOM-free,
+  `tests/ironworks.test.ts`): `WORKS`, five works (`foundry`, `cement`, `cannery`, `sawmill`, `depot`), each its name
+  (the owner's pick, 2026-12-25: IRONSIDE FOUNDRY, GREYSTONE CEMENT, SILVERFIN CANNERY, LARCH & LOWE TIMBER, IRONSIDE
+  HAULAGE), its block, its paint, its sheds (`Shed`: a rect, eaves and top, a roof `saw` / `gable` / `flat`, its doors'
+  side, an open side) and its board's place; and each one's own: `STACK`, `SILOS` and `GALLERY`, `CAN_TANKS`,
+  `TIMBER`, `WEIGHBRIDGE`, `HUT`, `TRAILERS`. All solid (`WORKS_SOLIDS`, in `SOLIDS`; the weighbridge is driven
+  over). **Drawn by `ironworks3d.ts`** (`registerWorks()`, called from industry3d.ts), a site a works: `shed()` is the
+  kit (a works' colours, its roof's kind, doors, high windows, an open front) and `board()` hangs its name from one
+  sign atlas (`ironside-signs`, a cell a works, in `WORKS`' order); then each works' own things. The foundry's doors
+  stand ajar on a glow (`ironside-forge`: dim by day, a furnace's orange at night). It shares the power station's lit
+  glass. A new works is a new entry in `WORKS` (and a cell in the atlas follows by itself, to eight).
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.

@@ -98,3 +98,18 @@ Nothing.
   next.
 - 2026-12-25, the same run: Phase 2 (the power station) split into three steps in the plan; 2a merged, its data
   (`ironpower.ts`) and tests, nothing in the city reading it yet. 2b (the hall and the chimneys drawn) is next.
+- 2026-12-25, carried on at the owner's word ("Continue"): 2b merged, the turbine hall, the boiler house, the two
+  chimneys and their flues drawn and solid, the chunk loaded from further out for the far view. 2c (the fuel yard,
+  the conveyor, the switchyard and the pylons) is next.
+- 2026-12-25, the same run: 2c merged, the fuel yard, the conveyor, the switchyard and the pylons with their wires.
+  Ironside Works' Phase 2 (the power station) is done; Phase 3 (the water works) is next.
+- 2026-12-25, carried on at the owner's word ("Go"): Phase 3 (the water works) split into two steps; 3a merged, its
+  data (`ironwater.ts`) and tests. 3b (drawn, with the bank's stretch made a wall) is next.
+- 2026-12-25, the same run: 3b merged, the tanks, the pump house and the intake's headwall drawn and solid, 22 of the
+  river's south bank a wall at the headwall. Ironside Works' Phase 3 (the water works) is done; Phase 4 (the
+  factories and the depot) is next.
+- 2026-12-25, carried on at the owner's word: the owner picked the five works' names for Phase 4 ("My set") and said
+  to start. Phase 4 split into three steps; 4a merged, the works' data (`ironworks.ts`) and tests. 4b (drawn, with
+  their boards) is next.
+- 2026-12-25, the same run: 4b merged, the five works drawn from one kit with their boards, and solid. 4c (the knoll
+  as a mound) is next.

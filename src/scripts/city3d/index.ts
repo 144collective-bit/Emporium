@@ -20,7 +20,7 @@ import { buildOuterDress } from './outerdress3d';
 import type { LifeSfx } from './life';
 import { createPost } from './post';
 import { buildWall } from './wall3d';
-import { CENTER, SLAB, addLamp, addPool, addTree, buildGround, buildLamps, buildTrees, placed as everyPlaced, puddleMat, scatterOutskirts, waterMat, type Env, type Tick } from './world';
+import { CENTER, SLAB, addLamp, addPool, addTree, buildGround, buildLamps, buildTrees, placed as everyPlaced, puddleMat, scatterOutskirts, waterMat, type Env, type Tick, snapLamps } from './world';
 import { LAKEHOUSE, LAKEHOUSE_SPAWN, PARK_LAMPS } from './westlake';
 import { CITYHALL_LAND, CITYHALL_PICK, CITYHALL_SPAWN, CITYHALL_TIP, COURT as COURT_LOT, COURT_PICK, COURTHOUSE_SPAWN, POLICE as POLICE_LOT, POLICE_PICK, POLICE_SPAWN, SQUARE_LAMPS, SQUARE_TREES, TOWER_C as CITYHALL_TOWER, CIVIC_IDLE, FLOOD_POOLS, civicDay, flagCeremony } from './civic';
 import { CREST_LAMPS } from './crestmont';
@@ -157,6 +157,7 @@ import type { Outfit } from './wardrobe';
 import type { GameDeps } from './ui';
 import type { Bench } from './bench';
 import type { Shots } from './shots';
+import type { Director, DirectorDeps } from './director';
 import { antialias } from './targets';
 import { PACKED, TILE_SHADOWS, UV, tileBatch } from './tilebatch';
 import { hazeHorizon } from './tileplan';
@@ -170,6 +171,9 @@ import { tilesInView, type Plane } from './tiles';
 import { FAR_LATER, FAR_PHONE, farForm, freedNear, primeAverages, updateLods } from './lod';
 import { live } from './live-client';
 import { closedLine } from './live';
+import { createCutscenes } from './cutscenes';
+import { directorOpen } from './directorgate';
+import { SCENES } from './scenes';
 import { createQuality, type QualityStep } from './quality';
 import { flyScale, fpsCap, masterGain, pixelRatio } from './settings';
 import { actions, acted, boot, onSettings, settings } from './settings-store';
@@ -662,16 +666,20 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   let startCovers = root.classList.contains('has-start');
   new MutationObserver(() => (startCovers = root.classList.contains('has-start'))).observe(root, { attributes: true, attributeFilter: ['class'] });
   const startUp = () => startCovers;
+  /** The picture drawn at a size of its own (director's mode exporting a film: Phase 3d), whatever the page's */
+  let fixedSize: { w: number; h: number } | null = null;
   function resize() {
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h) return;
     hostW = w;
     hostH = h;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const rw = fixedSize?.w ?? w;
+    const rh = fixedSize?.h ?? h;
+    renderer.setSize(rw, rh, false);
+    camera.aspect = rw / rh;
     camera.updateProjectionMatrix();
-    post.setSize(w, h, renderer.getPixelRatio());
+    post.setSize(rw, rh, renderer.getPixelRatio());
     dirty = true;
   }
   let dirty = true;
@@ -1708,6 +1716,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     airTraffic: airport.traffic,
     aero: (kind, revs) => sound.aero(kind, revs),
     fightClub,
+    // The first bout's scene (docs/film-plan.md Phase 9)
+    cutScene: (foe) => (cuts.due('fight') ? cuts.play('fight', { foe, style: game.save().fight.style }) : null),
     // The world map at the wheel (the gamepad's View; travel is made below, before anything can ask)
     worldMap: () => travel.toggle(),
     skipRide: () => void (taxis?.skip() || metroUI?.skip() || tubeUI?.skip() || riverBusUI?.skip() || monoUI?.skip()),
@@ -2002,7 +2012,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     camera.getWorldDirection(flyLook);
     // (Settings > Camera > Fly speed scales it)
     const [wx, wy, wz] = wish(flyKeys, [flyLook.x, flyLook.y, flyLook.z], camera.position.y);
-    const k = flyScale(settings());
+    // (and director's mode's own speed: director.ts)
+    const k = flyScale(settings()) * (film?.flySpeed ?? 1);
     flyVel = easeVel(flyVel, [wx * k, wy * k, wz * k], dt, reduced);
     if (!flyVel.some((v) => v)) return false;
     const p = camera.position;
@@ -2319,6 +2330,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // (frames a second, the slowest frame, draw calls and triangles per frame, the
   // shadow map's share, memory, how long the boot took). ?bench runs the benchmark (bench.ts)
   const query = new URLSearchParams(location.search);
+  // (director's mode is shut on the public site, directorgate.ts: the game as ever)
+  if (query.has('director') && !directorOpen(location.hostname)) query.delete('director');
   // (the benchmark is a chunk of its own, loaded only when asked for; it starts once every site is built)
   let bench: Bench | null = null;
   if (query.has('bench'))
@@ -2339,6 +2352,103 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         query.get('shots') === 'night'
       );
     });
+  // ?film=<id>: the director plays a film over the city (director.ts, docs/film-plan.md), a chunk of its own too
+  let film: Director | null = null;
+  const filmDeps = (): DirectorDeps => ({
+    root,
+    host,
+    scene,
+    conditions: benchSky,
+    sky: (time, rain) => {
+      sky.setTime(time);
+      sky.setWeather(rain ? 'rain' : 'clear');
+      sky.snap();
+      snapLamps();
+    },
+    built: () => !works.stats().waiting && !districts.pending(),
+    want: (cam) => works.wantView(planesOf(cam), Q.far, cam.position.x, cam.position.y, cam.position.z),
+    near: (x, y, z) => Math.min(cityNear(y - groundUnder(x, z), FLY.floor), camSolids ? nearFor(camSolids.gap([x, y, z]), false) : Infinity),
+    cars: () => bodies.cars,
+    boats: () => bodies.boats,
+  });
+  const builtAt = (s: { x: number; z: number; r: number }) => !dueDistricts(LAZY_DISTRICTS, districts.loaded(), [s.x, s.z], s.r).length && !works.waitingNear(s.x, s.z, s.r);
+  /* ---------- The cut scenes in play (docs/film-plan.md Phase 9: cutscenes.ts, scenes.ts) ---------- */
+  const SCENELESS = ['film', 'director', 'bench', 'shots', 'spawn'].some((q) => query.has(q)) && !query.has('scenes');
+  const cuts = createCutscenes({
+    reduced,
+    tall: () => host.clientHeight > host.clientWidth * 1.1,
+    off: () => SCENELESS || !!live.closed('scenes') || !!onlineSwitch?.on,
+    look: () => profileUI.look,
+    want: (s) => {
+      for (const id of dueDistricts(LAZY_DISTRICTS, districts.loaded(), [s.x, s.z], s.r)) void districts.load(id);
+      works.want(s.x, s.z, s.r);
+    },
+    built: (s) => builtAt(s),
+    deps: (spots) => {
+      // (your own sky, but where a scene has the dawn; back at once after it, under the black)
+      let own: { time: TimeMode; weather: WeatherMode } | null = null;
+      const back = () => {
+        if (!own) return;
+        sky.setTime(own.time);
+        sky.setWeather(own.weather);
+        sky.snap();
+        snapLamps();
+      };
+      return {
+        ...filmDeps(),
+        conditions: () => back,
+        sky: (time) => {
+          if (time !== 'dawn') return;
+          own ??= { time: sky.time, weather: sky.weather };
+          sky.setTime('dawn');
+          sky.setWeather('clear');
+          sky.snap();
+          snapLamps();
+        },
+        built: () => spots.every(builtAt),
+      };
+    },
+    use: (d) => (film = d),
+    stage: (on) => walking && walk.onFoot && walk.stage(on),
+    changed: acted,
+  });
+  actions.scenes = {
+    seen: cuts.seen,
+    ready: () => !startUp() && root.dataset.view === '3d',
+    play: (id) => {
+      const shut = live.closed('scenes');
+      if (shut) return game.toast(shut, 3500);
+      if (onlineSwitch?.on) return game.toast('Offline only', 2500);
+      if (walking && !walk.onFoot) return game.toast('On foot only', 2500);
+      if (cuts.busy) return;
+      close();
+      hub?.close();
+      void cuts.play(id, { replay: true }).then((ok) => ok || game.toast('Scene stuck · try again', 3000));
+    },
+  };
+  // (?film=scene-<id>: one of the cut scenes, as a film, to record; `&tall` as a phone upright has it)
+  const cutId = SCENES.find((s) => `scene-${s.id}` === query.get('film'))?.id;
+  if (query.has('film'))
+    void Promise.all([import('./director'), cutId ? import('./scenefilms') : null]).then(([{ createDirector }, m]) => (film = createDirector(filmDeps(), m && cutId ? m.sceneFilm(cutId, { look: profileUI.look, tall: query.has('tall') }) : (query.get('film') ?? ''), { rec: query.has('rec') })));
+  // ?director: director's mode, films made in the city with the free camera (directorui.ts), its own chunk
+  else if (query.has('director'))
+    void import('./directorui').then(({ createDirectorUI }) => createDirectorUI({
+        ...filmDeps(),
+        camera,
+        target: controls.target,
+        canvas,
+        ground: groundUnder,
+        solid: (p) => !!camSolids && camSolids.gap(p, 0.01) === 0,
+        // (an export's: its own size at one pixel a pixel, at full quality, held there; null: the page's again)
+        frameSize: (size) => {
+          fixedSize = size;
+          renderer.setPixelRatio(size ? 1 : pixelRatio(devicePixelRatio, Q.dpr, settings(), lowered.pixels));
+          post.bloom.enabled = settings().bloom && (!!size || !lowered.bloom);
+          resize();
+        },
+        use: (d) => (film = d),
+      })
+    );
   const statsEl = query.has('fps') || query.has('bench') ? document.createElement('pre') : null;
   // (the readout's text and the memory measures are chunks of their own too, loaded only with it: readout.ts, perf.ts)
   let perf: typeof import('./perf') | null = null;
@@ -2440,6 +2550,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const look = new THREE.Vector3();
   /** Where the City view looks on the ground (the sites there are built first) */
   const viewSpot: [number, number] = [0, 0];
+  /** When a cut scene's held still was last drawn (reduced motion) */
+  let stillAt = -1;
   /** When the city was last drawn behind the start menu */
   let coveredAt = -Infinity;
   /** When the benchmark's wait last drew the city (it draws every `BENCH_WAIT_DRAW` seconds while it waits) */
@@ -2479,10 +2591,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     partAt = cpuStart;
     for (const k in parts) parts[k as keyof typeof parts] = 0;
     timer.update();
-    const t = timer.getElapsed();
+    // (a film playing runs the city on its own clock: director.ts)
+    const t = film?.active ? film.clock(timer.getElapsed()) : timer.getElapsed();
     // The benchmark starts once the start menu has gone, the city is showing and every site is built (growth plan Phase 3)
     if (bench && !bench.active && !bench.done && !walking && !startUp() && !works.stats().waiting && !districts.pending()) bench.begin(t);
-    const busy = !!flight || walking || t - lastInput < 1 || !!bench?.active;
+    const busy = !!flight || walking || t - lastInput < 1 || !!bench?.active || !!film?.active;
     // (a phone resting at 30fps: the frames in between draw nothing, so they build what's waiting)
     // (and Settings > Graphics > Frame rate: 60 or 30 caps every frame)
     const cap = fpsCap(settings());
@@ -2493,8 +2606,18 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const dt = Math.max(0, Math.min(t - lastT, 0.1));
     lastT = t;
 
+    beacons.veil(!!film?.active);
     // The benchmark has the camera while it runs (and the review shots while they hold a view)
-    if (shots?.place(camera, controls.target) && !walking) dirty = true;
+    const filmed = film?.place(camera, controls.target);
+    if (film?.scene) {
+      // (a cut scene, coming in or going out too: the walk stands still under it, cutscenes.ts; under reduced motion a
+      // held still, drawn twice a second for what's still coming in round it)
+      if (!reduced || t - stillAt >= 0.5) {
+        stillAt = t;
+        dirty = true;
+      }
+    } else if (filmed && !walking) dirty = true;
+    else if (shots?.place(camera, controls.target) && !walking) dirty = true;
     else if (bench?.active && !walking) {
       if (flight) {
         flight = null;
@@ -2518,6 +2641,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
+      cuts.step(walk.position.x, walk.position.z, walk.onFoot);
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
       walker.x = walk.position.x;
@@ -2558,6 +2682,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // Keep the view inside the wall (bounds.ts: up to its inner face, the free camera's reach)
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, PAN_BOUNDS[0], PAN_BOUNDS[2]);
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, PAN_BOUNDS[1], PAN_BOUNDS[3]);
+    // (director's mode's free camera kept on its aim and tilted: director.ts)
+    film?.after(camera, controls.target);
 
     // Shadows only while walking or driving, never in the City view or up in an aircraft (shadows.ts, the owner's call),
     // their box ahead of where the camera looks
@@ -2565,13 +2691,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
     sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
     // (in Degen's house, home.ts: no rain indoors)
-    sky.setIndoors(walking && inHouse(walk.position.x, walk.position.z, walk.position.y));
+    sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
     if (wokeAt && !street.ready) streetUp();
     part('before');
     // (up in your aircraft the haze thins by how high the camera is over the ground under it, as the City view's does
     // pulled back, so the city stays in view up at the ceiling; the orbit's target is left wherever it was then)
-    const s = sky.update(reduced ? 0 : t, dt, walking && walk.flying ? walk.position : controls.target, camera.position, look, walking && !walk.flying);
+    const s = sky.update(reduced ? 0 : t, dt, walking && walk.flying ? walk.position : controls.target, camera.position, look, walking && !walk.flying && !film?.scene);
     part('sky');
     env.t = reduced ? 0 : t;
     env.dt = reduced ? 0 : dt;
@@ -2596,11 +2722,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (the benchmark waiting for every site to be built: the frame's time goes on building and the city is drawn only
     // now and then, as behind the start menu; a slow device's or a software renderer's frames would otherwise starve
     // the build for over an hour, docs/exits-plan.md Phase 8)
-    const benchWaits = !!bench && !bench.active && !bench.done && (works.stats().waiting > 0 || districts.pending());
+    // (a film waiting for the same before it plays: director.ts)
+    const benchWaits = ((!!bench && !bench.active && !bench.done) || !!film?.waiting) && (works.stats().waiting > 0 || districts.pending());
     viewSpot[0] = CROWD_VIEW.focus.x;
     viewSpot[1] = CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
-    if (bench || shots) districts.all();
+    if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
     if (!BAKING_TEXTURES) districts.step(walking ? walk.position.x : viewSpot[0], walking ? walk.position.z : viewSpot[1], Q.far);
     // (a share of the time since the last frame, not a fixed slice: a slow phone draws few frames, and while its
@@ -2608,7 +2735,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const share = Math.min(10, Math.max(tier === 'low' ? 2 : 3, gap * 1000 * 0.15));
     const waiting = works.pending();
     part('between');
-    works.step(covered ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
+    // (a cut scene waited for, the screen down: the frame's time goes on building too)
+    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
     part('works');
@@ -2717,7 +2845,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
     if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
-    if ((!reduced || dirty || flight) && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
+    // (a film being recorded draws each moment once: director.ts `held`)
+    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
       if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
@@ -2738,6 +2867,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       }
       part('render');
       shots?.drawn();
+      film?.drawn();
       dirty = false;
       if (!bootAt.first) {
         bootAt.first = performance.now();
@@ -2768,7 +2898,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
 
     frames++;
     // Quality is held where it is while the benchmark runs
-    if (t > 4 && !bench?.active) {
+    if (t > 4 && !bench?.active && !fixedSize) {
       windowFrames++;
       // "Slow" is relative to the rate we're aiming for (30fps on phones when idle, or the cap)
       const budget = 1 / Math.min(60, rate);
@@ -2901,6 +3031,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       // Sat in his chair at the den's desk as the room appears, the screens before him; up out of it when you first
       // move (the owner's call, 2026-11-30: home.ts `DEN_SEAT`; under reduced motion he's standing by it already)
       startWalking(at, inside && !reduced ? { ...DEN_SEAT, stand: DEN_WAKE } : undefined);
+      // (the first time, the scene of him waking up, made ready behind the menu: scenes.ts)
+      if (inside && cuts.due('home')) await new Promise<void>((r) => void cuts.play('home', { waking: true, started: r }).then(() => r()));
       return true;
     },
     /** The fly-in again, from far out to the home view (the start menu closing: the first one ran behind it) */

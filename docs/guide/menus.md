@@ -12,6 +12,9 @@ keep it up to date when what it describes changes.
   closed for good with its × (remembered as `city-card` in localStorage) and
   isn't shown on phones; when it's hidden the "Draft · v0" tag in the
   bottom-right corner keeps the draft note.
+- **Settings > Game > Scenes** (settings-ui.ts `paintScenes()`,
+  settings-store.ts `actions.scenes`): the cut scenes, Play once seen, Not
+  seen before (`docs/guide/film.md`).
 - **The pins are off by default** (the owner's call, 2026-11): no place
   names or dots float over the 3D city in the City view or walk mode;
   places are found on the world map and the hub's Map tab, and a building

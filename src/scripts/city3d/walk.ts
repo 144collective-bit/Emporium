@@ -133,6 +133,7 @@ import type { GameDeps } from './ui';
 import type { Mode, Vehicle as NetVehicle } from '../net/protocol';
 import { live } from './live-client';
 import type { FeatureId } from './live';
+import type { BotLevel } from './catalog';
 import { layoutControls } from './controls';
 import { cleanTouch, type TouchPrefs } from './touchlayout';
 import { UNDER, createGroundHeight } from './groundheight';
@@ -367,6 +368,8 @@ export interface WalkDeps {
   /** The world map: open or close it (the gamepad's View at the wheel), and whether it's open (the pad's driving waits) */
   worldMap?(): void;
   mapOpen?(): boolean;
+  /** The scene before a bout, if it's due (cutscenes.ts): the bout starts once it's over (null: straight in) */
+  cutScene?(foe: BotLevel): Promise<unknown> | null;
   reduced: boolean;
   low: boolean;
 }
@@ -1512,13 +1515,24 @@ export function createWalk(d: WalkDeps) {
   const fightBtns = { punch: false, kick: false, block: false, dodge: false, guard: false };
   const padFight = { x: 0, y: 0, block: false };
   let fightUIReady = false;
-  function startFight(setup: FightStart) {
+  /** What of him showed as a cut scene took the picture (`stage()`) */
+  let staged: { g: boolean; ring: boolean } | null = null;
+  function startFight(setup: FightStart, shown = false) {
     if (fighting()) return;
+    // (the first bout's scene, docs/film-plan.md Phase 9; the menu away first)
+    const scene = !shown && setup.kind === 'bout' ? d.cutScene?.(setup.bot) : null;
+    if (scene) {
+      fightUI.close();
+      // (the fight itself loading behind it: straight in after)
+      void Promise.all([loadFight(), fightUI.loaded()]).catch(() => {});
+      void scene.then(() => startFight(setup, true));
+      return;
+    }
     // (still loading, the fight and its HUD: it starts as soon as they're here)
     if (!fight || !fightUIReady) {
       void Promise.all([loadFight(), fightUI.loaded()]).then(() => {
         fightUIReady = true;
-        startFight(setup);
+        startFight(setup, true);
       });
       return;
     }
@@ -3784,6 +3798,23 @@ export function createWalk(d: WalkDeps) {
         best = { x: sp.x, z: sp.z, yaw: Math.atan2(-dir[1], dir[0]), d };
       }
       return !!best && drive.bring(best.x, best.z, best.yaw);
+    },
+    /** A cut scene has the picture (cutscenes.ts): everything held let go, Degen and his hands out of it; and back as he was */
+    stage(on: boolean) {
+      if (!active) return;
+      if (on) {
+        still(false);
+        endJoy();
+        clearPedals();
+        staged = { g: hero.g.visible, ring: hero.ring.visible };
+        hero.g.visible = hero.ring.visible = false;
+        combat.view(0, 0, { firstPerson: false, aim: false, move: 0, phase: 0, run: 0, air: 0 });
+        fistsView?.hide();
+      } else if (staged) {
+        hero.g.visible = staged.g;
+        hero.ring.visible = staged.ring;
+        staged = null;
+      }
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
     placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {

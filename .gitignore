@@ -19,3 +19,6 @@ scratch/
 
 # The blending plan's review shots at full size (npm run shots; the contact sheets go in docs/blend-shots/)
 shots/
+
+# Films recorded for posting (npm run film: docs/film-plan.md)
+film/

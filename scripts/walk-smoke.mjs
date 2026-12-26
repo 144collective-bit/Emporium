@@ -141,6 +141,14 @@ async function scene(name, spawn, play, init, device, query = '') {
     await t.click('[data-start-single]');
     await until('the start menu to go', () => !document.querySelector('.has-start'), null, 600000);
     await until('walk mode', () => document.body.classList.contains('is-walking') && /at -?[\d.]+, -?[\d.]+/.test(document.querySelector('.city-stats')?.textContent ?? ''), null, 300000);
+    // (a new visitor's first time: the scene of him waking up plays into it, docs/film-plan.md Phase 9; watched through
+    // in `wakescene`, skipped in the others)
+    if (!spawn) {
+      const cut = await page.evaluate(() => !!document.querySelector('.film.is-scene'));
+      if (cut && name !== 'wakescene') await page.keyboard.press('Escape');
+      await until('the waking scene to end', () => !document.querySelector('.film'));
+      await step(cut ? 'the waking scene, over to the game' : 'no waking scene (too slow to come in: scenes.ts `READY_IN`)');
+    }
     await step(`walking, at ${(await where()).join(', ')}`);
     await play(t);
   } catch (e) {
@@ -159,6 +167,17 @@ async function scene(name, spawn, play, init, device, query = '') {
 const at = () => {
   const m = document.querySelector('.city-stats')?.textContent.match(/at (-?[\d.]+), (-?[\d.]+)/);
   return m ? [Number(m[1]), Number(m[2]), / · down /.test(document.querySelector('.city-stats')?.textContent ?? '')] : null;
+};
+/** The page's clock run slow (a second in it for every six), so this renderer's frame or two a second keeps up with a
+ * cut scene, which is left out when it can't come in within a few seconds */
+const SLOW = () => {
+  const K = 6;
+  const now = performance.now.bind(performance);
+  performance.now = () => now() / K;
+  const later = window.setTimeout.bind(window);
+  window.setTimeout = (f, ms = 0, ...a) => later(f, ms * K, ...a);
+  const frame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (f) => frame((t) => f(t / K));
 };
 await scene('wake', null, async (t) => {
   const [x, z] = await t.where();
@@ -198,6 +217,15 @@ await scene('wake', null, async (t) => {
   });
   await t.step('out by the front door');
 });
+
+// A new visitor's first time (scenes.ts): the waking scene watched through, over to the game's own camera, and seen
+await scene('wakescene', null, async (t) => {
+  const seen = await t.page.evaluate(() => localStorage.getItem('degen-city-scenes-v1') ?? '');
+  if (!seen.includes('home')) throw new Error(`the waking scene not seen (${seen || 'nothing kept'})`);
+  const [x, z] = await t.where();
+  if (!(z > 389.9 && z < 390.8 && x > -234.3 && x < -233.4)) throw new Error(`left at ${x}, ${z}, not in the den's chair`);
+  await t.step('marked seen, sat at the desk');
+}, SLOW);
 
 // Turning while he gets up (the owner's report, 2026-11-18: after the couch the view wouldn't turn): the view dragged
 // round by hand as he stands must stay where it's put, not be pulled back behind him
@@ -787,6 +815,31 @@ await scene('emporium', '30,40.6,0', async (t) => {
 });
 // The Emporium's arcade (arcade-ui.ts, docs/emporium-plan.md Phase 5): at Pulse Breaker's cabinet in the grand hall, F,
 // the camera onto its screen and the game over the city, Start, a few seconds' play, Esc back to the hall
+// The cut scenes in play (scenes.ts): in at the Emporium's front doors for the first time, its scene; then not again
+await scene(
+  'cutscenes',
+  '30,40.6,0',
+  async (t) => {
+    const film = () => !!document.querySelector('.film.is-scene');
+    await t.page.keyboard.down('w');
+    await t.until("the Emporium's scene at its doors", film, null, 90000).finally(() => t.page.keyboard.up('w'));
+    const from = await t.where();
+    await t.step(`the scene at the doors, from ${from.join(', ')}`);
+    await t.until('it to come in, or be left out', () => !document.querySelector('.film') || !!window.__film?.ready, null, 90000);
+    await t.page.waitForTimeout(1500);
+    await t.page.keyboard.press('Escape');
+    await t.until('it skipped', () => !document.querySelector('.film'));
+    const to = await t.where();
+    if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.6) throw new Error(`moved by the scene, to ${to.join(', ')}`);
+    if (!(await t.page.evaluate(() => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('emporium')))) throw new Error('the scene not marked seen');
+    await t.step('skipped, back where he was, marked seen');
+    await t.go('w', 0.8, 'walking on into the hall');
+    if (await t.page.evaluate(film)) throw new Error('the scene came again');
+  },
+  SLOW,
+  undefined,
+  '&scenes'
+);
 await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.prompt('Pulse Breaker');
   await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);
