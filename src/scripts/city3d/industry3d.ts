@@ -145,7 +145,7 @@ function knoll(low: boolean) {
  * through and gulls stood about on it (near only; they fly in Phase 6) */
 function tip(low: boolean) {
   const [earth, dust, weeds, clods] = [toon(COVER.bare), toon(COVER.gravel), toon(COVER.dryGrass), toon(COVER.dirt)];
-  const [tyre, drum, rim, panel, feather, grey, bill] = ['#1e1d22', '#3f6f6a', '#8a4a32', '#7f8791', '#f1eee2', '#9c98a6', '#e8b422'].map((c) => toon(c));
+  const [tyre, drum, rim, panel, feather, grey, bill] = ['#1e1d22', '#3f6f6a', '#8a4a32', '#7f8791', '#eceff2', '#9c98a6', '#e8b422'].map((c) => toon(c));
   const LIFT = 0.03;
   site('ironside tip', TIP_MOUND.rect, (into) => {
     const b = new Batch();
