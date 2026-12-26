@@ -54,10 +54,10 @@ export const LOOKS = {
     curtains: ['#e8735a', '#e0a836', '#7c355a'], units: '#a34a5c', unitDoors: '#b65b6c', bed: '#7c355a', bedFold: '#e8735a', door: '#e8735a', doorPanels: '#cc5d46',
     boards: ['#94603f', '#885637'], lino: ['#e8d3c0', '#b98a80'], carpet: '#587089', bathFloor: '#a07a74', tile: '#f0dcd0', wood: '#6e4230',
   },
-  // Cool grey and indigo, coral and cyan, dark boards
+  // Cool grey and violet, coral and cyan, dark boards
   midnight: {
-    wall: '#cdd2dd', feature: '#56549a', sofa: '#d64f62', sofaDark: '#a93a4b', cushions: ['#38b6c6', '#f3e8d2'], rug: '#38b6c6',
-    curtains: ['#38b6c6', '#d64f62', '#38b6c6'], units: '#464b63', unitDoors: '#565c78', bed: '#d64f62', bedFold: '#38b6c6', door: '#56549a', doorPanels: '#474584',
+    wall: '#cdd2dd', feature: '#66509e', sofa: '#d64f62', sofaDark: '#a93a4b', cushions: ['#38b6c6', '#f3e8d2'], rug: '#38b6c6',
+    curtains: ['#38b6c6', '#d64f62', '#38b6c6'], units: '#464b63', unitDoors: '#565c78', bed: '#d64f62', bedFold: '#38b6c6', door: '#66509e', doorPanels: '#554288',
     boards: ['#6f5a52', '#645048'], lino: ['#c3c8d2', '#6f7690'], carpet: '#4a7078', bathFloor: '#66708a', tile: '#d3dcea', wood: '#54423c',
   },
 } as const satisfies Record<string, DeedLook>;
