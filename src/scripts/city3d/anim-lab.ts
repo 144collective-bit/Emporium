@@ -29,7 +29,7 @@
  *   program in turn (REEL), for a recording in one take.
  * - The address can set it all up for recordings: `prog` (`reel` for the
  *   reel), `gait`, `cam`, `floor`, `speed`, `gun`, `aim=0`, `pitch`,
- *   `outfit`, `orbit`, `compare=0`, `traces=0`, `score=0`,
+ *   `outfit`, `model=meshy` (docs/model-plan.md; `nmap=0` leaves his normal map off), `orbit`, `compare=0`, `traces=0`, `score=0`,
  *   `at`, `clip`, the clipping view (the top, trousers and shoes in colours far
  *   apart: docs/clothing-plan.md), and `detail=2`, the clothes as a phone
  *   builds them (the desktop's, 3, by default).
@@ -605,7 +605,9 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
   if ((outfit as Outfit).character) await loadHeads();
   // (a soldier's rifle: the guns' shapes in first)
   if (kind === 'soldier') await loadGuns();
-  const hero: Degen = createDegen(outfit, detail);
+  // (`model=meshy`: the new figure, Degen as a Meshy model, docs/model-plan.md; the old beside him is the code figure)
+  const meshy = q.get('model') === 'meshy' ? await import('./meshy-degen') : null;
+  const hero: Degen = meshy ? meshy.createMeshyDegen(await meshy.loadMeshyDegen(), { light: d.low || q.get('nmap') === '0' }) : createDegen(outfit, detail);
   const old: Degen = createDegen(outfit, detail);
   scene.add(hero.g, old.g);
   const loco = createLocomotion();

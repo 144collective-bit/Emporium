@@ -1,0 +1,155 @@
+// Degen as a Meshy model (docs/model-plan.md Phase 1): meshy-rig.ts moves a Meshy-rigged mesh onto
+// the game's skeleton: its bones mapped by side, turned into the game's rest pose (the arms down),
+// scaled to the code figure and weighted to the game's bones. Checked on a small made-up rig and on
+// the real model (src/assets/models/degen-base.glb).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { BONES, BONE_INDEX, makeSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
+import { gameBone, retarget, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
+
+function restOf() {
+  const sk = makeSkeleton();
+  sk.root.updateMatrixWorld(true);
+  const rest = {} as Record<BoneName, THREE.Vector3>;
+  for (const b of BONES) rest[b] = sk.bones[b].getWorldPosition(new THREE.Vector3());
+  return rest;
+}
+
+test('Meshy bones map to the game bone on their own side', () => {
+  assert.equal(gameBone('Hips', 0), 'hips');
+  assert.equal(gameBone('Spine02', 0), 'spine1');
+  assert.equal(gameBone('Spine', 0), 'chest');
+  assert.equal(gameBone('headfront', 0), 'head');
+  // The game's R bones are on +x, whatever Meshy calls the side
+  assert.equal(gameBone('LeftArm', 0.2), 'armR');
+  assert.equal(gameBone('RightForeArm', -0.3), 'foreL');
+  assert.equal(gameBone('LeftToeBase', 0.2), 'toeR');
+  assert.equal(gameBone('Tail', 0), null);
+});
+
+/** A little A-posed rig: hips, spine, neck, head, one arm out at 45 degrees, one leg, a vertex on each bone */
+function tinyRig(): MeshyInput {
+  const bones: MeshyBone[] = [
+    { name: 'Hips', parent: -1, at: [0, 1, 0] },
+    { name: 'Spine02', parent: 0, at: [0, 1.1, 0] },
+    { name: 'Spine01', parent: 1, at: [0, 1.25, 0] },
+    { name: 'Spine', parent: 2, at: [0, 1.4, 0] },
+    { name: 'neck', parent: 3, at: [0, 1.55, 0] },
+    { name: 'Head', parent: 4, at: [0, 1.65, 0] },
+    { name: 'LeftShoulder', parent: 3, at: [0.05, 1.5, 0] },
+    { name: 'LeftArm', parent: 6, at: [0.2, 1.5, 0] },
+    { name: 'LeftForeArm', parent: 7, at: [0.2 + 0.3 * Math.SQRT1_2, 1.5 - 0.3 * Math.SQRT1_2, 0] },
+    { name: 'LeftHand', parent: 8, at: [0.2 + 0.55 * Math.SQRT1_2, 1.5 - 0.55 * Math.SQRT1_2, 0] },
+    { name: 'LeftUpLeg', parent: 0, at: [0.1, 0.95, 0] },
+    { name: 'LeftLeg', parent: 10, at: [0.1, 0.5, 0] },
+    { name: 'LeftFoot', parent: 11, at: [0.1, 0.08, 0] },
+    { name: 'LeftToeBase', parent: 12, at: [0.1, 0, 0.12] },
+  ];
+  // A vertex at each joint (the hand's a little past the wrist, along the arm), a crown and a sole
+  const pts: [number, number, number, number][] = bones.map((b, i) => [...b.at, i]);
+  pts.push([0, 1.85, 0, 5]);
+  pts.push([0.1, 0, 0, 12]);
+  const hand = bones[9].at;
+  pts.push([hand[0] + 0.05 * Math.SQRT1_2, hand[1] - 0.05 * Math.SQRT1_2, 0, 9]);
+  const n = pts.length;
+  const position = new Float32Array(n * 3);
+  const normal = new Float32Array(n * 3);
+  const skinIndex = new Uint8Array(n * 4);
+  const skinWeight = new Float32Array(n * 4);
+  pts.forEach(([x, y, z, b], i) => {
+    position.set([x, y, z], i * 3);
+    normal.set([0, 0, 1], i * 3);
+    skinIndex[i * 4] = b;
+    skinWeight[i * 4] = 1;
+  });
+  return { bones, position, normal, tangent: null, skinIndex, skinWeight };
+}
+
+test('an A-posed arm is brought down to hang as the game arm does, its joints on the game joints', () => {
+  const rest = restOf();
+  const src = tinyRig();
+  const r = retarget(src, rest);
+  assert.deepEqual(r.unmapped, []);
+  const at = (i: number) => new THREE.Vector3(r.position[i * 3], r.position[i * 3 + 1], r.position[i * 3 + 2]);
+  // Each joint's vertex lands on its game joint (but the sole lift, which is the same for all)
+  const lift = rest.toeR.y - at(13).y;
+  for (const [i, g] of [
+    [0, 'hips'],
+    [5, 'head'],
+    [7, 'armR'],
+    [8, 'foreR'],
+    [9, 'handR'],
+    [11, 'shinR'],
+  ] as const) {
+    const d = at(i).add(new THREE.Vector3(0, lift, 0)).distanceTo(rest[g]);
+    assert.ok(d < 1e-4, `${g} off by ${d}`);
+  }
+  // The hand's vertex hangs below the wrist, straight down as the forearm does at rest
+  const past = at(src.position.length / 3 - 1).sub(at(9));
+  assert.ok(past.y < -0.01 && Math.abs(past.x) < 1e-4, `hand past the wrist: ${past.toArray()}`);
+  // The soles on the ground, the weights on the game's bones
+  let low = Infinity;
+  for (let i = 1; i < r.position.length; i += 3) low = Math.min(low, r.position[i]);
+  assert.ok(Math.abs(low) < 1e-6);
+  assert.equal(r.skinIndex[9 * 4], BONE_INDEX.handR);
+  assert.equal(r.skinWeight[9 * 4], 1);
+});
+
+test('the real model: every bone mapped, his size the code figure\'s, arms down, weights whole', async () => {
+  const buf = readFileSync(new URL('../src/assets/models/degen-base.glb', import.meta.url));
+  await MeshoptDecoder.ready;
+  // (GLTFLoader reads `self` for its image loader; the images then fail quietly, which is fine here)
+  (globalThis as { self?: unknown }).self ??= globalThis;
+  const gltf = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) as ArrayBuffer, '')
+    .catch(() => null);
+  // (the images can't decode in node; the geometry and the rig are all this needs)
+  assert.ok(gltf, 'the model parses');
+  gltf.scene.updateMatrixWorld(true);
+  let sm: THREE.SkinnedMesh | undefined;
+  gltf.scene.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) sm = o as THREE.SkinnedMesh;
+  });
+  assert.ok(sm);
+  const g = sm.geometry;
+  assert.ok(g.index!.count / 3 <= 40000, 'within the 40k triangles');
+  const flat = (a: THREE.BufferAttribute, size: number) => {
+    const out = new Float32Array(a.count * size);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < size; k++) out[i * size + k] = a.getComponent(i, k);
+    return out;
+  };
+  const bones: MeshyBone[] = sm.skeleton.bones.map((b, i) => {
+    const at = new THREE.Vector3().setFromMatrixPosition(sm!.skeleton.boneInverses[i].clone().invert());
+    return { name: b.name, parent: sm!.skeleton.bones.indexOf(b.parent as THREE.Bone), at: [at.x, at.y, at.z] };
+  });
+  const rest = restOf();
+  const r = retarget(
+    {
+      bones,
+      position: flat((g.attributes.position as THREE.BufferAttribute).clone().applyMatrix4(sm.bindMatrix), 3),
+      normal: flat(g.attributes.normal as THREE.BufferAttribute, 3),
+      tangent: null,
+      skinIndex: flat(g.attributes.skinIndex as THREE.BufferAttribute, 4),
+      skinWeight: flat(g.attributes.skinWeight as THREE.BufferAttribute, 4),
+    },
+    rest,
+  );
+  assert.deepEqual(r.unmapped, []);
+  const box = new THREE.Box3().setFromArray(r.position);
+  // On the ground; his crown a little over the game head's joint, as the code figure's
+  assert.ok(Math.abs(box.min.y) < 1e-6);
+  assert.ok(box.max.y > rest.head.y + 0.15 && box.max.y < rest.head.y + 0.35, `crown at ${box.max.y}`);
+  // Arms down: nothing much wider than the shoulders and the hands (no A-pose left)
+  assert.ok(box.max.x < 0.3 && box.min.x > -0.3, `width ${box.min.x}..${box.max.x}`);
+  // Every vertex's weights add to one, on real game bones
+  for (let i = 0; i < r.skinWeight.length; i += 4) {
+    const s = r.skinWeight[i] + r.skinWeight[i + 1] + r.skinWeight[i + 2] + r.skinWeight[i + 3];
+    assert.ok(Math.abs(s - 1) < 1e-4);
+    for (let k = 0; k < 4; k++) assert.ok(r.skinIndex[i + k] < BONES.length);
+  }
+});

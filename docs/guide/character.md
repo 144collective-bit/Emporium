@@ -15,6 +15,15 @@ keep it up to date when what it describes changes.
   character screen) and Phase 5 (the crowds and soldiers on the new body,
   skinned on the GPU from baked clips; fighters and other players stepping
   with planted feet) are built: every figure in the city is the one body.
+- **Degen as a Meshy model** (the owner's call, 2026-12-26) is planned in
+  `docs/model-plan.md`: a base body made in Meshy
+  (`src/assets/models/degen-base.glb`, 40k triangles, Meshy's 24-bone rig),
+  the clothes made for it after. Phase 1 is the lab only
+  (`?anim&model=meshy`): `meshy-rig.ts` (DOM-free) `retarget()` moves his
+  mesh onto the game's skeleton (into its rest pose, scaled to the code
+  figure, weighted to its bones by side), `meshy-degen.ts` loads him in his
+  own chunk (`loadMeshyDegen()`) and hands back a `Degen`
+  (`createMeshyDegen()`), so whatever poses the code figure poses him.
 - **The clothes** (the owner's call: higher quality, no clipping) are
   planned in `docs/clothing-plan.md`: layers that move together (an outer
   garment weighted as what's under it, a gap held), the trousers as one

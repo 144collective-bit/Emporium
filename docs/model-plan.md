@@ -46,21 +46,38 @@ All in the owner's Meshy account (API), 49 credits:
 - Shots: `docs/characters-shots/meshy-base-reference.png` (the cleaned-up
   reference), `meshy-base-rig.png` (front, side, and on Meshy's walk).
 
-## Phase 1: him in the lab (to do)
+## Phase 1: him in the lab (built 2026-12-26, for the owner's look)
 
-- Load the model through `lazy()` (its own chunk) with three's GLTFLoader
-  and the meshopt decoder; a `?lab` view of him beside the code figure.
-- **Scale him to the existing figure**: his feet, hips (`HIP_Y`) and the
-  top of his head matched to the code body at scale 1, then
-  `FIGURE_SCALE` as for everyone else.
-- **Retarget**: Meshy's bones mapped onto the game's (`BONES` in
-  skeleton.ts) by their rest poses, so `poseSkeleton()`, the motion
-  capture, the animator and the fight clips drive him unchanged. The
-  fingers stay closed in a fist pose for now (no finger bones), or the
-  hands are re-weighted onto finger bones of our own.
-- **His look**: the colour texture on the city's flat toon shading with
-  the ink outline, as every figure; the normal map kept for the shading's
-  detail on the desktop, left off on phones.
+- **`?anim&model=meshy`**: the lab with him as the new figure, the code
+  figure beside him as the old (`compare=0` alone; `nmap=0` leaves his
+  normal map off). Every program drives him: the motion capture's idle,
+  walk and run, the fight's clips, the guns' aim on `reachArm()`.
+- **`meshy-degen.ts`** (the view): the model in its own chunk
+  (`loadMeshyDegen()`, through `lazy()`), three's GLTFLoader with the
+  meshopt decoder; `createMeshyDegen(src, { light })` hands back a `Degen`
+  (character.ts): the game's skeleton (`makeSkeleton()`), his mesh bound to
+  it at rest, `update()` posing it with `poseSkeleton()`. One draw call;
+  the city's toon material (`toon()`) on his colour texture, his normal map
+  on the desktop only (`light` leaves it off); the ink outline is the post
+  pass's, as every figure's.
+- **`meshy-rig.ts`** (the rules, DOM-free, on `DOM_FREE`): `retarget()`
+  turns Meshy's bones into the game's rest pose (the A-pose's arms brought
+  down to hang, the feet ahead), skins the mesh into it on the CPU, scales
+  him so his head's joint is at the game head's height over his soles (his
+  crown then about where the code figure's is), moves each bone's share of
+  the mesh so its joint lands on the game's joint, sets his soles on the
+  ground, and gives each Meshy bone's weight to its game bone, by side
+  (`gameBone()`: the game's `R` bones are on +x, Meshy's `Left`). The
+  fingers take no weight: his hands stay open whatever the grip.
+- **Tests** (`tests/meshy-rig.test.ts`): the bones' map, a little A-posed
+  rig's joints landing on the game's with the arm hanging, and the real
+  model: every bone mapped, on the ground, his crown the code figure's,
+  no A-pose left, every vertex's weights whole.
+- **Left for later:** finger bones (the grip shows on the code figure's
+  hands, not his); the body's shading is blotchy in places (Meshy's own
+  shading in the texture and toon bands on the body's lumps, with or
+  without the normal map), mostly under his clothes once Phase 3 dresses
+  him.
 
 ## Phase 2: the player on foot (to do)
 
