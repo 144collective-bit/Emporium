@@ -79,17 +79,39 @@ All in the owner's Meshy account (API), 49 credits:
   without the normal map), mostly under his clothes once Phase 3 dresses
   him.
 
-## Phase 2: the player on foot (to do)
+## Phase 3: his clothes (built 2026-12-26, for the owner's look; done before Phase 2, the owner's pick)
+
+- **He wears the wardrobe** that's there, every outfit, rather than new
+  clothes made for him: `createMeshyDegen(src, { outfit })` builds the
+  outfit's pieces on the same skeleton through `createDegen()`'s new
+  `Fit` (character.ts; without one, every other figure is built as
+  before). Left off: the code figure's own body (`head`, `mask`,
+  `features`, `fingers`, `hands`, `fists`, the hair, a character's head and
+  gloves); his Meshy head and hands are his own.
+- **The hats, shades and face gear fitted to his head** (`fitHead()` in
+  meshy-rig.ts): each point scaled about the head bone so the code head's
+  crown (its points above the head bone) fills his, middles and tops met,
+  by its weight on the head (the shades' chain only partly).
+- **His body hidden under the clothes** (`coveredBy()`, `uncovered()`):
+  the garments that cover the body (not the head's pieces, the hands',
+  the lenses, the chain or the marks) laid into a 1 cm grid at rest; a
+  body vertex is under them with cloth within `COVER_OUT` (5 cm) outside
+  it or `COVER_IN` (7 cm) inside it (where his body comes through), never
+  his head or hands; a triangle goes once two of its corners do. Nothing of
+  him comes through the suit standing, running, aiming or crouching.
+- In the lab, `?anim&model=meshy` dresses him in the outfit (`outfit=`,
+  `wear=` as for the code figure); `bare=1` takes his clothes off.
+- **Tests:** the cover (cloth just outside, coming through, too far, to
+  the side, skipped), the triangles, the head fit.
+- **Left for later:** a white ring of the shirt's collar shows round his
+  neck from behind (his neck is thinner than the code neck the collars
+  fit); bare forearms (the tee) are the code skin tone, his hands Meshy's
+  paler one; his hands still don't close (no finger bones).
+
+## Phase 2: the player in the city (to do, next)
 
 - Degen on foot, at the wheel, on the bikes, in the kart and boats is the
-  model; other players, the crowd and the Fight Club's fighters stay the
-  code body (one instanced body for hundreds).
-- The phone tier, the budgets (`npm run budget`: a new row for the model)
-  and `?bench` before and after; the smoke run.
-
-## Phase 3: his clothes (to do)
-
-- The suit, shirt and tie, the cap, the shades and the chain made for the
-  model (fitted to his base layer, weighted as his skin), in the art's
-  look; then the rest of the wardrobe moved over a piece at a time, with
-  the clipping tests run on the new body.
+  model in his outfit; other players, the crowd and the Fight Club's
+  fighters stay the code body (one instanced body for hundreds).
+- The phone tier, the budgets (`npm run budget`) and `?bench` before and
+  after; the smoke run.

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BONES, BONE_INDEX, makeSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
-import { gameBone, retarget, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
+import { COVER_IN, COVER_OUT, coveredBy, fitHead, gameBone, retarget, uncovered, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
 
 function restOf() {
   const sk = makeSkeleton();
@@ -152,4 +152,45 @@ test('the real model: every bone mapped, his size the code figure\'s, arms down,
     assert.ok(Math.abs(s - 1) < 1e-4);
     for (let k = 0; k < 4; k++) assert.ok(r.skinIndex[i + k] < BONES.length);
   }
+});
+
+// Phase 3: the wardrobe on him (meshy-degen.ts through createDegen()'s `Fit`)
+
+test('the body is covered where a garment lies just outside it or where it comes through, not further off', () => {
+  // A flat sheet of cloth at z = 0, 40 cm square
+  const cloth = new THREE.PlaneGeometry(0.4, 0.4, 8, 8);
+  const cover = [{ position: cloth.attributes.position.array, index: cloth.index!.array }];
+  // Body points facing +z at several depths behind it and in front of it
+  const zs = [-0.02, -(COVER_OUT - 0.01), -(COVER_OUT + 0.03), COVER_IN - 0.015, COVER_IN + 0.03];
+  const position = new Float32Array(zs.flatMap((z) => [0.05, 0.05, z]));
+  const normal = new Float32Array(zs.flatMap(() => [0, 0, 1]));
+  const got = Array.from(coveredBy(position, normal, cover));
+  assert.deepEqual(got, [1, 1, 0, 1, 0]);
+  // Skipped points (his head, his hands) are never covered
+  assert.deepEqual(Array.from(coveredBy(position, normal, cover, () => true)), [0, 0, 0, 0, 0]);
+  // Off to the side of the cloth: not covered
+  assert.deepEqual(Array.from(coveredBy(new Float32Array([0.5, 0, -0.02]), new Float32Array([0, 0, 1]), cover)), [0]);
+});
+
+test('a triangle goes under the clothes once two of its corners do', () => {
+  const index = [0, 1, 2, 1, 2, 3, 2, 3, 4];
+  assert.deepEqual(uncovered(index, new Uint8Array([1, 0, 0, 0, 0])), index);
+  assert.deepEqual(uncovered(index, new Uint8Array([1, 1, 0, 0, 0])), [1, 2, 3, 2, 3, 4]);
+  assert.deepEqual(uncovered(index, new Uint8Array([1, 1, 1, 1, 1])), []);
+});
+
+test('the hats are fitted from the code head to his: the crown filled, the middle and the top met, partly on the head partly', () => {
+  const from = new THREE.Box3(new THREE.Vector3(-0.1, 1.1, -0.1), new THREE.Vector3(0.1, 1.3, 0.12));
+  const to = new THREE.Box3(new THREE.Vector3(-0.08, 1.1, -0.11), new THREE.Vector3(0.12, 1.25, 0.09));
+  const pivot = 1.07;
+  const near = (a: number[], b: number[]) => a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+  // The code crown's corners land on his
+  assert.ok(near(fitHead([-0.1, 1.3, -0.1], 1, pivot, from, to), [-0.08, 1.25, -0.11]));
+  assert.ok(near(fitHead([0.1, 1.3, 0.12], 1, pivot, from, to), [0.12, 1.25, 0.09]));
+  // The head bone's height stays put
+  assert.equal(fitHead([0, pivot, 0.01], 1, pivot, from, to)[1], pivot);
+  // Off the head, nothing moves; half on it, half way
+  assert.deepEqual(fitHead([0.1, 1.3, 0.12], 0, pivot, from, to), [0.1, 1.3, 0.12]);
+  const half = fitHead([0.1, 1.3, 0.12], 0.5, pivot, from, to);
+  assert.ok(near(half, [0.11, 1.275, 0.105]));
 });

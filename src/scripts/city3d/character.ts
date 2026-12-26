@@ -515,7 +515,25 @@ function atlasUV(geo: THREE.BufferGeometry, id: MarkId) {
 let figure: Detail = 2;
 export const figureDetail = (q: Detail) => void (figure = q);
 
-export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
+/**
+ * Another body wearing the wardrobe (docs/model-plan.md Phase 3: Degen as a
+ * Meshy model): `createDegen()` leaves out the items `skip` names (the
+ * figure's own head, face and hands), hands each worn piece, skinned at
+ * rest, to `warp` with the code head's crown (above the head bone) to fit
+ * the hats and shades to the other head, then calls `body` with the
+ * garments that cover the body (skinned at rest) to put the body under them.
+ */
+export interface Fit {
+  skip: (id: string) => boolean;
+  warp?: (g: THREE.BufferGeometry, crown: THREE.Box3) => void;
+  body: (root: THREE.Object3D, skeleton: THREE.Skeleton, cover: THREE.BufferGeometry[]) => void;
+}
+/** The pieces that cover the body (not the head's, the hands', the lenses, the chain, the marks or what's carried) */
+function covers(p: Piece) {
+  return p.joint !== 'head' && p.joint !== 'handL' && p.joint !== 'handR' && p.mat !== 'lens' && p.mat !== 'bare' && p.mat !== 'logo' && p.mat !== 'neon';
+}
+
+export function createDegen(o: Outfit = PLAYER, q: Detail = figure, fit?: Fit): Degen {
   const sk = makeSkeleton();
   sk.root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(sk.list);
@@ -524,8 +542,21 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
   const print = o.pattern && o.pattern !== 'plain' ? o.pattern : null;
   const stretch = stretchOf(o);
   const pivot = sk.bones.head.getWorldPosition(new THREE.Vector3());
+  const cover: THREE.BufferGeometry[] = [];
+  // (the code head's crown, what the hats are fitted to: its points above the head bone)
+  const crown = new THREE.Box3();
+  if (fit?.warp) {
+    const head = items(q, true).find((it) => it.id === 'head');
+    for (const p of head?.pieces ?? []) {
+      const g = skinPiece(p, sk.j[p.joint].matrixWorld, new THREE.Color());
+      if (stretch.some((v) => v !== 1)) stretchHead(g, stretch, pivot);
+      const pos = g.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) if (pos.getY(i) > pivot.y + 0.03) crown.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
+      g.dispose();
+    }
+  }
   for (const it of items(q, true)) {
-    if (!it.when(o)) continue;
+    if (!it.when(o) || fit?.skip(it.id)) continue;
     for (const src of it.pieces) {
       let p = src;
       // A mark: pointed at its cell in the logo atlas (or left off when there's none)
@@ -549,6 +580,8 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
       if (!skinned.has(key)) skinned.set(key, { mat, list: [] });
       const g = skinPiece(p, sk.j[p.joint].matrixWorld, color);
       if (stretch.some((v) => v !== 1)) stretchHead(g, stretch, pivot);
+      if (fit?.warp) fit.warp(g, crown);
+      if (fit && covers(p)) cover.push(g);
       if (p.logo) p.geo.dispose();
       // (the print is laid out on the cloth where it is at rest, so it moves with it)
       if (mat === 'pattern') {
@@ -558,6 +591,7 @@ export function createDegen(o: Outfit = PLAYER, q: Detail = figure): Degen {
       skinned.get(key)!.list.push(g);
     }
   }
+  if (fit) fit.body(sk.root, skeleton, cover);
   const bind = new THREE.Matrix4();
   for (const b of skinned.values()) {
     const geo = mergeGeometries(b.list)!;

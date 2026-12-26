@@ -257,3 +257,114 @@ export function retarget(src: MeshyInput, rest: Record<BoneName, THREE.Vector3>)
   }
   return { position, normal, tangent, skinIndex, skinWeight, scale, unmapped };
 }
+
+/* ---------- Dressed (Phase 3): the body hidden under the clothes, the hats fitted to his head ---------- */
+
+/** How far out from the body a garment counts as over it, and how far in (where the body comes through it) */
+export const COVER_OUT = 0.05;
+export const COVER_IN = 0.07;
+/** The cover grid's cell */
+const CELL = 0.01;
+
+/**
+ * Which of the body's vertices are under the clothes: a garment's surface
+ * within `COVER_OUT` outside the vertex along its normal, or within
+ * `COVER_IN` inside it (where the body comes through the cloth). The
+ * garments (`cover`: geometries skinned at rest, the figure's space) are
+ * laid into a grid of 1 cm cells first. `skip` vertices (the head) are never
+ * covered.
+ */
+export function coveredBy(position: ArrayLike<number>, normal: ArrayLike<number>, cover: { position: ArrayLike<number>; index: ArrayLike<number> | null }[], skip?: (i: number) => boolean): Uint8Array {
+  const box = new THREE.Box3();
+  for (const c of cover) for (let i = 0; i < c.position.length; i += 3) box.expandByPoint(v.set(c.position[i], c.position[i + 1], c.position[i + 2]));
+  const nv = position.length / 3;
+  const out = new Uint8Array(nv);
+  if (box.isEmpty()) return out;
+  box.expandByScalar(COVER_OUT + CELL);
+  const nx = Math.ceil((box.max.x - box.min.x) / CELL);
+  const ny = Math.ceil((box.max.y - box.min.y) / CELL);
+  const nz = Math.ceil((box.max.z - box.min.z) / CELL);
+  const grid = new Uint8Array(nx * ny * nz);
+  const cell = (x: number, y: number, z: number) => {
+    const i = Math.floor((x - box.min.x) / CELL);
+    const j = Math.floor((y - box.min.y) / CELL);
+    const k = Math.floor((z - box.min.z) / CELL);
+    return i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? -1 : (k * ny + j) * nx + i;
+  };
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c3 = new THREE.Vector3();
+  for (const c of cover) {
+    const P = c.position;
+    const tri = c.index ? c.index.length : P.length / 3;
+    for (let t = 0; t < tri; t += 3) {
+      const i0 = c.index ? c.index[t] : t;
+      const i1 = c.index ? c.index[t + 1] : t + 1;
+      const i2 = c.index ? c.index[t + 2] : t + 2;
+      a.set(P[i0 * 3], P[i0 * 3 + 1], P[i0 * 3 + 2]);
+      b.set(P[i1 * 3], P[i1 * 3 + 1], P[i1 * 3 + 2]);
+      c3.set(P[i2 * 3], P[i2 * 3 + 1], P[i2 * 3 + 2]);
+      // Points across the triangle no further apart than half a cell
+      const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c3), c3.distanceTo(a)) / (CELL / 2)));
+      for (let u = 0; u <= n; u++)
+        for (let s = 0; s <= n - u; s++) {
+          const fu = u / n;
+          const fs = s / n;
+          const fw = 1 - fu - fs;
+          const k = cell(a.x * fw + b.x * fu + c3.x * fs, a.y * fw + b.y * fu + c3.y * fs, a.z * fw + b.z * fu + c3.z * fs);
+          if (k >= 0) grid[k] = 1;
+        }
+    }
+  }
+  const step = CELL / 2;
+  for (let i = 0; i < nv; i++) {
+    if (skip?.(i)) continue;
+    const x = position[i * 3];
+    const y = position[i * 3 + 1];
+    const z = position[i * 3 + 2];
+    n.set(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]).normalize();
+    for (let d = -COVER_IN; d <= COVER_OUT; d += step) {
+      const k = cell(x + n.x * d, y + n.y * d, z + n.z * d);
+      if (k >= 0 && grid[k]) {
+        out[i] = 1;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** The triangles left showing: those with at most one corner covered (a triangle across a garment's edge goes under it) */
+export function uncovered(index: ArrayLike<number>, covered: Uint8Array): number[] {
+  const keep: number[] = [];
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t];
+    const b = index[t + 1];
+    const c = index[t + 2];
+    if (covered[a] + covered[b] + covered[c] >= 2) continue;
+    keep.push(a, b, c);
+  }
+  return keep;
+}
+
+/**
+ * The hats, shades and face gear fitted from the code head to his: each
+ * point scaled about the head bone so the code head's crown (`from`, its
+ * points above the head bone) fills his (`to`), its middle on his middle,
+ * the tops level; a point only partly on the head (the shades' chain) only
+ * that far.
+ */
+export function fitHead(p: [number, number, number], w: number, pivotY: number, from: THREE.Box3, to: THREE.Box3): [number, number, number] {
+  if (w <= 0 || from.isEmpty() || to.isEmpty()) return p;
+  const sx = (to.max.x - to.min.x) / (from.max.x - from.min.x);
+  const sz = (to.max.z - to.min.z) / (from.max.z - from.min.z);
+  const sy = (to.max.y - pivotY) / (from.max.y - pivotY);
+  const cx = (from.max.x + from.min.x) / 2;
+  const cz = (from.max.z + from.min.z) / 2;
+  const tx = (to.max.x + to.min.x) / 2;
+  const tz = (to.max.z + to.min.z) / 2;
+  const x = tx + (p[0] - cx) * sx;
+  const y = pivotY + (p[1] - pivotY) * sy;
+  const z = tz + (p[2] - cz) * sz;
+  return [p[0] + (x - p[0]) * w, p[1] + (y - p[1]) * w, p[2] + (z - p[2]) * w];
+}

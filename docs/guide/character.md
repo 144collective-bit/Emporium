@@ -24,6 +24,10 @@ keep it up to date when what it describes changes.
   figure, weighted to its bones by side), `meshy-degen.ts` loads him in his
   own chunk (`loadMeshyDegen()`) and hands back a `Degen`
   (`createMeshyDegen()`), so whatever poses the code figure poses him.
+  Phase 3 dresses him in the wardrobe: `createDegen(o, q, fit)` with a
+  `Fit` leaves the code body's own items off, fits the head's pieces to
+  his head (`fitHead()`) and puts his body under the clothes with what
+  they cover hidden (`coveredBy()`, `uncovered()`).
 - **The clothes** (the owner's call: higher quality, no clipping) are
   planned in `docs/clothing-plan.md`: layers that move together (an outer
   garment weighted as what's under it, a gap held), the trousers as one
