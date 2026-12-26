@@ -6,8 +6,7 @@
  * - **The fence**: patched tin in three weathered tones on posts, its ribs near only; scrub grown through its gaps.
  * - **The stacks**: crushed shells, each a pressed body and a flattened cabin in a faded colour of its own, turned a
  *   touch out of line; their dark windows, bumpers and hubs near only.
- * - **The crane**: a turntable on a concrete footing, a cab, a boom in two lengths with its ram, the grab hung from its
- *   tip. It stands still (its swing is Phase 6's).
+ * - **The crane's** concrete footing and turntable; its cab, boom and grab turn over them (ironlife3d.ts, Phase 6).
  * - **The baler**: a press in a frame, a hopper over one end, its bales by it; **the tyre heaps**: tyres lying in tiers
  *   near, a dark core from afar.
  */
@@ -17,11 +16,9 @@ import { site } from './tilework';
 import { SLAB } from './world';
 import { COVER, PLANT } from './palette';
 import { BALE, BALER, BALES, CRANE, FENCES, GAPS, SHELL, STACKS, TYRE_HEAPS, YARD } from './ironscrap';
-import { GLASS } from './ironpower3d';
 import type { Rect } from './industry';
 
 const S = SLAB;
-type V3 = [number, number, number];
 
 const STEEL = toon('#2b2a33');
 const GREY = toon('#6b6878');
@@ -45,14 +42,6 @@ const hash01 = (a: number, b: number, k: number) => {
 };
 const box = (b: Batch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: THREE.Material) =>
   b.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), m);
-function beam(b: Batch, p: V3, q: V3, w: number, h: number, m: THREE.Material) {
-  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-  const g = new THREE.BoxGeometry(w, h, d.length());
-  // (its long side along the line, its height kept upright: never rolled over)
-  g.applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(...q), new THREE.Vector3(...p), new THREE.Vector3(0, 1, 0)));
-  b.add(g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), m);
-}
-
 function drawFence(b: Batch, low: boolean) {
   FENCES.forEach(([x0, z0, x1, z1, h], n) => {
     const alongX = x1 - x0 > z1 - z0;
@@ -119,35 +108,11 @@ function drawStacks(b: Batch, low: boolean) {
   });
 }
 
+/** The crane's footing and its turntable's ring (all above it turns: ironlife3d.ts) */
 function drawCrane(b: Batch, low: boolean) {
-  const { at: [x, z], base, baseH, deck, turn, boom, grab } = CRANE;
-  /** A point `out` along the boom's way, `up`, `side` across it */
-  const p = (out: number, up: number, side = 0): V3 => [x + Math.cos(turn) * out - Math.sin(turn) * side, S + up, z + Math.sin(turn) * out + Math.cos(turn) * side];
-  const block = (o0: number, o1: number, y0: number, y1: number, s0: number, s1: number, m: THREE.Material) =>
-    b.add(new THREE.BoxGeometry(o1 - o0, y1 - y0, s1 - s0).rotateY(-turn).translate(...p((o0 + o1) / 2, (y0 + y1) / 2, (s0 + s1) / 2)), m);
+  const { at: [x, z], base, baseH, deck } = CRANE;
   box(b, x - base, S, z - base, x + base, S + baseH, z + base, CONCRETE);
   b.add(new THREE.CylinderGeometry(deck.r * 0.8, deck.r * 0.8, deck.y - baseH + 0.02, low ? 10 : 16).translate(x, S + (deck.y + baseH) / 2, z), STEEL);
-  // The deck, the engine house behind, the cab beside the boom's foot
-  block(-1.7, 1.1, deck.y, deck.y + 0.25, -0.95, 0.95, STEEL);
-  block(-1.65, -0.35, deck.y + 0.25, deck.y + 1.35, -0.85, 0.85, YELLOW);
-  block(0.05, 1.0, deck.y + 0.25, deck.y + 1.65, 0.28, 0.92, YELLOW);
-  block(0.12, 1.015, deck.y + 0.85, deck.y + 1.5, 0.34, 0.86, GLASS);
-  // The boom: two lengths, its elbow's pin, the ram under it
-  const [f, e, t] = [boom.foot, boom.elbow, boom.tip];
-  beam(b, p(f[0], f[1], -0.2), p(e[0], e[1], -0.2), 0.34, 0.5, YELLOW);
-  beam(b, p(e[0], e[1], -0.2), p(t[0], t[1], -0.2), 0.26, 0.36, YELLOW);
-  beam(b, p(0.95, deck.y + 0.3, -0.2), p(f[0] + (e[0] - f[0]) * 0.62, f[1] + (e[1] - f[1]) * 0.62, -0.2), 0.16, 0.16, GREY);
-  // The grab: its rope, its head, its tines closed in
-  const y = t[1] - grab.drop;
-  beam(b, p(t[0], t[1], -0.2), p(t[0], y, -0.2), 0.07, 0.07, STEEL);
-  const g = p(t[0], y, -0.2);
-  b.add(new THREE.CylinderGeometry(0.2, 0.3, 0.34, 8).translate(g[0], g[1], g[2]), GREY);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    beam(b, [g[0] + c * 0.22, g[1] - 0.1, g[2] + s * 0.22], [g[0] + c * grab.r, g[1] - 0.42, g[2] + s * grab.r], 0.12, 0.1, RUST);
-    beam(b, [g[0] + c * grab.r, g[1] - 0.4, g[2] + s * grab.r], [g[0] + c * 0.24, g[1] - 0.95, g[2] + s * 0.24], 0.12, 0.08, RUST);
-  }
 }
 
 function drawBaler(b: Batch, low: boolean) {

@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, under way: 6a, its data, done 2026-12-26): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, under way: 6a, its data, and 6b, drawn, done 2026-12-26): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -446,9 +446,17 @@ word to go through the phase, 2026-12-26):
   trailers), gulls over the tip, eight workers and four works' shifts that
   change over every four minutes, and the yards' floodlight masts. Nothing
   reads it yet.
-- [ ] **6b. Drawn:** all of that in the quarter's chunk, still under reduced
-  motion; the masts solid, their pools of light at the boot; the workers in
-  hi-vis in the crowd's spare slots.
+- [x] **6b. Drawn** (2026-12-26): `ironlife3d.ts`, registered from the
+  quarter's chunk. Every machine is made of boxes, so the crane above its
+  footing, the scrapers' arms, the forklifts and the gulls are one instanced
+  mesh, a colour a box, and the smoke one more: two draws on every tier,
+  placed from the clock while you're near, still under reduced motion. The
+  floodlight masts are sites, solid, their pools of light the boot's. The
+  workers and the shifts go into the crowd's spare slots, in hi-vis (a
+  district of their own in `crowdlook.ts`, `works`); phones get half.
+  **Phone numbers** (the low tier, the city's own `?fps` counter): 193 draws
+  over the ring and about 197 at street level on Ironside Road, against 189
+  and 193 after Phase 5.
 - [ ] **6c. The trucks:** a route of their own from the depot to the Docks'
   gate and back (`routes.ts`).
 - [ ] **6d. The sound:** the `industry` layer.

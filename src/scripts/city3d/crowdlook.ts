@@ -33,6 +33,7 @@ import { inUptown } from './uptown';
 import { NORTH_RECT } from './uptownnorth';
 import { WESTLAKE_RECT } from './westlake';
 import { inDocks } from './docks';
+import { inIronside } from './industry';
 import { inYards } from './southfield';
 import { CREST_RECT, FOOTHILL_Z } from './crestmont';
 import { TERRAIN_RECT } from './terrain';
@@ -47,7 +48,7 @@ import { SITE as AIRPORT_SITE } from './airfield';
 import { KART2_LAND } from './kartswitch';
 import { RIVER, SOUTH_ROW } from './layout';
 
-export type District = 'town' | 'trenches' | 'ends' | 'uptown' | 'park' | 'docks' | 'yards' | 'crest' | 'strip' | 'beach' | 'suburb' | 'lot9' | 'mall' | 'airport' | 'karts' | 'airbase';
+export type District = 'town' | 'trenches' | 'ends' | 'uptown' | 'park' | 'docks' | 'yards' | 'works' | 'crest' | 'strip' | 'beach' | 'suburb' | 'lot9' | 'mall' | 'airport' | 'karts' | 'airbase';
 export type Role = 'walk' | 'idle' | 'jog' | 'kid' | 'worker' | 'guard' | 'shopper' | 'cyclist' | 'boater' | 'golfer';
 
 /** The kinds the crowd's meshes carry: the desktop's, and the phones' (one more than the two they had: the owner's call) */
@@ -88,6 +89,7 @@ export function districtAt(x: number, z: number): District {
   if (inRect(WESTLAKE_RECT, x, z)) return 'park';
   if (inDocks(x, z)) return 'docks';
   if (inYards(x, z)) return 'yards';
+  if (inIronside(x, z)) return 'works';
   if (inRect(CREST_RECT, x, z) || inRect(CREST_EAST, x, z)) return 'crest';
   if (inStrip(x, z)) return 'strip';
   if (inLot9(x, z)) return 'lot9';
@@ -307,6 +309,7 @@ export const STYLES: Record<District, Style> = {
     waist: 0,
   },
   yards: null!,
+  works: null!,
   // Crestmont: smart casual, pale suits with the collar open, pastels, bucket hats, gold lenses
   crest: {
     ...TOWN,
@@ -497,6 +500,8 @@ export const STYLES: Record<District, Style> = {
   },
 };
 STYLES.yards = { ...STYLES.docks, lenses: [GREEN, '#5a5a6a'] };
+// Ironside Works: the port's work clothes, everyone at work there in hi-vis (`dress()`)
+STYLES.works = { ...STYLES.docks };
 // The Ends (Endswood): The Trenches' streetwear, more track and slides, fewer suits still
 STYLES.ends = {
   ...STYLES.trenches,
@@ -666,7 +671,7 @@ function clothed(r: () => number, where: Where): Outfit {
     out.build = 1.06 + r() * 0.08;
     return out;
   }
-  if (role === 'worker' && (district === 'docks' || district === 'yards')) {
+  if ((role === 'worker' && (district === 'docks' || district === 'yards')) || (district === 'works' && (role === 'worker' || role === 'idle'))) {
     out.kind = fit('hoodie', kinds);
     out.top = pick(r, HI_VIS);
     out.bottom = pick(r, ['#2b2b36', '#1d2550', '#3a3a48']);
@@ -722,5 +727,28 @@ function clothed(r: () => number, where: Where): Outfit {
   }
   hat(r, s, kind, out);
   extras();
+  return out;
+}
+
+/* ---------- Dressed late ---------- */
+
+/** What someone's put in when what they'd wear isn't to be had: the nearest first */
+const LEGS_TO_HAND: NonNullable<Outfit['bottoms']>[] = ['cargo', 'joggers', 'denim', 'chinos', 'trousers', 'shorts'];
+const FEET_TO_HAND: NonNullable<Outfit['shoeStyle']>[] = ['boot', 'sneaker', 'runner', 'hightop', 'derby', 'loafer', 'dress', 'slide'];
+/**
+ * An outfit for someone dressed after the crowd was made (life.ts `addPeople()`): the crowd's meshes carry only what
+ * somebody wore at the start, so trousers or shoes nobody had on would leave them without legs or feet. `can` says
+ * whether an outfit's legs (or feet) can be drawn; what can't is swapped for the first of its kind that can.
+ */
+export function coverUp(o: Outfit, can: (part: 'legs' | 'feet', o: Outfit) => boolean): Outfit {
+  let out = o;
+  if (!can('legs', out)) {
+    const b = LEGS_TO_HAND.find((bottoms) => can('legs', { ...out, bottoms }));
+    if (b) out = { ...out, bottoms: b };
+  }
+  if (!can('feet', out)) {
+    const f = FEET_TO_HAND.find((shoeStyle) => can('feet', { ...out, shoeStyle }));
+    if (f) out = { ...out, shoeStyle: f };
+  }
   return out;
 }

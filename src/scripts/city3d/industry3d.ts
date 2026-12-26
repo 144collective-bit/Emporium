@@ -17,6 +17,7 @@ import { registerPower } from './ironpower3d';
 import { registerWater } from './ironwater3d';
 import { registerWorks } from './ironworks3d';
 import { registerScrap } from './ironscrap3d';
+import { registerLife } from './ironlife3d';
 import { KNOLL_MOUND, KNOLL_RECT, KNOLL_SCRUB, KNOLL_STONES, domeY, knollPoint, type Mound } from './ironknoll';
 import { TIP_BITS, TIP_GULLS, TIP_MOUND } from './ironscrap';
 import { BOLLARD, HALF, IRON_BOLLARDS, IRON_CROSSINGS, IRON_LANES, IRON_PATHS, IRON_STREETS, PATH_W, offsetLine, type IronStreet, type Pt, type Rect } from './industry';
@@ -182,7 +183,7 @@ function tip(low: boolean) {
   });
 }
 
-export function register({ low }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
+export function register({ low, scene, tick }: { low: boolean; scene: THREE.Scene | null; tick?: (f: Tick) => void }) {
   const asphalt = toon(ROAD.asphalt);
   const yellow = toon(ROAD.yellow);
   const cinder = toon(STONE.edge);
@@ -198,6 +199,8 @@ export function register({ low }: { low: boolean; scene: THREE.Scene | null; tic
   registerWorks(low);
   // The scrapyard (ironscrap3d.ts, Phase 5)
   registerScrap(low);
+  // What moves, the workers and the floodlights (ironlife3d.ts, Phase 6)
+  registerLife(low, scene, tick);
   // The knoll the ring bends round (ironknoll.ts, Phase 4c)
   knoll(low);
   // The tip's mound in the south-west corner (ironscrap.ts, Phase 5c)

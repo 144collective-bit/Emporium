@@ -146,4 +146,6 @@ test('the floodlight masts stand on the yards, clear of everything', () => {
     assert.ok(Math.abs(Math.hypot(x - CRANE.at[0], z - CRANE.at[1])) > CRANE.boom.tip[0] + SHELL.l);
   }
   assert.ok(FLOOD.h < 12.5);
+  // (solid in the city)
+  assert.equal(SOLIDS.length - SOLIDS.filter((s) => !FLOOD_SOLIDS.some((f) => f[0] === s[0] && f[1] === s[1])).length, FLOODS.length);
 });

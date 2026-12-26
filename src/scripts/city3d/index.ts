@@ -28,6 +28,7 @@ import { SUN_LAMPS } from './sunridge';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, SUN_SPAWNS } from './sunplaces';
 import { DOCK_LAMPS } from './docks';
 import { IRON_LAMPS } from './industry';
+import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlife';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
@@ -549,6 +550,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   LOT9_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...and its floodlight masts' pools (docksport.ts; the masts are the chunk's)
   for (const [x, z] of PORT_MASTS) addPool(x, z, 12, SLAB, true);
+  // ...and Ironside Works' (ironlife.ts; the masts are its chunk's)
+  for (const [x, z] of IRON_FLOODS) addPool(x, z, IRON_FLOOD.pool, SLAB, true);
   // ...and its people standing about (crestlife.ts, Phase 8: valets, doormen, diners, sunbathers, gardeners; phones: half)
   CREST_IDLE.forEach((p, i) => (tier !== 'low' || i % 2 === 0) && crowd.push(p));
   // ...its formal garden's lanterns and people (gardens.ts, the north side's stage 3)
