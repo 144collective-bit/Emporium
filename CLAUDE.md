@@ -66,6 +66,7 @@ it and has been retired completely. Build only on what's here.
 | The golf course in the north-east corner (its layout, ground, holes, lakes, what's underfoot, its life; its plan `docs/golf-plan.md`, its game's `docs/golf-game-plan.md`) | `docs/guide/golf.md` |
 | Southbank Docks | `docs/guide/docks.md` |
 | Ironside Works (the industrial quarter in the west: its land, streets, power station, water works, factories, scrapyard, life and place; its plan `docs/industry-plan.md`) | `docs/guide/ironside.md` |
+| Larkhill (the hospital and university quarter east of Crestmont: its dressed roads, blocks, car-free lanes; its plan `docs/campus-plan.md`) | `docs/guide/larkhill.md` |
 | The Neon Mile, its resorts, shows and monorail | `docs/guide/neon-mile.md` |
 | Sunridge | `docs/guide/sunridge.md` |
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |

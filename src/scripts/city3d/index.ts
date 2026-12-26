@@ -30,6 +30,7 @@ import { DOCK_LAMPS } from './docks';
 import { IRON_LAMPS } from './industry';
 import { BOILERS, CHIMNEY, CHIMNEYS, HALL, HALL_DOOR, IRON_SPAWN } from './ironpower';
 import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlamps';
+import { LARK_LAMPS } from './larkhill';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
@@ -507,6 +508,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const [x, z, ry, y] of DOCK_LAMPS) addLamp(x, z, ry, y);
   // Ironside Works' (industry.ts): sodium, along Ironside Road and round its ring
   for (const [x, z, ry, y] of IRON_LAMPS) addLamp(x, z, ry, y);
+  // Larkhill's lanterns along its sidewalks (larkhill.ts, docs/campus-plan.md Phase 1)
+  for (const [x, z, ry, y] of LARK_LAMPS) addLamp(x, z, ry, y);
   // The Neon Mile's (strip.ts): along its boulevard and east road
   for (const [x, z, ry, y] of STRIP_LAMPS) addLamp(x, z, ry, y);
   // Southfield's (southfield.ts, docs/blend-plan.md Phase 5a): sodium round the yards, white along the park's paths; the

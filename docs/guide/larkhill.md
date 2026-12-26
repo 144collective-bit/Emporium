@@ -1,0 +1,49 @@
+# Larkhill
+
+Part of the project guide (`CLAUDE.md` is its index). Keep it up to date
+when what it describes changes.
+
+- **Larkhill** (the owner's name, `LARKHILL_NAME`; the hospital and
+  university quarter on the north bank east of Crestmont, between the four
+  country roads; scenery first), planned in `docs/campus-plan.md` in seven
+  phases, each with the owner's sign-off; keep it up to date. Phase 1 (the
+  land and the streets) is built: `larkhill.ts` (DOM-free, tested in
+  `tests/larkhill.test.ts`; fixed world numbers north of the river, well
+  short of the country roads' turning loops, so nothing reads the edge).
+- **The four roads** (`LARK_ROADS`: `ew0-e`, `ew1e-e`, `ew2e-e`, `ew3-e`)
+  stay country roads in the street plan: their lines, joins, loops and
+  traffic are untouched (nothing that exists moves). Along the quarter
+  (`DRESSED`, x 484 to 684) they're dressed as town streets: on a side with
+  one of Larkhill's blocks (`LARK_DRESS`) there's no verge, ditch or mud
+  strip (rural3d.ts draws those over `undressed()` only), no fence and no
+  field gate (`LARK_GAPS` in ruralfence.ts's `DRIVES`); a sidewalk and
+  lanterns instead (the country roads' own verge lamps, `RURAL_LAMPS`,
+  skip a dressed side). A clipped hedge (verges.ts, the `estates` edge)
+  closes the blocks' ends, and the fences start past it. The top road's north side is dressed only along the
+  hospital's block; the bottom road's south side is the river's bank and
+  stays as it was.
+- **The blocks** (`LARK_BLOCKS`, ref `larkhill`, pushed onto the plan after
+  `ruralSplit()` as the golf course's streets are, so the country roads'
+  joins don't move): three rows between the four roads, each in three by
+  the two lanes (`lark-aw` to `lark-ce`), and the hospital's block
+  (`lark-hospital`, `HOSPITAL`) north of the top road, east of the golf
+  club's drive. Lawn inside a sidewalk until they're built on; each carries
+  the `name` of what the plan puts there.
+- **The lanes** (`LARK_LANES`: College Lane, Scholars' Lane): north to
+  south between the rows, bending at each road. Walked and cycled, not
+  driven: paved ground between the blocks (`LANE_PIECES`), bollards at each
+  mouth (`BOLLARDS`), **not streets in the plan**, so no traffic turns off
+  the country roads and the baked routes are as they were. Drawn as you
+  approach by `larkhill3d.ts` (`LAZY_DISTRICTS` id `larkhill`).
+- **The land**: `LARKHILL_RECT` is the built land's box; `inLarkhill()` is
+  the rows and the hospital's block only. Larkhill Wood, the pines north of
+  the top road either side of the hospital, is not in it and keeps its
+  trees. Trees are kept off the built land (landuse.ts `KEEPS`), the ground
+  is lawn (ground.ts `INFLUENCES`), its area is `larkhill` (areas.ts, the
+  `estates` character; seams.ts `LAND`).
+- **Lamps** (`LARK_LAMPS`): lanterns as Crestmont's (`lampStyle()`), every
+  18 along the sidewalks, a side in turn, clear of the lanes' mouths, their
+  arms out over the road (`tests/lampfacing.test.ts`).
+- **Not built yet**: every building (Phases 2 to 4), the green and the
+  river walk (5), the crowd's own style, night and sound (6), the places
+  and the map's pins (7).

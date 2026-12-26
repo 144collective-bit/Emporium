@@ -31,6 +31,7 @@ import { IRONSIDE_RECT, inIronside } from './industry';
 import { PYLON_KEEPS } from './ironpower';
 import { HEADWALL_KEEP } from './ironwater';
 import { DOCKS_RECT, inDocks } from './docks';
+import { LARKHILL_RECT, inLarkhill } from './larkhill';
 import { SUNRIDGE_RECT, inSunridge } from './sunridge';
 import { STRIP_RECT } from './strip';
 import { SOUTHFIELD_RECT, YARDS_RECT } from './southfield';
@@ -176,6 +177,8 @@ export const KEEPS: Keep[] = [
   ...PYLON_KEEPS.map((r, i) => land(`pylon-${i}`, r, 1, true)),
   // ...and its water works' intake's headwall on the river's bank (ironwater.ts)
   land('iron-headwall', HEADWALL_KEEP, 1, true),
+  // Larkhill's built land east of Crestmont (larkhill.ts): the wood north of its top road keeps its pines
+  shaped('larkhill', LARKHILL_RECT, 3, (x, z, m) => inLarkhill(x, z, m)),
   shaped('sunridge', SUNRIDGE_RECT, 2, (x, z, m) => inSunridge(x, z, m)),
   // The Neon Mile: its boulevard and lots, laid out on the kart park's old land since (strip.ts)
   land('strip', STRIP_RECT, 3, true),
