@@ -131,3 +131,5 @@ Nothing.
   6d (the sound) is next.
 - 2026-12-26, the same run: 6d merged, the quarter's sound. Phase 6 done. Phase 7 (places, the map and the review)
   is next.
+- 2026-12-26, carried on at the owner's word ("Start Phase 7 when 6d merges"): the owner picked one place, at the
+  power station, and its copy; Phase 7 split into two steps; 7a merged, the place. 7b (the review) is next.

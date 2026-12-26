@@ -101,6 +101,10 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   machines one instanced mesh of boxes (`machines()`: a part is a list of boxes and a matrix placed each frame; a new
   machine is a new part, no new draw), the smoke another; the masts are sites. The crowd's style there is `works`
   (crowdlook.ts: everyone standing about is at work, in hi-vis). The test keeps every one of them off what's solid, the streets and the footpaths.
+- **Its place** (Phase 7a, the owner's pick of one): `ironside`, at the power station: ironpower.ts's `IRON_SPAWN` (where
+  you arrive) and `HALL_DOOR` (its prompt, walk.ts `ALL_DOORS`), its spot in index.ts (the hall, the boiler house and the
+  chimneys to click), its panel in CityMap.astro, its line in livelines.ts, its district `ironside` in maptab.ts. The
+  works, the scrapyard and the water works have no pins.
 - **Its sound** (Phase 6d): ambience.ts's `industry` (`WORKS_SOUND` how far it carries, `HUMS.works` the town's hum there)
   and sound.ts's hum, `clank()` and `shiftWhistle()`, the whistle on ironlife.ts's `SHIFT_EVERY`.
 - **The haulage truck** (Phase 6c): routes.ts `IRON_TRUCK_WAY` (its two stops: clear of a junction, or the way there is

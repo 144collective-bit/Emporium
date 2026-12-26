@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, under way: 7a, its place on the map, done 2026-12-26): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -479,6 +479,23 @@ word to go through the phase, 2026-12-26):
 - `docs/guide/industry.md` and its line in `CLAUDE.md`'s index.
 - The review shots (day, night, the phone tier), the widths, `npm run
   budget`, `npm run smoke`.
+
+**The owner's picks** (2026-12-26): **one place**, Ironside Works, pinned at
+the power station, in the dry, short voice of the Harbour Master's: its
+marquee "Lights on, all night", its panel "Two chimneys and a turbine hall.
+Coming soon.", its line "Smoke's up".
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **7a. The place** (2026-12-26): `ironside` in `PLACES`, `LIVE_PLACES`
+  (so the owner can close it), the live lines, a district of its own on the
+  Map tab (`AREAS`) and its panel (CityMap.astro). You arrive on the power
+  station's yard facing the turbine hall's big door (`IRON_SPAWN`,
+  `HALL_DOOR` in `ironpower.ts`), and the door opens the panel on foot. The
+  world map draws the quarter's buildings. No river bus stop: its route ends
+  at the raceway and doesn't pass the quarter.
+- [ ] **7b. The review:** the whole quarter looked over by day and by night,
+  at the widths, on the phone tier; what it finds put right.
 
 ### Phase 8 (the owner's call): Dorras
 
