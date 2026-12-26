@@ -21,6 +21,7 @@ import { RURAL_LAMPS } from '../src/scripts/city3d/ruraldress';
 
 import { POWER_SOLIDS } from '../src/scripts/city3d/ironpower';
 import { WATER_SOLIDS } from '../src/scripts/city3d/ironwater';
+import { WORKS_SOLIDS } from '../src/scripts/city3d/ironworks';
 const IN = HALF + WALK_W;
 const area = (poly: Pt[]) => poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) / 2;
 /** Points along an outline, about a metre apart */
@@ -58,7 +59,7 @@ test('the land: inside the wall, south of the river, a street off the raceway, w
   for (const [i, b] of PLAN.blocks.entries()) if (b.ref !== 'ironside') for (const p of PLAN.slabs[i]) assert.ok(!inIronside(p[0], p[1], 1), `${b.id} on Ironside's land at ${p}`);
   const [x0, z0, x1, z1] = IRONSIDE_RECT;
   // (nothing solid on it but its own bollards and its power station: below)
-  for (const s of SOLIDS) assert.ok(s[4] <= BOLLARD.h || [...POWER_SOLIDS, ...WATER_SOLIDS].some((h) => h[0] === s[0] && h[1] === s[1] && h[2] === s[2] && h[3] === s[3]) || s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
+  for (const s of SOLIDS) assert.ok(s[4] <= BOLLARD.h || [...POWER_SOLIDS, ...WATER_SOLIDS, ...WORKS_SOLIDS].some((h) => h[0] === s[0] && h[1] === s[1] && h[2] === s[2] && h[3] === s[3]) || s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1 || ![[s[0], s[1]], [s[2], s[1]], [s[0], s[3]], [s[2], s[3]], [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]].some((p) => inIronside(p[0], p[1])), `a solid on Ironside's land: ${s}`);
 });
 
 test('the streets: off the riverside road at a junction of its own, clear of its loop; the ring closed; lanes off its corners; crossings on both streets', () => {
@@ -175,7 +176,7 @@ test('in the city: an industrial area, its trees kept off, the ground worn round
   // (the only things solid on it its footpaths' bollards: a pair at each street end of a path, on the sidewalk)
   const mine = SOLIDS.filter((s) => !(s[2] < x0 || s[0] > x1 || s[3] < z0 || s[1] > z1) && inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2));
   // (and, since Phase 2, the power station's: ironpower.ts `HALL_SOLIDS`)
-  assert.equal(mine.length, IRON_BOLLARDS.length + [...POWER_SOLIDS, ...WATER_SOLIDS].filter((s) => inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)).length);
+  assert.equal(mine.length, IRON_BOLLARDS.length + [...POWER_SOLIDS, ...WATER_SOLIDS, ...WORKS_SOLIDS].filter((s) => inIronside((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)).length);
   assert.equal(IRON_SOLIDS.length, IRON_BOLLARDS.length);
   assert.ok(IRON_BOLLARDS.length >= 12 && IRON_BOLLARDS.length % 2 === 0);
   for (const p of IRON_BOLLARDS) {

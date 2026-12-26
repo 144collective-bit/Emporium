@@ -75,5 +75,16 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   **Drawn by `ironwater3d.ts`** (`registerWater()`, called from industry3d.ts): a site each tank, one for the pump
   house with its pipe and chamber, one for the headwall (on the ground, not a slab). It shares the power station's
   lit glass (`GLASS`, ironpower3d.ts). The scrapers' arms stand still (their turning is Phase 6's).
+- **The factories and the depot** (Phase 4: built; the knoll's mound, step 4c, to come): its data is `ironworks.ts` (DOM-free,
+  `tests/ironworks.test.ts`): `WORKS`, five works (`foundry`, `cement`, `cannery`, `sawmill`, `depot`), each its name
+  (the owner's pick, 2026-12-25: IRONSIDE FOUNDRY, GREYSTONE CEMENT, SILVERFIN CANNERY, LARCH & LOWE TIMBER, IRONSIDE
+  HAULAGE), its block, its paint, its sheds (`Shed`: a rect, eaves and top, a roof `saw` / `gable` / `flat`, its doors'
+  side, an open side) and its board's place; and each one's own: `STACK`, `SILOS` and `GALLERY`, `CAN_TANKS`,
+  `TIMBER`, `WEIGHBRIDGE`, `HUT`, `TRAILERS`. All solid (`WORKS_SOLIDS`, in `SOLIDS`; the weighbridge is driven
+  over). **Drawn by `ironworks3d.ts`** (`registerWorks()`, called from industry3d.ts), a site a works: `shed()` is the
+  kit (a works' colours, its roof's kind, doors, high windows, an open front) and `board()` hangs its name from one
+  sign atlas (`ironside-signs`, a cell a works, in `WORKS`' order); then each works' own things. The foundry's doors
+  stand ajar on a glow (`ironside-forge`: dim by day, a furnace's orange at night). It shares the power station's lit
+  glass. A new works is a new entry in `WORKS` (and a cell in the atlas follows by itself, to eight).
 - **The knoll is flat for now:** the open land's rolls go flat under and round every block and street (rolls.ts), so
   the rise the ring bends round is level till Phase 4 builds it as a mound.
