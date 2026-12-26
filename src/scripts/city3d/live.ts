@@ -55,6 +55,7 @@ export const LIVE_PLACES = [
   { id: 'vellano', name: 'Vellano Motor Salon' },
   { id: 'solenne', name: 'Solenne' },
   { id: 'harbourmaster', name: "Harbour Master's office" },
+  { id: 'ironside', name: 'Ironside Works' },
   { id: 'sunclub', name: 'Sunridge Club' },
   { id: 'sunpark', name: 'Sunridge Park' },
   { id: 'sunschool', name: 'Sunridge Elementary' },

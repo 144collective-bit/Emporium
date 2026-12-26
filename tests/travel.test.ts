@@ -112,7 +112,10 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // (and Riverside Raceway itself since the kart park moved there, Phase 8: its clubhouse door is inside the gate
       // off the riverside road, from Crestmont's grand hotel about 82 s)
       const raceway = (id: string) => id === 'riverbus-raceway' || id === 'karts';
-      const extra = (id: string) => (id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
+      // (and Ironside Works in the far west by the wall, docs/industry-plan.md Phase 7: on past the raceway to the power
+      // station, about 17 s further than it from everywhere)
+      const works = (id: string) => id === 'ironside';
+      const extra = (id: string) => (works(id) ? 40 : id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
       // (from the docks out west to Crestmont's hills in the far north-east, right across the world: about 90 s)
       // (until the raised highway's exits come in, docs/highway-plan.md Phase 3, the far corners are the long way
       // round through town: the overlook to the airport's metro station about 94 s)
@@ -123,7 +126,8 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // the far north-east corner to further south-west still, about 107 s)
       // (and Aldwyn's Green Rec across the brook in the far south-west, docs/south-plan.md Phase 3e: the overlook to it,
       // the furthest two places apart, about 114 s; and the tube's Aldwyn's Green station, Phase 4h, about 116 s)
-      const most = 118;
+      // (and Ironside Works to the overlook, right across the world from the west wall, about 122 s: its own rides only)
+      const most = works(a.id) || works(b.id) ? 124 : 118;
       // (Stadium Road's way in from the north road went up past the raised highway's exit 1, docs/highway-plan.md
       // Phase 1b: from the stadium to Crestmont's civic hall about 63 s, to its overlook about 85 s)
       // (and since its Phase 2 the ring highway is up on its viaduct, its exits to come in Phase 3: a taxi goes the

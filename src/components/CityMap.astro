@@ -70,6 +70,7 @@ const spots: Record<SpotId, Spot> = {
   vellano: { title: 'Vellano Motor Salon', sub: 'Car showroom' },
   solenne: { title: 'Solenne', sub: 'Spa' },
   harbourmaster: { title: 'Harbour Master', sub: 'Southbank Docks' },
+  ironside: { title: 'Ironside Works', sub: 'Power station' },
   sunclub: { title: 'Sunridge Club', sub: 'Pool & clubhouse' },
   sunpark: { title: 'Sunridge Park', sub: 'Playground' },
   sunschool: { title: 'Sunridge Elementary', sub: 'School' },
@@ -1285,6 +1286,13 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     <h2 id="city-panel-title" class="city-panel-title">Harbour Master</h2>
     <p class="city-panel-text">The port's office. Coming soon.</p>
     <button type="button" class="chip-link kart-walkin" data-docks-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="ironside" data-marquee="Lights on, all night">
+    <p class="kicker"><span class="kicker-num">57</span> Power station</p>
+    <h2 id="city-panel-title" class="city-panel-title">Ironside Works</h2>
+    <p class="city-panel-text">Two chimneys and a turbine hall. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-iron-walkin>Walk in</button>
   </template>
 
   <template data-panel-tpl="sunclub" data-marquee="Pool open">

@@ -5,7 +5,7 @@
  */
 import type { SpotId } from '../../lib/city';
 
-export type AreaId = 'downtown' | 'trenches' | 'westlake' | 'uptown' | 'crest' | 'docks' | 'strip' | 'sunridge' | 'ends' | 'lot9' | 'out';
+export type AreaId = 'downtown' | 'trenches' | 'westlake' | 'uptown' | 'crest' | 'docks' | 'ironside' | 'strip' | 'sunridge' | 'ends' | 'lot9' | 'out';
 
 /** The districts, in the picker's order, and their places in the Map tab's order */
 export const AREAS: readonly { id: AreaId; label: string; places: readonly SpotId[] }[] = [
@@ -15,6 +15,7 @@ export const AREAS: readonly { id: AreaId; label: string; places: readonly SpotI
   { id: 'uptown', label: 'Uptown', places: ['tower', 'palmcourt', 'mall'] },
   { id: 'crest', label: 'Crestmont', places: ['hotel', 'civichall', 'golfclub', 'overlook', 'reservoir', 'asterly', 'belvedere', 'glasshouse', 'vellano', 'solenne'] },
   { id: 'docks', label: 'The Docks', places: ['harbourmaster', 'karts'] },
+  { id: 'ironside', label: 'Ironside Works', places: ['ironside'] },
   { id: 'strip', label: 'Neon Mile', places: ['wildace', 'dragonspire', 'scarab', 'bigcity', 'gondolier', 'lagoon', 'orbit', 'sphere'] },
   { id: 'sunridge', label: 'Sunridge', places: ['sunclub', 'sunpark', 'sunschool'] },
   { id: 'ends', label: 'Endswood', places: ['home', 'endswood', 'aldwyns', 'bunker', 'brook', 'rosas', 'kestrel', 'busgarage', 'rec'] },

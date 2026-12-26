@@ -34,6 +34,9 @@ import { HIGHWAY_BOX } from './highway';
 import { ROAD_AREA as STADIUM_ROAD_AREA } from './stadiumroad';
 import { RESORTS } from './resorts';
 import { HARBOUR_MASTER, SHED, STACK_BLOCKS, WAREHOUSES } from './docksport';
+import { BOILERS, CHIMNEY, CHIMNEYS, HALL as TURBINE_HALL } from './ironpower';
+import { PUMP_HOUSE, TANK, TANKS } from './ironwater';
+import { WORKS } from './ironworks';
 import { CIVIC, HOTEL as CREST_HOTEL } from './crestsites';
 import { GOLF_CLUBHOUSE } from './golflift';
 import { LAUNDRY as LOT9_LAUNDRY, LOT9_FENCE, OFFICE as LOT9_OFFICE } from './lot9';
@@ -268,6 +271,9 @@ export function createWorldMap(root: HTMLElement, d: WorldMapDeps) {
         } else rect(p.rect, C.tower);
       }
     for (const r of [SHED.rect, HARBOUR_MASTER.rect, ...WAREHOUSES.map((w) => w.rect), ...STACK_BLOCKS]) rect(r, C.tower);
+    // (Ironside Works: the turbine hall and the boiler house, the pump house, the five works' sheds; its tanks and chimneys)
+    for (const r of [TURBINE_HALL.rect, BOILERS.rect, PUMP_HOUSE.rect, ...WORKS.flatMap((w) => w.sheds.map((h) => h.rect)), ...CHIMNEYS.map(([x, z]) => [x - CHIMNEY.plinth, z - CHIMNEY.plinth, x + CHIMNEY.plinth, z + CHIMNEY.plinth] as const)]) rect([...r], C.tower);
+    for (const [x, z] of TANKS) rect([x - TANK.r * 0.88, z - TANK.r * 0.88, x + TANK.r * 0.88, z + TANK.r * 0.88], C.tower);
     for (const r of [CREST_HOTEL.body, CREST_HOTEL.tower, CIVIC.hall, CIVIC.tower, GOLF_CLUBHOUSE.house, SUN_CLUBHOUSE.rect, ...SUN_SCHOOL.wings, LOT9_OFFICE.rect, LOT9_LAUNDRY.rect]) rect([...r], C.tower);
     // (Lot 9's fence, wandering round the park and its camp: lot9.ts)
     poly(LOT9_FENCE);

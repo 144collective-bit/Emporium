@@ -31,6 +31,10 @@ export const HALL = {
   eaves: 9,
   ridge: 11.2,
 };
+/** The hall's big door in its east end, and where you arrive (places.ts, the panel's Walk in): on the yard before it,
+ * facing it (docs/industry-plan.md Phase 7: Ironside Works' one place on the map, the owner's pick) */
+export const HALL_DOOR = { x: HALL.rect[2] + 0.1, z: (HALL.rect[1] + HALL.rect[3]) / 2 };
+export const IRON_SPAWN = { x: HALL.rect[2] + 4.2, z: HALL_DOOR.z, yaw: Math.PI / 2 };
 /** The boiler house along the hall's south wall, lower, flat-roofed */
 export const BOILERS = { rect: [-694, 216, -666, 223] as Rect, h: 7.5 };
 
