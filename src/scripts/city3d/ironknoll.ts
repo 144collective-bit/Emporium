@@ -70,8 +70,10 @@ export function mound(m: MoundSpec) {
     rect: [m.x - m.rx * most, m.z - m.rz * most, m.x + m.rx * most, m.z + m.rz * most] as Rect,
   };
 }
+export type Mound = ReturnType<typeof mound>;
 /** The knoll's own: see `mound()` */
-export const { reach, point: knollPoint, dist: knollD, dome: domeY, y: knollY, rect: KNOLL_RECT } = mound(KNOLL);
+export const KNOLL_MOUND = mound(KNOLL);
+export const { reach, point: knollPoint, dist: knollD, dome: domeY, y: knollY, rect: KNOLL_RECT } = KNOLL_MOUND;
 
 /** Scrub on the knoll: its bearing, how far out (0 to 1), its size */
 export const KNOLL_SCRUB: [number, number, number][] = [

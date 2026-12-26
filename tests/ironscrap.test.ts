@@ -10,7 +10,7 @@ import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { WALK_W } from '../src/scripts/city3d/layout';
 import { CARS } from '../src/scripts/city3d/carspec';
 import { SOLIDS as ALL_SOLIDS } from '../src/scripts/city3d/solids';
-import { SLAB, baseAt } from '../src/scripts/city3d/groundheight';
+import { SLAB, baseAt, createGroundHeight } from '../src/scripts/city3d/groundheight';
 import { rollsAt } from '../src/scripts/city3d/rolls';
 import { FLIGHTS, PERIOD, REACH, poseAt } from '../src/scripts/city3d/airfield';
 import { BASE_FLIGHTS } from '../src/scripts/city3d/airbaseflights';
@@ -145,6 +145,14 @@ test('the tip is a gentle mound on the south block, between the footpaths and cl
   // (no lamp and nothing solid on it)
   for (const l of IRON_LAMPS) assert.equal(y(l[0], l[1]), 0);
   for (const s of [...SOLIDS, ...SCRAP_SOLIDS]) assert.ok(apart(s, rect), `${s} on the tip`);
+  // It's walked over: the ground is its dome on the slab, and the slab round it
+  const groundAt = createGroundHeight({ leavesOpen: () => true });
+  assert.ok(Math.abs(groundAt(TIP.x, TIP.z) - (SLAB + TIP.h)) < 1e-9);
+  for (let i = 0; i < 24; i++) {
+    const [m, o] = [point((i / 24) * Math.PI * 2, 0.5), point((i / 24) * Math.PI * 2, 1.06)];
+    assert.ok(Math.abs(groundAt(m[0], m[1]) - (SLAB + y(m[0], m[1]))) < 1e-9 && y(m[0], m[1]) > 0.5);
+    assert.equal(groundAt(o[0], o[1]), SLAB);
+  }
   // Its gulls and its rubbish stand on it, apart
   const all = [...TIP_GULLS, ...TIP_BITS].map(([a, f]) => point(a, f as number));
   for (const p of all) assert.ok(y(p[0], p[1]) > 0);

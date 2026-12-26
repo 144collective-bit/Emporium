@@ -121,3 +121,5 @@ Nothing.
   the browser now and a skip counts as a failure. The Build site Action's was real throughout. 5b (the scrapyard
   drawn) is next.
 - 2026-12-26, the same run: 5b merged, the scrapyard drawn and solid. 5c (the tip) is next.
+- 2026-12-26, the same run: 5c merged, the tip's mound drawn and walked over. Phase 5 done; phone draws 189 over the
+  ring, 193 at street level. Phase 6 (life, night and sound) is next.

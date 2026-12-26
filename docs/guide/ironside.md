@@ -86,12 +86,13 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
   sign atlas (`ironside-signs`, a cell a works, in `WORKS`' order); then each works' own things. The foundry's doors
   stand ajar on a glow (`ironside-forge`: dim by day, a furnace's orange at night). It shares the power station's lit
   glass. A new works is a new entry in `WORKS` (and a cell in the atlas follows by itself, to eight).
-- **The scrapyard and the tip** (Phase 5, being built: the tip's still to be drawn): `ironscrap.ts`
+- **The scrapyard and the tip** (Phase 5): `ironscrap.ts`
   (DOM-free, `tests/ironscrap.test.ts`). `YARD` on the west block, its `GATE` at Breakers Lane's end, `FENCES` round it
   but for `GAPS`; `STACKS` of crushed `SHELL`s, `CRANE` (its grab at `GRAB_AT`), `BALER`, `BALES`, `TYRE_HEAPS`;
   `SCRAP_SOLIDS` what's solid (in `SOLIDS`). **Drawn by `ironscrap3d.ts`** (`registerScrap()`, called from
   industry3d.ts), two sites: the fence, its scrub and the stacks; the crane, the baler and the heaps. `TIP` the tip's mound on the south block (`TIP_MOUND`, by ironknoll.ts's `mound()`),
-  `TIP_GULLS` and `TIP_BITS` on it. No name and no sign: the plan gives none. The test walks from the gate to each gap.
+  `TIP_GULLS` and `TIP_BITS` on it; drawn by industry3d.ts (`tip()`, with the knoll's `moundSkin()` and `moundLip()`)
+  and walked over through groundheight.ts's `tip` layer. No name and no sign: the plan gives none. The test walks from the gate to each gap.
 - **The knoll** (Phase 4c: `ironknoll.ts`, DOM-free, `tests/ironknoll.test.ts`): the rise the ring bends round on its
   east side, between the foundry and the cement works. The open land's rolls go flat under and round every block and
   street (rolls.ts), so it's a mound of its own on the east block's slab: `KNOLL` (its middle, radii, height and the

@@ -55,6 +55,7 @@ import { interchanges } from './exits2';
 import { fromHighway } from './highway';
 import { visitorsFloorAt } from './airbase';
 import { knollY } from './ironknoll';
+import { TIP_MOUND } from './ironscrap';
 
 /** A block's slab's height (world.ts's `SLAB`), and the street's: a hair over the asphalt */
 export const SLAB = 0.15;
@@ -188,6 +189,16 @@ export const GROUND_LAYERS: GroundLayer[] = [
     at: (x, z, _y, g) => {
       if (!g.slab) return null;
       const k = knollY(x, z);
+      return k > 0 ? SLAB + k : null;
+    },
+  },
+  // and its tip's mound (ironscrap.ts, Phase 5c)
+  {
+    id: 'tip',
+    how: 'take',
+    at: (x, z, _y, g) => {
+      if (!g.slab) return null;
+      const k = TIP_MOUND.y(x, z);
       return k > 0 ? SLAB + k : null;
     },
   },
