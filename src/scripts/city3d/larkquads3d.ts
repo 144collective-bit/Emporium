@@ -95,11 +95,11 @@ const PAINTED = siteMat('lark-quad-paint', toon('#ffffff', { map: ATLAS_TEX }));
 
 /* ---------- Helpers ---------- */
 
-const box = (b: Batch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: THREE.Material) =>
+export const box = (b: Batch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: THREE.Material) =>
   b.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), m);
-const cyl = (b: Batch, r: number, h: number, x: number, y: number, z: number, m: THREE.Material, seg = 12, r0 = r) => b.add(new THREE.CylinderGeometry(r, r0, h, seg, 1).translate(x, y + h / 2, z), m);
+export const cyl = (b: Batch, r: number, h: number, x: number, y: number, z: number, m: THREE.Material, seg = 12, r0 = r) => b.add(new THREE.CylinderGeometry(r, r0, h, seg, 1).translate(x, y + h / 2, z), m);
 /** A flat plane facing n (x, z), its middle at (x, y, z), w x h, laid `off` proud */
-function pane(b: Batch, x: number, y: number, z: number, n: Pt, w: number, h: number, m: THREE.Material, off = 0.008) {
+export function pane(b: Batch, x: number, y: number, z: number, n: Pt, w: number, h: number, m: THREE.Material, off = 0.008) {
   b.add(new THREE.PlaneGeometry(w, h).rotateY(Math.atan2(n[0], n[1])).translate(x + n[0] * off, y, z + n[1] * off), m);
 }
 /** A piece of the atlas (in pixels) on a plane facing n */
@@ -110,9 +110,9 @@ function decal(b: Batch, px: number, py: number, pw: number, ph: number, x: numb
   b.add(g.rotateY(Math.atan2(n[0], n[1])).translate(x + n[0] * off, y, z + n[1] * off), PAINTED);
 }
 const board = (b: Batch, i: number, x: number, y: number, z: number, n: Pt, w: number) => decal(b, 0, i * 64, 512, 64, x, y, z, n, w, w / 8);
-const flat = (b: Batch, r: Rect, y: number, m: THREE.Material) => b.add(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]).rotateX(-Math.PI / 2).translate((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2), m);
+export const flat = (b: Batch, r: Rect, y: number, m: THREE.Material) => b.add(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]).rotateX(-Math.PI / 2).translate((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2), m);
 /** A pitched roof over a rect from y: its ridge along `axis`, `rise` high, `over` past the walls each way across */
-function pitched(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', m: THREE.Material, over = 0.18, past = 0) {
+export function pitched(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', m: THREE.Material, over = 0.18, past = 0) {
   const [x0, z0, x1, z1] = r;
   const [span, len] = axis === 'x' ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0];
   const s = new THREE.Shape();
@@ -125,7 +125,7 @@ function pitched(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', m:
   else b.add(g.translate((x0 + x1) / 2, y, z0 - past), m);
 }
 /** A stone gable closing a pitched roof's end (`end` 0: its low end along the axis, 1: its high end), a hair proud */
-function gable(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', end: 0 | 1, m: THREE.Material) {
+export function gable(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', end: 0 | 1, m: THREE.Material) {
   const [x0, z0, x1, z1] = r;
   const t = 0.3;
   if (axis === 'x') pitched(b, end ? [x1 - t, z0, x1 + 0.03, z1] : [x0 - 0.03, z0, x0 + t, z1], y, rise, 'x', m, 0);
@@ -135,7 +135,7 @@ function gable(b: Batch, r: Rect, y: number, rise: number, axis: 'x' | 'z', end:
 const pyramid = (b: Batch, r: Rect, y: number, rise: number, m: THREE.Material, over = 0.15) =>
   b.add(new THREE.ConeGeometry((Math.hypot(r[2] - r[0], r[3] - r[1]) / 2) * 1 + over, rise, 4).rotateY(Math.PI / 4).translate((r[0] + r[2]) / 2, y + rise / 2, (r[1] + r[3]) / 2), m);
 /** Windows along a face from a to b (a straight wall along x or z), facing n: one every `gap`, w x h, their middles at y */
-function windows(b: Batch, a: number, bb: number, at: number, n: Pt, y: number, w: number, h: number, gap: number, m: THREE.Material = GLASS) {
+export function windows(b: Batch, a: number, bb: number, at: number, n: Pt, y: number, w: number, h: number, gap: number, m: THREE.Material = GLASS) {
   const count = Math.max(0, Math.floor((bb - a - 0.6) / gap));
   if (!count) return;
   const start = (a + bb) / 2 - ((count - 1) * gap) / 2;

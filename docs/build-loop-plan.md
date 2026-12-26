@@ -146,3 +146,5 @@ Nothing.
   level. Its Phase 3 (the university's quads) is next.
 - 2026-12-26, the same run: Larkhill's Phase 3 landed, the university's quads, clock tower, library and great hall; phone
   draws 189 over the campus, 186 at street level. Its Phase 4 (the rest of the campus) is next.
+- 2026-12-26, the same run: Larkhill's Phase 4 landed, Lark Row, the science block, the students' union and the halls;
+  phone draws 195 over the campus and at street level. Its Phase 5 (the green and the river) is next.
