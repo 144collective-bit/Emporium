@@ -39,8 +39,8 @@ const PARASOL = [toon('#e8574a'), toon('#f2c53d'), toon('#2e9d8f')];
 /** The halls' and the row's upper windows: dark by day, warm at night */
 const GLASS = siteMat('lark-campus-glass', lit(toon('#2a3550', { emissive: '#ffd9a0' }), 0, 0.85));
 /** The science block's curtain wall, the shop windows, the union's front: a little lit by day too */
-const CURTAIN = siteMat('lark-campus-curtain', lit(toon('#3f7396', { emissive: '#e6f6ff' }), 0.04, 0.9));
-const SHOPGLASS = siteMat('lark-campus-shop', lit(toon('#3a5a78', { emissive: '#fff0cc' }), 0.05, 1.15));
+const CURTAIN = siteMat('lark-campus-curtain', lit(toon('#3f7396', { emissive: '#a9cbe0' }), 0.04, 0.55));
+const SHOPGLASS = siteMat('lark-campus-shop', lit(toon('#3a5a78', { emissive: '#ffe2ae' }), 0.05, 0.8));
 const LANTERN = neon('#fff1b8', 0.4, 1.3);
 
 /* ---------- The sign atlas: boards of 512 x 64 ---------- */
@@ -186,6 +186,13 @@ function drawScience(b: Batch, low: boolean) {
         [z0, -0.06],
       ])
         box(b, x - 0.07, S + 0.4, z, x + 0.07, top - 0.65, z + d, WHITE);
+    // (and the link's, so its glass isn't one bare sheet)
+    for (let x = lx0 + step / 2; x < lx1 - 1; x += step)
+      for (const [z, d] of [
+        [lz1, 0.06],
+        [lz0, -0.06],
+      ])
+        box(b, x - 0.06, S, z, x + 0.06, S + LINK.h - 0.3, z + d, WHITE);
     for (const s of [-1, 1]) box(b, dx + s * 2.8 - 0.06, S, z1 + 1.6, dx + s * 2.8 + 0.06, S + 2.9, z1 + 1.72, WHITE);
   });
 }
