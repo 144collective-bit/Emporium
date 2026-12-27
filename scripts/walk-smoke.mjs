@@ -939,7 +939,8 @@ await scene(
     await t.toward('s', 'Go up', 'back to the stairs', 120000);
     await t.prompt('Go up');
     await t.until('him up on the step', () => /go down/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 60000);
-    const up = await t.where();
+    // (from the walk itself: the readout's a moment behind)
+    const up = await t.page.evaluate(() => [globalThis.__city.walk.position.x, globalThis.__city.walk.position.z]);
     if (Math.hypot(up[0] - top[0], up[1] - top[1]) > 1.6) throw new Error(`came up at ${up.join(', ')}`);
     await t.until('the fade gone', none, null, 60000);
     await t.step('back up in Lot 9');
