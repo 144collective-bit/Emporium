@@ -110,7 +110,7 @@ import { ENDS_DOORS } from './endsplaces';
 import { LARK_PLACE_DOORS } from './larkplaces';
 import { PUB_CAMERA } from './highroad';
 import { PUB_MID, inPub, pubSeatNear } from './pubroom';
-import { DEN_CAM, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, denCamTop, onDenSteps, onDenWay, onRoof, roofWall } from './home';
+import { DEN_CAM, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, denCamTop, onDenSteps, onDenWay, onSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DEEP, DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -945,7 +945,7 @@ export function createWalk(d: WalkDeps) {
     // under the slab, and skipped the camera looked through them)
     // (and up a tower of the Emporium complex, the glass and the ceiling of the floor you're on: complexinside.ts)
     const cxBoxes = cxCameraAt(pos.x, pos.z, pos.y);
-    const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y, onDenSteps(pos.x, pos.z, pos.y))) as number[][];
+    const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y, onSteps(pos.x, pos.z, pos.y))) as number[][];
     for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...(Math.hypot(pos.x - PUB_MID[0], pos.z - PUB_MID[1]) < 16 ? PUB_CAMERA : []), ...house] as number[][]) {
       if (b[4] < skipUnder && !house.includes(b)) continue;
       const lo = [b[0] - pad, b[5] ?? 0, b[1] - pad];
@@ -3398,14 +3398,16 @@ export function createWalk(d: WalkDeps) {
     }
     flat += (flatWant - flat) * damp(5, dt);
     if (camPitch > FLAT_PITCH) camPitch += (FLAT_PITCH - camPitch) * flat;
-    // (coming up the den's steps, the edge of its ceiling and then the flight over the door were in the way of a camera
+    // (coming up the den's steps or the stair, the ceiling's edge and then the flight over the door were in the way of a camera
     // level behind him, and it squashed into him the whole way out, hidden: where lower has clearly more room, looked
     // for a little ahead of his climb, it sinks into the tunnel behind him and tips up to him)
     const denWay = !firstPerson && onDenWay(pos.x, pos.z, pos.y);
     const wallGap = denWay ? DEN_CAM.pad : 0.18;
     let sinkWant = 0;
-    // (out of their door in the room, only while they're what's behind him)
-    if (denWay && camPitch > DEN_CAM.sink && (Math.cos(yaw) < -0.3 || onDenSteps(pos.x, pos.z, pos.y))) {
+    // (out of their door in the room, only while they're what's behind him; and never with the steps rising behind him,
+    // on his way down)
+    const rises = () => groundAt(pos.x + Math.sin(yaw) * 0.4, pos.z + Math.cos(yaw) * 0.4, pos.y + 0.3) > pos.y + 0.05;
+    if (denWay && camPitch > DEN_CAM.sink && (Math.cos(yaw) < -0.3 || onSteps(pos.x, pos.z, pos.y)) && !rises()) {
       headAt.copy(pivot).setY(pivot.y + DEN_CAM.ahead);
       const roomAt = (from: THREE.Vector3, p: number) => {
         offset.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));

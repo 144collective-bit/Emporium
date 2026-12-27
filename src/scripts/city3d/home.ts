@@ -547,12 +547,13 @@ export function homeWall(x: number, z: number, r: number, y = SLAB_Y) {
 /**
  * The walk camera's ceilings and floors in the house for someone `y` high (boxes with a bottom: x0, z0, x1, z1, top,
  * bottom): in the room, everything over its ceiling; upstairs, the room under its floor and the roof over its
- * ceiling; on the roof, the whole house under it. `steps`: he's on the den's steps, between the room and the basement:
- * both, and the floor between them, the same from top to bottom (each floor's own, swapped half way, jumped the camera)
+ * ceiling; on the roof, the whole house under it. `steps`: he's on the den's steps or the stair
+ * (`onSteps()`), between floors: all of them, and what's between them, the same from top to bottom (each floor's own,
+ * swapped half way, jumped the camera)
  */
 type CamBox = [number, number, number, number, number, number];
 export function homeCamera(y: number, steps = false): CamBox[] {
-  if (steps) return DEN_WAY_CAMERA.concat(tallCam.room, tallCam.base);
+  if (steps) return STEPS_CAMERA.concat(tallCam.room, tallCam.base, tallCam.up);
   const lv = homeLevel(y);
   // (over the stair's well the room's ceiling, the upstairs' floor and the basement's ceiling are open, the flights
   // and the spine in it solid: docs/house-plan.md Phases 2 and 3; over the hatch the upstairs' ceiling and the roof)
@@ -835,11 +836,11 @@ const FLIGHTS_CAMERA: CamBox[] = [
  * down there the camera found nothing west of the well and looked through the wall into the basement)
  */
 const DEN_WALLS: CamBox[] = [[STAIR.well[0] - 0.04, STAIR.well[1], STAIR.well[0], STAIR.well[3], SLAB_Y, SLAB_Y + BASE_Y - 0.2]];
-/** The camera's boxes from the den's steps: the room over its floor, the basement under it, the way through both open */
-const DEN_WAY_CAMERA: CamBox[] = [
-  ...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + CEIL]),
+/** The camera's boxes from the den's steps and the stair: the basement, the room and the upstairs, each floor between them open over the well */
+const STEPS_CAMERA: CamBox[] = [
+  ...aroundHatch(hx0, hz0, hx1, hz1).map((r): CamBox => [...r, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL]),
+  ...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y + UP_Y, SLAB_Y + CEIL]),
   ...AROUND_WELL.map((r): CamBox => [...r, SLAB_Y, SLAB_Y + BASE_CEIL]),
-  [...STAIR.well, SLAB_Y + RIDGE, SLAB_Y + UP_CEIL],
   [hx0 - 1, hz0 - 1, rx0, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
   [rx1, hz0 - 1, hx1 + 1, hz1 + 1, SLAB_Y, SLAB_Y + BASE_Y - 1],
   [hx0 - 1, hz0 - 1, hx1 + 1, rz0, SLAB_Y, SLAB_Y + BASE_Y - 1],
@@ -853,14 +854,21 @@ const DEN_WAY_CAMERA: CamBox[] = [
  * walk camera keeps low behind him, as it does in the tunnels (walk.ts), instead of rising into the flights over him
  */
 export const onDenSteps = (x: number, z: number, y: number) => inR(STAIR.well, x, z) && y < SLAB_Y - 0.02 && y > SLAB_Y + BASE_Y - 0.1;
+/** On the stair, the room's up to the landing (a jump's height over it too), not the roof's steps over it */
+export const onStair = (x: number, z: number, y: number) => {
+  const s = stairY(x, z);
+  return s !== null && y > s - 0.05 && y < s + 0.6;
+};
+/** On any of the well's flights but the roof's */
+export const onSteps = (x: number, z: number, y: number) => onDenSteps(x, z, y) || onStair(x, z, y);
 /**
- * On the den's steps or just out of their door in the room, as far as the walk camera's behind him down them still: in
- * there it keeps in the steps' tunnel (walk.ts `sink`), may come closer to a wall (`DEN_CAM.pad`), and he's always drawn
+ * On the den's steps, the stair, or just out of the den's door in the room, as far as the walk camera's behind him down
+ * them still: there it keeps in the well (walk.ts `sink`), may come closer to a wall (`DEN_CAM.pad`), and he's always drawn
  */
 export const onDenWay = (x: number, z: number, y: number) =>
-  onDenSteps(x, z, y) || (homeLevel(y) === 'room' && x > STAIR.b[0] - 0.1 && x < STAIR.b[2] + 0.1 && z > STAIR.b[1] && z < STAIR.well[3] + 1.8 && y < SLAB_Y + 0.6);
+  onSteps(x, z, y) || (homeLevel(y) === 'room' && x > STAIR.b[0] - 0.1 && x < STAIR.b[2] + 0.1 && z > STAIR.b[1] && z < STAIR.well[3] + 1.8 && y < SLAB_Y + 0.6);
 /**
- * The walk camera there: the pitch it sinks to behind him as he climbs (under the edge of the den's ceiling, then the
+ * The walk camera there: the pitch it sinks to behind him as he climbs (under the edge of the ceiling he's coming up through, then the
  * flight over the door), how far up the steps it looks for that ahead of him, how near a wall it may come,
  * and how much further down than it stands it may look
  */

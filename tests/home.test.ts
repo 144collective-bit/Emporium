@@ -10,7 +10,7 @@ import {
   BIKE_HOME, BOLLARD, BOLLARDS, CAR_HOME, CEIL, HOME, homeCamera, onDenSteps, HOME_GARAGE_DOOR, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PORTALS, HOME_SOLIDS, HOME_SPAWN, HOME_USES, HOME_VIEW,
   HOME_WORKSHOP_DOOR, WORKSHOP_BAY, WORKSHOP_BIKE, WORKSHOP_CAMERA, WORKSHOP_THINGS, WORKSHOP_VIEWS, HATCH, PIER, PLANTERS, PLANTER_H, ROOF_THINGS, ROOF_Y, ROOM, SHELL, TERRACE, WALL, WALL_H, WALL_T, BASE_CEIL, BASE_Y, homeFloorY, homeLevel, homePlaces, homeWall, inHouse, UP_CEIL, UP_Y, onHome, onRoof, roofWall,
   HOME_WAITS, HOME_WAKE, WAITING, SOFA_SEAT, SOFA_CUSHION, ROOM_WINDOWS, CURTAIN, curtainPanels, FIRE_ESCAPE, GATEHOUSE, GATEHOUSE_H, GATE_LEAF, GATE_LEAF_H, FOUNTAIN, PALMS, PALM_PLANTER, YARD_TREE, YARD_TREES, GARDEN_PATHS, PATH_LIGHT, PATH_LIGHTS, pathStones, STONE_SIZE, KITCHEN, KITCHEN_H, KITCHEN_STOOLS, STOOL, PERGOLA, PERGOLA_POSTS, FIREPIT, FIRE_BENCH_R, fireBench, FIRE_CHAIR, FIRE_CHAIRS, POOL, LOUNGERS, CABANA, CABANA_SOFA, CABANA_POSTS, HELIPAD,
-  DEN_CAM, DEN_CAM_TOP, DEN_CHAIR_RECT, denCamTop, onDenWay, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, homeSeats, homeLights, toggleHomeLights, LIGHT_SWITCH, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
+  DEN_CAM, DEN_CAM_TOP, DEN_CHAIR_RECT, denCamTop, onDenWay, onSteps, DEN_CHAIR_SEAT, DEN_SEAT, DEN_WAKE, HOME_POOLS, HOUSE_GEO, setRooms, homeSeats, homeLights, toggleHomeLights, LIGHT_SWITCH, STAIR, STAIR_FOOT, STAIR_GATE, ROOF_STEPS, stairY, stairRails, DEN_STEPS, denY, roofStepY, HATCH_WAY, HATCH_KERB,
 } from '../src/scripts/city3d/home';
 import { HALL_W, houseRooms } from '../src/scripts/city3d/homerooms';
 
@@ -1219,7 +1219,7 @@ test("the den's walk camera keeps under its joists and duct (the owner's call, 2
   assert.equal(homeLevel(DEN_CAM_TOP - 1), 'base');
 });
 
-test("coming up out of the den the walk camera keeps its distance, sunk behind him (the owner's report, 2026-12-27: it squashed into him and he disappeared)", () => {
+test("coming up out of the den, and up the stair, the walk camera keeps its distance, sunk behind him (the owner's report, 2026-12-27: it squashed into him and he disappeared)", () => {
   const { a, b, half, well } = STAIR;
   const [ax, bx] = [(a[0] + a[2]) / 2, (b[0] + b[2]) / 2];
   /** The room behind him heading `way` along z, the camera pitched `p`: walk.ts `cameraRoom()` over the house's boxes */
@@ -1227,7 +1227,7 @@ test("coming up out of the den the walk camera keeps its distance, sunk behind h
     const o = [x, y + 0.71, z];
     const v = [0, Math.sin(p), -way * Math.cos(p)];
     let t = p < 0 ? 0.49 / -Math.sin(p) : 3;
-    for (const c of homeCamera(y, onDenSteps(x, z, y))) {
+    for (const c of homeCamera(y, onSteps(x, z, y))) {
       const lo = [c[0] - DEN_CAM.pad, c[5], c[1] - DEN_CAM.pad];
       const hi = [c[2] + DEN_CAM.pad, c[4] + 0.15, c[3] + DEN_CAM.pad];
       let [t0, t1] = [0, t];
@@ -1257,10 +1257,20 @@ test("coming up out of the den the walk camera keeps its distance, sunk behind h
     assert.ok(onDenWay(bx, z, y), `on the way at ${z.toFixed(2)}`);
     assert.ok(room(bx, y, z, 1, DEN_CAM.sink) > Math.min(1.5, z - half[1] - 0.2), `up the second flight at ${z.toFixed(2)}: ${room(bx, y, z, 1, DEN_CAM.sink).toFixed(2)}`);
   }
+  // Up the stair the same: under the edge of the room's ceiling, the roof's steps over it; and down it, the camera level
+  // or up behind him, through the well and the landing's floor open over it
+  for (let z = a[3] - 0.05; z > half[3]; z -= 0.05) {
+    const y = stairY(ax, z)!;
+    assert.ok(onDenWay(ax, z, y) && room(ax, y, z, -1, DEN_CAM.sink) > 1.5, `up the stair at ${z.toFixed(2)}: ${room(ax, y, z, -1, DEN_CAM.sink).toFixed(2)}`);
+  }
+  for (let z = b[3] - 0.05; z > half[3]; z -= 0.05) {
+    const y = stairY(bx, z)!;
+    assert.ok(room(bx, y, z, -1, 0.3) > 1.5, `down the stair at ${z.toFixed(2)}: ${room(bx, y, z, -1, 0.3).toFixed(2)}`);
+  }
   // The joists' ceiling holds the camera in the den only: not in the steps' tunnel, nor still up in the room behind him
   assert.equal(denCamTop(ax, SLAB_Y - 0.6, a[3] + 1), DEN_CAM_TOP);
   assert.equal(denCamTop(ax, SLAB_Y - 0.6, a[3] - 0.5), Infinity);
   assert.equal(denCamTop(bx, SLAB_Y + 0.5, b[3] + 1), Infinity);
   // Elsewhere in the house nothing's changed
-  assert.ok(!onDenWay(ax, a[3] + 1, SLAB_Y) && !onDenWay(bx, b[3] + 2, SLAB_Y) && !onDenWay(ax, a[3] - 0.5, SLAB_Y + 0.4));
+  assert.ok(!onDenWay(ax, a[3] + 1, SLAB_Y) && !onDenWay(bx, b[3] + 2, SLAB_Y)); // (off the stair)
 });
