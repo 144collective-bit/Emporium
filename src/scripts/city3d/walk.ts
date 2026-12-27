@@ -34,6 +34,7 @@ import { FIGURE_SCALE, UPPER_ARM } from './skeleton';
 import * as THREE from 'three';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
+import { playerDegen } from './playerfig';
 import { CUE_TP, cueRoute, cueSpot, type CueStance, type TableRect } from './cuestance';
 import type { DartStance } from './dartstance';
 import type { BowlStance } from './bowlstance';
@@ -3895,16 +3896,21 @@ export function createWalk(d: WalkDeps) {
       // The gun moves to the new body; only the old body's geometry and bones go
       combat.gun.removeFromParent();
       hero.dispose();
-      Object.assign(hero, createDegen(o));
+      Object.assign(hero, playerDegen(o));
       hero.g.scale.setScalar(SCALE);
       hero.g.visible = vis;
       hero.torso.add(combat.gun);
+      if (play) hero.torso.add(play.held);
       d.scene.add(hero.g);
       combat.setOutfit(o);
       fistsView?.setOutfit(o);
       cueHands?.setOutfit(o);
       dartHands?.setOutfit(o);
       bowlHands?.setOutfit(o);
+    },
+    /** Made again in what he's wearing (his model has just loaded: playerfig.ts) */
+    remake() {
+      this.setLook(outfit);
     },
     playEmote(id: string) {
       emote = { id, t: 0 };

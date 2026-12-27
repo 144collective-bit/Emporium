@@ -5,21 +5,19 @@
  * the game's skeleton by meshy-rig.ts `retarget()`, and handed back as a
  * `Degen` (character.ts), so whatever poses the code figure poses him.
  *
- * The lab only so far (`?anim&model=meshy`), bare (Phase 1) or dressed in
- * the wardrobe (Phase 3), his own clothes cut from the owner's model
+ * The player in the city (Phase 2: playerfig.ts) and in the lab
+ * (`?anim&model=meshy`), bare (Phase 1) or dressed in the wardrobe (Phase 3), his own clothes cut from the owner's model
  * (Phase 4: `src/assets/models/degen-clothes.glb`, `loadClothes()`): the
  * curved cap, and the suit with its trousers and shoes. His look is the city's flat
  * toon shading on his own colour texture; the ink outline is the city's
  * post pass, as for every figure. The normal map only on the desktop.
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import modelUrl from '../../assets/models/degen-base.glb?url';
 import clothesUrl from '../../assets/models/degen-clothes.glb?url';
 import { BARE, lit, moving, toon, unlit } from './kit';
-import { lazy } from './lazy';
+import { readGlb, type GlbPart } from './glb';
 import { coveredBy, fingerJoints, fitHead, retarget, uncovered, withFingers, type MeshyBone } from './meshy-rig';
 import { GOLD, PLAYER } from './wardrobe';
 import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
@@ -80,8 +78,8 @@ const jacket: Weigh = (x, y, z, arm) => {
 };
 
 /** A garment's geometry out of the clothes file, at rest in the game's own space, on the bones `on` says (the sleeve's share is in its second uv) */
-function onBones(o: THREE.Mesh, on: Weigh) {
-  const src = o.geometry;
+function onBones(o: GlbPart, on: Weigh) {
+  const src = o.geo;
   const g = new THREE.BufferGeometry();
   g.setIndex(src.index);
   // (meshopt packs positions into small whole numbers, the node's matrix the way back)
@@ -91,7 +89,7 @@ function onBones(o: THREE.Mesh, on: Weigh) {
     for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out.setComponent(i, c, a.getComponent(i, c));
     g.setAttribute(k, out);
   }
-  g.applyMatrix4(o.matrixWorld);
+  g.applyMatrix4(o.matrix);
   const p = g.attributes.position;
   const arm = src.attributes.uv1;
   // (the second uv's other half: how light the point is, the gaiter's folds)
@@ -108,20 +106,33 @@ function onBones(o: THREE.Mesh, on: Weigh) {
   return g;
 }
 
-async function loadClothes(): Promise<Clothes> {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(clothesUrl);
-  gltf.scene.updateMatrixWorld(true);
+/** His pictures' widths on the GPU, in pixels (the files hold 2048: about 66 MB as they are; these, 22 and a phone's 8) */
+interface Sizes {
+  skin: number;
+  /** The normal map (0: none) */
+  relief: number;
+  cap: number;
+  suit: number;
+}
+const SIZES: Record<'full' | 'light', Sizes> = { full: { skin: 1024, relief: 1024, cap: 1024, suit: 1024 }, light: { skin: 1024, relief: 0, cap: 512, suit: 768 } };
+const fetchGlb = async (url: string) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} for ${url}`);
+  return readGlb(await r.arrayBuffer());
+};
+
+async function loadClothes(sizes: Sizes): Promise<Clothes> {
+  const glb = await fetchGlb(clothesUrl);
   const part = (name: string) => {
-    const o = gltf.scene.getObjectByName(name) as THREE.Mesh | undefined;
-    if (!o?.isMesh) throw new Error(`no ${name} in the clothes`);
+    const o = glb.parts.find((p) => p.name === name);
+    if (!o) throw new Error(`no ${name} in the clothes`);
     return o;
   };
   // (numbers, not a picture: read as they are)
-  const mapOf = (o: THREE.Mesh) => {
-    const map = (o.material as THREE.MeshStandardMaterial).map!;
+  const mapOf = async (o: GlbPart, size: number) => {
+    const map = (await glb.map(o.material, 'color', size))!;
     map.colorSpace = THREE.NoColorSpace;
     map.anisotropy = 8;
-    map.needsUpdate = true;
     return map;
   };
   const cap = part('cap');
@@ -130,7 +141,7 @@ async function loadClothes(): Promise<Clothes> {
   return {
     cap: onBones(cap, head),
     word: onBones(part('cap-word'), head),
-    map: mapOf(cap),
+    map: await mapOf(cap, sizes.cap),
     suit: onBones(suit, jacket),
     cuff: onBones(part('cuff'), jacket),
     buttons: onBones(part('buttons'), jacket),
@@ -143,7 +154,7 @@ async function loadClothes(): Promise<Clothes> {
     shades: onBones(part('shades'), head),
     lenses: onBones(part('lenses'), head),
     chain: onBones(part('chain'), (x, y, z) => weigh('hood', x, y, z)),
-    suitMap: mapOf(suit),
+    suitMap: await mapOf(suit, sizes.suit),
   };
 }
 
@@ -266,23 +277,21 @@ function markSquare(word: THREE.BufferGeometry) {
   return g;
 }
 
-/** The model, loaded and retargeted once (every figure made from it shares its geometry and textures) */
-export const loadMeshyDegen = lazy(async (): Promise<Source> => {
-  const [gltf, clothes] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl), loadClothes()]);
-  gltf.scene.updateMatrixWorld(true);
-  let sm: THREE.SkinnedMesh | null = null;
-  gltf.scene.traverse((o) => {
-    if ((o as THREE.SkinnedMesh).isSkinnedMesh && !sm) sm = o as THREE.SkinnedMesh;
-  });
-  if (!sm) throw new Error('no skinned mesh in the model');
-  const mesh: THREE.SkinnedMesh = sm;
-  const g = mesh.geometry;
-  // Positions into bind space (the bind matrix is the identity for Meshy's export; applied anyway)
-  const p = (g.attributes.position as THREE.BufferAttribute).clone().applyMatrix4(mesh.bindMatrix);
-  const nrm = (g.attributes.normal as THREE.BufferAttribute).clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(mesh.bindMatrix));
-  const bones: MeshyBone[] = mesh.skeleton.bones.map((b, i) => {
-    const at = new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert());
-    return { name: b.name, parent: mesh.skeleton.bones.indexOf(b.parent as THREE.Bone), at: [at.x, at.y, at.z] };
+let loading: Promise<Source> | null = null;
+/**
+ * The model, loaded and retargeted once (every figure made from it shares its geometry and textures). `light`
+ * (phones): smaller pictures, and no normal map. A failed load is tried again when it's next asked for.
+ */
+export const loadMeshyDegen = (light = false): Promise<Source> => (loading ??= load(light).catch((e: unknown) => ((loading = null), Promise.reject(e))));
+
+async function load(light: boolean): Promise<Source> {
+  const sizes = SIZES[light ? 'light' : 'full'];
+  const [glb, clothes] = await Promise.all([fetchGlb(modelUrl), loadClothes(sizes)]);
+  const { geo: g, material } = glb.parts[0];
+  const [map, normalMap] = await Promise.all([glb.map(material, 'color', sizes.skin), sizes.relief ? glb.map(material, 'normal', sizes.relief) : null]);
+  const bones: MeshyBone[] = glb.joints.map((b) => {
+    const at = new THREE.Vector3().setFromMatrixPosition(b.inverse.clone().invert());
+    return { name: b.name, parent: b.parent, at: [at.x, at.y, at.z] };
   });
   const flat = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size: number) => {
     const out = new Float32Array(a.count * size);
@@ -296,8 +305,8 @@ export const loadMeshyDegen = lazy(async (): Promise<Source> => {
   const r = retarget(
     {
       bones,
-      position: flat(p, 3),
-      normal: flat(nrm, 3),
+      position: flat(g.attributes.position, 3),
+      normal: flat(g.attributes.normal, 3),
       tangent: g.attributes.tangent ? flat(g.attributes.tangent as THREE.BufferAttribute, 4) : null,
       skinIndex: flat(g.attributes.skinIndex as THREE.BufferAttribute, 4),
       skinWeight: flat(g.attributes.skinWeight as THREE.BufferAttribute, 4),
@@ -330,9 +339,8 @@ export const loadMeshyDegen = lazy(async (): Promise<Source> => {
     at.fromArray(r.position, i * 3);
     if (headW[i] > 0.5 && at.y > rest.head.y + 0.03) crown.expandByPoint(at);
   }
-  const m = mesh.material as THREE.MeshStandardMaterial;
-  return { geo, map: m.map, normalMap: m.normalMap, headW, handW, crown, pivotY: rest.head.y, clothes };
-}, 'Degen');
+  return { geo, map, normalMap, headW, handW, crown, pivotY: rest.head.y, clothes };
+}
 
 /** Put a figure's finger bones where his fingers bend (they rest turned as they were, so only their places change) */
 function placeFingers(skeleton: THREE.Skeleton) {
@@ -367,6 +375,15 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
     root.add(mesh);
     mesh.bind(skeleton, new THREE.Matrix4());
     return mesh;
+  };
+  /** A figure's own copy of a shape all the figures share (the numbers themselves shared, on the GPU once) */
+  const shared: { geo: THREE.BufferGeometry; from: THREE.BufferGeometry }[] = [];
+  const share = (from: THREE.BufferGeometry) => {
+    const geo = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(from.attributes)) geo.setAttribute(k, a);
+    geo.setIndex(from.index);
+    shared.push({ geo, from });
+    return geo;
   };
   if (opts.outfit) {
     const head = BONE_INDEX.head;
@@ -431,8 +448,7 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
           const neck = y < IN_SUIT || (y < IN_SUIT + 0.016 && (Math.abs(pos.getX(i)) > 0.07 || pos.getZ(i) < 0.03));
           if ((suited && neck && y > IN_SHOES && src.handW[i] < 0.1) || (shod && y < IN_SHOES)) flags[i] = 1;
         }
-        const geo = new THREE.BufferGeometry();
-        for (const [k, a] of Object.entries(src.geo.attributes)) geo.setAttribute(k, a);
+        const geo = share(src.geo);
         geo.setIndex(uncovered(src.geo.index!.array, flags));
         bodyMesh(geo, root, skeleton);
         if (worn.length) {
@@ -441,10 +457,10 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
         }
         if (shaded) {
           lensMat = lens(outfitColor(outfit, 'lens'), clothes.suitMap);
-          bodyMesh(clothes.lenses, root, skeleton, lensMat);
+          bodyMesh(share(clothes.lenses), root, skeleton, lensMat);
         }
         // (never inked: it's finer than the line)
-        if (chained) bodyMesh(clothes.chain, root, skeleton, toon(GOLD)).layers.set(BARE);
+        if (chained) bodyMesh(share(clothes.chain), root, skeleton, toon(GOLD)).layers.set(BARE);
         if (!capped) return;
         const { cap, word, map } = clothes;
         const square = markSquare(word);
@@ -458,6 +474,11 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
     });
     const dispose = fig.dispose;
     fig.dispose = () => {
+      // (what the other figures share stays on the GPU: it's let go of first)
+      for (const { geo, from } of shared) {
+        for (const k of Object.keys(geo.attributes)) geo.deleteAttribute(k);
+        if (geo.index === from.index) geo.setIndex(null);
+      }
       dispose();
       mat.dispose();
       capMat?.dispose();

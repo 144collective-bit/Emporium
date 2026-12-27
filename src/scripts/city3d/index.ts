@@ -157,6 +157,7 @@ import type { ArcadeId } from './tycoon';
 import { guideAt } from './guide';
 import { CARS, initFarCars } from './cars';
 import { CROWD_VIEW, figureDetail, headsReady, loadHeads } from './character';
+import { loadPlayer } from './playerfig';
 import type { Outfit } from './wardrobe';
 import type { GameDeps } from './ui';
 import type { Bench } from './bench';
@@ -3005,6 +3006,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // What City view's free camera bumps into (freecollide.ts: the walk camera's solids)
   idle(() => void lazy(() => import('./freecollide'), 'the buildings for the camera')().then((m) => (camSolids = m)).catch(() => {}));
   idle(() => void lazy(() => import('./carfine'), "the cars' detail")().then((m) => m.fitCars(tier === 'low', compileFor, sky, scene)));
+  // Degen himself, the model (docs/model-plan.md Phase 2): the code figure stands in till he's come
+  void loadPlayer(tier === 'low').then(() => walk.remake(), () => {});
   // Your motorbikes' drawing (vehicle plan Phase 7): the garage's stand shows yours once it's come
   idle(() =>
     void lazy(() => import('./bikes'), 'the bikes')().then((m) => {

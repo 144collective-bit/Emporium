@@ -607,7 +607,7 @@ export async function openLab(root: HTMLElement, d: { reduced: boolean; low: boo
   if (kind === 'soldier') await loadGuns();
   // (`model=meshy`: the new figure, Degen as a Meshy model, docs/model-plan.md; the old beside him is the code figure)
   const meshy = q.get('model') === 'meshy' ? await import('./meshy-degen') : null;
-  const hero: Degen = meshy ? meshy.createMeshyDegen(await meshy.loadMeshyDegen(), { light: d.low || q.get('nmap') === '0', outfit: q.get('bare') === '1' ? null : outfit, detail }) : createDegen(outfit, detail);
+  const hero: Degen = meshy ? meshy.createMeshyDegen(await meshy.loadMeshyDegen(d.low), { light: d.low || q.get('nmap') === '0', outfit: q.get('bare') === '1' ? null : outfit, detail }) : createDegen(outfit, detail);
   const old: Degen = createDegen(outfit, detail);
   scene.add(hero.g, old.g);
   const loco = createLocomotion();

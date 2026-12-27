@@ -53,7 +53,7 @@ All in the owner's Meshy account (API), 49 credits:
   normal map off). Every program drives him: the motion capture's idle,
   walk and run, the fight's clips, the guns' aim on `reachArm()`.
 - **`meshy-degen.ts`** (the view): the model in its own chunk
-  (`loadMeshyDegen()`, through `lazy()`), three's GLTFLoader with the
+  (`loadMeshyDegen()`), read by `glb.ts` (since Phase 2) with the
   meshopt decoder; `createMeshyDegen(src, { light })` hands back a `Degen`
   (character.ts): the game's skeleton (`makeSkeleton()`), his mesh bound to
   it at rest, `update()` posing it with `poseSkeleton()`. One draw call;
@@ -197,8 +197,8 @@ triangles:
   the game's finger bones (`withFingers()`, `fingerShare()`), those bones
   moved to his joints (`placeFingers()`), so a grip closes his hands; a
   pocket square (`square`, `welt`), no white inside the back collar,
-  lighter lines under the arms. Seen in the lab with a rifle; a steering
-  wheel waits for Phase 2.
+  lighter lines under the arms. Seen in the lab with a rifle; at a
+  steering wheel in Phase 2.
 - **The shades lowered** (the owner's call, 2026-12-27: "to match the
   image"): 1.15 cm down, their arms and chain with them, so skin shows over
   the frame and its bottom sits on the eye opening's lower edge, as drawn;
@@ -214,10 +214,27 @@ triangles:
 - **Tests:** the parts' places, both sides the same, the weights of the
   sleeves and the skirt, the triangles.
 
-## Phase 2: the player in the city (to do, after Phase 4)
+## Phase 2: the player in the city (built 2026-12-27, for the owner's look)
 
-- Degen on foot, at the wheel, on the bikes, in the kart and boats is the
-  model in his outfit; other players, the crowd and the Fight Club's
-  fighters stay the code body (one instanced body for hundreds).
-- The phone tier, the budgets (`npm run budget`) and `?bench` before and
-  after; the smoke run.
+- **He's the model wherever he's you:** on foot, at the wheel, on the
+  bikes, in the kart, in the boats, in the fitting room and on the
+  character screen, and as Degen in his films. Other players, the crowd,
+  the soldiers, the other racers and the Fight Club's fighters stay the
+  code body, and so is he as a character with a head of its own.
+- **`playerfig.ts`** is the hook: `loadPlayer(light)` fetches him once the
+  city's up (index.ts) and walk.ts `remake()` dresses him again as the
+  model; `playerDegen(outfit)` makes him. Until he's in, and if he fails to
+  load, he's the code figure.
+- **`glb.ts`** reads the two model files in place of three's GLTFLoader,
+  which pulled about 3 KB of three.js into the boot (over its budget).
+- **His hands:** closed on a wheel, and turned palm down over a bike's
+  bars (skeleton.ts `holdOn()`), for every driver and rider with either body.
+- **His pictures' sizes** (`SIZES`): 21 MB of graphics memory on a desktop
+  (66 as the files hold them), 9 on a phone, with no difference seen up
+  close. The two files are 1.06 MB to fetch, after the city's up.
+- **Measured** at the garage's forecourt, before and after, on a phone's
+  tier: about the same draw calls (436 both times) and 5% more triangles;
+  dressing him takes about 40 ms in the test browser. The boot is 773.9 KB
+  of its 775.
+- **Tests:** `tests/playerfig.test.ts` (the files' reader, which outfits he
+  wears as the model, his hands on a wheel and on bars).
