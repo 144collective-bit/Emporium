@@ -114,6 +114,13 @@ keep it up to date when what it describes changes.
   `room.ts`, or anything that loads `solids.ts`, from `index.ts`, the lobby, the
   profiles or the accounts.
 
+- **Trying a branch**: `emporium-test` (`env.test` in `server/wrangler.jsonc`,
+  `server/README.md` "A test copy") is a Worker of its own, so a test never
+  overwrites the official one or its players. Deploys are still paused: only on
+  the owner's go.
+- The wallet's account and card start in a chunk of their own
+  (`account-boot.ts`), out of the page's script.
+
 ## PvP (the owner's call, 2026-12-27: everywhere, full gore)
 
 - Online only: the single-player city has none of it, and `pvp-view.ts`,

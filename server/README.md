@@ -45,6 +45,20 @@ the site is built against that address. With this
 in place, the GitHub Action route below isn't needed (leave its secrets unset
 so only one system deploys).
 
+## A test copy
+
+`emporium-test` (`env.test` in `wrangler.jsonc`) is a Worker of its own at
+https://emporium-test.144collective.workers.dev, for trying a branch before it
+goes to `main`: its own players, cities and accounts, and the official one is
+never touched. **Paused with the rest** until the owner says go. Either:
+
+- GitHub: *Actions* → **Deploy game server** → *Run workflow*, the branch
+  picked, target `test` (needs the two secrets below); or
+- by hand, logged in to Cloudflare: `npx wrangler deploy --env test` in `server/`.
+
+Then `/health` there should say `ok`. To take it down again:
+`npx wrangler delete --env test`.
+
 ## One-time setup with GitHub Actions instead (the owner)
 
 1. **Create a Cloudflare account** (free) at https://dash.cloudflare.com/sign-up.

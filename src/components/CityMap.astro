@@ -1620,30 +1620,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
 
     /* ---------- Connect wallet (made with the page; the 3D city plugs in when it starts) ---------- */
     const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-    const wallet = server
-      ? Promise.all([import('../scripts/city3d/account'), import('../scripts/city3d/account-ui')]).then(([{ createAccount }, { createAccountUI }]) => {
-          const account = createAccount(server);
-          const online = () => {
-            try {
-              return localStorage.getItem('degen-city-online-v1') !== 'off';
-            } catch {
-              return true;
-            }
-          };
-          const hooks = {
-            online,
-            goOnline() {
-              try {
-                localStorage.setItem('degen-city-online-v1', 'on');
-              } catch {}
-            },
-            rename: () => account.rename(),
-            opened() {},
-          };
-          if (account.address && online()) account.refresh();
-          return { account, hooks, ui: createAccountUI(root, account, hooks) };
-        })
-      : Promise.resolve(null);
+    const wallet = server ? import('../scripts/city3d/account-boot').then((m) => m.startAccount(root, server)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
     let city: { stop(): void; start(): void; open(id: string): void; intro(): void; wake(): Promise<boolean> } | null = null;

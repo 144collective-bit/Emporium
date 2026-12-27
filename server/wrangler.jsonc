@@ -45,5 +45,28 @@
     // The network wallets log in on. 943 = PulseChain Testnet v4, 369 = PulseChain mainnet.
     "AUTH_CHAIN_ID": "943"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // `wrangler deploy --env test`: a Worker of its own (emporium-test) to try a branch on. Its players, cities and
+  // accounts are its own and the official one isn't touched. What an environment doesn't take from above is repeated.
+  "env": {
+    "test": {
+      "name": "emporium-test",
+      "define": { "__FREE_PLAY__": "true" },
+      "build": {
+        "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-test.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "LOBBY", "class_name": "Lobby" },
+          { "name": "ROOMS", "class_name": "Room" },
+          { "name": "PROFILES", "class_name": "Profile" },
+          { "name": "ACCOUNTS", "class_name": "Accounts" }
+        ]
+      },
+      "vars": {
+        "ALLOWED_ORIGINS": "https://emporium-test.144collective.workers.dev",
+        "AUTH_CHAIN_ID": "943"
+      }
+    }
+  }
 }
