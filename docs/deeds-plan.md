@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phase 0 is built and not deployed (the owner: "Not yet"), Phases 1 and 2 are built, for the owner to try once it's deployed; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), for the owner to try on a phone; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -186,7 +186,7 @@ could be lost.
 
 Each one stops for the owner's sign-off. The riskiest unknowns come first and the most work comes last.
 
-- [ ] **Phase 0: the ground rules** (built 2026-12-26, to be deployed). The owner's answers below. This branch's note in CLAUDE.md. A second server config
+- [ ] **Phase 0: the ground rules** (built 2026-12-26, deployed 2026-12-27). The owner's answers below. This branch's note in CLAUDE.md. A second server config
   (`server/wrangler.estate.jsonc`) for a Worker called `emporium-estate`, with storage, address and allowed pages of its
   own. The existing `emporium` Worker's config isn't touched, and this branch's deploy Action can only reach the new
   one (`tests/estateworker.test.ts`). *Done when: the city opens at the new address, with
@@ -280,3 +280,9 @@ its holder; visitors by invitation.
   its room under its own house, clear of the others. On the experiment's Worker the made-up `tester` holds fourteen;
   `bungalow-10` (Field Lane) is a made-up neighbour's and `bungalow-12` (Poppy Gardens) nobody's, so both locked answers
   can be tried. Still nothing real: no wallet, no NFT.
+- 2026-12-27: the owner's "Deploy emporium-estate". Out at https://emporium-estate.144collective.workers.dev by the "Deploy
+  game server" Action, run by hand on this branch. Its first run stopped before uploading: `ubuntu-latest` had become
+  Ubuntu 26.04, which the textures' browser doesn't run on, so the Action is on 24.04 as "Build site" is. Cloudflare
+  measured the start at 10 ms (it allows a second). Tried on the live address in a headless browser: five homes'
+  doors gave the right answer, and another site's page is refused. `emporium` wasn't deployed. Left: the owner's
+  phone.
