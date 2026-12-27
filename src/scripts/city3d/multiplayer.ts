@@ -54,7 +54,7 @@ export interface MultiplayerDeps {
   /** Connection, room or player count changed (the switch's status) */
   changed(s: { state: NetState; room: string; players: number }): void;
   /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens */
-  account: { readonly token: string | null; subscribe(f: () => void): void; profileChanged(p: OwnProfile): void };
+  account: { readonly token: string | null; subscribe(f: () => void): void; profileChanged(p: OwnProfile): void; refresh(): Promise<unknown> };
 }
 
 export function createMultiplayer(d: MultiplayerDeps) {
@@ -87,6 +87,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const changed = () => d.changed({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
 
   /* ----- Little UI helpers ----- */
+  /** Names already reported this visit */
+  const reported = new Set<string>();
   let toastTimer = 0;
   function toast(text: string) {
     toastEl.textContent = text;
@@ -113,6 +115,21 @@ export function createMultiplayer(d: MultiplayerDeps) {
           remotes.mute(p.id, !p.muted);
           paintList();
         });
+        // A name its player typed can be reported (docs/deeds-plan.md "Screen names"); a made-up one can't be bad
+        if (p.typed) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mp-mute';
+          b.disabled = reported.has(p.name);
+          b.textContent = b.disabled ? 'Reported' : 'Report';
+          b.setAttribute('aria-label', `${b.textContent} name: ${p.name}`);
+          b.addEventListener('click', () => {
+            reported.add(p.name);
+            net.send({ t: 'report', id: p.id });
+            paintList();
+          });
+          li.append(b);
+        }
         return li;
       })
     );
@@ -154,6 +171,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /* ----- From the server ----- */
   net.onState((s, detail) => {
     if (s !== 'online') goOffline();
+    // (logged out from another device: the card finds out too)
+    if (s === 'error' && d.account.token) d.account.refresh();
     paintState(s, detail);
   });
   net.onMessage((m: ServerMsg) => {

@@ -49,7 +49,8 @@ export function createProfileUI(root: HTMLElement, d: { setLook(o: Outfit): void
     nameEl.textContent = online ? online.name : 'Degen';
     rankEl.textContent = rank.name;
     rankEl.dataset.rank = rank.id;
-    renameBtn.hidden = !online;
+    // (a typed name is changed on the wallet's card: account-ui.ts)
+    renameBtn.hidden = !online || !!online.typed;
     note.textContent = online?.wallet
       ? 'Wallet profile · works in any browser'
       : online

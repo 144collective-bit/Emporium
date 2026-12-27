@@ -10,6 +10,7 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
+| `src/namebook.ts`, `src/namerules.ts` | Typed screen names: who has which, held and blocked ones, reports; and what a name may be. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
 
@@ -87,6 +88,17 @@ config has no such step, so that Worker can't be built from this branch.
 
 `GET /deeds/door?home=<id>&as=<name>` answers whether a home opens (`src/scripts/net/deeds.ts`), only where
 `DEEDS_PRETEND` is set (made-up holders, `bungalow-14=tester` and so on), so `emporium` never has it.
+
+**Screen names** (`docs/deeds-plan.md` "Screen names"): a wallet's player may type a name nobody else has
+(`POST /auth/name`; `src/namebook.ts` who has which, `src/namerules.ts` what a name may be). Off until the Worker has the
+owner's wallet, as only that wallet can take a bad name back. Two secrets, typed in by the owner in Cloudflare's dashboard
+(*Workers & Pages* → the Worker → *Settings* → *Variables and Secrets* → *Add*, type *Secret*), never in the repo or chat:
+
+- `OWNER_WALLET`: the owner's own wallet address (public, `0x…`). Never a key or a recovery phrase.
+- `NAMES_BLOCKED`: words no name may hold, commas between. Optional.
+
+`POST /auth/everywhere` ends every login of a wallet; `POST /auth/delete` forgets its player (the name is held for 30
+days with no address on it). A deploy keeps both secrets.
 
 ## Cost
 

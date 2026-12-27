@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Next: Phase 2b, screen names, on the owner's go-ahead, then Phase 3; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Phase 2b, screen names, is built, to be deployed. Next: Phase 3; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -220,11 +220,14 @@ How it's to be built:
 - **Every refusal reads the same** ("That name isn't available"), so trying names can't find out what's on the private
   list. Tries are limited.
 - **A reset** gives the player a made-up name and blocks the old one. It's for the owner's own wallet alone, on the page
-  the deeds desk will be on (Phase 4). Until the reset works, typed names aren't deployed.
+  the deeds desk will be on (Phase 4); till then it's a page of the profile card. A reset also starts the player's 30 days.
+  Typed names are off on a Worker with no owner's wallet set (`OWNER_WALLET`), so none can exist that can't be taken back.
+- **Deleting a profile** leaves nothing with the wallet's address: the name is held 30 days with nobody's on it, and only a
+  hash says when that wallet may pick again.
 - **No filter catches everything.** Somebody has to read the reports.
 
-Suggested with them, not decided yet: a home owner's badge, off unless turned on (it needs Phase 3); log out everywhere;
-delete my profile. For later: an NFT kept in a safe wallet and played from another; a .pls name as the screen name.
+Built with them (the owner's "Build names and extras"): log out everywhere, and delete my profile. Waiting for Phase 3: a
+home owner's badge, off unless turned on. For later: an NFT kept in a safe wallet and played from another; a .pls name as the screen name.
 
 ## Keeping it fast
 
@@ -268,7 +271,7 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
     `deeddoors.ts`, `deed-ui.ts`). People inside and people in the street don't see each other, nor their name tags.
   - **Measured** in a headless browser: 135 to 164 draws a frame inside on desktop (Degen's rooms: 289 to 378), 123 to
     155 on a phone (his: 190 to 248).
-- [ ] **Phase 2b: screen names** (the answers in, 2026-12-27; not started). As "Screen names" above: picking one on the
+- [ ] **Phase 2b: screen names** (built 2026-12-27, to be deployed; off until the owner's wallet is set on the Worker). As "Screen names" above: picking one on the
   profile card, no two alike, the change's 30 days, the two blocked lists, reports and the owner's reset. *Done when: two
   wallets can't get the same name or a look-alike, even asking at once; a guest can't pick one; the owner has reset one.*
 - [ ] **Phase 3: asking the blockchain.** The server reads one real test NFT. Tried with the right wallet, the wrong
@@ -355,3 +358,7 @@ its holder; visitors by invitation.
   left to ask it (the max supply, and `devMint` before the window opens). Nothing launched, bought or signed.
 - 2026-12-27: the owner asked for screen names nobody else can have, before Phase 3, and accepted all six suggested
   answers. Written down as Phase 2b; nothing built.
+- 2026-12-27: the owner's "Build names and extras". Built, not deployed. Tried against the Worker run here with throwaway
+  wallets: two asking at once for `Trench` and `TR3NCH`, one got it; every refusal read the same; in one city a name
+  picked by one player showed to the other, was reported, and was reset by the owner's wallet, all without a reload.
+  `NAMES_BLOCKED` and `OWNER_WALLET` are the owner's to type in, in Cloudflare.

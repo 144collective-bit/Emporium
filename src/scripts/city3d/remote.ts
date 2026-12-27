@@ -190,7 +190,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       return players.size;
     },
     list() {
-      return [...players.values()].map((r) => ({ id: r.info.id, name: r.info.name, rank: r.info.rank, muted: r.muted }));
+      return [...players.values()].map((r) => ({ id: r.info.id, name: r.info.name, typed: r.info.typed, rank: r.info.rank, muted: r.muted }));
     },
     add(info: PlayerInfo) {
       if (players.has(info.id)) this.remove(info.id);

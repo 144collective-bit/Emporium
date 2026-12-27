@@ -156,7 +156,7 @@ export class Room extends DurableObject<Env> {
 
   private info(p: Player): PlayerInfo {
     const weapon = this.sim.players.get(String(p.id))?.weapon ?? p.me.weapon;
-    return { id: p.id, name: p.me.name, look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh };
+    return { id: p.id, name: p.me.name, ...(p.me.typed ? { typed: true as const } : {}), look: p.me.look, skin: p.me.skin, rank: p.me.rank, weapon, veh: p.veh };
   }
 
   private async join(ws: WebSocket, msg: Extract<ClientMsg, { t: 'hello' }>): Promise<Player | null> {
@@ -174,7 +174,10 @@ export class Room extends DurableObject<Env> {
     const key = wallet ? await walletKey(wallet) : await guestKey(msg.token);
     if (!this.makeRoom(ws, key)) return null;
     const profile = this.env.PROFILES.get(this.env.PROFILES.idFromName(key));
-    const me = (await (wallet ? profile.open(undefined, wallet) : profile.open(msg.local))) as OwnProfile;
+    let me = (await (wallet ? profile.open(undefined, wallet) : profile.open(msg.local))) as OwnProfile;
+    // Made-up names can come out the same: not twice in one city
+    for (let i = 0; i < 5 && !me.typed && [...this.players.values()].some((o) => o.key !== key && o.me.name === me.name); i++) me = (await profile.rename()) as OwnProfile;
+    if (wallet) await profile.sit(this.name);
     if (ws.readyState !== 1) return null;
     // Checked again: someone (or this same person in another tab) may have joined while the profile loaded
     if (!this.makeRoom(ws, key)) return null;
@@ -224,6 +227,18 @@ export class Room extends DurableObject<Env> {
     send(ws, { t: 'full' });
     ws.close(4005, 'Full');
     return false;
+  }
+
+  /** From accounts.ts: this player's name changed, or their login ended somewhere else */
+  async poke(key: string, what: 'name' | 'out') {
+    for (const p of this.players.values()) {
+      if (p.key !== key) continue;
+      if (what === 'name') await this.changed(p, p.profile.now() as Promise<OwnProfile>);
+      else {
+        p.ws.close(4006, 'Logged out');
+        this.leave(p);
+      }
+    }
   }
 
   private leave(p: Player) {
@@ -369,6 +384,15 @@ export class Room extends DurableObject<Env> {
       case 'rename':
         if (this.allow(p, 'rename', 2500)) this.changed(p, p.profile.rename() as Promise<OwnProfile>);
         break;
+      case 'report': {
+        // A name its player typed (a made-up one can't be bad): the owner hears of it, once from each of us
+        const o = this.players.get(m.id);
+        if (!o || o === p || !o.me.typed || !o.me.wallet || !this.allow(p, 'report', 1000)) break;
+        this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('main'))
+          .report(o.me.wallet, o.me.name, p.key)
+          .catch(() => {});
+        break;
+      }
       case 'ping':
         send(p.ws, { t: 'pong', c: Number(m.c) || 0 });
         break;

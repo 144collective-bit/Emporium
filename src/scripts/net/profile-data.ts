@@ -12,11 +12,11 @@ import { FREE_PLAY } from '../city3d/freeplay';
 
 /* ---------- Guest names ---------- */
 
-const ADJECTIVES = [
+export const ADJECTIVES = [
   'Neon', 'Pixel', 'Turbo', 'Cosmic', 'Chrome', 'Lucky', 'Rapid', 'Silent', 'Golden', 'Electric',
   'Midnight', 'Retro', 'Hyper', 'Laser', 'Velvet', 'Atomic', 'Arcade', 'Glitchy', 'Sonic', 'Jolly',
 ];
-const NOUNS = [
+export const NOUNS = [
   'Degen', 'Gummy', 'Voxel', 'Comet', 'Falcon', 'Tiger', 'Panda', 'Rocket', 'Diamond', 'Joystick',
   'Fox', 'Otter', 'Wizard', 'Ninja', 'Raccoon', 'Gecko', 'Phoenix', 'Yeti', 'Cobra', 'Badger',
 ];
@@ -430,6 +430,8 @@ export function cleanLook(raw: unknown): Look {
 
 export interface PublicProfile {
   name: string;
+  /** The name was typed by its player (names.ts), not made up: it can be reported */
+  typed?: true;
   look: Look;
   skin: SkinId;
   total: number;

@@ -33,6 +33,13 @@ export interface Env {
   AUTH_CHAIN_ID?: string;
   /** Who holds which home, made up (`home=name`, comma between), until Phase 3 asks the blockchain */
   DEEDS_PRETEND?: string;
+  /**
+   * Typed screen names (docs/deeds-plan.md "Screen names"), both secrets set in Cloudflare's dashboard, never in the repo:
+   * the owner's own wallet (without it nobody can type a name, as nobody could take a bad one back), and the words no
+   * name may hold (commas between).
+   */
+  OWNER_WALLET?: string;
+  NAMES_BLOCKED?: string;
 }
 
 const allowed = (origin: string | null, env: Env) => !!origin && env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(origin);

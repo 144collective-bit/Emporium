@@ -247,6 +247,7 @@ const DOM_FREE = [
   'src/scripts/net/walls.ts',
   'src/scripts/net/joining.ts',
   'src/scripts/net/deeds.ts',
+  'src/scripts/net/names.ts',
 ];
 
 export default tseslint.config(

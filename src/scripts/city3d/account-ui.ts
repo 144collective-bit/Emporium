@@ -6,13 +6,16 @@
  * city, so it works before the 3D city has loaded;
  * the 3D city plugs its parts in through `hooks` once it's up (index.ts).
  *
- * The card shows the player name (from the word lists, never typed), rank
- * badge, lifetime score and the wallet (short, with its network). Only the
- * visitor sees their own wallet address; other players only ever see the
- * player name.
+ * The card shows the player name, rank badge, lifetime score and the wallet
+ * (short, with its network). Only the visitor sees their own wallet address;
+ * other players only ever see the player name. The name is made up from the
+ * word lists, or typed where the server takes typed ones (docs/deeds-plan.md
+ * "Screen names"): its own page of the card, as are logging out everywhere,
+ * deleting the profile and, for the owner's wallet, the names people reported.
  */
 import { RANKS } from '../net/profile-data';
 import { CHAINS, shortAddr } from '../net/auth';
+import { NAME_MAX, NAME_MIN, nameShape } from '../net/names';
 import type { Account } from './account';
 import { walletError } from './wallet';
 
@@ -38,6 +41,15 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
   let busy = false;
   let error = '';
   let lastFocus: HTMLElement | null = null;
+  /** The card's page, once logged in */
+  let page: 'me' | 'name' | 'everywhere' | 'delete' | 'reports' = 'me';
+  /** What's been typed so far: the card is drawn again whenever the profile changes */
+  let draft = '';
+  /** Good news, under the title */
+  let note = '';
+  /** The owner's reset, asked once more before it's done */
+  let sure = '';
+  const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
   function paintButtons() {
     const me = account.me;
@@ -58,8 +70,26 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
   async function render() {
     paintButtons();
     if (card.hidden) return;
+    const typing = document.activeElement instanceof HTMLInputElement && body.contains(document.activeElement) ? document.activeElement.selectionStart : null;
+    await draw();
+    const box = body.querySelector<HTMLInputElement>('[data-account-typed]');
+    if (!box) return;
+    box.value = draft;
+    if (typing !== null) {
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(typing, typing);
+    }
+  }
+  /** The one typed field (its value is put back by render(), never through the markup) */
+  const field = (label: string, go: string) => `<form class="account-form" data-account-form>
+      <input type="text" data-account-typed aria-label="${label}" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button type="submit" class="mk-btn is-main">${go}</button>
+    </form>`;
+  const back = '<button type="button" class="chip-link" data-account-page="me">Back</button>';
+
+  async function draw() {
     const head = (kicker: string, title: string) => `<p class="kicker"><span class="kicker-num">Profile</span> ${kicker}</p><h2 class="city-panel-title" id="account-title">${title}</h2>`;
-    const err = error ? `<p class="account-error" role="alert">${esc(error)}</p>` : '';
+    const err = error ? `<p class="account-error" role="alert">${esc(error)}</p>` : note ? `<p class="city-panel-fine" role="status">${esc(note)}</p>` : '';
 
     if (!d.online()) {
       body.innerHTML = `${head('Offline', 'Connect wallet')}
@@ -87,7 +117,7 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
         : `${head('Wallet', 'No wallet found')}
            <p class="city-panel-text">Needs a PulseChain wallet</p>
            <p class="city-panel-fine">Phone: open this page in your wallet app</p>
-           <p class="city-panel-fine">Computer: add a wallet extension, then reload</p>`;
+           <p class="city-panel-fine">Computer: add a wallet extension, then reload</p>${err}`;
       return;
     }
 
@@ -100,6 +130,34 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
     const p = me.profile;
     const rank = RANKS.find((k) => k.id === p.rank) ?? RANKS[0];
     const chain = CHAINS[me.chain];
+    const until = me.nameFrom && me.nameFrom > Date.now() ? me.nameFrom : 0;
+    if (page === 'name' && me.names) {
+      body.innerHTML = until
+        ? `${head('Your name', `<span class="account-name">${esc(p.name)}</span>`)}
+          <p class="city-panel-text">Next change: ${day.format(until)}</p>${err}
+          <div class="city-panel-actions">${back}</div>`
+        : `${head('Your name', p.typed ? 'Change name' : 'Pick a name')}
+          <p class="city-panel-text">${NAME_MIN} to ${NAME_MAX} letters and numbers. Nobody else can have it.</p>
+          ${field('Your name', 'Use name')}${err}
+          <p class="city-panel-fine">One change every 30 days</p>
+          <div class="city-panel-actions">${back}</div>`;
+      return;
+    }
+    if (page === 'everywhere' || page === 'delete') {
+      const del = page === 'delete';
+      body.innerHTML = `${head('Wallet', del ? 'Delete profile?' : 'Log out everywhere?')}
+        <p class="city-panel-text">${del ? "Your name, look, rank and score go for good. Your wallet and what's in it aren't touched." : 'Every phone and computer logged in with this wallet, this one too.'}</p>${err}
+        <div class="city-panel-actions"><button type="button" class="mk-btn is-main" data-account-sure="${page}">${del ? 'Delete' : 'Log out'}</button>${back}</div>`;
+      return;
+    }
+    if (page === 'reports' && me.reported) {
+      body.innerHTML = `${head('Owner', 'Reported names')}
+        ${me.reported.length ? `<ul class="account-list">${me.reported.map((r) => `<li><span><b>${esc(r.name)}</b><small>${r.n} ${r.n === 1 ? 'report' : 'reports'}</small></span><button type="button" class="chip-link" data-account-keep="${esc(r.name)}">Keep</button><button type="button" class="chip-link" data-account-reset="${esc(r.name)}">${sure === r.name ? 'Sure?' : 'Reset'}</button></li>`).join('')}</ul>` : '<p class="city-panel-text">None waiting</p>'}
+        <p class="city-panel-fine">Reset any name: nobody can have it again</p>
+        ${field('Name to reset', sure && sure === draft ? 'Sure?' : 'Reset')}${err}
+        <div class="city-panel-actions">${back}</div>`;
+      return;
+    }
     body.innerHTML = `${head('Logged in', `<span class="account-name">${esc(p.name)}</span>`)}
       <span class="mp-rank" data-rank="${esc(rank.id)}">${esc(rank.name)}</span>
       <dl class="city-facts account-facts">
@@ -108,15 +166,23 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
       </dl>
       ${err}
       <div class="city-panel-actions">
-        <button type="button" class="chip-link" data-account-rename>New name</button>
+        ${me.names ? `<button type="button" class="chip-link" data-account-page="name">${p.typed ? 'Change name' : 'Pick a name'}</button>` : ''}
+        ${p.typed ? '' : '<button type="button" class="chip-link" data-account-rename>New name</button>'}
+        ${me.reported ? `<button type="button" class="chip-link" data-account-page="reports">Reported · ${me.reported.length}</button>` : ''}
         <button type="button" class="chip-link" data-account-logout>Log out</button>
+        <button type="button" class="chip-link" data-account-page="everywhere">Log out everywhere</button>
+        <button type="button" class="chip-link" data-account-page="delete">Delete profile</button>
       </div>`;
   }
 
+  function go(to: typeof page) {
+    page = to;
+    error = note = draft = sure = '';
+  }
   function open() {
     if (!card.hidden) return;
     lastFocus = document.activeElement as HTMLElement;
-    error = '';
+    go('me');
     card.hidden = false;
     d.opened();
     if (account.address && d.online()) account.refresh();
@@ -130,7 +196,7 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
   }
 
   async function act(fn: () => Promise<unknown>) {
-    error = '';
+    error = note = '';
     try {
       await fn();
     } catch (e) {
@@ -144,6 +210,45 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
   // Esc closes the card first (before it can leave walk or build mode: nothing after this sees it)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && close()) e.stopImmediatePropagation();
+  });
+  // What's typed in the card is the card's: not W to walk, nor Tab for the bag (Esc still closes it, above)
+  for (const t of ['keydown', 'keyup'] as const)
+    card.addEventListener(t, (e) => {
+      if (e.target instanceof HTMLInputElement && e.key !== 'Escape') e.stopPropagation();
+    });
+  card.addEventListener('input', (e) => {
+    draft = (e.target as HTMLInputElement).value;
+    if (sure) {
+      sure = '';
+      render();
+    }
+  });
+  /** The owner's reset: asked twice */
+  function reset(name: string) {
+    if (sure !== name) {
+      sure = name;
+      return void render();
+    }
+    act(async () => {
+      const taken = await account.judge(name, 'reset');
+      go('reports');
+      note = taken ? `${name}: reset` : `${name}: nobody had it · blocked`;
+    });
+  }
+  card.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = draft.trim();
+    if (busy) return;
+    if (!nameShape(name)) {
+      error = `${NAME_MIN} to ${NAME_MAX} letters and numbers`;
+      return void render();
+    }
+    if (page === 'reports') return reset(name);
+    busy = true;
+    act(async () => {
+      await account.setName(name);
+      go('me');
+    });
   });
   card.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -159,7 +264,21 @@ export function createAccountUI(root: HTMLElement, account: Account, d: AccountH
       busy = true;
       render();
       act(() => account.login(ds.accountWallet));
-    } else if ('accountLogout' in ds) act(() => account.logout());
+    } else if (ds.accountPage) {
+      go(ds.accountPage as typeof page);
+      // (Back, not Delete, is what Enter presses)
+      render().then(() => body.querySelector<HTMLElement>(page === 'name' ? '[data-account-typed]' : page === 'me' ? 'button' : '[data-account-page="me"]')?.focus({ preventScroll: true }));
+    } else if (ds.accountSure) {
+      const del = ds.accountSure === 'delete';
+      btn.disabled = true;
+      act(async () => {
+        await (del ? account.remove() : account.everywhere());
+        go('me');
+        note = del ? 'Profile deleted' : 'Logged out everywhere';
+      });
+    } else if (ds.accountKeep) act(() => account.judge(ds.accountKeep!, 'keep'));
+    else if (ds.accountReset) reset(ds.accountReset);
+    else if ('accountLogout' in ds) act(() => account.logout());
     else if ('accountRename' in ds) {
       btn.disabled = true;
       act(async () => d.rename());

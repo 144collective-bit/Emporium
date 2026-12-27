@@ -6,7 +6,9 @@
  * address, and they get a session token (30 days). That one login covers
  * everything a wallet does in the city:
  * - their player profile (name, rank, score, look), kept per wallet so it
- *   follows them to any browser (a wallet's first login starts a fresh one).
+ *   follows them to any browser (a wallet's first login starts a fresh one),
+ * - their screen name, typed once and nobody else's (namebook.ts): only where the
+ *   owner's wallet is set, who can take a bad one back.
  *
  * Only a hash of each session token is stored.
  */
@@ -15,9 +17,12 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { isAddress, signInMessage, type AccountMe } from '../../src/scripts/net/auth';
+import { NAME_MAX, NAME_MIN, nameShape } from '../../src/scripts/net/names';
 import type { OwnProfile } from '../../src/scripts/net/protocol';
 import type { Env } from './index';
 import { sha256, walletKey } from './keys';
+import { createNameBook } from './namebook';
+import { privateList } from './namerules';
 
 const NONCE_TTL = 10 * 60_000;
 const SESSION_TTL = 30 * 24 * 3600_000;
@@ -59,11 +64,15 @@ interface Session {
 
 export class Accounts extends DurableObject<Env> {
   private hits = new Map<string, { n: number; t: number }>();
+  private book = createNameBook(this.ctx.storage, privateList(this.env.NAMES_BLOCKED));
+  /** The owner's wallet, or null: then no names are typed here */
+  private owner = isAddress(this.env.OWNER_WALLET?.trim()) ? this.env.OWNER_WALLET!.trim().toLowerCase() : null;
 
   /** At most `n` requests a minute of one kind from one address */
   private limited(req: Request, kind: string, n: number) {
-    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
-    const k = `${kind}:${ip}`;
+    return this.often(`${kind}:${req.headers.get('CF-Connecting-IP') ?? 'local'}`, n);
+  }
+  private often(k: string, n: number) {
     const now = Date.now();
     const h = this.hits.get(k);
     if (!h || now - h.t > 60_000) {
@@ -97,6 +106,10 @@ export class Accounts extends DurableObject<Env> {
       if (path === '/auth/nonce') return this.limited(req, 'nonce', 20) ? fail(429, 'Slow down') : this.nonce(body, req.headers.get('Origin') ?? '');
       if (path === '/auth/session') return this.limited(req, 'session', 20) ? fail(429, 'Slow down') : this.session(body);
       if (path === '/auth/rename') return this.limited(req, 'rename', 20) ? fail(429, 'Slow down') : this.rename(bearer(req.headers.get('Authorization')));
+      if (path === '/auth/name') return this.limited(req, 'name', 10) ? fail(429, 'Slow down') : this.setName(bearer(req.headers.get('Authorization')), body);
+      if (path === '/auth/everywhere') return this.limited(req, 'all', 6) ? fail(429, 'Slow down') : this.everywhere(bearer(req.headers.get('Authorization')));
+      if (path === '/auth/delete') return this.limited(req, 'all', 6) ? fail(429, 'Slow down') : this.remove(bearer(req.headers.get('Authorization')), body);
+      if (path === '/auth/names/reset' || path === '/auth/names/keep') return this.judge(bearer(req.headers.get('Authorization')), body, path.endsWith('reset'));
       if (path === '/auth/logout') return this.logout(bearer(req.headers.get('Authorization')));
       return fail(404, 'Not found');
     } catch (e) {
@@ -143,9 +156,100 @@ export class Accounts extends DurableObject<Env> {
   private async me(token: string | null) {
     const address = await this.check(token);
     if (!address) return fail(401, 'Log in with your wallet');
-    const profile = (await this.profile(address).then((p) => p.open(undefined, address))) as OwnProfile;
-    const chain = Number(this.env.AUTH_CHAIN_ID) || 943;
-    return json({ address, chain, profile } satisfies AccountMe);
+    const p = await this.profile(address);
+    let profile = (await p.open(undefined, address)) as OwnProfile;
+    // The book decides: a profile that missed a change (its object was out of reach) catches up here
+    const name = await this.book.of(address);
+    if (name ? profile.name !== name : profile.typed) profile = (await p.setName(name)) as OwnProfile;
+    return json(await this.mine(address, profile));
+  }
+  private async mine(address: string, profile: OwnProfile): Promise<AccountMe> {
+    const until = this.owner ? await this.book.waits(await walletKey(address)) : 0;
+    return {
+      address,
+      chain: Number(this.env.AUTH_CHAIN_ID) || 943,
+      profile,
+      ...(this.owner ? { names: true as const } : {}),
+      ...(until ? { nameFrom: until } : {}),
+      ...(address === this.owner ? { reported: await this.book.reported() } : {}),
+    };
+  }
+
+  /* ---------- Screen names (docs/deeds-plan.md) ---------- */
+
+  /** A typed name, nobody else's: once every 30 days */
+  private async setName(token: string | null, body: Record<string, unknown>) {
+    const address = await this.check(token);
+    if (!address) return fail(401, 'Log in with your wallet');
+    if (!this.owner) return fail(404, 'Not found');
+    if (!nameShape(body.name)) return fail(400, `${NAME_MIN} to ${NAME_MAX} letters and numbers`);
+    // (a wallet's tries, from however many places)
+    if (this.often(`name:${address}`, 10)) return fail(429, 'Slow down');
+    const got = await this.book.claim(address, await walletKey(address), body.name);
+    // One answer to every no: which list a name is on, or whose it is, isn't told
+    if (!got.ok) return got.why === 'wait' ? fail(409, 'One change every 30 days') : fail(409, "That name isn't available");
+    if (Math.random() < 0.05) this.ctx.waitUntil(this.book.tidy());
+    return json(await this.mine(address, await this.renamed(address, got.name)));
+  }
+  /** Tell a wallet's profile its name (null: a made-up one), and the city they're in */
+  private async renamed(address: string, name: string | null) {
+    const p = await this.profile(address);
+    await p.open(undefined, address);
+    const profile = (await p.setName(name)) as OwnProfile;
+    await this.tellRoom(address, 'name');
+    return profile;
+  }
+  /** The city this wallet was last in, if they're there still: a new name to show, or logged out */
+  private async tellRoom(address: string, what: 'name' | 'out') {
+    const room = await (await this.profile(address)).room();
+    if (room) await this.env.ROOMS.get(this.env.ROOMS.idFromName(room)).poke(await walletKey(address), what).catch(() => {});
+  }
+  /** Somebody in a city reported a name (the room says who has it) */
+  async report(address: string, name: string, by: string) {
+    if (this.owner) await this.book.report(address, name, by);
+  }
+  /** The owner's own: take a name away for good, or let it be */
+  private async judge(token: string | null, body: Record<string, unknown>, reset: boolean) {
+    const address = await this.check(token);
+    // (the same answer to everyone else as to an address that isn't there)
+    if (!address || address !== this.owner) return fail(404, 'Not found');
+    if (!nameShape(body.name)) return fail(400, `${NAME_MIN} to ${NAME_MAX} letters and numbers`);
+    let taken = false;
+    if (reset) {
+      const from = await this.book.reset(body.name, walletKey);
+      if (from) await this.renamed(from, null);
+      taken = !!from;
+    } else await this.book.keep(body.name);
+    return json({ taken, reported: await this.book.reported() });
+  }
+
+  /* ---------- Leaving ---------- */
+
+  /** End every login of a wallet, and clear out the ones that ran out. Seldom asked, so it reads them all */
+  private async endSessions(address: string) {
+    const now = Date.now();
+    const all = await this.ctx.storage.list<Session>({ prefix: 'session:' });
+    const gone = [...all].filter(([, s]) => s.address === address || s.exp < now).map(([k]) => k);
+    for (let i = 0; i < gone.length; i += 128) await this.ctx.storage.delete(gone.slice(i, i + 128));
+  }
+  /** Log out everywhere: for a lost phone */
+  private async everywhere(token: string | null) {
+    const address = await this.check(token);
+    if (!address) return fail(401, 'Log in with your wallet');
+    await this.endSessions(address);
+    await this.tellRoom(address, 'out');
+    return json({ ok: true });
+  }
+  /** Delete everything the server keeps of a wallet's player: its name (held for 30 days, nobody's on it), look and score */
+  private async remove(token: string | null, body: Record<string, unknown>) {
+    const address = await this.check(token);
+    if (!address) return fail(401, 'Log in with your wallet');
+    if (body.sure !== true) return fail(400, 'Not confirmed');
+    await this.endSessions(address);
+    await this.tellRoom(address, 'out');
+    await this.book.drop(address);
+    await (await this.profile(address)).wipe();
+    return json({ ok: true });
   }
 
   private async rename(token: string | null) {

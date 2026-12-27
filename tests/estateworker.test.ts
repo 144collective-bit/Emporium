@@ -51,3 +51,9 @@ test("the Action, on this branch: by hand only, this Worker only, never from mai
   assert.match(code, /runs-on: ubuntu-24\.04/, "the image the textures' browser runs on");
   assert.deepEqual(code.match(/wrangler deploy.*/g), ['wrangler deploy --config wrangler.estate.jsonc']);
 });
+
+test("the owner's wallet and the private words are secrets on the Worker, given no value in any file here", () => {
+  // (docs/deeds-plan.md "Screen names"; server/src/index.ts names them)
+  for (const f of ['server/wrangler.estate.jsonc', 'server/wrangler.jsonc', '.github/workflows/deploy-server.yml'])
+    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
+});

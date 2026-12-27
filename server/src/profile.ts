@@ -19,6 +19,8 @@ interface Stored {
   skin: SkinId;
   total: number;
   weapon?: WeaponId;
+  /** The name was typed (namebook.ts has the say on it), not made up */
+  typed?: true;
   /** The wallet this profile belongs to (wallet profiles only) */
   wallet?: string;
   created: number;
@@ -39,7 +41,7 @@ export class Profile extends DurableObject<Env> {
   private view(p: Stored): OwnProfile {
     const weapon = weaponUnlocked(p.weapon, p.total) ? p.weapon! : 'rifle';
     // Cleaned on the way out too: looks saved by an older version get today's fields
-    return { name: p.name, look: cleanLook(p.look), skin: p.skin, total: Math.floor(p.total), rank: rankFor(p.total).id, weapon, wallet: p.wallet, since: p.created };
+    return { name: p.name, ...(p.typed ? { typed: true as const } : {}), look: cleanLook(p.look), skin: p.skin, total: Math.floor(p.total), rank: rankFor(p.total).id, weapon, wallet: p.wallet, since: p.created };
   }
 
   /**
@@ -84,9 +86,34 @@ export class Profile extends DurableObject<Env> {
 
   async rename() {
     const p = (await this.load())!;
-    p.name = guestName(Math.random);
+    // (a typed name is changed on the profile card alone)
+    if (!p.typed) p.name = guestName(Math.random);
     await this.save(p);
     return this.view(p);
+  }
+  /** The name its player typed, once it's theirs (accounts.ts asks the book first); null: back to a made-up one */
+  async setName(name: string | null) {
+    const p = (await this.load())!;
+    p.name = name ?? guestName(Math.random);
+    if (name) p.typed = true;
+    else delete p.typed;
+    await this.save(p);
+    return this.view(p);
+  }
+  async now() {
+    return this.view((await this.load())!);
+  }
+  /** The city they were last in: where to tell of a new name, or a login ended elsewhere */
+  async sit(room: string) {
+    await this.ctx.storage.put('room', room);
+  }
+  async room() {
+    return (await this.ctx.storage.get<string>('room')) ?? null;
+  }
+  /** Everything, gone */
+  async wipe() {
+    this.p = null;
+    await this.ctx.storage.deleteAll();
   }
 
   /** Points earned in a room (sent in batches) */

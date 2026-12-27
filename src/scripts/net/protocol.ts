@@ -159,6 +159,8 @@ export type ClientMsg =
   | { t: 'skin'; skin: SkinId }
   /** Pick a new guest name */
   | { t: 'rename' }
+  /** Another player's typed name, for the owner to look at (docs/deeds-plan.md "Screen names") */
+  | { t: 'report'; id: number }
   | { t: 'ping'; c: number };
 
 /* ---------- Server to browser ---------- */
@@ -166,6 +168,8 @@ export type ClientMsg =
 export interface PlayerInfo {
   id: number;
   name: string;
+  /** They typed it: it can be reported */
+  typed?: true;
   look: Look;
   skin: SkinId;
   rank: string;
