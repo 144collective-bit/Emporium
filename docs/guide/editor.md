@@ -74,7 +74,8 @@ Apart from the editor, as the game's cut scenes are to play it too.
 - `tracks.ts` (DOM-free): `TRACKS`, each its tempo, scale, chords and
   `bar()`, the notes of a bar at how full it is (`shapeOf()`: 1 the way in
   and the lull, 2 going, 3 all of it). `scoreOf()` writes one out at a
-  length and lands its last chord with 2 seconds or so to ring. A new one
+  length and lands its last chord with 2 seconds or so to ring; `easy` keeps
+  one gentle at its end or all through. A new one
   is a line in `TRACKS`: the tests hold it to its scale and its bars.
 - `worker.ts`: one made for a cut scene, off the page's own thread
   (`docs/guide/film.md`).

@@ -1,7 +1,8 @@
 # Lot 9's story: the way down
 
-**Phase 1 is live (2026-12-26). Phase 2 is built (2026-12-27), waiting on
-the owner to try it; Phase 3 isn't.** The owner's go was for the plan's own recommendations:
+**Phases 1 and 2 are live (2026-12-26 and 2026-12-27). Phase 3, the ending, is
+built (2026-12-27), waiting on the owner to try it.** The owner's go was for the
+plan's own recommendations:
 Tallow Row, a "Noticed" list, the arch left a mystery. The owner's picks
 (2026-12-26): the light in the boarded-up caravan is **a way down**, to a
 forgotten part of the city; it's told through **clues to find**, not
@@ -122,7 +123,7 @@ One phase at a time, each on a preview, each with the owner's sign-off.
 |---|---|---|
 | 1 (built) | Wick by the fire and the six clues, the card, the save | Finding all six |
 | 2 (built) | The caravan opening, its scene, the stairs down, Tallow Row to walk | Going down and back |
-| 3 | The last lamp, the last scene, the Row's people, its music, the badge | The whole story |
+| 3 (built) | The last lamp, the last scene, the Row's people, its music, the badge | The whole story |
 
 As built, Phase 1 (`docs/guide/lot9.md`):
 
@@ -139,8 +140,22 @@ As built, Phase 2 (`docs/guide/lot9.md`, `film.md`):
 - The Row is about 60 long, not Lot 9's full width (106): the caravan's
   well inside Lot 9, and going west from it that's as far as the lot goes.
 - The last lamp is out, with the boots by it, and the arch has its line of
-  light. Nothing can be done with either yet: that's Phase 3, with the Row's
-  people, its music and the badge.
+  light. The arch stays a mystery; the lamp was Phase 3's.
+
+As built, Phase 3 (`docs/guide/lot9.md`, `film.md`):
+
+- Wick's lantern goes from beside her chair to the hook under the last lamp
+  once all six clues are noticed, and comes back lit once you've lit the lamp.
+- **Everyone's home** is about 12 and a half seconds. It's one of the scenes
+  in Settings once it's been seen. The windows stay lit after it.
+- Three people are on the Row from the start (one sweeping, one watering the
+  window boxes, one on a bench) and four more once everyone's home, one of
+  them at the door with the boots. They look up as you pass, and nod once.
+- The music is **Leave a Light On**, quiet, with a rest between plays, and
+  only with the sound on. It's in the editor's Music tab with the others.
+- The lamp pays 500 Dorras and 150 XP, and Lamplighter 100 XP more. The
+  badge isn't listed anywhere until it's earned.
+- Wick's line after it is new: "Quiet tonight. Everyone got home."
 
 For whoever builds it:
 

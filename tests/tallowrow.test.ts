@@ -8,7 +8,7 @@ import { inLot9, LOT9_PASSAGE, PARK } from '../src/scripts/city3d/lot9';
 import { CARAVAN, DOOR_AT, wayDown } from '../src/scripts/city3d/lot9story';
 import { ambienceAt } from '../src/scripts/city3d/ambience';
 import { passageZone } from '../src/scripts/city3d/underground';
-import { alongRow, arrival, COBBLES, CROWN, DECK, FRONTS, headingAt, inRow, LAMP_U, LAMPS, LAST, LIT, OUT, ROW_HALF, ROW_LEN, ROW_PASSAGES, ROW_SIGNS, ROW_SOLIDS, ROW_Y, SIZE, SPRING, spot, THINGS, UP_AT, WALL, yawAt } from '../src/scripts/city3d/tallowrow';
+import { alongRow, ALL_LIT, arrival, COBBLES, CROWN, DECK, doorAndWindow, FOLK, FOLK_R, folkYaw, FRONTS, headingAt, HOOK, inRow, LAMP_AT, LAMP_H, LAMP_U, LAMPS, LAST, LIT, nodAt, NOD_T, NOTICE, OUT, ROW_HALF, ROW_LEN, ROW_PASSAGES, ROW_SIGNS, ROW_SOLIDS, ROW_Y, SIZE, SPRING, spot, THINGS, UP_AT, WALL, yawAt } from '../src/scripts/city3d/tallowrow';
 
 const R = 0.17;
 const groundAt = createGroundHeight({ leavesOpen: () => true });
@@ -102,6 +102,46 @@ test('the lamps: one side then the other, all lit but the last', () => {
   assert.deepEqual(LIT.map((k, i) => k > 0 || i === LAST), LAMPS.map(() => true));
   assert.equal(LIT[LAST], 0);
   assert.ok(LAMP_U > COBBLES && LAMP_U < ROW_HALF);
+});
+
+test('the last lamp: lit from in front of its post, away from the way up, the lantern on its hook clear of his head', () => {
+  assert.deepEqual(ALL_LIT, LAMPS.map(() => 1));
+  const a = alongRow(...LAMP_AT);
+  assert.ok(Math.abs(a.s - LAMPS[LAST].s) < 0.1 && Math.sign(a.u) === LAMPS[LAST].side);
+  assert.ok(!UNDER.wall(...LAMP_AT, ROW_Y, R), 'he can stand there');
+  assert.ok(Math.hypot(LAMP_AT[0] - UP_AT[0], LAMP_AT[1] - UP_AT[1]) > 20);
+  assert.ok(HOOK.y < LAMP_H - 0.4 && HOOK.y > 0.7 && LAMP_U - HOOK.out > COBBLES);
+});
+
+test('its people: a few about, more once they’re home, none in his way, each turned to what they do', () => {
+  assert.equal(new Set(FOLK.map((p) => p.id)).size, FOLK.length);
+  const about = FOLK.filter((p) => !p.home);
+  assert.ok(about.length >= 2 && about.length <= 4 && FOLK.length > about.length);
+  for (const p of FOLK) {
+    assert.ok(p.s > 4 && p.s < ROW_LEN - 2 && Math.abs(p.u) > COBBLES + 0.1, `${p.id} on the flagstones`);
+    for (const l of LAMPS) assert.ok(l.side !== Math.sign(p.u) || Math.abs(l.s - p.s) > 0.35, `${p.id} in a lamp`);
+    const bench = THINGS.find((t) => t.kind === 'bench' && Math.abs(t.s - p.s) < 0.5 && t.u === p.u);
+    assert.equal(!!bench, p.does === 'sit');
+    if (!bench) for (const t of THINGS) assert.ok(Math.sign(t.u) !== Math.sign(p.u) || Math.abs(t.s - p.s) > SIZE[t.kind][0] + FOLK_R, `${p.id} in the ${t.kind}`);
+    // (past them with room; and the ones who come later never stood where he could be)
+    const [x, z] = spot(p.s, 0);
+    assert.ok(!UNDER.wall(x, z, ROW_Y, R));
+    if (p.home && p.does === 'door') assert.ok(Math.abs(p.u) + 0.01 > ROW_HALF, 'in the doorway');
+  }
+  // (the way each faces)
+  const [talker, listener] = ['talker', 'listener'].map((id) => FOLK.find((p) => p.id === id)!);
+  assert.ok(Math.cos(folkYaw(talker) - folkYaw(listener)) < -0.99, 'to each other');
+  assert.ok(listener.s > talker.s && listener.s - talker.s < 1);
+  const w = FOLK.find((p) => p.does === 'water')!;
+  const box = FRONTS.find((f) => f.side === Math.sign(w.u) && f.s0 < w.s && f.s1 > w.s)!;
+  assert.ok(box.box && Math.abs(doorAndWindow(box).window - w.s) < 0.01);
+  const [wx, wz] = spot(w.s, w.u);
+  assert.ok(Math.abs(alongRow(wx + Math.sin(folkYaw(w)) * 0.3, wz + Math.cos(folkYaw(w)) * 0.3).u) > Math.abs(w.u) + 0.28, 'at the window');
+  const d = FOLK.find((p) => p.does === 'door')!;
+  const boots = FRONTS.find((f) => f.boots)!;
+  assert.ok(d.s > boots.s0 && d.s < boots.s1 && Math.sign(d.u) === boots.side);
+  // (a nod: once, down and up)
+  assert.ok(nodAt(0) === 0 && nodAt(NOD_T) === 0 && nodAt(NOD_T / 2) > 0.25 && NOTICE.gone > NOTICE.near * 1.5);
 });
 
 test('the fronts fill both sides, none over another, made-up names on their boards', () => {

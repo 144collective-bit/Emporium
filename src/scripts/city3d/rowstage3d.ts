@@ -1,7 +1,8 @@
 /*
  * The way down's cut scenes' doings (rowstage.ts has when): the caravan's boards swinging out in one piece on the
- * stairs down, the light coming up them; Tallow Row's lamps catching away down the street. Its own chunk, fetched by the
- * director with the scene; all of it put back at its end.
+ * stairs down, the light coming up them; Tallow Row's lamps catching away down the street; its last one, everyone home,
+ * and up in Lot 9 the power back and Wick's lantern lit. Its own chunk, fetched by the director with the scene; all of
+ * it put back at its end.
  *
  * - The caravan's built whole, with no hole in it, so what's behind its door is **cut in**: the doorway's drawn with
  *   its boards painted out, then the stairs, each point of them drawn only where it's seen through the doorway.
@@ -11,14 +12,19 @@ import { isActor, onScreen, propAt, type Film } from './film';
 import { FONT_DISPLAY, fx, liveTex, paintVertices, power, toon } from './kit';
 import { CARAVAN } from './lot9story';
 import { LOT9_SIGNS } from './lot9';
-import { doorAt, lampsAt, stairLight } from './rowstage';
-import { LIT } from './tallowrow';
+import { quiet } from './makeway';
+import { backAt, doorAt, homeAt, lampsAt, lanternGlow, stairLight, wickLook } from './rowstage';
 import { tallowRow, type Row } from './tallowrow3d';
+import { makeWick, type Wick } from './wick3d';
 
 /** The doorway (lot9-3d.ts `dress()`: the ply panel on its yard side) */
 const W = 0.63;
 const H = 1.055;
 const FILL = 0.7;
+/** Lot 9 in the last one: the crew's light with its power on and off, and its lanes kept clear (as lot9stage3d.ts) */
+const PARK_FILL = 1.1;
+const DARK_FILL = 0.2;
+const EMPTY: [number, number, number, number] = [-130, 470, 6, 545];
 
 function caravan(scene: THREE.Scene) {
   const x = CARAVAN.body[2];
@@ -157,13 +163,30 @@ export function makeRow(scene: THREE.Scene, film: Film) {
   const s = film.row!;
   const way = s.open === undefined ? null : caravan(scene);
   const row: Row | null = way ? null : tallowRow(scene);
+  const wick: Wick | null = s.up ? makeWick(false) : null;
   if (way) power.fill = FILL;
+  if (wick) {
+    scene.add(wick.g);
+    quiet.rect = EMPTY;
+  }
   return {
     pose(t: number) {
       way?.set(doorAt(s, t), stairLight(s, t));
       if (!row) return;
       row.light(lampsAt(s, t));
-      row.at((film.props ?? []).filter((p) => isActor(p) && onScreen(film, p, t)).map((p) => propAt(film, p, t)));
+      row.home(homeAt(s, t));
+      row.hook(!s.home || t < s.home.from);
+      const him = (film.props ?? []).filter((p) => isActor(p) && onScreen(film, p, t)).map((p) => propAt(film, p, t));
+      row.at(him);
+      // (his first time down it he's on his own)
+      row.folk.show(!!s.home, !!s.home && t >= s.home.from);
+      row.folk.pose(t, him[0] ?? null);
+      if (!wick) return;
+      power.k = backAt(s, t);
+      power.fill = DARK_FILL + (PARK_FILL - DARK_FILL) * power.k;
+      wick.lantern.light(lanternGlow(s, t));
+      const [yaw, down] = wickLook(s, t);
+      wick.sit(t, () => yaw, -down);
     },
     dispose() {
       if (way) {
@@ -181,7 +204,13 @@ export function makeRow(scene: THREE.Scene, film: Film) {
           }
         });
       }
-      row?.light(LIT);
+      if (wick) {
+        wick.dispose();
+        power.k = 1;
+        power.fill = 0;
+        quiet.rect = null;
+      }
+      row?.rest();
       row?.at([]);
     },
   };

@@ -364,6 +364,10 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     in it: the stairs are drawn in its doorway by their shader, each point only
     where it's seen through the door. Both scenes are `hush` in `SCENES`: not
     in Settings' list till they've been seen.
+  - Its last lamp (Phase 3): scene `lamp`, `hush` too, on `Film.row` again:
+    `last` (when the lamp catches), `home` (the windows coming on, back down the
+    Row) and `up` (Lot 9's lights back, then Wick's lantern). It starts down in
+    the Row and ends up by the fire: `rowstage3d.ts` stages both.
   - Lot 9's (Phase 10): `Film.lot9`, its doings by the film's clock in
     `lot9stage.ts` (DOM-free: `powerAt()`, `litAt()`, `kidAhead()`), done by
     `lot9stage3d.ts` (lazy, from the director's `syncLot9()`), all put back
@@ -375,7 +379,7 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     condemned caravan's boards. Any of these four is there for another
     scene. He walks at `GAITS.walk`: quicker and he breaks into a jog.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
-    `scene-fight`, `scene-lot9`, `scene-caravan`, `scene-row`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
+    `scene-fight`, `scene-lot9`, `scene-caravan`, `scene-row`, `scene-lamp`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
     has no scenes unless `&scenes` is there too.
   - A new scene: its id and name in `SCENES`, its film and spots in
     `scenefilms.ts`, its track in `SCENE_TRACKS`, what starts it, and its

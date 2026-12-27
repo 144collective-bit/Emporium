@@ -141,6 +141,8 @@ export interface Badge {
   xp: number;
   /** A counter threshold, or a level */
   on: { counter: CounterId; n: number } | { level: number };
+  /** Not in the list till it's earned: it would give something away */
+  hush?: true;
 }
 const b = (id: string, name: string, blurb: string, counterId: CounterId, n: number, xp: number): Badge => ({ id, name, blurb, xp, on: { counter: counterId, n } });
 export const BADGES: Badge[] = [
@@ -174,6 +176,7 @@ export const BADGES: Badge[] = [
   b('missions-10', 'Go-getter', 'Finished 10 missions.', 'missions', 10, 400),
   b('bouts-10', 'Prize fighter', 'Fought 10 bouts.', 'bouts', 10, 300),
   b('kos-25', 'Knockout king', 'Knocked out 25 opponents.', 'kos', 25, 1500),
+  { ...b('lamplighter', 'Lamplighter', 'Left a light on.', 'lamps', 1, 100), hush: true },
   { id: 'level-5', name: 'Level 5', blurb: 'Reached level 5.', xp: 0, on: { level: 5 } },
   { id: 'level-10', name: 'Level 10', blurb: 'Reached level 10.', xp: 0, on: { level: 10 } },
   { id: 'level-20', name: 'Level 20', blurb: 'Reached level 20.', xp: 0, on: { level: 20 } },
@@ -181,6 +184,8 @@ export const BADGES: Badge[] = [
 ];
 export const badge = (id: string) => BADGES.find((x) => x.id === id) ?? null;
 export const hasBadge = (s: TycoonSave, id: string) => s.badges.includes(id);
+/** The badges there are, as far as this save's to know */
+export const knownBadges = (s: TycoonSave) => BADGES.filter((x) => !x.hush || hasBadge(s, x.id));
 export const badgeMet = (s: TycoonSave, x: Badge) => ('level' in x.on ? levelFor(s.xp) >= x.on.level : (s.counters[x.on.counter] ?? 0) >= x.on.n);
 /** Award every badge whose line was just crossed; returns the new ones */
 export function checkBadges(s: TycoonSave) {
@@ -226,5 +231,6 @@ export const COUNTER_NAMES: Record<CounterId, string> = {
   aces: 'holes in one',
   golfRounds: 'rounds of golf finished',
   underPar: 'rounds under par',
+  lamps: 'lamps lit',
 };
 export type { Counters };

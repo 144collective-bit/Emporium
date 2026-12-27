@@ -173,7 +173,7 @@ keep it up to date when what it describes changes.
       comes in (`dig()`), and `DECK` with the story's: the caravan's step.
     - `tallowrow3d.ts` (lazy, fetched on the first Go down) draws it, lit by
       its own eight gas lamps in its shader (`light()` a level each; the last
-      is out till Phase 3), no neon. While the camera's down there it draws the
+      is out till it's lit), no neon. While the camera's down there it draws the
       frame itself through `DEEP.draw` (`underground.ts`): the city's hidden,
       its sun and sky lent as lamplight on whoever's there, all handed back
       after. About 65 draws. Anything new in the scene that goes along with the
@@ -182,6 +182,23 @@ keep it up to date when what it describes changes.
       vaulted. `DEEP.seen`: the camera is, so no city shadows or rain.
     - His steps echo, water drips, a slow bell (`lot9story3d.ts` `below()`).
       `npm run smoke -- lot9row` goes down, along, up and down again.
+  - **Its story, Phase 3: the last lamp.** "Light it" under the lamp at the
+    Row's far end (`LAMP_AT`, place `story:lamp`): the scene `lamp`
+    (`film.md`), then `lit` in the save, `LAMP_PAYS`, the counter `lamps` and
+    the badge `lamplighter`, which is `hush`: `knownBadges()` leaves it out
+    of the Missions tab until it's earned. Lit, there's nothing left to press.
+    - Wick and her lantern are `wick3d.ts` (the scene uses the same two).
+      Where the lantern is: `lanternAt()`: by her chair, on the hook (`HOOK`)
+      once she's sent you down, back with her and lit after.
+    - The Row's own lights: `row.light()` a level a lamp, `row.home(from)` the
+      windows (all lit further along than `from`; `NONE_HOME`, `ALL_HOME`),
+      `row.rest(lit)` as it should be with no scene on.
+    - Its people: who, where and what they're doing is `FOLK` (tallowrow.ts;
+      `home: true` only once the lamp's lit), drawn by `rowfolk3d.ts`. Each
+      looks up within `NOTICE.near` and nods once. Those always there and on
+      their feet are solid.
+    - Its music: `rowmusic.ts` plays `lamplight` quietly, then rests.
+    - `npm run smoke -- lot9lamp` lights it and comes back to it lit.
   - A place: spot `lot9` (pin over the fire pit, directory entry, panel
     `data-panel-tpl="lot9"` with Walk in, `data-lot9-walkin`, marquee "Lot 9
     keeps its secrets"), `PLACES` and `LIVE_PLACES` entries.

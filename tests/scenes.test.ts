@@ -17,19 +17,19 @@ import { scoreOf, trackOf } from '../src/scripts/music/tracks';
 import { GATE, LOT9_SPAWN, RIDE, RIDER, rideSpot } from '../src/scripts/city3d/lot9';
 import { LOTS } from '../src/scripts/city3d/lot9homes';
 import { DARK_LOT, kidAhead, litAt, powerAt } from '../src/scripts/city3d/lot9stage';
-import { catches, doorAt, lampsAt, stairLight, SWING } from '../src/scripts/city3d/rowstage';
-import { alongRow, inRow, LAMPS, LAST, LIT, ROW_HALF, ROW_Y, WALL } from '../src/scripts/city3d/tallowrow';
-import { CARAVAN } from '../src/scripts/city3d/lot9story';
+import { ALL_HOME, backAt, catches, doorAt, homeAt, lampsAt, lanternGlow, NONE_HOME, stairLight, SWING, wickLook } from '../src/scripts/city3d/rowstage';
+import { alongRow, ALL_LIT, FOLK, inRow, LAMPS, LAST, LIT, ROW_LEN, ROW_HALF, ROW_Y, WALL } from '../src/scripts/city3d/tallowrow';
+import { CARAVAN, WICK } from '../src/scripts/city3d/lot9story';
 import { cleanLook, DEFAULT_LOOK } from '../src/scripts/net/profile-data';
 
 const IDS = SCENES.map((s) => s.id);
-const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6], lot9: [8, 11], caravan: [7, 9], row: [9, 11.5] };
+const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6], lot9: [8, 11], caravan: [7, 9], row: [9, 11.5], lamp: [11, 13] };
 const start = (f: Film, id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
 
 test('the scenes the owner picked, kept in the backup, switched from outside', () => {
-  assert.deepEqual(IDS, ['home', 'emporium', 'fight', 'lot9', 'caravan', 'row']);
+  assert.deepEqual(IDS, ['home', 'emporium', 'fight', 'lot9', 'caravan', 'row', 'lamp']);
   // (Lot 9's way down isn't in Settings' list till it's been seen)
-  assert.deepEqual(SCENES.filter((s) => s.hush).map((s) => s.id), ['caravan', 'row']);
+  assert.deepEqual(SCENES.filter((s) => s.hush).map((s) => s.id), ['caravan', 'row', 'lamp']);
   assert.ok((BACKUP_KEYS as readonly string[]).includes(SCENES_KEY));
   assert.ok(LIVE_FEATURES.some((f) => f.id === 'scenes'));
   assert.ok(isScene('home') && !isScene('race') && !isScene(3));
@@ -159,6 +159,58 @@ test('Tallow Row: he and the camera down there all through, the lamps catching a
   }
 });
 
+test('the last lamp: it catches as he comes under it, everyone home back down the Row, then Lot 9’s lights and Wick’s', () => {
+  for (const tall of [false, true]) {
+    const f = sceneFilm('lamp', { tall });
+    const s = f.row!;
+    const up = start(f, 'park');
+    // (from just off the cuts, which fall on whole twentieths)
+    for (let t = 0.012; t < filmLength(f); t += 0.05) {
+      const c = cameraAt(f, t).pos;
+      if (t < up - 1e-6) assert.ok(inRow(...c) && Math.abs(alongRow(c[0], c[2]).u) < WALL - 0.4 && c[1] < ROW_Y + 3.7, `the camera's down there at ${t}`);
+      else assert.ok(c[1] > 0.05, `and up here at ${t}`);
+      const him = f.props!.filter((q) => onScreen(f, q, t));
+      assert.equal(him.length, t < start(f, 'rise') - 1e-6 ? 1 : 0, `${t}`);
+      for (const p of him) {
+        const q = propAt(f, p, t);
+        const r = alongRow(q.x, q.z);
+        assert.ok(Math.abs(q.y - ROW_Y) < 0.06 && Math.abs(r.u) < 1.2, `${p.id} at ${t}`);
+        if (t > 0.12) assert.ok(q.speed > 0.4, `${p.id} stands still at ${t.toFixed(2)}`);
+        for (const w of FOLK) assert.ok(Math.abs(w.s - r.s) > 0.4 || Math.abs(w.u - r.u) > 0.35, `${p.id} into ${w.id}`);
+        assert.ok(Math.hypot(q.x - c[0], q.z - c[2]) > 0.6, `${p.id} into the camera at ${t.toFixed(2)}`);
+      }
+    }
+    // (each in its own shot, with time to see it before and after)
+    assert.ok(s.last! > 0.35 && s.last! + 0.8 < start(f, 'homes'));
+    assert.deepEqual(lampsAt(s, 0), LIT);
+    assert.deepEqual(lampsAt(s, start(f, 'homes')), ALL_LIT);
+    assert.ok(homeAt(s, start(f, 'homes')) === NONE_HOME && s.home!.from === start(f, 'homes'));
+    assert.equal(homeAt(s, start(f, 'rise')), ALL_HOME);
+    let last = NONE_HOME;
+    for (let t = 0; t < filmLength(f); t += 0.05) {
+      assert.ok(homeAt(s, t) <= last, 'nobody goes out again');
+      last = homeAt(s, t);
+    }
+    assert.ok(NONE_HOME > ROW_LEN && ALL_HOME < 0);
+    assert.ok(s.up!.back > up + 0.6 && s.up!.back + 1 < start(f, 'wick') && s.up!.wick > start(f, 'wick') + 0.2);
+    let flips = 0;
+    let dir = 0;
+    for (let t = up; t < filmLength(f); t += 1 / 60) {
+      const d = Math.sign(Math.round((backAt(s, t) - backAt(s, t - 1 / 60)) * 1e6));
+      if (d && dir && d !== dir) flips++;
+      dir = d || dir;
+    }
+    assert.ok(flips <= 3, 'back, not flashing');
+    assert.ok(backAt(s, up) === 0 && backAt(s, start(f, 'wick')) === 1 && lanternGlow(s, start(f, 'wick')) === 0 && lanternGlow(s, filmLength(f)) === 1);
+    assert.ok(wickLook(s, start(f, 'wick'))[0] > 0.8 && wickLook(s, filmLength(f) - 0.4)[0] < 0.3, 'from her lantern to the fire');
+    const c = cameraAt(f, stillAt('lamp', f)).pos;
+    assert.ok(Math.hypot(c[0] - WICK.x, c[2] - WICK.z) < 2.2);
+  }
+  // (the others leave all of it as it was)
+  const row = sceneFilm('row').row!;
+  assert.ok(homeAt(row, 9) === NONE_HOME && backAt(row, 9) === 1 && lanternGlow(row, 9) === 0);
+});
+
 test('each film is sound, short, and up from black into the game (wide and upright)', () => {
   for (const id of IDS)
     for (const tall of [false, true]) {
@@ -180,13 +232,13 @@ test('each film is sound, short, and up from black into the game (wide and uprig
     }
   // (waking goes over to the game's camera; the others go down to black)
   assert.equal(blackAt(sceneFilm('home'), filmLength(sceneFilm('home'))), 0);
-  for (const id of ['emporium', 'fight', 'lot9', 'caravan', 'row'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
+  for (const id of ['emporium', 'fight', 'lot9', 'caravan', 'row', 'lamp'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
 });
 
 test('the copy: made-up names, no numbers or prices but the city’s own name and Lot 9’s', () => {
   for (const id of IDS)
     for (const s of sceneFilm(id).shots)
-      for (const c of s.cards ?? []) for (const w of [c.text, c.sub]) if (w && w !== 'Sector 7' && w !== 'Lot 9') assert.ok(/^[A-Z][A-Za-z ]+$/.test(w), w);
+      for (const c of s.cards ?? []) for (const w of [c.text, c.sub]) if (w && w !== 'Sector 7' && w !== 'Lot 9') assert.ok(/^[A-Z][A-Za-z' ]+$/.test(w), w);
 });
 
 test('waking up: he’s sat at his desk from the cut, on the den’s floor, the camera indoors with him', () => {
@@ -271,7 +323,7 @@ test('each waits for no more than what is round it', () => {
 });
 
 test('each heard: a bar on its telling cut, the last chord as it ends, the fists meeting as they do', () => {
-  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen', lot9: 'lit', caravan: 'boards', row: 'lamps' };
+  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen', lot9: 'lit', caravan: 'boards', row: 'lamps', lamp: 'wick' };
   for (const id of IDS)
     for (const o of [{}, { house: false }, { tall: true }]) {
       const f = sceneFilm(id, o);
