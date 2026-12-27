@@ -33,6 +33,8 @@ await build({
   platform: 'node',
   packages: 'external',
   logLevel: 'error',
+  // (Degen's models, meshy-degen.ts: only their addresses, which no test asks for)
+  loader: { '.glb': 'empty' },
   // WORLD_EXT=x0,x1: the world's edge somewhere else (layout.ts `EXT`)
   define: process.env.WORLD_EXT ? { __WORLD_EXT__: JSON.stringify(process.env.WORLD_EXT.split(',').map(Number)) } : {},
 });

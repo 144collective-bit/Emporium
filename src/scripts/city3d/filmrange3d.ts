@@ -13,7 +13,8 @@
  * export shows them the same. Nothing here is a target but the drones.
  */
 import * as THREE from 'three';
-import { createDegen, loadHeads, lookOutfit, type Degen } from './character';
+import { loadHeads, lookOutfit, type Degen } from './character';
+import { playerDegen } from './playerfig';
 import { copyPose, createLocomotion, placeRoot, type Locomotion } from './locomotion';
 import { buildGun, gunSpec, type Gun } from './guns';
 import { holdGun, newStance, type Stance } from './stance';
@@ -94,7 +95,7 @@ export async function makeRange(scene: THREE.Scene, film: Film): Promise<RangeSc
   scene.add(group);
 
   // Degen and his gun
-  const fig: Degen = createDegen(look);
+  const fig: Degen = playerDegen(look);
   fig.g.scale.setScalar(FIGURE_SCALE);
   if (fig.held) fig.held.visible = false;
   const pivot = new THREE.Group();

@@ -40,7 +40,8 @@
  */
 import * as THREE from 'three';
 import { FIGURE_SCALE } from './skeleton';
-import { HOLDING, RELAXED, createDegen, headsReady, loadHeads, lookOutfit, type Degen } from './character';
+import { HOLDING, RELAXED, headsReady, loadHeads, lookOutfit, type Degen } from './character';
+import { playerDegen } from './playerfig';
 import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } from './locomotion';
 import { GAITS, newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
@@ -160,9 +161,9 @@ export async function makeActor(scene: THREE.Scene, film: Film, p: Prop): Promis
   if (p.kind === 'degen') {
     // (the planted-feet walk stands in if the capture doesn't come)
     await loadMotion().catch(() => null);
-    return onFoot(scene, createDegen(outfit), key);
+    return onFoot(scene, playerDegen(outfit), key);
   }
-  return riding(scene, createDegen(outfit), p, key);
+  return riding(scene, playerDegen(outfit), p, key);
 }
 
 function onFoot(scene: THREE.Scene, fig: Degen, key: string): Actor {
