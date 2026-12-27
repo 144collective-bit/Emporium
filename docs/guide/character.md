@@ -381,6 +381,9 @@ keep it up to date when what it describes changes.
     `joggers`, `backpack`, `watch`...) has a `when` rule on the `Outfit` and
     pieces on joints, each a fixed colour or an outfit colour (`shade`
     darkens or lightens it: lapels, ribbing). New clothes are new items.
+    Hats, hair and what goes over a top (bags, straps, necklaces, headphones) give `pieces` as a
+    function, cut the first time somebody wears it (`docs/spawn-plan.md` 3b4: the start made all
+    352 items for the dozen he had on); give anything only some people wear the same.
   - **Shoes** (`docs/wardrobe-plan.md` Phase 5): dress shoes, sneakers,
     high-tops (`hightops`: the sneaker's lower half, the collar up round the
     ankle, a padded rim), chunky runners (`runners`: a two-layer sole,

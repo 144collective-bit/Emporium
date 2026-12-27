@@ -190,8 +190,17 @@ What it says:
      to 14.0 and 15.0 to 12.6. With the software renderer's drawing left in, about half a second. **The ground was left
      alone**: its slowest part (the hills' shade, a slope measured at every corner) is already tuned, and going faster
      would mean changing its colours a little.
-   - [ ] **3b4, what's left behind the walls**: whatever the boot still builds before "ready" that the room doesn't
-     need, a piece at a time, if the first three leave enough to be worth its risk.
+   - [x] **3b4, clothes cut when they're worn.** Planned as "what's left behind the walls": whatever the boot still
+     builds before "ready" that the room doesn't need. Measured first: a second of it was the whole wardrobe, all 352
+     items made for the dozen the first figure has on. So hats, hair and what goes over a top (bags, straps, necklaces,
+     headphones) are cut the first time somebody wears them (wardrobe.ts `Cut`, `once()`), and nothing in the city is
+     put off or missing. Listing the wardrobe 896 to 290 ms at the desktop's detail, 481 to 126 at the phone's, 781 to
+     219 for the crowd's two; the 3,681 pieces the same, point by point, cut in order or in reverse. Timed turn about
+     with 3b3 (drawing stubbed out): "ready" 7.2 to 6.4 s, the page opened to the room 14.8 to 13.7 pressed at once
+     (five runs of each) and 14.3 to 12.7 after a few seconds on the title (three); on the phone tier 6.3 to 5.9 and
+     12.0 to 11.6 (two). **Building the city itself after he's in the room was left**: what remains is mostly the
+     ground, the crowd and the landmarks, which much of the game takes as there, for perhaps a second or two more.
+     Phase 3b is done; a real phone's timing is still to come.
 4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the
    room's light by day and at night with the curtains, every width (320, 375, 768, 1024, 1440, phones on their
    side), the guide files (`menus.md`'s start menu, `endswood.md`'s home, `performance.md`'s start-up,
