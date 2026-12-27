@@ -110,7 +110,7 @@ import { ENDS_DOORS } from './endsplaces';
 import { LARK_PLACE_DOORS } from './larkplaces';
 import { PUB_CAMERA } from './highroad';
 import { PUB_MID, inPub, pubSeatNear } from './pubroom';
-import { DEN_CAM_TOP, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, onDenSteps, onRoof, roofWall } from './home';
+import { DEN_CAM, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, denCamTop, onDenSteps, onDenWay, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
 import { DEEP, DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
@@ -599,6 +599,12 @@ export function createWalk(d: WalkDeps) {
   let camDist = zoom;
   /** How far the camera has flattened under a low ceiling in the house (0 not, 1 level behind him: below) */
   let flat = 0;
+  /** ...and sunk behind him in the den's steps' tunnel as he comes up it (home.ts `DEN_CAM`) */
+  let sink = 0;
+  /** On the den's steps or by their door (0 to 1, eased): the view keeps him in it however low the camera is */
+  let denAmt = 0;
+  /** On the den's steps (0 to 1, eased): the camera low behind him under the stair */
+  let lowAmt = 0;
   /** How far the camera has come in from over his shoulder to straight behind him in the house (0 not, 1 behind him) */
   let centre = 0;
   let firstPerson = false;
@@ -909,7 +915,7 @@ export function createWalk(d: WalkDeps) {
   const contactBlocked = (bx: number, bz: number) => blocked(bx, bz, pos.y);
 
   /** How far the camera can sit from the pivot along `dir` before something's in the way. */
-  function cameraRoom(from: THREE.Vector3, dir: THREE.Vector3, want: number, min = 0.35, skipUnder = 0.5) {
+  function cameraRoom(from: THREE.Vector3, dir: THREE.Vector3, want: number, min = 0.35, skipUnder = 0.5, pad = 0.18) {
     let t = want;
     // (down below ground, underground.ts: the walls, floor and roof of Lot 9's tunnel, the Circus's subways and its plaza)
     const under = from.y < 0.6 && UNDER.inZone(from.x, from.z);
@@ -939,11 +945,11 @@ export function createWalk(d: WalkDeps) {
     // under the slab, and skipped the camera looked through them)
     // (and up a tower of the Emporium complex, the glass and the ceiling of the floor you're on: complexinside.ts)
     const cxBoxes = cxCameraAt(pos.x, pos.z, pos.y);
-    const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y)) as number[][];
+    const house = (cxBoxes.length ? [...homeCamera(pos.y), ...cxBoxes] : homeCamera(pos.y, onDenSteps(pos.x, pos.z, pos.y))) as number[][];
     for (const b of [...CAMERA_GRID.alongRay(from, dir, t, 0.18, nearBoxes), ...d.placedSolids(), ...LIBERTY_CAMERA, ...DECK_CAMERA, ...MALL_CAMERA, ...LINK_CAMERA, ...COURT_CAMERA, ...WORKSHOP_CAMERA, ...(Math.hypot(pos.x - PUB_MID[0], pos.z - PUB_MID[1]) < 16 ? PUB_CAMERA : []), ...house] as number[][]) {
       if (b[4] < skipUnder && !house.includes(b)) continue;
-      const lo = [b[0] - 0.18, b[5] ?? 0, b[1] - 0.18];
-      const hi = [b[2] + 0.18, b[4] + 0.15, b[3] + 0.18];
+      const lo = [b[0] - pad, b[5] ?? 0, b[1] - pad];
+      const hi = [b[2] + pad, b[4] + 0.15, b[3] + pad];
       const o = [from.x, from.y, from.z];
       const v = [dir.x, dir.y, dir.z];
       let t0 = 0;
@@ -963,7 +969,7 @@ export function createWalk(d: WalkDeps) {
       }
       if (hit && t0 > 0.01) t = Math.min(t, t0);
     }
-    return Math.max(min, t - 0.15);
+    return Math.max(min, t - Math.min(0.15, pad));
   }
 
   /** Distance along a ray to the first building or the ground (for shots). */
@@ -3374,9 +3380,11 @@ export function createWalk(d: WalkDeps) {
     // Looking up tilts the view but keeps the camera behind him (not down at his feet),
     // so he drops to the bottom of the frame and the sky opens up
     // (down below ground the camera keeps low behind him, under the roof, instead of pinned to his head: underground.ts)
-    // (and on the den's steps under the house's stair: home.ts `onDenSteps()`)
-    const lowRoof = !firstPerson && ((pos.y < UNDER_DOWN && UNDER.inZone(pos.x, pos.z) && UNDER.roofed(pos.x, pos.z)) || onDenSteps(pos.x, pos.z, pos.y));
+    // (and on the den's steps under the house's stair, eased in and out: home.ts `onDenSteps()`)
+    const lowRoof = !firstPerson && ((pos.y < UNDER_DOWN && UNDER.inZone(pos.x, pos.z) && UNDER.roofed(pos.x, pos.z)));
+    lowAmt += ((onDenSteps(pos.x, pos.z, pos.y) ? 1 : 0) - lowAmt) * damp(7, dt);
     let camPitch = firstPerson ? pitch : lowRoof ? THREE.MathUtils.clamp(pitch, -0.12, 0.1) : Math.max(pitch, -0.12);
+    if (!firstPerson && camPitch > 0.1) camPitch += (0.1 - camPitch) * lowAmt;
     // (in the house, under a ceiling close over his head (climbing the stair into the well's edge), the camera rising
     // behind him met it at once and squashed into him: where a level camera has clearly more room it eases down to
     // that, under the ceiling, and back up as the room opens)
@@ -3390,10 +3398,28 @@ export function createWalk(d: WalkDeps) {
     }
     flat += (flatWant - flat) * damp(5, dt);
     if (camPitch > FLAT_PITCH) camPitch += (FLAT_PITCH - camPitch) * flat;
+    // (coming up the den's steps, the edge of its ceiling and then the flight over the door were in the way of a camera
+    // level behind him, and it squashed into him the whole way out, hidden: where lower has clearly more room, looked
+    // for a little ahead of his climb, it sinks into the tunnel behind him and tips up to him)
+    const denWay = !firstPerson && onDenWay(pos.x, pos.z, pos.y);
+    const wallGap = denWay ? DEN_CAM.pad : 0.18;
+    let sinkWant = 0;
+    // (out of their door in the room, only while they're what's behind him)
+    if (denWay && camPitch > DEN_CAM.sink && (Math.cos(yaw) < -0.3 || onDenSteps(pos.x, pos.z, pos.y))) {
+      headAt.copy(pivot).setY(pivot.y + DEN_CAM.ahead);
+      const roomAt = (from: THREE.Vector3, p: number) => {
+        offset.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
+        return cameraRoom(from, offset, zoom, 0.35, 0.5, wallGap);
+      };
+      if (roomAt(pivot, DEN_CAM.sink) > Math.min(roomAt(pivot, camPitch), roomAt(headAt, camPitch)) + 0.2) sinkWant = 1;
+    }
+    sink += (sinkWant - sink) * damp(7, dt);
+    if (camPitch > DEN_CAM.sink) camPitch += (DEN_CAM.sink - camPitch) * sink;
+    denAmt += ((denWay ? 1 : 0) - denAmt) * damp(7, dt);
     offset.set(Math.sin(yaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(yaw) * Math.cos(camPitch));
     const want = firstPerson ? 0 : zoom * (aimNow ? 0.62 : 1);
     // (seated, a bench's back or anything else that low doesn't pull the camera in onto him)
-    let room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5);
+    let room = firstPerson ? 0 : cameraRoom(pivot, offset, want, 0.35, seated() ? 0.9 : 0.5, wallGap);
     // (stood still anywhere in the Emporium with the view so squeezed it hides him: by a seat, the theatre's or a
     // lounge's armchair facing out with the glass just behind its sitting spot, by a lift's doors with the shaft behind
     // him, at a game with its machine or the glass behind him, on a flight under the floor above: it eases round to the
@@ -3468,8 +3494,8 @@ export function createWalk(d: WalkDeps) {
     // the view's step: the head side to side over the foot he's on, a footfall's dip (the jolts only with Settings >
     // Camera shake on); the roll, the nod and the sprint's punch laid on below
     fpStep?.frame(camera, dt, animator, mocapW, loco.cycle, firstPerson && !d.reduced, stride, runAmt, air, combat.aimed, yaw, vy, landDip);
-    // (down in the den, the camera keeps under its joists, looking the same way: home.ts `DEN_CAM_TOP`)
-    if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, DEN_CAM_TOP);
+    // (down in the den, the camera keeps under its joists, looking the same way: home.ts `denCamTop()`)
+    if (!firstPerson && homeLevel(pos.y) === 'base' && inHouse(pos.x, pos.z, pos.y)) camera.position.y = Math.min(camera.position.y, denCamTop(...camera.position.toArray()));
     // (and on the Emporium complex's sky bridges, under their low roofs: complexinside.ts `cxCamTop()`)
     const bridgeTop = firstPerson ? null : cxCamTop(pos.x, pos.z, pos.y);
     if (bridgeTop !== null) camera.position.y = Math.min(camera.position.y, bridgeTop);
@@ -3481,7 +3507,8 @@ export function createWalk(d: WalkDeps) {
     // eye goes into his head for it as well, his body diving forward over the thing; not under reduced motion)
     const overArms = !!cv || (firstPerson && !!over && !d.reduced && fistsReady());
     let viewYaw = yaw + camSwing;
-    let viewPitch = pitch;
+    // (on the den's steps the camera's held low behind him: the view with it, or looking down he was over its top)
+    let viewPitch = firstPerson ? pitch : pitch + (Math.min(pitch, camPitch + DEN_CAM.down) - pitch) * denAmt;
     /** The eye in his head, where his body has it this frame (into `climbEye`), and the way he faces, level (`climbFwd`) */
     const headEye = () => {
       hero.g.updateMatrixWorld(true);
@@ -3552,8 +3579,8 @@ export function createWalk(d: WalkDeps) {
       lensDir.set(lensFwd.x, 0, lensFwd.z);
       if (lensDir.lengthSq() > 1e-6) gunWall = cameraRoom(camera.position, lensDir.normalize(), 1, 0);
     }
-    // (seated, the bench and what's round it may keep the camera close: he still shows)
-    hero.g.visible = !firstPerson && camDist > (seated() ? 0.3 : 0.6);
+    // (seated, the bench and what's round it may keep the camera close: he still shows; and on the den's steps)
+    hero.g.visible = !firstPerson && camDist > (seated() || denWay ? 0.3 : 0.6);
     frameShowroom(dt);
     hero.ring.visible = !firstPerson;
     // (an arcade game on, the pool table's or a cabinet's: the gun put away as laser tag's, and nothing of the first
