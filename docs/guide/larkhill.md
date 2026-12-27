@@ -168,4 +168,16 @@ when what it describes changes.
   park's birds at `CAMPUS_BIRDS`), the union's terrace in `cafe`, and
   `clock` (the tower's chime on the hour: sound.ts tolls it at a higher
   pitch and quicker than the two bells).
-- **Not built yet**: the places and the map's pins (Phase 7).
+- **Its places** (Phase 7; `larkplaces.ts`, DOM-free, the boot's, tested in
+  `tests/larkplaces.test.ts`): `LARK_PLACE_IDS` (`larkgeneral` Larkhill
+  General, `larkuni` Larkhill University, `larkbotanic` The Botanic Garden,
+  `larkboat` The Boathouse), each with its pick boxes, land and pin
+  (`LARK_SPOTS`: index.ts hands them to `pickSpot()`), a door's prompt
+  (`LARK_PLACE_DOORS`, in walk.ts `ALL_DOORS`: the main entrance, the clock
+  tower's gateway from the road, the glasshouse's door, the boathouse's
+  apron) and where you arrive (`LARK_SPAWNS`: the panels' Walk in,
+  `data-lark-walkin`, and places.ts: each within the prompt's reach, 1.7,
+  of its door; the boathouse's is on the river walk, since its apron is
+  inside the river's band, and its prompt at the apron's corner by it). Their panels are
+  CityMap.astro's templates (all "coming soon"), their live lines
+  livelines.ts's, their district in the Map tab `larkhill` (maptab.ts).
