@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { createSim } from '../src/scripts/city3d/combat-sim';
 import { FIGURE_SCALE as K } from '../src/scripts/city3d/figure';
 import { PLACES } from '../src/scripts/city3d/places';
-import { GORE, PVP, ZONE, at, clearShot, createPvp, gore, hitBody, pickSpawn, type Stood, type Track } from '../src/scripts/city3d/pvp-sim';
+import { WEAPONS, WEAPON_IDS, type WeaponId } from '../src/scripts/city3d/weapons';
+import { GORE, PVP, ZONE, at, clearShot, createPvp, gore, hitBody, landed, pickSpawn, type Stood, type Track } from '../src/scripts/city3d/pvp-sim';
 
 const stood = (x = 0, z = 0, face = 0): Stood => ({ x, y: 0, z, face });
 const Z = { x: 0, y: 0, z: 1 };
@@ -103,9 +104,10 @@ test('what comes off: heads to heavy guns, limbs where they are hit, a body to a
   assert.equal(gore('smg', ZONE.head, 20, 0), 0);
   assert.equal(gore('smg', ZONE.armL, 10, 0), GORE.armL);
   assert.equal(gore('smg', ZONE.legR, 10, 0), GORE.legR);
+  assert.equal(gore('shotgun', ZONE.body, 60, 0), 0, 'a far one leaves them whole');
   assert.equal(gore(null, ZONE.head, 99, 0), 0, 'nothing by hand');
   for (const r of [0, 0.3, 0.6, 0.99]) {
-    const off = gore('shotgun', ZONE.body, 90, r);
+    const off = gore('shotgun', ZONE.body, 120, r);
     assert.ok(off & GORE.burst);
     assert.equal([GORE.armL, GORE.armR, GORE.legL, GORE.legR].filter((b) => off & b).length, 2);
   }
@@ -140,4 +142,54 @@ test('the sim: a shot stops on the first player, and says what it did to them on
   assert.equal(wounds.length, 1);
   assert.ok(e.some((x) => x.type === 'shot' && x.foe === '2' && x.target === null));
   assert.ok(wounds[0].type === 'wound' && wounds[0].damage > 0 && wounds[0].dir instanceof THREE.Vector3);
+});
+
+/** Hits to the body it takes to kill from `dist` tiles off */
+const hits = (w: WeaponId, dist: number, zone = ZONE.body as 0 | 1, mult = 1) => Math.ceil(PVP.hp / (WEAPONS[w].damage * landed(w, zone, mult, dist)) - 1e-9);
+
+test('the guns: fast up close, each with its own distance', () => {
+  assert.deepEqual([hits('rifle', 5), hits('smg', 5), hits('lmg', 5), hits('burst', 5), hits('revolver', 5), hits('dmr', 5)], [4, 8, 5, 5, 2, 2]);
+  assert.deepEqual([hits('rifle', 60), hits('smg', 30), hits('lmg', 55), hits('burst', 60), hits('revolver', 55), hits('dmr', 110)], [7, 15, 9, 6, 4, 2]);
+  for (const w of WEAPON_IDS) for (let d = 0; d < 120; d += 5) assert.ok(landed(w, ZONE.body, 1, d + 5) <= landed(w, ZONE.body, 1, d), `${w} hits harder further off`);
+});
+
+test('any headshot kills, from anywhere, but a stray shotgun pellet does not', () => {
+  for (const w of WEAPON_IDS) for (const d of [1, 40, 110]) if (w !== 'shotgun') assert.equal(hits(w, d, ZONE.head, 2), 1, `${w} at ${d}`);
+  assert.ok(hits('shotgun', 12, ZONE.head, 2) > 1);
+});
+
+/** Whether each of `n` shotgun blasts kills from `dist` tiles, the camera behind the shooter as in the game */
+function blasts(dist: number, aim: boolean, y = 0.78, n = 150) {
+  const CAM = 1.5;
+  const body = stood(0, CAM + dist, Math.PI);
+  let kills = 0;
+  let total = 0;
+  for (let seed = 1; seed <= n; seed++) {
+    const foe = (_id: string, from: THREE.Vector3, dir: THREE.Vector3, max: number) => {
+      const h = hitBody(from, dir, max, body);
+      return h && { ...h, id: '2', mult: landed('shotgun', h.zone, h.mult, h.dist - CAM) };
+    };
+    const sim = createSim({ ground: 0, rayWorld: (_f, _d, max) => max, foe, seed });
+    const p = sim.addPlayer('1');
+    sim.equip('1', 'shotgun');
+    sim.advance(1);
+    sim.drain();
+    p.input.origin.set(0, y * K, 0);
+    p.input.dir.set(0, 0, 1);
+    p.input.aim = aim;
+    p.input.fire = true;
+    sim.advance(0.05);
+    const dmg = sim.drain().reduce((s, e) => s + (e.type === 'wound' ? e.damage : 0), 0);
+    total += dmg;
+    if (dmg >= PVP.hp) kills++;
+  }
+  return { kills: kills / n, mean: total / n };
+}
+test('the shotgun: one blast up close, two or three further off', () => {
+  for (const d of [0.7, 1, 1.5]) assert.ok(blasts(d, false).kills > 0.97, `not one blast at ${d}`);
+  assert.ok(blasts(2, true).kills > 0.8);
+  assert.ok(blasts(1, true, 1.15).kills > 0.8, 'at the head too');
+  const five = blasts(5, true);
+  assert.ok(five.kills < 0.3 && five.mean > PVP.hp / 3 && five.mean < PVP.hp);
+  assert.equal(blasts(12, true).kills, 0);
 });

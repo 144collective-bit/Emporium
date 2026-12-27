@@ -17,7 +17,7 @@
  *   shows the same death. Drawing it is gore.ts's.
  */
 import { FIGURE_SCALE } from './figure';
-import type { WeaponId } from './weapons';
+import { WEAPONS, type WeaponId } from './weapons';
 
 export const PVP = {
   hp: 100,
@@ -41,7 +41,7 @@ export const PVP = {
 export type Zone = 0 | 1 | 2 | 3 | 4 | 5;
 /** By number on the wire: L is the figure's left (-x) */
 export const ZONE = { head: 0, body: 1, armL: 2, armR: 3, legL: 4, legR: 5 } as const;
-/** A shot's damage by where it lands */
+/** A shot's damage by where it lands (the head: a shotgun's pellets only, `landed()`) */
 export const ZONE_MULT: readonly number[] = [2, 1, 0.75, 0.75, 0.75, 0.75];
 
 /** Boxes at scale 1, the figure facing +z: x0, y0, z0, x1, y1, z1 (skeleton.ts's proportions, a touch generous) */
@@ -119,6 +119,34 @@ export function hitBody(from: V, dir: V, max: number, b: Stood, veh: VehBody | n
   }
   return best;
 }
+
+/* ---------- What a gun does to a player ---------- */
+
+/**
+ * Each gun against players (the owner's picks, 2026-12-27: fast kills, any headshot kills, the shotgun in one blast
+ * up close, weaker with distance), on top of its own damage (weapons.ts), which the practice targets go by.
+ * `k`: how much harder it hits a player; full up to `near` tiles from the shooter, down to `min` of it at `far`.
+ */
+export const GUNS: Readonly<Record<WeaponId, { k: number; near: number; far: number; min: number }>> = {
+  rifle: { k: 1, near: 25, far: 60, min: 0.64 },
+  smg: { k: 1, near: 10, far: 30, min: 0.5 },
+  shotgun: { k: 2.3, near: 5, far: 16, min: 0.5 },
+  dmr: { k: 1, near: 120, far: 121, min: 1 },
+  revolver: { k: 1, near: 20, far: 55, min: 0.55 },
+  burst: { k: 1, near: 45, far: 85, min: 0.7 },
+  lmg: { k: 1, near: 20, far: 55, min: 0.6 },
+};
+/**
+ * The share of a gun's damage that lands from `dist` tiles away: a bullet to the head kills from anywhere. A
+ * shotgun's pellets only hit it twice as hard (two of them kill up close), or one stray pellet in eight would kill
+ * across a street.
+ */
+export function landed(weapon: WeaponId, zone: Zone, mult: number, dist: number): number {
+  if (zone === ZONE.head && weapon !== 'shotgun') return Math.max(mult, PVP.hp / WEAPONS[weapon].damage);
+  const g = GUNS[weapon];
+  const t = Math.min(1, Math.max(0, (dist - g.near) / (g.far - g.near)));
+  return mult * g.k * (1 - t * (1 - g.min));
+}
 /** The middle of the chest over the feet, for aim assist and the line of sight */
 export const CHEST = 0.84 * FIGURE_SCALE;
 export const EYE = 1.17 * FIGURE_SCALE;
@@ -179,7 +207,7 @@ export function gore(weapon: WeaponId | null, zone: Zone, damage: number, roll: 
   let off = 0;
   if (zone === ZONE.head && (HEAVY.includes(weapon) || damage >= 50)) off |= GORE.head;
   if (zone >= ZONE.armL) off |= 1 << (zone - 1);
-  if (weapon === 'shotgun' && damage >= 60) {
+  if (weapon === 'shotgun' && damage >= PVP.hp) {
     off |= GORE.burst;
     const limbs = [GORE.armL, GORE.legR, GORE.armR, GORE.legL];
     const i = Math.min(3, Math.floor(roll * 4));

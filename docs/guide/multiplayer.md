@@ -126,10 +126,17 @@ keep it up to date when what it describes changes.
 - Online only: the single-player city has none of it, and `pvp-view.ts`,
   `gore.ts` and `pvp.css` load only with multiplayer.
 - **The rules are `pvp-sim.ts`'s** (DOM-free, `tests/pvp.test.ts`): the numbers
-  (`PVP`), a body as six boxes (`hitBody()`: head x2, limbs x0.75; a car's or an
+  (`PVP`), a body as six boxes (`hitBody()`: limbs x0.75; a car's or an
   aircraft's box lets half through), the last second of snapshots (`at()`), what
   comes off (`gore()`), health, deaths and protection (`createPvp()`), where you
   come back (`pickSpawn()`, among `PLACES` at street level).
+- **The guns against players** are `GUNS` and `landed()` there too (the owner's
+  picks, 2026-12-27), never `weapons.ts`'s damage, which the practice targets
+  go by. Fast kills (hits to the body up close: Rifle 4, SMG 8, Belt Feeder 5,
+  Tri-Tap 5, Hand Cannon 2, Long Shot 2), any bullet to the head kills from any
+  distance, the Street Sweeper kills in one blast within about two tiles (its
+  pellets count double on the head, so a stray one doesn't kill), and each gun
+  weakens past its own distance, measured from the shooter, not the camera.
 - **The server decides** (`room.ts` "Player against player"). The shared sim asks
   it who a shot meets (`SimOptions.foe`); it looks where the shooter's screen had
   everyone (`rt` in the controls, at most half a second back), and only allows a

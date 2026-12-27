@@ -54,7 +54,7 @@ import {
   type TargetRow,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
-import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, pickSpawn, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
+import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { PLACES } from '../../src/scripts/city3d/places';
 import type { Env } from './index';
 import type { Profile } from './profile';
@@ -306,7 +306,10 @@ export class City {
     }
     if (!best) return null;
     const at = { x: from.x + dir.x * best.dist, y: from.y + dir.y * best.dist, z: from.z + dir.z * best.dist };
-    return clearShot(me.pos, at, (f, d, m) => rayBoxes(f, d, m)) ? best : null;
+    if (!clearShot(me.pos, at, (f, d, m) => rayBoxes(f, d, m))) return null;
+    const gun = this.sim.players.get(id)?.weapon;
+    // (from where they stand, not from the camera behind them)
+    return gun ? { ...best, mult: landed(gun, best.zone, best.mult, best.dist - past) } : best;
   }
   /** A punch or a kick: the nearest player in front, inside the move's reach and arc */
   private swing(p: Player, id: MoveId) {
