@@ -94,7 +94,7 @@ export function helmPose(driver: Degen, model: HireModel, steer: number, look = 
   INV.copy(CHEST).invert();
   // The wheel's sides (it stands tilted on the console's face, turned with the rudder)
   for (const i of [0, 1] as const) {
-    const a = (i === 0 ? 1 : -1) * (Math.PI / 2) - steer * 0.8;
+    const a = (i === 0 ? 0 : Math.PI) - steer * 0.8;
     GRIP.set(model.wheel.x - Math.sin(0.5) * Math.sin(a) * 0.11, model.wheel.y + Math.cos(0.5) * Math.sin(a) * 0.11, Math.cos(a) * 0.11);
     GRIP.applyMatrix4(INV);
     reachArm(p, i, GRIP);
