@@ -17,14 +17,19 @@ import { scoreOf, trackOf } from '../src/scripts/music/tracks';
 import { GATE, LOT9_SPAWN, RIDE, RIDER, rideSpot } from '../src/scripts/city3d/lot9';
 import { LOTS } from '../src/scripts/city3d/lot9homes';
 import { DARK_LOT, kidAhead, litAt, powerAt } from '../src/scripts/city3d/lot9stage';
+import { catches, doorAt, lampsAt, stairLight, SWING } from '../src/scripts/city3d/rowstage';
+import { alongRow, inRow, LAMPS, LAST, LIT, ROW_HALF, ROW_Y, WALL } from '../src/scripts/city3d/tallowrow';
+import { CARAVAN } from '../src/scripts/city3d/lot9story';
 import { cleanLook, DEFAULT_LOOK } from '../src/scripts/net/profile-data';
 
 const IDS = SCENES.map((s) => s.id);
-const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6], lot9: [8, 11] };
+const LENGTH: Record<SceneId, [number, number]> = { home: [7, 9], emporium: [5.5, 7], fight: [4.5, 6], lot9: [8, 11], caravan: [7, 9], row: [9, 11.5] };
 const start = (f: Film, id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
 
 test('the scenes the owner picked, kept in the backup, switched from outside', () => {
-  assert.deepEqual(IDS, ['home', 'emporium', 'fight', 'lot9']);
+  assert.deepEqual(IDS, ['home', 'emporium', 'fight', 'lot9', 'caravan', 'row']);
+  // (Lot 9's way down isn't in Settings' list till it's been seen)
+  assert.deepEqual(SCENES.filter((s) => s.hush).map((s) => s.id), ['caravan', 'row']);
   assert.ok((BACKUP_KEYS as readonly string[]).includes(SCENES_KEY));
   assert.ok(LIVE_FEATURES.some((f) => f.id === 'scenes'));
   assert.ok(isScene('home') && !isScene('race') && !isScene(3));
@@ -100,6 +105,60 @@ test('Lot 9: a kid out ahead of him, every light out at once, then one where nob
   assert.equal(RIDE.ahead, 0);
 });
 
+test('the caravan: the boards out in one piece, clear of him, the light up the stairs before they move', () => {
+  for (const tall of [false, true]) {
+    const f = sceneFilm('caravan', { tall });
+    const s = f.row!;
+    assert.ok(s.open! > start(f, 'boards') + 0.3 && s.open! + 1.5 < start(f, 'down'), 'all in the one shot');
+    assert.equal(doorAt(s, s.open! - 0.01), 0);
+    assert.ok(stairLight(s, s.open! - 0.1) > 0 && stairLight(s, 0) === 0);
+    let last = 0;
+    for (let t = s.open!; t < s.open! + 1.15; t += 0.05) {
+      assert.ok(doorAt(s, t) >= last);
+      last = doorAt(s, t);
+    }
+    for (let t = s.open! + 1.15; t < filmLength(f); t += 0.05) assert.ok(Math.abs(doorAt(s, t) - SWING) < 0.06);
+    assert.ok(stairLight(s, start(f, 'down')) > 0.8);
+    // (what swings is the width of the door: he's never in its way; and never through the wall)
+    const w = 0.62;
+    for (let t = 0; t < filmLength(f); t += 0.05)
+      for (const p of f.props!.filter((q) => onScreen(f, q, t))) {
+        const q = propAt(f, p, t);
+        assert.ok(q.x > CARAVAN.body[2] + 0.25, `${p.id} at ${t}`);
+        const [hx, hz] = [CARAVAN.body[2] + 0.04, CARAVAN.door[1] - w / 2];
+        const a = doorAt(s, t);
+        for (let k = 0; k <= 1; k += 0.1) assert.ok(Math.hypot(q.x - hx - Math.sin(a) * w * k, q.z - hz - Math.cos(a) * w * k) > 0.2, `${p.id} in the boards' way at ${t.toFixed(2)}`);
+        // (on the deck once he's over it, on the ground before; never through its rail)
+        assert.ok(q.x < CARAVAN.porch[2] - 0.1, `${p.id} by the rail at ${t.toFixed(2)}`);
+        if (q.z > CARAVAN.porch[1] + 0.05) assert.ok(Math.abs(q.y - CARAVAN.porchY) < 0.02, `${p.id} ${q.y}`);
+      }
+  }
+});
+
+test('Tallow Row: he and the camera down there all through, the lamps catching away down it, all but one', () => {
+  for (const tall of [false, true]) {
+    const f = sceneFilm('row', { tall });
+    const s = f.row!;
+    for (let t = 0; t < filmLength(f); t += 0.05) {
+      const c = cameraAt(f, t).pos;
+      assert.ok(inRow(...c) && Math.abs(alongRow(c[0], c[2]).u) < WALL - 0.4, `the camera at ${t}`);
+      for (const p of f.props!.filter((q) => onScreen(f, q, t))) {
+        const q = propAt(f, p, t);
+        const r = alongRow(q.x, q.z);
+        assert.ok(Math.abs(r.u) < ROW_HALF && q.y >= ROW_Y - 0.01, `${p.id} at ${t}`);
+        if (r.s > 0.3) assert.ok(Math.abs(q.y - ROW_Y) < 0.06, `${p.id} on the cobbles`);
+        // (the very first and last frames are black)
+        if (t > 0.12 && t < filmLength(f) - 0.2) assert.ok(q.speed > 0.4, `${p.id} stands still at ${t.toFixed(2)}`);
+      }
+    }
+    const at = catches(s);
+    assert.equal(at.length, LAST - 1);
+    assert.ok(at.every((t) => t > start(f, 'lamps') + 0.3 && t + 0.4 < start(f, 'shops')), 'all seen');
+    assert.deepEqual(lampsAt(s, 0), LAMPS.map((_, i) => (i ? 0 : 1)));
+    assert.deepEqual(lampsAt(s, filmLength(f)), LIT);
+  }
+});
+
 test('each film is sound, short, and up from black into the game (wide and upright)', () => {
   for (const id of IDS)
     for (const tall of [false, true]) {
@@ -121,7 +180,7 @@ test('each film is sound, short, and up from black into the game (wide and uprig
     }
   // (waking goes over to the game's camera; the others go down to black)
   assert.equal(blackAt(sceneFilm('home'), filmLength(sceneFilm('home'))), 0);
-  for (const id of ['emporium', 'fight', 'lot9'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
+  for (const id of ['emporium', 'fight', 'lot9', 'caravan', 'row'] as const) assert.ok(blackAt(sceneFilm(id), filmLength(sceneFilm(id))) > 0.99);
 });
 
 test('the copy: made-up names, no numbers or prices but the city’s own name and Lot 9’s', () => {
@@ -212,7 +271,7 @@ test('each waits for no more than what is round it', () => {
 });
 
 test('each heard: a bar on its telling cut, the last chord as it ends, the fists meeting as they do', () => {
-  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen', lot9: 'lit' };
+  const on: Record<SceneId, string> = { home: 'desk', emporium: 'bump', fight: 'degen', lot9: 'lit', caravan: 'boards', row: 'lamps' };
   for (const id of IDS)
     for (const o of [{}, { house: false }, { tall: true }]) {
       const f = sceneFilm(id, o);
@@ -230,6 +289,7 @@ test('each heard: a bar on its telling cut, the last chord as it ends, the fists
       assert.ok(still.skip === 0 && still.end < 5 && !still.cues.length);
     }
   const f = sceneFilm('emporium');
+  assert.equal(sceneScore('row', sceneFilm('row')).cues.length, LAST - 1);
   const [bump, ...more] = sceneScore('emporium', f).cues;
   assert.equal(more.length, 0);
   assert.ok(bump.at > start(f, 'bump') + 0.3 && bump.at < start(f, 'in'), 'seen as it lands');

@@ -115,7 +115,9 @@ test('a taxi drives from any place to any other along the streets, to the kerb n
       // (and Ironside Works in the far west by the wall, docs/industry-plan.md Phase 7: on past the raceway to the power
       // station, about 17 s further than it from everywhere)
       const works = (id: string) => id === 'ironside';
-      const extra = (id: string) => (works(id) ? 40 : id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
+      // (and Larkhill's four east of Crestmont, docs/campus-plan.md Phase 7: as far out as Crestmont's hills)
+      const lark = (id: string) => id.startsWith('lark');
+      const extra = (id: string) => (works(id) ? 40 : id === 'airport' || id === 'metro-airport' || docks(id) ? 12 : id === 'lot9' || id === 'northgate' ? 18 : id === 'home' || ends(id) || raceway(id) || id === 'overlook' || id === 'reservoir' || id === 'asterly' || id === 'cable-foot' || id === 'cable-top' || id === 'belvedere' || id === 'glasshouse' || lark(id) ? 22 : rec(id) ? 28 : id === 'tube-aldwyns' ? 30 : 0);
       // (from the docks out west to Crestmont's hills in the far north-east, right across the world: about 90 s)
       // (until the raised highway's exits come in, docs/highway-plan.md Phase 3, the far corners are the long way
       // round through town: the overlook to the airport's metro station about 94 s)

@@ -177,7 +177,9 @@ export const wellHole = (w: Well): Rect => {
 
 /** What's below ground in one place: its passages and wells together, as walking and the walk camera ask about it;
  * `boxes` what stands down there (a plaza's planters and lamps: solid to a walker down there, their tops absolute) */
-export function underworld(passages: readonly Passage[], wells: readonly Well[] = [], boxes: readonly Box[] = []) {
+export function underworld(dug: readonly Passage[], wells: readonly Well[] = [], solid: readonly Box[] = []) {
+  const passages = [...dug];
+  const boxes = [...solid];
   const zones = [...passages.map(passageZone), ...wells.map(wellZone)];
   const inZone = (x: number, z: number) => zones.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
   /**
@@ -242,6 +244,12 @@ export function underworld(passages: readonly Passage[], wells: readonly Well[] 
   };
   return {
     inZone,
+    /** More of it, dug once its own chunk is in (Tallow Row: tallowrow3d.ts) */
+    dig(more: readonly Passage[], stands: readonly Box[] = []) {
+      passages.push(...more);
+      boxes.push(...stands);
+      zones.push(...more.map(passageZone));
+    },
     /** Is x, z under a roof down here (a passage's roofed stretch; the wells and the cuttings are open to the sky) */
     roofed: (x: number, z: number, yNow?: number) => under(x, z, yNow)?.roofed ?? false,
     /** The ground under x, z down here: ramps, open floors wherever; under a roof only when `yNow` is down there (null: not here's) */
@@ -276,4 +284,11 @@ export function underworld(passages: readonly Passage[], wells: readonly Well[] 
     },
   };
 }
+/**
+ * Somewhere below ground with nothing of the city in sight (Tallow Row, once its chunk is in): `on`, he's down there
+ * (its own ways are the only ones F finds, and nothing's vaulted: what's over his head isn't by him); `seen`, the
+ * camera is (his, or a cut scene's: no city shadows or rain to be drawn or heard); `draw`, what
+ * draws the frame while the camera (at `at`) is
+ */
+export const DEEP: { on: boolean; seen: boolean; draw: ((at: { x: number; y: number; z: number }, render: () => void) => void) | null } = { on: false, seen: false, draw: null };
 export type Underworld = ReturnType<typeof underworld>;

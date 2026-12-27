@@ -12,6 +12,11 @@
  *   light out at once; and one coming on in a boarded-up caravan nobody lives in (lot9stage.ts). What it is waits for its
  *   story.
  *
+ * - **caravan**: up to the boarded-up caravan at dusk; its boards swing out in one piece; the stairs under it, and light
+ *   coming up them (rowstage.ts).
+ * - **row**: down the last of the stairs into Tallow Row; its lamps catching one after another away down the street;
+ *   by its shut shops; and from its far end, by the one lamp that's out. Lit by itself, whatever the city's sky.
+ *
  * As the trailer's, every shot cuts straight into movement. A tall picture (a phone upright) has its lenses opened up
  * (`opened()`) and its own cameras where the wide one's lose what they're on. All copy is draft: made-up names only.
  */
@@ -20,6 +25,8 @@ import { BELL, foeName, ringFraming } from './filmfight';
 import { relayWith } from './filmedit';
 import { CORNERS, RING } from './fightsite';
 import { FIRE, GATE, ROAD_Z } from './lot9';
+import { CARAVAN } from './lot9story';
+import { LAMPS, LAST, ROW_Y, spot, STAIRS } from './tallowrow';
 import { DEN_SEAT, DEN_WAKE } from './home';
 import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
@@ -375,12 +382,181 @@ const lot9Film = (o: SceneOpts): Film => ({
   lot9: { kid: KID_AT + 0.45, out: OUT_AT + DARK_IN, lit: LIT_AT + 0.45, watch: { prop: 'by', from: FIRE_AT + 0.15, to: OUT_AT } },
 });
 
+/* ---------- The way down: the caravan, the first time it lets him in ---------- */
+
+const UP_T = 1.9;
+const BOARDS_T = 3;
+const DOWN_T = 3.3;
+const [DOOR_X, DOOR_Z] = CARAVAN.door;
+/** The deck's boards over the ground, and its open end (it's railed along its outer side) */
+const DECK_H = CARAVAN.porchY;
+const DECK_Z = CARAVAN.porch[1];
+/** A walk that opens a film, or ends one, has no time outside it to get going or slow down in: a key this close to its first or last has him at his pace all but there (s) */
+const OFF = 0.04;
+/** On to the deck by its open end, along `x` from `z` as the film starts, up on to it as he comes to it */
+const ontoDeck = (x: number, z: number, dur: number): PropKey[] => {
+  const step = (DECK_Z - z) / STROLL;
+  return [0, OFF, step - 0.3, step - 0.22, step, step + 0.07, step + 0.3, dur + 0.3].map((t) => ({ at: Math.round(t * 1000) / 1000, x, z: z + t * STROLL, lift: t < step - 0.01 ? 0 : DECK_H }));
+};
+/** Over it to the door (west), at `x` as the shot cuts in at `t0`, as far as `to` */
+const toTheDoor = (t0: number, x: number, z: number, dur: number, to: number): PropKey[] => {
+  const at = (t: number, px = x - t * STROLL): PropKey => ({ at: Math.round((t0 + t) * 1000) / 1000, x: px, z, lift: DECK_H });
+  // (on past the cut, but no further than the film)
+  return [at(-0.6), { ...at((x - to) / STROLL, to), stop: true }, at(Math.min(dur + 0.3, UP_T + BOARDS_T + DOWN_T - t0), to)];
+};
+const caravanFilm = (o: SceneOpts): Film => ({
+  id: 'scene-caravan',
+  name: 'The way down',
+  night: false,
+  bars: false,
+  fov: FOV,
+  shots: [
+    // Behind him across the yard, up to the boarded door
+    {
+      id: 'up',
+      name: 'Up to the caravan',
+      dur: UP_T,
+      fadeIn: 0.3,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [DOOR_X + 5.0, 1.05, DOOR_Z + 1.9], target: [DOOR_X, 0.85, DOOR_Z - (o.tall ? 0.95 : 0.2)] },
+        { at: UP_T, pos: [DOOR_X + 4.1, 1.0, DOOR_Z + 1.7], target: [DOOR_X, 0.85, DOOR_Z - (o.tall ? 0.6 : 0.1)] },
+      ],
+    },
+    // From the side: the boards out in one piece, and light behind them
+    {
+      id: 'boards',
+      name: 'The boards swing out',
+      dur: BOARDS_T,
+      time: 'dusk',
+      keys: [
+        // (upright, back and round to have him in it as well as the boards)
+        ...(o.tall
+          ? ([
+              { at: 0, pos: [DOOR_X + 2.5, 1.0, DOOR_Z + 2.7], target: [DOOR_X + 0.75, 0.72, DOOR_Z] },
+              { at: BOARDS_T, pos: [DOOR_X + 2.1, 1.05, DOOR_Z + 2.45], target: [DOOR_X + 0.6, 0.7, DOOR_Z] },
+            ] as CamKey[])
+          : ([
+              { at: 0, pos: [DOOR_X + 2.2, 1.0, DOOR_Z + 1.9], target: [DOOR_X + 0.35, 0.8, DOOR_Z] },
+              { at: BOARDS_T, pos: [DOOR_X + 1.8, 1.05, DOOR_Z + 1.55], target: [DOOR_X + 0.1, 0.74, DOOR_Z] },
+            ] as CamKey[])),
+      ],
+      cards: [{ kind: 'title', text: 'The way down', sub: 'Mind the step', from: 1.35, to: BOARDS_T - 0.05, place: 'low' }],
+    },
+    // Past his shoulder and down
+    {
+      id: 'down',
+      name: 'No floor, only stairs',
+      dur: DOWN_T,
+      fadeOut: 0.4,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [DOOR_X + 1.55, 1.35, DOOR_Z + 0.34], target: [DOOR_X - 1.4, 0.05, DOOR_Z] },
+        { at: DOWN_T, pos: [DOOR_X + 0.42, 1.12, DOOR_Z + 0.08], target: [DOOR_X - 2, -0.75, DOOR_Z] },
+      ],
+    },
+  ],
+  props: [
+    { id: 'up', name: 'Degen up on to the deck', kind: 'degen', only: ['up'], keys: ontoDeck(DOOR_X + 1.2, DECK_Z - 0.7, UP_T) },
+    { id: 'waits', name: 'Degen at the boards', kind: 'degen', only: ['boards'], keys: toTheDoor(UP_T, DOOR_X + 1.28, DOOR_Z - 0.05, BOARDS_T, DOOR_X + 0.98) },
+    { id: 'looks', name: 'Degen over the stairs', kind: 'degen', only: ['down'], keys: toTheDoor(UP_T + BOARDS_T, DOOR_X + 0.95, DOOR_Z - 0.22, DOWN_T, DOOR_X + 0.42) },
+  ],
+  row: { open: UP_T + 0.55 },
+});
+
+/* ---------- Tallow Row ---------- */
+
+const STEPS_T = 2.2;
+const LAMPS_T = 4.2;
+const SHOPS_T = 2;
+const FAR_T = 2.8;
+/** A place on the Row for a camera: along it, across it, over its cobbles */
+const rowAt = (s: number, u: number, y: number): V3 => {
+  const [x, z] = spot(s, u);
+  return [x, ROW_Y + y, z];
+};
+/** Him walking down the Row at `u` across it, at `s` as the shot cuts in at `t0` (its bend followed; the stairs' steps under him till its foot) */
+const downTheRow = (t0: number, s: number, u: number, dur: number): PropKey[] => {
+  const from = Math.min(t0, 0.6);
+  const n = 5;
+  const end = Math.min(dur + 0.3, STEPS_T + LAMPS_T + SHOPS_T + FAR_T - t0);
+  const ts = Array.from({ length: n + 1 }, (_, i) => -from + ((end + from) * i) / n);
+  if (!from) ts.splice(1, 0, OFF);
+  // (and still at it on the film's last frame)
+  if (end < dur + 0.3) ts.splice(-1, 0, end - OFF);
+  return ts.map((t): PropKey => {
+    const at = s + t * STROLL;
+    const [x, z] = spot(at, u);
+    return { at: Math.round((t0 + t) * 1000) / 1000, x, z, lift: ROW_Y + Math.max(0, -at * (STAIRS.rise / STAIRS.run)) };
+  });
+};
+const SHOPS_AT = STEPS_T + LAMPS_T;
+const rowFilm = (o: SceneOpts): Film => ({
+  id: 'scene-row',
+  name: 'Tallow Row',
+  night: false,
+  bars: false,
+  fov: FOV,
+  shots: [
+    // From the street, him coming down the last of the stairs
+    {
+      id: 'steps',
+      name: 'Down the last steps',
+      dur: STEPS_T,
+      fadeIn: 0.35,
+      keys: [
+        { at: 0, pos: rowAt(2.7, -0.85, 0.5), target: rowAt(-0.9, 0.05, 1.05) },
+        { at: STEPS_T, pos: rowAt(3.3, -0.95, 0.55), target: rowAt(-0.5, 0.05, 0.85) },
+      ],
+    },
+    // Behind him, the street dark; then lamp after lamp, away round the bend
+    {
+      id: 'lamps',
+      name: 'The lamps come up',
+      dur: LAMPS_T,
+      keys: [
+        { at: 0, pos: rowAt(-0.1, -0.55, 1.0), target: rowAt(9, 0.25, 1.05) },
+        { at: LAMPS_T, pos: rowAt(1.7, -0.6, 1.45), target: rowAt(12, 0.1, 1.05) },
+      ],
+    },
+    // Along with him by the fronts
+    {
+      id: 'shops',
+      name: 'By the shut shops',
+      dur: SHOPS_T,
+      keys: [
+        { at: 0, pos: rowAt(9.6, 1.5, 0.75), target: rowAt(o.tall ? 7.7 : 8.4, -1.6, 0.85) },
+        { at: SHOPS_T, pos: rowAt(10.7, 1.5, 0.75), target: rowAt(o.tall ? 9.0 : 9.7, -1.6, 0.85) },
+      ],
+    },
+    // From the far end, back up all of it, by the one that's out
+    {
+      id: 'far',
+      name: 'All but one',
+      dur: FAR_T,
+      fadeOut: 0.4,
+      keys: [
+        { at: 0, pos: rowAt(LAMPS[LAST].s + 2.1, 0.3, 0.7), target: rowAt(LAMPS[LAST].s - 6, -0.1, 0.45) },
+        { at: FAR_T, pos: rowAt(LAMPS[LAST].s + 2.7, 0.35, 1.25), target: rowAt(LAMPS[LAST].s - 6, -0.1, 0.35) },
+      ],
+      cards: [{ kind: 'title', text: 'Tallow Row', sub: 'Still lit', from: 0.3, to: FAR_T - 0.35, place: 'low' }],
+    },
+  ],
+  props: [
+    { id: 'steps', name: 'Degen on the stairs', kind: 'degen', only: ['steps'], keys: downTheRow(0, -1.75, 0, STEPS_T) },
+    { id: 'lamps', name: 'Degen at the lamps', kind: 'degen', only: ['lamps'], keys: downTheRow(STEPS_T, 1.5, 0.1, LAMPS_T) },
+    { id: 'shops', name: 'Degen by the shops', kind: 'degen', only: ['shops'], keys: downTheRow(SHOPS_AT, 8.3, -0.35, SHOPS_T) },
+    { id: 'far', name: 'Degen coming on', kind: 'degen', only: ['far'], keys: downTheRow(SHOPS_AT + SHOPS_T, LAMPS[LAST].s - 4.6, 0, FAR_T) },
+  ],
+  row: { lamps: { at: STEPS_T + 0.45, each: 0.5 } },
+});
+
 /** A tall picture's: every lens opened up */
 const tallCut = (f: Film): Film => ({ ...f, fov: opened(f.fov), shots: f.shots.map((s) => ({ ...s, keys: s.keys.map((k) => (k.fov === undefined ? k : { ...k, fov: opened(k.fov) })) })) });
 
 /** A scene's film, for who's playing and on what */
 export function sceneFilm(id: SceneId, o: SceneOpts = {}): Film {
-  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : id === 'lot9' ? lot9Film(o) : fightFilm(o);
+  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : id === 'lot9' ? lot9Film(o) : id === 'caravan' ? caravanFilm(o) : id === 'row' ? rowFilm(o) : fightFilm(o);
   const g = o.tall ? tallCut(f) : f;
   return o.look ? { ...g, look: o.look } : g;
 }
@@ -395,6 +571,9 @@ export const SCENE_SPOTS: Record<SceneId, readonly Spot[]> = {
     { x: FIRE.x - 6, z: ROAD_Z, r: 20 },
     { x: -45, z: 535, r: 9 },
   ],
+  caravan: [{ x: -43, z: 536, r: 14 }],
+  // (nothing of the city's in it: the Row's its own)
+  row: [],
 };
 export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 
@@ -405,5 +584,5 @@ export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 export const STILL_SECS = 3;
 export function stillAt(id: SceneId, f: Film): number {
   const start = (shot: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === shot)).reduce((t, s) => t + s.dur, 0);
-  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : id === 'lot9' ? start('gate') + 1.2 : start('foe') + 0.8;
+  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : id === 'lot9' ? start('gate') + 1.2 : id === 'caravan' ? start('boards') + 2.4 : id === 'row' ? start('far') + 1.4 : start('foe') + 0.8;
 }

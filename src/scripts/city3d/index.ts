@@ -44,6 +44,7 @@ import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_L
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, inLot9, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
+import { DEEP } from './underground';
 import { LAMPS as PLAZA_LAMPS, PLAZA_PEOPLE, TERRACE_LAMPS, TERRACE_TREES, TREES as PLAZA_TREES } from './plaza';
 import { BOULEVARD_PEOPLE, EDGE_LAMPS, LAND_TREES, WATER_TREES } from './boulevard';
 import { STREET_PEOPLE } from './streetlevel';
@@ -55,6 +56,7 @@ import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
 import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
@@ -456,6 +458,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // and Bunker Sound (drawn in its chunk)
   for (const e of ENDS_SPOTS) {
     const s = pickSpot(scene, e.id, ENDS_SLAB + southLift(e.pin[0], e.pin[1]), e.boxes, e.land, e.pinH, e.pin);
+    spots.push(e.faces ? { ...s, faces: e.faces } : s);
+  }
+  // ...and Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): the hospital, the university's Old Quad, the botanic
+  // garden's glasshouse and the boathouse (drawn in its chunk)
+  for (const e of LARK_SPOTS) {
+    const s = pickSpot(scene, e.id, SLAB, e.boxes, e.land, e.pinH, e.pin);
     spots.push(e.faces ? { ...s, faces: e.faces } : s);
   }
   // ...and Degen's home at the west end of the row by the Close (home.ts, docs/home-plan.md; drawn in Endswood
@@ -1069,6 +1077,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         close();
         startWalking(ENDS_SPAWNS[id as EndsPlaceId]);
       });
+    // Larkhill's panels: Walk in by each one's door, facing it (larkplaces.ts)
+    if ((LARK_PLACE_IDS as string[]).includes(id))
+      panelBody.querySelector('[data-lark-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(LARK_SPAWNS[id as LarkPlaceId]);
+      });
     // Home's panel: Walk in on the front path, facing the door
     if (id === 'home')
       panelBody.querySelector('[data-home-walkin]')?.addEventListener('click', () => {
@@ -1567,7 +1581,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
+    places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -2669,10 +2683,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
       cuts.step(walk.position.x, walk.position.z, walk.onFoot);
-      if (story) story.step(walk.position.x, walk.position.z, walk.onFoot, dt);
+      if (story) story.step(walk.position.x, walk.position.y, walk.position.z, walk.onFoot, dt);
       else if (!storyAsked && inLot9(walk.position.x, walk.position.z, 12)) {
         storyAsked = true;
-        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story') })), () => {});
+        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story'), ride: (to, arrived) => rideTo(to, null, '', arrived), put: walk.placeAt, cut: cuts.play })), () => {});
       }
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
@@ -2721,7 +2735,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // their box ahead of where the camera looks
     camera.getWorldDirection(look);
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
-    sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
+    sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows && !DEEP.seen);
     // (in Degen's house, home.ts: no rain indoors)
     sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
@@ -2877,7 +2891,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const heard = walking ? 1 : Math.max(0, 1 - camera.position.distanceTo(controls.target) / 120);
     // (the el's rumble overhead, and Lava Lagoon's volcano erupting: stripmarks.ts; still under reduced motion)
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
-    if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
+    if (amb) sound.update(DEEP.seen ? 0 : s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
     // (a film being recorded draws each moment once: director.ts `held`)
     if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
@@ -2888,7 +2902,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         post.shadowStat.calls = post.shadowStat.tris = 0;
       }
       part('between');
-      post.render();
+      // (down in Tallow Row the city over it isn't drawn: underground.ts)
+      if (DEEP.draw) DEEP.draw(camera.position, post.render);
+      else post.render();
       // (the photo studio's shot: this frame, taken before the browser clears it)
       if (snapWant) {
         const want = snapWant;

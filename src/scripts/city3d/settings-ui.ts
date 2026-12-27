@@ -148,6 +148,8 @@ export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
   function paintScenes() {
     for (const b of plays) {
       const seen = !!actions.scenes?.seen(b.dataset.scene as SceneId);
+      // (one that would give something away isn't listed till it's been seen: scenes.ts `hush`)
+      if (b.dataset.hush) b.closest<HTMLElement>('.set-row')!.hidden = !seen;
       b.textContent = seen ? 'Play' : 'Not seen';
       b.setAttribute('aria-disabled', String(!seen || !actions.scenes?.ready()));
     }

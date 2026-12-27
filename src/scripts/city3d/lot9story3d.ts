@@ -1,5 +1,5 @@
 /*
- * Lot 9's story on screen (docs/lot9-story-plan.md Phase 1; lot9story.ts has the rules): Wick in the fire's empty
+ * Lot 9's story on screen (docs/lot9-story-plan.md Phases 1 and 2; lot9story.ts has the rules): Wick in the fire's empty
  * chair with her lantern out, the six clues, and the card F brings up. A chunk of its own, fetched as you walk into
  * Lot 9 (index.ts).
  *
@@ -7,6 +7,9 @@
  *   sat still but for her head: she looks round at you when you're close.
  * - The card (`.story-card`) never takes the mouse or stops the walk: F again, its x or Esc closes it, and so does
  *   walking off.
+ * - The way down: once it's all noticed, F by the boarded-up caravan. The first time its two cut scenes play and he's
+ *   put at the stairs' foot in Tallow Row (tallowrow3d.ts, its chunk fetched then); after that it's a fade each way.
+ *   The way back up's always there. Down there: his steps echo, water drips, a slow bell.
  * - The radio: near it, with the sound on, a few steps and a bell faintly under its beat now and then.
  */
 import * as THREE from 'three';
@@ -15,9 +18,15 @@ import { createDegen, CROWD_VIEW, HIP_HEIGHT } from './character';
 import { FIGURE_SCALE } from './skeleton';
 import { sitPose } from './poses';
 import { GROUND_Y, RADIO } from './lot9';
-import { BOARD_AT, CABLE_POLE, CARAVAN, CLUE_PAYS, DOG, PRINTS, SIGN_AT, WICK, clue, notice, spotOf, storyPlaces, wickLine } from './lot9story';
+import { BOARD_AT, CABLE_POLE, CARAVAN, CLUE_PAYS, DOG, PRINTS, SIGN_AT, WICK, clue, notice, spotOf, storyPlaces, wayDown, wickLine } from './lot9story';
 import { keepStory, readStory } from './storysave';
+import { arrival, DECK, inRow, OUT, UP_AT } from './tallowrow';
 import { addXp, book, count } from './tycoon';
+import { UNDER } from './groundheight';
+import { DEEP } from './underground';
+import type { Row } from './tallowrow3d';
+import type { SceneId } from './scenes';
+import type { PlayOpts } from './cutscenes';
 import { D, esc, type GameDeps } from './ui';
 import type { Tick } from './world';
 
@@ -41,6 +50,12 @@ export interface StoryDeps {
   game: GameDeps;
   /** Shut by the owner, or a cut scene's on */
   off(): boolean;
+  /** A fade out, him put there, and back in */
+  ride(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
+  /** Him put there at once */
+  put(to: { x: number; z: number; y: number; yaw: number }): boolean;
+  /** Play a cut scene: whether it did */
+  cut(id: SceneId, o?: PlayOpts): Promise<boolean>;
 }
 
 /* ---------- What there is to see ---------- */
@@ -352,6 +367,68 @@ export function createLot9Story(o: StoryDeps) {
   group.add(w.g);
   near.push({ g: w.g, x: WICK.x, z: WICK.z });
 
+  /* ---------- The way down ---------- */
+  UNDER.dig([DECK]);
+  let row: Row | null = null;
+  let going = false;
+  async function goDown() {
+    if (going) return;
+    going = true;
+    close();
+    // (fetched before anything's seen to open)
+    const m = await import('./tallowrow3d').catch(() => null);
+    try {
+      if (!m) return o.game.toast('Stuck fast · try again', 2500);
+      if (o.off()) return;
+      row = m.tallowRow(o.scene);
+      const first = !save.been;
+      const to = arrival();
+      if (!first || !(await o.cut('caravan'))) {
+        o.ride(to, 'Tallow Row');
+      } else {
+        // (from one scene to the next in the dark)
+        o.root.classList.add('is-black');
+        const lift = () => o.root.classList.remove('is-black');
+        try {
+          if (!o.put(to)) return;
+          DEEP.on = true;
+          await o.cut('row', { started: lift });
+        } finally {
+          lift();
+        }
+      }
+      if (first) {
+        save.been = true;
+        keepStory(save);
+      }
+    } finally {
+      going = false;
+    }
+  }
+  /** Down there: his steps and their echo, a drip, the bell a long way off */
+  const way = { x: 0, z: 0, gone: 0, drip: 3, bell: 9 };
+  function below(x: number, z: number, dt: number) {
+    // (a scene has its own people down here)
+    if (o.off()) return;
+    row?.at([{ x, z }]);
+    const d = Math.hypot(x - way.x, z - way.z);
+    [way.x, way.z] = [x, z];
+    if (d < 1) way.gone += d;
+    if (way.gone > 0.5) {
+      way.gone = 0;
+      o.game.sfx('climbScuff', 0.5);
+      setTimeout(() => o.game.sfx('climbScuff', 0.16), 170);
+    }
+    if ((way.drip -= dt) < 0) {
+      way.drip = 2.5 + Math.random() * 6;
+      o.game.sfx('drip', 0.25 + Math.random() * 0.3);
+    }
+    if ((way.bell -= dt) < 0) {
+      way.bell = 24 + Math.random() * 14;
+      o.game.sfx('rowBell', 0.4);
+    }
+  }
+
   let open: string | null = null;
   const card = makeCard(o.root, () => void close());
   function close() {
@@ -394,13 +471,19 @@ export function createLot9Story(o: StoryDeps) {
   let beat = 0;
   let at = 4;
   return {
-    places: () => (o.off() ? [] : storyPlaces(open, him.x, him.z)),
+    places: () => {
+      // (the way back up's there whatever's been shut)
+      if (DEEP.on) return [{ id: 'story:up', x: UP_AT[0], z: UP_AT[1], label: 'Go up' }];
+      return o.off() ? [] : storyPlaces(open, him.x, him.z, wayDown(save));
+    },
     /** F at one of them */
     look(id: string) {
+      if (id === 'down') return void goDown();
+      if (id === 'up') return o.ride(OUT, 'Lot 9');
       if (open === id) return void close();
       if (id === 'wick') {
         open = id;
-        return card.show('Wick', `<p class="story-say">“${esc(wickLine(save.found.length))}”</p>`);
+        return card.show('Wick', `<p class="story-say">“${esc(wickLine(save.found.length, !!save.been))}”</p>`);
       }
       const c = clue(id);
       if (!c) return;
@@ -427,7 +510,9 @@ export function createLot9Story(o: StoryDeps) {
     },
     close,
     /** Each frame walking */
-    step(x: number, z: number, onFoot: boolean, dt: number) {
+    step(x: number, y: number, z: number, onFoot: boolean, dt: number) {
+      DEEP.on = !!row && inRow(x, y, z);
+      if (DEEP.on) return below(x, z, dt);
       him.x = x;
       him.z = z;
       him.on = onFoot;
