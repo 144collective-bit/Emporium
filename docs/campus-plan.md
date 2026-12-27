@@ -14,8 +14,8 @@ right"). Phase 1 (the land and the streets) was built 2026-12-11 and signed off
 (the rest of the campus) was built and signed off the same day. Phase 5
 (the green and the river) was built and signed off the same day. Phase 6
 (life, night and sound) was built and signed off the same day. Phase 7
-(places, the map and the review) is built, 2026-12-12, and waits for the
-owner's sign-off: the plan's last phase.** Built a phase at a
+(places, the map and the review) was built 2026-12-12 and signed off
+2026-12-27: the plan's last phase. All of it is on `main` since that day.** Built a phase at a
 time, each with the owner's sign-off. Keep this plan and its row in
 `docs/plans.md` up to date.
 
@@ -65,8 +65,15 @@ ticked here. #454 is closed, with a note, once the last is in.
   start-up code 772.5 of 775 KB gz. The crowd's spare slots 520 to 590 (phones
   280 to 300), as signed off. Phone draws 199 over the campus and 203 at
   street level. Pictures by day and by night on the phone set.
-- [ ] **7. Places, the map and the review** (Phase 7: the one phase the owner
-  hadn't signed off on the branch).
+- [x] **7. Places, the map and the review** (2026-12-27; Phase 7 below), as
+  they were built: the one phase the owner hadn't signed off on the branch,
+  signed off 2026-12-27 ("Land the four pins"). Its panels are numbered 58 to
+  61, since Ironside Works took 57. The start-up code 773.1 of 775 KB gz.
+  In a browser: each of the four doors gives its prompt and opens its panel,
+  and the panels and the Map tab's Larkhill fit at 320, 375, 768, 1024 and
+  1440 wide and on a phone's side, nothing cut off.
+
+**All of it is on `main`.** #454 is closed.
 
 **What to watch:** the start-up code. The branch added 6.8 KB to it (755.8 to
 762.6 of 775 KB gz) and `main` has grown since: 770.7 on 2026-12-26, 768.6
