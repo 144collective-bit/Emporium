@@ -3,31 +3,8 @@
 // Emporium and well under every flight; the Harbour Master a place you arrive at, facing its door.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  BOX,
-  CRANE,
-  CRANES,
-  FUEL,
-  GATE,
-  HARBOUR_MASTER,
-  HM_SPAWN,
-  LIGHTHOUSE,
-  LINES,
-  MASTS,
-  PORT_SOLIDS,
-  PORT_TALLEST,
-  SHED,
-  SHIP,
-  SHIP_STACKS,
-  STACKS,
-  STRADDLES,
-  TRUCKS,
-  TUGS,
-  WAREHOUSES,
-  COASTER,
-  craneRect,
-  craneTop,
-} from '../src/scripts/city3d/docksport';
+import { BOX, CRANE, CRANES, FUEL, GATE, HARBOUR_MASTER, HM_SPAWN, LIGHTHOUSE, LINES, MASTS, PORT_SOLIDS, PORT_TALLEST, SHED, SHIP, STACKS, STRADDLES, TRUCKS, WAREHOUSES, craneRect, craneTop } from '../src/scripts/city3d/docksport';
+import { SHIP_STACKS, TUGS, COASTER } from '../src/scripts/city3d/docksberths';
 import { BASIN, DRY_DOCK, DOCK_FLOOR, HOLES, inBasin, inDocks, CAISSON } from '../src/scripts/city3d/docks';
 import { PLAN, distToStreet, onSlab } from '../src/scripts/city3d/streetplan';
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
