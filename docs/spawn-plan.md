@@ -172,10 +172,16 @@ What it says:
      came back at once, as if it were in).
      The press to the room, three runs each: pressed at once, 8.7-11.4 s before and 8.1-8.5 after; pressed after a few
      seconds on the title, 6.7 before and **3.8** after.
-   - [ ] **3b2, layouts worked out by the build** (`baked()`, as the routes are): the raceway's smoothed line, the
-     estate's squares, the terraces' and the council's gardens and alleys, the hedges; the interchanges worked out
-     once, not once a district. The same numbers to the last digit.
-   - [ ] **3b3, the ground's colours**: what `buildGround()` measures for every corner.
+   - [x] **3b2, no layout worked out twice, or the slow way.** The estate's squares are worked out by the build
+     (`baked()`, `south-squares`: 1 s of the start here); the interchanges once, not once for each district that asks
+     (exits2.ts); the raceway's line measures again only where it moved; and the terraces' fences, the corner shops and
+     the country hedges ask what's near before the slow question. Every number the same (92 sets compared, before and
+     after). Nine more pieces of drawing-only data out of the start-up code (`airfieldbeds.ts`, `streetscreens.ts`,
+     `docksberths.ts`): 774.8 to 773.8 KB gz. Timed turn about with 3b1, three runs of each, on the machine as slow as
+     it was that hour: the page opened to the room 22.1 to 18.9 s pressed at once, 21.1 to 18.3 after a few seconds on
+     the title; "ready" itself about as it was (8.9 and 8.7).
+   - [ ] **3b3, the ground and the clothes**: what `buildGround()` measures for every corner, and the wardrobe's straps
+     and bags laid on its tops (wardrobe.ts `strapOver()`), the two biggest pieces left before "ready" and in the room.
    - [ ] **3b4, what's left behind the walls**: whatever the boot still builds before "ready" that the room doesn't
      need, a piece at a time, if the first three leave enough to be worth its risk.
 4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the
