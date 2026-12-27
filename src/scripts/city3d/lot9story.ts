@@ -4,7 +4,10 @@
  *
  * - **Six clues**, in any order, day or night: no mission, no marker, never "2 of 6". F by one looks at it.
  * - **Wick**, the old lamplighter in the fire's empty chair: a line at a time, by how much you've noticed.
- * - **Kept** in `STORY_KEY` (in the backup): what you've noticed, nothing else. The first look at each pays a little.
+ * - **The way down** (Phase 2): everything noticed, the boarded-up caravan's door opens on the stairs to Tallow Row
+ *   (tallowrow.ts). From outside it never looks any different.
+ * - **Kept** in `STORY_KEY` (in the backup): what you've noticed, and whether you've been down. The first look at each
+ *   pays a little.
  */
 import { FIRE_SEATS, LAUNDRY, RADIO, SCRAP, type Pt } from './lot9';
 import { LOTS, POLE_LINES } from './lot9homes';
@@ -68,15 +71,14 @@ export const CLUES: readonly Clue[] = [
 
 /** Wick, in the fire's empty chair (lot9.ts leaves seat 4 free) */
 export const WICK = FIRE_SEATS[4];
-/** The way down is built (Phase 2): till then she doesn't send you to a door that won't open */
-export const WAY_DOWN: boolean = false;
-/** What Wick says, by how much you've noticed */
-export function wickLine(found: number, wayDown = WAY_DOWN) {
+/** What Wick says, by how much you've noticed, and once you've been down */
+export function wickLine(found: number, been = false) {
+  if (been) return "Leave a light on, won't you.";
   if (found <= 0) return "Evening. Fire's free.";
   if (found <= 2) return 'You look at things. Most folk just look.';
   if (found <= 4) return 'Funny place to be nosy. Go on, though.';
   if (found === 5) return "You've not told anyone. I'd have heard.";
-  return wayDown ? "Come back to the caravan when you're ready. Mind the step. There isn't one." : "So you've seen it all. Not tonight, though. Soon.";
+  return "Come back to the caravan when you're ready. Mind the step. There isn't one.";
 }
 
 /** The first look at each clue pays this (Dorras and XP, game numbers) */
@@ -89,12 +91,17 @@ export interface StorySave {
   v: 1;
   /** Noticed, in the order you did */
   found: ClueId[];
+  /** Been down to Tallow Row */
+  been?: true;
 }
-/** What's kept, read back: the clues there are, once each (anything else dropped) */
+/** What's kept, read back: the clues there are, once each, and whether you've been down (anything else dropped) */
 export function cleanStory(raw: unknown): StorySave {
+  const been = !!raw && typeof raw === 'object' && (raw as { been?: unknown }).been === true;
   const list = raw && typeof raw === 'object' && Array.isArray((raw as { found?: unknown }).found) ? (raw as { found: unknown[] }).found : [];
-  return { v: 1, found: [...new Set(list)].filter((id): id is ClueId => CLUES.some((c) => c.id === id)) };
+  return { v: 1, found: [...new Set(list)].filter((id): id is ClueId => CLUES.some((c) => c.id === id)), ...(been ? { been } : {}) };
 }
+/** Whether the caravan lets you in: everything noticed (or you've been) */
+export const wayDown = (s: StorySave) => !!s.been || CLUES.every((c) => s.found.includes(c.id));
 /** Notice one: whether it's the first time */
 export function notice(s: StorySave, id: ClueId) {
   if (s.found.includes(id)) return false;
@@ -110,11 +117,17 @@ export function spotOf(id: string, x: number, z: number): Pt {
   const p = PRINTS.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
   return [p.x, p.z];
 }
-/** Where F works for the story, for him at (x, z): each clue and Wick; the one whose card is up says Close */
-export function storyPlaces(open: string | null, x: number, z: number) {
+/** On the caravan's step, by its door: the way down */
+export const DOOR_AT: Pt = [CARAVAN.door[0] + 0.5, CARAVAN.door[1]];
+/** Where F works for the story, for him at (x, z): each clue and Wick; the one whose card is up says Close; and the
+ * caravan's door once it lets you in (the prints on its step then give way to it) */
+export function storyPlaces(open: string | null, x: number, z: number, down = false) {
   const label = (id: string, act: string) => (open === id ? 'Close' : act);
-  return [...CLUES, { id: 'wick', act: 'Talk' }].map((c) => {
+  const all = [...CLUES, { id: 'wick', act: 'Talk' }].map((c) => {
     const [px, pz] = spotOf(c.id, x, z);
     return { id: `story:${c.id}`, x: px, z: pz, label: label(c.id, c.act) };
   });
+  if (!down) return all;
+  const way = { id: 'story:down', x: DOOR_AT[0], z: DOOR_AT[1], label: 'Go down' };
+  return [...all.filter((p) => p.id !== 'story:prints' || Math.hypot(p.x - way.x, p.z - way.z) > 1.4), way];
 }

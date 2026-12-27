@@ -1,7 +1,8 @@
 /*
  * The cut scenes in play (docs/film-plan.md Phase 9, the owner's picks of 2026-12-24): Degen waking up at home as the
  * city's first entered, the Emporium the first time he walks in at its front doors, the ring before his first bout,
- * Lot 9 the first time he walks in at its gate (the owner's picks of 2026-12-26).
+ * Lot 9 the first time he walks in at its gate (the owner's picks of 2026-12-26), and the way down from it and Tallow
+ * Row the first time he's let in (docs/lot9-story-plan.md: played by lot9story3d.ts).
  * Each plays by itself once; after that it's in Settings (Game, Scenes) to watch again. DOM-free, tested in
  * tests/scenes.test.ts. The scenes' films are scenefilms.ts, what plays them cutscenes.ts (on director.ts).
  *
@@ -12,13 +13,16 @@
 import { CX_DOORWAYS, doorwayRect, EMPORIUM_DOOR } from './complex';
 import { GATE } from './lot9';
 
-export type SceneId = 'home' | 'emporium' | 'fight' | 'lot9';
-/** The scenes, in the order you meet them, as Settings lists them */
-export const SCENES: readonly { id: SceneId; name: string }[] = [
+export type SceneId = 'home' | 'emporium' | 'fight' | 'lot9' | 'caravan' | 'row';
+/** The scenes, in the order you meet them, as Settings lists them (`hush`: only once it's been seen, so the list
+ * doesn't give it away) */
+export const SCENES: readonly { id: SceneId; name: string; hush?: true }[] = [
   { id: 'home', name: 'Waking up' },
   { id: 'emporium', name: 'The Emporium' },
   { id: 'fight', name: 'First bout' },
   { id: 'lot9', name: 'Lot 9' },
+  { id: 'caravan', name: 'The way down', hush: true },
+  { id: 'row', name: 'Tallow Row', hush: true },
 ];
 export const isScene = (v: unknown): v is SceneId => SCENES.some((s) => s.id === v);
 

@@ -150,8 +150,7 @@ keep it up to date when what it describes changes.
     free in `LOT9_IDLE`: keep it so). The rules are `lot9story.ts` (DOM-free,
     `tests/lot9story.test.ts`): `CLUES`, `PRINTS`, `spotOf()` (where each is
     looked at: the footprints anywhere along them), `wickLine()` by how many
-    you've noticed (`WAY_DOWN` false till Phase 2: her last line sends nobody
-    to a shut door), `CLUE_PAYS`, the save `degen-city-story-v1` (`cleanStory()`,
+    you've noticed (and once you've been down), `CLUE_PAYS`, the save `degen-city-story-v1` (`cleanStory()`,
     in `BACKUP_KEYS`; read and kept by `storysave.ts`). The view is
     `lot9story3d.ts`, its own chunk, fetched as you walk in (index.ts): a group
     a clue, drawn near only; Wick a figure of her own, looking round at you when
@@ -160,6 +159,29 @@ keep it up to date when what it describes changes.
     again, its x, Esc or walking off closes it). All of it's gone while a cut
     scene plays or the live switch `story` is off. No markers, and never a
     count of what's left. `npm run smoke -- lot9story` plays it through.
+  - **Its story, Phase 2: the way down to Tallow Row.** With all six noticed
+    (`wayDown()`) F by the condemned caravan's door says Go down. The first
+    time, two cut scenes (`caravan`, `row`: `film.md`) with the picture held
+    black between them (`.is-black`), and he's put at the stairs' foot; after
+    that a fade each way (`been` in the save). The caravan stays boarded from
+    outside. Go up is always there, whatever the live switch says.
+    - The place is `tallowrow.ts` (DOM-free, `tests/tallowrow.test.ts`): a
+      cobbled street about 60 long, 6.6 under the ground, bending west from
+      the caravan. Everything on it is placed by `spot(s, u)`: how far along,
+      how far across (+ is the right hand going in, north). Its passages and
+      solids (`ROW_PASSAGES`, `ROW_SOLIDS`) are dug into `UNDER` when its chunk
+      comes in (`dig()`), and `DECK` with the story's: the caravan's step.
+    - `tallowrow3d.ts` (lazy, fetched on the first Go down) draws it, lit by
+      its own eight gas lamps in its shader (`light()` a level each; the last
+      is out till Phase 3), no neon. While the camera's down there it draws the
+      frame itself through `DEEP.draw` (`underground.ts`): the city's hidden,
+      its sun and sky lent as lamplight on whoever's there, all handed back
+      after. About 65 draws. Anything new in the scene that goes along with the
+      camera (as the sky dome does) must be left out by its `keep()`.
+    - `DEEP.on`: he's down there, so only the story's prompts show and nothing's
+      vaulted. `DEEP.seen`: the camera is, so no city shadows or rain.
+    - His steps echo, water drips, a slow bell (`lot9story3d.ts` `below()`).
+      `npm run smoke -- lot9row` goes down, along, up and down again.
   - A place: spot `lot9` (pin over the fire pit, directory entry, panel
     `data-panel-tpl="lot9"` with Walk in, `data-lot9-walkin`, marquee "Lot 9
     keeps its secrets"), `PLACES` and `LIVE_PLACES` entries.

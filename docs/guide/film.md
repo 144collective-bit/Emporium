@@ -358,6 +358,12 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     counts; it never skips the scene.
   - The beacons (the guide's beam, the waypoint) are out of any film's or
     scene's picture: beacons.ts `veil()`.
+  - Lot 9's way down (`docs/lot9-story-plan.md` Phase 2): `Film.row`, its
+    doings in `rowstage.ts` (DOM-free: the boards' swing, the light, each
+    lamp's catching), done by `rowstage3d.ts` (lazy). The caravan has no hole
+    in it: the stairs are drawn in its doorway by their shader, each point only
+    where it's seen through the door. Both scenes are `hush` in `SCENES`: not
+    in Settings' list till they've been seen.
   - Lot 9's (Phase 10): `Film.lot9`, its doings by the film's clock in
     `lot9stage.ts` (DOM-free: `powerAt()`, `litAt()`, `kidAhead()`), done by
     `lot9stage3d.ts` (lazy, from the director's `syncLot9()`), all put back
@@ -369,7 +375,7 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     condemned caravan's boards. Any of these four is there for another
     scene. He walks at `GAITS.walk`: quicker and he breaks into a jog.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
-    `scene-fight`, `scene-lot9`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
+    `scene-fight`, `scene-lot9`, `scene-caravan`, `scene-row`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
     has no scenes unless `&scenes` is there too.
   - A new scene: its id and name in `SCENES`, its film and spots in
     `scenefilms.ts`, its track in `SCENE_TRACKS`, what starts it, and its
