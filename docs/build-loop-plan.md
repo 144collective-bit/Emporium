@@ -28,6 +28,9 @@ RUNNING
    #454 is closed, with a note, once its last phase is on `main`.
    Phases 1 to 7 **done 2026-12-27**.
 
+3. **A faster start** (the owner's pick, 2026-12-27: "Build the faster start"): `docs/spawn-plan.md` Phase 3b, in its
+   steps 3b1 to 3b4. Its Phase 4 (polish) after it is the owner's to start.
+
 When a plan's last phase is merged, the run that finished it stops and asks the owner which plan is next, under
 **Waiting on the owner**. It never picks the next plan itself.
 
@@ -80,8 +83,7 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-- **Which plan is next?** (asked 2026-12-27): both plans in hand are done, Ironside Works but for its Phase 8 (Dorras,
-  the owner's call) and Larkhill. The loop builds nothing until the owner picks one.
+Nothing.
 
 ## The log
 
@@ -159,3 +161,6 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 - 2026-12-27: Larkhill's Phase 7 landed on the owner's word ("Land the four pins"): Larkhill General, Larkhill University,
   The Botanic Garden and The Boathouse on the map, in the Map tab and in the live settings' list. **Larkhill is done**, and
   with it the plan in hand: which plan is next waits for the owner.
+- 2026-12-27: the owner's next pick, a faster start (spawn-plan 3b). Measured again and split into four steps.
+  3b1 landed the same day: his house, his street and the waking scene made ready while the title screen's up; the press
+  to the room 6.7 to 3.8 s after a few seconds on the title (headless desktop, drawing stubbed out).
