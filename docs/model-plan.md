@@ -199,6 +199,10 @@ triangles:
   pocket square (`square`, `welt`), no white inside the back collar,
   lighter lines under the arms. Seen in the lab with a rifle; a steering
   wheel waits for Phase 2.
+- **The shades lowered** (the owner's call, 2026-12-27: "to match the
+  image"): 1.15 cm down, their arms and chain with them, so skin shows over
+  the frame and its bottom sits on the eye opening's lower edge, as drawn;
+  his brows trimmed to stay behind the frame.
 - **When they're worn:** the suit and its trousers for the wardrobe's suit
   (a printed suit is still the wardrobe's), the shoes for dress shoes, the
   shades for the classic style and its chain. The rest of the wardrobe is
