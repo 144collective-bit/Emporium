@@ -21,6 +21,17 @@ import type { Rect } from './tiles';
  */
 export const curtains = { open: true };
 
+/**
+ * Where Single player starts him: in the den's chair, in his flat if he chose it, in the yard while the owner has his
+ * house closed, at `?spawn=`'s spot, or nowhere (walking closed: the menu does the fly-in). One rule for what's made
+ * ready while the title screen is still up (3b1) and for the press itself (index.ts `wake()`)
+ */
+export type WakeAt = 'den' | 'flat' | 'yard' | 'spot' | null;
+export function wakesAt(o: { explore: boolean; walkShut: boolean; spawn: boolean; flat: boolean; homeShut: boolean }): WakeAt {
+  if (!o.explore || o.walkShut) return null;
+  return o.spawn ? 'spot' : o.flat ? 'flat' : o.homeShut ? 'yard' : 'den';
+}
+
 /** How far round the gates the street has to be built before the doors open */
 export const READY_REACH = 60;
 /** The longest the doors wait (ms since he woke) */

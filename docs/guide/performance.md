@@ -201,6 +201,11 @@ keep it up to date when what it describes changes.
     only; remoteveh.ts writes the bike's gravity out (bike-sim.ts `G`) and walk.ts the vehicle's facing (protocol.ts
     `vehFace()`) rather than import them. What's left (about 0.9 KB) is the online switch's own code in index.ts and
     the weapons' file. Before the multiplayer's chunk imports a module the boot holds, measure both builds.
+  - **What waking up waits for is begun behind the title screen** (docs/spawn-plan.md 3b1): once the city's up and while
+    the title still covers it, index.ts `makeReady()` loads his house's chunk (his flat's block if he wakes there) and
+    the waking scene's parts, and points the sites' building and the districts' loading at his street (`aheadAt`), not
+    at the City view behind the title. spawn.ts `wakesAt()` is the one rule for where he wakes, there and at the press.
+    A district asked for while it's coming in gives the same promise (districts.ts `load()`), so `wake()` waits for it.
   - A service worker (`public/sw.js`, registered in `Base.astro` in the
     built site only) keeps the files in `/_astro/` (named by their contents)
     on the device for return visits; pages always come from the network.
