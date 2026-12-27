@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). Next: the platform's seven questions, before Phase 3; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Next: Phase 3, on the owner's go-ahead; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -140,6 +140,32 @@ These decide whether the plan works at all.
 6. **Who can mint more, change the picture and name, or freeze the collection?**
 7. **Is there a test network?** If not, one cheap NFT kept in the owner's wallet does for testing.
 
+### The owner's platform: Mintra (2026-12-27)
+
+The owner named mintra.ai, on PulseChain, with one-of-a-kind ERC-721 NFTs. The rest is from Mintra's own docs
+(app.mintra.ai/docs), read that day: its word, not checked in the contracts' code.
+
+| | Answer | |
+|---|---|---|
+| 1 | PulseChain (chain 369) | Good |
+| 2 | ERC-721, the owner's pick | Good |
+| 3 | A contract of the collection's own, owned by the wallet that launches it | Good |
+| 4 | The owner can mint to their own wallet without paying (`devMint`), up to the max supply | Good |
+| 5 | A fixed-price listing stays in the seller's wallet. **An auction moves the NFT into Mintra's contract** until it's ended | Part |
+| 6 | Pictures and details: set once (the base URI). Whether the max supply can be raised later, or minting closed for good: not said | Ask |
+| 7 | Its docs give the test network's details but no Mintra contract on it. One cheap NFT on the main network does instead | Workaround |
+
+What follows from it:
+
+- **While a home's NFT is at auction its seller is locked out**, and Mintra's contract is its holder, never a person. The
+  door says so plainly, and an auction counts as leaving the owner's wallet, so the deed is fixed from then.
+- **Nobody else may be able to mint first.** A drop is open to anyone once live, so the owner mints every home's NFT to
+  their own wallet before any public mint. Whether `devMint` works before the mint window opens isn't said: ask.
+- **Not burnable:** a burned NFT is a home nobody can ever open.
+- **Tokens are numbered from 1**, and the picture folder can't be changed after, so the order of homes is settled first.
+- **Everything uploaded is public at once** (IPFS), and the owner has to keep it pinned.
+- **The deeds don't need Mintra to be up.** It was offline for a time in 2026; the server reads the blockchain itself.
+
 ## The risks, in order
 
 | Risk | What we do |
@@ -232,7 +258,7 @@ its holder; visitors by invitation.
 | 4 | Can a deed be changed after a sale? | Never |
 | 5 | Who can link? | The owner's wallet only, one kept just for this |
 | 6 | May the experiment's own Worker be deployed by hand, while the rest of Cloudflare stays paused? | Yes |
-| 7 | Which platform? | Not chosen: ask it the seven questions above first |
+| 7 | Which platform? | Mintra, on PulseChain, ERC-721 (2026-12-27; it was open until then) |
 
 ## Log
 
@@ -289,3 +315,5 @@ its holder; visitors by invitation.
 - 2026-12-27: the owner tried the door on a phone: "Feels good". Phase 2 done (its draws were under Degen's own rooms'
   already). The old `emporium` address, which has no game server answering, is left alone (the owner's call). Phase 1's
   list is still to be read by the owner. Phase 3 waits for the platform's answers and the owner's go-ahead.
+- 2026-12-27: the owner's platform is Mintra (above). Five of the seven questions are answered well enough; two things are
+  left to ask it (the max supply, and `devMint` before the window opens). Nothing launched, bought or signed.
