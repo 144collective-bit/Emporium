@@ -26,6 +26,8 @@ const DAY = { top: C('#3d8bff'), hor: C('#c4e4ff') };
 const DUSK = { top: C('#2b1055'), hor: C('#ff6a5a') };
 /** A cut scene's own light (kit.ts `power.fill`): the last of the sun's */
 const FILL = C('#ffc79a');
+/** How much of it a lit room at night gives him */
+const LAMPLIT = 0.9;
 /** What the sky brightens towards in a flash of lightning (city life plan, Phase 4): pale, never white */
 const FLASH = C('#b9b0e8');
 /**
@@ -326,10 +328,12 @@ export function createSky(scene: THREE.Scene, opts: { shadows: number; shadowRad
     // Moonlight is a touch stronger than the glow needs, so buildings keep their shape at night
     // By day the sun does more of the work than the sky light: clearer shadows, more contrast
     sun.intensity = night > 0.5 ? 0.72 : (0.6 + day * 2.5) * (1 - rainAmt * 0.45);
-    hemi.intensity = 0.5 + day * 0.32 + st.flash * 0.9 + power.fill;
+    // (in his house at night the lamps light him, not the moon outside: docs/spawn-plan.md Phase 4)
+    const fill = power.fill || (indoors && night > 0.5 ? LAMPLIT : 0);
+    hemi.intensity = 0.5 + day * 0.32 + st.flash * 0.9 + fill;
     hemi.color.copy(C('#5a4a9a').lerp(C('#bcd4ff'), day));
     hemi.groundColor.copy(C('#1a1236').lerp(C('#3a5a3a'), day));
-    if (power.fill) {
+    if (fill) {
       hemi.color.lerp(FILL, 0.75);
       hemi.groundColor.lerp(FILL, 0.3);
     }

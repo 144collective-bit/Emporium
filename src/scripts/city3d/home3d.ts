@@ -1253,8 +1253,7 @@ function poolside(b: Batch, low: boolean) {
   });
 }
 
-/** The curtains' cloth: a deep red, lit from inside as the room is (docs/spawn-plan.md Phase 2) */
-/** The curtains in the media wall's deep green (docs/interior-plan.md Phase 4: they were red) */
+/** The curtains' cloth, lit from inside as the room is: the media wall's deep green (docs/interior-plan.md Phase 4: it was red) */
 const CURTAIN_GREEN = '#2f5546';
 /** How long they take to draw back (s) */
 const DRAW_BACK = 1.4;
@@ -1318,6 +1317,8 @@ const LAMINATE = '#76503a';
 const BOARD_LINE = '#5a3a28';
 const CEILING_IN = '#625d68';
 const WINDOW = '#bfe3f2';
+/** The hall's mirror: pale like the windows were, but lit by the room at night, not dark with the sky */
+const MIRROR = '#bfe3f3';
 const FRAME = '#1d1c22';
 const SOFA = '#1f6b52';
 const RUG_EDGE = '#7a7068';
@@ -1346,12 +1347,14 @@ const SCREEN = '#15141c';
 const DAY = 0.95;
 /** (docs/den-plan.md Phase 3, lower light at night: the rooms a shade dimmer after dark, so the lamps' pools carry them) */
 const NIGHT = 0.66;
+/** The windows' glass at night: the dark outside, not the day's sky (docs/spawn-plan.md Phase 4) */
+const NIGHT_PANE = 0.04;
 const [TOP, SIDE_Z, SIDE_X] = [1, 0.86, 0.74];
 const shades = new Map<string, THREE.Material>();
 function paint(hex: string, k = 1) {
   const key = `${hex}:${k}`;
   let m = shades.get(key);
-  if (!m) shades.set(key, (m = neon(new THREE.Color(hex).multiplyScalar(k), DAY, NIGHT)));
+  if (!m) shades.set(key, (m = neon(new THREE.Color(hex).multiplyScalar(k), DAY, hex === WINDOW ? NIGHT_PANE : NIGHT)));
   return m;
 }
 /*
@@ -2282,7 +2285,7 @@ function furnish(b: Batch, { kind, rect, h }: Furniture, low: boolean) {
     for (const z of [z0 + 0.04, z1 - 0.08]) icube(b, [x0 + 0.04, z, x1 - 0.004, z + 0.04], y, S + h - 0.03, INK);
     const wx = ROOM[2] - 0.006;
     icube(b, [wx - 0.024, z0 + 0.1, wx, z1 - 0.1], S + h + 0.1, S + 1.02, BRASS);
-    icube(b, [wx - 0.03, z0 + 0.125, wx - 0.024, z1 - 0.125], S + h + 0.125, S + 0.995, WINDOW);
+    icube(b, [wx - 0.03, z0 + 0.125, wx - 0.024, z1 - 0.125], S + h + 0.125, S + 0.995, MIRROR);
     b.detail(() => {
       drum(b, (x0 + x1) / 2 - 0.01, z0 + 0.22, 0.07, 0.045, S + h, S + h + 0.035, PAL.magenta);
       icube(b, [x0 + 0.05, z1 - 0.32, x1 - 0.03, z1 - 0.14], S + h, S + h + 0.025, COGNAC);
