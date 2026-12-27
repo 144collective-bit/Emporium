@@ -11,7 +11,7 @@ import { CEILING } from '../city3d/flight-sim';
 import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -26,9 +26,9 @@ export const SHOT_REACH = 18;
 /**
  * Per-player state bits in inputs and snapshots (`assist`: firing from a touch screen; `warp`: this
  * move is a jump, fast travel or the end of a ride or a race, not a step; `gear`: an aircraft's wheels
- * are down). The way they're getting about (`MODES`) rides in the three bits from `MODE_SHIFT` up.
+ * are down; `dead` and `safe` (just back, nobody can hurt them) are the server's, in snapshots only). The way they're getting about (`MODES`) rides in the three bits from `MODE_SHIFT` up.
  */
-export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048 } as const;
+export const FLAG = { armed: 1, aim: 2, fire: 4, run: 8, air: 16, reload: 32, assist: 64, warp: 128, gear: 2048, dead: 4096, safe: 8192 } as const;
 
 /** How a player is getting about: on foot, in their car, in a kart, flying, in a taxi or on the metro, in the ring */
 export const MODES = ['walk', 'drive', 'kart', 'fly', 'ride', 'fight'] as const;
@@ -129,8 +129,11 @@ export const v3 = (v: { x: number; y: number; z: number }): V3 => [r2(v.x), r2(v
 export type ClientMsg =
   /** First message: the browser's secret guest token (only its hash is stored), and the wallet login's session token if logged in */
   | { t: 'hello'; v: number; token: string; auth?: string; local?: { total: number; skin: SkinId } }
-  /** Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), and the shot ray */
-  | { t: 'in'; p: V3; f: number; k: number; s: number; fl: number; o: V3; d: V3; pt: number }
+  /**
+   * Controls, ~20 a second: position, facing, camera pitch, speed, flags (with the mode), the shot ray, the drones'
+   * clock (`pt`) and the server time the other players were drawn at (`rt`): the server takes shots at them there
+   */
+  | { t: 'in'; p: V3; f: number; k: number; s: number; fl: number; o: V3; d: V3; pt: number; rt?: number }
   /**
    * Take a gun at a store counter, the Armoury's or Trench Arms' (refills every gun); `m`: the mods on each of
    * your guns; `l`: the loadout picked there (the two guns carried, the only ones a swap goes to)
@@ -173,26 +176,31 @@ export interface PlayerInfo {
   weapon: WeaponId;
   /** What they're in (their car, bike, kart, aircraft or the hire boat), if anything */
   veh?: Vehicle | null;
+  /** Kills and deaths in this city since they joined */
+  kd?: [number, number];
 }
 /** `wallet`: logged in with this wallet (wallet profiles only); `since`: when the profile was made (ms) */
 export type OwnProfile = PublicProfile & { rank: string; wallet?: string; since?: number };
 
 /** id, x, y, z, facing, camera pitch, speed, flags */
 export type SnapRow = [number, number, number, number, number, number, number, number];
-/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon */
-export type MeRow = [number, number, number, number, number, number, number];
+/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive) */
+export type MeRow = [number, number, number, number, number, number, number, number, number];
 /** target id, health, 1 while knocked down */
 export type TargetRow = [number, number, number];
 
 /**
  * Combat events, compact:
- * shot     ['s', player, from xyz, to xyz, target or -1, weapon (WEAPON_IDS index), pellet]
+ * shot     ['s', player, from xyz, to xyz, target, -1 or -2 (a player), weapon (WEAPON_IDS index), pellet]
  * hit      ['h', player, target, damage, at xyz, health left]
  * takedown ['k', player, target, at xyz, points, streak]
  * respawn  ['r', target]
  * empty    ['e', player]
  * reload   ['l', player, 0 started / 1 done or stopped by a shot]
  * armed    ['a', player, 0 / 1]
+ * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon or -1 (by hand)]
+ * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon or -1, the killer's streak]
+ * back     ['b', player]
  */
 export type NetEvent =
   | ['s', number, number, number, number, number, number, number, number, number, number]
@@ -201,7 +209,10 @@ export type NetEvent =
   | ['r', number]
   | ['e', number]
   | ['l', number, number]
-  | ['a', number, number];
+  | ['a', number, number]
+  | ['w', number, number, number, number, number, number, number, number, number, number, number, number]
+  | ['d', number, number, number, number, number, number, number, number, number, number, number, number]
+  | ['b', number];
 
 export type ServerMsg =
   | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number }
@@ -211,11 +222,13 @@ export type ServerMsg =
   | { t: 'info'; p: PlayerInfo }
   /** Your own profile changed (score, rank, unlocks) */
   | { t: 'you'; profile: OwnProfile }
-  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index) */
+  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead */
   | { t: 'snap'; pt: number; p: SnapRow[]; tg: TargetRow[]; me: MeRow }
   | { t: 'ev'; e: NetEvent[] }
   | { t: 'emote'; id: number; e: EmoteId }
   | { t: 'say'; id: number; i: number }
+  /** You're back from the dead: stand here, looking this way (a place's arrival spot, walk.ts `placeAt()`) */
+  | { t: 'spawn'; x: number; z: number; yaw: number }
   /** The server moved you back (you went somewhere impossible) */
   | { t: 'fix'; p: V3 }
   | { t: 'full' }

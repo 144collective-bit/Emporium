@@ -1866,6 +1866,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
           root,
           scene,
           camera,
+          low: tier === 'low',
+          sfx: (kind, gain) => sound.sfx(kind, gain),
           walk,
           combat: walk.combat,
           profile: profileUI,

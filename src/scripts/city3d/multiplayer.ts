@@ -6,6 +6,9 @@
  *   (position, facing, speed, flags, and the shot ray).
  * - Draws everyone else (remote.ts), hands combat over to the server
  *   (combat.setNet) and shows your server profile in the Profile panel.
+ * - PvP everywhere (pvp-view.ts): health, deaths and coming back, the kill feed
+ *   and the blood; each message says when the others were drawn, so the server
+ *   takes a shot at them where they were on this screen.
  * - Emote wheel and fixed phrases (T, or the Emote pill), player list with
  *   mute, a short toast when people join or leave.
  * - The city's Online / Offline switch (online.ts) decides: while it's on
@@ -20,9 +23,10 @@ import { createNetClient, type NetState } from '../net/client';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type OwnProfile, type ServerMsg, type Vehicle } from '../net/protocol';
-import type { Combat } from './combat';
+import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
+import { createPvpView } from './pvp-view';
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -36,6 +40,13 @@ interface Walker {
   netVehicle(): Vehicle | null;
   fix(x: number, y: number, z: number): void;
   playEmote(id: string): void;
+  readonly position: THREE.Vector3;
+  readonly facing: number;
+  groundAt(x: number, z: number, y: number): number;
+  rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
+  /** Killed: out of whatever he's in, and the camera on where he fell; and back on his feet at a place */
+  die(): void;
+  rise(at: { x: number; z: number; yaw: number }): void;
 }
 
 export interface MultiplayerDeps {
@@ -43,6 +54,9 @@ export interface MultiplayerDeps {
   root: HTMLElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** The phone tier: less blood */
+  low: boolean;
+  sfx(kind: Sfx, gain?: number): void;
   walk: Walker;
   combat: Combat;
   profile: ProfileUI;
@@ -72,6 +86,25 @@ export function createMultiplayer(d: MultiplayerDeps) {
 
   const net = createNetClient(d.url, () => d.account.token);
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
+  const pvp = createPvpView({
+    root,
+    scene: d.scene,
+    camera,
+    low: d.low,
+    sfx: d.sfx,
+    walk,
+    combat,
+    groundAt: walk.groundAt,
+    rayWorld: walk.rayWorld,
+    other: (id) => remotes.who(id),
+    fell: (id) => remotes.fell(id),
+    back: (id) => remotes.back(id),
+  });
+  const foes = {
+    // (the camera's behind him: nobody nearer to it than he is)
+    hit: (from: THREE.Vector3, dir: THREE.Vector3, max: number) => remotes.hit(from, dir, max, Math.max(0, (walk.position.x - from.x) * dir.x + (walk.position.y + 0.55 - from.y) * dir.y + (walk.position.z - from.z) * dir.z)),
+    aims: () => remotes.aims(),
+  };
   let myId = 0;
   let room = '';
   let sendAcc = 0;
@@ -100,11 +133,13 @@ export function createMultiplayer(d: MultiplayerDeps) {
       ...people.map((p) => {
         const li = document.createElement('li');
         const rank = RANKS.find((k) => k.id === p.rank) ?? RANKS[0];
-        li.innerHTML = '<span class="mp-who"><b></b><span class="mp-rank"></span></span><button type="button" class="mp-mute"></button>';
+        li.innerHTML = '<span class="mp-who"><b></b><span class="mp-rank"></span><span class="mp-kd"></span></span><button type="button" class="mp-mute"></button>';
         li.querySelector('b')!.textContent = p.name;
         const badge = li.querySelector<HTMLElement>('.mp-rank')!;
         badge.textContent = rank.name;
         badge.dataset.rank = rank.id;
+        const [kills, deaths] = pvp.tally(p.id);
+        li.querySelector('.mp-kd')!.textContent = `${kills} / ${deaths}`;
         const mute = li.querySelector<HTMLButtonElement>('.mp-mute')!;
         mute.textContent = p.muted ? 'Unmute' : 'Mute';
         mute.setAttribute('aria-pressed', String(p.muted));
@@ -139,13 +174,14 @@ export function createMultiplayer(d: MultiplayerDeps) {
             ? 'Every city is full · try soon'
             : s === 'error'
               ? (detail ?? 'Something went wrong')
-              : 'Walk with other Degens · no typing';
+              : 'Everyone can shoot everyone · no typing';
     changed();
   }
 
   function goOffline() {
     myId = 0;
     remotes.clear();
+    pvp.leave();
     combat.setNet(null);
     profile.setOnline(null);
   }
@@ -162,8 +198,12 @@ export function createMultiplayer(d: MultiplayerDeps) {
         sentVeh = undefined;
         room = m.room;
         remotes.clear();
-        for (const p of m.players) remotes.add(p);
-        combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }));
+        pvp.join(m.you, m.profile.look);
+        for (const p of m.players) {
+          remotes.add(p);
+          pvp.tally(p.id, p.kd);
+        }
+        combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }), foes);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
         d.account.profileChanged(m.profile);
@@ -172,6 +212,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         break;
       case 'join':
         remotes.add(m.p);
+        pvp.tally(m.p.id, m.p.kd ?? [0, 0]);
         paintList();
         toast(`${m.p.name} joined`);
         break;
@@ -187,6 +228,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         paintList();
         break;
       case 'you':
+        pvp.look(m.profile.look);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
         d.account.profileChanged(m.profile);
@@ -194,9 +236,16 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
         combat.netSnap(m.pt, m.tg, m.me);
+        pvp.me(m.me[7], m.me[8]);
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));
+        for (const e of m.e) if (pvp.event(e) && e[0] === 'd') paintList();
+        break;
+      case 'spawn':
+        pvp.spawn(m);
+        // (stood there by the server: the next message isn't a jump of ours)
+        sent.at = 0;
         break;
       case 'emote':
         remotes.emote(m.id, m.e);
@@ -283,6 +332,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
     get remotes() {
       return remotes;
     },
+    get pvp() {
+      return pvp;
+    },
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();
@@ -302,6 +354,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     },
     update(dt: number, t: number) {
       remotes.update(dt, t);
+      pvp.update(dt);
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;
       if (!walk.active) return;
@@ -345,6 +398,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         // Finer than positions: 0.01 off would turn a scoped hit at 40 m into a miss
         d: [r4(dir.x), r4(dir.y), r4(dir.z)],
         pt: Math.round(combat.poseNow * 1000) / 1000,
+        ...(remotes.drawnAt === undefined ? {} : { rt: Math.round(remotes.drawnAt * 1000) / 1000 }),
       });
     },
   };

@@ -152,6 +152,10 @@ it and has been retired completely. Build only on what's here.
 - **Nothing threatening, and nothing in the city attacks you.** Targets are
   the dummies and the drones only; the crowd is never a target; there's no
   player health outside the Fight Club's ring.
+  The owner's exception (2026-12-27): **online, players shoot each other,
+  everywhere, with full gore** (health, deaths, blood, limbs coming off:
+  `docs/guide/multiplayer.md`). Players only: the crowd, the animals and the
+  single-player city stay as above.
 - **Retired, the owner's calls; don't bring any back without the owner:**
   the 2D map, the stage and screen on the hangout square, the skyline ring
   of dark towers, Sector 7 Central (the grand station), the street races,

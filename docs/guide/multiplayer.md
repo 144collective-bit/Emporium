@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -47,10 +47,10 @@ keep it up to date when what it describes changes.
   snapshots (`jumped()`) is drawn as a jump. Check it on a local Worker:
   build with `PUBLIC_GAME_SERVER=http://localhost:8787`, run `wrangler dev`
   in `server/` with `ALLOWED_ORIGINS` set to it (and without the config's
-  `build` step).
+  `build` step, so run `node scripts/bake-server.mjs` first).
 - The plan and decisions are in `docs/multiplayer-plan.md`; keep it up to
-  date. Phase 1 (hangout, player profiles, shared target practice) is built;
-  leaderboards and south-bank PvP come next.
+  date. Phase 1 (hangout, player profiles, shared target practice) and PvP's
+  first version are built; leaderboards come next.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
   logins). See `server/README.md`.
@@ -105,5 +105,33 @@ keep it up to date when what it describes changes.
   unreachable. It reads "On / Off" up to 900px wide; up to 420px only the
   current side shows (a tap flips it) and City / Walk are icons, so
   the mode header keeps the title.
-- PvP will only ever happen across the river (south bank), in the Fight
-  Club's ring; the city north of the bridges stays a safe hangout.
+- **The server's start** (`server/src/door.ts`): Cloudflare turns away a Worker
+  that takes over a second to load, and the city's walls and hills take longer
+  (and crashed it outright without the golf course's baked ground). So a city
+  loads inside its Durable Object as it opens (`City` in `room.ts`), with the
+  site's baked data handed over first (`server/src/baked.gen.json`, written by
+  `scripts/bake-server.mjs` in the server's build; not in the repo). Never import
+  `room.ts`, or anything that loads `solids.ts`, from `index.ts`, the lobby, the
+  profiles or the accounts.
+
+## PvP (the owner's call, 2026-12-27: everywhere, full gore)
+
+- Online only: the single-player city has none of it, and `pvp-view.ts`,
+  `gore.ts` and `pvp.css` load only with multiplayer.
+- **The rules are `pvp-sim.ts`'s** (DOM-free, `tests/pvp.test.ts`): the numbers
+  (`PVP`), a body as six boxes (`hitBody()`: head x2, limbs x0.75; a car's or an
+  aircraft's box lets half through), the last second of snapshots (`at()`), what
+  comes off (`gore()`), health, deaths and protection (`createPvp()`), where you
+  come back (`pickSpawn()`, among `PLACES` at street level).
+- **The server decides** (`room.ts` "Player against player"). The shared sim asks
+  it who a shot meets (`SimOptions.foe`); it looks where the shooter's screen had
+  everyone (`rt` in the controls, at most half a second back), and only allows a
+  hit somebody could see from where the shooter stands (`clearShot()`: the camera
+  looks over walls). Fists are `swing()`. Events: `'w'` a wound, `'d'` a death,
+  `'b'` back; the `spawn` message stands you somewhere. The dead can only talk.
+- **On screen** (`pvp-view.ts`): health, red edges and an arrow to whoever hit
+  you, the kill feed, the death card; `walk.die()` / `rise()` take him out of
+  whatever he's in and stand him up again. Tags go yellow while protected.
+- **The blood** (`gore.ts`): drops, meat and stains are one instanced mesh each,
+  bodies are figures of their own (8 at once, 3 on phones, 25 s each); a bone is
+  shut to take a limb off. Under reduced motion nothing flies.

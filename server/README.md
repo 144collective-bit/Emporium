@@ -9,7 +9,8 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | --- | --- |
 | `src/index.ts` | The Worker: `/health`, and `/play` (WebSocket) which asks the Lobby for a city and hands the connection to it. Only pages in `ALLOWED_ORIGINS` (wrangler.jsonc) can connect. |
 | `src/lobby.ts` | One for the whole game: picks a city with a free spot (16 players each; "City 2" opens when "City 1" is full). |
-| `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. |
+| `src/door.ts` | The way into a city: its Durable Object, which loads `room.ts` as it opens (Cloudflare gives the Worker's own start a second). |
+| `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. Player against player: `src/scripts/city3d/pvp-sim.ts`'s rules. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
 
@@ -96,5 +97,8 @@ Then build the site against it from the repo root:
 ```sh
 PUBLIC_GAME_SERVER=http://localhost:8787 npm run build && npx astro preview
 ```
+
+The server needs the city's baked data (`src/baked.gen.json`): the build makes it; running without the
+config's `build` step, make it with `node scripts/bake-server.mjs` from the repo root.
 
 `npm run check` type-checks the server.

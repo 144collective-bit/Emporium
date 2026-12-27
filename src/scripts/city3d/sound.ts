@@ -1398,6 +1398,22 @@ export function createSound(given?: AudioContext) {
           tone(t, 'square', 880, 1320, 0.16, 0.08);
           crack(t, 'bandpass', 3000, 4, 0.3, 0.05);
           break;
+        // Online PvP: a wet slap, the same with your own breath knocked out of you, and a body coming apart
+        case 'flesh':
+          crack(t, 'lowpass', 1300, 1.4, 0.45, 0.07);
+          tone(t, 'sine', 190, 60, 0.35, 0.09);
+          crack(t + 0.03, 'bandpass', 700, 2.5, 0.2, 0.12);
+          break;
+        case 'hurt':
+          tone(t, 'sine', 120, 45, 0.7, 0.16);
+          crack(t, 'lowpass', 800, 1, 0.5, 0.1);
+          tone(t + 0.03, 'sawtooth', 210, 120, 0.09, 0.16);
+          break;
+        case 'gib':
+          tone(t, 'sine', 95, 28, 0.9, 0.35);
+          crack(t, 'lowpass', 1600, 1.2, 0.7, 0.14);
+          for (let i = 0; i < 6; i++) crack(t + 0.06 + i * 0.05 + Math.random() * 0.03, 'bandpass', 380 + Math.random() * 900, 3, 0.26, 0.09);
+          break;
         case 'thud':
           tone(t, 'sine', 70, 30, 0.8, 0.3);
           crack(t, 'lowpass', 300, 0.7, 0.5, 0.2);

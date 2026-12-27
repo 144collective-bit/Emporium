@@ -14,7 +14,7 @@
 import { Accounts } from './accounts';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
-import { Room } from './room';
+import { Room } from './door';
 
 export { Accounts, Lobby, Profile, Room };
 

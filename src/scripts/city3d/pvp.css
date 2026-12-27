@@ -1,0 +1,174 @@
+/* PvP's HUD (pvp-view.ts): loaded with multiplayer only */
+.pvp {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.pvp[hidden],
+.pvp [hidden] {
+  display: none;
+}
+.pvp-blood {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #0000 42%, #7d0209aa 78%, #5a0006f0 100%);
+}
+.pvp-from {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 190px;
+  height: 190px;
+  opacity: 0;
+}
+.pvp-from i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 64px;
+  height: 14px;
+  background: #ff2030;
+  clip-path: polygon(50% 0, 100% 100%, 50% 62%, 0 100%);
+  transform: translateX(-50%);
+}
+.pvp-hp {
+  position: absolute;
+  right: 16px;
+  bottom: 122px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  background: #0b0a12e0;
+  border: 2px solid #05050a;
+}
+.pvp-hp b {
+  min-width: 34px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-align: right;
+}
+.pvp-hp span {
+  display: block;
+  width: 128px;
+  height: 10px;
+  background: #2a0a10;
+}
+.pvp-hp i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #3ce06a;
+  transition: width 0.12s linear;
+}
+.pvp-hp.is-low i {
+  background: #ff2030;
+}
+.pvp-hp.is-low b {
+  color: #ff5060;
+}
+.pvp-feed {
+  position: absolute;
+  top: 132px;
+  right: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  max-width: min(420px, 70vw);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvp-feed li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 7px;
+  padding: 4px 9px;
+  background: #0b0a12d8;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #fff;
+}
+.pvp-feed span {
+  color: #ff5060;
+}
+.pvp-feed li.is-mine {
+  background: #5a0006e8;
+}
+.pvp-feed li.is-mine span {
+  color: #ffd36b;
+}
+.pvp-dead {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(560px, 92vw);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.pvp-dead b {
+  font-family: var(--font-display);
+  font-size: clamp(52px, 11vw, 104px);
+  font-weight: 900;
+  line-height: 0.9;
+  text-transform: uppercase;
+  color: #e01020;
+  text-shadow:
+    0 4px 0 #05050a,
+    3px 0 0 #05050a,
+    -3px 0 0 #05050a,
+    0 -3px 0 #05050a;
+}
+.pvp-dead p,
+.pvp-dead small {
+  margin: 0;
+  padding: 4px 10px;
+  background: #0b0a12e0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #fff;
+}
+.pvp-dead small {
+  font-size: 12px;
+  color: #ffd36b;
+}
+/* Nothing to shoot or press with while dead */
+.city.is-dead .hotbar,
+.city.is-dead .combat-hud,
+.city.is-dead .tc {
+  visibility: hidden;
+}
+/* Just back: nobody can hurt them yet */
+.mp-tag.is-safe b {
+  color: #05050a;
+  background: #ffd36b;
+}
+/* Touch: the right side is the buttons', so the health sits up by the readouts */
+@media (pointer: coarse) {
+  .pvp-hp {
+    right: auto;
+    bottom: auto;
+    top: calc(env(safe-area-inset-top) + 128px);
+    left: calc(env(safe-area-inset-left) + 12px);
+  }
+  .pvp-hp span {
+    width: 84px;
+  }
+}
+@media (max-width: 640px) {
+  .pvp-feed {
+    right: 12px;
+  }
+  .pvp-feed li {
+    font-size: 10px;
+  }
+}

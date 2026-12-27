@@ -9,7 +9,7 @@ keep it up to date when what it describes changes.
   loadout (the inventory, above), picked at the gun store counter in the Armoury (`RACK` in `solids.ts`, the
   counter itself in `armoury()`) or at Trench Arms' hatch in The Trenches
   (`ARMS.counter` in `avenue.ts`, the same store). Targets are the cardboard dummies (`DUMMIES`) and the patrol
-  drones; never make pedestrians, soldiers or other characters targets.
+  drones, and online the other players (`docs/guide/multiplayer.md` "PvP"); never make pedestrians, soldiers or other characters targets.
 - **Rules and view are split, ready for multiplayer.** `combat-sim.ts` owns
   the rules (ammo, fire rate, spread, hits, health, respawns, score, streaks)
   on a fixed 60 Hz tick, takes per-player inputs and emits events. It must

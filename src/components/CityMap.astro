@@ -561,7 +561,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       </div>
       <div class="mk-page hub-page" data-page="online" role="tabpanel" aria-label="Online" hidden>
         <p class="walk-skins-head"><span>Multiplayer (beta) · <span data-mp-label>Go online</span></span><span data-mp-ping></span></p>
-          <p class="mp-status" data-mp-status>Play with others. Emotes only, no chat.</p>
+          <p class="mp-status" data-mp-status>Everyone can shoot everyone. Blood and gore. No chat.</p>
           <button type="button" class="walk-fp" data-mp-join>Go online</button>
           {/* Phones: the emotes and phrases live here (hub.ts moves them out of the header, docs/controls-plan.md Phase 3) */}
           <div class="hub-emotes" data-hub-emotes></div>
@@ -1752,7 +1752,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       entering = true;
       status.textContent = gl ? 'Entering…' : NO_3D;
       await booted;
-      if (multi && server && city) root!.querySelector<HTMLButtonElement>('[data-online-set="on"]')?.click();
+      // (not if it's on already: a phone shows only that side of the switch, and pressing it flips it off)
+      if (multi && server && city && root!.dataset.online !== 'on') root!.querySelector<HTMLButtonElement>('[data-online-set="on"]')?.click();
       const woke = city && !view ? await city.wake() : false;
       closeStart();
       if (city && !woke) city.intro();

@@ -76,10 +76,10 @@ The server was parked while the city grew. Getting it fit for today's city:
 
 | Topic | Decision |
 | --- | --- |
-| Mode | Shared hangout city. PvP only across the river, in places built for it. |
-| PvP places | A neon arena and a junkyard / skate park on the south bank (designed with the owner first). |
-| Border | The bridges. Crossing the middle shows a "PvP zone" banner and a red edge glow; the north side is always safe. Respawn at the south bridgeheads. |
-| PvP rules | 100 health, regen after a few seconds without damage, cartoon knock-out (no gore), respawn after 3 s with brief spawn protection, kill feed ("tagged"). |
+| Mode | Shared city, open PvP: anyone online can shoot anyone, everywhere (the owner's call, 2026-12-27; it was a hangout with PvP only across the river). |
+| PvP places | The whole city. The neon arena and the junkyard / skate park on the south bank may still come (designed with the owner first). |
+| Border | None (the owner's call, 2026-12-27; it was the bridges). You come back at a place near where you fell, away from the other players. |
+| PvP rules | 100 health, back after 6 s without damage; headshots double; killed for good, with **full gore** (the owner's call, 2026-12-27: "no filters on violence"; it was a cartoon knock-out); back after 5 s with everything you had and 3 s of protection, which your first shot ends; a kill feed. 200 points a kill. |
 | Room size | Up to 16 players per city; more cities ("City 1", "City 2"…) open automatically. |
 | Identity | Generated player names (vetted word lists, rerollable). Guests keep a profile per browser; logging in with a wallet (one signed message, no gas) gives a profile per wallet that follows the player to any browser. A wallet's first login starts fresh. |
 | Chat | Emote wheel and fixed phrases only. Nothing typed ever appears in public. Players can mute others. |
@@ -151,10 +151,18 @@ Visitor's browser                         Cloudflare (server/)
      rooms and plot building alike.
 2. **Leaderboards**: daily and weekly boards (target practice now, PvP
    later) in the Controls panel and on a board in the city.
-3. **South bank PvP** (hand-to-hand first: the Fight Club and the fight
-   rules are planned in `fight-plan.md`): design and build the neon arena and junkyard / skate
-   park; bridge border, health and regen, knock-outs, respawns, kill feed,
-   server-checked hits on players with lag compensation.
+3. **PvP** *(first version built 2026-12-27 on the `multiplayer` branch; not deployed)*:
+   players shoot (and punch) each other everywhere: health, hits by body part
+   taken where the shooter's screen had them, deaths, gore, respawns, the kill
+   feed, kills and deaths in the Online panel's list. How it works:
+   `docs/guide/multiplayer.md`. **Checked** on a local Worker: scripted players
+   and a headless browser shooting and being shot. Held back:
+   - what only the browser knows is solid (the walls lazy districts add) doesn't
+     stop shots on the server;
+   - passengers, riders, racers and golfers can't be hurt unless they've just
+     fought; nobody shoots from a vehicle;
+   - an arena or modes with scores and rounds; kill leaderboards (Phase 2's boards);
+   - the balance of the guns against 100 health: the owner's test with real players.
 
 ## Content rules that carry over
 

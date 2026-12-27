@@ -3,3 +3,8 @@
 interface ImportMeta {
   readonly url: string;
 }
+// The city's baked data for the server, written by scripts/bake-server.mjs (not in the repo: the build makes it)
+declare module '*/baked.gen.json' {
+  const data: Record<string, unknown>;
+  export default data;
+}

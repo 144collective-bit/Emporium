@@ -38,6 +38,7 @@ import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
 import { remoteVehicle, type RemoteVehicle } from './remoteveh';
+import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
 /** Same size as the walker */
 const SCALE = FIGURE_SCALE;
@@ -101,6 +102,11 @@ interface Remote {
   muted: boolean;
   /** What they're in, drawn (null on foot) */
   veh: RemoteVehicle | null;
+  /** Where they were drawn last frame, if they were, and whether a shot can hurt them there (pvp-sim.ts) */
+  drawn: Stood | null;
+  open: boolean;
+  /** Killed and not back yet: gore.ts has their body */
+  dead: boolean;
 }
 
 const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -109,6 +115,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
   const players = new Map<number, Remote>();
   /** Local clock minus the server's clock, smoothed */
   let offset: number | null = null;
+  /** The server time everyone was drawn at last frame, no later than the newest snapshot */
+  let drawnAt: number | undefined;
+  let newest = 0;
   const now = () => performance.now() / 1000;
 
   /** A player's figure built again (a new look, or their head's chunk in) */
@@ -222,6 +231,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         bubbleT: 0,
         muted: false,
         veh: null,
+        drawn: null,
+        open: false,
+        dead: false,
       };
       players.set(info.id, r);
       paintTag(r);
@@ -238,6 +250,44 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     clear() {
       for (const id of [...players.keys()]) this.remove(id);
       offset = null;
+      drawnAt = undefined;
+    },
+    get drawnAt() {
+      return drawnAt;
+    },
+    /** A player's name and look, and where they're drawn (null: out of sight) */
+    who(id: number) {
+      const r = players.get(id);
+      return r ? { name: r.info.name, look: r.info.look, at: r.drawn } : null;
+    },
+    /** Killed: out of sight until they're back */
+    fell(id: number) {
+      const r = players.get(id);
+      if (!r) return;
+      unride(r);
+      r.dead = true;
+      r.emote = null;
+    },
+    back(id: number) {
+      const r = players.get(id);
+      if (!r) return;
+      r.dead = false;
+      r.samples.length = 0;
+      r.last = null;
+      r.anim?.reset();
+    },
+    /** The first player a ray meets, as they're drawn (our own shots' tracers stop there; the server decides) */
+    hit(from: THREE.Vector3, dir: THREE.Vector3, max: number, past: number) {
+      let best: (BodyHit & { id: string }) | null = null;
+      for (const r of players.values()) {
+        if (!r.open || !r.drawn) continue;
+        const h = hitBody(from, dir, best ? best.dist : max, r.drawn, r.veh ? r.veh.tag.k : null);
+        if (h && h.dist >= past - 0.2) best = { ...h, id: String(r.info.id) };
+      }
+      return best;
+    },
+    *aims() {
+      for (const r of players.values()) if (r.open && r.drawn) yield { x: r.drawn.x, y: r.drawn.y + CHEST, z: r.drawn.z };
     },
     /** A player's name, outfit, finish or rank changed */
     setInfo(info: PlayerInfo) {
@@ -263,6 +313,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     /** `pt` is the server's clock when the snapshot was taken */
     snapshot(pt: number, rows: SnapRow[]) {
       const t = now();
+      newest = pt;
       const off = t - pt;
       // Follow the fastest-arriving snapshots, drifting slowly when the network settles
       offset = offset === null || off < offset ? off : offset + (off - offset) * 0.02;
@@ -294,13 +345,16 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     update(dt: number, t: number) {
       if (offset === null) return;
       const at = now() - offset - INTERP_DELAY;
+      drawnAt = Math.min(at, newest);
       const w = layer.clientWidth;
       const h = layer.clientHeight;
       for (const r of players.values()) {
         const s = r.samples;
-        const away = now() - r.seenAt > 0.6 || !s.length;
+        const away = now() - r.seenAt > 0.6 || !s.length || r.dead || (s[s.length - 1].flags & FLAG.dead) !== 0;
         r.fig.g.visible = !away;
         if (away) {
+          r.open = false;
+          if (!r.dead) r.drawn = null;
           r.tag.hidden = true;
           continue;
         }
@@ -326,6 +380,9 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const flags = k < 0.5 ? a.flags : b.flags;
         const armed = (flags & FLAG.armed) !== 0;
         const mode = modeOf(flags);
+        r.drawn = { x, y, z, face };
+        r.open = !(flags & FLAG.safe) && mode !== 'ride' && mode !== 'kart' && mode !== 'fight';
+        r.tag.classList.toggle('is-safe', (flags & FLAG.safe) !== 0);
         head.set(x, y, z);
         const camDist = head.distanceTo(camera.position);
 

@@ -1,0 +1,28 @@
+/*
+ * The way into a city: the Durable Object of each, kept thin. The city itself
+ * (room.ts, and with it every wall and hill shots stop at) takes over a second
+ * to load, and Cloudflare turns away a Worker whose own start takes more than
+ * one. So it loads as a city opens, inside its Durable Object, which may take
+ * 30, and the Worker starts with none of it.
+ *
+ * The data the site bakes (baked.ts: the ground, the terraces, the lamps...) is
+ * handed over first (scripts/bake-server.mjs writes it): worked out here
+ * instead it would be ten seconds more, and the golf course's ground can't be.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import type { Env } from './index';
+import type { City } from './room';
+
+async function open(env: Env): Promise<City> {
+  (globalThis as { __cityTestBaked?: unknown }).__cityTestBaked = (await import('./baked.gen.json')).default;
+  return new (await import('./room')).City(env);
+}
+
+export class Room extends DurableObject<Env> {
+  private city: Promise<City> | null = null;
+
+  async fetch(req: Request) {
+    this.city ??= open(this.env);
+    return (await this.city).fetch(req);
+  }
+}

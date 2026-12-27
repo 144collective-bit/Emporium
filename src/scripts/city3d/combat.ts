@@ -46,6 +46,7 @@ import type { Outfit, Pose } from './character';
 import { createViewmodel, type ViewState } from './viewmodel';
 import { gunMods, ownsGun } from './tycoon';
 import { applyGunMods } from './catalog';
+import { PVP, type BodyHit, type V as Point } from './pvp-sim';
 import type { GameDeps } from './ui';
 
 export { DUMMIES };
@@ -68,7 +69,9 @@ export type Sfx =
   /** The golf game's pass 6: a full drive's crack, the gallery's applause by the green */
   | 'golfDrive' | 'golfClap'
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
-  | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower';
+  | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
+  /** Online PvP: a round into someone, into you, and a body coming apart */
+  | 'flesh' | 'hurt' | 'gib';
 
 export interface CombatDeps {
   scene: THREE.Scene;
@@ -87,6 +90,12 @@ export interface CombatDeps {
   onTakedown(kind: TargetKind, hand: boolean): void;
   /** The third-person gun's pivot, where the stand-in made it already (combat-lazy.ts: it's parented to Degen's chest before this chunk is in) */
   pivot?: THREE.Group;
+}
+
+/** Online: the other players as drawn, so our own shots stop on them before the server says so (remote.ts) */
+export interface Foes {
+  hit(from: THREE.Vector3, dir: THREE.Vector3, max: number): (BodyHit & { id: string }) | null;
+  aims(): Iterable<Point>;
 }
 
 const ME = 'me';
@@ -285,6 +294,8 @@ export function createCombat(d: CombatDeps) {
   let held: { until: number; weapon: WeaponId; armed: boolean } | null = null;
   /** Online: the server's drone clock at the last snapshot */
   let serverPose: { pt: number; at: number } | null = null;
+  /** Dead (online): no gun drawn, fired or swapped until he's back */
+  let down = false;
   const hold = () => {
     if (net) held = { until: performance.now() + 1000, weapon: me.weapon, armed: me.armed };
   };
@@ -669,7 +680,7 @@ export function createCombat(d: CombatDeps) {
           vm.kick(Math.min(2.4, 0.7 + w.kick * 30));
         }
         tracer(e.to, e.dist);
-        if (e.target === null && e.dist < w.range) {
+        if (e.target === null && !e.foe && e.dist < w.range) {
           const few = w.pellets > 1;
           burst(e.to, few ? 2 : 5, ['#ffe9a8', '#ffb347'], 2.2, 1, true, 0.22);
           burst(e.to, few ? 1 : 4, ['#9a96b8', '#7a7590', '#b5b2c6'], 0.9, 1.4, false, 0.7);
@@ -829,7 +840,7 @@ export function createCombat(d: CombatDeps) {
    */
   function draw(id: WeaponId) {
     applyMods();
-    if (!guns().includes(id) || !owns(id)) return false;
+    if (down || !guns().includes(id) || !owns(id)) return false;
     if (!me.geared) {
       sim.equip(ME, id);
       net?.send({ t: 'kit', l: guns(), w: id, m: netMods() });
@@ -916,7 +927,7 @@ export function createCombat(d: CombatDeps) {
     },
     /** Take a gun at the store counter (the same one again refills its ammo) */
     equip(id: WeaponId) {
-      if (!owns(id)) return false;
+      if (down || !owns(id)) return false;
       applyMods();
       sim.equip(ME, id);
       net?.send({ t: 'equip', w: id, m: netMods(), l: guns() });
@@ -955,7 +966,7 @@ export function createCombat(d: CombatDeps) {
      * through them (1 next, -1 previous). Each gun keeps its own ammo.
      */
     swap(to: WeaponId | 1 | -1 = 1) {
-      if (!me.geared) return false;
+      if (down || !me.geared) return false;
       const list = guns();
       let id: WeaponId | undefined;
       if (typeof to === 'string') id = list.includes(to) ? to : undefined;
@@ -974,6 +985,7 @@ export function createCombat(d: CombatDeps) {
       return true;
     },
     toggleHolster() {
+      if (down) return;
       applyMods();
       // Not geared up yet: G draws from the loadout (the gun he carried last, or gun 1)
       const k = guns();
@@ -989,6 +1001,26 @@ export function createCombat(d: CombatDeps) {
       sim.setArmed(ME, !me.armed);
       net?.send({ t: 'arm', on: me.armed });
       hold();
+    },
+    /** He's dead, or back: the gun out of his hands, and nothing drawn until then */
+    setDown(on: boolean) {
+      if (on) {
+        trigger = touchFire = pulled = false;
+        sim.setArmed(ME, false);
+        held = null;
+      }
+      down = on;
+    },
+    /** One of your shots on another player, as the server has it */
+    foeHit(at: THREE.Vector3, damage: number, kill: boolean) {
+      hitT = 0.15;
+      d.sfx('flesh');
+      showNumber(at, damage, kill);
+    },
+    foeKilled(label: string, streak: number) {
+      killT = 0.3;
+      popup(`+${PVP.kill}`, label);
+      if (streak >= 2) popup(STREAKS[Math.min(streak, 5)] || `x${streak}`, `x${streak} kills`, 'is-streak');
     },
     trigger(on: boolean, touch = false) {
       if (touch) touchFire = on && me.armed;
@@ -1118,12 +1150,13 @@ export function createCombat(d: CombatDeps) {
      * Multiplayer on (a link to the server) or off (null). Online, the server
      * decides hits, health, ammo and score; this browser predicts its own shots.
      */
-    setNet(link: { send(m: ClientMsg): void } | null, onSkin: ((id: SkinId) => void) | null = null) {
+    setNet(link: { send(m: ClientMsg): void } | null, onSkin: ((id: SkinId) => void) | null = null, foes: Foes | null = null) {
+      down = false;
       net = link;
       held = null;
       serverPose = null;
       requestSkin = onSkin;
-      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link });
+      sim = createSim({ ground: d.ground, rayWorld: d.rayWorld, authority: !link, ...(foes ? { foe: (_, from, dir, max) => foes.hit(from, dir, max), foeAims: () => foes.aims() } : {}) });
       me = sim.addPlayer(ME);
       me.weapon = profile.weapon;
       // A fresh sim knows no mods: the save's are read again on the next frame

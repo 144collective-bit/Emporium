@@ -141,7 +141,10 @@ export function createCombatLazy(d: CombatDeps, when: (go: () => void) => void):
     get skin() {
       return real?.skin ?? profile().skin;
     },
-    setNet: (link, onSkin) => (real ? real.setNet(link, onSkin) : later((c) => c.setNet(link, onSkin))),
+    setNet: (link, onSkin, foes) => (real ? real.setNet(link, onSkin, foes) : later((c) => c.setNet(link, onSkin, foes))),
+    setDown: (on) => real?.setDown(on),
+    foeHit: (at, damage, kill) => real?.foeHit(at, damage, kill),
+    foeKilled: (label, streak) => real?.foeKilled(label, streak),
     setNetProfile: (p) => (real ? real.setNetProfile(p) : later((c) => c.setNetProfile(p))),
     netSnap: (pt, tg, mine) => real?.netSnap(pt, tg, mine),
     netEvents: (events, myId, muzzle) => real?.netEvents(events, myId, muzzle),

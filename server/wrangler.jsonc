@@ -21,8 +21,8 @@
     // Installs the website's packages first if the build machine hasn't (Cloudflare's build may only install server/'s),
     // then builds the site, makes its textures in a headless Chromium (scripts/bake-textures.mjs: Playwright's own,
     // fetched if it isn't there) and holds the start to its budgets (scripts/budget.mjs: on CI a build without the
-    // textures is red), as the "Build site" Action does
-    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget"
+    // textures is red), as the "Build site" Action does; last, the city's baked data for the server itself (src/door.ts)
+    "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
   },
   "durable_objects": {
     "bindings": [

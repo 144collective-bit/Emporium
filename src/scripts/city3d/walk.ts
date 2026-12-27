@@ -2755,6 +2755,36 @@ export function createWalk(d: WalkDeps) {
     }
   }
 
+  /**
+   * Dead (online PvP, pvp-view.ts): his body is gore.ts's, lying where he fell. The keys are off and the camera
+   * draws up and slowly round it until the server stands him somewhere (`rise()`).
+   */
+  let dead = false;
+  let deadT = 0;
+  function deadFrame(dt: number, t: number) {
+    deadT += dt;
+    vel.set(0, 0);
+    speedNow = 0;
+    hero.g.visible = hero.ring.visible = false;
+    pos.y = groundAt(pos.x, pos.z, pos.y);
+    combat.update(dt, t, false);
+    combat.view(dt, t, { firstPerson: false, aim: false, move: 0, phase: 0, run: 0, air: 0 });
+    fistsView?.hide();
+    if (near) {
+      near = null;
+      prompt.hidden = true;
+    }
+    if (!d.reduced) yaw += dt * 0.16;
+    headAt.set(pos.x, pos.y + 0.45, pos.z);
+    offset.set(Math.sin(yaw) * Math.cos(0.75), Math.sin(0.75), Math.cos(yaw) * Math.cos(0.75));
+    const want = cameraRoom(headAt, offset, 1.4 + 2 * Math.min(1, deadT / 2.5), 0.35, 0.5);
+    offset.multiplyScalar(want).add(headAt);
+    if (d.reduced) camera.position.copy(offset);
+    else camera.position.lerp(offset, damp(5, dt));
+    headAt.y -= 0.3;
+    camera.lookAt(headAt);
+  }
+
   function update(dt: number, t: number) {
     if (!active) return;
     // (the near plane is the walk's own on foot, below; the car and the kart set their own; everything else has the city's)
@@ -2768,6 +2798,7 @@ export function createWalk(d: WalkDeps) {
     if (cans > 0 && nitroN && nitroN.textContent !== String(cans)) nitroN.textContent = String(cans);
     kartUI.update(dt);
     fightUI.update(dt);
+    if (dead) return deadFrame(dt, t);
     if (ride) return rideFrame(dt, t);
     partners?.update(dt, pos.x, pos.z, sparWith);
     if (fighting()) return fightFrame(dt, t);
@@ -3719,6 +3750,9 @@ export function createWalk(d: WalkDeps) {
     get position() {
       return pos;
     },
+    get facing() {
+      return face;
+    },
     get looking() {
       return locked();
     },
@@ -3765,7 +3799,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Start a ride (on foot only: false otherwise), or end it (null: Degen stands where the ride left him) */
     setRide(r: Ride | null) {
-      if (r && (ride || drive.active || fly.active || boating() || karts.active || fighting())) return false;
+      if (r && (dead || ride || drive.active || fly.active || boating() || karts.active || fighting())) return false;
       ride = r;
       keys.clear();
       jumpHeld = false;
@@ -3819,7 +3853,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
     placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
-      if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
+      if (dead || ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
       vel.set(0, 0);
@@ -3883,8 +3917,48 @@ export function createWalk(d: WalkDeps) {
       moments.start(crateMark('pick', from, pos.x, pos.z, groundAt(from.x, from.z, pos.y), (bx, bz) => blocked(bx, bz, pos.y)), () => (crateUp = true), pos.x, pos.z);
       return true;
     },
-    onKey,
+    onKey: (e: KeyboardEvent, down: boolean) => (dead ? false : onKey(e, down)),
     update,
+    groundAt,
+    rayWorld,
+    /** Killed (online PvP): out of whatever he's in and gone from sight, the camera on where he fell */
+    die() {
+      if (!active || dead) return;
+      still(false);
+      hideCard();
+      if (golf?.active) golf.quit();
+      if (karts.active) leaveKart();
+      if (fighting()) leaveFight();
+      if (drive.active) {
+        const out = drive.exit();
+        if (out) pos.set(out.x, groundAt(out.x, out.z), out.z);
+      }
+      if (fly.active) fly.abandon(loadPlane());
+      if (boating()) boat!.abandon();
+      endJoy();
+      clearPedals();
+      moments.cancel();
+      dropCrate();
+      momentAmt = momentDy = 0;
+      over = slide = emote = climbCam = null;
+      cabinetView = null;
+      vel.set(0, 0);
+      vy = 0;
+      combat.setDown(true);
+      root.classList.remove('is-fists', 'is-guard');
+      camera.fov = fov = baseFov;
+      camera.updateProjectionMatrix();
+      deadT = 0;
+      dead = true;
+    },
+    /** Back on his feet at a place (the server's pick) */
+    rise(at: { x: number; z: number; yaw: number }) {
+      dead = false;
+      combat.setDown(false);
+      if (!active) return;
+      hero.g.visible = hero.ring.visible = !firstPerson;
+      this.placeAt(at);
+    },
     /** The rifle and target practice (the Profile panel and multiplayer talk to it) */
     combat,
     /** Dress Degen in a new outfit (the wardrobe) */
@@ -3923,7 +3997,7 @@ export function createWalk(d: WalkDeps) {
       return mocapState;
     },
     netState() {
-      const mode: Mode = ride ? 'ride' : fly.active ? 'fly' : karts.active ? 'kart' : drive.active || boating() ? 'drive' : fighting() ? 'fight' : 'walk';
+      const mode: Mode = ride ? 'ride' : fly.active ? 'fly' : karts.active ? 'kart' : drive.active || boating() ? 'drive' : fighting() || golf?.active || cabinetView || play ? 'fight' : 'walk';
       // In a vehicle the others see it (docs/multiplayer-plan.md "What others see"): its heading and height, not his
       const v = fly.active ? fly.state : boating() ? boat!.state : karts.active ? karts.sim?.player : drive.active ? drive.state : null;
       if (!v) return { pos, face, pitch, speed: speedNow, air: !grounded, run: runAmt > 0.5, aim: aimNow, mode, gear: false };
@@ -3950,7 +4024,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** The server put us back (we moved somewhere impossible); only on foot (a car, a kart, an aircraft or a ride says where Degen is) */
     fix(x: number, y: number, z: number) {
-      if (ride || drive.active || fly.active || boating() || karts.active || fighting()) return;
+      if (dead || ride || drive.active || fly.active || boating() || karts.active || fighting()) return;
       pos.set(x, y, z);
       vel.set(0, 0);
     },
@@ -4025,6 +4099,8 @@ export function createWalk(d: WalkDeps) {
       if (moments.active && moments.phase === 'hold' && moments.mark?.kind === 'bench') moments.release();
     },
     exit() {
+      dead = false;
+      combat.setDown(false);
       hideCard();
       lastMode = null;
       boosts.clear();
