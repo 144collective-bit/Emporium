@@ -1,7 +1,7 @@
 # The deeds' plan: homes opened by an NFT (experiment)
 
 > **An experiment, on its own branch and its own Worker.** Never merged into `main`, never on degenemporium.com.
-> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Phase 2b, screen names, is built, to be deployed. Next: Phase 3; no home can be owned yet.** No phase starts without the owner's sign-off.
+> Written 2026-12-26. **Phases 0 to 2 are built, and deployed on 2026-12-27 to `emporium-estate` (the owner's yes), and Phase 2 is signed off ("Feels good"). The platform is Mintra. Phase 2b, screen names, is deployed, off until the owner sets their wallet on the Worker. Next: Phase 3; no home can be owned yet.** No phase starts without the owner's sign-off.
 >
 > Not to be confused with [estate-plan](estate-plan.md): that's Endswood Estate's old plan, kept as history. This one
 > was called "the estate plan" in chat; the name was taken.
@@ -271,7 +271,7 @@ Each one stops for the owner's sign-off. The riskiest unknowns come first and th
     `deeddoors.ts`, `deed-ui.ts`). People inside and people in the street don't see each other, nor their name tags.
   - **Measured** in a headless browser: 135 to 164 draws a frame inside on desktop (Degen's rooms: 289 to 378), 123 to
     155 on a phone (his: 190 to 248).
-- [ ] **Phase 2b: screen names** (built 2026-12-27, to be deployed; off until the owner's wallet is set on the Worker). As "Screen names" above: picking one on the
+- [ ] **Phase 2b: screen names** (built and deployed 2026-12-27; off until the owner's wallet is set on the Worker). As "Screen names" above: picking one on the
   profile card, no two alike, the change's 30 days, the two blocked lists, reports and the owner's reset. *Done when: two
   wallets can't get the same name or a look-alike, even asking at once; a guest can't pick one; the owner has reset one.*
 - [ ] **Phase 3: asking the blockchain.** The server reads one real test NFT. Tried with the right wallet, the wrong
@@ -362,3 +362,7 @@ its holder; visitors by invitation.
   wallets: two asking at once for `Trench` and `TR3NCH`, one got it; every refusal read the same; in one city a name
   picked by one player showed to the other, was reported, and was reset by the owner's wallet, all without a reload.
   `NAMES_BLOCKED` and `OWNER_WALLET` are the owner's to type in, in Cloudflare.
+- 2026-12-27: the owner's "Deploy emporium-estate" for Phase 2b. Out, its start 20 ms. On the live address: names off (no
+  owner's wallet set yet), log out everywhere and delete work, homes' doors as before. One delete in the first minute
+  came back a server error while the new version took over; every one since has worked. Left: the owner's two secrets,
+  then a name picked with a real wallet app.
