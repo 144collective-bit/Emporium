@@ -164,3 +164,5 @@ Nothing.
 - 2026-12-27: the owner's next pick, a faster start (spawn-plan 3b). Measured again and split into four steps.
   3b1 landed the same day: his house, his street and the waking scene made ready while the title screen's up; the press
   to the room 6.7 to 3.8 s after a few seconds on the title (headless desktop, drawing stubbed out).
+  3b2 after it: layouts no longer worked out twice or the slow way, every number the same; the page opened to the room
+  about 3 s less, turn about with 3b1; the start-up code 774.8 to 773.8 KB gz.

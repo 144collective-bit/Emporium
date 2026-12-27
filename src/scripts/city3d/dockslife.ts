@@ -17,7 +17,8 @@
  * - **A few dock workers** standing about (`DOCK_PEOPLE`, the crowd's spare slots; the Docks dress them in hi-vis,
  *   crowdlook.ts).
  */
-import { BOX, CRANE, CRANES, LAND_RAIL, S, SEA_RAIL, SHIP, SHIP_STACKS, STRADDLES, TUGS, type Stack } from './docksport';
+import { BOX, CRANE, CRANES, LAND_RAIL, S, SEA_RAIL, SHIP, STRADDLES, type Stack } from './docksport';
+import { SHIP_STACKS, TUGS } from './docksberths';
 import { BASIN, GATE_Z, WEST_X } from './docks';
 import type { Idle } from './landmarks';
 

@@ -174,8 +174,10 @@ const WAYS = [
     return [[a[0] - tx, a[1] - tz], [a[0] + tx, a[1] + tz], [c[0] + tx, c[1] + tz], [c[0] - tx, c[1] - tz]] as Pt[];
   }),
 ];
+/** Round each, so a point far off is told at once (it's asked every 0.2 along every fence) */
+const WAY_BOXES = WAYS.map((w) => [Math.min(...w.map((q) => q[0])), Math.min(...w.map((q) => q[1])), Math.max(...w.map((q) => q[0])), Math.max(...w.map((q) => q[1]))]);
 /** Whether a point is on an alley or a ginnel (no yard's wall stands there) */
-export const onWay = (p: Pt) => WAYS.some((w) => inside(w, p));
+export const onWay = (p: Pt) => WAYS.some((w, i) => p[0] >= WAY_BOXES[i][0] && p[1] >= WAY_BOXES[i][1] && p[0] <= WAY_BOXES[i][2] && p[1] <= WAY_BOXES[i][3] && inside(w, p));
 
 
 const SOLID_STEP = 0.2;

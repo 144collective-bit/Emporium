@@ -75,10 +75,10 @@ keep it up to date when what it describes changes.
   `guidance()` in `airport.ts`: amber while a jet closes in, green parked,
   one instanced screen); the masts' pools on the side each faces
   (`MAST_POOLS`); the approach's rabbit at night (`RABBIT`, `rabbit()`, not
-  under reduced motion); road signs from one atlas (`ROAD_SIGNS`, fixed
+  under reduced motion); road signs from one atlas (airfieldbeds.ts `ROAD_SIGNS`, fixed
   copy), the SECTOR 7 AIRPORT gateway wall (its west end short of the east
   interchange's ramp and sidewalk, docs/exits-plan.md Phase 5) and its flags (`GATEWAY`,
-  `FLAGS`, solid), flower beds, hedges, shrubs (`BEDS`, `HEDGES`, `SHRUBS`;
+  `FLAGS`, solid), flower beds, hedges, shrubs (airfieldbeds.ts `BEDS` and `SHRUBS`, `HEDGES`;
   `roadside()`, a site) and trees along Cargo Road (`CARGO_TREES`).
 - **The flying traffic:** four airliners (from `FLYING_STANDS`; the other
   stands and the maintenance hangar's apron have airliners parked,

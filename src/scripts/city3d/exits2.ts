@@ -263,8 +263,15 @@ export const INTERCHANGE_STREETS: Record<Interchange2['side'], string[]> = {
   west: ['ew4', 'ew3', 'ew2', 'ew1', 'ew0'],
 };
 
+/** Laid once for a list of streets: the plan's are asked for by the signs, the sidewalks and each exit's district */
+const LAID = new WeakMap<object, Interchange2[]>();
 /** The new interchanges, laid from the street plan's streets: one a side, two lettered exits each */
 export function interchanges(streets: Pick<Street, 'id' | 'pts'>[]): Interchange2[] {
+  let laid = LAID.get(streets);
+  if (!laid) LAID.set(streets, (laid = layAll(streets)));
+  return laid;
+}
+function layAll(streets: Pick<Street, 'id' | 'pts'>[]): Interchange2[] {
   const find = (id: string) => {
     const st = streets.find((q) => q.id === id);
     if (!st) throw new Error(`no street ${id}`);

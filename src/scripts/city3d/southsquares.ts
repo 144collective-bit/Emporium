@@ -8,6 +8,7 @@
  * clear of the blocks, cores, stair cages, bridges' piers, the streets and their sidewalks, the parking courts, the
  * grass, the play area and the yard's things, and well apart.
  */
+import { BUILT, baked } from './baked';
 import { BLOCKS, BRIDGES, CAGES, CAGE, COURTS, GRASS, PIERS, PLAY, inBlock, type Pt } from './southblocks';
 import { BIKE_SHEDS, BIN_STORES, DECK_COLUMNS } from './southyard';
 import { PLAN, distToStreet } from './streetplan';
@@ -56,7 +57,8 @@ export function clearOf(p: Pt, m: number) {
   );
 }
 
-export const SQUARES: Square[] = (() => {
+/** (worked out when the site is built, `baked()`: every tile round the slabs measured against every street) */
+export const SQUARES: Square[] = baked('south-squares', BUILT ? undefined : () => {
   // (beside a slab, along its length: nearer its spine's middle stretch than either end, within 16 of its face; not off
   // its ends, where the paving meets the verges by the road)
   const near = (p: Pt) =>
@@ -114,7 +116,7 @@ export const SQUARES: Square[] = (() => {
     out.push({ at: p, benches, bin, lamp: at(SQUARE.lamp, to) });
   }
   return out;
-})();
+});
 
 /** What's solid: the planters, the benches, the bins, the lamps' posts */
 export const SQUARE_SOLIDS: Box[] = SQUARES.flatMap((s): Box[] => [

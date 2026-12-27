@@ -19,7 +19,8 @@ import { Batch, FONT_DISPLAY, canvasTex, lit, neon, siteMat, toon } from './kit'
 import { SLAB, type Tick } from './world';
 import { site } from './tilework';
 import { HIGHRISES } from './highrise';
-import { BLADE, BLADES, BLADE_WORDS, CART, CARTS, SCREEN, SCREENS, SLIDES, SLIDE_SECONDS, facing, type Blade, type Cart, type Screen } from './streetlife';
+import { CART, CARTS, facing, type Blade, type Cart, type Screen } from './streetlife';
+import { BLADE, BLADES, BLADE_WORDS, SCREEN, SCREENS, SLIDES, SLIDE_SECONDS } from './streetscreens';
 
 const DARK = toon('#14121f');
 const STEEL = toon('#b8bccb');
