@@ -94,7 +94,7 @@ it and has been retired completely. Build only on what's here.
 | Bloom, z-fighting, cut-out signs, the comic page, palette, type, styles | `docs/guide/visual-rules.md` |
 | Phones, start-up, lazy chunks, baked data, textures, draw calls, shadows, near and far, sites, building kits, lazy districts, `?fps`, `?bench`, the snapshot | `docs/guide/performance.md` |
 | The owner's live settings (places and features switched from outside) | `docs/guide/live-settings.md` |
-| Wallet log-in, multiplayer, the game server | `docs/guide/multiplayer.md` |
+| Wallet log-in, multiplayer, the game server (what comes next, for sign-off: `docs/online-plan.md`) | `docs/guide/multiplayer.md` |
 | Films: the director, the trailer, director's mode (`?director`), recording it to an MP4, the cut scenes in play (`docs/film-plan.md`) | `docs/guide/film.md` |
 | The video editor (`?editor`): channels, clips, the city's original music (`src/scripts/music/`), exporting an MP4 with sound, project files (its plan `docs/editor-plan.md`) | `docs/guide/editor.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |

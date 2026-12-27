@@ -8,6 +8,9 @@ https://emporium.144collective.workers.dev (the Worker in `server/`, which
 serves its own copy of the site). degenemporium.com on Hostinger is built
 without the game server and stays single-player.
 
+**What comes next is `docs/online-plan.md`** (2026-12-27, for the owner's sign-off): once signed off it takes over
+Phases 2 and 3 below, and the PvP places, border, Online / Offline and leaderboard rows of the Decisions.
+
 ## Testing on workers.dev
 
 The server was parked while the city grew. Getting it fit for today's city:
