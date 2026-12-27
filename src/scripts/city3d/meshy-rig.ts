@@ -21,8 +21,8 @@
  *    Last, his soles are set on the ground.
  * 3. **Weighted to the game's bones**: each Meshy bone's weight given to its
  *    game bone (by which side of the body it's on, not its name: the game's
- *    `R` bones are on +x), merged, the four largest kept. The fingers take
- *    no weight (Meshy's rig has none): his hands stay open.
+ *    `R` bones are on +x), merged, the four largest kept. Meshy's rig has no
+ *    fingers: `withFingers()` gives them theirs.
  *
  * Positions are in the model's bind space (y up, facing +z, as the game's
  * figure); the result is in the figure's own space at scale 1.
@@ -256,6 +256,119 @@ export function retarget(src: MeshyInput, rest: Record<BoneName, THREE.Vector3>)
     }
   }
   return { position, normal, tangent, skinIndex, skinWeight, scale, unmapped };
+}
+
+/* ---------- His hands (Phase 4): the fingers on the game's finger bones ---------- */
+
+/**
+ * Where his fingers' joints are at rest, the right hand's (the left's
+ * mirrored), measured on the model: the knuckles' line and the fingers'
+ * middle joints (one bend across all four, about z), the index finger's z
+ * and the others', and the thumb's root and joint. His hand's half as long
+ * again as the code figure's, so the bones are moved to him
+ * (`fingerJoints()`) rather than him to them.
+ */
+const KNUCKLE = { x: 0.15, y: 0.462 };
+const MIDDLE = { x: 0.137, y: 0.428 };
+const INDEX_Z = 0.047;
+const FIN_Z = 0.002;
+/** Between the index finger and the next */
+const SPLIT_Z = 0.036;
+const THUMB_ROOT: [number, number, number] = [0.123, 0.508, 0.047];
+const THUMB_MID: [number, number, number] = [0.109, 0.477, 0.053];
+/** The web between the thumb and the palm: below it, what's inside this x is thumb */
+const WEB = { x: 0.122, y: 0.486 };
+/** How far his fingers bend at rest at each joint, taken out of the mesh: a pose's curl is laid on straight fingers */
+const REST_CURL = [0.28, 0.22];
+
+/** The finger bones' joints on him at rest */
+export function fingerJoints(): [BoneName, THREE.Vector3][] {
+  return (['L', 'R'] as const).flatMap((S): [BoneName, THREE.Vector3][] => {
+    const s = S === 'L' ? -1 : 1;
+    const at = (x: number, y: number, z: number) => new THREE.Vector3(s * x, y, z);
+    // (the middle joints where they are once the fingers are straightened)
+    const c = Math.cos(REST_CURL[0]);
+    const k = Math.sin(REST_CURL[0]);
+    const dx = MIDDLE.x - KNUCKLE.x;
+    const dy = MIDDLE.y - KNUCKLE.y;
+    const mx = KNUCKLE.x + dx * c - dy * k;
+    const my = KNUCKLE.y + dx * k + dy * c;
+    return [
+      [`idx1${S}`, at(KNUCKLE.x, KNUCKLE.y, INDEX_Z)],
+      [`idx2${S}`, at(mx, my, INDEX_Z)],
+      [`fin1${S}`, at(KNUCKLE.x, KNUCKLE.y, FIN_Z)],
+      [`fin2${S}`, at(mx, my, FIN_Z)],
+      [`thb1${S}`, at(...THUMB_ROOT)],
+      [`thb2${S}`, at(...THUMB_MID)],
+    ];
+  });
+}
+
+const ramp = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** How much of a point of the right hand is each finger bone's (the rest is the hand's): [idx1, idx2, fin1, fin2, thb1, thb2] */
+export function fingerShare(x: number, y: number, z: number): [number, number, number, number, number, number] {
+  // The thumb: all that's inside the web's x below it; over it, near its own line, fading into the palm
+  const below = ramp(WEB.y + 0.004, WEB.y - 0.004, y) * ramp(WEB.x + 0.003, WEB.x - 0.003, x) * ramp(0.44, 0.45, y);
+  const t = Math.min(1, Math.max(0, (THUMB_ROOT[1] - y) / (THUMB_ROOT[1] - THUMB_MID[1])));
+  const off = Math.hypot(x - THUMB_ROOT[0] - (THUMB_MID[0] - THUMB_ROOT[0]) * t, z - THUMB_ROOT[2] - (THUMB_MID[2] - THUMB_ROOT[2]) * t);
+  const over = ramp(THUMB_ROOT[1] + 0.006, WEB.y - 0.002, y) * ramp(0.024, 0.012, off) * ramp(WEB.y - 0.006, WEB.y + 0.002, y);
+  const thumb = Math.max(below, over);
+  const far = ramp(THUMB_MID[1] + 0.006, THUMB_MID[1] - 0.006, y);
+  // The fingers, below the knuckles (along the finger's own slant)
+  const d = (KNUCKLE.y - y) * 0.93 + (KNUCKLE.x - x) * 0.36;
+  const finger = ramp(-0.011, 0.011, d) * (1 - thumb);
+  const mid = Math.hypot(KNUCKLE.x - MIDDLE.x, KNUCKLE.y - MIDDLE.y);
+  const tip = ramp(mid - 0.009, mid + 0.009, d);
+  const index = ramp(SPLIT_Z - 0.003, SPLIT_Z + 0.003, z);
+  return [finger * index * (1 - tip), finger * index * tip, finger * (1 - index) * (1 - tip), finger * (1 - index) * tip, thumb * (1 - far), thumb * far];
+}
+
+/** Give his hands their fingers: each hand's weight shared out to its finger bones, the fingers straightened at rest (`r` changed in place) */
+export function withFingers(r: Retargeted) {
+  const { position: P, normal: N, tangent: T, skinIndex, skinWeight } = r;
+  const turn = (a: Float32Array, i: number, c: number, s: number, cx = 0, cy = 0) => {
+    const x = a[i] - cx;
+    const y = a[i + 1] - cy;
+    a[i] = cx + x * c - y * s;
+    a[i + 1] = cy + x * s + y * c;
+  };
+  for (let i = 0; i < P.length / 3; i++) {
+    const s = P[i * 3] < 0 ? -1 : 1;
+    const S = s < 0 ? 'L' : 'R';
+    const hand = BONE_INDEX[`hand${S}`];
+    const w = new Map<number, number>();
+    for (let k = 0; k < 4; k++) if (skinWeight[i * 4 + k]) w.set(skinIndex[i * 4 + k], skinWeight[i * 4 + k]);
+    const h = w.get(hand) ?? 0;
+    // (only what's nearly all hand: the thigh's beside it)
+    if (h < 0.5) continue;
+    const share = fingerShare(P[i * 3] * s, P[i * 3 + 1], P[i * 3 + 2]);
+    const total = share.reduce((a, b) => a + b, 0);
+    if (total <= 0) continue;
+    const curl = [share[0] + share[1] + share[2] + share[3], share[1] + share[3]];
+    // Straightened: the tips about the middle joint, then all of it about the knuckles
+    for (const [a, by, at] of [
+      [REST_CURL[1], curl[1], MIDDLE],
+      [REST_CURL[0], curl[0], KNUCKLE],
+    ] as const) {
+      const c = Math.cos(a * by);
+      const k = Math.sin(a * by) * s;
+      turn(P, i * 3, c, k, at.x * s, at.y);
+      turn(N, i * 3, c, k);
+      if (T) turn(T, i * 4, c, k);
+    }
+    w.set(hand, h * (1 - total));
+    (['idx1', 'idx2', 'fin1', 'fin2', 'thb1', 'thb2'] as const).forEach((b, k) => w.set(BONE_INDEX[`${b}${S}`], h * share[k]));
+    const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = top.reduce((a, [, x]) => a + x, 0);
+    for (let k = 0; k < 4; k++) {
+      skinIndex[i * 4 + k] = top[k]?.[0] ?? 0;
+      skinWeight[i * 4 + k] = (top[k]?.[1] ?? 0) / sum;
+    }
+  }
 }
 
 /* ---------- Dressed (Phase 3): the body hidden under the clothes, the hats fitted to his head ---------- */

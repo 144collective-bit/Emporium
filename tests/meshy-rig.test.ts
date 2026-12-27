@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BONES, BONE_INDEX, makeSkeleton, type BoneName } from '../src/scripts/city3d/skeleton';
-import { COVER_IN, COVER_OUT, coveredBy, fitHead, gameBone, retarget, uncovered, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
+import { COVER_IN, COVER_OUT, coveredBy, fingerJoints, fingerShare, fitHead, gameBone, retarget, uncovered, withFingers, type MeshyBone, type MeshyInput } from '../src/scripts/city3d/meshy-rig';
 
 function restOf() {
   const sk = makeSkeleton();
@@ -257,4 +257,46 @@ test('the suit cut from his model: on the game\'s own bones, whole down the midd
   });
   assert.ok(sleeve > 1000 && body > 3000, `${sleeve} on the sleeves, ${body} on the body`);
   assert.ok(of.cuff.arm.every((a) => a > 0.99), 'the cuffs with the sleeves');
+});
+
+test('his fingers: each part of the hand on its own finger bone, the two hands alike', () => {
+  const most = (x: number, y: number, z: number) => {
+    const w = fingerShare(x, y, z);
+    const sum = w.reduce((a, b) => a + b, 0);
+    assert.ok(sum >= 0 && sum <= 1 + 1e-9, `shares add to ${sum}`);
+    const k = w.indexOf(Math.max(...w));
+    return w[k] > 0.5 ? ['idx1', 'idx2', 'fin1', 'fin2', 'thb1', 'thb2'][k] : 'hand';
+  };
+  assert.equal(most(0.15, 0.5, 0.01), 'hand');
+  assert.equal(most(0.142, 0.445, 0.047), 'idx1');
+  assert.equal(most(0.112, 0.4, 0.047), 'idx2');
+  assert.equal(most(0.142, 0.445, 0), 'fin1');
+  assert.equal(most(0.112, 0.395, 0), 'fin2');
+  assert.equal(most(0.1, 0.46, 0.056), 'thb2');
+  const at = Object.fromEntries(fingerJoints());
+  for (const b of ['idx1', 'idx2', 'fin1', 'fin2', 'thb1', 'thb2']) {
+    const l = at[`${b}L`];
+    const r = at[`${b}R`];
+    assert.ok(l.x === -r.x && l.y === r.y && l.z === r.z, b);
+  }
+  // A fingertip each side: straightened the same way, its weight whole; a point of the thigh beside it left alone
+  const r = {
+    position: new Float32Array([0.112, 0.4, 0.047, -0.112, 0.4, 0.047, 0.112, 0.4, 0]),
+    normal: new Float32Array([1, 0, 0, -1, 0, 0, 1, 0, 0]),
+    tangent: null,
+    skinIndex: new Uint16Array(12),
+    skinWeight: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+    scale: 1,
+    unmapped: [],
+  };
+  r.skinIndex.set([BONE_INDEX.handR], 0);
+  r.skinIndex.set([BONE_INDEX.handL], 4);
+  r.skinIndex.set([BONE_INDEX.legR], 8);
+  withFingers(r);
+  assert.ok(Math.abs(r.position[0] + r.position[3]) < 1e-6 && Math.abs(r.position[1] - r.position[4]) < 1e-6);
+  assert.ok(r.position[0] > 0.13, `the tip straightened out: ${r.position[0]}`);
+  assert.equal(r.skinIndex[0], BONE_INDEX.idx2R);
+  assert.equal(r.skinIndex[4], BONE_INDEX.idx2L);
+  for (const i of [0, 4, 8]) assert.ok(Math.abs(r.skinWeight.slice(i, i + 4).reduce((a, b) => a + b, 0) - 1) < 1e-6);
+  assert.ok(Math.abs(r.position[6] - 0.112) < 1e-6);
 });

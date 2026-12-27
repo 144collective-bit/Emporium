@@ -68,7 +68,8 @@ All in the owner's Meshy account (API), 49 credits:
   the mesh so its joint lands on the game's joint, sets his soles on the
   ground, and gives each Meshy bone's weight to its game bone, by side
   (`gameBone()`: the game's `R` bones are on +x, Meshy's `Left`). The
-  fingers take no weight: his hands stay open whatever the grip.
+  fingers take no weight: his hands stay open whatever the grip (they
+  close since Phase 4's second polish).
 - **Tests** (`tests/meshy-rig.test.ts`): the bones' map, a little A-posed
   rig's joints landing on the game's with the arm hanging, and the real
   model: every bone mapped, on the ground, his crown the code figure's,
@@ -185,6 +186,19 @@ triangles:
   the lapel's edge and the back of the collar cleaned; the gaiter fuller,
   its folds darker (the second uv's other half is a point's shade); the
   sleeve handed over to the arm across the whole shoulder, so it slopes.
+- **Polished again** (the owner's picks, 2026-12-27: colours like the
+  drawing, the balaclava and face, hands that grip, the jacket's details):
+  his starting colours swapped for the drawing's under the city's bluish
+  light (`DRAWN`: a grey charcoal, a softer red; any colour picked is worn
+  as picked); his head's texture painted again (charcoal cloth, the eye
+  opening inked and fuller at its ends, the nose drawn, warmer skin on his
+  face and hands), Meshy's metal and roughness picture dropped from
+  `degen-base.glb` (toon shading never read it); his fingers and thumbs on
+  the game's finger bones (`withFingers()`, `fingerShare()`), those bones
+  moved to his joints (`placeFingers()`), so a grip closes his hands; a
+  pocket square (`square`, `welt`), no white inside the back collar,
+  lighter lines under the arms. Seen in the lab with a rifle; a steering
+  wheel waits for Phase 2.
 - **When they're worn:** the suit and its trousers for the wardrobe's suit
   (a printed suit is still the wardrobe's), the shoes for dress shoes, the
   shades for the classic style and its chain. The rest of the wardrobe is
