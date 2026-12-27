@@ -37,6 +37,7 @@ const DOM_FREE = [
   'src/scripts/city3d/directorgate.ts',
   'src/scripts/city3d/scenefilms.ts',
   'src/scripts/city3d/scenescore.ts',
+  'src/scripts/city3d/filmscore.ts',
   'src/scripts/city3d/lot9stage.ts',
   'src/scripts/city3d/lot9story.ts',
   'src/scripts/city3d/tallowrow.ts',

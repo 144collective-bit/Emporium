@@ -919,6 +919,25 @@ still waits for its story.
 - **Dusk** is a film's own time of day (as dawn is): the sun just down, the
   lamps on. It's in director's mode's Sky list too.
 
+### Lot 9 in the trailer, and its music (built 2026-12-27)
+
+The owner's picks (2026-12-27), once Lot 9's story was live: its secret
+street in the trailer, **the lamps only** (its ending stays a secret),
+**between the race and the fight**; the city's **own music** on the files;
+both recorded again with Degen's new model.
+
+- **The shots (5.4 s, the film now about 96 s):** the caravan's boards
+  swinging out as it cuts in, the camera going in past Degen's shoulder to
+  the light at the bottom of the stairs, *Find the way down* (2 s); him
+  walking down Tallow Row in the dark, its lamps coming up away ahead of him
+  and round the bend (3.4 s). The phone cut has its own camera at the
+  caravan.
+- **The music:** the track Sector 7 building under the city, the range and
+  the race, its last chord on the cut to the caravan, ringing off; the Row's
+  own tune, quiet, with the lamps; Sector 7 back outside the Fight Club,
+  going from the bell, its last chord on the title. The recorder lays it
+  (`filmscore.ts`).
+
 ## Checked (Phases 1 to 4e, and 3d)
 
 `tests/filmpolish.test.ts` (Phase 4c: nobody left inside a spot kept clear, bent round it straight out from its middle, smoothly, more the nearer, in order and not at all past its soft edge, nobody moved with it off or with none, a walker turned away coming up to it and back after; a key at the same spot as the next waited on with no walking past, facing the way it came in while it stands, the way it goes next if it's never moved; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, High, Pass and Rear for each, Pass from ahead to as far behind looking at it, one by name or the chase; each aircraft's Cockpit over its canopy behind its nose, looking a little down and leaning with it; a frame leaning with a pose there and back the same, a bank lifting the right wing; an aircraft banking into its turn in the air, a helicopter less, nothing on the ground or that isn't one; a leaning ride's camera rolled by the bank, level without it, a key put down there in its leaning frame, the lean kept read back and dropped for an aim), 

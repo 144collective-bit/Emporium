@@ -30,6 +30,9 @@
  * Phase 4g (the owner's picks of 2026-12-24): before the finale the three together at sunset, a high five and a fist
  * bump outside the Fight Club, then walking in a line from the Emporium (`mates()`); about 91 s with them.
  *
+ * Between the race and the fight, Lot 9's way down (the owner's picks of 2026-12-27: the caravan's boards, then Tallow
+ * Row's lamps, never its ending: `wayDown()`), at dusk and by gaslight; about 97 s with it.
+ *
  * All copy is draft until the owner says otherwise: made-up names only,
  * never the token, a price or a number on a card.
  */
@@ -38,6 +41,9 @@ import { ringFraming } from './filmfight';
 import { rangeFraming } from './filmrange';
 import { raceFraming } from './filmrace';
 import { MONO_PERIOD } from './monorail';
+import { CARAVAN } from './lot9story';
+import { rowAt } from './rowstage';
+import { ROW_Y, spot } from './tallowrow';
 import { relayWith } from './filmedit';
 
 /** The airport's timetable's period (airfield.ts PERIOD: every flight's cycle) */
@@ -108,13 +114,44 @@ function race(id: string, name: string, cam: string, dur: number, clock: number,
 }
 
 /**
+ * Lot 9's way down: the caravan's boards already swinging as it cuts in, Degen on his way up to them; then him walking
+ * down Tallow Row in the dark as its lamps come up away ahead of him. A tease: its people, its last lamp and what lighting
+ * it does stay the story's (docs/lot9-story-plan.md)
+ */
+const WAY_AT = Math.round((RACE.at + RACE_LEN) * 100) / 100;
+const WAY_T = 2;
+const ROW_T = 3.4;
+const ROW_AT = Math.round((WAY_AT + WAY_T) * 100) / 100;
+const [DOOR_X, DOOR_Z] = CARAVAN.door;
+/** How fast he walks there (units a second: his cut scenes' stroll) */
+const STROLL = 0.6;
+const wayDown = (): Prop[] => {
+  const step = (t: number, x: number) => ({ at: Math.round((WAY_AT + t) * 1000) / 1000, x, z: DOOR_Z - 0.2, lift: CARAVAN.porchY });
+  const [from, to] = [DOOR_X + 1.5, DOOR_X + 0.5];
+  return [
+    { id: 'way', name: 'Degen at the boards', kind: 'degen', only: ['way'], keys: [step(-0.6, from + 0.6 * STROLL), { ...step((from - to) / STROLL, to), stop: true }, step(WAY_T + 0.3, to)] },
+    {
+      id: 'row',
+      name: 'Degen down Tallow Row',
+      kind: 'degen',
+      only: ['row'],
+      keys: Array.from({ length: 6 }, (_, i) => {
+        const t = -0.5 + ((ROW_T + 0.8) * i) / 5;
+        const [x, z] = spot(2.7 + t * STROLL, 0.1);
+        return { at: Math.round((ROW_AT + t) * 1000) / 1000, x, z, lift: ROW_Y };
+      }),
+    },
+  ];
+};
+
+/**
  * The fight (Phase 5's demo, the owner's picks of 2026-12-21: in the trailer, Degen beating The Mayor, about 30 s): his
  * corner as the shot outside the club runs, the bell just before the cut to the ring (they're already coming at each
  * other), each cut after it as a move starts. Kickboxer seed 640534 (filmfight.ts `fightRun()`): the
  * Mayor staggers him early and parries him twice; he comes back, staggers him and puts him down, the Mayor gets up and
  * Degen finishes it, arms up.
  */
-const FIGHT_AT = Math.round((RACE.at + RACE_LEN + 1.6) * 100) / 100;
+const FIGHT_AT = Math.round((WAY_AT + WAY_T + ROW_T + 1.6) * 100) / 100;
 /** A ring camera's keys moving from its framing to another place over `dur`: for where the two of them are still */
 function drift(cam: string, dur: number, to: V3, target?: V3): Partial<Shot> {
   const fr = ringFraming(cam);
@@ -178,7 +215,7 @@ const mates = (five: number, line: number): Prop[] => [
 /** A film with them in, at its shots of them */
 function withMates(f: Film): Film {
   const at = (id: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === id)).reduce((t, s) => t + s.dur, 0);
-  return relayWith({ ...f, props: mates(at('five'), at('line')) });
+  return relayWith({ ...f, props: [...wayDown(), ...mates(at('five'), at('line'))] });
 }
 
 /** SlimeWhale and Smilex in all three (Phase 4f): behind him at the range, at the wheel in the race, at ringside */
@@ -192,6 +229,7 @@ const TRAILER: Film = withMates({
   fight: { foe: 'hard', seed: 640534, at: FIGHT_AT, style: 'kickboxer', crowd: true, costars: true },
   range: { at: RANGE_AT, x: 12, z: 40.5, gun: 'rifle', clock: 92, seed: 1, costars: true },
   race: { ...RACE, costars: true },
+  row: { open: Math.round((WAY_AT - 0.45) * 100) / 100, way: [WAY_AT, ROW_AT], lamps: { at: Math.round((ROW_AT + 0.2) * 100) / 100, each: 0.38 } },
   shots: [
     // Out of the dark, high over the river, drifting in on downtown and the Emporium: the title
     {
@@ -299,6 +337,28 @@ const TRAILER: Film = withMates({
     ...RANGE_SHOTS.map(([id, name, cam, dur], i) => range(id, name, cam, dur, i === 0 ? { cards: [{ kind: 'line', text: 'Clear the skies', from: 0.2, to: 2.0, place: 'low' }] } : i === 2 ? { shake: 0.02, keys: SIDE } : {})),
     // The race (Phase 7): from the back of the grid to the flag
     ...RACE_SHOTS.map(([id, name, cam, dur, clock], i) => race(id, name, cam, dur, clock, i === 0 ? { cards: [{ kind: 'line', text: 'Own the track', from: 0.2, to: 2.3, place: 'low' }] } : { shake: 0.02 })),
+    // Lot 9's condemned caravan: in past his shoulder as its boards swing out, to the light at the bottom of the stairs
+    {
+      id: 'way',
+      name: 'The way down',
+      dur: WAY_T,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [DOOR_X + 2.6, 1.55, DOOR_Z + 0.55], target: [DOOR_X - 0.5, 0.55, DOOR_Z - 0.7] },
+        { at: WAY_T, pos: [DOOR_X + 1.25, 1.45, DOOR_Z + 0.3], target: [DOOR_X - 1.5, -0.15, DOOR_Z - 0.6] },
+      ],
+      cards: [{ kind: 'line', text: 'Find the way down', from: 0.15, to: 1.95, place: 'low' }],
+    },
+    // Behind him down there, the street dark; then lamp after lamp, away round the bend
+    {
+      id: 'row',
+      name: 'The lamps come up',
+      dur: ROW_T,
+      keys: [
+        { at: 0, pos: rowAt(-0.1, -0.55, 1.0), target: rowAt(9, 0.25, 1.05) },
+        { at: ROW_T, pos: rowAt(1.7, -0.6, 1.2), target: rowAt(12, 0.1, 1.0) },
+      ],
+    },
     // The fight (Phase 5): outside the Fight Club on the south bank, in from the street under its sign to the lit ring
     {
       id: 'club',
@@ -409,6 +469,11 @@ const PHONE_LEAD = race('lead', 'Into the lead', 'Front', 2.4, RACE_BEATS.lead -
 /** The phone cut's own cameras (their lenses as they are, not opened up), where the wide picture's lost what it's on
  * out of the tall one (the owner's asks of 2026-12-22 and 23) */
 const PHONE_KEYS: Record<string, CamKey[]> = {
+  // (turned to him a little more; the lens as opened up as the rest)
+  way: [
+    { at: 0, pos: [DOOR_X + 2.55, 1.55, DOOR_Z + 0.45], target: [DOOR_X - 0.5, 0.5, DOOR_Z - 0.45] },
+    { at: WAY_T, pos: [DOOR_X + 1.3, 1.45, DOOR_Z + 0.25], target: [DOOR_X - 1.5, -0.2, DOOR_Z - 0.55] },
+  ],
   // (the drone whole against the sky from under its nose, coming in on it as it's hit)
   drone: [
     { at: 0, pos: [2.7, -1.3, 1.1], target: [0, 0.05, 0], fov: 46 },

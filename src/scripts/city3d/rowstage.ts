@@ -5,11 +5,19 @@
  * the windows coming on back down the whole Row, then up in Lot 9 its lights back on at once, and Wick's lantern lit.
  * DOM-free, tested in tests/scenes.test.ts; drawn and done by rowstage3d.ts.
  */
-import { LAMPS, LAST, ROW_LEN } from './tallowrow';
+import { LAMPS, LAST, ROW_LEN, ROW_Y, spot } from './tallowrow';
+
+/** A place on the Row for a camera: along it, across it, over its cobbles */
+export const rowAt = (s: number, u: number, y: number): [number, number, number] => {
+  const [x, z] = spot(s, u);
+  return [x, ROW_Y + y, z];
+};
 
 export interface RowStage {
   /** The caravan's: when its boards start to swing */
   open?: number;
+  /** The caravan's only in this much of a longer film (from, to: the trailer), else all of it */
+  way?: [number, number];
   /** The Row's: when the first lamp past the stairs' own catches, and how long after it each of the others does */
   lamps?: { at: number; each: number };
   /** The last one's: when the last lamp catches; when the windows start to come on, and how long till the furthest is */
