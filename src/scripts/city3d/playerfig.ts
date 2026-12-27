@@ -3,26 +3,17 @@
  * model wherever he's you (on foot, driving, the kart, the boat, the
  * fitting room, his films); other players, the crowd and the ring's
  * fighters stay the code body. The model comes in its own chunk once the
- * city's up (`loadPlayer()`): until then, and for good if it won't load,
+ * city's up (index.ts, whose list of files it shares): until then, and for good if it won't load,
  * he's the code figure. So he is as a character with a head of its own
  * (docs/characters-plan.md), as a soldier and with his fists up.
  */
 import { createDegen, type Degen, type Detail, type Outfit } from './character';
-import { lazy } from './lazy';
 
-let make: ((o: Outfit, q?: Detail) => Degen) | null = null;
-let low = false;
-
-const load = lazy(async () => {
-  const m = await import('./meshy-degen');
-  const src = await m.loadMeshyDegen(low);
-  make = (outfit, detail) => m.createMeshyDegen(src, { light: low, outfit, detail });
-}, 'Degen');
-/** Fetch the model (`light`: a phone's, smaller pictures and no normal map) */
-export function loadPlayer(light: boolean) {
-  low = light;
-  return load();
-}
+/** Makes the model in an outfit (meshy-degen.ts `playerMaker()`) */
+export type PlayerMaker = (o: Outfit, q?: Detail) => Degen;
+let make: PlayerMaker | null = null;
+/** The model's in: what's made from now on is him */
+export const setPlayer = (m: PlayerMaker) => void (make = m);
 /** Whether an outfit is one the model wears */
 export const onModel = (o: Outfit) => !o.character && !o.fists && o.kind !== 'soldier';
 /** The player's figure in an outfit */

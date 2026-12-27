@@ -221,8 +221,8 @@ triangles:
   character screen, and as Degen in his films. Other players, the crowd,
   the soldiers, the other racers and the Fight Club's fighters stay the
   code body, and so is he as a character with a head of its own.
-- **`playerfig.ts`** is the hook: `loadPlayer(light)` fetches him once the
-  city's up (index.ts) and walk.ts `remake()` dresses him again as the
+- **`playerfig.ts`** is the hook: index.ts fetches him once the
+  city's up (`playerMaker()`, handed to `setPlayer()`) and walk.ts `remake()` dresses him again as the
   model; `playerDegen(outfit)` makes him. Until he's in, and if he fails to
   load, he's the code figure.
 - **`glb.ts`** reads the two model files in place of three's GLTFLoader,
@@ -234,7 +234,7 @@ triangles:
   close. The two files are 1.06 MB to fetch, after the city's up.
 - **Measured** at the garage's forecourt, before and after, on a phone's
   tier: about the same draw calls (436 both times) and 5% more triangles;
-  dressing him takes about 40 ms in the test browser. The boot is 773.9 KB
-  of its 775.
+  dressing him takes about 40 ms in the test browser. The boot stays inside
+  its 775 KB.
 - **Tests:** `tests/playerfig.test.ts` (the files' reader, which outfits he
   wears as the model, his hands on a wheel and on bars).

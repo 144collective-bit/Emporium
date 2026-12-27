@@ -18,6 +18,7 @@ import modelUrl from '../../assets/models/degen-base.glb?url';
 import clothesUrl from '../../assets/models/degen-clothes.glb?url';
 import { BARE, lit, moving, toon, unlit } from './kit';
 import { readGlb, type GlbPart } from './glb';
+import type { PlayerMaker } from './playerfig';
 import { coveredBy, fingerJoints, fitHead, retarget, uncovered, withFingers, type MeshyBone } from './meshy-rig';
 import { GOLD, PLAYER } from './wardrobe';
 import { BONES, BONE_INDEX, makeSkeleton, newPose, poseSkeleton, weigh, type BoneName, type Influence } from './skeleton';
@@ -520,4 +521,10 @@ export function createMeshyDegen(src: Source, opts: { light?: boolean; outfit?: 
       skeleton.dispose();
     },
   };
+}
+
+/** The player's figure (playerfig.ts), the model loaded first (`light`: a phone's) */
+export async function playerMaker(light: boolean): Promise<PlayerMaker> {
+  const src = await loadMeshyDegen(light);
+  return (outfit, detail) => createMeshyDegen(src, { light, outfit, detail });
 }

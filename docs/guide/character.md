@@ -20,7 +20,7 @@ keep it up to date when what it describes changes.
   (`src/assets/models/degen-base.glb`, 40k triangles, Meshy's 24-bone rig),
   the clothes made for it after. He's the player's own figure in the city
   (Phase 2, `playerfig.ts` `playerDegen()`: on foot, in every vehicle, the
-  fitting room, his films) once his chunk is in (`loadPlayer()`), the code
+  fitting room, his films) once his chunk is in (`setPlayer()`), the code
   figure until then, as a character with its own head, and for everyone
   else; make the player's figure with `playerDegen()`, anyone else's with
   `createDegen()`. In the lab he's `?anim&model=meshy`: `meshy-rig.ts` (DOM-free) `retarget()` moves his
