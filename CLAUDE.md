@@ -12,6 +12,8 @@
 - **What it may do that `main` may not:** an NFT bought elsewhere may open a
   home. The city itself never sells, mints, prices or moves one, and never asks
   a wallet for a transaction.
+  A player logged in with a wallet may type a screen name, with the plan's
+  checks (the owner's call, 2026-12-27); nothing else typed ever shows.
 - **What doesn't change:** Dorras never buy, price or discount an NFT; no value,
   yield or resale talk; no link to a platform the owner hasn't confirmed; the
   token stays confidential.
