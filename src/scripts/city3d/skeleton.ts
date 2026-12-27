@@ -434,6 +434,12 @@ export function reachArm(p: Pose, i: 0 | 1, target: THREE.Vector3, reach?: numbe
   // Twice: the arm's new angle can change the collarbone's shrug, which moves the shoulder
   for (let k = 0; k < 2; k++) solveArm(p, i, target, shoulderAt(i, l, rS));
 }
+/** Both hands closed round what they've reached: a wheel (the palms facing each other), or with `over`, bars (the palms
+ * turned down over them) */
+export function holdOn(p: Pose, over = false) {
+  for (const a of p.arms) a.wrist = over ? { roll: 1.35, bend: 0 } : undefined;
+  p.grip = over ? [0.72, 0.72] : [0.62, 0.62];
+}
 const rS = new THREE.Vector3();
 function solveArm(p: Pose, i: 0 | 1, target: THREE.Vector3, S: THREE.Vector3) {
   const s = i === 0 ? -1 : 1;

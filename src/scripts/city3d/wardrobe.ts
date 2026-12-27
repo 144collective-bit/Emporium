@@ -872,7 +872,7 @@ const WHITE = '#f3f2f7';
 const PATCH = '#dedce8';
 /** Shirts a shade under white, so the key light doesn't bloom them */
 const SHIRT = '#e4e3ea';
-const GOLD = '#e2b04a';
+export const GOLD = '#e2b04a';
 
 const itemsCache: Partial<Record<string, Item[]>> = {};
 

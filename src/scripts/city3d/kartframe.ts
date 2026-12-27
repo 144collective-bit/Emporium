@@ -16,7 +16,7 @@
  *   into a drift, his head turned where he looks.
  */
 import * as THREE from 'three';
-import { ANKLE_H, FIGURE_SCALE, HIP_HEIGHT, LEG_X, reachArm, reachLeg, torsoFrame, type Pose } from './skeleton';
+import { ANKLE_H, FIGURE_SCALE, HIP_HEIGHT, LEG_X, holdOn, reachArm, reachLeg, torsoFrame, type Pose } from './skeleton';
 import type { KartId } from './mykart';
 import { SITTER } from './carinside';
 
@@ -147,4 +147,5 @@ export function kartPose(p: Pose, id: KartId, lean = 0, look = 0, turn = 0) {
   const [rx, ry, rz] = driverRoot(id);
   C.compose(P.set(rx, ry, rz), Q, S.setScalar(k)).multiply(torsoFrame(p, M)).invert();
   for (const i of [0, 1] as const) reachArm(p, i, gripOf(id, i === 0 ? 1 : -1, turn, G).applyMatrix4(C));
+  holdOn(p);
 }

@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { createDegen, loadHeads, lookOutfit, type Degen, type Outfit } from './character';
+import { playerDegen } from './playerfig';
 import { createKart, type Kart } from './karts';
 import { actionSpan, CO_STARS, raceClock, type Film } from './film';
 import { kartAt, paintOf, raceCrew, raceRivals, raceRun, type RaceRun } from './filmrace';
@@ -74,7 +75,7 @@ export async function makeRace(scene: THREE.Scene, film: Film): Promise<RaceScen
     }
     const co = crew.indexOf(i);
     const coLook = co >= 0 ? { ...DEFAULT_LOOK, ...CHARACTER_LOOKS[CO_STARS[co]] } : null;
-    const degen = createDegen(me ? driverOutfit(look) : coLook ? driverOutfit(lookOutfit(coLook), coLook.top) : r.outfit, me || coLook ? 2 : 1);
+    const degen = (me ? playerDegen : createDegen)(me ? driverOutfit(look) : coLook ? driverOutfit(lookOutfit(coLook), coLook.top) : r.outfit, me || coLook ? 2 : 1);
     kart.seat(degen);
     const flames = kart.exhausts.map(([x, y, z]) => {
       const f = fx(new THREE.Mesh(flameGeo, me ? trailMat : flameMat));
