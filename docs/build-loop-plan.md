@@ -26,6 +26,7 @@ RUNNING
    and the phone bench as any other step. Its first step re-runs its survey (`npm run campusmap`) against the city of
    that day: if the land is no longer clear, or something that exists would have to move, that's a stop-and-ask.
    #454 is closed, with a note, once its last phase is on `main`.
+   Phases 1 to 7 **done 2026-12-27**.
 
 When a plan's last phase is merged, the run that finished it stops and asks the owner which plan is next, under
 **Waiting on the owner**. It never picks the next plan itself.
@@ -79,10 +80,8 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-- **Larkhill's Phase 7** (`docs/campus-plan.md`; asked 2026-12-26): the four pinned places as built on #454's branch
-  (Larkhill General, Larkhill University, The Botanic Garden, The Boathouse), each a "coming soon" panel with Walk in, a
-  district of their own in the Map tab, and four lines in the live settings' list. Land them as written, or change
-  the places or the copy first? The one phase of Larkhill the owner hadn't signed off.
+- **Which plan is next?** (asked 2026-12-27): both plans in hand are done, Ironside Works but for its Phase 8 (Dorras,
+  the owner's call) and Larkhill. The loop builds nothing until the owner picks one.
 
 ## The log
 
@@ -157,3 +156,6 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
   Phase 6 (life, night and sound) is next.
 - 2026-12-26, the night's run: Larkhill's Phase 6 landed, its people, riders, rowers, parked ambulances, lanterns and
   sound; phone draws 199 over the campus, 203 at street level. Its Phase 7 (four pins) waits for the owner.
+- 2026-12-27: Larkhill's Phase 7 landed on the owner's word ("Land the four pins"): Larkhill General, Larkhill University,
+  The Botanic Garden and The Boathouse on the map, in the Map tab and in the live settings' list. **Larkhill is done**, and
+  with it the plan in hand: which plan is next waits for the owner.
