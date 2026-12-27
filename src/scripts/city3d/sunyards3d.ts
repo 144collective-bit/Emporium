@@ -439,7 +439,7 @@ export function registerYards(low: boolean, scene: THREE.Scene | null) {
  * The lawns' sprinklers (docs/suburb-plan.md Phase 7; sunyards.ts `SPRINKLERS`): each a thin arching spray from its
  * head over the lawn, turning round, while it's on (`sprinklerOn()`: a third of them at a time, on the clock), by day
  * and not in the rain, as the sprinklers are heard. One instanced mesh in the FX layer (no ink), set each frame only
- * while the camera's near Sunridge; under reduced motion the ticks run once, so they stand as they were.
+ * while the camera's near Sunridge; under reduced motion they stand as they were at the start.
  */
 export function registerSprinklers(scene: THREE.Scene | null, tick: ((f: Tick) => void) | undefined) {
   if (!scene || !tick || !SPRINKLERS.length) return;
@@ -484,11 +484,13 @@ export function registerSprinklers(scene: THREE.Scene | null, tick: ((f: Tick) =
     });
     sprays.instanceMatrix.needsUpdate = true;
   };
-  update(Date.now() / 1000, true);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = Date.now() / 1000;
+  update(t0, true);
   tick(({ night, rain }) => {
     const ex = CROWD_VIEW.eye.x;
     const ez = CROWD_VIEW.eye.z;
     sprays.visible = Math.hypot(Math.max(x0 - ex, ex - x1, 0), Math.max(z0 - ez, ez - z1, 0)) < 160;
-    if (sprays.visible) update(Date.now() / 1000, night < 0.5 && rain < 0.3);
+    if (sprays.visible) update(reduced ? t0 : Date.now() / 1000, night < 0.5 && rain < 0.3);
   });
 }

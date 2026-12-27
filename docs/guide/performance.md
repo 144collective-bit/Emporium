@@ -16,7 +16,14 @@ keep it up to date when what it describes changes.
   the first frame's, the murk a pale day grey under a night sky. Once a
   change, not on every step of the sky's glide to it: that ran them, and
   drew the city, dozens of times on the way, and held the review shots'
-  software renderer from ever finishing the build.
+  software renderer from ever finishing the build. Since 2026-12-27 a tick
+  added after the first frame (a lazy district's, as its chunk comes in)
+  runs once there and then, only the new ones: the river's boats, placed
+  only in their tick, never had been. And they all run again once the
+  camera's `EYE_STEP` (40) from where they last ran: many hide what's far
+  from it, and what they'd hidden stayed hidden when you got there. So a
+  tick may run any number of times in a still city: one that reads
+  `Date.now()` holds a fixed time under reduced motion.
 - Keep phones light: `src/scripts/city3d/index.ts` picks a quality tier
   (fewer cars and people, no shadows, smaller bloom on phones) by the rules
   in `gputier.ts` (DOM-free, `tests/gputier.test.ts`; the stability plan's
