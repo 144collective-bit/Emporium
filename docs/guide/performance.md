@@ -23,7 +23,11 @@ keep it up to date when what it describes changes.
   camera's `EYE_STEP` (40) from where they last ran: many hide what's far
   from it, and what they'd hidden stayed hidden when you got there. So a
   tick may run any number of times in a still city: one that reads
-  `Date.now()` holds a fixed time under reduced motion.
+  `Date.now()` holds a fixed time under reduced motion. One that only
+  shows what's so now and moves nothing (the clothes in Degen's wardrobe,
+  shown while the camera's upstairs; his curtains) is marked `always` and
+  runs every frame there too (`runTicks()`): a flight of stairs is no
+  40-unit step.
 - Keep phones light: `src/scripts/city3d/index.ts` picks a quality tier
   (fewer cars and people, no shadows, smaller bloom on phones) by the rules
   in `gputier.ts` (DOM-free, `tests/gputier.test.ts`; the stability plan's

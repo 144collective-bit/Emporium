@@ -12,6 +12,7 @@
  * avenue carries the south row of districts. Every block has a sidewalk, and
  * both banks a lamp-lit promenade.
  */
+import type { StillTick } from './stillticks';
 import * as THREE from 'three';
 import { WALK_RING } from './groundheight';
 import { WALL, WALL_LAND, WALL_OUTER } from './wall';
@@ -61,7 +62,7 @@ export const SKIRT = WALL.out;
 export const CENTER = new THREE.Vector3(CENTER_XZ.x, 0, CENTER_XZ.z);
 
 export type Env = { t: number; dt: number; night: number; rain: number; day: number; /** The hour of the city's day, 0-24 (sky.ts) */ hour: number };
-export type Tick = (env: Env) => void;
+export type Tick = StillTick<Env>;
 
 /* ---------- Trees and lamps are instanced: collect first, build once ---------- */
 

@@ -12,7 +12,22 @@
  * so what's placed only in a tick (the river's boats, riverlife3d.ts) never was: ticks added since the last look run
  * once, on their own, the rest left alone. And many ticks hide what's far from the camera: run once from far off, it
  * stayed hidden when you got there, so they all run again once the camera's `EYE_STEP` from where they last ran.
+ *
+ * A tick that only shows what's so now, moving nothing over time (Degen's clothes drawn while the camera's upstairs in
+ * his house, its curtains open or shut), can't wait for a step of the camera's: marked `always`, it runs every frame.
  */
+
+/** A tick of the city's (world.ts `Tick`); `always`: every frame in a still city too, so it must be cheap and move nothing over time */
+export interface StillTick<E> {
+  (env: E): void;
+  always?: boolean;
+}
+
+/** Run the ticks from the `from`th on, and before it those marked `always`; whether any from there on ran (so the city wants drawing) */
+export function runTicks<E>(ticks: readonly StillTick<E>[], env: E, from: number): boolean {
+  for (let i = 0; i < ticks.length; i++) if (i >= from || ticks[i].always) ticks[i](env);
+  return from < ticks.length;
+}
 
 /** What the ticks read of the sky (world.ts `Env`'s share of it) */
 export type SkyState = { night: number; day: number; rain: number; hour: number };

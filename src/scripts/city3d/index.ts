@@ -89,7 +89,7 @@ import { loadCar } from './mycar';
 import { loadBike } from './mybike';
 import { createProfileUI } from './profile-ui';
 import { createSky, type TimeMode, type WeatherMode } from './sky';
-import { createStillTicks } from './stillticks';
+import { createStillTicks, runTicks } from './stillticks';
 import { createSound } from './soundlazy';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
@@ -2788,10 +2788,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (a still city's ticks run on the first frame, and again once the sky settles somewhere new or the camera's moved
     // on, a district's own as its chunk comes in: its time held at 0, nothing moves, but what follows the sky catches
     // up, and what's placed or shown by the tick is; stillticks.ts)
-    for (let i = reduced ? stillTicks.due(env, ticks.length, CROWD_VIEW.eye.x, CROWD_VIEW.eye.z) : 0; i < ticks.length; i++) {
-      ticks[i](env);
-      dirty = true;
-    }
+    if (runTicks(ticks, env, reduced ? stillTicks.due(env, ticks.length, CROWD_VIEW.eye.x, CROWD_VIEW.eye.z) : 0)) dirty = true;
     part('ticks');
     updateLights(s.night, env.t);
     // The wind in the trees (desktop; phones carry no sway) and the thunder's rumble when one is due (city life plan, Phase 4)

@@ -4,7 +4,7 @@
 // district's chunk adds later run once as they come, and all of them again once the camera's moved on
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EYE_STEP, HOUR_STEP, SKY_STEP, createStillTicks, skyMoved, type SkyState } from '../src/scripts/city3d/stillticks';
+import { EYE_STEP, HOUR_STEP, SKY_STEP, createStillTicks, runTicks, skyMoved, type SkyState, type StillTick } from '../src/scripts/city3d/stillticks';
 
 const DAY: SkyState = { night: 0, day: 1, rain: 0, hour: 13 };
 const NIGHT: SkyState = { night: 1, day: 0, rain: 0, hour: 23 };
@@ -95,4 +95,16 @@ test('the camera moving on runs them all once a step, so what they hide far off 
   let runs = 0;
   for (let d = 0; d <= EYE_STEP * 5; d += 0.25) if (still.due(DAY, N, 600, 100 + d) === 0) runs++;
   assert.equal(runs, 5);
+});
+
+test("a tick marked always (Degen's clothes upstairs, his curtains) runs every frame, and asks for no drawing by itself", () => {
+  const ran: string[] = [];
+  const tick = (id: string, always?: boolean): StillTick<number> => Object.assign(() => void ran.push(id), { always });
+  const ticks = [tick('a'), tick('clothes', true), tick('b')];
+  assert.equal(runTicks(ticks, 0, 0), true);
+  assert.deepEqual(ran.splice(0), ['a', 'clothes', 'b']);
+  assert.equal(runTicks(ticks, 0, 3), false);
+  assert.deepEqual(ran.splice(0), ['clothes']);
+  assert.equal(runTicks(ticks, 0, 2), true);
+  assert.deepEqual(ran, ['clothes', 'b']);
 });
