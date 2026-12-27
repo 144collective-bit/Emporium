@@ -79,7 +79,10 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-Nothing.
+- **Larkhill's Phase 7** (`docs/campus-plan.md`; asked 2026-12-26): the four pinned places as built on #454's branch
+  (Larkhill General, Larkhill University, The Botanic Garden, The Boathouse), each a "coming soon" panel with Walk in, a
+  district of their own in the Map tab, and four lines in the live settings' list. Land them as written, or change
+  the places or the copy first? The one phase of Larkhill the owner hadn't signed off.
 
 ## The log
 
@@ -149,5 +152,8 @@ Nothing.
 - 2026-12-26, the same run: Larkhill's Phase 4 landed, Lark Row, the science block, the students' union and the halls;
   phone draws 195 over the campus and at street level. Its Phase 5 (the green and the river) is next.
 - 2026-12-26, the night's run: Larkhill's Phase 5 landed, the sports ground, the botanic garden, the boathouse, the river
-  walk and the street trees, with 2.3 KB of drawing-only data moved out of the start-up code; phone draws 195 over the campus and at street level. Its
+  walk and the street trees, with 2.3 KB of drawing-only data moved out of the start-up code; phone draws 195 over the campus and at
+  street level. Its
   Phase 6 (life, night and sound) is next.
+- 2026-12-26, the night's run: Larkhill's Phase 6 landed, its people, riders, rowers, parked ambulances, lanterns and
+  sound; phone draws 199 over the campus, 203 at street level. Its Phase 7 (four pins) waits for the owner.
