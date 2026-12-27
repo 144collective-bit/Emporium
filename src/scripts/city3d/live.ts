@@ -55,6 +55,7 @@ export const LIVE_PLACES = [
   { id: 'vellano', name: 'Vellano Motor Salon' },
   { id: 'solenne', name: 'Solenne' },
   { id: 'harbourmaster', name: "Harbour Master's office" },
+  { id: 'ironside', name: 'Ironside Works' },
   { id: 'sunclub', name: 'Sunridge Club' },
   { id: 'sunpark', name: 'Sunridge Park' },
   { id: 'sunschool', name: 'Sunridge Elementary' },
@@ -84,7 +85,7 @@ export const LIVE_PLACES = [
 ] as const satisfies readonly { id: string; name: string }[];
 export type LivePlaceId = (typeof LIVE_PLACES)[number]['id'];
 
-export type FeatureId = 'walk' | 'drive' | 'fly' | 'karts' | 'fight' | 'guns' | 'prizes' | 'taxi' | 'metro' | 'riverbus' | 'monorail' | 'cablecar' | 'boat' | 'travel' | 'golf' | 'scenes';
+export type FeatureId = 'walk' | 'drive' | 'fly' | 'karts' | 'fight' | 'guns' | 'prizes' | 'taxi' | 'metro' | 'riverbus' | 'monorail' | 'cablecar' | 'boat' | 'travel' | 'golf' | 'scenes' | 'story';
 /** The features that can be closed, and what closing each one stops */
 export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = [
   { id: 'walk', name: 'Walk mode', stops: 'Walking into the city (the Walk switch and every Walk in)' },
@@ -103,6 +104,7 @@ export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = [
   { id: 'travel', name: 'Fast travel', stops: "The world map's Fast travel" },
   { id: 'golf', name: 'Golf', stops: "Knob Hill Golf Club's Play golf (docs/golf-game-plan.md)" },
   { id: 'scenes', name: 'Cut scenes', stops: 'The short scenes in play (waking up, the Emporium, the first bout) and their replays' },
+  { id: 'story', name: "Lot 9's story", stops: "Lot 9's clues and Wick by its fire (docs/lot9-story-plan.md)" },
 ];
 
 /** Open or closed, and a line to say why (or when it's back) */

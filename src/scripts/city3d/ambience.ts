@@ -37,10 +37,12 @@
  * (docs/civic-plan.md Phase 4) footsteps and a murmur by day and the flags in the wind (`civic`), and City Hall's bell
  * on the hour from its tower, deeper than St Aldwyn's (`hallBell`). On the golf course (docs/golf-plan.md Phase 5)
  * the park's birds and owl (`GOLF_BIRDS`) and Crestmont's sprinklers and crickets (`GOLF_LAWNS`), over its land
- * (golflift.ts `golfShare()`), the wind softened as on the lawns.
+ * (golflift.ts `golfShare()`), the wind softened as on the lawns. In Larkhill (docs/campus-plan.md Phase 6) a quiet hum
+ * (`HUMS.campus`), the park's birds (`CAMPUS_BIRDS`), the union's terrace's murmur (the café's) and the university's
+ * clock chiming the hour from its tower, lighter than the bells (`clock`).
  */
 import { inHouse } from './home';
-import { CITY_EXT } from './layout';
+import { CITY_EXT, RIVER } from './layout';
 import { edgesAt } from './river';
 import { PLAN, distToStreet } from './streetplan';
 import { fromHighway, insideHighway } from './highway';
@@ -54,6 +56,9 @@ import { NORTH_RECT } from './uptownnorth';
 import { CENTRE, POOL, WALL_RUNS, WATER_WALL } from './plaza';
 import { CREST_RECT } from './crestmont';
 import { golfShare } from './golflift';
+import { DRESSED, HOSPITAL } from './larkhill';
+import { TOWER } from './larkquads';
+import { TERRACE } from './larkcampus';
 import { STRIP_RECT, inStrip } from './strip';
 import { RESORTS, resortOf } from './resorts';
 import { SPHERE_DOOR } from './stripmarks';
@@ -65,6 +70,7 @@ import { HALL, MALL_AREA, PAVILION } from './mall';
 import { L1, LINK, ROOF as LINK_ROOF } from './malllink';
 import { COURT_TALLEST, EAST_X, NORTH, SOUTH, WEST_X } from './courtinside';
 import { DOCKS_RECT } from './docks';
+import { IRONSIDE_RECT, ironDist } from './industry';
 import { FLIGHTS, SITE, poseAt } from './airfield';
 import { KART2_PLACE } from './kartswitch';
 import { DECKS, MARKET_DECK } from './waterfront';
@@ -126,6 +132,8 @@ export interface Ambience {
   home: number;
   /** Southfield Yards: a compressor running, a reversing beep now and then, 0-1 */
   yards: number;
+  /** Ironside Works (docs/industry-plan.md Phase 6d): a low hum, a far clank, the shift's whistle (sound.ts), 0-1 */
+  industry: number;
   /** The kart park: engines idling, a tannoy's murmur, 0-1 */
   karts: number;
   /** Northgate Air Base (docs/military-plan.md Phase 4): far engines across the field, 0-1 (all of it inside its fence,
@@ -145,6 +153,12 @@ export interface Ambience {
   band: number;
   /** The Lakehouse Café's tables: a murmur of talk and cups by day, 0-1 */
   cafe: number;
+  /** Larkhill (docs/campus-plan.md Phase 6): its share of the quarter, 0-1: birdsong by day and an owl at night as the
+   * park's (`CAMPUS_BIRDS`), a quiet hum (`HUMS.campus`), the union's terrace's murmur in `cafe` */
+  campus: number;
+  /** Larkhill University's clock in its tower over the Old Quad (sound.ts chimes it on the hour, lighter than the two
+   * bells), 0-1 */
+  clock: number;
   /** By the wall round the city (docs/wall-plan.md Phase 6): the wind along its face and a low hum off it, 0-1 */
   wall: number;
   /** Below ground by the south's underground line: a tube train's rumble as it passes (index.ts mixes it with the el's), 0-1 */
@@ -167,7 +181,7 @@ const SHOW_LAKE = resortOf('gondolier')!.water[0];
  * How much of the town's hum each built-up part has on its land (the town's own is 1 inside `CITY_EXT`), and how
  * far past its edge it fades out: The Trenches (its own `hood` layer over it), Uptown and Uptown North hushed
  * (`UPTOWN_HUSH`), the mall's car parks and forecourt, the Neon Mile (its crowd's `strip` over it), the Docks'
- * yards, the airport's landside, the kart park and Southfield Yards
+ * yards, the airport's landside, the kart park, Southfield Yards and Ironside Works
  */
 export const HUMS = {
   trenches: { level: 0.8, fade: 40 },
@@ -178,7 +192,12 @@ export const HUMS = {
   airport: { level: 0.45, fade: 50 },
   karts: { level: 0.4, fade: 40 },
   yards: { level: 0.5, fade: 40 },
+  works: { level: 0.45, fade: 40 },
+  // (Larkhill: a hospital's and a university's quiet streets)
+  campus: { level: 0.35, fade: 30 },
 } as const;
+/** How far past Ironside Works' land its sound carries */
+export const WORKS_SOUND = 60;
 /** The south (docs/south-plan.md Phase 6e): Bunker Sound's garage door, St Aldwyn's tower, the High Road's shop fronts */
 const STUDIO_DOOR = ENDS_DOORS.find((d) => d.id === 'bunker')!;
 const BELL_AT: [number, number] = [(ALDWYNS_TOWER[0] + ALDWYNS_TOWER[2]) / 2, (ALDWYNS_TOWER[1] + ALDWYNS_TOWER[3]) / 2];
@@ -190,6 +209,12 @@ export const VILLAGE_BIRDS = 0.7;
 /** The golf course's birds and its sprinklers and crickets (the park's and Crestmont's layers) */
 export const GOLF_BIRDS = 0.85;
 export const GOLF_LAWNS = 0.7;
+/** How much of the park's birdsong Larkhill has (its quads, its wood's garden, its bank) */
+export const CAMPUS_BIRDS = 0.75;
+/** Larkhill's quarter for the ear: its rows, the hospital's block and the garden in the wood, down to the water */
+const CAMPUS_RECT: Rect = [DRESSED[0], HOSPITAL[1], DRESSED[1], RIVER[0] + 8];
+/** The clock tower's middle */
+const CLOCK_AT: [number, number] = [(TOWER.rect[0] + TOWER.rect[2]) / 2, (TOWER.rect[1] + TOWER.rect[3]) / 2];
 /** How loud the High Road's shoppers' murmur is (the Neon Mile's crowd's sound, quieter) */
 export const HIGH_ROAD_MURMUR = 0.4;
 /** The village's, the bungalows' and the fields' share round x, z (a few points: no hard edge as you walk out of it) */
@@ -325,6 +350,9 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
   const show = 1 - smooth(4, 55, past(SHOW_LAKE, x, z) + lift * 0.4);
   // Southfield Yards: on its land, fading out over 30 past it
   const yards = 1 - smooth(0, 30, inYards(x, z) ? 0 : past(YARDS_RECT, x, z));
+  // Ironside Works: on its land, fading past it (asked only near it: its edge is a long line)
+  const fromWorks = past(IRONSIDE_RECT, x, z) > WORKS_SOUND ? Infinity : ironDist(x, z);
+  const industry = 1 - smooth(0, WORKS_SOUND, fromWorks);
   // The hum is the loudest of every built-up part's: the town's (hushed in Uptown and Sunridge, which it reaches),
   // Crestmont's and Sunridge's own, The Trenches', Uptown's and Uptown North's hushed, the mall's, the Neon Mile's,
   // the Docks', the airport's, the kart park's and Southfield Yards'
@@ -340,7 +368,9 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     H.docks.level * near(DOCKS_RECT, x, z, 0, H.docks.fade),
     H.airport.level * near(SITE, x, z, 0, H.airport.fade),
     H.karts.level * near(KART_RECT, x, z, 0, H.karts.fade),
-    H.yards.level * (inYards(x, z) ? 1 : near(YARDS_RECT, x, z, 0, H.yards.fade))
+    H.yards.level * (inYards(x, z) ? 1 : near(YARDS_RECT, x, z, 0, H.yards.fade)),
+    H.works.level * (1 - smooth(0, H.works.fade, fromWorks)),
+    H.campus.level * near(CAMPUS_RECT, x, z, 0, H.campus.fade)
   );
   // The waterfront's decks and the promenades (the gulls, the foghorn), the market's deck after dusk
   let waterfront = 0;
@@ -381,6 +411,11 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
   // The park's bandstand: carrying across the Great Lawn and fading over 70; the café's tables close by
   const band = 1 - smooth(4, 70, Math.max(0, Math.hypot(x - BANDSTAND.c[0], z - BANDSTAND.c[1]) - BANDSTAND.r) + lift * 0.4);
   const cafe = Math.max(near(LAKEHOUSE.rect, x, z, 1, 16), near(LAKEHOUSE.deck, x, z, 1, 16)) * (1 - smooth(6, 30, lift));
+  // Larkhill: all of it on its land, fading over 30 past it and from high over it; the union's terrace's murmur; the
+  // clock's chime across the quarter
+  const campus = near(CAMPUS_RECT, x, z, 0, 30) * (1 - smooth(10, 60, lift));
+  const terrace = near(TERRACE.rect, x, z, 1, 14) * (1 - smooth(6, 30, lift));
+  const clock = 1 - smooth(20, 160, Math.hypot(x - CLOCK_AT[0], z - CLOCK_AT[1]) + lift * 0.3);
   return {
     city: town,
     water: Math.max(water, lake) * k,
@@ -390,7 +425,7 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     hood: hood * k,
     boombox,
     club,
-    park: Math.max(park, birds, GOLF_BIRDS * course) * k,
+    park: Math.max(park, birds, GOLF_BIRDS * course, CAMPUS_BIRDS * campus) * k,
     fountain,
     crest: Math.max(crest, GOLF_LAWNS * course) * k,
     suburb: suburb * k,
@@ -404,6 +439,7 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     indoor: Math.max(indoor, below * 0.85),
     home,
     yards: yards * k,
+    industry: industry * k,
     karts: karts * k,
     airbase: airbase * k,
     ends: ends * k,
@@ -412,7 +448,9 @@ export function ambienceAt(x: number, z: number, lift = 0, t = Date.now() / 1000
     civic: civic * k,
     hallBell,
     band: band * k,
-    cafe: cafe * k,
+    cafe: Math.max(cafe, terrace) * k,
+    campus: campus * k,
+    clock,
     wall: (1 - smooth(0, WALL_SOUND, Math.max(0, fromWall(x, z)))) * k,
     tube,
   };

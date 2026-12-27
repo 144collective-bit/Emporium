@@ -15,7 +15,8 @@ RUNNING
 ## The plan in hand
 
 1. **Ironside Works**, the industrial quarter in the west: `docs/industry-plan.md` (the owner's pick, 2026-12-24; its
-   map signed off 2026-12-11). Phases 1 to 7, in order. Phase 8 (Dorras) is the owner's call and is not built without it.
+   map signed off 2026-12-11). Phases 1 to 7 **done 2026-12-26**. Phase 8 (Dorras) is the owner's call and is not built
+   without it.
 
 2. **Larkhill**, the hospital and university quarter in the east (the owner's pick, 2026-12-24: "Land Larkhill after
    Ironside Works"). It's planned and built, Phases 0 to 7, on the branch `claude/laughing-dijkstra-v7i808` (pull
@@ -78,7 +79,10 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-Nothing.
+- **Larkhill's Phase 7** (`docs/campus-plan.md`; asked 2026-12-26): the four pinned places as built on #454's branch
+  (Larkhill General, Larkhill University, The Botanic Garden, The Boathouse), each a "coming soon" panel with Walk in, a
+  district of their own in the Map tab, and four lines in the live settings' list. Land them as written, or change
+  the places or the copy first? The one phase of Larkhill the owner hadn't signed off.
 
 ## The log
 
@@ -127,3 +131,29 @@ Nothing.
   steps; 6a merged, its data (`ironlife.ts`) and tests. 6b (drawn) is next.
 - 2026-12-26, the same run: 6b merged, the quarter's life drawn in two draws; phone draws 193 over the ring, about
   197 at street level. 6c (the trucks) is next.
+- 2026-12-26, the same run: 6c merged, the haulage truck on a route of its own; the other 168 routes as they were.
+  6d (the sound) is next.
+- 2026-12-26, the same run: 6d merged, the quarter's sound. Phase 6 done. Phase 7 (places, the map and the review)
+  is next.
+- 2026-12-26, carried on at the owner's word ("Start Phase 7 when 6d merges"): the owner picked one place, at the
+  power station, and its copy; Phase 7 split into two steps; 7a merged, the place. 7b (the review) is next.
+- 2026-12-26, the same run: 7b merged, the review. **Ironside Works is done but for Phase 8 (Dorras), the owner's
+  call.** Phone draws with all of it in: 194 over the ring (178 before Phase 1), 198 at street level. Larkhill, the
+  second plan in hand, is next.
+- 2026-12-26, carried on at the owner's word: Larkhill begun. Its plan and its survey brought to `main`; the survey run
+  again on the day's city: the land still clear, the map identical to the one signed off. Ironside Works' moving parts
+  taken out of the start-up code (770.7 to 768.6 of 775 KB gz) to make room for it. Larkhill's Phase 1 is next.
+- 2026-12-26, the same run: Larkhill's Phase 1 landed, the land and the streets; phone draws 182 over the campus and
+  182 at street level (182 and 180 before it). Its Phase 2 (the hospital) is next.
+- 2026-12-26, the same run: Larkhill's Phase 2 landed, the hospital; phone draws 185 over the campus, 182 at street
+  level. Its Phase 3 (the university's quads) is next.
+- 2026-12-26, the same run: Larkhill's Phase 3 landed, the university's quads, clock tower, library and great hall; phone
+  draws 189 over the campus, 186 at street level. Its Phase 4 (the rest of the campus) is next.
+- 2026-12-26, the same run: Larkhill's Phase 4 landed, Lark Row, the science block, the students' union and the halls;
+  phone draws 195 over the campus and at street level. Its Phase 5 (the green and the river) is next.
+- 2026-12-26, the night's run: Larkhill's Phase 5 landed, the sports ground, the botanic garden, the boathouse, the river
+  walk and the street trees, with 2.3 KB of drawing-only data moved out of the start-up code; phone draws 195 over the campus and at
+  street level. Its
+  Phase 6 (life, night and sound) is next.
+- 2026-12-26, the night's run: Larkhill's Phase 6 landed, its people, riders, rowers, parked ambulances, lanterns and
+  sound; phone draws 199 over the campus, 203 at street level. Its Phase 7 (four pins) waits for the owner.

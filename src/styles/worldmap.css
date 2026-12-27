@@ -660,3 +660,79 @@
     max-width: none;
   }
 }
+
+/* Lot 9's story (lot9story3d.ts): what you've noticed, or what Wick says. It takes nothing from the walk, so it sits
+   under the header, out of the way of the thumbs, on phones too */
+.metro-card.story-card {
+  top: calc(var(--head-h) + 12px);
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: min(360px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+/* (a menu or a panel up: it waits under them) */
+.city:is(.is-hub, .is-inv, .is-shopping, .has-panel) .story-card {
+  display: none;
+}
+/* (narrow: under the View button and the missions pill; a phone on its side has room between them) */
+@media (max-width: 900px) and (min-height: 501px) {
+  .metro-card.story-card {
+    top: calc(var(--head-h) + 64px);
+  }
+}
+@media (max-height: 500px) {
+  .metro-card.story-card {
+    top: calc(var(--head-h) + 6px);
+    gap: 4px;
+    padding: 8px 12px;
+  }
+}
+.story-say {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--m-text);
+}
+.story-card .metro-note {
+  margin: 0 0 6px;
+}
+.story-card .story-pay {
+  margin: 8px 0 0;
+}
+/* (its title in the plain face: the pixel one's C reads as an O, and it's names here) */
+.story-card .pop-title {
+  font: 700 17px/1.2 var(--font-mono);
+  letter-spacing: 0.02em;
+}
+.story-photo {
+  display: block;
+  width: min(100%, 230px);
+  margin: 0 auto 10px;
+}
+/* (one card at a time where there's only room for one: the controls' card waits) */
+@media (max-width: 900px) {
+  .city:has(.story-card:not([hidden])) .ctrl-card {
+    visibility: hidden;
+  }
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .story-photo {
+    float: left;
+    width: 104px;
+    margin: 0 12px 0 0;
+  }
+  /* (the words beside the picture, not round it) */
+  .story-photo ~ p {
+    overflow: hidden;
+  }
+}
+@media (max-width: 360px) {
+  .metro-card.story-card {
+    gap: 4px;
+    padding: 8px 12px;
+  }
+  .story-photo {
+    width: 92px;
+  }
+}

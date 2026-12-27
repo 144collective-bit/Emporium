@@ -15,7 +15,7 @@
 import { BED, CREST_LAMPS, nearHillRoad } from './crestmont';
 import { HILLS, TERRAIN_RECT, heightAt, naturalAt, slopeAt } from './terrain';
 import { MANSIONS, onMansion } from './mansions';
-import { onSite } from './crestsites';
+import { onSite } from './crestbeds';
 import { underSpur } from './metro';
 import { rng } from './recipes';
 import { BUILT, baked } from './baked';

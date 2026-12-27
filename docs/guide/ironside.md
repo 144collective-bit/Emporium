@@ -96,11 +96,21 @@ and every phase and step, is `docs/industry-plan.md`. It is being built by the n
 - **Its life** (Phase 6): `ironlife.ts` (DOM-free, `tests/ironlife.test.ts`), all from
   the clock, `STILL` the moment shown under reduced motion. `SMOKES` / `puffAt()`; the scrapyard crane's `grabAt()`
   (`CRANE_CYCLE`; one shell goes round, its ends `ENDS`); `scraperAt()`; `FORKLIFTS` / `forkliftAt()`; `gullAt()`;
-  `WORKERS` standing and `SHIFTS` / `shiftAt()` / `SHIFT_PEOPLE` walking in and out every `SHIFT_EVERY`; `FLOODS` the
+  `WORKERS` standing and `SHIFTS` / `shiftAt()` / `SHIFT_PEOPLE` walking in and out every `SHIFT_EVERY`. In
+  `ironlamps.ts`, the few numbers the boot needs (never import ironlife.ts from the boot: it's the chunk's): `FLOODS` the
   masts (`FLOOD_SOLIDS`, in `SOLIDS`; their pools index.ts's). **Drawn by `ironlife3d.ts`** (`registerLife()`): all the
   machines one instanced mesh of boxes (`machines()`: a part is a list of boxes and a matrix placed each frame; a new
   machine is a new part, no new draw), the smoke another; the masts are sites. The crowd's style there is `works`
   (crowdlook.ts: everyone standing about is at work, in hi-vis). The test keeps every one of them off what's solid, the streets and the footpaths.
+- **Its place** (Phase 7a, the owner's pick of one): `ironside`, at the power station: ironpower.ts's `IRON_SPAWN` (where
+  you arrive) and `HALL_DOOR` (its prompt, walk.ts `ALL_DOORS`), its spot in index.ts (the hall, the boiler house and the
+  chimneys to click), its panel in CityMap.astro, its line in livelines.ts, its district `ironside` in maptab.ts. The
+  works, the scrapyard and the water works have no pins.
+- **Its sound** (Phase 6d): ambience.ts's `industry` (`WORKS_SOUND` how far it carries, `HUMS.works` the town's hum there)
+  and sound.ts's hum, `clank()` and `shiftWhistle()`, the whistle on ironlife.ts's `SHIFT_EVERY`.
+- **The haulage truck** (Phase 6c): routes.ts `IRON_TRUCK_WAY` (its two stops: clear of a junction, or the way there is
+  a dead end) and `IRON_TRUCK_ROUTE`, always the last but the south's bus's; life.ts `ironHome()` gives it one truck in
+  the depot's red (`tests/irontrucks.test.ts`).
 - **The knoll** (Phase 4c: `ironknoll.ts`, DOM-free, `tests/ironknoll.test.ts`): the rise the ring bends round on its
   east side, between the foundry and the cement works. The open land's rolls go flat under and round every block and
   street (rolls.ts), so it's a mound of its own on the east block's slab: `KNOLL` (its middle, radii, height and the

@@ -124,7 +124,7 @@ keep it up to date when what it describes changes.
     conversions, each with its fire ring and chairs, a canopy over a
     table, its car, and what a long stay gathers; `CAMP_SOLIDS` (solid
     only inside each thing, `inner()`), `CAMP_CARS`, `CAMP_PEOPLE` (the
-    crowd's spare slots: the reserve is 520, 280 on phones),
+    crowd's spare slots: the reserve is 590, 300 on phones),
     `CAMP_DOGS`. Drawn by `lot9camp3d.ts` (`registerCamp()`,
     `registerPower()`, `yardThing()`, `hookupOf()`, `xmasLights()`,
     `campGlow()`: the fires' glow one mesh; one sign atlas of fixed made-up
@@ -145,6 +145,21 @@ keep it up to date when what it describes changes.
     10; `film.md`): the fire's people, a kid, every light out, then one in the
     condemned caravan on lot `lot9-5-9` (`DARK_LOT`, lot9stage.ts). That
     caravan stays boarded and empty: tests/scenes.test.ts holds it.
+  - **Its story, Phase 1** (`docs/lot9-story-plan.md`): six clues to notice and
+    Wick, the old lamplighter in the fire's sixth seat (`FIRE_SEATS[4]`, left
+    free in `LOT9_IDLE`: keep it so). The rules are `lot9story.ts` (DOM-free,
+    `tests/lot9story.test.ts`): `CLUES`, `PRINTS`, `spotOf()` (where each is
+    looked at: the footprints anywhere along them), `wickLine()` by how many
+    you've noticed (`WAY_DOWN` false till Phase 2: her last line sends nobody
+    to a shut door), `CLUE_PAYS`, the save `degen-city-story-v1` (`cleanStory()`,
+    in `BACKUP_KEYS`; read and kept by `storysave.ts`). The view is
+    `lot9story3d.ts`, its own chunk, fetched as you walk in (index.ts): a group
+    a clue, drawn near only; Wick a figure of her own, looking round at you when
+    you're close; the radio's steps and bell with the sound on; the card
+    (`.story-card`, worldmap.css), which takes neither the mouse nor the walk (F
+    again, its x, Esc or walking off closes it). All of it's gone while a cut
+    scene plays or the live switch `story` is off. No markers, and never a
+    count of what's left. `npm run smoke -- lot9story` plays it through.
   - A place: spot `lot9` (pin over the fire pit, directory entry, panel
     `data-panel-tpl="lot9"` with Walk in, `data-lot9-walkin`, marquee "Lot 9
     keeps its secrets"), `PLACES` and `LIVE_PLACES` entries.

@@ -28,7 +28,9 @@ import { SUN_LAMPS } from './sunridge';
 import { CLUBHOUSE, CLUB_LAND, PARK_LAND, SCHOOL, SCHOOL_LAND, SUN_PLACE_LAMPS, SUN_SPAWNS } from './sunplaces';
 import { DOCK_LAMPS } from './docks';
 import { IRON_LAMPS } from './industry';
-import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlife';
+import { BOILERS, CHIMNEY, CHIMNEYS, HALL, HALL_DOOR, IRON_SPAWN } from './ironpower';
+import { FLOOD as IRON_FLOOD, FLOODS as IRON_FLOODS } from './ironlamps';
+import { LARK_LAMPS } from './larkhill';
 import { STRIP_LAMPS } from './strip';
 import { DECK_LAMPS } from './viapiers';
 import { RAMP_LAMPS, UNDER_LIGHTS } from './viadress';
@@ -39,7 +41,7 @@ import { SWING_LAMPS } from './swingbridge';
 import { ENDS_LAMPS, SLAB_Y as ENDS_SLAB } from './endswood';
 import { RURAL_LAMPS } from './ruraldress';
 import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_LAMPS, DOOR_POOLS, VISITOR_TREES, VISITORS, VISITOR_CENTRE, VISITOR_CENTRE_H, VISITOR_SPAWN, BASE_HANGAR_SPAWN } from './airbase';
-import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, OFFICE as LOT9_OFFICE } from './lot9';
+import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, inLot9, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
 import { LAMPS as PLAZA_LAMPS, PLAZA_PEOPLE, TERRACE_LAMPS, TERRACE_TREES, TREES as PLAZA_TREES } from './plaza';
@@ -118,6 +120,7 @@ import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
 import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
+import type { Lot9Story } from './lot9story3d';
 import type { FlatUI } from './flat-ui';
 import { deckLook, wakeAt } from './tycoon';
 import { YARD_TREES } from './southyard';
@@ -187,9 +190,9 @@ setGroundLift(southLift, SOUTH_GROUND_RECT);
 type Tier = 'high' | 'medium' | 'low';
 
 const TIERS = {
-  high: { dpr: 2, shadows: 2048, msaa: 4, bloomScale: 0.5, cars: 38, buses: 3, trucks: 4, police: 3, bikes: 6, crest: 6, sun: 3, strip: 7, reserve: 520, walkers: 100, trees: 250, rain: 6000, clouds: 12, far: 120, nearBudget: 64 },
-  medium: { dpr: 1.5, shadows: 768, msaa: 0, bloomScale: 0.5, cars: 27, buses: 2, trucks: 3, police: 3, bikes: 6, crest: 5, sun: 2, strip: 6, reserve: 520, walkers: 62, trees: 150, rain: 3500, clouds: 9, far: 110, nearBudget: 48 },
-  low: { dpr: 1.25, shadows: 0, msaa: 0, bloomScale: 0.3, cars: 16, buses: 2, trucks: 2, police: 2, bikes: 3, crest: 3, sun: 1, strip: 4, reserve: 280, walkers: 15, trees: 90, rain: 1200, clouds: 4, far: 90, nearBudget: 32 },
+  high: { dpr: 2, shadows: 2048, msaa: 4, bloomScale: 0.5, cars: 38, buses: 3, trucks: 4, police: 3, bikes: 6, crest: 6, sun: 3, strip: 7, reserve: 590, walkers: 100, trees: 250, rain: 6000, clouds: 12, far: 120, nearBudget: 64 },
+  medium: { dpr: 1.5, shadows: 768, msaa: 0, bloomScale: 0.5, cars: 27, buses: 2, trucks: 3, police: 3, bikes: 6, crest: 5, sun: 2, strip: 6, reserve: 590, walkers: 62, trees: 150, rain: 3500, clouds: 9, far: 110, nearBudget: 48 },
+  low: { dpr: 1.25, shadows: 0, msaa: 0, bloomScale: 0.3, cars: 16, buses: 2, trucks: 2, police: 2, bikes: 3, crest: 3, sun: 1, strip: 4, reserve: 300, walkers: 15, trees: 90, rain: 1200, clouds: 4, far: 90, nearBudget: 32 },
 };
 
 /** The device as the tier's rules (gputier.ts) read it; `gpu`, the graphics' name, once there's a renderer */
@@ -424,6 +427,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (it faces the river: the fly-in comes from the north, the port behind it)
     spots.push({ ...pickSpot(scene, 'harbourmaster', SLAB, [{ rect: H.rect, h: H.h }, { rect: H.tower, h: H.towerH }], H.rect, H.mast + 1.2, [tx, tz]), faces: 'n' });
   }
+  // ...and Ironside Works (docs/industry-plan.md Phase 7): its spot on the power station (drawn in the quarter's chunk),
+  // the hall, the boiler house and the chimneys to click, the pin over the hall's ridge
+  spots.push(pickSpot(scene, 'ironside', SLAB, [{ rect: HALL.rect, h: HALL.ridge }, { rect: BOILERS.rect, h: BOILERS.h }, ...CHIMNEYS.map(([x, z]) => ({ rect: [x - CHIMNEY.plinth, z - CHIMNEY.plinth, x + CHIMNEY.plinth, z + CHIMNEY.plinth] as [number, number, number, number], h: CHIMNEY.top }))], HALL.rect, HALL.ridge + 1.6, [(HALL.rect[0] + HALL.rect[2]) / 2, HALL_DOOR.z]));
   // ...and the Neon Mile's resorts (docs/strip-plan.md Phase 2): their spots (drawn in the Strip's chunk); the pin over
   // each one's highest part, the south row's fly-in from the north (they face the boulevard)
   for (const r of RESORTS) {
@@ -502,6 +508,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   for (const [x, z, ry, y] of DOCK_LAMPS) addLamp(x, z, ry, y);
   // Ironside Works' (industry.ts): sodium, along Ironside Road and round its ring
   for (const [x, z, ry, y] of IRON_LAMPS) addLamp(x, z, ry, y);
+  // Larkhill's lanterns along its sidewalks (larkhill.ts, docs/campus-plan.md Phase 1)
+  for (const [x, z, ry, y] of LARK_LAMPS) addLamp(x, z, ry, y);
   // The Neon Mile's (strip.ts): along its boulevard and east road
   for (const [x, z, ry, y] of STRIP_LAMPS) addLamp(x, z, ry, y);
   // Southfield's (southfield.ts, docs/blend-plan.md Phase 5a): sodium round the yards, white along the park's paths; the
@@ -1048,6 +1056,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         close();
         startWalking(HM_SPAWN);
       });
+    // Ironside Works' panel: Walk in on the power station's yard, facing the turbine hall's door (ironpower.ts)
+    if (id === 'ironside')
+      panelBody.querySelector('[data-iron-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(IRON_SPAWN);
+      });
     // The south's panels (the estate, St Aldwyn's, Bunker Sound, the High Road's four): Walk in in front of each door
     if ((ENDS_PLACE_IDS as string[]).includes(id))
       panelBody.querySelector('[data-ends-walkin]')?.addEventListener('click', () => {
@@ -1500,6 +1514,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     }
     return street.ready;
   }
+  /** Lot 9's story (docs/lot9-story-plan.md), fetched as you walk in there */
+  let story: Lot9Story | null = null;
+  let storyAsked = false;
   let lifting = false;
   /** Up or down in Sector 7 Tower's lift */
   const ride = (up: boolean) => rideTo(up ? LIFT.up : LIFT.down, 'tower', 'Sector 7 Tower', up ? 'Sector 7 Tower · Sky deck' : 'Sector 7 Tower · Lobby');
@@ -1549,7 +1566,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES],
+    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1562,6 +1579,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         walk.releaseMouse();
         return tycoon?.openCard();
       }
+      // (Lot 9's clues, and Wick by its fire: lot9story3d.ts)
+      if (id.startsWith('story:')) return story?.look(id.slice(6));
       // (Degen's flat's door, Kite Point: its card, to buy it or choose where he wakes)
       if (id === 'flat:door')
         return void loadFlat()
@@ -1958,7 +1977,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (travel.key(e, walking ? !active && (walk.onFoot || walk.atWheel) && !shown : true)) return;
     if (walking) {
       if (e.key === 'Escape') {
-        if (stashUI?.close() || flatUI?.close() || walk.closeCard() || taxis?.skip() || metroUI?.skip() || metroUI?.close() || tubeUI?.skip() || tubeUI?.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || cableUI?.skip() || cableUI?.close() || skyLiftUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
+        if (story?.close() || stashUI?.close() || flatUI?.close() || walk.closeCard() || taxis?.skip() || metroUI?.skip() || metroUI?.close() || tubeUI?.skip() || tubeUI?.close() || riverBusUI?.skip() || riverBusUI?.close() || monoUI?.skip() || monoUI?.close() || cableUI?.skip() || cableUI?.close() || skyLiftUI?.close() || walk.closeShop() || walk.releaseMouse() || closePop()) return;
         // (nothing else open: the hub, the pause screen; its "Back to City view" leaves walk mode)
         active ? close() : hub ? hub.show() : stopWalking();
       }
@@ -2649,6 +2668,11 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
       cuts.step(walk.position.x, walk.position.z, walk.onFoot);
+      if (story) story.step(walk.position.x, walk.position.z, walk.onFoot, dt);
+      else if (!storyAsked && inLot9(walk.position.x, walk.position.z, 12)) {
+        storyAsked = true;
+        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story') })), () => {});
+      }
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
       walker.x = walk.position.x;

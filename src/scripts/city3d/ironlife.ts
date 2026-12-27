@@ -13,13 +13,14 @@
  * - **Gulls** wheeling over the tip (`gullAt()`); the ones stood on it are ironscrap.ts's.
  * - **The workers**: some at work about the yards (`WORKERS`), and the shifts (`SHIFTS`, `shiftAt()`): at each change
  *   (`SHIFT_EVERY`) those out by the gate walk in to the doors as those by the doors walk out.
- * - **The floodlight masts** over the yards (`FLOODS`, lit at night).
+ * (The floodlight masts and how often the shifts change are ironlamps.ts's: the boot needs those, and none of this.)
  */
 import type { Pt } from './industry';
 import { CHIMNEYS, CHIMNEY, BOILERS } from './ironpower';
 import { TANKS } from './ironwater';
 import { CRANE, SHELL, TIP } from './ironscrap';
 import { STACK } from './ironworks';
+import { SHIFT_EVERY } from './ironlamps';
 import type { Idle } from './idle';
 import type { Moment, ParkPerson } from './parklife';
 
@@ -206,8 +207,7 @@ export const WORKERS: Idle[] = [
   { x: -724.6, z: 168.6, y: S, ry: Math.PI, act: 'phone' },
 ];
 
-/** How often the shifts change (seconds), and how fast they walk */
-export const SHIFT_EVERY = 240;
+/** How fast the shifts walk as they change (`SHIFT_EVERY`: ironlamps.ts) */
 export const SHIFT_PACE = 0.5;
 export interface Shift {
   id: string;
@@ -254,18 +254,3 @@ export function shiftAt(s: Shift, k: number, out: boolean, t: number, m: Moment)
 export const SHIFT_PEOPLE: ParkPerson[] = SHIFTS.flatMap((s) =>
   [false, true].flatMap((out) => Array.from({ length: s.n }, (_, k): ParkPerson => ({ id: `ironworker-${s.id}-${out ? 'out' : 'in'}-${k}`, trim: k > 0 || s.n === 1, at: (t, m) => shiftAt(s, k, out, t, m) })))
 );
-
-/* ---------- Floodlights ---------- */
-
-/** The yards' floodlight masts: x, z (each a slim post, its lamps at `FLOOD.h`, a pool of light at its foot) */
-export const FLOOD = { h: 7.6, half: 0.14, pool: 9 };
-export const FLOODS: Pt[] = [
-  // The scrapyard, the timber yard, the depot, the foundry's yard, the silos
-  [-717.5, 281.5],
-  [-710.4, 239.6],
-  [-685.4, 328.6],
-  [-627, 206.6],
-  [-624.6, 294],
-];
-export type LifeBox = [number, number, number, number, number];
-export const FLOOD_SOLIDS: LifeBox[] = FLOODS.map(([x, z]) => [x - FLOOD.half, z - FLOOD.half, x + FLOOD.half, z + FLOOD.half, FLOOD.h]);

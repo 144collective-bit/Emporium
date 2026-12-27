@@ -77,7 +77,7 @@ keep it up to date when what it describes changes.
   Phase 3 (the landmarks) is built:
   `stripmarks.ts` (DOM-free, tested in `tests/stripmarks.test.ts`): the
   welcome sign in the median by the west end (`WELCOME`), the fountain show
-  in the Gondolier's lake (`JETS`, `SHOW`: six movements every three
+  in the Gondolier's lake (stripjets.ts `JETS`, `SHOW`: six movements every three
   minutes, `showAt()`, `jetHeights()`), the volcano on Lava Lagoon's islet
   (`VOLCANO`, `ERUPT`, `eruptionAt()`, `volcanoRumble()`: sound.ts's
   `quake`), the Sphere (its pavilion's glass in frames, stripmarks3d.ts
@@ -134,7 +134,7 @@ keep it up to date when what it describes changes.
   paints, `strip` in `TIERS`); walkers round its rows with their shopping;
   `striplife.ts` (DOM-free, tested in `tests/striplife.test.ts`: valets,
   doormen, the crowds at the fountains, the volcano and the Sphere, added
-  from the chunk through `addPeople()`, the crowd's `reserve` now 520, every chunk's people at once: `tests/spareslots.test.ts`); its
+  from the chunk through `addPeople()`, the crowd's `reserve` now 590, every chunk's people at once: `tests/spareslots.test.ts`); its
   sound (ambience.ts `strip`, `casino`, `show`: the crowd's babble, slot
   chimes by the casino doors, the fountain show's music while a show is on). Phase 6 (polish and performance) is built and the plan
   is done: `?bench` views `strip` and `strip-street`; phones draw the Sphere's

@@ -101,7 +101,7 @@ keep it up to date when what it describes changes.
   every place, More's comic and store, PulseChain native, X and Telegram),
   Bag (what you carry, Use on a snack or a boost, and the full inventory's button: `docs/header-plan.md`), Business
   (the business card `[data-biz]`, moved in; also opened by the desk in Degen's office upstairs, home.ts
-  `home:desk`), Missions (level and badges),
+  `home:desk`), Missions (level and badges, and what you've noticed in Lot 9: `[data-noticed]`, hubtabs-ui.ts),
   Profile (look, finish, wardrobe, wallet), Settings (below) and Online
   with a game server (`[data-mp]` is its tab). The page makes it (its own
   chunk, `hubReady`), so it works before 3D and where 3D can't run (Map

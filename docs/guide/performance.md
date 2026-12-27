@@ -178,7 +178,12 @@ keep it up to date when what it describes changes.
     to 767.7; and the Night Market's drawing, its own district since
     2026-12-05, `nightmarket3d.ts`, its pools, crowd, pick boxes and spot
     left at the boot in index.ts, its stall's look handed over through
-    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39) behind `lazyFront()` (`lazyfront.ts`): the same
+    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39;
+    and data only the chunks read, since 2026-12-26, split from the files the
+    boot reads: the fountain show's jets (`stripjets.ts`), the kart grounds'
+    sign atlas (`kartatlas.ts`), The Trenches' trash bags (`grittrash.ts`),
+    Lark Row's shops (`larkrow.ts`) and Crestmont's planting (`crestbeds.ts`):
+    2.3 KB, the boot from 773.2 to 770.9) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing

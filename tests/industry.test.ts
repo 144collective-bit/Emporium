@@ -23,7 +23,7 @@ import { POWER_SOLIDS } from '../src/scripts/city3d/ironpower';
 import { WATER_SOLIDS } from '../src/scripts/city3d/ironwater';
 import { WORKS_SOLIDS } from '../src/scripts/city3d/ironworks';
 import { SCRAP_SOLIDS } from '../src/scripts/city3d/ironscrap';
-import { FLOOD_SOLIDS } from '../src/scripts/city3d/ironlife';
+import { FLOOD_SOLIDS } from '../src/scripts/city3d/ironlamps';
 const IN = HALF + WALK_W;
 const area = (poly: Pt[]) => poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0) / 2;
 /** Points along an outline, about a metre apart */
@@ -196,6 +196,9 @@ test('in the city: an industrial area, its trees kept off, the ground worn round
     assert.equal(lampStyle(x, z), 'cobra');
     assert.ok(sodiumDepth(x, z) > 0, `a white lamp on the works at ${x}, ${z}`);
   }
-  // (the riverside road's own lamps stay the town's)
-  for (const [x, z] of RURAL_LAMPS) assert.equal(lampStyle(x, z), 'town');
+  // (the riverside road's own lamps stay the town's, and no country road's anywhere takes the works')
+  const riverside = RURAL_LAMPS.filter(([x, z]) => x < 0 && z > 130 && z < 145);
+  assert.ok(riverside.length >= 3);
+  for (const [x, z] of riverside) assert.equal(lampStyle(x, z), 'town');
+  for (const [x, z] of RURAL_LAMPS) assert.notEqual(lampStyle(x, z), 'cobra');
 });

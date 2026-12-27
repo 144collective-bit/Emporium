@@ -15,21 +15,8 @@ import { site } from './tilework';
 import { SLAB, type Tick } from './world';
 import { softBeam } from './softbeam';
 import { BULB, BULBS, beam, box, bulbs, cutout, cyl, mat4, neonOf, sign, starPts } from './resorts3d';
-import {
-  DRUM,
-  ERUPT_STILL,
-  ERUPT,
-  JETS,
-  SEARCHLIGHTS,
-  SHOW_STILL,
-  SPHERE,
-  SPHERE_DOOR,
-  VOLCANO,
-  WELCOME,
-  eruptionAt,
-  jetHeights,
-  showAt,
-} from './stripmarks';
+import { DRUM, ERUPT_STILL, ERUPT, SEARCHLIGHTS, SPHERE, SPHERE_DOOR, VOLCANO, WELCOME, eruptionAt, showAt } from './stripmarks';
+import { JETS, SHOW_STILL, jetHeights } from './stripjets';
 import { STRIP_RECT, type Rect } from './strip';
 
 type Pt = [number, number];
