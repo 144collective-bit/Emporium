@@ -1,24 +1,37 @@
 /*
- * Lot 9's story on screen (docs/lot9-story-plan.md Phase 1; lot9story.ts has the rules): Wick in the fire's empty
- * chair with her lantern out, the six clues, and the card F brings up. A chunk of its own, fetched as you walk into
+ * Lot 9's story on screen (docs/lot9-story-plan.md; lot9story.ts has the rules): Wick in the fire's empty chair
+ * (wick3d.ts), the six clues, and the card F brings up. A chunk of its own, fetched as you walk into
  * Lot 9 (index.ts).
  *
  * - The clues are a group each, drawn near only (`NEAR`); Wick's a figure of her own (character.ts `createDegen()`),
  *   sat still but for her head: she looks round at you when you're close.
  * - The card (`.story-card`) never takes the mouse or stops the walk: F again, its x or Esc closes it, and so does
  *   walking off.
+ * - The way down: once it's all noticed, F by the boarded-up caravan. The first time its two cut scenes play and he's
+ *   put at the stairs' foot in Tallow Row (tallowrow3d.ts, its chunk fetched then); after that it's a fade each way.
+ *   The way back up's always there. Down there: his steps echo, water drips, a slow bell, and the Row's own music now
+ *   and then (rowmusic.ts); its people nod (rowfolk3d.ts).
+ * - The last lamp: F under it plays the last scene, once; from then on the Row's all lit and everyone's home, and Wick
+ *   has her lantern back, lit.
  * - The radio: near it, with the sound on, a few steps and a bell faintly under its beat now and then.
  */
 import * as THREE from 'three';
 import { Batch, FONT_DISPLAY, lit, liveTex, toon } from './kit';
-import { createDegen, CROWD_VIEW, HIP_HEIGHT } from './character';
-import { FIGURE_SCALE } from './skeleton';
-import { sitPose } from './poses';
+import { CROWD_VIEW } from './character';
+import { makeWick } from './wick3d';
+import { rowMusic } from './rowmusic';
 import { GROUND_Y, RADIO } from './lot9';
-import { BOARD_AT, CABLE_POLE, CARAVAN, CLUE_PAYS, DOG, PRINTS, SIGN_AT, WICK, clue, notice, spotOf, storyPlaces, wickLine } from './lot9story';
+import { BOARD_AT, CABLE_POLE, CARAVAN, CLUE_PAYS, DOG, PRINTS, SIGN_AT, WICK, clue, LAMP_PAYS, lanternAt, notice, spotOf, storyPlaces, wayDown, wickLine } from './lot9story';
 import { keepStory, readStory } from './storysave';
+import { arrival, DECK, inRow, LAMP_AT, OUT, UP_AT } from './tallowrow';
 import { addXp, book, count } from './tycoon';
+import { UNDER } from './groundheight';
+import { DEEP } from './underground';
+import type { Row } from './tallowrow3d';
+import type { SceneId } from './scenes';
+import type { PlayOpts } from './cutscenes';
 import { D, esc, type GameDeps } from './ui';
+import type { createSound } from './soundlazy';
 import type { Tick } from './world';
 
 /** How far off the clues are drawn (tiles), and Wick */
@@ -28,8 +41,6 @@ const LOOKS = 5;
 const HEAD_MOST = 1.05;
 /** The card goes when you're this far from what it's about */
 const LEAVE = 2.4;
-/** Her size against the crowd's: old and small */
-const SMALL = 0.92;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export interface StoryDeps {
@@ -39,8 +50,15 @@ export interface StoryDeps {
   reduced: boolean;
   tick(f: Tick): void;
   game: GameDeps;
+  sound: ReturnType<typeof createSound>;
   /** Shut by the owner, or a cut scene's on */
   off(): boolean;
+  /** A fade out, him put there, and back in */
+  ride(to: { x: number; z: number; y: number; yaw: number }, arrived: string): void;
+  /** Him put there at once */
+  put(to: { x: number; z: number; y: number; yaw: number }): boolean;
+  /** Play a cut scene: whether it did */
+  cut(id: SceneId, o?: PlayOpts): Promise<boolean>;
 }
 
 /* ---------- What there is to see ---------- */
@@ -260,52 +278,6 @@ function dog(g: THREE.Group) {
   return b;
 }
 
-/** Wick's lantern by her chair, out (in the chair's own frame, its front +z) */
-function lantern() {
-  const b = new Batch();
-  const iron = toon('#2b2a33');
-  const [x, z] = [0.4, 0.12];
-  b.add(new THREE.CylinderGeometry(0.075, 0.09, 0.05, 8).translate(x, 0.025, z), iron);
-  b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 8).translate(x, 0.125, z), toon('#8d99a6'));
-  for (let k = 0; k < 4; k++) b.add(new THREE.CylinderGeometry(0.007, 0.007, 0.16, 4).translate(x + Math.cos((k * Math.PI) / 2) * 0.068, 0.125, z + Math.sin((k * Math.PI) / 2) * 0.068), iron);
-  b.add(new THREE.ConeGeometry(0.09, 0.07, 8).translate(x, 0.235, z), iron);
-  b.add(new THREE.TorusGeometry(0.05, 0.008, 5, 12).translate(x, 0.3, z), iron);
-  return b;
-}
-
-function wick(low: boolean) {
-  const g = new THREE.Group();
-  const d = createDegen(
-    { kind: 'overcoat', top: '#4a4038', bottom: '#2b2730', shoes: '#241c18', shirt: '#8a4038', tie: '#8a4038', face: true, skin: '#c99a78', hair: '#d6d3dc', cut: 'long', headShape: 'round', build: 0.96, height: 0.95 },
-    low ? 1 : undefined
-  );
-  const s = FIGURE_SCALE * SMALL;
-  d.g.scale.setScalar(s);
-  // (her hips on the lawn chair's seat, its top 0.31 over the ground)
-  d.g.position.y = 0.33 - (HIP_HEIGHT - 0.03) * s;
-  g.add(d.g);
-  // Her flat cap, on the head bone
-  const cap = new Batch();
-  const tweed = toon('#5d5a4e');
-  cap.add(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.05, 0.6, 1.12).rotateX(-0.04).translate(0, 0.208, -0.005), tweed);
-  cap.add(new THREE.CylinderGeometry(0.115, 0.12, 0.018, 16).scale(1, 1, 0.75).rotateX(0.06).translate(0, 0.212, 0.105), toon('#4a473d'));
-  const capG = new THREE.Group();
-  cap.build(capG, { cast: true });
-  d.rig.bones.head.add(capG);
-  // A blanket over her knees, hanging down in front
-  const rug = new Batch();
-  const wool = toon('#6d3a3f');
-  const band = toon('#c9a86a');
-  rug.add(new THREE.CapsuleGeometry(0.11, 0.16, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.42, 1.55).translate(0, 0.395, 0.18), wool);
-  rug.add(new THREE.BoxGeometry(0.34, 0.24, 0.04).rotateX(-0.1).translate(0, 0.275, 0.335), wool);
-  for (const y of [0.2, 0.25]) rug.add(new THREE.BoxGeometry(0.35, 0.02, 0.05).rotateX(-0.1).translate(0, y, 0.335 + (0.275 - y) * 0.1), band);
-  rug.build(g, { cast: true, receive: true });
-  lantern().build(g, { cast: true, receive: true });
-  g.position.set(WICK.x, 0.02, WICK.z);
-  g.rotation.y = WICK.ry;
-  return { g, d };
-}
-
 /* ---------- The card ---------- */
 
 function makeCard(root: HTMLElement, close: () => void) {
@@ -348,9 +320,108 @@ export function createLot9Story(o: StoryDeps) {
   add(SIGN_AT[0], SIGN_AT[1], streetSign);
   add(BOARD_AT[0], BOARD_AT[1], board);
   add(DOG.x, DOG.z, dog);
-  const w = wick(o.low);
+  const w = makeWick(o.low);
+  const lantern = () => {
+    const at = lanternAt(save);
+    w.lantern.g.visible = at !== 'hook';
+    w.lantern.light(at === 'lit' ? 1 : 0);
+  };
+  lantern();
   group.add(w.g);
   near.push({ g: w.g, x: WICK.x, z: WICK.z });
+
+  /* ---------- The way down ---------- */
+  UNDER.dig([DECK]);
+  let row: Row | null = null;
+  let going = false;
+  async function goDown() {
+    if (going) return;
+    going = true;
+    close();
+    // (fetched before anything's seen to open)
+    const m = await import('./tallowrow3d').catch(() => null);
+    try {
+      if (!m) return o.game.toast('Stuck fast · try again', 2500);
+      if (o.off()) return;
+      row = m.tallowRow(o.scene);
+      row.rest(!!save.lit);
+      const first = !save.been;
+      const to = arrival();
+      if (!first || !(await o.cut('caravan'))) {
+        o.ride(to, 'Tallow Row');
+      } else {
+        // (from one scene to the next in the dark)
+        o.root.classList.add('is-black');
+        const lift = () => o.root.classList.remove('is-black');
+        try {
+          if (!o.put(to)) return;
+          DEEP.on = true;
+          await o.cut('row', { started: lift });
+        } finally {
+          lift();
+        }
+      }
+      if (first) {
+        save.been = true;
+        keepStory(save);
+      }
+    } finally {
+      going = false;
+    }
+  }
+  /** What finding something pays, the first time */
+  function pay(p: { dorras: number; xp: number }) {
+    const s = o.game.save();
+    s.dorras += p.dorras;
+    book(s, 'missions', p.dorras);
+    count(s, 'earned', p.dorras);
+    addXp(s, p.xp);
+    return s;
+  }
+  /** The last lamp: its scene (or, if it can't come in, only the lamp), and then it's lit for good */
+  async function lightIt() {
+    if (going || save.lit || !row) return;
+    going = true;
+    try {
+      const all = () => row!.rest(true);
+      if (!(await o.cut('lamp', { started: all }))) o.game.sfx('lampOn', 0.8);
+      all();
+      save.lit = true;
+      keepStory(save);
+      lantern();
+      count(pay(LAMP_PAYS), 'lamps', 1);
+      o.game.commit();
+      // (after the badge and any level-up, which say so as it's kept and pop up on their own)
+      o.game.toast(`The last lamp · +${LAMP_PAYS.dorras} Dorras, +${LAMP_PAYS.xp} XP`, 4000);
+    } finally {
+      going = false;
+    }
+  }
+  const music = rowMusic(o.sound);
+  /** Down there: his steps and their echo, a drip, the bell a long way off */
+  const way = { x: 0, z: 0, gone: 0, drip: 3, bell: 9, t: 0 };
+  function below(x: number, z: number, dt: number) {
+    // (a scene has its own people down here)
+    if (o.off()) return;
+    row?.at([{ x, z }]);
+    row?.folk.pose(o.reduced ? 0 : (way.t += dt), { x, z });
+    const d = Math.hypot(x - way.x, z - way.z);
+    [way.x, way.z] = [x, z];
+    if (d < 1) way.gone += d;
+    if (way.gone > 0.5) {
+      way.gone = 0;
+      o.game.sfx('climbScuff', 0.5);
+      setTimeout(() => o.game.sfx('climbScuff', 0.16), 170);
+    }
+    if ((way.drip -= dt) < 0) {
+      way.drip = 2.5 + Math.random() * 6;
+      o.game.sfx('drip', 0.25 + Math.random() * 0.3);
+    }
+    if ((way.bell -= dt) < 0) {
+      way.bell = 24 + Math.random() * 14;
+      o.game.sfx('rowBell', 0.4);
+    }
+  }
 
   let open: string | null = null;
   const card = makeCard(o.root, () => void close());
@@ -373,45 +444,44 @@ export function createLot9Story(o: StoryDeps) {
     if (!w.g.visible) return;
     const dt = Math.min(0.1, Math.max(0, t - last));
     last = t;
-    const p = w.d.pose;
-    sitPose(p, o.reduced ? 0 : t * 0.6);
-    // (bent a little to the fire, her hands together; the crowd's glance about is slower on her)
-    p.lean = 0.04;
-    for (const a of p.arms) [a.fwd, a.bend] = [0.42, 0.95];
-    let want = p.headYaw * 0.5;
-    if (him.on && Math.hypot(him.x - WICK.x, him.z - WICK.z) < LOOKS) {
-      const to = wrap(Math.atan2(him.x - WICK.x, him.z - WICK.z) - WICK.ry);
-      // (someone right behind her she waits for)
-      if (Math.abs(to) < 2.2) want = Math.max(-HEAD_MOST, Math.min(HEAD_MOST, to));
-    }
-    yaw += (want - yaw) * (o.reduced ? 1 : 1 - Math.exp(-dt * 3));
-    p.headYaw = yaw;
-    p.headPitch = 0.02;
-    w.d.update();
+    w.sit(o.reduced ? 0 : t, (idle) => {
+      let want = idle;
+      if (him.on && Math.hypot(him.x - WICK.x, him.z - WICK.z) < LOOKS) {
+        const to = wrap(Math.atan2(him.x - WICK.x, him.z - WICK.z) - WICK.ry);
+        // (someone right behind her she waits for)
+        if (Math.abs(to) < 2.2) want = Math.max(-HEAD_MOST, Math.min(HEAD_MOST, to));
+      }
+      return (yaw += (want - yaw) * (o.reduced ? 1 : 1 - Math.exp(-dt * 3)));
+    });
   });
 
   /** The radio's other sound: the next of its steps, and when */
   let beat = 0;
   let at = 4;
   return {
-    places: () => (o.off() ? [] : storyPlaces(open, him.x, him.z)),
+    places: () => {
+      // (the way back up's there whatever's been shut)
+      if (DEEP.on) return [{ id: 'story:up', x: UP_AT[0], z: UP_AT[1], label: 'Go up' }, ...(save.lit || o.off() ? [] : [{ id: 'story:lamp', x: LAMP_AT[0], z: LAMP_AT[1], label: 'Light it' }])];
+      return o.off() ? [] : storyPlaces(open, him.x, him.z, wayDown(save));
+    },
     /** F at one of them */
     look(id: string) {
+      if (id === 'down') return void goDown();
+      if (id === 'up') return o.ride(OUT, 'Lot 9');
+      if (id === 'lamp') return void lightIt();
       if (open === id) return void close();
       if (id === 'wick') {
         open = id;
-        return card.show('Wick', `<p class="story-say">“${esc(wickLine(save.found.length))}”</p>`);
+        return card.show('Wick', `<p class="story-say">“${esc(wickLine(save.found.length, !!save.been, !!save.lit))}”</p>`);
       }
       const c = clue(id);
       if (!c) return;
       const first = notice(save, c.id);
       if (first) {
         keepStory(save);
-        const s = o.game.save();
-        s.dorras += CLUE_PAYS.dorras;
-        book(s, 'missions', CLUE_PAYS.dorras);
-        count(s, 'earned', CLUE_PAYS.dorras);
-        addXp(s, CLUE_PAYS.xp);
+        // (the sixth: she's left her lantern down there)
+        lantern();
+        pay(CLUE_PAYS);
         o.game.commit();
         o.game.sfx('unlock', 0.5);
       }
@@ -427,7 +497,10 @@ export function createLot9Story(o: StoryDeps) {
     },
     close,
     /** Each frame walking */
-    step(x: number, z: number, onFoot: boolean, dt: number) {
+    step(x: number, y: number, z: number, onFoot: boolean, dt: number) {
+      DEEP.on = !!row && inRow(x, y, z);
+      music.step(DEEP.on && !o.off(), dt);
+      if (DEEP.on) return below(x, z, dt);
       him.x = x;
       him.z = z;
       him.on = onFoot;

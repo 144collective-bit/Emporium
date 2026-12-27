@@ -8,8 +8,8 @@ import { createAccountUI } from './account-ui';
 
 const KEY = 'degen-city-online-v1';
 
-export function startAccount(root: HTMLElement, server: string) {
-  const account = createAccount(server);
+export function startAccount(root: HTMLElement) {
+  const account = createAccount(import.meta.env.PUBLIC_GAME_SERVER as string);
   const online = () => {
     try {
       return localStorage.getItem(KEY) !== 'off';
@@ -30,5 +30,13 @@ export function startAccount(root: HTMLElement, server: string) {
     opened() {},
   };
   if (account.address && online()) account.refresh();
-  return { account, hooks, ui: createAccountUI(root, account, hooks) };
+  return {
+    account,
+    hooks,
+    ui: createAccountUI(root, account, hooks),
+    /** Multiplayer pressed on the title: the switch on (not if it is already: a phone shows only that side of it, and pressing it flips it off) */
+    join() {
+      if (root.dataset.online !== 'on') root.querySelector<HTMLButtonElement>('[data-online-set="on"]')?.click();
+    },
+  };
 }

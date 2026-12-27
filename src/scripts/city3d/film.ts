@@ -64,6 +64,7 @@ export type { FilmRange } from './filmrange';
 import { RACE_COURSES, RACE_MOST, RACE_WHO, raceRun, racePose, raceSeconds, raceUnslowed, type FilmRace, type RaceWho } from './filmrace';
 export type { FilmRace } from './filmrace';
 import type { Lot9Stage } from './lot9stage';
+import type { RowStage } from './rowstage';
 
 export type V3 = [number, number, number];
 export type Ease = 'linear' | 'in' | 'out' | 'inOut';
@@ -378,6 +379,8 @@ export interface Film {
   race?: FilmRace;
   /** Lot 9's own doings (its cut scene's: lot9stage.ts) */
   lot9?: Lot9Stage;
+  /** The way down's: the caravan's boards, Tallow Row's lamps (their cut scenes': rowstage.ts) */
+  row?: RowStage;
 }
 
 const CO_LOOKS = new Map<CharacterId, Look>();

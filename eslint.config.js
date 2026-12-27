@@ -8,7 +8,11 @@ import tseslint from 'typescript-eslint';
 /** The DOM-free rules files: no `document`, `window` or `localStorage` in them (a test or the server would fail to load; three.js's maths is fine in Node) */
 const DOM_FREE = [
   'src/scripts/city3d/pvp-sim.ts',
+  'src/scripts/city3d/meshy-rig.ts',
   'src/scripts/city3d/film.ts',
+  'src/scripts/city3d/airfieldbeds.ts',
+  'src/scripts/city3d/docksberths.ts',
+  'src/scripts/city3d/streetscreens.ts',
   'src/scripts/city3d/crestbeds.ts',
   'src/scripts/city3d/grittrash.ts',
   'src/scripts/city3d/larkrow.ts',
@@ -36,6 +40,8 @@ const DOM_FREE = [
   'src/scripts/city3d/scenescore.ts',
   'src/scripts/city3d/lot9stage.ts',
   'src/scripts/city3d/lot9story.ts',
+  'src/scripts/city3d/tallowrow.ts',
+  'src/scripts/city3d/rowstage.ts',
   'src/scripts/city3d/kartlineup.ts',
   'src/scripts/city3d/mp4mux.ts',
   'src/scripts/city3d/makeway.ts',
@@ -246,6 +252,7 @@ const DOM_FREE = [
   'src/scripts/city3d/larkcampus.ts',
   'src/scripts/city3d/larkgreen.ts',
   'src/scripts/city3d/larklife.ts',
+      'src/scripts/city3d/larkplaces.ts',
   'src/scripts/city3d/sunbell.ts',
   'src/scripts/city3d/endswest.ts',
   'src/scripts/city3d/endsterraces.ts',

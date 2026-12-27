@@ -10,7 +10,7 @@
  *   made-up lines, `LINES`, two to four high in blocks with lanes between), the gate off West Road (`GATE`: a booth
  *   and a gantry over its lanes), straddle carriers parked between the cranes (`STRADDLES`) and a reach stacker.
  * - **The old docks** on the east quay: SHED 3 (`SHED`), the dry dock with a coaster on its blocks (docks.ts
- *   `DRY_DOCK`; `COASTER`) and the tug berth along the basin's east wall (`TUGS`: two tugs and the pilot boat).
+ *   `DRY_DOCK`; docksberths.ts `COASTER`) and the tug berth along the basin's east wall (docksberths.ts `TUGS`: two tugs and the pilot boat).
  * - **The yards** south of Quay Road: brick warehouses numbered along it (`WAREHOUSES`), the fuel farm in its bund
  *   (`FUEL`), the truck park (`TRUCKS`: rigs with containers on their trailers).
  * - **Landmarks:** the Harbour Master's office on the quay by the basin's mouth (`HARBOUR_MASTER`, a place), the
@@ -19,7 +19,7 @@
  * Every top but the cranes' under the Emporium (`PORT_TALLEST`); the cranes well under every flight (the test). Names
  * are made up: no real shipping line, ship or company.
  */
-import { BASIN, DRY_DOCK, GATE_Z, WEST_X, HALF, QUAY_Z, type Rect } from './docks';
+import { BASIN, GATE_Z, WEST_X, HALF, QUAY_Z, type Rect } from './docks';
 import { WATER_Y } from './river';
 import { WALK_W } from './layout';
 
@@ -55,7 +55,7 @@ export interface Stack {
   rect: Rect;
   tiers: number[];
 }
-const tiersOf = (seed: number, most = 4) => {
+export const tiersOf = (seed: number, most = 4) => {
   const n = 1 + Math.floor(hash(seed, 7) * most * 0.999);
   return Array.from({ length: Math.max(1, Math.min(most, n + (hash(seed, 11) < 0.35 ? 1 : 0))) }, (_, i) => Math.floor(hash(seed, 3, i) * LINES.length));
 };
@@ -96,21 +96,6 @@ export const SHIP = {
   name: 'ORCA STAR',
   line: 0,
 };
-/** The ship's boxes on deck: fore and aft (bays, along z) and across (rows), tiers seeded */
-export const SHIP_STACKS: Stack[] = (() => {
-  const out: Stack[] = [];
-  const [x0, , x1] = SHIP.rect;
-  const rows = 5;
-  const w = rows * (BOX.W + BOX.gap) - BOX.gap;
-  const rx = (x0 + x1) / 2 - w / 2;
-  for (let bay = 0; bay < 4; bay++)
-    for (let r = 0; r < rows; r++) {
-      const z = 157.4 + bay * (BOX.L + 0.2);
-      const x = rx + r * (BOX.W + BOX.gap);
-      out.push({ rect: [x, z, x + BOX.W, z + BOX.L], tiers: tiersOf(1000 + bay * 10 + r, 3 + (r % 4 === 1 ? 1 : 0)) });
-    }
-  return out;
-})();
 
 /** The stacks on the quay: two columns of blocks (each two boxes long, along x) and rows of boxes across (z) */
 const COLUMNS: [number, number][] = [
@@ -162,20 +147,6 @@ export const REACH_STACKER = { x: (SEA_RAIL + LAND_RAIL) / 2, z: 147.5, L: 6, W:
 
 /** SHED 3: a transit shed, a gable roof along its length (z) */
 export const SHED = { rect: [-268, 148.8, -253.5, 166.4] as Rect, eaves: 4.4, ridge: 5.8, name: 'SHED 3' };
-/** The coaster on its blocks in the dry dock (made up): along the dock (x), bow west to the caisson */
-export const COASTER = {
-  rect: [DRY_DOCK[0] + 2.6, DRY_DOCK[1] + 2.1, DRY_DOCK[2] - 2.8, DRY_DOCK[3] - 2.1] as Rect,
-  keel: -2.9,
-  deck: 1.9,
-  bridge: { x0: -264.2, x1: -261.2, top: 5.2 },
-  name: 'SEA MULE',
-};
-/** The tug berth along the basin's east wall: two tugs and the pilot boat (their middles; bows north) */
-export const TUGS: { x: number; z: number; L: number; B: number; kind: 'tug' | 'pilot'; name: string }[] = [
-  { x: BASIN[2] - 2.2, z: 152, L: 5.6, B: 2.4, kind: 'tug', name: 'BRUISER' },
-  { x: BASIN[2] - 2.2, z: 159.4, L: 5.6, B: 2.4, kind: 'tug', name: 'NUDGE' },
-  { x: BASIN[2] - 1.7, z: 166.6, L: 4.6, B: 1.8, kind: 'pilot', name: 'PILOT' },
-];
 
 /* ---------- The yards (south of Quay Road) ---------- */
 

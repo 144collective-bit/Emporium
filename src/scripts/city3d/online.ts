@@ -26,6 +26,8 @@ export interface OnlineStatus {
   players: number;
 }
 
+export type OnlineSwitch = ReturnType<typeof createOnlineSwitch>;
+
 export function createOnlineSwitch(root: HTMLElement) {
   const el = root.querySelector<HTMLElement>('[data-online-switch]')!;
   const dot = el.querySelector<HTMLElement>('[data-online-dot]')!;

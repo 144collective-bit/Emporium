@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import './pvp.css';
 import type { Sfx } from './combat';
+import { createDeathCam, type DeathCam } from './deathcam';
 import { createGore, type GoreDeps } from './gore';
 import { GORE, PVP, ZONE, type Zone } from './pvp-sim';
 import { WEAPONS, WEAPON_IDS } from './weapons';
@@ -26,7 +27,7 @@ export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
   walk: {
     readonly position: THREE.Vector3;
     readonly facing: number;
-    die(): void;
+    die(cam: DeathCam): void;
     rise(at: { x: number; z: number; yaw: number }): void;
   };
   combat: {
@@ -174,7 +175,7 @@ export function createPvpView(d: PvpDeps) {
           wait = PVP.respawn;
           flash = 1;
           fromT = 0;
-          d.walk.die();
+          d.walk.die(createDeathCam(d.camera, reduced));
           const p = d.walk.position;
           if (mine) void gore.death({ look: mine, x: p.x, y: p.y, z: p.z, face: d.walk.facing, at, dir, zone: zone as Zone, off });
           ui.why.textContent = `${killer} ${story.card}`;

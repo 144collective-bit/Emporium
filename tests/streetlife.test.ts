@@ -3,7 +3,8 @@
 // with the sidewalk left clear, clear of everything solid, and only made-up words.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BLADE, BLADES, BLADE_WORDS, CART, CARTS, CART_KINDS, SCREEN, SCREENS, SLIDES, STREETLIFE_PEOPLE, STREETLIFE_SOLIDS } from '../src/scripts/city3d/streetlife';
+import { CART, CARTS, CART_KINDS, STREETLIFE_PEOPLE, STREETLIFE_SOLIDS } from '../src/scripts/city3d/streetlife';
+import { BLADE, BLADES, BLADE_WORDS, SCREEN, SCREENS, SLIDES } from '../src/scripts/city3d/streetscreens';
 import { FRONTAGES } from '../src/scripts/city3d/streetlevel';
 import { HIGHRISES, PODIUM } from '../src/scripts/city3d/highrise';
 import { PLAN, distToStreet } from '../src/scripts/city3d/streetplan';

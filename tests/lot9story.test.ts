@@ -6,7 +6,9 @@ import { FIRE_SEATS, LOT9_IDLE, LOT9_SOLIDS, inLot9 } from '../src/scripts/city3
 import { HOME_SOLIDS, POLE_SOLIDS } from '../src/scripts/city3d/lot9homes';
 import { DARK_LOT } from '../src/scripts/city3d/lot9stage';
 import { LIVE_FEATURES } from '../src/scripts/city3d/live';
-import { CARAVAN, CLUES, CLUE_PAYS, PRINTS, STORY_KEY, WICK, cleanStory, notice, storyPlaces, wickLine } from '../src/scripts/city3d/lot9story';
+import { CARAVAN, CLUES, CLUE_PAYS, DOOR_AT, LAMP_PAYS, PRINTS, STORY_KEY, WICK, cleanStory, lanternAt, notice, storyPlaces, wickLine } from '../src/scripts/city3d/lot9story';
+import { BADGES, checkBadges, knownBadges } from '../src/scripts/city3d/missions';
+import { count, newSave } from '../src/scripts/city3d/tycoon';
 
 const SOLIDS = [...LOT9_SOLIDS, ...HOME_SOLIDS, ...POLE_SOLIDS];
 /** His body's half width as the collisions have it, near enough */
@@ -58,11 +60,38 @@ test('the footprints come out of the dark caravan and none go in', () => {
   assert.ok(PRINTS.some((p) => p.step) && PRINTS.some((p) => !p.step));
 });
 
-test('Wick says more the more you notice, and sends nobody to a shut door', () => {
-  const lines = [0, 1, 2, 3, 4, 5, 6].map((n) => wickLine(n, true));
+test('Wick says more the more you notice, then sends you to the caravan; after that, only this', () => {
+  const lines = [0, 1, 2, 3, 4, 5, 6].map((n) => wickLine(n));
   assert.equal(new Set(lines).size, 5);
-  assert.ok(lines[6].includes('caravan'));
-  assert.ok(!wickLine(6, false).includes('caravan'));
+  assert.ok(lines[6].includes('caravan') && lines.slice(0, 6).every((l) => !l.includes('caravan')));
+  assert.ok(!lines.includes(wickLine(6, true)));
+  assert.ok(![...lines, wickLine(6, true)].includes(wickLine(6, true, true)), 'and another once the lamp’s lit');
+});
+
+test("the caravan's door answers only once it lets you in, and then before the prints on its step", () => {
+  assert.ok(!storyPlaces(null, ...DOOR_AT).some((p) => p.id === 'story:down'));
+  const ps = storyPlaces(null, ...DOOR_AT, true);
+  const near = ps.map((p) => ({ id: p.id, d: Math.hypot(p.x - DOOR_AT[0], p.z - DOOR_AT[1]) })).filter((p) => p.d < 1);
+  assert.deepEqual(near.map((p) => p.id), ['story:down']);
+  // (the prints are still there to look at, off the step)
+  assert.ok(storyPlaces(null, PRINTS.at(-1)!.x, PRINTS.at(-1)!.z, true).some((p) => p.id === 'story:prints'));
+});
+
+test('her lantern: by her chair, left on the hook once she’s sent you down, back with her and lit', () => {
+  const found = CLUES.map((c) => c.id);
+  assert.equal(lanternAt({ v: 1, found: found.slice(1) }), 'chair');
+  assert.equal(lanternAt({ v: 1, found }), 'hook');
+  assert.equal(lanternAt({ v: 1, found: [], been: true }), 'hook');
+  assert.equal(lanternAt({ v: 1, found, been: true, lit: true }), 'lit');
+});
+
+test('the Lamplighter badge: nowhere to be seen till it’s earned, then once', () => {
+  const s = newSave(1);
+  assert.ok(BADGES.some((b) => b.id === 'lamplighter' && b.hush) && !knownBadges(s).some((b) => b.id === 'lamplighter'));
+  assert.equal(knownBadges(s).length, BADGES.length - 1);
+  count(s, 'lamps', 1);
+  assert.deepEqual(checkBadges(s).map((b) => b.id), ['lamplighter']);
+  assert.ok(knownBadges(s).some((b) => b.id === 'lamplighter') && !checkBadges(s).length);
 });
 
 test('short copy: no numbers, no counting', () => {
@@ -80,6 +109,13 @@ test('kept: each once, anything else dropped', () => {
   assert.ok(notice(s, 'sign'));
   assert.deepEqual(cleanStory(JSON.parse(JSON.stringify(s))).found, ['dog', 'sign']);
   assert.deepEqual(cleanStory({ found: ['dog', 'dog', 'nope', 4, null, 'photo'] }).found, ['dog', 'photo']);
+  // (been down: kept, and nothing else taken for it)
+  assert.equal(cleanStory({ found: [], been: true }).been, true);
+  for (const been of [1, 'yes', false, null]) assert.ok(!('been' in cleanStory({ found: [], been })));
+  // (the lamp lit: and so he's been)
+  assert.deepEqual(cleanStory({ found: [], lit: true }), { v: 1, found: [], been: true, lit: true });
+  assert.ok(!('lit' in cleanStory({ found: [], been: true, lit: 1 })));
+  assert.ok(LAMP_PAYS.dorras > 0 && LAMP_PAYS.dorras <= 1000 && LAMP_PAYS.xp > CLUE_PAYS.xp);
   for (const bad of [4, 'x', [], { found: 'dog' }]) assert.deepEqual(cleanStory(bad).found, []);
   assert.ok((BACKUP_KEYS as readonly string[]).includes(STORY_KEY));
   assert.ok(CLUE_PAYS.dorras > 0 && CLUE_PAYS.dorras <= 100 && CLUE_PAYS.xp > 0);

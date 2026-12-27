@@ -93,6 +93,10 @@ const spots: Record<SpotId, Spot> = {
   rec: { title: "Aldwyn's Green Rec", sub: 'Rec ground' },
   northgate: { title: 'Northgate Air Base', sub: "Visitors' centre" },
   lakehouse: { title: 'The Lakehouse Café', sub: 'Westlake Park' },
+  larkgeneral: { title: 'Larkhill General', sub: 'Hospital' },
+  larkuni: { title: 'Larkhill University', sub: 'The Old Quad' },
+  larkbotanic: { title: 'The Botanic Garden', sub: 'Larkhill' },
+  larkboat: { title: 'The Boathouse', sub: 'Larkhill' },
   cityhall: { title: 'City Hall', sub: 'Sector 7' },
   police: { title: 'Sector 7 Police', sub: 'Headquarters' },
   courthouse: { title: 'The Courthouse', sub: 'Sector 7' },
@@ -538,9 +542,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
                 <>
                   <p class="set-group">Scenes</p>
                   {SCENE_NAMES.map((s) => (
-                    <div class="set-row">
+                    <div class="set-row" hidden={s.hush}>
                       <span class="set-name" id={`set-l-scene-${s.id}`}><span class="set-label">{s.name}</span></span>
-                      <button type="button" class="mk-btn is-small set-play" data-scene={s.id} aria-describedby={`set-l-scene-${s.id}`} aria-disabled="true">Not seen</button>
+                      <button type="button" class="mk-btn is-small set-play" data-scene={s.id} data-hush={s.hush} aria-describedby={`set-l-scene-${s.id}`} aria-disabled="true">Not seen</button>
                     </div>
                   ))}
                 </>
@@ -1443,6 +1447,34 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     <button type="button" class="chip-link kart-walkin" data-northgate-hangar>Hangar</button>
   </template>
 
+  <template data-panel-tpl="larkgeneral" data-marquee="In good hands">
+    <p class="kicker"><span class="kicker-num">58</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">Larkhill General</h2>
+    <p class="city-panel-text">The quarter's hospital: a ward block over the forecourt, a helipad on its roof. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkuni" data-marquee="Under the clock">
+    <p class="kicker"><span class="kicker-num">59</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">Larkhill University</h2>
+    <p class="city-panel-text">Stone quads, a library and a great hall under the clock tower. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkbotanic" data-marquee="Under glass">
+    <p class="kicker"><span class="kicker-num">60</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">The Botanic Garden</h2>
+    <p class="city-panel-text">Beds, a pond and a glasshouse behind the hedge. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
+  <template data-panel-tpl="larkboat" data-marquee="Easy all">
+    <p class="kicker"><span class="kicker-num">61</span> Larkhill</p>
+    <h2 id="city-panel-title" class="city-panel-title">The Boathouse</h2>
+    <p class="city-panel-text">Racks of boats and a pontoon on the river walk. Coming soon.</p>
+    <button type="button" class="chip-link kart-walkin" data-lark-walkin>Walk in</button>
+  </template>
+
   <template data-panel-tpl="lakehouse" data-marquee="Tea on the water">
     <p class="kicker"><span class="kicker-num">56</span> Westlake Park</p>
     <h2 id="city-panel-title" class="city-panel-title">The Lakehouse Café</h2>
@@ -1591,13 +1623,6 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     // Drop-open menus (the emotes) close with their ×, a tap outside or Esc (in 3D, index.ts handles Esc so it
     // can come before leaving a mode)
     const openMenus = () => root.querySelectorAll<HTMLDetailsElement>('[data-pop][open]');
-    // One drop-down at a time
-    const pops = root.querySelectorAll<HTMLDetailsElement>('[data-pop]');
-    pops.forEach((d) =>
-      d.addEventListener('toggle', () => {
-        if (d.open) pops.forEach((o) => o !== d && (o.open = false));
-      })
-    );
     root.addEventListener('click', (e) => {
       const menu = (e.target as HTMLElement).closest('[data-pop-close]')?.closest('details');
       if (!menu) return;
@@ -1619,8 +1644,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     });
 
     /* ---------- Connect wallet (made with the page; the 3D city plugs in when it starts) ---------- */
-    const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-    const wallet = server ? import('../scripts/city3d/account-boot').then((m) => m.startAccount(root, server)) : Promise.resolve(null);
+    const server = !!import.meta.env.PUBLIC_GAME_SERVER;
+    const wallet = server ? import('../scripts/city3d/account-boot').then((m) => m.startAccount(root)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
     let city: { stop(): void; start(): void; open(id: string): void; intro(): void; wake(): Promise<boolean> } | null = null;
@@ -1729,8 +1754,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       entering = true;
       status.textContent = gl ? 'Entering…' : NO_3D;
       await booted;
-      // (not if it's on already: a phone shows only that side of the switch, and pressing it flips it off)
-      if (multi && server && city && root!.dataset.online !== 'on') root!.querySelector<HTMLButtonElement>('[data-online-set="on"]')?.click();
+      if (multi && city) (await wallet)?.join();
       const woke = city && !view ? await city.wake() : false;
       closeStart();
       if (city && !woke) city.intro();

@@ -32,8 +32,10 @@
 import { SUN_DOORS } from './sunplaces';
 import { FIGURE_SCALE, UPPER_ARM } from './skeleton';
 import * as THREE from 'three';
+import type { DeathCam } from './deathcam';
 import type { SpotId } from '../../lib/city';
 import { PLAYER, RELAXED, createDegen, type Outfit } from './character';
+import { playerDegen } from './playerfig';
 import { CUE_TP, cueRoute, cueSpot, type CueStance, type TableRect } from './cuestance';
 import type { DartStance } from './dartstance';
 import type { BowlStance } from './bowlstance';
@@ -106,11 +108,12 @@ import { WORLD_BOUNDS, design } from './layout';
 import { WATER_Y, inChannel, inWater } from './river';
 import { inBasin } from './docks';
 import { ENDS_DOORS } from './endsplaces';
+import { LARK_PLACE_DOORS } from './larkplaces';
 import { PUB_CAMERA } from './highroad';
 import { PUB_MID, inPub, pubSeatNear } from './pubroom';
 import { DEN_CAM, HOME_GARAGE_DOOR, HOME_WORKSHOP_DOOR, WORKSHOP_CAMERA, homeCamera, homeLevel, homeSeats, homeWall, inHouse, denCamTop, onDenSteps, onDenWay, onSteps, onRoof, roofWall } from './home';
 import { CITYHALL_DOOR, COURT_DOOR, POLICE_DOOR } from './civic';
-import { DOWN as UNDER_DOWN } from './underground';
+import { DEEP, DOWN as UNDER_DOWN } from './underground';
 import { HARBOUR_MASTER } from './docksport';
 import { HALL_DOOR } from './ironpower';
 import { SITE_DOORS } from './crestsites';
@@ -154,7 +157,7 @@ type Near = SpotId | 'gear' | 'garage' | 'hangar' | 'car' | 'plane' | 'boat' | '
 /** The prompts the owner can close (live settings, live.ts) and the feature that closes each */
 const GATED: Partial<Record<Near, FeatureId>> = { gear: 'guns', garage: 'drive', hangar: 'fly', karts: 'karts', trainer: 'fight', boat: 'boat', golfclub: 'golf' };
 /** The landmarks' doors, Trench Avenue's, the Harbour Master's, Ironside Works' (the turbine hall's), Sunridge's, the resorts', the Sphere's and Crestmont's (their prompts open their panels) */
-const ALL_DOORS = [...DOORS, ...AVENUE_DOORS, { id: 'harbourmaster' as const, ...HARBOUR_MASTER.door }, { id: 'ironside' as const, ...HALL_DOOR }, ...SUN_DOORS, ...RESORTS.map((r) => ({ id: r.id, ...r.door })), { id: 'sphere' as const, ...SPHERE_DOOR }, ...ENDS_DOORS, ...SITE_DOORS, { id: 'golfclub' as const, ...GOLF_CLUBHOUSE.door }, ...CORAL_DOORS, { id: 'cityhall' as const, ...CITYHALL_DOOR }, { id: 'police' as const, ...POLICE_DOOR }, { id: 'courthouse' as const, ...COURT_DOOR }, { id: 'lakehouse' as const, ...LAKEHOUSE_DOOR }];
+const ALL_DOORS = [...DOORS, ...AVENUE_DOORS, { id: 'harbourmaster' as const, ...HARBOUR_MASTER.door }, { id: 'ironside' as const, ...HALL_DOOR }, ...SUN_DOORS, ...RESORTS.map((r) => ({ id: r.id, ...r.door })), { id: 'sphere' as const, ...SPHERE_DOOR }, ...ENDS_DOORS, ...SITE_DOORS, { id: 'golfclub' as const, ...GOLF_CLUBHOUSE.door }, ...CORAL_DOORS, { id: 'cityhall' as const, ...CITYHALL_DOOR }, { id: 'police' as const, ...POLICE_DOOR }, { id: 'courthouse' as const, ...COURT_DOOR }, { id: 'lakehouse' as const, ...LAKEHOUSE_DOOR }, ...LARK_PLACE_DOORS];
 /** Doors with a word of their own (the viewpoints: nothing to enter) */
 const DOOR_LABEL: Partial<Record<string, string>> = { overlook: 'Look out', reservoir: 'Look out', golfclub: 'Play golf' };
 /** Prompts that say their own label (the rest say "Enter ...") */
@@ -1694,13 +1697,7 @@ export function createWalk(d: WalkDeps) {
     if (combat.armed) combat.toggleHolster();
     // (in by your car's passenger door, the moment's: he slides over to the wheel)
     if (!drive.enter(pos.x, pos.z, moments.mark?.kind === 'board' ? (moments.mark.side ?? 0) : 0)) return;
-    still(false);
-    hero.g.visible = hero.ring.visible = false;
-    near = null;
-    // (the vehicle has him: the moment that got him in is over, and a crate is put away)
-    moments.cancel();
-    dropCrate();
-    d.touched();
+    boarded();
   }
   function getOut() {
     // (not up on the raised highway or its ramps: nowhere to stand there, viaground.ts)
@@ -1717,12 +1714,7 @@ export function createWalk(d: WalkDeps) {
     if (drive.active || karts.active) return;
     if (combat.armed) combat.toggleHolster();
     if (!fly.enter()) return;
-    still(false);
-    hero.g.visible = hero.ring.visible = false;
-    near = null;
-    moments.cancel();
-    dropCrate();
-    d.touched();
+    boarded();
   }
   /** Out of it: only on the ground and stopped */
   function leavePlane() {
@@ -1742,12 +1734,7 @@ export function createWalk(d: WalkDeps) {
         if (!active || drive.active || fly.active || karts.active || ride || fighting()) return;
         if (combat.armed) combat.toggleHolster();
         if (!b.enter()) return;
-        still(false);
-        hero.g.visible = hero.ring.visible = false;
-        near = null;
-        moments.cancel();
-        dropCrate();
-        d.touched();
+        boarded();
       })
       .catch(() => d.game.toast('Boat hire closed · try again', 2500));
   }
@@ -2377,7 +2364,7 @@ export function createWalk(d: WalkDeps) {
   function tryOver(dir: number) {
     const g0 = groundAt(pos.x, pos.z, pos.y + 0.3);
     const ahead = SOLID_GRID.near(pos.x + Math.sin(dir) * 1.1, pos.z + Math.cos(dir) * 1.1, 1.5, []);
-    if (!onFoot) return null;
+    if (!onFoot || DEEP.on) return null;
     const o = onFoot.overAhead(pos.x, pos.z, dir, g0, ahead, RADIUS) ?? overCx(dir, g0);
     if (!o || (onFoot.staged(o) && carrying)) return null;
     const g1 = groundAt(o.x1, o.z1, g0 + 0.3);
@@ -2718,6 +2705,21 @@ export function createWalk(d: WalkDeps) {
     keys.clear();
     d.touched();
   }
+  /** Any moment he's in over at once, and a crate put away */
+  function dropMoment() {
+    moments.cancel();
+    dropCrate();
+    momentAmt = momentDy = 0;
+  }
+  /** A car, plane or boat has him: out of sight, the moment that got him in over */
+  function boarded() {
+    still(false);
+    hero.g.visible = hero.ring.visible = false;
+    near = null;
+    moments.cancel();
+    dropCrate();
+    d.touched();
+  }
   const quitGolf = () => (golf?.active ? (golf.quit(), true) : false);
   /** In a round: the game has the keys and the camera; Degen stands where it puts him */
   function golfFrame(dt: number, t: number) {
@@ -2763,12 +2765,12 @@ export function createWalk(d: WalkDeps) {
 
   /**
    * Dead (online PvP, pvp-view.ts): his body is gore.ts's, lying where he fell. The keys are off and the camera
-   * draws up and slowly round it until the server stands him somewhere (`rise()`).
+   * is deathcam.ts's (null: he's alive) until the server stands him somewhere (`rise()`).
    */
-  let dead = false;
-  let deadT = 0;
+  let dead: DeathCam | null = null;
+  /** Dead, or in or on something: not to be put anywhere */
+  const busy = () => !!(dead || ride || drive.active || fly.active || boating() || karts.active || fighting());
   function deadFrame(dt: number, t: number) {
-    deadT += dt;
     vel.set(0, 0);
     speedNow = 0;
     hero.g.visible = hero.ring.visible = false;
@@ -2780,15 +2782,7 @@ export function createWalk(d: WalkDeps) {
       near = null;
       prompt.hidden = true;
     }
-    if (!d.reduced) yaw += dt * 0.16;
-    headAt.set(pos.x, pos.y + 0.45, pos.z);
-    offset.set(Math.sin(yaw) * Math.cos(0.75), Math.sin(0.75), Math.cos(yaw) * Math.cos(0.75));
-    const want = cameraRoom(headAt, offset, 1.4 + 2 * Math.min(1, deadT / 2.5), 0.35, 0.5);
-    offset.multiplyScalar(want).add(headAt);
-    if (d.reduced) camera.position.copy(offset);
-    else camera.position.lerp(offset, damp(5, dt));
-    headAt.y -= 0.3;
-    camera.lookAt(headAt);
+    yaw = dead!(dt, pos, yaw, cameraRoom);
   }
 
   function update(dt: number, t: number) {
@@ -3753,6 +3747,11 @@ export function createWalk(d: WalkDeps) {
       if (hs && (!best || (best.id.startsWith('place:home:') && hs.d < placeD))) best = { id: 'bench', label: 'Sit' };
       else if (!best && (nearestBench() || cxSeat(pos.x, pos.z, pos.y, MOMENT.stand.bench) || (inThePub && pubSeatNear(pos.x, pos.z)))) best = { id: 'bench', label: 'Sit' };
     }
+    // (down in Tallow Row, only its own ways: nothing up in the street over it)
+    if (DEEP.on) {
+      const p = d.places().find((q) => Math.hypot(q.x - pos.x, q.z - pos.z) < 1);
+      best = p ? { id: `place:${p.id}`, label: p.label } : null;
+    }
     // Carrying a crate: set it down (where it's going, or anywhere)
     if (carrying) best = carrying.stage === 'carry' ? { id: 'put', label: Math.hypot(carrying.to.x - pos.x, carrying.to.z - pos.z) < PUT_R ? (carrying.dir === 'load' ? 'Load the car' : 'Unload here') : 'Put it down' } : null;
     if (best?.id !== near?.id || best?.label !== near?.label) {
@@ -3828,7 +3827,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Start a ride (on foot only: false otherwise), or end it (null: Degen stands where the ride left him) */
     setRide(r: Ride | null) {
-      if (r && (dead || ride || drive.active || fly.active || boating() || karts.active || fighting())) return false;
+      if (r && (busy())) return false;
       ride = r;
       keys.clear();
       jumpHeld = false;
@@ -3882,7 +3881,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** Stand Degen somewhere else at once, looking the way he faces (fast travel, the end of a taxi or metro ride) */
     placeAt(at: { x: number; z: number; yaw: number; y?: number; seat?: { x: number; z: number; h: number } }) {
-      if (dead || ride || drive.active || fly.active || boating() || karts.active || fighting()) return false;
+      if (busy()) return false;
       // (`y`: up somewhere, the sky deck's floor over the slab: the lift)
       pos.set(at.x, groundAt(at.x, at.z, at.y === undefined ? 0 : SLAB + at.y), at.z);
       vel.set(0, 0);
@@ -3891,9 +3890,7 @@ export function createWalk(d: WalkDeps) {
       over = slide = null;
       climbTurn = camSwing = 0;
       climbCam = null;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       yaw = at.yaw;
       face = yaw + Math.PI;
       pitch = firstPerson ? -0.05 : 0.35;
@@ -3951,11 +3948,11 @@ export function createWalk(d: WalkDeps) {
     groundAt,
     rayWorld,
     /** Killed (online PvP): out of whatever he's in and gone from sight, the camera on where he fell */
-    die() {
+    die(cam: DeathCam) {
       if (!active || dead) return;
       still(false);
       hideCard();
-      if (golf?.active) golf.quit();
+      quitGolf();
       if (karts.active) leaveKart();
       if (fighting()) leaveFight();
       if (drive.active) {
@@ -3966,9 +3963,7 @@ export function createWalk(d: WalkDeps) {
       if (boating()) boat!.abandon();
       endJoy();
       clearPedals();
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       over = slide = emote = climbCam = null;
       cabinetView = null;
       vel.set(0, 0);
@@ -3977,12 +3972,11 @@ export function createWalk(d: WalkDeps) {
       root.classList.remove('is-fists', 'is-guard');
       camera.fov = fov = baseFov;
       camera.updateProjectionMatrix();
-      deadT = 0;
-      dead = true;
+      dead = cam;
     },
     /** Back on his feet at a place (the server's pick) */
     rise(at: { x: number; z: number; yaw: number }) {
-      dead = false;
+      dead = null;
       combat.setDown(false);
       if (!active) return;
       hero.g.visible = hero.ring.visible = !firstPerson;
@@ -3998,16 +3992,21 @@ export function createWalk(d: WalkDeps) {
       // The gun moves to the new body; only the old body's geometry and bones go
       combat.gun.removeFromParent();
       hero.dispose();
-      Object.assign(hero, createDegen(o));
+      Object.assign(hero, playerDegen(o));
       hero.g.scale.setScalar(SCALE);
       hero.g.visible = vis;
       hero.torso.add(combat.gun);
+      if (play) hero.torso.add(play.held);
       d.scene.add(hero.g);
       combat.setOutfit(o);
       fistsView?.setOutfit(o);
       cueHands?.setOutfit(o);
       dartHands?.setOutfit(o);
       bowlHands?.setOutfit(o);
+    },
+    /** Made again in what he's wearing (his model has just loaded: playerfig.ts) */
+    remake() {
+      this.setLook(outfit);
     },
     playEmote(id: string) {
       emote = { id, t: 0 };
@@ -4053,7 +4052,7 @@ export function createWalk(d: WalkDeps) {
     },
     /** The server put us back (we moved somewhere impossible); only on foot (a car, a kart, an aircraft or a ride says where Degen is) */
     fix(x: number, y: number, z: number) {
-      if (dead || ride || drive.active || fly.active || boating() || karts.active || fighting()) return;
+      if (busy()) return;
       pos.set(x, y, z);
       vel.set(0, 0);
     },
@@ -4078,9 +4077,7 @@ export function createWalk(d: WalkDeps) {
       climbTurn = camSwing = 0;
       climbCam = null;
       emote = null;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       // ?spawn=x,z[,yaw[,y]] in the address: start walking somewhere else (for checking a place on real devices); `y`,
       // how high, picks the floor where floors stand over one another (Degen's house upstairs: home.ts)
       const at = new URLSearchParams(location.search).get('spawn')?.split(',').map(Number);
@@ -4128,7 +4125,7 @@ export function createWalk(d: WalkDeps) {
       if (moments.active && moments.phase === 'hold' && moments.mark?.kind === 'bench') moments.release();
     },
     exit() {
-      dead = false;
+      dead = null;
       combat.setDown(false);
       hideCard();
       lastMode = null;
@@ -4171,9 +4168,7 @@ export function createWalk(d: WalkDeps) {
       }
       fightUI.close();
       active = false;
-      moments.cancel();
-      dropCrate();
-      momentAmt = momentDy = 0;
+      dropMoment();
       root.classList.remove('is-fp');
       keys.clear();
       jumpHeld = mouseL = mouseR = false;

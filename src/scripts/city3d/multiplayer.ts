@@ -22,12 +22,16 @@ import * as THREE from 'three';
 import { createNetClient, type NetState } from '../net/client';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
-import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type OwnProfile, type ServerMsg, type Vehicle } from '../net/protocol';
+import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type ServerMsg, type Vehicle } from '../net/protocol';
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
 import { createBoardsUi } from './boards-ui';
 import { createPvpView } from './pvp-view';
+import type { DeathCam } from './deathcam';
+import type { OnlineSwitch } from './online';
+import type { Account } from './account';
+import type { AccountHooks, AccountUI } from './account-ui';
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -46,12 +50,11 @@ interface Walker {
   groundAt(x: number, z: number, y: number): number;
   rayWorld(from: THREE.Vector3, dir: THREE.Vector3, max: number): number;
   /** Killed: out of whatever he's in, and the camera on where he fell; and back on his feet at a place */
-  die(): void;
+  die(cam: DeathCam): void;
   rise(at: { x: number; z: number; yaw: number }): void;
 }
 
 export interface MultiplayerDeps {
-  url: string;
   root: HTMLElement;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -61,18 +64,17 @@ export interface MultiplayerDeps {
   walk: Walker;
   combat: Combat;
   profile: ProfileUI;
-  /** The Online / Offline switch is on Online */
-  enabled: boolean;
-  /** Go online / Leave pressed: flip the city's switch (online.ts) */
-  setSwitch(online: boolean): void;
-  /** Connection, room or player count changed (the switch's status) */
-  changed(s: { state: NetState; room: string; players: number }): void;
-  /** Logged in with a wallet (account.ts): its session token, sent when joining so the wallet's profile opens */
-  account: { readonly token: string | null; subscribe(f: () => void): void; profileChanged(p: OwnProfile): void };
+  /** The Online / Offline switch (online.ts): connected while it's on, its status painted */
+  online: OnlineSwitch;
+  /** Logging in with a wallet (account-boot.ts): the player's online profile, its session token sent when joining so it opens; its card's hooks are filled in here */
+  wallet: { account: Account; hooks: AccountHooks; ui: AccountUI };
+  /** The wallet's card has opened */
+  opened(): void;
 }
 
 export function createMultiplayer(d: MultiplayerDeps) {
   const { root, camera, walk, combat, profile } = d;
+  const { account, hooks, ui: accountUI } = d.wallet;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const panel = $<HTMLDetailsElement>('[data-mp]');
   const dot = $('[data-mp-dot]');
@@ -85,7 +87,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const toastEl = $('[data-mp-toast]');
   panel.hidden = false;
 
-  const net = createNetClient(d.url, () => d.account.token);
+  const net = createNetClient(import.meta.env.PUBLIC_GAME_SERVER as string, () => account.token);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
   const pvp = createPvpView({
@@ -111,14 +113,14 @@ export function createMultiplayer(d: MultiplayerDeps) {
   let room = '';
   let sendAcc = 0;
   /** The city's switch is on Online: connected whenever walking */
-  let enabled = d.enabled;
+  let enabled = d.online.on;
   const dir = new THREE.Vector3();
   /** Where we were last sent from, and when (ms): a move further than the way we're going allows is a jump */
   const sent = { x: 0, z: 0, at: 0 };
   /** What we last told the room we're in (undefined: not told yet in this city) */
   let sentVeh: Vehicle | null | undefined;
   const online = () => net.state === 'online' && myId > 0;
-  const changed = () => d.changed({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
+  const changed = () => d.online.status({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
 
   /* ----- Little UI helpers ----- */
   let toastTimer = 0;
@@ -209,7 +211,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         combat.setNet({ send: (msg) => net.send(msg) }, (skin) => net.send({ t: 'skin', skin }), foes);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
-        d.account.profileChanged(m.profile);
+        account.profileChanged(m.profile);
         paintState('online');
         toast(`Welcome, ${m.profile.name}`);
         break;
@@ -234,7 +236,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
         pvp.look(m.profile.look);
         combat.setNetProfile(m.profile);
         profile.setOnline(m.profile);
-        d.account.profileChanged(m.profile);
+        account.profileChanged(m.profile);
         break;
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
@@ -271,17 +273,17 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const connect = () => net.connect({ total: Math.floor(combat.lifetime), skin: combat.skin });
   const idle = () => net.state === 'off' || net.state === 'full' || net.state === 'error';
   // Logged in or out while in a city: rejoin, so the right profile (wallet or guest) opens
-  let token = d.account.token;
-  d.account.subscribe(() => {
-    if (d.account.token === token) return;
-    token = d.account.token;
+  let token = account.token;
+  account.subscribe(() => {
+    if (account.token === token) return;
+    token = account.token;
     if (idle()) return;
     net.disconnect();
     if (enabled && walk.active) connect();
   });
   joinBtn.addEventListener('click', () => {
-    if (!idle()) d.setSwitch(false);
-    else if (!enabled) d.setSwitch(true);
+    if (!idle()) d.online.set(false);
+    else if (!enabled) d.online.set(true);
     // Already Online but the last try failed (a full city, an error): try again
     else connect();
   });
@@ -332,6 +334,20 @@ export function createMultiplayer(d: MultiplayerDeps) {
     } else if (emotes.open && !emotes.closest('[data-hub-emotes]') && /^Digit[1-4]$/.test(e.code)) emote(EMOTES[Number(e.code.slice(5)) - 1].id);
   });
 
+  // The wallet's card, now the city's up: its new name goes through the room when in one (everyone sees it)
+  Object.assign(hooks, {
+    online: () => d.online.on,
+    goOnline: () => d.online.set(true),
+    rename: () => (online() ? net.send({ t: 'rename' }) : account.rename()),
+    opened: d.opened,
+  } satisfies AccountHooks);
+  d.online.onChange((on) => {
+    enabled = on;
+    if (on && walk.active && idle()) connect();
+    else if (!on && net.state !== 'off') net.disconnect();
+    accountUI.refresh();
+  });
+
   /* ----- Every frame ----- */
   return {
     /** The other players (for the headless checks: `?fps` puts the city on the page) */
@@ -345,18 +361,6 @@ export function createMultiplayer(d: MultiplayerDeps) {
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();
       else if (!walking && net.state !== 'off') net.disconnect();
-    },
-    /** A new player name through the room (everyone sees it); false when not in a city */
-    rename() {
-      if (!online()) return false;
-      net.send({ t: 'rename' });
-      return true;
-    },
-    /** The Online / Offline switch moved */
-    setEnabled(on: boolean) {
-      enabled = on;
-      if (on && walk.active && idle()) connect();
-      else if (!on && net.state !== 'off') net.disconnect();
     },
     update(dt: number, t: number) {
       remotes.update(dt, t);

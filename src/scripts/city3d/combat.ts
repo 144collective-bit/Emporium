@@ -71,7 +71,9 @@ export type Sfx =
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
   | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
   /** Online PvP: a round into someone, into you, and a body coming apart */
-  | 'flesh' | 'hurt' | 'gib';
+  | 'flesh' | 'hurt' | 'gib'
+  /** Tallow Row (docs/lot9-story-plan.md Phase 2): a gas lamp catching, water dripping, its slow bell */
+  | 'lampOn' | 'drip' | 'rowBell';
 
 export interface CombatDeps {
   scene: THREE.Scene;

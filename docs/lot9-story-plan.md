@@ -1,7 +1,8 @@
 # Lot 9's story: the way down
 
-**Phase 1 is built (2026-12-26), waiting on the owner to try it; Phases 2
-and 3 aren't.** The owner's go was for the plan's own recommendations:
+**All three phases are live: the clues 2026-12-26, the way down and the ending
+2026-12-27. The story's finished.** The owner's go was for the
+plan's own recommendations:
 Tallow Row, a "Noticed" list, the arch left a mystery. The owner's picks
 (2026-12-26): the light in the boarded-up caravan is **a way down**, to a
 forgotten part of the city; it's told through **clues to find**, not
@@ -121,18 +122,40 @@ One phase at a time, each on a preview, each with the owner's sign-off.
 | Phase | What | You could try |
 |---|---|---|
 | 1 (built) | Wick by the fire and the six clues, the card, the save | Finding all six |
-| 2 | The caravan opening, its scene, the stairs down, Tallow Row to walk | Going down and back |
-| 3 | The last lamp, the last scene, the Row's people, its music, the badge | The whole story |
+| 2 (built) | The caravan opening, its scene, the stairs down, Tallow Row to walk | Going down and back |
+| 3 (built) | The last lamp, the last scene, the Row's people, its music, the badge | The whole story |
 
 As built, Phase 1 (`docs/guide/lot9.md`):
 
 - Each clue pays 50 Dorras and 20 XP the first time.
 - **Noticed** is a list at the foot of the menu's Missions tab, there only
   once there's something on it, and it never says how many are left.
-- Till the way down is built, Wick's line for all six is a holding one,
-  "So you've seen it all. Not tonight, though. Soon.", so nobody is sent to
-  a door that won't open. Phase 2 sets `WAY_DOWN` in `lot9story.ts` and her
-  own line (above) comes in.
+- Wick's line for all six was a holding one till Phase 2; it's her own now.
+
+As built, Phase 2 (`docs/guide/lot9.md`, `film.md`):
+
+- The two scenes are about 8 and 11 seconds, "The way down" and "Tallow
+  Row". They play once; after that it's a fade each way. Settings lists them
+  only once they've been seen.
+- The Row is about 60 long, not Lot 9's full width (106): the caravan's
+  well inside Lot 9, and going west from it that's as far as the lot goes.
+- The last lamp is out, with the boots by it, and the arch has its line of
+  light. The arch stays a mystery; the lamp was Phase 3's.
+
+As built, Phase 3 (`docs/guide/lot9.md`, `film.md`):
+
+- Wick's lantern goes from beside her chair to the hook under the last lamp
+  once all six clues are noticed, and comes back lit once you've lit the lamp.
+- **Everyone's home** is about 12 and a half seconds. It's one of the scenes
+  in Settings once it's been seen. The windows stay lit after it.
+- Three people are on the Row from the start (one sweeping, one watering the
+  window boxes, one on a bench) and four more once everyone's home, one of
+  them at the door with the boots. They look up as you pass, and nod once.
+- The music is **Leave a Light On**, quiet, with a rest between plays, and
+  only with the sound on. It's in the editor's Music tab with the others.
+- The lamp pays 500 Dorras and 150 XP, and Lamplighter 100 XP more. The
+  badge isn't listed anywhere until it's earned.
+- Wick's line after it is new: "Quiet tonight. Everyone got home."
 
 For whoever builds it:
 

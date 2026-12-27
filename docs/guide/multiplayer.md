@@ -158,7 +158,9 @@ keep it up to date when what it describes changes.
   `'b'` back; the `spawn` message stands you somewhere. The dead can only talk.
 - **On screen** (`pvp-view.ts`): health, red edges and an arrow to whoever hit
   you, the kill feed, the death card; `walk.die()` / `rise()` take him out of
-  whatever he's in and stand him up again. Tags go yellow while protected.
+  whatever he's in and stand him up again, the camera on his body meanwhile
+  `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
+  online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
 - **The blood** (`gore.ts`): drops, meat and stains are one instanced mesh each,
   bodies are figures of their own (8 at once, 3 on phones, 25 s each); a bone is
   shut to take a limb off. Under reduced motion nothing flies.

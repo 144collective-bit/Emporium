@@ -350,6 +350,11 @@
 .city.is-fading .city3d::after {
   opacity: 1;
 }
+/* ...and from one cut scene to the next, black at once (Lot 9's way down) */
+.city.is-black .city3d::after {
+  opacity: 1;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .city3d::after {
     transition: none;

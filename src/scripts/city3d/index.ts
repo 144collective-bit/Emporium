@@ -44,6 +44,7 @@ import { AIRBASE_LAMPS, AVENUE_LAMPS, ROAD_LAMPS, BASE_POOLS, BASE_TREES, CAMP_L
 import { FENCE as LOT9_FENCE, GROUND_Y as LOT9_Y, LOT9_IDLE, LOT9_LAMPS, LOT9_PIN, LOT9_SPAWN, LOT9_TREES, inLot9, OFFICE as LOT9_OFFICE } from './lot9';
 import { PARK_LAMPS as SF_PARK_LAMPS, PARK_TREES as SF_PARK_TREES, SF_LAMPS, SF_PEOPLE, SF_POOLS, STRIP_TREES as SF_STRIP_TREES } from './southfield';
 import { GARDEN_LAMPS, GARDEN_PEOPLE } from './gardens';
+import { DEEP } from './underground';
 import { LAMPS as PLAZA_LAMPS, PLAZA_PEOPLE, TERRACE_LAMPS, TERRACE_TREES, TREES as PLAZA_TREES } from './plaza';
 import { BOULEVARD_PEOPLE, EDGE_LAMPS, LAND_TREES, WATER_TREES } from './boulevard';
 import { STREET_PEOPLE } from './streetlevel';
@@ -55,9 +56,10 @@ import { buildTower } from './tower3d';
 import { buildMallSpots } from './mallspot';
 import { buildCrestSpots, spot as pickSpot } from './crestspots';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './endsplaces';
+import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
-import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
+import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
 import { SPHERE, SPHERE_SPAWN, SPHERE_TOP, volcanoRumble } from './stripmarks';
@@ -150,13 +152,12 @@ import { BOARDWALK, MARKET_DECK, PIER_SPAWN } from './waterfront';
 import { DINERS, FLOOR_Y as MARKET_Y, GANTRY, HEATERS, MARKET_SPAWN, MX as MARKET_X, MY_STALL, QUEUE, STALLS, VENDORS, showNight } from './nightmarket';
 import { BLOCK_SPAWN } from './projects';
 import { AVENUE_SPAWNS } from './avenue';
-import { fightRecordHtml } from './fight-records';
-import { kartRecordsHtml } from './kart-records';
 import { count, destAt } from './tycoon';
 import type { ArcadeId } from './tycoon';
 import { guideAt } from './guide';
 import { CARS, initFarCars } from './cars';
 import { CROWD_VIEW, figureDetail, headsReady, loadHeads } from './character';
+import { setPlayer } from './playerfig';
 import type { Outfit } from './wardrobe';
 import type { GameDeps } from './ui';
 import type { Bench } from './bench';
@@ -455,6 +456,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // and Bunker Sound (drawn in its chunk)
   for (const e of ENDS_SPOTS) {
     const s = pickSpot(scene, e.id, ENDS_SLAB + southLift(e.pin[0], e.pin[1]), e.boxes, e.land, e.pinH, e.pin);
+    spots.push(e.faces ? { ...s, faces: e.faces } : s);
+  }
+  // ...and Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): the hospital, the university's Old Quad, the botanic
+  // garden's glasshouse and the boathouse (drawn in its chunk)
+  for (const e of LARK_SPOTS) {
+    const s = pickSpot(scene, e.id, SLAB, e.boxes, e.land, e.pinH, e.pin);
     spots.push(e.faces ? { ...s, faces: e.faces } : s);
   }
   // ...and Degen's home at the west end of the row by the Close (home.ts, docs/home-plan.md; drawn in Endswood
@@ -939,7 +946,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // The kart park's panel: your records, and Walk in (walk mode starts at its gate)
     if (id === 'karts') {
       const rec = panelBody.querySelector<HTMLElement>('[data-kart-panel-records]');
-      if (rec && tycoon) rec.innerHTML = kartRecordsHtml(tycoon.save);
+      // (its rows a chunk of their own, as the gym's: out of the boot)
+      if (rec) void lazy(() => import('./kart-records'), 'your records')().then((m) => tycoon && (rec.innerHTML = m.kartRecordsHtml(tycoon.save)), () => {});
       panelBody.querySelector('[data-kart-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(KART2_PLACE.spawn);
@@ -954,7 +962,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // The Fight Club's panel: your record, and Walk in (walk mode starts on its lot)
     if (id === 'fightclub') {
       const rec = panelBody.querySelector<HTMLElement>('[data-fight-panel-record]');
-      if (rec && tycoon) rec.innerHTML = fightRecordHtml(tycoon.save);
+      if (rec) void lazy(() => import('./fight-records'), 'your record')().then((m) => tycoon && (rec.innerHTML = m.fightRecordHtml(tycoon.save)), () => {});
       panelBody.querySelector('[data-fight-walkin]')?.addEventListener('click', () => {
         close();
         startWalking(FIGHT_SPAWN);
@@ -1068,6 +1076,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         close();
         startWalking(ENDS_SPAWNS[id as EndsPlaceId]);
       });
+    // Larkhill's panels: Walk in by each one's door, facing it (larkplaces.ts)
+    if ((LARK_PLACE_IDS as string[]).includes(id))
+      panelBody.querySelector('[data-lark-walkin]')?.addEventListener('click', () => {
+        close();
+        startWalking(LARK_SPAWNS[id as LarkPlaceId]);
+      });
     // Home's panel: Walk in on the front path, facing the door
     if (id === 'home')
       panelBody.querySelector('[data-home-walkin]')?.addEventListener('click', () => {
@@ -1147,11 +1161,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // A game server adds the Online / Offline switch (multiplayer).
   // Without one (the live site, multiplayer paused) none of the net code is loaded or even bundled:
   // the flag is fixed at build time, so these imports fall out of the production bundle
-  const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
-  const net = server ? await Promise.all([import('./multiplayer'), import('./online')]) : null;
+  const net = import.meta.env.PUBLIC_GAME_SERVER ? await Promise.all([import('./multiplayer'), import('./online')]) : null;
   const onlineSwitch = net ? net[1].createOnlineSwitch(root) : null;
-  // Logging in with a wallet (account.ts): the player's online profile
-  const account = wallet?.account ?? null;
   const canvas = renderer.domElement;
 
   /* ---------- Walk mode ---------- */
@@ -1566,7 +1577,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
+    places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1860,35 +1871,22 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     'the fitting room'
   );
   const mp =
-    server && onlineSwitch && net
+    onlineSwitch && net && wallet
       ? net[0].createMultiplayer({
-          url: server,
           root,
           scene,
           camera,
           low: tier === 'low',
-          sfx: (kind, gain) => sound.sfx(kind, gain),
+          sfx: game.sfx,
           walk,
           combat: walk.combat,
           profile: profileUI,
-          enabled: onlineSwitch.on,
-          setSwitch: (on) => onlineSwitch.set(on),
-          changed: (s) => onlineSwitch.status(s),
-          account: account!,
+          online: onlineSwitch,
+          wallet,
+          opened: () => walking && walk.releaseMouse(),
         })
       : null;
   const accountUI = wallet && onlineSwitch ? wallet.ui : null;
-  if (wallet && onlineSwitch && account)
-    Object.assign(wallet.hooks, {
-      online: () => onlineSwitch.on,
-      goOnline: () => onlineSwitch.set(true),
-      rename: () => (mp?.rename() ? undefined : account.rename()),
-      opened: () => walking && walk.releaseMouse(),
-    } satisfies AccountHooks);
-  onlineSwitch?.onChange((on) => {
-    mp?.setEnabled(on);
-    accountUI?.refresh();
-  });
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
@@ -2578,10 +2576,14 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const look = new THREE.Vector3();
   /** Where the City view looks on the ground (the sites there are built first) */
   const viewSpot: [number, number] = [0, 0];
+  /** Where he'll wake, while the title screen's still up: the city builds round it first (`makeReady()`) */
+  let aheadAt: readonly [number, number] | null = null;
   /** When a cut scene's held still was last drawn (reduced motion) */
   let stillAt = -1;
   /** When the city was last drawn behind the start menu */
   let coveredAt = -Infinity;
+  /** How often it's drawn there while his house is being made ready (s): the City view behind the title is nobody's first sight then, and its frames are the house's time */
+  const COVERED_AHEAD = 5;
   /** When the benchmark's wait last drew the city (it draws every `BENCH_WAIT_DRAW` seconds while it waits) */
   let benchDrawnAt = 0;
   const BENCH_WAIT_DRAW = 10;
@@ -2670,10 +2672,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     } else if (walking) {
       walk.update(dt, reduced ? 0 : t);
       cuts.step(walk.position.x, walk.position.z, walk.onFoot);
-      if (story) story.step(walk.position.x, walk.position.z, walk.onFoot, dt);
+      if (story) story.step(walk.position.x, walk.position.y, walk.position.z, walk.onFoot, dt);
       else if (!storyAsked && inLot9(walk.position.x, walk.position.z, 12)) {
         storyAsked = true;
-        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story') })), () => {});
+        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, sound, off: () => cuts.busy || !!live.closed('story'), ride: (to, arrived) => rideTo(to, null, '', arrived), put: walk.placeAt, cut: cuts.play })), () => {});
       }
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);
@@ -2722,7 +2724,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // their box ahead of where the camera looks
     camera.getWorldDirection(look);
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
-    sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows);
+    sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows && !DEEP.seen);
     // (in Degen's house, home.ts: no rain indoors)
     sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
@@ -2757,8 +2759,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // the build for over an hour, docs/exits-plan.md Phase 8)
     // (a film waiting for the same before it plays: director.ts)
     const benchWaits = ((!!bench && !bench.active && !bench.done) || !!film?.waiting) && (works.stats().waiting > 0 || districts.pending());
-    viewSpot[0] = CROWD_VIEW.focus.x;
-    viewSpot[1] = CROWD_VIEW.focus.z;
+    // (while the title's up, round where he'll wake, not the City view behind it: `makeReady()`)
+    const ahead = covered && !walking ? aheadAt : null;
+    viewSpot[0] = ahead ? ahead[0] : CROWD_VIEW.focus.x;
+    viewSpot[1] = ahead ? ahead[1] : CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
     if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
@@ -2769,7 +2773,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const waiting = works.pending();
     part('between');
     // (a cut scene waited for, the screen down: the frame's time goes on building too)
-    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
+    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, ahead ? ahead[0] : CROWD_VIEW.eye.x, ahead ? 0 : CROWD_VIEW.eye.y, ahead ? ahead[1] : CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
     part('works');
@@ -2878,10 +2882,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const heard = walking ? 1 : Math.max(0, 1 - camera.position.distanceTo(controls.target) / 120);
     // (the el's rumble overhead, and Lava Lagoon's volcano erupting: stripmarks.ts; still under reduced motion)
     // (and below ground in the south, a tube train's: ambience.ts `tube`)
-    if (amb) sound.update(s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
+    if (amb) sound.update(DEEP.seen ? 0 : s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
     // (a film being recorded draws each moment once: director.ts `held`)
-    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
+    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= (ahead ? COVERED_AHEAD : 1)) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
       if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
@@ -2889,7 +2893,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         post.shadowStat.calls = post.shadowStat.tris = 0;
       }
       part('between');
-      post.render();
+      // (down in Tallow Row the city over it isn't drawn: underground.ts)
+      if (DEEP.draw) DEEP.draw(camera.position, post.render);
+      else post.render();
       // (the photo studio's shot: this frame, taken before the browser clears it)
       if (snapWant) {
         const want = snapWant;
@@ -3003,12 +3009,20 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   controls.target.copy(start.target);
   camera.lookAt(controls.target);
   flyTo(start.pos, start.target, 2.8);
+  // (what nobody needs in the room waits for his house, so it doesn't take its time: docs/spawn-plan.md 3b3)
+  const lates: (() => void)[] = [];
+  const late = (f: () => void) => void lates.push(f);
   // The cars' fine detail and your car's inside (vehicle plan Phase 1): its own chunk, once the city is up
   // What City view's free camera bumps into (freecollide.ts: the walk camera's solids)
-  idle(() => void lazy(() => import('./freecollide'), 'the buildings for the camera')().then((m) => (camSolids = m)).catch(() => {}));
-  idle(() => void lazy(() => import('./carfine'), "the cars' detail")().then((m) => m.fitCars(tier === 'low', compileFor, sky, scene)));
+  late(() => void lazy(() => import('./freecollide'), 'the buildings for the camera')().then((m) => (camSolids = m)).catch(() => {}));
+  late(() => void lazy(() => import('./carfine'), "the cars' detail")().then((m) => m.fitCars(tier === 'low', compileFor, sky, scene)));
+  // Degen himself, the model (docs/model-plan.md Phase 2): the code figure stands in till he's come
+  void lazy(() => import('./meshy-degen').then((m) => m.playerMaker(tier === 'low')), 'Degen')().then((make) => {
+    setPlayer(make);
+    walk.remake();
+  }, () => {});
   // Your motorbikes' drawing (vehicle plan Phase 7): the garage's stand shows yours once it's come
-  idle(() =>
+  late(() =>
     void lazy(() => import('./bikes'), 'the bikes')().then((m) => {
       garage.setBikeMaker(m.createBike);
       // (and the traffic's bikes and scooters join the road: vehicle plan Phase 8)
@@ -3022,7 +3036,30 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     setRooms({ room: r.FURNITURE, up: r.UPSTAIRS, base: r.BASEMENT });
   }), "the house's rooms");
   void houseRooms().catch(() => {});
+  /** Where Single player starts him now (spawn.ts `wakesAt()`) */
+  const waking = () => {
+    const home = live.place('home');
+    return wakesAt({ explore: root.dataset.mode === 'explore', walkShut: !!live.closed('walk'), spawn: query.has('spawn'), flat: !!tycoon && wakeAt(tycoon.save) === 'flat', homeShut: !!home && !home.open });
+  };
+  /**
+   * What the press of Single player waits for, made ready while the title screen's still up (docs/spawn-plan.md 3b1):
+   * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at
+   * the City view nobody sees yet
+   */
+  async function makeReady() {
+    if (SCENELESS || BAKING_TEXTURES || !startUp()) return;
+    const w = waking();
+    if (w !== 'den' && w !== 'flat' && w !== 'yard') return;
+    aheadAt = w === 'flat' ? [FLAT.wake.x, FLAT.wake.z] : READY_AT;
+    // (the curtains drawn before his house is, as `wake()` has them)
+    if (w === 'den') {
+      curtains.open = false;
+      if (cuts.due('home')) cuts.warm();
+    }
+    await Promise.race([districts.load(w === 'flat' ? 'south-blocks' : 'south'), new Promise((r) => setTimeout(r, 10000))]);
+  }
   loop();
+  void makeReady().then(() => lates.forEach(idle));
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
@@ -3036,11 +3073,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      * when walking can't start (the owner has closed it for now): the menu does the fly-in instead
      */
     async wake() {
-      if (root.dataset.mode !== 'explore' || live.closed('walk')) return false;
-      const there = new URLSearchParams(location.search).has('spawn');
+      const w = waking();
+      if (w !== 'den') curtains.open = true;
+      if (!w) return false;
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)
-      if (!there && tycoon && wakeAt(tycoon.save) === 'flat') {
+      if (w === 'flat') {
         setFlatOpen(true);
         await Promise.race([districts.load('south-blocks'), new Promise((r) => setTimeout(r, 10000))]);
         works.want(FLAT.wake.x, FLAT.wake.z, 25);
@@ -3050,8 +3088,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         return true;
       }
       // (unless the owner has closed his house for now: then in the yard outside it)
-      const home = live.place('home');
-      const inside = !there && !(home && !home.open);
+      const there = w === 'spot';
+      const inside = w === 'den';
       const at = there ? undefined : inside ? DEN_WAKE : HOME_SPAWN;
       // (the curtains drawn before his house is drawn: they open once the street's ready, Phase 2)
       if (inside) curtains.open = false;

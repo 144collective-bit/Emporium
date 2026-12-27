@@ -37,7 +37,7 @@ import { rideOn } from './carride';
 import { bareOf, STOCK_PARTS } from './carlook';
 import { cleanLook, type PlayerCar } from './mycar';
 import { dress } from './carstyle';
-import { ANKLE_H, HIP_HEIGHT, reachArm, reachLeg, torsoFrame } from './skeleton';
+import { ANKLE_H, HIP_HEIGHT, holdOn, reachArm, reachLeg, torsoFrame } from './skeleton';
 
 type V2 = [number, number];
 
@@ -698,6 +698,7 @@ export function fitOut(car: Car, o: { low: boolean; ready(obj: THREE.Object3D): 
       grip.set(0, 0, (i === 0 ? 1 : -1) * n.wheelR).applyAxisAngle(X, turn).applyMatrix4(onWheel).applyMatrix4(toTorso);
       reachArm(driver.pose, i, grip);
     }
+    holdOn(driver.pose);
     driver.update();
   };
   car.seat = (degen) => {
