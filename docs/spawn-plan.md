@@ -180,8 +180,16 @@ What it says:
      `docksberths.ts`): 774.8 to 773.8 KB gz. Timed turn about with 3b1, three runs of each, on the machine as slow as
      it was that hour: the page opened to the room 22.1 to 18.9 s pressed at once, 21.1 to 18.3 after a few seconds on
      the title; "ready" itself about as it was (8.9 and 8.7).
-   - [ ] **3b3, the ground and the clothes**: what `buildGround()` measures for every corner, and the wardrobe's straps
-     and bags laid on its tops (wardrobe.ts `strapOver()`), the two biggest pieces left before "ready" and in the room.
+   - [x] **3b3, the clothes, and his house first.** The wardrobe's straps and bags look for a shoulder's top down
+     heights worked out once a top, and its hats and hair find the head's section once a height (wardrobe.ts
+     `topAt()`, `insideHeadAt()`): every garment's points the same, 3,681 pieces compared at the four levels of detail.
+     While his house is being made ready the City view hidden behind the title is drawn every 5 s, not every second
+     (index.ts `COVERED_AHEAD`), and what nobody needs in the room (the cars' fine detail, the free camera's buildings,
+     the bikes) waits until his house is in (`late()`). Timed turn about with 3b2, three runs of each: the press to the
+     room 6.9 to 5.9 s pressed at once, 3.9 to 2.5 after a few seconds on the title; the page opened to the room 15.9
+     to 14.0 and 15.0 to 12.6. With the software renderer's drawing left in, about half a second. **The ground was left
+     alone**: its slowest part (the hills' shade, a slope measured at every corner) is already tuned, and going faster
+     would mean changing its colours a little.
    - [ ] **3b4, what's left behind the walls**: whatever the boot still builds before "ready" that the room doesn't
      need, a piece at a time, if the first three leave enough to be worth its risk.
 4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the

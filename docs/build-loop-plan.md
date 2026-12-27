@@ -166,3 +166,5 @@ Nothing.
   to the room 6.7 to 3.8 s after a few seconds on the title (headless desktop, drawing stubbed out).
   3b2 after it: layouts no longer worked out twice or the slow way, every number the same; the page opened to the room
   about 3 s less, turn about with 3b1; the start-up code 774.8 to 773.8 KB gz.
+  3b3 after that: the wardrobe measured once a height, every garment the same, and his house before the extras; the
+  press to the room 3.9 to 2.5 s after a few seconds on the title. The ground left alone (already tuned).

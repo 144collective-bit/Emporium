@@ -208,6 +208,8 @@ keep it up to date when what it describes changes.
     the title still covers it, index.ts `makeReady()` loads his house's chunk (his flat's block if he wakes there) and
     the waking scene's parts, and points the sites' building and the districts' loading at his street (`aheadAt`), not
     at the City view behind the title. spawn.ts `wakesAt()` is the one rule for where he wakes, there and at the press.
+    Meanwhile the hidden City view is drawn every `COVERED_AHEAD` (5 s), and what the room doesn't need goes through
+    `late()`: it starts once his house is in. A new thing fetched once the city's up goes there too.
     A district asked for while it's coming in gives the same promise (districts.ts `load()`), so `wake()` waits for it.
   - A service worker (`public/sw.js`, registered in `Base.astro` in the
     built site only) keeps the files in `/_astro/` (named by their contents)

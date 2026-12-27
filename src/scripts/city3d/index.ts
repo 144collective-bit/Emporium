@@ -2597,6 +2597,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   let stillAt = -1;
   /** When the city was last drawn behind the start menu */
   let coveredAt = -Infinity;
+  /** How often it's drawn there while his house is being made ready (s): the City view behind the title is nobody's first sight then, and its frames are the house's time */
+  const COVERED_AHEAD = 5;
   /** When the benchmark's wait last drew the city (it draws every `BENCH_WAIT_DRAW` seconds while it waits) */
   let benchDrawnAt = 0;
   const BENCH_WAIT_DRAW = 10;
@@ -2898,7 +2900,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     if (amb) sound.update(DEEP.seen ? 0 : s.rain, s.night, amb, Math.max(metro.rumbleAt(ear.x, ear.z) * heard, amb.tube), reduced ? 0 : volcanoRumble(ear.x, ear.z, Date.now() / 1000) * heard);
 
     // (a film being recorded draws each moment once: director.ts `held`)
-    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= 1) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
+    if ((!reduced || dirty || flight || !!fixedSize) && !film?.held && (!covered || frames === 0 || t - coveredAt >= (ahead ? COVERED_AHEAD : 1)) && (!benchWaits || frames === 0 || t - benchDrawnAt >= BENCH_WAIT_DRAW)) {
       if (covered) coveredAt = t;
       if (benchWaits) benchDrawnAt = t;
       if (statsEl) {
@@ -3022,17 +3024,20 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   controls.target.copy(start.target);
   camera.lookAt(controls.target);
   flyTo(start.pos, start.target, 2.8);
+  // (what nobody needs in the room waits for his house, so it doesn't take its time: docs/spawn-plan.md 3b3)
+  const lates: (() => void)[] = [];
+  const late = (f: () => void) => void lates.push(f);
   // The cars' fine detail and your car's inside (vehicle plan Phase 1): its own chunk, once the city is up
   // What City view's free camera bumps into (freecollide.ts: the walk camera's solids)
-  idle(() => void lazy(() => import('./freecollide'), 'the buildings for the camera')().then((m) => (camSolids = m)).catch(() => {}));
-  idle(() => void lazy(() => import('./carfine'), "the cars' detail")().then((m) => m.fitCars(tier === 'low', compileFor, sky, scene)));
+  late(() => void lazy(() => import('./freecollide'), 'the buildings for the camera')().then((m) => (camSolids = m)).catch(() => {}));
+  late(() => void lazy(() => import('./carfine'), "the cars' detail")().then((m) => m.fitCars(tier === 'low', compileFor, sky, scene)));
   // Degen himself, the model (docs/model-plan.md Phase 2): the code figure stands in till he's come
   void lazy(() => import('./meshy-degen').then((m) => m.playerMaker(tier === 'low')), 'Degen')().then((make) => {
     setPlayer(make);
     walk.remake();
   }, () => {});
   // Your motorbikes' drawing (vehicle plan Phase 7): the garage's stand shows yours once it's come
-  idle(() =>
+  late(() =>
     void lazy(() => import('./bikes'), 'the bikes')().then((m) => {
       garage.setBikeMaker(m.createBike);
       // (and the traffic's bikes and scooters join the road: vehicle plan Phase 8)
@@ -3056,7 +3061,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
    * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at
    * the City view nobody sees yet
    */
-  function makeReady() {
+  async function makeReady() {
     if (SCENELESS || BAKING_TEXTURES || !startUp()) return;
     const w = waking();
     if (w !== 'den' && w !== 'flat' && w !== 'yard') return;
@@ -3066,10 +3071,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       curtains.open = false;
       if (cuts.due('home')) cuts.warm();
     }
-    void districts.load(w === 'flat' ? 'south-blocks' : 'south');
+    await Promise.race([districts.load(w === 'flat' ? 'south-blocks' : 'south'), new Promise((r) => setTimeout(r, 10000))]);
   }
   loop();
-  makeReady();
+  void makeReady().then(() => lates.forEach(idle));
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
