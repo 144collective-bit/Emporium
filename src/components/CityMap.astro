@@ -542,9 +542,9 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
                 <>
                   <p class="set-group">Scenes</p>
                   {SCENE_NAMES.map((s) => (
-                    <div class="set-row">
+                    <div class="set-row" hidden={s.hush}>
                       <span class="set-name" id={`set-l-scene-${s.id}`}><span class="set-label">{s.name}</span></span>
-                      <button type="button" class="mk-btn is-small set-play" data-scene={s.id} aria-describedby={`set-l-scene-${s.id}`} aria-disabled="true">Not seen</button>
+                      <button type="button" class="mk-btn is-small set-play" data-scene={s.id} data-hush={s.hush} aria-describedby={`set-l-scene-${s.id}`} aria-disabled="true">Not seen</button>
                     </div>
                   ))}
                 </>

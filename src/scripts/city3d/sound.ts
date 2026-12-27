@@ -1431,6 +1431,21 @@ export function createSound(given?: AudioContext) {
         case 'count':
           tone(t, 'square', 330, 330, 0.14, 0.1);
           break;
+        // Tallow Row (tallowrow.ts): a gas lamp's soft pop and breath, a drip into a barrel, a slow bell a long way off
+        case 'lampOn':
+          crack(t, 'lowpass', 420, 0.7, 0.42, 0.12, true);
+          crack(t + 0.03, 'bandpass', 1500, 0.6, 0.09, 0.5);
+          tone(t, 'sine', 180, 95, 0.12, 0.14);
+          break;
+        case 'drip':
+          tone(t, 'sine', 780, 1350, 0.16, 0.05, true);
+          tone(t + 0.07, 'sine', 1150, 1500, 0.07, 0.04, true);
+          break;
+        case 'rowBell':
+          tone(t, 'sine', 262, 261, 0.3, 3.2, true);
+          tone(t, 'sine', 523, 522, 0.14, 2.2, true);
+          tone(t, 'triangle', 629, 628, 0.07, 1.3);
+          break;
       }
     },
     /**

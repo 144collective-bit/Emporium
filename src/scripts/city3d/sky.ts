@@ -74,6 +74,7 @@ export function createSky(scene: THREE.Scene, opts: { shadows: number; shadowRad
   // so the whole world and the skyline past its edge always stand in front of the sky
   const dome = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 32, 16), domeMat);
   dome.position.copy(CENTER);
+  dome.name = 'sky';
   scene.add(fx(dome));
 
   /* Stars */
