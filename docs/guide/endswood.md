@@ -504,7 +504,11 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   seats he sits on, `homeSeats()` (walk.ts `nearestHomeSeat()`); the tellies always on, `homeTellies()`; a light switch
   per floor, `LIGHT_SWITCH` and `homeLights` (the prompt `home:lights`), the lamps one material `LAMP` dimmed by floor
   (`byFloor()`, the pools flagged by `lampFlag()`). In the den the walk camera keeps under its joists and duct (home.ts
-  `DEN_CAM_TOP`, walk.ts; the owner's call, 2026-12-01: `docs/interior-shots/den-camera.png`). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
+  `DEN_CAM_TOP`, walk.ts; the owner's call, 2026-12-01: `docs/interior-shots/den-camera.png`). On the den's steps and
+  just out of their door (`onDenWay()`, `DEN_CAM`; the owner's report, 2026-12-27: it squashed into him coming up and he
+  disappeared) it sinks into the tunnel behind him as he climbs and tips up to him, may come closer to a wall, and he's
+  always drawn; its boxes there are one set from top to bottom (`homeCamera(y, true)`), and the joists' ceiling holds
+  it only in the den itself (`denCamTop()`). Phase 3 (the den's and the roof's steps, walked) is built: `DEN_STEPS` and `denY()` (down through
   the den's door under the second flight, turning under the stair to the basement's floor), `ROOF_STEPS` and
   `roofStepY()` (up from the landing to a platform in the hatch, out over `HATCH_WAY`); `homeFloorY()` takes the highest
   floor he's on where they stand over one another; drawn by home3d.ts `denSteps()` and `upStair()`. The house's only
