@@ -29,7 +29,7 @@ RUNNING
    Phases 1 to 7 **done 2026-12-27**.
 
 3. **A faster start** (the owner's pick, 2026-12-27: "Build the faster start"): `docs/spawn-plan.md` Phase 3b, in its
-   steps 3b1 to 3b4. Its Phase 4 (polish) after it is the owner's to start.
+   steps 3b1 to 3b4. **Done 2026-12-27.** Its Phase 4 (polish) after it is the owner's to start.
 
 When a plan's last phase is merged, the run that finished it stops and asks the owner which plan is next, under
 **Waiting on the owner**. It never picks the next plan itself.
@@ -83,7 +83,9 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-Nothing.
+- **Which plan is next** (2026-12-27: the faster start is done, and with it the plan in hand). Among those open: the
+  spawn plan's Phase 4 (polish), Ironside Works' Phase 8 (Dorras), or another from `docs/plans.md`. The loop builds
+  nothing new until it's picked.
 
 ## The log
 
@@ -168,3 +170,5 @@ Nothing.
   about 3 s less, turn about with 3b1; the start-up code 774.8 to 773.8 KB gz.
   3b3 after that: the wardrobe measured once a height, every garment the same, and his house before the extras; the
   press to the room 3.9 to 2.5 s after a few seconds on the title. The ground left alone (already tuned).
+  3b4 last: hats, hair and bags cut when they're first worn, every garment the same; "ready" 7.2 to 6.4 s. **The faster
+  start is done**; building the city after he's in the room was left, its risk more than what remains is worth.
