@@ -3,7 +3,8 @@
 // every one is free (docs/wardrobe-plan.md Phase 1), and the ink can be any colour.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LOOK, HAT_MARK_IDS, MARK_IDS, PALETTE, PATTERN_IDS, SLOT_IDS, cleanLook } from '../src/scripts/net/profile-data';
+import { DEFAULT_LOOK, HAT_MARK_IDS, MARK_IDS, PATTERN_IDS, SLOT_IDS, cleanLook } from '../src/scripts/net/profile-data';
+import { PALETTE } from '../src/scripts/net/swatches';
 
 test("the default look is Degen as in the art: his cap's own word on it, no mark anywhere", () => {
   assert.equal(DEFAULT_LOOK.hatMark, null);

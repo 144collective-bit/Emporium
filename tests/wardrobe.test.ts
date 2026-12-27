@@ -4,7 +4,8 @@
 // and the figure stays inside its budget of triangles (`BUDGET`; WARDROBE_REPORT=1 prints the most).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAGS, BOTTOMS, CUT_IDS, EYE_IDS, FACE_IDS, HATS, PALETTE, KINDS, coversEyes, MARK_IDS, PATTERN_IDS, SHOE_STYLES, SLOT_IDS, cleanLook, safeColour, type Look } from '../src/scripts/net/profile-data';
+import { BAGS, BOTTOMS, CUT_IDS, EYE_IDS, FACE_IDS, HATS, KINDS, coversEyes, MARK_IDS, PATTERN_IDS, SHOE_STYLES, SLOT_IDS, cleanLook, safeColour, type Look } from '../src/scripts/net/profile-data';
+import { PALETTE } from '../src/scripts/net/swatches';
 import { bottomsOf, lookOutfit, shoesOf } from '../src/scripts/city3d/wardrobe';
 import { dress } from './dress';
 

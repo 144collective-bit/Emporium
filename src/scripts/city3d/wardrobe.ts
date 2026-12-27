@@ -872,7 +872,7 @@ const WHITE = '#f3f2f7';
 const PATCH = '#dedce8';
 /** Shirts a shade under white, so the key light doesn't bloom them */
 const SHIRT = '#e4e3ea';
-const GOLD = '#e2b04a';
+export const GOLD = '#e2b04a';
 
 const itemsCache: Partial<Record<string, Item[]>> = {};
 
@@ -1598,22 +1598,24 @@ export function items(q: Detail, hero = false): Item[] {
     const [, hw, hd, z = 0] = secAt(HEAD, y);
     return { hw, zf: z + hd, zb: z - hd };
   };
-  const insideHead = (x: number, y: number, z: number) => {
-    if (hero) return inHead(x, y, z);
-    if (y < HEAD[0][0] || y > HEAD_HI) return false;
+  /** Inside the head at one height, its section found once (`headR()` asks two dozen times at each) */
+  const insideHeadAt = (y: number): ((x: number, z: number) => boolean) => {
+    if (hero) return (x, z) => inHead(x, y, z);
+    if (y < HEAD[0][0] || y > HEAD_HI) return () => false;
     const [, hw, hd, zc = 0] = secAt(HEAD, y);
-    return Math.abs(x / hw) ** HN + Math.abs((z - zc) / hd) ** HN < 1;
+    return (x, z) => Math.abs(x / hw) ** HN + Math.abs((z - zc) / hd) ** HN < 1;
   };
   /** How far the head's surface is from its middle at height y, along (dx, dz) */
   const headR = (y: number, dx: number, dz: number) => {
     const { zf, zb } = headAt(y);
     const zc = (zf + zb) / 2;
-    if (!insideHead(0, y, zc)) return 0;
+    const within = insideHeadAt(y);
+    if (!within(0, zc)) return 0;
     let lo = 0;
     let hi = 0.2;
     for (let k = 0; k < 22; k++) {
       const m = (lo + hi) / 2;
-      if (insideHead(dx * m, y, zc + dz * m)) lo = m;
+      if (within(dx * m, zc + dz * m)) lo = m;
       else hi = m;
     }
     return lo;
@@ -4758,16 +4760,23 @@ export function items(q: Detail, hero = false): Item[] {
       return false;
     };
     const mid = (y: number) => secAtSorted(mainSorted, Math.max(lo, y))[3] ?? 0;
+    // (the shoulder's top is looked for down the same heights whatever the x: each shell's half width there, and how
+    // much of `inside()`'s sum its middle takes, worked out once a top; it was a fifth of making the wardrobe)
+    const rows: { y: number; shells: [number, number, number][] }[] = [];
+    for (let y = 0.5; y > 0.2; y -= 0.002) {
+      const z = mid(y);
+      const at = shells.flatMap(([ss, k]): [number, number, number][] => {
+        if (y < ss[0][0] || y > ss[ss.length - 1][0]) return [];
+        const [, hw, hd, zc = 0] = secAtSorted(ss, y);
+        return [[hw, k, Math.abs((z - zc) / hd) ** k]];
+      });
+      if (at.length) rows.push({ y, shells: at });
+    }
     const tops = new Map<number, number>();
     const topAt = (x: number) => {
       let top = tops.get(x);
       if (top === undefined) {
-        top = 0.2;
-        for (let y = 0.5; y > 0.2; y -= 0.002)
-          if (inside(x, y, mid(y))) {
-            top = y;
-            break;
-          }
+        top = rows.find((r) => r.shells.some(([hw, k, rest]) => Math.abs(x / hw) ** k + rest < 1))?.y ?? 0.2;
         tops.set(x, top);
       }
       return top;

@@ -54,8 +54,10 @@ export const moveOk = (a: { x: number; z: number }, b: { x: number; z: number },
   const v = SPEEDS[modeOf(fl)];
   return Math.hypot(b.x - a.x, b.z - a.z) <= v * dt + Math.max(0.75, v / INPUT_HZ);
 };
+/** The deepest anyone goes: under Tallow Row's floor (tallowrow.ts `ROW_Y`, which the server can't carry: the test holds it) */
+const DEEPEST = -8;
 /** Inside the playable world (and not under it, nor over an aircraft's ceiling, flight-sim.ts `CEILING`) */
-export const inWorld = (x: number, y: number, z: number) => x >= WORLD[0] && x <= WORLD[2] && z >= WORLD[1] && z <= WORLD[3] && y > -3 && y < CEILING + 8;
+export const inWorld = (x: number, y: number, z: number) => x >= WORLD[0] && x <= WORLD[2] && z >= WORLD[1] && z <= WORLD[3] && y > DEEPEST && y < CEILING + 8;
 
 /**
  * What a player is in (the vehicle plan's last step, docs/multiplayer-plan.md "What others see"): their car,

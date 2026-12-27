@@ -35,6 +35,7 @@ import { MALL_AREA } from './mall';
 import { CREST_RECT } from './crestmont';
 import { DOCKS_RECT } from './docks';
 import { REGIONS } from './fringes';
+import { LARKHILL_RECT } from './larkhill';
 import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
@@ -108,6 +109,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   // (loaded from a way out, `IRON_REACH`: its chimneys are seen from the raceway and across the river)
   // (and round its pylons' line east of it, south of the raceway: ironpower.ts)
   { id: 'ironside', rect: [IRONSIDE_RECT[0] - IRON_REACH, IRONSIDE_RECT[1] - IRON_REACH, Math.max(IRONSIDE_RECT[2], POWER_REACH_X) + IRON_REACH, IRONSIDE_RECT[3] + IRON_REACH], load: () => import('./industry3d') },
+  // Larkhill, the hospital and university quarter east of Crestmont (larkhill.ts, docs/campus-plan.md): its lanes (larkhill3d.ts)
+  { id: 'larkhill', rect: LARKHILL_RECT, load: () => import('./larkhill3d') },
   // The Neon Mile, the Strip east of town (strip.ts, docs/strip-plan.md): its boulevard and east road (strip3d.ts)
   // (loaded from well out, `STRIP_REACH`: its towers and the Sphere are seen from across town)
   { id: 'strip', rect: [STRIP_RECT[0] - STRIP_REACH, STRIP_RECT[1] - STRIP_REACH, STRIP_RECT[2] + STRIP_REACH, STRIP_RECT[3] + STRIP_REACH], load: () => import('./strip3d') },
@@ -206,11 +209,13 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
   // (a district behind a switch that's off isn't one: not loaded, not counted)
   const list = (opts.list ?? LAZY_DISTRICTS).filter((d) => !d.when || d.when());
   const state = new Map<string, 'loading' | 'done' | 'failed'>();
+  /** Those on their way: asked for again, the same promise (waking up waits for the one the title screen began) */
+  const coming = new Map<string, Promise<void>>();
   let near = 0;
   function load(d: LazyDistrict): Promise<void> {
-    if (state.has(d.id)) return Promise.resolve();
+    if (state.has(d.id)) return coming.get(d.id) ?? Promise.resolve();
     state.set(d.id, 'loading');
-    return d
+    const p = d
       .load()
       .then(async (m) => {
         m.register({ low: opts.low, scene: opts.scene, tick: opts.tick });
@@ -222,7 +227,10 @@ export function createDistricts(opts: { scene: THREE.Scene; low: boolean; worker
       .catch(() => {
         // (a chunk that wouldn't load: tried again when it comes into reach again)
         state.delete(d.id);
-      });
+      })
+      .finally(() => coming.delete(d.id));
+    coming.set(d.id, p);
+    return p;
   }
   return {
     step(x, z, far) {

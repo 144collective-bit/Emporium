@@ -682,9 +682,14 @@ const RUN_LOOP = loopOf([LOOP_W, ROAD_Z, LOOP_E, LANE_S], KID_IN);
 const RUN_PACE = 1.15;
 export const KIDS_ON_BIKES = 3;
 export const KIDS_RUNNING = 2;
+/** The kids on bikes this far on round their loop: 0, but in the cut scene, which has one come by as Degen does (lot9stage.ts) */
+export const RIDE = { ahead: 0 };
+/** The spot `s` along that loop, and how long it is */
+export const rideSpot = (s: number) => RIDE_LOOP.at(s);
+export const RIDE_LEN = RIDE_LOOP.len;
 /** Where a kid on a bike is at t (x, z, facing ry) */
 export function riderAt(k: number, t: number) {
-  const p = RIDE_LOOP.at((k / KIDS_ON_BIKES) * RIDE_LOOP.len + RIDER.pace * t + (k === 1 ? 4 : 0));
+  const p = RIDE_LOOP.at((k / KIDS_ON_BIKES) * RIDE_LOOP.len + RIDER.pace * t + (k === 1 ? 4 : 0) + RIDE.ahead);
   return { x: p.x, z: p.z, ry: Math.atan2(p.dx, p.dz) };
 }
 /** Where a running kid is at t (s back along the loop) */

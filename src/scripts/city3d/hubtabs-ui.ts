@@ -7,11 +7,15 @@
  *   hub's `mk-alt`). The rows' names are the page's `[data-dir-spot]` (a click opens the place, as before).
  * - Profile: the rifle finish as a `‹ Field Olive ›` picker over combat.ts's own finish buttons (`[data-skin]`, kept
  *   out of sight): stepping onto an unlocked finish wears it; a locked one reads its points to go and isn't worn.
+ * - Missions: under the boot's own list (missions-ui.ts), Noticed: what you've found of Lot 9's story.
  */
 import { AREA_CHOICES, areaHere, areaLabel, goAct, GO_LABEL, type AreaId, type GoAct } from './maptab';
 import { hubHooks } from './hubhooks';
 import { PLACES } from './places';
 import { bindPicker, paintChoice } from './pickerkit';
+import { clue } from './lot9story';
+import { readStory } from './storysave';
+import { esc } from './ui';
 
 const at = (spot: string) => PLACES.find((p) => p.spot === spot)?.at;
 
@@ -19,11 +23,21 @@ export function createHubTabs(root: HTMLElement, hub: HTMLElement) {
   const map = createMapTab(hub);
   const profile = createProfileTab(root);
   return {
-    shown(tab: 'map' | 'profile') {
+    shown(tab: 'map' | 'profile' | 'missions') {
       if (tab === 'map') map.shown();
+      else if (tab === 'missions') paintNoticed(hub);
       else profile.paint();
     },
   };
+}
+
+/** What you've noticed in Lot 9 (lot9story.ts), under the missions: only what's found, never how many are left */
+function paintNoticed(hub: HTMLElement) {
+  const el = hub.querySelector<HTMLElement>('[data-noticed]');
+  if (!el) return;
+  const { found } = readStory();
+  el.hidden = !found.length;
+  el.innerHTML = found.length ? `<p class="walk-skins-head"><span>Noticed</span></p><ul class="badge-list">${found.map((id) => `<li><i class="badge-mark" aria-hidden="true"></i><b>${esc(clue(id)!.name)}</b><small>${esc(clue(id)!.say)}</small></li>`).join('')}</ul>` : '';
 }
 
 function createMapTab(hub: HTMLElement) {

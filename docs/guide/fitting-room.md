@@ -70,7 +70,7 @@ keep it up to date when what it describes changes.
   `#rrggbb`, made safe by `safeColour()` in `profile-data.ts` (lower case;
   anything brighter than the palette's white, `BRIGHTEST`, dimmed to it
   with its hue kept, so nothing blooms; every swatch passes as it is), on
-  the browser and the game server alike. `PALETTE` is only the quick
+  the browser and the game server alike. `PALETTE` (`net/swatches.ts`, out of the boot) is only the quick
   swatches. Each colour row ends in a picker (`.sw-pick`, the browser's own
   `<input type="color">` under a rainbow-edged swatch with a dropper; lit in
   the colour once it's one off the list); dragging round it changes the

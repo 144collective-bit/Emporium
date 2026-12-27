@@ -1185,7 +1185,7 @@ function cleanShot(v: unknown, n: number): Shot | null {
   if (clock !== undefined) shot.clock = clock;
   const race = num(o.race, 0, RACE_MOST);
   if (race !== undefined) shot.race = r2(race);
-  if (o.time === 'dawn' || o.time === 'day' || o.time === 'sunset' || o.time === 'night') shot.time = o.time satisfies SkyTime;
+  if (o.time === 'dawn' || o.time === 'day' || o.time === 'sunset' || o.time === 'dusk' || o.time === 'night') shot.time = o.time satisfies SkyTime;
   if (typeof o.rain === 'boolean') shot.rain = o.rain;
   if (o.follow && typeof o.follow === 'object') {
     const fo = o.follow as Record<string, unknown>;

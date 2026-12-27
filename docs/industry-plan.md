@@ -8,7 +8,7 @@ yard, the power station, the water works, the scrapyard and landfill").
 
 **Phase 0 (the survey and the drawing) done, 2026-12-11: the map is
 `docs/industry-map.png`, signed off by the owner the same day ("Map looks
-right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, next): the build loop's plan in hand
+right"). Riverside Raceway is finished (2026-12-11), so Phase 1 on is open (Phase 1 done 2026-12-24, in two steps, 1a and 1b; Phase 2, the power station, done 2026-12-25 in three steps; Phase 3, the water works, done 2026-12-25 in two steps; Phase 4, the factories and the depot, done 2026-12-25 in three steps; Phase 5, the scrapyard and the tip, done 2026-12-26 in three steps; Phase 6, life, night and sound, done 2026-12-26 in four steps; Phase 7, places, the map and the review, done 2026-12-26 in two steps; Phase 8, Dorras, is the owner's call): the build loop's plan in hand
 (`docs/build-loop-plan.md`, the owner's pick and standing sign-off, 2026-12-24).** Built a phase at a
 time, in steps, by that loop's rules. Keep this plan and its row in
 `docs/plans.md` up to date.
@@ -395,11 +395,38 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   against 185 after Phase 1. The full `?bench` table is still owed from a
   machine with a GPU.
 
-### Phase 5: the scrapyard and the tip
+### Phase 5: the scrapyard and the tip (done, 2026-12-26)
 
 - The stacks, the crane, the baler, the mound; its fence broken by scrub.
 
-### Phase 6: life, night and sound
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **5a. The data** (2026-12-26): `ironscrap.ts`, DOM-free, with
+  `tests/ironscrap.test.ts`. The scrapyard on the west block south of
+  Breakers Lane, its gate at the lane's end: a tin fence with three gaps
+  where scrub has come through (ways through on foot), crushed car shells in
+  stacks along three sides, the crane and its grab, the baler and its bales,
+  tyre heaps. The tip's mound in the south block's west corner, between the
+  footpaths, with gulls and rubbish on it; the knoll's shape is a shared
+  `mound()` now (`ironknoll.ts`). No name and no sign. Nothing reads it yet.
+- [x] **5b. The scrapyard drawn** (2026-12-26): `ironscrap3d.ts`, registered
+  from the quarter's chunk, two sites: the patched tin fence with scrub in
+  its gaps and the stacks along it (each shell a faded colour of its own, a
+  touch out of line), and the crane with its grab, the baler and its bales,
+  the tyre heaps in tiers over trodden ground. All plain paint. Its solids
+  are the city's (`SCRAP_SOLIDS`). It stands still, and it's dark at night:
+  the crane's swing and the floodlights are Phase 6's.
+- [x] **5c. The tip drawn** (2026-12-26): from the quarter's chunk
+  (industry3d.ts `tip()`, one site): turned earth and dust, weeds on its
+  shaded side, rubbish and gulls near only; walked and driven over through a
+  `tip` layer in `groundheight.ts`, as the knoll is. The gulls stand still
+  (they fly in Phase 6).
+- **Phone numbers after Phase 5** (the low tier, the city's own `?fps`
+  counter): 189 draws over the ring and 193 at street level on
+  Ironside Road, against 189 and 193 after Phase 4. The full `?bench` table
+  is still owed from a machine with a GPU.
+
+### Phase 6: life, night and sound (done, 2026-12-26)
 
 - Workers in hi-vis (the crowd's style in `STYLES` / `districtAt()`), a shift
   change at the gates, trucks on a route to the Docks' gate and back
@@ -408,7 +435,42 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
   foundry's glow kept small for the bloom, floodlit yards at night.
 - An `industry` layer in `ambience.ts`: a hum, a far clank, a shift whistle.
 
-### Phase 7: places, the map and the review
+**Built in steps** (the build loop's; each its own pull request; the owner's
+word to go through the phase, 2026-12-26):
+
+- [x] **6a. The data** (2026-12-26): `ironlife.ts`, DOM-free, with
+  `tests/ironlife.test.ts`. Everything that moves as a function of the clock:
+  puffs of smoke and steam, the scrapyard's crane carrying one shell there
+  and back, the water works' scrapers, two forklifts (round the timber yard
+  and round the cement works' silos: the depot has no room between its
+  trailers), gulls over the tip, eight workers and four works' shifts that
+  change over every four minutes, and the yards' floodlight masts. Nothing
+  reads it yet.
+- [x] **6b. Drawn** (2026-12-26): `ironlife3d.ts`, registered from the
+  quarter's chunk. Every machine is made of boxes, so the crane above its
+  footing, the scrapers' arms, the forklifts and the gulls are one instanced
+  mesh, a colour a box, and the smoke one more: two draws on every tier,
+  placed from the clock while you're near, still under reduced motion. The
+  floodlight masts are sites, solid, their pools of light the boot's. The
+  workers and the shifts go into the crowd's spare slots, in hi-vis (a
+  district of their own in `crowdlook.ts`, `works`); phones get half.
+  **Phone numbers** (the low tier, the city's own `?fps` counter): 193 draws
+  over the ring and about 197 at street level on Ironside Road, against 189
+  and 193 after Phase 5.
+- [x] **6c. The truck** (2026-12-26): Ironside Haulage's, a box truck in the
+  garage's red, on a route of its own (`IRON_TRUCK_WAY`, `IRON_TRUCK_ROUTE`
+  in `routes.ts`, the last but the south's bus's): from the ring by the depot
+  along the riverside road to the Docks' gate and back. It's the traffic's
+  own (it queues, gives way and stops as the rest do) and put back only on
+  its route (life.ts `ironHome()`). Every other route is as it was. One
+  truck, not several: each is one more car for a phone to run.
+- [x] **6d. The sound** (2026-12-26): the `industry` layer in `ambience.ts`
+  (full on the quarter's land, gone 60 past it; the town's hum lower there,
+  `HUMS.works`), played by `sound.ts`: the power station's low hum, a clank
+  far off now and then, and a whistle as the shifts change (`SHIFT_EVERY`).
+  Off, as all sound is, till the visitor turns it on.
+
+### Phase 7: places, the map and the review (done, 2026-12-26)
 
 - Its places in `PLACES` and `LIVE_PLACES` with their marquee and live
   lines, through `live.closed()`, in a district of their own in `maptab.ts`
@@ -417,6 +479,31 @@ Greystone Cement, Silverfin Cannery, Larch & Lowe Timber, Ironside Haulage.
 - `docs/guide/industry.md` and its line in `CLAUDE.md`'s index.
 - The review shots (day, night, the phone tier), the widths, `npm run
   budget`, `npm run smoke`.
+
+**The owner's picks** (2026-12-26): **one place**, Ironside Works, pinned at
+the power station, in the dry, short voice of the Harbour Master's: its
+marquee "Lights on, all night", its panel "Two chimneys and a turbine hall.
+Coming soon.", its line "Smoke's up".
+
+**Built in steps** (the build loop's; each its own pull request):
+
+- [x] **7a. The place** (2026-12-26): `ironside` in `PLACES`, `LIVE_PLACES`
+  (so the owner can close it), the live lines, a district of its own on the
+  Map tab (`AREAS`) and its panel (CityMap.astro). You arrive on the power
+  station's yard facing the turbine hall's big door (`IRON_SPAWN`,
+  `HALL_DOOR` in `ironpower.ts`), and the door opens the panel on foot. The
+  world map draws the quarter's buildings. No river bus stop: its route ends
+  at the raceway and doesn't pass the quarter.
+- [x] **7b. The review** (2026-12-26): the quarter shot by day and by night on
+  the phone set from six sides (the road in, the hall's door, the east, the
+  west, the depot and the tip, across the river); the panel and the Map tab
+  opened in a browser at 320, 375, 768, 1024 and 1440 wide and a phone on
+  its side. Nothing of the quarter's needed changing. One thing found
+  outside it and put right: on phones the hub's "PulseChain native" text ran
+  over the X link. **Phone numbers, the whole quarter in** (the low tier, the
+  city's own `?fps` counter): 194 draws over the ring and 198 at street level
+  on Ironside Road; over the ring it was 178 before Phase 1. The full
+  `?bench` table is still owed from a machine with a GPU.
 
 ### Phase 8 (the owner's call): Dorras
 

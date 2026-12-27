@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { HAIR_CUTS, HEAD_SCALE, HEAD_SIZE, headStretch, items, lookOutfit, PLAYER, shapeHead, type Detail, type Outfit } from '../src/scripts/city3d/wardrobe';
-import { CUT_IDS, DEFAULT_LOOK, PALETTE, SHAPE_IDS, cleanLook, type Look } from '../src/scripts/net/profile-data';
+import { CUT_IDS, DEFAULT_LOOK, SHAPE_IDS, cleanLook, type Look } from '../src/scripts/net/profile-data';
+import { PALETTE } from '../src/scripts/net/swatches';
 import { headFront, headGeometry, headRow, inHead, HEAD_TOP } from '../src/scripts/city3d/body';
 import { HAIR_COLORS, HAIR_DYES, MASKED_SHARE, SKIN_TONES, cityOutfit, seeded } from '../src/scripts/city3d/crowdlook';
 

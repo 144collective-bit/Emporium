@@ -18,8 +18,9 @@
  * - It bumps softly off everything (boat-sim.ts), with a knock.
  */
 import * as THREE from 'three';
-import { FIGURE_SCALE } from './skeleton';
-import { HIP_HEIGHT, createDegen, reachArm, torsoFrame, type Degen, type Outfit } from './character';
+import { FIGURE_SCALE, holdOn } from './skeleton';
+import { HIP_HEIGHT, reachArm, torsoFrame, type Degen, type Outfit } from './character';
+import { playerDegen } from './playerfig';
 import { BOAT, HIRE_VIEW, TUNE, WATER_SOLIDS, aheadOf, leaveAt, moversAt, newBoat, speedOf, sprayOf, stepBoat, wakeShape, type BoatInput, type Circle } from './boat-sim';
 import { HIRE } from './riverbus';
 import { WATER_Y } from './river';
@@ -93,11 +94,12 @@ export function helmPose(driver: Degen, model: HireModel, steer: number, look = 
   INV.copy(CHEST).invert();
   // The wheel's sides (it stands tilted on the console's face, turned with the rudder)
   for (const i of [0, 1] as const) {
-    const a = (i === 0 ? 1 : -1) * (Math.PI / 2) - steer * 0.8;
+    const a = (i === 0 ? 0 : Math.PI) - steer * 0.8;
     GRIP.set(model.wheel.x - Math.sin(0.5) * Math.sin(a) * 0.11, model.wheel.y + Math.cos(0.5) * Math.sin(a) * 0.11, Math.cos(a) * 0.11);
     GRIP.applyMatrix4(INV);
     reachArm(p, i, GRIP);
   }
+  holdOn(p);
   driver.update();
   model.helm.quaternion.setFromAxisAngle(HELM_AXIS, steer * 0.8);
 }
@@ -161,7 +163,7 @@ export function createBoat(d: BoatDeps) {
 
   /** Degen at the wheel: on the bench, knees bent, both hands on the wheel's sides (turned with it, the wheel too) */
   function seat() {
-    driver = createDegen(d.outfit());
+    driver = playerDegen(d.outfit());
     seatAtHelm(driver, model);
   }
   const poseDriver = () => driver && helmPose(driver, model, steerNow, lookYaw * 0.3);

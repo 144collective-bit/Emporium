@@ -95,7 +95,7 @@ keep it up to date when what it describes changes.
     footpaths (`crestcover.ts`, key `crest-paths`: the slopes' and the gardens' paths, a search over every pair of mouths
     and gates) and its vineyards', groves' and meadows' places (`crestland.ts`, key `crest-land`), and Sunridge's lots
     (`sunridgelots.ts`, key `sun-lots`: about half a second as its chunk loaded), and since the south's 4e the
-    underground's south line and its stations (`southline.ts`, `southline`: its bends and stations' laying out of the boot), and since Crestmont's premium upgrade's Phase 4b the cable car's rope (`cablecar.ts`, `cable-supports`: its pylons' heights, raised till every span clears the ground and the hill houses' roofs, about 20 ms of the boot), and since Westlake Park's redesign (`docs/westlake-plan.md` Phase 1) the lake's outline (`westlake.ts` `LAKE_POLY`, key `lake`: its field of distances traced on a fine grid), and to make room in the boot, the park's open water, rocks, lamps and benches (`lake-core`, `park-rocks`, `park-lamps`, `park-benches`), its bridges and the loop over them (`park-route`), the lake's convex pieces and the grand terrace (`lake-parts`, `grand`), and its planting (`parktrees.ts`: `park-trees`, `park-shrubs`, `park-reeds`, `park-lilies`, rounded to the centimetre; the park's trees no longer planted at the boot but with its chunk) and the garden's benches, urns, people, the Mall's beds and the planters (`gardens.ts`: `garden-benches`, `garden-urns`, `garden-people`, `mall-beds`, `park-planters`) and the picnics (`parklife.ts`, `park-picnics`: the room for the band's two crowd acts, Phase 7); the park's trees, kerbs, edges, walls and parterres stay unbaked, since baked they'd weigh more than the code they'd save. Data only a switch needs is baked apart (`bakedApart(key, make)`, its key in bake.mjs `APART`): a hashed file of its own, `/_astro/<key>.<hash>.json` (astro.config.mjs, `__CITY_BAKED_APART__`), fetched only when asked for; the first, the new interchanges' traffic behind `?exits=new` (`exits-routes`: exitsbake.ts makes it in the bake, exitsroutes.ts fetches it), its maker in a module the city never imports so the generator stays out of the boot. A new module that bakes goes in `MODULES` in
+    underground's south line and its stations (`southline.ts`, `southline`: its bends and stations' laying out of the boot), and since the start's Phase 3b2 the estate's squares (`southsquares.ts`, `south-squares`), and since Crestmont's premium upgrade's Phase 4b the cable car's rope (`cablecar.ts`, `cable-supports`: its pylons' heights, raised till every span clears the ground and the hill houses' roofs, about 20 ms of the boot), and since Westlake Park's redesign (`docs/westlake-plan.md` Phase 1) the lake's outline (`westlake.ts` `LAKE_POLY`, key `lake`: its field of distances traced on a fine grid), and to make room in the boot, the park's open water, rocks, lamps and benches (`lake-core`, `park-rocks`, `park-lamps`, `park-benches`), its bridges and the loop over them (`park-route`), the lake's convex pieces and the grand terrace (`lake-parts`, `grand`), and its planting (`parktrees.ts`: `park-trees`, `park-shrubs`, `park-reeds`, `park-lilies`, rounded to the centimetre; the park's trees no longer planted at the boot but with its chunk) and the garden's benches, urns, people, the Mall's beds and the planters (`gardens.ts`: `garden-benches`, `garden-urns`, `garden-people`, `mall-beds`, `park-planters`) and the picnics (`parklife.ts`, `park-picnics`: the room for the band's two crowd acts, Phase 7); the park's trees, kerbs, edges, walls and parterres stay unbaked, since baked they'd weigh more than the code they'd save. Data only a switch needs is baked apart (`bakedApart(key, make)`, its key in bake.mjs `APART`): a hashed file of its own, `/_astro/<key>.<hash>.json` (astro.config.mjs, `__CITY_BAKED_APART__`), fetched only when asked for; the first, the new interchanges' traffic behind `?exits=new` (`exits-routes`: exitsbake.ts makes it in the bake, exitsroutes.ts fetches it), its maker in a module the city never imports so the generator stays out of the boot. A new module that bakes goes in `MODULES` in
     `bake.mjs` and in `tests/baked.test.ts`, which holds every key to
     exactly what `make()` makes. Baked data must be plain (numbers,
     strings, arrays, objects): anything with references packs and unpacks.
@@ -178,7 +178,15 @@ keep it up to date when what it describes changes.
     to 767.7; and the Night Market's drawing, its own district since
     2026-12-05, `nightmarket3d.ts`, its pools, crowd, pick boxes and spot
     left at the boot in index.ts, its stall's look handed over through
-    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39) behind `lazyFront()` (`lazyfront.ts`): the same
+    nightmarket.ts `NIGHT_VIEW`: 2.6 KB, the boot from 774.98 to 772.39;
+    and data only the chunks read, since 2026-12-26, split from the files the
+    boot reads: the fountain show's jets (`stripjets.ts`), the kart grounds'
+    sign atlas (`kartatlas.ts`), The Trenches' trash bags (`grittrash.ts`),
+    Lark Row's shops (`larkrow.ts`) and Crestmont's planting (`crestbeds.ts`):
+    2.3 KB, the boot from 773.2 to 770.9; and since 2026-12-27 the airport's
+    landside beds and road signs (`airfieldbeds.ts`), Uptown's screens and
+    neon blades (`streetscreens.ts`) and the port's ship stacks, coaster and
+    tugs (`docksberths.ts`): 1.0 KB with the squares' maker folded away) behind `lazyFront()` (`lazyfront.ts`): the same
     shape, fetched once the first frame is drawn, answering from `idle`
     until then ("not driving, nothing near": every getter walk.ts reads has
     its stand-in there, since anything else comes back as a do-nothing
@@ -196,6 +204,13 @@ keep it up to date when what it describes changes.
     only; remoteveh.ts writes the bike's gravity out (bike-sim.ts `G`) and walk.ts the vehicle's facing (protocol.ts
     `vehFace()`) rather than import them. What's left (about 0.9 KB) is the online switch's own code in index.ts and
     the weapons' file. Before the multiplayer's chunk imports a module the boot holds, measure both builds.
+  - **What waking up waits for is begun behind the title screen** (docs/spawn-plan.md 3b1): once the city's up and while
+    the title still covers it, index.ts `makeReady()` loads his house's chunk (his flat's block if he wakes there) and
+    the waking scene's parts, and points the sites' building and the districts' loading at his street (`aheadAt`), not
+    at the City view behind the title. spawn.ts `wakesAt()` is the one rule for where he wakes, there and at the press.
+    Meanwhile the hidden City view is drawn every `COVERED_AHEAD` (5 s), and what the room doesn't need goes through
+    `late()`: it starts once his house is in. A new thing fetched once the city's up goes there too.
+    A district asked for while it's coming in gives the same promise (districts.ts `load()`), so `wake()` waits for it.
   - A service worker (`public/sw.js`, registered in `Base.astro` in the
     built site only) keeps the files in `/_astro/` (named by their contents)
     on the device for return visits; pages always come from the network.

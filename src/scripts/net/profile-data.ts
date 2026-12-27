@@ -194,6 +194,13 @@ export const SHAPE_IDS = HEAD_SHAPES.map((h) => h.id);
 /** Hair: the natural shades (the crowd's, crowdlook.ts), then the dyes (a few of the crowd dye theirs) */
 export const HAIR_NATURAL = ['#16141f', '#2b1d14', '#4a2e1c', '#6e4526', '#a87a3e', '#c9a86a', '#d8c08a', '#8a3a22', '#b4532a', '#9d9aa8', '#cfccd6'];
 export const HAIR_DYE = ['#ff6ad5', '#00b8d8', '#8f3dff', '#1f9d6a', '#f3f2f7'];
+/** Hair a player can have: the natural shades (and SlimeWhale's grey-brown buzz, the players' only), then the dyes */
+export const HAIRS = [...HAIR_NATURAL, '#8c7b6b', ...HAIR_DYE];
+/**
+ * Skin tones, pale to deep: flat tones, none bright enough to bloom (the crowd's are its own: crowdlook.ts `SKIN_TONES`;
+ * SlimeWhale's peach, `#efc4ae`, is the players' only)
+ */
+export const TONES = ['#f7e0cc', '#f1d2b6', '#efc4ae', '#e8c39e', '#dcae86', '#d29f78', '#c99068', '#b07650', '#a06640', '#8f5a3a', '#6e4129', '#52301f', '#3f2418'];
 
 /*
  * The characters (docs/characters-plan.md): Degen's body with a head of its own, worn from the fitting room's Face tab
@@ -210,11 +217,6 @@ export const CHARACTERS: { id: CharacterId; name: string; hair?: boolean; chain?
   { id: 'smilex', name: 'Smilex', chain: 'Gold Chain' },
 ];
 export const CHARACTER_IDS = CHARACTERS.map((c) => c.id);
-/** A character's whole look, put on in one tap (the head, the clothes and colours from the owner's art) */
-export const CHARACTER_LOOKS: Record<CharacterId, Partial<Look>> = {
-  slimewhale: { character: 'slimewhale', kind: 'hoodie', top: '#1f2436', hood: false, bottoms: 'joggers', bottom: '#16141f', shoeStyle: 'sneaker', shoes: '#1b1830', tone: '#efc4ae', hair: '#8c7b6b' },
-  smilex: { character: 'smilex', kind: 'bomber', top: '#6b4428', bottoms: 'denim', bottom: '#3f5f8f', shoeStyle: 'sneaker', shoes: '#c9c7cf', necklace: true, mark: 'seven', markAt: 'chest', ink: '#1f9d6a' },
-};
 
 export interface Look {
   kind: LookKind;
@@ -276,30 +278,9 @@ export interface Look {
   character: CharacterId | null;
 }
 
-export const PALETTE = {
-  // (the last two the work wear's hi-vis yellow and orange, docs/wardrobe-plan.md Phase 6)
-  top: ['#454449', '#16141f', '#2a2350', '#1d2550', '#3b2a6a', '#e219e5', '#00a8d8', '#f3f2f7', '#ff6a3d', '#1f9d6a', '#8f3dff', '#4a4a5a', '#d8312f', '#d4ec3a', '#ff8a1e'],
-  bottom: ['#454449', '#16141f', '#2a2350', '#1d2550', '#4a4a5a', '#f3f2f7', '#3a2418'],
-  cap: ['#d8312f', '#16141f', '#f3f2f7', '#00a8d8', '#e219e5', '#1f9d6a', '#ffd23f', '#a0652f', '#3a2418', '#ff8a1e'],
-  tie: ['#1f9d55', '#e219e5', '#00b8d8', '#d8312f', '#c99a4a', '#16141f'],
-  shirt: ['#e4e3ea', '#16141f', '#9fb4d8', '#e4dcc4', '#d8a0b8', '#4a4a5a'],
-  extra: ['#14121f', '#f3f2f7', '#ff6ad5', '#00b8d8', '#d8312f', '#1f9d6a', '#8f3dff'],
-  shoes: ['#1b1830', '#f3f2f7', '#d8312f', '#00a8d8', '#e219e5', '#ffd23f', '#1f9d6a'],
-  lens: ['#22d07a', '#ff3dbb', '#00d8ff', '#ffc23a', '#9b5cff', '#ff4a3a'],
-  gear: ['#2b2a33', '#16141f', '#4a5a3a', '#c8b58a', '#ff6a3d', '#f3f2f7', '#1d2550'],
-  frame: ['#0d0c14', '#f3f2f7', '#c99a4a', '#8b889c', '#3a2418', '#d8312f', '#1d2550'],
-  /** A mark's ink (the whites a shade under white, so they don't bloom) */
-  ink: ['#16c7b5', '#dedce8', '#16141f', '#e219e5', '#00b8d8', '#ffd23f', '#d8312f', '#e2b04a'],
-  /** Skin tones, pale to deep (the crowd's too, crowdlook.ts): flat tones, none bright enough to bloom */
-  // (the crowd's are its own: crowdlook.ts `SKIN_TONES`; SlimeWhale's peach, `#efc4ae`, is the players' only)
-  tone: ['#f7e0cc', '#f1d2b6', '#efc4ae', '#e8c39e', '#dcae86', '#d29f78', '#c99068', '#b07650', '#a06640', '#8f5a3a', '#6e4129', '#52301f', '#3f2418'],
-  /** Hair: the natural shades (and SlimeWhale's grey-brown buzz, the players' only), then the dyes */
-  hair: [...HAIR_NATURAL, '#8c7b6b', ...HAIR_DYE],
-};
-
 /*
- * Any colour (docs/wardrobe-plan.md Phase 1): the lists above are only the
- * fitting room's quick swatches; a look can carry any `#rrggbb`. A colour
+ * Any colour (docs/wardrobe-plan.md Phase 1): the lists in swatches.ts are
+ * only the fitting room's quick swatches; a look can carry any `#rrggbb`. A colour
  * brighter than the palette's own white (`#f3f2f7`, `BRIGHTEST`) is dimmed
  * to it, its hue kept, so a picked pure white sits a shade under white and
  * nothing blooms at night; every swatch above passes as it is.
@@ -416,8 +397,8 @@ export function cleanLook(raw: unknown): Look {
     pattern: from(o.pattern, PATTERN_IDS, DEFAULT_LOOK.pattern),
     // (looks saved before faces had none of these: in the balaclava, as in the art)
     face: o.face === true,
-    tone: from(o.tone, PALETTE.tone, DEFAULT_LOOK.tone),
-    hair: from(o.hair, PALETTE.hair, DEFAULT_LOOK.hair),
+    tone: from(o.tone, TONES, DEFAULT_LOOK.tone),
+    hair: from(o.hair, HAIRS, DEFAULT_LOOK.hair),
     cut: from(o.cut, CUT_IDS, DEFAULT_LOOK.cut),
     shades: o.shades === true,
     shape: from(o.shape, SHAPE_IDS, DEFAULT_LOOK.shape),

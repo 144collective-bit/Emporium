@@ -9,7 +9,8 @@ import { CABLE_SOLIDS, LINE_L, PYLON_AT, SUPPORTS, cabinAt, cabinsAt, lineAt, ne
 import { heightAt } from '../src/scripts/city3d/terrain';
 import { nearHillRoad } from '../src/scripts/city3d/crestmont';
 import { onMansion } from '../src/scripts/city3d/mansions';
-import { ASTERLY, OVERLOOK, SITE_SOLIDS, onSite } from '../src/scripts/city3d/crestsites';
+import { ASTERLY, OVERLOOK, SITE_SOLIDS } from '../src/scripts/city3d/crestsites';
+import { onSite } from '../src/scripts/city3d/crestbeds';
 import { onLand } from '../src/scripts/city3d/crestland';
 import { onTrail } from '../src/scripts/city3d/crestcover';
 import { SOLIDS } from '../src/scripts/city3d/solids';

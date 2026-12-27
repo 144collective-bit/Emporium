@@ -68,7 +68,9 @@ export type Sfx =
   /** The golf game's pass 6: a full drive's crack, the gallery's applause by the green */
   | 'golfDrive' | 'golfClap'
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
-  | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower';
+  | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
+  /** Tallow Row (docs/lot9-story-plan.md Phase 2): a gas lamp catching, water dripping, its slow bell */
+  | 'lampOn' | 'drip' | 'rowBell';
 
 export interface CombatDeps {
   scene: THREE.Scene;

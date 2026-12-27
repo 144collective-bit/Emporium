@@ -274,10 +274,14 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
 - Watching one live: `/?film=trailer` (✕ or Esc stops it).
 - **Shut on the public site** (the owner's call, 2026-12-25): on
   degenemporium.com `?director` is the game as ever (`directorOpen()` in
-  directorgate.ts, asked by index.ts and CityMap.astro). It opens on a pull
+  directorgate.ts, asked by index.ts and CityMap.astro; the video editor's
+  `?editor` too). It opens on a pull
   request's preview and a local build. `?film=trailer` still plays anywhere.
 - Making one: `/?director` (the last film worked on, else a copy of the
   trailer; Copy code to put it in `films.ts`, Save file to record it).
+- **Send to editor** (the Film tab, beside Export MP4): the same export put in
+  the video editor's files (`docs/guide/editor.md`, store.ts `sendFilm()`)
+  instead of saved; Open editor opens it in a tab of its own.
 - Exporting one in the browser (Phase 3d): director's mode, the Film tab,
   Size (720p or 1080p), Export MP4 → `<film-name>-1080p.mp4` downloaded
   (filmexport.ts, its own chunk: the director `recording` and
@@ -322,8 +326,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   the tunnel's hill is its slow-motion moment. Any scene's slow motion stops once
   it's off screen (after the last shot following it).
 - **The cut scenes in play** (Phase 9): `scenes.ts` (DOM-free, in the boot:
-  the three scenes' ids and names, what's been seen read back clean, going
-  in at the Emporium's front doors), `scenefilms.ts` (DOM-free, lazy: each
+  the scenes' ids and names, what's been seen read back clean, going in at
+  the Emporium's front doors and at Lot 9's gate), `scenefilms.ts` (DOM-free, lazy: each
   scene's `Film`, made for your look, the screen's shape, the opponent;
   what's round it that must be built first, `SCENE_SPOTS`; the still for
   reduced motion) and `cutscenes.ts` (the glue in the boot: `due()`,
@@ -339,13 +343,47 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   - Started by index.ts `wake()` (behind the title, which lifts over the
     scene), `cuts.step()` after the walk's frame, and walk.ts
     `startFight()` through `WalkDeps.cutScene`.
+  - Heard, only with the sound on (`docs/editor-plan.md` Phase 5):
+    `scenescore.ts` (DOM-free: `SCENE_TRACKS`, which of the city's tracks
+    and the shot a bar lands on; `sceneScore()`, its length, where in it to
+    start, the sounds of what's seen) and `scenesound.ts` (lazy: the track
+    made in `music/worker.ts`, off the page's thread, joining where it
+    should be if it's late; faded when skipped, else left to ring out).
+    `sound.music()` plays it and drops the city's own sounds under it; the
+    ambience follows the scene's camera (index.ts).
+  - The Sound button beside Skip (`[data-film-sound]`, director.ts; M too,
+    since walking the mouse is the game's): the city's own sound switch,
+    kept in step with Settings (`actions.sound`). The track's made from the
+    press and joins where the picture's got to; the last of quick presses
+    counts; it never skips the scene.
   - The beacons (the guide's beam, the waypoint) are out of any film's or
     scene's picture: beacons.ts `veil()`.
+  - Lot 9's way down (`docs/lot9-story-plan.md` Phase 2): `Film.row`, its
+    doings in `rowstage.ts` (DOM-free: the boards' swing, the light, each
+    lamp's catching), done by `rowstage3d.ts` (lazy). The caravan has no hole
+    in it: the stairs are drawn in its doorway by their shader, each point only
+    where it's seen through the door. Both scenes are `hush` in `SCENES`: not
+    in Settings' list till they've been seen.
+  - Its last lamp (Phase 3): scene `lamp`, `hush` too, on `Film.row` again:
+    `last` (when the lamp catches), `home` (the windows coming on, back down the
+    Row) and `up` (Lot 9's lights back, then Wick's lantern). It starts down in
+    the Row and ends up by the fire: `rowstage3d.ts` stages both.
+  - Lot 9's (Phase 10): `Film.lot9`, its doings by the film's clock in
+    `lot9stage.ts` (DOM-free: `powerAt()`, `litAt()`, `kidAhead()`), done by
+    `lot9stage3d.ts` (lazy, from the director's `syncLot9()`), all put back
+    by its `dispose()`: the city's lights through `power.k` (kit.ts
+    `updateLights()`) with more of the sky's light through `power.fill`
+    (sky.ts), the kids' loop moved on (`RIDE.ahead`, lot9.ts), the fire's
+    people turned to him (`gaze`) and the lanes' traffic not drawn
+    (`quiet`, both makeway.ts, read by life.ts), the light behind the
+    condemned caravan's boards. Any of these four is there for another
+    scene. He walks at `GAITS.walk`: quicker and he breaks into a jog.
   - Checking one: `npm run film -- scene-home` (`scene-emporium`,
-    `scene-fight`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
+    `scene-fight`, `scene-lot9`, `scene-caravan`, `scene-row`, `scene-lamp`; a tall `FILM_SIZE` takes the phone's cameras). `?spawn=`
     has no scenes unless `&scenes` is there too.
   - A new scene: its id and name in `SCENES`, its film and spots in
-    `scenefilms.ts`, what starts it, and its test. Every shot is moving from
+    `scenefilms.ts`, its track in `SCENE_TRACKS`, what starts it, and its
+    test. Every shot is moving from
     its first frame, and none is much over 8 s.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
   `film/trailer.mp4` (git-ignored); a film saved from director's mode:

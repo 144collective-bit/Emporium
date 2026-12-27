@@ -20,6 +20,7 @@
     "industrymap": "node scripts/industrymap.mjs",
     "deedhomes": "node scripts/deedhomes.mjs",
     "server:walls": "node scripts/serverwalls.mjs",
+    "campusmap": "node scripts/campusmap.mjs",
     "shots": "node scripts/shots.mjs",
     "film": "node scripts/film.mjs",
     "smoke": "node scripts/walk-smoke.mjs",
@@ -28,8 +29,10 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
+    "@mediabunny/aac-encoder": "1.66.8",
     "@walletconnect/ethereum-provider": "2.25.0",
     "astro": "^7.3.1",
+    "mediabunny": "1.66.8",
     "sharp": "^0.35.4",
     "three": "^0.186.1"
   },

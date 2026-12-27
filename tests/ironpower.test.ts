@@ -4,7 +4,7 @@
 // switchyard out across open land, off every street, sidewalk and the raceway.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOILERS, CAP, CHIMNEY, CHIMNEYS, CONVEYOR, CONVEYOR_LEGS, FLUE, FLUES, FLUE_LEGS, FUEL_YARD, GANTRIES, GANTRY, HALL, HALL_SOLIDS, FUEL_WALL, SWITCH_FENCE, WIRE, PYLON_KEEPS, HEAPS, POWER_SOLIDS, YARD_SOLIDS, POWER_TALLEST, PYLON, PYLONS, SWITCHYARD, TRANSFORMER, TRANSFORMERS, type PowerBox } from '../src/scripts/city3d/ironpower';
+import { HALL_DOOR, IRON_SPAWN, BOILERS, CAP, CHIMNEY, CHIMNEYS, CONVEYOR, CONVEYOR_LEGS, FLUE, FLUES, FLUE_LEGS, FUEL_YARD, GANTRIES, GANTRY, HALL, HALL_SOLIDS, FUEL_WALL, SWITCH_FENCE, WIRE, PYLON_KEEPS, HEAPS, POWER_SOLIDS, YARD_SOLIDS, POWER_TALLEST, PYLON, PYLONS, SWITCHYARD, TRANSFORMER, TRANSFORMERS, type PowerBox } from '../src/scripts/city3d/ironpower';
 import { IRON_BLOCKS, IRON_PATHS, PATH_W, distTo, inIronside, inside, toStreet, type Pt, type Rect } from '../src/scripts/city3d/industry';
 import { EMPORIUM_ROOF } from '../src/scripts/city3d/projects';
 import { PLAN, onSlab } from '../src/scripts/city3d/streetplan';
@@ -13,6 +13,8 @@ import { SOLIDS as ALL_SOLIDS } from '../src/scripts/city3d/solids';
 import { FLIGHTS, PERIOD, REACH, poseAt } from '../src/scripts/city3d/airfield';
 import { BASE_FLIGHTS } from '../src/scripts/city3d/airbaseflights';
 import { WALK_W } from '../src/scripts/city3d/layout';
+import { PLACES } from '../src/scripts/city3d/places';
+import { LIVE_PLACES } from '../src/scripts/city3d/live';
 import { keptOff } from '../src/scripts/city3d/landuse';
 import { rollsAt } from '../src/scripts/city3d/rolls';
 
@@ -134,4 +136,16 @@ test('the wires and the land under the pylons: clear of the gantries and the rin
     assert.ok(keptOff(x, z) !== null, `a tree could stand under pylon ${i}`);
     for (const dx of [-PYLON.foot, PYLON.foot]) for (const dz of [-PYLON.foot, PYLON.foot]) assert.ok(keptOff(x + dx, z + dz) !== null, `a tree at pylon ${i}'s foot`);
   }
+});
+
+test("Ironside Works' one place: arriving on the yard before the turbine hall's door, facing it", () => {
+  const p = PLACES.find((q) => q.id === 'ironside')!;
+  assert.ok(p && p.kind === 'spot' && p.spot === 'ironside' && LIVE_PLACES.some((q) => q.id === 'ironside'));
+  assert.deepEqual(p.at, IRON_SPAWN);
+  // (forward is (-sin yaw, -cos yaw): straight at the door, a few steps off)
+  const [dx, dz] = [HALL_DOOR.x - p.at.x, HALL_DOOR.z - p.at.z];
+  const d = Math.hypot(dx, dz);
+  assert.ok(d > 2.5 && d < 6 && (dx * -Math.sin(p.at.yaw) + dz * -Math.cos(p.at.yaw)) / d > 0.99);
+  assert.ok(inside(IRON_BLOCKS.find((b) => b.id === 'iron-core')!.poly, [p.at.x, p.at.z]));
+  for (const s of ALL_SOLIDS) assert.ok(p.at.x < s[0] - 0.4 || p.at.x > s[2] + 0.4 || p.at.z < s[1] - 0.4 || p.at.z > s[3] + 0.4, `arriving in ${s}`);
 });

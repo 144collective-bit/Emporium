@@ -20,7 +20,7 @@ import { departuresRoadY, departuresSlope } from './airfield';
 import { heightAt, onHills, riseAlong } from './terrain';
 import { WATER_Y } from './river';
 import { DECK_Y as BOARDWALK_Y, STROLL, boatZ } from './waterfront';
-import { JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
+import { IRON_TRUCK_ROUTE, JUNCTIONS, ROUTES, SOUTH_BUS_ROUTE, SPOTS, climbOn, heightOn, lightState, phaseAt, pointOn, rightOf, type Junction, type Phase, type Pt, type Route } from './routes';
 import { BAR, barLean, CARS, CAR_SCALE, PAINTS, carGeometry, carMaterials, theFarCars, trailerGeometry, type CarId } from './cars';
 import { BIKES, type BikeId } from './mybike';
 import { DRIVER_SCALE } from './carinside';
@@ -28,10 +28,11 @@ import { riderRoot } from './acts';
 import { BAYS, BAY_DWELL, BIKE_MIX, BIKE_PAINTS, PIN_TO_MIDDLE, RIG_LEN, barLit, rigAlong, trafficLean } from './fleet';
 import { isNear, tileKey, tileOf } from './tiles';
 import { hideFar } from './lod';
-import { clearings, makeWay, wayFace } from './makeway';
+import { clearings, gaze, makeWay, quiet, wayFace } from './makeway';
 import type { Idle } from './landmarks';
 import { TRENCH_WALKS } from './projects';
 import { SOUTH_BUS_PAINT, SOUTH_WALKS } from './southpeople';
+import { worksOf } from './ironworks';
 import { SLAB_Y as ENDS_SLAB } from './endswood';
 import { southLift } from './southground';
 import { UPTOWN_PEOPLE, UPTOWN_WALKS } from './uptownlife';
@@ -225,15 +226,20 @@ const crestHome = () => homeOf(CREST_RECT, TOUR_PAINT, CREST_MIX);
 const sunHome = () => homeOf(SUNRIDGE_RECT, SCHOOL_BUS_PAINT, SUN_MIX);
 /** The Neon Mile's (strip.ts, docs/strip-plan.md Phase 5): its party bus, limos, taxis, supercars and town cars */
 const stripHome = () => homeOf(STRIP_RECT, '', STRIP_MIX, STRIP_LEAD, STRIP_PAINTS);
-/** The south's bus (docs/south-plan.md Phase 6c): on its own route round the High Road, the Circus and the village
- * (routes.ts `SOUTH_BUS_ROUTE`), put back only on it, in Aldwyn's Green's green */
-const southHome = (): Home | null => {
-  const spots = SPOTS.filter((s) => s.r === SOUTH_BUS_ROUTE);
-  if (SOUTH_BUS_ROUTE < 0 || !spots.length) return null;
+/** A home that's one route all its own: put back only on it */
+const routeHome = (route: number, rest: Pick<Home, 'bus' | 'lead' | 'paints'>): Home | null => {
+  const spots = SPOTS.filter((s) => s.r === route);
+  if (route < 0 || !spots.length) return null;
   const xs = spots.map((s) => s.x);
   const zs = spots.map((s) => s.z);
-  return { rect: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], spots, bus: SOUTH_BUS_PAINT, mix: [], lead: 'bus', paints: {} };
+  return { rect: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], spots, mix: [], ...rest };
 };
+/** The south's bus (docs/south-plan.md Phase 6c): on its own route round the High Road, the Circus and the village
+ * (routes.ts `SOUTH_BUS_ROUTE`), in Aldwyn's Green's green */
+const southHome = () => routeHome(SOUTH_BUS_ROUTE, { bus: SOUTH_BUS_PAINT, lead: 'bus', paints: {} });
+/** Ironside Haulage's truck (docs/industry-plan.md Phase 6c): between the depot and the Docks' gate (routes.ts
+ * `IRON_TRUCK_ROUTE`), in the garage's red */
+const ironHome = () => routeHome(IRON_TRUCK_ROUTE, { bus: '', lead: 'truck', paints: { truck: worksOf('depot').paint.wall } });
 /** The traffic's mix of cars, repeated (buses come first, as many as the quality tier allows, then the trucks and the patrol cars) */
 const MIX: CarId[] = ['hatch', 'sedan', 'van', 'hatch', 'pickup', 'sedan', 'coupe', 'hatch', 'sedan', 'van', 'pickup', 'exec'];
 /** The delivery trucks, in turn */
@@ -428,12 +434,13 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
   // The districts' own (docs/crestmont-plan.md Phase 8: Crestmont's tour bus and its coupes, town cars and supercars;
   // docs/suburb-plan.md Phase 5: Sunridge's school bus and its family cars), on the routes that keep mostly to their streets
   let extra = 0;
-  const south = southHome();
+  const [south, iron] = [southHome(), ironHome()];
   for (const [home, n] of [
     [crestHome(), nCrest],
     [sunHome(), nSun],
     [stripHome(), nStrip],
     ...(south ? ([[south, 1]] as const) : []),
+    ...(iron ? ([[iron, 1]] as const) : []),
   ] as const)
     for (let k = 0; k < n && home.spots.length; k++) {
       const v = newVehicle(total + extra++, k === 0 ? home.lead : home.mix[(k - 1) % home.mix.length], false, home.spots[Math.floor((((k * 7919) % 1000) / 1000) * home.spots.length)]);
@@ -958,20 +965,23 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
         tr.matrix.makeRotationFromQuaternion(q).setPosition(tr.x, ROAD_Y + th, tr.z);
       }
       v.near = !CROWD_VIEW.on || isNear(Math.hypot(v.x - CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, v.z - CROWD_VIEW.eye.z), farDist, v.near);
+      // (nor anything on a street a cut scene keeps empty: makeway.ts)
+      const off = !!quiet.rect && inRect(quiet.rect, v.x, v.z, 0);
       // (a bike far off isn't drawn at all: it has no far form, it's a speck)
       if (v.far >= 0) {
-        farCars.show(v.far, !v.near);
+        farCars.show(v.far, !v.near && !off);
         if (!v.near) farCars.place(v.far, M);
       }
       if (tr) {
-        farCars.show(tr.far, !v.near);
+        farCars.show(tr.far, !v.near && !off);
         if (!v.near) farCars.place(tr.far, tr.matrix);
       }
       const key = fleetKey(v);
       const f = fleets.get(key)!;
       const tf = tr ? fleets.get('trailer')! : null;
       let drawn = false;
-      if (v.near && !CROWD_VIEW.on) {
+      if (off) drawn = false;
+      else if (v.near && !CROWD_VIEW.on) {
         f.front.push(v);
         tf?.front.push(v);
         drawn = true;
@@ -1014,12 +1024,12 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       const tg = tr ? trailerGeometry() : null;
       const back = tr ? tr.matrix : M;
       for (let k = 0; k < 2; k++) {
-        lamp(head, hi++, M, bg ? (k ? null : bg.head) : g!.head[k]);
-        lamp(tail, ti++, back, bg ? (k ? null : bg.tail) : (tg ?? g!).tail[k], v.brake ? TAIL_BRAKE : TAIL_DIM);
+        lamp(head, hi++, M, off ? null : bg ? (k ? null : bg.head) : g!.head[k]);
+        lamp(tail, ti++, back, off ? null : bg ? (k ? null : bg.tail) : (tg ?? g!).tail[k], v.brake ? TAIL_BRAKE : TAIL_DIM);
       }
       // The indicators: the turning side's two lenses (right is +z, the car's left -z) while the flash is on; both
       // sides (the hazards) on a truck standing at its bay
-      const on = (v.turn || v.hazard) && blinkOn(t, v.seed);
+      const on = !off && (v.turn || v.hazard) && blinkOn(t, v.seed);
       for (let k = 0; k < 4; k++) {
         const side = k % 2 === 0 ? 'R' : 'L';
         if (on && !bg && (v.hazard || side === v.turn)) lamp(tail, ti, k < 2 ? M : back, k < 2 ? g!.turn[k] : (tg ? tg.turn[k - 2] : g!.turn[k]), AMBER, LENS);
@@ -1028,14 +1038,14 @@ function buildTraffic(scene: THREE.Scene, opts: LifeOpts, tick: (f: Tick) => voi
       }
       // A patrol car's light bar, now and then (fleet.ts)
       if (v.bar >= 0) {
-        const lit = barLit(t, v.seed);
+        const lit = off ? 0 : barLit(t, v.seed);
         for (const k of [0, 1] as const) {
           const i = nVeh * PER_CAR + v.bar * 2 + k;
           if (lit === k + 1) lamp(tail, i, M, [BAR.x * CAR_SCALE, BAR.y * CAR_SCALE, (k ? 1 : -1) * BAR.z * BAR_LEAN * CAR_SCALE], BAR_COL[k], BAR_SCALE);
           else tail.setMatrixAt(i, NONE);
         }
       }
-      beamPos.set([v.x + v.fx * (v.len / 2 + 1.4), 0.06, v.z + v.fz * (v.len / 2 + 1.4)], idx * 3);
+      beamPos.set([v.x + v.fx * (v.len / 2 + 1.4), off ? -50 : 0.06, v.z + v.fz * (v.len / 2 + 1.4)], idx * 3);
     });
     for (const f of fleets.values()) {
       let k = 0;
@@ -1464,8 +1474,11 @@ function buildPeople(scene: THREE.Scene, opts: LifeOpts, crowd: Idle[], tick: (f
       const playAt = (c: CrowdClip) => t / secondsOf(c) + seed;
       // Turn corners over a few frames instead of snapping
       if (Number.isNaN(p.face)) p.face = p.ry;
-      const turn = Math.atan2(Math.sin(p.ry - p.face), Math.cos(p.ry - p.face));
-      p.face += turn * Math.min(1, dt * 9);
+      // (a film's to watch, makeway.ts `gaze`: whoever's stood by turns to it, no quicker than they would)
+      const drawn = gaze.on && p.kind === 'idle' && !(p.act && seated(clipOf(p.act, 'idle'))) && Math.hypot(p.x - gaze.cx, p.z - gaze.cz) < gaze.r;
+      const ry = drawn ? Math.atan2(gaze.x - p.x, gaze.z - p.z) : p.ry;
+      const turn = Math.atan2(Math.sin(ry - p.face), Math.cos(ry - p.face));
+      p.face += turn * Math.min(1, dt * (drawn ? 3.5 : 9));
       const y = p.lift ? ENDS_SLAB + southLift(p.x, p.z) : p.act && seated(clipOf(p.act, 'idle')) ? (p.y ?? SLAB) - SEAT_DROP : (p.y ?? SLAB);
       // (an idle only sometimes there, the civic square's people by day: out of the world the rest of the time)
       if (p.when && p.home) {

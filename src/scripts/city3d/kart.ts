@@ -34,6 +34,7 @@
  */
 import * as THREE from 'three';
 import { createDegen, type Degen, type Outfit } from './character';
+import { playerDegen } from './playerfig';
 import type { Sfx } from './combat';
 import type { ClassId } from './catalog';
 import { COUNTDOWN, CUPS, NO_INPUT, T, TICK, createKartSim, tune, type CupId, type KartEvent, type KartInput, type KartSim, type Racer } from './kart-sim';
@@ -691,7 +692,7 @@ export function createKartRace(d: KartRaceDeps): KartRace {
     }
     let degen: Degen | null = null;
     if (outfit) {
-      degen = createDegen(outfit, detail);
+      degen = (look ? playerDegen : createDegen)(outfit, detail);
       kart.seat(degen);
     }
     const flames = kart.exhausts.map(([x, y, z]) => {

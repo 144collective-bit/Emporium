@@ -4,7 +4,8 @@
 // growing on them; the water held in by its banks and dams.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASTERLY, CIVIC, EASE, FENCE, HOTEL, HOTEL_PALMS, OVERLOOK, RESERVOIR, SITE_CUT, SITE_DOORS, SITE_LEVELS, SITE_SOLIDS, SITE_SPAWNS, TALLEST, onSite } from '../src/scripts/city3d/crestsites';
+import { ASTERLY, CIVIC, EASE, FENCE, HOTEL, OVERLOOK, RESERVOIR, SITE_CUT, SITE_DOORS, SITE_LEVELS, SITE_SOLIDS, SITE_SPAWNS, TALLEST } from '../src/scripts/city3d/crestsites';
+import { HOTEL_PALMS, onSite } from '../src/scripts/city3d/crestbeds';
 import { BED, CREST_LAMPS, FLATS_X, BOULEVARD, nearHillRoad } from '../src/scripts/city3d/crestmont';
 import { KEPT } from '../src/scripts/city3d/estates';
 import { MANSIONS, onMansion } from '../src/scripts/city3d/mansions';
@@ -146,7 +147,7 @@ test("THE ASTERLY (the premium upgrade's Phase 4): off the overlook's falling si
 });
 
 test("the station garden (H22): on the station's block, its paths reaching its edges, its beds clear of the paths and the station", async () => {
-  const { STATION_GARDEN: G } = await import('../src/scripts/city3d/crestsites');
+  const { STATION_GARDEN: G } = await import('../src/scripts/city3d/crestbeds');
   const { SOLIDS } = await import('../src/scripts/city3d/solids');
   const [bx0, bz0, bx1, bz1] = G.block;
   const inBlock = (r: number[]) => r[0] >= bx0 - 1e-6 && r[1] >= bz0 - 1e-6 && r[2] <= bx1 + 1e-6 && r[3] <= bz1 + 1e-6;

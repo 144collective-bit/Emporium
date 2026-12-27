@@ -1142,6 +1142,9 @@
   clip-path: var(--notch-2);
 }
 /* the selector: a blinking ▶ on the row the keyboard or the d-pad is on */
+.set-row[hidden] {
+  display: none;
+}
 .set-row::before {
   content: "▶";
   position: absolute;

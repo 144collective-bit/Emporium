@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CUT, MANSARD, MANSIONS, NEW_LOTS, PAD_EASE, TALLEST, TURRET, topOf } from '../src/scripts/city3d/mansions';
 import { GROVES, MEADOWS, VINEYARDS, onLand } from '../src/scripts/city3d/crestland';
-import { onSite } from '../src/scripts/city3d/crestsites';
+import { onSite } from '../src/scripts/city3d/crestbeds';
 import { onTrail } from '../src/scripts/city3d/crestcover';
 import { ROOF_DECKS } from '../src/scripts/city3d/crestgrand';
 

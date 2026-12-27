@@ -3,7 +3,8 @@
  * each row a label, what's worn and its colours. A character's head (docs/characters-plan.md) names him in the Face
  * row, with nothing over his head or eyes whatever's saved.
  */
-import { CHARACTERS, CHARACTER_LOOKS, CUTS, DEFAULT_LOOK, type CharacterId, EYE_STYLES, FACE_GEAR, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PATTERNS, type Look, type MarkId } from '../net/profile-data';
+import { CHARACTERS, CUTS, DEFAULT_LOOK, type CharacterId, EYE_STYLES, FACE_GEAR, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PATTERNS, type Look, type MarkId } from '../net/profile-data';
+import { CHARACTER_LOOKS } from '../net/swatches';
 
 const FITS: Record<Look['kind'], string> = { suit: 'Classic Suit', hoodie: 'Drop Hoodie', track: 'Track Jacket', varsity: 'Varsity Jacket', puffer: 'Puffer Jacket', bomber: 'Bomber Jacket', coach: 'Coach Jacket', vest: 'Puffer Vest', tee: 'Heavy Tee', shell: 'Tech Shell', trucker: 'Trucker Jacket', hivis: 'Hi-Vis Vest', hivisjacket: 'Hi-Vis Jacket', chore: 'Chore Coat', coveralls: 'Coveralls', blazer: 'Blazer', shirt: 'Oxford Shirt', double: 'Double-Breasted', waistcoat: 'Waistcoat', overcoat: 'Overcoat' };
 const BOTTOMS: Record<Look['bottoms'], string> = { trousers: 'Suit Trousers', joggers: 'Joggers', trackpants: 'Track Pants', cargo: 'Cargo Pants', shorts: 'Shorts', denim: 'Relaxed Denim', work: 'Work Trousers', chinos: 'Chinos' };

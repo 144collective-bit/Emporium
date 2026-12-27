@@ -55,6 +55,7 @@ export const LIVE_PLACES = [
   { id: 'vellano', name: 'Vellano Motor Salon' },
   { id: 'solenne', name: 'Solenne' },
   { id: 'harbourmaster', name: "Harbour Master's office" },
+  { id: 'ironside', name: 'Ironside Works' },
   { id: 'sunclub', name: 'Sunridge Club' },
   { id: 'sunpark', name: 'Sunridge Park' },
   { id: 'sunschool', name: 'Sunridge Elementary' },
@@ -69,6 +70,10 @@ export const LIVE_PLACES = [
   { id: 'lot9', name: 'Lot 9' },
   { id: 'northgate', name: 'Northgate Air Base' },
   { id: 'lakehouse', name: 'The Lakehouse Café' },
+  { id: 'larkgeneral', name: 'Larkhill General' },
+  { id: 'larkuni', name: 'Larkhill University' },
+  { id: 'larkbotanic', name: 'The Botanic Garden' },
+  { id: 'larkboat', name: 'The Boathouse' },
   { id: 'endswood', name: 'Endswood Estate' },
   { id: 'aldwyns', name: "St Aldwyn's" },
   { id: 'bunker', name: 'Bunker Sound' },
@@ -84,27 +89,50 @@ export const LIVE_PLACES = [
 ] as const satisfies readonly { id: string; name: string }[];
 export type LivePlaceId = (typeof LIVE_PLACES)[number]['id'];
 
-export type FeatureId = 'walk' | 'drive' | 'fly' | 'karts' | 'fight' | 'guns' | 'prizes' | 'taxi' | 'metro' | 'riverbus' | 'monorail' | 'cablecar' | 'boat' | 'travel' | 'golf' | 'deeds' | 'scenes';
-/** The features that can be closed, and what closing each one stops */
-export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = [
-  { id: 'walk', name: 'Walk mode', stops: 'Walking into the city (the Walk switch and every Walk in)' },
-  { id: 'drive', name: 'Driving', stops: 'Getting into your car or kart, and the garage' },
-  { id: 'fly', name: 'Flying', stops: 'The hangar and getting into your aircraft' },
-  { id: 'karts', name: 'Karting', stops: 'The raceway\'s clubhouse (races, karts, boards)' },
-  { id: 'fight', name: 'Fighting', stops: "The Fight Club's trainer" },
-  { id: 'guns', name: 'Gun stores', stops: 'The gun store counters (a gun already carried still fires)' },
-  { id: 'prizes', name: 'Prizes', stops: 'The Dorras from kart races, series and bouts: they run and pay 0 (XP as before)' },
-  { id: 'taxi', name: 'Taxis', stops: "The world map's Taxi here" },
-  { id: 'metro', name: 'The metro', stops: 'The stations\' doors' },
-  { id: 'riverbus', name: 'The river bus', stops: 'Its piers\' gangways' },
-  { id: 'monorail', name: 'The monorail', stops: 'The Neon Mile monorail\'s station doors' },
-  { id: 'cablecar', name: 'The cable car', stops: "Highcrest cable car's station doors" },
-  { id: 'boat', name: 'Boat hire', stops: 'Taking the hire boat by Downtown pier' },
-  { id: 'travel', name: 'Fast travel', stops: "The world map's Fast travel" },
-  { id: 'golf', name: 'Golf', stops: "Knob Hill Golf Club's Play golf (docs/golf-game-plan.md)" },
-  { id: 'deeds', name: 'Homes', stops: 'Going in' },
-  { id: 'scenes', name: 'Cut scenes', stops: 'The short scenes in play (waking up, the Emporium, the first bout) and their replays' },
+export type FeatureId = 'walk' | 'drive' | 'fly' | 'karts' | 'fight' | 'guns' | 'prizes' | 'taxi' | 'metro' | 'riverbus' | 'monorail' | 'cablecar' | 'boat' | 'travel' | 'golf' | 'deeds' | 'scenes' | 'story';
+/** The features that can be closed, by the names their closed lines say */
+const FEATURES: { id: FeatureId; name: string }[] = [
+  { id: 'walk', name: 'Walk mode' },
+  { id: 'drive', name: 'Driving' },
+  { id: 'fly', name: 'Flying' },
+  { id: 'karts', name: 'Karting' },
+  { id: 'fight', name: 'Fighting' },
+  { id: 'guns', name: 'Gun stores' },
+  { id: 'prizes', name: 'Prizes' },
+  { id: 'taxi', name: 'Taxis' },
+  { id: 'metro', name: 'The metro' },
+  { id: 'riverbus', name: 'The river bus' },
+  { id: 'monorail', name: 'The monorail' },
+  { id: 'cablecar', name: 'The cable car' },
+  { id: 'boat', name: 'Boat hire' },
+  { id: 'travel', name: 'Fast travel' },
+  { id: 'golf', name: 'Golf' },
+  { id: 'deeds', name: 'Homes' },
+  { id: 'scenes', name: 'Cut scenes' },
+  { id: 'story', name: "Lot 9's story" },
 ];
+/** What closing each one stops, for the command center: apart, and dropped from the page, which never says it */
+const STOPS: Record<FeatureId, string> = {
+  walk: 'Walking into the city (the Walk switch and every Walk in)',
+  drive: 'Getting into your car or kart, and the garage',
+  fly: 'The hangar and getting into your aircraft',
+  karts: 'The raceway\'s clubhouse (races, karts, boards)',
+  fight: "The Fight Club's trainer",
+  guns: 'The gun store counters (a gun already carried still fires)',
+  prizes: 'The Dorras from kart races, series and bouts: they run and pay 0 (XP as before)',
+  taxi: "The world map's Taxi here",
+  metro: 'The stations\' doors',
+  riverbus: 'Its piers\' gangways',
+  monorail: 'The Neon Mile monorail\'s station doors',
+  cablecar: "Highcrest cable car's station doors",
+  boat: 'Taking the hire boat by Downtown pier',
+  travel: "The world map's Fast travel",
+  golf: "Knob Hill Golf Club's Play golf (docs/golf-game-plan.md)",
+  deeds: 'Going in',
+  scenes: 'The short scenes in play (waking up, the Emporium, the first bout) and their replays',
+  story: "Lot 9's clues and Wick by its fire (docs/lot9-story-plan.md)",
+};
+export const LIVE_FEATURES: { id: FeatureId; name: string; stops: string }[] = /* @__PURE__ */ FEATURES.map((f) => ({ ...f, stops: STOPS[f.id] }));
 
 /** Open or closed, and a line to say why (or when it's back) */
 export interface Gate {
@@ -138,7 +166,7 @@ export const TEXT_MAX = { note: 120, banner: 140, maintenance: 280 };
 export const DEFAULT_MAINTENANCE = 'Sector 7 is closed for a little while for an update. Back soon.';
 
 const PLACE_IDS = new Set<string>(LIVE_PLACES.map((p) => p.id));
-const FEATURE_IDS = new Set<string>(LIVE_FEATURES.map((f) => f.id));
+const FEATURE_IDS = new Set<string>(FEATURES.map((f) => f.id));
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -199,7 +227,7 @@ export const bannersAt = (live: Live, now: number) => live.banners.filter((b) =>
 export const closedLine = (name: string, g: Gate) => g.note || `${name} is closed for now. Back soon.`;
 
 /** A feature's name, for its closed line */
-export const featureName = (id: FeatureId) => LIVE_FEATURES.find((f) => f.id === id)!.name;
+export const featureName = (id: FeatureId) => FEATURES.find((f) => f.id === id)!.name;
 
 /** Two copies saying the same: nothing on screen needs to change */
 export const sameLive = (a: Live, b: Live) => JSON.stringify(a) === JSON.stringify(b);

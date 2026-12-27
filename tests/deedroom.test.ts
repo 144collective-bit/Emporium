@@ -14,6 +14,7 @@ import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
 import { BUNGALOWS } from '../src/scripts/city3d/council';
 import { at as onBungalow, SPOT } from '../src/scripts/city3d/bungalowdress';
 import { inSealed, sealedCamera, sealedFloor, sealedSeats, sealedWall, setSealed } from '../src/scripts/city3d/sealed';
+import { sealRoom } from '../src/scripts/city3d/sealedroom';
 import { SOLIDS } from '../src/scripts/city3d/solids';
 import { doorAnswer, pretendHolders } from '../src/scripts/net/deeds';
 import { pretendName, readAnswer } from '../src/scripts/net/door';
@@ -137,7 +138,7 @@ test('the room is found by where he is, under the ground, and is nothing to anyb
   const spot = goingIn(D);
   const street = ground(spot.x, spot.z, SLAB);
   assert.equal(inSealed(spot.x, spot.z, ROOM.floor), false, 'no room until a door has opened');
-  setSealed(roomAt(D.mid));
+  setSealed(sealRoom(roomAt(D.mid)));
   try {
     assert.equal(ground(spot.x, spot.z, SLAB + spot.y), ROOM.floor, 'the fade puts him on its floor');
     assert.equal(ground(spot.x, spot.z, SLAB), street, 'the ground over it is as it was');
@@ -162,7 +163,7 @@ test('every home: in at its own door, out by it and no other', () => {
   const ground = createGroundHeight({ leavesOpen: () => true });
   for (const d of DEED_DOORS) {
     const spot = goingIn(d);
-    setSealed(roomAt(d.mid));
+    setSealed(sealRoom(roomAt(d.mid)));
     try {
       assert.equal(ground(spot.x, spot.z, SLAB + spot.y), ROOM.floor, d.home);
       assert.equal(homeInside(spot.x, spot.z, ROOM.floor), d.home);
@@ -185,8 +186,9 @@ test('people in a home and people in the street are kept apart, whether or not a
 
 test("the page never loads the server's rule or its list of homes, and only a build with a game server has the doors", () => {
   const read = (f: string) => readFileSync(`src/scripts/city3d/${f}`, 'utf8');
-  for (const f of ['deed-ui.ts', 'deeddoors.ts', 'deedroom.ts', 'deedlooks.ts', 'deedroom3d.ts', 'sealed.ts', 'index.ts']) assert.ok(!/net\/deeds'|deedhomes/.test(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')), f);
-  assert.match(read('index.ts'), /const net = server \? await Promise\.all\(\[[^\]]*import\('\.\/deed-ui'\)\]\) : null;/);
+  for (const f of ['deed-ui.ts', 'deeddoors.ts', 'deedroom.ts', 'deedlooks.ts', 'deedroom3d.ts', 'sealed.ts', 'sealedroom.ts', 'netparts.ts', 'index.ts']) assert.ok(!/net\/deeds'|deedhomes/.test(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')), f);
+  assert.match(read('index.ts'), /const net = server && wallet \? \(await import\('\.\/netparts'\)\)/);
+  assert.ok(!/from '\.\/(deed-ui|netparts|sealedroom|deedroom|multiplayer|online)'/.test(read('index.ts').replace(/^import type .*$/gm, '')), 'none of it in the boot');
   // (nothing here may ask a wallet for anything)
   assert.ok(!/eth_|wallet|sendTransaction/i.test(read('deed-ui.ts').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')));
 });

@@ -12,6 +12,7 @@ import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
 import { lazy } from './lazy';
 import { inSealed, setSealed } from './sealed';
+import { sealRoom } from './sealedroom';
 
 type Spot = { x: number; y: number; z: number };
 export interface DeedDeps {
@@ -83,7 +84,7 @@ export function createDeeds(d: DeedDeps) {
       const g = await roomFor(door.home).catch(() => null);
       if (!g || !d.still(from)) return;
       g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
-      setSealed(roomAt(door.mid));
+      setSealed(sealRoom(roomAt(door.mid)));
       d.go(goingIn(door), 'Your home');
     } finally {
       asking = false;

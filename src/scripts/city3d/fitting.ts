@@ -13,7 +13,8 @@
  * The preview is the podium stage (stage.ts): a small second renderer with
  * the city's own ink outlines, drawing only while the panel is open.
  */
-import { CHARACTERS, CHARACTER_LOOKS, CUTS, DEFAULT_LOOK, HAT_MARK_IDS, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PALETTE, PATTERNS, RANGES, safeColour, type Bag, type Bottoms, type CharacterId, type Cut, type EyeStyle, type FaceGear, type Hat, type Look, type MarkId, type PatternId, type Range, type ShoeStyle } from '../net/profile-data';
+import { CHARACTERS, CUTS, DEFAULT_LOOK, HAT_MARK_IDS, HEAD_SHAPES, MARKS, coversEyes, MARK_SLOTS, PATTERNS, RANGES, safeColour, type Bag, type Bottoms, type CharacterId, type Cut, type EyeStyle, type FaceGear, type Hat, type Look, type MarkId, type PatternId, type Range, type ShoeStyle } from '../net/profile-data';
+import { CHARACTER_LOOKS, PALETTE } from '../net/swatches';
 import { MARK_ART } from './marks';
 import { CHOICES, isPlaying, pickCharacter, theirOutfit, wearsTheirOutfit } from './lookrows';
 import type { Stage } from './stage';

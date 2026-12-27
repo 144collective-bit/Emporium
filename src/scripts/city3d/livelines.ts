@@ -38,6 +38,7 @@ export const LIVE_IDS = [
   'orbit',
   'sphere',
   'harbourmaster',
+  'ironside',
   'hotel',
   'civichall',
   'golfclub',
@@ -51,6 +52,10 @@ export const LIVE_IDS = [
   'lot9',
   'northgate',
   'lakehouse',
+  'larkgeneral',
+  'larkuni',
+  'larkbotanic',
+  'larkboat',
   'pier',
   'nightmarket',
   'trenches',
@@ -165,6 +170,9 @@ export function liveLine(id: string, t = Date.now()): string | null {
       const hw = highWater(s);
       return hw.wait < 1800 ? `ORCA STAR alongside · High water now` : `ORCA STAR alongside · High water at ${hw.at}`;
     }
+    // (the owner's pick, 2026-12-26: the chimneys smoke day and night, ironlife.ts)
+    case 'ironside':
+      return "Smoke's up";
     case 'hotel':
       if (between(h, 6, 11)) return 'Breakfast on the terrace till eleven';
       if (between(h, 11, 15)) return 'Check-in from three · Pool open';
@@ -228,6 +236,20 @@ export function liveLine(id: string, t = Date.now()): string | null {
       if (between(h, 11, 17)) return 'Tables over the water · Opening soon';
       if (between(h, 17, 21)) return 'Lanterns on the deck · Bandstand nearby';
       return 'Shutters down · The lake to itself';
+    case 'larkgeneral':
+      if (between(h, 8, 20)) return 'Front desk staffed · Opening soon';
+      return 'Night desk lit · Quiet on the wards';
+    case 'larkuni':
+      if (between(h, 8, 18)) return 'Term time · Lectures on';
+      if (between(h, 18, 23)) return 'Lanterns lit · Library open late';
+      return 'Gates open · The quad to itself';
+    case 'larkbotanic':
+      if (between(h, 8, 18)) return 'Gates open · Glasshouse opening soon';
+      return 'Gates open · Lanterns on the paths';
+    case 'larkboat':
+      if (between(h, 6, 10)) return 'Crews out early · Opening soon';
+      if (between(h, 10, 19)) return 'Boats on the racks · Opening soon';
+      return 'Doors shut · The river to itself';
     case 'northgate':
       if (between(h, 9, 17)) return "Gates shut · Visitors' centre opening soon";
       if (between(h, 17, 22)) return 'Fence lights on · Gates shut';

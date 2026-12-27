@@ -6,7 +6,8 @@
  * half is one room, a lounge and a kitchen; behind a partition, the bedroom and the bathroom. It's a little inside the
  * drawn house (5 deep, 5.3 wide without its garage), its door where the drawn one is.
  */
-import type { SealedRect, SealedRoom, SealedSeat } from './sealed';
+import type { SealedRect, SealedSeat } from './sealed';
+import type { SealedRoom } from './sealedroom';
 
 export const ROOM = { x: 2.35, z: 2.5, ceil: 1.5, floor: -2.45 } as const;
 /** The front door's middle along the front wall, its half width and height; how far in the prompt and the fade stand */

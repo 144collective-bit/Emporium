@@ -48,6 +48,9 @@ function segDist(p: Pt, a: Pt, c: Pt) {
 /** A line's wander off straight, about 3 either way */
 const wander = (a: number, b: number) => 2.6 * Math.sin(a * 0.045 + b * 0.13) + 1.2 * Math.sin(a * 0.11 + b * 0.07 + 1.3);
 
+/** Round the south's field hedges (nothing further off than their margin need be measured against them) */
+const SOUTH_PTS = SOUTH_HEDGES.flat();
+const SOUTH_BOX = [Math.min(...SOUTH_PTS.map((p) => p[0])), Math.min(...SOUTH_PTS.map((p) => p[1])), Math.max(...SOUTH_PTS.map((p) => p[0])), Math.max(...SOUTH_PTS.map((p) => p[1]))];
 /** Open land a hedge may cross: outside the ring, clear of its reach, inside the wall, nothing kept there */
 export function hedgeOpen(x: number, z: number) {
   const [wx0, wz0, wx1, wz1] = WORLD_BOUNDS;
@@ -56,7 +59,8 @@ export function hedgeOpen(x: number, z: number) {
   // (never through the copses on the stadium's old land: stadiumroad.ts, the loop's H21)
   for (const { at, r } of COPSES) if (Math.hypot(x - at[0], z - at[1]) < r + 2.5) return false;
   // (never on or beside the south's own field hedges: south.ts `HEDGES`)
-  for (const line of SOUTH_HEDGES) for (let i = 1; i < line.length; i++) if (segDist([x, z], line[i - 1], line[i]) < 8) return false;
+  if (x > SOUTH_BOX[0] - 8 && z > SOUTH_BOX[1] - 8 && x < SOUTH_BOX[2] + 8 && z < SOUTH_BOX[3] + 8)
+    for (const line of SOUTH_HEDGES) for (let i = 1; i < line.length; i++) if (segDist([x, z], line[i - 1], line[i]) < 8) return false;
   // (never on the golf course, which no keep holds: golflift.ts)
   if (x > GOLF_RECT[0] - 4 && z > GOLF_RECT[1] - 4 && x < GOLF_RECT[2] + 4 && z < GOLF_RECT[3] + 4) return false;
   // (the air base's fenced ground too, a margin round it: its keep is only its fence's line and what's by it)

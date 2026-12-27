@@ -3,25 +3,8 @@
 // el's pillars and spans, sodium lamps (trenches.ts) and the hood's sound (ambience.ts). Nothing in anyone's way.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  BARRIERS,
-  BOOMBOXES,
-  CAR_PARKS,
-  DUMPSTER,
-  DUMPSTERS,
-  EL_PILLARS,
-  EL_SPANS,
-  GRIT_SOLIDS,
-  PATCHES,
-  PIT,
-  TRASH,
-  YARDS,
-  YARD_TREES,
-  barrierRect,
-  boarded,
-  shuttered,
-  taken,
-} from '../src/scripts/city3d/grit';
+import { BARRIERS, BOOMBOXES, CAR_PARKS, DUMPSTER, DUMPSTERS, EL_PILLARS, EL_SPANS, GRIT_SOLIDS, PATCHES, PIT, YARDS, YARD_TREES, barrierRect, boarded, shuttered, taken } from '../src/scripts/city3d/grit';
+import { TRASH } from '../src/scripts/city3d/grittrash';
 import { AMENITIES, BAYS, BAY_CARS, COMMONS_SOLIDS, REC, amenityWay, doorWay, overlaps, towerRects } from '../src/scripts/city3d/commons';
 import { CORNER_SHOPS, PROJECT_SOLIDS, THE_BLOCK, TOWERS, rows } from '../src/scripts/city3d/projects';
 import { EDGES, EDGE_H, EDGE_W, STREETWALL_SOLIDS } from '../src/scripts/city3d/streetwall';

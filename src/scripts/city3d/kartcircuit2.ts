@@ -77,9 +77,14 @@ export function radius3(a: Pt, b: Pt, c: Pt): number {
 function relax(C: Pt[], rmin: number): Pt[] {
   let cur = C.map((p) => [...p] as Pt);
   const n = cur.length;
+  // (which corners are too tight, measured again only where a point of theirs moved: the raceway's rules load with the
+  // city, and measuring every corner every pass was most of their time)
+  const tight = new Uint8Array(n);
+  const measure = (i: number) => (tight[i] = radius3(cur[(i - 3 + n) % n], cur[i], cur[(i + 3) % n]) < rmin ? 1 : 0);
+  for (let i = 0; i < n; i++) measure(i);
   for (let pass = 0; pass < 4000; pass++) {
     const mark = new Set<number>();
-    for (let i = 0; i < n; i++) if (radius3(cur[(i - 3 + n) % n], cur[i], cur[(i + 3) % n]) < rmin) for (let d = -10; d <= 10; d++) mark.add((i + d + n) % n);
+    for (let i = 0; i < n; i++) if (tight[i]) for (let d = -10; d <= 10; d++) mark.add((i + d + n) % n);
     if (!mark.size) break;
     const next = cur.map((p) => [...p] as Pt);
     for (const i of mark) {
@@ -87,6 +92,7 @@ function relax(C: Pt[], rmin: number): Pt[] {
       next[i] = [cur[i][0] * 0.5 + (a[0] + b[0]) * 0.25, cur[i][1] * 0.5 + (a[1] + b[1]) * 0.25];
     }
     cur = next;
+    for (const i of mark) for (const d of [-3, 0, 3]) measure((i + d + n) % n);
   }
   return cur;
 }

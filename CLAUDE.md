@@ -84,7 +84,8 @@ it and has been retired completely. Build only on what's here.
 | Crestmont and its hills | `docs/guide/crestmont.md` |
 | The golf course in the north-east corner (its layout, ground, holes, lakes, what's underfoot, its life; its plan `docs/golf-plan.md`, its game's `docs/golf-game-plan.md`) | `docs/guide/golf.md` |
 | Southbank Docks | `docs/guide/docks.md` |
-| Ironside Works (the industrial quarter in the west, being built: its land, streets, blocks and lamps; its plan `docs/industry-plan.md`) | `docs/guide/ironside.md` |
+| Ironside Works (the industrial quarter in the west: its land, streets, power station, water works, factories, scrapyard, life and place; its plan `docs/industry-plan.md`) | `docs/guide/ironside.md` |
+| Larkhill (the hospital and university quarter east of Crestmont: its dressed roads, blocks, car-free lanes; its plan `docs/campus-plan.md`) | `docs/guide/larkhill.md` |
 | The Neon Mile, its resorts, shows and monorail | `docs/guide/neon-mile.md` |
 | Sunridge | `docs/guide/sunridge.md` |
 | Lot 9, its tunnel and the Field | `docs/guide/lot9.md` |
@@ -114,6 +115,7 @@ it and has been retired completely. Build only on what's here.
 | The owner's live settings (places and features switched from outside) | `docs/guide/live-settings.md` |
 | Wallet log-in, multiplayer, the game server | `docs/guide/multiplayer.md` |
 | Films: the director, the trailer, director's mode (`?director`), recording it to an MP4, the cut scenes in play (`docs/film-plan.md`) | `docs/guide/film.md` |
+| The video editor (`?editor`): channels, clips, the city's original music (`src/scripts/music/`), exporting an MP4 with sound, project files (its plan `docs/editor-plan.md`) | `docs/guide/editor.md` |
 | What the tests cover and how they run | `docs/guide/tests.md` |
 | Build mode and the grand station (both retired) | `docs/guide/retired.md` |
 | The nightly build loop (its standing sign-off, rules, the plan in hand and log); the improvement loop before it, closed 2026-12-24 | `docs/build-loop-plan.md`, `docs/improvement-loop-plan.md` |

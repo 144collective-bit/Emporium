@@ -27,6 +27,7 @@ import { SITE_SPAWNS } from './crestsites';
 import { GOLF_CLUBHOUSE } from './golflift';
 import { CORAL_SPAWNS } from './coral';
 import { HM_SPAWN } from './docksport';
+import { IRON_SPAWN } from './ironpower';
 import { SUN_SPAWNS } from './sunplaces';
 import { LOT9_SPAWN } from './lot9';
 import { ENDS_PLACE_IDS, ENDS_SPAWNS } from './endsplaces';
@@ -36,6 +37,7 @@ import { RESORTS } from './resorts';
 import { SPHERE_SPAWN } from './stripmarks';
 import { MONO_STATIONS } from './monorail';
 import { VISITOR_SPAWN } from './airbase';
+import { LARK_PLACE_IDS, LARK_SPAWNS } from './larkplaces';
 import { CABLE_STATIONS } from './cablecar';
 
 export type PlaceKind = 'spot' | 'lot' | 'metro' | 'riverbus' | 'mono' | 'tube' | 'cable';
@@ -96,6 +98,8 @@ export const PLACES: Place[] = [
   ...(['vellano', 'solenne'] as const).map((id): Place => ({ id, kind: 'spot', spot: id, at: CORAL_SPAWNS[id] })),
   // Southbank Docks' Harbour Master (docksport.ts): on the sidewalk, facing its door
   { id: 'harbourmaster', kind: 'spot', spot: 'harbourmaster', at: HM_SPAWN },
+  // Ironside Works (ironpower.ts, docs/industry-plan.md Phase 7): on the power station's yard, facing the turbine hall's door
+  { id: 'ironside', kind: 'spot', spot: 'ironside', at: IRON_SPAWN },
   // Sunridge's club, park and school (sunplaces.ts): on the loop's sidewalk in front of each, facing it
   ...(['sunclub', 'sunpark', 'sunschool'] as const).map((id): Place => ({ id, kind: 'spot', spot: id, at: SUN_SPAWNS[id] })),
   // The Neon Mile's resorts (resorts.ts): on the lot in front of each door
@@ -110,6 +114,9 @@ export const PLACES: Place[] = [
   { id: 'lakehouse', kind: 'spot', spot: 'lakehouse', at: LAKEHOUSE_SPAWN },
   // Endswood Estate's (endsplaces.ts): in front of the tenants' hall, St Aldwyn's west door and Bunker Sound's
   ...ENDS_PLACE_IDS.map((id): Place => ({ id, kind: 'spot', spot: id, at: ENDS_SPAWNS[id] })),
+  // Larkhill's (larkplaces.ts, docs/campus-plan.md Phase 7): at the hospital's entrance, the clock tower's gateway, the
+  // glasshouse's door and the boathouse's apron
+  ...LARK_PLACE_IDS.map((id): Place => ({ id, kind: 'spot', spot: id, at: LARK_SPAWNS[id] })),
   // City Hall (civic.ts): on the civic square at its steps' foot, facing them
   { id: 'cityhall', kind: 'spot', spot: 'cityhall', at: CITYHALL_SPAWN },
   // ...and the police headquarters and the courthouse either side of the square, facing their doors

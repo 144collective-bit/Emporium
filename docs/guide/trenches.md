@@ -146,7 +146,7 @@ keep it up to date when what it describes changes.
     (`YARD_TREES`, `PIT`); jersey barriers behind Bottom Street's car parks
     (`BARRIERS`, `JERSEY`, `CAR_PARKS`); a dumpster against a side wall of
     each tower but the walk-ups (`DUMPSTERS`) with bags beside it and in
-    some of the rows' alleys (`TRASH`); about two in five of the rows' shops
+    some of the rows' alleys (grittrash.ts `TRASH`); about two in five of the rows' shops
     shuttered (`shuttered()`, never a corner shop), windows boarded
     (`boarded()`); three boombox corners by walk-ups' stoops with folding
     chairs and neighbours (`BOOMBOXES`); since the variety plan's Phase 5

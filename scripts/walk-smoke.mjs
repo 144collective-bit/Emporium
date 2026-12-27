@@ -826,7 +826,19 @@ await scene(
     const from = await t.where();
     await t.step(`the scene at the doors, from ${from.join(', ')}`);
     await t.until('it to come in, or be left out', () => !document.querySelector('.film') || !!window.__film?.ready, null, 90000);
-    await t.page.waitForTimeout(1500);
+    // (its Sound button: on at a press, off at M, and neither skips it. Left out if the scene was)
+    if (await t.page.evaluate(film)) {
+      const lit = (v) => t.until(`the Sound button ${v ? 'on' : 'off'}`, (v) => !document.querySelector('.film.is-scene') || document.querySelector('[data-film-sound]')?.getAttribute('aria-pressed') === v, String(v), 30000);
+      await t.page.evaluate(() => document.querySelector('[data-film-sound]').click());
+      await lit(true);
+      await t.page.waitForTimeout(300);
+      if (!(await t.page.evaluate(film))) throw new Error('the Sound button skipped the scene');
+      await t.step('its Sound button turned the sound on, the scene still going');
+      await t.page.keyboard.press('m');
+      await lit(false);
+      await t.step('and M turned it off');
+    }
+    await t.page.waitForTimeout(500);
     await t.page.keyboard.press('Escape');
     await t.until('it skipped', () => !document.querySelector('.film'));
     const to = await t.where();
@@ -837,6 +849,151 @@ await scene(
     if (await t.page.evaluate(film)) throw new Error('the scene came again');
   },
   SLOW,
+  undefined,
+  '&scenes'
+);
+// Lot 9's (the owner's pick of 2026-12-26): in at its gate off the avenue, its scene all the way through, left standing where he was
+await scene(
+  'lot9scene',
+  '-19.4,507,1.571',
+  async (t) => {
+    const film = () => !!document.querySelector('.film.is-scene');
+    await t.page.keyboard.down('w');
+    await t.until("Lot 9's scene at its gate", film, null, 90000).finally(() => t.page.keyboard.up('w'));
+    const from = await t.where();
+    await t.step(`the scene at the gate, from ${from.join(', ')}`);
+    await t.until('it over, back in the game', () => !document.querySelector('.film'), null, 120000);
+    const to = await t.where();
+    if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.6) throw new Error(`moved by the scene, to ${to.join(', ')}`);
+    if (!(await t.page.evaluate(() => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('lot9')))) throw new Error('the scene not marked seen');
+    await t.step('played through, back where he was, marked seen');
+    await t.go('w', 0.8, 'walking on up the lane');
+    if (await t.page.evaluate(film)) throw new Error('the scene came again');
+  },
+  SLOW,
+  undefined,
+  '&scenes'
+);
+// Lot 9's story, Phase 1 (docs/lot9-story-plan.md): Wick by the fire, a clue looked at (its card, its pay, kept), shut with
+// F and by walking off, Wick saying more for it, and what's noticed listed in the hub's Missions tab
+await scene('lot9story', '-71.1,511.7,0', async (t) => {
+  const card = () => document.querySelector('[data-story]:not([hidden])')?.textContent ?? '';
+  const shut = () => !document.querySelector('[data-story]:not([hidden])');
+  const put = (x, z, yaw) => t.page.evaluate(([x, z, yaw]) => globalThis.__city.walk.enter({ x, z, yaw }), [x, z, yaw]);
+  await t.prompt('Talk');
+  await t.until("Wick's first line", () => /Fire's free/.test(document.querySelector('[data-story]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step(`Wick: ${(await t.page.evaluate(card)).replace(/\s+/g, ' ').trim()}`);
+  await t.prompt('Close');
+  await t.until('her card shut with F', shut, null, 30000);
+  for (const [id, label, x, z, says] of [
+    ['prints', 'Look', -42.9, 534.6, 'Nobody went in'],
+    ['cable', 'Look', -56.0, 531.0, 'goes down'],
+    ['sign', 'Look', -121.0, 522.6, 'no such street'],
+    ['photo', 'Look', -24.7, 508.8, 'no sky'],
+    ['dog', 'Look', -42.9, 539.0, 'listening'],
+    ['radio', 'Listen', -69.6, 512.2, 'station'],
+  ]) {
+    await put(x, z, 0);
+    await t.prompt(label);
+    await t.until(`${id}'s card`, (w) => (document.querySelector('[data-story]:not([hidden])')?.textContent ?? '').includes(w), says, 30000);
+    if (!/\+20 XP/.test(await t.page.evaluate(card))) throw new Error(`${id}: no pay on the first look`);
+    if (!(await t.page.evaluate((id) => JSON.parse(localStorage.getItem('degen-city-story-v1')).found.includes(id), id))) throw new Error(`${id} not kept`);
+    await t.step(`${id} noticed`);
+  }
+  // (the last one's card goes as he's somewhere else)
+  await put(-71.1, 511.7, 0);
+  await t.prompt('Talk');
+  await t.until('Wick saying more', () => /when you're ready/.test(document.querySelector('[data-story]:not([hidden])')?.textContent ?? ''), null, 30000);
+  await t.step('Wick knows');
+  await t.page.keyboard.press('Escape');
+  await t.until('shut with Esc', shut, null, 30000);
+  await t.click('[data-hub-open]');
+  await t.click('[data-hub] [data-tab="missions"]');
+  await t.until('six noticed in the hub', () => document.querySelectorAll('[data-noticed]:not([hidden]) li').length === 6, null, 30000);
+  await t.step('listed in Missions');
+});
+// Lot 9's story, Phase 2: everything noticed, so the caravan lets him in: its scene, then Tallow Row's, him stood at the
+// stairs' foot; a walk down the Row; back up on to the caravan's step; and down again, with no scene this time
+const NOTICED = () => localStorage.getItem('degen-city-story-v1') ?? localStorage.setItem('degen-city-story-v1', JSON.stringify({ v: 1, found: ['prints', 'cable', 'sign', 'photo', 'dog', 'radio'] }));
+await scene(
+  'lot9row',
+  '-44,536.8,1.571',
+  async (t) => {
+    const film = () => !!document.querySelector('.film.is-scene');
+    const none = () => !document.querySelector('.film') && !document.querySelector('.city.is-black, .city.is-fading');
+    const below = () => /go up/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '');
+    const top = await t.where();
+    await t.prompt('Go down');
+    await t.until("the caravan's scene", film, null, 120000);
+    await t.step('the caravan opening');
+    await t.until("Tallow Row's scene", () => (localStorage.getItem('degen-city-scenes-v1') ?? '').includes('caravan') && !!document.querySelector('.film.is-scene'), null, 150000);
+    await t.step('Tallow Row');
+    await t.until('it over', none, null, 150000);
+    await t.until('him at the foot of the stairs', below, null, 60000);
+    const foot = await t.where();
+    if (!(await t.page.evaluate(() => JSON.parse(localStorage.getItem('degen-city-story-v1')).been))) throw new Error('his having been not kept');
+    if (await t.page.evaluate(() => document.querySelector('.city').classList.contains('is-black'))) throw new Error('left in the dark');
+    await t.step(`down there, at ${foot.join(', ')}`);
+    await t.go('w', 5, 'walking down the Row');
+    if (await t.page.evaluate(below)) throw new Error('"Go up" away from the stairs');
+    await t.toward('s', 'Go up', 'back to the stairs', 120000);
+    await t.prompt('Go up');
+    await t.until('him up on the step', () => /go down/i.test(document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? ''), null, 60000);
+    // (from the walk itself: the readout's a moment behind)
+    const up = await t.page.evaluate(() => [globalThis.__city.walk.position.x, globalThis.__city.walk.position.z]);
+    if (Math.hypot(up[0] - top[0], up[1] - top[1]) > 1.6) throw new Error(`came up at ${up.join(', ')}`);
+    await t.until('the fade gone', none, null, 60000);
+    await t.step('back up in Lot 9');
+    await t.prompt('Go down');
+    await t.until('him down again', below, null, 60000);
+    if (await t.page.evaluate(film)) throw new Error('the scenes came again');
+    await t.step('down again, no scene');
+  },
+  // (a script's own text: both, in the page)
+  `(${SLOW})();(${NOTICED})();`,
+  undefined,
+  '&scenes'
+);
+// Its ending (docs/lot9-story-plan.md Phase 3): down again having been, the far end's last lamp lit, its scene, what it
+// pays and its badge; nothing left to light, and still lit once he's been up and come back
+const BEEN = () => {
+  localStorage.getItem('degen-city-story-v1') ?? localStorage.setItem('degen-city-story-v1', JSON.stringify({ v: 1, found: ['prints', 'cable', 'sign', 'photo', 'dog', 'radio'], been: true }));
+  localStorage.getItem('degen-city-scenes-v1') ?? localStorage.setItem('degen-city-scenes-v1', JSON.stringify({ v: 1, seen: ['home', 'emporium', 'fight', 'lot9', 'caravan', 'row'] }));
+};
+await scene(
+  'lot9lamp',
+  '-44,536.8,1.571',
+  async (t) => {
+    const none = () => !document.querySelector('.film') && !document.querySelector('.city.is-black, .city.is-fading');
+    const says = (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l);
+    const save = () => t.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('degen-city-tycoon-v1')); return { dorras: s.dorras, xp: s.xp, lamps: s.counters.lamps ?? 0 }; });
+    // (straight to the far end: walking the Row's the scene before's)
+    const toLamp = () => t.page.evaluate(() => globalThis.__city.walk.placeAt({ x: -102.6, z: 536.35, y: -6.6, yaw: Math.PI / 2 }));
+    await t.prompt('Go down');
+    await t.until('him down', says, 'go up', 120000);
+    const before = await save();
+    await toLamp();
+    await t.prompt('Light it');
+    await t.until('its scene', () => !!document.querySelector('.film.is-scene'), null, 120000);
+    await t.step('the last scene');
+    await t.until('it over', none, null, 150000);
+    await t.until('it kept', () => JSON.parse(localStorage.getItem('degen-city-story-v1')).lit === true, null, 30000);
+    const after = await save();
+    if (after.lamps !== 1 || after.dorras <= before.dorras || after.xp <= before.xp) throw new Error(`paid ${JSON.stringify([before, after])}`);
+    if (!JSON.stringify(await t.page.evaluate(() => localStorage.getItem('degen-city-tycoon-v1'))).includes('lamplighter')) throw new Error('no Lamplighter badge');
+    await t.step(`lit: +${after.dorras - before.dorras}, +${after.xp - before.xp} XP, the badge`);
+    const said = await t.page.evaluate(() => document.querySelector('[data-econ-toast]')?.textContent);
+    if (!/^The last lamp · \+\d+ Dorras, \+\d+ XP$/.test(said ?? '')) throw new Error(`said "${said}"`);
+    if (await t.page.evaluate(says, 'light it')) throw new Error('still asking to light it');
+    const [x, z] = await t.page.evaluate(() => [globalThis.__city.walk.position.x, globalThis.__city.walk.position.z]);
+    if (Math.hypot(x + 102.6, z - 536.35) > 2) throw new Error(`left at ${x}, ${z}`);
+    await t.go('s', 3, 'walking away down the Row');
+    await toLamp();
+    await t.page.waitForTimeout(1500);
+    if (await t.page.evaluate(says, 'light it')) throw new Error('asks again');
+    await t.step('nothing left to light');
+  },
+  `(${SLOW})();(${BEEN})();`,
   undefined,
   '&scenes'
 );

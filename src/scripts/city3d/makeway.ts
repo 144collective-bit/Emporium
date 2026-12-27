@@ -34,6 +34,12 @@ export function onPatrolAway(f: (away: boolean) => void) {
   f(patrol.away);
 }
 
+/** Something people standing about turn to watch (a cut scene's: Degen going by Lot 9's fire): those within `r` of (cx, cz) */
+export const gaze = { on: false, x: 0, z: 0, cx: 0, cz: 0, r: 0 };
+
+/** Streets kept empty for a cut scene (x0, z0, x1, z1): what drives there drives on, not drawn */
+export const quiet: { rect: [number, number, number, number] | null } = { rect: null };
+
 /** How far out a spot's soft edge reaches, in its radius: from there in, people bend round it (Phase 4c's tweak) */
 export const SOFT = 2;
 

@@ -901,6 +901,24 @@ waits for its story.
   replay on foot and from the City view, reduced motion), the Settings rows at 320, 375, 768, 1024 and
   1440 wide and a phone on its side.
 
+### Phase 10: Lot 9's scene (built 2026-12-26, for the owner to try)
+
+A fourth scene in play, the first time you walk in at Lot 9's gate off the
+avenue (about 10 s). The owner's picks (2026-12-26): a tease that explains
+nothing, the locals, dusk, the Night Drive track. What Lot 9 is hiding
+still waits for its story.
+
+- **The shots:** in under the LOT 9 board; a kid on a BMX out across the
+  lane ahead of him and off up it; by the fire, whoever's stood round it
+  turning to watch him go; him coming on, every lamp and window behind him
+  out at once, only the fire left, and him pulling up; then on the far lane a condemned caravan, boarded up,
+  nobody in it, and a light coming on behind its boards, something going
+  past in front of it. Down to black, and back where he stood.
+- **Nothing left behind:** the lights, the traffic, the kids and the
+  caravan are as they were once it's over or skipped.
+- **Dusk** is a film's own time of day (as dawn is): the sun just down, the
+  lamps on. It's in director's mode's Sky list too.
+
 ## Checked (Phases 1 to 4e, and 3d)
 
 `tests/filmpolish.test.ts` (Phase 4c: nobody left inside a spot kept clear, bent round it straight out from its middle, smoothly, more the nearer, in order and not at all past its soft edge, nobody moved with it off or with none, a walker turned away coming up to it and back after; a key at the same spot as the next waited on with no walking past, facing the way it came in while it stands, the way it goes next if it's never moved; a helicopter's nose down as it speeds up and goes while climbing and back up as it slows, within its limits, a plane still pitched into its climb; every kind's framings, Chase first, each named once, none looking at itself or under the ground, High, Pass and Rear for each, Pass from ahead to as far behind looking at it, one by name or the chase; each aircraft's Cockpit over its canopy behind its nose, looking a little down and leaning with it; a frame leaning with a pose there and back the same, a bank lifting the right wing; an aircraft banking into its turn in the air, a helicopter less, nothing on the ground or that isn't one; a leaning ride's camera rolled by the bank, level without it, a key put down there in its leaning frame, the lean kept read back and dropped for an aim), 

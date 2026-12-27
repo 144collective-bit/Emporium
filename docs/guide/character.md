@@ -15,6 +15,31 @@ keep it up to date when what it describes changes.
   character screen) and Phase 5 (the crowds and soldiers on the new body,
   skinned on the GPU from baked clips; fighters and other players stepping
   with planted feet) are built: every figure in the city is the one body.
+- **Degen as a Meshy model** (the owner's call, 2026-12-26) is planned in
+  `docs/model-plan.md`: a base body made in Meshy
+  (`src/assets/models/degen-base.glb`, 40k triangles, Meshy's 24-bone rig),
+  the clothes made for it after. He's the player's own figure in the city
+  (Phase 2, `playerfig.ts` `playerDegen()`: on foot, in every vehicle, the
+  fitting room, his films) once his chunk is in (`setPlayer()`), the code
+  figure until then, as a character with its own head, and for everyone
+  else; make the player's figure with `playerDegen()`, anyone else's with
+  `createDegen()`. In the lab he's `?anim&model=meshy`: `meshy-rig.ts` (DOM-free) `retarget()` moves his
+  mesh onto the game's skeleton (into its rest pose, scaled to the code
+  figure, weighted to its bones by side), `meshy-degen.ts` loads him in his
+  own chunk (`loadMeshyDegen()`) and hands back a `Degen`
+  (`createMeshyDegen()`), so whatever poses the code figure poses him.
+  Phase 3 dresses him in the wardrobe: `createDegen(o, q, fit)` with a
+  `Fit` leaves the code body's own items off, fits the head's pieces to
+  his head (`fitHead()`) and puts his body under the clothes with what
+  they cover hidden (`coveredBy()`, `uncovered()`). Phase 4 remakes his
+  clothes from the owner's model (`src/assets/models/degen-clothes.glb`):
+  the curved cap in any colour through one map (`cloth()`: red the shade,
+  green the word); the suit with its cuffs, buttons, trousers and dress
+  shoes, the balaclava's folded neck (the gaiter), the classic shades and
+  their chain (`suiting()`: red the shade, green the shirt, blue the tie,
+  each part's colour on its points). Each is worn in place of the
+  wardrobe's by its item's id (the `Fit`'s `skip`); what isn't his own yet
+  is still the wardrobe's.
 - **The clothes** (the owner's call: higher quality, no clipping) are
   planned in `docs/clothing-plan.md`: layers that move together (an outer
   garment weighted as what's under it, a gap held), the trousers as one
@@ -507,12 +532,16 @@ keep it up to date when what it describes changes.
     it, `CREST_EAST`), the Neon Mile's party colours, the
     cove, Sunridge, Lot 9, the mall, the airport, the kart park, Northgate Air Base's uniforms (olive,
     khaki and navy on the crowd's own kinds, inside its fence: `inAirbase()`),
+    Larkhill's students (`campus`: hoodies and backpacks in the college's colours) and its hospital's scrubs
+    and white coats (`hospital`, on the hospital's block: docs/guide/larkhill.md),
     the town everywhere else) with the role's rules first (`roleOf()`: joggers and
     cyclists in track, kids bright with the cap back, bouncers in black),
     seeded from each person's number (`seeded()`), so no two neighbours
     match; life.ts dresses everyone by where they'll be, and a spare slot
     filled later is dressed again through `Crowd.dress()` (colours and the
-    items its kind's meshes carry; the kind stays). A new district gets a
+    items its kind's meshes carry; the kind stays, and trousers or
+    shoes the meshes don't hold are swapped for some they do, crowdlook.ts
+    `coverUp()`, so nobody's legs go missing). A new district gets a
     style in `STYLES` and a line in `districtAt()`. Skinned on the GPU (`crowdskin.ts`: `injectCrowdSkin()` in every
     pass that draws them: their materials (`crowdVersion()`), their
     shadows (`crowdDepth()`) and the ink outlines' normal pass in

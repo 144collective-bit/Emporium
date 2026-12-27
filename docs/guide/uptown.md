@@ -197,7 +197,7 @@ keep it up to date when what it describes changes.
   - **Street life** (Phase 7) is `streetlife.ts` (DOM-free, tested in
     `tests/streetlife.test.ts`) and `streetlife3d.ts` (Uptown's chunk): big
     LED screens on the bases along the north cross street and round the
-    plaza (`SCREENS`, slides of fixed made-up words, `SLIDES`, stepping on
+    plaza (streetscreens.ts `SCREENS`, slides of fixed made-up words, `SLIDES`, stepping on
     together every `SLIDE_SECONDS`), neon blades on the restaurant fronts
     (`BLADES`, `BLADE_WORDS`), and a cart in each margin deep enough (`CARTS`:
     coffee, hot dogs, flowers, a newsstand, in turn, clear of the dressing,

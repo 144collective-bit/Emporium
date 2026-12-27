@@ -49,7 +49,7 @@ export function createHub(root: HTMLElement) {
   // their own chunks, the first time the tab shows
   let settingsUI: Promise<{ shown(): void }> | null = null;
   const loadSettings = () => (settingsUI ??= import('./settings-ui').then(({ createSettingsUI }) => createSettingsUI(root, el)));
-  let tabsUI: Promise<{ shown(tab: 'map' | 'profile'): void }> | null = null;
+  let tabsUI: Promise<{ shown(tab: 'map' | 'profile' | 'missions'): void }> | null = null;
   const loadTabs = () => (tabsUI ??= import('./hubtabs-ui').then(({ createHubTabs }) => createHubTabs(root, el)));
   // The title is the tab you're on (the header carries the game's name: docs/header-plan.md)
   const title = el.querySelector<HTMLElement>('#hub-title');
@@ -59,7 +59,7 @@ export function createHub(root: HTMLElement) {
       const name = el.querySelector(`[data-mk-tabs] [data-tab="${id}"]`)?.textContent?.trim();
       if (title && name && title.textContent !== name) title.textContent = name;
       if (id === 'settings') void loadSettings().then((ui) => ui.shown());
-      if (shown && (id === 'map' || id === 'profile')) void loadTabs().then((ui) => ui.shown(id));
+      if (shown && (id === 'map' || id === 'profile' || id === 'missions')) void loadTabs().then((ui) => ui.shown(id));
       if (shown) hooks.tab?.(id as HubTab);
     },
   });

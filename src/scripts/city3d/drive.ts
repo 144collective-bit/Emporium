@@ -40,7 +40,8 @@
  *   in, so an upgrade bought while the car was parked counts at once.
  */
 import * as THREE from 'three';
-import { createDegen, type Degen, type Outfit } from './character';
+import { type Degen, type Outfit } from './character';
+import { playerDegen, playerIn } from './playerfig';
 import type { Sfx } from './combat';
 import { CARS, createCar, type Car } from './cars';
 import { createBike } from './bikes';
@@ -171,6 +172,7 @@ export function createDrive(d: DriveDeps) {
   const active = () => !!out;
   /** The seated Degen for the kart, made once */
   let driver: Degen | null = null;
+  let driverIs = '';
   /** Locked (a countdown): no throttle or steering, handbrake on */
   let frozen = false;
   /** The camera (V; views.ts): near, far, first person (the seat, the helmet; the roof's until your car's fitted out) */
@@ -583,8 +585,16 @@ export function createDrive(d: DriveDeps) {
       // Mods may have been bought since it was parked
       v.tune = tuneOf(v);
       if (v.seat) {
-        driver ??= createDegen(d.outfit());
-        v.seat(driver, from);
+        // (made again when he's changed his clothes, or his model has come in since: playerfig.ts)
+        const o = d.outfit();
+        const is = `${playerIn()}${JSON.stringify(o)}`;
+        if (is !== driverIs) {
+          driver?.g.removeFromParent();
+          driver?.dispose();
+          driver = playerDegen(o);
+          driverIs = is;
+        }
+        v.seat(driver!, from);
       }
       camYaw = v.state.yaw;
       lookYaw = lookPitch = 0;

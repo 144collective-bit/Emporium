@@ -70,6 +70,8 @@ keep it up to date when what it describes changes.
   `server/src/env.d.ts` declares the `import.meta.url` that `baked.ts` reads.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
+- **On the deeds experiment's branch** the city's online parts are one chunk (`netparts.ts`: the switch, multiplayer, the
+  homes' doors, the wallet card's hooks), and the page's wallet start another (`walletstart.ts`).
 - **On the deeds experiment's Worker alone** a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
