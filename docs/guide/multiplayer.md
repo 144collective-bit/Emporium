@@ -116,8 +116,8 @@ keep it up to date when what it describes changes.
 
 - **Trying a branch**: `emporium-test` (`env.test` in `server/wrangler.jsonc`,
   `server/README.md` "A test copy") is a Worker of its own, so a test never
-  overwrites the official one or its players. Deploys are still paused: only on
-  the owner's go.
+  overwrites the official one or its players. First deployed 2026-12-27, on
+  the owner's go for the test only; the official one stays paused.
 - The wallet's account and card start in a chunk of their own
   (`account-boot.ts`), out of the page's script.
 

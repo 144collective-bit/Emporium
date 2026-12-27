@@ -50,7 +50,8 @@ so only one system deploys).
 `emporium-test` (`env.test` in `wrangler.jsonc`) is a Worker of its own at
 https://emporium-test.144collective.workers.dev, for trying a branch before it
 goes to `main`: its own players, cities and accounts, and the official one is
-never touched. **Paused with the rest** until the owner says go. Either:
+never touched. **The owner's go, 2026-12-27, is for this one only**: the official
+one stays paused. Either:
 
 - GitHub: *Actions* → **Deploy game server** → *Run workflow*, the branch
   picked, target `test` (needs the two secrets below); or

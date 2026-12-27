@@ -151,7 +151,7 @@ Visitor's browser                         Cloudflare (server/)
      rooms and plot building alike.
 2. **Leaderboards**: daily and weekly boards (target practice now, PvP
    later) in the Controls panel and on a board in the city.
-3. **PvP** *(first version built 2026-12-27 on the `multiplayer` branch; not deployed)*:
+3. **PvP** *(first version built 2026-12-27 on the `multiplayer` branch; on `emporium-test` for the owner's test, not on the official server)*:
    players shoot (and punch) each other everywhere: health, hits by body part
    taken where the shooter's screen had them, deaths, gore, respawns, the kill
    feed, kills and deaths in the Online panel's list. How it works:
