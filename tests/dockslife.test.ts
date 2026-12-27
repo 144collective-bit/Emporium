@@ -5,7 +5,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOX, CRANE, LAND_RAIL, PORT_SOLIDS, S, SEA_RAIL, SHIP, STACK_BLOCKS, STRADDLE, STRADDLES, TUGS } from '../src/scripts/city3d/docksport';
+import { BOX, CRANE, LAND_RAIL, PORT_SOLIDS, S, SEA_RAIL, SHIP, STACK_BLOCKS, STRADDLE, STRADDLES } from '../src/scripts/city3d/docksport';
+import { TUGS } from '../src/scripts/city3d/docksberths';
 import { BASIN } from '../src/scripts/city3d/docks';
 import {
   CARRY,

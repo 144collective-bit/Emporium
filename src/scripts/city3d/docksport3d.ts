@@ -37,38 +37,8 @@ import type { CarId } from './carspec';
 import { WATER_Y } from './river';
 import { BASIN, CAISSON, DOCKS_RECT, DOCK_FLOOR, DRY_DOCK, HALF, WEST_X, type Rect } from './docks';
 import { STONE as STONE_PAL } from './palette';
-import {
-  BOX,
-  BOOM,
-  COASTER,
-  CRANE,
-  CRANES,
-  FUEL,
-  GATE,
-  HARBOUR_MASTER,
-  HINGE,
-  LAND_RAIL,
-  LIGHTHOUSE,
-  LINES,
-  MAST_H,
-  MASTS,
-  REACH_STACKER,
-  S,
-  SEA_RAIL,
-  SHED,
-  SHIP,
-  SHIP_STACKS,
-  STACKS,
-  STACK_BLOCKS,
-  STRADDLE,
-  STRADDLES,
-  TRUCKS,
-  TRUCK_BODY,
-  TUGS,
-  WAREHOUSES,
-  craneRect,
-  type Stack,
-} from './docksport';
+import { BOX, BOOM, CRANE, CRANES, FUEL, GATE, HARBOUR_MASTER, HINGE, LAND_RAIL, LIGHTHOUSE, LINES, MAST_H, MASTS, REACH_STACKER, S, SEA_RAIL, SHED, SHIP, STACKS, STACK_BLOCKS, STRADDLE, STRADDLES, TRUCKS, TRUCK_BODY, WAREHOUSES, craneRect, type Stack } from './docksport';
+import { COASTER, SHIP_STACKS, TUGS } from './docksberths';
 
 type Pt = [number, number];
 type V3 = [number, number, number];
