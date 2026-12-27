@@ -16,6 +16,8 @@
  *   coming up them (rowstage.ts).
  * - **row**: down the last of the stairs into Tallow Row; its lamps catching one after another away down the street;
  *   by its shut shops; and from its far end, by the one lamp that's out. Lit by itself, whatever the city's sky.
+ * - **lamp**: the last of them catching as he comes under it; everyone's windows coming on back down the Row; up through
+ *   the vault, and up out of the ground in Lot 9, dark, till every light's back at once; Wick by the fire, her lantern lit.
  *
  * As the trailer's, every shot cuts straight into movement. A tall picture (a phone upright) has its lenses opened up
  * (`opened()`) and its own cameras where the wide one's lose what they're on. All copy is draft: made-up names only.
@@ -25,7 +27,7 @@ import { BELL, foeName, ringFraming } from './filmfight';
 import { relayWith } from './filmedit';
 import { CORNERS, RING } from './fightsite';
 import { FIRE, GATE, ROAD_Z } from './lot9';
-import { CARAVAN } from './lot9story';
+import { CARAVAN, WICK } from './lot9story';
 import { LAMPS, LAST, ROW_Y, spot, STAIRS } from './tallowrow';
 import { DEN_SEAT, DEN_WAKE } from './home';
 import type { BotLevel } from './catalog';
@@ -551,12 +553,103 @@ const rowFilm = (o: SceneOpts): Film => ({
   row: { lamps: { at: STEPS_T + 0.45, each: 0.5 } },
 });
 
+/* ---------- The last lamp ---------- */
+
+const LAMP_T = 2.3;
+const HOMES_T = 3.4;
+const RISE_T = 1.3;
+const PARK_T = 2.7;
+const WICK_T = 2.9;
+const PARK_AT = LAMP_T + HOMES_T + RISE_T;
+const END_S = LAMPS[LAST].s;
+/** Him walking the Row at `u` across it from `s` as the shot cuts in at `t0`, on (1) or back (-1) */
+const alongIt = (t0: number, s: number, u: number, dur: number, way: 1 | -1): PropKey[] => {
+  const from = Math.min(t0, 0.5);
+  const ts = [...(from ? [] : [0, OFF]), ...Array.from({ length: 5 }, (_, i) => -from + ((dur + 0.3 + from) * (i + (from ? 0 : 1))) / (from ? 4 : 5))];
+  return ts.map((t): PropKey => {
+    const [x, z] = spot(s + way * t * STROLL, u);
+    return { at: Math.round((t0 + t) * 1000) / 1000, x, z, lift: ROW_Y };
+  });
+};
+/** A place by Wick for a camera: to her side (her lantern's), in front of her, over the ground */
+const byWick = (side: number, ahead: number, y: number): V3 => [WICK.x + Math.cos(WICK.ry) * side + Math.sin(WICK.ry) * ahead, y, WICK.z - Math.sin(WICK.ry) * side + Math.cos(WICK.ry) * ahead];
+const lampFilm = (o: SceneOpts): Film => ({
+  id: 'scene-lamp',
+  name: 'The last lamp',
+  night: false,
+  bars: false,
+  fov: FOV,
+  shots: [
+    // From past the lamp, him coming in under it out of the dark, and it catches
+    {
+      id: 'lamp',
+      name: 'It catches',
+      dur: LAMP_T,
+      fadeIn: 0.25,
+      keys: [
+        { at: 0, pos: rowAt(END_S + 2.0, 0.7, 0.75), target: rowAt(END_S - 0.8, o.tall ? -0.95 : -0.8, 1.0) },
+        { at: LAMP_T, pos: rowAt(END_S + 1.75, 0.55, 0.85), target: rowAt(END_S - 0.3, o.tall ? -1.05 : -0.95, 1.15) },
+      ],
+    },
+    // Up over the end of it, looking back: the windows come on all the way down
+    {
+      id: 'homes',
+      name: 'Everyone comes home',
+      dur: HOMES_T,
+      keys: [
+        { at: 0, pos: rowAt(END_S + 1.5, 0.35, 0.9), target: rowAt(END_S - 8, -0.05, 0.95) },
+        { at: HOMES_T, pos: rowAt(END_S + 2.4, 0.2, 2.15), target: rowAt(END_S - 8, 0, 0.75) },
+      ],
+    },
+    // Up, past the lamps, to the bricks
+    {
+      id: 'rise',
+      name: 'Up through the vault',
+      dur: RISE_T,
+      keys: [
+        { at: 0, pos: rowAt(31.2, 0.1, 1.2), target: rowAt(34.5, -0.1, 2.5) },
+        { at: RISE_T, pos: rowAt(32.4, 0, 3.55), target: rowAt(33.6, 0, 6.5) },
+      ],
+    },
+    // Out of the ground in Lot 9, all dark; and every light in it back at once
+    {
+      id: 'park',
+      name: 'The lights come back',
+      dur: PARK_T,
+      time: 'dusk',
+      keys: [
+        { at: 0, pos: [FIRE.x - 4.6, 0.12, FIRE.z + 3.2], target: [FIRE.x + 0.6, 1.5, FIRE.z - 1.2] },
+        { at: PARK_T, pos: [FIRE.x - 5.6, 2.5, FIRE.z + 4.0], target: [FIRE.x + 0.4, 0.85, FIRE.z - 1.2] },
+      ],
+    },
+    // Wick, and her lantern
+    {
+      id: 'wick',
+      name: 'Her lantern lit',
+      dur: WICK_T,
+      fadeOut: 0.4,
+      time: 'dusk',
+      keys: [
+        // (inside the radio on its crate; the lens wide enough to keep her lantern over the card)
+        { at: 0, pos: byWick(0.95, 1.55, 0.55), target: byWick(0.2, 0, 0.17), fov: 52 },
+        { at: WICK_T, pos: byWick(0.85, 1.4, 0.6), target: byWick(0.18, 0, 0.15), fov: 50 },
+      ],
+      cards: [{ kind: 'title', text: "Everyone's home", sub: 'Leave a light on', from: 0.8, to: WICK_T - 0.35, place: 'low' }],
+    },
+  ],
+  props: [
+    { id: 'lamp', name: 'Degen at the last lamp', kind: 'degen', only: ['lamp'], keys: alongIt(0, END_S - 2.2, -0.75, LAMP_T, 1) },
+    { id: 'homes', name: 'Degen back up the Row', kind: 'degen', only: ['homes'], keys: alongIt(LAMP_T, END_S - 1.1, 0.35, HOMES_T, -1) },
+  ],
+  row: { last: 0.6, home: { at: LAMP_T + 0.3, over: 3, from: LAMP_T }, up: { back: PARK_AT + 1.05, wick: PARK_AT + PARK_T + 0.35 } },
+});
+
 /** A tall picture's: every lens opened up */
 const tallCut = (f: Film): Film => ({ ...f, fov: opened(f.fov), shots: f.shots.map((s) => ({ ...s, keys: s.keys.map((k) => (k.fov === undefined ? k : { ...k, fov: opened(k.fov) })) })) });
 
 /** A scene's film, for who's playing and on what */
 export function sceneFilm(id: SceneId, o: SceneOpts = {}): Film {
-  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : id === 'lot9' ? lot9Film(o) : id === 'caravan' ? caravanFilm(o) : id === 'row' ? rowFilm(o) : fightFilm(o);
+  const f = id === 'home' ? homeFilm(o) : id === 'emporium' ? emporiumFilm(o) : id === 'lot9' ? lot9Film(o) : id === 'caravan' ? caravanFilm(o) : id === 'row' ? rowFilm(o) : id === 'lamp' ? lampFilm(o) : fightFilm(o);
   const g = o.tall ? tallCut(f) : f;
   return o.look ? { ...g, look: o.look } : g;
 }
@@ -574,6 +667,9 @@ export const SCENE_SPOTS: Record<SceneId, readonly Spot[]> = {
   caravan: [{ x: -43, z: 536, r: 14 }],
   // (nothing of the city's in it: the Row's its own)
   row: [],
+  lamp: [
+    { x: FIRE.x - 1, z: ROAD_Z + 3, r: 20 },
+  ],
 };
 export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 
@@ -584,5 +680,5 @@ export const HOUSE_SPOT: Spot = { x: -228, z: 380, r: 34 };
 export const STILL_SECS = 3;
 export function stillAt(id: SceneId, f: Film): number {
   const start = (shot: string) => f.shots.slice(0, f.shots.findIndex((s) => s.id === shot)).reduce((t, s) => t + s.dur, 0);
-  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : id === 'lot9' ? start('gate') + 1.2 : id === 'caravan' ? start('boards') + 2.4 : id === 'row' ? start('far') + 1.4 : start('foe') + 0.8;
+  return id === 'home' ? start('city') + 1.6 : id === 'emporium' ? start('up') + UP * 0.8 : id === 'lot9' ? start('gate') + 1.2 : id === 'caravan' ? start('boards') + 2.4 : id === 'row' ? start('far') + 1.4 : id === 'lamp' ? start('wick') + 1.9 : start('foe') + 0.8;
 }

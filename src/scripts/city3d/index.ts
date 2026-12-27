@@ -2688,7 +2688,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (story) story.step(walk.position.x, walk.position.y, walk.position.z, walk.onFoot, dt);
       else if (!storyAsked && inLot9(walk.position.x, walk.position.z, 12)) {
         storyAsked = true;
-        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, off: () => cuts.busy || !!live.closed('story'), ride: (to, arrived) => rideTo(to, null, '', arrived), put: walk.placeAt, cut: cuts.play })), () => {});
+        void import('./lot9story3d').then((m) => (story = m.createLot9Story({ scene, root, low: tier === 'low', reduced, tick, game, sound, off: () => cuts.busy || !!live.closed('story'), ride: (to, arrived) => rideTo(to, null, '', arrived), put: walk.placeAt, cut: cuts.play })), () => {});
       }
       travel.update(dt);
       taxis?.update(dt, reduced ? 0 : t);

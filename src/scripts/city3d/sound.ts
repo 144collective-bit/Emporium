@@ -1984,9 +1984,10 @@ export function createSound(given?: AudioContext) {
     },
     /**
      * A tune over the city (a cut scene's: scenesound.ts), its own sounds dropped under it. `skip`: where in it to
-     * start (below 0: that long from now); `rise`: how long it takes to come up (s). Null with the sound off
+     * start (below 0: that long from now); `rise`: how long it takes to come up (s); `quiet`: this loud against a
+     * scene's, along with the city's sounds instead of over them (Tallow Row's: rowmusic.ts). Null with the sound off
      */
-    music(p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number) {
+    music(p: { rate: number; l: Float32Array; r: Float32Array }, skip: number, rise: number, quiet?: number) {
       if (!ctx || !on) return null;
       const buf = ctx.createBuffer(2, p.l.length, p.rate);
       buf.getChannelData(0).set(p.l);
@@ -1997,10 +1998,10 @@ export function createSound(given?: AudioContext) {
       const t = ctx.currentTime;
       const from = t + Math.max(0, -skip);
       g.gain.setValueAtTime(0.0001, from);
-      g.gain.linearRampToValueAtTime(MUSIC, from + rise);
+      g.gain.linearRampToValueAtTime(MUSIC * (quiet ?? 1), from + rise);
       src.connect(g).connect(out);
       src.start(from, Math.max(0, skip));
-      const under = (k: number, over: number) => master.gain.setTargetAtTime(k, ctx!.currentTime, over);
+      const under = (k: number, over: number) => quiet === undefined && master.gain.setTargetAtTime(k, ctx!.currentTime, over);
       under(UNDER, 0.15);
       src.onended = () => {
         g.disconnect();

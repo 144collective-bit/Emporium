@@ -7,17 +7,22 @@
  *   steps, so the day and the weather above are nothing to it and each lamp can come up by itself (`light()`). No neon.
  * - **The city above isn't drawn** while the camera's down here (`DEEP.draw`, underground.ts): everything but the Row,
  *   the lights and whoever's down there is out of the frame, the people lit warm, and all of it put back after.
+ * - **Everyone home** (Phase 3): the windows and the picture house's bulbs come on by how far along they are (`home()`),
+ *   Wick's lantern's off its hook, and there are more people about (rowfolk3d.ts). `rest()` is how it is to walk.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FONT_DISPLAY, fx, glowMat, liveTex, paintVertices, rng } from './kit';
 import { UNDER } from './groundheight';
 import { DEEP } from './underground';
-import { alongRow, COBBLES, CROWN, FRONTS, headingAt, inRow, LAMP_H, LAMP_U, LAMPS, LIT, ROW_LEN, ROW_PASSAGES, ROW_SIGNS, ROW_SOLIDS, ROW_Y, spot, SPRING, STAIRS, THINGS, WALL, type RowFront, type RowThing } from './tallowrow';
+import { makeFolk, type Folk } from './rowfolk3d';
+import { ALL_HOME, NONE_HOME } from './rowstage';
+import { LANTERN_RING, makeLantern } from './wick3d';
+import { alongRow, ALL_LIT, COBBLES, CROWN, doorAndWindow, FRONTS, headingAt, HOOK, inRow, LAMP_H, LAMP_U, LAMPS, LAST, LIT, ROW_LEN, ROW_PASSAGES, ROW_SIGNS, ROW_SOLIDS, ROW_Y, spot, SPRING, STAIRS, THINGS, WALL, type RowFront, type RowThing } from './tallowrow';
 
 type Geo = THREE.BufferGeometry;
-/** What each surface is painted with: plain, or the brick or cobble picture over its colour */
-type Skin = 'plain' | 'brick' | 'cobble' | 'signs';
+/** What each surface is painted with: plain, or the brick or cobble picture over its colour, or what lights up from inside */
+type Skin = 'plain' | 'brick' | 'cobble' | 'signs' | 'window';
 
 /* ---------- The gaslight ---------- */
 
@@ -29,19 +34,28 @@ function at3(s: number, u: number, y: number): [number, number, number] {
 }
 const WARM = '#ffc983';
 const DARK = '#3b2c42';
-/** A material of the Row's: its own colours, lit by the lamps and nothing else */
-function gaslit(map: THREE.Texture | null) {
+/** The windows lit: those further along than this (rowstage.ts `homeAt()`), and what they all add to the street's light */
+const homeU = { value: NONE_HOME };
+const moreU = { value: 0 };
+const WINDOW = '#ffc672';
+/** A material of the Row's: its own colours, lit by the lamps and nothing else (`window`: and from inside, once they're home) */
+function gaslit(map: THREE.Texture | null, window = false) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, map, fog: false });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLamps = lampU;
     sh.uniforms.uWarm = { value: new THREE.Color(WARM) };
     sh.uniforms.uDark = { value: new THREE.Color(DARK) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;\nvOut = mat3(modelMatrix) * normal;');
+    sh.uniforms.uMore = moreU;
+    if (window) {
+      sh.uniforms.uHome = homeU;
+      sh.uniforms.uLit = { value: new THREE.Color(WINDOW) };
+    }
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;${window ? '\nvarying float vS;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;\nvOut = mat3(modelMatrix) * normal;${window ? '\nvS = uv.x;' : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;\nuniform vec4 uLamps[${LAMPS.length}];\nuniform vec3 uWarm;\nuniform vec3 uDark;`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nvarying vec3 vOut;\nuniform vec4 uLamps[${LAMPS.length}];\nuniform vec3 uWarm;\nuniform vec3 uDark;\nuniform float uMore;${window ? '\nvarying float vS;\nuniform float uHome;\nuniform vec3 uLit;' : ''}`)
       .replace(
         '#include <opaque_fragment>',
-        `float sum = 0.0;
+        `float sum = uMore;
         vec3 n = normalize(vOut);
         for (int i = 0; i < ${LAMPS.length}; i++) {
           vec3 d = uLamps[i].xyz - vAt;
@@ -53,10 +67,11 @@ function gaslit(map: THREE.Texture | null) {
         float e = fwidth(sum) + 0.006;
         float k = 0.07 + 0.17 * smoothstep(0.07 - e, 0.07 + e, sum) + 0.22 * smoothstep(0.17 - e, 0.17 + e, sum) + 0.26 * smoothstep(0.34 - e, 0.34 + e, sum) + 0.28 * smoothstep(0.6 - e, 0.6 + e, sum);
         outgoingLight *= mix(uDark * 0.55, uWarm, k) * (0.35 + k);
+        ${window ? 'outgoingLight = mix(outgoingLight, uLit, smoothstep(0.0, 0.5, vS - uHome));' : ''}
         #include <opaque_fragment>`
       );
   };
-  m.customProgramCacheKey = () => `gaslit-${map ? 1 : 0}`;
+  m.customProgramCacheKey = () => `gaslit-${map ? 1 : 0}${window ? 'w' : ''}`;
   return m;
 }
 
@@ -135,11 +150,16 @@ class Pieces {
   parts = new Map<string, Geo[]>();
   readonly mats: Record<Skin, THREE.Material>;
   constructor() {
-    this.mats = { plain: gaslit(null), brick: gaslit(brickPic()), cobble: gaslit(cobblePic()), signs: gaslit(signPic()) };
+    this.mats = { plain: gaslit(null), brick: gaslit(brickPic()), cobble: gaslit(cobblePic()), signs: gaslit(signPic()), window: gaslit(null, true) };
   }
   /** A shape in the world already, near `s` */
   raw(g: Geo, color: string, s: number, skin: Skin = 'plain') {
     const n = g.index ? g.toNonIndexed() : g;
+    // (one that lights up carries how far along it is)
+    if (skin === 'window') {
+      const uv = n.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, s);
+    }
     for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k);
     paintVertices(n, new THREE.Color(color));
     const key = `${skin}:${Math.max(0, Math.min(Math.floor(ROW_LEN / STRETCH) - 1, Math.floor(s / STRETCH)))}`;
@@ -328,13 +348,13 @@ function front(P: Pieces, f: RowFront) {
     box(s - 0.36, s + 0.36, 0.03, 0, 0, 1.22, trim);
     box(s - 0.29, s + 0.29, 0.045, 0.025, 0.05, 1.14, color);
     for (const [y0, y1] of [[0.12, 0.46], [0.54, 0.82]]) for (const d of [-1, 1]) box(s + d * 0.14 - 0.095, s + d * 0.14 + 0.095, 0.055, 0.04, y0, y1, shade(color, 0.82));
-    box(s - 0.22, s + 0.22, 0.055, 0.04, 0.9, 1.06, GLASS);
+    box(s - 0.22, s + 0.22, 0.055, 0.04, 0.9, 1.06, GLASS, 'window');
     box(s - 0.4, s + 0.4, 0.24, 0, 0.03, 0.08, STONE);
     P.add(new THREE.SphereGeometry(0.026, 8, 6), '#d8b45a', s + 0.22, k * (face - 0.07), 0.6);
   };
   const window = (s: number, y0: number, y1: number, ww: number, bars = true) => {
     box(s - ww / 2 - 0.05, s + ww / 2 + 0.05, 0.03, 0, y0 - 0.05, y1 + 0.05, trim);
-    box(s - ww / 2, s + ww / 2, 0.036, 0.02, y0, y1, GLASS);
+    box(s - ww / 2, s + ww / 2, 0.036, 0.02, y0, y1, GLASS, 'window');
     if (bars) {
       box(s - 0.014, s + 0.014, 0.05, 0.03, y0, y1, trim);
       box(s - ww / 2, s + ww / 2, 0.05, 0.03, (y0 + y1) / 2 - 0.014, (y0 + y1) / 2 + 0.014, trim);
@@ -344,9 +364,7 @@ function front(P: Pieces, f: RowFront) {
     box(s - ww / 2 - 0.08, s + ww / 2 + 0.08, 0.09, 0, y0 - 0.09, y0 - 0.05, STONE);
   };
   if (f.kind === 'house') {
-    const flip = f.seed % 2 ? 1 : -1;
-    const ds = mid + flip * w * 0.25;
-    const ws = mid - flip * w * 0.2;
+    const { door: ds, window: ws, flip } = doorAndWindow(f);
     door(ds, DOORS[(f.seed >> 1) % DOORS.length]);
     window(ws, 0.52, 1.14, Math.min(0.86, w * 0.27));
     window(ws, 1.5, f.h - 0.3, Math.min(0.7, w * 0.22));
@@ -389,7 +407,7 @@ function front(P: Pieces, f: RowFront) {
     door(ds, shade(wood, 0.8));
     // The shop window: a stall board, small panes, what's kept in it behind
     box(ws - half, ws + half, 0.1, 0.03, 0.16, 0.42, shade(wood, 0.8));
-    box(ws - half, ws + half, 0.075, 0.04, 0.44, 1.24, GLASS);
+    box(ws - half, ws + half, 0.075, 0.04, 0.44, 1.24, GLASS, 'window');
     for (let i = 0; i < 5; i++) {
       const s = ws - half + 0.22 + (i / 4) * (half * 2 - 0.44);
       const [g, c] = stock(f.sign!, i);
@@ -415,7 +433,7 @@ function front(P: Pieces, f: RowFront) {
     else P.add(new THREE.ConeGeometry(0.2, 0.5, 3).scale(1, 1, 0.04), '#f0e4c8', mid + d * 1.85, k * (face - 0.07), 0.9);
   }
   box(mid - 1.25, mid + 1.25, 0.5, 0, 1.4, 1.5, '#8a2f3a');
-  for (let i = 0; i < 9; i++) P.add(new THREE.SphereGeometry(0.03, 7, 5), '#d8c8a0', mid - 1.12 + i * 0.28, k * (face - 0.5), 1.39);
+  for (let i = 0; i < 9; i++) P.add(new THREE.SphereGeometry(0.03, 7, 5), '#d8c8a0', mid - 1.12 + i * 0.28, k * (face - 0.5), 1.39, 'window');
   sign(1.62, 2.04, 1.7, 0.12);
   for (let i = -2; i <= 2; i++) box(mid + i * 0.5 - 0.1, mid + i * 0.5 + 0.1, 0.06, 0, 2.14, f.h - 0.16 - Math.abs(i) * 0.07, '#c8a24e');
 }
@@ -445,6 +463,10 @@ function lamp(P: Pieces, s: number, u: number) {
   }
   put(new THREE.CylinderGeometry(0.03, 0.165, 0.1, 4).rotateY(Math.PI / 4), LAMP_H + 0.2);
   put(new THREE.SphereGeometry(0.028, 8, 6), LAMP_H + 0.27);
+  // (a hook, for whoever's looking after them to hang a lantern on)
+  const k = -Math.sign(u);
+  P.add(new THREE.CylinderGeometry(0.009, 0.009, HOOK.out + 0.03, 5).rotateX(Math.PI / 2), IRON, s, u + (k * (HOOK.out + 0.03)) / 2, HOOK.y + 0.012);
+  P.add(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 5), IRON, s, u + k * (HOOK.out + 0.03), HOOK.y + 0.03);
 }
 
 function thing(P: Pieces, t: RowThing) {
@@ -546,6 +568,13 @@ export interface Row {
   g: THREE.Group;
   /** Each lamp's light, 0-1 (`LIT`, as it is to walk) */
   light(levels: readonly number[]): void;
+  /** The windows lit: those further along than this (rowstage.ts `homeAt()`) */
+  home(from: number): void;
+  /** Wick's lantern on its hook under the last lamp */
+  hook(there: boolean): void;
+  folk: Folk;
+  /** As it is to walk: before the last lamp's lit, and after (left out: as it was last said to be) */
+  rest(lit?: boolean): void;
   /** Who's down here (Degen, or a scene's actors): their light's worked out from there, and they've a shadow each */
   at(who: readonly { x: number; z: number; on?: boolean }[]): void;
 }
@@ -603,11 +632,31 @@ export function tallowRow(scene: THREE.Scene): Row {
     return b;
   });
   for (const h of halos) fx(h);
+  // Wick's lantern, on the hook under the lamp that's out
+  const last = LAMPS[LAST];
+  const lantern = makeLantern();
+  lantern.g.position.set(...at3(last.s, last.side * (LAMP_U - HOOK.out), HOOK.y - LANTERN_RING));
+  g.add(lantern.g);
+  const folk = makeFolk(g);
   scene.add(g);
 
   const people = new THREE.Vector3();
+  let homed = false;
   const row: Row = {
     g,
+    folk,
+    home(from) {
+      homeU.value = from;
+      moreU.value = 0.06 * Math.min(1, Math.max(0, (NONE_HOME - from) / (NONE_HOME - ALL_HOME)));
+    },
+    hook: (there) => void (lantern.g.visible = there),
+    rest(lit = homed) {
+      homed = lit;
+      row.light(lit ? ALL_LIT : LIT);
+      row.home(lit ? ALL_HOME : NONE_HOME);
+      row.hook(!lit);
+      folk.show(true, lit);
+    },
     light(levels) {
       levels.forEach((k, i) => {
         lampU.value[i].w = k;
@@ -625,7 +674,7 @@ export function tallowRow(scene: THREE.Scene): Row {
       if (who[0]) people.set(who[0].x, ROW_Y + 0.6, who[0].z);
     },
   };
-  row.light(LIT);
+  row.rest(false);
 
   /** How brightly the lamps light someone at `people`, and which way it mostly comes from */
   const from = new THREE.Vector3();

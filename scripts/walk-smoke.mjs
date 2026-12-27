@@ -954,6 +954,49 @@ await scene(
   undefined,
   '&scenes'
 );
+// Its ending (docs/lot9-story-plan.md Phase 3): down again having been, the far end's last lamp lit, its scene, what it
+// pays and its badge; nothing left to light, and still lit once he's been up and come back
+const BEEN = () => {
+  localStorage.getItem('degen-city-story-v1') ?? localStorage.setItem('degen-city-story-v1', JSON.stringify({ v: 1, found: ['prints', 'cable', 'sign', 'photo', 'dog', 'radio'], been: true }));
+  localStorage.getItem('degen-city-scenes-v1') ?? localStorage.setItem('degen-city-scenes-v1', JSON.stringify({ v: 1, seen: ['home', 'emporium', 'fight', 'lot9', 'caravan', 'row'] }));
+};
+await scene(
+  'lot9lamp',
+  '-44,536.8,1.571',
+  async (t) => {
+    const none = () => !document.querySelector('.film') && !document.querySelector('.city.is-black, .city.is-fading');
+    const says = (l) => (document.querySelector('[data-walk-prompt]:not([hidden])')?.textContent ?? '').toLowerCase().includes(l);
+    const save = () => t.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('degen-city-tycoon-v1')); return { dorras: s.dorras, xp: s.xp, lamps: s.counters.lamps ?? 0 }; });
+    // (straight to the far end: walking the Row's the scene before's)
+    const toLamp = () => t.page.evaluate(() => globalThis.__city.walk.placeAt({ x: -102.6, z: 536.35, y: -6.6, yaw: Math.PI / 2 }));
+    await t.prompt('Go down');
+    await t.until('him down', says, 'go up', 120000);
+    const before = await save();
+    await toLamp();
+    await t.prompt('Light it');
+    await t.until('its scene', () => !!document.querySelector('.film.is-scene'), null, 120000);
+    await t.step('the last scene');
+    await t.until('it over', none, null, 150000);
+    await t.until('it kept', () => JSON.parse(localStorage.getItem('degen-city-story-v1')).lit === true, null, 30000);
+    const after = await save();
+    if (after.lamps !== 1 || after.dorras <= before.dorras || after.xp <= before.xp) throw new Error(`paid ${JSON.stringify([before, after])}`);
+    if (!JSON.stringify(await t.page.evaluate(() => localStorage.getItem('degen-city-tycoon-v1'))).includes('lamplighter')) throw new Error('no Lamplighter badge');
+    await t.step(`lit: +${after.dorras - before.dorras}, +${after.xp - before.xp} XP, the badge`);
+    const said = await t.page.evaluate(() => document.querySelector('[data-econ-toast]')?.textContent);
+    if (!/^The last lamp · \+\d+ Dorras, \+\d+ XP$/.test(said ?? '')) throw new Error(`said "${said}"`);
+    if (await t.page.evaluate(says, 'light it')) throw new Error('still asking to light it');
+    const [x, z] = await t.page.evaluate(() => [globalThis.__city.walk.position.x, globalThis.__city.walk.position.z]);
+    if (Math.hypot(x + 102.6, z - 536.35) > 2) throw new Error(`left at ${x}, ${z}`);
+    await t.go('s', 3, 'walking away down the Row');
+    await toLamp();
+    await t.page.waitForTimeout(1500);
+    if (await t.page.evaluate(says, 'light it')) throw new Error('asks again');
+    await t.step('nothing left to light');
+  },
+  `(${SLOW})();(${BEEN})();`,
+  undefined,
+  '&scenes'
+);
 await scene('arcade', '33.77,27.3,-1.5708', async (t) => {
   await t.prompt('Pulse Breaker');
   await t.until('the game over the city', () => !!document.querySelector('.arcade:not([hidden]) [data-arcade-start]'), null, 120000);

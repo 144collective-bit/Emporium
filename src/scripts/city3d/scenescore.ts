@@ -17,7 +17,8 @@ export const SCENE_TRACKS: Record<SceneId, { track: string; on: string; without?
   fight: { track: 'bell', on: 'degen', without: 'ring' },
   lot9: { track: 'night', on: 'lit' },
   caravan: { track: 'night', on: 'boards' },
-  row: { track: 'dawn', on: 'lamps' },
+  row: { track: 'lamplight', on: 'lamps' },
+  lamp: { track: 'lamplight', on: 'wick' },
 };
 /** The most it's held back to land there (bars); past that it starts part way in */
 const LATE = 0.1;
@@ -51,5 +52,8 @@ export function sceneScore(id: SceneId, f: Film, still = 0): SceneScore {
   // (the caravan's boards let go; each of the Row's lamps catching, further off each time)
   if (!still && f.row?.open !== undefined) cues.push({ at: f.row.open, sfx: 'door', gain: 0.8 });
   if (!still && f.row) catches(f.row).forEach((at, i) => cues.push({ at, sfx: 'lampOn', gain: 0.75 / (1 + i * 0.4) }));
+  // (the last lamp; Lot 9's power back, a clunk again; and Wick's lantern)
+  if (!still && f.row?.last !== undefined) cues.push({ at: f.row.last, sfx: 'lampOn', gain: 0.9 });
+  if (!still && f.row?.up) cues.push({ at: f.row.up.back, sfx: 'gear', gain: 0.8 }, { at: f.row.up.wick, sfx: 'lampOn', gain: 0.5 });
   return { track, without, secs: end + RING, skip: before * bar - mark, end, cues };
 }

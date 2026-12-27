@@ -7,7 +7,8 @@
  * - Everything on it is placed by **how far along it is** (`s`, from the stairs' foot west), **how far across** (`u`,
  *   the right hand side + on the way in, north) and its height over the cobbles: `spot()` turns that into the world.
  * - It bends gently, so the far end's never in sight from the stairs.
- * - The last lamp's out (Phase 3 lights it), and the end's a bricked-up arch with a line of light under it.
+ * - The last lamp's out till he lights it (Phase 3): then every window's lit too (`ALL_LIT`), and there are more of its
+ *   people about (`FOLK`). The end's a bricked-up arch with a line of light under it.
  */
 import { CARAVAN } from './lot9story';
 import { straight, type Box, type Passage, type Pt } from './underground';
@@ -92,6 +93,12 @@ export const LAMPS: readonly RowLamp[] = [3, 10.5, 18, 25.5, 33, 40.5, 48, 55.5]
 export const LAST = LAMPS.length - 1;
 /** Each lamp's light as it is to walk (1 lit, 0 out) */
 export const LIT: readonly number[] = LAMPS.map((_, i) => (i === LAST ? 0 : 1));
+/** And once he's lit the last of them */
+export const ALL_LIT: readonly number[] = LAMPS.map(() => 1);
+/** Where he lights it from: in front of its post */
+export const LAMP_AT: Pt = spot(LAMPS[LAST].s, LAMPS[LAST].side * (LAMP_U - 0.45));
+/** The hook on its post, over the cobbles, and how far out it holds a lantern (towards the middle) */
+export const HOOK = { y: 0.98, out: 0.15 };
 
 /* ---------- The fronts ---------- */
 
@@ -142,6 +149,14 @@ export const FRONTS: readonly RowFront[] = (['right', 'left'] as const).flatMap(
   return f === by ? { ...f, boots: true } : f;
 });
 
+/** Where a house's door and its window are along the Row */
+export function doorAndWindow(f: RowFront) {
+  const w = f.s1 - f.s0;
+  const mid = (f.s0 + f.s1) / 2;
+  const flip = f.seed % 2 ? 1 : -1;
+  return { door: mid + flip * w * 0.25, window: mid - flip * w * 0.2, flip };
+}
+
 /* ---------- What stands on it ---------- */
 
 export interface RowThing {
@@ -163,6 +178,51 @@ export const THINGS: readonly RowThing[] = [
 ];
 /** Half how far each reaches: along the Row, across it, and its height (what's low he walks past: a watering can) */
 export const SIZE: Record<RowThing['kind'], [number, number, number]> = { barrel: [0.2, 0.2, 0.5], crates: [0.36, 0.22, 0.62], bench: [0.55, 0.17, 0.36], cart: [0.75, 0.34, 0.55], can: [0.1, 0.08, 0.2] };
+
+/* ---------- Its people ---------- */
+
+export type FolkDoes = 'sweep' | 'water' | 'sit' | 'chat' | 'door';
+export interface RowPerson {
+  id: string;
+  does: FolkDoes;
+  s: number;
+  u: number;
+  /** The way they face: along the Row (1 on towards the arch, -1 back to the stairs), or across it (in at the front they're by, out at the street) */
+  face: 'on' | 'back' | 'in' | 'out';
+  /** Only once the last lamp's lit: home */
+  home?: true;
+}
+/** Half how much room one of them takes up */
+export const FOLK_R = 0.17;
+/** How far out from the middle the one with the watering can stands */
+const BY_BOX = 1.78;
+export const FOLK: readonly RowPerson[] = (() => {
+  // (the watering's at a window box on the left, past the baker's; the door's the one with the boots by it)
+  const box = FRONTS.filter((f) => f.side < 0 && f.box && f.s0 > 13 && LAMPS.every((l) => l.side > 0 || Math.abs(l.s - doorAndWindow(f).window) > 0.6) && THINGS.every((t) => t.u > 0 || Math.abs(t.s - doorAndWindow(f).window) > SIZE[t.kind][0] + 0.5))[0];
+  const boots = FRONTS.find((f) => f.boots)!;
+  const [one, two] = THINGS.filter((t) => t.kind === 'bench');
+  return [
+    { id: 'sweeper', does: 'sweep', s: 13.2, u: 1.7, face: 'back' },
+    { id: 'waterer', does: 'water', s: doorAndWindow(box).window, u: -BY_BOX, face: 'in' },
+    { id: 'sitter', does: 'sit', s: one.s + 0.2, u: one.u, face: 'out' },
+    { id: 'talker', does: 'chat', s: 34.9, u: 1.72, face: 'on', home: true },
+    { id: 'listener', does: 'chat', s: 35.6, u: 1.72, face: 'back', home: true },
+    { id: 'second', does: 'sit', s: two.s - 0.2, u: two.u, face: 'out', home: true },
+    { id: 'boots', does: 'door', s: doorAndWindow(boots).door, u: boots.side * 2.2, face: 'out', home: true },
+  ];
+})();
+/** Which way one faces, as a figure's turn (0 to +z) */
+export function folkYaw(p: RowPerson) {
+  const h = headingAt(p.s);
+  const across = p.face === 'in' ? Math.sign(p.u) : -Math.sign(p.u);
+  const [x, z] = p.face === 'on' ? [Math.cos(h), Math.sin(h)] : p.face === 'back' ? [-Math.cos(h), -Math.sin(h)] : [-Math.sin(h) * across, Math.cos(h) * across];
+  return Math.atan2(x, z);
+}
+/** How near he is when they look up at him, and how far off he's gone when they'd nod again */
+export const NOTICE = { near: 2.6, gone: 6 };
+/** How long a nod is (s), and how far their head's down `t` into it: down, then up again, once */
+export const NOD_T = 0.95;
+export const nodAt = (t: number) => (t <= 0 || t >= NOD_T ? 0 : 0.34 * Math.sin((t / NOD_T) * Math.PI) ** 2);
 
 /* ---------- To walk on ---------- */
 
@@ -198,5 +258,10 @@ export const ROW_SOLIDS: readonly Box[] = [
     const [cs, sn] = [Math.abs(Math.cos(headingAt(t.s))), Math.abs(Math.sin(headingAt(t.s)))];
     const [ex, ez] = [a * cs + c * sn, a * sn + c * cs];
     return [x - ex, z - ez, x + ex, z + ez, ROW_Y + h];
+  }),
+  // (those always about on their feet; the others only ever stand clear of his way)
+  ...FOLK.filter((p) => p.does !== 'sit' && !p.home).map((p): Box => {
+    const [x, z] = spot(p.s, p.u);
+    return [x - FOLK_R, z - FOLK_R, x + FOLK_R, z + FOLK_R, ROW_Y + 1];
   }),
 ];

@@ -425,9 +425,11 @@ export interface Counters {
   aces: number;
   golfRounds: number;
   underPar: number;
+  /** The last lamp on Tallow Row lit (docs/lot9-story-plan.md Phase 3) */
+  lamps: number;
 }
 export type CounterId = keyof Counters;
-export const COUNTER_IDS: CounterId[] = ['sold', 'earned', 'contracts', 'dummies', 'drones', 'fistDowns', 'driven', 'bought', 'land', 'built', 'upgrades', 'missions', 'kartRaces', 'podiums', 'kartWins', 'cleanLaps', 'overtakes', 'bouts', 'fightWins', 'kos', 'chains', 'streetSpars', 'partnersBeaten', 'streetChains', 'leftHome', 'golfHoles', 'birdies', 'eagles', 'aces', 'golfRounds', 'underPar'];
+export const COUNTER_IDS: CounterId[] = ['sold', 'earned', 'contracts', 'dummies', 'drones', 'fistDowns', 'driven', 'bought', 'land', 'built', 'upgrades', 'missions', 'kartRaces', 'podiums', 'kartWins', 'cleanLaps', 'overtakes', 'bouts', 'fightWins', 'kos', 'chains', 'streetSpars', 'partnersBeaten', 'streetChains', 'leftHome', 'golfHoles', 'birdies', 'eagles', 'aces', 'golfRounds', 'underPar', 'lamps'];
 export const newCounters = (): Counters => Object.fromEntries(COUNTER_IDS.map((k) => [k, 0])) as unknown as Counters;
 /** A mission you've taken on: the counters as they stood when you did */
 export interface ActiveMission {
