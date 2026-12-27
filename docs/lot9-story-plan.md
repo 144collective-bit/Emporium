@@ -1,7 +1,7 @@
 # Lot 9's story: the way down
 
-**Phases 1 and 2 are live (2026-12-26 and 2026-12-27). Phase 3, the ending, is
-built (2026-12-27), waiting on the owner to try it.** The owner's go was for the
+**All three phases are live: the clues 2026-12-26, the way down and the ending
+2026-12-27. The story's finished.** The owner's go was for the
 plan's own recommendations:
 Tallow Row, a "Noticed" list, the arch left a mystery. The owner's picks
 (2026-12-26): the light in the boarded-up caravan is **a way down**, to a
