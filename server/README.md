@@ -1,6 +1,6 @@
 # Degen City game server
 
-The multiplayer server for Degen City: a Cloudflare Worker with four kinds
+The multiplayer server for Degen City: a Cloudflare Worker with five kinds
 of Durable Object. (Plot sales for PLS were retired: district plots are
 bought with Dorras in the city's own game, in the browser.) The same Worker also serves the website
 (a static build) at https://emporium.144collective.workers.dev.
@@ -13,6 +13,7 @@ bought with Dorras in the city's own game, in the browser.) The same Worker also
 | `src/room.ts` | One per city: runs the shared combat rules (`src/scripts/city3d/combat-sim.ts`) at 60 Hz, checks movement and shots, sends positions 15 times a second, relays emotes and fixed phrases, banks points in profiles. Player against player: `src/scripts/city3d/pvp-sim.ts`'s rules. |
 | `src/profile.ts` | One per player: player name, wardrobe look, rifle finish, lifetime score (rank comes from the score). Addressed by a hash of the browser's secret guest token, or of the wallet address once logged in (`src/keys.ts`). |
 | `src/accounts.ts` | One for the game: logging in with a wallet (`/auth/nonce`, `/auth/session`, `/auth/me`, `/auth/rename`, `/auth/logout`). The wallet signs a one-time message (no gas); the session token (30 days, only its hash stored) opens the wallet's profile in the rooms. |
+| `src/boards.ts`, `src/boarddb.ts` | The kill leaderboards: one Durable Object for the whole game, and its counting in SQL (`docs/guide/multiplayer.md`). |
 
 Shared with the site (bundled in): `src/scripts/net/` (protocol, names, ranks,
 wardrobe, emotes, phrases, the sign-in message), `src/scripts/city3d/combat-sim.ts`

@@ -26,6 +26,7 @@ import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type OwnP
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
+import { createBoardsUi } from './boards-ui';
 import { createPvpView } from './pvp-view';
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -85,6 +86,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
   panel.hidden = false;
 
   const net = createNetClient(d.url, () => d.account.token);
+  const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
   const pvp = createPvpView({
     root,
@@ -161,6 +163,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     dot.dataset.state = s;
     root.classList.toggle('is-online', s === 'online');
     emotes.hidden = s !== 'online';
+    boards.online(s === 'online');
     if (s !== 'online') emotes.open = false;
     joinBtn.textContent = s === 'off' || s === 'full' || s === 'error' ? 'Go online' : 'Leave';
     if (s === 'online') return paintList();
@@ -252,6 +255,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
         break;
       case 'say':
         remotes.say(m.id, m.i);
+        break;
+      case 'board':
+        boards.got(m);
         break;
       case 'fix':
         walk.fix(...m.p);

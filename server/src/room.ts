@@ -13,7 +13,8 @@
  *   off, and coming back a few seconds later at a place nearby.
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
- * - Saves points to each player's Profile every few seconds.
+ * - Saves points to each player's Profile, and kills to the leaderboards
+ *   (boards.ts), every few seconds.
  *
  * Players who stop sending controls (not walking, tab hidden) drop out of the
  * snapshots after 3 s and come back wherever they reappear; after 90 s silent
@@ -25,6 +26,7 @@ import { RACK, rayBoxes } from '../../src/scripts/city3d/solids';
 import { MOVES, type MoveId } from '../../src/scripts/city3d/fight-moves';
 import { ARMS } from '../../src/scripts/city3d/avenue';
 import { EMOTES, PHRASES } from '../../src/scripts/net/chat';
+import { isBoard, type Board } from '../../src/scripts/net/boards';
 import {
   FLAG,
   GROUND,
@@ -56,6 +58,7 @@ import {
 } from '../../src/scripts/net/protocol';
 import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { PLACES } from '../../src/scripts/city3d/places';
+import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
 import type { Profile } from './profile';
 import { guestKey, walletKey } from './keys';
@@ -137,6 +140,8 @@ export class City {
   private last = 0;
   private frame = 0;
   private flushAt = 0;
+  /** What the leaderboards haven't been told yet */
+  private news: BoardEvent[] = [];
   /** Events from between two steps (fists), sent with the next */
   private pending: NetEvent[] = [];
   private origin = new THREE.Vector3();
@@ -255,6 +260,8 @@ export class City {
     this.pvp.remove(String(p.id));
     this.broadcast({ t: 'leave', id: p.id });
     this.save(p);
+    this.news.push({ t: 'end', key: p.key });
+    this.tell();
     this.report();
     if (!this.players.size && this.loop) {
       clearInterval(this.loop);
@@ -346,6 +353,8 @@ export class City {
     }
     const killer = this.players.get(from);
     if (killer) killer.owed += PVP.kill;
+    const dead = this.players.get(to);
+    if (killer && dead) this.news.push({ t: 'kill', at: Date.now(), by: { key: killer.key, name: killer.me.name }, to: { key: dead.key, name: dead.me.name } });
     const k = this.sim.players.get(String(from));
     if (k) k.score += PVP.kill;
     return out;
@@ -498,6 +507,12 @@ export class City {
       case 'rename':
         if (this.allow(p, 'rename', 2500)) this.changed(p, p.profile.rename() as Promise<OwnProfile>);
         break;
+      case 'board':
+        // (this city's latest kills first: the board you open has the one you just made)
+        if (!isBoard(m.b) || !this.allow(p, `board-${m.b}`, 1000)) break;
+        this.tell();
+        (this.boards().read(m.b, p.key) as unknown as Promise<Board>).then((b) => send(p.ws, { t: 'board', ...b })).catch(() => {});
+        break;
       case 'ping':
         send(p.ws, { t: 'pong', c: Number(m.c) || 0 });
         break;
@@ -510,11 +525,13 @@ export class City {
   }
 
   private async changed(p: Player, next: Promise<OwnProfile>) {
+    const was = p.me.name;
     try {
       p.me = await next;
     } catch {
       return;
     }
+    if (p.me.name !== was) this.news.push({ t: 'name', who: { key: p.key, name: p.me.name } });
     send(p.ws, { t: 'you', profile: p.me });
     this.broadcast({ t: 'info', p: this.info(p) }, p.id);
   }
@@ -606,6 +623,7 @@ export class City {
     if (now - this.flushAt > 5000) {
       this.flushAt = now;
       for (const p of this.players.values()) this.save(p);
+      this.tell();
     }
     for (const p of this.players.values()) {
       if (now - Math.max(p.posAt, p.joinedAt) > IDLE_KICK) {
@@ -669,6 +687,19 @@ export class City {
         /* closing */
       }
     }
+  }
+
+  private boards() {
+    return this.env.BOARDS.get(this.env.BOARDS.idFromName('main'));
+  }
+  /** The leaderboards hear what's happened here; what they didn't get goes again with the next */
+  private tell() {
+    if (!this.news.length) return;
+    const n = this.news;
+    this.news = [];
+    this.boards()
+      .record(n)
+      .catch(() => (this.news = [...n, ...this.news].slice(-2000)));
   }
 
   /** Bank a player's points in their profile; tell them (and everyone, if their rank went up) */

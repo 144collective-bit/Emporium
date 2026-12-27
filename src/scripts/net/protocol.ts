@@ -10,6 +10,7 @@ import { CAR_PAINTS, PLAYER_AIRCRAFT, PLAYER_BIKES, PLAYER_CARS, PLAYER_KARTS, t
 import { CEILING } from '../city3d/flight-sim';
 import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
+import type { Board, BoardId } from './boards';
 
 export const PROTOCOL = 6;
 export const ROOM_SIZE = 16;
@@ -162,6 +163,8 @@ export type ClientMsg =
   | { t: 'skin'; skin: SkinId }
   /** Pick a new guest name */
   | { t: 'rename' }
+  /** Show me a leaderboard (boards.ts) */
+  | { t: 'board'; b: BoardId }
   | { t: 'ping'; c: number };
 
 /* ---------- Server to browser ---------- */
@@ -231,6 +234,7 @@ export type ServerMsg =
   | { t: 'spawn'; x: number; z: number; yaw: number }
   /** The server moved you back (you went somewhere impossible) */
   | { t: 'fix'; p: V3 }
+  | ({ t: 'board' } & Board)
   | { t: 'full' }
   | { t: 'error'; m: string }
   | { t: 'pong'; c: number };

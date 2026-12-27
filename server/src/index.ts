@@ -12,17 +12,19 @@
  * Only pages listed in ALLOWED_ORIGINS can connect.
  */
 import { Accounts } from './accounts';
+import { Boards } from './boards';
 import { Lobby } from './lobby';
 import { Profile } from './profile';
 import { Room } from './door';
 
-export { Accounts, Lobby, Profile, Room };
+export { Accounts, Boards, Lobby, Profile, Room };
 
 export interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
   ROOMS: DurableObjectNamespace<Room>;
   PROFILES: DurableObjectNamespace<Profile>;
   ACCOUNTS: DurableObjectNamespace<Accounts>;
+  BOARDS: DurableObjectNamespace<Boards>;
   /** The built website (wrangler.jsonc "assets") */
   ASSETS?: Fetcher;
   ALLOWED_ORIGINS: string;

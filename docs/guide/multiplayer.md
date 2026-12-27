@@ -48,12 +48,25 @@ keep it up to date when what it describes changes.
   build with `PUBLIC_GAME_SERVER=http://localhost:8787`, run `wrangler dev`
   in `server/` with `ALLOWED_ORIGINS` set to it (and without the config's
   `build` step, so run `node scripts/bake-server.mjs` first).
+- **Kill leaderboards** (the owner's picks, 2026-12-27): Today, This week and
+  All time in the hub's Online tab while you're online: ten places by kills,
+  with deaths and the best streak (kills in one life), and your own row
+  wherever it is. A day ends at midnight UTC, a week with Sunday; no prizes.
+  Kills of the same player count `SAME_MAX` (5) times a day, so nobody farms a
+  friend (deaths always count). What both sides share is `net/boards.ts`;
+  the counting is `server/src/boarddb.ts` (SQL, tested on Node's own SQLite in
+  `tests/boards.test.ts`), kept by the one `Boards` Durable Object
+  (`boards.ts`). A room sends it kills, leavers and new names every 5 s and
+  before anyone reads a board (`tell()` in `room.ts`); players are known there
+  by their profile's key, which never goes to a browser. The view is
+  `boards-ui.ts` with `boards.css`, in the multiplayer's chunk; it asks only
+  while it's on screen, every 10 s.
 - The plan and decisions are in `docs/multiplayer-plan.md`; keep it up to
   date. Phase 1 (hangout, player profiles, shared target practice) and PvP's
-  first version are built; leaderboards come next.
+  first version and the kill leaderboards are built.
 - The game server lives in `server/` (Cloudflare Worker + Durable Objects:
   Lobby, Room per city of 16, Profile per player, Accounts for wallet
-  logins). See `server/README.md`.
+  logins, Boards for the kill leaderboards). See `server/README.md`.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
 - Shared code the server bundles must stay free of DOM and scene code:

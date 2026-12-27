@@ -84,7 +84,7 @@ The server was parked while the city grew. Getting it fit for today's city:
 | Identity | Generated player names (vetted word lists, rerollable). Guests keep a profile per browser; logging in with a wallet (one signed message, no gas) gives a profile per wallet that follows the player to any browser. A wallet's first login starts fresh. |
 | Chat | Emote wheel and fixed phrases only. Nothing typed ever appears in public. Players can mute others. |
 | What others see | Outfit and colours, the gun they carry and its finish, name tag, rank badge. |
-| Saved | Server-side player profiles (name, outfit, finish, lifetime score, rank); daily and weekly leaderboards (no prizes). |
+| Saved | Server-side player profiles (name, outfit, finish, lifetime score, rank); daily, weekly and all-time kill leaderboards, reset at midnight UTC (no prizes). |
 | Builder | Real plot sales (20,000,000 PLS a plot, PulseChain Testnet first) through the visitor's wallet and the game server's `Land`; the demo with play money stays for offline visits and local builds. *Since retired with Build mode (the owner's call, docs/guide/retired.md).* |
 | Online / Offline | One switch in the mode header for the whole city: Online joins the shared city while walking and sells real plots; Offline is solo with the demo builder. Remembered per browser, online by default. |
 | Fairness | The server decides hits (it runs `combat-sim.ts`), checks movement and fire rate, and rewinds drones to what the shooter saw. |
@@ -149,8 +149,10 @@ Visitor's browser                         Cloudflare (server/)
    - Log in with a wallet (the `Accounts` Durable Object): a basic profile
      per wallet (name, rank, score, wallet, plots owned), used by the game
      rooms and plot building alike.
-2. **Leaderboards**: daily and weekly boards (target practice now, PvP
-   later) in the Controls panel and on a board in the city.
+2. **Leaderboards** *(kills built 2026-12-27 on the `multiplayer` branch, not yet on
+   `emporium-test`)*: today's, this week's and all time's, by kills, in the hub's
+   Online tab (`docs/guide/multiplayer.md`). Not built: target practice's boards, a
+   board standing in the city.
 3. **PvP** *(first version built 2026-12-27 on the `multiplayer` branch; on `emporium-test` for the owner's test, not on the official server)*:
    players shoot (and punch) each other everywhere: health, hits by body part
    taken where the shooter's screen had them, deaths, gore, respawns, the kill
@@ -161,7 +163,7 @@ Visitor's browser                         Cloudflare (server/)
      stop shots on the server;
    - passengers, riders, racers and golfers can't be hurt unless they've just
      fought; nobody shoots from a vehicle;
-   - an arena or modes with scores and rounds; kill leaderboards (Phase 2's boards);
+   - an arena or modes with scores and rounds;
    - the guns' balance (tuned to the owner's picks, 2026-12-27) with real players: the owner's test.
 
 ## Content rules that carry over
@@ -173,6 +175,5 @@ Visitor's browser                         Cloudflare (server/)
 
 ## Open questions (later)
 
-- Leaderboard reset time (UTC or owner's time zone).
 - Arena and junkyard look and layout.
 - When the wallet arrives: how a guest profile links to a wallet.
