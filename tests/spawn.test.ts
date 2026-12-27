@@ -2,7 +2,7 @@
 // loaded and nothing near it is waiting to be built, and the doors never wait for ever.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE_UP_MS, READY_AT, READY_REACH, dueDistricts, streetReady } from '../src/scripts/city3d/spawn';
+import { GIVE_UP_MS, READY_AT, READY_REACH, dueDistricts, streetReady, wakesAt } from '../src/scripts/city3d/spawn';
 import { DEN_WAKE, HOME, HOME_WAKE, onHome } from '../src/scripts/city3d/home';
 import { rectDistance } from '../src/scripts/city3d/tileplan';
 import { SOUTH_DRAWN } from '../src/scripts/city3d/south';
@@ -33,4 +33,15 @@ test('ready once nothing near is due or waiting, and never stuck past the wait',
   assert.equal(streetReady({ due: 0, waiting: 3, waitedMs: 1000 }), false, 'sites still to build');
   assert.equal(streetReady({ due: 2, waiting: 40, waitedMs: GIVE_UP_MS }), true, 'the doors open anyway');
   assert.ok(GIVE_UP_MS >= 10000 && GIVE_UP_MS <= 60000);
+});
+
+test('where Single player starts him: one rule for what the title screen makes ready and for the press', () => {
+  const o = { explore: true, walkShut: false, spawn: false, flat: false, homeShut: false };
+  assert.equal(wakesAt(o), 'den');
+  assert.equal(wakesAt({ ...o, flat: true }), 'flat');
+  assert.equal(wakesAt({ ...o, homeShut: true }), 'yard', 'his house closed by the owner');
+  assert.equal(wakesAt({ ...o, flat: true, homeShut: true }), 'flat', 'his flat is its own place');
+  assert.equal(wakesAt({ ...o, spawn: true, flat: true }), 'spot', '?spawn= wins');
+  assert.equal(wakesAt({ ...o, walkShut: true, spawn: true }), null, 'walking closed: the fly-in');
+  assert.equal(wakesAt({ ...o, explore: false }), null);
 });

@@ -59,7 +59,7 @@ import { ENDS_PLACE_IDS, ENDS_SPAWNS, ENDS_SPOTS, type EndsPlaceId } from './end
 import { LARK_PLACE_IDS, LARK_SPAWNS, LARK_SPOTS, type LarkPlaceId } from './larkplaces';
 import { LOOK_FEED } from './garments';
 import { DEN_SEAT, DEN_WAKE, HOME_LAND, HOME_PICK, HOME_PIN, HOME_PIN_H, HOME_PORTALS, HOME_SLAB, HOME_WAITS, HOME_WAKE, HOUSE_GEO, homePlaces, setRooms, HOME_SPAWN, inHouse, STAIR_GATE, toggleHomeLights } from './home';
-import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady } from './spawn';
+import { READY_AT, READY_REACH, curtains, dueDistricts, streetReady, wakesAt } from './spawn';
 import { HARBOUR_MASTER, HM_SPAWN, MASTS as PORT_MASTS } from './docksport';
 import { RESORTS, SPHERE_LOT, resortOf } from './resorts';
 import { SPHERE, SPHERE_SPAWN, SPHERE_TOP, volcanoRumble } from './stripmarks';
@@ -2591,6 +2591,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   const look = new THREE.Vector3();
   /** Where the City view looks on the ground (the sites there are built first) */
   const viewSpot: [number, number] = [0, 0];
+  /** Where he'll wake, while the title screen's still up: the city builds round it first (`makeReady()`) */
+  let aheadAt: readonly [number, number] | null = null;
   /** When a cut scene's held still was last drawn (reduced motion) */
   let stillAt = -1;
   /** When the city was last drawn behind the start menu */
@@ -2770,8 +2772,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // the build for over an hour, docs/exits-plan.md Phase 8)
     // (a film waiting for the same before it plays: director.ts)
     const benchWaits = ((!!bench && !bench.active && !bench.done) || !!film?.waiting) && (works.stats().waiting > 0 || districts.pending());
-    viewSpot[0] = CROWD_VIEW.focus.x;
-    viewSpot[1] = CROWD_VIEW.focus.z;
+    // (while the title's up, round where he'll wake, not the City view behind it: `makeReady()`)
+    const ahead = covered && !walking ? aheadAt : null;
+    viewSpot[0] = ahead ? ahead[0] : CROWD_VIEW.focus.x;
+    viewSpot[1] = ahead ? ahead[1] : CROWD_VIEW.focus.z;
     // A district within reach of what's looked at (or of Degen) is loaded (the benchmark loads them all)
     if (bench || shots || (film?.active && !film.scene)) districts.all();
     // (the texture bake loads them itself, in turn, once the boot is over: below)
@@ -2782,7 +2786,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const waiting = works.pending();
     part('between');
     // (a cut scene waited for, the screen down: the frame's time goes on building too)
-    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, CROWD_VIEW.eye.x, CROWD_VIEW.eye.y, CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
+    works.step(covered || (film?.scene && !film.ready) ? 24 : benchWaits ? 40 : bench && !bench.active && !bench.done ? 12 : share, ahead ? ahead[0] : CROWD_VIEW.eye.x, ahead ? 0 : CROWD_VIEW.eye.y, ahead ? ahead[1] : CROWD_VIEW.eye.z, dt, Q.far, walking ? undefined : viewSpot);
     if (works.pending() !== waiting) builtShows();
     // Near and far forms (growth plan Phase 2): the details only within the tier's `far` of the camera
     part('works');
@@ -3042,7 +3046,30 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     setRooms({ room: r.FURNITURE, up: r.UPSTAIRS, base: r.BASEMENT });
   }), "the house's rooms");
   void houseRooms().catch(() => {});
+  /** Where Single player starts him now (spawn.ts `wakesAt()`) */
+  const waking = () => {
+    const home = live.place('home');
+    return wakesAt({ explore: root.dataset.mode === 'explore', walkShut: !!live.closed('walk'), spawn: query.has('spawn'), flat: !!tycoon && wakeAt(tycoon.save) === 'flat', homeShut: !!home && !home.open });
+  };
+  /**
+   * What the press of Single player waits for, made ready while the title screen's still up (docs/spawn-plan.md 3b1):
+   * his house's chunk (or his flat's block), the waking scene's parts, and the building pointed at his street, not at
+   * the City view nobody sees yet
+   */
+  function makeReady() {
+    if (SCENELESS || BAKING_TEXTURES || !startUp()) return;
+    const w = waking();
+    if (w !== 'den' && w !== 'flat' && w !== 'yard') return;
+    aheadAt = w === 'flat' ? [FLAT.wake.x, FLAT.wake.z] : READY_AT;
+    // (the curtains drawn before his house is, as `wake()` has them)
+    if (w === 'den') {
+      curtains.open = false;
+      if (cuts.due('home')) cuts.warm();
+    }
+    void districts.load(w === 'flat' ? 'south-blocks' : 'south');
+  }
   loop();
+  makeReady();
 
   return {
     /** Open a building's panel (the owner's notices' Go button comes here) */
@@ -3056,11 +3083,12 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      * when walking can't start (the owner has closed it for now): the menu does the fly-in instead
      */
     async wake() {
-      if (root.dataset.mode !== 'explore' || live.closed('walk')) return false;
-      const there = new URLSearchParams(location.search).has('spawn');
+      const w = waking();
+      if (w !== 'den') curtains.open = true;
+      if (!w) return false;
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)
-      if (!there && tycoon && wakeAt(tycoon.save) === 'flat') {
+      if (w === 'flat') {
         setFlatOpen(true);
         await Promise.race([districts.load('south-blocks'), new Promise((r) => setTimeout(r, 10000))]);
         works.want(FLAT.wake.x, FLAT.wake.z, 25);
@@ -3070,8 +3098,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
         return true;
       }
       // (unless the owner has closed his house for now: then in the yard outside it)
-      const home = live.place('home');
-      const inside = !there && !(home && !home.open);
+      const there = w === 'spot';
+      const inside = w === 'den';
       const at = there ? undefined : inside ? DEN_WAKE : HOME_SPAWN;
       // (the curtains drawn before his house is drawn: they open once the street's ready, Phase 2)
       if (inside) curtains.open = false;
