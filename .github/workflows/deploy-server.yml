@@ -30,7 +30,9 @@ jobs:
   deploy:
     # (the experiment's branch only: main's own version of this file deploys `emporium`)
     if: github.ref != 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # (as build-site.yml: the textures' browser, playwright-core's, doesn't run on Ubuntu 26.04 yet, and without them the
+    # budget stops the deploy)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 

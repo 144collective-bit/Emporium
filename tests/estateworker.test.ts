@@ -48,5 +48,6 @@ test("the Action, on this branch: by hand only, this Worker only, never from mai
   assert.match(code, /^on:\n {2}workflow_dispatch:\n/m);
   assert.ok(!/^ {2}(push|schedule|pull_request)/m.test(code), 'nothing starts it by itself');
   assert.match(code, /if: github\.ref != 'refs\/heads\/main'/);
+  assert.match(code, /runs-on: ubuntu-24\.04/, "the image the textures' browser runs on");
   assert.deepEqual(code.match(/wrangler deploy.*/g), ['wrangler deploy --config wrangler.estate.jsonc']);
 });
