@@ -72,6 +72,10 @@ keep it up to date when what it describes changes.
   changes incompatibly.
 - **On the deeds experiment's branch** the city's online parts are one chunk (`netparts.ts`: the switch, multiplayer, the
   homes' doors, the wallet card's hooks), and the page's wallet start another (`walletstart.ts`).
+- **A home with a deed** (the same branch, `docs/deeds-check-plan.md`): the page sends its login to `GET /deeds/door` and gets
+  one word back (`net/door.ts`, with what each says); `server/src/deeds.ts` proves the login, `chain.ts` reads the NFT's
+  holder from PulseChain, `holders.ts` keeps the answer. Never an address in an answer or a log. A wallet is only ever
+  asked for its address and a signed login: `wallet.ts` has no payment in it, and asks WalletConnect for no leave to send one.
 - **On the deeds experiment's Worker alone** a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also

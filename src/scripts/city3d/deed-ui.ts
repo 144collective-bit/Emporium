@@ -6,7 +6,7 @@
  * out never asks anything.
  */
 import * as THREE from 'three';
-import { pretendName, readAnswer, type DoorState } from '../net/door';
+import { DOOR_SAYS, pretendName, readAnswer, type DoorState } from '../net/door';
 import { deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
 import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
@@ -22,6 +22,10 @@ export interface DeedDeps {
   camera: THREE.PerspectiveCamera;
   /** Online (the header's switch)? Offline, nothing asks the server */
   online(): boolean;
+  /** The login's token, or null: who you are is what the server makes of it, never an address the page says */
+  login(): string | null;
+  /** The server no longer knows that login */
+  loggedOut(): void;
   /** Why homes are shut for now (live settings), or null */
   shut(): string | null;
   toast(text: string, ms?: number): void;
@@ -34,14 +38,13 @@ export interface DeedDeps {
 }
 
 /** How long a door waits for an answer */
-const WAIT = 6000;
+const WAIT = 7000;
 /** How far the camera sees in the room: past its far corner, so the city over it isn't drawn */
 const FAR = 9;
-const SAYS: Record<Exclude<DoorState, 'yours'>, string> = { held: 'Locked · this home is somebody else’s', free: 'Locked · nobody holds this home yet' };
 
 export function createDeeds(d: DeedDeps) {
   const base = d.server.replace(/\/$/, '').replace(/^ws/, 'http');
-  // (who's asking: made up until Phase 3, `?deeds=name`)
+  // (who's asking at the homes that are made up, `?deeds=name`: net/deeds.ts)
   const who = pretendName(new URLSearchParams(location.search).get('deeds'));
   let asking = false;
   let far: number | null = null;
@@ -60,8 +63,11 @@ export function createDeeds(d: DeedDeps) {
   async function ask(home: string): Promise<DoorState | null> {
     try {
       const q = new URLSearchParams({ home, ...(who ? { as: who } : {}) });
-      const res = await fetch(`${base}/deeds/door?${q}`, { signal: AbortSignal.timeout(WAIT) });
-      return res.ok ? readAnswer(await res.json(), home) : null;
+      const token = d.login();
+      const res = await fetch(`${base}/deeds/door?${q}`, { signal: AbortSignal.timeout(WAIT), ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
+      const state = res.ok ? readAnswer(await res.json(), home) : null;
+      if (state === 'login' && token && token === d.login()) d.loggedOut();
+      return state;
     } catch {
       return null;
     }
@@ -79,7 +85,7 @@ export function createDeeds(d: DeedDeps) {
       if (!d.still(from)) return;
       if (state !== 'yours') {
         d.denied();
-        return d.toast(state ? SAYS[state] : "Can't check this door right now · try again", 3500);
+        return d.toast(state ? DOOR_SAYS[state] : "Can't check this door right now · try again", 3500);
       }
       const g = await roomFor(door.home).catch(() => null);
       if (!g || !d.still(from)) return;

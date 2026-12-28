@@ -50,6 +50,8 @@ export function createNetParts(server: string, root: HTMLElement, wallet: { acco
         scene,
         camera,
         online: () => online.on,
+        login: () => account.token,
+        loggedOut: () => account.expired(),
         at: () => walk.position,
         still: (from) => walking() && walk.onFoot && stayedPut(from, walk.position),
       });

@@ -144,6 +144,9 @@ keep it up to date when what it describes changes.
   `emporium` in name, address and storage, the rest in step with it, and the deploy Action by hand, that Worker only.
 - `tests/deedhomes.test.ts` (the same branch): the city held to the deeds' list of homes (`src/data/deed-homes.json`),
   every ID and name once, every front door on its house and behind its own gate.
+- `tests/deedcheck.test.ts` (the same branch): who holds a home's NFT, against a pretend PulseChain that's on the wrong
+  network, behind, silent, busy or talking nonsense; how long an answer's kept, over a sale and an hour out of reach; the
+  test deed's setting; and no way in the site to ask a wallet for a payment.
 - `tests/serverwalls.test.ts` (the same branch): shots on the game server going as far as the city's own say, anywhere on
   the flat, round every dummy and over the hills; and the city's walls, ground and baked data kept out of the server's code.
 - `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step

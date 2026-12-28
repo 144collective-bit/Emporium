@@ -28,7 +28,9 @@ test("the experiment's Worker is its own: another name, another address, its own
 });
 
 test("the rest is the other Worker's: the code, free play, the site's files, the bindings, the build but for the address", () => {
-  for (const k of ['main', 'compatibility_date', 'define', 'durable_objects']) assert.deepEqual(estate[k], live[k], k);
+  for (const k of ['main', 'compatibility_date', 'define']) assert.deepEqual(estate[k], live[k], k);
+  // (and who holds the homes' NFTs, Phase 3)
+  assert.deepEqual(estate.durable_objects.bindings, [...live.durable_objects.bindings, { name: 'DEEDS', class_name: 'Deeds' }]);
   // (the site's files served the same, but for the homes' doors, which only this Worker answers: Phase 2)
   assert.deepEqual(estate.assets, { ...live.assets, run_worker_first: [...live.assets.run_worker_first, '/deeds/*'] });
   assert.equal(live.vars.DEEDS_PRETEND, undefined, 'no homes on the other Worker');
@@ -40,6 +42,7 @@ test('its storage: a class made for every binding, and never the retired plot sa
   const made = estate.migrations.flatMap((m: { new_sqlite_classes?: string[] }) => m.new_sqlite_classes ?? []);
   assert.deepEqual([...made].sort(), estate.durable_objects.bindings.map((b: { class_name: string }) => b.class_name).sort());
   assert.ok(!made.includes('Land'));
+  assert.deepEqual(estate.migrations[0], { tag: 'v1', new_sqlite_classes: ['Lobby', 'Room', 'Profile', 'Accounts'] }, "what's deployed already isn't rewritten");
 });
 
 test("the Action, on this branch: by hand only, this Worker only, never from main", () => {
@@ -52,8 +55,16 @@ test("the Action, on this branch: by hand only, this Worker only, never from mai
   assert.deepEqual(code.match(/wrangler deploy.*/g), ['wrangler deploy --config wrangler.estate.jsonc']);
 });
 
-test("the owner's wallet and the private words are secrets on the Worker, given no value in any file here", () => {
+test('the homes are asked about on PulseChain, over https with no key, and the home with the deed is never made up', () => {
+  const { DEEDS_CHAIN_ID, DEEDS_NODES, DEEDS_PRETEND, AUTH_CHAIN_ID } = estate.vars;
+  assert.deepEqual([DEEDS_CHAIN_ID, AUTH_CHAIN_ID], ['369', '369']);
+  for (const n of DEEDS_NODES.split(',')) assert.match(n, /^https:\/\/[a-z0-9.-]+$/);
+  assert.ok(!DEEDS_PRETEND.includes('bungalow-14'));
+  assert.equal(live.vars.DEEDS_NODES, undefined);
+});
+
+test("the owner's wallet, the private words and the test deed are secrets on the Worker, given no value in any file here", () => {
   // (docs/deeds-plan.md "Screen names"; server/src/index.ts names them)
   for (const f of ['server/wrangler.estate.jsonc', 'server/wrangler.jsonc', '.github/workflows/deploy-server.yml'])
-    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
+    assert.ok(!/(OWNER_WALLET|NAMES_BLOCKED|DEEDS_TEST)["']?\s*[:=]/.test(readFileSync(f, 'utf8')), f);
 });

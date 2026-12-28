@@ -23,8 +23,11 @@ const R = 0.17; // walk.ts RADIUS
 const D = DEED_DOORS.find((d) => d.home === 'bungalow-14')!;
 // What the Worker's setting leaves shut to `tester`, so each answer can be tried
 const [HELD, FREE] = ['bungalow-10', 'bungalow-12'];
+// The home with a deed (tests/deedcheck.test.ts): made up for these tests alone, never in the setting
+const DEED = 'bungalow-14';
 const estate = readFileSync('server/wrangler.estate.jsonc', 'utf8');
-const SETTING = /"DEEDS_PRETEND": "([^"]*)"/.exec(estate)![1];
+const REAL = /"DEEDS_PRETEND": "([^"]*)"/.exec(estate)![1];
+const SETTING = `${REAL},${DEED}=tester`;
 
 test('the door opens for its holder alone', () => {
   assert.deepEqual(doorAnswer(D.home, 'tester', SETTING), { home: D.home, state: 'yours' });
@@ -36,6 +39,7 @@ test('the door opens for its holder alone', () => {
 test("nobody holds a home by a broken setting, and nobody's name is ever an empty one", () => {
   for (const bad of ['', '=', 'bungalow-14', 'bungalow-14=', 'bungalow-999=tester', 'bungalow-14=tester=x', 'bungalow-14=0xabc']) assert.equal(pretendHolders(bad).size, 0, bad);
   for (const who of [null, '', undefined]) assert.equal(doorAnswer(D.home, who, 'bungalow-14=')!.state, 'free');
+  assert.equal(doorAnswer(DEED, 'tester', REAL)!.state, 'free', "with its deed taken away, it's nobody's");
   const held = [...pretendHolders(SETTING).keys(), FREE];
   assert.deepEqual(held.sort(), DEED_DOORS.map((d) => d.home).sort(), 'the homes held are ones with a door');
   assert.equal(pretendName('<script>'), null);

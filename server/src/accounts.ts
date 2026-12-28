@@ -30,7 +30,8 @@ const SESSION_TTL = 30 * 24 * 3600_000;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const fail = (status: number, message: string) => json({ error: message }, status);
 const randomHex = (n: number) => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
-const bearer = (auth: string | null) => /^Bearer ([0-9a-f]{64})$/.exec(auth ?? '')?.[1] ?? null;
+/** The session token a request carries, or null */
+export const bearer = (auth: string | null) => /^Bearer ([0-9a-f]{64})$/.exec(auth ?? '')?.[1] ?? null;
 
 /** The wallet that signed `message` with personal_sign (EIP-191), or null */
 export function recoverSigner(message: string, signature: string): string | null {
