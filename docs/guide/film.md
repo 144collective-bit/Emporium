@@ -63,6 +63,12 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   about 91 s with them) `five`, `bump` and `line`: `mates()` lays the six
   actors' keys from those shots' start times and `withMates()` puts them in,
   their partners' keys and the walks through `relayWith()`.
+  Between the race and the fight `way` and `row` (the owner's picks of
+  2026-12-27; about 96 s with them): Lot 9's caravan and Tallow Row's lamps,
+  a tease (`wayDown()`, the film's `row`). Its people, its last lamp and the
+  windows coming on stay the story's: never in the trailer (a test holds it).
+  Both of rowstage3d.ts's halves in one film: the caravan's drawn, and Lot 9
+  lit for it, only in `row.way` (from, to).
   The range, the race and ringside (`corner`) are at sunset
   (`ACTION_SKY`), the rest by night (the owner's call, 2026-12-22).
   **Every shot cuts straight into the movement** (the owner's rule,
@@ -76,6 +82,12 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
   film or shot must pass the tests: inside the wall and over the ground
   all the way (a range camera over the street, a race camera over the
   track), cards short.
+- `filmscore.ts` (DOM-free, never fetched by the site): the trailer's music,
+  worked out from its cuts by their ids (`way`, `row`, `club`, `bell`):
+  `filmScore()` (the track Sector 7 with its last chord on the cut to the
+  caravan, Leave a Light On for the Row, Sector 7 back outside the club and
+  going from the bell, home on the end's title), `filmMusic()` (made and laid
+  together). Only `scripts/film.mjs` uses it: `?film=trailer` plays silent.
 - `director.ts` (its own chunk, loaded only for `?film`): `createDirector()`.
   Hides the city's own buttons, cards and pins (`.is-film`), clear night or
   day (`benchSky`), the overlay inside `[data-city3d]` (the bars, the cards,
@@ -386,7 +398,8 @@ The plan, its phases and where they stand: `docs/film-plan.md`.
     test. Every shot is moving from
     its first frame, and none is much over 8 s.
 - Recording one: `npm run build`, then `npm run film -- trailer` →
-  `film/trailer.mp4` (git-ignored); a film saved from director's mode:
+  `film/trailer.mp4` (git-ignored), its music laid under it (`FILM_MUSIC=0`:
+  silent; `FILM_MUSIC=only`: the music alone, a WAV, in seconds); a film saved from director's mode:
   `npm run film -- my-cut.json` (put in the headless browser's store, by
   its own id). `FILM_SIZE=1920x1080`, `FILM_FPS=24`,
   `FILM_FROM=6 FILM_TO=10.5` (a stretch), `FILM_STILLS=2,7.5,13` (stills

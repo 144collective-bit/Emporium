@@ -29,6 +29,7 @@ import { CORNERS, RING } from './fightsite';
 import { FIRE, GATE, ROAD_Z } from './lot9';
 import { CARAVAN, WICK } from './lot9story';
 import { LAMPS, LAST, ROW_Y, spot, STAIRS } from './tallowrow';
+import { rowAt } from './rowstage';
 import { DEN_SEAT, DEN_WAKE } from './home';
 import type { BotLevel } from './catalog';
 import type { StyleId } from './fight-moves';
@@ -472,11 +473,6 @@ const STEPS_T = 2.2;
 const LAMPS_T = 4.2;
 const SHOPS_T = 2;
 const FAR_T = 2.8;
-/** A place on the Row for a camera: along it, across it, over its cobbles */
-const rowAt = (s: number, u: number, y: number): V3 => {
-  const [x, z] = spot(s, u);
-  return [x, ROW_Y + y, z];
-};
 /** Him walking down the Row at `u` across it, at `s` as the shot cuts in at `t0` (its bend followed; the stairs' steps under him till its foot) */
 const downTheRow = (t0: number, s: number, u: number, dur: number): PropKey[] => {
   const from = Math.min(t0, 0.6);
