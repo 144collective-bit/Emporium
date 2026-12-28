@@ -103,13 +103,7 @@ export const EYE_IDS = EYE_STYLES.map((e) => e.id);
  * while worn), a half respirator (with any shades)
  */
 export type FaceGear = 'gasmask' | 'respirator' | 'safety' | 'ski';
-export const FACE_GEAR: { id: FaceGear; name: string }[] = [
-  { id: 'gasmask', name: 'Gas Mask' },
-  { id: 'respirator', name: 'Respirator' },
-  { id: 'safety', name: 'Safety Goggles' },
-  { id: 'ski', name: 'Ski Goggles' },
-];
-export const FACE_IDS = FACE_GEAR.map((f) => f.id);
+export const FACE_IDS: FaceGear[] = ['gasmask', 'respirator', 'safety', 'ski'];
 /** Whether face gear covers the eyes (the shades come off for it) */
 export const coversEyes = (f: FaceGear | null | undefined) => f === 'gasmask' || f === 'safety' || f === 'ski';
 /*
@@ -117,11 +111,6 @@ export const coversEyes = (f: FaceGear | null | undefined) => f === 'gasmask' ||
  * with any other). Work wear arrives in Phase 6.
  */
 export type Range = 'street' | 'business' | 'work';
-export const RANGES: { id: Range; name: string }[] = [
-  { id: 'street', name: 'Streetwear' },
-  { id: 'business', name: 'Business' },
-  { id: 'work', name: 'Work' },
-];
 export const BAGS: Bag[] = ['backpack', 'crossbody', 'board', 'duffel', 'sling', 'chestrig', 'waist'];
 
 /*
@@ -131,38 +120,15 @@ export const BAGS: Bag[] = ['backpack', 'crossbody', 'board', 'duffel', 'sling',
  * token). Every mark and every all-over pattern is free.
  */
 export type MarkId = 'diamond' | 'seven' | 'bolt' | 'star' | 'heart' | 'wave' | 'eye' | 'mask';
-export const MARKS: { id: MarkId; name: string }[] = [
-  { id: 'diamond', name: 'Emporium Diamond' },
-  { id: 'seven', name: 'Sector 7' },
-  { id: 'bolt', name: 'Bolt' },
-  { id: 'star', name: 'Star' },
-  { id: 'heart', name: 'Heart' },
-  { id: 'wave', name: 'Wave' },
-  { id: 'eye', name: 'Eye' },
-  { id: 'mask', name: 'Degen Mask' },
-];
-export const MARK_IDS = MARKS.map((m) => m.id);
+export const MARK_IDS: MarkId[] = ['diamond', 'seven', 'bolt', 'star', 'heart', 'wave', 'eye', 'mask'];
 /** The marks a hat can carry: every one but the diamond, which no hat wears any longer (docs/hats-plan.md, the owner's call) */
 export const HAT_MARK_IDS: MarkId[] = MARK_IDS.filter((id) => id !== 'diamond');
 /** Where the top's mark goes: the left chest, big on the front, big on the back, or the left sleeve */
 export type MarkSlot = 'chest' | 'centre' | 'back' | 'sleeve';
-export const MARK_SLOTS: { id: MarkSlot; name: string }[] = [
-  { id: 'chest', name: 'Chest' },
-  { id: 'centre', name: 'Front' },
-  { id: 'back', name: 'Back' },
-  { id: 'sleeve', name: 'Sleeve' },
-];
-export const SLOT_IDS = MARK_SLOTS.map((m) => m.id);
+export const SLOT_IDS: MarkSlot[] = ['chest', 'centre', 'back', 'sleeve'];
 /** An all-over print on the top */
 export type PatternId = 'plain' | 'stripes' | 'checks' | 'fade' | 'camo';
-export const PATTERNS: { id: PatternId; name: string }[] = [
-  { id: 'plain', name: 'Plain' },
-  { id: 'stripes', name: 'Stripes' },
-  { id: 'checks', name: 'Checks' },
-  { id: 'fade', name: 'Fade' },
-  { id: 'camo', name: 'Camo' },
-];
-export const PATTERN_IDS = PATTERNS.map((p) => p.id);
+export const PATTERN_IDS: PatternId[] = ['plain', 'stripes', 'checks', 'fade', 'camo'];
 
 /*
  * The face (docs/faces-plan.md Phase 2): Degen in the balaclava and shades as in the art, or unmasked, his face in a
@@ -182,15 +148,7 @@ export const CUTS: { id: Cut; name: string }[] = [
 export const CUT_IDS = CUTS.map((c) => c.id);
 /** The head's proportions, unmasked (Phase 3: presets, no free moulding; the stretch is wardrobe.ts `HEAD_SCALE`) */
 export type HeadShape = 'standard' | 'round' | 'long' | 'wide' | 'narrow' | 'big';
-export const HEAD_SHAPES: { id: HeadShape; name: string }[] = [
-  { id: 'standard', name: 'Standard' },
-  { id: 'round', name: 'Round' },
-  { id: 'long', name: 'Long' },
-  { id: 'wide', name: 'Wide' },
-  { id: 'narrow', name: 'Narrow' },
-  { id: 'big', name: 'Big' },
-];
-export const SHAPE_IDS = HEAD_SHAPES.map((h) => h.id);
+export const SHAPE_IDS: HeadShape[] = ['standard', 'round', 'long', 'wide', 'narrow', 'big'];
 /** Hair: the natural shades (the crowd's, crowdlook.ts), then the dyes (a few of the crowd dye theirs) */
 export const HAIR_NATURAL = ['#16141f', '#2b1d14', '#4a2e1c', '#6e4526', '#a87a3e', '#c9a86a', '#d8c08a', '#8a3a22', '#b4532a', '#9d9aa8', '#cfccd6'];
 export const HAIR_DYE = ['#ff6ad5', '#00b8d8', '#8f3dff', '#1f9d6a', '#f3f2f7'];

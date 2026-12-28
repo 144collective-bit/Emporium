@@ -366,10 +366,10 @@ its holder; visitors by invitation.
   owner's wallet set yet), log out everywhere and delete work, homes' doors as before. One delete in the first minute
   came back a server error while the new version took over; every one since has worked. Left: the owner's two secrets,
   then a name picked with a real wallet app.
-- 2026-12-27: `main` brought in, 28 changes (Ironside Works, Larkhill, Lot 9's story, the video editor, Degen's model),
+- 2026-12-27: `main` brought in, 29 changes (Ironside Works, Larkhill, Lot 9's story, the video editor, Degen's model),
   names left off for now (the owner's call). Nothing went the other way. Two things came of it. The page and the boot
   were over their budgets in a build with a game server: the online parts are one chunk now (`netparts.ts`,
-  `walletstart.ts`), a home's walls load with its door (`sealedroom.ts`), the fitting room's swatches and the features'
+  `walletstart.ts`), a home's walls load with its door (`sealedroom.ts`), the fitting room's swatches and names and the features'
   "stops" lines are out of the boot and the page (`net/swatches.ts`, `live.ts`), and no budget was raised. And the
   server refused anyone as deep as Tallow Row, so the others saw him stood still by the caravan: it takes that depth now
   (`protocol.ts` `DEEPEST`).

@@ -1,8 +1,53 @@
 /*
- * The fitting room's quick swatches and the characters' whole looks (profile-data.ts has what a look may hold): only the
- * fitting room and the films read them, so they load with those and stay out of the boot. No DOM, no scene code.
+ * The fitting room's quick swatches, what it calls things, and the characters' whole looks (profile-data.ts has what a
+ * look may hold): only the fitting room and the films read them, so they load with those and stay out of the boot. No
+ * DOM, no scene code.
  */
-import { HAIRS, TONES, type CharacterId, type Look } from './profile-data';
+import { HAIRS, TONES, type CharacterId, type FaceGear, type HeadShape, type Look, type MarkId, type MarkSlot, type PatternId, type Range } from './profile-data';
+
+// (their ids are profile-data.ts's, in the same order: tests/wardrobe.test.ts)
+export const RANGES: { id: Range; name: string }[] = [
+  { id: 'street', name: 'Streetwear' },
+  { id: 'business', name: 'Business' },
+  { id: 'work', name: 'Work' },
+];
+export const FACE_GEAR: { id: FaceGear; name: string }[] = [
+  { id: 'gasmask', name: 'Gas Mask' },
+  { id: 'respirator', name: 'Respirator' },
+  { id: 'safety', name: 'Safety Goggles' },
+  { id: 'ski', name: 'Ski Goggles' },
+];
+export const MARKS: { id: MarkId; name: string }[] = [
+  { id: 'diamond', name: 'Emporium Diamond' },
+  { id: 'seven', name: 'Sector 7' },
+  { id: 'bolt', name: 'Bolt' },
+  { id: 'star', name: 'Star' },
+  { id: 'heart', name: 'Heart' },
+  { id: 'wave', name: 'Wave' },
+  { id: 'eye', name: 'Eye' },
+  { id: 'mask', name: 'Degen Mask' },
+];
+export const MARK_SLOTS: { id: MarkSlot; name: string }[] = [
+  { id: 'chest', name: 'Chest' },
+  { id: 'centre', name: 'Front' },
+  { id: 'back', name: 'Back' },
+  { id: 'sleeve', name: 'Sleeve' },
+];
+export const PATTERNS: { id: PatternId; name: string }[] = [
+  { id: 'plain', name: 'Plain' },
+  { id: 'stripes', name: 'Stripes' },
+  { id: 'checks', name: 'Checks' },
+  { id: 'fade', name: 'Fade' },
+  { id: 'camo', name: 'Camo' },
+];
+export const HEAD_SHAPES: { id: HeadShape; name: string }[] = [
+  { id: 'standard', name: 'Standard' },
+  { id: 'round', name: 'Round' },
+  { id: 'long', name: 'Long' },
+  { id: 'wide', name: 'Wide' },
+  { id: 'narrow', name: 'Narrow' },
+  { id: 'big', name: 'Big' },
+];
 
 /** A character's whole look, put on in one tap (the head, the clothes and colours from the owner's art) */
 export const CHARACTER_LOOKS: Record<CharacterId, Partial<Look>> = {
