@@ -102,6 +102,7 @@ interface Duet {
   by: number;
   to: number;
   them: Stood;
+  from: { x: number; z: number } | null;
   t: number;
   snapped: boolean;
   a: Degen | null;
@@ -145,8 +146,9 @@ export function createFinishView(d: FinishViewDeps) {
     },
     /** Is this player in one? */
     has: (id: number) => all.some((o) => o.by === id || (o.to === id && !o.snapped)),
-    start(by: number, to: number, them: Stood, looks: [Look, Look]) {
-      const o: Duet = { by, to, them, t: 0, snapped: false, a: null, b: null };
+    /** `from`: where he was as he went for them */
+    start(by: number, to: number, them: Stood, looks: [Look, Look], from: { x: number; z: number } | null) {
+      const o: Duet = { by, to, them, from: d.reduced ? null : from, t: 0, snapped: false, a: null, b: null };
       all.push(o);
       const make = () => {
         if (!all.includes(o)) return;
@@ -174,6 +176,13 @@ export function createFinishView(d: FinishViewDeps) {
     update(dt: number) {
       for (const o of [...all]) {
         o.t += dt;
+        if (o.a && o.from) {
+          // (the last step in)
+          const g = graspAt(o.them);
+          const k = smooth(0, 0.2, o.t);
+          o.a.g.position.set(o.from.x + (g.x - o.from.x) * k, g.y, o.from.z + (g.z - o.from.z) * k);
+          if (k === 1) o.from = null;
+        }
         if (o.a && o.b) poseFinish(o.a, o.b, Math.min(o.t, WOUND), d.reduced);
         else if (o.a) letGo(o.a, o.t);
         if (o.snapped ? o.t >= FINISH.snap + FINISH.after : o.t > FINISH.snap + 3) end(o);

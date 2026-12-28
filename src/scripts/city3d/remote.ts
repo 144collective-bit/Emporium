@@ -29,6 +29,7 @@ import { HOLDING, RELAXED, createDegen, headsReady, loadHeads, lookOutfit, type 
 import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } from './locomotion';
 import type { Animator } from './animator';
 import type { MoData } from './mocap';
+import { pace, stepLoud } from './finish';
 import { newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { buildGun, gunSpec, type Gun } from './guns';
@@ -111,13 +112,15 @@ interface Remote {
   dead: boolean;
   /** In a finishing move (finishview.ts draws the two of them) */
   held: boolean;
+  /** When they were last heard to take a step (local seconds) */
+  stepAt: number;
   /** Seconds into throwing a grenade (nadeview.ts), or -1 */
   toss: number;
 }
 
 const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamera, layer: HTMLElement, motion: () => Motion | null = () => null) {
+export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamera, layer: HTMLElement, motion: () => Motion | null = () => null, step: (gain: number) => void = () => {}) {
   const players = new Map<number, Remote>();
   /** Local clock minus the server's clock, smoothed */
   let offset: number | null = null;
@@ -175,6 +178,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
   }
 
   const head = new THREE.Vector3();
+  const ear = new THREE.Vector3();
   const scr = new THREE.Vector3();
   /** Out of their vehicle: it goes, and their Degen stands in the city again */
   function unride(r: Pick<Remote, 'veh' | 'fig' | 'last' | 'anim'>) {
@@ -241,6 +245,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         open: false,
         dead: false,
         held: false,
+        stepAt: 0,
         toss: -1,
       };
       players.set(info.id, r);
@@ -373,12 +378,14 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       if (r.pivot.visible) return r.gun.group.localToWorld(out.copy(gunSpec(r.gun.id).muzzle));
       return out.copy(r.fig.g.position).setY(r.fig.g.position.y + 1.1 * SCALE);
     },
-    update(dt: number, t: number) {
+    /** `me`: where we stand, to hear from */
+    update(dt: number, t: number, me?: THREE.Vector3) {
       if (offset === null) return;
       const at = now() - offset - INTERP_DELAY;
       drawnAt = Math.min(at, newest);
       const w = layer.clientWidth;
       const h = layer.clientHeight;
+      ear.copy(me ?? camera.position);
       const myHome = homeInside(camera.position.x, camera.position.z, camera.position.y);
       for (const r of players.values()) {
         const s = r.samples;
@@ -450,8 +457,17 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const vz = r.last && dt > 0 && !jumped ? (z - r.last.z) / dt : 0;
         r.last = { x, z };
         const air = (flags & FLAG.air) !== 0;
+        const foot = Math.floor(r.loco.cycle * 2);
         r.loco.update({ dt, t, x, y, z, vx, vz, face, grounded: !air, vy: 0, scale: SCALE, ground: () => y, armed });
         copyPose(r.loco.pose, P);
+        // Somebody running close by is heard, a foot at a time (finish.ts), or on a machine too slow to see each one, regularly
+        if (!air && (Math.floor(r.loco.cycle * 2) !== foot || now() - r.stepAt > 0.4)) {
+          const loud = stepLoud(pace(s), Math.hypot(x - ear.x, y - ear.y, z - ear.z));
+          if (loud > 0.02) {
+            r.stepAt = now();
+            step(loud);
+          }
+        }
         // The motion capture (animator.ts), near enough: their springs follow the velocity seen and the facing sent
         head.set(x, y, z);
         const dist = head.distanceTo(camera.position);

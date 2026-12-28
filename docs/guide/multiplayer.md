@@ -188,7 +188,9 @@ keep it up to date when what it describes changes.
   `finish.ts`'s (DOM-free, `tests/finish.test.ts`), read by the browser to offer it (F,
   Y or a tap on "Snap neck") and by the server to allow it (`finish()` in `room.ts`):
   close behind them and facing them where his screen had them, both on foot and on the
-  ground, nothing between, room to stand. `'n'` starts it: the server holds the two where
+  ground, nothing between, room to stand. Running up to somebody is heard (`stepLoud()`: a sprint from about
+  9 tiles, a run from about 6; walking, crouching and aiming make no sound), a step at a
+  time from `remote.ts`. `'n'` starts it: the server holds the two where
   they are, neither can fight, and after 1.5 s it's a death by weapon `-3` (no blood).
   Either of them killed or gone first: `'u'`, and the other's free; leaving with a hand
   over your mouth is still a kill. Everyone's screen draws the two with figures of its

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createDegen, lookOutfit } from '../src/scripts/city3d/character';
-import { FINISH, behind, graspAt, roomFor } from '../src/scripts/city3d/finish';
+import { FINISH, behind, graspAt, pace, roomFor, stepLoud } from '../src/scripts/city3d/finish';
 import { poseFinish } from '../src/scripts/city3d/finishview';
 import { FIGURE_SCALE } from '../src/scripts/city3d/figure';
+import { GAITS } from '../src/scripts/city3d/movesim';
 import type { Stood } from '../src/scripts/city3d/pvp-sim';
 import { cleanLook } from '../src/scripts/net/profile-data';
 
@@ -28,6 +29,27 @@ test('from close behind, facing them, and from nowhere else', () => {
     const t = { ...them, face: f };
     assert.ok(behind({ ...graspAt(t), x: t.x - Math.sin(f) * 0.5, z: t.z - Math.cos(f) * 0.5 }, t));
   }
+});
+
+test('running up is heard, louder the nearer and the faster; a walk, a crouch and aiming are not', () => {
+  for (const slow of [0, 0.43, GAITS.walk, 1.09]) assert.equal(stepLoud(slow, 0.5), 0, String(slow));
+  assert.ok(stepLoud(GAITS.run, FINISH.reach) > 0.4, 'a run, at arm’s length');
+  assert.ok(stepLoud(GAITS.sprint, FINISH.reach) > stepLoud(GAITS.run, FINISH.reach));
+  assert.ok(stepLoud(GAITS.run, 2) > stepLoud(GAITS.run, 4));
+  assert.equal(stepLoud(GAITS.run, 7), 0);
+  assert.ok(stepLoud(GAITS.sprint, 7) > 0 && stepLoud(GAITS.sprint, 10) === 0);
+  assert.ok(stepLoud(50, 0) <= 1);
+});
+
+test('how fast they are going is by the server clock, however unevenly their moves came in', () => {
+  // (20 moves a second into 15 snapshots: one or two moves in each)
+  const going = (v: number) => Array.from({ length: 12 }, (_, i) => ({ t: i / 15, x: 0, z: (Math.floor((i / 15) * 20) / 20) * v }));
+  for (const v of [GAITS.walk, GAITS.run, GAITS.sprint]) assert.ok(Math.abs(pace(going(v)) - v) < v * 0.2, `${v}: ${pace(going(v))}`);
+  assert.equal(stepLoud(pace(going(GAITS.walk)), 1), 0);
+  assert.ok(stepLoud(pace(going(GAITS.run)), 1) > 0);
+  assert.equal(pace([]), 0);
+  assert.equal(pace([{ t: 1, x: 0, z: 0 }]), 0);
+  assert.equal(pace([{ t: 1, x: 0, z: 0 }, { t: 1.07, x: 80, z: 0 }]), 0, 'a jump');
 });
 
 test('a wall between them, or none of the room he needs, and it cannot be done', () => {

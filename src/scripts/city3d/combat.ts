@@ -70,8 +70,8 @@ export type Sfx =
   | 'golfDrive' | 'golfClap'
   /** The Emporium's retro museum and skill alley (Phase 10): square-wave chips, a blip, a hit, a score, a loss, a power-up */
   | 'chipBlip' | 'chipHit' | 'chipScore' | 'chipLose' | 'chipPower'
-  /** Online PvP: a round into someone, into you, a body coming apart, and a neck snapped */
-  | 'flesh' | 'hurt' | 'gib' | 'neck'
+  /** Online PvP: a round into someone, into you, a body coming apart, a neck snapped, and somebody running close by */
+  | 'flesh' | 'hurt' | 'gib' | 'neck' | 'step'
   /** Tallow Row (docs/lot9-story-plan.md Phase 2): a gas lamp catching, water dripping, its slow bell */
   | 'lampOn' | 'drip' | 'rowBell';
 

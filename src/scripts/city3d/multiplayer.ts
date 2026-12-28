@@ -95,7 +95,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const server = import.meta.env.PUBLIC_GAME_SERVER as string;
   const net = createNetClient(server, () => account.token);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
-  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
+  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain) => pvp.dead || d.sfx('step', gain));
   const pvp = createPvpView({
     root,
     scene: d.scene,
@@ -427,7 +427,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       else if (!walking && net.state !== 'off') net.disconnect();
     },
     update(dt: number, t: number) {
-      remotes.update(dt, t);
+      remotes.update(dt, t, walk.active ? walk.position : undefined);
       pvp.update(dt);
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;

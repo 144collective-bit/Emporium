@@ -1408,6 +1408,10 @@ export function createSound(given?: AudioContext) {
           crack(t, 'bandpass', 1900, 3, 0.8, 0.03);
           crack(t + 0.04, 'bandpass', 1100, 2, 0.6, 0.06);
           break;
+        case 'step':
+          tone(t, 'sine', 100, 50, 0.4, 0.08);
+          crack(t, 'lowpass', 900, 0.8, 0.3, 0.05);
+          break;
         case 'hurt':
           tone(t, 'sine', 120, 45, 0.7, 0.16);
           crack(t, 'lowpass', 800, 1, 0.5, 0.1);

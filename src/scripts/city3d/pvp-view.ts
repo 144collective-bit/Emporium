@@ -331,6 +331,8 @@ export function createPvpView(d: PvpDeps) {
         const them: Stood = { x, y, z, face };
         const looks = [by, to].map((id) => (id === myId ? mine : d.other(id)?.look)) as [Look | null, Look | null];
         if (!looks[0] || !looks[1]) return true;
+        const was = by === myId ? d.walk.position : d.other(by)?.at;
+        const from = was ? { x: was.x, z: was.z } : null;
         for (const id of [by, to]) if (id !== myId) d.hold(id, true);
         if (by === myId || to === myId) {
           hold = { by, to, them };
@@ -339,7 +341,7 @@ export function createPvpView(d: PvpDeps) {
           const s = by === myId ? graspAt(them) : them;
           d.walk.position.set(s.x, s.y, s.z);
         }
-        finishes.start(by, to, them, [looks[0], looks[1]]);
+        finishes.start(by, to, them, [looks[0], looks[1]], from);
         d.sfx('climbGrab', by === myId || to === myId ? 1 : near(new THREE.Vector3(x, y, z), 20));
         return true;
       }

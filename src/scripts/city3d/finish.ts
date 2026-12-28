@@ -4,10 +4,12 @@
  *
  * - No DOM, no scene, no Math.random: the server decides by it (server/src/room.ts), and the browser reads the same
  *   rule to offer it (pvp-view.ts). Drawing it is finishview.ts's.
+ * - Running up is heard (`stepLoud()`, played by remote.ts): walking, crouching and aiming aren't.
  * - From behind, whatever their health. Neither can move or fight till it's over, and anyone else can hurt either of
  *   them: kill the one doing it and the other gets away.
  */
 import { rayBoxes } from './solids';
+import { GAITS } from './movesim';
 import { CHEST, type Stood } from './pvp-sim';
 
 export const FINISH = {
@@ -15,7 +17,7 @@ export const FINISH = {
   snap: 1.5,
   after: 0.5,
   /** How close (tiles, middle to middle), and how far apart in height */
-  reach: 0.95,
+  reach: 1.3,
   step: 0.35,
   /** How far off straight behind them he may be, and how far off facing them (radians) */
   behind: 1.05,
@@ -41,6 +43,28 @@ export function behind(me: Stood, them: Stood): boolean {
 }
 /** Where he stands to do it: right behind them, facing as they do */
 export const graspAt = (them: Stood): Stood => ({ x: them.x - Math.sin(them.face) * FINISH.gap, y: them.y, z: them.z - Math.cos(them.face) * FINISH.gap, face: them.face });
+
+/** Slower than this (tiles a second) makes no sound: a walk, a crouch, aiming */
+const QUIET = 1.4;
+/**
+ * How fast somebody's going (tiles a second) by their last few snapshots and the server's own clock. Not by where
+ * they're drawn from one frame to the next: a slow machine's frames are cut short (index.ts), and a walk there would
+ * pass for a run. A jump (fast travel, coming back) is no speed at all.
+ */
+export function pace(s: readonly { t: number; x: number; z: number }[]): number {
+  let far = 0;
+  const first = Math.max(0, s.length - 6);
+  for (let i = first + 1; i < s.length; i++) far += Math.hypot(s[i].x - s[i - 1].x, s[i].z - s[i - 1].z);
+  const time = s.length > 1 ? s[s.length - 1].t - s[first].t : 0;
+  const v = time > 0 ? far / time : 0;
+  return v > 9 ? 0 : v;
+}
+/** How loud a step of somebody going `speed` is from `dist` tiles away, 0 (not heard) to 1: a sprint from further than a run */
+export function stepLoud(speed: number, dist: number): number {
+  if (speed < QUIET) return 0;
+  const hard = Math.min(1, (speed - QUIET) / (GAITS.sprint - QUIET));
+  return Math.max(0, 1 - dist / (3.5 + 5.5 * hard)) * (0.55 + 0.45 * hard);
+}
 
 type Ray = (from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, max: number) => number;
 /** Nothing in between them, and room to stand behind them */
