@@ -125,6 +125,7 @@ const DOM_FREE = [
   'src/scripts/city3d/courtinside.ts',
   'src/scripts/city3d/mallroofs.ts',
   'src/scripts/city3d/spawn.ts',
+  'src/scripts/city3d/streetwait.ts',
   'src/scripts/city3d/south.ts',
   'src/scripts/city3d/crestbanks.ts',
   'src/scripts/city3d/cablecar.ts',
