@@ -381,3 +381,6 @@ its holder; visitors by invitation.
 - 2026-12-28: the owner's "Deploy emporium-estate". Phase 3 out, its start 18 ms. On the live address: the login names
   PulseChain, `bungalow-14` says nobody holds it (no `DEEDS_TEST` yet), the made-up homes as before. For the first minute
   the old version still answered now and then. PulseChain itself hasn't been asked yet: that starts with the owner's setting.
+- 2026-12-28: before making any NFTs the owner asked for a picture of each home and an address for it. Homes only for now, the
+  sixteen bungalows first ([home-cards-plan](home-cards-plan.md)): number plates, addresses, sixteen cards and their words made
+  for the owner to approve. Nothing uploaded, minted or deployed.

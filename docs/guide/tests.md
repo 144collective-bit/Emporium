@@ -142,6 +142,8 @@ keep it up to date when what it describes changes.
   on the sidewalks with their arms over the street.
 - `tests/estateworker.test.ts` (the deeds experiment's branch only, docs/deeds-plan.md): its Worker's config apart from
   `emporium` in name, address and storage, the rest in step with it, and the deploy Action by hand, that Worker only.
+- `tests/homecards.test.ts` (the same branch, docs/home-cards-plan.md): a card and its words for every home with a door, agreeing
+  with the list, their numbers never changing, and no price, return or promise in them.
 - `tests/deedhomes.test.ts` (the same branch): the city held to the deeds' list of homes (`src/data/deed-homes.json`),
   every ID and name once, every front door on its house and behind its own gate.
 - `tests/deedcheck.test.ts` (the same branch): who holds a home's NFT, against a pretend PulseChain that's on the wrong

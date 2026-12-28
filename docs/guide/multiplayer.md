@@ -76,6 +76,9 @@ keep it up to date when what it describes changes.
   one word back (`net/door.ts`, with what each says); `server/src/deeds.ts` proves the login, `chain.ts` reads the NFT's
   holder from PulseChain, `holders.ts` keeps the answer. Never an address in an answer or a log. A wallet is only ever
   asked for its address and a signed login: `wallet.ts` has no payment in it, and asks WalletConnect for no leave to send one.
+- **Addresses** (the same branch, `docs/home-cards-plan.md`): a home's is `homeAddress()` (`deedhomes.ts`), an opening door's
+  `addressOf()` (`deeddoors.ts`: its prompt and the fade), its number plate `doorplates.ts`, and the NFTs' cards
+  `npm run homecards`.
 - **On the deeds experiment's Worker alone** a player logged in with a wallet may type a screen name, nobody else's
   (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
   `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also

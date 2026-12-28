@@ -11,31 +11,49 @@ import { inSealed } from './sealed';
 
 export interface DeedDoor {
   home: string;
+  /** Its number on its street, as the list has it: on the plate by its door */
+  no: number;
   street: string;
   /** Its front door's middle and the way out of it (a unit), as the list has them */
   door: readonly [number, number];
   out: readonly [number, number];
   /** The middle of its house's floor, without its garage */
   mid: readonly [number, number];
+  /** How high its house stands (council.ts `base`) */
+  base: number;
 }
 export const DEED_DOORS: readonly DeedDoor[] = [
-  { home: 'bungalow-0', street: 'Gate Lane', door: [-235.996, 434.744], out: [0.894, 0.449], mid: [-237.706, 432.576] },
-  { home: 'bungalow-1', street: 'Poppy Gardens', door: [-236.608, 418.331], out: [0.901, -0.435], mid: [-239.369, 418.364] },
-  { home: 'bungalow-2', street: 'Poppy Gardens', door: [-254.489, 388.113], out: [0.998, -0.065], mid: [-256.908, 389.442] },
-  { home: 'bungalow-3', street: 'Alder Crescent', door: [-266.554, 408.065], out: [-0.946, -0.324], mid: [-264.569, 409.983] },
-  { home: 'bungalow-4', street: 'Bramble Lane', door: [-285.911, 420.09], out: [-0.978, -0.21], mid: [-283.22, 419.472] },
-  { home: 'bungalow-5', street: 'Thorn Street', door: [-274.479, 431.263], out: [-0.466, 0.885], mid: [-274.349, 428.506] },
-  { home: 'bungalow-6', street: 'Thorn Street', door: [-266.168, 435.824], out: [-0.495, 0.869], mid: [-265.947, 433.073] },
-  { home: 'bungalow-7', street: 'Thorn Street', door: [-257.809, 440.871], out: [-0.556, 0.831], mid: [-255.447, 439.443] },
-  { home: 'bungalow-8', street: 'Thorn Street', door: [-270.295, 444.753], out: [0.501, -0.866], mid: [-270.534, 447.503] },
-  { home: 'bungalow-9', street: 'Bramble Lane', door: [-285.505, 443.481], out: [-0.981, 0.192], mid: [-283.276, 441.852] },
-  { home: 'bungalow-10', street: 'Field Lane', door: [-240.255, 343.877], out: [0.122, -0.993], mid: [-239.4, 346.501] },
-  { home: 'bungalow-11', street: 'Bramble Lane', door: [-262.364, 351.237], out: [-0.919, -0.393], mid: [-260.525, 353.296] },
-  { home: 'bungalow-12', street: 'Poppy Gardens', door: [-259.325, 367.781], out: [-0.223, 0.975], mid: [-259.908, 365.083] },
-  { home: 'bungalow-13', street: 'Poppy Gardens', door: [-233.004, 403.291], out: [-0.943, 0.332], mid: [-230.257, 403.564] },
-  { home: 'bungalow-14', street: 'Gate Lane', door: [-220.89, 356.838], out: [1, 0.008], mid: [-223.38, 355.648] },
-  { home: 'bungalow-15', street: 'Alder Crescent', door: [-275.17, 402.107], out: [0.991, 0.136], mid: [-277.488, 400.608] },
+  { home: 'bungalow-0', no: 10, street: 'Gate Lane', door: [-235.996, 434.744], out: [0.894, 0.449], mid: [-237.706, 432.576], base: 1.412 },
+  { home: 'bungalow-1', no: 4, street: 'Poppy Gardens', door: [-236.608, 418.331], out: [0.901, -0.435], mid: [-239.369, 418.364], base: 0.725 },
+  { home: 'bungalow-2', no: 2, street: 'Poppy Gardens', door: [-254.489, 388.113], out: [0.998, -0.065], mid: [-256.908, 389.442], base: 0.174 },
+  { home: 'bungalow-3', no: 2, street: 'Alder Crescent', door: [-266.554, 408.065], out: [-0.946, -0.324], mid: [-264.569, 409.983], base: 0.153 },
+  { home: 'bungalow-4', no: 2, street: 'Bramble Lane', door: [-285.911, 420.09], out: [-0.978, -0.21], mid: [-283.22, 419.472], base: 0.15 },
+  { home: 'bungalow-5', no: 4, street: 'Thorn Street', door: [-274.479, 431.263], out: [-0.466, 0.885], mid: [-274.349, 428.506], base: 0.288 },
+  { home: 'bungalow-6', no: 3, street: 'Thorn Street', door: [-266.168, 435.824], out: [-0.495, 0.869], mid: [-265.947, 433.073], base: 0.565 },
+  { home: 'bungalow-7', no: 1, street: 'Thorn Street', door: [-257.809, 440.871], out: [-0.556, 0.831], mid: [-255.447, 439.443], base: 0.74 },
+  { home: 'bungalow-8', no: 2, street: 'Thorn Street', door: [-270.295, 444.753], out: [0.501, -0.866], mid: [-270.534, 447.503], base: 0.504 },
+  { home: 'bungalow-9', no: 3, street: 'Bramble Lane', door: [-285.505, 443.481], out: [-0.981, 0.192], mid: [-283.276, 441.852], base: 0.188 },
+  { home: 'bungalow-10', no: 1, street: 'Field Lane', door: [-240.255, 343.877], out: [0.122, -0.993], mid: [-239.4, 346.501], base: 0.266 },
+  { home: 'bungalow-11', no: 1, street: 'Bramble Lane', door: [-262.364, 351.237], out: [-0.919, -0.393], mid: [-260.525, 353.296], base: 0.667 },
+  { home: 'bungalow-12', no: 1, street: 'Poppy Gardens', door: [-259.325, 367.781], out: [-0.223, 0.975], mid: [-259.908, 365.083], base: 0.669 },
+  { home: 'bungalow-13', no: 3, street: 'Poppy Gardens', door: [-233.004, 403.291], out: [-0.943, 0.332], mid: [-230.257, 403.564], base: 0.301 },
+  { home: 'bungalow-14', no: 1, street: 'Gate Lane', door: [-220.89, 356.838], out: [1, 0.008], mid: [-223.38, 355.648], base: 0.161 },
+  { home: 'bungalow-15', no: 1, street: 'Alder Crescent', door: [-275.17, 402.107], out: [0.991, 0.136], mid: [-277.488, 400.608], base: 0.15 },
 ];
+
+/** "1 Gate Lane, Endswood": what its door's prompt says, and its NFT's name (deedhomes.ts `homeAddress()` is every home's) */
+export const addressOf = (d: DeedDoor) => `${d.no} ${d.street}, Endswood`;
+
+/** The number plate by a door: its size, and how far along the wall from the door's middle, on the side away from the
+ * porch lamp (between the door and the hanging basket: council3d.ts `BUNG_PIECES`), and how high its middle is */
+export const PLATE = { w: 0.32, h: 0.27, deep: 0.03, along: 0.56, up: 0.98 } as const;
+export function plateAt(d: DeedDoor) {
+  // (the middle of the house without its garage is always on the lamp's other side)
+  const [tx, tz] = [-d.out[1], d.out[0]];
+  const side = Math.sign((d.mid[0] - d.door[0]) * tx + (d.mid[1] - d.door[1]) * tz) * PLATE.along;
+  const off = PLATE.deep / 2 + 0.005;
+  return { x: d.door[0] + tx * side + d.out[0] * off, y: d.base + PLATE.up, z: d.door[1] + tz * side + d.out[1] * off };
+}
 
 /** Where the prompt stands in front of a door, and where he comes out to */
 export const OUTSIDE = { prompt: 0.75, stand: 1.3 } as const;
@@ -50,7 +68,7 @@ export const goingOut = (d: DeedDoor) => ({ ...outBy(d, OUTSIDE.stand), y: 0, ya
 export const IN = 'deed:in:';
 export const OUT = 'deed:out:';
 /** Every front door's prompt, out in the street */
-const FRONT = DEED_DOORS.map((d) => ({ id: IN + d.home, ...outBy(d, OUTSIDE.prompt), label: 'Front door' }));
+const FRONT = DEED_DOORS.map((d) => ({ id: IN + d.home, ...outBy(d, OUTSIDE.prompt), label: addressOf(d) }));
 /** The doors' prompts for someone at x, z, `y` high: in a home its way out alone, outside every front door */
 export function deedPrompts(x: number, z: number, y: number): readonly { id: string; x: number; z: number; label: string }[] {
   if (!inSealed(x, z, y)) return FRONT;

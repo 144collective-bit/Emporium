@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { DOOR_SAYS, pretendName, readAnswer, type DoorState } from '../net/door';
-import { deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
+import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, type DeedDoor } from './deeddoors';
 import { lookOf } from './deedlooks';
 import { ROOM, roomAt } from './deedroom';
 import { lazy } from './lazy';
@@ -39,6 +39,8 @@ export interface DeedDeps {
 
 /** How long a door waits for an answer */
 const WAIT = 7000;
+/** How near a home its number plate is drawn (it's a third of a tile wide) */
+const PLATES_FROM = 32;
 /** How far the camera sees in the room: past its far corner, so the city over it isn't drawn */
 const FAR = 9;
 
@@ -50,6 +52,8 @@ export function createDeeds(d: DeedDeps) {
   let far: number | null = null;
   let drawn: THREE.Group | null = null;
   let room: ReturnType<typeof import('./deedroom3d').createDeedRoom> | null = null;
+  let plates: THREE.Mesh | null = null;
+  let platesAsked = false;
   const loadRoom = lazy(() => import('./deedroom3d'), 'the home');
   /** The room, in the colours of the home he's going into */
   async function roomFor(home: string) {
@@ -58,6 +62,21 @@ export function createDeeds(d: DeedDeps) {
     if (room) room.wear(look);
     else d.scene.add((drawn = (room = createDeedRoom(look)).g));
     return room.g;
+  }
+
+  /** The house numbers by the doors, drawn while one's near enough to read */
+  function numbers(p: Spot, about: boolean) {
+    const near = about && DEED_DOORS.some((q) => Math.hypot(q.door[0] - p.x, q.door[1] - p.z) < PLATES_FROM);
+    if (plates) plates.visible = near;
+    else if (near && !platesAsked) {
+      platesAsked = true;
+      import('./doorplates').then(
+        (m) => d.scene.add((plates = m.createDoorPlates())),
+        () => {
+          // (no plates this visit: nothing waits on them, and the doors say their addresses anyway)
+        }
+      );
+    }
   }
 
   async function ask(home: string): Promise<DoorState | null> {
@@ -91,7 +110,7 @@ export function createDeeds(d: DeedDeps) {
       if (!g || !d.still(from)) return;
       g.position.set(door.mid[0], ROOM.floor, door.mid[1]);
       setSealed(sealRoom(roomAt(door.mid)));
-      d.go(goingIn(door), 'Your home');
+      d.go(goingIn(door), `Your home · ${addressOf(door)}`);
     } finally {
       asking = false;
     }
@@ -107,7 +126,7 @@ export function createDeeds(d: DeedDeps) {
       const door = deedDoor(id);
       if (!door) return false;
       if (id.startsWith(IN)) void knock(door);
-      else d.go(goingOut(door), door.street);
+      else d.go(goingOut(door), addressOf(door));
       return true;
     },
     /** Each frame: the room drawn, and the camera kept to it, only while he's in it. Whether he is */
@@ -115,6 +134,7 @@ export function createDeeds(d: DeedDeps) {
       const p = d.at();
       const inside = walking && !!drawn && inSealed(p.x, p.z, p.y);
       if (drawn) drawn.visible = inside;
+      numbers(p, walking && !inside);
       if (inside !== (far !== null)) {
         if (inside) {
           far = d.camera.far;
