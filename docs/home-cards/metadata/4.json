@@ -1,0 +1,27 @@
+{
+  "name": "2 Alder Crescent, Endswood",
+  "description": "A bungalow on Alder Crescent, Endswood, in Sector 7, the city of The Trenches. In the game's experimental online version, its front door opens for the wallet that holds this NFT. It's one place in a game: not an investment, and no share in anything. The game is an experiment that may change or end, and if it ends the door goes with it.",
+  "image": "ipfs://IMAGES-FOLDER-CID/4.png",
+  "attributes": [
+    {
+      "trait_type": "Street",
+      "value": "Alder Crescent"
+    },
+    {
+      "trait_type": "Area",
+      "value": "Endswood"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Bungalow"
+    },
+    {
+      "trait_type": "Inside",
+      "value": "Orchard"
+    },
+    {
+      "trait_type": "Home ID",
+      "value": "bungalow-3"
+    }
+  ]
+}

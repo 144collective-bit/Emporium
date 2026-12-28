@@ -8,7 +8,8 @@
  * - **The list doesn't follow the city; the city is held to the list:** tests/deedhomes.test.ts works every home out
  *   again from the city's data (deedhomesfrom.ts) and fails if one has moved, turned, changed size or been renumbered.
  *   New houses are added at the end with `npm run deedhomes`, which refuses to change any already there.
- * - `no` tells the homes on a street apart in a list (in order along it). It's never drawn on a sign.
+ * - `no` is its number on its street (in order along it): its address (`homeAddress()`), on the plate by its door where it
+ *   has one that opens (doorplates.ts).
  *
  * Not in it: Degen's own house and his flat, Endswood's blocks of flats, Lot 9's trailers.
  */
@@ -37,5 +38,5 @@ export const DEED_HOMES = list as unknown as readonly DeedHome[];
 const BY_ID = new Map(DEED_HOMES.map((h) => [h.id, h]));
 /** A home by its ID; undefined for anything else (whatever a browser sends) */
 export const deedHome = (id: unknown): DeedHome | undefined => (typeof id === 'string' ? BY_ID.get(id) : undefined);
-/** "Bungalow 3, Poppy Gardens" */
-export const homeName = (h: DeedHome) => `${KIND_NAMES[h.kind]} ${h.no}, ${h.street}`;
+/** A home's address, no two alike: "3 Poppy Gardens, Endswood" */
+export const homeAddress = (h: DeedHome) => `${h.no} ${h.street}, ${h.area}`;

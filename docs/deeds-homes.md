@@ -2,8 +2,8 @@
 
 > Written by `npm run deedhomes` from `src/data/deed-homes.json`; don't edit it by hand. The plan: [deeds-plan](deeds-plan.md).
 
-**416 homes** on 38 streets. A home's **ID** is for good: it's what a deed holds. Its **number** only tells it from
-the others on its street in a list; it never shows on a sign. "At" is its front door on the city's map (x, z).
+**416 homes** on 38 streets. A home's **ID** is for good: it's what a deed holds. Its **address** is
+its number, street and area ("1 Gate Lane, Endswood"), and no two are alike. "At" is its front door on the city's map (x, z).
 
 | Area | Kind | Homes |
 |---|---|---|

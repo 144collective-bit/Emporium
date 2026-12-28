@@ -387,3 +387,13 @@ its holder; visitors by invitation.
   the old version still answered now and then. PulseChain itself hasn't been asked yet: that starts with the owner's setting.
 - 2026-12-28: Phase 3 brought into `multiplayer`. `emporium-test` keeps made-up holders for all its homes; only
   `emporium-estate` asks PulseChain.
+- 2026-12-28: before making any NFTs the owner asked for a picture of each home and an address for it. Homes only for now, the
+  sixteen bungalows first ([home-cards-plan](home-cards-plan.md)): number plates, addresses, sixteen cards and their words made
+  for the owner to approve. Nothing uploaded, minted or deployed.
+- 2026-12-28: the owner's "Approve all 16 cards". Their numbers, 1 to 16, are settled. The door numbers still aren't deployed.
+- 2026-12-28: the owner's "Deploy emporium-estate". The door numbers and addresses out, with `main`'s faster start in it. On the live
+  address all sixteen doors say their address, inside 320 px; the homes' answers as before. PulseChain still not asked: no `DEEDS_TEST`.
+- 2026-12-28: the owner looked round the sixteen homes on the live site: "All looks right". Next, one NFT the owner already holds
+  linked to `bungalow-14` (`DEEDS_TEST`, the owner's to type in).
+- 2026-12-28: the addresses, number plates and cards brought into `multiplayer`. It has its own fix for the server's slow start
+  (`server/src/door.ts`, `scripts/bake-server.mjs`), so `serverwalls.mjs`, `net/walls.ts` and their test stay out of it.

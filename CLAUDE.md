@@ -14,6 +14,8 @@
   a wallet for a transaction.
   A player logged in with a wallet may type a screen name, with the plan's
   checks (the owner's call, 2026-12-27); nothing else typed ever shows.
+  A home with a deed's door has its house number on a small plate beside it, and its prompt says its address (the owner's
+  call, 2026-12-28: `docs/home-cards-plan.md`); no other sign has a number.
 - **What doesn't change:** Dorras never buy, price or discount an NFT; no value,
   yield or resale talk; no link to a platform the owner hasn't confirmed; the
   token stays confidential.

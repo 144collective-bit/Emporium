@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { deedHome, DEED_HOMES, HOME_KINDS, homeName, type DeedHome } from '../src/scripts/city3d/deedhomes';
+import { deedHome, DEED_HOMES, HOME_KINDS, homeAddress, type DeedHome } from '../src/scripts/city3d/deedhomes';
 import { cityHomes } from '../src/scripts/city3d/deedhomesfrom';
 import { EXT } from '../src/scripts/city3d/layout';
 import { SEMIS } from '../src/scripts/city3d/council';
@@ -34,8 +34,8 @@ test('the list: every ID and every name once, all six kinds, nothing outside the
     assert.match(h.id, /^[a-z]+(-[a-z0-9]+)+$/);
     assert.ok(h.street && h.area, h.id);
     assert.ok(Number.isInteger(h.no) && h.no > 0, h.id);
-    assert.equal(names.get(homeName(h)), undefined, `${homeName(h)}: ${h.id} and ${names.get(homeName(h))}`);
-    names.set(homeName(h), h.id);
+    assert.equal(names.get(homeAddress(h)), undefined, `${homeAddress(h)}: ${h.id} and ${names.get(homeAddress(h))}`);
+    names.set(homeAddress(h), h.id);
     assert.ok(h.box[0] > EXT[0] && h.box[2] < EXT[1] && h.box[1] > EXT[0] && h.box[3] < EXT[1], h.id);
   }
   assert.deepEqual([...new Set(DEED_HOMES.map((h) => h.kind))].sort(), [...HOME_KINDS].sort());

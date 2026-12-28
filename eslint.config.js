@@ -284,6 +284,7 @@ const DOM_FREE = [
   'src/scripts/net/door.ts',
   'src/scripts/net/joining.ts',
   'src/scripts/net/deeds.ts',
+  'src/scripts/city3d/homecards.ts',
   'src/scripts/net/names.ts',
 ];
 

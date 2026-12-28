@@ -6,13 +6,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DEED_HOMES, deedHome } from '../src/scripts/city3d/deedhomes';
+import { DEED_HOMES, deedHome, homeAddress } from '../src/scripts/city3d/deedhomes';
 import { LOOKS, lookOf, type DeedLook } from '../src/scripts/city3d/deedlooks';
-import { DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, OUT, OUTSIDE, homeInside } from '../src/scripts/city3d/deeddoors';
+import { addressOf, DEED_DOORS, deedDoor, deedPrompts, goingIn, goingOut, IN, OUT, OUTSIDE, homeInside, PLATE, plateAt } from '../src/scripts/city3d/deeddoors';
 import { DOOR, OPENING_H, OPENINGS, ROOM, roomAt, SEATS, SPLIT_X, THINGS } from '../src/scripts/city3d/deedroom';
 import { createGroundHeight, SLAB } from '../src/scripts/city3d/groundheight';
 import { BUNGALOWS } from '../src/scripts/city3d/council';
-import { at as onBungalow, SPOT } from '../src/scripts/city3d/bungalowdress';
+import { at as onBungalow, SPOT, xvOf } from '../src/scripts/city3d/bungalowdress';
 import { inSealed, sealedCamera, sealedFloor, sealedSeats, sealedWall, setSealed } from '../src/scripts/city3d/sealed';
 import { sealRoom } from '../src/scripts/city3d/sealedroom';
 import { SOLIDS } from '../src/scripts/city3d/solids';
@@ -58,7 +58,8 @@ test('every bungalow has its door, once', () => {
 test('each door is the one in the list of homes, and its room stands under its house, clear of every other', () => {
   for (const d of DEED_DOORS) {
     const h = deedHome(d.home)!;
-    assert.deepEqual([[...d.door], [...d.out], d.street], [h.door, h.out, h.street]);
+    assert.deepEqual([[...d.door], [...d.out], d.street, d.no], [h.door, h.out, h.street, h.no]);
+    assert.equal(addressOf(d), homeAddress(h));
     const b = BUNGALOWS.find((q) => q.id === d.home)!;
     const [a, c] = [onBungalow(b, SPOT.house[0], 0), onBungalow(b, SPOT.house[1], -5)];
     assert.ok(Math.hypot((a[0] + c[0]) / 2 - d.mid[0], (a[1] + c[1]) / 2 - d.mid[1]) < 0.02, 'its middle is the house, not the garage');
@@ -67,6 +68,21 @@ test('each door is the one in the list of homes, and its room stands under its h
   }
   // (the first one's inside door is where the outside one is: its house stands square to the map, as the room does)
   assert.ok(Math.abs(D.mid[1] + DOOR.z - D.door[1]) < 0.05 && Math.abs(D.mid[0] + ROOM.x - D.door[0]) < 0.25);
+});
+
+test("every home's number plate is on its wall by the door, clear of the door, the basket and the big window", () => {
+  for (const d of DEED_DOORS) {
+    const b = BUNGALOWS.find((q) => q.id === d.home)!;
+    assert.ok(Math.abs(d.base - b.base) < 0.001, `${d.home} stands at ${b.base}`);
+    assert.ok(d.no >= 1 && d.no <= 12, 'a number doorplates.ts paints');
+    const p = plateAt(d);
+    const [x, v] = xvOf(b, [p.x, p.z]);
+    assert.ok(v - PLATE.deep / 2 > 0.003 && v < 0.05, `${d.home}: on the wall (${v})`);
+    const half = PLATE.w / 2 / (b.w / 8);
+    assert.ok(x + half < SPOT.door - SPOT.doorHalf - 0.03, `${d.home}: off the door (${x})`);
+    // (the basket's, 0.12 either side of its bracket)
+    assert.ok(x - half > SPOT.path + 0.1 + 0.12, `${d.home}: off the basket (${x})`);
+  }
 });
 
 test('outside every home: the prompt and where he comes out stand clear on the path, on the ground, facing the street', () => {
