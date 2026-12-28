@@ -373,3 +373,6 @@ its holder; visitors by invitation.
   "stops" lines are out of the boot and the page (`net/swatches.ts`, `live.ts`), and no budget was raised. And the
   server refused anyone as deep as Tallow Row, so the others saw him stood still by the caravan: it takes that depth now
   (`protocol.ts` `DEEPEST`).
+- 2026-12-28: the owner's go-ahead to deploy the city with `main` in it. Out, its start 8 ms. On the live address: homes'
+  doors and log-ins as before, names off, and of two players in one city, the one who went down to Tallow Row and walked
+  along it was where the other's browser was told. `main` has one newer change (its faster start's last polish), not in.
