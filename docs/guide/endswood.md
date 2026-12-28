@@ -431,7 +431,8 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   first move (`DEN_CHAIR_RECT`, moments.ts `chairMark()`); `HOME_WAKE` and `SOFA_SEAT`, the room's spot by the sofa
   where he woke before (Getting started's walk there still lands there), `HOME_WAITS`, the ways out that wait while the street loads, and
   the room's curtains, `ROOM_WINDOWS`, `CURTAIN`, `curtainPanels()`, drawn by home3d.ts `addCurtains()`, following
-  spawn.ts `curtains`: `docs/spawn-plan.md`) and its roof terrace (`ROOF_Y`,
+  spawn.ts `curtains`: `docs/spawn-plan.md`; at night their glass goes dark, `NIGHT_PANE`, and he's lit by the lamps,
+  sky.ts `LAMPLIT`) and its roof terrace (`ROOF_Y`,
   `TERRACE`, `ROOF_THINGS`, `onRoof()`, `roofWall()`, groundheight.ts's `homeroof` layer), drawn by `home3d.ts`
   (registered by `south3d.ts`), its windows lit at night (`LIT_GLASS`, the middle one upstairs off), pools of light
   at night by the gates' lamps, the garage and the front door (`HOME_POOLS`, drawn by `south3d.ts`). A new thing in the

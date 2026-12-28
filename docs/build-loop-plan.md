@@ -29,7 +29,8 @@ RUNNING
    Phases 1 to 7 **done 2026-12-27**.
 
 3. **A faster start** (the owner's pick, 2026-12-27: "Build the faster start"): `docs/spawn-plan.md` Phase 3b, in its
-   steps 3b1 to 3b4. **Done 2026-12-27.** Its Phase 4 (polish) after it is the owner's to start.
+   steps 3b1 to 3b4. **Done 2026-12-27.** Its Phase 4 (polish), the owner's pick after it
+   (2026-12-27: "Faster start's polish"): **done 2026-12-27**. The plan is finished.
 
 When a plan's last phase is merged, the run that finished it stops and asks the owner which plan is next, under
 **Waiting on the owner**. It never picks the next plan itself.
@@ -83,9 +84,9 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
 
 ## Waiting on the owner
 
-- **Which plan is next** (2026-12-27: the faster start is done, and with it the plan in hand). Among those open: the
-  spawn plan's Phase 4 (polish), Ironside Works' Phase 8 (Dorras), or another from `docs/plans.md`. The loop builds
-  nothing new until it's picked.
+- **Which plan is next** (2026-12-27: the spawn plan is finished, and with it the plan in hand). Among those open: the
+  brutalist plan's last two phases (the rooftop hangout, then measured and checked), Ironside Works' Phase 8 (Dorras),
+  or another from `docs/plans.md`. The loop builds nothing new until it's picked.
 
 ## The log
 
@@ -172,3 +173,6 @@ The loop **stops and asks** (a draft PR, and the question under Waiting on the o
   press to the room 3.9 to 2.5 s after a few seconds on the title. The ground left alone (already tuned).
   3b4 last: hats, hair and bags cut when they're first worn, every garment the same; "ready" 7.2 to 6.4 s. **The faster
   start is done**; building the city after he's in the room was left, its risk more than what remains is worth.
+- 2026-12-27: the spawn plan's Phase 4, polish: a loading line while the street gets ready (its own chunk, the start's
+  code 774.8 KB of 775, as before), the room's windows dark at night and Degen lit by its lamps, checked at seven
+  sizes. Nothing new drawn in the city.

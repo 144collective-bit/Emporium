@@ -21,8 +21,8 @@ to load the rest of the needed assets." The owner's answers:
 - **Getting started** gets a new first step at home (the owner's call, 2026-11-18): **Head out**, out of the front
   door; the stall downtown is the second.
 
-**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b has the owner's go
-(2026-12-01) and is being built in steps (2026-12-27), then 4. Each phase with the owner's sign-off.
+**Status:** Phases 1 and 2 built and signed off (2026-11-18), and with 3a merged to `main` (PR #189); 3b, in steps, and 4
+are built (2026-12-27, the build loop): the plan is done but for a real phone's timing.
 
 ## Today, measured
 
@@ -201,10 +201,18 @@ What it says:
      12.0 to 11.6 (two). **Building the city itself after he's in the room was left**: what remains is mostly the
      ground, the crowd and the landmarks, which much of the game takes as there, for perhaps a second or two more.
      Phase 3b is done; a real phone's timing is still to come.
-4. **Polish.** A small loading line in the room while the street gets ready (in `chrome`), the copy (draft), the
-   room's light by day and at night with the curtains, every width (320, 375, 768, 1024, 1440, phones on their
-   side), the guide files (`menus.md`'s start menu, `endswood.md`'s home, `performance.md`'s start-up,
-   `walk-mode.md`), and the home plan's note that walking starts in the room.
+4. **Polish.** (*built*, 2026-12-27, the build loop, on the owner's pick; the copy draft) A small loading line in the
+   room while the street gets ready (in `chrome`), the copy, the room's light by day and at night with the curtains,
+   every width, the guide files, and the home plan's note that walking starts in the room.
+   - **The line**: "The street is loading" and a bar that fills, in the middle under the header, below a toast; "The
+     street is ready" for a moment as the ways out open, then gone. Not in the first 0.7 s, so a street that's up as he
+     wakes says nothing. Its rules are streetwait.ts (DOM-free, tested in `tests/spawn.test.ts`), its drawing
+     streetline.ts, fetched as he wakes; waking in the flat has none (its door doesn't wait).
+   - **The room at night**: the windows' glass is dark after dark (it was the day's blue all night: home3d.ts
+     `NIGHT_PANE`), and Degen is lit by the lamps, warm, not by the moon outside (he was a blue shape in a lit room:
+     sky.ts `LAMPLIT`, while `setIndoors()` is on). By day nothing changed; the curtains right by day and at night.
+   - **Checked** at 320, 375, 768, 1024 and 1440 wide and phones on their side (667 and 812): the line clear of the
+     header, the buttons, the prompt, the hint and the toasts, no sideways scroll. The start's code 774.8 KB of 775.
 
 ## Checked after the merge (2026-11-18)
 
