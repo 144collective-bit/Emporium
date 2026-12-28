@@ -2456,7 +2456,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     play: (id) => {
       const shut = live.closed('scenes');
       if (shut) return game.toast(shut, 3500);
-      if (onlineSwitch?.on) return game.toast('Offline only', 2500);
+      if (onlineSwitch?.on) return game.toast('Not in multiplayer', 2500);
       if (walking && !walk.onFoot) return game.toast('On foot only', 2500);
       if (cuts.busy) return;
       close();

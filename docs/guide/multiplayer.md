@@ -119,11 +119,16 @@ keep it up to date when what it describes changes.
   player name, rank, lifetime score, the wallet (short) and network, and the
   with New name and Log out. Only the visitor sees their own address; other
   players only see the player name. Logging in needs the city Online.
-- The site only shows the Online pill and the Online / Offline switch when
+- The site only shows the hub's Online tab when
   built with `PUBLIC_GAME_SERVER` (set by the Worker's build). Only pages in
   `ALLOWED_ORIGINS`
   (`server/wrangler.jsonc`) can connect.
-- **The Online / Offline switch** (`online.ts`, `[data-online-switch]` in the
+- **Nobody plays alone** on a site with a game server (the owner's call, 2026-12-28: `SOLO` in `net/solo.ts`, false; true
+  brings it all back): Single player, the switch below and the Online tab's Leave are hidden, and an Offline remembered
+  from before counts for nothing. With no switch to show it, a player who loses his city is told (`lostNote()`, a toast
+  that stays till he's back): a dropped connection rejoins by itself, full cities are tried every 10 s, and what the
+  server closed on purpose (another tab) waits for the Online tab's Rejoin.
+- **The Online / Offline switch**, while `SOLO` is true (`online.ts`, `[data-online-switch]` in the
   mode header, remembered as `degen-city-online-v1`, online by default) is
   one choice for the whole city. Online: walking joins the shared city
   (`multiplayer.ts` connects only while walking). Offline: solo walking, and
@@ -148,7 +153,7 @@ keep it up to date when what it describes changes.
 
 ## Coming in (the owner's call, 2026-12-28)
 
-What pressing **Multiplayer** on the title screen starts; Single player is as it was, in this build too. `index.ts`
+What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is true). `index.ts`
 `wake(true)` sets `multi` (and `.is-multi` on the root) for the visit:
 
 - **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,

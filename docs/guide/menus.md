@@ -37,6 +37,9 @@ keep it up to date when what it describes changes.
   sends and keeps nothing (the password is cleared) and says accounts are
   coming soon; Play as guest goes on to the menu, whose "Playing as guest ·
   Log in" goes back. A phone's keyboard stays down until a field is tapped.
+  **With a game server it's one screen** (the owner's call, 2026-12-28: `together` in `CityMap.astro`, `SOLO` in
+  `net/solo.ts`): Play (`[data-start-multi]`) and Settings, no log-in screen; Single player is in the page but hidden,
+  for `homecards.mjs`. Without one (degenemporium.com) it's as here.
   Single player wakes Degen in his room at home, walking (`city.wake()` in
   `index.ts`, docs/spawn-plan.md: the room is built behind the menu and the
   rest of the city loads while the ways out wait, a small loading line under the header saying so: streetline.ts; where the owner has closed

@@ -151,6 +151,8 @@ keep it up to date when what it describes changes.
   test deed's setting; and no way in the site to ask a wallet for a payment.
 - `tests/serverstart.test.ts` (the same branch): the city's walls, ground and baked data, and the rooms, kept out of what
   the game server loads as it starts.
+- `tests/solo.test.ts` (the same branch): nobody plays alone with a game server: what's hidden, and what a player out of his
+  city is told.
 - `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step
   the server hasn't reached, what it says, and its code kept out of the page's.
 - `tests/names.test.ts` (the same branch): typed screen names: look-alikes as one, bad and staff names refused and

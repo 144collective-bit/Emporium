@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { joinScreen } from './joinscreen';
 import { createNetClient, type NetState } from '../net/client';
+import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type ServerMsg, type Vehicle } from '../net/protocol';
@@ -138,11 +139,13 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /** Names already reported this visit */
   const reported = new Set<string>();
   let toastTimer = 0;
-  function toast(text: string) {
+  /** `stay`: up until the next one */
+  function toast(text: string, stay = false) {
     toastEl.textContent = text;
     toastEl.hidden = false;
+    toastEl.classList.toggle('is-staying', stay);
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => (toastEl.hidden = true), 2600);
+    if (!stay) toastTimer = window.setTimeout(() => (toastEl.hidden = true), 2600);
   }
 
   function paintList() {
@@ -196,9 +199,12 @@ export function createMultiplayer(d: MultiplayerDeps) {
     emotes.hidden = s !== 'online';
     boards.online(s === 'online');
     if (s !== 'online') emotes.open = false;
-    joinBtn.textContent = s === 'off' || s === 'full' || s === 'error' ? 'Go online' : 'Leave';
+    const out = s === 'off' || s === 'full' || s === 'error';
+    joinBtn.textContent = !out ? 'Leave' : SOLO ? 'Go online' : 'Rejoin';
+    // (nobody leaves for a city of their own: only the way back in shows)
+    if (!SOLO) joinBtn.hidden = !out;
     if (s === 'online') return paintList();
-    label.textContent = s === 'connecting' || s === 'retrying' ? 'Joining…' : 'Go online';
+    label.textContent = s === 'connecting' || s === 'retrying' ? 'Joining…' : SOLO ? 'Go online' : 'Not in a city';
     status.textContent =
       s === 'connecting'
         ? 'Finding a city…'
@@ -221,8 +227,14 @@ export function createMultiplayer(d: MultiplayerDeps) {
   }
 
   /* ----- From the server ----- */
+  let fullTimer = 0;
   net.onState((s, detail) => {
     if (s !== 'online') goOffline();
+    // Out of his city while still walking: said till he's back in one, and full cities knocked on again
+    window.clearTimeout(fullTimer);
+    const lost = !SOLO && walk.active ? lostNote(s, detail) : null;
+    if (lost) toast(lost, true);
+    if (lost && s === 'full') fullTimer = window.setTimeout(() => walk.active && net.state === 'full' && connect(), FULL_AGAIN);
     // (logged out from another device: the card finds out too)
     if (s === 'error' && account.token) account.refresh();
     paintState(s, detail);
@@ -313,6 +325,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     if (enabled && walk.active) connect();
   });
   joinBtn.addEventListener('click', () => {
+    if (!SOLO) return void (idle() && connect());
     if (!idle()) d.online.set(false);
     else if (!enabled) d.online.set(true);
     // Already Online but the last try failed (a full city, an error): try again
