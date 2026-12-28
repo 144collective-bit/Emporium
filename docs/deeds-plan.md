@@ -387,3 +387,5 @@ its holder; visitors by invitation.
 - 2026-12-28: the owner's "Approve all 16 cards". Their numbers, 1 to 16, are settled. The door numbers still aren't deployed.
 - 2026-12-28: the owner's "Deploy emporium-estate". The door numbers and addresses out, with `main`'s faster start in it. On the live
   address all sixteen doors say their address, inside 320 px; the homes' answers as before. PulseChain still not asked: no `DEEDS_TEST`.
+- 2026-12-28: the owner looked round the sixteen homes on the live site: "All looks right". Next, one NFT the owner already holds
+  linked to `bungalow-14` (`DEEDS_TEST`, the owner's to type in).
