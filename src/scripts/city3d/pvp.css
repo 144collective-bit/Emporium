@@ -1,4 +1,9 @@
 /* PvP's HUD (pvp-view.ts): loaded with multiplayer only */
+/* Multiplayer has no City view (index.ts `wake()`): its switch in the header and the menu's way back to it are gone */
+.is-multi .city-head-modes,
+.is-multi [data-hub-leave] {
+  display: none;
+}
 .pvp {
   position: absolute;
   inset: 0;

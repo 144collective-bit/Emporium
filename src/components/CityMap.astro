@@ -1650,7 +1650,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     const wallet = server ? import('../scripts/city3d/walletstart').then((m) => m.startWallet(root, server)) : Promise.resolve(null);
 
     /* ---------- The 3D city ---------- */
-    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(): Promise<boolean> } | null = null;
+    let city: { stop(): void; start(): void; open(id: string): void; intro(): void; join(start: HTMLElement): Promise<boolean>; wake(online?: boolean): Promise<boolean> } | null = null;
     let booting = false;
     const NO_3D = 'The Trenches needs 3D graphics (WebGL 2).';
     /** No 3D here: the page says so, and so does the start menu (the header's Menu keeps the comic page and the links) */
@@ -1704,6 +1704,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
     const loaderEl = root.querySelector<HTMLElement>('[data-loader]')!;
     let entering = false;
     let closed = false;
+    /** The city didn't start: Multiplayer again starts the page over */
+    let failed = false;
 
     // The loader's progress, mirrored under the menu
     new MutationObserver(() => startBar.style.setProperty('--p', loaderBar.style.getPropertyValue('--p') || '0')).observe(loaderBar, { attributes: true, attributeFilter: ['style'] });
@@ -1762,13 +1764,25 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
         entering = false;
         return;
       }
-      const woke = city && !view ? await city.wake() : false;
+      // (Multiplayer never falls back on the City view: it stays here, to try again)
+      if (multi && !city && gl) {
+        failed = true;
+        status.textContent = 'The city didn’t start. Press Multiplayer to try again.';
+      }
+      const woke = city && !view ? await city.wake(multi) : false;
+      if (multi && !woke) {
+        if (city) status.textContent = 'The city’s closed just now. Try again in a bit.';
+        start.classList.remove('is-joining');
+        entering = false;
+        return;
+      }
       closeStart();
       if (city && !woke) city.intro();
       entering = false;
     }
     start.querySelector('[data-start-single]')!.addEventListener('click', () => enter(false));
     start.querySelector<HTMLButtonElement>('[data-start-multi]')!.addEventListener('click', (e) => {
+      if (failed) return location.reload();
       if (!server) {
         status.textContent = 'Multiplayer coming soon';
         (e.currentTarget as HTMLElement).classList.add('is-nudged');

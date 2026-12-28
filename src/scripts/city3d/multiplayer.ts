@@ -33,6 +33,7 @@ import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
 import type { Pose } from './skeleton';
 import type { OnlineSwitch } from './online';
+import { startSpot } from './trenchstart';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
 
@@ -421,6 +422,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
       if (joined) d.online.set(true);
       return joined;
     },
+    /** Where he starts, once he's joined: in The Trenches, clear of everybody (trenchstart.ts) */
+    start: () => startSpot(myId, remotes.spots()),
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();

@@ -1898,6 +1898,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   deeds = joined?.deeds ?? null;
   const accountUI = net && wallet?.ui;
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
+  /** Came in by Multiplayer: no City view to go back to, and first person to start with (the owner's call, 2026-12-28) */
+  let multi = false;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
     if (walking) return;
@@ -1914,7 +1916,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     controls.enabled = false;
     walking = true;
     walker.on = true;
-    walk.enter(spawn, seat);
+    walk.enter(spawn, seat, multi);
     works.want(walk.position.x, walk.position.z, 70);
     mp?.walkChanged(true);
     // The site header steps aside so the city and its mode header fill the screen (city.css)
@@ -1924,7 +1926,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     canvas.focus({ preventScroll: true });
   }
   function stopWalking(flyBack = true) {
-    if (!walking) return;
+    if (!walking || multi) return;
     walking = false;
     walker.on = false;
     walk.exit();
@@ -3086,13 +3088,30 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      */
     /** Multiplayer's loading screen, over the title screen: false if the visitor goes back to it */
     join: (start: HTMLElement) => mp?.join(start) ?? Promise.resolve(false),
-    async wake() {
+    async wake(online = false) {
       const w = waking();
       if (w !== 'den') curtains.open = true;
       if (!w) {
         // (joined from the title screen, and not walking after all)
         mp?.walkChanged(false);
         return false;
+      }
+      multi = online;
+      root.classList.toggle('is-multi', online);
+      // (Multiplayer starts on a street in The Trenches, trenchstart.ts, what's round it built first)
+      if (mp && online && w !== 'spot') {
+        curtains.open = true;
+        const at = mp.start();
+        const due = dueDistricts(LAZY_DISTRICTS, districts.loaded(), [at.x, at.z], 40);
+        await Promise.race([Promise.all(due.map((id) => districts.load(id))), new Promise((r) => setTimeout(r, 10000))]);
+        works.want(at.x, at.z, 40);
+        // (Getting started's first step is out of his house: he's out)
+        if (!game.save().counters.leftHome) {
+          count(game.save(), 'leftHome');
+          game.commit();
+        }
+        startWalking(at);
+        return true;
       }
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)

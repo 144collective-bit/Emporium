@@ -295,6 +295,8 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       r.last = null;
     },
     /** The nearest player a finishing move could be done on (finish.ts), where they're drawn */
+    /** Where everybody was last heard to be */
+    spots: () => [...players.values()].flatMap((r) => r.samples.at(-1) ?? []),
     near(ok: (at: Stood) => boolean) {
       let best: { id: number; d: number } | null = null;
       for (const r of players.values()) {

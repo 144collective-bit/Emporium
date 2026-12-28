@@ -143,6 +143,21 @@ keep it up to date when what it describes changes.
   overwrites the official one or its players. First deployed 2026-12-27, on
   the owner's go for the test only; the official one stays paused.
 
+## Coming in (the owner's call, 2026-12-28)
+
+What pressing **Multiplayer** on the title screen starts; Single player is as it was, in this build too. `index.ts`
+`wake(true)` sets `multi` (and `.is-multi` on the root) for the visit:
+
+- **On a street in The Trenches**, one of the sixteen pavement spots in `trenchstart.ts` (DOM-free,
+  `tests/trenchstart.test.ts`: clear all round, open street ahead, 20 tiles apart). The browser picks its own by the
+  id the server gave it (`startSpot()`), past any with somebody by it; the districts within 40 tiles are loaded behind
+  the loading screen. `?spawn=` still wins. The server brings the dead back to them too when they fall near
+  (`SPAWNS`), and the 3 s of protection counts from the first move heard, not from the loading screen.
+- **First person to start with** (`startWalking()`), every visit; V, R3, the wheel and the View button switch as ever.
+- **No City view**: `stopWalking()` does nothing, the header's City / Walk buttons and "Back to City view" are put away
+  (`pvp.css`), its keys leave Settings, and Esc opens and closes the menu.
+- Getting started's "Head out" counts as done: he's out already.
+
 ## PvP (the owner's call, 2026-12-27: everywhere, full gore)
 
 - Online only: the single-player city has none of it, and `pvp-view.ts`,

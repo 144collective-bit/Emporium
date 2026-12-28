@@ -4089,7 +4089,7 @@ export function createWalk(d: WalkDeps) {
      * the way its sitter faces, `h` its seat over the ground: waking on his sofa at home, docs/spawn-plan.md), up off
      * it with `standUp()` or the first push of the keys
      */
-    enter(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
+    enter(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }, first = false) {
       active = true;
       // A few steps back from the doors, so the arcade tower fills the view
       pos.copy(SPAWN).add(new THREE.Vector3(Math.sin(SPAWN_YAW), 0, Math.cos(SPAWN_YAW)).multiplyScalar(WALK_SPAWN.back));
@@ -4120,10 +4120,11 @@ export function createWalk(d: WalkDeps) {
       // (his body facing the way the camera looks: the place in front of him, not always the same way)
       face = yaw + Math.PI;
       // Over the shoulder by default; V (or the Controls panel) swaps to first person
-      pitch = 0.35;
+      // (`first`: Multiplayer starts in first person, looking straight ahead)
+      pitch = first ? 0 : 0.35;
       zoom = camDist = homeZoom();
       pivot.set(0, 0, 0);
-      setFirstPerson(false);
+      setFirstPerson(first);
       baseFov = camera.fov;
       fov = camera.fov;
       hero.g.visible = hero.ring.visible = true;

@@ -63,8 +63,8 @@ export function createSettingsUI(root: HTMLElement, hub: HTMLElement) {
   });
 
   /* ---------- The rows ---------- */
-  /** The keys' modes this input has (City view's free camera is the keys' and the mouse's) */
-  const kmIds = () => kms.filter((k) => k.dataset.km !== 'city' || input() === 'keys').map((k) => k.dataset.km!);
+  /** The keys' modes this input has (City view's free camera is the keys' and the mouse's, and not in Multiplayer) */
+  const kmIds = () => kms.filter((k) => k.dataset.km !== 'city' || (input() === 'keys' && !root.classList.contains('is-multi'))).map((k) => k.dataset.km!);
   const kmRow: Row = {
     id: 'km',
     tab: 'controls',

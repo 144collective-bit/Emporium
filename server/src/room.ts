@@ -65,6 +65,7 @@ import {
 import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
 import { FINISH, behind, graspAt, roomFor } from '../../src/scripts/city3d/finish';
+import { TRENCH_STARTS } from '../../src/scripts/city3d/trenchstart';
 import { PLACES } from '../../src/scripts/city3d/places';
 import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
@@ -81,8 +82,8 @@ const IDLE_KICK = 90_000;
 const COUNTERS = [RACK, ARMS.counter];
 /** Fists: a punch or a kick of the fight's moves (not the dodge), and the shortest gap between two (ms: a jab's start-up and active frames) */
 const isStrike = (m: unknown): m is MoveId => typeof m === 'string' && m in MOVES && MOVES[m as MoveId].kind !== 'dodge';
-/** Where the dead come back: every place's arrival spot at street level (not up on a floor, nor down in the tube) */
-const SPAWNS = PLACES.filter((p) => p.at.y === undefined && p.kind !== 'tube').map((p) => p.at);
+/** Where the dead come back: every place's arrival spot at street level (not up on a floor, nor down in the tube), and The Trenches' starts */
+const SPAWNS = [...PLACES.filter((p) => p.at.y === undefined && p.kind !== 'tube').map((p) => p.at), ...TRENCH_STARTS];
 /** Ways of getting about where nobody can fight back: a ride, a race, a game of their own */
 const sheltered = (fl: number) => ['ride', 'kart', 'fight'].includes(modeOf(fl));
 /** In a home a deed opens (deeddoors.ts): its room's under the street, where no wall or ground here is in a shot's way. Nobody in one hurts anyone, or is hurt */
@@ -684,6 +685,8 @@ export class City {
         return;
       }
     }
+    // (their protection counts from here, not from the loading screen they joined behind)
+    if (!p.posAt) this.pvp.back(String(p.id));
     p.pos.set(x, y, z);
     p.posAt = now;
     p.face = m.f;

@@ -49,7 +49,8 @@ keep it up to date when what it describes changes.
   loading the bar's first third and the game server the rest ("Starting the
   server…", "Finding a city…"), Back or Esc to the menu, Try again when it
   couldn't get in. He's in a city, and the Online switch on, before he
-  wakes; what it says and the bar are `net/joining.ts` (DOM-free, tested in
+  starts, on a street in The Trenches (`multiplayer.md`), never in the City view: if the city didn't start,
+  or walking's closed, the title screen says so and Multiplayer tries again; what it says and the bar are `net/joining.ts` (DOM-free, tested in
   `tests/joining.test.ts`): it creeps within a step, never past a step the
   server hasn't reached, and gives up after a minute. Settings opens the
   hub's own Settings over the title screen (`docs/settings-plan.md`). The
