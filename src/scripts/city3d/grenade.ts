@@ -31,8 +31,8 @@ export const NADE = {
   /** Shortest gap between two throws (ms) */
   gap: 700,
 } as const;
-/** The blast: full to `near` tiles, gone at `far`. A whole body in the open dies within about three tiles */
-export const BLAST = { damage: 170, near: 1, far: 6.5 } as const;
+/** The blast: full to `near` tiles, gone at `far`. A whole body in the open dies within about four tiles (the owner's call; three at first) */
+export const BLAST = { damage: 170, near: 1.25, far: 8 } as const;
 
 const TICK = 1 / 60;
 /** Ground this much higher than the grenade is a wall to it, not a step */

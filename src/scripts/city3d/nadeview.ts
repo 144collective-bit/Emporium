@@ -19,6 +19,8 @@ import { flyGrenade, grenadeWorld, newGrenade, NADE, type Grenade } from './gren
 import { bare, moving, toon } from './kit';
 import type { Pose } from './skeleton';
 
+/** How big a blast is drawn, to look like its reach (grenade.ts `BLAST`) */
+const BIG = 1.25;
 /** How long the arm takes (seconds) */
 export const THROW_TIME = 0.62;
 /** The free arm `t` seconds into a throw: up and back, over the top, and down again */
@@ -171,28 +173,28 @@ export function createNadeView(d: NadeViewDeps) {
       const floor = d.groundAt(x, z, y + 0.2);
       if (y - floor < 1) {
         q.setFromAxisAngle(sc.set(0, 1, 0), Math.random() * 6);
-        markMesh.setMatrixAt(nextMark, m4.compose(new THREE.Vector3(x, floor + 0.006 + nextMark * 0.0008, z), q, sc.setScalar(rnd(2.1, 2.7))));
+        markMesh.setMatrixAt(nextMark, m4.compose(new THREE.Vector3(x, floor + 0.006 + nextMark * 0.0008, z), q, sc.setScalar(rnd(2.1, 2.7) * BIG)));
         markMesh.instanceMatrix.needsUpdate = true;
         nextMark = (nextMark + 1) % MAX.marks;
       }
-      if (d.reduced) return puff(x, y + 0.5, z, [0, 0, 0], 1.6, 1.6, 0.7, true);
-      shake = Math.max(shake, near(at, 16) ** 2);
-      puff(x, y + 0.3, z, [0, 0.5, 0], 0.8, 3, 0.38, false);
+      if (d.reduced) return puff(x, y + 0.5, z, [0, 0, 0], 1.6 * BIG, 1.6 * BIG, 0.7, true);
+      shake = Math.max(shake, near(at, 16 * BIG) ** 2);
+      puff(x, y + 0.3, z, [0, 0.5, 0], 0.8 * BIG, 3 * BIG, 0.38, false);
       for (let i = 0; i < (d.low ? 5 : 12); i++) {
         const a = Math.random() * Math.PI * 2;
-        const s = rnd(1.5, 4.5);
-        puff(x, y + 0.25, z, [Math.cos(a) * s, rnd(1, 4.5), Math.sin(a) * s], rnd(0.4, 0.7), rnd(0.9, 1.6), rnd(0.45, 0.8), false);
+        const s = rnd(1.5, 4.5) * BIG;
+        puff(x, y + 0.25, z, [Math.cos(a) * s, rnd(1, 4.5), Math.sin(a) * s], rnd(0.4, 0.7) * BIG, rnd(0.9, 1.6) * BIG, rnd(0.45, 0.8), false);
       }
       for (let i = 0; i < (d.low ? 4 : 10); i++) {
         const a = Math.random() * Math.PI * 2;
-        const s = rnd(0.4, 1.8);
-        puff(x + Math.cos(a) * 0.4, y + rnd(0.2, 0.9), z + Math.sin(a) * 0.4, [Math.cos(a) * s, rnd(0.7, 1.9), Math.sin(a) * s], rnd(0.3, 0.6), rnd(0.8, 1.6), rnd(1.2, 2.2), true);
+        const s = rnd(0.4, 1.8) * BIG;
+        puff(x + Math.cos(a) * 0.4, y + rnd(0.2, 0.9), z + Math.sin(a) * 0.4, [Math.cos(a) * s, rnd(0.7, 1.9), Math.sin(a) * s], rnd(0.3, 0.6) * BIG, rnd(0.8, 1.6) * BIG, rnd(1.2, 2.2), true);
       }
       for (let i = 0; i < (d.low ? 8 : 22); i++) {
         const r = rocks[nextRock];
         nextRock = (nextRock + 1) % MAX.rocks;
         const a = Math.random() * Math.PI * 2;
-        const s = rnd(2, 8);
+        const s = rnd(2, 8) * BIG;
         r.p.set(x, y + 0.1, z);
         r.v.set(Math.cos(a) * s, rnd(3, 8.5), Math.sin(a) * s);
         r.life = rnd(1.6, 3);

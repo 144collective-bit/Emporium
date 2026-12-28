@@ -67,10 +67,13 @@ test('on the city itself: it never ends up in a wall, under the ground or out of
 });
 
 test('the blast: death up close, a wound further off, nothing past its reach', () => {
-  assert.ok(blastDamage(0) >= PVP.hp && blastDamage(3) >= PVP.hp);
-  assert.ok(blastDamage(4.5) < PVP.hp && blastDamage(4.5) > 30);
+  assert.ok(blastDamage(0) >= PVP.hp && blastDamage(4) >= PVP.hp);
+  assert.ok(blastDamage(4.5) < PVP.hp && blastDamage(7) > 20);
   assert.equal(blastDamage(BLAST.far), 0);
-  for (let d = 0; d < 8; d += 0.25) assert.ok(blastDamage(d) >= blastDamage(d + 0.25));
+  // A level throw lands well clear of whoever threw it
+  const t = toss(feet, ahead);
+  assert.ok(fly(t.p, t.v, flat).p.z > BLAST.far + 3);
+  for (let d = 0; d < 10; d += 0.25) assert.ok(blastDamage(d) >= blastDamage(d + 0.25));
 });
 
 test('walls save you, wherever the grenade lies by them, and low cover saves part of you', () => {

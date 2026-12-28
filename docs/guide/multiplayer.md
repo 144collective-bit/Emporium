@@ -165,8 +165,8 @@ keep it up to date when what it describes changes.
   come back; cars stay as they are). The rules are `grenade.ts`'s (DOM-free,
   `tests/grenade.test.ts`): the throw (`toss()`), the flight in fixed ticks off
   walls and over the city's ground (`flyGrenade()`, `grenadeWorld()`), the blast
-  by distance (`BLAST`: death in the open within about three tiles, nothing past
-  6.5), what covers you (`exposed()`: a wall saves you, low cover part of you) and
+  by distance (`BLAST`: death in the open within about four tiles, nothing past
+  8; drawn to match, `BIG` in `nadeview.ts`), what covers you (`exposed()`: a wall saves you, low cover part of you) and
   what comes off (`blastGore()`). The browser asks (`nade`, on foot only) and the
   server throws it from where it has you, sends the start (`'g'`), flies it and
   says where it went off (`'x'`); every browser flies the same one from the same
