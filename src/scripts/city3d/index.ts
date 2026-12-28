@@ -1509,6 +1509,8 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
    */
   let wokeAt = 0;
   let street = { ready: false, at: 0 };
+  /** The loading line while he waits (streetline.ts, fetched as he wakes) */
+  let line: ReturnType<typeof import('./streetline').createStreetLine> | undefined;
   function streetUp() {
     if (street.ready || !wokeAt) {
       STAIR_GATE.shut = false;
@@ -1517,7 +1519,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     const now = performance.now();
     if (now - street.at < 300) return false;
     const due = dueDistricts(LAZY_DISTRICTS, districts.loaded()).length;
-    street = { ready: streetReady({ due, waiting: works.waitingNear(READY_AT[0], READY_AT[1], READY_REACH), waitedMs: now - wokeAt }), at: now };
+    const waiting = works.waitingNear(READY_AT[0], READY_AT[1], READY_REACH);
+    street = { ready: streetReady({ due, waiting, waitedMs: now - wokeAt }), at: now };
+    line?.(due, waiting, street.ready, now - wokeAt);
     // (and the curtains drawn back, home3d.ts following, and the stair up opened, home.ts `STAIR_GATE`)
     if (street.ready) {
       curtains.open = true;
@@ -2559,7 +2563,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // times a second (they open, close and move with the layout)
   // The header, its open drop-downs (settings, menu), the welcome card, the guide, the kart, flight, drive and fight HUDs,
   // the toasts while they're up and the draft tag
-  const chrome = [...root.querySelectorAll<HTMLElement>('.city-head, [data-hub], .city-banner, .city-card, .city-guide, .ctrl-card, .kart-hud, .fly-hud, .drive-hud, .fight-demo, [data-fight-hud], .wm-compass, .hotbar, .boosts, .city-toast, .city-draft-tag')];
+  const chrome = [...root.querySelectorAll<HTMLElement>('.city-head, [data-hub], .city-banner, .city-card, .city-guide, .ctrl-card, .kart-hud, .fly-hud, .drive-hud, .fight-demo, [data-fight-hud], .wm-compass, .hotbar, .boosts, .city-toast, .street-line, .city-draft-tag')];
   const chromeRects: { x: number; y: number; w: number; h: number }[] = [];
   const readChrome = () => {
     const o = host.getBoundingClientRect();
@@ -3093,7 +3097,10 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       const at = there ? undefined : inside ? DEN_WAKE : HOME_SPAWN;
       // (the curtains drawn before his house is drawn: they open once the street's ready, Phase 2)
       if (inside) curtains.open = false;
-      if (inside) STAIR_GATE.shut = true;
+      if (inside) {
+        STAIR_GATE.shut = true;
+        void import('./streetline').then((m) => (line = m.createStreetLine(root)), () => {});
+      }
       if (!there) {
         await Promise.race([districts.load('south'), new Promise((r) => setTimeout(r, 10000))]);
         works.want(HOME_WAKE.x, HOME_WAKE.z, 25);

@@ -598,6 +598,8 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
       <div class="combat-pops mk-skin" data-pops aria-live="polite"></div>
       <div class="combat-scope" aria-hidden="true"><i></i></div>
     </div>
+    {/* Waking at home: the street outside still loading (streetline.ts, docs/spawn-plan.md Phase 4) */}
+    <p class="street-line mk-skin" data-street hidden role="status"><b></b><i aria-hidden="true"></i></p>
     {/* The waypoint's compass (worldmap.ts, index.ts): which way and how far, and its name */}
     <div class="wm-compass mk-skin" data-compass hidden aria-live="off">
       <span class="wm-compass-arrow" data-compass-arrow aria-hidden="true"></span>

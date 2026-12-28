@@ -210,6 +210,7 @@ keep it up to date when what it describes changes.
     at the City view behind the title. spawn.ts `wakesAt()` is the one rule for where he wakes, there and at the press.
     Meanwhile the hidden City view is drawn every `COVERED_AHEAD` (5 s), and what the room doesn't need goes through
     `late()`: it starts once his house is in. A new thing fetched once the city's up goes there too.
+    The loading line while he waits (streetline.ts, its rules streetwait.ts) is fetched as he wakes, out of the boot.
     A district asked for while it's coming in gives the same promise (districts.ts `load()`), so `wake()` waits for it.
   - A service worker (`public/sw.js`, registered in `Base.astro` in the
     built site only) keeps the files in `/_astro/` (named by their contents)

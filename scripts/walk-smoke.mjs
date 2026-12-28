@@ -216,6 +216,9 @@ await scene('wake', null, async (t) => {
     return !!m && Number(m[2]) < 383.5;
   });
   await t.step('out by the front door');
+  // (the loading line, streetline.ts: gone once the street's up)
+  await t.until('the loading line to go', () => document.querySelector('[data-street]').hidden);
+  await t.step('no loading line outside');
 });
 
 // A new visitor's first time (scenes.ts): the waking scene watched through, over to the game's own camera, and seen
