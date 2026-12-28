@@ -40,7 +40,7 @@ import { SF_RECT } from './southfield';
 import { STRIP_RECT } from './strip';
 import { SUNRIDGE_RECT } from './sunridge';
 import { LOT9_RECT } from './lot9';
-import { BROOK_LAND, COUNCIL_LAND, SOUTH_DRAWN } from './south';
+import { BROOK_LAND, COUNCIL_LAND, GATES_LAND, SOUTH_DRAWN } from './south';
 import { BLOCKS_RECT } from './southblocks';
 import { TERRACES_RECT } from './southterraces';
 import { HIGHROAD_RECT } from './highroad';
@@ -126,6 +126,8 @@ export const LAZY_DISTRICTS: LazyDistrict[] = [
   { id: 'south', rect: SOUTH_DRAWN, load: () => import('./south3d') },
   // The brook done up: its water's and banks' detail, its crossings, the bank path and its life (brook3d.ts, docs/brook-plan.md)
   { id: 'brook', rect: BROOK_LAND, load: () => import('./brook3d') },
+  // Outside Degen's gates: the painted junction and walls, the car wash, the yard (gatesquare3d.ts, docs/gates-plan.md)
+  { id: 'gates', rect: GATES_LAND, load: () => import('./gatesquare3d') },
   // Endswood's blocks (southblocks.ts, docs/south-plan.md Phase 2; southblocks3d.ts): the Rampart, the twin towers, the
   // stairwell blocks and the sky network; their towers seen from further off, as Uptown's
   { id: 'south-blocks', rect: BLOCKS_RECT, load: () => import('./southblocks3d') },

@@ -639,3 +639,17 @@ Part of the project guide (`CLAUDE.md` is its index); keep it up to date when wh
   back streets, patches and channel everywhere; the lamps and bollards everywhere; the weeds, drains, bins out, cats and
   washing near only, not on phones. A house with its bins out has none in its yard; the yards' gates are painted to
   match each house's front door (gardenkit3d.ts `sideGate()` takes a paint).
+- **Outside Degen's gates** (`docs/gates-plan.md`, the owner's picks, 2026-12-28: street art and graffiti, no
+  showpiece): a lazy district of its own, `gates` (`GATES_LAND` in south.ts). `gatesquare.ts` (DOM-free, tested in
+  `tests/gatesquare.test.ts`) is what stands there, its solids (`GATE_SOLIDS`, joined with the chunk) and people
+  (`GATE_IDLE`, `GATE_MOVERS`: eight, the crowd's last spare slots); `gatesart.ts` the walls' pictures on one canvas
+  (`ART`, `ART_MAT`, `artUv()`), `gatespaint.ts` the paints, `gatesquare3d.ts` the drawing:
+  - the junction (`ROAD_D`, `CROSSINGS`), the kerbs' blocks (`KERBS`), the paint trails (`TRAILS`);
+  - the compound's lane walls (`WALL_RUNS`: "Trenches" north, "Sector 7" south), climbers, cats, tubes of light; his
+    portrait on `house-50`'s end wall, "GM" on the shops' end wall;
+  - Sparkle Hand Wash (`WASH`, `washAt()` its frame; the shop itself stays `highroad.ts`'s): bays, dividers, vacuums, the
+    cars (`WASH_CARS`), the duck on the canopy (`DUCK`), the bubbles (moved by the tick only when seen);
+  - the painted yard on the green north of it (`yardRing()`): the free wall, seats, the quarter pipe (`RAMP`), the coffee
+    cart (`CART`), trees and flowers in drums; the strings of lights (`POLES`, `STRINGS`) over it and the junction.
+  - The paint on the ground is neon at 0.9 by day and 0.62 at night, so it shows after dark; `ROAD_Y`, `WALK_Y`, `YARD_Y`
+    are its levels, each layer a few millimetres over the last.

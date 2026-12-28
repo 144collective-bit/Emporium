@@ -621,6 +621,8 @@ export const COUNCIL_LAND: Rect = [-355, 336, -96, 528];
 /** What the south's drawing covers (districts.ts: its chunk loads as you come near): the streets, the brook, the
  * hedges and the fields' edge, the tunnel's mouth */
 export const SOUTH_DRAWN: Rect = [-432, 300, 66, 615];
+/** Outside Degen's gates (gatesquare.ts, docs/gates-plan.md): the junction, the car wash, the painted yard */
+export const GATES_LAND: Rect = [-220, 353, -198, 396];
 /** The brook's do-up (brookdress.ts, docs/brook-plan.md): its banks, crossings, the path to Church Road's field gate
  * (districts.ts: brook3d.ts's chunk loads as you come near) */
 export const BROOK_LAND: Rect = [-436, 462, -120, 616];

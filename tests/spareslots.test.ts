@@ -19,6 +19,7 @@ import { ALLOT_IDLE, ALLOT_MOVERS } from '../src/scripts/city3d/allotdress';
 import { CENTRE_IDLE, CENTRE_MOVERS } from '../src/scripts/city3d/centredress';
 import { SHOP_IDLE, SHOP_MOVERS } from '../src/scripts/city3d/shopdress';
 import { BUNG_IDLE, BUNG_MOVERS } from '../src/scripts/city3d/bungalowdress';
+import { GATE_IDLE, GATE_MOVERS } from '../src/scripts/city3d/gatesquare';
 import { LARK_IDLE, LARK_MOVERS } from '../src/scripts/city3d/larklife';
 
 type Trimmed = { trim?: boolean };
@@ -42,6 +43,7 @@ function count(low: boolean) {
     centre: half(CENTRE_IDLE) + kept(CENTRE_MOVERS),
     shops: half(SHOP_IDLE) + kept(SHOP_MOVERS),
     bungalows: half(BUNG_IDLE) + kept(BUNG_MOVERS),
+    gates: (low ? GATE_IDLE.filter((_, i) => i % 3 === 0).length : GATE_IDLE.length) + kept(GATE_MOVERS),
     larkhill: (low ? LARK_IDLE.filter((_, i) => i % 3 === 0).length : LARK_IDLE.length) + kept(LARK_MOVERS),
   };
   return { by, all: Object.values(by).reduce((a, b) => a + b, 0) };

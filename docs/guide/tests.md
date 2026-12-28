@@ -153,6 +153,8 @@ keep it up to date when what it describes changes.
   ambulances in their bays, the lanterns, the campus and hospital styles, the eight between the lanes, the sound)
   and `tests/larkplaces.test.ts` (its four places on the map, in the live settings and the Map tab, a live line at
   every hour, each arrival and door clear of everything solid and facing the door, each pin clear over its roof).
+- Outside Degen's gates: `tests/gatesquare.test.ts` (its solids off the roads, sidewalks, footpaths and buildings, the way
+  out of the gates and through the yard clear, the lights over a rig, its people out of the solids).
 - Starting up: `tests/spawn.test.ts` (the street's readiness, the loading line's bar and copy, the one rule for where he wakes) and
   `tests/districtload.test.ts` (a district asked for twice waits for the one on its way; a failed one is fetched again).
 - Browser checks (the widths above, walk and drive flows) are still done by
