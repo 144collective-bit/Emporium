@@ -447,6 +447,14 @@ export function createSim(o: SimOptions) {
     return best;
   }
 
+  /** A blast (grenade.ts): `hurts` says what each dummy and drone still up takes of it */
+  function blast(p: SimPlayer, hurts: (t: SimTarget) => number) {
+    for (const t of targets) {
+      const n = t.down > 0 ? 0 : hurts(t);
+      if (n >= 1) damage(p, t, n, tmp.set(t.x, t.y + (t.kind === 'dummy' ? DUMMY.aimY : 0), t.z));
+    }
+  }
+
   /** A target is back */
   function revive(t: SimTarget) {
     t.down = 0;
@@ -686,6 +694,8 @@ export function createSim(o: SimOptions) {
       const p = players.get(id);
       return p && !p.armed ? melee(p, x, y, z, yaw, move) : null;
     },
+    /** A blast among the dummies and drones (grenade.ts), by a player */
+    blast,
     /** The latest input from a player; it holds until the next one */
     setInput(id: string, input: Partial<SimInput>) {
       const p = player(id);

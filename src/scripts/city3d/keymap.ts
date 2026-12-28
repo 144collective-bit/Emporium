@@ -16,7 +16,7 @@ export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
   | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
-  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin';
+  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin' | 'grenade';
 
 export interface Binding {
   job: Job;
@@ -84,6 +84,7 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'punch', label: 'Punch (guard up)', keys: ['Click'], pad: ['X'], touch: 'Punch' },
       { job: 'kick', label: 'Kick (guard up)', keys: ['G'], pad: ['Y'], touch: 'Kick', shares: ['interact'] },
       { job: 'dodge', label: 'Dodge (guard up)', keys: ['Space'], pad: ['A'], touch: 'Jump', shares: ['jump'] },
+      { job: 'grenade', label: 'Grenade (online)', keys: ['B'], pad: [], touch: 'Grenade' },
     ],
   },
   armed: {
@@ -95,6 +96,8 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       { job: 'reload', label: 'Reload', keys: ['R'], pad: ['X'], touch: 'Reload' },
       { job: 'peek', label: 'Peek', keys: ['Q', 'E'], pad: ['LB', 'RB'], touch: 'Aim by a corner', shares: ['hotbar'] },
       { job: 'holster', label: 'Holster', keys: ['G'], pad: ['D-pad ↑'] },
+      // (online only, multiplayer.ts's own; LB while not aiming)
+      { job: 'grenade', label: 'Grenade (online)', keys: ['B'], pad: ['LB'], touch: 'Grenade', shares: ['peek'] },
     ],
   },
   /** The Emporium's laser tag (docs/emporium-plan.md Phase 9): on foot, the blaster out */

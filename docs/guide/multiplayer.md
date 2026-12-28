@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5; 6 since PvP), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -161,6 +161,25 @@ keep it up to date when what it describes changes.
   whatever he's in and stand him up again, the camera on his body meanwhile
   `deathcam.ts`'s (in this chunk, not the boot's). The wallet card's hooks and the
   online switch are wired in `multiplayer.ts` for the same reason. Tags go yellow while protected.
+- **Grenades** (the owner's call, 2026-12-28: two each life, refilled when you
+  come back; cars stay as they are). The rules are `grenade.ts`'s (DOM-free,
+  `tests/grenade.test.ts`): the throw (`toss()`), the flight in fixed ticks off
+  walls and over the city's ground (`flyGrenade()`, `grenadeWorld()`), the blast
+  by distance (`BLAST`: death in the open within about three tiles, nothing past
+  6.5), what covers you (`exposed()`: a wall saves you, low cover part of you) and
+  what comes off (`blastGore()`). The browser asks (`nade`, on foot only) and the
+  server throws it from where it has you, sends the start (`'g'`), flies it and
+  says where it went off (`'x'`); every browser flies the same one from the same
+  rounded numbers. A blast hurts everyone near it, whoever threw it too (their own:
+  a death, no kill, on the boards as well), and the dummies and drones; never the
+  crowd, traffic or buildings. Weapon `-2` in `'w'` and `'d'`. The last number
+  in a snapshot's `me` is how many you've left.
+- **Throwing**: B, LB with a gun out and not aiming, or the button by Crouch on a
+  touch screen (`pvp-view.ts` `place()`: over it, beside it on a phone on its side).
+  `keymap.ts` lists it; a build without a game server leaves it out. The arm is
+  `nadeview.ts` `throwArm()`, laid on through `walk.layer` (you) and remote.ts (the
+  others); the fireball, smoke, rubble and scorch are instanced meshes there, no
+  lights. A blast rolls the camera, never turns it. Reduced motion: one still puff.
 - **The blood** (`gore.ts`): drops, meat and stains are one instanced mesh each,
   bodies are figures of their own (8 at once, 3 on phones, 25 s each); a bone is
   shut to take a limb off. Under reduced motion nothing flies.

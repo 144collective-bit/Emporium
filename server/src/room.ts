@@ -11,6 +11,8 @@
  *   shooter's screen had them (their last second of snapshots is kept), if the
  *   shooter could see the hit from where they stand; health, deaths, what comes
  *   off, and coming back a few seconds later at a place nearby.
+ * - Grenades (grenade.ts): flown here, their blast weighed by distance and by
+ *   what stands in between, on other players, the targets and whoever threw it.
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
  * - Saves points to each player's Profile, and kills to the leaderboards
@@ -56,7 +58,8 @@ import {
   type TargetRow,
   type Vehicle,
 } from '../../src/scripts/net/protocol';
-import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
+import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
+import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
 import { PLACES } from '../../src/scripts/city3d/places';
 import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
@@ -136,6 +139,10 @@ export class City {
     foeAims: (id) => this.others(Number(id)).map(({ stood }) => ({ x: stood.x, y: stood.y + CHEST, z: stood.z })),
   });
   private pvp = createPvp();
+  private world = grenadeWorld();
+  /** In the air or on the ground, their fuses burning */
+  private nades: { id: number; by: number; g: Grenade }[] = [];
+  private nadeId = 0;
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;
@@ -258,6 +265,8 @@ export class City {
     this.players.delete(p.id);
     this.sim.removePlayer(String(p.id));
     this.pvp.remove(String(p.id));
+    // (gone with them: nobody's left to answer for it)
+    this.nades = this.nades.filter((n) => n.by !== p.id);
     this.broadcast({ t: 'leave', id: p.id });
     this.save(p);
     this.news.push({ t: 'end', key: p.key });
@@ -339,24 +348,54 @@ export class City {
     return this.wound(p.id, best.p.id, m.damage, ZONE.body, { x: s.x, y: s.y + CHEST, z: s.z }, { x: Math.sin(p.face), y: 0, z: Math.cos(p.face) }, null);
   }
   /** Someone's hurt: what everyone's told of it */
-  private wound(from: number, to: number, damage: number, zone: Zone, at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, weapon: WeaponId | null): NetEvent[] {
-    const r = this.pvp.hurt(String(from), String(to), damage);
+  private wound(from: number, to: number, damage: number, zone: Zone, at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, weapon: WeaponId | 'grenade' | null): NetEvent[] {
+    const blast = weapon === 'grenade';
+    const r = this.pvp.hurt(String(from), String(to), damage, blast);
     if (!r) return [];
-    const w = weapon ? WEAPON_IDS.indexOf(weapon) : -1;
+    const w = blast ? -2 : weapon ? WEAPON_IDS.indexOf(weapon) : -1;
     const out: NetEvent[] = [['w', from, to, Math.round(damage), zone, ...v3(at), ...v3(dir), Math.ceil(r.hp), w]];
     if (!r.killed) return out;
-    out.push(['d', from, to, zone, ...v3(at), ...v3(dir), gore(weapon, zone, damage, Math.random()), w, r.streak]);
+    out.push(['d', from, to, zone, ...v3(at), ...v3(dir), blast ? blastGore(damage, Math.random()) : gore(weapon, zone, damage, Math.random()), w, r.streak]);
     const s = this.sim.players.get(String(to));
     if (s) {
       s.input.fire = false;
       this.sim.setArmed(String(to), false);
     }
     const killer = this.players.get(from);
-    if (killer) killer.owed += PVP.kill;
+    if (killer && from !== to) killer.owed += PVP.kill;
     const dead = this.players.get(to);
     if (killer && dead) this.news.push({ t: 'kill', at: Date.now(), by: { key: killer.key, name: killer.me.name }, to: { key: dead.key, name: dead.me.name } });
     const k = this.sim.players.get(String(from));
-    if (k) k.score += PVP.kill;
+    if (k && from !== to) k.score += PVP.kill;
+    return out;
+  }
+  /** A grenade thrown, from where the server has them, along their look */
+  private throwNade(p: Player, d: [number, number, number]) {
+    if (modeOf(p.flags) !== 'walk' || !p.posAt || !this.allow(p, 'nade', NADE.gap) || !this.pvp.throws(String(p.id))) return;
+    const { p: at, v } = toss(p.pos, { x: d[0], y: d[1], z: d[2] });
+    // (flown from the rounded numbers everyone's sent, so every browser's flies the same way)
+    const a = v3(at);
+    const b = v3(v);
+    this.nadeId = (this.nadeId % 9999) + 1;
+    this.nades.push({ id: this.nadeId, by: p.id, g: newGrenade({ x: a[0], y: a[1], z: a[2] }, { x: b[0], y: b[1], z: b[2] }) });
+    this.pending.push(['g', this.nadeId, p.id, ...a, ...b]);
+  }
+  /** One goes off: everyone near it, the targets, and whoever threw it */
+  private blast(by: number, id: number, at: { x: number; y: number; z: number }): NetEvent[] {
+    const out: NetEvent[] = [['x', id, by, ...v3(at)]];
+    const ray = (f: Stood | { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number) => rayBoxes(f, d, m);
+    const now = Date.now();
+    for (const p of [...this.players.values()]) {
+      if (!p.posAt || now - p.posAt > AWAY || !this.pvp.open(String(p.id), sheltered(p.flags))) continue;
+      const dist = Math.hypot(p.pos.x - at.x, p.pos.y + CHEST - at.y, p.pos.z - at.z);
+      if (dist >= BLAST.far) continue;
+      const mode = modeOf(p.flags);
+      const veh = (mode === 'drive' || mode === 'fly' || mode === 'kart') && p.veh ? VEH_BODY[p.veh.k].pass : 1;
+      const dmg = blastDamage(dist) * exposed(at, p.pos, ray) * veh;
+      if (dmg >= 1) out.push(...this.wound(by, p.id, dmg, ZONE.body, { x: p.pos.x, y: p.pos.y + CHEST, z: p.pos.z }, blastDir(at, p.pos), 'grenade'));
+    }
+    const s = this.sim.players.get(String(by));
+    if (s) this.sim.blast(s, (t) => blastDamage(Math.hypot(t.x - at.x, t.y + (t.kind === 'dummy' ? CHEST : 0) - at.y, t.z - at.z)) * exposed(at, { x: t.x, y: t.kind === 'dummy' ? t.y : t.y - CHEST, z: t.z }, ray));
     return out;
   }
   /** Their wait's over: on their feet at a place nearby, their guns full */
@@ -407,7 +446,7 @@ export class City {
     }
     const id = String(p.id);
     // The dead can talk, and nothing else but wait
-    if (this.dead(p) && ['equip', 'kit', 'swap', 'arm', 'reload', 'melee'].includes(m?.t)) return;
+    if (this.dead(p) && ['equip', 'kit', 'swap', 'arm', 'reload', 'melee', 'nade'].includes(m?.t)) return;
     switch (m?.t) {
       case 'in':
         this.input(p, m, now);
@@ -481,6 +520,9 @@ export class City {
           if (hit) this.pending.push(...hit);
           else this.sim.melee(id, p.pos.x, p.pos.y, p.pos.z, p.face, m.m);
         }
+        break;
+      case 'nade':
+        if (triple(m.d)) this.throwNade(p, m.d);
         break;
       case 'emote':
         if (EMOTES.some((e) => e.id === m.e) && this.allow(p, 'chat', 1200)) this.broadcast({ t: 'emote', id: p.id, e: m.e }, p.id);
@@ -609,6 +651,10 @@ export class City {
       this.revive(p);
       out.push(['b', p.id]);
     }
+    for (const n of this.nades.filter((o) => flyGrenade(o.g, dt, this.world))) {
+      this.nades.splice(this.nades.indexOf(n), 1);
+      out.push(...this.blast(n.by, n.id, n.g.p));
+    }
     for (const e of this.sim.drain()) {
       if (e.type === 'wound') {
         out.push(...this.wound(Number(e.player), Number(e.foe), e.damage, e.zone, e.at, e.dir, e.weapon));
@@ -682,7 +728,7 @@ export class City {
       if (!s) continue;
       const f = this.pvp.all.get(String(p.id));
       try {
-        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon), Math.ceil(f?.hp ?? PVP.hp), r2(f?.dead ?? 0)])}}`);
+        p.ws.send(`${head}${JSON.stringify([s.mag, s.reserve, s.reload > 0 ? 1 : 0, s.score, s.streak, s.armed ? 1 : 0, WEAPON_IDS.indexOf(s.weapon), Math.ceil(f?.hp ?? PVP.hp), r2(f?.dead ?? 0), f?.nades ?? 0])}}`);
       } catch {
         /* closing */
       }

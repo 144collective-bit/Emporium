@@ -48,6 +48,13 @@ export function createBoardDb(exec: Exec) {
   }
   function kill(at: number, by: Who, to: Who) {
     prune(at);
+    // (their own grenade: a death, and nobody's kill)
+    if (by.key !== to.key) credit(at, by, to);
+    // (a death's a death, whoever's doing it)
+    add(at, to, 0, 1, 0);
+    exec('DELETE FROM run WHERE key = ?', to.key);
+  }
+  function credit(at: number, by: Who, to: Who) {
     const day = periodOf('day', at);
     exec('INSERT INTO pair VALUES (?, ?, ?, 1) ON CONFLICT (day, by_key, to_key) DO UPDATE SET n = n + 1', day, by.key, to.key);
     const n = Number(exec('SELECT n FROM pair WHERE day = ? AND by_key = ? AND to_key = ?', day, by.key, to.key)[0].n);
@@ -55,9 +62,6 @@ export function createBoardDb(exec: Exec) {
       exec('INSERT INTO run VALUES (?, 1) ON CONFLICT (key) DO UPDATE SET n = n + 1', by.key);
       add(at, by, 1, 0, Number(exec('SELECT n FROM run WHERE key = ?', by.key)[0].n));
     }
-    // (a death's a death, whoever's doing it)
-    add(at, to, 0, 1, 0);
-    exec('DELETE FROM run WHERE key = ?', to.key);
   }
   const row = (r: Record<string, unknown>, place: number): BoardRow => [place, String(r.name), Number(r.kills), Number(r.deaths), Number(r.best)];
 

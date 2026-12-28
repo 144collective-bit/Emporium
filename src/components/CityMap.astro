@@ -522,7 +522,7 @@ const startLabel = (r: SetRow) => setLabel(r, r.act ? false : setValue({ ...SET_
                   {MODE_IDS.map((id) => (
                     <div class="km" data-km={id} data-km-name={KEYMAP[id].name} hidden={id !== 'foot'}>
                       <dl class="walk-keys km-list">
-                        {KEYMAP[id].binds.map((b) => (
+                        {KEYMAP[id].binds.filter((b) => server || b.job !== 'grenade').map((b) => (
                           <>
                             <dt class:list={[!b.keys.length && 'km-nokeys', !b.pad.length && 'km-nopad', !b.touch && 'km-notouch']}>
                               <span data-for="keys">{b.keys.length ? b.keys.map((k) => <kbd>{k}</kbd>) : '–'}</span>

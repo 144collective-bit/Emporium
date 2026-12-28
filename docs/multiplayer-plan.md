@@ -79,7 +79,7 @@ The server was parked while the city grew. Getting it fit for today's city:
 | Mode | Shared city, open PvP: anyone online can shoot anyone, everywhere (the owner's call, 2026-12-27; it was a hangout with PvP only across the river). |
 | PvP places | The whole city. The neon arena and the junkyard / skate park on the south bank may still come (designed with the owner first). |
 | Border | None (the owner's call, 2026-12-27; it was the bridges). You come back at a place near where you fell, away from the other players. |
-| PvP rules | 100 health, back after 6 s without damage; any headshot kills (a shotgun's pellets count double there), guns weaken with distance; killed for good, with **full gore** (the owner's call, 2026-12-27: "no filters on violence"; it was a cartoon knock-out); back after 5 s with everything you had and 3 s of protection, which your first shot ends; a kill feed. 200 points a kill. |
+| PvP rules | 100 health, back after 6 s without damage; any headshot kills (a shotgun's pellets count double there), guns weaken with distance; killed for good, with **full gore** (the owner's call, 2026-12-27: "no filters on violence"; it was a cartoon knock-out); back after 5 s with everything you had and 3 s of protection, which your first shot ends; a kill feed. 200 points a kill. **Two grenades a life** (the owner's call, 2026-12-28), your own can kill you; cars don't burn or blow up. |
 | Room size | Up to 16 players per city; more cities ("City 1", "City 2"…) open automatically. |
 | Identity | Generated player names (vetted word lists, rerollable). Guests keep a profile per browser; logging in with a wallet (one signed message, no gas) gives a profile per wallet that follows the player to any browser. A wallet's first login starts fresh. |
 | Chat | Emote wheel and fixed phrases only. Nothing typed ever appears in public. Players can mute others. |
@@ -164,6 +164,7 @@ Visitor's browser                         Cloudflare (server/)
    - passengers, riders, racers and golfers can't be hurt unless they've just
      fought; nobody shoots from a vehicle;
    - an arena or modes with scores and rounds;
+   - grenades *(built 2026-12-28 on the `multiplayer` branch, not on any server yet)*: only the walls the server knows stop them;
    - the guns' balance (tuned to the owner's picks, 2026-12-27) with real players: the owner's test.
 
 ## Content rules that carry over

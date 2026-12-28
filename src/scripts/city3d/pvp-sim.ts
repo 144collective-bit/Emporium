@@ -30,6 +30,8 @@ export const PVP = {
   safe: 3,
   /** A game or a ride only shelters somebody who hasn't fought for this long */
   shelterAfter: 6,
+  /** Grenades each life (grenade.ts) */
+  nades: 2,
   /** Score for a kill (lifetime score, so rank) */
   kill: 200,
   /** The furthest back a shot is taken (seconds): the draw delay, the trip there and back */
@@ -232,6 +234,8 @@ export interface Fighter {
   deaths: number;
   /** Kills since they last died */
   streak: number;
+  /** Grenades left this life */
+  nades: number;
 }
 
 export function createPvp() {
@@ -239,7 +243,7 @@ export function createPvp() {
   return {
     all,
     add(id: string): Fighter {
-      const f: Fighter = { id, hp: PVP.hp, dead: 0, safe: PVP.safe, hurt: 1e9, fought: 1e9, kills: 0, deaths: 0, streak: 0 };
+      const f: Fighter = { id, hp: PVP.hp, dead: 0, safe: PVP.safe, hurt: 1e9, fought: 1e9, kills: 0, deaths: 0, streak: 0, nades: PVP.nades };
       all.set(id, f);
       return f;
     },
@@ -258,19 +262,29 @@ export function createPvp() {
       const f = all.get(id);
       return !!f && f.dead === 0 && f.safe === 0 && !(sheltered && f.fought > PVP.shelterAfter);
     },
-    /** One player hurts another; null if nothing came of it */
-    hurt(from: string, to: string, damage: number): { hp: number; killed: boolean; streak: number } | null {
+    /** A grenade out of their pocket, if they've one left and are up; it ends their protection as a shot does */
+    throws(id: string): boolean {
+      const f = all.get(id);
+      if (!f || f.dead > 0 || f.nades <= 0) return false;
+      f.nades--;
+      this.fired(id);
+      return true;
+    },
+    /** One player hurts another; null if nothing came of it. `self`: they may hurt themselves (their own grenade), a death but no kill */
+    hurt(from: string, to: string, damage: number, self = false): { hp: number; killed: boolean; streak: number } | null {
       const a = all.get(from);
       const b = all.get(to);
-      if (!a || !b || a === b || b.dead > 0 || b.safe > 0 || !(damage > 0)) return null;
+      if (!a || !b || (a === b && !self) || b.dead > 0 || b.safe > 0 || !(damage > 0)) return null;
       b.hp = Math.max(0, b.hp - damage);
       b.hurt = b.fought = 0;
       if (b.hp > 0) return { hp: b.hp, killed: false, streak: a.streak };
       b.dead = PVP.respawn;
       b.deaths++;
       b.streak = 0;
-      a.kills++;
-      a.streak++;
+      if (a !== b) {
+        a.kills++;
+        a.streak++;
+      }
       return { hp: 0, killed: true, streak: a.streak };
     },
     /** Time passes; whose wait to come back is over (call `back()` with each once it's placed) */
@@ -299,6 +313,7 @@ export function createPvp() {
       f.hp = PVP.hp;
       f.dead = 0;
       f.safe = PVP.safe;
+      f.nades = PVP.nades;
       f.hurt = f.fought = 1e9;
     },
   };

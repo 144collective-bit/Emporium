@@ -91,3 +91,9 @@ test('a new name shows on every board', () => {
   d.record([kill('a', 'x'), { t: 'name', who: { key: 'a', name: 'Fresh' } }]);
   assert.equal(d.read('week', 'a', SUN).top[0][1], 'Fresh');
 });
+
+test('killed by your own grenade: a death and the end of a streak, nobody’s kill', () => {
+  const d = db();
+  d.record([kill('a', 'x'), kill('a', 'a'), kill('a', 'y')]);
+  assert.deepEqual(d.read('day', 'a', SUN).you, [1, 'Name a', 2, 1, 1]);
+});

@@ -37,6 +37,7 @@ import { WEAPONS } from './combat-sim';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
+import { THROW_TIME, throwArm } from './nadeview';
 import { remoteVehicle, type RemoteVehicle } from './remoteveh';
 import { CHEST, hitBody, type BodyHit, type Stood } from './pvp-sim';
 
@@ -107,6 +108,8 @@ interface Remote {
   open: boolean;
   /** Killed and not back yet: gore.ts has their body */
   dead: boolean;
+  /** Seconds into throwing a grenade (nadeview.ts), or -1 */
+  toss: number;
 }
 
 const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -234,6 +237,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         drawn: null,
         open: false,
         dead: false,
+        toss: -1,
       };
       players.set(info.id, r);
       paintTag(r);
@@ -259,6 +263,11 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     who(id: number) {
       const r = players.get(id);
       return r ? { name: r.info.name, look: r.info.look, at: r.drawn } : null;
+    },
+    /** They've thrown a grenade */
+    toss(id: number) {
+      const r = players.get(id);
+      if (r) r.toss = 0;
     },
     /** Killed: out of sight until they're back */
     fell(id: number) {
@@ -450,6 +459,11 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         // Hands on the gun last, so walking and jumping don't pull them off it
         const holding = r.draw > 0 && !r.emote;
         if (holding) holdGun(P, r.stance, r.pivot, r.gun, { aim: r.aim, ready: 1 - run, draw: r.draw, pitch, recoil: 0, reload: r.reload, dt });
+        if (r.toss >= 0) {
+          r.toss += dt;
+          if (r.toss < THROW_TIME) throwArm(P, r.toss);
+          else r.toss = -1;
+        }
         // (the head looks where they look, unless it's down on a rifle's stock)
         const free = holding ? 1 - r.stance.cheek : r.emote ? 0 : 1;
         const look = THREE.MathUtils.clamp((0.35 - pitch) * 0.6, -0.45, 0.55);
@@ -462,7 +476,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         }
         r.fig.update();
         // ...with a gun in hand the animator gives only the legs and hips: their own upper body over them, as the player's
-        r.upperW = THREE.MathUtils.clamp(r.upperW + (holding || (r.emote && !dancing) ? dt / 0.15 : -dt / 0.15), 0, 1);
+        r.upperW = THREE.MathUtils.clamp(r.upperW + (holding || r.toss >= 0 || (r.emote && !dancing) ? dt / 0.15 : -dt / 0.15), 0, 1);
         if (mo && r.anim && r.mocapW > 0) {
           const w = smooth(r.mocapW);
           const u = smooth(r.upperW);

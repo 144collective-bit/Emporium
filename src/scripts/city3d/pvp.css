@@ -72,6 +72,60 @@
 .pvp-hp.is-low b {
   color: #ff5060;
 }
+.pvp-warn {
+  position: absolute;
+  top: calc(50% + 92px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #0b0a12e8;
+  border: 2px solid #ff2030;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #fff;
+  transform: translateX(-50%);
+}
+.pvp-warn i {
+  width: 12px;
+  height: 16px;
+  background: #ff2030;
+  clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.pvp-nade {
+  position: absolute;
+  right: 16px;
+  bottom: 166px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  background: #0b0a12e0;
+  border: 2px solid #05050a;
+  color: #fff;
+}
+.pvp-nade svg {
+  width: 20px;
+  height: 20px;
+  fill: #9db35a;
+}
+.pvp-nade b {
+  /* (not the display face: its 2 reads as an 8 this small) */
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pvp-nade kbd {
+  padding: 1px 6px;
+  border: 1px solid #ffffff66;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.pvp-nade:disabled {
+  opacity: 0.55;
+}
 .pvp-feed {
   position: absolute;
   top: 132px;
@@ -162,6 +216,27 @@
   }
   .pvp-hp span {
     width: 84px;
+  }
+  /* (a round button like the others, controls.css; pvp-view.ts puts it by Crouch) */
+  .city .pvp-nade.tc {
+    display: grid;
+    pointer-events: auto;
+    border: 2px solid var(--m-edge);
+    /* (over the menus' square corners, menus.css `.mk-skin *`) */
+    border-radius: 50% !important;
+    background: #1a1c22e0;
+  }
+  .city .pvp-nade.tc[hidden] {
+    display: none;
+  }
+  .pvp-nade kbd {
+    display: none;
+  }
+  .pvp-nade b {
+    font-size: 14px;
+  }
+  .pvp-warn {
+    top: 34%;
   }
 }
 @media (max-width: 640px) {

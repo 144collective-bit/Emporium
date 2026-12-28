@@ -12,7 +12,7 @@ import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -154,6 +154,8 @@ export type ClientMsg =
    * frame; the server lands it from where it has you (`melee()` in combat-sim.ts), on foot and unarmed only
    */
   | { t: 'melee'; m: string }
+  /** Throw a grenade along the look (grenade.ts), on foot; the server throws it from where it has you */
+  | { t: 'nade'; d: V3 }
   | { t: 'emote'; e: EmoteId }
   /** A fixed phrase, by its index in PHRASES */
   | { t: 'say'; i: number }
@@ -187,8 +189,8 @@ export type OwnProfile = PublicProfile & { rank: string; wallet?: string; since?
 
 /** id, x, y, z, facing, camera pitch, speed, flags */
 export type SnapRow = [number, number, number, number, number, number, number, number];
-/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive) */
-export type MeRow = [number, number, number, number, number, number, number, number, number];
+/** Your own state in each snapshot: mag, reserve, reloading (0/1), score, streak, armed (0/1), weapon, health, seconds until you're back (0 alive), grenades left */
+export type MeRow = [number, number, number, number, number, number, number, number, number, number];
 /** target id, health, 1 while knocked down */
 export type TargetRow = [number, number, number];
 
@@ -201,9 +203,11 @@ export type TargetRow = [number, number, number];
  * empty    ['e', player]
  * reload   ['l', player, 0 started / 1 done or stopped by a shot]
  * armed    ['a', player, 0 / 1]
- * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon or -1 (by hand)]
- * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon or -1, the killer's streak]
+ * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon, -1 (by hand) or -2 (a grenade)]
+ * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon, -1 or -2 (a grenade; their own: killer and killed the same), the killer's streak]
  * back     ['b', player]
+ * grenade  ['g', its number, player, from xyz, speed xyz]: everyone flies it from there (grenade.ts)
+ * blast    ['x', its number, player, at xyz]
  */
 export type NetEvent =
   | ['s', number, number, number, number, number, number, number, number, number, number]
@@ -215,7 +219,9 @@ export type NetEvent =
   | ['a', number, number]
   | ['w', number, number, number, number, number, number, number, number, number, number, number, number]
   | ['d', number, number, number, number, number, number, number, number, number, number, number, number]
-  | ['b', number];
+  | ['b', number]
+  | ['g', number, number, number, number, number, number, number, number]
+  | ['x', number, number, number, number, number];
 
 export type ServerMsg =
   | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number }
@@ -225,7 +231,7 @@ export type ServerMsg =
   | { t: 'info'; p: PlayerInfo }
   /** Your own profile changed (score, rank, unlocks) */
   | { t: 'you'; profile: OwnProfile }
-  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead */
+  /** Positions ~15 a second; `me` is your own state: mag, reserve, reloading (0/1), score, streak, armed, weapon (WEAPON_IDS index), health, seconds dead, grenades */
   | { t: 'snap'; pt: number; p: SnapRow[]; tg: TargetRow[]; me: MeRow }
   | { t: 'ev'; e: NetEvent[] }
   | { t: 'emote'; id: number; e: EmoteId }

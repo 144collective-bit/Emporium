@@ -30,7 +30,7 @@
  *   fly (fly.ts), land anywhere and get out.
  */
 import { SUN_DOORS } from './sunplaces';
-import { FIGURE_SCALE, UPPER_ARM } from './skeleton';
+import { FIGURE_SCALE, UPPER_ARM, type Pose as BodyPose } from './skeleton';
 import * as THREE from 'three';
 import type { DeathCam } from './deathcam';
 import type { SpotId } from '../../lib/city';
@@ -436,6 +436,8 @@ export function createWalk(d: WalkDeps) {
   const headFollow = createFollow();
   /** How much of his upper body is his own pose over the motion capture's legs (the gun's hold, an arm out aiming) */
   let upperW = 0;
+  /** Something more of his upper body, from outside (online: a grenade thrown); true while it's at it */
+  let layer: ((P: BodyPose, dt: number) => boolean) | null = null;
   /**
    * Contact (contact.ts, the revamp's Phase 3): what his body does about what he touches (a hand on a wall, the
    * shoulder's give brushing past, a squeeze, a lean on a rail), a layer on the motion capture's pose; looks only,
@@ -3240,6 +3242,7 @@ export function createWalk(d: WalkDeps) {
     hotbar?.update();
     // Both hands on the gun (after walking and jumping have posed the arms)
     const gunInHand = combat.geared && combat.poseGun(P, { aim: aimAmt, pitch, recoil, run: runAmt, dt });
+    const layered = !!layer?.(P, dt);
     if (!gunInHand && (aimNow || play) && !carrying) Object.assign(P.arms[1], { fwd: 1.45, out: 0.05, bend: 0.15, twist: 0 });
     // The head follows the camera: turns towards where you look, tilts up and down
     const lookYaw = THREE.MathUtils.clamp(wrap(lookFace - face), -0.9, 0.9);
@@ -3311,7 +3314,7 @@ export function createWalk(d: WalkDeps) {
     let drawFace = face;
     // ...with a gun in his hands or an arm out aiming, only its legs and hips: his own pose over them
     const mocapOn = !!animator && landHold <= 0 && !dancing && !slide && !over && !moments.posing && wholeAmt < 0.5;
-    upperW = THREE.MathUtils.clamp(upperW + (gunInHand || aim || carryAmt > 0.01 || emoting || guardAmt > 0.05 ? dt / 0.15 : -dt / 0.15), 0, 1);
+    upperW = THREE.MathUtils.clamp(upperW + (gunInHand || aim || carryAmt > 0.01 || emoting || layered || guardAmt > 0.05 ? dt / 0.15 : -dt / 0.15), 0, 1);
     if (animator && anim) {
       // (a fresh start after a jump in place: walking started, a fast travel, the end of a ride)
       if ((mocapW < 0.01 && mocapOn) || lastPos.distanceToSquared(pos) > 4) {
@@ -4010,6 +4013,9 @@ export function createWalk(d: WalkDeps) {
     },
     playEmote(id: string) {
       emote = { id, t: 0 };
+    },
+    set layer(f: (P: BodyPose, dt: number) => boolean) {
+      layer = f;
     },
     /** The emote under way, if any (for the headless checks: the club's dance begun) */
     get emoting() {

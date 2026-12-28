@@ -26,6 +26,8 @@ export function paint(el: HTMLElement, mode: ModeId, input: CardInput) {
   if (foot) foot.textContent = AGAIN[input];
   if (!list) return;
   list.innerHTML = cardBinds(mode)
+    // (grenades are online's: not in a build without a game server)
+    .filter((b) => b.job !== 'grenade' || import.meta.env.PUBLIC_GAME_SERVER)
     .map((b) => {
       const on = input === 'touch' ? (b.touch ? [b.touch] : []) : input === 'pad' ? b.pad : b.keys;
       if (!on.length) return '';

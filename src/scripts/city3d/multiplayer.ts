@@ -29,6 +29,7 @@ import { createRemotes, type Motion } from './remote';
 import { createBoardsUi } from './boards-ui';
 import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
+import type { Pose } from './skeleton';
 import type { OnlineSwitch } from './online';
 import type { Account } from './account';
 import type { AccountHooks, AccountUI } from './account-ui';
@@ -52,6 +53,8 @@ interface Walker {
   /** Killed: out of whatever he's in, and the camera on where he fell; and back on his feet at a place */
   die(cam: DeathCam): void;
   rise(at: { x: number; z: number; yaw: number }): void;
+  /** Something more of his upper body, over the rest: a grenade's throw */
+  layer: (P: Pose, dt: number) => boolean;
 }
 
 export interface MultiplayerDeps {
@@ -103,6 +106,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
     other: (id) => remotes.who(id),
     fell: (id) => remotes.fell(id),
     back: (id) => remotes.back(id),
+    toss: (id) => remotes.toss(id),
+    throwIt: () => throwNade(),
   });
   const foes = {
     // (the camera's behind him: nobody nearer to it than he is)
@@ -241,7 +246,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
       case 'snap':
         remotes.snapshot(m.pt, m.p.filter((r) => r[0] !== myId));
         combat.netSnap(m.pt, m.tg, m.me);
-        pvp.me(m.me[7], m.me[8]);
+        pvp.me(m.me[7], m.me[8], m.me[9]);
         break;
       case 'ev':
         combat.netEvents(m.e, myId, (id, out) => remotes.muzzle(id, out));
@@ -326,9 +331,18 @@ export function createMultiplayer(d: MultiplayerDeps) {
     toast(`You: ${PHRASES[i]}`);
     emotes.open = false;
   }
+  /** A grenade along the look (B, LB with a gun out and not aiming, the touch button) */
+  function throwNade() {
+    // (a menu, a shop or the hub up: the keys are theirs)
+    if (!walk.active || !online() || root.matches('.is-hub, .is-shopping') || !pvp.throwNade()) return;
+    camera.getWorldDirection(dir);
+    net.send({ t: 'nade', d: [r4(dir.x), r4(dir.y), r4(dir.z)] });
+  }
+  let padWas = false;
   document.addEventListener('keydown', (e) => {
     if (!walk.active || !online() || e.repeat || (e.target as HTMLElement).matches?.('input, select, textarea')) return;
-    if (e.code === 'KeyT') {
+    if (e.code === 'KeyB') throwNade();
+    else if (e.code === 'KeyT') {
       emotes.open = !emotes.open;
       if (emotes.open && document.pointerLockElement) document.exitPointerLock();
     } else if (emotes.open && !emotes.closest('[data-hub-emotes]') && /^Digit[1-4]$/.test(e.code)) emote(EMOTES[Number(e.code.slice(5)) - 1].id);
@@ -368,10 +382,15 @@ export function createMultiplayer(d: MultiplayerDeps) {
       if (!online()) return;
       if (net.ping) pingEl.textContent = `${net.ping} ms`;
       if (!walk.active) return;
+      const pad = navigator.getGamepads?.().find((g) => g?.connected);
+      const lb = !!pad?.buttons[4]?.pressed;
+      if (lb && !padWas && combat.armed && !pad!.buttons[6]?.pressed) throwNade();
+      padWas = lb;
       sendAcc += dt;
       if (sendAcc < 1 / INPUT_HZ) return;
       sendAcc = 0;
       const s = walk.netState();
+      pvp.onFoot = s.mode === 'walk';
       // Got in or out of something: the room tells everyone what to draw us in
       const veh = walk.netVehicle();
       if (sentVeh === undefined || !sameVehicle(veh, sentVeh)) {
