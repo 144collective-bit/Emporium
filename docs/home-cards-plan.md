@@ -38,7 +38,8 @@
 
 ## Left
 
-- The owner reads and approves the cards and their words. Nothing has been uploaded, minted or sold, and nothing is sold before the
-  deeds plan's Phase 6.
+- The owner approved all sixteen cards and their words, 2026-12-28: their numbers, 1 to 16, are settled. Nothing has been uploaded,
+  minted or sold, and nothing is sold before the deeds plan's Phase 6. The words say a door opens for the NFT's holder, which isn't
+  so of any home until its NFT is linked to it.
 - The door numbers aren't deployed.
 - Later: businesses; the other 400 homes, whose doors don't open yet.

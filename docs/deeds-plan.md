@@ -384,3 +384,4 @@ its holder; visitors by invitation.
 - 2026-12-28: before making any NFTs the owner asked for a picture of each home and an address for it. Homes only for now, the
   sixteen bungalows first ([home-cards-plan](home-cards-plan.md)): number plates, addresses, sixteen cards and their words made
   for the owner to approve. Nothing uploaded, minted or deployed.
+- 2026-12-28: the owner's "Approve all 16 cards". Their numbers, 1 to 16, are settled. The door numbers still aren't deployed.

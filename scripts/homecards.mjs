@@ -50,7 +50,7 @@ writeFileSync(
   [
     "# The homes' NFT cards",
     '',
-    '> Written by `npm run homecards`; don\'t edit it by hand. The plan: [home-cards-plan](../home-cards-plan.md). **Drafts, for the owner to read. Nothing here has been uploaded or minted.**',
+    '> Written by `npm run homecards`; don\'t edit it by hand. The plan: [home-cards-plan](../home-cards-plan.md). **The first sixteen approved by the owner, 2026-12-28. Nothing here has been uploaded or minted.**',
     '',
     '| No. | Name | What it is | Inside | Home ID | Picture |',
     '|---|---|---|---|---|---|',
