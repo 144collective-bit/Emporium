@@ -5,6 +5,7 @@
  */
 import type { Sfx } from './combat';
 import type { Ambience } from './ambience';
+import type { Heard } from './finish';
 import type { Voice } from './vehicleids';
 import type { createSound as Real } from './sound';
 
@@ -35,7 +36,7 @@ export function createSound() {
       volume = v;
       real?.setVolume(v);
     },
-    sfx: (kind: Sfx, gain?: number) => real?.sfx(kind, gain),
+    sfx: (kind: Sfx, gain?: number, from?: Heard) => real?.sfx(kind, gain, from),
     engine: (revs: number, voice?: Voice) => real?.engine(revs, voice),
     tyres: (level: number) => real?.tyres(level),
     aero: (kind: 'prop' | 'jet' | 'heli', revs: number) => real?.aero(kind, revs),

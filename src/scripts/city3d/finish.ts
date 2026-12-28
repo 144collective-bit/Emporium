@@ -4,7 +4,8 @@
  *
  * - No DOM, no scene, no Math.random: the server decides by it (server/src/room.ts), and the browser reads the same
  *   rule to offer it (pvp-view.ts). Drawing it is finishview.ts's.
- * - Running up is heard (`stepLoud()`, played by remote.ts): walking, crouching and aiming aren't.
+ * - Running up is heard (`stepLoud()`, played by remote.ts), from where it is (`heardFrom()`): walking, crouching and
+ *   aiming aren't.
  * - From behind, whatever their health. Neither can move or fight till it's over, and anyone else can hurt either of
  *   them: kill the one doing it and the other gets away.
  */
@@ -64,6 +65,23 @@ export function stepLoud(speed: number, dist: number): number {
   if (speed < QUIET) return 0;
   const hard = Math.min(1, (speed - QUIET) / (GAITS.sprint - QUIET));
   return Math.max(0, 1 - dist / (3.5 + 5.5 * hard)) * (0.55 + 0.45 * hard);
+}
+
+/** Where a sound comes from to somebody looking: -1 (his left ear) to 1 (his right), and 0 to 1 for how far behind him */
+export interface Heard {
+  pan: number;
+  back: number;
+}
+/**
+ * A sound `dx`, `dz` from him, by the camera's right (`rx`, `rz`: it lies flat however he looks up or down). Never all
+ * in one ear, and right on top of him it's from nowhere in particular, so it doesn't jump across as they brush past.
+ * Two ears can't tell in front from behind: `back` is for the sound to be duller (sound.ts).
+ */
+export function heardFrom(dx: number, dz: number, rx: number, rz: number): Heard {
+  const d = Math.hypot(dx, dz) * Math.hypot(rx, rz);
+  if (d < 1e-6) return { pan: 0, back: 0 };
+  const near = Math.min(1, Math.hypot(dx, dz) / 0.6);
+  return { pan: ((dx * rx + dz * rz) / d) * 0.9 * near, back: Math.max(0, (dz * rx - dx * rz) / d) * near };
 }
 
 type Ray = (from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, max: number) => number;

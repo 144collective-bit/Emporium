@@ -23,6 +23,7 @@ import { showAt } from './stripmarks';
 import { BAND_NOW } from './parkcrowd';
 import { bellDue } from './sunbell';
 import type { Sfx } from './combat';
+import type { Heard } from './finish';
 import type { Ambience } from './ambience';
 import type { Voice } from './vehicleids';
 
@@ -1016,14 +1017,23 @@ export function createSound(given?: AudioContext) {
      * Gun sounds for walk mode, in layers: each shot is a low punch, a crack, a
      * mechanical click, an echo off the buildings and now and then a casing tink;
      * reloads click out and clack in; cardboard thuds, drones ring. Silent unless
-     * sound is on.
+     * sound is on. `from`: which side of him it's on, and duller the more it's behind him (finish.ts `heardFrom()`).
      */
-    sfx(kind: Sfx, gain = 1) {
+    sfx(kind: Sfx, gain = 1, from?: Heard) {
       if (!ctx || !on || gain <= 0) return;
       const t = ctx.currentTime;
       // Quieter for things further away (other players' shots)
-      const bus = gain < 1 ? ctx.createGain() : sfxBus;
-      if (bus !== sfxBus) {
+      const bus = gain < 1 || from ? ctx.createGain() : sfxBus;
+      if (bus !== sfxBus && from) {
+        // (√2: a sound panned to the middle loses 3 dB, and it's to be as loud all told as one that isn't panned)
+        bus.gain.value = gain * Math.SQRT2;
+        const dull = ctx.createBiquadFilter();
+        dull.type = 'lowpass';
+        dull.frequency.value = 9000 * (700 / 9000) ** from.back;
+        const side = ctx.createStereoPanner();
+        side.pan.value = from.pan;
+        bus.connect(dull).connect(side).connect(sfxBus);
+      } else if (bus !== sfxBus) {
         bus.gain.value = gain;
         bus.connect(sfxBus);
       }
@@ -1411,6 +1421,8 @@ export function createSound(given?: AudioContext) {
         case 'step':
           tone(t, 'sine', 100, 50, 0.4, 0.08);
           crack(t, 'lowpass', 900, 0.8, 0.3, 0.05);
+          // (the sole's scuff: what tells a side, and in front from behind; the thump's too low for either)
+          crack(t + 0.01, 'bandpass', 2600, 0.9, 0.16, 0.045);
           break;
         case 'hurt':
           tone(t, 'sine', 120, 45, 0.7, 0.16);

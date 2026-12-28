@@ -29,7 +29,7 @@ import { HOLDING, RELAXED, createDegen, headsReady, loadHeads, lookOutfit, type 
 import { copyPose, createLocomotion, placeRoot, type Locomotion, type Root } from './locomotion';
 import type { Animator } from './animator';
 import type { MoData } from './mocap';
-import { pace, stepLoud } from './finish';
+import { heardFrom, pace, stepLoud, type Heard } from './finish';
 import { newMove, stepMove, type MoveState } from './movesim';
 import { wrap } from './inertia';
 import { buildGun, gunSpec, type Gun } from './guns';
@@ -120,7 +120,7 @@ interface Remote {
 
 const lerpAngle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
-export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamera, layer: HTMLElement, motion: () => Motion | null = () => null, step: (gain: number) => void = () => {}) {
+export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamera, layer: HTMLElement, motion: () => Motion | null = () => null, step: (gain: number, from: Heard) => void = () => {}) {
   const players = new Map<number, Remote>();
   /** Local clock minus the server's clock, smoothed */
   let offset: number | null = null;
@@ -467,7 +467,8 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           const loud = stepLoud(pace(s), Math.hypot(x - ear.x, y - ear.y, z - ear.z));
           if (loud > 0.02) {
             r.stepAt = now();
-            step(loud);
+            const look = camera.matrixWorld.elements;
+            step(loud, heardFrom(x - ear.x, z - ear.z, look[0], look[2]));
           }
         }
         // The motion capture (animator.ts), near enough: their springs follow the velocity seen and the facing sent

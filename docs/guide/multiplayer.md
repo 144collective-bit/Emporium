@@ -213,7 +213,8 @@ What pressing **Play** on the title screen starts (Multiplayer, while `SOLO` is 
   close behind them and facing them where his screen had them, both on foot and on the
   ground, nothing between, room to stand. Running up to somebody is heard (`stepLoud()`: a sprint from about
   9 tiles, a run from about 6; walking, crouching and aiming make no sound), a step at a
-  time from `remote.ts`. `'n'` starts it: the server holds the two where
+  time from `remote.ts`, and from the side they're on by the way you're looking, duller from behind (`heardFrom()`;
+  `sfx()`'s `from` in `sound.ts`: a mono speaker, as many phones have, only gets how loud and how dull). `'n'` starts it: the server holds the two where
   they are, neither can fight, and after 1.5 s it's a death by weapon `-3` (no blood).
   Either of them killed or gone first: `'u'`, and the other's free; leaving with a hand
   over your mouth is still a kill. Everyone's screen draws the two with figures of its

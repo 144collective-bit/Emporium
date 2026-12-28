@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createDegen, lookOutfit } from '../src/scripts/city3d/character';
-import { FINISH, behind, graspAt, pace, roomFor, stepLoud } from '../src/scripts/city3d/finish';
+import { FINISH, behind, graspAt, heardFrom, pace, roomFor, stepLoud } from '../src/scripts/city3d/finish';
 import { poseFinish } from '../src/scripts/city3d/finishview';
 import { FIGURE_SCALE } from '../src/scripts/city3d/figure';
 import { GAITS } from '../src/scripts/city3d/movesim';
@@ -50,6 +50,26 @@ test('how fast they are going is by the server clock, however unevenly their mov
   assert.equal(pace([]), 0);
   assert.equal(pace([{ t: 1, x: 0, z: 0 }]), 0);
   assert.equal(pace([{ t: 1, x: 0, z: 0 }, { t: 1.07, x: 80, z: 0 }]), 0, 'a jump');
+});
+
+test('a step is heard from the side it is on, whichever way he looks, and from behind', () => {
+  for (let yaw = -7; yaw < 7; yaw += 0.35) {
+    // (the camera's own right and forward, as three.js turns them)
+    const cam = new THREE.PerspectiveCamera();
+    cam.rotation.set(0.6, yaw, 0, 'YXZ');
+    cam.updateMatrixWorld();
+    const [rx, rz] = [cam.matrixWorld.elements[0], cam.matrixWorld.elements[2]];
+    const look = cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const at = (right: number, ahead: number) => heardFrom(rx * right + look.x * ahead, rz * right + look.z * ahead, rx, rz);
+    assert.ok(at(3, 0).pan > 0.85 && at(-3, 0).pan < -0.85, `sides ${yaw}`);
+    assert.ok(Math.abs(at(0, 3).pan) < 1e-6 && Math.abs(at(0, -3).pan) < 1e-6);
+    assert.ok(at(0, 3).back === 0 && at(0, -3).back > 0.99 && at(3, 0).back < 1e-6, `behind ${yaw}`);
+    assert.ok(at(2, -2).pan > 0.5 && at(2, -2).back > 0.5, 'over his right shoulder');
+  }
+  // (never all in one ear, and no jump across as they brush past)
+  for (const d of [0, 0.01, 0.5, 2, 9]) assert.ok(Math.abs(heardFrom(d, 0, 1, 0).pan) <= 0.9);
+  assert.ok(Math.abs(heardFrom(0.03, 0, 1, 0).pan - heardFrom(-0.03, 0, 1, 0).pan) < 0.1);
+  assert.deepEqual(heardFrom(0, 0, 1, 0), { pan: 0, back: 0 });
 });
 
 test('a wall between them, or none of the room he needs, and it cannot be done', () => {

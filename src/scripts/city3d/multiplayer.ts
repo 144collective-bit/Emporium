@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { joinScreen } from './joinscreen';
 import { createNetClient, type NetState } from '../net/client';
+import type { Heard } from './finish';
 import { FULL_AGAIN, lostNote, SOLO } from '../net/solo';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
@@ -67,7 +68,7 @@ export interface MultiplayerDeps {
   camera: THREE.PerspectiveCamera;
   /** The phone tier: less blood */
   low: boolean;
-  sfx(kind: Sfx, gain?: number): void;
+  sfx(kind: Sfx, gain?: number, from?: Heard): void;
   walk: Walker;
   combat: Combat;
   profile: ProfileUI;
@@ -97,7 +98,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const server = import.meta.env.PUBLIC_GAME_SERVER as string;
   const net = createNetClient(server, () => account.token);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
-  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain) => pvp.dead || d.sfx('step', gain));
+  const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion, (gain, from) => pvp.dead || d.sfx('step', gain, from));
   const pvp = createPvpView({
     root,
     scene: d.scene,
