@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes, 9 with the finishing move), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -183,6 +183,17 @@ keep it up to date when what it describes changes.
   a death, no kill, on the boards as well), and the dummies and drones; never the
   crowd, traffic or buildings. Weapon `-2` in `'w'` and `'d'`. The last number
   in a snapshot's `me` is how many you've left.
+- **The finishing move** (the owner's call, 2026-12-28: a neck snapped from behind,
+  whatever their health; the one doing it can be hurt meanwhile). The rule is
+  `finish.ts`'s (DOM-free, `tests/finish.test.ts`), read by the browser to offer it (F,
+  Y or a tap on "Snap neck") and by the server to allow it (`finish()` in `room.ts`):
+  close behind them and facing them where his screen had them, both on foot and on the
+  ground, nothing between, room to stand. `'n'` starts it: the server holds the two where
+  they are, neither can fight, and after 1.5 s it's a death by weapon `-3` (no blood).
+  Either of them killed or gone first: `'u'`, and the other's free; leaving with a hand
+  over your mouth is still a kill. Everyone's screen draws the two with figures of its
+  own (`finishview.ts`), the real ones out of sight; the two in it watch it through
+  `walk.die()`'s hook and are stood up again with `rise()`.
 - **Homes are safe** (`homeInside()`, `deeddoors.ts`): a home's room is under the
   street, where nothing here stops a shot, so nobody inside one hurts anyone, or is
   hurt, and no grenade's thrown there (`indoors()` in `room.ts`; `pvp.onFoot`).

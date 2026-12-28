@@ -16,7 +16,7 @@ export type Job =
   | 'move' | 'look' | 'sprint' | 'walk' | 'jump' | 'crouch' | 'interact' | 'camera' | 'hotbar' | 'inventory' | 'map' | 'menu'
   | 'emotes' | 'punch' | 'kick' | 'block' | 'guard' | 'dodge' | 'fire' | 'aim' | 'reload' | 'peek' | 'holster' | 'steer' | 'gas'
   | 'brake' | 'handbrake' | 'horn' | 'climb' | 'faster' | 'slower' | 'drift' | 'item' | 'snack' | 'nitro' | 'quit' | 'skip'
-  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin' | 'grenade';
+  | 'club' | 'swing' | 'scorecard' | 'preview' | 'recentre' | 'shape' | 'spin' | 'grenade' | 'finish';
 
 export interface Binding {
   job: Job;
@@ -73,6 +73,8 @@ export const KEYMAP: Record<ModeId, KeyMode> = {
       map(false),
       menu(),
       { job: 'emotes', label: 'Emotes', keys: ['T'], pad: [], touch: '☰ › Online' },
+      // (online only, multiplayer.ts's own: close behind somebody)
+      { job: 'finish', label: 'Snap neck, from behind (online)', keys: ['F'], pad: ['Y'], touch: 'Tap the prompt', shares: ['interact'] },
     ],
   },
   fists: {

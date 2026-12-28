@@ -12,7 +12,7 @@ import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 8;
+export const PROTOCOL = 9;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -158,6 +158,8 @@ export type ClientMsg =
   | { t: 'melee'; m: string }
   /** Throw a grenade along the look (grenade.ts), on foot; the server throws it from where it has you */
   | { t: 'nade'; d: V3 }
+  /** Snap the neck of the player you're right behind (finish.ts), on foot; the server looks where your screen had them */
+  | { t: 'finish'; id: number }
   | { t: 'emote'; e: EmoteId }
   /** A fixed phrase, by its index in PHRASES */
   | { t: 'say'; i: number }
@@ -209,11 +211,13 @@ export type TargetRow = [number, number, number];
  * empty    ['e', player]
  * reload   ['l', player, 0 started / 1 done or stopped by a shot]
  * armed    ['a', player, 0 / 1]
- * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon, -1 (by hand) or -2 (a grenade)]
- * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon, -1 or -2 (a grenade; their own: killer and killed the same), the killer's streak]
+ * wound    ['w', player, who they hit, damage, zone (pvp-sim.ts ZONE), at xyz, the shot's way xyz, health left, weapon, -1 (by hand), -2 (a grenade) or -3 (a neck snapped)]
+ * death    ['d', player, who they killed, zone, at xyz, the shot's way xyz, what came off (pvp-sim.ts GORE), weapon, -1, -2 (a grenade; their own: killer and killed the same) or -3, the killer's streak]
  * back     ['b', player]
  * grenade  ['g', its number, player, from xyz, speed xyz]: everyone flies it from there (grenade.ts)
  * blast    ['x', its number, player, at xyz]
+ * finish   ['n', player, who they've got hold of, where that one stands xyz, facing]: a finishing move starts (finish.ts), ended by the death or by
+ * loose    ['u', player, who they had]: broken off, both of them free
  */
 export type NetEvent =
   | ['s', number, number, number, number, number, number, number, number, number, number]
@@ -227,7 +231,9 @@ export type NetEvent =
   | ['d', number, number, number, number, number, number, number, number, number, number, number, number]
   | ['b', number]
   | ['g', number, number, number, number, number, number, number, number]
-  | ['x', number, number, number, number, number];
+  | ['x', number, number, number, number, number]
+  | ['n', number, number, number, number, number, number]
+  | ['u', number, number];
 
 export type ServerMsg =
   | { t: 'welcome'; you: number; room: string; profile: OwnProfile; players: PlayerInfo[]; pt: number }

@@ -111,6 +111,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
     back: (id) => remotes.back(id),
     toss: (id) => remotes.toss(id),
     throwIt: () => throwNade(),
+    hold: (id, on) => remotes.hold(id, on),
+    near: (ok) => remotes.near(ok),
+    finishIt: () => void snapNeck(),
   });
   const foes = {
     // (the camera's behind him: nobody nearer to it than he is)
@@ -341,7 +344,7 @@ export function createMultiplayer(d: MultiplayerDeps) {
     return true;
   };
   function emote(id: (typeof EMOTES)[number]['id']) {
-    if (!online() || !ready()) return;
+    if (!online() || pvp.held || !ready()) return;
     net.send({ t: 'emote', e: id });
     walk.playEmote(id);
     toast(`You: ${EMOTES.find((e) => e.id === id)!.icon}`);
@@ -360,7 +363,25 @@ export function createMultiplayer(d: MultiplayerDeps) {
     camera.getWorldDirection(dir);
     net.send({ t: 'nade', d: [r4(dir.x), r4(dir.y), r4(dir.z)] });
   }
+  /** Behind somebody (F, Y or the touch button): true if it was that, and nothing else is to come of the press */
+  function snapNeck() {
+    if (!walk.active || !online() || root.matches('.is-hub, .is-shopping')) return false;
+    const id = pvp.snapNeck();
+    if (id !== null) net.send({ t: 'finish', id });
+    return id !== null;
+  }
+  // (before the city's own F: a door next to them doesn't open as well)
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'KeyF' || e.repeat || (e.target as HTMLElement).matches?.('input, select, textarea') || !snapNeck()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
   let padWas = false;
+  let padY = false;
   document.addEventListener('keydown', (e) => {
     if (!walk.active || !online() || e.repeat || (e.target as HTMLElement).matches?.('input, select, textarea')) return;
     if (e.code === 'KeyB') throwNade();
@@ -415,6 +436,9 @@ export function createMultiplayer(d: MultiplayerDeps) {
       const lb = !!pad?.buttons[4]?.pressed;
       if (lb && !padWas && combat.armed && !pad!.buttons[6]?.pressed) throwNade();
       padWas = lb;
+      const y = !!pad?.buttons[3]?.pressed;
+      if (y && !padY) snapNeck();
+      padY = y;
       sendAcc += dt;
       if (sendAcc < 1 / INPUT_HZ) return;
       sendAcc = 0;

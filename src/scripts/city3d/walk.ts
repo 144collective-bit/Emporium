@@ -2779,7 +2779,7 @@ export function createWalk(d: WalkDeps) {
   }
 
   /**
-   * Dead (online PvP, pvp-view.ts): his body is gore.ts's, lying where he fell. The keys are off and the camera
+   * Dead, or in a finishing move (online PvP, pvp-view.ts): his body is gore.ts's, lying where he fell. The keys are off and the camera
    * is deathcam.ts's (null: he's alive) until the server stands him somewhere (`rise()`).
    */
   let dead: DeathCam | null = null;
@@ -3972,7 +3972,8 @@ export function createWalk(d: WalkDeps) {
     rayWorld,
     /** Killed (online PvP): out of whatever he's in and gone from sight, the camera on where he fell */
     die(cam: DeathCam) {
-      if (!active || dead) return;
+      if (!active) return;
+      if (dead) return void (dead = cam);
       still(false);
       hideCard();
       quitGolf();
@@ -3998,7 +3999,7 @@ export function createWalk(d: WalkDeps) {
       dead = cam;
     },
     /** Back on his feet at a place (the server's pick) */
-    rise(at: { x: number; z: number; yaw: number }) {
+    rise(at: { x: number; z: number; yaw: number; y?: number }) {
       dead = null;
       combat.setDown(false);
       if (!active) return;

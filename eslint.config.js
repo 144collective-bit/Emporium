@@ -9,6 +9,7 @@ import tseslint from 'typescript-eslint';
 const DOM_FREE = [
   'src/scripts/city3d/pvp-sim.ts',
   'src/scripts/city3d/grenade.ts',
+  'src/scripts/city3d/finish.ts',
   'src/scripts/city3d/deedhomes.ts',
   'src/scripts/city3d/deedhomesfrom.ts',
   'src/scripts/city3d/shotray.ts',

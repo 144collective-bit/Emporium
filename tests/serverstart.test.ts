@@ -28,7 +28,7 @@ test("the server's start never works the city out: a city loads as its room open
   };
   walk(Object.keys(metafile.outputs).find((o) => metafile.outputs[o].entryPoint === 'server/src/index.ts')!);
   assert.ok(files.size > 5, [...files].join());
-  for (const f of ['solids', 'terrain', 'rolls', 'southground', 'golflift', 'golfground', 'landuse', 'streetplan', 'baked', 'pvp-sim', 'grenade']) assert.ok(![...files].some((p) => p.endsWith(`/city3d/${f}.ts`)), f);
+  for (const f of ['solids', 'terrain', 'rolls', 'southground', 'golflift', 'golfground', 'landuse', 'streetplan', 'baked', 'pvp-sim', 'grenade', 'finish']) assert.ok(![...files].some((p) => p.endsWith(`/city3d/${f}.ts`)), f);
   assert.ok(![...files].some((p) => p.endsWith('server/src/room.ts')));
   // (and the city is there to be loaded)
   assert.ok(Object.keys(metafile.inputs).some((p) => p.endsWith('/city3d/solids.ts')));

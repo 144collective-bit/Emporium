@@ -13,6 +13,8 @@
  *   off, and coming back a few seconds later at a place nearby.
  * - Grenades (grenade.ts): flown here, their blast weighed by distance and by
  *   what stands in between, on other players, the targets and whoever threw it.
+ * - The finishing move (finish.ts): the two of them held where they are while it plays, then the neck goes, unless
+ *   somebody stops it first.
  * - Sends everyone's positions 15 times a second, combat events as they
  *   happen, emotes and fixed phrases (rate-limited; nothing typed).
  * - Saves points to each player's Profile, and kills to the leaderboards
@@ -62,6 +64,7 @@ import {
 } from '../../src/scripts/net/protocol';
 import { CHEST, PVP, ZONE, at as trackAt, clearShot, createPvp, gore, hitBody, landed, pickSpawn, VEH_BODY, type Stood, type Track, type VehBody, type Zone } from '../../src/scripts/city3d/pvp-sim';
 import { BLAST, NADE, blastDamage, blastDir, blastGore, exposed, flyGrenade, grenadeWorld, newGrenade, toss, type Grenade } from '../../src/scripts/city3d/grenade';
+import { FINISH, behind, graspAt, roomFor } from '../../src/scripts/city3d/finish';
 import { PLACES } from '../../src/scripts/city3d/places';
 import type { BoardEvent } from './boarddb';
 import type { Env } from './index';
@@ -147,6 +150,8 @@ export class City {
   /** In the air or on the ground, their fuses burning */
   private nades: { id: number; by: number; g: Grenade }[] = [];
   private nadeId = 0;
+  /** Finishing moves going on: who has whom, and how long yet (s) */
+  private holds: { by: number; to: number; left: number }[] = [];
   private loop: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   private frame = 0;
@@ -281,6 +286,9 @@ export class City {
 
   private leave(p: Player) {
     if (this.players.get(p.id) !== p) return;
+    // (gone while somebody had them by the neck: that's a kill all the same. Gone while they had somebody: let go)
+    const held = this.holds.find((h) => h.to === p.id || h.by === p.id);
+    if (held) this.broadcastRaw(JSON.stringify({ t: 'ev', e: held.to === p.id ? this.snap(held) : this.loose(p.id) }));
     this.players.delete(p.id);
     this.sim.removePlayer(String(p.id));
     this.pvp.remove(String(p.id));
@@ -366,15 +374,59 @@ export class City {
     const s = best.stood;
     return this.wound(p.id, best.p.id, m.damage, ZONE.body, { x: s.x, y: s.y + CHEST, z: s.z }, { x: Math.sin(p.face), y: 0, z: Math.cos(p.face) }, null);
   }
+  /** In a finishing move, either end of it */
+  private held(id: number) {
+    return this.holds.some((h) => h.by === id || h.to === id);
+  }
+  /** Behind somebody's back, and a hand over their mouth: neither moves nor fights until the neck goes or it's stopped */
+  private finish(p: Player, to: number) {
+    const me = String(p.id);
+    if (modeOf(p.flags) !== 'walk' || p.flags & FLAG.air || !p.posAt || this.held(to) || !this.allow(p, 'finish', FINISH.every)) return;
+    const o = this.others(p.id).find((q) => q.p.id === to);
+    if (!o || o.veh || modeOf(o.p.flags) !== 'walk' || o.p.flags & FLAG.air) return;
+    // (where his screen had them, and not gone far since; held where they are now)
+    const now: Stood = { x: o.p.pos.x, y: o.p.pos.y, z: o.p.pos.z, face: o.p.face };
+    const mine: Stood = { x: p.pos.x, y: p.pos.y, z: p.pos.z, face: p.face };
+    if (!behind(mine, o.stood) || Math.hypot(now.x - o.stood.x, now.z - o.stood.z) > FINISH.lag || Math.abs(now.y - mine.y) > FINISH.step || !roomFor(mine, now)) return;
+    this.pvp.fired(me);
+    const [x, y, z] = v3(now);
+    const face = r2(now.face);
+    const g = graspAt({ x, y, z, face });
+    o.p.pos.set(x, y, z);
+    p.pos.set(g.x, g.y, g.z);
+    o.p.face = p.face = face;
+    for (const q of [p, o.p]) {
+      q.speed = 0;
+      const s = this.sim.players.get(String(q.id));
+      if (s) s.input.fire = false;
+    }
+    this.holds.push({ by: p.id, to, left: FINISH.snap });
+    this.pending.push(['n', p.id, to, x, y, z, face]);
+  }
+  /** The neck goes */
+  private snap(h: { by: number; to: number }): NetEvent[] {
+    this.holds = this.holds.filter((o) => o !== h);
+    const v = this.players.get(h.to);
+    if (!v) return [];
+    return this.wound(h.by, h.to, PVP.hp, ZONE.head, { x: v.pos.x, y: v.pos.y + CHEST, z: v.pos.z }, { x: Math.sin(v.face), y: 0, z: Math.cos(v.face) }, 'neck');
+  }
+  /** Broken off, with `id` at one end of it: whoever's left is free */
+  private loose(id: number): NetEvent[] {
+    const gone = this.holds.filter((h) => h.by === id || h.to === id);
+    this.holds = this.holds.filter((h) => !gone.includes(h));
+    return gone.map((h) => ['u', h.by, h.to]);
+  }
   /** Someone's hurt: what everyone's told of it */
-  private wound(from: number, to: number, damage: number, zone: Zone, at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, weapon: WeaponId | 'grenade' | null): NetEvent[] {
+  private wound(from: number, to: number, damage: number, zone: Zone, at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, weapon: WeaponId | 'grenade' | 'neck' | null): NetEvent[] {
     const blast = weapon === 'grenade';
     const r = this.pvp.hurt(String(from), String(to), damage, blast);
     if (!r) return [];
-    const w = blast ? -2 : weapon ? WEAPON_IDS.indexOf(weapon) : -1;
+    const neck = weapon === 'neck';
+    const w = blast ? -2 : neck ? -3 : weapon ? WEAPON_IDS.indexOf(weapon as WeaponId) : -1;
     const out: NetEvent[] = [['w', from, to, Math.round(damage), zone, ...v3(at), ...v3(dir), Math.ceil(r.hp), w]];
     if (!r.killed) return out;
-    out.push(['d', from, to, zone, ...v3(at), ...v3(dir), blast ? blastGore(damage, Math.random()) : gore(weapon, zone, damage, Math.random()), w, r.streak]);
+    out.push(...this.loose(to));
+    out.push(['d', from, to, zone, ...v3(at), ...v3(dir), blast ? blastGore(damage, Math.random()) : gore(neck ? null : (weapon as WeaponId | null), zone, damage, Math.random()), w, r.streak]);
     const s = this.sim.players.get(String(to));
     if (s) {
       s.input.fire = false;
@@ -464,8 +516,8 @@ export class City {
       return;
     }
     const id = String(p.id);
-    // The dead can talk, and nothing else but wait
-    if (this.dead(p) && ['equip', 'kit', 'swap', 'arm', 'reload', 'melee', 'nade'].includes(m?.t)) return;
+    // The dead can talk, and nothing else but wait (nor can the two in a finishing move)
+    if ((this.dead(p) || this.held(p.id)) && ['equip', 'kit', 'swap', 'arm', 'reload', 'melee', 'nade', 'finish'].includes(m?.t)) return;
     switch (m?.t) {
       case 'in':
         this.input(p, m, now);
@@ -543,6 +595,9 @@ export class City {
       case 'nade':
         if (triple(m.d)) this.throwNade(p, m.d);
         break;
+      case 'finish':
+        if (Number.isInteger(m.id)) this.finish(p, m.id);
+        break;
       case 'emote':
         if (EMOTES.some((e) => e.id === m.e) && this.allow(p, 'chat', 1200)) this.broadcast({ t: 'emote', id: p.id, e: m.e }, p.id);
         break;
@@ -610,8 +665,8 @@ export class City {
     if (!triple(m.p) || !triple(m.o) || !triple(m.d) || !finite(m.f, m.k, m.s, m.fl, m.pt)) return;
     const [x, y, z] = m.p;
     if (!inWorld(x, y, z)) return;
-    // Dead: they lie where they fell until they're placed (still here, though: not away, not idle)
-    if (this.dead(p)) {
+    // Dead: they lie where they fell until they're placed (still here, though: not away, not idle). In a finishing move: held there
+    if (this.dead(p) || this.held(p.id)) {
       p.posAt = now;
       return;
     }
@@ -679,6 +734,7 @@ export class City {
       this.revive(p);
       out.push(['b', p.id]);
     }
+    for (const h of [...this.holds]) if ((h.left -= dt) <= 0 && this.holds.includes(h)) out.push(...this.snap(h));
     for (const n of this.nades.filter((o) => flyGrenade(o.g, dt, this.world))) {
       this.nades.splice(this.nades.indexOf(n), 1);
       out.push(...this.blast(n.by, n.id, n.g.p));

@@ -15,10 +15,13 @@ import './pvp.css';
 import type { Sfx } from './combat';
 import { createDeathCam, type DeathCam } from './deathcam';
 import { BLAST, NADE } from './grenade';
+import { FINISH, behind, graspAt } from './finish';
+import { createFinishCam, createFinishView } from './finishview';
 import { createGore, type GoreDeps } from './gore';
 import { THROW_TIME, createNadeView, throwArm } from './nadeview';
-import { GORE, PVP, ZONE, type Zone } from './pvp-sim';
+import { GORE, PVP, ZONE, type Stood, type Zone } from './pvp-sim';
 import { WEAPONS, WEAPON_IDS } from './weapons';
+import { SLAB } from './groundheight';
 import type { NetEvent } from '../net/protocol';
 import type { Look } from '../net/profile-data';
 import type { Pose } from './skeleton';
@@ -31,7 +34,7 @@ export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
     readonly position: THREE.Vector3;
     readonly facing: number;
     die(cam: DeathCam): void;
-    rise(at: { x: number; z: number; yaw: number }): void;
+    rise(at: { x: number; z: number; yaw: number; y?: number }): void;
     layer: (P: Pose, dt: number) => boolean;
   };
   combat: {
@@ -42,6 +45,12 @@ export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
   other(id: number): { name: string; look: Look; at: { x: number; y: number; z: number; face: number } | null } | null;
   fell(id: number): void;
   back(id: number): void;
+  /** They're in a finishing move: their own figure out of sight, or in it again */
+  hold(id: number, on: boolean): void;
+  /** Whoever a finishing move could be done on now, on foot, out of a game and with nobody at them already */
+  near(ok: (at: Stood) => boolean): number | null;
+  /** The finishing move's button, on a touch screen */
+  finishIt(): void;
   /** They threw a grenade */
   toss(id: number): void;
   /** The grenade button, on a touch screen */
@@ -50,6 +59,7 @@ export interface PvpDeps extends Omit<GoreDeps, 'reduced'> {
 
 /** How it happened, for the feed and the card: by hand, a head taken off, a body torn open, a headshot, or the gun */
 function how(zone: number, off: number, w: number) {
+  if (w === -3) return { feed: 'snapped', card: 'broke your neck' };
   if (w === -2) return { feed: 'blew up', card: off & GORE.burst ? 'blew you to pieces' : 'blew you up' };
   const gun = WEAPON_IDS[w] ? WEAPONS[WEAPON_IDS[w]].name : null;
   if (!gun) return { feed: 'beat', card: 'beat you to death' };
@@ -64,6 +74,20 @@ export function createPvpView(d: PvpDeps) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gore = createGore({ scene: d.scene, low: d.low, reduced, groundAt: d.groundAt, rayWorld: d.rayWorld });
   const nades = createNadeView({ scene: d.scene, camera: d.camera, low: d.low, reduced, groundAt: d.groundAt, sfx: d.sfx });
+  /** The finishing move we're in, ours or somebody's on us: where the two stand, to be stood up there again */
+  let hold: { by: number; to: number; them: Stood } | null = null;
+  const finishes = createFinishView({
+    scene: d.scene,
+    reduced,
+    free(id) {
+      if (id !== myId) return d.hold(id, false);
+      if (!hold) return;
+      const s = hold.by === myId ? graspAt(hold.them) : hold.them;
+      hold = null;
+      d.root.classList.remove('is-held');
+      if (!dead) d.walk.rise({ x: s.x, z: s.z, yaw: s.face - Math.PI, y: s.y - SLAB });
+    },
+  });
   /** Seconds into our own throw, or -1 */
   let toss = -1;
   d.walk.layer = (P, dt) => {
@@ -82,16 +106,22 @@ export function createPvpView(d: PvpDeps) {
     '<div class="pvp-hp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><b>100</b><span><i></i></span></div>' +
     '<div class="pvp-warn" role="status" hidden><i aria-hidden="true"></i><b>Grenade!</b></div>' +
     '<button type="button" class="pvp-nade tc" tabindex="-1"><kbd aria-hidden="true">B</kbd><svg class="tc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v2h3v5h-1V5h-2v1h1v1h1v1h1v5h-1v1h-1v1H5v-1H4v-1H3V8h1V7h1V6h1z"/></svg><b></b></button>' +
+    '<button type="button" class="pvp-snap" tabindex="-1" hidden><kbd aria-hidden="true">F</kbd>Snap neck</button>' +
     '<ol class="pvp-feed" aria-label="Kills"></ol>' +
     '<div class="pvp-dead" role="status" hidden><b>You died</b><p></p><small></small></div>';
   d.root.querySelector('.walk-hud')!.append(el);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
-  const ui = { blood: q('.pvp-blood'), from: q('.pvp-from'), hp: q('.pvp-hp'), num: q('.pvp-hp b'), bar: q('.pvp-hp i'), feed: q<HTMLOListElement>('.pvp-feed'), warn: q('.pvp-warn'), arrow: q('.pvp-warn i'), nade: q<HTMLButtonElement>('.pvp-nade'), left: q('.pvp-nade b'), dead: q('.pvp-dead'), why: q('.pvp-dead p'), wait: q('.pvp-dead small') };
+  const ui = { blood: q('.pvp-blood'), from: q('.pvp-from'), hp: q('.pvp-hp'), num: q('.pvp-hp b'), bar: q('.pvp-hp i'), feed: q<HTMLOListElement>('.pvp-feed'), warn: q('.pvp-warn'), arrow: q('.pvp-warn i'), nade: q<HTMLButtonElement>('.pvp-nade'), snap: q<HTMLButtonElement>('.pvp-snap'), left: q('.pvp-nade b'), dead: q('.pvp-dead'), why: q('.pvp-dead p'), wait: q('.pvp-dead small') };
 
   ui.nade.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
     d.throwIt();
+  });
+  ui.snap.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    d.finishIt();
   });
   // On a touch screen it stands by Crouch, wherever that is: over it, or beside it on a phone on its side
   const crouch = d.root.querySelector<HTMLElement>('[data-walk-crouch]');
@@ -115,6 +145,9 @@ export function createPvpView(d: PvpDeps) {
   let nadesLeft: number = PVP.nades;
   let throwable = false;
   let lastThrow = 0;
+  /** Who we're close behind, if anybody, and when we last tried it */
+  let prey: number | null = null;
+  let lastTry = 0;
   let mine: Look | null = null;
   let hp: number = PVP.hp;
   let wait = 0;
@@ -162,6 +195,7 @@ export function createPvpView(d: PvpDeps) {
     },
     leave() {
       if (!myId) return;
+      finishes.clear();
       myId = 0;
       setDead(false);
       el.hidden = true;
@@ -193,11 +227,26 @@ export function createPvpView(d: PvpDeps) {
     /** Throw one, if there's one to throw: true to tell the server */
     throwNade() {
       const now = performance.now();
-      if (!myId || dead || !throwable || nadesLeft <= 0 || now - lastThrow < NADE.gap + 50) return false;
+      if (!myId || dead || hold || !throwable || nadesLeft <= 0 || now - lastThrow < NADE.gap + 50) return false;
       lastThrow = now;
       nadesLeft--;
       toss = 0;
       return true;
+    },
+    /** In a finishing move: nothing to press till it's over */
+    get held() {
+      return !!hold;
+    },
+    /** Finishing moves being played, and who we could do one on (for the headless checks) */
+    get finish() {
+      return { playing: finishes.count, prey };
+    },
+    /** The neck of whoever we're right behind: who, to tell the server, or null with nobody there */
+    snapNeck() {
+      const now = performance.now();
+      if (prey === null || now - lastTry < FINISH.every + 50) return null;
+      lastTry = now;
+      return prey;
     },
     /** On foot, so a grenade can be thrown */
     set onFoot(on: boolean) {
@@ -214,17 +263,17 @@ export function createPvpView(d: PvpDeps) {
       if (e[0] === 'w') {
         const [, from, to, damage, zone, x, y, z, dx, dy, dz, left, w] = e;
         const at = new THREE.Vector3(x, y, z);
-        gore.hit(at, new THREE.Vector3(dx, dy, dz), damage, zone as Zone);
+        if (w !== -3) gore.hit(at, new THREE.Vector3(dx, dy, dz), damage, zone as Zone);
         if (to === myId) {
           hp = left;
           flash = Math.min(1, flash + 0.25 + damage / 70);
           // (a blast: where it went off, not whoever threw it)
           const s = w === -2 ? null : d.other(from)?.at;
           shooter.set(s ? s.x : x - dx * 5, 0, s ? s.z : z - dz * 5);
-          fromT = 1.2;
-          d.sfx('hurt');
+          fromT = w === -3 ? 0 : 1.2;
+          if (w !== -3) d.sfx('hurt');
         } else if (from === myId) d.combat.foeHit(at, damage, left <= 0);
-        else d.sfx('flesh', near(at, 30) * 0.7);
+        else if (w !== -3) d.sfx('flesh', near(at, 30) * 0.7);
         return true;
       }
       if (e[0] === 'd') {
@@ -232,6 +281,8 @@ export function createPvpView(d: PvpDeps) {
         const at = new THREE.Vector3(x, y, z);
         const dir = new THREE.Vector3(dx, dy, dz);
         const story = how(zone, off, w);
+        const neck = w === -3;
+        const stood = neck ? finishes.snap(from, to) : null;
         const k = score.get(from) ?? [0, 0];
         const v = score.get(to) ?? [0, 0];
         // (their own grenade: a death, nobody's kill)
@@ -242,23 +293,26 @@ export function createPvpView(d: PvpDeps) {
         const victim = to === myId ? 'you' : (d.other(to)?.name ?? 'Someone');
         if (own) feed(killer, '', from === myId ? 'blew yourself up' : 'blew themselves up', from === myId);
         else feed(killer, victim, story.feed, from === myId || to === myId);
-        d.sfx(off ? 'gib' : 'thud', to === myId || from === myId ? 1 : near(at, 40));
+        d.sfx(neck ? 'neck' : off ? 'gib' : 'thud', to === myId || from === myId ? 1 : near(at, 40));
         if (to === myId) {
           hp = 0;
           wait = PVP.respawn;
           flash = 1;
           fromT = 0;
+          if (hold) d.root.classList.remove('is-held');
+          hold = null;
           d.walk.die(createDeathCam(d.camera, reduced));
-          const p = d.walk.position;
-          if (mine) void gore.death({ look: mine, x: p.x, y: p.y, z: p.z, face: d.walk.facing, at, dir, zone: zone as Zone, off });
+          const p = stood ?? { x: d.walk.position.x, y: d.walk.position.y, z: d.walk.position.z, face: d.walk.facing };
+          if (mine) void gore.death({ look: mine, x: p.x, y: p.y, z: p.z, face: p.face, at, dir, zone: zone as Zone, off, neck });
           ui.why.textContent = own ? 'You blew yourself up' : `${killer} ${story.card}`;
           setDead(true);
         } else {
           const o = d.other(to);
-          const p = o?.at;
+          const p = stood ?? o?.at;
           d.fell(to);
-          if (o && p) void gore.death({ look: o.look, x: p.x, y: p.y, z: p.z, face: p.face, at, dir, zone: zone as Zone, off });
-          if (from === myId) d.combat.foeKilled(off & GORE.head ? 'Decapitated' : off & GORE.burst ? 'Obliterated' : off ? 'Dismembered' : zone === ZONE.head ? 'Headshot' : 'Killed', streak);
+          d.hold(to, false);
+          if (o && p) void gore.death({ look: o.look, x: p.x, y: p.y, z: p.z, face: p.face, at, dir, zone: zone as Zone, off, neck });
+          if (from === myId) d.combat.foeKilled(neck ? 'Neck snapped' : off & GORE.head ? 'Decapitated' : off & GORE.burst ? 'Obliterated' : off ? 'Dismembered' : zone === ZONE.head ? 'Headshot' : 'Killed', streak);
         }
         return true;
       }
@@ -270,6 +324,27 @@ export function createPvpView(d: PvpDeps) {
       }
       if (e[0] === 'x') {
         nades.blast(e[1], e[3], e[4], e[5]);
+        return true;
+      }
+      if (e[0] === 'n') {
+        const [, by, to, x, y, z, face] = e;
+        const them: Stood = { x, y, z, face };
+        const looks = [by, to].map((id) => (id === myId ? mine : d.other(id)?.look)) as [Look | null, Look | null];
+        if (!looks[0] || !looks[1]) return true;
+        for (const id of [by, to]) if (id !== myId) d.hold(id, true);
+        if (by === myId || to === myId) {
+          hold = { by, to, them };
+          d.root.classList.add('is-held');
+          d.walk.die(createFinishCam(d.camera, them, reduced));
+          const s = by === myId ? graspAt(them) : them;
+          d.walk.position.set(s.x, s.y, s.z);
+        }
+        finishes.start(by, to, them, [looks[0], looks[1]]);
+        d.sfx('climbGrab', by === myId || to === myId ? 1 : near(new THREE.Vector3(x, y, z), 20));
+        return true;
+      }
+      if (e[0] === 'u') {
+        finishes.stop(e[1]);
         return true;
       }
       if (e[0] === 'b') {
@@ -288,7 +363,12 @@ export function createPvpView(d: PvpDeps) {
     update(dt: number) {
       gore.update(dt);
       nades.update(dt);
+      finishes.update(dt);
       if (!myId) return;
+      const w = d.walk;
+      const was = prey;
+      prey = dead || hold || !throwable ? null : d.near((s) => behind({ x: w.position.x, y: w.position.y, z: w.position.z, face: w.facing }, s));
+      if (prey !== was) ui.snap.hidden = prey === null;
       flash = Math.max(0, flash - dt * 1.6);
       fromT = Math.max(0, fromT - dt);
       wait = Math.max(0, wait - dt);

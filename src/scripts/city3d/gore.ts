@@ -50,6 +50,8 @@ export interface Death {
   dir: THREE.Vector3;
   zone: Zone;
   off: number;
+  /** A neck snapped (finish.ts): no blood, and the head hangs */
+  neck?: boolean;
 }
 
 /** A blot with a ragged edge and a few drops thrown clear of it, flat (y up), about 1 across */
@@ -98,6 +100,8 @@ interface Body {
   spurts: { on: THREE.Object3D; t: number; next: number }[];
   pooled: boolean;
   off: number;
+  /** Its neck broken: the head hangs round the wrong way */
+  neck: boolean;
 }
 
 const PARTS: { bit: number; up: BoneName; low: BoneName; arm: boolean }[] = [
@@ -272,7 +276,8 @@ export function createGore(d: GoreDeps) {
     const P = b.fig.pose;
     P.lean = 0.25 * (1 - k);
     P.headPitch = -0.35 * k;
-    P.headYaw = 0.5 * k;
+    P.headYaw = b.neck ? 1.75 : 0.5 * k;
+    P.headRoll = b.neck ? 0.5 : 0;
     Object.assign(P.arms[0], { fwd: 0.4 + 0.5 * k, out: 0.3 + 0.9 * k, bend: 0.5 });
     Object.assign(P.arms[1], { fwd: 0.2 + 0.2 * k, out: 0.2 + 1.2 * k, bend: 0.8 });
     const buckle = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.8;
@@ -378,8 +383,10 @@ export function createGore(d: GoreDeps) {
         vy: 0,
         limbs: [],
         spurts: [],
-        pooled: false,
+        // (no blood from a neck)
+        pooled: k.neck === true,
         off: k.off,
+        neck: k.neck === true,
       };
       limp(b, 0);
       lay(b);
@@ -405,7 +412,7 @@ export function createGore(d: GoreDeps) {
         for (let i = 0; i < (d.low ? 10 : 26); i++) chunk(k.at, k.dir, 4);
         for (let i = 0; i < (d.low ? 20 : 60); i++) drop(k.at, k.dir, 5, 2.4, 0.04);
       }
-      wall(k.at, k.dir, k.off ? 1 : 0.6);
+      if (!k.neck) wall(k.at, k.dir, k.off ? 1 : 0.6);
       bodies.push(b);
       while (bodies.length > MAX.bodies) drop1(bodies.shift()!);
       if (d.reduced) {

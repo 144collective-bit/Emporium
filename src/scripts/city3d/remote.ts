@@ -109,6 +109,8 @@ interface Remote {
   open: boolean;
   /** Killed and not back yet: gore.ts has their body */
   dead: boolean;
+  /** In a finishing move (finishview.ts draws the two of them) */
+  held: boolean;
   /** Seconds into throwing a grenade (nadeview.ts), or -1 */
   toss: number;
 }
@@ -238,6 +240,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         drawn: null,
         open: false,
         dead: false,
+        held: false,
         toss: -1,
       };
       players.set(info.id, r);
@@ -278,10 +281,28 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       r.dead = true;
       r.emote = null;
     },
+    /** In a finishing move, or out of it */
+    hold(id: number, on: boolean) {
+      const r = players.get(id);
+      if (!r) return;
+      r.held = on;
+      r.emote = null;
+      r.last = null;
+    },
+    /** The nearest player a finishing move could be done on (finish.ts), where they're drawn */
+    near(ok: (at: Stood) => boolean) {
+      let best: { id: number; d: number } | null = null;
+      for (const r of players.values()) {
+        if (!r.open || !r.drawn || r.veh || r.held || r.dead || r.air > 0.5 || !ok(r.drawn)) continue;
+        const d = r.fig.g.position.distanceToSquared(camera.position);
+        if (!best || d < best.d) best = { id: r.info.id, d };
+      }
+      return best?.id ?? null;
+    },
     back(id: number) {
       const r = players.get(id);
       if (!r) return;
-      r.dead = false;
+      r.dead = r.held = false;
       r.samples.length = 0;
       r.last = null;
       r.anim?.reset();
@@ -412,11 +433,11 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           else placeTag(r, x, y + (r.veh?.tag.k === 'plane' ? 1.2 : 0.2), z, camDist, dt, w, h, apart);
           continue;
         }
-        if (apart) {
-          placeTag(r, x, y, z, camDist, dt, w, h, true);
+        if (apart || r.held) {
+          placeTag(r, x, y, z, camDist, dt, w, h, apart);
           r.fig.g.visible = r.pivot.visible = false;
           r.last = null;
-          r.drawn = null;
+          if (apart) r.drawn = null;
           continue;
         }
 
