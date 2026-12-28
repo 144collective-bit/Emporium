@@ -37,7 +37,7 @@ keep it up to date when what it describes changes.
   players in their vehicles. What you're in goes to the room as a `veh`
   message (protocol.ts `Vehicle`: kind, model, paint; `cleanVehicle()` on
   the server, the ids from `vehicleids.ts`, DOM-free; `PlayerInfo.veh`;
-  `PROTOCOL` 5; 6 since PvP, 7 since grenades), and in a vehicle the controls carry its place and heading
+  `PROTOCOL` 5; 6 since PvP, 7 since grenades, 8 with the homes), and in a vehicle the controls carry its place and heading
   (`walk.netState()`, `vehFace()` / `faceYaw()`, an aircraft's height and
   `FLAG.gear`). `remoteveh.ts` draws it from their snapshots: the car
   steering and braking, the bike leaning with its rider, the kart with its
@@ -70,7 +70,8 @@ keep it up to date when what it describes changes.
   The server decides hits, scores and profiles; browsers only predict their
   own shots. New rules go in `combat-sim.ts` (shared), never only in the view.
 - Shared code the server bundles must stay free of DOM and scene code:
-  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`, `solids.ts`.
+  `src/scripts/net/*` (except `client.ts`), `combat-sim.ts`. What a shot
+  meets is `shotray.ts`, which `solids.ts` `rayBoxes()` runs.
   The server's type check (`npm run check --prefix server`, in the "Deploy
   game server" Action) follows type-only imports too: a rules file names a
   type from a drawing file's neighbour, never the drawing file (a crowd's
@@ -78,6 +79,12 @@ keep it up to date when what it describes changes.
   `server/src/env.d.ts` declares the `import.meta.url` that `baked.ts` reads.
   `src/scripts/net/protocol.ts` is the wire format; bump `PROTOCOL` when it
   changes incompatibly.
+- **On the branch with the homes** the city's online parts are one chunk (`netparts.ts`: the switch, multiplayer, the
+  homes' doors), and the page's wallet start another (`walletstart.ts`).
+- **On the homes' Workers alone** (`emporium-estate`, `emporium-test`) a player logged in with a wallet may type a screen name, nobody else's
+  (`docs/deeds-plan.md` "Screen names"; `names.ts`, `server/src/namebook.ts`, `namerules.ts`; the card's pages in
+  `account-ui.ts`; Report in the player list, `PlayerInfo.typed`). Off without the `OWNER_WALLET` secret. The card also
+  logs out everywhere and deletes the profile. Nothing else typed ever shows:
 - Nothing typed by players ever shows: guest names come from the word lists
   and emotes / phrases from the fixed lists in `chat.ts` (`src/scripts/net/`). Review any
   new words or phrases for the content rules below (no token details, no
@@ -131,8 +138,6 @@ keep it up to date when what it describes changes.
   `server/README.md` "A test copy") is a Worker of its own, so a test never
   overwrites the official one or its players. First deployed 2026-12-27, on
   the owner's go for the test only; the official one stays paused.
-- The wallet's account and card start in a chunk of their own
-  (`account-boot.ts`), out of the page's script.
 
 ## PvP (the owner's call, 2026-12-27: everywhere, full gore)
 
@@ -174,6 +179,9 @@ keep it up to date when what it describes changes.
   a death, no kill, on the boards as well), and the dummies and drones; never the
   crowd, traffic or buildings. Weapon `-2` in `'w'` and `'d'`. The last number
   in a snapshot's `me` is how many you've left.
+- **Homes are safe** (`homeInside()`, `deeddoors.ts`): a home's room is under the
+  street, where nothing here stops a shot, so nobody inside one hurts anyone, or is
+  hurt, and no grenade's thrown there (`indoors()` in `room.ts`; `pvp.onFoot`).
 - **Throwing**: B, LB with a gun out and not aiming, or the button by Crouch on a
   touch screen (`pvp-view.ts` `place()`: over it, beside it on a phone on its side).
   `keymap.ts` lists it; a build without a game server leaves it out. The arm is

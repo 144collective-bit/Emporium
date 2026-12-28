@@ -3,7 +3,8 @@
 // older saves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAGS, BOTTOMS, BRIGHTEST, DEFAULT_LOOK, EYE_IDS, FACE_IDS, coversEyes, HATS, KINDS, PALETTE, RANGES, SHOE_STYLES, bottomsFor, cleanLook, guestName, isGuestName, safeColour, shoesFor } from '../src/scripts/net/profile-data';
+import { BAGS, BOTTOMS, BRIGHTEST, DEFAULT_LOOK, EYE_IDS, FACE_IDS, coversEyes, HATS, KINDS, SHOE_STYLES, bottomsFor, cleanLook, guestName, isGuestName, safeColour, shoesFor } from '../src/scripts/net/profile-data';
+import { PALETTE, RANGES } from '../src/scripts/net/swatches';
 
 /** A colour's brightness as `safeColour()` weighs it */
 const lumOf = (c: string) => {

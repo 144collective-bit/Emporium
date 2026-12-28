@@ -12,7 +12,7 @@ import type { Look, PublicProfile, SkinId } from './profile-data';
 import type { EmoteId } from './chat';
 import type { Board, BoardId } from './boards';
 
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 export const ROOM_SIZE = 16;
 /** How often a browser sends its controls, and how often the room sends positions */
 export const INPUT_HZ = 20;
@@ -55,8 +55,10 @@ export const moveOk = (a: { x: number; z: number }, b: { x: number; z: number },
   const v = SPEEDS[modeOf(fl)];
   return Math.hypot(b.x - a.x, b.z - a.z) <= v * dt + Math.max(0.75, v / INPUT_HZ);
 };
+/** The deepest anyone goes: under Tallow Row's floor (tallowrow.ts `ROW_Y`, which the server can't carry: the test holds it) */
+const DEEPEST = -8;
 /** Inside the playable world (and not under it, nor over an aircraft's ceiling, flight-sim.ts `CEILING`) */
-export const inWorld = (x: number, y: number, z: number) => x >= WORLD[0] && x <= WORLD[2] && z >= WORLD[1] && z <= WORLD[3] && y > -3 && y < CEILING + 8;
+export const inWorld = (x: number, y: number, z: number) => x >= WORLD[0] && x <= WORLD[2] && z >= WORLD[1] && z <= WORLD[3] && y > DEEPEST && y < CEILING + 8;
 
 /**
  * What a player is in (the vehicle plan's last step, docs/multiplayer-plan.md "What others see"): their car,
@@ -167,6 +169,8 @@ export type ClientMsg =
   | { t: 'rename' }
   /** Show me a leaderboard (boards.ts) */
   | { t: 'board'; b: BoardId }
+  /** Another player's typed name, for the owner to look at (docs/deeds-plan.md "Screen names") */
+  | { t: 'report'; id: number }
   | { t: 'ping'; c: number };
 
 /* ---------- Server to browser ---------- */
@@ -174,6 +178,8 @@ export type ClientMsg =
 export interface PlayerInfo {
   id: number;
   name: string;
+  /** They typed it: it can be reported */
+  typed?: true;
   look: Look;
   skin: SkinId;
   rank: string;

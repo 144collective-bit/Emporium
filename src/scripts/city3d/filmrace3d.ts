@@ -17,7 +17,8 @@ import { kartAt, paintOf, raceCrew, raceRivals, raceRun, type RaceRun } from './
 import { TICK } from './kart-sim';
 import { DEFAULT_LOOK as KART_LOOK } from './mykart';
 import { fx, glowMat } from './kit';
-import { CHARACTER_LOOKS, DEFAULT_LOOK } from '../net/profile-data';
+import { DEFAULT_LOOK } from '../net/profile-data';
+import { CHARACTER_LOOKS } from '../net/swatches';
 
 /** What the race's drawing is made from: its karts, paint and what Degen wears (a new one, new karts) */
 export const raceKey = (f: Film) => (f.race ? `${f.race.course}/${f.race.kart}/${f.race.paint}/${f.race.seed}/${f.race.costars ? 'co' : ''}/${JSON.stringify(f.look ?? null)}` : '');

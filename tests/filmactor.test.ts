@@ -9,7 +9,8 @@ import { ACTOR_SPEEDS, addProp, addShot, cleanFilm, newFilm, propWarnings, route
 import { EMOTE_CLIPS } from '../src/scripts/city3d/emotes';
 import { GAITS } from '../src/scripts/city3d/movesim';
 import { inWater, WATER_Y } from '../src/scripts/city3d/river';
-import { CHARACTER_LOOKS, DEFAULT_LOOK } from '../src/scripts/net/profile-data';
+import { DEFAULT_LOOK } from '../src/scripts/net/profile-data';
+import { CHARACTER_LOOKS } from '../src/scripts/net/swatches';
 
 const CAM: CamNow = { pos: [10, 20, 30], target: [40, 5, 30], fov: 42 };
 const near = (a: number, b: number, e = 0.011) => Math.abs(a - b) < e;

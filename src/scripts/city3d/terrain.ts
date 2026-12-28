@@ -17,6 +17,7 @@ import { EXIT_LANDS } from './exitswitch';
 import { SOUTH_GROUND_RECT, onSouthGround, southLift } from './southground';
 import { GOLF_RECT, golfLift, onGolf } from './golflift';
 import { BUILT, baked } from './baked';
+import { groundAlong } from './shotray';
 
 export { HILLS, TERRAIN_RECT, swell, type Rect };
 
@@ -296,34 +297,5 @@ export function riseAlong(x: number, z: number, dx: number, dz: number) {
  */
 export function hillsAlong(from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, t: number, pad = 0.3, step = 0.8) {
   // (Crestmont's hills, the south's rolling ground, the golf course: the nearest stop wins)
-  return Math.min(alongOver(TERRAIN_RECT, from, dir, t, pad, step), alongOver(SOUTH_GROUND_RECT, from, dir, t, pad, step), alongOver(GOLF_RECT, from, dir, t, pad, step));
-}
-function alongOver(R: Rect, from: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, t: number, pad: number, step: number) {
-  // The stretch of the ray over the rectangle (in the ray's own lengths)
-  let a = 0;
-  let b = t;
-  for (const [o, v, lo, hi] of [
-    [from.x, dir.x, R[0], R[2]],
-    [from.z, dir.z, R[1], R[3]],
-  ]) {
-    if (Math.abs(v) < 1e-9) {
-      if (o <= lo || o >= hi) return t;
-      continue;
-    }
-    let p = (lo - o) / v;
-    let q = (hi - o) / v;
-    if (p > q) [p, q] = [q, p];
-    a = Math.max(a, p);
-    b = Math.min(b, q);
-    if (a >= b) return t;
-  }
-  const len = Math.hypot(dir.x, dir.y, dir.z) || 1;
-  const steps = Math.max(2, Math.ceil(((b - a) * len) / step));
-  let prev = a;
-  for (let k = 0; k <= steps; k++) {
-    const s = a + ((b - a) * k) / steps;
-    if (from.y + dir.y * s < heightAt(from.x + dir.x * s, from.z + dir.z * s) + pad) return k === 0 ? s : prev;
-    prev = s;
-  }
-  return t;
+  return Math.min(groundAlong(heightAt, TERRAIN_RECT, from, dir, t, pad, step), groundAlong(heightAt, SOUTH_GROUND_RECT, from, dir, t, pad, step), groundAlong(heightAt, GOLF_RECT, from, dir, t, pad, step));
 }

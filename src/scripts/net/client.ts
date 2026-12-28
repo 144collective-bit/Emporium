@@ -32,6 +32,7 @@ const STOP: Record<number, string> = {
   4001: 'Online in another tab · go online here',
   4002: 'Disconnected: too many messages',
   4004: 'Guest pass failed · reload to retry',
+  4006: 'Logged out',
 };
 
 export type NetState = 'off' | 'connecting' | 'online' | 'retrying' | 'full' | 'error';

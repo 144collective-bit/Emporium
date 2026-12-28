@@ -42,6 +42,8 @@ keep it up to date when what it describes changes.
   view so close it hides him (`SEAT_SQUEEZE`, 0.6: a lounge armchair faces out with the glass a fifth of a tile behind
   its sitting spot), the view eases round to the side with room (`SEAT_TURNS`, nearest first); a turn by hand
   (`look()`: the mouse, a drag, the pad's right stick) leaves it alone for 0.8 s (`lookedAt`).
+  On the deeds experiment's branch a bungalow's rooms do it too, sooner (`ROOM_SQUEEZE`, 0.85) and all the way round to
+  where the room is (`roomYaw`; a jump or a look by hand ends it), and its seats' view may be beside or in front of him.
 - **Past the top of a wall or a fence** (`docs/climb-plan.md` Phase 5, climbview.ts `climbCamAz()`): from the
   dismount of a staged climb the wall is between him and a camera behind him, so the camera eases round to the side
   with room (`camSwing`, added to the camera's and the view's heading only: the stick's forward stays `yaw`). He runs
@@ -97,7 +99,10 @@ keep it up to date when what it describes changes.
   network, `sky`, takes: southsky.ts, with `skyWall()` its railings; and the
   air base's visitors' centre's stair and terrace, `visitors`, takes:
   airbase.ts, with `visitorsWall()` their rails; and Ironside Works' knoll
-  and tip, `knoll` and `tip`, take on their slab: ironknoll.ts, ironscrap.ts); the order
+  and tip, `knoll` and `tip`, take on their slab: ironknoll.ts, ironscrap.ts;
+  and first of all, on the deeds experiment's branch, the inside of a home,
+  `sealed`, takes: sealed.ts, with `sealedWall()` its walls and
+  `sealedCamera()` its camera's); the order
   resolves the overlaps (the tunnel first, the decks before the river's
   banks, the mall by `yNow`, the kart park's flyover last). The test holds
   the old `groundAt()` word for word against it at over 20,000 points and
@@ -106,7 +111,7 @@ keep it up to date when what it describes changes.
 - Checks go through the collision grid (`boxgrid.ts`, `BoxGrid`: boxes in
   cells of `CELL`, a query gives every box touching an area in the list's
   order): `SOLID_GRID` for walking, `CAMERA_GRID` for the walk camera,
-  bullets through `rayBoxes()` (the server too), and driving and flying
+  bullets through `rayBoxes()` (its rules in `shotray.ts`, the server's too), and driving and flying
   ask for the boxes within `reachOf()` / `flyReach()` of the vehicle
   (`solids(x, z, reach)`). `tests/boxgrid.test.ts` holds them to exactly
   the answers of checking every box; keep new checks going through it.

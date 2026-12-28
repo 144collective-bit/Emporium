@@ -4,6 +4,7 @@
  * API and the message a wallet signs. No DOM or scene code (the server
  * bundles this).
  */
+import type { Reported } from './names';
 import type { OwnProfile } from './protocol';
 
 export interface Chain {
@@ -30,6 +31,12 @@ export interface AccountMe {
   address: string;
   chain: number;
   profile: OwnProfile;
+  /** Typed screen names are open here (names.ts): the server has an owner who can take one back */
+  names?: true;
+  /** When this wallet may next change its name (ms; missing: now) */
+  nameFrom?: number;
+  /** This is the owner's own wallet: the names people reported */
+  reported?: Reported[];
 }
 
 /** "0x1234…abcd" */

@@ -233,6 +233,8 @@ export const design = (x: number, z: number): [number, number] => {
   const [dx, dz] = seat(x, z);
   return [x + dx, z + dz];
 };
+/** The gun store counter in the Armoury (solids.ts; the game server checks who gears up at it) */
+export const RACK = (([x, z]) => ({ x, z }))(design(24.7, 27.95));
 /** An x0, z0, x1, z1, (height) box drawn on the old grid: moved whole, by the block its centre is in */
 export function designBox<B extends number[]>(b: B): B {
   const [dx, dz] = seat((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);

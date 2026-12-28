@@ -19,6 +19,7 @@
  * Only built when the site has a server address (PUBLIC_GAME_SERVER).
  */
 import * as THREE from 'three';
+import { joinScreen } from './joinscreen';
 import { createNetClient, type NetState } from '../net/client';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
@@ -26,6 +27,7 @@ import { FLAG, INPUT_HZ, modeBits, moveOk, sameVehicle, v3, type Mode, type Serv
 import type { Combat, Sfx } from './combat';
 import type { ProfileUI } from './profile-ui';
 import { createRemotes, type Motion } from './remote';
+import { homeInside } from './deeddoors';
 import { createBoardsUi } from './boards-ui';
 import { createPvpView } from './pvp-view';
 import type { DeathCam } from './deathcam';
@@ -69,7 +71,7 @@ export interface MultiplayerDeps {
   profile: ProfileUI;
   /** The Online / Offline switch (online.ts): connected while it's on, its status painted */
   online: OnlineSwitch;
-  /** Logging in with a wallet (account-boot.ts): the player's online profile, its session token sent when joining so it opens; its card's hooks are filled in here */
+  /** Logging in with a wallet (walletstart.ts): the player's online profile, its session token sent when joining so it opens; its card's hooks are filled in here */
   wallet: { account: Account; hooks: AccountHooks; ui: AccountUI };
   /** The wallet's card has opened */
   opened(): void;
@@ -90,7 +92,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const toastEl = $('[data-mp-toast]');
   panel.hidden = false;
 
-  const net = createNetClient(import.meta.env.PUBLIC_GAME_SERVER as string, () => account.token);
+  const server = import.meta.env.PUBLIC_GAME_SERVER as string;
+  const net = createNetClient(server, () => account.token);
   const boards = createBoardsUi(list, (b) => net.send({ t: 'board', b }));
   const remotes = createRemotes(d.scene, camera, $('[data-mp-tags]'), () => walk.motion);
   const pvp = createPvpView({
@@ -128,6 +131,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   const changed = () => d.online.status({ state: net.state, room: online() ? room : '', players: online() ? remotes.list().length + 1 : 0 });
 
   /* ----- Little UI helpers ----- */
+  /** Names already reported this visit */
+  const reported = new Set<string>();
   let toastTimer = 0;
   function toast(text: string) {
     toastEl.textContent = text;
@@ -156,6 +161,21 @@ export function createMultiplayer(d: MultiplayerDeps) {
           remotes.mute(p.id, !p.muted);
           paintList();
         });
+        // A name its player typed can be reported (docs/deeds-plan.md "Screen names"); a made-up one can't be bad
+        if (p.typed) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mp-mute';
+          b.disabled = reported.has(p.name);
+          b.textContent = b.disabled ? 'Reported' : 'Report';
+          b.setAttribute('aria-label', `${b.textContent} name: ${p.name}`);
+          b.addEventListener('click', () => {
+            reported.add(p.name);
+            net.send({ t: 'report', id: p.id });
+            paintList();
+          });
+          li.append(b);
+        }
         return li;
       })
     );
@@ -199,6 +219,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
   /* ----- From the server ----- */
   net.onState((s, detail) => {
     if (s !== 'online') goOffline();
+    // (logged out from another device: the card finds out too)
+    if (s === 'error' && account.token) account.refresh();
     paintState(s, detail);
   });
   net.onMessage((m: ServerMsg) => {
@@ -371,6 +393,13 @@ export function createMultiplayer(d: MultiplayerDeps) {
     get pvp() {
       return pvp;
     },
+    /** Multiplayer picked on the title screen: into a city before he's in the game, behind the loading screen
+     * (joinscreen.ts). False if the visitor goes back; the switch is left as it was then */
+    async join(start: HTMLElement) {
+      const joined = await joinScreen(start, server, net, connect);
+      if (joined) d.online.set(true);
+      return joined;
+    },
     /** Walking started or stopped: connected only while walking with the switch on Online */
     walkChanged(walking: boolean) {
       if (walking && enabled && idle()) connect();
@@ -390,7 +419,8 @@ export function createMultiplayer(d: MultiplayerDeps) {
       if (sendAcc < 1 / INPUT_HZ) return;
       sendAcc = 0;
       const s = walk.netState();
-      pvp.onFoot = s.mode === 'walk';
+      // (nothing thrown in a home a deed opens: the server has it safe)
+      pvp.onFoot = s.mode === 'walk' && !homeInside(s.pos.x, s.pos.z, s.pos.y);
       // Got in or out of something: the room tells everyone what to draw us in
       const veh = walk.netVehicle();
       if (sentVeh === undefined || !sameVehicle(veh, sentVeh)) {

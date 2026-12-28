@@ -9,6 +9,14 @@ import tseslint from 'typescript-eslint';
 const DOM_FREE = [
   'src/scripts/city3d/pvp-sim.ts',
   'src/scripts/city3d/grenade.ts',
+  'src/scripts/city3d/deedhomes.ts',
+  'src/scripts/city3d/deedhomesfrom.ts',
+  'src/scripts/city3d/shotray.ts',
+  'src/scripts/city3d/deeddoors.ts',
+  'src/scripts/city3d/deedroom.ts',
+  'src/scripts/city3d/deedlooks.ts',
+  'src/scripts/city3d/sealed.ts',
+  'src/scripts/city3d/sealedroom.ts',
   'src/scripts/city3d/meshy-rig.ts',
   'src/scripts/city3d/film.ts',
   'src/scripts/city3d/airfieldbeds.ts',
@@ -270,6 +278,10 @@ const DOM_FREE = [
   'src/scripts/net/protocol.ts',
   'src/scripts/net/chat.ts',
   'src/scripts/net/boards.ts',
+  'src/scripts/net/door.ts',
+  'src/scripts/net/joining.ts',
+  'src/scripts/net/deeds.ts',
+  'src/scripts/net/names.ts',
 ];
 
 export default tseslint.config(

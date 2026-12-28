@@ -140,6 +140,21 @@ keep it up to date when what it describes changes.
   off the raceway and on open ground, its road off the riverside road clear of the turning loop, the ring closed, a
   footpath on from every lane's end, the blocks a sidewalk off every street and never over one another, the lamps
   on the sidewalks with their arms over the street.
+- `tests/estateworker.test.ts` (the deeds experiment's branch only, docs/deeds-plan.md): its Worker's config apart from
+  `emporium` in name, address and storage, the rest in step with it, the test copy with the same homes, and the deploy Action by hand, those two only.
+- `tests/deedhomes.test.ts` (the same branch): the city held to the deeds' list of homes (`src/data/deed-homes.json`),
+  every ID and name once, every front door on its house and behind its own gate.
+- `tests/serverstart.test.ts` (the same branch): the city's walls, ground and baked data, and the rooms, kept out of what
+  the game server loads as it starts.
+- `tests/joining.test.ts` (the same branch): Multiplayer's loading screen: its bar only goes forward and never past a step
+  the server hasn't reached, what it says, and its code kept out of the page's.
+- `tests/names.test.ts` (the same branch): typed screen names: look-alikes as one, bad and staff names refused and
+  ordinary ones not, the owner's private words, the book of who has which with everybody asking at once, the 30 days, a
+  reset, reports and a deleted profile.
+- `tests/deedroom.test.ts` (the same branch): the server's answer at a home's door, the inside's layout (every room
+  reached, the seats, the way out), the room found by where he is, those inside and those in the street kept apart, and
+  the page never loading the server's rule or its list of homes; the four colour schemes, four bungalows each and none
+  like a neighbour.
 - Larkhill: `tests/larkhill.test.ts` (the four roads still country roads, the ten blocks off every street, the
   lanes, the dressing's fences, gates and lamps) and `tests/larkgeneral.test.ts` (the hospital on its block, the
   ward block to about 20 and the rest under the old roof, the pieces apart, the doors clear, the garden's hedge)

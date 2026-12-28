@@ -56,6 +56,15 @@ export function createAccount(server: string) {
   }
   const authed = () => ({ Authorization: `Bearer ${saved?.token}` });
   const expired = (e: unknown) => (e as { status?: number }).status === 401;
+  /** Ask for something as the logged-in wallet (a login that ran out: logged out here too) */
+  async function mine<T>(path: string, body: object = {}): Promise<T> {
+    try {
+      return await api<T>(path, { method: 'POST', body: JSON.stringify(body), headers: authed() });
+    } catch (e) {
+      if (expired(e)) keep(null);
+      throw e;
+    }
+  }
 
   /** Sign in with a wallet that's already sharing `address` */
   async function loginWith(w: WalletInfo, address: string) {
@@ -133,6 +142,28 @@ export function createAccount(server: string) {
         if (expired(e)) keep(null);
         else throw e;
       }
+    },
+    /** The name you typed, nobody else's (docs/deeds-plan.md "Screen names"): refused, it says so */
+    async setName(name: string) {
+      me = await mine<AccountMe>('/auth/name', { name });
+      changed();
+    },
+    /** Every login of this wallet ends, this one too */
+    async everywhere() {
+      await mine('/auth/everywhere');
+      keep(null);
+    },
+    /** The server forgets this wallet's player */
+    async remove() {
+      await mine('/auth/delete', { sure: true });
+      keep(null);
+    },
+    /** The owner's wallet alone: a name taken away for good, or let be. Whether anyone had it */
+    async judge(name: string, what: 'reset' | 'keep') {
+      const { reported, taken } = await mine<{ reported: AccountMe['reported']; taken: boolean }>(`/auth/names/${what}`, { name });
+      if (me) me = { ...me, reported };
+      changed();
+      return taken;
     },
     /** Profile news from the game room (score, rank, name) while walking online */
     profileChanged(p: OwnProfile) {

@@ -1,5 +1,5 @@
-// What the site's code the server bundles reads from `import.meta` (baked.ts: the baked data's address, worked out
-// against the module's own; the bundle carries it as it is). Types only: the Workers types leave `url` out.
+// What the site's code the server's types reach reads from `import.meta` (baked.ts: the baked data's address). Types
+// only: the Workers types leave `url` out, and the server's bundle never has that file (tests/serverstart.test.ts).
 interface ImportMeta {
   readonly url: string;
 }

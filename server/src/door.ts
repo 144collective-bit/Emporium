@@ -25,4 +25,8 @@ export class Room extends DurableObject<Env> {
     this.city ??= open(this.env);
     return (await this.city).fetch(req);
   }
+  /** From accounts.ts (room.ts `poke()`); a city nobody has opened has nobody in it to tell */
+  async poke(key: string, what: 'name' | 'out') {
+    await (await this.city)?.poke(key, what);
+  }
 }

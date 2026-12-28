@@ -53,6 +53,13 @@
   "env": {
     "test": {
       "name": "emporium-test",
+      // (on the branch with the homes: their doors answer here too, held by made-up names as on emporium-estate)
+      "assets": {
+        "directory": "../dist",
+        "binding": "ASSETS",
+        "not_found_handling": "404-page",
+        "run_worker_first": ["/play", "/health", "/auth/*", "/deeds/*"]
+      },
       "define": { "__FREE_PLAY__": "true" },
       "build": {
         "command": "cd .. && (test -d node_modules/astro || npm ci) && PUBLIC_GAME_SERVER=https://emporium-test.144collective.workers.dev PUBLIC_BUILD=$(git rev-parse --short HEAD 2>/dev/null || echo dev) npm run build && (npx playwright-core install chromium || true) && npm run bake:textures && npm run budget && node scripts/bake-server.mjs"
@@ -68,7 +75,8 @@
       },
       "vars": {
         "ALLOWED_ORIGINS": "https://emporium-test.144collective.workers.dev",
-        "AUTH_CHAIN_ID": "943"
+        "AUTH_CHAIN_ID": "943",
+        "DEEDS_PRETEND": "bungalow-0=tester,bungalow-1=tester,bungalow-2=tester,bungalow-3=tester,bungalow-4=tester,bungalow-5=tester,bungalow-6=tester,bungalow-7=tester,bungalow-8=tester,bungalow-9=tester,bungalow-11=tester,bungalow-13=tester,bungalow-14=tester,bungalow-15=tester,bungalow-10=neighbour"
       }
     }
   }

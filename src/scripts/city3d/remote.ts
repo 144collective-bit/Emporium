@@ -34,6 +34,7 @@ import { wrap } from './inertia';
 import { buildGun, gunSpec, type Gun } from './guns';
 import { holdGun, newStance, type Stance } from './stance';
 import { WEAPONS } from './combat-sim';
+import { homeInside } from './deeddoors';
 import { RANKS } from '../net/profile-data';
 import { EMOTES, PHRASES } from '../net/chat';
 import { FLAG, INTERP_DELAY, jumped as leapt, modeOf, sameVehicle, type PlayerInfo, type SnapRow } from '../net/protocol';
@@ -183,12 +184,12 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     r.anim?.reset();
   }
   /** The name tag over their head (hidden far away or behind the camera) */
-  function placeTag(r: Remote, x: number, y: number, z: number, dist: number, dt: number, w: number, h: number) {
+  function placeTag(r: Remote, x: number, y: number, z: number, dist: number, dt: number, w: number, h: number, apart = false) {
     r.bubbleT -= dt;
     if (r.bubbleT <= 0) r.bubble.hidden = true;
     head.set(x, y + 1.3 * SCALE, z);
     scr.copy(head).project(camera);
-    const show = dist < TAG_RANGE && scr.z < 1 && Math.abs(scr.x) < 1.1 && Math.abs(scr.y) < 1.1;
+    const show = !apart && dist < TAG_RANGE && scr.z < 1 && Math.abs(scr.x) < 1.1 && Math.abs(scr.y) < 1.1;
     r.tag.hidden = !show;
     if (show) {
       r.tag.style.transform = `translate(${((scr.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-scr.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
@@ -201,7 +202,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       return players.size;
     },
     list() {
-      return [...players.values()].map((r) => ({ id: r.info.id, name: r.info.name, rank: r.info.rank, muted: r.muted }));
+      return [...players.values()].map((r) => ({ id: r.info.id, name: r.info.name, typed: r.info.typed, rank: r.info.rank, muted: r.muted }));
     },
     add(info: PlayerInfo) {
       if (players.has(info.id)) this.remove(info.id);
@@ -357,6 +358,7 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       drawnAt = Math.min(at, newest);
       const w = layer.clientWidth;
       const h = layer.clientHeight;
+      const myHome = homeInside(camera.position.x, camera.position.z, camera.position.y);
       for (const r of players.values()) {
         const s = r.samples;
         const away = now() - r.seenAt > 0.6 || !s.length || r.dead || (s[s.length - 1].flags & FLAG.dead) !== 0;
@@ -394,6 +396,8 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         r.tag.classList.toggle('is-safe', (flags & FLAG.safe) !== 0);
         head.set(x, y, z);
         const camDist = head.distanceTo(camera.position);
+        // (one of us inside a home a deed opens, the other not: neither sees the other)
+        const apart = homeInside(x, z, y) !== myHome;
 
         // In a vehicle: drawn in it (their Degen seated in the open ones); riding a taxi, the metro or the river bus: out of sight
         const want = (mode === 'drive' || mode === 'kart' || mode === 'fly') && r.info.veh ? r.info.veh : null;
@@ -405,7 +409,14 @@ export function createRemotes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
           r.fig.g.visible = !!r.veh?.carries && r.veh.ready;
           r.veh?.place({ x, y, z, face, speed, flags, dt, t });
           if (mode === 'ride') r.tag.hidden = true;
-          else placeTag(r, x, y + (r.veh?.tag.k === 'plane' ? 1.2 : 0.2), z, camDist, dt, w, h);
+          else placeTag(r, x, y + (r.veh?.tag.k === 'plane' ? 1.2 : 0.2), z, camDist, dt, w, h, apart);
+          continue;
+        }
+        if (apart) {
+          placeTag(r, x, y, z, camDist, dt, w, h, true);
+          r.fig.g.visible = r.pivot.visible = false;
+          r.last = null;
+          r.drawn = null;
           continue;
         }
 

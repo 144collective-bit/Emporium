@@ -120,6 +120,7 @@ import type { Tube } from './tube3d';
 import { HALL_Y, PLAT_DOOR, PLAT_Y, SOUTH_STATIONS, lineAt } from './southline';
 import type { SkyLiftUI } from './skylift-ui';
 import { flatDoors, setFlatOpen, skyLiftDoors } from './southsky';
+import type { Deeds } from './deed-ui';
 import { LOAD_PAD, inComplex, setComplexOpen, setCxSave } from './complexplan';
 import { FLAT, setDeckLook } from './southblocks';
 import type { Lot9Story } from './lot9story3d';
@@ -1161,9 +1162,13 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
   // A game server adds the Online / Offline switch (multiplayer).
   // Without one (the live site, multiplayer paused) none of the net code is loaded or even bundled:
   // the flag is fixed at build time, so these imports fall out of the production bundle
-  const net = import.meta.env.PUBLIC_GAME_SERVER ? await Promise.all([import('./multiplayer'), import('./online')]) : null;
-  const onlineSwitch = net ? net[1].createOnlineSwitch(root) : null;
+  const server = import.meta.env.PUBLIC_GAME_SERVER as string | undefined;
+  const net = server && wallet ? (await import('./netparts')).createNetParts(server, root, wallet) : null;
+  const onlineSwitch = net?.online;
   const canvas = renderer.domElement;
+
+  // The homes a deed opens (deed-ui.ts, docs/deeds-plan.md: this branch's experiment only), made once walk mode exists
+  let deeds: Deeds | null = null;
 
   /* ---------- Walk mode ---------- */
   // The metro's station card and rides (made once walk mode exists; its doors are walk mode's prompts)
@@ -1581,7 +1586,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     engine: (revs, voice) => sound.engine(revs, voice),
     tyres: (level) => sound.tyres(level),
     // Your business's places, and the metro's station doors
-    places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
+    places: () => DEEP.on ? (story?.places() ?? []) : [...(tycoon?.places() ?? []), ...metroDoors(), ...tubeDoors(), ...RIVER_BUS_DOORS, ...MONO_DOORS, ...CABLE_DOORS, ...LIFT_DOORS, ...libertyDoors(), ...mallDoors(), ...skyLiftDoors(walk.position.y), ...flatDoors(walk.position.y), ...stationLiftDoors(walk.position.y), ...homePlaces(walk.position.y, streetUp()), ...(deeds?.prompts() ?? []), ...complexPlaces(), ...PUB_PLACES, ...(story?.places() ?? [])],
     openPlace: (id) => {
       // (Degen's front and back doors, home.ts: a fade in or out of the room inside)
       // (in his room, home.ts `HOME_USES`: the wardrobe is the fitting room, the trunk the stash)
@@ -1609,6 +1614,7 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
       if (id === 'home:stairs') return tycoon?.toast('Nearly ready · the street is loading', 2500);
       // (each floor's light switch by the stairs, docs/den-plan.md Phase 4: its prompt says which way it goes next)
       if (id === 'home:lights') return void toggleHomeLights(walk.position.y);
+      if (deeds?.use(id)) return;
       if (id.startsWith('home:')) {
         const p = HOME_PORTALS.find((q) => q.id === id);
         if (!p) return;
@@ -1874,23 +1880,23 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     ),
     'the fitting room'
   );
-  const mp =
-    onlineSwitch && net && wallet
-      ? net[0].createMultiplayer({
-          root,
-          scene,
-          camera,
-          low: tier === 'low',
-          sfx: game.sfx,
-          walk,
-          combat: walk.combat,
-          profile: profileUI,
-          online: onlineSwitch,
-          wallet,
-          opened: () => walking && walk.releaseMouse(),
-        })
-      : null;
-  const accountUI = wallet && onlineSwitch ? wallet.ui : null;
+  // (multiplayer, the homes a deed opens and the wallet card, plugged into the city: netparts.ts)
+  const joined = net?.plugIn({
+    scene,
+    camera,
+    low: tier === 'low',
+    sfx: game.sfx,
+    walk,
+    profile: profileUI,
+    walking: () => walking,
+    shut: () => live.closed('deeds'),
+    toast: game.toast,
+    denied: () => sound.sfx('denied'),
+    go: (to, arrived) => rideTo(to, null, '', arrived),
+  });
+  const mp = joined?.mp;
+  deeds = joined?.deeds ?? null;
+  const accountUI = net && wallet?.ui;
   const walkBtn = root.querySelector<HTMLButtonElement>('[data-walk-toggle]')!;
   let beforeWalk: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   function startWalking(spawn?: { x: number; z: number; yaw: number; y?: number }, seat?: { x: number; z: number; ry: number; h: number; back?: number; stand?: { x: number; z: number } }) {
@@ -2730,7 +2736,9 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
     // (Settings > Graphics > Shadows off holds them off; on, the step-down can still lower them)
     sky.setShadows(walking && !walk.airborne && !lowered.shadows && settings().shadows && !DEEP.seen);
     // (in Degen's house, home.ts: no rain indoors)
-    sky.setIndoors(walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y));
+    // (nor in a deed's home, whose room is drawn, and the camera kept to it, only while he's in it: deed-ui.ts)
+    const inDeed = !!deeds?.frame(walking && !film?.scene);
+    sky.setIndoors(inDeed || (walking && !film?.scene && inHouse(walk.position.x, walk.position.z, walk.position.y)));
     // (waking at home: the street's readiness asked every frame too, so the curtains open even standing still)
     if (wokeAt && !street.ready) streetUp();
     part('before');
@@ -3076,10 +3084,16 @@ export async function bootCity(root: HTMLElement, wallet?: { account: Account; h
      * whole when it lifts; the rest of the city loads behind the walls while the ways out wait (spawn.ts). False
      * when walking can't start (the owner has closed it for now): the menu does the fly-in instead
      */
+    /** Multiplayer's loading screen, over the title screen: false if the visitor goes back to it */
+    join: (start: HTMLElement) => mp?.join(start) ?? Promise.resolve(false),
     async wake() {
       const w = waking();
       if (w !== 'den') curtains.open = true;
-      if (!w) return false;
+      if (!w) {
+        // (joined from the title screen, and not walking after all)
+        mp?.walkChanged(false);
+        return false;
+      }
       // (in his flat in Kite Point if it's his and he chose it, docs/brutalist-plan.md Phase 7a: its block's chunk and
       // what's round it built first; standing, by the front windows)
       if (w === 'flat') {

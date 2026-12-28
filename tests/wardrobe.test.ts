@@ -5,7 +5,8 @@
 // What only some people wear (hats, hair, what goes over a top) is cut when it's first worn, once (docs/spawn-plan.md 3b4).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAGS, BOTTOMS, CUT_IDS, EYE_IDS, FACE_IDS, HATS, PALETTE, KINDS, coversEyes, MARK_IDS, PATTERN_IDS, SHOE_STYLES, SLOT_IDS, cleanLook, safeColour, type Look } from '../src/scripts/net/profile-data';
+import { BAGS, BOTTOMS, CUT_IDS, EYE_IDS, FACE_IDS, HATS, KINDS, coversEyes, MARK_IDS, PATTERN_IDS, SHAPE_IDS, SHOE_STYLES, SLOT_IDS, cleanLook, safeColour, type Look } from '../src/scripts/net/profile-data';
+import { FACE_GEAR, HEAD_SHAPES, MARKS, MARK_SLOTS, PALETTE, PATTERNS } from '../src/scripts/net/swatches';
 import { HAIR_CUTS, bottomsOf, items, lookOutfit, shoesOf } from '../src/scripts/city3d/wardrobe';
 import { dress } from './dress';
 
@@ -178,5 +179,12 @@ test('wardrobe: hats, hair and bags are cut when first worn, and once', () => {
       assert.ok(first.length && first.every((p) => p.geo.attributes.position.count > 0), `${id} has its pieces`);
       assert.equal(it.pieces, first, `${id} is cut once`);
     }
+  }
+});
+
+test('the fitting room has a name for everything a look may hold, and nothing else', () => {
+  for (const [named, ids] of [[FACE_GEAR, FACE_IDS], [MARKS, MARK_IDS], [MARK_SLOTS, SLOT_IDS], [PATTERNS, PATTERN_IDS], [HEAD_SHAPES, SHAPE_IDS]] as const) {
+    assert.deepEqual(named.map((n) => n.id), ids);
+    for (const n of named) assert.ok(n.name, n.id);
   }
 });
