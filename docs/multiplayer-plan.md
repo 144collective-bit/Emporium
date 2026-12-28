@@ -8,6 +8,12 @@ https://emporium.144collective.workers.dev (the Worker in `server/`, which
 serves its own copy of the site). degenemporium.com on Hostinger is built
 without the game server and stays single-player.
 
+**Where it's going** (the owner's call, 2026-12-28): get multiplayer working and
+polished on the `multiplayer` branch, which has the homes (`docs/deeds-plan.md`)
+in it since that day. Later, degenemporium.com runs multiplayer only, and the solo
+city goes offline, back into production, while its story is made. Nothing of that is
+live yet: it waits for the owner's word on that step, and on whether the homes go too.
+
 ## Testing on workers.dev
 
 The server was parked while the city grew. Getting it fit for today's city:

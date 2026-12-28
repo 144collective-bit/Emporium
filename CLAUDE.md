@@ -17,6 +17,11 @@
 - **What doesn't change:** Dorras never buy, price or discount an NFT; no value,
   yield or resale talk; no link to a platform the owner hasn't confirmed; the
   token stays confidential.
+- **Where it's going** (the owner's call, 2026-12-28; `docs/multiplayer-plan.md`): the
+  homes and PvP are one branch now, `multiplayer`, to get working and polished. Later
+  multiplayer is what degenemporium.com runs, and the solo city goes offline while its
+  story is made. Not yet: until the owner says so for that step, and says whether the
+  homes go with it, the rule above stands and nothing here goes to `main`.
 - Bring `main` in at the start of each session. Everything below is `main`'s.
 
 This is **the** Degen Emporium site. An older multi-page site existed before
