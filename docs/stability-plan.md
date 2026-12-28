@@ -312,6 +312,14 @@ every mesh of a place, so the places' arrays must stay.
   with no build of its own (the owner's switch in Hostinger's Git
   settings). A build whose bake failed isn't published: the live site
   keeps the last good one.
+- **What Hostinger would take** (2026-12-28): the switch had never been
+  made, and Hostinger went on building `main`. It runs the site as a
+  Node.js app, which refuses a plain static branch ("package.json file not
+  found"). So the `deploy` branch holds the finished site in `dist/`
+  beside a `package.json` with nothing to install, whose `build` only
+  checks the site and its texture list are there
+  (`scripts/pack-deploy.sh`): Hostinger's settings (npm, `build`, `dist`)
+  stay as they were for `main`, and only the branch it watches changes.
 - **Seen at once:** the `?fps` panel and the benchmark's card show where
   the textures came from (`texsource.ts`): "textures: 197 from the build
   (BC7) · 25 painted", with a ⚠ when the page has no list, a file
