@@ -262,7 +262,8 @@ guide file listed in the index above.
   itself; no more zips extracted into `public_html` by hand). The "Build
   site" GitHub Action builds every push to `main`, runs the checks, makes
   the textures, and publishes the finished site to the `deploy` branch,
-  which Hostinger deploys with no build of its own (2026-11-19: Hostinger's
+  in `dist/` beside a `package.json` whose build does nothing
+  (`scripts/pack-deploy.sh`), which Hostinger deploys (2026-11-19: Hostinger's
   own plain build had no textures list, so every browser painted them, 4x
   the graphics memory; `docs/stability-plan.md`). Never commit to `deploy`
   by hand. The zip (artifact `degenemporium-site`) is still attached.
