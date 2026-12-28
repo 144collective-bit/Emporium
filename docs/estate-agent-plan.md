@@ -1,0 +1,125 @@
+# The estate agent: seeing, buying and selling homes
+
+> The deeds experiment's branch only ([deeds-plan](deeds-plan.md)): Phases 4 and 5 of it, in more detail. Asked for by the owner,
+> 2026-12-28: a menu "where players can view the homes available and their prices", a Buy button that opens the home's own page on
+> Mintra, and an estate agent's in the city. **Written, not built. Waiting for the owner's answers below.**
+
+## In four lines
+
+1. A menu shows the sixteen homes: picture, address, whether it's for sale, and its price.
+2. **Buy on Mintra** opens that home's own page there, in a new tab. The paying happens on Mintra, never in the game.
+3. The game reads PulseChain, sees who holds the NFT now, and the door opens for them.
+4. Selling is the same page: the holder lists it on Mintra, and the menu shows it.
+
+## What Mintra does (its docs, read 2026-12-28: its word, not checked in its contracts)
+
+- An NFT's page is `https://app.mintra.ai/nft/<collection's address>/<number>`. So a home's link needs only the collection's address
+  and the number already settled for it (1 to 16, [home-cards-plan](home-cards-plan.md)).
+- A fixed-price listing is made on that page (**List for Sale**), in PLS or a token on Mintra's list. **The NFT stays in the
+  seller's wallet**; a buyer's one transaction pays the seller and moves the NFT. If anything fails, only the network fee is spent.
+- An auction moves the NFT into Mintra's contract, so its seller is locked out of the home meanwhile.
+- Mintra's fee is 0% on a sale in PLS. A sale in its own token carries 1.5%. A creator's royalty can be set, up to 10% through
+  Mintra, and can only go down after.
+- The listings are in a public contract (Marketplace V2), so the game's server should be able to read a price from PulseChain itself.
+  **Not tried:** this workspace can't reach PulseChain. No price service of Mintra's own is in its docs.
+- Mintra's terms: 18 or over, and not under sanctions.
+
+## Buying
+
+| | The player | The game |
+|---|---|---|
+| 1 | Opens the menu, at the office or from the hub | Shows all sixteen homes |
+| 2 | Picks a home | Picture, address, inside colours, price; **Take me there** sets a waypoint |
+| 3 | Taps **Buy on Mintra** | Says "You're leaving the game: check the address is app.mintra.ai", then opens the page |
+| 4 | Pays on Mintra with their own wallet | Isn't told, and asks for nothing |
+| 5 | Comes back, taps **I've bought it** (logged in) | Asks PulseChain again, once |
+| 6 | Walks in | Their door |
+
+## Selling
+
+| | The holder | The game |
+|---|---|---|
+| 1 | Opens **Your homes** in the menu | Lists what their wallet holds |
+| 2 | Taps **Sell on Mintra** | Opens the same page, where Mintra's **List for Sale** is |
+| 3 | Sets the price there | Shows "For sale" and the price within a few minutes |
+| 4 | Still uses the home till it sells | The door follows the NFT |
+| 5 | It sells | Their door shuts within about 5 minutes, and opens for the buyer |
+
+The first sale is the same: the owner mints all sixteen to their own wallet, links them, tries the doors, and only then lists them.
+
+## What a home can say
+
+| | When | Button |
+|---|---|---|
+| **Coming soon** | Not linked, or the owner hasn't opened sales | None |
+| **For sale** | A listing that can go through | Buy on Mintra |
+| **In an auction** | Mintra's contract holds it | See it on Mintra |
+| **Owned** | Held, not listed. Never whose wallet | None |
+| **Yours** | Your wallet holds it | Sell on Mintra |
+| **Price on Mintra** | Listed, but the price couldn't be read | See it on Mintra |
+
+## Keeping it safe
+
+- **The link is made by the server from the collection's address and the home's number**, nothing else. No player, page address or
+  Mintra text can change where Buy goes.
+- **No buying before it's ready:** one switch opens sales, off until Phase 6's review. Off, every home says Coming soon.
+- The game never asks a wallet for a payment, and never touches the money.
+- A price is shown as it's listed ("PLS"), with when it was read. Never turned into pounds or dollars, never a price history, a
+  "floor", a rise or fall, or any talk of value.
+- Dorras stay apart: the Vault's estate agent sells shops for Dorras, so this one needs another name, and neither mentions the other.
+- If Mintra or PulseChain can't be reached, the menu still opens, with pictures and addresses and no Buy.
+- By the button: "18 or over. Sold on Mintra, not in the game. It's one place in an experimental game that may change or end."
+
+## The office
+
+Taking over a building that's there moves nothing and uses no land. A new one is the owner's to ask for:
+
+| | Where | |
+|---|---|---|
+| **A. Page Turners** (picked) | The High Road, a short walk from Degen's gate, by the bungalows | A shopfront with a wide window for the homes' cards. The bookshop goes |
+| B. The Duke of Endswood | The boarded-up pub at the estate's far edge | Bigger, and an empty building brought back. A long walk from the homes |
+| C. A new building | Open land near the homes, the spot to be found and shown first | Its own look. More work, more to draw, and land used for good |
+| D. A counter in the Vault | Downtown | Beside the Dorras estate agent: easily muddled. Not advised |
+
+The cards in the window show the houses and addresses, **never a price** (no prices on signs). The menu opens at the door; an inside
+with a desk can come later.
+
+## The rules this changes, on this branch only
+
+| CLAUDE.md | Here |
+|---|---|
+| Only link to destinations the owner has confirmed | The owner has confirmed **Mintra** (`app.mintra.ai`), for these homes' own pages |
+| A building opens its own panel, never an outside link | The office opens its panel; the link is a button inside it |
+| No prices | A home's own listed price, read from PulseChain, in this menu only |
+| Dorras never buy, price or discount an NFT; no value, yield or resale talk | **Kept** |
+
+## The steps, each stopping for the owner
+
+- [ ] **1. The menu**, with made-up states and no prices or links: the list, a home's page, Your homes, phones first. It loads only when
+  opened. From the hub's Map tab.
+- [ ] **2. The office** on the High Road: its sign, its window, its door, its place on the map.
+- [ ] **3. Linking all sixteen** (instead of the deeds desk's one at a time): one setting, the collection's address. The numbers are
+  settled, so that ties every home at once. The server checks each NFT is there and named as its home before it counts.
+- [ ] **4. Real prices and links:** the server reads the listings, keeps the answers a minute or two, and makes the links. Tried on
+  one cheap NFT the owner holds before any home.
+- [ ] **5. The review** (the deeds plan's Phase 6): security, speed, the wording, and proper advice on selling. Then the owner's switch.
+
+The page and the boot are almost at their size limits (the boot 774.9 of 775 KB), so step 2 has to save a little elsewhere first.
+The limits aren't raised.
+
+## Questions for the owner
+
+| | Question | Picked | Or |
+|---|---|---|---|
+| 1 | Which building? | **A.** Page Turners, near the homes | **B.** The Duke of Endswood. **C.** A new building of its own |
+| 2 | Its name? | **A.** Endswood Homes | **B.** The Key Shop. **C.** The owner's own |
+| 3 | Where else does the menu open? | **A.** The hub's Map tab too | **B.** Only at the office |
+| 4 | Prices? | **A.** Read from PulseChain by itself; "Price on Mintra" if it can't be | **B.** No prices, just the button. **C.** Typed in by the owner (goes out of date) |
+| 5 | How are homes first sold? | **A.** A fixed price, in PLS | **B.** Auctions |
+| 6 | May holders sell from the menu? | **A.** Yes, a button to their NFT's page | **B.** Not at first |
+| 7 | When does Buy switch on? | **A.** After the review | **B.** As soon as step 4 works. Not advised |
+
+## Still to ask Mintra
+
+Whether the number of NFTs can be raised or locked after launch; whether the owner can mint before the public mint opens (nobody else
+may be first); and that the page address above is for keeps.

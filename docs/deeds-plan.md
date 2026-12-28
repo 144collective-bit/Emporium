@@ -389,3 +389,5 @@ its holder; visitors by invitation.
   address all sixteen doors say their address, inside 320 px; the homes' answers as before. PulseChain still not asked: no `DEEDS_TEST`.
 - 2026-12-28: the owner looked round the sixteen homes on the live site: "All looks right". Next, one NFT the owner already holds
   linked to `bungalow-14` (`DEEDS_TEST`, the owner's to type in).
+- 2026-12-28: before linking a real NFT the owner asked for an estate agent's: a menu of homes and prices, Buy on Mintra, and an
+  office in the city. Written as [estate-agent-plan](estate-agent-plan.md), with seven questions. It takes in Phases 4 and 5. Nothing built.
